@@ -1,4 +1,4 @@
-import { DirectoryEntry, directoryPageSize, displayLocation, displayName, groupSameName, isPlaceholderLocation, regionText, sameNameSiblings } from './tournament-directory.model';
+import { DirectoryEntry, directoryPageSize, displayLocation, displayName, groupSameName, isPlaceholderLocation, rangeFor, regionText, sameNameSiblings } from './tournament-directory.model';
 
 /** UI-Sweep 2026-10-11 (r2-t-various, r2-t-dup-cards): reine Helfer der Turnierkarten. */
 describe('tournament-directory.model', () => {
@@ -70,5 +70,13 @@ describe('tournament-directory.model', () => {
     expect(displayName({ name: cut, chessResultsId: null })).toBe(cut);
     expect(displayName({ name: 'Open Graz', chessResultsId: '1' })).toBe('Open Graz');
     expect(displayName({ name: cut + 'X', chessResultsId: '1' })).toBe(cut + 'X');
+  });
+
+  it('rangeFor laeuft am Monatsende nicht in einen vierten Monat ueber', () => {
+    expect(rangeFor('quarter', new Date(2026, 10, 29))).toEqual({ from: '2026-11-29', to: '2027-02-28' });
+    expect(rangeFor('quarter', new Date(2027, 10, 30))).toEqual({ from: '2027-11-30', to: '2028-02-29' });
+    expect(rangeFor('halfYear', new Date(2026, 7, 31))).toEqual({ from: '2026-08-31', to: '2027-02-28' });
+    expect(rangeFor('year', new Date(2028, 1, 29))).toEqual({ from: '2028-02-29', to: '2029-02-28' });
+    expect(rangeFor('quarter', new Date(2026, 0, 15))).toEqual({ from: '2026-01-15', to: '2026-04-15' });
   });
 });

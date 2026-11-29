@@ -276,9 +276,12 @@ export const DIRECTORY_RANGE_PRESETS: DirectoryRangePreset[] =
  */
 export function rangeFor(preset: DirectoryRangePreset, today = new Date()): { from: string | null; to: string | null } {
   const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  // Am Monatsende auf den letzten Tag des Zielmonats begrenzen: 29.11. + 3 Monate ist der 28.02.,
+  // nicht (per setMonth-Ueberlauf) der 01.03. — sonst wird aus „drei Monaten" ein vierter.
   const plusMonths = (m: number) => {
-    const d = new Date(today);
-    d.setMonth(d.getMonth() + m);
+    const d = new Date(today.getFullYear(), today.getMonth() + m, 1);
+    const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(today.getDate(), lastDay));
     return d;
   };
   switch (preset) {
