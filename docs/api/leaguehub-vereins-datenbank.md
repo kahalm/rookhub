@@ -612,6 +612,14 @@ da; der Gewinn ist vor allem, dass die Partien schon WÄHREND des Turniers da si
 * **Dieselbe Partie mit ANDEREM Datum** (Kufsteiner Open 2026: Partien 30.05., Turnier 31.07.): `ImportGamesAsync(…, skipSameMoves:
   true)` verwirft sie über `LeagueProfileStore.SameGameKey` (beide Nachnamen + erste 20 Halbzüge, mindestens 10) gegen das, was die
   Karte schon hat (fremde + Vereinspartien).
+* **Zugkorrektur einer Vereinspartie auf den Karten** (1.051.0, Prod 29.11.2026, Vereinspartie 292): `CorrectMovesAsync` schreibt
+  die fremde Fassung derselben Partie in `LeaguePlayerProfiles.Pgn` beider Spieler (auch der echten FIDE-ID hinter „Schwaz“) mit
+  den neuen Zügen um (`LeagueProfileStore.ApplyClubCorrectionAsync`; dieselbe = gleiche `GameURL` wie `SourceUrl`, genau die alte
+  Hauptvariante im selben Jahr, oder gleicher Tag + Nachnamen + erste 20 Halbzüge); Kopfzeilen bleiben. Auch bei unveränderten
+  Zügen — so holt erneutes Speichern eine ältere Korrektur nach. Zusätzlich beim AUFBAU jeder Karte (`WithClub`): steht eine
+  Vereinspartie mit gleicher `GameURL` oder gleichem Tag/Nachnamen/Anfang, aber anderen Zügen fremd da, bekommt die fremde deren
+  Züge und zählt einmal — außer der Vereinspartie fehlt nur das Ende (dann bleibt die längere). Abrufe (Übertragung, „Daten
+  aktualisieren“/chess-results über `Merge`) drehen nichts zurück: `Merge` behält die gespeicherte Fassung, `skipSameMoves` überspringt.
 * **Stand**: laufende alle 6 h neu, noch nicht begonnene warten; fertig = alle Runden `finished` (sonst 3 Tage nach dem letzten Tag)
   → nie wieder. **Falle**: `ImportGamesAsync` leert am Ende den ChangeTracker — den Stand der Übertragung schreibt `SaveAsync` deshalb
   ausdrücklich (`Update`). (Der Bündel-Import, der die fremden Partien der Karten ersetzte und deshalb alle Übertragungen

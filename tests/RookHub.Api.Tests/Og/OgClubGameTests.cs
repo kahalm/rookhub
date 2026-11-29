@@ -10,7 +10,7 @@ namespace RookHub.Api.Tests.Og;
 
 /// <summary>Link-Vorschau der geteilten Vereinspartie <c>/cg/{token}</c> (2026-11-22, vorher keinerlei og-Tags): Partie- und
 /// Trainingskarte wie bei <c>/g/</c>; eine anonymisierte Partie zeigt nur den Anonymisierungs-Namen — Klarname, interne FIDE-ID, Event
-/// und Elo der ersetzten Seite erreichen weder Tags noch Bild. Spieler erfunden.</summary>
+/// und Event erreichen weder Tags noch Bild (die Elo beider Seiten seit 1.051.0 schon). Spieler erfunden.</summary>
 public class OgClubGameTests : IDisposable
 {
     private const string RealName = "Ackermann, Anna";
@@ -59,7 +59,7 @@ public class OgClubGameTests : IDisposable
         var page = await Meta().ResolvePageAsync($"/cg/{token}", Base);
 
         Assert.NotNull(page);
-        Assert.Equal("Testdorf – Brunner, Bert (Elo 1750)", page!.Title);        // Elo der ersetzten Seite fällt weg
+        Assert.Equal("Testdorf (Elo 1800) – Brunner, Bert (Elo 1750)", page!.Title);   // Elo auch der ersetzten Seite (1.051.0)
         Assert.Equal("1-0 · Partie auf RookHub nachspielen", page.Description);  // kein Event (Runde!) bei anonymisierten
         Assert.Equal($"{Base}/api/og/img/cgame/{token}.png?c={OgMetaService.CardVersion}", page.ImageUrl);
         Assert.Equal($"{Base}/cg/{token}", page.CanonicalUrl);
@@ -68,7 +68,7 @@ public class OgClubGameTests : IDisposable
         var board = await Meta().ResolveBoardAsync("cgame", token);
         Assert.NotNull(board?.Card);
         Assert.Equal(new[] { "Testdorf", "Brunner, Bert" }, board!.Card!.Players.Select(p => p.Name));
-        Assert.Null(board.Card.Players[0].Elo);
+        Assert.Equal(1800, board.Card.Players[0].Elo);
         AssertNoRealName(string.Join("|", board.Card.Lines.Append(board.Card.Kicker ?? "").Append(board.Card.Title ?? "")));
         Assert.False(board.Card.Boards[0].Flip);                                 // eigene Seite = Weiß
         Assert.Equal(TimeSpan.FromHours(1), board.MaxAge);                       // widerrufbar: nicht eine Woche „immutable"

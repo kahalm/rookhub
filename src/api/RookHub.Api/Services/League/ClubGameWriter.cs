@@ -339,6 +339,9 @@ internal sealed class ClubGameWriter
                 await _db.SaveChangesAsync(ct);
                 _log.LogInformation("Vereins-Datenbank: Uhren von Partie {Id} korrigiert", g.Id);
             }
+            // Gleiche Züge noch einmal gespeichert: die fremde Fassung auf den Karten trotzdem nachziehen (1.051.0) — so holt
+            // ein erneutes Speichern eine Korrektur von vor 1.051.0 nach (Prod: Vereinspartie 292).
+            if (await ApplyToCardsAsync(g, old, sans, ct) > 0) await RefreshCardsAsync(CardFides(g), ct);
             return (g, sans, null);
         }
         g.Pgn = PgnOf(g, sans, clocks);
@@ -348,9 +351,27 @@ internal sealed class ClubGameWriter
         // Die Analyse rechnete eine andere Zugfolge: auf die neuen Züge umbauen — gleiche Stellungen behalten ihr Ergebnis,
         // nur die geänderten rechnet die Pumpe neu (0.694.1; vorher wurde alles gelöscht und ganz neu gerechnet).
         if (_analyses != null) await _analyses.RebaseClubGameAsync(g, ct);
-        await RefreshCardsAsync(new[] { g.WhiteFide, g.BlackFide }, ct);
+        // Dieselbe Partie aus fremder Quelle (Lichess-Übertragung, Lumbra, chess-results) auf den Karten beider Spieler bekommt
+        // die neuen Züge (1.051.0) — sonst stünde sie dort mit den alten und, weil die Züge nun abweichen, zweimal.
+        await ApplyToCardsAsync(g, old, sans, ct);
+        await RefreshCardsAsync(CardFides(g), ct);
         _log.LogInformation("Vereins-Datenbank: Züge von Partie {Id} korrigiert ({Old} → {New} Halbzüge)", g.Id, old.Count, sans.Count);
         return (g, sans, null);
+    }
+
+    /// <summary>Die Karten, auf denen die Partie stehen kann: beide Seiten, auch die echte FIDE-ID hinter „Schwaz“.</summary>
+    private static IEnumerable<string?> CardFides(LeagueClubGame g) => new[] { g.WhiteFide, g.BlackFide, g.WhiteRealFide, g.BlackRealFide };
+
+    /// <summary>Zugkorrektur in die fremde Fassung derselben Partie auf jeder betroffenen Karte
+    /// (<see cref="LeagueProfileStore.ApplyClubCorrectionAsync"/>). → so viele fremde Partien umgeschrieben.</summary>
+    private async Task<int> ApplyToCardsAsync(LeagueClubGame g, IReadOnlyList<string> oldSans, IReadOnlyList<string> newSans, CancellationToken ct)
+    {
+        var store = new LeagueProfileStore(_db);
+        var n = 0;
+        foreach (var f in CardFides(g).Where(f => !string.IsNullOrEmpty(f)).Select(f => f!).Distinct(StringComparer.Ordinal))
+            n += await store.ApplyClubCorrectionAsync(f, g, oldSans, newSans, ct);
+        if (n > 0) _log.LogInformation("Vereins-Datenbank: Zugkorrektur von Partie {Id} in {Count} fremde Kartenpartien übernommen", g.Id, n);
+        return n;
     }
 
     private static List<int?> Padded(IReadOnlyList<int?> list, int n) =>

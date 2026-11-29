@@ -326,13 +326,37 @@ describe('PlayerCardComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(api.profile).toHaveBeenCalledWith('1606921', null, { source: 'both', speeds: [], years: null, withUnsure: false });
+    expect(api.profile).toHaveBeenCalledWith('1606921', null, { source: 'both', speeds: [], years: 10, withUnsure: false });
     expect(headings().find(h => h.startsWith('Mit Weiß'))).toContain('(14 Partien)');
     expect(el().querySelector('.filtered')?.textContent).toContain('Gefiltert: 31 Partien (20 am Brett, 11 online)');
     expect(JSON.parse(localStorage.getItem(TREE_FILTER_KEY)!).source).toBe('both');   // gemerkt, gilt auch für den Baum
     (Array.from(el().querySelectorAll<HTMLButtonElement>('.tree-filter .seg button')).find(b => b.textContent?.trim() === 'Brett')!).click();
     fixture.detectChanges();
     expect(headings().find(h => h.startsWith('Mit Weiß'))).toContain('(9 Partien)');   // zurück: ohne neuen Abruf
+    expect(api.profile).toHaveBeenCalledTimes(1);
+  });
+
+  it('Zeitraum (1.051.0): öffnet mit den letzten 10 Jahren — ältere Karte gefiltert vom Server, „Alle Jahre" wieder alle', async () => {
+    const view: ProfileView = { fide: '1606921', n: 5, board: 5, online: 0, years: ['2017', '2026'],
+      white: { n: 3, first: [['d4', 3, 50]], lines: [] }, black_e4: { n: 2, first: [], lines: [] },
+      black_d4: { n: 0, first: [], lines: [] }, black_other: { n: 0, first: [], lines: [] } };
+    api.profile.and.resolveTo(view);
+    localStorage.setItem(TREE_FILTER_KEY, JSON.stringify({ source: 'board', speeds: [], years: null, withUnsure: false }));
+    api.card.and.resolveTo({ ...CARD, years: ['1995', '2026'] });
+    await fixture.componentInstance.open('1606921', null, null, null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.filter().years).toBe(10);                          // auch wenn zuletzt „alle“ gewählt war
+    expect(api.profile).toHaveBeenCalledWith('1606921', null, { source: 'board', speeds: [], years: 10, withUnsure: false });
+    expect(headings().find(h => h.startsWith('Mit Weiß'))).toContain('(3 Partien)');
+    const select = el().querySelector('.tree-filter select') as HTMLSelectElement;
+    expect(select.value).toBe('10');
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.filter().years).toBeNull();
+    expect(headings().find(h => h.startsWith('Mit Weiß'))).toContain('(9 Partien)');   // alle Jahre: die ganze Karte
     expect(api.profile).toHaveBeenCalledTimes(1);
   });
 

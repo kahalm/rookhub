@@ -67,7 +67,7 @@ public class OgRedThreadTests : IDisposable
         var g = await ClubGameAsync(anon: true, Summary(Thread));
         var page = await Meta().ResolvePageAsync(string.Format(pathFormat, g.ShareToken), Base);
         Assert.Equal(ThreadPlain, page!.Description);
-        Assert.Equal("Testdorf – Brunner, Bert (Elo 1750)", page.Title);   // Titel und Bild wie bisher
+        Assert.Equal("Testdorf (Elo 1800) – Brunner, Bert (Elo 1750)", page.Title);   // Elo beider Seiten (1.051.0)
         Assert.Contains($"og:description\" content=\"{ThreadPlain}\"", OgController.Inject("<html><head></head></html>", page));
     }
 

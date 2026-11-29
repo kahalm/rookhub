@@ -94,7 +94,8 @@ interface ResolvedDiagram {
               </a>
             }
             <div class="head-main">
-              <span class="players"><strong>{{ anonToken !== null ? ('games.review.white' | translate) : (g.white || '?') }}</strong> – <strong>{{ anonToken !== null ? ('games.review.black' | translate) : (g.black || '?') }}</strong>
+              <!-- Elo beider Spieler gleich oben (1.051.0, Wunsch 2026-11-29): „Binder, Moriz (2212) – Shengelia, David (2503)“. -->
+              <span class="players"><strong>{{ anonToken !== null ? ('games.review.white' | translate) : (g.white || '?') }}</strong>@if (eloOf(g, 'white'); as e) { <span class="elo"> ({{ e }})</span> } – <strong>{{ anonToken !== null ? ('games.review.black' | translate) : (g.black || '?') }}</strong>@if (eloOf(g, 'black'); as e) { <span class="elo"> ({{ e }})</span> }
                 @if (g.result && g.result !== '*') { <span class="result">{{ g.result }}</span> }</span>
               <span class="meta">{{ 'games.summary.title' | translate }}
                 @if (summary()?.doneAt) { · {{ summary()!.doneAt | date:'mediumDate' }} }</span>
@@ -542,6 +543,16 @@ export class ClubGameSummaryComponent implements OnInit {
       : this.gameShareToken !== null ? { shareToken: this.gameShareToken }
       : this.own ? { savedGameId: this.gameId } : { clubGameId: this.gameId };
     this.load();
+  }
+
+  /**
+   * Elo einer Seite für den Kopf (1.051.0) — immer, auch die der „Schwaz“-Seite einer anonymisierten Partie (Entscheidung des Users
+   * 2026-11-29); `null` = keine Elo da, oder der anonyme Link der eigenen Partie (dort stehen auch keine Namen).
+   */
+  eloOf(g: SharedGame, side: 'white' | 'black'): number | null {
+    if (this.anonToken !== null) return null;
+    const elo = side === 'white' ? g.whiteElo : g.blackElo;
+    return typeof elo === 'number' && elo > 0 ? elo : null;
   }
 
   load(): void {

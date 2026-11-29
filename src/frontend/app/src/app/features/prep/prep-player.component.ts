@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -11,6 +11,7 @@ import { LeagueApiService } from '@lh/core/league-api.service';
 import { PLAYER_CARD_API } from '@rh/shared/player-card/player-card-api';
 import { PlayerCardComponent } from '@rh/shared/player-card/player-card.component';
 import { cardDate, cardLang } from '@rh/shared/player-card/card-lang';
+import { DEFAULT_TREE_YEARS } from '@rh/shared/player-card/tree-filter';
 import { PrepAccountsComponent } from './prep-accounts.component';
 import { PrepApiService } from './prep-api.service';
 import { PrepCardApi } from './prep-card-api';
@@ -52,7 +53,10 @@ export function loadCardStyles(doc: Document): void {
         <!-- Ladestand als EINE leise Zeile statt eigenem Kasten (z1-rk-prep-vorlauf); „kann dauern" und der Zwillings-Hinweis
              stehen im Tooltip. -->
         <section class="prep-scope" [class.partial]="s.limited" aria-live="polite">
-          @if (s.limited) {
+          @if (s.period && !s.limited) {
+            <!-- 1.051.0: Zeitraum der Karte (Vorgabe 10 Jahre) — alle Partien dieses Zeitraums sind geladen. -->
+            <span class="scope-text">{{ 'prep.loadedYears' | translate: { loaded: fmt(s.loaded), total: fmt(s.games), years: s.period } }}</span>
+          } @else if (s.limited) {
             <!-- 1.050.0: geladen wird schon in der Vorgabe alles bis zur Obergrenze; fehlt trotzdem etwas, steht es deutlich da
                  (Warnfarbe + Symbol) — Karte, Baum und Trainingslinien rechnen dann nur mit den jüngsten. -->
             <mat-icon class="scope-icon" aria-hidden="true">warning</mat-icon>
@@ -61,7 +65,7 @@ export function loadCardStyles(doc: Document): void {
           } @else {
             <span class="scope-text">{{ 'prep.loadedAll' | translate: { total: fmt(s.games) } }}</span>
           }
-          @if (s.limited && !options().all && s.limit < s.max) {
+          @if (s.limited && !allLoaded() && s.limit < s.max) {
             <button mat-button type="button" class="load-all" [disabled]="loading()" (click)="loadAll()"
                     [matTooltip]="'prep.loadAllHint' | translate" [attr.title]="'prep.loadAllHint' | translate">
               {{ 'prep.loadAll' | translate: { max: fmt(s.max) } }}</button>
@@ -98,20 +102,30 @@ export class PrepPlayerComponent {
   /** Lädt die Karte gerade (auch nach „alle laden" oder dem Zwilling). */
   readonly loading = computed(() => this.card().loading());
   readonly backQuery = computed(() => (this.prep.lastQuery() ? { q: this.prep.lastQuery() } : {}));
+  /** Lädt der Server schon bis zur Höchstzahl? Mit „alle laden" oder bei „alle Jahre" (1.051.0). */
+  readonly allLoaded = computed(() => this.options().all || this.options().years === null);
+  private readonly rendered = signal(false);
 
   constructor() {
     loadCardStyles(inject(DOCUMENT));
-    let rendered = false;
     afterNextRender(() => {
-      rendered = true;
+      this.rendered.set(true);
       this.open();
     });
     this.route.paramMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(p => {
       const id = Number(p.get('id'));
       this.id.set(Number.isInteger(id) && id > 0 ? id : null);
-      this.cardApi.options.set({ all: false, twin: false });
+      this.cardApi.options.set({ all: false, twin: false, years: DEFAULT_TREE_YEARS });
       this.cardApi.scope.set(null);
-      if (rendered) this.open();
+      if (untracked(this.rendered)) this.open();
+    });
+    // Zeitraum der Karte geändert (1.051.0): der Bestand wird für genau diesen Zeitraum geladen — „Alle Jahre" holt dann
+    // wirklich alle (bis zur Höchstzahl), nicht nur die jüngsten 500 (davor: „nur 10 Jahre, auch wenn ich alle sage").
+    effect(() => {
+      if (!this.rendered()) return;
+      const years = this.card().filter().years;
+      if (untracked(this.options).years === years) return;
+      untracked(() => this.set({ ...this.options(), years }));
     });
   }
 
@@ -130,12 +144,13 @@ export class PrepPlayerComponent {
 
   private set(o: PrepOptions): void {
     this.cardApi.options.set(o);
-    this.open();
+    this.open(true);
   }
 
-  private open(): void {
+  /** <paramref name="keepPeriod"/>: dieselbe Karte neu (alle laden, Zwilling, Zeitraum) — der gewählte Zeitraum bleibt. */
+  private open(keepPeriod = false): void {
     const id = this.id();
-    if (id !== null) void this.card().open(String(id), null, null, null);
+    if (id !== null) void this.card().open(String(id), null, null, null, keepPeriod);
   }
 
   /** „seit …" im Ladestand: das PGN-Datum der API („2003.02.15") über den Datumshelfer der Karte in der Sprache der

@@ -6239,6 +6239,7 @@
     "games": "{{games}} games",
     "maxElo": "Elo up to {{elo}}",
     "back": "Back to the search",
+    "loadedYears": "Loaded: {{loaded}} games from the last {{years}} years ({{total}} in the database).",
     "loadedAll": "All {{total}} games in the database are loaded.",
     "loadAll": "Load all — at most {{max}}",
     "loadAllHint": "This can take up to half a minute.",

@@ -15,20 +15,26 @@ export const TREE_SPEEDS: { key: string; label: string }[] = [
 /** Auswahl „nur die letzten x Jahre". */
 export const TREE_YEARS = [1, 2, 3, 5, 10];
 
-/** Vorgabe: wie vor 0.605.0 nur die Brettpartien — Online-Partien erst, wenn man sie dazunimmt. */
-/** Vorgabe: nur Brettpartien; mit online nur gesicherte Konten (0.612.0 — unsichere per Schalter). */
-export const DEFAULT_TREE_FILTER: TreeFilter = { source: 'board', speeds: [], years: null, withUnsure: false };
+/** Zeitraum, mit dem jede Spielerkarte öffnet (1.051.0, Wunsch 2026-11-29: „standardmäßig nur die letzten 10 Jahre, aber
+ *  nicht als hartes Limit") — „Alle Jahre" (`years: null`) zeigt danach wirklich alle Partien. */
+export const DEFAULT_TREE_YEARS = 10;
+
+/** Vorgabe: nur Brettpartien; mit online nur gesicherte Konten (0.612.0 — unsichere per Schalter); die letzten
+ *  {@link DEFAULT_TREE_YEARS} Jahre (1.051.0). */
+export const DEFAULT_TREE_FILTER: TreeFilter = { source: 'board', speeds: [], years: DEFAULT_TREE_YEARS, withUnsure: false };
 
 const SOURCES: TreeSource[] = ['board', 'both', 'online'];
 
-/** Gespeicherte (oder fremde) Angabe → gültiger Filter; Unbekanntes fällt auf die Vorgabe zurück. */
+/** Gespeicherte (oder fremde) Angabe → gültiger Filter; Unbekanntes fällt auf die Vorgabe zurück — `years: null` heißt
+ *  „alle Jahre" und bleibt, ein fehlender oder unbekannter Zeitraum wird {@link DEFAULT_TREE_YEARS}. */
 export function normalizeTreeFilter(raw: unknown): TreeFilter {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof TreeFilter, unknown>>;
   const source = SOURCES.includes(o.source as TreeSource) ? o.source as TreeSource : DEFAULT_TREE_FILTER.source;
   const speeds = Array.isArray(o.speeds)
     ? TREE_SPEEDS.map(s => s.key).filter(k => (o.speeds as unknown[]).includes(k))
     : [];
-  const years = typeof o.years === 'number' && TREE_YEARS.includes(o.years) ? o.years : null;
+  const years = o.years === null ? null
+    : typeof o.years === 'number' && TREE_YEARS.includes(o.years) ? o.years : DEFAULT_TREE_YEARS;
   return { source, speeds, years, withUnsure: o.withUnsure === true };
 }
 
@@ -47,4 +53,9 @@ export function toggleSpeed(speeds: readonly string[], key: string): string[] {
   const next = speeds.includes(key) ? speeds.filter(s => s !== key) : [...speeds, key];
   const ordered = TREE_SPEEDS.map(s => s.key).filter(k => next.includes(k));
   return ordered.length === TREE_SPEEDS.length ? [] : ordered;
+}
+
+/** Beim Öffnen einer Karte: gemerkte Quelle/Tempo bleiben, der Zeitraum beginnt immer mit der Vorgabe (1.051.0). */
+export function openingTreeFilter(f: TreeFilter): TreeFilter {
+  return { ...f, years: DEFAULT_TREE_YEARS };
 }

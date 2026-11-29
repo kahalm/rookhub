@@ -54,6 +54,8 @@ export interface PrepScope {
   max: number;
   /** Datum der ältesten geladenen Partie („2015.10.11"), nur bei `limited`. */
   since: string | null;
+  /** Geladener Zeitraum in Jahren (1.051.0), `null` = ohne (`years` ist bei der Karte die Spanne der Partien). */
+  period?: number | null;
   twin: PrepTwin | null;
   twinIncluded: boolean;
   /** Knopf „Online-Konten suchen" anbieten: Verwalter (`prep.manage`), Schalter `Prep:AccountSearch` an, FIDE-ID da (Phase 4). */
@@ -78,4 +80,6 @@ export interface PrepSuggestionList {
 export type PrepCardJson = Omit<PlayerCard, 'fide'> & PrepScope & { fide: string | null };
 
 /** Was die Seite an der Karte umschalten kann. */
-export interface PrepOptions { all: boolean; twin: boolean }
+/** Was die Seite umschaltet: `all` = „alle laden", `twin` = Namens-Zwilling dazu, `years` = Zeitraum der Karte (1.051.0; `null` =
+ *  alle Jahre — dann lädt der Server immer bis zur Höchstzahl, sonst alle Partien des Zeitraums). */
+export interface PrepOptions { all: boolean; twin: boolean; years: number | null }

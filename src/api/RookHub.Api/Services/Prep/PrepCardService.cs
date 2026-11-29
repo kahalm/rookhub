@@ -76,21 +76,36 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
     public sealed record Twin(int Id, string Name, int Games);
 
     /// <summary>Was eine Karte geladen hat (so im Speicher).</summary>
+    /// <param name="Years">Zeitraum, für den geladen wurde (1.051.0): nur die Partien der letzten so vielen Jahre, gezählt ab
+    /// dem Jahr der Grenze wie der Filter; <c>null</c> = ohne Zeitraum (die jüngsten <see cref="DefaultLimit"/> bzw. mit <c>all</c>).</param>
     public sealed record Loaded(PrepPlayer Player, Twin? Twin, bool TwinIncluded, int Limit, List<CardGame> Games,
-        int PrepTotal, int PrepLoaded, bool Limited, int? Since);
+        int PrepTotal, int PrepLoaded, bool Limited, int? Since, int? Years = null);
+
+    /// <summary>Erstes Jahr eines Zeitraums von <paramref name="years"/> Jahren — dieselbe Grenze wie der Filter (<see cref="Cutoff"/>).</summary>
+    public static int FirstYear(int years, DateTime? now = null) => (now ?? DateTime.UtcNow).AddYears(-years).Year;
 
     // ── Laden ────────────────────────────────────────────────────────────────────────────────────
 
-    public async Task<Loaded?> LoadAsync(int id, bool all, bool twin, CancellationToken ct)
+    /// <summary>
+    /// Die Partien einer Karte laden. Mit <paramref name="years"/> (1.051.0, Wunsch 2026-11-29: „standardmäßig nur die letzten
+    /// 10 Jahre, aber nicht als hartes Limit"): ALLE Bestandspartien ab dem ersten Jahr des Zeitraums (höchstens <see cref="DefaultMax"/>),
+    /// ältere gar nicht. Ohne Zeitraum wie bisher: die jüngsten <see cref="DefaultLimit"/>, mit <paramref name="all"/> bis
+    /// <see cref="DefaultMax"/> — die Oberfläche fragt „alle Jahre" deshalb immer mit <c>all</c> (vorher kamen dort nur die
+    /// jüngsten 500, bei einem aktiven Spieler gut zehn Jahre).
+    /// </summary>
+    public async Task<Loaded?> LoadAsync(int id, bool all, bool twin, CancellationToken ct, int? years = null)
     {
-        var key = $"prep:card:{id}:{Cap(all)}:{(twin ? 1 : 0)}";
+        if (years is not (>= 1 and <= 50)) years = null;
+        var cap = years is null ? Cap(all) : Cap(true);
+        int? from = years is { } y ? FirstYear(y) * 10000 : null;
+        var key = $"prep:card:{id}:{cap}:{(twin ? 1 : 0)}:{from?.ToString(CultureInfo.InvariantCulture) ?? "-"}";
         if (cache.TryGetValue(key, out Loaded? hit) && hit is not null) return hit;
         var player = await db.PrepPlayers.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
         if (player is null) return null;
         var tw = await TwinAsync(player, ct);
         var ids = new List<int> { player.Id };
         if (twin && tw is not null) ids.Add(tw.Id);
-        var (rows, more) = await PrepRowsAsync(ids, Cap(all), ct);
+        var (rows, more) = await PrepRowsAsync(ids, cap, from, ct);
         var since = more ? rows.Where(r => r.PlayedOn is not null).Select(r => r.PlayedOn).Min() : null;
 
         var games = new List<CardGame>(rows.Count);
@@ -98,10 +113,12 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
             games.Add(r with { Color = ids.Contains(r.WhiteId ?? -1) ? "w" : "s" });
         if (player.FideId is { } fide)
             games.AddRange(await LeagueGamesAsync(fide, player.Name, games, more, since, ct));
+        // Im Zeitraum auch die Partien von LeagueHub nur ab seinem ersten Jahr (ohne Datum: draußen, wie im Filter).
+        if (from is { } f) games = games.Where(g => g.PlayedOn is { } d && d >= f).ToList();
         games = games.OrderByDescending(g => g.PlayedOn ?? -1).ThenByDescending(g => g.PrepId ?? long.MaxValue).ToList();
 
         var total = player.Games + (twin && tw is not null ? tw.Games : 0);
-        var loaded = new Loaded(player, tw, twin && tw is not null, Cap(all), games, total, rows.Count, more, since);
+        var loaded = new Loaded(player, tw, twin && tw is not null, cap, games, total, rows.Count, more, since, years);
         cache.Set(key, loaded, new MemoryCacheEntryOptions { Size = Math.Max(1, games.Count), AbsoluteExpirationRelativeToNow = CacheFor });
         return loaded;
     }
@@ -123,14 +140,14 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
     /// beiden Indizes (WhiteId/BlackId, PlayedOn — ohne Zeilenzugriff), dann genau die gebrauchten Zeilen.
     /// → (Zeilen, gibt es ältere?).
     /// </summary>
-    private async Task<(List<CardGame> Rows, bool More)> PrepRowsAsync(List<int> ids, int? max, CancellationToken ct)
+    private async Task<(List<CardGame> Rows, bool More)> PrepRowsAsync(List<int> ids, int? max, int? from, CancellationToken ct)
     {
         var keys = new Dictionary<long, int?>();
         foreach (var pid in ids)
         {
-            var w = db.PrepGames.AsNoTracking().Where(g => g.WhiteId == pid)
+            var w = db.PrepGames.AsNoTracking().Where(g => g.WhiteId == pid && (from == null || g.PlayedOn >= from))
                 .OrderByDescending(g => g.PlayedOn).ThenByDescending(g => g.Id).Select(g => new { g.Id, g.PlayedOn });
-            var b = db.PrepGames.AsNoTracking().Where(g => g.BlackId == pid)
+            var b = db.PrepGames.AsNoTracking().Where(g => g.BlackId == pid && (from == null || g.PlayedOn >= from))
                 .OrderByDescending(g => g.PlayedOn).ThenByDescending(g => g.Id).Select(g => new { g.Id, g.PlayedOn });
             foreach (var x in await (max is { } n ? w.Take(n + 1) : w).ToListAsync(ct)) keys[x.Id] = x.PlayedOn;
             foreach (var x in await (max is { } n2 ? b.Take(n2 + 1) : b).ToListAsync(ct)) keys[x.Id] = x.PlayedOn;
@@ -291,6 +308,7 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
         o["since"] = l.Since is { } s ? DateText(s) : null;
         o["twin"] = l.Twin is { } t ? new JsonObject { ["id"] = t.Id, ["name"] = t.Name, ["games"] = t.Games } : null;
         o["twinIncluded"] = l.TwinIncluded;
+        o["period"] = l.Years;                   // geladener Zeitraum in Jahren (null = ohne; „years“ ist die Spanne des Profils)
     }
 
     /// <summary>Die Brettpartien nach Filter (Jahre) — Partien ab eigener Stellung zählen wie bei der Liga nicht.</summary>

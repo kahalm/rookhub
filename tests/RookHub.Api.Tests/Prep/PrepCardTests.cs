@@ -283,6 +283,30 @@ public class PrepCardTests : IDisposable
         Assert.False(c["limited"]!.GetValue<bool>());
     }
 
+    /// <summary>1.051.0 (Wunsch 2026-11-29): Zeitraum statt harter Grenze — mit <c>years</c> ALLE Partien des Zeitraums, auch über
+    /// die Vorgabe-Grenze hinaus; ältere nicht; „alle Jahre“ (ohne <c>years</c>, mit <c>all</c>) wirklich alle.</summary>
+    [Fact]
+    public async Task Load_Years_AllGamesOfThePeriod_NotTheYoungestOnly()
+    {
+        await SeedHuberAsync();
+        var huber = await Player("990001");
+        var cards = Cards(limit: 1);
+        var years = DateTime.UtcNow.Year - 2022;                        // erstes Jahr des Zeitraums: 2022
+        Assert.Equal(2022, PrepCardService.FirstYear(years));
+        var l = (await cards.LoadAsync(huber.Id, false, false, default, years))!;
+        Assert.False(l.Limited);                                        // die Grenze 1 gilt im Zeitraum nicht
+        Assert.Equal(new[] { 20240517, 20230301, 20220000 }, l.Games.Select(g => g.PlayedOn!.Value));
+        var c = await cards.CardAsync(l, false, default);
+        Assert.Equal(years, c["period"]!.GetValue<int>());
+        Assert.Equal("2022", c["years"]![0]!.GetValue<string>());          // die Spanne des Profils bleibt
+        Assert.Equal(3, c["n"]!.GetValue<int>());
+        Assert.DoesNotContain("2021.06.01", await cards.PgnAsync(l, default));   // Download = der Zeitraum
+
+        var all = (await cards.LoadAsync(huber.Id, true, false, default))!;
+        Assert.Equal(4, all.Games.Count);                               // alle Jahre: auch 2021
+        Assert.Null((await cards.CardAsync(all, false, default))["period"]);
+    }
+
     [Fact]
     public async Task Limit_AllCappedAtMax()
     {

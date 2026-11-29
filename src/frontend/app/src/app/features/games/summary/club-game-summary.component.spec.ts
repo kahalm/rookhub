@@ -821,3 +821,46 @@ describe('ClubGameSummaryComponent — roter Faden oben', () => {
     expect(Array.from(el.querySelectorAll('article p')).some(p => p.textContent!.includes('Läuferpaar'))).toBeTrue();
   });
 });
+
+/** Wunsch 2026-11-29 (1.051.0): gleich oben die Elo beider Spieler — „Binder, Moriz (2212) – Shengelia, David (2503)“; ohne Elo
+ *  nichts; auch bei einer anonymisierten Vereinspartie (die „Schwaz“-Seite eingeschlossen). */
+describe('ClubGameSummaryComponent — Elo im Kopf', () => {
+  function render(game: Record<string, unknown>, data: Record<string, string> = {}, params: Record<string, string> = { id: '292' }): HTMLElement {
+    const g = () => of({ pgn: '1. d4 Nf6 0-1', result: '0-1', ...game });
+    const s = () => of({ status: 'done', markdown: 'Text.' });
+    TestBed.configureTestingModule({
+      imports: [ClubGameSummaryComponent],
+      providers: [
+        provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        provideHttpClient(), provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), data } } },
+        { provide: GamesService, useValue: { clubGame: g, linkedClubGame: g, sharedClubGame: g, getShared: g, get: g, getAnonShared: g } },
+        { provide: ClubGameSummaryService, useValue: { get: s, getLinked: s, getShared: s, getSharedOwn: s, getOwn: s, getAnonOwn: s,
+          exercises: () => of([]) } },
+        { provide: AuthService, useValue: { isLoggedIn: false, currentUser$: of(null), has: () => false } },
+        { provide: MenuService, useValue: { visible$: of(new Set<string>()) } },
+        { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ClubGameSummaryComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+  const players = (el: HTMLElement) => el.querySelector('.players')!.textContent!.replace(/\s+/g, ' ').trim();
+
+  it('zeigt beide Elo hinter den Namen', () => {
+    const el = render({ white: 'Binder, Moriz', black: 'Shengelia, David', whiteElo: 2212, blackElo: 2503 }, { mode: 'club-link' }, { token: 'abc' });
+    expect(players(el)).toContain('Binder, Moriz (2212) – Shengelia, David (2503)');
+  });
+
+  it('ohne Elo nichts, auch keine leeren Klammern', () => {
+    const el = render({ white: 'Binder, Moriz', black: 'Huber, Benedikt', whiteElo: 2212, blackElo: null });
+    expect(players(el)).toContain('Binder, Moriz (2212) – Huber, Benedikt');
+    expect(players(el)).not.toContain('()');
+  });
+
+  it('anonymisierte Vereinspartie: Elo auch der „Schwaz“-Seite', () => {
+    const el = render({ white: 'Schwaz', black: 'Huber, Benedikt', whiteElo: 1850, blackElo: 2308, anonymized: true, ownerSide: 'white' });
+    expect(players(el)).toContain('Schwaz (1850) – Huber, Benedikt (2308)');
+  });
+});

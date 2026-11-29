@@ -90,14 +90,14 @@ public class PrepController : BaseApiController
     /// <summary>Spielerkarte in der Form der Liga-Karte (Profil, Quellen, letzte Partien, Online-Konten — mit <c>prep.view</c> nur
     /// gesicherte ohne Kommentar wie über einen Teilen-Link, mit <c>prep.manage</c> wie für LeagueHub-Leser) plus <c>id</c>, <c>games</c>
     /// (im Bestand), <c>loaded</c>/<c>limited</c>/<c>limit</c>/<c>since</c> (Vorgabe: die jüngsten <see cref="PrepCardService.DefaultLimit"/>,
-    /// <c>all=true</c>: bis <see cref="PrepCardService.DefaultMax"/>) und <c>twin</c> (Namens-Zwilling ohne FIDE-ID, nur mit <c>twin=true</c>
+    /// <c>all=true</c>: bis <see cref="PrepCardService.DefaultMax"/>; <c>years</c> = alle der letzten so vielen Jahre, 1.051.0) und <c>twin</c> (Namens-Zwilling ohne FIDE-ID, nur mit <c>twin=true</c>
     /// dabei). Gilt für alle Unterseiten.</summary>
     [HttpGet("player/{id:int}")]
     [HasPermission(Permissions.PrepView)]
-    public async Task<IActionResult> Player(int id, [FromQuery] bool? all, [FromQuery] bool? twin, [FromServices] PrepCardService cards,
-        [FromServices] IConfiguration config, CancellationToken ct)
+    public async Task<IActionResult> Player(int id, [FromQuery] bool? all, [FromQuery] bool? twin, [FromQuery] int? years,
+        [FromServices] PrepCardService cards, [FromServices] IConfiguration config, CancellationToken ct)
     {
-        if (await cards.LoadAsync(id, all == true, twin == true, ct) is not { } l) return NotFound();
+        if (await cards.LoadAsync(id, all == true, twin == true, ct, years) is not { } l) return NotFound();
         var manage = await CanManageAsync();
         var card = await cards.CardAsync(l, manage, ct);
         // Phase 4: den Knopf „Online-Konten suchen" gibt es nur für Verwalter, mit Schalter und FIDE-ID.
@@ -111,7 +111,7 @@ public class PrepController : BaseApiController
     [HasPermission(Permissions.PrepView)]
     public async Task<IActionResult> Profile(int id, [FromQuery] string? source, [FromQuery] string? speeds, [FromQuery] int? years,
         [FromQuery] bool? unsure, [FromQuery] bool? all, [FromQuery] bool? twin, [FromServices] PrepCardService cards, CancellationToken ct) =>
-        await cards.LoadAsync(id, all == true, twin == true, ct) is { } l
+        await cards.LoadAsync(id, all == true, twin == true, ct, years) is { } l
             ? Ok(await cards.ProfileAsync(l, await FilterAsync(source, speeds, years, unsure), ct))
             : NotFound();
 
@@ -121,7 +121,7 @@ public class PrepController : BaseApiController
     public async Task<IActionResult> Tree(int id, [FromQuery] string? color, [FromQuery] string? line, [FromQuery] string? source,
         [FromQuery] string? speeds, [FromQuery] int? years, [FromQuery] bool? unsure, [FromQuery] bool? all, [FromQuery] bool? twin,
         [FromServices] PrepCardService cards, CancellationToken ct) =>
-        await cards.LoadAsync(id, all == true, twin == true, ct) is { } l
+        await cards.LoadAsync(id, all == true, twin == true, ct, years) is { } l
             ? Ok(await cards.TreeAsync(l, color ?? "w", line, await FilterAsync(source, speeds, years, unsure), ct))
             : NotFound();
 
@@ -129,16 +129,16 @@ public class PrepController : BaseApiController
     [HttpGet("player/{id:int}/recent")]
     [HasPermission(Permissions.PrepView)]
     public async Task<IActionResult> Recent(int id, [FromQuery] string? color, [FromQuery] bool? all, [FromQuery] bool? twin,
-        [FromServices] PrepCardService cards, CancellationToken ct) =>
-        await cards.LoadAsync(id, all == true, twin == true, ct) is { } l ? Ok(await cards.RecentAsync(l, color, ct)) : NotFound();
+        [FromQuery] int? years, [FromServices] PrepCardService cards, CancellationToken ct) =>
+        await cards.LoadAsync(id, all == true, twin == true, ct, years) is { } l ? Ok(await cards.RecentAsync(l, color, ct)) : NotFound();
 
     /// <summary>Die geladenen Partien als PGN-Datei (Grenze und Zwilling wie die Karte) — der einzige Download, je Spieler.</summary>
     [HttpGet("player/{id:int}/pgn")]
     [HasPermission(Permissions.PrepView)]
-    public async Task<IActionResult> Pgn(int id, [FromQuery] bool? all, [FromQuery] bool? twin, [FromServices] PrepCardService cards,
-        CancellationToken ct)
+    public async Task<IActionResult> Pgn(int id, [FromQuery] bool? all, [FromQuery] bool? twin, [FromQuery] int? years,
+        [FromServices] PrepCardService cards, CancellationToken ct)
     {
-        if (await cards.LoadAsync(id, all == true, twin == true, ct) is not { } l) return NotFound();
+        if (await cards.LoadAsync(id, all == true, twin == true, ct, years) is not { } l) return NotFound();
         return LeagueController.PgnFile(l.Player.FideId ?? $"p{l.Player.Id}", l.Player.Name, await cards.PgnAsync(l, ct));
     }
 
@@ -154,7 +154,7 @@ public class PrepController : BaseApiController
         [FromQuery] int? years, [FromQuery] bool? unsure, [FromQuery] bool? all, [FromQuery] bool? twin, [FromQuery] bool? positions,
         [FromServices] PrepCardService cards, [FromServices] TrainingLinesService lines, CancellationToken ct)
     {
-        if (await cards.LoadAsync(id, all == true, twin == true, ct) is not { } l) return NotFound();
+        if (await cards.LoadAsync(id, all == true, twin == true, ct, years) is not { } l) return NotFound();
         var filter = await FilterAsync(source ?? "both", speeds, years, unsure);
         var q = new TrainingLinesService.Query(repertoire, color, TrainingLinesService.ParseOverrides(chapterColors), take);
         var r = await lines.LinesAsync(GetUserId(), q, () => cards.TrainingGamesAsync(l, filter, ct), ct,
@@ -173,7 +173,7 @@ public class PrepController : BaseApiController
         [FromQuery] int? years, [FromQuery] bool? unsure, [FromQuery] bool? all, [FromQuery] bool? twin,
         [FromServices] PrepCardService cards, [FromServices] TrainingLinesService lines, CancellationToken ct)
     {
-        if (await cards.LoadAsync(id, all == true, twin == true, ct) is not { } l) return NotFound();
+        if (await cards.LoadAsync(id, all == true, twin == true, ct, years) is not { } l) return NotFound();
         var filter = await FilterAsync(source ?? "both", speeds, years, unsure);
         var q = new TrainingLinesService.Query(repertoire, color, TrainingLinesService.ParseOverrides(chapterColors), take);
         var r = await lines.DeviationsAsync(GetUserId(), q, () => cards.TrainingGamesAsync(l, filter, ct), ct,
@@ -190,7 +190,7 @@ public class PrepController : BaseApiController
         [FromServices] PrepCardService cards, [FromServices] TrainingLinesService lines, CancellationToken ct)
     {
         req ??= new(null, null, null, null, null, null, null, null, null, null);
-        if (await cards.LoadAsync(id, req.All == true, req.Twin == true, ct) is not { } l) return NotFound();
+        if (await cards.LoadAsync(id, req.All == true, req.Twin == true, ct, req.Years) is not { } l) return NotFound();
         var filter = await FilterAsync(req.Source ?? "both", req.Speeds, req.Years, req.Unsure);
         TrainingLinesService.Created? r;
         try

@@ -36,7 +36,7 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 | `/g/{token}?ply=n` | Partie auf Halbzug n (geerntete Aufgabe) | wie `/g` (Endstellung) | Stellung nach n Halbzügen, „Position after 12. Nf5" (`gameply`) |
 | `/g/{token}?train=white\|black` | Fehler-Training | Trainingskarte | unverändert (`train`) |
 | `/g/{token}?roast=id` | Partie + freigegebener Roast | Roast als Beschreibung | unverändert, Bild = Partiekarte |
-| `/cg/{token}` (+ `/summary`) | einzelne geteilte Vereinspartie (2026-11-09) | keine (Weiche kannte `cg` nicht) | seit 2026-11-22 Partiekarte wie `/g` (`cgame`); Name = Anonymisierungs-Name, ohne Event/Elo der ersetzten Seite |
+| `/cg/{token}` (+ `/summary`) | einzelne geteilte Vereinspartie (2026-11-09) | keine (Weiche kannte `cg` nicht) | seit 2026-11-22 Partiekarte wie `/g` (`cgame`); Name = Anonymisierungs-Name, ohne Event; Elo beider Seiten (seit 1.051.0 auch die der ersetzten) |
 | `/cg/{token}?train=white\|black` | Fehler-Training der Vereinspartie | keine | Trainingskarte wie `/g` (`cgtrain`, `{side}-{token}`) |
 | `/s/{token}/club-games/{id}` (+ `/summary`) | Vereinspartie über einen Liga-Link | keine | seit 2026-11-22 Partiekarte wie `/cg/` (`scgame`, Kennung `{token}~{id}`), gelesen über `LeagueShareClubGames` (Link gültig + Partie an einem Brett SEINER Begegnung); anonymisiert nur der Anonymisierungs-Name |
 | `/tl/{token}` (+ `/drill`) | Trainerstunden-Eintrag (läuft ab) | keine | seit 2026-11-22 Karte „Training session“/„Training drill“: erste besprochene Stellung, Datum, Umfang, ohne Namen; Beschreibung = Kurzfassung der Stunde (`lesson`/`ldrill`); nur GÜLTIGER Link |
@@ -140,7 +140,7 @@ Nur Daten, die die Route OHNE Anmeldung ohnehin zeigt — gelesen über dieselbe
 `LeagueService.PublicShareAsync` (abgelaufen/widerrufen → null), `LeagueShareClubGames.ReadAsync` (`/s/…/club-games/{id}`: Link gültig und Partie an
 einem Brett seiner Begegnung, sonst null; Projektion wie `/cg/`), `TrainingLessonShares.ResolveAsync` + `TrainingVideoService.GetForGuestAsync`
 (`/tl/`: nur gültig — abgelaufen/widerrufen → null; ohne Partie- und Kontonamen auf der Karte), `AnonGameShares.ReadAsync` (`/ga/`: keine Namen), `ClubGameLinks.ReadAsync`/`EvalsAsync` (`/cg/`: widerrufen/archiviert → null;
-anonymisiert: Anonymisierungs-Name, neu gebautes PGN ohne Event, ohne Elo der ersetzten Seite — `WhiteRealName`/`BlackRealName` nie), `LeagueGameShares.ReadAsync` (Marke kaputt/abgelaufen/Partie
+anonymisiert: Anonymisierungs-Name, neu gebautes PGN ohne Event, Elo beider Seiten (seit 1.051.0) — `WhiteRealName`/`BlackRealName` nie), `LeagueGameShares.ReadAsync` (Marke kaputt/abgelaufen/Partie
 umgehängt → null; anonymisierte Vereinspartie ohne Brett und Mannschaften, Name = Anonymisierungs-Name). Ungültiger Link →
 keine Tags, Bild 404. Puzzles zeigen nie die Lösung; Aufgabenblätter nur die Stellungen (Überschrift, Begleittext und Lösung
 liefert der Link mit, sie kommen trotzdem nicht aufs Bild).

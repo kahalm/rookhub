@@ -38,7 +38,7 @@ describe('PrepCardApi (Schnittstelle der Spielerkarte für die Spielervorbereitu
   });
 
   it('Trainingslinien: über /api/prep mit Grenze/Zwilling der Seite; der Trainer bekommt prep:<Id> samt all/twin', async () => {
-    api.options.set({ all: true, twin: false });
+    api.options.set({ all: true, twin: false, years: 10 });
     const p = api.trainingLines('42', { repertoire: 7, color: 'w', filter: { source: 'board', speeds: [], years: null, withUnsure: false } });
     const req = http.expectOne(r => r.url === '/api/prep/player/42/training-lines');
     expect(req.request.params.get('repertoire')).toBe('7');
@@ -49,22 +49,22 @@ describe('PrepCardApi (Schnittstelle der Spielerkarte für die Spielervorbereitu
     req.flush({ repertoires: [], repertoire: 7, color: 'w', colors: ['w'], games: 0, total: 0, lines: [], more: 0 });
     expect((await p).repertoire).toBe(7);
     expect(api.trainerParams('42')).toEqual({ opponent: 'prep:42', all: 'true' });
-    api.options.set({ all: false, twin: true });
+    api.options.set({ all: false, twin: true, years: 10 });
     expect(api.trainerParams('42')).toEqual({ opponent: 'prep:42', twin: 'true' });
   });
 
   it('Trainings-Repertoire: POST an /api/prep mit all/twin der Seite', async () => {
-    api.options.set({ all: false, twin: true });
+    api.options.set({ all: false, twin: true, years: 10 });
     const p = api.trainingRepertoire('42', { repertoire: 7, color: 'b', filter: null });
     const req = http.expectOne('/api/prep/player/42/training-repertoire');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(jasmine.objectContaining({ repertoire: 7, color: 'b', all: null, twin: true }));
+    expect(req.request.body).toEqual(jasmine.objectContaining({ repertoire: 7, color: 'b', all: true, twin: true }));
     req.flush({ id: 5, name: 'Prep: Huber, Franz 2026', lines: 50, replaced: false });
     expect((await p).id).toBe(5);
   });
 
   it('fragt mit den Schaltern der Seite und merkt sich, was geladen ist', async () => {
-    api.options.set({ all: true, twin: true });
+    api.options.set({ all: true, twin: true, years: 10 });
     const p = api.card('42');
     const req = http.expectOne(r => r.url === '/api/prep/player/42');
     expect(req.request.params.get('all')).toBe('true');
@@ -76,7 +76,7 @@ describe('PrepCardApi (Schnittstelle der Spielerkarte für die Spielervorbereitu
   });
 
   it('Baum, Profil, letzte Partien und PGN gehen an /api/prep mit Filter und Schaltern', async () => {
-    api.options.set({ all: false, twin: true });
+    api.options.set({ all: false, twin: true, years: 10 });
     const filter = { source: 'both' as const, speeds: ['blitz'], years: 3, withUnsure: true };
     void api.tree('42', 's', ['e4', 'c5'], null, filter);
     let req = http.expectOne(r => r.url === '/api/prep/player/42/tree');
@@ -99,6 +99,26 @@ describe('PrepCardApi (Schnittstelle der Spielerkarte für die Spielervorbereitu
     req = http.expectOne(r => r.url === '/api/prep/player/42/pgn');
     expect(req.request.responseType).toBe('blob');
     req.flush(new Blob(['x']));
+  });
+
+  it('Zeitraum (1.051.0): Karte, letzte Partien und PGN mit years der Seite; „alle Jahre" immer mit all — auch im Baum', () => {
+    api.options.set({ all: false, twin: false, years: 10 });
+    void api.card('42');
+    let req = http.expectOne(r => r.url === '/api/prep/player/42');
+    expect(req.request.params.get('years')).toBe('10');
+    expect(req.request.params.has('all')).toBeFalse();
+    req.flush(CARD);
+    api.options.set({ all: false, twin: false, years: null });
+    void api.recent('42', null);
+    req = http.expectOne(r => r.url === '/api/prep/player/42/recent');
+    expect(req.request.params.get('all')).toBe('true');
+    expect(req.request.params.has('years')).toBeFalse();
+    req.flush({ fide: '', games: [] });
+    void api.tree('42', 'w', [], null, { source: 'board', speeds: [], years: null, withUnsure: false });
+    req = http.expectOne(r => r.url === '/api/prep/player/42/tree');
+    expect(req.request.params.get('all')).toBe('true');
+    req.flush({});
+    expect(api.trainerParams('42')).toEqual({ opponent: 'prep:42', all: 'true' });
   });
 
   it('Konten pflegt nur LeagueHub; „auch unsichere Konten" nur mit prep.manage', () => {

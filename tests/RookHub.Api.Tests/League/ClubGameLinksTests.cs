@@ -84,7 +84,7 @@ public class ClubGameLinksTests : IDisposable
     }
 
     [Fact]
-    public async Task AnonymizedGame_ExposesNoRealName_InJsonOrPgn_NoEventNoEloOfReplacedSide()
+    public async Task AnonymizedGame_ExposesNoRealName_InJsonOrPgn_NoEvent_EloStays()
     {
         var g = await GameAsync(true, Pgn);
         var token = await Links().CreateAsync(TestClubs.Home, g.Id, default);
@@ -93,9 +93,9 @@ public class ClubGameLinksTests : IDisposable
         Assert.DoesNotContain("Ackermann", json);
         Assert.DoesNotContain("Anna", json);
         Assert.DoesNotContain("1234567", json);
-        Assert.Equal(("Testdorf", (int?)null, (string?)null), (shared.White, shared.WhiteElo, shared.Event));
+        Assert.Equal(("Testdorf", (int?)1800, (string?)null), (shared.White, shared.WhiteElo, shared.Event));   // Elo bleibt (1.051.0)
         Assert.DoesNotContain("Landesliga", shared.Pgn);
-        Assert.DoesNotContain("WhiteElo", shared.Pgn);
+        Assert.Contains("[WhiteElo \"1800\"]", shared.Pgn);
         Assert.Contains("1. e4 e5", shared.Pgn);
     }
 

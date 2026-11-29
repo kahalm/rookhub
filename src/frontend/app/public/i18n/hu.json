@@ -6239,6 +6239,7 @@
     "games": "{{games}} játszma",
     "maxElo": "Élő legfeljebb {{elo}}",
     "back": "Vissza a kereséshez",
+    "loadedYears": "Betöltve: {{loaded}} játszma az elmúlt {{years}} évből ({{total}} az adatbázisban).",
     "loadedAll": "Az adatbázis összes játszmája betöltve ({{total}}).",
     "loadAll": "Összes betöltése — legfeljebb {{max}}",
     "loadAllHint": "Ez akár fél percig is eltarthat.",

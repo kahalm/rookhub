@@ -3,7 +3,8 @@ import { AuthService } from '@rh/core/auth.service';
 import { OpeningTree, PlayerCard, ProfileView, RecentGames, TreeFilter } from '@lh/core/league.models';
 import { PlayerCardApi } from '@rh/shared/player-card/player-card-api';
 import { TrainingLines, TrainingLinesQuery, TrainingRepertoireResult, Deviations } from '@rh/shared/player-card/training-lines';
-import { PrepApiService } from './prep-api.service';
+import { DEFAULT_TREE_YEARS } from '@rh/shared/player-card/tree-filter';
+import { PrepApiService, allOf } from './prep-api.service';
 import { PrepCardJson, PrepOptions, PrepScope } from './prep.models';
 
 /** Die Karte der Spielervorbereitung in der Form, die die Spielerkarte erwartet: `key` = Id im Bestand, `fide` leer ohne
@@ -16,7 +17,7 @@ export function toPlayerCard(c: PrepCardJson): PlayerCard {
 }
 
 export function scopeOf(c: PrepCardJson): PrepScope {
-  return { id: c.id, games: c.games, loaded: c.loaded, limited: c.limited, limit: c.limit, max: c.max, since: c.since, twin: c.twin,
+  return { id: c.id, games: c.games, loaded: c.loaded, limited: c.limited, limit: c.limit, max: c.max, since: c.since, period: c.period ?? null, twin: c.twin,
     twinIncluded: c.twinIncluded, accountSearch: c.accountSearch === true };
 }
 
@@ -29,7 +30,7 @@ export class PrepCardApi implements PlayerCardApi {
   private readonly api = inject(PrepApiService);
   private readonly auth = inject(AuthService);
 
-  readonly options = signal<PrepOptions>({ all: false, twin: false });
+  readonly options = signal<PrepOptions>({ all: false, twin: false, years: DEFAULT_TREE_YEARS });
   readonly scope = signal<PrepScope | null>(null);
   readonly accountsEditable = false;
 
@@ -77,7 +78,7 @@ export class PrepCardApi implements PlayerCardApi {
   /** Der Trainer holt dieselben Linien über `/api/prep/…` — mit derselben Grenze und demselben Zwilling wie die Karte. */
   trainerParams(key: string): Record<string, string> {
     const o = this.options();
-    return { opponent: `prep:${Number(key)}`, ...(o.all ? { all: 'true' } : {}), ...(o.twin ? { twin: 'true' } : {}) };
+    return { opponent: `prep:${Number(key)}`, ...(allOf(o) ? { all: 'true' } : {}), ...(o.twin ? { twin: 'true' } : {}) };
   }
 
   pgn(key: string): Promise<Blob> {

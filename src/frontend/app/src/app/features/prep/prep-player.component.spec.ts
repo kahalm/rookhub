@@ -55,7 +55,7 @@ describe('PrepPlayerComponent', () => {
 
   it('öffnet die Karte des Spielers als Teil der Seite, mit dem, was geladen ist', async () => {
     await create(card());
-    expect(api.card).toHaveBeenCalledWith(31252, { all: false, twin: false });
+    expect(api.card).toHaveBeenCalledWith(31252, { all: false, twin: false, years: 10 });
     const dlg = el().querySelector('dialog.card')!;
     expect(dlg.classList).toContain('inline');
     expect((dlg as HTMLDialogElement).open).toBeTrue();
@@ -93,7 +93,7 @@ describe('PrepPlayerComponent', () => {
     api.card.and.resolveTo(card({ loaded: 3000, limit: 3000, since: '1999.10.29', n: 3000 }));
     (el().querySelector('.prep-scope button') as HTMLButtonElement).click();
     await settle();
-    expect(api.card).toHaveBeenCalledWith(31252, { all: true, twin: false });
+    expect(api.card).toHaveBeenCalledWith(31252, { all: true, twin: false, years: 10 });
     expect(el().querySelector('.prep-scope button')).toBeNull();
     expect(el().querySelector('.prep-scope')?.textContent).toContain('prep.capped');
   });
@@ -122,6 +122,21 @@ describe('PrepPlayerComponent', () => {
     expect(scope.textContent).toContain('prep.capped');
   });
 
+  it('Zeitraum (1.051.0): öffnet mit den letzten 10 Jahren; „Alle Jahre" lädt die Karte mit years=null neu (dann alle)', async () => {
+    await create(card({ period: 10, limited: false }));
+    expect(el().querySelector('.prep-scope')?.textContent).toContain('prep.loadedYears');
+    expect(el().querySelector('.prep-scope button')).toBeNull();
+    const select = el().querySelector('lh-tree-filter-bar select, .tree-filter select') as HTMLSelectElement | null;
+    expect(select).not.toBeNull();
+    expect(select!.value).toBe('10');
+    api.card.and.resolveTo(card({ period: null, limited: false, loaded: 51, games: 51 }));
+    select!.value = '';
+    select!.dispatchEvent(new Event('change'));
+    await settle();
+    expect(api.card).toHaveBeenCalledWith(31252, { all: false, twin: false, years: null });
+    expect(el().querySelector('.prep-scope')?.textContent).toContain('prep.loadedAll');
+  });
+
   it('alles geladen: kein Knopf', async () => {
     await create(card({ games: 51, loaded: 51, n: 51, limited: false, since: null }));
     expect(el().querySelector('.prep-scope')?.textContent).toContain('prep.loadedAll');
@@ -137,7 +152,7 @@ describe('PrepPlayerComponent', () => {
     expect(box.checked).toBeFalse();
     box.click();
     await settle();
-    expect(api.card).toHaveBeenCalledWith(31252, { all: false, twin: true });
+    expect(api.card).toHaveBeenCalledWith(31252, { all: false, twin: true, years: 10 });
   });
 
   it('Konten erscheinen, wenn die API sie liefert; ohne FIDE-ID kein FIDE-Link', async () => {

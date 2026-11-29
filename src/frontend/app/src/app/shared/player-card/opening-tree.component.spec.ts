@@ -5,7 +5,7 @@ import { LeagueApiService } from '@lh/core/league-api.service';
 import { OpeningTree, TreeFilter } from '@lh/core/league.models';
 import { OpeningTreeComponent, fenAfter, moveLabel } from './opening-tree.component';
 
-const BOARD: TreeFilter = { source: 'board', speeds: [], years: null, withUnsure: false };
+const BOARD: TreeFilter = { source: 'board', speeds: [], years: 10, withUnsure: false };
 
 const TREE = (line: string, moves: OpeningTree['moves'], total = 10): OpeningTree =>
   ({ fide: '222', name: 'Hengl, Philip', color: 'w', line, total, ended: 0, moves });

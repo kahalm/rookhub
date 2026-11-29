@@ -31,7 +31,7 @@ export class PrepApiService {
   }
 
   profile(id: number, o: PrepOptions, filter: TreeFilter): Promise<ProfileView> {
-    return firstValueFrom(this.http.get<ProfileView>(`/api/prep/player/${id}/profile`, { params: opts(filterParams(new HttpParams(), filter), o) }));
+    return firstValueFrom(this.http.get<ProfileView>(`/api/prep/player/${id}/profile`, { params: opts(filterParams(new HttpParams(), filter), o, filter) }));
   }
 
   recent(id: number, o: PrepOptions, color?: 'w' | 's'): Promise<RecentGames> {
@@ -42,22 +42,22 @@ export class PrepApiService {
 
   /** Trainingslinien gegen diesen Spieler (2026-10-07) — Grenze/Zwilling wie die Karte. */
   trainingLines(id: number, o: PrepOptions, q: TrainingLinesQuery): Promise<TrainingLines> {
-    return firstValueFrom(this.http.get<TrainingLines>(`/api/prep/player/${id}/training-lines`, { params: opts(trainingLinesParams(q), o) }));
+    return firstValueFrom(this.http.get<TrainingLines>(`/api/prep/player/${id}/training-lines`, { params: opts(trainingLinesParams(q), o, q.filter) }));
   }
 
   /** Abweichungen vom eigenen Repertoire (0.892.0) — Grenze/Zwilling wie die Karte. */
   deviations(id: number, o: PrepOptions, q: TrainingLinesQuery): Promise<Deviations> {
-    return firstValueFrom(this.http.get<Deviations>(`/api/prep/player/${id}/deviations`, { params: opts(trainingLinesParams(q), o) }));
+    return firstValueFrom(this.http.get<Deviations>(`/api/prep/player/${id}/deviations`, { params: opts(trainingLinesParams(q), o, q.filter) }));
   }
 
   /** „Show me lines to train": Trainings-Repertoire anlegen — Grenze/Zwilling wie die Karte. */
   trainingRepertoire(id: number, o: PrepOptions, q: TrainingLinesQuery, replace = false): Promise<TrainingRepertoireResult> {
     return firstValueFrom(this.http.post<TrainingRepertoireResult>(`/api/prep/player/${id}/training-repertoire`,
-      trainingRepertoireBody(q, { all: o.all || null, twin: o.twin || null, replace })));
+      trainingRepertoireBody(q, { all: allOf(o, q.filter) || null, twin: o.twin || null, replace })));
   }
 
   tree(id: number, o: PrepOptions, color: 'w' | 's', line: string[], filter?: TreeFilter): Promise<OpeningTree> {
-    const params = opts(filterParams(new HttpParams().set('color', color).set('line', line.join(' ')), filter), o);
+    const params = opts(filterParams(new HttpParams().set('color', color).set('line', line.join(' ')), filter), o, filter);
     return firstValueFrom(this.http.get<OpeningTree>(`/api/prep/player/${id}/tree`, { params }));
   }
 
@@ -99,8 +99,20 @@ export class PrepApiService {
   }
 }
 
-function opts(params: HttpParams, o: PrepOptions): HttpParams {
-  if (o.all) params = params.set('all', 'true');
+/**
+ * Grenze, Zwilling und Zeitraum als Parameter. Mit Filter (Profil, Baum, Trainingslinien) gilt DESSEN Zeitraum — er steht schon als
+ * `years` in den Parametern und bestimmt am Server auch, was geladen wird; sonst (Karte, letzte Partien, PGN) der der Seite. Ohne
+ * Zeitraum („alle Jahre") immer `all` — sonst kämen nur die jüngsten 500 (vor 1.051.0: „nur 10 Jahre, auch wenn ich alle sage").
+ */
+function opts(params: HttpParams, o: PrepOptions, filter?: TreeFilter | null): HttpParams {
+  if (allOf(o, filter)) params = params.set('all', 'true');
   if (o.twin) params = params.set('twin', 'true');
+  if (filter === undefined && o.years) params = params.set('years', o.years);
   return params;
+}
+
+/** `all` mitschicken? Ausdrücklich gewählt oder ohne Zeitraum (Filter, sonst die Seite). */
+export function allOf(o: PrepOptions, filter?: TreeFilter | null): boolean {
+  const years = filter === undefined ? o.years : filter?.years ?? null;
+  return o.all || !years;
 }

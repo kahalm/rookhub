@@ -6239,6 +6239,7 @@
     "games": "{{games}} Partien",
     "maxElo": "Elo bis {{elo}}",
     "back": "Zurück zur Suche",
+    "loadedYears": "Geladen: {{loaded}} Partien der letzten {{years}} Jahre ({{total}} im Bestand).",
     "loadedAll": "Alle {{total}} Partien im Bestand sind geladen.",
     "loadAll": "Alle laden — höchstens {{max}}",
     "loadAllHint": "Das kann bis zu einer halben Minute dauern.",

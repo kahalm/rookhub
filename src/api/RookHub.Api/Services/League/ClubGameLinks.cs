@@ -69,13 +69,14 @@ public sealed class ClubGameLinks(AppDbContext db, LeagueClubService club, ClubG
     }
 
     /// <summary>Was ein Leser OHNE Konto von der Partie sieht — für <c>/cg/{token}</c> und die Link-Vorschau des Liga-Links
-    /// (<see cref="LeagueShareClubGames"/>): bei einer anonymisierten Partie der Anonymisierungs-Name, neu gebautes PGN, kein Event, keine
-    /// Elo der ersetzten Seite. <see cref="LeagueClubGame.WhiteRealName"/> und Co. bleiben drin.</summary>
+    /// (<see cref="LeagueShareClubGames"/>): bei einer anonymisierten Partie der Anonymisierungs-Name, neu gebautes PGN, kein Event.
+    /// Die Elo BEIDER Seiten bleibt seit 1.051.0 (Entscheidung des Users 2026-11-29: „Elo immer anzeigen, auch die des Schwaz-Spielers“;
+    /// vorher fiel die der ersetzten Seite weg). <see cref="LeagueClubGame.WhiteRealName"/> und Co. bleiben drin.</summary>
     internal static SharedClubGame Project(LeagueClubGame g, LeagueClub c)
     {
         var own = ClubGameReader.OwnSideOf(c, g);
         if (!g.Anonymized) return new SharedClubGame(g.White, g.Black, g.Result, g.Pgn, g.WhiteElo, g.BlackElo, g.Year, g.Event, own);
-        int? whiteElo = c.IsAnon(g.White, g.WhiteFide) ? null : g.WhiteElo, blackElo = c.IsAnon(g.Black, g.BlackFide) ? null : g.BlackElo;
+        int? whiteElo = g.WhiteElo, blackElo = g.BlackElo;
         var pgn = ClubPgnText.PgnOf(new LeagueClubGame { White = g.White, Black = g.Black, Result = g.Result, Year = g.Year, WhiteElo = whiteElo,
             BlackElo = blackElo, WhiteFide = g.WhiteFide, BlackFide = g.BlackFide, Pgn = g.Pgn }, ClubPgnText.SansOf(g.Pgn));   // Pgn: die Uhren bleiben
         return new SharedClubGame(g.White, g.Black, g.Result, pgn, whiteElo, blackElo, g.Year, null, own);

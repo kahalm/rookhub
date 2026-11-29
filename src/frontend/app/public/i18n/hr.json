@@ -6239,6 +6239,7 @@
     "games": "{{games}} partija",
     "maxElo": "Elo do {{elo}}",
     "back": "Natrag na pretragu",
+    "loadedYears": "Učitano: {{loaded}} partija iz posljednjih {{years}} godina ({{total}} u bazi).",
     "loadedAll": "Učitane su sve partije iz baze ({{total}}).",
     "loadAll": "Učitaj sve — najviše {{max}}",
     "loadAllHint": "To može potrajati do pola minute.",

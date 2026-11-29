@@ -7,7 +7,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SPEED } from '@lh/core/league-format';
 import { cardDate, cardLang, cardPct, cardSanText } from './card-lang';
 import { OpeningStats, PlayerCard, ProfileView, RecentGame, TreeFilter } from '@lh/core/league.models';
-import { TREE_FILTER_KEY, effectiveTreeFilter, normalizeTreeFilter } from './tree-filter';
+import { TREE_FILTER_KEY, effectiveTreeFilter, normalizeTreeFilter, openingTreeFilter } from './tree-filter';
 import { localStore, readJson, writeJson } from '@rh/core/local-json-store';
 import { downloadBlob } from '@rh/shared/download.util';
 import { GameReplayComponent } from './game-replay.component';
@@ -251,15 +251,20 @@ export class PlayerCardComponent {
   readonly board = signal<number | null>(null);
   readonly show = signal<Show>('b');
   readonly treeOpen = signal(false);
-  /** Der gemerkte Filter (je Gerät, für alle Spieler) — gilt für Eröffnungsprofil und Baum (0.617.0). */
-  readonly filter = signal<TreeFilter>(normalizeTreeFilter(readJson(localStore(), TREE_FILTER_KEY)));
+  /** Der gemerkte Filter (je Gerät, für alle Spieler) — gilt für Eröffnungsprofil und Baum (0.617.0). Den Zeitraum setzt jedes
+   *  Öffnen auf die letzten 10 Jahre zurück (1.051.0); „Alle Jahre" gilt dann für diese Karte. */
+  readonly filter = signal<TreeFilter>(openingTreeFilter(normalizeTreeFilter(readJson(localStore(), TREE_FILTER_KEY))));
   /** Was gefragt wird — ohne Online-Partien nur das Brett, ohne Brettpartien gleich online. */
   readonly active = computed(() => {
     const c = this.card();
     return effectiveTreeFilter(this.filter(), c?.n ?? 0, c?.online ?? 0);
   });
-  /** Nur Brettpartien aller Jahre: das ist die gespeicherte Karte, ohne eigenen Abruf. */
-  readonly storedProfile = computed(() => this.active().source === 'board' && !this.active().years);
+  /** Nur Brettpartien aller Jahre: das ist die gespeicherte Karte, ohne eigenen Abruf — ebenso, wenn alle Partien der Karte im
+   *  gewählten Zeitraum liegen (die Vorgabe „letzte 10 Jahre" ändert dann nichts, 1.051.0). */
+  readonly storedProfile = computed(() => {
+    const f = this.active();
+    return f.source === 'board' && (!f.years || withinPeriod(this.card()?.years, f.years));
+  });
   /** Das Profil über gefilterte Partien (nur mit Filter). */
   readonly profile = signal<ProfileView | null>(null);
   readonly profileLoading = signal(false);
@@ -374,9 +379,11 @@ export class PlayerCardComponent {
   date(d: string | null | undefined): string { return cardDate(d, this.lang); }
   readonly speed = (e: string) => SPEED.test(e || '');
 
-  /** Öffnet die Karte; <paramref name="token"/> = Teilen-Link (dann ohne Anmeldung). */
-  async open(fide: string, color: 'w' | 's' | null, board: number | null, token: string | null): Promise<void> {
+  /** Öffnet die Karte; <paramref name="token"/> = Teilen-Link (dann ohne Anmeldung). Der Zeitraum beginnt wieder mit den letzten
+   *  10 Jahren — außer <paramref name="keepPeriod"/> (dieselbe Karte neu geladen, z. B. die Spielervorbereitung nach „Alle Jahre"). */
+  async open(fide: string, color: 'w' | 's' | null, board: number | null, token: string | null, keepPeriod = false): Promise<void> {
     this.token = token;
+    if (!keepPeriod) this.filter.set(openingTreeFilter(this.filter()));
     this.canEdit.set(!token && this.api.accountsEditable !== false && this.auth.has('league.manage'));
     this.training.set(!token && !!this.api.trainingLines && this.auth.isLoggedIn);
     this.color.set(color);
@@ -603,4 +610,11 @@ export function ligaFotosUrl(name: string | null | undefined, host: string): str
   const parts = (host ?? '').toLowerCase().split('.');
   if (!n || parts.length < 3 || parts[0].endsWith('-dev') || /^\d+$/.test(parts[parts.length - 1])) return null;
   return `https://ligafotos.${parts.slice(1).join('.')}/#spieler=${encodeURIComponent(n)}`;
+}
+
+/** Liegt die Spanne der Karte (`["2019", "2026"]`) ganz im Zeitraum der letzten <paramref name="years"/> Jahre? Grenze wie am
+ *  Server: ab dem Jahr „heute − years" (Brettpartien kennen oft nur das Jahr). Ohne Spanne: nein. */
+export function withinPeriod(span: readonly [string, string] | null | undefined, years: number, now = new Date()): boolean {
+  const first = Number(span?.[0]);
+  return Number.isFinite(first) && first > 0 && first >= now.getFullYear() - years;
 }

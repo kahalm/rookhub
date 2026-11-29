@@ -103,9 +103,37 @@ public sealed class LeagueProfileStore
             var b = new BoardGame(parsed);
             known ??= external.Select(x => MovesKey(x.Game.Headers, x.Sans)).ToHashSet(StringComparer.Ordinal);
             if (!known.Add(MovesKey(parsed.Headers, b.Sans))) continue;
+            // Dieselbe Partie steht fremd mit ANDEREN Zügen da (1.051.0, Prod 29.11.2026, Vereinspartie 292): die Vereinspartie ist
+            // die korrigierte Fassung — die fremde behält ihre Kopfzeilen, bekommt aber deren Züge, und die Partie zählt einmal.
+            // Gilt bei jedem Aufbau, gleich, welcher Abruf (Übertragung, chess-results, Lumbra) die alte Fassung zurückbrachte.
+            var i = all.FindIndex(x => x.Game.Source != ClubSource && IsSameGame(x.Game, x.Sans, c, parsed, b.Sans));
+            if (i >= 0)
+            {
+                // Fehlt der Vereinspartie nur das Ende (Abschrift vom Formular), bleibt die längere fremde Fassung.
+                if (all[i].Sans.Count > b.Sans.Count && all[i].Sans.Take(b.Sans.Count).SequenceEqual(b.Sans, StringComparer.Ordinal)) continue;
+                all[i] = new BoardGame(WithMoves(all[i].Game, b.Sans));
+                known.Add(MovesKey(all[i].Game.Headers, b.Sans));
+                continue;
+            }
             all.Add(b);
         }
         return ByDate(all);
+    }
+
+    /// <summary>Beim Aufbau: ist die fremde Partie <paramref name="ext"/> dieselbe wie die Vereinspartie? Gleiche <c>GameURL</c>,
+    /// oder gleicher voller Tag, gleiche Nachnamen und dieselben ersten <see cref="SameGamePlies"/> Halbzüge.</summary>
+    private static bool IsSameGame(LeagueProfileBuilder.Game ext, IReadOnlyList<string> extSans, LeagueClubGame club,
+        LeagueProfileBuilder.Game parsed, IReadOnlyList<string> clubSans)
+    {
+        string H(Dictionary<string, string> h, string k) => h.TryGetValue(k, out var v) ? v.Trim() : "";
+        if (!string.IsNullOrEmpty(club.SourceUrl) && string.Equals(H(ext.Headers, "GameURL"), club.SourceUrl, StringComparison.Ordinal)) return true;
+        var day = club.PlayedOn is { } d ? d.ToString("yyyy.MM.dd", System.Globalization.CultureInfo.InvariantCulture) : H(parsed.Headers, "Date");
+        var extDay = H(ext.Headers, "Date");
+        if (day.Length < 10 || day.Contains('?') || extDay.Length < 10 || extDay[..10] != day[..10]) return false;
+        if (extSans.Count < 10 || clubSans.Count < 10) return false;
+        if (LeagueProfileBuilder.LastName(H(ext.Headers, "White")) != LeagueProfileBuilder.LastName(H(parsed.Headers, "White"))
+            || LeagueProfileBuilder.LastName(H(ext.Headers, "Black")) != LeagueProfileBuilder.LastName(H(parsed.Headers, "Black"))) return false;
+        return extSans.Take(SameGamePlies).SequenceEqual(clubSans.Take(SameGamePlies), StringComparer.Ordinal);
     }
 
     private static List<BoardGame> ByDate(IEnumerable<BoardGame> games) =>
@@ -200,6 +228,65 @@ public sealed class LeagueProfileStore
         if (externalPgn is not null) row.Pgn = externalPgn;
         if (crFetchedAt is not null) row.CrFetchedAt = crFetchedAt;
         row.UpdatedAt = now ?? DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Zugkorrektur einer Vereinspartie in die FREMDE Fassung derselben Partie auf der Karte (1.051.0, Prod 29.11.2026:
+    /// Vereinspartie 292 korrigiert, die Lichess-Übertragung in <see cref="LeaguePlayerProfile.Pgn"/> beider Spieler behielt
+    /// die alte Zugfolge — und weil die Züge nun verschieden waren, stand die Partie zweimal auf der Karte). Dieselbe Partie ist
+    /// eine fremde mit derselben <c>GameURL</c> wie <see cref="LeagueClubGame.SourceUrl"/>, mit genau der alten Hauptvariante
+    /// im selben Jahr, oder mit demselben Tag, denselben Nachnamen und denselben ersten <see cref="SameGamePlies"/> Halbzügen
+    /// der alten Fassung. Sie behält ihre Kopfzeilen (Quelle, Turnier, Link), nur der Zugtext wird neu geschrieben — damit
+    /// deckt die Vereinspartie sie wieder (<see cref="MovesKey(IReadOnlyDictionary{string, string}, string)"/>), und ein
+    /// späterer Abruf derselben Übertragung ändert nichts mehr (<see cref="LeagueProfileBuilder.Merge"/> behält die
+    /// gespeicherte Fassung, <c>skipSameMoves</c> überspringt sie). Speichert NICHT; die Karte rechnet danach
+    /// <see cref="RebuildAsync"/>. → so viele fremde Partien wurden umgeschrieben.
+    /// </summary>
+    public async Task<int> ApplyClubCorrectionAsync(string fide, LeagueClubGame game, IReadOnlyList<string> oldSans,
+        IReadOnlyList<string> newSans, CancellationToken ct)
+    {
+        var row = await _db.LeaguePlayerProfiles.FindAsync(new object[] { fide }, ct);
+        if (row is null || string.IsNullOrEmpty(row.Pgn)) return 0;
+        var games = Stored(row.Pgn);
+        var changed = 0;
+        for (var i = 0; i < games.Count; i++)
+        {
+            var sans = SansOf(games[i].Raw);
+            if (sans.SequenceEqual(newSans, StringComparer.Ordinal) || !IsSameGame(games[i], sans, game, oldSans)) continue;
+            games[i] = WithMoves(games[i], newSans);
+            changed++;
+        }
+        if (changed == 0) return 0;
+        row.Pgn = string.Join("\n\n", games.Select(g => g.Raw)) + "\n";
+        return changed;
+    }
+
+    private static bool IsSameGame(LeagueProfileBuilder.Game ext, IReadOnlyList<string> extSans, LeagueClubGame club,
+        IReadOnlyList<string> oldSans)
+    {
+        string H(string k) => ext.Headers.TryGetValue(k, out var v) ? v.Trim() : "";
+        if (!string.IsNullOrEmpty(club.SourceUrl) && string.Equals(H("GameURL"), club.SourceUrl, StringComparison.Ordinal)) return true;
+        var date = H("Date");
+        var year = date.Length >= 4 && date[..4].All(char.IsDigit) ? int.Parse(date[..4], System.Globalization.CultureInfo.InvariantCulture) : 0;
+        if (year != club.Year) return false;
+        if (extSans.SequenceEqual(oldSans, StringComparer.Ordinal)) return true;
+        if (club.PlayedOn is not { } day || date.Length < 10 || date[..10] != day.ToString("yyyy.MM.dd", System.Globalization.CultureInfo.InvariantCulture))
+            return false;
+        if (extSans.Count < 10 || oldSans.Count < 10) return false;
+        if (LeagueProfileBuilder.LastName(H("White")) != LeagueProfileBuilder.LastName(club.White)
+            || LeagueProfileBuilder.LastName(H("Black")) != LeagueProfileBuilder.LastName(club.Black)) return false;
+        return extSans.Take(SameGamePlies).SequenceEqual(oldSans.Take(SameGamePlies), StringComparer.Ordinal);
+    }
+
+    /// <summary>Dieselben Kopfzeilen, neuer Zugtext (Ergebnis aus dem Kopf, Startstellung aus <c>FEN</c>).</summary>
+    private static LeagueProfileBuilder.Game WithMoves(LeagueProfileBuilder.Game g, IReadOnlyList<string> sans)
+    {
+        var head = string.Join("\n", g.Raw.Replace("\r\n", "\n").Split('\n').TakeWhile(l => l.TrimStart().StartsWith('[')));
+        g.Headers.TryGetValue("Result", out var result);
+        g.Headers.TryGetValue("FEN", out var fen);
+        var raw = head + "\n\n" + PgnWriter.MoveText(sans, string.IsNullOrWhiteSpace(fen) ? null : fen.Trim(),
+            result: string.IsNullOrWhiteSpace(result) ? "*" : result.Trim());
+        return g with { Raw = raw.Trim() };
     }
 
     /// <summary>

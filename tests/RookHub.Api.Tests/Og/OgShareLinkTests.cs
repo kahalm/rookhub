@@ -176,20 +176,20 @@ public class OgShareLinkTests : IDisposable
     }
 
     [Fact]
-    public async Task LeagueLinkGame_Anonymized_OnlyAnonName_NoEventNoElo_ShortCache()
+    public async Task LeagueLinkGame_Anonymized_OnlyAnonName_NoEvent_EloStays_ShortCache()
     {
         var id = await LeagueLinkGameAsync(anon: true, new DateOnly(2099, 1, 1));
         foreach (var path in new[] { $"/s/LINK1/club-games/{id}", $"/s/LINK1/club-games/{id}/summary" })
         {
             var page = await Meta().ResolvePageAsync(path, Base);
-            Assert.Equal("Testdorf – Brunner, Bert (Elo 1750)", page!.Title);
+            Assert.Equal("Testdorf (Elo 1800) – Brunner, Bert (Elo 1750)", page!.Title);   // Elo beider Seiten (1.051.0)
             Assert.Equal("1-0 · Partie auf RookHub nachspielen", page.Description);
             Assert.Equal($"{Base}/api/og/img/scgame/LINK1~{id}.png?c={OgMetaService.CardVersion}", page.ImageUrl);
             AssertNoRealName(OgController.Inject("<html><head></head></html>", page));
         }
         var board = await Meta().ResolveBoardAsync("scgame", $"LINK1~{id}");
         Assert.Equal(new[] { "Testdorf", "Brunner, Bert" }, board!.Card!.Players.Select(p => p.Name));
-        Assert.Null(board.Card.Players[0].Elo);
+        Assert.Equal(1800, board.Card.Players[0].Elo);
         AssertNoRealName(string.Join("|", board.Card.Lines.Append(board.Card.Kicker ?? "").Append(board.Card.Title ?? "")));
         Assert.Equal(OgMetaService.EditableMaxAge, board.MaxAge);
         OgCardTests.AssertCardPng(OgCardTests.Images().RenderCard(board.Card));
