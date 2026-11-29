@@ -204,12 +204,12 @@ export class EndlessStorageService {
     try {
       const raw = localStorage.getItem(TIMED_BESTS_KEY);
       if (raw) return (JSON.parse(raw) || []) as EndlessTimedBest[];
-    } catch {}
+    } catch { /* gesperrter Speicher oder kaputtes JSON: ohne Bestwerte weiter */ }
     return [];
   }
 
   saveTimedBests(bests: readonly EndlessTimedBest[]): void {
-    try { localStorage.setItem(TIMED_BESTS_KEY, JSON.stringify(bests)); } catch {}
+    try { localStorage.setItem(TIMED_BESTS_KEY, JSON.stringify(bests)); } catch { /* Speicher voll/gesperrt: Server hält den Bestwert */ }
   }
 
   saveSessionHistory(history: EndlessSession[]): void {

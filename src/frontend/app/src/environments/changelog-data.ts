@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.051.2", date: "2026-11-29", changes: [
+    { en: "Internal: two empty error handlers in the timed endless mode now say why they stay silent, so the code check of the build passes again; nothing changes for you.",
+      de: "Intern: Zwei leere Fehlerzweige im Endlos-Modus auf Zeit sagen jetzt, warum sie still bleiben, damit die Code-Prüfung des Builds wieder grün ist; für dich ändert sich nichts." },
+  ] },
   { version: "1.051.1", date: "2026-11-29", changes: [
     { en: "Repertoire line view: variations are now shown as a tree instead of one flat line — each variation as its own paragraph below the move it replaces, sub-variations indented with a line on the left, every move clickable (shows the position on the board, with the arrows from „[%cal]“), comments in italics at their place in the variation. Before, all variations under a move were squeezed into a single line, deeper sub-variations appeared as plain text without a click and comments such as „Example line:“ stood in the middle. No moves were lost.",
       de: "Repertoire-Linienansicht: Varianten stehen jetzt als Baum statt in einer flachen Zeile — jede Variante als eigener Absatz unter dem Zug, den sie ersetzt, Untervarianten eingerückt mit Linie links, jeder Zug anklickbar (zeigt die Stellung auf dem Brett, mit den Pfeilen aus „[%cal]“), Kommentare kursiv an ihrer Stelle in der Variante. Vorher standen alle Varianten unter einem Zug in einer einzigen Zeile, tiefere Untervarianten als Klartext ohne Klick, und Kommentare wie „Beispielvariante:“ mittendrin. Züge gingen dabei keine verloren." },
