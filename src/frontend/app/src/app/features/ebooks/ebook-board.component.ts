@@ -41,7 +41,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { sideToMove, whiteToMove } from '../../shared/chess/fen-side';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { EbookOpeningTree } from './ebook-tree.util';
+import { EbookBoardTree } from './ebook-board-tree';
 import { EbookTreePanelComponent } from './ebook-tree-panel.component';
 import { EbookGameLine, ebookResultLabel, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
 
@@ -217,16 +217,13 @@ export class EbookBoardComponent implements OnChanges {
   readonly atGameDiagram = computed(() => this.played().length === 0 && this.gamePly() === (this.gameLine()?.game?.ply ?? 0));
   private gameRequest = 0;
 
-  /** Baum (0.881.0): gebauter Baum, Lade-Zustand, gewählter Knoten, „Diagramm nicht im Baum“ und die Stellung eines kurz
-   *  gezeigten Zugs, der nicht im Buch steht. */
-  readonly openingTree = signal<EbookOpeningTree | null>(null);
-  readonly treeState = signal<'idle' | 'loading' | 'ready' | 'missing'>('idle');
-  readonly treeCursor = signal(0);
-  readonly treeNotInTree = signal(false);
-  readonly treeOffFen = signal<string | null>(null);
-  private treeRequest = 0;
-  /** Zuletzt gebauter Baum (ein Buch) — das Brett entsteht je Diagrammauswahl neu, der Baum nicht. */
-  private static treeCache: { ebookId: number; tree: EbookOpeningTree } | null = null;
+  /** Baum (0.881.0) — Zustand und Laden in {@link EbookBoardTree}; die Signale stehen unter den alten Namen weiter hier. */
+  readonly bookTree = new EbookBoardTree({ fetch: id => this.ebooks.tree(id), changed: () => this.cdr.markForCheck() });
+  readonly openingTree = this.bookTree.tree;
+  readonly treeState = this.bookTree.state;
+  readonly treeCursor = this.bookTree.cursor;
+  readonly treeNotInTree = this.bookTree.notInTree;
+  readonly treeOffFen = this.bookTree.offFen;
 
   /** Engine-Leiste (zuschaltbar in jedem Modus). */
   readonly engine = signal<LiveEngineSession | null>(null);
@@ -248,8 +245,7 @@ export class EbookBoardComponent implements OnChanges {
       return this.played().at(-1)?.fen ?? (g ? g.fens[this.gamePly()] : d.fen);
     }
     if (this.mode() === 'tree') {
-      const t = this.openingTree();
-      return this.treeOffFen() ?? (t && this.treeState() === 'ready' ? t.fen[this.treeCursor()] : d.fen);
+      return this.bookTree.fen() ?? d.fen;
     }
     if (this.mode() === 'calc') {
       this.calcRevision();
@@ -955,57 +951,15 @@ export class EbookBoardComponent implements OnChanges {
 
   // ---------------------------------------------------------------- Baum
 
-  /** Baum laden (einmal je Buch) und den Knoten der Diagrammstellung suchen; nicht gefunden → Grundstellung mit Hinweis. */
   private loadTree(): void {
-    const req = ++this.treeRequest;
-    this.treeOffFen.set(null);
-    const cached = EbookBoardComponent.treeCache;
-    if (cached && cached.ebookId === this.ebookId) { this.openingTree.set(cached.tree); this.treeState.set('ready'); this.locateTree(); return; }
-    if (!this.ebookId) { this.treeState.set('missing'); return; }
-    this.treeState.set('loading');
-    this.ebooks.tree(this.ebookId).subscribe({
-      next: wire => {
-        if (req !== this.treeRequest) return;
-        const tree = new EbookOpeningTree(wire);
-        EbookBoardComponent.treeCache = { ebookId: this.ebookId, tree };
-        this.openingTree.set(tree);
-        this.treeState.set('ready');
-        this.locateTree();
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        if (req !== this.treeRequest) return;
-        this.openingTree.set(null);
-        this.treeState.set('missing');
-        this.cdr.markForCheck();
-      },
-    });
+    this.bookTree.load(this.ebookId, () => this.diagram?.fen ?? null, () => this.flipped.set(true));
   }
 
-  private locateTree(): void {
-    const t = this.openingTree();
-    if (!t || !this.diagram) return;
-    const hit = t.find(this.diagram.fen);
-    this.treeCursor.set(hit.node ?? 0);
-    this.treeNotInTree.set(hit.node === null);
-    // Gedreht gesetztes Diagramm (Schwarz unten): so zeigen, wie das Buch es zeigt.
-    if (hit.rotated) this.flipped.set(true);
-  }
-
-  treeGo(node: number): void {
-    const t = this.openingTree();
-    if (!t || node < 0 || node >= t.fen.length || (node > 0 && t.parent[node] < 0)) return;
-    this.treeOffFen.set(null);
-    this.treeCursor.set(node);
-  }
+  treeGo(node: number): void { this.bookTree.go(node); }
 
   /** Brettzug: steht er im Buch, geht es dorthin; sonst kurz zeigen, „nicht im Buch“, zurück. */
   private treeMove(m: UserBoardMove): void {
-    const t = this.openingTree();
-    if (!t) return;
-    const child = t.children[this.treeCursor()].find(c => t.san[c] === m.san);
-    if (child !== undefined) { this.treeGo(child); return; }
-    this.treeOffFen.set(m.fen);
+    if (this.bookTree.move(m.san, m.fen)) return;
     this.snackbar.quick(this.translate.instant('ebooks.tree.notInBook'));
     this.clearTimer();
     this.timer = setTimeout(() => { this.treeOffFen.set(null); this.cdr.markForCheck(); }, 600);
@@ -1017,10 +971,7 @@ export class EbookBoardComponent implements OnChanges {
   onTreeKey(e: KeyboardEvent): void {
     if (this.mode() !== 'tree' || this.treeState() !== 'ready' || !isBoardHotkey(e)) return;
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    const t = this.openingTree()!;
-    const cur = this.treeCursor();
-    if (e.key === 'ArrowLeft' && cur > 0) this.treeGo(t.parent[cur]);
-    if (e.key === 'ArrowRight' && t.children[cur].length > 0) this.treeGo(t.children[cur][0]);
+    this.bookTree.step(e.key);
     e.preventDefault();   // auch am Rand des Baums: kein Blättern im Buch, während man im Baum ist
   }
 

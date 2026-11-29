@@ -15,6 +15,7 @@ import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { EbookBoardComponent, EbookBoardMode, ebookResultLabel } from './ebook-board.component';
 import { EbookDiagram } from './ebook.service';
 import { replayGame, sameResult, scoreCp } from './ebook-board.util';
+import { EbookBoardTree } from './ebook-board-tree';
 import { PreferencesService } from '../../core/preferences.service';
 import { BoardFsActionsComponent } from '../puzzles/board-fs-actions.component';
 
@@ -1261,7 +1262,7 @@ describe('EbookBoardComponent', () => {
     const AFTER_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
     const TD: EbookDiagram = { ...D, id: 31, fen: AFTER_E5.replace(' w KQkq - 0 2', ' b - - 0 1'), solutionUci: null, solutionSan: null, solutionText: null, solutionPage: null };
 
-    beforeEach(() => { (EbookBoardComponent as unknown as { treeCache: unknown }).treeCache = null; });
+    beforeEach(() => { EbookBoardTree.cache = null; });
 
     function makeTree(d: EbookDiagram = TD): { fixture: ComponentFixture<EbookBoardComponent>; http: HttpTestingController } {
       const fixture = make(d);

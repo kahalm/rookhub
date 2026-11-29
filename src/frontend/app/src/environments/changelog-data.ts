@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.045.1", date: "2026-11-29", changes: [
+    { en: "Internal: the „Tree“ mode of the book board (loading the opening tree of a book, the selected node, moves outside the book) now lives in its own class; nothing changes for you.",
+      de: "Intern: Der Modus „Baum“ des Buchbretts (Eröffnungsbaum eines Buchs laden, gewählter Knoten, Züge außerhalb des Buchs) steckt jetzt in einer eigenen Klasse; für dich ändert sich nichts." },
+  ] },
   { version: "1.045.0", date: "2026-11-28", changes: [
     { en: "Game summary on the phone (narrower than 900 px, where the board only comes after the whole text): after every paragraph that mentions moves of the game there is now a small board with the position being described — after the first move with an annotation („?“, „!“ …), otherwise after the last game move of the paragraph. ◀ ▶ step through the game, the move is shown below the board, and the button next to it opens the big board there. Tapping a move in that paragraph shows it on this board. No extra board right before a diagram of the text. Wider screens are unchanged.",
       de: "Partie-Zusammenfassung am Handy (schmaler als 900 px, wo das Brett erst hinter dem ganzen Text steht): Hinter jedem Absatz, der Partiezüge nennt, steht jetzt ein kleines Brett mit der beschriebenen Stellung — nach dem ersten Zug mit Zugzeichen („?“, „!“ …), sonst nach dem letzten Partiezug des Absatzes. ◀ ▶ blättern durch die Partie, der Zug steht unter dem Brett, der Knopf daneben öffnet dort das große Brett. Ein Tipp auf einen Zug in diesem Absatz zeigt ihn auf diesem Brett. Direkt vor einem Diagramm des Texts kein zusätzliches Brett. Breitere Bildschirme bleiben, wie sie sind." },
