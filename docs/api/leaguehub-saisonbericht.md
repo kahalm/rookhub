@@ -79,7 +79,9 @@ UpdatedByUserId; eindeutig je Verein/Liga/Mannschaft/Fassung). Ohne Texte ist de
 
 - Markdown wie die Zusammenfassungen (`summary-markdown.util.ts`): Absätze, Listen, Zitat, `###`, Tabellen, `**fett**`, `*kursiv*`;
   Diagramme/Bücher werden NICHT gezeigt (die Seite zeichnet Momente und Aufgaben selbst). Züge in englischer SAN — die Seite
-  stellt auf deutsche Figurenbuchstaben um.
+  stellt auf deutsche Figurenbuchstaben um, und zwar NUR vollständige Zug-Token mit Zielfeld (`localizeSanText`, dieselbe Regel
+  wie `PieceLetters.Convert` der API, 1.053.1): „Bauer“, „Remis“, „Nach“, „R4“ bleiben, Züge nach „(“ werden auch umgestellt,
+  ebenso `tasks[].hint` und `moments[].title`. Ein U+2060 vor gefährdeten Wörtern (ältere Uploads) schadet nicht.
 - Schlüssel „Partie:Halbzug“: Halbzug 0-basiert wie `moments[].ply`/`tasks[].items[].ply` des Berichts (die Stellung steht VOR dem Zug).
 - **Merksätze nur per Kennung** aus `Assets/chess-maxims.json` (`GET /api/maxims`); unbekannt → 400 `unknownMaxim`. Nie frei.
 - Inhaltliche Vorgabe: Erklärungen nennen den **taktischen Grund** (warum die naheliegende Verteidigung / der naheliegende Zug

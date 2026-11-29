@@ -93,4 +93,28 @@ describe('localizeSanText', () => {
     expect(localizeSanText('1. e4 e5 2. Nf3', 'en')).toBe('1. e4 e5 2. Nf3');
     expect(localizeSanText('', 'de')).toBe('');
   });
+
+  // Saisonbericht 2026-11-29: jedes Wort mit Q/R/B/N + a–h/1–8/x wurde umgestellt („Bauer" → „Lauer").
+  it('Prosa: Wörter und Bezeichnungen bleiben stehen', () => {
+    for (const w of ['Bauer', 'Nach', 'Remis', 'Restbedenkzeit', 'Bennet', 'R4', 'Bauernzug', 'Brett', 'Qualität', 'Nb', 'Ra', 'B12'])
+      expect(localizeSanText(w, 'de')).withContext(w).toBe(w);
+    expect(localizeSanText('Der Bauer auf e5 stand nach R4 bei Remis, Bennet hatte wenig Restbedenkzeit.', 'de'))
+      .toBe('Der Bauer auf e5 stand nach R4 bei Remis, Bennet hatte wenig Restbedenkzeit.');
+  });
+
+  it('Prosa: echte Züge mit Nummer, Klammer, Satzzeichen, Rochade und Umwandlung', () => {
+    expect(localizeSanText('Nach 12.Nf3 Bxd5 13.Rxd5 stand Weiß besser.', 'de')).toBe('Nach 12.Sf3 Lxd5 13.Txd5 stand Weiß besser.');
+    expect(localizeSanText('Stark war (23.Nxg6) statt des Partiezugs.', 'de')).toBe('Stark war (23.Sxg6) statt des Partiezugs.');
+    expect(localizeSanText('…mit 31...Qc1+ und Dauerschach.', 'de')).toBe('…mit 31...Dc1+ und Dauerschach.');
+    expect(localizeSanText('Nbd7, R1e2 und exd5!? — dann O-O bzw. 14.O-O-O.', 'de')).toBe('Sbd7, T1e2 und exd5!? — dann O-O bzw. 14.O-O-O.');
+    expect(localizeSanText('Nach e8=Q+ oder 40.e8=N# ist es vorbei.', 'de')).toBe('Nach e8=D+ oder 40.e8=S# ist es vorbei.');
+    expect(localizeSanText('12...Qxd5+ ist erzwungen; 5…Nc6 auch.', 'de')).toBe('12...Dxd5+ ist erzwungen; 5…Sc6 auch.');
+    expect(localizeSanText('„Bb5“ und [Ng5]', 'de')).toBe('„Lb5“ und [Sg5]');
+    expect(localizeSanText('Rxd5 (Turm)', 'hu')).toBe('Bxd5 (Turm)');
+  });
+
+  it('U+2060 vor gefährdeten Wörtern bleibt erhalten und stört Züge nicht', () => {
+    expect(localizeSanText('Der \u2060Bauer, \u2060R4 und \u2060Nach 12.Nf3', 'de')).toBe('Der \u2060Bauer, \u2060R4 und \u2060Nach 12.Sf3');
+    expect(localizeSanText('\u2060Bxd5', 'de')).toBe('\u2060Lxd5');
+  });
 });

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '@rh/shared/pgn-viewer/chess-board.component';
 import { sameMove } from '@rh/shared/chess/line-solver';
+import { localizeSanText } from '@rh/shared/chess/keyboard-move.util';
 import { ReportTextComponent } from './report-text.component';
 import { TaskItem, TaskText, lineText, moveText } from './season-report.models';
 
@@ -31,7 +32,7 @@ import { TaskItem, TaskText, lineText, moveText } from './season-report.models';
           }
         </div>
         <div class="rtask-side">
-          @if (text()?.hint && state() === 'open') { <p class="rtask-hint"><span class="b">Hinweis:</span> {{ text()!.hint }}</p> }
+          @if (text()?.hint && state() === 'open') { <p class="rtask-hint"><span class="b">Hinweis:</span> {{ hint() }}</p> }
           @switch (state()) {
             @case ('open') {
               @if (feedback(); as f) { <p class="rtask-fb" role="status">{{ f }}</p> }
@@ -79,6 +80,8 @@ export class ReportTaskComponent {
   /** Neu zeichnen nach einem falschen Zug (gleiche FEN löst kein OnChanges aus). */
   readonly boardKey = signal(0);
 
+  /** Hinweis-Satz aus dem hochgeladenen Text, Züge deutsch (nur echte Zug-Token, „Bauer“ bleibt). */
+  readonly hint = computed(() => localizeSanText(this.text()?.hint ?? '', 'de'));
   readonly whiteToMove = computed(() => (this.task().fen.split(' ')[1] ?? 'w') === 'w');
   readonly side = computed(() => this.whiteToMove() ? 'Weiß' : 'Schwarz');
   readonly played = computed(() => moveText(this.task().fen, this.task().playedSan));

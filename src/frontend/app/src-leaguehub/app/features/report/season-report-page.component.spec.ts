@@ -4,6 +4,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '@rh/core/auth.service';
 import { HandoffService } from '@rh/core/handoff.service';
 import { ReportTaskComponent } from './report-task.component';
+import { ReportTextComponent } from './report-text.component';
 import { SeasonReportPageComponent } from './season-report-page.component';
 import { ReportOptions, SeasonReport, SeasonReportApiService, TaskItem, lineText, moveText, pts } from './season-report.models';
 
@@ -119,6 +120,15 @@ describe('SeasonReportPageComponent', () => {
     expect(el.textContent).toContain('Wendepunkt');
   });
 
+  it('eigener Titel eines Moments: nur Zug-Token deutsch („Remis", „R4", „Bennet" bleiben)', async () => {
+    const r = report();
+    r.texts.internal = { ...r.texts.internal, moments: [{ key: '78:3', title: 'Remis nach R4: Bennet findet (23.Nxg6)!', text: 'Der Bauer fiel nach 12...Qxd5+.' }] };
+    const el = await create(r);
+    const h3 = Array.from(el.querySelectorAll('.sr-moment h3')).map(h => h.textContent);
+    expect(h3).toEqual(['Remis nach R4: Bennet findet (23.Sxg6)!']);
+    expect(el.querySelector('.sr-moment lh-report-text')!.textContent).toContain('Der Bauer fiel nach 12...Dxd5+.');
+  });
+
   it('ohne Liga mit eigener Mannschaft: Hinweis statt Bericht', async () => {
     const el = await create(report(), { leagues: [], defaultTnr: null, defaultTeam: null });
     expect(el.textContent).toContain('Noch keine Liga mit einer Mannschaft des Vereins.');
@@ -166,6 +176,37 @@ describe('ReportTaskComponent', () => {
     c.retry();
     await fx.whenStable();
     expect(el.textContent).toContain('Finde den besseren Zug.');
+  });
+});
+
+// 2026-11-29: hochgeladene Texte gingen Wort für Wort durch die Zugfolgen-Umstellung („Bauer" → „Lauer", „R4" → „T4").
+describe('Saisonbericht-Texte: nur Zug-Token werden deutsch', () => {
+  const PROSE = 'Nach 12.Nf3 Bxd5 13.Rxd5 hielt der Bauer; (23.Nxg6) wäre Remis gewesen, …mit 31...Qc1+ und O-O. '
+    + 'Bennet hatte in R4 kaum Restbedenkzeit.';
+  const DE = 'Nach 12.Sf3 Lxd5 13.Txd5 hielt der Bauer; (23.Sxg6) wäre Remis gewesen, …mit 31...Dc1+ und O-O. '
+    + 'Bennet hatte in R4 kaum Restbedenkzeit.';
+
+  it('Markdown-Text: Prosa bleibt, Züge auch nach „(“ deutsch, Code bleibt englisch', async () => {
+    TestBed.configureTestingModule({ imports: [ReportTextComponent] });
+    const fx = TestBed.createComponent(ReportTextComponent);
+    fx.componentRef.setInput('markdown', `${PROSE}\n\n- **Nbd7** statt \u2060Bauer\n\nCode: \`Nf3\``);
+    fx.autoDetectChanges();
+    await fx.whenStable();
+    const el = fx.nativeElement as HTMLElement;
+    expect(el.querySelector('p')!.textContent).toBe(DE);
+    expect(el.querySelector('li')!.textContent).toBe('Sbd7 statt \u2060Bauer');
+    expect(el.textContent).toContain('Code: Nf3');
+  });
+
+  it('Hinweis der Aufgabe: nur Zug-Token', async () => {
+    TestBed.configureTestingModule({ imports: [ReportTaskComponent] });
+    const fx = TestBed.createComponent(ReportTaskComponent);
+    fx.componentRef.setInput('task', TASK);
+    fx.componentRef.setInput('text', { hint: PROSE });
+    fx.autoDetectChanges();
+    await fx.whenStable();
+    expect((fx.nativeElement as HTMLElement).querySelector('.rtask-hint')!.textContent).toBe(`Hinweis: ${DE}`);
+
   });
 });
 

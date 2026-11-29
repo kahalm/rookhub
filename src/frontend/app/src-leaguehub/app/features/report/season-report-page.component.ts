@@ -460,7 +460,7 @@ export class SeasonReportPageComponent implements OnInit {
 
   // ── Anzeige ──
   date(iso: string): string { return iso.split('-').reverse().join('.'); }
-  /** Zugfolge mit Nummern („1.d4 Nf6 2.c4") in deutschen Figurenbuchstaben. */
+  /** Zugfolge mit Nummern („1.d4 Nf6 2.c4") oder Text mit Zügen in deutschen Figurenbuchstaben (nur echte Zug-Token). */
   de(line: string): string { return localizeSanText(line, 'de'); }
   /** Bewertung nach Zug 15 aus eigener Sicht („+0,35", „−1,20", „Matt in 3"). */
   evalText(g: OpeningGame): string {
@@ -506,7 +506,7 @@ export class SeasonReportPageComponent implements OnInit {
 
   momentTitle(m: ReportMoment): string {
     const own = this.doc()?.moments?.find(x => x.key === m.key)?.title;
-    if (own) return own;
+    if (own) return this.de(own);
     return (this.internal() ? KIND_INTERNAL : KIND_PUBLIC)[m.kind] ?? 'Schlüsselmoment';
   }
   momentText(m: ReportMoment): string | null { return this.doc()?.moments?.find(x => x.key === m.key)?.text ?? null; }
