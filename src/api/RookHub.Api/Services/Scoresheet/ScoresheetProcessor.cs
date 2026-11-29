@@ -99,12 +99,92 @@ internal sealed class ScoresheetProcessor
         var scan = await _db.ScoresheetScans.FirstOrDefaultAsync(s => s.Id == scanId, ct);
         if (scan == null) return (null, "notFound");
         if (scan.Status is not (ScoresheetScanStatus.Pending or ScoresheetScanStatus.Running)) return (null, "notPending");
+        if (scan.ExternalReadingJson != null) return (ToDto(scan), "accepted");
+        var reason = await ApplyReadingAsync(scan, transcriptionJson, ct, countAttempt: true);
+        return reason == null ? (ToDto(scan), null) : (null, reason);
+    }
+
+    /// <summary>
+    /// Die Lesung von außen ANNEHMEN (1.051.4, Vorfall 2026-11-29, Einlesung 145): prüfen, ob sie sich lesen lässt, an der
+    /// Einlesung ablegen (<see cref="ScoresheetScan.ExternalReadingJson"/>, Status <c>running</c>) und zurück — Auflösen,
+    /// Engine-Prüfung und Partie macht der <see cref="ScoresheetScanWorker"/> danach (<see cref="FinishAcceptedReadingAsync"/>).
+    /// Vorher lief das alles im Aufruf: bei 102 Halbzügen und ausgelasteter Maschine 77–93 s, der Proxy gab nach 60 s mit 504
+    /// auf, der abgebrochene Aufruf verwarf die Arbeit. Reasons wie <see cref="ProcessReadingAsync"/>, dazu <c>accepted</c> =
+    /// diese Einlesung hat schon eine angenommene Lesung (die erste gilt; der Aufrufer bekommt die Einlesung wie beim ersten Mal).
+    /// </summary>
+    public async Task<(ScoresheetScanDto? Scan, string? Reason)> AcceptReadingAsync(int scanId, string transcriptionJson,
+        CancellationToken ct = default)
+    {
+        var scan = await _db.ScoresheetScans.FirstOrDefaultAsync(s => s.Id == scanId, ct);
+        if (scan == null) return (null, "notFound");
+        if (scan.Status is not (ScoresheetScanStatus.Pending or ScoresheetScanStatus.Running)) return (null, "notPending");
+        if (scan.ExternalReadingJson != null) return (ToDto(scan), "accepted");
+        if (ScoresheetTranscription.Parse(transcriptionJson) == null) return (null, "invalidTranscription");
+        scan.ExternalReadingJson = transcriptionJson;
+        scan.Status = ScoresheetScanStatus.Running;
+        scan.StartedAt ??= DateTime.UtcNow;
+        scan.Model = ScoresheetScanService.ManualModel;
+        scan.Error = null;
+        // Ab hier NICHT mehr am Aufruf hängen: ist die Lesung geprüft, wird sie auch gespeichert, wenn der Aufrufer just aufgibt.
+        await _db.SaveChangesAsync(CancellationToken.None);
+        _logger.LogInformation("Formular-Einlesung {ScanId}: Lesung von außen angenommen ({Moves} Einträge)", scan.Id,
+            ScoresheetTranscription.Parse(transcriptionJson)!.Moves.Count);
+        return (ToDto(scan), null);
+    }
+
+    /// <summary>Die älteste angenommene Lesung von außen übernehmen (<see cref="AcceptReadingAsync"/>): zählt den Versuch und gibt
+    /// die Einlesung zurück; <c>null</c> = nichts da. Nach <see cref="ScoresheetScanService.MaxAttempts"/> Versuchen (jeder
+    /// mittendrin gestorben) scheitert sie — die Lesung bleibt als <see cref="ScoresheetScan.TranscriptionJson"/> an der Zeile.</summary>
+    public async Task<int?> ClaimAcceptedReadingAsync(CancellationToken ct)
+    {
+        while (true)
+        {
+            var scan = await _db.ScoresheetScans
+                .Where(s => s.Status == ScoresheetScanStatus.Running && s.ExternalReadingJson != null)
+                .OrderBy(s => s.StartedAt).ThenBy(s => s.Id)
+                .FirstOrDefaultAsync(ct);
+            if (scan == null) return null;
+            if (scan.Attempts >= ScoresheetScanService.MaxAttempts)
+            {
+                scan.TranscriptionJson = scan.ExternalReadingJson;
+                scan.ExternalReadingJson = null;
+                await FailAsync(scan, "failed", ct);
+                continue;
+            }
+            scan.Attempts++;
+            await _db.SaveChangesAsync(ct);
+            return scan.Id;
+        }
+    }
+
+    /// <summary>Eine angenommene Lesung zu Ende verarbeiten — derselbe Weg wie früher im Aufruf (Drehen, Auflösen, Engine-Prüfung,
+    /// Liga-Einlesung fertig bzw. Partie + Glocke). Ist sie nicht (mehr) da, passiert nichts.</summary>
+    public async Task FinishAcceptedReadingAsync(int scanId, CancellationToken ct)
+    {
+        var scan = await _db.ScoresheetScans.FirstOrDefaultAsync(s => s.Id == scanId, ct);
+        if (scan is not { Status: ScoresheetScanStatus.Running, ExternalReadingJson: { } json }) return;
+        if (await ApplyReadingAsync(scan, json, ct) is { } reason)
+        {
+            // Beim Annehmen ging sie auf; kommt jetzt doch nichts heraus, scheitert die Einlesung mit der Lesung an der Zeile.
+            scan.ExternalReadingJson = null;
+            await FailAsync(scan, reason == "invalidTranscription" ? "failed" : reason, ct, json);
+        }
+    }
+
+    /// <summary>Der Kern der Übernahme: <c>null</c> = abgeschlossen (fertig ODER mit Grund gescheitert, beides gespeichert),
+    /// sonst <c>invalidTranscription</c> (nichts geändert).</summary>
+    /// <param name="countAttempt">Im Aufruf (<see cref="ProcessReadingAsync"/>) zählt der Versuch hier; im Worker schon beim
+    /// Übernehmen (<see cref="ClaimAcceptedReadingAsync"/>).</param>
+    private async Task<string?> ApplyReadingAsync(ScoresheetScan scan, string transcriptionJson, CancellationToken ct,
+        bool countAttempt = false)
+    {
         var photos = await PhotosAsync(scan, ct);
         var sizes = photos.Select(p => ScoresheetImage.Prepare(p, ScoresheetScanService.ModelEdge) is { } j ? ScoresheetImage.Size(j) : null).ToList();
         var json = ScoresheetTranscription.WithImageSize(transcriptionJson,
             sizes.All(x => x != null) ? sizes.Select(x => x!.Value).ToList() : new List<(int Width, int Height)>());
         var t = ScoresheetTranscription.Parse(json);
-        if (t == null) return (null, "invalidTranscription");
+        if (t == null) return "invalidTranscription";
+        if (countAttempt) scan.Attempts++;
 
         // Quer fotografiert (gemeldet 2026-11-09 an LeagueHub-Formular 110): die Server-Lesung dreht das Foto selbst
         // (ProcessAsync), die Lesung von außen bisher nicht — die Korrekturseite zeigte das Blatt quer. Dieselbe Erkennung
@@ -137,15 +217,19 @@ internal sealed class ScoresheetProcessor
 
         scan.Status = ScoresheetScanStatus.Running;
         scan.StartedAt ??= DateTime.UtcNow;
-        scan.Attempts++;
         scan.Model = ScoresheetScanService.ManualModel;
         scan.Rounds = 1;
-        if (t.Moves.Count == 0) { await FailAsync(scan, "noMoves", ct, json); return (ToDto(scan), null); }
+        // Abgeschlossen wird gleich (fertig oder gescheitert) — die angenommene Lesung steht danach als TranscriptionJson da.
+        scan.ExternalReadingJson = null;
+        if (t.Moves.Count == 0) { await FailAsync(scan, "noMoves", ct, json); return null; }
         var language = ScoresheetReader.EffectiveLanguage(scan.NotationLanguage, t.NotationLanguage);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var r = ScoresheetResolver.Resolve(t.Scanned(), new ScoresheetResolver.Options(ScoresheetNotation.Find(language)));
+        var resolveMs = clock.ElapsedMilliseconds;
         await FinishAsync(scan, new ScoresheetReader.ReadOutcome(t, r, json, language, 1, null), ct);
-        _logger.LogInformation("Formular-Einlesung {ScanId}: Lesung von außen übernommen", scan.Id);
-        return (ToDto(scan), null);
+        _logger.LogInformation("Formular-Einlesung {ScanId}: Lesung von außen übernommen (Auflösen {ResolveMs} ms, gesamt {TotalMs} ms)",
+            scan.Id, resolveMs, clock.ElapsedMilliseconds);
+        return null;
     }
 
     /// <summary>Der Leser von außen fängt an (0.721.2, Wunsch 2026-10-08: „erst wartet, dann reading"): wartend → läuft, damit
@@ -171,7 +255,9 @@ internal sealed class ScoresheetProcessor
         if (reason is not ("unreadable" or "noMoves" or "failed")) return "invalidReason";
         var scan = await _db.ScoresheetScans.FirstOrDefaultAsync(s => s.Id == scanId, ct);
         if (scan == null) return "notFound";
-        if (scan.Status is not (ScoresheetScanStatus.Pending or ScoresheetScanStatus.Running)) return "notPending";
+        // Schon eine Lesung angenommen (sie wird gerade verarbeitet): nicht mehr von außen scheitern lassen.
+        if (scan.Status is not (ScoresheetScanStatus.Pending or ScoresheetScanStatus.Running) || scan.ExternalReadingJson != null)
+            return "notPending";
         scan.Model = ScoresheetScanService.ManualModel;
         await FailAsync(scan, reason, ct);
         return null;
@@ -180,7 +266,10 @@ internal sealed class ScoresheetProcessor
     /// <summary>Beim Start: was beim letzten Herunterfahren mitten im Lesen war, kommt zurück in die Schlange.</summary>
     public async Task<int> RequeueInterruptedAsync(CancellationToken ct)
     {
-        var running = await _db.ScoresheetScans.Where(s => s.Status == ScoresheetScanStatus.Running).ToListAsync(ct);
+        // Eine angenommene Lesung von außen (ExternalReadingJson) bleibt „läuft" — der Worker verarbeitet sie gleich weiter;
+        // zurück nach „wartet" hieße, der Leser (oder das Modell) läse dasselbe Formular noch einmal.
+        var running = await _db.ScoresheetScans
+            .Where(s => s.Status == ScoresheetScanStatus.Running && s.ExternalReadingJson == null).ToListAsync(ct);
         foreach (var s in running) s.Status = ScoresheetScanStatus.Pending;
         await _db.SaveChangesAsync(ct);
         return running.Count;
@@ -360,6 +449,9 @@ internal sealed class ScoresheetProcessor
         }, $"/games/{game.Id}/edit");
     }
 
+    /// <summary>Spätestens dann bricht die Engine-Prüfung ab: ihr Budget und eine Antwortfrist der Engine obendrauf.</summary>
+    internal static readonly TimeSpan EngineHardLimit = ScoresheetPlausibility.Budget + TimeSpan.FromSeconds(15);
+
     /// <summary>
     /// Engine-Prüfung der Lesung (<see cref="ScoresheetPlausibility"/>): ein Zickzack in der Bewertung — ein Halbzug nach
     /// dem anderen verliert Gewinnchance — ist meist ein falsch gelesener legaler Zug. Ohne Engine, mit abgeschalteter
@@ -369,10 +461,15 @@ internal sealed class ScoresheetProcessor
         string? language, CancellationToken ct)
     {
         if (_engine == null) return r;
+        // Harte Grenze (1.051.4): das Zeitbudget der Prüfung (ScoresheetPlausibility.Budget) wird nur ZWISCHEN den Schritten
+        // gefragt — ein Schritt, der bei ausgelasteter Maschine (Stockfish mit einem Thread neben den Analyse-Engines) lange
+        // braucht, lief darüber hinaus. Danach bleibt die Lesung, wie sie ist.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(EngineHardLimit);
         try
         {
             var options = new ScoresheetResolver.Options(ScoresheetNotation.Find(language));
-            var o = await ScoresheetPlausibility.ImproveAsync(t.Scanned(), options, r, _engine, ct: ct);
+            var o = await ScoresheetPlausibility.ImproveAsync(t.Scanned(), options, r, _engine, ct: limit.Token);
             if (o.Replaced.Count > 0 || o.Flagged.Count > 0)
                 _logger.LogInformation(
                     "Formular-Einlesung {ScanId}: Engine-Prüfung ersetzte {Replaced} Zug/Züge, zweifelt an {Flagged} (Halbzüge {ReplacedPlies} / {FlaggedPlies})",
@@ -380,6 +477,12 @@ internal sealed class ScoresheetProcessor
             return o.Resolution;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException)
+        {
+            _logger.LogWarning("Formular-Einlesung {ScanId}: Engine-Prüfung nach {Limit} s abgebrochen, Lesung bleibt unverändert",
+                scanId, (int)EngineHardLimit.TotalSeconds);
+            return r;
+        }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Formular-Einlesung {ScanId}: Engine-Prüfung gescheitert, Lesung bleibt unverändert", scanId);

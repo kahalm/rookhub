@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.051.4", date: "2026-11-29", changes: [
+    { en: "Scoresheet reading by the external reader: a finished reading is now accepted and stored immediately (answer 202), and resolving the moves, the engine check and creating the game run in the background. Before, all of this happened inside the request — for a two-page sheet with 102 half-moves on a busy server 77 to 93 seconds; the proxy gave up after 60 seconds and the reading was thrown away. A reading sent again for the same sheet while the first one is still being processed is accepted once (the first one counts), a restart in between loses nothing, and the engine check now stops at a hard time limit instead of running over it.",
+      de: "Formular-Einlesung durch den Leser von außen: Eine fertige Lesung wird jetzt sofort angenommen und gespeichert (Antwort 202), Auflösen der Züge, Engine-Prüfung und Anlegen der Partie laufen im Hintergrund. Vorher passierte das alles im Aufruf — bei einem zweiseitigen Formular mit 102 Halbzügen auf ausgelastetem Server 77 bis 93 Sekunden; der Proxy gab nach 60 Sekunden auf und die Lesung war verloren. Wird dieselbe Einlesung noch einmal geschickt, solange die erste verarbeitet wird, zählt nur die erste; ein Neustart dazwischen verliert nichts, und die Engine-Prüfung hört jetzt an einer harten Zeitgrenze auf, statt darüber hinauszulaufen." },
+  ] },
   { version: "1.051.3", date: "2026-11-29", changes: [
     { en: "Build fix: hard-coded colours in the move list, training lines and timed endless mode now come from the design tokens (stylelint ratchet color-no-hex), and the Prep integration test checks the card limit with its own configured limit since the built-in default now equals “all” (3000).", de: "Build-Fix: Fest verdrahtete Farben in Zugliste, Trainingslinien und „Endlos auf Zeit“ kommen jetzt aus den Design-Tokens (stylelint-Ratsche color-no-hex), und der Prep-Integrationstest prüft die Kartengrenze mit eigener eingestellter Grenze, weil die eingebaute Vorgabe inzwischen „alle“ (3000) ist." },
   ] },

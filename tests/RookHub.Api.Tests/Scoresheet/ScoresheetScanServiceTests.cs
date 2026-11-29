@@ -730,6 +730,141 @@ public class ScoresheetScanServiceTests : IDisposable
         Assert.Single(await _service.PendingForExternalAsync());
     }
 
+    // ── Lesung von außen nur ANNEHMEN, verarbeitet wird im Hintergrund (1.051.4, Vorfall 2026-11-29 Einlesung 145) ──
+
+    /// <summary>Was der Worker mit einer angenommenen Lesung macht (<see cref="ScoresheetScanWorker"/>): übernehmen + verarbeiten.</summary>
+    private async Task<int?> RunWorkerOnceAsync()
+    {
+        var id = await _service.ClaimAcceptedReadingAsync(CancellationToken.None);
+        if (id is int scanId) await _service.FinishAcceptedReadingAsync(scanId, CancellationToken.None);
+        return id;
+    }
+
+    private static AdminScoresheetController.ExternalReadingRequest ReadingBody(string json) => new(JsonDocument.Parse(json).RootElement.Clone());
+
+    /// <summary>Der Fall vom 29.11.: der Proxy gab nach 60 s auf, der Aufruf wurde abgebrochen, die Arbeit verworfen. Jetzt
+    /// liegt die Lesung nach der Antwort gespeichert da — ein Abbruch des Aufrufers danach ändert nichts, der Worker schließt ab.</summary>
+    [Fact]
+    public async Task Reading_ClientGivesUp_TheReadingIsKept_AndTheWorkerFinishesIt()
+    {
+        WithExternalReader();
+        var u = await UserAsync();
+        var (scan, _) = await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de");
+        var signal = new ScoresheetScanSignal();
+        using var request = new CancellationTokenSource();
+
+        var result = await new AdminScoresheetController(_service, signal).Reading(scan!.Id, ReadingBody(Answer(Written)), request.Token);
+        request.Cancel();                                                       // der Aufrufer (Proxy) gibt auf
+
+        var accepted = Assert.IsType<AcceptedResult>(result);
+        Assert.Equal(StatusCodes.Status202Accepted, accepted.StatusCode);
+        Assert.Equal("running", Assert.IsType<ScoresheetScanDto>(accepted.Value).Status);
+        var row = await _db.ScoresheetScans.SingleAsync();
+        Assert.Equal((ScoresheetScanStatus.Running, ScoresheetScanService.ManualModel), (row.Status, row.Model));
+        Assert.NotNull(row.ExternalReadingJson);
+        Assert.Empty(await _db.SavedGames.ToListAsync());                       // noch nichts verarbeitet
+        Assert.Empty(await _service.PendingForExternalAsync());                 // der Leser holt sie nicht noch einmal
+        Assert.True(signal.IsWoken);   // der Worker wurde geweckt
+
+        // Neustart dazwischen: die angenommene Lesung bleibt „läuft" (nicht zurück nach „wartet"), fail-scan lehnt ab.
+        Assert.Equal(0, await _service.RequeueInterruptedAsync(CancellationToken.None));
+        Assert.Equal("notPending", await _service.FailExternalAsync(scan.Id, "failed"));
+
+        Assert.Equal(scan.Id, await RunWorkerOnceAsync());
+        Assert.Null(await RunWorkerOnceAsync());                                // nichts mehr da
+
+        row = await _db.ScoresheetScans.SingleAsync();
+        Assert.Equal(ScoresheetScanStatus.Done, row.Status);
+        Assert.Null(row.ExternalReadingJson);
+        Assert.Equal(1, row.Attempts);
+        var game = await _db.SavedGames.SingleAsync();
+        Assert.Equal(game.Id, row.SavedGameId);
+        Assert.Equal(NotificationType.ScoresheetRead, (await _db.Notifications.SingleAsync()).Type);
+    }
+
+    /// <summary>Erfolgsfall unverändert: der Weg über den Worker ergibt dieselbe Einlesung wie die Übernahme in einem Zug.</summary>
+    [Fact]
+    public async Task AcceptReading_ThenWorker_EndsLikeTheDirectReading()
+    {
+        WithExternalReader();
+        var u = await UserAsync();
+        var (viaWorker, _) = await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "auto", purpose: ScoresheetScan.PurposeLeague);
+        var (direct, _) = await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "b.jpg", "auto", purpose: ScoresheetScan.PurposeLeague);
+
+        Assert.Null((await _service.AcceptReadingAsync(viaWorker!.Id, Answer(Written))).Reason);
+        await RunWorkerOnceAsync();
+        Assert.Null((await _service.ProcessReadingAsync(direct!.Id, Answer(Written))).Reason);
+
+        var a = await _db.ScoresheetScans.AsNoTracking().SingleAsync(s => s.Id == viaWorker.Id);
+        var b = await _db.ScoresheetScans.AsNoTracking().SingleAsync(s => s.Id == direct.Id);
+        Assert.Equal((ScoresheetScanStatus.Done, 1, 1), (a.Status, a.Attempts, a.Rounds));
+        Assert.Equal((b.Status, b.Attempts, b.Rounds, b.Model), (a.Status, a.Attempts, a.Rounds, a.Model));
+        Assert.Equal(b.ResolutionJson, a.ResolutionJson);
+        Assert.Equal(b.TranscriptionJson, a.TranscriptionJson);
+        var state = (await _service.LeagueScanStateAsync(ScoresheetScanService.ScanActor.User(u.Id), viaWorker.Id))!;
+        Assert.Equal(Written.Length, state.Plies.Count);
+    }
+
+    /// <summary>Doppelte Übergabe: solange die erste Lesung verarbeitet wird, wieder 202 und die ERSTE gilt; danach 400 notPending.
+    /// Es entsteht genau eine Partie.</summary>
+    [Fact]
+    public async Task Reading_SubmittedTwice_IsIdempotent_ThenRejected()
+    {
+        WithExternalReader();
+        var u = await UserAsync();
+        var (scan, _) = await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de");
+        var controller = new AdminScoresheetController(_service, new ScoresheetScanSignal());
+        var first = Answer(Written);
+        var second = Answer(Written.Take(10), white: "Jemand", black: "Anderer");
+
+        Assert.IsType<AcceptedResult>(await controller.Reading(scan!.Id, ReadingBody(first), default));
+        Assert.IsType<AcceptedResult>(await controller.Reading(scan.Id, ReadingBody(second), default));
+        Assert.Equal(first, (await _db.ScoresheetScans.SingleAsync()).ExternalReadingJson);
+        Assert.Equal("accepted", (await _service.ProcessReadingAsync(scan.Id, second)).Reason);   // auch der direkte Weg nicht
+
+        await RunWorkerOnceAsync();
+        var bad = Assert.IsType<BadRequestObjectResult>(await controller.Reading(scan.Id, ReadingBody(second), default));
+        Assert.Contains("notPending", JsonSerializer.Serialize(bad.Value));
+        var game = await _db.SavedGames.SingleAsync();
+        Assert.Equal(("Didi", "Patrick"), (game.White, game.Black));
+        Assert.Single(await _db.Notifications.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Reading_BadInput_IsRejected_NothingStored()
+    {
+        WithExternalReader();
+        var u = await UserAsync();
+        var (scan, _) = await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de");
+        var controller = new AdminScoresheetController(_service, new ScoresheetScanSignal());
+
+        Assert.IsType<BadRequestObjectResult>(await controller.Reading(scan!.Id, ReadingBody("{\"moves\": 5}"), default));
+        Assert.IsType<NotFoundResult>(await controller.Reading(9999, ReadingBody(Answer(Written)), default));
+        var row = await _db.ScoresheetScans.SingleAsync();
+        Assert.Equal((ScoresheetScanStatus.Pending, null), (row.Status, row.ExternalReadingJson));
+        Assert.Single(await _service.PendingForExternalAsync());
+    }
+
+    /// <summary>Stirbt die Verarbeitung immer wieder mittendrin, scheitert die Einlesung nach MaxAttempts — die Lesung bleibt an der Zeile.</summary>
+    [Fact]
+    public async Task AcceptedReading_AfterMaxAttempts_Fails_ButKeepsTheReading()
+    {
+        WithExternalReader();
+        var u = await UserAsync();
+        var (scan, _) = await _service.CreateAsync(u.Id, Jpeg(), "image/jpeg", "a.jpg", "de");
+        await _service.AcceptReadingAsync(scan!.Id, Answer(Written));
+        var row = await _db.ScoresheetScans.SingleAsync();
+        row.Attempts = ScoresheetScanService.MaxAttempts;
+        await _db.SaveChangesAsync();
+
+        Assert.Null(await _service.ClaimAcceptedReadingAsync(CancellationToken.None));
+
+        row = await _db.ScoresheetScans.SingleAsync();
+        Assert.Equal((ScoresheetScanStatus.Failed, "failed", null), (row.Status, row.Error, row.ExternalReadingJson));
+        Assert.Equal(Answer(Written), row.TranscriptionJson);
+        Assert.Equal(NotificationType.ScoresheetFailed, (await _db.Notifications.SingleAsync()).Type);
+    }
+
     /// <summary>Wunsch 2026-10-08: „erst wartet, dann reading" — der Watcher meldet den Beginn.</summary>
     [Fact]
     public async Task StartExternal_MarksTheScanAsRunning_AndTheReadingStillGoesThrough()

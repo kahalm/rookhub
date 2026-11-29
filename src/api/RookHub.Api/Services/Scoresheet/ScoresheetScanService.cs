@@ -231,6 +231,16 @@ public class ScoresheetScanService
         IReadOnlyList<IReadOnlyList<ScoresheetPhotoRef>>? pages, CancellationToken ct = default) =>
         _layout.RearrangeAsync(scanId, pages, ct);
 
+    /// <summary>Die Lesung von außen nur ANNEHMEN — verarbeitet wird im Hintergrund (<see cref="ScoresheetProcessor.AcceptReadingAsync"/>).</summary>
+    public Task<(ScoresheetScanDto? Scan, string? Reason)> AcceptReadingAsync(int scanId, string transcriptionJson,
+        CancellationToken ct = default) => _processor.AcceptReadingAsync(scanId, transcriptionJson, ct);
+
+    /// <summary>Die älteste angenommene Lesung übernehmen (<see cref="ScoresheetProcessor.ClaimAcceptedReadingAsync"/>).</summary>
+    public Task<int?> ClaimAcceptedReadingAsync(CancellationToken ct) => _processor.ClaimAcceptedReadingAsync(ct);
+
+    /// <summary>Eine angenommene Lesung zu Ende verarbeiten (<see cref="ScoresheetProcessor.FinishAcceptedReadingAsync"/>).</summary>
+    public Task FinishAcceptedReadingAsync(int scanId, CancellationToken ct) => _processor.FinishAcceptedReadingAsync(scanId, ct);
+
     public Task<string?> StartExternalAsync(int scanId, CancellationToken ct = default) => _processor.StartExternalAsync(scanId, ct);
 
     public Task<string?> FailExternalAsync(int scanId, string? reason, CancellationToken ct = default) =>

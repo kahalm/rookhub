@@ -13,6 +13,9 @@ public sealed class ScoresheetScanSignal
     }
 
     public Task WaitAsync(TimeSpan timeout, CancellationToken ct) => _signal.WaitAsync(timeout, ct);
+
+    /// <summary>Wartet ein Weckruf (für Tests).</summary>
+    internal bool IsWoken => _signal.CurrentCount > 0;
 }
 
 /// <summary>
@@ -42,6 +45,10 @@ public class ScoresheetScanWorker : BackgroundService, IBackgroundJobInfo
     /// und eine Nachfrage blieb keine Zeit.
     /// </summary>
     public static readonly TimeSpan MaxRuntime = TimeSpan.FromMinutes(40);
+
+    /// <summary>Deckel für das Verarbeiten EINER angenommenen Lesung von außen (Auflösen + Engine-Prüfung, die selbst bei
+    /// <see cref="ScoresheetProcessor.EngineHardLimit"/> aufhört) — kein Modell-Aufruf, also weit unter <see cref="MaxRuntime"/>.</summary>
+    public static readonly TimeSpan ReadingMaxRuntime = TimeSpan.FromMinutes(10);
 
     private readonly IServiceScopeFactory _scopes;
     private readonly ScoresheetScanSignal _signal;
@@ -77,6 +84,16 @@ public class ScoresheetScanWorker : BackgroundService, IBackgroundJobInfo
             {
                 using var scope = _scopes.CreateScope();
                 var service = scope.ServiceProvider.GetRequiredService<ScoresheetScanService>();
+                // Zuerst angenommene Lesungen von außen (1.051.4): der Aufruf hat sie nur abgelegt, hier werden sie aufgelöst,
+                // mit der Engine geprüft und abgeschlossen — gleich, wer sonst liest.
+                id = await service.ClaimAcceptedReadingAsync(stoppingToken);
+                if (id is int readingId)
+                {
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+                    timeout.CancelAfter(ReadingMaxRuntime);
+                    await service.FinishAcceptedReadingAsync(readingId, timeout.Token);
+                    continue;
+                }
                 // Von außen gelesen (Scoresheet:Reader ≠ model, 0.686.0): nichts anfassen — der Watcher holt die Einlesungen.
                 id = service.External ? null : await service.ClaimNextAsync(stoppingToken);
                 if (id is int scanId)
@@ -113,6 +130,12 @@ public class ScoresheetScanWorker : BackgroundService, IBackgroundJobInfo
             var db = scope.ServiceProvider.GetRequiredService<Data.AppDbContext>();
             var scan = await db.ScoresheetScans.FindAsync(id);
             if (scan == null || scan.Status != Models.ScoresheetScanStatus.Running) return;
+            // Eine angenommene Lesung von außen geht dabei nicht verloren: sie bleibt als Lesung an der Zeile.
+            if (scan.ExternalReadingJson != null)
+            {
+                scan.TranscriptionJson = scan.ExternalReadingJson;
+                scan.ExternalReadingJson = null;
+            }
             scan.Status = Models.ScoresheetScanStatus.Failed;
             scan.Error = "failed";
             scan.FinishedAt = DateTime.UtcNow;

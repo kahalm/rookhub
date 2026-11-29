@@ -154,7 +154,7 @@ public class ScoresheetLayoutTests : IDisposable
 
     // ── Controller ─────────────────────────────────────────────────────
 
-    private AdminScoresheetController Controller() => new(_service);
+    private AdminScoresheetController Controller() => new(_service, new ScoresheetScanSignal());
 
     [Fact]
     public async Task Controller_Rearrange_OkWithLayout_ThenGetShowsIt()

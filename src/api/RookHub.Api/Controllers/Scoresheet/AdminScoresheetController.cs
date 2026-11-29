@@ -14,7 +14,7 @@ namespace RookHub.Api.Controllers.Scoresheet;
 [ApiController]
 [Route("api/admin/scoresheets")]
 [HasPermission(Permissions.MessagesAdmin)]
-public class AdminScoresheetController(ScoresheetScanService scans) : BaseApiController
+public class AdminScoresheetController(ScoresheetScanService scans, ScoresheetScanSignal signal) : BaseApiController
 {
     /// <summary>Wartende Einlesungen, älteste zuerst (ohne Fotos).</summary>
     [HttpGet("pending")]
@@ -26,15 +26,19 @@ public class AdminScoresheetController(ScoresheetScanService scans) : BaseApiCon
     public async Task<IActionResult> Photo(int id, [FromQuery] int page = 1, [FromQuery] int view = 0, CancellationToken ct = default) =>
         await scans.PhotoForExternalAsync(id, page, ct, view) is { } p ? File(p.Data, p.ContentType) : NotFound();
 
-    /// <summary>Die Lesung übernehmen (Form der Modell-Antwort im Feld <c>transcription</c>) → die Einlesung; 400
-    /// <c>reason</c> ∈ notPending/invalidTranscription, 404 unbekannt.</summary>
+    /// <summary>Die Lesung übernehmen (Form der Modell-Antwort im Feld <c>transcription</c>). Seit 1.051.4 nur ANNEHMEN:
+    /// geprüft, abgelegt, 202 mit der Einlesung (<c>status</c> = <c>running</c>) — Auflösen, Engine-Prüfung und Partie macht der
+    /// Hintergrund-Worker (vorher im Aufruf, bis 93 s; der Proxy brach nach 60 s ab und die Lesung war weg). Dieselbe Einlesung
+    /// noch einmal, solange die erste Lesung verarbeitet wird: wieder 202, die erste gilt. 400 <c>reason</c> ∈
+    /// notPending (schon fertig/gescheitert)/invalidTranscription, 404 unbekannt.</summary>
     [HttpPost("{id:int}/reading")]
     public async Task<IActionResult> Reading(int id, [FromBody] ExternalReadingRequest req, CancellationToken ct)
     {
-        var (scan, reason) = await scans.ProcessReadingAsync(id, req.Transcription.GetRawText(), ct);
+        var (scan, reason) = await scans.AcceptReadingAsync(id, req.Transcription.GetRawText(), ct);
+        if (reason is null or "accepted") signal.Wake();
         return reason switch
         {
-            null => Ok(scan),
+            null or "accepted" => Accepted(scan),
             "notFound" => NotFound(),
             _ => BadRequest(new { reason }),
         };

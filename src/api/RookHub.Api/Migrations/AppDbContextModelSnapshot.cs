@@ -7898,6 +7898,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("varchar(40)");
 
+                    b.Property<string>("ExternalReadingJson")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("FileName")
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");

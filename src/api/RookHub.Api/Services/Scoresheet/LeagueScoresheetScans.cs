@@ -290,6 +290,8 @@ internal sealed class LeagueScoresheetScans
 
         var scan = await _db.ScoresheetScans.FirstAsync(s => s.Id == targetId, ct);
         scan.Status = ScoresheetScanStatus.Pending;
+        // Eine schon angenommene Lesung von außen passt nicht mehr zu den zusammengelegten Fotos — neu lesen.
+        scan.ExternalReadingJson = null;
         scan.StartedAt = null;
         scan.FinishedAt = null;
         scan.Error = null;

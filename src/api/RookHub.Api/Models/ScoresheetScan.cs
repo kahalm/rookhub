@@ -92,6 +92,12 @@ public class ScoresheetScan
     /// <summary>Letzte Antwort des Modells (JSON), zur Nachvollziehbarkeit.</summary>
     public string? TranscriptionJson { get; set; }
 
+    /// <summary>Eine von außen übergebene Lesung (<c>POST /api/admin/scoresheets/{id}/reading</c>, 1.051.4), die angenommen,
+    /// aber noch nicht aufgelöst und geprüft ist — der <see cref="Services.Scoresheet.ScoresheetScanWorker"/> macht das im
+    /// Hintergrund und leert das Feld danach. Gesetzt nur bei <see cref="ScoresheetScanStatus.Running"/>; so übersteht die
+    /// Lesung einen Abbruch des Aufrufers (Proxy-504 nach 60 s, Einlesung 145 am 29.11.) und einen Neustart.</summary>
+    public string? ExternalReadingJson { get; set; }
+
     /// <summary>Ergebnis der Zugprüfung je Halbzug (JSON): was auf dem Formular stand, welcher Zug
     /// daraus wurde und wie sicher — die Korrekturseite markiert damit die unsicheren Züge.</summary>
     public string? ResolutionJson { get; set; }
