@@ -264,9 +264,16 @@ internal sealed class GameAnalysisPump
         job.UpdatedAt = DateTime.UtcNow;
     }
 
-    /// <summary>Stufe der Aufträge einer Analyse (<see cref="JobPriority"/>): Stapel nach Herkunft, eigene Partien → Vorgabe.</summary>
-    private static JobPriority? PriorityOf(GameAnalysis analysis) => GameAnalysisOrigins.RunsAsBatch(analysis)
-        ? JobPriorities.ForBatch(analysis.Origin, analysis.CreatedAt, DateTime.UtcNow) : null;
+    /// <summary>Stufe der Aufträge einer Analyse (<see cref="JobPriority"/>): Stapel nach Herkunft; vorgezogene Stapel-Analyse
+    /// (<see cref="GameAnalysis.Expedited"/>) → <see cref="JobPriority.Waiting"/>; eigene Partien → Vorgabe.</summary>
+    internal static JobPriority? PriorityOf(GameAnalysis analysis) => GameAnalysisOrigins.RunsAsBatch(analysis)
+        ? JobPriorities.ForBatch(analysis.Origin, analysis.CreatedAt, DateTime.UtcNow)
+        : IsExpeditedBatch(analysis) ? JobPriority.Waiting : null;
+
+    /// <summary>Vorgezogene Stapel-Analyse (Vereinspartie, auf die jemand wartet): rechnet ohne Sperrzeiten, aber als
+    /// Hintergrundarbeit auf Stufe „Waiting“ — nie als interaktiver Auftrag (Befund 29.11.2026: ein Massen-Upload mit 166
+    /// verknüpften Kopien schob ~400 Aufträge auf Stufe 0, gleichauf mit „Analysieren“ auf Knopfdruck).</summary>
+    internal static bool IsExpeditedBatch(GameAnalysis analysis) => analysis.Expedited && GameAnalysisOrigins.IsBatch(analysis.Origin);
 
     /// <summary>Bis zum Block-Limit neue Aufträge einreihen (in Zugreihenfolge). Meister- und Vereinspartien des Stapels
     /// (<see cref="GameAnalysisOrigins.IsBatch"/>) nur ausserhalb der Sperrzeiten und nur als Hintergrundarbeit.</summary>
@@ -312,7 +319,7 @@ internal sealed class GameAnalysisPump
             // er ist mindestens so tief wie verlangt, sein Ergebnis kommt über das normale Einsammeln.
             if (await GameAnalysisPositionCache.FindOpenPrepAsync(_db, analysis, pos.Fen, analysis.TargetDepth, analysis.MultiPv, ct) is { } prep)
             {
-                Adopt(prep, analysis, background: batch);
+                Adopt(prep, analysis, background: batch || IsExpeditedBatch(analysis));
                 pos.AnalysisJobId = prep.Id;
                 changed = true;
                 continue;
@@ -329,8 +336,8 @@ internal sealed class GameAnalysisPump
                     EngineId = analysis.EngineId,
                     // Nicht in „Gemerkte Stellungen" spiegeln: eine Partie erzeugt je Halbzug einen
                     // Auftrag — 80 Zeilen je Partie wuerden die Merkliste des Nutzers zuschuetten.
-                }, ct, remember: false, engineOwnerUserId: analysis.EngineOwnerUserId, background: batch, batch: batch,
-                    priority: PriorityOf(analysis));
+                }, ct, remember: false, engineOwnerUserId: analysis.EngineOwnerUserId,
+                    background: batch || IsExpeditedBatch(analysis), batch: batch, priority: PriorityOf(analysis));
                 pos.AnalysisJobId = job.Id;
                 changed = true;
             }

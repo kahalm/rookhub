@@ -139,6 +139,8 @@ public class ClubGameReferencesTests : IDisposable
         Assert.Equal(GameAnalysisOrigin.Club, a.Origin);
         Assert.Equal(club.Id, a.LeagueClubGameId);
         Assert.True(a.Expedited);
+        // Gemeinsame Vereinsanalyse auf der Haus-Engine: vorgezogen auf „Waiting“, nie „Interactive“ (29.11.2026).
+        Assert.All(_db.AnalysisJobs, j => Assert.Equal(JobPriority.Waiting, j.Priority));
         Assert.Equal(a.Id, (await _db.SavedGames.AsNoTracking().SingleAsync()).GameAnalysisId);
 
         var again = await games.AnalyzeAsync(Member, entry.Id);

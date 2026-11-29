@@ -156,9 +156,16 @@ eingerichtet/erreichbar → 503 (Ladefehler mit „Wiederholen“). Die Partie k
 Die Hauptanalyse einer Vereinspartie legt der Stapel an (`MasterAnalysisScheduler`), also nur außerhalb der Sperrzeiten
 und wenn Plätze frei sind. Eine angeforderte Zusammenfassung stand deshalb tagsüber still (Partie 239 am 09.11., Montag
 früh hochgeladen). Jetzt legt der Takt VOR beiden Sperren die Analyse jeder Partie an, auf die jemand wartet (offene
-Zusammenfassung oder Eintrag in „Meine Partien“), als `GameAnalysis.Expedited`: Herkunft und Listen bleiben, gerechnet wird
-aber wie „Partie analysieren“ (`GameAnalysisOrigins.RunsAsBatch`). Eine schon im Stapel wartende Analyse mit offener
-Zusammenfassung wird samt eingereihter Aufträge umgestellt. Der Nachtrag läuft beim nächsten Takt von selbst.
+Zusammenfassung des Vereins oder eigene an einem Verweis), als `GameAnalysis.Expedited`: Herkunft und Listen bleiben, gerechnet
+wird ohne Sperrzeiten (`GameAnalysisOrigins.RunsAsBatch`), aber als Hintergrundarbeit auf Stufe `Waiting` (1). Eine schon im
+Stapel wartende Analyse mit offener Zusammenfassung wird samt eingereihter Aufträge umgestellt (ebenfalls `Waiting`). Der
+Nachtrag läuft beim nächsten Takt von selbst.
+
+Bis 1.051.4 zog auch ein bloßer Eintrag in „Meine Partien“ vor, und vorgezogene Aufträge liefen auf Stufe `Interactive` (0).
+Am 29.11.2026 verknüpfte ein Massen-Upload (2854 Partien) 166 Kopien mit neuen Vereinspartien → ~400 Aufträge auf Stufe 0,
+gleichauf mit „Analysieren“ auf Knopfdruck; Partie 384 mit angeforderter Zusammenfassung stand stundenlang hinten. Seit 1.051.5
+legt solche Partien der normale Stapel an (Stufe `ClubNew`), Einzelheiten `docs/api/hintergrund-analyseauftraege.md`
+(„Strenge Rangfolge“).
 
 Archivierte Vereinspartien (durch ein neueres Formular ersetzt, `ArchivedAt`) haben bewusst keine Analyse mehr.
 

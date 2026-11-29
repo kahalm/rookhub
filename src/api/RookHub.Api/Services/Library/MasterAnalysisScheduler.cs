@@ -208,7 +208,8 @@ public class MasterAnalysisScheduler : BackgroundService, IBackgroundJobInfo
 
     /// <summary>
     /// Vereinspartien, auf die jemand wartet (0.922.0) — unabhängig von Sperrzeit und freien Plätzen: eine angeforderte
-    /// Zusammenfassung oder ein Eintrag in „Meine Partien" ohne Hauptanalyse. Fehlt die Analyse, wird sie als
+    /// Zusammenfassung (Verein oder eigene an einem Verweis). Seit 1.051.5 NICHT mehr ein bloßer Eintrag in „Meine
+    /// Partien" (Massen-Upload 29.11.2026), und die Aufträge laufen auf Stufe „Waiting“, nie „Interactive“. Fehlt die Analyse, wird sie als
     /// <see cref="GameAnalysis.Expedited"/> angelegt; steht eine noch offene im Stapel und ist eine Zusammenfassung angefordert,
     /// wird sie umgestellt (samt schon eingereihter Aufträge). → Id einer neu angelegten Analyse, sonst <c>null</c>.
     /// </summary>
@@ -230,19 +231,26 @@ public class MasterAnalysisScheduler : BackgroundService, IBackgroundJobInfo
         {
             a.Expedited = true;
             var jobIds = db.GameAnalysisPositions.Where(p => p.GameAnalysisId == a.Id && p.AnalysisJobId != null).Select(p => p.AnalysisJobId!.Value);
+            // Umstellen heißt: ohne Sperrzeiten (Batch aus), aber Hintergrund auf Stufe „Waiting“ — nie „Interactive“
+            // (29.11.2026; vorher ergab JobPriorities.Default(…, batch: false) für Vordergrund-Aufträge Stufe 0).
             foreach (var job in await db.AnalysisJobs.Where(j => jobIds.Contains(j.Id) && j.Batch).ToListAsync(ct))
             {
                 job.Batch = false;
-                job.Priority = JobPriorities.Default(job.Background, batch: false);
+                job.Background = true;
+                job.Priority = JobPriority.Waiting;
             }
             _logger.LogInformation("Analyse {AnalysisId} der Vereinspartie {LeagueClubGameId}: Zusammenfassung wartet — rechnet ab jetzt sofort",
                 a.Id, a.LeagueClubGameId);
         }
         await db.SaveChangesAsync(ct);
 
+        // Nur, wenn eine Zusammenfassung wartet (29.11.2026). Ein bloßer Eintrag in „Meine Partien" zieht nicht mehr vor:
+        // ein Massen-Upload verknüpfte 166 Kopien und schob ~100 Analysen vor alles andere. Solche Partien legt der
+        // normale Stapel an (Vereinspartien zuerst, Stufe ClubNew, mit Sperrzeiten und freien Plätzen); wer wirklich
+        // wartet, klickt „Partie analysieren" (SavedGameAnalysisLink) oder fordert eine Zusammenfassung an.
         var q = db.LeagueClubGames.AsNoTracking()
             .Where(c => !db.GameAnalyses.Any(a => a.LeagueClubGameId == c.Id && a.EngineId == null)
-                && (summaries.Contains(c.Id) || db.SavedGames.Any(s => s.LeagueClubGameId == c.Id)));
+                && (summaries.Contains(c.Id) || ownWanted.Contains(c.Id)));
         if (_unplayableClub.Count > 0) q = q.Where(c => !_unplayableClub.Contains(c.Id));
         var club = await q.OrderBy(c => c.Id).FirstOrDefaultAsync(ct);
         if (club is null) return null;

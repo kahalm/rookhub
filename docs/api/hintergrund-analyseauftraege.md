@@ -158,13 +158,21 @@ auf dieser Engine nichts mehr wartet (die warme Hashtabelle zählt nur innerhalb
 
 | Stufe | Wert | Wer |
 |---|---|---|
-| `Interactive` | 0 | jeder nicht-Hintergrund-Auftrag („Analysieren", erster Durchgang eigener Partien) |
-| `Waiting` | 1 | Vertiefung eigener Partien; Fehler-Vergleiche einer Vereinspartie mit angeforderter Zusammenfassung |
+| `Interactive` | 0 | jeder nicht-Hintergrund-Auftrag („Analysieren", erster Durchgang eigener Partien) — NIE ein vorgezogener Stapel-Auftrag |
+| `Waiting` | 1 | Vertiefung eigener Partien; Fehler-Vergleiche einer Vereinspartie mit angeforderter Zusammenfassung; vorgezogene Vereinspartie (`GameAnalysis.Expedited`: Zusammenfassung wartet oder „Partie analysieren" an einem Verweis) — erster Durchgang, Vertiefung, übernommene Vorausanalyse |
 | `ClubNew` | 2 | Vereinspartie, Analyse jünger als 14 Tage (`JobPriorities.ClubNewDays`): Analyse, Vertiefung, Vergleiche |
 | `ClubBackfill` | 3 | ältere Vereinspartien (Nachtrag der Vergleiche) |
 | `League` | 4 | Liga-Partien |
 | `Master` | 5 | Meisterpartien der Bibliothek |
 | `LivePrep` | 6 | Vorausanalyse laufender Ligapartien der eigenen Mannschaft (1.034.0, siehe unten) |
+
+**Vorziehen ist nie Stufe 0 (1.051.5)**: Befund 29.11.2026 — ein Nutzer lud 2854 Partien hoch, 166 Kopien wurden mit neuen
+Vereinspartien verknüpft, und `MasterAnalysisScheduler.ExpediteWantedAsync` zog für jede ~100 Analysen mit ~400 Aufträgen auf
+`Interactive` vor (vorgezogen hieß `background: false`). Die Vereinspartie, auf deren Zusammenfassung der Admin wartete, stand
+stundenlang hinten. Seitdem: eine vorgezogene Stapel-Analyse rechnet ohne Sperrzeiten (`Batch = false`), aber als
+Hintergrundarbeit auf `Waiting` (`GameAnalysisPump.IsExpeditedBatch`/`PriorityOf`, auch `Adopt` und das Umstellen offener
+Stapel-Aufträge) — sie verdrängt also auch keinen laufenden Auftrag. Ein bloßer Eintrag in „Meine Partien" zieht gar nicht mehr
+vor (Stufe `ClubNew` über den normalen Stapel, siehe `docs/api/meisterpartien-im-hintergrund-analysieren.md`).
 
 Gesetzt beim Anlegen (`GameAnalysisPump.PriorityOf`, `MoveComparisonService.CreateJobAsync`), nie verschoben; die
 Migration `AnalysisJobPriority` stuft die offenen Aufträge einmal ein. Ein höher eingestufter Auftrag verdrängt einen

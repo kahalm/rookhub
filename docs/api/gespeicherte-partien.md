@@ -420,7 +420,7 @@ melden nichts. Einzelheiten: `docs/api/benachrichtigungen-glocke.md`, Abschnitt 
 Ein Eintrag mit `LeagueClubGameId` ist ein Verweis: `/games/:id` zeigt die Züge der Vereinspartie und deren Hauptanalyse. Persönlich bleiben, weil
 sie an der `SavedGame`-Id hängen: festgelegte Seite, Teilen-Link, ausgeblendete Fehler, eigene Linien, eigene Zusammenfassungen.
 
-- „Partie analysieren“ an einem Verweis rechnet keine eigene Analyse mehr, sondern nimmt die der Vereinspartie (fehlt sie: wird sofort angelegt, `Expedited`). Sie
+- „Partie analysieren“ an einem Verweis rechnet keine eigene Analyse mehr, sondern nimmt die der Vereinspartie (fehlt sie: wird sofort angelegt, `Expedited` — ohne Sperrzeiten, Stufe `Waiting`, seit 1.051.5 nicht mehr `Interactive`). Sie
   verknüpft alle Einträge ohne Analyse.
 - Eine Korrektur der Vereinspartie geht in jeden Verweis; der Verweis bleibt auf derselben Analyse (die nur die geänderten Stellungen neu rechnet). Wer die
   Vereinspartie nicht korrigieren darf und seinen Eintrag ändert, löst die Verbindung wie bisher (eigene Fassung).

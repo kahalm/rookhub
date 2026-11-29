@@ -75,6 +75,14 @@ wenn ein anderer Auftrag reinkommt, hat der Vorrang". Drei Bausteine:
   LeagueHub) verknüpft sie gleich beim Anlegen, „Partie analysieren" nimmt sie als dritte Stufe vor dem Neu-Einwerfen.
   Preis bis 0.908.0: die Kopie bekam die Vereins-Analyse (Tiefe 20, keine Vertiefung auf 30) — seit 0.909.0 vertieft auch sie (unten). Die umgekehrte Richtung (eine schon
   analysierte eigene Partie wird in die Vereins-Datenbank hochgeladen) rechnet weiterhin neu.
+- **Vorziehen nur, wenn jemand wirklich wartet** (1.051.5, Befund 29.11.2026): `ExpediteWantedAsync` legt VOR Sperrzeit und
+  freien Plätzen nur noch die Analyse einer Vereinspartie mit offener Zusammenfassung an (Verein oder eigene an einem
+  Verweis), als `Expedited` auf Stufe `Waiting` (1) und als Hintergrundarbeit — nie `Interactive`. Ein bloßer Eintrag in
+  „Meine Partien“ (Kopie/Verweis ohne Hauptanalyse) zieht NICHT mehr vor: die Partie legt der normale Takt an wie jede neue
+  Vereinspartie (vor Liga und Meisterpartien, Stufe `ClubNew`, mit Sperrzeiten). Begründung: bei einem Massen-Upload (2854
+  Partien, 166 verknüpfte Kopien) zog die alte Regel ~100 Analysen mit ~400 Aufträgen auf Stufe 0 vor; wer auf eine
+  bestimmte Partie wartet, klickt „Partie analysieren“ (zieht weiterhin vor, Stufe `Waiting`) oder fordert eine
+  Zusammenfassung an.
 - **Liga-Partien danach** (0.665.0, Wunsch „analysier im Hintergrund auch alle Partien für LeagueHub — zumindest von
   Spielern, die aktuell in der Liga mitspielen; erst die neuesten (2 Jahre zurück), dann bevorzugt die Gegner von Schwaz
   nächste Runde, dann der Rest, und erst dann wieder die Meisterpartien"): `Services/League/LeagueAnalysisQueue.cs`

@@ -11,6 +11,7 @@ using RookHub.Api.Services.Games;
 using RookHub.Api.Services.Library;
 using RookHub.Api.Tests.Games;
 using RookHub.Api.DTOs.League;
+using RookHub.Api.DTOs.Engines;
 
 namespace RookHub.Api.Tests.Library;
 
@@ -310,19 +311,90 @@ public class MasterAnalysisSchedulerTests : IDisposable
         Assert.True(a.Expedited);
         Assert.NotEmpty(_db.AnalysisJobs);
         Assert.All(_db.AnalysisJobs, j => Assert.False(j.Batch));
+        // Vorgezogen heißt „Waiting“ (1), nie „Interactive“ (0) — Befund 29.11.2026.
+        Assert.All(_db.AnalysisJobs, j => Assert.Equal(JobPriority.Waiting, j.Priority));
+        Assert.All(_db.AnalysisJobs, j => Assert.True(j.Background));
     }
 
     [Fact]
-    public async Task Sperrzeit_EintragInMeinenPartien_legtDieAnalyseSofortAn()
+    public async Task Sperrzeit_eigeneZusammenfassungAnEinemVerweis_legtDieAnalyseSofortAn_aufStufeWaiting()
     {
         var game = ClubGame();
-        _db.SavedGames.Add(new SavedGame { UserId = Viewer, Source = "pgn", Pgn = Short, LeagueClubGameId = game.Id });
+        var saved = new SavedGame { UserId = Viewer, Source = "pgn", Pgn = Short, LeagueClubGameId = game.Id };
+        _db.SavedGames.Add(saved);
+        _db.SaveChanges();
+        _db.OwnGameSummaries.Add(new OwnGameSummary { SavedGameId = saved.Id, UserId = Viewer, Status = ClubGameSummaryStatus.Requested, RequestedAt = DateTime.UtcNow });
         _db.SaveChanges();
         var quiet = WorkingHours();
 
         var id = await Scheduler(quiet).TickOnceAsync(_db, Analyses(quiet), default);
 
         Assert.True((await _db.GameAnalyses.SingleAsync(g => g.Id == id)).Expedited);
+        Assert.All(_db.AnalysisJobs, j => Assert.Equal(JobPriority.Waiting, j.Priority));
+    }
+
+    /// <summary>Seit 1.051.5: ein bloßer Eintrag in „Meine Partien" zieht nicht mehr vor — der normale Stapel legt die
+    /// Analyse an (außerhalb der Sperrzeit, Stufe ClubNew).</summary>
+    [Fact]
+    public async Task Sperrzeit_EintragInMeinenPartien_ziehtNichtMehrVor()
+    {
+        var game = ClubGame();
+        _db.SavedGames.Add(new SavedGame { UserId = Viewer, Source = "pgn", Pgn = Short, LeagueClubGameId = game.Id });
+        _db.SaveChanges();
+        var quiet = WorkingHours();
+
+        Assert.Null(await Scheduler(quiet).TickOnceAsync(_db, Analyses(quiet), default));
+        Assert.Empty(_db.GameAnalyses);
+
+        var id = await Scheduler(Never).TickOnceAsync(_db, Analyses(), default);
+        var a = await _db.GameAnalyses.SingleAsync(g => g.Id == id);
+        Assert.Equal(game.Id, a.LeagueClubGameId);
+        Assert.False(a.Expedited);
+        Assert.All(_db.AnalysisJobs, j => Assert.Equal(JobPriority.ClubNew, j.Priority));
+        Assert.All(_db.AnalysisJobs, j => Assert.True(j.Batch));
+    }
+
+    /// <summary>Befund 29.11.2026: ein Massen-Upload verknüpfte 166 Kopien mit neuen Vereinspartien → ~100 Analysen
+    /// vorgezogen, ~400 Aufträge auf Stufe 0. Jetzt: keine einzige Stufe-0-Arbeit — alles als Stapel auf Stufe ClubNew.</summary>
+    [Fact]
+    public async Task MassenUpload_vieleVerknuepfteKopien_keinAuftragAufStufeInteractive()
+    {
+        for (var i = 0; i < 12; i++)
+        {
+            var game = ClubGame();
+            _db.SavedGames.Add(new SavedGame { UserId = Viewer, Source = "pgn", Pgn = Short, LeagueClubGameId = game.Id });
+        }
+        _db.SaveChanges();
+        var scheduler = Scheduler(Never);
+        var svc = Analyses();
+
+        for (var i = 0; i < 12; i++) await scheduler.TickOnceAsync(_db, svc, default);
+
+        Assert.NotEmpty(_db.AnalysisJobs);
+        Assert.DoesNotContain(_db.AnalysisJobs, j => j.Priority == JobPriority.Interactive || !j.Background);
+        Assert.DoesNotContain(_db.GameAnalyses, a => a.Expedited);
+        Assert.All(_db.AnalysisJobs, j => Assert.Equal(JobPriority.ClubNew, j.Priority));
+    }
+
+    /// <summary>Interaktives „Analysieren" bleibt Stufe 0 und kommt vor jeder vorgezogenen Vereinspartie dran.</summary>
+    [Fact]
+    public async Task InteraktiverAuftrag_kommtVorDerVorgezogenenVereinspartie()
+    {
+        var game = ClubGame();
+        _db.ClubGameSummaries.Add(new ClubGameSummary { ClubGameId = game.Id, Status = ClubGameSummaryStatus.Requested, RequestedAt = DateTime.UtcNow });
+        _db.SaveChanges();
+        Assert.NotNull(await Scheduler(Never).TickOnceAsync(_db, Analyses(), default));
+        var engine = (await _db.AnalysisJobs.OrderBy(j => j.Id).FirstAsync()).EngineId;
+
+        var jobs = new AnalysisJobService(_db);
+        var interactive = await jobs.CreateAsync(Owner, new CreateAnalysisJobRequest
+        {
+            Fen = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", TargetDepth = 20, MultiPv = 1, EngineId = engine,
+        }, remember: false);
+
+        Assert.Equal(JobPriority.Interactive, (await _db.AnalysisJobs.SingleAsync(j => j.Id == interactive.Id)).Priority);
+        var next = await jobs.PickNextForEngineAsync(engine, DateTime.UtcNow.AddMinutes(1));
+        Assert.Equal(interactive.Id, next!.Id);
     }
 
     [Fact]
@@ -348,6 +420,10 @@ public class MasterAnalysisSchedulerTests : IDisposable
 
         Assert.True((await _db.GameAnalyses.AsNoTracking().SingleAsync(g => g.Id == dto.Id)).Expedited);
         Assert.DoesNotContain(_db.AnalysisJobs.AsNoTracking(), j => j.Batch);
+        // Umgestellt auf „Waiting“, nicht auf „Interactive“ (JobPriorities.Default(…, batch: false) ergab für
+        // Vordergrund 0) — und weiter Hintergrund, verdrängt also nichts.
+        Assert.All(_db.AnalysisJobs.AsNoTracking(), j => Assert.Equal(JobPriority.Waiting, j.Priority));
+        Assert.All(_db.AnalysisJobs.AsNoTracking(), j => Assert.True(j.Background));
     }
 
     /// <summary>Wunsch 2026-10-06: nach einer Zugkorrektur nur die geänderten Stellungen neu rechnen (0.694.1).</summary>
