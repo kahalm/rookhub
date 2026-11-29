@@ -1,8 +1,8 @@
-import { inject, Injectable, InjectionToken, signal } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { PuzzleDto, PuzzleService } from './puzzle.service';
 import { EndlessStorageService } from './endless-storage.service';
 import { EndlessChainService } from './endless-chain.service';
-import { ENDLESS_CHAIN_BLOCK } from './endless-prefetch.util';
+import { clampTimeLimit, ENDLESS_CHAIN_BLOCK, TIMED_FIRST_BLOCK, TIMED_REFILL_AHEAD } from './endless-prefetch.util';
 import {
   EndlessGameOverSnapshot, EndlessPuzzleAttempt, EndlessRunSnapshot, EndlessSessionRecorder, restoreSessionPuzzles,
   SavedPuzzleAttempt,
@@ -28,9 +28,14 @@ export interface EndlessRunHost {
   /** Fehlgeschlagene Nutzeraktion melden (Snackbar `warn`). */
   warn(key: string): void;
   tick(puzzleSeconds: number): void;
+  /** Lauf auf Zeit: die Uhr ist abgelaufen — Löser anhalten; der Lauf ist schon beendet ({@link EndlessRunStore.finish}). */
+  timeUp(): void;
 }
 
-const NO_HOST: EndlessRunHost = { setState: () => undefined, loadCurrent: () => undefined, notice: () => undefined, warn: () => undefined, tick: () => undefined };
+const NO_HOST: EndlessRunHost = {
+  setState: () => undefined, loadCurrent: () => undefined, notice: () => undefined, warn: () => undefined, tick: () => undefined,
+  timeUp: () => undefined,
+};
 
 /** Offener Lauf, wie er lokal bzw. am Server liegt (Spielstände älterer Builds: Felder können fehlen). */
 export type StoredEndlessGame = Partial<EndlessRunSnapshot> & { mistakes?: number[]; puzzleAttempts?: SavedPuzzleAttempt[] };
@@ -60,6 +65,22 @@ export class EndlessRunStore {
   readonly archiving = signal(false);
   /** Die Game-Over-Ansicht zeigt einen abgeschlossenen Lauf aus der History (?session=ID), keinen gerade beendeten. */
   readonly historyView = signal(false);
+  /** Lauf auf Zeit (1.049.0): Zeitlimit in Sekunden; `null` = klassischer Lauf ohne Uhr. Gilt für den LAUF (aus der
+   *  Konfiguration beim Start bzw. aus dem Spielstand beim Fortsetzen). */
+  readonly timeLimit = signal<number | null>(null);
+  /** Start-Elo der linearen Kette des laufenden Laufs auf Zeit. */
+  readonly timedStartElo = signal<number | null>(null);
+  /** Die Uhr des Laufs auf Zeit ist abgelaufen (Ende durch Zeit, nicht durch drei Fehler). */
+  readonly timeUp = signal(false);
+  /** Der beendete Lauf auf Zeit hat den Bestwert dieses Zeitlimits verbessert. */
+  readonly isNewTimedBest = signal(false);
+  /** Restzeit (Sekunden) des Laufs auf Zeit; `null` ohne Uhr. Signal → die OnPush-/Eager-Ansicht zeichnet je Takt neu. */
+  readonly timeLeft = computed(() => {
+    const limit = this.timeLimit();
+    return limit == null ? null : Math.max(0, limit - this.sessionSeconds());
+  });
+  /** Läuft gerade das Nachladen eines Blocks im Hintergrund (Lauf auf Zeit)? */
+  private refilling = false;
 
   private readonly storage = inject(EndlessStorageService);
   private readonly chainService = inject(EndlessChainService);
@@ -101,6 +122,23 @@ export class EndlessRunStore {
 
   /** Kurzform: aktuelle Konfiguration (zwei-Wege an Start-Bildschirm und Tiefen-Regler). */
   get config() { return this.profile.config; }
+
+  /** Läuft (bzw. lief) ein Lauf auf Zeit? */
+  get timed(): boolean { return this.timeLimit() != null; }
+
+  /** Start-Elo der linearen Kette, falls Lauf auf Zeit — sonst `null` (= adaptive Kurve). */
+  private timedChainStart(): number | null {
+    return this.timed ? (this.timedStartElo() ?? this.config.timedStartElo ?? this.config.startElo) : null;
+  }
+
+  /** Uhr-Felder aus Konfiguration (Start) bzw. Spielstand (Fortsetzen) übernehmen. */
+  private setTimedRun(limit: number | null | undefined, startElo: number | null | undefined): void {
+    this.timeLimit.set(limit ? clampTimeLimit(limit) : null);
+    this.timedStartElo.set(limit ? (startElo ?? this.config.timedStartElo ?? this.config.startElo) : null);
+    this.timeUp.set(false);
+    this.isNewTimedBest.set(false);
+    this.refilling = false;
+  }
 
   // ===== Laden + Abgleich =====
 
@@ -174,13 +212,15 @@ export class EndlessRunStore {
 
   /** Frischer Lauf (nach Klemmen + Sichern der Konfiguration durch die Seite). */
   start(): void {
+    this.setTimedRun(this.config.timed ? this.config.timeLimitSeconds : null, this.config.timedStartElo);
+    const startElo = this.timedChainStart() ?? this.config.startElo;
     this.lives.set(3);
     this.level.set(0);
     this.solved.set(0);
     this.chainIndex.set(0);
     this.seed = this.newSeed();
-    this.currentMinRating.set(this.config.startElo);
-    this.maxRatingReached.set(this.config.startElo);
+    this.currentMinRating.set(startElo);
+    this.maxRatingReached.set(startElo);
     this.isNewHighscore.set(false);
     this.sessionSeconds.set(0);
     this.timer.resumePuzzleSeconds = 0;   // frischer Run → keine fortzusetzende Puzzle-Zeit
@@ -189,6 +229,16 @@ export class EndlessRunStore {
     this.lastSessionId.set(null);
     this.lastSessionArchived.set(false);
     this.profile.computeFasttrackSteps();   // avgFirst/avgSecond = T1/T2 für die Ketten-Kurve
+
+    if (this.timed) {
+      // Auf Zeit: die lineare Kette kommt vom Server (der Offline-Vorrat folgt der klassischen Kurve), und die Uhr
+      // läuft erst ab dem ersten Puzzle — das Laden der Kette kostet keine Spielzeit.
+      if (!navigator.onLine) { this.abortToConfig('endless.timed.offline', 5000); return; }
+      this.host.setState('LOADING');
+      this.chain = [];
+      this.generateChainBlock(0, () => { this.startSessionTimer(); this.host.loadCurrent(); }, TIMED_FIRST_BLOCK);
+      return;
+    }
     this.startSessionTimer();
 
     if (navigator.onLine) {
@@ -208,6 +258,7 @@ export class EndlessRunStore {
     // saveConfig (Tiefen-Regler) schickt den lokalen Stand mit — ohne das hier wäre das bis zum ersten
     // Ergebnis ein älterer Stand dieses Geräts (Gerätewechsel-Ping-Pong).
     this.storage.saveActiveGameLocal(g);
+    this.setTimedRun(g.timeLimitSeconds, g.timedStartElo);
     this.lives.set(g.lives ?? 3);
     this.solved.set(g.solved ?? 0);
     this.chainIndex.set(g.chainIndex ?? 0);
@@ -232,6 +283,8 @@ export class EndlessRunStore {
     this.profile.computeFasttrackSteps();
     // Timer dort fortsetzen, wo er aufgehört hat (gewertet wird ab jetzt nur aktive Tab-Zeit).
     this.startSessionTimer(this.sessionSeconds());
+    // Auf Zeit und die Uhr stand schon auf 0 (Neuladen in der letzten Sekunde): Lauf gleich werten statt fortsetzen.
+    if (this.timed && (this.timeLeft() ?? 1) <= 0) { this.expire(); return; }
 
     // Kette wiederherstellen: lokal nur, wenn der Token zu DIESEM Run passt (Refresh auf demselben
     // Gerät → exakt dasselbe Puzzle). Sonst (anderes Gerät / Cache überschrieben) die Kette von vorne
@@ -248,7 +301,7 @@ export class EndlessRunStore {
       this.host.setState('LOADING');
       this.chain = [];
       this.seed = this.seed || this.newSeed();
-      this.generateChainBlock(0, () => this.host.loadCurrent(), idx + ENDLESS_CHAIN_BLOCK);
+      this.generateChainBlock(0, () => this.host.loadCurrent(), idx + (this.timed ? TIMED_REFILL_AHEAD * 2 : ENDLESS_CHAIN_BLOCK));
     } else if (this.offlinePool.length > idx) {
       // Offline ohne passenden Token, aber genug Puzzles vorhanden → bestmöglich fortsetzen.
       this.chain = this.offlinePool;
@@ -262,10 +315,13 @@ export class EndlessRunStore {
   archiveOpenRun(then: () => void): void {
     const g = this.activeGameState()!;
     // Seed aus dem Spielstand; die Kette liegt hier nur lokal (offlinePool), falls Token passt.
-    const session = EndlessSessionRecorder.session(this.config, g.solved ?? 0, g.maxRatingReached ?? 0,
+    const timedLimit = g.timeLimitSeconds ? clampTimeLimit(g.timeLimitSeconds) : null;
+    const session = EndlessSessionRecorder.session(
+      timedLimit ? { ...this.config, startElo: g.timedStartElo ?? this.config.startElo } : this.config,
+      g.solved ?? 0, g.maxRatingReached ?? 0,
       g.sessionSeconds ?? 0, g.mistakes ?? [], g.seed ?? this.seed,
       this.offlinePool.length && this.storage.loadChainSeed() === (g.seed ?? this.seed)
-        ? this.offlinePool.map(p => p.id).join(',') : undefined);
+        ? this.offlinePool.map(p => p.id).join(',') : undefined, timedLimit);
     // Die bisher gespielten Puzzles gehören mit in den gespeicherten Lauf (Detail-Ansicht der History).
     this.storage.recordSessionToServer(session, restoreSessionPuzzles(g.puzzleAttempts)).subscribe(id => {
       if (id && this.auth.isLoggedIn) {
@@ -274,7 +330,8 @@ export class EndlessRunStore {
       this.activeGameState.set(null);
       this.storage.saveActiveGameLocal(null);
       this.storage.saveProgressImmediate(this.config, this.profile.highscore(), null);
-      this.profile.sessionHistory.set(this.storage.recordSession(this.profile.sessionHistory(), session));
+      // Ein Lauf auf Zeit gehört nicht in die klassische Historie (adaptive Kurve).
+      if (!timedLimit) this.profile.sessionHistory.set(this.storage.recordSession(this.profile.sessionHistory(), session));
       then();
     });
   }
@@ -308,6 +365,7 @@ export class EndlessRunStore {
     this.host.setState('LOADING');
     this.storage.getSessionDetail(id).subscribe(detail => {
       if (!detail) { onMissing(); return; }
+      this.setTimedRun(detail.timeLimitSeconds ?? null, null);
       this.maxRatingReached.set(detail.maxRating);
       this.solved.set(detail.totalSolved);
       this.sessionSeconds.set(detail.durationSeconds);
@@ -334,6 +392,9 @@ export class EndlessRunStore {
       this.isNewHighscore.set(s.isNewHighscore ?? false);
       this.recorder.mistakes = s.currentSessionMistakes ?? [];
       this.recorder.puzzles = s.currentSessionPuzzles ?? [];
+      this.setTimedRun(s.timeLimitSeconds ?? null, null);
+      this.timeUp.set(s.timeUp ?? false);
+      this.isNewTimedBest.set(s.isNewTimedBest ?? false);
     }
     // lastSessionId könnte inzwischen asynchron eingetroffen sein (recordSession-Subscribe)
     if (pendingSessionId !== undefined) this.lastSessionId.set(pendingSessionId);
@@ -351,6 +412,9 @@ export class EndlessRunStore {
       isNewHighscore: this.isNewHighscore(),
       currentSessionMistakes: [...this.recorder.mistakes],
       currentSessionPuzzles: [...this.recorder.puzzles],
+      timeLimitSeconds: this.timeLimit(),
+      timeUp: this.timeUp(),
+      isNewTimedBest: this.isNewTimedBest(),
     };
   }
 
@@ -383,8 +447,9 @@ export class EndlessRunStore {
   private generateChainBlock(startIndex: number, then?: () => void, count = ENDLESS_CHAIN_BLOCK): void {
     this.profile.ensureWorstThemes(() => {
     const { themes, themesAny } = this.profile.batchThemes();
-    this.chainService.fetchBlock(this.profile.chainRequest(startIndex, count), themes, themesAny).subscribe({
+    this.chainService.fetchBlock(this.profile.chainRequest(startIndex, count, this.timedChainStart()), themes, themesAny).subscribe({
       next: pool => {
+        if (this.timeUp()) return;   // Uhr während des Ladens abgelaufen: der Lauf ist schon gewertet
         const block = pool || [];
         if (block.length === 0) {
           if (startIndex === 0) this.abortToConfig('endless.offlineNoCache', 5000);
@@ -471,7 +536,30 @@ export class EndlessRunStore {
     this.chainIndex.update(i => i + 1);
     this.level.set(this.chainIndex());
     this.syncActiveGame();
+    this.refillTimedChain();
     this.host.loadCurrent();
+  }
+
+  /** Lauf auf Zeit: rechtzeitig den nächsten Block im Hintergrund holen, damit kein „lädt …“ die Uhr frisst. Fehler
+   *  bleiben still — am Kettenende greift das normale Nachladen ({@link handleChainEnd}). */
+  private refillTimedChain(): void {
+    if (!this.timed || this.refilling || this.timeUp() || !navigator.onLine) return;
+    if (this.chain.length - this.chainIndex() > TIMED_REFILL_AHEAD) return;
+    this.refilling = true;
+    const gen = this.runGeneration;
+    const startIndex = this.chain.length;
+    const { themes, themesAny } = this.profile.batchThemes();
+    this.chainService.fetchBlock(this.profile.chainRequest(startIndex, ENDLESS_CHAIN_BLOCK, this.timedChainStart()), themes, themesAny)
+      .subscribe({
+        next: pool => {
+          this.refilling = false;
+          if (gen !== this.runGeneration || this.chain.length !== startIndex || !pool?.length) return;
+          this.chain = this.chain.concat(pool);
+          this.offlinePool = this.chain;
+          this.storage.saveOfflinePool(this.chain);
+        },
+        error: () => { this.refilling = false; },
+      });
   }
 
   /** Neues Ketten-Puzzle steht: Leben-Sperre lösen, Puzzle-Uhr auf „nicht begonnen“, Rating übernehmen. */
@@ -511,10 +599,15 @@ export class EndlessRunStore {
   /** Lauf beenden (Game Over bzw. Kette durch = Sieg): Uhr, Rekord, Aufzeichnung, Spielstand räumen. */
   finish(screen: 'WON' | 'GAME_OVER'): void {
     this.stopSessionTimer();
-    this.checkHighscore();
+    // Auf Zeit: eigener Bestwert je Zeitlimit statt des klassischen Highscores (nicht vermischen).
+    if (this.timed) this.checkTimedBest();
+    else this.checkHighscore();
     this.ensureSessionRecorded();
     this.clearActiveGame();
     this.host.setState(screen);
+    // Der Vorrat am Gerät ist jetzt die lineare Kette dieses Laufs; für einen klassischen Offline-Start wieder die
+    // klassische Kurve vorab holen.
+    if (this.timed && navigator.onLine && !this.historyView()) this.prefetchRun();
   }
 
   /** Sicherheitsnetz: Ein beendeter Lauf (0 Leben), den der User verlässt, BEVOR er im Game-Over „Weiter"
@@ -541,7 +634,22 @@ export class EndlessRunStore {
     return {
       lives: this.lives(), solved: this.solved(), level: this.level(), chainIndex: this.chainIndex(), seed: this.seed,
       currentMinRating: this.currentMinRating(), maxRatingReached: this.maxRatingReached(), sessionSeconds: this.sessionSeconds(),
+      timeLimitSeconds: this.timeLimit(), timedStartElo: this.timedStartElo(),
     };
+  }
+
+  /** Lauf auf Zeit beenden, weil die Uhr abgelaufen ist (einmalig). */
+  private expire(): void {
+    if (this.timeUp()) return;
+    this.timeUp.set(true);
+    this.finish('GAME_OVER');
+    this.host.timeUp();
+  }
+
+  private checkTimedBest(): void {
+    const limit = this.timeLimit();
+    if (limit == null || this.recorder.recorded) return;
+    if (this.profile.recordTimedRun(limit, this.solved(), this.maxRatingReached())) this.isNewTimedBest.set(true);
   }
 
   private checkHighscore(): void {
@@ -555,8 +663,11 @@ export class EndlessRunStore {
    *  landet so garantiert in der History. */
   private ensureSessionRecorded(): void {
     const history = this.recorder.recordOnce(
-      () => EndlessSessionRecorder.session(this.config, this.solved(), this.maxRatingReached(), this.sessionSeconds(),
-        [...this.recorder.mistakes], this.seed, this.chain.map(p => p.id).join(',')),
+      () => EndlessSessionRecorder.session(
+        this.timed ? { ...this.config, startElo: this.timedChainStart() ?? this.config.startElo } : this.config,
+        this.solved(), this.maxRatingReached(), this.timed ? Math.min(this.sessionSeconds(), this.timeLimit()!) : this.sessionSeconds(),
+        [...this.recorder.mistakes], this.seed, this.chain.map(p => p.id).join(','),
+        this.timeLimit()),
       this.profile.sessionHistory(),
       id => this.lastSessionId.set(id),
     );
@@ -587,6 +698,8 @@ export class EndlessRunStore {
 
   private onTick(sessionSeconds: number): void {
     this.sessionSeconds.set(sessionSeconds);
+    const limit = this.timeLimit();
+    if (limit != null && sessionSeconds >= limit && !this.historyView()) { this.expire(); return; }
     this.host.tick(this.timer.puzzleSeconds());
     // Live-Zeitstand mitschreiben, damit ein Refresh mitten im Puzzle die Zeit nicht verliert
     // (der Spielstand selbst wird nur an Sync-Punkten — nach jedem Puzzle-Ergebnis — geschrieben).

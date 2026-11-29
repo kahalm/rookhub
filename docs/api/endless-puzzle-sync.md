@@ -34,3 +34,47 @@ einer Impersonation geht der PUT ohnehin nicht hinaus (F3-007). Beim Abgleich
 (`EndlessRunStore.syncFromServer`) ersetzt der Server-`activeGameState` den lokalen nur, wenn KEIN Stand mehr in der
 Warteschlange wartet (`EndlessStorageService.hasPendingProgress`) — sonst ist der lokale jünger (offline weitergespielt
 oder beendet), und der Nachlauf bringt ihn hinauf. Ohne vorgemerkten Stand gilt wie bisher der Server (Gerätewechsel).
+
+## Endlos auf Zeit (1.049.0)
+
+Schalter „Auf Zeit (Zeitrennen)“ im Start-Bildschirm des Endlos-Modus (Nutzerwunsch: ein Puzzle-Sprint gegen die Uhr).
+Derselbe Lauf-Ablauf wie Endless (Kette, Spielstand, Fortsetzen, Offline-Warteschlange), mit drei Unterschieden:
+
+- **Lineare Kette statt adaptiver Kurve**: Puzzle *n* (0-basiert) liegt bei `Start-Elo + n × 40`
+  (`TIMED_RATING_STEP`, `timedRatingAt` in `endless-prefetch.util.ts`), egal ob das vorige gelöst wurde — die Folge
+  steht beim Start fest, wie beim Vorbild. Erster Block 60 Puzzles (`TIMED_FIRST_BLOCK`), Nachladen im Hintergrund,
+  sobald ≤ 15 übrig sind. Die Kette kommt immer vom Server (der Offline-Vorrat folgt der klassischen Kurve); offline
+  startet kein Lauf auf Zeit (`endless.timed.offline`), ein schon geladener läuft offline weiter.
+- **Uhr**: Zeitlimit frei wählbar, Vorschläge 3 und 5 min, frei 1–30 min (Server: `[Range(60, 1800)]`). Gezählt wird
+  dieselbe Sitzungszeit wie bisher (nur sichtbare Tab-Zeit, `VisibilityStopwatch`), ab dem ersten Puzzle (das Laden der
+  Kette kostet keine Zeit); bei 0 endet der Lauf (`EndlessRunStore.expire` → Ergebnis „Zeit abgelaufen“).
+- **Fehler wie beim Vorbild**: drei Leben = Ende nach drei Fehlern (wie im klassischen Endless). Ein Fehlzug,
+  Zurücksetzen oder Aufgeben beendet das Puzzle sofort, nach 0,9 s kommt das nächste; gelöst → nach 0,45 s weiter
+  (keine Durchsicht, keine Lösezeit-Nachfrage, kein Weiterspielen gegen Stockfish).
+- **Start-Elo** eigenes Feld `timedStartElo` (Vorgabe 600) — die klassische `startElo` und damit die Schwellen T1/T2
+  bleiben unberührt. Schalter, Zeit und Start-Elo stehen in der lokalen Endless-Konfiguration (nur am Gerät; der
+  Server-Fortschritt kennt die Felder nicht).
+
+Zeitlimit und Start-Elo des LAUFS reisen im Spielstand mit (`activeGameState.timeLimitSeconds/timedStartElo`), ein
+Fortsetzen auf einem anderen Gerät nimmt also die Uhr des Laufs, nicht die dortige Einstellung.
+
+**Speicherung, nicht vermischt**: `POST /api/endless/sessions` (auch anonym/bulk) nimmt `timeLimitSeconds` an (Spalte
+`EndlessSessions.TimeLimitSeconds`, `null` = klassischer Lauf). `GET /api/endless/progress` liefert in `sessions` NUR
+klassische Läufe (Grundlage der adaptiven Kurve und von „erster Lauf“) und daneben `timedBests`:
+`[{ timeLimitSeconds, bestSolved, bestMaxRating, runs }]` über alle nicht archivierten Läufe auf Zeit je Zeitlimit.
+Der Highscore (`progress.highscore`) wird von Läufen auf Zeit nicht berührt. Am Gerät führt `EndlessProfile.timedBests`
+die Bestwerte zusätzlich (localStorage `rookhub_endless_timed_bests`, sofort und offline; beim Abgleich je Feld das
+Maximum, `mergeTimedBests`). Gewertet wird wie beim Vorbild die Zahl der gelösten Puzzles. Der Verlauf
+(`/api/endless/history`) zeigt beide Arten, Läufe auf Zeit mit dem Abzeichen „3 min auf Zeit“; Bestenliste
+(„#endlessruns“) und Trainingszeit zählen sie als normale Endlos-Läufe mit.
+
+**Recherche zum Vorbild** (Stand 29.11.2026; offizielle Zahlen veröffentlicht der Anbieter nicht):
+- Regeln „jedes Puzzle schwerer“, „drei Fehler und du bist raus“, 3- und 5-Minuten-Modus:
+  https://www.chess.com/news/view/new-puzzle-rush-chess, https://support.chess.com/en/articles/8608686-how-do-puzzles-work
+- Erfahrungswerte zur Steigerung (Forum): Puzzle 30 ≈ 1700, Puzzle 45 ≈ 2500 —
+  https://www.chess.com/forum/view/for-beginners/puzzle-rush-survivor-and-normal-puzzle-rating-discussion;
+  erste Puzzles eines Laufs mit Rating 737 / 784 / 1178 —
+  https://www.chess.com/forum/view/general/puzzle-rush-puzzle-ratings.
+  Daraus: Start sehr leicht (~500–700), danach ~40–55 Punkte je Puzzle → 40 als gerader Schritt.
+- Gegenprobe Lichess „Puzzle Storm“ (Quelltext `modules/storm/src/main/StormSelector.scala`): Stufen 1050–2499 in
+  137 Puzzles, ~20 Punkte je Puzzle am Anfang, ~7 am Ende — deutlich flacher als das Vorbild.

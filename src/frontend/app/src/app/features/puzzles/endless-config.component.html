@@ -16,7 +16,8 @@
         <div class="resume-banner">
           <div class="resume-info">
             <mat-icon>pause_circle</mat-icon>
-            <span>{{ 'endless.config.unfinishedRun' | translate:{ level: game.level + 1, solved: game.solved, lives: game.lives, max: game.maxRatingReached } }}</span>
+            <span>{{ 'endless.config.unfinishedRun' | translate:{ level: game.level + 1, solved: game.solved, lives: game.lives, max: game.maxRatingReached } }}
+              @if (resumeTimeLeft(game); as left) { · {{ 'endless.timed.resumeLeft' | translate:{ time: left } }} }</span>
           </div>
           <div class="resume-actions">
             <button mat-flat-button color="primary" class="start-btn" (click)="resume.emit()">
@@ -39,12 +40,50 @@
         </button>
       }
 
+      <!-- Endlos auf Zeit (1.049.0): Schalter + Zeitwahl direkt unter dem Start, denn sie ändern, WAS der Knopf startet. -->
+      <div class="timed-block" [class.on]="config().timed">
+        <mat-slide-toggle [checked]="!!config().timed" (change)="setTimed($event.checked)">
+          {{ 'endless.timed.toggle' | translate }}
+        </mat-slide-toggle>
+        @if (config().timed) {
+          <mat-button-toggle-group class="timed-choice" [value]="timeChoice" (change)="onTimeChoice($event.value)"
+                                   [attr.aria-label]="'endless.timed.timeLabel' | translate">
+            @for (sec of timedPresets; track sec) {
+              <mat-button-toggle [value]="'' + sec">{{ 'endless.timed.minutes' | translate:{ n: sec / 60 } }}</mat-button-toggle>
+            }
+            <mat-button-toggle value="custom">{{ 'endless.timed.custom' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+          @if (timeChoice === 'custom') {
+            <mat-form-field appearance="outline" class="timed-minutes">
+              <mat-label>{{ 'endless.timed.customLabel' | translate }}</mat-label>
+              <input matInput type="number" [(ngModel)]="customMinutes" [min]="timedMinMinutes" [max]="timedMaxMinutes" step="1">
+              <mat-hint>{{ timedMinMinutes }}–{{ timedMaxMinutes }} min</mat-hint>
+            </mat-form-field>
+          }
+          <p class="timed-rules">{{ 'endless.timed.rules' | translate:{ step: timedStep } }}</p>
+          @if (currentTimedBest; as best) {
+            <div class="timed-best">
+              <mat-icon aria-hidden="true">emoji_events</mat-icon>
+              {{ 'endless.timed.best' | translate:{ minutes: best.timeLimitSeconds / 60, solved: best.bestSolved, rating: best.bestMaxRating } }}
+            </div>
+          }
+        }
+      </div>
+
       <div class="config-fields">
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'endless.config.startRating' | translate }}</mat-label>
-          <input matInput type="number" [(ngModel)]="config().startElo" [min]="puzzleRange().min" [max]="puzzleRange().max" step="50">
-          <mat-hint>{{ puzzleRange().min }}–{{ puzzleRange().max }}</mat-hint>
-        </mat-form-field>
+        @if (config().timed) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'endless.config.startRating' | translate }}</mat-label>
+            <input matInput type="number" [(ngModel)]="config().timedStartElo" [min]="puzzleRange().min" [max]="puzzleRange().max" step="50">
+            <mat-hint>{{ puzzleRange().min }}–{{ puzzleRange().max }} · {{ 'endless.timed.startHint' | translate }}</mat-hint>
+          </mat-form-field>
+        } @else {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'endless.config.startRating' | translate }}</mat-label>
+            <input matInput type="number" [(ngModel)]="config().startElo" [min]="puzzleRange().min" [max]="puzzleRange().max" step="50">
+            <mat-hint>{{ puzzleRange().min }}–{{ puzzleRange().max }}</mat-hint>
+          </mat-form-field>
+        }
         <div class="theme-presets">
           <span class="theme-presets-label">{{ 'endless.themePreset.label' | translate }}</span>
           <div class="theme-presets-chips">
@@ -137,7 +176,19 @@
       </div>
 
       <div class="level-preview">
-        @if (fasttrack().phase1Step > 0) {
+        @if (config().timed) {
+          <div class="fasttrack-preview">
+            <p class="threshold-explain">{{ 'endless.timed.curveHint' | translate:{ step: timedStep } }}</p>
+            <div class="curve-points">
+              @for (pt of timedPreview; track pt.puzzle) {
+                <div class="fasttrack-phase">
+                  <span class="phase-label">{{ 'endless.config.curvePuzzle' | translate:{ n: pt.puzzle } }}</span>
+                  <span class="phase-detail">{{ pt.rating }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        } @else if (fasttrack().phase1Step > 0) {
           <p class="threshold-explain">{{ 'endless.config.thresholdExplain' | translate }}</p>
           <div class="threshold-fields">
             <div class="threshold-field-wrap">
@@ -179,7 +230,7 @@
         @for (i of [1,2,3]; track i) {
           <mat-icon class="heart full" aria-hidden="true">favorite</mat-icon>
         }
-        <span class="config-lives-label">{{ 'endless.config.livesHint' | translate }}</span>
+        <span class="config-lives-label">{{ (config().timed ? 'endless.timed.livesHint' : 'endless.config.livesHint') | translate }}</span>
       </div>
 
       @if (highscore() > 0) {

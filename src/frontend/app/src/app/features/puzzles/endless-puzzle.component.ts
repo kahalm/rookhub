@@ -22,8 +22,8 @@ import { EndlessConfigComponent } from './endless-config.component';
 import { EndlessHelpDialogComponent, EndlessHelpPhases } from './endless-help-dialog.component';
 import { PuzzleService, PuzzleDto, PuzzleRatingRange } from './puzzle.service';
 import { StockfishService } from './stockfish.service';
-import { EndlessConfig, EndlessSession } from './endless-storage.service';
-import { chainPhaseAt, ENDLESS_RATING_WINDOW, CHAIN_T1_INDEX, CHAIN_T2_INDEX, CHAIN_FLAT_STEP } from './endless-prefetch.util';
+import { EndlessConfig, EndlessSession, EndlessTimedBest } from './endless-storage.service';
+import { chainPhaseAt, ENDLESS_RATING_WINDOW, CHAIN_T1_INDEX, CHAIN_T2_INDEX, CHAIN_FLAT_STEP, TIMED_RATING_STEP } from './endless-prefetch.util';
 import { EndlessFasttrackState } from './endless-fasttrack-state';
 import { EndlessPuzzleAttempt, EndlessSessionRecorder } from './endless-session-recorder';
 import { EndlessRunStore } from './endless-run.store';
@@ -45,6 +45,10 @@ import { EndlessLastSolved, endlessAnalysisQuery } from './endless-last-solved';
 import { configOverridesFromQuery } from './endless-profile';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
+
+/** Auf Zeit: so lange bleibt ein gelöstes bzw. verfehltes Puzzle stehen, bevor das nächste kommt (die Uhr läuft weiter). */
+export const TIMED_SOLVED_PAUSE_MS = 450;
+export const TIMED_MISS_PAUSE_MS = 900;
 
 /** Endzustände dieses Lösers (die übrigen setzt {@link BasePuzzleSolver}). */
 export type EndlessEndState = 'CONFIG' | 'SOLVED' | 'FAILED' | 'GAME_OVER' | 'WON';
@@ -129,6 +133,28 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   /** Game-Over-Ansicht zeigt einen abgeschlossenen Lauf aus der History (?session=ID). */
   get historyView(): boolean { return this.run.historyView(); }
   get puzzleRange(): PuzzleRatingRange { return this.run.profile.puzzleRange; }
+
+  // Lauf auf Zeit (1.049.0) — Quelle EndlessRunStore (Signale: der 1-s-Takt zeichnet die Uhr ohne markForCheck neu).
+  get timed(): boolean { return this.run.timed; }
+  get timeLeft(): number | null { return this.run.timeLeft(); }
+  get timeLimit(): number | null { return this.run.timeLimit(); }
+  get timeUp(): boolean { return this.run.timeUp(); }
+  get isNewTimedBest(): boolean { return this.run.isNewTimedBest(); }
+  get timedBests(): EndlessTimedBest[] { return this.run.profile.timedBests(); }
+  /** Bestwert (gelöste Puzzles) zum Zeitlimit des angezeigten Laufs; 0 = noch keiner. */
+  get timedBestSolved(): number {
+    const limit = this.run.timeLimit();
+    return limit == null ? 0 : (this.run.profile.timedBest(limit)?.bestSolved ?? 0);
+  }
+  /** Restzeit als „m:ss“ für die Uhr im Lauf. */
+  get timeLeftText(): string {
+    const t = this.timeLeft ?? 0;
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  }
+  /** Auf Zeit: geplanter Übergang zum nächsten Puzzle (nach Lösen/Fehler) bzw. zur Fehler-Auswertung. */
+  private timedTimer?: ReturnType<typeof setTimeout>;
+  /** Auf Zeit: das aktuelle Puzzle ist schon als verfehlt abgeschlossen (Fehlzug und Matt melden beide). */
+  private timedMissDone = false;
   get fasttrack(): EndlessFasttrackState { return this.run.profile.fasttrack; }
 
   // Board theme
@@ -190,7 +216,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
       loadCurrent: () => this.loadCurrent(),
       notice: (key, duration) => this.snackbar.info(this.translate.instant(key), { action: 'common.ok', duration }),
       warn: key => this.snackbar.warn(this.translate.instant(key)),
-      tick: seconds => { this.elapsedSeconds = seconds; },
+      tick: seconds => { this.elapsedSeconds = seconds; this.requestRender(); },
+      timeUp: () => this.onTimeUp(),
     });
     this.favoriteTracker = new FavoriteTracker(
       this.favorites, 'standard',
@@ -274,6 +301,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.clearTimedTimer();
     this.run.saveLiveIfRunning();   // finaler Live-Zeitstand (der 1-s-Tick hängt bis zu 1 s hinterher)
     this.run.stopSessionTimer();
     this.releaseSolver();
@@ -302,7 +330,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   /** Phasengrenzen der Hilfe (1-basierte Puzzle-Nummern) aus denselben Konstanten wie die Kette. */
   readonly phaseHelp: EndlessHelpPhases = {
     p1End: CHAIN_T1_INDEX, p2Start: CHAIN_T1_INDEX + 1, p2End: CHAIN_T2_INDEX,
-    p3Start: CHAIN_T2_INDEX + 1, flatStep: CHAIN_FLAT_STEP,
+    p3Start: CHAIN_T2_INDEX + 1, flatStep: CHAIN_FLAT_STEP, timedStep: TIMED_RATING_STEP,
   };
 
   /**
@@ -355,6 +383,45 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
       this.recordAttempt(false);
       this.run.saveAfterLoss();
     }
+    // Auf Zeit (wie beim Vorbild): ein Fehlzug beendet das Puzzle — kein Weiterspielen gegen Stockfish. Erst nach dem
+    // laufenden Zug-Handler abbrechen (die Gegner-Antwort startet direkt nach diesem Hook und wird so verworfen).
+    if (this.run.timed) this.scheduleTimed(() => this.timedMiss(), 0);
+  }
+
+  /** Auf Zeit: Puzzle verfehlt → Brett kurz stehen lassen, dann das nächste (bzw. bei 0 Leben das Ergebnis). */
+  private timedMiss(): void {
+    if (this.timedMissDone || this.run.timeUp()) return;
+    this.timedMissDone = true;
+    this.abortSolver();
+    this.state = 'FAILED';
+    this.favoriteTracker.refresh();
+    this.updateBoard();
+    this.requestRender();
+    this.scheduleTimed(() => this.continueAfterWrong(), TIMED_MISS_PAUSE_MS);
+  }
+
+  /** Einen Übergang des Laufs auf Zeit planen (ersetzt einen geplanten). */
+  private scheduleTimed(fn: () => void, ms: number): void {
+    this.clearTimedTimer();
+    this.timedTimer = setTimeout(() => {
+      this.timedTimer = undefined;
+      if (this.destroyed || this.run.timeUp()) return;
+      fn();
+      this.requestRender();
+    }, ms);
+  }
+
+  private clearTimedTimer(): void {
+    if (this.timedTimer) { clearTimeout(this.timedTimer); this.timedTimer = undefined; }
+  }
+
+  /** Uhr abgelaufen (der Lauf ist schon gewertet): Löser und alle geplanten Übergänge anhalten. */
+  private onTimeUp(): void {
+    this.clearTimedTimer();
+    this.cancelAutoAdvance();
+    this.abortSolver();
+    this.reviewMode = false;
+    this.requestRender();
   }
 
   // --- Game lifecycle ---
@@ -420,6 +487,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
 
   /** Lädt das aktuelle Ketten-Puzzle; am Kettenende wird verlängert/gewonnen (EndlessRunStore). */
   private loadCurrent(): void {
+    if (this.run.timeUp()) return;   // Uhr abgelaufen: kein neues Puzzle mehr
     this.view.applySolveModeLevel();   // ein Umschalten der Spielweise greift ab diesem Puzzle
     this.state = 'LOADING';
     this.alternativeSolve = false;
@@ -472,6 +540,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   }
 
   setupPuzzle(puzzle: PuzzleDto): void {
+    this.clearTimedTimer();
+    this.timedMissDone = false;
     this.reviewingWrongPuzzle = false;
     this.gaveUp = false;
     this.reviewMode = false;
@@ -494,6 +564,14 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     this.favoriteTracker.refresh();
     this.run.syncActiveGame(this.run.chainIndex() + 1);   // Ergebnis steht → Fortsetzen beim NÄCHSTEN Puzzle
     this.updateBoard();
+
+    // Auf Zeit: keine Durchsicht, keine Lösezeit-Nachfrage — kurz stehen lassen, dann sofort weiter (auch nach einer
+    // alternativen Lösung; die Uhr läuft).
+    if (this.run.timed) {
+      if (counted) this.recordAttempt(true, perPuzzleSeconds);
+      this.scheduleTimed(() => this.continueAfterSolve(), TIMED_SOLVED_PAUSE_MS);
+      return;
+    }
     this.enterSolutionReview();
 
     // Auffällig lange Lösezeit (Tab lag vermutlich offen) → nachfragen, bevor die Zeit gewertet wird;
@@ -625,6 +703,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
       this.recordAttempt(false);
       this.run.saveAfterLoss();   // Fortsetzen beim NÄCHSTEN Puzzle bzw. bei 0 Leben kein Zombie-Spielstand
     }
+    if (this.run.timed) { this.timedMiss(); return; }
     this.state = 'FAILED';
     this.favoriteTracker.refresh();
     this.updateBoard();
@@ -646,6 +725,12 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     this.currentEval = '';
     this.initialEval = '';
     this.showEval = false;
+    if (this.run.timed) {
+      // Auf Zeit kein zweiter Versuch am selben Puzzle: Zurücksetzen = verfehlt, weiter zum nächsten.
+      if (this.run.registerLoss(this.puzzle)) { this.recordAttempt(false); this.run.saveAfterLoss(); }
+      this.timedMiss();
+      return;
+    }
     if (this.run.registerLoss(this.puzzle)) {
       // Buchführung IDENTISCH zum Fehlzug (loseLife): Fehler-Rating, Sitzungs-Eintrag,
       // Versuchs-Meldung und — der wichtigste Teil — das Sichern des laufenden Stands.
@@ -672,6 +757,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     this.abortSolver();
     this.gaveUp = true;
     this.loseLife();
+    if (this.run.timed) return;   // auf Zeit geht es gleich weiter (keine Lösungs-Wiedergabe)
     // Wie Standard/Buch: die Lösung nach dem Aufgeben automatisch von vorne durchspielen.
     this.playSolutionFromStart();
   }

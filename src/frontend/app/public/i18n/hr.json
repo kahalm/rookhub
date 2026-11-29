@@ -2508,7 +2508,12 @@
       "fasttrackPhase1": "<strong>Faza 1 (zagonetke 1–{{p1End}})</strong> — Brzi porast do tvog 1. praga",
       "fasttrackPhase2": "<strong>Faza 2 (zagonetke {{p2Start}}–{{p2End}})</strong> — Porast od 1. do 2. praga",
       "fasttrackPhase3": "<strong>Faza 3 (od zagonetke {{p3Start}})</strong> — Stalni korak od {{flatStep}}",
-      "fasttrackP2": "Vrijednosti pragova (1./2. prag) izračunavaju se automatski, ali se mogu ručno prilagoditi. Klik na \"Auto: …\" vraća vrijednost."
+      "fasttrackP2": "Vrijednosti pragova (1./2. prag) izračunavaju se automatski, ali se mogu ručno prilagoditi. Klik na \"Auto: …\" vraća vrijednost.",
+      "timedHeading": "Na vrijeme (utrka s vremenom)",
+      "timedP1": "Prekidačem „Na vrijeme” igraš protiv sata. Težina se tada ne prilagođava: svaki zadatak je {{timedStep}} bodova teži od prethodnog, bez obzira jesi li prethodni riješio.",
+      "timedItem1": "<strong>Vrijeme</strong> biraš sam: 3 ili 5 minuta ili vlastito vrijeme od 1 do 30 minuta. Sat kreće s prvim zadatkom i stoji samo dok je kartica u pozadini.",
+      "timedItem2": "<strong>Početni rejting</strong> postavljaš odvojeno od običnog beskonačnog načina.",
+      "timedItem3": "<strong>Kraj</strong> nakon tri pogreške ili kad istekne vrijeme. Pogrešan potez odmah završava zadatak i slijedi sljedeći. Broje se riješeni zadaci; najbolji rezultat vodi se posebno za svako vrijeme, rekord i krivulja običnog načina ostaju netaknuti."
     },
     "config": {
       "title": "Beskonačni način",
@@ -2594,7 +2599,27 @@
       "backToEndless": "Natrag na beskonačni način",
       "archiveFailed": "Status arhiviranja nije moguće promijeniti – pokušaj ponovno."
     },
-    "loadFailed": "Trenutno nije bilo moguće učitati nove zagonetke. Pokušaj ponovno kasnije."
+    "loadFailed": "Trenutno nije bilo moguće učitati nove zagonetke. Pokušaj ponovno kasnije.",
+    "timed": {
+      "toggle": "Na vrijeme (utrka s vremenom)",
+      "timeLabel": "Vrijeme",
+      "minutes": "{{n}} min",
+      "custom": "Vlastito vrijeme",
+      "customLabel": "Minute",
+      "rules": "Svaki zadatak je {{step}} bodova teži od prethodnog – bez prilagodbe tebi. Kraj nakon tri pogreške ili kad istekne vrijeme; broje se riješeni zadaci.",
+      "best": "Najbolje ({{minutes}} min): {{solved}} riješeno · do rejtinga {{rating}}",
+      "bestShort": "Najbolje ({{minutes}} min): {{solved}} riješeno",
+      "newBest": "Novi najbolji rezultat za {{minutes}} min!",
+      "startHint": "za zagrijavanje radije nisko",
+      "curveHint": "Tijek rejtinga na vrijeme (+{{step}} po zadatku):",
+      "livesHint": "3 života – tri pogreške ili isteklo vrijeme i igra je gotova",
+      "resumeLeft": "na vrijeme, preostalo {{time}}",
+      "timeLeftAria": "Preostalo vrijeme {{time}}",
+      "timeUpTitle": "Vrijeme je isteklo",
+      "resultSubtitle": "Igra na vrijeme · {{minutes}} min",
+      "historyChip": "{{n}} min na vrijeme",
+      "offline": "Igra na vrijeme treba vezu za učitavanje lanca."
+    }
   },
   "book": {
     "sourceGame": "Otvori partiju",
@@ -4353,7 +4378,8 @@
         "t": "Beskonačni način",
         "p": [
           "U beskonačnom načinu rješavaš neprekinuti niz sve težih zagonetki dok ne napraviš previše pogrešaka. Početni Elo, teme, pragove brzog napretka i dubinu Stockfisha postavljaš sam.",
-          "Tvoj najbolji rezultat i završene sesije se spremaju; povijest vidiš pod ☰ → Račun → Povijest zagonetki i možeš arhivirati stare sesije."
+          "Tvoj najbolji rezultat i završene sesije se spremaju; povijest vidiš pod ☰ → Račun → Povijest zagonetki i možeš arhivirati stare sesije.",
+          "Uz „Na vrijeme” igraš protiv sata (3 ili 5 minuta ili vlastito vrijeme): svaki zadatak je 40 bodova teži od prethodnog, a igra završava nakon tri pogreške ili kad istekne vrijeme. Najbolji rezultat sprema se posebno za svako vrijeme."
         ]
       },
       "daily": {

@@ -10,6 +10,15 @@
   <p>{{ 'endless.help.gameplayP1' | translate }}</p>
   <p [innerHTML]="'endless.help.gameplayP2' | translate"></p>
 
+  <!-- Endlos auf Zeit (1.049.0) -->
+  <h3>{{ 'endless.help.timedHeading' | translate }}</h3>
+  <p>{{ 'endless.help.timedP1' | translate:phase }}</p>
+  <ul>
+    <li [innerHTML]="'endless.help.timedItem1' | translate"></li>
+    <li [innerHTML]="'endless.help.timedItem2' | translate"></li>
+    <li [innerHTML]="'endless.help.timedItem3' | translate"></li>
+  </ul>
+
   <h3>{{ 'endless.help.movesHeading' | translate }}</h3>
   <p [innerHTML]="'endless.help.movesP1' | translate"></p>
   <p [innerHTML]="'endless.help.movesP2' | translate"></p>

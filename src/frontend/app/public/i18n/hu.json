@@ -2047,7 +2047,12 @@
       "fasttrackPhase1": "<strong>1. fázis (1–{{p1End}}. feladvány)</strong> – Gyors növekedés az 1. küszöbig",
       "fasttrackPhase2": "<strong>2. fázis ({{p2Start}}–{{p2End}}. feladvány)</strong> – Növekedés az 1. és 2. küszöb között",
       "fasttrackPhase3": "<strong>3. fázis ({{p3Start}}. feladványtól)</strong> – Állandó lépésköz: {{flatStep}}",
-      "fasttrackP2": "A küszöbértékek (1./2. küszöb) automatikusan kerülnek kiszámításra, de kézzel is módosíthatók. Kattints az \"Auto: …\" gombra az érték visszaállításához."
+      "fasttrackP2": "A küszöbértékek (1./2. küszöb) automatikusan kerülnek kiszámításra, de kézzel is módosíthatók. Kattints az \"Auto: …\" gombra az érték visszaállításához.",
+      "timedHeading": "Időre (időfutam)",
+      "timedP1": "Az „Időre” kapcsolóval az óra ellen játszol. A nehézség ekkor nem igazodik: minden feladvány {{timedStep}} ponttal nehezebb az előzőnél, akár megoldottad azt, akár nem.",
+      "timedItem1": "<strong>Az időt</strong> te választod: 3 vagy 5 perc, vagy saját idő 1 és 30 perc között. Az óra az első feladvánnyal indul, és csak akkor áll, ha a lap a háttérben van.",
+      "timedItem2": "<strong>A kezdő értékszámot</strong> a normál végtelen módtól külön állítod be.",
+      "timedItem3": "<strong>Vége</strong> három hiba után vagy az idő lejártakor. Egy hibás lépés azonnal lezárja a feladványt, és jön a következő. A megoldott feladványok száma számít; a legjobb eredményt időnként külön tartjuk, a normál mód rekordja és görbéje érintetlen marad."
     },
     "config": {
       "title": "Végtelen feladványmód",
@@ -2142,7 +2147,27 @@
       "patternMates": "Mintamattok",
       "endgame": "Végjátékok"
     },
-    "loadFailed": "Most nem sikerült új feladványokat betölteni. Kérlek, próbáld meg később."
+    "loadFailed": "Most nem sikerült új feladványokat betölteni. Kérlek, próbáld meg később.",
+    "timed": {
+      "toggle": "Időre (időfutam)",
+      "timeLabel": "Idő",
+      "minutes": "{{n}} perc",
+      "custom": "Saját idő",
+      "customLabel": "Perc",
+      "rules": "Minden feladvány {{step}} ponttal nehezebb az előzőnél – nem igazodik hozzád. A futam három hiba után vagy az idő lejártakor ér véget; a megoldott feladványok száma számít.",
+      "best": "Legjobb ({{minutes}} perc): {{solved}} megoldva · {{rating}} értékszámig",
+      "bestShort": "Legjobb ({{minutes}} perc): {{solved}} megoldva",
+      "newBest": "Új legjobb eredmény {{minutes}} percre!",
+      "startHint": "bemelegítésnek inkább alacsony",
+      "curveHint": "Értékszám-görbe időre (+{{step}} feladványonként):",
+      "livesHint": "3 élet – három hiba vagy lejár az idő, és vége a futamnak",
+      "resumeLeft": "időre, még {{time}}",
+      "timeLeftAria": "Hátralévő idő {{time}}",
+      "timeUpTitle": "Lejárt az idő",
+      "resultSubtitle": "Futam időre · {{minutes}} perc",
+      "historyChip": "{{n}} perc időre",
+      "offline": "Az időre szóló futamhoz kapcsolat kell a lánc betöltéséhez."
+    }
   },
   "book": {
     "difficulty": "Nehézség",
@@ -5296,7 +5321,8 @@
         "t": "Végtelen mód",
         "p": [
           "A végtelen módban egyre nehezebb feladványok folyamatos sorozatát oldod meg, amíg túl sok hibát nem vétesz. A kezdő Elo értéket, a témákat, a fast-track küszöböket és a Stockfish-mélységet magad állítod be.",
-          "A rekordodat és a befejezett munkameneteket elmentjük; az előzményeket a ☰ → Fiók → Feladványelőzmények alatt látod, és a régi munkameneteket archiválhatod."
+          "A rekordodat és a befejezett munkameneteket elmentjük; az előzményeket a ☰ → Fiók → Feladványelőzmények alatt látod, és a régi munkameneteket archiválhatod.",
+          "Az „Időre” móddal az óra ellen játszol (3 vagy 5 perc, vagy saját idő): minden feladvány 40 ponttal nehezebb az előzőnél, és a futam három hiba után vagy az idő lejártakor ér véget. A legjobb eredményt időnként külön mentjük."
         ]
       },
       "daily": {

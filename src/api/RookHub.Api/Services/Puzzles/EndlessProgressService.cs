@@ -97,18 +97,35 @@ public class EndlessProgressService
         // Der Archiv-Filter galt bisher nur fuer Konten. Er gilt jetzt fuer beide und ist fuer eine
         // anonyme Sitzung folgenlos: archivieren kann nur ein Konto (ArchiveSessionsAsync ist auf
         // s.UserId eingeschraenkt), eine anonyme Zeile traegt IsArchived also nie.
+        // Nur klassische Läufe: aus ihnen rechnet der Client die adaptive Kurve (Schwellen T1/T2, erster Lauf).
+        // Läufe auf Zeit (lineare Kette) verschöben sie und verdrängten echte Läufe aus den letzten 50.
         var sessions = await _db.EndlessSessions
             .Where(SessionsOf(owner))
-            .Where(s => !s.IsArchived)
+            .Where(s => !s.IsArchived && s.TimeLimitSeconds == null)
             .OrderByDescending(s => s.Timestamp)
             .Take(MaxSessions)
             .Select(s => MapSessionDto(s))
             .ToListAsync();
 
+        // Läufe auf Zeit: nur die Bestwerte je Zeitlimit (über ALLE nicht archivierten, nicht nur die letzten 50).
+        var timedBests = await _db.EndlessSessions
+            .Where(SessionsOf(owner))
+            .Where(s => !s.IsArchived && s.TimeLimitSeconds != null)
+            .GroupBy(s => s.TimeLimitSeconds!.Value)
+            .Select(g => new EndlessTimedBestDto
+            {
+                TimeLimitSeconds = g.Key,
+                BestSolved = g.Max(s => s.TotalSolved),
+                BestMaxRating = g.Max(s => s.MaxRating),
+                Runs = g.Count()
+            })
+            .ToListAsync();
+
         return new EndlessSyncResponseDto
         {
             Progress = progress != null ? MapProgressDto(progress) : null,
-            Sessions = sessions
+            Sessions = sessions,
+            TimedBests = timedBests.OrderBy(b => b.TimeLimitSeconds).ToList()
         };
     }
 
@@ -166,6 +183,7 @@ public class EndlessProgressService
         ChainPuzzleIds = dto.ChainPuzzleIds,
         // Spielweise des Laufs; unbekannt/fehlend → "training" (Altbestand-Verhalten).
         Mode = SolveMode.Normalize(dto.Mode),
+        TimeLimitSeconds = dto.TimeLimitSeconds,
         PuzzleAttemptsJson = SerializeAttempts(dto.Puzzles)
     };
 
@@ -407,6 +425,7 @@ public class EndlessProgressService
             ChainPuzzleIds = session.ChainPuzzleIds,
             IsArchived = session.IsArchived,
             Mode = session.Mode,
+            TimeLimitSeconds = session.TimeLimitSeconds,
             Puzzles = DeserializeAttempts(session.PuzzleAttemptsJson)
         };
     }
@@ -519,6 +538,7 @@ public class EndlessProgressService
         Seed = s.Seed,
         ChainPuzzleIds = s.ChainPuzzleIds,
         IsArchived = s.IsArchived,
-        Mode = s.Mode
+        Mode = s.Mode,
+        TimeLimitSeconds = s.TimeLimitSeconds
     };
 }

@@ -81,4 +81,21 @@ describe('EndlessResultComponent', () => {
     (buttons[0] as HTMLButtonElement).click();
     expect(back).toBe(1);
   });
+
+  it('auf Zeit: „Zeit abgelaufen“, Untertitel mit Minuten, neuer Bestwert statt Highscore', () => {
+    const { el } = render({
+      kind: 'gameover', maxRating: 1400, solved: 20, level: 22, sessionSeconds: 180,
+      timeLimit: 180, timeUp: true, isNewTimedBest: true, timedBest: 20, isNewHighscore: true,
+    });
+    expect(el.querySelector('mat-card-title')!.textContent).toContain('endless.timed.timeUpTitle');
+    expect(el.querySelector('mat-card-subtitle')!.textContent).toContain('endless.timed.resultSubtitle');
+    expect(el.querySelector('.new-highscore')!.textContent).toContain('endless.timed.newBest');
+    expect(el.textContent).not.toContain('endless.gameOver.newHighscore');
+  });
+
+  it('auf Zeit nach drei Fehlern: normaler Titel, bisheriger Bestwert leise', () => {
+    const { el } = render({ kind: 'gameover', solved: 5, timeLimit: 300, timeUp: false, timedBest: 25 });
+    expect(el.querySelector('mat-card-title')!.textContent).toContain('endless.gameOver.title');
+    expect(el.querySelector('.timed-best-line')!.textContent).toContain('endless.timed.bestShort');
+  });
 });

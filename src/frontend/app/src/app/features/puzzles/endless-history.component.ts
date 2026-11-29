@@ -27,6 +27,8 @@ interface EndlessSessionDto {
   configJson: string;
   mistakeAtRatings: string;
   isArchived: boolean;
+  /** Lauf auf Zeit (1.049.0): Zeitlimit in Sekunden; fehlt/null = klassischer Lauf. */
+  timeLimitSeconds?: number | null;
 }
 
 /**
@@ -45,6 +47,8 @@ interface SessionRow extends EndlessSessionDto {
   eloClass: string;
   /** Dauer als Übersetzungsschlüssel + Werte (b1-rk-endless-verlauf-dauer), null = keine Angabe. */
   dur: DurationText | null;
+  /** Lauf auf Zeit: Minuten fürs Abzeichen „3 min auf Zeit“; null = klassischer Lauf. */
+  timedMinutes: number | null;
 }
 
 export interface DurationText { key: 'common.durationMinSec' | 'common.durationSec'; m: number; s: number; }
@@ -146,7 +150,11 @@ interface EndlessHistoryResponse {
                   </ng-container>
                   <ng-container matColumnDef="date">
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.history.colDate' | translate }}</th>
-                    <td mat-cell *matCellDef="let s">{{ s.dateText }}</td>
+                    <td mat-cell *matCellDef="let s">{{ s.dateText }}
+                      @if (s.timedMinutes) {
+                        <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ n: s.timedMinutes } }}</span>
+                      }
+                    </td>
                   </ng-container>
                   <ng-container matColumnDef="maxRating">
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.history.colMaxRating' | translate }}</th>
@@ -195,6 +203,9 @@ interface EndlessHistoryResponse {
                         [checked]="selection.isSelected(s)">
                       </mat-checkbox>
                       <span class="session-date">{{ s.dateText }}</span>
+                      @if (s.timedMinutes) {
+                        <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ n: s.timedMinutes } }}</span>
+                      }
                       @if (s.isArchived) {
                         <mat-icon class="archived-icon">archive</mat-icon>
                       }
@@ -291,6 +302,13 @@ interface EndlessHistoryResponse {
       display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;
     }
     .session-date { font-weight: 500; font-size: 0.9rem; }
+    /* Lauf auf Zeit (1.049.0): Abzeichen neben dem Datum, damit er nicht mit klassischen Läufen verwechselt wird. */
+    .timed-chip {
+      display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 1px 8px; border-radius: 10px;
+      font-size: 0.75rem; white-space: nowrap; vertical-align: middle;
+      border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    }
+    .timed-chip mat-icon { font-size: 14px; width: 14px; height: 14px; }
     .archived-icon { font-size: 16px; width: 16px; height: 16px; color: color-mix(in srgb, currentColor 40%, transparent); }
     .session-card-stats {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; text-align: center;
@@ -434,6 +452,7 @@ export class EndlessHistoryComponent implements OnInit {
       eloText: this.formatEloDelta(s),
       eloClass: this.eloDeltaClass(s),
       dur: durationText(s.durationSeconds),
+      timedMinutes: s.timeLimitSeconds ? Math.round(s.timeLimitSeconds / 60) : null,
     };
   }
 

@@ -21,6 +21,39 @@ export const FIRST_RUN_ANCHOR1_RATING = 2000;
 export const FIRST_RUN_ANCHOR2_INDEX = 30;
 export const FIRST_RUN_ANCHOR2_RATING = 3000;
 
+/**
+ * „Endlos auf Zeit“ (1.049.0): Lauf gegen die Uhr mit LINEARER Kette (keine adaptive Anpassung) — Mechanik nach dem
+ * Vorbild der bekannten Puzzle-Sprints: jedes Puzzle der Kette liegt um einen festen Schritt über dem vorigen, egal ob
+ * das vorige gelöst wurde (die Folge steht beim Start fest). Der Schritt ist aus Erfahrungswerten des Vorbilds
+ * abgeleitet (Puzzle 30 ≈ 1700, Puzzle 45 ≈ 2500 bei einem Start um 500–600, also ~40–55 Punkte je Puzzle); Quellen in
+ * docs/api/endless-puzzle-sync.md.
+ */
+export const TIMED_RATING_STEP = 40;
+/** Erster Block eines Laufs auf Zeit: größer als der klassische, damit ein schneller Lauf nicht auf das Nachladen wartet
+ *  (das Nachladen läuft zusätzlich im Hintergrund, {@link TIMED_REFILL_AHEAD}). */
+export const TIMED_FIRST_BLOCK = 60;
+/** Bleiben in der Kette nur noch so viele Puzzles übrig, holt ein Lauf auf Zeit den nächsten Block im Hintergrund. */
+export const TIMED_REFILL_AHEAD = 15;
+/** Zeitwahl: Vorschläge (Sekunden) und Grenzen der freien Eingabe (1–30 min, wie der Server prüft). */
+export const TIMED_PRESETS_SECONDS: readonly number[] = [180, 300];
+export const TIMED_MIN_SECONDS = 60;
+export const TIMED_MAX_SECONDS = 1800;
+export const TIMED_DEFAULT_SECONDS = 180;
+/** Vorgabe der Start-Elo auf Zeit: niedrig wie beim Vorbild (die ersten Puzzles sind „Aufwärmen“). */
+export const TIMED_DEFAULT_START_ELO = 600;
+
+/** Rating des n-ten Puzzles (0-basiert) eines Laufs auf Zeit: Start + n × {@link TIMED_RATING_STEP}. */
+export function timedRatingAt(n: number, startElo: number): number {
+  return Math.round(startElo + Math.max(0, n) * TIMED_RATING_STEP);
+}
+
+/** Zeitlimit auf die erlaubten Grenzen klemmen; ungültig → Vorgabe. */
+export function clampTimeLimit(seconds: number | null | undefined): number {
+  const s = Math.round(Number(seconds));
+  if (!Number.isFinite(s) || s <= 0) return TIMED_DEFAULT_SECONDS;
+  return Math.min(TIMED_MAX_SECONDS, Math.max(TIMED_MIN_SECONDS, s));
+}
+
 /** Strukturelle Minimalformen (entkoppelt von EndlessConfig/EndlessSession). */
 interface FasttrackConfig { startElo: number; fasttrackThreshold1?: number; fasttrackThreshold2?: number; }
 interface FasttrackSession { mistakeAtRatings: number[]; maxRating?: number; }
@@ -111,7 +144,8 @@ export function chainPhaseAt(index: number, startElo: number, t1: number, t2: nu
 /**
  * Baut die Rating-Fenster eines Ketten-Blocks (Gauntlet) für die absoluten Puzzle-Indizes
  * [startIndex, startIndex+count). Jedes Fenster ist um die Kurven-Stelle zentriert (±Window/2),
- * auf [0, ratingMax] geklemmt. Wird an getRandomBatch übergeben.
+ * auf [0, ratingMax] geklemmt. Wird an getRandomBatch übergeben. `timed` = lineare Kette eines Laufs auf Zeit
+ * ({@link timedRatingAt}; T1/T2/`firstRun` gelten dann nicht).
  */
 export function buildChainWindows(
   startElo: number,
@@ -121,11 +155,13 @@ export function buildChainWindows(
   count = ENDLESS_CHAIN_BLOCK,
   startIndex = 0,
   firstRun = false,
+  timed = false,
 ): RatingWindow[] {
   const half = Math.round(ENDLESS_RATING_WINDOW / 2);
   const windows: RatingWindow[] = [];
   for (let i = 0; i < count; i++) {
-    const r = Math.min(chainRatingAt(startIndex + i, startElo, t1, t2, firstRun), ratingMax);
+    const n = startIndex + i;
+    const r = Math.min(timed ? timedRatingAt(n, startElo) : chainRatingAt(n, startElo, t1, t2, firstRun), ratingMax);
     windows.push({ minRating: Math.max(0, r - half), maxRating: r + half });
   }
   return windows;

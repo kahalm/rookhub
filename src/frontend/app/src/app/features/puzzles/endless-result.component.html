@@ -56,7 +56,10 @@
   <div class="gameover-screen">
     <mat-card class="gameover-card">
       <mat-card-header>
-        <mat-card-title>{{ 'endless.gameOver.title' | translate }}</mat-card-title>
+        <mat-card-title>{{ (timeLimit() && timeUp() ? 'endless.timed.timeUpTitle' : 'endless.gameOver.title') | translate }}</mat-card-title>
+        @if (timeLimit(); as limit) {
+          <mat-card-subtitle>{{ 'endless.timed.resultSubtitle' | translate:{ minutes: limit / 60 } }}</mat-card-subtitle>
+        }
       </mat-card-header>
       <mat-card-content>
         <div class="gameover-stats">
@@ -105,7 +108,20 @@
             </div>
           </div>
         }
-        @if (isNewHighscore()) {
+        @if (timeLimit(); as limit) {
+          <!-- Auf Zeit: eigener Bestwert je Zeitlimit statt des klassischen Highscores. -->
+          @if (isNewTimedBest()) {
+            <div class="new-highscore">
+              <mat-icon>emoji_events</mat-icon>
+              {{ 'endless.timed.newBest' | translate:{ minutes: limit / 60 } }}
+            </div>
+          } @else if (timedBest() > 0 && !historyView()) {
+            <div class="timed-best-line">
+              <mat-icon aria-hidden="true">emoji_events</mat-icon>
+              {{ 'endless.timed.bestShort' | translate:{ minutes: limit / 60, solved: timedBest() } }}
+            </div>
+          }
+        } @else if (isNewHighscore()) {
           <div class="new-highscore">
             <mat-icon>emoji_events</mat-icon>
             {{ 'endless.gameOver.newHighscore' | translate }}

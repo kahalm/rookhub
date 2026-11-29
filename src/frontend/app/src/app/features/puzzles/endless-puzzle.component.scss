@@ -147,3 +147,13 @@
   .endless-page:has(.play-screen) { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
   .board-section { width: min(calc(100vh - 180px), calc(100% - 360px - 1.5rem)); }
 }
+
+/* Endlos auf Zeit (1.049.0): Restzeit gut sichtbar, feste Ziffernbreite (springt nicht), knapp vor Ablauf in der
+   Fehlerfarbe — die Farbe ist nie das einzige Signal (die Zahl selbst sagt es; E-Ink: fett + Rahmen). */
+.qs-pill.qs-clock {
+  font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; padding-inline: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+}
+.qs-pill.qs-clock mat-icon { color: inherit; }
+.qs-pill.qs-clock.low { color: var(--rh-error); border-color: var(--rh-error); }
+:host-context(.eink) .qs-pill.qs-clock.low { color: inherit; border-color: currentColor; border-width: 2px; }

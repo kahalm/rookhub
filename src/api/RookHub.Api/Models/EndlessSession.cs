@@ -46,6 +46,14 @@ public class EndlessSession
     [Required, MaxLength(10)]
     public string Mode { get; set; } = SolveMode.Training;
 
+    /// <summary>
+    /// Zeitlimit des Laufs in Sekunden („Endlos auf Zeit“, 1.049.0): <c>null</c> = klassischer Endlos-Lauf
+    /// (adaptive Kurve, ohne Uhr). Gesetzt = Lauf gegen die Uhr mit linear steigender Kette. Läufe auf Zeit
+    /// fließen NICHT in die klassische Endlos-Historie der Kurve (<c>GET /api/endless/progress</c> → <c>sessions</c>)
+    /// und nicht in den Highscore; ihre Bestwerte stehen je Zeitlimit getrennt in <c>timedBests</c>.
+    /// </summary>
+    public int? TimeLimitSeconds { get; set; }
+
     public bool IsArchived { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

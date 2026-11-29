@@ -1,9 +1,11 @@
 import { signal } from '@angular/core';
 import { PuzzleRatingRange, PuzzleService } from './puzzle.service';
-import { EndlessConfig, EndlessSession, EndlessStorageService, EndlessSyncResponse } from './endless-storage.service';
+import {
+  EndlessConfig, EndlessSession, EndlessStorageService, EndlessSyncResponse, EndlessTimedBest, mergeTimedBests,
+} from './endless-storage.service';
 import { ChainBlockRequest } from './endless-chain.service';
 import { EndlessFasttrackState } from './endless-fasttrack-state';
-import { buildBatchThemes, ENDLESS_CHAIN_BLOCK } from './endless-prefetch.util';
+import { buildBatchThemes, ENDLESS_CHAIN_BLOCK, TIMED_DEFAULT_START_ELO } from './endless-prefetch.util';
 import { AuthService } from '../../core/auth.service';
 
 /**
@@ -15,6 +17,8 @@ export class EndlessProfile {
   config: EndlessConfig = { startElo: 700, themes: '', stockfishDepth: 16 };
   readonly highscore = signal(0);
   readonly sessionHistory = signal<EndlessSession[]>([]);
+  /** Bestwerte der Läufe auf Zeit je Zeitlimit (Gerät + Server zusammengeführt); getrennt von Highscore/History. */
+  readonly timedBests = signal<EndlessTimedBest[]>([]);
   puzzleRange: PuzzleRatingRange = { min: 100, max: 3000 };
   /** Konfigurationswerte aus dem Deep-Link (?themes/?elo). Gelten für diesen Aufruf und werden nach dem
    *  asynchronen Server-Abgleich erneut angewendet, statt vom gespeicherten Server-Stand überschrieben zu werden. */
@@ -34,13 +38,30 @@ export class EndlessProfile {
 
   /** Erster Lauf des Users (keine abgeschlossene Session in der Historie) → bewusst steile, schnell tödliche
    *  Kurve (2000 nach 15, 3000 nach 30 Puzzles), bis genug Daten für die adaptive Kurve vorliegen. */
-  isFirstRun(): boolean { return this.sessionHistory().length === 0; }
+  isFirstRun(): boolean { return !this.sessionHistory().some(s => !s.timeLimitSeconds); }
+
+  /** Bestwert für dieses Zeitlimit; `null` = noch kein Lauf damit. */
+  timedBest(seconds: number): EndlessTimedBest | null {
+    return this.timedBests().find(b => b.timeLimitSeconds === seconds) ?? null;
+  }
+
+  /** Beendeten Lauf auf Zeit in die Bestwerte aufnehmen (lokal sofort, auch offline). `true` = neuer Bestwert
+   *  (mehr gelöst als bisher mit diesem Limit; der erste Lauf zählt, sobald er mindestens ein Puzzle löst). */
+  recordTimedRun(seconds: number, solved: number, maxRating: number): boolean {
+    const prev = this.timedBest(seconds);
+    const run: EndlessTimedBest = { timeLimitSeconds: seconds, bestSolved: solved, bestMaxRating: maxRating, runs: (prev?.runs ?? 0) + 1 };
+    const next = mergeTimedBests(this.timedBests(), [run]);
+    this.timedBests.set(next);
+    this.storage.saveTimedBests(next);
+    return solved > (prev?.bestSolved ?? 0);
+  }
 
   /** Lokaler Stand sofort (ohne Latenz). */
   loadLocal(): void {
     this.config = this.storage.loadConfig(this.config);
     this.highscore.set(this.storage.loadHighscore());
     this.sessionHistory.set(this.storage.loadSessionHistory());
+    this.timedBests.set(this.storage.loadTimedBests());
   }
 
   /** Server-Stand einmischen. Basis ist der gespeicherte Stand: Deep-Link-Werte gehören nicht in den Speicher
@@ -56,6 +77,11 @@ export class EndlessProfile {
     }
     this.highscore.set(merged.highscore);
     this.sessionHistory.set(merged.history);
+    if (serverData.timedBests?.length) {
+      const bests = mergeTimedBests(this.timedBests(), serverData.timedBests);
+      this.timedBests.set(bests);
+      this.storage.saveTimedBests(bests);
+    }
     this.computeFasttrackSteps();
   }
 
@@ -66,7 +92,9 @@ export class EndlessProfile {
   }
 
   clampConfig(): void {
-    this.config.startElo = Math.max(this.puzzleRange.min, Math.min(this.puzzleRange.max, this.config.startElo));
+    const clamp = (v: number) => Math.max(this.puzzleRange.min, Math.min(this.puzzleRange.max, v));
+    this.config.startElo = clamp(this.config.startElo);
+    this.config.timedStartElo = clamp(this.config.timedStartElo || TIMED_DEFAULT_START_ELO);
   }
 
   /** Konfiguration lokal + am Server sichern; `activeGame` = mitzuschickender Spielstand (null = kein offener Lauf). */
@@ -110,8 +138,15 @@ export class EndlessProfile {
 
   computeFasttrackSteps(): void { this.fasttrack.compute(this.config, this.sessionHistory()); }
 
-  /** Parameter eines Ketten-Blocks [startIndex, startIndex+count) entlang der aktuellen Kurve. */
-  chainRequest(startIndex: number, count = ENDLESS_CHAIN_BLOCK): ChainBlockRequest {
+  /** Parameter eines Ketten-Blocks [startIndex, startIndex+count) entlang der aktuellen Kurve. `timedStartElo`
+   *  gesetzt = Lauf auf Zeit: lineare Kette ab dieser Elo (die adaptive Kurve gilt dann nicht). */
+  chainRequest(startIndex: number, count = ENDLESS_CHAIN_BLOCK, timedStartElo: number | null = null): ChainBlockRequest {
+    if (timedStartElo != null) {
+      return {
+        startElo: timedStartElo, avgFirst: 0, avgSecond: 0, ratingMax: this.puzzleRange.max, startIndex,
+        firstRun: false, count, timed: true,
+      };
+    }
     return {
       startElo: this.config.startElo, avgFirst: this.fasttrack.avgFirst, avgSecond: this.fasttrack.avgSecond,
       ratingMax: this.puzzleRange.max, startIndex, firstRun: this.isFirstRun(), count,

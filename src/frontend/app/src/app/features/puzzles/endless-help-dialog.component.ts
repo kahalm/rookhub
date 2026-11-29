@@ -11,6 +11,8 @@ export interface EndlessHelpPhases {
   p2End: number;
   p3Start: number;
   flatStep: number;
+  /** Schritt je Puzzle der linearen Kette auf Zeit (`endless.help.timedP1`). */
+  timedStep?: number;
 }
 
 /** Hilfe zu Endless (Zerlegung Z19, vorher ng-template in endless-puzzle.component.html); geöffnet über MatDialog

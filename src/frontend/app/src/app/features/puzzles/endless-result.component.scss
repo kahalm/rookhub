@@ -56,3 +56,10 @@
   .gameover-stats { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
   .gameover-card { text-align: center; }
 }
+
+/* Endlos auf Zeit: bisheriger Bestwert, leiser als „Neuer Bestwert!“. */
+.timed-best-line {
+  display: flex; align-items: center; justify-content: center; gap: 0.4rem; margin: 0.5rem 0;
+  color: var(--mat-sys-on-surface-variant); font-size: 0.9em;
+}
+.timed-best-line mat-icon { font-size: 20px; width: 20px; height: 20px; }

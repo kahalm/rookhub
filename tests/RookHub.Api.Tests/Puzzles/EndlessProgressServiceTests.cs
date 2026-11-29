@@ -833,4 +833,91 @@ public class EndlessProgressServiceTests : IDisposable
         await _service.SaveProgressAsync(userId, off);
         Assert.False((await _service.GetSyncDataAsync(EndlessOwner.ForUser(userId))).Progress!.WorstTags);
     }
+
+    // --- Endlos auf Zeit (1.049.0): eigene Bestwerte, nicht in der klassischen Historie ---
+
+    private RecordEndlessSessionDto MakeTimedSessionDto(int timeLimit, int solved, int maxRating, long timestamp = 2000, bool archive = false) => new()
+    {
+        Timestamp = timestamp,
+        TotalSolved = solved,
+        MaxRating = maxRating,
+        DurationSeconds = timeLimit,
+        ConfigJson = "{\"startElo\":600,\"timed\":true}",
+        MistakeAtRatings = "",
+        TimeLimitSeconds = timeLimit
+    };
+
+    [Fact]
+    public async Task RecordSessionAsync_Timed_StoresTimeLimitAndReturnsIt()
+    {
+        var userId = await CreateUserAsync();
+        var dto = await _service.RecordSessionAsync(userId, MakeTimedSessionDto(180, 21, 1400));
+
+        Assert.Equal(180, dto.TimeLimitSeconds);
+        Assert.Equal(180, (await _db.EndlessSessions.SingleAsync()).TimeLimitSeconds);
+        var detail = await _service.GetSessionDetailAsync(userId, dto.Id);
+        Assert.Equal(180, detail!.TimeLimitSeconds);
+    }
+
+    [Fact]
+    public async Task GetSyncDataAsync_TimedRuns_NotInSessionsButAsBestPerTimeLimit()
+    {
+        var userId = await CreateUserAsync();
+        await _service.RecordSessionAsync(userId, MakeSessionDto(timestamp: 1000, maxRating: 1800));
+        await _service.RecordSessionAsync(userId, MakeTimedSessionDto(180, 21, 1400, timestamp: 2000));
+        await _service.RecordSessionAsync(userId, MakeTimedSessionDto(180, 25, 1350, timestamp: 3000));
+        await _service.RecordSessionAsync(userId, MakeTimedSessionDto(300, 30, 1700, timestamp: 4000));
+
+        var sync = await _service.GetSyncDataAsync(userId);
+
+        // Klassische Historie (Grundlage der adaptiven Kurve) bleibt unvermischt.
+        var only = Assert.Single(sync.Sessions);
+        Assert.Null(only.TimeLimitSeconds);
+        Assert.Equal(1800, only.MaxRating);
+
+        Assert.Equal(new[] { 180, 300 }, sync.TimedBests.Select(b => b.TimeLimitSeconds));
+        var three = sync.TimedBests[0];
+        Assert.Equal(25, three.BestSolved);
+        Assert.Equal(1400, three.BestMaxRating);
+        Assert.Equal(2, three.Runs);
+        Assert.Equal(30, sync.TimedBests[1].BestSolved);
+    }
+
+    [Fact]
+    public async Task GetSyncDataAsync_ArchivedTimedRun_NotCountedInBest()
+    {
+        var userId = await CreateUserAsync();
+        var high = await _service.RecordSessionAsync(userId, MakeTimedSessionDto(180, 40, 2000));
+        await _service.RecordSessionAsync(userId, MakeTimedSessionDto(180, 12, 1100, timestamp: 3000));
+        await _service.ArchiveSessionsAsync(userId, new List<int> { high.Id }, true);
+
+        var best = Assert.Single((await _service.GetSyncDataAsync(userId)).TimedBests);
+        Assert.Equal(12, best.BestSolved);
+        Assert.Equal(1, best.Runs);
+    }
+
+    [Fact]
+    public async Task GetAnonymousSyncDataAsync_TimedBests_OnlyOwnSession()
+    {
+        await _service.RecordAnonymousSessionAsync("anon-a", MakeTimedSessionDto(180, 9, 900));
+        await _service.RecordAnonymousSessionAsync("anon-b", MakeTimedSessionDto(180, 30, 1600));
+
+        var best = Assert.Single((await _service.GetAnonymousSyncDataAsync("anon-a")).TimedBests);
+        Assert.Equal(9, best.BestSolved);
+        Assert.Empty((await _service.GetAnonymousSyncDataAsync("anon-a")).Sessions);
+    }
+
+    [Theory]
+    [InlineData(59, false)]
+    [InlineData(60, true)]
+    [InlineData(1800, true)]
+    [InlineData(1801, false)]
+    public void RecordEndlessSessionDto_TimeLimit_ValidatedRange(int seconds, bool valid)
+    {
+        var dto = MakeTimedSessionDto(seconds, 1, 800);
+        var results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        var ok = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            dto, new System.ComponentModel.DataAnnotations.ValidationContext(dto), results, validateAllProperties: true);
+        Assert.Equal(valid, ok);
+    }
 }

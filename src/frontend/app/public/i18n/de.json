@@ -2508,7 +2508,12 @@
       "fasttrackPhase1": "<strong>Phase 1 (Puzzle 1–{{p1End}})</strong> — Schneller Anstieg bis zu deinem 1. Schwellenwert",
       "fasttrackPhase2": "<strong>Phase 2 (Puzzle {{p2Start}}–{{p2End}})</strong> — Anstieg vom 1. zum 2. Schwellenwert",
       "fasttrackPhase3": "<strong>Phase 3 (ab Puzzle {{p3Start}})</strong> — Konstanter Schritt von {{flatStep}}",
-      "fasttrackP2": "Die Schwellenwerte (1./2. Schwellenwert) werden automatisch berechnet, können aber manuell angepasst werden. Klick auf „Auto: …“ setzt den Wert zurück."
+      "fasttrackP2": "Die Schwellenwerte (1./2. Schwellenwert) werden automatisch berechnet, können aber manuell angepasst werden. Klick auf „Auto: …“ setzt den Wert zurück.",
+      "timedHeading": "Auf Zeit (Zeitrennen)",
+      "timedP1": "Mit dem Schalter „Auf Zeit“ spielst du gegen die Uhr. Die Schwierigkeit passt sich dann nicht an: jedes Puzzle ist um {{timedStep}} Punkte schwerer als das vorige, egal ob du das vorige gelöst hast.",
+      "timedItem1": "<strong>Zeit</strong> wählst du selbst: 3 oder 5 Minuten oder eine eigene Zeit von 1 bis 30 Minuten. Die Uhr läuft ab dem ersten Puzzle und steht nur, solange der Tab im Hintergrund ist.",
+      "timedItem2": "<strong>Start-Rating</strong> stellst du getrennt vom normalen Endlos-Modus ein.",
+      "timedItem3": "<strong>Ende</strong> nach drei Fehlern oder wenn die Zeit um ist. Ein Fehlzug beendet das Puzzle sofort, es geht gleich weiter. Gewertet werden die gelösten Puzzles; den Bestwert gibt es je Zeit getrennt, Highscore und Kurve des normalen Modus bleiben unberührt."
     },
     "config": {
       "title": "Endlos-Modus",
@@ -2594,7 +2599,27 @@
       "backToEndless": "Zurück zum Endlos-Modus",
       "archiveFailed": "Archivstatus konnte nicht geändert werden – bitte erneut versuchen."
     },
-    "loadFailed": "Es konnten gerade keine neuen Puzzles geladen werden. Bitte später erneut versuchen."
+    "loadFailed": "Es konnten gerade keine neuen Puzzles geladen werden. Bitte später erneut versuchen.",
+    "timed": {
+      "toggle": "Auf Zeit (Zeitrennen)",
+      "timeLabel": "Zeit",
+      "minutes": "{{n}} min",
+      "custom": "Eigene Zeit",
+      "customLabel": "Minuten",
+      "rules": "Jedes Puzzle ist um {{step}} Punkte schwerer als das vorige – ohne Anpassung an dich. Ende nach drei Fehlern oder wenn die Zeit um ist; gewertet werden die gelösten Puzzles.",
+      "best": "Bestwert ({{minutes}} min): {{solved}} gelöst · bis Rating {{rating}}",
+      "bestShort": "Bestwert ({{minutes}} min): {{solved}} gelöst",
+      "newBest": "Neuer Bestwert für {{minutes}} min!",
+      "startHint": "zum Aufwärmen eher niedrig",
+      "curveHint": "Rating-Verlauf auf Zeit (+{{step}} je Puzzle):",
+      "livesHint": "3 Leben – drei Fehler oder die Zeit ist um, dann ist der Lauf vorbei",
+      "resumeLeft": "auf Zeit, noch {{time}}",
+      "timeLeftAria": "Restzeit {{time}}",
+      "timeUpTitle": "Zeit abgelaufen",
+      "resultSubtitle": "Lauf auf Zeit · {{minutes}} min",
+      "historyChip": "{{n}} min auf Zeit",
+      "offline": "Ein Lauf auf Zeit braucht eine Verbindung, um die Kette zu laden."
+    }
   },
   "book": {
     "sourceGame": "Zur Partie",
@@ -4353,7 +4378,8 @@
         "t": "Endlos-Modus",
         "p": [
           "Im Endlos-Modus löst du eine fortlaufende Serie immer schwieriger werdender Puzzles, bis du zu viele Fehler machst. Start-Elo, Themen, Fast-Track-Schwellen und Stockfish-Tiefe stellst du selbst ein.",
-          "Dein Highscore und abgeschlossene Läufe werden gespeichert; den Verlauf siehst du unter ☰ → Konto → Puzzle-Verlauf und kannst alte Läufe archivieren."
+          "Dein Highscore und abgeschlossene Läufe werden gespeichert; den Verlauf siehst du unter ☰ → Konto → Puzzle-Verlauf und kannst alte Läufe archivieren.",
+          "Mit „Auf Zeit“ spielst du gegen die Uhr (3 oder 5 Minuten oder eine eigene Zeit): jedes Puzzle ist um 40 Punkte schwerer als das vorige, nach drei Fehlern oder wenn die Zeit um ist, ist Schluss. Der Bestwert wird je Zeit getrennt gespeichert."
         ]
       },
       "daily": {

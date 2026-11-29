@@ -108,3 +108,16 @@
   /* Mittig zur (einzeiligen) Feldhöhe: Outline-Feld 56 px, Knopf 40 px → 8 px oben. */
   .themes-clear { align-self: flex-start; margin-top: 8px; white-space: nowrap; }
 }
+
+/* Endlos auf Zeit (1.049.0): Schalter + Zeitwahl als eigener Block unter dem Start (DESIGN 8.1). */
+.timed-block {
+  display: flex; flex-direction: column; gap: 0.6rem; margin: 0 0 1rem; padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 12px;
+}
+.timed-block.on { border-color: var(--mat-sys-primary); }
+.timed-choice { flex-wrap: wrap; max-width: 100%; }
+.timed-choice .mat-button-toggle { min-height: 44px; }
+.timed-minutes { width: min(100%, 220px); }
+.timed-rules { margin: 0; font-size: 0.85em; color: var(--mat-sys-on-surface-variant); }
+.timed-best { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; font-size: 0.9em; }
+.timed-best mat-icon { color: #ff9800; font-size: 20px; width: 20px; height: 20px; }

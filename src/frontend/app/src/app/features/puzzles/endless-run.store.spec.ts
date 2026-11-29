@@ -26,7 +26,7 @@ function manualRunClock(t0 = 1_000_000): ManualClock & EndlessRunClock & { t: nu
 
 interface Harness {
   run: EndlessRunStore;
-  host: EndlessRunHost & { states: EndlessRunScreen[]; loads: number; notices: string[]; warnings: string[]; ticks: number[] };
+  host: EndlessRunHost & { states: EndlessRunScreen[]; loads: number; notices: string[]; warnings: string[]; ticks: number[]; timeUps: number };
   storage: any;
   puzzleService: any;
   clock: ReturnType<typeof manualRunClock>;
@@ -35,6 +35,7 @@ interface Harness {
 function makeStore(opts: { batch?: () => any; loggedIn?: boolean } = {}): Harness {
   const storage: any = {
     loadConfig: (c: any) => c, loadHighscore: () => 0, loadSessionHistory: () => [], loadOfflinePool: () => [],
+    loadTimedBests: () => [], saveTimedBests: jasmine.createSpy('saveTimedBests'),
     loadActiveGameLocal: () => null, saveActiveGameLocal: jasmine.createSpy('saveActiveGameLocal'),
     saveOfflinePool: () => {}, saveChainSeed: () => {}, loadChainSeed: () => '', saveConfig: () => {},
     saveProgressToServer: jasmine.createSpy('saveProgressToServer'), saveProgressImmediate: jasmine.createSpy('saveProgressImmediate'),
@@ -51,7 +52,7 @@ function makeStore(opts: { batch?: () => any; loggedIn?: boolean } = {}): Harnes
   const clock = manualRunClock();
   const run = makeEndlessRunStore({ storage, puzzleService, auth: { isLoggedIn: opts.loggedIn ?? false }, clock });
   const host = {
-    states: [] as EndlessRunScreen[], loads: 0, notices: [] as string[], warnings: [] as string[], ticks: [] as number[],
+    states: [] as EndlessRunScreen[], loads: 0, notices: [] as string[], warnings: [] as string[], ticks: [] as number[], timeUps: 0,
     setState(s: EndlessRunScreen) { this.states.push(s); },
     loadCurrent() {
       this.loads++;
@@ -61,6 +62,7 @@ function makeStore(opts: { batch?: () => any; loggedIn?: boolean } = {}): Harnes
     notice(k: string) { this.notices.push(k); },
     warn(k: string) { this.warnings.push(k); },
     tick(s: number) { this.ticks.push(s); },
+    timeUp() { this.timeUps++; },
   };
   run.attach(host);
   return { run, host, storage, puzzleService, clock };
@@ -291,5 +293,127 @@ describe('EndlessRunStore.syncFromServer — Server-Spielstand gegen lokal jüng
     const h = makeStore({ loggedIn: true });
     withServer(h, false, null);
     expect(h.run.activeGameState()?.chainIndex).toBe(2);
+  });
+});
+
+describe('EndlessRunStore auf Zeit (1.049.0)', () => {
+  afterEach(() => { sessionStorage.removeItem('rookhub_endless_pending_sid'); });
+
+  /** Lauf auf Zeit mit Kette 600/640/… (Server liefert je Fenster ein Puzzle). */
+  function timedStore(limit = 180, startElo = 600): Harness {
+    const h = makeStore({
+      batch: () => sub(Array.from({ length: 60 }, (_, i) => ({ ...CHAIN[0], id: 500 + i, rating: startElo + i * 40 }))),
+    });
+    h.storage.checkHighscore = jasmine.createSpy('checkHighscore').and.returnValue({ highscore: 0, isNew: false });
+    Object.assign(h.run.config, { timed: true, timeLimitSeconds: limit, timedStartElo: startElo });
+    return h;
+  }
+
+  it('baut eine LINEARE Kette ab der eigenen Start-Elo (+40 je Puzzle), erster Block 60', () => {
+    const h = timedStore();
+    h.run.start();
+    const windows = h.puzzleService.getRandomBatch.calls.mostRecent().args[0] as { minRating: number; maxRating: number }[];
+    expect(windows.length).toBe(60);
+    expect(windows.slice(0, 4).map(w => (w.minRating + w.maxRating) / 2)).toEqual([600, 640, 680, 720]);
+    expect(h.run.timeLimit()).toBe(180);
+    expect(h.run.timeLeft()).toBe(180);
+    expect(h.run.currentMinRating()).toBe(600);
+    expect(h.run.timer.running).toBeTrue();   // Uhr läuft ab dem ersten Puzzle
+  });
+
+  it('die klassische Start-Elo und Kurve bleiben unberührt', () => {
+    const h = makeStore();
+    h.run.config.startElo = 1200;
+    h.run.start();
+    const windows = h.puzzleService.getRandomBatch.calls.mostRecent().args[0] as unknown[];
+    expect(windows.length).toBe(30);
+    expect(h.run.timeLimit()).toBeNull();
+    expect(h.run.timeLeft()).toBeNull();
+  });
+
+  it('Zeit um → Game Over, einmal aufgezeichnet mit Zeitlimit; Highscore und lokale Historie unberührt', () => {
+    const h = timedStore();
+    apply(h, 'start'); apply(h, 'solve'); apply(h, 'next'); apply(h, 'solve'); apply(h, 'next');
+    (h.run as any).onTick(180);
+    (h.run as any).onTick(181);   // nach dem Ende kein zweites Ende
+
+    expect(h.run.timeUp()).toBeTrue();
+    expect(h.host.timeUps).toBe(1);
+    expect(h.host.states[h.host.states.length - 1]).toBe('GAME_OVER');
+    expect(h.storage.recordSessionToServer).toHaveBeenCalledTimes(1);
+    const session = h.storage.recordSessionToServer.calls.mostRecent().args[0];
+    expect(session.timeLimitSeconds).toBe(180);
+    expect(session.totalSolved).toBe(2);
+    expect(session.durationSeconds).toBeLessThanOrEqual(180);
+    expect(session.config.startElo).toBe(600);
+    expect(h.storage.checkHighscore).not.toHaveBeenCalled();
+    expect(h.run.profile.sessionHistory().length).toBe(0);
+    expect(h.run.profile.timedBest(180)).toEqual({ timeLimitSeconds: 180, bestSolved: 2, bestMaxRating: 680, runs: 1 });
+    expect(h.run.isNewTimedBest()).toBeTrue();
+    expect(h.storage.saveTimedBests).toHaveBeenCalled();
+  });
+
+  it('drei Fehler beenden auch einen Lauf auf Zeit; kein Bestwert ohne gelöstes Puzzle', () => {
+    const h = timedStore(300);
+    apply(h, 'start');
+    for (let i = 0; i < 3; i++) { apply(h, 'fail'); apply(h, 'next'); }
+    expect(h.host.states[h.host.states.length - 1]).toBe('GAME_OVER');
+    expect(h.run.timeUp()).toBeFalse();
+    expect(h.storage.recordSessionToServer.calls.mostRecent().args[0].timeLimitSeconds).toBe(300);
+    expect(h.run.isNewTimedBest()).toBeFalse();
+    expect(h.run.profile.timedBest(300)?.runs).toBe(1);
+  });
+
+  it('der Spielstand trägt Zeitlimit und Start-Elo des Laufs', () => {
+    const h = timedStore(240, 800);
+    h.run.start();
+    const game = h.storage.saveActiveGameLocal.calls.mostRecent().args[0];
+    expect(game.timeLimitSeconds).toBe(240);
+    expect(game.timedStartElo).toBe(800);
+  });
+
+  it('Fortsetzen nimmt die Uhr des LAUFS; schon abgelaufen → gleich gewertet statt fortgesetzt', () => {
+    const h = makeStore();
+    h.run.config.timed = false;   // Einstellung inzwischen aus — der Lauf bleibt einer auf Zeit
+    h.run.activeGameState.set({ lives: 2, solved: 4, chainIndex: 5, seed: 'S', sessionSeconds: 200,
+      timeLimitSeconds: 180, timedStartElo: 700 });
+    h.run.resume();
+    expect(h.run.timeLimit()).toBe(180);
+    expect(h.run.timeUp()).toBeTrue();
+    expect(h.host.states[h.host.states.length - 1]).toBe('GAME_OVER');
+    expect(h.storage.recordSessionToServer.calls.mostRecent().args[0].timeLimitSeconds).toBe(180);
+  });
+
+  it('Fortsetzen mit Restzeit erzeugt die lineare Kette neu (anderes Gerät)', () => {
+    const h = makeStore();
+    h.run.activeGameState.set({ lives: 3, solved: 1, chainIndex: 1, seed: 'S', sessionSeconds: 30,
+      timeLimitSeconds: 180, timedStartElo: 700 });
+    h.run.resume();
+    const windows = h.puzzleService.getRandomBatch.calls.mostRecent().args[0] as { minRating: number; maxRating: number }[];
+    expect((windows[1].minRating + windows[1].maxRating) / 2).toBe(740);
+    expect(h.run.timeLeft()).toBe(150);
+    expect(h.run.timeUp()).toBeFalse();
+  });
+
+  it('offline startet kein Lauf auf Zeit (die Kette kommt vom Server)', () => {
+    const h = timedStore();
+    spyOnProperty(navigator, 'onLine', 'get').and.returnValue(false);
+    h.run.start();
+    expect(h.host.notices).toContain('endless.timed.offline');
+    expect(h.host.states[h.host.states.length - 1]).toBe('CONFIG');
+    expect(h.puzzleService.getRandomBatch).not.toHaveBeenCalled();
+  });
+
+  it('lädt im Hintergrund nach, wenn die Kette knapp wird', () => {
+    const h = timedStore();
+    let calls = 0;
+    h.puzzleService.getRandomBatch.and.callFake((w: unknown[]) => {
+      calls++;
+      return sub(Array.from({ length: calls === 1 ? 16 : (w as unknown[]).length }, (_, i) => ({ ...CHAIN[0], id: 900 + calls * 100 + i, rating: 600 })));
+    });
+    h.run.start();                  // 16 Puzzles
+    apply(h, 'solve'); apply(h, 'next');   // 15 übrig → nachladen
+    expect(calls).toBe(2);
+    expect(h.run.chain.length).toBe(16 + 30);
   });
 });

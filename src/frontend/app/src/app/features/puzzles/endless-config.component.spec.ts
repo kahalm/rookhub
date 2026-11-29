@@ -132,4 +132,62 @@ describe('EndlessConfigComponent', () => {
     expect(got).toEqual(['start', 'help', 'settings', 'adv:true']);
     expect(el.querySelector('.adv-fields')).not.toBeNull();
   });
+
+  describe('Auf Zeit (1.049.0)', () => {
+    it('Schalter aus: keine Zeitwahl, Start-Rating = klassische Start-Elo', () => {
+      const { el } = create({ timed: false, timeLimitSeconds: 180, timedStartElo: 600 }, true);
+      expect(el.querySelector('.timed-choice')).toBeNull();
+      expect(el.querySelector('.timed-rules')).toBeNull();
+    });
+
+    it('Schalter an: Vorschläge 3/5 min + „Eigene Zeit“, Bestwert zur gewählten Zeit', () => {
+      const { fixture, el } = create({ timed: true, timeLimitSeconds: 300, timedStartElo: 600 });
+      fixture.componentRef.setInput('timedBests', [
+        { timeLimitSeconds: 180, bestSolved: 12, bestMaxRating: 1300, runs: 2 },
+        { timeLimitSeconds: 300, bestSolved: 25, bestMaxRating: 1600, runs: 1 },
+      ]);
+      fixture.detectChanges();
+      const toggles = Array.from(el.querySelectorAll('.timed-choice .mat-button-toggle'));
+      expect(toggles.length).toBe(3);
+      expect(el.querySelector('.timed-best')!.textContent).toContain('endless.timed.best');
+      expect((fixture.componentInstance as any).currentTimedBest.bestSolved).toBe(25);
+      expect(el.querySelector('.timed-minutes')).toBeNull();   // Vorschlag gewählt → kein Freifeld
+    });
+
+    it('setTimed / onTimeChoice schreiben in die Config und speichern', () => {
+      const { c, cfg, saves } = create({ timed: false, timeLimitSeconds: 180 });
+      c.setTimed(true);
+      expect(cfg.timed).toBeTrue();
+      c.onTimeChoice('300');
+      expect(cfg.timeLimitSeconds).toBe(300);
+      expect(c.timeChoice).toBe('300');
+      c.onTimeChoice('custom');
+      expect(c.timeChoice).toBe('custom');
+      expect(saves()).toBe(2);
+    });
+
+    it('freie Zeit in ganzen Minuten, auf 1–30 min geklemmt', () => {
+      const { c, cfg } = create({ timed: true, timeLimitSeconds: 180 });
+      c.customMinutes = 7;
+      expect(cfg.timeLimitSeconds).toBe(420);
+      expect(c.timeChoice).toBe('custom');
+      c.customMinutes = 90;
+      expect(cfg.timeLimitSeconds).toBe(1800);
+      c.customMinutes = 0;      // ungültig → unverändert
+      expect(cfg.timeLimitSeconds).toBe(1800);
+    });
+
+    it('Vorschau der linearen Kette ab der Start-Elo auf Zeit', () => {
+      const { c } = create({ timed: true, timedStartElo: 800 });
+      expect(c.timedPreview).toEqual([
+        { puzzle: 1, rating: 800 }, { puzzle: 10, rating: 1160 }, { puzzle: 20, rating: 1560 }, { puzzle: 30, rating: 1960 },
+      ]);
+    });
+
+    it('offener Lauf auf Zeit nennt die Restzeit', () => {
+      const { c } = create();
+      expect(c.resumeTimeLeft({ level: 1, solved: 1, lives: 2, maxRatingReached: 900, timeLimitSeconds: 180, sessionSeconds: 65 })).toBe('1:55');
+      expect(c.resumeTimeLeft({ level: 1, solved: 1, lives: 2, maxRatingReached: 900 })).toBeNull();
+    });
+  });
 });

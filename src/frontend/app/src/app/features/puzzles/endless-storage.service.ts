@@ -6,6 +6,7 @@ import { Observable, of, catchError, map, tap } from 'rxjs';
 import { PuzzleDto } from './puzzle.service';
 import { ENDLESS_POOL_KEY } from '../../core/offline.service';
 import { ANON_PUZZLE_SESSION_KEY, getOrCreateAnonSessionId, readAnonSessionId } from '../../core/anon-session';
+import { clampTimeLimit, TIMED_DEFAULT_START_ELO } from './endless-prefetch.util';
 
 export interface EndlessConfig {
   startElo: number;
@@ -15,6 +16,20 @@ export interface EndlessConfig {
   stockfishDepth: number;
   /** „5 schwächste Themen trainieren" — überschreibt das manuelle Themenfeld (nur lokal). */
   worstTags?: boolean;
+  /** „Auf Zeit“ (1.049.0): nächster Lauf gegen die Uhr mit linearer Kette. Nur am Gerät gespeichert. */
+  timed?: boolean;
+  /** Zeitlimit eines Laufs auf Zeit (Sekunden, 60–1800). */
+  timeLimitSeconds?: number;
+  /** Start-Elo eines Laufs auf Zeit — getrennt von `startElo`, damit die klassische Kurve unberührt bleibt. */
+  timedStartElo?: number;
+}
+
+/** Bestwert der Läufe auf Zeit mit einem Zeitlimit (Server: `timedBests`, lokal: Merker je Gerät). */
+export interface EndlessTimedBest {
+  timeLimitSeconds: number;
+  bestSolved: number;
+  bestMaxRating: number;
+  runs: number;
 }
 
 export interface EndlessSession {
@@ -28,6 +43,8 @@ export interface EndlessSession {
   seed?: string;
   /** Geordnete Puzzle-IDs der gespielten Kette als CSV (für späteres Replay). */
   chainPuzzleIds?: string;
+  /** Lauf auf Zeit: Zeitlimit in Sekunden; fehlt = klassischer Lauf. */
+  timeLimitSeconds?: number;
 }
 
 /** Ein einzelnes Puzzle einer Session (mit Start-/Endzeit als Unix-Millis; 0 = unbekannt) — der Server speichert
@@ -44,6 +61,8 @@ export interface SessionPuzzleLog {
 export interface EndlessSyncResponse {
   progress: EndlessProgressDto | null;
   sessions: EndlessSessionDto[];
+  /** Bestwerte der Läufe auf Zeit je Zeitlimit (seit 1.049.0; ältere Server: fehlt). */
+  timedBests?: EndlessTimedBest[];
 }
 
 export interface EndlessProgressDto {
@@ -69,6 +88,7 @@ export interface EndlessSessionDto {
   mistakeAtRatings: string;
   seed?: string;
   chainPuzzleIds?: string;
+  timeLimitSeconds?: number | null;
 }
 
 /** Ein persistierter Puzzle-Versuch eines Laufs (für die Detail-Ansicht in der History). */
@@ -95,6 +115,8 @@ const SYNCED_KEY = 'rookhub_endless_synced';
 const OFFLINE_POOL_KEY = ENDLESS_POOL_KEY;
 const CHAIN_SEED_KEY = 'rookhub_endless_chain_seed';
 const LIVE_ELAPSED_KEY = 'rookhub_endless_live_elapsed';
+/** Bestwerte der Läufe auf Zeit an diesem Gerät (je Zeitlimit) — gilt auch offline und vor dem Server-Abgleich. */
+const TIMED_BESTS_KEY = 'rookhub_endless_timed_bests';
 const MAX_HISTORY_SESSIONS = 50;
 
 /** Sekündlich persistierter Live-Zeitstand des aktiven Laufs — überlebt einen Refresh mitten
@@ -141,6 +163,9 @@ export class EndlessStorageService {
     if (config.fasttrackThreshold2 != null && config.fasttrackThreshold2 <= config.startElo) {
       config.fasttrackThreshold2 = undefined;
     }
+    config.timed = config.timed === true;
+    config.timeLimitSeconds = clampTimeLimit(config.timeLimitSeconds);
+    if (!config.timedStartElo || config.timedStartElo < 1) config.timedStartElo = TIMED_DEFAULT_START_ELO;
     return config;
   }
 
@@ -167,9 +192,24 @@ export class EndlessStorageService {
   loadSessionHistory(): EndlessSession[] {
     try {
       const raw = localStorage.getItem(HISTORY_KEY);
-      if (raw) return JSON.parse(raw) || [];
+      // Läufe auf Zeit gehören nicht in die klassische Historie (sie bestimmt die adaptive Kurve).
+      if (raw) return ((JSON.parse(raw) || []) as EndlessSession[]).filter(s => !s.timeLimitSeconds);
     } catch {}
     return [];
+  }
+
+  // --- Bestwerte „auf Zeit“ ---
+
+  loadTimedBests(): EndlessTimedBest[] {
+    try {
+      const raw = localStorage.getItem(TIMED_BESTS_KEY);
+      if (raw) return (JSON.parse(raw) || []) as EndlessTimedBest[];
+    } catch {}
+    return [];
+  }
+
+  saveTimedBests(bests: readonly EndlessTimedBest[]): void {
+    try { localStorage.setItem(TIMED_BESTS_KEY, JSON.stringify(bests)); } catch {}
   }
 
   saveSessionHistory(history: EndlessSession[]): void {
@@ -366,6 +406,8 @@ export class EndlessStorageService {
       mistakeAtRatings: session.mistakeAtRatings.join(','),
       seed: session.seed ?? null,
       chainPuzzleIds: session.chainPuzzleIds ?? null,
+      // Lauf auf Zeit (1.049.0): der Server hält ihn aus der klassischen Historie heraus und führt den Bestwert je Limit.
+      timeLimitSeconds: session.timeLimitSeconds ?? null,
       // Persistiert als Detail des Laufs; geloggt (Start-/Lösungszeit) nur Einträge mit startedAt > 0.
       puzzles: (puzzles ?? []).map(p => ({
         puzzleId: p.puzzleId,
@@ -422,7 +464,8 @@ export class EndlessStorageService {
       maxRating: s.maxRating,
       durationSeconds: s.durationSeconds,
       configJson: JSON.stringify(s.config),
-      mistakeAtRatings: s.mistakeAtRatings.join(',')
+      mistakeAtRatings: s.mistakeAtRatings.join(','),
+      timeLimitSeconds: s.timeLimitSeconds ?? null
     }));
 
     if (this.authService.isLoggedIn) {
@@ -473,7 +516,7 @@ export class EndlessStorageService {
     }
 
     if (serverData.sessions.length > 0) {
-      history = serverData.sessions.map(s => this.mapServerSession(s));
+      history = serverData.sessions.map(s => this.mapServerSession(s)).filter(s => !s.timeLimitSeconds);
     }
 
     // Persist merged data locally
@@ -532,7 +575,24 @@ export class EndlessStorageService {
       durationSeconds: s.durationSeconds,
       mistakeAtRatings: s.mistakeAtRatings ? s.mistakeAtRatings.split(',').map(Number).filter(n => !isNaN(n)) : [],
       seed: s.seed,
-      chainPuzzleIds: s.chainPuzzleIds
+      chainPuzzleIds: s.chainPuzzleIds,
+      ...(s.timeLimitSeconds ? { timeLimitSeconds: s.timeLimitSeconds } : {}),
     };
   }
+}
+
+/** Bestwerte zusammenführen (je Zeitlimit das Maximum jedes Felds) — Server und Gerät, oder ein neuer Lauf. */
+export function mergeTimedBests(...lists: readonly (readonly EndlessTimedBest[] | null | undefined)[]): EndlessTimedBest[] {
+  const byLimit = new Map<number, EndlessTimedBest>();
+  for (const list of lists) {
+    for (const b of list ?? []) {
+      if (!b || !(b.timeLimitSeconds > 0)) continue;
+      const cur = byLimit.get(b.timeLimitSeconds);
+      byLimit.set(b.timeLimitSeconds, cur
+        ? { timeLimitSeconds: b.timeLimitSeconds, bestSolved: Math.max(cur.bestSolved, b.bestSolved || 0),
+            bestMaxRating: Math.max(cur.bestMaxRating, b.bestMaxRating || 0), runs: Math.max(cur.runs, b.runs || 0) }
+        : { timeLimitSeconds: b.timeLimitSeconds, bestSolved: b.bestSolved || 0, bestMaxRating: b.bestMaxRating || 0, runs: b.runs || 0 });
+    }
+  }
+  return [...byLimit.values()].sort((a, b) => a.timeLimitSeconds - b.timeLimitSeconds);
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -8,12 +8,16 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { COMMA, ENTER, SPACE } from '@angular/cdk/keycodes';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
-import { EndlessConfig } from './endless-storage.service';
+import { EndlessConfig, EndlessTimedBest } from './endless-storage.service';
 import { EndlessFasttrackState } from './endless-fasttrack-state';
-import { chainRatingAt, CHAIN_T1_INDEX, CHAIN_T2_INDEX, ENDLESS_CHAIN_BLOCK, FIRST_RUN_ANCHOR1_INDEX, FIRST_RUN_ANCHOR2_INDEX } from './endless-prefetch.util';
+import {
+  chainRatingAt, CHAIN_T1_INDEX, CHAIN_T2_INDEX, clampTimeLimit, ENDLESS_CHAIN_BLOCK, FIRST_RUN_ANCHOR1_INDEX,
+  FIRST_RUN_ANCHOR2_INDEX, TIMED_MAX_SECONDS, TIMED_MIN_SECONDS, TIMED_PRESETS_SECONDS, TIMED_RATING_STEP, timedRatingAt,
+} from './endless-prefetch.util';
 import { PuzzleRatingRange } from './puzzle.service';
 import { PUZZLE_THEME_PRESETS, ThemePreset, isThemePresetActive } from './puzzle-theme-presets';
 import { PuzzleThemePipe, humanizeThemeKey } from './puzzle-theme.pipe';
@@ -24,6 +28,9 @@ export interface EndlessResumeInfo {
   solved: number;
   lives: number;
   maxRatingReached: number;
+  /** Offener Lauf auf Zeit: Zeitlimit und verbrauchte Sekunden (für „noch m:ss“). */
+  timeLimitSeconds?: number | null;
+  sessionSeconds?: number;
 }
 
 /**
@@ -41,7 +48,7 @@ export interface EndlessResumeInfo {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatSlideToggleModule, MatChipsModule, MatAutocompleteModule, IconLabelDirective, TranslatePipe, PuzzleThemePipe,
+    MatSlideToggleModule, MatButtonToggleModule, MatChipsModule, MatAutocompleteModule, IconLabelDirective, TranslatePipe, PuzzleThemePipe,
   ],
   templateUrl: './endless-config.component.html',
   styleUrls: ['./endless-config.component.scss'],
@@ -61,6 +68,8 @@ export class EndlessConfigComponent {
   readonly highscore = input(0);
   readonly sessionCount = input(0);
   readonly isLoggedIn = input(false);
+  /** Bestwerte der Läufe auf Zeit je Zeitlimit (getrennt vom Highscore). */
+  readonly timedBests = input<readonly EndlessTimedBest[]>([]);
   /** Feineinstellungen aufgeklappt (Stockfish-Tiefe, Schwellen, Kurvenvorschau); standardmäßig zu. */
   readonly showAdvanced = model(false);
 
@@ -77,6 +86,62 @@ export class EndlessConfigComponent {
   /** Eine Schwelle wurde von Hand geändert (fasttrack.avgFirst/avgSecond ist schon gesetzt). */
   readonly thresholdChange = output<void>();
   readonly thresholdReset = output<1 | 2>();
+
+  // ── Auf Zeit (1.049.0) ─────────────────────────────────────────────────────────────
+  readonly timedPresets = TIMED_PRESETS_SECONDS;
+  readonly timedStep = TIMED_RATING_STEP;
+  readonly timedMinMinutes = TIMED_MIN_SECONDS / 60;
+  readonly timedMaxMinutes = TIMED_MAX_SECONDS / 60;
+  /** „Eigene Zeit“ gewählt (Feld sichtbar), auch wenn der Wert zufällig einem Vorschlag entspricht. */
+  readonly customTimeOpen = signal(false);
+
+  /** Wert der Zeit-Auswahl: ein Vorschlag (Sekunden als Text) oder „custom“. */
+  get timeChoice(): string {
+    const sec = this.config().timeLimitSeconds ?? this.timedPresets[0];
+    return !this.customTimeOpen() && this.timedPresets.includes(sec) ? String(sec) : 'custom';
+  }
+
+  /** Schalter „Auf Zeit“. */
+  setTimed(on: boolean): void {
+    this.config().timed = on;
+    this.configSave.emit();
+  }
+
+  /** Zeit-Auswahl umgestellt (Vorschlag oder „Eigene Zeit“). */
+  onTimeChoice(value: string): void {
+    if (value === 'custom') { this.customTimeOpen.set(true); return; }
+    this.customTimeOpen.set(false);
+    this.config().timeLimitSeconds = clampTimeLimit(Number(value));
+    this.configSave.emit();
+  }
+
+  get customMinutes(): number { return Math.round((this.config().timeLimitSeconds ?? this.timedPresets[0]) / 60); }
+  /** Freie Zeit in Minuten (1–30, ganze Minuten). */
+  set customMinutes(minutes: number) {
+    const m = Math.round(Number(minutes));
+    if (!Number.isFinite(m) || m <= 0) return;
+    this.config().timeLimitSeconds = clampTimeLimit(m * 60);
+    this.configSave.emit();
+  }
+
+  /** Bestwert zur gewählten Zeit; `null` = noch kein Lauf mit dieser Zeit. */
+  get currentTimedBest(): EndlessTimedBest | null {
+    const sec = this.config().timeLimitSeconds;
+    return this.timedBests().find(b => b.timeLimitSeconds === sec) ?? null;
+  }
+
+  /** Vorschau der linearen Kette auf Zeit (Puzzle 1, 10, 20, 30). */
+  get timedPreview(): { puzzle: number; rating: number }[] {
+    const s = this.config().timedStartElo ?? 600;
+    return [0, 9, 19, 29].map(i => ({ puzzle: i + 1, rating: Math.min(timedRatingAt(i, s), this.puzzleRange().max) }));
+  }
+
+  /** Restzeit eines offenen Laufs auf Zeit als „m:ss“; `null` = kein Lauf auf Zeit. */
+  resumeTimeLeft(game: EndlessResumeInfo): string | null {
+    if (!game.timeLimitSeconds) return null;
+    const t = Math.max(0, game.timeLimitSeconds - (game.sessionSeconds ?? 0));
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  }
 
   // ── Themen-Auswahl (durchsuchbare Multiselect-Dropdown) ───────────────────────────
   /** Freitext im Sucheingabefeld der Themen-Auswahl (filtert das Dropdown). */

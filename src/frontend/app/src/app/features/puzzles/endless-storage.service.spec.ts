@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideTranslateService } from '@ngx-translate/core';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
-import { EndlessStorageService, EndlessConfig } from './endless-storage.service';
+import { EndlessStorageService, EndlessConfig, mergeTimedBests } from './endless-storage.service';
 import { AuthService } from '../../core/auth.service';
 import { OFFLINE_QUEUE_KEY, OfflineQueueService } from '../../core/offline-queue.service';
 import { ENDLESS_POOL_KEY } from '../../core/offline.service';
@@ -372,5 +372,83 @@ describe('EndlessStorageService Spielstand-PUT mit Offline-Warteschlange (G3-002
     svc.saveProgressImmediate(CONFIG, 0, { lives: 2, chainIndex: 7 });
     http.expectOne(r => r.method === 'PUT' && r.url.endsWith('/progress')).flush('x', { status: 429, statusText: 'Too Many' });
     expect(svc.hasPendingProgress()).toBeTrue();
+  });
+});
+
+describe('EndlessStorageService auf Zeit (1.049.0)', () => {
+  let svc: EndlessStorageService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(),
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+      ],
+    });
+    svc = TestBed.inject(EndlessStorageService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => { http.verify(); localStorage.clear(); });
+
+  it('schickt das Zeitlimit mit dem Lauf; klassische Läufe mit null', () => {
+    svc.recordSessionToServer({
+      timestamp: 1, totalSolved: 21, maxRating: 1400, durationSeconds: 180, config: CONFIG, mistakeAtRatings: [],
+      timeLimitSeconds: 180,
+    }).subscribe();
+    const timed = http.expectOne(r => r.method === 'POST' && r.url.endsWith('/sessions'));
+    expect(timed.request.body.timeLimitSeconds).toBe(180);
+    timed.flush({ id: 1 });
+
+    svc.recordSessionToServer({
+      timestamp: 2, totalSolved: 5, maxRating: 1200, durationSeconds: 400, config: CONFIG, mistakeAtRatings: [],
+    }).subscribe();
+    const classic = http.expectOne(r => r.method === 'POST' && r.url.endsWith('/sessions'));
+    expect(classic.request.body.timeLimitSeconds).toBeNull();
+    classic.flush({ id: 2 });
+  });
+
+  it('loadConfig klemmt das Zeitlimit (1–30 min) und setzt Vorgaben', () => {
+    localStorage.setItem('rookhub_endless_config', JSON.stringify({ timed: true, timeLimitSeconds: 5000 }));
+    const c = svc.loadConfig({ startElo: 700, themes: '', stockfishDepth: 16 });
+    expect(c.timed).toBeTrue();
+    expect(c.timeLimitSeconds).toBe(1800);
+    expect(c.timedStartElo).toBe(600);
+    localStorage.setItem('rookhub_endless_config', JSON.stringify({ timeLimitSeconds: 10 }));
+    expect(svc.loadConfig({ startElo: 700, themes: '', stockfishDepth: 16 }).timeLimitSeconds).toBe(60);
+  });
+
+  it('Läufe auf Zeit bleiben aus der klassischen Historie (lokal und vom Server)', () => {
+    localStorage.setItem('rookhub_endless_history', JSON.stringify([
+      { timestamp: 1, config: CONFIG, totalSolved: 3, maxRating: 900, durationSeconds: 60, mistakeAtRatings: [] },
+      { timestamp: 2, config: CONFIG, totalSolved: 20, maxRating: 1500, durationSeconds: 180, mistakeAtRatings: [], timeLimitSeconds: 180 },
+    ]));
+    expect(svc.loadSessionHistory().map(s => s.timestamp)).toEqual([1]);
+
+    const res = svc.mergeServerData(CONFIG, 0, [], {
+      progress: null,
+      sessions: [
+        { id: 1, timestamp: 5, totalSolved: 1, maxRating: 800, durationSeconds: 9, configJson: '{}', mistakeAtRatings: '' },
+        { id: 2, timestamp: 6, totalSolved: 9, maxRating: 999, durationSeconds: 9, configJson: '{}', mistakeAtRatings: '', timeLimitSeconds: 300 },
+      ],
+    });
+    expect(res.history.map(s => s.timestamp)).toEqual([5]);
+  });
+
+  it('mergeTimedBests nimmt je Zeitlimit das Maximum, sortiert nach Zeit', () => {
+    const merged = mergeTimedBests(
+      [{ timeLimitSeconds: 300, bestSolved: 30, bestMaxRating: 1700, runs: 2 }, { timeLimitSeconds: 180, bestSolved: 12, bestMaxRating: 1500, runs: 4 }],
+      [{ timeLimitSeconds: 180, bestSolved: 20, bestMaxRating: 1300, runs: 3 }],
+      null,
+    );
+    expect(merged).toEqual([
+      { timeLimitSeconds: 180, bestSolved: 20, bestMaxRating: 1500, runs: 4 },
+      { timeLimitSeconds: 300, bestSolved: 30, bestMaxRating: 1700, runs: 2 },
+    ]);
+    svc.saveTimedBests(merged);
+    expect(svc.loadTimedBests()).toEqual(merged);
   });
 });

@@ -26,6 +26,11 @@ export interface EndlessRunSnapshot {
   currentMinRating: number;
   maxRatingReached: number;
   sessionSeconds: number;
+  /** Lauf auf Zeit: Zeitlimit (Sekunden) und Start-Elo der linearen Kette; fehlt/null = klassischer Lauf. Reist im
+   *  Spielstand mit, damit ein Fortsetzen (Refresh, anderes Gerät) die Uhr und die Kette des LAUFS nimmt, nicht die
+   *  inzwischen evtl. umgestellte Konfiguration. */
+  timeLimitSeconds?: number | null;
+  timedStartElo?: number | null;
 }
 
 /** Spielstand eines offenen Laufs, wie er lokal und am Server liegt (`activeGameState`). */
@@ -55,6 +60,9 @@ export interface EndlessGameOverSnapshot {
   isNewHighscore?: boolean;
   currentSessionMistakes?: number[];
   currentSessionPuzzles?: EndlessPuzzleAttempt[];
+  timeLimitSeconds?: number | null;
+  timeUp?: boolean;
+  isNewTimedBest?: boolean;
 }
 
 /** Puzzle-Liste aus einem gespeicherten Spielstand (`puzzleAttempts`) wieder aufbauen — für das
@@ -155,6 +163,7 @@ export class EndlessSessionRecorder {
       currentMinRating: run.currentMinRating,
       maxRatingReached: run.maxRatingReached,
       sessionSeconds: run.sessionSeconds,
+      ...(run.timeLimitSeconds ? { timeLimitSeconds: run.timeLimitSeconds, timedStartElo: run.timedStartElo ?? null } : {}),
       mistakes: this.mistakes,
       puzzleAttempts: this.puzzles.map(p => ({
         puzzleNumber: p.puzzleNumber,
@@ -183,7 +192,8 @@ export class EndlessSessionRecorder {
     if (this.recorded) return null;
     this.recorded = true;
     const session = makeSession();
-    const next = this.storage.recordSession(history, session);
+    // Läufe auf Zeit nicht in die lokale (klassische) Historie — sie bestimmt die adaptive Kurve und „erster Lauf“.
+    const next = session.timeLimitSeconds ? history : this.storage.recordSession(history, session);
     this.storage.recordSessionToServer(session, this.puzzles).subscribe(id => {
       if (id) {
         onServerId(id);
@@ -195,7 +205,8 @@ export class EndlessSessionRecorder {
 
   /** Session-Eintrag des beendeten Laufs (Seed + geordnete Ketten-IDs → späteres Replay). */
   static session(config: EndlessConfig, totalSolved: number, maxRating: number, durationSeconds: number,
-                 mistakes: number[], seed: string, chainPuzzleIds: string | undefined): EndlessSession {
+                 mistakes: number[], seed: string, chainPuzzleIds: string | undefined,
+                 timeLimitSeconds: number | null = null): EndlessSession {
     return {
       timestamp: Date.now(),
       config: { ...config },
@@ -205,6 +216,7 @@ export class EndlessSessionRecorder {
       mistakeAtRatings: mistakes,
       seed,
       chainPuzzleIds,
+      ...(timeLimitSeconds ? { timeLimitSeconds } : {}),
     };
   }
 

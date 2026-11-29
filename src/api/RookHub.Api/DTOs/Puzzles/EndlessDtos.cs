@@ -8,6 +8,20 @@ public class EndlessSyncResponseDto
 {
     public EndlessProgressDto? Progress { get; set; }
     public List<EndlessSessionDto> Sessions { get; set; } = new();
+    /// <summary>Bestwerte der Läufe auf Zeit, je Zeitlimit (aufsteigend). Die Läufe selbst stehen NICHT in
+    /// <see cref="Sessions"/> — die klassische Kurve und der Highscore bleiben unvermischt.</summary>
+    public List<EndlessTimedBestDto> TimedBests { get; set; } = new();
+}
+
+/// <summary>Bestwert der nicht archivierten Läufe auf Zeit mit genau diesem Zeitlimit.</summary>
+public class EndlessTimedBestDto
+{
+    public int TimeLimitSeconds { get; set; }
+    /// <summary>Meiste gelöste Puzzles in einem Lauf (die Wertung wie beim Vorbild).</summary>
+    public int BestSolved { get; set; }
+    /// <summary>Höchstes erreichtes Puzzle-Rating in einem Lauf.</summary>
+    public int BestMaxRating { get; set; }
+    public int Runs { get; set; }
 }
 
 public class EndlessProgressDto
@@ -38,6 +52,8 @@ public class EndlessSessionDto
     public bool IsArchived { get; set; }
     /// <summary>Spielweise des Laufs ("training"/"easy"); Altbestand liefert "training".</summary>
     public string Mode { get; set; } = Models.SolveMode.Training;
+    /// <summary>Zeitlimit eines Laufs auf Zeit (Sekunden); <c>null</c> = klassischer Endlos-Lauf.</summary>
+    public int? TimeLimitSeconds { get; set; }
 }
 
 /// <summary>Vollständige Detail-Ansicht eines Laufs (History-Klick) inkl. der einzelnen Puzzle-Versuche.</summary>
@@ -127,6 +143,14 @@ public class RecordEndlessSessionDto
     /// BEWUSST ohne Längenbegrenzung: ein unbekannter Wert soll auf "training" zurückfallen, nicht
     /// den ganzen Lauf mit 400 abweisen (die Spaltenlänge sichert das Modell).
     public string? Mode { get; set; }
+
+    /// <summary>Kürzestes/längstes Zeitlimit eines Laufs auf Zeit (1 bzw. 30 Minuten).</summary>
+    public const int MinTimeLimitSeconds = 60;
+    public const int MaxTimeLimitSeconds = 1800;
+
+    /// <summary>Zeitlimit des Laufs auf Zeit in Sekunden; <c>null</c> (fehlt) = klassischer Endlos-Lauf.</summary>
+    [Range(MinTimeLimitSeconds, MaxTimeLimitSeconds)]
+    public int? TimeLimitSeconds { get; set; }
 
     /// <summary>Obergrenze der Puzzles je Lauf. Die Kette steigt ab Puzzle 25 um 15 Punkte je Puzzle und
     /// liegt nach ~150 Puzzles über dem Puzzle-Bestand — 500 ist ein Vielfaches jedes echten Laufs.

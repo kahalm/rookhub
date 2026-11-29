@@ -856,6 +856,17 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   „Gelöst“ und „Sitzung“ (d3); die Stufe steht einmal als „Level n (min–max)“ mit Treppen-Symbol in den Quick-Stats
   (nicht noch in der Aktionszeile, kein Fähnchen), der Tiefen-Regler trägt die sichtbare Beschriftung „Stockfish-Tiefe“
   (d4). Endlos am Handy mit demselben 1-rem-Seitenrand wie Standard/Buch.
+- **Endlos auf Zeit** (1.049.0, Nutzerwunsch 29.11.: Puzzle-Sprint gegen die Uhr): im Start-Bildschirm direkt unter dem
+  Startknopf ein umrandeter Block (Rahmen 12 px Radius, eingeschaltet in `--mat-sys-primary`) mit Schalter „Auf Zeit
+  (Zeitrennen)“; an: `mat-button-toggle-group` „3 min“ / „5 min“ / „Eigene Zeit“ (≥ 44 px, bricht um), bei „Eigene Zeit“
+  ein Zahlenfeld „Minuten“ 1–30, darunter EIN Satz mit den Regeln (Schritt je Puzzle, drei Fehler oder Zeit um) und —
+  falls vorhanden — der Bestwert zur gewählten Zeit mit Pokal. Das Feld „Start-Rating“ zeigt dann die Start-Elo auf Zeit
+  (eigener Wert), die Feineinstellungen statt Schwellen die lineare Vorschau (Puzzle 1/10/20/30). Im Lauf steht die
+  Restzeit als ERSTE Pille der Quick-Stats: 1,2 rem fett, `tabular-nums`, Rahmen, `role="timer"`, ab 30 s in
+  `--rh-error` (E-Ink: 2-px-Rahmen statt Farbe). Gelöst/verfehlt bleibt das Brett 0,45 s bzw. 0,9 s stehen, dann kommt
+  das nächste Puzzle ohne Durchsicht. Ergebnis: Titel „Zeit abgelaufen“ (bzw. „Spiel vorbei“ nach drei Fehlern),
+  Untertitel „Lauf auf Zeit · 3 min“, statt „Neuer Highscore!“ „Neuer Bestwert für 3 min!“ bzw. leise der bisherige
+  Bestwert. Verlauf: Abzeichen „⏱ 3 min auf Zeit“ neben dem Datum.
 - **Tipp-Knopf** zählt die Stufe, die der Klick aufdeckt: „Tipp (1/3)“, danach „Nächster Tipp (2/3)“ (alle Löser und
   „Eigene Fehler“); das Vollbild-Abzeichen zählt die gezeigten Tipps und sagt es im `title` (d4).
 - **Browser-Wert neben Server-Werten** (1.000.0, „Eigene Fehler“): eine Zahl der Browser-Engine steht nie unbenannt
@@ -1724,6 +1735,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-29 | 1.049.0 · Endlos | „Endlos auf Zeit“: Schalter + Zeitwahl als Block unter dem Start, Restzeit als erste, große Pille der Quick-Stats (ab 30 s Fehlerfarbe, E-Ink Rahmen), Ergebnis „Zeit abgelaufen“ mit Bestwert je Zeit, Verlaufs-Abzeichen (5.12) | Puzzle-Sprint gegen die Uhr, Bestwerte getrennt vom Highscore | Nutzerwunsch 29.11. |
 | 2026-11-29 | 1.047.0 · Kurse + Repertoire | Zurück-Weg auf Unterseiten (5.1): Pfeil eine Stufe hoch auf feste Route — Kurs-Durchsehen/-Löser/Kalkulieren zur Kursseite (im Kapitel `?chapter=`, dort aufgeklappt) statt zur Kursliste; Repertoireseite bekommt den Kopfpfeil zu `/repertoires`, „Alle Linien“ nimmt `?line`/`?ply` aus der Adresse | Aus einer Linie sprang der Pfeil im Kurs direkt zur Kursliste (Kursseite übersprungen), die Repertoireseite hatte gar keinen Weg zur Liste | Nutzerwunsch 29.11. („in die Übersicht über alle Linien zurück und dann von dort in die Übersicht aller Kurse/Repertoires hüpfen“) |
 | 2026-11-28 | 1.045.0 · Zusammenfassung | Bretter im Fließtext unter 900 px: hinter Absätzen mit Partiezug ein Brett ≤ 280 px mit ◀ Zug ▶ und „Am Brett zeigen“; Zug-Klick im Absatz stellt es um (8.1) | Am Handy steht das Seitenbrett erst hinter dem ganzen Text | Nutzerwunsch 28.11. |
 | 2026-11-28 | 1.043.0 · Turnierseite | Live-Bretter: fertige Partie rückt ans Ende (je Begegnung in der Übersicht), Brett unter Scrim-Schleier mit großem Ergebnis (mit der Kartengröße skaliert, E-Ink: Schild mit Rahmen statt Transparenz), Umzug gleitet kurz (FLIP, nicht beim Laden, nicht bei reduzierter Bewegung) (8.2) | Laufende Partien vorne, Ergebnis auf einen Blick | Nutzerwunsch 28.11. |

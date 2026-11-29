@@ -10,6 +10,16 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.049.0',
+    date: '2026-11-29',
+    changes: [
+      {
+        en: 'Endless: new switch “Timed (time rush)” — play against the clock (3 or 5 minutes or a custom time of 1–30 minutes) with your own start rating. The difficulty no longer adapts: every puzzle is 40 points harder than the one before. A wrong move ends the puzzle at once and the next one follows; the run ends after three mistakes or when time is up. The best result is kept per time setting, separately from the normal endless highscore, and timed runs carry a badge in the history.',
+        de: 'Endlos: neuer Schalter „Auf Zeit (Zeitrennen)“ — gegen die Uhr spielen (3 oder 5 Minuten oder eine eigene Zeit von 1–30 Minuten) mit eigener Start-Elo. Die Schwierigkeit passt sich dabei nicht an: jedes Puzzle ist 40 Punkte schwerer als das vorige. Ein Fehlzug beendet das Puzzle sofort, es geht gleich weiter; Schluss ist nach drei Fehlern oder wenn die Zeit um ist. Der Bestwert wird je Zeit getrennt vom normalen Endlos-Highscore gespeichert, Läufe auf Zeit tragen im Verlauf ein Abzeichen.',
+      },
+    ],
+  },
   { version: "1.048.0", date: "2026-11-29", changes: [
     { en: "LeagueHub: new page „Season report“ (tab next to „Overview“, also linked from the overview and the forecast page) — per league, season and own team: table after round N, every round with all games (each with „Analysis without engine“ in RookHub and the summary, greyed out while there is none), record per player (points, boards, average opponent, Elo performance, White/Black), key moments with diagrams, opening record, training tasks from your own mistakes (find the better move, solution with line) and an outlook on the remaining rounds with the likely opponents and their openings. Two versions of the same data: internal (open criticism, tasks, preparation, data gaps) and public (narrative, without individual criticism). Texts are uploaded by an admin as JSON; without them all computed parts are shown. Only for LeagueHub members.",
       de: "LeagueHub: neue Seite „Saisonbericht“ (Reiter neben „Übersicht“, auch verlinkt aus der Übersicht und der Prognoseseite) — je Liga, Saison und eigener Mannschaft: Tabelle nach Runde N, jede Runde mit allen Partien (je „Analyse ohne Engine“ in RookHub und die Zusammenfassung, ausgegraut, solange keine da ist), Bilanz je Spieler (Punkte, Bretter, Gegnerschnitt, Elo-Leistung, Weiß/Schwarz), Schlüsselmomente mit Diagramm, Eröffnungsbilanz, Trainingsaufgaben aus den eigenen Fehlern (besseren Zug finden, Lösung mit Linie) und ein Ausblick auf die restlichen Runden mit den wahrscheinlichen Gegnern und deren Eröffnungen. Zwei Fassungen derselben Daten: intern (offene Kritik, Aufgaben, Vorbereitung, Datenlücken) und öffentlich (erzählend, ohne Einzelkritik). Texte lädt ein Admin als JSON hoch; ohne sie stehen alle berechneten Teile da. Nur für LeagueHub-Mitglieder." },

@@ -1,7 +1,7 @@
 import { PuzzleThemePipe } from './puzzle-theme.pipe';
 import { Chess } from 'chess.js';
 import { throwError } from 'rxjs';
-import { EndlessPuzzleComponent } from './endless-puzzle.component';
+import { EndlessPuzzleComponent, TIMED_MISS_PAUSE_MS, TIMED_SOLVED_PAUSE_MS } from './endless-puzzle.component';
 import { EndlessChainService } from './endless-chain.service';
 import { makeEndlessRunStore } from '../../testing/endless-run-store';
 import { EndlessResultComponent } from './endless-result.component';
@@ -99,6 +99,8 @@ function makeComponent(params: Record<string, string> = {}, solveMode: any = mak
     loadConfig: (c: any) => c,
     loadHighscore: () => 0,
     loadSessionHistory: () => [],
+    loadTimedBests: () => [],
+    saveTimedBests: () => {},
     loadOfflinePool: () => [],
     loadActiveGameLocal: () => null,
     saveActiveGameLocal: () => {},
@@ -1092,7 +1094,7 @@ describe('EndlessPuzzleComponent Phasenanzeige (F2-013)', () => {
     const c = adaptive();
     expect(c.phaseHelp).toEqual({
       p1End: CHAIN_T1_INDEX, p2Start: CHAIN_T1_INDEX + 1, p2End: CHAIN_T2_INDEX,
-      p3Start: CHAIN_T2_INDEX + 1, flatStep: CHAIN_FLAT_STEP,
+      p3Start: CHAIN_T2_INDEX + 1, flatStep: CHAIN_FLAT_STEP, timedStep: 40,
     });
     c.run.chainIndex.set(c.phaseHelp.p1End - 1);      // letztes Puzzle von Phase 1 laut Hilfe
     expect(c.currentPhaseLabel).toContain('"phase":1');
@@ -1843,6 +1845,86 @@ describe('EndlessPuzzleComponent erster Fehlzug (P-1)', () => {
     tick(400);
     expect(c.run.solved()).toBe(1);
     expect(reports).toEqual([true]);
+    done(c);
+  }));
+});
+
+/** Endlos auf Zeit (1.049.0): kein Weiterspielen, keine Durchsicht — nach Lösen/Fehler gleich das nächste Puzzle. */
+describe('EndlessPuzzleComponent auf Zeit', () => {
+  function timed(): { c: any; reports: boolean[] } {
+    const c = makeComponent();
+    const reports: boolean[] = [];
+    c.stockfish.getBestMove = jasmine.createSpy('getBestMove').and.returnValue(new Promise(() => {}));   // Antwort kommt nie
+    c.puzzleService.recordAnonymousAttempt = jasmine.createSpy('recordAnonymousAttempt')
+      .and.callFake((_id: number, solved: boolean) => { reports.push(solved); return sub(null); });
+    Object.assign(c.config, { timed: true, timeLimitSeconds: 180, timedStartElo: 600 });
+    c.startGame();
+    tick(600);   // Setup-Zug e2e4
+    return { c, reports };
+  }
+  function done(c: any) { c.ngOnDestroy(); discardPeriodicTasks(); }
+  afterEach(() => {
+    ['rookhub_last_solved_endless', 'rookhub_endless_pending_sid', 'rookhub_endless_gameover'].forEach(k => sessionStorage.removeItem(k));
+  });
+
+  it('Lauf auf Zeit hat eine Uhr; die klassische Kurve bleibt aus', fakeAsync(() => {
+    const { c } = timed();
+    expect(c.timed).toBeTrue();
+    expect(c.timeLeft).toBe(180);
+    expect(c.timeLeftText).toBe('3:00');
+    expect(c.puzzle.id).toBe(100);
+    done(c);
+  }));
+
+  it('gelöst → nach kurzer Pause das nächste Puzzle, ohne Durchsicht', fakeAsync(() => {
+    const { c, reports } = timed();
+    c.onMoveMade({ orig: 'e7', dest: 'e5' });
+    tick(400);   // Gegner g1f3 → gelöst
+    expect(c.state).toBe('SOLVED');
+    expect(c.reviewMode).toBeFalse();
+    expect(reports).toEqual([true]);
+    tick(TIMED_SOLVED_PAUSE_MS);
+    expect(c.puzzle.id).toBe(101);
+    expect(c.run.solved()).toBe(1);
+    done(c);
+  }));
+
+  it('Fehlzug → Puzzle verfehlt (kein Spiel gegen Stockfish), danach das nächste', fakeAsync(() => {
+    const { c, reports } = timed();
+    c.onMoveMade({ orig: 'a7', dest: 'a6' });
+    tick();
+    expect(c.state).toBe('FAILED');
+    expect(c.run.lives()).toBe(2);
+    expect(reports).toEqual([false]);
+    tick(TIMED_MISS_PAUSE_MS);
+    expect(c.puzzle.id).toBe(101);
+    expect(c.run.chainIndex()).toBe(1);
+    done(c);
+  }));
+
+  it('Aufgeben verfehlt ebenfalls ohne Lösungs-Wiedergabe; der dritte Fehler beendet den Lauf', fakeAsync(() => {
+    const { c } = timed();
+    for (let i = 0; i < 3; i++) {
+      c.giveUp();
+      expect(c.solutionPlayTimer).toBeUndefined();
+      tick(TIMED_MISS_PAUSE_MS);
+      if (i < 2) tick(600);   // Setup-Zug des nächsten Puzzles
+    }
+    expect(c.state).toBe('GAME_OVER');
+    expect(c.run.lives()).toBe(0);
+    done(c);
+  }));
+
+  it('Zeit um mitten im Puzzle → Ergebnis, kein weiteres Puzzle', fakeAsync(() => {
+    const { c } = timed();
+    c.onMoveMade({ orig: 'e7', dest: 'e5' });
+    tick(400);   // gelöst, Übergang geplant
+    c.run['onTick'](180);
+    expect(c.state).toBe('GAME_OVER');
+    expect(c.timeUp).toBeTrue();
+    tick(TIMED_SOLVED_PAUSE_MS + 1000);
+    expect(c.state).toBe('GAME_OVER');   // geplanter Übergang verworfen
+    expect(c.puzzle.id).toBe(100);
     done(c);
   }));
 });

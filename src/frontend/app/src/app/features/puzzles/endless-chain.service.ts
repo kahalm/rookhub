@@ -22,6 +22,8 @@ export interface ChainBlockRequest {
   firstRun: boolean;
   /** Anzahl Puzzles im Block. */
   count?: number;
+  /** Lauf auf Zeit → lineare Kette ab `startElo` (T1/T2/firstRun ohne Wirkung). */
+  timed?: boolean;
 }
 
 /**
@@ -39,7 +41,7 @@ export class EndlessChainService {
   chainWindows(req: ChainBlockRequest): RatingWindow[] {
     return buildChainWindows(
       req.startElo, req.avgFirst, req.avgSecond, req.ratingMax,
-      req.count ?? ENDLESS_CHAIN_BLOCK, req.startIndex, req.firstRun,
+      req.count ?? ENDLESS_CHAIN_BLOCK, req.startIndex, req.firstRun, req.timed ?? false,
     );
   }
 

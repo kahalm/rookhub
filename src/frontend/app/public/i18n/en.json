@@ -2508,7 +2508,12 @@
       "fasttrackPhase1": "<strong>Phase 1 (Puzzles 1–{{p1End}})</strong> — Fast increase up to your 1st threshold",
       "fasttrackPhase2": "<strong>Phase 2 (Puzzles {{p2Start}}–{{p2End}})</strong> — Increase from the 1st to the 2nd threshold",
       "fasttrackPhase3": "<strong>Phase 3 (from Puzzle {{p3Start}})</strong> — Constant step of {{flatStep}}",
-      "fasttrackP2": "The threshold values (1st/2nd threshold) are calculated automatically but can be adjusted manually. Click “Auto: …” to reset the value."
+      "fasttrackP2": "The threshold values (1st/2nd threshold) are calculated automatically but can be adjusted manually. Click “Auto: …” to reset the value.",
+      "timedHeading": "Timed (time rush)",
+      "timedP1": "With the “Timed” switch you play against the clock. The difficulty does not adapt: every puzzle is {{timedStep}} points harder than the previous one, whether or not you solved it.",
+      "timedItem1": "<strong>Time</strong> is your choice: 3 or 5 minutes or a custom time from 1 to 30 minutes. The clock starts with the first puzzle and only stops while the tab is in the background.",
+      "timedItem2": "<strong>Start rating</strong> is set separately from the normal endless mode.",
+      "timedItem3": "<strong>The run ends</strong> after three mistakes or when time is up. A wrong move ends the puzzle at once and the next one follows. Your score is the number of solved puzzles; the best is kept per time setting, the normal mode’s highscore and curve stay untouched."
     },
     "config": {
       "title": "Endless Puzzle Mode",
@@ -2594,7 +2599,27 @@
       "backToEndless": "Back to Endless mode",
       "archiveFailed": "Could not change the archive status – please try again."
     },
-    "loadFailed": "No new puzzles could be loaded right now. Please try again later."
+    "loadFailed": "No new puzzles could be loaded right now. Please try again later.",
+    "timed": {
+      "toggle": "Timed (time rush)",
+      "timeLabel": "Time",
+      "minutes": "{{n}} min",
+      "custom": "Custom time",
+      "customLabel": "Minutes",
+      "rules": "Each puzzle is {{step}} points harder than the one before – no adapting to you. The run ends after three mistakes or when time is up; your score is the number of puzzles solved.",
+      "best": "Best ({{minutes}} min): {{solved}} solved · up to rating {{rating}}",
+      "bestShort": "Best ({{minutes}} min): {{solved}} solved",
+      "newBest": "New best for {{minutes}} min!",
+      "startHint": "keep it low to warm up",
+      "curveHint": "Timed rating curve (+{{step}} per puzzle):",
+      "livesHint": "3 lives – three mistakes or time is up, and the run is over",
+      "resumeLeft": "timed, {{time}} left",
+      "timeLeftAria": "Time left {{time}}",
+      "timeUpTitle": "Time is up",
+      "resultSubtitle": "Timed run · {{minutes}} min",
+      "historyChip": "{{n}} min timed",
+      "offline": "A timed run needs a connection to load its chain."
+    }
   },
   "book": {
     "sourceGame": "Open the game",
@@ -4353,7 +4378,8 @@
         "t": "Endless mode",
         "p": [
           "In endless mode you solve a continuous series of increasingly harder puzzles until you make too many mistakes. You set the starting Elo, themes, fast-track thresholds and Stockfish depth yourself.",
-          "Your high score and finished runs are saved; see the history under ☰ → Account → Puzzle History and archive old runs."
+          "Your high score and finished runs are saved; see the history under ☰ → Account → Puzzle History and archive old runs.",
+          "With “Timed” you play against the clock (3 or 5 minutes or a custom time): each puzzle is 40 points harder than the previous one, and the run ends after three mistakes or when time is up. The best result is saved separately for each time."
         ]
       },
       "daily": {

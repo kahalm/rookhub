@@ -1,7 +1,8 @@
 import {
   takeFromPool, takeNearestFromPool, autoFasttrackThresholds, fasttrackSteps, buildBatchThemes,
   chainRatingAt, firstRunRatingAt, buildChainWindows, CHAIN_T1_INDEX, CHAIN_T2_INDEX, ENDLESS_CHAIN_BLOCK,
-  FIRST_RUN_ANCHOR1_INDEX, FIRST_RUN_ANCHOR2_INDEX, FIRST_RUN_ANCHOR1_RATING, CHAIN_FLAT_STEP, chainPhaseAt
+  FIRST_RUN_ANCHOR1_INDEX, FIRST_RUN_ANCHOR2_INDEX, FIRST_RUN_ANCHOR1_RATING, CHAIN_FLAT_STEP, chainPhaseAt,
+  timedRatingAt, clampTimeLimit, TIMED_RATING_STEP, TIMED_MIN_SECONDS, TIMED_MAX_SECONDS, TIMED_DEFAULT_SECONDS,
 } from './endless-prefetch.util';
 import { PuzzleDto } from './puzzle.service';
 
@@ -169,5 +170,34 @@ describe('chainPhaseAt (Phasenanzeige, Zerlegung A4)', () => {
     expect(at(CHAIN_T1_INDEX - 1).phase).toBe(1);
     expect(at(CHAIN_T1_INDEX).phase).toBe(2);
     expect(at(CHAIN_T2_INDEX)).toEqual({ phase: 3, step: chainRatingAt(CHAIN_T2_INDEX + 1, 800, 1200, 1500) - chainRatingAt(CHAIN_T2_INDEX, 800, 1200, 1500) });
+  });
+});
+
+describe('Endlos auf Zeit: lineare Kette (1.049.0)', () => {
+  it('steigt je Puzzle um den festen Schritt, unabhängig von T1/T2 und erstem Lauf', () => {
+    expect(TIMED_RATING_STEP).toBe(40);
+    expect([0, 1, 10, 29].map(n => timedRatingAt(n, 600))).toEqual([600, 640, 1000, 1760]);
+    const w = buildChainWindows(600, 1100, 1500, 3000, 3, 0, true, true);
+    const w2 = buildChainWindows(600, 2000, 2800, 3000, 3, 0, false, true);
+    expect(w).toEqual(w2);
+    expect(w.map(x => (x.minRating + x.maxRating) / 2)).toEqual([600, 640, 680]);
+  });
+
+  it('Verlängerung setzt die Kette am absoluten Index fort und klemmt an der Obergrenze', () => {
+    const w = buildChainWindows(2800, 0, 0, 2900, 4, 1, false, true);
+    expect(w.map(x => x.maxRating - 20)).toEqual([2840, 2880, 2900, 2900]);
+  });
+
+  it('klassische Fenster bleiben unverändert (timed = false)', () => {
+    expect(buildChainWindows(700, 1100, 1500, 3000, 5, 0, false, false))
+      .toEqual(buildChainWindows(700, 1100, 1500, 3000, 5, 0, false));
+  });
+
+  it('clampTimeLimit hält 1–30 min ein, Unsinn → Vorgabe', () => {
+    expect(clampTimeLimit(10)).toBe(TIMED_MIN_SECONDS);
+    expect(clampTimeLimit(99999)).toBe(TIMED_MAX_SECONDS);
+    expect(clampTimeLimit(300)).toBe(300);
+    expect(clampTimeLimit(undefined)).toBe(TIMED_DEFAULT_SECONDS);
+    expect(clampTimeLimit(NaN)).toBe(TIMED_DEFAULT_SECONDS);
   });
 });

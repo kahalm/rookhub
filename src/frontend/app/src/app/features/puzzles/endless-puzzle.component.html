@@ -4,6 +4,7 @@
           <app-endless-config [config]="config" [themes]="config.themes" [allThemes]="allThemes"
             [activeGameState]="activeGameState" [puzzleRange]="puzzleRange" [fasttrack]="fasttrack" [isFirstRun]="isFirstRun"
             [highscore]="highscore" [sessionCount]="sessionHistory.length" [isLoggedIn]="isLoggedIn"
+            [timedBests]="timedBests"
             [(showAdvanced)]="showAdvanced"
             (start)="startGame()" (resume)="resumeGame()" (archiveAndNew)="archiveAndStartNew()"
             (help)="openHelp()" (settings)="openSettingsDialog()" (history)="backToHistory()"
@@ -120,6 +121,13 @@
               </div>
               @if (puzzle) {
                 <div class="quick-stats">
+                  <!-- Endlos auf Zeit (1.049.0): Restzeit als erste, größte Pille; ab 30 s in der Fehlerfarbe. -->
+                  @if (timeLeft !== null) {
+                    <span class="qs-pill qs-clock" [class.low]="timeLeft <= 30" role="timer"
+                          [attr.aria-label]="'endless.timed.timeLeftAria' | translate:{ time: timeLeftText }">
+                      <mat-icon aria-hidden="true">timer</mat-icon>{{ timeLeftText }}
+                    </span>
+                  }
                   <span class="qs-pill"><mat-icon>star</mat-icon>{{ puzzle.rating }}</span>
                   <!-- d4-rk-endless-level-flagge-doppelt + d4-rk-endless-level-doppelt: Stufe samt Wertungsfenster nur HIER
                        (vorher „Lv 0“ hier und „Level 0 (719–759)“ in der Aktionszeile); Treppe statt Fähnchen — die Flagge
@@ -237,13 +245,15 @@
         @case ('won') {
           <app-endless-result kind="won" [maxRating]="maxRatingReached" [solved]="solved" [lives]="lives" [level]="level"
             [sessionSeconds]="sessionSeconds" [mistakes]="currentSessionMistakes" [puzzles]="currentSessionPuzzles"
-            [isNewHighscore]="isNewHighscore" (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" />
+            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timedBest]="timedBestSolved"
+            [isNewTimedBest]="isNewTimedBest" (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" />
         }
 
         @case ('gameover') {
           <app-endless-result kind="gameover" [maxRating]="maxRatingReached" [solved]="solved" [lives]="lives" [level]="level"
             [sessionSeconds]="sessionSeconds" [mistakes]="currentSessionMistakes" [puzzles]="currentSessionPuzzles"
-            [isNewHighscore]="isNewHighscore" [isLoggedIn]="authService.isLoggedIn" [lastSessionId]="lastSessionId"
+            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeUp]="timeUp" [timedBest]="timedBestSolved"
+            [isNewTimedBest]="isNewTimedBest" [isLoggedIn]="authService.isLoggedIn" [lastSessionId]="lastSessionId"
             [lastSessionArchived]="lastSessionArchived" [archiving]="archiving" [historyView]="historyView"
             (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" (backToHistory)="backToHistory()"
             (archive)="archiveLastSession()" (openPuzzle)="openPuzzle($event)" />

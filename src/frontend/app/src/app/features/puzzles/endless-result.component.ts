@@ -45,6 +45,13 @@ export class EndlessResultComponent {
   readonly archiving = input(false);
   /** Lauf aus der History statt gerade beendeter Lauf → nur „Zurück zur History“. */
   readonly historyView = input(false);
+  /** Lauf auf Zeit: Zeitlimit (Sekunden); `null` = klassischer Lauf. */
+  readonly timeLimit = input<number | null>(null);
+  /** Der Lauf auf Zeit endete, weil die Uhr ablief (sonst durch drei Fehler). */
+  readonly timeUp = input(false);
+  /** Bestwert (gelöste Puzzles) zu diesem Zeitlimit — schon inklusive dieses Laufs. */
+  readonly timedBest = input(0);
+  readonly isNewTimedBest = input(false);
 
   readonly playAgain = output<void>();
   readonly backToPuzzles = output<void>();
