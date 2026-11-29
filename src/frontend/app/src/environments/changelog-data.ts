@@ -10,6 +10,14 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.050.0", date: "2026-11-29", changes: [
+    { en: "Searching positions in your repertoire now only counts the position, never the move order: the „In which repertoires?“ panel under the board finds lines with many variations in full (before, a large chapter was only searched up to its 400th position), the browser extension and the „Book“ moves of the game review also recognise a transposition that ends with a two-square pawn move (1.d4 e6 2.c4 d5 instead of 1.d4 d5 2.c4 e6), and the board filter on the repertoire page also finds positions that only occur in a variation.",
+      de: "Stellungssuche im eigenen Repertoire zählt nur noch die Stellung, nie die Zugfolge: Das Feld „In welchen Repertoires?“ unter dem Brett findet Linien mit vielen Varianten vollständig (vorher wurde ein großes Kapitel nur bis zu seiner 400. Stellung durchsucht), die Browser-Erweiterung und die „Buch“-Züge im Partie-Rückblick erkennen auch eine Zugumstellung, die mit einem Doppelschritt endet (1.d4 e6 2.c4 d5 statt 1.d4 d5 2.c4 e6), und das Filterbrett der Repertoire-Seite findet auch Stellungen, die nur in einer Variante stehen." },
+    { en: "Player preparation and LeagueHub player card: the opening tree counts by position. At every position you see all games that reach it, whatever the move order — after 1.d4 d5 2.c4 e6 3.Nf3 Nf6 4.g3 the same games as after 1.d4 d5 2.Nf3 Nf6 3.c4 e6 4.g3.",
+      de: "Spielervorbereitung und Spielerkarte in LeagueHub: Der Eröffnungsbaum zählt je Stellung. An jeder Stellung stehen alle Partien, die sie erreichen, egal über welche Zugfolge — nach 1.d4 d5 2.c4 e6 3.Nf3 Nf6 4.g3 dieselben wie nach 1.d4 d5 2.Nf3 Nf6 3.c4 e6 4.g3." },
+    { en: "Player preparation loads all of a player’s games by default (up to 3,000; before, only the latest 500 unless you pressed „Load all“). If a player has more, the page says so clearly — „Only the latest X of Y games … (since …)“ in warning colour — and the same note appears in the training lines right above „create training repertoire“.",
+      de: "Die Spielervorbereitung lädt jetzt in der Vorgabe alle Partien eines Spielers (bis 3.000; vorher nur die jüngsten 500, außer man drückte „Alle laden“). Hat ein Spieler mehr, sagt die Seite es deutlich — „Nur die jüngsten X von Y Partien … (seit …)“ in Warnfarbe —, und derselbe Hinweis steht in den Trainingslinien direkt über „Trainings-Repertoire anlegen“." },
+  ] },
   {
     version: '1.049.0',
     date: '2026-11-29',

@@ -5848,7 +5848,6 @@
     "games": "Partie: {{games}}",
     "maxElo": "Elo do {{elo}}",
     "back": "Wróć do wyszukiwania",
-    "loadedSome": "Załadowano: najnowsze {{loaded}} z {{total}} partii w bazie (od {{since}}).",
     "loadedAll": "Załadowano wszystkie partie z bazy ({{total}}).",
     "loadAll": "Załaduj wszystkie — maks. {{max}}",
     "loadAllHint": "To może potrwać do pół minuty.",

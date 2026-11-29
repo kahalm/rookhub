@@ -5848,7 +5848,6 @@
     "games": "{{games}} ván",
     "maxElo": "Elo tới {{elo}}",
     "back": "Quay lại tìm kiếm",
-    "loadedSome": "Đã tải: {{loaded}} ván gần nhất trong {{total}} ván của cơ sở dữ liệu (từ {{since}}).",
     "loadedAll": "Đã tải đủ {{total}} ván trong cơ sở dữ liệu.",
     "loadAll": "Tải tất cả — tối đa {{max}}",
     "loadAllHint": "Việc này có thể mất tới nửa phút.",

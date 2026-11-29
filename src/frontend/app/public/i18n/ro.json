@@ -5848,7 +5848,6 @@
     "games": "{{games}} partide",
     "maxElo": "Elo până la {{elo}}",
     "back": "Înapoi la căutare",
-    "loadedSome": "Încărcat: cele mai recente {{loaded}} din {{total}} partide din bază (din {{since}}).",
     "loadedAll": "Toate cele {{total}} partide din bază sunt încărcate.",
     "loadAll": "Încarcă tot — cel mult {{max}}",
     "loadAllHint": "Poate dura până la jumătate de minut.",

@@ -6026,7 +6026,8 @@
       "noLines": "Ehhez a színhez nincsenek vonalak.",
       "loadingLines": "Edzésvonalak betöltése …",
       "error": "Az edzésvonalakat nem sikerült betölteni.",
-      "thisOpponent": "ez az ellenfél"
+      "thisOpponent": "ez az ellenfél",
+      "partial": "Figyelem: csak a legutóbbi {{loaded}} partija számít a {{total}} közül ({{since}} óta) — a régebbiek az edzésrepertoárból is hiányoznak."
     },
     "recent": "Legutóbbi partik",
     "recentWhite": "Legutóbbi partik világossal",
@@ -6238,7 +6239,6 @@
     "games": "{{games}} játszma",
     "maxElo": "Élő legfeljebb {{elo}}",
     "back": "Vissza a kereséshez",
-    "loadedSome": "Betöltve: a legutóbbi {{loaded}} az adatbázis {{total}} játszmájából ({{since}} óta).",
     "loadedAll": "Az adatbázis összes játszmája betöltve ({{total}}).",
     "loadAll": "Összes betöltése — legfeljebb {{max}}",
     "loadAllHint": "Ez akár fél percig is eltarthat.",
@@ -6288,7 +6288,8 @@
       "accountGone": "Ez a fiók már nem létezik.",
       "actionFailed": "Ez most nem sikerült — kérjük, próbálja újra.",
       "after": "Az átvett fiókokat a RookHub ezután a háttérben tölti le (az elmúlt öt év játszmái); a megnyitásfában a „Brett + online” alatt választhatók."
-    }
+    },
+    "loadedPartial": "Csak a legutóbbi {{loaded}} parti töltődött be az adatbázisban lévő {{total}} közül ({{since}} óta) — a régebbiek hiányoznak a kártyáról, a megnyitásfából és az edzésvonalakból."
   },
   "markPosition": {
     "mark": "Megjelölés különösen érdekes állásként (+)",

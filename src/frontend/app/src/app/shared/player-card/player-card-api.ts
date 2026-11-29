@@ -29,6 +29,9 @@ export interface PlayerCardApi {
   trainingRepertoire?(key: string, q: TrainingLinesQuery, replace?: boolean): Promise<TrainingRepertoireResult>;
   /** Abweichungen des Gegners vom eigenen Repertoire (0.892.0) — wie `trainingLines` nur angemeldet. Fehlt = kein Knopf. */
   deviations?(key: string, q: TrainingLinesQuery): Promise<Deviations>;
+  /** Rechnet die Karte nur mit einem Teil seiner Partien (Spielervorbereitung: mehr als die Obergrenze im Bestand)? Dann
+   *  `{ loaded, total, since }` — die Trainingslinien sagen es vor „Trainings-Repertoire anlegen" deutlich. Fehlt/`null` = alle. */
+  partialScope?(): { loaded: number; total: number; since: string | null } | null;
   /** Wie der Trainer diesen Gegner findet (`?opponent=` und was sonst mitgeht). Fehlt = `league:<key>`. */
   trainerParams?(key: string): Record<string, string>;
 }

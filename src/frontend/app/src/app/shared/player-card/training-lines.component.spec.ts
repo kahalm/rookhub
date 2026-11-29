@@ -42,6 +42,7 @@ describe('TrainingLinesComponent', () => {
   let deviations: jasmine.Spy;
   let confirmAsk: jasmine.Spy;
   let lang: string | undefined;
+  let partialScope: { loaded: number; total: number; since: string | null } | null = null;
   const el = () => fixture.nativeElement as HTMLElement;
   const buttons = (text: string) => Array.from(el().querySelectorAll<HTMLButtonElement>('button')).filter(b => b.textContent?.includes(text));
 
@@ -55,7 +56,8 @@ describe('TrainingLinesComponent', () => {
     router.navigate.and.resolveTo(true);
     handoff = { rookHubUrl: null, jumpToRookHub: jasmine.createSpy('jumpToRookHub').and.resolveTo() };
     const api = { card: jasmine.createSpy(), profile: jasmine.createSpy(), recent: jasmine.createSpy(), tree: jasmine.createSpy(),
-      pgn: jasmine.createSpy(), trainingLines, trainingRepertoire, deviations, ...(trainerParams ? { trainerParams } : {}) };
+      pgn: jasmine.createSpy(), trainingLines, trainingRepertoire, deviations, ...(trainerParams ? { trainerParams } : {}),
+      partialScope: () => partialScope };
     const translate = { getCurrentLang: () => lang,
       instant: (k: string, p: Record<string, unknown>) => k === 'prep.trainingRepertoire.button' ? `Show me lines to train (${p['side']})`
         : k === 'prep.trainingRepertoire.asWhite' ? 'me with White'
@@ -79,6 +81,7 @@ describe('TrainingLinesComponent', () => {
 
   beforeEach(() => {
     lang = undefined;
+    partialScope = null;
     localStorage.removeItem(TRAINING_LINES_TAKE_KEY);
     localStorage.removeItem(TRAINING_LINES_KEY);
     localStorage.removeItem('rookhub_rep_train_chaptercolor_9');
@@ -103,11 +106,22 @@ describe('TrainingLinesComponent', () => {
     expect(items[2].textContent).toContain('4.Nxd4');
   });
 
+  it('1.050.0: rechnet die Karte nur mit den jüngsten Partien, steht es vor „Trainings-Repertoire anlegen"', async () => {
+    partialScope = { loaded: 3000, total: 8530, since: '2015.10.11' };
+    build();
+    await openSection();
+    const note = el().querySelector('.tl-scope-partial')!;
+    expect(note.textContent).toContain('3.000 von 8.530');
+    expect(note.textContent).toContain('11.10.2015');
+    expect(note.nextElementSibling?.classList).toContain('tl-actions');
+  });
+
   it('lädt erst beim Aufklappen; Linien wahrscheinlichste zuerst, deutsch notiert, „nie erreicht" hinten, „weitere"', async () => {
     build();
     expect(trainingLines).not.toHaveBeenCalled();
     expect(el().querySelector('button.tl-toggle')!.textContent).toContain('Trainingslinien gegen Huber');
     await openSection();
+    expect(el().querySelector('.tl-scope-partial')).toBeNull();                 // alle Partien geladen: kein Hinweis
     expect(trainingLines).toHaveBeenCalledOnceWith('1606921', jasmine.objectContaining({
       repertoire: null, color: null, filter: { source: 'both', speeds: ['blitz'], years: 3, withUnsure: false } }));
     const items = Array.from(el().querySelectorAll('.tl-list li'));

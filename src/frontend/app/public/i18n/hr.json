@@ -6026,7 +6026,8 @@
       "noLines": "Za ovu boju nema linija.",
       "loadingLines": "Učitavanje linija za trening …",
       "error": "Linije za trening nije moguće učitati.",
-      "thisOpponent": "ovaj protivnik"
+      "thisOpponent": "ovaj protivnik",
+      "partial": "Pažnja: računa se samo s njegovih najnovijih {{loaded}} od {{total}} partija (od {{since}}) — starije nedostaju i u repertoaru za trening."
     },
     "recent": "Posljednje partije",
     "recentWhite": "Posljednje partije s bijelima",
@@ -6238,7 +6239,6 @@
     "games": "{{games}} partija",
     "maxElo": "Elo do {{elo}}",
     "back": "Natrag na pretragu",
-    "loadedSome": "Učitano: najnovijih {{loaded}} od {{total}} partija u bazi (od {{since}}).",
     "loadedAll": "Učitane su sve partije iz baze ({{total}}).",
     "loadAll": "Učitaj sve — najviše {{max}}",
     "loadAllHint": "To može potrajati do pola minute.",
@@ -6288,7 +6288,8 @@
       "accountGone": "Ovaj račun više ne postoji.",
       "actionFailed": "To trenutno nije uspjelo — pokušajte ponovno.",
       "after": "Preuzete račune RookHub zatim dohvaća u pozadini (partije posljednjih pet godina); u stablu otvaranja mogu se odabrati pod „Brett + online“."
-    }
+    },
+    "loadedPartial": "Učitano je samo najnovijih {{loaded}} od {{total}} partija u bazi (od {{since}}) — starije nedostaju u kartici, stablu otvaranja i linijama za trening."
   },
   "markPosition": {
     "mark": "Označi kao posebno zanimljivu poziciju (+)",

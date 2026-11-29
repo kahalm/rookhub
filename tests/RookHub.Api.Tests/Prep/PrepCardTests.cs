@@ -205,6 +205,35 @@ public class PrepCardTests : IDisposable
         Assert.Equal(1, full["ended"]!.GetValue<int>());
     }
 
+    /// <summary>Meldung 29.11.: Er mit Weiß, nach 1.d4 d5 2.c4 e6 3.Nf3 Nf6 4.g3 stand eine Partie mit …Bb4+ von 2025, über
+    /// 1.d4 d5 2.Nf3 Nf6 3.c4 e6 4.g3 eine andere von 2013 — der Baum zählte je Zugfolge. Jetzt beide Wege, beide Partien.</summary>
+    [Fact]
+    public async Task Tree_Transposition_CountsEveryGameReachingThePosition()
+    {
+        var pgn = Game("Huber, Franz", "Mair, Josef", "1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 Bb4+ 5. Bd2 Be7", "1-0", "2025.03.01", "990001")
+            + Game("Huber, Franz", "Gruber, Karl", "1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 dxc4 5. Bg2 a6", "1/2-1/2", "2024.03.01", "990001")
+            + Game("Huber, Franz", "Pichler, Anna", "1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 Be7 5. Bg2 O-O", "1-0", "2023.03.01", "990001")
+            + Game("Huber, Franz", "Moser, Eva", "1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. g3 Bb4+ 5. Bd2 Bxd2+", "0-1", "2013.03.01", "990001")
+            + Game("Huber, Franz", "Moser, Eva", "1. d4 d5 2. Nf3 Nf6 3. c4 c6 4. g3 Bf5", "1-0", "2012.03.01", "990001");
+        await new PrepImportService(_db).ImportChunkAsync(PrepSources.Mega, 0, 0, pgn, default);
+        var cards = Cards();
+        var l = (await cards.LoadAsync((await Player("990001")).Id, false, false, default))!;
+
+        foreach (var line in new[] { "d4 d5 c4 e6 Nf3 Nf6 g3", "d4 d5 Nf3 Nf6 c4 e6 g3" })
+        {
+            var t = await cards.TreeAsync(l, "w", line, Board, default);
+            Assert.Equal(4, t["total"]!.GetValue<int>());
+            Assert.Equal(line, t["line"]!.GetValue<string>());
+            var moves = t["moves"]!.AsArray();
+            var bb4 = moves[0]!;
+            Assert.Equal("Bb4", bb4["san"]!.GetValue<string>());
+            Assert.Equal(2, bb4["n"]!.GetValue<int>());                    // 2025 UND 2013
+            Assert.Equal(50, bb4["score"]!.GetValue<int>());
+            Assert.Equal("2025", bb4["last"]!.GetValue<string>());
+            Assert.Equal(new[] { "Bb4", "Be7", "dxc4" }, moves.Select(m => m!["san"]!.GetValue<string>()).OrderBy(x => x, StringComparer.Ordinal));
+        }
+    }
+
     [Fact]
     public async Task Tree_YearsFilter_DropsOlderGames()
     {
@@ -236,6 +265,22 @@ public class PrepCardTests : IDisposable
         Assert.False(all.Limited);
         Assert.Equal(4, all.PrepLoaded);
         Assert.Equal(PrepCardService.DefaultMax, (await cards.CardAsync(all, false, default))["limit"]!.GetValue<int>());
+    }
+
+    /// <summary>Wunsch 29.11.: „Alle laden" ist die Vorgabe — ohne <c>all</c> kommen alle bis zur Obergrenze (Shengelia: 1533
+    /// statt der jüngsten 500 ab 2016).</summary>
+    [Fact]
+    public async Task Limit_DefaultLoadsAllUpToMax()
+    {
+        Assert.Equal(PrepCardService.DefaultMax, PrepCardService.DefaultLimit);
+        await SeedHuberAsync();
+        var cards = Cards();
+        var l = (await cards.LoadAsync((await Player("990001")).Id, false, false, default))!;
+        Assert.False(l.Limited);
+        Assert.Equal(4, l.PrepLoaded);
+        var c = await cards.CardAsync(l, false, default);
+        Assert.Equal(PrepCardService.DefaultMax, c["limit"]!.GetValue<int>());
+        Assert.False(c["limited"]!.GetValue<bool>());
     }
 
     [Fact]
@@ -477,11 +522,15 @@ public class PrepCardTests : IDisposable
     public async Task Cache_SecondLoadSameInstance()
     {
         await SeedHuberAsync();
-        var cards = Cards();
+        var cards = Cards(limit: 2);
         var id = (await Player("990001")).Id;
         var a = await cards.LoadAsync(id, false, false, default);
         Assert.Same(a, await cards.LoadAsync(id, false, false, default));
         Assert.NotSame(a, await cards.LoadAsync(id, true, false, default));
+        // Vorgabe = Obergrenze (1.050.0): mit und ohne all dieselbe Grenze, also derselbe Eintrag
+        var same = Cards();
+        var b = await same.LoadAsync(id, false, false, default);
+        Assert.Same(b, await same.LoadAsync(id, true, false, default));
     }
 
     [Fact]

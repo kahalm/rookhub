@@ -13,9 +13,9 @@ namespace RookHub.Api.Services.Repertoires;
 ///
 /// Ansatz analog <see cref="RepertoireAnalyzeService"/>: pro User wird ein gecachter Index
 /// <c>normalisierter FEN → Linien-Treffer</c> aufgebaut (alle in den Repertoire-PGNs erreichbaren
-/// Stellungen, Varianten inklusive → Zugumstellungen werden erkannt). FEN-Normalisierung
-/// (Brett + Seite + Rochade + en-passant) wird aus <see cref="RepertoireAnalyzeService.NormalizeFen"/>
-/// wiederverwendet, damit Matching und Extension-Analyse konsistent sind.
+/// Stellungen, Varianten inklusive → Zugumstellungen werden erkannt). Schlüssel = <see cref="RepertoireReach.Key"/>
+/// (Brett + Seite + Rochade), derselbe wie in <see cref="RepertoireAnalyzeService"/>, damit Matching und
+/// Extension-Analyse konsistent sind.
 ///
 /// Die geparsten Linien selbst kommen aus <see cref="RepertoireLineSource"/> (gemeinsam mit
 /// <see cref="RepertoireSimilarityService"/>).
@@ -33,6 +33,14 @@ public class RepertoirePositionLookupService
         _lines = lines;
         _cache = cache;
     }
+
+    /// <summary>Höchstens so viele Stellungen indiziert die Listen-Suche je Linie (Kapitel-PGN samt Varianten). War bis
+    /// 1.049.x <see cref="RepertoireLineSource.MaxPositionsPerLine"/> (400): ein Kapitel mit vielen Varianten fehlte ab der
+    /// 401. Stellung in der Liste, während der Baum (ohne diesen Deckel) es fand. Der Deckel bleibt als Schutz gegen
+    /// pathologische Dateien; je Konto deckelt zusätzlich <see cref="MaxIndexPositionsPerUser"/>.</summary>
+    public const int MaxIndexPositionsPerLine = 20_000;
+    /// <summary>Höchstens so viele Einträge (Stellung × Linie) hält der Index eines Kontos (rund 100 Byte je Eintrag).</summary>
+    public const int MaxIndexPositionsPerUser = 1_000_000;
 
     /// <summary>Knoten-Obergrenze je Repertoire im Baummodus (danach <c>Truncated</c>).</summary>
     private const int MaxTreeNodes = 1500;
@@ -56,18 +64,12 @@ public class RepertoirePositionLookupService
     }
 
     /// <summary>
-    /// Match-Schlüssel = Brett + Seite + Rochaderechte (Halbzug-/Vollzugzähler UND en-passant-Feld
-    /// weggelassen). Das en-passant-Feld wird bewusst ignoriert: die Client-Stellung stammt aus chess.js,
-    /// der Index aus Gera.Chess — beide setzen das ep-Feld nach einem Doppelschritt unterschiedlich
-    /// (strikt „nur wenn schlagbar" vs. immer), und für die Frage „kommt diese Stellung im Repertoire
-    /// vor?" ist die ep-Möglichkeit ohnehin irrelevant. So matchen auch Zugumstellungen, bei denen die
-    /// eine Linie mit einem Doppelschritt endet und die andere nicht.
+    /// Match-Schlüssel = <see cref="RepertoireReach.Key"/> (Brett + Seite + Rochade, OHNE e.p.-Feld und Zähler) — derselbe
+    /// Schlüssel wie Lochfinder, Trainingslinien, Erweiterung und Buchzüge (seit 1.050.0 eine Stelle statt Kopien). Das e.p.-Feld
+    /// bleibt draußen: die Client-Stellung stammt aus chess.js, der Index aus Gera.Chess — beide setzen es nach einem
+    /// Doppelschritt unterschiedlich, und dieselbe Stellung entsteht mit und ohne Doppelschritt als letztem Zug.
     /// </summary>
-    private static string NormalizeKey(string fen)
-    {
-        var parts = fen.Split(' ');
-        return parts.Length >= 3 ? string.Join(' ', parts.Take(3)) : fen;
-    }
+    private static string NormalizeKey(string fen) => RepertoireReach.Key(fen);
 
     public async Task<PositionLookupResultDto> LookupAsync(int userId, string fen, CancellationToken ct)
     {
@@ -124,19 +126,23 @@ public class RepertoirePositionLookupService
 
         var games = await _lines.GetGamesAsync(userId, ct);
         var index = new Dictionary<string, List<Occurrence>>(StringComparer.Ordinal);
+        var entries = 0;
         foreach (var game in games)
-            IndexGame(index, game);
+        {
+            entries += IndexGame(index, game);
+            if (entries >= MaxIndexPositionsPerUser) break;
+        }
 
         _cache.Set(key, index, CacheOptions());
         return index;
     }
 
-    private static void IndexGame(Dictionary<string, List<Occurrence>> index, RepGame game)
+    private static int IndexGame(Dictionary<string, List<Occurrence>> index, RepGame game)
     {
         // Pro Linie zuerst die beste (kleinste echte) Ply je Stellung sammeln, dann in den Index legen.
         var perLine = new Dictionary<string, int>(StringComparer.Ordinal);
         var board = BoardFor(game.StartFen);
-        if (board == null) return;
+        if (board == null) return 0;
         // Startstellung nur bei eigener [FEN] mitindizieren: dort ist sie eine echte Repertoire-
         // Stellung (Endspiel-/Mittelspiel-Linie beginnt genau dort). Bei Linien aus der
         // Grundstellung wäre sie reines Rauschen — jedes Repertoire würde auf sie matchen.
@@ -152,7 +158,7 @@ public class RepertoirePositionLookupService
                     perLine[norm] = ply;                     // echten Hauptlinien-Ply gegenüber -1 bevorzugen
                 else if (existing >= 0 && ply >= 0 && ply < existing)
                     perLine[norm] = ply;                     // frühesten Ply bevorzugen
-                return perLine.Count < MaxPositionsPerLine;
+                return perLine.Count < MaxIndexPositionsPerLine;
             });
         }
         catch { /* defensiv: eine einzelne Linie nie den Index kippen lassen */ }
@@ -163,6 +169,7 @@ public class RepertoirePositionLookupService
             list.Add(new Occurrence(game.RepertoireId, game.RepertoireName, game.Kind, game.Shared,
                 game.Chapter, game.LineName, game.GameIndex, ply));
         }
+        return perLine.Count;
     }
 
     // ─── Baummodus ────────────────────────────────────────────────────────

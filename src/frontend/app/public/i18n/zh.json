@@ -5848,7 +5848,6 @@
     "games": "{{games}} 局",
     "maxElo": "Elo 最高 {{elo}}",
     "back": "返回搜索",
-    "loadedSome": "已加载：数据库中 {{total}} 局里最新的 {{loaded}} 局（自 {{since}} 起）。",
     "loadedAll": "数据库中全部 {{total}} 局均已加载。",
     "loadAll": "全部加载——最多 {{max}} 局",
     "loadAllHint": "这可能需要半分钟。",

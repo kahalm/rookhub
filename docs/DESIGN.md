@@ -1196,6 +1196,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   `prep-card`), ihre Variablen werden auf Material-Rollen abgebildet (`--ink: var(--mat-sys-on-surface)` …);
   Bedienelemente sprechen in RookHub Material (r2-rg-prep-style).
   Ihre Texte, Notation, Datum und Prozent folgen der Oberflächensprache (Abschnitt 6, e1-rk-prep-card-german).
+- Spielervorbereitung, Ladestand (1.050.0): geladen wird in der Vorgabe alles bis zur Obergrenze. Sind alle Partien da,
+  bleibt es die leise Zeile (z1-rk-prep-vorlauf). Fehlen ältere, wird die Zeile deutlich, aber kein Kasten: Symbol `warning`
+  und Text in `--rh-warn`, Schrift 500, „Nur die jüngsten X von Y Partien … (seit Datum) — ältere fehlen in Karte,
+  Eröffnungsbaum und Trainingslinien“; derselbe Hinweis steht in den Trainingslinien direkt über „Trainings-Repertoire
+  anlegen“ (Randstrich + Text in Warnfarbe). „Alle laden“ gibt es nur noch, wenn die Vorgabe-Grenze kleiner eingestellt ist
+  als die Obergrenze.
 - Spielervorbereitung, Suchseite `/prep` (0.995.0): unter dem Suchfeld steht — nur solange NICHT gesucht wird (Feld leer
   oder unter zwei Zeichen) — der Abschnitt „Frühere Vorbereitungen“ (`h2` 1,1 rem): die eigenen „Prep: …“-Repertoires,
   jüngste zuerst, je Gegner eine Zeile im Stil der Trefferliste. Zeile = Name, darunter die Meta-Zeile als `.rh-dots`
@@ -1735,6 +1741,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-29 | 1.050.0 · Spielervorbereitung | Ladestand: Vorgabe alle bis zur Obergrenze; fehlen ältere Partien, Zeile mit `warning`-Symbol in `--rh-warn` (kein Kasten), derselbe Hinweis über „Trainings-Repertoire anlegen“; „Alle laden“ nur bei kleiner eingestellter Grenze (8.1) | Mit 500 jüngsten Partien fehlten Shengelias Partien vor 2016 unbemerkt — auch im Trainings-Repertoire | Nutzerwunsch 29.11. |
 | 2026-11-29 | 1.049.0 · Endlos | „Endlos auf Zeit“: Schalter + Zeitwahl als Block unter dem Start, Restzeit als erste, große Pille der Quick-Stats (ab 30 s Fehlerfarbe, E-Ink Rahmen), Ergebnis „Zeit abgelaufen“ mit Bestwert je Zeit, Verlaufs-Abzeichen (5.12) | Puzzle-Sprint gegen die Uhr, Bestwerte getrennt vom Highscore | Nutzerwunsch 29.11. |
 | 2026-11-29 | 1.047.0 · Kurse + Repertoire | Zurück-Weg auf Unterseiten (5.1): Pfeil eine Stufe hoch auf feste Route — Kurs-Durchsehen/-Löser/Kalkulieren zur Kursseite (im Kapitel `?chapter=`, dort aufgeklappt) statt zur Kursliste; Repertoireseite bekommt den Kopfpfeil zu `/repertoires`, „Alle Linien“ nimmt `?line`/`?ply` aus der Adresse | Aus einer Linie sprang der Pfeil im Kurs direkt zur Kursliste (Kursseite übersprungen), die Repertoireseite hatte gar keinen Weg zur Liste | Nutzerwunsch 29.11. („in die Übersicht über alle Linien zurück und dann von dort in die Übersicht aller Kurse/Repertoires hüpfen“) |
 | 2026-11-28 | 1.045.0 · Zusammenfassung | Bretter im Fließtext unter 900 px: hinter Absätzen mit Partiezug ein Brett ≤ 280 px mit ◀ Zug ▶ und „Am Brett zeigen“; Zug-Klick im Absatz stellt es um (8.1) | Am Handy steht das Seitenbrett erst hinter dem ganzen Text | Nutzerwunsch 28.11. |

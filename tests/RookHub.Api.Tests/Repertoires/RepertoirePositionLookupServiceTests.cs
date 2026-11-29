@@ -130,6 +130,30 @@ public class RepertoirePositionLookupServiceTests : IDisposable
         Assert.Equal("Transpo", line.LineName);
     }
 
+    /// <summary>Meldung 29.11. (Repertoire-Knopf unter dem Brett der Partieansicht): Repertoire 1.d4 d5 2.c4 e6 3.Nf3 Nf6 4.g3,
+    /// Partie 1.d4 d5 2.Nf3 Nf6 3.c4 e6 4.g3 — Liste UND Baum finden die Linie, auch wenn sie nur in einer Variante steht.</summary>
+    [Theory]
+    [InlineData("1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 Be7 5. Bg2 O-O *")]
+    [InlineData("1. d4 Nf6 2. c4 e6 (2... d5 3. Nf3 e6 4. g3 Be7 5. Bg2 O-O) 3. Nc3 Bb4 *")]
+    [InlineData("1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 *")]
+    public async Task LookupAndTree_TranspositionFromTheGame_FindsTheLine(string moves)
+    {
+        var user = await AddUserAsync("tp");
+        await AddRepertoireAsync(user, "QGD", "[Event \"Repertoire\"]\n[White \"Catalan\"]\n[Black \"d4\"]\n\n" + moves + "\n");
+        // Gera.Chess setzt nach dem Doppelschritt 3.c4 das e.p.-Feld anders als nach 4.g3 — die Partie endet mit g3
+        var fen = FenAfter("d4", "d5", "Nf3", "Nf6", "c4", "e6", "g3");
+
+        var list = await _svc.LookupAsync(user, fen, CancellationToken.None);
+        Assert.Single(Assert.Single(list.Repertoires).Lines);
+
+        var tree = await _svc.TreeAsync(user, fen, 4, CancellationToken.None);
+        var rep = Assert.Single(tree.Repertoires);
+        Assert.True(rep.Occurrences >= 1);
+        // dieselbe Stellung über die Zugfolge mit Doppelschritt am Ende (1.d4 Nf6 2.Nf3 e6 3.g3 d5 4.c4 → e.p.-Feld c3)
+        var viaDouble = await _svc.LookupAsync(user, FenAfter("d4", "Nf6", "Nf3", "d5", "g3", "e6", "c4"), CancellationToken.None);
+        Assert.Single(viaDouble.Repertoires);
+    }
+
     [Fact]
     public async Task Lookup_OnlyReturnsOwnRepertoires()
     {

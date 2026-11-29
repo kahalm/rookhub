@@ -276,8 +276,9 @@ Teilen-Link höchstens `League:StudyFetchPerLinkPerDay` (Vorgabe 10) Abrufe je L
 
 **Eröffnungsbaum** (0.574.0): `GET /api/league/player/{fide}/tree?color=w|s&line=e4 e5` (und `/api/league/s/{token}/player/{fide}/tree`
 für Spieler der geteilten Meldeliste) → `{ total, ended, moves[{ san, n, score (Punkte aus SEINER Sicht, %), last (Jahr) }] }`
-über alle seine Partien (fremde + Verein), höchstens 30 Halbzüge, Züge aus dem Partietext (ohne Brett, schnell genug für
-2000 Partien je Klick). Oberfläche: Knopf „Eröffnungsbaum anzeigen" auf der Spielerkarte (`shared/opening-tree.component.ts`).
+über alle seine Partien (fremde + Verein), höchstens 30 Halbzüge. Seit 1.050.0 je STELLUNG (`OpeningTreeCounter`, gemeinsam mit
+der Spielervorbereitung): `line` legt nur die Stellung fest, gezählt wird jede Partie, die sie in den ersten 30 Halbzügen
+erreicht, egal über welche Zugfolge; Online-Partien ohne SQL-Präfix (alle seiner Farbe). Messung siehe `spielervorbereitung.md`. Oberfläche: Knopf „Eröffnungsbaum anzeigen" auf der Spielerkarte (`shared/opening-tree.component.ts`).
 **Filter** (0.605.0, Wunsch 2026-09-30: „online ja/nein, wenn online: Zeitformat; nur Partien der letzten x Jahre"):
 `source` = `board` (Vorgabe, wie vorher) / `both` / `online`, `speeds` = Komma-Liste aus `bullet,blitz,rapid,classical,correspondence`
 (leer = alle, gilt nur für Online-Partien), `years` = 1–50 (Online-Partien ab heute − x Jahre; Brettpartien tragen oft nur das Jahr,

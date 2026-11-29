@@ -5848,7 +5848,6 @@
     "games": "{{games}} oyun",
     "maxElo": "Elo en fazla {{elo}}",
     "back": "Aramaya dön",
-    "loadedSome": "Yüklendi: veritabanındaki {{total}} oyunun son {{loaded}} tanesi ({{since}} tarihinden beri).",
     "loadedAll": "Veritabanındaki {{total}} oyunun tamamı yüklendi.",
     "loadAll": "Tümünü yükle — en fazla {{max}}",
     "loadAllHint": "Bu yarım dakikaya kadar sürebilir.",

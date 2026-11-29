@@ -89,6 +89,10 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
               </p>
             }
             @if (d.lines.length) {
+              @if (partial(); as p) {
+                <!-- 1.050.0: vor „Trainings-Repertoire anlegen" deutlich, wenn nicht alle seine Partien zählen -->
+                <p class="small tl-scope-partial" role="note">{{ t('playerCard.lines.partial', p) }}</p>
+              }
               <div class="tl-actions">
                 @if (canCreate) {
                   <button type="button" class="btn-pri tl-create" [disabled]="busy()" [title]="t('hint')" (click)="createRepertoire(d)">
@@ -216,6 +220,7 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
     .tl-tag-warn { border-color: var(--warn, #b45309); color: var(--warn, #b45309); }
     .tl-estimate { margin: .2rem 0 .4rem; padding: .35rem .5rem; border-left: 3px solid var(--focus, #1c5fd4); }
     .tl-incomplete { border-left-color: var(--warn, #b45309); }
+    .tl-scope-partial { margin: .2rem 0 .4rem; padding: .35rem .5rem; border-left: 3px solid var(--warn, #b45309); color: var(--warn, #b45309); font-weight: 500; }
     .tl-dev-list { margin: 0 0 .5rem; }
     .tl-dev-list ol { margin: .3rem 0 0; padding-left: 1.4rem; max-height: 14rem; overflow-y: auto; overflow-wrap: anywhere; }
   `],
@@ -250,6 +255,13 @@ export class TrainingLinesComponent {
   private devSeq = 0;
   /** „Show me lines to train" anbieten: die API kann es (Spielervorbereitung, LeagueHub). */
   readonly canCreate = !!this.api.trainingRepertoire;
+  /** Rechnet die Karte nur mit den jüngsten Partien? Dann `{ loaded, total, since }` für den Hinweis (Zahlen/Datum formatiert). */
+  partial(): { loaded: string; total: string; since: string } | null {
+    const p = this.api.partialScope?.();
+    if (!p) return null;
+    const nf = new Intl.NumberFormat(this.translate?.getCurrentLang() || 'de');
+    return { loaded: nf.format(p.loaded), total: nf.format(p.total), since: p.since ? cardDate(p.since, this.lang) : '?' };
+  }
   readonly who = computed(() => (this.name() || '').split(',')[0].trim() || this.t('playerCard.lines.thisOpponent'));
   private seq = 0;
   private loadedFor = '';
@@ -619,6 +631,7 @@ const GERMAN: Record<string, string> = {
   'playerCard.lines.basisBlackOne': 'Du mit Schwarz — gezählt: {{n}} Partie von {{who}} mit Weiß.',
   'playerCard.lines.loading': 'Lade …',
   'playerCard.lines.trainAll': 'Alle in dieser Reihenfolge trainieren',
+  'playerCard.lines.partial': 'Achtung: Gerechnet wird nur mit seinen jüngsten {{loaded}} von {{total}} Partien (seit {{since}}) — ältere fehlen auch im Trainings-Repertoire.',
   'playerCard.lines.probTitle': 'Wahrscheinlichkeit, dass {{who}} diese Linie spielt',
   'playerCard.lines.games': '{{n}} Partien',
   'playerCard.lines.gamesOne': '{{n}} Partie',

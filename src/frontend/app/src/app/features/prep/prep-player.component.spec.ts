@@ -62,7 +62,7 @@ describe('PrepPlayerComponent', () => {
     expect(el().querySelector('h2')?.textContent).toContain('Carlsen, Magnus');
     expect(el().querySelector('.card-meta')?.textContent).toContain('Mega 300');            // die Quellen
     expect(el().querySelector('.card-meta a')?.getAttribute('href')).toBe('https://ratings.fide.com/profile/1503014');
-    expect(el().querySelector('.prep-scope')?.textContent).toContain('prep.loadedSome');
+    expect(el().querySelector('.prep-scope')?.textContent).toContain('prep.loadedPartial');
     expect(el().querySelector('.prep-scope button')?.textContent).toContain('prep.loadAll');
     // z1-rk-prep-vorlauf: eine Zeile ohne eigenen Hinweis-Absatz — „kann dauern" steht im Tooltip des Knopfs.
     expect(el().querySelector('.prep-scope p')).toBeNull();
@@ -101,20 +101,32 @@ describe('PrepPlayerComponent', () => {
   it('„seit …" im Ladestand in der Sprache der Oberfläche, nicht im PGN-Format (Englisch-Nachprüfung e1)', async () => {
     await create(card());
     const translate = TestBed.inject(TranslateService);
-    translate.setTranslation('en', { prep: { loadedSome: 'since {{since}}' } });
+    translate.setTranslation('en', { prep: { loadedPartial: 'since {{since}}' } });
     translate.use('en');
     await settle();
     expect(el().querySelector('.prep-scope')?.textContent).toContain('since Oct 11, 2015');
     expect(el().querySelector('.prep-scope')?.textContent).not.toContain('2015.10.11');
-    translate.setTranslation('de', { prep: { loadedSome: 'seit {{since}}' } });
+    translate.setTranslation('de', { prep: { loadedPartial: 'seit {{since}}' } });
     translate.use('de');
     await settle();
     expect(el().querySelector('.prep-scope')?.textContent).toContain('seit 11.10.2015');
   });
 
+  it('Vorgabe = alle bis zur Obergrenze (1.050.0): mehr im Bestand → deutlicher Hinweis, kein „Alle laden"', async () => {
+    await create(card({ loaded: 3000, limit: 3000, n: 3000 }));
+    const scope = el().querySelector('.prep-scope')!;
+    expect(scope.classList).toContain('partial');
+    expect(scope.querySelector('mat-icon')?.textContent).toContain('warning');
+    expect(scope.querySelector('.scope-partial')?.textContent).toContain('prep.loadedPartial');
+    expect(scope.querySelector('button')).toBeNull();
+    expect(scope.textContent).toContain('prep.capped');
+  });
+
   it('alles geladen: kein Knopf', async () => {
     await create(card({ games: 51, loaded: 51, n: 51, limited: false, since: null }));
     expect(el().querySelector('.prep-scope')?.textContent).toContain('prep.loadedAll');
+    expect(el().querySelector('.prep-scope')?.classList).not.toContain('partial');
+    expect(el().querySelector('.prep-scope mat-icon')).toBeNull();
     expect(el().querySelector('.prep-scope button')).toBeNull();
   });
 

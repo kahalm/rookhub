@@ -26,7 +26,12 @@ nicht). Messung 01.10.: 554 B/Partie, voller Bestand ≈ 15,2 Mio. Zeilen ≈ 8,
 - `GET /api/prep/player/{id}` sowie `/profile`, `/tree`, `/recent`, `/pgn`: Form und Filter der Liga-Karte, dazu
   `games`, `loaded`, `limited`, `limit`, `max`, `since`, `twin`, `twinIncluded`, `accountSearch`. Gemeinsame Schalter
   `all` und `twin`.
-- Vorgabe die jüngsten 500 Partien (`Prep:CardLimit`), `all=true` bis 3 000 (`Prep:CardMax`). Kalt kostet jede Partie
+- Vorgabe seit 1.050.0 ALLE Partien bis zur Obergrenze 3 000 (`Prep:CardLimit` = `Prep:CardMax`, Wunsch 29.11.: „Alle laden soll die
+  Vorgabe sein“ — Shengelia hat 1 533 Partien, die Vorgabe 500 lud nur die ab 2016); `all=true` wirkt nur noch, wenn `Prep:CardLimit`
+  kleiner eingestellt ist. Kalt gemessen 29.11. per SQL auf Prod (4 GB Puffer, dieselbe Abfrageform): ~1 500 Partien 1,1–1,9 s,
+  3 000 Partien 3,4–7,7 s, warm 0,3–0,9 s (je inkl. ~0,3 s Verbindungsaufbau). Mehr als die Obergrenze im Bestand: die Seite sagt
+  es deutlich („Nur die jüngsten X von Y … seit …“, Warnfarbe), ebenso die Trainingslinien vor „Trainings-Repertoire anlegen“.
+  Bis 1.049.x: Vorgabe 500, `all=true` bis 3 000. Kalt kostet jede Partie
   einen Plattenzugriff (2–8 ms); gemessen 02.10. am vollen Lumbra-Bestand mit 128 MB Puffer: Karte 1–4,4 s, 3 000
   Partien 21–24 s. Geladenes bleibt 15 min im eigenen Karten-Cache (`PrepCardService.CacheServiceKey`, Grenze 20 000 Partien, Größe je Karte = ihre Partien; seit R2-004 nicht mehr im ungedeckelten allgemeinen IMemoryCache); Online-Partien fragt jede Anfrage neu.
 - Mit FIDE-ID kommen dazu: Liga-, chess-results- und Vereinspartien ohne Dubletten (`LeagueProfileStore.GamesAsync`; seit 0.725.0
@@ -340,3 +345,19 @@ Nutzers, jüngste zuerst, je Gegner eine, höchstens 50 (`MaxItems`; angesehen w
   `LoadSourcesAsync` (Trainingslinien, „Prep: …"-Anlegen, Abweichungen) und im nächtlichen Vorrechnen. Ein schon angelegtes
   „Prep: …" behält solche Linien bis zum nächsten „Trainings-Repertoire anlegen → Ersetzen". Keine Strukturprüfung („Linie
   widerspricht dem Repertoire"): eine Aufgabe in einem gewöhnlich benannten Kapitel kommt weiterhin.
+
+**Eröffnungsbaum je Stellung (1.050.0, Meldung 29.11.: er mit Weiß, nach 1.d4 d5 2.c4 e6 3.Nf3 Nf6 4.g3 drei Partien u. a. mit
+…Bb4+ von 2025, über 1.d4 d5 2.Nf3 Nf6 3.c4 e6 4.g3 eine andere Partie mit …Bb4+ von 2013).** `GET …/tree` zählte je Zugfolge
+(Textpräfix, online per SQL-Präfix). Jetzt `OpeningTreeCounter` (gemeinsam mit dem LeagueHub-Baum): `line` legt nur die Stellung
+fest (`RepertoireReach.Key`), gezählt wird jede Partie, die sie in den ersten 30 Halbzügen erreicht — über jede Zugfolge, je Partie
+einmal; Fortsetzungen nach ihrer Zielstellung zusammengefasst (andere Schreibweise desselben Zugs = ein Zug). Die Partien laufen
+als Präfixbaum durch EIN Brett, Äste ohne Rückweg zur Stellung werden abgeschnitten (weniger Steine/Bauern, verlorenes Rochaderecht,
+vorgerückte Bauern, bei gleich vielen Steinen Bauern auf anderer Linie). Online-Partien werden ohne SQL-Präfix geholt (alle seiner
+Farbe). Nicht nachspielbare `line` (Altbestand mit unlesbarer Notation) → wie früher Textpräfix. Test:
+`PrepCardTests.Tree_Transposition_CountsEveryGameReachingThePosition` (genau das Beispiel), `OpeningTreeCounterTests`.
+Aufwand gemessen 29.11. an den 3 000 jüngsten Weißpartien von Nakamura (Prod-Bestand, Präfixbaum bis 30 Halbzüge = 64 763 Knoten):
+gespielte Brettzüge je Anfrage Grundstellung 19, nach 1.e4 102, nach 4 Halbzügen 188, 7 Halbzüge 758, 14 Halbzüge mit Abtausch und
+Rochade 15 840 (schlechtester Fall der Stichprobe, ¼ des Baums), 24 Halbzüge 1 172; Dauer im Release-Build 0,1–0,5 s je Anfrage
+(Rechner dabei mit Last ~70 auf 16 Kernen, also eher zu hoch). Vorher: Textvergleich, wenige ms. Eine Positions-Tabelle je Partie
+(alle 3 000 Partien einmal komplett nachspielen) kostete gemessen ~2,9 s und lohnt nicht.
+

@@ -5848,7 +5848,6 @@
     "games": "{{games}} partier",
     "maxElo": "Elo upp till {{elo}}",
     "back": "Tillbaka till sökningen",
-    "loadedSome": "Inlästa: de senaste {{loaded}} av {{total}} partier i databasen (sedan {{since}}).",
     "loadedAll": "Alla {{total}} partier i databasen är inlästa.",
     "loadAll": "Läs in alla — högst {{max}}",
     "loadAllHint": "Det kan ta upp till en halv minut.",

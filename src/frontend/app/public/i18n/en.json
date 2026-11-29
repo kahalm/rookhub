@@ -6026,7 +6026,8 @@
       "noLines": "There are no lines for this colour.",
       "loadingLines": "Loading training lines …",
       "error": "The training lines could not be loaded.",
-      "thisOpponent": "this opponent"
+      "thisOpponent": "this opponent",
+      "partial": "Note: only his latest {{loaded}} of {{total}} games count (since {{since}}) — older ones are missing from the training repertoire too."
     },
     "recent": "Latest games",
     "recentWhite": "Latest games with White",
@@ -6238,7 +6239,6 @@
     "games": "{{games}} games",
     "maxElo": "Elo up to {{elo}}",
     "back": "Back to the search",
-    "loadedSome": "Loaded: the latest {{loaded}} of {{total}} games in the database (since {{since}}).",
     "loadedAll": "All {{total}} games in the database are loaded.",
     "loadAll": "Load all — at most {{max}}",
     "loadAllHint": "This can take up to half a minute.",
@@ -6288,7 +6288,8 @@
       "accountGone": "This account no longer exists.",
       "actionFailed": "That did not work just now — please try again.",
       "after": "Accepted accounts are then fetched in the background (games of the last five years); in the opening tree they can be chosen under “Board + online”."
-    }
+    },
+    "loadedPartial": "Only the latest {{loaded}} of {{total}} games in the database are loaded (since {{since}}) — older ones are missing from card, opening tree and training lines."
   },
   "markPosition": {
     "mark": "Mark as a particularly interesting position (+)",

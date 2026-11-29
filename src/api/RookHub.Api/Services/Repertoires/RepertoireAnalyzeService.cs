@@ -15,8 +15,8 @@ namespace RookHub.Api.Services.Repertoires;
 /// an den Client zu schicken, sendet der Client die Zugliste der aktuell betrachteten Partie
 /// und der Server vergleicht sie gegen ein gecachtes, normalisiertes Positions-Set des Users.
 ///
-/// Transpositions: das Set enthaelt alle in der Repertoire-PGN erreichbaren Stellungen als
-/// normalisierte FEN-Strings (Brett + Seite + Rochaderechte + en-passant). Damit erkennen
+/// Transpositions: das Set enthaelt alle in der Repertoire-PGN erreichbaren Stellungen (Varianten inklusive) als
+/// Stellungsschluessel <see cref="RepertoireReach.Key"/> (Brett + Seite + Rochaderechte, ohne en-passant, seit 1.050.0). Damit erkennen
 /// wir Zugumstellungen, die dieselbe Zielstellung ueber eine andere Reihenfolge erreichen.
 ///
 /// Cache: per User + RepertoireKind, 15 min absolute / 5 min sliding TTL. Invalidiert von
@@ -139,7 +139,7 @@ public class RepertoireAnalyzeService
                 response.IllegalMoveAt = i;
                 break;
             }
-            inRep.Add(positions.Contains(NormalizeFen(board.ToFen())));
+            inRep.Add(positions.Contains(PositionKey(board.ToFen())));
         }
 
         // Last in-repertoire ply (transposition-aware: gaps are temporary excursions).
@@ -184,7 +184,7 @@ public class RepertoireAnalyzeService
         }
         if (sets.Count == 0) return result;
 
-        var inRep = fensAfterPly.Select(f => sets.Any(s => s.Contains(NormalizeFen(f)))).ToList();
+        var inRep = fensAfterPly.Select(f => sets.Any(s => s.Contains(PositionKey(f)))).ToList();
         var lastIn = inRep.LastIndexOf(true);
         for (var i = 0; i <= lastIn; i++)
             if (inRep[i]) result.Add(i);
@@ -371,7 +371,7 @@ public class RepertoireAnalyzeService
 
     /// <summary>Ein leeres Set — nur die Ausgangsstellung, sonst landet Zug 1 (Weiss) sofort als Abweichung.</summary>
     private static HashSet<string> NewPositionSet() =>
-        new(StringComparer.Ordinal) { NormalizeFen(new ChessBoard().ToFen()) };
+        new(StringComparer.Ordinal) { PositionKey(new ChessBoard().ToFen()) };
 
     /// <summary>Die Stellungen der PGNs in <paramref name="positions"/> aufnehmen.</summary>
     /// <returns><c>true</c> = bei <paramref name="maxPositions"/> Stellungen abgebrochen, obwohl noch Züge kamen.</returns>
@@ -389,7 +389,7 @@ public class RepertoireAnalyzeService
                     ChessBoard board;
                     if (game.StartFen == null) board = new ChessBoard();
                     else { try { board = ChessBoard.LoadFromFen(game.StartFen); } catch { continue; } }
-                    positions.Add(NormalizeFen(board.ToFen()));   // Startstellung der Linie zählt mit
+                    positions.Add(PositionKey(board.ToFen()));   // Startstellung der Linie zählt mit
                     if (WalkMoves(board, game.Moves, positions, maxPositions)) return true;
                 }
             }
@@ -418,11 +418,16 @@ public class RepertoireAnalyzeService
             catch { ok = false; }
             if (!ok) break;
             movesMade++;
-            positions.Add(NormalizeFen(board.ToFen()));
+            positions.Add(PositionKey(board.ToFen()));
         }
         for (int i = 0; i < movesMade; i++) board.Cancel();
         return full;
     }
+
+    /// <summary>Schlüssel des Stellungs-Sets: <see cref="RepertoireReach.Key"/> (Brett + Seite + Rochade). Bis 1.049.x stand hier
+    /// <see cref="NormalizeFen"/> MIT e.p.-Feld — Gera.Chess setzt es nach jedem Doppelschritt, also verfehlte eine Zugumstellung,
+    /// deren letzter Zug ein Doppelschritt ist (1.d4 e6 2.c4 d5 statt 1.d4 d5 2.c4 e6), das Repertoire (Erweiterung, Buchzüge).</summary>
+    internal static string PositionKey(string fen) => RepertoireReach.Key(fen);
 
     public static string NormalizeFen(string fen)
     {

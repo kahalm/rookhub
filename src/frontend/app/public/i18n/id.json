@@ -5848,7 +5848,6 @@
     "games": "{{games}} partai",
     "maxElo": "Elo hingga {{elo}}",
     "back": "Kembali ke pencarian",
-    "loadedSome": "Dimuat: {{loaded}} partai terbaru dari {{total}} di basis data (sejak {{since}}).",
     "loadedAll": "Semua {{total}} partai di basis data telah dimuat.",
     "loadAll": "Muat semua — maksimal {{max}}",
     "loadAllHint": "Ini bisa memakan waktu hingga setengah menit.",

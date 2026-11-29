@@ -5848,7 +5848,6 @@
     "games": "{{games}} partijen",
     "maxElo": "Elo tot {{elo}}",
     "back": "Terug naar het zoeken",
-    "loadedSome": "Geladen: de laatste {{loaded}} van {{total}} partijen in de database (sinds {{since}}).",
     "loadedAll": "Alle {{total}} partijen in de database zijn geladen.",
     "loadAll": "Alles laden — maximaal {{max}}",
     "loadAllHint": "Dit kan tot een halve minuut duren.",

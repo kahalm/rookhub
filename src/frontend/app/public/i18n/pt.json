@@ -5848,7 +5848,6 @@
     "games": "{{games}} partidas",
     "maxElo": "Elo até {{elo}}",
     "back": "Voltar à pesquisa",
-    "loadedSome": "Carregadas: as {{loaded}} mais recentes de {{total}} partidas na base de dados (desde {{since}}).",
     "loadedAll": "Todas as {{total}} partidas da base de dados estão carregadas.",
     "loadAll": "Carregar todas — no máximo {{max}}",
     "loadAllHint": "Isto pode demorar até meio minuto.",

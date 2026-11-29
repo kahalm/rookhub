@@ -336,10 +336,11 @@ public sealed class LeagueProfileStore
     /// <summary>
     /// Eröffnungsbaum eines Spielers (Knopf „Eröffnungsbaum anzeigen" auf der Spielerkarte, Wunsch 2026-09-28): alle
     /// seine Partien (fremde + Vereinspartien, mit <paramref name="filter"/> auch die Online-Partien seiner Konten) mit
-    /// <paramref name="color"/> („w"/„s"), die mit <paramref name="line"/> beginnen (Züge mit Leerzeichen, englische SAN);
+    /// <paramref name="color"/> („w"/„s"), die die STELLUNG nach <paramref name="line"/> erreichen — über welche Zugfolge auch
+    /// immer (<see cref="OpeningTreeCounter"/>, seit 1.050.0; vorher nur die, die mit <paramref name="line"/> beginnen);
     /// je nächstem Zug Anzahl, Punkte aus SEINER Sicht und das jüngste Jahr. Die Züge kommen aus dem Partietext (ohne Brett —
     /// bei 2000 Partien je Klick zählt die Zeit), bereinigt wie überall (<c>PgnParser.ExtractMainlineSans</c>); Online-Partien
-    /// über ihre gespeicherte Zeile, gesucht per Präfix in SQL. <c>null</c> = weder Karte noch Online-Konto.
+    /// über ihre gespeicherte Zeile (alle seiner Farbe, kein SQL-Präfix mehr). <c>null</c> = weder Karte noch Online-Konto.
     /// </summary>
     public async Task<JsonObject?> TreeAsync(string fide, string color, string? line, CancellationToken ct, TreeFilter? filter = null)
     {
@@ -352,19 +353,7 @@ public sealed class LeagueProfileStore
         var name = await NameAsync(fide, p?.Name, ct);
         var prefix = (line ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(TreeMaxPlies).ToList();
         var cutoff = filter.Years is { } y ? DateTime.UtcNow.AddYears(-y) : (DateTime?)null;
-        var stats = new Dictionary<string, (int N, double Pts, int Scored, string Last)>(StringComparer.Ordinal);
-        var order = new List<string>();
-        int total = 0, ended = 0, board = 0, online = 0;
-
-        void Count(IReadOnlyList<string> sans, double? pts, string year)
-        {
-            total++;
-            if (sans.Count == prefix.Count || prefix.Count >= TreeMaxPlies) { ended++; return; }
-            var next = sans[prefix.Count];
-            if (!stats.TryGetValue(next, out var st)) { order.Add(next); st = (0, 0, 0, ""); }
-            stats[next] = (st.N + 1, st.Pts + (pts ?? 0), st.Scored + (pts is null ? 0 : 1),
-                string.CompareOrdinal(year, st.Last) > 0 ? year : st.Last);
-        }
+        var games = new List<OpeningTreeCounter.Game>();
 
         if (filter.Board)
             foreach (var b in await BoardAsync(fide, p?.Games ?? new(), club, ct))
@@ -374,25 +363,16 @@ public sealed class LeagueProfileStore
                 if (g.Headers.TryGetValue("FEN", out var fen) && !string.IsNullOrWhiteSpace(fen)) continue;
                 var year = g.Headers.TryGetValue("Date", out var d) && d.Length >= 4 && d[..4].All(char.IsDigit) ? d[..4] : "";
                 if (cutoff is { } c && (year.Length == 0 || int.Parse(year) < c.Year)) continue;
-                var sans = b.Sans;
-                if (sans.Count < prefix.Count || !prefix.Select((m, k) => sans[k] == m).All(x => x)) continue;
-                board++;
-                Count(sans, LeagueProfileBuilder.Points(g, color), year);
+                games.Add(new(b.Sans, LeagueProfileBuilder.Points(g, color), year, false));
             }
 
         if (filter.Online && league)
         {
             var white = color == "w";
+            // ohne SQL-Präfix (bis 1.049.x): die Stellung kann über jede Zugfolge kommen
             var q = OnlineGames(_db, fide, filter, cutoff).Where(g => g.White == white);
-            if (prefix.Count > 0)
-            {
-                var pre = string.Join(' ', prefix);
-                var preSpace = pre + " ";
-                q = q.Where(g => g.Line == pre || g.Line.StartsWith(preSpace));
-            }
             foreach (var g in await q.Select(g => new { g.Line, g.Result, g.PlayedAt }).ToListAsync(ct))
             {
-                online++;
                 double? pts = g.Result switch
                 {
                     "1-0" => white ? 1 : 0,
@@ -400,22 +380,30 @@ public sealed class LeagueProfileStore
                     "1/2-1/2" => 0.5,
                     _ => null,
                 };
-                Count(g.Line.Split(' ', StringSplitOptions.RemoveEmptyEntries), pts, g.PlayedAt.Year.ToString(CultureInfo.InvariantCulture));
+                games.Add(new(g.Line.Split(' ', StringSplitOptions.RemoveEmptyEntries), pts,
+                    g.PlayedAt.Year.ToString(CultureInfo.InvariantCulture), true));
             }
         }
 
-        return new JsonObject
+        var o = new JsonObject { ["fide"] = fide, ["name"] = name, ["color"] = color, ["line"] = string.Join(' ', prefix) };
+        WriteTree(o, OpeningTreeCounter.Count(prefix, games, TreeMaxPlies));
+        return o;
+    }
+
+    /// <summary>Zählung des Baums in die Antwort (<c>total</c>, <c>ended</c>, <c>board</c>, <c>online</c>, <c>moves</c>) —
+    /// gemeinsam für LeagueHub und die Spielervorbereitung.</summary>
+    public static void WriteTree(JsonObject o, OpeningTreeCounter.Result r)
+    {
+        o["total"] = r.Total;
+        o["ended"] = r.Ended;
+        o["board"] = r.Board;
+        o["online"] = r.OnlineGames;
+        o["moves"] = new JsonArray(r.Moves.Select(m => (JsonNode)new JsonObject
         {
-            ["fide"] = fide, ["name"] = name, ["color"] = color, ["line"] = string.Join(' ', prefix),
-            ["total"] = total, ["ended"] = ended, ["board"] = board, ["online"] = online,
-            ["moves"] = new JsonArray(order.OrderByDescending(m => stats[m].N).ThenBy(m => order.IndexOf(m))
-                .Select(m => (JsonNode)new JsonObject
-                {
-                    ["san"] = m, ["n"] = stats[m].N,
-                    ["score"] = stats[m].Scored > 0 ? (int)Math.Round(100 * stats[m].Pts / stats[m].Scored, MidpointRounding.ToEven) : null,
-                    ["last"] = stats[m].Last.Length > 0 ? stats[m].Last : null,
-                }).ToArray()),
-        };
+            ["san"] = m.San, ["n"] = m.N,
+            ["score"] = m.Scored > 0 ? (int)Math.Round(100 * m.Pts / m.Scored, MidpointRounding.ToEven) : null,
+            ["last"] = m.Last.Length > 0 ? m.Last : null,
+        }).ToArray());
     }
 
     /// <summary>

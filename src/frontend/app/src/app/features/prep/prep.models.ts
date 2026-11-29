@@ -48,7 +48,7 @@ export interface PrepScope {
   loaded: number;
   /** Es gibt ältere, die nicht geladen sind. */
   limited: boolean;
-  /** Grenze dieser Anfrage: Vorgabe 500, mit `all` höchstens {@link max}. */
+  /** Grenze dieser Anfrage: seit 1.050.0 schon ohne `all` = {@link max} (bis 1.049.x 500). */
   limit: number;
   /** So viele lädt „alle laden" höchstens (Einstellung des Servers, Vorgabe 3 000). */
   max: number;

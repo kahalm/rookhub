@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LeagueApiService } from '@lh/core/league-api.service';
 import { PLAYER_CARD_API } from '@rh/shared/player-card/player-card-api';
@@ -42,7 +43,7 @@ export function loadCardStyles(doc: Document): void {
   // damit der Abschnitt „Online-Konten suchen“ die Absage einer (i)-Prüfung zeigen kann.
   providers: [PrepCardApi, { provide: PLAYER_CARD_API, useExisting: PrepCardApi },
     PrepLeagueApi, { provide: LeagueApiService, useExisting: PrepLeagueApi }],
-  imports: [RouterLink, TranslatePipe, MatButtonModule, MatCheckboxModule, MatTooltipModule, PlayerCardComponent, PrepAccountsComponent],
+  imports: [RouterLink, TranslatePipe, MatButtonModule, MatCheckboxModule, MatIconModule, MatTooltipModule, PlayerCardComponent, PrepAccountsComponent],
   styleUrl: './prep-player.component.scss',
   template: `
     <div class="prep prep-player">
@@ -50,15 +51,17 @@ export function loadCardStyles(doc: Document): void {
       @if (scope(); as s) {
         <!-- Ladestand als EINE leise Zeile statt eigenem Kasten (z1-rk-prep-vorlauf); „kann dauern" und der Zwillings-Hinweis
              stehen im Tooltip. -->
-        <section class="prep-scope" aria-live="polite">
-          <span class="scope-text">
-            @if (s.limited) {
-              {{ 'prep.loadedSome' | translate: { loaded: fmt(s.loaded), total: fmt(s.games), since: sinceText(s.since) } }}
-            } @else {
-              {{ 'prep.loadedAll' | translate: { total: fmt(s.games) } }}
-            }
-          </span>
-          @if (s.limited && !options().all) {
+        <section class="prep-scope" [class.partial]="s.limited" aria-live="polite">
+          @if (s.limited) {
+            <!-- 1.050.0: geladen wird schon in der Vorgabe alles bis zur Obergrenze; fehlt trotzdem etwas, steht es deutlich da
+                 (Warnfarbe + Symbol) — Karte, Baum und Trainingslinien rechnen dann nur mit den jüngsten. -->
+            <mat-icon class="scope-icon" aria-hidden="true">warning</mat-icon>
+            <span class="scope-text scope-partial">
+              {{ 'prep.loadedPartial' | translate: { loaded: fmt(s.loaded), total: fmt(s.games), since: sinceText(s.since) } }}</span>
+          } @else {
+            <span class="scope-text">{{ 'prep.loadedAll' | translate: { total: fmt(s.games) } }}</span>
+          }
+          @if (s.limited && !options().all && s.limit < s.max) {
             <button mat-button type="button" class="load-all" [disabled]="loading()" (click)="loadAll()"
                     [matTooltip]="'prep.loadAllHint' | translate" [attr.title]="'prep.loadAllHint' | translate">
               {{ 'prep.loadAll' | translate: { max: fmt(s.max) } }}</button>

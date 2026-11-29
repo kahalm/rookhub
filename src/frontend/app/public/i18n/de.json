@@ -6026,7 +6026,8 @@
       "noLines": "Für diese Farbe gibt es keine Linien.",
       "loadingLines": "Lade Trainingslinien …",
       "error": "Die Trainingslinien konnten nicht geladen werden.",
-      "thisOpponent": "diesen Gegner"
+      "thisOpponent": "diesen Gegner",
+      "partial": "Achtung: Gerechnet wird nur mit seinen jüngsten {{loaded}} von {{total}} Partien (seit {{since}}) — ältere fehlen auch im Trainings-Repertoire."
     },
     "recent": "Letzte Partien",
     "recentWhite": "Letzte Partien mit Weiß",
@@ -6238,7 +6239,6 @@
     "games": "{{games}} Partien",
     "maxElo": "Elo bis {{elo}}",
     "back": "Zurück zur Suche",
-    "loadedSome": "Geladen: die jüngsten {{loaded}} von {{total}} Partien im Bestand (seit {{since}}).",
     "loadedAll": "Alle {{total}} Partien im Bestand sind geladen.",
     "loadAll": "Alle laden — höchstens {{max}}",
     "loadAllHint": "Das kann bis zu einer halben Minute dauern.",
@@ -6288,7 +6288,8 @@
       "accountGone": "Dieses Konto gibt es nicht mehr.",
       "actionFailed": "Das hat gerade nicht geklappt — bitte noch einmal.",
       "after": "Übernommene Konten holt RookHub danach im Hintergrund ab (Partien der letzten fünf Jahre); im Eröffnungsbaum sind sie dann unter „Brett + online“ wählbar."
-    }
+    },
+    "loadedPartial": "Nur die jüngsten {{loaded}} von {{total}} Partien im Bestand sind geladen (seit {{since}}) — ältere fehlen in Karte, Eröffnungsbaum und Trainingslinien."
   },
   "markPosition": {
     "mark": "Als besonders interessante Stellung markieren (+)",

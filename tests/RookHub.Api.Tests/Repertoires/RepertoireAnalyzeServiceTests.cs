@@ -139,6 +139,35 @@ public class RepertoireAnalyzeServiceTests : IDisposable
         Assert.Equal(2, result.InRepertoire.Count);
     }
 
+    /// <summary>1.d4 d5 2.c4 e6 3.Nf3 Nf6 4.g3 im Repertoire, gespielt 1.d4 d5 2.Nf3 Nf6 3.c4 e6 4.g3 — dieselbe Stellung
+    /// über eine andere Zugfolge (29.11.: „nur die Stellung zählt"). Und 1.d4 e6 2.c4 d5: dieselbe Stellung wie 1.d4 d5 2.c4
+    /// e6, endet aber mit einem Doppelschritt — das e.p.-Feld zählt nicht mit.</summary>
+    [Fact]
+    public async Task Analyze_Transposition_OnlyThePositionCounts()
+    {
+        var userId = await SeedUserWithOpeningAsync("[Event \"x\"]\n\n1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 Be7 *");
+        var result = await _analyze.AnalyzeAsync(userId, new AnalyzeGameRequestDto
+        {
+            Moves = new() { "d4", "d5", "Nf3", "Nf6", "c4", "e6", "g3", "Be7" },
+        });
+        Assert.Equal(-1, result.Deviation);
+        Assert.Equal(new[] { 0, 1, 5, 6, 7 }, result.InRepertoire);
+        Assert.Equal(new[] { 2, 3, 4 }, result.Gaps);
+
+        var ep = await _analyze.AnalyzeAsync(userId, new AnalyzeGameRequestDto { Moves = new() { "d4", "e6", "c4", "d5", "Nf3" } });
+        Assert.Equal(-1, ep.Deviation);
+        Assert.Equal(new[] { 0, 3, 4 }, ep.InRepertoire);
+        Assert.Equal(new[] { 1, 2 }, ep.Gaps);
+    }
+
+    [Fact]
+    public async Task Buchzuege_ZugumstellungMitDoppelschritt_zaehlt()
+    {
+        var userId = await SeedUserWithOpeningAsync("[Event \"x\"]\n\n1. d4 d5 2. c4 e6 3. Nf3 Nf6 4. g3 *");
+        var book = await _analyze.BookPliesAsync(userId, FensAfter("d4", "e6", "c4", "d5", "Nf3", "Nf6", "g3", "Bb4+"));
+        Assert.Equal(new[] { 0, 3, 4, 5, 6 }, book);
+    }
+
     [Fact]
     public async Task UploadInvalidatesCache()
     {

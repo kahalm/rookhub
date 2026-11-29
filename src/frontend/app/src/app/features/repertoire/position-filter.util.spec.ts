@@ -1,5 +1,5 @@
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
-import { commonStartFen, findPositionInGames, formatSansWithNumbers, normalizeFen } from './position-filter.util';
+import { commonStartFen, findPositionInGames, formatSansWithNumbers, mergeServerMatches, normalizeFen } from './position-filter.util';
 import { applyUserMove, legalDests } from '../../shared/pgn-viewer/board-moves.util';
 
 describe('position-filter.util', () => {
@@ -102,5 +102,24 @@ describe('board-moves.util', () => {
 
   it('applyUserMove gibt bei illegalem Zug null zurück', () => {
     expect(applyUserMove(START, 'e2', 'e5')).toBeNull();
+  });
+});
+
+describe('mergeServerMatches', () => {
+  it('nimmt nur Linien dieses Repertoires dazu, Variantentreffer ohne Sprung, lokale Plies bleiben', () => {
+    const local = { gameIndices: new Set([0]), plyByGame: new Map([[0, 4]]) };
+    const res = { repertoires: [
+      { repertoireId: 3, repertoireName: 'a', kind: 'Opening', shared: false, lines: [
+        { chapter: '', lineName: '', gameIndex: 0, ply: 6 }, { chapter: '', lineName: '', gameIndex: 2, ply: -1 },
+        { chapter: '', lineName: '', gameIndex: 3, ply: 5 }, { chapter: '', lineName: '', gameIndex: 9, ply: 1 }] },
+      { repertoireId: 4, repertoireName: 'b', kind: 'Opening', shared: false, lines: [{ chapter: '', lineName: '', gameIndex: 1, ply: 1 }] },
+    ] };
+    const r = mergeServerMatches(local, res, 3, 5);
+    expect([...r.gameIndices].sort()).toEqual([0, 2, 3]);
+    expect(r.plyByGame.get(0)).toBe(4);
+    expect(r.plyByGame.has(2)).toBeFalse();
+    expect(r.plyByGame.get(3)).toBe(5);
+    expect(local.gameIndices.size).toBe(1);                       // Eingabe unverändert
+    expect(mergeServerMatches(local, null, 3, 5).gameIndices.size).toBe(1);
   });
 });

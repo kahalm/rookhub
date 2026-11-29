@@ -577,6 +577,32 @@ describe('RepertoireDetailComponent Stellungsfilter ab FEN', () => {
     expect(comp.boardFen).toBe(FEN);
   });
 
+  it('Stellung nur in einer Variante bzw. per Zugumstellung: die Server-Suche ergänzt die Linie (1.050.0)', async () => {
+    const comp = await make('[Event "Rep"]\n[Result "*"]\n\n1. d4 d5 2. c4 e6 *\n\n'
+      + '[Event "Rep"]\n[Result "*"]\n\n1. d4 Nf6 2. c4 e6 (2... d5 3. Nf3) 3. Nc3 *\n');
+    comp.id = 7;
+    const http = TestBed.inject(HttpTestingController);
+    comp.onFilterMove({ san: 'd4', from: 'd2', to: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' } as any);
+    http.expectOne('/api/repertoires/position-lookup').flush({ repertoires: [] });
+    comp.onFilterMove({ san: 'd5', from: 'd7', to: 'd5', fen: 'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2' } as any);
+    expect(comp.visibleLines.length).toBe(1);                       // lokal nur die Hauptlinie der ersten Partie
+    const req = http.expectOne('/api/repertoires/position-lookup');
+    expect(req.request.body.fen).toContain('3p4/3P4');
+    req.flush({ repertoires: [
+      { repertoireId: 99, repertoireName: 'x', kind: 'Opening', shared: false, lines: [{ chapter: '', lineName: '', gameIndex: 1, ply: -1 }] },
+      { repertoireId: 7, repertoireName: 'Rep', kind: 'Opening', shared: false, lines: [
+        { chapter: '', lineName: '', gameIndex: 0, ply: 2 }, { chapter: '', lineName: '', gameIndex: 1, ply: -1 }] },
+    ] });
+    expect(comp.visibleLines.map(l => l.gameIndex)).toEqual([0, 1]);
+    // eine neue Stellung bestellt die laufende Suche ab
+    comp.undoFilterMove();
+    const stale = http.expectOne('/api/repertoires/position-lookup');
+    comp.resetFilter();
+    expect(stale.cancelled).toBeTrue();
+    expect(comp.filterStack.length).toBe(0);
+    http.verify();
+  });
+
   it('normales Repertoire bleibt bei der Grundstellung', async () => {
     const comp = await make('[Event "Rep"]\n[Result "*"]\n\n1. e4 e5 *\n');
     expect(comp.filterBoardActive).toBeTrue();

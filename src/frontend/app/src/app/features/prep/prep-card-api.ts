@@ -33,6 +33,12 @@ export class PrepCardApi implements PlayerCardApi {
   readonly scope = signal<PrepScope | null>(null);
   readonly accountsEditable = false;
 
+  /** Nur die jüngsten Partien geladen (mehr im Bestand als die Obergrenze) — für den Hinweis der Trainingslinien. */
+  partialScope(): { loaded: number; total: number; since: string | null } | null {
+    const s = this.scope();
+    return s?.limited ? { loaded: s.loaded, total: s.games, since: s.since ?? null } : null;
+  }
+
   /** Unsichere Konten nur für Verwalter — der Server prüft es ebenso. */
   unsureAllowed(): boolean {
     return this.auth.has('prep.manage');

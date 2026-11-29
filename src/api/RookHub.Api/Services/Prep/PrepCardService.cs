@@ -21,8 +21,10 @@ namespace RookHub.Api.Services.Prep;
 /// 1,4 s Grundkosten plus 2–5 ms je Partie, 500 Partien 1,6–2,5 s, 1000 3,8–6 s, 4000 21 s, 8898 56 s (und warm noch
 /// 27 s, weil 128 MB sie nicht fassen). Über die API kalt: Karte mit 500 Partien 1,1–4,4 s, „alle“ 1977 Partien 16 s,
 /// 5000 Partien 38 s — bei der beobachteten Streuung zu nah an den 60 s von nginx. Ein größerer Puffer macht nur das
-/// WIEDERHOLTE Laden schneller, nicht das erste. Vorgabe sind deshalb die jüngsten <see cref="DefaultLimit"/>, <c>all</c>
-/// lädt bis <see cref="DefaultMax"/>. Liga-Partien zählen bei einer Grenze nur ab dem Datum der ältesten geladenen
+/// WIEDERHOLTE Laden schneller, nicht das erste. Seit 1.050.0 (Wunsch 29.11.: „Alle laden soll die Vorgabe sein"; Prod hat
+/// inzwischen 4 GB Puffer — gemessen 29.11. per SQL kalt 1,1–1,9 s für ~1500 Partien, 3,4–7,7 s für 3000, warm 0,3–0,9 s)
+/// lädt schon die Vorgabe bis <see cref="DefaultMax"/> (<see cref="DefaultLimit"/> = <see cref="DefaultMax"/>); <c>all</c>
+/// wirkt nur noch, wenn <see cref="LimitKey"/> kleiner eingestellt ist. Liga-Partien zählen bei einer Grenze nur ab dem Datum der ältesten geladenen
 /// Bestandspartie — ältere wären meist Dubletten von nicht geladenen.</para>
 ///
 /// <para><b>Speicher.</b> Was eine Karte lädt, bleibt <see cref="CacheFor"/> im Speicher (keine eigene Tabelle): Profil,
@@ -38,10 +40,11 @@ namespace RookHub.Api.Services.Prep;
 public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueService league, int limit = PrepCardService.DefaultLimit,
     int max = PrepCardService.DefaultMax)
 {
-    /// <summary>So viele jüngste Bestandspartien lädt eine Karte ohne <c>all</c> (kalt ~2 s); einstellbar über <see cref="LimitKey"/>.</summary>
-    public const int DefaultLimit = 500;
+    /// <summary>So viele jüngste Bestandspartien lädt eine Karte ohne <c>all</c> — seit 1.050.0 so viele wie mit <c>all</c>
+    /// (bis 1.049.x 500); einstellbar über <see cref="LimitKey"/>, kleiner nur, wenn das Laden zu lange dauert.</summary>
+    public const int DefaultLimit = DefaultMax;
     public const string LimitKey = "Prep:CardLimit";
-    /// <summary>Höchstens so viele lädt <c>all</c> (kalt ~25 s); einstellbar über <see cref="MaxKey"/>.</summary>
+    /// <summary>Höchstens so viele lädt <c>all</c> (kalt 3–8 s bei 4 GB Puffer, gemessen 29.11.); einstellbar über <see cref="MaxKey"/>.</summary>
     public const int DefaultMax = 3000;
     public const string MaxKey = "Prep:CardMax";
 
@@ -295,17 +298,11 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
         !filter.Board ? [] : l.Games.Where(g => !g.OwnStart && (cutoff is not { } c || (g.PlayedOn is { } d && d / 10000 >= c.Year)));
 
     private async Task<List<(string Line, string Result, bool White, DateTime PlayedAt)>> OnlineAsync(Loaded l,
-        LeagueProfileStore.TreeFilter filter, DateTime? cutoff, bool? white, CancellationToken ct, string? prefix = null)
+        LeagueProfileStore.TreeFilter filter, DateTime? cutoff, bool? white, CancellationToken ct)
     {
         if (!filter.Online || l.Player.FideId is not { } fide) return [];
         var q = LeagueProfileStore.OnlineGames(db, fide, filter, cutoff);
         if (white is { } w) q = q.Where(g => g.White == w);
-        if (!string.IsNullOrEmpty(prefix))
-        {
-            // wie der Baum der Liga: die Zugfolge schon in SQL, nicht jede Online-Partie in den Speicher
-            var preSpace = prefix + " ";
-            q = q.Where(g => g.Line == prefix || g.Line.StartsWith(preSpace));
-        }
         return (await q.Select(g => new { g.Line, g.Result, g.White, g.PlayedAt }).ToListAsync(ct))
             .Select(g => (g.Line, g.Result, g.White, g.PlayedAt)).ToList();
     }
@@ -389,58 +386,29 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
         return o;
     }
 
-    /// <summary>Eröffnungsbaum ab <paramref name="line"/> — Form und Zählung wie <see cref="LeagueProfileStore.TreeAsync"/>.</summary>
+    /// <summary>Eröffnungsbaum an der Stellung nach <paramref name="line"/> — Form wie <see cref="LeagueProfileStore.TreeAsync"/>,
+    /// gezählt je Stellung über <see cref="OpeningTreeCounter"/> (Zugumstellungen inklusive, 1.050.0).</summary>
     public async Task<JsonObject> TreeAsync(Loaded l, string color, string? line, LeagueProfileStore.TreeFilter filter, CancellationToken ct)
     {
         color = color is "s" or "b" ? "s" : "w";
         var cutoff = Cutoff(filter);
         var prefix = (line ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(LeagueProfileStore.TreeMaxPlies).ToList();
         var pre = string.Join(' ', prefix);
-        var stats = new Dictionary<string, (int N, double Pts, int Scored, string Last)>(StringComparer.Ordinal);
-        var order = new List<string>();
-        int total = 0, ended = 0, board = 0, online = 0;
-
-        void Count(string moves, double? pts, string year)
-        {
-            total++;
-            var rest = pre.Length == 0 ? moves : moves.Length == pre.Length ? "" : moves[(pre.Length + 1)..];
-            if (rest.Length == 0 || prefix.Count >= LeagueProfileStore.TreeMaxPlies) { ended++; return; }
-            var sp = rest.IndexOf(' ');
-            var next = sp < 0 ? rest : rest[..sp];
-            if (!stats.TryGetValue(next, out var st)) { order.Add(next); st = (0, 0, 0, ""); }
-            stats[next] = (st.N + 1, st.Pts + (pts ?? 0), st.Scored + (pts is null ? 0 : 1),
-                string.CompareOrdinal(year, st.Last) > 0 ? year : st.Last);
-        }
-        bool Starts(string moves) => pre.Length == 0 || moves == pre || moves.StartsWith(pre + " ", StringComparison.Ordinal);
-
+        var games = new List<OpeningTreeCounter.Game>();
         foreach (var g in Board(l, filter, cutoff))
-        {
-            if (g.Color != color || !Starts(g.Moves)) continue;
-            board++;
-            Count(g.Moves, Points(g.Result, color), g.Year);
-        }
-        foreach (var g in await OnlineAsync(l, filter, cutoff, color == "w", ct, pre))
-        {
-            if (!Starts(g.Line)) continue;
-            online++;
-            Count(g.Line, OnlinePoints(g.Result, g.White), g.PlayedAt.Year.ToString(CultureInfo.InvariantCulture));
-        }
+            if (g.Color == color)
+                games.Add(new(g.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries), Points(g.Result, color), g.Year, false));
+        // Online-Partien ohne SQL-Präfix: die Stellung kann über jede Zugfolge kommen
+        foreach (var g in await OnlineAsync(l, filter, cutoff, color == "w", ct))
+            games.Add(new(g.Line.Split(' ', StringSplitOptions.RemoveEmptyEntries), OnlinePoints(g.Result, g.White),
+                g.PlayedAt.Year.ToString(CultureInfo.InvariantCulture), true));
+        var r = OpeningTreeCounter.Count(prefix, games, LeagueProfileStore.TreeMaxPlies);
 
         var o = new JsonObject();
         Head(o, l);
         o["color"] = color;
         o["line"] = pre;
-        o["total"] = total;
-        o["ended"] = ended;
-        o["board"] = board;
-        o["online"] = online;
-        o["moves"] = new JsonArray(order.OrderByDescending(m => stats[m].N).ThenBy(m => order.IndexOf(m))
-            .Select(m => (JsonNode)new JsonObject
-            {
-                ["san"] = m, ["n"] = stats[m].N,
-                ["score"] = stats[m].Scored > 0 ? (int)Math.Round(100 * stats[m].Pts / stats[m].Scored, MidpointRounding.ToEven) : null,
-                ["last"] = stats[m].Last.Length > 0 ? stats[m].Last : null,
-            }).ToArray());
+        LeagueProfileStore.WriteTree(o, r);
         Scope(o, l);
         return o;
     }

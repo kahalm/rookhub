@@ -31,7 +31,7 @@ import { CreateSubsetDialogComponent, CreateSubsetDialogData, CreateSubsetDialog
 import { chaptersOf, subsetPgn } from './repertoire-subset.util';
 import { MoveTreeService } from './move-tree.service';
 import { exceedsSyncLimits } from '../../shared/pgn-viewer/pgn-parser';
-import { commonStartFen, findPositionInGames, formatSansWithNumbers, normalizeFen } from './position-filter.util';
+import { commonStartFen, findPositionInGames, formatSansWithNumbers, mergeServerMatches, normalizeFen } from './position-filter.util';
 import { RepertoireDetail } from '../../core/models';
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
@@ -628,12 +628,29 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     if (root == null || this.filterRootFen == null || normalizeFen(root) !== normalizeFen(this.filterRootFen)) this.filterStack = [];
     this.filterRootFen = root;
     if (!this.filterStack.length) {
+      this.filterLookup?.unsubscribe();
       this.filteredLines = [];
       this.filterPlyByGame = new Map();
       return;
     }
     const fen = this.filterStack[this.filterStack.length - 1].fen;
     const res = findPositionInGames(this.viewerService.games, fen);
+    this.applyFilterResult(res);
+    // Varianten kennt nur der Server-Index: dessen Treffer kommen dazu, sobald er antwortet (offline bleibt es beim lokalen)
+    this.filterLookup?.unsubscribe();
+    this.filterLookup = this.repertoireService.lookupPosition(fen).subscribe({
+      next: server => {
+        if (this.filterStack[this.filterStack.length - 1]?.fen !== fen) return;   // überholt
+        this.applyFilterResult(mergeServerMatches(res, server, this.id, this.viewerService.games.length));
+        this.cdr.markForCheck();
+      },
+      error: () => { /* ohne Server: die Hauptlinien-Treffer bleiben */ },
+    });
+  }
+
+  private filterLookup: Subscription | null = null;
+
+  private applyFilterResult(res: { gameIndices: Set<number>; plyByGame: Map<number, number> }): void {
     this.filterPlyByGame = res.plyByGame;
     this.filteredLines = this.viewerService.lines.filter(l => res.gameIndices.has(l.gameIndex));
   }
