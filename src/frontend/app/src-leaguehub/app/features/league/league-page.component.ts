@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '@rh/core/auth.service';
 import { readJson, writeJson, localStore, sessionStore } from '@rh/core/local-json-store';
@@ -33,7 +33,7 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
   selector: 'lh-league-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FixtureViewComponent, AccessGateComponent, RoundLineupsComponent, NgTemplateOutlet],
+  imports: [FixtureViewComponent, AccessGateComponent, RoundLineupsComponent, NgTemplateOutlet, RouterLink],
   template: `
     @if (!allowed) {
       <lh-access-gate text="LeagueHub sehen Admins und die Vereinsgruppen der teilnehmenden Vereine." />
@@ -122,6 +122,8 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
                   stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16M9 4v16"/></svg>
                 {{ showLineups() ? 'Aufstellungen ausblenden' : 'Alle Aufstellungen der Runde ' + round() }}
               </button>
+              <!-- Saisonbericht der Liga (1.048.0) — die Seite wählt die eigene Mannschaft selbst -->
+              <a class="btn-link report-link" routerLink="/bericht" [queryParams]="{ liga: tnr() }">Saisonbericht</a>
             </div>
           }
           <span class="update-msg" [class.err]="updateErr()" role="status" aria-live="polite">{{ updateMsg() }}</span>

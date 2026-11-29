@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChildren } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
+import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '@rh/core/auth.service';
 import { ClubOverview, GameMarkers, LineupBoard, LineupMatch, LineupsApiService, points } from '../../core/lineups';
@@ -46,13 +47,14 @@ function storedNewestFirst(): boolean {
   selector: 'lh-club-overview-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BoardGameComponent, AccessGateComponent, GameBadgesComponent],
+  imports: [BoardGameComponent, AccessGateComponent, GameBadgesComponent, RouterLink],
   template: `
     @if (!allowed) {
       <lh-access-gate text="Die Vereinsübersicht sehen Admins und die Vereinsgruppen der teilnehmenden Vereine." />
     } @else {
       <section class="ov-head">
         <h1>Übersicht@if (data()?.season; as s) { <span class="muted">{{ s }}</span>}</h1>
+        <a class="ov-report" routerLink="/bericht">Saisonbericht</a>
         <label class="ov-filter"><input type="checkbox" [checked]="onlyMarked()" (change)="onlyMarked.set(!onlyMarked())" />
           Nur Partien mit + oder !!@if (markedTotal()) { ({{ markedTotal() }})}</label>
         <label class="ov-filter"><input type="checkbox" [checked]="newestFirst()" (change)="setNewestFirst(!newestFirst())" />
@@ -124,6 +126,7 @@ function storedNewestFirst(): boolean {
     .ov-head h1 { margin: 0; }
     .ov-head h1 .muted { font-size: 0.6em; margin-left: 8px; }
     .ov-head .ov-filter:first-of-type { margin-left: auto; }
+    .ov-report { font-size: 15px; display: inline-flex; align-items: center; min-height: 44px; }
     .ov-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
     .ov-league { margin: 0 0 18px; }
     .ov-league-body { display: grid; gap: 10px; }

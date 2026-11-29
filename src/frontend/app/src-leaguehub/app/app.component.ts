@@ -78,6 +78,7 @@ const MID_PAGES = /^\/(?:verein(?:\/neu)?|vereine|konten|uebertragungen|s\/[^/?#
             <a routerLink="/" routerLinkActive="on" [routerLinkActiveOptions]="exactPath">Prognosen</a>
             <a routerLink="/verein" routerLinkActive="on" [routerLinkActiveOptions]="exactPath">Vereinspartien</a>
             <a routerLink="/verein/uebersicht" routerLinkActive="on">Übersicht</a>
+            <a routerLink="/bericht" routerLinkActive="on">Saisonbericht</a>
           }
           @if (nav().contribute) { <a routerLink="/verein/neu" routerLinkActive="on">Partien hinzufügen</a> }
           @if (nav().manage) {

@@ -263,6 +263,10 @@ public sealed class LeagueProvisionalPairing(AppDbContext db)
         return result;
     }
 
+    /// <summary>Hängt die Partie an dem Brett, das ihre Übertragung nennt (<see cref="LeagueClubGame.SourceRound"/> „Runde.Brett")?</summary>
+    internal static bool AtBroadcastBoard(LeagueClubGame c) =>
+        LeagueBroadcastPairing.ParseRound(c.SourceRound) is { Board: { } b } r && r.Round == c.LeagueRound && b == c.LeagueBoard;
+
     // ── nach dem Speichern: alle vorläufigen einer Begegnung gemeinsam neu verteilen ─────────────────────────
 
     /// <summary>
@@ -293,8 +297,10 @@ public sealed class LeagueProvisionalPairing(AppDbContext db)
         {
             var boards = open.Where(o => Key(o.G) == m).ToList();
             var here = ctx.Placed.Where(p => MatchKeyOf(p.C) == m).ToList();
-            var mov = here.Where(p => p.C.LeaguePairingProvisional).ToList();
-            var fix = here.Where(p => !p.C.LeaguePairingProvisional).Select(p => (p.Info, p.C.LeagueBoard!.Value)).ToList();
+            // Eine übertragene Partie am Brett ihrer Übertragung („4.6", 1.048.0) steht fest wie eine bestätigte — die Übertragung
+            // kennt das Brett, die Schätzung nicht.
+            var mov = here.Where(p => p.C.LeaguePairingProvisional && !AtBroadcastBoard(p.C)).ToList();
+            var fix = here.Where(p => !p.C.LeaguePairingProvisional || AtBroadcastBoard(p.C)).Select(p => (p.Info, p.C.LeagueBoard!.Value)).ToList();
             if (mov.Count == 0 || boards.Count == 0) continue;
             var placed = Place(ctx, club, boards, mov.Select(p => p.Info).ToList(), fix);
             foreach (var (i, (id, board, _)) in placed)

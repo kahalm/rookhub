@@ -1,0 +1,179 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { AuthService } from '@rh/core/auth.service';
+import { HandoffService } from '@rh/core/handoff.service';
+import { ReportTaskComponent } from './report-task.component';
+import { SeasonReportPageComponent } from './season-report-page.component';
+import { ReportOptions, SeasonReport, SeasonReportApiService, TaskItem, lineText, moveText, pts } from './season-report.models';
+
+// Erfundene Mannschaften und Spieler.
+const OPTIONS: ReportOptions = { leagues: [{ tnr: 4711, name: '1. Bundesliga', season: '2026/27', level: 1, teams: ['SK Testdorf'], rounds: 11, played: 2 }],
+  defaultTnr: 4711, defaultTeam: 'SK Testdorf' };
+
+const TASK: TaskItem = {
+  key: '77:3', clubGameId: 77, round: 1, board: 2, opponent: 'Brunner, Bert', ply: 3,
+  fen: 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2', playedSan: 'd6', playedUci: 'd7d6', bestSan: 'Nc6', bestUci: 'b8c6',
+  bestLine: ['Nc6', 'd4', 'cxd4'], refutation: ['d4'], accepted: ['b8c6', 'e7e6'], class: 'blunder', evalBefore: '0.00', evalAfter: '-5.00', loss: 39,
+};
+
+function report(extra: Partial<SeasonReport> = {}): SeasonReport {
+  return {
+    tnr: 4711, league: '1. Bundesliga', season: '2026/27', team: 'SK Testdorf', club: 'SK Testdorf', rounds: 11, played: 2, upTo: null,
+    standings: [
+      { rank: 1, team: 'Bergheim', played: 2, won: 2, drawn: 0, lost: 0, matchPoints: 4, boardPoints: 8, own: false, provisional: false },
+      { rank: 2, team: 'SK Testdorf', played: 2, won: 0, drawn: 1, lost: 1, matchPoints: 1, boardPoints: 5.5, own: true, provisional: true },
+    ],
+    standingsComplete: true,
+    matches: [{ round: 1, date: '2026-11-25', opponent: 'Bergheim', home: true, ownPoints: 2.5, oppPoints: 3.5, provisional: false, boards: [
+      { number: 1, ownPlayer: 'Ackermann, Anna', ownFide: '1', ownElo: 2400, oppPlayer: 'Brunner, Bert', oppFide: '2', oppElo: 2500, ownWhite: true,
+        ownScore: 0.5, resultSource: 'official', forfeit: false, clubGameId: 77, link: 'ok', summary: 'done', hasAnalysis: true, accuracy: 88,
+        pgn: '1. e4 c5 1/2-1/2', plies: 2 },
+      { number: 2, ownPlayer: 'Clauss, Carl', ownFide: '3', ownElo: 2300, oppPlayer: 'Dorn, Dora', oppFide: '4', oppElo: 2350, ownWhite: false,
+        ownScore: 0, resultSource: 'official', forfeit: false, clubGameId: 78, link: 'ok', summary: 'none', hasAnalysis: true, accuracy: 70,
+        pgn: '1. d4 d5 1-0', plies: 2 },
+    ] }],
+    players: [{ key: '1', name: 'Ackermann, Anna', fide: '1', elo: 2400, games: 2, points: 1.5, percent: 75, avgOpp: 2500, performance: 2693,
+      expected: 0.72, diff: 0.78, white: { games: 1, points: 0.5 }, black: { games: 1, points: 1 }, boards: [1], accuracy: 88, forfeits: 0, list: [] }],
+    moments: [{ key: '78:3', kind: 'error', clubGameId: 78, round: 1, board: 2, player: 'Clauss, Carl', opponent: 'Bergheim', oppPlayer: 'Dorn, Dora',
+      ownWhite: false, ownScore: 0, ply: 3, fen: TASK.fen, playedSan: 'd6', bestSan: 'Nc6', bestLine: [], refutation: [], evalBefore: '0.00',
+      evalAfter: '-5.00', winBefore: 50, winAfter: 10 }],
+    tasks: [{ playerKey: '3', player: 'Clauss, Carl', items: [TASK] }],
+    openings: [], outlook: [{ round: 6, date: '2027-03-10', opponent: 'Seewinkel', home: true, oppRank: 4, oppMatchPoints: 6,
+      boards: [{ board: 1, oppWhite: false, candidates: [{ name: 'Fink, Franz', fide: '9', elo: 2450, probability: 0.8, profileGames: 300, lines: [],
+        vsE4: [{ moves: '1.e4 c5 2.Nf3 d6', games: 40, score: 55 }], vsD4: [] }] }] }],
+    gaps: [{ kind: 'unlinked', round: 1, board: 2, clubGameId: 78, text: 'Partie 78 ist Runde 1, Brett 2, aber keinem Brett zugeordnet.' }],
+    texts: { internal: { intro: 'Ein **harter** Start.', players: { '1': { text: 'Stark am ersten Brett.' } } }, public: { intro: 'Erzählt.' }, maxims: {} },
+    generated: '2026-11-29T12:00:00Z',
+    ...extra,
+  };
+}
+
+describe('SeasonReportPageComponent', () => {
+  let fixture: ComponentFixture<SeasonReportPageComponent>;
+  let api: jasmine.SpyObj<SeasonReportApiService>;
+  let handoff: jasmine.SpyObj<HandoffService>;
+
+  async function create(r = report(), opts = OPTIONS): Promise<HTMLElement> {
+    api = jasmine.createSpyObj<SeasonReportApiService>('SeasonReportApiService', ['options', 'report', 'saveTexts', 'deleteTexts']);
+    api.options.and.resolveTo(opts);
+    api.report.and.resolveTo(r);
+    handoff = jasmine.createSpyObj<HandoffService>('HandoffService', ['jumpToRookHub']);
+    handoff.jumpToRookHub.and.resolveTo();
+    TestBed.configureTestingModule({ imports: [SeasonReportPageComponent], providers: [
+      { provide: SeasonReportApiService, useValue: api }, { provide: HandoffService, useValue: handoff },
+      { provide: AuthService, useValue: { has: () => true, isLoggedIn: true, isAdmin: false } },
+      provideRouter([]), provideTranslateService({ fallbackLang: 'de' })] });
+    fixture = TestBed.createComponent(SeasonReportPageComponent);
+    (fixture.componentInstance as unknown as { rookHub: string }).rookHub = 'https://rookhub.example';
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('lädt die Vorgabe-Liga und zeigt Tabelle, Partien, Bilanz, Momente, Aufgaben, Ausblick und Lücken (intern)', async () => {
+    const el = await create();
+    expect(api.report).toHaveBeenCalledWith(4711, 'SK Testdorf', null);
+    expect(el.querySelector('.sr-sub')?.textContent).toContain('nach Runde 2 von 11');
+    expect(el.querySelector('.sr-table tr.own')?.textContent).toContain('(vorläufig)');
+    expect(el.textContent).toContain('Ein harter Start.');
+    expect(el.querySelector('lh-report-text .b')?.textContent).toBe('harter');
+    expect(el.querySelectorAll('.sr-board').length).toBe(2);
+    expect(el.textContent).toContain('2 Partien in der Vereins-Datenbank, 1 mit Zusammenfassung.');
+    expect(el.textContent).toContain('Entscheidender Fehler');
+    expect(el.textContent).toContain('Gespielt: 2…d6 (0.00 → -5.00). Besser war 2…Sc6.');
+    expect(el.querySelector('lh-report-task')).not.toBeNull();
+    expect(el.textContent).toContain('Stark am ersten Brett.');
+    expect(el.textContent).toContain('Fink, Franz');
+    expect(el.textContent).toContain('1.e4 c5 2.Sf3 d6');
+    expect(el.querySelector('.sr-gaps')?.textContent).toContain('Partie 78');
+  });
+
+  it('jede Partie: Analyse ohne Engine mit PGN, Zusammenfassung nur wenn fertig — sonst ausgegraut', async () => {
+    const el = await create();
+    const boards = el.querySelectorAll('.sr-board');
+    const first = Array.from(boards[0].querySelectorAll('button')).map(b => b.textContent?.trim());
+    expect(first).toEqual(['Analyse ohne Engine', 'Zusammenfassung']);
+    expect(boards[1].querySelector('.sr-nosum')?.textContent).toContain('noch nicht da');
+    (boards[0].querySelector('button') as HTMLButtonElement).click();
+    const path = handoff.jumpToRookHub.calls.mostRecent().args[0] as string;
+    expect(path).toContain('analysis?blind=1');
+    expect(path).toContain(`game=${encodeURIComponent('/club-games/77')}`);
+    expect(decodeURIComponent(path.split('pgn=')[1])).toBe('1. e4 c5 1/2-1/2');
+    (boards[0].querySelectorAll('button')[1] as HTMLButtonElement).click();
+    expect(handoff.jumpToRookHub.calls.mostRecent().args[0]).toBe('club-games/77/summary');
+  });
+
+  it('öffentliche Fassung: eigener Text, keine Aufgaben, keine Vorbereitung, keine Lücken, keine Erwartung', async () => {
+    const el = await create();
+    (Array.from(el.querySelectorAll('.sr-edition button')).find(b => b.textContent?.includes('Öffentlich')) as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el.textContent).toContain('Erzählt.');
+    expect(el.textContent).not.toContain('Ein harter Start.');
+    expect(el.querySelector('lh-report-task')).toBeNull();
+    expect(el.textContent).not.toContain('Fink, Franz');
+    expect(el.querySelector('.sr-gaps')).toBeNull();
+    expect(el.textContent).not.toContain('± Erw.');
+    expect(el.textContent).not.toContain('Stark am ersten Brett.');
+    expect(el.textContent).not.toContain('Entscheidender Fehler');
+    expect(el.textContent).toContain('Wendepunkt');
+  });
+
+  it('ohne Liga mit eigener Mannschaft: Hinweis statt Bericht', async () => {
+    const el = await create(report(), { leagues: [], defaultTnr: null, defaultTeam: null });
+    expect(el.textContent).toContain('Noch keine Liga mit einer Mannschaft des Vereins.');
+    expect(api.report).not.toHaveBeenCalled();
+  });
+
+  it('am Handy (390 px) läuft die Seite nicht waagerecht über', async () => {
+    const el = await create();
+    el.style.display = 'block';
+    el.style.width = '390px';
+    await fixture.whenStable();
+    expect(el.scrollWidth).toBeLessThanOrEqual(390);
+  });
+});
+
+describe('ReportTaskComponent', () => {
+  async function create(): Promise<{ el: HTMLElement; c: ReportTaskComponent; fx: ComponentFixture<ReportTaskComponent> }> {
+    TestBed.configureTestingModule({ imports: [ReportTaskComponent] });
+    const fx = TestBed.createComponent(ReportTaskComponent);
+    fx.componentRef.setInput('task', TASK);
+    fx.componentRef.setInput('text', { hint: 'Entwickeln!', explanation: 'Nach **d6** fehlt …' });
+    fx.componentRef.setInput('maxim', 'Ungedeckte Figuren fallen');
+    fx.autoDetectChanges();
+    await fx.whenStable();
+    return { el: fx.nativeElement as HTMLElement, c: fx.componentInstance, fx };
+  }
+
+  it('Partiezug und falscher Zug bleiben offen, gleichwertiger Zug ist richtig; danach Lösung, Erklärung und Merksatz', async () => {
+    const { el, c, fx } = await create();
+    expect(el.textContent).toContain('Schwarz am Zug · vor 2…d6');
+    expect(el.textContent).toContain('Hinweis: Entwickeln!');
+    c.onMove({ from: 'd7', to: 'd6', san: 'd6', fen: '' });
+    await fx.whenStable();
+    expect(el.textContent).toContain('Das war der Partiezug');
+    c.onMove({ from: 'a7', to: 'a6', san: 'a6', fen: '' });
+    await fx.whenStable();
+    expect(el.textContent).toContain('Nicht der gesuchte Zug.');
+    c.onMove({ from: 'e7', to: 'e6', san: 'e6', fen: '' });
+    await fx.whenStable();
+    expect(el.querySelector('.rtask-fb.ok')?.textContent).toContain('Richtig!');
+    expect(el.textContent).toContain('Besser: 2…Sc6');
+    expect(el.textContent).toContain('Linie: 2… Sc6 3. d4 cxd4');
+    expect(el.textContent).toContain('danach 3. d4');
+    expect(el.textContent).toContain('Merksatz: Ungedeckte Figuren fallen');
+    c.retry();
+    await fx.whenStable();
+    expect(el.textContent).toContain('Finde den besseren Zug.');
+  });
+});
+
+describe('Saisonbericht-Formate', () => {
+  it('Punkte, Züge und Linien deutsch', () => {
+    expect([pts(0), pts(0.5), pts(2.5), pts(3), pts(null)]).toEqual(['0', '½', '2½', '3', '–']);
+    expect(moveText(TASK.fen, 'Nc6')).toBe('2…Sc6');
+    expect(moveText('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'Nf3')).toBe('1.Sf3');
+    expect(lineText(TASK.fen, ['Nc6', 'Bb5'])).toBe('2… Sc6 3. Lb5');
+  });
+});

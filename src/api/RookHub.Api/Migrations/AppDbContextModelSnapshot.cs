@@ -5698,6 +5698,48 @@ namespace RookHub.Api.Migrations
                     b.ToTable("LeagueScoutAccounts");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.LeagueSeasonReportText", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClubId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Edition")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("LONGTEXT");
+
+                    b.Property<string>("Team")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
+                    b.Property<int>("Tnr")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClubId", "Tnr", "Team", "Edition")
+                        .IsUnique();
+
+                    b.ToTable("LeagueSeasonReportTexts");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.LeagueSelfReport", b =>
                 {
                     b.Property<int>("Id")
@@ -11539,6 +11581,15 @@ namespace RookHub.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Account");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.LeagueSeasonReportText", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.LeagueClub", null)
+                        .WithMany()
+                        .HasForeignKey("ClubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.LeagueShare", b =>

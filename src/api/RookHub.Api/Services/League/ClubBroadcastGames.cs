@@ -124,7 +124,11 @@ internal sealed class ClubBroadcastGames
             _log.LogInformation("Vereins-Datenbank {Club}: übertragene Partie {Url} steht schon hochgeladen da — nicht doppelt", club.Id, b.Game.SourceUrl);
         if (pending.Count == 0) return new();
 
-        await _writer.ApplyPairingsAsync(club, pending.Select(b => (b.Game, (int?)null, (DateOnly?)b.Date, b.Sans)).ToList(), ct);
+        // Das Brett aus der Runde der Übertragung („4.6") schlägt die Suche über den Tag und die Schätzung der vorläufigen
+        // Zuordnung (1.048.0, Prod 28.11.: falscher Tag in der Übertragung, Brett 4 statt 6 geschätzt).
+        var byRound = await LeagueBroadcastPairing.PickAsync(_db, club, pending.Select(b => b.Game).ToList(), ct);
+        await _writer.ApplyPairingsAsync(club, pending.Select(b => (b.Game, byRound.TryGetValue(b.Game, out var lg) ? (int?)lg.Id : null,
+            (DateOnly?)b.Date, b.Sans)).ToList(), ct);
         var list = pending.Select(b => b.Game).ToList();
         try
         {

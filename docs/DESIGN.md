@@ -1594,6 +1594,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   oder „weiteres Foto von Seite N“ und trägt den Umschalter `.seg.page-kind` „Neue Seite | Dieselbe Seite“ (`aria-pressed`;
   was über 3 Seiten bzw. 4 Fotos je Seite ginge, ist gesperrt — Schrift `--muted`, nicht per Deckkraft) und „↑“ (eine Stelle
   nach vorn). Mehrere Fotos aus der Galerie werden zunächst je Foto die nächste Seite.
+- Saisonbericht `/bericht` (1.048.0): Kopf mit Auswahl `.pick` (Liga · Saison, Mannschaft nur bei mehreren, „Stand nach Runde N“) und
+  Segmentschalter „Intern | Öffentlich“ (`.seg`, 44 px hoch); jeder Abschnitt ein `.panel`. Partien je Brett: Farbquadrat, „eigener –
+  Gegner“, Ergebnis aus eigener Sicht, darunter die Textknöpfe „Analyse ohne Engine“ und „Zusammenfassung“ (je ≥ 44 px) — ohne fertige
+  Zusammenfassung steht dort grauer Text „Zusammenfassung noch nicht da“/„… angefordert“, kein gesperrter Knopf. Schlüsselmomente:
+  Brett ≤ 280 px links, Text rechts, am Handy untereinander. Trainingsaufgaben je Spieler als Aufklapper (▸ in `--red`, wie die
+  Ligen der Übersicht), jede Aufgabe eine Karte mit Brett ≤ 320 px; „Richtig!“ in `--ok`. Leistung ±50 gegenüber der eigenen Elo
+  (nur intern) in `--ok`/`--red`. Tabellen mit eigenem `overflow-x: auto`, Nebenspalten am Handy weg (`.hide-s`).
 - Aufstellungen der Runde (`lh-round-lineups`): eigene Begegnung zuerst, darüber Sprungchips (eigene umrahmt), jede Begegnung
   ein `<details>` mit Kopf + Ergebnis; am Handy (≤ 640 px) fremde zugeklappt (d8-l-fold-long-aufstellungen-handy).
 
@@ -1961,3 +1968,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-11-17 | Nächster Sprecher | RookHub, Stundenseite der Trainerstunden (auch Gast): Sprecherleiste unter dem Video, Legende, „Zum Anfang des Redebeitrags“ und „Nächster Sprecher“ (8.1) | Im Video gezielt zum Trainer bzw. zur eigenen Frage springen | Wunsch User 17.11. |
 | 2026-11-22 | 1.000.0 | RookHub, Eigene Fehler nachspielen (5.12): Live-Zeile „Schwache Analyse im Browser: … (Tiefe n) · Antwort …“ unter „gehört nicht zu den n besten Zügen“ | Fehlversuch außerhalb der Kandidaten hatte nur eine Schranke, keinen Wert | Wunsch User 22.11. (Vereinspartie 260) |
 | 2026-11-25 | 1.012.0 | LeagueHub + Spielervorbereitung, Trainingslinien: Linienzahl als natives Auswahlfeld „Linien“ hinter dem Repertoire-Menü (8.4), „… und n weitere“ mit umrandetem Knopf zur nächsten Stufe | Wie viele Linien man bekommt, war fest 50 | Wunsch User 25.11. |
+| 2026-11-29 | 1.048.0 | LeagueHub, neue Seite Saisonbericht `/bericht` (8.4): Auswahl + Segmentschalter Intern/Öffentlich, Partien mit „Analyse ohne Engine“/„Zusammenfassung“ (fehlende grau als Text), Momente Brett links/Text rechts, Aufgaben als Aufklapper mit Karten | Halbzeit-/Saisonbericht der eigenen Mannschaft in zwei Fassungen | Wunsch User 29.11. |

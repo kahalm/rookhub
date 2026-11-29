@@ -110,6 +110,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 - LeagueHub — Vereine als Mandanten (0.698.0) → `docs/api/leaguehub-vereine-als-mandanten.md`
 - LeagueHub — Aufstellungen je Runde + erste Züge (0.721.0) → `docs/api/leaguehub-aufstellungen-je-runde-erste-zuege.md`
 - LeagueHub — Vereins-Datenbank (0.573.0, Übersicht/Teilen-Link/Megabase 0.574.0) → `docs/api/leaguehub-vereins-datenbank.md`
+- LeagueHub — Saisonbericht einer Mannschaft (`/bericht`, intern/öffentlich, Texte als Admin-JSON, 1.048.0) → `docs/api/leaguehub-saisonbericht.md`
 - Spielervorbereitung (Prep) — jeder Spieler des Partiebestands (0.631.0–0.639.0) → `docs/api/spielervorbereitung.md`
 - Gruppen (Admin + auth) → `docs/api/gruppen.md`
 - Menü-Sichtbarkeit (Admin konfiguriert, je Nutzer aufgelöst) → `docs/api/menue-sichtbarkeit.md`

@@ -43,6 +43,10 @@ public static partial class DomainServicesSetup
         services.AddScoped<RookHub.Api.Services.League.ClubGameSummaries>();        // Partie-Zusammenfassung durch Claude (0.913.0)
         services.AddScoped<RookHub.Api.Services.League.ClubGameComparisons>();      // Zugvergleiche zu den Fehlern (0.908.0)
         services.AddScoped<RookHub.Api.Services.League.LeagueClubOverview>();       // Übersicht aller eigenen Begegnungen (0.848.0)
+        services.AddScoped<RookHub.Api.Services.League.LeagueSeasonReportTexts>();  // Texte zum Saisonbericht (1.048.0)
+        services.AddScoped(sp => new RookHub.Api.Services.League.LeagueSeasonReport(   // Saisonbericht einer Mannschaft (1.048.0)
+            sp.GetRequiredService<RookHub.Api.Data.AppDbContext>(), sp.GetRequiredService<RookHub.Api.Services.League.LeagueSeasonReportTexts>(),
+            sp.GetService<RookHub.Api.Services.Games.IMasterBookSource>()));
         services.AddScoped(sp => new RookHub.Api.Services.League.LeagueGameSources(
             sp.GetRequiredService<RookHub.Api.Data.AppDbContext>(), sp.GetService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(),
             sp.GetRequiredService<IServiceScopeFactory>(),       // Gesamtzählung im Hintergrund (28.10.2026)

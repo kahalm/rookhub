@@ -335,6 +335,7 @@ export const ROUTES = [
     { label: 'start-aufstellungen', main: ['lh-round-lineups article.lu-match', 'lh-round-lineups', ...LH_FIXTURE] }),
   r('leaguehub', '/verein', 'user', { main: ['table.club-table tr.game', 'section.empty', 'section.gate', 'form.club-search'] }),
   r('leaguehub', '/verein/uebersicht', 'user', { main: ['article.lu-match', 'section.ov-league', 'details.ov-league', 'section.gate', 'p.muted'] }),
+  r('leaguehub', '/bericht', 'user', { main: ['section.panel', 'section.gate', 'p.muted', 'p.err'] }),   // Saisonbericht (1.048.0)
   r('leaguehub', '/verein/neu', 'user', { main: LH_UPLOAD }),
   // Die anderen Eingabearten über `?art=` (club-add-page.component.ts): Formularfoto bzw. Züge am RookHub-Brett.
   r('leaguehub', '/verein/neu?art=formular', 'user', { label: 'verein-neu-formular', main: LH_UPLOAD }),

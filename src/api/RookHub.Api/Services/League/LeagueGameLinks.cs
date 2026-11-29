@@ -130,6 +130,8 @@ public static class LeagueGameLinks
         var changed = await RelinkKeysAsync(db, tnr, ct, log);
         // vorläufige Zuordnungen (0.832.0): stehen am Brett jetzt Spieler, bestätigen, umhängen oder lösen
         await LeagueProvisionalPairing.ConfirmAsync(db, tnr, ct, log);
+        // feste Zuordnungen, deren Brett jetzt andere Spieler zeigt, und übertragene Partien ohne Brett (1.048.0)
+        await LeagueBroadcastPairing.RecheckAsync(db, tnr, ct, log);
         return changed;
     }
 

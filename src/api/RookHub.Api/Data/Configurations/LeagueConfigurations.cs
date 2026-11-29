@@ -307,6 +307,19 @@ internal sealed class ClubGameSummaryConfiguration : IEntityTypeConfiguration<Cl
     }
 }
 
+internal sealed class LeagueSeasonReportTextConfiguration : IEntityTypeConfiguration<LeagueSeasonReportText>
+{
+    public void Configure(EntityTypeBuilder<LeagueSeasonReportText> e)
+    {
+        e.HasIndex(t => new { t.ClubId, t.Tnr, t.Team, t.Edition }).IsUnique();
+        e.Property(t => t.Team).HasMaxLength(120);
+        e.Property(t => t.Edition).HasMaxLength(16);
+        e.Property(t => t.Json).HasColumnType("LONGTEXT");
+        // Die Texte gehen mit dem Verein (Verein löschen gibt es heute nicht — Restrict wäre dort nur im Weg).
+        e.HasOne<LeagueClub>().WithMany().HasForeignKey(t => t.ClubId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class LeagueBatchUploadFileConfiguration : IEntityTypeConfiguration<LeagueBatchUploadFile>
 {
     public void Configure(EntityTypeBuilder<LeagueBatchUploadFile> e)

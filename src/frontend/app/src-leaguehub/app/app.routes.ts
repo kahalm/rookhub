@@ -19,6 +19,9 @@ export const routes: Routes = [
   // Vereinsübersicht (0.848.0): alle eigenen Begegnungen der Saison mit Partien und Markern interessanter Stellungen
   { path: 'verein/uebersicht', canActivate: [authGuard],
     loadComponent: () => import('./features/club/club-overview-page.component').then(m => m.ClubOverviewPageComponent) },
+  // Saisonbericht (1.048.0): je Liga, Saison und eigener Mannschaft — Tabelle, Partien, Bilanz, Momente, Aufgaben, Ausblick
+  { path: 'bericht', canActivate: [authGuard],
+    loadComponent: () => import('./features/report/season-report-page.component').then(m => m.SeasonReportPageComponent) },
   // „Meine Partien" (/verein/meine, 0.652.0) ist seit 0.672.7 weg (Wunsch 2026-10-05: „entferne").
   { path: 'verein/neu', canActivate: [authGuard],
     loadComponent: () => import('./features/club/club-add-page.component').then(m => m.ClubAddPageComponent) },

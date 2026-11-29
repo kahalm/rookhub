@@ -674,3 +674,24 @@ public class ClubGameSummary
     public DateTime? DoneAt { get; set; }
     public string? Error { get; set; }
 }
+
+/// <summary>
+/// Texte zum Saisonbericht einer Mannschaft (1.048.0, Wunsch 2026-11-29: Halbzeit-/Saisonbericht Schwaz in der 1. Bundesliga):
+/// je Verein, Liga (<see cref="Tnr"/>), Mannschaft und Fassung (<c>internal</c> = offene Kritik je Spieler, <c>public</c> = erzählend
+/// für Verein/Homepage) EIN JSON-Dokument, das ein Admin hochlädt (geschrieben von Fable, außerhalb der API). Alle Zahlen,
+/// Schlüsselmomente und Aufgaben rechnet <c>Services/League/LeagueSeasonReport.cs</c> selbst — ohne Texte bleibt der Bericht
+/// vollständig. Format: <c>LeagueSeasonReportTexts.Doc</c> und docs/api/leaguehub-saisonbericht.md.
+/// </summary>
+public class LeagueSeasonReportText
+{
+    public int Id { get; set; }
+    public int ClubId { get; set; }
+    public int Tnr { get; set; }
+    public string Team { get; set; } = string.Empty;
+    /// <summary><c>internal</c> oder <c>public</c>.</summary>
+    public string Edition { get; set; } = "internal";
+    /// <summary>Das Dokument, wie es geprüft gespeichert wurde (kompaktes JSON).</summary>
+    public string Json { get; set; } = "{}";
+    public DateTime UpdatedAt { get; set; }
+    public int? UpdatedByUserId { get; set; }
+}
