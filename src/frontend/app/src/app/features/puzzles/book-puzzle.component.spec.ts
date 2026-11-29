@@ -206,6 +206,22 @@ describe('BookPuzzleComponent letztes Puzzle (analysieren/teilen)', () => {
     expect(extras.queryParams.orientation).toBe('white');
   });
 
+  // 2026-11-29: das Analysebrett nennt oben Buch/Kurs, darunter Kapitel · Titel des Puzzles.
+  it('analyze gibt dem Analysebrett Buch · Kapitel · Titel mit; im Tagespuzzle steht „Tagespuzzle <Datum>“ oben', () => {
+    const c = makeComponent();
+    c.puzzle = { id: 4, lineId: 'l', bookFileName: 'mein_buch.pgn', bookTitle: 'Mein Buch', round: '1', fen: FEN, moves: 'e2e4 e7e5',
+      chapter: 'Kapitel 2', title: 'Aufgabe 17' } as never;
+    c.analyze();
+    let q = c.router.navigate.calls.mostRecent().args[1].queryParams;
+    expect(q.title).toBe('Mein Buch');
+    expect(q.sub).toBe('Kapitel 2 · Aufgabe 17');
+    (c as any).daily.date = '20261129';
+    c.analyze();
+    q = c.router.navigate.calls.mostRecent().args[1].queryParams;
+    expect(q.title).toBe('book.dailyChip 2026-11-29');
+    expect(q.sub).toBe('Mein Buch · Kapitel 2 · Aufgabe 17');
+  });
+
   it('reviewLastPuzzle ohne gelöstes Puzzle navigiert nicht', () => {
     const c = makeComponent();
     spyOn(c as any, 'stopCountdown');

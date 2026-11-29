@@ -4071,7 +4071,13 @@
     },
     "withoutEngine": "Without engine",
     "withEngine": "With engine",
-    "liveLoadFailed": "The live game could not be loaded."
+    "liveLoadFailed": "The live game could not be loaded.",
+    "from": {
+      "puzzle": "Puzzle #{{id}}",
+      "rating": "Rating {{rating}}",
+      "page": "Page {{n}}",
+      "chapter": "Chapter {{n}}"
+    }
   },
   "stats": {
     "puzzleRating": "Rated {{rating}}",

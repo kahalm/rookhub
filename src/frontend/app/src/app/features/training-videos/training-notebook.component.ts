@@ -28,6 +28,7 @@ import {
   TrainingNotebook, TrainingNotebookNote, TrainingNotebookOpening, TrainingNotebookRepertoireHit, TrainingVideosService,
   trainingGameLabel,
 } from './training-videos.service';
+import { titleHintQuery } from '../analysis/analysis-title.util';
 
 /** So viele Eröffnungsstellungen stehen zuerst da (jede mit eigenem Brett); der Rest auf Zuruf. */
 const OPENINGS_FIRST = 6;
@@ -131,7 +132,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
                               <mat-icon>menu_book</mat-icon>{{ 'trainingVideos.notebook.openRepertoire' | translate }}
                             </button>
                           }
-                          <a mat-button class="nb-open-board" routerLink="/analysis" [queryParams]="{ fen: o.opening.fen }">
+                          <a mat-button class="nb-open-board" routerLink="/analysis" [queryParams]="openingParams(o.opening.fen, o.note)">
                             <mat-icon>grid_on</mat-icon>{{ 'trainingVideos.lesson.openBoard' | translate }}
                           </a>
                         </div>
@@ -332,6 +333,11 @@ export class TrainingNotebookComponent implements OnInit {
       .map(o => ({ opening: o, note: byId.get(o.noteId) }))
       .filter((o): o is { opening: TrainingNotebookOpening; note: TrainingNotebookNote } => !!o.note);
   });
+  /** Analysebrett mit der Stellung (2026-11-29): oben die Partie der Notiz („Weiß – Schwarz“) bzw. „Notizbuch“, darunter die Notiz. */
+  openingParams(fen: string | null, note: TrainingNotebookNote): Record<string, string> {
+    const names = note.gameWhite?.trim() && note.gameBlack?.trim() ? `${note.gameWhite.trim()} – ${note.gameBlack.trim()}` : null;
+    return { ...(fen ? { fen } : {}), ...titleHintQuery(names ?? this.translate.instant('trainingVideos.notebook.title'), note.text) };
+  }
   readonly visibleOpenings = computed(() => this.allOpenings() ? this.openings() : this.openings().slice(0, OPENINGS_FIRST));
 
   /** Partien für den Filter: je Partie einmal, nach Namen. */

@@ -45,6 +45,7 @@ import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { PctPipe } from '../../shared/format/pct';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 
 
 /** Endzustände dieses Lösers (die übrigen setzt {@link BasePuzzleSolver}). */
@@ -266,7 +267,10 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
     const moves = this.puzzle.moves.split(' ').filter(m => m);
     // Zurück zur Puzzle-Liste (ohne ID) – mit ID würde dasselbe Puzzle neu geladen statt das nächste.
     this.router.navigate(['/analysis'], {
-      queryParams: { fen: this.puzzle.fen, moves: moves.join(','), orientation: this.orientation, from: '/puzzles' },
+      queryParams: {
+        fen: this.puzzle.fen, moves: moves.join(','), orientation: this.orientation, from: '/puzzles',
+        ...puzzleAnalysisTitle(this.t, { id: this.puzzle.id, rating: this.puzzle.rating, themes: this.puzzle.themes }),
+      },
     });
   }
 
@@ -550,6 +554,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
           moves: this.lastSolvedMoves.split(' ').filter(m => m).join(','),
           orientation: this.lastSolvedOrientation,
           from: this.puzzle?.id ? '/puzzles/' + this.puzzle.id : undefined,
+          ...puzzleAnalysisTitle(this.t, { id: this.lastSolvedPuzzleId, themes: this.lastSolvedThemes }),
         },
       });
       return;

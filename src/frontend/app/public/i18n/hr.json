@@ -4071,7 +4071,13 @@
     },
     "withoutEngine": "Bez enginea",
     "withEngine": "S engineom",
-    "liveLoadFailed": "Partija uživo nije se mogla učitati."
+    "liveLoadFailed": "Partija uživo nije se mogla učitati.",
+    "from": {
+      "puzzle": "Zadatak #{{id}}",
+      "rating": "Rejting {{rating}}",
+      "page": "Stranica {{n}}",
+      "chapter": "Poglavlje {{n}}"
+    }
   },
   "stats": {
     "puzzleRating": "Rejting {{rating}}",

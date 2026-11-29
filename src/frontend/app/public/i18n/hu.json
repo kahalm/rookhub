@@ -3090,7 +3090,13 @@
     },
     "withoutEngine": "Motor nélkül",
     "withEngine": "Motorral",
-    "liveLoadFailed": "Az élő játszmát nem sikerült betölteni."
+    "liveLoadFailed": "Az élő játszmát nem sikerült betölteni.",
+    "from": {
+      "puzzle": "Feladvány #{{id}}",
+      "rating": "Értékszám {{rating}}",
+      "page": "{{n}}. oldal",
+      "chapter": "{{n}}. fejezet"
+    }
   },
   "stats": {
     "puzzleRating": "Értékelés {{rating}}",

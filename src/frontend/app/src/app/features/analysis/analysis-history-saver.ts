@@ -56,6 +56,12 @@ export class AnalysisHistorySaver {
     this.lastSig = '';
   }
 
+  /** Mitgegebener Titel des Aufrufers (2026-11-29, „Puzzle #123", „Buch · Kapitel"): wird Titel des Eintrags, solange die
+   *  Analyse noch keinen hat (Partie-Namen aus dem PGN gehen vor) und noch nicht unter einer Kennung liegt. */
+  adoptTitle(title: string): void {
+    if (this.title == null && this.id == null) this.title = title;
+  }
+
   /** Ein Eintrag des Verlaufs kommt aufs Brett: weiter speichern unter DERSELBEN Kennung. Nach dem Aufbau des Baums
    *  `markSaved()` aufrufen. */
   openEntry(e: AnalysisHistoryEntry): void {

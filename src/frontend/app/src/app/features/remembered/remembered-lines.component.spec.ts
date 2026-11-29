@@ -54,6 +54,10 @@ describe('RememberedLinesComponent Analyse-Info', () => {
     expect(clocks.length).toBe(1);
     expect(fixture.componentInstance.labelOf(fixture.componentInstance.items[0])).toBe('Kritisch');
     expect(fixture.componentInstance.labelOf({ ...fixture.componentInstance.items[0], courseName: null })).toBe('remembered.analysisOrigin');
+    // 2026-11-29: „Analysieren“ nennt dem Analysebrett den Kurs, aus dem die Stellung gemerkt wurde
+    const href = (fixture.nativeElement.querySelectorAll('.actions a')[1] as HTMLElement).getAttribute('href')!;
+    expect(new URL(href, 'https://x.test').searchParams.get('title')).toBe('Kurs');
+    expect(fixture.componentInstance.analysisParams({ ...fixture.componentInstance.items[1], courseName: null })).toEqual({ fen: START, title: '99' });
   });
 });
 

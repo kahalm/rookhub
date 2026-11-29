@@ -60,6 +60,7 @@ import { BookWoodpeckerMode } from './book-woodpecker-mode';
 import { WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { WoodpeckerStatsDialogComponent } from '../woodpecker/woodpecker-stats-dialog.component';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
+import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -266,7 +267,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.stopCountdown();
     // zurück zum aktuellen Buch-/Kurs-/Wochenpost-Puzzle
     const queryParams = this.lastSolved.analysisQuery(this.router.url.split('?')[0]);
-    if (queryParams) this.router.navigate(['/analysis'], { queryParams });
+    if (queryParams) this.router.navigate(['/analysis'], { queryParams: { ...queryParams, ...this.analysisTitle(null) } });
   }
 
   /** Aktuelle Stellung + komplette Zugfolge des Puzzles im Analysemodus öffnen. */
@@ -277,8 +278,19 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       queryParams: {
         fen: this.puzzle.fen, moves: moves.join(','), orientation: this.orientation,
         from: this.router.url.split('?')[0],   // zurück zum aktuellen Buch-/Kurs-/Wochenpost-Puzzle
+        ...this.analysisTitle(this.puzzle),
       },
     });
+  }
+
+  /** Kopf des Analysebretts (2026-11-29): oben Buch/Kurs, Wochenpost bzw. „Tagespuzzle <Datum>", darunter Kapitel · Titel
+   *  des Puzzles. `p` = das gerade gezeigte Puzzle; null (zuletzt gelöstes) = nur, woher es kommt — das Kapitel wäre geraten. */
+  private analysisTitle(p: BookPuzzleDto | null): Record<string, string> {
+    const day = this.isDaily ? this.daily.dateValue : null;
+    const daily = day ? `${this.t('book.dailyChip')} ${day.toISOString().slice(0, 10)}` : null;
+    const top = this.inWeekly ? this.weekly.chipLabel : daily ?? this.displayBookName;
+    if (!p) return titleHintQuery(top);
+    return titleHintQuery(top, joinTitleParts(daily ? this.displayBookName : null, p.chapter || this.course.chapterName, p.title));
   }
 
   // ===== Hooks für BasePuzzleSolver =====

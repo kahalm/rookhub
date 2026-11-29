@@ -1,4 +1,7 @@
-import { pgnTitle, analysisTitle, analysisHeading, analysisHeadingMeta, analysisHeadingText } from './analysis-title.util';
+import {
+  pgnTitle, analysisTitle, analysisHeading, analysisHeadingMeta, analysisHeadingText, analysisHeadingView, joinTitleParts, titleHint,
+  titleHintFromQuery, titleHintFromState, titleHintQuery, titleHintState, TITLE_HINT_MAX, SUBTITLE_HINT_MAX,
+} from './analysis-title.util';
 
 /** v1-rk-analysis-pgn-placeholder-title: „? – ?" aus PGN-Platzhaltern ist kein Titel. */
 describe('analysisTitle', () => {
@@ -74,5 +77,73 @@ describe('analysisHeading', () => {
     expect(meta({ White: 'A', Black: 'B', Result: '1-0' })).toBe('1–0');
     expect(meta({ White: 'A', Black: 'B', Result: '*', Event: '?', Round: '-', Date: '????.??.??' })).toBe('');
     expect(meta({ White: 'A', Black: 'B', Result: '0-1', Round: '5' })).toBe('0–1 · Runde 5');
+  });
+});
+
+// Wunsch 2026-11-29: „aus den anderen Bereichen … das Buch/Kapitel und so mitgeben".
+describe('mitgegebener Titel (titleHint)', () => {
+  const params = (o: Record<string, string>) => ({ get: (k: string) => o[k] ?? null });
+
+  it('säubert: Steuerzeichen und Leerraum zusammengefasst, leer = nichts, ohne Titel rückt die Unterzeile hoch', () => {
+    expect(titleHint('  Mein\nBuch\t ', ' Kapitel  3 ')).toEqual({ title: 'Mein Buch', subtitle: 'Kapitel 3' });
+    expect(titleHint('', '')).toBeNull();
+    expect(titleHint(42, null)).toBeNull();
+    expect(titleHint(null, 'nur Unterzeile')).toEqual({ title: 'nur Unterzeile', subtitle: null });
+    expect(titleHint('gleich', 'gleich')).toEqual({ title: 'gleich', subtitle: null });
+  });
+
+  it('kürzt auf die Höchstlänge mit „…" (nach Zeichen, kein halbes Emoji)', () => {
+    const h = titleHint('x'.repeat(500), '♞'.repeat(500))!;
+    expect(Array.from(h.title).length).toBe(TITLE_HINT_MAX);
+    expect(h.title.endsWith('…')).toBeTrue();
+    expect(Array.from(h.subtitle!).length).toBe(SUBTITLE_HINT_MAX);
+    expect(titleHint('😀'.repeat(200))!.title).toBe('😀'.repeat(TITLE_HINT_MAX - 1) + '…');
+  });
+
+  it('liest Router-State und Adresse; fremde Formen ergeben null; HTML bleibt Text', () => {
+    expect(titleHintFromState({ analysisTitle: { title: 'Puzzle #5', subtitle: 'Wertung 1800' } }))
+      .toEqual({ title: 'Puzzle #5', subtitle: 'Wertung 1800' });
+    expect(titleHintFromState({ analysisTitle: 'Text' })).toBeNull();
+    expect(titleHintFromState(null)).toBeNull();
+    expect(titleHintFromState({ pgn: '1. e4' })).toBeNull();
+    expect(titleHintFromQuery(params({ title: '<b>Buch</b>', sub: 'Seite 3' }))).toEqual({ title: '<b>Buch</b>', subtitle: 'Seite 3' });
+    expect(titleHintFromQuery(params({}))).toBeNull();
+  });
+
+  it('baut Query und State für den Aufrufer (ohne Titel leer)', () => {
+    expect(titleHintQuery('Buch', 'Kapitel 1')).toEqual({ title: 'Buch', sub: 'Kapitel 1' });
+    expect(titleHintQuery('Buch')).toEqual({ title: 'Buch' });
+    expect(titleHintQuery(null, null)).toEqual({});
+    expect(titleHintState('Buch', null)).toEqual({ analysisTitle: { title: 'Buch', subtitle: null } });
+    expect(titleHintState('')).toEqual({});
+  });
+
+  it('joinTitleParts: „ · ", leere und doppelte Teile fallen weg', () => {
+    expect(joinTitleParts('Buch', null, '', 'Kapitel 2', false, 'Buch')).toBe('Buch · Kapitel 2');
+    expect(joinTitleParts(null, undefined)).toBeNull();
+  });
+});
+
+describe('analysisHeadingView (Vorrang)', () => {
+  const round = (r: string) => `Runde ${r}`;
+  const hint = { title: 'Mein Buch', subtitle: 'Kapitel 3 · Seite 12' };
+
+  it('Partie mit Namen vor dem mitgegebenen Titel — die Herkunft hängt an der Zeile darunter', () => {
+    const h = analysisHeading({ White: 'Gukesh D', Black: 'Carlsen', Result: '1-0', Event: 'Tata Steel', Date: '2024.01.20' });
+    expect(analysisHeadingView(h, hint, 'ohne Name', round))
+      .toEqual({ text: 'Gukesh D – Carlsen', meta: '1–0 · Tata Steel · 2024 · Mein Buch · Kapitel 3 · Seite 12' });
+    expect(analysisHeadingView(h, null, 'ohne Name', round)).toEqual({ text: 'Gukesh D – Carlsen', meta: '1–0 · Tata Steel · 2024' });
+  });
+
+  it('ohne Partie: der mitgegebene Titel; ohne beides: null („Analyse")', () => {
+    expect(analysisHeadingView(null, hint, 'ohne Name', round)).toEqual({ text: 'Mein Buch', meta: 'Kapitel 3 · Seite 12' });
+    expect(analysisHeadingView(null, { title: 'Puzzle #7', subtitle: null }, 'ohne Name', round)).toEqual({ text: 'Puzzle #7', meta: '' });
+    expect(analysisHeadingView(null, null, 'ohne Name', round)).toBeNull();
+    expect(analysisHeadingView(analysisHeading({ White: '?', Black: '?' }), hint, 'ohne Name', round)?.text).toBe('Mein Buch');
+  });
+
+  it('wiederholt den Titel nicht, wenn er schon oben steht', () => {
+    const h = analysisHeading({ ChapterName: 'Mein Buch' });
+    expect(analysisHeadingView(h, { title: 'Mein Buch', subtitle: null }, 'ohne Name', round)).toEqual({ text: 'Mein Buch', meta: '' });
   });
 });

@@ -2450,6 +2450,92 @@ describe('AnalysisComponent Partie-Titel im Kopf', () => {
   });
 });
 
+// Wunsch 2026-11-29: „aus den anderen Bereichen … das Buch/Kapitel und so mitgeben" — Einstiege mit nur Stellung/Zugfolge.
+describe('AnalysisComponent mitgegebener Titel', () => {
+  const PGN = '[Event "Tata Steel"]\n[White "Gukesh D"]\n[Black "Carlsen, Magnus"]\n[Result "1-0"]\n\n1. e4 e5 1-0\n';
+  afterEach(() => window.history.replaceState(null, ''));
+
+  it('?title=&sub= mit Stellung: oben der Titel, darunter die Unterzeile; der Teilen-Link nimmt beides mit', () => {
+    const c = makeComponent({ fen: START, moves: 'e2e4', title: 'Mein Buch', sub: 'Seite 12 · Diagramm 3' });
+    c.ngOnInit();
+    expect(c.headingText).toBe('Mein Buch');
+    expect(c.headingMeta).toBe('Seite 12 · Diagramm 3');
+    expect(c.shareTitle).toEqual({ title: 'Mein Buch', subtitle: 'Seite 12 · Diagramm 3' });
+    expect(c.shareTitle).toBe(c.shareTitle);   // gleiches Objekt, solange sich nichts ändert
+    c.ngOnDestroy();
+  });
+
+  it('Router-State analysisTitle geht vor der Adresse', () => {
+    window.history.replaceState({ analysisTitle: { title: 'Puzzle #5', subtitle: 'Wertung 1800' } }, '');
+    const c = makeComponent({ fen: START, title: 'aus der Adresse' });
+    c.ngOnInit();
+    expect(c.headingText).toBe('Puzzle #5');
+    expect(c.headingMeta).toBe('Wertung 1800');
+    c.ngOnDestroy();
+  });
+
+  it('Partie mit Namen geht vor — Buch/Kapitel hängt an der Zeile darunter', () => {
+    const c = makeComponent({ pgn: PGN, title: 'Mein Buch', sub: 'Kapitel 3' });
+    c.ngOnInit();
+    expect(c.headingText).toBe('Gukesh D – Carlsen, Magnus');
+    expect(c.headingMeta).toBe('1–0 · Tata Steel · Mein Buch · Kapitel 3');
+    c.ngOnDestroy();
+  });
+
+  it('zurückgesetzt bei Zurücksetzen, FEN laden, Brett-Editor, eingefügtem PGN und neuer Adresse', () => {
+    const fresh = () => { const c = makeComponent({ fen: START, moves: 'e2e4', title: 'Mein Buch' }); c.ngOnInit(); expect(c.headingText).toBe('Mein Buch'); return c; };
+    let c = fresh();
+    c.reset();
+    expect(c.headingText).toBeNull();
+    c.ngOnDestroy();
+
+    c = fresh();
+    c.fenInput = START; c.loadFen();
+    expect(c.headingText).toBeNull();
+    c.ngOnDestroy();
+
+    c = fresh();
+    c.onSetupApply(START);
+    expect(c.headingText).toBeNull();
+    c.ngOnDestroy();
+
+    c = fresh();
+    c.pgnInput = '1. d4 d5 *'; c.loadPgn();
+    expect(c.headingText).toBeNull();
+    c.ngOnDestroy();
+
+    c = fresh();
+    c.__query.next({ fen: START, moves: 'd2d4' });
+    expect(c.headingText).toBeNull();
+    c.__query.next({ fen: START, moves: 'c2c4', title: 'Puzzle #9' });
+    expect(c.headingText).toBe('Puzzle #9');
+    c.ngOnDestroy();
+  });
+
+  it('Vorlage: h1 zeigt den mitgegebenen Titel als Text (kein HTML) samt Zeile darunter', async () => {
+    const fixture = await renderAnalysis({ fen: START, title: '<b>Mein Buch</b>', sub: 'Seite 12' });
+    const h1 = fixture.nativeElement.querySelector('.header h1') as HTMLElement;
+    expect(h1.textContent!.trim()).toBe('<b>Mein Buch</b>');
+    expect(h1.querySelector('b')).toBeNull();
+    expect((fixture.nativeElement.querySelector('.game-meta') as HTMLElement).textContent!.trim()).toBe('Seite 12');
+    fixture.destroy();
+  });
+});
+
+describe('AnalysisComponent mitgegebener Titel im Verlauf', () => {
+  beforeEach(() => jasmine.clock().install());
+  afterEach(() => jasmine.clock().uninstall());
+
+  it('wird Titel des Verlauf-Eintrags, solange die Analyse keinen eigenen hat', () => {
+    const c = makeComponent({ fen: START, title: 'Puzzle #5', sub: 'Wertung 1800' }, { loggedIn: true });
+    c.ngOnInit();
+    c.onMove({ orig: 'e2', dest: 'e4' });
+    jasmine.clock().tick(1500);
+    expect(c.__history.save.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ title: 'Puzzle #5' }));
+    c.ngOnDestroy();
+  });
+});
+
 // Codereview F4-012: ?from= setzen auch Partienliste, Partie, Favoriten und Kalkulation — der Knopf hieß trotzdem immer
 // „Zurück zum Puzzle"; falsche FEN/PGN meldeten sich fest auf Englisch („Invalid FEN" + „OK").
 describe('AnalysisComponent Zurück-Knopf + Meldungen (übersetzt)', () => {

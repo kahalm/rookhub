@@ -162,7 +162,7 @@
             <!-- „+" (0.749.0): besonders gute Stellung markieren. -->
             <app-mark-position-button [fen]="currentFen" [origin]="boardMarkOrigin" />
             @if (!blind) {
-            <app-position-menu [fen]="currentFen" [orientation]="orientation" [depth]="depthSetting" [lines]="linesCount"
+            <app-position-menu [fen]="currentFen" [orientation]="orientation" [shareTitle]="shareTitle" [depth]="depthSetting" [lines]="linesCount"
                                [candidates]="engineCandidates" [sparring]="!editing" (sparringOpen)="openMaiaCard()"
                                [engines]="{ hasEngines: hasExternalEngines, hasBackground: backgroundEngineIds.length > 0 }" />
             }

@@ -49,7 +49,9 @@ export class EndlessLastSolved {
   }
 }
 
-/** Query für /analysis aus Stellung + Lösungszügen (Rückweg `from`). */
-export function endlessAnalysisQuery(fen: string, moves: string, orientation: 'white' | 'black', from: string): Record<string, string> {
-  return { fen, moves: moves.split(' ').filter(m => m).join(','), orientation, from };
+/** Query für /analysis aus Stellung + Lösungszügen (Rückweg `from`, Titel aus {@link puzzleAnalysisTitle}). */
+export function endlessAnalysisQuery(
+  fen: string, moves: string, orientation: 'white' | 'black', from: string, title: Record<string, string> = {},
+): Record<string, string> {
+  return { fen, moves: moves.split(' ').filter(m => m).join(','), orientation, from, ...title };
 }

@@ -278,7 +278,23 @@ describe('EbookBoardComponent', () => {
     expect(c.mode()).toBe('solve');
     expect(c.solveState()).toBe('running');
     expect(c.flipped()).toBeTrue();
-    expect(c.analysisParams()).toEqual({ fen: D.fen, orientation: 'black', from: '/ebooks/9' });
+    expect(c.analysisParams()).toEqual({
+      fen: D.fen, orientation: 'black', from: '/ebooks/9', title: 'analysis.from.page · ebooks.reader.diagramNo',
+    });
+  });
+
+  // 2026-11-29: das Analysebrett nennt oben, woher die Stellung kommt.
+  it('Analysebrett-Titel: Buch oben, Seite · Diagramm darunter; im Modus „Partie“ die Namen oben, das Buch darunter', () => {
+    const fixture = make();
+    fixture.componentRef.setInput('bookTitle', 'Mein Taktikbuch');
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    expect(c.analysisParams()).toEqual(jasmine.objectContaining({ title: 'Mein Taktikbuch', sub: 'analysis.from.page · ebooks.reader.diagramNo' }));
+    c.mode.set('game');
+    c.gameLine.set({ game: { id: 1, white: 'Tal', black: 'Botwinnik' }, sans: [], fens: [D.fen] } as never);
+    expect(c.analysisParams()).toEqual(jasmine.objectContaining({
+      title: 'Tal – Botwinnik', sub: 'Mein Taktikbuch · analysis.from.page · ebooks.reader.diagramNo',
+    }));
   });
 
   it('der Startmodus des Buchs gilt beim ersten Diagramm, danach bleibt die eigene Wahl', () => {
@@ -1013,7 +1029,7 @@ describe('EbookBoardComponent', () => {
     const leaf = c.calcTree!.nodes.find(n => n.san === 'Kxh2')!.id;
     c.calcAnalyze(leaf);
     expect(router.navigate).toHaveBeenCalledWith(['/analysis'], jasmine.objectContaining({
-      queryParams: jasmine.objectContaining({ fen: D.fen, moves: 'h8h2,h1h2' }),
+      queryParams: jasmine.objectContaining({ fen: D.fen, moves: 'h8h2,h1h2', title: 'analysis.from.page · ebooks.reader.diagramNo' }),
     }));
   });
 

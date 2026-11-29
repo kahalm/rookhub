@@ -42,6 +42,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { sideToMove, whiteToMove } from '../../shared/chess/fen-side';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { EbookBoardTree } from './ebook-board-tree';
+import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
 import { EbookTreePanelComponent } from './ebook-tree-panel.component';
 import { EbookGameLine, ebookResultLabel, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
 
@@ -511,6 +512,7 @@ export class EbookBoardComponent implements OnChanges {
     const moves = pathToRoot(this.calcTree, leafId).map(n => n.uci).filter(u => !!u);
     void this.router.navigate(['/analysis'], { queryParams: {
       fen: this.diagram.fen, moves: moves.join(','), orientation: this.flipped() ? 'black' : 'white', from: `/ebooks/${this.ebookId}`,
+      ...this.analysisTitle(),
     } });
   }
   get calcLineCount(): number { return this.calcTree ? calcLines(this.calcTree).filter(l => l.moves.length > 0).length : 0; }
@@ -1045,7 +1047,23 @@ export class EbookBoardComponent implements OnChanges {
   }
 
   analysisParams(): Record<string, string> {
-    return { fen: this.boardFen() || this.diagram.fen, orientation: this.flipped() ? 'black' : 'white', from: `/ebooks/${this.ebookId}` };
+    return {
+      fen: this.boardFen() || this.diagram.fen, orientation: this.flipped() ? 'black' : 'white', from: `/ebooks/${this.ebookId}`,
+      ...this.analysisTitle(),
+    };
+  }
+
+  /** Kopf des Analysebretts (2026-11-29): oben der Buchtitel, darunter Seite (EPUB: Kapitel) · Diagramm. Im Modus „Partie“
+   *  stehen die Namen der Partie oben und das Buch rückt in die Zeile darunter (wie beim Analysebrett: Partie vor Herkunft). */
+  private analysisTitle(): Record<string, string> {
+    const d = this.diagram;
+    const t = (k: string, p?: object) => this.translate.instant(k, p) as string;
+    const where = d?.page ? t(d.imageRef ? 'analysis.from.chapter' : 'analysis.from.page', { n: d.page }) : null;
+    const label = d?.label?.trim() ? t('ebooks.reader.diagramNo', { n: d.label.trim() }) : null;
+    const g = this.mode() === 'game' ? this.gameLine()?.game : null;
+    const names = g?.white && g.black ? `${g.white} – ${g.black}` : null;
+    const book = this.bookTitle().trim() || null;
+    return names ? titleHintQuery(names, joinTitleParts(book, where, label)) : titleHintQuery(book, joinTitleParts(where, label));
   }
 
   copyFen(): void {

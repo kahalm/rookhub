@@ -143,7 +143,10 @@ describe('EndlessPuzzleComponent analyse', () => {
     c.analyzeCurrentPuzzle();
 
     expect(c.router.navigate).toHaveBeenCalledWith(['/analysis'], {
-      queryParams: { fen: PUZZLE.fen, moves: 'e2e4,e7e5,g1f3', orientation: 'black', from: '/puzzles/endless?resume=1' },
+      queryParams: {
+        fen: PUZZLE.fen, moves: 'e2e4,e7e5,g1f3', orientation: 'black', from: '/puzzles/endless?resume=1',
+        title: 'analysis.from.puzzle', sub: 'endless.config.title · analysis.from.rating',   // Titel fürs Analysebrett (2026-11-29)
+      },
     });
   });
 
@@ -158,7 +161,10 @@ describe('EndlessPuzzleComponent analyse', () => {
     c.reviewLastPuzzle();
 
     expect(c.router.navigate).toHaveBeenCalledWith(['/analysis'], {
-      queryParams: { fen: PUZZLE.fen, moves: 'e2e4,e7e5,g1f3', orientation: 'white', from: '/puzzles/endless?resume=1' },
+      queryParams: {
+        fen: PUZZLE.fen, moves: 'e2e4,e7e5,g1f3', orientation: 'white', from: '/puzzles/endless?resume=1',
+        title: 'analysis.from.puzzle', sub: 'endless.config.title',
+      },
     });
   });
 

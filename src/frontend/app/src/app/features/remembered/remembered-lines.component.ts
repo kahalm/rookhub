@@ -24,6 +24,7 @@ const POLL_MS = 10_000;
 import { ExternalEngineService } from '../analysis/external-engine.service';
 import { AnalysisJobDialogComponent } from '../analysis/analysis-job-dialog.component';
 import { AnalysisJobViewData, AnalysisJobViewDialogComponent } from '../analysis/analysis-job-view-dialog.component';
+import { titleHintQuery } from '../analysis/analysis-title.util';
 
 /**
  * Zeigt die über die RepCheck-Extension („Remember line" auf chessable.com) gemerkten Stellungen
@@ -110,7 +111,7 @@ import { AnalysisJobViewData, AnalysisJobViewDialogComponent } from '../analysis
                 <div class="fen" [matTooltip]="p.fen">{{ p.fen }}</div>
               </div>
               <div class="actions">
-                <a mat-stroked-button routerLink="/analysis" [queryParams]="{ fen: p.fen }">
+                <a mat-stroked-button routerLink="/analysis" [queryParams]="analysisParams(p)">
                   <mat-icon>science</mat-icon> {{ 'remembered.analyze' | translate }}
                 </a>
                 @if (!p.analysis && auth.isLoggedIn) {
@@ -236,6 +237,11 @@ export class RememberedLinesComponent implements OnInit {
   }
 
   /** Anzeigename: Kursname, sonst Kurs-ID, sonst bei Auftrags-Stellungen „Analyse-Auftrag", sonst „Unbekannter Kurs". */
+  /** Analysebrett mit der Stellung; der Kurs, aus dem sie gemerkt wurde, steht dort oben (2026-11-29). */
+  analysisParams(p: RememberedPosition): Record<string, string> {
+    return { fen: p.fen, ...titleHintQuery(p.courseName || p.courseId) };
+  }
+
   labelOf(p: RememberedPosition): string {
     if (p.courseName) return p.courseName;
     if (p.courseId) return p.courseId;

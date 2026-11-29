@@ -4071,7 +4071,13 @@
     },
     "withoutEngine": "Ohne Engine",
     "withEngine": "Mit Engine",
-    "liveLoadFailed": "Die Live-Partie konnte nicht geladen werden."
+    "liveLoadFailed": "Die Live-Partie konnte nicht geladen werden.",
+    "from": {
+      "puzzle": "Puzzle #{{id}}",
+      "rating": "Wertung {{rating}}",
+      "page": "Seite {{n}}",
+      "chapter": "Kapitel {{n}}"
+    }
   },
   "stats": {
     "puzzleRating": "Wertung {{rating}}",

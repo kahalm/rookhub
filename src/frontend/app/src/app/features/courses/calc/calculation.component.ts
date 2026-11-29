@@ -54,6 +54,7 @@ import { isBoardHotkey } from '../../../shared/keyboard.util';
 import {
   CalcPositionGroup,
 } from './calc-chapters.util';
+import { joinTitleParts, titleHintQuery } from '../../analysis/analysis-title.util';
 
 // Kapitelmodell (Schlüssel, Gruppen, Einstiegskapitel, Summen) als reine Funktionen: calc-chapters.util.ts.
 export type { CalcPositionGroup } from './calc-chapters.util';
@@ -626,8 +627,14 @@ export class CalculationComponent implements OnInit, OnDestroy {
 
   private openAnalysis(uci: string[]): void {
     this.router.navigate(['/analysis'], {
-      queryParams: { fen: this.startFen, moves: uci.join(','), from: this.analysisReturnUrl() },
+      queryParams: { fen: this.startFen, moves: uci.join(','), from: this.analysisReturnUrl(), ...this.analysisTitle() },
     });
+  }
+
+  /** Kopf des Analysebretts (2026-11-29): oben der Kurs, darunter Kapitel · Stellung (Titel bzw. „#3“). */
+  private analysisTitle(): Record<string, string> {
+    const item = this.chapterPositions[this.index];
+    return titleHintQuery(this.book?.displayName, joinTitleParts(this.labels.chapterName, item ? this.labels.positionLabel(item) : null));
   }
 
   /**

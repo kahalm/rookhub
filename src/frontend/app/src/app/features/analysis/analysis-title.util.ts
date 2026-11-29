@@ -91,3 +91,99 @@ export function analysisHeadingMeta(h: AnalysisHeading, roundLabel: (round: stri
   const where = [h.event, h.round ? roundLabel(h.round) : null].filter(Boolean).join(', ');
   return [h.result, where, h.year].filter(Boolean).join(' · ');
 }
+
+/**
+ * Mitgegebener Titel (Wunsch 2026-11-29: „aus den anderen Bereichen … das Buch/Kapitel und so mitgeben"): Einstiege, die nur
+ * Stellung bzw. Zugfolge übergeben (Buchleser, Puzzles, Kalkulation, Repertoire-Trainer, Favoriten …), nennen hier, woher
+ * die Stellung kommt. Unterwegs als Router-State `analysisTitle: { title, subtitle }` oder in der Adresse `?title=…&sub=…`
+ * (teilbar, übersteht Neuladen und neuen Tab). Nur Text — die Vorlage setzt ihn per Interpolation, nie als HTML.
+ */
+export interface AnalysisTitleHint {
+  title: string;
+  subtitle: string | null;
+}
+
+/** Höchstlängen (Zeichen) — eine Adresse soll nicht beliebig wachsen, und mehr passt ohnehin nicht in die Kopfzeile. */
+export const TITLE_HINT_MAX = 120;
+export const SUBTITLE_HINT_MAX = 160;
+/** Trenner der Teile einer Zeile („Buch · Kapitel · Seite 12"). */
+export const TITLE_SEP = ' · ';
+
+/** Text säubern: Steuerzeichen raus, Leerraum zusammenfassen, auf `max` kürzen (mit „…"); leer → null. */
+function cleanText(v: unknown, max: number): string | null {
+  if (typeof v !== 'string') return null;
+  const plain = Array.from(v, c => { const n = c.charCodeAt(0); return n < 32 || (n >= 127 && n < 160) ? ' ' : c; }).join('');
+  const t = plain.replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  const chars = Array.from(t);   // nach Zeichen, nicht UTF-16-Einheiten — kein halbes Emoji am Ende
+  return chars.length > max ? chars.slice(0, max - 1).join('').trimEnd() + '…' : t;
+}
+
+/** Teile einer Zeile mit „ · " verbinden; leere und doppelte Teile fallen weg. Leer → null. */
+export function joinTitleParts(...parts: (string | null | undefined | false)[]): string | null {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const p of parts) {
+    const t = typeof p === 'string' ? p.trim() : '';
+    if (t && !seen.has(t)) { seen.add(t); out.push(t); }
+  }
+  return out.length ? out.join(TITLE_SEP) : null;
+}
+
+/** Titel + Unterzeile prüfen und kürzen; ohne Titel rückt die Unterzeile nach oben. null = nichts Brauchbares. */
+export function titleHint(title: unknown, subtitle?: unknown): AnalysisTitleHint | null {
+  const t = cleanText(title, TITLE_HINT_MAX);
+  const s = cleanText(subtitle, SUBTITLE_HINT_MAX);
+  if (!t) return s ? { title: cleanText(s, TITLE_HINT_MAX)!, subtitle: null } : null;
+  return { title: t, subtitle: s && s !== t ? s : null };
+}
+
+/** Aus dem Router-State (`history.state.analysisTitle`) — fremde Formen ergeben null. */
+export function titleHintFromState(state: unknown): AnalysisTitleHint | null {
+  const raw = (state as { analysisTitle?: unknown } | null | undefined)?.analysisTitle;
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as { title?: unknown; subtitle?: unknown };
+  return titleHint(o.title, o.subtitle);
+}
+
+/** Aus der Adresse (`?title=`, `?sub=`). */
+export function titleHintFromQuery(params: { get(name: string): string | null }): AnalysisTitleHint | null {
+  return titleHint(params.get('title'), params.get('sub'));
+}
+
+/** Query-Teil für den Aufrufer: `{ title, sub }` (gekürzt; ohne Titel leer) — einfach in die `queryParams` mischen. */
+export function titleHintQuery(title: string | null | undefined, subtitle?: string | null): Record<string, string> {
+  const h = titleHint(title, subtitle);
+  if (!h) return {};
+  return h.subtitle ? { title: h.title, sub: h.subtitle } : { title: h.title };
+}
+
+/** Router-State für den Aufrufer: `{ analysisTitle: { title, subtitle } }` (gekürzt; ohne Titel leer). */
+export function titleHintState(title: string | null | undefined, subtitle?: string | null): { analysisTitle?: AnalysisTitleHint } {
+  const h = titleHint(title, subtitle);
+  return h ? { analysisTitle: h } : {};
+}
+
+/** Was oben steht: Überschrift + Zeile darunter (leer = keine Zeile). */
+export interface AnalysisHeadingView {
+  text: string;
+  meta: string;
+}
+
+/**
+ * Vorrang (2026-11-29): Partie-Kopfzeilen mit Namen bzw. Kapitel/`Title` > mitgegebener Titel > null („Analyse").
+ * Kommt beides — z. B. eine Buchpartie mit Namen UND Buch/Kapitel —, stehen die Namen oben und die Herkunft hängt an der
+ * Zeile darunter: „1–0 · Tata Steel · 2024 · Mein Buch · Kapitel 3". So bleibt die Partie das Wichtigste, und die Herkunft
+ * geht nicht verloren.
+ */
+export function analysisHeadingView(
+  heading: AnalysisHeading | null, hint: AnalysisTitleHint | null, noName: string, roundLabel: (round: string) => string,
+): AnalysisHeadingView | null {
+  if (heading) {
+    const text = analysisHeadingText(heading, noName);
+    const origin = hint ? joinTitleParts(hint.title, hint.subtitle) : null;
+    return { text, meta: joinTitleParts(analysisHeadingMeta(heading, roundLabel), origin !== text ? origin : null) ?? '' };
+  }
+  if (hint) return { text: hint.title, meta: hint.subtitle ?? '' };
+  return null;
+}

@@ -14,6 +14,7 @@ import { MoveCompareCandidate, MoveCompareDialogComponent, MoveCompareDialogData
 import { ANALYSIS_DEPTH_KEY, ANALYSIS_LINES_KEY } from './analysis-settings';
 import { ExternalEngineService } from './external-engine.service';
 import { chessableFenSearchUrl, positionShareUrl } from './position-links.util';
+import { AnalysisTitleHint } from './analysis-title.util';
 import type { DeepStored } from '../games/deep-analysis.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 
@@ -104,6 +105,8 @@ export class PositionMenuComponent {
   readonly fen = input.required<string>();
   /** Wie das Brett gerade steht — der Teilen-Link zeigt die Stellung genauso. */
   readonly orientation = input<'white' | 'black'>('white');
+  /** Titel des Analysebretts (2026-11-29) — kommt mit in den Teilen-Link. */
+  readonly shareTitle = input<AnalysisTitleHint | null>(null);
   /** Vom Analysebrett hereingereicht; fehlt es, fragt das Menü beim ersten Öffnen selbst. */
   readonly engines = input<PositionMenuEngines | undefined>(undefined);
   /** Vorbelegung des Auftrags; ohne Angabe die am Analysebrett gemerkten Werte. */
@@ -145,7 +148,7 @@ export class PositionMenuComponent {
 
   /** Am Handy das Teilen-Blatt des Geräts, am PC (oder ohne Web-Share) der Link in die Zwischenablage. */
   share(): void {
-    const url = positionShareUrl(location.origin, this.fen(), this.orientation());
+    const url = positionShareUrl(location.origin, this.fen(), this.orientation(), this.shareTitle());
     const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
     if (typeof nav.share === 'function' && this.coarsePointer()) {
       nav.share({ url, title: this.translate.instant('analysis.menu.shareTitle') }).catch((e: unknown) => {

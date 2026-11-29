@@ -43,7 +43,10 @@ import {
   removeNode,
 } from './analysis-tree';
 import { AnalysisLineModel, boardMove, playLine } from './analysis-line-model';
-import { AnalysisHeading, analysisHeading, analysisHeadingMeta, analysisHeadingText, pgnTitle } from './analysis-title.util';
+import {
+  AnalysisHeading, AnalysisHeadingView, AnalysisTitleHint, analysisHeading, analysisHeadingView, pgnTitle, titleHintFromQuery,
+  titleHintFromState,
+} from './analysis-title.util';
 import { LineStudyService, lineStudyKey } from './line-study.service';
 import { blindResumeNode } from './line-study.util';
 import { LineStudySession } from './line-study-session';
@@ -127,6 +130,10 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   /** Kopf statt „Analyse" (Wunsch 2026-11-28): Partie aus den PGN-Kopfzeilen bzw. dem Titel des Verlauf-Eintrags; null =
    *  keine Partie bekannt (freies Brett, Stellung, Zugfolge). Bleibt beim Linien-Baum stehen (der ersetzt den Baum). */
   heading: AnalysisHeading | null = null;
+  /** Vom Aufrufer mitgegebener Titel (2026-11-29: Buch · Kapitel, „Puzzle #…", Repertoire …) — Router-State
+   *  `analysisTitle` oder `?title=`/`?sub=`. Gilt für die mitgebrachte Stellung; Zurücksetzen, FEN laden, Brett-Editor,
+   *  ein eingefügtes PGN, ein Verlauf-Eintrag und eine neue Adresse setzen ihn zurück. Partie-Namen gehen vor. */
+  titleHint: AnalysisTitleHint | null = null;
   /** Aus LeagueHub gekommen (`?verein=1`, Wunsch 2026-11-09): das Übernehmen steht vorn. */
   clubEntry = false;
   clubEntryId: number | null = null;
@@ -260,7 +267,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     // Browser-WASM).
     if (this.auth.isLoggedIn) this.picker.load();
     this.loadKey = analysisLoadKey(this.route.snapshot.queryParamMap);
-    this.loadInitialPosition(p);
+    this.loadInitialPosition(p, titleHintFromState(window.history.state) ?? titleHintFromQuery(this.route.snapshot.queryParamMap));
     this.querySub = this.route.queryParamMap.subscribe(m => this.reloadOnQueryChange(m));
   }
 
@@ -283,10 +290,13 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.setNoEngine(false);
     this.pgnInput = '';
     this.heading = null;
+    this.titleHint = null;
     this.applyRouteParams(p);
     this.engine.setDepth(this.depthSetting);
     this.engine.setMultiPv(this.linesCount);
-    this.loadInitialPosition(p);
+    // neue Adresse: der State der laufenden Navigation (history.state kann noch der alte sein)
+    const state = this.router.currentNavigation?.()?.extras?.state ?? window.history.state;
+    this.loadInitialPosition(p, titleHintFromState(state) ?? titleHintFromQuery(map));
     this.cdr.markForCheck();
   }
 
@@ -324,7 +334,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   /** Erste Stellung: ein Verlauf-Eintrag (`?history=`), eine Partie (Router-State oder `?pgn=`), eine Zugfolge
    *  (`?moves=`, vom „Analysieren"-Knopf der Puzzles: ans Ende springen) oder nur die Ausgangsstellung. */
-  private loadInitialPosition(p: AnalysisRouteParams): void {
+  private loadInitialPosition(p: AnalysisRouteParams, hint: AnalysisTitleHint | null = null): void {
     // Eine ganze Partie kann per Router-State übergeben werden (z.B. „In Analyse öffnen" im Bereich „Partien") — zu
     // lang für einen Query-Param; über Seitengrenzen kommt der State nicht an, dann gilt `?pgn=` (LeagueHub, 0.592.0).
     const statePgn = (window.history.state && window.history.state.pgn) as string | undefined;
@@ -332,6 +342,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     const seq = ++this.loadSeq;
     if (p.historyId != null && this.auth.isLoggedIn) {
       this.resetToStart();
+      this.adoptTitleHint(hint);   // bis der Eintrag da ist — der bringt dann seinen eigenen Titel mit
       this.history.get(p.historyId).subscribe({
         next: e => { if (seq === this.loadSeq) this.openHistoryEntry(e); },
         error: () => this.snackbar.warn(this.translate.instant('analysis.history.loadFailed')),   // F2-009 wie openHistoryEntry
@@ -341,6 +352,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     // Live-Partie der Turnierseite (1.026.0): PGN mit allen bisherigen Zügen, Kopfzeilen und Uhren vom Server holen
     if (!pgn && p.live) {
       this.resetToStart();
+      this.adoptTitleHint(hint);
       this.games.livePgn(p.live.roundId, p.live.gameId).subscribe({
         next: text => {
           if (seq !== this.loadSeq) return;
@@ -353,6 +365,14 @@ export class AnalysisComponent implements OnInit, OnDestroy {
       return;
     }
     this.openPgn(pgn, window.history.state?.blind === true || p.blind, p);
+    this.adoptTitleHint(hint);
+  }
+
+  /** Mitgegebenen Titel übernehmen (NACH dem Laden — das setzt ihn zurück); ohne eigenen Verlauf-Titel wird er auch der
+   *  Titel des Verlauf-Eintrags, damit „Puzzle #123" dort wiederzufinden ist. */
+  private adoptTitleHint(hint: AnalysisTitleHint | null): void {
+    this.titleHint = hint;
+    if (hint) this.historySaver.adoptTitle(hint.title);
   }
 
   /** Partie laden (oder ohne Partie die Zugfolge/Ausgangsstellung aus `p`). */
@@ -783,17 +803,27 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   flip(): void { this.orientation = this.orientation === 'white' ? 'black' : 'white'; }
 
   reset(): void { this.historySaver.newSession(); this.resetToStart(START_FEN); }
-  private resetToStart(fen = this.startFen): void { this.heading = null; this.setTree(createRoot(fen)); }
+  private resetToStart(fen = this.startFen): void { this.heading = null; this.titleHint = null; this.setTree(createRoot(fen)); }
 
-  /** Überschrift der geladenen Partie (oder null → „Analyse"). */
-  get headingText(): string | null {
-    return this.heading ? analysisHeadingText(this.heading, this.translate.instant('gameAnalysis.noName')) : null;
+  /** Überschrift + Zeile darunter: Partie-Kopfzeilen vor dem mitgegebenen Titel (null → „Analyse"). */
+  get headingView(): AnalysisHeadingView | null {
+    return analysisHeadingView(this.heading, this.titleHint, this.translate.instant('gameAnalysis.noName'),
+      round => this.translate.instant('tournaments.pairings.roundLabel', { round }));
   }
-  /** „1–0 · Turnier, Runde 3 · 2024" unter der Überschrift. */
-  get headingMeta(): string {
-    return this.heading
-      ? analysisHeadingMeta(this.heading, round => this.translate.instant('tournaments.pairings.roundLabel', { round })) : '';
+  /** Überschrift der geladenen Partie bzw. der mitgegebene Titel (oder null → „Analyse"). */
+  get headingText(): string | null { return this.headingView?.text ?? null; }
+  /** „1–0 · Turnier, Runde 3 · 2024" bzw. die mitgegebene Unterzeile. */
+  get headingMeta(): string { return this.headingView?.meta ?? ''; }
+  /** Der Teilen-Link des ⋮-Menüs nimmt den Titel mit (`?title=`/`?sub=`), damit der Empfänger weiß, was er sieht. */
+  get shareTitle(): AnalysisTitleHint | null {
+    const v = this.headingView;
+    if (!v) return null;
+    // gleiches Objekt, solange sich nichts ändert — sonst sähe das Menü bei jedem Zeichnen eine neue Eingabe
+    const c = this.shareTitleCache;
+    if (c?.title !== v.text || c.subtitle !== (v.meta || null)) this.shareTitleCache = { title: v.text, subtitle: v.meta || null };
+    return this.shareTitleCache;
   }
+  private shareTitleCache: AnalysisTitleHint | null = null;
 
   // ---- Karte „Sparring gegen Maia" ein-/ausblenden (0.760.0) ----
   openMaiaCard(): void {
@@ -835,7 +865,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     const parsed = parsePgnTree(pgn);
     if (!parsed) { this.snackbar.show(this.translate.instant('analysis.invalidPgn'), { action: 'common.ok', duration: 2500 }); return; }
     this.historySaver.newSession(pgnTitle(parsed.headers));
-    if (!keepText) this.pgnInput = '';
+    if (!keepText) { this.pgnInput = ''; this.titleHint = null; }   // von Hand eingefügt: eine andere Partie
     const main = mainline(parsed.root);
     this.setTree(parsed.root, atStart ? parsed.root : main[main.length - 1] ?? parsed.root);
     this.pgnHeaders = parsed.headers;
@@ -914,6 +944,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     const { root, nodes } = fromDto(e.startFen, e.tree);
     this.setTree(root, (e.current >= 0 ? nodes[e.current] : null) ?? root);
     this.heading = analysisHeading(null, e.title);
+    this.titleHint = null;
     this.historySaver.markSaved();   // eben geladen = schon gespeichert
     this.cdr.markForCheck();
   }

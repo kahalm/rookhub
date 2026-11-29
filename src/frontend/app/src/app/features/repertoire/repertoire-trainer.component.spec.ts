@@ -1426,6 +1426,9 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
     expect(url.searchParams.get('moves')).toMatch(/^e2e4 e7e5 (g1f3|f1c4) b8c6$/);
     expect(url.searchParams.get('orientation')).toBe('white');
     expect(url.searchParams.get('fen')).toContain('rnbqkbnr/pppppppp');
+    // 2026-11-29: das Analysebrett nennt oben das Repertoire (darunter Kapitel · Linie, soweit bekannt)
+    c.repertoireName = 'Mein Repertoire';
+    expect(new URL(c.analysisLink!, 'http://x').searchParams.get('title')).toBe('Mein Repertoire');
   }));
 });
 

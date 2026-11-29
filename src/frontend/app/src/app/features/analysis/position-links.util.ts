@@ -1,3 +1,5 @@
+import { AnalysisTitleHint, titleHintQuery } from './analysis-title.util';
+
 /**
  * Adressen rund um EINE Stellung — für das ⋮-Menü von Analysebrett und Partieseite (`PositionMenuComponent`).
  * Rein, ohne Angular: die Schreibweisen sind Verträge mit fremden Seiten und stehen deshalb mit literalen Vektoren
@@ -16,11 +18,15 @@ export function chessableFenSearchUrl(fen: string): string {
 }
 
 /**
- * Link zum Weitergeben: das Analysebrett mit dieser Stellung (`/analysis?fen=…&orientation=…`). Die Route ist
+ * Link zum Weitergeben: das Analysebrett mit dieser Stellung (`/analysis?fen=…&orientation=…`, optional `&title=…&sub=…`). Die Route ist
  * öffentlich, der Empfänger braucht kein Konto; `AnalysisComponent` liest beide Parameter beim Start.
  */
-export function positionShareUrl(origin: string, fen: string, orientation: 'white' | 'black' = 'white'): string {
+export function positionShareUrl(
+  origin: string, fen: string, orientation: 'white' | 'black' = 'white', title: AnalysisTitleHint | null = null,
+): string {
   const q = new URLSearchParams({ fen: fen.trim() });
   if (orientation === 'black') q.set('orientation', 'black');
+  // Titel des Analysebretts (2026-11-29): der Empfänger sieht oben, was geteilt wurde — gekürzt, nur Text
+  for (const [k, v] of Object.entries(titleHintQuery(title?.title, title?.subtitle))) q.set(k, v);
   return `${origin}/analysis?${q.toString()}`;
 }

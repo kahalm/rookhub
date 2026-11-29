@@ -72,6 +72,17 @@ describe('FavoritesComponent', () => {
     expect(args[1].queryParams.from).toBe('/favorites');
   });
 
+  // 2026-11-29: das Analysebrett nennt oben das Puzzle (eigener Titel vor „Puzzle #id"), darunter Favoriten · Wertung · Themen.
+  it('analyze gibt dem Analysebrett den Titel des Favoriten mit', () => {
+    const { c, router } = setup();
+    c.analyze(STD);
+    expect(router.navigate.calls.mostRecent().args[1].queryParams).toEqual(jasmine.objectContaining({
+      title: 'analysis.from.puzzle', sub: 'nav.favorites · analysis.from.rating · Fork · Pin',
+    }));
+    c.analyze(BOOK);
+    expect(router.navigate.calls.mostRecent().args[1].queryParams.title).toBe('Kapitel 3');
+  });
+
   it('analyze eines Buch-Puzzles nimmt das Zugrecht als Ausrichtung', () => {
     const { c, router } = setup();
     c.analyze(BOOK); // FEN am Zug: weiß → Spieler weiß

@@ -39,7 +39,7 @@ import {
   TrainerLineSet, UNRANKED, continueQueue, extendQueue, lineKeyOf, opponentLines, orderLines, playableLines, storedOpponentLines,
 } from './repertoire-trainer-queue.util';
 import { BoardMove, PlayedComment, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSession } from './repertoire-trainer-session';
-import { LineMoveToken } from './repertoire-trainer-line-view.util';
+import { LineMoveToken, lineChapterTitle, lineLabel } from './repertoire-trainer-line-view.util';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { injectOptional } from '../../core/inject-optional';
 import { isBoardHotkey } from '../../shared/keyboard.util';
@@ -54,6 +54,7 @@ import { TrainerReviewEngine, readReviewEngineOn, saveReviewEngineOn } from './r
 import { ChessableMisses, MissInfo, chessableOid, chessableUrl, missAt } from './repertoire-trainer-misses.util';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
+import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
 
 const NO_COMMENTS: PlayedComment[] = [];
 
@@ -330,6 +331,11 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     if (!line) return null;
     const moves = line.moves.slice(0, this.s.currentPly).map(m => m.from + m.to + (m.promotion ?? ''));
     const q = new URLSearchParams({ fen: line.fens[0], moves: moves.join(' '), orientation: this.userColorName });
+    // Kopf des Analysebretts (2026-11-29): oben das Repertoire, darunter Kapitel · Linie
+    const chapter = lineChapterTitle(line), name = lineLabel(line);
+    const title = this.repertoireName?.trim() ? titleHintQuery(this.repertoireName, joinTitleParts(chapter, name))
+      : titleHintQuery(name || chapter, name ? chapter : null);
+    for (const [k, v] of Object.entries(title)) q.set(k, v);
     return '/analysis?' + q.toString();
   }
 

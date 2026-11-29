@@ -237,6 +237,18 @@ describe('CalculationComponent Zug-Eingabe (Brett eingefroren)', () => {
     expect(navigated[navigated.length - 1]['from']).toBe('/courses/1/calc?pos=4&chapter=B');
   });
 
+  // 2026-11-29: das Analysebrett nennt oben den Kurs, darunter Kapitel · Stellung.
+  it('gibt dem Analysebrett Kurs · Kapitel · Stellung als Titel mit', () => {
+    const { component, navigated } = makeWithBook({
+      displayName: 'Mein Kalkulationskurs',
+      positions: [item(1, { chapter: 'A' }), item(2, { chapter: 'B', title: 'Aufgabe 7' })],
+    });
+    component.jumpToPosition(2);
+    component.analyzeCurrentLine();
+    expect(navigated[navigated.length - 1]['title']).toBe('Mein Kalkulationskurs');
+    expect(navigated[navigated.length - 1]['sub']).toBe('B · Aufgabe 7');
+  });
+
   it('keeps the entry position in the way back even before the URL was ever synced', () => {
     // Der erste Einstieg schreibt `pos` NICHT in die URL — `router.url` allein reichte also nicht.
     const { component, navigated } = makeWithBook({

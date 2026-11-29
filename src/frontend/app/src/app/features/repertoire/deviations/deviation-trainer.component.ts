@@ -28,6 +28,7 @@ import { OpponentNoteView, opponentNoteView } from '../opponent-note.util';
 import { TrainerReviewEngine, readReviewEngineOn, saveReviewEngineOn } from '../repertoire-trainer-review-engine';
 import { DEFAULT_THRESHOLD_CP, DeviationJudge, THRESHOLD_OPTIONS } from './deviation-judge';
 import { DeviationSession, linesOf } from './deviation-session';
+import { titleHintQuery } from '../../analysis/analysis-title.util';
 
 /** Schwelle „gut" in Zentibauern — je Gerät (Vorgabe 30). */
 export const DEVIATION_THRESHOLD_KEY = 'rookhub_deviation_threshold';
@@ -237,13 +238,16 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
 
   /** „Gegen Maia weiterspielen": Analysebrett ab der Schlussstellung, Maia-Karte offen, Stärke des Gegners, meine Seite unten. */
   get maiaLink(): string {
-    const q = new URLSearchParams({ fen: this.s.fen, orientation: this.orientation, maia: String(this.maiaElo) });
+    const q = new URLSearchParams({ fen: this.s.fen, orientation: this.orientation, maia: String(this.maiaElo), ...titleHintQuery(this.titleText) });
     return '/analysis?' + q.toString();
   }
 
   /** Die ganze Linie im Analysebrett (Züge als UCI ab der Grundstellung). */
   get analysisLink(): string {
-    return '/analysis?' + new URLSearchParams({ moves: uciOf(this.s.fens).join(' '), orientation: this.orientation }).toString();
+    // Kopf des Analysebretts (2026-11-29): „Abweichungen von …“ wie hier oben
+    return '/analysis?' + new URLSearchParams({
+      moves: uciOf(this.s.fens).join(' '), orientation: this.orientation, ...titleHintQuery(this.titleText),
+    }).toString();
   }
 
   get progress(): { done: number; total: number } { return { done: Math.min(this.s.index + 1, this.s.queue.length), total: this.s.queue.length }; }

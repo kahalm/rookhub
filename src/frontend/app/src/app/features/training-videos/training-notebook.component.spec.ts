@@ -52,6 +52,10 @@ describe('TrainingNotebookComponent', () => {
     expect(el.querySelector('.rep-moves')!.textContent).toContain('Nd2');
     expect(el.querySelector('.rep-moves')!.textContent).toContain('Nc3');
     expect(el.querySelector('.nb-open-board')!.getAttribute('href')).toContain('/analysis?fen=');
+    // 2026-11-29: das Analysebrett nennt oben die Partie der Notiz, darunter die Notiz
+    const board = new URL(el.querySelector('.nb-open-board')!.getAttribute('href')!, 'https://x.test');
+    expect(board.searchParams.get('title')).toBe('Ich – Gegner');
+    expect(board.searchParams.get('sub')).toBe('Gegen Französisch Tarrasch.');
 
     const chips = Array.from(el.querySelectorAll('.tabs mat-chip-option')).map(c => c.textContent!.trim());
     expect(chips.length).toBe(3);   // eroeffnung, plan, endspiel — in fester Reihenfolge

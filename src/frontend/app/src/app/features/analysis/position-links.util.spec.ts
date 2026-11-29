@@ -19,4 +19,15 @@ describe('position-links.util', () => {
     expect(url.searchParams.get('fen')).toBe(fen);
     expect(url.searchParams.get('orientation')).toBe('black');
   });
+
+  it('nimmt den Titel des Analysebretts mit (gekürzt, nur Text), ohne Titel bleibt der Link wie bisher', () => {
+    const fen = '8/8/8/8/8/8/k7/K6R w - - 0 1';
+    const url = new URL(positionShareUrl('https://x.test', fen, 'white', { title: 'Mein Buch', subtitle: 'Seite 12' }));
+    expect(url.searchParams.get('title')).toBe('Mein Buch');
+    expect(url.searchParams.get('sub')).toBe('Seite 12');
+    expect(positionShareUrl('https://x.test', fen, 'white', null)).toBe(positionShareUrl('https://x.test', fen));
+    const long = new URL(positionShareUrl('https://x.test', fen, 'white', { title: 'a'.repeat(400), subtitle: null }));
+    expect(long.searchParams.get('title')!.length).toBe(120);
+    expect(long.searchParams.has('sub')).toBeFalse();
+  });
 });

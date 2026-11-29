@@ -44,6 +44,7 @@ import { EndlessViewSettings } from './endless-view-settings';
 import { EndlessLastSolved, endlessAnalysisQuery } from './endless-last-solved';
 import { configOverridesFromQuery } from './endless-profile';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 
 /** Endzustände dieses Lösers (die übrigen setzt {@link BasePuzzleSolver}). */
 export type EndlessEndState = 'CONFIG' | 'SOLVED' | 'FAILED' | 'GAME_OVER' | 'WON';
@@ -547,7 +548,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
       this.run.finish('GAME_OVER');
       EndlessSessionRecorder.saveGameOverSnapshot(this.run.gameOverSnapshot());
       this.router.navigate(['/analysis'], {
-        queryParams: endlessAnalysisQuery(this.puzzle.fen, this.puzzle.moves, this.orientation, '/puzzles/endless?gameover=1'),
+        queryParams: endlessAnalysisQuery(this.puzzle.fen, this.puzzle.moves, this.orientation, '/puzzles/endless?gameover=1',
+          this.analysisTitle(this.puzzle)),
       });
       return;
     }
@@ -558,7 +560,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     // gelöstes Puzzle kam nach der Analyse ein zweites Mal (doppelt gezählt), und der hier im
     // Speicher vorgerückte Index nahm die Lösezeit des alten Puzzles ins nächste mit.
     this.router.navigate(['/analysis'], {   // Rückkehr (?resume=1) setzt den laufenden Run fort (siehe ngOnInit)
-      queryParams: endlessAnalysisQuery(this.puzzle.fen, this.puzzle.moves, this.orientation, '/puzzles/endless?resume=1'),
+      queryParams: endlessAnalysisQuery(this.puzzle.fen, this.puzzle.moves, this.orientation, '/puzzles/endless?resume=1',
+        this.analysisTitle(this.puzzle)),
     });
   }
 
@@ -578,8 +581,15 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     this.cancelAutoAdvance();
     if (!this.last.fen) return;
     this.router.navigate(['/analysis'], {   // Rückkehr (?resume=1) setzt den laufenden Run fort (siehe ngOnInit)
-      queryParams: endlessAnalysisQuery(this.last.fen, this.last.moves, this.last.orientation, '/puzzles/endless?resume=1'),
+      queryParams: endlessAnalysisQuery(this.last.fen, this.last.moves, this.last.orientation, '/puzzles/endless?resume=1',
+        this.analysisTitle({ id: this.last.id, themes: this.last.themes })),
     });
+  }
+
+  /** Kopf des Analysebretts: „Puzzle #123", darunter Endlos-Modus · Wertung · Themen (2026-11-29). */
+  private analysisTitle(p: { id: number | null; rating?: number; themes?: string }): Record<string, string> {
+    const t = (k: string, o?: object) => this.translate.instant(k, o) as string;
+    return puzzleAnalysisTitle(t, { ...p, mode: t('endless.config.title') });
   }
 
   /** Geplanten Auto-Advance verwerfen (Weiter, Zurücksetzen, Analyse, Aufgabenblatt, Durchsicht). */

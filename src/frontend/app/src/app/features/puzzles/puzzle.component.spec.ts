@@ -140,8 +140,23 @@ describe('PuzzleComponent give-up', () => {
     c.reviewLastPuzzle();
 
     expect((c as any).router.navigate).toHaveBeenCalledWith(['/analysis'], {
-      queryParams: { fen: PUZZLE.fen, moves: 'e2e4,e7e5,g1f3', orientation: 'black', from: '/puzzles/123' },
+      queryParams: {
+        fen: PUZZLE.fen, moves: 'e2e4,e7e5,g1f3', orientation: 'black', from: '/puzzles/123', title: 'analysis.from.puzzle',
+      },
     });
+  });
+
+  // 2026-11-29: das Analysebrett nennt oben das Puzzle („Puzzle #id", darunter Wertung · Themen).
+  it('analyze gibt dem Analysebrett „Puzzle #id" samt Wertung und Themen mit', () => {
+    const c = makeComponent();
+    (c as any).translate.instant = (k: string, p?: Record<string, unknown>) =>
+      k === 'analysis.from.puzzle' ? `Puzzle #${p!['id']}` : k === 'analysis.from.rating' ? `Wertung ${p!['rating']}`
+        : k === 'puzzleThemes.fork' ? 'Gabel' : k;
+    c.puzzle = { ...PUZZLE, id: 55, themes: 'fork mateIn2' };
+    c.analyze();
+    expect((c as any).router.navigate.calls.mostRecent().args[1].queryParams).toEqual(jasmine.objectContaining({
+      title: 'Puzzle #55', sub: 'Wertung 1500 · Gabel · Mate in 2',
+    }));
   });
 
   it('manual review navigation stops the auto-playback', fakeAsync(() => {

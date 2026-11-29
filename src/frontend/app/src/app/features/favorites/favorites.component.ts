@@ -15,6 +15,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { PuzzleThemePipe } from '../puzzles/puzzle-theme.pipe';
 import { whiteToMove } from '../../shared/chess/fen-side';
+import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -164,7 +165,13 @@ export class FavoritesComponent implements OnInit {
   analyze(f: FavoritePuzzle): void {
     const moves = (f.moves || '').split(' ').filter(m => m).join(',');
     this.router.navigate(['/analysis'], {
-      queryParams: { fen: f.fen, moves, orientation: this.orientationFor(f), from: '/favorites' },
+      queryParams: {
+        fen: f.fen, moves, orientation: this.orientationFor(f), from: '/favorites',
+        // Kopf des Analysebretts (2026-11-29): Titel des Puzzles bzw. „Puzzle #…“, darunter Favoriten · Wertung · Themen
+        ...puzzleAnalysisTitle((k, p) => this.translate.instant(k, p) as string, {
+          id: f.puzzleId, title: f.title, rating: f.rating, themes: f.themes, mode: this.translate.instant('nav.favorites'),
+        }),
+      },
     });
   }
 

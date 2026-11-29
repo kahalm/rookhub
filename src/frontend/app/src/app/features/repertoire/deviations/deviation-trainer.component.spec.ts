@@ -107,6 +107,10 @@ describe('DeviationTrainerComponent (Abweichungen trainieren, 0.892.0)', () => {
     expect(url.searchParams.get('maia')).toBe('2200');
     expect(url.searchParams.get('orientation')).toBe('white');
     expect(url.searchParams.get('fen')).toBe(fenAfter(['e4', 'c5', 'Nf3']));
+    // 2026-11-29: Analysebrett-Titel wie hier oben („Abweichungen von …“), auch für „Ganze Linie“
+    expect(c.titleText).toBeTruthy();
+    expect(url.searchParams.get('title')).toBe(c.titleText);
+    expect(new URL(c.analysisLink, 'http://x').searchParams.get('title')).toBe(c.titleText);
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('a.maia')!.getAttribute('href')).toBe(c.maiaLink);
     // ab 2.Nf3 keine Partien mehr: deutliche Meldung, die bleibt
