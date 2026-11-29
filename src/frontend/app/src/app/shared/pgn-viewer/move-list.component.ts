@@ -157,7 +157,7 @@ export interface MoveListMark {
     .move:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     /* Sichtbarer Fokus (F8-018) in der Schriftfarbe — auf dem farbigen aktiven Zug also hell. */
     .move:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-    .move.active { background: var(--rh-accent, #1976d2); color: var(--mat-sys-on-primary, #fff); }
+    .move.active { background: var(--rh-accent); color: var(--mat-sys-on-primary, #fff); }
     .move-empty { display: block; }
     /* Zug-Klasse aus der Engine-Auswertung (0.836.0): kleines farbiges Schild hinter dem Zug, die Schrift schwarz oder
        weiß je nach Schildfarbe (markText) — lesbar auf hellem, dunklem und dem farbigen aktiven Grund. */
@@ -199,9 +199,9 @@ export interface MoveListMark {
       padding: 0 3px; margin: 0 1px; border-radius: 3px; white-space: nowrap;
       text-decoration: underline dotted color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px;
     }
-    .var-move:hover { background: color-mix(in srgb, var(--rh-accent, #1976d2) 16%, transparent); }
+    .var-move:hover { background: color-mix(in srgb, var(--rh-accent) 16%, transparent); }
     .var-move:focus-visible { outline: 2px solid currentColor; outline-offset: 0; }
-    .var-move.active { background: var(--rh-accent, #1976d2); color: var(--mat-sys-on-primary, #fff); text-decoration: none; }
+    .var-move.active { background: var(--rh-accent); color: var(--mat-sys-on-primary); text-decoration: none; }
     .var-cmt {
       font-style: italic; margin: 0 4px;
       color: var(--mat-sys-on-surface-variant, color-mix(in srgb, currentColor 70%, transparent));

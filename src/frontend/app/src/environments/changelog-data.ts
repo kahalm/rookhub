@@ -10,6 +10,9 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.051.3", date: "2026-11-29", changes: [
+    { en: "Build fix: hard-coded colours in the move list, training lines and timed endless mode now come from the design tokens (stylelint ratchet color-no-hex), and the Prep integration test checks the card limit with its own configured limit since the built-in default now equals “all” (3000).", de: "Build-Fix: Fest verdrahtete Farben in Zugliste, Trainingslinien und „Endlos auf Zeit“ kommen jetzt aus den Design-Tokens (stylelint-Ratsche color-no-hex), und der Prep-Integrationstest prüft die Kartengrenze mit eigener eingestellter Grenze, weil die eingebaute Vorgabe inzwischen „alle“ (3000) ist." },
+  ] },
   { version: "1.051.2", date: "2026-11-29", changes: [
     { en: "Internal: two empty error handlers in the timed endless mode now say why they stay silent, so the code check of the build passes again; nothing changes for you.",
       de: "Intern: Zwei leere Fehlerzweige im Endlos-Modus auf Zeit sagen jetzt, warum sie still bleiben, damit die Code-Prüfung des Builds wieder grün ist; für dich ändert sich nichts." },

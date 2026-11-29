@@ -217,10 +217,10 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
     .tl-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
     .tl-tag { display: inline-block; margin-top: .15rem; padding: 0 .4rem; border-radius: .6rem; font-size: .75rem;
       border: 1px solid var(--line, #d9dfe7); color: var(--muted, #5a6878); }
-    .tl-tag-warn { border-color: var(--warn, #b45309); color: var(--warn, #b45309); }
+    .tl-tag-warn { border-color: var(--rh-warn); color: var(--rh-warn); }
     .tl-estimate { margin: .2rem 0 .4rem; padding: .35rem .5rem; border-left: 3px solid var(--focus, #1c5fd4); }
-    .tl-incomplete { border-left-color: var(--warn, #b45309); }
-    .tl-scope-partial { margin: .2rem 0 .4rem; padding: .35rem .5rem; border-left: 3px solid var(--warn, #b45309); color: var(--warn, #b45309); font-weight: 500; }
+    .tl-incomplete { border-left-color: var(--rh-warn); }
+    .tl-scope-partial { margin: .2rem 0 .4rem; padding: .35rem .5rem; border-left: 3px solid var(--rh-warn); color: var(--rh-warn); font-weight: 500; }
     .tl-dev-list { margin: 0 0 .5rem; }
     .tl-dev-list ol { margin: .3rem 0 0; padding-left: 1.4rem; max-height: 14rem; overflow-y: auto; overflow-wrap: anywhere; }
   `],

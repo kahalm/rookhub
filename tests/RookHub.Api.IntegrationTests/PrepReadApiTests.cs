@@ -308,7 +308,8 @@ public class PrepReadApiTests(PrepReadFixture fixture) : IAsyncLifetime, IClassF
     [MySqlFact]
     public async Task Card_YoungestFirst_LimitAndUndatedLast_OnMariaDb()
     {
-        // 1003 Partien mit Datum (eine je Tag ab 2000-01-01) + 2 ohne Datum; die Vorgabe lädt die jüngsten DefaultLimit.
+        // 1003 Partien mit Datum (eine je Tag ab 2000-01-01) + 2 ohne Datum; die Vorgabe lädt die jüngsten TestLimit
+        // (Prep:CardLimit der Fixture — seit 1.050.0 ist die eingebaute Vorgabe so groß wie „alle“, 3000).
         var files = "abcdefgh";
         var sb = new StringBuilder();
         var n = 0;
@@ -327,12 +328,12 @@ public class PrepReadApiTests(PrepReadFixture fixture) : IAsyncLifetime, IClassF
         using var viewer = Client(await UserAsync("vielleser", false, Permissions.PrepView));
 
         var card = JsonNode.Parse(await viewer.GetStringAsync($"/api/prep/player/{id}"))!;
-        Assert.Equal(PrepCardService.DefaultLimit, card["loaded"]!.GetValue<int>());
+        Assert.Equal(PrepReadFixture.TestLimit, card["loaded"]!.GetValue<int>());
         Assert.True(card["limited"]!.GetValue<bool>());
         Assert.Equal(1005, card["games"]!.GetValue<int>());
-        Assert.Equal(new DateTime(2000, 1, 1).AddDays(1003 - PrepCardService.DefaultLimit).ToString("yyyy.MM.dd"), card["since"]!.GetValue<string>());
+        Assert.Equal(new DateTime(2000, 1, 1).AddDays(1003 - PrepReadFixture.TestLimit).ToString("yyyy.MM.dd"), card["since"]!.GetValue<string>());
         Assert.Equal(new DateTime(2000, 1, 1).AddDays(1002).ToString("yyyy.MM.dd"), card["recent"]![0]!["date"]!.GetValue<string>());
-        Assert.Equal(PrepCardService.DefaultLimit, card["n"]!.GetValue<int>());
+        Assert.Equal(PrepReadFixture.TestLimit, card["n"]!.GetValue<int>());
 
         var all = JsonNode.Parse(await viewer.GetStringAsync($"/api/prep/player/{id}?all=true"))!;
         Assert.Equal(1005, all["loaded"]!.GetValue<int>());
@@ -355,6 +356,13 @@ public class PrepReadApiTests(PrepReadFixture fixture) : IAsyncLifetime, IClassF
 public sealed class PrepReadFixture() : MariaDbClassFixture("prpr", withApp: true)
 {
     // Die Klasse schickt gut 60 Anfragen von EINER Adresse; der globale Deckel (300/min) soll nicht mitentscheiden.
+    // Kleinere Vorgabe als „alle“, damit die Grenze mit ~1000 Partien prüfbar bleibt (eingebaut: 3000 = DefaultMax).
+    public const int TestLimit = 1000;
+
     protected override ApiFactory CreateFactory(string connectionString) =>
-        new(connectionString, new Dictionary<string, string?> { [RateLimitScale.ConfigKey] = "10" });
+        new(connectionString, new Dictionary<string, string?>
+        {
+            [RateLimitScale.ConfigKey] = "10",
+            [PrepCardService.LimitKey] = TestLimit.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        });
 }

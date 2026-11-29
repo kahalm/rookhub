@@ -120,4 +120,4 @@
 .timed-minutes { width: min(100%, 220px); }
 .timed-rules { margin: 0; font-size: 0.85em; color: var(--mat-sys-on-surface-variant); }
 .timed-best { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; font-size: 0.9em; }
-.timed-best mat-icon { color: #ff9800; font-size: 20px; width: 20px; height: 20px; }
+.timed-best mat-icon { color: var(--rh-warn); font-size: 20px; width: 20px; height: 20px; }
