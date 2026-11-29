@@ -2024,7 +2024,6 @@
     "calculate": "Počítat",
     "browse": {
       "title": "Procházet",
-      "back": "Zpět na kurzy",
       "allChapters": "Všechny kapitoly",
       "noChapter": "Bez kapitoly",
       "lineCount": "Varianty: {{count}}",
@@ -2526,7 +2525,6 @@
       "prev": "Předchozí"
     },
     "course": {
-      "backToCourses": "Na přehled kurzů",
       "completed": "Kurz dokončen!",
       "roundFinished": "Náhodné kolo dokončeno — zbývá vyřešit úloh: {{remaining}}",
       "inBook": "V knize · s. {{page}}",

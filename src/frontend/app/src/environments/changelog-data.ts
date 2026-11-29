@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.047.0", date: "2026-11-29", changes: [
+    { en: "Back arrows in courses and repertoires now go up one level at a time: from browsing lines, the course trainer or the calculation mode you land on the course page (with the chapter you came from opened), and from there on the list of all courses. The repertoire page now has a back arrow to the list of all repertoires; „All lines“ also removes a line link from the address. The arrows are fixed links, so they work after opening a link directly too.",
+      de: "Zurück-Pfeile in Kursen und Repertoires gehen jetzt Stufe für Stufe: Aus dem Durchsehen der Linien, dem Kurs-Löser und dem Kalkulieren kommst du auf die Seite des Kurses (das Kapitel, aus dem du kamst, ist aufgeklappt) und von dort zur Liste aller Kurse. Die Repertoireseite hat jetzt einen Zurück-Pfeil zur Liste aller Repertoires; „Alle Linien“ nimmt auch einen Linien-Link aus der Adresse. Die Pfeile sind feste Links und funktionieren deshalb auch nach direktem Aufruf." },
+  ] },
   { version: "1.046.1", date: "2026-11-29", changes: [
     { en: "Tournament directory: at the end of a month the default “Next three months” sometimes reached into a fourth month (on 29 November, for example, it ran until 1 March instead of 28 February). The same applied to six months and one year.",
       de: "Turnierverzeichnis: Am Monatsende reichte die Vorgabe „Nächste drei Monate“ manchmal in einen vierten Monat (am 29. November etwa bis 1. März statt bis 28. Februar). Dasselbe galt für sechs Monate und ein Jahr." },

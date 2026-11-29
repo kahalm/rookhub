@@ -2024,7 +2024,6 @@
     "calculate": "Hesapla",
     "browse": {
       "title": "Göz at",
-      "back": "Kurslara dön",
       "allChapters": "Tüm bölümler",
       "noChapter": "Bölümsüz",
       "lineCount": "{{count}} varyant",
@@ -2526,7 +2525,6 @@
       "prev": "Önceki"
     },
     "course": {
-      "backToCourses": "Kurs genel bakışına git",
       "completed": "Kurs tamamlandı!",
       "roundFinished": "Rastgele tur bitti — çözülecek {{remaining}} problem kaldı",
       "inBook": "Kitapta · s. {{page}}",

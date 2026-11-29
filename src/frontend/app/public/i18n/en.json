@@ -1293,7 +1293,8 @@
       "modeLines": "Lines",
       "modeTree": "Tree",
       "modeHoles": "Hole finder",
-      "pgnLoadFailed": "The lines of this repertoire could not be loaded – nothing has been lost."
+      "pgnLoadFailed": "The lines of this repertoire could not be loaded – nothing has been lost.",
+      "backToList": "Back to repertoires"
     },
     "dialog": {
       "title": "New Repertoire",
@@ -2115,7 +2116,7 @@
     "calculate": "Calculate",
     "browse": {
       "title": "Browse",
-      "back": "Back to courses",
+      "backToCourse": "Back to the course",
       "allChapters": "All chapters",
       "noChapter": "Without chapter",
       "lineCount": "{{count}} lines",
@@ -2620,7 +2621,7 @@
       "prev": "Previous"
     },
     "course": {
-      "backToCourses": "To course overview",
+      "backToCourse": "To the course",
       "completed": "Course completed!",
       "roundFinished": "Random round finished — {{remaining}} puzzles still to solve",
       "inBook": "In the book · p. {{page}}",

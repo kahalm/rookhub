@@ -2024,7 +2024,6 @@
     "calculate": "حساب",
     "browse": {
       "title": "تصفّح",
-      "back": "العودة إلى الدورات",
       "allChapters": "كل الفصول",
       "noChapter": "بدون فصل",
       "lineCount": "الخطوط: {{count}}",
@@ -2526,7 +2525,6 @@
       "prev": "السابق"
     },
     "course": {
-      "backToCourses": "إلى نظرة عامة على الدورات",
       "completed": "اكتملت الدورة!",
       "roundFinished": "انتهت الجولة العشوائية — ألغاز متبقية للحل: {{remaining}}",
       "inBook": "في الكتاب · ص. {{page}}",

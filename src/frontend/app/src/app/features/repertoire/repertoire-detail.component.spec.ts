@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { RepertoireDetailComponent } from './repertoire-detail.component';
@@ -22,6 +22,54 @@ describe('RepertoireDetailComponent', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(RepertoireDetailComponent);
     expect(fixture.componentInstance).toBeTruthy();
+  });
+});
+
+// Nutzerwunsch 29.11.: Linie → „Alle Linien“ → Liste aller Repertoires, mit fester Route (trägt nach Direktaufruf).
+describe('RepertoireDetailComponent Rückwege', () => {
+  async function make() {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireDetailComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireDetailComponent);
+    const comp = fixture.componentInstance;
+    return { fixture, comp };
+  }
+
+  it('zeigt im Kopf einen Zurück-Pfeil auf /repertoires', async () => {
+    const { fixture, comp } = await make();
+    spyOn(comp as any, 'loadRepertoire');
+    comp.repertoire = { id: 13, name: 'Französisch' } as any;
+    comp.loading = false;
+    fixture.detectChanges();
+    const back = (fixture.nativeElement as HTMLElement).querySelector('.detail-header .title-wrap a.back-btn') as HTMLAnchorElement;
+    expect(back).withContext('Zurück-Pfeil im Kopf').not.toBeNull();
+    expect(back.getAttribute('href')).toBe('/repertoires');
+    expect(back.getAttribute('aria-label')).toBe('repertoire.detail.backToList');
+    expect(back.querySelector('mat-icon')?.textContent?.trim()).toBe('arrow_back');
+  });
+
+  it('„Alle Linien“ schließt die Linie und nimmt ?line/?ply aus der Adresse, mode bleibt', async () => {
+    const { comp } = await make();
+    comp.viewerService.loadPgn('[Event "Rep"]\n[Result "*"]\n\n1. e4 e5 *\n');
+    comp.viewerService.selectLine(0);
+    (comp as any).route = { snapshot: { queryParamMap: convertToParamMap({ line: 'k', ply: '3', mode: 'lines' }) } };
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    comp.showAllLines();
+    expect(comp.viewerService.selectedLineIndex).toBe(-1);
+    expect(nav).toHaveBeenCalledWith([], { queryParams: { line: null, ply: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  });
+
+  it('„Alle Linien“ ohne Deep-Link ändert die Adresse nicht', async () => {
+    const { comp } = await make();
+    (comp as any).route = { snapshot: { queryParamMap: convertToParamMap({ mode: 'lines' }) } };
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    comp.showAllLines();
+    expect(nav).not.toHaveBeenCalled();
   });
 });
 

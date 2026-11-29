@@ -2024,7 +2024,6 @@
     "calculate": "Tính toán",
     "browse": {
       "title": "Duyệt",
-      "back": "Quay lại khóa học",
       "allChapters": "Tất cả chương",
       "noChapter": "Không có chương",
       "lineCount": "{{count}} biến",
@@ -2526,7 +2525,6 @@
       "prev": "Trước"
     },
     "course": {
-      "backToCourses": "Đến tổng quan khóa học",
       "completed": "Đã hoàn thành khóa học!",
       "roundFinished": "Đã xong vòng ngẫu nhiên — còn {{remaining}} bài cần giải",
       "inBook": "Trong sách · tr. {{page}}",

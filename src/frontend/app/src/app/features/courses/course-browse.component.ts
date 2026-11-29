@@ -73,9 +73,12 @@ interface ChapterGroup {
   template: `
     <div class="browse-container">
       <div class="browse-head">
-        <button mat-icon-button [routerLink]="['/courses']" [appIconLabel]="'courses.browse.back' | translate">
+        <!-- Eine Stufe hoch: zur Seite DIESES Kurses (Kapitel und Linien, ein Kapitel dort aufgeklappt), nicht zur
+             Kursliste — die erreicht man von dort (Nutzerwunsch 29.11.). Feste Route, trägt auch nach Direktaufruf. -->
+        <a mat-icon-button class="back-btn" [routerLink]="['/courses', bookId]" [queryParams]="backParams"
+           [appIconLabel]="'courses.browse.backToCourse' | translate">
           <mat-icon>arrow_back</mat-icon>
-        </button>
+        </a>
         <div class="head-text">
           <h1>{{ bookTitle || ('courses.browse.title' | translate) }}</h1>
           <p class="sub">
@@ -450,6 +453,10 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   bookTitle = '';
   /** Gewählter Kapitel-Index (Route) — für das Neuladen in einer anderen Sprache. */
   private chapterIndex: number | null = null;
+  /** Abfrage des Zurück-Pfeils: im Kapitel `?chapter=<Index>`, damit die Kursseite genau dieses Kapitel aufklappt. */
+  get backParams(): Record<string, number> | null {
+    return this.chapterIndex != null ? { chapter: this.chapterIndex } : null;
+  }
   /** Dateiname des Kurses (aus den Linien) — Schlüssel für die Sprachwahl am Einzel-Puzzle. */
   private fileName: string | null = null;
 

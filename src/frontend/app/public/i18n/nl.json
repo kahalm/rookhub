@@ -2024,7 +2024,6 @@
     "calculate": "Rekenen",
     "browse": {
       "title": "Bladeren",
-      "back": "Terug naar cursussen",
       "allChapters": "Alle hoofdstukken",
       "noChapter": "Zonder hoofdstuk",
       "lineCount": "{{count}} lijnen",
@@ -2526,7 +2525,6 @@
       "prev": "Vorige"
     },
     "course": {
-      "backToCourses": "Naar cursusoverzicht",
       "completed": "Cursus voltooid!",
       "roundFinished": "Willekeurige ronde voltooid — nog {{remaining}} puzzels op te lossen",
       "inBook": "In het boek · p. {{page}}",

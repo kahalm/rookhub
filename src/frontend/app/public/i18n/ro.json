@@ -2024,7 +2024,6 @@
     "calculate": "Calculează",
     "browse": {
       "title": "Răsfoiește",
-      "back": "Înapoi la cursuri",
       "allChapters": "Toate capitolele",
       "noChapter": "Fără capitol",
       "lineCount": "{{count}} variante",
@@ -2526,7 +2525,6 @@
       "prev": "Anterior"
     },
     "course": {
-      "backToCourses": "La prezentarea generală a cursurilor",
       "completed": "Curs finalizat!",
       "roundFinished": "Runda aleatorie s-a încheiat — mai sunt {{remaining}} probleme de rezolvat",
       "inBook": "În carte · p. {{page}}",

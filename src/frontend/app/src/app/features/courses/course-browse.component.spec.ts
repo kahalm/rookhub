@@ -1,6 +1,6 @@
 import { NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { TestBed } from '@angular/core/testing';
@@ -514,4 +514,37 @@ describe('CourseBrowseComponent Layout', () => {
     expect(wide).toMatch(/\.board-wrap, \.move-strip, \.comment-card \{ ?max-width: min\(60vw, (calc\()?100vh - 300px\)?\)/);
     expect(plain.slice(0, at)).not.toContain('--page-max-width-wide');
   });
+
+  // Nutzerwunsch 29.11.: Linie → Linienübersicht des Kurses → Kursliste. Der Pfeil führt eine Stufe hoch zur Kursseite,
+  // im Kapitel mit ?chapter= (dort aufgeklappt) — feste Route, trägt auch nach Direktaufruf.
+  for (const [chapterIndex, href] of [[null, '/courses/5'], [2, '/courses/5?chapter=2']] as const) {
+    it(`Zurück-Pfeil zeigt auf ${href}`, () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([]),
+          provideTranslateService({ fallbackLang: 'en' }),
+          { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => k === 'bookId' ? '5'
+            : (k === 'chapterIndex' && chapterIndex != null ? String(chapterIndex) : null) } } } },
+          { provide: CourseService, useValue: {
+            getBookPuzzles: () => of([]), getChapters: () => of([{ index: 2, name: 'Intro' }]),
+            getLineStatus: () => of({ solvedIds: [], failedIds: [] }),
+            getFlashcardMarks: () => of({ lineIds: [] }), setFlashcardMark: () => of({ marked: true }) } },
+          { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+          { provide: SnackbarService, useValue: { info: () => {} } },
+          { provide: AuthService, useValue: { isLoggedIn: true } },
+          { provide: FavoritesService, useValue: { list: () => of([]) } },
+          { provide: MatDialog, useValue: { open: () => {} } },
+          { provide: WorksheetService, useValue: {} },
+        ],
+      });
+      TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, MatMenuModule, SanPipe, RouterLink], schemas: [NO_ERRORS_SCHEMA] } });
+      const fixture = TestBed.createComponent(CourseBrowseComponent);
+      fixture.detectChanges();
+      const back = (fixture.nativeElement as HTMLElement).querySelector('.browse-head a.back-btn') as HTMLAnchorElement;
+      expect(back).withContext('Zurück-Pfeil als Link').not.toBeNull();
+      expect(back.getAttribute('href')).toBe(href);
+      TestBed.resetTestingModule();
+    });
+  }
 });

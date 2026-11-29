@@ -53,7 +53,8 @@ let linkResult: { ebookId: number | null; ebookTitle: string | null; linked: num
 
 function make(api: Record<string, unknown> = {}, dialogResult: unknown = false,
               detailOver: Partial<CourseDetail> = {},
-              series: { calc?: Record<string, unknown>; calcEditions?: Record<string, unknown> } = {}) {
+              series: { calc?: Record<string, unknown>; calcEditions?: Record<string, unknown> } = {},
+              query: Record<string, string> = {}) {
   const calls: string[] = [];
   const warnings: string[] = [];
   /** Rückfrage (ConfirmService): antwortet sofort; Vorgabe „ja", ein Test stellt `answer` um. */
@@ -83,7 +84,7 @@ function make(api: Record<string, unknown> = {}, dialogResult: unknown = false,
     visible: () => of([]), manage: () => of([]), upsert: () => of({}), remove: () => of(undefined), ...series.calcEditions,
   };
   const component = new CourseDetailComponent(
-    { snapshot: { paramMap: { get: () => '58' } } } as never,
+    { snapshot: { paramMap: { get: () => '58' }, queryParamMap: { get: (k: string) => query[k] ?? null } } } as never,
     { navigate: () => Promise.resolve(true) } as never,
     courses as never,
     calc as never,
@@ -193,6 +194,24 @@ describe('CourseDetailComponent Starten', () => {
 });
 
 describe('CourseDetailComponent Kapitel', () => {
+  // Nutzerwunsch 29.11.: Rückweg aus Durchsehen/Löser eines Kapitels landet mit ?chapter=<Solver-Index> hier.
+  it('klappt das Kapitel aus ?chapter= nach dem Laden auf (Solver-Index), sonst keins', () => {
+    const chapters = [chapter({ name: 'A', solverIndex: 0 }), chapter({ name: 'B', solverIndex: 1 })];
+    const withParam = make({}, false, { chapters }, {}, { chapter: '1' });
+    withParam.component.ngOnInit();
+    expect(withParam.component.expanded['B']).toBeTrue();
+    expect(withParam.component.expanded['A']).toBeFalsy();
+    expect(withParam.calls.filter(c => c === 'getChapterLines').length).toBe(1);
+
+    const unknown = make({}, false, { chapters }, {}, { chapter: '9' });
+    unknown.component.ngOnInit();
+    expect(Object.values(unknown.component.expanded).some(Boolean)).toBeFalse();
+
+    const none = make({}, false, { chapters });
+    none.component.ngOnInit();
+    expect(Object.values(none.component.expanded).some(Boolean)).toBeFalse();
+  });
+
   it('nutzt „" als Schlüssel für „ohne Kapitel" und übersetzt das Label', () => {
     const { component } = make();
     expect(component.key(chapter({ name: null }))).toBe('');

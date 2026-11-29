@@ -100,7 +100,7 @@ export class BookContextCardComponent {
   readonly linkedCourseBookId = input<number | null>(null);
   readonly linkedCourseName = input<string | null>(null);
   /** Beschriftung des Rückpfeils bzw. der „Zur Übersicht“-Knöpfe (für Gäste „Zur Startseite“). */
-  readonly courseBackLabel = input('book.course.backToCourses');
+  readonly courseBackLabel = input('book.course.backToCourse');
   readonly courseOverviewLabel = input('book.course.toOverview');
 
   // ---- Woodpecker (Plan-Kopf: Zyklus, Satz bzw. Fortschritt, Resttage — wie bis 0.881 über dem eigenen Löser)

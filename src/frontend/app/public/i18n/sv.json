@@ -2024,7 +2024,6 @@
     "calculate": "Räkna",
     "browse": {
       "title": "Bläddra",
-      "back": "Tillbaka till kurser",
       "allChapters": "Alla kapitel",
       "noChapter": "Utan kapitel",
       "lineCount": "{{count}} linjer",
@@ -2526,7 +2525,6 @@
       "prev": "Föregående"
     },
     "course": {
-      "backToCourses": "Till kursöversikt",
       "completed": "Kursen avslutad!",
       "roundFinished": "Slumpomgång klar — {{remaining}} uppgifter kvar att lösa",
       "inBook": "I boken · s. {{page}}",

@@ -111,12 +111,12 @@
             [courseModeKind]="course.modeKind" [courseBookStats]="course.bookStats" [courseChapterStats]="course.chapterStats"
             [courseChapterDisplay]="course.chapterDisplay" [statsOpen]="statsOpen()" [ebookRef]="course.currentEbookRef"
             [linkedCourseBookId]="course.linkedBookId" [linkedCourseName]="course.linkedName"
-            [courseBackLabel]="course.backKey('book.course.backToCourses')" [courseOverviewLabel]="course.backKey('book.course.toOverview')"
+            [courseBackLabel]="course.backKey('book.course.backToCourse')" [courseOverviewLabel]="course.backKey('book.course.toOverview')"
             [bookNavLoading]="book.navLoading" [canGoForwardDaily]="daily.canGoForward"
-            (back)="inWeekly ? weekly.backToOverview() : inWoodpecker ? woodpecker.backToOverview() : course.backToCourses()" (languagePicked)="lang.pick($event)"
+            (back)="inWeekly ? weekly.backToOverview() : inWoodpecker ? woodpecker.backToOverview() : course.backToCourse()" (languagePicked)="lang.pick($event)"
             (statsToggled)="statsOpen.set(!statsOpen())" (switchLinked)="course.switchToLinked()"
             (weeklyModeToggled)="weekly.toggleMode()" (weeklyOverview)="weekly.backToOverview()"
-            (courseOverview)="course.backToCourses()" (woodpeckerOverview)="woodpecker.backToOverview()" (woodpeckerStats)="openWoodpeckerStats()" (retryFailed)="course.retryFailed()" (restartCourse)="course.restart()"
+            (courseOverview)="course.backToCourse()" (woodpeckerOverview)="woodpecker.backToOverview()" (woodpeckerStats)="openWoodpeckerStats()" (retryFailed)="course.retryFailed()" (restartCourse)="course.restart()"
             (courseNext)="course.next()" (nextInBook)="book.next()" (randomInBook)="book.random()"
             (prevDaily)="daily.prev()" (nextDaily)="daily.next()" />
 

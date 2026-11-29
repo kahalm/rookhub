@@ -2024,7 +2024,6 @@
     "calculate": "Розраховувати",
     "browse": {
       "title": "Перегляд",
-      "back": "Назад до курсів",
       "allChapters": "Усі розділи",
       "noChapter": "Без розділу",
       "lineCount": "Варіантів: {{count}}",
@@ -2526,7 +2525,6 @@
       "prev": "Попередня"
     },
     "course": {
-      "backToCourses": "До огляду курсів",
       "completed": "Курс завершено!",
       "roundFinished": "Випадковий раунд завершено — ще {{remaining}} задач до розв'язання",
       "inBook": "У книзі · с. {{page}}",

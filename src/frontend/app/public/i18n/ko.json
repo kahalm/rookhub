@@ -2024,7 +2024,6 @@
     "calculate": "계산",
     "browse": {
       "title": "둘러보기",
-      "back": "코스로 돌아가기",
       "allChapters": "모든 챕터",
       "noChapter": "챕터 없음",
       "lineCount": "라인 {{count}}개",
@@ -2526,7 +2525,6 @@
       "prev": "이전"
     },
     "course": {
-      "backToCourses": "코스 개요로",
       "completed": "코스 완료!",
       "roundFinished": "랜덤 라운드 완료. 아직 풀 퍼즐 {{remaining}}개",
       "inBook": "교재 · {{page}}쪽",

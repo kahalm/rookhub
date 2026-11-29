@@ -2024,7 +2024,6 @@
     "calculate": "Считать",
     "browse": {
       "title": "Просмотр",
-      "back": "Назад к курсам",
       "allChapters": "Все главы",
       "noChapter": "Без главы",
       "lineCount": "Линий: {{count}}",
@@ -2526,7 +2525,6 @@
       "prev": "Назад"
     },
     "course": {
-      "backToCourses": "К обзору курсов",
       "completed": "Курс завершён!",
       "roundFinished": "Случайный раунд завершён — осталось решить задач: {{remaining}}",
       "inBook": "В книге · с. {{page}}",

@@ -2024,7 +2024,6 @@
     "calculate": "Calcola",
     "browse": {
       "title": "Sfoglia",
-      "back": "Torna ai corsi",
       "allChapters": "Tutti i capitoli",
       "noChapter": "Senza capitolo",
       "lineCount": "{{count}} linee",
@@ -2526,7 +2525,6 @@
       "prev": "Precedente"
     },
     "course": {
-      "backToCourses": "Al riepilogo del corso",
       "completed": "Corso completato!",
       "roundFinished": "Giro casuale terminato — {{remaining}} puzzle ancora da risolvere",
       "inBook": "Nel libro · p. {{page}}",

@@ -75,12 +75,20 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
           </div>
         }
         <div class="detail-header">
-          <div class="header-info">
-            <h2 [attr.title]="repertoire.name">{{ repertoire.name }}</h2>
-            <!-- b1-rk-keine-beschreibung: Untertitel nur mit Inhalt (keine Füllzeile „Keine Beschreibung“). -->
-            @if (repertoire.description) {
-              <span class="subtitle">{{ repertoire.description }}</span>
-            }
+          <div class="title-wrap">
+            <!-- Zurück zur Repertoire-Liste (Nutzerwunsch 29.11.: Linie → „Alle Linien“ → Liste aller Repertoires).
+                 Feste Route statt history.back — trägt auch nach Direktaufruf/Deep-Link (?line=…). -->
+            <a mat-icon-button class="back-btn" [routerLink]="['/repertoires']"
+               [appIconLabel]="'repertoire.detail.backToList' | translate">
+              <mat-icon>arrow_back</mat-icon>
+            </a>
+            <div class="header-info">
+              <h2 [attr.title]="repertoire.name">{{ repertoire.name }}</h2>
+              <!-- b1-rk-keine-beschreibung: Untertitel nur mit Inhalt (keine Füllzeile „Keine Beschreibung“). -->
+              @if (repertoire.description) {
+                <span class="subtitle">{{ repertoire.description }}</span>
+              }
+            </div>
           </div>
           <div class="header-actions">
             <!-- UI-Sweep z1 (z1-rk-rep-abfragen-doppelt): in der Linien-Ansicht steht „Abfragen“ als Hauptknopf in der
@@ -233,7 +241,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
                   [comments]="viewerService.currentComments"
                   [repertoireId]="id"
                   (lineSelected)="onLineSelected($event)"
-                  (lineDeselected)="viewerService.deselectLine()"
+                  (lineDeselected)="showAllLines()"
                   (moveClicked)="viewerService.goToMove($event)"
                   (shareLine)="onShareLine($event)"
                   (shareChapter)="onShareChapter($event)"
@@ -277,6 +285,8 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
       margin-bottom: 1rem;
       gap: 1rem;
     }
+    .title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .back-btn { flex: none; margin-left: -8px; }
     .header-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
     .header-info h2 { margin: 0; }
     .subtitle { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 14px; }
@@ -385,7 +395,8 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
     /* Am Handy der Titel in EINER Zeile (ganzer Name im title-Attribut): ein zweizeiliger Repertoirename schob Brett
        und Baum um eine Zeile nach unten (Falz-Runde 16.10.). */
     @media (max-width: 599.98px) {
-      .header-info { flex: 1 1 100%; }
+      .title-wrap { flex: 1 1 100%; }
+      .header-info { flex: 1 1 auto; }
       .header-info h2 { font-size: 1.15rem; line-height: 1.3; max-width: 100%;
         white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .detail-header { margin-bottom: .5rem; row-gap: .5rem; }
@@ -589,6 +600,16 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
   resetFilter(): void {
     this.filterStack = [];
     this.recomputeFilter();
+  }
+
+  /** „Alle Linien“: zurück in die Linienliste. Ein Deep-Link `?line=…&ply=…` fliegt aus der Adresse, sonst öffnete ein
+   *  Neuladen wieder die eben verlassene Linie; Filter und übrige Parameter (mode) bleiben. */
+  showAllLines(): void {
+    this.viewerService.deselectLine();
+    const q = this.route.snapshot.queryParamMap;
+    if (q?.has('line') || q?.has('ply')) {
+      this.router.navigate([], { queryParams: { line: null, ply: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
   }
 
   /** Linie aus der (ggf. gefilterten) Liste öffnen — bei aktivem Filter direkt zur Trefferstellung. */

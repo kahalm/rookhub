@@ -2024,7 +2024,6 @@
     "calculate": "计算",
     "browse": {
       "title": "浏览",
-      "back": "返回课程",
       "allChapters": "所有章节",
       "noChapter": "无章节",
       "lineCount": "{{count}} 条变化线",
@@ -2526,7 +2525,6 @@
       "prev": "上一个"
     },
     "course": {
-      "backToCourses": "返回课程概览",
       "completed": "课程已完成！",
       "roundFinished": "随机一轮已完成——还剩 {{remaining}} 道题待解",
       "inBook": "书中 · 第 {{page}} 页",

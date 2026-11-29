@@ -1293,7 +1293,8 @@
       "modeLines": "Linien",
       "modeTree": "Baum",
       "modeHoles": "Lochfinder",
-      "pgnLoadFailed": "Die Linien dieses Repertoires konnten nicht geladen werden – es ist nichts verloren."
+      "pgnLoadFailed": "Die Linien dieses Repertoires konnten nicht geladen werden – es ist nichts verloren.",
+      "backToList": "Zurück zu den Repertoires"
     },
     "dialog": {
       "title": "Neues Repertoire",
@@ -2115,7 +2116,7 @@
     "calculate": "Kalkulieren",
     "browse": {
       "title": "Durchsehen",
-      "back": "Zurück zu den Kursen",
+      "backToCourse": "Zurück zum Kurs",
       "allChapters": "Alle Kapitel",
       "noChapter": "Ohne Kapitel",
       "lineCount": "{{count}} Linien",
@@ -2620,7 +2621,7 @@
       "prev": "Zurück"
     },
     "course": {
-      "backToCourses": "Zur Kursübersicht",
+      "backToCourse": "Zum Kurs",
       "completed": "Kurs abgeschlossen!",
       "roundFinished": "Zufalls-Runde durch — noch {{remaining}} Aufgaben zu lösen",
       "inBook": "Im Buch · S. {{page}}",

@@ -1293,7 +1293,8 @@
       "modeLines": "Linije",
       "modeTree": "Stablo",
       "modeHoles": "Traženje rupa",
-      "pgnLoadFailed": "Linije ovog repertoara nije moguće učitati – ništa nije izgubljeno."
+      "pgnLoadFailed": "Linije ovog repertoara nije moguće učitati – ništa nije izgubljeno.",
+      "backToList": "Natrag na repertoare"
     },
     "dialog": {
       "title": "Novi repertoar",
@@ -2115,7 +2116,7 @@
     "calculate": "Izračunaj",
     "browse": {
       "title": "Pregled",
-      "back": "Natrag na tečajeve",
+      "backToCourse": "Natrag na tečaj",
       "allChapters": "Sva poglavlja",
       "noChapter": "Bez poglavlja",
       "lineCount": "Linija: {{count}}",
@@ -2620,7 +2621,7 @@
       "prev": "Natrag"
     },
     "course": {
-      "backToCourses": "Na pregled tečajeva",
+      "backToCourse": "Na tečaj",
       "completed": "Tečaj završen!",
       "roundFinished": "Nasumični krug završen — preostalo {{remaining}} zagonetki",
       "inBook": "U knjizi · str. {{page}}",

@@ -2024,7 +2024,6 @@
     "calculate": "計算",
     "browse": {
       "title": "閲覧",
-      "back": "コース一覧に戻る",
       "allChapters": "すべての章",
       "noChapter": "章なし",
       "lineCount": "{{count}} 件のライン",
@@ -2526,7 +2525,6 @@
       "prev": "前へ"
     },
     "course": {
-      "backToCourses": "コース一覧へ",
       "completed": "コース完了！",
       "roundFinished": "ランダムラウンド終了。残り {{remaining}} 問",
       "inBook": "ブック内 · p. {{page}}",

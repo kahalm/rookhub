@@ -990,7 +990,8 @@
       "modeLines": "Vonalak",
       "modeTree": "Fa",
       "modeHoles": "Lyukkereső",
-      "pgnLoadFailed": "A repertoár változatai nem tölthetők be – semmi sem veszett el."
+      "pgnLoadFailed": "A repertoár változatai nem tölthetők be – semmi sem veszett el.",
+      "backToList": "Vissza a repertoárokhoz"
     },
     "dialog": {
       "title": "Új repertoár",
@@ -1794,7 +1795,7 @@
     "calculate": "Számolás",
     "browse": {
       "title": "Átnézés",
-      "back": "Vissza a tanfolyamokhoz",
+      "backToCourse": "Vissza a tanfolyamhoz",
       "allChapters": "Minden fejezet",
       "noChapter": "Fejezet nélkül",
       "lineCount": "{{count}} változat",
@@ -2163,7 +2164,7 @@
       "prev": "Vissza"
     },
     "course": {
-      "backToCourses": "Tanfolyam áttekintéséhez",
+      "backToCourse": "A tanfolyamhoz",
       "completed": "Tanfolyam teljesítve!",
       "toOverview": "Áttekintéshez",
       "toStart": "A kezdőlapra",

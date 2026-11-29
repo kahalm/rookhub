@@ -2024,7 +2024,6 @@
     "calculate": "Licz",
     "browse": {
       "title": "Przeglądaj",
-      "back": "Wróć do kursów",
       "allChapters": "Wszystkie rozdziały",
       "noChapter": "Bez rozdziału",
       "lineCount": "Warianty: {{count}}",
@@ -2526,7 +2525,6 @@
       "prev": "Poprzednie"
     },
     "course": {
-      "backToCourses": "Do przeglądu kursu",
       "completed": "Kurs ukończony!",
       "roundFinished": "Losowa runda zakończona — zadania do rozwiązania: {{remaining}}",
       "inBook": "W książce · s. {{page}}",

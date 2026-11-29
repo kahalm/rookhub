@@ -2024,7 +2024,6 @@
     "calculate": "गणना करें",
     "browse": {
       "title": "देखें",
-      "back": "पाठ्यक्रमों पर वापस",
       "allChapters": "सभी अध्याय",
       "noChapter": "बिना अध्याय",
       "lineCount": "{{count}} लाइनें",
@@ -2526,7 +2525,6 @@
       "prev": "पिछला"
     },
     "course": {
-      "backToCourses": "पाठ्यक्रम अवलोकन पर",
       "completed": "पाठ्यक्रम पूर्ण!",
       "roundFinished": "यादृच्छिक दौर पूरा — {{remaining}} पहेलियाँ अभी हल करनी हैं",
       "inBook": "पुस्तक में · पृ. {{page}}",

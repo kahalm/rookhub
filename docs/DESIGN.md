@@ -381,6 +381,16 @@ hochkant, Tablet und Laptop greifen nicht).
 die Aktionszeile unter den Titel (`flex-basis: 100%`) (Vorbild `features/courses/course-list.component.ts`).
 Ist: Klassen `.head` (15×) und `.header` (11×) — **Regel ab jetzt:** `.header` / `.header-actions`.
 
+**Zurück-Weg auf Unterseiten** (seit 1.047.0): Eine Unterseite führt über einen Zurück-Pfeil (`arrow_back`) vorn im Kopf
+**eine Stufe hoch**, nicht zur Startseite des Bereichs — Linie → Linienübersicht → Liste. Der Pfeil ist ein Link auf eine
+**feste Route** (`routerLink`, kein `history.back()`), damit er auch nach Direktaufruf oder Deep-Link trägt; Mittelklick
+öffnet die Stufe in neuem Tab. Wo der Kontext eine Stelle der Oberseite meint, trägt er sie als Abfrage mit (Kurs-Kapitel:
+`/courses/:id?chapter=<Index>` klappt das Kapitel auf und holt es ins Bild). Platzsparend als Symbolknopf mit Namen im
+`aria-label`/Tooltip (`appIconLabel`, „Zurück zum Kurs“, „Zurück zu den Repertoires“); wo der Kopf Platz hat, als
+Rahmenknopf „← Zurück“. Kurse: Durchsehen, Löser (Kontextkarte) und Kalkulieren → Kursseite → `/courses`; Repertoire:
+gewählte Linie → „Alle Linien“ (in der Seite, nimmt `?line`/`?ply` aus der Adresse) → Kopfpfeil `/repertoires`; Trainer
+und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) gehen zur Startseite (UX-024).
+
 ### 5.2 Karten
 
 - RookHub/Turnierseite: `mat-card`. **Karten einer Liste sind gleich hoch, Titel einzeilig mit „…“, die
@@ -1707,6 +1717,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-29 | 1.047.0 · Kurse + Repertoire | Zurück-Weg auf Unterseiten (5.1): Pfeil eine Stufe hoch auf feste Route — Kurs-Durchsehen/-Löser/Kalkulieren zur Kursseite (im Kapitel `?chapter=`, dort aufgeklappt) statt zur Kursliste; Repertoireseite bekommt den Kopfpfeil zu `/repertoires`, „Alle Linien“ nimmt `?line`/`?ply` aus der Adresse | Aus einer Linie sprang der Pfeil im Kurs direkt zur Kursliste (Kursseite übersprungen), die Repertoireseite hatte gar keinen Weg zur Liste | Nutzerwunsch 29.11. („in die Übersicht über alle Linien zurück und dann von dort in die Übersicht aller Kurse/Repertoires hüpfen“) |
 | 2026-11-28 | 1.045.0 · Zusammenfassung | Bretter im Fließtext unter 900 px: hinter Absätzen mit Partiezug ein Brett ≤ 280 px mit ◀ Zug ▶ und „Am Brett zeigen“; Zug-Klick im Absatz stellt es um (8.1) | Am Handy steht das Seitenbrett erst hinter dem ganzen Text | Nutzerwunsch 28.11. |
 | 2026-11-28 | 1.043.0 · Turnierseite | Live-Bretter: fertige Partie rückt ans Ende (je Begegnung in der Übersicht), Brett unter Scrim-Schleier mit großem Ergebnis (mit der Kartengröße skaliert, E-Ink: Schild mit Rahmen statt Transparenz), Umzug gleitet kurz (FLIP, nicht beim Laden, nicht bei reduzierter Bewegung) (8.2) | Laufende Partien vorne, Ergebnis auf einen Blick | Nutzerwunsch 28.11. |
 | 2026-11-28 | 1.038.0 · Meisterpartien | Suchseite `/master-games` (8.1): Filterraster, Trefferzeilen als ganze Kachel mit Ergebnis-Pille und Meta-Zeile, Anmelde-Hinweis statt gesperrter Zeilen, Hinweis auf nicht berücksichtigte Wörter | Suche über alle Meister- und Buchpartien, nicht nur die eigenen | Nutzerwunsch 28.11. |

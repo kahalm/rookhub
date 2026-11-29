@@ -2024,7 +2024,6 @@
     "calculate": "Kalkulasi",
     "browse": {
       "title": "Telusuri",
-      "back": "Kembali ke kursus",
       "allChapters": "Semua bab",
       "noChapter": "Tanpa bab",
       "lineCount": "{{count}} lini",
@@ -2526,7 +2525,6 @@
       "prev": "Sebelumnya"
     },
     "course": {
-      "backToCourses": "Ke ikhtisar kursus",
       "completed": "Kursus selesai!",
       "roundFinished": "Putaran acak selesai — {{remaining}} puzzle masih harus diselesaikan",
       "inBook": "Di buku · hlm. {{page}}",

@@ -384,14 +384,19 @@ export class BookCourseMode implements BookModeStrategy {
     else this.loadNext(cur, undefined);
   }
 
-  /** Rückweg aus dem Kurs: angemeldet zur Kursübersicht. Gäste spielen nur öffentliche Kurse (Kurz-URL /{slug}) — für
-   *  sie hat /courses keine Seite, nur die Anmeldemaske (UX-024); sie gehen zur Startseite. */
-  backToCourses(): void {
-    this.h.router.navigate([this.h.isLoggedIn ? '/courses' : '/']);
+  /** Rückweg aus dem Kurs: angemeldet eine Stufe hoch zur Seite DIESES Kurses (Kapitel und Linien), im Kapitel-Modus mit
+   *  `?chapter=` — dort ist das Kapitel aufgeklappt; von da führt deren Zurück-Pfeil zur Kursliste (Nutzerwunsch 29.11.).
+   *  Gäste spielen nur öffentliche Kurse (Kurz-URL /{slug}) — für sie haben /courses und die Kursseite keine Seite, nur
+   *  die Anmeldemaske (UX-024); sie gehen zur Startseite. */
+  backToCourse(): void {
+    if (!this.h.isLoggedIn) { this.h.router.navigate(['/']); return; }
+    if (this.bookId == null) { this.h.router.navigate(['/courses']); return; }
+    this.h.router.navigate(['/courses', this.bookId],
+      this.chapterIndex != null ? { queryParams: { chapter: this.chapterIndex } } : {});
   }
 
   /** Beschriftung des Rückpfeils und der „Zur Übersicht“-Knöpfe im Kurs — für Gäste „Zur Startseite“ (s. o.). */
-  backKey(overview: 'book.course.backToCourses' | 'book.course.toOverview'): string {
+  backKey(overview: 'book.course.backToCourse' | 'book.course.toOverview'): string {
     return this.h.isLoggedIn ? overview : 'book.course.toStart';
   }
 

@@ -189,7 +189,25 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.bookId = Number(this.route.snapshot.paramMap.get('bookId'));
+    // Rückweg aus Durchsehen/Löser eines Kapitels (`?chapter=<Solver-Index>`, Nutzerwunsch 29.11.): genau dieses
+    // Kapitel nach dem Laden aufklappen und ins Bild holen.
+    const ch = this.route.snapshot.queryParamMap?.get('chapter');
+    this.pendingChapter = ch != null && ch !== '' && Number.isInteger(Number(ch)) ? Number(ch) : null;
     this.load();
+  }
+
+  /** Solver-Index des Kapitels aus `?chapter=`, das nach dem ersten Laden aufgeklappt wird (danach null). */
+  private pendingChapter: number | null = null;
+
+  /** Kapitel aus `?chapter=` aufklappen (einmalig) und hinscrollen; unbekannter Index → nichts. */
+  private openPendingChapter(detail: CourseDetail): void {
+    const idx = this.pendingChapter;
+    this.pendingChapter = null;
+    if (idx == null) return;
+    const ch = detail.chapters.find(c => c.solverIndex === idx);
+    if (!ch) return;
+    if (!this.expanded[this.key(ch)]) this.toggleChapter(ch);
+    setTimeout(() => document.getElementById(`chapter-${idx}`)?.scrollIntoView({ block: 'start' }));
   }
 
   ngOnDestroy(): void {
@@ -212,6 +230,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
         for (const key of Object.keys(this.expanded)) {
           if (this.expanded[key]) this.loadLines(this.keyToChapter(key));
         }
+        this.openPendingChapter(detail);
       },
       error: () => { this.loading = false; this.loadError = true; },
     }));

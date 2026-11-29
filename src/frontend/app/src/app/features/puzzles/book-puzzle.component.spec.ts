@@ -783,20 +783,32 @@ describe('BookPuzzleComponent Rückweg aus dem Kurs (UX-024)', () => {
     const c = makeComponent();
     c.auth.isLoggedIn = false;
     c.inCourse = true;
-    c.course.backToCourses();
+    c.course.backToCourse();
     expect(c.router.navigate).toHaveBeenCalledWith(['/']);
-    expect(c.course.backKey('book.course.backToCourses')).toBe('book.course.toStart');
+    expect(c.course.backKey('book.course.backToCourse')).toBe('book.course.toStart');
     expect(c.course.backKey('book.course.toOverview')).toBe('book.course.toStart');
   });
 
-  it('führt Angemeldete wie bisher zur Kursübersicht', () => {
+  it('führt Angemeldete eine Stufe hoch zur Seite des Kurses (Kapitel und Linien), nicht zur Kursliste', () => {
     const c = makeComponent();
     c.auth.isLoggedIn = true;
     c.inCourse = true;
-    c.course.backToCourses();
-    expect(c.router.navigate).toHaveBeenCalledWith(['/courses']);
-    expect(c.course.backKey('book.course.backToCourses')).toBe('book.course.backToCourses');
+    c.course.bookId = 42;
+    c.course.chapterIndex = null;
+    c.course.backToCourse();
+    expect(c.router.navigate).toHaveBeenCalledWith(['/courses', 42], {});
+    expect(c.course.backKey('book.course.backToCourse')).toBe('book.course.backToCourse');
     expect(c.course.backKey('book.course.toOverview')).toBe('book.course.toOverview');
+  });
+
+  it('nimmt im Kapitel-Modus das Kapitel als ?chapter= mit (dort aufgeklappt)', () => {
+    const c = makeComponent();
+    c.auth.isLoggedIn = true;
+    c.inCourse = true;
+    c.course.bookId = 42;
+    c.course.chapterIndex = 3;
+    c.course.backToCourse();
+    expect(c.router.navigate).toHaveBeenCalledWith(['/courses', 42], { queryParams: { chapter: 3 } });
   });
 });
 

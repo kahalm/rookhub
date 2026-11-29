@@ -2286,8 +2286,10 @@ describe('CalculationComponent Uhr und Anmerkungen', () => {
     }
   });
 
-  it('Turm „Zurück“: angemeldet zur Kursübersicht, als Gast zur Startseite (UX-024)', () => {
-    expect(make().component.homeLink).toBe('/courses');
+  it('Turm „Zurück“: angemeldet zur Seite des Kurses, als Gast zur Startseite (UX-024)', () => {
+    const c = make().component;
+    c.bookId = 1;
+    expect(c.homeLink).toBe('/courses/1');
     expect(make({}, {}, false).component.homeLink).toBe('/');
   });
 

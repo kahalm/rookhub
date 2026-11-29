@@ -2024,7 +2024,6 @@
     "calculate": "محاسبه",
     "browse": {
       "title": "مرور",
-      "back": "بازگشت به دوره‌ها",
       "allChapters": "همه‌ی فصل‌ها",
       "noChapter": "بدون فصل",
       "lineCount": "{{count}} خط",
@@ -2526,7 +2525,6 @@
       "prev": "قبلی"
     },
     "course": {
-      "backToCourses": "به نمای کلی دوره",
       "completed": "دوره تکمیل شد!",
       "roundFinished": "دور تصادفی تمام شد — {{remaining}} تاکتیک هنوز باقی است",
       "inBook": "در کتاب · ص. {{page}}",

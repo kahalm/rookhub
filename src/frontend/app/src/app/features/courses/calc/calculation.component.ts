@@ -142,9 +142,13 @@ export class CalculationComponent implements OnInit, OnDestroy {
   /** Anmelde-Link führt GENAU hierher zurück (inkl. `?pos=`/`?chapter=`). */
   get loginReturnUrl(): string { return this.router.url; }
 
-  /** Ziel des Turms („Zurück“): angemeldet die Kursübersicht. Gäste kommen nur über die Kurz-URL eines öffentlichen
-   *  Kurses hierher — /courses zeigte ihnen nur die Anmeldemaske (UX-024), sie gehen zur Startseite. */
-  get homeLink(): string { return this.auth?.isLoggedIn ? '/courses' : '/'; }
+  /** Ziel des Turms („Zurück“): angemeldet eine Stufe hoch zur Seite DIESES Kurses (Kapitel und Linien, von dort weiter
+   *  zur Kursliste — Nutzerwunsch 29.11.). Gäste kommen nur über die Kurz-URL eines öffentlichen Kurses hierher —
+   *  /courses zeigte ihnen nur die Anmeldemaske (UX-024), sie gehen zur Startseite. */
+  get homeLink(): string {
+    if (!this.auth?.isLoggedIn) return '/';
+    return this.bookId ? `/courses/${this.bookId}` : '/courses';
+  }
 
   get showLocalNotice(): boolean { return this.local.showNotice; }
   get showLocalWarning(): boolean { return this.local.showWarning; }
