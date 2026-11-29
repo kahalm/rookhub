@@ -214,6 +214,10 @@ public sealed class LeagueClubService
     /// <inheritdoc cref="ClubGameWriter.ArchiveOlderAsync"/>
     public Task<int?> ArchiveOlderAsync(LeagueClub club, int id, CancellationToken ct = default) => _writer.ArchiveOlderAsync(club, id, ct);
 
+    /// <inheritdoc cref="ClubGameWriter.BackfillRosterEloAsync"/>
+    internal Task<ClubGameWriter.RosterEloReport> BackfillRosterEloAsync(bool dryRun, int? onlyId = null, CancellationToken ct = default) =>
+        _writer.BackfillRosterEloAsync(dryRun, onlyId, ct);
+
     /// <inheritdoc cref="ClubGameWriter.UpdateAsync"/>
     public Task<(LeagueClubGame? Game, string? Reason)> UpdateAsync(LeagueClub club, int userId, bool canManage, int id,
         LeagueClubGameUpdateRequest req, CancellationToken ct = default) => _writer.UpdateAsync(club, userId, canManage, id, req, ct);

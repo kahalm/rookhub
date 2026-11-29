@@ -359,7 +359,7 @@ public class LeagueView
 /// ist ein Ligaspieler, sonst wird sie gar nicht angenommen. Datum nur als JAHR.
 ///
 /// <para><b>Anonymisiert</b> (<see cref="Anonymized"/>, Häkchen „Meinen Namen durch Schwaz ersetzen"): die Seite heißt
-/// wie der Verein (<see cref="LeagueClub.AnonName"/>, „Schwaz" bzw. „Weilheim"), ohne Elo und FIDE-ID, Veranstaltung fällt weg, und es wird NICHT gespeichert, wer hochgeladen hat
+/// wie der Verein (<see cref="LeagueClub.AnonName"/>, „Schwaz" bzw. „Weilheim"), ohne FIDE-ID (die Elo bleibt seit 1.053.0), Veranstaltung fällt weg, und es wird NICHT gespeichert, wer hochgeladen hat
 /// (<see cref="UploadedByUserId"/> und <see cref="CreatedAt"/> bleiben leer) — damit man nicht gegen die eigenen Spieler
 /// vorbereiten kann. Wer hinter „Schwaz" SPIELT, steht seit 0.648.0 intern in <see cref="WhiteRealName"/> /
 /// <see cref="BlackRealName"/> (Wunsch 2026-10-04: „für spätere Auswertungen, niemals in der GUI ausgeben") — kein DTO,

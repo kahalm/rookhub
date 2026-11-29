@@ -137,18 +137,82 @@ internal sealed class ClubGameWriter
     /// <param name="uploaderUserId">Mit Konto hochgeladen: dieses Konto bekommt die Glocke, sobald die Analyse der Partie
     /// tief durch ist (0.904.0, <see cref="GameAnalysisWatchers"/>) — auch bei „Schwaz"-Partien, die den Hochladenden
     /// sonst nicht speichern (die Zeile ist intern und geht mit der Glocke).</param>
+    /// <param name="club">Der Verein der Partien (fehlt = nachgeschlagen) — für die Elo aus der Meldeliste (1.053.0).</param>
     /// <param name="dateOf">Der volle Partietag aus dem Upload (die Zeile trägt nur das Jahr) — für die Altersgrenze der
     /// automatischen Zusammenfassung (<see cref="ClubGameAutoSummary"/>).</param>
     internal async Task SaveAsync(List<LeagueClubGame> games, CancellationToken ct, int? uploaderUserId = null,
-        Func<LeagueClubGame, DateOnly?>? dateOf = null)
+        Func<LeagueClubGame, DateOnly?>? dateOf = null, LeagueClub? club = null)
     {
         if (games.Count == 0) return;
+        await FillRosterEloAsync(games, dateOf, club, ct);
         _db.LeagueClubGames.AddRange(games);
         await _db.SaveChangesAsync(ct);
         if (uploaderUserId is int uid) await WatchAsync(uid, games.Select(g => g.Id), ct);
         await RefreshCardsAsync(games.SelectMany(g => new[] { g.WhiteFide, g.BlackFide }), ct);
         // Neue Ligapartie der laufenden Saison: Zusammenfassung gleich anfordern (die Paarung steht seit ApplyPairingsAsync).
         await _autoSummary.RequestAsync(games, uploaderUserId, ct, dateOf);
+    }
+
+    /// <summary>Fehlende Elo neuer Partien aus den Meldelisten (1.053.0, <see cref="ClubGameRosterElo"/>) — vor dem Speichern, nach der
+    /// Ligapaarung (deren Saison zählt zuerst).</summary>
+    private async Task FillRosterEloAsync(List<LeagueClubGame> games, Func<LeagueClubGame, DateOnly?>? dateOf, LeagueClub? known,
+        CancellationToken ct)
+    {
+        foreach (var group in games.Where(g => g.WhiteElo is null || g.BlackElo is null).GroupBy(g => g.ClubId))
+        {
+            var club = known?.Id == group.Key ? known : await _db.LeagueClubs.AsNoTracking().FirstOrDefaultAsync(c => c.Id == group.Key, ct);
+            if (club is null) continue;
+            var roster = await _reader.RosterAsync(club, ct);
+            foreach (var g in group)
+                if (ClubGameRosterElo.Fill(g, club, roster, g.PlayedOn ?? dateOf?.Invoke(g)) is { Any: true } f)
+                    _log.LogInformation("Vereins-Datenbank {Club}: Elo aus der Meldeliste ergänzt ({White} {WhiteElo} – {Black} {BlackElo})",
+                        club.Id, g.White, f.White, g.Black, f.Black);
+        }
+    }
+
+    /// <summary>Ergebnis des Nachtrags <see cref="BackfillRosterEloAsync"/>.</summary>
+    internal sealed record RosterEloItem(int ClubGameId, int ClubId, string White, string Black, int? WhiteElo, int? BlackElo);
+
+    /// <inheritdoc cref="BackfillRosterEloAsync"/>
+    internal sealed record RosterEloReport(bool DryRun, int Scanned, int Games, int WhiteSides, int BlackSides, List<RosterEloItem> Items);
+
+    /// <summary>
+    /// Nachtrag (1.053.0): bestehende, nicht archivierte Vereinspartien ohne Elo auf einer Seite bekommen sie aus den Meldelisten
+    /// (<see cref="ClubGameRosterElo"/>; eine vorhandene bleibt). Idempotent — ein zweiter Lauf findet nichts mehr. <paramref name="dryRun"/>
+    /// zählt und listet nur. Sonst je Partie: Spalten + PGN, Kopf der Analysen (<see cref="GameAnalysisService.SyncClubGameAsync"/>), am
+    /// Ende die Spielerkarten der beteiligten FIDE-IDs. Partietag: <see cref="LeagueClubGame.PlayedOn"/>, sonst der volle Tag im PGN.
+    /// </summary>
+    internal async Task<RosterEloReport> BackfillRosterEloAsync(bool dryRun, int? onlyId, CancellationToken ct)
+    {
+        var items = new List<RosterEloItem>();
+        var scanned = 0;
+        var cards = new List<string?>();
+        foreach (var club in await _db.LeagueClubs.AsNoTracking().OrderBy(c => c.Id).ToListAsync(ct))
+        {
+            var q = ClubGameReader.GamesOf(_db, club).Where(g => g.ArchivedAt == null && (g.WhiteElo == null || g.BlackElo == null));
+            if (onlyId is { } only) q = q.Where(g => g.Id == only);
+            var games = await q.OrderBy(g => g.Id).ToListAsync(ct);
+            if (games.Count == 0) continue;
+            var roster = await _reader.RosterAsync(club, ct);
+            foreach (var g in games)
+            {
+                scanned++;
+                var date = g.PlayedOn ?? FullDateOf(PgnParser.SplitGames(g.Pgn).FirstOrDefault().Headers?.GetValueOrDefault("Date"));
+                var f = dryRun ? ClubGameRosterElo.Lookup(g, club, roster, date) : ClubGameRosterElo.Fill(g, club, roster, date);
+                if (!f.Any) continue;
+                items.Add(new RosterEloItem(g.Id, g.ClubId, g.White, g.Black, f.White, f.Black));
+                if (dryRun) continue;
+                await _db.SaveChangesAsync(ct);
+                if (_analyses != null) await _analyses.SyncClubGameAsync(g, ct);
+                cards.Add(g.WhiteFide);
+                cards.Add(g.BlackFide);
+            }
+        }
+        if (!dryRun) await RefreshCardsAsync(cards, ct);
+        var report = new RosterEloReport(dryRun, scanned, items.Count, items.Count(i => i.WhiteElo != null), items.Count(i => i.BlackElo != null), items);
+        _log.LogInformation("Vereins-Datenbank: Elo aus der Meldeliste {Mode} — {Games} von {Scanned} Partien ohne Elo ({White} Weiß, {Black} Schwarz)",
+            dryRun ? "(Probelauf)" : "nachgetragen", report.Games, scanned, report.WhiteSides, report.BlackSides);
+        return report;
     }
 
     /// <summary>Übertragene Partien der eigenen Mannschaft (1.017.0): je Partie genau eine Zusammenfassung —
@@ -258,7 +322,7 @@ internal sealed class ClubGameWriter
         var lk = await _reader.LookupsAsync(await _reader.RosterAsync(club, ct), new[] { g.White, g.Black, req.White?.Name, req.Black?.Name },
             new[] { g.WhiteFide, g.BlackFide, req.White?.Fide, req.Black?.Fide }, ct);
         Side Current(string name, string? fide, int? elo) => Anon(name, fide)
-            ? new Side(name, LeagueRosterIndex.None, null, true)
+            ? new Side(name, LeagueRosterIndex.None, elo, true)   // die Elo der „Schwaz“-Seite bleibt (1.053.0)
             : new Side(name, LeagueRosterIndex.None, elo, false, fide, new LeagueMegaPlayers.Hit(name, fide));   // war schon angenommen
         // Eigener Verein → ersetzt: erzwingt Decided selbst, wie auf den Wegen Import und AddGame (F7-008).
         var w = req.White is { } dw ? Decided(dw, g.White, g.WhiteFide, g.WhiteElo, lk) : Current(g.White, g.WhiteFide, g.WhiteElo);
@@ -287,6 +351,8 @@ internal sealed class ClubGameWriter
             await _pairings.ApplyAsync(g, pairing, ct);
             if (g.Year != year) g.Pgn = PgnOf(g, sans);
         }
+        // Fehlt nach der Korrektur eine Elo: aus der Meldeliste (1.053.0) — auch für einen gerade eingetragenen Spieler.
+        ClubGameRosterElo.Fill(g, club, lk.Roster, g.PlayedOn ?? FullDateOf(PgnParser.SplitGames(g.Pgn).FirstOrDefault().Headers?.GetValueOrDefault("Date")));
         if (built.Anonymized && !g.Anonymized)
         {
             // Jetzt mit „Schwaz": weder wer hochgeladen hat noch wann (Klassenkommentar).

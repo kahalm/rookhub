@@ -22,7 +22,13 @@ namespace RookHub.Api.Services.League;
 public sealed class LeagueRosterIndex
 {
     /// <summary>Eine Zeile der Meldelisten; <see cref="Season"/> = „2026/27" (leer, wenn das Turnier fehlt).</summary>
-    public sealed record Row(int Tnr, string Team, string Name, string NameKey, string? Fide, string Season = "");
+    public sealed record Row(int Tnr, string Team, string Name, string NameKey, string? Fide, string Season = "",
+        int? EloI = null, int? EloN = null);
+
+    /// <summary>Die Wertung einer Meldelisten-Zeile (1.053.0, für fehlende Elo einer Vereinspartie — <see cref="ClubGameRosterElo"/>):
+    /// <see cref="EloI"/> = Spalte „international“ (bei einer Zeile MIT FIDE-ID die FIDE-Elo; in den Tiroler Listen steht dort bei
+    /// Spielern OHNE FIDE-ID die nationale Wertung), <see cref="EloN"/> = national (ÖSB/DWZ), <see cref="Fide"/> = die Zeile trägt eine FIDE-ID.</summary>
+    public sealed record Rating(int Tnr, string Season, int? EloI, int? EloN, bool Fide);
 
     /// <summary>Ein Ligaspieler; <see cref="Name"/> in der jüngsten Schreibweise der Meldelisten. <see cref="OwnClub"/>:
     /// in seiner jüngsten Saison für den eigenen Verein gemeldet (die Regel <c>ownTeam</c> des Index, je Verein
@@ -44,6 +50,7 @@ public sealed class LeagueRosterIndex
 
     private readonly Dictionary<string, Person> _byFide = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HashSet<Person>> _byName = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<Rating>> _ratings = new(StringComparer.Ordinal);
 
     public IReadOnlyList<Person> People { get; }
 
@@ -98,6 +105,7 @@ public sealed class LeagueRosterIndex
             var p = new Person(g.Key, fide, LeagueNames.Clean(shown),
                 ordered.Select(r => r.Team).Distinct(StringComparer.Ordinal).ToList(), own);
             people.Add(p);
+            _ratings[g.Key] = ordered.Select(r => new Rating(r.Tnr, r.Season, r.EloI, r.EloN, Fide(r) != null)).ToList();
             if (fide != null) _byFide[fide] = p;
             foreach (var other in ordered.Select(r => Norm(r.Fide)).OfType<string>().Distinct(StringComparer.Ordinal))
                 _byFide.TryAdd(other, p);                                           // die verworfene ID führt zur selben Person
@@ -142,6 +150,9 @@ public sealed class LeagueRosterIndex
         }
         return result;
     }
+
+    /// <summary>Die Wertungen eines Ligaspielers aus allen seinen Meldelisten-Zeilen, jüngste Saison zuerst.</summary>
+    public IReadOnlyList<Rating> RatingsOf(Person p) => _ratings.TryGetValue(p.Key, out var r) ? r : Array.Empty<Rating>();
 
     /// <summary>Der Ligaspieler mit dieser FIDE-ID, sonst <c>null</c>.</summary>
     public Person? ByFide(string? fide) =>

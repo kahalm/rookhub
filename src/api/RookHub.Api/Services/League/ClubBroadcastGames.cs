@@ -132,7 +132,7 @@ internal sealed class ClubBroadcastGames
         var list = pending.Select(b => b.Game).ToList();
         try
         {
-            await _writer.SaveAsync(list, ct, uploaderUserId: null, dateOf: g => g.PlayedOn);
+            await _writer.SaveAsync(list, ct, uploaderUserId: null, dateOf: g => g.PlayedOn, club: club);
         }
         catch (DbUpdateException ex)
         {

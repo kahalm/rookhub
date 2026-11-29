@@ -172,7 +172,8 @@ public class ClubSideResolverTests : IDisposable
             Moves = new() { "d4", "d5" }, White = "Testdorf", Black = "Hengl, Philip", WhiteReplace = true, WhiteElo = 2000, Event = "Liga",
         });
         Assert.Null(reason);
-        Assert.Equal(("Testdorf", (string?)null, (int?)null, true, (string?)null), (g!.White, g.WhiteFide, g.WhiteElo, g.Anonymized, g.Event));
+        // Die Elo der ersetzten Seite bleibt seit 1.053.0 (Entscheidung des Users 2026-11-29: „Elo immer anzeigen“).
+        Assert.Equal(("Testdorf", (string?)null, (int?)2000, true, (string?)null), (g!.White, g.WhiteFide, g.WhiteElo, g.Anonymized, g.Event));
         Assert.Equal(((string?)null, (string?)null), (g.WhiteRealName, g.WhiteRealFide));      // „Testdorf" = niemand dahinter
 
         var (g2, r2, _) = await Club().AddGameAsync(TestClubs.Home, null, new LeagueClubGameRequest

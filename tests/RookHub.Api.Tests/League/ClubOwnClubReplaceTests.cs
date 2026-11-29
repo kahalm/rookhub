@@ -43,10 +43,10 @@ public class ClubOwnClubReplaceTests : IDisposable
         new() { Index = 1, White = new() { Replace = false }, Black = new() { Replace = false } },
     };
 
-    /// <summary>Die eigene Seite ist ersetzt: Vereinsname, keine FIDE-ID, keine Elo, keine Veranstaltung.</summary>
+    /// <summary>Die eigene Seite ist ersetzt: Vereinsname, keine FIDE-ID, keine Veranstaltung — die Elo des Kopfs bleibt (1.053.0).</summary>
     private static void AssertOwnSideReplaced(LeagueClubGame g)
     {
-        Assert.Equal((TestClubs.Home.AnonName, (string?)null, (int?)null), (g.White, g.WhiteFide, g.WhiteElo));
+        Assert.Equal((TestClubs.Home.AnonName, (string?)null, (int?)1900), (g.White, g.WhiteFide, g.WhiteElo));
         Assert.Equal(("Hengl, Philip", "222"), (g.Black, g.BlackFide));
         Assert.True(g.Anonymized);
         Assert.Null(g.Event);

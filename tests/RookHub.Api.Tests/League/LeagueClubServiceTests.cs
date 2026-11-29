@@ -274,7 +274,7 @@ public class LeagueClubServiceTests : IDisposable
         var g = await _db.LeagueClubGames.SingleAsync();
         Assert.Equal(("Testdorf", "Hengl, Philip"), (g.White, g.Black));
         Assert.Equal((null, "222"), (g.WhiteFide, g.BlackFide));
-        Assert.Null(g.WhiteElo);                                                   // die Wertung verriete den Spieler
+        Assert.Equal(1850, g.WhiteElo);                                            // seit 1.053.0: Elo auch auf der „Schwaz“-Seite
         Assert.Equal(2172, g.BlackElo);
         Assert.Null(g.UploadedByUserId);
         Assert.Null(g.CreatedAt);
@@ -283,7 +283,7 @@ public class LeagueClubServiceTests : IDisposable
         Assert.Equal(2024, g.Year);
         Assert.Contains("[Date \"2024.??.??\"]", g.Pgn);
         Assert.DoesNotContain("Oberschmid", g.Pgn);
-        Assert.DoesNotContain("1850", g.Pgn);
+        Assert.Contains("[WhiteElo \"1850\"]", g.Pgn);
         Assert.DoesNotContain("Vereinsmeisterschaft", g.Pgn);
         Assert.Contains("[BlackFideId \"222\"]", g.Pgn);
     }

@@ -133,7 +133,9 @@ internal static class ClubSideResolver
         (string Name, string? Fide) Real(Side s) =>
             (Clip(s.Hit.Person?.Name ?? s.Mega?.Name ?? LeagueNames.Clean(s.Name), 120) is { Length: > 0 } n ? n : "?",
                 s.Hit.Person?.Fide ?? s.Fide ?? s.Mega?.Fide);
-        (string Name, string? Fide, int? Elo) Out(Side s) => s.Replace ? (anon, null, null)
+        // Die Elo bleibt auch auf der ersetzten Seite (1.053.0, Entscheidung des Users 2026-11-29 „Elo immer anzeigen, auch die des
+        // Schwaz-Spielers“, vorher fiel sie weg); fehlt sie, ergänzt sie ClubGameRosterElo beim Speichern aus der Meldeliste.
+        (string Name, string? Fide, int? Elo) Out(Side s) => s.Replace ? (anon, null, Elo(s.Elo))
             : (Real(s).Name, Real(s).Fide, Elo(s.Elo));
         // Wer hinter „Schwaz" spielt, bleibt intern (Klassenkommentar von LeagueClubGame) — nur, wenn es jemand ist.
         (string? Name, string? Fide) Hidden(Side s) =>

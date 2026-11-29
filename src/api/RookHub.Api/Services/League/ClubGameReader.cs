@@ -61,9 +61,9 @@ internal sealed class ClubGameReader
         }
         var seasons = await _db.LeagueTournaments.AsNoTracking().Select(t => new { t.Tnr, t.Season })
             .ToDictionaryAsync(t => t.Tnr, t => t.Season, ct);
-        var rows = await _db.LeaguePlayers.AsNoTracking().Select(p => new { p.Tnr, p.Team, p.Name, p.NameKey, p.FideId }).ToListAsync(ct);
+        var rows = await _db.LeaguePlayers.AsNoTracking().Select(p => new { p.Tnr, p.Team, p.Name, p.NameKey, p.FideId, p.EloI, p.EloN }).ToListAsync(ct);
         var roster = new LeagueRosterIndex(rows.Select(r => new LeagueRosterIndex.Row(r.Tnr, r.Team, r.Name, r.NameKey, r.FideId,
-            seasons.GetValueOrDefault(r.Tnr) ?? "")), club.OwnsTeam);
+            seasons.GetValueOrDefault(r.Tnr) ?? "", r.EloI, r.EloN)), club.OwnsTeam);
         if (key != null) _cache!.Set(key, roster, RosterCacheTime);
         return roster;
     }

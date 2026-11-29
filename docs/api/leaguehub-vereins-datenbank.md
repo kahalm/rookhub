@@ -54,7 +54,7 @@ Gegner zeigen sie mit (Quelle „Verein"). Regeln (`Services/League/LeagueClubSe
   gelesene Name geht nicht mit.
 * **Spieler von Schwaz werden durch „Schwaz" ersetzt** (Vorgabe: jeder, der in seiner JÜNGSTEN Saison für Schwaz gemeldet
   ist — `Person.OwnClub`; wer weggegangen ist, ist jetzt ein Gegner —, dazu der Hochladende laut Profil; je Seite
-  umschaltbar): ohne Elo und FIDE-ID, die Veranstaltung fällt weg, und es wird **weder gespeichert, wer dahinter steht,
+  umschaltbar): ohne FIDE-ID (die Elo bleibt seit 1.053.0, siehe „Fehlende Elo aus der Meldeliste“), die Veranstaltung fällt weg, und es wird **weder gespeichert, wer dahinter steht,
   noch wer hochgeladen hat oder wann** (`UploadedByUserId`/`CreatedAt` leer, auch nicht versteckt). Ohne Konto
   (Teilen-Link) wird der Hochladende nie gespeichert. **Seit 0.648.0 steht der ECHTE Spieler hinter „Schwaz" intern**
   (`LeagueClubGame.WhiteRealName/WhiteRealFide/BlackRealName/BlackRealFide`, Wunsch 2026-10-04: „für spätere
@@ -62,6 +62,35 @@ Gegner zeigen sie mit (Quelle „Verein"). Regeln (`Services/League/LeagueClubSe
   ihn). Diese Spalten gehen in KEIN DTO, kein PGN, keine Analyse, keine Spielerkarte, keinen Teilen-Link, keine Suche
   (`Import_Replaced_KeepsTheRealNameInternally_ButNoOutputCarriesIt`); Häkchen-Text und Datenschutzerklärung nennen es.
   Partien von vor 0.648.0 haben sie leer.
+* **Fehlende Elo aus der Meldeliste** (1.053.0, Wunsch 2026-11-29 — Prod-Partie 384 „Aichhorn, Dietmar – Schwaz“ aus der
+  Formular-Einlesung 145 stand ohne Elo da; Aichhorn ist OHNE FIDE-ID in der Meldeliste von Kundl, `EloI` 1511 = national, `EloN`
+  leer): `Services/League/ClubGameRosterElo.cs`, rein, über den gecachten Meldelisten-Index (`LeagueRosterIndex.RatingsOf`, die
+  Zeilen tragen jetzt `EloI`/`EloN`). Fehlt `WhiteElo`/`BlackElo` aus Kopf bzw. Formular, wird sie beim Speichern ergänzt — in
+  `ClubGameWriter.SaveAsync` (alle Einlesewege: PGN-Import mit/ohne Konto, Formular-Übernahme, Lichess-Übertragung) und beim
+  Korrigieren (`UpdateAsync`, auch der neu eingetragene Spieler). **Kopf-Elo hat immer Vorrang.** Wer: die FIDE-ID der Seite, bei
+  „Schwaz“ die interne (`*RealFide`); ohne FIDE-ID der volle Name (bei „Schwaz“ `*RealName`), nur über
+  `LeagueRosterIndex.MatchFullName` (alle Namensteile, genau EIN Ligaspieler — gespeichert steht ohnehin die Schreibweise der
+  Meldeliste). Welche Zeile: die Liga der zugeordneten Paarung (`LeagueTnr`); sonst die Saison zum vollen Partietag (`PlayedOn`
+  bzw. Formular-/PGN-Datum, ab 1. Juli die neue Saison); nur das Jahr bekannt → eine Saison, die in das Jahr fällt, die jüngere
+  zuerst; sonst die jüngste. Welche Wertung: Zeile MIT FIDE-ID → `EloI` (= FIDE-Elo; Liga-Manager führt in `EloN` die DWZ), sonst
+  `EloN`, sonst `EloI` (Tiroler chess-results-Listen schreiben die nationale Wertung von Spielern ohne FIDE-ID in `EloI`, `EloN`
+  bleibt dort meist leer). Werte außerhalb 1–3000 zählen nicht. Das Megabase-Verzeichnis bleibt außen vor (`MaxElo` = höchste je
+  erreichte Elo, keine zum Partiezeitpunkt). **Auch die „Schwaz“-Seite bekommt ihre Elo** (Entscheidung des Users 2026-11-29 „Elo
+  immer anzeigen, auch die des Schwaz-Spielers“, vgl. 1.051.0): `ClubSideResolver.Build` behält seit 1.053.0 die Kopf-Elo der
+  ersetzten Seite (vorher fiel sie weg — „die Wertung verriete den Spieler“), Namen und FIDE-ID bleiben weiter verborgen.
+  **PGN**: das gespeicherte PGN bekommt die Werte als `[WhiteElo]`/`[BlackElo]` — es war immer die aus den Spalten geschriebene Form
+  (`ClubPgnText.PgnOf` schreibt jede gesetzte Elo), Spielerkarte (`LeagueProfileBuilder` liest die Kopfzeilen), Analyse
+  (`SyncClubGameAsync` übernimmt das PGN) und Teilen-Links lesen sie daraus; Uhren bleiben. Anzeige ohne eigene Änderung: Kopf der
+  Zusammenfassung (1.051.0), Vereinspartie-Seite (`LeagueClubGameDto.WhiteElo`), Spielerkarte des Gegners, Maia-Stärke der Analyse.
+  **Nachtrag für den Bestand** (nur Admin, alle Vereine, nicht archivierte Partien mit mindestens einer Seite ohne Elo, idempotent):
+  `POST /api/admin/club-games/roster-elo?dryRun=true` (Vorgabe: nur zählen/auflisten) bzw. `?dryRun=false` (optional `&id=384`) →
+  `{ dryRun, scanned, games, whiteSides, blackSides, items: [{ clubGameId, clubId, white, black, whiteElo, blackElo }] }`
+  (`whiteElo`/`blackElo` = ergänzter Wert, `null` = Seite unverändert). Schreibt je Partie Spalten + PGN, zieht den Kopf der Analysen
+  nach und baut am Ende die Spielerkarten der beteiligten FIDE-IDs neu; Kopien in „Meine Partien“ bleiben unberührt (sie holen eine
+  fehlende Elo über die FIDE-ID beim Anzeigen, `SavedGameSharing.WithLeagueEloAsync`). Stand Prod 29.11.2026 (Abschätzung per
+  Lesezugriff, exakter Name statt Namensabgleich): 692 von 725 nicht archivierten Partien haben eine Seite ohne Elo, rund 557 davon
+  bekommen eine (534 „Schwaz“-Seiten, 114 benannte, 1 ohne FIDE-ID = 384); 154 Seiten haben niemanden dahinter („Schwaz“ ohne
+  internen Namen, vor 0.648.0).
 * **Über einen Teilen-Link hochgeladen** (Codereview 2026-09-29, A2-009 — vorher 500 Partien je Aufruf ohne jede Herkunft):
   jede Partie trägt den Link als SHA-256 (`UploadShareHash`, `LeagueClubService.ShareHashOf`; der Link selbst steht
   nirgends) — AUCH eine „Schwaz"-Partie: der Link ist der Weg, nicht die Person, und nur so entfernt der Rückbau alles.
