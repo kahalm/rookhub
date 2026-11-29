@@ -68,6 +68,7 @@ public sealed class LeagueClubService
     private readonly ClubGameWriter _writer;
     private readonly ClubPgnReader _pgn;
     private readonly ClubBroadcastGames _broadcasts;
+    private readonly ClubBroadcastClocks _clocks;
 
     /// <param name="analyses">Die Analysen des Stapels (<see cref="GameAnalysisOrigin.Club"/>) ziehen beim Korrigieren
     /// und Löschen einer Partie nach; ohne (Tests) bleibt es bei der Partie.</param>
@@ -87,6 +88,7 @@ public sealed class LeagueClubService
         _writer = new ClubGameWriter(db, log, clock, analyses, pairings, _reader, config);
         _pgn = new ClubPgnReader(db, log, clock, shareQuota ?? new LeagueShareUploadQuota(), pairings, _reader, _writer);
         _broadcasts = new ClubBroadcastGames(db, log, clock, _reader, _writer);
+        _clocks = new ClubBroadcastClocks(db, log, analyses);
     }
 
     // ── Reine Bausteine (für andere Dienste und Tests) ──────────────
@@ -142,6 +144,11 @@ public sealed class LeagueClubService
     /// <inheritdoc cref="ClubBroadcastGames.ImportAsync"/>
     public Task<List<LeagueClubGame>> ImportBroadcastGamesAsync(LeagueClub club, IReadOnlyList<LeagueBroadcastGame> games,
         CancellationToken ct = default) => _broadcasts.ImportAsync(club, games, ct);
+
+    /// <inheritdoc cref="ClubBroadcastClocks.RunAsync"/>
+    internal Task<ClubBroadcastClocks.Report> BackfillBroadcastClocksAsync(
+        Func<IReadOnlyList<string>, CancellationToken, Task<IReadOnlyDictionary<string, ClubBroadcastClocks.SourceGame>>> fetch,
+        bool dryRun, int? onlyId, CancellationToken ct = default) => _clocks.RunAsync(fetch, dryRun, onlyId, ct);
 
     /// <inheritdoc cref="ClubPgnReader.AddGameAsync"/>
     public Task<(LeagueClubGame? Game, string? Reason, string? Message)> AddGameAsync(LeagueClub club, int? userId, LeagueClubGameRequest req,

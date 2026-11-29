@@ -637,7 +637,8 @@ da; der Gewinn ist vor allem, dass die Partien schon WÄHREND des Turniers da si
   (`AddAsync`, Turnier- ODER Runden-Link — der Runden-Link wird über `/api/broadcast/-/-/{roundId}` aufgelöst).
 * **Einspielen** (`CleanPgn`): nur fertige Partien (kein `*`), Standard ab der Grundstellung, mit mindestens einer FIDE-ID; Datum mit
   Punkten (ältere Übertragungen schreiben „2024-08-24" — sonst erkennt `Merge` die chess-results-Fassung nicht), fehlt es, gilt
-  `UTCDate`; nur die Hauptvariante, ohne `[%eval]`/`[%clk]`/Anmerkungen; Kopfzeilen samt `GameURL`.
+  `UTCDate`; nur die Hauptvariante, ohne `[%eval]`/`[%clk]`/Anmerkungen; Kopfzeilen samt `GameURL`. Das gilt für das PGN der
+  Spielerkarten; die Vereins-Datenbank bekommt seit 1.054.0 die Uhren je Halbzug mit (`LeagueBroadcastGame.Clocks`, siehe dort).
 * **Dieselbe Partie mit ANDEREM Datum** (Kufsteiner Open 2026: Partien 30.05., Turnier 31.07.): `ImportGamesAsync(…, skipSameMoves:
   true)` verwirft sie über `LeagueProfileStore.SameGameKey` (beide Nachnamen + erste 20 Halbzüge, mindestens 10) gegen das, was die
   Karte schon hat (fremde + Vereinspartien).
@@ -695,6 +696,31 @@ da; der Gewinn ist vor allem, dass die Partien schon WÄHREND des Turniers da si
   (auch in der Übersicht) — ein Formular archiviert die übertragene Fassung also nicht und bekommt keine zweite Zusammenfassung.
   Ein Fehler in diesem Schritt (Warnung im Log) lässt das Einspielen in die Karten nicht scheitern; beim nächsten Takt wieder.
   Die Liste der Verwaltung trägt dazu `nextRoundAt`/`liveUntil`. Tests: `LeagueBroadcastClubGamesTests`.
+* **Uhren und Kopf der Übertragung** (1.054.0, Befund 29.11.2026: „Die Zeiten sollten da sein – ist in der Pipeline etwas
+  gebrochen?“). **Ursache**: seit 1.017.0 lieferte `LeagueBroadcastImport.CleanGames` nur die Züge (`LeagueBroadcastGame.Sans`),
+  `ClubBroadcastGames` schrieb daraus `PgnOf(game, sans)` — kurzer Kopf (`Site "?"`), keine `[%clk]`. Prod: ALLE 24 übertragenen
+  Vereinspartien (Ids 270–300, Runden 2–5 der 1. BL) ohne Uhr; Runde 1 (263–268) war von Hand als Lichess-PGN hochgeladen
+  (`Source` leer) und hat sie. **Jetzt**: `CleanGames` liest die Uhren je Halbzug (`PgnClock.Aligned`, auch hinter Anmerkungen und
+  Varianten, ohne Signal-Königszug), `ClubBroadcastGames` schreibt sie samt Zusatzkopf ins PGN. `ClubPgnText.PgnOf` trägt die
+  **Zusatzzeilen** `ExtraOrder` (Site, WhiteTitle, WhiteTeam, BlackTitle, BlackTeam, TimeControl, ECO, Opening, GameURL) — aus der
+  Quelle (`head`) oder aus dem bisherigen PGN, damit JEDES spätere Umschreiben (Namen/Ergebnis `UpdateAsync`, Paarung/Jahr,
+  Elo-Nachtrag 1.053.0, Zugkorrektur) sie behält. Eine Seite (Titel, Mannschaft) kommt aus dem bisherigen PGN nur mit, solange ihr
+  Name gleich blieb, `GameURL` nur, wenn beide gleich blieben. **Anonymisiert** („Schwaz“): nur TimeControl, ECO, Opening — Ort,
+  Titel, Mannschaft und Partie-Link nie (wie `Event`). **Uhren nach einer Zugkorrektur** (`ClubGameClocks.Align`): ein Halbzug behält
+  seine Uhr, wenn derselbe Zug in derselben Stellung steht — vorher nur bis zum ersten abweichenden Zug, jetzt auch dahinter, sobald
+  die Stellung wieder gleich ist (eine Umstellung verliert nur die Uhren der vertauschten Halbzüge).
+  **Nachtrag für den Bestand** (nur Admin, idempotent, `ClubBroadcastClocks`): `POST /api/admin/club-games/broadcast-clocks?dryRun=true`
+  (Vorgabe, zählt/listet; holt trotzdem die Runden bei Lichess) bzw. `?dryRun=false` (optional `&id=292`). Nicht archivierte
+  Partien mit `Source` „Lichess-Übertragung“; je beteiligter Runde einmal `/api/broadcast/round/{roundId}.pgn` (Runde aus
+  `SourceUrl`), Zuordnung über `GameURL`. Die Züge der Vereinspartie bleiben IMMER (auch eine Korrektur von Hand); eine Uhr nur, wo Zug
+  und Stellung übereinstimmen, eine vorhandene Uhr bleibt; Titel/Mannschaft einer Seite nur bei passender FIDE-ID. Schreibt das PGN
+  und zieht das PGN der Analysen nach (`SyncClubGameAsync`); Kopien in „Meine Partien“ und Spielerkarten bleiben unberührt. →
+  `{ dryRun, scanned, games, clocksAdded, notInBroadcast, missingIds, skippedPlies, items: [{ clubGameId, clubId, white, black, plies,
+  clocksBefore, clocksAfter, headersAdded, skipped: [Halbzug, 1-basiert] }] }`; 503 `rateLimited`/`unreachable`. Erwartet auf Prod
+  (29.11., gerechnet gegen den Export der Übertragung `IjDgZVUR`): 24 von 24 Partien, 2 003 Uhren, 3 übersprungene Halbzüge — nur 292
+  (Zugreihenfolge 29…h5/30…Qf6 von Hand korrigiert: Halbzüge 56–58 ohne Uhr), 275 hat in der Übertragung einen Halbzug ohne Uhr.
+  Tests: `LeagueBroadcastClubGamesTests` (`Import_jederHalbzugBehaeltSeineUhr…`, `Align_umgestellteZuege…`,
+  `PgnOf_anonymisiertePartie…`, `Nachtrag_ergaenztUhrenUndKopf…`).
 * **Vorausanalyse laufender Partien der eigenen Mannschaft** (1.034.0, Wunsch 2026-11-26: „die Analyse mit Tiefe 30 + 5 Linien
   schon während der Bundesliga, wenn Hintergrund-Engines frei sind, nur für Schwaz“; `Services/League/ClubBroadcastPreAnalysis.cs`).
   Anlass: am 26.11. kamen sechs Bundesliga-Partien fast zugleich herein, rund 600 Stellungen Tiefe 30 × 5 Linien brauchten Stunden.

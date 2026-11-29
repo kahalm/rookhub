@@ -113,15 +113,19 @@ internal static class ClubPgnText
     /// <param name="clocks">Restzeit je Halbzug (Sekunden, <c>null</c> = keine) aus einem Partieformular (1.015.0), als
     /// <c>[%clk]</c> geschrieben. Fehlt die Liste, bleiben die Uhren des bisherigen PGN (<paramref name="g"/>), soweit die Züge
     /// von vorn gleich sind — Namen, Ergebnis oder Jahr neu zu schreiben darf sie nicht verlieren.</param>
-    internal static string PgnOf(LeagueClubGame g, IReadOnlyList<string> sans, IReadOnlyList<int?>? clocks = null)
+    /// <param name="head">Kopfzeilen der Quelle (Lichess-Übertragung, 1.054.0) für die Zusatzzeilen (<see cref="ExtraHeaders"/>);
+    /// fehlt sie, bleiben die Zusatzzeilen des bisherigen PGN (<paramref name="g"/>) — eine Seite nur, solange ihr Name gleich blieb.</param>
+    internal static string PgnOf(LeagueClubGame g, IReadOnlyList<string> sans, IReadOnlyList<int?>? clocks = null,
+        IReadOnlyDictionary<string, string>? head = null)
     {
         clocks ??= KeptClocks(g.Pgn, sans);
+        var extra = ExtraHeaders(g, head);
         Dictionary<int, string>? comments = null;
         for (var i = 0; i < Math.Min(sans.Count, clocks.Count); i++)
             if (clocks[i] is int s) (comments ??= new())[i] = PgnClock.Tag(s);
         var sb = new StringBuilder();
         sb.Append(PgnWriter.Tag("Event", g.Event ?? "?"));
-        sb.Append(PgnWriter.Tag("Site", "?"));
+        sb.Append(PgnWriter.Tag("Site", extra.GetValueOrDefault("Site") ?? "?"));
         // Den vollen Tag und die Runde trägt nur eine übertragene Partie (1.017.0); hochgeladene nur das Jahr.
         sb.Append(PgnWriter.Tag("Date", g.PlayedOn is { } d ? d.ToString("yyyy.MM.dd", System.Globalization.CultureInfo.InvariantCulture)
             : g.Year is { } y ? $"{y}.??.??" : "????.??.??"));
@@ -134,6 +138,8 @@ internal static class ClubPgnText
         // Dieselben Namen wie bei Lumbra — die Spielerkarte erkennt die Farbe daran (LeagueProfileBuilder.ColorOf).
         if (g.WhiteFide != null) sb.Append(PgnWriter.Tag("WhiteFideId", g.WhiteFide));
         if (g.BlackFide != null) sb.Append(PgnWriter.Tag("BlackFideId", g.BlackFide));
+        foreach (var k in ExtraOrder)
+            if (k != "Site" && extra.TryGetValue(k, out var v)) sb.Append(PgnWriter.Tag(k, v));
         // Mit Schach- und Mattzeichen, auch wenn die Züge aus ExtractMainlineSans kommen (Namen/Ergebnis korrigieren, Teilen-Link).
         sb.Append('\n').Append(PgnWriter.MoveText(SavedGamePgn.WithCheckMarks(sans), null, comments, g.Result)).Append('\n');
         return sb.ToString();
@@ -147,16 +153,63 @@ internal static class ClubPgnText
     internal static List<int?>? ClocksOf(IReadOnlyList<Scoresheet.ScoresheetPly>? plies, int plyCount) =>
         plies is { Count: > 0 } p && p.Count == plyCount ? p.Select(x => Scoresheet.ScoresheetClock.Parse(x.Clock)).ToList() : null;
 
-    /// <summary>Die Uhren des bisherigen PGN für die neuen Züge, soweit diese von vorn gleich sind (ohne Schach-/Mattzeichen).</summary>
+    /// <summary>Die Uhren des bisherigen PGN für die neuen Züge: je Halbzug, wenn dort derselbe Zug in derselben Stellung steht
+    /// (<see cref="ClubGameClocks.Align"/>) — nach einer Zugkorrektur behalten auch die Züge HINTER der Änderung ihre Uhr, sobald
+    /// die Stellung wieder dieselbe ist (1.054.0; vorher nur bis zum ersten abweichenden Zug).</summary>
     private static List<int?> KeptClocks(string? oldPgn, IReadOnlyList<string> sans)
     {
         if (string.IsNullOrWhiteSpace(oldPgn) || !oldPgn.Contains("[%clk", StringComparison.Ordinal)) return new();
         var moveText = PgnParser.SplitGames(oldPgn).FirstOrDefault().MoveText ?? string.Empty;
         var (oldSans, clocks, _) = Tournaments.Live.LiveGameParser.Scan(moveText);
-        static string K(string s) => s.TrimEnd('+', '#', '!', '?');
-        var same = 0;
-        while (same < Math.Min(oldSans.Count, sans.Count) && K(oldSans[same]) == K(sans[same])) same++;
-        return clocks.Take(same).ToList();
+        return ClubGameClocks.Align(oldSans, clocks, sans);
+    }
+
+    /// <summary>Zusatzzeilen, die eine Vereinspartie über ihre Spalten hinaus trägt (1.054.0, Wunsch 29.11.: „die Zeiten und der
+    /// Kopf der Übertragung sollen bleiben“), in dieser Reihenfolge. Bedenkzeit und Eröffnung sagen über niemanden etwas;
+    /// Titel und Mannschaft gehören zu EINER Seite, der Partie-Link der Übertragung nennt beide Spieler, der Ort (wie die
+    /// Veranstaltung, die eine anonymisierte Partie auch nicht trägt) grenzt ein.</summary>
+    internal static readonly string[] ExtraOrder =
+        { "Site", "WhiteTitle", "WhiteTeam", "BlackTitle", "BlackTeam", "TimeControl", "ECO", "Opening", "GameURL" };
+    private static readonly HashSet<string> Neutral = new(StringComparer.Ordinal) { "TimeControl", "ECO", "Opening" };
+
+    /// <summary>Die Zusatzzeilen für das neue PGN. Aus <paramref name="head"/> (Quelle) oder dem bisherigen PGN. Eine
+    /// anonymisierte Partie (<see cref="LeagueClubGame.Anonymized"/>, „Schwaz“) trägt nur die neutralen — weder Ort, Titel,
+    /// Mannschaft noch Partie-Link verraten, wer dahinter spielte. Aus dem bisherigen PGN kommt eine Seite nur mit, wenn ihr
+    /// Name gleich blieb (eine korrigierte Seite ist ein anderer Spieler, sein Titel wäre falsch).</summary>
+    internal static Dictionary<string, string> ExtraHeaders(LeagueClubGame g, IReadOnlyDictionary<string, string>? head)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        var fromOld = head is null;
+        if (fromOld)
+        {
+            if (string.IsNullOrWhiteSpace(g.Pgn)) return result;
+            var h = PgnParser.SplitGames(g.Pgn).FirstOrDefault().Headers;
+            if (h is null) return result;
+            head = h;
+        }
+        string? Get(string k)
+        {
+            foreach (var (key, val) in head!)
+                if (string.Equals(key, k, StringComparison.OrdinalIgnoreCase))
+                    return string.IsNullOrWhiteSpace(val) || val.Trim() == "?" ? null : val.Trim();
+            return null;
+        }
+        var whiteSame = !fromOld || Get("White") == g.White;
+        var blackSame = !fromOld || Get("Black") == g.Black;
+        foreach (var k in ExtraOrder)
+        {
+            if (Get(k) is not { Length: <= 300 } v) continue;
+            if (!Neutral.Contains(k))
+            {
+                if (g.Anonymized) continue;
+                if (k == "Site") { result[k] = v; continue; }
+                if (k.StartsWith("White", StringComparison.Ordinal) && !whiteSame) continue;
+                if (k.StartsWith("Black", StringComparison.Ordinal) && !blackSame) continue;
+                if (k == "GameURL" && !(whiteSame && blackSame)) continue;
+            }
+            result[k] = v;
+        }
+        return result;
     }
 
     /// <summary>Jahr aus einem PGN-Datum („2024.05.12", „2024.??.??"); unplausibel = unbekannt.</summary>

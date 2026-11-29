@@ -332,6 +332,8 @@ internal sealed class ClubGameWriter
         var (built, reason) = Build(club, w, b, sans, g.Year, req.Result ?? g.Result, g.Event);
         if (built == null) return (null, reason);
         // Notierte Restzeiten ([%clk], 1.015.0) gehören zu den Zügen, nicht zu den Namen — sie bleiben.
+        // Ebenso der Kopf über die Spalten hinaus (Ort, Bedenkzeit, Titel/Mannschaft einer unveränderten Seite, 1.054.0).
+        built.Pgn = g.Pgn;
         built.Pgn = PgnOf(built, sans, ClocksOf(g.Pgn));
         var before = new[] { g.WhiteFide, g.BlackFide };
         var head = SavedGameClubHeaders.Head.Of(g);

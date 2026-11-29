@@ -15,6 +15,10 @@ public sealed record LeagueBroadcastGame(IReadOnlyDictionary<string, string> Hea
 
     /// <summary>Der Signal-Königszug, der am Ende weggelassen wurde (1.022.0); <c>null</c> = keiner.</summary>
     public Games.SignalKingMove.Finding? DroppedSignal { get; init; }
+
+    /// <summary>Restzeit je Halbzug von <see cref="Sans"/> (<c>[%clk]</c> der Übertragung, Sekunden; <c>null</c> = keine) — gleich
+    /// lang wie <see cref="Sans"/> oder leer (1.054.0: vorher fielen die Uhren beim Einspielen in die Vereins-Datenbank weg).</summary>
+    public IReadOnlyList<int?> Clocks { get; init; } = [];
 }
 
 /// <summary>
@@ -102,7 +106,8 @@ internal sealed class ClubBroadcastGames
             game.PlayedOn = date;
             game.SourceRound = g.H("Round") is { Length: <= 20 } r ? r : null;
             game.CreatedAt = now;
-            game.Pgn = PgnOf(game, sans);
+            // Mit den Uhren und dem Kopf der Übertragung (Ort, Titel, Mannschaften, Bedenkzeit, Eröffnung, Partie-Link; 1.054.0).
+            game.Pgn = PgnOf(game, sans, g.Clocks.Count == sans.Count ? g.Clocks : [], g.Headers);
             built.Add((game, date, sans));
         }
         var covered = await CoveredByAsync(_db, club, built.Select(b => b.Game), uploadsOnly: true, ct);

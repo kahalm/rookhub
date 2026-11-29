@@ -251,8 +251,13 @@ public class LeagueBroadcastClubGamesTests : IDisposable
         Assert.Contains("[Date \"2026.11.25\"]", g.Pgn);
         Assert.Contains("[Round \"1.2\"]", g.Pgn);
         Assert.Contains("[White \"Schmider, Niklas\"]", g.Pgn);
-        Assert.DoesNotContain("Schwaz\"]", g.Pgn);
-        Assert.DoesNotContain("%clk", g.Pgn);
+        Assert.DoesNotContain("[White \"Schwaz\"]", g.Pgn);
+        // Seit 1.054.0 mit der Uhr und dem Kopf der Übertragung (vorher fielen beide weg — Befund 29.11., Prod 270–300).
+        Assert.Contains("b5 {[%clk 1:30:54]} 1-0", g.Pgn);
+        Assert.Contains("[Site \"Mayrhofen, Austria\"]", g.Pgn);
+        Assert.Contains("[WhiteTitle \"IM\"]", g.Pgn);
+        Assert.Contains("[BlackTeam \"Pinggau-Friedberg\"]", g.Pgn);
+        Assert.Contains("[GameURL \"https://lichess.org/broadcast/bl/round-1/L3MX2o99/1pPEJ999\"]", g.Pgn);
     }
 
     [Fact]
@@ -389,5 +394,141 @@ public class LeagueBroadcastClubGamesTests : IDisposable
 
         Assert.Equal((0, 1), (r.Added, r.Duplicates));
         Assert.Single(_db.LeagueClubGames);
+    }
+
+    // ── Uhren der Übertragung (1.054.0) ─────────────────────────────────────────────────────────
+
+    /// <summary>Wie Lichess überträgt: je Halbzug <c>{ [%eval …] [%clk …] }</c>, dazu wie im Prod-Export vom 29.11. eine
+    /// Anmerkung mit eigener Uhr-Klammer und eine Variante — der Leser muss die Uhr trotzdem dem richtigen Halbzug geben.</summary>
+    private static string Clocked(string moves)
+    {
+        var sb = new StringBuilder();
+        var ply = 0;
+        foreach (var tok in moves.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            sb.Append(tok).Append(' ');
+            if (char.IsDigit(tok[0])) continue;
+            var clk = $"[%clk 1:{30 - ply / 2:00}:{ply % 60:00}]";
+            sb.Append(ply == 4 ? $"{{ [%eval 0.3] }} {{ Mistake. Nf3 was best. }} ( 3. Nf3 Nc6 ) {{ {clk} }} " : $"{{ [%eval 0.2] {clk} }} ");
+            ply++;
+        }
+        return sb.ToString().TrimEnd();
+    }
+
+    private const string Tail = " 12. Kb1 Nb6";
+
+    [Fact]
+    public async Task Import_jederHalbzugBehaeltSeineUhr_auchNachKorrekturVonErgebnisUndEloNachtrag()
+    {
+        var b = await SeedAsync();
+        await ImportAsync(b, Game(moves: Clocked(Moves + Tail)).Replace(" { [%clk 1:30:54] }", ""));
+
+        var g = await _db.LeagueClubGames.SingleAsync();
+        Assert.Equal(24, ClubPgnText.ClocksOf(g.Pgn).Count(c => c != null));
+        Assert.Contains("1. e4 {[%clk 1:30:00]} c5 {[%clk 1:30:01]}", g.Pgn);
+        Assert.Contains("3. d4 {[%clk 1:28:04]}", g.Pgn);                     // die Uhr hinter Anmerkung + Variante
+        Assert.DoesNotContain("%eval", g.Pgn);
+        Assert.DoesNotContain("Mistake", g.Pgn);
+
+        // Späteres Umschreiben (Ergebnis korrigiert): Uhren und Kopf bleiben.
+        var (upd, reason) = await Clubs().UpdateAsync(Schwaz, 1, true, g.Id, new LeagueClubGameUpdateRequest { Result = "1/2-1/2" });
+        Assert.Null(reason);
+        Assert.Equal(24, ClubPgnText.ClocksOf(upd!.Pgn).Count(c => c != null));
+        Assert.Contains("[Site \"Mayrhofen, Austria\"]", upd.Pgn);
+        Assert.Contains("[WhiteTitle \"IM\"]", upd.Pgn);
+        Assert.Contains("[Result \"1/2-1/2\"]", upd.Pgn);
+    }
+
+    [Fact]
+    public void Align_umgestellteZuege_nurDieVertauschtenOhneUhr_dahinterWieder()
+    {
+        var src = PgnParser.ExtractMainlineSans(Moves + Tail);
+        var dst = PgnParser.ExtractMainlineSans(OtherTail + Tail);
+        var clocks = Enumerable.Range(0, src.Count).Select(i => (int?)(5400 - i)).ToList();
+
+        var got = ClubGameClocks.Align(src, clocks, dst);
+
+        Assert.Equal(24, got.Count);
+        Assert.Equal(Enumerable.Range(0, 18).Select(i => (int?)(5400 - i)), got.Take(18));     // von vorn gleich
+        Assert.All(got.Skip(18).Take(4), c => Assert.Null(c));                                  // 10.–11. vertauscht
+        Assert.Equal(new int?[] { 5400 - 22, 5400 - 23 }, got.Skip(22));                        // Stellung wieder gleich
+    }
+
+    [Fact]
+    public void PgnOf_anonymisiertePartie_nurNeutraleKopfzeilen()
+    {
+        var head = new Dictionary<string, string> { ["Site"] = "Mayrhofen, Austria", ["WhiteTitle"] = "IM", ["WhiteTeam"] = "Schachklub Schwaz",
+            ["TimeControl"] = "90+30", ["ECO"] = "B90", ["GameURL"] = "https://lichess.org/broadcast/x/r/L3MX2o99/1pPEJ999" };
+        var g = new LeagueClubGame { White = "Schwaz", Black = "Vaibhav, Suri", Result = "1-0", Year = 2026, Anonymized = true };
+
+        var pgn = ClubPgnText.PgnOf(g, PgnParser.ExtractMainlineSans(Moves), null, head);
+
+        Assert.Contains("[TimeControl \"90+30\"]", pgn);
+        Assert.Contains("[ECO \"B90\"]", pgn);
+        Assert.Contains("[Site \"?\"]", pgn);
+        Assert.DoesNotContain("IM", pgn);
+        Assert.DoesNotContain("Schachklub", pgn);
+        Assert.DoesNotContain("lichess", pgn);
+    }
+
+    /// <summary>Eine übertragene Vereinspartie, wie 1.017.0–1.053.0 sie anlegten: kurzer Kopf, nur Züge.</summary>
+    private LeagueClubGame Legacy(string moves, string url)
+    {
+        var sans = PgnParser.ExtractMainlineSans(moves);
+        var g = new LeagueClubGame
+        {
+            ClubId = ClubId, Year = 2026, White = "Schmider, Niklas", Black = "Vaibhav, Suri", WhiteFide = OwnFide, BlackFide = OppFide,
+            WhiteElo = 2398, BlackElo = 2569, Result = "1-0", Event = "1. Bundesliga AUT 2026/2027", Plies = sans.Count,
+            MovesHash = ClubPgnText.HashOf(sans), Source = LeagueBroadcastImport.Source, SourceUrl = url, SourceRound = "1.2",
+            PlayedOn = new DateOnly(2026, 11, 25),
+        };
+        g.Pgn = ClubPgnText.PgnOf(g, sans);
+        _db.LeagueClubGames.Add(g);
+        return g;
+    }
+
+    [Fact]
+    public async Task Nachtrag_ergaenztUhrenUndKopf_korrigierteZugfolgeBleibt_ProbelaufUndIdempotent()
+    {
+        await SeedAsync();
+        const string url1 = "https://lichess.org/broadcast/bl/round-1/L3MX2o99/1pPEJ999";
+        const string url2 = "https://lichess.org/broadcast/bl/round-1/L3MX2o99/2pPEJ999";
+        var plain = Legacy(Moves + Tail, url1);
+        var corrected = Legacy(OtherTail + Tail, url2);                       // von Hand umgestellt (wie Prod 292)
+        var gone = Legacy(Moves, "https://lichess.org/broadcast/bl/round-1/L3MX2o99/3pPEJ999");
+        await _db.SaveChangesAsync();
+        var before = (plain.Pgn, corrected.Pgn);
+        _db.ChangeTracker.Clear();
+        var round = Game(moves: Clocked(Moves + Tail), url: url1).Replace(" { [%clk 1:30:54] }", "")
+            + Game(moves: Clocked(Moves + Tail), url: url2).Replace(" { [%clk 1:30:54] }", "");
+        var http = Http(round);
+
+        var dry = await Importer(http).BackfillClubClocksAsync(dryRun: true, null, default);
+
+        Assert.Equal((true, 3, 2, 24 + 20, 1, 4), (dry.DryRun, dry.Scanned, dry.Games, dry.ClocksAdded, dry.NotInBroadcast, dry.SkippedPlies));
+        Assert.Equal(new[] { gone.Id }, dry.MissingIds);
+        Assert.Equal(new[] { 19, 20, 21, 22 }, dry.Items.Single(i => i.ClubGameId == corrected.Id).Skipped);
+        Assert.All(dry.Items, i => Assert.True(i.HeadersAdded));
+        Assert.Equal(new[] { "https://lichess.org/api/broadcast/round/L3MX2o99.pgn" }, http.Urls);
+        _db.ChangeTracker.Clear();
+        Assert.Equal(before, ((await _db.LeagueClubGames.FindAsync(plain.Id))!.Pgn, (await _db.LeagueClubGames.FindAsync(corrected.Id))!.Pgn));
+
+        var run = await Importer(Http(round)).BackfillClubClocksAsync(dryRun: false, null, default);
+        _db.ChangeTracker.Clear();
+
+        Assert.Equal(2, run.Games);
+        var p = await _db.LeagueClubGames.FindAsync(plain.Id);
+        var c = await _db.LeagueClubGames.FindAsync(corrected.Id);
+        Assert.Equal(24, ClubPgnText.ClocksOf(p!.Pgn).Count(x => x != null));
+        Assert.Contains("[Site \"Mayrhofen, Austria\"]", p.Pgn);
+        Assert.Contains("[WhiteTeam \"Schachklub Schwaz\"]", p.Pgn);
+        // Die korrigierte Zugfolge bleibt — nur die passenden Halbzüge haben eine Uhr.
+        Assert.Equal(PgnParser.ExtractMainlineSans(OtherTail + Tail), ClubPgnText.SansOf(c!.Pgn));
+        Assert.Equal(corrected.MovesHash, c.MovesHash);
+        Assert.Equal(20, ClubPgnText.ClocksOf(c.Pgn).Count(x => x != null));
+        Assert.Contains("10. g4 b5 11. O-O-O Nbd7 12. Kb1 {[%clk 1:19:22]}", c.Pgn);
+
+        var again = await Importer(Http(round)).BackfillClubClocksAsync(dryRun: false, null, default);
+        Assert.Equal((0, 0), (again.Games, again.ClocksAdded));
     }
 }
