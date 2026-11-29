@@ -1328,7 +1328,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   wie im Kurs), Plan-Kopf (Plan-Chip, Zyklus · Satz/Fortschritt · Resttage mit `.rh-dots`, ab Zyklus 2 Balken) in der
   Kontext-Karte; kein „Überspringen“ (der Server gäbe dieselbe Aufgabe wieder). Kalkulieren im E-Book-Brett: ein Satz, Rest hinter ? (d4). Statistik: Elo-Kopf `flex-wrap` mit
   8/12-px-Lücke, Level-Feld am Handy volle Breite unter dem Titel (d4). Repertoire-Ansicht: Brett aus Sicht der Kapitelfarbe (gewählte Linie,
-  sonst gedreht, wenn alle Kapitel Schwarz sind). Lochfinder: Quelle/Datenbank mit sichtbarer Zeilenbeschriftung,
+  sonst gedreht, wenn alle Kapitel Schwarz sind). **Varianten in der Linienansicht** (1.051.1, `app-move-list` mit
+  `[variations]`): unter dem Zug, den sie ersetzen, je Variante ein Absatz (0,8125 rem, Zeilenhöhe 1,6); Untervarianten
+  als eigener Absatz darunter, eingerückt mit 2-px-Linie links (`currentColor` 18 %), danach läuft die Variante mit
+  Zugnummer weiter; ab Ebene 5 keine weitere Einrückung (Handy). Jeder Zug ein Textknopf in Textfarbe (500, gepunktet
+  unterstrichen, Hover Akzentfläche 16 %, angeklickter Zug Akzentfläche) → Vorschau auf dem Brett samt `[%cal]`-Pfeilen;
+  Kommentare kursiv in on-surface-variant an ihrer Stelle, `[%…]`-Marker nie als Text; umbricht, nie waagrecht scrollen.
+  Lochfinder: Quelle/Datenbank mit sichtbarer Zeilenbeschriftung,
   die Seite einfarbiger Repertoires als eigener Chip darüber.
 
 - `index.html` theme-color `#3f51b5`.
@@ -1741,6 +1747,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-29 | 1.051.1 · Repertoire | Varianten der Linienansicht als Baum (8.1): je Variante ein Absatz, Untervarianten eingerückt mit Linie links, jeder Zug ein Textknopf mit Brett-Vorschau (und `[%cal]`-Pfeilen), Kommentare kursiv an ihrer Stelle; ersetzt die flache Zeile aus Kommentar-Chips und Klartext | Alle Varianten unter einem Zug standen in EINER Zeile, tiefe Untervarianten als Klartext ohne Klick, Kommentare mittendrin | Fehlermeldung eines Nutzers 29.11. (zwei Repertoire-PGNs) |
 | 2026-11-29 | 1.050.0 · Spielervorbereitung | Ladestand: Vorgabe alle bis zur Obergrenze; fehlen ältere Partien, Zeile mit `warning`-Symbol in `--rh-warn` (kein Kasten), derselbe Hinweis über „Trainings-Repertoire anlegen“; „Alle laden“ nur bei kleiner eingestellter Grenze (8.1) | Mit 500 jüngsten Partien fehlten Shengelias Partien vor 2016 unbemerkt — auch im Trainings-Repertoire | Nutzerwunsch 29.11. |
 | 2026-11-29 | 1.049.0 · Endlos | „Endlos auf Zeit“: Schalter + Zeitwahl als Block unter dem Start, Restzeit als erste, große Pille der Quick-Stats (ab 30 s Fehlerfarbe, E-Ink Rahmen), Ergebnis „Zeit abgelaufen“ mit Bestwert je Zeit, Verlaufs-Abzeichen (5.12) | Puzzle-Sprint gegen die Uhr, Bestwerte getrennt vom Highscore | Nutzerwunsch 29.11. |
 | 2026-11-29 | 1.047.0 · Kurse + Repertoire | Zurück-Weg auf Unterseiten (5.1): Pfeil eine Stufe hoch auf feste Route — Kurs-Durchsehen/-Löser/Kalkulieren zur Kursseite (im Kapitel `?chapter=`, dort aufgeklappt) statt zur Kursliste; Repertoireseite bekommt den Kopfpfeil zu `/repertoires`, „Alle Linien“ nimmt `?line`/`?ply` aus der Adresse | Aus einer Linie sprang der Pfeil im Kurs direkt zur Kursliste (Kursseite übersprungen), die Repertoireseite hatte gar keinen Weg zur Liste | Nutzerwunsch 29.11. („in die Übersicht über alle Linien zurück und dann von dort in die Übersicht aller Kurse/Repertoires hüpfen“) |

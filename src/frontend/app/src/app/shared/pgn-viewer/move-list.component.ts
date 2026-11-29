@@ -7,9 +7,13 @@ import { TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../chess/san.pipe';
 import { contrastText } from '../contrast-text.util';
 import { shortClock } from './clock.util';
+import { PgnVariationItem, PgnVariationMap, PgnVariationMove } from './pgn-variations';
 
-/** Ein Stück Kommentartext; mit `move` ein anklickbarer Zug, dessen Stellung `fen` ist. */
-export interface MoveListCommentSegment { text?: string; move?: string; fen?: string; from?: string; to?: string; }
+/** Ein Stück Kommentartext; mit `move` ein anklickbarer Zug, dessen Stellung `fen` ist (`arrows` = seine `[%cal]`-Pfeile). */
+export interface MoveListCommentSegment {
+  text?: string; move?: string; fen?: string; from?: string; to?: string;
+  arrows?: { from: string; to: string; brush?: string }[];
+}
 
 /** Ein Zeichen hinter einem Zug der Liste: Symbol, Farbe des Schilds, Klartext für den Tooltip. */
 export interface MoveListMark {
@@ -34,6 +38,24 @@ export interface MoveListMark {
         }
       }
     </ng-template>
+    <!-- Varianten als Baum (1.051.1): je Variante ein Absatz, Untervarianten eingerückt mit Linie links darunter, danach
+         geht die Variante mit Zugnummer weiter; jeder Zug ist ein Knopf (Brett-Vorschau), Kommentare kursiv an ihrer Stelle. -->
+    <ng-template #varTpl let-lines let-depth="depth">
+      @for (line of lines; track $index) {
+        <div class="var-line" [class.var-nested]="depth > 0" [class.var-deep]="depth > 4">
+          @for (it of line; track $index) {
+            @if (it.kind === 'move') {
+              <button type="button" class="var-move" [class.active]="it === activeVariationMove && variationPreviewActive()"
+                      (click)="onVariationMove(it)">{{ it.label | san:'text' }}</button>
+            } @else if (it.kind === 'comment') {
+              <span class="var-cmt">{{ it.text }}</span>
+            } @else {
+              <ng-container *ngTemplateOutlet="varTpl; context: { $implicit: it.lines, depth: depth + 1 }"></ng-container>
+            }
+          }
+        </div>
+      }
+    </ng-template>
     <ng-template #markTpl let-i>
       @if (marks()?.[i]; as m) {
         <span class="mark" [style.background]="m.color" [style.color]="markText(m.color)" [attr.title]="m.label ?? null">{{ m.symbol }}</span>
@@ -50,6 +72,11 @@ export interface MoveListMark {
       @if (comments[-1]) {
         <div class="comment-row comment-intro" role="none">
           <ng-container *ngTemplateOutlet="commentTpl; context: { $implicit: -1 }"></ng-container>
+        </div>
+      }
+      @if (variations()?.[-1]; as vs) {
+        <div class="var-block" role="none">
+          <ng-container *ngTemplateOutlet="varTpl; context: { $implicit: vs, depth: 0 }"></ng-container>
         </div>
       }
       @for (pair of movePairs; track $index) {
@@ -74,10 +101,18 @@ export interface MoveListMark {
             <span class="move-empty" role="none"></span>
           }
         </div>
-        @if (commentIndex(pair) !== null) {
-          <div class="comment-row" role="none">
-            <ng-container *ngTemplateOutlet="commentTpl; context: { $implicit: commentIndex(pair) }"></ng-container>
-          </div>
+        @let ci = commentIndex(pair);
+        @if (ci !== null) {
+          @if (comments[ci]) {
+            <div class="comment-row" role="none">
+              <ng-container *ngTemplateOutlet="commentTpl; context: { $implicit: ci }"></ng-container>
+            </div>
+          }
+          @if (variations()?.[ci]; as vs) {
+            <div class="var-block" role="none">
+              <ng-container *ngTemplateOutlet="varTpl; context: { $implicit: vs, depth: 0 }"></ng-container>
+            </div>
+          }
         }
       }
     </div>
@@ -144,6 +179,33 @@ export interface MoveListMark {
       border-radius: 4px; padding: 0 4px; margin: 0 1px; white-space: nowrap;
     }
     .cmt-move:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+    /* Varianten (1.051.1): kleiner und gedämpft unter dem Zug, Züge als Textknöpfe in Textfarbe (aufrecht, 500),
+       Kommentare kursiv in on-surface-variant; Untervarianten eingerückt mit Linie links, ab Ebene 5 ohne weitere
+       Einrückung (Handy-Breite). Lange Varianten brechen um, nie waagrechter Scroll. */
+    .var-block {
+      padding: 4px 10px 6px 50px;
+      border-bottom: 1px solid color-mix(in srgb, currentColor 6%, transparent);
+      font-size: 13px; line-height: 1.6;
+      overflow-wrap: anywhere;
+    }
+    .var-line + .var-line { margin-top: 2px; }
+    .var-nested {
+      margin: 2px 0 2px 4px; padding-left: 10px;
+      border-left: 2px solid color-mix(in srgb, currentColor 18%, transparent);
+    }
+    .var-nested .var-nested:not(.var-deep) { margin-left: 6px; }
+    .var-move {
+      font: inherit; font-weight: 500; color: inherit; background: none; border: 0; cursor: pointer;
+      padding: 0 3px; margin: 0 1px; border-radius: 3px; white-space: nowrap;
+      text-decoration: underline dotted color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px;
+    }
+    .var-move:hover { background: color-mix(in srgb, var(--rh-accent, #1976d2) 16%, transparent); }
+    .var-move:focus-visible { outline: 2px solid currentColor; outline-offset: 0; }
+    .var-move.active { background: var(--rh-accent, #1976d2); color: var(--mat-sys-on-primary, #fff); text-decoration: none; }
+    .var-cmt {
+      font-style: italic; margin: 0 4px;
+      color: var(--mat-sys-on-surface-variant, color-mix(in srgb, currentColor 70%, transparent));
+    }
     .comment-row {
       padding: 4px 10px 6px 50px;
       border-bottom: 1px solid color-mix(in srgb, currentColor 6%, transparent);
@@ -165,6 +227,13 @@ export class MoveListComponent implements OnChanges {
   readonly marks = input<Readonly<Record<number, MoveListMark>> | null>(null);
   /** Optional (1.015.0): Restzeit auf der Uhr nach dem Zug in Sekunden (`[%clk]`), Schlüssel = Zugindex. */
   readonly clocks = input<Readonly<Record<number, number>> | null>(null);
+  /** Optional (1.051.1): Varianten als Baum je Hauptzug-Index (Alternativen zum Halbzug, -1 = vor dem ersten Zug),
+   *  aus `parseGameVariations`. Ein Zug darin meldet sich über `commentMoveClicked`. */
+  readonly variations = input<PgnVariationMap | null>(null);
+  /** Der zuletzt angeklickte Variantenzug — markiert, solange der Aufrufer seine Vorschau zeigt
+   *  ({@link variationPreviewActive}); ein Zugwechsel in der Hauptlinie vergisst ihn. */
+  activeVariationMove: PgnVariationItem | null = null;
+  readonly variationPreviewActive = input(true);
   @Output() moveClicked = new EventEmitter<number>();
   /** Ein anklickbarer Zug in einem Kommentar wurde gewählt (Vorschau seiner Stellung). */
   @Output() commentMoveClicked = new EventEmitter<MoveListCommentSegment>();
@@ -222,10 +291,11 @@ export class MoveListComponent implements OnChanges {
   markText(color: string): string { return contrastText(color); }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['moves'] || changes['comments']) {
+    if (changes['moves'] || changes['comments'] || changes['variations']) {
       this.buildPairs();
     }
     if (changes['currentMoveIndex']) {
+      this.activeVariationMove = null;
       this.focusIndex = null;   // die Tab-Station folgt wieder dem aktiven Zug
       this.scrollToActive();
     }
@@ -239,9 +309,23 @@ export class MoveListComponent implements OnChanges {
   /** Index des Kommentars, der unter dieser Zeile steht (Weiß vor Schwarz); `null` = keiner. Eine Zeile
    *  trägt höchstens EINEN Kommentar — hat Weiß einen, steht Schwarz in einer eigenen Zeile darunter. */
   commentIndex(pair: { whiteIndex: number; blackIndex?: number; white?: string }): number | null {
-    if (pair.white !== undefined && this.comments[pair.whiteIndex]) return pair.whiteIndex;
-    if (pair.blackIndex !== undefined && this.comments[pair.blackIndex]) return pair.blackIndex;
+    if (pair.white !== undefined && this.hasAnnotation(pair.whiteIndex)) return pair.whiteIndex;
+    if (pair.blackIndex !== undefined && this.hasAnnotation(pair.blackIndex)) return pair.blackIndex;
     return null;
+  }
+
+  /** Steht unter diesem Halbzug etwas — Kommentar oder Varianten? */
+  private hasAnnotation(index: number): boolean {
+    return !!this.comments[index] || !!this.variations()?.[index]?.length;
+  }
+
+  /** Klick auf einen Zug einer Variante: Stellung + Pfeile wie bei einem Kommentar-Zug melden. */
+  onVariationMove(m: PgnVariationMove): void {
+    this.activeVariationMove = m;
+    this.commentMoveClicked.emit({
+      move: m.san, fen: m.fen, from: m.from, to: m.to,
+      arrows: (m.shapes ?? []).filter(s => s.dest).map(s => ({ from: s.orig, to: s.dest!, brush: s.brush })),
+    });
   }
 
   segmentsFor(index: number): MoveListCommentSegment[] {
@@ -269,8 +353,8 @@ export class MoveListComponent implements OnChanges {
         i += 1;
       } else {
         const black = this.moves[i + 1];
-        // Kommentar hinter dem weißen Zug → Schwarz bekommt eine eigene Zeile, sonst ginge einer verloren.
-        const hasBlack = !!black && black.color === 'b' && !this.comments[i];
+        // Kommentar/Varianten hinter dem weißen Zug → Schwarz bekommt eine eigene Zeile, sonst ginge einer verloren.
+        const hasBlack = !!black && black.color === 'b' && !this.hasAnnotation(i);
         this.movePairs.push({
           number: num,
           white: m.san,

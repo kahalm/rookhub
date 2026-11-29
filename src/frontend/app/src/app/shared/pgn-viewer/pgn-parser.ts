@@ -2,6 +2,7 @@ import { Chess, Move } from 'chess.js';
 import type { DrawShape } from 'chessground/draw';
 import { parseCalCsl } from './pgn-shapes';
 import { clockOf } from './clock.util';
+import { extractVariations, PgnVariationMap } from './pgn-variations';
 
 export interface ParsedGame {
   headers: Record<string, string>;
@@ -63,50 +64,6 @@ function stripVariations(pgn: string): string {
 }
 
 /**
- * Remove NAG symbols (e.g. $1, $14) and Unicode evaluation glyphs (⩲ ± etc.)
- */
-/**
- * Faltet jede Hauptlinien-Variante `( … )` als Text-Kommentar `{ … }` an ihre Stelle: Züge (mit ihren
- * Nummern) und Kommentartext bleiben lesbar, Klammern, `[%…]`-Marker und NAGs fallen weg; verschachtelte
- * Varianten werden mit eingeflacht. `extractComments` hängt den Text danach an den Zug, hinter dem die
- * Variante stand — dort macht die Repertoire-Linienansicht ihre Züge klickbar. Gleiche Regel wie
- * `PgnParser.ExtractMoveComments(foldAllVariations: true)` im Backend (Kurs-Import).
- */
-export function foldVariationsIntoComments(moveText: string): string {
-  // ChessBase-Label-Muster wie in stripVariations behandeln.
-  const s = moveText.replace(/\(\s*\{[^}]*\}\s*\)/g, '(');
-  let out = '';
-  let inComment = false;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (inComment) { out += c; if (c === '}') inComment = false; continue; }
-    if (c === '{') { inComment = true; out += c; continue; }
-    if (c === ')') continue;                      // verirrte schließende Klammer
-    if (c !== '(') { out += c; continue; }
-    // Passende schließende Klammer suchen; Klammern in Kommentaren zählen nicht.
-    let depth = 0;
-    let j = i;
-    let cmt = false;
-    for (; j < s.length; j++) {
-      const d = s[j];
-      if (cmt) { if (d === '}') cmt = false; continue; }
-      if (d === '{') cmt = true;
-      else if (d === '(') depth++;
-      else if (d === ')' && --depth === 0) break;
-    }
-    const text = s.slice(i + 1, j)
-      .replace(/\[%[^\]]*\]/g, '')
-      .replace(/\$\d+/g, '')
-      .replace(/[{}()]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (text) out += ` {${text}} `;
-    i = j;
-  }
-  return out;
-}
-
-/**
  * Entfernt Chessables NULL-ZUG („--", samt seiner Zugnummer) aus dem Zugtext. Chessable schreibt ihn in
  * Einleitungs-/Erklärlinien, wo kein Zug folgt; chess.js kennt ihn nicht und verwirft damit die GANZE
  * Partie (stillschweigend — die Linie fehlte in der Repertoire-Ansicht; auf Dev 85 von 1715 Partien).
@@ -133,6 +90,7 @@ function stripNullMoves(moveText: string): string {
   return out;
 }
 
+/** NAGs ($1, $14) und Bewertungszeichen (⩲ ± …) entfernen. */
 function stripNags(moveText: string): string {
   return moveText
     .replace(/\$\d+/g, '')
@@ -190,9 +148,6 @@ const MAX_GAMES = 500;
 const MAX_GAME_CHARS = 200_000;    // pathologisch grosse Einzelpartie ueberspringen
 
 export interface ParsePgnOptions {
-  /** Varianten nicht verwerfen, sondern als Text in den Kommentar ihres Zugs falten (siehe
-   *  {@link foldVariationsIntoComments}). Nur für Ansichten, die Kommentar-Züge klickbar machen. */
-  foldVariations?: boolean;
   /** Ganzes Repertoire lesen statt der Vorgabe-Deckel (2 MB / 500 Partien) — 0.712.0. Chessable-Repertoires sind bis
    *  ~10 MB groß (gemessen: 6 MB, 1220 Linien); mit dem Deckel sah der Browser nur die ersten 274, Linienliste, Trainer
    *  und „Stellung in meinen Repertoires" endeten dort, während der Server (Suche, gameIndex) alle kannte. */
@@ -242,34 +197,44 @@ export function parsePgnTextWithSource(pgnText: string, opts?: ParsePgnOptions):
   return parsed;
 }
 
+/**
+ * Kopfzeilen und Zugtext eines Partie-Abschnitts trennen. Zeilenverankert, damit ein `]` in Kommentaren wie
+ * `{[%tqu ...]}` nicht trifft. Eingerückt nur ECHTE Tag-Paare: piratechess schrieb bis 2026-11-10 „[ChessableColor …]"
+ * mit 24 Leerzeichen davor — ohne Treffer blieb die Zeile im Zugtext, extractComments zählte ihre zwei Wörter als Züge
+ * und jeder Kommentar landete zwei Halbzüge zu spät (gespeicherte PGNs behalten die Einrückung).
+ */
+function splitHeaders(trimmed: string): { headers: string[]; moveText: string } {
+  const headerRegex = /^(?:\[.*\]|[ \t]+\[[A-Za-z0-9_]+[ \t]+"(?:[^"\\\r\n]|\\.)*"\])\s*$/gm;
+  const headers: string[] = [];
+  let lastHeaderEnd = 0;
+  let match;
+  while ((match = headerRegex.exec(trimmed)) !== null) {
+    headers.push(match[0].trim());
+    lastHeaderEnd = match.index + match[0].length;
+  }
+  return { headers, moveText: headers.length > 0 ? trimmed.substring(lastHeaderEnd) : trimmed };
+}
+
+/**
+ * Die Varianten einer schon gelesenen Partie als Baum (1.051.1, {@link extractVariations}): `raw` ist ihr Originaltext
+ * ({@link ParsedGameWithSource.raw}), `game` das Ergebnis des Parsers dazu. Bewusst getrennt vom Lesen: die
+ * Repertoire-Linienansicht braucht sie nur für die EINE gewählte Linie, nicht für alle 1 000 beim Laden.
+ */
+export function parseGameVariations(raw: string, game: ParsedGame): PgnVariationMap {
+  const text = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+  // Null-Züge („--“) der Hauptlinie zählt extractVariations nicht mit — wie der Parser, der sie vorher streicht.
+  return extractVariations(splitHeaders(text).moveText, game.fens);
+}
+
 /** Eine Partie (Abschnitt aus {@link splitPgnGames}) lesen; `null` = leer, zu groß oder unlesbar. */
 export function parseOneGame(raw: string, opts?: ParsePgnOptions): ParsedGameWithSource | null {
     const trimmed = raw.trim();
     if (!trimmed || trimmed.length > MAX_GAME_CHARS) return null;
 
     try {
-      // Separate headers from move text
-      // Use line-anchored regex so ] inside comments like {[%tqu ...]} is not matched
-      // Eingerückt nur ECHTE Tag-Paare: piratechess schrieb bis 2026-11-10 „[ChessableColor …]" mit 24 Leerzeichen
-      // davor — ohne Treffer blieb die Zeile im Zugtext, extractComments zählte ihre zwei Wörter als Züge und jeder
-      // Kommentar landete zwei Halbzüge zu spät (gespeicherte PGNs behalten die Einrückung).
-      const headerRegex = /^(?:\[.*\]|[ \t]+\[[A-Za-z0-9_]+[ \t]+"(?:[^"\\\r\n]|\\.)*"\])\s*$/gm;
-      const headers: string[] = [];
-      let moveText = trimmed;
-      let lastHeaderEnd = 0;
+      let { headers, moveText } = splitHeaders(trimmed);
 
-      let match;
-      while ((match = headerRegex.exec(trimmed)) !== null) {
-        headers.push(match[0].trim());
-        lastHeaderEnd = match.index + match[0].length;
-      }
-
-      if (headers.length > 0) {
-        moveText = trimmed.substring(lastHeaderEnd);
-      }
-
-      // Clean move text: strip (or fold) variations and NAGs
-      if (opts?.foldVariations) moveText = foldVariationsIntoComments(moveText);
+      // Clean move text: strip variations and NAGs
       moveText = stripVariations(moveText);
       moveText = stripNags(moveText);
       moveText = stripNullMoves(moveText);

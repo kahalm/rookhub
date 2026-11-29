@@ -33,13 +33,13 @@ const sansOf = (r: { game: { moves: { san: string }[] } }[]) => r.map(p => p.gam
 describe('parsePgnTextParallel', () => {
   const N = MIN_GAMES_FOR_WORKERS + 3 * BATCH + 7;
   const pgn = pgnOf(N);
-  const expected = parsePgnTextWithSource(pgn, { foldVariations: true, unbounded: true });
+  const expected = parsePgnTextWithSource(pgn, { unbounded: true });
 
   it('liefert dasselbe wie das sequentielle Lesen, in Reihenfolge des Textes — auch wenn Worker verschieden schnell sind', async () => {
     const workers = [new FakeWorker(5), new FakeWorker(0), new FakeWorker(2)];
     let k = 0;
     const progress: number[] = [];
-    const r = await parsePgnTextParallel(pgn, { foldVariations: true }, d => progress.push(d), { createWorker: () => workers[k++], workers: 3 });
+    const r = await parsePgnTextParallel(pgn, undefined, d => progress.push(d), { createWorker: () => workers[k++], workers: 3 });
     expect(r.length).toBe(N);
     expect(sansOf(r)).toEqual(sansOf(expected));
     expect(r.map(p => p.raw)).toEqual(expected.map(p => p.raw));
@@ -59,18 +59,18 @@ describe('parsePgnTextParallel', () => {
   it('fällt ein Worker aus, liest der Hauptthread seinen Stapel — es fehlt nichts', async () => {
     const workers = [new FakeWorker(0, 1), new FakeWorker(1)];
     let k = 0;
-    const r = await parsePgnTextParallel(pgn, { foldVariations: true }, undefined, { createWorker: () => workers[k++], workers: 2 });
+    const r = await parsePgnTextParallel(pgn, undefined, undefined, { createWorker: () => workers[k++], workers: 2 });
     expect(sansOf(r)).toEqual(sansOf(expected));
   });
 
   it('fallen alle Worker aus, liest der Hauptthread den Rest', async () => {
-    const r = await parsePgnTextParallel(pgn, { foldVariations: true }, undefined, { createWorker: () => new FakeWorker(0, 0), workers: 2 });
+    const r = await parsePgnTextParallel(pgn, undefined, undefined, { createWorker: () => new FakeWorker(0, 0), workers: 2 });
     expect(sansOf(r)).toEqual(sansOf(expected));
   });
 
   it('ohne Worker oder bei wenigen Abschnitten: Lesen im Hauptthread', async () => {
     const create = jasmine.createSpy('create').and.returnValue(null);
-    expect((await parsePgnTextParallel(pgn, { foldVariations: true }, undefined, { createWorker: create })).length).toBe(N);
+    expect((await parsePgnTextParallel(pgn, undefined, undefined, { createWorker: create })).length).toBe(N);
     const small = pgnOf(10);
     const never = jasmine.createSpy('never');
     expect((await parsePgnTextParallel(small, {}, undefined, { createWorker: never })).length).toBe(10);
@@ -79,7 +79,7 @@ describe('parsePgnTextParallel', () => {
 
   it('mit echtem Web Worker: dasselbe Ergebnis wie sequentiell', async () => {
     if (typeof Worker === 'undefined') { pending('kein Worker in dieser Umgebung'); return; }
-    const r = await parsePgnTextParallel(pgn, { foldVariations: true }, undefined, { workers: 2 });
+    const r = await parsePgnTextParallel(pgn, undefined, undefined, { workers: 2 });
     expect(sansOf(r)).toEqual(sansOf(expected));
     expect(r.map(p => p.game.fens.length)).toEqual(expected.map(p => p.game.fens.length));
   });

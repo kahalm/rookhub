@@ -239,6 +239,8 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
                   [moves]="viewerService.currentMoves"
                   [currentMoveIndex]="viewerService.currentMoveIndex"
                   [comments]="viewerService.currentComments"
+                  [variations]="viewerService.currentVariations"
+                  [variationPreviewActive]="!!commentPreview"
                   [repertoireId]="id"
                   (lineSelected)="onLineSelected($event)"
                   (lineDeselected)="showAllLines()"
@@ -450,12 +452,14 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
   }
 
   /** Brett-Vorschau eines angeklickten Kommentar-Zugs; gilt nur für die Linie + Stellung, in der geklickt wurde. */
-  commentPreview: { fen: string; lastMove: [string, string]; line: number; move: number } | null = null;
+  commentPreview: {
+    fen: string; lastMove: [string, string]; line: number; move: number; arrows: BoardArrow[];
+  } | null = null;
 
-  onCommentMovePreview(seg: { fen?: string; from?: string; to?: string }): void {
+  onCommentMovePreview(seg: { fen?: string; from?: string; to?: string; arrows?: BoardArrow[] }): void {
     if (!seg.fen || !seg.from || !seg.to) return;
     this.commentPreview = {
-      fen: seg.fen, lastMove: [seg.from, seg.to],
+      fen: seg.fen, lastMove: [seg.from, seg.to], arrows: seg.arrows ?? [],
       line: this.viewerService.selectedLineIndex, move: this.viewerService.currentMoveIndex,
     };
   }
@@ -553,10 +557,14 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
 
   /** Pfeile fürs Brett — dieselbe Liste, solange sich nichts ändert (das Brett zeichnet sonst bei jedem Prüflauf neu). */
   get boardArrows(): BoardArrow[] {
+    // Linienansicht (1.051.1): die `[%cal]`-Pfeile der Stellung — der angeklickten Variante bzw. des Hauptzugs.
     const want = this.mode === 'tree' && (this.treeArrowsOn || this.boardFullscreen)
       ? treeArrows(this.treeService.children.map(c => ({ san: c.san, from: c.node.from, to: c.node.to, count: c.count })),
           this.treePopularity(), turnColorOf(this.treeService.currentFen) === (this.boardFlipped ? 'black' : 'white'))
-      : [];
+      : this.mode === 'lines'
+        ? (this.commentPreview ? this.commentPreview.arrows
+          : this.viewerService.selectedLineIndex >= 0 ? this.viewerService.currentShapes : [])
+        : [];
     if (!sameArrows(want, this.arrowsCache)) this.arrowsCache = want;
     return this.arrowsCache;
   }

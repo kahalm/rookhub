@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.051.1", date: "2026-11-29", changes: [
+    { en: "Repertoire line view: variations are now shown as a tree instead of one flat line — each variation as its own paragraph below the move it replaces, sub-variations indented with a line on the left, every move clickable (shows the position on the board, with the arrows from „[%cal]“), comments in italics at their place in the variation. Before, all variations under a move were squeezed into a single line, deeper sub-variations appeared as plain text without a click and comments such as „Example line:“ stood in the middle. No moves were lost.",
+      de: "Repertoire-Linienansicht: Varianten stehen jetzt als Baum statt in einer flachen Zeile — jede Variante als eigener Absatz unter dem Zug, den sie ersetzt, Untervarianten eingerückt mit Linie links, jeder Zug anklickbar (zeigt die Stellung auf dem Brett, mit den Pfeilen aus „[%cal]“), Kommentare kursiv an ihrer Stelle in der Variante. Vorher standen alle Varianten unter einem Zug in einer einzigen Zeile, tiefere Untervarianten als Klartext ohne Klick, und Kommentare wie „Beispielvariante:“ mittendrin. Züge gingen dabei keine verloren." },
+  ] },
   { version: "1.051.0", date: "2026-11-29", changes: [
     { en: "Player card (LeagueHub) and player preparation: every card now opens with the games of the last 10 years. “All years” in the period selector really shows all games — opening profile, opening tree, latest games and the PGN download. In the preparation the last 10 years load completely, “all years” loads up to the maximum.",
       de: "Spielerkarte (LeagueHub) und Spielervorbereitung: Jede Karte öffnet jetzt mit den Partien der letzten 10 Jahre. „Alle Jahre“ im Zeitraum zeigt wirklich alle Partien — Eröffnungsprofil, Eröffnungsbaum, letzte Partien und PGN-Download. In der Vorbereitung werden die letzten 10 Jahre vollständig geladen, „alle Jahre“ lädt bis zur Höchstzahl." },

@@ -1,6 +1,7 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Chess } from 'chess.js';
-import { MoveListComponent } from './move-list.component';
+import { MoveListCommentSegment, MoveListComponent } from './move-list.component';
+import { parseGameVariations, parsePgnTextWithSource } from './pgn-parser';
 
 function build(component: MoveListComponent, fen: string, sans: string[]) {
   const chess = new Chess(fen);
@@ -375,5 +376,69 @@ describe('MoveListComponent Uhr (1.015.0)', () => {
     fixture.detectChanges();
     const clk = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.move .clk')).map(e => e.textContent!.trim());
     expect(clk).toEqual(['1:29', '1:21']);
+  });
+});
+
+describe('MoveListComponent Varianten als Baum (1.051.1)', () => {
+  // Auszug aus einer gemeldeten Datei (Modern 4… c5): drei Ebenen, Kommentar zwischen Zügen, [%cal] am Zug.
+  const PGN = '[Event "x"]\r\n[Result "*"]\r\n\r\n1.d4 g6 2.c4 Bg7 3.Nf3 d6 ( 3...c5 4.d5 ( 4.e4 cxd4 ( 4...Qa5+ 5.Bd2 '
+    + '{Beispielvariante:} 5...Qb6 ) 5.Nxd4 ) 4...Bxb2 {[%cal Gb2a1]} ) 4.Nc3 *';
+
+  function render(width = 390) {
+    TestBed.configureTestingModule({ imports: [MoveListComponent] });
+    const fixture = TestBed.createComponent(MoveListComponent);
+    const [p] = parsePgnTextWithSource(PGN);
+    fixture.componentRef.setInput('moves', p.game.moves);
+    fixture.componentRef.setInput('comments', p.game.comments);
+    fixture.componentRef.setInput('variations', parseGameVariations(p.raw, p.game));
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.display = 'block';
+    el.style.width = width + 'px';
+    document.body.appendChild(el);
+    mounted.push(el);
+    fixture.detectChanges();
+    return { fixture, el };
+  }
+
+  const mounted: HTMLElement[] = [];
+  afterEach(() => mounted.splice(0).forEach(n => n.remove()));
+
+  it('zeigt jede Ebene als eigene eingerückte Zeile, alle Züge als Knöpfe, Kommentar als Kommentar', () => {
+    const { el } = render();
+    const block = el.querySelector('.var-block')!;
+    expect(block).toBeTruthy();
+    const top = block.querySelector(':scope > .var-line')!;
+    const lvl2 = top.querySelector(':scope > .var-nested')!;
+    const lvl3 = lvl2.querySelector(':scope > .var-nested')!;
+    expect(lvl3).toBeTruthy();
+    const movesOf = (n: Element) => Array.from(n.querySelectorAll(':scope > .var-move')).map(b => b.textContent!.trim());
+    expect(movesOf(top)).toEqual(['3...c5', '4.d5', '4...Bxb2']);
+    expect(movesOf(lvl2)).toEqual(['4.e4', 'cxd4', '5.Nxd4']);
+    expect(movesOf(lvl3)).toEqual(['4...Qa5+', '5.Bd2', '5...Qb6']);
+    expect(lvl3.querySelector('.var-cmt')!.textContent).toBe('Beispielvariante:');
+    expect(el.textContent).not.toContain('%cal');
+    // Die Variante zu 3…d6 steht unter der Zeile „3. Sf3 d6“ (Schwarz-Zug) — nicht als Kommentartext.
+    expect(el.querySelectorAll('.comment-row').length).toBe(0);
+  });
+
+  it('ein Klick auf einen tiefen Variantenzug meldet Stellung, Felder und Pfeile', () => {
+    const { fixture, el } = render();
+    const got: MoveListCommentSegment[] = [];
+    fixture.componentInstance.commentMoveClicked.subscribe(s => got.push(s));
+    const btns = Array.from(el.querySelectorAll<HTMLButtonElement>('.var-move'));
+    btns.find(b => b.textContent!.trim() === '5...Qb6')!.click();
+    btns.find(b => b.textContent!.trim() === '4...Bxb2')!.click();
+    fixture.detectChanges();
+    expect(got[0]).toEqual(jasmine.objectContaining({ move: 'Qb6', from: 'a5', to: 'b6' }));
+    expect(got[0].fen!.split(' ')[1]).toBe('w');
+    expect(got[1].arrows).toEqual([{ from: 'b2', to: 'a1', brush: 'green' }]);
+    expect(el.querySelector('.var-move.active')!.textContent!.trim()).toBe('4...Bxb2');
+  });
+
+  it('Handy-Breite: lange Varianten brechen um, kein waagrechter Überlauf', () => {
+    const { el } = render(320);
+    const block = el.querySelector<HTMLElement>('.var-block')!;
+    expect(block.scrollWidth).toBeLessThanOrEqual(block.clientWidth);
+    expect(el.querySelector<HTMLElement>('.move-list')!.scrollWidth).toBeLessThanOrEqual(320);
   });
 });

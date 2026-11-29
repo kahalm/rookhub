@@ -170,7 +170,7 @@ const REAL_LINE = '[Event "Lifetime Repertoires: Martinovićs Französisch"]\n[R
   + '{ist besser:} 4...Nc6 5.d4 {würde überleiten.}) cxb4 {[%alt b6]Es gibt auch gute Alternativen.} 5. a3 *\n';
 
 describe('RepertoireLinesComponent klickbare Kommentar-Züge', () => {
-  it('echte Chessable-Linie: Einleitung und eingefaltete Varianten werden anklickbar', () => {
+  it('echte Chessable-Linie: Einleitung anklickbar, Varianten als Baum statt Kommentartext (1.051.1)', () => {
     const viewer = new RepertoireViewerService();
     viewer.loadPgn(REAL_LINE);
     viewer.selectLine(0);
@@ -183,8 +183,14 @@ describe('RepertoireLinesComponent klickbare Kommentar-Züge', () => {
 
     const chips = (i: number) => (c.commentSegments[i] ?? []).filter(s => s.move).map(s => s.move);
     expect(chips(-1)).toEqual(['2.d4']);
-    expect(chips(4)).toEqual(['3.Nc3', 'Nf6', '4.e5', 'Nfd7', '5.d4', '3.exd5', 'exd5', '4.d4', '3.d3', '2.d3', 'd5', '3.Nf3']);
-    expect(chips(6)).toEqual(['2.Sf3', '4.c3', '4...Nc6', '5.d4']);
+    // Im Kommentar zu 3.e5 steht nur noch der Text der Hauptlinie — die Varianten kommen als Baum.
+    expect(viewer.currentComments[4]).toBe('2.d3 d5 3.Nf3 analysiert.');
+    expect(chips(6)).toEqual([]);
+    const v = viewer.currentVariations;
+    expect(v[4].map(line => line.filter(i => i.kind === 'move').map(i => (i as { label: string }).label))).toEqual([
+      ['3.Nc3', 'Nf6', '4.e5', 'Nfd7', '5.d4'], ['3.exd5', 'exd5', '4.d4'], ['3.d3']]);
+    expect(v[6][0].filter(i => i.kind === 'move').map(i => (i as { label: string }).label)).toEqual(['4.c3', '4...Nc6', '5.d4']);
+    expect(viewer.currentVariations).toBe(v);   // je Linie nur einmal gelesen
     // „2.d4" aus der Einleitung zeigt die Stellung nach 1.e4 e6 2.d4 (wie auf Chessable)
     const d4 = c.commentSegments[-1].find(s => s.move === '2.d4')!;
     expect(d4.fen!.split(' ').slice(0, 2).join(' ')).toBe('rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b');

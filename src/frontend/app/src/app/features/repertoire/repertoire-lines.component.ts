@@ -10,6 +10,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { Move } from 'chess.js';
 import { MoveListComponent, MoveListCommentSegment } from '../../shared/pgn-viewer/move-list.component';
+import { PgnVariationMap } from '../../shared/pgn-viewer/pgn-variations';
 import { buildCommentSegments } from '../puzzles/comment-variation.util';
 import { RepertoireLine } from './repertoire-viewer.service';
 import { RepertoireTrainingService, LineStateDto } from './repertoire-training.service';
@@ -58,6 +59,8 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
             [currentMoveIndex]="currentMoveIndex"
             [comments]="comments"
             [commentSegments]="commentSegments"
+            [variations]="variations"
+            [variationPreviewActive]="variationPreviewActive"
             (moveClicked)="moveClicked.emit($event)"
             (commentMoveClicked)="commentMovePreview.emit($event)" />
         </div>
@@ -294,7 +297,7 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
   get lines(): RepertoireLine[] { return this.linesSig(); }
   @Input() selectedIndex = -1;
   /** Stellungsfilter aktiv: dann alle Treffer offen, ohne Kapitel-Zuklappen und ohne „Weitere …“. */
-  private filteredSig = signal(false);
+  private readonly filteredSig = signal(false);
   @Input() set filtered(v: boolean) { this.filteredSig.set(!!v); }
   get filtered(): boolean { return this.filteredSig(); }
 
@@ -323,6 +326,10 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
   @Input() moves: Move[] = [];
   @Input() currentMoveIndex = -1;
   @Input() comments: { [moveIndex: number]: string } = {};
+  /** Varianten der gewählten Linie als Baum (1.051.1) — eingerückt unter ihrem Zug, jeder Zug klickbar. */
+  @Input() variations: PgnVariationMap | null = null;
+  /** Steht gerade eine Varianten-/Kommentarstellung auf dem Brett? (Markierung des Variantenzugs) */
+  @Input() variationPreviewActive = false;
   /** Repertoire-Id (für Deep-Links + SR-Aktionen). Ohne Id keine SR-UI. */
   @Input() repertoireId: number | null = null;
 
@@ -344,8 +351,8 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
   commentSegments: { [moveIndex: number]: MoveListCommentSegment[] } = {};
 
   busy = false;
-  private states = signal<Map<string, LineStateDto>>(new Map());
-  private collapsed = signal<Set<string>>(new Set());
+  private readonly states = signal<Map<string, LineStateDto>>(new Map());
+  private readonly collapsed = signal<Set<string>>(new Set());
   /** Startzustand der Kapitel schon gesetzt (einmal je Komponente, beim ersten vollen Linienstand). */
   private collapsedInit = false;
   /** Kapitel, in denen der Nutzer „Weitere … anzeigen“ getippt hat. */

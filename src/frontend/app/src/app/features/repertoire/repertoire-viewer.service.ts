@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Move } from 'chess.js';
-import { ParsedGame, ParsedGameWithSource, START_FEN, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
+import { ParsedGame, ParsedGameWithSource, START_FEN, parseGameVariations, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
+import { PgnVariationMap } from '../../shared/pgn-viewer/pgn-variations';
 import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { sideOfLastMove, TrainColor } from '../../shared/repertoire/repertoire-color.util';
@@ -27,6 +28,8 @@ export interface RepertoireLine {
   lastMoveSide: TrainColor | null;
 }
 
+const EMPTY_VARIATIONS: PgnVariationMap = {};
+
 @Injectable()
 export class RepertoireViewerService {
   games: ParsedGame[] = [];
@@ -50,6 +53,26 @@ export class RepertoireViewerService {
     return this.selectedGame?.comments ?? {};
   }
 
+  /** Varianten der gewählten Linie als Baum (1.051.1) — einmal je Linie gelesen, aus ihrem Originaltext. */
+  get currentVariations(): PgnVariationMap {
+    const game = this.selectedGame;
+    if (!game) return EMPTY_VARIATIONS;
+    if (this.variationsCache?.game !== game) {
+      const raw = this.rawGames[this.lines[this.selectedLineIndex].gameIndex] ?? '';
+      let map: PgnVariationMap = EMPTY_VARIATIONS;
+      try { map = parseGameVariations(raw, game); } catch { /* kaputte Variante: Hauptlinie bleibt */ }
+      this.variationsCache = { game, map };
+    }
+    return this.variationsCache.map;
+  }
+  private variationsCache: { game: ParsedGame; map: PgnVariationMap } | null = null;
+
+  /** Pfeile (`[%cal]`) der Stellung nach dem aktuellen Zug der gewählten Linie. */
+  get currentShapes(): { from: string; to: string; brush?: string }[] {
+    const shapes = this.selectedGame?.shapes?.[this.currentMoveIndex] ?? [];
+    return shapes.filter(s => s.dest).map(s => ({ from: s.orig, to: s.dest!, brush: s.brush }));
+  }
+
   get currentFen(): string {
     const game = this.selectedGame;
     if (!game) return START_FEN;
@@ -65,13 +88,13 @@ export class RepertoireViewerService {
   }
 
   loadPgn(pgnText: string): void {
-    // Varianten als Kommentartext behalten: die Linienansicht macht ihre Züge klickbar.
-    this.loadParsed(parsePgnTextWithSource(pgnText, { foldVariations: true }));
+    // Varianten liest die Linienansicht erst für die gewählte Linie ({@link currentVariations}).
+    this.loadParsed(parsePgnTextWithSource(pgnText));
   }
 
   /** Das GANZE Repertoire lesen (0.712.0) — seit 0.810.0 parallel in Web Workern (Rückfall: Portionen im Hauptthread). */
   async loadPgnAsync(pgnText: string, onProgress?: (done: number, total: number) => void): Promise<void> {
-    this.loadParsed(await parsePgnTextParallel(pgnText, { foldVariations: true }, onProgress));
+    this.loadParsed(await parsePgnTextParallel(pgnText, undefined, onProgress));
   }
 
   private loadParsed(parsed: ParsedGameWithSource[]): void {
