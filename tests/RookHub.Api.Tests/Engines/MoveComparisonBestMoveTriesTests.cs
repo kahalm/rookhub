@@ -450,6 +450,7 @@ public class MoveComparisonBestMoveTriesTests : IDisposable
         new(_fable, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ClubMistakeComparisons:ExplainWithAnthropic"] = "true",
+            ["ClubMistakeComparisons:FableVia"] = "api",   // der Weg über den Schlüssel (Code-Vorgabe seit 1.052.0: external)
             ["ClubMistakeComparisons:BestMoveTries"] = tries?.ToString(),
             ["ClubMistakeComparisons:DefenceLines"] = defenceLines.ToString(),
         }).Build(), NullLogger<ClubFableExplanations>.Instance, () => _now);

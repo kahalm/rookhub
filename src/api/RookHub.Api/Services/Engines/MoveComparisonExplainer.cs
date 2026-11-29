@@ -29,7 +29,15 @@ internal sealed class MoveComparisonExplainer(IClaudeJsonClient llm, ClubFableEx
         // Vereinspartie ab dem Stichtag: erst Fable (eigener Kontext — der Abfrage-Kontext läuft nicht parallel), Rückfall lokal.
         var useFable = fable != null && await fable.AppliesAsync(db, c, ct);
         var fableTexts = new string?[pairs.Count];
-        if (useFable)
+        if (useFable && fable!.External)
+        {
+            // 1.052.0: über den Watcher (Abo) — solange ein Auftrag offen ist, bleibt der Vergleich „wird erklärt“ und auch das
+            // lokale Modell schreibt nicht (es käme sonst der Antwort zuvor).
+            var (waiting, external) = await fable.ExternalAsync(db, c, pairs.Select(p => (p.Line, p.Facts!)).ToList(), ct);
+            if (waiting) return;
+            fableTexts = external;
+        }
+        else if (useFable)
             for (var i = 0; i < pairs.Count; i++) fableTexts[i] = await fable!.ExplainAsync(db, pairs[i].Facts!, ct);
         using var gate = new SemaphoreSlim(MoveComparisonService.Parallel);
         var texts = await Task.WhenAll(pairs.Select(async (p, i) =>
@@ -53,6 +61,8 @@ internal sealed class MoveComparisonExplainer(IClaudeJsonClient llm, ClubFableEx
         }
         c.UpdatedAt = DateTime.UtcNow;
         c.FinishedAt = c.UpdatedAt;
+        // Die Aufträge an den Watcher haben ihren Zweck erfüllt (ein neues Erklären legt neue an).
+        db.ClubFableRequests.RemoveRange(await db.ClubFableRequests.Where(r => r.MoveComparisonId == id).ToListAsync(ct));
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Zugvergleich {Id}: {Saved} von {Total} Begruendungen", id, texts.Count(t => t != null), pairs.Count);
     }

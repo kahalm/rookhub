@@ -519,6 +519,8 @@ public sealed class MoveComparisonService
     /// <summary>Je schwächerem Kandidaten eine Begründung schreiben lassen (<see cref="MoveComparisonExplainer"/>), dann fertig.</summary>
     public async Task ExplainAsync(int id, CancellationToken ct)
     {
+        // 1.052.0: wartet der Vergleich nur auf den Watcher, ist in diesem Takt nichts zu tun.
+        if (_fable is { External: true } && await _fable.OnlyWaitingAsync(_db, id, ct)) return;
         var c = await _db.MoveComparisons.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, ct);
         if (c is null || c.Status != MoveComparisonStatus.Explaining) return;
         await _explainer.ExplainAsync(_db, c, ct);

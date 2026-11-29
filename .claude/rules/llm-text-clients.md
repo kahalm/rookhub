@@ -25,6 +25,9 @@ paths:
   dem Stichtag (`ClubFableExplanations`, Claude Fable über `AnthropicJsonClient`) dürfen den Konto-Schlüssel nutzen —
   `ClubMistakeComparisons:AnthropicApiKey`, sonst `Anthropic:ApiKey`; an nur mit `ClubMistakeComparisons:ExplainWithAnthropic`
   (Code-Vorgabe aus, Prod-Compose an), Tagesdeckel `:AnthropicDailyCap`. Doku `docs/api/zuege-vergleichen.md`.
+  **Seit 1.052.0 ohne Schlüssel:** `ClubMistakeComparisons:FableVia=external` (Code-Vorgabe) — die API legt Aufträge an
+  (`ClubFableRequests`), der Formular-Watcher beantwortet sie über das Abo (Schiene `explain`); `api` = der alte Weg über
+  den Konto-Schlüssel.
   **Seit 0.533.3 gibt es fuer Tipps und Uebersetzung einen dritten Weg: eigene Hardware.** `TextLlm:BaseUrl`
   (Compose `TEXT_LLM_BASE_URL`, OpenAI-kompatibel bis `/v1`, z. B. vLLM auf dem DGX Spark) + `TextLlm:ApiKey`
   (`TEXT_LLM_API_KEY`) + `TextLlm:Model` (`TEXT_LLM_MODEL`, leer = erstes Modell unter `/models` — auf dem Spark

@@ -311,6 +311,7 @@ public class MoveComparisonDefencesTests : IDisposable
         new(_fable, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ClubMistakeComparisons:ExplainWithAnthropic"] = "true",
+            ["ClubMistakeComparisons:FableVia"] = "api",   // der Weg über den Schlüssel (Code-Vorgabe seit 1.052.0: external)
             ["ClubMistakeComparisons:DefenceLines"] = defenceLines?.ToString(),
             // Die verlockenden Antworten auf den besten Zug (0.974.0) prüft MoveComparisonBestMoveTriesTests — auch im
             // Zusammenspiel mit den Verteidigungen; hier bleiben sie aus, damit die Zahlen dieser Klasse für sich stehen.

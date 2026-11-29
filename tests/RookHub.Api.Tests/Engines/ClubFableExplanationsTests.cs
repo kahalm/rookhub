@@ -83,6 +83,7 @@ public class ClubFableExplanationsTests : IDisposable
         new(client ?? _fable, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ClubMistakeComparisons:ExplainWithAnthropic"] = enabled ? "true" : "false",
+            ["ClubMistakeComparisons:FableVia"] = "api",   // der Weg über den Schlüssel (Code-Vorgabe seit 1.052.0: external)
             ["ClubMistakeComparisons:AnthropicDailyCap"] = cap.ToString(),
             // Hier geht es um den Fable-Weg selbst; die flache Sicht nach dem besten Zug (0.974.0, ein Auftrag je
             // Vergleich) hat ihre eigene Klasse (MoveComparisonBestMoveTriesTests).
@@ -248,9 +249,9 @@ public class ClubFableExplanationsTests : IDisposable
     [Fact]
     public void OhneSchluessel_oderPlatzhalter_oderAus_istFableAus()
     {
-        IConfiguration Config(string? key, string? enabled = "true") => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        IConfiguration Config(string? key, string? enabled = "true", string? via = "api") => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Anthropic:ApiKey"] = key, ["ClubMistakeComparisons:ExplainWithAnthropic"] = enabled,
+            ["Anthropic:ApiKey"] = key, ["ClubMistakeComparisons:ExplainWithAnthropic"] = enabled, ["ClubMistakeComparisons:FableVia"] = via,
         }).Build();
         ClubFableExplanations Of(IConfiguration cfg) =>
             new(ClubFableExplanations.CreateClient(cfg, NullLogger.Instance), cfg, NullLogger<ClubFableExplanations>.Instance);
@@ -270,6 +271,13 @@ public class ClubFableExplanationsTests : IDisposable
             ["ClubMistakeComparisons:AnthropicApiKey"] = "change_me", ["Anthropic:ApiKey"] = null,
         }).Build();
         Assert.False(ClubFableExplanations.CreateClient(own, NullLogger.Instance).IsConfigured);
+        // 1.052.0: über den Watcher braucht es keinen Schlüssel — Vorgabe ist external, aus bleibt aus.
+        var external = Of(Config(null, via: null));
+        Assert.True(external.External);
+        Assert.True(external.Available);
+        Assert.Equal("low", external.Effort);
+        Assert.False(Of(Config(null, enabled: null, via: null)).Available);
+        Assert.False(on.External);
     }
 
     [Fact]
@@ -299,6 +307,192 @@ public class ClubFableExplanationsTests : IDisposable
         Assert.True(await fable.AppliesAsync(_db, new MoveComparison { GameAnalysisId = 990512 }));
         Assert.False(await fable.AppliesAsync(_db, new MoveComparison { GameAnalysisId = 990513 }));
         Assert.False(await fable.AppliesAsync(_db, new MoveComparison()));        // eigener Vergleich eines Nutzers
+    }
+
+    // ── Über den Watcher (1.052.0, ClubMistakeComparisons:FableVia=external) ────────────────────────
+
+    private const string FableExplanation = "2.Sc3 lässt 2...dxe4 zu, Weiß verliert den Bauern e4.\n\n2.exd5 Dxd5 3.Sc3 gewinnt Zeit gegen die Dame.";
+
+    private ClubFableExplanations FableExternal(int cap = 200) =>
+        new(_fable, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ClubMistakeComparisons:ExplainWithAnthropic"] = "true",
+            ["ClubMistakeComparisons:AnthropicDailyCap"] = cap.ToString(),
+            ["ClubMistakeComparisons:BestMoveTries"] = "0",
+            // FableVia nicht gesetzt: die Code-Vorgabe ist external.
+        }).Build(), NullLogger<ClubFableExplanations>.Instance, () => _now);
+
+    /// <summary>Ein Takt der Pumpe für die Begründung, danach frisch gelesen.</summary>
+    private async Task<MoveComparison> ExplainAgainAsync(MoveComparisonService svc, int id)
+    {
+        _db.ChangeTracker.Clear();
+        await svc.ExplainAsync(id, CancellationToken.None);
+        _db.ChangeTracker.Clear();
+        return await _db.MoveComparisons.Include(c => c.Lines).SingleAsync(c => c.Id == id);
+    }
+
+    [Fact]
+    public async Task Extern_legtAuftragAn_stattAnthropicAufzurufen_undWartet()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        _fable.Answers.Enqueue(FableText);
+        _local.Answers.Enqueue(LocalText);
+        var fable = FableExternal();
+        var svc = Service(fable);
+
+        var c = await ExplainClubComparisonAsync(svc);
+
+        Assert.Empty(_fable.Prompts);                    // kein Aufruf über den Schlüssel
+        Assert.Empty(_local.Prompts);                    // und das lokale Modell wartet auch
+        Assert.Equal(MoveComparisonStatus.Explaining, c.Status);
+        Assert.Null(WeakExplanation(c));
+        var r = await _db.ClubFableRequests.SingleAsync();
+        Assert.Equal(ClubFableRequestStatus.Pending, r.Status);
+        Assert.Equal(1, r.Attempt);
+        Assert.Contains("Weaker move: 2.Nc3", r.UserPrompt);
+        Assert.Contains("Merksätze (nur diese", r.UserPrompt);
+
+        // Ein weiterer Takt ohne Antwort legt nichts Neues an.
+        c = await ExplainAgainAsync(svc, c.Id);
+        Assert.Equal(MoveComparisonStatus.Explaining, c.Status);
+        Assert.Equal(1, await _db.ClubFableRequests.CountAsync());
+
+        var jobs = await new ClubFableQueue(_db, fable).ClaimAsync(5);
+        var job = Assert.Single(jobs);
+        Assert.Equal(r.Id, job.Id);
+        Assert.Equal("claude-fable-5-1", job.Model);
+        Assert.Equal("low", job.Effort);
+        Assert.Contains("Klubspielern (Elo 1500–2000)", job.SystemPrompt);
+        Assert.Equal(r.UserPrompt, job.UserPrompt);
+        Assert.Contains("explanation", job.Schema.ToJsonString());
+        Assert.Empty(await new ClubFableQueue(_db, fable).ClaimAsync(5));    // ausgeliehen
+    }
+
+    [Fact]
+    public async Task Extern_gueltigeAntwort_wirdUebernommen_AuftraegeWeg()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        var fable = FableExternal();
+        var svc = Service(fable);
+        var c = await ExplainClubComparisonAsync(svc);
+        var queue = new ClubFableQueue(_db, fable);
+        var job = Assert.Single(await queue.ClaimAsync(5));
+
+        Assert.Equal("invalidExplanation", await queue.AnswerAsync(job.Id, "  "));
+        Assert.Null(await queue.AnswerAsync(job.Id, FableExplanation + "\n\nMerksatz: raum-und-tausch"));
+        Assert.Equal("notPending", await queue.AnswerAsync(job.Id, FableExplanation));
+        Assert.Equal("notFound", await queue.AnswerAsync(424242, FableExplanation));
+
+        c = await ExplainAgainAsync(svc, c.Id);
+        Assert.Equal(MoveComparisonStatus.Done, c.Status);
+        Assert.Equal("claude-fable-5-1", c.Model);
+        var text = WeakExplanation(c)!;
+        Assert.StartsWith("2.Nc3 lässt 2...dxe4 zu", text);
+        Assert.EndsWith("\n\nMerksatz: " + ChessMaxims.ById("raum-und-tausch")!.Text, text);
+        Assert.Empty(_local.Prompts);
+        Assert.Empty(_fable.Prompts);
+        Assert.Empty(await _db.ClubFableRequests.ToListAsync());
+    }
+
+    [Fact]
+    public async Task Extern_fremderZug_zweiterAuftragMitHinweis_danachLokal()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        var fable = FableExternal();
+        var svc = Service(fable);
+        var c = await ExplainClubComparisonAsync(svc);
+        var queue = new ClubFableQueue(_db, fable);
+
+        var first = Assert.Single(await queue.ClaimAsync(5));
+        Assert.Null(await queue.AnswerAsync(first.Id, "2.Sc3 Lb4 fesselt."));    // Lb4 steht in keiner Linie
+        c = await ExplainAgainAsync(svc, c.Id);
+        Assert.Equal(MoveComparisonStatus.Explaining, c.Status);
+        var rows = await _db.ClubFableRequests.OrderBy(r => r.Attempt).ToListAsync();
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(ClubFableRequestStatus.Rejected, rows[0].Status);
+        Assert.Equal("foreignMove", rows[0].Reason);
+        Assert.Equal(2, rows[1].Attempt);
+        Assert.EndsWith(ClubFableExplanations.ForeignMoveHint, rows[1].UserPrompt);
+
+        var second = Assert.Single(await queue.ClaimAsync(5));
+        Assert.Equal(2, second.Attempt);
+        _local.Answers.Enqueue(LocalText);
+        Assert.Null(await queue.AnswerAsync(second.Id, "2.Sc3 Lb4 fesselt immer noch."));
+        c = await ExplainAgainAsync(svc, c.Id);
+
+        Assert.Equal(MoveComparisonStatus.Done, c.Status);                   // höchstens zwei Versuche
+        Assert.Equal("fake-local", c.Model);
+        Assert.StartsWith("Nach Nc3", WeakExplanation(c));
+        Assert.Empty(_fable.Prompts);
+    }
+
+    [Fact]
+    public async Task Extern_Frist_ohneAntwort_lokalesModell()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        var fable = FableExternal();
+        var svc = Service(fable);
+        var c = await ExplainClubComparisonAsync(svc);
+        var queue = new ClubFableQueue(_db, fable);
+        Assert.Single(await queue.ClaimAsync(5));
+
+        // Nach der Ausleihe wieder abholbar (Watcher abgestürzt) …
+        _now = _now.AddMinutes(ClubFableExplanations.DefaultExternalLeaseMinutes + 1);
+        Assert.Single(await queue.ClaimAsync(5));
+        Assert.Equal(2, (await _db.ClubFableRequests.AsNoTracking().SingleAsync()).Claims);
+
+        // … nach der Frist nicht mehr, und das lokale Modell schreibt.
+        _now = _now.AddMinutes(ClubFableExplanations.DefaultExternalTimeoutMinutes);
+        Assert.Empty(await queue.ClaimAsync(5));
+        _local.Answers.Enqueue(LocalText);
+        c = await ExplainAgainAsync(svc, c.Id);
+        Assert.Equal(MoveComparisonStatus.Done, c.Status);
+        Assert.Equal("fake-local", c.Model);
+        Assert.StartsWith("Nach Nc3", WeakExplanation(c));
+    }
+
+    [Fact]
+    public async Task Extern_Fehlschlag_gemeldet_lokalesModell()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        var fable = FableExternal();
+        var svc = Service(fable);
+        var c = await ExplainClubComparisonAsync(svc);
+        var queue = new ClubFableQueue(_db, fable);
+        var job = Assert.Single(await queue.ClaimAsync(5));
+        Assert.Null(await queue.FailAsync(job.Id, "timeout claude"));
+        Assert.Equal("notPending", await queue.FailAsync(job.Id, null));
+
+        _local.Answers.Enqueue(LocalText);
+        c = await ExplainAgainAsync(svc, c.Id);
+        Assert.Equal(MoveComparisonStatus.Done, c.Status);
+        Assert.Equal("fake-local", c.Model);
+    }
+
+    [Fact]
+    public async Task Extern_Tagesdeckel_keinAuftrag_lokalesModell()
+    {
+        SeedGame(new DateOnly(2026, 11, 8), null, _now);
+        _local.Answers.Enqueue(LocalText);
+
+        var c = await ExplainClubComparisonAsync(Service(FableExternal(cap: 0)));
+
+        Assert.Equal(MoveComparisonStatus.Done, c.Status);
+        Assert.Equal("fake-local", c.Model);
+        Assert.Empty(await _db.ClubFableRequests.ToListAsync());
+        Assert.Empty(_fable.Prompts);
+    }
+
+    [Fact]
+    public async Task Extern_vorDemStichtag_keinAuftrag()
+    {
+        SeedGame(new DateOnly(2026, 11, 5), null, new DateTime(2026, 11, 8, 0, 0, 0, DateTimeKind.Utc));
+        _local.Answers.Enqueue(LocalText);
+
+        var c = await ExplainClubComparisonAsync(Service(FableExternal()));
+
+        Assert.Equal("fake-local", c.Model);
+        Assert.Empty(await _db.ClubFableRequests.ToListAsync());
     }
 
     [Theory]

@@ -171,6 +171,7 @@ public partial class AppDbContext : DbContext
     public DbSet<LineStudyPosition> LineStudyPositions => Set<LineStudyPosition>();
     public DbSet<MoveComparison> MoveComparisons => Set<MoveComparison>();
     public DbSet<MoveComparisonLine> MoveComparisonLines => Set<MoveComparisonLine>();
+    public DbSet<ClubFableRequest> ClubFableRequests => Set<ClubFableRequest>();
     public DbSet<LibraryGame> LibraryGames => Set<LibraryGame>();
     public DbSet<CommentSet> CommentSets => Set<CommentSet>();
     public DbSet<CommentText> CommentTexts => Set<CommentText>();

@@ -58,6 +58,8 @@ public static partial class DomainServicesSetup
             sp.GetRequiredService<MoveComparisonExplainJobs>(), sp.GetRequiredService<IServiceScopeFactory>(),
             sp.GetRequiredService<ILogger<MoveComparisonService>>(), sp.GetRequiredService<ClubFableExplanations>(),
             sp.GetRequiredService<MaiaService>()));
+        // Fable-Begründungen über das Abo (1.052.0): Warteschlange für den Formular-Watcher (api/admin/club-mistake-explanations).
+        services.AddScoped<ClubFableQueue>();
         services.AddScoped<ClubMistakeComparisons>();   // Zugvergleiche zu den Fehlern der Vereinspartien (0.908.0)
         // Tipp-Generierung für Buch-Puzzles (LLM + Stockfish, nur Import-/Reprocess-Pfad).
         services.AddSingleton<StockfishAnalyzer>();

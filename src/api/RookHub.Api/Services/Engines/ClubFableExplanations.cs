@@ -67,6 +67,16 @@ namespace RookHub.Api.Services.Engines;
 /// geprüfte Strukturfakten am Ende der Hauptlinien beider Kandidaten (<see cref="PawnStructure"/>), ein Satz dazu, wenn die
 /// Bewertung trotz Schwäche gleich bleibt, und „isoliert/Freibauer/Doppelbauer/rückständig“ wird am Brett nachgeprüft
 /// (<see cref="MoveComparisonClaims.FalsePawnClaims"/>).</item>
+/// <item><b>Übers Abo statt über den Schlüssel</b> (1.052.0, Wunsch 2026-11-29: „Mach die Fehler-Erklärungen der Vereinspartien
+/// über das Abo“ — das Guthaben des Konto-Schlüssels war leer, jede Begründung fiel aufs lokale Modell): mit
+/// <c>:FableVia</c> = <c>external</c> (Code-Vorgabe; <c>api</c> = der alte Weg über <see cref="AnthropicJsonClient"/>) ruft die
+/// API Anthropic NICHT auf, sondern legt je Begründung einen Auftrag an (<see cref="ClubFableRequest"/>,
+/// <see cref="ExternalAsync"/>), den der Formular-Watcher (<c>~/claude/formulare-bot/watch.sh</c>, Schiene <c>explain</c>) über
+/// <see cref="ClubFableQueue"/> abholt, mit Claude headless übers Abo beantwortet und zurückliefert. Der Vergleich wartet
+/// solange in „wird erklärt“, das lokale Modell schreibt dann nicht. Die gelieferte Antwort prüft die API wie die eigene
+/// (<see cref="Review"/>; fremder Zug, Deckung, Bauernstruktur → ein zweiter Auftrag mit Hinweis), Deckel und Stichtag gelten
+/// genauso. Nach <c>:ExternalTimeoutMinutes</c> (120) ohne Antwort, nach einem gemeldeten Fehlschlag oder zwei verworfenen
+/// Antworten schreibt das lokale Modell — nichts bleibt hängen. Ein Schlüssel ist in diesem Modus nicht nötig.</item>
 /// </list>
 /// Singleton: hält Client und Tageszähler, die Datenbank kommt vom Aufrufer.
 /// </summary>
@@ -77,6 +87,12 @@ public sealed class ClubFableExplanations
     public const int DefaultDailyCap = 200;
     public const int DefaultMaxTokens = 6000;
     public const int MaxTextLength = 3000;
+    /// <summary>Höchstens so viele Anfragen je Begründung (erste + eine mit Hinweis) — auf beiden Wegen.</summary>
+    public const int MaxAttempts = 2;
+    public const int DefaultExternalTimeoutMinutes = 120;
+    public const int DefaultExternalLeaseMinutes = 10;
+    internal const string ForeignMoveHint =
+        "WICHTIG: Deine letzte Antwort nannte einen Zug, der in keiner der Linien oben steht. Nenne NUR Züge aus den Linien oben.";
 
     private readonly IClaudeJsonClient? _client;
     private readonly ILogger _logger;
@@ -90,6 +106,15 @@ public sealed class ClubFableExplanations
     public int DailyCap { get; }
     public int MaxTokens { get; }
     public string Model { get; }
+    /// <summary>Aufwand (<c>:AnthropicEffort</c>, Vorgabe low) — der Watcher übernimmt ihn für den Aufruf übers Abo.</summary>
+    public string Effort { get; }
+    /// <summary>Begründungen über den Watcher (<c>:FableVia</c> ≠ <c>api</c>, 1.052.0) statt über den Anthropic-Schlüssel.</summary>
+    public bool External { get; }
+    /// <summary>So lange wartet ein Auftrag von außen auf seine Antwort, danach schreibt das lokale Modell.</summary>
+    public TimeSpan ExternalTimeout { get; }
+    /// <summary>So lange gehört ein abgeholter Auftrag dem Watcher, danach ist er wieder abholbar (Absturz mittendrin).</summary>
+    public TimeSpan ExternalLease { get; }
+    internal DateTime UtcNow => _utcNow();
     /// <summary>Höchstzahl der Zusatzlinien „andere Verteidigung“ je Vergleich (<c>ClubMistakeComparisons:DefenceLines</c>,
     /// Vorgabe <see cref="MoveComparisonDefences.DefaultMax"/>, 0 = keine).</summary>
     public int DefenceLines { get; }
@@ -112,6 +137,12 @@ public sealed class ClubFableExplanations
         DailyCap = Math.Clamp(config?.GetValue<int?>("ClubMistakeComparisons:AnthropicDailyCap") ?? DefaultDailyCap, 0, 10_000);
         MaxTokens = Math.Clamp(config?.GetValue<int?>("ClubMistakeComparisons:AnthropicMaxTokens") ?? DefaultMaxTokens, 500, 32_000);
         Model = ModelOf(config);
+        Effort = config?["ClubMistakeComparisons:AnthropicEffort"] is { Length: > 0 } eff ? eff.Trim().ToLowerInvariant() : "low";
+        External = !string.Equals(config?["ClubMistakeComparisons:FableVia"]?.Trim(), "api", StringComparison.OrdinalIgnoreCase);
+        ExternalTimeout = TimeSpan.FromMinutes(Math.Clamp(config?.GetValue<int?>("ClubMistakeComparisons:ExternalTimeoutMinutes")
+            ?? DefaultExternalTimeoutMinutes, 5, 24 * 60));
+        ExternalLease = TimeSpan.FromMinutes(Math.Clamp(config?.GetValue<int?>("ClubMistakeComparisons:ExternalLeaseMinutes")
+            ?? DefaultExternalLeaseMinutes, 1, 180));
         DefenceLines = Math.Clamp(config?.GetValue<int?>("ClubMistakeComparisons:DefenceLines") ?? MoveComparisonDefences.DefaultMax, 0, 8);
         Tries = MoveComparisonBestMoveTries.Settings.From(config);
         MaiaMinProbability = Math.Clamp(config?.GetValue<double?>("ClubMistakeComparisons:MaiaMinProbability") ?? MaiaNaturalMoves.DefaultMinProbability, 0.01, 1.0);
@@ -125,8 +156,8 @@ public sealed class ClubFableExplanations
     private static string ModelOf(IConfiguration? config) =>
         config?["ClubMistakeComparisons:AnthropicModel"] is { Length: > 0 } m ? m.Trim() : DefaultModel;
 
-    /// <summary>An, Schlüssel brauchbar.</summary>
-    public bool Available => Enabled && _client is { IsConfigured: true };
+    /// <summary>An, und Schlüssel brauchbar — über den Watcher (<see cref="External"/>) braucht es keinen.</summary>
+    public bool Available => Enabled && (External || _client is { IsConfigured: true });
 
     /// <summary>Gilt Fable für diesen Vergleich (Vereinspartie ab dem Stichtag)?</summary>
     public async Task<bool> AppliesAsync(AppDbContext db, MoveComparison c, CancellationToken ct = default)
@@ -169,13 +200,12 @@ public sealed class ClubFableExplanations
     /// <summary>Die Begründung von Fable, oder <c>null</c> (aus, Deckel, Fehler, unbrauchbar) — dann schreibt das lokale Modell.</summary>
     internal async Task<string?> ExplainAsync(AppDbContext db, MoveComparisonPrompts.PairFacts facts, CancellationToken ct)
     {
-        if (!Available) return null;
-        var start = _utcNow().Date;
-        var doneToday = await db.MoveComparisons.AsNoTracking().CountAsync(c => c.Model == Model && c.FinishedAt >= start, ct);
+        if (!Available || _client is not { IsConfigured: true }) return null;
+        var doneToday = await DoneTodayAsync(db, ct);
         var prompt = UserPrompt(facts);
         // Hinweis für die zweite Anfrage: fremder Zug, oder (1.000.1) eine gedeckte Figur „ungedeckt“ genannt.
-        var hint = "WICHTIG: Deine letzte Antwort nannte einen Zug, der in keiner der Linien oben steht. Nenne NUR Züge aus den Linien oben.";
-        for (var attempt = 0; attempt < 2; attempt++)
+        var hint = ForeignMoveHint;
+        for (var attempt = 0; attempt < MaxAttempts; attempt++)
         {
             if (!TryTakeBudget(doneToday))
             {
@@ -187,27 +217,140 @@ public sealed class ClubFableExplanations
                 Schema, MaxTokens, ct);
             var text = TextOf(json);
             if (text is null) return null;   // Fehler/Ablehnung/Deckel der Tokens: nicht noch einmal bezahlen
-            // Gespeichert wird wie beim lokalen Modell in englischer SAN — die Anzeige setzt die Figurenbuchstaben der Sprache ein.
-            // Merksatz (0.917.0): nur aus der kuratierten Liste, im festen Wortlaut — eine Kennung wird zum Satz, Erfundenes fällt weg.
-            var english = ChessMaxims.Canonicalize(EnglishSan(text));
-            if (english.Length > MaxTextLength) return null;   // mit eingesetztem Merksatz länger als die Spalte
-            if (!GameMoveExplanationService.MentionsOnly(english, facts.AllowedMoves()))
-            {
-                _logger.LogInformation("Fable-Begründung verworfen (nennt einen fremden Zug)");
-                continue;
-            }
-            // 1.000.1/1.001.1: Deckung („ungedeckt“, „nur von X gedeckt“) und Bauernstruktur am Brett nachgeprüft.
-            var (wrong, sole, pawns) = MoveComparisonClaims.Check(english, facts);
-            if (wrong.Count > 0 || sole.Count > 0 || pawns.Count > 0)
-            {
-                _logger.LogInformation("Fable-Begründung verworfen (am Brett falsch: ungedeckt {Squares}, nur einfach gedeckt {Sole}, Bauernstruktur {Pawns})",
-                    string.Join(", ", wrong), string.Join(", ", sole), string.Join(", ", pawns));
-                hint = MoveComparisonClaims.Hint(wrong, sole, german: true, pawns);
-                continue;
-            }
-            return english;
+            var review = Review(text, facts);
+            if (review.Text is { } english) return english;
+            if (review.Hint is null) return null;   // zu lang: eine Wiederholung hilft nicht
+            hint = review.Hint;
         }
         return null;
+    }
+
+    /// <summary>Heute (UTC) schon mit Fable fertig gewordene Vergleiche — nach einem Neustart der Stand des Tagesdeckels.</summary>
+    private async Task<int> DoneTodayAsync(AppDbContext db, CancellationToken ct)
+    {
+        var start = _utcNow().Date;
+        return await db.MoveComparisons.AsNoTracking().CountAsync(c => c.Model == Model && c.FinishedAt >= start, ct);
+    }
+
+    /// <summary>Ergebnis der Prüfung einer Antwort: <c>Text</c> = übernehmen (englische SAN, Merksatz eingesetzt); sonst
+    /// <c>Hint</c> für die zweite Anfrage (<c>null</c> = nicht noch einmal fragen) und der Grund.</summary>
+    internal readonly record struct ReviewResult(string? Text, string? Hint, string? Reason);
+
+    /// <summary>Eine Antwort von Fable prüfen — dieselbe Prüfung für den Weg über den Schlüssel und den über den Watcher.</summary>
+    internal ReviewResult Review(string text, MoveComparisonPrompts.PairFacts facts)
+    {
+        // Gespeichert wird wie beim lokalen Modell in englischer SAN — die Anzeige setzt die Figurenbuchstaben der Sprache ein.
+        // Merksatz (0.917.0): nur aus der kuratierten Liste, im festen Wortlaut — eine Kennung wird zum Satz, Erfundenes fällt weg.
+        var english = ChessMaxims.Canonicalize(EnglishSan(text.Trim()));
+        if (english.Length == 0 || english.Length > MaxTextLength)   // mit eingesetztem Merksatz länger als die Spalte
+            return new(null, null, "tooLong");
+        if (!GameMoveExplanationService.MentionsOnly(english, facts.AllowedMoves()))
+        {
+            _logger.LogInformation("Fable-Begründung verworfen (nennt einen fremden Zug)");
+            return new(null, ForeignMoveHint, "foreignMove");
+        }
+        // 1.000.1/1.001.1: Deckung („ungedeckt“, „nur von X gedeckt“) und Bauernstruktur am Brett nachgeprüft.
+        var (wrong, sole, pawns) = MoveComparisonClaims.Check(english, facts);
+        if (wrong.Count > 0 || sole.Count > 0 || pawns.Count > 0)
+        {
+            _logger.LogInformation("Fable-Begründung verworfen (am Brett falsch: ungedeckt {Squares}, nur einfach gedeckt {Sole}, Bauernstruktur {Pawns})",
+                string.Join(", ", wrong), string.Join(", ", sole), string.Join(", ", pawns));
+            return new(null, MoveComparisonClaims.Hint(wrong, sole, german: true, pawns), "board");
+        }
+        return new(english, null, null);
+    }
+
+    // ── Über den Watcher (1.052.0) ─────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Ein Schritt des Weges über den Watcher für alle Begründungen eines Vergleichs (aufgerufen bei jedem Takt der Pumpe, solange
+    /// der Vergleich „wird erklärt“ ist). Je Paar der jüngste Auftrag: keiner → anlegen (vom Tagesdeckel; Deckel → lokal);
+    /// offen und jünger als <see cref="ExternalTimeout"/> → warten; älter → <c>Failed</c> (timeout) → lokal; geliefert → prüfen
+    /// (<see cref="Review"/>): übernehmen, oder verwerfen und — mit Hinweis, beim ersten Versuch, wenn der Deckel es erlaubt — einen
+    /// zweiten Auftrag anlegen, sonst lokal. → <c>Waiting</c> = mindestens ein Auftrag offen (der Vergleich bleibt „wird erklärt“,
+    /// niemand schreibt), <c>Texts</c> = je Paar die übernommene Begründung oder <c>null</c> (= das lokale Modell schreibt).
+    /// Speichert selbst.
+    /// </summary>
+    internal async Task<(bool Waiting, string?[] Texts)> ExternalAsync(AppDbContext db, MoveComparison c,
+        IReadOnlyList<(MoveComparisonLine Line, MoveComparisonPrompts.PairFacts Facts)> pairs, CancellationToken ct)
+    {
+        var now = _utcNow();
+        var rows = await db.ClubFableRequests.Where(r => r.MoveComparisonId == c.Id).ToListAsync(ct);
+        int? doneToday = null;
+        async Task<bool> BudgetAsync()
+        {
+            doneToday ??= await DoneTodayAsync(db, ct);
+            if (TryTakeBudget(doneToday.Value)) return true;
+            _logger.LogInformation("Fable-Begründung (Watcher): Tagesdeckel {Cap} erreicht — lokales Modell", DailyCap);
+            return false;
+        }
+        ClubFableRequest NewRequest(MoveComparisonLine line, int attempt, string prompt)
+        {
+            var r = new ClubFableRequest
+            {
+                MoveComparisonId = c.Id, MoveComparisonLineId = line.Id, Attempt = attempt, UserPrompt = prompt, CreatedAt = now,
+            };
+            db.ClubFableRequests.Add(r);
+            return r;
+        }
+
+        var texts = new string?[pairs.Count];
+        var waiting = false;
+        for (var i = 0; i < pairs.Count; i++)
+        {
+            var (line, facts) = pairs[i];
+            var latest = rows.Where(r => r.MoveComparisonLineId == line.Id).MaxBy(r => r.Attempt);
+            if (latest is null)
+            {
+                if (await BudgetAsync()) { NewRequest(line, 1, UserPrompt(facts)); waiting = true; }
+                else NewRequest(line, 1, UserPrompt(facts)).Apply(ClubFableRequestStatus.Failed, "cap");
+                continue;
+            }
+            switch (latest.Status)
+            {
+                case ClubFableRequestStatus.Pending or ClubFableRequestStatus.Claimed:
+                    if (now - latest.CreatedAt < ExternalTimeout) { waiting = true; break; }
+                    latest.Apply(ClubFableRequestStatus.Failed, "timeout");
+                    _logger.LogInformation("Fable-Begründung (Watcher): Zugvergleich {Id}, Auftrag {Request} nach {Minutes} min ohne Antwort — lokales Modell",
+                        c.Id, latest.Id, (int)ExternalTimeout.TotalMinutes);
+                    break;
+                case ClubFableRequestStatus.Answered:
+                    var review = Review(latest.Answer ?? string.Empty, facts);
+                    if (review.Text is { } english)
+                    {
+                        latest.Status = ClubFableRequestStatus.Accepted;
+                        latest.Result = english;
+                        texts[i] = english;
+                        break;
+                    }
+                    latest.Apply(ClubFableRequestStatus.Rejected, review.Reason);
+                    if (review.Hint is { } hint && latest.Attempt < MaxAttempts && await BudgetAsync())
+                    {
+                        NewRequest(line, latest.Attempt + 1, UserPrompt(facts) + "\n\n" + hint);
+                        waiting = true;
+                    }
+                    break;
+                case ClubFableRequestStatus.Accepted:
+                    texts[i] = latest.Result;
+                    break;
+                // Rejected ohne Nachfolger, Failed: das lokale Modell schreibt.
+            }
+        }
+        await db.SaveChangesAsync(ct);
+        return (waiting, texts);
+    }
+
+    /// <summary>Wartet der Vergleich nur noch auf den Watcher (mindestens ein offener Auftrag in der Frist, keiner geliefert oder
+    /// abgelaufen)? Dann braucht der Takt der Pumpe weder Fakten noch Prüfung — billiger Vorabblick.</summary>
+    internal async Task<bool> OnlyWaitingAsync(AppDbContext db, int comparisonId, CancellationToken ct)
+    {
+        var cutoff = _utcNow() - ExternalTimeout;
+        var open = await db.ClubFableRequests.AsNoTracking().Where(r => r.MoveComparisonId == comparisonId)
+            .Select(r => new { r.Status, r.CreatedAt }).ToListAsync(ct);
+        var waiting = open.Any(r => r.Status is ClubFableRequestStatus.Pending or ClubFableRequestStatus.Claimed && r.CreatedAt > cutoff);
+        var due = open.Any(r => r.Status == ClubFableRequestStatus.Answered
+            || r.Status is ClubFableRequestStatus.Pending or ClubFableRequestStatus.Claimed && r.CreatedAt <= cutoff);
+        return waiting && !due;
     }
 
     internal static readonly JsonNode Schema = JsonNode.Parse(

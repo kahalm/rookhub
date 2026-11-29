@@ -227,6 +227,7 @@ public class MoveComparisonThreatGame260Mistake5Tests
         var fable = new ClubFableExplanations(llm, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ClubMistakeComparisons:ExplainWithAnthropic"] = "true",
+            ["ClubMistakeComparisons:FableVia"] = "api",   // der Weg über den Schlüssel (Code-Vorgabe seit 1.052.0: external)
         }).Build(), NullLogger<ClubFableExplanations>.Instance);
 
         var text = await fable.ExplainAsync(db, Facts(), CancellationToken.None);

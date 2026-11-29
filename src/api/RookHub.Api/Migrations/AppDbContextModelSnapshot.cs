@@ -1477,6 +1477,64 @@ namespace RookHub.Api.Migrations
                     b.ToTable("ClubContacts");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.ClubFableRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Answer")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("AnsweredAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Attempt")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ClaimedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Claims")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("LeaseUntil")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("MoveComparisonId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MoveComparisonLineId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Result")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserPrompt")
+                        .IsRequired()
+                        .HasColumnType("LONGTEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MoveComparisonId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("ClubFableRequests");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.ClubGameSummary", b =>
                 {
                     b.Property<int>("Id")
@@ -10487,6 +10545,17 @@ namespace RookHub.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Member");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.ClubFableRequest", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.MoveComparison", "Comparison")
+                        .WithMany()
+                        .HasForeignKey("MoveComparisonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Comparison");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.ClubGameSummary", b =>

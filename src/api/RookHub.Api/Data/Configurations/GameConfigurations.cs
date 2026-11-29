@@ -588,3 +588,20 @@ internal sealed class MoveComparisonLineConfiguration : IEntityTypeConfiguration
         e.Property(l => l.ResultJson).HasColumnType("LONGTEXT");
     }
 }
+
+// Fable-Begründungen von außen (1.052.0): Aufträge an den Formular-Watcher, gehen mit dem Vergleich.
+internal sealed class ClubFableRequestConfiguration : IEntityTypeConfiguration<ClubFableRequest>
+{
+    public void Configure(EntityTypeBuilder<ClubFableRequest> e)
+    {
+        e.HasIndex(r => r.MoveComparisonId);
+        e.HasIndex(r => r.Status);   // die Abholung sucht offene Aufträge
+        e.HasOne(r => r.Comparison)
+         .WithMany()
+         .HasForeignKey(r => r.MoveComparisonId)
+         .OnDelete(DeleteBehavior.Cascade);
+        e.Property(r => r.UserPrompt).HasColumnType("LONGTEXT");
+        e.Property(r => r.Answer).HasColumnType("TEXT");
+        e.Property(r => r.Result).HasColumnType("TEXT");
+    }
+}

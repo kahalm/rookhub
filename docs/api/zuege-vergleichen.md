@@ -134,6 +134,40 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
   das lokale Modell schreibt. Verbrauch je Aufruf im Log („Anthropic club-mistake-fable (…): n Eingabe-, m Ausgabe-Tokens“),
   Schlüssel und Antwort nie. Kosten: Fable $10/$50 je Mio. Tokens; je Begründung grob 2 000–3 000 Eingabe- und 1 000–3 000
   Ausgabe-Tokens (mit Denken) ≈ 0,07–0,18 $, Deckel 200/Tag ≈ höchstens ~60 $/Tag (6000 Ausgabe-Tokens je Aufruf).
+* **Fable übers Abo statt über den Schlüssel** (1.052.0, Wunsch 2026-11-29: „Mach die Fehler-Erklärungen der Vereinspartien
+  über das Abo“ — Prod-Log „Anthropic club-mistake-fable (claude-fable-5-1) fehlgeschlagen … credit balance is too low“, jede
+  Begründung fiel aufs lokale Modell). Schalter `ClubMistakeComparisons:FableVia`: **`external` (Code-Vorgabe)** oder `api`
+  (der Weg oben über `AnthropicJsonClient`). Die Vorgabe steht im Code, damit Prod ohne Env-Änderung umstellt: Prod hat
+  `ExplainWithAnthropic` an (Compose), die Dev-Stacks aus — dort passiert also nichts. Mit `external` braucht es keinen
+  Schlüssel (`Available` = nur `ExplainWithAnthropic`).
+  * **Ablauf** (`ClubFableExplanations.ExternalAsync`, aufgerufen aus `MoveComparisonExplainer` bei jedem Takt der Pumpe, solange
+    der Vergleich „wird erklärt“ ist): je schwächerem Kandidaten ein Auftrag in `ClubFableRequests` (Nutzer-Prompt wie beim
+    Schlüssel-Weg; System-Prompt und Schema kommen aus dem Code) — vom Tagesdeckel `:AnthropicDailyCap` genommen wie ein
+    Aufruf (Deckel voll → kein Auftrag, lokal); Stichtag `:FableFrom` und eigene Partien mit angeforderter Zusammenfassung
+    wie gehabt (`AppliesAsync`). Solange ein Auftrag offen ist, bleibt der Vergleich in „wird erklärt“ und **das lokale Modell
+    schreibt nicht**; ein Takt, in dem nur gewartet wird, kostet nur einen Blick in die Tabelle (`OnlyWaitingAsync`).
+  * **Prüfung wie beim Schlüssel-Weg** (`ClubFableExplanations.Review`, beide Wege): Merksatz-Kennung → Wortlaut, englische SAN,
+    nur Züge aus den Linien, Deckung/„nur von X gedeckt“/Bauernstruktur am Brett. Fremder Zug oder falsche Brettaussage →
+    `Rejected` und ein ZWEITER Auftrag mit dem Hinweis (höchstens `MaxAttempts` = 2, zählt zum Deckel); zu lang → gleich lokal.
+  * **Nie hängen bleiben**: ein Auftrag, der `:ExternalTimeoutMinutes` (120, 5..1440) nach dem Anlegen keine Antwort hat, ein
+    gemeldeter Fehlschlag oder die zweite verworfene Antwort → das lokale Modell schreibt diese Begründung. Abgeholte Aufträge
+    gehören dem Watcher `:ExternalLeaseMinutes` (10) lang, danach sind sie wieder abholbar (Absturz mittendrin). Ist der
+    Vergleich fertig, gehen seine Aufträge weg (ein Neu-Erklären legt neue an).
+  * **Endpunkte** (`AdminClubFableController`, `api/admin/club-mistake-explanations`, nur Admins — der Watcher nutzt
+    `claude-prod`): `POST claim?limit=1..20` (Vorgabe 5) → `[{ id, comparisonId, attempt, model, effort, systemPrompt,
+    userPrompt, schema, maxTokens, leaseUntil }]`, älteste zuerst, nur Aufträge in der Frist, deren Vergleich noch erklärt
+    wird; `POST {id}/answer { explanation }` → 202 (geprüft wird im nächsten Takt), 400 `reason` ∈ notPending/
+    invalidExplanation, 404; `POST {id}/fail { reason }` → 204, 400 notPending, 404.
+  * **Der Watcher** (`~/claude/formulare-bot/watch.sh`, Schiene `explain`, jede Minute, eigener Lock): DB-Vorabblick
+    (`ClubFableRequests` Status 0/1; vor dem Deploy fehlt die Tabelle → still nichts), dann je Auftrag `claim?limit=1`,
+    `claude -p` OHNE Werkzeuge (`--tools ""`, `--system-prompt-file`, `--json-schema`, keine Einstellungen/MCP) mit Modell
+    und Aufwand des Auftrags (`claude-fable-5-1`, `low`; `EXPLAIN_MODEL`/`EXPLAIN_EFFORT` übersteuern), Anmeldung
+    `EXPLAIN_AUTH=abo` (Vorgabe; `key` = erster nutzbarer Schlüssel aus `anthropic.env`, leer → Abo) in
+    `~/.config/formulare-bot/config`, unabhängig von `SUMMARY_AUTH`. Bis zu `EXPLAIN_MAX_PER_RUN` (20) Aufträge bzw.
+    `EXPLAIN_RUN_MINUTES` (45) je Lauf, Zeitlimit je Aufruf `EXPLAIN_TIMEOUT_S` (600). Scheitert der Aufruf selbst (Abo-Limit,
+    Netz, Zeitlimit), meldet der Watcher NICHT `fail` — die Ausleihe verfällt, ein späterer Lauf versucht es wieder; eine
+    Antwort ohne `explanation` meldet er als Fehlschlag. Log `log/watch.log` („Begründung … geliefert“), Rohantworten
+    `log/explain-<id>.json`.
 * **Der taktische Grund statt der nacherzählten Engine-Linie** (0.971.0, Befund 2026-11-14 an Vereinspartie 245, Vergleich
   2569, 25...Lc8: „der Grund, warum Lc8 nicht funktioniert, ist ein taktischer. Wenn Txc8 Txc8 gehen würde, wäre alles gut,
   aber dann geht die Springergabel Sd7 — ebenso Txc8 Kxc8 Tc1 Kb8, gleiches Problem. Du ratterst nur die Computerlinie
