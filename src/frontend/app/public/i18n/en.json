@@ -1469,7 +1469,24 @@
       "source": "Source",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub server",
-      "localHint": "Local explorer on the RookHub server: no token, no waiting. Lichess games only from rating 1600 and without bullet, masters from the Lumbra database (over-the-board games from 2200). The Lichess data is still growing month by month – the shares are meaningful, the game counts smaller than on lichess.org."
+      "localHint": "Local explorer on the RookHub server: no token, no waiting. Lichess games only from rating 1600 and without bullet, masters from the Lumbra database (over-the-board games from 2200). The Lichess data is still growing month by month – the shares are meaningful, the game counts smaller than on lichess.org.",
+      "settings": {
+        "title": "Explorer settings",
+        "eloFrom": "Rating from",
+        "eloTo": "to",
+        "eloOpen": "any",
+        "eloHint": "Lichess groups ratings in steps: 1800–2200 covers players rated 1800 to 2199 (average of both players).",
+        "mastersHint": "Master games are over-the-board games of players rated 2200 and above — neither rating nor speed can be filtered there.",
+        "scope": "Applies on this device to the hole finder, “Most frequent first” in the trainer, popularity in the tree and the explorer on the analysis board.",
+        "noSpeed": "Choose at least one speed."
+      },
+      "summary": {
+        "elo": "Rating {{range}}",
+        "eloAll": "all ratings",
+        "allSpeeds": "all speeds",
+        "mastersElo": "rating 2200+",
+        "threshold": "from {{value}}"
+      }
     },
     "subset": {
       "action": "New repertoire from selection…",

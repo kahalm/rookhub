@@ -1436,7 +1436,24 @@
       "source": "Kaynak",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub sunucusu",
-      "localHint": "RookHub sunucusunda yerel explorer: token yok, bekleme yok. Lichess oyunları yalnızca 1600 dereceden itibaren ve bullet olmadan, ustalar Lumbra veritabanından (2200'den itibaren tahta başı oyunlar). Lichess verileri ay ay büyümeye devam ediyor – paylar anlamlıdır, oyun sayıları lichess.org'dakinden küçüktür."
+      "localHint": "RookHub sunucusunda yerel explorer: token yok, bekleme yok. Lichess oyunları yalnızca 1600 dereceden itibaren ve bullet olmadan, ustalar Lumbra veritabanından (2200'den itibaren tahta başı oyunlar). Lichess verileri ay ay büyümeye devam ediyor – paylar anlamlıdır, oyun sayıları lichess.org'dakinden küçüktür.",
+      "settings": {
+        "title": "Explorer ayarları",
+        "eloFrom": "Puan başlangıç",
+        "eloTo": "bitiş",
+        "eloOpen": "fark etmez",
+        "eloHint": "Lichess puanları basamaklara ayırır: 1800–2200, 1800 ile 2199 arası demektir (iki oyuncunun ortalaması).",
+        "mastersHint": "Usta oyunları, 2200 ve üzeri puanlı oyuncuların tahta başı oyunlarıdır – orada ne puan ne de tempo filtrelenebilir.",
+        "scope": "Bu cihazda delik bulucu, antrenördeki „En sık önce”, ağaçtaki popülerlik ve analiz tahtasındaki explorer için geçerlidir.",
+        "noSpeed": "En az bir tempo seçin."
+      },
+      "summary": {
+        "elo": "Puan {{range}}",
+        "eloAll": "tüm puanlar",
+        "allSpeeds": "tüm tempolar",
+        "mastersElo": "puan 2200+",
+        "threshold": "{{value}} ve üzeri"
+      }
     },
     "subset": {
       "action": "Seçimden yeni repertuar…",

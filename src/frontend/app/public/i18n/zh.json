@@ -1436,7 +1436,24 @@
       "source": "来源",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub 服务器",
-      "localHint": "RookHub 服务器上的本地开局浏览器：无需令牌，无需等待。Lichess 对局只包含评分 1600 以上且不含超快棋的对局，大师对局来自 Lumbra 数据库（评分 2200 以上的线下对局）。Lichess 数据仍在逐月增长 – 占比有参考意义，对局数比 lichess.org 上少。"
+      "localHint": "RookHub 服务器上的本地开局浏览器：无需令牌，无需等待。Lichess 对局只包含评分 1600 以上且不含超快棋的对局，大师对局来自 Lumbra 数据库（评分 2200 以上的线下对局）。Lichess 数据仍在逐月增长 – 占比有参考意义，对局数比 lichess.org 上少。",
+      "settings": {
+        "title": "开局库设置",
+        "eloFrom": "等级分从",
+        "eloTo": "到",
+        "eloOpen": "不限",
+        "eloHint": "Lichess 按档位划分等级分：1800–2200 表示 1800 至 2199（双方平均）。",
+        "mastersHint": "大师对局是等级分 2200 及以上棋手的实战对局——无法按等级分或用时筛选。",
+        "scope": "在此设备上适用于漏洞查找、训练器中的“最常见优先”、树中的流行度以及分析棋盘上的开局库。",
+        "noSpeed": "请至少选择一种用时。"
+      },
+      "summary": {
+        "elo": "等级分 {{range}}",
+        "eloAll": "所有等级分",
+        "allSpeeds": "所有用时",
+        "mastersElo": "等级分 2200+",
+        "threshold": "{{value}} 起"
+      }
     },
     "subset": {
       "action": "从所选内容新建开局库…",

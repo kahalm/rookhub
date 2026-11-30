@@ -1436,7 +1436,24 @@
       "source": "Source",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Serveur RookHub",
-      "localHint": "Explorateur local sur le serveur RookHub : pas de jeton, pas d'attente. Parties Lichess uniquement à partir de 1600 de classement et sans bullet, maîtres issus de la base Lumbra (parties sur l'échiquier à partir de 2200). Les données Lichess continuent de croître mois après mois – les parts sont significatives, les nombres de parties plus petits que sur lichess.org."
+      "localHint": "Explorateur local sur le serveur RookHub : pas de jeton, pas d'attente. Parties Lichess uniquement à partir de 1600 de classement et sans bullet, maîtres issus de la base Lumbra (parties sur l'échiquier à partir de 2200). Les données Lichess continuent de croître mois après mois – les parts sont significatives, les nombres de parties plus petits que sur lichess.org.",
+      "settings": {
+        "title": "Paramètres de l’explorateur",
+        "eloFrom": "Classement de",
+        "eloTo": "à",
+        "eloOpen": "indifférent",
+        "eloHint": "Lichess regroupe les classements par paliers : 1800–2200 signifie 1800 à 2199 (moyenne des deux joueurs).",
+        "mastersHint": "Les parties de maîtres sont des parties sur l’échiquier de joueurs classés 2200 et plus – ni le classement ni la cadence ne peuvent y être filtrés.",
+        "scope": "S’applique sur cet appareil au détecteur de trous, à « Les plus fréquentes d’abord » dans l’entraîneur, à la popularité dans l’arbre et à l’explorateur de l’échiquier d’analyse.",
+        "noSpeed": "Choisissez au moins une cadence."
+      },
+      "summary": {
+        "elo": "Classement {{range}}",
+        "eloAll": "tous les classements",
+        "allSpeeds": "toutes les cadences",
+        "mastersElo": "classement 2200+",
+        "threshold": "dès {{value}}"
+      }
     },
     "subset": {
       "action": "Nouveau répertoire à partir de la sélection…",

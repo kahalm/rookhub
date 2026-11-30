@@ -1436,7 +1436,24 @@
       "source": "Fonte",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Servidor RookHub",
-      "localHint": "Explorador local no servidor RookHub: sem token, sem espera. Partidas do Lichess só a partir de rating 1600 e sem bullet, mestres da base de dados Lumbra (partidas sobre o tabuleiro a partir de 2200). Os dados do Lichess continuam a crescer mês a mês – as percentagens são representativas, os números de partidas são menores do que no lichess.org."
+      "localHint": "Explorador local no servidor RookHub: sem token, sem espera. Partidas do Lichess só a partir de rating 1600 e sem bullet, mestres da base de dados Lumbra (partidas sobre o tabuleiro a partir de 2200). Os dados do Lichess continuam a crescer mês a mês – as percentagens são representativas, os números de partidas são menores do que no lichess.org.",
+      "settings": {
+        "title": "Definições do explorador",
+        "eloFrom": "Rating de",
+        "eloTo": "até",
+        "eloOpen": "qualquer",
+        "eloHint": "O Lichess agrupa o rating por faixas: 1800–2200 significa de 1800 a 2199 (média dos dois jogadores).",
+        "mastersHint": "Partidas de mestres são partidas presenciais de jogadores com 2200 ou mais – aí não é possível filtrar rating nem ritmo.",
+        "scope": "Aplica-se neste dispositivo ao localizador de buracos, a «Mais frequentes primeiro» no treinador, à popularidade na árvore e ao explorador do tabuleiro de análise.",
+        "noSpeed": "Escolha pelo menos um ritmo."
+      },
+      "summary": {
+        "elo": "Rating {{range}}",
+        "eloAll": "todos os ratings",
+        "allSpeeds": "todos os ritmos",
+        "mastersElo": "rating 2200+",
+        "threshold": "a partir de {{value}}"
+      }
     },
     "subset": {
       "action": "Novo repertório a partir da seleção…",

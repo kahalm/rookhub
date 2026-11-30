@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { MatDialog } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { RepertoireHolesComponent, HoleBoardView } from './repertoire-holes.component';
@@ -40,9 +41,11 @@ describe('RepertoireHolesComponent', () => {
     localStorage.removeItem('rookhub_rep_train_chaptercolor_5');
   });
 
-  function make(pgn: string, explorer: any, sources: ExplorerSources = ONLINE_ONLY): RepertoireHolesComponent {
+  function make(pgn: string, explorer: any, sources: ExplorerSources = ONLINE_ONLY, dialog: any = null): RepertoireHolesComponent {
     explorer.sources ??= () => of(sources);
-    const c = new RepertoireHolesComponent(explorer);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: MatDialog, useValue: dialog ?? {} }] });
+    const c = TestBed.runInInjectionContext(() => new RepertoireHolesComponent(explorer));
     c.repertoireId = 5;
     c.games = games(pgn);
     c.ngOnInit();
@@ -91,26 +94,56 @@ describe('RepertoireHolesComponent', () => {
     expect(seen).toEqual([true, false]);
   });
 
-  it('the threshold is adjustable, clamped on blur and remembered', () => {
+  it('übernommene Einstellungen werden gemerkt und gelten für die nächste Suche', () => {
     const explorer = { run: jasmine.createSpy('run').and.returnValue(of(result())) };
     const c = make(PGN_BLACK, explorer);
 
-    c.setThreshold('3.5');
+    c.applySettings({ ...c.settings(), database: 'lichess', ratings: [1800, 2000], thresholdPercent: 3.5 });
+    expect(explorer.run).not.toHaveBeenCalled();   // noch keine Suche → nichts starten
     c.start();
-    expect(explorer.run.calls.mostRecent().args[1].thresholdPercent).toBe(3.5);
+    const req = explorer.run.calls.mostRecent().args[1];
+    expect(req.thresholdPercent).toBe(3.5);
+    expect(req.ratings).toEqual([1800, 2000]);
+    expect(JSON.parse(localStorage.getItem('rookhub_explorer_settings')!).ratings).toEqual([1800, 2000]);
+  });
 
-    c.setThreshold(0.01);
-    c.normalizeThreshold();
-    expect(c.settings().thresholdPercent).toBe(0.1);
-    expect(JSON.parse(localStorage.getItem('rookhub_explorer_settings')!).thresholdPercent).toBe(0.1);
+  it('geänderte Einstellungen starten eine schon gelaufene Suche neu, unveränderte nicht', () => {
+    const explorer = { run: jasmine.createSpy('run').and.returnValue(of(result())) };
+    const c = make(PGN_BLACK, explorer);
+    c.start();
+    expect(explorer.run).toHaveBeenCalledTimes(1);
+
+    c.applySettings({ ...c.settings() });
+    expect(explorer.run).toHaveBeenCalledTimes(1);
+    c.applySettings({ ...c.settings(), thresholdPercent: 5 });
+    expect(explorer.run).toHaveBeenCalledTimes(2);
+    expect(explorer.run.calls.mostRecent().args[1].thresholdPercent).toBe(5);
+  });
+
+  it('⚙ öffnet den Einstellungs-Dialog mit der geltenden Auswahl und übernimmt sein Ergebnis', () => {
+    const afterClosed = jasmine.createSpy('afterClosed');
+    const dialog = { open: jasmine.createSpy('open').and.returnValue({ afterClosed }) };
+    const c = make(PGN_BLACK, { run: () => of(result()) }, WITH_LOCAL, dialog);
+    const chosen = { ...c.settings(), database: 'lichess' as const, ratings: [2000, 2200] };
+    afterClosed.and.returnValue(of(chosen));
+
+    c.openSettings();
+
+    const data = dialog.open.calls.mostRecent().args[1].data;
+    expect(data.settings.source).toBe('local');
+    expect(data.sources).toBe(WITH_LOCAL);
+    expect(c.settings()).toEqual(chosen);
+
+    afterClosed.and.returnValue(of(undefined));   // Abbrechen ändert nichts
+    c.openSettings();
+    expect(c.settings()).toEqual(chosen);
   });
 
   it('cannot start without a rating or a speed for the Lichess database', () => {
     const c = make(PGN_BLACK, { run: () => of(result()) });
-    c.setDatabase('lichess');
-    for (const r of [...c.settings().ratings]) c.toggleRating(r);
+    c.applySettings({ ...c.settings(), database: 'lichess', speeds: [] });
     expect(c.canStart()).toBeFalse();
-    c.setDatabase('masters');
+    c.applySettings({ ...c.settings(), database: 'masters' });
     expect(c.canStart()).toBeTrue();
   });
 
@@ -140,16 +173,13 @@ describe('RepertoireHolesComponent', () => {
     expect(make(PGN_BLACK, { run: () => of(result()) }, WITH_LOCAL).sources()!.local).toBeTrue();
   });
 
-  it('switching to local keeps only ratings and speeds the local explorer has, and asks it', () => {
+  it('a remembered local source keeps only ratings and speeds the local explorer has, and asks it', () => {
     const run = jasmine.createSpy('run').and.returnValue(of(result()));
-    localStorage.setItem('rookhub_explorer_settings', JSON.stringify({ ratings: [1200, 1800], speeds: ['bullet', 'blitz'] }));
+    localStorage.setItem('rookhub_explorer_settings', JSON.stringify({ source: 'local', ratings: [1200, 1800], speeds: ['bullet', 'blitz'] }));
     const c = make(PGN_BLACK, { run }, WITH_LOCAL);
-
-    c.setSource('local');
 
     expect(c.settings().ratings).toEqual([1800]);
     expect(c.settings().speeds).toEqual(['blitz']);
-    expect(c.ratings()).toEqual([1600, 1800, 2000, 2200, 2500]);
     c.start();
     expect(run.calls.mostRecent().args[1].source).toBe('local');
   });
@@ -183,14 +213,11 @@ describe('RepertoireHolesComponent', () => {
   // keine Elo/Tempo bei „Meister“); das Limit steht im ⓘ.
   it('wählt den Einleitungssatz nach Quelle und Datenbank', () => {
     const c = make(PGN_BLACK, { run: () => of(result()) }, WITH_LOCAL);
-    c.setDatabase('masters');
     expect(c.introKey()).toBe('repertoire.holes.introMasters');
-    c.setDatabase('lichess');
+    c.applySettings({ ...c.settings(), database: 'lichess' });
     expect(c.introKey()).toBe('repertoire.holes.introLocal');
-    c.setSource('online');
+    c.applySettings({ ...c.settings(), source: 'online' });
     expect(c.introKey()).toBe('repertoire.holes.intro');
-    c.setDatabase('masters');
-    expect(c.introKey()).toBe('repertoire.holes.introMasters');
   });
 
   it('renders the hole list', async () => {
@@ -213,77 +240,57 @@ describe('RepertoireHolesComponent', () => {
     expect(items.length).toBe(1);
     expect(items[0].textContent).toContain('2. Nc3');
     expect(items[0].textContent).toContain('B23 Sicilian Defense: Closed');
-    // Mit lokaler Quelle steht der Umschalter über der Auswahl.
-    expect(fixture.nativeElement.querySelectorAll('mat-button-toggle-group').length).toBe(2);
+    // Die Auswahl steht nicht mehr als Umschalter im Panel, sondern im ⚙-Dialog.
+    expect(fixture.nativeElement.querySelectorAll('mat-button-toggle-group').length).toBe(0);
   });
 
-  it('der Grenzwert ist ein outline-Formularfeld mit Beschriftung und %-Suffix (UI-Sweep v1-rk-holes-grenzwert-eingabe-unstyled)', async () => {
+  async function render(sources: ExplorerSources, pgn = PGN_BLACK) {
     await TestBed.configureTestingModule({
       imports: [RepertoireHolesComponent],
       providers: [
         provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-        { provide: RepertoireExplorerService, useValue: { run: () => of(result()), sources: () => of(ONLINE_ONLY) } },
+        { provide: RepertoireExplorerService, useValue: { run: () => of(result()), sources: () => of(sources) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(RepertoireHolesComponent);
     fixture.componentRef.setInput('repertoireId', 5);
-    fixture.componentRef.setInput('games', games(PGN_BLACK));
+    fixture.componentRef.setInput('games', games(pgn));
     fixture.detectChanges();
+    return fixture;
+  }
 
-    const field: HTMLElement = fixture.nativeElement.querySelector('mat-form-field.threshold');
-    expect(field).not.toBeNull();
-    expect(field.classList).toContain('mat-form-field-appearance-outline');
-    expect(field.querySelector('mat-label')).not.toBeNull();
-    expect(field.querySelector('input[matInput][type=number]')).not.toBeNull();
-    expect(field.querySelector('[matTextSuffix]')!.textContent!.trim()).toBe('%');
-    // Tippziel ≥ 44 px (DESIGN.md 2, Grundsatz 5) — die alte Roh-Eingabe war ≈ 22 px hoch.
-    expect(field.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
-  });
   // d3-rk-holes-kapitel-mit-schwarz-label
-  it('Seitenanzeige steht als eigener Chip oben, Quelle und Datenbank tragen sichtbare Zeilenbeschriftungen', async () => {
-    await TestBed.configureTestingModule({
-      imports: [RepertoireHolesComponent],
-      providers: [
-        provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-        { provide: RepertoireExplorerService, useValue: { run: () => of(result()), sources: () => of(WITH_LOCAL) } },
-      ],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(RepertoireHolesComponent);
-    fixture.componentRef.setInput('repertoireId', 5);
-    fixture.componentRef.setInput('games', games(PGN_BLACK));
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-
+  it('Seitenanzeige als Chip oben, kein Umschalter in ihrer Zeile', async () => {
+    const el: HTMLElement = (await render(WITH_LOCAL)).nativeElement;
     const chip = el.querySelector('.side-chip')!;
     expect(chip.textContent!.trim()).toBe('repertoire.holes.asBlack');
-    // Der Chip teilt seine Zeile mit keinem Umschalter — er liest sich nicht mehr als dessen Beschriftung.
     expect(chip.closest('.row')!.querySelector('mat-button-toggle-group')).toBeNull();
-    const groups = Array.from(el.querySelectorAll('mat-button-toggle-group'));
-    expect(groups.length).toBe(2);
-    const labels = groups.map(g => g.parentElement!.querySelector('.row-label')?.textContent!.trim());
-    expect(labels).toEqual(['repertoire.holes.source', 'repertoire.holes.database']);
-    expect(groups[1].textContent).toContain('repertoire.holes.dbLichess');
-    expect(groups[1].textContent).toContain('repertoire.holes.dbMasters');
   });
 
-  // d8-rk-lochfinder-hilfe-symbole-uneinheitlich: die Quelle-Zeile zeigte ⓘ (info_outline), Datenbank und Grenzwert ? —
-  // dieselbe Komponente, dasselbe Verhalten, also dasselbe Symbol (DESIGN 2.9, 5.11).
-  it('alle Hilfe-Symbole der Karte zeigen dasselbe ? (help_outline), auch bei lokaler Quelle', async () => {
-    localStorage.setItem('rookhub_explorer_settings', JSON.stringify({ source: 'local' }));
-    await TestBed.configureTestingModule({
-      imports: [RepertoireHolesComponent],
-      providers: [
-        provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-        { provide: RepertoireExplorerService, useValue: { run: () => of(result()), sources: () => of(WITH_LOCAL) } },
-      ],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(RepertoireHolesComponent);
-    fixture.componentRef.setInput('repertoireId', 5);
-    fixture.componentRef.setInput('games', games(PGN_BLACK));
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    const icons = Array.from(el.querySelectorAll('app-help-hint mat-icon')).map(i => i.textContent!.trim());
-    expect(icons.length).withContext('Quelle, Datenbank, Grenzwert').toBe(3);
-    expect(new Set(icons)).toEqual(new Set(['help_outline']));
+  it('gemischtes Repertoire: Farbwahl oben, Quelle/Datenbank/Elo nicht mehr inline', async () => {
+    const el: HTMLElement = (await render(WITH_LOCAL, PGN_MIXED)).nativeElement;
+    expect(el.querySelectorAll('mat-button-toggle-group').length).toBe(1);
+    expect(el.querySelector('mat-form-field')).toBeNull();
+    expect(el.querySelector('.chip')).toBeNull();
+  });
+
+  it('zeigt die geltende Auswahl als eine Zeile mit ⚙-Knopf (Vorgabe lokal + Meister)', async () => {
+    const el: HTMLElement = (await render(WITH_LOCAL)).nativeElement;
+    const summary = el.querySelector('[data-testid="holes-summary"]')!.textContent!.replace(/\s+/g, ' ');
+    expect(summary).toContain('repertoire.holes.sourceLocal · repertoire.holes.dbMasters · repertoire.holes.summary.mastersElo');
+    expect(summary).toContain('repertoire.holes.summary.threshold');
+    const btn = el.querySelector('button.settings-btn')!;
+    expect(btn.getAttribute('aria-label')).toBe('repertoire.holes.settings.title');
+    expect(btn.textContent!.trim()).toBe('settings');
+  });
+
+  it('die Zusammenfassung nennt bei Lichess-Partien Elo und Tempo', async () => {
+    localStorage.setItem('rookhub_explorer_settings', JSON.stringify({
+      source: 'online', database: 'lichess', ratings: [1800, 2000], speeds: ['blitz', 'rapid'], thresholdPercent: 1,
+    }));
+    const el: HTMLElement = (await render(ONLINE_ONLY)).nativeElement;
+    const summary = el.querySelector('[data-testid="holes-summary"]')!.textContent!.replace(/\s+/g, ' ');
+    expect(summary).not.toContain('repertoire.holes.sourceOnline');   // ohne lokalen Explorer keine Wahl → keine Quelle
+    expect(summary).toContain('repertoire.holes.dbLichess · repertoire.holes.summary.elo · repertoire.holes.speed.blitz, repertoire.holes.speed.rapid');
   });
 });

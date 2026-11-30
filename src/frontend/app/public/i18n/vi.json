@@ -1436,7 +1436,24 @@
       "source": "Nguồn",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Máy chủ RookHub",
-      "localHint": "Explorer cục bộ trên máy chủ RookHub: không cần token, không phải chờ. Ván Lichess chỉ từ xếp hạng 1600 và không có bullet, ván danh thủ từ cơ sở dữ liệu Lumbra (ván trên bàn từ 2200). Dữ liệu Lichess vẫn đang tăng theo từng tháng – tỉ lệ có ý nghĩa, số ván ít hơn trên lichess.org."
+      "localHint": "Explorer cục bộ trên máy chủ RookHub: không cần token, không phải chờ. Ván Lichess chỉ từ xếp hạng 1600 và không có bullet, ván danh thủ từ cơ sở dữ liệu Lumbra (ván trên bàn từ 2200). Dữ liệu Lichess vẫn đang tăng theo từng tháng – tỉ lệ có ý nghĩa, số ván ít hơn trên lichess.org.",
+      "settings": {
+        "title": "Cài đặt explorer",
+        "eloFrom": "Elo từ",
+        "eloTo": "đến",
+        "eloOpen": "bất kỳ",
+        "eloHint": "Lichess chia Elo theo bậc: 1800–2200 nghĩa là từ 1800 đến 2199 (trung bình của hai kỳ thủ).",
+        "mastersHint": "Ván đấu của kiện tướng là các ván trên bàn cờ của kỳ thủ từ 2200 trở lên – ở đó không lọc được Elo hay tốc độ.",
+        "scope": "Áp dụng trên thiết bị này cho công cụ tìm lỗ hổng, „Thường gặp nhất trước” trong trình luyện tập, độ phổ biến trong cây và explorer trên bàn phân tích.",
+        "noSpeed": "Chọn ít nhất một tốc độ."
+      },
+      "summary": {
+        "elo": "Elo {{range}}",
+        "eloAll": "mọi Elo",
+        "allSpeeds": "mọi tốc độ",
+        "mastersElo": "Elo 2200+",
+        "threshold": "từ {{value}}"
+      }
     },
     "subset": {
       "action": "Repertoire mới từ lựa chọn…",

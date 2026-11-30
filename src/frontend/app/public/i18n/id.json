@@ -1436,7 +1436,24 @@
       "source": "Sumber",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Server RookHub",
-      "localHint": "Explorer lokal di server RookHub: tanpa token, tanpa menunggu. Partai Lichess hanya dari rating 1600 dan tanpa bullet, master dari basis data Lumbra (partai di papan dari 2200). Data Lichess masih bertambah setiap bulan – porsinya bermakna, jumlah partainya lebih kecil daripada di lichess.org."
+      "localHint": "Explorer lokal di server RookHub: tanpa token, tanpa menunggu. Partai Lichess hanya dari rating 1600 dan tanpa bullet, master dari basis data Lumbra (partai di papan dari 2200). Data Lichess masih bertambah setiap bulan – porsinya bermakna, jumlah partainya lebih kecil daripada di lichess.org.",
+      "settings": {
+        "title": "Pengaturan explorer",
+        "eloFrom": "Rating dari",
+        "eloTo": "sampai",
+        "eloOpen": "bebas",
+        "eloHint": "Lichess mengelompokkan rating per tingkat: 1800–2200 berarti 1800 sampai 2199 (rata-rata kedua pemain).",
+        "mastersHint": "Partai master adalah partai di papan dari pemain berating 2200 ke atas – di sana rating maupun kecepatan tidak bisa difilter.",
+        "scope": "Berlaku di perangkat ini untuk pencari lubang, „Paling sering dulu” di pelatih, popularitas di pohon, dan explorer di papan analisis.",
+        "noSpeed": "Pilih setidaknya satu kecepatan."
+      },
+      "summary": {
+        "elo": "Rating {{range}}",
+        "eloAll": "semua rating",
+        "allSpeeds": "semua kecepatan",
+        "mastersElo": "rating 2200+",
+        "threshold": "mulai {{value}}"
+      }
     },
     "subset": {
       "action": "Repertoir baru dari pilihan…",

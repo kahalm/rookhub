@@ -1436,7 +1436,24 @@
       "source": "Fuente",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Servidor de RookHub",
-      "localHint": "Explorador local en el servidor de RookHub: sin token, sin esperas. Partidas de Lichess solo desde 1600 de puntuación y sin bala; maestros de la base Lumbra (partidas presenciales desde 2200). Los datos de Lichess siguen creciendo mes a mes: las proporciones son significativas, aunque el número de partidas es menor que en lichess.org."
+      "localHint": "Explorador local en el servidor de RookHub: sin token, sin esperas. Partidas de Lichess solo desde 1600 de puntuación y sin bala; maestros de la base Lumbra (partidas presenciales desde 2200). Los datos de Lichess siguen creciendo mes a mes: las proporciones son significativas, aunque el número de partidas es menor que en lichess.org.",
+      "settings": {
+        "title": "Ajustes del explorador",
+        "eloFrom": "Elo desde",
+        "eloTo": "hasta",
+        "eloOpen": "cualquiera",
+        "eloHint": "Lichess agrupa el Elo por tramos: 1800–2200 significa de 1800 a 2199 (media de ambos jugadores).",
+        "mastersHint": "Las partidas de maestros son partidas sobre el tablero de jugadores de 2200 o más – allí no se puede filtrar ni por Elo ni por ritmo.",
+        "scope": "Se aplica en este dispositivo al buscador de huecos, a «Más frecuentes primero» en el entrenador, a la popularidad en el árbol y al explorador del tablero de análisis.",
+        "noSpeed": "Elige al menos un ritmo."
+      },
+      "summary": {
+        "elo": "Elo {{range}}",
+        "eloAll": "todo Elo",
+        "allSpeeds": "todos los ritmos",
+        "mastersElo": "Elo 2200+",
+        "threshold": "desde {{value}}"
+      }
     },
     "subset": {
       "action": "Nuevo repertorio a partir de la selección…",

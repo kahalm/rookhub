@@ -1436,7 +1436,24 @@
       "source": "Zdroj",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Server RookHub",
-      "localHint": "Místní průzkumník na serveru RookHub: bez tokenu, bez čekání. Partie z Lichess jen od ratingu 1600 a bez bulletu, mistři z databáze Lumbra (partie u šachovnice od 2200). Data z Lichess stále rostou měsíc po měsíci – podíly jsou vypovídající, počty partií menší než na lichess.org."
+      "localHint": "Místní průzkumník na serveru RookHub: bez tokenu, bez čekání. Partie z Lichess jen od ratingu 1600 a bez bulletu, mistři z databáze Lumbra (partie u šachovnice od 2200). Data z Lichess stále rostou měsíc po měsíci – podíly jsou vypovídající, počty partií menší než na lichess.org.",
+      "settings": {
+        "title": "Nastavení průzkumníku",
+        "eloFrom": "Rating od",
+        "eloTo": "do",
+        "eloOpen": "libovolný",
+        "eloHint": "Lichess seskupuje rating do pásem: 1800–2200 znamená 1800 až 2199 (průměr obou hráčů).",
+        "mastersHint": "Mistrovské partie jsou partie u šachovnice hráčů s ratingem 2200 a výše – tam nelze filtrovat rating ani tempo.",
+        "scope": "Platí na tomto zařízení pro hledač děr, „Nejčastější nejdřív“ v trenažéru, oblíbenost ve stromu a průzkumník na analytické šachovnici.",
+        "noSpeed": "Vyberte alespoň jedno tempo."
+      },
+      "summary": {
+        "elo": "Rating {{range}}",
+        "eloAll": "všechny ratingy",
+        "allSpeeds": "všechna tempa",
+        "mastersElo": "rating 2200+",
+        "threshold": "od {{value}}"
+      }
     },
     "subset": {
       "action": "Nový repertoár z výběru…",

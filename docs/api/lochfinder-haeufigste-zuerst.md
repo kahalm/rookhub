@@ -66,7 +66,18 @@ nicht, steht „—" (kaum gespielt). **Bewusst NICHT die Häufigkeit „wie oft
 Weiß-Repertoire mit nur 1.e4 also 100 % —, und das las sich wie eine Aussage über den Zug.
 
 Frontend: vierter Modus der Repertoire-Detailseite (`repertoire-holes.component.ts`, Lupe;
-`?mode=holes`), Brett zeigt die Stellung NACH dem fehlenden Zug. Trainer: „Häufigste zuerst“ ist seit 0.996.0 ein
+`?mode=holes`), Brett zeigt die Stellung NACH dem fehlenden Zug. **Einstellungen hinter ⚙** (1.061.0,
+`explorer-settings-dialog.component.ts`): im Panel stehen nur Farbe, „Löcher suchen“ und eine Zeile mit der geltenden
+Auswahl (`explorerSummary` in `explorer-rating-range.ts`, z. B. „RookHub-Server · Lichess-Partien · Elo 1800–2200 ·
+Blitz, Schnellschach · ab 1 %“); Quelle, Datenbank, Elo, Tempo und Grenzwert ändert der Dialog. **Elo als von–bis**:
+der Explorer kennt nur Stufen (0, 1000 … 2200, 2500 = Schnitt beider Spieler, Stufe 1800 = 1800–1999); „von“ ist die
+Untergrenze einer Stufe, „bis“ die der nächsten (ausschließlich), gespeichert werden wie bisher die Stufen (`ratings`).
+Lokal stehen nur `localRatings` (1600 … 2500) zur Wahl. **Meisterpartien kennen keinen Elo-Filter**: der
+`masters`-Endpunkt (online wie lokal) nimmt nur `since`/`until` (Jahre), keine Elo/Tempo — der Dialog zeigt dort
+stattdessen die feste Grenze (Brettpartien ab Elo 2200; lokal Lumbra-GigaBase, online die Lichess-Meisterdatenbank).
+Speichern = `saveExplorerSettings`; stand schon eine Suche, läuft sie mit der neuen Auswahl neu. Die Auswahl gilt
+(je Gerät) auch für „Häufigste zuerst“ im Trainer, die Beliebtheit im Baum und den Explorer am Analysebrett — der
+Dialog sagt das in einem Satz. Trainer: „Häufigste zuerst“ ist seit 0.996.0 ein
 Wert der Reihenfolge je Nutzer und Repertoire (`frequency`, `docs/api/repertoires.md` → „Trainer: Reihenfolge der
 Linien“) statt eines Geräte-Schalters; der alte Schalter (localStorage `rookhub_rep_train_freq_order`) wird nur noch
 gelesen und gilt weiter, solange für das Repertoire nichts gewählt ist. Die Explorer-Auswahl teilt sich der Trainer mit

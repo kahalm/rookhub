@@ -1,11 +1,10 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -13,12 +12,14 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { TrainColor, chapterColorsOf } from '../../shared/repertoire/repertoire-color.util';
 import {
-  EXPLORER_RATINGS, EXPLORER_SPEEDS, ExplorerAnalysisResult, ExplorerSettings, ExplorerSource, ExplorerSources, MAX_THRESHOLD_PERCENT,
-  MIN_THRESHOLD_PERCENT, RepertoireExplorerService, RepertoireHole, clampThreshold, formatPath, holeMoveLabel,
+  ExplorerAnalysisResult, ExplorerSettings, ExplorerSources, RepertoireExplorerService, RepertoireHole, formatPath, holeMoveLabel,
   fitToLocal, formatPercent, positionAfterHole, readExplorerSettings, saveExplorerSettings,
 } from './repertoire-explorer.service';
+import { explorerSummary } from './explorer-rating-range';
+import { openExplorerSettingsDialog } from './explorer-settings-dialog.component';
 
 /** Was das Brett zeigen soll, wenn ein Loch angewählt ist: die Stellung NACH dem fehlenden Zug. */
 export interface HoleBoardView {
@@ -27,8 +28,9 @@ export interface HoleBoardView {
 }
 
 /**
- * Lochfinder: welche häufigen Gegnerzüge beantwortet das Repertoire nicht? Die Auswahl (Farbe,
- * Datenbank, Elo, Bedenkzeit, Schwelle) steht oben, darunter die Löcher nach Häufigkeit. Ein Klick
+ * Lochfinder: welche häufigen Gegnerzüge beantwortet das Repertoire nicht? Oben Farbe, Suche und die geltende
+ * Explorer-Auswahl als eine Zeile (Quelle, Datenbank, Elo, Bedenkzeit, Schwelle — ändern im ⚙-Dialog,
+ * `explorer-settings-dialog.component.ts`), darunter die Löcher nach Häufigkeit. Ein Klick
  * zeigt die Stellung nach dem fehlenden Zug auf dem Brett der Detailseite.
  *
  * <p>Zustand in Signalen: die Antworten kommen über HttpClient (fetch), und eine Feldzuweisung
@@ -40,90 +42,47 @@ export interface HoleBoardView {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule,
-    MatProgressBarModule, MatTooltipModule, MatFormFieldModule, MatInputModule, TranslatePipe, HelpHintComponent,
+    MatProgressBarModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
   ],
   template: `
     <div class="holes">
       <div class="settings">
-        <!-- d3-rk-holes-kapitel-mit-schwarz-label: die Seitenanzeige (einfarbiges Repertoire) als leiser Chip oben — vor dem
-             Datenbank-Umschalter las sie sich wie dessen Beschriftung. Quelle und Datenbank tragen sichtbare
-             Zeilenbeschriftungen wie Elo/Tempo. -->
-        @if (colorsPresent().length <= 1) {
-          <div class="row">
-            <span class="side-chip">{{ (color() === 'w' ? 'repertoire.holes.asWhite' : 'repertoire.holes.asBlack') | translate }}</span>
-          </div>
-        }
-        @if (sources()?.local) {
-          <div class="row">
-            <span class="row-label">{{ 'repertoire.holes.source' | translate }}</span>
-            <mat-button-toggle-group [value]="settings().source" (change)="setSource($event.value)" hideSingleSelectionIndicator="true"
-                                     [attr.aria-label]="'repertoire.holes.source' | translate">
-              <mat-button-toggle value="online">{{ 'repertoire.holes.sourceOnline' | translate }}</mat-button-toggle>
-              <mat-button-toggle value="local">{{ 'repertoire.holes.sourceLocal' | translate }}</mat-button-toggle>
-            </mat-button-toggle-group>
-            @if (settings().source === 'local') {
-              <!-- Standard-? wie Datenbank und Grenzwert (d8-rk-lochfinder-hilfe-symbole-uneinheitlich, DESIGN 2.9/5.11). -->
-              <app-help-hint [text]="'repertoire.holes.localHint' | translate" />
-            }
-          </div>
-        }
-        @if (colorsPresent().length > 1) {
-          <div class="row">
-            <span class="row-label">{{ 'repertoire.holes.color' | translate }}</span>
+        <!-- Lochfinder-Einstellungen (1.061.0): Quelle, Datenbank, Elo von–bis, Tempo und Grenzwert stehen im ⚙-Dialog;
+             hier nur Farbe, Suche und EINE Zeile mit der geltenden Auswahl, damit man ohne Öffnen sieht, womit gerechnet
+             wird. d3-rk-holes-kapitel-mit-schwarz-label: die Seite einfarbiger Repertoires als leiser Chip. -->
+        <div class="row">
+          @if (colorsPresent().length > 1) {
             <mat-button-toggle-group [value]="color()" (change)="setColor($event.value)" hideSingleSelectionIndicator="true"
                                      [attr.aria-label]="'repertoire.holes.color' | translate">
               <mat-button-toggle value="w">{{ 'repertoire.holes.white' | translate }}</mat-button-toggle>
               <mat-button-toggle value="b">{{ 'repertoire.holes.black' | translate }}</mat-button-toggle>
             </mat-button-toggle-group>
-          </div>
-        }
-        <div class="row">
-          <span class="row-label">{{ 'repertoire.holes.database' | translate }}</span>
-          <mat-button-toggle-group [value]="settings().database" (change)="setDatabase($event.value)" hideSingleSelectionIndicator="true"
-                                   [attr.aria-label]="'repertoire.holes.database' | translate">
-            <mat-button-toggle value="lichess">{{ 'repertoire.holes.dbLichess' | translate }}</mat-button-toggle>
-            <mat-button-toggle value="masters">{{ 'repertoire.holes.dbMasters' | translate }}</mat-button-toggle>
-          </mat-button-toggle-group>
-          <app-help-hint [text]="'repertoire.holes.help' | translate" />
-        </div>
-
-        @if (settings().database === 'lichess') {
-          <div class="row chips" [attr.aria-label]="'repertoire.holes.ratings' | translate">
-            <span class="row-label">{{ 'repertoire.holes.ratings' | translate }}</span>
-            @for (r of ratings(); track r) {
-              <button type="button" class="chip" [class.on]="settings().ratings.includes(r)" (click)="toggleRating(r)"
-                      [attr.aria-pressed]="settings().ratings.includes(r)">{{ ratingLabel(r) }}</button>
-            }
-          </div>
-          <div class="row chips" [attr.aria-label]="'repertoire.holes.speeds' | translate">
-            <span class="row-label">{{ 'repertoire.holes.speeds' | translate }}</span>
-            @for (s of speeds(); track s) {
-              <button type="button" class="chip" [class.on]="settings().speeds.includes(s)" (click)="toggleSpeed(s)"
-                      [attr.aria-pressed]="settings().speeds.includes(s)">{{ 'repertoire.holes.speed.' + s | translate }}</button>
-            }
-          </div>
-        }
-
-        <div class="row">
-          <!-- UI-Sweep 2026-10-12 (v1-rk-holes-grenzwert-eingabe-unstyled): Feld als outline-Formularfeld (5.8). -->
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="threshold">
-            <mat-label>{{ 'repertoire.holes.threshold' | translate }}</mat-label>
-            <input matInput type="number" [min]="minThreshold" [max]="maxThreshold" step="0.1"
-                   [ngModel]="settings().thresholdPercent" (ngModelChange)="setThreshold($event)"
-                   (blur)="normalizeThreshold()" />
-            <span matTextSuffix>%</span>
-          </mat-form-field>
-          <app-help-hint [text]="'repertoire.holes.thresholdHelp' | translate" />
+          } @else {
+            <span class="side-chip">{{ (color() === 'w' ? 'repertoire.holes.asWhite' : 'repertoire.holes.asBlack') | translate }}</span>
+          }
           <span class="spacer"></span>
           @if (running()) {
             <button mat-stroked-button type="button" (click)="cancel()">
               <mat-icon>stop</mat-icon> {{ 'common.cancel' | translate }}
             </button>
           } @else {
-            <button mat-flat-button color="primary" type="button" (click)="start()" [disabled]="!canStart()">
+            <button mat-flat-button color="primary" type="button" class="search" (click)="start()" [disabled]="!canStart()">
               <mat-icon>travel_explore</mat-icon> {{ 'repertoire.holes.search' | translate }}
             </button>
           }
+        </div>
+        <div class="row summary-row">
+          <span class="summary" data-testid="holes-summary">
+            @for (part of summary(); track $index) {
+              @if (!$first) { <span class="sep" aria-hidden="true"> · </span> }
+              <span class="part">@for (it of part; track $index) {@if (!$first) {, }{{ it.key | translate: it.params }}}</span>
+            }
+          </span>
+          <app-help-hint [text]="'repertoire.holes.help' | translate" />
+          <button mat-icon-button type="button" class="settings-btn" (click)="openSettings()"
+                  [appIconLabel]="'repertoire.holes.settings.title' | translate">
+            <mat-icon>settings</mat-icon>
+          </button>
         </div>
       </div>
 
@@ -190,14 +149,13 @@ export interface HoleBoardView {
     .settings { padding: 8px; display: flex; flex-direction: column; gap: 6px;
       border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
     .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .row-label { font-size: 12px; min-width: 64px; color: color-mix(in srgb, currentColor 65%, transparent); }
     .side-chip { font-size: .72rem; font-weight: 500; padding: 1px 7px; border-radius: 999px;
       background: color-mix(in srgb, currentColor 10%, transparent); }
     .spacer { flex: 1; }
-    .chip { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 12px; cursor: pointer;
-      border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: transparent; color: inherit; }
-    .chip.on { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary, #fff); border-color: transparent; }
-    .threshold { width: 120px; }
+    .summary-row { flex-wrap: nowrap; gap: 2px; }
+    .summary { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 1.4;
+      color: color-mix(in srgb, currentColor 75%, transparent); }
+    .summary .part { white-space: nowrap; }
     .progress { padding: 6px 8px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
     .note { margin: 4px 8px; font-size: 12px; color: color-mix(in srgb, currentColor 70%, transparent); }
     .note.warn { color: var(--mat-sys-error, #b00020); }
@@ -227,9 +185,6 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
    *  vorher ist die Karte nur so hoch wie Auswahl + Suchknopf, danach braucht die Trefferliste die feste Höhe). */
   @Output() searchActive = new EventEmitter<boolean>();
 
-  readonly minThreshold = MIN_THRESHOLD_PERCENT;
-  readonly maxThreshold = MAX_THRESHOLD_PERCENT;
-
   readonly settings = signal<ExplorerSettings>(readExplorerSettings());
   /** Angebotene Quellen; null = noch nicht bekannt (dann gibt es keinen Umschalter). */
   readonly sources = signal<ExplorerSources | null>(null);
@@ -240,15 +195,8 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
     return s.source === 'local' ? 'repertoire.holes.introLocal' : 'repertoire.holes.intro';
   });
 
-  /** Wählbare Elo-Stufen/Bedenkzeiten — lokal nur, wofür es dort Partien gibt. */
-  readonly ratings = computed(() => {
-    const src = this.sources();
-    return this.settings().source === 'local' && src ? src.localRatings : EXPLORER_RATINGS;
-  });
-  readonly speeds = computed(() => {
-    const src = this.sources();
-    return this.settings().source === 'local' && src ? src.localSpeeds : EXPLORER_SPEEDS;
-  });
+  /** Die geltende Auswahl als kurze Zeile über der Liste. */
+  readonly summary = computed(() => explorerSummary(this.settings(), this.sources()));
   readonly color = signal<TrainColor>('b');
   readonly colorsPresent = signal<TrainColor[]>([]);
   readonly running = signal(false);
@@ -271,6 +219,8 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
 
   private chapterColors = new Map<string, TrainColor>();
   private sub: Subscription | null = null;
+
+  private readonly dialog = inject(MatDialog);
 
   constructor(private explorer: RepertoireExplorerService) {}
 
@@ -298,42 +248,29 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnDestroy(): void { this.cancel(); }
 
-  setSource(source: ExplorerSource): void {
-    const src = this.sources();
-    if (source === this.settings().source) return;
-    this.update(source === 'local' && src ? fitToLocal({ ...this.settings(), source }, src) : { source });
-    this.clearResult();
-  }
-
   setColor(c: TrainColor): void {
     if (c === this.color()) return;
     this.color.set(c);
     this.clearResult();
   }
 
-  setDatabase(db: 'lichess' | 'masters'): void { this.update({ database: db }); }
-
-  toggleRating(r: number): void {
-    const cur = this.settings().ratings;
-    this.update({ ratings: cur.includes(r) ? cur.filter(x => x !== r) : [...cur, r].sort((a, b) => a - b) });
+  /** ⚙: Einstellungen im Dialog ändern; übernommen → gespeichert, und eine schon laufende/stehende Suche beginnt neu. */
+  openSettings(): void {
+    openExplorerSettingsDialog(this.dialog, { settings: this.settings(), sources: this.sources() })
+      .subscribe(next => { if (next) this.applySettings(next); });
   }
 
-  toggleSpeed(s: string): void {
-    const cur = this.settings().speeds;
-    this.update({ speeds: cur.includes(s) ? cur.filter(x => x !== s) : EXPLORER_SPEEDS.filter(x => x === s || cur.includes(x)) });
+  /** Neue Auswahl übernehmen (gemerkt je Gerät). Nichts geändert → nichts tun; gab es schon eine Suche, läuft sie neu. */
+  applySettings(next: ExplorerSettings): void {
+    if (JSON.stringify(next) === JSON.stringify(this.settings())) return;
+    const hadSearch = this.running() || this.result() !== null;
+    this.settings.set(next);
+    saveExplorerSettings(next);
+    if (hadSearch) this.start();
   }
-
-  /** Während des Tippens nichts klemmen (sonst springt „0," sofort auf 0,1) — erst beim Verlassen. */
-  setThreshold(v: number | string | null): void {
-    const n = Number(v);
-    if (Number.isFinite(n) && n > 0) this.settings.update(s => ({ ...s, thresholdPercent: n }));
-  }
-
-  normalizeThreshold(): void { this.update({ thresholdPercent: clampThreshold(this.settings().thresholdPercent) }); }
 
   start(): void {
     this.cancel();
-    this.normalizeThreshold();
     const s = this.settings();
     this.result.set(null);
     this.select(null);
@@ -376,18 +313,7 @@ export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
 
   path(h: RepertoireHole): string { return formatPath(h.startFen, h.path); }
 
-  ratingLabel(r: number): string {
-    if (r === 0) return '<1000';
-    return r === 2500 ? '2500+' : String(r);
-  }
-
   pct(x: number): string { return formatPercent(x); }
-
-  private update(patch: Partial<ExplorerSettings>): void {
-    const next = { ...this.settings(), ...patch };
-    this.settings.set(next);
-    saveExplorerSettings(next);
-  }
 
   private clearResult(): void {
     this.cancel();

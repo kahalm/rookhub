@@ -1469,7 +1469,24 @@
       "source": "Quelle",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub-Server",
-      "localHint": "Lokaler Explorer auf dem RookHub-Server: kein Token, keine Wartezeit. Lichess-Partien erst ab Elo 1600 und ohne Bullet, Meister aus der Lumbra-Datenbank (Brettpartien ab Elo 2200). Die Lichess-Daten wachsen noch Monat für Monat – die Anteile sind aussagekräftig, die Partienzahlen kleiner als auf lichess.org."
+      "localHint": "Lokaler Explorer auf dem RookHub-Server: kein Token, keine Wartezeit. Lichess-Partien erst ab Elo 1600 und ohne Bullet, Meister aus der Lumbra-Datenbank (Brettpartien ab Elo 2200). Die Lichess-Daten wachsen noch Monat für Monat – die Anteile sind aussagekräftig, die Partienzahlen kleiner als auf lichess.org.",
+      "settings": {
+        "title": "Explorer-Einstellungen",
+        "eloFrom": "Elo von",
+        "eloTo": "bis",
+        "eloOpen": "beliebig",
+        "eloHint": "Lichess fasst Elo in Stufen: 1800–2200 heißt Elo 1800 bis 2199 (Schnitt beider Spieler).",
+        "mastersHint": "Meisterpartien sind Brettpartien ab Elo 2200 – dort lässt sich weder Elo noch Tempo filtern.",
+        "scope": "Gilt auf diesem Gerät für den Lochfinder, „Häufigste zuerst“ im Trainer, die Beliebtheit im Baum und den Explorer am Analysebrett.",
+        "noSpeed": "Wähle mindestens ein Tempo."
+      },
+      "summary": {
+        "elo": "Elo {{range}}",
+        "eloAll": "alle Elo",
+        "allSpeeds": "alle Tempi",
+        "mastersElo": "Elo ab 2200",
+        "threshold": "ab {{value}}"
+      }
     },
     "subset": {
       "action": "Neues Repertoire aus Auswahl…",

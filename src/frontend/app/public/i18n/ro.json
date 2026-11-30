@@ -1436,7 +1436,24 @@
       "source": "Sursă",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Server RookHub",
-      "localHint": "Explorator local pe serverul RookHub: fără token, fără așteptare. Partide Lichess doar de la ratingul 1600 și fără bullet, maeștri din baza Lumbra (partide la tablă de la 2200). Datele Lichess încă cresc lună de lună – ponderile sunt relevante, numărul de partide mai mic decât pe lichess.org."
+      "localHint": "Explorator local pe serverul RookHub: fără token, fără așteptare. Partide Lichess doar de la ratingul 1600 și fără bullet, maeștri din baza Lumbra (partide la tablă de la 2200). Datele Lichess încă cresc lună de lună – ponderile sunt relevante, numărul de partide mai mic decât pe lichess.org.",
+      "settings": {
+        "title": "Setările explorerului",
+        "eloFrom": "Rating de la",
+        "eloTo": "până la",
+        "eloOpen": "oricare",
+        "eloHint": "Lichess grupează ratingul pe trepte: 1800–2200 înseamnă de la 1800 la 2199 (media celor doi jucători).",
+        "mastersHint": "Partidele de maeștri sunt partide la tablă ale jucătorilor cu rating de 2200 sau mai mult – acolo nu se pot filtra nici ratingul, nici ritmul.",
+        "scope": "Se aplică pe acest dispozitiv pentru căutătorul de goluri, „Cele mai frecvente întâi” din antrenor, popularitatea din arbore și explorerul de pe tabla de analiză.",
+        "noSpeed": "Alege cel puțin un ritm."
+      },
+      "summary": {
+        "elo": "Rating {{range}}",
+        "eloAll": "orice rating",
+        "allSpeeds": "toate ritmurile",
+        "mastersElo": "rating 2200+",
+        "threshold": "de la {{value}}"
+      }
     },
     "subset": {
       "action": "Repertoriu nou din selecție…",

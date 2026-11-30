@@ -1436,7 +1436,24 @@
       "source": "Bron",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub-server",
-      "localHint": "Lokale explorer op de RookHub-server: geen token, geen wachttijd. Lichess-partijen alleen vanaf rating 1600 en zonder bullet, meesters uit de Lumbra-database (partijen aan het bord vanaf 2200). De Lichess-gegevens groeien nog maand na maand – de aandelen zijn zinvol, de aantallen partijen kleiner dan op lichess.org."
+      "localHint": "Lokale explorer op de RookHub-server: geen token, geen wachttijd. Lichess-partijen alleen vanaf rating 1600 en zonder bullet, meesters uit de Lumbra-database (partijen aan het bord vanaf 2200). De Lichess-gegevens groeien nog maand na maand – de aandelen zijn zinvol, de aantallen partijen kleiner dan op lichess.org.",
+      "settings": {
+        "title": "Explorer-instellingen",
+        "eloFrom": "Rating van",
+        "eloTo": "tot",
+        "eloOpen": "willekeurig",
+        "eloHint": "Lichess groepeert ratings in stappen: 1800–2200 betekent 1800 tot 2199 (gemiddelde van beide spelers).",
+        "mastersHint": "Meesterpartijen zijn bordpartijen van spelers met 2200 of hoger – daar kun je niet op rating of tempo filteren.",
+        "scope": "Geldt op dit apparaat voor de gatenzoeker, „Meest gespeeld eerst” in de trainer, de populariteit in de boom en de explorer op het analysebord.",
+        "noSpeed": "Kies minstens één tempo."
+      },
+      "summary": {
+        "elo": "Rating {{range}}",
+        "eloAll": "alle ratings",
+        "allSpeeds": "alle tempi",
+        "mastersElo": "rating 2200+",
+        "threshold": "vanaf {{value}}"
+      }
     },
     "subset": {
       "action": "Nieuw repertoire uit selectie…",

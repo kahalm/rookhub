@@ -1436,7 +1436,24 @@
       "source": "출처",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub 서버",
-      "localHint": "RookHub 서버의 로컬 탐색기: 토큰 없음, 대기 없음. Lichess 게임은 레이팅 1600 이상, 불릿 제외, 마스터는 Lumbra 데이터베이스(2200 이상의 OTB 대국). Lichess 데이터는 매달 늘어나는 중입니다 – 비율은 의미가 있지만 게임 수는 lichess.org보다 적습니다."
+      "localHint": "RookHub 서버의 로컬 탐색기: 토큰 없음, 대기 없음. Lichess 게임은 레이팅 1600 이상, 불릿 제외, 마스터는 Lumbra 데이터베이스(2200 이상의 OTB 대국). Lichess 데이터는 매달 늘어나는 중입니다 – 비율은 의미가 있지만 게임 수는 lichess.org보다 적습니다.",
+      "settings": {
+        "title": "탐색기 설정",
+        "eloFrom": "레이팅 최소",
+        "eloTo": "최대",
+        "eloOpen": "제한 없음",
+        "eloHint": "Lichess는 레이팅을 구간으로 나눕니다: 1800–2200은 1800부터 2199까지(두 선수의 평균)를 뜻합니다.",
+        "mastersHint": "마스터 대국은 레이팅 2200 이상 선수들의 실제 보드 대국입니다 – 레이팅도 시간 제한도 거를 수 없습니다.",
+        "scope": "이 기기에서 구멍 찾기, 트레이너의 „가장 흔한 것 먼저”, 트리의 인기도, 분석 보드의 탐색기에 적용됩니다.",
+        "noSpeed": "시간 제한을 하나 이상 선택하세요."
+      },
+      "summary": {
+        "elo": "레이팅 {{range}}",
+        "eloAll": "모든 레이팅",
+        "allSpeeds": "모든 시간 제한",
+        "mastersElo": "레이팅 2200+",
+        "threshold": "{{value}} 이상"
+      }
     },
     "subset": {
       "action": "선택 항목으로 새 레퍼토리…",

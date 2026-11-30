@@ -1356,8 +1356,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Zugnummer weiter; ab Ebene 5 keine weitere Einrückung (Handy). Jeder Zug ein Textknopf in Textfarbe (500, gepunktet
   unterstrichen, Hover Akzentfläche 16 %, angeklickter Zug Akzentfläche) → Vorschau auf dem Brett samt `[%cal]`-Pfeilen;
   Kommentare kursiv in on-surface-variant an ihrer Stelle, `[%…]`-Marker nie als Text; umbricht, nie waagrecht scrollen.
-  Lochfinder: Quelle/Datenbank mit sichtbarer Zeilenbeschriftung,
-  die Seite einfarbiger Repertoires als eigener Chip darüber.
+  Lochfinder (1.061.0): oben eine Zeile mit Farbe (Umschalter, bei einfarbigen Repertoires der Seiten-Chip) und „Löcher
+  suchen“, darunter die geltende Explorer-Auswahl als leise Zusammenfassung (12 px, Teile mit „ · “, ein Teil bricht nicht
+  in sich um) mit ? und ⚙ (`mat-icon-button` `settings`, `appIconLabel`) am Ende. ⚙ öffnet den Einstellungs-Dialog
+  (440 px, `autoFocus: 'dialog'`): Quelle und Datenbank als Umschalter mit Zeilenbeschriftung, Elo als zwei
+  outline-`mat-select` „von – bis“ nebeneinander (je `flex: 1`, „beliebig“ für offene Grenzen), darunter ein leiser Satz
+  zu den Stufen, Tempo als `mat-chip-listbox` (mehrfach), bei Meisterpartien statt Elo/Tempo ein Satz zur festen Grenze;
+  Grenzwert als outline-Zahlenfeld mit %-Suffix + ?; unten ein Satz, wo die Auswahl noch gilt. Knöpfe „Abbrechen“ +
+  „Speichern“, ohne Tempo gesperrt mit Grund in der Knopfleiste (`.why`).
 
 - `index.html` theme-color `#3f51b5`.
 - Kursfortschritt im Löser dreigeteilt (`app-course-progress-split`, 2026-10-15): Leiste 6 px mit Abschnitten `--rh-success` (ohne Hilfe) / `--rh-hint` (mit Tipp/Neustart; bis 0.807 `--rh-warn`, hell fast rot) / `--rh-error` (aufgegeben), Rest = offen; darunter die drei Zahlen mit Symbol (✓ / Glühbirne / ✗) und „von N“, Bedeutung im Tooltip.
@@ -1769,6 +1775,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.061.0 · Repertoire / Lochfinder | Explorer-Auswahl hinter ⚙ (8.1): Panel zeigt nur Farbe, Suche und eine Zusammenfassung der Auswahl; Quelle, Datenbank, Elo als von–bis (zwei `mat-select`), Tempo (`mat-chip-listbox`), Grenzwert im Einstellungs-Dialog | Elo-Chips waren bei der Vorgabe (Meister) unsichtbar, die Auswahl stand als fünf Zeilen über der Liste | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.060.0 · Endlos | Rückblick am Lauf-Ende (5.12): alle Puzzles als Liste, falsche hinterlegt, „Letztes“-Abzeichen, je Zeile „nochmal spielen“ (Übung, zählt nicht) und „analysieren“; Übungs-Hinweis im Standard-Löser | Falsche und letzte Puzzles eines Laufs nachspielen/analysieren, ohne Wertung | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.059.0 · Puzzle-Löser | Vorzug im Trainingsmodus (5.12): vorgemerkter Zug als zwei getönte Felder `--rh-info` 0,45 auf dem eingefrorenen Brett, Aufheben per Tipp/Rechtsklick/Escape | Ganze Lösungen ohne Warten auf die Gegnerantwort eintippen | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.058.0 · Kurse + Repertoire | Gleichartige Übersichten (8.1): Kursliste trägt dasselbe Aktualisieren-Banner wie die Repertoires (ohne „Neu holen“-Zeile), „braucht neuen Import“ an beiden Karten als gemeinsames (!) `app-stale-badge` neben dem Titel statt Chip „Import veraltet“; Wache `overview-consistency.spec.ts` und Prüfpunkt im Design-Check | Banner und Karten-Symbole der Kurse sahen anders aus als bei den Repertoires | Nutzerwunsch 30.11. |

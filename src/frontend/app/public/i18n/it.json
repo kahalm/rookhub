@@ -1436,7 +1436,24 @@
       "source": "Fonte",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Server RookHub",
-      "localHint": "Explorer locale sul server RookHub: niente token, niente attese. Partite Lichess solo da rating 1600 e senza bullet, maestri dal database Lumbra (partite a tavolino da 2200). I dati Lichess crescono ancora mese dopo mese – le quote sono significative, i numeri di partite più piccoli che su lichess.org."
+      "localHint": "Explorer locale sul server RookHub: niente token, niente attese. Partite Lichess solo da rating 1600 e senza bullet, maestri dal database Lumbra (partite a tavolino da 2200). I dati Lichess crescono ancora mese dopo mese – le quote sono significative, i numeri di partite più piccoli che su lichess.org.",
+      "settings": {
+        "title": "Impostazioni dell’explorer",
+        "eloFrom": "Elo da",
+        "eloTo": "a",
+        "eloOpen": "qualsiasi",
+        "eloHint": "Lichess raggruppa l’Elo in fasce: 1800–2200 significa da 1800 a 2199 (media dei due giocatori).",
+        "mastersHint": "Le partite dei maestri sono partite a tavolino di giocatori con Elo 2200 o superiore – lì non si possono filtrare né Elo né cadenza.",
+        "scope": "Vale su questo dispositivo per il cercatore di buchi, «Più frequenti prima» nell’allenatore, la popolarità nell’albero e l’explorer della scacchiera di analisi.",
+        "noSpeed": "Scegli almeno una cadenza."
+      },
+      "summary": {
+        "elo": "Elo {{range}}",
+        "eloAll": "tutti gli Elo",
+        "allSpeeds": "tutte le cadenze",
+        "mastersElo": "Elo 2200+",
+        "threshold": "da {{value}}"
+      }
     },
     "subset": {
       "action": "Nuovo repertorio dalla selezione…",

@@ -1172,7 +1172,24 @@
       "source": "Forrás",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub-szerver",
-      "localHint": "Helyi explorer a RookHub szerveren: token és várakozás nélkül. Lichess-játszmák csak 1600-as Élő-ponttól és bullet nélkül, mesterek a Lumbra-adatbázisból (tábla melletti játszmák 2200-tól). A Lichess-adatok még hónapról hónapra bővülnek – az arányok megbízhatók, a játszmák száma kisebb, mint a lichess.org-on."
+      "localHint": "Helyi explorer a RookHub szerveren: token és várakozás nélkül. Lichess-játszmák csak 1600-as Élő-ponttól és bullet nélkül, mesterek a Lumbra-adatbázisból (tábla melletti játszmák 2200-tól). A Lichess-adatok még hónapról hónapra bővülnek – az arányok megbízhatók, a játszmák száma kisebb, mint a lichess.org-on.",
+      "settings": {
+        "title": "Explorer-beállítások",
+        "eloFrom": "Élő-pont ettől",
+        "eloTo": "eddig",
+        "eloOpen": "bármennyi",
+        "eloHint": "A Lichess sávokban csoportosítja az Élő-pontokat: az 1800–2200 1800 és 2199 közötti pontszámot jelent (a két játékos átlaga).",
+        "mastersHint": "A mesterjátszmák 2200 Élő-pont feletti játékosok táblás játszmái – ott sem az Élő-pont, sem a tempó nem szűrhető.",
+        "scope": "Ezen az eszközön érvényes a lyukkeresőre, az edző „Leggyakoribb elöl” sorrendjére, a fa népszerűségi adataira és az elemzőtábla explorerére.",
+        "noSpeed": "Válassz legalább egy tempót."
+      },
+      "summary": {
+        "elo": "Élő {{range}}",
+        "eloAll": "minden Élő-pont",
+        "allSpeeds": "minden tempó",
+        "mastersElo": "Élő 2200+",
+        "threshold": "{{value}}-tól"
+      }
     },
     "subset": {
       "action": "Új repertoár a kijelölésből…",

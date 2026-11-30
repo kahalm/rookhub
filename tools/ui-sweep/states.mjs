@@ -318,6 +318,9 @@ export const STATES = [
     expect: dlg('app-create-subset-dialog') },
   { of: 'rookhub__repertoires-repertoireId-train', name: 'intervalle', auth: LOGGED_IN,
     steps: [{ click: 'button.more.mat-mdc-menu-trigger' }, { click: menuItem('tune') }], expect: dlg('app-sr-config-dialog') },
+  // Lochfinder: ⚙ öffnet die Explorer-Einstellungen (Quelle, Datenbank, Elo von–bis, Tempo, Grenzwert; 1.061.0).
+  { of: 'rookhub__repertoires-holes', name: 'einstellungen', auth: LOGGED_IN,
+    steps: [{ click: 'app-repertoire-holes button.settings-btn' }], expect: dlg('app-explorer-settings-dialog') },
   // Kurse
   { of: 'rookhub__courses', name: 'anlegen', auth: LOGGED_IN,
     steps: [{ click: '.header-actions button[color="primary"]' }], expect: dlg('app-create-course-dialog') },

@@ -1436,7 +1436,24 @@
       "source": "Źródło",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Serwer RookHub",
-      "localHint": "Lokalny eksplorator na serwerze RookHub: bez tokenu, bez czekania. Partie Lichess tylko od rankingu 1600 i bez bulleta, mistrzowie z bazy Lumbra (partie na żywo od 2200). Dane Lichess wciąż rosną miesiąc po miesiącu – udziały są miarodajne, liczby partii mniejsze niż na lichess.org."
+      "localHint": "Lokalny eksplorator na serwerze RookHub: bez tokenu, bez czekania. Partie Lichess tylko od rankingu 1600 i bez bulleta, mistrzowie z bazy Lumbra (partie na żywo od 2200). Dane Lichess wciąż rosną miesiąc po miesiącu – udziały są miarodajne, liczby partii mniejsze niż na lichess.org.",
+      "settings": {
+        "title": "Ustawienia eksploratora",
+        "eloFrom": "Ranking od",
+        "eloTo": "do",
+        "eloOpen": "dowolny",
+        "eloHint": "Lichess grupuje ranking w przedziały: 1800–2200 oznacza od 1800 do 2199 (średnia obu graczy).",
+        "mastersHint": "Partie mistrzowskie to partie przy szachownicy graczy z rankingiem 2200 i wyższym – nie da się tam filtrować ani rankingu, ani tempa.",
+        "scope": "Dotyczy na tym urządzeniu wyszukiwarki dziur, „Najczęstsze najpierw” w trenerze, popularności w drzewie i eksploratora na planszy analizy.",
+        "noSpeed": "Wybierz co najmniej jedno tempo."
+      },
+      "summary": {
+        "elo": "Ranking {{range}}",
+        "eloAll": "każdy ranking",
+        "allSpeeds": "każde tempo",
+        "mastersElo": "ranking 2200+",
+        "threshold": "od {{value}}"
+      }
     },
     "subset": {
       "action": "Nowy repertuar z zaznaczenia…",

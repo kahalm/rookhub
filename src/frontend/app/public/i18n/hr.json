@@ -1469,7 +1469,24 @@
       "source": "Izvor",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub poslužitelj",
-      "localHint": "Lokalni explorer na RookHub poslužitelju: bez tokena, bez čekanja. Lichess partije tek od rejtinga 1600 i bez bulleta, majstori iz baze Lumbra (partije za pločom od 2200). Lichess podaci još rastu mjesec po mjesec – udjeli su pouzdani, brojevi partija manji nego na lichess.org."
+      "localHint": "Lokalni explorer na RookHub poslužitelju: bez tokena, bez čekanja. Lichess partije tek od rejtinga 1600 i bez bulleta, majstori iz baze Lumbra (partije za pločom od 2200). Lichess podaci još rastu mjesec po mjesec – udjeli su pouzdani, brojevi partija manji nego na lichess.org.",
+      "settings": {
+        "title": "Postavke explorera",
+        "eloFrom": "Rejting od",
+        "eloTo": "do",
+        "eloOpen": "bilo koji",
+        "eloHint": "Lichess grupira rejting u stupnjeve: 1800–2200 znači rejting od 1800 do 2199 (prosjek oba igrača).",
+        "mastersHint": "Majstorske partije su partije za pločom igrača s rejtingom od 2200 naviše – ondje se ne mogu filtrirati ni rejting ni tempo.",
+        "scope": "Vrijedi na ovom uređaju za tražilicu rupa, „Najčešće prvo“ u treneru, popularnost u stablu i explorer na ploči za analizu.",
+        "noSpeed": "Odaberi barem jedan tempo."
+      },
+      "summary": {
+        "elo": "Rejting {{range}}",
+        "eloAll": "svi rejtinzi",
+        "allSpeeds": "svi tempovi",
+        "mastersElo": "rejting 2200+",
+        "threshold": "od {{value}}"
+      }
     },
     "subset": {
       "action": "Novi repertoar iz odabira…",

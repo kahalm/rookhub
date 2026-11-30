@@ -1436,7 +1436,24 @@
       "source": "Källa",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub-server",
-      "localHint": "Lokal utforskare på RookHub-servern: ingen token, ingen väntan. Lichess-partier bara från rating 1600 och utan bullet, mästare från Lumbra-databasen (brädpartier från 2200). Lichess-datan växer fortfarande månad för månad – andelarna är meningsfulla, partiantalen mindre än på lichess.org."
+      "localHint": "Lokal utforskare på RookHub-servern: ingen token, ingen väntan. Lichess-partier bara från rating 1600 och utan bullet, mästare från Lumbra-databasen (brädpartier från 2200). Lichess-datan växer fortfarande månad för månad – andelarna är meningsfulla, partiantalen mindre än på lichess.org.",
+      "settings": {
+        "title": "Explorer-inställningar",
+        "eloFrom": "Rating från",
+        "eloTo": "till",
+        "eloOpen": "valfri",
+        "eloHint": "Lichess grupperar rating i steg: 1800–2200 betyder 1800 till 2199 (snitt av båda spelarna).",
+        "mastersHint": "Mästarpartier är brädpartier mellan spelare med 2200 eller mer – där går varken rating eller betänketid att filtrera.",
+        "scope": "Gäller på den här enheten för hålsökaren, ”Vanligaste först” i tränaren, populariteten i trädet och explorern på analysbrädet.",
+        "noSpeed": "Välj minst en betänketid."
+      },
+      "summary": {
+        "elo": "Rating {{range}}",
+        "eloAll": "alla ratingar",
+        "allSpeeds": "alla betänketider",
+        "mastersElo": "rating 2200+",
+        "threshold": "från {{value}}"
+      }
     },
     "subset": {
       "action": "Ny repertoar från urval…",
