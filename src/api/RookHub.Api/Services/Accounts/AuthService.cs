@@ -411,11 +411,7 @@ public class AuthService
         if (target.IsLockedAt(DateTime.UtcNow))
             throw new InvalidOperationException("Cannot impersonate a locked account.");
 
-        // Impersonation trägt die Rollen/Permissions des ZIEL-Users (der Admin agiert als dieser)
-        // plus den imp-Claim zur Nachvollziehbarkeit.
-        var impClaims = new List<Claim> { new Claim("imp", adminId.ToString()) };
-        impClaims.AddRange(await ResolvePermissionClaimsAsync(target.Id));
-        var token = GenerateJwt(target, extraClaims: impClaims, lifetime: TimeSpan.FromHours(2));
+        var token = await GenerateImpersonationJwtAsync(target, adminId, ImpersonationLifetime);
 
         // Audit-relevant -> landet strukturiert in ES/Kibana (auditierbar bleibt es auf Information).
         // Bewusst NICHT Warning: Impersonation ist ein legitimer Admin-Vorgang und verfälschte sonst
@@ -432,6 +428,51 @@ public class AuthService
             IsAdmin = target.IsAdmin,
             Impersonating = true,
             ImpersonatorUsername = adminUsername,
+            ImpersonatorId = adminId,
+        };
+    }
+
+    /// <summary>Laufzeit eines Einstiegs „Als Nutzer einsteigen“ — bewusst kurz.</summary>
+    public static readonly TimeSpan ImpersonationLifetime = TimeSpan.FromHours(2);
+
+    /// <summary>Impersonation trägt die Rollen/Permissions des ZIEL-Users (der Admin agiert als dieser) plus den
+    /// imp-Claim zur Nachvollziehbarkeit (Audit-Log, <c>DenyWhileImpersonating</c>, <c>JwtTokenGate</c>).</summary>
+    private async Task<string> GenerateImpersonationJwtAsync(AppUser target, int adminId, TimeSpan lifetime)
+    {
+        var impClaims = new List<Claim> { new Claim("imp", adminId.ToString()) };
+        impClaims.AddRange(await ResolvePermissionClaimsAsync(target.Id));
+        return GenerateJwt(target, extraClaims: impClaims, lifetime: lifetime);
+    }
+
+    /// <summary>
+    /// Setzt eine LAUFENDE Impersonation auf einer anderen Oberfläche fort (Anmelde-Übergabe während einer
+    /// Impersonation, 1.074.0, siehe <see cref="AuthHandoffService"/>): wieder ein Impersonations-Token mit demselben
+    /// Admin im <c>imp</c>-Claim, das genau bis <paramref name="expiresAt"/> läuft — dem Ablauf der Impersonation, aus
+    /// der gesprungen wurde. Der Sprung verlängert sie also nicht, und er ergibt nie eine gewöhnliche Anmeldung.
+    /// <c>null</c>, wenn die Restzeit schon um ist oder der Admin kein aktives Konto mehr hat.
+    /// </summary>
+    public async Task<AuthResponseDto?> ContinueImpersonationAsync(AppUser target, int adminId, DateTime expiresAt)
+    {
+        var remaining = expiresAt - DateTime.UtcNow;
+        if (remaining <= TimeSpan.Zero) return null;
+        // Nie länger als ein frischer Einstieg — auch wenn ein Code einen falschen Ablauf trüge.
+        if (remaining > ImpersonationLifetime) remaining = ImpersonationLifetime;
+        var admin = await _db.AppUsers.FirstOrDefaultAsync(u => u.Id == adminId && u.DeletedAt == null);
+        if (admin is null) return null;
+
+        var token = await GenerateImpersonationJwtAsync(target, adminId, remaining);
+        _logger.LogInformation(
+            "Impersonation: admin {AdminId} ({AdminName}) setzt den Einstieg als User {UserId} ({UserName}) auf einer anderen Oberfläche fort",
+            adminId, admin.Username, target.Id, target.Username);
+        return new AuthResponseDto
+        {
+            Token = token,
+            Username = target.Username,
+            UserId = target.Id,
+            IsAdmin = target.IsAdmin,
+            Impersonating = true,
+            ImpersonatorUsername = admin.Username,
+            ImpersonatorId = adminId,
         };
     }
 }

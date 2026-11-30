@@ -413,6 +413,12 @@ namespace RookHub.Api.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("ImpersonationExpiresAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ImpersonatorId")
+                        .HasColumnType("int");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)

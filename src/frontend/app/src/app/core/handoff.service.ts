@@ -33,8 +33,14 @@ export function wantsNewTab(ev?: MouseEvent | null): boolean {
  * gibt, tauscht der Server ihn nur gegen das Cookie DESSELBEN Kontos — das Holen des Codes legt es an;
  * ein fremder Code, den jemand einem anderen Browser unterschiebt, meldet dort niemanden an (F1-008).</p>
  *
- * <p>Ohne Anmeldung — und waehrend einer Impersonation — wird schlicht ohne Code gesprungen: dann
- * landet man drueben auf der oeffentlichen Seite bzw. der Anmeldemaske.</p>
+ * <p>Ohne Anmeldung wird schlicht ohne Code gesprungen: dann landet man drueben auf der oeffentlichen Seite bzw. der
+ * Anmeldemaske.</p>
+ *
+ * <p><b>Waehrend einer Admin-Impersonation</b> (seit 1.074.0; vorher ohne Code, Befund A1-001) traegt der Code die
+ * Impersonation mit — als eigener Parameter {@link ImpersonationParam}, damit die Gegenseite ihn auch dann einloest,
+ * wenn dort schon jemand (etwa der Admin selbst) angemeldet ist. Der Server macht daraus wieder ein Impersonations-Token
+ * (imp-Claim, derselbe Admin, nur die Restlaufzeit, kein geteiltes Cookie); drueben gilt es nur in DIESEM Tab
+ * ({@link AuthService.adoptTabImpersonation}) und ueberlagert die eigene Anmeldung, ohne sie zu ersetzen.</p>
  *
  * <p>Der Code deckt aber nur den KLICK im Menue ab. Wer die Turnierseite direkt aufruft, nachdem
  * er sich vorhin in RookHub angemeldet hat, bringt keinen mit — dafuer gibt es die GETEILTE
@@ -57,6 +63,9 @@ export class HandoffService {
 
   /** Parametername in der Ziel-URL. */
   static readonly Param = 'h';
+
+  /** Parametername fuer einen Code aus einer Impersonation (1.074.0) — siehe Klassenkommentar. */
+  static readonly ImpersonationParam = 'hi';
 
   /** Tausch des geteilten Cookies — derselbe Pfad, den das Cookie traegt (`Path=/api/auth/rh-session`, N6-001). */
   static readonly SharedSessionUrl = '/api/auth/rh-session';
@@ -127,16 +136,13 @@ export class HandoffService {
   private async jumpWithCode(target: string, go: (url: string) => void): Promise<void> {
 
     if (!this.auth.isLoggedIn) { go(target); return; }
-    // Waehrend einer Impersonation gar nicht erst fragen: eingeloest wird der Code drueben zu einer
-    // GEWOEHNLICHEN Anmeldung des Zielkontos (30 Tage, ohne imp-Claim, samt geteiltem Cookie) — alle
-    // Impersonations-Sperren waeren weg. Der Server lehnt ohnehin mit 403 ab (A1-001); drueben steht
-    // dann die Anmeldemaske. Geprueft wird das Token-Merkmal, wie es auch der Server tut (seit F1-005
-    // liest `isImpersonating` dasselbe, ohne zusaetzlich das Admin-Backup zu verlangen).
-    if (this.auth.currentUser?.impersonating) { go(target); return; }
+    // Waehrend einer Impersonation (Token-Merkmal, wie es auch der Server prueft — F1-005) traegt der Code sie mit:
+    // drueben entsteht wieder eine Impersonation mit der Restzeit, keine gewoehnliche Anmeldung (A1-001, 1.074.0).
+    const param = this.auth.currentUser?.impersonating ? HandoffService.ImpersonationParam : HandoffService.Param;
     try {
       const res = await firstValueFrom(this.http.post<{ code: string }>('/api/auth/handoff', {}));
       const sep = target.includes('?') ? '&' : '?';
-      go(`${target}${sep}${HandoffService.Param}=${encodeURIComponent(res.code)}`);
+      go(`${target}${sep}${param}=${encodeURIComponent(res.code)}`);
     } catch {
       // Kein Code zu bekommen ist kein Grund, den Sprung zu verweigern — drueben steht dann
       // die Anmeldemaske, und das ist immer noch besser als ein toter Knopf.
@@ -181,12 +187,20 @@ export class HandoffService {
     this.watchAdoptedSession();
     const url = new URL(location.href);
     const code = url.searchParams.get(HandoffService.Param);
+    const impCode = url.searchParams.get(HandoffService.ImpersonationParam);
     // Hier, vor der Startnavigation, steht noch die aufgerufene Adresse da — siehe leaveGuestStart.
     const startedAtRoot = url.pathname === '/';
 
-    if (code) {
+    if (code || impCode) {
       url.searchParams.delete(HandoffService.Param);
+      url.searchParams.delete(HandoffService.ImpersonationParam);
       history.replaceState({}, '', url.pathname + (url.search || '') + url.hash);
+    }
+
+    if (impCode && await this.takeOverImpersonation(impCode)) {
+      this.leaveLoginMask();
+      if (startedAtRoot) this.leaveGuestStart();
+      return true;
     }
 
     if (this.auth.isLoggedIn) {                  // schon angemeldet: Code einfach verfallen lassen
@@ -212,6 +226,30 @@ export class HandoffService {
     }
 
     return this.adoptSharedSession(startedAtRoot);
+  }
+
+  /**
+   * Setzt eine Impersonation fort, die mit einem Sprung kam (1.074.0) — auch wenn hier schon jemand angemeldet ist:
+   * sie gilt nur in diesem Tab und ueberlagert dessen Anmeldung, ohne sie zu ersetzen (siehe
+   * {@link AuthService.adoptTabImpersonation}). `true`, wenn sie jetzt laeuft.
+   *
+   * <p>Laeuft in diesem Tab schon eine Impersonation desselben Kontos (Ruecksprung nach RookHub, wo sie im localStorage
+   * noch steht), bleibt alles, wie es ist — samt Admin-Sicherung, kein zweiter Stand, kein Konten-Mix. Eine Antwort ohne
+   * Impersonation wird nicht uebernommen: ein Impersonations-Sprung ergibt nie eine gewoehnliche Anmeldung.</p>
+   */
+  private async takeOverImpersonation(code: string): Promise<boolean> {
+    const current = this.auth.currentUser;
+    try {
+      const res = await firstValueFrom(this.http.post<AuthResponse>(HandoffService.ExchangeUrl, { code }));
+      if (!res?.impersonating) return false;
+      // Hier laeuft dieselbe Impersonation schon (RookHub: localStorage samt Admin-Sicherung) — die gilt weiter, das
+      // eben ausgestellte Token wird verworfen (es laeuft ohnehin nur die Restzeit).
+      if (current?.impersonating && !current.tabScoped && current.userId === res.userId) return true;
+      this.auth.adoptTabImpersonation(res);
+      return true;
+    } catch {
+      return false;                              // abgelaufen/verbraucht/fremder Browser → wie ohne Code weiter
+    }
   }
 
   /**

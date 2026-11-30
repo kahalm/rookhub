@@ -90,16 +90,32 @@ public class AuthController : BaseApiController
 
     /// <summary>Einmal-Code fuer den Sprung zur anderen Oberflaeche. Der Rohwert kommt NUR hier
     /// heraus und lebt Sekunden (<see cref="AuthHandoffService.Lifetime"/>).</summary>
-    /// <remarks>Nicht waehrend einer Impersonation: eingeloest wird der Code zu einer GEWOEHNLICHEN
-    /// Anmeldung des Zielkontos (30 Tage, ohne <c>imp</c>-Claim, samt geteiltem Cookie) — damit fielen
-    /// alle Impersonations-Sperren (E-Mail aendern, API-Token anlegen) und der Admin-Bezug im Log weg.</remarks>
+    /// <remarks>
+    /// <para><b>Waehrend einer Impersonation</b> (seit 1.074.0, vorher 403 — Befund A1-001): der Code traegt die
+    /// Impersonation mit (Admin aus dem <c>imp</c>-Claim, Ablauf aus <c>exp</c> dieses Tokens). Eingeloest wird er zu
+    /// einem Impersonations-Token mit derselben Restlaufzeit — NICHT zu einer gewoehnlichen Anmeldung des Zielkontos
+    /// (30 Tage, ohne <c>imp</c>-Claim), die alle Impersonations-Sperren (E-Mail aendern, API-Token anlegen) und den
+    /// Admin-Bezug im Log aufhoebe. Das geteilte Cookie wird dabei NICHT geschrieben: es waere eine gewoehnliche
+    /// 30-Tage-Anmeldung des Zielkontos fuer alle Oberflaechen. Gebunden ist der Code drueben stattdessen an das
+    /// geteilte Cookie des ADMINS (siehe <see cref="HandoffExchange"/>).</para>
+    /// <para>Ein Token ohne lesbaren Ablauf bekommt waehrend einer Impersonation keinen Code (403) — lieber kein
+    /// Sprung als einer, der die Impersonation verlaengert.</para>
+    /// </remarks>
     [Authorize]
     [EnableRateLimiting(RateLimitPartitions.AuthHandoffPolicy)]
     [HttpPost("handoff")]
-    [DenyWhileImpersonating]
     public async Task<IActionResult> Handoff(CancellationToken ct)
     {
         var userId = GetUserId();
+        if (IsImpersonating())
+        {
+            if (!int.TryParse(User.FindFirst("imp")?.Value, out var adminId) || TokenExpiresAt() is not { } impEnd
+                || impEnd <= DateTime.UtcNow)
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = DenyWhileImpersonatingAttribute.Message });
+            var impCode = await _handoff.IssueImpersonationAsync(userId, adminId, impEnd, ct);
+            var seconds = (int)Math.Max(1, Math.Min(AuthHandoffService.Lifetime.TotalSeconds, (impEnd - DateTime.UtcNow).TotalSeconds));
+            return Ok(new { code = impCode, expiresInSeconds = seconds, impersonating = true });
+        }
         var code = await _handoff.IssueAsync(userId, ct);
         // Eingeloest wird der Code nur in einem Browser, der die geteilte Anmeldung DIESES Kontos traegt (siehe
         // HandoffExchange, Codereview F1-008). Der Sprung legt sie deshalb hier frisch an — auch wenn das Cookie
@@ -109,6 +125,13 @@ public class AuthController : BaseApiController
         await WriteSharedSessionAsync(userId, SessionLifetime.Read(User), ct);
         return Ok(new { code, expiresInSeconds = (int)AuthHandoffService.Lifetime.TotalSeconds });
     }
+
+    /// <summary>Ablauf des aufrufenden Tokens (<c>exp</c>-Claim, Unix-Sekunden) oder <c>null</c>.</summary>
+    private DateTime? TokenExpiresAt() =>
+        long.TryParse(User.FindFirst("exp")?.Value, System.Globalization.NumberStyles.Integer,
+            System.Globalization.CultureInfo.InvariantCulture, out var secs)
+            ? DateTimeOffset.FromUnixTimeSeconds(secs).UtcDateTime
+            : null;
 
     /// <summary>Loest einen Uebergabe-Code gegen eine eigene Anmeldung ein. Offen, weil der Aufrufer
     /// hier ja noch nicht angemeldet IST — der Code ist der Nachweis. 400 sagt bewusst nur, dass es
@@ -141,7 +164,17 @@ public class AuthController : BaseApiController
         }
         var res = await _handoff.RedeemAsync(dto?.Code, ct,
             id => holders != null && holders.TryGetValue(id, out var at) ? at : null);
-        if (res is null || (holders != null && !holders.ContainsKey(res.UserId)))
+        if (res is null) return BadRequest(new { message = "Handoff code is not valid." });
+        if (res.Impersonating)
+        {
+            // Sprung waehrend einer Impersonation (1.074.0): gebunden an das geteilte Cookie des ADMINS — nur der Browser,
+            // in dem der Admin angemeldet ist, setzt die Impersonation fort (F1-008 gilt sinngemaess). KEIN Cookie
+            // schreiben: das waere eine gewoehnliche 30-Tage-Anmeldung des Zielkontos auf allen Oberflaechen.
+            if (holders != null && (res.ImpersonatorId is not int adminId || !holders.ContainsKey(adminId)))
+                return BadRequest(new { message = "Handoff code is not valid." });
+            return Ok(res);
+        }
+        if (holders != null && !holders.ContainsKey(res.UserId))
             return BadRequest(new { message = "Handoff code is not valid." });
         await WriteSharedSessionAsync(res, ct);
         return Ok(res);

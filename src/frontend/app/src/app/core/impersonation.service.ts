@@ -4,8 +4,10 @@ import { OfflineService } from './offline.service';
 import { SessionStore } from './session-store';
 import { localStore, readRaw, removeKey, writeJson } from './local-json-store';
 
-/** Ausgang von {@link ImpersonationService.stop}: Admin-Sitzung zurück, oder ohne brauchbare Sicherung abmelden. */
-export type ImpersonationStop = 'restored' | 'logout';
+/** Ausgang von {@link ImpersonationService.stop}: Admin-Sitzung zurück, ohne brauchbare Sicherung abmelden — oder
+ *  `'tabEnded'`: eine Impersonation aus einem Sprung (nur dieser Tab) ist beendet, es gilt wieder die eigene Anmeldung
+ *  dieser Oberfläche (oder keine). */
+export type ImpersonationStop = 'restored' | 'logout' | 'tabEnded';
 
 /**
  * Admin-„Als Nutzer einsteigen": Admin-Sitzung sichern (`rookhub_admin_user`), fremdes Token übernehmen und zurück.
@@ -62,6 +64,12 @@ export class ImpersonationService {
    * meldet dann ab, statt im fremden Konto hängenzubleiben (der Streifen stünde, sein Knopf täte sonst nichts).
    */
   stop(): ImpersonationStop {
+    // Impersonation aus einem Sprung (1.074.0): hier gibt es keine Admin-Sicherung — die liegt in RookHub. Beendet wird
+    // nur die Impersonation dieses Tabs; die eigene Anmeldung der Oberfläche (falls vorhanden) gilt wieder.
+    if (this.session.value?.tabScoped) {
+      this.session.endTabImpersonation();
+      return 'tabEnded';
+    }
     const stored = readRaw(localStore(), SessionStore.AdminBackupKey);
     if (!stored) return 'logout';
     let admin: AuthResponse;

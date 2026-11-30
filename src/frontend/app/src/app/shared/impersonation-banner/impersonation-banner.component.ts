@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '@rh/core/auth.service';
 import { MenuService } from '@rh/core/menu.service';
+import { HandoffService } from '@rh/core/handoff.service';
 
 /**
  * Der rote Streifen „du bist als X unterwegs" samt Ausgang.
@@ -12,8 +13,13 @@ import { MenuService } from '@rh/core/menu.service';
  * gefaehrliche Variante — der Admin haelt die fremde Sicht fuer seine eigene und aendert Daten,
  * die ihm nicht gehoeren. Genau das darf auf der Turnierseite nicht anders sein als hier.</p>
  *
- * <p>Der Ausgang fuehrt auf `/admin`: dort ist der Einstieg passiert, und beide Seiten haben
- * inzwischen eine solche Seite. `MenuService.refresh()` muss dabei sein — die Sichtbarkeit von
+ * <p>Seit 1.074.0 steht er auf ALLEN Oberflaechen (RookHub, Turnierseite, LeagueHub, ClubHub, KidHub): eine
+ * Impersonation reist mit dem Sprung mit (siehe `HandoffService`). Drueben ist sie eine Tab-Impersonation ohne
+ * Admin-Sicherung — der Knopf heisst dort „Impersonation hier beenden“ (zurueck zur eigenen Anmeldung dieser Seite oder
+ * abgemeldet, dann auf die Startseite), und daneben fuehrt „Zurück zu RookHub“ per Sprung dorthin, wo die Impersonation
+ * samt Admin-Sicherung weiterlaeuft.</p>
+ *
+ * <p>Der Ausgang einer gewoehnlichen Impersonation fuehrt auf `/admin`: dort ist der Einstieg passiert. `MenuService.refresh()` muss dabei sein — die Sichtbarkeit von
  * Menuepunkten haengt an Rolle und Gruppen des ANGEMELDETEN Kontos, und die wechselt hier
  * zurueck.</p>
  */
@@ -29,7 +35,14 @@ import { MenuService } from '@rh/core/menu.service';
           <span class="imp-icon">&#x1F464;</span>
           {{ 'app.impersonation.banner' | translate: { user: auth.currentUser?.username, admin: auth.impersonatorUsername } }}
         </span>
-        <button class="imp-exit" (click)="exit()">{{ 'app.impersonation.exit' | translate }}</button>
+        @if (auth.isTabImpersonation) {
+          @if (handoff.accountHomeUrl) {
+            <button type="button" class="imp-exit imp-home" (click)="backToRookHub()">{{ 'app.impersonation.backToRookHub' | translate }}</button>
+          }
+          <button type="button" class="imp-exit" (click)="exit()">{{ 'app.impersonation.endHere' | translate }}</button>
+        } @else {
+          <button type="button" class="imp-exit" (click)="exit()">{{ 'app.impersonation.exit' | translate }}</button>
+        }
       </div>
     }
   `,
@@ -52,12 +65,20 @@ import { MenuService } from '@rh/core/menu.service';
 })
 export class ImpersonationBannerComponent {
   readonly auth = inject(AuthService);
+  readonly handoff = inject(HandoffService);
   private readonly menu = inject(MenuService);
   private readonly router = inject(Router);
 
   exit(): void {
+    const tab = this.auth.isTabImpersonation;
     this.auth.stopImpersonation();
     this.menu.refresh();
-    void this.router.navigate(['/admin']);
+    // Aus einer Tab-Impersonation gibt es keinen Weg zurueck in den Admin hier — die Startseite der Oberflaeche.
+    void this.router.navigate([tab ? '/' : '/admin']);
+  }
+
+  /** Zurueck nach RookHub, die Impersonation reist mit (dort laeuft sie samt Admin-Sicherung weiter). */
+  backToRookHub(): void {
+    void this.handoff.jumpToAccountHome();
   }
 }

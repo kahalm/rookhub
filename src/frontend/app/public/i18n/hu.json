@@ -196,7 +196,9 @@
     },
     "impersonation": {
       "banner": "{{user}} néven vagy bejelentkezve (admin: {{admin}})",
-      "exit": "Vissza az adminhoz"
+      "exit": "Vissza az adminhoz",
+      "endHere": "Megszemélyesítés befejezése itt",
+      "backToRookHub": "Vissza a RookHubra"
     },
     "connectivity": {
       "offline": "Offline vagy — nincs internetkapcsolat.",

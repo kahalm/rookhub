@@ -749,7 +749,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   `<span class="rh-nowrap">&nbsp;<app-help-hint …/></span>` (`styles.scss`): `app-help-hint` ist inline-flex, Chrome
   bricht vor so einem atomaren Element trotz U+00A0 (d7-rk-install-hilfesymbol-allein-in-zeile).
 - **Banner** (Seitenhinweise): Fläche getönt, Symbol links, Text `flex: 1 1 220px`, ein Knopf rechts, Radius 8 px
-  (Vorbild `shared/reprocess-banner/`); Offline-Banner, Impersonation-Banner (`shared/impersonation-banner/`).
+  (Vorbild `shared/reprocess-banner/`); Offline-Banner, Impersonation-Banner (`shared/impersonation-banner/`, auf
+  allen fünf Oberflächen; bei einer Impersonation aus einem Sprung zwei Knöpfe gleicher Art: „Zurück zu RookHub“ vor
+  „Impersonation hier beenden“, 1.074.0).
   Aktualisierungs- und Angebots-Banner tönen mit `--rh-info`, `--rh-warn` nur für echte Warnungen — hell liegt
   `--rh-warn` (#bf360c) im Ton fast auf `--rh-error` und wirkt als Fehler (d3-rk-update-banner-rot-hell).
   Läuft eine Aktualisierung, ersetzt die Laufanzeige Text UND Knopf: Kreisel statt Symbol, „Update läuft – noch N
@@ -2112,3 +2114,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-11-22 | 1.000.0 | RookHub, Eigene Fehler nachspielen (5.12): Live-Zeile „Schwache Analyse im Browser: … (Tiefe n) · Antwort …“ unter „gehört nicht zu den n besten Zügen“ | Fehlversuch außerhalb der Kandidaten hatte nur eine Schranke, keinen Wert | Wunsch User 22.11. (Vereinspartie 260) |
 | 2026-11-25 | 1.012.0 | LeagueHub + Spielervorbereitung, Trainingslinien: Linienzahl als natives Auswahlfeld „Linien“ hinter dem Repertoire-Menü (8.4), „… und n weitere“ mit umrandetem Knopf zur nächsten Stufe | Wie viele Linien man bekommt, war fest 50 | Wunsch User 25.11. |
 | 2026-11-29 | 1.048.0 | LeagueHub, neue Seite Saisonbericht `/bericht` (8.4): Auswahl + Segmentschalter Intern/Öffentlich, Partien mit „Analyse ohne Engine“/„Zusammenfassung“ (fehlende grau als Text), Momente Brett links/Text rechts, Aufgaben als Aufklapper mit Karten | Halbzeit-/Saisonbericht der eigenen Mannschaft in zwei Fassungen | Wunsch User 29.11. |
+| 2026-11-30 | 1.074.0 | Alle Oberflächen, Impersonation-Streifen (5.11): auch auf LeagueHub, ClubHub, KidHub; bei einer Impersonation aus einem Sprung „Zurück zu RookHub“ + „Impersonation hier beenden“ statt „Zurück zu Admin“ | Impersonation reist beim Sprung mit, drüben gibt es keine Admin-Sicherung | Wunsch User 30.11. |

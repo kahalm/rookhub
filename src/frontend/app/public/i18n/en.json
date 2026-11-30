@@ -414,7 +414,9 @@
     },
     "impersonation": {
       "banner": "You are viewing as {{user}} (admin: {{admin}})",
-      "exit": "Back to admin"
+      "exit": "Back to admin",
+      "endHere": "End impersonation here",
+      "backToRookHub": "Back to RookHub"
     },
     "connectivity": {
       "offline": "You are offline — no internet connection.",

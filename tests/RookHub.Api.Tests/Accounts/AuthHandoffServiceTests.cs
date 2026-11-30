@@ -226,4 +226,76 @@ public class AuthHandoffServiceTests : IDisposable
             return await base.SavingChangesAsync(eventData, result, cancellationToken);
         }
     }
+
+    // ---- Sprung waehrend einer Impersonation (1.074.0) ----
+
+    [Fact]
+    public async Task ImpersonationCode_RedeemsToAnImpersonation_NotToAnOwnLogin()
+    {
+        var admin = await UserAsync("admin");
+        var target = await UserAsync("target");
+        var impEnd = DateTime.UtcNow.AddMinutes(20);
+
+        var code = await _svc.IssueImpersonationAsync(target.Id, admin.Id, impEnd);
+        var res = await _svc.RedeemAsync(code);
+
+        Assert.NotNull(res);
+        Assert.True(res!.Impersonating);
+        Assert.Equal(target.Id, res.UserId);
+        Assert.Equal(admin.Id, res.ImpersonatorId);
+        Assert.Equal("admin", res.ImpersonatorUsername);
+        var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(res.Token);
+        Assert.Equal(admin.Id.ToString(), jwt.Claims.Single(c => c.Type == "imp").Value);
+        Assert.Equal(impEnd, jwt.ValidTo, TimeSpan.FromSeconds(2));
+    }
+
+    [Fact]
+    public async Task ImpersonationCode_LivesNoLongerThanTheImpersonation()
+    {
+        var admin = await UserAsync("admin");
+        var target = await UserAsync("target");
+        var impEnd = DateTime.UtcNow.AddSeconds(10);
+
+        await _svc.IssueImpersonationAsync(target.Id, admin.Id, impEnd);
+
+        var row = await _db.AuthHandoffTokens.SingleAsync();
+        Assert.True(row.ExpiresAt <= impEnd);
+    }
+
+    [Fact]
+    public async Task ImpersonationCode_ForAnExpiredImpersonation_IsNotIssued()
+    {
+        var admin = await UserAsync("admin");
+        var target = await UserAsync("target");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _svc.IssueImpersonationAsync(target.Id, admin.Id, DateTime.UtcNow.AddSeconds(-1)));
+        Assert.False(await _db.AuthHandoffTokens.AnyAsync());
+    }
+
+    [Fact]
+    public async Task ImpersonationCode_OfADeletedAdmin_RedeemsToNothing()
+    {
+        var admin = await UserAsync("admin");
+        var target = await UserAsync("target");
+        var code = await _svc.IssueImpersonationAsync(target.Id, admin.Id, DateTime.UtcNow.AddMinutes(20));
+        admin.DeletedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        Assert.Null(await _svc.RedeemAsync(code));
+    }
+
+    [Fact]
+    public async Task ImpersonationCode_NeverGrantsMoreThanAFreshImpersonation()
+    {
+        // Ein Code mit verfaelschtem Ablauf (Tage statt Minuten) ergibt hoechstens die 2 h eines frischen Einstiegs.
+        var admin = await UserAsync("admin");
+        var target = await UserAsync("target");
+        var code = await _svc.IssueImpersonationAsync(target.Id, admin.Id, DateTime.UtcNow.AddDays(30));
+
+        var res = await _svc.RedeemAsync(code);
+
+        var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(res!.Token);
+        Assert.True(jwt.ValidTo <= DateTime.UtcNow.Add(AuthService.ImpersonationLifetime).AddSeconds(5));
+    }
 }

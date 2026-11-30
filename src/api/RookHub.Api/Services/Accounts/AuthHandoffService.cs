@@ -35,7 +35,26 @@ public class AuthHandoffService
     }
 
     /// <summary>Legt einen Einmal-Code fuer den aufrufenden Nutzer an; der Rohwert kommt NUR hier heraus.</summary>
-    public async Task<string> IssueAsync(int userId, CancellationToken ct = default)
+    public Task<string> IssueAsync(int userId, CancellationToken ct = default) => IssueCoreAsync(userId, null, null, ct);
+
+    /// <summary>
+    /// Einmal-Code fuer einen Sprung WAEHREND einer Admin-Impersonation (1.074.0). Bis 1.073.x gab es dafuer keinen
+    /// Code (Befund A1-001: eingeloest wurde er zu einer GEWOEHNLICHEN Anmeldung des Zielkontos — 30 Tage, ohne
+    /// <c>imp</c>-Claim, mit geteiltem Cookie). Dieser Code merkt sich den Admin und den Ablauf der Impersonation;
+    /// eingeloest wird er zu einem Impersonations-Token mit derselben Restlaufzeit (siehe <see cref="RedeemAsync"/>).
+    /// Er lebt hoechstens so lange wie die Impersonation selbst.
+    /// </summary>
+    /// <param name="userId">Zielkonto (der Nutzer, als der der Admin unterwegs ist).</param>
+    /// <param name="impersonatorId">Admin aus dem <c>imp</c>-Claim des aufrufenden Tokens.</param>
+    /// <param name="impersonationExpiresAt">Ablauf (<c>exp</c>) des aufrufenden Impersonations-Tokens.</param>
+    public Task<string> IssueImpersonationAsync(int userId, int impersonatorId, DateTime impersonationExpiresAt,
+        CancellationToken ct = default)
+    {
+        if (impersonationExpiresAt <= DateTime.UtcNow) throw new InvalidOperationException("Impersonation has expired.");
+        return IssueCoreAsync(userId, impersonatorId, impersonationExpiresAt, ct);
+    }
+
+    private async Task<string> IssueCoreAsync(int userId, int? impersonatorId, DateTime? impersonationExpiresAt, CancellationToken ct)
     {
         var user = await _db.AppUsers.FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null, ct)
             ?? throw new KeyNotFoundException("User not found.");
@@ -45,12 +64,18 @@ public class AuthHandoffService
         await RemoveStaleAsync(userId, ct);
 
         var raw = SecretTokens.NewRaw();
+        var now = DateTime.UtcNow;
+        var expires = now.Add(Lifetime);
+        // Ein Impersonations-Code lebt nie laenger als die Impersonation, aus der er stammt.
+        if (impersonationExpiresAt is { } impEnd && impEnd < expires) expires = impEnd;
         _db.AuthHandoffTokens.Add(new AuthHandoffToken
         {
             UserId = user.Id,
             TokenHash = SecretTokens.Sha256Hex(raw),
-            CreatedAt = DateTime.UtcNow,
-            ExpiresAt = DateTime.UtcNow.Add(Lifetime),
+            CreatedAt = now,
+            ExpiresAt = expires,
+            ImpersonatorId = impersonatorId,
+            ImpersonationExpiresAt = impersonationExpiresAt,
         });
         await _db.SaveChangesAsync(ct);
         return raw;
@@ -111,6 +136,17 @@ public class AuthHandoffService
 
         var user = await _db.AppUsers.FirstOrDefaultAsync(u => u.Id == token.UserId && u.DeletedAt == null, ct);
         if (user is null) return null;
+
+        if (token.ImpersonatorId is int adminId)
+        {
+            // Sprung waehrend einer Impersonation: wieder ein Impersonations-Token (imp-Claim, derselbe Admin, die
+            // verbleibende Restzeit) — nie eine gewoehnliche Anmeldung des Zielkontos, nie Admin-Rechte. Fehlt der
+            // Ablauf (darf nicht vorkommen), wird nichts ausgegeben statt einer frischen 2-h-Impersonation.
+            if (token.ImpersonationExpiresAt is not { } impEnd) return null;
+            _logger.LogInformation("AuthHandoff: Impersonation eingeloest fuer User {UserId}, Admin {ImpersonatorId}",
+                user.Id, adminId);
+            return await _auth.ContinueImpersonationAsync(user, adminId, impEnd);
+        }
 
         _logger.LogInformation("AuthHandoff: eingeloest fuer User {UserId}", user.Id);
         return await _auth.IssueTokenAsync(user, authTime: authTimeOf?.Invoke(user.Id));

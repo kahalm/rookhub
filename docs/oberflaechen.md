@@ -20,6 +20,8 @@ Turniere laufen seit v0.409.0 als **eigene Seite** unter `turnier.oberschmid.hom
      `?h=<code>` → `POST /api/auth/rh-session/handoff` (der alte Pfad `handoff/exchange` ist seit 0.828.3 entfernt),
      60 s gültig, genau einmal einlösbar). Bei eingerichteter Elterndomäne nur mit dem geteilten Cookie DESSELBEN
      Kontos (`POST /api/auth/handoff` legt es an) — sonst Login-CSRF über fremde Codes (Codereview F1-008).
+     Während einer Impersonation heißt der Parameter `?hi=<code>` und trägt die Impersonation mit (1.074.0, siehe
+     „Als ein Nutzer einsteigen").
   2. **Geteilte Anmeldung** (seit v0.413.0, `Services/Accounts/SharedSessionService.cs`) — für den
      Normalfall „ich rufe die andere Seite direkt auf". Beim Anmelden legt die API ein Cookie auf
      der gemeinsamen Elterndomäne ab (`Auth:SharedSessionDomain`, z. B. `.oberschmid.homes`;
@@ -294,6 +296,32 @@ dagegen GETEILT (`shared/impersonation-banner/`, in beiden Huellen eingehaengt):
 sichtbaren Hinweis ist die gefaehrliche Variante, und das darf auf keiner der beiden Seiten anders
 sein. Der Ausgang fuehrt auf `/admin` (beide Seiten haben eine solche Seite) und frischt das Menue
 auf.
+
+### Impersonation auf den Schwesterseiten (1.074.0)
+
+Seit 1.074.0 reist eine Impersonation beim Sprung mit — nach LeagueHub, Turnierseite, ClubHub, KidHub und zurück
+(alle Spruenge ueber `HandoffService`). Serverseite und Sicherheitsgrenzen: `docs/api/auth.md`, „Impersonation reist mit
+dem Sprung mit". Im Browser:
+- `HandoffService.jumpWithCode` holt auch waehrend einer Impersonation einen Code, haengt ihn aber als `?hi=` an.
+  `consumeIncoming` loest `hi` IMMER ein — auch wenn drueben schon jemand angemeldet ist — und uebernimmt nur eine Antwort
+  mit `impersonating` (`takeOverImpersonation`).
+- **Entscheidung: Tab-Impersonation im sessionStorage** (`rookhub_tab_impersonation`, `AuthResponse.tabScoped`,
+  `SessionStore.startTabImpersonation`/`endTabImpersonation`). Sie gilt nur in diesem Tab (uebersteht ein Neuladen) und
+  UEBERLAGERT die eigene Anmeldung der Seite (`rookhub_user` im localStorage, etwa das Admin-Konto), ohne sie zu
+  ueberschreiben oder zu sichern — andere Tabs der Seite bleiben, wie sie sind, und `storage`-Ereignisse anderer Tabs
+  aendern an ihr nichts. Ein Admin-Token gibt es drueben nicht (es bleibt in RookHubs `rookhub_admin_user`).
+- **Ende**: „Impersonation hier beenden" im Streifen, „Abmelden" und ein vom Server abgelehntes Token beenden NUR die
+  Tab-Impersonation (kein `rh-session/end`, kein Aufraeumen der Offline-Inhalte — die gehoeren der eigenen Anmeldung);
+  danach gilt die eigene Anmeldung der Seite oder keine. Laeuft die Restzeit ab, endet sie ebenso (`SessionStore.validUser`).
+- **Streifen** (`shared/impersonation-banner/`) jetzt in allen fuenf Huellen. Bei einer Tab-Impersonation zeigt er
+  „Impersonation hier beenden" (→ Startseite) und, wo es ein RookHub zur Oberflaeche gibt, „Zurück zu RookHub"
+  (`jumpToAccountHome`, die Impersonation reist mit).
+- **Ruecksprung nach RookHub**: laeuft dort im selben Browser die Impersonation desselben Kontos noch (localStorage samt
+  Admin-Sicherung), bleibt sie unveraendert — der eben ausgestellte Token wird verworfen, kein Konten-Mix. Ist sie dort
+  inzwischen beendet, wird sie in diesem Tab als Tab-Impersonation fortgesetzt; „hier beenden" fuehrt dann zur
+  Admin-Anmeldung zurueck.
+- Einschraenkung: ohne gueltiges geteiltes Cookie des Admins (Elterndomaene eingerichtet, Cookie aelter als 30 Tage)
+  endet der Sprung ohne Impersonation — dann einmal in RookHub neu anmelden.
 
 ## Turnierkalender-Filterleiste (Stand 0.421.0)
 

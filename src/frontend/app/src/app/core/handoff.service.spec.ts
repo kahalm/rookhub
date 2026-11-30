@@ -38,6 +38,7 @@ describe('HandoffService', () => {
   afterEach(() => {
     history.replaceState({}, '', url);
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   /** adoptSession zieht die Profil-Einstellungen nach — hier nur abraeumen, nicht Gegenstand. */
@@ -121,6 +122,129 @@ describe('HandoffService', () => {
 
     expect(await done).toBeFalse();
     http.verify();
+  });
+
+  describe('Impersonation, die mit einem Sprung kommt (1.074.0)', () => {
+    const imp = { token: jwt(), username: 'spieler', userId: 9, isAdmin: false, impersonating: true, impersonatorUsername: 'chef' };
+    const own = { token: jwt(), username: 'chef', userId: 1, isAdmin: true };
+
+    afterEach(() => sessionStorage.clear());
+
+    it('legt sich über eine bestehende eigene Anmeldung, nur für diesen Tab, und lässt sie unangetastet', async () => {
+      auth.adoptSession(own);
+      history.replaceState({}, '', `${location.pathname}?hi=IMP`);
+
+      const done = svc.consumeIncoming();
+      const req = http.expectOne('/api/auth/rh-session/handoff');
+      expect(req.request.body).toEqual({ code: 'IMP' });
+      req.flush(imp);
+
+      expect(await done).toBeTrue();
+      expect(location.search).not.toContain('hi=');
+      expect(auth.currentUser?.userId).toBe(9);
+      expect(auth.isImpersonating).toBeTrue();
+      expect(auth.isTabImpersonation).toBeTrue();
+      expect(auth.impersonatorUsername).toBe('chef');
+      // Die eigene Anmeldung bleibt im localStorage, die Impersonation liegt nur im sessionStorage.
+      expect(JSON.parse(localStorage.getItem('rookhub_user')!).userId).toBe(1);
+      expect(JSON.parse(sessionStorage.getItem('rookhub_tab_impersonation')!).userId).toBe(9);
+      // Kein Abgleich mit der geteilten Anmeldung — die Impersonation hängt nicht an ihr.
+      http.expectNone('/api/auth/rh-session');
+      drainPreferences();
+      http.verify();
+    });
+
+    it('endet mit dem Knopf (bzw. Abmelden) und gibt die eigene Anmeldung zurück — ohne die geteilte zu beenden', async () => {
+      auth.adoptSession(own);
+      auth.adoptTabImpersonation(imp);
+      drainPreferences();
+
+      auth.logout();
+
+      expect(auth.currentUser?.userId).toBe(1);
+      expect(auth.isImpersonating).toBeFalse();
+      expect(sessionStorage.getItem('rookhub_tab_impersonation')).toBeNull();
+      http.expectNone('/api/auth/rh-session/end');
+      drainPreferences();
+      http.verify();
+    });
+
+    it('endet mit dem Ablauf der Restzeit — wie in RookHub, nur ohne Admin-Sicherung', () => {
+      auth.adoptSession(own);
+      auth.adoptTabImpersonation({ ...imp, token: jwt(-5) });
+
+      expect(auth.isImpersonating).toBeFalse();
+      expect(auth.currentUser?.userId).toBe(1);
+      expect(sessionStorage.getItem('rookhub_tab_impersonation')).toBeNull();
+      drainPreferences();
+    });
+
+    it('ohne eigene Anmeldung ist man nach dem Ende abgemeldet', () => {
+      auth.adoptTabImpersonation(imp);
+      expect(auth.isLoggedIn).toBeTrue();
+
+      auth.stopImpersonation();
+
+      expect(auth.isLoggedIn).toBeFalse();
+      expect(localStorage.getItem('rookhub_user')).toBeNull();
+      drainPreferences();
+    });
+
+    it('übersteht ein Neuladen des Tabs (sessionStorage) und überlagert dabei die eigene Anmeldung', () => {
+      auth.adoptSession(own);
+      auth.adoptTabImpersonation(imp);
+      drainPreferences();
+
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+      const reloaded = TestBed.inject(AuthService);
+
+      expect(reloaded.currentUser?.userId).toBe(9);
+      expect(reloaded.isTabImpersonation).toBeTrue();
+    });
+
+    it('lässt in RookHub eine laufende Impersonation desselben Kontos stehen (Rücksprung, kein Konten-Mix)', async () => {
+      auth.adoptSession(own);
+      auth.impersonate({ ...imp });
+      history.replaceState({}, '', `${location.pathname}?hi=ZURUECK`);
+
+      const done = svc.consumeIncoming();
+      http.expectOne('/api/auth/rh-session/handoff').flush(imp);
+
+      expect(await done).toBeTrue();
+      expect(auth.isTabImpersonation).toBeFalse();
+      expect(auth.currentUser?.userId).toBe(9);
+      expect(sessionStorage.getItem('rookhub_tab_impersonation')).toBeNull();
+      // Die Admin-Sicherung von RookHub bleibt — „Zurück zu Admin“ funktioniert weiter.
+      expect(localStorage.getItem('rookhub_admin_user')).not.toBeNull();
+      drainPreferences();
+      http.verify();
+    });
+
+    it('übernimmt aus einem Impersonations-Code nie eine gewöhnliche Anmeldung', async () => {
+      history.replaceState({}, '', `${location.pathname}?hi=KEINE`);
+
+      const done = svc.consumeIncoming();
+      http.expectOne('/api/auth/rh-session/handoff').flush(session);       // Antwort ohne impersonating
+      await settle();
+      // Danach wie ohne Code: Frage nach der geteilten Anmeldung (hier: keine).
+      http.expectOne('/api/auth/rh-session').flush(null, noContent);
+
+      expect(await done).toBeFalse();
+      expect(auth.currentUser).toBeNull();
+      http.verify();
+    });
+
+    it('was ein anderer Tab im localStorage tut, ändert die Impersonation dieses Tabs nicht', () => {
+      auth.adoptSession(own);
+      auth.adoptTabImpersonation(imp);
+      drainPreferences();
+      // Ein anderer Tab meldet sich neu an — die Impersonation dieses Tabs bleibt stehen.
+      localStorage.setItem('rookhub_user', JSON.stringify({ ...own, token: jwt(7200) }));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'rookhub_user' }));
+
+      expect(auth.currentUser?.userId).toBe(9);
+    });
   });
 
   describe('Verlassen der Anmeldemaske nach der Übernahme (F1-016)', () => {
@@ -394,30 +518,30 @@ describe('HandoffService', () => {
       http.verify();
     });
 
-    it('fragt während einer Impersonation gar nicht erst nach einem Code', async () => {
-      // Gemeldet im Codereview 2026-09-29 (F1-001): eingelöst wird der Code drüben zu einer
-      // GEWÖHNLICHEN 30-Tage-Anmeldung des Zielkontos samt geteiltem Cookie — ohne imp-Claim, also
-      // ohne die Impersonations-Sperren. Der Server lehnt seit W1 (A1-001) mit 403 ab; hier wird
-      // gar nicht erst gefragt, drüben steht dann die Anmeldemaske.
+    it('holt während einer Impersonation einen Code, der die Impersonation mitträgt (eigener Parameter, 1.074.0)', async () => {
+      // Bis 1.073.x sprang die Impersonation ohne Code (F1-001/A1-001: der Code ergab drüben eine GEWÖHNLICHE
+      // 30-Tage-Anmeldung des Zielkontos). Jetzt macht der Server daraus wieder eine Impersonation mit der Restzeit;
+      // der eigene Parameter sagt der Gegenseite, sie auch über eine bestehende Anmeldung zu legen.
       auth.adoptSession({ token: jwt(), username: 'admin', userId: 1, isAdmin: true });
-      auth.impersonate({ token: jwt(), username: 'x', userId: 9, isAdmin: false });
+      auth.impersonate({ token: jwt(), username: 'x', userId: 9, isAdmin: false, impersonating: true, impersonatorUsername: 'admin' });
       expect(auth.isImpersonating).toBeTrue();
 
-      await svc.jump('dashboard');
+      const done = svc.jump('dashboard');
+      http.expectOne({ method: 'POST', url: '/api/auth/handoff' }).flush({ code: 'IMP', impersonating: true });
+      await done;
 
-      http.expectNone('/api/auth/handoff');
-      expect(go).toHaveBeenCalledWith('https://turnier.example/dashboard');
+      expect(go).toHaveBeenCalledWith('https://turnier.example/dashboard?hi=IMP');
       drainPreferences();
       http.verify();
     });
 
-    it('springt auch ohne Admin-Sicherung ohne Code, solange das Token eine Impersonation ist', async () => {
-      // Der Server prüft nur das Token — die Admin-Sicherung darf dafür keine Rolle spielen.
+    it('springt während einer Impersonation ohne Code, wenn der Server keinen gibt (z. B. Token ohne Ablauf → 403)', async () => {
       auth.adoptSession({ ...session, impersonating: true });
 
-      await svc.jump();
+      const done = svc.jump();
+      http.expectOne('/api/auth/handoff').flush({ message: 'nein' }, { status: 403, statusText: 'Forbidden' });
+      await done;
 
-      http.expectNone('/api/auth/handoff');
       expect(go).toHaveBeenCalledWith('https://turnier.example/');
       drainPreferences();
       http.verify();

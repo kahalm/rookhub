@@ -28,10 +28,10 @@ namespace RookHub.Api.Tests;
 public class ImpersonationGuardTests
 {
     /// <summary>Actions mit dauerhafter Wirkung über die Sitzung hinaus (Zugangsdaten/-token, Identitätsbindungen,
-    /// Kontolöschung, Anmelde-Übergabe). Neue Action dieser Art → hier eintragen UND das Attribut setzen.</summary>
+    /// Kontolöschung). Die Anmelde-Übergabe (<c>AuthController.Handoff</c>) stand bis 1.073.x hier; seit 1.074.0 trägt ihr
+    /// Code die Impersonation mit (imp-Claim, Restlaufzeit, kein Cookie — Tests in <c>AuthControllerTests</c>). Neue Action dieser Art → hier eintragen UND das Attribut setzen.</summary>
     public static TheoryData<Type, string> MustDeny => new()
     {
-        { typeof(AuthController), nameof(AuthController.Handoff) },
         { typeof(AuthController), nameof(AuthController.ChangePassword) },
         { typeof(ProfileController), nameof(ProfileController.CreateToken) },
         { typeof(ProfileController), nameof(ProfileController.LinkDiscord) },

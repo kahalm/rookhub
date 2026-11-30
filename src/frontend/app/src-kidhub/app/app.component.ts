@@ -8,6 +8,8 @@ import { AppLang, LocaleService } from '@rh/core/locale.service';
 import { AppUpdateService } from '@rh/core/app-update.service';
 import { AuthService } from '@rh/core/auth.service';
 import { HandoffService } from '@rh/core/handoff.service';
+// Impersonation reist mit dem Sprung mit (1.074.0) — der Streifen gehört deshalb auf jede Oberfläche.
+import { ImpersonationBannerComponent } from '@rh/shared/impersonation-banner/impersonation-banner.component';
 import { FooterPresenceService } from '@rh/shared/app-footer/footer-presence';
 import { catchError, filter, map, of, timeout } from 'rxjs';
 import { environment } from '../../src/environments/environment';
@@ -51,8 +53,9 @@ export function isHomeUrl(url: string): boolean {
   selector: 'kid-root',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, TranslatePipe],
+  imports: [RouterOutlet, RouterLink, TranslatePipe, ImpersonationBannerComponent],
   template: `
+    <app-impersonation-banner />
     <!-- Die Kopfzeile steht in derselben zentrierten Spalte wie der Inhalt der Seite (UI-Sweep 2026-10-10, k-logo). -->
     <header class="top" [style.--kid-page-width]="pageWidth()">
       <a class="logo" routerLink="/" [attr.aria-label]="'kids.home.title' | translate">

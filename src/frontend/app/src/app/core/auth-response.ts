@@ -15,6 +15,13 @@ export interface AuthResponse {
    * Registrierung) und ein frisches Token nach „Passwort aendern" tragen das Feld nicht.
    */
   adopted?: boolean;
+  /**
+   * Nur im Client gesetzt: eine Impersonation, die mit einem SPRUNG von einer anderen Oberflaeche kam (Anmelde-
+   * Uebergabe waehrend einer Impersonation, 1.074.0). Sie lebt nur in diesem Tab (sessionStorage), ueberlagert die
+   * eigene Anmeldung der Oberflaeche, ohne sie zu ersetzen, und hat KEINE Admin-Sicherung — „beenden" fuehrt zur
+   * eigenen Anmeldung zurueck (siehe `SessionStore.endTabImpersonation`).
+   */
+  tabScoped?: boolean;
 }
 
 /**

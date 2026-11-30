@@ -37,6 +37,23 @@ Konfiguration wirkt auf bereits ausgegebene JWTs erst mit deren Ablauf.
 /api/admin/users/{id}/impersonate` trägt `[DenyWhileImpersonating]`: kein Einstieg aus einem Einstieg (imp-Claim und
 Audit-Zeile nennten sonst das Zwischenkonto).
 
+**Impersonation reist mit dem Sprung mit** (1.074.0, Nutzerwunsch 30.11.2026; vorher 403, Befund A1-001):
+`POST /api/auth/handoff` mit einem Impersonations-Token liefert einen Code, der Admin (`imp`) und Ablauf (`exp`) des
+Tokens festhält (`AuthHandoffTokens.ImpersonatorId`/`ImpersonationExpiresAt`); der Code lebt höchstens 60 s und nie
+länger als die Impersonation. `POST /api/auth/rh-session/handoff` macht daraus wieder ein **Impersonations-Token**
+(`AuthService.ContinueImpersonationAsync`): `imp`-Claim desselben Admins, Rechte des ZIELS, Ablauf = Restzeit der
+Impersonation (nie mehr als 2 h, nie verlängert), Antwort mit `impersonating`/`impersonatorUsername`. Sicherheit:
+- **Nie eine gewöhnliche Anmeldung**: kein geteiltes Cookie (`rh_session`) wird geschrieben, weder für das Ziel noch für
+  den Admin; damit gibt es auch keine Verlängerung über die Restzeit (kein Refresh, kein Cookie-Tausch).
+- **Alle Impersonations-Sperren gelten drüben genauso**: `DenyWhileImpersonating` und `IsImpersonating()` lesen den
+  `imp`-Claim, `JwtTokenGate` prüft je Anfrage das Konto des Admins, `RequestLogContextMiddleware` schreibt
+  `ImpersonatorId` ins Log; der Einlöse-Schritt selbst loggt „Impersonation eingeloest … Admin {ImpersonatorId}".
+- **Gebunden an den Browser des Admins** (F1-008 sinngemäß): bei eingerichteter Elterndomäne tauscht der Server den Code
+  nur gegen das geteilte Cookie des ADMINS (nicht des Ziels). Fehlt es (z. B. Admin-Cookie älter als 30 Tage), endet der
+  Sprung ohne Anmeldung.
+- Code nur aus einem Token mit lesbarem `exp` (sonst 403), einmal einlösbar, das Admin-Token selbst wird nie übertragen.
+Oberfläche: siehe `docs/oberflaechen.md`, „Als ein Nutzer einsteigen".
+
 **API-Tokens (PATs, `rkh_…`) laufen ab** (Codereview S1-007/P-14, entschieden 25.10.2026): `POST /api/profile/tokens`
 befristet jeden neuen Token auf höchstens `Auth:PatMaxDays` (Vorgabe 365) — `expiresInDays` fehlt/`null` oder ist länger →
 genau die Höchstdauer (`ApiTokenService.CreateAsync`); die Oberfläche bietet „Nie" nicht mehr an. Abgelaufene Tokens lehnt
@@ -65,7 +82,7 @@ einen einmaligen Link (24 h), den er der Person weitergibt; eingelöst wird er w
 |---|---|
 | `core/session-store.ts` | Token im Speicher (`rookhub_user`), Ablauf (`validUser`), `persist` bei vollem Speicher, lokales Aufräumen beim Nutzerwechsel, Merker `rookhub_session_end_pending` |
 | `core/permission.service.ts` | Rechte: `perm`-Claims des Tokens, Live-Stand aus `GET /api/auth/permissions` (`PermissionRefresher`), `has`/`isAdminLive` |
-| `core/impersonation.service.ts` | „Als Nutzer einsteigen": Admin-Sicherung `rookhub_admin_user`, Ein- und Ausstieg (ohne Sicherung meldet die Fassade ab) |
+| `core/impersonation.service.ts` | „Als Nutzer einsteigen": Admin-Sicherung `rookhub_admin_user`, Ein- und Ausstieg (ohne Sicherung meldet die Fassade ab; eine Tab-Impersonation aus einem Sprung endet nur im Tab, 1.074.0) |
 | `core/login-follow-up.service.ts` | Nachlauf nach dem Anmelden: anonyme Sitzungen (Punktepartie, Puzzles, Endless, E-Books), Discord-Link, Präferenzen — per dynamischem `import()` (Zyklus-Brecher, hält die Feature-Dienste aus dem Start-Bündel) |
 | `core/auth-response.ts` | `AuthResponse`, JWT-Payload/Ablauf |
 

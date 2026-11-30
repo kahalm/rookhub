@@ -2,7 +2,7 @@ import { Injectable, NgZone, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from './snackbar.service';
-import { localStore, readJson, removeKey, writeJson } from './local-json-store';
+import { localStore, readJson, removeKey, sessionStore, writeJson } from './local-json-store';
 
 /** Ein aufgeschobener (offline fehlgeschlagener) schreibender Request. */
 interface PendingRequest {
@@ -153,7 +153,9 @@ export class OfflineQueueService implements OnDestroy {
    *  keinen DI-Zyklus zu erzeugen). null = nicht eingeloggt / unlesbar. */
   private currentUserId(): number | null {
     try {
-      const id = readJson<{ userId?: unknown }>(localStore(), 'rookhub_user')?.userId;
+      // Eine Impersonation aus einem Sprung überlagert in diesem Tab die gespeicherte Anmeldung (SessionStore).
+      const id = (readJson<{ userId?: unknown }>(sessionStore(), 'rookhub_tab_impersonation')
+        ?? readJson<{ userId?: unknown }>(localStore(), 'rookhub_user'))?.userId;
       return typeof id === 'number' ? id : null;
     } catch { return null; }
   }

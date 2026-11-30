@@ -146,6 +146,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   { key: 'leaguehub-round', cls: 'session', why: 'LeagueHub: gewählte Runde' },
   { key: 'rookhub_live_turned', cls: 'session', why: 'Live-Bretter: von Hand gedrehte Bretter (nur diese Sitzung, nicht im Link)' },
   { key: 'rookhub_stale_route_reload', cls: 'session', why: 'Adressen, die nach „nicht gefunden“ schon einmal neu geladen wurden (Schleifensperre)' },
+  { key: 'rookhub_tab_impersonation', cls: 'session', why: 'Impersonation aus einem Sprung (Anmelde-Übergabe): nur dieser Tab, überlagert rookhub_user — SessionStore' },
   { key: 'rookhub_chunk_reload', cls: 'session', why: 'fehlende Lazy-Bündel nach einem Deploy: Zeitpunkt des letzten Neuladens (Schleifensperre)' },
 
   // --- keine Speicherschlüssel --------------------------------------------------------------------------------------

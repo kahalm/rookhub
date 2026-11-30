@@ -81,6 +81,10 @@ public class AuthResponseDto
     /// denselben Zeitpunkt trägt wie das Token; geht nicht an den Client (steht ohnehin im Token).</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public DateTime? AuthTime { get; set; }
+    /// <summary>Id des Admins bei <see cref="Impersonating"/> — nur serverintern (Anmelde-Übergabe während einer
+    /// Impersonation prüft damit das geteilte Cookie des ADMINS, 1.074.0); geht nicht an den Client.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int? ImpersonatorId { get; set; }
 }
 
 public class ChangePasswordDto

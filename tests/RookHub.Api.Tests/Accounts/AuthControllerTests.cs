@@ -365,13 +365,19 @@ public class AuthControllerTests : IDisposable
     // ---- Anmelde-Uebergabe ----
 
     /// <summary>Meldet den Controller als <paramref name="userId"/> an — mit <paramref name="impersonatedBy"/>
-    /// traegt das Token den <c>imp</c>-Claim wie ein Einstieg ueber <c>POST /api/admin/users/{id}/impersonate</c>.</summary>
-    private void SignIn(int userId, int? impersonatedBy = null)
+    /// traegt das Token den <c>imp</c>-Claim wie ein Einstieg ueber <c>POST /api/admin/users/{id}/impersonate</c>,
+    /// mit <paramref name="expiresAt"/> den <c>exp</c>-Claim (wie ihn der JWT-Leser durchreicht).</summary>
+    private void SignIn(int userId, int? impersonatedBy = null, DateTime? expiresAt = null)
     {
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
         if (impersonatedBy is int adminId) claims.Add(new Claim("imp", adminId.ToString()));
+        if (expiresAt is { } exp) claims.Add(new Claim("exp", new DateTimeOffset(exp).ToUnixTimeSeconds().ToString()));
         _http.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Test"));
     }
+
+    /// <summary>Liest die Claims eines ausgegebenen JWT (ohne Pruefung — es geht nur um den Inhalt).</summary>
+    private static System.IdentityModel.Tokens.Jwt.JwtSecurityToken ReadJwt(string token) =>
+        new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(token);
 
     [Fact]
     public async Task Handoff_ReturnsACode_ForAnOwnLogin()
@@ -386,23 +392,161 @@ public class AuthControllerTests : IDisposable
         Assert.Equal(1, await _db.AuthHandoffTokens.CountAsync(t => t.UserId == user.Id));
     }
 
-    [Fact]
-    public async Task Handoff_WhileImpersonating_Returns403_AndIssuesNoCode()
-    {
-        // Eingeloest wird der Code zu einer GEWOEHNLICHEN Anmeldung des Zielkontos (30 Tage, ohne imp-Claim,
-        // samt rh_session) — damit fielen alle Impersonations-Sperren (E-Mail aendern → Passwort vergessen →
-        // Konto dauerhaft uebernommen), und der Admin-Bezug im Log waere weg.
-        await _controller.Register(new RegisterDto { Username = "u", Email = "u@t.com", Password = "Password1!" });
-        var target = await _db.AppUsers.FirstAsync();
-        SignIn(target.Id, impersonatedBy: 990001);
+    // ---- Sprung waehrend einer Impersonation (1.074.0; vorher 403, Befund A1-001) ----
+    //
+    // A1-001 bleibt der Massstab: ein Code aus einer Impersonation darf drueben NIE eine gewoehnliche Anmeldung des
+    // Zielkontos ergeben (30 Tage, ohne imp-Claim, samt rh_session) — damit fielen alle Impersonations-Sperren (E-Mail
+    // aendern → Passwort vergessen → Konto dauerhaft uebernommen), und der Admin-Bezug im Log waere weg. Statt den Sprung
+    // zu sperren, traegt der Code jetzt die Impersonation mit; die Tests unten halten genau diese Grenzen fest.
 
-        // Die Sperre ist ein Filter-Attribut ([DenyWhileImpersonating]) — also mit den Filtern aufrufen wie die Pipeline.
+    [Fact]
+    public async Task Handoff_WhileImpersonating_IssuesAnImpersonationCode_AndWritesNoSharedCookie()
+    {
+        var admin = await AddUserAsync("admin");
+        var target = await AddUserAsync("target");
+        var impEnd = DateTime.UtcNow.AddMinutes(30);
+        SignIn(target.Id, impersonatedBy: admin.Id, expiresAt: impEnd);
+
+        // Mit den Filtern aufrufen wie die Pipeline — ein [DenyWhileImpersonating] wuerde hier 403 liefern.
         var result = await TestActionFilters.InvokeAsync(_controller, nameof(AuthController.Handoff),
             () => _controller.Handoff(CancellationToken.None));
 
-        var status = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(403, status.StatusCode);
+        Assert.IsType<OkObjectResult>(result);
+        var row = await _db.AuthHandoffTokens.SingleAsync();
+        Assert.Equal(target.Id, row.UserId);
+        Assert.Equal(admin.Id, row.ImpersonatorId);
+        Assert.Equal(impEnd, row.ImpersonationExpiresAt!.Value, TimeSpan.FromSeconds(1));
+        // Kein rh_session: das waere eine gewoehnliche 30-Tage-Anmeldung des Zielkontos fuer alle Oberflaechen.
+        Assert.Null(SetCookieHeader("rh_session"));
+    }
+
+    [Fact]
+    public async Task Handoff_WhileImpersonating_WithoutAReadableExpiry_Returns403_AndIssuesNoCode()
+    {
+        // Ohne exp liesse sich die Restzeit nicht festhalten — lieber kein Sprung als einer, der verlaengert.
+        var admin = await AddUserAsync("admin");
+        var target = await AddUserAsync("target");
+        SignIn(target.Id, impersonatedBy: admin.Id);
+
+        var result = await _controller.Handoff(CancellationToken.None);
+
+        Assert.Equal(403, Assert.IsType<ObjectResult>(result).StatusCode);
         Assert.False(await _db.AuthHandoffTokens.AnyAsync());
+    }
+
+    [Fact]
+    public async Task Handoff_WithAnExpiredImpersonation_Returns403()
+    {
+        var admin = await AddUserAsync("admin");
+        var target = await AddUserAsync("target");
+        SignIn(target.Id, impersonatedBy: admin.Id, expiresAt: DateTime.UtcNow.AddSeconds(-5));
+
+        var result = await _controller.Handoff(CancellationToken.None);
+
+        Assert.Equal(403, Assert.IsType<ObjectResult>(result).StatusCode);
+        Assert.False(await _db.AuthHandoffTokens.AnyAsync());
+    }
+
+    /// <summary>Holt einen Code wie der Sprung aus einer Impersonation (Admin <paramref name="admin"/> als <paramref name="target"/>).</summary>
+    private async Task<string> ImpersonationCodeAsync(AppUser admin, AppUser target, DateTime impEnd)
+    {
+        SignIn(target.Id, impersonatedBy: admin.Id, expiresAt: impEnd);
+        var ok = Assert.IsType<OkObjectResult>(await _controller.Handoff(CancellationToken.None));
+        _http.User = new ClaimsPrincipal(new ClaimsIdentity());     // drueben ist niemand angemeldet
+        return (string)ok.Value!.GetType().GetProperty("code")!.GetValue(ok.Value)!;
+    }
+
+    [Fact]
+    public async Task HandoffExchange_OfAnImpersonationCode_GivesAnImpersonationToken_WithTheRemainingTime_AndNoCookie()
+    {
+        var admin = await AddUserAsync("admin");
+        var target = await AddUserAsync("target");
+        var impEnd = DateTime.UtcNow.AddMinutes(37);
+        var code = await ImpersonationCodeAsync(admin, target, impEnd);
+        // Im Browser des Admins liegt SEIN geteiltes Cookie (aus seiner eigenen Anmeldung).
+        _http.Request.Headers.Cookie = $"rh_session={await _shared.IssueAsync(admin.Id)}";
+
+        var result = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code }, CancellationToken.None);
+
+        var res = Assert.IsType<AuthResponseDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.Equal(target.Id, res.UserId);
+        Assert.True(res.Impersonating);
+        Assert.Equal("admin", res.ImpersonatorUsername);
+        var jwt = ReadJwt(res.Token);
+        Assert.Equal(admin.Id.ToString(), jwt.Claims.Single(c => c.Type == "imp").Value);
+        Assert.Equal(target.Id.ToString(), jwt.Claims.Single(c => c.Type == ClaimTypes.NameIdentifier || c.Type == "nameid").Value);
+        // Die Restzeit, nicht verlaengert: dieselbe Ablaufzeit wie die Impersonation, aus der gesprungen wurde.
+        Assert.Equal(impEnd, jwt.ValidTo, TimeSpan.FromSeconds(2));
+        // Kein Admin-Recht des Admins (das Ziel ist kein Admin) und kein Cookie, weder fuer das Ziel noch fuer den Admin.
+        Assert.DoesNotContain(jwt.Claims, c => c.Value == "Admin");
+        Assert.Null(SetCookieHeader("rh_session"));
+    }
+
+    [Fact]
+    public async Task HandoffExchange_OfAnImpersonationCode_IsSingleUse()
+    {
+        var admin = await AddUserAsync("admin");
+        var target = await AddUserAsync("target");
+        var code = await ImpersonationCodeAsync(admin, target, DateTime.UtcNow.AddMinutes(30));
+        _http.Request.Headers.Cookie = $"rh_session={await _shared.IssueAsync(admin.Id)}";
+
+        Assert.IsType<OkObjectResult>((await _controller.HandoffExchange(new HandoffExchangeDto { Code = code }, CancellationToken.None)).Result);
+        var again = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code }, CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(again.Result);
+    }
+
+    [Fact]
+    public async Task HandoffExchange_OfAnImpersonationCode_NeedsTheCookieOfTheAdmin_NotOfTheTarget()
+    {
+        // Gebunden an den Browser des ADMINS (F1-008 sinngemaess). Das Cookie des Zielkontos ist kein Nachweis — und
+        // wird auch nicht angefasst.
+        var admin = await AddUserAsync("admin");
+        var target = await AddUserAsync("target");
+        var code = await ImpersonationCodeAsync(admin, target, DateTime.UtcNow.AddMinutes(30));
+        _http.Request.Headers.Cookie = $"rh_session={await _shared.IssueAsync(target.Id)}";
+
+        var result = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code }, CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result.Result);
+        Assert.Null(SetCookieHeader("rh_session"));
+    }
+
+    [Fact]
+    public async Task HandoffExchange_OfAnImpersonationCode_AfterTheImpersonationEnded_IsRejected()
+    {
+        // Laeuft die Impersonation ab, bevor drueben eingeloest wird, lebt auch der Code nicht laenger.
+        var admin = await AddUserAsync("admin");
+        var target = await AddUserAsync("target");
+        var code = await ImpersonationCodeAsync(admin, target, DateTime.UtcNow.AddSeconds(30));
+        var row = await _db.AuthHandoffTokens.SingleAsync();
+        Assert.True(row.ExpiresAt <= row.ImpersonationExpiresAt);
+        row.ImpersonationExpiresAt = DateTime.UtcNow.AddSeconds(-1);   // inzwischen abgelaufen, der Code selbst noch nicht
+        await _db.SaveChangesAsync();
+        _http.Request.Headers.Cookie = $"rh_session={await _shared.IssueAsync(admin.Id)}";
+
+        var result = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code }, CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task HandoffExchange_OfAnImpersonationCode_IntoAnAdminAccount_CarriesTheTargetsRightsOnly_AndStaysImpersonation()
+    {
+        // Ein Admin, der als anderer Admin eingestiegen ist: drueben dieselben Rechte wie in RookHub (die des Ziels),
+        // aber weiterhin mit imp-Claim — also weiter unter allen Impersonations-Sperren.
+        var admin = await AddUserAsync("admin");
+        var target = await AddUserAsync("otheradmin");
+        target.IsAdmin = true;
+        await _db.SaveChangesAsync();
+        var code = await ImpersonationCodeAsync(admin, target, DateTime.UtcNow.AddMinutes(30));
+        _http.Request.Headers.Cookie = $"rh_session={await _shared.IssueAsync(admin.Id)}";
+
+        var result = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code }, CancellationToken.None);
+
+        var res = Assert.IsType<AuthResponseDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.True(res.Impersonating);
+        Assert.Contains(ReadJwt(res.Token).Claims, c => c.Type == "imp" && c.Value == admin.Id.ToString());
     }
 
     // ---- Codereview F1-008: der Uebergabe-Code ist an den Browser gebunden (kein Login-CSRF) ----

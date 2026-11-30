@@ -53,9 +53,9 @@ public static class RateLimitPartitions
     /// <summary>Übergaben je Konto (Code holen, nur angemeldet) bzw. je Adresse (Code einlösen, ohne Anmeldung) und Minute.
     /// Vorher hingen beide am Login-Fenster „auth“ (10/min je Adresse): jeder Hub-Wechsel kostete zwei davon, und ein
     /// Nutzer, der zwischen RookHub und LeagueHub hin- und herspringt, sperrte sich nach fünf Sprüngen Login und Übergabe.
-    /// Gegen Raten braucht es das strenge Fenster hier nicht: Code holen verlangt eine gültige Sitzung (und keine
-    /// Impersonation), der Code hat 256 Bit Zufall, lebt 60 s, ist einmal einlösbar und verlangt beim Einlösen zusätzlich
-    /// das geteilte Cookie desselben Kontos (F1-008).</summary>
+    /// Gegen Raten braucht es das strenge Fenster hier nicht: Code holen verlangt eine gültige Sitzung (eine Impersonation
+    /// bekommt seit 1.074.0 einen Code, der sie mitträgt — wieder nur eine Impersonation mit Restzeit), der Code hat 256 Bit Zufall, lebt 60 s, ist einmal einlösbar und verlangt beim Einlösen zusätzlich
+    /// das geteilte Cookie desselben Kontos (F1-008; bei einer Impersonation das des Admins).</summary>
     public const int AuthHandoffPermitPerMinute = 180;
     /// <summary>Eine Klasse von 30 Kindern braucht beim Start rund 90 (levels, courses, ggf. language-hint), danach je
     /// Stufenstart eine bis zwei — 240 lässt auch zwei Gruppen hinter derselben Adresse Luft.</summary>

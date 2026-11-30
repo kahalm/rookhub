@@ -5,6 +5,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { filter, map } from 'rxjs';
 import { AuthService } from '@rh/core/auth.service';
 import { HandoffService } from '@rh/core/handoff.service';
+// Impersonation reist mit dem Sprung mit (1.074.0) — der Streifen gehört deshalb auf jede Oberfläche.
+import { ImpersonationBannerComponent } from '@rh/shared/impersonation-banner/impersonation-banner.component';
 import { authLinkQuery } from '@rh/core/return-url.util';
 import { LocaleService } from '@rh/core/locale.service';
 import { ThemeService } from '@rh/core/theme.service';
@@ -29,8 +31,9 @@ const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragu
   selector: 'lh-root',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ClaimPromptComponent, MatMenuModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ClaimPromptComponent, MatMenuModule, ImpersonationBannerComponent],
   template: `
+    <app-impersonation-banner />
     <header class="top">
       <div class="wrap top-row" [class.wide]="wide()" [class.mid]="mid()">
         <a class="brand" routerLink="/">LeagueHub</a>

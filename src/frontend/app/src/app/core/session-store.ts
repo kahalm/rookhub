@@ -6,7 +6,7 @@ import { AuthResponse, isTokenExpired } from './auth-response';
 import { OfflineService } from './offline.service';
 import { SnackbarService } from './snackbar.service';
 import { ClientLogService } from './client-log.service';
-import { localStore, removeKey } from './local-json-store';
+import { localStore, readJson, removeKey, sessionStore, writeJson } from './local-json-store';
 
 /**
  * Die Sitzung dieses Tabs: das Token im Speicher (`rookhub_user`), sein Ablauf und das lokale Aufräumen beim
@@ -22,9 +22,16 @@ export class SessionStore {
   static readonly AdminBackupKey = 'rookhub_admin_user';
   /** Merker: ein Abmelden hat die GETEILTE Anmeldung (Cookie) noch nicht beim Server beendet. */
   static readonly SessionEndPendingKey = 'rookhub_session_end_pending';
+  /**
+   * Impersonation aus einem SPRUNG (Anmelde-Übergabe während einer Impersonation, 1.074.0) — im sessionStorage, gilt
+   * also nur in DIESEM Tab und endet mit ihm. Solange sie steht, überlagert sie `rookhub_user`: die eigene Anmeldung
+   * dieser Oberfläche (etwa das Admin-Konto) bleibt im localStorage unangetastet und gilt nach dem Ende der
+   * Impersonation wieder (siehe {@link endTabImpersonation}). Andere Tabs der Oberfläche sehen davon nichts.
+   */
+  static readonly TabImpersonationKey = 'rookhub_tab_impersonation';
 
   private readonly injector = inject(Injector);
-  private readonly subject = new BehaviorSubject<AuthResponse | null>(this.readStored());
+  private readonly subject = new BehaviorSubject<AuthResponse | null>(this.readTabImpersonation() ?? this.readStored());
   readonly user$ = this.subject.asObservable();
 
   /** Konnte die Sitzung auch nach dem Räumen der Offline-Caches nicht gespeichert werden (Quota voll
@@ -37,9 +44,45 @@ export class SessionStore {
     return this.subject.value;
   }
 
-  /** Die Sitzung dieses Tabs setzen (und melden), ohne sie zu speichern. */
+  /** Die Sitzung dieses Tabs setzen (und melden), ohne sie zu speichern. Jede andere Sitzung als eine
+   *  Tab-Impersonation beendet eine solche (sonst kaeme sie mit dem naechsten Neuladen zurueck). */
   set(user: AuthResponse | null): void {
+    if (!user?.tabScoped) removeKey(sessionStore(), SessionStore.TabImpersonationKey);
     this.subject.next(user);
+  }
+
+  /**
+   * Übernimmt eine Impersonation aus einem Sprung (siehe {@link TabImpersonationKey}) für diesen Tab. Gespeichert wird
+   * sie NUR im sessionStorage — die eigene Anmeldung der Oberfläche (`rookhub_user`) wird weder überschrieben noch
+   * gesichert, und ein Admin-Token gibt es hier nicht (es bleibt in RookHub).
+   *
+   * @returns `false`, wenn der sessionStorage nicht schreibbar ist — dann gilt die Impersonation nur bis zum Neuladen.
+   */
+  startTabImpersonation(user: AuthResponse): boolean {
+    const tabUser: AuthResponse = { ...user, impersonating: true, tabScoped: true };
+    delete tabUser.adopted;
+    const ok = writeJson(sessionStore(), SessionStore.TabImpersonationKey, tabUser);
+    this.subject.next(tabUser);
+    return ok;
+  }
+
+  /**
+   * Beendet die Tab-Impersonation: der Tab kehrt zur eigenen Anmeldung dieser Oberfläche zurück (oder ist abgemeldet,
+   * wenn es keine gibt). Bewusst ohne Aufräumen von Offline-Inhalten und ohne `session/end`: beides gehört der eigenen
+   * Anmeldung, nicht der Impersonation — wie das Aussteigen in RookHub, das die Admin-Sitzung ebenfalls nur zurückholt.
+   *
+   * @returns die Sitzung, die jetzt gilt.
+   */
+  endTabImpersonation(): AuthResponse | null {
+    removeKey(sessionStore(), SessionStore.TabImpersonationKey);
+    this.subject.next(this.readStored());
+    return this.validUser();
+  }
+
+  /** Die Tab-Impersonation aus dem sessionStorage — nur ein Eintrag, der sich als solche ausweist. */
+  private readTabImpersonation(): AuthResponse | null {
+    const user = readJson<AuthResponse>(sessionStore(), SessionStore.TabImpersonationKey);
+    return user && user.tabScoped && user.impersonating && typeof user.token === 'string' ? user : null;
   }
 
   /**
@@ -50,6 +93,9 @@ export class SessionStore {
   validUser(): AuthResponse | null {
     const user = this.subject.value;
     if (user && isTokenExpired(user.token)) {
+      // Die Restzeit einer Impersonation aus einem Sprung ist um: sie endet wie in RookHub — nur dass hier keine
+      // Admin-Sicherung wartet, sondern höchstens die eigene Anmeldung dieser Oberfläche (die bleibt unangetastet).
+      if (user.tabScoped) return this.endTabImpersonation();
       this.endExpiredSession(user.token);
       this.subject.next(null);
       return null;
@@ -111,6 +157,8 @@ export class SessionStore {
    * @returns `true`, wenn die Sitzung jetzt im Speicher liegt.
    */
   persist(user: AuthResponse): boolean {
+    // Eine Tab-Impersonation gehört nie in den localStorage (dort liegt die eigene Anmeldung der Oberfläche).
+    if (user.tabScoped) return writeJson(sessionStore(), SessionStore.TabImpersonationKey, user);
     const json = JSON.stringify(user);
     try { localStorage.setItem(SessionStore.UserKey, json); this.storageFull = false; return true; }
     catch { /* voll oder gesperrt → einmal räumen und erneut versuchen */ }

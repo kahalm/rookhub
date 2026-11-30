@@ -414,7 +414,9 @@
     },
     "impersonation": {
       "banner": "Pregledavaš kao {{user}} (administrator: {{admin}})",
-      "exit": "Natrag na administratora"
+      "exit": "Natrag na administratora",
+      "endHere": "Ovdje završi pregled",
+      "backToRookHub": "Natrag na RookHub"
     },
     "connectivity": {
       "offline": "Offline si — nema internetske veze.",

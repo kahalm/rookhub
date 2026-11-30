@@ -32,4 +32,13 @@ public class AuthHandoffToken
 
     /// <summary>Gesetzt beim Einloesen; danach ist der Code verbraucht.</summary>
     public DateTime? UsedAt { get; set; }
+
+    /// <summary>Nur bei einem Sprung WAEHREND einer Admin-Impersonation (1.074.0): Id des Admins aus dem <c>imp</c>-Claim.
+    /// Eingeloest wird der Code dann wieder zu einem Impersonations-Token (mit <c>imp</c>-Claim, ohne geteiltes Cookie),
+    /// nie zu einer gewoehnlichen Anmeldung des Zielkontos — siehe <c>AuthHandoffService.IssueImpersonationAsync</c>.</summary>
+    public int? ImpersonatorId { get; set; }
+
+    /// <summary>Ablauf der Impersonation, aus der der Sprung kam (<c>exp</c> ihres Tokens). Das eingeloeste Token laeuft
+    /// genau bis dahin — der Sprung verlaengert die Impersonation nicht.</summary>
+    public DateTime? ImpersonationExpiresAt { get; set; }
 }

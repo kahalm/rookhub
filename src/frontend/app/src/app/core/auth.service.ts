@@ -149,9 +149,29 @@ export class AuthService {
     return true;
   }
 
-  /** Impersonation beenden und zur gesicherten Admin-Session zurückkehren (ohne brauchbare Sicherung: abmelden). */
+  /** Impersonation beenden und zur gesicherten Admin-Session zurückkehren (ohne brauchbare Sicherung: abmelden). Eine
+   *  Impersonation aus einem Sprung endet nur in diesem Tab; danach gilt die eigene Anmeldung der Oberfläche oder keine. */
   stopImpersonation(): void {
-    if (this.impersonation.stop() === 'logout') { this.logout(); return; }
+    const result = this.impersonation.stop();
+    if (result === 'logout') { this.logout(); return; }
+    if (result === 'tabEnded' && !this.isLoggedIn) return;
+    this.followUp.loadPreferences();
+  }
+
+  /** Läuft in diesem Tab eine Impersonation, die mit einem Sprung von einer anderen Oberfläche kam (siehe
+   *  {@link adoptTabImpersonation})? Dort gibt es keine Admin-Sicherung, „beenden“ führt nicht zurück zum Admin. */
+  get isTabImpersonation(): boolean {
+    return !!this.session.validUser()?.tabScoped;
+  }
+
+  /**
+   * Übernimmt eine Impersonation, die mit einem Sprung kam (Anmelde-Übergabe während einer Impersonation, 1.074.0) —
+   * NUR für diesen Tab (sessionStorage). Die eigene Anmeldung dieser Oberfläche (localStorage, etwa das Konto des
+   * Admins selbst) bleibt unangetastet und gilt wieder, sobald die Impersonation endet (Knopf, Ablauf der Restzeit,
+   * Abmelden). Kein `adopted`: eine Impersonation hängt nicht an der geteilten Anmeldung.
+   */
+  adoptTabImpersonation(user: AuthResponse): void {
+    this.session.startTabImpersonation(user);
     this.followUp.loadPreferences();
   }
 
@@ -166,6 +186,9 @@ export class AuthService {
    */
   private followOtherTab(e: StorageEvent): void {
     if (e.key !== null && e.key !== SessionStore.UserKey) return;   // null: der Speicher wurde ganz geleert
+    // Eine Impersonation aus einem Sprung gilt nur in diesem Tab und überlagert den localStorage — was ein anderer Tab
+    // dort tut, ändert an ihr nichts (sie endet selbst: Knopf, Ablauf, Abmelden).
+    if (this.session.value?.tabScoped) return;
     const current = this.session.value;
     const stored = this.session.readStored();
     if ((stored?.token ?? null) === (current?.token ?? null)) return;
@@ -227,6 +250,15 @@ export class AuthService {
   }
 
   logout(): void {
+    // Abmelden während einer Impersonation aus einem Sprung beendet NUR diese (nur dieser Tab): die eigene Anmeldung der
+    // Oberfläche und die geteilte Anmeldung (Cookie) gehören dem Admin bzw. dem Gerät, nicht der Impersonation — ein
+    // `session/end` hier meldete den Admin auf allen Oberflächen ab. Auch ein abgelehntes Token (Interceptor) endet so.
+    if (this.session.value?.tabScoped) {
+      this.session.endTabImpersonation();
+      if (this.isLoggedIn) this.followUp.loadPreferences();
+      else void this.router.navigate(['/login']);
+      return;
+    }
     // Ungesicherte Stände (Anzeige-Vorlieben, E-Book-Kalkulationen) noch mit dem Token dieser Sitzung zum Server —
     // gleich danach räumt das Abmelden die konto-gebundenen vom Gerät (core/logout-flush.ts).
     flushBeforeLogout(this.token);
