@@ -22,6 +22,16 @@ describe('club-context (Vereine als Mandanten, 0.698.0)', () => {
     expect(ownsTeam(undefined, 'Schwaz')).toBeFalse();
   });
 
+  it('ownsTeam: Vereinsform am Anfang zählt in Österreich nicht, in Bayern schon (1.071.0)', () => {
+    expect(ownsTeam('Hartkirchen', 'Union Hartkirchen 1', 'tirol')).toBeTrue();
+    expect(ownsTeam('Hartkirchen', 'Hartkirchen 5', 'tirol')).toBeTrue();
+    expect(ownsTeam('Union Hartkirchen', 'Hartkirchen 4', 'tirol')).toBeTrue();
+    expect(ownsTeam('Hartkirchen', 'Union Waizenkirchen 1', 'tirol')).toBeFalse();
+    expect(ownsTeam('Linz', 'ASV Linz 2', 'tirol')).toBeFalse();
+    expect(ownsTeam('SK Weilheim', 'TSV Weilheim 1', 'bayern')).toBeFalse();
+    expect(ownsTeam('SK Weilheim', 'Weilheim', 'bayern')).toBeFalse();
+  });
+
   it('pickClub: gemerkt (wenn erlaubt) vor dem Server vor dem ersten', () => {
     const me: LeagueMe = { clubs: [SCHWAZ, WEILER], current: null };
     expect(pickClub(me, 2)?.id).toBe(2);

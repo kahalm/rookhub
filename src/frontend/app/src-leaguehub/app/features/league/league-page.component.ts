@@ -133,7 +133,7 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
 
         @if (league()) {
           @if (showLineups()) {
-            <div id="round-lineups"><lh-round-lineups [tnr]="tnr()" [round]="round()" [teamPrefix]="teamPrefix()" /></div>
+            <div id="round-lineups"><lh-round-lineups [tnr]="tnr()" [round]="round()" [teamPrefix]="teamPrefix()" [region]="clubRegion()" /></div>
           }
         }
 
@@ -221,6 +221,7 @@ export class LeaguePageComponent implements OnInit {
   /** Alle Aufstellungen der gewählten Runde aufgeklappt (2026-10-08) — in der Adresse `&aufstellungen=1`. */
   readonly showLineups = signal(false);
   readonly teamPrefix = computed(() => this.index()?.club?.teamPrefix ?? this.clubs.current()?.teamPrefix ?? null);
+  readonly clubRegion = computed(() => this.index()?.club?.region ?? this.clubs.current()?.region ?? null);
 
   readonly fixture = computed(() => this.league()?.fixtures[this.team()]?.[String(this.round())]);
   /** „Gegner | Eigene Aufstellung" (Wunsch 2026-11-09) — bleibt beim Rundenwechsel, in der Adresse `&sicht=eigene` und
@@ -382,7 +383,7 @@ export class LeaguePageComponent implements OnInit {
     const prefix = this.index()?.club?.teamPrefix ?? this.clubs.current()?.teamPrefix;
     const own = this.index()?.leagues.find(l => l.tnr === tnr)?.own ?? [];
     const team = L.teams.includes(wantTeam) ? wantTeam
-      : L.teams.find(t => own.includes(t)) ?? L.teams.find(t => ownsTeam(prefix, t)) ?? L.teams[0] ?? '';
+      : L.teams.find(t => own.includes(t)) ?? L.teams.find(t => ownsTeam(prefix, t, this.clubRegion())) ?? L.teams[0] ?? '';
     this.round.set(round);
     this.team.set(team);
     this.league.set(L);

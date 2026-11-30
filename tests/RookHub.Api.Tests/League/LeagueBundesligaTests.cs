@@ -240,8 +240,17 @@ public class LeagueBundesligaTests
     [InlineData("SK Sparkasse Jenbach", "Jenbach")]
     [InlineData("Spg Hall/Mils", "Rum/Hall/Mils")]
     [InlineData("Rochade Rum", "Rum/Hall/Mils")]
-    [InlineData("SK Elektro Strobl Hallein", "SK Elektro Strobl Hallein")]   // Salzburg, nicht Hall in Tirol
-    [InlineData("SK Schwarzach", "SK Schwarzach")]
+    [InlineData("SK Elektro Strobl Hallein", "Elektro Strobl Hallein")]   // Salzburg, nicht Hall in Tirol
+    [InlineData("SK Schwarzach", "Schwarzach")]                            // 1.071.0: Vereinsform fällt weg
+    [InlineData("SK Bregenz 1920", "Bregenz 1920")]                        // Gründungsjahr ist keine Mannschaftsnummer
+    // Oberösterreich (1.071.0): Nummern über 2 und wechselnde Vereinsform in derselben Saison
+    [InlineData("Union Hartkirchen 1", "Hartkirchen")]
+    [InlineData("Union Hartkirchen 3", "Hartkirchen")]
+    [InlineData("Hartkirchen 5", "Hartkirchen")]
+    [InlineData("Spg. Mühltal/Kleinzell 1", "Mühltal/Kleinzell")]
+    [InlineData("Askö Leonding 2", "Leonding")]
+    [InlineData("ASV Linz 2", "ASV Linz")]                                 // ASV/JSV bleiben: zwei Vereine in Linz
+    [InlineData("Jsv Linz 1", "Jsv Linz")]
     public void Club_BundesligaNamesOfTyroleanClubs(string team, string club) => Assert.Equal(club, LeagueNames.Club(team));
 
     [Fact]

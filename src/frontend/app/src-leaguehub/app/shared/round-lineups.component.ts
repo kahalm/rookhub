@@ -280,9 +280,12 @@ export class RoundLineupsComponent {
   /** Anfang der Mannschaftsnamen des Vereins (`teamPrefix`) — entscheidet, welche Seite einer eigenen Begegnung „wir" sind;
    *  über einen Teilen-Link ist „wir" die geteilte Mannschaft (`shareTeam`). */
   readonly teamPrefix = input<string | null | undefined>(null);
+  /** Region des Vereins (1.071.0): in Österreich zählt die Vereinsform am Namensanfang nicht (`ownsTeam`). */
+  readonly region = input<string | null | undefined>(null);
   private ownSide(m: LineupMatch): 'home' | 'away' {
     const shared = this.shareTeam();
     if (shared) return m.away === shared && m.home !== shared ? 'away' : 'home';
-    return ownsTeam(this.teamPrefix(), m.away) && !ownsTeam(this.teamPrefix(), m.home) ? 'away' : 'home';
+    const region = this.region();
+    return ownsTeam(this.teamPrefix(), m.away, region) && !ownsTeam(this.teamPrefix(), m.home, region) ? 'away' : 'home';
   }
 }

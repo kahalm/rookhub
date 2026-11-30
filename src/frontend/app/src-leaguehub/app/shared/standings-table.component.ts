@@ -140,7 +140,7 @@ export class StandingsTableComponent {
   readonly round = Math.round;
 
   own(team: string): boolean {
-    return ownsTeam(this.clubs.current()?.teamPrefix ?? null, team);
+    return ownsTeam(this.clubs.current()?.teamPrefix ?? null, team, this.clubs.current()?.region);
   }
 
   toggle(team: string): void {

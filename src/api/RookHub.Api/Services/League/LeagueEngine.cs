@@ -104,6 +104,14 @@ public static class LeagueNames
         (new Regex(@"\bpradl\b", RegexOptions.IgnoreCase), "Innsbruck-Pradl"),
     };
 
+    /// <summary>Vereinsform am Namensanfang (österreichische Ligen): „Union", „SK", „SV", „SC", „SG", „Spg.", „ASKÖ", „TSV", „USV",
+    /// „Schachklub/-club/-verein" — NICHT „ASV"/„JSV"/„ASK", sonst fielen „ASV Linz" und „JSV Linz" zusammen.</summary>
+    private static readonly Regex ClubForm = new(@"^(?:union|sk|sv|sc|sg|spg\.?|askö|tsv|usv|schachklub|schachclub|schachverein)\s+(?=\S)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>Name ohne Vereinsform am Anfang (<see cref="ClubForm"/>): „Union Hartkirchen 1" → „Hartkirchen 1".</summary>
+    public static string WithoutClubForm(string? team) => ClubForm.Replace(Clean(team), "");
+
     /// <summary>Kanonischer Verein: Spielgemeinschafts-Umbenennungen, Sponsoren, „1"/„2" zusammengeführt.
     /// <para>Die Namensregeln (<see cref="ClubRules"/>) sind TIROLER Vereine — sie gelten nur für chess-results-Ligen
     /// (<paramref name="source"/> <c>null</c>); in Bayern träfe „hall" sonst „Bad Reichenhall" (2026-10-07, Mandanten-Schritt).
@@ -116,7 +124,10 @@ public static class LeagueNames
         {
             foreach (var (re, club) in ClubRules)
                 if (re.IsMatch(t)) return club;
-            return Regex.Replace(t, @"\s+[12]$", "");
+            // Oberösterreich (Union Hartkirchen, 2026-11-30): Vereine mit bis zu fünf Mannschaften („Hartkirchen 5") und
+            // wechselnder Vereinsform je Liga derselben Saison („Union Hartkirchen 2" in der Kreisliga, „Hartkirchen 4" in der
+            // 1. Klasse) — Mannschaftsnummer (ein-/zweistellig, „SK Bregenz 1920" bleibt) und Vereinsform am Anfang fallen weg.
+            return WithoutClubForm(Regex.Replace(t, @"\s+\d{1,2}$", ""));
         }
         return Regex.Replace(t, @"\s+(?:\d+|[IVX]+)$", "");
     }

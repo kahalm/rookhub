@@ -615,16 +615,22 @@ public class LeagueClub
 
     /// <summary>Gehört diese Mannschaft dem Verein? „Schwaz" = „Schwaz"; „SK Weilheim 1" beginnt mit „SK Weilheim " —
     /// verglichen ohne Groß/klein, an einer Wortgrenze (ein „SK Weilheimer" wäre ein anderer Verein). In Tirol zusätzlich über den
-    /// kanonischen Verein (<see cref="Services.League.LeagueNames.Club"/>, 0.719.0): die Bundesliga schreibt „Schachklub Schwaz".</summary>
+    /// kanonischen Verein (<see cref="Services.League.LeagueNames.Club"/>, 0.719.0): die Bundesliga schreibt „Schachklub Schwaz"; seit 1.071.0
+    /// auch ohne Vereinsform am Anfang („Union Hartkirchen 1" gehört zu „Hartkirchen").</summary>
     public bool OwnsTeam(string? team)
     {
         var t = Services.League.LeagueNames.Clean(team).TrimEnd('/', '-', ' ');
         var p = Services.League.LeagueNames.Clean(TeamPrefix);
         if (p.Length == 0) return false;
-        return t.Equals(p, StringComparison.OrdinalIgnoreCase)
-            || t.StartsWith(p + " ", StringComparison.OrdinalIgnoreCase) || t.StartsWith(p + "/", StringComparison.OrdinalIgnoreCase)
-            || Region == Services.League.LeagueRegions.Tirol && t.Length > 0
-               && Services.League.LeagueNames.Club(t).Equals(Services.League.LeagueNames.Club(p), StringComparison.OrdinalIgnoreCase);
+        if (Starts(t, p)) return true;
+        if (Region != Services.League.LeagueRegions.Tirol || t.Length == 0) return false;
+        // Österreich: Vereinsform auf beiden Seiten weg („Union Hartkirchen 1" und „Hartkirchen 4" mit Präfix „Hartkirchen"),
+        // dann der kanonische Verein. Nicht in Bayern: dort hieße „TSV Weilheim" sonst wie „SK Weilheim".
+        return Starts(Services.League.LeagueNames.WithoutClubForm(t), Services.League.LeagueNames.WithoutClubForm(p))
+            || Services.League.LeagueNames.Club(t).Equals(Services.League.LeagueNames.Club(p), StringComparison.OrdinalIgnoreCase);
+
+        static bool Starts(string t, string p) => p.Length > 0 && (t.Equals(p, StringComparison.OrdinalIgnoreCase)
+            || t.StartsWith(p + " ", StringComparison.OrdinalIgnoreCase) || t.StartsWith(p + "/", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Eine anonymisierte Seite dieses Vereins: Name = <see cref="AnonName"/> und keine FIDE-ID.</summary>

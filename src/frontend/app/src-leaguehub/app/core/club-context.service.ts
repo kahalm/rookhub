@@ -36,12 +36,19 @@ export function pickClub(me: LeagueMe, remembered: number | null): LeagueClubInf
   return me.clubs.find(c => c.id === remembered) ?? me.clubs.find(c => c.id === me.current) ?? me.clubs[0] ?? null;
 }
 
-/** SPIEGEL von `LeagueClub.OwnsTeam`: Mannschaft = Anfang oder beginnt mit Anfang + Leerzeichen/„/" (ohne Groß/klein). */
-export function ownsTeam(prefix: string | null | undefined, team: string | null | undefined): boolean {
+/** Vereinsform am Namensanfang (österreichische Ligen) — SPIEGEL von `LeagueNames.WithoutClubForm` (1.071.0). */
+const CLUB_FORM = /^(?:union|sk|sv|sc|sg|spg\.?|askö|tsv|usv|schachklub|schachclub|schachverein)\s+(?=\S)/i;
+
+/** SPIEGEL von `LeagueClub.OwnsTeam`: Mannschaft = Anfang oder beginnt mit Anfang + Leerzeichen/„/" (ohne Groß/klein).
+ *  In Österreich (`region` „tirol", 1.071.0) zählt die Vereinsform am Anfang nicht: „Union Hartkirchen 1" und
+ *  „Hartkirchen 4" gehören beide zu „Hartkirchen". In Bayern schon („TSV Weilheim" ist nicht „SK Weilheim"). */
+export function ownsTeam(prefix: string | null | undefined, team: string | null | undefined, region?: string | null): boolean {
   const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
   const p = clean(prefix ?? '').toLowerCase();
   const t = clean(team ?? '').replace(/[/\- ]+$/, '').toLowerCase();
-  return p.length > 0 && (t === p || t.startsWith(p + ' ') || t.startsWith(p + '/'));
+  const starts = (a: string, b: string) => b.length > 0 && (a === b || a.startsWith(b + ' ') || a.startsWith(b + '/'));
+  if (starts(t, p)) return true;
+  return (region ?? 'tirol') === 'tirol' && t.length > 0 && starts(t.replace(CLUB_FORM, ''), p.replace(CLUB_FORM, ''));
 }
 
 /** Braucht dieser Aufruf den Verein? Alle LeagueHub-Endpunkte außer `/me` und den Teilen-Links (`/s/…`, Verein des Links). */

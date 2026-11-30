@@ -483,9 +483,20 @@ public class LeagueClubTenancyTests : IDisposable
     [InlineData("SK Weilheim", "SK Weilheim 1", true)]
     [InlineData("SK Weilheim", "sk weilheim 2", true)]
     [InlineData("SK Weilheim", "SK Weilheimer 1", false)]
-    [InlineData("SK Weilheim", "Weilheim", false)]
+    [InlineData("Hartkirchen", "Union Hartkirchen 1", true)]   // 1.071.0: Vereinsform am Anfang zählt in Österreich nicht
+    [InlineData("Hartkirchen", "Hartkirchen 5", true)]
+    [InlineData("Union Hartkirchen", "Hartkirchen 4", true)]
+    [InlineData("Hartkirchen", "Union Waizenkirchen 1", false)]
+    [InlineData("Linz", "ASV Linz 2", false)]
     public void OwnsTeam_PrefixAtAWordBoundary(string prefix, string team, bool own) =>
         Assert.Equal(own, new LeagueClub { TeamPrefix = prefix }.OwnsTeam(team));
+
+    /// <summary>In Bayern zählt die Vereinsform: „TSV Weilheim" ist nicht „SK Weilheim".</summary>
+    [Theory]
+    [InlineData("SK Weilheim", "Weilheim")]
+    [InlineData("SK Weilheim", "TSV Weilheim 1")]
+    public void OwnsTeam_ClubFormCounts_InBavaria(string prefix, string team) =>
+        Assert.False(new LeagueClub { TeamPrefix = prefix, Region = LeagueRegions.Bayern }.OwnsTeam(team));
 
     /// <summary>Die Tiroler Vereinsregeln (<see cref="LeagueNames.Club"/>) gelten nur für Vereine der Region Tirol.</summary>
     [Fact]

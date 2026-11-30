@@ -287,7 +287,8 @@ export class ClubOverviewPageComponent implements OnInit {
   /** Brett aus Sicht des eigenen Spielers (wie in den Aufstellungen): spielt der Verein als Gast, hat er die Gegenfarbe. */
   ownIsBlack(m: LineupMatch, b: LineupBoard): boolean {
     const prefix = this.clubs.current()?.teamPrefix ?? null;
-    const ownIsAway = ownsTeam(prefix, m.away) && !ownsTeam(prefix, m.home);
+    const region = this.clubs.current()?.region;
+    const ownIsAway = ownsTeam(prefix, m.away, region) && !ownsTeam(prefix, m.home, region);
     const homeBlack = b.homeColor === 's';
     return ownIsAway ? !homeBlack : homeBlack;
   }
