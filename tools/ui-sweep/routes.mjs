@@ -298,6 +298,8 @@ export const ROUTES = [
     { label: 'live-mannschaft', main: LIVE_BOARDS, ready: LIVE_READY }),
   // Geteilte, lebende Ansicht (1.029.0): das Admin-Konto hat sie angelegt (Besitzer-Hinweis), alle anderen sehen den Zuschauer-Hinweis.
   r('turnier', '/live/{liveViewToken}', 'any', { label: 'live-geteilt', main: LIVE_BOARDS, ready: LIVE_READY }),
+  // Live-Bretter verfolgter Spieler (1.066.0): Bretter, sonst der leise Hinweis „Gerade spielt niemand …“.
+  r('turnier', '/live/followed', 'user', { label: 'live-verfolgt', main: ['app-live-board-card', '.fl-wait', 'p.fl-empty'] }),
   // „gibt es nicht mehr“ (live-boards.component.ts loadView: 404 → viewMissing).
   r('turnier', '/live/ungueltig', 'any', { label: 'live-geteilt-invalid', main: ['section.live-hint'],
     expectedFailures: [/^GET \/api\/live-boards\/views\/ungueltig → 404$/] }),

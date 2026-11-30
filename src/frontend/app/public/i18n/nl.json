@@ -1666,7 +1666,14 @@
       "onlyMove": "Enige zet",
       "onlyMoveTip": "Slechts één zet houdt stand — beste {{best}}, op één na beste {{second}}",
       "turnBoard": "Bord draaien",
-      "sources": "Uitzendingen"
+      "sources": "Uitzendingen",
+      "followed": {
+        "title": "Live: spelers die je volgt",
+        "open": "Grote weergave",
+        "connecting": "verbinden …",
+        "more": "Er lopen nog {{count}} andere partijen van spelers die je volgt.",
+        "none": "Niemand die je volgt speelt nu in een Lichess-uitzending."
+      }
     }
   },
   "puzzles": {

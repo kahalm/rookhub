@@ -62,12 +62,20 @@ internal sealed class FakeLichessLiveSource : ILichessLiveSource
     public Task<string?> GetTourAsync(string tourId, CancellationToken ct) =>
         RateLimited ? throw new LichessRateLimitedException() : Task.FromResult(Tours.GetValueOrDefault(tourId));
     public int TourOfRoundCalls;
+    /// <summary>Lichess drosselt (429) die Runden-Abrufe <c>/api/broadcast/-/-/{roundId}</c>.</summary>
+    public bool TourOfRoundRateLimited { get; set; }
     public Task<string?> GetTourOfRoundAsync(string roundId, CancellationToken ct)
     {
         Interlocked.Increment(ref TourOfRoundCalls);
+        if (TourOfRoundRateLimited) throw new LichessRateLimitedException();
         return Task.FromResult(ToursOfRound.GetValueOrDefault(roundId));
     }
-    public Task<string?> GetTopAsync(CancellationToken ct) => Task.FromResult(Top);
+    public int TopCalls;
+    public Task<string?> GetTopAsync(CancellationToken ct)
+    {
+        Interlocked.Increment(ref TopCalls);
+        return Task.FromResult(Top);
+    }
 
     public Task<string?> SearchAsync(string query, CancellationToken ct)
     {

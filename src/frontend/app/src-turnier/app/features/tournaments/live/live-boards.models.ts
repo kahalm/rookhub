@@ -141,3 +141,20 @@ export interface LiveViewResponse {
   canEdit: boolean;
   editKey?: string | null;
 }
+
+/**
+ * Live-Bretter verfolgter Spieler (1.066.0, `GET /api/live-boards/followed`): eine laufende Partie einer offiziellen Lichess-Übertragung,
+ * in der man selbst, ein Freund oder ein verfolgter Spieler sitzt. `followed` = deren Namen, `followedIsBlack` = nur Schwarz ist es
+ * (Brett gedreht, die verfolgte Person unten).
+ */
+export interface FollowedLiveGame {
+  roundId: string; gameId: string; tourName: string; roundName: string; url: string;
+  white: string; black: string; whiteTitle: string | null; blackTitle: string | null; whiteElo: number | null; blackElo: number | null;
+  status: string; followed: string[]; followedIsBlack: boolean;
+}
+
+/** Höchstens 12 Partien aus 4 Runden (die Grenzen eines Stroms); `more` = was darüber hinaus läuft. */
+export interface FollowedLiveResponse {
+  games: FollowedLiveGame[];
+  more: number;
+}

@@ -1459,6 +1459,13 @@
         "movesLoading": "Lépések betöltése …",
         "movesFailed": "A lépéseket nem sikerült betölteni.",
         "noMoves": "Még nincs lépés."
+      },
+      "followed": {
+        "title": "Élő: követett játékosok",
+        "open": "Nagy nézet",
+        "connecting": "kapcsolódás …",
+        "more": "Még {{count}} további játszma fut követett játékosaidtól.",
+        "none": "Jelenleg egyik követett játékosod sem játszik Lichess-közvetítésben."
       }
     }
   },

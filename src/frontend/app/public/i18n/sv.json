@@ -1666,7 +1666,14 @@
       "onlyMove": "Enda draget",
       "onlyMoveTip": "Bara ett drag håller — bästa {{best}}, näst bästa {{second}}",
       "turnBoard": "Vänd brädet",
-      "sources": "Sändningar"
+      "sources": "Sändningar",
+      "followed": {
+        "title": "Live: spelare du följer",
+        "open": "Stor vy",
+        "connecting": "ansluter …",
+        "more": "Ytterligare {{count}} partier av spelare du följer pågår just nu.",
+        "none": "Ingen du följer spelar just nu i en Lichess-sändning."
+      }
     }
   },
   "puzzles": {

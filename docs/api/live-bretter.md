@@ -17,6 +17,8 @@ eine Mannschaft zeigt deren sechs Bretter auf einer Seite.
 | GET | `/api/live-boards/views/{token}` | **AllowAnonymous** (`directory-read`) | Ansicht lesen; `canEdit` für diesen Aufrufer (Konto des Erstellers oder Header `X-Live-View-Key`). 404 `live_view_not_found` |
 | PUT | `/api/live-boards/views/{token}` `{ view }` | **AllowAnonymous** (`live-view-write`), nur Besitzer | Ansicht ändern; alle offenen Ströme folgen. 403 `live_view_forbidden` |
 | GET | `/api/live-boards/views/{token}/stream?eval=` | **AllowAnonymous** (`directory-read`) + Stromgrenzen wie oben | SSE der Ansicht: `view`, dann wie der Runden-Strom; bei Änderung erneut `view` + `snapshot`, `view-gone` wenn gelöscht. `eval` = Balken DIESES Zuschauers (ohne Angabe aus; seit 1.039.0 nicht mehr Teil der Ansicht) |
+| GET | `/api/live-boards/followed` | Konto (`directory-read`) | Live-Bretter verfolgter Spieler (1.066.0): laufende Partien offizieller Lichess-Übertragungen, in denen man selbst, ein Freund oder ein verfolgter Spieler sitzt → `{ games[], more }` (höchstens 12 Partien aus 4 Runden). Siehe unten |
+| GET | `/api/live-boards/external/stream?extra=&eval=` | **AllowAnonymous** (`directory-read`) + Stromgrenzen wie oben | Strom NUR aus fremden Brettern (1.066.0): dieselben `ext-*`-Ereignisse wie im Runden-Strom, dieselben Grenzen (`ExternalRoundRegistry`), derselbe Hub. 400 `live_invalid_extra` ohne gültiges Brett |
 | GET | `/api/live-boards/external?url=` | **AllowAnonymous** (`directory-read`) | „Brett hinzufügen“ aus einer FREMDEN Übertragung (1.025.0; chess.com seit 1.040.0): Partie-, Runden- oder Turnier-Link → `{ roundId, roundName, tourName, url, ongoing, finished, gameId, games[] }`. 400 `live_invalid_url`, 404 `live_broadcast_not_found` / `live_ext_game_not_found`, 503 `live_lichess_busy` / `live_chesscom_unavailable` |
 
 `{id}` ist die chess-results-Nummer wie in `/tournaments/:id`. Gestreamt wird eine
@@ -140,6 +142,35 @@ Turniers (`PUT …/link`), „Analysieren“ (`/analysis?live=`), geteilte Ansic
 - **Nicht gemacht**: automatische Suche nach chess.com-Übertragungen (der `BroadcastFinder` sucht nur bei Lichess — verknüpfen geht
   von Hand); `?add=` für nicht zugeordnete Partien eines chess.com-verknüpften Turniers (Schlüssel bleibt die 8-stellige Lichess-Kennung,
   ohne Filter sieht man ohnehin alle).
+
+## Live-Bretter verfolgter Spieler (1.066.0, Wunsch 2026-11-30)
+
+„Ich folge Sindarov und will die WM-Partie sehen — sie erscheint nirgends.“ Das Verfolgen (`TrackedPlayer`, Freunde, eigenes
+Profil) wirkte bis dahin nur auf chess-results-Turniere.
+
+- **Wer zählt**: dieselben Personen wie die Auto-Favoriten (`AutoSubscriptionService.LoadFavoriteCandidatesAsync`: man selbst,
+  angenommene Freunde, verfolgte Spieler) und dieselbe Regel (`AutoSubscriptionService.Matches`): FIDE-ID entscheidet, wenn beide
+  eine tragen, sonst der Name („Nachname, Vorname“, Vorname erstes Wort).
+- **Gemeinsamer Index** (`FollowedLiveIndex`, Singleton, keine DB): `/api/broadcast/top` über `BroadcastFinder.TopJsonAsync` (10 min
+  gecacht, EIN Abruf für Finder und Index) → `active[]` mit `round.ongoing` → je Runde `/api/broadcast/-/-/{roundId}` (Spieler mit
+  `fideId`, ohne Züge — leichter als das Runden-PGN; 3 min gecacht). Gruppen (London Chess Classic …): /top zeigt nur EIN Turnier
+  je Gruppe, die übrigen mit `live: true` aus `group.tours` des Turnier-Abrufs (15 min gecacht, höchstens 12 je Auffrischen).
+  Höchstens 40 Runden, 400 ms zwischen zwei Abrufen. **Nur auf Nachfrage**: frisch höchstens alle 3 min, im Hintergrund (eines
+  zur Zeit); der Aufrufer bekommt den letzten Stand, nur der allererste wartet bis 10 s. 429 → 5 min Ruhe, alter Stand bleibt.
+  Keine Lichess-Abfrage je Nutzer; wer niemandem folgt (keine Kandidaten), löst gar nichts aus.
+- **Gemessen 30.11.2026**: die WM steht in /top (`qfkdt8mn`, Runde `b0ACq4LF` „Game 6“, ongoing), das Runden-JSON führt
+  `Sindarov, Javokhir` mit `fideId` 14205483 (Gukesh 46616543) — die Partie `q6Dz7E8d` wird über die FIDE-ID gefunden
+  (`FollowedLiveIndexTests` mit diesen echten Antworten).
+- **Strom**: `GET …/external/stream?extra=roundId.gameId,…` — wie „Brett hinzufügen“, nur ohne eigene Runde (`RunStreamAsync` mit
+  `sub = null`; der Strom läuft, bis der Zuschauer geht). Grenzen 12 Bretter / 4 Runden je Verbindung, serverweit
+  `LiveBoards:MaxExternalRounds`; mehr Treffer zählen als `more`.
+- **Oberfläche** (`followed-live.component.ts`): Abschnitt „Live: Spieler, denen du folgst“ oben im Kalender (Startseite), nur
+  angemeldet und nur mit Treffern (`@defer (on idle)`, eigenes Bündel); eigene Seite `/live/followed` (mit Konto, ohne Treffer ein
+  leiser Hinweis). Fragt alle 2 min `…/followed`, verbindet nur neu, wenn sich die Bretter oder der Balken ändern. Je Runde ein Link
+  zur Übertragung, Bretter als dieselbe `app-live-board-card` (Uhren, letzter Zug, Engine-Balken nach Gerätevorliebe
+  `rookhub_live_eval`, Vollbild, Analysieren, Drehen); die verfolgte Person unten (spielt nur sie Schwarz: gedreht).
+- **Nicht gemacht**: chess.com-Events (es gibt dort keine Liste laufender Übertragungen; ein Event-Link geht weiter über „Brett
+  hinzufügen“), Benachrichtigung/Push.
 
 ## Geteilte, lebende Ansicht (1.029.0, Wunsch 2026-11-26)
 

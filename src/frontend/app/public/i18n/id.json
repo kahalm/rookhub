@@ -1666,7 +1666,14 @@
       "onlyMove": "Langkah tunggal",
       "onlyMoveTip": "Hanya satu langkah yang bertahan — terbaik {{best}}, berikutnya {{second}}",
       "turnBoard": "Putar papan",
-      "sources": "Siaran"
+      "sources": "Siaran",
+      "followed": {
+        "title": "Langsung: pemain yang kamu ikuti",
+        "open": "Tampilan besar",
+        "connecting": "menghubungkan …",
+        "more": "Masih ada {{count}} partai lain dari pemain yang kamu ikuti.",
+        "none": "Tidak ada pemain yang kamu ikuti sedang bermain di siaran Lichess."
+      }
     }
   },
   "puzzles": {

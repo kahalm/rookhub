@@ -1666,7 +1666,14 @@
       "onlyMove": "Nước duy nhất",
       "onlyMoveTip": "Chỉ một nước giữ được — tốt nhất {{best}}, tiếp theo {{second}}",
       "turnBoard": "Xoay bàn cờ",
-      "sources": "Phát sóng"
+      "sources": "Phát sóng",
+      "followed": {
+        "title": "Trực tiếp: kỳ thủ bạn theo dõi",
+        "open": "Xem lớn",
+        "connecting": "đang kết nối …",
+        "more": "Còn {{count}} ván khác của kỳ thủ bạn theo dõi đang diễn ra.",
+        "none": "Hiện không có kỳ thủ nào bạn theo dõi đang chơi trong buổi phát sóng Lichess."
+      }
     }
   },
   "puzzles": {

@@ -1666,7 +1666,14 @@
       "onlyMove": "Mossa unica",
       "onlyMoveTip": "Solo una mossa tiene — migliore {{best}}, seconda {{second}}",
       "turnBoard": "Ruota la scacchiera",
-      "sources": "Trasmissioni"
+      "sources": "Trasmissioni",
+      "followed": {
+        "title": "Dal vivo: giocatori che segui",
+        "open": "Vista grande",
+        "connecting": "connessione …",
+        "more": "Sono in corso altre {{count}} partite di giocatori che segui.",
+        "none": "Nessuno dei giocatori che segui sta giocando ora in una diretta Lichess."
+      }
     }
   },
   "puzzles": {

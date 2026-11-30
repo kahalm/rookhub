@@ -1666,7 +1666,14 @@
       "onlyMove": "唯一の手",
       "onlyMoveTip": "持ちこたえる手は一つだけ — 最善 {{best}}、次善 {{second}}",
       "turnBoard": "盤を反転",
-      "sources": "中継"
+      "sources": "中継",
+      "followed": {
+        "title": "ライブ: フォロー中のプレイヤー",
+        "open": "大きく表示",
+        "connecting": "接続中 …",
+        "more": "フォロー中のプレイヤーの対局がほかに {{count}} 局進行中です。",
+        "none": "フォロー中のプレイヤーは現在 Lichess の中継で対局していません。"
+      }
     }
   },
   "puzzles": {

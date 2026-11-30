@@ -57,6 +57,83 @@ public static partial class LichessBroadcasts
         return list;
     }
 
+    /// <summary>Eine laufende bzw. die aktuelle Runde einer Übertragung aus <c>/api/broadcast/top</c> → <c>active[]</c>
+    /// (1.066.0, Live-Bretter verfolgter Spieler). <c>Group</c> = Name der Turniergruppe (z. B. „London Chess Classic 2026“) —
+    /// /top zeigt je Gruppe nur EIN Turnier, die übrigen stehen in der Gruppe des Turnier-Abrufs.</summary>
+    public sealed record ActiveRound(string TourId, string TourName, string RoundId, string RoundName, bool Ongoing, string? Group);
+
+    /// <summary><c>GET /api/broadcast/top</c> → die Einträge unter <c>active</c> mit ihrer aktuellen Runde (ohne Runde: weg).</summary>
+    public static List<ActiveRound> ParseTopActive(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var list = new List<ActiveRound>();
+        if (!doc.RootElement.TryGetProperty("active", out var arr) || arr.ValueKind != JsonValueKind.Array) return list;
+        foreach (var x in arr.EnumerateArray())
+        {
+            if (!x.TryGetProperty("tour", out var t) || ParseTour(t) is not { } tour) continue;
+            if (!x.TryGetProperty("round", out var r) || r.ValueKind != JsonValueKind.Object || ParseRound(r) is not { } round) continue;
+            var group = x.TryGetProperty("group", out var g) && g.ValueKind == JsonValueKind.String ? g.GetString() : null;
+            list.Add(new ActiveRound(tour.Id, tour.Name, round.Id, round.Name, round.Ongoing, group));
+        }
+        return list;
+    }
+
+    /// <summary><c>GET /api/broadcast/{tourId}</c> → Kennungen der Turniere derselben Gruppe, die Lichess gerade als
+    /// <c>live</c> führt (ohne das abgefragte selbst).</summary>
+    public static List<string> ParseLiveGroupTours(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var r = doc.RootElement;
+        var self = r.TryGetProperty("tour", out var t) ? Str(t, "id") : null;
+        var list = new List<string>();
+        if (!r.TryGetProperty("group", out var g) || g.ValueKind != JsonValueKind.Object
+            || !g.TryGetProperty("tours", out var tours) || tours.ValueKind != JsonValueKind.Array) return list;
+        foreach (var x in tours.EnumerateArray())
+            if (Str(x, "id") is { } id && id != self && True(x, "live") && IsId(id)) list.Add(id);
+        return list;
+    }
+
+    /// <summary>Ein Spieler einer Partie im Runden-JSON (<c>players[]</c>); <c>FideId</c> null, wenn Lichess keine (oder 0) führt.</summary>
+    public sealed record RoundPlayer(string Name, string? FideId, string? Title, int? Rating);
+
+    /// <summary>Eine Partie im Runden-JSON von <c>/api/broadcast/-/-/{roundId}</c>: ohne Züge, nur Spieler und Stand
+    /// (<c>Status</c> <c>*</c> = läuft, sonst das Ergebnis).</summary>
+    public sealed record RoundGame(string Id, RoundPlayer White, RoundPlayer Black, string Status);
+
+    /// <summary><c>GET /api/broadcast/-/-/{roundId}</c> → die Partien der Runde mit Spielern samt FIDE-ID (gemessen 30.11.2026 an
+    /// der WM-Partie 6: <c>{"id":"q6Dz7E8d","players":[{"name":"Gukesh D","fideId":46616543,…},{…}],"status":"*"}</c>).</summary>
+    public static List<RoundGame> ParseRoundGames(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var list = new List<RoundGame>();
+        if (!doc.RootElement.TryGetProperty("games", out var arr) || arr.ValueKind != JsonValueKind.Array) return list;
+        foreach (var x in arr.EnumerateArray())
+        {
+            if (Str(x, "id") is not { } id || !IsId(id)) continue;
+            if (!x.TryGetProperty("players", out var ps) || ps.ValueKind != JsonValueKind.Array || ps.GetArrayLength() != 2) continue;
+            var white = PlayerOf(ps[0]);
+            var black = PlayerOf(ps[1]);
+            if (white is null || black is null) continue;
+            list.Add(new RoundGame(id, white, black, Str(x, "status") ?? "*"));
+        }
+        return list;
+    }
+
+    private static RoundPlayer? PlayerOf(JsonElement p)
+    {
+        if (p.ValueKind != JsonValueKind.Object) return null;
+        string? fide = null;
+        if (p.TryGetProperty("fideId", out var f))
+            fide = f.ValueKind switch
+            {
+                JsonValueKind.Number when f.TryGetInt64(out var n) && n > 0 => n.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                JsonValueKind.String when f.GetString() is { Length: > 0 } s && s != "0" => s,
+                _ => null,
+            };
+        int? rating = p.TryGetProperty("rating", out var r) && r.ValueKind == JsonValueKind.Number && r.TryGetInt32(out var ri) ? ri : null;
+        return new RoundPlayer(Str(p, "name") ?? "?", fide, Str(p, "title"), rating);
+    }
+
     private static List<Tour> ToursOf(JsonElement page)
     {
         var list = new List<Tour>();

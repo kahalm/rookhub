@@ -92,10 +92,23 @@ public sealed partial class BroadcastFinder
     private async Task<List<LichessBroadcasts.Tour>> TopAsync(CancellationToken ct)
     {
         if (_cache.TryGetValue("live-find-top", out List<LichessBroadcasts.Tour>? top) && top is not null) return top;
-        var json = await _source.GetTopAsync(ct);
-        top = json is null ? [] : LichessBroadcasts.ParseTop(json);
+        var json = await TopJsonAsync(ct);
+        top = json.Length == 0 ? [] : LichessBroadcasts.ParseTop(json);
         _cache.Set("live-find-top", top, TopTtl);
         return top;
+    }
+
+    /// <summary>
+    /// <c>/api/broadcast/top</c> roh, <see cref="TopTtl"/> gecacht — geteilt mit dem Index der verfolgten Spieler
+    /// (<see cref="FollowedLiveIndex"/>, 1.066.0): EIN Abruf je 10 min für Finder und Index zusammen. Leer = Lichess antwortete 404.
+    /// Wirft wie die Quelle (429 → <see cref="LichessRateLimitedException"/>).
+    /// </summary>
+    public async Task<string> TopJsonAsync(CancellationToken ct)
+    {
+        if (_cache.TryGetValue("live-find-top-json", out string? raw) && raw is not null) return raw;
+        raw = await _source.GetTopAsync(ct) ?? "";
+        _cache.Set("live-find-top-json", raw, TopTtl);
+        return raw;
     }
 
     private async Task<bool> PlayersMatchAsync(LichessBroadcasts.Tour c, HashSet<string> ids, DateTime now, CancellationToken ct)

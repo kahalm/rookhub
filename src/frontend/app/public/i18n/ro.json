@@ -1666,7 +1666,14 @@
       "onlyMove": "Mutare unică",
       "onlyMoveTip": "O singură mutare ține — cea mai bună {{best}}, următoarea {{second}}",
       "turnBoard": "Întoarce tabla",
-      "sources": "Transmisiuni"
+      "sources": "Transmisiuni",
+      "followed": {
+        "title": "Live: jucători pe care îi urmărești",
+        "open": "Vizualizare mare",
+        "connecting": "se conectează …",
+        "more": "Mai sunt în desfășurare {{count}} partide ale jucătorilor urmăriți.",
+        "none": "Niciun jucător urmărit nu joacă acum într-o transmisiune Lichess."
+      }
     }
   },
   "puzzles": {

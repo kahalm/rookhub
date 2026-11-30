@@ -6,6 +6,14 @@
     </h1>
   </div>
 
+  <!-- Live-Bretter verfolgter Spieler (1.066.0): nur angemeldet, erscheint nur mit Treffern; eigener, später geladener
+       Baustein (@defer) — die Brett-Komponenten landen nicht im Kalender-Bündel -->
+  @if (loggedIn) {
+    @defer (on idle) {
+      <app-followed-live />
+    }
+  }
+
   <!-- Filterleiste: eine Zeile sichtbar, der Rest ausklappbar. Vorher standen Profil, Suche,
        zwei Datumsfelder, drei Bedenkzeit-Chips, ein Schalter und „Zuruecksetzen" nebeneinander —
        das war die halbe Seite, bevor ein einziges Turnier zu sehen war. -->

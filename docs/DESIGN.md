@@ -1473,6 +1473,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Umschalter „Spieler wählen / Selbst eintragen“, vier Outline-Felder (Elo FIDE, K FIDE, Elo national, K national) im
   2er-Raster, Ergebnis als Tabelle Sieg/Remis/Niederlage × (A FIDE, A national, B FIDE, B national) im eigenen
   Scrollkasten, Plus in Primär-, Minus in Fehlerfarbe, fehlende Wertung „–“.
+- **Live: Spieler, denen du folgst** (1.066.0, `followed-live.component.ts`): Abschnitt oben im Kalender (unter dem Seitenkopf, vor
+  der Filterleiste), nur angemeldet und nur mit Treffern — sonst steht dort nichts. Kopfzeile: `h2` (1,15 rem, 500) mit Symbol
+  `live_tv` in `--rh-success`, Schalter „Engine-Balken“ (Gerätevorliebe der Live-Bretter) und Rahmenknopf „Große Ansicht“
+  (`open_in_full`) zur eigenen Seite `/live/followed` (Breite wie die Live-Bretter, `h1`, ohne Treffer leiser Hinweis mit `live_tv`).
+  Darunter je Runde ein Akzent-Link „Turnier · Runde“ mit `open_in_new` (0,85 rem, wie „Übertragungen“), dann dasselbe Raster und
+  dieselbe Brettkarte wie die Live-Bretter (fertige hinten, verfolgte Person unten); vor dem ersten Stand eine gestrichelte
+  Platzhalterkarte „Weiß – Schwarz“ + „Turnier · Runde · verbinde …“. Mehr als 12 Treffer: leise Zeile „Gerade laufen noch n …“.
 - **Live-Bretter** (1.014.0, `/tournaments/:id/live`, `features/tournaments/live/`): Seite als **Bretterwand** bis 1880 px
   breit (seit 1.028.0, Ausnahme von `--page-max-width`: die Seite ist zum Zuschauen, nicht zum Lesen), Kopf mit Zurück-Pfeil, Titel und Quelle („Name · lichess.org“ mit `open_in_new`), darunter
   EINE umbrechende Werkzeugzeile: Runde (`mat-select`, laufende mit „· läuft“), Mannschaft (nur Mannschaftsturnier),
@@ -1799,6 +1806,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.066.0 · Turnierseite | Abschnitt „Live: Spieler, denen du folgst“ oben im Kalender + Seite `/live/followed` (8.2): Live-Brettkarten im Raster der Live-Bretter, je Runde ein Übertragungs-Link, nur angemeldet und nur mit Treffern | Verfolgte Spieler (z. B. Sindarov in der WM) spielten live, waren aber nirgends zu sehen | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.065.0 · Endlos | Zeitgutschrift je gelöstem Puzzle im Block „Auf Zeit“ (5.12): zweite Toggle-Gruppe Aus/+2/+5/+10 s/Eigene, „+N s“ kurz in der Uhr-Pille, Zeitangabe „3 min + 5 s“ | Wie ein Inkrement im Schach: pro gelöstem Puzzle Zeit dazu | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.063.0 · alle Oberflächen | Deploy/Neustart (502/503/504, Abbruch) ist kein Ladefehler: `app-load-error` wartet mit „Update wird eingespielt – lädt gleich automatisch neu“ + Balken und wiederholt von selbst; RookHub sagt es einmal als Banner oben, Karten dann nur Balken (5.10); Buch-/Woodpecker-Löser nutzt für Ladefehler `app-load-error` | Beim Redeploy stand im Woodpecker-Löser und in der Statistik „Could not load … (HTTP 502)“ | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.062.0 · LeagueHub | Tabelle + Endplatz-Prognose `lh-standings` (8.4): Spalte „Prognose“ als Textknopf „Bereich · Ø“, aufklappbare Säulen je Platz (`--bar`, wahrscheinlichster `--red`), nur Übersicht + Prognoseseite | Geschätzte Endplatzierung je Mannschaft (Monte-Carlo) | Nutzerwunsch 30.11. |

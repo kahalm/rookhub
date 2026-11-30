@@ -64,6 +64,61 @@ public class LiveBoardsController : BaseApiController
         };
     }
 
+    /// <summary>
+    /// Live-Bretter verfolgter Spieler (1.066.0): laufende Partien in offiziellen Lichess-Übertragungen, in denen der Nutzer selbst,
+    /// ein Freund oder ein verfolgter Spieler sitzt (dieselben Personen wie die Auto-Favoriten). Abgleich gegen den gemeinsamen
+    /// <see cref="FollowedLiveIndex"/> — keine Lichess-Abfrage je Nutzer. Gestreamt wird danach über <see cref="ExternalBoardsStream"/>.
+    /// </summary>
+    [HttpGet("followed")]
+    [EnableRateLimiting(RateLimitPartitions.DirectoryReadPolicy)]
+    public async Task<IActionResult> Followed([FromServices] RookHub.Api.Data.AppDbContext db, [FromServices] FollowedLiveIndex index)
+    {
+        var candidates = await RookHub.Api.Services.Tournaments.AutoSubscriptionService.LoadFavoriteCandidatesAsync(db, GetUserId(), RequestCt);
+        if (candidates.Count == 0) return Ok(new FollowedLiveResponse([], 0));
+        var games = await index.GetAsync(RequestCt);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(FollowedLiveIndex.Match(games, candidates));
+    }
+
+    /// <summary>
+    /// Strom NUR aus Brettern fremder Übertragungen (1.066.0, Live-Bretter verfolgter Spieler): <c>extra=roundId.gameId,…</c> wie beim
+    /// Runden-Strom, dieselben Ereignisse (<c>ext-snapshot</c>/<c>ext-game</c>/<c>ext-state</c>/<c>ext-error</c>), dieselben Grenzen
+    /// (<see cref="ExternalRoundRegistry"/>, <see cref="SseConnectionLimiter"/>) und derselbe Hub (EIN Lichess-Strom je Runde). Ohne
+    /// Anmeldung wie alle Live-Ströme (EventSource schickt keinen Token); die Bretter wählt der Browser aus <see cref="Followed"/>.
+    /// 400 ohne gültiges Brett.
+    /// </summary>
+    [HttpGet("external/stream")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPartitions.DirectoryReadPolicy)]
+    public async Task ExternalBoardsStream([FromQuery] string? extra, [FromQuery] bool eval, [FromServices] BroadcastLiveHub hub,
+        [FromServices] SseConnectionLimiter limiter, [FromServices] ExternalRoundRegistry ext)
+    {
+        var ct = RequestCt;
+        var refs = ExternalRoundRegistry.ParseRefs(extra);
+        if (refs.Count == 0)
+        {
+            await WriteErrorAsync(StatusCodes.Status400BadRequest, "No valid boards.", "live_invalid_extra");
+            return;
+        }
+        using var lease = limiter.TryAcquire(RateLimitPartitions.ClientIp(HttpContext));
+        if (lease is null)
+        {
+            await WriteErrorAsync(StatusCodes.Status429TooManyRequests, "Too many live connections.", "live_too_many_streams");
+            return;
+        }
+        StartEventStream();
+        var (extras, errors, leases) = await AcquireExtrasAsync(refs, null, eval, hub, ext, ct);
+        try
+        {
+            await RunStreamAsync(Response.Body, null, new CrRound(false, [], [], []), 0, ct, extras: extras, errors: errors);
+        }
+        finally
+        {
+            foreach (var e in extras) await e.Sub.DisposeAsync();
+            foreach (var l in leases) l.Dispose();
+        }
+    }
+
     /// <summary>503 <c>live_chesscom_unavailable</c>: chess.com drosselt, sperrt oder antwortet nicht (1.040.0).</summary>
     private ObjectResult ChessComUnavailable() =>
         StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "chess.com is not reachable right now.", code = "live_chesscom_unavailable" });
@@ -177,23 +232,11 @@ public class LiveBoardsController : BaseApiController
         ExternalRoundRegistry? ext, string? extra, string? team, string? player, string? add, CancellationToken ct,
         CancellationToken stop = default)
     {
-        // Fremde Runden: prüfen (Lichess kennt sie), Platz belegen, im Hub mitschauen — nur die gewählten Partien.
-        var extras = new List<ExternalStream>();
-        var errors = new List<(string Round, string Code)>();
-        var leases = new List<IDisposable>();
+        var (extras, errors, leases) = ext is null
+            ? (new List<ExternalStream>(), new List<(string Round, string Code)>(), new List<IDisposable>())
+            : await AcquireExtrasAsync(ExternalRoundRegistry.ParseRefs(extra), info.LichessRoundId, eval, hub, ext, ct);
         try
         {
-            if (ext is not null)
-                foreach (var group in ExternalRoundRegistry.ParseRefs(extra).Where(r => r.RoundId != info.LichessRoundId).GroupBy(r => r.RoundId))
-                {
-                    var x = await ext.ResolveAsync(group.Key, ct);
-                    if (x is null) { errors.Add((group.Key, "live_ext_not_found")); continue; }
-                    if (ext.TryWatch(group.Key) is not { } watch) { errors.Add((group.Key, "live_ext_limit")); continue; }
-                    leases.Add(watch);
-                    extras.Add(new ExternalStream(x, hub.Subscribe(x.RoundId, x.Finished, eval,
-                        group.Select(r => r.GameId).ToHashSet(StringComparer.Ordinal))));
-                }
-
             // Ansicht (1.027.0): bewertet werden nur die Bretter, die dieser Zuschauer sieht — mit Filter erst ab der Zuordnung.
             var view = new ViewFilter(Trim(team), Trim(player), LiveView.ParseAdd(add));
             await using var sub = hub.Subscribe(info.LichessRoundId, info.Finished, eval,
@@ -205,6 +248,28 @@ public class LiveBoardsController : BaseApiController
             foreach (var e in extras) await e.Sub.DisposeAsync();
             foreach (var l in leases) l.Dispose();
         }
+    }
+
+    /// <summary>
+    /// Fremde Runden: prüfen (Lichess kennt sie), Platz belegen, im Hub mitschauen — nur die gewählten Partien. Der Aufrufer
+    /// gibt Abos und Plätze im <c>finally</c> frei.
+    /// </summary>
+    private static async Task<(List<ExternalStream> Extras, List<(string Round, string Code)> Errors, List<IDisposable> Leases)> AcquireExtrasAsync(
+        IReadOnlyList<ExternalBoardRef> refs, string? ownRoundId, bool eval, BroadcastLiveHub hub, ExternalRoundRegistry ext, CancellationToken ct)
+    {
+        var extras = new List<ExternalStream>();
+        var errors = new List<(string Round, string Code)>();
+        var leases = new List<IDisposable>();
+        foreach (var group in refs.Where(r => r.RoundId != ownRoundId).GroupBy(r => r.RoundId))
+        {
+            var x = await ext.ResolveAsync(group.Key, ct);
+            if (x is null) { errors.Add((group.Key, "live_ext_not_found")); continue; }
+            if (ext.TryWatch(group.Key) is not { } watch) { errors.Add((group.Key, "live_ext_limit")); continue; }
+            leases.Add(watch);
+            extras.Add(new ExternalStream(x, hub.Subscribe(x.RoundId, x.Finished, eval,
+                group.Select(r => r.GameId).ToHashSet(StringComparer.Ordinal))));
+        }
+        return (extras, errors, leases);
     }
 
     private void StartEventStream()
@@ -359,25 +424,27 @@ public class LiveBoardsController : BaseApiController
     internal sealed record ExternalStream(ExternalRoundInfo Info, BroadcastLiveHub.RoundSubscription Sub);
 
     /// <summary>Die Ereignisschleife (eigene Methode, damit Tests sie ohne HTTP-Pipeline treiben).</summary>
-    internal static async Task RunStreamAsync(Stream body, BroadcastLiveHub.RoundSubscription sub, CrRound crRound, int round,
+    internal static async Task RunStreamAsync(Stream body, BroadcastLiveHub.RoundSubscription? sub, CrRound crRound, int round,
         CancellationToken ct, TimeSpan? heartbeat = null, IReadOnlyList<ExternalStream>? extras = null,
         IReadOnlyList<(string Round, string Code)>? errors = null, ViewFilter? view = null, CancellationToken stop = default)
     {
         void SetVisible(LiveRoundLayout l)
         {
-            if (view is { Filtered: true }) sub.SetVisible(LiveView.Visible(l, view.Team, view.Player, view.Add));
+            if (view is { Filtered: true }) sub?.SetVisible(LiveView.Visible(l, view.Team, view.Player, view.Add));
         }
         var games = new Dictionary<string, LiveGame>(StringComparer.Ordinal);
         LiveRoundLayout? layout = null;
         var known = new HashSet<string>(StringComparer.Ordinal);
         extras ??= [];
-        // Alle Abos in EINEN Kanal (Quelle -1 = eigene Runde). Endet die eigene Runde, endet der Strom wie bisher.
+        // Alle Abos in EINEN Kanal (Quelle -1 = eigene Runde). Endet die eigene Runde, endet der Strom wie bisher. Ohne eigene
+        // Runde (nur fremde Bretter, 1.066.0) läuft er, bis der Zuschauer geht — fertige Runden halten ihre Endstellung.
         var merged = Channel.CreateBounded<(int Source, LiveEvent Event)>(new BoundedChannelOptions(1024)
         {
             FullMode = BoundedChannelFullMode.DropOldest, SingleReader = true,
         });
         using var pumpStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        var pumps = new List<Task> { Pump(sub, -1, merged.Writer, pumpStop.Token, completeWhenDone: true) };
+        var pumps = new List<Task>();
+        if (sub is not null) pumps.Add(Pump(sub, -1, merged.Writer, pumpStop.Token, completeWhenDone: true));
         for (var i = 0; i < extras.Count; i++) pumps.Add(Pump(extras[i].Sub, i, merged.Writer, pumpStop.Token, completeWhenDone: false));
         // Im Strom einer geteilten Ansicht (stop gesetzt) steht „retry“ schon einmal am Anfang.
         if (!stop.CanBeCanceled) await WriteAsync(body, null, "retry: 5000\n", ct);

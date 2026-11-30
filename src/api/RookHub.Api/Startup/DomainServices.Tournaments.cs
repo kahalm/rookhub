@@ -27,6 +27,9 @@ public static partial class DomainServicesSetup
             sp.GetRequiredService<ChessComLiveSource>()));
         services.AddSingleton<LichessCloudEval>();
         services.AddSingleton<BroadcastFinder>();
+        // Live-Bretter verfolgter Spieler (1.066.0): EIN gemeinsamer Index „wer spielt gerade in einer Lichess-Übertragung“, auf Nachfrage
+        // höchstens alle 3 min aufgefrischt (teilt den /top-Abruf mit dem Finder).
+        services.AddSingleton<FollowedLiveIndex>();
         // Engine-Balken ohne (ausreichend tiefe) Cloud-Bewertung (1.027.0): die HINTERGRUND-Engines des Kontos der Analyseaufträge,
         // parallel auf allen freien, bis Tiefe 30, Zwischenstände laufend; Vorrang vor neuen Aufträgen über LiveEngineLane, ohne
         // laufende abzuwürgen (LiveBoards:Engine:*).

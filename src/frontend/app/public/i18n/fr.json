@@ -1666,7 +1666,14 @@
       "onlyMove": "Coup unique",
       "onlyMoveTip": "Un seul coup tient — meilleur {{best}}, suivant {{second}}",
       "turnBoard": "Retourner l’échiquier",
-      "sources": "Retransmissions"
+      "sources": "Retransmissions",
+      "followed": {
+        "title": "En direct : joueurs que tu suis",
+        "open": "Grande vue",
+        "connecting": "connexion …",
+        "more": "{{count}} autres parties de joueurs que tu suis sont en cours.",
+        "none": "Aucun des joueurs que tu suis ne joue en ce moment dans une retransmission Lichess."
+      }
     }
   },
   "puzzles": {

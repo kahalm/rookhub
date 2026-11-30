@@ -2,7 +2,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { HttpHeaders } from '@angular/common/http';
-import { ExternalRoundView, LiveState, LiveStatus, LiveStreamEvent, LiveViewResponse, LiveViewState } from './live-boards.models';
+import { ExternalRoundView, FollowedLiveResponse, LiveState, LiveStatus, LiveStreamEvent, LiveViewResponse, LiveViewState } from './live-boards.models';
 
 /** Baut die EventSource (Tests ersetzen sie). Chrome 111 (Boox) kann EventSource seit Jahren. */
 export const EVENT_SOURCE_FACTORY = new InjectionToken<(url: string) => EventSource>('EVENT_SOURCE_FACTORY', {
@@ -59,6 +59,19 @@ export class LiveBoardsService {
     const q = [withEval ? 'eval=true' : '', ...filter, extra.length ? `extra=${extra.map(encodeURIComponent).join(',')}` : '', 'ngsw-bypass=1']
       .filter(Boolean).join('&');
     return this.events(`/api/live-boards/${encodeURIComponent(id)}/rounds/${round}/stream?${q}`);
+  }
+
+  // ── Live-Bretter verfolgter Spieler (1.066.0) ─────────────────────────────────────────────────────────────────────
+
+  /** Laufende Partien in Lichess-Übertragungen, in denen man selbst, Freunde oder verfolgte Spieler sitzen (mit Konto). */
+  followed(): Observable<FollowedLiveResponse> {
+    return this.http.get<FollowedLiveResponse>('/api/live-boards/followed');
+  }
+
+  /** Strom NUR aus Brettern fremder Übertragungen (`roundId.gameId`) — dieselben `ext-*`-Ereignisse wie im Runden-Strom. */
+  externalStream(extra: readonly string[], withEval: boolean): Observable<LiveStreamEvent> {
+    const q = [withEval ? 'eval=true' : '', `extra=${extra.map(encodeURIComponent).join(',')}`, 'ngsw-bypass=1'].filter(Boolean).join('&');
+    return this.events(`/api/live-boards/external/stream?${q}`);
   }
 
   // ── Geteilte, lebende Ansicht (1.029.0) ──────────────────────────────────────────────────────────────────────────

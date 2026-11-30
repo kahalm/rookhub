@@ -1756,6 +1756,13 @@
         "movesLoading": "Učitavanje poteza …",
         "movesFailed": "Potezi se nisu mogli učitati.",
         "noMoves": "Još nema poteza."
+      },
+      "followed": {
+        "title": "Uživo: igrači koje pratiš",
+        "open": "Veći prikaz",
+        "connecting": "povezivanje …",
+        "more": "Upravo traje još {{count}} partija igrača koje pratiš.",
+        "none": "Trenutno nitko koga pratiš ne igra u Lichess prijenosu."
       }
     }
   },

@@ -76,6 +76,7 @@ public class EndpointAuthInventoryTests
         "GET /api/live-boards/{id}",                                 // LiveBoardsController.Status
         "GET /api/live-boards/{id}/rounds/{round:int}/stream",       // LiveBoardsController.Stream
         "GET /api/live-boards/external",                             // LiveBoardsController.External (fremde Übertragung zur Auswahl, 1.025.0)
+        "GET /api/live-boards/external/stream",                      // LiveBoardsController.ExternalBoardsStream (nur fremde Bretter, verfolgte Spieler, 1.066.0)
         "GET /api/live-boards/pgn/{roundId}/{gameId}",               // LiveBoardsController.GamePgn (Analysebrett ohne Anmeldung, 1.026.0)
         "POST /api/live-boards/views",                               // LiveBoardsController.CreateView (geteilte Ansicht auch für Gäste, 1.029.0; live-view-write)
         "GET /api/live-boards/views/{token}",                        // LiveBoardsController.GetView

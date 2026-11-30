@@ -1756,6 +1756,13 @@
         "movesLoading": "Züge werden geladen …",
         "movesFailed": "Die Züge konnten nicht geladen werden.",
         "noMoves": "Noch keine Züge."
+      },
+      "followed": {
+        "title": "Live: Spieler, denen du folgst",
+        "open": "Große Ansicht",
+        "connecting": "verbinde …",
+        "more": "Gerade laufen noch {{count}} weitere Partien von Spielern, denen du folgst.",
+        "none": "Gerade spielt niemand, dem du folgst, in einer Lichess-Übertragung."
       }
     }
   },

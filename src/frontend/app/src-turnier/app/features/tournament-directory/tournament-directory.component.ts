@@ -63,6 +63,8 @@ import {
  * <p>Der FILTER dagegen bleibt ein einfaches Objekt: er wird ausschliesslich durch Eingaben des
  * Nutzers geaendert, und die laufen ohnehin in der Zone.</p>
  */
+import { FollowedLiveComponent } from '../tournaments/live/followed-live.component';
+
 @Component({
   selector: 'app-tournament-directory',
   standalone: true,
@@ -71,6 +73,7 @@ import {
     MatIconModule, MatSelectModule, MatTabsModule, TranslatePipe,
     LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent, TournamentCalendarComponent, TournamentCardComponent,
     TournamentMapComponent, PlaceFieldComponent, SearchProfileMenuComponent, DirectoryFilterPanelComponent,
+    FollowedLiveComponent,
   ],
   templateUrl: './tournament-directory.component.html',
   styleUrls: ['./tournament-directory.component.scss'],

@@ -1666,7 +1666,14 @@
       "onlyMove": "Tek hamle",
       "onlyMoveTip": "Yalnızca bir hamle tutar — en iyi {{best}}, sonraki {{second}}",
       "turnBoard": "Tahtayı çevir",
-      "sources": "Yayınlar"
+      "sources": "Yayınlar",
+      "followed": {
+        "title": "Canlı: takip ettiğin oyuncular",
+        "open": "Büyük görünüm",
+        "connecting": "bağlanıyor …",
+        "more": "Takip ettiğin oyuncuların {{count}} oyunu daha sürüyor.",
+        "none": "Takip ettiğin oyunculardan hiçbiri şu an bir Lichess yayınında oynamıyor."
+      }
     }
   },
   "puzzles": {

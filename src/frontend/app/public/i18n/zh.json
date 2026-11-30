@@ -1666,7 +1666,14 @@
       "onlyMove": "唯一着法",
       "onlyMoveTip": "只有一步能守住 — 最佳 {{best}}，次佳 {{second}}",
       "turnBoard": "翻转棋盘",
-      "sources": "转播"
+      "sources": "转播",
+      "followed": {
+        "title": "直播：你关注的棋手",
+        "open": "大视图",
+        "connecting": "正在连接 …",
+        "more": "你关注的棋手还有 {{count}} 盘对局正在进行。",
+        "none": "你关注的棋手目前都没有在 Lichess 直播中对局。"
+      }
     }
   },
   "puzzles": {

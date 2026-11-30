@@ -1666,7 +1666,14 @@
       "onlyMove": "Jediný tah",
       "onlyMoveTip": "Drží jen jeden tah — nejlepší {{best}}, další {{second}}",
       "turnBoard": "Otočit šachovnici",
-      "sources": "Přenosy"
+      "sources": "Přenosy",
+      "followed": {
+        "title": "Živě: hráči, které sleduješ",
+        "open": "Větší zobrazení",
+        "connecting": "připojování …",
+        "more": "Právě běží ještě {{count}} dalších partií sledovaných hráčů.",
+        "none": "Nikdo, koho sleduješ, teď nehraje v přenosu na Lichess."
+      }
     }
   },
   "puzzles": {

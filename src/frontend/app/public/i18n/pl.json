@@ -1666,7 +1666,14 @@
       "onlyMove": "Jedyny ruch",
       "onlyMoveTip": "Tylko jeden ruch trzyma — najlepszy {{best}}, następny {{second}}",
       "turnBoard": "Obróć szachownicę",
-      "sources": "Transmisje"
+      "sources": "Transmisje",
+      "followed": {
+        "title": "Na żywo: obserwowani gracze",
+        "open": "Duży widok",
+        "connecting": "łączenie …",
+        "more": "Trwa jeszcze {{count}} partii obserwowanych graczy.",
+        "none": "Nikt z obserwowanych graczy nie gra teraz w transmisji Lichess."
+      }
     }
   },
   "puzzles": {

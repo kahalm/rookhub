@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockBehavior, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -88,6 +88,8 @@ describe('TournamentDirectoryComponent', () => {
                        viewState: 'none' | 'fail' | 'hold' = 'none') {
     await TestBed.configureTestingModule({
       imports: [TournamentDirectoryComponent],
+      // Abschnitt „Live: Spieler, denen du folgst“ (1.066.0, @defer) hat eigene Specs — hier bleibt er zu.
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
@@ -124,6 +126,8 @@ describe('TournamentDirectoryComponent', () => {
     signedIn = false;
     await TestBed.configureTestingModule({
       imports: [TournamentDirectoryComponent],
+      // Abschnitt „Live: Spieler, denen du folgst“ (1.066.0, @defer) hat eigene Specs — hier bleibt er zu.
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
@@ -1602,6 +1606,8 @@ describe('TournamentDirectoryComponent', () => {
   it('übernimmt den beim Nutzer gespeicherten Zustand und lädt damit neu', async () => {
     await TestBed.configureTestingModule({
       imports: [TournamentDirectoryComponent],
+      // Abschnitt „Live: Spieler, denen du folgst“ (1.066.0, @defer) hat eigene Specs — hier bleibt er zu.
+      deferBlockBehavior: DeferBlockBehavior.Manual,
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),

@@ -1756,6 +1756,13 @@
         "movesLoading": "Loading the moves …",
         "movesFailed": "The moves could not be loaded.",
         "noMoves": "No moves yet."
+      },
+      "followed": {
+        "title": "Live: players you follow",
+        "open": "Larger view",
+        "connecting": "connecting …",
+        "more": "{{count}} more games of players you follow are running right now.",
+        "none": "None of the players you follow is playing in a Lichess broadcast right now."
       }
     }
   },

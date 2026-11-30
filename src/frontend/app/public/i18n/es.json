@@ -1666,7 +1666,14 @@
       "onlyMove": "Única jugada",
       "onlyMoveTip": "Solo una jugada aguanta — mejor {{best}}, siguiente {{second}}",
       "turnBoard": "Girar el tablero",
-      "sources": "Retransmisiones"
+      "sources": "Retransmisiones",
+      "followed": {
+        "title": "En directo: jugadores que sigues",
+        "open": "Vista grande",
+        "connecting": "conectando …",
+        "more": "Hay {{count}} partidas más en curso de jugadores que sigues.",
+        "none": "Ninguno de los jugadores que sigues juega ahora en una retransmisión de Lichess."
+      }
     }
   },
   "puzzles": {

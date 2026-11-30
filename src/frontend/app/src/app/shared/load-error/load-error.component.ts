@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Input, Output, computed, effect, inject, input, untracked,
+  ChangeDetectionStrategy, Component, DestroyRef, EventEmitter, Output, computed, effect, inject, input, untracked,
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -37,7 +37,7 @@ import { loadErrorCause } from './load-error-cause';
     } @else {
       <div class="load-error" role="alert">
         <mat-icon class="icon">cloud_off</mat-icon>
-        <span class="msg">{{ messageKey | translate }}
+        <span class="msg">{{ messageKey() | translate }}
           @if (cause(); as c) { <span class="cause">{{ c.key | translate: c.params }}</span> }
         </span>
         <button mat-stroked-button type="button" class="retry" (click)="retry.emit()">
@@ -58,7 +58,7 @@ export class LoadErrorComponent {
   protected readonly restart = inject(ServerRestartService);
 
   /** i18n-Schluessel der Meldung. */
-  @Input() messageKey = 'common.loadFailed';
+  readonly messageKey = input<string | null>('common.loadFailed');
   @Output() retry = new EventEmitter<void>();
   /** Der Fehler des Abrufs (meist `HttpErrorResponse`) — daraus die Ursache: offline, nicht erreichbar, HTTP-Status. */
   readonly error = input<unknown>(null);

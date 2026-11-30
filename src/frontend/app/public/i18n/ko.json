@@ -1666,7 +1666,14 @@
       "onlyMove": "유일한 수",
       "onlyMoveTip": "버티는 수는 하나뿐 — 최선 {{best}}, 차선 {{second}}",
       "turnBoard": "판 뒤집기",
-      "sources": "중계"
+      "sources": "중계",
+      "followed": {
+        "title": "라이브: 팔로우하는 선수",
+        "open": "크게 보기",
+        "connecting": "연결 중 …",
+        "more": "팔로우하는 선수의 대국이 {{count}}개 더 진행 중입니다.",
+        "none": "팔로우하는 선수 중 지금 Lichess 중계에서 두는 사람이 없습니다."
+      }
     }
   },
   "puzzles": {

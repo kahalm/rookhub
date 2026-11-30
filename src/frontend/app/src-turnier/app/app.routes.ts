@@ -34,6 +34,8 @@ export const routes: Routes = [
   { path: 'tournaments/calendar/:id', loadComponent: () => import('./features/tournament-directory/tournament-directory-detail.component').then(m => m.TournamentDirectoryDetailComponent) },
   // Live-Bretter (1.014.0): die Partien einer Runde aus der verknüpften Lichess-Übertragung — ohne Anmeldung.
   { path: 'tournaments/:id/live', loadComponent: () => import('./features/tournaments/live/live-boards.component').then(m => m.LiveBoardsComponent) },
+  // Live-Bretter verfolgter Spieler (1.066.0): laufende Partien in Lichess-Übertragungen — Literal vor 'live/:token'.
+  { path: 'live/followed', loadComponent: () => import('./features/tournaments/live/followed-live.component').then(m => m.FollowedLivePageComponent), canActivate: [authGuard] },
   // Geteilte, lebende Live-Ansicht (1.029.0): kurzer Link, folgt den Änderungen des Erstellers
   { path: 'live/:token', loadComponent: () => import('./features/tournaments/live/live-boards.component').then(m => m.LiveBoardsComponent) },
   // reloadOnParamChange: die Gruppen-Umschaltung wechselt nur die Id — die Seite muss neu laden.
