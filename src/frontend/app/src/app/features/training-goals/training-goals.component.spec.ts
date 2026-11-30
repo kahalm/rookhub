@@ -203,3 +203,32 @@ describe('TrainingGoalsComponent Texte Tag/Woche', () => {
     }
   });
 });
+
+/** Design-Check d12: Tracker-Raster so breit wie /stats, Tageshistory am Handy als Kartenliste. */
+describe('TrainingGoalsComponent d12', () => {
+  it('fragt so viele Tracker-Wochen an, wie heatmapWeeksFor für die Fensterbreite vorgibt (Laptop 53)', async () => {
+    const { heatmapWeeksFor } = await import('../../shared/heatmap.util');
+    await TestBed.configureTestingModule({
+      imports: [TrainingGoalsComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TrainingGoalsComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    const req = http.expectOne(r => r.url === '/api/training-goals/tracker');
+    expect(req.request.params.get('weeks')).toBe(String(heatmapWeeksFor(window.innerWidth)));
+    expect(heatmapWeeksFor(1366)).toBe(53);
+  });
+
+  it('Handy-Kartenliste nennt nur Quellen mit Zeit', () => {
+    const comp = new TrainingGoalsComponent({} as any, {} as any, { instant: (k: string) => k } as any, {} as any, {} as any);
+    const parts = comp.historyParts({
+      date: '2026-11-30', status: 'full', totalSeconds: 3600, playGames: 2,
+      bySource: { randomPuzzleSeconds: 1860, courseBookSeconds: 1740, chessableSeconds: 0, woodpeckerSeconds: 0 },
+    } as any);
+    expect(parts.map(p => p.key)).toEqual(['trainingGoals.source.randomPuzzle', 'trainingGoals.source.courseBook']);
+  });
+});

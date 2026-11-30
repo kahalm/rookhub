@@ -82,7 +82,11 @@ export interface PuzzleSettingsDialogResult {
         </div>
 
         <div class="psd-row">
-          <span class="psd-label">{{ 'puzzles.settings.mode' | translate }}</span>
+          <!-- d12-rk-einstellungen-modus-unklar: nennt den Gegenstand („Optik je Puzzle“) statt nur „Modus“. -->
+          <span class="psd-label">
+            {{ 'puzzles.settings.mode' | translate }}
+            @if (themeModeEdit !== 'fixed') { <span class="psd-sublabel psd-mode-hint">{{ 'puzzles.settings.modeHint' | translate }}</span> }
+          </span>
           <mat-select [(ngModel)]="themeModeEdit" class="psd-select">
             <mat-option value="fixed">{{ 'puzzles.settings.modeFixed' | translate }}</mat-option>
             <mat-option value="random">{{ 'puzzles.settings.modeRandom' | translate }}</mat-option>

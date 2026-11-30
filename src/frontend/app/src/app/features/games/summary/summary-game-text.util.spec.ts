@@ -79,12 +79,14 @@ describe('summary-game-text.util (verschmolzener Abschnitt „Die Partie“, Wun
     const blocks = parseSummary('# A\n\n## Zusammenfassung\n\nNach 1.e4 e5 2.Sf3 stand es gleich.\n\n## Schlüsselstellungen\n\nx');
     const r = mergeGameSection(blocks, positionsOf(PGN));
     expect(r.merged).toBeFalse();
+    expect(r.hasHeading).toBeFalse();
     expect(r.blocks).toBe(blocks);
   });
 
   it('Abschnitt „Die Partie“ mit weniger als der Hälfte der Züge gilt nicht als verschmolzen', () => {
     const r = merge('## Die Partie\n\nEs begann mit 1.e4 e5 und endete bald.\n\n## Fazit\n\nx');
     expect(r.merged).toBeFalse();
+    expect(r.hasHeading).withContext('d12: Abschnitt ist da, nur nicht verschmolzen').toBeTrue();
     expect(r.blocks.some(b => b.kind === 'gameText')).toBeFalse();
   });
 

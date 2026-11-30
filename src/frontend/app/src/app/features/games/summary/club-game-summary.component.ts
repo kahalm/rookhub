@@ -33,8 +33,8 @@ import { followsGame, inlineBoardPlan } from './summary-inline-board.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import type { LiveMove } from '../live-engine-session';
 import { MarkOrigin } from '../../../shared/mark-position/marked-positions.service';
-import { GameTextPart, mergeGameSection } from './summary-game-text.util';
-import { DiagramSpec, InlinePart, MASTER_GAME_PATH, SummaryBlock, gameMovePairs, gamePositions, moveLabel, linkSummaryMoves, parseInline, parseSummary, positionsOf, visibleSummaryBlocks, withGameBlock, withoutRedThread } from './summary-markdown.util';
+import { GameTextPart, gameHeadingIndex, mergeGameSection } from './summary-game-text.util';
+import { DiagramSpec, InlinePart, MASTER_GAME_PATH, SummaryBlock, gameMovePairs, gamePositions, moveLabel, linkSummaryMoves, parseInline, parseSummary, positionsOf, visibleSummaryBlocks, withGameBlock, withGameBlockUnder, withoutRedThread } from './summary-markdown.util';
 
 /** Unter dieser Breite steht das Seitenbrett unter dem Text (Spalten erst ab 900 px). */
 const NARROW = '(max-width: 899.98px)';
@@ -168,7 +168,7 @@ interface ResolvedDiagram {
                   @case ('game') {
                     <!-- „Die Partie“ (Wunsch 2026-11-13): ganze Zugfolge aus dem PGN, jeder Halbzug ein Zug-Knopf; Paare brechen nie in sich um. -->
                     <section class="game-moves">
-                      <h2>{{ 'games.summary.theGame' | translate }}</h2>
+                      @if (!b.bare) { <h2>{{ 'games.summary.theGame' | translate }}</h2> }
                       <p class="game-line">@for (pair of gameMoves(); track $index) {<span class="gm-pair"><span class="gm-no">{{ pair.number }}</span>@for (m of pair.moves; track m.ply) {<button type="button" class="gm" [class.gm-on]="m.ply === boardPly()" [attr.aria-current]="m.ply === boardPly() ? 'step' : null" (click)="showGamePly(m.ply)">{{ m.san | san }}</button>}</span>}@if (g.result && g.result !== '*') {<span class="gm-result">{{ g.result }}</span>}</p>
                     </section>
                   }
@@ -327,7 +327,8 @@ interface ResolvedDiagram {
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
     .head-main { display: flex; flex-direction: column; flex: 1 1 240px; min-width: 0; }
     .players { font-size: 1.1rem; }
-    .result { margin-left: 8px; }
+    /* d12-rk-ergebnis-bricht-am-bindestrich: „0-1“ bricht nie am Bindestrich um. */
+    .result { margin-left: 8px; white-space: nowrap; }
     .meta, .note { color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; }
     .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .note { display: flex; align-items: center; gap: 6px; }
@@ -481,7 +482,7 @@ export class ClubGameSummaryComponent implements OnInit {
   private readonly router = inject(Router);
   /** Ohne Bücher und ohne deren Überschrift, wenn von der Literatur-Liste nichts übrig bleibt. */
   /** Züge im Text werden klickbar, sobald es das Seitenbrett gibt, das sie zeigen kann. */
-  private readonly mergedSection = computed(() => this.hasBoard() ? mergeGameSection(this.blocks(), this.positions()) : { blocks: this.blocks(), merged: false });
+  private readonly mergedSection = computed(() => this.hasBoard() ? mergeGameSection(this.blocks(), this.positions()) : { blocks: this.blocks(), merged: false, hasHeading: false });
   private readonly linkedBlocks = computed<SummaryBlock[]>(() => this.hasBoard() ? linkSummaryMoves(this.mergedSection().blocks, this.positions()) : this.blocks());
   /**
    * Mit Brett (= es gibt Züge) steht „Die Partie“ immer da: erzählt der Text sie selbst (Abschnitt „## Die Partie“ mit den
@@ -489,7 +490,10 @@ export class ClubGameSummaryComponent implements OnInit {
    */
   readonly visibleBlocks = computed<SummaryBlock[]>(() => {
     const shown = visibleSummaryBlocks(this.linkedBlocks(), b => this.books().has(b.id));
-    return this.hasBoard() && !this.mergedSection().merged ? withGameBlock(shown) : shown;
+    if (!this.hasBoard() || this.mergedSection().merged) return shown;
+    // d12: erzählt der Text die Partie nur teilweise, kommt die Zugliste OHNE eigenes „Die Partie“ unter seine Überschrift.
+    const at = gameHeadingIndex(shown);
+    return at >= 0 ? withGameBlockUnder(shown, at) : withGameBlock(shown);
   });
   /** Ergebnis hinter dem letzten Partiezug des verschmolzenen Texts („½–½“ statt „1/2-1/2“). */
   readonly resultText = computed(() => {

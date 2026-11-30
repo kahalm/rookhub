@@ -77,6 +77,13 @@ describe('AdminDiagramReportsComponent', () => {
     expect(el.querySelectorAll('table.missed tbody tr').length).toBe(1);
   });
 
+  it('puts the „diagram gone“ note under the book title, not into the FEN cell (d12)', async () => {
+    const el = await answer([{ ...report(1, 7, 'Silman', null), diagramExists: false }], []);
+    const row = el.querySelector('table.reports tbody tr') as HTMLElement;
+    expect(row.querySelector('td.book .gone-note')).not.toBeNull();
+    expect(row.querySelector('td.fen .gone-note')).toBeNull();
+  });
+
   it('shows the load error instead of an empty state when a list fails', async () => {
     http.expectOne('/api/admin/ebooks/diagram-reports').flush([]);
     http.expectOne('/api/admin/ebooks/missed-diagrams').flush('x', { status: 500, statusText: 'err' });

@@ -78,7 +78,7 @@ export type SummaryBlock =
   | { kind: 'book'; id: number; why: string; whyParts?: InlinePart[] }
   /** „Die Partie“ (Wunsch 2026-11-13): die ganze Zugfolge zum Durchklicken — kommt nie aus dem Markdown, die Seite setzt
    *  sie aus dem PGN ein ({@link withGameBlock}), wenn der Text die Partie nicht selbst erzählt. */
-  | { kind: 'game' }
+  | { kind: 'game'; /** ohne eigene Überschrift — steht direkt unter dem „## Die Partie“ des Textes (d12). */ bare?: boolean }
   /** Ein Absatz des verschmolzenen Abschnitts „## Die Partie“ (Wunsch 2026-11-14): Text, Partiezüge und Varianten in
    *  Klammern — entsteht in `mergeGameSection` (summary-game-text.util.ts), nie direkt aus dem Markdown. */
   | { kind: 'gameText'; segments: GameTextSegment[] };
@@ -379,4 +379,12 @@ export function gameBlockIndex(blocks: SummaryBlock[]): number {
 export function withGameBlock(blocks: SummaryBlock[]): SummaryBlock[] {
   const i = gameBlockIndex(blocks);
   return [...blocks.slice(0, i), { kind: 'game' }, ...blocks.slice(i)];
+}
+
+/**
+ * Zugliste OHNE eigene Überschrift direkt unter die Überschrift an `headingAt` (Design-Check d12): hat der Text einen
+ * Abschnitt „## Die Partie“, der die Partie nur teilweise erzählt, stand sonst „Die Partie“ zweimal untereinander.
+ */
+export function withGameBlockUnder(blocks: SummaryBlock[], headingAt: number): SummaryBlock[] {
+  return [...blocks.slice(0, headingAt + 1), { kind: 'game', bare: true }, ...blocks.slice(headingAt + 1)];
 }

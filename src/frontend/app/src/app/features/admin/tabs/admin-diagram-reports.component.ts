@@ -65,10 +65,10 @@ export function positionKey(x: number, y: number): string {
             <tbody>
               @for (r of shownReports(); track r.id) {
                 <tr [class.gone]="!r.diagramExists">
-                  <td><a [routerLink]="['/ebooks', r.ebookId]" [queryParams]="{ page: r.page }">{{ r.ebookTitle }}</a></td>
+                  <td class="book"><a [routerLink]="['/ebooks', r.ebookId]" [queryParams]="{ page: r.page }">{{ r.ebookTitle }}</a>
+                    @if (!r.diagramExists) { <div class="muted gone-note">{{ 'admin.diagrams.gone' | translate }}</div> }</td>
                   <td class="num">{{ r.page }}</td>
-                  <td class="fen">{{ r.fen }}@if (r.fontFamily) { <span class="muted"> · {{ r.fontFamily }}</span> }
-                    @if (!r.diagramExists) { <div class="muted">{{ 'admin.diagrams.gone' | translate }}</div> }</td>
+                  <td class="fen">{{ r.fen }}@if (r.fontFamily) { <span class="muted"> · {{ r.fontFamily }}</span> }</td>
                   <td class="note">{{ r.note }}</td>
                   <td>{{ r.username }}</td>
                   <td class="when">{{ r.createdAt | date:'short' }}</td>
@@ -92,7 +92,7 @@ export function positionKey(x: number, y: number): string {
             <tbody>
               @for (m of shownMissed(); track m.id) {
                 <tr [class.gone]="!m.isDiagram">
-                  <td>@if (m.page > 0) {
+                  <td class="book">@if (m.page > 0) {
                       <a [routerLink]="['/ebooks', m.ebookId]" [queryParams]="{ page: m.page }">{{ m.ebookTitle }}</a>
                     } @else {
                       <a [routerLink]="['/ebooks', m.ebookId]">{{ m.ebookTitle }}</a>
@@ -122,11 +122,13 @@ export function positionKey(x: number, y: number): string {
     .book-filter { min-width: 260px; max-width: 100%; margin-bottom: 8px; }
     h3 { margin: 16px 0 8px; }
     .scroll { overflow-x: auto; }
-    .tbl { width: 100%; border-collapse: collapse; }
+    /* Mindestbreite: am Handy scrollt der Wrapper waagerecht, statt sechs/sieben Spalten in 390 px zu pressen */
+    .tbl { width: 100%; min-width: 760px; border-collapse: collapse; }
+    .tbl .book { min-width: 16ch; }
     .tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(128,128,128,.25); vertical-align: top; }
     .tbl .num { text-align: right; white-space: nowrap; }
     .note { max-width: 40ch; overflow-wrap: anywhere; }
-    .fen { font-family: monospace; font-size: .85em; overflow-wrap: anywhere; max-width: 36ch; }
+    .fen { font-family: monospace; font-size: .85em; overflow-wrap: anywhere; min-width: 24ch; max-width: 36ch; }
     .when, .place { white-space: nowrap; }
     .muted { opacity: .7; }
     /* Verwaiste Meldung bzw. Antwort „nein“: gedämpft, aber lesbar */

@@ -160,6 +160,29 @@ describe('AdminComponent – Tabs mit eigenem Formular (F5-020)', () => {
     expect(RolesTabStub.destroyed).toBe(0);
   });
 
+  // Design-Check d12 (d12-rk-admin-reiter-aktiv-angeschnitten): per ?tab= geöffnet steht der aktive Reiter ganz im Blick.
+  it('?tab=engines bei 390 px: der aktive Reiter liegt vollständig in der Reiterleiste', async () => {
+    const oldWidth = document.body.style.width;
+    document.body.style.width = '390px';
+    try {
+      const { fixture } = await render({ tab: 'engines' });
+      await new Promise(r => setTimeout(r, 50));
+      await new Promise(r => requestAnimationFrame(() => r(null)));
+      await new Promise(r => setTimeout(r, 50));
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      const active = el.querySelector('.mdc-tab--active') as HTMLElement;
+      const container = el.querySelector('.mat-mdc-tab-label-container') as HTMLElement;
+      expect(active.textContent).toContain('admin.tabs.engines');
+      const a = active.getBoundingClientRect();
+      const c = container.getBoundingClientRect();
+      expect(a.left).toBeGreaterThanOrEqual(c.left - 1);
+      expect(a.right).toBeLessThanOrEqual(c.right + 1);
+    } finally {
+      document.body.style.width = oldWidth;
+    }
+  });
+
   it('ein Deep-Link auf den Rollen-Tab öffnet ihn gleich', async () => {
     await render({ tab: 'roles' });
     expect(RolesTabStub.created).toBe(1);

@@ -6,7 +6,9 @@
         <mat-button-toggle [value]="p">{{ ('trainingGoals.period.' + p) | translate }}</mat-button-toggle>
       }
     </mat-button-toggle-group>
-    <div class="pb-nav">
+    <!-- d12: bei „Gesamt“ statt des Worts (wiederholte nur den Umschalter) der tatsächliche Zeitraum; ohne Daten nichts. -->
+    @if (period !== 'all' || series.length) {
+    <div class="pb-nav" [class.pb-all]="period === 'all'">
       @if (period !== 'all') {
         <button mat-icon-button (click)="navPeriod(-1)" [disabled]="!canPrev" [attr.aria-label]="'trainingGoals.prevPeriod' | translate"><mat-icon>chevron_left</mat-icon></button>
       }
@@ -15,6 +17,7 @@
         <button mat-icon-button (click)="navPeriod(1)" [disabled]="!canNext" [attr.aria-label]="'trainingGoals.nextPeriod' | translate"><mat-icon>chevron_right</mat-icon></button>
       }
     </div>
+    }
   </div>
 
   @if (periodSourceRows.length) {

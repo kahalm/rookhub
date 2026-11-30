@@ -1083,6 +1083,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „24.05.2026“, „39 %“). Neue Texte der Karte nie als Klartext ins Template.
 - Nicht übersetzt: FEN/PGN, Eigennamen, „RookHub“, „Stockfish“, gecrawlte Daten (Züge siehe 5.14).
 - **Anrede „du“**, kurze Beschriftungen, keine Fachbegriffe ohne Not; KidHub in einfacher Sprache.
+- **Entwickler-Diagnosen nur für Admins** (Messwerte, Wege, Tabellen- oder Jobnamen): normale Nutzer sehen höchstens
+  einen verständlichen Satz, wenn etwas nicht greift (Profil „Gerätebefund“, d12). Admin-Erklärungen ebenso ohne
+  Tabellennamen und Betriebsbegriffe — ein Satz, der Rest hinter dem ? (Admin Puzzles, d12).
+- **Ein Begriff je Sache:** heißt der Reiter „Duelle“, sagt auch der Inhalt (Leerzustand, Meldungen, Glocke) „Duell“ (d12).
 - **Deutsche Anführungszeichen typografisch „…“** (in `de.json` 145 Werte, 5 noch mit geraden), keine »…«
   (`i18n-parity.spec`, 0.763.0). Im deutschen
   Changelog-Text Pflicht: ein gerades `"` beendet den JS-String und bricht den Build.
@@ -1838,6 +1842,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.073.0 · RookHub (d12, Gruppe C) | Blätternde Reiterleisten rücken den aktiven Reiter nach dem Wachsen der Beschriftungen wieder ganz ein (`shared/tabs/scroll-active-tab.ts`, Admin); Zeitraum „Gesamt“ nennt den tatsächlichen Zeitraum statt das Wort des Umschalters; Zustandsmeldung „… noch auf Gewinn“ ohne Listennummer; Zugliste unter einem nur teilweise erzählenden „## Die Partie“ ohne eigene Überschrift; Admin-Erklärungen ohne Tabellennamen, ein Begriff je Sache (6); breite Admin-/Verlaufstabellen mit `min-width` bzw. Handy-Kartenliste (5.3) | Bestätigte Befunde der Design-Runde d12 | d12-rk-admin-*, d12-rk-ziele-*, d12-rk-zusammenfassung-*, d12-rk-admin-puzzles-jargon-text, d12-rk-friends-tab-duelle-vs-challenges u. a. |
 | 2026-11-30 | 1.072.1 · RookHub | Runde d12 Gruppe B: EIN Zustand für ungültige Teilen-Links `app-share-unavailable` (5.10); 403/404 = Sperrkarte ohne „Erneut versuchen“ (5.11); gleichartige Übersichten mit gemeinsamem Kopf/Raster/Kartentitel `src/_overview.scss`, Offline als Kartensymbol (8.1); `rh-scroll-hint-x` für breite Tabellen (4.x); E-Ink: gesperrte Knöpfe #333 + gestrichelt, Schach als Doppelrahmen, Changelog-Overlay wie Dialog (3.6); niedrige Fenster: Zusammenfassungs-Status nur Symbol + Uhr (4.6) | Sackgassen bei ungültigen Links, „HTTP 403“ mit Wiederholen, Kurse/Repertoires je eigener Kopf und Raster, dunkler Changelog im hellen Design/E-Ink | UI-Sweep d12 (d12-rk-*) |
 | 2026-11-30 | 1.069.0 · alle Oberflächen | „Update wird eingespielt“ erst, wenn `/assets/version.json` antwortet; Host weg → sofort „Server nicht erreichbar“ (RookHub) bzw. normaler Ladefehler; Wartezeit 2 statt 5 min, danach „nicht erreichbar“ (5.10) | Bei echtem Ausfall (VPN/DNS) stand bis zu 5 min fälschlich die Update-Meldung | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.068.0 · Turnierseite | Turnierverlauf: Lichess-Übertragungen als eigene Zeilen (laufende oben mit „LIVE“-Schild + Tönung, fertige nach den gespielten), Zeile → eigene Live-Bretter, `live_tv`-Nebenziel an chess-results-Zeilen desselben Turniers; Seite `/live/lichess/:roundId` mit Rundenwahl (8.2) | WM Gukesh–Sindarov steht nicht auf chess-results, war im Verlauf und auf den Live-Brettern nicht zu sehen | Nutzerwunsch 30.11. |

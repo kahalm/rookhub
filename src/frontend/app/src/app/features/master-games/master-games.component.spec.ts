@@ -73,6 +73,20 @@ describe('MasterGamesComponent (1.038.0)', () => {
     expect(f.componentInstance.openingKey()).toBe('ruyLopez');
   });
 
+  // Design-Check d12: Jahrespaar und Sortierung bekommen je zwei Rasterspalten (Karma-Fenster ≥ 600 px).
+  it('d12: Jahresfelder und Sortierung nicht auf eine 180-px-Zelle gequetscht', async () => {
+    const f = await create(true);
+    http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([]));
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    const year = el.querySelector('.years mat-form-field') as HTMLElement;
+    const sort = el.querySelector('mat-form-field.sort') as HTMLElement;
+    const cell = (el.querySelector('.filters > mat-form-field:not(.wide):not(.sort)') as HTMLElement).getBoundingClientRect().width;
+    expect(window.innerWidth).toBeGreaterThanOrEqual(600);
+    expect(year.getBoundingClientRect().width).toBeGreaterThanOrEqual(150);
+    expect(sort.getBoundingClientRect().width).toBeGreaterThan(cell * 1.5);
+  });
+
   it('Getipptes wartet auf die Pause, ein neuer Filter geht auf Seite 1', fakeAsync(() => {
     void configure(true, { page: '3' });
     tick();

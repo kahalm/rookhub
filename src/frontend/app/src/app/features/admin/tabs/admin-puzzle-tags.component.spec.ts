@@ -21,4 +21,16 @@ describe('AdminPuzzleTagsComponent', () => {
     const fixture = TestBed.createComponent(AdminPuzzleTagsComponent);
     expect(fixture.componentInstance).toBeTruthy();
   });
+
+  it('d12: ein kurzer Satz, die Erklärung hinter dem ?', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AdminPuzzleTagsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AdminPuzzleTagsComponent);
+    fixture.detectChanges();
+    const p = (fixture.nativeElement as HTMLElement).querySelector('mat-card-content p') as HTMLElement;
+    expect(p.querySelector('app-help-hint')).not.toBeNull();
+  });
 });

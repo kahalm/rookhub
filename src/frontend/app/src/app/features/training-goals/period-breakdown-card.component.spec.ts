@@ -37,7 +37,10 @@ describe('PeriodBreakdownCardComponent', () => {
     // 'all' has no paging.
     expect(c.canPrev).toBeFalse();
     expect(c.canNext).toBeFalse();
-    expect(c.periodLabel).toBe('trainingGoals.period.all');
+    // d12: „Gesamt“ nennt den tatsächlichen Zeitraum ab dem ersten Tag, nicht das Wort des Umschalters.
+    expect(c.periodLabel).not.toBe('trainingGoals.period.all');
+    expect(c.periodLabel).toContain('Jan 1, 2000');
+    expect(c.periodLabel).toContain('–');
   });
 
   it('setPeriod switches the period and recomputes (day → prev enabled, past history)', () => {
@@ -56,5 +59,20 @@ describe('PeriodBreakdownCardComponent', () => {
     const before = c.anchor;
     c.navPeriod(-1);
     expect(c.anchor).not.toBe(before);
+  });
+
+  it('d12: Zeitraum „Gesamt“ ohne Daten → kein .pb-label', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideTranslateService } = await import('@ngx-translate/core');
+    const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
+    TestBed.configureTestingModule({ imports: [PeriodBreakdownCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideNoopAnimations()] });
+    const fixture = TestBed.createComponent(PeriodBreakdownCardComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.pb-label')).toBeNull();
+    fixture.componentInstance.series = [day('2000-01-01')];
+    fixture.componentInstance.ngOnChanges();
+    fixture.detectChanges();
+    expect(el.querySelector('.pb-nav.pb-all .pb-label')?.textContent).toContain('2000');
   });
 });

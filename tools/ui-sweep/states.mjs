@@ -250,7 +250,8 @@ export const STATES = [
       { waitFor: '.rd-panel app-ebook-board' }, { clickIf: '.rd-panel .eb-modes .eb-mode:not(.eb-mode--on):has(mat-icon:text-is("replay"))' }],
     expect: '.rd-panel .eb-game-moves .eb-gm--on' },
   // Brett-Modus „Baum“ (0.881.0): seed.mjs legt für dasselbe Buch einen kleinen Eröffnungsbaum an (Prod hat keinen). Die
-  // Diagrammstellung steht nicht darin → Hinweis „nicht im Buchbaum“, Start an der Grundstellung; zwei Schritte ▶ vor.
+  // Diagrammstellung steht nicht darin → Start an der Grundstellung; zwei Schritte ▶ vor (der Hinweis „nicht im Buchbaum“
+  // gilt nur für den Einstieg und verschwindet seit d12 mit dem ersten Schritt).
   { of: 'rookhub__ebooks-partien', name: 'baum',
     steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=0' },
       { waitFor: '.rd-panel app-ebook-board' }, { click: '.rd-panel .eb-modes .eb-mode:has(mat-icon:text-is("park"))' },

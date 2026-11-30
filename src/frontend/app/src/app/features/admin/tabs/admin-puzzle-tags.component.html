@@ -2,7 +2,8 @@
   <h2>{{ 'admin.puzzles.title' | translate }}</h2>
   <mat-card>
     <mat-card-content>
-      <p>{{ 'admin.puzzles.backfillHint' | translate }}</p>
+      <!-- d12-rk-admin-puzzles-jargon-text: ein Satz ohne Tabellennamen, der Rest hinter dem ?. -->
+      <p>{{ 'admin.puzzles.backfillHint' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.puzzles.backfillHelp' | translate" /></span></p>
       <button mat-flat-button color="primary" (click)="backfillPuzzleTags()" [disabled]="puzzleTagsBackfilling">
         <mat-icon>sync</mat-icon>
         {{ (puzzleTagsBackfilling ? 'admin.puzzles.backfillRunning' : 'admin.puzzles.backfillBtn') | translate }}

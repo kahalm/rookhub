@@ -101,6 +101,8 @@ export class EbookBoardTree {
     if (!t || node < 0 || node >= t.fen.length || (node > 0 && t.parent[node] < 0)) return;
     this.offFen.set(null);
     this.cursor.set(node);
+    // d12: „Stellung nicht im Buchbaum“ gilt nur für den Einstieg — wer im Baum weitergeht, steht wieder darin.
+    this.notInTree.set(false);
   }
 
   /** Brettzug: steht er im Buch, geht es dorthin (true); sonst steht seine Stellung als „nicht im Buch“ da (false) — der

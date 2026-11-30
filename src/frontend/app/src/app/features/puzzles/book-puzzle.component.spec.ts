@@ -2609,8 +2609,15 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
   it('noch auf Gewinn: Text und Knopf „Zurück zur Lösung“, der Knopf ruft returnToLine', () => {
     const { el, c } = render(true);
     expect(el.querySelector('.hint-list')?.textContent).toContain('puzzles.offPath.stillWinning');
+    // d12: Zustandsmeldung ohne Listennummer
+    const list = el.querySelector('.hint-list') as HTMLElement;
+    expect(list.classList).toContain('hint-list--note');
+    expect(getComputedStyle(list).listStyleType).toBe('none');
     const btn = el.querySelector('[data-testid="back-to-line"]') as HTMLButtonElement | null;
     expect(btn).not.toBeNull();
+    // d12: der Knopf unter dem Brett gehört zur Brett-Fassung (ab 900 px ausgeblendet), nicht doppelt sichtbar
+    const board = Array.from(el.querySelectorAll('[data-testid="back-to-line"]')).filter(b => b.closest('.hint-list--board'));
+    expect(board.length).toBeLessThanOrEqual(1);
     expect(btn!.textContent).toContain('puzzles.offPath.backToLine');
     spyOn(c, 'returnToLine');
     btn!.click();
@@ -2638,6 +2645,7 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
   it('nicht mehr auf Gewinn: die bisherigen Off-Path-Tipps, kein Knopf', () => {
     const { el } = render(false);
     expect(el.querySelector('.hint-list')?.textContent).toContain('puzzles.offPath.h1');
+    expect(el.querySelector('.hint-list')!.classList).not.toContain('hint-list--note');
     expect(el.querySelector('[data-testid="back-to-line"]')).toBeNull();
   });
 });

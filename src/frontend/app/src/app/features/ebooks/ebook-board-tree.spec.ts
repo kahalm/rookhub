@@ -67,4 +67,15 @@ describe('EbookBoardTree — großer Baum (1.059.1)', () => {
     expect(EbookBoardTree.cache?.ebookId).toBe(2);
     expect(a.tree()!.size).toBe(2);
   });
+
+  it('d12: nach dem Einstieg „nicht im Buchbaum“ setzt ein Schritt im Baum den Hinweis zurück', () => {
+    const small: EbookTreeWire = [[0, 'e4'], [1, 'e5']];
+    const a = new EbookBoardTree({ fetch: () => of(small), changed: () => undefined });
+    const off = new Chess(); off.move('d4');
+    a.load(3, () => off.fen(), () => undefined);
+    expect(a.state()).toBe('ready');
+    expect(a.notInTree()).toBeTrue();
+    a.go(1);
+    expect(a.notInTree()).toBeFalse();
+  });
 });

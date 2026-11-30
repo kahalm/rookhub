@@ -113,8 +113,10 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
                     <mat-icon>{{ badgeIcon(run) }}</mat-icon>
                   </span>
                   <span class="run-main">
-                    <span class="run-title">
-                      {{ run.title || run.name }}
+                    <!-- d12-rk-ci-live-abzeichen-abgeschnitten: das „live“-Abzeichen steht NEBEN dem gekürzten Titel und
+                         erklärt so immer die gelbe Zeile (vorher fiel es hinter die Ellipse). -->
+                    <span class="run-head">
+                      <span class="run-title">{{ run.title || run.name }}</span>
                       @for (tag of liveTags(run, repo); track tag) {
                         <span class="run-live-tag" [matTooltip]="liveTooltip(tag) | translate">
                           <mat-icon>fiber_manual_record</mat-icon>{{ liveLabel(tag) | translate }}
@@ -180,7 +182,9 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
     .run-badge.run { background: #1565c0; }
     .run-badge.neutral { background: #757575; }
     .run-main { display: flex; flex-direction: column; min-width: 0; }
-    .run-title { font-size: 0.86rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .run-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .run-title { flex: 0 1 auto; min-width: 0; font-size: 0.86rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .run-head .run-live-tag { flex-shrink: 0; margin-left: 0; }
     .run-meta { font-size: 0.74rem; color: color-mix(in srgb, currentColor 55%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .run-ref { font-family: monospace; }
     .run-ref.is-tag { color: #6a1b9a; font-weight: 600; }

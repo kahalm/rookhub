@@ -259,3 +259,33 @@ describe('AdminGithubActionsComponent unter einem OnPush-Elternteil', () => {
     discardPeriodicTasks();
   }));
 });
+
+/** Design-Check d12 (d12-rk-ci-live-abzeichen-abgeschnitten): bei langem Titel bleibt das „live“-Abzeichen sichtbar. */
+describe('AdminGithubActionsComponent live-Abzeichen', () => {
+  it('steht neben, nicht in dem gekürzten Titel', fakeAsync(() => {
+    TestBed.configureTestingModule({
+      imports: [OnPushHostComponent],
+      providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(OnPushHostComponent);
+    (fixture.nativeElement as HTMLElement).style.display = 'block';
+    (fixture.nativeElement as HTMLElement).style.width = '500px';
+    const httpMock = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    tick(0);
+    httpMock.match('/build-info.json').forEach(r => r.flush(null));
+    const long = 'feat(irgendwas): ein sehr langer Commit-Titel, der die Spalte sicher sprengt und gekürzt werden muss (1.000.0)';
+    httpMock.expectOne('/api/admin/ci/runs').flush({
+      configured: true, fetchedAt: '',
+      repos: [{ repo: 'chessresults_crawler', error: null, runningSha: 'abc', runs: [makeRun({ title: long, headSha: 'abc' })] }],
+    });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const tag = el.querySelector('.run-live-tag') as HTMLElement;
+    expect(tag).not.toBeNull();
+    expect(tag.closest('.run-title')).toBeNull();
+    const head = el.querySelector('.run-head') as HTMLElement;
+    expect(tag.getBoundingClientRect().right).toBeLessThanOrEqual(head.getBoundingClientRect().right + 1);
+    discardPeriodicTasks();
+  }));
+});

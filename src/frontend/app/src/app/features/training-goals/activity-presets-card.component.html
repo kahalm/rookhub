@@ -1,7 +1,10 @@
 <mat-card id="presets">
   <mat-card-header>
-    <mat-card-title>{{ 'trainingGoals.presets.title' | translate }}</mat-card-title>
-    <mat-card-subtitle>{{ 'trainingGoals.presets.subtitle' | translate }}</mat-card-subtitle>
+    <!-- d12-rk-vorlagen-hinweis-fett: Erklärung leise hinter dem ?, wie bei „Manuelle Aktivitäten“. -->
+    <mat-card-title>
+      {{ 'trainingGoals.presets.title' | translate }}
+      <app-help-hint [text]="'trainingGoals.presets.subtitle' | translate" />
+    </mat-card-title>
   </mat-card-header>
   <mat-card-content>
     <div class="preset-form">

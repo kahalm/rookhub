@@ -8,6 +8,7 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { AdminService } from '../../../core/admin.service';
 import { apiErrorText } from '../../../core/api-error';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 
 /**
  * Admin-Tab „Puzzles" (Standard): stößt den einmaligen PuzzleTags-Backfill als Hintergrund-Job an.
@@ -17,7 +18,7 @@ import { apiErrorText } from '../../../core/api-error';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-admin-puzzle-tags',
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatButtonModule, MatIconModule, TranslatePipe],
+  imports: [CommonModule, MatCardModule, MatButtonModule, MatIconModule, TranslatePipe, HelpHintComponent],
   templateUrl: './admin-puzzle-tags.component.html',
   styles: ['.tab-content { padding: 16px 0; }'],
 })

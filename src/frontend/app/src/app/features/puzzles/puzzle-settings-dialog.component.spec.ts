@@ -88,6 +88,14 @@ describe('PuzzleSettingsDialogComponent', () => {
       expect(depthRow.querySelector('.psd-sublabel')!.textContent).toContain('puzzles.settings.stockfishDepthHint');
     });
 
+    it('d12: „Optik je Puzzle“ erklärt sich bei Zufällig/Verrückt in einer Unterzeile, bei Fest nicht', () => {
+      const fixed = render().el;
+      expect(fixed.querySelector('.psd-mode-hint')).toBeNull();
+      TestBed.resetTestingModule();
+      const random = render({ themeMode: 'random' }).el;
+      expect(random.querySelector('.psd-mode-hint')!.textContent).toContain('puzzles.settings.modeHint');
+    });
+
     it('Inhalt trägt den Weiterscroll-Schatten (d7-rk-einstellungen-dialog-scroll-ohne-hinweis)', () => {
       const { el } = render();
       const content = el.querySelector<HTMLElement>('mat-dialog-content')!;

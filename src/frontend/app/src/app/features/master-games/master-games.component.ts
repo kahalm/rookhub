@@ -112,7 +112,7 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
           <input matInput name="eco" maxlength="15" [ngModel]="query().eco" (ngModelChange)="set({ eco: $event }, true)"
                  [placeholder]="'masterGames.ecoHint' | translate">
         </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sort">
           <mat-label>{{ 'masterGames.sort' | translate }}</mat-label>
           <mat-select name="sort" [ngModel]="query().sort ?? 'best'" (ngModelChange)="set({ sort: $event })">
             <mat-option value="best">{{ 'masterGames.sortBest' | translate }}</mat-option>
@@ -179,6 +179,14 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
     .filters .wide { grid-column: 1 / -1; }
     .years { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
     .years mat-form-field { min-width: 0; }
+    /* d12: das Jahrespaar bekommt zwei Rasterspalten, sobald das Raster zweispaltig ist („Year from“ nicht mehr
+       „Year fr…“); die Sortierung ebenso ab 600 px („Am besten kommentiert“ statt „Am besten komm…“). */
+    @media (min-width: 430px) {
+      .filters .years { grid-column: span 2; }
+    }
+    @media (min-width: 600px) {
+      .filters .sort { grid-column: span 2; }
+    }
     .login-note { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px;
       color: var(--mat-sys-on-surface-variant); font-size: .9rem; }
     .count, .ignored, .capped { margin: 8px 0; font-size: .875rem; color: var(--mat-sys-on-surface-variant); }

@@ -46,4 +46,27 @@ describe('ActivityPresetsCardComponent', () => {
     expect(snackbar.info).toHaveBeenCalledWith('Label too long.', jasmine.anything());
     expect(c.savingPreset).toBeFalse();
   });
+
+  it('d12: Erklärsatz hinter dem ? statt als fetter Untertitel', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideTranslateService } = await import('@ngx-translate/core');
+    const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
+    const { TrainingGoalService } = await import('./training-goals.service');
+    const { SnackbarService } = await import('../../core/snackbar.service');
+    const { ConfirmService } = await import('../../shared/confirm-dialog/confirm-dialog.component');
+    TestBed.configureTestingModule({
+      imports: [ActivityPresetsCardComponent],
+      providers: [
+        provideTranslateService({ fallbackLang: 'en' }), provideNoopAnimations(),
+        { provide: TrainingGoalService, useValue: { listPresets: () => of([]) } },
+        { provide: SnackbarService, useValue: { info: () => {} } },
+        { provide: ConfirmService, useValue: {} },
+      ],
+    });
+    const fixture = TestBed.createComponent(ActivityPresetsCardComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('mat-card-subtitle')).toBeNull();
+    expect(el.querySelector('mat-card-title app-help-hint')).not.toBeNull();
+  });
 });

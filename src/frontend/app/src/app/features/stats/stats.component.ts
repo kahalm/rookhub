@@ -19,6 +19,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { LatestRequest } from '../../shared/latest-request.util';
 import { PctPipe } from '../../shared/format/pct';
 import { PuzzleThemePipe } from '../puzzles/puzzle-theme.pipe';
+import { heatmapWeeksFor } from '../../shared/heatmap.util';
 
 export interface Curve { poly: string; path: string; minElo: number; maxElo: number; w: number; h: number; first: string; last: string; }
 export interface HeatCell { date: string; count: number; level: number; }   // level -1 = Zukunft (leer)
@@ -70,15 +71,8 @@ export function heatLevel(count: number): number {
   return 4;
 }
 
-/** UI-Sweep 2026-10-11 (d2-rk-stats-heatmap): ab Laptop-Breite ein ganzes Jahr (53 Wochen, ~800 px; der Server
- *  liefert 365 Tage), darunter ein halbes Jahr — am Handy scrollt das Raster ohnehin nach rechts. */
-export function heatmapWeeksFor(viewportWidth: number): number {
-  if (viewportWidth >= 1024) return 53;
-  // d3-rk-stats-aktivitaet-raster-halbleer: am Tablet (600–1023 px) so viele Wochen, wie in die Karte passen
-  // (12-px-Zelle + 3 px Lücke = 15 px je Woche; 72 px = Seiten- und Kartenpolster) — 820 px → 49 statt fest 27.
-  if (viewportWidth >= 600) return Math.min(53, Math.floor((viewportWidth - 72) / 15));
-  return 27;
-}
+// heatmapWeeksFor liegt seit d12 in shared/heatmap.util (geteilt mit dem Ziele-Tracker); hier re-exportiert.
+export { heatmapWeeksFor };
 
 /** Baut ein Wochen-Raster (Spalten = Wochen Mo–So) für die Aktivitäts-Heatmap (rein, testbar). */
 export function buildHeatmap(activity: ActivityDay[], today: Date, weeks = 27): HeatCell[][] {

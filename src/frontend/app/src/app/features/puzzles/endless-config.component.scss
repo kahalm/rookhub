@@ -118,6 +118,15 @@
 .timed-choice, .timed-increment { flex-wrap: wrap; max-width: 100%; }
 .timed-choice .mat-button-toggle, .timed-increment .mat-button-toggle { min-height: 44px; }
 .timed-minutes { width: min(100%, 220px); }
+/* d12-rk-endless-zeitbonus-segment-umbruch-en: am Handy bricht „Aus · +2 s · +5 s · +10 s · Eigene“ nicht mehr um —
+   ohne Auswahl-Häkchen (die Füllung zeigt die Wahl) und mit 8 px statt 12 px Polster passt die Gruppe in eine Zeile. */
+@media (max-width: 480px) {
+  .timed-increment { flex-wrap: nowrap; }
+  .timed-choice ::ng-deep .mat-button-toggle-label-content,
+  .timed-increment ::ng-deep .mat-button-toggle-label-content { padding: 0 8px; }
+}
+/* d12: Angaben des unbeendeten Laufs einzeln unumbrechbar, getrennt per .rh-dots. */
+.resume-parts > span { white-space: nowrap; }
 .timed-sub-label { font-size: 0.85em; color: var(--mat-sys-on-surface-variant); }
 .timed-rules { margin: 0; font-size: 0.85em; color: var(--mat-sys-on-surface-variant); }
 .timed-best { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; font-size: 0.9em; }

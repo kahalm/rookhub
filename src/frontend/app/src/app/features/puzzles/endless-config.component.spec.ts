@@ -236,4 +236,22 @@ describe('EndlessConfigComponent', () => {
       expect(c.resumeTimeLeft({ level: 1, solved: 1, lives: 2, maxRatingReached: 900 })).toBeNull();
     });
   });
+
+  describe('Design-Check d12', () => {
+    it('unbeendeter Lauf: Angaben als .rh-dots-Teile statt eines Satzes mit festen „·“', () => {
+      const { fixture, el } = create();
+      fixture.componentRef.setInput('activeGameState', { level: 0, solved: 0, lives: 3, maxRatingReached: 700 });
+      fixture.detectChanges();
+      const parts = el.querySelector('.resume-info .rh-dots.resume-parts') as HTMLElement;
+      expect(parts).not.toBeNull();
+      expect(parts.children.length).toBe(4);
+      expect(parts.textContent).not.toContain('·');
+    });
+
+    it('Zeitwahl und Gutschrift ohne Auswahl-Häkchen (Gruppe passt am Handy in eine Zeile)', () => {
+      const { el } = create({ timed: true, timeLimitSeconds: 180 }, true);
+      expect(el.querySelector('.timed-increment .mat-pseudo-checkbox')).toBeNull();
+      expect(el.querySelector('.timed-choice .mat-pseudo-checkbox')).toBeNull();
+    });
+  });
 });

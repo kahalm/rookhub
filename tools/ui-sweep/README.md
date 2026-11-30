@@ -12,6 +12,7 @@ cd tools/ui-sweep
 ./sweep.sh --theme light --lang en --viewport tablet   # Zusatzachsen: Design, Sprache, Tablet-Breite
 ./sweep.sh --area clubhub --auth trainer,empty         # Sonderkonten: ClubHub-Trainer, leeres Konto
 ./sweep.sh --local --app rookhub              # den lokalen Build (dist/) gegen die Dev-API — vor dem Deploy ansehen
+UI_SWEEP_PORT=18400 ./sweep.sh --local …        # zweiter --local-Lauf parallel (Vorgabe-Port 18300 belegt)
 ./sweep.sh --fast --viewport mobile,tablet,laptop,wide # jede Seite einmal laden, Breiten durch Umstellen (schneller, ohne Touch)
 ./sweep.sh --compare 20261010_2215_stufe1     # gegen einen bestimmten Lauf vergleichen (Vorgabe: der vorige)
 ./sweep.sh --no-strips                        # ohne „Gescrollt"-Streifen (schneller; Falz-Messung + Erster Blick bleiben)

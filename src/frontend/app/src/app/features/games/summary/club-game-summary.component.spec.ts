@@ -235,6 +235,18 @@ describe('ClubGameSummaryComponent — verschmolzener Abschnitt „Die Partie“
     expect(el.querySelectorAll('.game-moves button.gm').length).toBe(6);
     expect(Array.from(el.querySelectorAll('h2')).map(h => h.textContent)).toEqual(['Zusammenfassung', 'games.summary.theGame', 'Fazit']);
   });
+
+  it('d12: Abschnitt „Die Partie“ erzählt nur wenige Züge → Zugliste ohne eigene Überschrift darunter, genau ein „Die Partie“', () => {
+    const partial = ['# A – B', '', '## Zusammenfassung', '', 'Kurz.', '', '## Die Partie', '', 'Es begann mit 1.e4 und endete remis.', '', '## Fazit', '', 'x'].join('\n');
+    const el = render(partial).nativeElement as HTMLElement;
+    const h2 = Array.from(el.querySelectorAll('h2')).map(h => h.textContent!.trim());
+    expect(h2).toEqual(['Zusammenfassung', 'Die Partie', 'Fazit']);
+    const moves = el.querySelector('.game-moves') as HTMLElement;
+    expect(moves.querySelector('h2')).toBeNull();
+    expect(moves.querySelectorAll('button.gm').length).toBe(6);
+    // direkt unter der Überschrift des Textes, vor dessen Absatz
+    expect(moves.previousElementSibling?.textContent?.trim()).toBe('Die Partie');
+  });
 });
 
 /** UI-Sweep 2026-11-10 (d10): Sperrkarte bei 403, Kartenpolster und Leerzustand mit Anfordern als Hauptknopf. */

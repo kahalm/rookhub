@@ -1,9 +1,12 @@
-import { Component, OnInit, DestroyRef, inject, ChangeDetectionStrategy, computed, signal } from '@angular/core';
+import {
+  Component, OnInit, DestroyRef, inject, ChangeDetectionStrategy, computed, signal, viewChild, effect, ElementRef,
+  afterNextRender, Injector,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTabsModule } from '@angular/material/tabs';
+import { MatTabGroup, MatTabsModule } from '@angular/material/tabs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AdminService } from '../../core/admin.service';
@@ -23,6 +26,7 @@ import { AdminUsersTabComponent } from './tabs/admin-users-tab.component';
 import { AdminBooksTabComponent } from './tabs/admin-books-tab.component';
 import { AdminGroupsTabComponent } from './tabs/admin-groups-tab.component';
 import { AdminGroupsStore } from './admin-groups.store';
+import { keepActiveTabInView } from '../../shared/tabs/scroll-active-tab';
 import { adminTabIndex, AdminTabKey, visibleAdminTabs } from './admin-tabs';
 
 /**
@@ -59,6 +63,28 @@ export class AdminComponent implements OnInit {
 
   /** Kibana-URL aus dem Server-Env (leer = nicht konfiguriert → Link wird nicht angezeigt). */
   readonly kibanaUrl = signal('');
+
+  private readonly tabGroup = viewChild(MatTabGroup);
+  private readonly tabGroupEl = viewChild(MatTabGroup, { read: ElementRef });
+  private readonly injector = inject(Injector);
+  private stopTabWatch: (() => void) | null = null;
+
+  constructor() {
+    // Design-Check d12: per ?tab= geöffnet stand der aktive Reiter angeschnitten am Rand der blätternden Leiste —
+    // Material rückt ihn nur beim Index-WECHSEL ein, nicht nachdem Reiter/Beschriftungen noch gewachsen sind.
+    effect(() => {
+      const group = this.tabGroup();
+      const el = this.tabGroupEl()?.nativeElement as HTMLElement | undefined;
+      this.visibleTabs();
+      this.selectedTabIndex();
+      if (!group || !el) return;
+      afterNextRender(() => {
+        this.stopTabWatch?.();
+        this.stopTabWatch = keepActiveTabInView(group, el);
+      }, { injector: this.injector });
+    });
+    this.destroyRef.onDestroy(() => this.stopTabWatch?.());
+  }
 
   /**
    * Die Tabs, die der Nutzer sieht (F5-005: je Recht, Zuordnung in `admin-tabs.ts`). Nur sie werden gerendert, die

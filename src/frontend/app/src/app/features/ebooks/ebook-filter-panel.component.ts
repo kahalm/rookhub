@@ -53,7 +53,9 @@ export function ebookLanguageLabel(code: string | null | undefined, translate: P
         </div>
       </section>
     }
-    @if (languageOptions().length > 0 || translationOptions().length > 0) {
+    <!-- d12-rk-elo-filter-sprache-verschwindet: die Gruppe bleibt auch bei 0 Treffern stehen — sonst sieht man nicht,
+         dass die Sprachvorgabe mitfiltert, und kann nicht auf „Alle Sprachen“ umstellen. -->
+    @if (showLanguageGroup()) {
       <section class="ebf-group">
         <h3 class="ebf-head" id="ebf-lang">{{ 'ebooks.filter.language' | translate }}</h3>
         <div class="eb-langs" role="group" aria-labelledby="ebf-lang">
@@ -177,19 +179,35 @@ export class EbookFilterPanelComponent {
 
   readonly languageOptions = computed<EbookLanguageOption[]>(() => {
     const lang = this.uiLang();
-    return this.languages().map(f => ({
+    const out = this.languages().map(f => ({
       value: f.language ?? EBOOK_LANGUAGE_UNKNOWN,
       label: ebookLanguageLabel(f.language, this.translate, lang),
       count: f.count,
     }));
+    // d12: eine gewählte Sprache ohne Facette (0 Treffer) bleibt als aktiver Chip mit „0“ stehen — man kann sie abwählen.
+    const chosen = this.language();
+    if (chosen && !out.some(o => o.value === chosen)) {
+      out.push({ value: chosen, label: ebookLanguageLabel(chosen === EBOOK_LANGUAGE_UNKNOWN ? null : chosen, this.translate, lang), count: 0 });
+    }
+    return out;
   });
 
   readonly translationOptions = computed<EbookLanguageOption[]>(() => {
     const lang = this.uiLang();
-    return this.translations().filter(f => !!f.language && f.count > 0).map(f => ({
+    const out = this.translations().filter(f => !!f.language && f.count > 0).map(f => ({
       value: f.language!,
       label: ebookLanguageLabel(f.language, this.translate, lang),
       count: f.count,
     }));
+    const chosen = this.translation();
+    if (chosen && !out.some(o => o.value === chosen)) {
+      out.push({ value: chosen, label: ebookLanguageLabel(chosen, this.translate, lang), count: 0 });
+    }
+    return out;
   });
+
+  /** Sprachgruppe zeigen: mit Facetten, aber auch bei 0 Treffern, solange eine Sprachvorgabe mitfiltert (d12). */
+  readonly showLanguageGroup = computed(() =>
+    this.languageOptions().length > 0 || this.translationOptions().length > 0
+    || this.readable().length > 0 || this.allLanguages());
 }

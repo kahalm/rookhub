@@ -28,6 +28,7 @@ import { BreakRow, breakdownRows } from './breakdown.util';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
+import { heatmapWeeksFor } from '../../shared/heatmap.util';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -310,6 +311,25 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                           </tbody>
                         </table>
                       </div>
+                      <!-- d12-rk-table-clipped-mobile-en: unter 600 px je Tag eine Zeile statt der 7-Spalten-Tabelle (DESIGN 5.3). -->
+                      <ul class="history-cards">
+                        @for (d of historyDays; track d.date) {
+                          <li class="hc">
+                            <div class="hc-head">
+                              <span class="td-date">{{ d.date }}</span>
+                              <span class="strong">{{ durValue(d.totalSeconds) }} <span class="unit">{{ durUnit(d.totalSeconds) | translate }}</span></span>
+                            </div>
+                            <div class="hc-parts">
+                              @for (part of historyParts(d); track part.key) {
+                                <span class="hc-part">{{ part.key | translate }} {{ durValue(part.seconds) }} <span class="unit">{{ durUnit(part.seconds) | translate }}</span></span>
+                              }
+                              @if (d.playGames > 0) {
+                                <span class="hc-part">{{ 'trainingGoals.cat.play' | translate }} {{ d.playGames }} <span class="unit">{{ 'trainingGoals.games' | translate }}</span></span>
+                              }
+                            </div>
+                          </li>
+                        }
+                      </ul>
                     </mat-card-content>
                   </mat-card>
                 }
@@ -407,6 +427,10 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .heatmap { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
     .hm-col { display: flex; flex-direction: column; gap: 3px; }
     .hm-cell { width: 12px; height: 12px; border-radius: 2px; background: color-mix(in srgb, currentColor 10%, transparent); }
+    /* d12: ab Laptop 53 Wochen; 14-px-Zellen füllen die 1000-px-Seite (53 × 17 px ≈ 900 px), ohne zu scrollen. */
+    @media (min-width: 1024px) {
+      .hm-cell { width: 14px; height: 14px; }
+    }
     .hm-cell.gl-1 { background: transparent; }
     .hm-cell.gl0 { background: color-mix(in srgb, currentColor 10%, transparent); }
     .hm-cell.gl2 { background: #fdd835; }
@@ -431,6 +455,17 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     table.history td { font-variant-numeric: tabular-nums; }
     table.history td.strong { font-weight: 600; }
     table.history .unit { color: color-mix(in srgb, currentColor 50%, transparent); font-size: .8em; }
+    .history-cards { display: none; list-style: none; margin: 0; padding: 0; }
+    .hc { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
+    .hc-head { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+    .hc-head .strong { font-weight: 600; }
+    .hc-parts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: .85rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .hc-part { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .history-cards .unit { color: color-mix(in srgb, currentColor 50%, transparent); font-size: .8em; }
+    @media (max-width: 599.98px) {
+      .history-wrap { display: none; }
+      .history-cards { display: block; }
+    }
   `]
 })
 export class TrainingGoalsComponent implements OnInit {
@@ -493,6 +528,17 @@ export class TrainingGoalsComponent implements OnInit {
   }
 
   /** Gestufte Dauer-Anzeige: Zahlteil (Min < 2 h, Std < 48 h, sonst Tage). */
+  /** Quellen eines Tages mit Zeit > 0 für die Handy-Kartenliste (d12). */
+  historyParts(d: TrackerDay): { key: string; seconds: number }[] {
+    const b = d.bySource;
+    return ([
+      ['trainingGoals.source.randomPuzzle', b.randomPuzzleSeconds],
+      ['trainingGoals.source.courseBook', b.courseBookSeconds],
+      ['trainingGoals.source.chessable', b.chessableSeconds],
+      ['trainingGoals.source.woodpecker', b.woodpeckerSeconds],
+    ] as [string, number][]).filter(([, sec]) => sec > 0).map(([key, seconds]) => ({ key, seconds }));
+  }
+
   durValue(seconds: number): string {
     return formatDuration(seconds, this.translate.currentLang()).value;
   }
@@ -506,10 +552,12 @@ export class TrainingGoalsComponent implements OnInit {
   reload(): void {
     this.loading = true;
     this.loadError = false;
+    // Design-Check d12 (d12-rk-ziele-tracker-raster-schmal): so viele Wochen, wie in die Karte passen — wie /stats.
+    const weeks = heatmapWeeksFor(window.innerWidth);
     forkJoin({
       goal: this.service.getGoal(),
       today: this.service.getToday(),
-      tracker: this.service.getTracker(),
+      tracker: this.service.getTracker(weeks),
       series: this.service.getDailySeries(),
       manual: this.service.listManual(),
     }).subscribe({
@@ -519,7 +567,7 @@ export class TrainingGoalsComponent implements OnInit {
         this.todaySourceRows = this.sourceRows(today.bySource);
         this.todayThemeRows = this.themeRows(today.byTheme);
         this.series = series.days;
-        this.tracker = tracker.days.length ? buildGoalTracker(tracker.days, new Date()) : [];
+        this.tracker = tracker.days.length ? buildGoalTracker(tracker.days, new Date(), weeks) : [];
         this.historyDays = orderHistory(tracker.days); // neueste zuerst
         this.manualList = manual;
         this.loading = false;

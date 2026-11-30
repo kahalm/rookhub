@@ -16,8 +16,14 @@
         <div class="resume-banner">
           <div class="resume-info">
             <mat-icon>pause_circle</mat-icon>
-            <span>{{ 'endless.config.unfinishedRun' | translate:{ level: game.level + 1, solved: game.solved, lives: game.lives, max: game.maxRatingReached } }}
-              @if (resumeTimeLeft(game); as left) { · {{ 'endless.timed.resumeLeft' | translate:{ time: left } }} }</span>
+            <!-- d12-rk-endless-resume-dangling-separator: Angaben als .rh-dots — der Trennpunkt steht nie am Zeilenanfang. -->
+            <span class="rh-dots resume-parts">
+              <span>{{ 'endless.config.unfinishedRunTitle' | translate }} {{ 'endless.config.runLevel' | translate:{ level: game.level + 1 } }}</span>
+              <span>{{ 'endless.config.runSolved' | translate:{ solved: game.solved } }}</span>
+              <span>{{ 'endless.config.runLives' | translate:{ lives: game.lives } }}</span>
+              <span>{{ 'endless.config.runBest' | translate:{ max: game.maxRatingReached } }}</span>
+              @if (resumeTimeLeft(game); as left) { <span>{{ 'endless.timed.resumeLeft' | translate:{ time: left } }}</span> }
+            </span>
           </div>
           <div class="resume-actions">
             <button mat-flat-button color="primary" class="start-btn" (click)="resume.emit()">
@@ -46,7 +52,7 @@
           {{ 'endless.timed.toggle' | translate }}
         </mat-slide-toggle>
         @if (config().timed) {
-          <mat-button-toggle-group class="timed-choice" [value]="timeChoice" (change)="onTimeChoice($event.value)"
+          <mat-button-toggle-group class="timed-choice" [value]="timeChoice" (change)="onTimeChoice($event.value)" hideSingleSelectionIndicator
                                    [attr.aria-label]="'endless.timed.timeLabel' | translate">
             @for (sec of timedPresets; track sec) {
               <mat-button-toggle [value]="'' + sec">{{ 'endless.timed.minutes' | translate:{ n: sec / 60 } }}</mat-button-toggle>
@@ -62,7 +68,7 @@
           }
           <!-- Zeitgutschrift je GELÖSTEM Puzzle (1.065.0): wie ein Inkrement im Schach, falsche Puzzles bringen keine Zeit. -->
           <span class="timed-sub-label" id="endless-increment-label">{{ 'endless.timed.incrementLabel' | translate }}</span>
-          <mat-button-toggle-group class="timed-increment" [value]="incrementChoice" (change)="onIncrementChoice($event.value)"
+          <mat-button-toggle-group class="timed-increment" [value]="incrementChoice" (change)="onIncrementChoice($event.value)" hideSingleSelectionIndicator
                                    aria-labelledby="endless-increment-label">
             @for (inc of incrementPresets; track inc) {
               <mat-button-toggle [value]="'' + inc">{{ (inc ? 'endless.timed.incrementSeconds' : 'endless.timed.incrementOff') | translate:{ n: inc } }}</mat-button-toggle>

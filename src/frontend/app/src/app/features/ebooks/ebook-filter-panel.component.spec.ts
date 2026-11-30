@@ -99,6 +99,18 @@ describe('EbookFilterPanelComponent', () => {
     expect([readable.getAttribute('aria-pressed'), all.getAttribute('aria-pressed')]).toEqual(['false', 'false']);
   });
 
+  it('d12: 0 Treffer (keine Sprach-Facetten) → Gruppe bleibt mit „German + English“ / „All languages“; gewählte Sprache als Chip mit 0', async () => {
+    const fixture = await render({ languages: [], readable: ['de', 'en'] });
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.eb-langs [data-scope="readable"]')).not.toBeNull();
+    expect(el.querySelector('.eb-langs [data-scope="all"]')).not.toBeNull();
+    fixture.componentRef.setInput('language', 'ru');
+    fixture.detectChanges();
+    const ru = el.querySelector<HTMLButtonElement>('.eb-langs [data-lang="ru"]')!;
+    expect(ru.getAttribute('aria-pressed')).toBe('true');
+    expect(ru.querySelector('.eb-chip-count')!.textContent!.trim()).toBe('0');
+  });
+
   it('d10-rk-ebook-sprachchips-doppelt-gewaehlt: gewählte Übersetzung = genau ein gedrückter Chip', async () => {
     for (const allLanguages of [false, true]) {
       const fixture = await render({ languages: [{ language: 'fr', count: 1 }], translations: [{ language: 'en', count: 1 }],

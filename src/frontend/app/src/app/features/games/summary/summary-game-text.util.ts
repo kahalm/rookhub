@@ -166,16 +166,15 @@ function segments(flat: GameTextPart[]): GameTextSegment[] {
  * mindestens die Hälfte der Partiezüge — nur dann entfällt die von der Seite eingesetzte Zugliste. Ohne den Abschnitt
  * (alte Zusammenfassungen) kommen die Blöcke unverändert zurück.
  */
-export function mergeGameSection(blocks: SummaryBlock[], positions: ReturnType<typeof positionsOf>): { blocks: SummaryBlock[]; merged: boolean } {
+export function mergeGameSection(blocks: SummaryBlock[], positions: ReturnType<typeof positionsOf>): { blocks: SummaryBlock[]; merged: boolean; hasHeading: boolean } {
   const total = positions.sans.length;
-  const text = (b: SummaryBlock) => b.kind === 'heading' ? b.parts.map(p => p.text).join('').trim() : '';
-  const at = blocks.findIndex(b => b.kind === 'heading' && b.level === 2 && GAME_HEADING.test(text(b)));
-  if (at < 0 || !total) return { blocks, merged: false };
+  const at = gameHeadingIndex(blocks);
+  if (at < 0 || !total) return { blocks, merged: false, hasHeading: at >= 0 };
   let end = at + 1;
   while (end < blocks.length && !(blocks[end].kind === 'heading' && (blocks[end] as { level: number }).level <= 2)) end++;
   const reader = new GameTextReader(positions);
   const section = blocks.slice(at + 1, end).map((b): SummaryBlock => b.kind === 'paragraph' ? { kind: 'gameText', segments: reader.paragraph(b.parts) } : b);
-  if (reader.plies.size < total * MIN_COVERAGE) return { blocks, merged: false };
+  if (reader.plies.size < total * MIN_COVERAGE) return { blocks, merged: false, hasHeading: true };
   // Ergebnis hinter den letzten Partiezug; steht der nicht im Text, zeigt die Seite keins (die Kopfzeile nennt es ohnehin).
   const texts = section.filter((b): b is SummaryBlock & { kind: 'gameText' } => b.kind === 'gameText');
   let placed = false;
@@ -183,5 +182,11 @@ export function mergeGameSection(blocks: SummaryBlock[], positions: ReturnType<t
     const i = s.variation ? -1 : s.parts.findIndex(p => p.move?.ply === total);
     if (i >= 0 && !placed) { s.parts.splice(i + 1, 0, { text: '', result: true }); placed = true; }
   }
-  return { blocks: [...blocks.slice(0, at + 1), ...section, ...blocks.slice(end)], merged: true };
+  return { blocks: [...blocks.slice(0, at + 1), ...section, ...blocks.slice(end)], merged: true, hasHeading: true };
+}
+
+/** Index der Überschrift „## Die Partie“ (bzw. „Partieverlauf“/„The game“), sonst -1. */
+export function gameHeadingIndex(blocks: SummaryBlock[]): number {
+  const text = (b: SummaryBlock) => b.kind === 'heading' ? b.parts.map(p => p.text).join('').trim() : '';
+  return blocks.findIndex(b => b.kind === 'heading' && b.level === 2 && GAME_HEADING.test(text(b)));
 }

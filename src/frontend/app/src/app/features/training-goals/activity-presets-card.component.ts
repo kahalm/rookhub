@@ -10,6 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import {
   TrainingGoalService, ActivityPreset, ActivityPresetInput, ManualActivityKind,
   ActivityTheme, ACTIVITY_THEMES, TIMER_KINDS,
@@ -27,7 +28,7 @@ import { activityKindIcon } from './activity-timer-tile.component';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatSelectModule, TranslatePipe,
+    MatFormFieldModule, MatInputModule, MatSelectModule, TranslatePipe, HelpHintComponent,
   ],
   templateUrl: './activity-presets-card.component.html',
   styles: [`

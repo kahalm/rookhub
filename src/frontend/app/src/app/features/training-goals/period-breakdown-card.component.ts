@@ -30,6 +30,12 @@ import { formatDuration } from './duration.util';
     .pb-periods { font-size: .8rem; }
     .pb-nav { display: flex; align-items: center; gap: 4px; }
     .pb-label { font-size: .9rem; font-weight: 600; min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
+    .pb-all .pb-label { min-width: 0; font-weight: 500; color: color-mix(in srgb, currentColor 70%, transparent); }
+    /* d12: am Handy stehen Pfeile und Datum bündig mit dem Karteninhalt statt eingerückt unter dem Umschalter. */
+    @media (max-width: 599.98px) {
+      .pb-nav { width: 100%; justify-content: space-between; }
+      .pb-nav.pb-all { justify-content: flex-start; }
+    }
     .pb-empty { margin-top: 14px; }
     .muted { color: color-mix(in srgb, currentColor 55%, transparent); }
     .small { font-size: .85rem; }
@@ -101,9 +107,13 @@ export class PeriodBreakdownCardComponent implements OnChanges {
 
   /** Lesbares Label der aktuellen Periode in der aktiven UI-Sprache. */
   private formatPeriodLabel(start: string, end: string): string {
-    if (this.period === 'all') return this.translate.instant('trainingGoals.period.all');
     const lang = this.translate.currentLang() || this.translate.getFallbackLang() || 'en';
     const fmt = (s: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, opts).format(parseYmd(s));
+    // d12: „Gesamt“ nennt den tatsächlichen Zeitraum (erster Tag mit Daten – heute), nicht noch einmal das Wort des Umschalters.
+    if (this.period === 'all') {
+      const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+      return start === end ? fmt(start, opts) : `${fmt(start, opts)} – ${fmt(end, opts)}`;
+    }
     if (this.period === 'day') return fmt(start, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
     if (this.period === 'week') {
       return `${fmt(start, { day: 'numeric', month: 'short' })} – ${fmt(end, { day: 'numeric', month: 'short', year: 'numeric' })}`;

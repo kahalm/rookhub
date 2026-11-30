@@ -89,7 +89,7 @@ describe('FriendStatsComponent Kartenköpfe', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     const titles = Array.from(el.querySelectorAll('mat-card h2.card-title')).map(h => h.textContent!.trim());
-    expect(titles).toEqual(['friends.stats.overview', 'friends.stats.themes']);
+    expect(titles).toEqual(['friends.stats.vsTitle', 'friends.stats.themes']);
     expect(el.querySelector('mat-card-header')).toBeNull();
   });
 });
@@ -131,7 +131,9 @@ describe('FriendStatsComponent a1 (Spalten, Breitbild)', () => {
     const row = host.querySelector('.themes-card tbody tr') as HTMLElement;
     const [theme, mine, theirs] = Array.from(row.children).map(td => td.getBoundingClientRect().width);
     expect(theme).toBeGreaterThan(mine * 1.5);
-    expect(mine).toBeCloseTo(theirs, 0);
+    // d12: die Freundesspalte darf mit dem Namen wachsen (höchstens 11 rem), nie schmaler als „Du“.
+    expect(theirs).toBeGreaterThanOrEqual(mine - 1);
+    expect(theirs).toBeLessThanOrEqual(11 * 16 + 1);
     expect(mine).toBeLessThanOrEqual(6 * 16 + 1);   // Karma-Fenster 1400 px → 6rem (am Handy 5.5rem)
     expect(getComputedStyle(host.querySelector('td.theme-cell')!).hyphens).toBe('manual');
   });
@@ -148,6 +150,16 @@ describe('FriendStatsComponent a1 (Spalten, Breitbild)', () => {
     const [a, b] = Array.from(host.querySelectorAll('.fs-cards > mat-card')).map(c => c.getBoundingClientRect());
     expect(b.top).toBeGreaterThanOrEqual(a.bottom);
   });
+  it('d12-rk-freundesvergleich-name-gekuerzt: voller Name im Kartenkopf, Freundesspalte am Laptop breiter als „Du“', async () => {
+    const { host } = await render('1000px', 'claude-dev-user');
+    const title = host.querySelector('.compare-card h2.vs-title') as HTMLElement;
+    expect(title).not.toBeNull();
+    const head = host.querySelector('.compare-card th.friend-col') as HTMLElement;
+    const you = host.querySelector('.compare-card th.you-col') as HTMLElement;
+    expect(head.getBoundingClientRect().width).toBeGreaterThan(you.getBoundingClientRect().width);
+    expect(head.scrollWidth).withContext('„claude-dev-user“ passt ungekürzt').toBeLessThanOrEqual(head.clientWidth + 1);
+  });
+
   it('b1-rk-freundesvergleich-kopf-naht: Spaltenkopf einzeilig mit Ellipse + Tooltip, Trennlinie je Zeile', async () => {
     const { host, FriendStatsComponent } = await render('480px', 'claude-dev-user-mit-langem-namen');
     const heads = Array.from(host.querySelectorAll('.compare-card thead th')) as HTMLElement[];

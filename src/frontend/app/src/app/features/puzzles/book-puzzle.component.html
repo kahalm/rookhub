@@ -54,7 +54,8 @@
             @if (shownHints.length) {
               <div class="board-hint-fs" data-fs-only>
                 @for (h of shownHints; track $index) {
-                  <div class="board-hint-fs-line">{{ $index + 1 }}. {{ h }}</div>
+                  <!-- d12: „… noch auf Gewinn“ ist ein Zustand, kein nummerierter Tipp. -->
+                  <div class="board-hint-fs-line">@if (!canReturnToLine) {<span class="hint-no">{{ $index + 1 }}. </span>}{{ h }}</div>
                 }
                 @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
               </div>
@@ -86,7 +87,7 @@
             <!-- d12-rk-zurueck-zur-loesung-doppelt: Liste UND Knopf im selben Behälter, den die Breitenregel umschaltet —
                  sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. -->
             <div class="hint-list--board">
-              <ol class="hint-list">
+              <ol class="hint-list" [class.hint-list--note]="canReturnToLine">
                 @for (h of shownHints; track $index) { <li>{{ h }}</li> }
               </ol>
               @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
@@ -213,7 +214,7 @@
             <!-- d12-rk-zurueck-zur-loesung-doppelt: Liste UND Knopf im selben Behälter, den die Breitenregel umschaltet —
                  sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. -->
             <div class="hint-list--side">
-              <ol class="hint-list">
+              <ol class="hint-list" [class.hint-list--note]="canReturnToLine">
                 @for (h of shownHints; track $index) { <li>{{ h }}</li> }
               </ol>
               @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }

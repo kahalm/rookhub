@@ -103,10 +103,12 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
         <!-- a1-rk-freundesvergleich-breit: ab 2400 px stehen beide Karten nebeneinander (.fs-cards). -->
         <div class="fs-cards">
         <mat-card class="compare-card">
-          <h2 class="card-title">{{ 'friends.stats.overview' | translate }}</h2>
+          <!-- d12-rk-freundesvergleich-name-gekuerzt: der Name steht ausgeschrieben im Kartenkopf (umbrechbar); in der
+               schmalen Wertespalte darf er gekürzt sein. -->
+          <h2 class="card-title vs-title">{{ 'friends.stats.vsTitle' | translate:{ name: friend.displayName || friend.username } }}</h2>
           <table class="compare-table">
             <!-- a1-rk-freundesvergleich-spalte: Zahlenspalten fest schmal, die erste Spalte bekommt den Rest. -->
-            <colgroup><col><col class="num"><col class="num"></colgroup>
+            <colgroup><col><col class="num"><col class="num friend"></colgroup>
             <thead>
               <tr>
                 <th></th>
@@ -130,7 +132,7 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
           <h2 class="card-title">{{ 'friends.stats.themes' | translate }}</h2>
           @if (themeRows.length > 0) {
             <table class="compare-table">
-              <colgroup><col><col class="num"><col class="num"></colgroup>
+              <colgroup><col><col class="num"><col class="num friend"></colgroup>
               <thead>
                 <tr>
                   <th>{{ 'friends.stats.theme' | translate }}</th>
@@ -183,6 +185,9 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
        nur ein einzelnes überlanges Wort darf noch umbrechen. */
     .compare-table td.theme-cell { overflow-wrap: break-word; hyphens: manual; }
     .compare-table col.num { width: 6rem; }
+    /* d12: die Freundesspalte wächst mit dem Namen (am Laptop passt „claude-dev-user“ ganz), am Handy bleibt 6 rem. */
+    .compare-table col.num.friend { width: clamp(6rem, 12ch + 1rem, 11rem); }
+    .vs-title { overflow-wrap: anywhere; }
     /* b1-rk-freundesvergleich-kopf-naht: Trennlinie je Zeile in einer Farbe — je Zelle aus currentColor hatte sie in der
        70-%-Namensspalte einen anderen Ton als in den Wertespalten, an der Spaltengrenze entstand eine Naht (DESIGN 3.1). */
     .compare-table tr { border-bottom: 1px solid var(--mat-sys-outline-variant); }
@@ -198,6 +203,9 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
       .compare-table th, .compare-table td { padding: 0.5rem 0.35rem; }
       .card-title { padding: 0 0.35rem; }
       .compare-table col.num { width: 5.5rem; }
+    }
+    @media (max-width: 599.98px) {
+      .compare-table col.num.friend { width: 6rem; }
     }
   `]
 })
