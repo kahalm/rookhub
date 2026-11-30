@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "게임 열기",
     "alternativeMove": "이것도 좋은 수이지만 메인 라인의 수를 두세요.",
+    "alsoMate": "이것도 체크메이트 – 해결!",
     "hints": {
       "flagTitle": "이 힌트를 부적절로 표시(관리자)"
     },

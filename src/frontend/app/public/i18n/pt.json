@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Abrir a partida",
     "alternativeMove": "Também é um bom lance — mas jogue o lance da linha principal.",
+    "alsoMate": "Também é mate – resolvido!",
     "hints": {
       "flagTitle": "Marcar estas dicas como más (admin)"
     },

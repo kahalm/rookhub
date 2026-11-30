@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Öppna partiet",
     "alternativeMove": "Också ett bra drag — men spela huvudlinjens drag.",
+    "alsoMate": "Också matt – löst!",
     "hints": {
       "flagTitle": "Markera de här ledtrådarna som dåliga (admin)"
     },

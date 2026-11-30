@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Abrir la partida",
     "alternativeMove": "También es una buena jugada, pero juega la de la línea principal.",
+    "alsoMate": "¡También es mate – resuelto!",
     "hints": {
       "flagTitle": "Marcar estas pistas como malas (admin)"
     },

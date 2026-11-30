@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Partij openen",
     "alternativeMove": "Ook een goede zet — maar speel de zet van de hoofdlijn.",
+    "alsoMate": "Ook mat – opgelost!",
     "hints": {
       "flagTitle": "Deze hints als slecht markeren (beheer)"
     },

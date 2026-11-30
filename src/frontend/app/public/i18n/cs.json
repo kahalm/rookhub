@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Otevřít partii",
     "alternativeMove": "Také dobrý tah — ale zahrajte tah hlavní varianty.",
+    "alsoMate": "Také mat – vyřešeno!",
     "hints": {
       "flagTitle": "Označit tyto nápovědy jako špatné (admin)"
     },

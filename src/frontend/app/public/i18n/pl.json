@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Otwórz partię",
     "alternativeMove": "Też dobry ruch — ale zagraj ruch z wariantu głównego.",
+    "alsoMate": "Też mat – rozwiązane!",
     "hints": {
       "flagTitle": "Oznacz te podpowiedzi jako złe (admin)"
     },

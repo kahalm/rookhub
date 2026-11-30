@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "打开对局",
     "alternativeMove": "也是好棋——但请走主变化的着法。",
+    "alsoMate": "同样将杀——已解出！",
     "hints": {
       "flagTitle": "将这些提示标记为不好（管理员）"
     },

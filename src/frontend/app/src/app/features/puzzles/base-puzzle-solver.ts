@@ -301,6 +301,10 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
         this.playMove(expectedUci);
         this.moveIndex++;
         this.advanceAfterCorrectMove();
+      } else if ((verdict === 'alternative' || verdict === 'wrong') && this.matesAfter(event)) {
+        // Ein anderer Zug, der selbst mattsetzt, beendet die Aufgabe erfolgreich (Woodpecker-Meldung 2026-11-30:
+        // 3.h3# statt des Buchzugs 3.f3#) — vor der [%alt]-Prüfung, sonst hieße es „auch gut, spiel aber …“.
+        this.solveByOtherMate(event, userUci, expectedUci, thinkMs);
       } else if (verdict === 'alternative') {
         // Von Chessable geduldeter Alternativzug (softFail → [%alt]): kein Fehler. Kurz zeigen,
         // als Alternative würdigen, dann zurücknehmen und weiter auf den Hauptzug warten.
@@ -374,6 +378,44 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       this.updateBoard();         // schnappt auf die Stellung VOR dem Zug zurück (Hauptzug erwartet)
     }, ALT_HOLD_MS);
   }
+
+  /** Setzt der Zug (vom aktuellen Brett aus) matt? Probe auf einer Kopie, `this.chess` bleibt unangetastet. */
+  private matesAfter(event: { orig: Key; dest: Key; promotion?: string }): boolean {
+    const probe = new Chess(this.chess.fen());
+    return !!tryFreeMove(probe, event.orig, event.dest, event.promotion) && probe.isCheckmate();
+  }
+
+  /** Setzt der erwartete Buchzug matt? */
+  private expectedMates(expectedUci: string): boolean {
+    try {
+      const probe = new Chess(this.chess.fen());
+      applyUci(probe, expectedUci);
+      return probe.isCheckmate();
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Matt mit einem anderen Zug als dem Buchzug (Nutzerwunsch 2026-11-30: „wenn es matt ist auch alternative Züge
+   * zulassen“): kein Fehler, die Aufgabe ist gelöst. Setzt auch der Buchzug matt, ist es gleichwertig — gelöst wie
+   * auf der Linie (`alternative` false, Auto-Weiter wie gewohnt). Spielt das Buch länger, gilt das Matt als eigene
+   * Lösung (`alternative` true, „Originallösung zeigen“) — wie ein Matt abseits der Linie ({@link handleGameOver}).
+   */
+  private solveByOtherMate(event: { orig: Key; dest: Key; promotion?: string }, userUci: string,
+                           expectedUci: string, thinkMs: number): void {
+    const bookMates = this.expectedMates(expectedUci);
+    if (!this.playFreeMove(event.orig, event.dest, event.promotion)) return;
+    this.moveLog.push({ i: this.moveIndex, uci: userUci, exp: expectedUci, ms: thinkMs, ok: true });
+    this.moveIndex++;
+    this.updateBoard();
+    this.onOtherMate(bookMates);
+    this.solvedInternal(!bookMates);
+  }
+
+  /** Hook: der User hat mit einem anderen Zug als dem Buchzug mattgesetzt (gelöst). `bookMates`: der Buchzug war
+   *  ebenfalls Matt. Komponente zeigt einen Hinweis („Auch Matt – gelöst“). */
+  protected onOtherMate(_bookMates: boolean): void { /* von der Komponente überschrieben */ }
 
   /** Hook: der User hat einen geduldeten Alternativzug gespielt. Komponente zeigt einen Hinweis. */
   protected onAlternativeMove(_userUci: string): void { /* von der Komponente überschrieben */ }

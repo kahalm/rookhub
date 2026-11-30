@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Ouvrir la partie",
     "alternativeMove": "Aussi un bon coup — mais jouez le coup de la ligne principale.",
+    "alsoMate": "Mat aussi – résolu !",
     "hints": {
       "flagTitle": "Signaler ces indices comme mauvais (admin)"
     },

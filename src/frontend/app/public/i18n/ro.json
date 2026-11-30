@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Deschide partida",
     "alternativeMove": "Tot o mutare bună — dar joacă mutarea din varianta principală.",
+    "alsoMate": "Tot mat – rezolvat!",
     "hints": {
       "flagTitle": "Marchează aceste indicii ca proaste (admin)"
     },

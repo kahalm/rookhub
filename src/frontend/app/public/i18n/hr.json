@@ -2626,6 +2626,7 @@
   "book": {
     "sourceGame": "Otvori partiju",
     "alternativeMove": "Također dobar potez — ali odigraj potez glavne varijante.",
+    "alsoMate": "Također mat – riješeno!",
     "hints": {
       "flagTitle": "Označi ove savjete kao loše (admin)"
     },

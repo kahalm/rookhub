@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "対局を開く",
     "alternativeMove": "これも好手ですが、本線の手を指してください。",
+    "alsoMate": "これも詰み – 正解！",
     "hints": {
       "flagTitle": "これらのヒントを不適切として報告（管理者）"
     },

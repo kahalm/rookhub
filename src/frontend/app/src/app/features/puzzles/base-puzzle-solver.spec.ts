@@ -20,6 +20,8 @@ class TestSolver extends BasePuzzleSolver<'SOLVED' | 'FAILED'> {
   protected override reviewGoTo(index: number): void { this.reviewIndex = index; }
   protected override refreshEvalIfShown(): void { this.evalRefreshCount++; }
   protected override onAlternativeMove(): void { this.altNoticeCount++; }
+  mateNotices: boolean[] = [];
+  protected override onOtherMate(bookMates: boolean): void { this.mateNotices.push(bookMates); }
   protected override get offPathHints(): string[] {
     const n = this.offPathUserMoveNumber;
     return ['off1', 'off2', n != null ? `wrong-${n}` : 'wrong-any'];
@@ -503,6 +505,82 @@ describe('BasePuzzleSolver geduldeter Alternativzug ([%alt])', () => {
     tick();
     expect(solver.altNoticeCount).toBe(0);
     expect(solver.state).toBe('PLAYING');    // off-path (Stockfish-Fehlerpfad)
+  }));
+});
+
+describe('BasePuzzleSolver anderer Mattzug als der Buchzug (Woodpecker-Meldung 2026-11-30)', () => {
+  // „The Woodpecker Method“: 1.Rd4 Rxd4 2.Re5+ Kg4 3.f3# — 3.h3# ist ebenfalls Matt.
+  const FEN = '8/pr1r3p/6p1/2p1pk2/3b2N1/1P4P1/P2R1PKP/4R3 w - - 0 1';
+  const BOOK = 'd2d4 d7d4 e1e5 f5g4 f2f3';
+
+  /** Bis vor den dritten Zug spielen (Weiß am Zug, Buch erwartet f3#). */
+  function upToMove3(moves = BOOK, alts: Record<number, string[]> = {}): TestSolver {
+    const stockfish = { getBestMove: () => Promise.reject('x') } as unknown as StockfishService;
+    const solver = new TestSolver(stockfish);
+    solver.setupAt(FEN, moves, -1);
+    solver.setAlts(alts);
+    solver.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    solver.onMoveMade({ orig: 'e1' as Key, dest: 'e5' as Key });
+    tick(400);
+    expect(solver.state).toBe('AWAITING_USER_MOVE');
+    expect(solver.moveIdx).toBe(4);
+    return solver;
+  }
+
+  it('3.h3# statt 3.f3#: gelöst, kein Fehler, kein „auch gut, spiel …“', fakeAsync(() => {
+    const solver = upToMove3();
+    solver.onMoveMade({ orig: 'h2' as Key, dest: 'h3' as Key });
+    expect(solver.state).toBe('SOLVED');
+    expect(solver.alternativeSolve).toBeFalse();     // Buchzug ist auch Matt → gleichwertig
+    expect(solver.wrongMoveCount).toBe(0);
+    expect(solver.altNoticeCount).toBe(0);
+    expect(solver.mateNotices).toEqual([true]);
+    expect(new Chess(solver.fen).isCheckmate()).toBeTrue();
+    expect(solver.fen.split(' ')[0]).toBe('8/pr5p/6p1/2p1R3/3r2k1/1P4PP/P4PK1/8');   // Bauer auf h3, f2 steht noch
+    tick(2000);
+    expect(solver.state).toBe('SOLVED');             // kein Alt-Hold, der zurücknimmt
+  }));
+
+  it('auch wenn h3 als geduldete Alternative ([%alt]) gelistet ist: gelöst statt zurückgenommen', fakeAsync(() => {
+    const solver = upToMove3(BOOK, { 4: ['h2h3'] });
+    solver.onMoveMade({ orig: 'h2' as Key, dest: 'h3' as Key });
+    expect(solver.state).toBe('SOLVED');
+    expect(solver.altNoticeCount).toBe(0);
+    expect(solver.wrongMoveCount).toBe(0);
+    tick(2000);
+    expect(solver.state).toBe('SOLVED');
+  }));
+
+  it('Matt, obwohl das Buch länger spielt: gelöst als eigene Lösung', fakeAsync(() => {
+    const solver = upToMove3('d2d4 d7d4 e1e5 f5g4 a2a3 a7a6');
+    solver.onMoveMade({ orig: 'f2' as Key, dest: 'f3' as Key });
+    expect(solver.state).toBe('SOLVED');
+    expect(solver.alternativeSolve).toBeTrue();
+    expect(solver.wrongMoveCount).toBe(0);
+    expect(solver.mateNotices).toEqual([false]);
+  }));
+
+  it('Gegenprobe: ein geduldeter Nicht-Matt-Alternativzug wird wie bisher gezeigt und zurückgenommen', fakeAsync(() => {
+    const solver = upToMove3(BOOK, { 4: ['a2a3'] });
+    const before = solver.fen;
+    solver.onMoveMade({ orig: 'a2' as Key, dest: 'a3' as Key });
+    expect(solver.altNoticeCount).toBe(1);
+    expect(solver.mateNotices).toEqual([]);
+    expect(solver.state).toBe('THINKING');
+    tick(1400);
+    expect(solver.state).toBe('AWAITING_USER_MOVE');
+    expect(solver.fen).toBe(before);
+    expect(solver.wrongMoveCount).toBe(0);
+  }));
+
+  it('Gegenprobe: ein falscher Nicht-Matt-Zug bleibt ein Fehlzug (off-path)', fakeAsync(() => {
+    const solver = upToMove3();
+    solver.onMoveMade({ orig: 'a2' as Key, dest: 'a4' as Key });
+    tick();
+    expect(solver.mateNotices).toEqual([]);
+    expect(solver.wrongMoveCount).toBe(1);
+    expect(solver.state).toBe('PLAYING');
   }));
 });
 

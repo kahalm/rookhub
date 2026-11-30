@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Oyunu aç",
     "alternativeMove": "Bu da iyi bir hamle — ama ana varyantın hamlesini oynayın.",
+    "alsoMate": "Bu da mat – çözüldü!",
     "hints": {
       "flagTitle": "Bu ipuçlarını kötü olarak işaretle (yönetici)"
     },

@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Mở ván cờ",
     "alternativeMove": "Cũng là nước tốt — nhưng hãy đi nước của biến chính.",
+    "alsoMate": "Cũng chiếu hết – đã giải!",
     "hints": {
       "flagTitle": "Đánh dấu các gợi ý này là kém (quản trị)"
     },

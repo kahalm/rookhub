@@ -327,6 +327,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   protected override onAlternativeMove(_userUci: string): void {
     this.snackbar.info(this.translate.instant('book.alternativeMove'), { duration: 3000 });
   }
+  protected override onOtherMate(): void {
+    this.snackbar.info(this.translate.instant('book.alsoMate'), { duration: 3000 });
+  }
   protected override get epForcedHints(): string[] { return epForcedHintTexts(this.t); }
   /** Abseits der Lösung, aber noch auf Gewinn ({@link canReturnToLine}): EIN Tipp „… du stehst aber noch auf
    *  Gewinn“, darunter der Knopf „Zurück zur Lösung“; sonst die gestuften „falsch abgebogen“-Tipps. */

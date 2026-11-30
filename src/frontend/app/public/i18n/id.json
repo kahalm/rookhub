@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Buka partai",
     "alternativeMove": "Juga langkah bagus — tetapi mainkan langkah lini utama.",
+    "alsoMate": "Juga skakmat – terpecahkan!",
     "hints": {
       "flagTitle": "Tandai petunjuk ini sebagai buruk (admin)"
     },

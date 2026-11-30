@@ -2626,6 +2626,7 @@
   "book": {
     "sourceGame": "Zur Partie",
     "alternativeMove": "Auch ein guter Zug — spiel aber den Zug der Hauptvariante.",
+    "alsoMate": "Auch Matt – gelöst!",
     "hints": {
       "flagTitle": "Diese Tipps als schlecht markieren (Admin)"
     },

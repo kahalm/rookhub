@@ -2505,6 +2505,7 @@
   "book": {
     "sourceGame": "Apri la partita",
     "alternativeMove": "Anche questa è una buona mossa — ma gioca la mossa della linea principale.",
+    "alsoMate": "Anche questo è matto – risolto!",
     "hints": {
       "flagTitle": "Segnala questi suggerimenti come scadenti (admin)"
     },
