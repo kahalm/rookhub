@@ -219,7 +219,9 @@ Die Prüfungen ersetzen das Hinsehen nicht — Gestaltung („wirkt das gut?") s
 - **Bestand des normalen Kontos**: `node seed-user.mjs` gibt ihm, was ein Nutzer auf Prod typischerweise hat — Kurse über
   eine Gruppe (drei angepinnt, drei angefangen), vier Repertoires, eigene Partien, ein Aufgabenblatt, Trainingsziel,
   Puzzle-Versuche, einen Endlos-Lauf, eine Freundschaft; LeagueHub als Mitglied Schwaz (Rolle „Verein Schwaz"),
-  KidHub-Fortschritt und ein verknüpftes ClubHub-Karteiblatt. Wiederholbar, nur Dev.
+  KidHub-Fortschritt und ein verknüpftes ClubHub-Karteiblatt; für die analysierte Partie eine Zusammenfassung (fordert
+  an und liefert `SUMMARY_MD` aus states.mjs ab, sobald Dev die Analyse samt Fehler-Vergleichen für bereit hält — bis
+  dahin bleibt sie „angefordert“). Wiederholbar, nur Dev.
 - **Live-Bretter** (`liveTournamentId`, `liveRound`, `liveTeam`, `liveAdd`, `liveExt`, `liveGameKey`, `liveViewToken`, 1.033.0):
   die 1. Bundesliga (chess-results 1404438), auf Dev mit ihrer Lichess-Übertragung verknüpft, in der ersten FERTIGEN Runde —
   stabile Bilder, Lichess nur einmal (der Hub merkt sich fertige Runden). Der Seed liest den ersten Schnappschuss des
@@ -251,6 +253,16 @@ selbst mit 200 und dem gesendeten JSON-Körper (sonst `{}`) — „Aufgeben“, 
 erreichen den Server nicht. Ausnahmen (`writeDecision` in `states.mjs`): POSTs, die nur lesen (`READ_POSTS`, Puzzle-Vorrat
 für Endlos), gehen durch; Adressen in `once` eines Zustands gehen einmal je Rolle/Sprache zum Server, danach wird die
 Antwort wiedergegeben (Fehlanmeldung — sonst Anmelde-Drossel 429).
+Gestellte LESE-Antworten (`mock` eines Zustands, 30.11.2026): für Zustände, die Dev-Daten nicht hergeben, beantwortet
+das Werkzeug passende GETs selbst — `{ path, body }` fest, `{ path, patch }` als geänderte Kopie der echten Antwort
+(Kopfzeile `x-ui-sweep: mock`, nie zwischengespeichert, nicht im API-Protokoll). Genutzt für die Laufanzeige
+„Update läuft – noch N von M“ (`repertoires--update-laeuft`, `courses--update-laeuft`: Status mit `running`), die
+(!)-Markierung „braucht neuen Import“ (`…--veraltet`: erste Karte der Liste gestellt) und die Zusammenfassung mit Text
+an der analysierten Partie (`games-analyzed-summary--mit-text`, Bewertungsleisten aus der echten Analyse).
+Buch-Löser (1.056.0/1.056.1) an der festen Aufgabe `puzzles-book-matt` („Mate in 2“, seed.mjs `bookPuzzleMateId` über die
+FEN): abseits, aber auf Gewinn → Tipp + „Zurück zur Lösung“ (`--abseits-gewinn`, wartet auf den Browser-Stockfish) und
+anderer Mattzug (`--auch-matt`). Woodpecker nutzt denselben Löser, seine nächste Aufgabe ist aber nicht planbar — kein
+eigener Zustand. Buchbrett-Modus „Baum“: `ebooks-partien--baum` (seed.mjs legt dem Buch einen kleinen Baum an).
 E-Books (Stand 29.10.2026, 0.878.1): Filter-Komponente offen (`filter-offen`, mit Sprach- und „Übersetzung: Englisch“-Chip),
 Schlagwort + Sprache gesetzt und zugeklappt (`filter-aktiv`: Chips, Zähler am Knopf, Gesamtzeile), Übersetzungsfilter an
 (`filter-uebersetzung`), Admin: „Buch-Übersetzungen“ (`uebersetzungen`) und ⋮ einer Karte mit „Als Nächstes ins Englische

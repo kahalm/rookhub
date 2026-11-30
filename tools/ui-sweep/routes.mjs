@@ -121,6 +121,10 @@ export const ROUTES = [
   r('rookhub', '/puzzles/endless', 'any', { main: ['.play-screen app-puzzle-board', '.config-card .start-btn-top', '.config-screen'] }),
   r('rookhub', '/puzzles/endless/history', 'user', { main: ['.history-table tr.mat-mdc-row', '.mobile-only .session-card', '.history-container .empty-state'] }),
   r('rookhub', '/puzzles/book/{bookPuzzleId}', 'any', { main: PUZZLE_BOARD }),
+  // Feste Buchaufgabe für die Abweich-Zustände (states.mjs, 1.056.0/1.056.1): „Mate in 2“ #30970 auf Dev, wiedergefunden über
+  // die FEN (seed.mjs `bookPuzzleMateId`) — dort gibt es nach 1.Se1 Sxd2 fünf weitere Mattzüge, und ein Abweichen im ersten Zug
+  // lässt Weiß klar auf Gewinn.
+  r('rookhub', '/puzzles/book/{bookPuzzleMateId}', 'any', { label: 'puzzles-book-matt', main: PUZZLE_BOARD }),
   r('rookhub', '/puzzles/daily/{today}', 'any', { main: PUZZLE_BOARD }),
   r('rookhub', '/favorites', 'user', { main: ['.list mat-card.fav', '.fav-page mat-card.empty-state', '.fav-page app-load-error'] }),
   r('rookhub', '/worksheets', 'user', { main: ['.wl-list .wl-sheet', '.wl-empty', '.wl-clip'] }),
@@ -170,6 +174,9 @@ export const ROUTES = [
   r('rookhub', '/club-games/{clubGameId}', 'user', { main: GAME_BOARD, expectedFailures: [/^GET \/api\/league\/club\/games\/\d+ → 403$/] }),
   // Zusammenfassung einer Vereinspartie (0.913.0): Text mit Diagrammen, ohne Anforderung der Leersatz
   r('rookhub', '/games/{gameId}/summary', 'user', { main: SUMMARY, expectedFailures: [/^GET \/api\/games\/\d+(\/summary)? → (403|404)$/] }),
+  // Zusammenfassung MIT Text + gespeicherter Analyse (1.055.0 Bewertung an jedem Brett): seed-user.mjs liefert für die
+  // analysierte Partie des normalen Kontos einen kleinen Text mit Diagramm ab — nur dieses Konto hat ihn.
+  r('rookhub', '/games/{analyzedGameId}/summary', 'user', { label: 'games-analyzed-summary', roles: ['user'], main: SUMMARY }),
   r('rookhub', '/club-games/{clubGameId}/summary', 'user', { main: SUMMARY, expectedFailures: [/^GET \/api\/league\/club\/games\/\d+(\/summary)? → (403|404)$/] }),
   // Vereinspartie über den LeagueHub-Teilen-Link (0.838.3, „Analyse“ ohne Konto)
   r('rookhub', '/s/{leagueShareGameToken}/club-games/{shareClubGameId}', 'any', { main: GAME_BOARD }),
@@ -336,6 +343,7 @@ export const ROUTES = [
   r('leaguehub', '/verein', 'user', { main: ['table.club-table tr.game', 'section.empty', 'section.gate', 'form.club-search'] }),
   r('leaguehub', '/verein/uebersicht', 'user', { main: ['article.lu-match', 'section.ov-league', 'details.ov-league', 'section.gate', 'p.muted'] }),
   r('leaguehub', '/bericht', 'user', { main: ['section.panel', 'section.gate', 'p.muted', 'p.err'] }),   // Saisonbericht (1.048.0)
+  r('leaguehub', '/bericht?fassung=oeffentlich', 'user', { label: 'bericht-oeffentlich', main: ['section.panel', 'section.gate', 'p.muted', 'p.err'] }),
   r('leaguehub', '/verein/neu', 'user', { main: LH_UPLOAD }),
   // Die anderen Eingabearten über `?art=` (club-add-page.component.ts): Formularfoto bzw. Züge am RookHub-Brett.
   r('leaguehub', '/verein/neu?art=formular', 'user', { label: 'verein-neu-formular', main: LH_UPLOAD }),

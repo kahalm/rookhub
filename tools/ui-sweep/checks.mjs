@@ -162,8 +162,10 @@ export function pageChecks(arg) {
   // 4. Sichtbare Übersetzungsschlüssel („games.review.title" statt Text).
   for (const k of i18nKeys(false).slice(0, 8)) findings.push({ kind: 'i18n-key', detail: k });
 
-  // 5. Spinner, der nach dem Laden noch steht.
-  const spinner = [...document.querySelectorAll('mat-spinner, mat-progress-spinner, .mat-mdc-progress-spinner')].find(visible);
+  // 5. Spinner, der nach dem Laden noch steht. Ausgenommen: Laufanzeigen, deren Kreis die Botschaft IST — das Banner
+  //    „Update läuft – noch N von M“ (.rb-running, 1.057.0; im Sweep per gestellter Status-Antwort, states.mjs).
+  const spinner = [...document.querySelectorAll('mat-spinner, mat-progress-spinner, .mat-mdc-progress-spinner')]
+    .find(el => visible(el) && !el.closest('.rb-running'));
   if (spinner) findings.push({ kind: 'spinner', detail: `noch ein Ladekreis sichtbar: ${describe(spinner.parentElement || spinner)}` });
 
   return findings;

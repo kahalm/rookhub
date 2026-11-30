@@ -17,7 +17,7 @@ import { APPS, AREAS, ROUTES, areaOf, routeId, isExpectedFailure } from './route
 import { login, resolveParams, resolveClubParams, ensureTrainer } from './seed.mjs';
 import { pageChecks, foldTop, foldScroll, foldFindings, waitShellReady, FOLD, FOLD_KINDS } from './checks.mjs';
 import { writeIndex, foldSummary } from './report.mjs';
-import { withStates, runSteps, writeDecision, stubBody } from './states.mjs';
+import { withStates, runSteps, writeDecision, stubBody, mockFor, mockBody } from './states.mjs';
 import { themeSetup, storageFor } from './themes.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -503,6 +503,18 @@ async function main() {
       const req = route.request();
       const reqUrl = req.url();
       if (reqUrl.includes('/api/client-log')) return route.fulfill({ status: 204, body: '', headers: { 'x-ui-sweep': 'stub' } });
+      // Gestellte Lese-Antwort eines Zustands (states.mjs `mock`): fest oder die echte Antwort geändert — nie zwischengespeichert.
+      const mock = mockFor(job.route, req.method(), new URL(reqUrl).pathname);
+      if (mock) {
+        let body;
+        if (mock.patch) {
+          await apiSlot();
+          const res = await route.fetch({ timeout: 60000 });
+          if (res.status() !== 200) return route.fulfill({ response: res });
+          body = mockBody(mock, await res.text());
+        } else body = mockBody(mock);
+        return route.fulfill({ status: 200, contentType: 'application/json', body, headers: { 'x-ui-sweep': 'mock' } });
+      }
       // Zustände (states.mjs) schreiben nie: jede schreibende Anfrage beantwortet das Werkzeug selbst (writeDecision) — außer
       // /api/auth/* (ein gestelltes „{}" auf refresh hielt die App für angemeldet) und Lese-POSTs (READ_POSTS).
       const decision = writeDecision(job.route, req.method(), new URL(reqUrl).pathname);
@@ -592,7 +604,7 @@ async function main() {
         if (isExpectedFailure(job.route, line)) { expectedFailed.push(line); expectedUrls.add(res.url()); } else failed.push(line);
       }
       const mark = res.headers()['x-ui-sweep'];
-      if (mark !== 'stub') apiLog.push({ id: job.id, auth: job.auth, lang: job.lang, viewport: job.viewports.join(','),
+      if (mark !== 'stub' && mark !== 'mock') apiLog.push({ id: job.id, auth: job.auth, lang: job.lang, viewport: job.viewports.join(','),
         method: res.request().method(), url: shortUrl(res.url()), status: res.status(), cached: mark === 'cache' });
     });
 

@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { SUMMARY_MD } from './states.mjs';
 
 const BASE = process.env.UI_SWEEP_API ?? 'http://127.0.0.1:5002';
 const env = Object.fromEntries(fs.readFileSync(path.join(os.homedir(), '.config/rookhub/dev-claude.env'), 'utf8')
@@ -243,4 +244,24 @@ await step('ClubHub: Karteiblatt verknüpfen', async () => {
   const code = await A.post(`/api/club/members/${m.id}/link-code`);
   await U.post('/api/club/link', { code: code.code });
   return `Blatt ${m.id}`;
+});
+
+// Zusammenfassung MIT Text an der analysierten Partie (1.055.0 Bewertung an jedem Brett): Dev schreibt keine Texte (der
+// Watcher läuft nur gegen Prod) — das Konto fordert an, das Admin-Konto übernimmt den Auftrag und liefert einen kleinen
+// festen Text (states.mjs SUMMARY_MD: Partiezüge → Bretter im Fließtext am Handy, ein Diagramm) ab. Route games-analyzed-summary.
+
+await step('Zusammenfassung der analysierten Partie', async () => {
+  const games = (await U.get('/api/games?take=200'));
+  const list = Array.isArray(games) ? games : games.items ?? [];
+  const g = list.find(x => x.analysis?.status === 'done');
+  if (!g) return 'keine analysierte Partie — übersprungen';
+  const cur = await U.get(`/api/games/${g.id}/summary`);
+  if (cur?.status === 'done' && cur.markdown) return `Partie ${g.id}: schon da`;
+  if (cur?.status !== 'requested' && cur?.status !== 'running') await U.post(`/api/games/${g.id}/summary`, { lang: 'de' });
+  // Übernehmen geht erst, wenn die Analyse samt Fehler-Vergleichen bereit ist (sonst 409); bis dahin zeigt die Seite den
+  // Wartestand, und der Zustand games-analyzed-summary--mit-text (states.mjs) stellt den Text selbst.
+  try { await A.post(`/api/admin/own-game-summaries/${g.id}/start`); }
+  catch (e) { if (!/→ HTTP 409/.test(e.message)) throw e; if (cur?.status !== 'running') return `Partie ${g.id}: angefordert, Analyse noch nicht bereit`; }
+  await A.put(`/api/admin/own-game-summaries/${g.id}`, { markdown: SUMMARY_MD, model: 'ui-sweep' });
+  return `Partie ${g.id}`;
 });

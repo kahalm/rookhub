@@ -133,3 +133,24 @@ test('Lese-POSTs gehen zum Server (kein Echo): same-game liefert sonst ein Objek
   assert.equal(writeDecision(st, 'POST', '/api/game-analyses/same-game'), 'pass');
   assert.equal(writeDecision(st, 'POST', '/api/game-analyses/123/rerun'), 'stub');
 });
+
+test('gestellte Lese-Antworten (mock): nur GET, nur der passende Pfad, fest oder geänderte echte Antwort', async () => {
+  const { mockFor, mockBody } = await import('./states.mjs');
+  const derived = withStates(ROUTES, routeId);
+  const run = derived.find(d => routeId(d) === 'rookhub__repertoires--update-laeuft');
+  const m = mockFor(run, 'GET', '/api/repertoires/reprocess/status');
+  assert.ok(m, 'Status-Antwort gestellt');
+  assert.deepEqual(JSON.parse(mockBody(m)).running, true);
+  assert.equal(mockFor(run, 'POST', '/api/repertoires/reprocess/status'), null, 'nur GET');
+  assert.equal(mockFor(run, 'GET', '/api/repertoires'), null, 'anderer Pfad geht zum Server');
+  assert.equal(mockFor({ steps: [{ wait: 1 }] }, 'GET', '/api/repertoires/reprocess/status'), null, 'ohne mock nie');
+  const stale = derived.find(d => routeId(d) === 'rookhub__repertoires--veraltet');
+  const pm = mockFor(stale, 'GET', '/api/repertoires');
+  assert.deepEqual(JSON.parse(mockBody(pm, '[{"id":1,"needsReimport":false},{"id":2,"needsReimport":false}]')),
+    [{ id: 1, needsReimport: true }, { id: 2, needsReimport: false }]);
+  // Zustände ohne mock erben eine leere Liste; jeder Eintrag hat einen Pfad und genau eins von body/patch.
+  for (const d of derived) for (const x of d.mock) {
+    assert.ok(x.path instanceof RegExp, routeId(d));
+    assert.ok(('body' in x) !== ('patch' in x), `${routeId(d)}: body ODER patch`);
+  }
+});

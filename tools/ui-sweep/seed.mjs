@@ -82,6 +82,13 @@ export function api(base, token) {
   return { get: p => call('GET', p), post: (p, b) => call('POST', p, b ?? {}), put: (p, b) => call('PUT', p, b ?? {}), del: p => call('DELETE', p) };
 }
 
+const MATE_BOOK = 'Mate in 2: Train Your Creativity';
+const MATE_FEN = '7R/8/8/4B1PQ/3PPR2/5NkP/3RP1N1/1QK2n2 w - - 0 1';
+
+// [Elternknoten, SAN] — Eintrag i ist Knoten i+1, Knoten 0 die Grundstellung.
+const SWEEP_TREE = [[0, 'e4'], [1, 'e5'], [2, 'Nf3'], [3, 'Nc6'], [4, 'Bb5'], [5, 'a6'], [6, 'Ba4'], [7, 'Nf6'], [8, 'O-O'], [9, 'Be7'],
+  [5, 'Nf6'], [11, 'O-O'], [4, 'Bc4'], [13, 'Bc5'], [13, 'Nf6'], [1, 'c5'], [16, 'Nf3'], [17, 'd6'], [17, 'Nc6'], [0, 'd4'], [20, 'd5'], [21, 'c4']];
+
 const list = x => Array.isArray(x) ? x : (x?.items ?? []);
 
 /** Sucht/legt alle Parameter an. `log(name, wert | Fehler | null, grund?)` meldet jeden Resolver. Mit `only` (Menge von
@@ -282,6 +289,11 @@ export async function resolveParams(base, token, log = () => {}, previous = {}, 
         });
         if (book.defaultBoardMode !== 'game') await a.put(`/api/ebooks/${book.id}`, { defaultBoardMode: 'game' });
       }
+      // Brett-Modus „Baum“ (0.881.0): Prod hat keinen Buchbaum, also nie im Bild — ein kleiner Eröffnungsbaum (Spanisch,
+      // Italienisch, Sizilianisch, 1.d4) für dasselbe Buch (PUT /api/admin/ebooks/{id}/tree, Format docs/api/ebooks.md).
+      if (only === null && !(await a.get(`/api/ebooks/${book.id}`)).hasTree) {
+        await a.put(`/api/admin/ebooks/${book.id}/tree`, { nodes: SWEEP_TREE });
+      }
       if (await ebooks.shareWithAll(book, only)) return { ebookGamesId: book.id };
       if (only !== null) break;
     }
@@ -328,6 +340,16 @@ export async function resolveParams(base, token, log = () => {}, previous = {}, 
       chapterIndex = (chapters.find(c => (c.puzzleCount ?? 0) > 0) ?? chapters[0])?.index;
     }
     return { bookId: book?.bookId, calcBookId: calc?.bookId, bookPuzzleId, chapterIndex };
+  });
+  // Abweich-Zustände des Buch-Lösers (states.mjs, 1.056.0 „Zurück zur Lösung“, 1.056.1 „Auch Matt – gelöst“): eine feste
+  // Aufgabe aus „Mate in 2: Train Your Creativity“, wiedergefunden über ihre FEN (Ids ändern sich mit einem Neu-Import).
+  // Lösung 1.Se1 Sxd2 2.Tf3#; nach 1…Sxd2 setzen auch Tf1/f5/f6/f7/f8 matt, und ein anderer erster Zug lässt Weiß klar
+  // auf Gewinn (sechs Figuren mehr). Wird nicht angelegt — fehlt das Buch, entfallen nur diese Zustände.
+  await step(['bookPuzzleMateId'], async () => {
+    const book = list(await a.get('/api/courses')).find(c => c.displayName === MATE_BOOK);
+    if (!book) return { _why: `Kurs „${MATE_BOOK}" nicht da` };
+    const hit = list(await a.get(`/api/courses/${book.bookId}/puzzles`)).find(x => x.fen === MATE_FEN);
+    return hit ? { bookPuzzleMateId: hit.id } : { _why: `Aufgabe ${MATE_FEN} nicht in „${MATE_BOOK}"` };
   });
   // Woodpecker-Plan (0.773.0) über den Aufgabenkurs — angelegt, wenn das Konto noch keinen hat.
   await step(['woodpeckerPlanId'], async () => {

@@ -31,6 +31,10 @@
 //   once   — schreibende Adressen (RegExp auf den Pfad), die EINMAL je Rolle/Sprache wirklich zum Server gehen; die
 //            Antwort (auch ein Fehler) wird für alle übrigen Varianten wiedergegeben. Für die gewollt scheiternde
 //            Anmeldung: 20 echte Fehlversuche liefen sonst in die Anmelde-Drossel (429) statt in „Kennwort falsch".
+//   mock   — gestellte LESE-Antworten (nur GET, nur in diesem Zustand), für Zustände, die Dev-Daten nicht hergeben (ein
+//            laufender Aktualisieren-Lauf …): [{ path: RegExp auf den Pfad, body }] antwortet mit `body` als JSON, ohne
+//            den Server; [{ path, patch: json => json }] holt die echte Antwort und gibt die geänderte Kopie weiter
+//            (Antwort ≠ 200 bleibt unverändert). Gestellte Antworten tragen `x-ui-sweep: mock`.
 //   main   — Hauptsache für die Falz-Prüfung (Vorgabe: keine; Zustände sind von der Falz-Prüfung ausgenommen).
 //
 // Ein Schritt, der scheitert (Selektor fehlt), bricht die Schritte ab; die Aufnahme zeigt den Stand bis dahin.
@@ -50,6 +54,31 @@ const LOGGED_IN = ['user', 'admin'];
 // LeagueHub: nur Konten mit Vereinszugang (die anderen sehen die Sperrseite); ClubHub: Admin + Trainer der Gruppe.
 const LEAGUE = ['user', 'admin'];
 const CLUB = ['admin', 'trainer'];
+
+/**
+ * Text einer Partie-Zusammenfassung für die analysierte Partie des normalen Kontos (Sweep-Partie 1.e4 e5 2.Sf3 Sc6 3.Lc4 …,
+ * seed-user.mjs): „Die Partie“ als LETZTER Abschnitt (sonst hängt die Seite die Zugliste noch einmal an), Partiezüge in
+ * Absätzen (am Handy je ein Brett im Fließtext), ein Diagramm. seed-user.mjs liefert ihn ab,
+ * sobald Dev die Analyse für bereit hält; bis dahin stellt der Zustand games-analyzed-summary--mit-text ihn selbst.
+ */
+export const SUMMARY_MD = `## Zusammenfassung
+
+- Zentrum mit c3/d4, dann der Springer nach d5.
+- Die offene g-Linie trug den Angriff.
+
+## Die Partie
+
+Italienisch mit 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 d6 5. d4 — Weiß baut das Zentrum auf, nach 6. cxd4 Bb4+ 7. Nc3 deckt der Springer.
+
+Mit 9. Nd5! Nxd5 10. exd5 Bxf3 11. gxf3 öffnet Weiß die g-Linie und nimmt dafür einen Doppelbauern in Kauf.
+
+\`\`\`diagram
+ply: 21
+caption: Nach **11. gxf3** — die g-Linie ist offen.
+\`\`\`
+
+Der Durchbruch 18. f5 Qd2 19. fxg6 fxg6 20. Bxg6 entscheidet: nach 22. Qxg5+ hxg5 23. Bxc6 hat Weiß zwei Bauern mehr.
+`;
 
 export const STATES = [
   // ---------------------------------------------------------------- RookHub: Kopfleiste
@@ -92,6 +121,22 @@ export const STATES = [
   { of: 'rookhub__puzzles-endless', name: 'gestartet',
     steps: [{ click: '.config-screen button.start-btn-top, .config-screen .resume-banner button.start-btn' }, EASY],
     expect: '.play-screen app-puzzle-board' },
+  // Endlos „Auf Zeit“ (1.049.0): Schalter im Start an → Zeitwahl 3/5 min/frei, Regeln, ggf. Bestwert. Schreibt nur die
+  // Einstellung im Gerätespeicher.
+  { of: 'rookhub__puzzles-endless', name: 'auf-zeit',
+    steps: [{ click: '.config-screen .timed-block mat-slide-toggle button[role="switch"]' }],
+    expect: '.config-screen .timed-block.on .timed-choice' },
+  // Buch-Löser abseits der Lösung (1.056.0): 1.Th8–a8 statt 1.Se1 — Weiß steht weiter klar auf Gewinn; nach der Antwort
+  // des Gegner-Stockfish (im Browser) zeigt der Tipp-Knopf „… du stehst aber noch auf Gewinn“ + „Zurück zur Lösung“.
+  { of: 'rookhub__puzzles-book-matt', name: 'abseits-gewinn',
+    steps: [EASY, { move: 'h8a8', board: 'app-puzzle-board cg-board' }, { wait: 4000 },
+      { click: '.board-hint-slot--board button.board-hint-tip' }, { waitFor: '[data-testid="back-to-line"]:visible' }],
+    expect: '[data-testid="back-to-line"]:visible' },
+  // Anderer Mattzug (1.056.1): 1.Se1 Sxd2, dann 2.Tf5# statt des Buchzugs 2.Tf3# → „Auch Matt – gelöst!“ (Snackbar), gelöst.
+  { of: 'rookhub__puzzles-book-matt', name: 'auch-matt',
+    steps: [EASY, { move: 'f3e1', board: 'app-puzzle-board cg-board' }, { wait: 2000 },
+      { move: 'f4f5', board: 'app-puzzle-board cg-board' }],
+    expect: '.mat-mdc-snack-bar-container' },
   // Punktepartie: zweiter Reiter „Eigene Partien“ (nur angemeldet gibt es die Reiterleiste).
   { of: 'rookhub__guess', name: 'eigene', auth: [...LOGGED_IN, 'empty'],
     steps: [{ click: '.lists .mat-mdc-tab-labels > [role="tab"]:nth-child(2)' }],
@@ -106,6 +151,22 @@ export const STATES = [
   { of: 'rookhub__repertoires-train-learn', name: 'weiter', auth: LOGGED_IN,
     // „Diesen Zug einprägen“ steht beim Laden schon da; ohne Kommentar zum Zug geht es nach 1 s von selbst weiter.
     steps: [{ press: 'Space' }, { waitFor: 'p.hint' }], expect: 'p.hint' },
+
+  // Aktualisieren-Lauf (1.057.0/1.058.0): „Update läuft – noch N von M“ statt Knopf. Ohne echten Lauf auf Dev stellt der
+  // Zustand die Status-Antwort (running/runTotal/runDone); das Banner fragt sie alle 3 s neu — immer dieselbe Zahl.
+  ...['repertoires', 'courses'].map(section => ({
+    of: `rookhub__${section}`, name: 'update-laeuft', auth: LOGGED_IN,
+    mock: [{ path: new RegExp(`^/api/${section}/reprocess/status$`), body: { currentVersion: 21, total: 19, stale: 19,
+      reprocessableLocally: 18, fromCache: 0, refetchable: 1, needsReimport: 0, allUsers: false, ownActionable: 19,
+      running: true, runTotal: 19, runDone: 7 } }],
+    steps: [{ waitFor: 'app-reprocess-banner .rb-running' }], expect: 'app-reprocess-banner .rb-running' })),
+  // (!) „braucht einen neuen Import“ an der ersten Karte (DESIGN 8, gleicher Baustein für Repertoires und Kurse), Tooltip per
+  // Tipp offen. Dev hat kein solches Repertoire (nur Chessable-Repertoires ohne gespeicherte Quelle) — die Liste wird gestellt.
+  ...[['repertoires', '.rep-card'], ['courses', 'app-course-card']].map(([section, card]) => ({
+    of: `rookhub__${section}`, name: 'veraltet', auth: LOGGED_IN,
+    mock: [{ path: new RegExp(`^/api/${section}$`),
+      patch: j => Array.isArray(j) ? j.map((x, i) => i === 0 ? { ...x, needsReimport: true } : x) : j }],
+    steps: [{ click: `${card} app-stale-badge button.stale-badge` }], expect: '.mat-mdc-tooltip' })),
 
   // ---------------------------------------------------------------- RookHub: Analyse
   { of: 'rookhub__analysis', name: 'zug-e4', steps: [{ move: 'e2e4', board: 'app-analysis-board cg-board' }],
@@ -188,6 +249,14 @@ export const STATES = [
     steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=0' },
       { waitFor: '.rd-panel app-ebook-board' }, { clickIf: '.rd-panel .eb-modes .eb-mode:not(.eb-mode--on):has(mat-icon:text-is("replay"))' }],
     expect: '.rd-panel .eb-game-moves .eb-gm--on' },
+  // Brett-Modus „Baum“ (0.881.0): seed.mjs legt für dasselbe Buch einen kleinen Eröffnungsbaum an (Prod hat keinen). Die
+  // Diagrammstellung steht nicht darin → Hinweis „nicht im Buchbaum“, Start an der Grundstellung; zwei Schritte ▶ vor.
+  { of: 'rookhub__ebooks-partien', name: 'baum',
+    steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=0' },
+      { waitFor: '.rd-panel app-ebook-board' }, { click: '.rd-panel .eb-modes .eb-mode:has(mat-icon:text-is("park"))' },
+      { waitFor: '.rd-panel app-ebook-tree-panel .etp-nav' },
+      { click: '.rd-panel app-ebook-tree-panel button.etp-forward' }, { click: '.rd-panel app-ebook-tree-panel button.etp-forward' }],
+    expect: '.rd-panel .eb-modes .eb-mode--on:has(mat-icon:text-is("park"))' },
   { of: 'rookhub__ebooks-ebookId', name: 'menue', auth: ['admin'], steps: [{ click: '.rd-toolbar > button[mat-icon-button]' }], expect: MENU },
   // Brett im Leser (0.777.0 ff.): erstes Diagramm aufs Brett (am Handy erst den Brett-Knopf), dann die Modi.
   ...[['brett', null], ['frei', 1], ['kalkulieren', 2], ['loesen', 3], ['maia', 4]].map(([name, nth]) => ({
@@ -209,6 +278,13 @@ export const STATES = [
   // nur den leeren Rahmen. Speichert ein Dialog beim Öffnen etwas (Markieren vor „Notizen“), stellt das Sicherheitsnetz
   // die Antwort (writeDecision) — der Server sieht nichts.
   // Partien
+  // Zusammenfassung mit Text an der analysierten Partie (1.055.0): Bewertungsleiste + Zahl am Seitenbrett (ab 900 px), an
+  // den Brettern im Fließtext (Handy) und am Diagramm — Werte aus der echten gespeicherten Analyse (…/evals). Den Text liefert
+  // seed-user.mjs ab, sobald Dev die Analyse für bereit hält; bis dahin stellt der Zustand ihn (SUMMARY_MD).
+  { of: 'rookhub__games-analyzed-summary', name: 'mit-text', auth: ['user'],
+    mock: [{ path: /^\/api\/games\/\d+\/summary$/, patch: j => ({ ...j, status: 'done', markdown: j.markdown ?? SUMMARY_MD,
+      doneAt: j.doneAt ?? '2026-11-30T10:00:00Z', requestedAt: null, readiness: null, runningSeconds: null, error: null }) }],
+    steps: [{ waitFor: '.summary-page .ef-bar:not(.ef-empty)' }], expect: '.summary-page .ef-bar:not(.ef-empty)' },
   { of: 'rookhub__games', name: 'pgn-import', auth: LOGGED_IN,
     steps: [{ click: '.games-page button.pgn-upload, .games-page button.empty-upload' }], expect: dlg('app-pgn-import-dialog') },
   { of: 'rookhub__games', name: 'roast', auth: LOGGED_IN,
@@ -453,6 +529,19 @@ export function stubBody(postData) {
   return '{}';
 }
 
+/** Gestellte Lese-Antwort eines Zustands (`mock`) für diese Anfrage, sonst `null`. Nur GET — Schreibendes regelt
+ *  {@link writeDecision}. */
+export function mockFor(route, method, pathname) {
+  if (method !== 'GET' || !route.mock?.length) return null;
+  return route.mock.find(m => m.path.test(pathname)) ?? null;
+}
+
+/** Körper der gestellten Antwort: fester `body` oder die mit `patch` geänderte echte Antwort (`realText`, JSON). */
+export function mockBody(mock, realText) {
+  if (!mock.patch) return JSON.stringify(mock.body ?? {});
+  return JSON.stringify(mock.patch(JSON.parse(realText)));
+}
+
 /** Katalog-Routen um die Zustände erweitert: je Zustand eine abgeleitete Route mit `steps`. */
 export function withStates(routes, routeId) {
   const byId = new Map(routes.map(r => [routeId(r), r]));
@@ -462,7 +551,8 @@ export function withStates(routes, routeId) {
     if (!base) throw new Error(`states.mjs: Zustand „${s.name}" hängt an unbekannter Route ${s.of}`);
     const baseLabel = s.of.slice(base.app.length + 2);
     out.push({ ...base, label: `${baseLabel}--${s.name}`, state: s.name, stateOf: s.of, steps: s.steps,
-      stateAuth: s.auth ?? null, fresh: !!s.fresh, once: s.once ?? [], expect: s.expect ?? null, main: s.main ?? null, foldExempt: s.main == null });
+      stateAuth: s.auth ?? null, fresh: !!s.fresh, once: s.once ?? [], mock: s.mock ?? [], expect: s.expect ?? null, main: s.main ?? null,
+      foldExempt: s.main == null });
   }
   return out;
 }
