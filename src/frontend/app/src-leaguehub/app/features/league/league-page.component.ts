@@ -163,11 +163,16 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
         @if (ix.club?.region === 'bayern') {
           <p>Quelle: Spielpläne, Paarungen und Meldelisten aus dem Ligamanager des Bayerischen Schachbunds und vom Schachkreis
             Zugspitze (schachkreis-zugspitze.de), bis {{ ix.season }}.</p>
+        } @else if (ix.club?.region === 'oberoesterreich') {
+          <p>Quelle: Paarungen und Meldelisten der oberösterreichischen Ligen von chess-results.com, bis {{ ix.season }}.</p>
         } @else {
           <p>Quelle: Paarungen und Meldelisten von chess-results.com, Saisonen 2017/18 bis {{ ix.season }}.</p>
         }
         <p>Die Prozente kommen aus einem Modell, das an rund 50 000 Einsätzen früherer Saisonen gelernt hat, wer aufgestellt wird:
           zuletzt gespielt, Einsätze in der Vorsaison, Meldeplatz, Termine anderer Vereinsteams am selben Tag. Die Bretter folgen der Meldeliste.</p>
+        @if (ix.club?.region === 'oberoesterreich') {
+          <p>Für Oberösterreich rechnet LeagueHub mit dem an den Tiroler Ligen gelernten Modell — für ein eigenes gibt es noch zu wenige Saisonen.</p>
+        }
       </div>
     }
   `,

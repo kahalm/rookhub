@@ -113,6 +113,17 @@ describe('LeaguePageComponent', () => {
     expect(el.textContent).toContain('Schachkreis');
   });
 
+  it('ein oberösterreichischer Verein: Vorauswahl ohne Vereinsform („Hartkirchen 4"), Quelle + Tiroler Modell genannt (1.072.0)', async () => {
+    api.index.and.resolveTo({ ...INDEX, leagues: [{ tnr: 40, name: 'OÖ 1. Klasse Mitte/West' }],
+      club: { id: 3, name: 'Union Hartkirchen', anonName: 'Hartkirchen', teamPrefix: 'Union Hartkirchen', region: 'oberoesterreich' } });
+    api.league.and.callFake(async (tnr: number) => league(tnr, ['Hartkirchen 4', 'SV Wels 5', 'Union Waizenkirchen 2']));
+    const el = create();
+    await settle();
+    expect(fixture.componentInstance.team()).toBe('Hartkirchen 4');
+    expect(el.textContent).toContain('oberösterreichischen Ligen von chess-results.com');
+    expect(el.textContent).toContain('Für Oberösterreich rechnet LeagueHub mit dem an den Tiroler Ligen gelernten Modell');
+  });
+
   it('UI-Sweep 2026-10-11 (r2-l-default-verein): die eigene Mannschaft laut Server schlägt den ersten Verein der Liste', async () => {
     api.index.and.resolveTo({ ...INDEX, leagues: [{ tnr: 10, name: '1. Bundesliga', own: ['Schachklub Testdorf'] }] });
     api.league.and.callFake(async (tnr: number) => league(tnr, ['1. SK Absam', 'Pinggau', 'Schachklub Testdorf']));

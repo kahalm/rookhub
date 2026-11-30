@@ -127,6 +127,28 @@ public class ChessResultsLeagueImportTests : IDisposable
         Assert.Empty(_calls);
     }
 
+    /// <summary>Region Oberösterreich (1.072.0): „OÖ …" im Liganamen → Quelle <c>chess-results-ooe</c>, Stufe 7 (2. Klasse) gültig;
+    /// ausdrücklich gesetzte Region schlägt den Namen; eine chess-results-Liga darf die Region wechseln, Bayern ist keine
+    /// chess-results-Region.</summary>
+    [Fact]
+    public async Task Import_UpperAustria_SetsTheSource_AndMayMoveBetweenRegions()
+    {
+        var r = await Import().ImportAsync(new(Tnr, "2026/27", 7, "OÖ 2. Klasse", "Süd"), dryRun: false, default);
+        Assert.Equal(7, r.Level);
+        var t = await _db.LeagueTournaments.AsNoTracking().SingleAsync(x => x.Tnr == Tnr);
+        Assert.Equal((LeagueRegions.ChessResultsOberoesterreich, "OÖ 2. Klasse Süd 2026/27"), (t.Source, t.Name));
+
+        await Import().ImportAsync(new(Tnr, "2026/27", 5, "2. Klasse", null, Region: "tirol"), dryRun: false, default);
+        Assert.Null((await _db.LeagueTournaments.AsNoTracking().SingleAsync(x => x.Tnr == Tnr)).Source);
+        await Import().ImportAsync(new(Tnr, "2026/27", 5, "Kreisliga", "Nord", Region: "oberoesterreich"), dryRun: false, default);
+        Assert.Equal(LeagueRegions.ChessResultsOberoesterreich, (await _db.LeagueTournaments.AsNoTracking().SingleAsync(x => x.Tnr == Tnr)).Source);
+
+        await Assert.ThrowsAsync<ChessResultsLeagueImport.InvalidException>(() =>
+            Import().ImportAsync(new(Tnr, "2026/27", 3, "Landesliga", null, Region: LeagueRegions.Bayern), dryRun: true, default));
+        await Assert.ThrowsAsync<ChessResultsLeagueImport.InvalidException>(() =>
+            Import().ImportAsync(new(Tnr, "2026/27", 8, "OÖ 3. Klasse"), dryRun: true, default));
+    }
+
     [Fact]
     public async Task Import_EmptyPages_NotFound()
     {

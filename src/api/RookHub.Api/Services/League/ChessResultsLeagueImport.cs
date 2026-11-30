@@ -24,8 +24,11 @@ public sealed partial class ChessResultsLeagueImport
 
     /// <summary>Anfrage: chess-results-Nummer, Saison „2026/27", Tiroler Stufe (<see cref="LeagueLevels"/>: 1 = 1. Bundesliga …
     /// 6 = Gebietsklasse), Liga („1. Bundesliga"), Gruppe („West", leer) und Phase („Liga" | „Playoff"); <c>Name</c> leer =
-    /// „{Liga} {Gruppe} {Saison}".</summary>
-    public sealed record Request(int Tnr, string Season, int Level, string League, string? Grp = null, string? Stage = null, string? Name = null);
+    /// „{Liga} {Gruppe} {Saison}". <c>Region</c> (1.072.0): <c>tirol</c> | <c>oberoesterreich</c>; leer = nach dem Liganamen
+    /// (<see cref="LeagueRegions.ChessResultsRegionOf"/>: „OÖ Landesliga" → Oberösterreich, sonst Tirol). Oberösterreich kennt die
+    /// Stufen 1 … 7 (<see cref="LeagueLevels"/>: 3 Landesliga, 4 2. Landesliga, 5 Kreisliga, 6 1. Klasse, 7 2. Klasse).</summary>
+    public sealed record Request(int Tnr, string Season, int Level, string League, string? Grp = null, string? Stage = null, string? Name = null,
+        string? Region = null);
 
     /// <summary>Was die Seiten hergeben — im Probelauf wie im Import.</summary>
     public sealed record Counts(int Rounds, int RoundsPlayed, int Matches, int Teams, int BoardGames, int BoardGamesPlayed,
@@ -38,7 +41,8 @@ public sealed partial class ChessResultsLeagueImport
     public sealed class InvalidException(string message) : Exception(message);
     /// <summary>Der Crawler liefert für die Nummer nichts (vier leere Seiten) → 404 <c>notFound</c>.</summary>
     public sealed class NotFoundException(string message) : Exception(message);
-    /// <summary>Unter der Nummer steht eine Liga FREMDER Quelle (Ligamanager/Zugspitze) → 409 <c>conflict</c>.</summary>
+    /// <summary>Unter der Nummer steht eine Liga FREMDER Quelle (Ligamanager/Zugspitze) → 409 <c>conflict</c>; eine chess-results-Liga
+    /// darf die Region wechseln (Tirol ↔ Oberösterreich, Neu-Einspielen mit <c>region</c>).</summary>
     public sealed class ConflictException(string message) : Exception(message);
     /// <summary>Eine leere Seite bei vorhandenem Bestand (Drosselseite) — nichts ersetzt → 502 <c>incomplete</c>.</summary>
     public sealed class IncompleteException(string message) : Exception(message);
@@ -66,9 +70,15 @@ public sealed partial class ChessResultsLeagueImport
         var m = SeasonRe().Match(r.Season?.Trim() ?? "");
         if (!m.Success || (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) + 1) % 100 != int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))
             throw new InvalidException($"Saison „{r.Season}“ — erwartet „2026/27“");
-        if (r.Level < LeagueLevels.Bundesliga || r.Level > LeagueLevels.TirolGebietsklasse)
-            throw new InvalidException($"Stufe {r.Level} — Tirol/Österreich kennt 1 (1. Bundesliga) … 6 (Gebietsklasse)");
         var league = LeagueNames.Clean(r.League);
+        var region = string.IsNullOrWhiteSpace(r.Region) ? LeagueRegions.ChessResultsRegionOf(league, r.Name) : r.Region.Trim().ToLowerInvariant();
+        if (!LeagueRegions.IsAustria(region))
+            throw new InvalidException($"Region „{r.Region}“ — chess-results-Ligen gehören zu „{LeagueRegions.Tirol}“ oder „{LeagueRegions.Oberoesterreich}“");
+        var (minLevel, maxLevel) = LeagueLevels.ChessResultsRange(region);
+        if (r.Level < minLevel || r.Level > maxLevel)
+            throw new InvalidException(region == LeagueRegions.Oberoesterreich
+                ? $"Stufe {r.Level} — Oberösterreich kennt 1 (1. Bundesliga) … 7 (2. Klasse)"
+                : $"Stufe {r.Level} — Tirol/Österreich kennt 1 (1. Bundesliga) … 6 (Gebietsklasse)");
         if (league.Length is 0 or > 100) throw new InvalidException("Liga fehlt");
         var grp = LeagueNames.Clean(r.Grp);
         if (grp.Length > 50) throw new InvalidException("Gruppe zu lang");
@@ -78,7 +88,8 @@ public sealed partial class ChessResultsLeagueImport
         var name = LeagueNames.Clean(r.Name);
         if (name.Length == 0) name = $"{league}{(grp.Length > 0 ? " " + grp : "")} {season}";
         if (name.Length > 200) throw new InvalidException("Name zu lang");
-        return new LeagueTournament { Tnr = r.Tnr, Name = name, Season = season, Level = r.Level, League = league, Grp = grp, Stage = stage };
+        return new LeagueTournament { Tnr = r.Tnr, Name = name, Season = season, Level = r.Level, League = league, Grp = grp, Stage = stage,
+            Source = LeagueRegions.ChessResultsSourceOf(region) };
     }
 
     /// <summary>Holt die Liga beim Crawler und spielt sie — ohne <paramref name="dryRun"/> — ein; danach die Ansichten der laufenden
@@ -87,7 +98,7 @@ public sealed partial class ChessResultsLeagueImport
     {
         var t = Validate(req);
         var existing = await _db.LeagueTournaments.AsNoTracking().FirstOrDefaultAsync(x => x.Tnr == t.Tnr, ct);
-        if (existing is not null && existing.Source is not null)
+        if (existing is not null && !LeagueRegions.IsChessResults(existing.Source))
             throw new ConflictException($"Nummer {t.Tnr} gehört schon der Liga „{existing.Name}“ ({existing.Source})");
 
         var client = _http.CreateClient(LeagueRefresh.CrawlerClient);
@@ -112,7 +123,7 @@ public sealed partial class ChessResultsLeagueImport
                 var row = await _db.LeagueTournaments.FirstOrDefaultAsync(x => x.Tnr == t.Tnr, ct);
                 if (row is null) _db.LeagueTournaments.Add(row = new LeagueTournament { Tnr = t.Tnr });
                 row.Name = t.Name; row.Season = t.Season; row.Level = t.Level; row.League = t.League; row.Grp = t.Grp; row.Stage = t.Stage;
-                row.Start = t.Start; row.End = t.End; row.Rounds = t.Rounds; row.Source = null; row.SourceRef = null; row.UpdatedAt = _now();
+                row.Start = t.Start; row.End = t.End; row.Rounds = t.Rounds; row.Source = t.Source; row.SourceRef = null; row.UpdatedAt = _now();
                 await _db.SaveChangesAsync(ct);   // die Turnier-Zeile vor dem Ersetzen (ReplaceAsync setzt UpdatedAt über FindAsync)
                 await LeagueRefresh.ReplaceAsync(_db, pages, _now(), ct, _log);
             }, ct);
@@ -149,7 +160,7 @@ public sealed partial class ChessResultsLeagueImport
         }
         var blocks = 0;
         for (var i = 0; i < dates.Count; i++)
-            if (i == 0 || !LeagueLevels.Consecutive(null, t.Level, dates[i - 1].Date, dates[i].Date)) blocks++;
+            if (i == 0 || !LeagueLevels.Consecutive(t.Source, t.Level, dates[i - 1].Date, dates[i].Date)) blocks++;
         var teams = p.Matches.SelectMany(m => new[] { m.Home, m.Away }).Where(x => x != "spielfrei").Distinct().Count();
         return new Counts(
             Rounds: t.Rounds ?? 0,

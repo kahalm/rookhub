@@ -11,17 +11,26 @@ import { AdminClub, ClubInput, RhGroup } from '../../core/league.models';
 /** Höchstlängen wie der Server (`LeagueClubAdminService.MaxName/MaxTeamPrefix/MaxAnonName`). */
 export const CLUB_LIMITS = { name: 120, teamPrefix: 80, anonName: 60 } as const;
 
+/** Die Regionen der Auswahl — SPIEGEL von `LeagueRegions.All` (Oberösterreich seit 1.072.0); Quelle je Region. */
+export const CLUB_REGIONS: readonly { id: string; name: string; sources: string }[] = [
+  { id: 'tirol', name: 'Tirol', sources: 'chess-results' },
+  { id: 'bayern', name: 'Bayern', sources: 'Ligamanager + Schachkreis Zugspitze' },
+  { id: 'oberoesterreich', name: 'Oberösterreich', sources: 'chess-results' },
+];
+const regionOf = (region: string | null | undefined) => CLUB_REGIONS.find(r => r.id === region) ?? CLUB_REGIONS[0];
+
 /** Region und Quellen getrennt — in der Tabelle steht die Quelle als graue zweite Zeile (UI-Sweep 2026-10-10, l-clubs-table). */
 export function clubRegionName(region: string | null | undefined): string {
-  return region === 'bayern' ? 'Bayern' : 'Tirol';
+  return regionOf(region).name;
 }
 export function clubRegionSources(region: string | null | undefined): string {
-  return region === 'bayern' ? 'Ligamanager + Schachkreis Zugspitze' : 'chess-results';
+  return regionOf(region).sources;
 }
 
 /** Die Region in Worten (0.704.0; vorher die Liga-Quelle). */
 export function clubRegionText(region: string | null | undefined): string {
-  return region === 'bayern' ? 'Bayern (Ligamanager + Schachkreis Zugspitze)' : 'Tirol (chess-results)';
+  const r = regionOf(region);
+  return `${r.name} (${r.sources})`;
 }
 
 /** Absage des Servers (`reason`) als Satz. */
@@ -142,8 +151,9 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
               </label>
               <label class="field">Region
                 <select name="region" (change)="set('region', $any($event.target).value)">
-                  <option value="tirol" [selected]="form().region === 'tirol'">Tirol (chess-results)</option>
-                  <option value="bayern" [selected]="form().region === 'bayern'">Bayern (Ligamanager + Schachkreis Zugspitze)</option>
+                  @for (r of regions; track r.id) {
+                    <option [value]="r.id" [selected]="form().region === r.id">{{ r.name }} ({{ r.sources }})</option>
+                  }
                 </select>
                 <span class="field-hint">Die Startseite zeigt die Ligen aller Quellen dieser Region.</span>
               </label>
@@ -204,6 +214,7 @@ export class ClubsPageComponent implements OnInit {
   /** Der Server verlangt Admin UND `league.manage`. */
   readonly allowed = !!this.auth.isAdmin && this.auth.has('league.manage');
   readonly limits = CLUB_LIMITS;
+  readonly regions = CLUB_REGIONS;
   readonly regionText = clubRegionText;
   readonly regionName = clubRegionName;
   readonly regionSources = clubRegionSources;

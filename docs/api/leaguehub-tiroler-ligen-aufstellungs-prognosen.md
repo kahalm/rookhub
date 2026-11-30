@@ -463,6 +463,33 @@ Rollenverwaltung an).
   `migrate`), `league-import --batch` (je Liga JÜNGSTE Saison zuerst — FIDE-Nachfüllung; Ligamanager-Liga-Ids je Saison auf
   `/{saison}/gesamt`), `league-train --region bayern --holdout … --out src/api/RookHub.Api/Assets/league-model-bayern.json`,
   `HitsBayern` aus der Ausgabe übernehmen, Container entfernen.
+- **Region Oberösterreich** (1.072.0, Wunsch 2026-11-30 für Union Hartkirchen, LeagueClub 3): die OÖ-Ligen (OÖ Landesliga,
+  Kreisliga Nord, 1. Klasse Mitte/West …) kommen von chess-results wie die TMM, gehören aber zur eigenen Region `oberoesterreich`.
+  **Mechanismus** wie bei Bayern über die Quelle: `LeagueTournament.Source = "chess-results-ooe"` (`LeagueRegions.Of` →
+  `oberoesterreich`; `LeagueRegions.IsChessResults` = null oder `chess-results-ooe` — „Daten aktualisieren" holt sie über den
+  Crawler wie jede chess-results-Liga, Spielplan-Link chess-results). Damit sind Einsatzquoten-Nenner (`LeagueWorld.Mpt`),
+  Vereins-Teams (`ClubTeams`), `AppsLvl`, FIDE-Nachfüllen, laufende Saison, Startseite und Treffer-Statistik von Tirol getrennt.
+  **Zuordnung**: Migration `LeagueRegionOberoesterreich` setzt den Bestand (`Source IS NULL` und Liga/Name beginnt mit „OÖ "/„OÖ."/
+  „OOE " oder enthält „Oberösterreich"; Prod 30.11.2026: genau die 9 Hartkirchen-Ligen 2024/25–2026/27), neue Ligen ordnet
+  `admin/chessresults/import` zu — `region` (`tirol`|`oberoesterreich`) im Rumpf, leer = nach dem Namen
+  (`LeagueRegions.ChessResultsRegionOf`); eine chess-results-Liga darf die Region per Neu-Import wechseln, Ligamanager/Zugspitze
+  bleiben 409. Die Region des VEREINS setzt der Verwalter (`PUT /api/league/admin/clubs/{id}` `{ region: "oberoesterreich" }`),
+  danach `POST /api/league/admin/rebuild`. **Namen** (`LeagueNames.Club`/`ClubInRegion`): österreichische Regel aus 1.071.0
+  (Vereinsform am Anfang + ein-/zweistellige Mannschaftsnummer weg: „Union Hartkirchen 2" = „Hartkirchen 4" = „Hartkirchen"), die
+  Tiroler Vereinsregeln (hall/rum/schwaz/pradl …) NICHT. **Stufen** (`LeagueLevels`, eigene Kurznamen auf der österreichischen Achse;
+  Ligastruktur des OÖ Landesverbands: Landesliga, 2. Landesliga Ost/West, Kreisligen Nord/Süd/Mitte, 1. Klasse, 2. Klasse):
+  1 BL, 2 2.BL, 3 LL, 4 2.LL, 5 KL, 6 1.Kl, 7 2.Kl — passt zum Bestand (LL 3, KL 5, 1. Kl 6), Import erlaubt 1–7. Bretter ohne
+  Brettpaarungen: Stufe 3–5 sechs, 6–7 vier (Bestand nachgezählt). Keine Rundenblöcke (eine Runde je Termin, 14 Tage Abstand).
+  **Modell**: bewusst das Tiroler (`LeagueModels.TirolModelRegions`, keine Warnung): gleiche Quelle, gleiche Merkmale, Stufen im
+  gelernten Bereich; für einen eigenen Fit fehlt die Historie (im Bestand 9 Ligen/3 Saisonen, Bayern brauchte ~2 700 Kämpfe) — ohne
+  eigenes Modell zeigt die Prognose keine erwartete Treffer-Quote (`hit`), die Startseite nennt das Tiroler Modell. Eigenes Modell
+  später: alle OÖ-Ligen mehrerer Saisonen per `admin/chessresults/import` (mit `region: "oberoesterreich"`) in eine Wegwerf-DB bzw.
+  auf Prod, `league-train --region oberoesterreich --holdout … --out src/api/RookHub.Api/Assets/league-model-oberoesterreich.json`,
+  Region aus `TirolModelRegions` nehmen, Treffer-Quoten in `LeagueViewBuilder.ExpectedHits` ergänzen. **Online-Konten**
+  (`LeagueOnlineRegions.Oberoesterreich`): Land AT, Orte Hartkirchen/Eferding/Grieskirchen/Linz/Wels/Steyr … („Oberösterreich" nur
+  Suchbegriff), keine festen Lichess-Teams (nicht recherchiert; `LeagueOnline:Teams:oberoesterreich`), Online-Liga = Serien mit
+  „OÖ"/„Oberösterreich" und „Liga". Die Bundesliga bleibt in Tirol (`Source` null) — eine OÖ-Mannschaft in der 2. BL Mitte sähe ein
+  OÖ-Verein nicht auf seiner Startseite (2026/27 nicht der Fall).
 - **Österreichische Bundesliga** (0.719.0, Wunsch 2026-10-08: „ergänz LeagueHub in Österreich um die höheren Ligen (Bundesliga 1 & 2)"):
   1. Bundesliga und 2. Bundesliga (Ost/Mitte/West) kommen wie die TMM von chess-results (Veranstalter ÖSB, `Source` null = Region
   `tirol`, Tnr = chess-results-Nummer, „Daten aktualisieren" holt sie über den Crawler mit). **Stufen um zwei verschoben**
@@ -489,7 +516,7 @@ Rollenverwaltung an).
   „Schachklub Schwaz" in der 1. Bundesliga, 2024/25 + 2025/26 als „Schachclub Schwaz" in der 2. BL West → die Startseite zeigt die BL
   dem Verein ohne „alle Ligen").
   **Import je Saison** (0.720.0, `Services/League/ChessResultsLeagueImport.cs`): `POST /api/league/admin/chessresults/import`
-  (league.manage) `{ tnr, season ("2026/27"), level (1–6), league, grp?, stage? ("Liga"|"Playoff"), name? }` (+ `?dryRun=true`) holt die
+  (league.manage) `{ tnr, season ("2026/27"), level (1–6; Oberösterreich 1–7), league, grp?, stage? ("Liga"|"Playoff"), name?, region? (1.072.0) }` (+ `?dryRun=true`) holt die
   vier Seiten über den Crawler (`GET {Crawler}/api/league/{tnr}`, HttpClient `LeagueCrawler` wie „Daten aktualisieren") und schreibt
   Turnier-Zeile (`Source` null, Start/End/Rounds aus den Rundenterminen) + `LeagueRefresh.ReplaceAsync` (stabile Brettpaarungs-Ids,
   `RelinkAsync`) in EINER Transaktion, dann `RebuildViewsAsync` (nur die laufende Saison bekommt Ansichten — Vorsaisonen sind nur

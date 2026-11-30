@@ -504,8 +504,10 @@ public class LeagueController : BaseApiController
     }
 
     /// <summary>Eine chess-results-Liga (0.720.0): Turniernummer, Saison „2026/27", Tiroler Stufe (1 = 1. Bundesliga … 6 =
-    /// Gebietsklasse), Liga, Gruppe, Phase („Liga" | „Playoff"), Name (leer = „{Liga} {Gruppe} {Saison}").</summary>
-    public sealed record ChessResultsImportRequest(int? Tnr, string? Season, int? Level, string? League, string? Grp, string? Stage, string? Name);
+    /// Gebietsklasse; Oberösterreich bis 7 = 2. Klasse), Liga, Gruppe, Phase („Liga" | „Playoff"), Name (leer = „{Liga} {Gruppe} {Saison}"),
+    /// Region (1.072.0: <c>tirol</c> | <c>oberoesterreich</c>, leer = nach dem Liganamen, „OÖ …" → Oberösterreich).</summary>
+    public sealed record ChessResultsImportRequest(int? Tnr, string? Season, int? Level, string? League, string? Grp, string? Stage, string? Name,
+        string? Region = null);
 
     /// <summary>
     /// Eine chess-results-Liga über den Crawler einspielen (Österreichische Bundesliga, 0.720.0, <see cref="ChessResultsLeagueImport"/>) —
@@ -522,7 +524,7 @@ public class LeagueController : BaseApiController
             return BadRequest(new { reason = "invalidLeague", message = "tnr, season, level und league sind Pflicht" });
         try
         {
-            return Ok(await import.ImportAsync(new ChessResultsLeagueImport.Request(tnr, req.Season, level, req.League, req.Grp, req.Stage, req.Name), dryRun, ct));
+            return Ok(await import.ImportAsync(new ChessResultsLeagueImport.Request(tnr, req.Season, level, req.League, req.Grp, req.Stage, req.Name, req.Region), dryRun, ct));
         }
         catch (ChessResultsLeagueImport.InvalidException e) { return BadRequest(new { reason = "invalidLeague", message = e.Message }); }
         catch (ChessResultsLeagueImport.NotFoundException e) { return NotFound(new { reason = "notFound", message = e.Message }); }

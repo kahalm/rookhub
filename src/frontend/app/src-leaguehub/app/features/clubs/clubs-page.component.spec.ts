@@ -8,7 +8,7 @@ import { LeagueApiService } from '../../core/league-api.service';
 import { ClubContextService } from '../../core/club-context.service';
 import { provideTestClub } from '../../core/club-context.testing';
 import { AdminClub, RhGroup } from '../../core/league.models';
-import { ClubsPageComponent, clubDate, clubErrorText, clubRegionText } from './clubs-page.component';
+import { CLUB_REGIONS, ClubsPageComponent, clubDate, clubErrorText, clubRegionText } from './clubs-page.component';
 
 const HOME: AdminClub = {
   id: 1, name: 'SK Testdorf', anonName: 'Testdorf', teamPrefix: 'Testdorf', region: 'tirol', createdAt: '2026-10-07T12:00:00Z',
@@ -83,6 +83,8 @@ describe('ClubsPageComponent (Vereine verwalten, 0.700.0)', () => {
     expect(clubRegionText(null)).toBe('Tirol (chess-results)');
     expect(clubRegionText('tirol')).toBe('Tirol (chess-results)');
     expect(clubRegionText('bayern')).toBe('Bayern (Ligamanager + Schachkreis Zugspitze)');
+    expect(clubRegionText('oberoesterreich')).toBe('Oberösterreich (chess-results)');      // 1.072.0
+    expect(CLUB_REGIONS.map(r => r.id)).toEqual(['tirol', 'bayern', 'oberoesterreich']);   // Spiegel von LeagueRegions.All
     expect(clubErrorText('invalidRegion')).toContain('Region');
     expect(clubDate('2026-10-07T12:00:00Z')).toBe('07.10.2026');
     expect(clubDate(null)).toBe('—');

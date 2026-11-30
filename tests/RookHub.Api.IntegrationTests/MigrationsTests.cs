@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
+using RookHub.Api.Models;
+using RookHub.Api.Services.League;
 using Xunit;
 
 namespace RookHub.Api.IntegrationTests;
@@ -358,6 +360,49 @@ public class MigrationsLigaTests
         await migrator.MigrateAsync(alle[index - 1]);
         var back = await db.Database.SqlQueryRaw<string>("SELECT COALESCE(Source, '-') AS Value FROM LeagueClubs ORDER BY Id").ToListAsync();
         Assert.Equal(new[] { "-", "ligamanager", "-" }, back);
+    }
+
+    /// <summary>
+    /// <c>LeagueRegionOberoesterreich</c> (1.072.0, Union Hartkirchen): die OÖ-Ligen von chess-results („OÖ …" — mit „Ö" unter der
+    /// Sortierfolge der Datenbank) bekommen die Quelle <c>chess-results-ooe</c>; TMM, Bundesliga und Ligamanager bleiben. Zweimal
+    /// laufen lassen ändert nichts; der Rückweg setzt die Quelle wieder auf NULL.
+    /// </summary>
+    [MySqlFact]
+    public async Task LeagueRegionOberoesterreich_OrdnetNurDieOoeLigenZu()
+    {
+        await using var schema = await MariaDbSchema.CreateAsync("ooeregion");
+        await using var db = schema.NewContext();
+
+        var alle = db.Database.GetMigrations().ToList();
+        var index = alle.FindIndex(m => m.EndsWith("_LeagueRegionOberoesterreich", StringComparison.Ordinal));
+        Assert.True(index > 0, "Migration LeagueRegionOberoesterreich nicht gefunden");
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(alle[index - 1]);
+        LeagueTournament T(int tnr, string name, string league, string? source = null) =>
+            new() { Tnr = tnr, Name = name, Season = "2026/27", Level = 3, League = league, Stage = "Liga", Source = source };
+        db.LeagueTournaments.AddRange(
+            T(1469164, "OÖ Landesliga 2026/27", "OÖ Landesliga"),
+            T(1502136, "OÖ 1. Klasse Mitte/West 2026/27", "OÖ 1. Klasse"),
+            T(1479345, "TMM Landesliga 2026/2027", "Landesliga"),
+            T(1410724, "2. Bundesliga West 2026/27", "2. Bundesliga"),
+            T(900_002_573, "Landesliga Süd", "Landesliga Süd", LigamanagerSource.Source));
+        await db.SaveChangesAsync();
+
+        await migrator.MigrateAsync(alle[index]);
+        async Task<List<(int, string?)>> Sources()
+        {
+            await using var fresh = schema.NewContext();
+            return (await fresh.LeagueTournaments.AsNoTracking().OrderBy(t => t.Tnr).ToListAsync()).Select(t => (t.Tnr, t.Source)).ToList();
+        }
+        var expected = new List<(int, string?)>
+        {
+            (1410724, null), (1469164, LeagueRegions.ChessResultsOberoesterreich), (1479345, null),
+            (1502136, LeagueRegions.ChessResultsOberoesterreich), (900_002_573, LigamanagerSource.Source),
+        };
+        Assert.Equal(expected, await Sources());
+
+        await migrator.MigrateAsync(alle[index - 1]);
+        Assert.Equal(new int[0], (await Sources()).Where(x => x.Item2 == LeagueRegions.ChessResultsOberoesterreich).Select(x => x.Item1));
     }
 
     /// <summary>

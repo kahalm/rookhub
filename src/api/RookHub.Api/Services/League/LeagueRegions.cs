@@ -14,21 +14,32 @@ namespace RookHub.Api.Services.League;
 /// (<see cref="LeagueWorld.Mpt"/>), die Teams eines Vereins (<see cref="LeagueWorld.ClubTeams"/>), die Vereinsnamen-Regel
 /// (<see cref="LeagueNames.Club"/>), das Nachfüllen der FIDE-IDs (<see cref="FillMissingFideAsync"/>) und — am Verein —
 /// die Startseite an der REGION, nicht an der Quelle. <b>Die Abbildung Quelle → Region steht nur hier.</b>
+/// <para><see cref="Oberoesterreich"/> (1.072.0, Union Hartkirchen): die OÖ-Ligen kommen wie Tirol von chess-results, tragen aber
+/// die Quelle <see cref="ChessResultsOberoesterreich"/> — so bleibt die Region an der Quelle (alle Verwender von <see cref="Of"/>
+/// trennen damit OÖ von Tirol: Einsatzquoten-Nenner, Vereine, Stufen, FIDE-Nachfüllen), und geholt wird sie wie jede
+/// chess-results-Liga (<see cref="IsChessResults"/>). Zugeordnet beim Import (<see cref="ChessResultsRegionOf"/>: „OÖ …" im
+/// Liganamen) bzw. für den Bestand per Migration <c>LeagueRegionOberoesterreich</c>.</para>
 /// </summary>
 public static class LeagueRegions
 {
     public const string Tirol = "tirol";
     public const string Bayern = "bayern";
+    public const string Oberoesterreich = "oberoesterreich";
+
+    /// <summary>Quelle der oberösterreichischen chess-results-Ligen (<see cref="LeagueTournament.Source"/>; Tirol und die
+    /// Bundesliga bleiben <c>null</c>).</summary>
+    public const string ChessResultsOberoesterreich = "chess-results-ooe";
 
     /// <summary>Alle Regionen in der Reihenfolge der Auswahl.</summary>
-    public static readonly IReadOnlyList<string> All = [Tirol, Bayern];
+    public static readonly IReadOnlyList<string> All = [Tirol, Bayern, Oberoesterreich];
 
-    /// <summary>Region einer Liga-Quelle: <c>null</c> (chess-results) → Tirol, Ligamanager/Zugspitze → Bayern; eine
-    /// unbekannte Quelle ist ihre eigene Region (mischt sich mit nichts).</summary>
+    /// <summary>Region einer Liga-Quelle: <c>null</c> (chess-results) → Tirol, Ligamanager/Zugspitze → Bayern,
+    /// <see cref="ChessResultsOberoesterreich"/> → Oberösterreich; eine unbekannte Quelle ist ihre eigene Region (mischt sich mit nichts).</summary>
     public static string Of(string? source) => source switch
     {
         null => Tirol,
         LigamanagerSource.Source or ZugspitzeSource.Source => Bayern,
+        ChessResultsOberoesterreich => Oberoesterreich,
         _ => source,
     };
 
@@ -37,10 +48,41 @@ public static class LeagueRegions
     {
         Tirol => [null],
         Bayern => [LigamanagerSource.Source, ZugspitzeSource.Source],
+        Oberoesterreich => [ChessResultsOberoesterreich],
         _ => [],
     };
 
-    public static bool Valid(string? region) => region is Tirol or Bayern;
+    public static bool Valid(string? region) => region is Tirol or Bayern or Oberoesterreich;
+
+    /// <summary>Österreichische Region (Tirol, Oberösterreich): Vereinsform am Namensanfang und Mannschaftsnummer zählen nicht
+    /// (<see cref="LeagueNames.Club"/>, <see cref="LeagueClub.OwnsTeam"/>); die TIROLER Vereinsregeln gelten nur in Tirol.</summary>
+    public static bool IsAustria(string? region) => region is Tirol or Oberoesterreich;
+
+    /// <summary>Kommt eine Liga dieser Quelle von chess-results (über den Crawler geholt)? Tirol (<c>null</c>) und Oberösterreich.</summary>
+    public static bool IsChessResults(string? source) => source is null or ChessResultsOberoesterreich;
+
+    /// <summary>Die Quelle einer chess-results-Liga dieser Region (Tirol <c>null</c>); keine chess-results-Region → <c>null</c>.</summary>
+    public static string? ChessResultsSourceOf(string region) => region == Oberoesterreich ? ChessResultsOberoesterreich : null;
+
+    /// <summary>Anzeigename („Tirol", „Bayern", „Oberösterreich").</summary>
+    public static string DisplayName(string? region) => region switch
+    {
+        Bayern => "Bayern",
+        Oberoesterreich => "Oberösterreich",
+        _ => "Tirol",
+    };
+
+    /// <summary>Region einer chess-results-Liga nach ihrem Namen: „OÖ Landesliga", „OÖ Kreisliga Nord", „Oberösterreich …",
+    /// „OOE …" → Oberösterreich, sonst Tirol (TMM, Bundesliga). Muss zur Migration <c>LeagueRegionOberoesterreich</c> passen.</summary>
+    public static string ChessResultsRegionOf(string? league, string? name = null) =>
+        OoeName(league) || OoeName(name) ? Oberoesterreich : Tirol;
+
+    private static bool OoeName(string? s)
+    {
+        var t = (s ?? "").Trim();
+        return t.StartsWith("OÖ ", StringComparison.OrdinalIgnoreCase) || t.StartsWith("OÖ.", StringComparison.OrdinalIgnoreCase)
+            || t.StartsWith("OOE ", StringComparison.OrdinalIgnoreCase) || t.Contains("Oberösterreich", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>Die Ligen einer Region — als SQL-taugliche Bedingung (Tirol = <c>Source IS NULL</c>, sonst <c>IN (…)</c>).</summary>
     public static IQueryable<LeagueTournament> InRegion(this IQueryable<LeagueTournament> q, string? region)

@@ -142,7 +142,7 @@ export interface Broadcast {
 }
 
 /** Ein Verein in der Verwaltung (`GET /api/league/admin/clubs`, 0.700.0). `region` (0.704.0): `tirol` = chess-results,
- *  `bayern` = Ligamanager + Schachkreis Zugspitze. `clubGames` ohne archivierte Partien. */
+ *  `bayern` = Ligamanager + Schachkreis Zugspitze, `oberoesterreich` = OÖ-Ligen von chess-results (1.072.0). `clubGames` ohne archivierte Partien. */
 export interface AdminClub {
   id: number; name: string; anonName: string; teamPrefix: string; region: string | null;
   createdAt: string | null;

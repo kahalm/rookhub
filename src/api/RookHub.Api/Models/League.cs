@@ -608,7 +608,8 @@ public class LeagueClub
     /// <summary>Der Name, unter dem ein anonymisierter Spieler des Vereins erscheint („Schwaz", „Weilheim").</summary>
     public string AnonName { get; set; } = string.Empty;
     /// <summary>In welcher Region der Verein spielt (2026-10-07, vorher <c>Source</c>): <c>"tirol"</c> = chess-results,
-    /// <c>"bayern"</c> = SBV-Ligamanager + Schachkreis Zugspitze (<see cref="Services.League.LeagueRegions"/> bildet die Region auf
+    /// <c>"bayern"</c> = SBV-Ligamanager + Schachkreis Zugspitze, <c>"oberoesterreich"</c> = OÖ-Ligen von chess-results (1.072.0;
+    /// <see cref="Services.League.LeagueRegions"/> bildet die Region auf
     /// ihre Quellen ab). Die Startseite und die Treffer-Statistik zeigen die Ligen aller Quellen dieser Region.</summary>
     public string Region { get; set; } = Services.League.LeagueRegions.Tirol;
     public DateTime CreatedAt { get; set; }
@@ -623,11 +624,13 @@ public class LeagueClub
         var p = Services.League.LeagueNames.Clean(TeamPrefix);
         if (p.Length == 0) return false;
         if (Starts(t, p)) return true;
-        if (Region != Services.League.LeagueRegions.Tirol || t.Length == 0) return false;
-        // Österreich: Vereinsform auf beiden Seiten weg („Union Hartkirchen 1" und „Hartkirchen 4" mit Präfix „Hartkirchen"),
-        // dann der kanonische Verein. Nicht in Bayern: dort hieße „TSV Weilheim" sonst wie „SK Weilheim".
+        if (!Services.League.LeagueRegions.IsAustria(Region) || t.Length == 0) return false;
+        // Österreich (Tirol, seit 1.072.0 auch Oberösterreich): Vereinsform auf beiden Seiten weg („Union Hartkirchen 1" und
+        // „Hartkirchen 4" mit Präfix „Hartkirchen"), dann der kanonische Verein DER REGION (Tiroler Vereinsregeln nur in Tirol).
+        // Nicht in Bayern: dort hieße „TSV Weilheim" sonst wie „SK Weilheim".
         return Starts(Services.League.LeagueNames.WithoutClubForm(t), Services.League.LeagueNames.WithoutClubForm(p))
-            || Services.League.LeagueNames.Club(t).Equals(Services.League.LeagueNames.Club(p), StringComparison.OrdinalIgnoreCase);
+            || Services.League.LeagueNames.ClubInRegion(t, Region)
+                .Equals(Services.League.LeagueNames.ClubInRegion(p, Region), StringComparison.OrdinalIgnoreCase);
 
         static bool Starts(string t, string p) => p.Length > 0 && (t.Equals(p, StringComparison.OrdinalIgnoreCase)
             || t.StartsWith(p + " ", StringComparison.OrdinalIgnoreCase) || t.StartsWith(p + "/", StringComparison.OrdinalIgnoreCase));

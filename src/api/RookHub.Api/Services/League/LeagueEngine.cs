@@ -117,13 +117,19 @@ public static class LeagueNames
     /// (<paramref name="source"/> <c>null</c>); in Bayern träfe „hall" sonst „Bad Reichenhall" (2026-10-07, Mandanten-Schritt).
     /// Dort zählt nur das Wegfallen der Mannschaftsnummer — arabisch im Ligamanager („SK Weilheim 1"), römisch im Schachkreis
     /// Zugspitze („SK Weilheim II"); beide → „SK Weilheim" (Region Bayern, <see cref="LeagueRegions"/>).</para></summary>
-    public static string Club(string? team, string? source = null)
+    public static string Club(string? team, string? source = null) => ClubInRegion(team, LeagueRegions.Of(source));
+
+    /// <summary><see cref="Club"/> nach der Region statt der Quelle (<see cref="LeagueClub.OwnsTeam"/>). Tirol: Tiroler
+    /// Vereinsregeln, dann die österreichische Regel; Oberösterreich (1.072.0): NUR die österreichische Regel (Vereinsform +
+    /// Mannschaftsnummer) — „hall"/„rum"/„schwaz" sind Tiroler Orte; sonst (Bayern) nur die Mannschaftsnummer.</summary>
+    public static string ClubInRegion(string? team, string region)
     {
         var t = team ?? "";
-        if (LeagueRegions.Of(source) == LeagueRegions.Tirol)
+        if (LeagueRegions.IsAustria(region))
         {
-            foreach (var (re, club) in ClubRules)
-                if (re.IsMatch(t)) return club;
+            if (region == LeagueRegions.Tirol)
+                foreach (var (re, club) in ClubRules)
+                    if (re.IsMatch(t)) return club;
             // Oberösterreich (Union Hartkirchen, 2026-11-30): Vereine mit bis zu fünf Mannschaften („Hartkirchen 5") und
             // wechselnder Vereinsform je Liga derselben Saison („Union Hartkirchen 2" in der Kreisliga, „Hartkirchen 4" in der
             // 1. Klasse) — Mannschaftsnummer (ein-/zweistellig, „SK Bregenz 1920" bleibt) und Vereinsform am Anfang fallen weg.
@@ -621,10 +627,19 @@ public sealed class LeagueModel
 /// Das Prognose-Modell je Region (2026-10-07, „eigenes Modell für Bayern"): Tirol rechnet mit <c>Assets/league-model.json</c>
 /// (Python-Training, unverändert), Bayern mit <c>Assets/league-model-bayern.json</c> (<c>tools/LibraryImport league-train</c>,
 /// <see cref="LeagueTraining"/>). Eine Region ohne eigenes Modell fällt auf Tirol zurück — mit EINER Warnung je Region und Prozess.
+/// <para><b>Oberösterreich rechnet bewusst mit dem Tiroler Modell</b> (1.072.0, <see cref="TirolModelRegions"/>, ohne Warnung):
+/// gleiche Quelle (chess-results), gleiche österreichische Stufenachse, gleiche Merkmale; im Bestand liegen nur die drei Ligen
+/// von Union Hartkirchen über drei Saisonen — zu wenig für einen eigenen Fit (Bayern brauchte ~2 700 Kämpfe). Ein eigenes
+/// Modell erst, wenn die OÖ-Ligen mehrerer Saisonen eingespielt sind: <c>league-train --region oberoesterreich --out
+/// league-model-oberoesterreich.json</c>, Datei nach <c>Assets/</c>, aus <see cref="TirolModelRegions"/> nehmen und die
+/// Treffer-Quoten in <c>LeagueViewBuilder</c> ergänzen. Ohne eigenes Modell zeigt die Prognose keine erwartete Treffer-Quote.</para>
 /// </summary>
 public sealed class LeagueModels
 {
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Warned = new();
+
+    /// <summary>Regionen, die ABSICHTLICH mit dem Tiroler Modell rechnen (keine Warnung, siehe oben).</summary>
+    public static readonly IReadOnlySet<string> TirolModelRegions = new HashSet<string>(StringComparer.Ordinal) { LeagueRegions.Oberoesterreich };
     private static readonly Lazy<IReadOnlyDictionary<string, LeagueModel>> Embedded = new(() =>
         LeagueRegions.All.Where(r => r != LeagueRegions.Tirol)
             .Select(r => (Region: r, Model: LeagueModel.FromEmbedded(r)))
@@ -656,7 +671,7 @@ public sealed class LeagueModels
     {
         if (region == LeagueRegions.Tirol) return Tirol;
         if (_byRegion.TryGetValue(region, out var m)) return m;
-        if (_log is not null && Warned.TryAdd(region, true))
+        if (_log is not null && !TirolModelRegions.Contains(region) && Warned.TryAdd(region, true))
             _log.LogWarning("LeagueHub: Region {Region} hat kein eigenes Prognose-Modell — gerechnet wird mit dem Tiroler", region);
         return Tirol;
     }
@@ -671,7 +686,11 @@ public sealed class LeagueModels
 /// 3 = Landesliga, 4 = 1. Klasse, 5 = 2. Klasse, 6 = Gebietsklasse — vorher Landesliga 1 … Gebietsklasse 4 (Migration
 /// <c>LeagueTirolLevelsBundesliga</c> schiebt den Bestand um <see cref="TirolShift"/>, die Trainingszeilen der Python-Fassung
 /// <c>rows.json</c> über <see cref="FromTmm"/>). <b>Bayern</b> 1–9: Ligamanager 1–8 (<see cref="LigamanagerSource.LevelOf"/>), Schachkreis Zugspitze 5–9
-/// (<see cref="ZugspitzeSource.LevelOf"/>). Die Merkmale QHigher/QLower/NewEver zählen Einsätze aller Stufen bis <see cref="Max"/> der
+/// (<see cref="ZugspitzeSource.LevelOf"/>). <b>Oberösterreich</b> (1.072.0) auf derselben österreichischen Achse wie Tirol, nur mit
+/// eigenen Namen ab Stufe 3 (Ligastruktur des OÖ Landesverbands, chess-results): 3 = Landesliga, 4 = 2. Landesliga (Ost/West),
+/// 5 = Kreisliga (Nord/Süd/Mitte), 6 = 1. Klasse, 7 = 2. Klasse — die Bundesliga (1, 2) ist dieselbe wie in Tirol. Die
+/// Zahlen passen zum Bestand (Landesliga 3, Kreisliga 5, 1. Klasse 6) und halten das Tiroler Modell, mit dem OÖ rechnet
+/// (<see cref="LeagueModels"/>), im gelernten Bereich (Stufen-Dummies lvl4–lvl6). Die Merkmale QHigher/QLower/NewEver zählen Einsätze aller Stufen bis <see cref="Max"/> der
 /// REGION (<see cref="LeagueWorld.AppsLvl"/>, <see cref="LeagueWorld.Mpt"/> und <see cref="LeagueWorld.ClubTeams"/> je Region).
 /// </summary>
 public static class LeagueLevels
@@ -697,6 +716,13 @@ public static class LeagueLevels
     {
         [1] = "BL", [2] = "2.BL", [3] = "LL", [4] = "1.Kl", [5] = "2.Kl", [6] = "GK",
     };
+    /// <summary>Oberösterreich (1.072.0): Landesliga, 2. Landesliga, Kreisliga, 1. Klasse, 2. Klasse.</summary>
+    private static readonly Dictionary<int, string> Oberoesterreich = new()
+    {
+        [1] = "BL", [2] = "2.BL", [3] = "LL", [4] = "2.LL", [5] = "KL", [6] = "1.Kl", [7] = "2.Kl",
+    };
+    /// <summary>Oberösterreich: tiefste Stufe (2. Klasse).</summary>
+    public const int OberoesterreichMax = 7;
     private static readonly Dictionary<int, string> Bayern = new()
     {
         [1] = "OL", [2] = "RL", [3] = "LL", [4] = "BL", [5] = "KL", [6] = "KK", [7] = "B-Kl", [8] = "C-Kl",
@@ -714,30 +740,47 @@ public static class LeagueLevels
         ZugspitzeSource.Source => Zugspitze.TryGetValue(level, out var z) ? z : Bayern.GetValueOrDefault(level),
         _ when LeagueRegions.Of(source) == LeagueRegions.Bayern =>
             Bayern.TryGetValue(level, out var by) ? by : Zugspitze.GetValueOrDefault(level),
+        _ when LeagueRegions.Of(source) == LeagueRegions.Oberoesterreich => Oberoesterreich.GetValueOrDefault(level),
         _ => Tirol.GetValueOrDefault(level),
     };
 
+    /// <summary>Gültige Stufen einer chess-results-Liga der Region (Import): Tirol 1 … 6, Oberösterreich 1 … 7.</summary>
+    public static (int Min, int Max) ChessResultsRange(string region) =>
+        region == LeagueRegions.Oberoesterreich ? (Bundesliga, OberoesterreichMax) : (Bundesliga, TirolGebietsklasse);
+
     /// <summary>Die Stufen, die in der Region einer Quelle vorkommen (für die Notizen über die Vorsaison).</summary>
-    public static IEnumerable<int> Of(string? source) =>
-        LeagueRegions.Of(source) == LeagueRegions.Bayern ? Enumerable.Range(1, Max) : Tirol.Keys;
+    public static IEnumerable<int> Of(string? source) => LeagueRegions.Of(source) switch
+    {
+        LeagueRegions.Bayern => Enumerable.Range(1, Max),
+        LeagueRegions.Oberoesterreich => Oberoesterreich.Keys,
+        _ => Tirol.Keys,
+    };
 
     /// <summary>Bretter je Begegnung, wenn weder Brettpaarungen noch die Quelle sie nennen. Tirol: Bundesliga, Landesliga und
     /// 1. Klasse 6, 2. Klasse 5, Gebietsklasse 4 (Bundesliga 2024/25–2026/27 nachgezählt: 6). Bayern wie bisher nach der alten
     /// Tiroler Tabelle (1–2 → 6, 3 → 5, 4 → 4, sonst 6) — dort tragen die Ligen ihre Bretter selbst
-    /// (<see cref="LeagueTournament.Boards"/>).</summary>
-    public static int DefaultBoards(string? source, int level) =>
-        LeagueRegions.Of(source) == LeagueRegions.Tirol
-            ? level switch { 5 => 5, 6 => 4, _ => 6 }
-            : level switch { 1 => 6, 2 => 6, 3 => 5, 4 => 4, _ => 6 };
+    /// (<see cref="LeagueTournament.Boards"/>). Oberösterreich (1.072.0, Bestand 2024/25–2026/27 nachgezählt): Landesliga bis
+    /// Kreisliga 6, 1. und 2. Klasse 4.</summary>
+    public static int DefaultBoards(string? source, int level) => LeagueRegions.Of(source) switch
+    {
+        LeagueRegions.Tirol => level switch { 5 => 5, 6 => 4, _ => 6 },
+        LeagueRegions.Oberoesterreich => level >= 6 ? 4 : 6,
+        _ => level switch { 1 => 6, 2 => 6, 3 => 5, 4 => 4, _ => 6 },
+    };
 
     /// <summary>
     /// Spielt diese Stufe Runden in Blöcken an aufeinanderfolgenden Tagen (Landesliga Sa + So; Bundesliga Fr–So bzw. fünf Tage am
     /// Stück)? Dann öffnet die Prognose den ganzen Block, die Runde nach einem noch offenen Vortag wird als Mischung „Vortag gespielt
     /// ja/nein" gerechnet, und eine vorläufige Runde wird erst nach der Runde VOR dem Block genauer. Tirol: Bundesliga, 2. Bundesliga,
-    /// Landesliga (vor 0.719.0 nur die Landesliga = Stufe 1); Bayern unverändert die Stufe 1 (Oberliga).
+    /// Landesliga (vor 0.719.0 nur die Landesliga = Stufe 1); Bayern unverändert die Stufe 1 (Oberliga); Oberösterreich (1.072.0)
+    /// keine — die OÖ Landesliga spielt eine Runde je Termin (2025/26 und 2026/27 nachgesehen: 14 Tage Abstand).
     /// </summary>
-    public static bool HasRoundBlocks(string? source, int level) =>
-        LeagueRegions.Of(source) == LeagueRegions.Tirol ? level is >= Bundesliga and <= TirolLandesliga : level == 1;
+    public static bool HasRoundBlocks(string? source, int level) => LeagueRegions.Of(source) switch
+    {
+        LeagueRegions.Tirol => level is >= Bundesliga and <= TirolLandesliga,
+        LeagueRegions.Oberoesterreich => false,
+        _ => level == 1,
+    };
 
     /// <summary>
     /// Folgt Runde <paramref name="next"/> (Termin) im selben Block auf <paramref name="prev"/>? Am Tag danach — und in der

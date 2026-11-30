@@ -89,9 +89,23 @@ public static class LeagueOnlineRegions
         "rosenheimer-schachverein", "sk-freising", "schach-im-landkreis-miesbach-erwachsene",
     };
 
+    /// <summary>Orte der Team-Suche in Oberösterreich (1.072.0, Union Hartkirchen): Hartkirchen und Umgebung (Eferding,
+    /// Grieskirchen), die Städte und Bezirkshauptorte. „Oberösterreich" nur als Suchbegriff (kein Verein).</summary>
+    public static readonly string[] OberoesterreichPlaces =
+    {
+        "Hartkirchen", "Eferding", "Aschach", "Grieskirchen", "Linz", "Wels", "Steyr", "Leonding", "Traun", "Ansfelden", "Enns",
+        "Steyregg", "Gallneukirchen", "Mauthausen", "Perg", "Freistadt", "Rohrbach", "Kirchdorf", "Gmunden", "Vöcklabruck",
+        "Ischl", "Braunau", "Schärding", "Ried", "Oberösterreich|Oberoesterreich",
+    };
+
+    /// <summary>Land als Suchbegriff — kein Verein.</summary>
+    public static readonly string[] OberoesterreichAreaPlaces = { "Oberösterreich|Oberoesterreich" };
+
     private static readonly Regex Tmm2021 = new(@"\bT\s*O?\s*M\s*M\b.*2021|2021.*\bT\s*O?\s*M\s*M\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     /// <summary>Die Online-Ligen des Schachkreises Zugspitze und des Bezirks Oberbayern (2020/21–2021/22) — Serien nach
     /// <see cref="LeagueTeamScout.EventSeries"/>: „ZugLiga", „ObbLiga", „ZugspitzProbeLiga".</summary>
+    private static readonly Regex OoeLeague = new(@"(\bO(Ö|OE)\b|Ober(ö|oe)sterreich).*Liga|Liga.*(\bO(Ö|OE)\b|Ober(ö|oe)sterreich)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex BayernLeague = new(@"^(Zug|Obb|ZugspitzProbe)Liga$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     public static readonly LeagueOnlineRegion Tirol = new(LeagueRegions.Tirol, "AT", "Österreich", "Tiroler Lichess-Teams", "Tiroler Ort",
@@ -100,10 +114,22 @@ public static class LeagueOnlineRegions
     public static readonly LeagueOnlineRegion Bayern = new(LeagueRegions.Bayern, "DE", "Deutschland", "Bayerische Lichess-Teams",
         "Bayerischer Ort", BayernPlaces, BayernAreaPlaces, BayernTeams, Adjectives: true, "Online-Liga Zugspitze/Oberbayern", BayernLeague);
 
-    public static IReadOnlyList<LeagueOnlineRegion> All { get; } = [Tirol, Bayern];
+    /// <summary>Oberösterreich (1.072.0): Österreich, OÖ-Orte, KEINE festen Lichess-Teams (nicht recherchiert — die Team-Suche
+    /// nach den Orten findet die Vereins-Teams; ergänzen über <c>LeagueOnline:Teams:oberoesterreich</c>). Eine Online-Liga wie die
+    /// Online-TMM 2021 ist nicht bekannt; erkannt werden Serien mit „OÖ"/„Oberösterreich" und „Liga" im Namen.</summary>
+    public static readonly LeagueOnlineRegion Oberoesterreich = new(LeagueRegions.Oberoesterreich, "AT", "Österreich",
+        "Oberösterreichische Lichess-Teams", "Oberösterreichischer Ort", OberoesterreichPlaces, OberoesterreichAreaPlaces,
+        Array.Empty<string>(), Adjectives: false, "OÖ Online-Liga", OoeLeague);
+
+    public static IReadOnlyList<LeagueOnlineRegion> All { get; } = [Tirol, Bayern, Oberoesterreich];
 
     /// <summary>Die Region nach ihrer Kennung; unbekannt/<c>null</c> → Tirol (wie vor 0.712.0).</summary>
-    public static LeagueOnlineRegion Of(string? region) => region == LeagueRegions.Bayern ? Bayern : Tirol;
+    public static LeagueOnlineRegion Of(string? region) => region switch
+    {
+        LeagueRegions.Bayern => Bayern,
+        LeagueRegions.Oberoesterreich => Oberoesterreich,
+        _ => Tirol,
+    };
 
     /// <summary>Die Regionen mit den Abweichungen aus der Konfiguration.</summary>
     public static IReadOnlyList<LeagueOnlineRegion> Configured(IConfiguration? config) => All.Select(r => Configured(r, config)).ToList();

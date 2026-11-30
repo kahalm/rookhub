@@ -75,6 +75,13 @@ Online-Konten, Übertragungen, Megabase) sind für alle Vereine dieselben.
   „Region" statt „Liga-Quelle", 400 `invalidRegion` (eine Quelle wie `ligamanager` ist KEINE Region). Geprüft in
   `LeagueClubTenancyTests.Index_BavarianClubSeesLigamanagerAndZugspitze_TyroleanClubNeither`, gegen MariaDB in
   `LeagueRegionSqlTests` und `MigrationsLigaTests.LeagueClubRegion_MachtAusDerQuelleDieRegion`.
+* **Region Oberösterreich (1.072.0)**, Wunsch 2026-11-30 (Union Hartkirchen: „es ist eigentlich nicht Region Tirol sondern
+  Region Oberösterreich"): dritte Region `oberoesterreich`; ihre Ligen kommen wie Tirol von chess-results, tragen aber die Quelle
+  `chess-results-ooe` (`LeagueRegions.ChessResultsOberoesterreich`, `InRegion` = `Source IN ('chess-results-ooe')`). Details,
+  Stufen, Modell und Import: „Region Oberösterreich" in `leaguehub-tiroler-ligen-aufstellungs-prognosen.md`. `OwnsTeam` vergleicht
+  in Oberösterreich wie in Tirol ohne Vereinsform, aber mit dem kanonischen Verein der Region (keine Tiroler Vereinsregeln).
+  Verwaltung: Auswahl „Oberösterreich (chess-results)" (`CLUB_REGIONS` in `clubs-page.component.ts`, Spiegel von
+  `LeagueRegions.All`). Geprüft in `LeagueOberoesterreichTests` und gegen MariaDB in `LeagueRegionSqlTests`.
 * **Nur Ligen mit eigener Mannschaft (0.710.0)**, Wunsch 2026-10-07 („Zeig bei der Ligaauswahl nur die Ligen, in denen der
   Verein vertreten ist"): `LeagueService.IndexAsync(club, ct, all)` filtert die Ligen der Region auf die mit einer Mannschaft
   des Vereins (`LeagueClub.OwnsTeam` über DISTINCT `LeagueMatches.Home/Away` + `LeaguePlayers.Team` — drei Abfragen
@@ -101,7 +108,7 @@ Online-Konten, Übertragungen, Megabase) sind für alle Vereine dieselben.
 | GET | `/api/league/index` | `league.view` | Startseite `{ season, club, generated, filtered, total, leagues[{ tnr, name }] }` — seit 0.710.0 nur Ligen der Region, in denen der Verein eine Mannschaft hat (`OwnsTeam` über Spielplan + Meldelisten); `?all=true` = alle der Region, nur mit `league.manage` (sonst still übergangen, `filtered: true`, kein 400); `total` = Ligen der Region mit Ansicht |
 | GET | `/api/league/me` | angemeldet | `{ clubs[{ id, name, anonName, teamPrefix, region }], current }` (`region` seit 0.704.0, vorher `source`) — `current` = Verein ohne `?club=` (`null` bei mehreren ohne Vorgabe) |
 | GET | `/api/league/admin/clubs` | Admin + manage | Alle Vereine `[{ id, name, anonName, teamPrefix, region, createdAt, clubGames, groups[{ id, name, members }] }]` — `clubGames` ohne archivierte, `members` = Konten der Gruppe (0.700.0) |
-| POST | `/api/league/admin/clubs` | Admin + manage | `{ name, teamPrefix, anonName, region }` (`tirol`/`bayern`, leer = `tirol`) → Verein; 400 `invalidName`/`invalidTeamPrefix`/`invalidAnonName`/`invalidRegion`, 409 `duplicate` |
+| POST | `/api/league/admin/clubs` | Admin + manage | `{ name, teamPrefix, anonName, region }` (`tirol`/`bayern`/`oberoesterreich`, leer = `tirol`) → Verein; 400 `invalidName`/`invalidTeamPrefix`/`invalidAnonName`/`invalidRegion`, 409 `duplicate` |
 | PUT | `/api/league/admin/clubs/{id}` | Admin + manage | Ändern (fehlende Felder bleiben, `region: ""` = `tirol`); 404 |
 | POST | `/api/league/admin/clubs/{id}/groups/{groupId}` | Admin + manage | Gruppe zuordnen → 204; 404 `clubNotFound`/`groupNotFound`, 400 `everyone` |
 | DELETE | `/api/league/admin/clubs/{id}/groups/{groupId}` | Admin + manage | Gruppe lösen → 204 / 404 |

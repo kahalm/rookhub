@@ -6,7 +6,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@rh/core/auth.service';
-import { CLUB_STORAGE_KEY, ClubContextService, LeagueMe, leagueClubInterceptor, needsClub, ownsTeam, pickClub } from './club-context.service';
+import { AUSTRIAN_REGIONS, CLUB_STORAGE_KEY, ClubContextService, LeagueMe, leagueClubInterceptor, needsClub, ownsTeam, pickClub } from './club-context.service';
 
 const SCHWAZ = { id: 1, name: 'SK Testdorf', anonName: 'Testdorf', teamPrefix: 'Testdorf', region: 'tirol' };
 const WEILER = { id: 2, name: 'SK Weiler', anonName: 'Weiler', teamPrefix: 'SK Weiler', region: 'bayern' };
@@ -30,6 +30,13 @@ describe('club-context (Vereine als Mandanten, 0.698.0)', () => {
     expect(ownsTeam('Linz', 'ASV Linz 2', 'tirol')).toBeFalse();
     expect(ownsTeam('SK Weilheim', 'TSV Weilheim 1', 'bayern')).toBeFalse();
     expect(ownsTeam('SK Weilheim', 'Weilheim', 'bayern')).toBeFalse();
+  });
+
+  it('ownsTeam: Oberösterreich zählt wie Tirol als Österreich (1.072.0)', () => {
+    expect(AUSTRIAN_REGIONS).toEqual(['tirol', 'oberoesterreich']);
+    expect(ownsTeam('Union Hartkirchen', 'Hartkirchen 4', 'oberoesterreich')).toBeTrue();
+    expect(ownsTeam('Hartkirchen', 'Union Hartkirchen 2', 'oberoesterreich')).toBeTrue();
+    expect(ownsTeam('Union Hartkirchen', 'Union Waizenkirchen 1', 'oberoesterreich')).toBeFalse();
   });
 
   it('pickClub: gemerkt (wenn erlaubt) vor dem Server vor dem ersten', () => {
