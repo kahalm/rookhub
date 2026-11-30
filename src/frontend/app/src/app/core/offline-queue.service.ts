@@ -212,6 +212,31 @@ export class OfflineQueueService implements OnDestroy {
     removeKey(localStore(), OFFLINE_QUEUE_KEY);
   }
 
+  private idleWaiters: (() => void)[] = [];
+
+  /** Durchlauf zu Ende (fertig, abgebrochen oder Nachlauf geplant): Wartende freigeben. */
+  private flushDone(): void {
+    this.flushing = false;
+    const waiters = this.idleWaiters;
+    this.idleWaiters = [];
+    for (const w of waiters) w();
+  }
+
+  /**
+   * Jetzt senden und warten, bis der Durchlauf zu Ende ist (höchstens `timeoutMs`) — für die Erholung nach einem
+   * Server-Neustart (`ServerRestartService`): ein im Ausfall vorgemerktes Ergebnis (Woodpecker-Versuch) soll beim
+   * Server sein, BEVOR der Ladevorgang wiederholt wird, sonst käme dieselbe Aufgabe noch einmal. Löst nie mit Fehler auf.
+   */
+  flushAndWait(timeoutMs: number): Promise<void> {
+    this.flush();
+    if (!this.flushing) return Promise.resolve();
+    return new Promise<void>(resolve => {
+      const timer = setTimeout(done, timeoutMs);
+      function done(): void { clearTimeout(timer); resolve(); }
+      this.idleWaiters.push(done);
+    });
+  }
+
   /** Vorgemerkte Requests der Reihe nach erneut senden. Nur Einträge des aktuell eingeloggten
    *  Users (bzw. anonyme) gehen raus; fremde bleiben liegen, bis IHR User wieder eingeloggt ist. */
   flush(): void {
@@ -226,7 +251,7 @@ export class OfflineQueueService implements OnDestroy {
   }
 
   private sendNext(q: PendingRequest[], i: number, currentUserId: number | null): void {
-    if (i >= q.length) { this.flushing = false; return; }
+    if (i >= q.length) { this.flushDone(); return; }
     const r = q[i];
     // Fremd-User-Eintrag: NICHT senden und NICHT entfernen — zum nächsten weitergehen.
     if (!this.eligible(r, currentUserId)) { this.sendNext(q, i + 1, currentUserId); return; }
@@ -245,7 +270,7 @@ export class OfflineQueueService implements OnDestroy {
         // lassen und den Durchlauf SOFORT beenden (weitere Einträge scheitern ohnehin am selben
         // Token); nach dem nächsten Login greift der reguläre Flush.
         if (status === 401 || status === 403) {
-          this.flushing = false;
+          this.flushDone();
           return;
         }
         // FALLE: 429 (Rate-Limit) und 408 sind KEINE dauerhaften Fehler — würden sie wie 4xx
@@ -258,7 +283,7 @@ export class OfflineQueueService implements OnDestroy {
         } else {
           // Netzwerk (0), 429/408 oder 5xx → Queue stehen lassen + Backoff-Retry planen (sonst
           // bliebe sie bei durchgehend „online" bis zum nächsten App-Start/online-Event liegen).
-          this.flushing = false;
+          this.flushDone();
           this.scheduleRetry(status === 429 ? this.retryAfterMs(e) : this.nextBackoffMs());
         }
       },
@@ -267,7 +292,7 @@ export class OfflineQueueService implements OnDestroy {
 
   /** Nächsten Eintrag mit Abstand senden (siehe OFFLINE_QUEUE_THROTTLE_MS). */
   private sendThrottled(q: PendingRequest[], i: number, currentUserId: number | null): void {
-    if (i >= q.length) { this.flushing = false; return; }
+    if (i >= q.length) { this.flushDone(); return; }
     setTimeout(() => this.sendNext(q, i, currentUserId), OFFLINE_QUEUE_THROTTLE_MS);
   }
 

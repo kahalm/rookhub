@@ -186,6 +186,10 @@
       "unreachable": "De server is momenteel niet bereikbaar.",
       "status": "De server meldde een fout (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Er wordt een update geïnstalleerd – de server start opnieuw.",
+      "hint": "Even geduld, dit wordt zo automatisch opnieuw geladen."
+    },
     "retry": "Opnieuw proberen",
     "loading": "Laden…",
     "ok": "OK",

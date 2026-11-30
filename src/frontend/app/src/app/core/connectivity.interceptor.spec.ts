@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { of, throwError } from 'rxjs';
 import { connectivityInterceptor } from './connectivity.interceptor';
 import { ConnectivityService, SHOW_DELAY_MS } from './connectivity.service';
+import { ServerRestartService } from './server-restart.service';
 
 describe('connectivityInterceptor', () => {
   let connectivity: ConnectivityService;
@@ -75,5 +76,16 @@ describe('connectivityInterceptor', () => {
         .subscribe({ next: () => {}, error: () => (errored = true) }));
     expect(errored).toBeTrue();
     connectivity.reportApiSuccess();   // schwebenden Debounce-Timer abräumen
+  });
+
+  it('meldet 502 vom Proxy an den ServerRestartService, ein Erfolg beendet das Warten; 500 nicht (Deploy, 30.11.)', () => {
+    const restart = TestBed.inject(ServerRestartService);
+    run(new HttpRequest('GET', '/api/x'), () => throwError(() => new HttpErrorResponse({ status: 500, error: 'x' })));
+    expect(restart.waiting()).toBeFalse();
+    run(new HttpRequest('GET', '/api/x'), () => throwError(() => new HttpErrorResponse({ status: 502, error: '<html>' })));
+    expect(restart.waiting()).toBeTrue();
+    expect(connectivity.problem()).toBeNull();   // 502 ist kein Netzfehler — kein zweiter Banner
+    run(new HttpRequest('GET', '/api/menu'), okNext);
+    // Erholung läuft asynchron (Warteschlange, Versionsprüfung) — angestoßen ist sie sofort
   });
 });

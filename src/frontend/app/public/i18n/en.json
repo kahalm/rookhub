@@ -194,6 +194,10 @@
       "unreachable": "The server can't be reached right now.",
       "status": "The server reported an error (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "An update is being installed – the server is restarting.",
+      "hint": "Please wait, this reloads automatically in a moment."
+    },
     "retry": "Retry",
     "loading": "Loading…",
     "ok": "OK",

@@ -186,6 +186,10 @@
       "unreachable": "Server je momentálně nedostupný.",
       "status": "Server ohlásil chybu (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Instaluje se aktualizace – server se restartuje.",
+      "hint": "Chvíli počkejte, za okamžik se vše samo znovu načte."
+    },
     "retry": "Zkusit znovu",
     "loading": "Načítám…",
     "ok": "OK",

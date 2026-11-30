@@ -10,6 +10,7 @@ import { saveBookOffline, getDailyOffline, saveDailyOffline } from './book-offli
 import { CourseLanguageService } from '../courses/course-language.service';
 import { formatUtcDate, shiftDailyDate } from './book-nav.util';
 import { HttpErrorResponse } from '@angular/common/http';
+import { isServerRestartError } from '../../core/server-restart.service';
 
 /**
  * Charakterisierung der vier Modi des Buch-Lösers (Kurs, Wochenpost, Tagespuzzle, einzelnes Buch-Puzzle):
@@ -1011,5 +1012,41 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
     c.retryLoad();
     expect(c.puzzle.id).toBe(501);
     c.ngOnDestroy();
+  });
+
+  // Wunsch 30.11.: Redeploy während des Lösens — Ergebnis bekam 502, „nächste Aufgabe“ auch.
+  it('Deploy: Ergebnis 502 → Warteschlange; „Weiter“ 502 → Neustart-Warten (Fehler wird durchgereicht); danach nächste Aufgabe, nichts doppelt', () => {
+    const { c, svc } = make(of({ puzzle: { ...WP }, plan: plan() }));
+    const bad = new HttpErrorResponse({ status: 502, error: '<html>502 Bad Gateway</html>' });
+    c.offlineQueue.enqueue.and.returnValue(true);
+    svc.recordAttempt.and.returnValue(throwError(() => bad));
+    c.onMoveMade({ orig: 'a1', dest: 'a8' });
+    expect(c.state).toBe('SOLVED');
+    expect(c.offlineQueue.enqueue).toHaveBeenCalledOnceWith('POST', '/api/woodpecker/3/attempts',
+      { bookPuzzleId: 501, solved: true, timeSeconds: jasmine.any(Number), hintsUsed: 0 });   // Ergebnis nicht verloren
+
+    svc.next.and.returnValue(throwError(() => bad));
+    c.woodpecker.next();
+    expect(c.loadError).toBeTrue();
+    expect(c.loadErrorCause).toBe(bad);                        // app-load-error erkennt daran den Neustart
+    expect(isServerRestartError(c.loadErrorCause, true)).toBeTrue();
+
+    // Server zurück: app-load-error meldet „retry“ → derselbe Ladevorgang
+    svc.next.and.returnValue(of({ puzzle: { ...WP, id: 502 }, plan: plan() }));
+    c.retryLoad();
+    expect(c.loadError).toBeFalse();
+    expect(c.loadErrorCause).toBeNull();
+    expect(c.puzzle.id).toBe(502);
+    expect(svc.recordAttempt).toHaveBeenCalledTimes(1);
+    expect(c.offlineQueue.enqueue).toHaveBeenCalledTimes(1);
+    c.ngOnDestroy();
+  });
+
+  it('500 beim Laden der nächsten Aufgabe: Fehler wird durchgereicht, ist aber kein Neustart', () => {
+    const err = new HttpErrorResponse({ status: 500, error: 'boom' });
+    const { c } = make(throwError(() => err));
+    expect(c.loadError).toBeTrue();
+    expect(c.loadErrorCause).toBe(err);
+    expect(isServerRestartError(c.loadErrorCause, true)).toBeFalse();
   });
 });

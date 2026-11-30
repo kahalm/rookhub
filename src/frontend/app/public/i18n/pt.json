@@ -186,6 +186,10 @@
       "unreachable": "O servidor não está acessível neste momento.",
       "status": "O servidor indicou um erro (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "A instalar uma atualização – o servidor está a reiniciar.",
+      "hint": "Aguarde um momento, vai recarregar automaticamente em breve."
+    },
     "retry": "Tentar novamente",
     "loading": "A carregar…",
     "ok": "OK",

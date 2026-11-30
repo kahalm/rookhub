@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpEventType, HttpInterceptorFn } from '@angular/co
 import { inject } from '@angular/core';
 import { catchError, tap, throwError } from 'rxjs';
 import { ConnectivityService } from './connectivity.service';
+import { ServerRestartService } from './server-restart.service';
 
 /**
  * Speist den ConnectivityService: Status 0 auf /api-Requests bei laut Browser
@@ -13,13 +14,22 @@ import { ConnectivityService } from './connectivity.service';
  * Retries des retryInterceptor sieht (kein Banner-Geflacker bei einem einzelnen
  * transienten Fehlversuch). Nur /api-URLs — Asset-/i18n-Requests bedient der
  * Service Worker auch offline aus dem Cache.
+ *
+ * Speist ebenso den {@link ServerRestartService}: 502/503/504/0 vom Proxy (Deploy, Neustart) → „Update wird
+ * eingespielt“ statt Ladefehler; jeder Erfolg beendet das Warten.
  */
 export const connectivityInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith('/api')) return next(req);
   const connectivity = inject(ConnectivityService);
+  const restart = inject(ServerRestartService);
   return next(req).pipe(
-    tap(event => { if (event.type === HttpEventType.Response) connectivity.reportApiSuccess(); }),
+    tap(event => {
+      if (event.type !== HttpEventType.Response) return;
+      connectivity.reportApiSuccess();
+      restart.reportSuccess();
+    }),
     catchError(err => {
+      restart.report(err);
       const deviceOnline = typeof navigator === 'undefined' || navigator.onLine;
       // Status 0 = „Failed to fetch" (kein Service Worker dazwischen). Mit AKTIVEM ngsw kommt
       // Status 0 nie an: der SW wandelt gescheiterte Passthrough-Fetches in synthetische

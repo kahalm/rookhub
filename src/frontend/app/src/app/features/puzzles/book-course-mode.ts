@@ -144,7 +144,7 @@ export class BookCourseMode implements BookModeStrategy {
     // Kein Cache vorhanden → Fehlerzustand (mit „Erneut versuchen") statt endlosem Spinner.
     if (!navigator.onLine) {
       if (!this.loadOffline(after, exclude, hadPuzzle)) {
-        h.state = 'LOADING'; h.loadError = true;
+        h.state = 'LOADING'; h.loadErrorCause = 'local'; h.loadError = true;
         h.snackbar.info(h.translate.instant('book.offlineUnavailable'), { action: 'common.ok', duration: 3500 });
       }
       return;
@@ -170,11 +170,11 @@ export class BookCourseMode implements BookModeStrategy {
         h.afterLineLoaded(res.puzzle, lang);
         h.setupPuzzle(res.puzzle);
       },
-      error: () => {
+      error: (e: unknown) => {
         if (epoch !== h.loadEpoch) return;
         // Netzfehler trotz onLine → letzter Versuch aus dem Offline-Cache.
         if (this.loadOffline(after, exclude, hadPuzzle)) return;
-        h.state = 'LOADING'; h.loadError = true;
+        h.state = 'LOADING'; h.loadErrorCause = e; h.loadError = true;
       }
     });
   }
@@ -285,6 +285,7 @@ export class BookCourseMode implements BookModeStrategy {
   /** Öffentlicher Kurs anonym nicht (mehr) verfügbar (nicht public / gelöscht). */
   private showUnavailable(): void {
     this.h.state = 'LOADING';
+    this.h.loadErrorCause = 'local';
     this.h.loadError = true;
     this.h.snackbar.info(this.h.translate.instant('book.course.unavailable'), { action: 'common.ok', duration: 4000 });
   }

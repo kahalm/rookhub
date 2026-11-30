@@ -186,6 +186,10 @@
       "unreachable": "Servern går inte att nå just nu.",
       "status": "Servern rapporterade ett fel (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "En uppdatering installeras – servern startar om.",
+      "hint": "Vänta lite, det laddas om automatiskt om ett ögonblick."
+    },
     "retry": "Försök igen",
     "loading": "Laddar…",
     "ok": "OK",

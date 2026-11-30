@@ -57,10 +57,11 @@ export class BookStandaloneMode implements BookModeStrategy {
         h.afterLineLoaded(puzzle, lang);
         h.setupPuzzle(puzzle);
       },
-      error: () => {
+      error: (e: unknown) => {
         if (epoch !== h.loadEpoch) return;
         h.state = 'LOADING';
         h.puzzle = null;
+        h.loadErrorCause = e;
         h.loadError = true;
       }
     });

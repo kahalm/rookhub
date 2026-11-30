@@ -186,6 +186,10 @@
       "unreachable": "Serverul nu poate fi accesat acum.",
       "status": "Serverul a raportat o eroare (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Se instalează o actualizare – serverul repornește.",
+      "hint": "Te rugăm să aștepți, se reîncarcă automat în câteva momente."
+    },
     "retry": "Reîncearcă",
     "loading": "Se încarcă…",
     "ok": "OK",

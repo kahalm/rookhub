@@ -186,6 +186,10 @@
       "unreachable": "Serwer jest w tej chwili nieosiągalny.",
       "status": "Serwer zgłosił błąd (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Instalowana jest aktualizacja – serwer uruchamia się ponownie.",
+      "hint": "Proszę chwilę poczekać, za moment nastąpi automatyczne przeładowanie."
+    },
     "retry": "Ponów",
     "loading": "Ładowanie…",
     "ok": "OK",

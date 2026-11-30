@@ -77,6 +77,10 @@
       "unreachable": "A szerver most nem érhető el.",
       "status": "A szerver hibát jelzett (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Frissítés telepítése folyik – a szerver újraindul.",
+      "hint": "Kérlek, várj egy kicsit, hamarosan magától újratöltődik."
+    },
     "retry": "Újra",
     "loading": "Betöltés…",
     "ok": "OK",

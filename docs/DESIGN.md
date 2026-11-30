@@ -697,6 +697,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 | Auftrag läuft | `mat-progress-bar` | über/unter dem betroffenen Bereich |
 | Knopf arbeitet | `mat-spinner diameter="16"` im Knopf | Knopf gesperrt, Text „läuft …“ |
 | Laden gescheitert | `app-load-error` (`shared/load-error/`) | `cloud_off` + Meldung + „Erneut versuchen“, `role="alert"`, **an der Stelle des Leerzustands** |
+| Server startet neu (Deploy: 502/503/504/Abbruch) | `app-load-error` (wartend, `ServerRestartService`) | `update` + „Update wird eingespielt – der Server startet neu.“ + Nachsatz „lädt gleich automatisch neu“, unbestimmter `mat-progress-bar`, `role="status"`, **kein Knopf**; lädt von selbst neu; nach 5 min normaler Ladefehler |
 | Leer | (kein geteilter Baustein) | zentriert, optional Symbol, **ein Satz**, höchstens **eine** Aktion |
 
 - **Wartezeit auf den Formular-Leser** (0.817.0): zwei Schritte mit Uhr statt einer Zeile — „Wartet auf den Leser“ (Uhr ab
@@ -715,6 +716,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Fließtext (`margin: 0; padding: 8px 0 4px`) — sonst steht ein Satz zentriert in ≈ 90 px Leere oben und unten
   (Analysebrett „Letzte Analysen“, d8-rk-verlauf-leerzustand-luftig).
 - Ein Ladekreis, der nach dem Laden stehen bleibt, ist ein Fehler (UI-Sweep-Prüfung „lädt noch“).
+- **Neustart-Warten nur einmal sagen** (1.063.0): zeigt die App-Hülle den Hinweis oben (RookHub,
+  `app-server-restart-banner`, getönt `--rh-info` wie Aktualisierungs-Banner 5.11; das Verbindungs-Banner „Server
+  nicht erreichbar“ tritt solange zurück), tragen die wartenden Karten nur den Balken. Ohne solchen Hinweis
+  (Turnierseite, KidHub, LeagueHub, ClubHub) steht der Text in der Karte. Echte Fehler (500, 4xx, gewollte API-502/503 mit
+  JSON-Rumpf) zeigen sofort den Ladefehler.
 - Hinweiszeilen **im** Leerzustand (`.muted`, `.empty-hint`) erben dessen 60 % und werden nicht ein zweites Mal
   abgeblasst (sonst 36 %, hell ≈ 2,5:1) — Unterschied nur über die Größe (≈ .85–.9em) (a1-rk-leer-hinweis-blass).
 
@@ -1782,6 +1788,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.063.0 · alle Oberflächen | Deploy/Neustart (502/503/504, Abbruch) ist kein Ladefehler: `app-load-error` wartet mit „Update wird eingespielt – lädt gleich automatisch neu“ + Balken und wiederholt von selbst; RookHub sagt es einmal als Banner oben, Karten dann nur Balken (5.10); Buch-/Woodpecker-Löser nutzt für Ladefehler `app-load-error` | Beim Redeploy stand im Woodpecker-Löser und in der Statistik „Could not load … (HTTP 502)“ | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.062.0 · LeagueHub | Tabelle + Endplatz-Prognose `lh-standings` (8.4): Spalte „Prognose“ als Textknopf „Bereich · Ø“, aufklappbare Säulen je Platz (`--bar`, wahrscheinlichster `--red`), nur Übersicht + Prognoseseite | Geschätzte Endplatzierung je Mannschaft (Monte-Carlo) | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.061.0 · Repertoire / Lochfinder | Explorer-Auswahl hinter ⚙ (8.1): Panel zeigt nur Farbe, Suche und eine Zusammenfassung der Auswahl; Quelle, Datenbank, Elo als von–bis (zwei `mat-select`), Tempo (`mat-chip-listbox`), Grenzwert im Einstellungs-Dialog | Elo-Chips waren bei der Vorgabe (Meister) unsichtbar, die Auswahl stand als fünf Zeilen über der Liste | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.060.0 · Endlos | Rückblick am Lauf-Ende (5.12): alle Puzzles als Liste, falsche hinterlegt, „Letztes“-Abzeichen, je Zeile „nochmal spielen“ (Übung, zählt nicht) und „analysieren“; Übungs-Hinweis im Standard-Löser | Falsche und letzte Puzzles eines Laufs nachspielen/analysieren, ohne Wertung | Nutzerwunsch 30.11. |

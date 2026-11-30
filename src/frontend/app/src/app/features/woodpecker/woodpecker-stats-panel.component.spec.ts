@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService, TranslationObject } from '@ngx-translate/core';
 import { WOODPECKER_STATS_DEBOUNCE_MS, WoodpeckerStatsPanelComponent } from './woodpecker-stats-panel.component';
+import { connectivityInterceptor } from '../../core/connectivity.interceptor';
+import { SERVER_RESTART_POLL_MS, ServerRestartService } from '../../core/server-restart.service';
+import { TestServerRestartService, advance } from '../../testing/server-restart';
 import { todayYmd, WoodpeckerPlan, WoodpeckerStats, WoodpeckerStatsCycle } from './woodpecker.service';
 
 /** Ziffern allein — vergleicht Zahlen unabhängig von Sprache, Leer- und Trennzeichen („46 %“ / „46%“, „2,2“ / „2.2“). */
@@ -65,10 +68,15 @@ describe('WoodpeckerStatsPanelComponent (0.957.0, Übersicht 2026-11-18)', () =>
     ...over,
   });
 
-  function make(p: WoodpeckerPlan, translations?: TranslationObject) {
+  /** `chain`: mit dem echten connectivityInterceptor und einem steuerbaren ServerRestartService (Deploy-Fälle). */
+  function make(p: WoodpeckerPlan, translations?: TranslationObject, chain = false) {
     TestBed.configureTestingModule({
       imports: [WoodpeckerStatsPanelComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' })],
+      providers: [
+        chain ? provideHttpClient(withInterceptors([connectivityInterceptor])) : provideHttpClient(),
+        provideHttpClientTesting(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' }),
+        ...(chain ? [{ provide: ServerRestartService, useClass: TestServerRestartService }] : []),
+      ],
     });
     const t = TestBed.inject(TranslateService);
     if (translations) t.setTranslation('en', translations);
@@ -370,5 +378,41 @@ describe('WoodpeckerStatsPanelComponent (0.957.0, Übersicht 2026-11-18)', () =>
     const wps = el.querySelector('.wps') as HTMLElement;
     expect(wps.scrollWidth).toBeLessThanOrEqual(wps.clientWidth + 1);
     el.remove();
+  });
+
+  // Wunsch 30.11.: während eines Redeploys stand hier „Could not load … (HTTP 502)“.
+  describe('Server startet neu (Deploy)', () => {
+    const restart = () => TestBed.inject(ServerRestartService) as TestServerRestartService;
+
+    it('502 vom Proxy → „Update wird eingespielt“ statt Fehler; Server zurück → Statistik lädt von selbst', fakeAsync(() => {
+      make(plan(73), undefined, true);
+      expectStats().flush('<html>502 Bad Gateway</html>', { status: 502, statusText: 'Bad Gateway' });
+      fixture.detectChanges();
+      expect(restart().waiting()).toBeTrue();
+      expect(el.querySelector('app-load-error [role="status"]')?.textContent).toContain('common.serverRestart.title');
+      expect(el.querySelector('app-load-error [role="alert"]')).toBeNull();
+      expect(el.textContent).not.toContain('common.loadFailed');
+
+      advance(restart(), SERVER_RESTART_POLL_MS[0]);
+      http.expectNone(r => r.url === '/api/woodpecker/3/stats');   // noch nicht zurück → kein neuer Abruf
+      restart().up = true;
+      advance(restart(), SERVER_RESTART_POLL_MS[1]);
+      fixture.detectChanges();
+      expectStats().flush(stats2());
+      fixture.detectChanges();
+      expect(restart().waiting()).toBeFalse();
+      expect(el.querySelector('app-load-error')).toBeNull();
+      expect(el.querySelector('.wps-same')).not.toBeNull();
+    }));
+
+    it('500 bleibt ein Fehler mit „Erneut versuchen“, kein Warten', fakeAsync(() => {
+      make(plan(73), undefined, true);
+      expectStats().flush('x', { status: 500, statusText: 'err' });
+      fixture.detectChanges();
+      expect(restart().waiting()).toBeFalse();
+      expect(el.querySelector('app-load-error [role="alert"]')?.textContent).toContain('common.loadFailed');
+      advance(restart(), 60_000);
+      http.expectNone(r => r.url === '/api/woodpecker/3/stats');
+    }));
   });
 });

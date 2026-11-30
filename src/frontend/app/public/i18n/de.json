@@ -194,6 +194,10 @@
       "unreachable": "Der Server ist gerade nicht erreichbar.",
       "status": "Der Server meldet einen Fehler (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Update wird eingespielt – der Server startet neu.",
+      "hint": "Bitte kurz warten, lädt gleich automatisch neu."
+    },
     "retry": "Wiederholen",
     "loading": "Wird geladen…",
     "ok": "OK",

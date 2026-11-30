@@ -334,5 +334,35 @@ describe('OfflineQueueService', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
+  // Erholung nach einem Server-Neustart (ServerRestartService): erst das vorgemerkte Ergebnis senden, dann neu laden.
+  it('flushAndWait löst erst auf, wenn der Durchlauf fertig ist; leere Queue sofort', fakeAsync(() => {
+    let done = false;
+    svc.flushAndWait(5000).then(() => done = true);
+    tick();
+    expect(done).toBeTrue();
+
+    svc.enqueue('POST', '/api/woodpecker/3/attempts', { bookPuzzleId: 1, solved: true });
+    done = false;
+    svc.flushAndWait(5000).then(() => done = true);
+    tick();
+    expect(done).toBeFalse();
+    http.expectOne('/api/woodpecker/3/attempts').flush({});
+    tick();
+    expect(done).toBeTrue();
+    expect(svc.pendingCount()).toBe(0);
+  }));
+
+  it('flushAndWait wartet höchstens die Frist (Server antwortet nicht)', fakeAsync(() => {
+    svc.enqueue('POST', '/api/woodpecker/3/attempts', { bookPuzzleId: 1, solved: true });
+    let done = false;
+    svc.flushAndWait(1000).then(() => done = true);
+    tick(999);
+    expect(done).toBeFalse();
+    tick(1);
+    expect(done).toBeTrue();
+    http.expectOne('/api/woodpecker/3/attempts').flush({});
+    svc.ngOnDestroy();
+  }));
+
   afterEach(() => http.verify());
 });

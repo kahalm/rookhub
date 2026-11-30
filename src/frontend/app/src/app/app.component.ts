@@ -20,7 +20,9 @@ import { OfflinePrefetchService } from './shell/offline-prefetch.service';
 import { PwaInstallService } from './core/pwa-install.service';
 import { ClientLogService } from './core/client-log.service';
 import { AppUpdateService } from './core/app-update.service';
-import { ConnectivityService } from './core/connectivity.service';
+import { ConnectivityService, ConnectivityProblem } from './core/connectivity.service';
+import { ServerRestartService } from './core/server-restart.service';
+import { ServerRestartBannerComponent } from './shared/server-restart-banner/server-restart-banner.component';
 import { SnackbarService } from './core/snackbar.service';
 import { StockfishService } from './features/puzzles/stockfish.service';
 import { AnalysisEngineService } from './features/analysis/analysis-engine.service';
@@ -34,7 +36,7 @@ import { APK_VERSION } from '../environments/changelog';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, NavbarComponent, TranslatePipe, A11yModule, MatIconModule, AppFooterComponent, ImpersonationBannerComponent],
+  imports: [RouterOutlet, RouterLink, NavbarComponent, TranslatePipe, A11yModule, MatIconModule, AppFooterComponent, ImpersonationBannerComponent, ServerRestartBannerComponent],
   changeDetection: ChangeDetectionStrategy.Default,
   template: `
     @if (showApkUpdate) {
@@ -44,7 +46,8 @@ import { APK_VERSION } from '../environments/changelog';
         <button class="apk-dismiss" (click)="dismissApkUpdate()" [attr.aria-label]="'common.close' | translate">&times;</button>
       </div>
     }
-    @if (connectivity.problem(); as connProblem) {
+    <app-server-restart-banner />
+    @if (connBanner(); as connProblem) {
       <div class="conn-banner" [class.conn-offline]="connProblem === 'offline'">
         <div class="conn-row">
           <span class="conn-icon" aria-hidden="true">{{ connProblem === 'offline' ? '&#x1F4F4;' : '&#x26A0;&#xFE0F;' }}</span>
@@ -228,6 +231,15 @@ export class AppComponent implements OnInit {
   showApkUpdate = false;
   /** Details-Panel des Verbindungs-Banners (Offline-Info bzw. VPN/DNS-Hinweise) ausgeklappt? */
   showConnDetails = false;
+
+  private readonly serverRestart = inject(ServerRestartService);
+
+  /** Verbindungs-Banner — „Server unerreichbar“ tritt zurück, solange „Update wird eingespielt“ steht (EIN Banner,
+   *  DESIGN 4.6); „offline“ geht immer vor. */
+  connBanner(): ConnectivityProblem {
+    const p = this.connectivity.problem();
+    return p === 'unreachable' && this.serverRestart.waiting() ? null : p;
+  }
   private readonly APK_UPDATE_LS_KEY = 'rookhub_apk_seen_version';
 
   /**

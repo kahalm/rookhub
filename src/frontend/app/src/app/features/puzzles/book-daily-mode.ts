@@ -59,13 +59,14 @@ export class BookDailyMode {
         saveDailyOffline(date, puzzle);   // automatisch für Offline vorhalten
         h.setupPuzzle(puzzle);
       },
-      error: () => {
+      error: (e: unknown) => {
         if (epoch !== h.loadEpoch) return;
         // Netzfehler trotz onLine → letzter Versuch aus dem Offline-Cache.
         const cached = getDailyOffline(date);
         if (cached) { h.puzzle = cached; h.setupPuzzle(cached); return; }
         h.state = 'LOADING';
         h.puzzle = null;
+        h.loadErrorCause = e;
         h.loadError = true;
       }
     });

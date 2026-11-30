@@ -93,9 +93,12 @@ export class WoodpeckerStatsPanelComponent {
     });
   }
 
+  /** „Erneut versuchen“ — auch von selbst, wenn der Server nach einem Neustart zurück ist (`app-load-error`). */
   retry(): void {
     const p = this.plan();
-    if (p) this.reload$.next({ planId: p.id, immediate: true });
+    if (!p) return;
+    this.error.set(null);
+    this.reload$.next({ planId: p.id, immediate: true });
   }
 
   /** Übersicht ganz oben (Wunsch 2026-11-18): Zeit und Quote jetzt gegen dieselben Aufgaben je früherem Zyklus,

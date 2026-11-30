@@ -190,6 +190,10 @@
       "unreachable": "Poslužitelj trenutno nije dostupan.",
       "status": "Poslužitelj je javio pogrešku (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Instalira se ažuriranje – poslužitelj se ponovno pokreće.",
+      "hint": "Pričekaj trenutak, sve će se uskoro samo ponovno učitati."
+    },
     "retry": "Pokušaj ponovno",
     "loading": "Učitavanje…",
     "ok": "U redu",

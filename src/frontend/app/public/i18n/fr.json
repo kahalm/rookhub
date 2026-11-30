@@ -186,6 +186,10 @@
       "unreachable": "Le serveur est injoignable pour le moment.",
       "status": "Le serveur a signalé une erreur (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Mise à jour en cours d’installation – le serveur redémarre.",
+      "hint": "Veuillez patienter, le rechargement se fera automatiquement dans un instant."
+    },
     "retry": "Réessayer",
     "loading": "Chargement…",
     "ok": "OK",

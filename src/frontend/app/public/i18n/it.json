@@ -186,6 +186,10 @@
       "unreachable": "Il server non è raggiungibile al momento.",
       "status": "Il server ha segnalato un errore (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Installazione di un aggiornamento in corso – il server si sta riavviando.",
+      "hint": "Attendi un momento, si ricaricherà automaticamente tra poco."
+    },
     "retry": "Riprova",
     "loading": "Caricamento…",
     "ok": "OK",

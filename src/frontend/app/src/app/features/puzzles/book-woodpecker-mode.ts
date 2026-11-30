@@ -100,6 +100,7 @@ export class BookWoodpeckerMode implements BookModeStrategy {
         if (epoch !== h.loadEpoch) return;
         if (e?.status === 404 || e?.status === 403) { this.missing = true; h.puzzle = null; h.state = 'COURSE_DONE'; return; }
         h.state = 'LOADING';
+        h.loadErrorCause = e;
         h.loadError = true;
       },
     });

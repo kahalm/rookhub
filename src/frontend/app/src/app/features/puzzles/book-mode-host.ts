@@ -30,6 +30,8 @@ export interface BookModeHost {
   /** Zustand des Lösers ({@link BookState}). */
   state: BookState;
   loadError: boolean;
+  /** Fehler des gescheiterten Ladens (für `app-load-error`: Ursache, Neustart-Warten); kein HTTP-Fehler = `'local'`. */
+  loadErrorCause?: unknown;
   gaveUp: boolean;
   /** Monotone Epoche je Ladevorgang — eine ältere, langsamer auflösende Antwort wird verworfen. */
   loadEpoch: number;

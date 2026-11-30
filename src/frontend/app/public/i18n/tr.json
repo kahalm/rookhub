@@ -186,6 +186,10 @@
       "unreachable": "Sunucuya şu anda ulaşılamıyor.",
       "status": "Sunucu bir hata bildirdi (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Güncelleme yükleniyor – sunucu yeniden başlatılıyor.",
+      "hint": "Lütfen bekleyin, birazdan otomatik olarak yeniden yüklenecek."
+    },
     "retry": "Tekrar dene",
     "loading": "Yükleniyor…",
     "ok": "Tamam",

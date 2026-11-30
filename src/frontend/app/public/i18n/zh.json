@@ -186,6 +186,10 @@
       "unreachable": "目前无法连接服务器。",
       "status": "服务器报告错误（HTTP {{status}}）。"
     },
+    "serverRestart": {
+      "title": "正在安装更新 – 服务器正在重启。",
+      "hint": "请稍候，稍后将自动重新加载。"
+    },
     "retry": "重试",
     "loading": "加载中…",
     "ok": "确定",

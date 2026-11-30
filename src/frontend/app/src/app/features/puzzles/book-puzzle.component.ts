@@ -58,6 +58,7 @@ import { BookSettingsController } from './book-settings';
 import { BookHints } from './book-hints';
 import { BookWoodpeckerMode } from './book-woodpecker-mode';
 import { WoodpeckerService } from '../woodpecker/woodpecker.service';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { WoodpeckerStatsDialogComponent } from '../woodpecker/woodpecker-stats-dialog.component';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
@@ -70,7 +71,7 @@ import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util'
     CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatDialogModule,
     PuzzleBoardComponent, BoardFsActionsComponent,
     TranslatePipe, PuzzleStatusCardComponent, ChallengeFriendsComponent, PuzzleActionBarComponent,
-    BookContextCardComponent, BookCommentBlockComponent, BookBoardHintComponent,
+    BookContextCardComponent, BookCommentBlockComponent, BookBoardHintComponent, LoadErrorComponent,
   ],
   templateUrl: './book-puzzle.component.html',
   styleUrls: ['./book-puzzle.component.scss'],
@@ -153,6 +154,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
    *  geteiltes Einzel-Puzzle (`?single=1`) und im Tagespuzzle (Datums-Navigation). */
   get browseInBook(): boolean { return this.standalone && !this.isDaily && !this.singlePuzzle; }
   loadError = false;
+  loadErrorCause: unknown = null;
   /** Monotone Epoche je Ladevorgang (Buch/Kurs/Daily/Wochenpost). Schnelle Navigation kann
    *  mehrere Lade-Requests gleichzeitig in der Luft haben; eine ältere, langsamer auflösende
    *  Antwort darf das inzwischen geladene Puzzle nicht überschreiben → wird per Epoche verworfen. */
@@ -545,6 +547,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   retryLoad(): void {
     this.loadError = false;
+    this.loadErrorCause = null;
     this.retryFn?.();
   }
 

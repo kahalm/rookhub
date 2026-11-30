@@ -186,6 +186,10 @@
       "unreachable": "Server tidak dapat dijangkau saat ini.",
       "status": "Server melaporkan kesalahan (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Pembaruan sedang dipasang – server sedang dimulai ulang.",
+      "hint": "Mohon tunggu, sebentar lagi dimuat ulang secara otomatis."
+    },
     "retry": "Coba lagi",
     "loading": "Memuat…",
     "ok": "OK",

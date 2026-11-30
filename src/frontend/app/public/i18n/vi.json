@@ -186,6 +186,10 @@
       "unreachable": "Hiện không kết nối được máy chủ.",
       "status": "Máy chủ báo lỗi (HTTP {{status}})."
     },
+    "serverRestart": {
+      "title": "Đang cài đặt bản cập nhật – máy chủ đang khởi động lại.",
+      "hint": "Vui lòng chờ, trang sẽ tự động tải lại trong giây lát."
+    },
     "retry": "Thử lại",
     "loading": "Đang tải…",
     "ok": "OK",
