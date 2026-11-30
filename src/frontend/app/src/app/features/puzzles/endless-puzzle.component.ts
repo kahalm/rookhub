@@ -139,13 +139,17 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   get timed(): boolean { return this.run.timed; }
   get timeLeft(): number | null { return this.run.timeLeft(); }
   get timeLimit(): number | null { return this.run.timeLimit(); }
+  /** Zeitgutschrift je gelöstem Puzzle des Laufs (Sekunden, 0 = ohne). */
+  get timeIncrement(): number { return this.run.timeIncrement(); }
+  /** Gerade gutgeschriebene Sekunden („+5 s“ an der Uhr); 0 = keine Anzeige. */
+  get bonusFlash(): number { return this.run.bonusFlash(); }
   get timeUp(): boolean { return this.run.timeUp(); }
   get isNewTimedBest(): boolean { return this.run.isNewTimedBest(); }
   get timedBests(): EndlessTimedBest[] { return this.run.profile.timedBests(); }
-  /** Bestwert (gelöste Puzzles) zum Zeitlimit des angezeigten Laufs; 0 = noch keiner. */
+  /** Bestwert (gelöste Puzzles) zu Zeitlimit + Gutschrift des angezeigten Laufs; 0 = noch keiner. */
   get timedBestSolved(): number {
     const limit = this.run.timeLimit();
-    return limit == null ? 0 : (this.run.profile.timedBest(limit)?.bestSolved ?? 0);
+    return limit == null ? 0 : (this.run.profile.timedBest(limit, this.run.timeIncrement())?.bestSolved ?? 0);
   }
   /** Restzeit als „m:ss“ für die Uhr im Lauf. */
   get timeLeftText(): string {

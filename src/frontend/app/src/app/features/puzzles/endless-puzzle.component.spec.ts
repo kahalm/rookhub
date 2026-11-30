@@ -1941,13 +1941,13 @@ describe('EndlessPuzzleComponent erster Fehlzug (P-1)', () => {
 
 /** Endlos auf Zeit (1.049.0): kein Weiterspielen, keine Durchsicht — nach Lösen/Fehler gleich das nächste Puzzle. */
 describe('EndlessPuzzleComponent auf Zeit', () => {
-  function timed(): { c: any; reports: boolean[] } {
+  function timed(increment = 0): { c: any; reports: boolean[] } {
     const c = makeComponent();
     const reports: boolean[] = [];
     c.stockfish.getBestMove = jasmine.createSpy('getBestMove').and.returnValue(new Promise(() => {}));   // Antwort kommt nie
     c.puzzleService.recordAnonymousAttempt = jasmine.createSpy('recordAnonymousAttempt')
       .and.callFake((_id: number, solved: boolean) => { reports.push(solved); return sub(null); });
-    Object.assign(c.config, { timed: true, timeLimitSeconds: 180, timedStartElo: 600 });
+    Object.assign(c.config, { timed: true, timeLimitSeconds: 180, timedStartElo: 600, timeIncrementSeconds: increment });
     c.startGame();
     tick(600);   // Setup-Zug e2e4
     return { c, reports };
@@ -2015,6 +2015,28 @@ describe('EndlessPuzzleComponent auf Zeit', () => {
     tick(TIMED_SOLVED_PAUSE_MS + 1000);
     expect(c.state).toBe('GAME_OVER');   // geplanter Übergang verworfen
     expect(c.puzzle.id).toBe(100);
+    done(c);
+  }));
+
+  it('Zeitgutschrift (1.065.0): gelöst → +5 s an der Uhr und kurz „+5 s“; falsches Puzzle bringt keine Zeit', fakeAsync(() => {
+    const { c } = timed(5);
+    expect(c.run.timeAllowance()).toBe(180);
+    c.onMoveMade({ orig: 'e7', dest: 'e5' });
+    tick(400);   // gelöst
+    expect(c.run.timeAllowance()).toBe(185);
+    expect(c.timeLeft).toBe(185 - c.sessionSeconds);
+    expect(c.bonusFlash).toBe(5);
+    tick(TIMED_SOLVED_PAUSE_MS + 600);   // nächstes Puzzle + Setup-Zug
+    expect(c.puzzle.id).toBe(101);
+    c.onMoveMade({ orig: 'a7', dest: 'a6' });   // falsch
+    tick();
+    expect(c.state).toBe('FAILED');
+    expect(c.run.timeAllowance()).toBe(185);   // keine Gutschrift für das falsche Puzzle
+    c.run['onTick'](180);
+    expect(c.timeUp).toBeFalse();               // ohne Gutschrift wäre die Zeit hier um
+    c.run['onTick'](185);
+    expect(c.timeUp).toBeTrue();
+    expect(c.state).toBe('GAME_OVER');
     done(c);
   }));
 });

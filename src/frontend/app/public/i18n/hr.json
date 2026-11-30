@@ -2535,7 +2535,8 @@
       "timedP1": "Prekidačem „Na vrijeme” igraš protiv sata. Težina se tada ne prilagođava: svaki zadatak je {{timedStep}} bodova teži od prethodnog, bez obzira jesi li prethodni riješio.",
       "timedItem1": "<strong>Vrijeme</strong> biraš sam: 3 ili 5 minuta ili vlastito vrijeme od 1 do 30 minuta. Sat kreće s prvim zadatkom i stoji samo dok je kartica u pozadini.",
       "timedItem2": "<strong>Početni rejting</strong> postavljaš odvojeno od običnog beskonačnog načina.",
-      "timedItem3": "<strong>Kraj</strong> nakon tri pogreške ili kad istekne vrijeme. Pogrešan potez odmah završava zadatak i slijedi sljedeći. Broje se riješeni zadaci; najbolji rezultat vodi se posebno za svako vrijeme, rekord i krivulja običnog načina ostaju netaknuti."
+      "timedItem3": "<strong>Kraj</strong> nakon tri pogreške ili kad istekne vrijeme. Pogrešan potez odmah završava zadatak i slijedi sljedeći. Broje se riješeni zadaci; najbolji rezultat vodi se posebno za svako vrijeme, rekord i krivulja običnog načina ostaju netaknuti.",
+      "timedItem4": "<strong>Dodatno vrijeme</strong>: svaki točno riješeni zadatak dodaje vrijeme na sat (zadano +5 s, izbor 0–60 s), pogrešan ne. Najbolji rezultati vode se po vremenu i dodatku, npr. „3 min + 5 s”."
     },
     "config": {
       "title": "Beskonačni način",
@@ -2635,18 +2636,25 @@
       "custom": "Vlastito vrijeme",
       "customLabel": "Minute",
       "rules": "Svaki zadatak je {{step}} bodova teži od prethodnog – bez prilagodbe tebi. Kraj nakon tri pogreške ili kad istekne vrijeme; broje se riješeni zadaci.",
-      "best": "Najbolje ({{minutes}} min): {{solved}} riješeno · do rejtinga {{rating}}",
-      "bestShort": "Najbolje ({{minutes}} min): {{solved}} riješeno",
-      "newBest": "Novi najbolji rezultat za {{minutes}} min!",
+      "best": "Najbolje ({{time}}): {{solved}} riješeno · do rejtinga {{rating}}",
+      "bestShort": "Najbolje ({{time}}): {{solved}} riješeno",
+      "newBest": "Novi najbolji rezultat za {{time}}!",
       "startHint": "za zagrijavanje radije nisko",
       "curveHint": "Tijek rejtinga na vrijeme (+{{step}} po zadatku):",
       "livesHint": "3 života – tri pogreške ili isteklo vrijeme i igra je gotova",
       "resumeLeft": "na vrijeme, preostalo {{time}}",
       "timeLeftAria": "Preostalo vrijeme {{time}}",
       "timeUpTitle": "Vrijeme je isteklo",
-      "resultSubtitle": "Igra na vrijeme · {{minutes}} min",
-      "historyChip": "{{n}} min na vrijeme",
-      "offline": "Igra na vrijeme treba vezu za učitavanje lanca."
+      "resultSubtitle": "Igra na vrijeme · {{time}}",
+      "historyChip": "{{time}} na vrijeme",
+      "offline": "Igra na vrijeme treba vezu za učitavanje lanca.",
+      "minutesInc": "{{n}} min + {{inc}} s",
+      "incrementLabel": "Dodatno vrijeme po riješenom zadatku",
+      "incrementOff": "Isklj.",
+      "incrementSeconds": "+{{n}} s",
+      "incrementCustom": "Vlastito",
+      "incrementCustomLabel": "Sekunde po riješenom zadatku",
+      "incrementHint": "Svaki riješeni zadatak dodaje +{{n}} s na sat, pogrešan ne."
     }
   },
   "book": {

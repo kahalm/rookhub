@@ -60,11 +60,29 @@
               <mat-hint>{{ timedMinMinutes }}–{{ timedMaxMinutes }} min</mat-hint>
             </mat-form-field>
           }
-          <p class="timed-rules">{{ 'endless.timed.rules' | translate:{ step: timedStep } }}</p>
+          <!-- Zeitgutschrift je GELÖSTEM Puzzle (1.065.0): wie ein Inkrement im Schach, falsche Puzzles bringen keine Zeit. -->
+          <span class="timed-sub-label" id="endless-increment-label">{{ 'endless.timed.incrementLabel' | translate }}</span>
+          <mat-button-toggle-group class="timed-increment" [value]="incrementChoice" (change)="onIncrementChoice($event.value)"
+                                   aria-labelledby="endless-increment-label">
+            @for (inc of incrementPresets; track inc) {
+              <mat-button-toggle [value]="'' + inc">{{ (inc ? 'endless.timed.incrementSeconds' : 'endless.timed.incrementOff') | translate:{ n: inc } }}</mat-button-toggle>
+            }
+            <mat-button-toggle value="custom">{{ 'endless.timed.incrementCustom' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+          @if (incrementChoice === 'custom') {
+            <mat-form-field appearance="outline" class="timed-minutes">
+              <mat-label>{{ 'endless.timed.incrementCustomLabel' | translate }}</mat-label>
+              <input matInput type="number" [(ngModel)]="customIncrement" min="0" [max]="incrementMax" step="1">
+              <mat-hint>0–{{ incrementMax }} s</mat-hint>
+            </mat-form-field>
+          }
+          <p class="timed-rules">{{ 'endless.timed.rules' | translate:{ step: timedStep } }}
+            @if (increment > 0) { {{ 'endless.timed.incrementHint' | translate:{ n: increment } }} }</p>
           @if (currentTimedBest; as best) {
+            @let lbl = timedLabel(best.timeLimitSeconds, best.timeIncrementSeconds);
             <div class="timed-best">
               <mat-icon aria-hidden="true">emoji_events</mat-icon>
-              {{ 'endless.timed.best' | translate:{ minutes: best.timeLimitSeconds / 60, solved: best.bestSolved, rating: best.bestMaxRating } }}
+              {{ 'endless.timed.best' | translate:{ time: (lbl.key | translate:lbl.params), solved: best.bestSolved, rating: best.bestMaxRating } }}
             </div>
           }
         }

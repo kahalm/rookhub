@@ -58,10 +58,21 @@ Derselbe Lauf-Ablauf wie Endless (Kette, Spielstand, Fortsetzen, Offline-Wartesc
 Zeitlimit und Start-Elo des LAUFS reisen im Spielstand mit (`activeGameState.timeLimitSeconds/timedStartElo`), ein
 Fortsetzen auf einem anderen Gerät nimmt also die Uhr des Laufs, nicht die dortige Einstellung.
 
+**Zeitgutschrift je gelöstem Puzzle** (1.065.0, Nutzerwunsch „pro Puzzle gibst du 5 Sekunden zur Zeit“, präzisiert: nur
+für RICHTIG gelöste): Konfiguration `timeIncrementSeconds` (Vorschläge 0/2/5/10 s, frei 0–60, fehlt → 5,
+`clampTimeIncrement`). Die Uhr eines Laufs ist `Zeitlimit + Gutschrift × gelöste Puzzles` (`timedAllowance`,
+`EndlessRunStore.timeAllowance`); ein falsches Puzzle (Fehlzug, Zurücksetzen, Aufgeben) bringt nichts, ebenso ein nach
+Lebensverlust doch gelöstes. Weil die Gutschrift an `solved` hängt, braucht der Spielstand nur das Feld
+`activeGameState.timeIncrementSeconds` (fehlt bei Ständen älterer Builds → 0, die Uhr läuft wie damals). Gespeichert in
+`EndlessSessions.TimeIncrementSeconds` (`int NOT NULL DEFAULT 0`, nur bei Läufen auf Zeit gesetzt, `[Range(0, 60)]`);
+`DurationSeconds` eines Laufs auf Zeit ist höchstens die gesamte Zeit samt Gutschrift. Bestwerte gelten je
+(Zeitlimit, Gutschrift): `timedBests[].timeIncrementSeconds`, `mergeTimedBests`/`findTimedBest` (fehlend = 0). Anzeige
+„3 min + 5 s“ (`timedLabel`, Schlüssel `endless.timed.minutesInc`). Die lineare Kette (`timedRatingAt`) bleibt unberührt.
+
 **Speicherung, nicht vermischt**: `POST /api/endless/sessions` (auch anonym/bulk) nimmt `timeLimitSeconds` an (Spalte
 `EndlessSessions.TimeLimitSeconds`, `null` = klassischer Lauf). `GET /api/endless/progress` liefert in `sessions` NUR
 klassische Läufe (Grundlage der adaptiven Kurve und von „erster Lauf“) und daneben `timedBests`:
-`[{ timeLimitSeconds, bestSolved, bestMaxRating, runs }]` über alle nicht archivierten Läufe auf Zeit je Zeitlimit.
+`[{ timeLimitSeconds, timeIncrementSeconds, bestSolved, bestMaxRating, runs }]` über alle nicht archivierten Läufe auf Zeit je Zeitlimit und Gutschrift.
 Der Highscore (`progress.highscore`) wird von Läufen auf Zeit nicht berührt. Am Gerät führt `EndlessProfile.timedBests`
 die Bestwerte zusätzlich (localStorage `rookhub_endless_timed_bests`, sofort und offline; beim Abgleich je Feld das
 Maximum, `mergeTimedBests`). Gewertet wird wie beim Vorbild die Zahl der gelösten Puzzles. Der Verlauf

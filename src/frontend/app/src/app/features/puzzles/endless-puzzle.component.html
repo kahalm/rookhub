@@ -126,6 +126,10 @@
                     <span class="qs-pill qs-clock" [class.low]="timeLeft <= 30" role="timer"
                           [attr.aria-label]="'endless.timed.timeLeftAria' | translate:{ time: timeLeftText }">
                       <mat-icon aria-hidden="true">timer</mat-icon>{{ timeLeftText }}
+                      <!-- Zeitgutschrift je gelöstem Puzzle (1.065.0): kurz „+5 s“ an der Uhr. -->
+                      @if (bonusFlash > 0) {
+                        <span class="qs-bonus">{{ 'endless.timed.incrementSeconds' | translate:{ n: bonusFlash } }}</span>
+                      }
                     </span>
                   }
                   <span class="qs-pill"><mat-icon>star</mat-icon>{{ puzzle.rating }}</span>
@@ -245,7 +249,7 @@
         @case ('won') {
           <app-endless-result kind="won" [maxRating]="maxRatingReached" [solved]="solved" [lives]="lives" [level]="level"
             [sessionSeconds]="sessionSeconds" [mistakes]="currentSessionMistakes" [puzzles]="currentSessionPuzzles"
-            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timedBest]="timedBestSolved"
+            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeIncrement]="timeIncrement" [timedBest]="timedBestSolved"
             [isNewTimedBest]="isNewTimedBest" (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" />
         }
 
@@ -253,7 +257,7 @@
           <app-endless-result kind="gameover" [maxRating]="maxRatingReached" [solved]="solved" [lives]="lives" [level]="level"
             [sessionSeconds]="sessionSeconds" [mistakes]="currentSessionMistakes" [puzzles]="resultPuzzles"
             [analyzingId]="analyzingReviewId"
-            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeUp]="timeUp" [timedBest]="timedBestSolved"
+            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeIncrement]="timeIncrement" [timeUp]="timeUp" [timedBest]="timedBestSolved"
             [isNewTimedBest]="isNewTimedBest" [isLoggedIn]="authService.isLoggedIn" [lastSessionId]="lastSessionId"
             [lastSessionArchived]="lastSessionArchived" [archiving]="archiving" [historyView]="historyView"
             (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" (backToHistory)="backToHistory()"

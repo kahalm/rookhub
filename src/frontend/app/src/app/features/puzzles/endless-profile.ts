@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { PuzzleRatingRange, PuzzleService } from './puzzle.service';
 import {
-  EndlessConfig, EndlessSession, EndlessStorageService, EndlessSyncResponse, EndlessTimedBest, mergeTimedBests,
+  EndlessConfig, EndlessSession, EndlessStorageService, EndlessSyncResponse, EndlessTimedBest, findTimedBest, mergeTimedBests,
 } from './endless-storage.service';
 import { ChainBlockRequest } from './endless-chain.service';
 import { EndlessFasttrackState } from './endless-fasttrack-state';
@@ -40,16 +40,20 @@ export class EndlessProfile {
    *  Kurve (2000 nach 15, 3000 nach 30 Puzzles), bis genug Daten für die adaptive Kurve vorliegen. */
   isFirstRun(): boolean { return !this.sessionHistory().some(s => !s.timeLimitSeconds); }
 
-  /** Bestwert für dieses Zeitlimit; `null` = noch kein Lauf damit. */
-  timedBest(seconds: number): EndlessTimedBest | null {
-    return this.timedBests().find(b => b.timeLimitSeconds === seconds) ?? null;
+  /** Bestwert für dieses Zeitlimit mit dieser Zeitgutschrift je gelöstem Puzzle; `null` = noch kein Lauf damit. */
+  timedBest(seconds: number, increment = 0): EndlessTimedBest | null {
+    return findTimedBest(this.timedBests(), seconds, increment);
   }
 
   /** Beendeten Lauf auf Zeit in die Bestwerte aufnehmen (lokal sofort, auch offline). `true` = neuer Bestwert
-   *  (mehr gelöst als bisher mit diesem Limit; der erste Lauf zählt, sobald er mindestens ein Puzzle löst). */
-  recordTimedRun(seconds: number, solved: number, maxRating: number): boolean {
-    const prev = this.timedBest(seconds);
-    const run: EndlessTimedBest = { timeLimitSeconds: seconds, bestSolved: solved, bestMaxRating: maxRating, runs: (prev?.runs ?? 0) + 1 };
+   *  (mehr gelöst als bisher mit diesem Limit und dieser Gutschrift; der erste Lauf zählt, sobald er mindestens ein
+   *  Puzzle löst). */
+  recordTimedRun(seconds: number, increment: number, solved: number, maxRating: number): boolean {
+    const prev = this.timedBest(seconds, increment);
+    const run: EndlessTimedBest = {
+      timeLimitSeconds: seconds, timeIncrementSeconds: increment, bestSolved: solved, bestMaxRating: maxRating,
+      runs: (prev?.runs ?? 0) + 1,
+    };
     const next = mergeTimedBests(this.timedBests(), [run]);
     this.timedBests.set(next);
     this.storage.saveTimedBests(next);

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideTranslateService } from '@ngx-translate/core';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
-import { EndlessStorageService, EndlessConfig, mergeTimedBests } from './endless-storage.service';
+import { EndlessStorageService, EndlessConfig, findTimedBest, mergeTimedBests } from './endless-storage.service';
 import { AuthService } from '../../core/auth.service';
 import { OFFLINE_QUEUE_KEY, OfflineQueueService } from '../../core/offline-queue.service';
 import { ENDLESS_POOL_KEY } from '../../core/offline.service';
@@ -445,10 +445,34 @@ describe('EndlessStorageService auf Zeit (1.049.0)', () => {
       null,
     );
     expect(merged).toEqual([
-      { timeLimitSeconds: 180, bestSolved: 20, bestMaxRating: 1500, runs: 4 },
-      { timeLimitSeconds: 300, bestSolved: 30, bestMaxRating: 1700, runs: 2 },
+      { timeLimitSeconds: 180, timeIncrementSeconds: 0, bestSolved: 20, bestMaxRating: 1500, runs: 4 },
+      { timeLimitSeconds: 300, timeIncrementSeconds: 0, bestSolved: 30, bestMaxRating: 1700, runs: 2 },
     ]);
     svc.saveTimedBests(merged);
     expect(svc.loadTimedBests()).toEqual(merged);
+  });
+
+  it('mergeTimedBests trennt nach Zeitgutschrift (fehlend = 0 s), sortiert nach Zeit und Gutschrift', () => {
+    const merged = mergeTimedBests(
+      [{ timeLimitSeconds: 180, timeIncrementSeconds: 5, bestSolved: 30, bestMaxRating: 1700, runs: 1 }],
+      [{ timeLimitSeconds: 180, bestSolved: 12, bestMaxRating: 1300, runs: 2 },
+       { timeLimitSeconds: 180, timeIncrementSeconds: 0, bestSolved: 14, bestMaxRating: 1200, runs: 1 }],
+    );
+    expect(merged).toEqual([
+      { timeLimitSeconds: 180, timeIncrementSeconds: 0, bestSolved: 14, bestMaxRating: 1300, runs: 2 },
+      { timeLimitSeconds: 180, timeIncrementSeconds: 5, bestSolved: 30, bestMaxRating: 1700, runs: 1 },
+    ]);
+    expect(findTimedBest(merged, 180, 5)?.bestSolved).toBe(30);
+    expect(findTimedBest(merged, 180, undefined)?.bestSolved).toBe(14);
+    expect(findTimedBest(merged, 180, 2)).toBeNull();
+  });
+
+  it('loadConfig: Zeitgutschrift fehlt → 5 s, wird auf 0–60 s geklemmt', () => {
+    expect(svc.loadConfig({ startElo: 700, themes: '', stockfishDepth: 16 }).timeIncrementSeconds).toBe(5);
+    localStorage.setItem('rookhub_endless_config', JSON.stringify({ timeIncrementSeconds: 99 }));
+    expect(svc.loadConfig({ startElo: 700, themes: '', stockfishDepth: 16 }).timeIncrementSeconds).toBe(60);
+    localStorage.setItem('rookhub_endless_config', JSON.stringify({ timeIncrementSeconds: 0 }));
+    expect(svc.loadConfig({ startElo: 700, themes: '', stockfishDepth: 16 }).timeIncrementSeconds).toBe(0);
+    localStorage.removeItem('rookhub_endless_config');
   });
 });

@@ -111,10 +111,11 @@ public class EndlessProgressService
         var timedBests = await _db.EndlessSessions
             .Where(SessionsOf(owner))
             .Where(s => !s.IsArchived && s.TimeLimitSeconds != null)
-            .GroupBy(s => s.TimeLimitSeconds!.Value)
+            .GroupBy(s => new { Limit = s.TimeLimitSeconds!.Value, Increment = s.TimeIncrementSeconds })
             .Select(g => new EndlessTimedBestDto
             {
-                TimeLimitSeconds = g.Key,
+                TimeLimitSeconds = g.Key.Limit,
+                TimeIncrementSeconds = g.Key.Increment,
                 BestSolved = g.Max(s => s.TotalSolved),
                 BestMaxRating = g.Max(s => s.MaxRating),
                 Runs = g.Count()
@@ -125,7 +126,7 @@ public class EndlessProgressService
         {
             Progress = progress != null ? MapProgressDto(progress) : null,
             Sessions = sessions,
-            TimedBests = timedBests.OrderBy(b => b.TimeLimitSeconds).ToList()
+            TimedBests = timedBests.OrderBy(b => b.TimeLimitSeconds).ThenBy(b => b.TimeIncrementSeconds).ToList()
         };
     }
 
@@ -184,6 +185,8 @@ public class EndlessProgressService
         // Spielweise des Laufs; unbekannt/fehlend → "training" (Altbestand-Verhalten).
         Mode = SolveMode.Normalize(dto.Mode),
         TimeLimitSeconds = dto.TimeLimitSeconds,
+        // Inkrement nur für Läufe auf Zeit; fehlt (älterer Client) → 0 = ohne Zeitgutschrift.
+        TimeIncrementSeconds = dto.TimeLimitSeconds != null ? dto.TimeIncrementSeconds ?? 0 : 0,
         PuzzleAttemptsJson = SerializeAttempts(dto.Puzzles)
     };
 
@@ -426,6 +429,7 @@ public class EndlessProgressService
             IsArchived = session.IsArchived,
             Mode = session.Mode,
             TimeLimitSeconds = session.TimeLimitSeconds,
+            TimeIncrementSeconds = session.TimeIncrementSeconds,
             Puzzles = DeserializeAttempts(session.PuzzleAttemptsJson)
         };
     }
@@ -539,6 +543,7 @@ public class EndlessProgressService
         ChainPuzzleIds = s.ChainPuzzleIds,
         IsArchived = s.IsArchived,
         Mode = s.Mode,
-        TimeLimitSeconds = s.TimeLimitSeconds
+        TimeLimitSeconds = s.TimeLimitSeconds,
+        TimeIncrementSeconds = s.TimeIncrementSeconds
     };
 }

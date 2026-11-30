@@ -54,6 +54,38 @@ export function clampTimeLimit(seconds: number | null | undefined): number {
   return Math.min(TIMED_MAX_SECONDS, Math.max(TIMED_MIN_SECONDS, s));
 }
 
+/** Zeitgutschrift je GELÖSTEM Puzzle eines Laufs auf Zeit (1.065.0): Auswahl im Start-Bildschirm (0 = aus). */
+export const TIMED_INCREMENT_PRESETS_SECONDS: readonly number[] = [0, 2, 5, 10];
+/** Vorgabe der Zeitgutschrift — gilt auch, wenn die gespeicherte Konfiguration das Feld noch nicht kennt. */
+export const TIMED_DEFAULT_INCREMENT_SECONDS = 5;
+/** Größte Zeitgutschrift je gelöstem Puzzle (Server: `RecordEndlessSessionDto.MaxTimeIncrementSeconds`). */
+export const TIMED_MAX_INCREMENT_SECONDS = 60;
+
+/** Zeitgutschrift auf 0–{@link TIMED_MAX_INCREMENT_SECONDS} ganze Sekunden klemmen; fehlend/ungültig → `fallback`
+ *  (Konfiguration: Vorgabe 5; Spielstand/Lauf älterer Builds: 0 = ohne Gutschrift, damit er unverändert bleibt). */
+export function clampTimeIncrement(seconds: number | null | undefined, fallback = TIMED_DEFAULT_INCREMENT_SECONDS): number {
+  if (seconds == null || (seconds as unknown) === '') return fallback;
+  const s = Math.round(Number(seconds));
+  if (!Number.isFinite(s)) return fallback;
+  return Math.min(TIMED_MAX_INCREMENT_SECONDS, Math.max(0, s));
+}
+
+/** Gesamte Zeit eines Laufs auf Zeit nach `solved` gelösten Puzzles: Zeitlimit + Gutschrift je gelöstem Puzzle.
+ *  Falsche Puzzles bringen keine Zeit (Nutzerwunsch). */
+export function timedAllowance(limitSeconds: number, incrementSeconds: number, solved: number): number {
+  return limitSeconds + Math.max(0, incrementSeconds) * Math.max(0, solved);
+}
+
+/** Übersetzungsschlüssel + Parameter der Zeitangabe „3 min“ bzw. „3 min + 5 s“ (Bestwerte, Verlauf, Ergebnis). */
+export function timedLabel(limitSeconds: number, incrementSeconds: number | null | undefined):
+  { key: string; params: { n: number; inc: number } } {
+  const inc = incrementSeconds ?? 0;
+  return {
+    key: inc > 0 ? 'endless.timed.minutesInc' : 'endless.timed.minutes',
+    params: { n: Math.round(limitSeconds / 60), inc },
+  };
+}
+
 /** Strukturelle Minimalformen (entkoppelt von EndlessConfig/EndlessSession). */
 interface FasttrackConfig { startElo: number; fasttrackThreshold1?: number; fasttrackThreshold2?: number; }
 interface FasttrackSession { mistakeAtRatings: number[]; maxRating?: number; }

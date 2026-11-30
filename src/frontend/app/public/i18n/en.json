@@ -2535,7 +2535,8 @@
       "timedP1": "With the “Timed” switch you play against the clock. The difficulty does not adapt: every puzzle is {{timedStep}} points harder than the previous one, whether or not you solved it.",
       "timedItem1": "<strong>Time</strong> is your choice: 3 or 5 minutes or a custom time from 1 to 30 minutes. The clock starts with the first puzzle and only stops while the tab is in the background.",
       "timedItem2": "<strong>Start rating</strong> is set separately from the normal endless mode.",
-      "timedItem3": "<strong>The run ends</strong> after three mistakes or when time is up. A wrong move ends the puzzle at once and the next one follows. Your score is the number of solved puzzles; the best is kept per time setting, the normal mode’s highscore and curve stay untouched."
+      "timedItem3": "<strong>The run ends</strong> after three mistakes or when time is up. A wrong move ends the puzzle at once and the next one follows. Your score is the number of solved puzzles; the best is kept per time setting, the normal mode’s highscore and curve stay untouched.",
+      "timedItem4": "<strong>Time bonus</strong>: every correctly solved puzzle adds time to the clock (default +5 s, 0–60 s to choose), a failed one does not. Bests are kept per time and bonus, e.g. “3 min + 5 s”."
     },
     "config": {
       "title": "Endless Puzzle Mode",
@@ -2635,18 +2636,25 @@
       "custom": "Custom time",
       "customLabel": "Minutes",
       "rules": "Each puzzle is {{step}} points harder than the one before – no adapting to you. The run ends after three mistakes or when time is up; your score is the number of puzzles solved.",
-      "best": "Best ({{minutes}} min): {{solved}} solved · up to rating {{rating}}",
-      "bestShort": "Best ({{minutes}} min): {{solved}} solved",
-      "newBest": "New best for {{minutes}} min!",
+      "best": "Best ({{time}}): {{solved}} solved · up to rating {{rating}}",
+      "bestShort": "Best ({{time}}): {{solved}} solved",
+      "newBest": "New best for {{time}}!",
       "startHint": "keep it low to warm up",
       "curveHint": "Timed rating curve (+{{step}} per puzzle):",
       "livesHint": "3 lives – three mistakes or time is up, and the run is over",
       "resumeLeft": "timed, {{time}} left",
       "timeLeftAria": "Time left {{time}}",
       "timeUpTitle": "Time is up",
-      "resultSubtitle": "Timed run · {{minutes}} min",
-      "historyChip": "{{n}} min timed",
-      "offline": "A timed run needs a connection to load its chain."
+      "resultSubtitle": "Timed run · {{time}}",
+      "historyChip": "{{time}} timed",
+      "offline": "A timed run needs a connection to load its chain.",
+      "minutesInc": "{{n}} min + {{inc}} s",
+      "incrementLabel": "Time bonus per solved puzzle",
+      "incrementOff": "Off",
+      "incrementSeconds": "+{{n}} s",
+      "incrementCustom": "Custom",
+      "incrementCustomLabel": "Seconds per solved puzzle",
+      "incrementHint": "Every solved puzzle adds +{{n}} s to the clock, a failed one does not."
     }
   },
   "book": {

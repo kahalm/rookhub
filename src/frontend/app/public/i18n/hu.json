@@ -2074,7 +2074,8 @@
       "timedP1": "Az „Időre” kapcsolóval az óra ellen játszol. A nehézség ekkor nem igazodik: minden feladvány {{timedStep}} ponttal nehezebb az előzőnél, akár megoldottad azt, akár nem.",
       "timedItem1": "<strong>Az időt</strong> te választod: 3 vagy 5 perc, vagy saját idő 1 és 30 perc között. Az óra az első feladvánnyal indul, és csak akkor áll, ha a lap a háttérben van.",
       "timedItem2": "<strong>A kezdő értékszámot</strong> a normál végtelen módtól külön állítod be.",
-      "timedItem3": "<strong>Vége</strong> három hiba után vagy az idő lejártakor. Egy hibás lépés azonnal lezárja a feladványt, és jön a következő. A megoldott feladványok száma számít; a legjobb eredményt időnként külön tartjuk, a normál mód rekordja és görbéje érintetlen marad."
+      "timedItem3": "<strong>Vége</strong> három hiba után vagy az idő lejártakor. Egy hibás lépés azonnal lezárja a feladványt, és jön a következő. A megoldott feladványok száma számít; a legjobb eredményt időnként külön tartjuk, a normál mód rekordja és görbéje érintetlen marad.",
+      "timedItem4": "<strong>Időjóváírás</strong>: minden helyesen megoldott feladvány időt ad az órához (alapértelmezés +5 mp, 0–60 mp választható), a hibás nem. A legjobb eredmény időnként és jóváírásonként külön számít, pl. „3 perc + 5 mp”."
     },
     "config": {
       "title": "Végtelen feladványmód",
@@ -2183,18 +2184,25 @@
       "custom": "Saját idő",
       "customLabel": "Perc",
       "rules": "Minden feladvány {{step}} ponttal nehezebb az előzőnél – nem igazodik hozzád. A futam három hiba után vagy az idő lejártakor ér véget; a megoldott feladványok száma számít.",
-      "best": "Legjobb ({{minutes}} perc): {{solved}} megoldva · {{rating}} értékszámig",
-      "bestShort": "Legjobb ({{minutes}} perc): {{solved}} megoldva",
-      "newBest": "Új legjobb eredmény {{minutes}} percre!",
+      "best": "Legjobb ({{time}}): {{solved}} megoldva · {{rating}} értékszámig",
+      "bestShort": "Legjobb ({{time}}): {{solved}} megoldva",
+      "newBest": "Új legjobb eredmény: {{time}}!",
       "startHint": "bemelegítésnek inkább alacsony",
       "curveHint": "Értékszám-görbe időre (+{{step}} feladványonként):",
       "livesHint": "3 élet – három hiba vagy lejár az idő, és vége a futamnak",
       "resumeLeft": "időre, még {{time}}",
       "timeLeftAria": "Hátralévő idő {{time}}",
       "timeUpTitle": "Lejárt az idő",
-      "resultSubtitle": "Futam időre · {{minutes}} perc",
-      "historyChip": "{{n}} perc időre",
-      "offline": "Az időre szóló futamhoz kapcsolat kell a lánc betöltéséhez."
+      "resultSubtitle": "Futam időre · {{time}}",
+      "historyChip": "{{time}} időre",
+      "offline": "Az időre szóló futamhoz kapcsolat kell a lánc betöltéséhez.",
+      "minutesInc": "{{n}} perc + {{inc}} mp",
+      "incrementLabel": "Időjóváírás megoldott feladványonként",
+      "incrementOff": "Ki",
+      "incrementSeconds": "+{{n}} mp",
+      "incrementCustom": "Egyéni",
+      "incrementCustomLabel": "Másodperc megoldott feladványonként",
+      "incrementHint": "Minden megoldott feladvány +{{n}} mp-et ad az órához, a hibás nem."
     }
   },
   "book": {

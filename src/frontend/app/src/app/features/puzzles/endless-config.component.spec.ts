@@ -141,7 +141,7 @@ describe('EndlessConfigComponent', () => {
     });
 
     it('Schalter an: Vorschläge 3/5 min + „Eigene Zeit“, Bestwert zur gewählten Zeit', () => {
-      const { fixture, el } = create({ timed: true, timeLimitSeconds: 300, timedStartElo: 600 });
+      const { fixture, el } = create({ timed: true, timeLimitSeconds: 300, timedStartElo: 600, timeIncrementSeconds: 0 });
       fixture.componentRef.setInput('timedBests', [
         { timeLimitSeconds: 180, bestSolved: 12, bestMaxRating: 1300, runs: 2 },
         { timeLimitSeconds: 300, bestSolved: 25, bestMaxRating: 1600, runs: 1 },
@@ -182,6 +182,52 @@ describe('EndlessConfigComponent', () => {
       expect(c.timedPreview).toEqual([
         { puzzle: 1, rating: 800 }, { puzzle: 10, rating: 1160 }, { puzzle: 20, rating: 1560 }, { puzzle: 30, rating: 1960 },
       ]);
+    });
+
+    it('Gutschrift-Auswahl nur bei „Auf Zeit“', () => {
+      const off = create({ timed: false, timeLimitSeconds: 180 }, true);
+      expect(off.el.querySelector('.timed-increment')).toBeNull();
+    });
+
+    it('Gutschrift je gelöstem Puzzle: Vorschläge Aus/+2/+5/+10 s + „Eigene“, Vorgabe 5 s', () => {
+      const { c, el, cfg, saves } = create({ timed: true, timeLimitSeconds: 180 }, true);
+      const toggles = Array.from(el.querySelectorAll('.timed-increment .mat-button-toggle'));
+      expect(toggles.length).toBe(5);
+      expect(c.increment).toBe(5);              // Feld fehlt in der Konfiguration → Vorgabe
+      expect(c.incrementChoice).toBe('5');
+      expect(el.querySelector('.timed-rules')!.textContent).toContain('endless.timed.incrementHint');
+      c.onIncrementChoice('10');
+      expect(cfg.timeIncrementSeconds).toBe(10);
+      c.onIncrementChoice('0');
+      expect(cfg.timeIncrementSeconds).toBe(0);
+      c.onIncrementChoice('custom');
+      expect(c.incrementChoice).toBe('custom');
+      c.customIncrement = 7;
+      expect(cfg.timeIncrementSeconds).toBe(7);
+      c.customIncrement = 500;                  // auf 0–60 s geklemmt
+      expect(cfg.timeIncrementSeconds).toBe(60);
+      c.customIncrement = -3;
+      expect(cfg.timeIncrementSeconds).toBe(0);
+      expect(saves()).toBe(5);
+    });
+
+    it('Bestwert gilt je (Zeit, Gutschrift)', () => {
+      const { fixture, c } = create({ timed: true, timeLimitSeconds: 180, timeIncrementSeconds: 5 });
+      fixture.componentRef.setInput('timedBests', [
+        { timeLimitSeconds: 180, bestSolved: 12, bestMaxRating: 1300, runs: 2 },
+        { timeLimitSeconds: 180, timeIncrementSeconds: 5, bestSolved: 30, bestMaxRating: 1700, runs: 1 },
+      ]);
+      expect(c.currentTimedBest.bestSolved).toBe(30);
+      c.onIncrementChoice('0');
+      expect(c.currentTimedBest.bestSolved).toBe(12);   // Altbestand ohne Feld = 0 s
+      c.onIncrementChoice('2');
+      expect(c.currentTimedBest).toBeNull();
+    });
+
+    it('offener Lauf auf Zeit mit Gutschrift: Restzeit zählt +N s je gelöstem Puzzle', () => {
+      const { c } = create();
+      expect(c.resumeTimeLeft({ level: 4, solved: 3, lives: 2, maxRatingReached: 900, timeLimitSeconds: 180, sessionSeconds: 65,
+        timeIncrementSeconds: 5 })).toBe('2:10');
     });
 
     it('offener Lauf auf Zeit nennt die Restzeit', () => {

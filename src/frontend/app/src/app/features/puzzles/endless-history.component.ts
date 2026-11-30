@@ -17,6 +17,7 @@ import { FORMAT_LOCALES, LocaleService } from '../../core/locale.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { apiErrorText } from '../../core/api-error';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { timedLabel } from './endless-prefetch.util';
 
 interface EndlessSessionDto {
   id: number;
@@ -29,6 +30,8 @@ interface EndlessSessionDto {
   isArchived: boolean;
   /** Lauf auf Zeit (1.049.0): Zeitlimit in Sekunden; fehlt/null = klassischer Lauf. */
   timeLimitSeconds?: number | null;
+  /** Zeitgutschrift je gelöstem Puzzle (1.065.0); fehlt/0 = ohne. */
+  timeIncrementSeconds?: number | null;
 }
 
 /**
@@ -47,8 +50,8 @@ interface SessionRow extends EndlessSessionDto {
   eloClass: string;
   /** Dauer als Übersetzungsschlüssel + Werte (b1-rk-endless-verlauf-dauer), null = keine Angabe. */
   dur: DurationText | null;
-  /** Lauf auf Zeit: Minuten fürs Abzeichen „3 min auf Zeit“; null = klassischer Lauf. */
-  timedMinutes: number | null;
+  /** Lauf auf Zeit: Zeitangabe fürs Abzeichen „3 min + 5 s auf Zeit“ (Schlüssel + Werte); null = klassischer Lauf. */
+  timed: { key: string; params: { n: number; inc: number } } | null;
 }
 
 export interface DurationText { key: 'common.durationMinSec' | 'common.durationSec'; m: number; s: number; }
@@ -151,8 +154,8 @@ interface EndlessHistoryResponse {
                   <ng-container matColumnDef="date">
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.history.colDate' | translate }}</th>
                     <td mat-cell *matCellDef="let s">{{ s.dateText }}
-                      @if (s.timedMinutes) {
-                        <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ n: s.timedMinutes } }}</span>
+                      @if (s.timed; as t) {
+                        <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ time: (t.key | translate:t.params) } }}</span>
                       }
                     </td>
                   </ng-container>
@@ -203,8 +206,8 @@ interface EndlessHistoryResponse {
                         [checked]="selection.isSelected(s)">
                       </mat-checkbox>
                       <span class="session-date">{{ s.dateText }}</span>
-                      @if (s.timedMinutes) {
-                        <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ n: s.timedMinutes } }}</span>
+                      @if (s.timed; as t) {
+                        <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ time: (t.key | translate:t.params) } }}</span>
                       }
                       @if (s.isArchived) {
                         <mat-icon class="archived-icon">archive</mat-icon>
@@ -452,7 +455,7 @@ export class EndlessHistoryComponent implements OnInit {
       eloText: this.formatEloDelta(s),
       eloClass: this.eloDeltaClass(s),
       dur: durationText(s.durationSeconds),
-      timedMinutes: s.timeLimitSeconds ? Math.round(s.timeLimitSeconds / 60) : null,
+      timed: s.timeLimitSeconds ? timedLabel(s.timeLimitSeconds, s.timeIncrementSeconds) : null,
     };
   }
 

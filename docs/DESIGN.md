@@ -884,6 +884,12 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   das nächste Puzzle ohne Durchsicht. Ergebnis: Titel „Zeit abgelaufen“ (bzw. „Spiel vorbei“ nach drei Fehlern),
   Untertitel „Lauf auf Zeit · 3 min“, statt „Neuer Highscore!“ „Neuer Bestwert für 3 min!“ bzw. leise der bisherige
   Bestwert. Verlauf: Abzeichen „⏱ 3 min auf Zeit“ neben dem Datum.
+  **Zeitgutschrift** (1.065.0): unter der Zeitwahl die Beschriftung „Zeitgutschrift je gelöstem Puzzle“ und eine zweite
+  `mat-button-toggle-group` „Aus“ / „+2 s“ / „+5 s“ / „+10 s“ / „Eigene“ (gleiche Höhe, bricht um; „Eigene“ = Zahlenfeld
+  0–60 s), Vorgabe +5 s; der Regelsatz bekommt bei Gutschrift > 0 den Halbsatz „Jedes gelöste Puzzle bringt +5 s …“.
+  Im Lauf steht nach einem gelösten Puzzle zwei Sekunden lang „+5 s“ klein in `--rh-success` IN der Uhr-Pille (ohne
+  Animation; E-Ink in Textfarbe). Zeitangaben überall „3 min + 5 s“ (Bestwert, Untertitel, Verlauf), ohne Gutschrift wie
+  bisher „3 min“.
 - **Endlos-Rückblick** (1.060.0, Nutzerwunsch 30.11.): im Ergebnis „Spiel vorbei“/„Zeit abgelaufen“ (auch aus dem
   Verlauf) listet „Puzzle-Rückblick“ ALLE Puzzles des Laufs als `<ul>`: Nummer, Rating fett, bis zu zwei übersetzte Themen
   in on-surface-variant, Status-Symbol (✓ `--rh-success`, ✗ `--rh-error`, ein durch Zeitablauf offenes Puzzle `schedule`
@@ -1793,6 +1799,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.065.0 · Endlos | Zeitgutschrift je gelöstem Puzzle im Block „Auf Zeit“ (5.12): zweite Toggle-Gruppe Aus/+2/+5/+10 s/Eigene, „+N s“ kurz in der Uhr-Pille, Zeitangabe „3 min + 5 s“ | Wie ein Inkrement im Schach: pro gelöstem Puzzle Zeit dazu | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.063.0 · alle Oberflächen | Deploy/Neustart (502/503/504, Abbruch) ist kein Ladefehler: `app-load-error` wartet mit „Update wird eingespielt – lädt gleich automatisch neu“ + Balken und wiederholt von selbst; RookHub sagt es einmal als Banner oben, Karten dann nur Balken (5.10); Buch-/Woodpecker-Löser nutzt für Ladefehler `app-load-error` | Beim Redeploy stand im Woodpecker-Löser und in der Statistik „Could not load … (HTTP 502)“ | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.062.0 · LeagueHub | Tabelle + Endplatz-Prognose `lh-standings` (8.4): Spalte „Prognose“ als Textknopf „Bereich · Ø“, aufklappbare Säulen je Platz (`--bar`, wahrscheinlichster `--red`), nur Übersicht + Prognoseseite | Geschätzte Endplatzierung je Mannschaft (Monte-Carlo) | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.061.0 · Repertoire / Lochfinder | Explorer-Auswahl hinter ⚙ (8.1): Panel zeigt nur Farbe, Suche und eine Zusammenfassung der Auswahl; Quelle, Datenbank, Elo als von–bis (zwei `mat-select`), Tempo (`mat-chip-listbox`), Grenzwert im Einstellungs-Dialog | Elo-Chips waren bei der Vorgabe (Meister) unsichtbar, die Auswahl stand als fünf Zeilen über der Liste | Nutzerwunsch 30.11. |

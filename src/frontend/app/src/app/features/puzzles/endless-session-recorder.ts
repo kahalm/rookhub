@@ -31,6 +31,8 @@ export interface EndlessRunSnapshot {
    *  inzwischen evtl. umgestellte Konfiguration. */
   timeLimitSeconds?: number | null;
   timedStartElo?: number | null;
+  /** Zeitgutschrift je gelöstem Puzzle (Sekunden, 1.065.0); fehlt = 0 (Spielstand eines älteren Builds). */
+  timeIncrementSeconds?: number | null;
 }
 
 /** Spielstand eines offenen Laufs, wie er lokal und am Server liegt (`activeGameState`). */
@@ -61,6 +63,7 @@ export interface EndlessGameOverSnapshot {
   currentSessionMistakes?: number[];
   currentSessionPuzzles?: EndlessPuzzleAttempt[];
   timeLimitSeconds?: number | null;
+  timeIncrementSeconds?: number | null;
   timeUp?: boolean;
   isNewTimedBest?: boolean;
   /** Server-Id des Laufs, falls schon bekannt — sonst ginge sie beim ZWEITEN Absprung aus dem Rückblick verloren
@@ -166,7 +169,8 @@ export class EndlessSessionRecorder {
       currentMinRating: run.currentMinRating,
       maxRatingReached: run.maxRatingReached,
       sessionSeconds: run.sessionSeconds,
-      ...(run.timeLimitSeconds ? { timeLimitSeconds: run.timeLimitSeconds, timedStartElo: run.timedStartElo ?? null } : {}),
+      ...(run.timeLimitSeconds ? { timeLimitSeconds: run.timeLimitSeconds, timedStartElo: run.timedStartElo ?? null,
+                                   timeIncrementSeconds: run.timeIncrementSeconds ?? 0 } : {}),
       mistakes: this.mistakes,
       puzzleAttempts: this.puzzles.map(p => ({
         puzzleNumber: p.puzzleNumber,
@@ -209,7 +213,7 @@ export class EndlessSessionRecorder {
   /** Session-Eintrag des beendeten Laufs (Seed + geordnete Ketten-IDs → späteres Replay). */
   static session(config: EndlessConfig, totalSolved: number, maxRating: number, durationSeconds: number,
                  mistakes: number[], seed: string, chainPuzzleIds: string | undefined,
-                 timeLimitSeconds: number | null = null): EndlessSession {
+                 timeLimitSeconds: number | null = null, timeIncrementSeconds = 0): EndlessSession {
     return {
       timestamp: Date.now(),
       config: { ...config },
@@ -219,7 +223,7 @@ export class EndlessSessionRecorder {
       mistakeAtRatings: mistakes,
       seed,
       chainPuzzleIds,
-      ...(timeLimitSeconds ? { timeLimitSeconds } : {}),
+      ...(timeLimitSeconds ? { timeLimitSeconds, timeIncrementSeconds } : {}),
     };
   }
 

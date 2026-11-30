@@ -254,7 +254,8 @@ describe('i18n Sprachdateien', () => {
    */
   const ENDLESS_SAME_AS_EN_OK = new Set([
     'endless.config.auto', 'endless.config.curvePuzzle', 'endless.config.highscore', 'endless.config.start',
-    'endless.game.levelRange', 'endless.history.colEloDelta', 'endless.timed.minutes',
+    'endless.game.levelRange', 'endless.history.colEloDelta', 'endless.timed.minutes', 'endless.timed.minutesInc',
+    'endless.timed.incrementSeconds',
   ]);
   for (const lang of FORMAT_LOCALES.filter(l => l !== 'en')) {
     it(`${lang}: Endless-Texte übersetzt (nicht wortgleich wie en)`, async () => {

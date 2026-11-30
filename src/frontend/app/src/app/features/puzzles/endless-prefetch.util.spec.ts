@@ -2,7 +2,7 @@ import {
   takeFromPool, takeNearestFromPool, autoFasttrackThresholds, fasttrackSteps, buildBatchThemes,
   chainRatingAt, firstRunRatingAt, buildChainWindows, CHAIN_T1_INDEX, CHAIN_T2_INDEX, ENDLESS_CHAIN_BLOCK,
   FIRST_RUN_ANCHOR1_INDEX, FIRST_RUN_ANCHOR2_INDEX, FIRST_RUN_ANCHOR1_RATING, CHAIN_FLAT_STEP, chainPhaseAt,
-  timedRatingAt, clampTimeLimit, TIMED_RATING_STEP, TIMED_MIN_SECONDS, TIMED_MAX_SECONDS, TIMED_DEFAULT_SECONDS,
+  timedRatingAt, clampTimeLimit, clampTimeIncrement, timedAllowance, timedLabel, TIMED_RATING_STEP, TIMED_MIN_SECONDS, TIMED_MAX_SECONDS, TIMED_DEFAULT_SECONDS,
 } from './endless-prefetch.util';
 import { PuzzleDto } from './puzzle.service';
 
@@ -199,5 +199,27 @@ describe('Endlos auf Zeit: lineare Kette (1.049.0)', () => {
     expect(clampTimeLimit(300)).toBe(300);
     expect(clampTimeLimit(undefined)).toBe(TIMED_DEFAULT_SECONDS);
     expect(clampTimeLimit(NaN)).toBe(TIMED_DEFAULT_SECONDS);
+  });
+
+  it('clampTimeIncrement: 0–60 s, fehlend → Vorgabe 5 bzw. übergebener Ersatz', () => {
+    expect(clampTimeIncrement(undefined)).toBe(5);
+    expect(clampTimeIncrement(null, 0)).toBe(0);
+    expect(clampTimeIncrement(0)).toBe(0);
+    expect(clampTimeIncrement(2.4)).toBe(2);
+    expect(clampTimeIncrement(-1)).toBe(0);
+    expect(clampTimeIncrement(600)).toBe(60);
+    expect(clampTimeIncrement(NaN)).toBe(5);
+  });
+
+  it('timedAllowance: Zeitlimit + Gutschrift × gelöste Puzzles', () => {
+    expect(timedAllowance(180, 5, 0)).toBe(180);
+    expect(timedAllowance(180, 5, 4)).toBe(200);
+    expect(timedAllowance(180, 0, 4)).toBe(180);
+  });
+
+  it('timedLabel: „3 min“ ohne, „3 min + 5 s“ mit Gutschrift', () => {
+    expect(timedLabel(180, 0)).toEqual({ key: 'endless.timed.minutes', params: { n: 3, inc: 0 } });
+    expect(timedLabel(180, undefined)).toEqual({ key: 'endless.timed.minutes', params: { n: 3, inc: 0 } });
+    expect(timedLabel(300, 5)).toEqual({ key: 'endless.timed.minutesInc', params: { n: 5, inc: 5 } });
   });
 });

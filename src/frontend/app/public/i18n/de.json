@@ -2535,7 +2535,8 @@
       "timedP1": "Mit dem Schalter „Auf Zeit“ spielst du gegen die Uhr. Die Schwierigkeit passt sich dann nicht an: jedes Puzzle ist um {{timedStep}} Punkte schwerer als das vorige, egal ob du das vorige gelöst hast.",
       "timedItem1": "<strong>Zeit</strong> wählst du selbst: 3 oder 5 Minuten oder eine eigene Zeit von 1 bis 30 Minuten. Die Uhr läuft ab dem ersten Puzzle und steht nur, solange der Tab im Hintergrund ist.",
       "timedItem2": "<strong>Start-Rating</strong> stellst du getrennt vom normalen Endlos-Modus ein.",
-      "timedItem3": "<strong>Ende</strong> nach drei Fehlern oder wenn die Zeit um ist. Ein Fehlzug beendet das Puzzle sofort, es geht gleich weiter. Gewertet werden die gelösten Puzzles; den Bestwert gibt es je Zeit getrennt, Highscore und Kurve des normalen Modus bleiben unberührt."
+      "timedItem3": "<strong>Ende</strong> nach drei Fehlern oder wenn die Zeit um ist. Ein Fehlzug beendet das Puzzle sofort, es geht gleich weiter. Gewertet werden die gelösten Puzzles; den Bestwert gibt es je Zeit getrennt, Highscore und Kurve des normalen Modus bleiben unberührt.",
+      "timedItem4": "<strong>Zeitgutschrift</strong>: jedes richtig gelöste Puzzle bringt Zeit auf die Uhr (Vorgabe +5 s, wählbar 0–60 s), ein falsches nicht. Bestwerte gelten je Zeit und Gutschrift, z. B. „3 min + 5 s“."
     },
     "config": {
       "title": "Endlos-Modus",
@@ -2635,18 +2636,25 @@
       "custom": "Eigene Zeit",
       "customLabel": "Minuten",
       "rules": "Jedes Puzzle ist um {{step}} Punkte schwerer als das vorige – ohne Anpassung an dich. Ende nach drei Fehlern oder wenn die Zeit um ist; gewertet werden die gelösten Puzzles.",
-      "best": "Bestwert ({{minutes}} min): {{solved}} gelöst · bis Rating {{rating}}",
-      "bestShort": "Bestwert ({{minutes}} min): {{solved}} gelöst",
-      "newBest": "Neuer Bestwert für {{minutes}} min!",
+      "best": "Bestwert ({{time}}): {{solved}} gelöst · bis Rating {{rating}}",
+      "bestShort": "Bestwert ({{time}}): {{solved}} gelöst",
+      "newBest": "Neuer Bestwert für {{time}}!",
       "startHint": "zum Aufwärmen eher niedrig",
       "curveHint": "Rating-Verlauf auf Zeit (+{{step}} je Puzzle):",
       "livesHint": "3 Leben – drei Fehler oder die Zeit ist um, dann ist der Lauf vorbei",
       "resumeLeft": "auf Zeit, noch {{time}}",
       "timeLeftAria": "Restzeit {{time}}",
       "timeUpTitle": "Zeit abgelaufen",
-      "resultSubtitle": "Lauf auf Zeit · {{minutes}} min",
-      "historyChip": "{{n}} min auf Zeit",
-      "offline": "Ein Lauf auf Zeit braucht eine Verbindung, um die Kette zu laden."
+      "resultSubtitle": "Lauf auf Zeit · {{time}}",
+      "historyChip": "{{time}} auf Zeit",
+      "offline": "Ein Lauf auf Zeit braucht eine Verbindung, um die Kette zu laden.",
+      "minutesInc": "{{n}} min + {{inc}} s",
+      "incrementLabel": "Zeitgutschrift je gelöstem Puzzle",
+      "incrementOff": "Aus",
+      "incrementSeconds": "+{{n}} s",
+      "incrementCustom": "Eigene",
+      "incrementCustomLabel": "Sekunden je gelöstem Puzzle",
+      "incrementHint": "Jedes gelöste Puzzle bringt +{{n}} s auf die Uhr, ein falsches nicht."
     }
   },
   "book": {

@@ -129,4 +129,9 @@ describe('EndlessResultComponent', () => {
     expect(el.querySelector('mat-card-title')!.textContent).toContain('endless.gameOver.title');
     expect(el.querySelector('.timed-best-line')!.textContent).toContain('endless.timed.bestShort');
   });
+
+  it('auf Zeit mit Gutschrift: Zeitangabe „3 min + 5 s“ für Untertitel und Bestwert', () => {
+    const { cmp } = render({ kind: 'gameover', solved: 5, timeLimit: 180, timeIncrement: 5, timeUp: true, timedBest: 7 });
+    expect((cmp as any).timeLabel()).toEqual({ key: 'endless.timed.minutesInc', params: { n: 3, inc: 5 } });
+  });
 });

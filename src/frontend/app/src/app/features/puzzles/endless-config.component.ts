@@ -12,11 +12,12 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { COMMA, ENTER, SPACE } from '@angular/cdk/keycodes';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
-import { EndlessConfig, EndlessTimedBest } from './endless-storage.service';
+import { EndlessConfig, EndlessTimedBest, findTimedBest } from './endless-storage.service';
 import { EndlessFasttrackState } from './endless-fasttrack-state';
 import {
-  chainRatingAt, CHAIN_T1_INDEX, CHAIN_T2_INDEX, clampTimeLimit, ENDLESS_CHAIN_BLOCK, FIRST_RUN_ANCHOR1_INDEX,
-  FIRST_RUN_ANCHOR2_INDEX, TIMED_MAX_SECONDS, TIMED_MIN_SECONDS, TIMED_PRESETS_SECONDS, TIMED_RATING_STEP, timedRatingAt,
+  chainRatingAt, CHAIN_T1_INDEX, CHAIN_T2_INDEX, clampTimeIncrement, clampTimeLimit, ENDLESS_CHAIN_BLOCK,
+  FIRST_RUN_ANCHOR1_INDEX, FIRST_RUN_ANCHOR2_INDEX, TIMED_INCREMENT_PRESETS_SECONDS, TIMED_MAX_INCREMENT_SECONDS,
+  TIMED_MAX_SECONDS, TIMED_MIN_SECONDS, TIMED_PRESETS_SECONDS, TIMED_RATING_STEP, timedAllowance, timedLabel, timedRatingAt,
 } from './endless-prefetch.util';
 import { PuzzleRatingRange } from './puzzle.service';
 import { PUZZLE_THEME_PRESETS, ThemePreset, isThemePresetActive } from './puzzle-theme-presets';
@@ -31,6 +32,8 @@ export interface EndlessResumeInfo {
   /** Offener Lauf auf Zeit: Zeitlimit und verbrauchte Sekunden (für „noch m:ss“). */
   timeLimitSeconds?: number | null;
   sessionSeconds?: number;
+  /** Zeitgutschrift je gelöstem Puzzle des offenen Laufs (fehlt = 0, älterer Spielstand). */
+  timeIncrementSeconds?: number | null;
 }
 
 /**
@@ -124,11 +127,43 @@ export class EndlessConfigComponent {
     this.configSave.emit();
   }
 
-  /** Bestwert zur gewählten Zeit; `null` = noch kein Lauf mit dieser Zeit. */
-  get currentTimedBest(): EndlessTimedBest | null {
-    const sec = this.config().timeLimitSeconds;
-    return this.timedBests().find(b => b.timeLimitSeconds === sec) ?? null;
+  // ── Zeitgutschrift je gelöstem Puzzle (1.065.0) ───────────────────────────────────
+  readonly incrementPresets = TIMED_INCREMENT_PRESETS_SECONDS;
+  readonly incrementMax = TIMED_MAX_INCREMENT_SECONDS;
+  /** „Eigene Gutschrift“ gewählt (Feld sichtbar). */
+  readonly customIncrementOpen = signal(false);
+
+  /** Gutschrift der Konfiguration (fehlt → Vorgabe 5 s). */
+  get increment(): number { return clampTimeIncrement(this.config().timeIncrementSeconds); }
+
+  /** Wert der Gutschrift-Auswahl: ein Vorschlag (Sekunden als Text) oder „custom“. */
+  get incrementChoice(): string {
+    const inc = this.increment;
+    return !this.customIncrementOpen() && this.incrementPresets.includes(inc) ? String(inc) : 'custom';
   }
+
+  onIncrementChoice(value: string): void {
+    if (value === 'custom') { this.customIncrementOpen.set(true); return; }
+    this.customIncrementOpen.set(false);
+    this.config().timeIncrementSeconds = clampTimeIncrement(Number(value));
+    this.configSave.emit();
+  }
+
+  get customIncrement(): number { return this.increment; }
+  /** Freie Gutschrift in Sekunden (0–60, ganze Sekunden); leeres/ungültiges Feld ändert nichts. */
+  set customIncrement(seconds: number) {
+    if (seconds == null || (seconds as unknown) === '' || !Number.isFinite(Number(seconds))) return;
+    this.config().timeIncrementSeconds = clampTimeIncrement(Number(seconds));
+    this.configSave.emit();
+  }
+
+  /** Bestwert zur gewählten Zeit + Gutschrift; `null` = noch kein Lauf mit dieser Kombination. */
+  get currentTimedBest(): EndlessTimedBest | null {
+    return findTimedBest(this.timedBests(), this.config().timeLimitSeconds, this.increment);
+  }
+
+  /** Übersetzungsschlüssel + Parameter für „3 min“ bzw. „3 min + 5 s“. */
+  readonly timedLabel = timedLabel;
 
   /** Vorschau der linearen Kette auf Zeit (Puzzle 1, 10, 20, 30). */
   get timedPreview(): { puzzle: number; rating: number }[] {
@@ -139,7 +174,8 @@ export class EndlessConfigComponent {
   /** Restzeit eines offenen Laufs auf Zeit als „m:ss“; `null` = kein Lauf auf Zeit. */
   resumeTimeLeft(game: EndlessResumeInfo): string | null {
     if (!game.timeLimitSeconds) return null;
-    const t = Math.max(0, game.timeLimitSeconds - (game.sessionSeconds ?? 0));
+    const total = timedAllowance(game.timeLimitSeconds, game.timeIncrementSeconds ?? 0, game.solved ?? 0);
+    const t = Math.max(0, total - (game.sessionSeconds ?? 0));
     return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   }
 

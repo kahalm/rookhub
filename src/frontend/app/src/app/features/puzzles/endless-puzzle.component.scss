@@ -157,3 +157,7 @@
 .qs-pill.qs-clock mat-icon { color: inherit; }
 .qs-pill.qs-clock.low { color: var(--rh-error); border-color: var(--rh-error); }
 :host-context(.eink) .qs-pill.qs-clock.low { color: inherit; border-color: currentColor; border-width: 2px; }
+/* Zeitgutschrift (1.065.0): „+5 s“ kurz neben der Restzeit — Text trägt die Aussage, Farbe nur Zusatz; ohne
+   Animation (E-Ink/Boox). */
+.qs-bonus { margin-inline-start: 6px; font-size: 0.8em; color: var(--rh-success); }
+:host-context(.eink) .qs-bonus { color: inherit; }

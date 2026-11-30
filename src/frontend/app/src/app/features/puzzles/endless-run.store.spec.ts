@@ -300,12 +300,12 @@ describe('EndlessRunStore auf Zeit (1.049.0)', () => {
   afterEach(() => { sessionStorage.removeItem('rookhub_endless_pending_sid'); });
 
   /** Lauf auf Zeit mit Kette 600/640/… (Server liefert je Fenster ein Puzzle). */
-  function timedStore(limit = 180, startElo = 600): Harness {
+  function timedStore(limit = 180, startElo = 600, increment: number | undefined = 0): Harness {
     const h = makeStore({
       batch: () => sub(Array.from({ length: 60 }, (_, i) => ({ ...CHAIN[0], id: 500 + i, rating: startElo + i * 40 }))),
     });
     h.storage.checkHighscore = jasmine.createSpy('checkHighscore').and.returnValue({ highscore: 0, isNew: false });
-    Object.assign(h.run.config, { timed: true, timeLimitSeconds: limit, timedStartElo: startElo });
+    Object.assign(h.run.config, { timed: true, timeLimitSeconds: limit, timedStartElo: startElo, timeIncrementSeconds: increment });
     return h;
   }
 
@@ -348,7 +348,7 @@ describe('EndlessRunStore auf Zeit (1.049.0)', () => {
     expect(session.config.startElo).toBe(600);
     expect(h.storage.checkHighscore).not.toHaveBeenCalled();
     expect(h.run.profile.sessionHistory().length).toBe(0);
-    expect(h.run.profile.timedBest(180)).toEqual({ timeLimitSeconds: 180, bestSolved: 2, bestMaxRating: 680, runs: 1 });
+    expect(h.run.profile.timedBest(180)).toEqual({ timeLimitSeconds: 180, timeIncrementSeconds: 0, bestSolved: 2, bestMaxRating: 680, runs: 1 });
     expect(h.run.isNewTimedBest()).toBeTrue();
     expect(h.storage.saveTimedBests).toHaveBeenCalled();
   });
@@ -392,6 +392,77 @@ describe('EndlessRunStore auf Zeit (1.049.0)', () => {
     const windows = h.puzzleService.getRandomBatch.calls.mostRecent().args[0] as { minRating: number; maxRating: number }[];
     expect((windows[1].minRating + windows[1].maxRating) / 2).toBe(740);
     expect(h.run.timeLeft()).toBe(150);
+    expect(h.run.timeUp()).toBeFalse();
+  });
+
+  // ── Zeitgutschrift je gelöstem Puzzle (1.065.0) ──
+  it('Gutschrift: jedes GELÖSTE Puzzle bringt +5 s, ein falsches nicht; die Uhr läuft entsprechend später ab', () => {
+    const h = timedStore(180, 600, 5);
+    apply(h, 'start');
+    expect(h.run.timeIncrement()).toBe(5);
+    apply(h, 'solve');
+    expect(h.run.timeAllowance()).toBe(185);
+    expect(h.run.bonusFlash()).toBe(5);
+    apply(h, 'next');
+    apply(h, 'fail');                            // falsches Puzzle: keine Zeitgutschrift
+    expect(h.run.timeAllowance()).toBe(185);
+    apply(h, 'next'); apply(h, 'solve'); apply(h, 'next');
+    expect(h.run.timeAllowance()).toBe(190);
+
+    (h.run as any).onTick(180);
+    expect(h.run.timeUp()).toBeFalse();          // ohne Gutschrift wäre hier Schluss
+    expect(h.run.timeLeft()).toBe(10);
+    (h.run as any).onTick(190);
+    expect(h.run.timeUp()).toBeTrue();
+    const session = h.storage.recordSessionToServer.calls.mostRecent().args[0];
+    expect(session.timeLimitSeconds).toBe(180);
+    expect(session.timeIncrementSeconds).toBe(5);
+    expect(session.durationSeconds).toBe(190);
+    expect(h.run.profile.timedBest(180, 5)?.bestSolved).toBe(2);
+    expect(h.run.profile.timedBest(180, 0)).toBeNull();   // anderer Bestwert je Gutschrift
+  });
+
+  it('Gutschrift-Anzeige „+N s“ verschwindet nach zwei Takten', () => {
+    const h = timedStore(180, 600, 5);
+    apply(h, 'start');
+    (h.run as any).onTick(10);
+    apply(h, 'solve');
+    expect(h.run.bonusFlash()).toBe(5);
+    (h.run as any).onTick(11);
+    expect(h.run.bonusFlash()).toBe(5);
+    (h.run as any).onTick(12);
+    expect(h.run.bonusFlash()).toBe(0);
+  });
+
+  it('Gutschrift 0 (aus): gelöste Puzzles verlängern die Uhr nicht, keine Anzeige', () => {
+    const h = timedStore(180, 600, 0);
+    apply(h, 'start'); apply(h, 'solve');
+    expect(h.run.timeAllowance()).toBe(180);
+    expect(h.run.bonusFlash()).toBe(0);
+  });
+
+  it('Konfiguration ohne Gutschrift-Feld startet mit der Vorgabe 5 s; der Spielstand trägt sie', () => {
+    const h = timedStore(180, 600);
+    delete (h.run.config as { timeIncrementSeconds?: number }).timeIncrementSeconds;   // Konfiguration älterer Builds
+    h.run.start();
+    expect(h.run.timeIncrement()).toBe(5);
+    expect(h.storage.saveActiveGameLocal.calls.mostRecent().args[0].timeIncrementSeconds).toBe(5);
+  });
+
+  it('Fortsetzen: Spielstand älterer Builds ohne Gutschrift bleibt bei 0; mit Gutschrift zählt sie je gelöstem', () => {
+    const old = makeStore();
+    old.run.activeGameState.set({ lives: 3, solved: 4, chainIndex: 5, seed: 'S', sessionSeconds: 30,
+      timeLimitSeconds: 180, timedStartElo: 700 });
+    old.run.resume();
+    expect(old.run.timeIncrement()).toBe(0);
+    expect(old.run.timeLeft()).toBe(150);
+
+    const h = makeStore();
+    h.run.activeGameState.set({ lives: 2, solved: 4, chainIndex: 5, seed: 'S', sessionSeconds: 190,
+      timeLimitSeconds: 180, timedStartElo: 700, timeIncrementSeconds: 5 });
+    h.run.resume();
+    expect(h.run.timeIncrement()).toBe(5);
+    expect(h.run.timeLeft()).toBe(10);           // 180 + 4 × 5 − 190
     expect(h.run.timeUp()).toBeFalse();
   });
 

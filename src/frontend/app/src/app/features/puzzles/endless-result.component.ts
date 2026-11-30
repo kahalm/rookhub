@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -6,6 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PuzzleThemePipe, puzzleThemeList } from './puzzle-theme.pipe';
 import { formatPuzzleTime } from './puzzle-format.util';
+import { timedLabel } from './endless-prefetch.util';
 
 /** Ein Puzzle der Lauf-Liste, so wie der Ergebnis-Bildschirm es zeigt. */
 export interface EndlessResultPuzzle {
@@ -53,6 +54,13 @@ export class EndlessResultComponent {
   readonly historyView = input(false);
   /** Lauf auf Zeit: Zeitlimit (Sekunden); `null` = klassischer Lauf. */
   readonly timeLimit = input<number | null>(null);
+  /** Zeitgutschrift je gelöstem Puzzle des Laufs auf Zeit (Sekunden); 0 = ohne. */
+  readonly timeIncrement = input(0);
+  /** Zeitangabe des Laufs: „3 min“ bzw. „3 min + 5 s“ (Schlüssel + Parameter). */
+  readonly timeLabel = computed(() => {
+    const limit = this.timeLimit();
+    return limit ? timedLabel(limit, this.timeIncrement()) : null;
+  });
   /** Der Lauf auf Zeit endete, weil die Uhr ablief (sonst durch drei Fehler). */
   readonly timeUp = input(false);
   /** Bestwert (gelöste Puzzles) zu diesem Zeitlimit — schon inklusive dieses Laufs. */

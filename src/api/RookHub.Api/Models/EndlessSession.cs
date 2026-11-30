@@ -54,6 +54,13 @@ public class EndlessSession
     /// </summary>
     public int? TimeLimitSeconds { get; set; }
 
+    /// <summary>
+    /// Zeitgutschrift je GELÖSTEM Puzzle in Sekunden („Inkrement“, 1.065.0) eines Laufs auf Zeit; 0 = ohne
+    /// (Altläufe vor 1.065.0 und klassische Läufe). Läufe mit unterschiedlichem Inkrement sind nicht vergleichbar:
+    /// die Bestwerte in <c>timedBests</c> stehen je (Zeitlimit, Inkrement).
+    /// </summary>
+    public int TimeIncrementSeconds { get; set; }
+
     public bool IsArchived { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

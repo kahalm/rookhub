@@ -920,4 +920,75 @@ public class EndlessProgressServiceTests : IDisposable
             dto, new System.ComponentModel.DataAnnotations.ValidationContext(dto), results, validateAllProperties: true);
         Assert.Equal(valid, ok);
     }
+
+    // --- Zeitgutschrift je gelöstem Puzzle (1.065.0) ---
+
+    [Fact]
+    public async Task RecordSessionAsync_TimedWithIncrement_StoresAndReturnsIncrement()
+    {
+        var userId = await CreateUserAsync();
+        var input = MakeTimedSessionDto(180, 21, 1400);
+        input.TimeIncrementSeconds = 5;
+        var dto = await _service.RecordSessionAsync(userId, input);
+
+        Assert.Equal(5, dto.TimeIncrementSeconds);
+        Assert.Equal(5, (await _db.EndlessSessions.SingleAsync()).TimeIncrementSeconds);
+        var detail = await _service.GetSessionDetailAsync(userId, dto.Id);
+        Assert.Equal(5, detail!.TimeIncrementSeconds);
+    }
+
+    [Fact]
+    public async Task RecordSessionAsync_OldClientWithoutIncrement_StoresZero()
+    {
+        var userId = await CreateUserAsync();
+        var dto = await _service.RecordSessionAsync(userId, MakeTimedSessionDto(180, 21, 1400));
+        Assert.Equal(0, dto.TimeIncrementSeconds);
+    }
+
+    [Fact]
+    public async Task RecordSessionAsync_ClassicRunWithIncrement_IgnoresIncrement()
+    {
+        var userId = await CreateUserAsync();
+        var input = MakeSessionDto(timestamp: 1000, maxRating: 1800);
+        input.TimeIncrementSeconds = 5;
+        var dto = await _service.RecordSessionAsync(userId, input);
+        Assert.Equal(0, dto.TimeIncrementSeconds);
+    }
+
+    [Fact]
+    public async Task GetSyncDataAsync_TimedBests_SeparatePerTimeLimitAndIncrement()
+    {
+        var userId = await CreateUserAsync();
+        await _service.RecordSessionAsync(userId, MakeTimedSessionDto(180, 20, 1400, timestamp: 2000));
+        var withInc = MakeTimedSessionDto(180, 35, 1900, timestamp: 3000);
+        withInc.TimeIncrementSeconds = 5;
+        await _service.RecordSessionAsync(userId, withInc);
+        var withInc2 = MakeTimedSessionDto(180, 30, 1800, timestamp: 4000);
+        withInc2.TimeIncrementSeconds = 5;
+        await _service.RecordSessionAsync(userId, withInc2);
+
+        var bests = (await _service.GetSyncDataAsync(userId)).TimedBests;
+
+        Assert.Equal(2, bests.Count);
+        Assert.Equal((180, 0), (bests[0].TimeLimitSeconds, bests[0].TimeIncrementSeconds));
+        Assert.Equal(20, bests[0].BestSolved);
+        Assert.Equal((180, 5), (bests[1].TimeLimitSeconds, bests[1].TimeIncrementSeconds));
+        Assert.Equal(35, bests[1].BestSolved);
+        Assert.Equal(2, bests[1].Runs);
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(60, true)]
+    [InlineData(61, false)]
+    public void RecordEndlessSessionDto_TimeIncrement_ValidatedRange(int seconds, bool valid)
+    {
+        var dto = MakeTimedSessionDto(180, 1, 800);
+        dto.TimeIncrementSeconds = seconds;
+        var results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        var ok = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            dto, new System.ComponentModel.DataAnnotations.ValidationContext(dto), results, validateAllProperties: true);
+        Assert.Equal(valid, ok);
+    }
 }
