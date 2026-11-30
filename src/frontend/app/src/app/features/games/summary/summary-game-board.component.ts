@@ -13,6 +13,8 @@ import { LIVE_LINES, LiveEngineSession, LiveMove } from '../live-engine-session'
 import { positionsOf } from './summary-markdown.util';
 import { MarkPositionButtonComponent } from '../../../shared/mark-position/mark-position-button.component';
 import { MarkOrigin } from '../../../shared/mark-position/marked-positions.service';
+import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
+import { SummaryEvalIndex, evalAt } from './summary-evals.util';
 
 /** Sprung, mit dem ein Brett startet (Blatt am Handy): Halbzug der Partie oder Zugfolge ab Partieanfang wie `showLine`. */
 export type SummaryJump = { ply: number; flipped?: boolean } | { line: LiveMove[]; at: number };
@@ -45,14 +47,18 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
   selector: 'app-summary-game-board',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChessBoardComponent, MoveListComponent, MarkPositionButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
+  imports: [ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
   host: { '[class.in-sheet]': 'inSheet()' },
   template: `
     <mat-card class="side-card" [attr.aria-label]="'playerCard.replayGame' | translate">
       <div class="board-box">
-        <app-chess-board [fen]="currentFen()" [lastMove]="currentLastMove()" [flipped]="isFlipped()" [arrows]="arrows()"
-                         [playable]="true" (userMove)="onUserMove($event)"
-                         [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+        <!-- Bewertung der tiefen Analyse (Wunsch 2026-11-30): Leiste rechts, Zahl darunter; in einer Variante nur, wenn sie in
+             eine Partiestellung zurückführt. Platz bleibt frei, damit das Brett beim Blättern nicht springt. -->
+        <app-summary-eval-frame [value]="currentEval()" [flipped]="isFlipped()" [reserve]="evals().size > 0">
+          <app-chess-board [fen]="currentFen()" [lastMove]="currentLastMove()" [flipped]="isFlipped()" [arrows]="arrows()"
+                           [playable]="true" (userMove)="onUserMove($event)"
+                           [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+        </app-summary-eval-frame>
       </div>
       <div class="nav" role="group" [attr.aria-label]="'playerCard.movesGroup' | translate">
         <button mat-icon-button type="button" class="nav-start" [disabled]="variation() ? variation()!.at === 0 : ply() === 0" (click)="toStart()"
@@ -161,6 +167,8 @@ export class SummaryGameBoardComponent implements OnInit {
   readonly engineAtStart = input(false);
   /** Welche Partie der „+“-Knopf als Herkunft mitschickt (wie `markSource` der Partieseite); leer = nur die Stellung. */
   readonly markSource = input<Partial<MarkOrigin>>({});
+  /** Bewertungen der tiefen Analyse je Stellung (`summaryEvalIndex`); leer = keine Leiste, keine Zahl. */
+  readonly evals = input<SummaryEvalIndex>(new Map());
 
   readonly positions = computed(() => positionsOf(this.pgn()));
   readonly lastPly = computed(() => this.positions().sans.length);
@@ -182,6 +190,8 @@ export class SummaryGameBoardComponent implements OnInit {
     const v = this.variation();
     return v && v.at > 0 ? v.line[v.at - 1].fen : this.positions().fens[this.ply()];
   });
+  /** Bewertung der Stellung auf dem Brett — über die FEN, so trägt auch eine Variante, die in die Partie zurückführt, eine. */
+  readonly currentEval = computed(() => evalAt(this.evals(), this.currentFen()));
   readonly currentLastMove = computed<[string, string] | undefined>(() => {
     const v = this.variation();
     if (v && v.at > 0) return [v.line[v.at - 1].from, v.line[v.at - 1].to];

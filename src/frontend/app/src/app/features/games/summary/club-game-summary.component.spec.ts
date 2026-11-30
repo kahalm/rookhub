@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Subject, of, throwError } from 'rxjs';
+import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { ClubGameSummaryComponent } from './club-game-summary.component';
 import { ClubGameSummaryService } from './club-game-summary.service';
 import { GamesService } from '../games.service';
@@ -26,7 +26,7 @@ describe('ClubGameSummaryComponent — ungültiger Link', () => {
       get: () => err(status), clubGame: () => err(status),
     };
     const summaries = {
-      getLinked: () => of({}), getSharedOwn: () => of({}), getShared: () => of({}), getOwn: () => of({}), get: () => of({}),
+      evals: () => EMPTY, getLinked: () => of({}), getSharedOwn: () => of({}), getShared: () => of({}), getOwn: () => of({}), get: () => of({}),
     };
     TestBed.configureTestingModule({
       imports: [ClubGameSummaryComponent],
@@ -87,7 +87,7 @@ describe('ClubGameSummaryComponent — Herkunft für den „+“-Knopf', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), data: mode ? { mode } : {} } } },
         { provide: GamesService, useValue: { linkedClubGame: game, getShared: game, sharedClubGame: game, get: game, clubGame: game } },
-        { provide: ClubGameSummaryService, useValue: { getLinked: text, getSharedOwn: text, getShared: text, getOwn: text, get: text,
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY, getLinked: text, getSharedOwn: text, getShared: text, getOwn: text, get: text,
           suggestions: () => of([]), exercises: () => of([]) } },
         { provide: AuthService, useValue: { isLoggedIn: false, currentUser: null, currentUser$: of(null) } },
         { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
@@ -135,7 +135,7 @@ describe('ClubGameSummaryComponent — Zug-Knöpfe im Text', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '243' }), data: {} } } },
         { provide: GamesService, useValue: { clubGame: () => of({ pgn: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6', ownerSide: 'white' }) } },
-        { provide: ClubGameSummaryService, useValue: {
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY,
           get: () => of({ markdown: md }), suggestions: () => of([{ id: 7, title: 'Buch', accessible: false, blocked: false }]),
           exercises: () => of([]) } },
         { provide: AuthService, useValue: { isLoggedIn: false, currentUser$: of(null) } },
@@ -177,7 +177,7 @@ describe('ClubGameSummaryComponent — verschmolzener Abschnitt „Die Partie“
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '244' }), data: {} } } },
         { provide: GamesService, useValue: { clubGame: () => of({ pgn: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1/2-1/2', ownerSide: 'white', result: '1/2-1/2' }) } },
-        { provide: ClubGameSummaryService, useValue: { get: () => of({ markdown: md }), suggestions: () => of([]), exercises: () => of([]) } },
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY, get: () => of({ markdown: md }), suggestions: () => of([]), exercises: () => of([]) } },
         { provide: AuthService, useValue: { isLoggedIn: false, currentUser$: of(null) } },
         { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
       ],
@@ -236,7 +236,7 @@ describe('ClubGameSummaryComponent — Design-Runde d10', () => {
         provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), data: { mode } } } },
         { provide: GamesService, useValue: games },
-        { provide: ClubGameSummaryService, useValue: { get: () => of(summary), getOwn: () => of(summary) } },
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY, get: () => of(summary), getOwn: () => of(summary) } },
         { provide: AuthService, useValue: { isLoggedIn: true, isAdmin: false, has: () => false } },
         { provide: MenuService, useValue: { visible$: of(new Set<string>()) } },   // angemeldet liest die Seite die Menü-Sichtbarkeit
         { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
@@ -316,7 +316,7 @@ describe('ClubGameSummaryComponent — keine Übersicht der Aufgaben mehr', () =
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(way.params), data: way.data } } },
         { provide: GamesService, useValue: { clubGame: game, get: game, sharedClubGame: game, linkedClubGame: game, getShared: game } },
-        { provide: ClubGameSummaryService, useValue: {
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY,
           get: summary, getOwn: summary, getShared: summary, getLinked: summary, getSharedOwn: summary,
           exercises: (src: unknown) => { calls.push(src); return of([group]); } } },
         { provide: AuthService, useValue: { isLoggedIn: loggedIn, currentUser$: of(null), has: () => false } },
@@ -382,7 +382,7 @@ describe('ClubGameSummaryComponent — „Taktiken trainieren“', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(opts.params ?? { id: '247' }), data: opts.data ?? {} } } },
         { provide: GamesService, useValue: { clubGame: () => of({ pgn: '1. e4 e5', ownerSide: 'white' }), linkedClubGame: () => of({ pgn: '1. e4 e5' }) } },
-        { provide: ClubGameSummaryService, useValue: {
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY,
           get: () => of({ markdown, model: 'claude' }), getLinked: () => of({ markdown }),
           exercises: (src: unknown) => { exerciseCalls.push(src); return (opts.exercises ?? (() => of([group])))(); },
           trainTactics: (src: unknown, lang: string) => { calls.push([src, lang]); return (opts.train ?? (() => of({ bookId: 9, chapterIndex: 2, chapter: 'x', created: true, lines: 1 })))(); } } },
@@ -533,7 +533,7 @@ describe('ClubGameSummaryComponent — Links auf Meisterpartien', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), data: { mode } } } },
         { provide: GamesService, useValue: { linkedClubGame: game, getShared: game, sharedClubGame: game, get: game, clubGame: game } },
-        { provide: ClubGameSummaryService, useValue: { getLinked: text, getSharedOwn: text, getShared: text, getOwn: text, get: text,
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY, getLinked: text, getSharedOwn: text, getShared: text, getOwn: text, get: text,
           suggestions: () => of([]), exercises: () => of([]) } },
         { provide: AuthService, useValue: { isLoggedIn: false, currentUser: null, currentUser$: of(null) } },
         { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
@@ -589,7 +589,8 @@ describe('ClubGameSummaryComponent — Teilen-Menü', () => {
     const game = { source: 'pgn', white: 'Kobold, Jonathan', black: 'Monz, Dieter', result: '1-0', pgn: '1. e4 e5 1-0', createdAt: '', shareToken: 'tok' };
     const summary = { status: 'done', markdown: '# Titel\n\nText', doneAt: null, stale: false, model: null, ...opts.summary };
     const summaries = jasmine.createSpyObj<ClubGameSummaryService>('ClubGameSummaryService',
-      ['get', 'getOwn', 'getShared', 'getSharedOwn', 'getLinked', 'getAnonOwn', 'suggestions', 'exercises']);
+      ['get', 'getOwn', 'getShared', 'getSharedOwn', 'getLinked', 'getAnonOwn', 'suggestions', 'exercises', 'evals']);
+    summaries.evals.and.returnValue(EMPTY);
     for (const m of ['get', 'getOwn', 'getShared', 'getSharedOwn', 'getLinked', 'getAnonOwn'] as const) (summaries[m] as jasmine.Spy).and.returnValue(of(summary));
     TestBed.configureTestingModule({
       imports: [ClubGameSummaryComponent],
@@ -770,7 +771,7 @@ describe('ClubGameSummaryComponent — roter Faden oben', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), data: mode ? { mode } : {} } } },
         { provide: GamesService, useValue: { clubGame: game, sharedClubGame: game, linkedClubGame: game, getShared: game, get: game } },
-        { provide: ClubGameSummaryService, useValue: { get: text, getShared: text, getLinked: text, getSharedOwn: text, getOwn: text,
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY, get: text, getShared: text, getLinked: text, getSharedOwn: text, getOwn: text,
           suggestions: () => of([]), exercises: () => of([]) } },
         { provide: AuthService, useValue: { isLoggedIn: false, currentUser$: of(null) } },
         { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
@@ -835,7 +836,7 @@ describe('ClubGameSummaryComponent — Elo im Kopf', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(params), data } } },
         { provide: GamesService, useValue: { clubGame: g, linkedClubGame: g, sharedClubGame: g, getShared: g, get: g, getAnonShared: g } },
-        { provide: ClubGameSummaryService, useValue: { get: s, getLinked: s, getShared: s, getSharedOwn: s, getOwn: s, getAnonOwn: s,
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY, get: s, getLinked: s, getShared: s, getSharedOwn: s, getOwn: s, getAnonOwn: s,
           exercises: () => of([]) } },
         { provide: AuthService, useValue: { isLoggedIn: false, currentUser$: of(null), has: () => false } },
         { provide: MenuService, useValue: { visible$: of(new Set<string>()) } },

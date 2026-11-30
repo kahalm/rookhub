@@ -45,8 +45,13 @@ export function evalBar(best: AnalysisLine | null, terminal: TerminalState): { e
     return { evalText: '0.00', whiteHeight: 50 };
   }
   if (best.scoreType === 'mate') return { evalText: best.evalText, whiteHeight: best.score > 0 ? 100 : 0 };
-  const cp = best.score;
-  return { evalText: best.evalText, whiteHeight: Math.max(2, Math.min(98, 50 + 50 * (2 / (1 + Math.exp(-0.004 * cp)) - 1))) };
+  return { evalText: best.evalText, whiteHeight: evalWhiteHeight(best.score) };
+}
+
+/** Höhe des weißen Teils der Bewertungsleiste (0–100) für Zentibauern aus Weiß-Sicht: Sigmoide, bleibt zwischen 2 und 98 —
+ *  dieselbe Leiste auf Analysebrett, Repertoire-Nachbetrachtung und an den Brettern der Partie-Zusammenfassung. */
+export function evalWhiteHeight(cp: number): number {
+  return Math.max(2, Math.min(98, 50 + 50 * (2 / (1 + Math.exp(-0.004 * cp)) - 1)));
 }
 
 /** Pfeil je Engine-Linie für ihren ersten Zug; die Nummer auf dem Pfeil = Marke in der Linienliste

@@ -335,6 +335,22 @@ internal sealed class SavedGameAnalysisLink
         return head is null ? null : await EvalsAsync(head.Id, head.GameAnalysisId, callerUserId, ct, withBook);
     }
 
+    /// <summary>Bewertungen hinter dem ANONYMEN Link <c>/ga/{token}/summary</c> (1.055.0, Bewertung an jedem Brett der
+    /// Zusammenfassung): nur die verknüpfte Analyse, ohne Buchzüge und ohne <c>AnalysisId</c> — über die Kennung führte sonst ein
+    /// Weg zur Analyse mit Titel und Namen. Die Zeilen selbst tragen nur Züge und Zahlen. <c>null</c> = ungültiger Link.</summary>
+    public async Task<GameEvalsDto?> GetAnonEvalsAsync(string token, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return null;
+        var head = await _db.SavedGames.AsNoTracking()
+            .Where(g => g.AnonShareToken == token)
+            .Select(g => new { g.Id, g.GameAnalysisId })
+            .FirstOrDefaultAsync(ct);
+        if (head is null) return null;
+        var evals = await EvalsAsync(head.Id, head.GameAnalysisId, null, ct, withBook: false);
+        evals.AnalysisId = null;
+        return evals;
+    }
+
 
     /// <summary>
     /// Welche Analyse: (a) die verknuepfte, solange es sie noch gibt — der Verweis hat keinen

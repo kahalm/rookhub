@@ -5,7 +5,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from '../../../core/auth.service';
@@ -354,7 +354,7 @@ describe('ClubGameSummaryComponent mit Seitenbrett', () => {
         { provide: ActivatedRoute, useValue: route },
         { provide: PreferencesService, useValue: prefs },
         { provide: GamesService, useValue: { sharedClubGame: () => of({ pgn, white: 'A', black: 'B', result, ownerSide: 'black' }) } },
-        { provide: ClubGameSummaryService, useValue: { getShared: () => of({ status: 'done', markdown }), exercises: () => of([]) } },
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY, getShared: () => of({ status: 'done', markdown }), exercises: () => of([]) } },
       ],
     });
     const fixture = TestBed.createComponent(ClubGameSummaryComponent);

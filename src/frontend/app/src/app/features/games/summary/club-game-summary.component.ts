@@ -25,6 +25,9 @@ import { ClubGameSummary, ClubGameSummaryService, EbookSuggestionInfo, SummarySo
 import { ClubSummaryLinkComponent } from './club-summary-link.component';
 import { SummaryGameBoardComponent, SummaryJump } from './summary-game-board.component';
 import { SummaryBoardSheetComponent } from './summary-board-sheet.component';
+import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
+import { BoardEval, SummaryEvalIndex, evalAt, summaryEvalIndex } from './summary-evals.util';
+import type { GameEvals } from '../game-review.util';
 import { InlineBoardJump, SummaryInlineBoardComponent } from './summary-inline-board.component';
 import { followsGame, inlineBoardPlan } from './summary-inline-board.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
@@ -57,7 +60,7 @@ interface ResolvedDiagram {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [GameActionsService],
   imports: [DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
-    ChessBoardComponent, LoadErrorComponent, ClubSummaryLinkComponent, SummaryGameBoardComponent, SummaryInlineBoardComponent, MaximNoteComponent, SanPipe],
+    ChessBoardComponent, LoadErrorComponent, ClubSummaryLinkComponent, SummaryGameBoardComponent, SummaryInlineBoardComponent, SummaryEvalFrameComponent, MaximNoteComponent, SanPipe],
   template: `
     <div class="summary-page" [class.with-board]="hasBoard()">
       @if (loading()) {
@@ -216,8 +219,11 @@ interface ResolvedDiagram {
                     @if (diagram(b.spec); as d) {
                       <figure class="diagram">
                         <div class="diagram-board">
-                          <app-chess-board [fen]="d.fen" [lastMove]="d.lastMove" [arrows]="d.arrows" [flipped]="d.flipped"
-                                           [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                          <!-- Bewertung der Partiestellung (Wunsch 2026-11-30); eine Stellung, die in der Partie nicht vorkommt, bekommt keine. -->
+                          <app-summary-eval-frame [value]="evalOf(d.fen)" [flipped]="d.flipped">
+                            <app-chess-board [fen]="d.fen" [lastMove]="d.lastMove" [arrows]="d.arrows" [flipped]="d.flipped"
+                                             [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                          </app-summary-eval-frame>
                         </div>
                         <figcaption>
                           @if (d.label) { <strong>{{ d.label }}</strong> }
@@ -250,7 +256,7 @@ interface ResolvedDiagram {
             @if (summary()?.model) { <p class="note model">{{ 'games.summary.writtenBy' | translate: { model: summary()!.model } }}</p> }
           }
         </mat-card>
-        @if (hasBoard()) { <app-summary-game-board [pgn]="g.pgn" [flipped]="g.ownerSide === 'black'" [markSource]="markSource" /> }
+        @if (hasBoard()) { <app-summary-game-board [pgn]="g.pgn" [flipped]="g.ownerSide === 'black'" [markSource]="markSource" [evals]="evalIndex()" /> }
         </div>
       }
     </div>
@@ -267,7 +273,7 @@ interface ResolvedDiagram {
     <!-- Brett im Fließtext (Wunsch 2026-11-28): nur unter 900 px, wo das Seitenbrett erst hinter dem Text steht. -->
     <ng-template #inlineBoard let-i>
       @if (inlineJump(i); as j) {
-        <app-summary-inline-board class="inline-board" [rootFen]="rootFen()" [jump]="j" [game]="gameLine()" [flipped]="game()?.ownerSide === 'black'"
+        <app-summary-inline-board class="inline-board" [rootFen]="rootFen()" [jump]="j" [game]="gameLine()" [flipped]="game()?.ownerSide === 'black'" [evals]="evalIndex()"
                                   (open)="openInline($event)" />
       }
     </ng-template>
@@ -492,6 +498,10 @@ export class ClubGameSummaryComponent implements OnInit {
   });
   readonly gameMoves = computed(() => gameMovePairs(this.positions()));
   private readonly positions = computed(() => positionsOf(this.game()?.pgn ?? ''));
+  /** Bewertungen der tiefen Analyse (Wunsch 2026-11-30); `null` = keine geladen (dann keine Leisten). */
+  readonly evals = signal<GameEvals | null>(null);
+  /** Bewertung je Stellung der Partie — Grundlage der Leiste an jedem Brett ({@link summaryEvalIndex}). */
+  readonly evalIndex = computed<SummaryEvalIndex>(() => summaryEvalIndex(this.positions().fens, this.evals()));
   /** Seitenbrett nur, wenn es Text gibt, neben dem es steht, und Züge zum Durchklicken. */
   readonly hasBoard = computed(() => !!this.summary()?.markdown && this.positions().sans.length > 0);
   readonly sideBoard = viewChild(SummaryGameBoardComponent);
@@ -577,7 +587,7 @@ export class ClubGameSummaryComponent implements OnInit {
       : forkJoin([this.games.clubGame(this.gameId), this.summaries.get(this.gameId)]);
     load.subscribe({
       next: ([g, s]) => {
-        this.game.set(g); this.summary.set(s); this.loading.set(false); this.loadBooks();
+        this.game.set(g); this.summary.set(s); this.loading.set(false); this.loadBooks(); this.loadEvals();
         if (this.own) this.ownShareToken.set((g as { shareToken?: string | null }).shareToken ?? null);
       },
       error: (e: { status?: number } | null) => {
@@ -656,6 +666,18 @@ export class ClubGameSummaryComponent implements OnInit {
     });
   }
 
+  /** Bewertungen für die Leisten an den Brettern; ein Fehler lässt sie still weg (Zusatz, der Text steht ohne sie). */
+  private loadEvals(): void {
+    this.evalsSub?.unsubscribe();
+    this.evals.set(null);
+    const src = this.anonToken !== null ? { kind: 'own-anon' as const, token: this.anonToken } : this.source();
+    this.evalsSub = this.summaries.evals(src).subscribe({ next: e => this.evals.set(e), error: () => this.evals.set(null) });
+  }
+  private evalsSub?: Subscription;
+
+  /** Bewertung einer Diagrammstellung — nur, wenn die Partie sie enthält (FEN ohne Zugzähler), sonst keine. */
+  evalOf(fen: string): BoardEval | null { return evalAt(this.evalIndex(), fen); }
+
   /** Woher die Seite liest — dieselben fünf Wege für die Aufgaben der Partie. */
   private source(): SummarySource {
     if (this.clubLinkToken !== null) return { kind: 'club-link', token: this.clubLinkToken };
@@ -728,7 +750,7 @@ export class ClubGameSummaryComponent implements OnInit {
   showOnBoard(jump: SummaryJump): void {
     const g = this.game();
     if (g && this.breakpoints.isMatched(NARROW)) {
-      SummaryBoardSheetComponent.open(this.dialog, { pgn: g.pgn, flipped: g.ownerSide === 'black', jump, markSource: this.markSource });
+      SummaryBoardSheetComponent.open(this.dialog, { pgn: g.pgn, flipped: g.ownerSide === 'black', jump, markSource: this.markSource, evals: this.evalIndex() });
       return;
     }
     const board = this.sideBoard();

@@ -683,6 +683,32 @@ public class SavedGameAnalysisTests : IDisposable
         Assert.Null(evals.Final);                 // letzte Zeile nicht gerechnet
     }
 
+    /// <summary>Anonymer Link der Zusammenfassung (1.055.0): dieselben Zahlen wie der Teilen-Link, aber ohne Analyse-Kennung (über sie
+    /// führte ein Weg zu Titel und Namen) und ohne Buchzüge; ein normales Token oder ein unbekanntes ergibt nichts.</summary>
+    [Fact]
+    public async Task AnonEvals_gleicheZahlen_ohneAnalyseKennung_nurMitAnonymemToken()
+    {
+        var owner = await UserAsync("owner");
+        var game = await SaveAsync(owner.Id);
+        var analysis = await SeedAnalysisAsync(owner.Id, game.Pgn);
+        await LinkAsync(game.Id, analysis.Id);
+        var row = await _db.SavedGames.SingleAsync(g => g.Id == game.Id);
+        row.AnonShareToken = "anon-tok";
+        await _db.SaveChangesAsync();
+
+        var evals = await _svc.GetAnonEvalsAsync("anon-tok");
+
+        Assert.NotNull(evals);
+        Assert.Null(evals!.AnalysisId);
+        Assert.Empty(evals.BookPlies);
+        Assert.Equal(new[] { 0, 1 }, evals.Plies.Select(p => p.Ply));
+        Assert.Equal(30, evals.Plies[0].Cp);
+        Assert.Equal(25, evals.Plies[1].Cp);
+        Assert.Null(await _svc.GetAnonEvalsAsync(game.ShareToken));
+        Assert.Null(await _svc.GetAnonEvalsAsync("gibt-es-nicht"));
+        Assert.Null(await _svc.GetAnonEvalsAsync(" "));
+    }
+
     [Fact]
     public async Task Evals_Final_ausDemGespieltenKandidatenDerLetztenZeile()
     {

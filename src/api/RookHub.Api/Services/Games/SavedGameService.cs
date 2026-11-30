@@ -237,6 +237,10 @@ public class SavedGameService
     public Task<GameEvalsDto?> GetSharedEvalsAsync(string token, int? callerUserId, CancellationToken ct = default, bool withBook = true) =>
         _link.GetSharedEvalsAsync(token, callerUserId, ct, withBook);
 
+    /// <summary>Bewertungen hinter dem anonymen Link der Zusammenfassung (ohne Analyse-Kennung, ohne Buchzüge).</summary>
+    public Task<GameEvalsDto?> GetAnonEvalsAsync(string token, CancellationToken ct = default) =>
+        _link.GetAnonEvalsAsync(token, ct);
+
     /// <summary>Eine korrigierte Vereinspartie in alle verbundenen Kopien tragen (<see cref="SavedGameAnalysisLink.ApplyClubMovesAsync"/>).</summary>
     public static Task<int> ApplyClubMovesAsync(AppDbContext db, int clubGameId, IReadOnlyList<string> sans, int? except,
         CancellationToken ct = default, IReadOnlyList<int?>? clocks = null)

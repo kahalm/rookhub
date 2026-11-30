@@ -5,11 +5,14 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SummaryGameBoardComponent, SummaryJump } from './summary-game-board.component';
 import { MarkOrigin } from '../../../shared/mark-position/marked-positions.service';
+import { SummaryEvalIndex } from './summary-evals.util';
 
 export interface SummaryBoardSheetData {
   pgn: string; flipped: boolean; jump: SummaryJump;
   /** Herkunft für den „+“-Knopf im Blatt — dieselbe wie am Seitenbrett. */
   markSource?: Partial<MarkOrigin>;
+  /** Bewertungen der tiefen Analyse — dieselbe Leiste wie am Seitenbrett. */
+  evals?: SummaryEvalIndex;
 }
 
 /** Wischweg nach unten, ab dem das Blatt schließt (px). */
@@ -38,7 +41,7 @@ const SWIPE_CLOSE_PX = 80;
     </div>
     <div class="sheet-body">
       <app-summary-game-board [pgn]="data.pgn" [flipped]="data.flipped" [jump]="data.jump" [inSheet]="true" [engineAtStart]="true"
-                              [markSource]="data.markSource ?? {}" />
+                              [markSource]="data.markSource ?? {}" [evals]="data.evals ?? emptyEvals" />
     </div>
   `,
   styles: [`
@@ -52,6 +55,7 @@ const SWIPE_CLOSE_PX = 80;
 })
 export class SummaryBoardSheetComponent {
   readonly data = inject<SummaryBoardSheetData>(MAT_DIALOG_DATA);
+  readonly emptyEvals: SummaryEvalIndex = new Map();
   private readonly ref = inject(MatDialogRef<SummaryBoardSheetComponent>);
   private startY: number | null = null;
 

@@ -43,6 +43,13 @@ public class GameSummaryController(OwnGameSummaries summaries) : BaseApiControll
     public async Task<IActionResult> GetAnonSummary(string token, [FromServices] AnonGameShares anon, CancellationToken ct) =>
         await anon.SummaryAsync(token, ct) is { } dto ? Ok(dto) : NotFound();
 
+    /// <summary>Bewertungen hinter dem anonymen Link (1.055.0): Balken und Zahl an den Brettern der Zusammenfassung. Dieselbe Form
+    /// wie <c>shared/{token}/evals</c>, aber ohne <c>analysisId</c> und Buchzüge — Züge und Zahlen, keine Namen; 404 unbekannter Link.</summary>
+    [HttpGet("anon/{token}/evals")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetAnonEvals(string token, [FromServices] SavedGameService games, CancellationToken ct) =>
+        await games.GetAnonEvalsAsync(token, ct) is { } dto ? Ok(dto) : NotFound();
+
     /// <summary>Empfohlene Übungen zur Partie (0.960.0, <see cref="GameExercises"/>) → <c>{ groups }</c>; 404 unbekannt/fremd.</summary>
     [HttpGet("{id:int}/summary/exercises")]
     public async Task<IActionResult> Exercises(int id, [FromServices] GameExercises exercises, CancellationToken ct) =>

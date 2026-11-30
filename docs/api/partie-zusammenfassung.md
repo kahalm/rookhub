@@ -267,6 +267,7 @@ Hinter `/ga/` gibt es nur zwei Lesewege (ohne Anmeldung, globaler IP-Limiter), k
 |---|---|
 | `GET api/games/anon/{token}` | `{ pgn, result, ownerSide }` — das PGN neu gebaut: nur `Result` (und `SetUp`/`FEN` bei abweichender Ausgangsstellung) + Hauptvariante; keine Namen, Elo, Daten, Orte, Quelle, Kommentare, Varianten, kein „Kurz erzählt“ |
 | `GET api/games/anon/{token}/summary` | `{ status: done\|none, markdown, doneAt, stale, model }` — Text über `SafeSummary` |
+| `GET api/games/anon/{token}/evals` | (1.055.0) Bewertungen wie `games/shared/{token}/evals` für die Leisten an den Brettern — nur die verknüpfte Analyse, ohne `analysisId` (Weg zu Titel/Namen) und ohne Buchzüge |
 
 `SafeSummary` — der Text nennt die Spieler in der Überschrift („# Nachname, Vorname – Nachname, Vorname (1-0)“), im Fließtext heißen
 die Seiten „Weiß“/„Schwarz“ (Bestand 15.11.: 45 von 45 Texten, alle kommen sauber durch):

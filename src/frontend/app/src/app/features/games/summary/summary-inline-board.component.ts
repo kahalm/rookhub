@@ -6,6 +6,8 @@ import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.comp
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { PreferencesService } from '../../../core/preferences.service';
 import type { LiveMove } from '../live-engine-session';
+import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
+import { SummaryEvalIndex, evalAt } from './summary-evals.util';
 
 /** Stand eines Bretts im Text: Zugfolge ab Partieanfang und wie weit sie gezeigt wird (0 = Anfangsstellung). */
 export interface InlineBoardJump { line: readonly LiveMove[]; at: number; }
@@ -22,12 +24,15 @@ export interface InlineBoardJump { line: readonly LiveMove[]; at: number; }
   selector: 'app-summary-inline-board',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChessBoardComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe],
+  imports: [ChessBoardComponent, SummaryEvalFrameComponent, MatButtonModule, MatIconModule, TranslatePipe, SanPipe],
   template: `
     <figure class="inline-board">
       <div class="ib-board">
-        <app-chess-board [fen]="fen()" [lastMove]="lastMove()" [flipped]="flipped()" fullscreenMode="none"
-                         [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+        <!-- Schmale Leiste rechts, Zahl darunter (Wunsch 2026-11-30); das Brett gibt die Leistenbreite ab, nie die Seite. -->
+        <app-summary-eval-frame [value]="evalNow()" [flipped]="flipped()" [reserve]="evals().size > 0" [fsRow]="false" [compact]="true">
+          <app-chess-board [fen]="fen()" [lastMove]="lastMove()" [flipped]="flipped()" fullscreenMode="none"
+                           [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+        </app-summary-eval-frame>
       </div>
       <figcaption class="ib-nav" role="group" [attr.aria-label]="'playerCard.movesGroup' | translate">
         <button mat-icon-button type="button" class="ib-back" [disabled]="at() === 0" (click)="step(-1)"
@@ -63,6 +68,8 @@ export class SummaryInlineBoardComponent {
   readonly flipped = input(false);
   /** Zugfolge der Partie — daran erkennt das Brett, ob es gerade eine Variante zeigt. */
   readonly game = input<readonly LiveMove[]>([]);
+  /** Bewertungen der tiefen Analyse je Stellung; leer = keine Leiste, keine Zahl. */
+  readonly evals = input<SummaryEvalIndex>(new Map());
   /** Großes Brett an dieser Stellung öffnen. */
   readonly open = output<InlineBoardJump>();
 
@@ -70,6 +77,8 @@ export class SummaryInlineBoardComponent {
   readonly at = linkedSignal(() => Math.max(0, Math.min(this.jump().at, this.jump().line.length)));
 
   readonly fen = computed(() => this.at() === 0 ? this.rootFen() : this.jump().line[this.at() - 1].fen);
+  /** Bewertung der gezeigten Stellung; in einer Nebenlinie keine (außer sie führt in eine Partiestellung). */
+  readonly evalNow = computed(() => evalAt(this.evals(), this.fen()));
   readonly lastMove = computed<[string, string] | undefined>(() => {
     const m = this.at() > 0 ? this.jump().line[this.at() - 1] : undefined;
     return m ? [m.from, m.to] : undefined;

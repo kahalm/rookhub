@@ -5,7 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 import { ClubGameSummaryComponent } from './club-game-summary.component';
 import { ClubGameSummaryService } from './club-game-summary.service';
 import { GamesService } from '../games.service';
@@ -69,7 +69,7 @@ describe('ClubGameSummaryComponent — Bretter im Fließtext (schmal)', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '285' }), data: {} } } },
         { provide: GamesService, useValue: { clubGame: () => of({ pgn: PGN, ownerSide: 'white' }) } },
-        { provide: ClubGameSummaryService, useValue: { get: () => of({ markdown: MD }), suggestions: () => of([]), exercises: () => of([]) } },
+        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY, get: () => of({ markdown: MD }), suggestions: () => of([]), exercises: () => of([]) } },
         { provide: AuthService, useValue: { isLoggedIn: false, currentUser$: of(null) } },
         { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
         { provide: BreakpointObserver, useValue: { isMatched: () => narrow, observe: () => of({ matches: narrow, breakpoints: {} }) } },

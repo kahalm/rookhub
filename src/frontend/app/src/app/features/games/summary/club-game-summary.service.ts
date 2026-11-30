@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
+import type { GameEvals } from '../game-review.util';
 
 /** Stand der Zusammenfassung einer Vereinspartie (0.913.0, `GET /api/league/club/games/{id}/summary`). */
 export interface ClubGameSummary {
@@ -95,6 +96,22 @@ export class ClubGameSummaryService {
   setSuggestionBlocked(id: number, blocked: boolean): Observable<void> {
     const url = `/api/ebook-suggestions/${id}/block`;
     return blocked ? this.http.put<void>(url, {}) : this.http.delete<void>(url);
+  }
+
+  /**
+   * Bewertungen der tiefen Analyse (Wunsch 2026-11-30: Leiste + Zahl an jedem Brett der Zusammenfassung) — dieselben Endpunkte wie
+   * Partieseite und Rückblick, je Weg der Seite; der anonyme Link hat einen eigenen ohne Analyse-Kennung (1.055.0). `book=0`: die
+   * Buchzüge braucht die Seite nicht (sie halten die Antwort sonst auf).
+   */
+  evals(src: SummarySource | { kind: 'own-anon'; token: string }): Observable<GameEvals> {
+    const t = (x: string) => encodeURIComponent(x);
+    const url = src.kind === 'club' ? `/api/league/club/games/${src.id}/evals`
+      : src.kind === 'own' ? `/api/games/${src.id}/evals?book=0`
+      : src.kind === 'club-share' ? `/api/league/s/${t(src.token)}/club/games/${src.id}/evals`
+      : src.kind === 'club-link' ? `/api/league/s-club-game/${t(src.token)}/evals`
+      : src.kind === 'own-share' ? `/api/games/shared/${t(src.token)}/evals?book=0`
+      : `/api/games/anon/${t(src.token)}/evals`;
+    return this.http.get<GameEvals>(url);
   }
 
   /** Aufgaben zu den Stellen der Partie (0.960.0, `GET …/summary/exercises`) — seit 0.973.0 nur noch für „Taktiken trainieren“. */
