@@ -21,7 +21,7 @@
             [dests]="dests"
             [lastMove]="variationPreview ? variationPreview.lastMove : lastMove"
             [viewOnly]="!!variationPreview || reviewMode || (state !== 'AWAITING_USER_MOVE' && state !== 'PLAYING' && state !== 'THINKING')"
-            [premovable]="state === 'THINKING'"
+            [premovable]="state === 'THINKING'" [premoveChain]="true"
             [check]="variationPreview ? false : isCheck"
             [boardTheme]="boardTheme"
             [pieceSet]="pieceSet"

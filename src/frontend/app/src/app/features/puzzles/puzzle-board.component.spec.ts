@@ -924,3 +924,255 @@ describe('PuzzleBoardComponent Vorzug im Trainingsmodus (gerendert)', () => {
     expect(el.querySelectorAll('.viz-premove-overlay').length).toBe(2);
   });
 });
+
+/**
+ * Weiterziehen per Klick (Nutzerwunsch 30.11.2026: „Turm, dann c8, dann f8 anklicken“) auf dem echten chessground-Brett.
+ * chessground hört auf mousedown/touchstart; die Tests schicken darum das pointerdown (das Brett merkt sich daran den
+ * Klick) und rufen danach selectSquare, wie es chessground beim Antippen täte.
+ */
+describe('PuzzleBoardComponent Weiterziehen per Klick (Einfachmodus)', () => {
+  // Weiß: Turm b1, Springer e7, König g1; Schwarz: König h8. Erst Tb1-b7, dann als Vorzug Tb7-a7.
+  const START_FEN = '7k/4N3/8/8/8/8/8/1R4K1 w - - 0 1';
+  const AFTER_TB7 = '7k/1R2N3/8/8/8/8/8/6K1 b - - 1 1';
+  const AFTER_KH7 = '8/1R2N2k/8/8/8/8/8/6K1 w - - 2 2';
+
+  @Component({
+    standalone: true,
+    imports: [PuzzleBoardComponent],
+    template: `<div style="width:320px"><app-puzzle-board [fen]="fen()" orientation="white" [turnColor]="turn()"
+      [dests]="dests()" [premovable]="premovable()" [premoveChain]="chain()" [viewOnly]="viewOnly()"
+      [allowFullscreen]="false" (moveMade)="moves.push($event)" /></div>`,
+  })
+  class ChainHost {
+    fen = signal(START_FEN);
+    turn = signal<'white' | 'black'>('white');
+    dests = signal(new Map<Key, Key[]>([['b1' as Key, ['b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'a1', 'c1'] as Key[]]]));
+    premovable = signal(false);
+    chain = signal(true);
+    viewOnly = signal(false);
+    moves: { orig: Key; dest: Key }[] = [];
+  }
+
+  type Ground = { selectSquare(k: Key | null): void;
+    state: { selected?: Key; premovable: { current?: Key[]; dests?: Key[] }; events: { move?: (o: Key, d: Key) => void } } };
+  const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ChainHost],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+  });
+
+  function setup() {
+    const fixture = TestBed.createComponent(ChainHost);
+    fixture.detectChanges();
+    const board = fixture.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance as PuzzleBoardComponent;
+    const ground = (board as unknown as { ground: Ground }).ground;
+    const el = board.boardEl.nativeElement;
+    /** Antippen wie im Browser: pointerdown (Capture-Listener des Bretts), dann chessgrounds Auswahl-Logik. */
+    const tap = (key: string) => {
+      const r = el.getBoundingClientRect();
+      const file = key.charCodeAt(0) - 97, rank = parseInt(key[1], 10) - 1;
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1,
+        clientX: r.left + (file + 0.5) * r.width / 8, clientY: r.top + (7 - rank + 0.5) * r.height / 8 }));
+      ground.selectSquare(key as Key);
+    };
+    /** Was der Löser nach dem gemeldeten Zug tut: Stellung übernehmen, Gegner denkt (Vorzug-Phase). */
+    const solverThinks = () => {
+      fixture.componentInstance.fen.set(AFTER_TB7);
+      fixture.componentInstance.turn.set('black');
+      fixture.componentInstance.dests.set(new Map());
+      fixture.componentInstance.premovable.set(true);
+      fixture.detectChanges();
+    };
+    const opponentReplies = () => {
+      fixture.componentInstance.fen.set(AFTER_KH7);
+      fixture.componentInstance.turn.set('white');
+      fixture.componentInstance.dests.set(new Map<Key, Key[]>([['b7' as Key, ['a7', 'b8', 'c7'] as Key[]]]));
+      fixture.componentInstance.premovable.set(false);
+      fixture.detectChanges();
+    };
+    /** Turm b1 → b7 per Klick, Löser übernimmt. */
+    const clickMove = async () => {
+      tap('b1');
+      tap('b7');
+      await wait(10);   // chessground meldet den Zug 1 ms später
+      expect(fixture.componentInstance.moves).toEqual([{ orig: 'b1' as Key, dest: 'b7' as Key }]);
+      solverThinks();
+    };
+    return { fixture, board, ground, tap, solverThinks, opponentReplies, clickMove };
+  }
+
+  it('Turm, b7, a7: die Figur bleibt im Griff, a7 wird ihr Vorzug und nach der Antwort gespielt', async () => {
+    const { fixture, ground, tap, opponentReplies, clickMove } = setup();
+    await clickMove();
+    expect(ground.state.selected).toBe('b7' as Key);
+    expect(ground.state.premovable.dests).toContain('a7' as Key);
+
+    tap('a7');
+    expect(ground.state.premovable.current).toEqual(['b7' as Key, 'a7' as Key]);
+
+    opponentReplies();
+    await wait(80);
+    expect(fixture.componentInstance.moves).toEqual([
+      { orig: 'b1' as Key, dest: 'b7' as Key }, { orig: 'b7' as Key, dest: 'a7' as Key }]);
+  });
+
+  it('eigene Figur angeklickt: diese wird ausgewählt, kein Vorzug auf die eigene Figur', async () => {
+    const { ground, tap, clickMove } = setup();
+    await clickMove();
+    tap('e7');
+    expect(ground.state.premovable.current).toBeUndefined();
+    expect(ground.state.selected).toBe('e7' as Key);
+  });
+
+  it('unerreichbares Feld: Auswahl weg, kein Vorzug', async () => {
+    const { ground, tap, clickMove } = setup();
+    await clickMove();
+    tap('e5');
+    expect(ground.state.premovable.current).toBeUndefined();
+    expect(ground.state.selected).toBeUndefined();
+  });
+
+  it('antwortet der Gegner, ohne dass weitergezogen wurde, ist die Figur wieder abgewählt', async () => {
+    const { fixture, ground, opponentReplies, clickMove } = setup();
+    await clickMove();
+    opponentReplies();
+    expect(ground.state.selected).toBeUndefined();
+    await wait(80);
+    expect(fixture.componentInstance.moves.length).toBe(1);
+  });
+
+  it('ohne premoveChain (Repertoire-Trainer u. a.) bleibt nach dem Zug nichts ausgewählt', async () => {
+    const { fixture, ground, clickMove } = setup();
+    fixture.componentInstance.chain.set(false);
+    fixture.detectChanges();
+    await clickMove();
+    expect(ground.state.selected).toBeUndefined();
+  });
+
+  it('ohne Vorzug-Phase (wieder selbst am Zug bzw. gelöst) bleibt nichts ausgewählt', async () => {
+    const { fixture, ground, tap } = setup();
+    tap('b1');
+    tap('b7');
+    await wait(10);
+    // gelöst: Nur-Anschauen statt Vorzug-Phase
+    fixture.componentInstance.fen.set(AFTER_TB7);
+    fixture.componentInstance.turn.set('black');
+    fixture.componentInstance.viewOnly.set(true);
+    fixture.detectChanges();
+    expect(ground.state.selected).toBeUndefined();
+  });
+
+  it('gezogen statt geklickt: kein Griff', async () => {
+    const { ground, solverThinks, board } = setup();
+    const el = board.boardEl.nativeElement;
+    const r = el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1,
+      clientX: r.left + 1.5 * r.width / 8, clientY: r.top + 7.5 * r.height / 8 }));   // b1
+    ground.state.events.move!('b1' as Key, 'b7' as Key);   // Ende der Ziehgeste
+    solverThinks();
+    expect(ground.state.selected).toBeUndefined();
+  });
+});
+
+describe('PuzzleBoardComponent Weiterziehen per Klick (Trainingsmodus)', () => {
+  // 1.e4 e5 2.Sf3 Sc6 — Weiß tippt Lf1, b5; danach (Schwarz denkt) c6 als Vorzug Lb5xc6.
+  const AFTER_NC6 = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+  const AFTER_BB5 = 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
+  const AFTER_A6 = 'r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4';
+
+  type Priv = { handleVizTap(k: Key): void; handleVizDrag(o: Key, d: Key): void; vizFrom?: Key };
+  const change = (a: unknown, b: unknown) => new SimpleChange(a, b, false);
+
+  function board(chain = true) {
+    const comp = newBoard();
+    (comp as unknown as { ground: unknown }).ground = {
+      set: () => {}, setAutoShapes: () => {}, setShapes: () => {}, selectSquare: () => {}, cancelPremove: () => {},
+      state: { premovable: {}, pieces: new Map(), drawable: { autoShapes: [] }, selected: undefined },
+    };
+    comp.orientation = 'white';
+    comp.visualization = 2;
+    comp.actualFen = AFTER_NC6;
+    comp.premoveChain = chain;
+    const emit = spyOn(comp.moveMade, 'emit');
+    return { comp, emit, p: comp as unknown as Priv };
+  }
+  /** Löser hat den Zug übernommen, Gegner denkt. */
+  function thinks(comp: PuzzleBoardComponent): void {
+    comp.actualFen = AFTER_BB5;
+    comp.premovable = true;
+    comp.ngOnChanges({ premovable: change(false, true), actualFen: change(AFTER_NC6, AFTER_BB5) });
+  }
+  function replies(comp: PuzzleBoardComponent): void {
+    comp.actualFen = AFTER_A6;
+    comp.premovable = false;
+    comp.ngOnChanges({ premovable: change(true, false), actualFen: change(AFTER_BB5, AFTER_A6) });
+  }
+
+  beforeEach(() => jasmine.clock().install());
+  afterEach(() => jasmine.clock().uninstall());
+
+  it('Läufer, b5, c6: die Figur bleibt markiert, c6 wird ihr Vorzug und nach der Antwort gespielt', () => {
+    const { comp, emit, p } = board();
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('b5' as Key);
+    expect(emit).toHaveBeenCalledOnceWith({ orig: 'f1' as Key, dest: 'b5' as Key });
+    thinks(comp);
+    expect(p.vizFrom).toBe('b5' as Key);
+    expect(comp.vizSelectedSquare).toBe('b5' as Key);
+
+    p.handleVizTap('c6' as Key);
+    expect(comp.vizPremove).toEqual({ orig: 'b5' as Key, dest: 'c6' as Key });
+
+    replies(comp);
+    jasmine.clock().tick(1);
+    expect(emit).toHaveBeenCalledWith({ orig: 'b5' as Key, dest: 'c6' as Key });
+  });
+
+  it('eigene Figur angeklickt: diese wird ausgewählt, kein Vorzug', () => {
+    const { comp, p } = board();
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('b5' as Key);
+    thinks(comp);
+    p.handleVizTap('e4' as Key);
+    expect(comp.vizPremove).toBeNull();
+    expect(p.vizFrom).toBe('e4' as Key);
+  });
+
+  it('unerreichbares Feld: wird neu ausgewählt wie ohne Griff, kein Vorzug', () => {
+    const { comp, p } = board();
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('b5' as Key);
+    thinks(comp);
+    p.handleVizTap('e3' as Key);
+    expect(comp.vizPremove).toBeNull();
+    expect(p.vizFrom).toBe('e3' as Key);
+  });
+
+  it('antwortet der Gegner ohne Weiterziehen, ist die Markierung wieder weg', () => {
+    const { comp, emit, p } = board();
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('b5' as Key);
+    thinks(comp);
+    replies(comp);
+    jasmine.clock().tick(1);
+    expect(p.vizFrom).toBeUndefined();
+    expect(comp.vizSelectedSquare).toBeNull();
+    expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('ohne premoveChain bzw. nach einer Ziehgeste bleibt nichts markiert', () => {
+    const off = board(false);
+    off.p.handleVizTap('f1' as Key);
+    off.p.handleVizTap('b5' as Key);
+    thinks(off.comp);
+    expect(off.p.vizFrom).toBeUndefined();
+
+    const drag = board();
+    drag.p.handleVizDrag('f1' as Key, 'b5' as Key);
+    thinks(drag.comp);
+    expect(drag.p.vizFrom).toBeUndefined();
+  });
+});

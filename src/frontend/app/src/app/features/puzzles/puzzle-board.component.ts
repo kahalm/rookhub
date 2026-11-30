@@ -6,6 +6,8 @@ import { Chessground } from 'chessground';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
+import { premove as premoveDests } from 'chessground/premove';
+import { read as readFen } from 'chessground/fen';
 import { Chess, Square } from 'chess.js';
 import { paintCrazyPieces, clearCrazyPieces, CrazyPieceMode } from './board-theme.util';
 import {
@@ -174,6 +176,14 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   @Input() viewOnly = false;
   @Input() check = false;
   @Input() premovable = false;
+  /**
+   * Weiterziehen per Klick (Nutzerwunsch 30.11.2026: „Turm, dann c8, dann f8 anklicken“): Nach einem per Klick
+   * eingegebenen Zug bleibt die gezogene Figur ausgewählt, solange das Brett Vorzüge annimmt (`premovable`). Ein Klick
+   * auf ein Feld, das sie (Vorzug-Geometrie wie bei chessground, Hindernisse egal) erreicht, wird ihr Vorzug; eine
+   * eigene Figur wählt wie gewohnt diese, ein unerreichbares Feld verhält sich wie ohne Auswahl. Nur die Löser-Bretter
+   * (Puzzles, Endless, Buch-Puzzles, E-Book-Lösen) schalten das ein; Ziehen und Tastatur bleiben unverändert.
+   */
+  @Input() premoveChain = false;
   /** Welche Seite ziehen darf (auch vorziehen); ohne Angabe die Seite der Brett-Ausrichtung. Das E-Book-Brett dreht
    *  sein Brett auf Wunsch, ohne die Farbe des Lösers zu tauschen (1.011.0). */
   readonly moveColor = input<Color | undefined>(undefined);
@@ -215,6 +225,13 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   private destroyed = false;
   private initAttempts = 0;
   private pendingPremove?: { orig: Key; dest: Key };
+  /** Weiterziehen (premoveChain): Zielfeld des letzten Klick-Zugs, bis die nächste Stellung entscheidet, ob die
+   *  Figur im Griff bleibt. */
+  private chainPending?: Key;
+  /** Weiterziehen: die gerade im Griff gehaltene Figur (chessground-Auswahl bzw. Viz-Auswahl). */
+  private chainHeld?: Key;
+  /** Letztes Antippen ohne Viz-Modus: Feld + damals gewählte Figur (erkennt Klick-Züge gegenüber Ziehen). */
+  private chainClick?: { key: Key; selected?: Key };
   private vizFrom?: Key;
   /**
    * Vorgemerkter Zug im Trainingsmodus (Viz-Brett, Nutzerwunsch 30.11.2026 „Premove im Endless-Trainingsmodus“):
@@ -265,6 +282,80 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     this.boardEl.nativeElement.addEventListener('pointerdown', this.onVizPointerDown, true);
     this.boardEl.nativeElement.addEventListener('pointerup', this.onVizPointerUp, true);
     this.boardEl.nativeElement.addEventListener('pointercancel', this.onVizPointerCancel, true);
+    this.boardEl.nativeElement.addEventListener('pointerdown', this.onChainPointerDown, true);
+  }
+
+  /**
+   * Weiterziehen ohne Viz-Modus: merkt sich vor chessground (Capture-Phase, Pointer- vor Maus-/Touch-Ereignis), welches
+   * Feld bei welcher Auswahl angetippt wurde — so ist ein Zug „per Klick“, wenn das angetippte Feld das Ziel und die
+   * vorher gewählte Figur der Ursprung ist. Jedes Antippen beendet den Griff; tippt man dabei eine eigene Figur an,
+   * wird die gehaltene Figur zuerst abgewählt, sonst machte chessground daraus einen Vorzug auf die eigene Figur.
+   */
+  private onChainPointerDown = (ev: PointerEvent): void => {
+    if (this.visualization || !this.ground || ev.button > 0) return;
+    const key = this.keyFromPointer(ev);
+    this.chainClick = key ? { key, selected: this.ground.state.selected } : undefined;
+    this.chainPending = undefined;
+    const held = this.chainHeld;
+    if (!held) return;
+    this.chainHeld = undefined;
+    if (key && key !== held && this.ground.state.selected === held
+        && this.ground.state.pieces.get(key)?.color === this.mover) {
+      this.ground.selectSquare(null);
+      this.chainClick = { key };
+    }
+  };
+
+  /** Nimmt das Brett gerade Vorzüge zum Weiterziehen an? */
+  private get chainOpen(): boolean {
+    if (!this.premoveChain || !this.premovable || this.viewOnly) return false;
+    return this.visualization > 0 || this.turnColor !== this.mover;
+  }
+
+  /**
+   * Nach einer neuen Stellung: Kam sie aus einem Klick-Zug und nimmt das Brett jetzt Vorzüge an, bleibt die gezogene
+   * Figur ausgewählt (chessground zeigt dann ihre Vorzug-Ziele). Endet die Vorzug-Phase, ohne dass weitergezogen wurde,
+   * wird die gehaltene Figur wieder abgewählt — am Zug soll ein Klick nichts Unerwartetes ziehen.
+   */
+  private settlePremoveChain(): void {
+    const open = this.chainOpen;
+    const viz = this.visualization > 0;
+    const pending = this.chainPending;
+    if (pending) {
+      this.chainPending = undefined;
+      if (!open) return;
+      if (viz) {
+        if (this.vizPremove || this.vizFrom || this.actualPieceColor(pending) !== this.mover) return;
+        this.vizFrom = pending;
+        this.chainHeld = pending;
+        this.markVizSelection(pending);
+        return;
+      }
+      const g = this.ground;
+      if (!g || g.state.premovable.current || g.state.pieces.get(pending)?.color !== this.mover) return;
+      if (g.state.selected) g.selectSquare(null);
+      g.selectSquare(pending);
+      if (g.state.selected === pending) this.chainHeld = pending;
+      return;
+    }
+    const held = this.chainHeld;
+    if (!held || open) return;
+    this.chainHeld = undefined;
+    if (viz) {
+      if (this.vizFrom === held) { this.vizFrom = undefined; this.clearVizSelection(); }
+    } else if (this.ground?.state.selected === held) {
+      this.ground.selectSquare(null);
+    }
+  }
+
+  /** Erreicht die gehaltene Figur `dest` als Vorzug (Figuren-Geometrie in der tatsächlichen Stellung)? */
+  private vizChainReaches(orig: Key, dest: Key): boolean {
+    if (!this.actualFen) return false;
+    try {
+      return premoveDests(readFen(this.actualFen.split(' ')[0]), orig, true).includes(dest);
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -365,6 +456,17 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   private handleVizTap(key: Key): void {
     // Ein Tipp, während ein Vorzug wartet, hebt ihn auf (wie bei chessground) — und wählt nichts Neues aus.
     if (this.vizPremove) { this.cancelVizPremove(); return; }
+    const held = this.chainHeld;
+    this.chainHeld = undefined;
+    this.chainPending = undefined;
+    // Weiterziehen: ein Feld, das die gehaltene Figur nicht erreicht (und keine eigene Figur), verhält sich wie ohne
+    // Auswahl — es wird neu ausgewählt. Erreichbares Feld bzw. eigene Figur laufen den gewohnten Weg (Vorzug / Auswahl).
+    if (held && this.vizFrom === held && key !== held && this.vizPremoveOpen
+        && this.actualPieceColor(key) !== this.mover && !this.vizChainReaches(held, key)) {
+      this.vizFrom = key;
+      this.markVizSelection(key);
+      return;
+    }
     if (!this.vizFrom) {
       this.vizFrom = key;
       this.markVizSelection(key);
@@ -376,11 +478,13 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       return;
     }
     // Illegaler 2. Tap → das eben getippte Feld wird neues Ausgangsfeld (gewohntes Tap-Verhalten).
-    this.commitVizMove(this.vizFrom, key, key);
+    this.commitVizMove(this.vizFrom, key, key, true);
   }
 
   /** Ziehgeste Start→Ziel. Illegal → Startfeld bleibt ausgewählt (Orientierung bleibt erhalten). */
   private handleVizDrag(orig: Key, dest: Key): void {
+    this.chainHeld = undefined;
+    this.chainPending = undefined;
     this.commitVizMove(orig, dest, orig);
   }
 
@@ -391,7 +495,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * Promotion-Erkennung läuft über die tatsächliche chess.js-Stellung (das eingefrorene Brett
    * weiß nichts vom Bauern, der durch bisherige Viz-Züge auf die 7. Reihe gekommen ist).
    */
-  private commitVizMove(orig: Key, dest: Key, reselectOnIllegal: Key): void {
+  private commitVizMove(orig: Key, dest: Key, reselectOnIllegal: Key, byTap = false): void {
     if (this.vizPremoveOpen) { this.queueVizPremove(orig, dest, reselectOnIllegal); return; }
     const promo = this.detectVizPromotion(orig, dest);
     if (!this.isVizLegalMove(orig, dest, promo)) {
@@ -405,6 +509,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       this.showVizPromotionDialog(orig, dest);
       return;
     }
+    if (byTap && this.premoveChain) this.chainPending = dest;
     this.moveMade.emit({ orig, dest });
   }
 
@@ -736,9 +841,12 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       drawable: { enabled: true, visible: true },
       events: {
         move: (orig: Key, dest: Key) => {
+          const byClick = this.chainClick?.selected === orig && this.chainClick?.key === dest;
+          this.chainClick = undefined;
           if (this.isPromotion(orig, dest)) {
             this.showPromotionDialog(orig, dest);
           } else {
+            if (byClick && this.premoveChain) this.chainPending = dest;
             this.moveMade.emit({ orig, dest });
           }
         }
@@ -870,6 +978,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     }
 
     this.applyAutoSelect();
+    // Weiterziehen: nur eine neue Stellung bzw. Interaktion entscheidet über den Griff (nicht bloße Markierungen).
+    if (PuzzleBoardComponent.PositionInputs.some(k => k in changes)) this.settlePremoveChain();
 
     if ('vizOpponentArrow' in changes || 'visualization' in changes || 'vizOpponentArrowBrush' in changes || 'reviewShapes' in changes) {
       this.applyAutoShapes();
@@ -964,6 +1074,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     this.boardEl?.nativeElement?.removeEventListener('pointerdown', this.onVizPointerDown, true);
     this.boardEl?.nativeElement?.removeEventListener('pointerup', this.onVizPointerUp, true);
     this.boardEl?.nativeElement?.removeEventListener('pointercancel', this.onVizPointerCancel, true);
+    this.boardEl?.nativeElement?.removeEventListener('pointerdown', this.onChainPointerDown, true);
     this.resizeObserver?.disconnect();
     this.hideObserver?.disconnect();
     this.ground?.destroy();

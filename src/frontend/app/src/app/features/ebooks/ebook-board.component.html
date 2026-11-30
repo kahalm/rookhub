@@ -92,7 +92,7 @@
          Einstellungen, Vollbild mit Aktionsleiste. Gezogen wird mit der Farbe des Lösers, auch wenn das Brett gedreht ist. -->
     <app-puzzle-board class="eb-solve-board" [fen]="boardFen()" [orientation]="boardOrientation" [moveColor]="solverColor"
                       [turnColor]="boardTurn" [dests]="solveDests()" [lastMove]="lastMoveKeys()" [check]="boardCheck"
-                      [viewOnly]="peek() || solveState() !== 'running'" [premovable]="premovable()"
+                      [viewOnly]="peek() || solveState() !== 'running'" [premovable]="premovable()" [premoveChain]="true"
                       [boardTheme]="prefs.boardTheme" [pieceSet]="prefs.pieceSet" [reviewShapes]="engineShapes()"
                       (moveMade)="onFrozenMove($event)">
       <ng-container [ngTemplateOutlet]="fsActions" />
