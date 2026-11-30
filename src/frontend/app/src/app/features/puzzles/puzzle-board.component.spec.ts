@@ -718,3 +718,209 @@ describe('PuzzleBoardComponent unter einer OnPush-Seite', () => {
     expect(el.querySelector('.viz-select-overlay')).not.toBeNull();
   });
 });
+
+/**
+ * Vorzug im Trainingsmodus (Nutzerwunsch 30.11.2026, Endless): während der Gegner antwortet (`premovable`, 400 ms),
+ * landete ein angetippter Zug bisher im Leeren — die Prüfung lief gegen die Stellung mit dem Gegner am Zug, der zweite
+ * Tipp wurde nur zur neuen Auswahl. Jetzt wird er gemerkt und gespielt, sobald der Löser wieder am Zug ist.
+ */
+describe('PuzzleBoardComponent Vorzug im Trainingsmodus', () => {
+  // 1.e4 e5 2.Sf3 — Schwarz antwortet gerade (Sc6), Weiß will 3.Lb5 vormerken.
+  const AFTER_NF3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+  const AFTER_NC6 = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+  // Statt Sc6 schlägt Schwarz … (fiktiv: der Läufer auf f1 ist weg) → Lb5 nicht mehr möglich.
+  const BISHOP_GONE = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 3';
+
+  type Priv = { handleVizTap(k: Key): void; handleVizDrag(o: Key, d: Key): void; vizFrom?: Key;
+    onVizPointerDown(ev: PointerEvent): void };
+
+  function thinking(): PuzzleBoardComponent {
+    const comp = newBoard();
+    comp.orientation = 'white';
+    comp.visualization = 2;
+    comp.actualFen = AFTER_NF3;
+    comp.premovable = true;
+    return comp;
+  }
+
+  /** Was der Löser beim Übergang THINKING → AWAITING_USER_MOVE an Eingaben ändert. */
+  function opponentReplied(comp: PuzzleBoardComponent, fen = AFTER_NC6): void {
+    comp.actualFen = fen;
+    comp.premovable = false;
+    comp.ngOnChanges({ premovable: new SimpleChange(true, false, false), actualFen: new SimpleChange(AFTER_NF3, fen, false) });
+  }
+
+  beforeEach(() => jasmine.clock().install());
+  afterEach(() => jasmine.clock().uninstall());
+
+  it('merkt den Zug während der Antwort und spielt ihn danach', () => {
+    const comp = thinking();
+    const emit = spyOn(comp.moveMade, 'emit');
+    const p = comp as unknown as Priv;
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('b5' as Key);
+    expect(emit).not.toHaveBeenCalled();
+    expect(comp.vizPremove).toEqual({ orig: 'f1' as Key, dest: 'b5' as Key });
+    expect(comp.vizSelectedSquare).toBeNull();
+
+    opponentReplied(comp);
+    jasmine.clock().tick(1);
+    expect(emit).toHaveBeenCalledOnceWith({ orig: 'f1' as Key, dest: 'b5' as Key });
+    expect(comp.vizPremove).toBeNull();
+  });
+
+  it('auch eine Ziehgeste wird vorgemerkt', () => {
+    const comp = thinking();
+    (comp as unknown as Priv).handleVizDrag('f1' as Key, 'c4' as Key);
+    expect(comp.vizPremove).toEqual({ orig: 'f1' as Key, dest: 'c4' as Key });
+  });
+
+  it('nach der Antwort illegal → wortlos verworfen, kein Zug', () => {
+    const comp = thinking();
+    const emit = spyOn(comp.moveMade, 'emit');
+    (comp as unknown as Priv).handleVizDrag('f1' as Key, 'b5' as Key);
+    opponentReplied(comp, BISHOP_GONE);
+    jasmine.clock().tick(1);
+    expect(emit).not.toHaveBeenCalled();
+    expect(comp.vizPremove).toBeNull();
+  });
+
+  it('ohne eigene Figur auf dem Startfeld kein Vorzug — das Feld wird ausgewählt wie bei einem illegalen Zug', () => {
+    const comp = thinking();
+    const p = comp as unknown as Priv;
+    p.handleVizTap('e5' as Key);   // schwarzer Bauer
+    p.handleVizTap('d4' as Key);
+    expect(comp.vizPremove).toBeNull();
+    expect(p.vizFrom).toBe('d4' as Key);
+  });
+
+  it('Ziel mit eigener Figur → Auswahl wechselt dorthin', () => {
+    const comp = thinking();
+    const p = comp as unknown as Priv;
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('g2' as Key);
+    expect(comp.vizPremove).toBeNull();
+    expect(p.vizFrom).toBe('g2' as Key);
+  });
+
+  it('Antippen hebt den Vorzug auf, ohne etwas auszuwählen', () => {
+    const comp = thinking();
+    const emit = spyOn(comp.moveMade, 'emit');
+    const p = comp as unknown as Priv;
+    p.handleVizDrag('f1' as Key, 'b5' as Key);
+    p.handleVizTap('a3' as Key);
+    expect(comp.vizPremove).toBeNull();
+    expect(p.vizFrom).toBeUndefined();
+    opponentReplied(comp);
+    jasmine.clock().tick(1);
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('Rechtsklick und Escape heben den Vorzug auf', () => {
+    const comp = thinking();
+    (comp as unknown as { ground: unknown }).ground = { setShapes: () => {}, selectSquare: () => {} };
+    const p = comp as unknown as Priv;
+    p.handleVizDrag('f1' as Key, 'b5' as Key);
+    p.onVizPointerDown({ button: 2, pointerId: 1, clientX: 0, clientY: 0,
+      preventDefault: () => {}, stopPropagation: () => {} } as unknown as PointerEvent);
+    expect(comp.vizPremove).toBeNull();
+
+    p.handleVizDrag('f1' as Key, 'b5' as Key);
+    comp.onEscape();
+    expect(comp.vizPremove).toBeNull();
+  });
+
+  it('feuert nicht, wenn das Lösen vorher endet (gelöst/gescheitert/nächstes Puzzle: Nur-Anschauen bzw. Viz aus)', () => {
+    for (const end of ['viewOnly', 'vizOff'] as const) {
+      const comp = thinking();
+      const emit = spyOn(comp.moveMade, 'emit');
+      (comp as unknown as Priv).handleVizDrag('f1' as Key, 'b5' as Key);
+      comp.premovable = false;
+      if (end === 'viewOnly') comp.viewOnly = true; else comp.visualization = 0;
+      comp.ngOnChanges({ premovable: new SimpleChange(true, false, false) });
+      jasmine.clock().tick(10);
+      expect(emit).withContext(end).not.toHaveBeenCalled();
+      expect(comp.vizPremove).withContext(end).toBeNull();
+    }
+  });
+
+  it('ohne premovable (Löser am Zug, Kalkulation, E-Book) bleibt alles beim Alten', () => {
+    const comp = thinking();
+    comp.premovable = false;
+    comp.actualFen = AFTER_NC6;
+    const emit = spyOn(comp.moveMade, 'emit');
+    (comp as unknown as Priv).handleVizDrag('f1' as Key, 'b5' as Key);
+    expect(emit).toHaveBeenCalledOnceWith({ orig: 'f1' as Key, dest: 'b5' as Key });
+    expect(comp.vizPremove).toBeNull();
+  });
+
+  it('Einfachmodus (kein Viz) kennt keinen Viz-Vorzug', () => {
+    const comp = thinking();
+    comp.visualization = 0;
+    expect((comp as unknown as { vizPremoveOpen: boolean }).vizPremoveOpen).toBeFalse();
+  });
+
+  it('Tastatur in der Antwortphase: „nicht am Zug“ statt eines Zugs', () => {
+    const comp = thinking();
+    const emit = spyOn(comp.moveMade, 'emit');
+    expect(comp.keyboardMove('Nc6')).toBeFalse();
+    expect(emit).not.toHaveBeenCalled();
+    expect(comp.kbdFeedback?.key).toBe('puzzles.keyboardMove.notYourTurn');
+  });
+
+  it('Umwandlung als Vorzug öffnet nach der Antwort die Figurenauswahl', () => {
+    const comp = newBoard();
+    comp.orientation = 'white';
+    comp.visualization = 1;
+    comp.premovable = true;
+    comp.actualFen = '7k/P7/8/8/8/8/8/K7 b - - 0 1';
+    (comp as unknown as Priv).handleVizDrag('a7' as Key, 'a8' as Key);
+    comp.actualFen = '6k1/P7/8/8/8/8/8/K7 w - - 1 2';
+    comp.premovable = false;
+    comp.ngOnChanges({ premovable: new SimpleChange(true, false, false) });
+    jasmine.clock().tick(1);
+    expect(comp.pendingPromotion).toEqual({ orig: 'a7' as Key, dest: 'a8' as Key });
+  });
+
+  it('Felder des Vorzugs liegen richtig (auch gedreht)', () => {
+    const comp = newBoard();
+    expect(comp.squareLeftPct('a1' as Key)).toBe(0);
+    expect(comp.squareTopPct('a1' as Key)).toBe(87.5);
+    comp.orientation = 'black';
+    expect(comp.squareLeftPct('a1' as Key)).toBe(87.5);
+    expect(comp.squareTopPct('a1' as Key)).toBe(0);
+  });
+});
+
+describe('PuzzleBoardComponent Vorzug im Trainingsmodus (gerendert)', () => {
+  @Component({
+    standalone: true,
+    imports: [PuzzleBoardComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `<div style="width:320px"><app-puzzle-board [fen]="fen" orientation="white" turnColor="white"
+      [visualization]="2" [actualFen]="actualFen" [premovable]="true" [allowFullscreen]="false" /></div>`,
+  })
+  class PremoveHost {
+    fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    actualFen = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+  }
+
+  it('zeigt beide Felder des Vorzugs an (unter einer OnPush-Seite)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PremoveHost],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PremoveHost);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const board = fixture.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance as PuzzleBoardComponent;
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('.viz-premove-overlay').length).withContext('vorher').toBe(0);
+
+    TestBed.inject(NgZone).run(() =>
+      (board as unknown as { handleVizDrag: (o: Key, d: Key) => void }).handleVizDrag('f1' as Key, 'b5' as Key));
+    await fixture.whenStable();
+
+    expect(el.querySelectorAll('.viz-premove-overlay').length).toBe(2);
+  });
+});

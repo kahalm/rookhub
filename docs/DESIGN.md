@@ -783,6 +783,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Karte „Ohne Engine“). Die Adresse führt `?blind=1` mit (0.895.0). Seit 0.898.0 auch mit Linien-Baum (Partie): derselbe Knopf schaltet
   den Modus, die Leiste „Ohne Engine“ bleibt (Fortschritt, Zähler). Kam man von einer Partieseite (`?game=`), führt
   „Mit Engine“ dorthin zurück; die Partieseite trägt das Gegenstück „Ohne Engine“ (0.900.0).
+- **Vorzug im Trainingsmodus** (1.059.0, `PuzzleBoardComponent`, Viz-Brett mit `premovable`): ein Zug, der während der
+  Gegnerantwort angetippt/gezogen wird, tönt Start- und Zielfeld flächig in `--rh-info` (Deckkraft 0,45, wie chessgrounds
+  Premove-Feld) und wird gespielt, sobald der Löser am Zug ist; Antippen, Rechtsklick oder Escape heben ihn auf.
 - Stellung markieren: `app-mark-position-button` („+“, markiert grün gefüllt, `aria-pressed`).
 - Analysebrett: Brettspalte klebt erst ab **900 px**, wo Brett und Seitenspalte sicher nebeneinander stehen (Brettspalte
   lässt dort 300 px frei); 769–899 px steht das Brett mittig einspaltig und scrollt mit. Bewertungsleiste mit 1-px-Rahmen
@@ -1759,6 +1762,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.059.0 · Puzzle-Löser | Vorzug im Trainingsmodus (5.12): vorgemerkter Zug als zwei getönte Felder `--rh-info` 0,45 auf dem eingefrorenen Brett, Aufheben per Tipp/Rechtsklick/Escape | Ganze Lösungen ohne Warten auf die Gegnerantwort eintippen | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.058.0 · Kurse + Repertoire | Gleichartige Übersichten (8.1): Kursliste trägt dasselbe Aktualisieren-Banner wie die Repertoires (ohne „Neu holen“-Zeile), „braucht neuen Import“ an beiden Karten als gemeinsames (!) `app-stale-badge` neben dem Titel statt Chip „Import veraltet“; Wache `overview-consistency.spec.ts` und Prüfpunkt im Design-Check | Banner und Karten-Symbole der Kurse sahen anders aus als bei den Repertoires | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.057.0 · Kurse + Repertoire | Laufanzeige im Aktualisieren-Banner (5.11): „Update läuft – noch N von M“ statt Knopf, auch nach Neuladen | Nach „Aktualisieren“ war nicht zu sehen, ob und wie weit es läuft | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.055.0 · Zusammenfassung | Bewertung an jedem Brett: Leiste rechts (12 px, im Text 8 px), Zahl darunter, ohne Bewertung nichts; blätternde Bretter halten den Platz frei (8.1, Partie-Zusammenfassung) | Engine-Bewertung der tiefen Analyse an Seitenbrett, Textbrettern und Diagrammen | Nutzerwunsch 30.11. |

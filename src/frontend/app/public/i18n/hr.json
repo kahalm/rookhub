@@ -4701,7 +4701,7 @@
     "titleFor": "Kako želiš igrati „{{scope}}“?",
     "intro": "Odabir se pamti na ovom uređaju — možeš ga promijeniti bilo kada.",
     "training": "Trening način",
-    "trainingDesc": "Figure ostaju na mjestu: dodirneš polazno i ciljno polje, a poteze nastavljaš igrati u glavi.",
+    "trainingDesc": "Figure ostaju na mjestu: dodirneš polazno i ciljno polje, a poteze nastavljaš igrati u glavi. Dok protivnik odgovara, već možeš unaprijed zadati svoj sljedeći potez.",
     "easy": "Jednostavan način",
     "easyDesc": "Povlači figure normalno, kao na svakoj drugoj ploči.",
     "applyAll": "Primijeni na sva područja zagonetki",

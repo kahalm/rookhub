@@ -52,6 +52,14 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
              [style.left.%]="vizSelectOverlayLeft"
              [style.top.%]="vizSelectOverlayTop"></div>
       }
+      @if (vizPremove) {
+        <!-- Vorgemerkter Zug im Trainingsmodus (1.059.0): beide Felder getönt wie chessgrounds Premove; wird gespielt,
+             sobald der Löser wieder am Zug ist. Antippen/Rechtsklick/Escape hebt ihn auf. -->
+        <div class="viz-premove-overlay" data-premove="orig"
+             [style.left.%]="squareLeftPct(vizPremove.orig)" [style.top.%]="squareTopPct(vizPremove.orig)"></div>
+        <div class="viz-premove-overlay" data-premove="dest"
+             [style.left.%]="squareLeftPct(vizPremove.dest)" [style.top.%]="squareTopPct(vizPremove.dest)"></div>
+      }
       @if (pendingPromotion) {
         <app-promotion-picker
           [color]="promotionColor"
@@ -137,6 +145,14 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
       font: inherit; width: 10em; padding: 4px 6px; color: inherit; background: transparent;
       border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 4px;
     }
+    .viz-premove-overlay {
+      position: absolute;
+      width: 12.5%; height: 12.5%;
+      background: var(--rh-info);
+      opacity: 0.45;
+      pointer-events: none;
+      z-index: 49;
+    }
     .kbd-status { flex-basis: 100%; }
     /* Im Vollbild liegt das Feld unten links über dem schwarzen Balken (sonst schwarz auf schwarz neben dem Brett). */
     .board-fs-host:fullscreen .kbd-move:focus-within {
@@ -200,6 +216,15 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   private initAttempts = 0;
   private pendingPremove?: { orig: Key; dest: Key };
   private vizFrom?: Key;
+  /**
+   * Vorgemerkter Zug im Trainingsmodus (Viz-Brett, Nutzerwunsch 30.11.2026 „Premove im Endless-Trainingsmodus“):
+   * solange der Löser NICHT am Zug ist (`premovable`, d. h. der Antwortzug läuft — 400 ms), wird ein angetippter oder
+   * gezogener Zug nicht verworfen, sondern hier gemerkt und beim Übergang zurück an den Löser als ganz normaler Zug
+   * gemeldet. Ist er dann illegal (die Antwort hat die Figur geschlagen, den Weg verstellt …), fällt er wortlos weg —
+   * wie ein illegaler Premove bei chessground; ein legaler, aber falscher Zug zählt wie jeder andere Fehlzug.
+   */
+  vizPremove: { orig: Key; dest: Key } | null = null;
+  private vizPremoveTimer?: ReturnType<typeof setTimeout>;
   /** Aktuell im Viz-Modus angetapptes Feld — rendert den grünen Overlay-Ring oben drüber. */
   vizSelectedSquare: Key | null = null;
   // Geste-Tracking im Viz-Modus (Tap vs. Ziehen). Nur EINE Geste gleichzeitig,
@@ -285,7 +310,10 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // Rechtsklick/Sekundärtaste NICHT abfangen: Chessground zeichnet damit Pfeile/Kreise
     // (auch im Viz-Modus). preventDefault würde sonst den kompatiblen mousedown unterdrücken,
     // auf dem chessgrounds drawable hört → im Viz-Modus ließen sich keine Pfeile ziehen.
-    if (ev.button > 0) return;
+    if (ev.button > 0) {
+      if (ev.button === 2 && this.vizPremove) this.cancelVizPremove();   // Rechtsklick hebt den Vorzug auf
+      return;
+    }
     ev.preventDefault();
     ev.stopPropagation();              // verhindert, dass Chessground den Klick (Figur wählen) verarbeitet
     // Nur EINE Geste gleichzeitig verfolgen — ein zweiter (Multi-Touch-)Finger wird ignoriert,
@@ -335,6 +363,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
 
   /** Zwei-Tap-Auswahl: 1. Tap wählt das Ausgangsfeld, 2. Tap das Zielfeld. */
   private handleVizTap(key: Key): void {
+    // Ein Tipp, während ein Vorzug wartet, hebt ihn auf (wie bei chessground) — und wählt nichts Neues aus.
+    if (this.vizPremove) { this.cancelVizPremove(); return; }
     if (!this.vizFrom) {
       this.vizFrom = key;
       this.markVizSelection(key);
@@ -362,6 +392,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * weiß nichts vom Bauern, der durch bisherige Viz-Züge auf die 7. Reihe gekommen ist).
    */
   private commitVizMove(orig: Key, dest: Key, reselectOnIllegal: Key): void {
+    if (this.vizPremoveOpen) { this.queueVizPremove(orig, dest, reselectOnIllegal); return; }
     const promo = this.detectVizPromotion(orig, dest);
     if (!this.isVizLegalMove(orig, dest, promo)) {
       this.vizFrom = reselectOnIllegal;
@@ -375,6 +406,83 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       return;
     }
     this.moveMade.emit({ orig, dest });
+  }
+
+  /** Nimmt das Viz-Brett gerade Vorzüge an? Nur mit `premovable` (der Löser wartet auf die Antwort) und nicht
+   *  im Nur-Anschauen. Der Kalkulations-Modus und das E-Book-Brett setzen `premovable` nie → unverändert. */
+  private get vizPremoveOpen(): boolean {
+    return this.visualization > 0 && this.premovable && !this.viewOnly;
+  }
+
+  /** Farbe der Figur auf `key` in der tatsächlichen Stellung (`actualFen`), sonst null. */
+  private actualPieceColor(key: Key): Color | null {
+    if (!this.actualFen) return null;
+    try {
+      const piece = new Chess(this.actualFen).get(key as Square);
+      return piece ? (piece.color === 'w' ? 'white' : 'black') : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Vorzug merken. Plausibel ist er nur, wenn auf `orig` eine eigene Figur steht und `dest` nicht von einer
+   * eigenen besetzt ist (die Antwort des Gegners kann eigene Figuren nicht bewegen) — sonst wie ein illegaler Zug:
+   * `reselectOnIllegal` wird ausgewählt. Ob der Zug wirklich geht, entscheidet erst die Stellung nach der Antwort.
+   */
+  private queueVizPremove(orig: Key, dest: Key, reselectOnIllegal: Key): void {
+    const own = this.mover;
+    if (this.actualPieceColor(orig) !== own || this.actualPieceColor(dest) === own) {
+      this.vizFrom = reselectOnIllegal;
+      this.markVizSelection(reselectOnIllegal);
+      return;
+    }
+    this.vizFrom = undefined;
+    this.clearVizSelection();
+    this.vizPremove = { orig, dest };
+    this.cdr.markForCheck();
+  }
+
+  /** Vorzug verwerfen (Tipp, Rechtsklick, Escape, Ende des Lösens). */
+  cancelVizPremove(): void {
+    if (this.vizPremoveTimer) { clearTimeout(this.vizPremoveTimer); this.vizPremoveTimer = undefined; }
+    if (!this.vizPremove) return;
+    this.vizPremove = null;
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * Nach jeder Eingabe-Änderung: Lösen vorbei (Nur-Anschauen, Viz aus — gelöst, gescheitert, nächstes Puzzle) →
+   * Vorzug weg; der Löser ist wieder am Zug (`premovable` aus) → Vorzug spielen. Gespielt wird im nächsten Takt
+   * (nicht mitten in ngOnChanges) und nur, wenn das Brett dann noch Züge annimmt.
+   */
+  private settleVizPremove(): void {
+    if (!this.vizPremove) return;
+    if (this.viewOnly || !this.visualization) { this.cancelVizPremove(); return; }
+    if (this.premovable || this.vizPremoveTimer) return;
+    this.vizPremoveTimer = setTimeout(() => {
+      this.vizPremoveTimer = undefined;
+      const p = this.vizPremove;
+      this.vizPremove = null;
+      this.cdr.markForCheck();
+      if (!p || this.destroyed || this.viewOnly || !this.visualization || this.premovable) return;
+      const promo = this.detectVizPromotion(p.orig, p.dest);
+      if (!this.isVizLegalMove(p.orig, p.dest, promo)) return;   // nach der Antwort illegal → wortlos verworfen
+      if (promo) { this.showVizPromotionDialog(p.orig, p.dest); return; }
+      this.moveMade.emit({ orig: p.orig, dest: p.dest });
+    }, 0);
+  }
+
+  /** Linker Offset (in %) eines Feldes auf dem Brett (Auflagen wie der Vorzug). */
+  squareLeftPct(key: Key): number {
+    const fileIdx = key.charCodeAt(0) - 97;
+    return (this.orientation === 'white' ? fileIdx : 7 - fileIdx) * 12.5;
+  }
+
+  /** Oberer Offset (in %) eines Feldes auf dem Brett. */
+  squareTopPct(key: Key): number {
+    const rankIdx = parseInt(key[1], 10) - 1;
+    return (this.orientation === 'white' ? 7 - rankIdx : rankIdx) * 12.5;
   }
 
   /**
@@ -511,7 +619,9 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     const viz = this.visualization > 0;
     const fen = viz ? (this.actualFen ?? this.fen) : this.fen;
     const sideToMove: Color = whiteToMove(fen) ? 'white' : 'black';
-    const myTurn = !this.viewOnly && (viz || this.turnColor === this.mover);
+    // Viz-Brett während der Antwort (Vorzug-Phase): getippt wird nicht vorgemerkt — SAN ist erst in der Stellung
+    // nach der Antwort eindeutig. Bisher hieß es dort „ungültiger Zug“, jetzt ehrlich „nicht am Zug“.
+    const myTurn = !this.viewOnly && (viz ? !this.premovable : this.turnColor === this.mover);
     if (!myTurn) {
       this.kbdFeedback = { key: 'puzzles.keyboardMove.notYourTurn' };
       return false;
@@ -546,6 +656,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     if (this.pendingPromotion) {
       this.cancelPromotion();
     }
+    this.cancelVizPremove();
   }
 
   /**
@@ -713,6 +824,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    // Trainingsmodus: vorgemerkten Zug spielen bzw. verwerfen (im nächsten Takt, siehe settleVizPremove).
+    this.settleVizPremove();
     if (!this.ground) return;
     // E-Ink: bei einer ganz anderen Stellung/Drehung erst schwarz/weiß über das Brett, gegen Nachbilder (core/eink.ts).
     if ((changes['fen'] && !changes['fen'].firstChange && isBoardSwitch(changes['fen'].previousValue, this.fen))
@@ -847,6 +960,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   ngOnDestroy(): void {
     this.destroyed = true;
     if (this.premoveTimer) clearTimeout(this.premoveTimer);
+    if (this.vizPremoveTimer) clearTimeout(this.vizPremoveTimer);
     this.boardEl?.nativeElement?.removeEventListener('pointerdown', this.onVizPointerDown, true);
     this.boardEl?.nativeElement?.removeEventListener('pointerup', this.onVizPointerUp, true);
     this.boardEl?.nativeElement?.removeEventListener('pointercancel', this.onVizPointerCancel, true);

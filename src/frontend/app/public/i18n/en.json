@@ -4701,7 +4701,7 @@
     "titleFor": "How do you want to play “{{scope}}”?",
     "intro": "Your choice is remembered on this device — you can switch at any time.",
     "training": "Training mode",
-    "trainingDesc": "The pieces stay where they are: you tap the start and target square and keep playing the moves in your head.",
+    "trainingDesc": "The pieces stay where they are: you tap the start and target square and keep playing the moves in your head. While your opponent replies, you can already queue your next move.",
     "easy": "Easy mode",
     "easyDesc": "Move the pieces normally, as on any other board.",
     "applyAll": "Use for all puzzle areas",
