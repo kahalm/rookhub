@@ -45,3 +45,31 @@ export async function fetchServerVersion(
     clearTimeout(timer);
   }
 }
+
+/** Höchstens so lange wartet die Host-Probe auf `version.json` — danach gilt der Host als nicht erreichbar. */
+export const HOST_PROBE_TIMEOUT_MS = 4000;
+
+/**
+ * Antwortet der Host überhaupt (Frontend-nginx bzw. Proxy davor)? Holt `version.json` am Service Worker und am
+ * HTTP-Zwischenspeicher vorbei. JEDE HTTP-Antwort zählt als erreichbar — auch eine 502 des Proxys, solange der
+ * Frontend-Container beim Deploy selbst neu startet; nur Netzfehler (Status 0, DNS/VPN/Internet weg) und das Zeitlimit
+ * heißen „Host weg“. Unterscheidet für den `ServerRestartService` „Backend startet neu“ von „Server nicht erreichbar“.
+ */
+export async function isHostReachable(
+  fetcher: typeof fetch = (...args) => fetch(...args), timeoutMs = HOST_PROBE_TIMEOUT_MS): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), timeoutMs); });
+  const load = (async () => {
+    try {
+      const res = await fetcher(SERVER_VERSION_URL, { cache: 'no-store' });
+      return res.status > 0;
+    } catch {
+      return false;
+    }
+  })();
+  try {
+    return await Promise.race([load, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

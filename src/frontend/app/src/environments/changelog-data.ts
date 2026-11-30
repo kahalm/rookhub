@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.069.0", date: "2026-11-30", changes: [
+    { en: "Server restart vs. server down: before showing “Update is being installed”, the app now checks whether the server itself still answers. If it does not (VPN, DNS or internet gone), you see “Server not reachable” with the connection tips right away instead of a misleading update notice. If an update takes longer than 2 minutes (was 5), the notice also switches to “Server not reachable”. All five sites.",
+      de: "Neustart oder Ausfall: Bevor „Update wird eingespielt“ erscheint, prüft die App jetzt, ob der Server selbst noch antwortet. Tut er das nicht (VPN, DNS oder Internet weg), steht sofort „Server nicht erreichbar“ mit den Verbindungstipps statt einer irreführenden Update-Meldung. Dauert ein Update länger als 2 Minuten (bisher 5), wechselt die Anzeige ebenfalls auf „Server nicht erreichbar“. Gilt für alle fünf Oberflächen." },
+  ] },
   { version: "1.068.1", date: "2026-11-30", changes: [
     { en: "E-book reader: books that have a PDF and an EPUB whose diagrams were recognised only in the PDF (the EPUB was added later and its pictures were never linked to the diagrams, e.g. Danish Dynamite) now open as PDF, at the page that matches the EPUB reading position. In the EPUB not a single diagram could be double-clicked there. “Read as EPUB” remains available; a jump with an explicit format or a translation keeps the EPUB. The opening tree of a book had nothing to do with it.",
       de: "E-Book-Leser: Bücher mit PDF und EPUB, deren Diagramme nur im PDF erkannt sind (das EPUB kam später dazu, seine Bilder wurden nie mit den Diagrammen verknüpft, z. B. Danish Dynamite), öffnen jetzt als PDF, an der Seite, die dem Lesestand im EPUB entspricht. Im EPUB ließ sich dort kein einziges Diagramm doppelklicken. „Als EPUB lesen“ bleibt möglich; ein Sprung mit ausdrücklichem Format oder eine Übersetzung bleibt im EPUB. Mit dem Eröffnungsbaum des Buchs hatte das nichts zu tun." },

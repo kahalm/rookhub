@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -387,6 +387,7 @@ describe('WoodpeckerStatsPanelComponent (0.957.0, Übersicht 2026-11-18)', () =>
     it('502 vom Proxy → „Update wird eingespielt“ statt Fehler; Server zurück → Statistik lädt von selbst', fakeAsync(() => {
       make(plan(73), undefined, true);
       expectStats().flush('<html>502 Bad Gateway</html>', { status: 502, statusText: 'Bad Gateway' });
+      flushMicrotasks();                         // Host-Probe (version.json) antwortet → Neustart bestätigt
       fixture.detectChanges();
       expect(restart().waiting()).toBeTrue();
       expect(el.querySelector('app-load-error [role="status"]')?.textContent).toContain('common.serverRestart.title');

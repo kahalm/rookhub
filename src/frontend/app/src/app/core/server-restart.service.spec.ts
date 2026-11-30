@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import { TestServerRestartService, advance, proxyError } from '../testing/server-restart';
 import {
-  SERVER_RESTART_MAX_WAIT_MS, SERVER_RESTART_POLL_MS, SERVER_RESTART_REARM_MS, ServerRestartService, isServerRestartError,
+  SERVER_RESTART_HOST_RECHECK_MS, SERVER_RESTART_MAX_WAIT_MS, SERVER_RESTART_POLL_MS, SERVER_RESTART_REARM_MS,
+  ServerRestartService, isServerRestartError,
 } from './server-restart.service';
 
 describe('isServerRestartError', () => {
@@ -88,8 +89,9 @@ describe('ServerRestartService', () => {
     expect(waited).toBeGreaterThanOrEqual(SERVER_RESTART_MAX_WAIT_MS);
     expect(waited).toBeLessThanOrEqual(SERVER_RESTART_MAX_WAIT_MS + 10_000);
     expect(svc.recoveries()).toBe(0);
-    // Backoff: in fünf Minuten deutlich weniger als 100 Nachfragen im 3-s-Takt
-    expect(svc.probes).toBeLessThan(45);
+    expect(svc.log).toEqual(['unreachable']);    // Sicherheitsnetz: nach 2 min „Server nicht erreichbar“
+    // Backoff: in zwei Minuten deutlich weniger als 40 Nachfragen im 3-s-Takt
+    expect(svc.probes).toBeLessThan(20);
 
     svc.report(proxyError(502));
     expect(svc.waiting()).toBeFalse();
@@ -116,12 +118,76 @@ describe('ServerRestartService', () => {
     off();
   }));
 
-  it('Banner meldet sich an → Karten zeigen keinen eigenen Text', () => {
+  it('Banner meldet sich an → Karten zeigen keinen eigenen Text', fakeAsync(() => {
     svc.report(proxyError(502));
+    flushMicrotasks();
     expect(svc.bannerShown()).toBeFalse();
     const off = svc.registerBanner();
     expect(svc.bannerShown()).toBeTrue();
     off();
     expect(svc.bannerShown()).toBeFalse();
+  }));
+
+  it('Wartezeit ist 2 Minuten', () => {
+    expect(SERVER_RESTART_MAX_WAIT_MS).toBe(2 * 60_000);
   });
+
+  it('version.json erreichbar + API 502 → Neustart („Update wird eingespielt“), Host-Probe erst geprüft', fakeAsync(() => {
+    svc.report(proxyError(502));
+    expect(svc.waiting()).toBeTrue();            // Karten zeigen schon den Balken …
+    expect(svc.checking()).toBeTrue();
+    expect(svc.restarting()).toBeFalse();        // … aber noch keinen Neustart-Text
+    flushMicrotasks();
+    expect(svc.hostProbes).toBe(1);
+    expect(svc.checking()).toBeFalse();
+    expect(svc.restarting()).toBeTrue();
+    expect(svc.log).toEqual([]);
+    svc.reportSuccess();
+    flushMicrotasks();
+  }));
+
+  it('version.json nicht erreichbar (Status 0) → sofort „Server nicht erreichbar“, kein Neustart', fakeAsync(() => {
+    const off = svc.watch();
+    svc.hostUp = false;
+    svc.report(proxyError(0));
+    flushMicrotasks();
+    expect(svc.restarting()).toBeFalse();
+    expect(svc.waiting()).toBeFalse();
+    expect(svc.log).toEqual(['unreachable']);
+    advance(svc, SERVER_RESTART_POLL_MS[0]);
+    expect(svc.probes).toBe(0);                  // kein Warten auf die API
+    expect(svc.recoveries()).toBe(0);
+    off();
+  }));
+
+  it('Host-Probe wird zusammengefasst: viele Fehler → eine Probe; nach „Host weg“ eine Weile keine neue', fakeAsync(() => {
+    svc.hostUp = false;
+    for (let i = 0; i < 5; i++) svc.report(proxyError(0));
+    flushMicrotasks();
+    expect(svc.hostProbes).toBe(1);
+    for (let i = 0; i < 5; i++) svc.report(proxyError(504));
+    flushMicrotasks();
+    expect(svc.hostProbes).toBe(1);              // Befund gilt noch
+    advance(svc, SERVER_RESTART_HOST_RECHECK_MS);
+    svc.hostUp = true;
+    svc.report(proxyError(502));
+    flushMicrotasks();
+    expect(svc.hostProbes).toBe(2);
+    expect(svc.restarting()).toBeTrue();         // jetzt ist der Host da → Neustart
+    svc.reportSuccess();
+    flushMicrotasks();
+  }));
+
+  it('API kommt während der Host-Probe durch → kein Neustart, Karten wiederholen', fakeAsync(() => {
+    let resolveProbe!: (v: boolean) => void;
+    svc.probeHost = () => new Promise<boolean>(r => { resolveProbe = r; });
+    svc.report(proxyError(502));
+    svc.reportSuccess();
+    flushMicrotasks();
+    expect(svc.waiting()).toBeFalse();
+    expect(svc.recoveries()).toBe(1);
+    resolveProbe(false);
+    flushMicrotasks();
+    expect(svc.log).toEqual(['flush']);          // kein „unreachable“ hinterher
+  }));
 });

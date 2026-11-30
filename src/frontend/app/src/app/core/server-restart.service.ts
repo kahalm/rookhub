@@ -2,15 +2,19 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Injector, NgZone, computed, inject, signal } from '@angular/core';
 import { APP_VERSION } from '../../environments/changelog';
 import { AppUpdateService } from './app-update.service';
-import { fetchServerVersion, isNewerVersion } from './app-version-check';
+import { fetchServerVersion, isHostReachable, isNewerVersion } from './app-version-check';
+import { ConnectivityService } from './connectivity.service';
 import { OfflineQueueService } from './offline-queue.service';
 
 /** Status, die bei einem Deploy/Neustart vom Proxy kommen (nginx/NPM: Upstream weg; ngsw: synthetische 504). */
 export const SERVER_RESTART_STATUSES: readonly number[] = [502, 503, 504];
 /** Abstände der Nachfragen, solange gewartet wird (Backoff; die letzte Stufe gilt danach weiter). */
 export const SERVER_RESTART_POLL_MS: readonly number[] = [3000, 3000, 4000, 5000, 6000, 8000, 10000];
-/** Höchstens so lange wird gewartet — danach normaler Ladefehler mit „Erneut versuchen“. */
-export const SERVER_RESTART_MAX_WAIT_MS = 5 * 60_000;
+/** Höchstens so lange wird gewartet — danach „Server nicht erreichbar“ bzw. normaler Ladefehler mit „Erneut versuchen“
+ *  (bis 1.068.x 5 min; ein Neustart dauert unter einer Minute, länger ist es kein Deploy mehr). */
+export const SERVER_RESTART_MAX_WAIT_MS = 2 * 60_000;
+/** Nach dem Befund „Host weg“ startet so lange kein neuer Neustart-Verdacht (keine Probe je gescheiterter Anfrage). */
+export const SERVER_RESTART_HOST_RECHECK_MS = 15_000;
 /** Kam der Server schon bei der ERSTEN Nachfrage zurück, war es wohl kein Neustart: so lange danach gilt ein weiterer
  *  „Neustart-Fehler“ als normaler Fehler (sonst Endlosschleife Warten → Neuladen → Fehler bei einem Endpunkt, der
  *  selbst ohne Rumpf 503 antwortet). */
@@ -41,15 +45,23 @@ export function isServerRestartError(err: unknown,
  *
  * <ol>
  *   <li>Der `connectivityInterceptor` meldet jeden endgültig (nach den Retries) gescheiterten `/api`-Aufruf mit
- *       {@link isServerRestartError} → {@link waiting} wird wahr.</li>
+ *       {@link isServerRestartError} → {@link waiting} wird wahr ({@link checking}), und EINE Host-Probe
+ *       ({@link isHostReachable}, `/assets/version.json` vom Frontend-nginx, nicht von der API) klärt, ob der Host
+ *       überhaupt antwortet. Weitere Fehler währenddessen lösen keine zweite Probe aus.</li>
+ *   <li>Host antwortet nicht (Netzfehler, Zeitlimit) → kein Neustart, sondern VPN/DNS/Internet weg: das Warten endet
+ *       sofort, `ConnectivityService.reportHostUnreachable()` zeigt „Server nicht erreichbar“ (RookHub-Banner; die
+ *       übrigen Oberflächen zeigen den normalen Ladefehler). {@link SERVER_RESTART_HOST_RECHECK_MS} lang kein neuer
+ *       Verdacht.</li>
+ *   <li>Host antwortet → Backend startet neu: {@link restarting} wird wahr („Update wird eingespielt“).</li>
  *   <li>Solange fragt der Dienst im Takt {@link SERVER_RESTART_POLL_MS} `/api/menu` an (höchstens
  *       {@link SERVER_RESTART_MAX_WAIT_MS}). Antwortet der Server (oder kommt irgendein anderer `/api`-Aufruf durch),
  *       ist er zurück.</li>
  *   <li>Zurück: erst die Offline-Warteschlange senden (ein im Ausfall gemeldetes Woodpecker-Ergebnis kommt so VOR dem
  *       erneuten „nächste Aufgabe“ an), dann die Frontend-Fassung prüfen — neuer → Seite neu laden, sonst
  *       {@link recoveries} hochzählen: jede wartende `app-load-error` wiederholt dann ihren Ladevorgang.</li>
- *   <li>Zeit um → {@link waiting} falsch ohne Erholung: die Karten zeigen den normalen Fehler; weitere Fehler
- *       starten kein neues Warten, bis wieder etwas durchkommt.</li>
+ *   <li>Zeit um ({@link SERVER_RESTART_MAX_WAIT_MS}) → {@link waiting} falsch ohne Erholung, „Server nicht
+ *       erreichbar“; die Karten zeigen den normalen Fehler; weitere Fehler starten kein neues Warten, bis wieder etwas
+ *       durchkommt.</li>
  * </ol>
  */
 @Injectable({ providedIn: 'root' })
@@ -58,12 +70,19 @@ export class ServerRestartService {
   // Lazy: OfflineQueueService/AppUpdateService hängen am HttpClient, dessen Kette diesen Dienst schon braucht.
   private readonly injector = inject(Injector);
 
+  /** Bestätigter Neustart (Host antwortet, API nicht). */
   private readonly waitingSig = signal(false);
+  /** Neustart-verdächtiger Fehler, die Host-Probe läuft noch. */
+  private readonly checkingSig = signal(false);
   private readonly recoveriesSig = signal(0);
   private readonly bannerHosts = signal(0);
 
-  /** Es wird gerade auf den Server gewartet. */
-  readonly waiting = this.waitingSig.asReadonly();
+  /** Es wird gerade auf den Server gewartet — Neustart bestätigt ODER noch in Prüfung. Karten zeigen den Laufbalken. */
+  readonly waiting = computed(() => this.waitingSig() || this.checkingSig());
+  /** Die Host-Probe läuft noch (höchstens `HOST_PROBE_TIMEOUT_MS`): Balken ja, Text noch keiner. */
+  readonly checking = this.checkingSig.asReadonly();
+  /** Neustart bestätigt: „Update wird eingespielt – lädt gleich automatisch neu“. */
+  readonly restarting = this.waitingSig.asReadonly();
   /** Zählt jede Erholung nach einem Warten — wartende Karten wiederholen ihren Ladevorgang, wenn er steigt. */
   readonly recoveries = this.recoveriesSig.asReadonly();
   /** Ein globaler Hinweis (RookHub-Kopf) zeigt den Zustand — die Karten dann nur mit Laufbalken, ohne Text. */
@@ -77,6 +96,8 @@ export class ServerRestartService {
   private gaveUp = false;
   /** Zeitpunkt einer Erholung schon bei der ersten Nachfrage (siehe {@link SERVER_RESTART_REARM_MS}). */
   private instantRecoveryAt = 0;
+  /** Zeitpunkt des letzten Befunds „Host weg“ (siehe {@link SERVER_RESTART_HOST_RECHECK_MS}). */
+  private hostDownAt: number | null = null;
 
   /** Wer den Zustand gerade zeigt (Banner, wartende Karten) — nur dann wird nachgefragt. */
   private watchers = 0;
@@ -103,18 +124,38 @@ export class ServerRestartService {
 
   /** Vom Interceptor: ein `/api`-Aufruf ist endgültig gescheitert. Startet das Warten, wenn es nach Neustart aussieht. */
   report(err: unknown): void {
-    if (this.waitingSig() || this.gaveUp || !isServerRestartError(err)) return;
+    if (this.waitingSig() || this.checkingSig() || this.gaveUp || !isServerRestartError(err)) return;
     if (this.instantRecoveryAt && this.now() - this.instantRecoveryAt < SERVER_RESTART_REARM_MS) return;
+    if (this.hostDownAt !== null && this.now() - this.hostDownAt < SERVER_RESTART_HOST_RECHECK_MS) return;
     this.startedAt = this.now();
     this.polls = 0;
-    this.waitingSig.set(true);
-    this.ensurePolling();
+    this.checkingSig.set(true);
+    void this.checkHost();
   }
 
   /** Vom Interceptor: ein `/api`-Aufruf kam durch. */
   reportSuccess(): void {
     this.gaveUp = false;
-    if (this.waitingSig()) this.recover();
+    this.hostDownAt = null;
+    if (this.waitingSig() || this.checkingSig()) this.recover();
+  }
+
+  /** Die eine Host-Probe eines Verdachts: Host da → Neustart, Host weg → sofort „Server nicht erreichbar“. */
+  private async checkHost(): Promise<void> {
+    let reachable: boolean;
+    try { reachable = await this.probeHost(); } catch { reachable = false; }
+    this.zone.run(() => {
+      if (!this.checkingSig() || this.recovering) return;   // inzwischen kam etwas durch
+      this.checkingSig.set(false);
+      if (reachable) {
+        this.hostDownAt = null;
+        this.waitingSig.set(true);
+        this.ensurePolling();
+      } else {
+        this.hostDownAt = this.now();
+        this.markUnreachable();
+      }
+    });
   }
 
   /** Nachfragen, falls gewartet wird, jemand zusieht und noch keine Runde geplant ist. */
@@ -125,7 +166,11 @@ export class ServerRestartService {
   }
 
   private giveUp(): void {
-    this.zone.run(() => { this.gaveUp = true; this.waitingSig.set(false); });
+    this.zone.run(() => {
+      this.gaveUp = true;
+      this.waitingSig.set(false);
+      this.markUnreachable();
+    });
   }
 
   private schedule(): void {
@@ -161,6 +206,7 @@ export class ServerRestartService {
       } catch { /* Erholung nie an Nebensachen scheitern lassen */ }
       this.zone.run(() => {
         this.waitingSig.set(false);
+        this.checkingSig.set(false);
         this.recoveriesSig.update(n => n + 1);
       });
       this.recovering = false;
@@ -183,6 +229,16 @@ export class ServerRestartService {
     } catch {
       return false;
     }
+  }
+
+  /** Antwortet der Host (Frontend-nginx) überhaupt? */
+  protected probeHost(): Promise<boolean> {
+    return isHostReachable();
+  }
+
+  /** „Server nicht erreichbar“ sofort zeigen (RookHub-Banner; ohne Banner nur der Zustand für die Wiederkehr-Pings). */
+  protected markUnreachable(): void {
+    this.injector.get(ConnectivityService).reportHostUnreachable();
   }
 
   protected flushQueue(): Promise<void> {

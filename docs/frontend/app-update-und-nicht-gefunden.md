@@ -81,21 +81,38 @@ Jetzt gilt zentral `core/server-restart.service.ts` (`ServerRestartService`) fü
   JSON-Rumpf — gewollte 502/503 der API („Lichess nicht erreichbar“, `notConfigured`) tragen `{ message | reason }` und
   bleiben normale Fehler; ebenso 500, 4xx und „Gerät offline“. Gemeldet vom `connectivityInterceptor` (äußerster der
   Kette, sieht den Fehler nach den Retries); jeder erfolgreiche `/api`-Aufruf beendet das Warten.
+- **Neustart oder Host weg?** (1.069.0) — bis dahin hieß JEDER solche Fehler „Update wird eingespielt“, auch bei echtem
+  Ausfall (VPN/DNS/Internet weg): bis zu 5 min die falsche Meldung. Jetzt prüft der Dienst zuerst EINMAL
+  `/assets/version.json?ngsw-bypass=1` (Frontend-nginx, nicht die API; `cache: 'no-store'`, 4 s Zeitlimit,
+  `isHostReachable` in `core/app-version-check.ts`). Solange die Probe läuft (`checking`), zeigen die Karten nur den
+  Balken, ohne Text; weitere Fehler lösen keine zweite Probe aus.
+  - **Keine Antwort** (Netzfehler/Status 0, Zeitlimit) → ganzer Host weg → kein Neustart, sofort
+    `ConnectivityService.reportHostUnreachable()`: RookHub zeigt „Server nicht erreichbar“ mit den VPN/DNS-Hinweisen
+    ohne die übliche 5-s-Frist (die Probe IST die Gegenprobe); die übrigen Oberflächen zeigen den normalen Ladefehler
+    mit Ursache und „Erneut versuchen“ (wie vor 1.063.0). 15 s lang (`SERVER_RESTART_HOST_RECHECK_MS`) startet kein
+    neuer Verdacht.
+  - **Irgendeine HTTP-Antwort** (auch 502 des Proxys, falls der Frontend-Container beim Deploy selbst kurz weg ist) →
+    Backend startet neu → `restarting`, „Update wird eingespielt“.
+  - Turnierseite, KidHub und ClubHub liefern kein eigenes `version.json` (nur `app`/`leaguehub`, s. o.) — ihr nginx
+    antwortet trotzdem (404 bzw. SPA-Rückfall), und jede Antwort zählt als „Host da“; die Probe funktioniert dort also
+    genauso.
 - **Warten**: nachgefragt wird nur, solange jemand den Zustand zeigt (`watch()`: wartende `app-load-error`, Banner) —
-  `fetch('/api/menu?ngsw-bypass=1', no-store)` im Takt 3/3/4/5/6/8/10 s, danach alle 10 s, höchstens 5 min
-  (`SERVER_RESTART_MAX_WAIT_MS`). Jede Antwort < 500 heißt „zurück“.
+  `fetch('/api/menu?ngsw-bypass=1', no-store)` im Takt 3/3/4/5/6/8/10 s, danach alle 10 s, höchstens 2 min
+  (`SERVER_RESTART_MAX_WAIT_MS`, bis 1.068.x 5 min). Jede Antwort < 500 heißt „zurück“.
 - **Zurück**: erst `OfflineQueueService.flushAndWait()` (höchstens 8 s) — ein im Ausfall vorgemerktes Woodpecker-/
   Lösungs-Ergebnis ist dann beim Server, bevor „nächste Aufgabe“ wiederholt wird (sonst käme dieselbe Aufgabe; gezählt
   wird ohnehin nur der erste Versuch). Dann `version.json` gegen `APP_VERSION`: neuer → `activateAndReload()`, sonst
   zählt `recoveries` hoch und jede wartende `app-load-error` meldet von selbst `retry` (derselbe Ladevorgang, einmal).
-- **Zeit um**: `waiting` endet ohne Erholung → normaler Fehler mit „Erneut versuchen“; weitere Fehler starten kein
+- **Zeit um** (Sicherheitsnetz): `waiting` endet ohne Erholung → „Server nicht erreichbar“ (RookHub-Banner, sofort) und
+  in den Karten der normale Fehler mit „Erneut versuchen“; weitere Fehler starten kein
   neues Warten, bis wieder etwas durchkommt. Gelingt schon die ERSTE Nachfrage, war es wohl kein Neustart: 30 s lang
   gilt derselbe Fehler dann als normaler Fehler (keine Schleife bei einem Endpunkt, der selbst rumpflos 503 sagt).
 - **Anzeige** (`shared/load-error`): wartend `role="status"` mit Symbol `update`, „Update wird eingespielt – der Server
   startet neu.“ + „Bitte kurz warten, lädt gleich automatisch neu.“ und unbestimmtem `mat-progress-bar` (E-Ink:
   gestrichelt, ohne Animation, `_eink.scss`), kein Knopf. Mit `[error]` wartet die Karte nur bei einem Neustart-Fehler;
   ohne Fehlerobjekt folgt sie dem globalen Zustand. RookHub zeigt den Text EINMAL oben
-  (`shared/server-restart-banner`, getönt `--rh-info`, klebt wie das Verbindungs-Banner, das solange zurücktritt);
+  (`shared/server-restart-banner`, nur bei bestätigtem Neustart `restarting`, getönt `--rh-info`, klebt wie das
+  Verbindungs-Banner, das solange — auch während der Host-Probe — zurücktritt);
   die Karten dann nur mit Balken. Turnierseite, KidHub, LeagueHub, ClubHub haben kein Banner — dort trägt die Karte den
   Text.
 - Der Buch-/Kurs-/Woodpecker-Löser zeigt seinen Ladefehler seither über `app-load-error`

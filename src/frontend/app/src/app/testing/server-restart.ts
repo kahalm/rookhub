@@ -13,9 +13,14 @@ export class TestServerRestartService extends ServerRestartService {
   up = false;
   newer = false;
   probes = 0;
+  /** Antwortet der Host (`version.json`)? Standard ja — dann ist ein Proxy-Fehler ein Neustart. */
+  hostUp = true;
+  hostProbes = 0;
   readonly log: string[] = [];
   override now(): number { return this.clock; }
   override probe(): Promise<boolean> { this.probes++; return Promise.resolve(this.up); }
+  override probeHost(): Promise<boolean> { this.hostProbes++; return Promise.resolve(this.hostUp); }
+  override markUnreachable(): void { this.log.push('unreachable'); }
   override flushQueue(): Promise<void> { this.log.push('flush'); return Promise.resolve(); }
   override newerFrontend(): Promise<boolean> { return Promise.resolve(this.newer); }
   override reloadPage(): void { this.log.push('reload'); }

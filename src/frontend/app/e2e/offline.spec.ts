@@ -169,6 +169,13 @@ async function blockApi(context: BrowserContext): Promise<void> {
   await context.route('**/api/**', route => route.abort('connectionrefused'));
 }
 
+/** Ganzer Host weg (VPN/DNS/Internet): auch `version.json` (vom Frontend-nginx, an Service Worker und Cache vorbei)
+ *  bekommt keine Antwort — daran unterscheidet die App „Server nicht erreichbar“ von einem Neustart der API. */
+async function blockHost(context: BrowserContext): Promise<void> {
+  await blockApi(context);
+  await context.route('**/assets/version.json*', route => route.abort('connectionrefused'));
+}
+
 async function expectBoardWithPieces(page: Page): Promise<void> {
   await expect(page.locator('cg-board').first()).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => page.locator('piece').count(), { timeout: 20_000 }).toBeGreaterThan(4);
@@ -293,18 +300,28 @@ test.describe('Offline-Modus (Service Worker + heruntergeladene Inhalte)', () =>
 
   test('Server nicht erreichbar, Gerät online: heruntergeladene Inhalte tragen', async () => {
     await seedReturningUser(context, false);
-    await blockApi(context);
+    await blockHost(context);
     try {
       await expectDownloadedContentWorks(page);
-      await test.step('Banner meldet „Server nicht erreichbar" (nicht „offline")', async () => {
-        // Seit 1.063.0 sieht ein abgewiesener /api-Aufruf bei vorhandenem Netz zuerst nach Server-Neustart aus:
-        // oben steht „Update wird eingespielt“ (app-server-restart-banner), das Verbindungs-Banner „Server nicht
-        // erreichbar“ tritt bis zu 5 min zurück (EIN Banner, DESIGN 4.6/5.10). Beides heißt „Server weg“ — nur
-        // „offline“ darf es nicht sein.
-        const serverDown = page.locator('app-server-restart-banner .srb, .conn-banner:not(.conn-offline)');
-        await expect(serverDown.first()).toBeVisible({ timeout: 25_000 });
+      await test.step('Banner meldet „Server nicht erreichbar" (nicht „offline“, nicht „Update wird eingespielt“)', async () => {
+        // Ganzer Host weg: die App prüft nach dem abgewiesenen /api-Aufruf /assets/version.json — auch das
+        // scheitert, also kein Neustart, sondern sofort das Verbindungs-Banner (seit 1.069.0).
+        await expect(page.locator('.conn-banner:not(.conn-offline)')).toBeVisible({ timeout: 25_000 });
+        await expect(page.locator('app-server-restart-banner .srb')).toHaveCount(0);
         await expect(page.locator('.conn-banner.conn-offline')).toHaveCount(0);
       });
+    } finally {
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+    }
+  });
+
+  test('nur die API weg, Host antwortet: „Update wird eingespielt“ statt „nicht erreichbar“', async () => {
+    await seedReturningUser(context, false);
+    await blockApi(context);
+    try {
+      await page.goto('/puzzles', { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('app-server-restart-banner .srb')).toBeVisible({ timeout: 25_000 });
+      await expect(page.locator('.conn-banner')).toHaveCount(0);
     } finally {
       await context.unrouteAll({ behavior: 'ignoreErrors' });
     }

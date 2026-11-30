@@ -697,7 +697,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 | Auftrag läuft | `mat-progress-bar` | über/unter dem betroffenen Bereich |
 | Knopf arbeitet | `mat-spinner diameter="16"` im Knopf | Knopf gesperrt, Text „läuft …“ |
 | Laden gescheitert | `app-load-error` (`shared/load-error/`) | `cloud_off` + Meldung + „Erneut versuchen“, `role="alert"`, **an der Stelle des Leerzustands** |
-| Server startet neu (Deploy: 502/503/504/Abbruch) | `app-load-error` (wartend, `ServerRestartService`) | `update` + „Update wird eingespielt – der Server startet neu.“ + Nachsatz „lädt gleich automatisch neu“, unbestimmter `mat-progress-bar`, `role="status"`, **kein Knopf**; lädt von selbst neu; nach 5 min normaler Ladefehler |
+| Server startet neu (Deploy: 502/503/504/Abbruch) | `app-load-error` (wartend, `ServerRestartService`) | `update` + „Update wird eingespielt – der Server startet neu.“ + Nachsatz „lädt gleich automatisch neu“, unbestimmter `mat-progress-bar`, `role="status"`, **kein Knopf**; lädt von selbst neu; antwortet auch `version.json` nicht (Host weg) sofort normaler Ladefehler bzw. „Server nicht erreichbar“ (1.069.0); nach 2 min ohne Rückkehr ebenso |
 | Leer | (kein geteilter Baustein) | zentriert, optional Symbol, **ein Satz**, höchstens **eine** Aktion |
 
 - **Wartezeit auf den Formular-Leser** (0.817.0): zwei Schritte mit Uhr statt einer Zeile — „Wartet auf den Leser“ (Uhr ab
@@ -721,6 +721,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   nicht erreichbar“ tritt solange zurück), tragen die wartenden Karten nur den Balken. Ohne solchen Hinweis
   (Turnierseite, KidHub, LeagueHub, ClubHub) steht der Text in der Karte. Echte Fehler (500, 4xx, gewollte API-502/503 mit
   JSON-Rumpf) zeigen sofort den Ladefehler.
+- **Neustart nur behaupten, wenn der Host antwortet** (1.069.0): vor „Update wird eingespielt“ eine Probe auf
+  `/assets/version.json`; währenddessen (≤ 4 s) nur der Balken, kein Text. Antwortet der Host nicht, gilt der Ausfall
+  als „Server nicht erreichbar“ (RookHub-Banner mit VPN/DNS-Hinweisen, sofort; sonst normaler Ladefehler) — nie die
+  Update-Meldung bei VPN/DNS/Internet weg. Nach 2 min ohne Rückkehr der API ebenso.
 - Hinweiszeilen **im** Leerzustand (`.muted`, `.empty-hint`) erben dessen 60 % und werden nicht ein zweites Mal
   abgeblasst (sonst 36 %, hell ≈ 2,5:1) — Unterschied nur über die Größe (≈ .85–.9em) (a1-rk-leer-hinweis-blass).
 
@@ -1815,6 +1819,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.069.0 · alle Oberflächen | „Update wird eingespielt“ erst, wenn `/assets/version.json` antwortet; Host weg → sofort „Server nicht erreichbar“ (RookHub) bzw. normaler Ladefehler; Wartezeit 2 statt 5 min, danach „nicht erreichbar“ (5.10) | Bei echtem Ausfall (VPN/DNS) stand bis zu 5 min fälschlich die Update-Meldung | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.068.0 · Turnierseite | Turnierverlauf: Lichess-Übertragungen als eigene Zeilen (laufende oben mit „LIVE“-Schild + Tönung, fertige nach den gespielten), Zeile → eigene Live-Bretter, `live_tv`-Nebenziel an chess-results-Zeilen desselben Turniers; Seite `/live/lichess/:roundId` mit Rundenwahl (8.2) | WM Gukesh–Sindarov steht nicht auf chess-results, war im Verlauf und auf den Live-Brettern nicht zu sehen | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.066.0 · Turnierseite | Abschnitt „Live: Spieler, denen du folgst“ oben im Kalender + Seite `/live/followed` (8.2): Live-Brettkarten im Raster der Live-Bretter, je Runde ein Übertragungs-Link, nur angemeldet und nur mit Treffern | Verfolgte Spieler (z. B. Sindarov in der WM) spielten live, waren aber nirgends zu sehen | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.065.0 · Endlos | Zeitgutschrift je gelöstem Puzzle im Block „Auf Zeit“ (5.12): zweite Toggle-Gruppe Aus/+2/+5/+10 s/Eigene, „+N s“ kurz in der Uhr-Pille, Zeitangabe „3 min + 5 s“ | Wie ein Inkrement im Schach: pro gelöstem Puzzle Zeit dazu | Nutzerwunsch 30.11. |

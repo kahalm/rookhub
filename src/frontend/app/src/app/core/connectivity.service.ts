@@ -116,6 +116,16 @@ export class ConnectivityService {
     this.probe();
   }
 
+  /** Vom ServerRestartService: auch der Host selbst (`/assets/version.json`) antwortet nicht, oder die API kam nach
+   * der Neustart-Wartezeit nicht zurück — das ist schon die Gegenprobe, also SOFORT anzeigen (ohne Frist).
+   * Gerät offline hat weiter Vorrang ({@link problem}). */
+  reportHostUnreachable(): void {
+    if (this.downSince === null) this.downSince = Date.now();
+    this.clearUnreachableHideTimer();
+    if (this.unreachable()) return;
+    this.showUnreachable();
+  }
+
   /** Vom Interceptor: ein /api-Request kam erfolgreich durch → Zustand aufheben. */
   reportApiSuccess(): void {
     this.clearUnreachableTimer();   // schwebende Anzeige (Blip) abbrechen

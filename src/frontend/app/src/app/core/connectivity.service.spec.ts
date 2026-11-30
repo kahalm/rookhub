@@ -169,4 +169,14 @@ describe('ConnectivityService', () => {
     service.reportApiSuccess();
     flush();
   }));
+
+  it('reportHostUnreachable (Host weg laut version.json) shows the banner at once, without delay or probe', fakeAsync(() => {
+    service.reportHostUnreachable();
+    expect(service.problem()).toBe('unreachable');
+    httpMock.expectNone('/api/menu');
+    service.reportApiSuccess();
+    tick(MIN_VISIBLE_MS);
+    expect(service.problem()).toBeNull();
+    flush();
+  }));
 });

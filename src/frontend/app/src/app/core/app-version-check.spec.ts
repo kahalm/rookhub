@@ -1,4 +1,5 @@
-import { SERVER_VERSION_URL, fetchServerVersion, isNewerVersion } from './app-version-check';
+import { fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
+import { SERVER_VERSION_URL, fetchServerVersion, isHostReachable, isNewerVersion } from './app-version-check';
 
 describe('isNewerVersion (U1)', () => {
   it('vergleicht dreiteilig numerisch, nicht als Text', () => {
@@ -36,4 +37,33 @@ describe('fetchServerVersion (U1)', () => {
     expect(await fetchServerVersion(() => Promise.reject(new TypeError('offline')))).toBeNull();
     expect(await fetchServerVersion(() => new Promise<Response>(() => {}), 1)).toBeNull();
   });
+});
+
+describe('isHostReachable (Neustart oder Host weg)', () => {
+  const status = (s: number) => Promise.resolve({ status: s, ok: s >= 200 && s < 300 } as Response);
+
+  it('jede HTTP-Antwort heißt „Host da“ — auch die 502 des Proxys, solange der Frontend-Container neu startet', async () => {
+    for (const s of [200, 404, 502]) {
+      const fetcher = jasmine.createSpy('fetch').and.returnValue(status(s));
+      expect(await isHostReachable(fetcher)).withContext(String(s)).toBeTrue();
+      const [url, init] = fetcher.calls.mostRecent().args;
+      expect(url).toBe(SERVER_VERSION_URL);
+      expect(init).toEqual({ cache: 'no-store' });
+    }
+  });
+
+  it('Netzfehler (Status 0, DNS/VPN weg) → Host weg', async () => {
+    expect(await isHostReachable(() => Promise.reject(new TypeError('Failed to fetch')))).toBeFalse();
+  });
+
+  it('keine Antwort im Zeitlimit → Host weg', fakeAsync(() => {
+    let result: boolean | undefined;
+    void isHostReachable(() => new Promise<Response>(() => { /* hängt */ }), 4000).then(r => { result = r; });
+    tick(3999);
+    flushMicrotasks();
+    expect(result).toBeUndefined();
+    tick(1);
+    flushMicrotasks();
+    expect(result).toBeFalse();
+  }));
 });

@@ -25,7 +25,7 @@ import { loadErrorCause } from './load-error-cause';
   template: `
     @if (waiting()) {
       <div class="load-error waiting" role="status" aria-live="polite">
-        @if (!restart.bannerShown()) {
+        @if (restart.restarting() && !restart.bannerShown()) {
           <mat-icon class="icon">update</mat-icon>
           <span class="msg">{{ 'common.serverRestart.title' | translate }}
             <span class="cause">{{ 'common.serverRestart.hint' | translate }}</span>

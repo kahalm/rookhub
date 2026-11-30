@@ -15,7 +15,7 @@ import { ServerRestartService } from '../../core/server-restart.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule, MatProgressBarModule, TranslatePipe],
   template: `
-    @if (restart.waiting()) {
+    @if (restart.restarting()) {
       <div class="srb" role="status" aria-live="polite">
         <div class="srb-row">
           <mat-icon class="srb-icon" aria-hidden="true">update</mat-icon>

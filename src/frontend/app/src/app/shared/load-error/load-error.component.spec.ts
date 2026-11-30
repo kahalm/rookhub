@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { TestBed, fakeAsync } from '@angular/core/testing';
+import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SERVER_RESTART_MAX_WAIT_MS, SERVER_RESTART_POLL_MS, ServerRestartService } from '../../core/server-restart.service';
 import { TestServerRestartService, advance, proxyError } from '../../testing/server-restart';
@@ -50,6 +50,8 @@ describe('LoadErrorComponent', () => {
       svc.report(error);                       // so meldet es der connectivityInterceptor, bevor die Karte erscheint
       fixture.componentRef.setInput('error', error);
       fixture.detectChanges();
+      flushMicrotasks();                       // Host-Probe (version.json) antwortet → Neustart bestätigt
+      fixture.detectChanges();
       let retried = 0;
       fixture.componentInstance.retry.subscribe(() => retried++);
       return { fixture, svc, el: fixture.nativeElement as HTMLElement, retries: () => retried };
@@ -84,6 +86,24 @@ describe('LoadErrorComponent', () => {
       expect(fixture.nativeElement.querySelector('[role="status"]')).not.toBeNull();
       svc.up = true;
       advance(svc, SERVER_RESTART_POLL_MS[0]);
+    }));
+
+    it('Host weg (version.json antwortet nicht): kurz nur der Balken, dann sofort der normale Fehler — kein „Update“', fakeAsync(() => {
+      const fixture = render();
+      const svc = TestBed.inject(ServerRestartService) as TestServerRestartService;
+      svc.hostUp = false;
+      const error = new HttpErrorResponse({ status: 0, url: '/api/x' });
+      svc.report(error);
+      fixture.componentRef.setInput('error', error);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('mat-progress-bar')).not.toBeNull();       // Probe läuft
+      expect(el.textContent).not.toContain('common.serverRestart.title');
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(el.querySelector('[role="alert"]')).not.toBeNull();
+      expect(el.textContent).not.toContain('common.serverRestart.title');
+      expect(svc.log).toEqual(['unreachable']);
     }));
 
     it('500 bleibt ein normaler Fehler — auch wenn gerade auf einen Neustart gewartet wird', fakeAsync(() => {
