@@ -702,13 +702,16 @@ describe('TournamentTablesComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.pairings-refresh')).toBeNull();
   });
 
-  it('Tablet 769–1023 px: FIDE-ID aus, Verein einzeilig bis 12rem, voller Name im title (b1-t-spieler-brettspalte-tablet-en)', () => {
+  // d12-t-verein-tablet-gekuerzt: statt fester 12rem nimmt der Verein den Rest der Zeile (max-width: 0; width: 100%).
+  it('Tablet 769–1023 px: FIDE-ID aus, Verein einzeilig im Rest der Zeile, voller Name im title (b1-t-spieler-brettspalte-tablet-en)', () => {
     const css = tablesCss();
     const at = css.indexOf('@media (min-width: 769px) and (max-width: 1023.98px)');
     expect(at).toBeGreaterThan(-1);
     const tablet = css.slice(at, css.indexOf('}', css.indexOf('cell-clip', at)) + 1);
     expect(tablet).toMatch(/\.mat-column-fideId[^{]*\{ ?display: none/);
-    expect(tablet).toMatch(/\.mat-column-team[^{]*\.cell-clip[^{]*\{ ?display: block; ?max-width: 12rem; ?overflow: hidden; ?text-overflow: ellipsis/);
+    expect(tablet).toMatch(/td\.mat-column-team[^{]*\{ ?max-width: 0; ?width: 100%/);
+    expect(tablet).toMatch(/\.mat-column-team[^{]*\.cell-clip[^{]*\{ ?display: block; ?overflow: hidden; ?text-overflow: ellipsis/);
+    expect(tablet).not.toContain('12rem');
     // Ausserhalb der Tablet-Stufe bleibt die FIDE-ID sichtbar.
     expect(css.slice(0, at)).not.toMatch(/\.mat-column-fideId[^{]*\{ ?display: none/);
     component.players = component.displayedPlayers = [player({ teamName: 'ŠK Prakovce - www.sachovetreningy.sk' })];

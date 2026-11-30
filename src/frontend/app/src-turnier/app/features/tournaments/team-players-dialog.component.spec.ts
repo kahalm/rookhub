@@ -9,13 +9,13 @@ import { TeamPlayersDialogComponent } from './team-players-dialog.component';
 import { TournamentPlayer } from '@rh/core/models';
 
 describe('TeamPlayersDialogComponent', () => {
-  async function render(players: Partial<TournamentPlayer>[]): Promise<HTMLElement> {
+  async function render(players: Partial<TournamentPlayer>[], onPlayer?: () => void): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [TeamPlayersDialogComponent],
       providers: [
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: MatDialogRef, useValue: { close: () => {} } },
-        { provide: MAT_DIALOG_DATA, useValue: { teamName: 'Reinter Snina', players } },
+        { provide: MAT_DIALOG_DATA, useValue: { teamName: 'Reinter Snina', players, onPlayer } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(TeamPlayersDialogComponent);
@@ -32,6 +32,14 @@ describe('TeamPlayersDialogComponent', () => {
     expect(el.textContent).not.toContain('Z56');
     expect(el.querySelectorAll('th').length).toBe(4);
     expect(Array.from(el.querySelectorAll('td.mat-column-title')).map(td => td.textContent!.trim())).toEqual(['', 'FM']);
+  });
+
+  // d12-t-mannschaftsfenster-namen-unterstrichen: Spielernamen wie in der Startliste — Akzentfarbe, unterstrichen erst bei Hover
+  it('Spielernamen ohne dauerhafte Unterstreichung', async () => {
+    const el = await render([{ boardNumber: 1, title: null, name: 'Eins', elo: 2100 }], () => {});
+    const link = el.querySelector('button.player-link') as HTMLElement;
+    expect(link).not.toBeNull();
+    expect(getComputedStyle(link).textDecorationLine).toBe('none');
   });
 
   // d8-t-dialog-titel-fett / d8-t-team-dialog-tabelle-kasten-dunkel

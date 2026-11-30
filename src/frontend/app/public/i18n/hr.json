@@ -1713,6 +1713,7 @@
       "addLinkHint": "npr. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 ili chess.com/events/…/03/…",
       "addLoad": "Učitaj",
       "addLoadFailed": "Prijenos se nije mogao učitati.",
+      "addPicked": "✓ {{game}} odabrano",
       "addLimit": "Najviše {{max}} ploča.",
       "addDone": "Gotovo",
       "added": "Dodane ploče",

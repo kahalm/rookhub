@@ -1354,8 +1354,11 @@ describe('TournamentDirectoryComponent', () => {
     http.expectOne(r => r.url === '/api/tournament-directory/map').flush({ items: [], truncated: false });
     fixture.detectChanges();
 
-    const count = (fixture.nativeElement as HTMLElement).querySelector('.count');
+    const count = (fixture.nativeElement as HTMLElement).querySelector('.count.map-count');
     expect(count?.textContent).toContain('tournamentDirectory.pinsLocatedOnly');
+    // d12-t-karte-hinweis-punkt-am-zeilenanfang: Trenner per .rh-dots, kein „·“ als Text
+    expect(count?.classList).toContain('rh-dots');
+    expect(count?.textContent).not.toContain('·');
     http.verify();
   });
 

@@ -4,12 +4,26 @@
       {{ 'turnier.history.title' | translate }}
       <app-help-hint [text]="'turnier.history.help' | translate" />
     </h1>
-    <!-- Elo-Rechner: theoretischer Gewinn einer Partie, FIDE + national. -->
-    <button mat-stroked-button type="button" class="elo-calc-open" (click)="openEloCalculator()">
-      <mat-icon>calculate</mat-icon>
-      {{ 'turnier.history.elo.open' | translate }}
-    </button>
+    <!-- d12-t-verlauf-mobile-kopfknoepfe-zweizeilig: Kopfaktionen in einer Leiste; am Handy steht „Spieler verfolgen“ hier mit drin. -->
+    <div class="head-actions">
+      <!-- Elo-Rechner: theoretischer Gewinn einer Partie, FIDE + national. -->
+      <button mat-stroked-button type="button" class="elo-calc-open" (click)="openEloCalculator()">
+        <mat-icon>calculate</mat-icon>
+        {{ 'turnier.history.elo.open' | translate }}
+      </button>
+      @if (handset()) { <ng-container *ngTemplateOutlet="trackAdd" /> }
+    </div>
   </div>
+
+  <ng-template #trackAdd>
+    <!-- Auch am Handy beschriftet (UI-Sweep t-history-plus): ein nacktes „+" sagte nicht, dass es Spieler verfolgt. -->
+    <button mat-stroked-button type="button" class="track-add" (click)="addTracked()"
+            [matTooltip]="'turnier.history.track.help' | translate"
+            [attr.aria-label]="'turnier.history.track.add' | translate">
+      <mat-icon>add</mat-icon>
+      <span class="track-add-label">{{ 'turnier.history.track.add' | translate }}</span>
+    </button>
+  </ng-template>
 
   <!-- Ein Reiter je Konto und je verfolgtem Spieler: ich zuerst, danach die Freunde mit
        Eintraegen, danach die Verfolgten, zuletzt die Freunde ohne Eintraege. Vorher stand hier eine Auswahlliste, die man erst aufklappen musste, um zu
@@ -42,13 +56,7 @@
       </mat-tab-group>
     }
 
-    <!-- Auch am Handy beschriftet (UI-Sweep t-history-plus): ein nacktes „+" sagte nicht, dass es Spieler verfolgt. -->
-    <button mat-stroked-button type="button" class="track-add" (click)="addTracked()"
-            [matTooltip]="'turnier.history.track.help' | translate"
-            [attr.aria-label]="'turnier.history.track.add' | translate">
-      <mat-icon>add</mat-icon>
-      <span class="track-add-label">{{ 'turnier.history.track.add' | translate }}</span>
-    </button>
+    @if (!handset()) { <ng-container *ngTemplateOutlet="trackAdd" /> }
   </div>
 
   <div class="filter-bar">

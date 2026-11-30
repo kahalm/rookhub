@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpInterceptorFn, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { of } from 'rxjs';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -93,12 +94,14 @@ describe('TournamentHistoryComponent', () => {
    * Reiter kann ein Konto ODER ein verfolgter Spieler sein, und die beiden gehen an
    * verschiedene Adressen.
    */
+  let handset = false;
   async function mount() {
     await TestBed.configureTestingModule({
       imports: [TournamentHistoryComponent],
       providers: [
         provideHttpClient(withInterceptors([broadcastStub])), provideHttpClientTesting(), provideRouter([]),
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: BreakpointObserver, useValue: { observe: () => of({ matches: handset, breakpoints: {} }), isMatched: () => handset } },
       ],
     }).compileComponents();
 
@@ -951,6 +954,21 @@ describe('TournamentHistoryComponent', () => {
     const row = button.parentElement as HTMLElement;
     expect(getComputedStyle(button).marginLeft).not.toBe('0px');
     expect(Math.abs(row.getBoundingClientRect().right - button.getBoundingClientRect().right)).toBeLessThan(2);
+  });
+
+  /** d12-t-verlauf-mobile-kopfknoepfe-zweizeilig: am Handy beide Kopfaktionen in EINER Leiste unter dem Titel, nur ein Knopf im DOM. */
+  it('am Handy steht „Spieler verfolgen“ neben dem Elo-Rechner im Kopf, sonst neben den Reitern', async () => {
+    handset = true;
+    try {
+      const req = await setup();
+      req.flush([history()]);
+      fixture.detectChanges();
+      const host: HTMLElement = fixture.nativeElement;
+      expect(host.querySelectorAll('.track-add').length).toBe(1);
+      expect(host.querySelector('.header .head-actions .track-add')).not.toBeNull();
+      expect(host.querySelector('.head-actions .elo-calc-open')).not.toBeNull();
+      expect(host.querySelector('.whose .track-add')).toBeNull();
+    } finally { handset = false; }
   });
 
   /** UX-042: am Handy ist der Text des Knopfs ausgeblendet und das Symbol aria-hidden — er hatte keinen zugaenglichen Namen. */

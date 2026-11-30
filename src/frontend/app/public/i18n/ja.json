@@ -1641,6 +1641,7 @@
       "addLinkHint": "例: lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 または chess.com/events/…/03/…",
       "addLoad": "読み込む",
       "addLoadFailed": "中継を読み込めませんでした。",
+      "addPicked": "✓ {{game}} を選択しました",
       "addLimit": "最大 {{max}} 盤まで。",
       "addDone": "完了",
       "added": "追加した盤",

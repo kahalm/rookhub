@@ -1,7 +1,14 @@
-import { de, pct, pgnDate, roundLabel, shareText, shortTeam, tn, venueShort } from './league-format';
+import { de, leagueWithSeason, pct, pgnDate, roundLabel, shareText, shortTeam, tn, venueShort } from './league-format';
 import { Fixture } from './league.models';
 
 describe('league-format', () => {
+  it('leagueWithSeason hängt die Saison nur an, wenn der Name keine trägt (d12-l-partie-link-saison-doppelt)', () => {
+    expect(leagueWithSeason('Landesliga', '2026/27')).toBe('Landesliga 2026/27');
+    expect(leagueWithSeason('TMM 1.Klasse 2026/2027', '2026/27')).toBe('TMM 1.Klasse 2026/2027');
+    expect(leagueWithSeason('1. Bundesliga 2026/27', '2026/27')).toBe('1. Bundesliga 2026/27');
+    expect(leagueWithSeason('Landesliga', null)).toBe('Landesliga');
+  });
+
   // d8-l-prozent-umbruch-allein: „%)“ brach am Tablet allein in die nächste Zeile
   it('pct hält Zahl und „%“ mit geschütztem Leerzeichen zusammen', () => {
     expect(pct(0.55)).toBe('55\u00a0%');

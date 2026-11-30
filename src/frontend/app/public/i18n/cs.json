@@ -1641,6 +1641,7 @@
       "addLinkHint": "např. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 nebo chess.com/events/…/03/…",
       "addLoad": "Načíst",
       "addLoadFailed": "Přenos se nepodařilo načíst.",
+      "addPicked": "✓ {{game}} vybráno",
       "addLimit": "Nejvýše {{max}} šachovnic.",
       "addDone": "Hotovo",
       "added": "Přidané šachovnice",

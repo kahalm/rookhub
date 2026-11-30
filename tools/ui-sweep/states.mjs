@@ -415,9 +415,11 @@ export const STATES = [
   // leer, mit Suche, mit geladenem Lichess-Link und mit ungültigem Link (Prüfung im Browser, keine Anfrage). Alles nur
   // Gerätespeicher bzw. Adresse — „Fertig“ wird nie gedrückt. „Nur ein Zug“ braucht eine laufende Partie mit knapper
   // Bewertung — kein fester Zustand möglich.
+  // „Besten Zug zeigen“ ist seit dem Standard „an“ (readOnByDefault) schon in der Grundaufnahme an — der Zustand zeigt die
+  // Bretter OHNE Pfeil (vorher erwartete er „an“ und lief nach dem Klick ins Leere, Nachprüfung d12).
   { of: 'turnier__live-mannschaft', name: 'bester-zug',
     steps: [{ click: 'mat-slide-toggle.live-best button[role="switch"]' }, { wait: 1500 }],
-    expect: 'mat-slide-toggle.live-best button[aria-checked="true"]' },
+    expect: 'mat-slide-toggle.live-best button[aria-checked="false"]' },
   { of: 'turnier__live-mannschaft', name: 'brett-drehen',
     steps: [{ click: '.board-grid app-live-board-card button.lb-turn' }],
     expect: '.board-grid app-live-board-card button.lb-turn[aria-pressed="true"]' },

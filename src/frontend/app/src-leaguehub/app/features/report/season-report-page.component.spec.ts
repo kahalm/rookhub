@@ -90,6 +90,25 @@ describe('SeasonReportPageComponent', () => {
     expect(el.querySelector('.sr-gaps')?.textContent).toContain('Partie 78');
   });
 
+  // UI-Sweep 2026-11-30 (d12-l-bericht-elo-klebt-am-namen, -ausblick-elo-prozent-verschmolzen, -zu-lang-en)
+  it('Elo mit Abstand, Ausblick „2450 · 80 %“, Sprungleiste, nur die nächste Runde aufgeklappt', async () => {
+    const el = await create();
+    expect(el.querySelector('.sr-cand .sr-elo')?.textContent).toBe('2450\u00a0·\u00a080\u00a0%');
+    expect(el.querySelector('.sr-cand')?.textContent).toContain('Fink, Franz2450');   // Abstand kommt aus .sr-elo (CSS)
+    expect(getComputedStyle(el.querySelector('.sr-cand .sr-elo')!).marginLeft).not.toBe('0px');
+    const chips = Array.from(el.querySelectorAll('.sr-jump .sr-chip')).map(b => b.textContent?.trim());
+    expect(chips).toContain('Tabelle');
+    expect(chips).toContain('Ausblick');
+    for (const c of chips) expect(c).toBeTruthy();
+    const outlook = el.querySelectorAll<HTMLDetailsElement>('details.sr-outlook');
+    expect(outlook.length).toBeGreaterThan(0);
+    expect(outlook[0].open).toBeTrue();
+    const target = el.querySelector('#sr-ausblick') as HTMLElement;
+    const scroll = spyOn(target, 'scrollIntoView');
+    (Array.from(el.querySelectorAll('.sr-jump .sr-chip')).find(b => b.textContent?.includes('Ausblick')) as HTMLButtonElement).click();
+    expect(scroll).toHaveBeenCalled();
+  });
+
   it('jede Partie: Analyse ohne Engine mit PGN, Zusammenfassung nur wenn fertig — sonst ausgegraut', async () => {
     const el = await create();
     const boards = el.querySelectorAll('.sr-board');

@@ -762,8 +762,11 @@ async function main() {
   const queue = [...units];
   // Seiten mit offenem Strom (routes.mjs `ready`, Live-Bretter): höchstens STREAM_PAGES gleichzeitig — die API lässt je
   // Adresse nur 6 Ströme zu (`LiveBoards:MaxStreamsPerIp`, sonst 429 und eine Minute Pause für alle; Lauf 26.11.2026: 54
-  // Pausen). Ist die Grenze erreicht, nimmt der Arbeiter die nächste Seite ohne Strom oder wartet kurz.
-  const STREAM_PAGES = 4;
+  // Pausen). Ist die Grenze erreicht, nimmt der Arbeiter die nächste Seite ohne Strom oder wartet kurz. 1 statt 4
+  // (Nachprüfung d12, 30.11.2026): der Server gibt den Platz eines geschlossenen Stroms erst nach dem nächsten Herzschlag
+  // frei, die Mannschaftssicht mit fremdem Brett belegt zusätzlich Plätze — mit 4 liefen alle Live-Mannschaft-Zustände in
+  // 429 (78 Pausen, Seite blieb beim Spinner), mit 2 noch 8.
+  const STREAM_PAGES = 1;
   let streamPages = 0;
   await Promise.all(Array.from({ length: Math.max(1, opts.concurrency) }, async () => {
     while (queue.length) {

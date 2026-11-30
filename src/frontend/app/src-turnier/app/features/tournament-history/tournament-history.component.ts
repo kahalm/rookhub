@@ -2,7 +2,8 @@ import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -97,6 +98,9 @@ export class TournamentHistoryComponent implements OnInit {
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(MatDialog);
+  /** d12-t-verlauf-mobile-kopfknoepfe-zweizeilig: am Handy (< 600 px) steht „Spieler verfolgen“ mit dem Elo-Rechner in EINER
+   *  Zeile unter dem Titel, darüber neben den Reitern. Nur EIN Knopf im DOM (kein verstecktes Duplikat). */
+  readonly handset = toSignal(inject(BreakpointObserver).observe('(max-width: 599.98px)').pipe(map(r => r.matches)), { initialValue: false });
 
   /** Welches Turnier gerade geoeffnet wird — der Dienst fuehrt das, die Ansicht zeigt es nur. */
   readonly opening = this.opener.opening;

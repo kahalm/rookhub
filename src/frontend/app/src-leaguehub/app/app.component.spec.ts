@@ -272,6 +272,8 @@ describe('LeagueHubAppComponent Kopf (UI-Sweep 2026-10-10)', () => {
     expect(await at('/verein/formular/7')).toEqual(Array(6).fill('wide'));
     expect(await at('/vereine')).toEqual(Array(6).fill('mid'));      // z3-l-reiter-springen
     expect(await at('/verein/neu')).toEqual(Array(6).fill('mid'));
+    expect(await at('/verein/uebersicht')).toEqual(Array(6).fill('mid'));   // d12-l-nav-umbruch-einzelwort
+    expect(await at('/bericht?liga=1')).toEqual(Array(6).fill('mid'));
     expect(await at('/s/abc123/hochladen')).toEqual(Array(6).fill('-'));
   });
 
@@ -298,5 +300,16 @@ describe('LeagueHubAppComponent Kopf (UI-Sweep 2026-10-10)', () => {
       expect(getComputedStyle(page).maxWidth).toBe('748px');
       expect(getComputedStyle(page).display).toBe('block');
     } finally { main.remove(); }
+  });
+
+  // d12-l-nav-umbruch-einzelwort: die Reiterleiste bricht in keiner Breite um (vorher nur unter 640 px), sie scrollt waagrecht.
+  it('Reiterleiste bricht nie um', () => {
+    const nav = document.createElement('nav');
+    nav.className = 'wrap tabs';
+    document.body.appendChild(nav);
+    try {
+      expect(getComputedStyle(nav).flexWrap).toBe('nowrap');
+      expect(getComputedStyle(nav).overflowX).toBe('auto');
+    } finally { nav.remove(); }
   });
 });

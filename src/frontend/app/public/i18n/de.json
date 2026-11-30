@@ -1713,6 +1713,7 @@
       "addLinkHint": "z. B. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 oder chess.com/events/…/03/…",
       "addLoad": "Laden",
       "addLoadFailed": "Die Übertragung konnte nicht geladen werden.",
+      "addPicked": "✓ {{game}} ausgewählt",
       "addLimit": "Höchstens {{max}} Bretter.",
       "addDone": "Fertig",
       "added": "Hinzugefügte Bretter",

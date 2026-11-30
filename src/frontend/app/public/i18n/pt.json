@@ -1641,6 +1641,7 @@
       "addLinkHint": "p. ex. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 ou chess.com/events/…/03/…",
       "addLoad": "Carregar",
       "addLoadFailed": "Não foi possível carregar a transmissão.",
+      "addPicked": "✓ {{game}} selecionada",
       "addLimit": "No máximo {{max}} tabuleiros.",
       "addDone": "Concluído",
       "added": "Tabuleiros adicionados",

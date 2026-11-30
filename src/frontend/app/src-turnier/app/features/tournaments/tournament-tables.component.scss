@@ -102,8 +102,11 @@
        bis 12rem mit „…". Darunter Karten, darueber reicht die Breite. */
     @media (min-width: 769px) and (max-width: 1023.98px) {
       .mat-column-fideId { display: none; }
+      /* d12-t-verein-tablet-gekuerzt: statt fester 12rem nimmt der Verein den Rest der Zeile (wie .teams-table td.mat-column-name)
+         — bei 820 px blieben neben „LL-resources Fürstenfeld/T…“ ~60 px leer. Name, Zahlen und „Br.“ bleiben in Inhaltsbreite. */
+      td.mat-column-team { max-width: 0; width: 100%; }
       .mat-column-team .cell-clip {
-        display: block; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       }
     }
 

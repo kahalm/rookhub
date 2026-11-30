@@ -1641,6 +1641,7 @@
       "addLinkHint": "例如 lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 或 chess.com/events/…/03/…",
       "addLoad": "加载",
       "addLoadFailed": "无法加载直播。",
+      "addPicked": "✓ 已选择 {{game}}",
       "addLimit": "最多 {{max}} 个棋盘。",
       "addDone": "完成",
       "added": "已添加的棋盘",

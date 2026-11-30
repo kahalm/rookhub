@@ -38,6 +38,16 @@ describe('SharedGamePageComponent', () => {
     expect(el.querySelector('lh-game-replay')).not.toBeNull();
   });
 
+  // UI-Sweep 2026-11-30 (d12-l-partie-link-saison-doppelt / -steuerung-ueberlappt-hinweis)
+  it('Saison nur, wenn der Liganame sie nicht schon trägt; Hinweiszeile mit eigener Klasse', async () => {
+    api.sharedGame.and.resolveTo({ ...GAME, league: 'TMM 1.Klasse 2026/2027' });
+    const el = await create();
+    expect(el.querySelector('.when')!.textContent).toContain('TMM 1.Klasse 2026/2027 · Runde 3');
+    expect(el.textContent).not.toContain('2026/27');
+    expect(el.querySelector('.share-stand.game-stand')).not.toBeNull();
+    expect(el.querySelector('.match .elo')!.textContent).toBe('1800');
+  });
+
   it('anonymisierte Partie: ohne Brett und Mannschaften', async () => {
     api.sharedGame.and.resolveTo({ ...GAME, board: null, home: null, away: null, white: 'Testdorf' });
     const el = await create();

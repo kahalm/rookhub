@@ -1,8 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { importSummary, mineCopyText, isTransientError, loadErrorText, normalizeResult, reasonText, scanAvailability, sheetPgn, sheetPgnFileName, shortDateTime, uploadErrorText, yearOf, presetYear, waitClock } from './club-format';
+import { importSummary, mineCopyText, isTransientError, loadErrorText, normalizeResult, reasonText, scanAvailability, scanTitle, sheetPgn, sheetPgnFileName, shortDateTime, uploadErrorText, yearOf, presetYear, waitClock } from './club-format';
 import { ScoresheetStatus } from './club.models';
 
 describe('club-format', () => {
+  it('scanTitle: vor dem Einlesen „Formular vom …“, fehlender Name „unbekannt“, nie „? – ?“ (d12-l-formular-fragezeichen-platzhalter)', () => {
+    expect(scanTitle({ white: 'Ackermann', black: 'Brunner' })).toBe('Ackermann – Brunner');
+    expect(scanTitle({ white: 'Ackermann', black: null })).toBe('Ackermann – unbekannt');
+    expect(scanTitle({ white: null, black: null, createdAt: '2026-11-30T14:05:00' })).toMatch(/^Formular vom 30\.11\., \d\d:05$/);
+    expect(scanTitle({ white: null, black: null })).toBe('Formular (noch nicht gelesen)');
+  });
+
   it('Zusammenfassung des Imports: übernommen, mit dem Vereinsnamen, schon da, abgelehnt, abgeschnitten', () => {
     expect(importSummary({ added: 3, anonymized: 2, duplicates: 1, truncated: false, ids: [], failed: [{ index: 4, white: null, black: null, reason: 'illegal' }] }, 'Testdorf'))
       .toBe('3 Partien übernommen (2 mit „Testdorf“), 1 schon da, 1 nicht übernommen.');

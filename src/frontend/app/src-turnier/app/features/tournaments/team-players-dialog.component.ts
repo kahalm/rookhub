@@ -65,8 +65,11 @@ import { chessTitle } from './tournament-table.util';
     .full-width { width: 100%; --mat-table-background-color: transparent; }
     .player-link {
       background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer;
-      color: var(--rh-accent); text-decoration: underline;
+      color: var(--rh-accent); text-decoration: none;
     }
+    /* d12-t-mannschaftsfenster-namen-unterstrichen: wie in Startliste und Paarungen (tournament-tables.component.scss) —
+       Akzentfarbe ohne Unterstreichung, unterstrichen erst beim Darüberfahren (DESIGN 8.2). */
+    .player-link:hover { text-decoration: underline; }
     .player-link:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 2px; }
     .live-hint { color: var(--mat-sys-on-surface-variant); }
   `]

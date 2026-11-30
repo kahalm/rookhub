@@ -28,7 +28,7 @@ describe('ClubScoresheetPanelComponent', () => {
     void store.loadStatus();
     flushMicrotasks();
     fixture.detectChanges();
-    expect(el.textContent).toContain('Anthropic (USA)');
+    expect(el.textContent).toContain('Claude (Anthropic, USA)');
     const input = el.querySelector('input[type=file][accept^="image"]') as HTMLInputElement;
     const dt = new DataTransfer();
     dt.items.add(new File(['x'], 'bogen.jpg', { type: 'image/jpeg' }));
@@ -43,6 +43,31 @@ describe('ClubScoresheetPanelComponent', () => {
     fixture.detectChanges();
     expect(input.value).toBe('');
     expect(el.querySelector('.scan-list .scan-clock')).not.toBeNull();             // wird gelesen: Uhr läuft
+    store.dispose();
+    flush();
+  }));
+
+  // UI-Sweep 2026-11-30 (d12-l-formular-intro-zu-lang, -einlesen-gesperrt-ohne-grund, -fragezeichen-platzhalter)
+  it('Einleitung ein Satz + ⓘ, gesperrter Knopf nennt den Grund, ungelesenes Formular ohne „? – ?“', fakeAsync(() => {
+    api.scans.and.resolveTo([{ ref: '9', scan: { id: 9, status: 'pending', notationLanguage: 'de', createdAt: '2026-11-30T14:05:00',
+      rounds: 0, moveCount: 0, uncertainCount: 0, unresolvedCount: 0, white: null, black: null } }] as never);
+    void store.loadStatus();
+    void store.loadScans();
+    flushMicrotasks();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const intro = el.querySelector('p.scan-intro') as HTMLElement;
+    expect(intro.classList).toContain('small');
+    expect(intro.textContent).not.toContain('ein paar Minuten');
+    (intro.querySelector('.chk-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.scan-intro-info')?.textContent).toContain('ein paar Minuten');
+    const btn = el.querySelector('.actions .btn-pri') as HTMLButtonElement;
+    expect(btn.disabled).toBeTrue();
+    expect(el.querySelector('#sc-why')?.textContent).toContain('Erst ein Foto des Formulars wählen.');
+    expect(btn.getAttribute('aria-describedby')).toBe('sc-why');
+    expect(el.querySelector('.scan-list')?.textContent).toContain('Formular vom 30.11.');
+    expect(el.querySelector('.scan-list')?.textContent).not.toContain('? – ?');
     store.dispose();
     flush();
   }));

@@ -209,7 +209,9 @@ describe('SharePageComponent', () => {
     const el = f.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Link ungültig');
     expect(el.querySelector('.gate button')).toBeNull();
-    expect(el.querySelector('.gate a')).toBeNull();          // ohne Anmeldung kein „Zu den Prognosen"
+    // d12-l-link-ungueltig-gast-ohne-weg: ohne Anmeldung kein „Zu den Prognosen", aber der Weg zur Anmeldung
+    expect(el.querySelector('.gate a')?.textContent).toContain('Anmelden');
+    expect(el.querySelector('.gate a')?.getAttribute('href')).toBe('/login');
     expect(api.shareTarget).not.toHaveBeenCalled();
     expect(api.sources).not.toHaveBeenCalled();
   });

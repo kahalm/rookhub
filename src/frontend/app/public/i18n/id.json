@@ -1641,6 +1641,7 @@
       "addLinkHint": "mis. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 atau chess.com/events/…/03/…",
       "addLoad": "Muat",
       "addLoadFailed": "Siaran tidak dapat dimuat.",
+      "addPicked": "✓ {{game}} dipilih",
       "addLimit": "Paling banyak {{max}} papan.",
       "addDone": "Selesai",
       "added": "Papan yang ditambahkan",

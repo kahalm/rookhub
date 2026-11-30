@@ -1641,6 +1641,7 @@
       "addLinkHint": "bijv. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 of chess.com/events/…/03/…",
       "addLoad": "Laden",
       "addLoadFailed": "De uitzending kon niet worden geladen.",
+      "addPicked": "✓ {{game}} geselecteerd",
       "addLimit": "Maximaal {{max}} borden.",
       "addDone": "Klaar",
       "added": "Toegevoegde borden",

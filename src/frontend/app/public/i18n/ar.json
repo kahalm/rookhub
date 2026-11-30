@@ -1641,6 +1641,7 @@
       "addLinkHint": "مثال: lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 أو chess.com/events/…/03/…",
       "addLoad": "تحميل",
       "addLoadFailed": "تعذّر تحميل البث.",
+      "addPicked": "✓ تم اختيار {{game}}",
       "addLimit": "{{max}} رقعة على الأكثر.",
       "addDone": "تم",
       "added": "الرقع المضافة",

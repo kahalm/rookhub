@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { apiErrorText } from '@rh/core/api-error';
 import { ExternalRoundView } from './live-boards.models';
@@ -33,7 +34,7 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
   selector: 'app-live-add-board-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, TranslatePipe],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ 'tournaments.live.addTitle' | translate }}</h2>
     <mat-dialog-content>
@@ -70,8 +71,13 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
                  placeholder="lichess.org/broadcast/… · chess.com/events/…" autocomplete="off" />
           <mat-hint>{{ 'tournaments.live.addLinkHint' | translate }}</mat-hint>
         </mat-form-field>
-        <button mat-stroked-button type="submit" [disabled]="loading() || !link().trim()">{{ 'tournaments.live.addLoad' | translate }}</button>
+        <!-- d12-t-add-dialog-load-feedback-below-fold-en: Ladezustand am Knopf selbst, Ergebnis wird in Sicht geholt -->
+        <button mat-stroked-button type="submit" class="ab-load" [disabled]="loading() || !link().trim()" [attr.aria-busy]="loading()">
+          @if (loading()) { <mat-progress-spinner class="ab-spin" diameter="18" mode="indeterminate" aria-hidden="true" /> }
+          {{ 'tournaments.live.addLoad' | translate }}</button>
       </form>
+      <div #result class="ab-result">
+      @if (picked(); as pg) { <p class="ab-picked" role="status">{{ 'tournaments.live.addPicked' | translate:{ game: pg } }}</p> }
       @if (linkError(); as e) { <p class="ab-error" role="alert">{{ e }}</p> }
       @if (round(); as rv) {
         <p class="ab-round">{{ rv.tourName }} · {{ rv.roundName }}</p>
@@ -93,6 +99,7 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
           }
         </ul>
       }
+      </div>
       @if (ext().length >= maxExt) { <p class="ab-muted">{{ 'tournaments.live.addLimit' | translate:{ max: maxExt } }}</p> }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -119,6 +126,9 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
     .ab-link button { margin-top: 8px; }
     .ab-round { margin: 12px 0 0; font-weight: 500; overflow-wrap: anywhere; }
     .ab-error { margin: 4px 0 0; color: var(--rh-error); font-size: 0.875rem; }
+    .ab-result { scroll-margin-bottom: 8px; }
+    .ab-picked { margin: 4px 0 0; color: var(--rh-success, var(--rh-accent)); font-size: 0.875rem; overflow-wrap: anywhere; }
+    .ab-load .ab-spin { display: inline-block; margin-right: 6px; vertical-align: -4px; }
   `],
 })
 export class LiveAddBoardDialogComponent {
@@ -136,6 +146,9 @@ export class LiveAddBoardDialogComponent {
   readonly linkError = signal<string | null>(null);
   readonly loading = signal(false);
   readonly round = signal<ExternalRoundView | null>(null);
+  /** Partie-Link: die gleich ausgewählte Partie als kurze Bestätigung unter dem Feld („✓ X – Y ausgewählt“). */
+  readonly picked = signal<string | null>(null);
+  private readonly result = viewChild<ElementRef<HTMLElement>>('result');
 
   /** Suche: Spielername (Reihenfolge/Komma egal) oder Begegnung. */
   readonly shownRows = computed(() => {
@@ -164,7 +177,8 @@ export class LiveAddBoardDialogComponent {
   /** Link prüfen (im Browser und im Server), Runde laden; ein Partie-Link wählt seine Partie gleich aus. */
   lookup(): void {
     const url = this.link().trim();
-    if (!parseBroadcastLink(url)) { this.linkError.set(this.translate.instant('apiErrors.live_invalid_url')); return; }
+    this.picked.set(null);
+    if (!parseBroadcastLink(url)) { this.linkError.set(this.translate.instant('apiErrors.live_invalid_url')); this.reveal(); return; }
     this.loading.set(true);
     this.linkError.set(null);
     this.api.external(url).subscribe({
@@ -173,13 +187,22 @@ export class LiveAddBoardDialogComponent {
         this.round.set(v);
         const key = v.gameId ? `${v.roundId}.${v.gameId}` : null;
         if (key && !this.ext().includes(key)) this.toggleExt(key);
+        const g = key ? v.games.find(x => x.id === v.gameId) : null;
+        if (g && this.ext().includes(key!)) this.picked.set(`${g.white} – ${g.black}`);
+        this.reveal();
       },
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         this.round.set(null);
         this.linkError.set(apiErrorText(err, this.translate, 'tournaments.live.addLoadFailed'));
+        this.reveal();
       },
     });
+  }
+
+  /** Ergebnis bzw. Fehler stehen unter dem Linkfeld, oft unterhalb des sichtbaren Dialogteils — nach dem Zeichnen in Sicht holen. */
+  private reveal(): void {
+    setTimeout(() => this.result()?.nativeElement.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }));
   }
 
   done(): void { this.ref.close({ added: this.added(), ext: this.ext() }); }

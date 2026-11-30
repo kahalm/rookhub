@@ -462,7 +462,7 @@ describe('ClubAddPageComponent', () => {
     const el = create(false);
     flushMicrotasks();
     fixture.detectChanges();
-    expect(el.textContent).toContain('Anthropic (USA)');
+    expect(el.textContent).toContain('Claude (Anthropic, USA)');
     expect(el.querySelector('a[href="/privacy"]')).not.toBeNull();
   }));
 
@@ -695,7 +695,7 @@ describe('ClubAddPageComponent', () => {
     flushMicrotasks();
     fixture.detectChanges();
     expect(el.querySelector('.scan-clock')?.textContent).toContain('0:30');
-    expect(el.textContent).toContain('ein paar Minuten');
+    expect(el.querySelector('.scan-intro .chk-btn')).not.toBeNull();          // Dauer steht hinter dem ⓘ (d12-l-formular-intro-zu-lang)
     tick(2000);
     fixture.detectChanges();
     expect(el.querySelector('.scan-clock')?.textContent).toContain('0:32');

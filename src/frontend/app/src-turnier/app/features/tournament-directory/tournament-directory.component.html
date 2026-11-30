@@ -160,12 +160,14 @@
               @if (mapFailed()) {
                 <ng-container *ngTemplateOutlet="loadFailed; context: { $implicit: mapError() }" />
               } @else {
-                <p class="muted count">
-                  {{ 'tournamentDirectory.pins' | translate: { count: pins().length } }}
+                <!-- d12-t-karte-hinweis-punkt-am-zeilenanfang: Trenner per .rh-dots statt „ · “ im Text — sonst begann die
+                     umgebrochene zweite Zeile mit einem verwaisten Punkt (DESIGN 5.13). -->
+                <p class="muted count rh-dots map-count">
+                  <span>{{ 'tournamentDirectory.pins' | translate: { count: pins().length } }}</span>
                   <!-- Die Karte kennt nur verortete Turniere; ohne den Satz lasen sich „40 in der
                        Liste, 0 auf der Karte" wie ein Fehler (Codereview F6-007). -->
-                  <span class="located-only"> · {{ 'tournamentDirectory.pinsLocatedOnly' | translate }}</span>
-                  @if (mapLoading()) { <span> · {{ 'common.loading' | translate }}</span> }
+                  <span class="located-only">{{ 'tournamentDirectory.pinsLocatedOnly' | translate }}</span>
+                  @if (mapLoading()) { <span>{{ 'common.loading' | translate }}</span> }
                 </p>
               }
             }

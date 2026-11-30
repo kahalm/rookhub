@@ -6,7 +6,7 @@ import { AuthService } from '@rh/core/auth.service';
 import { GameReplayComponent } from '@rh/shared/player-card/game-replay.component';
 import { LeagueApiService } from '../../core/league-api.service';
 import { SharedLeagueGame } from '../../core/league.models';
-import { tn } from '../../core/league-format';
+import { leagueWithSeason, tn } from '../../core/league-format';
 
 /** Geteilte Ligapartie (`/partie/:token`) — OHNE Anmeldung, nur lesend und nur diese eine Partie. 404 → „Link ungültig", alles andere „Neu laden". */
 @Component({
@@ -41,10 +41,10 @@ import { tn } from '../../core/league-format';
           <span>{{ g.black ?? '–' }}@if (g.blackElo) { <span class="muted elo">{{ g.blackElo }}</span>}</span>
           <span class="score">{{ g.result }}</span>
         </h2>
-        <p class="when">{{ g.league }}@if (g.season) { {{ g.season }}} · Runde {{ g.round }}@if (g.board) { · Brett {{ g.board }}}</p>
+        <p class="when">{{ leagueWithSeason(g.league, g.season) }} · Runde {{ g.round }}@if (g.board) { · Brett {{ g.board }}}</p>
         @if (g.home && g.away) { <p class="when">{{ tn(g.home) }} – {{ tn(g.away) }}</p> }
         <lh-game-replay [pgn]="g.pgn" />
-        <p class="stand share-stand">Nur zum Ansehen · Link gültig bis {{ until(g.expires) }}</p>
+        <p class="stand share-stand game-stand">Nur zum Ansehen · Link gültig bis {{ until(g.expires) }}</p>
       </article>
     } @else {
       <p class="muted">Lade …</p>
@@ -62,6 +62,7 @@ export class SharedGamePageComponent implements OnInit {
   readonly invalid = signal(false);
   readonly failed = signal(false);
   readonly tn = tn;
+  readonly leagueWithSeason = leagueWithSeason;
 
   ngOnInit(): void { void this.load(); }
 

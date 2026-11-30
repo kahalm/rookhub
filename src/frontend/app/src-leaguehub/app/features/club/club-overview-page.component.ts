@@ -129,7 +129,9 @@ function storedNewestFirst(): boolean {
     .ov-head h1 { margin: 0; }
     .ov-head h1 .muted { font-size: 0.6em; margin-left: 8px; }
     .ov-head .ov-filter:first-of-type { margin-left: auto; }
-    .ov-report { font-size: 15px; display: inline-flex; align-items: center; min-height: 44px; }
+    /* d12-l-uebersicht-saisonbericht-link-blau: die Klasse hebelt die Tinte-Grundregel a:not([class]) aus — Farbe hier setzen */
+    .ov-report { font-size: 15px; display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-underline-offset: 3px;
+      text-decoration-color: color-mix(in srgb, var(--ink) 45%, transparent); }
     .ov-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; }
     .ov-league { margin: 0 0 18px; }
     .ov-league-body { display: grid; gap: 10px; }

@@ -1641,6 +1641,7 @@
       "addLinkHint": "जैसे lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 या chess.com/events/…/03/…",
       "addLoad": "लोड करें",
       "addLoadFailed": "प्रसारण लोड नहीं हो सका।",
+      "addPicked": "✓ {{game}} चुना गया",
       "addLimit": "अधिकतम {{max}} बोर्ड।",
       "addDone": "हो गया",
       "added": "जोड़े गए बोर्ड",

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BatchUploadComponent } from '../../shared/batch-upload.component';
 import { FilePickDirective } from '../../shared/file-pick.directive';
@@ -19,6 +19,8 @@ import { ScoresheetUploadStore } from './scoresheet-upload-store';
 })
 export class ClubScoresheetPanelComponent {
   readonly store = input.required<ScoresheetUploadStore>();
+  /** ⓘ an der Einleitung: Dauer und Prüfung (d12-l-formular-intro-zu-lang). */
+  readonly introInfo = signal(false);
   private readonly photoInput = viewChild<ElementRef<HTMLInputElement>>('photoInput');
 
   upload(): Promise<void> {

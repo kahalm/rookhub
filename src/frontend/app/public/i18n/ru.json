@@ -1641,6 +1641,7 @@
       "addLinkHint": "например, lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 или chess.com/events/…/03/…",
       "addLoad": "Загрузить",
       "addLoadFailed": "Не удалось загрузить трансляцию.",
+      "addPicked": "✓ Выбрано: {{game}}",
       "addLimit": "Не более {{max}} досок.",
       "addDone": "Готово",
       "added": "Добавленные доски",

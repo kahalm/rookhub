@@ -78,6 +78,26 @@ describe('LiveAddBoardDialogComponent', () => {
     expect(close).toHaveBeenCalledWith({ added: [], ext: ['fnmEB1kH.RD8sbYw1'] });
   });
 
+  // UI-Sweep 2026-11-30 (d12-t-add-dialog-load-feedback-below-fold-en): Spinner am Knopf, Ergebnis in Sicht, Bestätigung der Partie
+  it('während des Ladens Spinner am Knopf; danach Ergebnis in Sicht geholt und „✓ Partie ausgewählt“', async () => {
+    await setup({ rows: [], added: [], ext: [] });
+    const c = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    c.link.set('https://lichess.org/broadcast/fide-world-chess-championship-2026/game-3/fnmEB1kH/RD8sbYw1');
+    c.lookup();
+    await fixture.whenStable();
+    expect(el.querySelector('.ab-load mat-progress-spinner')).not.toBeNull();
+    http.expectOne(r => r.url === '/api/live-boards/external').flush(WM);
+    await fixture.whenStable();
+    await new Promise(r => setTimeout(r));
+    expect(el.querySelector('.ab-load mat-progress-spinner')).toBeNull();
+    expect(scroll).toHaveBeenCalled();
+    expect(scroll.calls.mostRecent().object as unknown).toBe(el.querySelector('.ab-result'));
+    expect(c.picked()).toBe('Gukesh D – Carlsen, Magnus');
+    expect(el.querySelector('.ab-picked')).not.toBeNull();
+  });
+
   it('Serverfehler mit Code: übersetzter Text', async () => {
     await setup({ rows: [], added: [], ext: [] });
     const c = fixture.componentInstance;

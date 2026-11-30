@@ -197,6 +197,8 @@ main.wrap.mid > lh-club-add-page { display: block; max-width: 748px; }
 .match { margin: 0 0 2px; font: 700 22px/1.15 var(--cond); }
 .match .vs { color: var(--muted); font-weight: 500; padding: 0 .25em; }
 .match .me { color: var(--muted); font-weight: 500; }
+/* Elo neben dem Namen: Abstand per CSS — Angular entfernt das Leerzeichen im @if-Block (d12-l-partie-link-elo-klebt-am-namen). */
+.match .elo { margin-left: .3em; font-weight: 500; }
 .score { font: 700 26px/1 var(--cond); margin-left: .3em; }
 .note { margin: 8px 0 14px; color: var(--muted); font-size: 15px; max-width: 68ch; }
 
@@ -545,8 +547,15 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .extra-page .seg.page-kind button:disabled { color: var(--muted); cursor: not-allowed; }
 
 /* ── Bereiche (Prognosen / Vereinspartien / Partien hinzufügen) ─────────────────────── */
-.tabs { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 14px; border-bottom: 1px solid var(--line); }
+/* d12-l-nav-umbruch-einzelwort: Reiter brechen in keiner Breite um (acht Admin-Reiter ≈ 815 px, in 748 px stand „Vereine“
+   allein in Zeile 2) — eine Zeile, waagrecht scrollbar mit Maske rechts, wie bisher nur am Handy. */
+.tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0 18px; margin-top: 14px; border-bottom: 1px solid var(--line);
+  padding-right: 28px; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+.tabs::-webkit-scrollbar { display: none; }
 .tabs a {
+  flex: 0 0 auto; white-space: nowrap;
   color: var(--muted); text-decoration: none; font: 600 16px/1 var(--cond);
   padding: 8px 0 10px; border-bottom: 3px solid transparent; margin-bottom: -1px;
 }
@@ -583,11 +592,7 @@ button.pl:hover { text-decoration-color: var(--ink); }
   .top-row { flex-wrap: nowrap; }
   .account .desk { display: none; }
   .account .mob { display: inline-flex; align-items: center; }
-  .tabs { flex-wrap: nowrap; overflow-x: auto; gap: 0 18px; padding-right: 28px; scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tabs a { flex: 0 0 auto; white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
+  .tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
 }
 
 /* ── Vereins-Datenbank ─────────────────────────────────────────────────────────────── */
@@ -750,6 +755,9 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .cta .cta-info { margin: 0 0 10px; font-size: 15px; }
 .cta-actions { flex-wrap: nowrap; }
 .share-stand { display: block; margin-top: -10px; }
+/* Geteilte Partie: die Zeile folgt direkt auf die Knopfleiste von lh-game-replay — kein negativer Abstand, sonst liefen
+   die Brettknöpfe durch „Nur zum Ansehen …" (UI-Sweep 2026-11-30, d12-l-partie-link-steuerung-ueberlappt-hinweis). */
+.share-stand.game-stand { margin: 12px 0 14px; }
 @media (max-width: 640px) {
   .cta .cta-head h2 { font-size: 18px; }
   .share-stand .desk-only { display: none; }

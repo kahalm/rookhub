@@ -141,9 +141,22 @@ export function applyStoredView(
 
   const year = stored['calendarYear'];
   const month = stored['calendarMonth'];
+  // d12-t-kalender-gemerkter-vormonat: der gemerkte Monat gilt nur innerhalb des Zeitraums — sonst öffnete der Kalender Wochen
+  // später im alten Oktober, obwohl die Leiste „Nächste drei Monate“ ab heute zeigte. Untergrenze ist der Monat von „von“
+  // (Vorgabe: heute), ohne „von“ der laufende Monat; Obergrenze der Monat von „bis“. Sonst bleibt der Monat der Komponente.
   if (typeof year === 'number' && typeof month === 'number' && month >= 1 && month <= 12) {
-    host.calendarYear = year;
-    host.calendarMonth = month;
+    const at = year * 12 + month - 1;
+    const now = new Date();
+    const monthOf = (iso: string | null | undefined): number | null => {
+      const m = /^(\d{4})-(\d{2})/.exec(iso ?? '');
+      return m ? +m[1] * 12 + +m[2] - 1 : null;
+    };
+    const lower = monthOf(host.filter.from) ?? now.getFullYear() * 12 + now.getMonth();
+    const upper = monthOf(host.filter.to);
+    if (at >= lower && (upper == null || at <= upper)) {
+      host.calendarYear = year;
+      host.calendarMonth = month;
+    }
   }
   return { placeRestored, storedProfileId, hasStoredProfile };
 }

@@ -1416,6 +1416,7 @@
       "addLinkHint": "pl. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 vagy chess.com/events/…/03/…",
       "addLoad": "Betöltés",
       "addLoadFailed": "A közvetítést nem sikerült betölteni.",
+      "addPicked": "✓ {{game}} kiválasztva",
       "addLimit": "Legfeljebb {{max}} tábla.",
       "addDone": "Kész",
       "added": "Hozzáadott táblák",

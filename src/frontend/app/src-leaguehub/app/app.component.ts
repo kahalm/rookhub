@@ -17,7 +17,8 @@ import { ClubContextService } from './core/club-context.service';
  *  Übertragungen (z1-l-uebertragungen-breite: vierspaltige Tabelle, lange Namen nicht zweizeilig). Auch „Partien hinzufügen"
  *  und „Vereine" (z3-l-reiter-springen): sonst sprangen Wortmarke und Reiter beim Wechsel um ~230 px; das Formular von
  *  „Partien hinzufügen" bleibt per leaguehub.scss linksbündig schmal, die Vereine-Tabelle nutzt die Breite. */
-const MID_PAGES = /^\/(?:verein(?:\/neu)?|vereine|konten|uebertragungen|s\/[^/?#]+)?(?:[?#]|$)/;
+// d12-l-nav-umbruch-einzelwort: auch Übersicht und Saisonbericht (Reiter seit 1.04x) — sonst sprang der Kopf beim Wechsel dorthin.
+const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragungen|bericht|s\/[^/?#]+)?(?:[?#]|$)/;
 
 /**
  * Hülle von LeagueHub: Wortmarke, rechts Anmelden bzw. Name + Abmelden, unten Version und Datenschutz.

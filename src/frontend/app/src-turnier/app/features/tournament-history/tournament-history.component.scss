@@ -19,6 +19,7 @@
 }
 .header h1 { margin: 0; }
 .elo-calc-open { flex: 0 0 auto; }
+.head-actions { display: flex; align-items: center; gap: 0.5rem; }
 
 .header h1 {
   display: flex;
@@ -332,8 +333,11 @@ a.row { text-decoration: none; }
 /* Am Handy (UI-Sweep 2026-10-11, r2-t-history-tabs-mobile): „Spieler verfolgen" in eine eigene Zeile ueber den Reitern.
    In derselben Zeile blieben fuer die Reiter ~170 px — nur „Nur ich" war zu sehen, daneben Blaetterpfeile, und dass es
    einen zweiten Reiter gibt, sah man nicht. */
+/* d12-t-verlauf-mobile-kopfknoepfe-zweizeilig: seit dem Elo-Rechner (1.037.0) standen am Handy zwei Kopfaktionen versetzt auf
+   zwei Zeilen. Jetzt EINE Zeile unter dem Titel: Elo-Rechner links, „Spieler verfolgen“ rechts (der Knopf steht dann in
+   .head-actions, siehe handset() in der Komponente). */
 @media (max-width: 599.98px) {
-  .whose { flex-wrap: wrap; }
-  .track-add { order: -1; margin-left: auto; }
+  .head-actions { width: 100%; justify-content: space-between; }
+  .head-actions .track-add { margin-left: auto; }
   .whose-tabs { flex: 1 1 100%; }
 }

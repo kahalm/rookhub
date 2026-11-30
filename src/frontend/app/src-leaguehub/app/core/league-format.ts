@@ -8,6 +8,14 @@ export const pct = (p: number): string => `${Math.round(p * 100)}\u00a0%`;
 /** chess-results kürzt lange Teamnamen und lässt dabei „/" oder „-" am Ende stehen. */
 export const tn = (s: string | null | undefined): string => String(s ?? '').replace(/[\s/-]+$/, '');
 
+/** Liganame mit Saison — aber nur, wenn der Name sie nicht schon trägt („TMM 1.Klasse 2026/2027" + „2026/27" ergab
+ *  „… 2026/2027 2026/27", UI-Sweep 2026-11-30 d12-l-partie-link-saison-doppelt). */
+export const leagueWithSeason = (name: string | null | undefined, season: string | null | undefined): string => {
+  const n = String(name ?? '').trim();
+  if (!season || /\b\d{4}\/\d{2,4}\b/.test(n) || n.includes(season.slice(0, 4))) return n;
+  return n ? `${n} ${season}` : season;
+};
+
 /** Für Nachrichten: „Spg Fügen-Mayrhofen/Zillertal/" → „Fügen-Mayrhofen/Zillertal". */
 export const shortTeam = (s: string | null | undefined): string => tn(s).replace(/^Spg\.?\s+/i, '');
 

@@ -1713,6 +1713,7 @@
       "addLinkHint": "e.g. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 or chess.com/events/…/03/…",
       "addLoad": "Load",
       "addLoadFailed": "The broadcast could not be loaded.",
+      "addPicked": "✓ {{game}} selected",
       "addLimit": "At most {{max}} boards.",
       "addDone": "Done",
       "added": "Added boards",

@@ -34,8 +34,11 @@ import { AuthService } from '@rh/core/auth.service';
         <p>Dieser Link ist abgelaufen oder wurde widerrufen.</p>
         <!-- 0.846.4: ein Angemeldeter darf die Prognosen ohnehin sehen — wohin der Link zeigte, weiß der Server nach einem
              Widerruf nicht mehr (abgelaufene Links leiten direkt weiter, siehe load()). -->
+        <!-- UI-Sweep 2026-11-30 (d12-l-link-ungueltig-gast-ohne-weg): auch Gäste bekommen einen Weg weiter. -->
         @if (loggedIn) {
           <div class="actions"><a class="btn-sec" routerLink="/">Zu den Prognosen</a></div>
+        } @else {
+          <div class="actions"><a class="btn-sec" routerLink="/login">Anmelden, um Prognosen zu sehen</a></div>
         }
       </section>
     } @else if (loadError(); as e) {

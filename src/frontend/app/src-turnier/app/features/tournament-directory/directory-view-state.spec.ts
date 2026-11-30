@@ -27,8 +27,8 @@ describe('directory-view-state (Golden: zurückgelesen = gemerkt)', () => {
       includeIgnored: true, includeImplausible: true,
     });
     a.placeLabel = '6020 Innsbruck (AT)';
-    a.calendarYear = 2027;
-    a.calendarMonth = 2;
+    a.calendarYear = 2026;
+    a.calendarMonth = 12;
     a.mapColourBy = 'gender';
     a.mapView = { lat: 47.3, lon: 11.4, zoom: 9, centre: '47.27|11.39|50' };
     const stored = JSON.parse(JSON.stringify(snapshotView(a)));
@@ -92,5 +92,33 @@ describe('directory-view-state (Golden: zurückgelesen = gemerkt)', () => {
     applyStoredView(b, { tab: 'list' });
 
     expect([b.filter.lat, b.filter.lon, b.filter.radiusKm, b.filter.speed]).toEqual([47, 11, 50, 'Blitz']);
+  });
+
+  // d12-t-kalender-gemerkter-vormonat: ein gemerkter Monat vor dem Zeitraum (oder dahinter) gilt nicht — der Kalender startet
+  // im laufenden Monat statt im alten Oktober.
+  describe('gemerkter Kalendermonat', () => {
+    beforeEach(() => { jasmine.clock().install(); jasmine.clock().mockDate(new Date(2026, 10, 30, 12)); });
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('Vormonat → bleibt beim laufenden Monat; derselbe oder ein späterer Monat im Zeitraum wird übernommen', () => {
+      const b = host();
+      b.applyRangePreset('quarter');
+      b.calendarYear = 2026; b.calendarMonth = 11;
+      applyStoredView(b, { rangePreset: 'quarter', calendarYear: 2026, calendarMonth: 10 });
+      expect([b.calendarYear, b.calendarMonth]).toEqual([2026, 11]);
+
+      applyStoredView(b, { rangePreset: 'quarter', calendarYear: 2027, calendarMonth: 1 });
+      expect([b.calendarYear, b.calendarMonth]).toEqual([2027, 1]);
+    });
+
+    it('hinter „bis“ → nicht übernommen; ein eigener Zeitraum in der Vergangenheit behält seinen Monat', () => {
+      const b = host();
+      b.calendarYear = 2026; b.calendarMonth = 11;
+      applyStoredView(b, { rangePreset: 'custom', from: '2026-11-01', to: '2026-12-31', calendarYear: 2027, calendarMonth: 3 });
+      expect([b.calendarYear, b.calendarMonth]).toEqual([2026, 11]);
+
+      applyStoredView(b, { rangePreset: 'custom', from: '2026-03-01', to: '2026-05-31', calendarYear: 2026, calendarMonth: 4 });
+      expect([b.calendarYear, b.calendarMonth]).toEqual([2026, 4]);
+    });
   });
 });

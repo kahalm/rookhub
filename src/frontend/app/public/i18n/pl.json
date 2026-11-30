@@ -1641,6 +1641,7 @@
       "addLinkHint": "np. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 lub chess.com/events/…/03/…",
       "addLoad": "Wczytaj",
       "addLoadFailed": "Nie udało się wczytać transmisji.",
+      "addPicked": "✓ Wybrano {{game}}",
       "addLimit": "Najwyżej {{max}} szachownic.",
       "addDone": "Gotowe",
       "added": "Dodane szachownice",

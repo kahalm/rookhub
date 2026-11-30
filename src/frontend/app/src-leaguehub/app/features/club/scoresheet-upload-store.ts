@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { ClubClient } from '../../core/club-api.service';
 import { OpenScan, ScanRef, ScoresheetStatus } from '../../core/club.models';
-import { loadErrorText, scanAvailability, scanStateText, shortDateTime, uploadErrorText, waitClock } from '../../core/club-format';
+import { loadErrorText, scanAvailability, scanLabel, scanStateText, scanTitle, shortDateTime, uploadErrorText, waitClock } from '../../core/club-format';
 import { SecondsTicker, readingSeconds } from '@rh/features/games/scoresheet-timing';
 import { anonKeys, rememberAnonKey } from './club-anon-keys';
 
@@ -32,6 +32,8 @@ export class ScoresheetUploadStore {
   readonly isManager: boolean;
   readonly stateText = scanStateText;
   readonly when = shortDateTime;
+  readonly title = scanTitle;
+  readonly label = scanLabel;
 
   readonly status = signal<ScoresheetStatus | null>(null);
   /** Der Status-Abruf (geht Einlesen gerade?) kam nicht — eigener Text, kein Upload-Fehler. */
@@ -89,7 +91,7 @@ export class ScoresheetUploadStore {
   }
 
   async discardOther(o: OpenScan): Promise<void> {
-    if (!(await this.deps.confirm(`Formular ${o.scan.white || '?'} – ${o.scan.black || '?'} verwerfen? Foto und Lesung werden gelöscht.`))) return;
+    if (!(await this.deps.confirm(`${scanLabel(o.scan)} verwerfen? Foto und Lesung werden gelöscht.`))) return;
     try {
       await this.client.discard(String(o.scan.id));
       this.openScans.update(list => list.filter(x => x.scan.id !== o.scan.id));
@@ -268,7 +270,7 @@ export class ScoresheetUploadStore {
   async discard(sc: ScanRef): Promise<void> {
     // Ein gelesenes Formular kostet Arbeit — erst nachfragen; ein gescheitertes geht ohne Frage
     if (sc.scan.status === 'done'
-      && !(await this.deps.confirm(`Formular ${sc.scan.white || '?'} – ${sc.scan.black || '?'} verwerfen? Foto und Lesung werden gelöscht.`))) return;
+      && !(await this.deps.confirm(`${scanLabel(sc.scan)} verwerfen? Foto und Lesung werden gelöscht.`))) return;
     try {
       await this.client.discard(sc.ref);
       if (this.share) rememberAnonKey(this.share, sc.ref, false);

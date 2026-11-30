@@ -1641,6 +1641,7 @@
       "addLinkHint": "vd. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 hoặc chess.com/events/…/03/…",
       "addLoad": "Tải",
       "addLoadFailed": "Không tải được buổi phát sóng.",
+      "addPicked": "✓ Đã chọn {{game}}",
       "addLimit": "Tối đa {{max}} bàn.",
       "addDone": "Xong",
       "added": "Bàn cờ đã thêm",

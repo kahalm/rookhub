@@ -1641,6 +1641,7 @@
       "addLinkHint": "ör. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 veya chess.com/events/…/03/…",
       "addLoad": "Yükle",
       "addLoadFailed": "Yayın yüklenemedi.",
+      "addPicked": "✓ {{game}} seçildi",
       "addLimit": "En fazla {{max}} tahta.",
       "addDone": "Tamam",
       "added": "Eklenen tahtalar",

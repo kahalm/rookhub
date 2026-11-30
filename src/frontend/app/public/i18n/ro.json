@@ -1641,6 +1641,7 @@
       "addLinkHint": "de ex. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 sau chess.com/events/…/03/…",
       "addLoad": "Încarcă",
       "addLoadFailed": "Transmisia nu a putut fi încărcată.",
+      "addPicked": "✓ {{game}} selectată",
       "addLimit": "Cel mult {{max}} table.",
       "addDone": "Gata",
       "added": "Table adăugate",

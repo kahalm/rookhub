@@ -1641,6 +1641,7 @@
       "addLinkHint": "p. ex. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 ou chess.com/events/…/03/…",
       "addLoad": "Charger",
       "addLoadFailed": "Impossible de charger la retransmission.",
+      "addPicked": "✓ {{game}} sélectionnée",
       "addLimit": "{{max}} échiquiers au maximum.",
       "addDone": "Terminé",
       "added": "Échiquiers ajoutés",

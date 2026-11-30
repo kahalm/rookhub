@@ -1641,6 +1641,7 @@
       "addLinkHint": "مثلاً lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 یا chess.com/events/…/03/…",
       "addLoad": "بارگذاری",
       "addLoadFailed": "پخش بارگذاری نشد.",
+      "addPicked": "✓ {{game}} انتخاب شد",
       "addLimit": "حداکثر {{max}} صفحه.",
       "addDone": "تمام",
       "added": "صفحه‌های افزوده",

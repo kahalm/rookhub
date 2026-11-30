@@ -224,3 +224,16 @@ export function waitClock(seconds: number): string {
   }
   return h ? `${h}:${two(m)}:${two(sec)}` : `${m}:${two(sec)}`;
 }
+
+/** Titel eines Formulars in Listen und Rückfragen — vor dem Einlesen gibt es noch keine Namen; statt „? – ?“ (Platzhalter)
+ *  „Formular vom 30.11., 14:05“, fehlt nur ein Name, „unbekannt“ (UI-Sweep 2026-11-30, d12-l-formular-fragezeichen-platzhalter). */
+export function scanTitle(s: { white?: string | null; black?: string | null; createdAt?: string | null }): string {
+  if (s.white || s.black) return `${s.white || 'unbekannt'} – ${s.black || 'unbekannt'}`;
+  const at = shortDateTime(s.createdAt);
+  return at ? `Formular vom ${at}` : 'Formular (noch nicht gelesen)';
+}
+
+/** Für Rückfragen und Vorleser: „Formular A – B“ bzw. ohne Namen „Formular vom …“ (nie „Formular Formular …“). */
+export function scanLabel(s: { white?: string | null; black?: string | null; createdAt?: string | null }): string {
+  return s.white || s.black ? `Formular ${scanTitle(s)}` : scanTitle(s);
+}

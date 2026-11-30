@@ -124,7 +124,11 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
                 {{ showLineups() ? 'Aufstellungen ausblenden' : 'Alle Aufstellungen der Runde ' + round() }}
               </button>
               <!-- Saisonbericht der Liga (1.048.0) — die Seite wählt die eigene Mannschaft selbst -->
-              <a class="btn-link report-link" routerLink="/bericht" [queryParams]="{ liga: tnr() }">Saisonbericht</a>
+              <!-- d12-l-prognose-links-gedraengt: eigenes Symbol + Abstand (gap), sonst las sich „… Runde 1Saisonbericht“ als ein Link -->
+              <a class="btn-link report-link" routerLink="/bericht" [queryParams]="{ liga: tnr() }">
+                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linejoin="round" stroke-linecap="round" d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg>
+                Saisonbericht</a>
             </div>
           }
           <span class="update-msg" [class.err]="updateErr()" role="status" aria-live="polite">{{ updateMsg() }}</span>
@@ -177,7 +181,7 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
     }
   `,
   styles: [`
-    .lineups-toggle { margin-left: auto; }
+    .lineups-toggle { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
     .lineups-toggle .btn-link { display: inline-flex; align-items: center; gap: 6px; }
   `],
 })

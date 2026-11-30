@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '@rh/core/auth.service';
@@ -9,7 +10,7 @@ import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.compone
 import { localizeSanText } from '@rh/shared/chess/keyboard-move.util';
 import { firstValueFrom } from 'rxjs';
 import { AccessGateComponent } from '../../shared/access-gate.component';
-import { tn } from '../../core/league-format';
+import { pct, tn } from '../../core/league-format';
 import { ReportTaskComponent } from './report-task.component';
 import { ReportTextComponent } from './report-text.component';
 import {
@@ -38,7 +39,7 @@ const KIND_PUBLIC: Record<string, string> = {
   selector: 'lh-season-report-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AccessGateComponent, ChessBoardComponent, ReportTaskComponent, ReportTextComponent],
+  imports: [AccessGateComponent, ChessBoardComponent, NgTemplateOutlet, ReportTaskComponent, ReportTextComponent],
   template: `
     @if (!allowed) {
       <lh-access-gate text="Den Saisonbericht sehen Admins und die Vereinsgruppen der teilnehmenden Vereine." />
@@ -85,10 +86,15 @@ const KIND_PUBLIC: Record<string, string> = {
       } @else if (report(); as r) {
         <p class="sr-sub">{{ tn(r.team) }} · {{ r.league }} {{ r.season }} · nach Runde {{ r.played }} von {{ r.rounds }}
           @if (edition() === 'public') { <span class="muted">· öffentliche Fassung (Entwurf, nur für Vereinsmitglieder sichtbar)</span> }</p>
+        <!-- UI-Sweep 2026-11-30 (d12-l-bericht-zu-lang-en): 16 Bildschirme ohne Gliederung — Sprungleiste zu jedem Abschnitt
+             (Knöpfe statt href="#…": das würde gegen die base-URL zur Startseite navigieren). -->
+        <nav class="sr-jump" aria-label="Zum Abschnitt springen">
+          @for (j of jumps(); track j.id) { <button type="button" class="sr-chip" (click)="jump(j.id)">{{ j.label }}</button> }
+        </nav>
         @if (doc()?.intro; as t) { <section class="panel"><lh-report-text [markdown]="t" /></section> }
 
         <!-- Tabelle -->
-        <section class="panel">
+        <section class="panel" id="sr-tabelle">
           <h2>Tabelle nach Runde {{ r.played }}</h2>
           <div class="sr-scroll">
             <table class="rtable sr-table">
@@ -110,7 +116,7 @@ const KIND_PUBLIC: Record<string, string> = {
         </section>
 
         <!-- Runden und Partien -->
-        <section class="panel">
+        <section class="panel" id="sr-partien">
           <h2>Runden und Partien</h2>
           <p class="muted small">{{ summaryCount(r) }}</p>
           @for (m of r.matches; track m.round) {
@@ -124,7 +130,7 @@ const KIND_PUBLIC: Record<string, string> = {
                     <li class="sr-board">
                       <span class="sr-no" [attr.aria-label]="'Brett ' + b.number">{{ b.number }}</span>
                       <span class="sq" [class.w]="b.ownWhite" [class.s]="!b.ownWhite" role="img" [attr.aria-label]="b.ownWhite ? 'mit Weiß' : 'mit Schwarz'"></span>
-                      <span class="sr-names">{{ b.ownPlayer ?? 'nicht besetzt' }} <span class="muted">–</span> {{ b.oppPlayer ?? 'nicht besetzt' }}@if (b.oppElo) { <span class="muted small">{{ b.oppElo }}</span>}</span>
+                      <span class="sr-names">{{ b.ownPlayer ?? 'nicht besetzt' }} <span class="muted">–</span> {{ b.oppPlayer ?? 'nicht besetzt' }}@if (b.oppElo) { <span class="muted small sr-elo">{{ b.oppElo }}</span>}</span>
                       <span class="sr-res">{{ res(b) }}</span>
                       <span class="sr-links">
                         @if (b.clubGameId && b.pgn && rookHub) {
@@ -148,7 +154,7 @@ const KIND_PUBLIC: Record<string, string> = {
         </section>
 
         <!-- Spieler -->
-        <section class="panel">
+        <section class="panel" id="sr-bilanz">
           <h2>Bilanz je Spieler</h2>
           <div class="sr-scroll">
             <table class="rtable">
@@ -158,7 +164,7 @@ const KIND_PUBLIC: Record<string, string> = {
               <tbody>
                 @for (pl of r.players; track pl.key) {
                   <tr>
-                    <td>{{ pl.name }}@if (pl.elo) { <span class="muted small">{{ pl.elo }}</span>}</td>
+                    <td>{{ pl.name }}@if (pl.elo) { <span class="muted small sr-elo">{{ pl.elo }}</span>}</td>
                     <td class="num b">{{ p(pl.points) }}/{{ pl.games }}</td>
                     <td class="num hide-s">{{ pl.boards.join(', ') }}</td>
                     <td class="num">{{ pl.avgOpp ?? '–' }}</td>
@@ -185,7 +191,7 @@ const KIND_PUBLIC: Record<string, string> = {
 
         <!-- Schlüsselmomente -->
         @if (moments().length) {
-          <section class="panel">
+          <section class="panel" id="sr-momente">
             <h2>Schlüsselmomente</h2>
             <div class="sr-moments">
               @for (mo of moments(); track mo.key) {
@@ -209,7 +215,7 @@ const KIND_PUBLIC: Record<string, string> = {
 
         <!-- Eröffnungen -->
         @if (r.openings.length) {
-          <section class="panel">
+          <section class="panel" id="sr-eroeffnungen">
             <h2>Eröffnungen</h2>
             @for (side of [true, false]; track side) {
               @let list = openingsOf(side);
@@ -241,7 +247,7 @@ const KIND_PUBLIC: Record<string, string> = {
 
         <!-- Aufgaben (nur intern) -->
         @if (internal() && r.tasks.length) {
-          <section class="panel">
+          <section class="panel" id="sr-aufgaben">
             <h2>Trainingsaufgaben aus den eigenen Partien</h2>
             <p class="muted small">Stellung vor dem eigenen Fehler — du bist am Zug, finde den besseren Zug.</p>
             @for (pt of r.tasks; track pt.playerKey) {
@@ -258,37 +264,50 @@ const KIND_PUBLIC: Record<string, string> = {
         }
 
         <!-- Ausblick -->
+        <!-- d12-l-bericht-zu-lang-en: jede Runde zuklappbar, nur die nächste offen; Eröffnungen nur beim wahrscheinlichsten
+             Kandidaten offen, beim zweiten hinter einem Aufklapper. -->
         @if (r.outlook.length) {
-          <section class="panel">
+          <section class="panel" id="sr-ausblick">
             <h2>Ausblick</h2>
             @if (doc()?.outlook; as t) { <lh-report-text [markdown]="t" /> }
-            @for (f of r.outlook; track f.round) {
-              <article class="sr-outlook">
-                <h3>Runde {{ f.round }}@if (f.date) {<span class="muted"> · {{ date(f.date) }}</span>}
+            @for (f of r.outlook; track f.round; let first = $first) {
+              <details class="sr-outlook" [open]="first">
+                <summary><h3>Runde {{ f.round }}@if (f.date) {<span class="muted"> · {{ date(f.date) }}</span>}
                   <span class="sr-vs">{{ f.home ? 'gegen' : 'bei' }} {{ tn(f.opponent) }}</span>
-                  @if (f.oppRank) { <span class="muted small">Platz {{ f.oppRank }}, {{ f.oppMatchPoints }} MP</span> }</h3>
+                  @if (f.oppRank) { <span class="muted small">Platz {{ f.oppRank }}, {{ f.oppMatchPoints }} MP</span> }</h3></summary>
                 @if (internal() && f.boards.length) {
                   <ol class="sr-fboards">
                     @for (b of f.boards; track b.board) {
                       <li>
                         <span class="sr-no">{{ b.board }}</span>
                         <span class="muted small">{{ b.oppWhite ? 'Gegner Weiß' : 'Gegner Schwarz' }}</span>
-                        @for (c of b.candidates; track c.name) {
+                        @for (c of b.candidates; track c.name; let top = $first) {
                           <div class="sr-cand">
-                            <span class="b">{{ c.name }}</span>@if (c.elo) { <span class="muted small">{{ c.elo }}</span>} <span class="muted small">{{ pct(c.probability) }}</span>
-                            @for (l of c.lines; track l.moves) { <div class="small">{{ de(l.moves) }} <span class="muted">({{ l.games }}×, {{ l.score }} %)</span></div> }
-                            @for (l of c.vsE4; track l.moves) { <div class="small">{{ de(l.moves) }} <span class="muted">({{ l.games }}×, {{ l.score }} %)</span></div> }
-                            @for (l of c.vsD4; track l.moves) { <div class="small">{{ de(l.moves) }} <span class="muted">({{ l.games }}×, {{ l.score }} %)</span></div> }
+                            <span class="b">{{ c.name }}</span><span class="muted small sr-elo">{{ candMeta(c) }}</span>
+                            @if (lineCount(c)) {
+                              @if (top) {
+                                <ng-container *ngTemplateOutlet="candLines; context: { $implicit: c }" />
+                              } @else {
+                                <details class="sr-more"><summary class="small">Eröffnungen ({{ lineCount(c) }})</summary>
+                                  <ng-container *ngTemplateOutlet="candLines; context: { $implicit: c }" />
+                                </details>
+                              }
+                            }
                           </div>
                         } @empty { <span class="muted small">keine Prognose</span> }
                       </li>
                     }
                   </ol>
                 }
-              </article>
+              </details>
             }
           </section>
         }
+        <ng-template #candLines let-c>
+          @for (l of c.lines; track l.moves) { <div class="small">{{ de(l.moves) }} <span class="muted">({{ l.games }}×, {{ l.score }} %)</span></div> }
+          @for (l of c.vsE4; track l.moves) { <div class="small">{{ de(l.moves) }} <span class="muted">({{ l.games }}×, {{ l.score }} %)</span></div> }
+          @for (l of c.vsD4; track l.moves) { <div class="small">{{ de(l.moves) }} <span class="muted">({{ l.games }}×, {{ l.score }} %)</span></div> }
+        </ng-template>
 
         @if (doc()?.closing; as t) { <section class="panel"><lh-report-text [markdown]="t" /></section> }
 
@@ -322,6 +341,14 @@ const KIND_PUBLIC: Record<string, string> = {
     .sr-pick { grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); margin: 0; flex: 1 1 420px; min-width: 0; }
     .sr-edition button { min-height: 44px; padding: 0 14px; }
     .sr-sub { margin: 0 0 12px; }
+    /* d12-l-bericht-zu-lang-en: Sprungleiste wie lh-round-lineups (.lu-jump) */
+    .sr-jump { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .sr-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; min-height: 36px;
+      padding: 4px 12px; font: 500 14px/1.2 var(--body); cursor: pointer; }
+    .sr-chip:hover { background: var(--paper); }
+    section.panel[id] { scroll-margin-top: 12px; }
+    /* Elo/Prozent neben dem Namen: Abstand per CSS — Angular entfernt das Leerzeichen im @if-Block (d12-l-bericht-elo-klebt-am-namen). */
+    .sr-elo { margin-left: .35em; white-space: nowrap; }
     .sr-scroll { overflow-x: auto; }
     .sr-table tr.own td { font-weight: 700; }
     .b { font-weight: 700; }
@@ -356,6 +383,11 @@ const KIND_PUBLIC: Record<string, string> = {
     .sr-tasks h3 { margin: 0; font: 600 17px/1.25 var(--cond); }
     .sr-task-list { display: grid; gap: 10px; margin: 10px 0; }
     .sr-outlook { border-top: 1px solid var(--line); padding: 8px 0; }
+    .sr-outlook > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+    .sr-outlook > summary::-webkit-details-marker, .sr-more > summary::-webkit-details-marker { display: none; }
+    .sr-outlook > summary::before, .sr-more > summary::before { content: '▸'; color: var(--red); margin-right: 8px; transition: transform .15s; }
+    .sr-outlook[open] > summary::before, .sr-more[open] > summary::before { transform: rotate(90deg); }
+    .sr-more > summary { list-style: none; cursor: pointer; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
     .sr-fboards li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr); gap: 2px 8px; padding: 4px 0; }
     .sr-fboards li > .muted { grid-column: 2; }
     .sr-cand { grid-column: 2; overflow-wrap: anywhere; }
@@ -365,6 +397,8 @@ const KIND_PUBLIC: Record<string, string> = {
       .hide-s { display: none; }
       .sr-moment { grid-template-columns: minmax(0, 1fr); }
       .sr-pick { flex-basis: 100%; }
+      /* d12-l-bericht-auswahl-abgeschnitten-en: der Liganame braucht die ganze Zeile, „Mannschaft“ und „Stand nach“ teilen die nächste */
+      .sr-pick > label:first-child { grid-column: 1 / -1; }
     }
   `],
 })
@@ -380,6 +414,7 @@ export class SeasonReportPageComponent implements OnInit {
   readonly rookHub = rookHubUrlForLeagueHub();
   readonly tn = tn;
   readonly p = pts;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly options = signal<ReportOptions | null>(null);
   readonly report = signal<SeasonReport | null>(null);
@@ -472,7 +507,32 @@ export class SeasonReportPageComponent implements OnInit {
   worseAfter(g: OpeningGame): boolean {
     return g.evalMate != null ? parseInt(g.evalMate, 10) < 0 : (g.evalCp ?? 0) <= -50;
   }
-  pct(p: number): string { return `${Math.round(p * 100)} %`; }
+  pct(p: number): string { return pct(p); }
+  /** „2102 · 82 %“ — mit geschützten Leerzeichen, ohne Elo nur der Prozentwert (d12-l-bericht-ausblick-elo-prozent-verschmolzen). */
+  candMeta(c: { elo?: number | null; probability: number }): string {
+    return c.elo ? `${c.elo}\u00a0·\u00a0${pct(c.probability)}` : pct(c.probability);
+  }
+  lineCount(c: { lines?: unknown[] | null; vsE4?: unknown[] | null; vsD4?: unknown[] | null }): number {
+    return (c.lines?.length ?? 0) + (c.vsE4?.length ?? 0) + (c.vsD4?.length ?? 0);
+  }
+  /** Sprungleiste: nur Abschnitte, die gerade dastehen. */
+  readonly jumps = computed(() => {
+    const r = this.report();
+    if (!r) return [];
+    const all: { id: string; label: string; on: boolean }[] = [
+      { id: 'sr-tabelle', label: 'Tabelle', on: true },
+      { id: 'sr-partien', label: 'Runden und Partien', on: true },
+      { id: 'sr-bilanz', label: 'Bilanz', on: true },
+      { id: 'sr-momente', label: 'Schlüsselmomente', on: this.moments().length > 0 },
+      { id: 'sr-eroeffnungen', label: 'Eröffnungen', on: r.openings.length > 0 },
+      { id: 'sr-aufgaben', label: 'Trainingsaufgaben', on: this.internal() && r.tasks.length > 0 },
+      { id: 'sr-ausblick', label: 'Ausblick', on: r.outlook.length > 0 },
+    ];
+    return all.filter(j => j.on);
+  });
+  jump(id: string): void {
+    this.host.nativeElement.querySelector(`#${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   signed(v: number | null): string { return v == null ? '–' : `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(1).replace('.', ',')}`; }
   ownResultText(s: number | null): string { return ownResult(s); }
   res(b: ReportBoard): string { return b.forfeit && b.ownScore != null ? `${pts(b.ownScore)} kampflos` : b.ownScore == null ? '–' : `${pts(b.ownScore)}`; }

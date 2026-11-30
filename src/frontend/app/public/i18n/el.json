@@ -1641,6 +1641,7 @@
       "addLinkHint": "π.χ. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 ή chess.com/events/…/03/…",
       "addLoad": "Φόρτωση",
       "addLoadFailed": "Η μετάδοση δεν φορτώθηκε.",
+      "addPicked": "✓ Επιλέχθηκε: {{game}}",
       "addLimit": "Το πολύ {{max}} σκακιέρες.",
       "addDone": "Τέλος",
       "added": "Προστιθέμενες σκακιέρες",

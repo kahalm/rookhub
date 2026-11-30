@@ -1495,7 +1495,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (`mat-button`, `open_in_new` hinten, neuer Tab) nur mit bekannter FIDE-Kennung; je Zeile als Nebenziel (5.3) ein
   `mat-icon-button` `open_in_new` RECHTS neben dem Zeilenknopf (Geschwister in `.row-line`, Trennlinie an der ganzen
   Zeile, 44 × 44 px auch am Handy) auf die chess-results-Spielerkarte mit Elo-Berechnung, ohne Startnummer auf die
-  Turnierseite. Im Seitenkopf rechts `mat-stroked-button` „Elo-Rechner“ (`calculate`) → Dialog 760 px: je Spieler
+  Turnierseite. Im Seitenkopf rechts `mat-stroked-button` „Elo-Rechner“ (`calculate`) in `.head-actions`; am Handy
+  (< 600 px) steht „Spieler verfolgen“ in derselben Leiste (Elo-Rechner links, Verfolgen rechts, EINE Zeile unter dem
+  Titel), darüber neben den Reitern (d12-t-verlauf-mobile-kopfknoepfe-zweizeilig). Der Elo-Rechner öffnet einen Dialog 760 px: je Spieler
   Umschalter „Spieler wählen / Selbst eintragen“, vier Outline-Felder (Elo FIDE, K FIDE, Elo national, K national) im
   2er-Raster, Ergebnis als Tabelle Sieg/Remis/Niederlage × (A FIDE, A national, B FIDE, B national) im eigenen
   Scrollkasten, Plus in Primär-, Minus in Fehlerfarbe, fehlende Wertung „–“.
@@ -1648,8 +1650,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | `--focus` | #1c5fd4 | #7aa7ff | Fokusrahmen |
 
 - Kopf: Wortmarke `.brand` (40 px `--cond`), Untertitel neutral (r2-l-subtitle); Reiter `.tabs` mit Unterstrich
-  (aktiv `border-bottom: var(--ink)`), am Handy waagrecht scrollend, aktiver Reiter sichtbar, ein Konto-Knopf mit
-  Menü (l-nav-mobile).
+  (aktiv `border-bottom: var(--ink)`), **brechen in keiner Breite um** — eine Zeile, waagrecht scrollend mit Maske rechts
+  (seit d12 auch über 640 px; acht Admin-Reiter brauchen ≈ 815 px), aktiver Reiter sichtbar; am Handy je 44 px hoch, ein
+  Konto-Knopf mit Menü (l-nav-mobile, d12-l-nav-umbruch-einzelwort). Alle Reiter-Seiten (auch Übersicht, Saisonbericht) in
+  derselben Breite (`.wrap.mid`).
+- Elo neben einem Namen: Abstand per CSS (`margin-left: .3em` an der Elo-Klasse), nie per Leerzeichen vor einem `@if` —
+  Angular entfernt es („Chiara2071“, d12-l-bericht-elo-klebt-am-namen).
 - Flächen `.panel`, `.gate`, `.empty`, `.fixture`: `var(--surface)`, 1 px `--line`, Radius 10. Aufforderung
   `.cta`: roter Balken links.
 - Tabellen `.rtable`, `.src-tbl`, `.pairings`: Kopf in `--cond`, klein, `--muted` (teils Versalien); Vereinspartien
@@ -1842,6 +1848,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.072.3 · LeagueHub + Turnierseite | Runde d12 (Gruppe A): LeagueHub-Reiter brechen nie um, Übersicht/Saisonbericht in `.wrap.mid`; Elo-Abstand per CSS; Saisonbericht mit Sprungleiste, Ausblick je Runde zuklappbar (nur nächste offen), zweiter Kandidat mit Eröffnungen hinter Aufklapper, Handy-Auswahl Liga in eigener Zeile; Partieformular-Einleitung ein Satz + ⓘ, gesperrtes „Formular einlesen“ nennt den Grund, kein „? – ?“; Turnier: Verein am Tablet im Rest der Zeile, Kalender öffnet nie vor dem Zeitraum, Spielernamen im Mannschaftsfenster erst bei Hover unterstrichen, Kartenzählzeile mit `.rh-dots`, „Brett hinzufügen“ mit Spinner + Ergebnis in Sicht, Verlauf-Kopfaktionen am Handy in einer Zeile (8.2/8.4) | Nachprüfung d12 (Dev 1.058.1) | d12-l-*, d12-t-* |
 | 2026-11-30 | 1.073.0 · RookHub (d12, Gruppe C) | Blätternde Reiterleisten rücken den aktiven Reiter nach dem Wachsen der Beschriftungen wieder ganz ein (`shared/tabs/scroll-active-tab.ts`, Admin); Zeitraum „Gesamt“ nennt den tatsächlichen Zeitraum statt das Wort des Umschalters; Zustandsmeldung „… noch auf Gewinn“ ohne Listennummer; Zugliste unter einem nur teilweise erzählenden „## Die Partie“ ohne eigene Überschrift; Admin-Erklärungen ohne Tabellennamen, ein Begriff je Sache (6); breite Admin-/Verlaufstabellen mit `min-width` bzw. Handy-Kartenliste (5.3) | Bestätigte Befunde der Design-Runde d12 | d12-rk-admin-*, d12-rk-ziele-*, d12-rk-zusammenfassung-*, d12-rk-admin-puzzles-jargon-text, d12-rk-friends-tab-duelle-vs-challenges u. a. |
 | 2026-11-30 | 1.072.1 · RookHub | Runde d12 Gruppe B: EIN Zustand für ungültige Teilen-Links `app-share-unavailable` (5.10); 403/404 = Sperrkarte ohne „Erneut versuchen“ (5.11); gleichartige Übersichten mit gemeinsamem Kopf/Raster/Kartentitel `src/_overview.scss`, Offline als Kartensymbol (8.1); `rh-scroll-hint-x` für breite Tabellen (4.x); E-Ink: gesperrte Knöpfe #333 + gestrichelt, Schach als Doppelrahmen, Changelog-Overlay wie Dialog (3.6); niedrige Fenster: Zusammenfassungs-Status nur Symbol + Uhr (4.6) | Sackgassen bei ungültigen Links, „HTTP 403“ mit Wiederholen, Kurse/Repertoires je eigener Kopf und Raster, dunkler Changelog im hellen Design/E-Ink | UI-Sweep d12 (d12-rk-*) |
 | 2026-11-30 | 1.069.0 · alle Oberflächen | „Update wird eingespielt“ erst, wenn `/assets/version.json` antwortet; Host weg → sofort „Server nicht erreichbar“ (RookHub) bzw. normaler Ladefehler; Wartezeit 2 statt 5 min, danach „nicht erreichbar“ (5.10) | Bei echtem Ausfall (VPN/DNS) stand bis zu 5 min fälschlich die Update-Meldung | Nutzerwunsch 30.11. |

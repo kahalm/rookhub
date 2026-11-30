@@ -1,9 +1,15 @@
 <section class="panel">
   @if (store().status(); as s) {
-    <!-- Anbieter und Übermittlung nennen: das Foto (Namen, Unterschriften) geht an Anthropic in den USA (A6-008). -->
-    <p class="muted">{{ store().availability()!.text }} Das Foto liest Claude, ein KI-Modell von Anthropic (USA) — dafür wird
-      es dorthin übertragen (<a routerLink="/privacy">Datenschutz</a>). Das dauert meist ein paar
-      Minuten; danach prüfst du die Züge und Namen selbst, bevor etwas gespeichert wird.</p>
+    <!-- Anbieter und Übermittlung nennen: das Foto (Namen, Unterschriften) geht an Anthropic in den USA (A6-008).
+         UI-Sweep 2026-11-30 (d12-l-formular-intro-zu-lang): EIN Satz in Hinweisgröße, Dauer und Prüfung hinter dem ⓘ. -->
+    <p class="small muted info-inline scan-intro">{{ store().availability()!.text }} Claude (Anthropic, USA) liest das Foto —
+      <span class="info-tail"><a routerLink="/privacy">Datenschutz</a>.
+      <button type="button" class="chk-btn" [attr.aria-expanded]="introInfo()" aria-label="Wie das Einlesen abläuft"
+              title="Wie das Einlesen abläuft" (click)="introInfo.set(!introInfo())">i</button></span></p>
+    @if (introInfo()) {
+      <div class="info-panel scan-intro-info"><p class="note">Das Foto wird dafür an Anthropic in den USA übertragen. Das Einlesen
+        dauert meist ein paar Minuten; danach prüfst du die Züge und Namen selbst, bevor etwas gespeichert wird.</p></div>
+    }
     @if (store().availability()!.ok) {
       <label class="field">Foto des Formulars{{ store().extraPhotos().length ? ' (Seite 1)' : '' }}
         <input #photoInput type="file" lhFilePick accept="image/*" capture="environment" (change)="store().pickPhoto($event)" />
@@ -73,8 +79,13 @@
         </label>
       </div>
       <div class="actions">
-        <button type="button" class="btn-pri" [disabled]="store().uploading() || !store().photo()" (click)="upload()">
+        <button type="button" class="btn-pri" [disabled]="store().uploading() || !store().photo()" (click)="upload()"
+                [attr.aria-describedby]="!store().photo() && !store().uploading() ? 'sc-why' : null">
           {{ store().uploading() ? 'Lade hoch …' : 'Formular einlesen' }}</button>
+        <!-- d12-l-formular-einlesen-gesperrt-ohne-grund: gesperrt nennt den Grund (wie „Partien prüfen“ im PGN-Reiter) -->
+        @if (!store().photo() && !store().uploading()) {
+          <span class="muted small pick-reason" id="sc-why">Erst ein Foto des Formulars wählen.</span>
+        }
       </div>
     }
   } @else if (store().statusError(); as e) {
@@ -91,14 +102,14 @@
     <ul class="scan-list">
       @for (sc of store().scans(); track sc.ref) {
         <li>
-          <span>{{ sc.scan.white || '?' }} – {{ sc.scan.black || '?' }}</span>
+          <span>{{ store().title(sc.scan) }}</span>
           <span class="muted">{{ store().stateText(sc.scan) }}@if (store().isOpen(sc.scan)) {
             <span class="scan-clock" [attr.aria-label]="'läuft seit ' + store().clockOf(sc.scan)"> · {{ store().clockOf(sc.scan) }}</span> }</span>
           @if (sc.scan.status === 'done') { <a class="btn-sec" [routerLink]="store().scanLink(sc)">Prüfen und übernehmen</a> }
           <!-- 0.659.2: auch ein fertig gelesenes Formular lässt sich verwerfen (mit Rückfrage), nicht nur ein gescheitertes -->
           @if (sc.scan.status === 'done' || sc.scan.status === 'failed') {
             <button type="button" class="btn-link" (click)="store().discard(sc)"
-                    [attr.aria-label]="'Formular ' + (sc.scan.white || '?') + ' – ' + (sc.scan.black || '?') + ' verwerfen'">Verwerfen</button>
+                    [attr.aria-label]="store().label(sc.scan) + ' verwerfen'">Verwerfen</button>
           }
         </li>
       }
@@ -112,7 +123,7 @@
     <ul class="scan-list">
       @for (o of store().othersOpen(); track o.scan.id) {
         <li>
-          <span>{{ o.scan.white || '?' }} – {{ o.scan.black || '?' }}</span>
+          <span>{{ store().title(o.scan) }}</span>
           <span class="muted">{{ store().stateText(o.scan) }}@if (store().isOpen(o.scan)) { <span class="scan-clock"> · {{ store().clockOf(o.scan) }}</span> }
             · {{ o.viaShareLink ? 'über Teilen-Link' : 'mit Konto' }} · {{ store().when(o.scan.createdAt) }}</span>
           @if (o.scan.status === 'done') { <a class="btn-sec" [routerLink]="['/verein/formular', o.scan.id]">Prüfen und übernehmen</a> }

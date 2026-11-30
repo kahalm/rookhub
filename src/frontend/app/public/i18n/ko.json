@@ -1641,6 +1641,7 @@
       "addLinkHint": "예: lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 또는 chess.com/events/…/03/…",
       "addLoad": "불러오기",
       "addLoadFailed": "중계를 불러올 수 없습니다.",
+      "addPicked": "✓ {{game}} 선택됨",
       "addLimit": "최대 {{max}}개 보드.",
       "addDone": "완료",
       "added": "추가한 보드",
