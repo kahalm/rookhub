@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.070.0", date: "2026-11-30", changes: [
+    { en: "LeagueHub, league table with “Forecast”: the rows are now ordered by the forecast — by the average expected final place (lowest first), on a tie by the expected board points at the end of the season (most first), then by the current place. The “Pos.” column still shows the current place. Applies to the overview and the forecast page; without a forecast (season finished) the table stays sorted by match points and board points.",
+      de: "LeagueHub, Ligatabelle mit „Prognose“: Die Zeilen stehen jetzt nach der Prognose — nach dem Ø des geschätzten Endplatzes (kleinster zuerst), bei Gleichstand nach den erwarteten Brettpunkten am Saisonende (meiste zuerst), dann nach dem jetzigen Platz. Die Spalte „Pl.“ zeigt weiter den jetzigen Platz. Gilt für Übersicht und Prognoseseite; ohne Prognose (Saison fertig) bleibt die Tabelle nach Mannschafts- und Brettpunkten sortiert." },
+  ] },
   { version: "1.069.0", date: "2026-11-30", changes: [
     { en: "Server restart vs. server down: before showing “Update is being installed”, the app now checks whether the server itself still answers. If it does not (VPN, DNS or internet gone), you see “Server not reachable” with the connection tips right away instead of a misleading update notice. If an update takes longer than 2 minutes (was 5), the notice also switches to “Server not reachable”. All five sites.",
       de: "Neustart oder Ausfall: Bevor „Update wird eingespielt“ erscheint, prüft die App jetzt, ob der Server selbst noch antwortet. Tut er das nicht (VPN, DNS oder Internet weg), steht sofort „Server nicht erreichbar“ mit den Verbindungstipps statt einer irreführenden Update-Meldung. Dauert ein Update länger als 2 Minuten (bisher 5), wechselt die Anzeige ebenfalls auf „Server nicht erreichbar“. Gilt für alle fünf Oberflächen." },

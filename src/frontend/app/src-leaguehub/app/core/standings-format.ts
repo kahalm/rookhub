@@ -1,5 +1,5 @@
 import { pct } from './league-format';
-import type { StandingForecast } from './league.models';
+import type { StandingForecast, StandingRow } from './league.models';
 
 /** Eine Nachkommastelle mit Komma: 10.24 → „10,2“. */
 export const dec1 = (x: number): string => x.toFixed(1).replace('.', ',');
@@ -24,3 +24,14 @@ export function barHeights(dist: readonly number[]): number[] {
 
 /** Hat irgendeine Zeile eine Prognose? Nach der letzten Runde nicht mehr — dann fällt die Spalte weg. */
 export const hasForecast = (rows: readonly { fc?: StandingForecast | null }[]): boolean => rows.some(r => !!r.fc);
+
+/** Reihenfolge der Tabelle MIT Prognose (Wunsch 2026-11-30): Ø Endplatz ↑, bei Gleichstand erwartete Brettpunkte am Saisonende ↓,
+ *  dann der jetzige Platz (`rank`, dann bisherige Folge). Zeilen ohne Prognose ans Ende. „Pl.“ zeigt weiter `rank` — der
+ *  Server liefert schon so (`LeagueStandingsForecast.ForecastOrder`); hier nochmal, damit ältere gespeicherte Ansichten passen. */
+export function sortByForecast<T extends StandingRow>(rows: readonly T[]): T[] {
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => {
+    const fa = a.r.fc, fb = b.r.fc;
+    if (!fa || !fb) return (fa ? 0 : 1) - (fb ? 0 : 1) || a.i - b.i;
+    return fa.exp - fb.exp || fb.bp - fa.bp || a.r.rank - b.r.rank || a.i - b.i;
+  }).map(x => x.r);
+}

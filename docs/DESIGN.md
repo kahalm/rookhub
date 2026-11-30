@@ -1691,7 +1691,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (nur intern) in `--ok`/`--red`. Tabellen mit eigenem `overflow-x: auto`, Nebenspalten am Handy weg (`.hide-s`).
 - Tabelle + Endplatz-Prognose (`lh-standings`, 1.062.0): nur Übersicht (je Liga oben im Aufklapper) und Prognoseseite (unter der
   Begegnung), nie im Saisonbericht oder auf Teilen-Links. `.panel` mit `.rtable`; Spalten Pl. · Mannschaft · Sp (am Handy weg,
-  `.hide-s`) · MP · BP · Prognose; eigene Mannschaft fett. Prognose als Textknopf (≥ 44 px) „9.–11. · Ø 10,2“ (Bereich = 80 % der
+  `.hide-s`) · MP · BP · Prognose; eigene Mannschaft fett. Zeilenfolge mit Prognose: Ø Endplatz ↑ → erwartete BP ↓ → jetziger
+  Platz („Pl.“ zeigt weiter den jetzigen Platz, 1.070.0); ohne Prognose MP → BP. Prognose als Textknopf (≥ 44 px) „9.–11. · Ø 10,2“ (Bereich = 80 % der
   Durchläufe, sicherer Platz nur „3.“, U+00A0 um „·“ und „Ø“); Titel nennt die Prozente je Platz. Antippen klappt eine Zeile mit
   Säulen je Platz auf (56 px hoch, Grund `--track`, Füllung `--bar`, wahrscheinlichster Platz `--red`, Platzzahl 12 px `--muted`,
   höchstens 520 px breit) und darunter „Am wahrscheinlichsten n. (p %) · Ø … · am Ende Ø … MP, … BP“. ⓘ als `.info-inline` erklärt

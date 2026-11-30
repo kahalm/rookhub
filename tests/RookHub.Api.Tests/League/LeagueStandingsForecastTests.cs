@@ -158,6 +158,32 @@ public class LeagueStandingsForecastTests(ITestOutputHelper output)
         Assert.Equal(new LeagueResultModel.Sample(1900, 2000, 0), s[1]);   // Heim mit Schwarz gewann: Weiß (Gast) 0
     }
 
+    [Fact]
+    public void ForecastOrder_ByExpectedPlace_ThenExpectedBp_ThenCurrentPlace_KeepsRank()
+    {
+        static Row R(string t, int rank, int mp, double bp) => new(t, rank, 5, 0, 0, 0, mp, bp);
+        static Outlook O(string t, double exp, double bp) => new(t, [], exp, 1, 1, 1, 0, bp);
+        // Beispiel Prod (Liga 1479342): Schwaz führt jetzt, Jenbach 1 hat den besten Ø
+        var table = new List<Row> { R("Schwaz", 1, 8, 14), R("SOG", 2, 8, 13), R("Jenbach 1", 3, 7, 13), R("X", 4, 6, 12), R("Y", 4, 6, 12) };
+        var outlook = new[]
+        {
+            O("Schwaz", 2.6, 25), O("SOG", 2.0, 24), O("Jenbach 1", 1.9, 26),
+            O("X", 4.004, 20), O("Y", 4.0, 20),   // gleicher Ø (auf 2 Stellen) + gleiche BP → jetziger Platz/Tabellenfolge
+        }.ToDictionary(o => o.Team);
+        var order = ForecastOrder(table, outlook);
+        Assert.Equal(new[] { "Jenbach 1", "SOG", "Schwaz", "X", "Y" }, order.Select(r => r.Team));
+        Assert.Equal(new[] { 3, 2, 1, 4, 4 }, order.Select(r => r.Rank));   // Platz bleibt der jetzige
+
+        // gleicher Ø → mehr erwartete BP zuerst, auch gegen den jetzigen Platz
+        outlook["X"] = O("X", 4.0, 19.5);
+        outlook["Y"] = O("Y", 4.0, 21);
+        Assert.Equal(new[] { "Y", "X" }, ForecastOrder(table, outlook).Skip(3).Select(r => r.Team));
+
+        // ohne Prognose für eine Zeile: ans Ende, in Tabellenfolge
+        outlook.Remove("SOG");
+        Assert.Equal("SOG", ForecastOrder(table, outlook)[^1].Team);
+    }
+
     // ── Einbau in die Liga-Ansicht ────────────────────────────────────────────────────────────
 
     private static LeagueViewBuilder Builder(LeagueWorld w, IReadOnlyDictionary<int, double>? club = null) =>
@@ -174,9 +200,14 @@ public class LeagueStandingsForecastTests(ITestOutputHelper output)
         Assert.False(st["final"]!.GetValue<bool>());
         Assert.Equal(1, st["after"]!.GetValue<int>());
         var rows = st["rows"]!.AsArray();
-        Assert.Equal(new[] { "C", "A", "B", "D" }, rows.Select(r => r!["team"]!.GetValue<string>()));   // C 2 MP, A/B 1 MP, D 0
-        Assert.Equal(2, rows[1]!["rank"]!.GetValue<int>());
-        Assert.Equal(2, rows[2]!["rank"]!.GetValue<int>());                                          // A = B nach MP+BP
+        // „rank“ = jetziger Platz: C 2 MP, A/B 1 MP, D 0 (A = B nach MP+BP)
+        var rank = rows.ToDictionary(r => r!["team"]!.GetValue<string>(), r => r!["rank"]!.GetValue<int>());
+        Assert.Equal(new Dictionary<string, int> { ["C"] = 1, ["A"] = 2, ["B"] = 2, ["D"] = 4 }, rank);
+        // Reihenfolge mit Prognose: Ø Endplatz ↑, dann erwartete BP ↓
+        var keys = rows.Select(r => (Exp: r!["fc"]!["exp"]!.GetValue<double>(), Bp: r!["fc"]!["bp"]!.GetValue<double>())).ToList();
+        for (var i = 1; i < keys.Count; i++)
+            Assert.True(keys[i - 1].Exp < keys[i].Exp || (keys[i - 1].Exp == keys[i].Exp && keys[i - 1].Bp >= keys[i].Bp),
+                $"Zeile {i}: {keys[i - 1]} vor {keys[i]}");
         foreach (var r in rows)
         {
             var fc = r!["fc"]!;

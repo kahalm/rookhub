@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { tn, pct } from '../core/league-format';
 import { points } from '../core/lineups';
 import type { StandingForecast, Standings } from '../core/league.models';
-import { barHeights, dec1, distTitle, forecastLabel, hasForecast } from '../core/standings-format';
+import { barHeights, dec1, distTitle, forecastLabel, hasForecast, sortByForecast } from '../core/standings-format';
 import { ClubContextService, ownsTeam } from '../core/club-context.service';
 
 /** Backtest (1.062.0, Prod-Abzug 2026-11-30, alle abgeschlossenen Ligen früherer Saisonen): mittlere Abweichung des Ø-Platzes
@@ -13,7 +13,8 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
  * Tabelle einer Liga mit der Spalte „Prognose" (geschätzter Endplatz, 1.062.0). Nur in der Übersicht und auf der Prognoseseite —
  * nicht im Saisonbericht und nicht auf Teilen-Links. Antippen der Prognose klappt darunter die Verteilung je Platz als
  * Balken auf (wahrscheinlichster Platz in `--red`, übrige `--bar`); der Titel nennt die Prozente auch beim Überfahren.
- * Nach der letzten Runde (alles entschieden) fällt die Spalte weg.
+ * Nach der letzten Runde (alles entschieden) fällt die Spalte weg. Mit Prognose sortiert nach Ø Endplatz, dann erwarteten
+ * Brettpunkten, dann jetzigem Platz (Wunsch 2026-11-30); „Pl.“ zeigt weiter den jetzigen Platz.
  */
 @Component({
   selector: 'lh-standings',
@@ -54,7 +55,7 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
             </tr>
           </thead>
           <tbody>
-            @for (r of st.rows; track r.team; let i = $index) {
+            @for (r of rows(); track r.team; let i = $index) {
               <tr [class.own]="own(r.team)">
                 <td class="num">{{ r.rank }}.</td>
                 <td class="team">{{ tn(r.team) }}</td>
@@ -121,6 +122,8 @@ export class StandingsTableComponent {
   private readonly clubs = inject(ClubContextService);
   readonly standings = input.required<Standings>();
   readonly forecast = computed(() => !this.standings().final && hasForecast(this.standings().rows));
+  /** Mit Prognose nach Ø Endplatz → erwartete BP → jetziger Platz; ohne wie geliefert (MP → BP). „Pl.“ bleibt der jetzige Platz. */
+  readonly rows = computed(() => (this.forecast() ? sortByForecast(this.standings().rows) : this.standings().rows));
   /** Aufgeklappte Verteilung (Mannschaft) — höchstens eine. */
   readonly open = signal<string | null>(null);
   readonly info = signal(false);

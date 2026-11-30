@@ -173,7 +173,9 @@ public static class LeagueStandingsView
         var final = input.Fixtures.All(Decided);
         var outlook = final ? null : Run(input, runs, seed).ToDictionary(o => o.Team, StringComparer.Ordinal);
         double R(double x, int d) => Math.Round(x, d, MidpointRounding.ToEven);
-        var rows = new JsonArray(table.Select(r =>
+        // Mit Prognose nach Ø Endplatz, erwarteten BP, jetzigem Platz (Wunsch 2026-11-30); „rank“ bleibt der jetzige Platz
+        var ordered = outlook is null ? table : ForecastOrder(table, outlook);
+        var rows = new JsonArray(ordered.Select(r =>
         {
             var o = new JsonObject
             {

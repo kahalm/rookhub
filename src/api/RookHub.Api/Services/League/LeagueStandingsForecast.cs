@@ -63,6 +63,18 @@ public static class LeagueStandingsForecast
         return rows;
     }
 
+    /// <summary>Reihenfolge der Tabelle MIT Prognose (Wunsch 2026-11-30): Ø Endplatz ↑, bei Gleichstand erwartete Brettpunkte am
+    /// Saisonende ↓, dann der jetzige Platz (Reihenfolge von <paramref name="table"/>). Verglichen wird auf den ausgelieferten
+    /// Stellen (Ø 2, BP 1 Nachkommastelle) — wie das Frontend (<c>sortByForecast</c>). Zeilen ohne Prognose ans Ende. Der Platz
+    /// (<see cref="Row.Rank"/>) bleibt der jetzige.</summary>
+    public static List<Row> ForecastOrder(IReadOnlyList<Row> table, IReadOnlyDictionary<string, Outlook> outlook) =>
+        table.Select((r, i) => (r, i, o: outlook.GetValueOrDefault(r.Team)))
+            .OrderBy(x => x.o is null)
+            .ThenBy(x => x.o is null ? 0 : Math.Round(x.o.Expected, 2, MidpointRounding.ToEven))
+            .ThenByDescending(x => x.o is null ? 0 : Math.Round(x.o.Bp, 1, MidpointRounding.ToEven))
+            .ThenBy(x => x.i)
+            .Select(x => x.r).ToList();
+
     // ── Simulation ────────────────────────────────────────────────────────────────────────────
 
     /// <summary>Vorbereitetes offenes Brett: kumulierte Kandidaten je Seite + (Heimsieg, Remis) je Paar.</summary>

@@ -581,6 +581,11 @@ fc?{ dist[], exp, mode, lo, hi, mp, bp } }], model{ adv, a, b, c, games } }` —
 entschieden ist; `final` = nichts mehr offen (dann ohne `fc`); `dist[i]` = Wahrscheinlichkeit für Platz i+1; `lo`/`hi` =
 10.-/90.-Perzentil; `mp`/`bp` = Ø am Saisonende. Die Vereinsübersicht (`LeagueClubOverview`) reicht den Abschnitt je Liga als
 `standings` durch; Teilen-Links und Saisonbericht zeigen ihn NICHT.
+**Reihenfolge der Zeilen** (1.070.0, Wunsch 2026-11-30): solange eine Prognose da ist, nach Ø Endplatz (`fc.exp`) aufsteigend,
+bei Gleichstand nach erwarteten Brettpunkten am Saisonende (`fc.bp`, Ø der Durchläufe) absteigend, dann nach dem jetzigen
+Platz; `rank` bleibt der JETZIGE Platz (Spalte „Pl.“ wird nicht umnummeriert). Server: `LeagueStandingsForecast.ForecastOrder`
+(verglichen auf den ausgelieferten Stellen); Frontend sortiert zusätzlich (`sortByForecast` in `core/standings-format.ts`),
+damit ältere gespeicherte Ansichten passen. Ohne Prognose (`final`) bleibt die Tabellenfolge MP → BP.
 
 **Anzeige** (`shared/standings-table.component.ts`, `lh-standings`): Übersicht (je Liga oben) und Prognoseseite (unter der
 Begegnung), Spalte „Prognose“ = „9.–11. · Ø 10,2“; Antippen klappt die Verteilung je Platz auf (Säulen), der Titel nennt die

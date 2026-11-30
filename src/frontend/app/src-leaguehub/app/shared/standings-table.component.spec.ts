@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { StandingsTableComponent } from './standings-table.component';
 import { provideTestClub } from '../core/club-context.testing';
 import type { Standings } from '../core/league.models';
-import { barHeights, distTitle, forecastLabel, hasForecast } from '../core/standings-format';
+import { barHeights, distTitle, forecastLabel, hasForecast, sortByForecast } from '../core/standings-format';
 
 const OPEN: Standings = {
   after: 5, final: false, runs: 20000,
@@ -37,6 +37,33 @@ describe('Endplatz-Prognose: Formate', () => {
   });
 });
 
+/** Beispiel Prod (Liga 1479342): Schwaz führt jetzt, Jenbach 1 hat den besten Ø Endplatz. */
+const fc = (exp: number, bp: number) => ({ dist: [0.25, 0.25, 0.25, 0.25], exp, mode: 1, lo: 1, hi: 4, mp: 10, bp });
+const MIXED: Standings = {
+  after: 5, final: false, runs: 20000,
+  rows: [
+    { team: 'Testdorf 1', rank: 1, played: 5, won: 4, drawn: 0, lost: 1, mp: 8, bp: 14, fc: fc(2.6, 25) },
+    { team: 'Schach Ohne Grenzen', rank: 2, played: 5, won: 4, drawn: 0, lost: 1, mp: 8, bp: 13, fc: fc(2.0, 24) },
+    { team: 'Jenbach 1', rank: 3, played: 5, won: 3, drawn: 1, lost: 1, mp: 7, bp: 13, fc: fc(1.9, 26) },
+    { team: 'Kufstein', rank: 4, played: 5, won: 0, drawn: 0, lost: 5, mp: 0, bp: 5, fc: fc(3.5, 15) },
+  ],
+};
+
+describe('Endplatz-Prognose: Reihenfolge', () => {
+  it('Ø Endplatz aufsteigend, „Pl.“ bleibt der jetzige', () => {
+    expect(sortByForecast(MIXED.rows).map(r => `${r.rank} ${r.team}`))
+      .toEqual(['3 Jenbach 1', '2 Schach Ohne Grenzen', '1 Testdorf 1', '4 Kufstein']);
+  });
+
+  it('gleicher Ø → mehr erwartete Brettpunkte zuerst, dann jetziger Platz; ohne Prognose ans Ende', () => {
+    const row = (team: string, rank: number, f: ReturnType<typeof fc> | null) =>
+      ({ team, rank, played: 1, won: 0, drawn: 0, lost: 0, mp: 0, bp: 0, fc: f });
+    expect(sortByForecast([row('A', 1, fc(2, 20)), row('B', 2, fc(2, 21)), row('C', 3, null), row('D', 4, fc(3, 9))]).map(r => r.team))
+      .toEqual(['B', 'A', 'D', 'C']);
+    expect(sortByForecast([row('E', 3, fc(2, 20)), row('F', 2, fc(2, 20))]).map(r => r.team)).toEqual(['F', 'E']);
+  });
+});
+
 describe('StandingsTableComponent', () => {
   let fixture: ComponentFixture<StandingsTableComponent>;
 
@@ -63,6 +90,21 @@ describe('StandingsTableComponent', () => {
     expect(rows[0].querySelector('.fc-btn')?.textContent?.trim()).toBe('1.–2. · Ø 1,5');
     expect(rows[0].querySelector('.fc-btn')?.getAttribute('title')).toContain('1.: 62');
     expect(rows[0].textContent).toContain('26½');
+  });
+
+  it('mit Prognose nach Ø Endplatz sortiert, Spalte „Pl.“ zeigt den jetzigen Platz', () => {
+    const el = render(MIXED);
+    const rows = Array.from(el.querySelectorAll('tbody tr'));
+    expect(rows.map(r => r.querySelector('td.team')?.textContent?.trim()))
+      .toEqual(['Jenbach 1', 'Schach Ohne Grenzen', 'Testdorf 1', 'Kufstein']);
+    expect(rows.map(r => r.querySelector('td.num')?.textContent?.trim())).toEqual(['3.', '2.', '1.', '4.']);
+    expect(rows[2].classList).toContain('own');
+  });
+
+  it('ohne Prognose (Saison fertig) bleibt die gelieferte Reihenfolge MP → BP', () => {
+    const el = render({ ...MIXED, final: true, rows: MIXED.rows.map(r => ({ ...r, fc: null })) });
+    expect(Array.from(el.querySelectorAll('tbody td.team')).map(t => t.textContent?.trim()))
+      .toEqual(['Testdorf 1', 'Schach Ohne Grenzen', 'Jenbach 1', 'Kufstein']);
   });
 
   it('Antippen klappt die Verteilung je Platz auf, wahrscheinlichster Platz markiert; nochmal zu', () => {
