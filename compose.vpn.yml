@@ -192,6 +192,10 @@ services:
       # Optional: Claude-API-Key für die Buch-Puzzle-Tipp-Generierung (nur Import-/Reprocess-Pfad).
       Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
       Anthropic__TextApiKey: ${ANTHROPIC_TEXT_API_KEY:-}
+      # Ausweich-Schlüssel (1.067.0): springen ein, wenn der erste kein Guthaben mehr hat (400 credit balance/401/403);
+      # ApiKey2 schaltet den Text-Client NICHT ein.
+      Anthropic__ApiKey2: ${ANTHROPIC_API_KEY_2:-}
+      Anthropic__TextApiKey2: ${ANTHROPIC_TEXT_API_KEY_2:-}
       # Begründungen der Fehler-Vergleiche der Vereinspartien ab FableFrom über Claude Fable (0.911.0); Schlüssel leer =
       # Anthropic__ApiKey. Dev standardmäßig aus (kostet je Aufruf).
       ClubMistakeComparisons__ExplainWithAnthropic: ${CLUB_MISTAKE_EXPLAIN_WITH_ANTHROPIC:-true}

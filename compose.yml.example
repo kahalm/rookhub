@@ -41,6 +41,7 @@
 #   SCHACH_BOT_WEBHOOK_URL/SCHACH_BOT_WEBHOOK_SECRET/SCHACH_BOT_STATS_SECRET
 #   ANTHROPIC_API_KEY=         scoresheet reader ONLY (photo -> game)
 #   ANTHROPIC_TEXT_API_KEY=    puzzle hints + comment translation (unset = off)
+#   ANTHROPIC_API_KEY_2= / ANTHROPIC_TEXT_API_KEY_2=  fallback keys when the first one is out of credit (alone = the only key)
 #   TEXT_LLM_BASE_URL=         own LLM for hints + translation (OpenAI-compatible, e.g. vLLM …/v1); wins over ANTHROPIC_TEXT_API_KEY
 #   TEXT_LLM_API_KEY=          its key (optional)
 #   TEXT_LLM_MODEL=            its model id (empty = first one the server lists)
@@ -201,6 +202,10 @@ services:
       SchachBot__StatsSecret: ${SCHACH_BOT_STATS_SECRET:-}
       Anthropic__ApiKey: ${ANTHROPIC_API_KEY:-}
       Anthropic__TextApiKey: ${ANTHROPIC_TEXT_API_KEY:-}
+      # Ausweich-Schlüssel (1.067.0): springen ein, wenn der erste kein Guthaben mehr hat (400 credit balance/401/403);
+      # ApiKey2 schaltet den Text-Client NICHT ein.
+      Anthropic__ApiKey2: ${ANTHROPIC_API_KEY_2:-}
+      Anthropic__TextApiKey2: ${ANTHROPIC_TEXT_API_KEY_2:-}
       # Begründungen der Fehler-Vergleiche der Vereinspartien ab FableFrom über Claude Fable (0.911.0); Schlüssel leer =
       # Anthropic__ApiKey. Dev standardmäßig aus (kostet je Aufruf).
       ClubMistakeComparisons__ExplainWithAnthropic: ${CLUB_MISTAKE_EXPLAIN_WITH_ANTHROPIC:-true}

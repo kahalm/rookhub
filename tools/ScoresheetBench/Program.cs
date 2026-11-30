@@ -50,7 +50,8 @@ using RookHub.Api.Services.Scoresheet;
 //   --effort low          Claude: Denkaufwand (low|medium|high|xhigh|max) — wie Anthropic:ScoresheetEffort
 //
 // Der Testordner enthält je Beleg NN.png|jpg (Formular), NN.pgn (Soll = gespielte Partie), NN.formular.txt (was
-// auf DIESEM Formular steht) und belege.json. Der Claude-Schlüssel kommt aus ANTHROPIC_API_KEY.
+// auf DIESEM Formular steht) und belege.json. Der Claude-Schlüssel kommt aus ANTHROPIC_API_KEY
+// (Ausweich bei leerem Guthaben: ANTHROPIC_API_KEY_2, allein gesetzt der einzige).
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 var argv = args.ToList();
@@ -177,14 +178,16 @@ if (!resolverOnly && replayDir.Length == 0 && local)
 else if (!resolverOnly && replayDir.Length == 0)
 {
     var key = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY");
-    if (string.IsNullOrWhiteSpace(key))
+    var key2 = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY_2");
+    if (string.IsNullOrWhiteSpace(key) && string.IsNullOrWhiteSpace(key2))
     {
-        Console.Error.WriteLine("ANTHROPIC_API_KEY fehlt — ohne Schlüssel geht nur --resolver-only.");
+        Console.Error.WriteLine("ANTHROPIC_API_KEY (oder ANTHROPIC_API_KEY_2) fehlt — ohne Schlüssel geht nur --resolver-only.");
         return 3;
     }
     var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["Anthropic:ApiKey"] = key,
+        ["Anthropic:ApiKey2"] = key2,
         ["Anthropic:ScoresheetModel"] = model,
         ["Anthropic:ScoresheetEffort"] = effortOpt,
     }).Build();
@@ -369,10 +372,12 @@ static async Task<int> Single(List<string> argv, Func<string, string, string> op
         if (provider == "claude")
         {
             var key = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY");
-            if (string.IsNullOrWhiteSpace(key)) { Console.Error.WriteLine("ANTHROPIC_API_KEY fehlt (oder --answer nutzen)."); return 3; }
+            var key2 = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY_2");
+            if (string.IsNullOrWhiteSpace(key) && string.IsNullOrWhiteSpace(key2))
+            { Console.Error.WriteLine("ANTHROPIC_API_KEY (oder ANTHROPIC_API_KEY_2) fehlt (oder --answer nutzen)."); return 3; }
             vision = new ClaudeScoresheetVisionClient(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Anthropic:ApiKey"] = key, ["Anthropic:ScoresheetModel"] = model, ["Anthropic:ScoresheetEffort"] = effort,
+                ["Anthropic:ApiKey"] = key, ["Anthropic:ApiKey2"] = key2, ["Anthropic:ScoresheetModel"] = model, ["Anthropic:ScoresheetEffort"] = effort,
             }).Build(), NullLogger<ClaudeScoresheetVisionClient>.Instance);
         }
         else if (provider == "dots")

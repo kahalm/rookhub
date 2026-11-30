@@ -148,10 +148,11 @@ public sealed class ClubFableExplanations
         MaiaMinProbability = Math.Clamp(config?.GetValue<double?>("ClubMistakeComparisons:MaiaMinProbability") ?? MaiaNaturalMoves.DefaultMinProbability, 0.01, 1.0);
     }
 
-    /// <summary>Der Anthropic-Client nach Konfiguration (Schlüssel <c>:AnthropicApiKey</c>, sonst <c>Anthropic:ApiKey</c>).</summary>
+    /// <summary>Der Anthropic-Client nach Konfiguration (Schlüssel <c>:AnthropicApiKey</c>, sonst <c>Anthropic:ApiKey</c>; Ausweich bei
+    /// leerem Guthaben <c>Anthropic:ApiKey2</c>, 1.067.0).</summary>
     public static AnthropicJsonClient CreateClient(IConfiguration config, ILogger logger) =>
         new(SecretConfigCheck.Usable(config["ClubMistakeComparisons:AnthropicApiKey"]) ?? config["Anthropic:ApiKey"],
-            ModelOf(config), logger, config["ClubMistakeComparisons:AnthropicEffort"]);
+            ModelOf(config), logger, config["ClubMistakeComparisons:AnthropicEffort"], config["Anthropic:ApiKey2"]);
 
     private static string ModelOf(IConfiguration? config) =>
         config?["ClubMistakeComparisons:AnthropicModel"] is { Length: > 0 } m ? m.Trim() : DefaultModel;

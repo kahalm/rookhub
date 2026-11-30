@@ -7,6 +7,8 @@ Foto eines handgeschriebenen Partieformulars → legale Partie in „Meine Parti
 bleibt daneben liegen. Menü-Key `scoresheet` (Stufe `Registered`), Frontend `/games/scoresheet` (Upload) und
 `/games/:id/edit` (Korrekturseite, für JEDE eigene Partie). Braucht `Anthropic:ApiKey` — und der gehört seit 2026-09-25
 ALLEIN diesem Feature (Tipps/Übersetzung laufen über `Anthropic:TextApiKey`); ohne Schlüssel antwortet der Upload 503 `notConfigured` und die Seite sagt es.
+Ausweich bei leerem Guthaben (1.067.0): `Anthropic:ApiKey2` (`ANTHROPIC_API_KEY_2`) — scheitert Schlüssel 1 an Guthaben/Abrechnung,
+liest derselbe Aufruf mit Schlüssel 2, Schlüssel 1 ruht 10 min (`AnthropicKeyRing`); allein gesetzt ist er der einzige.
 
 **Datenschutzerklärung** (Codereview 2026-09-29, A6-008): der Abschnitt „KI-Dienste" nennt Anthropic als Empfänger der
 Formular-Fotos und den Sprachmodell-Server (Spark) als Empfänger der Texte (nur als Kategorie). Rechtstext bleibt

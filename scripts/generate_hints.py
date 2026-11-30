@@ -21,6 +21,7 @@ ABHÄNGIGKEITEN (einmalig):
 
 NUTZUNG:
     export ANTHROPIC_API_KEY=sk-ant-...
+    export ANTHROPIC_API_KEY_2=sk-ant-...    # optional: Ausweich, wenn der erste kein Guthaben mehr hat
     export ROOKHUB_DB_PASSWORD='<dev-db-passwort>'        # Pflicht
     # optional (Defaults zeigen auf den lokalen DEV-Container):
     export ROOKHUB_DB_HOST=127.0.0.1 ROOKHUB_DB_PORT=3309 \
@@ -195,6 +196,45 @@ def parse_and_validate(text):
     return [h1, h2, h3]
 
 
+def is_billing_error(exc):
+    """Guthaben/Abrechnung: 401, 402, 403 oder „credit balance"/„billing" im Text (leeres Guthaben kommt als 400)."""
+    status = getattr(exc, "status_code", None)
+    if status in (401, 402, 403):
+        return True
+    text = str(exc).lower()
+    return "credit balance" in text or "billing" in text
+
+
+class FallbackClient:
+    """Zwei Schlüssel (ANTHROPIC_API_KEY, ANTHROPIC_API_KEY_2): der erste zuerst; scheitert er an Guthaben/Abrechnung,
+    wird derselbe Aufruf mit dem zweiten wiederholt und für den Rest des Laufs der zweite genommen."""
+
+    def __init__(self, anthropic_module, keys):
+        self._clients = [anthropic_module.Anthropic(api_key=k) for k in keys]
+        self.messages = self
+
+    def create(self, **kwargs):
+        while True:
+            try:
+                return self._clients[0].messages.create(**kwargs)
+            except Exception as e:
+                if len(self._clients) > 1 and is_billing_error(e):
+                    print("    Schlüssel 1 ohne Guthaben/abgelehnt — weiter mit Schlüssel 2.", file=sys.stderr)
+                    self._clients.pop(0)
+                    continue
+                raise
+
+
+def api_keys():
+    """Gesetzte Schlüssel in Reihenfolge, ohne Doppelte; nur ANTHROPIC_API_KEY_2 = der einzige."""
+    keys = []
+    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_2"):
+        k = (os.environ.get(name) or "").strip()
+        if k and k not in keys:
+            keys.append(k)
+    return keys
+
+
 def generate_hints(client, p, setup, solution, engine):
     result = {}
     for code, language in LANGUAGES:
@@ -232,8 +272,8 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="Nur generieren + anzeigen, nichts schreiben.")
     args = ap.parse_args()
 
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        sys.exit("FEHLER: ANTHROPIC_API_KEY nicht gesetzt.")
+    if not api_keys():
+        sys.exit("FEHLER: weder ANTHROPIC_API_KEY noch ANTHROPIC_API_KEY_2 gesetzt.")
     db_password = os.environ.get("ROOKHUB_DB_PASSWORD")
     if db_password is None:
         sys.exit("FEHLER: ROOKHUB_DB_PASSWORD nicht gesetzt.")
@@ -254,7 +294,7 @@ def main():
         cursorclass=pymysql.cursors.DictCursor,
         autocommit=True,
     )
-    client = anthropic.Anthropic()
+    client = FallbackClient(anthropic, api_keys())
 
     like = args.book
     where_fresh = "" if args.force else " AND (bp.HintsJson IS NULL OR bp.HintsVersion < %s)"

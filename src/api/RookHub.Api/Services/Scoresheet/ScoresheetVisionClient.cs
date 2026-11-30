@@ -31,7 +31,7 @@ public enum ScoresheetReadMode
 /// </summary>
 public interface IScoresheetVisionClient
 {
-    /// <summary>True, wenn ein API-Key konfiguriert ist (<c>Anthropic:ApiKey</c>).</summary>
+    /// <summary>True, wenn ein API-Key konfiguriert ist (<c>Anthropic:ApiKey</c> oder der Ausweich <c>Anthropic:ApiKey2</c>).</summary>
     bool IsConfigured { get; }
 
     /// <summary>Welches Modell liest — gehört an die gespeicherte Einlesung.</summary>
@@ -55,13 +55,19 @@ public interface IScoresheetVisionClient
             : Task.FromResult(new ScoresheetVisionResult(null, "multiPage"));
 }
 
-/// <summary>Echte Implementierung über die offizielle Anthropic-C#-SDK (Bild + structured output).</summary>
+/// <summary>Echte Implementierung über die offizielle Anthropic-C#-SDK (Bild + structured output). Schlüssel
+/// <c>Anthropic:ApiKey</c>, bei leerem Guthaben der Ausweich <c>Anthropic:ApiKey2</c> (<see cref="AnthropicKeyRing"/>, 1.067.0).</summary>
 public class ClaudeScoresheetVisionClient : IScoresheetVisionClient
 {
-    private readonly Anthropic.AnthropicClient? _client;
+    private readonly AnthropicKeyRing _keys;
     private readonly ILogger<ClaudeScoresheetVisionClient> _logger;
 
     public ClaudeScoresheetVisionClient(IConfiguration config, ILogger<ClaudeScoresheetVisionClient> logger)
+        : this(config, logger, null, null) { }
+
+    /// <summary>Nur Tests: <paramref name="http"/> = HTTP-Client des SDK, <paramref name="time"/> = Uhr für die Ruhezeit.</summary>
+    internal ClaudeScoresheetVisionClient(IConfiguration config, ILogger<ClaudeScoresheetVisionClient> logger, HttpClient? http,
+        TimeProvider? time)
     {
         _logger = logger;
         // Handschrift lesen UND die Partie im Kopf mitspielen ist die schwerste Aufgabe, die RookHub einem
@@ -73,12 +79,10 @@ public class ClaudeScoresheetVisionClient : IScoresheetVisionClient
         // zu langes Nachdenken (abschalten lässt es sich dort nicht).
         Effort = string.IsNullOrWhiteSpace(config["Anthropic:ScoresheetEffort"]) ? null
             : config["Anthropic:ScoresheetEffort"]!.Trim().ToLowerInvariant();
-        var key = config["Anthropic:ApiKey"];
-        if (!string.IsNullOrWhiteSpace(key))
-            _client = new Anthropic.AnthropicClient { ApiKey = key };
+        _keys = new AnthropicKeyRing(config["Anthropic:ApiKey"], config["Anthropic:ApiKey2"], "Formular-Lesung", logger, http, time);
     }
 
-    public bool IsConfigured => _client != null;
+    public bool IsConfigured => _keys.IsConfigured;
 
     public string Model { get; }
 
@@ -120,7 +124,7 @@ public class ClaudeScoresheetVisionClient : IScoresheetVisionClient
     public async Task<ScoresheetVisionResult> ReadPagesAsync(IReadOnlyList<byte[]> pages, string instructions, int maxTokens,
         CancellationToken ct = default, ScoresheetReadMode mode = ScoresheetReadMode.Full)
     {
-        if (_client == null) return new(null, "notConfigured");
+        if (!_keys.IsConfigured) return new(null, "notConfigured");
         try
         {
             var transcribe = mode == ScoresheetReadMode.Transcribe;
@@ -149,47 +153,9 @@ public class ClaudeScoresheetVisionClient : IScoresheetVisionClient
             // Gestreamt: mit Nachdenken und einer langen Partie kann die Antwort Minuten brauchen — ohne
             // Stream liefe sie in den HTTP-Timeout der SDK. Eingesammelt wird nur der Text (das Nachdenken
             // kommt ohnehin leer) und der Stoppgrund.
-            var text = new System.Text.StringBuilder();
-            string? stop = null;
-            int input = 0, output = 0;
-            try
-            {
-                await foreach (var ev in _client.Messages.CreateStreaming(parameters, ct))
-                {
-                    if (ev.TryPickContentBlockDelta(out var block) && block.Delta.TryPickText(out var delta))
-                        text.Append(delta.Text);
-                    else if (ev.TryPickStart(out var start))
-                        input = (int)start.Message.Usage.InputTokens;
-                    else if (ev.TryPickDelta(out var messageDelta))
-                    {
-                        // Die Ausgabe-Tokens kommen kumuliert mit dem letzten Delta (inklusive Nachdenken).
-                        output = (int)messageDelta.Usage.OutputTokens;
-                        // Vergleich über die Gleichheit mit der API-Zeichenkette, NICHT über ToString(): das lieferte
-                        // am 10er-Testsatz für ein abgeschnittenes Ende nicht „max_tokens" — die Einlesung meldete
-                        // „failed" statt „truncated", und dieselbe Lücke hätte eine Ablehnung verschluckt.
-                        if (messageDelta.Delta.StopReason is { } reason)
-                            stop = reason == "refusal" ? "refusal" : reason == "max_tokens" ? "max_tokens" : "end";
-                    }
-                }
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                // Abgebrochen mitten im Strom: was bis dahin gemeldet wurde, ist verbraucht und wird verbucht.
-                _logger.LogWarning(ex, "Formular-Lesung via Claude abgebrochen.");
-                return new(null, "failed", input, output);
-            }
-            if (stop == "refusal")
-            {
-                _logger.LogWarning("Formular-Lesung abgelehnt (refusal).");
-                return new(null, "refused", input, output);
-            }
-            if (stop == "max_tokens")
-            {
-                _logger.LogWarning("Formular-Lesung am Token-Deckel abgeschnitten.");
-                return new(null, "truncated", input, output);
-            }
-            var json = text.ToString();
-            return string.IsNullOrWhiteSpace(json) ? new(null, "failed", input, output) : new(json, null, input, output);
+            // Je Schlüssel ein eigener Versuch (AnthropicKeyRing): ein Guthaben-Fehler kommt, bevor der Strom etwas liefert —
+            // dann wird er weitergeworfen, damit der Ring mit Schlüssel 2 wiederholt.
+            return await _keys.RunAsync(client => StreamAsync(client, parameters, ct), ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -200,6 +166,57 @@ public class ClaudeScoresheetVisionClient : IScoresheetVisionClient
             _logger.LogWarning(ex, "Formular-Lesung via Claude fehlgeschlagen.");
             return new(null, "failed");
         }
+    }
+
+    private async Task<ScoresheetVisionResult> StreamAsync(Anthropic.AnthropicClient client, MessageCreateParams parameters,
+        CancellationToken ct)
+    {
+        var text = new System.Text.StringBuilder();
+        string? stop = null;
+        int input = 0, output = 0;
+        try
+        {
+            await foreach (var ev in client.Messages.CreateStreaming(parameters, ct))
+            {
+                if (ev.TryPickContentBlockDelta(out var block) && block.Delta.TryPickText(out var delta))
+                    text.Append(delta.Text);
+                else if (ev.TryPickStart(out var start))
+                    input = (int)start.Message.Usage.InputTokens;
+                else if (ev.TryPickDelta(out var messageDelta))
+                {
+                    // Die Ausgabe-Tokens kommen kumuliert mit dem letzten Delta (inklusive Nachdenken).
+                    output = (int)messageDelta.Usage.OutputTokens;
+                    // Vergleich über die Gleichheit mit der API-Zeichenkette, NICHT über ToString(): das lieferte
+                    // am 10er-Testsatz für ein abgeschnittenes Ende nicht „max_tokens" — die Einlesung meldete
+                    // „failed" statt „truncated", und dieselbe Lücke hätte eine Ablehnung verschluckt.
+                    if (messageDelta.Delta.StopReason is { } reason)
+                        stop = reason == "refusal" ? "refusal" : reason == "max_tokens" ? "max_tokens" : "end";
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && text.Length == 0 && input == 0
+            && AnthropicKeyRing.IsBillingError(ex))
+        {
+            throw; // nichts verbraucht: der Ring versucht den nächsten Schlüssel
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Abgebrochen mitten im Strom: was bis dahin gemeldet wurde, ist verbraucht und wird verbucht.
+            _logger.LogWarning(ex, "Formular-Lesung via Claude abgebrochen.");
+            return new(null, "failed", input, output);
+        }
+        if (stop == "refusal")
+        {
+            _logger.LogWarning("Formular-Lesung abgelehnt (refusal).");
+            return new(null, "refused", input, output);
+        }
+        if (stop == "max_tokens")
+        {
+            _logger.LogWarning("Formular-Lesung am Token-Deckel abgeschnitten.");
+            return new(null, "truncated", input, output);
+        }
+        var json = text.ToString();
+        return string.IsNullOrWhiteSpace(json) ? new(null, "failed", input, output) : new(json, null, input, output);
     }
 
     /// <summary>Die Fotos in Seitenreihenfolge, dann der Auftrag. Bei mehreren Seiten steht vor jedem Foto „Page n:"

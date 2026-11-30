@@ -17,22 +17,23 @@ namespace RookHub.Api.Services;
 /// </summary>
 public sealed class AnthropicJsonClient : IClaudeJsonClient
 {
-    private readonly Anthropic.AnthropicClient? _client;
+    private readonly AnthropicKeyRing _keys;
     private readonly ILogger _logger;
     private readonly string _model;
     private readonly string _effort;
 
     /// <param name="apiKey">Schlüssel; leer oder Platzhalter (<see cref="SecretConfigCheck.Usable"/>) = aus.</param>
     /// <param name="effort"><c>low</c>/<c>medium</c>/<c>high</c>/<c>xhigh</c>/<c>max</c>; Unbekanntes = <c>low</c>.</param>
-    public AnthropicJsonClient(string? apiKey, string model, ILogger logger, string? effort = null)
+    /// <param name="apiKey2">Ausweich-Schlüssel bei leerem Guthaben (<see cref="AnthropicKeyRing"/>), allein gesetzt der einzige.</param>
+    public AnthropicJsonClient(string? apiKey, string model, ILogger logger, string? effort = null, string? apiKey2 = null)
     {
         _logger = logger;
         _model = model;
         _effort = (effort ?? "low").Trim().ToLowerInvariant();
-        if (SecretConfigCheck.Usable(apiKey) is { } key) _client = new Anthropic.AnthropicClient { ApiKey = key };
+        _keys = new AnthropicKeyRing(apiKey, apiKey2, "Fable-Begründungen", logger);
     }
 
-    public bool IsConfigured => _client != null;
+    public bool IsConfigured => _keys.IsConfigured;
     public string TranslationModel => _model;
     public Task<string?> GenerateHintsJsonAsync(string system, string userPrompt, CancellationToken ct = default) => Task.FromResult<string?>(null);
     public Task<string?> TranslateCommentsJsonAsync(string system, string userPrompt, CancellationToken ct = default) => Task.FromResult<string?>(null);
@@ -40,7 +41,7 @@ public sealed class AnthropicJsonClient : IClaudeJsonClient
     public async Task<string?> CompleteJsonAsync(string purpose, string system, string userPrompt, JsonNode schema, int maxTokens,
         CancellationToken ct = default)
     {
-        if (_client == null) return null;
+        if (!_keys.IsConfigured) return null;
         try
         {
             var parameters = new MessageCreateParams
@@ -51,7 +52,7 @@ public sealed class AnthropicJsonClient : IClaudeJsonClient
                 OutputConfig = new OutputConfig { Format = new JsonOutputFormat { Schema = SchemaOf(schema) }, Effort = EffortOf(_effort) },
                 Messages = [new() { Role = Role.User, Content = userPrompt }],
             };
-            var response = await _client.Messages.Create(parameters, ct);
+            var response = await _keys.RunAsync(c => c.Messages.Create(parameters, ct), ct);
             _logger.LogInformation("Anthropic {Purpose} ({Model}): {Input} Eingabe-, {Output} Ausgabe-Tokens, Ende {Stop}",
                 purpose, _model, response.Usage.InputTokens, response.Usage.OutputTokens, response.StopReason?.ToString());
             if (response.StopReason == "refusal")

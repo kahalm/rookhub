@@ -132,6 +132,7 @@ nichts — der Rest des Stacks laeuft unveraendert. **Das Modell ist ein eigener
 (`Anthropic:TranslationModel`, Vorgabe `claude-sonnet-5`) und nicht dasselbe wie bei den Tipps:
 ein Tipp ist ein Dreizeiler, der jede Sorgfalt wert ist, eine Uebersetzung ist Mengenarbeit —
 rund 8000 Zeichen je Partie, und der Bestand hat 94 898 kommentierte.
+Ausweich bei leerem Guthaben (1.067.0): `Anthropic:TextApiKey2` (`ANTHROPIC_TEXT_API_KEY_2`, `AnthropicKeyRing`).
 
 **Beides geht auch OHNE Analyse** (`comments --library n`, `translate --library n`): der Text
 haengt nicht an der Engine, und eine angeforderte Partie steht damit sofort in beiden Sprachen da

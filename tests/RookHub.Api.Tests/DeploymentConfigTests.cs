@@ -90,6 +90,9 @@ public class DeploymentConfigTests
         Assert.Contains("TextLlm__BaseUrl: ${TEXT_LLM_BASE_URL:-}", text);
         Assert.Contains("TextLlm__ApiKey: ${TEXT_LLM_API_KEY:-}", text);
         Assert.Contains("TextLlm__Model: ${TEXT_LLM_MODEL:-}", text);
+        // Ausweich-Schlüssel bei leerem Anthropic-Guthaben (1.067.0) — optional, leer = nur der erste.
+        Assert.Contains("Anthropic__ApiKey2: ${ANTHROPIC_API_KEY_2:-}", text);
+        Assert.Contains("Anthropic__TextApiKey2: ${ANTHROPIC_TEXT_API_KEY_2:-}", text);
         // Kurs-Übersetzung automatisch (0.548.0): leer = aus — nur Prod setzt de,en; ohne die Zeile ginge es nie an.
         Assert.Contains("CourseTranslation__AutoLanguages: ${COURSE_TRANSLATION_AUTO_LANGUAGES:-}", text);
         // „Frag die Kommentare" (0.536.0): Embedding-Modell — optional, leer = Suche aus.

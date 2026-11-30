@@ -21,6 +21,12 @@ paths:
   der beiden und schreibt es hier dazu; `ClaudeJsonClientTests` haelt fest, dass der Konto-Schluessel den Text-Client NICHT
   einschaltet. Der Discord-Bot (`CLAUDE_API_KEY` im Bot-Stack) und der log-watcher (eigener Schluessel) haengen nicht an
   RookHub — der Bot-Chat wurde am 2026-09-25 durch Entfernen des Schluessels abgeschaltet.
+  **Ausweich-Schlüssel seit 1.067.0** (Konto-Schlüssel ohne Guthaben, 30.11.2026): je Zweck ein zweiter —
+  `Anthropic:ApiKey2` (`ANTHROPIC_API_KEY_2`) für Formular-Einlesen und Fable-Begründungen, `Anthropic:TextApiKey2`
+  (`ANTHROPIC_TEXT_API_KEY_2`) für den `ClaudeJsonClient`. EINE Stelle: `AnthropicKeyRing` — Schlüssel 1 zuerst, bei
+  Guthaben-/Abrechnungsfehler (400 „credit balance", 401, 403) derselbe Aufruf mit Schlüssel 2, der leere ruht 10 min;
+  allein gesetzt ist Schlüssel 2 der einzige. `ApiKey2` schaltet den Text-Client NICHT ein (`AnthropicKeyRingTests`).
+  Neuer Claude-Aufruf → über `AnthropicKeyRing.RunAsync`, nicht `new AnthropicClient`.
   **Ausnahme seit 0.911.0 (Nutzer 2026-11-08, ausdrücklich):** die Begründungen der Fehler-Vergleiche der Vereinspartien ab
   dem Stichtag (`ClubFableExplanations`, Claude Fable über `AnthropicJsonClient`) dürfen den Konto-Schlüssel nutzen —
   `ClubMistakeComparisons:AnthropicApiKey`, sonst `Anthropic:ApiKey`; an nur mit `ClubMistakeComparisons:ExplainWithAnthropic`

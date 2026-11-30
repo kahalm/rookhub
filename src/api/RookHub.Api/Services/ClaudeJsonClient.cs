@@ -56,34 +56,40 @@ public interface IClaudeJsonClient
 /// (<see cref="ClaudeScoresheetVisionClient"/>) — „ausser Scoresheet soll nichts ueber den Key laufen". Ohne
 /// eigenen Schluessel sind Tipps und Uebersetzung aus, auch wenn der Konto-Schluessel gesetzt ist; wer sie
 /// wieder will, traegt bewusst einen zweiten (oder denselben) Schluessel ein.</para>
+///
+/// <para><b>Ausweich-Schluessel</b> (1.067.0): <c>Anthropic:TextApiKey2</c> (<c>ANTHROPIC_TEXT_API_KEY_2</c>) springt ein, wenn
+/// der erste kein Guthaben mehr hat (<see cref="AnthropicKeyRing"/>); allein gesetzt ist er der einzige. Der Konto-Ausweich
+/// <c>Anthropic:ApiKey2</c> schaltet den Text-Client genauso wenig ein wie <c>Anthropic:ApiKey</c>.</para>
 /// </summary>
 public class ClaudeJsonClient : IClaudeJsonClient
 {
-    private readonly Anthropic.AnthropicClient? _client;
+    private readonly AnthropicKeyRing _keys;
     private readonly ILogger<ClaudeJsonClient> _logger;
     private readonly string _translationModel;
 
-    public ClaudeJsonClient(IConfiguration config, ILogger<ClaudeJsonClient> logger)
+    public ClaudeJsonClient(IConfiguration config, ILogger<ClaudeJsonClient> logger) : this(config, logger, null, null) { }
+
+    /// <summary>Nur Tests: <paramref name="http"/> = HTTP-Client des SDK, <paramref name="time"/> = Uhr fuer die Ruhezeit.</summary>
+    internal ClaudeJsonClient(IConfiguration config, ILogger<ClaudeJsonClient> logger, HttpClient? http, TimeProvider? time)
     {
         _logger = logger;
         // Uebersetzen ist MENGENarbeit: eine dicht kommentierte Partie sind mehrere tausend Woerter,
         // und der Bestand hat zehntausende Partien. Ein Tipp ist dagegen ein Dreizeiler, der jede
         // Sorgfalt wert ist — deshalb hier ein eigenes, kleineres Modell und ein eigener Schalter.
         _translationModel = config["Anthropic:TranslationModel"] ?? "claude-sonnet-5";
-        var key = config["Anthropic:TextApiKey"];
-        if (!string.IsNullOrWhiteSpace(key))
-            _client = new Anthropic.AnthropicClient { ApiKey = key };
-        else
-            _logger.LogInformation("Anthropic:TextApiKey nicht gesetzt — Tipp-Generierung und Uebersetzung sind inaktiv (der Konto-Schluessel Anthropic:ApiKey gehoert allein dem Formular-Einlesen).");
+        _keys = new AnthropicKeyRing(config["Anthropic:TextApiKey"], config["Anthropic:TextApiKey2"], "Text (Tipps/Uebersetzung)",
+            logger, http, time);
+        if (!_keys.IsConfigured)
+            _logger.LogInformation("Anthropic:TextApiKey/TextApiKey2 nicht gesetzt — Tipp-Generierung und Uebersetzung sind inaktiv (der Konto-Schluessel Anthropic:ApiKey gehoert allein dem Formular-Einlesen).");
     }
 
-    public bool IsConfigured => _client != null;
+    public bool IsConfigured => _keys.IsConfigured;
 
     public string TranslationModel => _translationModel;
 
     public async Task<string?> GenerateHintsJsonAsync(string system, string userPrompt, CancellationToken ct = default)
     {
-        if (_client == null) return null;
+        if (!_keys.IsConfigured) return null;
         try
         {
             var schema = new Dictionary<string, JsonElement>
@@ -114,7 +120,7 @@ public class ClaudeJsonClient : IClaudeJsonClient
 
             // ct durchreichen: sonst läuft die Generierung bei Shutdown/Abbruch (Hintergrund-Queue)
             // ungebremst weiter, bis die API antwortet.
-            var response = await _client.Messages.Create(parameters, ct);
+            var response = await _keys.RunAsync(c => c.Messages.Create(parameters, ct), ct);
             if (response.StopReason == "refusal")
             {
                 _logger.LogWarning("Tipp-Generierung abgelehnt (refusal).");
@@ -136,7 +142,7 @@ public class ClaudeJsonClient : IClaudeJsonClient
     public async Task<string?> TranslateCommentsJsonAsync(string system, string userPrompt,
         CancellationToken ct = default)
     {
-        if (_client == null) return null;
+        if (!_keys.IsConfigured) return null;
         try
         {
             var schema = new Dictionary<string, JsonElement>
@@ -169,7 +175,7 @@ public class ClaudeJsonClient : IClaudeJsonClient
                 Messages = [new() { Role = Role.User, Content = userPrompt }],
             };
 
-            var response = await _client.Messages.Create(parameters, ct);
+            var response = await _keys.RunAsync(c => c.Messages.Create(parameters, ct), ct);
             if (response.StopReason == "refusal")
             {
                 _logger.LogWarning("Uebersetzung abgelehnt (refusal).");
