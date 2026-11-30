@@ -1716,7 +1716,9 @@
       "h1": "Bạn đã rời khỏi lời giải — một nước của bạn không phải nước dự kiến.",
       "h2": "Hãy lùi một nước: một ngã rẽ trước đó mới là nhánh sai, không phải thế cờ hiện tại.",
       "h3": "Nước thứ {{n}} của bạn là ngã rẽ sai — hãy cân nhắc lại.",
-      "h3any": "Một trong những nước đầu tiên của bạn là ngã rẽ sai — hãy cân nhắc lại."
+      "h3any": "Một trong những nước đầu tiên của bạn là ngã rẽ sai — hãy cân nhắc lại.",
+      "stillWinning": "Bạn đã rời khỏi đường giải – nhưng bạn vẫn đang thắng.",
+      "backToLine": "Quay lại lời giải"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 Bắt tốt qua đường là bắt buộc — nếu trên bàn có thể bắt tốt qua đường, bạn PHẢI đi nước đó. Không ngoại lệ.",
     "anarchyHint2": "Google en passant. 📖 Tốt của bạn có thể bắt qua đường, và theo luật hỗn loạn thiêng liêng thì đó là nước hợp lệ duy nhất.",

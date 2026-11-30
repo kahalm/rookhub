@@ -34,6 +34,20 @@ export function playerEvalText(s: string, orientation: Color): string | null {
 }
 
 /**
+ * Ab dieser Bewertung (Bauern, Spieler-Sicht) steht der Löser abseits der Lösung „noch auf Gewinn“: +2,0 oder ein Matt
+ * für ihn (= +100). Dieselbe Grenze, unter der die Off-Path-Warnung „nicht mehr klar gewonnen“ meldet
+ * ({@link OffPathPolicy.checkWarn}) — Warnung und „Zurück zur Lösung“ widersprechen sich so nie. +2 gilt in der
+ * Engine-Bewertung als entscheidender Vorteil (Figur mehr): ein Patzer, der +3,9 auf +1,0 drückt, liegt darunter, eine
+ * andere Gewinnfortsetzung (+3,9 → +6,5, Woodpecker Aufgabe 36) darüber.
+ */
+export const STILL_WINNING_PAWNS = 2;
+
+/** Steht der Spieler (Bauern aus seiner Sicht, Matt = ±100) noch auf Gewinn? `null` (keine Bewertung) = nein. */
+export function isStillWinning(playerPawns: number | null): boolean {
+  return playerPawns != null && playerPawns >= STILL_WINNING_PAWNS;
+}
+
+/**
  * Off-Path-Episode eines Lösungsversuchs (Zerlegung Z23), rein: Weicht der User von der Lösung ab und spielt gegen
  * Stockfish weiter, wird — sobald die Eval nicht mehr klar für den Spieler ist — ab dem N-ten off-path-Zug EINMAL
  * gewarnt (evtl. falsch abgebogen → besser zurücksetzen/aufgeben). Dazu die Zugnummer der ersten Abzweigung
@@ -80,7 +94,7 @@ export class OffPathPolicy {
   checkWarn(threshold: number, playerPawns: number | null): boolean {
     if (threshold <= 0 || this.warned || this.userPlies < threshold) return false;
     if (playerPawns == null) return false;
-    const limit = this.startWasBalanced ? -1 : 2;
+    const limit = this.startWasBalanced ? -1 : STILL_WINNING_PAWNS;
     if (playerPawns >= limit) return false;
     this.warned = true;
     this.warning = true;

@@ -56,12 +56,19 @@
                 @for (h of shownHints; track $index) {
                   <div class="board-hint-fs-line">{{ $index + 1 }}. {{ h }}</div>
                 }
+                @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
               </div>
             }
           </app-puzzle-board>
           <!-- Unter-Brett-Leiste (Am-Zug/Viz/Tipps) EINMAL definiert, an zwei Stellen gerendert:
                normal unter dem Brett, im App-Vollbild oben in der Info-Spalte — dann stiehlt
                unter dem Brett nichts Höhe und das Brett wird bildschirmhoch. -->
+          <!-- „Zurück zur Lösung“: abseits der Lösung, aber noch auf Gewinn — springt ohne Verlust vor den abweichenden Zug. -->
+          <ng-template #backToLineTpl>
+            <button mat-stroked-button type="button" class="back-to-line" data-testid="back-to-line" (click)="returnToLine()">
+              <mat-icon>undo</mat-icon> {{ 'puzzles.offPath.backToLine' | translate }}
+            </button>
+          </ng-template>
           <ng-template #boardHintTpl>
           @if (!reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
             <app-book-board-hint [countdownSeconds]="vizCountdownSeconds" [moveHtml]="vizMoveHtml" [turnColor]="turnColor"
@@ -79,6 +86,7 @@
             <ol class="hint-list hint-list--board">
               @for (h of shownHints; track $index) { <li>{{ h }}</li> }
             </ol>
+            @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
           }
         </div>
 
@@ -113,12 +121,12 @@
             [linkedCourseBookId]="course.linkedBookId" [linkedCourseName]="course.linkedName"
             [courseBackLabel]="course.backKey('book.course.backToCourse')" [courseOverviewLabel]="course.backKey('book.course.toOverview')"
             [bookNavLoading]="book.navLoading" [canGoForwardDaily]="daily.canGoForward"
-            (back)="inWeekly ? weekly.backToOverview() : inWoodpecker ? woodpecker.backToOverview() : course.backToCourse()" (languagePicked)="lang.pick($event)"
-            (statsToggled)="statsOpen.set(!statsOpen())" (switchLinked)="course.switchToLinked()"
-            (weeklyModeToggled)="weekly.toggleMode()" (weeklyOverview)="weekly.backToOverview()"
-            (courseOverview)="course.backToCourse()" (woodpeckerOverview)="woodpecker.backToOverview()" (woodpeckerStats)="openWoodpeckerStats()" (retryFailed)="course.retryFailed()" (restartCourse)="course.restart()"
-            (courseNext)="course.next()" (nextInBook)="book.next()" (randomInBook)="book.random()"
-            (prevDaily)="daily.prev()" (nextDaily)="daily.next()" />
+            (back)="inWeekly ? weekly.backToOverview() : inWoodpecker ? woodpecker.backToOverview() : course.backToCourse()" (languagePicked)="leaveAttempt(); lang.pick($event)"
+            (statsToggled)="statsOpen.set(!statsOpen())" (switchLinked)="leaveAttempt(); course.switchToLinked()"
+            (weeklyModeToggled)="leaveAttempt(); weekly.toggleMode()" (weeklyOverview)="weekly.backToOverview()"
+            (courseOverview)="course.backToCourse()" (woodpeckerOverview)="woodpecker.backToOverview()" (woodpeckerStats)="openWoodpeckerStats()" (retryFailed)="leaveAttempt(); course.retryFailed()" (restartCourse)="leaveAttempt(); course.restart()"
+            (courseNext)="leaveAttempt(); course.next()" (nextInBook)="leaveAttempt(); book.next()" (randomInBook)="leaveAttempt(); book.random()"
+            (prevDaily)="leaveAttempt(); daily.prev()" (nextDaily)="leaveAttempt(); daily.next()" />
 
           <!-- Info-/Kommentar-Block: zwischen Kontext-Karte (Fortschritt/„Überspringen“) und Status-Card mit der Uhr
                (Wunsch 2026-10-20 — unten unter der Aktionszeile war er „rangefriemelt“). Lange Kommentare sind gekürzt
@@ -188,7 +196,7 @@
               (mouseslipClicked)="mouseslip()"
               (giveUpClicked)="giveUp()"
               [showSkip]="inWeekly || inCourse"
-              (skipClicked)="inWeekly ? weekly.next() : course.next()"
+              (skipClicked)="leaveAttempt(); inWeekly ? weekly.next() : course.next()"
               (retryClicked)="retry()"
               (nextClicked)="solvedAutoNextPublic()"
               (failedNextClicked)="failedNext()"
@@ -203,6 +211,7 @@
             <ol class="hint-list hint-list--side">
               @for (h of shownHints; track $index) { <li>{{ h }}</li> }
             </ol>
+            @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
           }
 
           <!-- „Track solves": Erstversuch-Zähler unter dem geteilten Puzzle -->

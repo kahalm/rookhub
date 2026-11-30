@@ -1716,7 +1716,9 @@
       "h1": "Opuściłeś rozwiązanie — jeden z twoich ruchów nie był zamierzonym.",
       "h2": "Cofnij ruch: błędną odnogą była wcześniejsza decyzja, a nie obecna pozycja.",
       "h3": "Twój ruch {{n}} był złym skrętem — przemyśl go.",
-      "h3any": "Jeden z twoich pierwszych ruchów był złym skrętem — przemyśl go."
+      "h3any": "Jeden z twoich pierwszych ruchów był złym skrętem — przemyśl go.",
+      "stillWinning": "Zszedłeś z linii rozwiązania – ale wciąż masz wygraną pozycję.",
+      "backToLine": "Wróć do rozwiązania"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 Bicie w przelocie jest obowiązkowe — jeśli na szachownicy jest możliwe bicie w przelocie, MUSISZ je zagrać. Bez wyjątków.",
     "anarchyHint2": "Google en passant. 📖 Twój pion może bić w przelocie, a według świętej zasady anarchii to jedyny legalny ruch.",

@@ -1716,7 +1716,9 @@
       "h1": "Vous avez quitté la solution — l'un de vos coups n'était pas celui prévu.",
       "h2": "Reprenez un coup : c'est un choix antérieur qui était la mauvaise branche, pas la position actuelle.",
       "h3": "Votre coup {{n}} était la mauvaise route — reconsidérez-le.",
-      "h3any": "L'un de vos premiers coups était la mauvaise route — reconsidérez-le."
+      "h3any": "L'un de vos premiers coups était la mauvaise route — reconsidérez-le.",
+      "stillWinning": "Vous avez quitté la ligne de solution – mais vous êtes toujours gagnant.",
+      "backToLine": "Revenir à la solution"
     },
     "anarchyHint1": "Holy hell ! 🇫🇷 La prise en passant est forcée — si une prise en passant est possible, vous DEVEZ la jouer. Sans exception.",
     "anarchyHint2": "Google en passant. 📖 Votre pion peut prendre en passant, et selon la sainte règle anarchique, c'est le seul coup légal.",

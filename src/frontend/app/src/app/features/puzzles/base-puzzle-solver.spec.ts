@@ -823,3 +823,151 @@ describe('BasePuzzleSolver Mausrutscher nach mehreren Off-Path-Zügen', () => {
     discardPeriodicTasks();
   }));
 });
+
+// Wunsch 2026-11-30 (Woodpecker Aufgabe 36: abgewichen, +3,9 → +6,5, trotzdem verloren): abseits der Lösung, aber noch
+// auf Gewinn (Spieler-Sicht ≥ +2 oder Matt), führt „Zurück zur Lösung“ ohne Verlust vor den abweichenden Zug.
+describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
+  class ReturnSolver extends TestSolver {
+    hookCalls = 0;
+    free = true;
+    protected override onFirstWrongMove(): void { this.hookCalls++; }
+    protected override get freeReturnToLine(): boolean { return this.free; }
+    override get availableHints(): string[] { return ['t1', 't2', 't3']; }
+    get wrongCount(): number { return this.wrongMoveCount; }
+    get logLength(): number { return this.moveLog.length; }
+    get hintMax(): number { return this.maxHintLevel; }
+    flush(): void { this.flushWrongReport(); }
+  }
+  /** Stockfish antwortet mit `move`; die Bewertung (Weiß-Sicht) kommt aus der Liste, die letzte bleibt stehen. */
+  function engine(evals: string[], moves: string[]): StockfishService {
+    let i = 0;
+    return {
+      getBestMove: () => {
+        const r = { move: moves[Math.min(i, moves.length - 1)], eval: evals[Math.min(i, evals.length - 1)] };
+        i++;
+        return Promise.resolve(r);
+      },
+    } as unknown as StockfishService;
+  }
+  // Weiß löst ab 1.e4 (startPly -1): Lösung e2e4 e7e5 g1f3 — der User spielt d2d4 statt e2e4.
+  const LINE = 'e2e4 e7e5 g1f3 b8c6';
+
+  it('Gewinnstellung nach der Abweichung: Rücksprung angeboten, Fehlzug noch nicht gemeldet', fakeAsync(() => {
+    const s = new ReturnSolver(engine(['+3.5'], ['d7d5']));
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick();
+    expect(s.canReturnToLine).toBeFalse();   // erst nach den 400 ms ist der Löser am Zug (PLAYING)
+    tick(400);
+    expect(s.state).toBe('PLAYING');
+    expect(s.canReturnToLine).toBeTrue();
+    expect(s.hookCalls).toBe(0);
+  }));
+
+  it('Knopf: Stellung vor dem abweichenden Zug, kein Fehler, danach Buchweg → gelöst', fakeAsync(() => {
+    const s = new ReturnSolver(engine(['+3.5'], ['d7d5', 'e7e5']));
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    s.onMoveMade({ orig: 'c2' as Key, dest: 'c4' as Key });   // weiterer Zug abseits
+    tick(400);
+    expect(s.canReturnToLine).toBeTrue();
+    s.returnToLine();
+    expect(s.fen).toBe(START);
+    expect(s.state).toBe('AWAITING_USER_MOVE');
+    expect(s.onSolutionPath).toBeTrue();
+    expect(s.wrongCount).toBe(0);
+    expect(s.logLength).toBe(0);
+    expect(s.offPathUserMoveNumber).toBeNull();
+    expect(s.canReturnToLine).toBeFalse();
+    // Buchweg: e4 (e5 kommt aus der Lösung), Sf3 → gelöst, ohne je einen Fehlversuch zu melden.
+    s.onMoveMade({ orig: 'e2' as Key, dest: 'e4' as Key });
+    tick(400);
+    s.onMoveMade({ orig: 'g1' as Key, dest: 'f3' as Key });
+    tick(400);
+    expect(s.state).toBe('SOLVED');
+    expect(s.hookCalls).toBe(0);
+    s.flush();
+    expect(s.hookCalls).toBe(0);   // nichts mehr aufgeschoben
+  }));
+
+  it('Tipp-Stufe des erwarteten Zugs wie vor der Abweichung, die Tipp-Wertung wird nicht schlechter', fakeAsync(() => {
+    const s = new ReturnSolver(engine(['+3.5'], ['d7d5']));
+    s.setupAt(START, LINE, -1);
+    s.showNextHint();                // ein Tipp zum erwarteten Zug (zählt)
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    s.showNextHint();                // Off-Path-Tipp: zählt nicht
+    s.returnToLine();
+    expect(s.hintLevel).toBe(1);
+    expect(s.hintMax).toBe(1);
+  }));
+
+  it('Matt für den Spieler gilt als Gewinn; Schwarz liest die Bewertung gespiegelt', fakeAsync(() => {
+    const w = new ReturnSolver(engine(['#4'], ['d7d5']));
+    w.setupAt(START, LINE, -1);
+    w.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    expect(w.canReturnToLine).toBeTrue();
+
+    // Schwarz löst (1.e4 vorgespielt): Weiß-Sicht -2.5 = Schwarz +2.5 → noch auf Gewinn.
+    const b = new ReturnSolver(engine(['-2.5'], ['g1f3']));
+    b.setup(START, LINE);
+    tick(600);
+    b.onMoveMade({ orig: 'a7' as Key, dest: 'a6' as Key });
+    tick(400);
+    expect(b.canReturnToLine).toBeTrue();
+  }));
+
+  it('keine Gewinnstellung (< +2): kein Rücksprung, Fehlzug sofort nach der Bewertung gemeldet', fakeAsync(() => {
+    const s = new ReturnSolver(engine(['+1.9'], ['d7d5']));
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    expect(s.canReturnToLine).toBeFalse();
+    expect(s.hookCalls).toBe(1);
+    s.returnToLine();                // wirkungslos
+    expect(s.onSolutionPath).toBeFalse();
+    expect(s.wrongCount).toBe(1);
+  }));
+
+  it('erst auf Gewinn, dann nicht mehr: Meldung nachgeholt, Rücksprung weg', fakeAsync(() => {
+    const s = new ReturnSolver(engine(['+3.0', '+0.4'], ['d7d5', 'e7e5']));
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    expect(s.canReturnToLine).toBeTrue();
+    s.onMoveMade({ orig: 'h2' as Key, dest: 'h3' as Key });
+    tick(400);
+    expect(s.canReturnToLine).toBeFalse();
+    expect(s.hookCalls).toBe(1);
+  }));
+
+  it('ohne Bewertung (Stockfish-Fehler) kein Rücksprung, Meldung sofort', fakeAsync(() => {
+    const s = new ReturnSolver({ getBestMove: () => Promise.reject('x') } as unknown as StockfishService);
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    expect(s.canReturnToLine).toBeFalse();
+    expect(s.hookCalls).toBe(1);
+  }));
+
+  it('Mausrutscher abseits zählt den Fehlversuch wie bisher', fakeAsync(() => {
+    const s = new ReturnSolver(engine(['+3.0'], ['d7d5']));
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    s.mouseslip();
+    expect(s.hookCalls).toBe(1);
+  }));
+
+  it('ohne freeReturnToLine (Standard/Endless): Meldung sofort beim Fehlzug, kein Knopf', fakeAsync(() => {
+    const s = new ReturnSolver(engine(['+5.0'], ['d7d5']));
+    s.free = false;
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    expect(s.hookCalls).toBe(1);
+    tick(400);
+    expect(s.canReturnToLine).toBeFalse();
+  }));
+});

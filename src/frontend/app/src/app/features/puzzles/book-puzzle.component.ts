@@ -328,7 +328,18 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.snackbar.info(this.translate.instant('book.alternativeMove'), { duration: 3000 });
   }
   protected override get epForcedHints(): string[] { return epForcedHintTexts(this.t); }
-  protected override get offPathHints(): string[] { return offPathHintTexts(this.t, this.offPathUserMoveNumber); }
+  /** Abseits der Lösung, aber noch auf Gewinn ({@link canReturnToLine}): EIN Tipp „… du stehst aber noch auf
+   *  Gewinn“, darunter der Knopf „Zurück zur Lösung“; sonst die gestuften „falsch abgebogen“-Tipps. */
+  protected override get offPathHints(): string[] {
+    return this.canReturnToLine ? [this.t('puzzles.offPath.stillWinning')]
+      : offPathHintTexts(this.t, this.offPathUserMoveNumber);
+  }
+  /** Buch/Kurs/Woodpecker/Wochenpost/Tagespuzzle: abgewichen, aber noch auf Gewinn → „Zurück zur Lösung“ ohne Verlust. */
+  protected override get freeReturnToLine(): boolean { return true; }
+
+  /** Die Aufgabe wird verlassen oder neu aufgesetzt (Überspringen, Blättern, Sprache, Spielweise …): ein wegen
+   *  „noch auf Gewinn“ aufgeschobener Fehlzug wird jetzt gemeldet — wie vor „Zurück zur Lösung“ sofort beim Fehlzug. */
+  leaveAttempt(): void { this.flushWrongReport(); }
 
   protected override handleSolved(alternative: boolean): void {
     this.state = 'SOLVED';
@@ -460,7 +471,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       // Reaktiv auf die Kurs-Params hören → der Schnellwechsel zum verknüpften Kurs (Buch↔Workbook)
       // und Browser zurück/vor laden neu, ohne die Komponente neu aufzubauen (Snapshot würde nicht
       // erneut feuern). paramMap emittiert den aktuellen Stand synchron → Erst-Load wie bisher.
-      this.courseSub = this.route.paramMap.subscribe(pm => this.course.start(pm));
+      this.courseSub = this.route.paramMap.subscribe(pm => { this.flushWrongReport(); this.course.start(pm); });
       return;
     }
 
@@ -468,6 +479,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       // Reaktiv auf den :date-Param hören: prev/next-Daily (und Browser zurück/vor) wechseln
       // nur den Param, ohne die Komponente neu aufzubauen → Snapshot würde nicht neu laden.
       this.dailySub = this.route.paramMap.subscribe(pm => {
+        this.flushWrongReport();
         const d = pm.get('date');
         if (d) this.daily.load(d);
       });
@@ -511,6 +523,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   }
 
   ngOnDestroy(): void {
+    this.flushWrongReport();   // Seite mitten im Abseits verlassen: aufgeschobener Fehlzug zählt
     this.destroyed = true;
     this.dailySub?.unsubscribe();
     this.courseSub?.unsubscribe();
@@ -581,6 +594,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
    * bleibt, ein schon gemeldeter Versuch also gemeldet (P-1). Ohne das Flag beginnt ein neuer, meldbarer Durchgang.
    */
   setupPuzzle(puzzle: BookPuzzleDto, sameAttempt = false): void {
+    // Dieselbe Aufgabe neu (Zurücksetzen, Stufe, „Ganze Partie“ zurück): aufgeschobenen Fehlzug noch für SIE melden.
+    if (sameAttempt) this.flushWrongReport();
     // Info-/Erklärlinien werden nicht gelöst → keine Spielweise nötig (weder fragen noch anwenden).
     if (!puzzle.isInfoOnly) {
       if (this.solveModes.askIfNeeded(puzzle)) return;
@@ -648,6 +663,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   giveUp(): void {
     if (!this.puzzle) return;
+    this.flushWrongReport();
     this.abortSolver();
     this.stopTimer();
     this.gaveUp = true;
@@ -788,6 +804,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   resetPuzzle(): void {
     if (!this.puzzle) return;
+    this.flushWrongReport();   // Zurücksetzen abseits der Lösung zählt wie bisher; gratis nur „Zurück zur Lösung“
     // Daily: ein Reset mitten im Lauf (mind. ein Zug gespielt) zählt als Fehlversuch (rotes ✗).
     // Nach FAILED/SOLVED nicht erneut melden — der Fehlzug bzw. Solve wurde bereits erfasst.
     if (this.isDaily && this.moveLog.length > 0 && this.state !== 'FAILED' && this.state !== 'SOLVED')

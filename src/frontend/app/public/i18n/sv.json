@@ -1716,7 +1716,9 @@
       "h1": "Du har lämnat lösningen — ett av dina drag var inte det avsedda.",
       "h2": "Ta tillbaka ett drag: ett tidigare val var fel gren, inte den nuvarande ställningen.",
       "h3": "Ditt drag {{n}} var fel spår — tänk om.",
-      "h3any": "Ett av dina första drag var fel spår — tänk om."
+      "h3any": "Ett av dina första drag var fel spår — tänk om.",
+      "stillWinning": "Du har lämnat lösningslinjen – men du står fortfarande på vinst.",
+      "backToLine": "Tillbaka till lösningen"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 En passant är tvingande — om ett en passant-slag finns på brädet MÅSTE du spela det. Inga undantag.",
     "anarchyHint2": "Google en passant. 📖 Din bonde kan slå en passant, och enligt den heliga anarkiregeln är det det enda lagliga draget.",

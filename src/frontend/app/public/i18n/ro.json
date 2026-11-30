@@ -1716,7 +1716,9 @@
       "h1": "Ai ieșit din soluție — una dintre mutările tale nu era cea intenționată.",
       "h2": "Ia o mutare înapoi: o decizie anterioară a fost ramura greșită, nu poziția actuală.",
       "h3": "Mutarea ta {{n}} a fost greșită — reconsider-o.",
-      "h3any": "Una dintre primele tale mutări a fost greșită — reconsider-o."
+      "h3any": "Una dintre primele tale mutări a fost greșită — reconsider-o.",
+      "stillWinning": "Ai părăsit linia soluției – dar încă stai pe câștig.",
+      "backToLine": "Înapoi la soluție"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 En passant este obligatoriu — dacă pe tablă e posibilă o captură en passant, TREBUIE s-o joci. Fără excepții.",
     "anarchyHint2": "Google en passant. 📖 Pionul tău poate captura en passant, iar după sfânta regulă a anarhiei asta e singura mutare legală.",

@@ -1,4 +1,5 @@
 import { Injector, runInInjectionContext } from '@angular/core';
+import { fakeAsync, tick, discardPeriodicTasks } from '@angular/core/testing';
 import { WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { Chess } from 'chess.js';
 import { of, Subject, throwError } from 'rxjs';
@@ -2467,5 +2468,159 @@ describe('BookPuzzleComponent Matt nach Fehlzug', () => {
     c.handleFailed();
     expect(c.solutionHidden).toBeFalse();
     expect(c.reviewMode).toBeTrue();
+  });
+});
+
+// Wunsch 2026-11-30 (Woodpecker Aufgabe 36): abgewichen, aber noch auf Gewinn → Tipp „… du stehst aber noch auf Gewinn“
+// + „Zurück zur Lösung“; der Rücksprung kostet nichts, danach zählt der Buchweg als gelöst.
+describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf Gewinn)', () => {
+  const LINE = 'e2e4 e7e5 g1f3 b8c6';
+  function engine(evals: string[], moves: string[]): any {
+    let i = 0;
+    return {
+      init: () => Promise.resolve(), getEval: () => Promise.resolve(''),
+      getBestMove: () => {
+        const r = { move: moves[Math.min(i, moves.length - 1)], eval: evals[Math.min(i, evals.length - 1)] };
+        i++;
+        return Promise.resolve(r);
+      },
+    };
+  }
+  function woodpeckerSolver(evals: string[], moves: string[]): any {
+    const c = makeComponent();
+    c.stockfish = engine(evals, moves);
+    c.inWoodpecker = true;
+    c.woodpecker.planId = 7;
+    spyOn(c.woodpecker as any, 'recordAttempt');
+    spyOn(c as any, 'enterSolutionReview');
+    spyOn(c as any, 'startSolvedCountdown');
+    const puzzle = { id: 36, fen: FEN, moves: LINE, startPly: -1, bookFileName: 'woodpecker.pgn' };
+    c.puzzle = puzzle;
+    c.setupPuzzle(puzzle);
+    return c;
+  }
+
+  it('Gewinnstellung nach der Abweichung: Tipp-Text „noch auf Gewinn“, kein Fehlversuch gemeldet', fakeAsync(() => {
+    const c = woodpeckerSolver(['+6.5'], ['d7d5']);
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    tick(400);
+    expect(c.canReturnToLine).toBeTrue();
+    c.showNextHint();
+    expect(c.shownHints).toEqual(['puzzles.offPath.stillWinning']);
+    expect(c.canShowMoreHints).toBeFalse();
+    expect(c.woodpecker.recordAttempt).not.toHaveBeenCalled();
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('Knopf: Stellung vor dem abweichenden Zug, kein Fehler; danach Buchweg → gelöst gemeldet', fakeAsync(() => {
+    const c = woodpeckerSolver(['+6.5'], ['d7d5']);
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    tick(400);
+    c.returnToLine();
+    expect(c.boardFen).toBe(FEN);
+    expect(c.state).toBe('AWAITING_USER_MOVE');
+    expect(c.wrongMoveCount).toBe(0);
+    c.onMoveMade({ orig: 'e2', dest: 'e4' });
+    tick(400);
+    c.onMoveMade({ orig: 'g1', dest: 'f3' });
+    tick(400);
+    expect(c.state).toBe('SOLVED');
+    expect(c.woodpecker.recordAttempt).toHaveBeenCalledTimes(1);
+    expect(c.woodpecker.recordAttempt).toHaveBeenCalledWith(true);
+    expect(c.hintsUsed).toBe(0);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('keine Gewinnstellung: altes Verhalten — Off-Path-Tipps, Fehlversuch gemeldet, kein Rücksprung', fakeAsync(() => {
+    const c = woodpeckerSolver(['+0.8'], ['d7d5']);
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    tick(400);
+    expect(c.canReturnToLine).toBeFalse();
+    expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(false);
+    c.showNextHint();
+    expect(c.shownHints).toEqual(['puzzles.offPath.h1']);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('Aufgabe im Abseits auf Gewinn verlassen: der aufgeschobene Fehlversuch wird gemeldet', fakeAsync(() => {
+    const c = woodpeckerSolver(['+6.5'], ['d7d5']);
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    tick(400);
+    c.ngOnDestroy();
+    expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(false);
+    discardPeriodicTasks();
+  }));
+});
+
+describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
+  beforeEach(() => spyOn(BookPuzzleComponent.prototype, 'ngOnInit'));
+
+  function render(stillWinning: boolean): { el: HTMLElement; c: any } {
+    const prefs: any = {
+      boardTheme: 'green', pieceSet: 'cburnett', themeMode: 'fixed', stockfishDepth: 12, bookStockfishDepth: 12,
+      visualization: 0, vizArrow: true, offPathWarnMoves: 3, enPassantForced: true,
+    };
+    const route: any = {
+      snapshot: { paramMap: { get: () => null }, queryParamMap: { get: () => null } },
+      paramMap: { subscribe: () => ({ unsubscribe() {} }) },
+    };
+    TestBed.configureTestingModule({
+      imports: [BookPuzzleComponent],
+      providers: [
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: PuzzleService, useValue: {} },
+        { provide: StockfishService, useValue: { init: () => Promise.resolve(), getEval: () => Promise.resolve('') } },
+        { provide: PreferencesService, useValue: prefs },
+        { provide: ActivatedRoute, useValue: route },
+        { provide: MatDialog, useValue: {} },
+        { provide: CourseService, useValue: {} },
+        { provide: WeeklyService, useValue: {} },
+        { provide: Router, useValue: { navigate: jasmine.createSpy('navigate'), url: '/woodpecker/7' } },
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: SnackbarService, useValue: { info: () => {} } },
+        { provide: OfflineQueueService, useValue: { enqueue: () => {} } },
+        { provide: ChallengeService, useValue: {} },
+        { provide: LongSolveService, useValue: { resolve: (s: number) => of(s) } },
+        { provide: FavoritesService, useValue: { contains: () => of(false), add: () => of(true), remove: () => of(false), count: () => of(0), list: () => of([]) } },
+        { provide: SolveModeService, useValue: makeSolveModeStub(prefs) },
+        { provide: WorksheetService, useValue: {} },
+      ],
+    });
+    shallowBookPuzzle();
+    const fixture = TestBed.createComponent(BookPuzzleComponent);
+    const c: any = fixture.componentInstance;
+    c.puzzle = { id: 36, fen: FEN, moves: LINE_T, bookFileName: 'woodpecker.pgn' };
+    // Zustand „abgewichen, Bewertung da“ von Hand (den Ablauf prüfen die Specs oben und base-puzzle-solver.spec)
+    c.solutionMoves = LINE_T.split(' ');
+    c.state = 'PLAYING';
+    c.onSolutionPath = false;
+    c.offPathStartPlies = 0;
+    c.wrongReportPending = stillWinning;
+    c.offPathStillWinning = stillWinning;
+    c.hintLevel = 1;
+    fixture.detectChanges();
+    return { el: fixture.nativeElement as HTMLElement, c };
+  }
+  const LINE_T = 'e2e4 e7e5 g1f3 b8c6';
+
+  it('noch auf Gewinn: Text und Knopf „Zurück zur Lösung“, der Knopf ruft returnToLine', () => {
+    const { el, c } = render(true);
+    expect(el.querySelector('.hint-list')?.textContent).toContain('puzzles.offPath.stillWinning');
+    const btn = el.querySelector('[data-testid="back-to-line"]') as HTMLButtonElement | null;
+    expect(btn).not.toBeNull();
+    expect(btn!.textContent).toContain('puzzles.offPath.backToLine');
+    spyOn(c, 'returnToLine');
+    btn!.click();
+    expect(c.returnToLine).toHaveBeenCalled();
+    c.wrongReportPending = false;   // Aufräumen ohne Meldung (der Spion hat den echten Rücksprung ersetzt)
+  });
+
+  it('nicht mehr auf Gewinn: die bisherigen Off-Path-Tipps, kein Knopf', () => {
+    const { el } = render(false);
+    expect(el.querySelector('.hint-list')?.textContent).toContain('puzzles.offPath.h1');
+    expect(el.querySelector('[data-testid="back-to-line"]')).toBeNull();
   });
 });

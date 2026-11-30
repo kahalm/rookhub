@@ -1566,7 +1566,9 @@
       "h1": "Letértél a megoldásról — az egyik lépésed nem a tervezett volt.",
       "h2": "Végy vissza egy lépést: nem a jelenlegi állás, hanem egy korábbi elágazás volt a rossz.",
       "h3": "A(z) {{n}}. lépésed volt a rossz elágazás — gondold át újra.",
-      "h3any": "Az egyik első lépésed volt a rossz elágazás — gondold át újra."
+      "h3any": "Az egyik első lépésed volt a rossz elágazás — gondold át újra.",
+      "stillWinning": "Letértél a megoldás útjáról – de még mindig nyerésre állsz.",
+      "backToLine": "Vissza a megoldáshoz"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 Az en passant kötelező — ha en passant ütés van a táblán, KÖTELEZŐ eljátszanod. Kivétel nincs.",
     "anarchyHint2": "Google en passant. 📖 A gyalogod üthet en passant, és a szent anarchy-szabály szerint ez az egyetlen szabályos lépés.",

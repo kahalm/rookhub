@@ -1716,7 +1716,9 @@
       "h1": "Saiu da solução — um dos seus lances não era o previsto.",
       "h2": "Volte um lance atrás: foi uma escolha anterior que levou ao ramo errado, não a posição atual.",
       "h3": "O seu lance {{n}} foi o desvio errado — reconsidere-o.",
-      "h3any": "Um dos seus primeiros lances foi o desvio errado — reconsidere-o."
+      "h3any": "Um dos seus primeiros lances foi o desvio errado — reconsidere-o.",
+      "stillWinning": "Você saiu da linha da solução – mas ainda está ganhando.",
+      "backToLine": "Voltar à solução"
     },
     "anarchyHint1": "Santo Deus! 🇫🇷 O en passant é obrigatório — se houver uma captura en passant no tabuleiro, TEM de a jogar. Sem exceções.",
     "anarchyHint2": "Pesquise en passant no Google. 📖 O seu peão pode capturar en passant e, segundo a sagrada regra anárquica, esse é o único lance legal.",

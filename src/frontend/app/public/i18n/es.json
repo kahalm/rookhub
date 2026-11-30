@@ -1716,7 +1716,9 @@
       "h1": "Te has salido de la solución: una de tus jugadas no era la prevista.",
       "h2": "Retrocede una jugada: el desvío erróneo fue antes, no en la posición actual.",
       "h3": "Tu jugada {{n}} fue el desvío erróneo: reconsidérala.",
-      "h3any": "Una de tus primeras jugadas fue el desvío erróneo: reconsidérala."
+      "h3any": "Una de tus primeras jugadas fue el desvío erróneo: reconsidérala.",
+      "stillWinning": "Has abandonado la línea de la solución – pero sigues ganando.",
+      "backToLine": "Volver a la solución"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 La captura al paso es obligatoria: si hay una captura al paso en el tablero, TIENES que jugarla. Sin excepciones.",
     "anarchyHint2": "Google en passant. 📖 Tu peón puede capturar al paso y, según la sagrada regla de la anarquía, es la única jugada legal.",

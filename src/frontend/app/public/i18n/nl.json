@@ -1716,7 +1716,9 @@
       "h1": "Je hebt de oplossing verlaten — een van je zetten was niet de bedoelde.",
       "h2": "Neem een zet terug: een eerdere keuze was de verkeerde tak, niet de huidige stelling.",
       "h3": "Je zet {{n}} was de verkeerde afslag — denk er nog eens over na.",
-      "h3any": "Een van je eerste zetten was de verkeerde afslag — denk er nog eens over na."
+      "h3any": "Een van je eerste zetten was de verkeerde afslag — denk er nog eens over na.",
+      "stillWinning": "Je hebt de oplossingslijn verlaten – maar je staat nog steeds gewonnen.",
+      "backToLine": "Terug naar de oplossing"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 En passant is verplicht — als er een en-passantslag op het bord staat, MOET je die spelen. Geen uitzonderingen.",
     "anarchyHint2": "Google en passant. 📖 Je pion kan en passant slaan, en volgens de heilige anarchieregel is dat de enige legale zet.",

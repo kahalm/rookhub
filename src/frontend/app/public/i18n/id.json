@@ -1716,7 +1716,9 @@
       "h1": "Anda keluar dari solusi — salah satu langkah Anda bukan langkah yang dimaksud.",
       "h2": "Mundurkan satu langkah: belokan sebelumnya yang merupakan cabang salah, bukan posisi saat ini.",
       "h3": "Langkah ke-{{n}} Anda adalah belokan yang salah — pertimbangkan lagi.",
-      "h3any": "Salah satu langkah awal Anda adalah belokan yang salah — pertimbangkan lagi."
+      "h3any": "Salah satu langkah awal Anda adalah belokan yang salah — pertimbangkan lagi.",
+      "stillWinning": "Kamu sudah keluar dari jalur solusi – tapi kamu masih menang.",
+      "backToLine": "Kembali ke solusi"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 En passant itu wajib — jika ada tangkapan en passant di papan, Anda HARUS memainkannya. Tanpa pengecualian.",
     "anarchyHint2": "Google en passant. 📖 Pion Anda bisa menangkap en passant, dan menurut aturan anarki yang suci itulah satu-satunya langkah legal.",

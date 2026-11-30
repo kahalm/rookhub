@@ -1716,7 +1716,9 @@
       "h1": "Opustili jste řešení — jeden z vašich tahů nebyl zamýšlený.",
       "h2": "Vezměte tah zpět: špatnou odbočkou bylo dřívější rozhodnutí, ne současná pozice.",
       "h3": "Váš {{n}}. tah byl špatná odbočka — promyslete ho znovu.",
-      "h3any": "Jeden z vašich prvních tahů byl špatná odbočka — promyslete ho znovu."
+      "h3any": "Jeden z vašich prvních tahů byl špatná odbočka — promyslete ho znovu.",
+      "stillWinning": "Opustil jsi linii řešení – ale pořád stojíš na výhru.",
+      "backToLine": "Zpět k řešení"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 Braní mimochodem je povinné — je-li na šachovnici možné braní mimochodem, MUSÍTE ho zahrát. Bez výjimek.",
     "anarchyHint2": "Google en passant. 📖 Váš pěšec může brát mimochodem a podle posvátného pravidla anarchie je to jediný legální tah.",

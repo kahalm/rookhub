@@ -1716,7 +1716,9 @@
       "h1": "Hai lasciato la soluzione — una delle tue mosse non era quella prevista.",
       "h2": "Torna indietro di una mossa: il ramo sbagliato è stato prima, non nella posizione attuale.",
       "h3": "La tua mossa {{n}} è stata la svolta sbagliata — ripensaci.",
-      "h3any": "Una delle tue prime mosse è stata la svolta sbagliata — ripensaci."
+      "h3any": "Una delle tue prime mosse è stata la svolta sbagliata — ripensaci.",
+      "stillWinning": "Hai lasciato la linea della soluzione – ma sei ancora in posizione vincente.",
+      "backToLine": "Torna alla soluzione"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 L'en passant è obbligatorio — se sulla scacchiera c'è una presa en passant, DEVI giocarla. Nessuna eccezione.",
     "anarchyHint2": "Google en passant. 📖 Il tuo pedone può prendere en passant e, per la sacra regola anarchica, è l'unica mossa legale.",

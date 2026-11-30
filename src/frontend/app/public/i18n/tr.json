@@ -1716,7 +1716,9 @@
       "h1": "Çözümden ayrıldınız — hamlelerinizden biri amaçlanan hamle değildi.",
       "h2": "Bir hamle geri alın: yanlış kol mevcut pozisyon değil, daha önceki bir hamleydi.",
       "h3": "{{n}}. hamleniz yanlış yoldu — onu yeniden düşünün.",
-      "h3any": "İlk hamlelerinizden biri yanlış yoldu — onu yeniden düşünün."
+      "h3any": "İlk hamlelerinizden biri yanlış yoldu — onu yeniden düşünün.",
+      "stillWinning": "Çözüm hattından ayrıldın – ama hâlâ kazanıyorsun.",
+      "backToLine": "Çözüme geri dön"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 Geçerken alma zorunlu — tahtada geçerken alma varsa onu OYNAMAK ZORUNDASINIZ. İstisna yok.",
     "anarchyHint2": "Google en passant. 📖 Piyonunuz geçerken alabilir ve kutsal anarşi kuralına göre tek yasal hamle budur.",
