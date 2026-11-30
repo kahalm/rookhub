@@ -4442,7 +4442,9 @@
     "updateTip": "Znovu zpracovat položky s uloženým zdrojem a znovu stáhnout položky z Chessable (položky z mezipaměti se aktualizují hned, bez stahování).",
     "working": "Aktualizuji…",
     "started": "Aktualizace spuštěna — běží na pozadí.",
-    "failed": "Aktualizace se nezdařila. Zkuste to prosím znovu."
+    "failed": "Aktualizace se nezdařila. Zkuste to prosím znovu.",
+    "running": "Aktualizace probíhá – zbývá {{remaining}} z {{total}}",
+    "runningNoCount": "Aktualizace probíhá…"
   },
   "remembered": {
     "title": "Zapamatované pozice",

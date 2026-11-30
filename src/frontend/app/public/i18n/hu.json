@@ -5587,7 +5587,9 @@
     "updateTip": "A tárolt forrással rendelkező elemek újrafeldolgozása és a Chessable-elemek újbóli letöltése (a gyorsítótárazottak azonnal frissülnek, letöltés nélkül).",
     "working": "Frissítés folyamatban…",
     "started": "A frissítés elindult — a háttérben fut.",
-    "failed": "A frissítés sikertelen. Kérlek, próbáld újra."
+    "failed": "A frissítés sikertelen. Kérlek, próbáld újra.",
+    "running": "Frissítés folyamatban – még {{remaining}} / {{total}}",
+    "runningNoCount": "Frissítés folyamatban…"
   },
   "remembered": {
     "title": "Megjelölt állások",

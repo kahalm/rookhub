@@ -25,6 +25,9 @@ internal sealed class RepertoireFileConfiguration : IEntityTypeConfiguration<Rep
          .WithMany(r => r.Files)
          .HasForeignKey(rf => rf.RepertoireId)
          .OnDelete(DeleteBehavior.Cascade);
+        // Liste und Aktualisieren-Status fragen je Repertoire „trägt eine Datei [ChessableOid]?" — mit diesem Index
+        // beantwortet MariaDB das aus dem Index, ohne die Zeilen (geschweige denn die PGN-Texte) anzufassen.
+        e.HasIndex(rf => new { rf.RepertoireId, rf.HasChessableOid });
     }
 }
 

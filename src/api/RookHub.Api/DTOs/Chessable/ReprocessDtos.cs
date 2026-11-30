@@ -38,6 +38,16 @@ public class ReprocessStatusDto
     /// <summary>UI-Sweep 2026-10-11 (r2-rg-rep-reprocess): davon aktualisierbare (lokal + Re-Fetch) EIGENE Datensätze
     /// des Aufrufers. Ohne Admin-Sicht gleich <see cref="ReprocessableLocally"/> + <see cref="Refetchable"/>.</summary>
     public int OwnActionable { get; set; }
+
+    /// <summary>Läuft für den Aufrufer gerade ein Aktualisieren-Lauf dieser Sektion? Dann zeigt das Banner statt des
+    /// Knopfs „Update läuft – noch N von M" (<see cref="RunTotal"/> − <see cref="RunDone"/>) und fragt nach.</summary>
+    public bool Running { get; set; }
+
+    /// <summary>Veraltete Datensätze, die der laufende Lauf durchgeht (0 = noch nicht ermittelt oder kein Lauf).</summary>
+    public int RunTotal { get; set; }
+
+    /// <summary>Davon schon abgearbeitet.</summary>
+    public int RunDone { get; set; }
 }
 
 /// <summary>Ergebnis eines Reprocess-Laufs.</summary>

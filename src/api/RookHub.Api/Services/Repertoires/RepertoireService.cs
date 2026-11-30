@@ -138,7 +138,8 @@ public class RepertoireService
     /// <summary>
     /// (!)-Markierung: welche dieser Repertoires sind veraltet UND hier nicht aufbereitbar (Chessable-
     /// Repertoire ohne die modernen Marker, während der eigene Chessable-Weg aus ist)? Eigene Abfrage,
-    /// auf die VERALTETEN eingeschränkt — das LIKE läuft sonst über die PGN-Dateien jedes Repertoires.
+    /// auf die VERALTETEN eingeschränkt. Den Marker liest sie aus der gespeicherten Markierung
+    /// (<see cref="RepertoireFile.HasChessableOid"/>) — bis 1.056.x lief hier ein LIKE über die PGN-Texte (Prod: 0,5–4,5 s).
     /// Dieselbe Regel wie der Aktualisieren-Lauf (<see cref="StaleContentRule"/>).
     /// </summary>
     private async Task MarkNeedsReimportAsync(List<RepertoireDto> items)
@@ -153,7 +154,7 @@ public class RepertoireService
                 // Chessable-Herkunft: die hinterlegte Kurs-Id ODER ein Dateiname aus dem Chessable-Import.
                 IsChessable = r.ChessableCourseId != null && r.ChessableCourseId != ""
                     || r.Files.Any(f => f.FileName.StartsWith("chessable-")),
-                SourceModern = r.Files.Any(f => f.PgnContent.Contains(StaleContentRule.ModernMarker)),
+                SourceModern = r.Files.Any(f => f.HasChessableOid),
                 CacheMissed = r.CacheMissAt != null && r.CacheMissAt >= r.UpdatedAt,   // Repertoire.CacheMissAt gilt, solange nicht älter als UpdatedAt
             })
             .ToListAsync();

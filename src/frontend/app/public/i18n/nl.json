@@ -4442,7 +4442,9 @@
     "updateTip": "Items met een opgeslagen bron opnieuw verwerken en Chessable-items opnieuw downloaden (gecachete items worden direct bijgewerkt, zonder download).",
     "working": "Bijwerken…",
     "started": "Bijwerken gestart — loopt op de achtergrond.",
-    "failed": "Bijwerken mislukt. Probeer het opnieuw."
+    "failed": "Bijwerken mislukt. Probeer het opnieuw.",
+    "running": "Update bezig – nog {{remaining}} van {{total}}",
+    "runningNoCount": "Update bezig…"
   },
   "remembered": {
     "title": "Onthouden stellingen",

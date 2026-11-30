@@ -390,11 +390,17 @@ export class RepertoireListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Zurück aus einem Repertoire: den zuletzt geladenen Stand SOFORT zeigen und still nachladen
+    // (Stale-while-revalidate) — die Übersicht wartete sonst bei jedem Zurück mit Ladekreis auf /api/repertoires.
+    const cached = this.repertoireService.cachedList();
+    if (cached) { this.repertoires = cached; this.loading = false; }
     this.loadRepertoires();
   }
 
+  /** Lädt die Übersicht. Steht schon eine Liste da (Zwischenstand oder Nachladen nach einer Aktion), bleibt sie
+   *  sichtbar, bis die frische Antwort sie ersetzt — der Ladekreis kommt nur beim allerersten Laden. */
   loadRepertoires(): void {
-    this.loading = true;
+    this.loading = this.repertoires.length === 0;
     this.repertoireService.list().subscribe({
       next: (r) => { this.repertoires = r; this.offlineList = false; this.loading = false; },
       error: () => {

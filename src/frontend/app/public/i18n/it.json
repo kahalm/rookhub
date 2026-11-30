@@ -4442,7 +4442,9 @@
     "updateTip": "Rielabora gli elementi con sorgente salvata e riscarica gli elementi Chessable (quelli in cache si aggiornano subito, senza download).",
     "working": "Aggiornamento…",
     "started": "Aggiornamento avviato — in corso in background.",
-    "failed": "Aggiornamento non riuscito. Riprova."
+    "failed": "Aggiornamento non riuscito. Riprova.",
+    "running": "Aggiornamento in corso – ne mancano {{remaining}} su {{total}}",
+    "runningNoCount": "Aggiornamento in corso…"
   },
   "remembered": {
     "title": "Posizioni memorizzate",

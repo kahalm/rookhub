@@ -4672,7 +4672,9 @@
     "updateTip": "Reprocess items with a stored source and re-download Chessable items (cached ones update instantly, no download).",
     "working": "Updating…",
     "started": "Update started — running in the background.",
-    "failed": "Update failed. Please try again."
+    "failed": "Update failed. Please try again.",
+    "running": "Update running – {{remaining}} of {{total}} left",
+    "runningNoCount": "Update running…"
   },
   "remembered": {
     "title": "Remembered positions",

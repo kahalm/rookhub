@@ -4442,7 +4442,9 @@
     "updateTip": "Xử lý lại các mục có nguồn đã lưu và tải lại các mục Chessable (mục đã lưu đệm cập nhật ngay, không cần tải).",
     "working": "Đang cập nhật…",
     "started": "Đã bắt đầu cập nhật — chạy ở chế độ nền.",
-    "failed": "Cập nhật thất bại. Vui lòng thử lại."
+    "failed": "Cập nhật thất bại. Vui lòng thử lại.",
+    "running": "Đang cập nhật – còn {{remaining}} / {{total}}",
+    "runningNoCount": "Đang cập nhật…"
   },
   "remembered": {
     "title": "Thế cờ đã ghi nhớ",

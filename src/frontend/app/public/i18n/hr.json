@@ -4672,7 +4672,9 @@
     "updateTip": "Obradi stavke sa spremljenim izvorom i ponovno preuzmi Chessable stavke (predmemorirane idu odmah, bez preuzimanja).",
     "working": "Ažuriranje…",
     "started": "Ažuriranje pokrenuto — radi u pozadini.",
-    "failed": "Ažuriranje nije uspjelo. Pokušaj ponovno."
+    "failed": "Ažuriranje nije uspjelo. Pokušaj ponovno.",
+    "running": "Ažuriranje u tijeku – još {{remaining}} od {{total}}",
+    "runningNoCount": "Ažuriranje u tijeku…"
   },
   "remembered": {
     "title": "Zapamćene pozicije",

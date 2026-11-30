@@ -4442,7 +4442,9 @@
     "updateTip": "Reprocessar itens com fonte guardada e voltar a descarregar itens Chessable (os que estão em cache atualizam de imediato, sem descarga).",
     "working": "A atualizar…",
     "started": "Atualização iniciada — a correr em segundo plano.",
-    "failed": "A atualização falhou. Tente novamente."
+    "failed": "A atualização falhou. Tente novamente.",
+    "running": "Atualização em curso – faltam {{remaining}} de {{total}}",
+    "runningNoCount": "Atualização em curso…"
   },
   "remembered": {
     "title": "Posições memorizadas",

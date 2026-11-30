@@ -137,7 +137,9 @@ public partial class ImportReprocessService
     /// („Aus Cache"), KEIN Chessable-Re-Fetch übers Netz. Der Linien-Cache-Weg (<see cref="StaleAction.Cache"/>)
     /// gehört dazu — „Aus Cache" meint „ohne Chessable-Abruf", und genau das ist er. false = zusätzlich
     /// Chessable-Altbestand ohne Quelle als Re-Fetch-Job einreihen („Alle").</param>
-    public async Task<ReprocessResultDto> ReprocessCoursesAsync(int userId, bool isAdmin, bool localOnly = false, CancellationToken ct = default)
+    /// <param name="run">Fortschritt für die Laufanzeige des Banners (<see cref="ReprocessLauncher"/>); null = ohne.</param>
+    public async Task<ReprocessResultDto> ReprocessCoursesAsync(int userId, bool isAdmin, bool localOnly = false, CancellationToken ct = default,
+        ReprocessRun? run = null)
     {
         // Nur Metadaten + die SQL-seitig ermittelten Quell-Flags (wie GetCourseStatusAsync) — NICHT das
         // Roh-PGN, und nichts davon getrackt. Den Text lädt der lokale Zweig unten je Buch genau EINMAL
@@ -163,8 +165,11 @@ public partial class ImportReprocessService
 
         var result = new ReprocessResultDto();
         var refetch = new List<ChessableRefetchQueue.RefetchCandidate>();
-        foreach (var book in stale)
+        run?.Begin(stale.Count);
+        for (var i = 0; i < stale.Count; i++)
         {
+            run?.Advance(i);   // Anzeige „noch N von M"
+            var book = stale[i];
             var action = ActionFor(book.HasSource, book.SourceModern, book.Tags, book.FileName);
             if (action == StaleAction.Refetch)
             {
@@ -188,6 +193,7 @@ public partial class ImportReprocessService
             }
         }
 
+        run?.Advance(stale.Count);
         // Zentrales Einreihen (Batch-Cache, Backoff, Dedup, Admin-Bypass, kein Abbruch) — geteilt mit Repertoiren.
         await _refetchQueue.EnqueueAsync(refetch, isAdmin, result);
 
@@ -289,8 +295,10 @@ public partial class ImportReprocessService
     /// <summary>Veraltete Repertoires neu aufbereiten (<see cref="RepertoireReprocess.ReprocessAsync"/>).</summary>
     /// <param name="localOnly">true = ohne Chessable-Abruf („Aus Cache"): Versions-Mark und Linien-Cache-Weg; false = zusätzlich
     /// Chessable-Repertoires ohne oids frisch holen („Alle").</param>
-    public Task<ReprocessResultDto> ReprocessRepertoiresAsync(int userId, bool isAdmin = false, bool localOnly = false, CancellationToken ct = default) =>
-        _repertoires.ReprocessAsync(userId, isAdmin, localOnly, ct);
+    /// <param name="run">Fortschritt für die Laufanzeige des Banners (<see cref="ReprocessLauncher"/>); null = ohne.</param>
+    public Task<ReprocessResultDto> ReprocessRepertoiresAsync(int userId, bool isAdmin = false, bool localOnly = false, CancellationToken ct = default,
+        ReprocessRun? run = null) =>
+        _repertoires.ReprocessAsync(userId, isAdmin, localOnly, ct, run);
 
     // ===== Helpers =====
 

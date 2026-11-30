@@ -36,7 +36,7 @@ public static partial class StaleContentRule
     /// ein Chessable-Kurs oder -Repertoire aus dem Linien-Cache wieder auf den Stand der aktuellen
     /// piratechess-Logik, ein anderer Kurs per lokalem Re-Parse. Fehlt er, braucht Chessable-Inhalt einen
     /// echten Abruf.</summary>
-    public const string ModernMarker = "[ChessableOid";
+    public const string ModernMarker = Models.RepertoireFile.ChessableOidMarker;
 
     public static bool HasModernMarkers(string? pgn) =>
         pgn != null && pgn.Contains(ModernMarker, StringComparison.Ordinal);

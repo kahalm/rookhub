@@ -242,7 +242,7 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
         provideRouter([]),
         provideNoopAnimations(),
         provideTranslateService({ fallbackLang: 'en' }),
-        { provide: RepertoireService, useValue: { list: () => of(repertoires) } },
+        { provide: RepertoireService, useValue: { list: () => of(repertoires), cachedList: () => null } },
         { provide: RepertoireTrainingService, useValue: {} },
         { provide: MatDialog, useValue: {} },
         { provide: SnackbarService, useValue: { info: () => {} } },
@@ -383,7 +383,7 @@ describe('RepertoireListComponent Vorlauf', () => {
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
         provideTranslateService({ fallbackLang: 'en' }),
-        { provide: RepertoireService, useValue: { list: () => of(repertoires) } },
+        { provide: RepertoireService, useValue: { list: () => of(repertoires), cachedList: () => null } },
         { provide: RepertoireTrainingService, useValue: {} },
         { provide: MatDialog, useValue: {} },
         { provide: SnackbarService, useValue: { info: () => {} } },
@@ -489,7 +489,7 @@ describe('RepertoireListComponent: ganze Karte klickbar', () => {
 
   async function render(list: () => any) {
     const training = { getLineStates: jasmine.createSpy('getLineStates').and.returnValue(of([])), getConfig: () => of(null) };
-    const service = { list, getPgnText: jasmine.createSpy('getPgnText').and.returnValue(of('1. e4 *')) };
+    const service = { list, cachedList: () => null, getPgnText: jasmine.createSpy('getPgnText').and.returnValue(of('1. e4 *')) };
     await TestBed.configureTestingModule({
       imports: [RepertoireListComponent],
       providers: [
@@ -565,5 +565,33 @@ describe('RepertoireListComponent: ganze Karte klickbar', () => {
     expectWholeTileClickable(card, train);
     clickFreeSpot(card, train);
     expect(went()).toEqual(['/repertoires/3/train']);
+  });
+});
+
+/** Zurück aus einem Repertoire (gemeldet 30.11.2026, /api/repertoires bis 4,5 s): die Übersicht zeigt den
+ *  zuletzt geladenen Stand sofort, ohne Ladekreis, und ersetzt ihn still durch die frische Antwort. */
+describe('RepertoireListComponent Stale-while-revalidate', () => {
+  it('zeigt die zwischengespeicherte Liste sofort und lädt ohne Ladekreis nach', () => {
+    const cached = [{ id: 1, name: 'Alt' }] as any[];
+    const fresh = [{ id: 1, name: 'Alt' }, { id: 2, name: 'Neu' }] as any[];
+    let emit!: (v: any[]) => void;
+    const repertoireService = {
+      cachedList: () => cached,
+      list: () => ({ subscribe: (o: { next: (v: any[]) => void }) => { emit = o.next; } }),
+    } as any;
+    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, {} as any, {} as any, {} as any);
+    comp.ngOnInit();
+    expect(comp.loading).toBeFalse();
+    expect(comp.repertoires).toEqual(cached);
+    emit(fresh);
+    expect(comp.repertoires).toEqual(fresh);
+    expect(comp.loading).toBeFalse();
+  });
+
+  it('ohne Zwischenstand (erstes Öffnen) mit Ladekreis', () => {
+    const repertoireService = { cachedList: () => null, list: () => ({ subscribe: () => undefined }) } as any;
+    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, {} as any, {} as any, {} as any);
+    comp.ngOnInit();
+    expect(comp.loading).toBeTrue();
   });
 });

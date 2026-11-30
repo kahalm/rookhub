@@ -2,6 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { applyMoveBonus, RepertoireService } from './repertoire.service';
+import { SessionStore } from './session-store';
+import { AuthResponse } from './auth-response';
+import { Repertoire } from './models';
 
 describe('RepertoireService', () => {
   let service: RepertoireService;
@@ -22,6 +25,22 @@ describe('RepertoireService', () => {
     const req = httpMock.expectOne('/api/repertoires');
     expect(req.request.method).toBe('GET');
     req.flush([]);
+  });
+
+  // Zurück aus einem Repertoire (gemeldet 30.11.2026): die Übersicht zeigt den letzten Stand sofort — aber nur dem
+  // Nutzer, der ihn geladen hat (Impersonation/Konto-Wechsel).
+  it('cachedList liefert die zuletzt geladene Liste nur für denselben Nutzer', () => {
+    const session = TestBed.inject(SessionStore);
+    session.set({ userId: 5, token: 'x' } as AuthResponse);
+    expect(service.cachedList()).toBeNull();
+    service.list().subscribe();
+    const items = [{ id: 331, name: 'A' }] as Repertoire[];
+    httpMock.expectOne('/api/repertoires').flush(items);
+    expect(service.cachedList()).toEqual(items);
+    session.set({ userId: 6, token: 'y' } as AuthResponse);
+    expect(service.cachedList()).toBeNull();
+    session.set(null);
+    expect(service.cachedList()).toBeNull();
   });
 
   it('create POSTs the dto', () => {

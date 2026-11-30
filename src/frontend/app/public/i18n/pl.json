@@ -4442,7 +4442,9 @@
     "updateTip": "Przetwórz ponownie elementy z zapisanym źródłem i pobierz ponownie elementy z Chessable (te z pamięci podręcznej aktualizują się od razu, bez pobierania).",
     "working": "Aktualizowanie…",
     "started": "Aktualizacja rozpoczęta — działa w tle.",
-    "failed": "Aktualizacja nie powiodła się. Spróbuj ponownie."
+    "failed": "Aktualizacja nie powiodła się. Spróbuj ponownie.",
+    "running": "Aktualizacja w toku – zostało {{remaining}} z {{total}}",
+    "runningNoCount": "Aktualizacja w toku…"
   },
   "remembered": {
     "title": "Zapamiętane pozycje",

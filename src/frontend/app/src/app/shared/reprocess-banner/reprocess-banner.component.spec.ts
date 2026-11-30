@@ -1,8 +1,8 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideTranslateService } from '@ngx-translate/core';
-import { ReprocessBannerComponent } from './reprocess-banner.component';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { REPROCESS_POLL_MS, ReprocessBannerComponent } from './reprocess-banner.component';
 import { SnackbarService } from '../../core/snackbar.service';
 
 /**
@@ -120,21 +120,64 @@ describe('ReprocessBannerComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.reprocess-banner')).toBeNull();
   });
 
-  it('run() postet ohne localOnly und lädt den Status verzögert neu (Hintergrundlauf)', fakeAsync(() => {
-    const c = createComponent();
+  it('run() postet ohne localOnly, zeigt sofort die Laufanzeige und fragt im Takt nach, bis der Lauf endet', fakeAsync(() => {
+    const fixture = TestBed.createComponent(ReprocessBannerComponent);
+    const c = fixture.componentInstance;
+    c.section = 'repertoires';
     const http = TestBed.inject(HttpTestingController);
+    const doneSpy = jasmine.createSpy('done');
+    c.done.subscribe(doneSpy);
+    fixture.detectChanges();
+    const idle = { currentVersion: 2, total: 40, stale: 40, reprocessableLocally: 40, refetchable: 0, needsReimport: 0 };
+    http.expectOne('/api/repertoires/reprocess/status').flush(idle);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.rb-btn')).not.toBeNull();
+
     c.run();
-    const req = http.expectOne('/api/courses/reprocess');
+    const req = http.expectOne('/api/repertoires/reprocess');
     expect(req.request.method).toBe('POST');
     req.flush({ started: true }, { status: 202, statusText: 'Accepted' });   // Server startet im Hintergrund
     expect(c.working).toBeFalse();
+    expect(c.running).toBeTrue();                 // Knopf weg, Laufanzeige da — schon vor der nächsten Antwort
     expect(snackbar.info).toHaveBeenCalled();
-    // Der Status wird erst nach kurzer Verzögerung neu geholt (der Lauf ist asynchron).
-    tick(2500);
-    http.expectOne('/api/courses/reprocess/status').flush(
-      { currentVersion: 2, total: 50, stale: 12, reprocessableLocally: 0, refetchable: 0, needsReimport: 12 });
-    expect(c.allCount).toBe(0);   // nur noch manuell zu re-importierende → Knopf verschwindet
-    expect(c.status!.needsReimport).toBe(12);
+    fixture.detectChanges();
+    expect(el.querySelector('.rb-btn')).toBeNull();
+    expect(el.querySelector('.rb-running')).not.toBeNull();
+
+    http.expectOne('/api/repertoires/reprocess/status').flush({ ...idle, running: true, runTotal: 40, runDone: 28 });
+    expect(c.runningText).toBe('reprocess.running');   // Schlüssel (keine Übersetzungen geladen); Zahl siehe unten
+    tick(REPROCESS_POLL_MS);
+    http.expectOne('/api/repertoires/reprocess/status').flush(
+      { currentVersion: 2, total: 40, stale: 3, reprocessableLocally: 0, refetchable: 0, needsReimport: 3, running: false });
+    expect(c.running).toBeFalse();
+    expect(doneSpy).toHaveBeenCalledTimes(1);     // Eltern lädt die Liste neu
+    tick(REPROCESS_POLL_MS * 3);                  // nach dem Ende wird nicht mehr gefragt (verify() in afterEach)
+  }));
+
+  it('zeigt nach einem Neuladen während eines Laufs die Laufanzeige mit der Restzahl', fakeAsync(() => {
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { reprocess: { running: 'Update running – {{remaining}} of {{total}} left', runningNoCount: 'Update running…' } });
+    translate.use('en');
+    const fixture = TestBed.createComponent(ReprocessBannerComponent);
+    fixture.componentInstance.section = 'repertoires';
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne('/api/repertoires/reprocess/status').flush(
+      { currentVersion: 2, total: 40, stale: 40, reprocessableLocally: 0, refetchable: 0, needsReimport: 0, running: true, runTotal: 40, runDone: 28 });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.rb-running')?.textContent).toContain('Update running – 12 of 40 left');
+    expect(el.querySelector('.rb-btn')).toBeNull();
+
+    // Zahl noch unbekannt (Lauf ermittelt gerade die veralteten): ohne Zahl.
+    tick(REPROCESS_POLL_MS);
+    http.expectOne('/api/repertoires/reprocess/status').flush(
+      { currentVersion: 2, total: 40, stale: 40, reprocessableLocally: 0, refetchable: 0, needsReimport: 0, running: true, runTotal: 0, runDone: 0 });
+    fixture.detectChanges();
+    expect(el.querySelector('.rb-running')?.textContent).toContain('Update running…');
+    fixture.destroy();                            // Wegnavigieren beendet das Nachfragen
+    tick(REPROCESS_POLL_MS * 2);
   }));
 
   it('blockt den zweiten Klick, solange ein Lauf aktiv ist', () => {

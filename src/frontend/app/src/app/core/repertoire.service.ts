@@ -1,8 +1,9 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { map, tap } from 'rxjs/operators';
 import { Repertoire } from './models';
+import { SessionStore } from './session-store';
 
 /**
  * Kapselt die Repertoire-CRUD-HTTP-Calls (`/api/repertoires`), damit die Komponenten nicht direkt
@@ -281,8 +282,20 @@ export interface OwnSharedLine {
 @Injectable({ providedIn: 'root' })
 export class RepertoireService {
   private readonly apiUrl = '/api/repertoires';
+  private readonly session = inject(SessionStore);
+  /** Zuletzt geladene Übersicht samt Nutzer — nur im Speicher. Zurück aus einem Repertoire zeigt die Liste damit
+   *  SOFORT den letzten Stand und lädt im Hintergrund nach (Stale-while-revalidate), statt mit Ladekreis auf
+   *  `/api/repertoires` zu warten (gemeldet 30.11.2026: bis 4,5 s). Je Nutzer: nach einem Konto-Wechsel
+   *  (Impersonation) erscheint nie die fremde Liste. */
+  private listSnapshot: { userId: number; items: Repertoire[] } | null = null;
 
   constructor(private http: HttpClient) {}
+
+  /** Zuletzt geladene Übersicht des angemeldeten Nutzers, sonst null (erstes Öffnen, anderer Nutzer). */
+  cachedList(): Repertoire[] | null {
+    const uid = this.session.value?.userId;
+    return uid != null && this.listSnapshot?.userId === uid ? this.listSnapshot.items : null;
+  }
 
   /** Teilt ein eigenes Repertoire mit ausgewählten (befreundeten) Nutzern. */
   share(id: number, recipientUserIds: number[]): Observable<RepertoireShareResult> {
@@ -320,7 +333,10 @@ export class RepertoireService {
   }
 
   list(): Observable<Repertoire[]> {
-    return this.http.get<Repertoire[]>(this.apiUrl);
+    const uid = this.session.value?.userId;
+    return this.http.get<Repertoire[]>(this.apiUrl).pipe(
+      tap(items => { this.listSnapshot = uid != null ? { userId: uid, items } : null; }),
+    );
   }
 
   create(dto: unknown): Observable<unknown> {

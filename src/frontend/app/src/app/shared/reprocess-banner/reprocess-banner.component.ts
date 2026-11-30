@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, OnDestroy, OnInit, Output, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,7 +16,16 @@ interface ReprocessStatus {
   allUsers?: boolean;
   /** Davon aktualisierbare eigene Datensätze. */
   ownActionable?: number;
+  /** Läuft für mich gerade ein Aktualisieren-Lauf dieser Sektion (auch nach einem Neuladen)? Ältere Server: fehlt. */
+  running?: boolean;
+  /** Veraltete Datensätze, die der Lauf durchgeht (0 = noch nicht ermittelt). */
+  runTotal?: number;
+  /** Davon schon abgearbeitet. */
+  runDone?: number;
 }
+
+/** Takt, in dem das Banner während eines Laufs den Status nachfragt (der Status ist eine Handvoll Index-Abfragen). */
+export const REPROCESS_POLL_MS = 3000;
 /**
  * Wiederverwendbares Banner „N … können aktualisiert werden", wenn die Import-/Aufbereitungs-Pipeline
  * weiterentwickelt wurde (z. B. um nachträglich Zug-Kommentare zu extrahieren). Zeigt sich nur, wenn
@@ -30,7 +39,14 @@ interface ReprocessStatus {
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule, TranslatePipe, HelpHintComponent],
   template: `
-    @if (visible) {
+    @if (running) {
+      <!-- Während eines Laufs steht statt des Knopfs, wie viele noch offen sind (Zahl sinkt; Status-Abfrage im Takt
+           REPROCESS_POLL_MS) — auch nach einem Neuladen der Seite, der Server kennt den Lauf. -->
+      <div class="reprocess-banner rb-running" role="status" aria-live="polite">
+        <mat-spinner diameter="20" class="rb-icon rb-run-spin"></mat-spinner>
+        <span class="rb-text"><span class="rb-lead">{{ runningText }}</span></span>
+      </div>
+    } @else if (visible) {
       <div class="reprocess-banner">
         <mat-icon class="rb-icon">auto_fix_high</mat-icon>
         <!-- UI-Sweep 2026-10-11 (d2-rk-courses-zwei-banner): Eltern können einen zweiten Satz hineinreichen
@@ -72,6 +88,7 @@ interface ReprocessStatus {
     .rb-lead app-help-hint { margin-left: 2px; }
     .rb-btn { flex: 0 0 auto; }
     .rb-spin { display: inline-block; vertical-align: middle; margin-right: 6px; }
+    .rb-run-spin { margin: 8px 2px 0; }
     /* UI-Sweep z3 (z3-rk-courses-vorlauf): am Handy stand der Knopf als feste Spalte neben dem Text und ließ ihm
        nur ~170 px — Kurzsatz und zweiter Satz brachen mehrzeilig um. Jetzt bekommt der Kurzsatz die volle Breite
        (.rb-text löst sich auf, seine Teile werden Flex-Einträge); ein hineingereichter zweiter Satz und der Knopf
@@ -79,21 +96,26 @@ interface ReprocessStatus {
     @media (max-width: 599.98px) {
       .reprocess-banner { flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 0; padding: 4px 6px 4px 12px; }
       .rb-icon { margin-top: 0; }
+      .rb-run-spin { margin: 0 2px; }
       .rb-text { display: contents; }
       .rb-lead { flex: 1 1 calc(100% - 40px); min-width: 0; padding: 8px 0; line-height: 1.35; }
       .rb-btn { order: 3; margin-left: auto; min-height: 36px; height: 36px; }
     }
   `]
 })
-export class ReprocessBannerComponent implements OnInit {
+export class ReprocessBannerComponent implements OnInit, OnDestroy {
   /** API-/i18n-Sektion: "courses" oder "repertoires". */
   @Input({ required: true }) section!: 'courses' | 'repertoires';
-  /** Wird nach erfolgreichem Reprocess emittiert (Eltern lädt die Liste neu). */
+  /** Wird emittiert, wenn ein Lauf zu Ende ist (Eltern lädt die Liste neu). */
   @Output() done = new EventEmitter<void>();
 
   status: ReprocessStatus | null = null;
-  /** Läuft gerade eine Aktualisierung? (sperrt den Knopf). */
+  /** Der Start-Aufruf ist unterwegs (sperrt den Knopf). */
   working = false;
+
+  private readonly cdr = inject(ChangeDetectorRef);
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
 
   /** Aktualisierbare Datensätze: lokal aufbereitbare + per Chessable-Re-Fetch holbare. */
   get allCount(): number {
@@ -101,8 +123,18 @@ export class ReprocessBannerComponent implements OnInit {
   }
   /** Irgendetwas aktualisierbar? (steuert das Banner). */
   get actionableCount(): number { return this.allCount; }
+  /** Läuft gerade ein Lauf? Dann ersetzt die Laufanzeige Text und Knopf. */
+  get running(): boolean { return !!this.status?.running; }
   /** Banner sichtbar? Eltern zeigen eigene Hinweise nur dann getrennt, wenn das Banner fehlt. */
-  get visible(): boolean { return !!this.status && this.actionableCount > 0; }
+  get visible(): boolean { return !!this.status && (this.running || this.actionableCount > 0); }
+
+  /** „Update läuft – noch N von M"; solange der Server die Zahl noch nicht kennt, ohne Zahl. */
+  get runningText(): string {
+    const total = this.status?.runTotal ?? 0;
+    if (total <= 0) return this.translate.instant('reprocess.runningNoCount');
+    const remaining = Math.max(0, total - (this.status?.runDone ?? 0));
+    return this.translate.instant('reprocess.running', { remaining, total });
+  }
 
   /** UI-Sweep 2026-10-11 (r2-rg-rep-reprocess): Bannertext mit echter Einzahl/Mehrzahl; in der Admin-Sicht
    *  sagt er dazu, dass die Zahl die Einträge ALLER Nutzer umfasst (und wie viele davon eigene sind). */
@@ -122,30 +154,61 @@ export class ReprocessBannerComponent implements OnInit {
 
   ngOnInit(): void { this.refresh(); }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.stopPolling();
+  }
+
+  /** Holt den Status. Läuft ein Lauf, fragt das Banner im Takt nach; endet er, meldet es `done`. */
   private refresh(): void {
     this.http.get<ReprocessStatus>(`/api/${this.section}/reprocess/status`).subscribe({
-      next: s => this.status = s,
-      error: () => this.status = null,   // still: kein Banner bei Fehler
+      next: s => {
+        if (this.destroyed) return;
+        const wasRunning = this.running;
+        this.status = s;
+        if (s.running) this.schedulePoll();
+        else if (wasRunning) this.done.emit();   // Lauf zu Ende: Knopf wieder da, Eltern lädt die Liste neu
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (this.destroyed) return;
+        // Während eines Laufs: ein Aussetzer beendet die Anzeige nicht, es wird weiter gefragt. Sonst still: kein Banner.
+        if (this.running) this.schedulePoll(); else this.status = null;
+        this.cdr.markForCheck();
+      },
     });
+  }
+
+  private schedulePoll(): void {
+    this.stopPolling();
+    this.pollTimer = setTimeout(() => { this.pollTimer = null; this.refresh(); }, REPROCESS_POLL_MS);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) { clearTimeout(this.pollTimer); this.pollTimer = null; }
   }
 
   /** Stößt die vollständige Aktualisierung an (lokal aufbereiten + Chessable-Re-Fetch; gecachte laufen
    *  netzfrei über die Fast-Lane). */
   run(): void {
-    if (this.working) return;
+    if (this.working || this.running) return;
     this.working = true;
     // Server startet die Aufbereitung im Hintergrund und antwortet sofort (202) — sonst lief der
     // Aufruf bei vielen Chessable-Kursen in den ~60-s-Request-Timeout (500).
     this.http.post(`/api/${this.section}/reprocess`, {}).subscribe({
       next: () => {
         this.working = false;
+        // Sofort in die Laufanzeige (der Knopf verschwindet), die Zahl kommt mit der nächsten Status-Antwort.
+        if (this.status) this.status = { ...this.status, running: true, runTotal: 0, runDone: 0 };
         this.snackbar.info(this.translate.instant('reprocess.started'));
-        // Läuft asynchron: den Status etwas später neu holen (die „veraltet"-Zahl sinkt nach und nach)
-        // und die Eltern-Liste aktualisieren.
-        setTimeout(() => this.refresh(), 2500);
-        this.done.emit();
+        this.refresh();
+        this.cdr.markForCheck();
       },
-      error: () => { this.working = false; this.snackbar.info(this.translate.instant('reprocess.failed')); },
+      error: () => {
+        this.working = false;
+        this.snackbar.info(this.translate.instant('reprocess.failed'));
+        this.cdr.markForCheck();
+      },
     });
   }
 }

@@ -1,3 +1,5 @@
+using RookHub.Api.DTOs.Chessable;
+using RookHub.Api.Services.Chessable;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -32,11 +34,31 @@ public class CourseControllerTests : IDisposable
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         _db = new AppDbContext(options);
-        _controller = new CourseController(TestServices.Course(_db), new CourseStatsService(_db), ReprocessTestHelper.Build(_db), new RecordingReprocessLauncher(), new CourseAuthoringService(_db), new FlashcardMarkService(_db), TestServices.Conversion(_db), new CoursePgnExportService(_db));
+        _controller = new CourseController(TestServices.Course(_db), new CourseStatsService(_db), ReprocessTestHelper.Build(_db), _launcher, new CourseAuthoringService(_db), new FlashcardMarkService(_db), TestServices.Conversion(_db), new CoursePgnExportService(_db));
         SetUser(_controller, UserId);
     }
 
     public void Dispose() => _db.Dispose();
+
+    private readonly RecordingReprocessLauncher _launcher = new();
+
+    [Fact]
+    public async Task ReprocessStatus_WhileRunning_ReportsProgress_AndBlocksSecondStart()
+    {
+        // „Update läuft – noch N von M" gilt für Kurse genauso wie für Repertoires (gemeinsames Banner).
+        var run = new ReprocessRun();
+        run.Begin(10);
+        run.Advance(4);
+        _launcher.Runs[(ReprocessLauncher.Courses, UserId)] = run;
+
+        var status = Assert.IsType<ReprocessStatusDto>(Assert.IsType<OkObjectResult>((await _controller.ReprocessStatus(default)).Result).Value);
+        Assert.True(status.Running);
+        Assert.Equal(10, status.RunTotal);
+        Assert.Equal(4, status.RunDone);
+
+        Assert.IsType<AcceptedResult>(_controller.Reprocess(localOnly: false));
+        Assert.Equal(0, _launcher.CoursesCalls);
+    }
 
     private static void SetUser(ControllerBase controller, int userId, bool isAdmin = true)
     {

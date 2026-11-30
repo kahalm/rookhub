@@ -4442,7 +4442,9 @@
     "updateTip": "Kaynağı saklanan öğeleri yeniden işle ve Chessable öğelerini yeniden indir (önbellektekiler indirme olmadan anında güncellenir).",
     "working": "Güncelleniyor…",
     "started": "Güncelleme başladı — arka planda çalışıyor.",
-    "failed": "Güncelleme başarısız. Lütfen tekrar deneyin."
+    "failed": "Güncelleme başarısız. Lütfen tekrar deneyin.",
+    "running": "Güncelleme sürüyor – {{total}} öğeden {{remaining}} kaldı",
+    "runningNoCount": "Güncelleme sürüyor…"
   },
   "remembered": {
     "title": "Hatırlanan pozisyonlar",

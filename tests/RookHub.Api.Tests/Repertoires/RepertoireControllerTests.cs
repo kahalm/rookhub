@@ -17,6 +17,7 @@ using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Accounts;
 using RookHub.Api.Controllers.Repertoires;
 using RookHub.Api.DTOs.Repertoires;
+using RookHub.Api.DTOs.Chessable;
 
 namespace RookHub.Api.Tests.Repertoires;
 
@@ -25,6 +26,7 @@ public class RepertoireControllerTests : IDisposable
     private readonly AppDbContext _db;
     private readonly RepertoireService _service;
     private readonly RepertoireController _controller;
+    private readonly RecordingReprocessLauncher _launcher = new();
 
     public RepertoireControllerTests()
     {
@@ -35,7 +37,7 @@ public class RepertoireControllerTests : IDisposable
         var cache = new MemoryCache(new MemoryCacheOptions());
         _service = TestServices.Repertoire(_db, cache);
         var conversion = TestServices.Conversion(_db, repertoire: _service);
-        _controller = new RepertoireController(_service, ReprocessTestHelper.Build(_db), new RecordingReprocessLauncher(), new RepertoireTrainingService(_db), new SharedLineService(_db), new RepertoirePositionLookupService(new RepertoireLineSource(_db, cache), cache), new FlashcardMarkService(_db), new RepertoireSimilarityService(new RepertoireLineSource(_db, cache)), conversion);
+        _controller = new RepertoireController(_service, ReprocessTestHelper.Build(_db), _launcher, new RepertoireTrainingService(_db), new SharedLineService(_db), new RepertoirePositionLookupService(new RepertoireLineSource(_db, cache), cache), new FlashcardMarkService(_db), new RepertoireSimilarityService(new RepertoireLineSource(_db, cache)), conversion);
     }
 
     public void Dispose() => _db.Dispose();
@@ -419,6 +421,55 @@ public class RepertoireControllerTests : IDisposable
         var result = await DomainHttp.ResultAsync(async () => await _controller.GetCombinedPgn(99999));
 
         DomainHttp.AssertError(result, 404, "Repertoire not found.");
+    }
+
+    [Fact]
+    public async Task ReprocessStatus_WhileRunning_ReportsProgress()
+    {
+        // „Update läuft – noch N von M" auch nach einem Neuladen der Seite: der Status sagt, dass ein Lauf läuft.
+        var user = await CreateUserAsync();
+        SetUser(user.Id);
+        var run = new ReprocessRun();
+        run.Begin(40);
+        run.Advance(28);
+        _launcher.Runs[(ReprocessLauncher.Repertoires, user.Id)] = run;
+
+        var status = Assert.IsType<ReprocessStatusDto>(Assert.IsType<OkObjectResult>((await _controller.ReprocessStatus(default)).Result).Value);
+
+        Assert.True(status.Running);
+        Assert.Equal(40, status.RunTotal);
+        Assert.Equal(28, status.RunDone);
+    }
+
+    [Fact]
+    public async Task ReprocessStatus_WithoutRun_IsNotRunning()
+    {
+        var user = await CreateUserAsync();
+        SetUser(user.Id);
+        var status = Assert.IsType<ReprocessStatusDto>(Assert.IsType<OkObjectResult>((await _controller.ReprocessStatus(default)).Result).Value);
+        Assert.False(status.Running);
+        Assert.Equal(0, status.RunTotal);
+    }
+
+    [Fact]
+    public async Task Reprocess_WhileRunning_DoesNotStartASecondRun()
+    {
+        var user = await CreateUserAsync();
+        SetUser(user.Id);
+        _launcher.Runs[(ReprocessLauncher.Repertoires, user.Id)] = new ReprocessRun();
+
+        Assert.IsType<AcceptedResult>(_controller.Reprocess(localOnly: false));
+
+        Assert.Equal(0, _launcher.RepertoiresCalls);
+    }
+
+    [Fact]
+    public async Task Reprocess_Idle_StartsRun()
+    {
+        var user = await CreateUserAsync();
+        SetUser(user.Id);
+        Assert.IsType<AcceptedResult>(_controller.Reprocess(localOnly: false));
+        Assert.Equal(1, _launcher.RepertoiresCalls);
     }
 
     private static IFormFile CreateFormFile(string fileName, string content)

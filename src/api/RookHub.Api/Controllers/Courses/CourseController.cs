@@ -67,7 +67,8 @@ public class CourseController : BaseApiController
     /// und wie aufbereitbar — Basis für den „Kurse aktualisieren (N)"-Knopf.</summary>
     [HttpGet("reprocess/status")]
     public async Task<ActionResult<ReprocessStatusDto>> ReprocessStatus(CancellationToken ct)
-        => Ok(await _reprocess.GetCourseStatusAsync(GetUserId(), IsAdmin, ct));
+        => Ok(ReprocessRun.ApplyTo(await _reprocess.GetCourseStatusAsync(GetUserId(), IsAdmin, ct),
+            _reprocessLauncher.CurrentRun(ReprocessLauncher.Courses, GetUserId())));
 
     /// <summary>Bereitet veraltete, verwaltbare Kurse neu auf. <paramref name="localOnly"/>=true
     /// („Aus Cache") ohne Chessable-Abruf: aus gespeichertem PGN, Chessable-Kurse mit oids mit frischen
@@ -78,8 +79,10 @@ public class CourseController : BaseApiController
     [HttpPost("reprocess")]
     public IActionResult Reprocess([FromQuery] bool localOnly)
     {
-        _reprocessLauncher.LaunchCourses(GetUserId(), IsAdmin, localOnly);
-        return Accepted(new { started = true });
+        // Läuft schon einer (zweiter Klick, zweiter Tab), startet nichts Neues — das Banner zeigt den laufenden.
+        var started = _reprocessLauncher.CurrentRun(ReprocessLauncher.Courses, GetUserId()) == null;
+        if (started) _reprocessLauncher.LaunchCourses(GetUserId(), IsAdmin, localOnly);
+        return Accepted(new { started });
     }
 
     /// <summary>Alle Puzzles eines (zugänglichen) Buchs am Stück — für das Offline-Speichern.

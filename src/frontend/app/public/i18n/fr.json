@@ -4442,7 +4442,9 @@
     "updateTip": "Retraiter les éléments ayant une source enregistrée et retélécharger les éléments Chessable (ceux en cache se mettent à jour instantanément, sans téléchargement).",
     "working": "Mise à jour…",
     "started": "Mise à jour lancée — en arrière-plan.",
-    "failed": "La mise à jour a échoué. Veuillez réessayer."
+    "failed": "La mise à jour a échoué. Veuillez réessayer.",
+    "running": "Mise à jour en cours – encore {{remaining}} sur {{total}}",
+    "runningNoCount": "Mise à jour en cours…"
   },
   "remembered": {
     "title": "Positions mémorisées",

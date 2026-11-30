@@ -37,7 +37,8 @@ internal sealed class RepertoireReprocess(AppDbContext db, ICourseReimporter che
         isAdmin ? db.Repertoires : db.Repertoires.Where(r => r.UserId == userId);
 
     /// <summary>
-    /// Die veralteten Repertoires als PROJEKTION — ob eine Datei <c>[ChessableOid]</c> trägt, fragt ein SQL-<c>LIKE</c>,
+    /// Die veralteten Repertoires als PROJEKTION — ob eine Datei <c>[ChessableOid]</c> trägt, steht gespeichert in
+    /// <see cref="RepertoireFile.HasChessableOid"/> (bis 1.056.x ein SQL-<c>LIKE</c> über alle PGN-Texte: 14,7 s auf Prod),
     /// der Text selbst wird nicht übertragen. Vorher luden Status und Lauf jedes Repertoire mit
     /// <c>.Include(r =&gt; r.Files)</c>, also JEDEN PGN-Text (Prod trägt ~250 MB Chessable-PGN), nur um Herkunft und
     /// diesen Marker zu prüfen — dieselbe Klasse Fehler wie bei den Büchern (0.508.3: 23 GB RAM auf Prod). Den Text lädt
@@ -51,7 +52,7 @@ internal sealed class RepertoireReprocess(AppDbContext db, ICourseReimporter che
             {
                 r.Id, r.UserId, r.Name, r.ChessableCourseId,
                 ChessableFileNames = r.Files.Where(f => f.FileName.StartsWith("chessable-")).Select(f => f.FileName).ToList(),
-                SourceModern = r.Files.Any(f => f.PgnContent.Contains(StaleContentRule.ModernMarker)),
+                SourceModern = r.Files.Any(f => f.HasChessableOid),
                 CacheMissed = r.CacheMissAt != null && r.CacheMissAt >= r.UpdatedAt,   // Repertoire.CacheMissAt gilt, solange nicht älter als UpdatedAt
             })
             .ToListAsync(ct);
@@ -96,7 +97,8 @@ internal sealed class RepertoireReprocess(AppDbContext db, ICourseReimporter che
     /// <param name="localOnly">true = ohne Chessable-Abruf („Aus Cache"): Versions-Mark UND der Linien-Cache-Weg
     /// (<see cref="StaleAction.Cache"/>) — wie bei Kursen gehört er dazu, denn „ohne Chessable-Abruf" ist genau das.
     /// false = zusätzlich Chessable-Repertoires ohne oids frisch holen („Alle").</param>
-    public async Task<ReprocessResultDto> ReprocessAsync(int userId, bool isAdmin, bool localOnly, CancellationToken ct)
+    public async Task<ReprocessResultDto> ReprocessAsync(int userId, bool isAdmin, bool localOnly, CancellationToken ct,
+        ReprocessRun? run = null)
     {
         // Nur die Projektion (kein PGN-Text, nichts getrackt) — wie bei den Kursen. Re-Fetch je Repertoire läuft mit
         // dem Bearer des jeweiligen Owners (gecachte Kurse laufen ohnehin ohne Bearer durch).
@@ -115,8 +117,11 @@ internal sealed class RepertoireReprocess(AppDbContext db, ICourseReimporter che
         var cachedBids = needCache
             ? await chessableImport.GetCachedBidsAsync(CancellationToken.None)
             : new HashSet<string>();
-        foreach (var r in stale)
+        run?.Begin(stale.Count);
+        for (var i = 0; i < stale.Count; i++)
         {
+            run?.Advance(i);   // Anzeige „noch N von M"
+            var r = stale[i];
             var action = ActionFor(r);
             if (action == StaleAction.Manual)
             {
@@ -152,6 +157,7 @@ internal sealed class RepertoireReprocess(AppDbContext db, ICourseReimporter che
         }
 
         await MarkVersionsAsync(versionMark, result);
+        run?.Advance(stale.Count);
 
         // Zentrales Einreihen (Batch-Cache, Backoff, Dedup, Admin-Bypass, kein Abbruch) — geteilt mit Kursen.
         // Die bereits ermittelte Cache-Menge weiterreichen (spart einen zweiten Abruf); sonst holt sie der

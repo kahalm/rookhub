@@ -13,8 +13,34 @@ public class RepertoireFile
     [Required, MaxLength(255)]
     public string FileName { get; set; } = string.Empty;
 
+    /// <summary>Marker der modernen Chessable-Quelle (piratechess ≥ v1.0.39): jede Linie trägt ihre oid. Die
+    /// Dienste fragen ihn über <c>StaleContentRule.ModernMarker</c> (= diese Konstante).</summary>
+    public const string ChessableOidMarker = "[ChessableOid";
+
+    private string _pgnContent = string.Empty;
+
+    /// <summary>Der PGN-Text. Wer ihn SETZT, setzt <see cref="HasChessableOid"/> mit — EF liest beim Laden über das
+    /// Feld <c>_pgnContent</c> (Feldzugriff), dort läuft keine Suche.</summary>
     [Column(TypeName = "LONGTEXT")]
-    public string PgnContent { get; set; } = string.Empty;
+    public string PgnContent
+    {
+        get => _pgnContent;
+        set
+        {
+            _pgnContent = value ?? string.Empty;
+            HasChessableOid = _pgnContent.Contains(ChessableOidMarker, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>
+    /// Trägt <see cref="PgnContent"/> den <see cref="ChessableOidMarker"/>? Gespeichert statt per SQL-<c>LIKE</c>
+    /// gefragt: Repertoire-Liste und Aktualisieren-Status suchten den Marker bei JEDEM Aufruf im Text aller
+    /// veralteten Dateien — Prod 30.11.2026: 180 Dateien / 222 MB je Nutzer, 243 / 310 MB in der Admin-Sicht, bei
+    /// 4 GB Pufferpool und 38 GB Daten meist von der Platte: 0,5–4,5 s für die Liste, 14,7 s für den Status.
+    /// Gepflegt im Setter von <see cref="PgnContent"/> (eine Stelle, keine Pflege je Schreibstelle); den Altbestand
+    /// füllt die Migration <c>RepertoireFileHasChessableOid</c>.
+    /// </summary>
+    public bool HasChessableOid { get; set; }
 
     public long FileSize { get; set; }
 

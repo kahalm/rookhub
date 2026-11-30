@@ -4442,7 +4442,9 @@
     "updateTip": "Bearbeta om objekt med sparad källa och ladda ner Chessable-objekt igen (cachade uppdateras direkt, utan nedladdning).",
     "working": "Uppdaterar…",
     "started": "Uppdateringen startad — körs i bakgrunden.",
-    "failed": "Uppdateringen misslyckades. Försök igen."
+    "failed": "Uppdateringen misslyckades. Försök igen.",
+    "running": "Uppdatering pågår – {{remaining}} av {{total}} kvar",
+    "runningNoCount": "Uppdatering pågår…"
   },
   "remembered": {
     "title": "Ihågkomna ställningar",

@@ -87,4 +87,8 @@ public sealed class RecordingReprocessLauncher : IReprocessLauncher
 
     public void LaunchCourses(int userId, bool isAdmin, bool localOnly) { CoursesCalls++; LastLocalOnly = localOnly; }
     public void LaunchRepertoires(int userId, bool isAdmin, bool localOnly) { RepertoiresCalls++; LastLocalOnly = localOnly; }
+
+    /// <summary>Laufende Läufe, die ein Test vorgibt (Schlüssel: Sektion + Nutzer).</summary>
+    public Dictionary<(string Section, int UserId), ReprocessRun> Runs { get; } = new();
+    public ReprocessRun? CurrentRun(string section, int userId) => Runs.GetValueOrDefault((section, userId));
 }

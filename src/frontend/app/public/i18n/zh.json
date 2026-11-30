@@ -4442,7 +4442,9 @@
     "updateTip": "重新处理有已存来源的条目，并重新下载 Chessable 条目（已缓存的会立即更新，无需下载）。",
     "working": "更新中…",
     "started": "更新已开始——正在后台运行。",
-    "failed": "更新失败。请重试。"
+    "failed": "更新失败。请重试。",
+    "running": "正在更新 – 还剩 {{remaining}} / {{total}}",
+    "runningNoCount": "正在更新…"
   },
   "remembered": {
     "title": "已记住的局面",

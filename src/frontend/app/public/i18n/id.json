@@ -4442,7 +4442,9 @@
     "updateTip": "Proses ulang item dengan sumber tersimpan dan unduh ulang item Chessable (yang di-cache langsung diperbarui, tanpa unduhan).",
     "working": "Memperbarui…",
     "started": "Pembaruan dimulai — berjalan di latar belakang.",
-    "failed": "Pembaruan gagal. Silakan coba lagi."
+    "failed": "Pembaruan gagal. Silakan coba lagi.",
+    "running": "Pembaruan berjalan – tersisa {{remaining}} dari {{total}}",
+    "runningNoCount": "Pembaruan berjalan…"
   },
   "remembered": {
     "title": "Posisi yang diingat",

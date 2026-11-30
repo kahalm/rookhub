@@ -7582,6 +7582,9 @@ namespace RookHub.Api.Migrations
                     b.Property<long>("FileSize")
                         .HasColumnType("bigint");
 
+                    b.Property<bool>("HasChessableOid")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("PgnContent")
                         .IsRequired()
                         .HasColumnType("LONGTEXT");
@@ -7594,7 +7597,7 @@ namespace RookHub.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RepertoireId");
+                    b.HasIndex("RepertoireId", "HasChessableOid");
 
                     b.ToTable("RepertoireFiles");
                 });

@@ -4442,7 +4442,9 @@
     "updateTip": "Reprocesează elementele cu sursă salvată și descarcă din nou elementele Chessable (cele din cache se actualizează imediat, fără descărcare).",
     "working": "Se actualizează…",
     "started": "Actualizare pornită — rulează în fundal.",
-    "failed": "Actualizarea a eșuat. Încearcă din nou."
+    "failed": "Actualizarea a eșuat. Încearcă din nou.",
+    "running": "Actualizare în curs – mai sunt {{remaining}} din {{total}}",
+    "runningNoCount": "Actualizare în curs…"
   },
   "remembered": {
     "title": "Poziții memorate",

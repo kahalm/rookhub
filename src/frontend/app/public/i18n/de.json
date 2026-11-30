@@ -4672,7 +4672,9 @@
     "updateTip": "Einträge mit gespeicherter Quelle aufbereiten und Chessable-Einträge neu holen (gecachte gehen sofort, ohne Download).",
     "working": "Wird aktualisiert…",
     "started": "Aktualisierung gestartet — läuft im Hintergrund.",
-    "failed": "Aktualisierung fehlgeschlagen. Bitte erneut versuchen."
+    "failed": "Aktualisierung fehlgeschlagen. Bitte erneut versuchen.",
+    "running": "Update läuft – noch {{remaining}} von {{total}}",
+    "runningNoCount": "Update läuft …"
   },
   "remembered": {
     "title": "Gemerkte Stellungen",

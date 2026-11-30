@@ -652,6 +652,38 @@ public class ImportReprocessServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ReprocessRepertoires_ReportsProgress_TotalIsStaleCount_DoneEndsAtTotal()
+    {
+        // Laufanzeige „Update läuft – noch N von M": der Lauf meldet die Zahl der veralteten Repertoires und am Ende
+        // alle als erledigt (das aktuelle zählt nicht mit).
+        var user = new AppUser { Username = "p", PasswordHash = "h" };
+        _db.AppUsers.Add(user);
+        await _db.SaveChangesAsync();
+        _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Old1", ImportVersion = 0 });
+        _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Old2", ImportVersion = 0 });
+        _db.Repertoires.Add(new Repertoire { UserId = user.Id, Name = "Current", ImportVersion = ImportPipeline.CurrentVersion });
+        await _db.SaveChangesAsync();
+
+        var run = new ReprocessRun();
+        await ReprocessTestHelper.Build(_db).ReprocessRepertoiresAsync(user.Id, run: run);
+
+        Assert.Equal(2, run.Total);
+        Assert.Equal(2, run.Done);
+    }
+
+    [Fact]
+    public async Task RepertoireFile_SettingPgn_MaintainsHasChessableOid()
+    {
+        // Liste und Status lesen die gespeicherte Markierung statt eines LIKE über den Text — der Setter hält sie
+        // aktuell, auch wenn ein Lauf den Text später umschreibt.
+        var file = new RepertoireFile { FileName = "x.pgn", PgnContent = ModernPgn };
+        Assert.True(file.HasChessableOid);
+        file.PgnContent = AltNoOidPgn;
+        Assert.False(file.HasChessableOid);
+        Assert.Equal(StaleContentRule.ModernMarker, RepertoireFile.ChessableOidMarker);
+    }
+
+    [Fact]
     public async Task ReprocessRepertoires_Admin_CoversAllUsers()
     {
         var a = new AppUser { Username = "a", PasswordHash = "h" };

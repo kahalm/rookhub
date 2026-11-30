@@ -4442,7 +4442,9 @@
     "updateTip": "Reprocesa los elementos con fuente guardada y vuelve a descargar los de Chessable (los que están en caché se actualizan al instante, sin descarga).",
     "working": "Actualizando…",
     "started": "Actualización iniciada: se ejecuta en segundo plano.",
-    "failed": "La actualización falló. Inténtalo de nuevo."
+    "failed": "La actualización falló. Inténtalo de nuevo.",
+    "running": "Actualización en curso – quedan {{remaining}} de {{total}}",
+    "runningNoCount": "Actualización en curso…"
   },
   "remembered": {
     "title": "Posiciones recordadas",

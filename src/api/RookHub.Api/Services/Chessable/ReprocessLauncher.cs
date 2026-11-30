@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 namespace RookHub.Api.Services.Chessable;
 
 /// <summary>
@@ -15,12 +17,21 @@ public interface IReprocessLauncher
 {
     void LaunchCourses(int userId, bool isAdmin, bool localOnly);
     void LaunchRepertoires(int userId, bool isAdmin, bool localOnly);
+
+    /// <summary>Der laufende Lauf des Nutzers in dieser Sektion (<see cref="ReprocessLauncher.Courses"/> /
+    /// <see cref="ReprocessLauncher.Repertoires"/>), sonst null. Ein zweiter Launch während eines Laufs startet NICHTS.</summary>
+    ReprocessRun? CurrentRun(string section, int userId);
 }
 
 public class ReprocessLauncher : IReprocessLauncher
 {
+    public const string Courses = "courses";
+    public const string Repertoires = "repertoires";
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<ReprocessLauncher> _logger;
+    /// <summary>Laufende Läufe je (Sektion, Nutzer) — nur im Speicher; ein Neustart beendet die Läufe ohnehin.</summary>
+    private readonly ConcurrentDictionary<(string Section, int UserId), ReprocessRun> _runs = new();
 
     public ReprocessLauncher(IServiceScopeFactory scopeFactory, ILogger<ReprocessLauncher> logger)
     {
@@ -29,13 +40,21 @@ public class ReprocessLauncher : IReprocessLauncher
     }
 
     public void LaunchCourses(int userId, bool isAdmin, bool localOnly) =>
-        Run("courses", userId, (svc, ct) => svc.ReprocessCoursesAsync(userId, isAdmin, localOnly, ct));
+        Run(Courses, userId, (svc, run, ct) => svc.ReprocessCoursesAsync(userId, isAdmin, localOnly, ct, run));
 
     public void LaunchRepertoires(int userId, bool isAdmin, bool localOnly) =>
-        Run("repertoires", userId, (svc, ct) => svc.ReprocessRepertoiresAsync(userId, isAdmin, localOnly, ct));
+        Run(Repertoires, userId, (svc, run, ct) => svc.ReprocessRepertoiresAsync(userId, isAdmin, localOnly, ct, run));
 
-    private void Run(string section, int userId, Func<ImportReprocessService, CancellationToken, Task> work)
+    public ReprocessRun? CurrentRun(string section, int userId) =>
+        _runs.TryGetValue((section, userId), out var run) ? run : null;
+
+    private void Run(string section, int userId, Func<ImportReprocessService, ReprocessRun, CancellationToken, Task> work)
     {
+        // Je Nutzer und Sektion höchstens EIN Lauf: ein zweiter Klick (oder ein zweiter Tab) ginge sonst dieselben
+        // veralteten Datensätze parallel durch. Eingetragen VOR dem Task.Run, damit der Status gleich nach der
+        // 202-Antwort „läuft" meldet.
+        var run = new ReprocessRun();
+        if (!_runs.TryAdd((section, userId), run)) return;
         // Fire-and-forget mit eigenem Scope; kein Request-Token (CancellationToken.None), damit
         // Wegnavigieren/Timeout die Aufbereitung nicht abbricht. Fehler nur loggen (unbeobachtete
         // Task-Exceptions dürfen den Prozess nicht crashen).
@@ -45,11 +64,15 @@ public class ReprocessLauncher : IReprocessLauncher
             {
                 using var scope = _scopeFactory.CreateScope();
                 var svc = scope.ServiceProvider.GetRequiredService<ImportReprocessService>();
-                await work(svc, CancellationToken.None);
+                await work(svc, run, CancellationToken.None);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Hintergrund-Reprocess ({Section}) für User {UserId} fehlgeschlagen", section, userId);
+            }
+            finally
+            {
+                _runs.TryRemove(new KeyValuePair<(string, int), ReprocessRun>((section, userId), run));
             }
         });
     }

@@ -304,7 +304,8 @@ public class RepertoireController : BaseApiController
     /// aus dem Linien-Cache kommen. Ohne PGN-Text gerechnet (Projektion + SQL-LIKE).</summary>
     [HttpGet("reprocess/status")]
     public async Task<ActionResult<ReprocessStatusDto>> ReprocessStatus(CancellationToken ct)
-        => Ok(await _reprocess.GetRepertoireStatusAsync(GetUserId(), IsAdmin, ct));
+        => Ok(ReprocessRun.ApplyTo(await _reprocess.GetRepertoireStatusAsync(GetUserId(), IsAdmin, ct),
+            _reprocessLauncher.CurrentRun(ReprocessLauncher.Repertoires, GetUserId())));
 
     /// <summary>Bereitet veraltete eigene Repertoires auf. <paramref name="localOnly"/>=true („Aus Cache")
     /// alles ohne Chessable-Abruf: Versions-Mark und Chessable-Repertoires mit oids aus dem Linien-Cache; false
@@ -314,8 +315,10 @@ public class RepertoireController : BaseApiController
     [HttpPost("reprocess")]
     public IActionResult Reprocess([FromQuery] bool localOnly)
     {
-        _reprocessLauncher.LaunchRepertoires(GetUserId(), IsAdmin, localOnly);
-        return Accepted(new { started = true });
+        // Läuft schon einer (zweiter Klick, zweiter Tab), startet nichts Neues — das Banner zeigt den laufenden.
+        var started = _reprocessLauncher.CurrentRun(ReprocessLauncher.Repertoires, GetUserId()) == null;
+        if (started) _reprocessLauncher.LaunchRepertoires(GetUserId(), IsAdmin, localOnly);
+        return Accepted(new { started });
     }
 
     [HttpPost]
