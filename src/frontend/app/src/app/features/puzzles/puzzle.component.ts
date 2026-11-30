@@ -91,6 +91,20 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
    *  bleibt aber, der Empfänger kann selbst weiterblättern). */
   singlePuzzle = false;
 
+  /**
+   * Übung (`?practice=1`, 1.060.0): ein Puzzle aus dem Rückblick eines Endless-Laufs „nochmal spielen“ — der Versuch
+   * wird NICHT gemeldet (keine Wertung, keine Statistik, keine Challenge/Revanche). Gilt nur für genau dieses Puzzle;
+   * blättert man mit „Weiter“ ins nächste (Zufalls-)Puzzle, zählt es wieder normal.
+   */
+  practicePuzzleId: number | null = null;
+  /** Rückweg der Übung (`?from=`, nur interne Pfade) — Knopf „Zurück zum Lauf“. */
+  practiceFrom: string | null = null;
+
+  /** Läuft gerade die Übung (das Übungs-Puzzle steht auf dem Brett)? */
+  get practiceActive(): boolean {
+    return this.practicePuzzleId != null && this.puzzle?.id === this.practicePuzzleId;
+  }
+
   /** Freundes-Challenge + Revanche-Runde (?challengeId= / ?revengeUserId=). */
   readonly revenge: PuzzleRevengeRound;
   lastSolvedPuzzleId: number | null = null;
@@ -304,6 +318,11 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
     const idParam = this.route.snapshot.paramMap.get('id');
     if (idParam) {
       this.routePuzzleId = Number(idParam);
+    }
+    if (this.routePuzzleId && this.route.snapshot.queryParamMap.get('practice') === '1') {
+      this.practicePuzzleId = this.routePuzzleId;
+      this.singlePuzzle = true;   // kein Auto-Weiter nach dem Lösen
+      this.practiceFrom = internalReturnPath(this.route.snapshot.queryParamMap.get('from'));
     }
 
     // Aus einer Freundes-Challenge geöffnet → nach dem Versuch das Ergebnis zurückmelden.
@@ -570,6 +589,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   private recordAttempt(solved: boolean, seconds: number = this.elapsedSeconds): void {
     if (!this.puzzle || this.attemptRecorded) return;
     this.attemptRecorded = true;
+    if (this.practiceActive) return;   // Übung: nichts melden
     sendStandardAttempt({
       puzzleService: this.puzzleService, offlineQueue: this.offlineQueue,
       challengeService: this.challengeService, revengeService: this.revengeService,
@@ -582,6 +602,11 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
       visualizationLevel: this.visualizationMode, evalShown: this.evalShown, vizShowCount: this.vizShowCount,
       hintsUsed: this.maxHintLevel,
     });
+  }
+
+  /** Übung verlassen: zurück zum Rückblick des Laufs. */
+  leavePractice(): void {
+    if (this.practiceFrom) void this.router.navigateByUrl(this.practiceFrom);
   }
 
   /** „Nächstes": im Revenge-Modus das nächste offene Puzzle des Freundes, sonst normales Zufallspuzzle. */
@@ -633,4 +658,9 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   setPieceSet(set: string): void { this.view.setPieceSet(set); }
   setThemeMode(mode: ThemeMode): void { this.view.setThemeMode(mode); }
   openSettingsDialog(): void { this.view.openDialog(); }
+}
+
+/** Nur ein Pfad innerhalb der App (`/…`, nicht `//host`) taugt als Rückweg; sonst `null`. */
+export function internalReturnPath(raw: string | null): string | null {
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : null;
 }

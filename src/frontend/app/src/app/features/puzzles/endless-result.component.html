@@ -91,21 +91,52 @@
           </div>
         }
         @if (puzzles().length > 0) {
+          <!-- Rückblick (1.060.0): ALLE Puzzles des Laufs, falsche hervorgehoben, das letzte markiert; je Puzzle
+               „Nochmal spielen“ (Übung, zählt nicht) und „Analysieren“ (Analysebrett). Auch aus dem Verlauf. -->
           <div class="puzzle-review">
             <h4 class="review-title">{{ 'endless.gameOver.puzzleReview' | translate }}</h4>
-            <div class="review-list">
-              @for (attempt of puzzles(); track attempt.puzzleNumber) {
-                <!-- Knopf statt <div (click)> (F1-016): per Tastatur erreichbar, Status auch als Text. -->
-                <button type="button" class="review-item" [class.review-failed]="!attempt.solved" (click)="openPuzzle.emit(attempt.puzzleId)">
+            <p class="review-hint">{{ 'endless.gameOver.reviewHint' | translate }}</p>
+            <ul class="review-list">
+              @for (attempt of puzzles(); track attempt.puzzleNumber; let last = $last) {
+                <li class="review-item" [class.review-failed]="!attempt.solved && !attempt.unfinished"
+                    [class.review-last]="last">
                   <span class="review-number">#{{ attempt.puzzleNumber }}</span>
-                  <span class="review-rating">{{ attempt.rating }}</span>
-                  <mat-icon [class]="attempt.solved ? 'review-icon solved' : 'review-icon failed'">
-                    {{ attempt.solved ? 'check_circle' : 'cancel' }}
-                  </mat-icon>
-                  <span class="sr-only">{{ (attempt.solved ? 'courses.browse.solved' : 'courses.browse.failed') | translate }}</span>
-                </button>
+                  <span class="review-main">
+                    <span class="review-rating">{{ attempt.rating }}</span>
+                    @if (last) { <span class="review-tag">{{ 'endless.gameOver.lastPuzzle' | translate }}</span> }
+                    @if (themeList(attempt.themes).length) {
+                      <span class="review-themes">
+                        @for (t of themeList(attempt.themes); track t; let lt = $last) {
+                          <span>{{ t | puzzleTheme }}@if (!lt) {,}</span>
+                        }
+                      </span>
+                    }
+                  </span>
+                  @if (attempt.unfinished) {
+                    <mat-icon class="review-icon open" aria-hidden="true">schedule</mat-icon>
+                    <span class="sr-only">{{ 'endless.gameOver.unfinished' | translate }}</span>
+                  } @else {
+                    <mat-icon [class]="attempt.solved ? 'review-icon solved' : 'review-icon failed'" aria-hidden="true">
+                      {{ attempt.solved ? 'check_circle' : 'cancel' }}
+                    </mat-icon>
+                    <span class="sr-only">{{ (attempt.solved ? 'courses.browse.solved' : 'courses.browse.failed') | translate }}</span>
+                  }
+                  <button mat-icon-button type="button" class="review-action"
+                          [attr.aria-label]="'endless.gameOver.replayPuzzle' | translate:{ n: attempt.puzzleNumber }"
+                          [matTooltip]="'endless.gameOver.replayPuzzle' | translate:{ n: attempt.puzzleNumber }"
+                          (click)="replayPuzzle.emit(attempt.puzzleId)">
+                    <mat-icon>replay</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" class="review-action"
+                          [attr.aria-label]="'endless.gameOver.analyzePuzzle' | translate:{ n: attempt.puzzleNumber }"
+                          [matTooltip]="'endless.gameOver.analyzePuzzle' | translate:{ n: attempt.puzzleNumber }"
+                          [disabled]="analyzingId() === attempt.puzzleId"
+                          (click)="analyzePuzzle.emit(attempt.puzzleId)">
+                    <mat-icon>biotech</mat-icon>
+                  </button>
+                </li>
               }
-            </div>
+            </ul>
           </div>
         }
         @if (timeLimit(); as limit) {

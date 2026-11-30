@@ -1896,6 +1896,10 @@
       "invalid": "„{{move}}“ ovdje nije dopušten potez.",
       "notYourTurn": "Pričekaj dok ne budeš na potezu.",
       "lastMove": "Zadnji potez: {{from}}–{{to}}"
+    },
+    "practice": {
+      "note": "Vježba: ovaj pokušaj ne utječe na rejting i statistiku.",
+      "backToRun": "Natrag na niz"
     }
   },
   "courses": {
@@ -2573,7 +2577,13 @@
       "playAgain": "Igraj ponovno",
       "backToPuzzles": "Natrag na zagonetke",
       "backToHistory": "Natrag na povijest",
-      "archiveFailed": "Arhiviranje nije uspjelo – pokušaj ponovno."
+      "archiveFailed": "Arhiviranje nije uspjelo – pokušaj ponovno.",
+      "reviewHint": "Svaki zadatak možeš ponovno odigrati ili pogledati na ploči za analizu — ništa od toga ne utječe na rejting i statistiku.",
+      "lastPuzzle": "Zadnji",
+      "unfinished": "nije završen",
+      "replayPuzzle": "Ponovno odigraj zadatak #{{n}}",
+      "analyzePuzzle": "Analiziraj zadatak #{{n}}",
+      "analyzeFailed": "Zadatak se nije mogao učitati – pokušaj ponovno."
     },
     "history": {
       "title": "Povijest beskonačnog načina",

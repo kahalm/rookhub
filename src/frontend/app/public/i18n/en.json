@@ -1896,6 +1896,10 @@
       "invalid": "“{{move}}” is not a legal move here.",
       "notYourTurn": "Wait until it is your move.",
       "lastMove": "Last move: {{from}}–{{to}}"
+    },
+    "practice": {
+      "note": "Practice: this attempt does not count towards your rating or statistics.",
+      "backToRun": "Back to the run"
     }
   },
   "courses": {
@@ -2573,7 +2577,13 @@
       "playAgain": "Play again",
       "backToPuzzles": "Back to puzzles",
       "backToHistory": "Back to history",
-      "archiveFailed": "Archiving failed – please try again."
+      "archiveFailed": "Archiving failed – please try again.",
+      "reviewHint": "Play any puzzle again or look at it on the analysis board — neither counts towards your rating or statistics.",
+      "lastPuzzle": "Last",
+      "unfinished": "not finished",
+      "replayPuzzle": "Play puzzle #{{n}} again",
+      "analyzePuzzle": "Analyse puzzle #{{n}}",
+      "analyzeFailed": "The puzzle could not be loaded – please try again."
     },
     "history": {
       "title": "Endless Puzzle History",

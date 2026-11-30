@@ -5,6 +5,7 @@ import { EndlessPuzzleComponent, TIMED_MISS_PAUSE_MS, TIMED_SOLVED_PAUSE_MS } fr
 import { EndlessChainService } from './endless-chain.service';
 import { makeEndlessRunStore } from '../../testing/endless-run-store';
 import { EndlessResultComponent } from './endless-result.component';
+import { EndlessSessionRecorder } from './endless-session-recorder';
 import { EndlessConfigComponent } from './endless-config.component';
 import { By } from '@angular/platform-browser';
 import { chainRatingAt, CHAIN_FLAT_STEP, CHAIN_T1_INDEX, CHAIN_T2_INDEX } from './endless-prefetch.util';
@@ -131,10 +132,97 @@ function makeComponent(params: Record<string, string> = {}, solveMode: any = mak
   const chainService = new EndlessChainService(puzzleService);
   const worksheets: any = { sendAndNotify: jasmine.createSpy('sendAndNotify') };
   const run = makeEndlessRunStore({ storage, puzzleService, auth, chainService });
-  return new EndlessPuzzleComponent(
+  const c: any = new EndlessPuzzleComponent(
     puzzleService, stockfish, auth, prefs, router, route, dialog, translate, snackBar, offlineQueue, longSolve, favorites, solveMode, worksheets, run
   );
+  c.location = { replaceState: jasmine.createSpy('replaceState') };
+  return c;
 }
+
+/**
+ * Rückblick am Ende eines Laufs (Nutzerwunsch 30.11.2026, 1.060.0): jedes Puzzle nochmal spielen (Übung, zählt nicht)
+ * oder analysieren; der Rückweg führt wieder zum Rückblick — direkt nach dem Lauf über ?gameover=1, im Verlauf über
+ * ?session=ID.
+ */
+describe('EndlessPuzzleComponent Rückblick', () => {
+  afterEach(() => { sessionStorage.removeItem('rookhub_endless_gameover'); });
+
+  it('„Nochmal spielen“ öffnet das Puzzle als Übung in der Spielweise des Laufs und sichert den Rückblick', () => {
+    const c = makeComponent();
+    c.state = 'GAME_OVER';
+    c.visualizationMode = 2;
+    c.run.recorder.puzzles = [{ puzzleNumber: 1, puzzleId: 77, lichessId: 'a', rating: 1500, solved: false, startedAt: 0, endedAt: 0 }];
+    c.run.lastSessionId.set(41);
+
+    c.replayReviewPuzzle(77);
+
+    expect(c.router.navigate).toHaveBeenCalledWith(['/puzzles', 77], {
+      queryParams: { practice: 1, single: 1, visualmode: 2, from: '/puzzles/endless?gameover=1' },
+    });
+    expect(c.location.replaceState).toHaveBeenCalledWith('/puzzles/endless?gameover=1');
+    const snap = EndlessSessionRecorder.takeGameOverSnapshot()!;
+    expect(snap.currentSessionPuzzles!.map(p => p.puzzleId)).toEqual([77]);
+    expect(snap.lastSessionId).toBe(41);   // zweiter Absprung verliert „Archivieren“ nicht mehr
+  });
+
+  it('im Verlauf führt der Rückweg zum Lauf (?session=ID), ohne Adresse umzuschreiben', () => {
+    const c = makeComponent();
+    c.run.historyView.set(true);
+    c.run.lastSessionId.set(12);
+    c.replayReviewPuzzle(5);
+    expect(c.router.navigate.calls.mostRecent().args[1].queryParams.from).toBe('/puzzles/endless?session=12');
+    expect(c.location.replaceState).not.toHaveBeenCalled();
+  });
+
+  it('„Analysieren“ lädt die Stellung und öffnet das Analysebrett aus Sicht des Lösers', () => {
+    const c = makeComponent();
+    c.run.historyView.set(true);
+    c.run.lastSessionId.set(12);
+    // Weiß am Zug in der FEN → der erste Zug ist der des Gegners, gelöst wird mit Schwarz.
+    c.puzzleService.getById = jasmine.createSpy('getById').and.returnValue(sub({ ...PUZZLE, id: 5 }));
+
+    c.analyzeReviewPuzzle(5);
+
+    expect(c.puzzleService.getById).toHaveBeenCalledWith(5);
+    const [path, extras] = c.router.navigate.calls.mostRecent().args;
+    expect(path).toEqual(['/analysis']);
+    expect(extras.queryParams).toEqual(jasmine.objectContaining({
+      fen: PUZZLE.fen, moves: 'e2e4,e7e5,g1f3', orientation: 'black', from: '/puzzles/endless?session=12',
+    }));
+    expect(c.analyzingReviewId).toBeNull();
+  });
+
+  it('„Analysieren“ ohne Antwort: Hinweis, kein Absprung', () => {
+    const c = makeComponent();
+    c.snackbar.warn = jasmine.createSpy('warn');
+    c.puzzleService.getById = () => throwError(() => new Error('weg'));
+    c.analyzeReviewPuzzle(5);
+    expect(c.router.navigate).not.toHaveBeenCalled();
+    expect(c.snackbar.warn).toHaveBeenCalledWith('endless.gameOver.analyzeFailed');
+    expect(c.analyzingReviewId).toBeNull();
+  });
+
+  it('Lauf auf Zeit: das laufende Puzzle steht als „nicht beendet“ am Ende der Liste', () => {
+    const c = makeComponent();
+    c.run.recorder.puzzles = [{ puzzleNumber: 1, puzzleId: 1, lichessId: 'a', rating: 1500, solved: true, themes: 'fork',
+      startedAt: 0, endedAt: 0 }];
+    c.puzzle = { ...PUZZLE, id: 2, rating: 1550 };
+    expect(c.resultPuzzles.length).toBe(1);   // Zeit nicht abgelaufen → nichts anhängen
+    c.run.timeUp.set(true);
+    const list = c.resultPuzzles;
+    expect(list.map((p: any) => [p.puzzleId, !!p.unfinished])).toEqual([[1, false], [2, true]]);
+    expect(list[0].themes).toBe('fork');
+    expect(c.resultPuzzles).toBe(list);   // gleiche Referenz, solange sich nichts ändert (OnPush-Kind)
+  });
+
+  it('nach der Rückkehr (?gameover=1) gilt die gesicherte Lauf-Id, wenn keine „pending“-Id mehr da ist', () => {
+    const c = makeComponent();
+    c.run.restoreGameOver({ solved: 3, lastSessionId: 41 }, undefined);
+    expect(c.run.lastSessionId()).toBe(41);
+    c.run.restoreGameOver({ solved: 3, lastSessionId: 41 }, 55);
+    expect(c.run.lastSessionId()).toBe(55);
+  });
+});
 
 describe('EndlessPuzzleComponent analyse', () => {
   it('analyzeCurrentPuzzle opens the current puzzle in the analysis board (give-up case)', () => {
@@ -1147,7 +1235,7 @@ function renderEndless(setup: (c: any) => void, extra: { providers?: any[]; impo
   });
   TestBed.overrideComponent(EndlessPuzzleComponent, { set: { imports: [CommonModule, FormsModule, MatAutocompleteModule, TranslatePipe, ...CHILD_SCREENS, ...(extra.imports ?? [])], schemas: [NO_ERRORS_SCHEMA] } });
   // Die herausgezogenen Bildschirme (Z19) rendern mit — mit denselben ausgeblendeten Material-Bausteinen wie vorher.
-  TestBed.overrideComponent(EndlessResultComponent, { set: { imports: [TranslatePipe, ...(extra.imports ?? [])], schemas: [NO_ERRORS_SCHEMA] } });
+  TestBed.overrideComponent(EndlessResultComponent, { set: { imports: [TranslatePipe, PuzzleThemePipe, ...(extra.imports ?? [])], schemas: [NO_ERRORS_SCHEMA] } });
   TestBed.overrideComponent(EndlessConfigComponent, { set: { imports: [CommonModule, FormsModule, MatAutocompleteModule, TranslatePipe, ...(extra.imports ?? [])], schemas: [NO_ERRORS_SCHEMA] } });
   const translate = TestBed.inject(TranslateService);
   translate.setTranslation('en', { endless: { game: { lives: '{{lives}} of {{max}} lives' } } });
@@ -1410,7 +1498,7 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
 
   it('Game Over: Kennzahlen, Fehler-Ratings, Puzzle-Liste und Knöpfe', () => {
     let c: any;
-    const el = renderEndless(x => { c = x; finished(c); spyOn(c, 'playAgain'); spyOn(c, 'backToPuzzles'); spyOn(c, 'openPuzzle'); });
+    const el = renderEndless(x => { c = x; finished(c); spyOn(c, 'playAgain'); spyOn(c, 'backToPuzzles'); spyOn(c, 'replayReviewPuzzle'); spyOn(c, 'analyzeReviewPuzzle'); });
     const card = el.querySelector('.gameover-card')!;
     expect(card.querySelector('.stockfish-fish')).toBeNull();   // kein Pokal
     expect(card.querySelector('mat-card-title')!.textContent!.trim()).toBe('endless.gameOver.title');
@@ -1425,8 +1513,10 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     expect(texts(card, '.review-number')).toEqual(['#1', '#2']);
     expect(texts(card, '.review-rating')).toEqual(['1500', '1600']);
     expect(texts(card, '.review-icon')).toEqual(['check_circle', 'cancel']);
-    (items[1] as HTMLElement).click();
-    expect(c.openPuzzle).toHaveBeenCalledWith(502);
+    (items[1].querySelectorAll('.review-action')[0] as HTMLElement).click();
+    expect(c.replayReviewPuzzle).toHaveBeenCalledWith(502);
+    (items[1].querySelectorAll('.review-action')[1] as HTMLElement).click();
+    expect(c.analyzeReviewPuzzle).toHaveBeenCalledWith(502);
     expect(card.querySelector('.new-highscore')).toBeNull();
     expect(card.querySelector('.archive-btn')).toBeNull();
     const buttons = card.querySelectorAll('.gameover-actions button');

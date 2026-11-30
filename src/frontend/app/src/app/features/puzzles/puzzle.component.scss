@@ -1,5 +1,12 @@
     .puzzle-page { padding: 1rem; max-width: min(var(--page-max-width), 96vw); margin: 0 auto; }
     .puzzle-layout { display: flex; gap: 1.5rem; align-items: flex-start; }
+    .practice-banner {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+      margin-bottom: 0.75rem; padding: 0.5rem 0.75rem; border-radius: 8px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .practice-banner .practice-text { flex: 1 1 12rem; }
     /* Brett wächst bis knapp Viewport-Höhe (Chessable-artig) — chess-board's aspect-ratio 1/1
      * hält es quadratisch. `min(…, 60vw, …)` sorgt außerdem dafür, dass genug Platz für die
      * .info-section daneben bleibt. */

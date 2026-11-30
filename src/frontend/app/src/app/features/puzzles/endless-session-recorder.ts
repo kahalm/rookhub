@@ -63,6 +63,9 @@ export interface EndlessGameOverSnapshot {
   timeLimitSeconds?: number | null;
   timeUp?: boolean;
   isNewTimedBest?: boolean;
+  /** Server-Id des Laufs, falls schon bekannt — sonst ginge sie beim ZWEITEN Absprung aus dem Rückblick verloren
+   *  (die gemerkte „pending“-Id wird bei der ersten Rückkehr verbraucht) und „Archivieren“ verschwände. */
+  lastSessionId?: number | null;
 }
 
 /** Puzzle-Liste aus einem gespeicherten Spielstand (`puzzleAttempts`) wieder aufbauen — für das

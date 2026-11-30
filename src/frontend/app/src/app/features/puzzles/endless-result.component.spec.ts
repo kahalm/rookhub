@@ -28,33 +28,64 @@ describe('EndlessResultComponent', () => {
     expect([again, back]).toEqual([1, 1]);
   });
 
-  it('Game Over: Stufe, Fehler-Ratings, Liste öffnet das Puzzle', () => {
+  it('Game Over: Stufe, Fehler-Ratings, je Puzzle „nochmal spielen“ und „analysieren“', () => {
     const { el, cmp } = render({
       kind: 'gameover', maxRating: 1650, solved: 4, level: 6, sessionSeconds: 45, mistakes: [1500, 1600],
       puzzles: [{ puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: false }],
     });
     expect(values(el)).toEqual(['1650', '4', '6', '45s']);
     expect(el.querySelector('.mistake-ratings')).not.toBeNull();
-    const opened: number[] = [];
-    cmp.openPuzzle.subscribe(id => opened.push(id));
-    (el.querySelector('.review-item.review-failed') as HTMLElement).click();
-    expect(opened).toEqual([9]);
+    const replayed: number[] = [], analyzed: number[] = [];
+    cmp.replayPuzzle.subscribe(id => replayed.push(id));
+    cmp.analyzePuzzle.subscribe(id => analyzed.push(id));
+    const [replay, analyze] = Array.from(el.querySelectorAll('.review-item.review-failed .review-action')) as HTMLButtonElement[];
+    replay.click();
+    analyze.click();
+    expect(replayed).toEqual([9]);
+    expect(analyzed).toEqual([9]);
   });
 
-  // Delta-Review 2026-11-09, F1-016: die Ergebnisliste war ein <div (click)> — per Tastatur nicht erreichbar.
-  it('Ergebnisliste: Einträge sind Knöpfe mit Status als Text (F1-016)', () => {
-    const { el, cmp } = render({ kind: 'gameover', puzzles: [
+  // Delta-Review 2026-11-09, F1-016: Liste per Tastatur bedienbar, Status auch als Text. Seit 1.060.0 sind die Aktionen
+  // eigene Knöpfe mit Namen (Zeile = Listeneintrag).
+  it('Rückblick: Listeneinträge mit Status als Text und benannten Knöpfen (F1-016)', () => {
+    const { el } = render({ kind: 'gameover', puzzles: [
       { puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: false }, { puzzleNumber: 2, puzzleId: 10, rating: 1600, solved: true }] });
-    const items = Array.from(el.querySelectorAll('.review-item')) as HTMLButtonElement[];
-    expect(items.map(b => b.tagName)).toEqual(['BUTTON', 'BUTTON']);
-    expect(items.map(b => b.type)).toEqual(['button', 'button']);
+    const items = Array.from(el.querySelectorAll('.review-item')) as HTMLElement[];
+    expect(items.map(b => b.tagName)).toEqual(['LI', 'LI']);
     expect(items.map(b => b.querySelector('.sr-only')!.textContent!.trim())).toEqual(['courses.browse.failed', 'courses.browse.solved']);
-    const opened: number[] = [];
-    cmp.openPuzzle.subscribe(id => opened.push(id));
-    items[1].focus();
-    expect(document.activeElement).toBe(items[1]);
-    items[1].click();
-    expect(opened).toEqual([10]);
+    const buttons = Array.from(items[1].querySelectorAll('button')) as HTMLButtonElement[];
+    expect(buttons.map(b => b.type)).toEqual(['button', 'button']);
+    expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual(['endless.gameOver.replayPuzzle', 'endless.gameOver.analyzePuzzle']);
+  });
+
+  it('Rückblick: alle Puzzles, falsche hervorgehoben, das letzte markiert, Themen übersetzt', () => {
+    const { el } = render({ kind: 'gameover', puzzles: [
+      { puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: true, themes: 'fork short' },
+      { puzzleNumber: 2, puzzleId: 10, rating: 1600, solved: false },
+      { puzzleNumber: 3, puzzleId: 11, rating: 1700, solved: false }] });
+    const items = Array.from(el.querySelectorAll('.review-item')) as HTMLElement[];
+    expect(items.map(i => i.classList.contains('review-failed'))).toEqual([false, true, true]);
+    expect(items.map(i => !!i.querySelector('.review-tag'))).toEqual([false, false, true]);
+    expect(items[2].querySelector('.review-tag')!.textContent!.trim()).toBe('endless.gameOver.lastPuzzle');
+    expect(items[0].querySelector('.review-themes')!.textContent).toContain('Fork');
+    expect(el.querySelector('.review-hint')!.textContent!.trim()).toBe('endless.gameOver.reviewHint');
+  });
+
+  it('Rückblick: ein nicht beendetes Puzzle (Zeit um) ist weder Fehler noch gelöst', () => {
+    const { el } = render({ kind: 'gameover', puzzles: [
+      { puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: true },
+      { puzzleNumber: 2, puzzleId: 10, rating: 1600, solved: false, unfinished: true }] });
+    const last = el.querySelectorAll('.review-item')[1] as HTMLElement;
+    expect(last.classList).not.toContain('review-failed');
+    expect(last.querySelector('.review-icon')!.textContent!.trim()).toBe('schedule');
+    expect(last.querySelector('.sr-only')!.textContent!.trim()).toBe('endless.gameOver.unfinished');
+  });
+
+  it('Rückblick: „Analysieren“ ist gesperrt, solange die Stellung lädt', () => {
+    const { el } = render({ kind: 'gameover', analyzingId: 10, puzzles: [
+      { puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: true }, { puzzleNumber: 2, puzzleId: 10, rating: 1600, solved: false }] });
+    const analyze = Array.from(el.querySelectorAll('.review-item')).map(i => (i.querySelectorAll('button')[1] as HTMLButtonElement).disabled);
+    expect(analyze).toEqual([false, true]);
   });
 
   it('Archivieren folgt den Inputs (OnPush: Änderung der Lauf-Id kommt an)', () => {

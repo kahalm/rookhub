@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
-import { PuzzleComponent } from './puzzle.component';
+import { PuzzleComponent, internalReturnPath } from './puzzle.component';
 
 /**
  * Fokussierter Test des Aufgeben-Verhaltens (giveUp) ohne TestBed/Template:
@@ -860,4 +860,64 @@ describe('PuzzleComponent erster Fehlzug meldet sofort (P-1)', () => {
     expect(reports).toEqual([true]);
     done(c);
   }));
+});
+
+/** Übung aus dem Endless-Rückblick (`?practice=1`, 1.060.0): das Puzzle nochmal spielen, ohne Wertung/Statistik. */
+describe('PuzzleComponent Übung (?practice=1)', () => {
+  function practice(from = '/puzzles/endless?gameover=1'): any {
+    const c = makeComponent({ practice: '1', single: '1', visualmode: '2', from });
+    c.route.snapshot.paramMap = { get: (k: string) => (k === 'id' ? '42' : null) };
+    c.loadNext = jasmine.createSpy('loadNext');
+    c.router.navigateByUrl = jasmine.createSpy('navigateByUrl');
+    c.ngOnInit();
+    c.puzzleService.ensureSessionId = () => 'sess';
+    c.puzzleService.recordAnonymousAttempt = jasmine.createSpy('recordAnonymousAttempt').and.returnValue(of({}));
+    return c;
+  }
+
+  it('merkt sich Puzzle und Rückweg, kein Auto-Weiter, keine Spielweise-Frage', () => {
+    const c = practice();
+    expect(c.practicePuzzleId).toBe(42);
+    expect(c.practiceFrom).toBe('/puzzles/endless?gameover=1');
+    expect(c.singlePuzzle).toBeTrue();
+    expect(c.solveModeStub.dialogCalls).toBe(0);
+    expect(c.loadNext).toHaveBeenCalled();
+    c.ngOnDestroy();
+  });
+
+  it('meldet den Versuch am Übungs-Puzzle nicht — das nächste Puzzle zählt wieder', () => {
+    const c = practice();
+    c.puzzle = { ...PUZZLE, id: 42 };
+    expect(c.practiceActive).toBeTrue();
+    (c as any).recordAttempt(false, 10);
+    expect(c.puzzleService.recordAnonymousAttempt).not.toHaveBeenCalled();
+    expect(c.offlineQueue.enqueue).not.toHaveBeenCalled();
+
+    c.puzzle = { ...PUZZLE, id: 43 };
+    c.attemptRecorded = false;   // wie loadNext()
+    expect(c.practiceActive).toBeFalse();
+    (c as any).recordAttempt(true, 10);
+    expect(c.puzzleService.recordAnonymousAttempt).toHaveBeenCalledTimes(1);
+    c.ngOnDestroy();
+  });
+
+  it('„Zurück zum Lauf“ führt zum Rückweg; fremde Adressen taugen nicht als Rückweg', () => {
+    const c = practice();
+    c.leavePractice();
+    expect(c.router.navigateByUrl).toHaveBeenCalledWith('/puzzles/endless?gameover=1');
+    c.ngOnDestroy();
+    expect(practice('https://evil.example').practiceFrom).toBeNull();
+    expect(internalReturnPath('//evil.example/x')).toBeNull();
+    expect(internalReturnPath(null)).toBeNull();
+    expect(internalReturnPath('/puzzles/endless?session=3')).toBe('/puzzles/endless?session=3');
+  });
+
+  it('ohne ?practice=1 bleibt alles beim Alten', () => {
+    const c = makeComponent({ single: '1' });
+    c.route.snapshot.paramMap = { get: (k: string) => (k === 'id' ? '42' : null) };
+    c.loadNext = () => {};
+    c.ngOnInit();
+    expect(c.practicePuzzleId).toBeNull();
+    c.ngOnDestroy();
+  });
 });

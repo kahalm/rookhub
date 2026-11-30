@@ -29,28 +29,34 @@
 
 .puzzle-review { margin: 1rem 0; text-align: left; }
 .review-title { margin: 0 0 0.5rem; font-size: 0.95em; color: color-mix(in srgb, currentColor 60%, transparent); }
+.review-hint { margin: 0 0 0.5rem; font-size: 0.85em; color: var(--mat-sys-on-surface-variant); }
 .review-list {
-  max-height: 240px; overflow-y: auto; border: 1px solid color-mix(in srgb, currentColor 8%, transparent);
-  border-radius: 8px;
+  max-height: 360px; overflow-y: auto; border: 1px solid color-mix(in srgb, currentColor 8%, transparent);
+  border-radius: 8px; margin: 0; padding: 0; list-style: none;
 }
 .review-item {
-  display: flex; align-items: center; gap: 0.75rem; padding: 8px 12px;
-  cursor: pointer; transition: background 0.15s;
+  display: flex; align-items: center; gap: 0.5rem; padding: 2px 4px 2px 12px;
   font-variant-numeric: tabular-nums;
-  /* <button> wie die frühere Zeile aussehen lassen */
-  width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left;
 }
-.review-item:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.review-item:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
 .review-item:not(:last-child) { border-bottom: 1px solid color-mix(in srgb, currentColor 6%, transparent); }
-.review-failed { background: rgba(244,67,54,0.06); }
-.review-failed:hover { background: rgba(244,67,54,0.12); }
+.review-failed { background: color-mix(in srgb, var(--rh-error) 8%, transparent); }
 .review-number { font-weight: 500; min-width: 32px; color: color-mix(in srgb, currentColor 60%, transparent); }
-.review-rating { flex: 1; font-weight: bold; }
-.review-icon { font-size: 20px; width: 20px; height: 20px; }
+.review-main { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 0.5rem; }
+.review-rating { font-weight: bold; }
+.review-tag {
+  font-size: 0.75em; padding: 0 6px; border-radius: 8px;
+  border: 1px solid var(--mat-sys-outline-variant); color: var(--mat-sys-on-surface-variant);
+}
+.review-themes {
+  font-size: 0.8em; color: var(--mat-sys-on-surface-variant);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
+}
+.review-icon { font-size: 20px; width: 20px; height: 20px; flex: none; }
 .review-icon.solved { color: var(--rh-success); }
 .review-icon.failed { color: var(--rh-error); }
+.review-icon.open { color: var(--mat-sys-on-surface-variant); }
+.review-action { flex: none; }
 
 @media (max-width: 768px) {
   .gameover-stats { grid-template-columns: repeat(2, 1fr); gap: 1rem; }
@@ -63,3 +69,4 @@
   color: var(--mat-sys-on-surface-variant); font-size: 0.9em;
 }
 .timed-best-line mat-icon { font-size: 20px; width: 20px; height: 20px; }
+.review-themes span + span { margin-left: 0.25em; }

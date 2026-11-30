@@ -1,6 +1,6 @@
-import { Component, OnDestroy, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, HostListener, ChangeDetectionStrategy, inject } from '@angular/core';
 import { solverCdr } from './solver-board-base';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -17,7 +17,8 @@ import { PuzzleActionBarComponent } from './puzzle-action-bar.component';
 import { SharePuzzleDialogComponent } from './share-puzzle-dialog.component';
 import { PuzzleStatusCardComponent } from './puzzle-status-card.component';
 import { ChallengeFriendsComponent } from './challenge-friends.component';
-import { EndlessResultComponent } from './endless-result.component';
+import { EndlessResultComponent, EndlessResultPuzzle } from './endless-result.component';
+import { whiteToMove } from '../../shared/chess/fen-side';
 import { EndlessConfigComponent } from './endless-config.component';
 import { EndlessHelpDialogComponent, EndlessHelpPhases } from './endless-help-dialog.component';
 import { PuzzleService, PuzzleDto, PuzzleRatingRange } from './puzzle.service';
@@ -475,7 +476,80 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
 
   backToHistory(): void { this.router.navigate(['/puzzles/endless/history']); }
 
-  openPuzzle(id: number): void { this.router.navigate(['/puzzles', id]); }
+  /** Puzzle, dessen Stellung fürs Analysebrett gerade geladen wird. */
+  analyzingReviewId: number | null = null;
+  /** Browser-Adresse (Rückblick: `?gameover=1` für den Zurück-Knopf); `null` in Specs, die die Komponente mit `new` bauen. */
+  private location: Pick<Location, 'replaceState'> | null = (() => {
+    try { return inject(Location); } catch { return null; }
+  })();
+  private resultPuzzlesCache: { src: readonly EndlessPuzzleAttempt[]; len: number; openId: number | null;
+    list: EndlessResultPuzzle[] } | null = null;
+
+  /**
+   * Liste des Rückblicks: alle Puzzles des Laufs; endete ein Lauf auf Zeit mitten in einem Puzzle, hängt dieses als
+   * „nicht beendet“ hinten an (nur Anzeige, der Lauf zeichnet es nicht auf). Zwischengespeichert, damit das OnPush-Kind
+   * nicht bei jedem Zeichnen ein neues Array bekommt.
+   */
+  get resultPuzzles(): EndlessResultPuzzle[] {
+    const src = this.run.puzzles;
+    const p = this.puzzle;
+    const openId = !this.historyView && this.timeUp && p && src[src.length - 1]?.puzzleId !== p.id ? p.id : null;
+    const c = this.resultPuzzlesCache;
+    if (c && c.src === src && c.len === src.length && c.openId === openId) return c.list;
+    const list: EndlessResultPuzzle[] = src.map(a => ({
+      puzzleNumber: a.puzzleNumber, puzzleId: a.puzzleId, rating: a.rating, solved: a.solved, themes: a.themes,
+    }));
+    if (openId != null && p) {
+      list.push({ puzzleNumber: src.length + 1, puzzleId: p.id, rating: p.rating, solved: false, themes: p.themes,
+        unfinished: true });
+    }
+    this.resultPuzzlesCache = { src, len: src.length, openId, list };
+    return list;
+  }
+
+  /**
+   * Rückweg zum Rückblick, bevor die Seite verlassen wird: im Verlauf `?session=ID`; direkt nach dem Lauf wird die
+   * Zusammenfassung gesichert (wie beim Absprung in die Analyse) und die Adresse auf `?gameover=1` umgeschrieben —
+   * so führt auch der Zurück-Knopf des Browsers wieder hierher statt in die Lauf-Übersicht.
+   */
+  private reviewReturnUrl(): string {
+    const sid = this.run.lastSessionId();
+    if (this.historyView && sid) return `/puzzles/endless?session=${sid}`;
+    EndlessSessionRecorder.saveGameOverSnapshot(this.run.gameOverSnapshot());
+    const url = '/puzzles/endless?gameover=1';
+    this.location?.replaceState(url);
+    return url;
+  }
+
+  /** Rückblick: Puzzle nochmal spielen — als Übung (`?practice=1`), die weder Wertung noch Statistik berührt. */
+  replayReviewPuzzle(id: number): void {
+    const from = this.reviewReturnUrl();
+    this.router.navigate(['/puzzles', id], {
+      queryParams: { practice: 1, single: 1, visualmode: this.visualizationMode, from },
+    });
+  }
+
+  /** Rückblick: Puzzle im Analysebrett öffnen (Stellung + Lösung; der Rückweg führt zum Rückblick). */
+  analyzeReviewPuzzle(id: number): void {
+    if (this.analyzingReviewId != null) return;
+    this.analyzingReviewId = id;
+    this.puzzleService.getById(id).subscribe({
+      next: p => {
+        this.analyzingReviewId = null;
+        // Lichess-Form: der erste Zug ist der des Gegners → gelöst wird von der Seite, die in der FEN NICHT am Zug ist.
+        const orientation = whiteToMove(p.fen) ? 'black' : 'white';
+        const from = this.reviewReturnUrl();
+        this.router.navigate(['/analysis'], {
+          queryParams: endlessAnalysisQuery(p.fen, p.moves, orientation, from, this.analysisTitle(p)),
+        });
+      },
+      error: () => {
+        this.analyzingReviewId = null;
+        this.snackbar.warn(this.translate.instant('endless.gameOver.analyzeFailed'));
+        this.requestRender();
+      },
+    });
+  }
 
   /** Lädt einen abgeschlossenen Lauf aus der History und zeigt ihn im Game-Over-Layout an
    * (gleiche Detail-Ansicht wie direkt nach Spielende). */

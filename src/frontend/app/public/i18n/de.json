@@ -1896,6 +1896,10 @@
       "invalid": "„{{move}}“ ist hier kein legaler Zug.",
       "notYourTurn": "Warte, bis du am Zug bist.",
       "lastMove": "Letzter Zug: {{from}}–{{to}}"
+    },
+    "practice": {
+      "note": "Übung: Dieser Versuch zählt nicht für Wertung und Statistik.",
+      "backToRun": "Zurück zum Lauf"
     }
   },
   "courses": {
@@ -2573,7 +2577,13 @@
       "playAgain": "Nochmal spielen",
       "backToPuzzles": "Zurück zu den Puzzles",
       "backToHistory": "Zurück zum Verlauf",
-      "archiveFailed": "Archivieren fehlgeschlagen – bitte erneut versuchen."
+      "archiveFailed": "Archivieren fehlgeschlagen – bitte erneut versuchen.",
+      "reviewHint": "Jedes Puzzle nochmal spielen oder im Analysebrett ansehen — beides zählt nicht für Wertung und Statistik.",
+      "lastPuzzle": "Letztes",
+      "unfinished": "nicht beendet",
+      "replayPuzzle": "Puzzle #{{n}} nochmal spielen",
+      "analyzePuzzle": "Puzzle #{{n}} analysieren",
+      "analyzeFailed": "Das Puzzle konnte nicht geladen werden – bitte erneut versuchen."
     },
     "history": {
       "title": "Verlauf im Endlos-Modus",

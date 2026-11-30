@@ -19,6 +19,18 @@
           </div>
         </div>
       } @else {
+      @if (practiceActive) {
+        <!-- Übung aus dem Endless-Rückblick (1.060.0): zählt nicht, Rückweg zum Lauf. -->
+        <div class="practice-banner" role="status">
+          <mat-icon aria-hidden="true">school</mat-icon>
+          <span class="practice-text">{{ 'puzzles.practice.note' | translate }}</span>
+          @if (practiceFrom) {
+            <button mat-button type="button" (click)="leavePractice()">
+              <mat-icon>arrow_back</mat-icon> {{ 'puzzles.practice.backToRun' | translate }}
+            </button>
+          }
+        </div>
+      }
       <div class="puzzle-layout">
         <div class="board-section" [class.viz-hidden]="vizPiecesHidden && !vizShowPressed">
           <app-puzzle-board

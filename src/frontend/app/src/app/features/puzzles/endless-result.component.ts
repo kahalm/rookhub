@@ -2,7 +2,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { PuzzleThemePipe, puzzleThemeList } from './puzzle-theme.pipe';
 import { formatPuzzleTime } from './puzzle-format.util';
 
 /** Ein Puzzle der Lauf-Liste, so wie der Ergebnis-Bildschirm es zeigt. */
@@ -11,6 +13,10 @@ export interface EndlessResultPuzzle {
   puzzleId: number;
   rating: number;
   solved: boolean;
+  /** Lichess-Themen (leer-/kommagetrennt); im Verlauf alter Läufe nicht vorhanden. */
+  themes?: string;
+  /** Lief noch, als der Lauf endete (Zeit abgelaufen) — weder gelöst noch Fehler, nur zum Anschauen. */
+  unfinished?: boolean;
 }
 
 /**
@@ -25,7 +31,7 @@ export interface EndlessResultPuzzle {
   selector: 'app-endless-result',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatCardModule, MatButtonModule, MatIconModule, TranslatePipe],
+  imports: [MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, TranslatePipe, PuzzleThemePipe],
   templateUrl: './endless-result.component.html',
   styleUrls: ['./endless-result.component.scss'],
 })
@@ -52,12 +58,22 @@ export class EndlessResultComponent {
   /** Bestwert (gelöste Puzzles) zu diesem Zeitlimit — schon inklusive dieses Laufs. */
   readonly timedBest = input(0);
   readonly isNewTimedBest = input(false);
+  /** Puzzle, dessen Stellung fürs Analysebrett gerade geladen wird (Knopf solange gesperrt). */
+  readonly analyzingId = input<number | null>(null);
 
   readonly playAgain = output<void>();
   readonly backToPuzzles = output<void>();
   readonly backToHistory = output<void>();
   readonly archive = output<void>();
-  readonly openPuzzle = output<number>();
+  /** Puzzle nochmal spielen — als Übung, die nicht zählt (Puzzle-Id). */
+  readonly replayPuzzle = output<number>();
+  /** Puzzle im Analysebrett öffnen (Puzzle-Id). */
+  readonly analyzePuzzle = output<number>();
+
+  /** Höchstens zwei Themen je Zeile — die Liste bleibt einzeilig lesbar. */
+  themeList(themes: string | undefined): string[] {
+    return puzzleThemeList(themes, 2);
+  }
 
   formatTime(seconds: number): string {
     return formatPuzzleTime(seconds);

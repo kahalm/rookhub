@@ -873,6 +873,13 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   das nächste Puzzle ohne Durchsicht. Ergebnis: Titel „Zeit abgelaufen“ (bzw. „Spiel vorbei“ nach drei Fehlern),
   Untertitel „Lauf auf Zeit · 3 min“, statt „Neuer Highscore!“ „Neuer Bestwert für 3 min!“ bzw. leise der bisherige
   Bestwert. Verlauf: Abzeichen „⏱ 3 min auf Zeit“ neben dem Datum.
+- **Endlos-Rückblick** (1.060.0, Nutzerwunsch 30.11.): im Ergebnis „Spiel vorbei“/„Zeit abgelaufen“ (auch aus dem
+  Verlauf) listet „Puzzle-Rückblick“ ALLE Puzzles des Laufs als `<ul>`: Nummer, Rating fett, bis zu zwei übersetzte Themen
+  in on-surface-variant, Status-Symbol (✓ `--rh-success`, ✗ `--rh-error`, ein durch Zeitablauf offenes Puzzle `schedule`
+  in on-surface-variant, nie als Fehler); falsche Zeilen mit `--rh-error` 8 % hinterlegt, die letzte trägt das umrandete
+  Abzeichen „Letztes“. Je Zeile zwei benannte Symbolknöpfe: `replay` „Puzzle #n nochmal spielen“ (Übung `?practice=1` im
+  Standard-Löser, dort ein umrandeter Hinweis „Übung: zählt nicht …“ mit „Zurück zum Lauf“) und `biotech` „Puzzle #n
+  analysieren“ (Analysebrett, Rückweg zum Rückblick). Ein Satz über der Liste sagt, dass beides nicht zählt.
 - **Tipp-Knopf** zählt die Stufe, die der Klick aufdeckt: „Tipp (1/3)“, danach „Nächster Tipp (2/3)“ (alle Löser und
   „Eigene Fehler“); das Vollbild-Abzeichen zählt die gezeigten Tipps und sagt es im `title` (d4).
 - **Browser-Wert neben Server-Werten** (1.000.0, „Eigene Fehler“): eine Zahl der Browser-Engine steht nie unbenannt
@@ -1762,6 +1769,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.060.0 · Endlos | Rückblick am Lauf-Ende (5.12): alle Puzzles als Liste, falsche hinterlegt, „Letztes“-Abzeichen, je Zeile „nochmal spielen“ (Übung, zählt nicht) und „analysieren“; Übungs-Hinweis im Standard-Löser | Falsche und letzte Puzzles eines Laufs nachspielen/analysieren, ohne Wertung | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.059.0 · Puzzle-Löser | Vorzug im Trainingsmodus (5.12): vorgemerkter Zug als zwei getönte Felder `--rh-info` 0,45 auf dem eingefrorenen Brett, Aufheben per Tipp/Rechtsklick/Escape | Ganze Lösungen ohne Warten auf die Gegnerantwort eintippen | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.058.0 · Kurse + Repertoire | Gleichartige Übersichten (8.1): Kursliste trägt dasselbe Aktualisieren-Banner wie die Repertoires (ohne „Neu holen“-Zeile), „braucht neuen Import“ an beiden Karten als gemeinsames (!) `app-stale-badge` neben dem Titel statt Chip „Import veraltet“; Wache `overview-consistency.spec.ts` und Prüfpunkt im Design-Check | Banner und Karten-Symbole der Kurse sahen anders aus als bei den Repertoires | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.057.0 · Kurse + Repertoire | Laufanzeige im Aktualisieren-Banner (5.11): „Update läuft – noch N von M“ statt Knopf, auch nach Neuladen | Nach „Aktualisieren“ war nicht zu sehen, ob und wie weit es läuft | Nutzerwunsch 30.11. |

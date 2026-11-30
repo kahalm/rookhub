@@ -398,6 +398,7 @@ export class EndlessRunStore {
     }
     // lastSessionId könnte inzwischen asynchron eingetroffen sein (recordSession-Subscribe)
     if (pendingSessionId !== undefined) this.lastSessionId.set(pendingSessionId);
+    else if (s?.lastSessionId) this.lastSessionId.set(s.lastSessionId);
     this.recorder.recorded = true;
   }
 
@@ -415,6 +416,7 @@ export class EndlessRunStore {
       timeLimitSeconds: this.timeLimit(),
       timeUp: this.timeUp(),
       isNewTimedBest: this.isNewTimedBest(),
+      lastSessionId: this.lastSessionId(),
     };
   }
 

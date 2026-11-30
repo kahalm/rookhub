@@ -251,12 +251,14 @@
 
         @case ('gameover') {
           <app-endless-result kind="gameover" [maxRating]="maxRatingReached" [solved]="solved" [lives]="lives" [level]="level"
-            [sessionSeconds]="sessionSeconds" [mistakes]="currentSessionMistakes" [puzzles]="currentSessionPuzzles"
+            [sessionSeconds]="sessionSeconds" [mistakes]="currentSessionMistakes" [puzzles]="resultPuzzles"
+            [analyzingId]="analyzingReviewId"
             [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeUp]="timeUp" [timedBest]="timedBestSolved"
             [isNewTimedBest]="isNewTimedBest" [isLoggedIn]="authService.isLoggedIn" [lastSessionId]="lastSessionId"
             [lastSessionArchived]="lastSessionArchived" [archiving]="archiving" [historyView]="historyView"
             (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" (backToHistory)="backToHistory()"
-            (archive)="archiveLastSession()" (openPuzzle)="openPuzzle($event)" />
+            (archive)="archiveLastSession()" (replayPuzzle)="replayReviewPuzzle($event)"
+            (analyzePuzzle)="analyzeReviewPuzzle($event)" />
         }
       }
     </div>

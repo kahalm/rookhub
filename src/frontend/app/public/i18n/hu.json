@@ -1599,6 +1599,10 @@
       "invalid": "„{{move}}” itt nem szabályos lépés.",
       "notYourTurn": "Várj, amíg te következel.",
       "lastMove": "Utolsó lépés: {{from}}–{{to}}"
+    },
+    "practice": {
+      "note": "Gyakorlás: ez a próbálkozás nem számít bele az értékszámodba és a statisztikába.",
+      "backToRun": "Vissza a sorozathoz"
     }
   },
   "courses": {
@@ -2112,7 +2116,13 @@
       "playAgain": "Újrajátszás",
       "backToPuzzles": "Vissza a feladványokhoz",
       "backToHistory": "Vissza az előzményekhez",
-      "archiveFailed": "Az archiválás nem sikerült – próbáld újra."
+      "archiveFailed": "Az archiválás nem sikerült – próbáld újra.",
+      "reviewHint": "Bármelyik feladványt újra játszhatod vagy megnézheted az elemzőtáblán — egyik sem számít bele az értékszámodba és a statisztikába.",
+      "lastPuzzle": "Utolsó",
+      "unfinished": "nem fejeződött be",
+      "replayPuzzle": "#{{n}}. feladvány újra",
+      "analyzePuzzle": "#{{n}}. feladvány elemzése",
+      "analyzeFailed": "A feladványt nem sikerült betölteni – próbáld újra."
     },
     "history": {
       "title": "Végtelen feladvány előzmények",
