@@ -175,3 +175,41 @@ Beginn. FIDE: Differenz auf 400 gedeckelt, K 40/20/10 (waehlbar — „bis 30 Pa
 der Verlauf nicht). National nach OeSB-TUWO Anhang 1: K = (3400 − Elo)² / 100000, hoechstens 50, ab 2400 konstant 10,
 Differenz auf 450 gedeckelt, dieselbe Erwartungstabelle wie die FIDE. Andere Landesverbaende (DSB-DWZ u. a.) rechnet er
 nicht.
+
+## Lichess-Übertragungen (1.068.0, Wunsch 2026-11-30)
+
+Der Verlauf kommt nur von chess-results — die WM 2026 Gukesh–Sindarov (24.11.–12.12.) steht dort nicht, läuft aber als
+Lichess-Übertragung. Lichess führt die Spieler einer Übertragung mit FIDE-ID; daran hängt der Abgleich.
+
+| Methode | Pfad | Antwort |
+|---|---|---|
+| GET | `/api/tournament-history/broadcasts?userId=` | eigenes Konto (ohne `userId`) oder angenommener Freund (sonst 403) → `PlayerBroadcastsDto` |
+| GET | `/api/tournament-history/tracked/{id}/broadcasts` | eigener Verfolgt-Eintrag (sonst 404) → `PlayerBroadcastsDto` |
+
+`PlayerBroadcastsDto` = `{ fideId, pending, items[] }`; je Eintrag `tourId, tourName, roundId, roundName, startDate, endDate,
+live, roundOngoing, points, gamesPlayed, rank, playerCount, rating, chessResultsIds[], url`. Ohne FIDE-ID: `fideId: null`, leer,
+kein Lichess-Abruf. Eigener Endpunkt neben dem Verlauf, damit die Tabelle nie auf Lichess wartet.
+
+**Woher** (`Services/Tournaments/Live/PlayerBroadcastIndex.cs`): Lichess hat keine Abfrage „Übertragungen eines FIDE-Spielers“
+(die Seite `lichess.org/fide/{id}` steht hinter einer Cloudflare-Prüfung). Deshalb zwei gecachte Wege über die gemeinsame,
+gedrosselte Live-Quelle (`ILichessLiveSource`, nach 429 Pause für alle):
+
+1. **Gemeinsamer Index** für alle Nutzer: `/api/broadcast/top` (10 min, mit dem Finder geteilt) → laufende, kommende und die
+   jüngsten fertigen offiziellen Übertragungen + die laufenden Turniere ihrer Gruppen (höchstens 8); je Turnier die Rangliste
+   `GET /broadcast/{tourId}/players` (FIDE-ID, `score`, `played`, `rank`) — laufend 10 min, fertig 24 h gecacht, höchstens 70
+   Turniere, 600 ms Pause. Aufgefrischt nur auf Nachfrage, höchstens alle 10 min, im Hintergrund; der erste Aufruf wartet bis 6 s
+   (sonst `pending: true`, die Seite fragt bis zu dreimal nach 8 s nach). Nach 429 ruht der Index 5 min.
+2. **Namenssuche**: `/api/broadcast/search?q=<Nachname>` (je Name 6 h gecacht) — die Suche durchsucht auch `info.players`
+   („Sindarov“ → WM 2026). Höchstens 4 Treffer werden über die Rangliste bestätigt (FIDE-ID entscheidet). Höchstens 8 s je Aufruf.
+
+Treffer werden in `PlayerBroadcastResults` (je FIDE-ID und Turnier eine Zeile) fortgeschrieben — so bleibt ein Turnier im Verlauf,
+auch wenn Lichess es nicht mehr in /top führt. `live` = Lichess führt es als aktiv, eine Runde läuft, oder heute liegt zwischen
+erstem und letztem Tag (+1); ohne aktuellen Treffer nur nach den Tagen.
+
+**Oberfläche** (`tournament-history.component.*`, `history-broadcasts.ts`): laufende Übertragungen ganz oben unter „Läuft gerade
+auf Lichess“ (rotes „LIVE“-Schild, getönte Zeile, „Game 6 läuft“, Punkte/Partien, Platz), fertige unter „Lichess-Übertragungen“.
+Die Zeile öffnet die eigenen Live-Bretter `/live/lichess/{roundId}?fide=<id>` (`docs/api/live-bretter.md`), daneben `open_in_new`
+zur Lichess-Seite. **Dasselbe Turnier in beiden Quellen** (Übertragung nennt die chess-results-Nummer in `info.standings`/`website`,
+oder Ende der chess-results-Zeile im Zeitraum ±1 Tag UND mindestens zwei gemeinsame Namenswörter): die chess-results-Zeile bleibt
+und bekommt nur ein zweites Nebenziel `live_tv` (rot, solange es läuft) zu den Live-Brettern.
+

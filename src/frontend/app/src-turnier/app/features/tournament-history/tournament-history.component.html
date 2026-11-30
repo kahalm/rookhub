@@ -156,6 +156,19 @@
           <p class="hint warn">{{ 'turnier.history.sourceUnavailable' | translate }}</p>
         }
 
+        <!-- Lichess-Übertragungen, die GERADE laufen (1.068.0): ganz oben, mit Stand laut Lichess — für Turniere, die nicht auf
+             chess-results stehen (WM 2026 Gukesh–Sindarov). Die Zeile öffnet die eigenen Live-Bretter. -->
+        @if (liveBroadcasts().length > 0) {
+          <h3 class="bc-head"><span class="bc-dot" aria-hidden="true"></span>{{ 'turnier.history.broadcasts.live' | translate }}</h3>
+          <div class="rows-scroll">
+            <div class="rows">
+              @for (b of liveBroadcasts(); track trackByTour($index, b)) {
+                <ng-container *ngTemplateOutlet="broadcastRow; context: { $implicit: b }" />
+              }
+            </div>
+          </div>
+        }
+
         <!-- Laufende mit Zwischenstand: dieselben Spalten wie die gespielten, der Stand kommt alle
              zwei Stunden neu von der Spielerkarte. -->
         @if (currentRunning().length > 0) {
@@ -180,6 +193,13 @@
                    [appIconLabel]="(entry.startNumber ? 'turnier.history.cardLink' : 'turnier.history.tournamentLink') | translate: { name: entry.name }">
                   <mat-icon>open_in_new</mat-icon>
                 </a>
+                @if (linkedBroadcast(entry); as lb) {
+                  <!-- Dasselbe Turnier läuft als Lichess-Übertragung (1.068.0): Live-Bretter als zweites Nebenziel. -->
+                  <a mat-icon-button class="row-link row-live" [class.on]="lb.live" [routerLink]="broadcastLink(lb)" [queryParams]="broadcastQuery()"
+                     [appIconLabel]="'turnier.history.broadcasts.watchNamed' | translate: { name: entry.name }">
+                    <mat-icon>live_tv</mat-icon>
+                  </a>
+                }
                 </div>
               }
             </div>
@@ -206,6 +226,13 @@
                  [appIconLabel]="(entry.startNumber ? 'turnier.history.cardLink' : 'turnier.history.tournamentLink') | translate: { name: entry.name }">
                 <mat-icon>open_in_new</mat-icon>
               </a>
+              @if (linkedBroadcast(entry); as lb) {
+                <!-- Dasselbe Turnier läuft als Lichess-Übertragung (1.068.0): Live-Bretter als zweites Nebenziel. -->
+                <a mat-icon-button class="row-link row-live" [class.on]="lb.live" [routerLink]="broadcastLink(lb)" [queryParams]="broadcastQuery()"
+                   [appIconLabel]="'turnier.history.broadcasts.watchNamed' | translate: { name: entry.name }">
+                  <mat-icon>live_tv</mat-icon>
+                </a>
+              }
               </div>
             }
           </div>
@@ -269,6 +296,13 @@
                    [appIconLabel]="(entry.startNumber ? 'turnier.history.cardLink' : 'turnier.history.tournamentLink') | translate: { name: entry.name }">
                   <mat-icon>open_in_new</mat-icon>
                 </a>
+                @if (linkedBroadcast(entry); as lb) {
+                  <!-- Dasselbe Turnier läuft als Lichess-Übertragung (1.068.0): Live-Bretter als zweites Nebenziel. -->
+                  <a mat-icon-button class="row-link row-live" [class.on]="lb.live" [routerLink]="broadcastLink(lb)" [queryParams]="broadcastQuery()"
+                     [appIconLabel]="'turnier.history.broadcasts.watchNamed' | translate: { name: entry.name }">
+                    <mat-icon>live_tv</mat-icon>
+                  </a>
+                }
                 </div>
               }
             </div>
@@ -276,7 +310,18 @@
           }
         }
 
-        @if (history.status === 'ok' && history.entries.length === 0) {
+        @if (pastBroadcasts().length > 0) {
+          <h3>{{ 'turnier.history.broadcasts.past' | translate }}</h3>
+          <div class="rows-scroll">
+            <div class="rows">
+              @for (b of pastBroadcasts(); track trackByTour($index, b)) {
+                <ng-container *ngTemplateOutlet="broadcastRow; context: { $implicit: b }" />
+              }
+            </div>
+          </div>
+        }
+
+        @if (history.status === 'ok' && history.entries.length === 0 && currentBroadcasts().extra.length === 0) {
           <p class="empty-state muted">{{ 'turnier.history.empty' | translate }}</p>
         }
       </mat-card>
@@ -308,4 +353,39 @@
       {{ entry.ratingChange > 0 ? '+' : '' }}{{ entry.ratingChange }}
     }
   </span>
+</ng-template>
+
+
+<!-- Eine Lichess-Übertragung (1.068.0): die Zeile öffnet die eigenen Live-Bretter (/live/lichess/:roundId), daneben als Nebenziel
+     die Seite bei Lichess. Spalten wie die chess-results-Zeilen: Punkte/Partien, Platz; Performance und Elo-Änderung kennt
+     Lichess hier nicht. -->
+<ng-template #broadcastRow let-b>
+  <div class="row-line" [class.bc-live]="b.live">
+    <a class="row bc-row" [routerLink]="broadcastLink(b)" [queryParams]="broadcastQuery()"
+       [matTooltip]="'turnier.history.broadcasts.watch' | translate">
+      <span class="row-date">{{ b.startDate | tournamentDate: b.endDate }}</span>
+      <span class="row-name">
+        @if (b.live) {
+          <span class="bc-badge">{{ 'turnier.history.broadcasts.badge' | translate }}</span>
+        }
+        {{ b.tourName }}
+        <span class="bc-source">Lichess</span>
+        @if (b.roundOngoing && b.roundName) {
+          <span class="row-meta">· {{ 'turnier.history.broadcasts.roundNow' | translate: { round: b.roundName } }}</span>
+        }
+      </span>
+      <span class="row-num pts" [matTooltip]="'turnier.history.pointsTooltip' | translate">{{ broadcastScore(b) }}</span>
+      <span class="row-num rank">
+        @if (b.rank) {
+          {{ 'turnier.history.rankOf' | translate: { rank: b.rank, of: b.playerCount } }}
+        }
+      </span>
+      <span class="row-num perf"></span>
+      <span class="row-num change"></span>
+    </a>
+    <a mat-icon-button class="row-link" [href]="b.url" target="_blank" rel="noopener"
+       [appIconLabel]="'turnier.history.broadcasts.lichessLink' | translate: { name: b.tourName }">
+      <mat-icon>open_in_new</mat-icon>
+    </a>
+  </div>
 </ng-template>

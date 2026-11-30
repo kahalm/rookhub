@@ -1763,6 +1763,13 @@
         "connecting": "povezivanje …",
         "more": "Upravo traje još {{count}} partija igrača koje pratiš.",
         "none": "Trenutno nitko koga pratiš ne igra u Lichess prijenosu."
+      },
+      "lichess": {
+        "round": "Kolo",
+        "toOngoing": "Na kolo u tijeku ({{round}})",
+        "atLichess": "Prijenos na Lichessu",
+        "more": "Još {{count}} partija ovog kola postoji samo na Lichessu.",
+        "notFound": "Ovo kolo Lichess prijenosa nije pronađeno."
       }
     }
   },
@@ -5526,6 +5533,15 @@
           "loss": "Poraz"
         },
         "note": "Promjena po partiji, nezaokružena. FIDE: razlika ograničena na 400, K 40/20/10 (FIDE pravilnik o rejtingu 2024). Nacionalni: Austrijski šahovski savez (TUWO prilog 1), K = (3400 − rejting)² / 100000, najviše 50, od 2400 uvijek 10, razlika ograničena na 450. Rejtinzi iz povijesti potječu s najnovije kartice igrača."
+      },
+      "broadcasts": {
+        "live": "Upravo uživo na Lichessu",
+        "past": "Lichess prijenosi",
+        "badge": "UŽIVO",
+        "roundNow": "{{round}} u tijeku",
+        "watch": "Gledaj na pločama uživo",
+        "watchNamed": "Ploče uživo: {{name}}",
+        "lichessLink": "{{name}} na Lichessu"
       }
     }
   },

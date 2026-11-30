@@ -88,6 +88,15 @@ internal sealed class FakeLichessLiveSource : ILichessLiveSource
         Interlocked.Increment(ref CloudEvalCalls);
         return Task.FromResult(CloudEvals.GetValueOrDefault(fen));
     }
+
+    public Dictionary<string, string?> TourPlayers { get; } = new();
+    public int TourPlayersCalls;
+    public Task<string?> GetTourPlayersAsync(string tourId, CancellationToken ct)
+    {
+        Interlocked.Increment(ref TourPlayersCalls);
+        if (RateLimited) throw new LichessRateLimitedException();
+        return Task.FromResult(TourPlayers.GetValueOrDefault(tourId));
+    }
 }
 
 /// <summary>Bausteine für Übertragungs-PGN wie im echten Strom (österreichische Bundesliga, 25.11.2026).</summary>

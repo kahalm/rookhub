@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { HistoryFriend, PlayerHistory, TrackPlayerRequest, TrackedPlayer } from './tournament-history.model';
+import { HistoryFriend, PlayerBroadcasts, PlayerHistory, TrackPlayerRequest, TrackedPlayer } from './tournament-history.model';
 
 /** HTTP-Zugriff auf den Turnierverlauf. */
 @Injectable({ providedIn: 'root' })
@@ -48,5 +48,17 @@ export class TournamentHistoryService {
    */
   trackedHistory(id: number): Observable<PlayerHistory> {
     return this.http.get<PlayerHistory>(`/api/tournament-history/tracked/${id}`);
+  }
+
+  // ----- Lichess-Übertragungen (1.068.0) ------------------------------------
+
+  /** Lichess-Übertragungen eines Kontos (eigenes oder angenommener Freund) — eigener Abruf, der Verlauf wartet nie auf Lichess. */
+  broadcasts(userId: number): Observable<PlayerBroadcasts> {
+    return this.http.get<PlayerBroadcasts>('/api/tournament-history/broadcasts', { params: new HttpParams().set('userId', userId) });
+  }
+
+  /** Lichess-Übertragungen eines verfolgten Spielers. */
+  trackedBroadcasts(id: number): Observable<PlayerBroadcasts> {
+    return this.http.get<PlayerBroadcasts>(`/api/tournament-history/tracked/${id}/broadcasts`);
   }
 }

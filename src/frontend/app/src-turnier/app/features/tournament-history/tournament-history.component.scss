@@ -155,6 +155,29 @@ h3 {
 .change.up { color: var(--mat-sys-primary); }
 .change.down { color: var(--mat-sys-error); }
 
+/* Lichess-Übertragungen (1.068.0): die Zeile ist ein Link auf die eigenen Live-Bretter (gleiches Raster wie die
+   chess-results-Zeilen). Laufende tragen ein rotes „LIVE"-Schild (--rh-error, wie der Live-Zustand der Bretter) und einen
+   getönten Hintergrund; die Quelle steht klein als „Lichess" hinter dem Namen. */
+a.row { text-decoration: none; }
+.bc-head { display: flex; align-items: center; gap: 0.4rem; color: var(--rh-error, var(--mat-sys-error)); }
+.bc-dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; background: currentColor; flex: none; }
+.row-line.bc-live { background: color-mix(in srgb, var(--rh-error, var(--mat-sys-error)) 8%, transparent); }
+.bc-badge {
+  display: inline-block;
+  margin-right: 0.35rem;
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: var(--rh-error, var(--mat-sys-error));
+  border: 1px solid currentColor;
+  vertical-align: 0.1em;
+}
+.bc-source { margin-left: 0.35rem; font-size: 0.75rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+.row-live.on { color: var(--rh-error, var(--mat-sys-error)); }
+
 .hint {
   display: flex;
   align-items: center;

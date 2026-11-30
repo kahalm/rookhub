@@ -175,6 +175,16 @@ internal sealed class PlayerTournamentResultConfiguration : IEntityTypeConfigura
     }
 }
 
+internal sealed class PlayerBroadcastResultConfiguration : IEntityTypeConfiguration<PlayerBroadcastResult>
+{
+    public void Configure(EntityTypeBuilder<PlayerBroadcastResult> e)
+    {
+        // Je Spieler und Übertragung EINE Zeile (Lichess-Übertragungen im Turnierverlauf, 1.068.0).
+        e.HasIndex(r => new { r.FideId, r.TourId }).IsUnique();
+        e.Property(r => r.Points).HasPrecision(5, 2);
+    }
+}
+
 internal sealed class PlayerHistorySyncConfiguration : IEntityTypeConfiguration<PlayerHistorySync>
 {
     public void Configure(EntityTypeBuilder<PlayerHistorySync> e)

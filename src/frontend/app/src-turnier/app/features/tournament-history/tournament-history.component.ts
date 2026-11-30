@@ -21,7 +21,8 @@ import { SnackbarService } from '@rh/core/snackbar.service';
 import { OpenTournamentService } from '../../core/open-tournament.service';
 import { TournamentDatePipe } from '../../core/tournament-date';
 import { RookHubLinkComponent } from '../../shell/rookhub-link.component';
-import { HISTORY_SPEEDS, HistoryFriend, HistorySpeed, PlayerHistory, PlayerHistoryEntry, SpeedSummary, TrackedPlayer } from './tournament-history.model';
+import { HISTORY_SPEEDS, HistoryFriend, HistorySpeed, PlayerBroadcast, PlayerBroadcasts, PlayerHistory, PlayerHistoryEntry, SpeedSummary, TrackedPlayer } from './tournament-history.model';
+import { BroadcastMerge, broadcastLivePath, broadcastScore, mergeBroadcasts } from './history-broadcasts';
 import { TournamentHistoryService } from './tournament-history.service';
 import { TrackPlayerDialogComponent } from './track-player-dialog.component';
 import { chessResultsCardUrl, fideProfileUrl } from './history-links';
@@ -117,6 +118,21 @@ export class TournamentHistoryComponent implements OnInit {
 
   /** Welcher Reiter offen ist — `null`, solange die eigene Kennung nicht feststeht. */
   readonly activeKey = signal<string | null>(null);
+
+  /**
+   * Lichess-Übertragungen je Reiter (1.068.0) — eigener Abruf neben dem Verlauf, damit die Tabelle nie auf Lichess wartet. Für
+   * Turniere, die nicht auf chess-results stehen (WM 2026 Gukesh–Sindarov), und den Live-Link bei denen, die es dort gibt.
+   */
+  readonly broadcasts = signal<Record<string, PlayerBroadcasts>>({});
+
+  /** Übertragungen des offenen Reiters, mit dessen chess-results-Zeilen zusammengelegt. */
+  readonly currentBroadcasts = computed<BroadcastMerge>(() => {
+    const key = this.activeKey();
+    const b = key === null ? undefined : this.broadcasts()[key];
+    return mergeBroadcasts(this.current()?.entries ?? [], b?.items ?? []);
+  });
+  readonly liveBroadcasts = computed(() => this.currentBroadcasts().extra.filter(b => b.live));
+  readonly pastBroadcasts = computed(() => this.currentBroadcasts().extra.filter(b => !b.live));
 
   /** Der Verlauf des offenen Reiters. */
   readonly current = computed(() => {
@@ -404,6 +420,7 @@ export class TournamentHistoryComponent implements OnInit {
     this.pollStopped.set(false);
 
     const generation = ++this.generation;
+    this.loadBroadcasts(key, generation, 0);
     this.fetch(key).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: history => {
         if (generation !== this.generation) return;
@@ -440,6 +457,51 @@ export class TournamentHistoryComponent implements OnInit {
       ? this.history.trackedHistory(id)
       : this.history.get([id]).pipe(map(histories => histories[0] ?? null));
   }
+
+  /** Wie oft nachgefragt wird, solange der Server seinen Übertragungs-Index erst aufbaut (`pending`). */
+  private static readonly BroadcastPolls = 3;
+  private static readonly BroadcastPollMs = 8000;
+
+  /**
+   * Lichess-Übertragungen des Reiters laden (1.068.0). Ein Fehler ist still (Zusatz zum Verlauf, nicht der Verlauf): die Tabelle
+   * steht trotzdem. Baut der Server seinen Index gerade erst auf, wird bis zu dreimal nachgefragt.
+   */
+  private loadBroadcasts(key: string, generation: number, attempt: number): void {
+    const [kind, raw] = key.split(':');
+    const id = Number(raw);
+    if (!Number.isFinite(id)) return;
+    const request = kind === 't' ? this.history.trackedBroadcasts(id) : this.history.broadcasts(id);
+    request.pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef)).subscribe(result => {
+      if (!result) return;
+      this.broadcasts.update(current => ({ ...current, [key]: result }));
+      if (result.pending && attempt + 1 < TournamentHistoryComponent.BroadcastPolls) {
+        timer(TournamentHistoryComponent.BroadcastPollMs).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+          if (generation === this.generation) this.loadBroadcasts(key, generation, attempt + 1);
+        });
+      }
+    });
+  }
+
+  /** Weg zur Seite „Lichess-Übertragung live“; `?fide=` stellt das Brett aus Sicht des Spielers. */
+  broadcastLink(b: PlayerBroadcast): string | null {
+    return broadcastLivePath(b);
+  }
+
+  broadcastQuery(): Record<string, string> {
+    const fide = this.current()?.fideId ?? this.broadcasts()[this.activeKey() ?? '']?.fideId ?? null;
+    return fide ? { fide } : {};
+  }
+
+  broadcastScore(b: PlayerBroadcast): string | null {
+    return broadcastScore(b);
+  }
+
+  /** Übertragung desselben Turniers zu einer chess-results-Zeile (Live-Link daneben). */
+  linkedBroadcast(entry: PlayerHistoryEntry): PlayerBroadcast | null {
+    return this.currentBroadcasts().linked[entry.chessResultsId] ?? null;
+  }
+
+  trackByTour = (_: number, b: PlayerBroadcast) => b.tourId;
 
   /** Antwort in den Zwischenspeicher legen — je Reiter eine Zeile. */
   private remember(key: string, history: PlayerHistory | null): void {

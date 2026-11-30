@@ -30,6 +30,10 @@ public static partial class DomainServicesSetup
         // Live-Bretter verfolgter Spieler (1.066.0): EIN gemeinsamer Index „wer spielt gerade in einer Lichess-Übertragung“, auf Nachfrage
         // höchstens alle 3 min aufgefrischt (teilt den /top-Abruf mit dem Finder).
         services.AddSingleton<FollowedLiveIndex>();
+        // Lichess-Übertragungen im Turnierverlauf (1.068.0): gemeinsamer Index „wer spielt in welcher Übertragung“ (Ranglisten,
+        // auf Nachfrage höchstens alle 10 min) + gecachte Namenssuche; je Anfrage nur der gespeicherte Bestand.
+        services.AddSingleton<PlayerBroadcastIndex>();
+        services.AddScoped<PlayerBroadcastService>();
         // Engine-Balken ohne (ausreichend tiefe) Cloud-Bewertung (1.027.0): die HINTERGRUND-Engines des Kontos der Analyseaufträge,
         // parallel auf allen freien, bis Tiefe 30, Zwischenstände laufend; Vorrang vor neuen Aufträgen über LiveEngineLane, ohne
         // laufende abzuwürgen (LiveBoards:Engine:*).

@@ -1763,6 +1763,13 @@
         "connecting": "connecting …",
         "more": "{{count}} more games of players you follow are running right now.",
         "none": "None of the players you follow is playing in a Lichess broadcast right now."
+      },
+      "lichess": {
+        "round": "Round",
+        "toOngoing": "To the live round ({{round}})",
+        "atLichess": "Broadcast on Lichess",
+        "more": "{{count}} more games of this round are only on Lichess.",
+        "notFound": "This Lichess broadcast round was not found."
       }
     }
   },
@@ -5526,6 +5533,15 @@
           "loss": "Loss"
         },
         "note": "Change per game, not rounded. FIDE: difference capped at 400, K 40/20/10 (FIDE Rating Regulations 2024). National: Austrian Chess Federation (TUWO appendix 1), K = (3400 − rating)² / 100000, at most 50, from 2400 always 10, difference capped at 450. Ratings from the history are those of the latest player card."
+      },
+      "broadcasts": {
+        "live": "Live on Lichess now",
+        "past": "Lichess broadcasts",
+        "badge": "LIVE",
+        "roundNow": "{{round}} in progress",
+        "watch": "Watch on the live boards",
+        "watchNamed": "Live boards: {{name}}",
+        "lichessLink": "{{name}} on Lichess"
       }
     }
   },

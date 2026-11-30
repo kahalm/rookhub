@@ -1763,6 +1763,13 @@
         "connecting": "verbinde …",
         "more": "Gerade laufen noch {{count}} weitere Partien von Spielern, denen du folgst.",
         "none": "Gerade spielt niemand, dem du folgst, in einer Lichess-Übertragung."
+      },
+      "lichess": {
+        "round": "Runde",
+        "toOngoing": "Zur laufenden Runde ({{round}})",
+        "atLichess": "Übertragung bei Lichess",
+        "more": "{{count}} weitere Partien dieser Runde gibt es nur bei Lichess.",
+        "notFound": "Diese Runde einer Lichess-Übertragung wurde nicht gefunden."
       }
     }
   },
@@ -5526,6 +5533,15 @@
           "loss": "Niederlage"
         },
         "note": "Änderung je Partie, ungerundet. FIDE: Differenz auf 400 gedeckelt, K 40/20/10 (FIDE-Wertungsordnung 2024). National: ÖSB (TUWO Anhang 1), K = (3400 − Elo)² / 100000, höchstens 50, ab 2400 immer 10, Differenz auf 450 gedeckelt. Zahlen aus dem Verlauf stammen von der jüngsten Spielerkarte."
+      },
+      "broadcasts": {
+        "live": "Läuft gerade auf Lichess",
+        "past": "Lichess-Übertragungen",
+        "badge": "LIVE",
+        "roundNow": "{{round}} läuft",
+        "watch": "Auf den Live-Brettern ansehen",
+        "watchNamed": "Live-Bretter: {{name}}",
+        "lichessLink": "{{name}} bei Lichess"
       }
     }
   },

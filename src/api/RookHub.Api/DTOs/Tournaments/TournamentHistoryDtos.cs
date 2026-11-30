@@ -230,3 +230,58 @@ public class AddTrackedPlayerDto
     /// <summary>Wie der Reiter heissen soll; leer = „Nachname, Vorname".</summary>
     public string? DisplayName { get; set; }
 }
+
+/// <summary>
+/// Lichess-Übertragungen eines Spielers im Turnierverlauf (1.068.0): <c>GET /api/tournament-history/broadcasts?userId=</c> bzw.
+/// <c>…/tracked/{id}/broadcasts</c>. <c>FideId</c> <c>null</c> = keine FIDE-ID bekannt (dann gibt es nichts zu suchen).
+/// <c>Pending</c> = der gemeinsame Index wird gerade erstmals aufgebaut — ein zweiter Blick in ein paar Sekunden lohnt.
+/// </summary>
+public class PlayerBroadcastsDto
+{
+    public string? FideId { get; set; }
+    public bool Pending { get; set; }
+    public List<PlayerBroadcastDto> Items { get; set; } = [];
+}
+
+/// <summary>Eine Lichess-Übertragung, in der der Spieler spielt oder spielte.</summary>
+public class PlayerBroadcastDto
+{
+    public string TourId { get; set; } = "";
+    public string TourName { get; set; } = "";
+    /// <summary>Runde für den Live-Link (laufende bzw. zuletzt gespielte) — <c>/live/lichess/{roundId}</c> der Turnierseite.</summary>
+    public string? RoundId { get; set; }
+    public string? RoundName { get; set; }
+    public DateOnly? StartDate { get; set; }
+    public DateOnly? EndDate { get; set; }
+    /// <summary>Läuft gerade (Lichess führt es als aktiv, eine Runde läuft oder heute liegt im Zeitraum).</summary>
+    public bool Live { get; set; }
+    /// <summary>In diesem Moment wird eine Runde gespielt.</summary>
+    public bool RoundOngoing { get; set; }
+    public decimal? Points { get; set; }
+    public int? GamesPlayed { get; set; }
+    public int? Rank { get; set; }
+    public int? PlayerCount { get; set; }
+    public int? Rating { get; set; }
+    /// <summary>chess-results-Turniernummern aus dem Steckbrief — derselbe Eintrag im Verlauf bekommt dann nur den Live-Link.</summary>
+    public List<string> ChessResultsIds { get; set; } = [];
+    public string Url { get; set; } = "";
+
+    public static PlayerBroadcastDto From(PlayerBroadcastResult r, bool live, bool roundOngoing) => new()
+    {
+        TourId = r.TourId,
+        TourName = r.TourName,
+        RoundId = r.RoundId,
+        RoundName = r.RoundName,
+        StartDate = r.StartDate is { } s ? DateOnly.FromDateTime(s) : null,
+        EndDate = r.EndDate is { } e ? DateOnly.FromDateTime(e) : null,
+        Live = live,
+        RoundOngoing = live && roundOngoing,
+        Points = r.Points,
+        GamesPlayed = r.GamesPlayed,
+        Rank = r.Rank,
+        PlayerCount = r.PlayerCount,
+        Rating = r.Rating,
+        ChessResultsIds = (r.ChessResultsIds ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
+        Url = $"https://lichess.org/broadcast/-/{r.TourId}",
+    };
+}

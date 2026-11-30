@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpInterceptorFn, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { of } from 'rxjs';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -7,7 +8,27 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '@rh/core/auth.service';
 import { SnackbarService } from '@rh/core/snackbar.service';
 import { TournamentHistoryComponent } from './tournament-history.component';
-import { HistoryFriend, PlayerHistory, PlayerHistoryEntry, TrackedPlayer } from './tournament-history.model';
+import { HistoryFriend, PlayerBroadcast, PlayerBroadcasts, PlayerHistory, PlayerHistoryEntry, TrackedPlayer } from './tournament-history.model';
+
+/**
+ * Lichess-Übertragungen (1.068.0) laufen als eigener Abruf neben dem Verlauf. Die bestehenden Specs zählen ihre Anfragen genau
+ * (`http.verify()`) — deshalb beantwortet ein Interceptor die Übertragungs-Abrufe selbst, mit {@link broadcastReply}.
+ */
+let broadcastReply: (url: string) => PlayerBroadcasts = () => ({ fideId: null, pending: false, items: [] });
+const broadcastUrls: string[] = [];
+const broadcastStub: HttpInterceptorFn = (req, next) => {
+  if (!req.url.endsWith('/broadcasts')) return next(req);
+  broadcastUrls.push(req.urlWithParams);
+  return of(new HttpResponse({ status: 200, body: broadcastReply(req.urlWithParams) }));
+};
+
+function broadcast(over: Partial<PlayerBroadcast> = {}): PlayerBroadcast {
+  return {
+    tourId: 'qfkdt8mn', tourName: 'FIDE World Chess Championship 2026', roundId: 'b0ACq4LF', roundName: 'Game 6',
+    startDate: '2026-11-24', endDate: '2026-12-11', live: true, roundOngoing: true, points: 3, gamesPlayed: 5, rank: 1,
+    playerCount: 2, rating: 2782, chessResultsIds: [], url: 'https://lichess.org/broadcast/-/qfkdt8mn', ...over,
+  };
+}
 
 function tracked(over: Partial<TrackedPlayer> = {}): TrackedPlayer {
   return {
@@ -57,7 +78,11 @@ describe('TournamentHistoryComponent', () => {
   let component: TournamentHistoryComponent;
   let http: HttpTestingController;
 
-  beforeEach(() => localStorage.removeItem(TournamentHistoryComponent.ViewKey));
+  beforeEach(() => {
+    localStorage.removeItem(TournamentHistoryComponent.ViewKey);
+    broadcastReply = () => ({ fideId: null, pending: false, items: [] });
+    broadcastUrls.length = 0;
+  });
   afterEach(() => {
     localStorage.removeItem(TournamentHistoryComponent.ViewKey);
     TestBed.resetTestingModule();
@@ -72,7 +97,7 @@ describe('TournamentHistoryComponent', () => {
     await TestBed.configureTestingModule({
       imports: [TournamentHistoryComponent],
       providers: [
-        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideHttpClient(withInterceptors([broadcastStub])), provideHttpClientTesting(), provideRouter([]),
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
       ],
     }).compileComponents();
@@ -1006,6 +1031,55 @@ describe('TournamentHistoryComponent', () => {
     expect(back.request.params.get('userIds')).toBe('1');
     back.flush([history()]);
     expect(component.activeKey()).toBe('u:1');
+  });
+
+  // ----- Lichess-Übertragungen (1.068.0) ------------------------------------------------------------
+
+  it('zeigt eine laufende Lichess-Übertragung oben mit Stand und Link auf die eigenen Live-Bretter (WM Gukesh–Sindarov)', async () => {
+    broadcastReply = () => ({ fideId: '14205483', pending: false, items: [broadcast()] });
+    const req = await setup();
+    req.flush([history({ fideId: '14205483' })]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(broadcastUrls).toEqual(['/api/tournament-history/broadcasts?userId=1']);
+    const el = fixture.nativeElement as HTMLElement;
+    const head = el.querySelector('h3.bc-head');
+    expect(head?.textContent).toContain('turnier.history.broadcasts.live');
+    const row = el.querySelector<HTMLAnchorElement>('.bc-live a.row')!;
+    expect(row.getAttribute('href')).toBe('/live/lichess/b0ACq4LF?fide=14205483');
+    expect(row.textContent).toContain('FIDE World Chess Championship 2026');
+    expect(row.textContent).toContain('3/5');
+    expect(row.querySelector('.bc-badge')).not.toBeNull();
+    const lichess = el.querySelector<HTMLAnchorElement>('.bc-live a.row-link')!;
+    expect(lichess.href).toBe('https://lichess.org/broadcast/-/qfkdt8mn');
+  });
+
+  it('dasselbe Turnier in beiden Quellen: die chess-results-Zeile bleibt und bekommt nur den Live-Link', async () => {
+    broadcastReply = () => ({ fideId: '1693034', pending: false, items: [broadcast({ live: false, roundOngoing: false, chessResultsIds: ['1107064'] })] });
+    const req = await setup();
+    req.flush([history({ fideId: '1693034' })]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('a.bc-row')).toBeNull();
+    const live = el.querySelector<HTMLAnchorElement>('a.row-live')!;
+    expect(live.getAttribute('href')).toBe('/live/lichess/b0ACq4LF?fide=1693034');
+    expect(component.currentBroadcasts().extra).toEqual([]);
+  });
+
+  it('verfolgter Spieler: Übertragungen über den eigenen Weg', async () => {
+    localStorage.setItem(TournamentHistoryComponent.ViewKey, JSON.stringify({ tab: 't:3' }));
+    broadcastReply = () => ({ fideId: '14205483', pending: false, items: [broadcast({ live: false })] });
+    await mount();
+    http.expectOne('/api/tournament-history/tracked/3').flush(history({ userId: 0, entries: [] }));
+    http.expectOne('/api/tournament-history/friends').flush([]);
+    http.expectOne('/api/tournament-history/tracked').flush([tracked()]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(broadcastUrls).toEqual(['/api/tournament-history/tracked/3/broadcasts']);
+    expect(component.pastBroadcasts().length).toBe(1);
+    // Kein „keine Turniere“, wenn Lichess etwas kennt.
+    expect((fixture.nativeElement as HTMLElement).querySelector('p.empty-state')).toBeNull();
   });
 });
 

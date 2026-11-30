@@ -28,6 +28,8 @@ public interface ILichessLiveSource
     Task<string?> SearchAsync(string query, CancellationToken ct);
     /// <summary><c>GET /api/cloud-eval?fen=</c>; <c>null</c> = keine Bewertung im Cloud-Speicher (404).</summary>
     Task<string?> CloudEvalAsync(string fen, CancellationToken ct);
+    /// <summary><c>GET /broadcast/{tourId}/players</c> — Rangliste mit FIDE-ID, Punkten, Partien, Platz (1.068.0); <c>null</c> = 404.</summary>
+    Task<string?> GetTourPlayersAsync(string tourId, CancellationToken ct);
 }
 
 /// <summary>
@@ -98,6 +100,9 @@ public sealed class HttpLichessLiveSource : ILichessLiveSource
 
     public Task<string?> CloudEvalAsync(string fen, CancellationToken ct) =>
         GetAsync($"/api/cloud-eval?fen={Uri.EscapeDataString(fen)}&multiPv=2", ct);   // 2 Linien für „Nur ein Zug“ (1.033.0)
+
+    public Task<string?> GetTourPlayersAsync(string tourId, CancellationToken ct) =>
+        GetAsync($"/broadcast/{Uri.EscapeDataString(tourId)}/players", ct);
 
     public async IAsyncEnumerable<string> StreamRoundAsync(string roundId, [EnumeratorCancellation] CancellationToken ct)
     {

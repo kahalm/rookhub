@@ -21,6 +21,13 @@ public sealed record ExternalGameRow(string Id, string White, string Black, stri
 public sealed record ExternalRoundView(string RoundId, string RoundName, string TourName, string Url, bool Ongoing, bool Finished,
     string? GameId, IReadOnlyList<ExternalGameRow> Games);
 
+/// <summary>Eine Runde in der Rundenwahl der Seite „Lichess-Übertragung live“ (1.068.0).</summary>
+public sealed record LichessRoundRow(string Id, string Name, DateTime? StartsAt, bool Ongoing, bool Finished);
+
+/// <summary>Antwort von <c>GET /api/live-boards/lichess/{roundId}</c>: Turnier, alle Runden, die Partien der gewählten Runde.</summary>
+public sealed record LichessRoundPage(string TourId, string TourName, string RoundId, string RoundName, string Url, bool Ongoing,
+    bool Finished, IReadOnlyList<LichessRoundRow> Rounds, IReadOnlyList<ExternalGameRow> Games);
+
 /// <summary>
 /// Zusätzliche Bretter aus FREMDEN Lichess-Übertragungen (1.025.0, Wunsch 2026-11-26: „Schwaz-Mannschaftskampf ansehen und
 /// daneben die WM-Partie live“). Der Strom einer fremden Runde läuft über denselben <see cref="BroadcastLiveHub"/> (ein
@@ -156,6 +163,31 @@ public sealed partial class ExternalRoundRegistry
         return (new ExternalRoundView(info.RoundId, info.RoundName, info.TourName, info.Url, info.Ongoing, info.Finished, ids.GameId,
             games.Select(x => new ExternalGameRow(x.Id, x.White.Name, x.Black.Name, x.White.Title, x.Black.Title, x.White.Elo, x.Black.Elo, x.Result))
                 .ToList()), null);
+    }
+
+    /// <summary>
+    /// Seite „Lichess-Übertragung live“ (1.068.0, aus dem Turnierverlauf): eine Lichess-Runde mit ihrem Turnier, allen Runden (für
+    /// die Rundenwahl) und den Partien. Die Runde über <see cref="ResolveAsync"/> (5 min gecacht), die Rundenliste über den
+    /// Turnier-Abruf (laufend <see cref="HitTtl"/>, fertig 6 h gecacht), die Partien wie in „Brett hinzufügen“ (Hub, sonst Runden-PGN
+    /// 60 s). Nur Lichess-Runden; <c>null</c> = unbekannt. Wirft <see cref="LichessRateLimitedException"/> aus dem Turnier-Abruf.
+    /// </summary>
+    public async Task<LichessRoundPage?> RoundPageAsync(string roundId, BroadcastLiveHub hub, CancellationToken ct)
+    {
+        if (!LichessBroadcasts.IsId(roundId) || await ResolveAsync(roundId, ct) is not { } info) return null;
+        var key = "live-lichess-tour:" + info.TourId;
+        if (!_cache.TryGetValue(key, out IReadOnlyList<LichessBroadcasts.Round>? rounds) || rounds is null)
+        {
+            var json = await _source.GetTourAsync(info.TourId, ct);
+            var detail = json is null ? null : LichessBroadcasts.ParseTourDetail(json);
+            rounds = detail?.Rounds ?? [];
+            _cache.Set(key, rounds, detail?.AllFinished == true ? TimeSpan.FromHours(6) : HitTtl);
+        }
+        if (rounds.Count == 0) rounds = [new LichessBroadcasts.Round(info.RoundId, info.RoundName, null, info.Ongoing, info.Finished)];
+        var games = await GamesAsync(info.RoundId, hub, ct);
+        return new LichessRoundPage(info.TourId, info.TourName, info.RoundId, info.RoundName, info.Url, info.Ongoing, info.Finished,
+            rounds.Select(r => new LichessRoundRow(r.Id, r.Name, r.StartsAt, r.Ongoing, r.Finished)).ToList(),
+            games.Select(x => new ExternalGameRow(x.Id, x.White.Name, x.Black.Name, x.White.Title, x.Black.Title, x.White.Elo, x.Black.Elo, x.Result))
+                .ToList());
     }
 
     /// <summary>

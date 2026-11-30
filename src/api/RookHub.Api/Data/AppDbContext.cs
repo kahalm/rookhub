@@ -38,6 +38,7 @@ public partial class AppDbContext : DbContext
     public DbSet<UserViewState> UserViewStates => Set<UserViewState>();
     public DbSet<TournamentDirectoryIgnore> TournamentDirectoryIgnores => Set<TournamentDirectoryIgnore>();
     public DbSet<PlayerTournamentResult> PlayerTournamentResults => Set<PlayerTournamentResult>();
+    public DbSet<PlayerBroadcastResult> PlayerBroadcastResults => Set<PlayerBroadcastResult>();
     public DbSet<PlayerHistorySync> PlayerHistorySyncs => Set<PlayerHistorySync>();
     public DbSet<TrackedPlayer> TrackedPlayers => Set<TrackedPlayer>();
     public DbSet<HistoryTournamentCrawl> HistoryTournamentCrawls => Set<HistoryTournamentCrawl>();

@@ -17,6 +17,7 @@ eine Mannschaft zeigt deren sechs Bretter auf einer Seite.
 | GET | `/api/live-boards/views/{token}` | **AllowAnonymous** (`directory-read`) | Ansicht lesen; `canEdit` für diesen Aufrufer (Konto des Erstellers oder Header `X-Live-View-Key`). 404 `live_view_not_found` |
 | PUT | `/api/live-boards/views/{token}` `{ view }` | **AllowAnonymous** (`live-view-write`), nur Besitzer | Ansicht ändern; alle offenen Ströme folgen. 403 `live_view_forbidden` |
 | GET | `/api/live-boards/views/{token}/stream?eval=` | **AllowAnonymous** (`directory-read`) + Stromgrenzen wie oben | SSE der Ansicht: `view`, dann wie der Runden-Strom; bei Änderung erneut `view` + `snapshot`, `view-gone` wenn gelöscht. `eval` = Balken DIESES Zuschauers (ohne Angabe aus; seit 1.039.0 nicht mehr Teil der Ansicht) |
+| GET | `/api/live-boards/lichess/{roundId}` | ohne (`directory-read`) | Seite „Lichess-Übertragung live“ (1.068.0): Turnier, alle Runden und die Partien einer Lichess-Runde, ohne chess-results-Turnier → `{ tourId, tourName, roundId, roundName, url, ongoing, finished, rounds[], games[] }`; 400 ungültige Kennung, 404 `live_broadcast_not_found`, 503 `live_lichess_busy`. Siehe unten |
 | GET | `/api/live-boards/followed` | Konto (`directory-read`) | Live-Bretter verfolgter Spieler (1.066.0): laufende Partien offizieller Lichess-Übertragungen, in denen man selbst, ein Freund oder ein verfolgter Spieler sitzt → `{ games[], more }` (höchstens 12 Partien aus 4 Runden). Siehe unten |
 | GET | `/api/live-boards/external/stream?extra=&eval=` | **AllowAnonymous** (`directory-read`) + Stromgrenzen wie oben | Strom NUR aus fremden Brettern (1.066.0): dieselben `ext-*`-Ereignisse wie im Runden-Strom, dieselben Grenzen (`ExternalRoundRegistry`), derselbe Hub. 400 `live_invalid_extra` ohne gültiges Brett |
 | GET | `/api/live-boards/external?url=` | **AllowAnonymous** (`directory-read`) | „Brett hinzufügen“ aus einer FREMDEN Übertragung (1.025.0; chess.com seit 1.040.0): Partie-, Runden- oder Turnier-Link → `{ roundId, roundName, tourName, url, ongoing, finished, gameId, games[] }`. 400 `live_invalid_url`, 404 `live_broadcast_not_found` / `live_ext_game_not_found`, 503 `live_lichess_busy` / `live_chesscom_unavailable` |
@@ -171,6 +172,23 @@ Profil) wirkte bis dahin nur auf chess-results-Turniere.
   `rookhub_live_eval`, Vollbild, Analysieren, Drehen); die verfolgte Person unten (spielt nur sie Schwarz: gedreht).
 - **Nicht gemacht**: chess.com-Events (es gibt dort keine Liste laufender Übertragungen; ein Event-Link geht weiter über „Brett
   hinzufügen“), Benachrichtigung/Push.
+
+## Lichess-Übertragung live ohne chess-results-Turnier (1.068.0, Wunsch 2026-11-30)
+
+Die WM 2026 Gukesh–Sindarov steht nicht auf chess-results, also gab es dafür keine Live-Bretter (`/tournaments/:id/live` braucht
+ein chess-results-Turnier). Jetzt öffnet `/live/lichess/:roundId` (Turnierseite, ohne Anmeldung) eine Lichess-Runde direkt:
+
+- **Server**: `GET /api/live-boards/lichess/{roundId}` → `ExternalRoundRegistry.RoundPageAsync`: Runde über `ResolveAsync`
+  (5 min gecacht), Rundenliste über den Turnier-Abruf (laufend 5 min, ganz fertig 6 h gecacht, Schlüssel `live-lichess-tour:`),
+  Partien wie „Brett hinzufügen“ (Hub, sonst Runden-PGN 60 s). Nur Lichess-Kennungen (acht Zeichen), keine chess.com-Runden.
+- **Strom**: dieselbe Leitung wie die Live-Bretter verfolgter Spieler, `GET /api/live-boards/external/stream?extra=roundId.gameId,…`
+  (höchstens 12 Bretter, EIN Lichess-Strom je Runde für alle Zuschauer, Grenzen von `ExternalRoundRegistry`).
+- **Oberfläche** (`lichess-live.component.ts`): Titel = Turnier, Rundenwahl (`mat-select`, laufende mit „läuft“), roter
+  „Live“-Punkt, Schalter „Engine-Balken“ (Gerätevorliebe), Knopf „Zur laufenden Runde“, wenn eine andere Runde läuft; Link
+  „Übertragung bei Lichess“; Raster der Live-Brettkarten (Vollbild, Analysieren, Drehen wie dort). `?fide=` (aus dem
+  Turnierverlauf): die Partie dieses Spielers zuerst und sein Brett aus seiner Sicht. Fragt alle 2 min nach Runden/Partien,
+  verbindet nur neu, wenn sich die Bretter ändern; mehr als 12 Partien → Hinweis „nur bei Lichess“.
+- Verlinkt aus dem Turnierverlauf (`docs/api/turnierverlauf.md`, Abschnitt „Lichess-Übertragungen“).
 
 ## Geteilte, lebende Ansicht (1.029.0, Wunsch 2026-11-26)
 

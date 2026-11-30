@@ -1466,6 +1466,13 @@
         "connecting": "kapcsolódás …",
         "more": "Még {{count}} további játszma fut követett játékosaidtól.",
         "none": "Jelenleg egyik követett játékosod sem játszik Lichess-közvetítésben."
+      },
+      "lichess": {
+        "round": "Forduló",
+        "toOngoing": "Az aktuális fordulóhoz ({{round}})",
+        "atLichess": "Közvetítés a Lichessen",
+        "more": "A forduló további {{count}} játszmája csak a Lichessen látható.",
+        "notFound": "A Lichess-közvetítés ezen fordulója nem található."
       }
     }
   },
@@ -5118,6 +5125,15 @@
           "loss": "Vereség"
         },
         "note": "Változás játszmánként, kerekítés nélkül. FIDE: a különbség legfeljebb 400, K 40/20/10 (FIDE értékszám-szabályzat 2024). Nemzeti: Osztrák Sakkszövetség (TUWO 1. melléklet), K = (3400 − értékszám)² / 100000, legfeljebb 50, 2400-tól mindig 10, a különbség legfeljebb 450. Az előzményekből vett értékszámok a legutóbbi játékoslapról származnak."
+      },
+      "broadcasts": {
+        "live": "Most élőben a Lichessen",
+        "past": "Lichess-közvetítések",
+        "badge": "ÉLŐ",
+        "roundNow": "{{round}} folyamatban",
+        "watch": "Megtekintés az élő táblákon",
+        "watchNamed": "Élő táblák: {{name}}",
+        "lichessLink": "{{name}} a Lichessen"
       }
     }
   },

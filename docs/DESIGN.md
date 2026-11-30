@@ -1473,6 +1473,15 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Umschalter „Spieler wählen / Selbst eintragen“, vier Outline-Felder (Elo FIDE, K FIDE, Elo national, K national) im
   2er-Raster, Ergebnis als Tabelle Sieg/Remis/Niederlage × (A FIDE, A national, B FIDE, B national) im eigenen
   Scrollkasten, Plus in Primär-, Minus in Fehlerfarbe, fehlende Wertung „–“.
+- **Lichess-Übertragungen im Turnierverlauf** (1.068.0): laufende Übertragungen ganz oben im Spielerblatt unter einer `h3` in
+  `--rh-error` mit Punkt („Läuft gerade auf Lichess“), fertige unter „Lichess-Übertragungen“ nach den gespielten. Zeile im Raster
+  der chess-results-Zeilen, aber als Link (`a.row`) auf die eigenen Live-Bretter; laufende mit umrandetem Schild „LIVE“ (0,7 rem,
+  600, `--rh-error`) vor dem Namen und 8 % `--rh-error`-Tönung der ganzen `.row-line`; die Quelle klein „Lichess“ (0,75 rem,
+  leise) hinter dem Namen, „Game 6 läuft“ als `row-meta`. Nebenziel `open_in_new` zur Lichess-Seite. Gibt es dasselbe Turnier
+  auf chess-results, bleibt nur dessen Zeile und bekommt ein zweites Nebenziel `live_tv` (in `--rh-error`, solange es läuft).
+- **Lichess-Übertragung live** (`/live/lichess/:roundId`, 1.068.0): Breite und Raster wie die Live-Bretter; `h1` = Turnier, darunter
+  eine Zeile Rundenwahl (`mat-select`, ≤ 16 rem) · roter Punkt „Live“ · Schalter „Engine-Balken“ · Rahmenknopf „Zur laufenden
+  Runde“ (`live_tv`, nur wenn eine andere Runde läuft); darunter der Akzent-Link „Übertragung bei Lichess“ wie „Übertragungen“.
 - **Live: Spieler, denen du folgst** (1.066.0, `followed-live.component.ts`): Abschnitt oben im Kalender (unter dem Seitenkopf, vor
   der Filterleiste), nur angemeldet und nur mit Treffern — sonst steht dort nichts. Kopfzeile: `h2` (1,15 rem, 500) mit Symbol
   `live_tv` in `--rh-success`, Schalter „Engine-Balken“ (Gerätevorliebe der Live-Bretter) und Rahmenknopf „Große Ansicht“
@@ -1806,6 +1815,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.068.0 · Turnierseite | Turnierverlauf: Lichess-Übertragungen als eigene Zeilen (laufende oben mit „LIVE“-Schild + Tönung, fertige nach den gespielten), Zeile → eigene Live-Bretter, `live_tv`-Nebenziel an chess-results-Zeilen desselben Turniers; Seite `/live/lichess/:roundId` mit Rundenwahl (8.2) | WM Gukesh–Sindarov steht nicht auf chess-results, war im Verlauf und auf den Live-Brettern nicht zu sehen | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.066.0 · Turnierseite | Abschnitt „Live: Spieler, denen du folgst“ oben im Kalender + Seite `/live/followed` (8.2): Live-Brettkarten im Raster der Live-Bretter, je Runde ein Übertragungs-Link, nur angemeldet und nur mit Treffern | Verfolgte Spieler (z. B. Sindarov in der WM) spielten live, waren aber nirgends zu sehen | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.065.0 · Endlos | Zeitgutschrift je gelöstem Puzzle im Block „Auf Zeit“ (5.12): zweite Toggle-Gruppe Aus/+2/+5/+10 s/Eigene, „+N s“ kurz in der Uhr-Pille, Zeitangabe „3 min + 5 s“ | Wie ein Inkrement im Schach: pro gelöstem Puzzle Zeit dazu | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.063.0 · alle Oberflächen | Deploy/Neustart (502/503/504, Abbruch) ist kein Ladefehler: `app-load-error` wartet mit „Update wird eingespielt – lädt gleich automatisch neu“ + Balken und wiederholt von selbst; RookHub sagt es einmal als Banner oben, Karten dann nur Balken (5.10); Buch-/Woodpecker-Löser nutzt für Ladefehler `app-load-error` | Beim Redeploy stand im Woodpecker-Löser und in der Statistik „Could not load … (HTTP 502)“ | Nutzerwunsch 30.11. |

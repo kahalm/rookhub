@@ -35,13 +35,50 @@ public class TournamentHistoryController : BaseApiController
     private readonly TournamentHistoryService _history;
     private readonly FriendService _friends;
     private readonly AppDbContext _db;
+    private readonly PlayerBroadcastService? _broadcasts;
 
     public TournamentHistoryController(
-        TournamentHistoryService history, FriendService friends, AppDbContext db)
+        TournamentHistoryService history, FriendService friends, AppDbContext db,
+        PlayerBroadcastService? broadcasts = null)
     {
         _history = history;
         _friends = friends;
         _db = db;
+        _broadcasts = broadcasts;
+    }
+
+    // ----- Lichess-Übertragungen (1.068.0) ----------------------------------
+
+    /// <summary>
+    /// Lichess-Übertragungen eines Kontos (ohne <c>userId</c> das eigene; fremde nur zwischen angenommenen Freunden, sonst 403 —
+    /// dieselbe Regel wie der Verlauf). Eigener Endpunkt neben dem Verlauf: der wartet so nie auf Lichess. Abgleich über die
+    /// FIDE-ID des Profils; ohne sie <c>fideId: null</c> und keine Einträge.
+    /// </summary>
+    [HttpGet("broadcasts")]
+    public async Task<ActionResult<PlayerBroadcastsDto>> Broadcasts([FromQuery] int? userId = null, CancellationToken ct = default)
+    {
+        var me = GetUserId();
+        var target = userId is > 0 ? userId.Value : me;
+        if (target != me && !(await _friends.GetAcceptedFriendIdsAsync(me, [target])).Contains(target))
+            return Forbid();
+        var profile = await _db.UserProfiles.AsNoTracking()
+            .Where(p => p.UserId == target)
+            .Select(p => new { p.FideId, p.LastName })
+            .FirstOrDefaultAsync(ct);
+        if (_broadcasts is null) return Ok(new PlayerBroadcastsDto());
+        return Ok(await _broadcasts.GetAsync(profile?.FideId?.Trim(), profile?.LastName, ct));
+    }
+
+    /// <summary>Lichess-Übertragungen eines verfolgten Spielers (eigener Eintrag, sonst 404).</summary>
+    [HttpGet("tracked/{id:int}/broadcasts")]
+    public async Task<ActionResult<PlayerBroadcastsDto>> TrackedBroadcasts(int id, CancellationToken ct = default)
+    {
+        var me = GetUserId();
+        var player = await _db.TrackedPlayers.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == id && t.UserId == me, ct);
+        if (player is null) return NotFound();
+        if (_broadcasts is null) return Ok(new PlayerBroadcastsDto());
+        return Ok(await _broadcasts.GetAsync(player.FideId?.Trim(), player.LastName, ct));
     }
 
     /// <summary>

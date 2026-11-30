@@ -300,6 +300,8 @@ export const ROUTES = [
   r('turnier', '/live/{liveViewToken}', 'any', { label: 'live-geteilt', main: LIVE_BOARDS, ready: LIVE_READY }),
   // Live-Bretter verfolgter Spieler (1.066.0): Bretter, sonst der leise Hinweis „Gerade spielt niemand …“.
   r('turnier', '/live/followed', 'user', { label: 'live-verfolgt', main: ['app-live-board-card', '.fl-wait', 'p.fl-empty'] }),
+  // Lichess-Übertragung live ohne chess-results-Turnier (1.068.0, aus dem Turnierverlauf): WM 2026, Partie 6 (Gukesh–Sindarov).
+  r('turnier', '/live/lichess/b0ACq4LF?fide=14205483', 'any', { label: 'live-lichess', main: ['app-live-board-card', '.ll-wait', 'p.ll-empty', 'app-load-error'] }),
   // „gibt es nicht mehr“ (live-boards.component.ts loadView: 404 → viewMissing).
   r('turnier', '/live/ungueltig', 'any', { label: 'live-geteilt-invalid', main: ['section.live-hint'],
     expectedFailures: [/^GET \/api\/live-boards\/views\/ungueltig → 404$/] }),

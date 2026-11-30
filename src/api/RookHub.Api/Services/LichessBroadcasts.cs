@@ -93,6 +93,65 @@ public static partial class LichessBroadcasts
         return list;
     }
 
+    /// <summary>Ein Turnier aus einer Liste (<c>/api/broadcast/top</c> oder <c>/api/broadcast/search</c>) samt der Runde, die Lichess
+    /// dazu zeigt (laufende bzw. zuletzt gespielte), der Gruppe und ob es unter <c>active</c> stand (1.068.0).</summary>
+    public sealed record TourPreview(Tour Tour, Round? Round, string? Group, bool Active);
+
+    /// <summary>
+    /// <c>/api/broadcast/top</c> (<c>active</c> → <c>Active</c>, <c>upcoming</c>, <c>past.currentPageResults</c>) bzw.
+    /// <c>/api/broadcast/search</c> (<c>currentPageResults</c>) → Turniere mit ihrer Runde (1.068.0, Lichess-Übertragungen im
+    /// Turnierverlauf). Die Suche findet auch über <c>info.players</c> (gemessen 30.11.2026: „Sindarov“ → WM 2026).
+    /// </summary>
+    public static List<TourPreview> ParsePreviews(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var r = doc.RootElement;
+        var list = new List<TourPreview>();
+        void Add(JsonElement arr, bool active)
+        {
+            if (arr.ValueKind != JsonValueKind.Array) return;
+            foreach (var x in arr.EnumerateArray())
+            {
+                if (!x.TryGetProperty("tour", out var t) || ParseTour(t) is not { } tour) continue;
+                var round = x.TryGetProperty("round", out var rr) && rr.ValueKind == JsonValueKind.Object ? ParseRound(rr) : null;
+                var group = x.TryGetProperty("group", out var g) && g.ValueKind == JsonValueKind.String ? g.GetString() : null;
+                if (list.Any(p => p.Tour.Id == tour.Id)) continue;
+                list.Add(new TourPreview(tour, round, group, active));
+            }
+        }
+        if (r.ValueKind != JsonValueKind.Object) return list;
+        if (r.TryGetProperty("active", out var a)) Add(a, true);
+        if (r.TryGetProperty("upcoming", out var u)) Add(u, false);
+        if (r.TryGetProperty("past", out var p) && p.ValueKind == JsonValueKind.Object && p.TryGetProperty("currentPageResults", out var pr)) Add(pr, false);
+        if (r.TryGetProperty("currentPageResults", out var s)) Add(s, false);
+        return list;
+    }
+
+    /// <summary>Ein Spieler der Rangliste einer Übertragung (<c>/broadcast/{tourId}/players</c>): Punkte, Partien, Platz.</summary>
+    public sealed record TourPlayer(string Name, string? FideId, string? Title, int? Rating, int? Played, decimal? Score, int? Rank);
+
+    /// <summary>
+    /// <c>GET /broadcast/{tourId}/players</c> → die Spieler mit Stand (gemessen 30.11.2026 an der WM:
+    /// <c>[{"name":"Sindarov, Javokhir","fideId":14205483,"played":5,"score":3,"rank":1,…},…]</c>). Kein Array → leer.
+    /// </summary>
+    public static List<TourPlayer> ParseTourPlayers(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var list = new List<TourPlayer>();
+        if (doc.RootElement.ValueKind != JsonValueKind.Array) return list;
+        foreach (var x in doc.RootElement.EnumerateArray())
+        {
+            if (PlayerOf(x) is not { } p) continue;
+            list.Add(new TourPlayer(p.Name, p.FideId, p.Title, p.Rating, Int(x, "played"),
+                x.TryGetProperty("score", out var s) && s.ValueKind == JsonValueKind.Number && s.TryGetDecimal(out var d) ? d : null,
+                Int(x, "rank")));
+        }
+        return list;
+    }
+
+    private static int? Int(JsonElement e, string name) =>
+        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var n) ? n : null;
+
     /// <summary>Ein Spieler einer Partie im Runden-JSON (<c>players[]</c>); <c>FideId</c> null, wenn Lichess keine (oder 0) führt.</summary>
     public sealed record RoundPlayer(string Name, string? FideId, string? Title, int? Rating);
 

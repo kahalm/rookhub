@@ -2,7 +2,7 @@ import { Injectable, InjectionToken, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { HttpHeaders } from '@angular/common/http';
-import { ExternalRoundView, FollowedLiveResponse, LiveState, LiveStatus, LiveStreamEvent, LiveViewResponse, LiveViewState } from './live-boards.models';
+import { ExternalRoundView, FollowedLiveResponse, LichessRoundPage, LiveState, LiveStatus, LiveStreamEvent, LiveViewResponse, LiveViewState } from './live-boards.models';
 
 /** Baut die EventSource (Tests ersetzen sie). Chrome 111 (Boox) kann EventSource seit Jahren. */
 export const EVENT_SOURCE_FACTORY = new InjectionToken<(url: string) => EventSource>('EVENT_SOURCE_FACTORY', {
@@ -72,6 +72,11 @@ export class LiveBoardsService {
   externalStream(extra: readonly string[], withEval: boolean): Observable<LiveStreamEvent> {
     const q = [withEval ? 'eval=true' : '', `extra=${extra.map(encodeURIComponent).join(',')}`, 'ngsw-bypass=1'].filter(Boolean).join('&');
     return this.events(`/api/live-boards/external/stream?${q}`);
+  }
+
+  /** Seite „Lichess-Übertragung live“ (1.068.0): Turnier, Runden und Partien einer Lichess-Runde (ohne Anmeldung, serverseitig gecacht). */
+  lichessRound(roundId: string): Observable<LichessRoundPage> {
+    return this.http.get<LichessRoundPage>(`/api/live-boards/lichess/${encodeURIComponent(roundId)}`);
   }
 
   // ── Geteilte, lebende Ansicht (1.029.0) ──────────────────────────────────────────────────────────────────────────

@@ -134,3 +134,39 @@ export interface TrackPlayerRequest {
   chessResultsId: string | null;
   displayName: string;
 }
+
+/**
+ * Eine Lichess-Übertragung, in der der Spieler spielt oder spielte (1.068.0) — für Turniere, die nicht auf chess-results stehen
+ * (WM 2026 Gukesh–Sindarov). Abgleich über die FIDE-ID; Stand laut Rangliste von Lichess.
+ */
+export interface PlayerBroadcast {
+  tourId: string;
+  tourName: string;
+  /** Runde für den Live-Link (laufende bzw. zuletzt gespielte) → `/live/lichess/{roundId}`. */
+  roundId: string | null;
+  roundName: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  /** Läuft gerade. */
+  live: boolean;
+  /** In diesem Moment wird eine Runde gespielt. */
+  roundOngoing: boolean;
+  points: number | null;
+  gamesPlayed: number | null;
+  rank: number | null;
+  playerCount: number | null;
+  rating: number | null;
+  /** chess-results-Turniernummern aus dem Steckbrief — derselbe Eintrag im Verlauf bekommt dann nur den Live-Link. */
+  chessResultsIds: string[];
+  /** Lichess-Seite des Turniers. */
+  url: string;
+}
+
+/** Antwort von `/api/tournament-history/broadcasts` bzw. `…/tracked/{id}/broadcasts`. */
+export interface PlayerBroadcasts {
+  /** `null` = keine FIDE-ID bekannt, nichts zu suchen. */
+  fideId: string | null;
+  /** Der gemeinsame Index wird gerade erstmals aufgebaut — gleich noch einmal fragen. */
+  pending: boolean;
+  items: PlayerBroadcast[];
+}

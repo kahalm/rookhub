@@ -158,3 +158,14 @@ export interface FollowedLiveResponse {
   games: FollowedLiveGame[];
   more: number;
 }
+
+/** Eine Runde in der Rundenwahl der Seite „Lichess-Übertragung live“ (1.068.0). */
+export interface LichessRoundRow {
+  id: string; name: string; startsAt: string | null; ongoing: boolean; finished: boolean;
+}
+
+/** `GET /api/live-boards/lichess/{roundId}` (1.068.0): Turnier, alle Runden, Partien der gewählten Runde. */
+export interface LichessRoundPage {
+  tourId: string; tourName: string; roundId: string; roundName: string; url: string; ongoing: boolean; finished: boolean;
+  rounds: LichessRoundRow[]; games: ExternalGameRow[];
+}

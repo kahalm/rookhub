@@ -65,6 +65,24 @@ public class LiveBoardsController : BaseApiController
     }
 
     /// <summary>
+    /// Seite „Lichess-Übertragung live“ (1.068.0, <c>/live/lichess/{roundId}</c> der Turnierseite, verlinkt aus dem Turnierverlauf):
+    /// Turnier, Runden und Partien einer Lichess-Runde — ohne chess-results-Turnier. Gestreamt wird danach über
+    /// <see cref="ExternalBoardsStream"/> (EIN Lichess-Strom je Runde für alle). Ohne Anmeldung; gecacht in
+    /// <see cref="ExternalRoundRegistry.RoundPageAsync"/>. 400 bei ungültiger Kennung, 404 <c>live_broadcast_not_found</c>.
+    /// </summary>
+    [HttpGet("lichess/{roundId}")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPartitions.DirectoryReadPolicy)]
+    public async Task<IActionResult> LichessRound(string roundId, [FromServices] ExternalRoundRegistry ext, [FromServices] BroadcastLiveHub hub)
+    {
+        if (!LichessBroadcasts.IsId(roundId)) return BadRequest(new { message = "Invalid round.", code = "live_invalid_url" });
+        LichessRoundPage? page;
+        try { page = await ext.RoundPageAsync(roundId, hub, RequestCt); }
+        catch (LichessRateLimitedException) { return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Lichess is busy.", code = "live_lichess_busy" }); }
+        return page is null ? NotFound(new { message = "Broadcast not found.", code = "live_broadcast_not_found" }) : Ok(page);
+    }
+
+    /// <summary>
     /// Live-Bretter verfolgter Spieler (1.066.0): laufende Partien in offiziellen Lichess-Übertragungen, in denen der Nutzer selbst,
     /// ein Freund oder ein verfolgter Spieler sitzt (dieselben Personen wie die Auto-Favoriten). Abgleich gegen den gemeinsamen
     /// <see cref="FollowedLiveIndex"/> — keine Lichess-Abfrage je Nutzer. Gestreamt wird danach über <see cref="ExternalBoardsStream"/>.

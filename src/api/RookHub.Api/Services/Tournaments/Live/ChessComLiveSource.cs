@@ -353,4 +353,6 @@ public sealed class LiveSourceRouter(ILichessLiveSource lichess, ChessComLiveSou
     public Task<string?> GetTopAsync(CancellationToken ct) => lichess.GetTopAsync(ct);
     public Task<string?> SearchAsync(string query, CancellationToken ct) => lichess.SearchAsync(query, ct);
     public Task<string?> CloudEvalAsync(string fen, CancellationToken ct) => lichess.CloudEvalAsync(fen, ct);
+    public Task<string?> GetTourPlayersAsync(string tourId, CancellationToken ct) =>
+        ChessComEvents.IsChessCom(tourId) ? Task.FromResult<string?>(null) : lichess.GetTourPlayersAsync(tourId, ct);
 }
