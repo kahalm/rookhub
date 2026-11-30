@@ -224,6 +224,7 @@ public class TournamentDirectoryQueryService
             .Include(e => e.Venues)
             .Include(e => e.RoundDates)
             .Include(e => e.Sources)
+            .AsSplitQuery()
             .Take(MaxMaterialized + 1)
             .ToListAsync(ct);
 
@@ -280,12 +281,7 @@ public class TournamentDirectoryQueryService
         // Kalender entscheidet ueber die Termine, an welchen Tagen ein Turnier ueberhaupt steht.
         // Ohne die Termine faellt er stillschweigend auf „ganzer Zeitraum" zurueck — genau die
         // Auskunft, die bei einer Liga falsch ist.
-        var rows = await filtered
-            .Where(e => keys.Contains(e.GroupKey ?? "id:" + e.Id))
-            .Include(e => e.Venues)
-            .Include(e => e.RoundDates)
-            .Include(e => e.Sources)
-            .ToListAsync(ct);
+        var rows = await GroupMembersQuery(filtered, keys).ToListAsync(ct);
         var byKey = rows.GroupBy(e => e.GroupKey ?? "id:" + e.Id)
             .ToDictionary(g => g.Key, g => g.OrderBy(e => e.ChessResultsId, StringComparer.Ordinal).ToList());
 
@@ -297,6 +293,27 @@ public class TournamentDirectoryQueryService
             items.Add(new DirectoryGroupItem(primary, distance?.Invoke(primary), members));
         }
         return items;
+    }
+
+    /// <summary>
+    /// Die Mitglieder der Gruppen <paramref name="keys"/> samt Spielorten, Terminen und Quellen (Fix 1.058.1). Der Schlüssel
+    /// steht NICHT mehr als <c>COALESCE(GroupKey, CONCAT('id:', Id)) IN (…)</c> in der Abfrage — so konnte MariaDB keinen
+    /// Index nehmen und las alle ~80 000 Einträge —, sondern zerlegt: <c>GroupKey IN (…)</c> über dessen Index, Einträge
+    /// ohne Schlüssel über ihre Id. Die drei Sammlungen kommen in eigenen Abfragen (<c>AsSplitQuery</c>): als EINE Abfrage
+    /// multiplizierten sich Orte × Termine × Quellen je Turnier (EF-Warnung „multiple collection navigations“).
+    /// </summary>
+    internal static IQueryable<TournamentDirectoryEntry> GroupMembersQuery(
+        IQueryable<TournamentDirectoryEntry> filtered, IReadOnlyCollection<string> keys)
+    {
+        var groupKeys = keys.Where(k => !k.StartsWith("id:", StringComparison.Ordinal)).ToList();
+        var loneIds = keys.Where(k => k.StartsWith("id:", StringComparison.Ordinal))
+            .Select(k => int.TryParse(k.AsSpan(3), out var id) ? id : 0).Where(id => id > 0).ToList();
+        return filtered
+            .Where(e => (e.GroupKey != null && groupKeys.Contains(e.GroupKey)) || (e.GroupKey == null && loneIds.Contains(e.Id)))
+            .Include(e => e.Venues)
+            .Include(e => e.RoundDates)
+            .Include(e => e.Sources)
+            .AsSplitQuery();
     }
 
     /// <summary>

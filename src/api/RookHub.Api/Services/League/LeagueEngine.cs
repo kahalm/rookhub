@@ -27,7 +27,9 @@ public static class LeagueNames
         return parts.Length > 0 && parts.All(Suffix.Contains);
     }
 
-    public static string Clean(string? s) => Regex.Replace((s ?? "").Replace(' ', ' '), @"\s+", " ").Trim();
+    private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
+
+    public static string Clean(string? s) => Whitespace.Replace((s ?? "").Replace(' ', ' '), " ").Trim();
 
     /// <summary>Schachtitel, die ein PGN VOR oder HINTER den Namen schreibt („FM Humer, Wolfgang") — nur in genau dieser
     /// Großschreibung, damit ein Name wie „Im, Seong" nicht zum Titel wird.</summary>

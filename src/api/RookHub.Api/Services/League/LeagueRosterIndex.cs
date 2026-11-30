@@ -60,6 +60,16 @@ public sealed class LeagueRosterIndex
     {
         static string? Norm(string? f) => string.IsNullOrWhiteSpace(f) ? null : f.Trim();
         var list = rows.ToList();
+        // Schlüssel je Schreibweise EINMAL rechnen (Fix 1.058.1): dieselbe Zeile lief bis zu fünfmal durch PersonKeys
+        // (Faltung, Regex-Zerlegung), über die 15 377 Zeilen der Prod-Meldelisten kostete der Bau so ~1,8 s — bezahlt
+        // von „Meine Partien“ (Spielertitel), Aufstellungen und Vereinspartien, sobald der 10-Minuten-Cache ablief.
+        var keyCache = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        string[] Keys(string name)
+        {
+            if (!keyCache.TryGetValue(name, out var k)) keyCache[name] = k = PersonKeys(name).ToArray();
+            return k;
+        }
+        string[] FullKeys(string name) => Keys(name).Where(k => k.StartsWith("f:", StringComparison.Ordinal)).ToArray();
 
         // Derselbe Mensch unter ZWEI FIDE-IDs (0.597.0, gemeldet 2026-09-29): gleicher Name, gleicher Verein, verschiedene
         // IDs — in den Tiroler Listen genau zwei Fälle, beide Fehler der Meldeliste: „Forster, Stephan" (Schach Ohne
@@ -67,8 +77,11 @@ public sealed class LeagueRosterIndex
         // unter 168265 neben 1682865 (eine Ziffer fehlt). Als zwei Personen war jeder Abgleich des Namens „mehrdeutig".
         // Es gilt die ID aus der jüngsten Saison; die übrigen führen über ByFide zur selben Person. Zwei gleichnamige
         // Menschen im SELBEN Verein mit je eigener ID (Vater und Sohn) würden damit eins — kommt derzeit nicht vor.
+        var clubBase = new Dictionary<string, string>(StringComparer.Ordinal);
         var canonical = CanonicalFides(list.Where(r => Norm(r.Fide) != null)
-            .Select(r => (Fide: Norm(r.Fide)!, r.Name, Club: ClubBase(r.Team), r.Season, r.Tnr)).ToList());
+            .Select(r => (Fide: Norm(r.Fide)!, r.Name,
+                Club: clubBase.TryGetValue(r.Team, out var cb) ? cb : clubBase[r.Team] = ClubBase(r.Team), r.Season, r.Tnr)).ToList(),
+            FullKeys);
         string? Fide(Row r) => Norm(r.Fide) is { } f ? canonical.GetValueOrDefault(f, f) : null;
 
         // Eine Zeile OHNE FIDE-ID gehört zu der Person MIT FIDE-ID, deren Name genau so lautet (alle Namensteile gleich) —
@@ -77,7 +90,7 @@ public sealed class LeagueRosterIndex
         var byFull = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var r in list)
             if (Fide(r) is { } f)
-                foreach (var k in PersonKeys(r.Name).Where(k => k.StartsWith("f:", StringComparison.Ordinal)))
+                foreach (var k in FullKeys(r.Name))
                 {
                     if (!byFull.TryGetValue(k, out var set)) byFull[k] = set = new HashSet<string>(StringComparer.Ordinal);
                     set.Add(f);
@@ -85,12 +98,12 @@ public sealed class LeagueRosterIndex
         string KeyOf(Row r)
         {
             if (Fide(r) is { } f) return f;
-            var full = PersonKeys(r.Name).Where(k => k.StartsWith("f:", StringComparison.Ordinal)).ToList();
+            var full = FullKeys(r.Name);
             var fides = full.SelectMany(k => byFull.TryGetValue(k, out var set) ? set : Enumerable.Empty<string>()).Distinct().ToList();
             if (fides.Count == 1) return fides[0];
             // Ohne FIDE-ID zählt der NAME, nicht seine Schreibweise (0.597.0): „Lenk Markus" (2017–2019) und „Lenk, Markus"
             // (ab 2023/24) sind ein Mensch — über den rohen NameKey waren es zwei, und die Übersicht bot beide an.
-            return full.Count > 0 ? "n:" + full.Min(StringComparer.Ordinal) : LeagueNames.Pid(null, r.NameKey);
+            return full.Length > 0 ? "n:" + full.Min(StringComparer.Ordinal) : LeagueNames.Pid(null, r.NameKey);
         }
 
         var people = new List<Person>();
@@ -110,7 +123,7 @@ public sealed class LeagueRosterIndex
             foreach (var other in ordered.Select(r => Norm(r.Fide)).OfType<string>().Distinct(StringComparer.Ordinal))
                 _byFide.TryAdd(other, p);                                           // die verworfene ID führt zur selben Person
             foreach (var name in ordered.Select(r => r.Name).Distinct(StringComparer.Ordinal))
-                foreach (var k in PersonKeys(name))
+                foreach (var k in Keys(name))
                 {
                     if (!_byName.TryGetValue(k, out var set)) _byName[k] = set = new HashSet<Person>();
                     set.Add(p);
@@ -125,14 +138,15 @@ public sealed class LeagueRosterIndex
 
     /// <summary>FIDE-ID → die ID, unter der dieser Mensch gilt: je gleichem Namen (alle Namensteile) die IDs, die sich einen
     /// Verein teilen, zusammengelegt; es gilt die aus der jüngsten Saison (Gleichstand: das jüngere Turnier).</summary>
-    private static Dictionary<string, string> CanonicalFides(List<(string Fide, string Name, string Club, string Season, int Tnr)> rows)
+    private static Dictionary<string, string> CanonicalFides(List<(string Fide, string Name, string Club, string Season, int Tnr)> rows,
+        Func<string, string[]> fullKeys)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
         var latest = rows.GroupBy(r => r.Fide, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Max(r => (r.Season, r.Tnr)), StringComparer.Ordinal);
         var byName = new Dictionary<string, List<(string Fide, string Club)>>(StringComparer.Ordinal);
         foreach (var r in rows)
-            foreach (var k in PersonKeys(r.Name).Where(k => k.StartsWith("f:", StringComparison.Ordinal)))
+            foreach (var k in fullKeys(r.Name))
                 (byName.TryGetValue(k, out var l) ? l : byName[k] = new()).Add((r.Fide, r.Club));
         var parent = new Dictionary<string, string>(StringComparer.Ordinal);
         string Find(string f) { while (parent.TryGetValue(f, out var p) && p != f) f = p; return f; }
@@ -314,8 +328,10 @@ public sealed class LeagueRosterIndex
         return sb.ToString();
     }
 
+    private static readonly Regex TokenSeparator = new(@"[^\p{L}\p{Nd}'-]+", RegexOptions.Compiled);
+
     private static List<string> Tokens(string s) =>
-        Regex.Split(s, @"[^\p{L}\p{Nd}'-]+").Where(t => t.Length > 0).ToList();
+        TokenSeparator.Split(s).Where(t => t.Length > 0).ToList();
 
     /// <summary>Nachname(n) und Vorname(n). Mit Komma eindeutig; ohne Komma schreiben die Meldelisten „Nachname
     /// Vorname" (2022/23) — bei einer Partie ist die Reihenfolge offen, deshalb liefert <see cref="QueryKeys"/> beide.</summary>

@@ -40,7 +40,10 @@ public sealed class PlayerTitles
 
     private sealed record CacheKey(int Players, int? MaxPlayerId);
 
-    private static readonly TimeSpan CacheTime = TimeSpan.FromMinutes(10);
+    /// <summary>Höchstalter des Index. Meldelisten werden nie an Ort und Stelle geändert, nur gelöscht und neu angelegt
+    /// (<see cref="LeagueRefresh"/>) — jede Änderung trifft den Schlüssel (Anzahl + höchste Id). Bis 1.058.0 waren es 10 Minuten:
+    /// danach zahlte die nächste Partienliste den ganzen Neubau, obwohl sich nichts geändert hatte.</summary>
+    private static readonly TimeSpan CacheTime = TimeSpan.FromHours(2);
 
     private readonly AppDbContext _db;
     private readonly IMemoryCache? _cache;
@@ -163,14 +166,29 @@ public sealed class PlayerTitles
 
     private static string Words(string s) => Regex.Replace(s.Trim(), @"\s+", " ");
 
+    /// <summary>Nur EIN Bau zugleich (Fix 1.058.1): „Meine Partien“ lädt Liste und Laschen parallel, nach Ablauf des Caches baute
+    /// jede Anfrage den Index selbst — drei Bauten nebeneinander auf einem ausgelasteten Rechner, 2,4–4,8 s je Antwort.
+    /// Wer wartet, nimmt danach den frisch gebauten aus dem Cache.</summary>
+    private static readonly SemaphoreSlim BuildGate = new(1, 1);
+
     private async Task<Index> IndexAsync(CancellationToken ct)
     {
-        CacheKey? key = null;
-        if (_cache != null)
+        if (_cache == null) return await BuildIndexAsync(ct);
+        var key = new CacheKey(await _db.LeaguePlayers.CountAsync(ct), await _db.LeaguePlayers.MaxAsync(p => (int?)p.Id, ct));
+        if (_cache.TryGetValue(key, out Index? hit) && hit != null) return hit;
+        await BuildGate.WaitAsync(ct);
+        try
         {
-            key = new CacheKey(await _db.LeaguePlayers.CountAsync(ct), await _db.LeaguePlayers.MaxAsync(p => (int?)p.Id, ct));
-            if (_cache.TryGetValue(key, out Index? hit) && hit != null) return hit;
+            if (_cache.TryGetValue(key, out hit) && hit != null) return hit;
+            var index = await BuildIndexAsync(ct);
+            _cache.Set(key, index, CacheTime);
+            return index;
         }
+        finally { BuildGate.Release(); }
+    }
+
+    private async Task<Index> BuildIndexAsync(CancellationToken ct)
+    {
         var rows = await _db.LeaguePlayers.AsNoTracking()
             .Select(p => new { p.Tnr, p.Team, p.Name, p.NameKey, p.FideId, p.Title, Elo = p.EloI ?? p.EloN }).ToListAsync(ct);
         var roster = new LeagueRosterIndex(rows.Select(r => new LeagueRosterIndex.Row(r.Tnr, r.Team, r.Name, r.NameKey, r.FideId)));
@@ -183,8 +201,6 @@ public sealed class PlayerTitles
             var elos = g.Select(r => r.Elo).Where(e => e > 0).ToList();
             byFide[g.Key] = new Known(elos.Count > 0 ? elos.Min() : null, elos.Count > 0 ? elos.Max() : null, title);
         }
-        var index = new Index(roster, byFide);
-        if (_cache != null && key != null) _cache.Set(key, index, CacheTime);
-        return index;
+        return new Index(roster, byFide);
     }
 }

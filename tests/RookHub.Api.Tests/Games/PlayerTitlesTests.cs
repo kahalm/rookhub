@@ -165,4 +165,48 @@ public class PlayerTitlesTests : IDisposable
     [Fact]
     public void WithTitle_PrefixesName() =>
         Assert.Equal("IM Grötz, Harald", PlayerTitles.WithTitle("IM", "Grötz, Harald"));
+
+    /// <summary>Fix 1.058.1: „Meine Partien“ lädt Liste und Laschen nebeneinander — nach Ablauf des Caches baute jede Anfrage den
+    /// Meldelisten-Index selbst (je ~1–2 s auf Prod). Jetzt baut ihn EINE, die übrigen nehmen ihn danach aus dem Cache.</summary>
+    [Fact]
+    public async Task Index_ParallelRequests_BuildOnce()
+    {
+        var name = Guid.NewGuid().ToString();
+        AppDbContext Ctx() => new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name).Options);
+        using (var seed = Ctx())
+        {
+            for (var i = 0; i < 2000; i++)
+                seed.LeaguePlayers.Add(new LeaguePlayer { Tnr = 1, Team = "T" + i % 40, Name = $"Spieler{i}, Vorname{i % 7}",
+                    NameKey = $"spieler{i}, vorname{i % 7}", FideId = (100000 + i).ToString(), Title = i == 7 ? "IM" : null });
+            await seed.SaveChangesAsync();
+        }
+        using var cache = new CountingCache();
+        var sides = new[] { new PlayerTitles.Side("Spieler7, Vorname0", null, null, null) };
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(async () =>
+        {
+            using var db = Ctx();
+            return await new PlayerTitles(db, cache).ResolveAsync(sides);
+        })));
+
+        Assert.All(results, r => Assert.Equal("IM", r[0]));
+        Assert.Equal(1, cache.Writes);
+    }
+
+    /// <summary>Zählt die Schreibvorgänge in einen echten <see cref="Microsoft.Extensions.Caching.Memory.MemoryCache"/>.</summary>
+    private sealed class CountingCache : Microsoft.Extensions.Caching.Memory.IMemoryCache
+    {
+        private readonly Microsoft.Extensions.Caching.Memory.MemoryCache _inner =
+            new(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions());
+        private int _writes;
+        public int Writes => _writes;
+        public Microsoft.Extensions.Caching.Memory.ICacheEntry CreateEntry(object key)
+        {
+            Interlocked.Increment(ref _writes);
+            return _inner.CreateEntry(key);
+        }
+        public void Remove(object key) => _inner.Remove(key);
+        public bool TryGetValue(object key, out object? value) => _inner.TryGetValue(key, out value);
+        public void Dispose() => _inner.Dispose();
+    }
 }

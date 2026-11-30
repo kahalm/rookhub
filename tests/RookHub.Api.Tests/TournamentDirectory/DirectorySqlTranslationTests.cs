@@ -169,4 +169,20 @@ public class DirectorySqlTranslationTests
 
         Assert.Equal(["2", "5"], visible);
     }
+
+    /// <summary>Mitglieder der Listen-Gruppen (Fix 1.058.1): der Schlüssel steht zerlegt im SQL — <c>GroupKey IN</c> über den
+    /// Index statt <c>COALESCE(GroupKey, CONCAT('id:', Id)) IN</c> über alle Einträge —, und die drei Sammlungen kommen
+    /// getrennt (keine LEFT JOINs auf Orte × Termine × Quellen in der Hauptabfrage).</summary>
+    [Fact]
+    public void GruppenMitglieder_SchluesselSargbar_SammlungenGetrennt()
+    {
+        using var db = MySqlContext();
+        var sql = TournamentDirectoryQueryService.GroupMembersQuery(db.TournamentDirectoryEntries.AsNoTracking(),
+            ["abc123", "def456", "id:42"]).ToQueryString();
+
+        Assert.DoesNotContain("COALESCE", sql);
+        Assert.DoesNotContain("CONCAT", sql);
+        Assert.Contains("`GroupKey` IN", sql);
+        Assert.DoesNotContain("JOIN", sql);
+    }
 }

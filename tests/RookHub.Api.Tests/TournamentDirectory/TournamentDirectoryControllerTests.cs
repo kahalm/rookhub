@@ -387,6 +387,25 @@ public class TournamentDirectoryControllerTests : IDisposable
         Assert.Equal(2, page.Total);
     }
 
+    /// <summary>Fix 1.058.1: die Mitglieder kommen zerlegt nach <c>GroupKey</c> bzw. (ohne Schlüssel) nach Id — beide Sorten
+    /// stehen weiter voll in der Seite, ein Turnier ohne Schlüssel holt KEINE fremden Zeilen dazu.</summary>
+    [Fact]
+    public async Task Search_MixedGroupedAndLoneEntries_LoadsEveryMember()
+    {
+        await AddGroupedAsync("Grosses Open 2026 A", "801");
+        await AddGroupedAsync("Grosses Open 2026 B", "802");
+        _db.TournamentDirectoryEntries.AddRange(
+            NewEntry("Turnier eins", "803", groupKey: null),
+            NewEntry("Turnier zwei", "804", groupKey: null));
+        await _db.SaveChangesAsync();
+
+        var page = await SearchAsync();
+
+        Assert.Equal(3, page.Total);
+        Assert.Equal(3, page.Items.Count);
+        Assert.Equal(new[] { 1, 1, 2 }, page.Items.Select(i => i.GroupSize).OrderBy(n => n).ToArray());
+    }
+
     // ----- Reihenfolge und Plausibilitaet (UX-039) ---------------------------
 
     private async Task AddRoundAsync(string publicId, DateOnly date)

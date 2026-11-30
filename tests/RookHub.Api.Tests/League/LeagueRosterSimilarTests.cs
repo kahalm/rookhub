@@ -104,4 +104,24 @@ public class LeagueRosterSamePersonTests
     [InlineData("Sk Telfs", "sk telfs")]
     [InlineData("Spg Fügen-Mayrhofen/Zillertal/", "spg fügen-mayrhofen/zillertal")]
     public void ClubBase_DropsTheTeamNumber(string team, string expected) => Assert.Equal(expected, LeagueRosterIndex.ClubBase(team));
+
+    /// <summary>Fix 1.058.1: die Namensschlüssel werden je SCHREIBWEISE einmal gerechnet, nicht je Zeile mehrfach — die Prod-Meldelisten
+    /// (15 377 Zeilen, dieselben Spieler über viele Saisonen) kosteten sonst ~1,8 s je Bau. 40 000 Zeilen aus 400 Namen müssen
+    /// zügig gehen und dasselbe liefern wie eine einzelne Zeile je Spieler.</summary>
+    [Fact]
+    public void ManySeasonsOfTheSameNames_BuildFast_AndMatchAsBefore()
+    {
+        var rows = Enumerable.Range(0, 40_000).Select(i => i % 400).Select((p, i) => new LeagueRosterIndex.Row(
+            i / 400, "Verein " + p % 30, $"Spielerin{p}, Vorname{p % 11}", $"spielerin{p}, vorname{p % 11}", (200000 + p).ToString(),
+            Season: (2000 + i / 4000).ToString())).ToList();
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var roster = new LeagueRosterIndex(rows);
+        sw.Stop();
+
+        Assert.Equal(400, roster.People.Count);
+        Assert.Equal("200017", roster.MatchFullName("Vorname6 Spielerin17")!.Fide);
+        Assert.Equal("200017", roster.Match("Spielerin17, V.", null).Person!.Fide);
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), $"Bau dauerte {sw.ElapsedMilliseconds} ms");
+    }
 }
