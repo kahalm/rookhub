@@ -21,12 +21,14 @@ public class EbookLibraryImporter
     private readonly AppDbContext _db;
     private readonly EbookStorage _storage;
     private readonly ILogger<EbookLibraryImporter> _logger;
+    private readonly EbookEpubRelinkQueue? _relink;
 
-    public EbookLibraryImporter(AppDbContext db, EbookStorage storage, ILogger<EbookLibraryImporter> logger)
+    public EbookLibraryImporter(AppDbContext db, EbookStorage storage, ILogger<EbookLibraryImporter> logger, EbookEpubRelinkQueue? relink = null)
     {
         _db = db;
         _storage = storage;
         _logger = logger;
+        _relink = relink;
     }
 
     /// <summary>Ordner, die keine Autoren sind: Eingangskörbe und Sync-Reste.</summary>
@@ -126,6 +128,8 @@ public class EbookLibraryImporter
             .ToDictionary(x => x.RelativePath, x => x.EbookId, StringComparer.Ordinal);
 
         var pending = 0;
+        // Bekannte Bücher, denen ein echtes EPUB angehängt wurde (1.073.0): ihre schon erkannten PDF-Diagramme danach verknüpfen.
+        var epubAdded = new List<int>();
         foreach (var (key, files) in groups.OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             ct.ThrowIfCancellationRequested();
@@ -179,6 +183,7 @@ public class EbookLibraryImporter
                 });
                 known[rel!] = ebook.Id;
                 result.FilesAdded++;
+                if (existingId != null && format == "epub") epubAdded.Add(existingId.Value);
             }
             if (EbookFormats.NeedsPdfConversion(ebook.Files) && ebook.ConversionState == EbookConversionState.NotNeeded)
                 ebook.ConversionState = EbookConversionState.Pending;
@@ -192,9 +197,24 @@ public class EbookLibraryImporter
             }
         }
         await _db.SaveChangesAsync(ct);
+        await QueueEpubRelinkAsync(epubAdded, ct);
         _logger.LogInformation("E-Book-Bibliothek eingelesen: {Added} neue Bücher, {FilesAdded} Dateien, {Skipped} schon bekannt, {Seen} Dateien gesehen",
             result.Added, result.FilesAdded, result.Skipped, result.FilesSeen);
         return result;
+    }
+
+    /// <summary>EPUB an ein Buch gehängt, dessen Diagramme schon aus dem PDF erkannt sind: die Erkennung läuft dafür nicht neu
+    /// (sie verknüpft PDF und EPUB nur, wenn beide schon beim Erkennen da sind) — darum die Nachverknüpfung einreihen
+    /// (<see cref="EbookEpubRelinker"/>). Bücher, deren Erkennung noch aussteht, verknüpft die Erkennung selbst.</summary>
+    private async Task QueueEpubRelinkAsync(List<int> ebookIds, CancellationToken ct)
+    {
+        if (_relink == null || ebookIds.Count == 0) return;
+        var ids = ebookIds.Distinct().ToList();
+        var due = await EbookEpubRelinker.AffectedIds(_db).Where(id => ids.Contains(id)).ToListAsync(ct);
+        if (due.Count == 0) return;
+        _relink.EnqueueAuto(due);
+        _logger.LogInformation("E-Book-Bibliothek: {Count} Bücher mit neuem EPUB zur Diagramm-Verknüpfung eingereiht ({Ids})",
+            due.Count, string.Join(",", due));
     }
 
     private static IEnumerable<string> EnumerateFiles(string root)

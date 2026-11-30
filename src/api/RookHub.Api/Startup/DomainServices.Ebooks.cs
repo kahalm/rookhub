@@ -28,6 +28,9 @@ public static partial class DomainServicesSetup
             sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<RookHub.Api.Services.Ebooks.EbookOptions>>().Value.ScanDiagrams
                 ? sp.GetRequiredService<RookHub.Api.Services.Ebooks.EbookScanDiagramExtractor>() : null));
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookEpubDiagramExtractor>();
+        // PDF-Diagramme nachträglich mit einem später angehängten EPUB verknüpfen (1.073.0): Liste im Prozess, ein Buch je Takt.
+        services.AddSingleton<RookHub.Api.Services.Ebooks.EbookEpubRelinkQueue>();
+        services.AddScoped<RookHub.Api.Services.Ebooks.EbookEpubRelinker>();
         // Fließtext-EPUB aus Text-PDFs (0.802.0, Prototyp): POST /api/admin/ebooks/{id}/reflow; nach der Erkennung nur mit Ebooks__ReflowAfterDiagrams.
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookReflowService>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookScanDiagramExtractor>();

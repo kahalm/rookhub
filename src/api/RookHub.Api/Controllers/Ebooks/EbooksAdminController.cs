@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Authorization;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Ebooks;
+using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Ebooks;
 
@@ -105,6 +106,38 @@ public class EbooksAdminController : BaseApiController
             Paragraphs = r.Paragraphs, Diagrams = r.Diagrams, DiagramsLinked = r.DiagramsLinked,
         });
     }
+
+    /// <summary>
+    /// PDF-Diagramme mit dem EPUB verknüpfen, das dem Buch NACH der Erkennung angehängt wurde (1.073.0,
+    /// <see cref="EbookEpubRelinker"/>). <c>id</c> = ein Buch, ohne = alle betroffenen (PDF + echtes EPUB + PDF-Diagramme, weniger als die
+    /// Hälfte verknüpft). <c>dryRun</c> (Vorgabe <c>true</c>) rechnet nur. Läuft im Hintergrund, ein Buch je Takt → 202 mit dem Stand
+    /// (wie <c>GET</c>); läuft schon ein Lauf → 409. Unbekanntes Buch → 404.
+    /// </summary>
+    [HttpPost("relink-epub")]
+    public async Task<ActionResult<EbookEpubRelinkJobDto>> StartEpubRelink([FromServices] EbookEpubRelinkQueue queue, CancellationToken ct,
+        [FromQuery] int? id = null, [FromQuery] bool dryRun = true)
+    {
+        List<int> ids;
+        if (id is int one)
+        {
+            if (!await _db.Ebooks.AnyAsync(b => b.Id == one, ct)) throw new NotFoundException("E-book not found.");
+            ids = [one];
+        }
+        else ids = await EbookEpubRelinker.AffectedIds(_db).ToListAsync(ct);
+        var started = queue.TryStart(ids, dryRun, id)
+            ?? throw new ConflictException("An EPUB relink run is already in progress — see GET /api/admin/ebooks/relink-epub.");
+        return Accepted(started);
+    }
+
+    /// <summary>Stand des laufenden bzw. letzten Laufs (seit dem Start der API) mit dem Ergebnis je Buch.</summary>
+    [HttpGet("relink-epub")]
+    public ActionResult<EbookEpubRelinkJobDto> EpubRelinkStatus([FromServices] EbookEpubRelinkQueue queue)
+        => Ok(queue.Snapshot());
+
+    /// <summary>Laufenden Lauf anhalten (das gerade bearbeitete Buch wird fertig) → <c>{ cancelled }</c>.</summary>
+    [HttpPost("relink-epub/cancel")]
+    public IActionResult CancelEpubRelink([FromServices] EbookEpubRelinkQueue queue)
+        => Ok(new { cancelled = queue.Cancel() });
 
     /// <summary>Buch-Übersetzung (0.876.0): Übersicht — Sprachen der Bücher, Stand je Zielsprache, laufendes Buch mit
     /// Restdauer, die nächsten in der Reihe, zuletzt gescheiterte. Literal vor <c>{id}</c>.</summary>

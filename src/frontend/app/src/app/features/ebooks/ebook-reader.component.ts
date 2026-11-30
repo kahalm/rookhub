@@ -27,6 +27,20 @@ import { NAV_DOCKED_CLASS } from '../../shell/navbar.component';
 import { EinkService } from '../../core/eink.service';
 import { whiteToMove } from '../../shared/chess/fen-side';
 
+/** Ab diesem Anteil verknüpfter PDF-Diagramme bleibt der Leser im EPUB (1.073.0); darunter öffnet er das PDF. */
+export const MIN_EPUB_LINKED_SHARE = 0.5;
+
+/**
+ * Sind die Diagramme im EPUB anklickbar genug? Zählt nur Diagramme aus dem PDF (Seitenzone, `w > 0`): von ihnen muss
+ * mindestens {@link MIN_EPUB_LINKED_SHARE} ein EPUB-Bild haben (`imageRef`). Reine EPUB-Diagramme (`w = 0`) sind immer
+ * verknüpft; ohne PDF-Diagramme gibt es nichts abzuwägen → true.
+ */
+export function epubCoversPdfDiagrams(list: readonly Pick<EbookDiagram, 'w' | 'imageRef'>[]): boolean {
+  const zones = list.filter(d => d.w > 0);
+  if (zones.length === 0) return true;
+  return zones.filter(d => !!d.imageRef).length >= zones.length * MIN_EPUB_LINKED_SHARE;
+}
+
 /**
  * Leser-Seite (`/ebooks/:id`): Werkzeugleiste (zurück, Titel, Seite x / N, Zoom, Download) und darunter der
  * PDF-Leser mit der ganzen Resthöhe. Hat das Buch erkannte Diagramme (0.766.0), steht rechts ein Brett: Doppelklick auf
@@ -280,14 +294,14 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   /**
    * EPUB bevorzugt (0.793.0) — aber nur, wenn die Diagramme dort auch anklickbar sind: Diagramme aus dem PDF (Seitenzonen)
    * hängen erst nach der Verknüpfung mit dem EPUB an dessen Bildern (`imageRef`, `EbookFormatLinker`). Kam das EPUB später
-   * dazu (Danish Dynamite #1071: 305 PDF-Diagramme, keins verknüpft), war im EPUB KEIN Diagramm anklickbar — dann öffnet
-   * der Leser das PDF, an der Seite, die dem EPUB-Lesestand (Prozent) entspricht. Nicht bei ausdrücklich gewähltem Format
+   * dazu (Danish Dynamite #1071: 305 PDF-Diagramme, keins verknüpft), war im EPUB KEIN Diagramm anklickbar. Seit 1.073.0
+   * verknüpft der Server nachträglich (`EbookEpubRelinker`) — oft aber nur einen Teil. Deckt das EPUB weniger als die Hälfte
+   * der PDF-Diagramme ab (`epubCoversPdfDiagrams`), öffnet der Leser das PDF, an der Seite, die dem EPUB-Lesestand (Prozent) entspricht. Nicht bei ausdrücklich gewähltem Format
    * oder einer Übersetzung (nur EPUB). → true, wenn auf PDF umgestellt wurde.
    */
   private preferPdfForUnlinkedDiagrams(): boolean {
     if (this.formatPinned || this.viewFormat() !== 'epub' || this.translated) return false;
-    const list = this.diagrams();
-    if (!list.some(d => d.w > 0) || list.some(d => !!d.imageRef) || !this.fileFor('pdf')) return false;
+    if (epubCoversPdfDiagrams(this.diagrams()) || !this.fileFor('pdf')) return false;
     const p = this.ebook?.progress, pages = this.ebook?.pageCount;
     if (!this.jumpPage && p?.locator && pages) {
       this.initialPage = Math.min(pages, Math.max(1, Math.round(p.page / 100 * pages)));

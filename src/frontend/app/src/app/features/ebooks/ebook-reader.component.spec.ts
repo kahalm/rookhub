@@ -12,7 +12,7 @@ import { setEinkActive } from '../../core/eink';
 import { SnackbarService } from '../../core/snackbar.service';
 import { By } from '@angular/platform-browser';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
-import { EbookReaderComponent } from './ebook-reader.component';
+import { EbookReaderComponent, epubCoversPdfDiagrams } from './ebook-reader.component';
 import { EbookBoardComponent } from './ebook-board.component';
 import { Ebook, EbookDiagram, EbookService, READER_TOKEN_MIN_MS } from './ebook.service';
 import { PdfEngineLoader } from './pdf-engine';
@@ -525,7 +525,30 @@ describe('EbookReaderComponent', () => {
       fixture.destroy();
     });
 
-    it('bleibt im EPUB, sobald ein Diagramm verknüpft ist, beim Sprung mit ?pct= und ohne PDF', async () => {
+    it('nur ein Teil nachträglich verknüpft (1.073.0): unter der Hälfte öffnet das PDF, ab der Hälfte das EPUB', async () => {
+      const oneOfThree = [{ ...DIAGRAMS[0], imageRef: 'OEBPS/images/a.jpg', epubChapter: 3 }, DIAGRAMS[1], DIAGRAMS[2]];
+      let fixture = await make(book({ primaryFormat: 'epub', files: bothFiles, diagramState: 'done', diagramCount: 3 }), new Map(), oneOfThree);
+      expect(fixture.componentInstance.viewFormat()).toBe('pdf');
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      fixture = await make(book({ primaryFormat: 'epub', files: bothFiles, diagramState: 'done', diagramCount: 3 }), new Map(), linked);
+      expect(fixture.componentInstance.isEpub).toBeTrue();
+      const viewer = fixture.debugElement.query(By.directive(EpubViewerComponent)).componentInstance as EpubViewerComponent;
+      expect(viewer.images.map(i => i.id)).toEqual([11, 12]);
+      fixture.destroy();
+    });
+
+    it('epubCoversPdfDiagrams zählt nur PDF-Diagramme; reine EPUB-Diagramme und leere Listen bleiben im EPUB', () => {
+      const z = (imageRef?: string) => ({ w: 0.4, imageRef });
+      expect(epubCoversPdfDiagrams([])).toBeTrue();
+      expect(epubCoversPdfDiagrams([{ w: 0, imageRef: 'a.jpg' }])).toBeTrue();
+      expect(epubCoversPdfDiagrams([z(), z()])).toBeFalse();
+      expect(epubCoversPdfDiagrams([z('a'), z()])).toBeTrue();
+      expect(epubCoversPdfDiagrams([z('a'), z(), z()])).toBeFalse();
+      expect(epubCoversPdfDiagrams([z('a'), z(), z(), { w: 0, imageRef: 'x' }, { w: 0, imageRef: 'y' }])).toBeFalse();
+    });
+
+    it('bleibt im EPUB, sobald die Mehrheit verknüpft ist, beim Sprung mit ?pct= und ohne PDF', async () => {
       let fixture = await make(book({ primaryFormat: 'epub', files: bothFiles, diagramState: 'done', diagramCount: 3 }), new Map(), linked);
       expect(fixture.componentInstance.isEpub).toBeTrue();
       fixture.destroy();

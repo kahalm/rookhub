@@ -58,6 +58,9 @@ die Datenbank (Admin-Flag ebenfalls aus der DB, nicht aus dem Ausweis). Ohne Aus
 | GET | `/api/ebooks/{id:int}/cover?t=` | **AllowAnonymous** (Ausweis oder Bearer) | Titelbild (JPEG/PNG, Typ an den Bytes erkannt) oder 404, solange keines da ist; `Cache-Control: private, max-age=86400` |
 | GET | `/api/admin/ebooks/library` | `ebooks.manage` | `{ configured, uploadsEnabled, imported, coversPending }` |
 | POST | `/api/admin/ebooks/{id:int}/reflow` | `ebooks.manage` | Fließtext-EPUB aus dem Text-PDF bauen (0.802.0, Prototyp, synchron ~10–20 s je 400 Seiten) → `{ ebookId, fileId, sizeBytes, pages, chapters, paragraphs, diagrams, diagramsLinked }`. Ersetzt ein vorhandenes. 400 `ebook_reflow_unsupported`: kein Original-PDF, schon ein echtes EPUB, Diagramme noch nicht erkannt, keine Textebene (Scan). Siehe „Fließtext-EPUB aus Text-PDFs“ |
+| POST | `/api/admin/ebooks/relink-epub?dryRun=true[&id=]` | `ebooks.manage` | PDF-Diagramme mit dem später angehängten EPUB verknüpfen (1.073.0), ein Buch oder alle betroffenen, im Hintergrund → 202 Stand; 409 wenn schon ein Lauf läuft. Siehe „EPUB nachträglich verknüpfen“ |
+| GET | `/api/admin/ebooks/relink-epub` | `ebooks.manage` | Stand des laufenden/letzten Laufs mit Ergebnis je Buch |
+| POST | `/api/admin/ebooks/relink-epub/cancel` | `ebooks.manage` | Lauf anhalten → `{ cancelled }` |
 | POST | `/api/admin/ebooks/library/import` | `ebooks.manage` | Bibliothek einlesen (synchron, Sekunden): gleichnamige Dateien eines Ordners (`Buch.pdf` + `Buch.djvu`) werden EIN Buch; Beiblatt `Buch.json` (`title`, `author` als Text oder Liste, `year`, `tags[]`, `targetMinElo`) liefert die Metadaten, sonst Ordner „Nachname, Vorname" + Dateiname (Ordner `AAA…`, `Unknown`, `.…` gelten nicht als Autor). Sammelordner `Gemeinfrei`: Autor ist der Unterordner wörtlich („V. M. N. Portilla“; „(…)“ = kein Autor), ein Namensende „[Autor, Jahr]“ wird abgetrennt und liefert das Jahr (d3, Titel kam vorher bis zum letzten Punkt gekürzt an: „Chess Problems [V. M. N“). Idempotent: bekannte Pfade werden übersprungen, ein neues Format neben einem bekannten Buch angehängt. Eingelesene Bücher gehören dem Admin und sind zunächst NUR für Verwalter sichtbar — Freigabe danach in der Übersicht (Auswahl → „Sichtbarkeit setzen"). Antwort `{ configured, filesSeen, added, filesAdded, skipped, unreadable }` |
 
 **Oberfläche** (`features/ebooks/`): Übersicht `/ebooks` (Suche mit 300 ms Verzögerung, Schlagwort-Chips, Sortierung,
@@ -839,6 +842,42 @@ und `SideKnown = true` und antwortet mit dem aktualisierten Diagramm (das Brett 
   (`Page`/`X…`); reine EPUB-Diagramme wie bisher (`Page` = Kapitel, `W` = 0). Der Leser nimmt im PDF die Diagramme mit
   `W > 0` als Zonen, im EPUB die mit `ImageRef` (Kapitel `EpubChapter ?? Page`).
 - Migration `EbookDiagramEpubChapter` reiht alle nicht kuratierten Bücher mit PDF+EPUB neu zur Erkennung ein.
+
+## EPUB nachträglich verknüpfen (1.073.0)
+
+Die Erkennung verknüpft PDF und EPUB nur, wenn beim Erkennen BEIDE Dateien da sind. Kam das EPUB später (Bibliothek neu
+eingelesen, z. B. Danish Dynamite #1071: 305 PDF-Diagramme vom 25.10., EPUB am 31.10.), hatte kein Diagramm ein `ImageRef` —
+im EPUB war keines anklickbar (1.068.1 öffnete solche Bücher deshalb als PDF).
+
+- **Automatisch**: `EbookLibraryImporter` hängt einem schon erkannten Buch (Erkennung fertig, PDF-Diagramme da, weniger
+  als die Hälfte verknüpft) ein echtes EPUB an → `EbookEpubRelinkQueue.EnqueueAuto`. Andere Wege, auf denen ein EPUB dazukommt, gibt es
+  nicht: der Upload legt immer ein NEUES Buch an (Erkennung mit beiden Dateien), `replace_book.py` löscht und liest neu ein
+  (neue Id, volle Erkennung), das Fließtext-EPUB (`reflow`) verknüpft selbst, `prod_import.py` ruft nur `library/import`.
+  Die automatische Liste lebt im Prozess (Neustart vor dem Abarbeiten → der Admin-Lauf „alle“ findet das Buch wieder).
+- **Admin-Lauf**: `POST /api/admin/ebooks/relink-epub?dryRun=true[&id=N]` (`ebooks.manage`). Ohne `id` alle betroffenen
+  Bücher (`EbookEpubRelinker.AffectedIds`: PDF + echtes EPUB + lesbare PDF-Diagramme, WENIGER ALS DIE HÄLFTE mit
+  `ImageRef` — genau die, die der Leser als PDF öffnet; Erkennung nicht offen); mit `id` genau dieses (auch teilweise verknüpfte). `dryRun` ist Vorgabe `true`. → 202 mit dem Stand; läuft
+  schon ein Lauf → 409; unbekannte `id` → 404. `GET /api/admin/ebooks/relink-epub` = Stand + Ergebnis je Buch
+  (`status`, `diagrams`, `linkedBefore`, `linkedAfter`, `unmatched`, `skippedCorrected`, `epubImages`, `seconds`);
+  `POST …/relink-epub/cancel` hält an. Der Stand lebt im Prozess (nach Neustart `exists: false`).
+- **Abarbeitung**: `EbookEpubRelinkWorker` (PeriodicWorker, alle 3 s EIN Buch, pausierbar), Fortschritt im Log
+  („E-Book-EPUB-Nachverknüpfung: 12/269 — Buch … linked, 0→209 von 305“). Ein Buch kostet die Bilderkennung des ganzen
+  EPUB: gemessen 4–110 s (Prod-Stichprobe), alle ~270 Prod-Bücher also einige Stunden, ein Kern.
+- **Regeln** (`EbookEpubRelinker.Plan`): Zuordnung wie bei der Erkennung (`EbookFormatLinker.Link`, alle PDF-Diagramme
+  als Anker, auf Kopien) plus Lückenschluss (`fillGaps`: zwischen zwei sicheren Paaren ≥ 0,8 gleich viele offene
+  Diagramme und Bilder, höchstens 4 → in Reihenfolge paaren; die EPUB-Bilderkennung liest manche Bretter zu schlecht für
+  die Ähnlichkeit, die Erkennung selbst nutzt das bisher nicht), übernommen nur für Diagramme OHNE `ImageRef`, ohne Hand-Korrektur (`EbookDiagramCorrections`,
+  gezählt als `skippedCorrected`) und mit einem Bild, das im Buch noch keinem Diagramm gehört. Gesetzt werden nur
+  `ImageRef` + `EpubChapter`; nichts wird gelöscht, keine Stellung geändert. Idempotent: ein zweiter Lauf → `unchanged`.
+  Kuratierte Bücher (`DiagramsCurated`) werden verknüpft — die Diagramme selbst bleiben unberührt.
+- **Leser**: bleibt im EPUB, wenn mindestens die Hälfte der PDF-Diagramme (`w > 0`) verknüpft ist
+  (`epubCoversPdfDiagrams`, `MIN_EPUB_LINKED_SHARE = 0.5`), sonst öffnet er wie 1.068.1 das PDF (nicht bei ausdrücklich
+  gewähltem Format, Sprung mit `pct` oder Übersetzung). „Als EPUB lesen“ bleibt immer möglich.
+- **Grenzen des Abgleichs**: EPUBs, deren Diagramme keine Brettbilder sind (Schachfont als Text, SVG, ganze Seiten als
+  Bild) liefern 0 Bilder → nichts verknüpfbar; mehrere Bretter in einem Bild werden als eines gelesen; dasselbe Bild zweimal
+  im Buch zählt einmal; weichen die Lesungen von PDF (Scan/CNN) und EPUB stark ab (< 0,6 gleiche Steine), bleibt das Paar
+  offen; die Lesereihenfolge im PDF ist Seite → y → x (zweispaltige Seiten können Paare kreuzen, der Abgleich verliert
+  dann eins davon).
 
 ## Faltungsnetz für Scan-Diagramme (0.794.0)
 

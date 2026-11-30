@@ -39,4 +39,33 @@ public class EbookFormatLinkerTests
         Assert.Equal(("img/c.png", 4), (pdf[2].ImageRef, pdf[2].EpubChapter));
         Assert.Equal(10, pdf[0].Page);    // PDF-Lage bleibt
     }
+
+    private const string D = "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1";
+    private const string Garbage = "8/8/8/3q4/8/8/8/8 w - - 0 1";   // misslungene EPUB-Lesung
+
+    [Fact]
+    public void Link_FillGaps_PairsEqualSizedGapsBetweenSureAnchors_OnlyWhenAsked()
+    {
+        List<EbookDiagram> Pdfs() => [Pdf(1, A), Pdf(2, B), Pdf(3, C), Pdf(4, D)];
+        var epub = new List<EbookDiagram> { Epub(1, A, "a"), Epub(1, Garbage, "b"), Epub(2, Garbage, "c"), Epub(2, D, "d") };
+
+        var plain = Pdfs();
+        Assert.Equal(2, EbookFormatLinker.Link(plain, epub));            // wie bisher: B und C bleiben offen
+        Assert.Equal([null, null], plain.Skip(1).Take(2).Select(d => d.ImageRef));
+
+        var filled = Pdfs();
+        Assert.Equal(4, EbookFormatLinker.Link(filled, epub, fillGaps: true));
+        Assert.Equal(["a", "b", "c", "d"], filled.Select(d => d.ImageRef));
+        Assert.Equal([1, 1, 2, 2], filled.Select(d => d.EpubChapter ?? 0));
+    }
+
+    [Fact]
+    public void Link_FillGaps_LeavesUnequalGapsAndOpenEndsAlone()
+    {
+        var pdf = new List<EbookDiagram> { Pdf(1, "8/8/8/8/3n4/8/8/8 w - - 0 1"), Pdf(2, A), Pdf(3, B), Pdf(4, D) };
+        // vorn ein offenes Ende (kein Anker davor), zwischen A und D ein PDF-Diagramm, aber zwei Bilder
+        var epub = new List<EbookDiagram> { Epub(1, C, "x"), Epub(1, A, "a"), Epub(2, Garbage, "g1"), Epub(2, Garbage, "g2"), Epub(3, D, "d") };
+        Assert.Equal(2, EbookFormatLinker.Link(pdf, epub, fillGaps: true));
+        Assert.Equal([null, "a", null, "d"], pdf.Select(d => d.ImageRef));
+    }
 }
