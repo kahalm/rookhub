@@ -36,7 +36,12 @@ public static class DatabaseSetup
     {
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        // Migrationen dürfen länger als die 30 s der normalen Abfragen laufen: 1.058.1 füllte beim Start Markierungen aus
+        // ~540 MB PGN-Text (LOCATE), brach auf Prod nach 30 s ab, und weil MariaDB-DDL nicht in der Transaktion steckt, war die
+        // Spalte schon da — jeder Neustart scheiterte danach an „Duplicate column“ (Ausfall 30.11.2026).
+        db.Database.SetCommandTimeout(TimeSpan.FromMinutes(20));
         db.Database.Migrate();
+        db.Database.SetCommandTimeout(null);
         await AdminSeeder.SeedAsync(db, app.Configuration);
         await RoleSeeder.SeedAsync(db);   // RBAC-Grundgerüst (System-Rollen + IsAdmin→admin-Rolle spiegeln)
         // Ligamanager-Ligen ohne Tnr-Versatz (Altbestand vor dem Versatz; erwartet: keine) nur melden, nicht umschreiben.

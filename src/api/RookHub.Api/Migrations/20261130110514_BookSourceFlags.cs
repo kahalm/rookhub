@@ -13,19 +13,10 @@ namespace RookHub.Api.Migrations
             // Gespeicherte Markierungen des Kurs-Quelltexts (BookSource.HasPgn/HasChessableOid): Kursliste und
             // Aktualisieren-Status fragten bis 1.057.x per IS NOT NULL/LIKE über die ausgelagerten Texte der veralteten
             // Bücher — nach einer neuen Pipeline-Version alle (2026-10-06: 390 Bücher / 190 MB, 1,1 s).
-            migrationBuilder.AddColumn<bool>(
-                name: "SourceHasChessableOid",
-                table: "Books",
-                type: "tinyint(1)",
-                nullable: false,
-                defaultValue: false);
-
-            migrationBuilder.AddColumn<bool>(
-                name: "SourceHasPgn",
-                table: "Books",
-                type: "tinyint(1)",
-                nullable: false,
-                defaultValue: false);
+            // Idempotent (Hotfix 1.059.1, siehe RepertoireFileHasChessableOid): ein abgebrochenes Füllen darf den nächsten Start nicht sperren.
+            migrationBuilder.Sql(
+                "ALTER TABLE `Books` ADD COLUMN IF NOT EXISTS `SourceHasChessableOid` tinyint(1) NOT NULL DEFAULT 0, " +
+                "ADD COLUMN IF NOT EXISTS `SourceHasPgn` tinyint(1) NOT NULL DEFAULT 0;");
 
             // Altbestand EINMAL füllen (danach pflegt der Setter von BookSource.SourcePgn beide Felder). LOCATE wie das
             // bisherige LIKE: dieselbe Spalten-Kollation, also dieselben Treffer.
