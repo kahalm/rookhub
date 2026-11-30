@@ -297,8 +297,13 @@ test.describe('Offline-Modus (Service Worker + heruntergeladene Inhalte)', () =>
     try {
       await expectDownloadedContentWorks(page);
       await test.step('Banner meldet „Server nicht erreichbar" (nicht „offline")', async () => {
-        await expect(page.locator('.conn-banner')).toBeVisible({ timeout: 25_000 });
-        await expect(page.locator('.conn-banner')).not.toHaveClass(/conn-offline/);
+        // Seit 1.063.0 sieht ein abgewiesener /api-Aufruf bei vorhandenem Netz zuerst nach Server-Neustart aus:
+        // oben steht „Update wird eingespielt“ (app-server-restart-banner), das Verbindungs-Banner „Server nicht
+        // erreichbar“ tritt bis zu 5 min zurück (EIN Banner, DESIGN 4.6/5.10). Beides heißt „Server weg“ — nur
+        // „offline“ darf es nicht sein.
+        const serverDown = page.locator('app-server-restart-banner .srb, .conn-banner:not(.conn-offline)');
+        await expect(serverDown.first()).toBeVisible({ timeout: 25_000 });
+        await expect(page.locator('.conn-banner.conn-offline')).toHaveCount(0);
       });
     } finally {
       await context.unrouteAll({ behavior: 'ignoreErrors' });
@@ -311,7 +316,8 @@ test.describe('Offline-Modus (Service Worker + heruntergeladene Inhalte)', () =>
     await test.step('App-Shell lädt offline aus dem SW-Cache', async () => {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await expect(page.locator('app-navbar')).toBeVisible({ timeout: 15_000 });
-      await expect(page.locator('.app-footer .version-link')).toContainText('v0.', { timeout: 15_000 });
+      // Versionsnummer allgemein (seit 1.000.0 nicht mehr „v0.“) — es geht nur darum, dass der Fuß gerendert ist.
+      await expect(page.locator('.app-footer .version-link')).toContainText(/v\d+\.\d+/, { timeout: 15_000 });
       await expect(page.locator('.conn-banner.conn-offline')).toBeVisible({ timeout: 15_000 });
     });
 

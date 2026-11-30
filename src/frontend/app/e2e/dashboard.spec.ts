@@ -38,7 +38,9 @@ test.describe('Dashboard', () => {
   test('navigation to /puzzles works', async ({ page }) => {
     await loginPage(page);
 
-    await page.getByRole('button', { name: /Solve puzzles/i }).click();
+    // Seit 0.997.0 (ganze Kachel klickbar) sind die Kachel-Aktionen echte Links (<a mat-button routerLink>,
+    // Mittelklick/„in neuem Tab“) statt Knöpfe.
+    await page.getByRole('link', { name: /Solve puzzles/i }).click();
     await page.waitForURL('**/puzzles', { timeout: 10_000 });
     await expect(page).toHaveURL(/\/puzzles/);
   });
@@ -46,7 +48,7 @@ test.describe('Dashboard', () => {
   test('navigation to /training-goals works', async ({ page }) => {
     await loginPage(page);
 
-    await page.getByRole('button', { name: /Open goals/i }).click();
+    await page.getByRole('link', { name: /Open goals/i }).click();
     await page.waitForURL('**/training-goals', { timeout: 10_000 });
     await expect(page).toHaveURL(/\/training-goals/);
   });
