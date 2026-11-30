@@ -52,6 +52,16 @@ import { whiteToMove } from '../../shared/chess/fen-side';
  * Seite im Schach steht) — wenn ein Signalwort davor steht ({@link THREAT_BEFORE}: „threatens", „droht", „idea" …)
  * oder der Kommentar selbst an der Start-FEN steht (`atStart`, Einleitung des Buch-Lösers). Geht der Zug so nicht,
  * gilt die gewohnte Verankerung. Solche Segmente tragen `threat`.
+ *
+ * ORT DES KOMMENTARS (Woodpecker, Aufgabe 236, gemeldet 2026-11-30): „Black continues with ...Ne7 or ...Nf6 and ...O-O."
+ * steht hinter dem LETZTEN Lösungszug und meint die Schlussstellung. Ohne Zugnummer suchte der Parser die früheste
+ * Stellung der Linie, in der die Folge legal ist — „Ne7" landete hinter dem 2. Halbzug, „Nf6" in der Ausgangsstellung.
+ * Ist bekannt, an welcher Stellung der Kommentar steht ({@link CommentSegmentOptions}, `anchor`), gilt für einen Zweig
+ * OHNE Zugnummer und ohne Rahmen eines Zweigs davor nur noch diese Stellung ({@link resolveAtComment}): zuerst direkt,
+ * sonst mit Nullzug (die andere Seite „fährt fort" — ein Plan; mit Signalwort davor eine Drohung). Geht er auch so
+ * nicht, bleibt er Text statt in einer fremden Stellung zu landen. „...Ne7" ohne Zugnummer sagt zusätzlich: ein Zug
+ * von Schwarz. Ist Weiß am Zug, wird vor ihm gepasst — auch mitten in der Folge („...Nf6 and ...O-O" = zwei
+ * schwarze Planzüge). Gilt nur, wenn der Ort bekannt ist; sonst bleibt alles wie oben.
  */
 
 export interface CommentSegment {
@@ -85,6 +95,10 @@ export interface CommentSegmentOptions {
    *  bleiben als VERDECKT in der Linie ({@link HIDDEN_FEN}): ein Zweig mit ihrer Zugnummer wird Text — er wird weder
    *  dort gespielt noch (wie eine Nummer außerhalb der Linie) in den sichtbaren Stellungen gesucht. */
   played?: number;
+  /** Ort des Kommentars: Anzahl Halbzüge der Linie, nach denen er steht (Kommentar zum Halbzug k → k + 1, Einleitung
+   *  → 0). Zweige ohne Zugnummer gelten dann nur an dieser Stellung (siehe Datei-Kopf, „ORT DES KOMMENTARS").
+   *  `undefined` = unbekannt (z. B. Repertoire): freie Suche wie bisher. */
+  anchor?: number;
 }
 
 /** Platzhalter für einen noch nicht gespielten Lösungszug bzw. die Stellung danach ({@link CommentSegmentOptions},
@@ -107,6 +121,8 @@ export interface CommentBranch {
   tight?: boolean[];
   /** Vor dem ersten Zug steht (im selben Satz) ein Drohungs-Signalwort ({@link THREAT_BEFORE}). */
   threatSignal?: boolean;
+  /** Je Zug (parallel zu `sans`): „...Ne7" ohne Zugnummer — ein Zug von Schwarz ({@link resolveAtComment}). */
+  black?: boolean[];
 }
 
 // Deutsche → englische Figurenbuchstaben (für übersetzte Kurse). K bleibt K.
@@ -165,7 +181,10 @@ function normalizeSan(san: string): string {
 
 /** `altOfPrev`: ausdrückliche Alternative zum numerlosen Zug unmittelbar davor („Ke8 or 2...Nd5"), siehe
  *  {@link dropMentionedMoves}. */
-interface Tok { san: string; ply?: number; start: number; end: number; altOfPrev?: boolean; }
+interface Tok { san: string; ply?: number; start: number; end: number; altOfPrev?: boolean; black?: boolean; }
+
+/** „...Ne7"/„…Ne7" ohne Zugnummer: die Auslassungspunkte stehen direkt vor dem Zug (höchstens ein Leerzeichen). */
+const BLACK_DOTS_BEFORE = /(?:\.\.\.|\u2026)\s?$/;
 
 // Alle Alternativ-Signale eines Zwischenraums (zum Herausnehmen, siehe isAlternativeGap).
 const ALT_WORD_ALL = new RegExp(`${ALT_WORD.source}|${NEG_WORD}`, 'giu');
@@ -261,7 +280,8 @@ function scanTokens(text: string): Scan {
     const isBlack = !!m[2];
     // 0-basierte Ply: Weiß N → 2N-2, Schwarz N → 2N-1.
     const ply = num !== undefined ? (num * 2 - (isBlack ? 1 : 2)) : undefined;
-    out.push({ san: m[3], ply, start, end });
+    const black = num === undefined && BLACK_DOTS_BEFORE.test(text.slice(Math.max(0, start - 4), start));
+    out.push({ san: m[3], ply, start, end, ...(black ? { black: true } : {}) });
   }
   return { toks: dropMentionedMoves(gaps, out), gaps, listSquares };
 }
@@ -366,6 +386,7 @@ export function branches(text: string): CommentBranch[] {
   let curPlies: (number | undefined)[] = [];
   let curSoft: { at: number; exact: boolean }[] = [];
   let curTight: boolean[] = [];
+  let curBlack: boolean[] = [];
   let curStartPly: number | undefined;
   let curAltOfPrev = false;          // der Zweig beginnt als ausdrückliche Alternative zum Zug davor
   let lastPly = -Infinity;
@@ -376,7 +397,7 @@ export function branches(text: string): CommentBranch[] {
   const push = () => out.push({
     sans: cur, startPly: curStartPly, plies: curPlies, tight: curTight,
     ...(curSoft.length ? { soft: curSoft } : {}), ...(curAltOfPrev ? { altOfPrev: true } : {}),
-    ...(curThreat ? { threatSignal: true } : {}),
+    ...(curThreat ? { threatSignal: true } : {}), ...(curBlack.some(x => x) ? { black: curBlack } : {}),
   });
 
   for (const t of toks) {
@@ -402,6 +423,7 @@ export function branches(text: string): CommentBranch[] {
       curPlies = [];
       curSoft = [];
       curTight = [];
+      curBlack = [];
       curStartPly = undefined;
       curAltOfPrev = !!t.altOfPrev;
       lastPly = -Infinity;
@@ -417,6 +439,7 @@ export function branches(text: string): CommentBranch[] {
     if (!cur.length) curThreat = hasThreatSignal(text, t.start);
     cur.push(t.san);
     curPlies.push(t.ply);
+    curBlack.push(!!t.black);
     prevEnd = t.end;
   }
   if (cur.length) push();
@@ -487,9 +510,9 @@ function threatSteps(startFen: string, b: CommentBranch): { steps: VariationStep
 
 /** Spielt die SAN-Folge ab `baseFen`, bis ein Zug illegal wird; liefert die Schritte des legalen Präfix.
  *  Leer bei einer von chess.js abgelehnten `baseFen` (illegales Diagramm) — nichts ist dann klickbar. */
-function playPrefix(baseFen: string, sans: string[]): VariationStep[] {
+function playPrefix(baseFen: string, sans: string[], black?: boolean[]): VariationStep[] {
   const c = tryLoadFen(baseFen);
-  return c ? playOn(c, sans, 0) : [];
+  return c ? playOn(c, sans, 0, black) : [];
 }
 
 /**
@@ -502,8 +525,15 @@ function playPrefix(baseFen: string, sans: string[]): VariationStep[] {
  * Züge geht der nächste Zug), ist die Frage beantwortet; tut er es nicht, endet der Präfix hier und
  * der Zug bleibt Text. Ein falscher Springer auf dem Vorschau-Brett wäre schlimmer als gar keiner.</p>
  */
-function playOn(c: Chess, sans: string[], i: number): VariationStep[] {
+function playOn(c: Chess, sans: string[], i: number, black?: boolean[]): VariationStep[] {
   if (i >= sans.length) return [];
+  // „...Nf6" ohne Zugnummer, aber Weiß am Zug: Planzug von Schwarz — Weiß passt (Nullzug, siehe Datei-Kopf).
+  if (black?.[i] && c.turn() === 'w') {
+    const passed = nullMoveFen(c.fen());
+    const pc = passed ? tryLoadFen(passed) : null;
+    if (!pc) return [];
+    c = pc;
+  }
   const san = sans[i];
   const candidates = candidatesFor(c, normalizeSan(san));
 
@@ -515,7 +545,7 @@ function playOn(c: Chess, sans: string[], i: number): VariationStep[] {
     let mv;
     try { mv = next.move(cand); } catch { continue; }
     if (!mv) continue;
-    const steps = [{ san, fen: next.fen(), from: mv.from, to: mv.to }, ...playOn(next, sans, i + 1)];
+    const steps = [{ san, fen: next.fen(), from: mv.from, to: mv.to }, ...playOn(next, sans, i + 1, black)];
     if (!best || steps.length > best.length) { best = steps; tied = false; }
     else if (steps.length === best.length) tied = true;
   }
@@ -693,10 +723,30 @@ function resolveInSubline(
   return best && best.steps.length >= mainSteps.length ? best : undefined;
 }
 
+/**
+ * Zweig ohne Zugnummer an der Stellung des Kommentars (siehe Datei-Kopf, „ORT DES KOMMENTARS"): direkt, sonst nach
+ * einem Nullzug — es gilt die längere Folge, bei Gleichstand die direkte. `fen` = Stellung, aus der der erste Zug
+ * gespielt wurde (Ort für Alternativen dahinter). Ein Zug der Seite, die NICHT am Zug ist, ist ein Plan; mit
+ * Drohungs-Signalwort davor eine Drohung (`threat`). Geht nichts auf: leer — der Zweig bleibt Text.
+ */
+function resolveAtComment(commentFen: string, b: CommentBranch): { steps: VariationStep[]; fen?: string } {
+  const direct = playPrefix(commentFen, b.sans, b.black);
+  const passed = nullMoveFen(commentFen);
+  const viaNull = passed ? playPrefix(passed, b.sans, b.black) : [];
+  const useNull = viaNull.length > direct.length;
+  let steps = useNull ? viaNull : direct;
+  if (!steps.length) return { steps };
+  const commentSide = commentFen.split(' ')[1];
+  // Der erste Zug wurde von der Seite gespielt, die nach ihm NICHT am Zug ist.
+  const passedFirst = steps[0].fen.split(' ')[1] === commentSide;
+  if (passedFirst && b.threatSignal) steps = steps.map(st => ({ ...st, threat: true }));
+  return { steps, fen: useNull || passedFirst ? passed : commentFen };
+}
+
 /** Löst einen Zweig auf (siehe Datei-Kopf, „VORWÄRTS-SPRUNG"): ein aufgelöster Schritt je Zug oder null. */
 function resolveBranch(
   startFen: string, ucis: string[], b: CommentBranch, ctx?: BranchContext, priorFens: PriorFen[] = [], altBase?: string,
-  threat: { atStart?: boolean; fens?: Set<string> } = {},
+  threat: { atStart?: boolean; fens?: Set<string>; commentFen?: string } = {},
 ): { out: (VariationStep | null)[]; ctx?: BranchContext; guessed: number } {
   let steps: VariationStep[];
   let usedFen: string | undefined;
@@ -704,14 +754,18 @@ function resolveBranch(
   let unframed = false;   // Rahmen aus einer Suche ausgeschlagen: die freie Suche fand mehr
   let basePly: number | undefined;   // Ply des Zweig-Anfangs in der Zählung des Kommentars (nur `searched`)
   if (b.startPly === undefined && ctx) {
-    const alt = playPrefix(ctx.altFen, ctx.searched ? numberedPrefix(b, ctx.altPly) : b.sans);
-    const cont = ctx.contFen ? playPrefix(ctx.contFen, ctx.searched ? numberedPrefix(b, ctx.contPly) : b.sans) : [];
+    // „...X"-Planzüge nur, wenn der Ort des Kommentars bekannt ist (siehe Datei-Kopf, „ORT DES KOMMENTARS").
+    const black = threat.commentFen !== undefined ? b.black : undefined;
+    const alt = playPrefix(ctx.altFen, ctx.searched ? numberedPrefix(b, ctx.altPly) : b.sans, black);
+    const cont = ctx.contFen ? playPrefix(ctx.contFen, ctx.searched ? numberedPrefix(b, ctx.contPly) : b.sans, black) : [];
     // Gleichstand → Alternative: dafür trennt das Komma überhaupt („c5, a5, Kd4" = Aufzählung).
     [steps, usedFen, basePly] = cont.length > alt.length ? [cont, ctx.contFen, ctx.contPly] : [alt, ctx.altFen, ctx.altPly];
     if (ctx.searched) {
       const free = resolveVariation(startFen, ucis, b.sans);
       if (free.length > steps.length) { steps = free; usedFen = undefined; unframed = true; }
     }
+  } else if (b.startPly === undefined && threat.commentFen !== undefined) {
+    ({ steps, fen: usedFen } = resolveAtComment(threat.commentFen, b));
   } else {
     // Drohung vor allem anderen (siehe Datei-Kopf): Signalwort davor oder Kommentar an der Start-FEN.
     const t = b.threatSignal || threat.atStart ? threatSteps(startFen, b) : { steps: [] };
@@ -839,6 +893,8 @@ interface ResolveState {
   lastBase?: string;
   /** Kommentar steht an der Start-FEN ({@link CommentSegmentOptions}). */
   atStart?: boolean;
+  /** Stellung, an der der Kommentar steht ({@link CommentSegmentOptions}, `anchor`); `undefined` = unbekannt. */
+  commentFen?: string;
   /** Stellungen aus Drohungen (Nullzug-Stellung + Stellungen nach Drohungs-Zügen): wer dort weiterspielt, zeigt
    *  ebenfalls die Drohung. */
   threatFens: Set<string>;
@@ -847,7 +903,7 @@ interface ResolveState {
 /** Löst einen Zweig auf und schreibt Rahmen + Stellungen in `state` fort. */
 function resolveInto(startFen: string, ucis: string[], b: CommentBranch, state: ResolveState): (VariationStep | null)[] {
   const r = resolveBranch(startFen, ucis, b, state.ctx, state.prior, b.altOfPrev ? state.lastBase : undefined,
-    { atStart: state.atStart, fens: state.threatFens });
+    { atStart: state.atStart, fens: state.threatFens, commentFen: state.commentFen });
   // Auf per Suche gefundene Züge (`guessed`, erwähnte Pläne wie „with Rfe1 and Qd5") baut kein späterer
   // Zweig auf; was dahinter an seiner Zugnummer verankert wurde, zählt.
   // Zweig-Ende nur, wenn der Zweig bis zum letzten Zug aufging — sonst weiß niemand, wo er endet.
@@ -867,7 +923,8 @@ function resolveInto(startFen: string, ucis: string[], b: CommentBranch, state: 
 function sliceBranch(b: CommentBranch, from: number, to: number): CommentBranch {
   const plies = (b.plies ?? []).slice(from, to);
   return { sans: b.sans.slice(from, to), startPly: plies[0], plies, tight: b.tight?.slice(from, to).map((x, k) => k > 0 && x),
-    ...(from === 0 && b.altOfPrev ? { altOfPrev: true } : {}), ...(from === 0 && b.threatSignal ? { threatSignal: true } : {}) };
+    ...(from === 0 && b.altOfPrev ? { altOfPrev: true } : {}), ...(from === 0 && b.threatSignal ? { threatSignal: true } : {}),
+    ...(b.black ? { black: b.black.slice(from, to) } : {}) };
 }
 
 /**
@@ -893,7 +950,8 @@ function resolveWithSoftSplits(startFen: string, ucis: string[], b: CommentBranc
   const plies = b.plies ?? [];
   const out: (VariationStep | null)[] = [];
   const copy = (st: ResolveState): ResolveState =>
-    ({ ctx: st.ctx, prior: [...st.prior], lastBase: st.lastBase, atStart: st.atStart, threatFens: new Set(st.threatFens) });
+    ({ ctx: st.ctx, prior: [...st.prior], lastBase: st.lastBase, atStart: st.atStart, commentFen: st.commentFen,
+      threatFens: new Set(st.threatFens) });
   /** Aufgelöste NUMMERIERTE Züge des Abschnitts, der bei `offset` beginnt. */
   const numbered = (steps: (VariationStep | null)[], offset: number) =>
     steps.filter((x, k) => x && plies[offset + k] !== undefined).length;
@@ -925,6 +983,14 @@ function resolveWithSoftSplits(startFen: string, ucis: string[], b: CommentBranc
   return out;
 }
 
+/** Stellung nach `anchor` Halbzügen der Linie ({@link CommentSegmentOptions}); `undefined` außerhalb der Linie oder
+ *  hinter einem verdeckten Lösungszug. */
+function commentFenAt(startFen: string, ucis: string[], anchor: number | undefined): string | undefined {
+  if (anchor === undefined || anchor < 0) return undefined;
+  const fen = mainlineFens(startFen, ucis)[anchor];
+  return fen === HIDDEN_FEN ? undefined : fen;
+}
+
 /**
  * Zerlegt einen Kommentar in Segmente (Text + klickbare Züge). Jeder Zweig wird eigenständig gegen die
  * Puzzle-Hauptlinie (`startFen`/`ucis`) aufgelöst; ein Zug ist NUR klickbar, wenn er Teil des legalen
@@ -937,7 +1003,7 @@ export function buildCommentSegments(
   const perToken: (VariationStep | null)[] = [];
   const played = opts.played;
   if (played !== undefined) ucis = ucis.map((u, i) => (i < played ? u : HIDDEN_UCI));
-  const state: ResolveState = { prior: [], atStart: !!opts.atStart, threatFens: new Set() };
+  const state: ResolveState = { prior: [], atStart: !!opts.atStart, threatFens: new Set(), commentFen: commentFenAt(startFen, ucis, opts.anchor) };
   for (const b of branches(text)) perToken.push(...resolveWithSoftSplits(startFen, ucis, b, state));
 
   const segments: CommentSegment[] = [];

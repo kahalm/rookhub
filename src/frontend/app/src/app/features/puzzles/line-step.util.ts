@@ -4,6 +4,7 @@ import { replayIllegalFen } from './illegal-board.util';
 import { applyUci, tryLoadFen } from './puzzle-move.util';
 import { buildCommentSegments, CommentSegment } from './comment-variation.util';
 import { splitCourseText } from '../../shared/course-text';
+import type { MoveComments } from './book-comment.util';
 
 /**
  * Durchklick-Regeln einer Linie (Brett nach `index` Halbzügen, Kommentar-Segmente), geteilt von den
@@ -70,6 +71,29 @@ export interface CommentBlockOptions {
   /** Absatz, der an der Start-FEN steht (Einleitung vor dem ersten Lösungszug): seine Züge der nicht ziehenden Seite
    *  gelten zuerst als Drohung (`buildCommentSegments`, `atStart`). */
   startComment?: string | null;
+  /** Kommentare der Linie je Halbzug (-1 = Einleitung): daraus der ORT jedes Absatzes ({@link commentAnchor}) — Züge
+   *  ohne Zugnummer gelten dann nur an dieser Stellung (`buildCommentSegments`, `anchor`). */
+  moveComments?: MoveComments;
+}
+
+/**
+ * Ort eines angezeigten Kommentar-Absatzes in der Linie: Anzahl Halbzüge, nach denen er steht (Kommentar zum Halbzug
+ * k → k + 1, Einleitung „-1“ → 0). Gesucht über den Text, weil die Anzeige ihn auch für spätere Züge stehen lässt
+ * (`latestCommentUpTo`) und die Kurs-Durchsicht ihn in Zeilen zerlegt. Nur eindeutig: steht derselbe Text an
+ * mehreren Stellen (oder nirgends), `undefined` — dann sucht der Parser wie bisher.
+ */
+export function commentAnchor(moveComments: MoveComments, line: string): number | undefined {
+  const t = line.trim();
+  if (!moveComments || !t) return undefined;
+  let found: number | undefined;
+  for (const [key, value] of Object.entries(moveComments)) {
+    if (!value || !value.includes(t)) continue;
+    const ply = parseInt(key, 10);
+    if (Number.isNaN(ply)) continue;
+    if (found !== undefined && found !== ply + 1) return undefined;
+    found = ply + 1;
+  }
+  return found;
 }
 
 /**
@@ -85,17 +109,20 @@ export class CommentBlockCache {
   get(lineId: number, lines: string[], fen: string, ucis: () => string[], opts: CommentBlockOptions = {}): CommentSegment[][] {
     // Trenner, der in keinem Kommentar vorkommt — sonst ergäben ["ab", "c"] und ["a", "bc"] denselben Schlüssel.
     const start = opts.startComment?.trim() || null;
-    const key = lineId + '|' + (opts.played ?? '*') + '|' + (start ?? '') + '\u0002' + lines.join('\u0001');
+    // Die Einleitung ohne Eintrag in `moveComments` steht trotzdem an der Start-FEN.
+    const anchors = lines.map(line => commentAnchor(opts.moveComments, line) ?? (start !== null && line.trim() === start ? 0 : undefined));
+    const key = lineId + '|' + (opts.played ?? '*') + '|' + (start ?? '') + '|' + anchors.join(',') + '\u0002' + lines.join('\u0001');
     if (key !== this.key) {
       let moves: string[] | null = null;
       this.blocks = [];
-      for (const line of lines) {
+      lines.forEach((line, i) => {
         const atStart = start !== null && line.trim() === start;
+        const anchor = anchors[i];
         for (const piece of splitGluedHeadings(line)) {
           if (piece.heading) this.blocks.push([{ text: piece.text, heading: true }]);
-          else this.blocks.push(fen ? buildCommentSegments(piece.text, fen, moves ??= ucis(), { atStart, played: opts.played }) : [{ text: piece.text }]);
+          else this.blocks.push(fen ? buildCommentSegments(piece.text, fen, moves ??= ucis(), { atStart, played: opts.played, anchor }) : [{ text: piece.text }]);
         }
-      }
+      });
       this.key = key;
     }
     return this.blocks;

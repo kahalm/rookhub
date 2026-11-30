@@ -1,4 +1,4 @@
-import { CommentBlockCache, lineStepAt, splitGluedHeadings } from './line-step.util';
+import { CommentBlockCache, commentAnchor, lineStepAt, splitGluedHeadings } from './line-step.util';
 
 /**
  * Vektor-Spec der geteilten Durchklick-Regel (Codereview F3-014): Brett-Stand nach `index` Halbzügen
@@ -108,5 +108,33 @@ describe('CommentBlockCache', () => {
         { text: 'Abschnitt 1: Verbundene Bauern', heading: true },
         { text: 'Im Unterschied zu isolierten Bauern schützen sie sich.', heading: false },
       ]);
+  });
+});
+
+describe('commentAnchor (Ort eines Kommentar-Absatzes)', () => {
+  const mc = { '-1': 'Intro.', '1': 'After the second move.\nSecond line.', '3': 'Same.', '4': 'Same.' };
+
+  it('Halbzug k → k + 1, Einleitung → 0, Zeile eines mehrzeiligen Kommentars → dessen Ort', () => {
+    expect(commentAnchor(mc, 'Intro.')).toBe(0);
+    expect(commentAnchor(mc, 'After the second move.\nSecond line.')).toBe(2);
+    expect(commentAnchor(mc, 'Second line.')).toBe(2);
+  });
+
+  it('mehrdeutig oder unbekannt → undefined', () => {
+    expect(commentAnchor(mc, 'Same.')).toBeUndefined();
+    expect(commentAnchor(mc, 'Nowhere.')).toBeUndefined();
+    expect(commentAnchor(null, 'Intro.')).toBeUndefined();
+  });
+
+  it('der Cache löst einen Absatz an seinem Ort auf', () => {
+    const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    const text = 'Black continues with ...Nf6.';
+    const ucis = () => ['e2e4', 'e7e5', 'g1f3'];
+    // Ohne Ort: früheste Stellung, in der Sf6 geht (nach 1.e4).
+    const free = new CommentBlockCache().get(1, [text], START, ucis).flat().find(s => s.move)!;
+    expect(free.fen).toBe('rnbqkb1r/pppppppp/5n2/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 1 2');
+    // Am Endkommentar (Halbzug 2 = 2.Nf3): nach 2.Sf3.
+    const at = new CommentBlockCache().get(1, [text], START, ucis, { moveComments: { '2': text } }).flat().find(s => s.move)!;
+    expect(at.fen).toBe('rnbqkb1r/pppp1ppp/5n2/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3');
   });
 });

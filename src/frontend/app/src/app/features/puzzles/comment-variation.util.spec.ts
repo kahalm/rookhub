@@ -824,4 +824,46 @@ describe('comment-variation.util — Drohung als Nullzug + Spoilerschutz', () =>
     expect(buildCommentSegments('Then 2.Rxf8+ wins.', FEN334, LINE334, { played: 1 }).some(x => x.move)).toBeFalse();
     expect(buildCommentSegments('Then 2.Rxf8+ wins.', FEN334, LINE334, { played: 2 }).some(x => x.move)).toBeTrue();
   });
+
+  // Woodpecker, Aufgabe 236 (Prod BookPuzzles 35095, gemeldet 2026-11-30): Endkommentar hinter 4...Bc5 meint die
+  // Schlussstellung; ohne Ort spielte „Ne7“ hinter dem 2. Halbzug und „Nf6“ in der Ausgangsstellung.
+  describe('Ort des Kommentars (Aufgabe 236)', () => {
+    const FEN236 = 'r3kbnr/p1pp1p1p/1pn5/1P4pq/3PPp2/5N2/1PP2KPP/R1BQ1B1R b kq - 0 1';
+    const LINE236 = ['c6d4', 'c1f4', 'g5f4', 'f3d4', 'h5h4', 'f2g1', 'f8c5'];
+    const END = 'r3k2r/p1pp1p1p/1p6/1Pb5/3NPp1q/8/1PP3PP/R2Q1BKR';
+    const TEXT = 'Black continues with ...Ne7 or ...Nf6 and ...O-O.';
+    const board = (fen?: string) => fen!.split(' ')[0];
+
+    it('alle drei Planzüge aus der Schlussstellung; „...Ne7 or ...Nf6“ beide von dort, „...O-O“ hinter „...Nf6“', () => {
+      const moves = buildCommentSegments(TEXT, FEN236, LINE236, { anchor: 7 }).filter(x => x.move);
+      expect(moves.map(x => x.move)).toEqual(['Ne7', 'Nf6', 'O-O']);
+      expect(board(moves[0].fen)).toBe(END.replace('p1pp1p1p', 'p1ppnp1p'));
+      expect(board(moves[1].fen)).toBe(END.replace('1p6', '1p3n2'));
+      expect(board(moves[2].fen)).toBe('r4rk1/p1pp1p1p/1p3n2/1Pb5/3NPp1q/8/1PP3PP/R2Q1BKR');
+      // Weiß hat gepasst, Weiß ist wieder am Zug — ein Plan, keine Drohung.
+      expect(moves.every(x => x.fen!.split(' ')[1] === 'w' && !x.threat)).toBeTrue();
+      expect([moves[0].from, moves[0].to]).toEqual(['g8', 'e7']);
+    });
+
+    it('ein Zug, der an der Stelle des Kommentars nicht geht (auch nicht nach Nullzug), bleibt Text', () => {
+      // „...Nxd4“ ginge nur in der Ausgangsstellung (Sc6) — in der Schlussstellung hat Schwarz keinen Springer dafür.
+      const text = 'Now ...Nxd4 is no longer possible.';
+      expect(buildCommentSegments(text, FEN236, LINE236).some(x => x.move)).toBeTrue();   // ohne Ort: wie bisher gesucht
+      expect(buildCommentSegments(text, FEN236, LINE236, { anchor: 7 }).some(x => x.move)).toBeFalse();
+    });
+
+    it('numerloser Zug der ziehenden Seite direkt; mit Signalwort ist der Zug der anderen Seite eine Drohung', () => {
+      const direct = buildCommentSegments('White should play Qd2 now.', FEN236, LINE236, { anchor: 7 }).find(x => x.move)!;
+      expect([direct.from, direct.to, direct.threat]).toEqual(['d1', 'd2', undefined]);
+      const threat = buildCommentSegments('Black threatens Qf2+.', FEN236, LINE236, { anchor: 7 }).find(x => x.move)!;
+      expect([threat.from, threat.to, threat.threat]).toEqual(['h4', 'f2', true]);
+    });
+
+    it('nummerierte Züge bleiben an ihrer Zugnummer, auch mit Ort', () => {
+      const t = 'Also no help is 2.Qxd4 Bc5 -+';
+      const withAnchor = buildCommentSegments(t, FEN236, LINE236, { anchor: 2 }).filter(x => x.move);
+      expect(withAnchor.map(x => x.move)).toEqual(['2.Qxd4', 'Bc5']);
+      expect(withAnchor.map(x => x.fen)).toEqual(buildCommentSegments(t, FEN236, LINE236).filter(x => x.move).map(x => x.fen));
+    });
+  });
 });

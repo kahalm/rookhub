@@ -86,6 +86,7 @@ export class BookCommentView {
     return this.cache.get(p?.id ?? 0, this.lines, p?.fen ?? '', () => (p?.moves ?? '').split(' ').filter(m => m), {
       played: this.spoilerPlayed,
       startComment: h.startPly < 0 ? p?.comment : null,
+      moveComments: p?.moveComments,
     });
   }
 

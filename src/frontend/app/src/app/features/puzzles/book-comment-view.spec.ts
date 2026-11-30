@@ -75,4 +75,21 @@ describe('BookCommentView (Zerlegung Z18)', () => {
       expect(chips(new BookCommentView(host({ puzzle: p, startPly: -1, state: 'SOLVED' }))).map(x => x.move)).toEqual(['2.Rxf8+']);
     });
   });
+
+  // Woodpecker, Aufgabe 236 (Prod BookPuzzles 35095, gemeldet 2026-11-30): nach dem Lösen steht der Endkommentar
+  // unter der Aufgabe — seine Züge gelten in der Schlussstellung, nicht in der Ausgangsstellung.
+  it('Aufgabe 236: Endkommentar nach dem Lösen spielt aus der Schlussstellung', () => {
+    const p236 = {
+      id: 35095, fen: 'r3kbnr/p1pp1p1p/1pn5/1P4pq/3PPp2/5N2/1PP2KPP/R1BQ1B1R b kq - 0 1',
+      moves: 'c6d4 c1f4 g5f4 f3d4 h5h4 f2g1 f8c5', bookFileName: 'b', comment: '236. Steinitz - Martinez',
+      moveComments: { '-1': '236. Steinitz - Martinez', '6': 'Black continues with ...Ne7 or ...Nf6 and ...O-O.' },
+    } as any;
+    const end = 'r3k2r/p1pp1p1p/1p6/1Pb5/3NPp1q/8/1PP3PP/R2Q1BKR';
+    for (const over of [{ state: 'SOLVED', reviewMode: true, reviewIndex: 7 }, { state: 'SOLVED', reviewMode: true, reviewIndex: 7, startPly: -1 }]) {
+      const v = new BookCommentView(host({ puzzle: p236, moveComment: p236.moveComments['6'], ...over }));
+      const moves = v.blocks.flat().filter(x => x.move);
+      expect(moves.map(x => x.move)).toEqual(['Ne7', 'Nf6', 'O-O']);
+      expect(moves[0].fen!.split(' ')[0]).toBe(end.replace('p1pp1p1p', 'p1ppnp1p'));
+    }
+  });
 });

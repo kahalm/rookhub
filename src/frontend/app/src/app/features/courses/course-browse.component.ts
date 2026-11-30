@@ -552,7 +552,8 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   /** {@link commentLines} in klickbare Segmente zerlegt (Text + spielbare Zug-Chips). Gecacht je
    *  Linie + Kommentar-Inhalt — die Auflösung hängt nur von Linien-FEN/-Zügen ab, nicht vom Ply. */
   get commentBlocks(): CommentSegment[][] {
-    return this.cmtCache.get(this.selected?.id ?? 0, this.commentLines, this.selected?.fen ?? '', () => this.uciMoves);
+    return this.cmtCache.get(this.selected?.id ?? 0, this.commentLines, this.selected?.fen ?? '', () => this.uciMoves,
+      { moveComments: this.selected?.moveComments });
   }
 
   /** Spielt die angeklickte Variante bis zu diesem Zug als Brett-Vorschau (view-only). */
