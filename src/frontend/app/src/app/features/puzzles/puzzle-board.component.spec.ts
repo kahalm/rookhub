@@ -1019,6 +1019,48 @@ describe('PuzzleBoardComponent Weiterziehen per Klick (Einfachmodus)', () => {
       { orig: 'b1' as Key, dest: 'b7' as Key }, { orig: 'b7' as Key, dest: 'a7' as Key }]);
   });
 
+  /** Löser nach dem ausgeführten Vorzug Tb7-a7: Stellung übernommen, Gegner denkt wieder. */
+  const AFTER_TA7 = '8/R3N2k/8/8/8/8/8/6K1 b - - 3 2';
+  const solverThinksAgain = (fixture: ReturnType<typeof TestBed.createComponent<ChainHost>>) => {
+    fixture.componentInstance.fen.set(AFTER_TA7);
+    fixture.componentInstance.turn.set('black');
+    fixture.componentInstance.dests.set(new Map());
+    fixture.componentInstance.premovable.set(true);
+    fixture.detectChanges();
+  };
+
+  it('Klick-Kette über mehrere Vorzüge: nach dem ausgeführten Klick-Vorzug bleibt die Figur wieder im Griff', async () => {
+    // Endless-Meldung 30.11.2026 („die cascaden klicks im endless gehen nicht“): nach dem ersten Vorzug war Schluss.
+    const { fixture, ground, tap, opponentReplies, clickMove } = setup();
+    await clickMove();
+    tap('a7');
+    opponentReplies();
+    await wait(80);
+    expect(fixture.componentInstance.moves.length).toBe(2);
+    solverThinksAgain(fixture);
+    expect(ground.state.selected).toBe('a7' as Key);
+    expect(ground.state.premovable.dests).toContain('a1' as Key);
+
+    tap('a1');
+    expect(ground.state.premovable.current).toEqual(['a7' as Key, 'a1' as Key]);
+  });
+
+  it('gezogener Vorzug: nach dem Ausführen kein Griff', async () => {
+    const { fixture, ground, board, opponentReplies, clickMove } = setup();
+    await clickMove();
+    const el = board.boardEl.nativeElement;
+    const r = el.getBoundingClientRect();
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1,
+      clientX: r.left + 1.5 * r.width / 8, clientY: r.top + 1.5 * r.height / 8 }));   // b7 (Ziehgeste beginnt)
+    ground.selectSquare(null);
+    (ground as unknown as { state: { premovable: { current?: Key[] } } }).state.premovable.current = ['b7' as Key, 'a7' as Key];
+    opponentReplies();
+    await wait(80);
+    expect(fixture.componentInstance.moves.length).toBe(2);
+    solverThinksAgain(fixture);
+    expect(ground.state.selected).toBeUndefined();
+  });
+
   it('eigene Figur angeklickt: diese wird ausgewählt, kein Vorzug auf die eigene Figur', async () => {
     const { ground, tap, clickMove } = setup();
     await clickMove();
@@ -1129,6 +1171,45 @@ describe('PuzzleBoardComponent Weiterziehen per Klick (Trainingsmodus)', () => {
     replies(comp);
     jasmine.clock().tick(1);
     expect(emit).toHaveBeenCalledWith({ orig: 'b5' as Key, dest: 'c6' as Key });
+  });
+
+  const AFTER_BXC6 = 'r1bqkbnr/1ppp1ppp/p1B5/4p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4';
+  function thinksAgain(comp: PuzzleBoardComponent): void {
+    comp.actualFen = AFTER_BXC6;
+    comp.premovable = true;
+    comp.ngOnChanges({ premovable: change(false, true), actualFen: change(AFTER_A6, AFTER_BXC6) });
+  }
+
+  it('Klick-Kette über mehrere Vorzüge: nach dem ausgeführten Tipp-Vorzug bleibt die Figur wieder markiert', () => {
+    const { comp, emit, p } = board();
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('b5' as Key);
+    thinks(comp);
+    p.handleVizTap('c6' as Key);
+    replies(comp);
+    jasmine.clock().tick(1);
+    expect(emit).toHaveBeenCalledWith({ orig: 'b5' as Key, dest: 'c6' as Key });
+    thinksAgain(comp);
+    expect(p.vizFrom).toBe('c6' as Key);
+    expect(comp.vizSelectedSquare).toBe('c6' as Key);
+
+    p.handleVizTap('b7' as Key);   // nächster Vorzug derselben Figur, ohne sie neu anzutippen
+    expect(comp.vizPremove).toEqual({ orig: 'c6' as Key, dest: 'b7' as Key });
+  });
+
+  it('gezogener Vorzug: nach dem Ausführen nichts markiert', () => {
+    const { comp, emit, p } = board();
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('b5' as Key);
+    thinks(comp);
+    p.handleVizDrag('b5' as Key, 'c6' as Key);
+    expect(comp.vizPremove).toEqual({ orig: 'b5' as Key, dest: 'c6' as Key });
+    replies(comp);
+    jasmine.clock().tick(1);
+    expect(emit).toHaveBeenCalledWith({ orig: 'b5' as Key, dest: 'c6' as Key });
+    thinksAgain(comp);
+    expect(p.vizFrom).toBeUndefined();
+    expect(comp.vizSelectedSquare).toBeNull();
   });
 
   it('eigene Figur angeklickt: diese wird ausgewählt, kein Vorzug', () => {

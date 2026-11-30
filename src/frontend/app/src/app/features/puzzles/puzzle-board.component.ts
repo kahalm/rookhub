@@ -241,6 +241,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * wie ein illegaler Premove bei chessground; ein legaler, aber falscher Zug zählt wie jeder andere Fehlzug.
    */
   vizPremove: { orig: Key; dest: Key } | null = null;
+  /** Weiterziehen: der vorgemerkte Viz-Zug wurde angetippt (nicht gezogen) → nach dem Ausführen bleibt die Figur im Griff. */
+  private vizPremoveByTap = false;
   private vizPremoveTimer?: ReturnType<typeof setTimeout>;
   /** Aktuell im Viz-Modus angetapptes Feld — rendert den grünen Overlay-Ring oben drüber. */
   vizSelectedSquare: Key | null = null;
@@ -496,7 +498,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * weiß nichts vom Bauern, der durch bisherige Viz-Züge auf die 7. Reihe gekommen ist).
    */
   private commitVizMove(orig: Key, dest: Key, reselectOnIllegal: Key, byTap = false): void {
-    if (this.vizPremoveOpen) { this.queueVizPremove(orig, dest, reselectOnIllegal); return; }
+    if (this.vizPremoveOpen) { this.queueVizPremove(orig, dest, reselectOnIllegal, byTap); return; }
     const promo = this.detectVizPromotion(orig, dest);
     if (!this.isVizLegalMove(orig, dest, promo)) {
       this.vizFrom = reselectOnIllegal;
@@ -535,7 +537,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * eigenen besetzt ist (die Antwort des Gegners kann eigene Figuren nicht bewegen) — sonst wie ein illegaler Zug:
    * `reselectOnIllegal` wird ausgewählt. Ob der Zug wirklich geht, entscheidet erst die Stellung nach der Antwort.
    */
-  private queueVizPremove(orig: Key, dest: Key, reselectOnIllegal: Key): void {
+  private queueVizPremove(orig: Key, dest: Key, reselectOnIllegal: Key, byTap = false): void {
     const own = this.mover;
     if (this.actualPieceColor(orig) !== own || this.actualPieceColor(dest) === own) {
       this.vizFrom = reselectOnIllegal;
@@ -545,12 +547,14 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     this.vizFrom = undefined;
     this.clearVizSelection();
     this.vizPremove = { orig, dest };
+    this.vizPremoveByTap = byTap && this.premoveChain;
     this.cdr.markForCheck();
   }
 
   /** Vorzug verwerfen (Tipp, Rechtsklick, Escape, Ende des Lösens). */
   cancelVizPremove(): void {
     if (this.vizPremoveTimer) { clearTimeout(this.vizPremoveTimer); this.vizPremoveTimer = undefined; }
+    this.vizPremoveByTap = false;
     if (!this.vizPremove) return;
     this.vizPremove = null;
     this.cdr.markForCheck();
@@ -568,12 +572,16 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     this.vizPremoveTimer = setTimeout(() => {
       this.vizPremoveTimer = undefined;
       const p = this.vizPremove;
+      const byTap = this.vizPremoveByTap;
       this.vizPremove = null;
+      this.vizPremoveByTap = false;
       this.cdr.markForCheck();
       if (!p || this.destroyed || this.viewOnly || !this.visualization || this.premovable) return;
       const promo = this.detectVizPromotion(p.orig, p.dest);
       if (!this.isVizLegalMove(p.orig, p.dest, promo)) return;   // nach der Antwort illegal → wortlos verworfen
       if (promo) { this.showVizPromotionDialog(p.orig, p.dest); return; }
+      // Angetippter Vorzug → die Figur bleibt danach im Griff, die Klick-Kette geht weiter (wie nach einem Tipp-Zug).
+      if (byTap) this.chainPending = p.dest;
       this.moveMade.emit({ orig: p.orig, dest: p.dest });
     }, 0);
   }
@@ -991,6 +999,10 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // Execute pending premove when transitioning from THINKING to PLAYING
     if (wasPremovable && isNowInteractive && hasPremove) {
       const [orig, dest] = hasPremove;
+      // Weiterziehen: war das letzte Antippen genau dieser Vorzug (gehaltene Figur → Zielfeld), bleibt die Figur nach
+      // dem Ausführen wieder im Griff — wie nach einem Klick-Zug. Sonst endete die Klick-Kette nach dem ersten Vorzug.
+      const byClick = this.premoveChain && this.chainClick?.selected === orig && this.chainClick?.key === dest;
+      this.chainClick = undefined;
       // Cancel the premove visual, then emit the move
       this.ground.cancelPremove();
       if (this.premoveTimer) clearTimeout(this.premoveTimer);
@@ -1002,6 +1014,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
         if (this.isPromotion(orig, dest, true)) {
           this.showPromotionDialog(orig, dest);
         } else {
+          if (byClick) this.chainPending = dest;
           this.moveMade.emit({ orig, dest });
         }
       }, 50);
