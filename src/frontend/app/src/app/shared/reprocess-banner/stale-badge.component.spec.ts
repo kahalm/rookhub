@@ -1,0 +1,34 @@
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
+import { StaleBadgeComponent } from './stale-badge.component';
+
+/** Die EINE Markierung „braucht einen neuen Import" an Repertoire- und Kurs-Karten (DESIGN 8, 30.11.2026). */
+describe('StaleBadgeComponent', () => {
+  beforeEach(() => TestBed.configureTestingModule({
+    imports: [StaleBadgeComponent],
+    providers: [provideTranslateService({ fallbackLang: 'en' }), provideNoopAnimations()],
+  }));
+
+  for (const section of ['courses', 'repertoires'] as const) {
+    it(`zeigt für ${section} das (!) mit dem Erklärtext der Übersicht als Name`, () => {
+      const fixture = TestBed.createComponent(StaleBadgeComponent);
+      fixture.componentInstance.section = section;
+      fixture.detectChanges();
+      const btn = (fixture.nativeElement as HTMLElement).querySelector('button.stale-badge')!;
+      expect(btn.textContent?.trim()).toBe('error_outline');
+      expect(btn.getAttribute('aria-label')).toBe(`reprocess.itemNeedsReimport.${section}`);
+    });
+  }
+
+  it('ein Tipp schaltet den Tooltip um (am Handy gibt es kein Hovern) und läuft nicht zur Karte durch', () => {
+    const fixture = TestBed.createComponent(StaleBadgeComponent);
+    fixture.componentInstance.section = 'courses';
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const outer = jasmine.createSpy('outer');
+    host.addEventListener('click', outer);
+    (host.querySelector('button') as HTMLButtonElement).click();
+    expect(outer).not.toHaveBeenCalled();
+  });
+});

@@ -2123,11 +2123,6 @@
       "chessable": "Import z Chessable",
       "pgn": "Import PGN",
       "by": "od {{name}}"
-    },
-    "reimport": {
-      "chip": "Zastaralý import",
-      "legend": "{{count}} kurzů potřebuje nový import přes RepCheck",
-      "legendOne": "1 kurz potřebuje nový import přes RepCheck"
     }
   },
   "calc": {

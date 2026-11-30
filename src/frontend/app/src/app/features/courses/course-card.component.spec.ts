@@ -54,26 +54,13 @@ describe('CourseCardComponent Showstopper-Markierung', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('zeigt den Chip „Neu holen" nur bei einem Kurs, der sich hier nicht aktualisieren lässt', async () => {
-    expect((await render(true)).querySelector('.stale-chip')).not.toBeNull();
+  // Gleichartige Übersichten (DESIGN 8, 30.11.2026): dieselbe Markierung wie an der Repertoire-Karte (app-stale-badge).
+  it('zeigt das (!) neben dem Titel nur bei einem Kurs, der sich hier nicht aktualisieren lässt', async () => {
+    const el = await render(true);
+    expect(el.querySelector('.title-row app-stale-badge')).not.toBeNull();
+    expect(el.querySelector('[class*="stale-chip"]')).toBeNull();
     TestBed.resetTestingModule();
-    expect((await render(false)).querySelector('.stale-chip')).toBeNull();
-  });
-
-  // UI-Sweep 2026-10-11 (r2-rp-course-warn): ein Tipp klappt die Erklärung auf (am Handy gibt es keinen Tooltip).
-  it('ein Tipp auf den Chip klappt die Erklärung auf', async () => {
-    const el = await render(true);
-    expect(el.querySelector('.stale-hint')).toBeNull();
-    (el.querySelector('.stale-chip') as HTMLButtonElement).click();
-    lastFixture!.detectChanges();
-    expect(el.querySelector('.stale-hint')).not.toBeNull();
-  });
-
-  // UI-Sweep z2 (z2-rk-course-card-chip-titel): der Chip steht in der Herkunftszeile, nicht neben dem Titel.
-  it('setzt den „Neu holen"-Chip unter den Titel (Titel behält die volle Breite)', async () => {
-    const el = await render(true);
-    expect(el.querySelector('.title-row .stale-chip')).toBeNull();
-    expect(el.querySelector('.origin-line .stale-chip')).not.toBeNull();
+    expect((await render(false)).querySelector('app-stale-badge')).toBeNull();
   });
 });
 
@@ -377,7 +364,7 @@ describe('CourseCardComponent: ganze Karte klickbar', () => {
     return { fixture, card, went, title: card.querySelector<HTMLElement>('a.card-title')! };
   }
 
-  it('Fläche, Angaben und Fortschritt treffen den Titel-Link; Knöpfe, ⋮, Chip und Verknüpfung treffen sich selbst', async () => {
+  it('Fläche, Angaben und Fortschritt treffen den Titel-Link; Knöpfe, ⋮, (!) und Verknüpfung treffen sich selbst', async () => {
     const { card, title, went } = await render(false);
     expect(title.getAttribute('href')).toBe('/courses/7');
     expectWholeTileClickable(card, title);
@@ -394,9 +381,9 @@ describe('CourseCardComponent: ganze Karte klickbar', () => {
     clickCenter(random);
     clickCenter(card.querySelector('a.linked-badge')!);
     expect(went()).toEqual(['/courses/7/sequential', '/courses/7/random', '/courses/9/sequential']);
-    clickCenter(card.querySelector('.stale-chip')!);
+    clickCenter(card.querySelector('app-stale-badge button')!);
     fixture.detectChanges();
-    expect(card.querySelector('.stale-hint')).withContext('Chip klappt die Erklärung auf').not.toBeNull();
+    expect(went().length).withContext('(!) öffnet nicht die Kursseite').toBe(3);
     clickCenter(card.querySelector('.util-actions button')!);
     fixture.detectChanges();
     expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('⋮-Menü offen').toBeGreaterThan(3);

@@ -290,6 +290,16 @@ Je Bild ein Pixel-Vergleich (`pixelmatch`) mit dem vorigen Lauf derselben Art (d
 Unter 0,05 % abweichende Pixel gilt als gleich. Seiten mit Zufallsinhalt (Endlos-Puzzle, Kalender „ab heute",
 Benachrichtigungen) ändern sich auch ohne Umbau — das ist kein Fehler.
 
+## Gleichartige Seiten (`similar-pages.mjs`)
+
+Der Pixel-Vergleich sieht nur EINE Seite vorher/nachher — dass zwei gleichartige Seiten auseinanderlaufen (30.11.2026:
+Aktualisieren-Banner und Karten-Symbole von `/courses` anders als bei `/repertoires`), fällt dort nie auf.
+`similar-pages.mjs` listet deshalb Gruppen von Katalog-Ids samt Prüfpunkten (Banner, Karten-Symbole, Aktionsknöpfe,
+Kopfzeile); der Design-Check (Skill `ui-design-check`, Stufe 3b) legt je Gruppe die Aufnahmen derselben Breite, Rolle
+und Thema nebeneinander und vergleicht genau diese Punkte — in JEDEM Lauf, auch ohne Pixel-Änderung. Regel dahinter:
+`docs/DESIGN.md` 8.1 „Gleichartige Übersichten“; im Code wacht `src/frontend/app/src/app/features/overview-consistency.spec.ts`.
+`node --test similar-pages.test.mjs` prüft, dass jede Id im Katalog steht.
+
 ## Fallen
 
 - Jede Aufnahme (mit `--fast`: jede Seite) bekommt einen frischen Browser-Kontext: angemeldet = `rookhub_user` im localStorage

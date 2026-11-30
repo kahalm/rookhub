@@ -21,6 +21,7 @@ import { Repertoire } from '../../core/models';
 import { RepertoireService } from '../../core/repertoire.service';
 import { RepertoireKind, REPERTOIRE_KIND_LABELS, toRepertoireKind } from '../../core/repertoire.types';
 import { ReprocessBannerComponent } from '../../shared/reprocess-banner/reprocess-banner.component';
+import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.component';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import { saveRepertoireOffline, hasRepertoireOffline, removeRepertoireOffline, cachedRepertoires } from './repertoire-offline.util';
 import { downloadBlob } from '../../shared/download.util';
@@ -49,7 +50,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-list',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent],
+  imports: [IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent, StaleBadgeComponent],
   template: `
     <div class="repertoire-container">
       <!-- UI-Sweep 2026-10-11 (d2-rk-rep-list-lead): RepCheck-Tipp und Abschnittserklärung liegen hinter EINEM ⓘ
@@ -186,9 +187,9 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                         [matTooltip]="'repertoire.list.extensionBadge' | translate">extension</mat-icon>
             }
             @if (rep.needsReimport) {
-              <!-- Showstopper am REPERTOIRE statt als anonyme Zahl im Banner. -->
-              <mat-icon class="stale-badge" [matTooltip]="'reprocess.itemNeedsReimport.repertoires' | translate"
-                        [attr.aria-label]="'reprocess.itemNeedsReimport.repertoires' | translate">error_outline</mat-icon>
+              <!-- Showstopper am REPERTOIRE statt als anonyme Zahl im Banner — derselbe Baustein wie an der Kurs-Karte
+                   (DESIGN 8, „Gleichartige Übersichten“). -->
+              <app-stale-badge section="repertoires" />
             }
           </mat-card-title>
           <mat-card-subtitle>
@@ -329,8 +330,6 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     /* Kleiner „RepCheck ok"-Marker im Karten-Titel, in Primärfarbe. */
     .ext-badge { color: var(--mat-sys-primary); font-size: 18px; width: 18px; height: 18px; margin-left: 8px; vertical-align: middle; opacity: 0.9; }
     .shared-badge-icon { font-size: 14px; width: 14px; height: 14px; vertical-align: middle; opacity: 0.7; }
-    /* (!) am Eintrag: klein und warnfarben, aber nicht schreiend — es ist ein Hinweis, kein Fehler. */
-    .stale-badge { color: var(--rh-warn); font-size: 18px; width: 18px; height: 18px; margin-left: 8px; vertical-align: middle; cursor: help; }
   `]
 })
 export class RepertoireListComponent implements OnInit {

@@ -2123,11 +2123,6 @@
       "chessable": "Impor Chessable",
       "pgn": "Impor PGN",
       "by": "oleh {{name}}"
-    },
-    "reimport": {
-      "chip": "Impor usang",
-      "legend": "{{count}} kursus perlu diimpor ulang lewat RepCheck",
-      "legendOne": "1 kursus perlu diimpor ulang lewat RepCheck"
     }
   },
   "calc": {

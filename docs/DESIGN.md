@@ -732,6 +732,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   (Vorbild `shared/reprocess-banner/`); Offline-Banner, Impersonation-Banner (`shared/impersonation-banner/`).
   Aktualisierungs- und Angebots-Banner tönen mit `--rh-info`, `--rh-warn` nur für echte Warnungen — hell liegt
   `--rh-warn` (#bf360c) im Ton fast auf `--rh-error` und wirkt als Fehler (d3-rk-update-banner-rot-hell).
+  Läuft eine Aktualisierung, ersetzt die Laufanzeige Text UND Knopf: Kreisel statt Symbol, „Update läuft – noch N
+  von M“ (`role="status"`, Zahl sinkt, Status alle 3 s), auch nach einem Neuladen; danach Knopf zurück und Liste neu
+  (1.057.0).
 - **„Mehr“ steht im Satz:** als Textknopf am Satzende (`aria-expanded`), nicht als eigener Flex-Eintrag — sonst
   steht er am Handy allein in einer Zeile (0.751.2).
   Zugeklappter Text wird **gemessen** auf höchstens 3 Zeilen gekürzt (`shared/clamp-more/clamp-more.directive.ts`:
@@ -1087,6 +1090,15 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 ### 8.1 RookHub (`src/`)
 
+- **Gleichartige Übersichten** (`/repertoires`, `/courses`, künftig jede weitere Liste derselben Art; 1.058.0): EIN
+  Aktualisieren-Banner (`app-reprocess-banner`, ohne hineingereichten Zusatz) samt Laufanzeige, EINE Markierung
+  „braucht neuen Import“ an der Karte (`app-stale-badge`: (!) `error_outline` in `--rh-warn`, 18 px, 8 px neben dem
+  Titel, Erklärung im Tooltip, Tipp schaltet ihn um), dieselben Karten-Symbole für dieselbe Bedeutung (geteilt
+  `group`, Offline `cloud_download`/`cloud_done`, ⋮ `more_vert`) und dieselbe Ladeweise (Zwischenstand sofort,
+  still nachladen: `core/user-list-snapshot.ts`). Kein Kopieren und kein Eigenbau je Seite; abweichende Sonderfälle
+  stehen als Satz an der Karte, nicht als zweite Zeile im Banner. Wache: `features/overview-consistency.spec.ts`;
+  der Design-Check vergleicht beide Seiten nebeneinander (Skill `ui-design-check`, Prüfpunkt „Konsistenz
+  gleichartiger Seiten“).
 - Material 22 (M3, Azure), dunkel als Vorgabe, `ThemeService` (3.1). Navbar (`shell/navbar.component.ts`, Messung in `shared/navbar/nav-edge.ts`): ≤ 768 px
   Hamburger; abgemeldet ≤ 480 px nur „Anmelden“ und ☰ (0.740.0). Fußzeile (`shared/app-footer/`) bleibt auf
   kurzen Seiten unten; Links ≥ 44 px.
@@ -1747,6 +1759,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.058.0 · Kurse + Repertoire | Gleichartige Übersichten (8.1): Kursliste trägt dasselbe Aktualisieren-Banner wie die Repertoires (ohne „Neu holen“-Zeile), „braucht neuen Import“ an beiden Karten als gemeinsames (!) `app-stale-badge` neben dem Titel statt Chip „Import veraltet“; Wache `overview-consistency.spec.ts` und Prüfpunkt im Design-Check | Banner und Karten-Symbole der Kurse sahen anders aus als bei den Repertoires | Nutzerwunsch 30.11. |
+| 2026-11-30 | 1.057.0 · Kurse + Repertoire | Laufanzeige im Aktualisieren-Banner (5.11): „Update läuft – noch N von M“ statt Knopf, auch nach Neuladen | Nach „Aktualisieren“ war nicht zu sehen, ob und wie weit es läuft | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.055.0 · Zusammenfassung | Bewertung an jedem Brett: Leiste rechts (12 px, im Text 8 px), Zahl darunter, ohne Bewertung nichts; blätternde Bretter halten den Platz frei (8.1, Partie-Zusammenfassung) | Engine-Bewertung der tiefen Analyse an Seitenbrett, Textbrettern und Diagrammen | Nutzerwunsch 30.11. |
 | 2026-11-29 | 1.051.1 · Repertoire | Varianten der Linienansicht als Baum (8.1): je Variante ein Absatz, Untervarianten eingerückt mit Linie links, jeder Zug ein Textknopf mit Brett-Vorschau (und `[%cal]`-Pfeilen), Kommentare kursiv an ihrer Stelle; ersetzt die flache Zeile aus Kommentar-Chips und Klartext | Alle Varianten unter einem Zug standen in EINER Zeile, tiefe Untervarianten als Klartext ohne Klick, Kommentare mittendrin | Fehlermeldung eines Nutzers 29.11. (zwei Repertoire-PGNs) |
 | 2026-11-29 | 1.050.0 · Spielervorbereitung | Ladestand: Vorgabe alle bis zur Obergrenze; fehlen ältere Partien, Zeile mit `warning`-Symbol in `--rh-warn` (kein Kasten), derselbe Hinweis über „Trainings-Repertoire anlegen“; „Alle laden“ nur bei kleiner eingestellter Grenze (8.1) | Mit 500 jüngsten Partien fehlten Shengelias Partien vor 2016 unbemerkt — auch im Trainings-Repertoire | Nutzerwunsch 29.11. |

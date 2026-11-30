@@ -102,7 +102,9 @@ public class RepertoireReprocessSqlTests(RepertoireReprocessFixture fixture)
         Assert.Equal(1, status.FromCache);
         Assert.Equal(1, status.Refetchable);            // eigener Chessable-Weg: Vorgabe an
         Assert.Equal(0, status.NeedsReimport);
-        Assert.Contains(recorder.Commands, c => Regex.IsMatch(c, @"`PgnContent`\s+LIKE"));
+        // Der Marker kommt aus der gespeicherten Markierung (1.057.0) — kein LIKE über die Texte, der Text wird nicht übertragen.
+        Assert.Contains(recorder.Commands, c => c.Contains("`HasChessableOid`"));
+        Assert.DoesNotContain(recorder.Commands, c => c.Contains("`PgnContent`"));
         Assert.Empty(TextLoads(recorder));
     }
 

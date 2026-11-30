@@ -85,31 +85,9 @@ export interface CourseSection {
         </div>
       </div>
 
-      <!-- UI-Sweep 2026-10-11 (d2-rk-courses-zwei-banner): EIN Hinweis über der Liste — die „Neu holen"-Zahl ist der
-           zweite Satz im Aufbereitungs-Banner; fehlt das Banner, steht sie allein als Legende. -->
-      <app-reprocess-banner #rb section="courses" (done)="loadCourses()">
-        @if (reimportCount > 0) { <ng-container [ngTemplateOutlet]="reimportTpl" /> }
-      </app-reprocess-banner>
-      @if (reimportCount > 0 && !rb.visible) {
-        <div class="reimport-legend"><ng-container [ngTemplateOutlet]="reimportTpl" /></div>
-      }
-      <ng-template #reimportTpl>
-        <!-- UI-Sweep z1 (z1-rk-courses-banner-vorlauf): im Banner eine eigene Zeile, sonst klebte der zweite Hinweis am ersten Satz. -->
-        <span class="reimport-part">
-        <span class="reimport-chip">{{ 'courses.reimport.chip' | translate }}</span>
-        <!-- UI-Sweep z3 (z3-rk-courses-vorlauf): am Handy im Banner nur „Neu holen 13 ⓘ" — der Satz samt Hinweis liegt im ⓘ. -->
-        <span class="reimport-count">{{ reimportCount }}</span>
-        <app-help-hint class="reimport-info" icon="info_outline"
-          [text]="((reimportCount === 1 ? 'courses.reimport.legendOne' : 'courses.reimport.legend') | translate:{ count: reimportCount }) + '\\n\\n' + ('reprocess.itemNeedsReimport.courses' | translate)" />
-        <!-- UI-Sweep 2026-10-11 (Nachprüfung Runde 3): „Mehr" als Textknopf am Satzende statt als eigener Flex-Eintrag — am Handy brach er sonst
-             allein in eine Zeile. -->
-        <span class="reimport-text">{{ (reimportCount === 1 ? 'courses.reimport.legendOne' : 'courses.reimport.legend') | translate:{ count: reimportCount } }}
-          <button type="button" class="reimport-toggle" (click)="reimportOpen = !reimportOpen" [attr.aria-expanded]="reimportOpen">{{ (reimportOpen ? 'common.showLess' : 'common.showMore') | translate }}</button></span>
-        @if (reimportOpen) {
-          <span class="reimport-hint">{{ 'reprocess.itemNeedsReimport.courses' | translate }}</span>
-        }
-        </span>
-      </ng-template>
+      <!-- Dasselbe Banner wie die Repertoire-Übersicht, ohne Zusatz (DESIGN 8, „Gleichartige Übersichten“, 30.11.2026):
+           welcher Kurs einen neuen Import braucht, steht als (!) an seiner Karte (app-stale-badge). -->
+      <app-reprocess-banner section="courses" (done)="loadCourses()" />
 
       @if (offlineList) {
         <div class="offline-banner">
@@ -205,30 +183,6 @@ export interface CourseSection {
     .empty-state { color: color-mix(in srgb, currentColor 60%, transparent); font-style: italic; }
 
     .course-section { margin-bottom: 28px; }
-    .reimport-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin: 0 0 1rem;
-      padding: 6px 12px; border-radius: 8px; font-size: 0.88rem;
-      border: 1px solid color-mix(in srgb, var(--rh-warn) 45%, transparent); }
-    /* Im Aufbereitungs-Banner steht die Legende als zweiter Satz im Fließtext. */
-    app-reprocess-banner .reimport-part { display: block; margin-top: 4px; }
-    .reimport-part { display: contents; }
-    .reimport-count, .reimport-info { display: none; }
-    /* UI-Sweep z3 (z3-rk-courses-vorlauf): am Handy im Banner nur Chip + Zahl + ⓘ, in einer Zeile mit dem Knopf. */
-    @media (max-width: 599.98px) {
-      app-reprocess-banner .reimport-part { display: flex; align-items: center; gap: 4px; flex: 1 1 auto;
-        min-width: 0; margin: 0 0 0 32px; }
-      app-reprocess-banner .reimport-chip { margin-right: 2px; }
-      app-reprocess-banner .reimport-count { display: inline; font-weight: 500; }
-      app-reprocess-banner .reimport-info { display: inline-flex; }
-      app-reprocess-banner .reimport-text, app-reprocess-banner .reimport-hint { display: none; }
-    }
-    .reimport-chip { margin-right: 6px; }
-    .reimport-chip { border: 1px solid var(--rh-warn); color: var(--rh-warn); border-radius: 10px; padding: 0 7px; font-size: 0.72rem; white-space: nowrap; }
-    .reimport-text { flex: 1 1 220px; }
-    .reimport-toggle { font: inherit; font-weight: 500; color: var(--mat-sys-primary); background: none; border: 0;
-      padding: 6px 4px; margin: -6px 0; cursor: pointer; white-space: nowrap; text-decoration: underline;
-      text-underline-offset: 2px; }
-    .reimport-toggle:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 1px; border-radius: 4px; }
-    .reimport-hint { display: block; flex-basis: 100%; margin: 4px 0; color: color-mix(in srgb, currentColor 70%, transparent); }
     .offline-banner { display: flex; align-items: center; gap: 8px; margin: 0 0 1rem;
                       padding: 10px 12px; border-radius: 8px; font-size: 0.9rem;
                       background: color-mix(in srgb, currentColor 7%, transparent);
@@ -243,11 +197,10 @@ export interface CourseSection {
     }
     /* UI-Sweep u1 (u1-x-breite-stufe): Breitbild-Stufe ab 2400 px — Kartenraster mit 6 Spalten (DESIGN 4.1). */
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): der erste Kurs begann bei 47 % der Höhe —
-       oben 8 statt 24 px, Kopf, Import-Hinweis und Abschnittskopf mit 4–8 px statt 10–16 px Abstand. */
+       oben 8 statt 24 px, Kopf und Abschnittskopf mit 4–8 px statt 10–16 px Abstand. */
     @media (max-width: 768px) and (max-height: 720px) {
       .courses-container { margin-top: 8px; }
       .header { margin-bottom: 8px; }
-      .reimport-legend { margin-bottom: 0.5rem; }
       .section-head { margin-bottom: 6px; }
     }
     @media (min-width: 2400px) {
@@ -382,15 +335,10 @@ export class CourseListComponent implements OnInit {
       byTitle.set(key, (byTitle.get(key) ?? 0) + 1);
     }
     this.duplicateTitles = new Set([...byTitle].filter(([, n]) => n > 1).map(([k]) => k));
-    this.reimportCount = this.courses.filter(c => c.needsReimport).length;
   }
 
   /** UI-Sweep 2026-10-11: Titel, die mehrfach vorkommen (klein, getrimmt). */
   private duplicateTitles = new Set<string>();
-  /** Zahl der Kurse mit „Neu holen"-Markierung (r2-rp-course-warn). */
-  reimportCount = 0;
-  /** Erklärung zur Markierung aufgeklappt? */
-  reimportOpen = false;
 
   /** Herkunft für die Karte — nur bei gleichnamigen Kursen, sonst null (r2-rp-course-dupes). */
   originOf(c: CourseListItem): { chessable: boolean; owner: string | null } | null {
@@ -483,6 +431,10 @@ export class CourseListComponent implements OnInit {
 
   ngOnInit(): void {
     this.offlineFiles = new Set(cachedBookFileNames());
+    // Zurück aus einem Kurs: den zuletzt geladenen Stand SOFORT zeigen und still nachladen (Stale-while-revalidate,
+    // derselbe Baustein wie die Repertoire-Übersicht — UserListSnapshot).
+    const cached = this.courseService.cachedCourses();
+    if (cached) { this.courses = this.sortCourses(cached); this.rebuildSections(); }
     this.loadCourses();
   }
 
@@ -502,8 +454,10 @@ export class CourseListComponent implements OnInit {
     });
   }
 
+  /** Lädt die Kursliste. Steht schon eine Liste da (Zwischenstand oder Nachladen nach einer Aktion), bleibt sie
+   *  sichtbar, bis die frische Antwort sie ersetzt — der Ladekreis kommt nur beim allerersten Laden. */
   loadCourses(): void {
-    this.loading = true;
+    this.loading = this.courses.length === 0;
     this.loadError = false;
     this.courseService.getCourses().subscribe({
       next: courses => {

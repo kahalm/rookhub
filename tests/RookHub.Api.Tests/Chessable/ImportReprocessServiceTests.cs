@@ -672,6 +672,23 @@ public class ImportReprocessServiceTests : IDisposable
     }
 
     [Fact]
+    public void BookSource_SettingPgn_MaintainsFlags()
+    {
+        // Kursliste und Status lesen die gespeicherten Markierungen statt IS NOT NULL/LIKE über den ausgelagerten Text.
+        var src = new BookSource { SourcePgn = ModernPgn };
+        Assert.True(src.HasPgn);
+        Assert.True(src.HasChessableOid);
+        src.SourcePgn = SamplePgn;
+        Assert.True(src.HasPgn);
+        Assert.False(src.HasChessableOid);
+        src.SourcePgn = "";
+        Assert.False(src.HasPgn);
+        src.SourcePgn = null;
+        Assert.False(src.HasPgn);
+        Assert.False(src.HasChessableOid);
+    }
+
+    [Fact]
     public async Task RepertoireFile_SettingPgn_MaintainsHasChessableOid()
     {
         // Liste und Status lesen die gespeicherte Markierung statt eines LIKE über den Text — der Setter hält sie

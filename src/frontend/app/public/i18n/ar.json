@@ -2123,11 +2123,6 @@
       "chessable": "استيراد Chessable",
       "pgn": "استيراد PGN",
       "by": "بواسطة {{name}}"
-    },
-    "reimport": {
-      "chip": "استيراد قديم",
-      "legend": "{{count}} دورات تحتاج إلى استيراد جديد عبر RepCheck",
-      "legendOne": "دورة واحدة تحتاج إلى استيراد جديد عبر RepCheck"
     }
   },
   "calc": {

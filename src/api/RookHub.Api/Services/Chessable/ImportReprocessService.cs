@@ -92,13 +92,13 @@ public partial class ImportReprocessService
             .Where(b => staleIds.Contains(b.Id))
             .Select(b => new
             {
-                HasSource = b.Source.SourcePgn != null && b.Source.SourcePgn != "",
+                HasSource = b.Source.HasPgn,
                 // „Modern": Quelle enthält bereits ALLES, was die aktuelle Pipeline aus dem Quell-PGN zieht —
                 // maßgeblich der jüngste Marker [ChessableOid] (piratechess ≥ v1.0.39). Nur dann reicht ein
-                // lokaler Re-Parse (SQL-LIKE, lädt das große PGN NICHT). Eine ältere Quelle mit zwar [%alt]/
+                // lokaler Re-Parse (gespeicherte Markierung BookSource.HasChessableOid, kein Blick in den Text). Eine ältere Quelle mit zwar [%alt]/
                 // [%info], aber OHNE [ChessableOid] ist NICHT modern → braucht einen Chessable-Re-Fetch, damit
                 // die oids (Grundlage der Fortschritts-Overlays) reinkommen.
-                SourceModern = b.Source.SourcePgn != null && b.Source.SourcePgn.Contains("[ChessableOid"),
+                SourceModern = b.Source.HasChessableOid,
                 b.Tags, b.FileName, b.OwnerUserId,
                 CacheMissed = b.CacheMissAt != null && b.CacheMissAt >= b.UpdatedAt,   // Book.CacheMissAt gilt, solange nicht älter als UpdatedAt
             })
@@ -158,8 +158,8 @@ public partial class ImportReprocessService
             .Select(b => new
             {
                 b.Id, b.FileName, b.DisplayName, b.Tags, b.OwnerUserId,
-                HasSource = b.Source.SourcePgn != null && b.Source.SourcePgn != "",
-                SourceModern = b.Source.SourcePgn != null && b.Source.SourcePgn.Contains(StaleContentRule.ModernMarker),
+                HasSource = b.Source.HasPgn,
+                SourceModern = b.Source.HasChessableOid,
             })
             .ToListAsync(ct);
 

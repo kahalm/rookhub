@@ -1920,11 +1920,6 @@
       "chessable": "Chessable-import",
       "pgn": "PGN-import",
       "by": "feltöltő: {{name}}"
-    },
-    "reimport": {
-      "chip": "Elavult import",
-      "legend": "{{count}} kurzust újra kell importálni a RepCheckkel",
-      "legendOne": "1 kurzust újra kell importálni a RepCheckkel"
     }
   },
   "weekly": {

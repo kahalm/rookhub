@@ -2123,11 +2123,6 @@
       "chessable": "وارد شده از Chessable",
       "pgn": "وارد شده از PGN",
       "by": "از {{name}}"
-    },
-    "reimport": {
-      "chip": "درون‌ریزی قدیمی",
-      "legend": "{{count}} دوره نیاز به وارد کردن دوباره با RepCheck دارند",
-      "legendOne": "1 دوره نیاز به وارد کردن دوباره با RepCheck دارد"
     }
   },
   "calc": {

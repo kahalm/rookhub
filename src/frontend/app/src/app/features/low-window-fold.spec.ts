@@ -168,10 +168,10 @@ describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
     expect(b).toMatch(/\.new-card \{ ?margin: 0\.5rem 0/);
   });
 
-  it('Kurse: oben 8 statt 24 px, Kopf/Import-Hinweis/Abschnittskopf knapper', () => {
+  it('Kurse: oben 8 statt 24 px, Kopf/Abschnittskopf knapper', () => {
     const b = lowBlocks(CourseListComponent);
     expect(b).toMatch(/\.courses-container \{ ?margin-top: 8px/);
-    expect(b).toMatch(/\.reimport-legend \{ ?margin-bottom: 0\.5rem/);
+    expect(b).toMatch(/\.header \{ ?margin-bottom: 8px/);
     expect(lowAfterBase(CourseListComponent, '.section-head')).toBeTrue();
   });
 

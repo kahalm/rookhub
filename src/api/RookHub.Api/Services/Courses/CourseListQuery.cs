@@ -139,8 +139,8 @@ internal sealed class CourseListQuery
             .Select(b => new
             {
                 b.Id, b.Tags, b.FileName,
-                HasSource = b.Source.SourcePgn != null && b.Source.SourcePgn != "",
-                SourceModern = b.Source.SourcePgn != null && b.Source.SourcePgn.Contains(StaleContentRule.ModernMarker),
+                HasSource = b.Source.HasPgn,
+                SourceModern = b.Source.HasChessableOid,
                 CacheMissed = b.CacheMissAt != null && b.CacheMissAt >= b.UpdatedAt,   // Book.CacheMissAt gilt, solange nicht älter als UpdatedAt
             })
             .ToListAsync())

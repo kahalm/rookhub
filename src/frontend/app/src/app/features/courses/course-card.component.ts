@@ -14,6 +14,7 @@ import { CourseListItem, CourseChapter } from './course.service';
 import { formatScore, maxPoints } from './calc/calc-review.util';
 import { labelOr } from './course-language.util';
 import { setThemeKeys } from './course-themes.util';
+import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.component';
 
 /**
  * Praesentationale Kurs-Karte: zeigt Titel/Badges/Fortschritt/Themen-Chips/Aktions-Menue/Kapitel
@@ -29,6 +30,7 @@ import { setThemeKeys } from './course-themes.util';
   imports: [
     CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
     MatProgressBarModule, MatTooltipModule, IconLabelDirective, MatMenuModule, TranslatePipe, LoadingSpinnerComponent,
+    StaleBadgeComponent,
   ],
   template: `
       <!-- Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört dem Titel-Link (Kurs-Detailseite, wie die Kurs-Zeile der
@@ -42,29 +44,17 @@ import { setThemeKeys } from './course-themes.util';
           <a class="card-title rh-tile-target" [routerLink]="['/courses', course.bookId]" [attr.title]="course.displayName"
              [matTooltip]="'courses.detail.openTooltip' | translate" [matTooltipShowDelay]="tooltipDelay"
              matTooltipPosition="above">{{ course.displayName }}</a>
-          </div>
-          <!-- UI-Sweep 2026-10-11 (r2-rp-course-dupes): gleichnamige Kurse bekommen ihre Herkunft als Untertitel.
-               UI-Sweep z2 (z2-rk-course-card-chip-titel): der „Neu holen"-Chip steht vorn in dieser Zeile statt neben
-               dem einzeiligen Titel — der Buchtitel bekommt die volle Kartenbreite. -->
-          @if (origin || course.needsReimport) {
-            <div class="origin-line">
-              @if (course.needsReimport) {
-                <!-- Showstopper am KURS statt als anonyme Zahl im Banner: nur hier ist zu sehen, WELCHER
-                     Kurs gemeint ist (gemeldet 2026-09-20). UI-Sweep 2026-10-11 (r2-rp-course-warn): Text-Chip
-                     statt nacktem (!) — ein Tipp klappt die Erklärung auf (am Handy gibt es keinen Tooltip). -->
-                <button type="button" class="stale-chip" (click)="staleOpen = !staleOpen"
-                        [attr.aria-expanded]="staleOpen"
-                        [matTooltip]="'reprocess.itemNeedsReimport.courses' | translate">
-                  {{ 'courses.reimport.chip' | translate }} <mat-icon>info_outline</mat-icon>
-                </button>
-              }
-              @if (origin) {
-                <span>{{ (origin.chessable ? 'courses.origin.chessable' : 'courses.origin.pgn') | translate }}@if (origin.owner) { · {{ 'courses.origin.by' | translate:{ name: origin.owner } }} }</span>
-              }
-            </div>
+          @if (course.needsReimport) {
+            <!-- Showstopper am KURS statt als anonyme Zahl im Banner (gemeldet 2026-09-20) — dieselbe Markierung wie an
+                 der Repertoire-Karte (DESIGN 8, „Gleichartige Übersichten“, 30.11.2026). -->
+            <app-stale-badge section="courses" />
           }
-          @if (course.needsReimport && staleOpen) {
-            <p class="stale-hint">{{ 'reprocess.itemNeedsReimport.courses' | translate }}</p>
+          </div>
+          <!-- UI-Sweep 2026-10-11 (r2-rp-course-dupes): gleichnamige Kurse bekommen ihre Herkunft als Untertitel. -->
+          @if (origin) {
+            <div class="origin-line">
+              <span>{{ (origin.chessable ? 'courses.origin.chessable' : 'courses.origin.pgn') | translate }}@if (origin.owner) { · {{ 'courses.origin.by' | translate:{ name: origin.owner } }} }</span>
+            </div>
           }
           @if (course.isShared && course.sharedByUsername) {
             <div class="shared-badge">
@@ -326,16 +316,8 @@ import { setThemeKeys } from './course-themes.util';
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .card-title:hover { text-decoration: underline; }
-    .title-row { display: flex; align-items: flex-start; gap: 4px; }
+    .title-row { display: flex; align-items: center; gap: 0; }
     .title-row .card-title { flex: 1 1 auto; min-width: 0; }
-    /* (!) am Eintrag: klein und warnfarben, aber nicht schreiend — es ist ein Hinweis, kein Fehler. */
-    .stale-chip {
-      flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; cursor: pointer;
-      border: 1px solid var(--rh-warn); color: var(--rh-warn); background: none; border-radius: 10px;
-      padding: 0 4px 0 7px; font: inherit; font-size: 0.7rem; line-height: 18px; white-space: nowrap;
-    }
-    .stale-chip mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .stale-hint { font-size: 0.78rem; margin: 2px 0 6px; color: color-mix(in srgb, currentColor 70%, transparent); }
     .origin-line { font-size: 0.75rem; color: color-mix(in srgb, currentColor 55%, transparent); margin-bottom: 2px;
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .card-meta {
@@ -401,8 +383,6 @@ export class CourseCardComponent {
   @Input({ required: true }) course!: CourseListItem;
   /** UI-Sweep 2026-10-11 (r2-rp-course-dupes): Herkunft, nur gesetzt, wenn der Titel mehrfach vorkommt. */
   @Input() origin: { chessable: boolean; owner: string | null } | null = null;
-  /** Erklärung „Neu holen" aufgeklappt? (r2-rp-course-warn) */
-  staleOpen = false;
   /** Tooltip am Titel-Link (Hauptziel der ganz klickbaren Karte) verzögert, siehe Template. */
   readonly tooltipDelay = TILE_TOOLTIP_DELAY_MS;
 

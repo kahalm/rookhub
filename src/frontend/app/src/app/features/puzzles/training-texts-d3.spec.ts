@@ -52,12 +52,6 @@ describe('Design-Runde d3 · Training (Texte und Vorlagen)', () => {
     expect(de['solver.eval.hide']).toBe('Stellungsbewertung ausblenden');
   });
 
-  // d3-rk-kurskarte-neu-holen-chip
-  it('Kurs-Chip beschreibt einen Zustand, keine Aktion', async () => {
-    expect((await lang('de'))['courses.reimport.chip']).toBe('Import veraltet');
-    expect((await lang('en'))['courses.reimport.chip']).toBe('Import outdated');
-  });
-
   // d3-rk-endless-doppelte-kennzahlen
   it('Endlos: Statistik-Karte ohne zweites Rating/Level/Herzen, Zeit heißt „Sitzung“', async () => {
     const html = await source('src/app/features/puzzles/endless-puzzle.component.html');

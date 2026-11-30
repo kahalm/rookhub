@@ -2123,11 +2123,6 @@
       "chessable": "Chessable 导入",
       "pgn": "PGN 导入",
       "by": "来自 {{name}}"
-    },
-    "reimport": {
-      "chip": "导入已过时",
-      "legend": "{{count}} 门课程需要通过 RepCheck 重新导入",
-      "legendOne": "1 门课程需要通过 RepCheck 重新导入"
     }
   },
   "calc": {

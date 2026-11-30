@@ -2123,11 +2123,6 @@
       "chessable": "Chessableから取り込み",
       "pgn": "PGN取り込み",
       "by": "{{name}}"
-    },
-    "reimport": {
-      "chip": "古いインポート",
-      "legend": "{{count}}件のコースはRepCheckで再取り込みが必要です",
-      "legendOne": "1件のコースはRepCheckで再取り込みが必要です"
     }
   },
   "calc": {

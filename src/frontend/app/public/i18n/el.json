@@ -2123,11 +2123,6 @@
       "chessable": "Εισαγωγή Chessable",
       "pgn": "Εισαγωγή PGN",
       "by": "από {{name}}"
-    },
-    "reimport": {
-      "chip": "Παλιά εισαγωγή",
-      "legend": "{{count}} μαθήματα χρειάζονται νέα εισαγωγή μέσω RepCheck",
-      "legendOne": "1 μάθημα χρειάζεται νέα εισαγωγή μέσω RepCheck"
     }
   },
   "calc": {

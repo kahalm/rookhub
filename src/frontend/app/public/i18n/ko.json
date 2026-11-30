@@ -2123,11 +2123,6 @@
       "chessable": "Chessable 가져오기",
       "pgn": "PGN 가져오기",
       "by": "{{name}}"
-    },
-    "reimport": {
-      "chip": "오래된 가져오기",
-      "legend": "{{count}}개 코스를 RepCheck로 다시 가져와야 합니다",
-      "legendOne": "1개 코스를 RepCheck로 다시 가져와야 합니다"
     }
   },
   "calc": {

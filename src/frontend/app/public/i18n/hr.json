@@ -2217,11 +2217,6 @@
       "chessable": "Chessable uvoz",
       "pgn": "PGN uvoz",
       "by": "korisnik {{name}}"
-    },
-    "reimport": {
-      "chip": "Uvoz zastario",
-      "legend": "{{count}} tečajeva treba ponovno uvesti putem RepChecka",
-      "legendOne": "1 tečaj treba ponovno uvesti putem RepChecka"
     }
   },
   "calc": {

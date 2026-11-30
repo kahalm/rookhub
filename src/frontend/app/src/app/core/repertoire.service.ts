@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { Repertoire } from './models';
 import { SessionStore } from './session-store';
+import { UserListSnapshot } from './user-list-snapshot';
 
 /**
  * Kapselt die Repertoire-CRUD-HTTP-Calls (`/api/repertoires`), damit die Komponenten nicht direkt
@@ -282,19 +283,14 @@ export interface OwnSharedLine {
 @Injectable({ providedIn: 'root' })
 export class RepertoireService {
   private readonly apiUrl = '/api/repertoires';
-  private readonly session = inject(SessionStore);
-  /** Zuletzt geladene Übersicht samt Nutzer — nur im Speicher. Zurück aus einem Repertoire zeigt die Liste damit
-   *  SOFORT den letzten Stand und lädt im Hintergrund nach (Stale-while-revalidate), statt mit Ladekreis auf
-   *  `/api/repertoires` zu warten (gemeldet 30.11.2026: bis 4,5 s). Je Nutzer: nach einem Konto-Wechsel
-   *  (Impersonation) erscheint nie die fremde Liste. */
-  private listSnapshot: { userId: number; items: Repertoire[] } | null = null;
+  /** Zuletzt geladene Übersicht je Nutzer (Stale-while-revalidate beim Zurück, siehe {@link UserListSnapshot}). */
+  private readonly listSnapshot = new UserListSnapshot<Repertoire>(inject(SessionStore));
 
   constructor(private http: HttpClient) {}
 
   /** Zuletzt geladene Übersicht des angemeldeten Nutzers, sonst null (erstes Öffnen, anderer Nutzer). */
   cachedList(): Repertoire[] | null {
-    const uid = this.session.value?.userId;
-    return uid != null && this.listSnapshot?.userId === uid ? this.listSnapshot.items : null;
+    return this.listSnapshot.get();
   }
 
   /** Teilt ein eigenes Repertoire mit ausgewählten (befreundeten) Nutzern. */
@@ -333,10 +329,8 @@ export class RepertoireService {
   }
 
   list(): Observable<Repertoire[]> {
-    const uid = this.session.value?.userId;
-    return this.http.get<Repertoire[]>(this.apiUrl).pipe(
-      tap(items => { this.listSnapshot = uid != null ? { userId: uid, items } : null; }),
-    );
+    const uid = this.listSnapshot.currentUserId();
+    return this.http.get<Repertoire[]>(this.apiUrl).pipe(tap(items => this.listSnapshot.set(uid, items)));
   }
 
   create(dto: unknown): Observable<unknown> {

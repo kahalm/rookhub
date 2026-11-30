@@ -1,11 +1,14 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, Subject } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { BookPuzzleDto } from '../puzzles/puzzle.service';
 import {
   CourseChapter, CourseDetail, CourseLineEbookRef, CourseLineStatus, CourseListItem, CourseMode, CourseNextPuzzle, CourseProgress,
 } from './course.types';
 import { langParams } from '../../shared/lang-params';
+import { SessionStore } from '../../core/session-store';
+import { UserListSnapshot } from '../../core/user-list-snapshot';
 
 /** Kurse lesen und lösen: Liste, Detail, Kapitel, nächste Linie, Ergebnisse, Fortschritt, Merkzeichen, Downloads. */
 @Injectable({ providedIn: 'root' })
@@ -18,8 +21,17 @@ export class CourseApi {
   readonly accessChanged$ = this.accessChanged.asObservable();
   notifyAccessChanged(): void { this.accessChanged.next(); }
 
+  /** Zuletzt geladene Kursliste je Nutzer (Stale-while-revalidate beim Zurück, siehe {@link UserListSnapshot}). */
+  private readonly listSnapshot = new UserListSnapshot<CourseListItem>(inject(SessionStore));
+
   getCourses(): Observable<CourseListItem[]> {
-    return this.http.get<CourseListItem[]>('/api/courses');
+    const uid = this.listSnapshot.currentUserId();
+    return this.http.get<CourseListItem[]>('/api/courses').pipe(tap(items => this.listSnapshot.set(uid, items)));
+  }
+
+  /** Zuletzt geladene Kursliste des angemeldeten Nutzers, sonst null (erstes Öffnen, anderer Nutzer). */
+  cachedCourses(): CourseListItem[] | null {
+    return this.listSnapshot.get();
   }
 
   /** Hat der eingeloggte User Zugriff auf mindestens einen Kurs? (Menü-Sichtbarkeit) */

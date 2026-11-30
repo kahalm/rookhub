@@ -2123,11 +2123,6 @@
       "chessable": "Chessable आयात",
       "pgn": "PGN आयात",
       "by": "{{name}} द्वारा"
-    },
-    "reimport": {
-      "chip": "पुराना आयात",
-      "legend": "{{count}} कोर्स को RepCheck से फिर से आयात करना होगा",
-      "legendOne": "1 कोर्स को RepCheck से फिर से आयात करना होगा"
     }
   },
   "calc": {

@@ -2123,11 +2123,6 @@
       "chessable": "Nhập từ Chessable",
       "pgn": "Nhập PGN",
       "by": "bởi {{name}}"
-    },
-    "reimport": {
-      "chip": "Bản nhập cũ",
-      "legend": "{{count}} khóa học cần nhập lại qua RepCheck",
-      "legendOne": "1 khóa học cần nhập lại qua RepCheck"
     }
   },
   "calc": {

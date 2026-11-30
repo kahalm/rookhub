@@ -54,6 +54,10 @@ internal sealed class BookSourceConfiguration : IEntityTypeConfiguration<BookSou
     public void Configure(EntityTypeBuilder<BookSource> e)
     {
         e.ToTable("Books");
+        // Gespeicherte Markierungen des Quelltexts (Pflege im Setter von SourcePgn) — Kursliste und Status fragen sie
+        // statt eines LIKE/IS NOT NULL über die ausgelagerten Texte. Präfix „Source", weil die Spalten in Books stehen.
+        e.Property(s => s.HasPgn).HasColumnName("SourceHasPgn");
+        e.Property(s => s.HasChessableOid).HasColumnName("SourceHasChessableOid");
     }
 }
 

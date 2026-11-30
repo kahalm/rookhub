@@ -26,6 +26,7 @@ export class CourseService {
   // ---- CourseApi ----
   notifyAccessChanged(...a: Parameters<CourseApi['notifyAccessChanged']>): ReturnType<CourseApi['notifyAccessChanged']> { return this.course.notifyAccessChanged(...a); }
   getCourses(...a: Parameters<CourseApi['getCourses']>): ReturnType<CourseApi['getCourses']> { return this.course.getCourses(...a); }
+  cachedCourses(...a: Parameters<CourseApi['cachedCourses']>): ReturnType<CourseApi['cachedCourses']> { return this.course.cachedCourses(...a); }
   checkAccess(...a: Parameters<CourseApi['checkAccess']>): ReturnType<CourseApi['checkAccess']> { return this.course.checkAccess(...a); }
   getDetail(...a: Parameters<CourseApi['getDetail']>): ReturnType<CourseApi['getDetail']> { return this.course.getDetail(...a); }
   getChapters(...a: Parameters<CourseApi['getChapters']>): ReturnType<CourseApi['getChapters']> { return this.course.getChapters(...a); }

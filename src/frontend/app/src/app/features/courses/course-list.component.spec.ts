@@ -29,7 +29,7 @@ describe('CourseListComponent sorting', () => {
   }
 
   function buildWith(items: CourseListItem[]): CourseListComponent {
-    const courseService = { getCourses: () => of(items) } as any;
+    const courseService = { cachedCourses: () => null, getCourses: () => of(items) } as any;
     const comp = new CourseListComponent(courseService, {} as any, {} as any, {} as any, { isAdmin: false } as any, {} as any, courseLang(), {} as any);
     comp.loadCourses();
     return comp;
@@ -77,7 +77,7 @@ describe('CourseListComponent sorting', () => {
     }
 
     it('zeigt nur begonnene, unfertige Kurse (≥1 gelöst, < gesamt)', () => {
-      const courseService = { getCourses: () => of([
+      const courseService = { cachedCourses: () => null, getCourses: () => of([
         item2({ bookId: 1, solvedCount: 3, lastActivityAt: '2026-06-01T10:00:00Z' }),  // in Arbeit
         item2({ bookId: 2, solvedCount: 0, lastActivityAt: null }),                    // nie begonnen
         item2({ bookId: 3, solvedCount: 10, lastActivityAt: '2026-06-02T10:00:00Z' }), // fertig
@@ -88,7 +88,7 @@ describe('CourseListComponent sorting', () => {
     });
 
     it('zeigt angepinnte Kurse ganz oben in „In Arbeit" — auch wenn noch nichts gelöst wurde', () => {
-      const courseService = { getCourses: () => of([
+      const courseService = { cachedCourses: () => null, getCourses: () => of([
         item2({ bookId: 1, solvedCount: 3 }),                        // in Arbeit, nicht gepinnt
         item2({ bookId: 2, solvedCount: 0, isPinned: true }),         // gepinnt, noch nicht angefangen
         item2({ bookId: 3, solvedCount: 5, isPinned: true }),         // gepinnt + in Arbeit
@@ -103,7 +103,7 @@ describe('CourseListComponent sorting', () => {
 
     // UI-Sweep 2026-10-11 (r2-rp-course-dupes)
     it('ein Kurs „In Arbeit" steht nicht noch einmal in seiner normalen Sektion', () => {
-      const courseService = { getCourses: () => of([
+      const courseService = { cachedCourses: () => null, getCourses: () => of([
         item2({ bookId: 1, solvedCount: 3 }),                  // in Arbeit, öffentlich
         item2({ bookId: 2, solvedCount: 0 }),                  // öffentlich
         item2({ bookId: 3, solvedCount: 2, isOwned: true }),   // in Arbeit, eigen
@@ -116,7 +116,7 @@ describe('CourseListComponent sorting', () => {
     });
 
     it('gleichnamige Kurse bekommen eine Herkunft, eindeutige nicht; zählt „Neu holen"', () => {
-      const courseService = { getCourses: () => of([
+      const courseService = { cachedCourses: () => null, getCourses: () => of([
         item2({ bookId: 1, displayName: 'Basic Endgames', isChessableImport: true, needsReimport: true }),
         item2({ bookId: 2, displayName: 'basic endgames ', ownerUsername: 'admin' }),
         item2({ bookId: 3, displayName: 'Unique' }),
@@ -128,11 +128,10 @@ describe('CourseListComponent sorting', () => {
       expect(comp.originOf(b)).toEqual({ chessable: false, owner: 'admin' });
       expect(comp.originOf(a)).toBe(comp.originOf(a));   // stabiles Objekt für die Karte
       expect(comp.originOf(c)).toBeNull();
-      expect(comp.reimportCount).toBe(1);
     });
 
     it('verschwindet nach Reset (solvedCount=0, lastActivityAt bleibt gesetzt)', () => {
-      const courseService = { getCourses: () => of([
+      const courseService = { cachedCourses: () => null, getCourses: () => of([
         item2({ bookId: 1, solvedCount: 3, lastActivityAt: '2026-06-01T10:00:00Z' }),
       ]) } as any;
       const comp = new CourseListComponent(courseService, {} as any, {} as any, {} as any, { isAdmin: false } as any, {} as any, courseLang(), {} as any);
@@ -148,7 +147,7 @@ describe('CourseListComponent sorting', () => {
     });
 
     it('canManageThemes: Admin für alle, sonst nur Besitzer', () => {
-      const cs = { getCourses: () => of([]) } as any;
+      const cs = { cachedCourses: () => null, getCourses: () => of([]) } as any;
       const admin = new CourseListComponent(cs, {} as any, {} as any, {} as any, { isAdmin: true } as any, {} as any, courseLang(), {} as any);
       const user = new CourseListComponent(cs, {} as any, {} as any, {} as any, { isAdmin: false } as any, {} as any, courseLang(), {} as any);
       expect(admin.canManageThemes({ isOwned: false } as any)).toBeTrue();
@@ -157,7 +156,7 @@ describe('CourseListComponent sorting', () => {
     });
 
     it('filtert Kurse nach Suchtext (Titel, case-insensitive) über alle Sektionen', () => {
-      const courseService = { getCourses: () => of([
+      const courseService = { cachedCourses: () => null, getCourses: () => of([
         item2({ bookId: 1, displayName: 'Sicilian Defense', isOwned: true }),
         item2({ bookId: 2, displayName: 'French Defense', isOwned: true }),
       ]) } as any;
@@ -187,6 +186,7 @@ describe('CourseListComponent sorting', () => {
       const created = item3({ bookId: 42, displayName: 'My Course', isOwned: true });
       const notify = jasmine.createSpy('notifyAccessChanged');
       const courseService = {
+        cachedCourses: () => null,
         getCourses: () => of([]),
         createCourse: jasmine.createSpy('createCourse').and.returnValue(of(created)),
         notifyAccessChanged: notify,
@@ -208,6 +208,7 @@ describe('CourseListComponent sorting', () => {
       const created = item3({ bookId: 7, displayName: 'Leer', isOwned: true, puzzleCount: 0 });
       const nav = jasmine.createSpy('navigate');
       const courseService = {
+        cachedCourses: () => null,
         getCourses: () => of([]),
         createCourse: jasmine.createSpy('createCourse').and.returnValue(of(created)),
         notifyAccessChanged: () => {},
@@ -223,6 +224,7 @@ describe('CourseListComponent sorting', () => {
     it('öffnet den Dialog und legt bei Bestätigung an', () => {
       const created = item3({ bookId: 99, displayName: 'From Dialog', isOwned: true });
       const courseService = {
+        cachedCourses: () => null,
         getCourses: () => of([]),
         createCourse: jasmine.createSpy('createCourse').and.returnValue(of(created)),
         notifyAccessChanged: () => {},
@@ -241,6 +243,7 @@ describe('CourseListComponent sorting', () => {
 
     it('ignoriert einen abgebrochenen Dialog', () => {
       const courseService = {
+        cachedCourses: () => null,
         getCourses: () => of([]),
         createCourse: jasmine.createSpy('createCourse'),
         notifyAccessChanged: () => {},
@@ -258,6 +261,7 @@ describe('CourseListComponent sorting', () => {
       const confirm = { ask: () => of(true) } as any;
       const notify = jasmine.createSpy('notifyAccessChanged');
       const courseService = {
+        cachedCourses: () => null,
         getCourses: () => of([ item3({ bookId: 7, isOwned: true }) ]),
         deleteCourse: jasmine.createSpy('deleteCourse').and.returnValue(of(void 0)),
         notifyAccessChanged: notify,
@@ -274,6 +278,7 @@ describe('CourseListComponent sorting', () => {
     it('löscht nichts, wenn die Rückfrage abgelehnt wird', () => {
       const confirm = { ask: () => of(false) } as any;
       const courseService = {
+        cachedCourses: () => null,
         getCourses: () => of([ item3({ bookId: 7, isOwned: true }) ]),
         deleteCourse: jasmine.createSpy('deleteCourse'),
         notifyAccessChanged: () => {},
@@ -292,6 +297,7 @@ describe('CourseListComponent sorting', () => {
         const ask = jasmine.createSpy('ask').and.returnValue(of(answer));
         const shown: string[] = [];
         const courseService = {
+          cachedCourses: () => null,
           getCourses: () => of([ item3({ bookId: 7, displayName: 'Mein Kurs', isOwned }) ]),
           convertToRepertoire: jasmine.createSpy('convertToRepertoire').and.returnValue(of({ id: 3, name: 'Mein Kurs' })),
           notifyAccessChanged: () => {},
@@ -354,7 +360,7 @@ describe('CourseListComponent offline fallback', () => {
     ];
     // Nur a.pgn ist als Buch offline gespeichert.
     saveBookOffline('a.pgn', [], 1);
-    const svc: any = { getCourses: jasmine.createSpy().and.returnValues(of(items), throwError(() => new Error('offline'))) };
+    const svc: any = { cachedCourses: () => null, getCourses: jasmine.createSpy().and.returnValues(of(items), throwError(() => new Error('offline'))) };
     const comp = new CourseListComponent(svc, {} as any, {} as any, {} as any, { isAdmin: false } as any, {} as any, courseLang(), {} as any);
     comp.ngOnInit();                          // Erfolg → Snapshot gecacht
     expect(comp.offlineList).toBeFalse();
@@ -367,7 +373,7 @@ describe('CourseListComponent offline fallback', () => {
   // der Stelle des Leerhinweises), nicht „keine Kurse" mit einer flüchtigen Snackbar.
   it('marks a load error when nothing is downloaded, and clears it on the next successful load', () => {
     const info = jasmine.createSpy('info');
-    const svc: any = { getCourses: jasmine.createSpy().and.returnValues(throwError(() => new Error('offline')), of([])) };
+    const svc: any = { cachedCourses: () => null, getCourses: jasmine.createSpy().and.returnValues(throwError(() => new Error('offline')), of([])) };
     const comp = new CourseListComponent(svc, { info } as any, { instant: (k: string) => k } as any, {} as any, { isAdmin: false } as any, {} as any, courseLang(), {} as any);
     comp.ngOnInit();
     expect(comp.offlineList).toBeFalse();
@@ -436,7 +442,7 @@ describe('CourseListComponent Sektion „Eigene Kurse"', () => {
         provideRouter([]),
         provideNoopAnimations(),
         provideTranslateService({ fallbackLang: 'en' }),
-        { provide: CourseService, useValue: { getCourses: () => of([own()]) } },
+        { provide: CourseService, useValue: { cachedCourses: () => null, getCourses: () => of([own()]) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(CourseListComponent);
@@ -466,7 +472,7 @@ describe('CourseListComponent Sektion „Eigene Kurse"', () => {
         provideRouter([]),
         provideNoopAnimations(),
         provideTranslateService({ fallbackLang: 'en' }),
-        { provide: CourseService, useValue: { getCourses: () => of(list) } },
+        { provide: CourseService, useValue: { cachedCourses: () => null, getCourses: () => of(list) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(CourseListComponent);
@@ -489,7 +495,7 @@ describe('CourseListComponent Sektion „Eigene Kurse"', () => {
         provideRouter([]),
         provideNoopAnimations(),
         provideTranslateService({ fallbackLang: 'en' }),
-        { provide: CourseService, useValue: { getCourses: () => of([own({ isOwned: false, puzzleCount: 5 })]) } },
+        { provide: CourseService, useValue: { cachedCourses: () => null, getCourses: () => of([own({ isOwned: false, puzzleCount: 5 })]) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(CourseListComponent);
@@ -518,39 +524,10 @@ describe('CourseListComponent Sektion „Eigene Kurse"', () => {
 });
 
 /** UI-Sweep 2026-10-11 (Nachprüfung Runde 3): „Mehr" stand am Handy allein in einer Zeile — jetzt ein Textknopf am Ende des Hinweissatzes. */
-describe('CourseListComponent Neu-holen-Hinweis', () => {
-  it('trägt den Mehr/Weniger-Knopf im Satz und klappt die Erklärung auf', async () => {
-    const item: CourseListItem = {
-      bookId: 7, fileName: 'x.pgn', displayName: 'X', difficulty: null, rating: null, tags: null, description: null,
-      puzzleCount: 1, solvedCount: 0, progressPercent: 0, lastMode: null, lastActivityAt: null, isOwned: true,
-      isPinned: false, needsReimport: true,
-    } as CourseListItem;
-    await TestBed.configureTestingModule({
-      imports: [CourseListComponent],
-      providers: [
-        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
-        provideTranslateService({ fallbackLang: 'en' }),
-        { provide: CourseService, useValue: { getCourses: () => of([item]) } },
-      ],
-    }).compileComponents();
-    const fixture = TestBed.createComponent(CourseListComponent);
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    const toggle = el.querySelector('.reimport-text > button.reimport-toggle') as HTMLButtonElement | null;
-    expect(toggle).withContext('Knopf steht im Satz').not.toBeNull();
-    expect(getComputedStyle(toggle!).whiteSpace).toBe('nowrap');
-    expect(toggle!.getAttribute('aria-expanded')).toBe('false');
-    expect(el.querySelector('.reimport-hint')).toBeNull();
-    toggle!.click();
-    fixture.detectChanges();
-    expect(toggle!.getAttribute('aria-expanded')).toBe('true');
-    expect(el.querySelector('.reimport-hint')).not.toBeNull();
-  });
-});
-
-/** UI-Sweep 2026-10-11 (d2-rk-courses-zwei-banner): höchstens EIN Hinweis über der Liste. */
-describe('CourseListComponent ein Banner', () => {
-  async function setup() {
+/** Gleichartige Übersichten (DESIGN 8, 30.11.2026): die Kursliste trägt dasselbe Banner wie die Repertoire-Übersicht,
+ *  OHNE eingereichten Zusatz — welcher Kurs neu importiert werden muss, steht als (!) an seiner Karte. */
+describe('CourseListComponent ein Banner wie bei den Repertoires', () => {
+  it('zeigt nur das Aktualisieren-Banner, keine Neu-holen-Legende (auch ohne Banner nicht)', async () => {
     const item = {
       bookId: 7, fileName: 'x.pgn', displayName: 'X', difficulty: null, rating: null, tags: null, description: null,
       puzzleCount: 1, solvedCount: 0, progressPercent: 0, lastMode: null, lastActivityAt: null, isOwned: true,
@@ -561,47 +538,19 @@ describe('CourseListComponent ein Banner', () => {
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
         provideTranslateService({ fallbackLang: 'en' }),
-        { provide: CourseService, useValue: { getCourses: () => of([item]) } },
+        { provide: CourseService, useValue: { cachedCourses: () => null, getCourses: () => of([item]) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(CourseListComponent);
     fixture.detectChanges();
-    return { fixture, http: TestBed.inject(HttpTestingController) };
-  }
-
-  it('mit Aufbereitungs-Banner steht die Neu-holen-Zahl als zweiter Satz darin, keine eigene Legende', async () => {
-    const { fixture, http } = await setup();
-    http.expectOne('/api/courses/reprocess/status').flush({
+    TestBed.inject(HttpTestingController).expectOne('/api/courses/reprocess/status').flush({
       currentVersion: 2, total: 5, stale: 4, reprocessableLocally: 4, refetchable: 0, needsReimport: 1 });
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.reprocess-banner .reimport-chip')).not.toBeNull();
-    expect(el.querySelector('.reimport-legend')).toBeNull();
-  });
-
-  // UI-Sweep z3 (z3-rk-courses-vorlauf): am Handy im Banner nur „Neu holen 13 ⓘ" — Satz und Hinweis im ⓘ.
-  it('reicht Zahl und ⓘ für die kurze Handy-Zeile mit; Satz nur breit sichtbar', async () => {
-    const { fixture, http } = await setup();
-    http.expectOne('/api/courses/reprocess/status').flush({
-      currentVersion: 2, total: 5, stale: 4, reprocessableLocally: 4, refetchable: 0, needsReimport: 1 });
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.reprocess-banner .reimport-count')?.textContent?.trim()).toBe('1');
-    expect(el.querySelector('.reprocess-banner app-help-hint.reimport-info')).not.toBeNull();
-    const css = ((CourseListComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n').replace(/\s+/g, ' ');
-    const phone = css.slice(css.lastIndexOf('@media (max-width: 599.98px)'));
-    expect(phone).toMatch(/\.reimport-text[^{]*\{ ?display: none/);
-    expect(phone).toMatch(/\.reimport-count[^{]*\{ ?display: inline/);
-  });
-
-  it('ohne Aufbereitungs-Banner bleibt die Legende allein', async () => {
-    const { fixture, http } = await setup();
-    http.expectOne('/api/courses/reprocess/status').flush({
-      currentVersion: 2, total: 5, stale: 0, reprocessableLocally: 0, refetchable: 0, needsReimport: 1 });
-    fixture.detectChanges();
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.reprocess-banner')).toBeNull();
-    expect(el.querySelector('.reimport-legend .reimport-chip')).not.toBeNull();
+    expect(el.querySelector('.reprocess-banner')).not.toBeNull();
+    expect(el.querySelector('.reprocess-banner .rb-text')!.children.length).withContext('nichts hineingereicht').toBe(1);
+    expect(el.querySelector('[class*="reimport"]')).toBeNull();
+    expect(el.querySelector('app-course-card app-stale-badge')).withContext('(!) an der Karte').not.toBeNull();
   });
 });
 
@@ -618,7 +567,7 @@ describe('CourseListComponent Vorlauf', () => {
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
         provideTranslateService({ fallbackLang: 'en' }),
-        { provide: CourseService, useValue: { getCourses: () => of([item]) } },
+        { provide: CourseService, useValue: { cachedCourses: () => null, getCourses: () => of([item]) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(CourseListComponent);
@@ -626,17 +575,6 @@ describe('CourseListComponent Vorlauf', () => {
     fixture.detectChanges();
     return { fixture, http: TestBed.inject(HttpTestingController) };
   }
-
-  it('setzt den Neu-holen-Hinweis im Banner in eine eigene Zeile', async () => {
-    const { fixture, http } = await setup();
-    http.expectOne('/api/courses/reprocess/status').flush({
-      currentVersion: 2, total: 5, stale: 4, reprocessableLocally: 4, refetchable: 0, needsReimport: 1 });
-    fixture.detectChanges();
-    const part = fixture.nativeElement.querySelector('.reprocess-banner .reimport-part') as HTMLElement;
-    expect(part).not.toBeNull();
-    expect(getComputedStyle(part).display).toBe('block');
-    fixture.nativeElement.remove();
-  });
 
   it('legt die Abschnitts-Unterzeile ins ⓘ des Abschnittskopfs', async () => {
     const { fixture } = await setup();

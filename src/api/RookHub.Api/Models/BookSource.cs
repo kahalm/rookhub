@@ -45,7 +45,31 @@ public class BookSource
     /// nachträglich Pro-Zug-Kommentare zu extrahieren. <c>null</c> bei Altbestand (vor
     /// Pipeline-Version 1), bei reinen JSON-Bulk-Importen (kein PGN) und bei von Hand angelegten Kursen.
     /// </summary>
-    public string? SourcePgn { get; set; }
+    public string? SourcePgn
+    {
+        get => _sourcePgn;
+        set
+        {
+            _sourcePgn = value;
+            HasPgn = !string.IsNullOrEmpty(value);
+            HasChessableOid = value != null && value.Contains(RepertoireFile.ChessableOidMarker, StringComparison.Ordinal);
+        }
+    }
+    private string? _sourcePgn;
+
+    /// <summary>
+    /// Ist <see cref="SourcePgn"/> gefüllt (nicht null, nicht leer)? Spalte <c>SourceHasPgn</c>. Wie
+    /// <see cref="HasChessableOid"/> gespeichert statt in SQL gefragt: Kursliste und Aktualisieren-Status brauchen
+    /// beides für jedes VERALTETE Buch — nach einer neuen Pipeline-Version sind das alle (Prod 2026-10-06: 390 Bücher,
+    /// 190 MB Quelltext; schon <c>IS NOT NULL</c> holte die ausgelagerten Texte, 1,1 s). Gepflegt im Setter von
+    /// <see cref="SourcePgn"/> (EF lädt per Feld <c>_sourcePgn</c>, beim Laden läuft keine Suche); den Altbestand füllt
+    /// die Migration <c>BookSourceFlags</c>.
+    /// </summary>
+    public bool HasPgn { get; set; }
+
+    /// <summary>Trägt <see cref="SourcePgn"/> den Marker <c>[ChessableOid</c> (moderne Chessable-Quelle)? Spalte
+    /// <c>SourceHasChessableOid</c>; Pflege und Grund wie <see cref="HasPgn"/>.</summary>
+    public bool HasChessableOid { get; set; }
 
     public Book Book { get; set; } = null!;
 }

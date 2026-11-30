@@ -2123,11 +2123,6 @@
       "chessable": "Chessable içe aktarımı",
       "pgn": "PGN içe aktarımı",
       "by": "{{name}} tarafından"
-    },
-    "reimport": {
-      "chip": "İçe aktarma eski",
-      "legend": "{{count}} kursun RepCheck ile yeniden içe aktarılması gerekiyor",
-      "legendOne": "1 kursun RepCheck ile yeniden içe aktarılması gerekiyor"
     }
   },
   "calc": {

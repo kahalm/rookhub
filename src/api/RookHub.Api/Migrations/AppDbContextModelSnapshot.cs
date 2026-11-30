@@ -775,6 +775,14 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("Id")
                         .HasColumnType("int");
 
+                    b.Property<bool>("HasChessableOid")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("SourceHasChessableOid");
+
+                    b.Property<bool>("HasPgn")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("SourceHasPgn");
+
                     b.Property<string>("SourcePgn")
                         .HasColumnType("longtext");
 

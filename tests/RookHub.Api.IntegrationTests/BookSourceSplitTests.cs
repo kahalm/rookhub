@@ -277,9 +277,9 @@ public class BookSourceSplitTests(BookSourceSplitFixture fixture)
         Assert.Equal(1, status.FromCache);              // Chessable modern
         Assert.Equal(1, status.Refetchable);            // Chessable ohne [ChessableOid]
         Assert.Equal(2, status.NeedsReimport);          // NULL + leer
-        // Die Flags laufen als SQL (LIKE), der Text selbst wird nicht übertragen.
-        Assert.Contains(recorder.Commands, c => c.Contains("LIKE") && c.Contains("SourcePgn"));
-        Assert.DoesNotContain(recorder.Commands, c => c.Contains("SourcePgn") && !c.Contains("LIKE"));
+        // Die Flags kommen aus den gespeicherten Markierungen (1.058.0) — weder LIKE noch IS NOT NULL über den Text.
+        Assert.Contains(recorder.Commands, c => c.Contains("`SourceHasPgn`") && c.Contains("`SourceHasChessableOid`"));
+        Assert.DoesNotContain(recorder.Commands, c => c.Contains("`SourcePgn`"));
     }
 
     [MySqlFact]
@@ -300,7 +300,7 @@ public class BookSourceSplitTests(BookSourceSplitFixture fixture)
 
         // Lokal aufbereitet: GENAU ein Ladevorgang des Texts (das Include im Import-Kern) — vorher zwei
         // (Projektion + Include). Cache-Weg: zwei (ungetrackt zum Umschreiben, dann im Import-Kern). Die
-        // Flag-Abfrage mit LIKE lädt ihn nicht.
+        // Flag-Abfrage liest nur die gespeicherten Markierungen.
         var loads = recorder.Commands.Where(c => c.Contains("SourcePgn") && !c.Contains("LIKE")).ToList();
         Assert.Equal(3, loads.Count);
         Assert.All(loads, c => Assert.StartsWith("SELECT", c.TrimStart()));

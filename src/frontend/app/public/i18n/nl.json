@@ -2123,11 +2123,6 @@
       "chessable": "Chessable-import",
       "pgn": "PGN-import",
       "by": "door {{name}}"
-    },
-    "reimport": {
-      "chip": "Import verouderd",
-      "legend": "{{count}} cursussen moeten opnieuw via RepCheck worden geïmporteerd",
-      "legendOne": "1 cursus moet opnieuw via RepCheck worden geïmporteerd"
     }
   },
   "calc": {
