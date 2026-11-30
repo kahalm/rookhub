@@ -34,11 +34,11 @@ const DIAGRAMS = [
 describe('EbookReaderComponent', () => {
   let service: jasmine.SpyObj<EbookService>;
 
-  async function make(b: Ebook, query: Map<string, string> = new Map()) {
+  async function make(b: Ebook, query: Map<string, string> = new Map(), items: EbookDiagram[] = DIAGRAMS) {
     service = jasmine.createSpyObj<EbookService>('EbookService', ['get', 'accessToken', 'fileUrl', 'epubBaseUrl', 'setProgress', 'forgetToken', 'diagrams', 'reportDiagram', 'reportMissedDiagram', 'correctDiagramPosition', 'translatedFileUrl', 'translatedEpubBaseUrl']);
     service.translatedFileUrl.and.callFake((id, l, t) => `/api/ebooks/${id}/translations/${l}/file?t=${t}`);
     service.translatedEpubBaseUrl.and.callFake((id, l, t) => `/api/ebooks/${id}/translations/${l}/epub/${t}/`);
-    service.diagrams.and.returnValue(of({ state: 'done', items: DIAGRAMS }));
+    service.diagrams.and.returnValue(of({ state: 'done', items }));
     service.get.and.returnValue(of(b));
     service.accessToken.and.returnValue(of('tok'));
     service.fileUrl.and.callFake((id, t, o) => `/api/ebooks/${id}/file?t=${t}${o?.download ? '&download=true' : ''}${o?.fileId ? '&fileId=' + o.fileId : ''}`);
@@ -469,6 +469,75 @@ describe('EbookReaderComponent', () => {
     expect(c.picked()?.id).toBe(22);
     expect(c.pickedIndex).toBe(2);
     fixture.destroy();
+  });
+
+  describe('Diagramme im EPUB anklickbar (Danish Dynamite #1071, 1.068.1)', () => {
+    const bothFiles = [
+      { id: 1, format: 'epub', fileName: 'x.epub', sizeBytes: 1 },
+      { id: 2, format: 'pdf', fileName: 'x.pdf', sizeBytes: 9 },
+    ];
+    const linked = [
+      { ...DIAGRAMS[0], imageRef: 'OEBPS/images/img_p16-1.jpg', epubChapter: 3 },
+      { ...DIAGRAMS[1], imageRef: 'OEBPS/images/img_p16-2.jpg', epubChapter: 3 },
+      DIAGRAMS[2],
+    ];
+
+    it('Buch MIT Eröffnungsbaum: die EPUB-Diagramme bleiben Bildanker, Doppelklick stellt auf, das Brett bekommt hasTree', async () => {
+      const fixture = await make(book({ primaryFormat: 'epub', files: bothFiles, diagramState: 'done', diagramCount: 3, hasTree: true }), new Map(), linked);
+      const c = fixture.componentInstance;
+      fixture.detectChanges();
+      expect(c.isEpub).toBeTrue();
+      const viewer = fixture.debugElement.query(By.directive(EpubViewerComponent)).componentInstance as EpubViewerComponent;
+      expect(viewer.images.map(i => i.id)).toEqual([11, 12]);
+      viewer.imagePick.emit(12);
+      fixture.detectChanges();
+      expect(c.picked()?.id).toBe(12);
+      const board = fixture.debugElement.query(By.directive(EbookBoardComponent)).componentInstance as EbookBoardComponent;
+      expect(board.hasTree()).toBeTrue();
+      expect(board.visibleModes).toContain('tree');
+      fixture.destroy();
+    });
+
+    it('PDF-Diagramme ohne Verknüpfung zum EPUB: öffnet das PDF (dort anklickbar), an der Seite des EPUB-Lesestands', async () => {
+      const fixture = await make(book({ primaryFormat: 'epub', files: bothFiles, diagramState: 'done', diagramCount: 3, hasTree: true,
+        pageCount: 200, progress: { page: 25, pageCount: 100, locator: 'epubcfi(/6/8!/4/2)', updatedAt: '' } }));
+      const c = fixture.componentInstance;
+      expect(c.isEpub).toBeFalse();
+      expect(c.viewFormat()).toBe('pdf');
+      expect(c.fileUrl).toContain('fileId=2');
+      expect(c.initialPage).toBe(50);
+      expect(c.zones().map(z => z.id)).toEqual([11, 12, 13]);
+      expect(c.otherReadableFormats).toEqual(['epub']);
+      c.readAs('epub');   // „Als EPUB lesen“ bleibt möglich
+      expect(c.isEpub).toBeTrue();
+      fixture.destroy();
+    });
+
+    it('Liste kommt erst nach dem Ausweis: der offene EPUB-Leser wechselt dann ins PDF', async () => {
+      const fixture = await make(book({ primaryFormat: 'epub', files: bothFiles, diagramState: 'done', diagramCount: 3 }));
+      const c = fixture.componentInstance;
+      c.readAs('epub');
+      (c as unknown as { formatPinned: boolean }).formatPinned = false;
+      expect(c.isEpub).toBeTrue();
+      (c as unknown as { loadDiagrams(id: number): void }).loadDiagrams(9);
+      expect(c.viewFormat()).toBe('pdf');
+      expect(c.fileUrl).toContain('fileId=2');
+      fixture.destroy();
+    });
+
+    it('bleibt im EPUB, sobald ein Diagramm verknüpft ist, beim Sprung mit ?pct= und ohne PDF', async () => {
+      let fixture = await make(book({ primaryFormat: 'epub', files: bothFiles, diagramState: 'done', diagramCount: 3 }), new Map(), linked);
+      expect(fixture.componentInstance.isEpub).toBeTrue();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      fixture = await make(book({ primaryFormat: 'epub', files: bothFiles, diagramState: 'done', diagramCount: 3 }), new Map([['pct', '40']]));
+      expect(fixture.componentInstance.isEpub).toBeTrue();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+      fixture = await make(book({ primaryFormat: 'epub', files: [bothFiles[0]], diagramState: 'done', diagramCount: 3 }));
+      expect(fixture.componentInstance.isEpub).toBeTrue();
+      fixture.destroy();
+    });
   });
 
   it('Trenner: die Greiffläche reicht nur ins Brett-Panel, nicht über den Scrollbalken des Buchs (0.805.1)', async () => {

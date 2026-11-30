@@ -67,6 +67,10 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   initialPage = 1;
   /** Diagramm aus dem Kurs-Sprung (`?diagram=`), wird nach dem Laden der Diagramme aufs Brett gelegt. */
   private jumpDiagramId: number | null = null;
+  /** Format ausdrücklich gewählt (Sprung mit `fmt`/`pct`, „Als … lesen“) — dann kein Wechsel ins PDF wegen der Diagramme. */
+  private formatPinned = false;
+  /** Seite aus dem Sprung (`?page=`) — schlägt die aus dem EPUB-Lesestand umgerechnete PDF-Seite. */
+  private jumpPage = 0;
 
   /** Erkannte Diagramme in Lesereihenfolge (leer, solange die Erkennung läuft oder das Buch ein Scan ist). */
   readonly diagrams = signal<EbookDiagram[]>([]);
@@ -173,6 +177,8 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
         const jumpFmt = q?.get('fmt');
         const jumpPct = Number(q?.get('pct'));
         this.epubJumpPercent = jumpPct > 0 && jumpPct <= 100 ? jumpPct : null;
+        this.formatPinned = !!jumpFmt || this.epubJumpPercent != null;
+        this.jumpPage = jumpPage;
         this.jumpDiagramId = Number(q?.get('diagram')) || null;
         this.initialPage = jumpPage > 0 ? jumpPage : book.progress?.page ?? 1;
         this.epubLocator = book.progress?.locator ?? null;
@@ -193,6 +199,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
               this.readLang.set('original');
               this.viewFormat.set(jumpFmt);
             }
+            this.preferPdfForUnlinkedDiagrams();
             this.applyViewFormat();
             this.loading = false;
             this.cdr.markForCheck();
@@ -270,9 +277,31 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
     this.epubDirUrl = book && fmt === 'epub' ? this.ebooks.epubBaseUrl(book.id, this.token) : null;
   }
 
+  /**
+   * EPUB bevorzugt (0.793.0) — aber nur, wenn die Diagramme dort auch anklickbar sind: Diagramme aus dem PDF (Seitenzonen)
+   * hängen erst nach der Verknüpfung mit dem EPUB an dessen Bildern (`imageRef`, `EbookFormatLinker`). Kam das EPUB später
+   * dazu (Danish Dynamite #1071: 305 PDF-Diagramme, keins verknüpft), war im EPUB KEIN Diagramm anklickbar — dann öffnet
+   * der Leser das PDF, an der Seite, die dem EPUB-Lesestand (Prozent) entspricht. Nicht bei ausdrücklich gewähltem Format
+   * oder einer Übersetzung (nur EPUB). → true, wenn auf PDF umgestellt wurde.
+   */
+  private preferPdfForUnlinkedDiagrams(): boolean {
+    if (this.formatPinned || this.viewFormat() !== 'epub' || this.translated) return false;
+    const list = this.diagrams();
+    if (!list.some(d => d.w > 0) || list.some(d => !!d.imageRef) || !this.fileFor('pdf')) return false;
+    const p = this.ebook?.progress, pages = this.ebook?.pageCount;
+    if (!this.jumpPage && p?.locator && pages) {
+      this.initialPage = Math.min(pages, Math.max(1, Math.round(p.page / 100 * pages)));
+      this.page.set(this.initialPage);
+    }
+    this.formatPinned = true;
+    this.viewFormat.set('pdf');
+    return true;
+  }
+
   /** „Als PDF lesen“ / „Als EPUB lesen“: anderes Format desselben Buchs (Diagramme bleiben dieselben). */
   readAs(format: string): void {
     if (format === this.viewFormat() || !READABLE_FORMATS.has(format)) return;
+    this.formatPinned = true;
     this.viewFormat.set(format);
     this.applyViewFormat();
     this.cdr.markForCheck();
@@ -420,6 +449,8 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
         this.epubImages.set(list.items.filter(d => !!d.imageRef).map(d => ({
           id: d.id, chapter: d.epubChapter ?? d.page, ref: d.imageRef!, title: d.label ? `${d.label} · ${title}` : title,
         })));
+        // Leser schon offen (Ausweis kam vor der Liste): jetzt noch ins PDF wechseln, wenn das EPUB keine Diagramme kennt.
+        if (this.token && this.preferPdfForUnlinkedDiagrams()) this.applyViewFormat();
         // Sprung aus dem Kurs: das Diagramm gleich aufs Brett (EPUB zusätzlich hinblättern).
         const jump = this.jumpDiagramId;
         this.jumpDiagramId = null;
