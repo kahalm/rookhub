@@ -1,12 +1,18 @@
-import { signal } from '@angular/core';
+import { NgZone, signal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { EbookOpeningTree, EbookTreeWire } from './ebook-tree.util';
+import { EbookOpeningTree, EbookTreeBuild, EbookTreeWire, buildOpeningTree } from './ebook-tree.util';
 
 /** Was der Baum des Buchbretts braucht: den Baum eines Buchs vom Server und „neu zeichnen“ nach dem Laden. */
 export interface EbookBoardTreeDeps {
   fetch: (ebookId: number) => Observable<EbookTreeWire>;
   changed: () => void;
+  /** Die Stücke eines großen Baums laufen außerhalb der Angular-Zone (sonst löst jedes Stück eine Änderungserkennung des
+   *  ganzen Lesers aus), die Fertigmeldung wieder darin. Fehlt (Tests) → ohne Zone. */
+  zone?: Pick<NgZone, 'run' | 'runOutsideAngular'>;
 }
+
+/** Ein Baum, der gerade gebaut wird (einer, ein Buch) — teilen sich alle Bretter, die währenddessen danach fragen. */
+interface PendingTree { ebookId: number; build: EbookTreeBuild | null; waiters: ((tree: EbookOpeningTree) => void)[]; }
 
 /**
  * Modus „Baum“ des Buchbretts (0.881.0), aus `EbookBoardComponent` herausgezogen (Regel „große Dateien beim Anfassen
@@ -23,6 +29,9 @@ export class EbookBoardTree {
   private request = 0;
   /** Zuletzt gebauter Baum (ein Buch). */
   static cache: { ebookId: number; tree: EbookOpeningTree } | null = null;
+  /** Baum im Aufbau (1.059.1): ein großer Baum (Danish Dynamite, 28 198 Knoten) braucht stückweise mehrere hundert ms
+   *  bis Sekunden — wählt man währenddessen ein anderes Diagramm desselben Buchs, wartet das neue Brett auf denselben Bau. */
+  static pending: PendingTree | null = null;
 
   constructor(private readonly deps: EbookBoardTreeDeps) {}
 
@@ -41,15 +50,19 @@ export class EbookBoardTree {
     if (cached && cached.ebookId === ebookId) { this.tree.set(cached.tree); this.state.set('ready'); this.locate(diagramFen(), flip); return; }
     if (!ebookId) { this.state.set('missing'); return; }
     this.state.set('loading');
+    const ready = (tree: EbookOpeningTree): void => {
+      if (req !== this.request) return;
+      this.tree.set(tree);
+      this.state.set('ready');
+      this.locate(diagramFen(), flip);
+      this.deps.changed();
+    };
+    const pending = EbookBoardTree.pending;
+    if (pending && pending.ebookId === ebookId) { pending.waiters.push(ready); return; }
     this.deps.fetch(ebookId).subscribe({
       next: wire => {
         if (req !== this.request) return;
-        const tree = new EbookOpeningTree(wire);
-        EbookBoardTree.cache = { ebookId, tree };
-        this.tree.set(tree);
-        this.state.set('ready');
-        this.locate(diagramFen(), flip);
-        this.deps.changed();
+        this.build(ebookId, wire, ready);
       },
       error: () => {
         if (req !== this.request) return;
@@ -58,6 +71,20 @@ export class EbookBoardTree {
         this.deps.changed();
       },
     });
+  }
+
+  /** Stückweise bauen (der Leser bleibt bedienbar, Zustand bleibt „lädt“); ein Bau für ein anderes Buch wird abgebrochen. */
+  private build(ebookId: number, wire: EbookTreeWire, ready: (tree: EbookOpeningTree) => void): void {
+    EbookBoardTree.pending?.build?.cancel();
+    const pending: PendingTree = { ebookId, build: null, waiters: [ready] };
+    EbookBoardTree.pending = pending;
+    const zone = this.deps.zone;
+    const finish = (tree: EbookOpeningTree): void => {
+      if (EbookBoardTree.pending === pending) EbookBoardTree.pending = null;
+      EbookBoardTree.cache = { ebookId, tree };
+      for (const w of pending.waiters) w(tree);
+    };
+    pending.build = buildOpeningTree(wire, tree => (zone ? zone.run(() => finish(tree)) : finish(tree)), { outside: zone ? fn => zone.runOutsideAngular(fn) : undefined });
   }
 
   private locate(fen: string | null, flip: () => void): void {

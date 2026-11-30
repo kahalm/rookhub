@@ -608,6 +608,18 @@ wird mit dem Buch (`EbookService.RemoveBookAsync`).
   Grundstellung als klickbare Zugfolge, die Fortsetzungen im Buch (meiste Linien darunter zuerst, je „n Linien“). Ein
   Brettzug, der im Buch steht, geht dorthin; ein anderer wird kurz gezeigt, „Nicht im Buch“, zurückgenommen. ← / →
   steuern den Baum, solange der Fokus im Brett-Bereich liegt (sonst blättern sie weiter das Buch).
+- **Große Bäume (1.059.1)**: Danish Dynamite (28 198 Knoten) hängte den Leser — `Chess.move` baut je Zug die SAN ALLER
+  Züge der Figurenart samt Matt-Prüfung und zwei FENs (~450 µs/Knoten, 28k Knoten = 9–13 s am Stück auf dem
+  Hauptthread, Boox ein Vielfaches). Jetzt `EbookTreeBuilder`: Zug aus SAN über die chess.js-Innereien (nur pseudolegale
+  Züge der Figur aufs Zielfeld, deren Legalität und SAN; sonst Rückfall auf `Chess.move`; ohne Innereien ganz über
+  `move`/`undo`), Kinderlisten als ein `Int32Array`, und der Aufbau läuft in Stücken zu 12 ms
+  (`buildOpeningTree`, Pausen per `scheduler.postTask` Vorrang „background“, sonst `setTimeout`; die Stücke außerhalb
+  der Angular-Zone). Kleine Bäume sind nach dem ersten Stück fertig (synchron), große zeigen solange „lädt“; ein
+  zweites Brett desselben Buchs wartet auf denselben Bau (`EbookBoardTree.pending`), ein anderes Buch bricht ihn ab.
+  Gemessen 28 198 Knoten, Chrome 149 headless: vorher 9–11 s am Stück, jetzt ~1 s gesamt, längste Aufgabe < 50 ms; mit
+  6-facher CPU-Drosselung (≈ Boox) vorher ~60 s am Stück, jetzt 6–9 s gesamt, Aufgaben meist < 50 ms (vereinzelt
+  GC-Spitzen bis ~200 ms). Der Baum wird nur im Modus „Baum“ geladen (gewählt oder als `DefaultBoardMode`).
+  Server-Obergrenze bleibt 200 000 Knoten.
 - **Als Repertoire speichern** (nur mit Konto): Dialog mit Name (Vorschlag „<Buchtitel> – <letzte drei Halbzüge>“), Umfang
   „Ab dieser Stellung“ (Vorgabe, wenn nicht an der Grundstellung) / „Ganzer Baum“ und Farbe. Die Farbe ist mit der Seite
   vorbelegt, die in der Mehrheit der Linien des gewählten Umfangs den letzten Zug macht (dieselbe Heuristik wie die

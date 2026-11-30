@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, HostListener, Input, OnChanges, Output, SimpleChanges,
+  ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, HostListener, Input, NgZone, OnChanges, Output, SimpleChanges,
   computed, effect, inject, input, signal, untracked,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -219,7 +219,9 @@ export class EbookBoardComponent implements OnChanges {
   private gameRequest = 0;
 
   /** Baum (0.881.0) — Zustand und Laden in {@link EbookBoardTree}; die Signale stehen unter den alten Namen weiter hier. */
-  readonly bookTree = new EbookBoardTree({ fetch: id => this.ebooks.tree(id), changed: () => this.cdr.markForCheck() });
+  readonly bookTree = new EbookBoardTree({
+    fetch: id => this.ebooks.tree(id), changed: () => this.cdr.markForCheck(), zone: inject(NgZone),
+  });
   readonly openingTree = this.bookTree.tree;
   readonly treeState = this.bookTree.state;
   readonly treeCursor = this.bookTree.cursor;
