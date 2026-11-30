@@ -227,6 +227,28 @@ export interface League {
   rounds: LeagueRound[];
   fixtures: Record<string, Record<string, Fixture>>;
   source: string;
+  /** Tabelle + Endplatz-Prognose (1.062.0); fehlt in Ansichten, die vorher gerechnet wurden. */
+  standings?: Standings | null;
+}
+
+/** Endplatz-Prognose einer Mannschaft: Wahrscheinlichkeit je Platz (Index 0 = 1. Platz), Ø Platz, wahrscheinlichster Platz,
+ *  Bereich (10.–90. Perzentil), Ø Mannschafts- und Brettpunkte am Saisonende. */
+export interface StandingForecast { dist: number[]; exp: number; mode: number; lo: number; hi: number; mp: number; bp: number }
+
+export interface StandingRow {
+  team: string; rank: number; played: number; won: number; drawn: number; lost: number; mp: number; bp: number;
+  /** Nur solange die Saison offen ist. */
+  fc?: StandingForecast | null;
+}
+
+/** `standings` der Liga-Ansicht (LeagueStandingsView): Tabelle nach Runde `after`, `final` = alles gespielt (keine Prognose). */
+export interface Standings {
+  after: number;
+  final: boolean;
+  runs: number;
+  rows: StandingRow[];
+  /** Ergebnis-Modell: Weißvorteil (Elo), Remis-Gewichte, Zahl der Kalibrierpartien. */
+  model?: { adv: number; a: number; b: number; c: number; games: number };
 }
 
 export interface OpeningStats { n: number; first: [string, number, number | null][]; lines: [string, number, number | null][] }

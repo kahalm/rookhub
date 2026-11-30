@@ -9,6 +9,7 @@ import { ownsTeam, ClubContextService } from '../../core/club-context.service';
 import { BoardGameComponent } from '../../shared/board-game.component';
 import { AccessGateComponent } from '../../shared/access-gate.component';
 import { GameBadgesComponent } from '../../shared/game-badges.component';
+import { StandingsTableComponent } from '../../shared/standings-table.component';
 import { MarkedPositionsGame, openMarkedPositions } from '../../shared/marked-positions-dialog.component';
 
 /**
@@ -47,7 +48,7 @@ function storedNewestFirst(): boolean {
   selector: 'lh-club-overview-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BoardGameComponent, AccessGateComponent, GameBadgesComponent, RouterLink],
+  imports: [BoardGameComponent, AccessGateComponent, GameBadgesComponent, RouterLink, StandingsTableComponent],
   template: `
     @if (!allowed) {
       <lh-access-gate text="Die Vereinsübersicht sehen Admins und die Vereinsgruppen der teilnehmenden Vereine." />
@@ -77,6 +78,8 @@ function storedNewestFirst(): boolean {
             <!-- „+n" im Kopf öffnet das Stellungsfenster, ohne die Liga auf- oder zuzuklappen. -->
             <summary><h2>{{ l.name }}@if (markers.markTotal(lm); as n) { <span class="ov-plus" (click)="$event.preventDefault()"><lh-game-badges [marks]="n" (pick)="openMarks(lm, true)" /></span>}</h2></summary>
             <div class="ov-league-body">
+            <!-- Tabelle + geschätzter Endplatz (1.062.0) -->
+            @if (l.standings; as st) { <lh-standings [standings]="st" /> }
             @for (r of ordered(l.rounds); track r.number) {
               @let shown = visible(r.matches);
               @if (shown.length) {

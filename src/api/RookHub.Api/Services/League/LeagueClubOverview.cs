@@ -16,7 +16,9 @@ namespace RookHub.Api.Services.League;
 public sealed class LeagueClubOverview(AppDbContext db, LeagueService league, LeagueGameMoves moves, ClubGameMarks marks)
 {
     public sealed record Round(int Number, string? Date, List<LeagueGameMoves.LineupMatch> Matches);
-    public sealed record League(int Tnr, string Name, List<Round> Rounds);
+    /// <param name="Standings">Tabelle + Endplatz-Prognose aus der fertigen Liga-Ansicht (<c>standings</c>, 1.062.0) — <c>null</c>, wenn
+    /// die Ansicht sie (noch) nicht hat.</param>
+    public sealed record League(int Tnr, string Name, List<Round> Rounds, JsonNode? Standings = null);
     public sealed record Overview(string? Season, List<League> Leagues, Dictionary<int, int> Marks);
 
     /// <summary>Ein Brett mit Inhalt: ein Spieler, ein Ergebnis, eingegebene Züge oder eine Partie.</summary>
@@ -53,9 +55,18 @@ public sealed class LeagueClubOverview(AppDbContext db, LeagueService league, Le
                     if (b.Game?.ClubGameId is { } id) gameIds.Add(id);
                 list.Add(new Round(r, l.Date, own));
             }
-            if (list.Count > 0) result.Add(new League(tnr, name, list));
+            if (list.Count > 0) result.Add(new League(tnr, name, list, await StandingsAsync(tnr, ct)));
         }
         return new Overview((string?)index["season"], result, await marks.CountsAsync(gameIds, ct));
+    }
+
+    /// <summary>Der Abschnitt <c>standings</c> der gespeicherten Liga-Ansicht (nicht je Aufruf neu gerechnet).</summary>
+    private async Task<JsonNode?> StandingsAsync(int tnr, CancellationToken ct)
+    {
+        var json = await league.LeagueJsonAsync(tnr, ct);
+        if (json is null) return null;
+        var st = JsonNode.Parse(json)?["standings"];
+        return st?.DeepClone();
     }
 
     /// <summary>Die Runden der Liga, in denen laut Spielplan oder Brettpaarungen eine Mannschaft des Vereins spielt — zwei Abfragen

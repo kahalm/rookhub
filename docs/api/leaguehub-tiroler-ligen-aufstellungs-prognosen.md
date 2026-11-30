@@ -543,3 +543,75 @@ Liga-Teilen-Links (3 Monate nach der Runde, frühestens ab heute). Beim Lesen wi
 Anonymisierte Vereinspartie: Namen der Partie, Elo der eigenen Seite fehlt, kein Brett, keine Mannschaften.
 
 **Eigene Aufstellung (0.941.0):** Die Liga-Antwort rechnet je Begegnung zwei Prognosen (`fixtures[Team][Runde]` = Prognose des Gegners von `Team`). Der Umschalter „Gegner | Eigene Aufstellung“ in `lh-fixture` liest für die eigene Sicht `fixtures[opp][Runde]` (dort ist `opp` die gewählte Mannschaft) — kein neuer Endpunkt, Adresse `&sicht=eigene`. Nur angemeldet (`league.view`), nicht auf Teilen-Links; WhatsApp/„Link teilen“ gibt es nur in der Gegnersicht. Seit 0.944.0 bleibt die Wahl zusätzlich im localStorage (`leaguehub`.sicht = `eigene`): frisch geöffnet ohne Liga in der Adresse kommt die gemerkte Sicht, ein Link mit Liga ohne `sicht` zeigt den Gegner; abgesichert durch `View_OwnForecast_IsTheOpponentsFixture_WithRolesSwapped` (nur eigene Spieler, eigene Farbe, echte eigene Aufstellung bei gespielten Runden).
+
+## Endplatz-Prognose (1.062.0, Wunsch 2026-11-30)
+
+„Geschätzte Endplatzierung jeder Mannschaft am Saisonende“ — gerechnet bei jedem Neurechnen der Ligen
+(`LeagueService.RebuildViewsAsync` → `LeagueViewBuilder.Build`, also nach „Daten aktualisieren“, Ligamanager-/Zugspitze-/
+chess-results-Import und beim Start), für ALLE Ligen der laufenden Saison, und mit der übrigen Prognose als `standings` in
+`LeagueViews.Json` abgelegt (nicht je Aufruf neu). Seed = Turniernummer: gleiche Daten → gleiche Zahlen.
+
+**Rechnung** (`Services/League/LeagueStandingsForecast.cs` rein, `LeagueStandingsView.cs` stellt die Eingaben zusammen):
+
+- **Feste Ergebnisse**: `LeagueMatches` (chess-results/Quelle); sonst je Brett die Brettpaarung bzw. die zugeordnete
+  Vereinspartie (`LeagueClubGames.LeagueGameId`, Farbe aus `HomeColor`; `LeagueService.ClubBoardScoresAsync`). Alle Bretter
+  bekannt = Begegnung entschieden; sonst zählen die bekannten Bretter fest, die übrigen werden gewürfelt.
+- **Tabelle** wie im Saisonbericht: 2/1/0 MP, dann BP, KEINE Feinwertung (vom User bestätigt); gleiche MP+BP = gleicher Platz in
+  der angezeigten Tabelle. In jedem Durchlauf trennt der Zufall echten Gleichstand (faire Verteilung). „spielfrei“ zählt nicht.
+- **Aufstellung offener Bretter**: je Mannschaft und Runde die Brett-Wahrscheinlichkeiten der Aufstellungs-Prognose
+  (`fixtures[Gegner][Runde]` rechnet die Aufstellung von `opp`; intern `LeagueModel.BoardProbs`, alle Kandidaten ≥ 1 %, neu
+  normiert). Fehlt sie oder trägt ein Brett zusammen < 50 %: die Meldeliste nach bisherigen Einsätzen dieser Mannschaft (meiste
+  zuerst, dann Meldeplatz), Brett k ← k-ter. **Elo** = die der Meldeliste (`EloI`, sonst `EloN` — FIDE vor national wie
+  1.053.0); ohne Zahl der Ersatzwert der Liga (20-%-Quantil aller gemeldeten Zahlen, sonst 1500). Farbe: Heim hat an ungeraden
+  Brettern Weiß (wie die Prognose), bei vorhandener Brettpaarung deren Farbe.
+- **Brettergebnis** (`LeagueResultModel`): Erwartung `E = 1/(1+10^(−(Δ+W)/400))` mit Weißvorteil W; Remis
+  `logit(D) = A + B·(Ø−2000)/400 + C·|Δ|/400`; Sieg = E − D/2, Niederlage = 1 − E − D/2. **Kalibriert** bei jedem Neurechnen
+  aus allen Ligapartien der Datenbank (alle Regionen, alle Saisonen; gespielt, beide Zahlen > 0, Newton auf drei Gewichte,
+  W per Bisektion auf die tatsächlich von Weiß geholten Punkte); unter 500 Partien gelten die Vorgaben. Prod-Stand 2026-11-30
+  (16 701 Partien, Remis 34,4 %, Weiß 52,7 %): **W = +21,7 Elo, A = −0,131, B = 0,290, C = −1,393** — Remis bei gleich starken
+  Spielern: 40 % auf 1600, 47 % auf 2000, 54 % auf 2400; bei 2000 und 200 Punkten Abstand 30 %, bei 400 Punkten 18 %.
+- **Kampflos**: je Brett und Seite mit der bisherigen Quote der Mannschaft in dieser Liga (kampflos verlorene Bretter /
+  gespielte Bretter), mit 16 Brettern Vorwissen zur Quote des ganzen Bestands hin geglättet.
+- **Durchläufe**: 20 000, einfädig (Server-CPU schonen), xorshift64* (auf jeder Plattform gleich).
+  Laufzeit (Test `Run_TwelveTeams_TakesFewSeconds`: 12er-Liga, 36 offene Begegnungen × 8 Bretter mit je 3 Kandidaten): 0,9–1,3 s
+  auf dem Server unter Last (Load 36–45); dazu kommt einmal je Neurechnen die Kalibrierung (~16 700 Partien, < 0,2 s).
+
+**Ablage** (`standings` in der Liga-Ansicht): `{ after, final, runs, rows[{ team, rank, played, won, drawn, lost, mp, bp,
+fc?{ dist[], exp, mode, lo, hi, mp, bp } }], model{ adv, a, b, c, games } }` — `after` = letzte Runde, bis zu der alles
+entschieden ist; `final` = nichts mehr offen (dann ohne `fc`); `dist[i]` = Wahrscheinlichkeit für Platz i+1; `lo`/`hi` =
+10.-/90.-Perzentil; `mp`/`bp` = Ø am Saisonende. Die Vereinsübersicht (`LeagueClubOverview`) reicht den Abschnitt je Liga als
+`standings` durch; Teilen-Links und Saisonbericht zeigen ihn NICHT.
+
+**Anzeige** (`shared/standings-table.component.ts`, `lh-standings`): Übersicht (je Liga oben) und Prognoseseite (unter der
+Begegnung), Spalte „Prognose“ = „9.–11. · Ø 10,2“; Antippen klappt die Verteilung je Platz auf (Säulen), der Titel nennt die
+Prozente; ⓘ erklärt Modell und Backtest. Nach der letzten Runde fällt die Spalte weg (feste Platzierung). DESIGN 8.4.
+
+**Backtest** (`LeagueStandingsBacktest`, Test `LeagueStandingsBacktestTests` läuft nur mit `LEAGUE_DUMP_DIR`): jede
+abgeschlossene, nicht abgebrochene Liga früherer Saisonen vom Stand nach Runde k aus simuliert (Ergebnisse und Bretter späterer
+Runden DIESER Liga entfernt, Ergebnis-Modell nur aus früheren Saisonen; andere Ligen derselben Saison bleiben voll — kleiner
+Blick in die Zukunft bei den Termin-Konflikten der Aufstellungs-Prognose), verglichen mit der echten Endtabelle (MP, BP;
+Gleichstand = gleicher Platz). Abzug (TSV ohne Kopfzeile, `NULL` für leer) über `~/bin/rookhub-prod-ro -N`:
+`t.tsv` = `Tnr,Name,Season,Level,League,Grp,Stage,Aborted,Rounds,Boards,Source,SourceRef` (LeagueTournaments), `r.tsv` =
+`Tnr,Round,Date`, `m.tsv` = `Id,Tnr,Round,MatchNo,Home,Away,HomePts,AwayPts`, `g.tsv` = `Id,Tnr,Round,MatchNo,Board,HomeTeam,
+AwayTeam,HomePlayer,AwayPlayer,HomeColor,HomeScore,AwayScore,Forfeit,HomeFide,AwayFide,HomeElo,AwayElo`, `p.tsv` =
+`Id,Tnr,Team,RosterBoard,Name,NameKey,FideId,EloI,EloN`.
+
+Ergebnis (Prod-Abzug 2026-11-30, 56 Ligen 2017/18–2025/26, 435 Fälle, 5 000 Durchläufe je Fall); MAE = mittlere Abweichung
+|Ø Platz − Endplatz|, „Stand“ = Platz in der Tabelle nach Runde k als Prognose, Brier = Σ über alle Plätze (0 = perfekt;
+gleichmäßig geraten ≈ 0,9 bei 10 Teams):
+
+| nach Runde | Ligen | Mannschaften | MAE Prognose | MAE Stand | Brier | wahrscheinlichster Platz getroffen |
+|---|---|---|---|---|---|---|
+| 1 | 56 | 530 | 1,61 | 2,46 | 0,840 | 25 % |
+| 2 | 56 | 530 | 1,39 | 1,99 | 0,783 | 32 % |
+| 3 | 56 | 530 | 1,27 | 1,76 | 0,759 | 34 % |
+| 4 | 56 | 530 | 1,14 | 1,46 | 0,725 | 38 % |
+| 5 | 50 | 496 | 1,05 | 1,35 | 0,712 | 36 % |
+| 6 | 50 | 496 | 0,93 | 1,14 | 0,655 | 45 % |
+| 7 | 38 | 404 | 0,88 | 1,10 | 0,647 | 44 % |
+| 8 | 37 | 398 | 0,72 | 0,83 | 0,551 | 55 % |
+| 9 | 18 | 213 | 0,75 | 0,92 | 0,557 | 57 % |
+| 10 | 18 | 213 | 0,54 | 0,59 | 0,458 | 65 % |
+
+Gesamt MAE 1,10 (Stand 1,47), Brier 0,696. Zur Saisonmitte (k = Runden/2) **1,1 Plätze** (Stand 1,5), nach der vorletzten Runde
+**0,5** (Stand 0,6) — diese drei Zahlen stehen in der ⓘ der Tabelle (`BACKTEST` in `standings-table.component.ts`).

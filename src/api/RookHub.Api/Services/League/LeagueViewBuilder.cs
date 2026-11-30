@@ -64,6 +64,20 @@ public sealed class LeagueViewBuilder
         _w = w; _models = models; _gameCounts = gameCounts; _accounts = accounts;
     }
 
+    /// <summary>Ergebnis-Modell der Endplatz-Prognose — Vorgabe: aus allen Partien der Welt kalibriert (einmal je Builder).</summary>
+    public LeagueResultModel ResultModel
+    {
+        get => _resultModel ??= LeagueResultModel.Calibrate(_w.Games);
+        init => _resultModel = value;
+    }
+    private LeagueResultModel? _resultModel;
+
+    /// <summary>Heimpunkte je Brettpaarung (<c>LeagueGames.Id</c>) aus zugeordneten Vereinspartien — für Bretter ohne Ergebnis.</summary>
+    public IReadOnlyDictionary<int, double>? ClubBoardScores { get; init; }
+
+    /// <summary>Durchläufe der Endplatz-Prognose (0 = keine <c>standings</c>).</summary>
+    public int StandingsRuns { get; init; } = LeagueStandingsForecast.DefaultRuns;
+
     public static string? FmtDate(DateOnly? d) => d is null ? null : $"{Weekday[(int)d.Value.DayOfWeek]} {d.Value:dd.MM.yyyy}";
 
     public static string? ScoreStr(double? x)
@@ -181,6 +195,8 @@ public sealed class LeagueViewBuilder
         }
 
         var fixtures = new JsonObject();
+        // Aufstellungs-Prognose je (Mannschaft, Runde) für die Endplatz-Prognose — fixtures[X][r] rechnet die Aufstellung von opp
+        var lineups = new Dictionary<(string, int), LeagueStandingsForecast.Cand[][]>();
         foreach (var team in teams)
         {
             var fx = new JsonObject();
@@ -228,6 +244,7 @@ public sealed class LeagueViewBuilder
                 }
                 var bp = LeagueModel.BoardProbs(p, b);
                 var bcols = bp.GetLength(1);
+                lineups[(s.Opp, r)] = LeagueStandingsView.BoardCands(rows, bp, b);
                 var act = isPlayed ? ActualBoards(games, r, s.Opp) : new();
                 var boards = new JsonArray();
                 for (var k = 0; k < Math.Min(b, bcols); k++)
@@ -297,7 +314,7 @@ public sealed class LeagueViewBuilder
             fixtures[team] = fx;
         }
         var name = t.League + (string.IsNullOrEmpty(t.Grp) ? "" : $" {t.Grp}");
-        return new JsonObject
+        var view = new JsonObject
         {
             ["tnr"] = tnr, ["name"] = name, ["season"] = t.Season, ["level"] = level, ["boards"] = b,
             ["teams"] = new JsonArray(teams.Select(x => (JsonNode)x).ToArray()),
@@ -316,6 +333,12 @@ public sealed class LeagueViewBuilder
                     : ZugspitzeSource.RefOf(tnr) is { } zt ? new ZugspitzeSource.LeagueRef(zt.LigaId, zt.Season).Url : ZugspitzeSource.SiteUrl)
                 : $"https://chess-results.com/tnr{tnr}.aspx?lan=0",
         };
+        // Endplatz-Prognose (1.062.0): Tabelle + Monte-Carlo über die offenen Begegnungen, Seed = Turniernummer (gleiche Daten →
+        // gleiche Zahlen bei jedem Neurechnen)
+        if (StandingsRuns > 0 && teams.Count > 1)
+            view["standings"] = LeagueStandingsView.Json(
+                LeagueStandingsView.Inputs(_w, tnr, teams, lineups, ClubBoardScores, ResultModel), StandingsRuns, (ulong)tnr);
+        return view;
     }
 
     private sealed record ActualBoard(string? Name, int? Elo, string? Fide, double? Score, double? Own, string? Vs, int? VsElo);

@@ -1652,6 +1652,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Brett ≤ 280 px links, Text rechts, am Handy untereinander. Trainingsaufgaben je Spieler als Aufklapper (▸ in `--red`, wie die
   Ligen der Übersicht), jede Aufgabe eine Karte mit Brett ≤ 320 px; „Richtig!“ in `--ok`. Leistung ±50 gegenüber der eigenen Elo
   (nur intern) in `--ok`/`--red`. Tabellen mit eigenem `overflow-x: auto`, Nebenspalten am Handy weg (`.hide-s`).
+- Tabelle + Endplatz-Prognose (`lh-standings`, 1.062.0): nur Übersicht (je Liga oben im Aufklapper) und Prognoseseite (unter der
+  Begegnung), nie im Saisonbericht oder auf Teilen-Links. `.panel` mit `.rtable`; Spalten Pl. · Mannschaft · Sp (am Handy weg,
+  `.hide-s`) · MP · BP · Prognose; eigene Mannschaft fett. Prognose als Textknopf (≥ 44 px) „9.–11. · Ø 10,2“ (Bereich = 80 % der
+  Durchläufe, sicherer Platz nur „3.“, U+00A0 um „·“ und „Ø“); Titel nennt die Prozente je Platz. Antippen klappt eine Zeile mit
+  Säulen je Platz auf (56 px hoch, Grund `--track`, Füllung `--bar`, wahrscheinlichster Platz `--red`, Platzzahl 12 px `--muted`,
+  höchstens 520 px breit) und darunter „Am wahrscheinlichsten n. (p %) · Ø … · am Ende Ø … MP, … BP“. ⓘ als `.info-inline` erklärt
+  Modell und Backtest. Nach der letzten Runde fehlt die Spalte (feste Platzierung).
 - Aufstellungen der Runde (`lh-round-lineups`): eigene Begegnung zuerst, darüber Sprungchips (eigene umrahmt), jede Begegnung
   ein `<details>` mit Kopf + Ergebnis; am Handy (≤ 640 px) fremde zugeklappt (d8-l-fold-long-aufstellungen-handy).
 
@@ -1775,6 +1782,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.062.0 · LeagueHub | Tabelle + Endplatz-Prognose `lh-standings` (8.4): Spalte „Prognose“ als Textknopf „Bereich · Ø“, aufklappbare Säulen je Platz (`--bar`, wahrscheinlichster `--red`), nur Übersicht + Prognoseseite | Geschätzte Endplatzierung je Mannschaft (Monte-Carlo) | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.061.0 · Repertoire / Lochfinder | Explorer-Auswahl hinter ⚙ (8.1): Panel zeigt nur Farbe, Suche und eine Zusammenfassung der Auswahl; Quelle, Datenbank, Elo als von–bis (zwei `mat-select`), Tempo (`mat-chip-listbox`), Grenzwert im Einstellungs-Dialog | Elo-Chips waren bei der Vorgabe (Meister) unsichtbar, die Auswahl stand als fünf Zeilen über der Liste | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.060.0 · Endlos | Rückblick am Lauf-Ende (5.12): alle Puzzles als Liste, falsche hinterlegt, „Letztes“-Abzeichen, je Zeile „nochmal spielen“ (Übung, zählt nicht) und „analysieren“; Übungs-Hinweis im Standard-Löser | Falsche und letzte Puzzles eines Laufs nachspielen/analysieren, ohne Wertung | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.059.0 · Puzzle-Löser | Vorzug im Trainingsmodus (5.12): vorgemerkter Zug als zwei getönte Felder `--rh-info` 0,45 auf dem eingefrorenen Brett, Aufheben per Tipp/Rechtsklick/Escape | Ganze Lösungen ohne Warten auf die Gegnerantwort eintippen | Nutzerwunsch 30.11. |

@@ -490,6 +490,14 @@ export const STATES = [
     steps: [{ click: 'lh-fixture button.chk-btn[aria-label="Wie die Prognose zustande kommt"]' }], expect: 'lh-fixture .info-panel' },
   { of: 'leaguehub__start-gespielt', name: 'brettmenue', auth: LEAGUE,
     steps: [{ click: 'lh-fixture td.pg button.more-btn >> nth=0' }], expect: MENU },
+  // Endplatz-Prognose (1.062.0): Antippen der Spalte „Prognose“ klappt die Verteilung je Platz auf; (i) erklärt Modell + Backtest.
+  // Nur, solange die Liga der Dev-Daten offene Runden hat (nach der letzten Runde fehlt die Spalte).
+  { of: 'leaguehub__start', name: 'verteilung-offen', auth: LEAGUE,
+    steps: [{ click: 'lh-standings .fc-btn >> nth=0' }], expect: 'lh-standings .fc-dist' },
+  { of: 'leaguehub__start', name: 'endplatz-info', auth: LEAGUE,
+    steps: [{ click: 'lh-standings button.chk-btn' }], expect: 'lh-standings .info-panel' },
+  { of: 'leaguehub__verein-uebersicht', name: 'verteilung-offen', auth: LEAGUE,
+    steps: [{ click: 'lh-standings .fc-btn >> nth=0' }], expect: 'lh-standings .fc-dist' },
   { of: 'leaguehub__start', name: 'kader', auth: LEAGUE,
     steps: [{ click: 'lh-fixture details.roster > summary' }], expect: 'lh-fixture details.roster[open] .rtable' },
 

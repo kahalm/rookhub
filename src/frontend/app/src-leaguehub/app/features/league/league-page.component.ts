@@ -13,6 +13,7 @@ import { FixtureViewComponent } from '../../shared/fixture-view.component';
 import { AccessGateComponent } from '../../shared/access-gate.component';
 import { ClubContextService, ownsTeam } from '../../core/club-context.service';
 import { RoundLineupsComponent } from '../../shared/round-lineups.component';
+import { StandingsTableComponent } from '../../shared/standings-table.component';
 
 const PICK_KEY = 'leaguehub';
 /** Die gewählte Runde je Browser-Tab (Wunsch 2026-10-06: „Runde ändern, Reiter wechseln, zurück — soll er sich merken").
@@ -33,7 +34,7 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
   selector: 'lh-league-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FixtureViewComponent, AccessGateComponent, RoundLineupsComponent, NgTemplateOutlet, RouterLink],
+  imports: [FixtureViewComponent, AccessGateComponent, RoundLineupsComponent, NgTemplateOutlet, RouterLink, StandingsTableComponent],
   template: `
     @if (!allowed) {
       <lh-access-gate text="LeagueHub sehen Admins und die Vereinsgruppen der teilnehmenden Vereine." />
@@ -140,6 +141,8 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
           <lh-fixture [leagueName]="L.name" [tnr]="canManage ? L.tnr : null" [leagueTnr]="L.tnr" [round]="round()" [team]="team()"
                       [fixture]="fixture()" [sources]="sources()"
                       [ownFixture]="ownFixture()" [side]="forecastSide()" (sideChange)="pickSide($event)" />
+          <!-- Tabelle + geschätzter Endplatz (1.062.0) — nur hier und in der Übersicht, nicht auf Teilen-Links -->
+          @if (L.standings; as st) { <lh-standings [standings]="st" /> }
         } @else if (leagueError(); as e) {
           <!-- F7-010: eine Liga, die nicht kommt, nimmt nicht die ganze Seite mit — Auswahl bleibt, andere Liga geht. -->
           <section class="gate" role="alert">

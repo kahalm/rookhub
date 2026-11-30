@@ -7,6 +7,7 @@ import { ReplayMark } from '@rh/shared/player-card/game-replay.component';
 import { GameEvals, reviewGame } from '@rh/features/games/game-review.util';
 import { uciOf } from '@rh/features/games/move-tactics.util';
 import { parsePgnText } from '@rh/shared/pgn-viewer/pgn-parser';
+import type { Standings } from './league.models';
 
 /**
  * Aufstellungen je Runde + erste Züge je Partie (2026-10-08, Wunsch: „für jede Runde einen Knopf, der mir alle Aufstellungen
@@ -70,7 +71,7 @@ export interface RoundLineups { tnr: number; round: number; date: string | null;
  *  markierter Stellungen je Vereinspartie (fehlt = keine). */
 export interface ClubOverview {
   season: string | null;
-  leagues: { tnr: number; name: string; rounds: { number: number; date: string | null; matches: LineupMatch[] }[] }[];
+  leagues: { tnr: number; name: string; rounds: { number: number; date: string | null; matches: LineupMatch[] }[]; standings?: Standings | null }[];
   marks: Record<string, number>;
 }
 

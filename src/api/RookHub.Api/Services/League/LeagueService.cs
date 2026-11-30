@@ -69,7 +69,10 @@ public sealed class LeagueService
                 .Where(a => !hidden.Contains(a.FideId))
                 .GroupBy(a => a.FideId).ToDictionary(g => g.Key, g => g.ToList());
             // Modell je Region (2026-10-07): Tirol = das eingespeiste, Bayern = Assets/league-model-bayern.json.
-            var builder = new LeagueViewBuilder(w, LeagueModels.WithEmbedded(_model, _log), counts, accounts);
+            var builder = new LeagueViewBuilder(w, LeagueModels.WithEmbedded(_model, _log), counts, accounts)
+            {
+                ClubBoardScores = await ClubBoardScoresAsync(tnrs, w, ct),
+            };
             var now = DateTime.UtcNow;
             var n = 0;
             foreach (var t in leagues)
@@ -90,6 +93,29 @@ public sealed class LeagueService
             _log.LogInformation("LeagueHub: {Count} Ligen der Saison {Season} neu gerechnet", n, season);
             return n;
         }
+    }
+
+    /// <summary>Endplatz-Prognose (1.062.0): Heimpunkte je Brettpaarung aus zugeordneten Vereinspartien (<c>LeagueGameId</c>) für
+    /// Bretter, deren Ergebnis die Quelle noch nicht hat — wie der Saisonbericht („sonst das der Vereinspartie"). Farbe aus der
+    /// Brettpaarung (<c>HomeColor</c> „s" = Heim hat Schwarz).</summary>
+    private async Task<Dictionary<int, double>> ClubBoardScoresAsync(List<int> tnrs, LeagueWorld w, CancellationToken ct)
+    {
+        var open = w.Games.Where(g => tnrs.Contains(g.Tnr) && g.HomeScore is null).ToDictionary(g => g.Id);
+        if (open.Count == 0) return new();
+        var ids = open.Keys.ToList();
+        var linked = new List<(int Id, string Result)>();
+        foreach (var chunk in ids.Chunk(500))
+            linked.AddRange((await _db.LeagueClubGames.AsNoTracking()
+                    .Where(c => c.LeagueGameId != null && chunk.Contains(c.LeagueGameId.Value))
+                    .Select(c => new { Id = c.LeagueGameId!.Value, c.Result }).ToListAsync(ct))
+                .Select(x => (x.Id, x.Result)));
+        var res = new Dictionary<int, double>();
+        foreach (var (id, result) in linked)
+        {
+            var homeWhite = open[id].HomeColor != "s";
+            if (LeagueSeasonReport.ScoreOf(result, homeWhite) is { } sc) res.TryAdd(id, sc);
+        }
+        return res;
     }
 
     /// <summary>So oft versucht ein Schreiber der Ansichten es, wenn ihm ein anderer dazwischen geschrieben hat.</summary>
