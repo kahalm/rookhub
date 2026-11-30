@@ -2887,7 +2887,13 @@
         "woodpecker": "Latihan Woodpecker",
         "maxims": "Kaidah praktis (pepatah catur)",
         "visitors": "RookHub di seluruh dunia",
-        "training-videos": "Sesi pelatih"
+        "training-videos": "Sesi pelatih",
+        "favorites": "Favorit",
+        "guess": "Permainan poin",
+        "games": "Partai",
+        "reconstruct": "Rekonstruksi partai",
+        "remembered": "Diingat",
+        "catalog": "Katalog"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Peran grup disimpan — langsung berlaku."
     },
     "uploads": {
-      "intro": "Unggahan batch LeagueHub: gambar lembar skor yang hanya disimpan, belum dibaca. Bacakan langsung (menjadi pembacaan tertunda biasa yang diproses otomatis) atau unduh; hapus setelahnya.",
       "empty": "Tidak ada unggahan batch.",
       "when": "Kapan",
       "who": "Dari",

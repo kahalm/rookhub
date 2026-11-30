@@ -65,3 +65,19 @@ describe('ManualActivitiesCardComponent', () => {
     expect(spy).toHaveBeenCalled();
   });
 });
+
+describe('ManualActivitiesCardComponent Art-Feld (d12-rk-offline-aktivitaet-art-abgeschnitten)', () => {
+  it('geschlossen steht der Kurzname (mat-select-trigger), in jeder gepflegten Sprache kürzer als der volle Text', async () => {
+    const html = await (await fetch('/base/src/app/features/training-goals/manual-activities-card.component.html')).text();
+    expect(html).toMatch(/<mat-select-trigger>\{\{ \('trainingGoals\.manual\.kindsShort\.' \+ manualEdit\.kind\) \| translate \}\}<\/mat-select-trigger>/);
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      const res = await fetch(`/i18n/${lang}.json`).then(r => r.ok ? r : fetch(`/base/i18n/${lang}.json`));
+      const m = (await res.json()).trainingGoals.manual as { kinds: Record<string, string>; kindsShort: Record<string, string> };
+      for (const k of ['OtbGame', 'OfflinePuzzle', 'OfflineStudy', 'Coaching']) {
+        expect(m.kindsShort[k]).withContext(`${lang}.${k}`).toBeTruthy();
+        expect(m.kindsShort[k].length).withContext(`${lang}.${k}`).toBeLessThanOrEqual(m.kinds[k].length);
+        expect(m.kindsShort[k].length).withContext(`${lang}.${k} kurz`).toBeLessThanOrEqual(16);
+      }
+    }
+  });
+});

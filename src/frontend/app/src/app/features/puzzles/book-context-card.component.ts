@@ -109,6 +109,8 @@ export class BookContextCardComponent {
   readonly woodpeckerAttempted = input(0);
   readonly woodpeckerPercent = input(0);
   readonly woodpeckerDaysLeft = input(0);
+  /** d12-rk-frist-ueberschritten-noch-0-tage: Frist vorbei → „Frist überschritten“ in Warnfarbe statt „noch 0 Tage“. */
+  readonly woodpeckerOverdue = input(false);
   /** Training gibt es nicht (mehr) bzw. gehört jemand anderem. */
   readonly woodpeckerMissing = input(false);
   readonly woodpeckerDoneText = input('');

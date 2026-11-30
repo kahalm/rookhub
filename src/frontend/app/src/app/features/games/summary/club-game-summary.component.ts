@@ -281,7 +281,7 @@ interface ResolvedDiagram {
     <ng-template #inline let-parts let-block="block">
       @for (p of parts; track $index) {
         @if (p.link) { <ng-container *ngTemplateOutlet="textLink; context: { $implicit: p }" /> }
-        @else if (p.line) { <button type="button" class="mv" [class.mv-b]="p.bold" [class.mv-i]="p.italic" (click)="showMove(p, block)">{{ p.text }}</button> }
+        @else if (p.line) { <button type="button" class="mv" [class.mv-b]="p.bold" [class.mv-i]="p.italic" (click)="showMove(p, block)">{{ p.text | san:'text' }}</button> }
         @else if (p.bold) { <strong>{{ p.text }}</strong> }
         @else if (p.italic) { <em>{{ p.text }}</em> }
         @else if (p.code) { <code>{{ p.text }}</code> }
@@ -293,7 +293,7 @@ interface ResolvedDiagram {
       @for (p of parts; track $index) {
         @if (p.move) { <button type="button" class="gt-mv" [class.gt-game]="p.move.ply !== undefined" [class.gt-good]="p.mark === 'good'" [class.gt-bad]="p.mark === 'bad'"
                                [class.gt-on]="p.move.ply !== undefined && p.move.ply === boardPly()" [attr.aria-current]="p.move.ply !== undefined && p.move.ply === boardPly() ? 'step' : null"
-                               (click)="showGameTextMove(p, block)">{{ p.text }}{{ p.glyph }}</button> }
+                               (click)="showGameTextMove(p, block)">{{ p.text | san:'text' }}{{ p.glyph }}</button> }
         @else if (p.link) { <ng-container *ngTemplateOutlet="textLink; context: { $implicit: p }" /> }
         @else if (p.result) { @if (resultText(); as r) { <span class="gt-result">{{ r }}</span> } }
         @else if (p.bold) { <strong>{{ p.text }}</strong> }

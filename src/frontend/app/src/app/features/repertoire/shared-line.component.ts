@@ -1,6 +1,6 @@
-import { Component, OnInit, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, HostListener, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
@@ -13,6 +13,10 @@ import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { RepertoireService, SharedLine } from '../../core/repertoire.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { loadErrorKind } from '../../shared/load-error/load-error-cause';
+import { AuthService } from '../../core/auth.service';
 
 /**
  * Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein
@@ -25,18 +29,22 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
   standalone: true,
   imports: [IconLabelDirective,
     CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule,
-    TranslatePipe, ChessBoardComponent, MoveListComponent,
+    TranslatePipe, ChessBoardComponent, MoveListComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent,
   ],
   providers: [PgnViewerService],
   template: `
     <div class="shared-page">
       @if (loading) {
         <div class="center"><mat-spinner diameter="40"></mat-spinner></div>
+      } @else if (loadFailed) {
+        <mat-card class="load-card"><app-load-error (retry)="load()" /></mat-card>
       } @else if (notFound) {
-        <mat-card class="empty-state">
-          <mat-icon>link_off</mat-icon>
-          <p>{{ 'repertoire.shareLine.notFound' | translate }}</p>
-        </mat-card>
+        <!-- d12: EIN Zustand für alle ungültigen Teilen-Links (DESIGN 5.10/5.11) — mit Weg zurück statt Sackgasse. -->
+        <app-share-unavailable textKey="repertoire.shareLine.notFound">
+          @if (loggedIn) {
+            <a mat-stroked-button routerLink="/repertoires" class="to-repertoires">{{ 'repertoire.list.title' | translate }}</a>
+          }
+        </app-share-unavailable>
       } @else if (line) {
         <mat-card class="viewer">
           <div class="header">
@@ -131,8 +139,10 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
       .nav { justify-content: center; padding: 4px 0; }
       .moves-section { width: 100%; max-height: 40vh; }
     }
+    .load-card { padding: 8px 24px; }
     @media (max-width: 768px) {
-      .shared-page { padding: 0; }
+      /* Randlos nur der Betrachter — Fehler-/Leerkarte behält 16 px Seitenrand (d12-rk-l-invalid-karte-ohne-rand). */
+      .shared-page:has(> .viewer) { padding: 0; }
       .viewer { padding: 0; border-radius: 0; }
       .header { padding: 12px 16px; }
       /* Handy: „Name · Datum“ in EINER Zeile, der Name kürzt mit „…“ (5.3), das Datum bleibt ganz. */
@@ -156,7 +166,11 @@ export class SharedLineComponent implements OnInit {
   line: SharedLine | null = null;
   loading = true;
   notFound = false;
+  /** Netz/5xx: „Erneut versuchen“ statt „gibt es nicht“ (loadErrorKind). */
+  loadFailed = false;
   flipped = false;
+  private readonly auth = inject(AuthService);
+  get loggedIn(): boolean { return this.auth.isLoggedIn; }
 
   constructor(
     public service: PgnViewerService,
@@ -165,11 +179,22 @@ export class SharedLineComponent implements OnInit {
     public preferences: PreferencesService,
   ) {}
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.fetch(); }
+
+  /** „Erneut versuchen“ nach einem Netz-/Serverfehler. */
+  load(): void {
+    this.loading = true; this.notFound = false; this.loadFailed = false;
+    this.fetch();
+  }
+
+  private fetch(): void {
     const token = this.route.snapshot.paramMap.get('token') || '';
     this.repertoires.getSharedLine(token).subscribe({
       next: l => { this.line = l; this.service.loadPgn(l.pgn); this.loading = false; },
-      error: () => { this.notFound = true; this.loading = false; },
+      error: err => {
+        if (loadErrorKind(err) === 'missing') this.notFound = true; else this.loadFailed = true;
+        this.loading = false;
+      },
     });
   }
 

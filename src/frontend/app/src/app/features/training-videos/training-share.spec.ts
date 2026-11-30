@@ -125,8 +125,9 @@ describe('Trainerstunden teilen', () => {
         TestBed.resetTestingModule();
         const fixture = await render({ getShared: () => throwError(() => new HttpErrorResponse({ status })) }, { token: 'weg' }, { mode: 'share' });
         const el: HTMLElement = fixture.nativeElement;
-        expect(el.querySelector('.tv-share-expired')).not.toBeNull();
-        expect(el.textContent).toContain('trainingVideos.share.expiredTitle');
+        expect(el.querySelector('app-share-unavailable mat-icon')?.textContent).toContain('link_off');
+        expect(el.querySelector('app-share-unavailable h1')?.textContent).toContain('trainingVideos.share.expiredTitle');
+        expect(el.querySelector('app-share-unavailable a.to-home')?.getAttribute('href')).toBe('/');
         expect(el.querySelector('a[href="/training-videos"]')).toBeNull();
       }
     });
@@ -157,5 +158,21 @@ describe('Trainerstunden teilen', () => {
       expect(c.status()).toBe('skipped');
       expect(c.backLink()).toEqual(['/tl', 'tok']);
     });
+
+    // d12-rk-tl-link-abgelaufen-ohne-leerseite: toter Link → derselbe Zustand wie /tl/:token, ohne Kopf und Zurück-Pfeil.
+    it('abgelaufener Link zeigt Symbol, Titel, Satz und „Zur Startseite“, keinen Zurück-Pfeil', async () => {
+      setup({ getShared: () => throwError(() => new HttpErrorResponse({ status: 410 })) }, routeFor({ token: 'weg' }, { mode: 'share' }));
+      const fixture = TestBed.createComponent(TrainingDrillComponent);
+      fixture.autoDetectChanges();
+      await fixture.whenStable();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('app-share-unavailable mat-icon')?.textContent).toContain('link_off');
+      expect(el.querySelector('app-share-unavailable h1')?.textContent).toContain('trainingVideos.share.expiredTitle');
+      expect(el.textContent).toContain('trainingVideos.share.expiredText');
+      expect(el.querySelector('app-share-unavailable a.to-home')?.getAttribute('href')).toBe('/');
+      expect(el.textContent).not.toContain('arrow_back');
+      expect(el.querySelector('.header')).toBeNull();
+    });
+
   });
 });

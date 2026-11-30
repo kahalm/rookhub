@@ -8,6 +8,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ThemeService } from '../../core/theme.service';
 import { EinkService } from '../../core/eink.service';
 import { UiScaleService } from '../../core/ui-scale.service';
+import { AuthService } from '../../core/auth.service';
 
 /**
  * Karte „Theme-Auswahl" (System/Hell/Dunkel) + E-Ink-Modus + UI-Größe (beide je Gerät). Aus <c>ProfileComponent</c> ausgegliedert;
@@ -59,8 +60,9 @@ import { UiScaleService } from '../../core/ui-scale.service';
         @if (uiScale.unsupported() && uiScale.scale() !== 100) {
           <p class="ui-scale-note">{{ 'profile.theme.uiScaleUnsupported' | translate }}</p>
         }
-        <!-- Befund zur Fehlersuche am Gerät (0.800.2): Weg + Breiten, damit man ablesen kann, was der Browser tut. -->
-        @if (uiScale.diagnostics(); as d) {
+        <!-- Befund zur Fehlersuche am Gerät (0.800.2): Weg + Breiten, damit man ablesen kann, was der Browser tut.
+             d12-rk-profil-geraetepruefung-jargon: nur für Admins — für alle anderen ist das Interna (DESIGN 2.7). -->
+        @if (isAdmin && uiScale.diagnostics(); as d) {
           <p class="ui-scale-diag">{{ 'profile.theme.uiScaleDiag' | translate: { mode: d.mode ?? '–', layout: d.layoutWidth, screen: d.screenWidth, ok: d.viewportOk === null ? '–' : (d.viewportOk ? '✓' : '✗') } }}</p>
         }
       </div>
@@ -92,6 +94,8 @@ export class ThemeCardComponent {
   readonly uiScale = inject(UiScaleService);
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
+  private readonly auth = inject(AuthService);
+  get isAdmin(): boolean { return this.auth.isAdmin; }
 
   constructor(public theme: ThemeService) {
     this.uiScale.refreshDiagnostics();

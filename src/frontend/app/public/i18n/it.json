@@ -2887,7 +2887,13 @@
         "woodpecker": "Allenamento Woodpecker",
         "maxims": "Regole pratiche (massime scacchistiche)",
         "visitors": "RookHub nel mondo",
-        "training-videos": "Lezioni con l’istruttore"
+        "training-videos": "Lezioni con l’istruttore",
+        "favorites": "Preferiti",
+        "guess": "Gioco a punti",
+        "games": "Partite",
+        "reconstruct": "Ricostruisci partita",
+        "remembered": "Memorizzati",
+        "catalog": "Catalogo"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Ruoli del gruppo salvati — valgono subito."
     },
     "uploads": {
-      "intro": "Caricamenti a lotti di LeagueHub: immagini di formulari solo salvate, non lette. Leggile direttamente (diventano normali letture in attesa elaborate automaticamente) oppure scaricale; poi eliminale.",
       "empty": "Nessun caricamento a lotti.",
       "when": "Quando",
       "who": "Da",

@@ -421,9 +421,8 @@ public class RepertoireService
             throw new DomainValidationException($"File size exceeds maximum of {MaxFileSize / 1024 / 1024} MB.");
 
         // S-14: Sanitize filename to prevent path traversal
-        var safeFileName = Path.GetFileName(fileName);
-        safeFileName = Regex.Replace(safeFileName, @"[^a-zA-Z0-9_.-]", "_");
-        if (string.IsNullOrWhiteSpace(safeFileName)) safeFileName = "upload.pgn";
+        // d12: Umlaute/ß bleiben (UploadFileName), Pfadteile und Sonderzeichen nicht.
+        var safeFileName = UploadFileName.Sanitize(fileName);
 
         using var reader = new StreamReader(fileStream);
         var content = await reader.ReadToEndAsync();

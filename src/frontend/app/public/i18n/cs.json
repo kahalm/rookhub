@@ -2887,7 +2887,13 @@
         "woodpecker": "Trénink Woodpecker",
         "maxims": "Praktická pravidla (šachové zásady)",
         "visitors": "RookHub ve světě",
-        "training-videos": "Lekce s trenérem"
+        "training-videos": "Lekce s trenérem",
+        "favorites": "Oblíbené",
+        "guess": "Hra na body",
+        "games": "Partie",
+        "reconstruct": "Rekonstruovat partii",
+        "remembered": "Zapamatované",
+        "catalog": "Katalog"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Role skupiny uloženy — platí okamžitě."
     },
     "uploads": {
-      "intro": "Dávková nahrání z LeagueHub: snímky zápisů, které byly jen uloženy, nepřečteny. Načtěte je přímo (stanou se běžnými čekajícími čteními, která se automaticky převezmou), nebo je stáhněte; poté smažte.",
       "empty": "Žádná dávková nahrání.",
       "when": "Kdy",
       "who": "Od",

@@ -245,3 +245,13 @@ describe('AdminBooksTabComponent – Darstellung', () => {
     expect(el.querySelector('.book-filters')).not.toBeNull();
   });
 });
+
+describe('AdminBooksTabComponent Filterleiste (d12-rk-admin-books-filterlabel-abgeschnitten)', () => {
+  it('das Feld „Sichtbar für (Kurse)“ ist breiter als die 150-px-Felder', async () => {
+    const css = ((AdminBooksTabComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, '')
+      .replace(/\[_ngcontent-%COMP%\]/g, '');
+    expect(css).toMatch(/mat-form-field\.bf-group\{width:auto;min-width:200px;?\}/);
+    const r = await fetch('/base/src/app/features/admin/tabs/admin-books-tab.component.html');
+    expect(await r.text()).toMatch(/class="bf-group">\s*<mat-label>\{\{ 'admin\.books\.columns\.visibleFor'/);
+  });
+});

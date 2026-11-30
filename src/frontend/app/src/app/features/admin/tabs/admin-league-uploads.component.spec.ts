@@ -162,6 +162,14 @@ describe('AdminLeagueUploadsComponent', () => {
     expect(el.querySelector('.done-mark')).toBeNull();
   });
 
+  it('d12-rk-admin-uploads-ohne-titel: Überschrift, ein Satz Einleitung, Rest hinter dem ?', async () => {
+    await loaded();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h2')?.textContent).toContain('admin.uploads.title');
+    expect(el.querySelector('p.intro')?.textContent).toContain('admin.uploads.intro');
+    expect(el.querySelector('p.intro app-help-hint')).not.toBeNull();
+  });
+
   it('LeagueHub-Adresse der Einlesung aus der RookHub-Adresse', () => {
     expect(leagueHubScanUrl(5, 'https://rookhub.oberschmid.homes')).toBe('https://leaguehub.oberschmid.homes/verein/formular/5');
     expect(leagueHubScanUrl(5, 'http://rookhub-dev.oberschmid.homes')).toBe('http://leaguehub-dev.oberschmid.homes/verein/formular/5');

@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { AuthService } from '../../core/auth.service';
 import { ThemeCardComponent } from './theme-card.component';
 import { EINK_STORAGE_KEY, setEinkActive } from '../../core/eink';
 import { UI_SCALE_STORAGE_KEY, currentUiScale, resetUiScaleForTests } from '../../core/ui-scale';
@@ -122,8 +123,17 @@ describe('ThemeCardComponent UI-Größe', () => {
     expect(el.querySelector('.ui-scale-note')?.textContent).toContain('profile.theme.uiScaleUnsupported');
   });
 
-  it('zeigt den Gerätebefund (Weg, Layout-/Bildschirmbreite) zur Fehlersuche am Tablet', async () => {
-    const fixture = await create();
+  it('zeigt den Gerätebefund (Weg, Layout-/Bildschirmbreite) zur Fehlersuche am Tablet — nur Admins (d12)', async () => {
+    let fixture = await create();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.ui-scale-diag')).withContext('ohne Admin').toBeNull();
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [ThemeCardComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }), { provide: AuthService, useValue: { isAdmin: true } }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(ThemeCardComponent);
+    fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.ui-scale-diag')?.textContent).toContain('profile.theme.uiScaleDiag');
     fixture.componentInstance.setUiScale(150);

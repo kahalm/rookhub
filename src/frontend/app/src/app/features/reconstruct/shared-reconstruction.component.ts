@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -15,6 +15,10 @@ import { PartKind, ReconstructService, SharedReconstruction, SharedReconstructio
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { localizeSan } from '../puzzles/keyboard-move.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { loadErrorKind } from '../../shared/load-error/load-error-cause';
+import { AuthService } from '../../core/auth.service';
 
 /**
  * Eine Zeile der geteilten Partie: ein Zug, eine erinnerte Stellung oder eine LÜCKE.
@@ -99,17 +103,21 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
   standalone: true,
   imports: [IconLabelDirective,
     CommonModule, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule,
-    TranslatePipe, ChessBoardComponent,
+    TranslatePipe, ChessBoardComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent,
   ],
   template: `
     <div class="shared-page">
       @if (loading) {
         <div class="center"><mat-spinner diameter="40"></mat-spinner></div>
+      } @else if (loadFailed) {
+        <mat-card class="load-card"><app-load-error (retry)="load()" /></mat-card>
       } @else if (!game) {
-        <mat-card class="empty-state">
-          <mat-icon>link_off</mat-icon>
-          <p>{{ 'reconstruct.shared.notFound' | translate }}</p>
-        </mat-card>
+        <!-- d12: EIN Zustand für alle ungültigen Teilen-Links (DESIGN 5.10/5.11) — mit Weg zurück statt Sackgasse. -->
+        <app-share-unavailable textKey="reconstruct.shared.notFound">
+          @if (loggedIn) {
+            <a mat-stroked-button routerLink="/reconstruct" class="to-list">{{ 'reconstruct.backToList' | translate }}</a>
+          }
+        </app-share-unavailable>
       } @else {
         <mat-card class="viewer">
           <div class="header">
@@ -262,8 +270,10 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
       .nav { justify-content: center; }
       .moves-section { position: static; width: auto; max-height: 40vh; }
     }
+    .load-card { padding: 8px 24px; }
     @media (max-width: 768px) {
-      .shared-page { padding: 0; }
+      /* Randlos nur der Betrachter — die Fehlerkarte behält ihren Rand (d12-rk-geteilt-recon-fehlerkarte-randlos). */
+      .shared-page:has(> .viewer) { padding: 0; }
       .viewer { padding: 0; border-radius: 0; }
       .header { padding: 12px 16px 0; }
       .body { padding: 8px; }
@@ -280,6 +290,8 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
 export class SharedReconstructionComponent implements OnInit {
   game: SharedReconstruction | null = null;
   loading = true;
+  /** Netz/5xx: „Erneut versuchen“ statt „gibt es nicht“. */
+  loadFailed = false;
   flipped = false;
   rows: SharedRow[] = [];
   /** Die anspringbaren Zeilen (alles außer den Lücken) — sie tragen eine Stellung. */
@@ -291,8 +303,18 @@ export class SharedReconstructionComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   readonly preferences = inject(PreferencesService);
   private translate = inject(TranslateService);
+  private auth = inject(AuthService);
+  get loggedIn(): boolean { return this.auth.isLoggedIn; }
 
-  ngOnInit(): void {
+  ngOnInit(): void { this.fetch(); }
+
+  /** „Erneut versuchen“ nach einem Netz-/Serverfehler. */
+  load(): void {
+    this.loading = true; this.loadFailed = false;
+    this.fetch();
+  }
+
+  private fetch(): void {
     const token = this.route.snapshot.paramMap.get('token') || '';
     this.service.getShared(token).subscribe({
       next: game => {
@@ -303,7 +325,7 @@ export class SharedReconstructionComponent implements OnInit {
         this.loading = false;
         this.cdr.markForCheck();
       },
-      error: () => { this.loading = false; this.cdr.markForCheck(); },
+      error: err => { this.loadFailed = loadErrorKind(err) === 'failed'; this.loading = false; this.cdr.markForCheck(); },
     });
   }
 

@@ -1,3 +1,4 @@
+import { ClubSummaryLinkComponent } from './games/summary/club-summary-link.component';
 import { Type } from '@angular/core';
 import { GamesListComponent } from './games/games-list.component';
 import { SharedGameComponent } from './games/shared-game.component';
@@ -126,6 +127,11 @@ describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
     expect(lowAfterBase(GamesListComponent, '.no-engine')).toBeTrue();
   });
 
+  it('d12-rk-partie-boox-zusammenfassung-vorlauf-boox: Zusammenfassungs-Status nur Sanduhr + Uhr + ⓘ, Text sichtbar verborgen', () => {
+    const b = lowBlocks(ClubSummaryLinkComponent);
+    expect(b).toMatch(/\.wait-label \{ ?position: absolute; width: 1px; height: 1px;/);
+  });
+
   it('Partieseite: Kopf 8 px Polster, „Kurz erzählt“ 0,875 rem mit 6 px Polster', () => {
     expect(lowBlocks(SharedGameComponent)).toMatch(/\.header \{ ?padding-block: 8px/);
     expect(lowAfterBase(SharedGameComponent, '.header')).toBeTrue();
@@ -171,7 +177,7 @@ describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
   it('Kurse: oben 8 statt 24 px, Kopf/Abschnittskopf knapper', () => {
     const b = lowBlocks(CourseListComponent);
     expect(b).toMatch(/\.courses-container \{ ?margin-top: 8px/);
-    expect(b).toMatch(/\.header \{ ?margin-bottom: 8px/);
+    // Kopfabstand seit d12 aus der gemeinsamen Regel .overview-head (src/_overview.scss, gleiche Abfrage).
     expect(lowAfterBase(CourseListComponent, '.section-head')).toBeTrue();
   });
 

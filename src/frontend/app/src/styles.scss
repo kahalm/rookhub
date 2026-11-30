@@ -286,6 +286,18 @@ html.dark-theme .mat-mdc-dialog-surface { border: 1px solid var(--mat-sys-outlin
 /* - Weiterscroll-Schatten für scrollende Dialoginhalte (DESIGN 5.6, vorher je Dialog kopiert: Woodpecker, Puzzle-
      Einstellungen): skriptlos — die Abdeckung (local) in Dialogfarbe wandert mit dem Inhaltsende, der Schatten (scroll)
      bleibt am unteren Rand und ist nur sichtbar, solange unten noch etwas kommt. */
+/* Waagerecht scrollender Kasten (breite Tabelle, DESIGN 5.3): Weiterscroll-Schatten an der Seite, auf der noch etwas
+   kommt — wie rh-scroll-hint, um 90° gedreht. Die Deckflächen (local) wandern mit dem Inhalt und verdecken den Schatten
+   (scroll) am jeweiligen Ende. --rh-scroll-bg = Fläche des Behälters (Karte). d12-rk-trainingsziele-verlauf-tabelle-… */
+.rh-scroll-hint-x {
+  background:
+    linear-gradient(to right, var(--rh-scroll-bg, var(--mat-sys-surface)) 30%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--rh-scroll-bg, var(--mat-sys-surface)) 30%, transparent) right center / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, currentColor 30%, transparent), transparent)
+      left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, currentColor 30%, transparent), transparent)
+      right center / 12px 100% no-repeat scroll;
+}
 .mat-mdc-dialog-content.rh-scroll-hint {
   background:
     linear-gradient(to bottom, transparent, var(--mat-dialog-container-color, var(--mat-sys-surface)) 70%) center bottom / 100% 32px no-repeat local,
@@ -552,6 +564,9 @@ body.rd-reader-mode app-footer { display: none; }
 
 /* Ganze Kachel klickbar (docs/DESIGN.md 5.2): `rh-tile` + `rh-tile-target`, für alle fünf Oberflächen. */
 @include meta.load-css('tile');
+
+/* Gleichartige Übersichten (docs/DESIGN.md 8.1): Kopf, Kartenraster, Kartentitel für /repertoires und /courses. */
+@include meta.load-css('overview');
 
 /* E-Ink-Modus (docs/DESIGN.md 3.6): am ENDE, damit die Regeln nach Brettthemen und Koordinaten stehen. */
 @include meta.load-css('eink');

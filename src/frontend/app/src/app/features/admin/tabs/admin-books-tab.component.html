@@ -108,7 +108,7 @@
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="bf-group">
           <mat-label>{{ 'admin.books.columns.visibleFor' | translate }}</mat-label>
           <mat-select [(ngModel)]="bookFilters.group" (selectionChange)="applyBookFilter()">
             <mat-option value="">{{ 'admin.books.filters.all' | translate }}</mat-option>

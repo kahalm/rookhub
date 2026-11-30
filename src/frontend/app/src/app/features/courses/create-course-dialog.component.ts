@@ -56,6 +56,8 @@ export interface CreateCourseDialogData {
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <!-- d12-rk-dialog-knopf-gesperrt-ohne-grund: gesperrter Hauptknopf nennt seinen Grund links (DESIGN 5.6). -->
+      @if (whyKey; as why) { <span class="why" role="status">{{ why | translate }}</span> }
       <button mat-button (click)="dialogRef.close()">{{ 'common.cancel' | translate }}</button>
       <button mat-flat-button color="primary" [disabled]="!canSubmit()"
               (click)="submit()">
@@ -81,6 +83,13 @@ export class CreateCourseDialogComponent {
   constructor(public dialogRef: MatDialogRef<CreateCourseDialogComponent, CreateCourseDialogResult>,
               @Optional() @Inject(MAT_DIALOG_DATA) data?: CreateCourseDialogData) {
     this.games = data?.mode === 'games';
+  }
+
+  /** Warum der Hauptknopf gesperrt ist — `null`, wenn er frei ist. Name zuerst, dann (Partien-Import) die Datei. */
+  get whyKey(): string | null {
+    if (!this.name.trim()) return 'courses.create.needName';
+    if (this.games && !this.file) return 'courses.import.needPgn';
+    return null;
   }
 
   canSubmit(): boolean {

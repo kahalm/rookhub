@@ -10,6 +10,8 @@
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'trainingGoals.manual.kind' | translate }}</mat-label>
         <mat-select [(ngModel)]="manualEdit.kind">
+          <!-- d12-rk-offline-aktivitaet-art-abgeschnitten: geschlossen der Kurzname (DESIGN 5.6), die Liste zeigt den vollen Text. -->
+          <mat-select-trigger>{{ ('trainingGoals.manual.kindsShort.' + manualEdit.kind) | translate }}</mat-select-trigger>
           @for (k of manualKinds; track k.kind) {
             <mat-option [value]="k.kind">{{ ('trainingGoals.manual.kinds.' + k.kind) | translate }}</mat-option>
           }

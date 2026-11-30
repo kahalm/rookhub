@@ -16,6 +16,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { TrainingClipPlayerComponent } from './training-clip-player.component';
+import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import {
   DrillItem, attemptOutcome, clipRange, countResults, drillItemsOfLesson, drillItemsOfQuestions, isTargetMove, startsGroup,
 } from './training-drill.util';
@@ -36,9 +37,12 @@ const WRONG_MOVE_SHOW_MS = 700;
   selector: 'app-training-drill',
   standalone: true,
   imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatSlideToggleModule, TranslatePipe, IconLabelDirective,
-    LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe, TrainingClipPlayerComponent],
+    LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe, TrainingClipPlayerComponent, ShareUnavailableComponent],
   template: `
     <div class="page">
+      <!-- d12-rk-tl-link-abgelaufen-ohne-leerseite: toter Teilen-Link zeigt keinen Kopf mit Zurück-Pfeil (führte nur
+           auf die Stunde desselben toten Links). Mit gültigem Link führt er zur geteilten Stunde (/tl/:token), nie privat. -->
+      @if (!(shareToken && notFound())) {
       <div class="header">
         <div class="title">
           <a mat-icon-button [routerLink]="backLink()" [appIconLabel]="'common.back' | translate"><mat-icon>arrow_back</mat-icon></a>
@@ -50,14 +54,20 @@ const WRONG_MOVE_SHOW_MS = 700;
           </mat-slide-toggle>
         }
       </div>
+      }
 
       @if (loading()) {
         <app-loading-spinner />
       } @else if (notFound()) {
-        <div class="empty-state">
-          <p>{{ (shareToken ? 'trainingVideos.share.expiredTitle' : 'trainingVideos.lesson.notFound') | translate }}</p>
-          @if (!shareToken) { <a mat-stroked-button routerLink="/training-videos">{{ 'trainingVideos.toList' | translate }}</a> }
-        </div>
+        @if (shareToken) {
+          <!-- d12: derselbe Zustand wie /tl/:token und die übrigen ungültigen Teilen-Links (DESIGN 5.10). -->
+          <app-share-unavailable titleKey="trainingVideos.share.expiredTitle" textKey="trainingVideos.share.expiredText" />
+        } @else {
+          <div class="empty-state">
+            <p>{{ 'trainingVideos.lesson.notFound' | translate }}</p>
+            <a mat-stroked-button routerLink="/training-videos">{{ 'trainingVideos.toList' | translate }}</a>
+          </div>
+        }
       } @else if (loadFailed()) {
         <app-load-error (retry)="load()" />
       } @else if (items().length === 0) {

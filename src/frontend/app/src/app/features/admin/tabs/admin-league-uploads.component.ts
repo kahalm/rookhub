@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../../core/snackbar.service';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 
@@ -43,10 +44,12 @@ export function leagueHubScanUrl(scanId: number, origin: string = window.locatio
   selector: 'app-admin-league-uploads',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, LoadErrorComponent],
+  imports: [DatePipe, MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, LoadErrorComponent, HelpHintComponent],
   template: `
     <div class="uploads">
-      <p class="intro">{{ 'admin.uploads.intro' | translate }}</p>
+      <!-- d12-rk-admin-uploads-ohne-titel: Kopf + EIN Satz wie Menü/Nachrichten/Rollen (DESIGN 5.1/2.9), der Rest hinter dem ?. -->
+      <h2>{{ 'admin.uploads.title' | translate }}</h2>
+      <p class="intro">{{ 'admin.uploads.intro' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.uploads.introHelp' | translate" /></span></p>
       @if (error()) {
         <app-load-error (retry)="load()" />
       } @else if (rows(); as list) {

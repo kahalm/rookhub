@@ -58,3 +58,15 @@ describe('CalcAnnotateCardComponent', () => {
     expect(saved).toBe(1);
   });
 });
+
+describe('CalcAnnotateCardComponent Tippziele (d12-rk-live-bewertung-tippziele-klein)', () => {
+  it('am Touch-Gerät Symbolknöpfe und Kommentarfeld mindestens 44 px', () => {
+    const css = ((CalcAnnotateCardComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, '')
+      .replace(/\[_ngcontent-%COMP%\]/g, '');
+    const at = css.indexOf('@media(pointer:coarse)');
+    expect(at).toBeGreaterThan(-1);
+    const block = css.slice(at);
+    expect(block).toContain('.calc-sym{min-width:44px;min-height:44px;}');
+    expect(block).toMatch(/\.calc-comment-rowinput\{min-height:44px;/);
+  });
+});

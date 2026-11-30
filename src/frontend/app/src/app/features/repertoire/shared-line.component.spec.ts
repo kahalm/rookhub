@@ -142,3 +142,41 @@ describe('SharedLineComponent Kapitel', () => {
     expect(labels).toEqual(['pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last', 'pgnViewer.nav.flip']);
   });
 });
+
+/** d12: ungültiger Link → geteilter Zustand mit Weg zurück; Netzfehler → „Erneut versuchen“; Handy-Rand. */
+describe('SharedLineComponent ungültiger Link', () => {
+  async function render(status: number) {
+    const { HttpTestingController } = await import('@angular/common/http/testing');
+    await TestBed.configureTestingModule({
+      imports: [SharedLineComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(SharedLineComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.match(() => true).forEach(r => r.flush({}, { status, statusText: 'x' }));
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('404 zeigt app-share-unavailable mit Link zur Startseite, ohne Wiederholen', async () => {
+    const el = await render(404);
+    expect(el.querySelector('app-share-unavailable mat-icon')?.textContent).toContain('link_off');
+    expect(el.querySelector('app-share-unavailable a.to-home')?.getAttribute('href')).toBe('/');
+    expect(el.querySelector('app-load-error')).toBeNull();
+  });
+
+  it('500 zeigt den Ladefehler mit Wiederholen statt „gibt es nicht“', async () => {
+    const el = await render(500);
+    expect(el.querySelector('app-load-error')).not.toBeNull();
+    expect(el.querySelector('app-share-unavailable')).toBeNull();
+  });
+
+  it('am Handy ist nur der Betrachter randlos', () => {
+    const css = ((SharedLineComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, '')
+      .replace(/\[_ngcontent-%COMP%\]/g, '');
+    expect(css).toContain('.shared-page:has(>.viewer){padding:0;}');
+    expect(css).not.toContain('.shared-page{padding:0;}');
+  });
+});

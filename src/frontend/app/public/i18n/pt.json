@@ -2887,7 +2887,13 @@
         "woodpecker": "Treino Woodpecker",
         "maxims": "Regras práticas (máximas de xadrez)",
         "visitors": "RookHub no mundo",
-        "training-videos": "Aulas com o treinador"
+        "training-videos": "Aulas com o treinador",
+        "favorites": "Favoritos",
+        "guess": "Jogo de pontos",
+        "games": "Partidas",
+        "reconstruct": "Reconstruir partida",
+        "remembered": "Memorizadas",
+        "catalog": "Catálogo"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Funções do grupo guardadas — aplicam-se de imediato."
     },
     "uploads": {
-      "intro": "Carregamentos em lote do LeagueHub: imagens de folhas de partida que foram apenas guardadas, não lidas. Leia-as diretamente (tornam-se leituras pendentes normais que são processadas automaticamente) ou descarregue-as; elimine-as depois.",
       "empty": "Sem carregamentos em lote.",
       "when": "Quando",
       "who": "De",

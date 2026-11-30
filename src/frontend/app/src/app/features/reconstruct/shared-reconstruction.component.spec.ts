@@ -186,6 +186,27 @@ describe('SharedReconstructionComponent', () => {
     press(document.body);
     expect(c.stepIndex).toBe(start + 1);
   });
+
+  // d12-rk-r-invalid-sackgasse: ungültiger Link → geteilter Zustand mit Weg zurück; Netzfehler → Wiederholen.
+  it('ungültiger Link zeigt „gibt es nicht“ mit „Zur Startseite“, ohne Wiederholen', async () => {
+    const { fixture, http } = await setup();
+    fixture.detectChanges();
+    http.expectOne(req => req.url.startsWith('/api/reconstructions/shared/')).flush({}, { status: 404, statusText: 'NF' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-share-unavailable a.to-home')?.getAttribute('href')).toBe('/');
+    expect(el.querySelector('app-load-error')).toBeNull();
+  });
+
+  it('Serverfehler zeigt den Ladefehler mit Wiederholen', async () => {
+    const { fixture, http } = await setup();
+    fixture.detectChanges();
+    http.expectOne(req => req.url.startsWith('/api/reconstructions/shared/')).flush({}, { status: 500, statusText: 'x' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-load-error')).not.toBeNull();
+    expect(el.querySelector('app-share-unavailable')).toBeNull();
+  });
 });
 
 /** UI-Sweep a1: Tablet hochkant stapelt (a1-rk-geteilt-recon-tablet), ab 2400 px Brett bis Fensterhöhe (a1-rk-geteilt-brett-ultrawide). */
@@ -202,7 +223,8 @@ describe('SharedReconstructionComponent Layout-Stufen', () => {
     expect(tab).toContain('.body{flex-direction:column;');
     expect(tab).toMatch(/\.board-wrap\{width:min\(100%,max\(360px,(calc\()?100svh-330px\)?\)\);\}/);
     // Rand-/Polster-Regeln fürs Handy bleiben bei 768 px.
-    expect(block('max-width:768px')).toContain('.shared-page{padding:0;}');
+    expect(block('max-width:768px')).toContain('.shared-page:has(>.viewer){padding:0;}');
+    expect(css).not.toContain('.shared-page{padding:0;}');
   });
   it('ab 2400 px wächst das Brett bis zur Fensterhöhe (höchstens 1080 px), darunter höchstens 680 px', () => {
     expect(block('min-width:2400px')).toContain('--board-size:clamp(360px,calc(100svh - 330px),1080px)'.replace(/\s/g, ''));

@@ -229,6 +229,28 @@ describe('DeviationTrainerComponent (Abweichungen trainieren, 0.892.0)', () => {
     c.ngOnDestroy();
   });
 
+  it('d12-rk-abweichungen-403-sperrkarte: 403 → Sperrkarte ohne Wiederholen, 404 → „gibt es nicht“, 404 repertoire → eigener Hinweis', () => {
+    const cases: [number, object | null, string, string][] = [
+      [403, { message: 'x' }, 'deviations.locked', 'lock'],
+      [404, null, 'deviations.notFound', 'link_off'],
+      [404, { reason: 'repertoire' }, 'deviations.noRepertoire', 'link_off'],
+    ];
+    for (const [status, body, key, icon] of cases) {
+      TestBed.resetTestingModule();
+      const c = setup({ deviations: 'prep:42', color: 'w' });
+      http.expectOne(() => true).flush(body, { status, statusText: 'x' });
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(c.missingKey).withContext(key).toBe(key);
+      expect(el.querySelector('app-load-error')).withContext(key).toBeNull();
+      expect(el.querySelector('.msg.missing p')!.textContent).toContain(key);
+      expect(el.querySelector('.msg.missing mat-icon')!.textContent).toContain(icon);
+      expect(el.querySelector('.msg.missing a.to-home')?.getAttribute('href')).toBe('/');
+      expect(el.textContent).not.toContain('403');
+      c.ngOnDestroy();
+    }
+  });
+
   it('d10-rk-abweichungen-schwelle-natives-select: Schwelle als Material-Auswahl, Tippziel ≥ 44 px bei 390 px', () => {
     const c = setup({ deviations: 'prep:42', color: 'w' });
     http.expectOne(() => true).flush(ANSWER);

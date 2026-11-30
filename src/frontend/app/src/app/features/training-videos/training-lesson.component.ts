@@ -18,6 +18,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { activeSegmentAt, isValidFen } from './training-drill.util';
 import { nextTurn, previousTurn, sortedTurns, speakerBands, speakerName, turnIndexAt } from './training-speaker.util';
+import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { TrainingSharePanelComponent } from './training-share-panel.component';
 import {
   TrainingGame, TrainingLesson, TrainingSegment, TrainingVideosService, trainingGameLabel, trainingPartKey,
@@ -40,7 +41,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
   selector: 'app-training-lesson',
   standalone: true,
   imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslatePipe, ClampMoreDirective, IconLabelDirective,
-    LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe, TrainingSharePanelComponent],
+    LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe, TrainingSharePanelComponent, ShareUnavailableComponent],
   template: `
     <div class="page">
       @if (loading()) {
@@ -48,11 +49,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
       } @else if (notFound()) {
         @if (shareToken) {
           <!-- Abgelaufen, widerrufen oder unbekannt: für den Gast dieselbe Seite, ohne Einzelheiten. -->
-          <div class="empty-state tv-share-expired">
-            <mat-icon aria-hidden="true">link_off</mat-icon>
-            <h1>{{ 'trainingVideos.share.expiredTitle' | translate }}</h1>
-            <p>{{ 'trainingVideos.share.expiredText' | translate }}</p>
-          </div>
+          <app-share-unavailable titleKey="trainingVideos.share.expiredTitle" textKey="trainingVideos.share.expiredText" />
         } @else {
           <div class="empty-state">
             <p>{{ 'trainingVideos.lesson.notFound' | translate }}</p>
@@ -230,8 +227,6 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
     .summary { margin: 0 0 16px; overflow-wrap: anywhere; }
     .clamp-more { background: none; border: 0; padding: 0 2px; color: var(--rh-accent); cursor: pointer; font: inherit; text-decoration: underline; }
     .empty-state { text-align: center; padding: 2rem 1rem; }
-    .tv-share-expired h1 { font-size: 1.3rem; margin: 8px 0; }
-    .tv-share-expired mat-icon { font-size: 40px; width: 40px; height: 40px; color: var(--mat-sys-on-surface-variant); }
     .guest-note { margin: 0 0 8px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .media { min-width: 0; display: flex; flex-direction: column; gap: 12px; }

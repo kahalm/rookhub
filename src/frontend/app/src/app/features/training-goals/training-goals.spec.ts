@@ -224,3 +224,33 @@ describe('isMinutesKind', () => {
     expect(isMinutesKind('Coaching')).toBeTrue();
   });
 });
+
+/** d12: Verlauf ohne Daten und breite Verlaufstabelle am Handy (Quelltext + globale Regel). */
+describe('Trainingsziele, Reiter Verlauf (d12)', () => {
+  async function source(): Promise<string> {
+    const r = await fetch('/base/src/app/features/training-goals/training-goals.component.ts');
+    expect(r.ok).toBeTrue();
+    return r.text();
+  }
+
+  it('d12-rk-ziele-verlauf-leer-zeitraum: eigener Leerzustand mit Symbol, Satz und Weg zum Erfassen — kein „In diesem Zeitraum“', async () => {
+    const src = await source();
+    const t = src.slice(src.indexOf('template: `'), src.indexOf('styles: ['));
+    expect(t).not.toContain('trainingGoals.noActivityPeriod');
+    expect(t).toMatch(/class="empty-state history-empty"[^]*trainingGoals\.noActivityYet[^]*onTabChange\(2\)[^]*trainingGoals\.logFirst/);
+  });
+
+  it('d12-rk-trainingsziele-verlauf-tabelle-mobil-abgeschnitten: Tabelle scrollt mit Schatten, Datumsspalte bleibt stehen', async () => {
+    const src = await source();
+    expect(src).toContain('class="history-wrap rh-scroll-hint-x"');
+    expect(src).toMatch(/td\.td-date \{ position: sticky; left: 0;/);
+    const el = document.createElement('div');
+    el.className = 'rh-scroll-hint-x';
+    document.body.appendChild(el);
+    try {
+      const bg = getComputedStyle(el).backgroundImage;
+      expect(bg.match(/gradient/g)?.length).toBe(4);
+      expect(getComputedStyle(el).backgroundAttachment).toContain('local');
+    } finally { el.remove(); }
+  });
+});

@@ -2887,7 +2887,13 @@
         "woodpecker": "Woodpecker-training",
         "maxims": "Vuistregels (schaakmaximes)",
         "visitors": "RookHub wereldwijd",
-        "training-videos": "Trainingslessen"
+        "training-videos": "Trainingslessen",
+        "favorites": "Favorieten",
+        "guess": "Puntenspel",
+        "games": "Partijen",
+        "reconstruct": "Partij reconstrueren",
+        "remembered": "Onthouden",
+        "catalog": "Catalogus"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Groepsrollen opgeslagen — ze gelden meteen."
     },
     "uploads": {
-      "intro": "LeagueHub-batchuploads: afbeeldingen van notatieformulieren die alleen zijn opgeslagen, niet gelezen. Lees ze direct in (ze worden normale openstaande lezingen die automatisch worden opgepakt) of download ze; verwijder ze daarna.",
       "empty": "Geen batchuploads.",
       "when": "Wanneer",
       "who": "Van",

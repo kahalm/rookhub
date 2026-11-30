@@ -49,3 +49,28 @@ describe('DeleteAccountCardComponent', () => {
     expect(c.showDelete).toBeTrue();
   });
 });
+
+describe('DeleteAccountCardComponent Darstellung (d12-rk-profil-konto-loeschen-schmal)', () => {
+  it('Bestätigung nutzt die Kartenbreite, nur das Feld bleibt schmal; Knöpfe links; Passwortfeld mit Auge', async () => {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter } = await import('@angular/router');
+    const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
+    const { provideTranslateService } = await import('@ngx-translate/core');
+    const { AuthService } = await import('../../core/auth.service');
+    TestBed.configureTestingModule({
+      imports: [DeleteAccountCardComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: AuthService, useValue: { deleteAccount: () => of({}) } }],
+    });
+    const f = TestBed.createComponent(DeleteAccountCardComponent);
+    f.componentRef.setInput('open', true);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.danger-confirm app-password-toggle')).not.toBeNull();
+    const css = ((DeleteAccountCardComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ')
+      .replace(/\[_ngcontent-%COMP%\]/g, '');
+    expect(css).toMatch(/\.danger-confirm \{[^}]*max-width: 75ch/);
+    expect(css).toMatch(/\.danger-confirm mat-form-field \{ ?max-width: 360px/);
+    expect(css).toMatch(/\.danger-actions \{[^}]*justify-content: flex-start/);
+  });
+});

@@ -276,7 +276,8 @@ function startLocalServers(apps) {
   const types = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.json': 'application/json',
     '.svg': 'image/svg+xml', '.png': 'image/png', '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
   const bases = {};
-  let port = 18300;
+  // UI_SWEEP_PORT: anderer Startport, wenn eine zweite Sitzung schon lokal fotografiert (sonst EADDRINUSE auf 18300).
+  let port = Number(process.env.UI_SWEEP_PORT) || 18300;
   for (const app of apps) {
     const root = path.join(REPO, 'src/frontend/app/dist', app === 'rookhub' ? 'app' : app, 'browser');
     if (!fs.existsSync(path.join(root, 'index.html'))) throw new Error(`--local: ${root} fehlt — vorher \`npx ng build ${app === 'rookhub' ? 'app' : app}\``);

@@ -159,3 +159,33 @@ describe('Kurs-Dialog: Hinweis ist ein Satz (d7)', () => {
     });
   }
 });
+
+describe('CreateCourseDialogComponent: Grund am gesperrten Knopf (d12-rk-dialog-knopf-gesperrt-ohne-grund)', () => {
+  function make(mode: 'games' | undefined) {
+    TestBed.configureTestingModule({
+      imports: [CreateCourseDialogComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: MatDialogRef, useValue: { close: () => {} } },
+        { provide: MAT_DIALOG_DATA, useValue: mode ? { mode } : {} }],
+    });
+    const f = TestBed.createComponent(CreateCourseDialogComponent);
+    f.detectChanges();
+    return f;
+  }
+  const why = (f: { nativeElement: HTMLElement }) => f.nativeElement.querySelector('mat-dialog-actions .why')?.textContent ?? null;
+
+  it('Kurs: ohne Namen „Erst einen Namen eingeben“, mit Namen kein Grund', () => {
+    const f = make(undefined);
+    expect(why(f)).toContain('courses.create.needName');
+    f.componentInstance.name = 'Turmendspiele';
+    f.changeDetectorRef.markForCheck(); f.detectChanges();
+    expect(why(f)).toBeNull();
+  });
+
+  it('Partien-Import: mit Namen, aber ohne Datei „Erst eine PGN-Datei anhängen“', () => {
+    const f = make('games');
+    f.componentInstance.name = 'Meine Partien';
+    f.changeDetectorRef.markForCheck(); f.detectChanges();
+    expect(why(f)).toContain('courses.import.needPgn');
+  });
+});

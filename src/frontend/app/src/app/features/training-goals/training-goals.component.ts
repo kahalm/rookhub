@@ -280,7 +280,9 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                   <mat-card>
                     <mat-card-header><mat-card-title>{{ 'trainingGoals.history' | translate }}</mat-card-title></mat-card-header>
                     <mat-card-content>
-                      <div class="history-wrap">
+                      <!-- d12-rk-trainingsziele-verlauf-tabelle-mobil-abgeschnitten: Datum bleibt stehen, Weiterscroll-Schatten
+                           zeigt die verdeckten Spalten (rh-scroll-hint-x, DESIGN 5.3). -->
+                      <div class="history-wrap rh-scroll-hint-x">
                         <table class="history">
                           <thead>
                             <tr>
@@ -312,7 +314,13 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                   </mat-card>
                 }
               @if (!tracker.length && !historyDays.length) {
-                <p class="muted">{{ 'trainingGoals.noActivityPeriod' | translate }}</p>
+                <!-- d12-rk-ziele-verlauf-leer-zeitraum: eigener Leerzustand (DESIGN 5.10) — der Satz „In diesem Zeitraum …“
+                     gehört zur Perioden-Karte und verwies hier auf einen Zeitraum, den es nicht gibt. -->
+                <div class="empty-state history-empty">
+                  <mat-icon aria-hidden="true">timer</mat-icon>
+                  <p>{{ 'trainingGoals.noActivityYet' | translate }}</p>
+                  <button mat-stroked-button type="button" class="log-first" (click)="onTabChange(2)">{{ 'trainingGoals.logFirst' | translate }}</button>
+                </div>
               }
               </div>
             </ng-template>
@@ -410,7 +418,11 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: color-mix(in srgb, currentColor 65%, transparent); }
     .sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
     .sw.gl0 { background: color-mix(in srgb, currentColor 10%, transparent); } .sw.gl2 { background: #fdd835; } .sw.gl4 { background: #f5b301; }
-    .history-wrap { overflow-x: auto; }
+    .history-wrap { overflow-x: auto; --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
+    table.history th.th-date, table.history td.td-date { position: sticky; left: 0; z-index: 1; background: var(--rh-scroll-bg); }
+    .history-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 2rem 1rem; }
+    .history-empty mat-icon { font-size: 40px; width: 40px; height: 40px; color: var(--mat-sys-on-surface-variant); }
+    .history-empty p { margin: 0; max-width: 60ch; }
     table.history { width: 100%; border-collapse: collapse; font-size: .9rem; }
     table.history th, table.history td { text-align: right; padding: 6px 10px; white-space: nowrap; }
     table.history th.th-date, table.history td.td-date { text-align: left; font-variant-numeric: tabular-nums; }

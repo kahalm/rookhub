@@ -2887,7 +2887,13 @@
         "woodpecker": "Luyện tập Woodpecker",
         "maxims": "Kinh nghiệm thực hành (châm ngôn cờ vua)",
         "visitors": "RookHub trên thế giới",
-        "training-videos": "Buổi học với huấn luyện viên"
+        "training-videos": "Buổi học với huấn luyện viên",
+        "favorites": "Yêu thích",
+        "guess": "Trò chơi tính điểm",
+        "games": "Ván cờ",
+        "reconstruct": "Dựng lại ván cờ",
+        "remembered": "Đã ghi nhớ",
+        "catalog": "Danh mục"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Đã lưu vai trò nhóm — áp dụng ngay."
     },
     "uploads": {
-      "intro": "Tải lên hàng loạt của LeagueHub: ảnh biên bản chỉ được lưu, chưa đọc. Cho đọc trực tiếp (chúng thành các lượt đọc chờ bình thường và được xử lý tự động) hoặc tải xuống; sau đó xóa.",
       "empty": "Không có tải lên hàng loạt nào.",
       "when": "Khi nào",
       "who": "Từ",

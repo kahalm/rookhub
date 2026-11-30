@@ -83,5 +83,9 @@ describe('CreateRepertoireDialogComponent', () => {
       expect(getComputedStyle(note).color).not.toMatch(/rgba|color\(/);   // deckend, nicht gemischt
       probe.remove();
     });
+    it('d12-rk-dialog-knopf-gesperrt-ohne-grund: ohne Namen steht der Grund links in der Knopfleiste, mit Namen nicht', () => {
+      const el = render();
+      expect(el.querySelector('mat-dialog-actions .why')?.textContent).toContain('repertoire.dialog.needName');
+    });
   });
 });

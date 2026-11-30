@@ -56,15 +56,33 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
       <!-- UI-Sweep 2026-10-11 (d2-rk-rep-list-lead): RepCheck-Tipp und Abschnittserklärung liegen hinter EINEM ⓘ
            (am Abschnitt „Für RepCheck und Vorbereitung", ohne diesen Abschnitt am Seitentitel) — über der Liste steht
            höchstens das Aufbereitungs-Banner. Am Handy kurze Knopfbeschriftung, damit die Titelzeile hält. -->
-      <div class="header">
-        <h1 class="title-with-info">{{ 'repertoire.list.title' | translate }}
-          @if (!loading && extensionRepertoires.length === 0) { <ng-container [ngTemplateOutlet]="infoToggle" /> }
-        </h1>
-        <button mat-flat-button color="primary" (click)="openCreateDialog()" [attr.aria-label]="'repertoire.list.new' | translate">
-          <mat-icon>add</mat-icon>
-          <span class="new-long">{{ 'repertoire.list.new' | translate }}</span>
-          <span class="new-short">{{ 'repertoire.list.newShort' | translate }}</span>
-        </button>
+      <!-- d12-rk-repertoires-kopf-suche-eigene-zeile (DESIGN 8.1): Kopf wie /courses — Titel ⓘ | Suche | Knopf, ab
+           1 024 px in einer Zeile, darunter die Suche in voller Breite; danach Banner, dann Liste (src/_overview.scss). -->
+      <div class="header overview-head">
+        <div class="title-row">
+          <h1 class="title-with-info">{{ 'repertoire.list.title' | translate }}
+            @if (!loading && extensionRepertoires.length === 0) { <ng-container [ngTemplateOutlet]="infoToggle" /> }
+          </h1>
+        </div>
+        @if (!loading && repertoires.length > 0) {
+          <mat-form-field appearance="outline" class="list-search" subscriptSizing="dynamic">
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput [(ngModel)]="search" [placeholder]="'repertoire.list.searchPlaceholder' | translate"
+                   [attr.aria-label]="'common.search' | translate">
+            @if (search) {
+              <button matSuffix mat-icon-button (click)="search = ''" [attr.aria-label]="'common.clear' | translate">
+                <mat-icon>close</mat-icon>
+              </button>
+            }
+          </mat-form-field>
+        }
+        <div class="header-actions">
+          <button mat-flat-button color="primary" (click)="openCreateDialog()" [attr.aria-label]="'repertoire.list.new' | translate">
+            <mat-icon>add</mat-icon>
+            <span class="new-long">{{ 'repertoire.list.new' | translate }}</span>
+            <span class="new-short">{{ 'repertoire.list.newShort' | translate }}</span>
+          </button>
+        </div>
       </div>
       @if (!loading && extensionRepertoires.length === 0 && infoOpen) { <ng-container [ngTemplateOutlet]="infoPanel" /> }
 
@@ -94,18 +112,6 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
       @if (loading) {
         <app-loading-spinner />
       } @else {
-        @if (repertoires.length > 0) {
-          <mat-form-field appearance="outline" class="list-search" subscriptSizing="dynamic">
-            <mat-icon matPrefix>search</mat-icon>
-            <input matInput [(ngModel)]="search" [placeholder]="'repertoire.list.searchPlaceholder' | translate"
-                   [attr.aria-label]="'common.search' | translate">
-            @if (search) {
-              <button matSuffix mat-icon-button (click)="search = ''" [attr.aria-label]="'common.clear' | translate">
-                <mat-icon>close</mat-icon>
-              </button>
-            }
-          </mat-form-field>
-        }
         @if (recentRepertoires.length > 0) {
           <!-- Ganz oben (Wunsch 2026-11-07): was in den letzten 7 Tagen trainiert oder angelegt wurde, jüngstes zuerst.
                Die Karten stehen zusätzlich in ihrem eigentlichen Bereich weiter unten. -->
@@ -115,7 +121,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
               {{ 'repertoire.list.sectionRecent' | translate }}
             </h2>
             <p class="section-hint">{{ 'repertoire.list.sectionRecentHint' | translate }}</p>
-            <div class="repertoire-grid">
+            <div class="repertoire-grid overview-grid">
               @for (rep of recentRepertoires; track rep.id) {
                 <ng-container *ngTemplateOutlet="repCard; context: { $implicit: rep }"></ng-container>
               }
@@ -130,7 +136,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
               <ng-container [ngTemplateOutlet]="infoToggle" />
             </h2>
             @if (infoOpen) { <ng-container [ngTemplateOutlet]="infoPanel" /> }
-            <div class="repertoire-grid">
+            <div class="repertoire-grid overview-grid">
               @for (rep of extensionRepertoires; track rep.id) {
                 <ng-container *ngTemplateOutlet="repCard; context: { $implicit: rep }"></ng-container>
               }
@@ -144,7 +150,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
               <h2 class="section-title">{{ 'repertoire.list.sectionOther' | translate }}</h2>
               <p class="section-hint">{{ 'repertoire.list.sectionOtherHint' | translate }}</p>
             }
-            <div class="repertoire-grid">
+            <div class="repertoire-grid overview-grid">
               @for (rep of otherRepertoires; track rep.id) {
                 <ng-container *ngTemplateOutlet="repCard; context: { $implicit: rep }"></ng-container>
               }
@@ -159,7 +165,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
               {{ 'repertoire.list.sectionSharedWithMe' | translate }}
             </h2>
             <p class="section-hint">{{ 'repertoire.list.sectionSharedWithMeHint' | translate }}</p>
-            <div class="repertoire-grid">
+            <div class="repertoire-grid overview-grid">
               @for (rep of sharedRepertoires; track rep.id) {
                 <ng-container *ngTemplateOutlet="repCard; context: { $implicit: rep }"></ng-container>
               }
@@ -180,7 +186,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
            die Marken mit Tooltip bleiben eigene Ziele. -->
       <mat-card class="rep-card rh-tile">
         <mat-card-header>
-          <mat-card-title class="rep-title">
+          <mat-card-title class="rep-title overview-card-title">
             <span class="rep-name" [title]="rep.name">{{ rep.name }}</span>
             @if (rep.useForExtension && !rep.isShared) {
               <mat-icon class="ext-badge"
@@ -266,9 +272,6 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     @media (min-width: 2400px) {
       .repertoire-container { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
     }
-    .header { display: flex; justify-content: space-between; align-items: center; }
-    .header { gap: 8px; margin-bottom: 0.75rem; }
-    .header h1 { margin: 0; }
     .title-with-info { display: flex; align-items: center; gap: 4px; }
     .new-short { display: none; }
     @media (max-width: 599.98px) {
@@ -296,18 +299,12 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     .offline-toggle { margin-left: auto; }
     /* Rotes Icon fuer den Loeschen-Eintrag im Aktionen-Menue (wie course-card). */
     .delete-item mat-icon { color: var(--rh-error); }
-    .list-search { width: 100%; max-width: 360px; display: block; margin-bottom: 1rem; }
     .repertoire-section { margin-bottom: 1.75rem; }
     .repertoire-section .section-title { display: flex; align-items: center; gap: 6px; margin: 0.25rem 0 0.15rem; font-size: 1.05rem; font-weight: 600; }
     .repertoire-section .section-icon { color: var(--mat-sys-primary); }
     .repertoire-section .section-hint { margin: 0 0 0.65rem; color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.88rem; }
-    .repertoire-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
-    /* alles-voll-2: mit 300-px-Spalten waren es sechs Spalten, vier Repertoires füllten zwei Drittel mit abgeschnittenen
-       Titeln — breitere Karten (vier Spalten in 1 880 px). b1-rk-repertoire-karten-ultrawide-300: die Regel muss HINTER
-       der Grundregel stehen (gleiche Spezifität — vorher gewann die 300-px-Regel). */
-    @media (min-width: 2400px) {
-      .repertoire-grid { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
-    }
+    /* Kartenraster: .overview-grid (src/_overview.scss) — dieselben Spalten wie /courses, ab 2 400 px 360-px-Spalten
+       (d12-rk-uebersichten-kartenraster; vorher 1 rem Abstand und 420 px, Kurse 12 px und 290 px). */
     /* UI-Sweep 2026-10-11 (r2-rg-rep-cards): gleich hohe Karten, Aktionszeile unten bündig, Titel einzeilig. */
     .rep-card { height: 100%; }
     .rep-actions { margin-top: auto; }

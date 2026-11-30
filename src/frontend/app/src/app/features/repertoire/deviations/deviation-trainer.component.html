@@ -20,7 +20,17 @@
     @case ('LOADING') { <p class="center">{{ 'common.loading' | translate }}</p> }
     @case ('EMPTY') {
       <!-- UI-Sweep 2026-11-10 (d10-rk-abweichungen-ladefehler-ohne-erneut): Ladefehler mit „Erneut versuchen“ (DESIGN 5.10) statt Leer-Karte -->
-      @if (loadError) {
+      @if (missingKey; as mk) {
+        <!-- d12-rk-abweichungen-403-sperrkarte: Sperr-/Leerkarte ohne „Wiederholen“ (DESIGN 5.11) -->
+        <mat-card class="msg missing">
+          <mat-icon aria-hidden="true">{{ mk === 'deviations.locked' ? 'lock' : 'link_off' }}</mat-icon>
+          <p>{{ mk | translate }}</p>
+          <div class="gate-actions">
+            <button mat-stroked-button (click)="back()">{{ 'common.back' | translate }}</button>
+            <a mat-stroked-button routerLink="/" class="to-home">{{ 'app.notFound.home' | translate }}</a>
+          </div>
+        </mat-card>
+      } @else if (loadError) {
         <mat-card class="msg"><app-load-error messageKey="deviations.loadFailed" [error]="loadFailure" (retry)="load()" /></mat-card>
       } @else {
         <mat-card class="msg">

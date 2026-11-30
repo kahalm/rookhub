@@ -119,11 +119,10 @@ describe('Breitbild-Stufe ≥ 2400 px (--page-max-width-wide, u1-x-breite-stufe)
     });
   }
 
-  it('Repertoireliste: ab 2400 px breitere Kartenspalten (alles-voll-2: 300 px ergaben sechs Spalten, Titel abgeschnitten)', () => {
-    const css = compactCss(RepertoireListComponent);
-    const at = css.indexOf('@media(min-width:2400px)');
-    expect(css.slice(at)).toMatch(/\.repertoire-grid(?:\[[^\]]*\])?\{grid-template-columns:repeat\(auto-fill,minmax\(420px,1fr\)\)/);
-    expect(css).toContain('repeat(auto-fill,minmax(300px,1fr))'); // darunter unverändert
+  it('Repertoireliste: ab 2400 px breitere Kartenspalten — seit d12 über das gemeinsame .overview-grid (styles)', () => {
+    // alles-voll-2: 300 px ergaben sechs Spalten mit abgeschnittenen Titeln; die Breitbild-Regel steht jetzt EINMAL in
+    // src/_overview.scss (Wache overview-consistency.spec.ts), die Komponente hat keine eigene mehr.
+    expect(compactCss(RepertoireListComponent)).not.toContain('minmax(');
   });
 
   it('styles.scss: Token = --page-max-width unter 2400 px, 1880 px ab 2400 px', () => {

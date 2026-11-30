@@ -270,7 +270,10 @@ export const STATES = [
     steps: [{ click: '.page .header-actions button, .page .empty-state button' }], expect: DIALOG },
   { of: 'rookhub__woodpecker', name: 'plan-menue', auth: ['admin'], steps: [{ click: '.plans .plan .plan-head button[mat-icon-button]' }], expect: MENU },
   // Statistik-Fenster über dem Löser (0.992.0): Übersicht oben, die Aufgabe steht so lange (Brett unkenntlich).
-  { of: 'rookhub__woodpecker-woodpeckerPlanId-solve', name: 'statistik', steps: [{ click: '.wp-stats-open' }],
+  // Nur admin: der Woodpecker-Plan legt seed.mjs (claude-dev) an; das normale Konto hat keinen, dort fiel die Adresse
+  // auf /woodpecker/1/solve (fremder Plan, kein Löser) und der Schritt lief 8 s ins Leere (d12, design-en/-boox).
+  { of: 'rookhub__woodpecker-woodpeckerPlanId-solve', name: 'statistik', auth: ['admin'],
+    steps: [{ waitFor: '.wp-stats-open' }, { click: '.wp-stats-open' }],
     expect: dlg('app-woodpecker-stats-dialog') },
 
   // ---------------------------------------------------------------- Dialoge (Runde 28.10.2026)

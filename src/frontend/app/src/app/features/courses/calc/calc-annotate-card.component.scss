@@ -66,3 +66,11 @@
     font: inherit;
   }
 }
+
+/* d12-rk-live-bewertung-tippziele-klein: am Touch-Gerät Symbolknöpfe und Kommentarfeld mindestens 44 × 44 px (DESIGN 2/7) —
+   vorher ≈ 30 × 26 px mit 4 px Abstand. Gilt für Analysebrett und Kalkulieren (eine Karte). */
+@media (pointer: coarse) {
+  .calc-symbols { gap: 6px; }
+  .calc-sym { min-width: 44px; min-height: 44px; }
+  .calc-comment-row input { min-height: 44px; box-sizing: border-box; }
+}

@@ -83,4 +83,18 @@ public class MenuRegistryTests
             Assert.Contains(section, sections);
         });
     }
+    /// <summary>d12-rk-menue-i18n-schluessel: Spiegel der Liste in <c>i18n-parity.spec.ts</c> (admin.menu.items.&lt;key&gt; in
+    /// allen gepflegten Sprachen). Neuer Menüpunkt → hier, dort und in den Sprachdateien nachziehen.</summary>
+    [Fact]
+    public void Keys_MatchI18nMirrorList()
+    {
+        string[] mirrored =
+        [
+            "dashboard", "repertoires", "tournaments", "tournament-calendar", "friends", "puzzles", "favorites",
+            "worksheets", "training-goals", "analysis", "guess", "games", "master-games", "reconstruct", "scoresheet", "remembered",
+            "ebooks", "maxims", "weekly", "courses", "woodpecker", "training-videos", "catalog", "leaderboards", "visitors", "stats",
+            "chessable", "install", "help",
+        ];
+        Assert.Equal(mirrored, MenuRegistry.Items.Select(i => i.Key).ToArray());
+    }
 }

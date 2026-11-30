@@ -2887,7 +2887,13 @@
         "woodpecker": "Woodpecker 训练",
         "maxims": "经验法则（国际象棋格言）",
         "visitors": "RookHub 遍布全球",
-        "training-videos": "教练课"
+        "training-videos": "教练课",
+        "favorites": "收藏",
+        "guess": "猜着法得分",
+        "games": "对局",
+        "reconstruct": "复原对局",
+        "remembered": "已记住",
+        "catalog": "目录"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "群组角色已保存——立即生效。"
     },
     "uploads": {
-      "intro": "LeagueHub 批量上传：仅存储而未读取的记谱单图片。可直接读取（它们会成为普通的待处理读取并被自动处理）或下载；之后删除。",
       "empty": "没有批量上传。",
       "when": "时间",
       "who": "来自",

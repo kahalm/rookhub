@@ -50,8 +50,10 @@ import { Repertoire } from '../../core/models';
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <!-- d12-rk-dialog-knopf-gesperrt-ohne-grund: gesperrter Hauptknopf nennt seinen Grund links (DESIGN 5.6). -->
+      @if (!name.trim()) { <span class="why" role="status">{{ 'repertoire.dialog.needName' | translate }}</span> }
       <button mat-button (click)="dialogRef.close()">{{ 'common.cancel' | translate }}</button>
-      <button mat-flat-button color="primary" [disabled]="!name" (click)="dialogRef.close({ name, description, isPublic, kind, useForExtension, chessableCourseId: chessableCourseId || null, updateChessableCourseId: true })">
+      <button mat-flat-button color="primary" [disabled]="!name.trim()" (click)="dialogRef.close({ name, description, isPublic, kind, useForExtension, chessableCourseId: chessableCourseId || null, updateChessableCourseId: true })">
         {{ (editMode ? 'common.save' : 'repertoire.dialog.create') | translate }}
       </button>
     </mat-dialog-actions>

@@ -85,6 +85,11 @@ export const SHARED_GAME_STYLES = `
       .header:not(:has(.header-actions > :not(.game-menu, mat-menu))) { grid-template-columns: auto minmax(0, 1fr) auto; }
       .header:not(:has(.back)):not(:has(.header-actions > :not(.game-menu, mat-menu))) { grid-template-columns: minmax(0, 1fr) auto; }
       .header-actions:not(:has(> :not(.game-menu, mat-menu))) { grid-column: auto; }
+      /* d12-rk-analyse-kopfzeile-menue-allein-in-zeile: mit langem Status („Zusammenfassung angefordert … 48:45“) brach das ⋮
+         allein in eine dritte Kopfzeile um. Wie am Handy steht es jetzt fest oben rechts neben dem Titel; die Aktionszeile
+         darunter enthält nur Knöpfe. */
+      .header { position: relative; padding-right: 52px; }
+      .header .game-menu { position: absolute; top: 0; right: 0; }
       /* d5-rk-game-disabled-reason-narrow-wrap: in Knopfbreite (~180 px) brach der Grund dreizeilig um, obwohl rechts
          ~350 px frei waren. Die Hülle löst sich auf: „Partie analysieren“, „Teilen-Link kopieren“ und ⋮ stehen in einer
          Fluchtlinie, der Grund als eigene Zeile darunter (höchstens 60 Zeichen breit). */

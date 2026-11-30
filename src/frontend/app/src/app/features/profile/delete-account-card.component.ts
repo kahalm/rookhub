@@ -9,6 +9,7 @@ import { RouterModule } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
+import { PasswordToggleComponent } from '../../shared/password-toggle/password-toggle.component';
 
 /**
  * Karte „Konto löschen" (DSGVO). Aus <c>ProfileComponent</c> ausgegliedert; self-contained —
@@ -20,7 +21,7 @@ import { AuthService } from '../../core/auth.service';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatFormFieldModule, MatInputModule,
-    MatButtonModule, MatIconModule, RouterModule, TranslatePipe,
+    MatButtonModule, MatIconModule, RouterModule, TranslatePipe, PasswordToggleComponent,
   ],
   template: `
     <div class="danger-section">
@@ -35,7 +36,8 @@ import { AuthService } from '../../core/auth.service';
           <p class="danger-warn">{{ 'profile.delete.warn' | translate }}</p>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'profile.delete.password' | translate }}</mat-label>
-            <input matInput type="password" [(ngModel)]="deletePassword" name="delPwd" autocomplete="current-password">
+            <input matInput [type]="pwEye.type()" [(ngModel)]="deletePassword" name="delPwd" autocomplete="current-password">
+            <app-password-toggle matSuffix #pwEye />
           </mat-form-field>
           <div class="danger-actions">
             <button mat-button type="button" (click)="cancelDelete()">{{ 'common.cancel' | translate }}</button>
@@ -53,8 +55,11 @@ import { AuthService } from '../../core/auth.service';
     .danger-section h4 { margin: 0 0 0.25rem; color: var(--rh-error); }
     .danger-hint { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.85rem; margin: 0 0 0.5rem; }
     .danger-warn { color: var(--rh-error); font-size: 0.9rem; }
-    .danger-confirm { display: flex; flex-direction: column; gap: 0.25rem; max-width: 360px; }
-    .danger-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    /* d12-rk-profil-konto-loeschen-schmal: der Block nutzt die Kartenbreite (Text höchstens 75ch), nur das Feld bleibt
+       so schmal wie sein Inhalt (DESIGN 5.8); die Knopfzeile fluchtet links wie die übrigen Profil-Aktionen. */
+    .danger-confirm { display: flex; flex-direction: column; gap: 0.25rem; max-width: 75ch; }
+    .danger-confirm mat-form-field { max-width: 360px; }
+    .danger-actions { display: flex; gap: 8px; justify-content: flex-start; }
     .danger-link { margin: 0.75rem 0 0; font-size: 0.85rem; }
     .danger-link a { color: var(--rh-accent); }
   `]

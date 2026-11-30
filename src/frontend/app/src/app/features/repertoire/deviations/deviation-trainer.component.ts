@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Location } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -23,6 +23,7 @@ import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { loadErrorKind } from '../../../shared/load-error/load-error-cause';
 import { destsAt } from '../repertoire-trainer.util';
 import { OpponentNoteView, opponentNoteView } from '../opponent-note.util';
 import { TrainerReviewEngine, readReviewEngineOn, saveReviewEngineOn } from '../repertoire-trainer-review-engine';
@@ -49,7 +50,7 @@ function readThreshold(): number {
   selector: 'app-deviation-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, PuzzleBoardComponent,
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, PuzzleBoardComponent,
     IconLabelDirective, LoadErrorComponent],
   templateUrl: './deviation-trainer.component.html',
   styleUrls: ['./deviation-trainer.component.scss'],
@@ -62,6 +63,20 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   loadError = false;
   /** Fehler des Abrufs (für die Ursache in `app-load-error`). */
   loadFailure: unknown = null;
+
+  /**
+   * d12-rk-abweichungen-403-sperrkarte: 403/404 sind keine Ladefehler — Wiederholen hilft nie, „HTTP 403“ ist Interna.
+   * Gesperrt (403: Spielervorbereitung nicht freigeschaltet), kein passendes Repertoire (404 mit `reason: 'repertoire'`)
+   * und „gibt es nicht“ (übrige 4xx) bekommen je eine Sperr-/Leerkarte mit Weg zurück (DESIGN 5.10/5.11); nur Netz und
+   * 5xx bleiben `app-load-error` mit „Erneut versuchen“.
+   */
+  get missingKey(): string | null {
+    if (!this.loadError || loadErrorKind(this.loadFailure) !== 'missing') return null;
+    const e = this.loadFailure as { status?: number; error?: { reason?: string } };
+    if (e.status === 403) return 'deviations.locked';
+    if (e.status === 404 && e.error?.reason === 'repertoire') return 'deviations.noRepertoire';
+    return 'deviations.notFound';
+  }
   threshold = readThreshold();
   readonly thresholdOptions = THRESHOLD_OPTIONS;
 

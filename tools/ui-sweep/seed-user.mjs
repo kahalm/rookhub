@@ -136,7 +136,7 @@ await step('Repertoires', async () => {
     if (have.includes(r.name)) continue;
     const rep = await U.post('/api/repertoires', { name: r.name, description: '', isPublic: false, kind: r.kind });
     const fd = new FormData();
-    fd.append('file', new Blob([await r.pgn()], { type: 'application/x-chess-pgn' }), `${r.name.replace(/[^\w]+/g, '_')}.pgn`);
+    fd.append('file', new Blob([await r.pgn()], { type: 'application/x-chess-pgn' }), `${r.name.replace(/[^\p{L}\p{N}]+/gu, '_')}.pgn`);
     await U.form(`/api/repertoires/${rep.id}/files`, fd);
     made.push(r.name);
   }

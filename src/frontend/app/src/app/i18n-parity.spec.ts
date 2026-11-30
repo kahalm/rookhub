@@ -273,6 +273,21 @@ describe('i18n Sprachdateien', () => {
    * „Mausrutscher“, „Mouseslip“ und „Mausverrutscher“. Ein Key außerhalb von common.*, der in allen gepflegten
    * Sprachen wortgleich einen common.*-Text trägt, ist ein Doppel: stattdessen den common.*-Key benutzen.
    */
+  /**
+   * d12-rk-menue-i18n-schluessel: der Admin-Reiter „Menü“ übersetzt 'admin.menu.items.' + key — fehlte ein Schlüssel,
+   * stand „admin.menu.items.favorites“ in der Liste. Spiegel von MenuRegistry.cs (Services/Accounts) mit LITERALEN Werten;
+   * ein neuer Menüpunkt kommt hier und in allen gepflegten Sprachen dazu.
+   */
+  it('jeder Menüpunkt aus MenuRegistry hat admin.menu.items.<key> in allen gepflegten Sprachen', async () => {
+    const menuKeys = ['dashboard', 'repertoires', 'tournaments', 'tournament-calendar', 'friends', 'puzzles', 'favorites',
+      'worksheets', 'training-goals', 'analysis', 'guess', 'games', 'master-games', 'reconstruct', 'scoresheet', 'remembered',
+      'ebooks', 'maxims', 'weekly', 'courses', 'woodpecker', 'training-videos', 'catalog', 'leaderboards', 'visitors', 'stats',
+      'chessable', 'install', 'help'];
+    const all = [en, ...(await Promise.all(FORMAT_LOCALES.filter(l => l !== 'en').map(load)))];
+    const missing = all.flatMap((l, i) => menuKeys.filter(k => !l[`admin.menu.items.${k}`]).map(k => `${i}:${k}`));
+    expect(missing).toEqual([]);
+  });
+
   it('kein Key außerhalb von common.* doppelt wortgleich einen common.*-Text', async () => {
     const all = [en, ...(await Promise.all(FORMAT_LOCALES.filter(l => l !== 'en').map(load)))];
     const common = Object.keys(en).filter(k => k.startsWith('common.'));

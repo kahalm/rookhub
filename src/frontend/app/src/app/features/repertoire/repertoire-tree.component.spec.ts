@@ -69,3 +69,11 @@ describe('RepertoireTreeComponent', () => {
     expect(fixture.nativeElement.querySelector('.pop-source').textContent).toContain('repertoire.tree.popNone');
   });
 });
+
+describe('RepertoireTreeComponent Pfadzeile (d12-rk-baum-start-trennlinie-dunkel-weiss)', () => {
+  it('Trennlinie unter „Start“ als currentColor-Mischung, keine feste helle Farbe', () => {
+    const css = ((RepertoireTreeComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
+    expect(css).not.toContain('#e0e0e0');
+    expect(css).toMatch(/\.breadcrumbs[^{]*\{[^}]*border-bottom: 1px solid color-mix\(in srgb, currentColor 12%, transparent\)/);
+  });
+});

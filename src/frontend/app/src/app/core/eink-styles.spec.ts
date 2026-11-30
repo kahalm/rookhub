@@ -292,4 +292,31 @@ describe('_eink.scss (E-Ink-Modus)', () => {
     expect(getComputedStyle(arcs).display).toBe('none');
     expect(getComputedStyle(spinner, '::after').borderTopStyle).toBe('dotted');
   });
+  it('d12-rk-eink-changelog-dunkel-boox: Changelog-Fenster weiß mit schwarzem Text und Rahmen', () => {
+    document.documentElement.classList.add('dark-theme');
+    const host = mount('<div class="changelog-content" style="background: rgb(30, 30, 30); color: rgb(204, 204, 204)">x</div>');
+    setEinkActive(true);
+    const cs = getComputedStyle(host.firstElementChild as HTMLElement);
+    expect(cs.backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(cs.color).toBe('rgb(0, 0, 0)');
+    expect(cs.borderTopStyle).toBe('solid');
+    expect(cs.borderTopColor).toBe('rgb(0, 0, 0)');
+  });
+
+  it('d12-rk-eink-gesperrte-knoepfe-hellgrau-boox: gesperrter Rahmenknopf mit dunkler Schrift (≥ 7:1) und gestricheltem Rahmen', () => {
+    const host = mount('<button class="mat-mdc-button-base mat-mdc-outlined-button" disabled style="color: rgb(158, 158, 158)">PGN</button>');
+    setEinkActive(true);
+    const cs = getComputedStyle(host.querySelector('button')!);
+    expect(contrast(parseColor(cs.color)!, parseColor('rgb(255, 255, 255)')!)).toBeGreaterThanOrEqual(7);
+    expect(cs.borderTopStyle).toBe('dashed');
+  });
+
+  it('d12-rk-eink-schach-schein-boox: Schach als scharfer Doppelrahmen, kein Verlauf', () => {
+    const host = mount('<cg-board><square class="check"></square></cg-board>');
+    setEinkActive(true);
+    const cs = getComputedStyle(host.querySelector('square')!);
+    expect(cs.backgroundImage).toBe('none');
+    expect(cs.boxShadow).toContain('inset');
+    expect(cs.boxShadow.match(/inset/g)!.length).toBe(3);
+  });
 });

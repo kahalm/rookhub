@@ -433,16 +433,12 @@ describe('RepertoireListComponent Titel am Handy', () => {
   });
 });
 
-/** b1-rk-repertoire-karten-ultrawide-300: die 420-px-Spalten ab 2400 px wirkten nicht — die gleich spezifische
- *  Grundregel (300 px) stand dahinter und gewann. Karma läuft 1 400 px breit → Reihenfolge im CSS-Text prüfen. */
+/** b1-rk-repertoire-karten-ultrawide-300: die Breitbild-Spalten ab 2400 px — seit d12 im gemeinsamen .overview-grid
+ *  (src/_overview.scss), geprüft in overview-consistency.spec.ts (Reihenfolge Grund- vor Breitbild-Regel dort). */
 describe('RepertoireListComponent Kartenraster ab 2400 px', () => {
-  it('die 420-px-Rasterregel steht in der Breitbild-Stufe HINTER der 300-px-Grundregel', () => {
+  it('das Raster kommt aus .overview-grid, keine eigene Kopie in der Komponente', () => {
     const css = ((RepertoireListComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, '');
-    const base = css.search(/\.repertoire-grid(\[[^\]]*\])?\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(300px,1fr\)\)/);
-    const wide = css.search(/@media\(min-width:2400px\)\{\.repertoire-grid(\[[^\]]*\])?\{grid-template-columns:repeat\(auto-fill,minmax\(420px,1fr\)\)/);
-    expect(base).toBeGreaterThan(-1);
-    expect(wide).toBeGreaterThan(base);
-    expect(css.match(/minmax\(420px/g)?.length).toBe(1);
+    expect(css).not.toContain('minmax(');
   });
 });
 

@@ -2887,7 +2887,13 @@
         "woodpecker": "Woodpecker トレーニング",
         "maxims": "経験則（チェスの格言）",
         "visitors": "世界のRookHub",
-        "training-videos": "コーチのレッスン"
+        "training-videos": "コーチのレッスン",
+        "favorites": "お気に入り",
+        "guess": "ポイントゲーム",
+        "games": "対局",
+        "reconstruct": "対局を再構成",
+        "remembered": "記憶済み",
+        "catalog": "カタログ"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "グループのロールを保存しました。すぐに適用されます。"
     },
     "uploads": {
-      "intro": "LeagueHub の一括アップロード：保存されただけで読み取られていないスコアシート画像です。直接読み取る（自動的に処理される通常の保留中の読み取りになります）か、ダウンロードしてください。その後削除します。",
       "empty": "一括アップロードはありません。",
       "when": "日時",
       "who": "送信者",

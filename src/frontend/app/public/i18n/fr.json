@@ -2887,7 +2887,13 @@
         "woodpecker": "Entraînement Woodpecker",
         "maxims": "Règles empiriques (maximes d'échecs)",
         "visitors": "RookHub dans le monde",
-        "training-videos": "Séances avec l’entraîneur"
+        "training-videos": "Séances avec l’entraîneur",
+        "favorites": "Favoris",
+        "guess": "Jeu de points",
+        "games": "Parties",
+        "reconstruct": "Reconstruire une partie",
+        "remembered": "Mémorisés",
+        "catalog": "Catalogue"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Rôles du groupe enregistrés — ils s'appliquent immédiatement."
     },
     "uploads": {
-      "intro": "Téléversements groupés LeagueHub : images de feuilles de partie seulement stockées, pas lues. Lisez-les directement (elles deviennent des lectures en attente normales traitées automatiquement) ou téléchargez-les ; supprimez-les ensuite.",
       "empty": "Aucun téléversement groupé.",
       "when": "Quand",
       "who": "De",

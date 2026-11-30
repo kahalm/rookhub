@@ -1311,7 +1311,8 @@
       "useForExtension": "Koristi za ekstenziju i pripremu",
       "useForExtensionHint": "Kada je uključeno, ekstenzija preglednika koristi ovaj repertoar za otkrivanje odstupanja, a priprema za igrača nudi njegove linije kao linije za trening protiv protivnika.",
       "chessableCourseId": "ID Chessable tečaja",
-      "chessableCourseIdHint": "Numerički ID tečaja iz Chessable URL-a (npr. 12345). Povezuje ovaj repertoar s Chessable tečajem."
+      "chessableCourseIdHint": "Numerički ID tečaja iz Chessable URL-a (npr. 12345). Povezuje ovaj repertoar s Chessable tečajem.",
+      "needName": "Najprije upiši naziv."
     },
     "kind": {
       "none": "—",
@@ -1953,7 +1954,8 @@
       "short": "Novi",
       "success": "„{{name}}“ stvoren ({{count}} zagonetki)",
       "failed": "Tečaj nije bilo moguće stvoriti.",
-      "toRepertoires": "Na repertoare"
+      "toRepertoires": "Na repertoare",
+      "needName": "Najprije upiši naziv tečaja."
     },
     "deleteTooltip": "Izbriši tečaj",
     "convertToRepertoireTooltip": "Pretvori u repertoar",
@@ -2195,7 +2197,8 @@
       "hint": "Tvoje partije kao tečaj za prolaženje, s komentarima.",
       "attachPgn": "Odaberi PGN datoteku",
       "pgnNote": "Radi svaki PGN: vlastite partije, preuzeta zbirka ili puzzle-PGN u Chessable stilu. Komentari u vitičastim zagradama ostaju i prikazuju se dok prolaziš partiju.",
-      "button": "Učitaj tečaj"
+      "button": "Učitaj tečaj",
+      "needPgn": "Najprije priloži PGN datoteku."
     },
     "lang": {
       "label": "Jezik komentara",
@@ -3078,7 +3081,14 @@
         "woodpecker": "Woodpecker trening",
         "maxims": "Pravila (šahovske maksime)",
         "visitors": "RookHub diljem svijeta",
-        "training-videos": "Satovi s trenerom"
+        "training-videos": "Satovi s trenerom",
+        "favorites": "Favoriti",
+        "guess": "Bodovna partija",
+        "games": "Partije",
+        "master-games": "Majstorske partije",
+        "reconstruct": "Rekonstrukcija partije",
+        "remembered": "Zapamćeno",
+        "catalog": "Katalog"
       }
     },
     "messages": {
@@ -3172,7 +3182,7 @@
       "groupRolesSaved": "Uloge grupe spremljene — vrijede odmah."
     },
     "uploads": {
-      "intro": "LeagueHub skupni prijenosi: slike obrazaca koje su samo spremljene, a nisu očitane. Očitaj ih izravno (postaju obična očitanja na čekanju koja se automatski obrađuju) ili ih preuzmi; nakon toga izbriši.",
+      "intro": "Spremljene, još neočitane slike obrazaca – očitaj ih ili preuzmi kao ZIP, zatim izbriši.",
       "empty": "Nema skupnih prijenosa.",
       "when": "Kada",
       "who": "Od",
@@ -3203,7 +3213,9 @@
         "tooManyPages": "Previše slika za jednu partiju (najviše 3 stranice)",
         "unsupportedImage": "U ovom skupu nema čitljive slike (očitavaju se samo JPEG, PNG i WebP)",
         "notFinished": "Prijenos ovog skupa još nije završen"
-      }
+      },
+      "title": "Prijenosi obrazaca iz LeagueHuba",
+      "introHelp": "Slike dolaze iz skupnih prijenosa u LeagueHubu koji su samo spremljeni. „Očitaj“ od njih stvara obična očitanja na čekanju; čitač obrazaca ih automatski preuzima."
     },
     "jobs": {
       "title": "Pozadinski poslovi",
@@ -4216,6 +4228,12 @@
         "OfflinePuzzle": "Offline trening zadataka",
         "OfflineStudy": "Offline proučavanje",
         "Coaching": "Sat s trenerom / lekcija"
+      },
+      "kindsShort": {
+        "OtbGame": "OTB partija",
+        "OfflinePuzzle": "Zadaci",
+        "OfflineStudy": "Proučavanje",
+        "Coaching": "Sat s trenerom"
       }
     },
     "presets": {
@@ -4336,7 +4354,9 @@
     "noActivityPeriod": "U ovom razdoblju nije zabilježeno vrijeme treninga.",
     "dailyReached": "Dnevni cilj postignut",
     "weeklyPlay": "Tjedni cilj: igranje",
-    "stillOpen": "još otvoren"
+    "stillOpen": "još otvoren",
+    "noActivityYet": "Još nema zabilježenog vremena treninga – zadaci, tečajevi i Chessable broje se automatski.",
+    "logFirst": "Unesi trening"
   },
   "install": {
     "pageTitle": "Instaliraj RookHub",
@@ -7270,7 +7290,10 @@
     "maia": "Igraj dalje protiv Maie ({{elo}})",
     "maiaHint": "Otvara ploču za analizu od ove pozicije s Maiom jačine {{elo}} — jakom kao {{who}}.",
     "next": "Sljedeća varijanta",
-    "skip": "Preskoči varijantu"
+    "skip": "Preskoči varijantu",
+    "locked": "Priprema za igrača nije omogućena za tvoj račun.",
+    "notFound": "Ova priprema ne postoji (više).",
+    "noRepertoire": "Nema odgovarajućeg repertoara: u postavkama repertoara uključi „Koristi za proširenje i pripremu“."
   },
   "maxims": {
     "label": "Pravilo:",

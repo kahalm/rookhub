@@ -70,7 +70,8 @@ import { canonSan } from './repertoire-tree-arrows.util';
       flex-wrap: wrap;
       gap: 2px;
       padding: 8px 12px;
-      border-bottom: 1px solid #e0e0e0;
+      /* d12-rk-baum-start-trennlinie-dunkel-weiss: leise wie die Zeilen (.child-item), nicht fest hell (DESIGN 3.1). */
+      border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
       font-size: 14px;
       min-height: 40px;
     }

@@ -2887,7 +2887,13 @@
         "woodpecker": "Woodpecker-träning",
         "maxims": "Tumregler (schackmaximer)",
         "visitors": "RookHub i världen",
-        "training-videos": "Tränarlektioner"
+        "training-videos": "Tränarlektioner",
+        "favorites": "Favoriter",
+        "guess": "Poängspel",
+        "games": "Partier",
+        "reconstruct": "Rekonstruera parti",
+        "remembered": "Ihågkomna",
+        "catalog": "Katalog"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Grupproller sparade — de gäller direkt."
     },
     "uploads": {
-      "intro": "LeagueHub-batchuppladdningar: protokollbilder som bara sparats, inte lästs. Läs in dem direkt (de blir vanliga väntande läsningar som plockas upp automatiskt) eller ladda ner dem; ta bort dem efteråt.",
       "empty": "Inga batchuppladdningar.",
       "when": "När",
       "who": "Från",

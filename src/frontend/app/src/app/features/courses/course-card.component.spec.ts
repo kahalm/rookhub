@@ -337,6 +337,32 @@ describe('CourseCardComponent bündig', () => {
   });
 });
 
+/** d12-rk-kurskarte-stale-badge-am-rand: das (!) steht 8 px hinter einem kurzen Titel, nicht am Kartenrand. */
+describe('CourseCardComponent: (!) direkt hinter dem Titel', () => {
+  it('Abstand Titelende → Markierung ≤ 8 px, auch bei kurzem Titel in breiter Karte', async () => {
+    await TestBed.configureTestingModule({
+      imports: [CourseCardComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(CourseCardComponent);
+    fixture.componentInstance.course = { bookId: 1, displayName: 'Basic Endgames', puzzleCount: 10, solvedCount: 2,
+      progressPercent: 20, needsReimport: true } as never;
+    const el: HTMLElement = fixture.nativeElement;
+    el.style.display = 'block'; el.style.width = '420px';
+    document.body.appendChild(el);
+    try {
+      fixture.detectChanges();
+      const title = el.querySelector('.card-title') as HTMLElement;
+      const badge = el.querySelector('app-stale-badge') as HTMLElement;
+      expect(badge).not.toBeNull();
+      const gap = badge.getBoundingClientRect().left - title.getBoundingClientRect().right;
+      expect(gap).toBeGreaterThanOrEqual(0);
+      expect(gap).toBeLessThanOrEqual(8.5);
+    } finally { el.remove(); }
+  });
+});
+
 /**
  * Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört dem Titel-Link (Kurs-Detailseite); Start-Knöpfe, ⋮, Hinweis-Chip,
  * verknüpfter Kurs und der aufgeklappte Kapitelblock bleiben eigene Ziele. Treffertest am gerenderten Element.
@@ -384,7 +410,13 @@ describe('CourseCardComponent: ganze Karte klickbar', () => {
     clickCenter(card.querySelector('app-stale-badge button')!);
     fixture.detectChanges();
     expect(went().length).withContext('(!) öffnet nicht die Kursseite').toBe(3);
-    clickCenter(card.querySelector('.util-actions button')!);
+    // d12: Offline-Schalter als Kartensymbol — löst nur sich selbst aus
+    const offline = jasmine.createSpy('offlineToggle');
+    fixture.componentInstance.offlineToggle.subscribe(offline);
+    clickCenter(card.querySelector('.util-actions button.offline-toggle')!);
+    expect(offline).toHaveBeenCalledTimes(1);
+    expect(went().length).toBe(3);
+    clickCenter(card.querySelector('.util-actions button:not(.offline-toggle)')!);
     fixture.detectChanges();
     expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('⋮-Menü offen').toBeGreaterThan(3);
     const toggled = jasmine.createSpy('chaptersToggle');

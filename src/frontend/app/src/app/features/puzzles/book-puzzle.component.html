@@ -83,10 +83,14 @@
           </div>
           <!-- b1-rk-puzzle-tipptext-unter-falz: Tipp-Text ab 900 px in der Seitenspalte unter der Status-Karte. -->
           @if (shownHints.length && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
-            <ol class="hint-list hint-list--board">
-              @for (h of shownHints; track $index) { <li>{{ h }}</li> }
-            </ol>
-            @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
+            <!-- d12-rk-zurueck-zur-loesung-doppelt: Liste UND Knopf im selben Behälter, den die Breitenregel umschaltet —
+                 sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. -->
+            <div class="hint-list--board">
+              <ol class="hint-list">
+                @for (h of shownHints; track $index) { <li>{{ h }}</li> }
+              </ol>
+              @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
+            </div>
           }
         </div>
 
@@ -101,7 +105,7 @@
           <app-book-context-card
             [hasPuzzle]="!!puzzle" [state]="state" [inCourse]="inCourse" [inWeekly]="inWeekly" [isDaily]="isDaily"
             [inWoodpecker]="inWoodpecker" [woodpeckerPlan]="woodpecker.plan" [woodpeckerAttempted]="woodpecker.cycle?.attempted ?? 0"
-            [woodpeckerPercent]="woodpecker.percent" [woodpeckerDaysLeft]="woodpecker.daysLeft"
+            [woodpeckerPercent]="woodpecker.percent" [woodpeckerDaysLeft]="woodpecker.daysLeft" [woodpeckerOverdue]="woodpecker.overdue"
             [woodpeckerMissing]="woodpecker.missing" [woodpeckerDoneText]="woodpecker.doneText"
             [woodpeckerRepeatHint]="woodpecker.repeatHint"
             [browseInBook]="browseInBook" [isLoggedIn]="isLoggedIn"
@@ -206,10 +210,14 @@
             />
           }
           @if (shownHints.length && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
-            <ol class="hint-list hint-list--side">
-              @for (h of shownHints; track $index) { <li>{{ h }}</li> }
-            </ol>
-            @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
+            <!-- d12-rk-zurueck-zur-loesung-doppelt: Liste UND Knopf im selben Behälter, den die Breitenregel umschaltet —
+                 sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. -->
+            <div class="hint-list--side">
+              <ol class="hint-list">
+                @for (h of shownHints; track $index) { <li>{{ h }}</li> }
+              </ol>
+              @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
+            </div>
           }
 
           <!-- „Track solves": Erstversuch-Zähler unter dem geteilten Puzzle -->

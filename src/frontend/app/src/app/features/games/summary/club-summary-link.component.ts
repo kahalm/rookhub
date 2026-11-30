@@ -34,7 +34,7 @@ import { ClubGameSummary, ClubGameSummaryReadiness, ClubGameSummaryService } fro
             @if (waiting(); as w) {
               <!-- Angefordert, die Hintergrund-Rechnung läuft noch: kurz in der Kopfzeile, der Fortschritt hinter dem (i)
                    (Wunsch 2026-11-09 — der lange Satz quetschte die Spielernamen zusammen). Antippen geht auch am Handy. -->
-              {{ 'games.summary.requested' | translate }}
+              <span class="wait-label">{{ 'games.summary.requested' | translate }}</span>
               @if (elapsed(); as e) { <span class="summary-timer">{{ e }}</span> }
               <button type="button" class="wait-info" #tip="matTooltip" (click)="tip.toggle()"
                       [matTooltip]="('games.summary.waitingForAnalysis' | translate) + ' ' + progressText(w)"
@@ -42,7 +42,7 @@ import { ClubGameSummary, ClubGameSummaryReadiness, ClubGameSummaryService } fro
                 <mat-icon>info_outline</mat-icon>
               </button>
             } @else {
-              {{ phaseLabel() | translate }}
+              <span class="wait-label">{{ phaseLabel() | translate }}</span>
               @if (elapsed(); as e) { <span class="summary-timer">{{ e }}</span> }
             }
           </span>
@@ -76,6 +76,13 @@ import { ClubGameSummary, ClubGameSummaryReadiness, ClubGameSummaryService } fro
     .summary-wait { white-space: nowrap; }
     .wait-info { all: unset; cursor: pointer; display: inline-flex; color: inherit; border-radius: 50%; }
     .wait-info:hover, .wait-info:focus-visible { color: var(--rh-accent, currentColor); }
+    /* d12-rk-partie-boox-zusammenfassung-vorlauf-boox: in niedrigen Fenstern (Boox 480 × 640, DESIGN 4.6) nur Sanduhr, Uhr
+       und ⓘ — der Text „Zusammenfassung angefordert“ belegte eine eigene Zeile und schob das Brett unter 40 % der Höhe.
+       Der Name bleibt für Vorleser da (sichtbar verborgen) und steht im ⓘ. */
+    @media (max-width: 768px) and (max-height: 720px) {
+      .wait-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    }
   `],
 })
 export class ClubSummaryLinkComponent implements OnInit {

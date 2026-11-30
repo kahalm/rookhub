@@ -1008,7 +1008,8 @@
       "useForExtension": "Használat a bővítményhez és a felkészüléshez",
       "useForExtensionHint": "Ha be van kapcsolva, a böngészőbővítmény ezt a repertoárt használja az eltérések felismerésére, a játékos-felkészülés pedig a vonalait edzésvonalként kínálja egy ellenfél ellen.",
       "chessableCourseId": "Chessable-tanfolyam azonosítója",
-      "chessableCourseIdHint": "A tanfolyam számazonosítója a Chessable-URL-ből (pl. 12345). Ez köti össze a repertoárt egy Chessable-tanfolyammal."
+      "chessableCourseIdHint": "A tanfolyam számazonosítója a Chessable-URL-ből (pl. 12345). Ez köti össze a repertoárt egy Chessable-tanfolyammal.",
+      "needName": "Előbb adj meg egy nevet."
     },
     "kind": {
       "none": "—",
@@ -1881,7 +1882,8 @@
       "short": "Új",
       "success": "„{{name}}” létrehozva ({{count}} feladvány)",
       "failed": "A tanfolyamot nem sikerült létrehozni.",
-      "toRepertoires": "Repertoárokhoz"
+      "toRepertoires": "Repertoárokhoz",
+      "needName": "Előbb adj meg egy kurzusnevet."
     },
     "deleteTooltip": "Tanfolyam törlése",
     "convertToRepertoireTooltip": "Átalakítás repertoárrá",
@@ -1898,7 +1900,8 @@
       "hint": "A játszmáid tanfolyamként végigkattintva, megjegyzésekkel együtt.",
       "attachPgn": "PGN-fájl kiválasztása",
       "pgnNote": "Bármilyen PGN működik: saját játszmák, letöltött gyűjtemény vagy Chessable-stílusú feladvány-PGN. A kapcsos zárójelben lévő megjegyzések megmaradnak, és a végigkattintáskor megjelennek.",
-      "button": "Kurzus feltöltése"
+      "button": "Kurzus feltöltése",
+      "needPgn": "Előbb csatolj egy PGN-fájlt."
     },
     "lang": {
       "label": "A kommentárok nyelve",
@@ -2626,7 +2629,14 @@
         "woodpecker": "Woodpecker-edzés",
         "maxims": "Szabályok (sakkmaximák)",
         "visitors": "RookHub világszerte",
-        "training-videos": "Edzői órák"
+        "training-videos": "Edzői órák",
+        "favorites": "Kedvencek",
+        "guess": "Pontjátszma",
+        "games": "Játszmák",
+        "master-games": "Mesterjátszmák",
+        "reconstruct": "Játszma rekonstruálása",
+        "remembered": "Megjelöltek",
+        "catalog": "Katalógus"
       }
     },
     "messages": {
@@ -2720,7 +2730,7 @@
       "groupRolesSaved": "A csoport szerepkörei elmentve — azonnal érvényesek."
     },
     "uploads": {
-      "intro": "LeagueHub csoportos feltöltések: csak eltárolt, be nem olvasott játszmalap-képek. Olvasd be őket közvetlenül (szokásos, várakozó beolvasások lesznek, amelyek automatikusan feldolgozódnak), vagy töltsd le; utána töröld.",
+      "intro": "Eltárolt, még be nem olvasott játszmalap-képek – olvasd be vagy töltsd le ZIP-ként, utána töröld.",
       "empty": "Nincs csomagos feltöltés.",
       "when": "Mikor",
       "who": "Kitől",
@@ -2751,7 +2761,9 @@
         "tooManyPages": "Túl sok kép egy játszmához (legfeljebb 3 oldal)",
         "unsupportedImage": "Ebben a csomagban nincs olvasható kép (csak JPEG, PNG és WebP olvasható)",
         "notFinished": "A csomag feltöltése még nem fejeződött be"
-      }
+      },
+      "title": "Játszmalap-feltöltések a LeagueHubból",
+      "introHelp": "A képek csak eltárolt LeagueHub csoportos feltöltésekből származnak. A „Beolvasás” szokásos, várakozó beolvasásokat készít belőlük; a játszmalap-olvasó automatikusan feldolgozza őket."
     },
     "jobs": {
       "title": "Háttérfeladatok",
@@ -3229,6 +3241,12 @@
         "OfflinePuzzle": "Offline puzzle training",
         "OfflineStudy": "Offline study",
         "Coaching": "Lesson / coaching"
+      },
+      "kindsShort": {
+        "OtbGame": "OTB játszma",
+        "OfflinePuzzle": "Feladványok",
+        "OfflineStudy": "Tanulás",
+        "Coaching": "Edzés"
       }
     },
     "title": "Edzéscélok",
@@ -3355,7 +3373,9 @@
     "noActivityPeriod": "Ebben az időszakban nincs rögzített edzésidő.",
     "dailyReached": "Napi cél teljesítve",
     "weeklyPlay": "Heti cél: játék",
-    "stillOpen": "még nyitott"
+    "stillOpen": "még nyitott",
+    "noActivityYet": "Még nincs rögzített edzésidő – a feladványok, a kurzusok és a Chessable automatikusan számítanak.",
+    "logFirst": "Edzés rögzítése"
   },
   "chessable": {
     "testing": "Testing…",
@@ -7270,7 +7290,10 @@
     "maia": "Folytatás Maia ellen ({{elo}})",
     "maiaHint": "Megnyitja az elemzőtáblát ettől az állástól, {{elo}} erősségű Maiával — olyan erős, mint {{who}}.",
     "next": "Következő változat",
-    "skip": "Változat kihagyása"
+    "skip": "Változat kihagyása",
+    "locked": "A játékosfelkészülés nincs engedélyezve a fiókodban.",
+    "notFound": "Ez a felkészülés nem létezik (már).",
+    "noRepertoire": "Nincs megfelelő repertoár: egy repertoár beállításaiban kapcsold be a „Használat a bővítményhez és a felkészüléshez” lehetőséget."
   },
   "maxims": {
     "label": "Szabály:",

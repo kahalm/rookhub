@@ -2887,7 +2887,13 @@
         "woodpecker": "Antrenament Woodpecker",
         "maxims": "Reguli practice (maxime de șah)",
         "visitors": "RookHub în lume",
-        "training-videos": "Ore cu antrenorul"
+        "training-videos": "Ore cu antrenorul",
+        "favorites": "Favorite",
+        "guess": "Joc pe puncte",
+        "games": "Partide",
+        "reconstruct": "Reconstituie partida",
+        "remembered": "Memorate",
+        "catalog": "Catalog"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Rolurile grupului au fost salvate — se aplică imediat."
     },
     "uploads": {
-      "intro": "Încărcări în lot LeagueHub: imagini de foi de joc care au fost doar stocate, nu citite. Citește-le direct (devin citiri obișnuite în așteptare, preluate automat) sau descarcă-le; apoi șterge-le.",
       "empty": "Nicio încărcare în lot.",
       "when": "Când",
       "who": "De la",

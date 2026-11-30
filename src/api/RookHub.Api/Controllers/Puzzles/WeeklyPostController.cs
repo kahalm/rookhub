@@ -305,12 +305,7 @@ public class WeeklyPostController : BaseApiController
         return NoContent();
     }
 
-    private static string SanitizeFileName(string fileName)
-    {
-        var safe = Regex.Replace(Path.GetFileName(fileName ?? string.Empty), @"[^a-zA-Z0-9_.-]", "_");
-        if (string.IsNullOrWhiteSpace(safe)) safe = "upload.pgn";
-        return safe.Length > 255 ? safe[..255] : safe;
-    }
+    private static string SanitizeFileName(string fileName) => UploadFileName.Sanitize(fileName);
 
     private static WeeklyPostDto ToDto(WeeklyPost w) => new()
     {

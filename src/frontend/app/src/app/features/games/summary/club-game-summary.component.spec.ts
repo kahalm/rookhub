@@ -3,7 +3,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { ClubGameSummaryComponent } from './club-game-summary.component';
 import { ClubGameSummaryService } from './club-game-summary.service';
@@ -151,6 +151,18 @@ describe('ClubGameSummaryComponent — Zug-Knöpfe im Text', () => {
     const li = render().querySelector('li')!;
     expect(Array.from(li.querySelectorAll('button.mv')).map(b => b.textContent)).toEqual(['2.Nf3', '2...Sc6']);
     expect(li.textContent).toBe('Erst den Turm aktivieren (2.Nf3 vor Lxd5). Danach 2...Sc6.');
+  });
+
+  // d12-rk-zusammenfassung-englische-notation: der Text kommt mit englischer SAN (Verlinkung hängt daran), angezeigt wird
+  // er in den Figurenbuchstaben der Oberfläche (DESIGN 5.14) — Brettunterschrift und Zugliste sind ja auch deutsch.
+  it('zeigt die Zug-Knöpfe in den Figurenbuchstaben der Oberfläche (de: Sf3), englisch unverändert', () => {
+    const el = render();
+    expect(el.querySelector('li button.mv')!.textContent).toBe('2.Nf3');
+    TestBed.inject(TranslateService).use('de');
+    const f = TestBed.createComponent(ClubGameSummaryComponent);
+    f.detectChanges();
+    const de = f.nativeElement as HTMLElement;
+    expect(Array.from(de.querySelectorAll('li button.mv')).map(b => b.textContent)).toEqual(['2.Sf3', '2...Sc6']);
   });
 
   it('Begründung des Buchs mit Zug-Knöpfen', () => {

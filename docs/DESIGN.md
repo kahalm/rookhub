@@ -172,11 +172,16 @@ RookHub und der Turnierseite (beide laden `src/styles.scss` und starten über `a
   #a3a3a3 → #6b6b6b → #333 → Schwarz mit 1-px-Rahmen je Zelle statt Farbtönen; Kurvenlinien schwarz, Fläche weiß mit
   Rahmen; mehrere Kurven (Elo „Level: Alle“) schwarz mit je eigener Strichart, die Legende zeigt dasselbe Muster;
   Balken/Säulen #333 auf weißer, schwarz umrandeter Bahn, „schwach“ zusätzlich schraffiert (d4). Gewählte End-Segmente
-  einer Umschaltergruppe übernehmen die Rundung der Gruppe — der 3-px-Innenrahmen folgt der Pille (d4). **Design-Wahl** (☰-Menü der Gäste, Untermenü System/Hell/Dunkel) ist im Modus wirkungslos — das Menü zeigt
+  einer Umschaltergruppe übernehmen die Rundung der Gruppe — der 3-px-Innenrahmen folgt der Pille (d4). **Gesperrte
+  Knöpfe** bleiben lesbar: Beschriftung #333 statt Material-Grau 38 %, Rahmenknopf mit **gestricheltem** 2-px-Rahmen —
+  „gesperrt“ zeigt die Strichart, nicht ein Grauton (d12). Eigene Overlays wie Changelog/Schnellstart
+  (`.changelog-content`) sehen aus wie Dialoge: weiß, 2-px-Rahmen schwarz (d12). **Design-Wahl** (☰-Menü der Gäste, Untermenü System/Hell/Dunkel) ist im Modus wirkungslos — das Menü zeigt
   statt ihrer den Hinweis „bleibt immer hell“ (wie die Profilkarte).
 - **Brett:** keine Zuganimation (`boardAnimation()` aus `eink.ts` in allen drei Brett-Komponenten); helle Felder weiß,
   dunkle #a3a3a3 **ohne Feldkanten** (das Kachelmuster ist 2 × 2 Felder groß — Kanten wurden am Kachelrand halbiert,
-  jede zweite Linie war dicker); letzter Zug / Auswahl als Innenrahmen statt Farbfläche; Zielpunkte schwarz; Pfeile
+  jede zweite Linie war dicker); letzter Zug / Auswahl als Innenrahmen statt Farbfläche; **Schach** als scharfer
+  Doppelrahmen (3 px schwarz · 3 px weiß · 3 px schwarz, d12 — der weiche Verlauf rasterte zu einem grauen Fleck);
+  Zielpunkte schwarz; Pfeile
   volle Deckkraft; Koordinaten schwarz mit weißem Hof. Gilt auch fürs SVG-Brett `app-flashcard-board` (Lernkarten,
   Aufgabenblatt, Rekonstruktion: Felder per Klasse `fb-l`/`fb-d`, 2-px-Rahmen). **Nachbild-Löscher:** bei einer ganz anderen Stellung (> 4
   Felder anders, `isBoardSwitch`) oder beim Drehen legt `flashEinkRefresh()` je 160 ms Schwarz, dann Weiß über das
@@ -272,7 +277,10 @@ Für neue Listen in Karten/Seitenleisten bevorzugt.
 ### 4.4 Kein waagerechter Seiten-Scroll
 
 Breite Inhalte bekommen ein **eigenes** `overflow-x: auto` (Tabellen: `min-width` auf die Tabelle, Wrapper
-scrollt; Streifen: `flex: 1 0 <Mindestbreite>`). Begründung und Test-Muster (`scrollWidth <= clientWidth` bei
+scrollt; Streifen: `flex: 1 0 <Mindestbreite>`). Der scrollende Wrapper zeigt, dass rechts noch etwas kommt:
+`rh-scroll-hint-x` (global in `styles.scss`, Weiterscroll-Schatten wie `rh-scroll-hint`, um 90° gedreht; `--rh-scroll-bg`
+= Fläche des Behälters), die erste Spalte (Datum, Name) bleibt `position: sticky; left: 0` stehen (Trainingsziele →
+Verlauf, d12). Begründung und Test-Muster (`scrollWidth <= clientWidth` bei
 390 px) in `src/frontend/CLAUDE.md` → „Kein horizontaler Seiten-Scroll“. Der UI-Sweep prüft „Seite zu breit“
 und „ragt raus“ automatisch.
 
@@ -358,7 +366,8 @@ hochkant, Tablet und Laptop greifen nicht).
   in 0,875 rem mit 6 px Polster (E-Books ohne Anmeldung, Partieseite); Turnier-Kopf Titel 1,125 rem, Sortierknopf so hoch
   wie das 40-px-Suchfeld; Lernkarte richtet sich nach der Fensterhöhe (`min(92vw, 100vh − 230px)`), damit sie ganz über
   die Falz passt; Repertoire-Brett (Baum/Lochfinder) `min(100%, max(300px, 100vh − 300px))` — Höhenabzüge ohne
-  Untergrenze ergaben dort 160 px (d4).
+  Untergrenze ergaben dort 160 px (d4). Partieseite: der Zusammenfassungs-Status zeigt nur Sanduhr, Uhr und ⓘ, der Text
+  „Zusammenfassung angefordert“ ist sichtbar verborgen (bleibt für Vorleser; d12).
 - Prüfung: UI-Sweep `--viewport boox --theme eink --ui-scale 200`; Regeltexte in `features/low-window-fold.spec.ts`
   (samt Wirkung im 480 × 640-iframe), Turnier-Kopf in `tournament-detail.component.spec.ts`/`tournament-tables…spec.ts`.
 
@@ -698,6 +707,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 | Knopf arbeitet | `mat-spinner diameter="16"` im Knopf | Knopf gesperrt, Text „läuft …“ |
 | Laden gescheitert | `app-load-error` (`shared/load-error/`) | `cloud_off` + Meldung + „Erneut versuchen“, `role="alert"`, **an der Stelle des Leerzustands** |
 | Server startet neu (Deploy: 502/503/504/Abbruch) | `app-load-error` (wartend, `ServerRestartService`) | `update` + „Update wird eingespielt – der Server startet neu.“ + Nachsatz „lädt gleich automatisch neu“, unbestimmter `mat-progress-bar`, `role="status"`, **kein Knopf**; lädt von selbst neu; antwortet auch `version.json` nicht (Host weg) sofort normaler Ladefehler bzw. „Server nicht erreichbar“ (1.069.0); nach 2 min ohne Rückkehr ebenso |
+| Ungültiger Teilen-Link (`/l/`, `/r/`, `/tl/…`, `/tl/…/drill`) | `app-share-unavailable` (`shared/share-unavailable/`) | Karte: `link_off` (40 px), optional Titel (`h1`), **ein Satz**, Knopfreihe mit Weg zurück (eigene Ziele per Inhalt vor „Zur Startseite“, z. B. „Meine Repertoires“ für Angemeldete); 4xx = dieser Zustand **ohne** „Erneut versuchen“, Netz/5xx = `app-load-error`; am Handy behält die Karte 16 px Seitenrand (randlos nur der Betrachter: `.shared-page:has(> .viewer)`), d12 |
 | Leer | (kein geteilter Baustein) | zentriert, optional Symbol, **ein Satz**, höchstens **eine** Aktion |
 
 - **Wartezeit auf den Formular-Leser** (0.817.0): zwei Schritte mit Uhr statt einer Zeile — „Wartet auf den Leser“ (Uhr ab
@@ -758,6 +768,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Sperrkarte** (Seite ohne Recht/Konto): **eine** Karte für alle betroffenen Seiten, Klartext statt
   Rechte-Schlüssel, **Weg zurück** (Startseite / Verknüpfen) als Knopfreihe mit Abstand
   (ClubHub `.gate` + `.gate-actions { gap: 8px }`, r2-c-gate-deadend; LeagueHub `.gate .actions`, r2-l-gate-text).
+  Ein 403/404 beim Laden ist **kein Ladefehler**: kein „Erneut versuchen“ und kein „HTTP 403“, sondern Sperrkarte
+  (`lock`, Grund im Klartext) bzw. „gibt es nicht (mehr)“ (`link_off`) mit „Zurück“ + „Zur Startseite“
+  (`loadErrorKind`, Abweichungs-Trainer d12).
 
 ### 5.12 Brett-Komponenten
 
@@ -1126,7 +1139,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „braucht neuen Import“ an der Karte (`app-stale-badge`: (!) `error_outline` in `--rh-warn`, 18 px, 8 px neben dem
   Titel, Erklärung im Tooltip, Tipp schaltet ihn um), dieselben Karten-Symbole für dieselbe Bedeutung (geteilt
   `group`, Offline `cloud_download`/`cloud_done`, ⋮ `more_vert`) und dieselbe Ladeweise (Zwischenstand sofort,
-  still nachladen: `core/user-list-snapshot.ts`). Kein Kopieren und kein Eigenbau je Seite; abweichende Sonderfälle
+  still nachladen: `core/user-list-snapshot.ts`). Dazu (d12) EIN Kopf, EIN Raster, EIN Kartentitel aus
+  `src/_overview.scss`: `.overview-head` = Titel ⓘ | Suche | Knöpfe (ab 1 024 px eine Zeile, darunter die Suche als
+  eigene volle Zeile), danach das Banner, dann die Liste; `.overview-grid` = 16 px Abstand, Spalten
+  `minmax(300px, 1fr)`, ab 2 400 px `minmax(360px, 1fr)`; `.overview-card-title` = 1 rem, 600, Zeilenhöhe 1,35 (ab 2 400 px
+  zweizeilig vor „…“); Offline-Schalter als **Kartensymbol** neben ⋮ (nicht im Menü); der Titel wächst nicht über
+  seinen Text, das (!) steht 8 px dahinter. Kein Kopieren und kein Eigenbau je Seite; abweichende Sonderfälle
   stehen als Satz an der Karte, nicht als zweite Zeile im Banner. Wache: `features/overview-consistency.spec.ts`;
   der Design-Check vergleicht beide Seiten nebeneinander (Skill `ui-design-check`, Prüfpunkt „Konsistenz
   gleichartiger Seiten“).
@@ -1820,6 +1838,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-11-30 | 1.072.1 · RookHub | Runde d12 Gruppe B: EIN Zustand für ungültige Teilen-Links `app-share-unavailable` (5.10); 403/404 = Sperrkarte ohne „Erneut versuchen“ (5.11); gleichartige Übersichten mit gemeinsamem Kopf/Raster/Kartentitel `src/_overview.scss`, Offline als Kartensymbol (8.1); `rh-scroll-hint-x` für breite Tabellen (4.x); E-Ink: gesperrte Knöpfe #333 + gestrichelt, Schach als Doppelrahmen, Changelog-Overlay wie Dialog (3.6); niedrige Fenster: Zusammenfassungs-Status nur Symbol + Uhr (4.6) | Sackgassen bei ungültigen Links, „HTTP 403“ mit Wiederholen, Kurse/Repertoires je eigener Kopf und Raster, dunkler Changelog im hellen Design/E-Ink | UI-Sweep d12 (d12-rk-*) |
 | 2026-11-30 | 1.069.0 · alle Oberflächen | „Update wird eingespielt“ erst, wenn `/assets/version.json` antwortet; Host weg → sofort „Server nicht erreichbar“ (RookHub) bzw. normaler Ladefehler; Wartezeit 2 statt 5 min, danach „nicht erreichbar“ (5.10) | Bei echtem Ausfall (VPN/DNS) stand bis zu 5 min fälschlich die Update-Meldung | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.068.0 · Turnierseite | Turnierverlauf: Lichess-Übertragungen als eigene Zeilen (laufende oben mit „LIVE“-Schild + Tönung, fertige nach den gespielten), Zeile → eigene Live-Bretter, `live_tv`-Nebenziel an chess-results-Zeilen desselben Turniers; Seite `/live/lichess/:roundId` mit Rundenwahl (8.2) | WM Gukesh–Sindarov steht nicht auf chess-results, war im Verlauf und auf den Live-Brettern nicht zu sehen | Nutzerwunsch 30.11. |
 | 2026-11-30 | 1.066.0 · Turnierseite | Abschnitt „Live: Spieler, denen du folgst“ oben im Kalender + Seite `/live/followed` (8.2): Live-Brettkarten im Raster der Live-Bretter, je Runde ein Übertragungs-Link, nur angemeldet und nur mit Treffern | Verfolgte Spieler (z. B. Sindarov in der WM) spielten live, waren aber nirgends zu sehen | Nutzerwunsch 30.11. |

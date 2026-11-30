@@ -19,6 +19,17 @@ describe('BookContextCardComponent (Zerlegung Z18)', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement, c: fixture.componentInstance };
   }
 
+  it('d12-rk-loeser-info-symbol-eigene-zeile-handy: ohne Textknopf (.ctx-switch) bricht der Kopf nicht um', () => {
+    const { el, fixture } = make({ hasPuzzle: true, state: 'AWAITING_USER_MOVE', titleDisplay: 'Linie 1', bookName: 'Mein Buch' });
+    document.body.appendChild(el);
+    try {
+      const head = el.querySelector('.ctx-head') as HTMLElement;
+      expect(head).not.toBeNull();
+      expect(el.querySelector('.ctx-switch')).toBeNull();
+      expect(getComputedStyle(head).flexWrap).toBe('nowrap');
+    } finally { el.remove(); fixture.destroy(); }
+  });
+
   it('rendert mit Puzzle die Kontext-Karte mit Titel und Buchname', () => {
     const { el } = make({ hasPuzzle: true, state: 'AWAITING_USER_MOVE', titleDisplay: 'Linie 1', bookName: 'Mein Buch' });
     expect(el.querySelector('.context-card .meta-title')?.textContent).toContain('Linie 1');
@@ -71,6 +82,15 @@ describe('BookContextCardComponent (Zerlegung Z18)', () => {
     c.back.subscribe(() => back++);
     (el.querySelector('.ctx-back') as HTMLButtonElement).click();
     expect(back).toBe(1);
+  });
+
+  it('d12-rk-frist-ueberschritten-noch-0-tage: Frist vorbei → „Frist überschritten“ in Warnfarbe statt „noch 0 Tage“', () => {
+    const { el } = make({ hasPuzzle: true, state: 'AWAITING_USER_MOVE', inWoodpecker: true,
+      woodpeckerPlan: wpPlan(), woodpeckerAttempted: 4, woodpeckerPercent: 40, woodpeckerDaysLeft: 0, woodpeckerOverdue: true });
+    const parts = Array.from(el.querySelectorAll('.wp-meta > span')).map(x => x.textContent!.trim());
+    expect(parts).toContain('woodpecker.overdue');
+    expect(parts).not.toContain('woodpecker.daysLeft');
+    expect(el.querySelector('.wp-meta > span.wp-overdue')).not.toBeNull();
   });
 
   // Wunsch 2026-11-23: einspaltig (< 900 px) stehen Aufgabe · Kapitel · Buch direkt unter dem Brett, der Fortschritt

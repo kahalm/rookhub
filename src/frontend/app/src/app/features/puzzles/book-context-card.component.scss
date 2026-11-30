@@ -9,6 +9,11 @@
 .context-card .ctx-back { flex-shrink: 0; margin: -4px -4px 0 -8px; }
 .context-card .ctx-text { display: flex; flex-direction: column; gap: 0.15rem; flex: 1 1 15rem; min-width: 0; }
 .context-card .ctx-tools { display: flex; align-items: flex-start; justify-content: flex-end; gap: 0.4rem; margin-left: auto; max-width: 100%; min-width: 0; }
+/* d12-rk-loeser-info-symbol-eigene-zeile-handy: besteht die Werkzeuggruppe nur aus Symbolknöpfen (ⓘ, Sprachwahl), bricht
+   der Kopf nicht um — sonst stand das ⓘ am Handy allein in einer eigenen Zeile (DESIGN 5.4/5.12). Die Umbruchregel
+   oben gilt nur noch für die breite Gruppe mit Textknopf (.ctx-switch: „Im Buch“, Kurswechsel). */
+.context-card .ctx-head:not(:has(.ctx-switch)) { flex-wrap: nowrap; }
+.context-card .ctx-head:not(:has(.ctx-switch)) .ctx-text { flex-basis: 0; }
 /* Schnellwechsel Buch↔Workbook: kompakter Knopf rechts im Kopf, Label gekürzt. */
 .context-card .ctx-switch { flex-shrink: 1; min-width: 0; align-self: flex-start; max-width: 12rem; height: 30px; line-height: 30px; padding: 0 8px; }
 .context-card .ctx-switch .ctx-switch-label { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; font-size: 0.8rem; }
@@ -77,3 +82,6 @@
   .context-card .ctx-text > .wp-progress { order: 1; }
   .context-card .ctx-text > .wp-chip-row { margin-top: 0.5rem; }
 }
+
+/* d12-rk-frist-ueberschritten-noch-0-tage: überschrittene Frist in Warnfarbe wie in der Woodpecker-Übersicht. */
+.wp-overdue { color: var(--rh-warn); font-weight: 600; }

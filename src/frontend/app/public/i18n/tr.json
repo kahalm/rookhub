@@ -2887,7 +2887,13 @@
         "woodpecker": "Woodpecker antrenmanı",
         "maxims": "Pratik kurallar (satranç özdeyişleri)",
         "visitors": "Dünyada RookHub",
-        "training-videos": "Antrenör dersleri"
+        "training-videos": "Antrenör dersleri",
+        "favorites": "Favoriler",
+        "guess": "Puan oyunu",
+        "games": "Oyunlar",
+        "reconstruct": "Oyunu yeniden kur",
+        "remembered": "Hatırlananlar",
+        "catalog": "Katalog"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Grup rolleri kaydedildi — hemen geçerli olur."
     },
     "uploads": {
-      "intro": "LeagueHub toplu yüklemeleri: yalnızca saklanmış, okunmamış skor kâğıdı görüntüleri. Doğrudan okutun (otomatik işlenen normal bekleyen okumalar olurlar) veya indirin; ardından silin.",
       "empty": "Toplu yükleme yok.",
       "when": "Ne zaman",
       "who": "Kimden",

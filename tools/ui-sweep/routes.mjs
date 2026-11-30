@@ -164,7 +164,9 @@ export const ROUTES = [
   r('rookhub', '/prep', 'user', { main: ['ul.hits > li', '.prep-search .hint', '.prep-search .q'] }),
   r('rookhub', '/prep/{prepId}', 'user', { main: ['.prep-card-scope lh-player-card', '.prep-card-scope'] }),
   // Abweichungs-Trainer (0.892.0): ohne Abweichungen bzw. Prep-Recht zeigt er den Leerzustand (mat-card.msg)
-  r('rookhub', '/repertoires/deviations?deviations=prep:{prepId}', 'user', { label: 'repertoires-deviations', main: ['.play app-puzzle-board', 'mat-card.msg'] }),
+  r('rookhub', '/repertoires/deviations?deviations=prep:{prepId}', 'user', { label: 'repertoires-deviations', main: ['.play app-puzzle-board', 'mat-card.msg'],
+    // d12: fremde Vorbereitung bzw. Konto ohne prep.view → 403, die Seite zeigt dafür die Sperrkarte (gewollter Zustand).
+    expectedFailures: [/^GET \/api\/prep\/player\/\d+\/deviations(\?.*)? → 403$/] }),
   r('rookhub', '/games', 'user', { main: ['.games-page .row.game', '.games-page mat-card.empty-state', '.games-page .center'] }),
   r('rookhub', '/games/mistakes', 'user', { main: ['.page .board-wrap app-chess-board', '.page button.start', '.page .empty-state', '.page > p.hint'] }),
   r('rookhub', '/games/scoresheet', 'user', { main: ['.sheet-page mat-card.upload', '.sheet-page mat-card.notice', '.sheet-page .center'] }),
@@ -213,7 +215,7 @@ export const ROUTES = [
   r('rookhub', '/reconstruct', 'user', { main: ['.page mat-card.item', '.page .empty-state', '.page mat-card.new-card'] }),
   r('rookhub', '/reconstruct/{reconstructionId}', 'user', { main: ['.parts mat-card.part', '.parts .add-row', '.page > p.muted'] }),
   r('rookhub', '/r/{reconstructionToken}', 'any', { main: GAME_BOARD }),
-  r('rookhub', '/r/ungueltig', 'any', { label: 'r-invalid', main: GAME_BOARD, expectedFailures: [/^GET \/api\/reconstructions\/[\w/-]*ungueltig → 404$/] }),
+  r('rookhub', '/r/ungueltig', 'any', { label: 'r-invalid', main: GAME_BOARD, expectedFailures: [/^GET \/api\/reconstructions\/[\w/-]*ungueltig → 404$/, /^GET \/api\/share-links\/target\?kind=(r|tl)&token=ungueltig → 404$/] }),
   r('rookhub', '/w/{worksheetToken}', 'any', { main: ['.wsv-board app-puzzle-board', 'mat-card.wsv-done', 'mat-card.wsv-empty', '.wsv-center'] }),
   r('rookhub', '/w/ungueltig', 'any', { label: 'w-invalid', main: ['mat-card.wsv-empty', '.wsv-center', 'mat-card'], expectedFailures: [/^GET \/api\/worksheets\/[\w/-]*ungueltig → 404$/] }),
   r('rookhub', '/remembered', 'user', { main: ['.remembered-page mat-card.item', '.remembered-page mat-card.empty-state', '.remembered-page .center'] }),
@@ -238,9 +240,11 @@ export const ROUTES = [
   r('rookhub', '/training-videos/{trainingLessonId}/drill', 'user', { roles: ['admin'], main: ['app-chess-board', '.page .empty-state', '.page app-load-error'] }),
   // Teilen-Link eines Eintrags (/tl/{token}, ohne Anmeldung, zeitlich begrenzt): die Ungültig-Zeile prüft „Link abgelaufen“.
   // Nachspielen über den Teilen-Link (/tl/{token}/drill): ungültig → „Link abgelaufen“ wie /tl/ungueltig.
-  r('rookhub', '/tl/ungueltig/drill', 'any', { label: 'tl-drill-invalid', main: ['.tv-share-expired', '.page app-load-error', '.page .empty-state'], expectedFailures: [
+  r('rookhub', '/tl/ungueltig/drill', 'any', { label: 'tl-drill-invalid', main: ['app-share-unavailable', '.page app-load-error', '.page .empty-state'], expectedFailures: [
+    /^GET \/api\/share-links\/target\?kind=(r|tl)&token=ungueltig → 404$/,
     /^GET \/api\/training-videos\/shared\/ungueltig(\/[\w-]+)? → 404$/, /^GET \/api\/training-videos\/shared\/ungueltig(\/[\w-]+)? — net::ERR_ABORTED$/] }),
-  r('rookhub', '/tl/ungueltig', 'any', { label: 'tl-invalid', main: ['.tv-share-expired'], expectedFailures: [
+  r('rookhub', '/tl/ungueltig', 'any', { label: 'tl-invalid', main: ['app-share-unavailable'], expectedFailures: [
+    /^GET \/api\/share-links\/target\?kind=(r|tl)&token=ungueltig → 404$/,
     /^GET \/api\/training-videos\/shared\/ungueltig → 404$/, /^GET \/api\/training-videos\/shared\/ungueltig — net::ERR_ABORTED$/] }),
   r('rookhub', '/woodpecker/{woodpeckerPlanId}/solve', 'user', { main: ['.solver app-puzzle-board', '.page mat-card.done', '.page app-load-error'], expectedFailures: [/^GET \/api\/woodpecker\/\d+\/next → 404$/] }),
   r('rookhub', '/catalog', 'user', { main: ['.catalog .item-list .item-row', '.catalog mat-card:not(.admin-card) .empty-state', '.catalog mat-card:not(.admin-card) app-load-error', '.catalog mat-card:not(.admin-card) p.empty'] }),

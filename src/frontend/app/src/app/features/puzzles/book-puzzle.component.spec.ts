@@ -2618,6 +2618,23 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
     c.wrongReportPending = false;   // Aufräumen ohne Meldung (der Spion hat den echten Rücksprung ersetzt)
   });
 
+  it('d12-rk-zurueck-zur-loesung-doppelt: „Zurück zur Lösung“ ist genau einmal sichtbar (Liste und Knopf schalten gemeinsam um)', () => {
+    const { el, c } = render(true);
+    document.body.appendChild(el);
+    try {
+      const visible = Array.from(el.querySelectorAll<HTMLElement>('[data-testid="back-to-line"]'))
+        .filter(b => !b.closest('[data-fs-only]') && b.getClientRects().length > 0);
+      expect(visible.length).toBe(1);
+      // beide Orte liegen je im umgeschalteten Behälter
+      for (const b of Array.from(el.querySelectorAll('[data-testid="back-to-line"]')).filter(b => !b.closest('[data-fs-only]'))) {
+        expect(b.closest('.hint-list--board, .hint-list--side')).not.toBeNull();
+      }
+    } finally {
+      el.remove();
+      c.wrongReportPending = false;
+    }
+  });
+
   it('nicht mehr auf Gewinn: die bisherigen Off-Path-Tipps, kein Knopf', () => {
     const { el } = render(false);
     expect(el.querySelector('.hint-list')?.textContent).toContain('puzzles.offPath.h1');

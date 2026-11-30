@@ -1311,7 +1311,8 @@
       "useForExtension": "Für Extension und Vorbereitung verwenden",
       "useForExtensionHint": "Wenn aktiviert, nutzt die Browser-Erweiterung dieses Repertoire zur Abweichungserkennung, und die Spielervorbereitung bietet seine Linien als Trainingslinien gegen einen Gegner an.",
       "chessableCourseId": "Chessable-Kurs-ID",
-      "chessableCourseIdHint": "Numerische Kurs-ID aus der Chessable-URL (z. B. 12345). Verknüpft dieses Repertoire mit einem Chessable-Kurs."
+      "chessableCourseIdHint": "Numerische Kurs-ID aus der Chessable-URL (z. B. 12345). Verknüpft dieses Repertoire mit einem Chessable-Kurs.",
+      "needName": "Erst einen Namen eingeben."
     },
     "kind": {
       "none": "—",
@@ -1953,7 +1954,8 @@
       "short": "Neu",
       "success": "„{{name}}“ angelegt ({{count}} Puzzles)",
       "failed": "Kurs konnte nicht erstellt werden.",
-      "toRepertoires": "Zu Repertoires"
+      "toRepertoires": "Zu Repertoires",
+      "needName": "Erst einen Kursnamen eingeben."
     },
     "deleteTooltip": "Kurs löschen",
     "convertToRepertoireTooltip": "In Repertoire umwandeln",
@@ -2195,7 +2197,8 @@
       "hint": "Deine Partien als Kurs zum Durchklicken, Kommentare inklusive.",
       "attachPgn": "PGN-Datei wählen",
       "pgnNote": "Jedes PGN geht: eigene Partien, eine heruntergeladene Sammlung oder ein Puzzle-PGN im Chessable-Stil. Kommentare in geschweiften Klammern bleiben erhalten und werden beim Durchklicken angezeigt.",
-      "button": "Kurs hochladen"
+      "button": "Kurs hochladen",
+      "needPgn": "Erst eine PGN-Datei anhängen."
     },
     "lang": {
       "label": "Sprache der Kommentare",
@@ -3078,7 +3081,14 @@
         "woodpecker": "Woodpecker-Training",
         "maxims": "Merksätze",
         "visitors": "RookHub weltweit",
-        "training-videos": "Trainerstunden"
+        "training-videos": "Trainerstunden",
+        "favorites": "Favoriten",
+        "guess": "Punktepartie",
+        "games": "Partien",
+        "master-games": "Meisterpartien",
+        "reconstruct": "Partie rekonstruieren",
+        "remembered": "Gemerkt",
+        "catalog": "Katalog"
       }
     },
     "messages": {
@@ -3172,7 +3182,7 @@
       "groupRolesSaved": "Gruppenrollen gespeichert — sie gelten sofort."
     },
     "uploads": {
-      "intro": "LeagueHub-Stapel-Uploads: Formular-Bilder, die nur abgelegt und nicht eingelesen wurden. Direkt einlesen (sie werden normale wartende Einlesungen und automatisch gelesen) oder herunterladen; danach löschen.",
+      "intro": "Abgelegte, noch nicht gelesene Formularbilder – einlesen oder als ZIP herunterladen, danach löschen.",
       "empty": "Keine Stapel-Uploads.",
       "when": "Wann",
       "who": "Von",
@@ -3203,7 +3213,9 @@
         "tooManyPages": "Zu viele Bilder für eine Partie (höchstens 3 Seiten)",
         "unsupportedImage": "Kein lesbares Bild in diesem Stapel (gelesen werden nur JPEG, PNG und WebP)",
         "notFinished": "Der Upload dieses Stapels ist noch nicht abgeschlossen"
-      }
+      },
+      "title": "Formular-Uploads aus LeagueHub",
+      "introHelp": "Die Bilder kommen aus LeagueHub-Stapel-Uploads, die nur abgelegt wurden. „Einlesen“ macht daraus normale wartende Einlesungen; der Formular-Leser holt sie automatisch ab."
     },
     "jobs": {
       "title": "Hintergrundjobs",
@@ -4216,6 +4228,12 @@
         "OfflinePuzzle": "Offline-Puzzletraining",
         "OfflineStudy": "Offline-Studium",
         "Coaching": "Trainerstunde / Lektion"
+      },
+      "kindsShort": {
+        "OtbGame": "OTB-Partie",
+        "OfflinePuzzle": "Puzzles",
+        "OfflineStudy": "Studium",
+        "Coaching": "Trainerstunde"
       }
     },
     "presets": {
@@ -4336,7 +4354,9 @@
     "noActivityPeriod": "In diesem Zeitraum keine Trainingszeit aufgezeichnet.",
     "dailyReached": "Tagesziel erreicht",
     "weeklyPlay": "Wochenziel Spielen",
-    "stillOpen": "noch offen"
+    "stillOpen": "noch offen",
+    "noActivityYet": "Noch keine Trainingszeit aufgezeichnet – Puzzles, Kurse und Chessable zählen automatisch.",
+    "logFirst": "Training erfassen"
   },
   "install": {
     "pageTitle": "RookHub installieren",
@@ -7270,7 +7290,10 @@
     "maia": "Gegen Maia weiterspielen ({{elo}})",
     "maiaHint": "Öffnet das Analysebrett ab dieser Stellung mit Maia in der Stärke {{elo}} — so stark wie {{who}}.",
     "next": "Nächste Linie",
-    "skip": "Linie überspringen"
+    "skip": "Linie überspringen",
+    "locked": "Die Spielervorbereitung ist für dein Konto nicht freigeschaltet.",
+    "notFound": "Diese Vorbereitung gibt es nicht (mehr).",
+    "noRepertoire": "Kein passendes Repertoire: Markiere in den Einstellungen eines Repertoires „Für Extension und Vorbereitung verwenden“."
   },
   "maxims": {
     "label": "Merksatz:",

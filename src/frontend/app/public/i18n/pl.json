@@ -2887,7 +2887,13 @@
         "woodpecker": "Trening Woodpecker",
         "maxims": "Zasady praktyczne (maksymy szachowe)",
         "visitors": "RookHub na świecie",
-        "training-videos": "Lekcje z trenerem"
+        "training-videos": "Lekcje z trenerem",
+        "favorites": "Ulubione",
+        "guess": "Gra na punkty",
+        "games": "Partie",
+        "reconstruct": "Odtwórz partię",
+        "remembered": "Zapamiętane",
+        "catalog": "Katalog"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Role grupy zapisane — obowiązują od razu."
     },
     "uploads": {
-      "intro": "Zbiorcze przesyłki LeagueHub: zdjęcia blankietów, które zostały tylko zapisane, nie odczytane. Odczytaj je bezpośrednio (staną się zwykłymi oczekującymi odczytami, które są przejmowane automatycznie) lub pobierz; potem usuń.",
       "empty": "Brak zbiorczych przesyłek.",
       "when": "Kiedy",
       "who": "Od",

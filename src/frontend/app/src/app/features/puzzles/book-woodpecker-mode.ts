@@ -44,6 +44,8 @@ export class BookWoodpeckerMode implements BookModeStrategy {
   }
 
   get daysLeft(): number { const c = this.cycle; return c ? daysLeft(c.deadline) : 0; }
+  /** Frist des laufenden Zyklus vorbei (wie Übersicht und Statistik: „Frist überschritten“ statt „noch 0 Tage“). */
+  get overdue(): boolean { const c = this.cycle; return !!c && new Date(c.deadline).getTime() < Date.now(); }
 
   /** Fortschritt im Zyklus (ab Zyklus 2; in Zyklus 1 wächst der Satz noch). */
   get percent(): number {

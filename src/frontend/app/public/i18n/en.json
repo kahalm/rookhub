@@ -1311,7 +1311,8 @@
       "useForExtension": "Use for extension and preparation",
       "useForExtensionHint": "When enabled, the browser extension uses this repertoire for deviation detection, and player preparation offers its lines as training lines against an opponent.",
       "chessableCourseId": "Chessable Course ID",
-      "chessableCourseIdHint": "Numeric course ID from the Chessable URL (e.g. 12345). Links this repertoire to a Chessable course."
+      "chessableCourseIdHint": "Numeric course ID from the Chessable URL (e.g. 12345). Links this repertoire to a Chessable course.",
+      "needName": "Enter a name first."
     },
     "kind": {
       "none": "—",
@@ -1953,7 +1954,8 @@
       "short": "New",
       "success": "“{{name}}” created ({{count}} puzzles)",
       "failed": "The course could not be created.",
-      "toRepertoires": "Go to repertoires"
+      "toRepertoires": "Go to repertoires",
+      "needName": "Enter a course name first."
     },
     "deleteTooltip": "Delete course",
     "convertToRepertoireTooltip": "Convert to repertoire",
@@ -2195,7 +2197,8 @@
       "hint": "Your games as a course to click through, comments included.",
       "attachPgn": "Choose PGN file",
       "pgnNote": "Any PGN works: your own games, a downloaded collection or a puzzle PGN in Chessable style. Comments in braces are kept and shown while clicking through.",
-      "button": "Upload course"
+      "button": "Upload course",
+      "needPgn": "Attach a PGN file first."
     },
     "lang": {
       "label": "Language of the comments",
@@ -3078,7 +3081,14 @@
         "woodpecker": "Woodpecker training",
         "maxims": "Rules of thumb (chess maxims)",
         "visitors": "RookHub worldwide",
-        "training-videos": "Coaching sessions"
+        "training-videos": "Coaching sessions",
+        "favorites": "Favorites",
+        "guess": "Point game",
+        "games": "Games",
+        "master-games": "Master games",
+        "reconstruct": "Reconstruct game",
+        "remembered": "Remembered",
+        "catalog": "Catalog"
       }
     },
     "messages": {
@@ -3172,7 +3182,7 @@
       "groupRolesSaved": "Group roles saved — they apply immediately."
     },
     "uploads": {
-      "intro": "LeagueHub batch uploads: scoresheet images that were only stored, not read. Read them in directly (they become normal pending reads that are picked up automatically) or download them; delete afterwards.",
+      "intro": "Stored score-sheet images that have not been read yet – read them in or download them as a ZIP, then delete them.",
       "empty": "No batch uploads.",
       "when": "When",
       "who": "From",
@@ -3203,7 +3213,9 @@
         "tooManyPages": "Too many images for one game (at most 3 pages)",
         "unsupportedImage": "No readable image in this batch (only JPEG, PNG and WebP can be read)",
         "notFinished": "The upload of this batch is not finished yet"
-      }
+      },
+      "title": "Score-sheet uploads from LeagueHub",
+      "introHelp": "The images come from LeagueHub batch uploads that were only stored. “Read in” turns them into normal pending reads; the score-sheet reader picks them up automatically."
     },
     "jobs": {
       "title": "Background jobs",
@@ -4216,6 +4228,12 @@
         "OfflinePuzzle": "Offline puzzle training",
         "OfflineStudy": "Offline study",
         "Coaching": "Lesson / coaching"
+      },
+      "kindsShort": {
+        "OtbGame": "OTB game",
+        "OfflinePuzzle": "Puzzles",
+        "OfflineStudy": "Study",
+        "Coaching": "Lesson"
       }
     },
     "presets": {
@@ -4336,7 +4354,9 @@
     "noActivityPeriod": "No training recorded in this period.",
     "dailyReached": "Daily goal reached",
     "weeklyPlay": "Weekly goal: playing",
-    "stillOpen": "still open"
+    "stillOpen": "still open",
+    "noActivityYet": "No training time recorded yet – puzzles, courses and Chessable count automatically.",
+    "logFirst": "Log training"
   },
   "install": {
     "pageTitle": "Install RookHub",
@@ -7270,7 +7290,10 @@
     "maia": "Play on against Maia ({{elo}})",
     "maiaHint": "Opens the analysis board from this position with Maia at strength {{elo}} — as strong as {{who}}.",
     "next": "Next line",
-    "skip": "Skip line"
+    "skip": "Skip line",
+    "locked": "Player preparation is not enabled for your account.",
+    "notFound": "This preparation does not exist (any more).",
+    "noRepertoire": "No matching repertoire: in a repertoire’s settings, turn on “Use for extension and preparation”."
   },
   "maxims": {
     "label": "Rule of thumb:",

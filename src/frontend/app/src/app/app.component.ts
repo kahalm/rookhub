@@ -168,11 +168,13 @@ import { APK_VERSION } from '../environments/changelog';
       display: flex; align-items: center; justify-content: center; z-index: 1000;
     }
     .changelog-content {
-      background: #1e1e1e; color: #ccc; border-radius: 8px; padding: 24px;
+      /* d12-rk-changelog-dunkel-im-hellen-design: Dialogfläche aus Tokens (DESIGN 3.1/5.6), hell und dunkel */
+      background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
+      border: 1px solid var(--mat-sys-outline-variant); border-radius: 28px; padding: 24px;
       max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;
     }
     .changelog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .changelog-header h3 { margin: 0; color: #fff; }
+    .changelog-header h3 { margin: 0; color: inherit; }
     .changelog-header button {
       background: none; border: none; color: color-mix(in srgb, currentColor 47%, transparent); font-size: 1.5rem; cursor: pointer;
     }

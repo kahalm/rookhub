@@ -41,6 +41,9 @@
     align-items: flex-start;
 
     mat-form-field { width: 150px; }
+    /* d12-rk-admin-books-filterlabel-abgeschnitten: „Sichtbar für (Kurse)“ passte nicht in 150 px und stand als
+       „Sichtbar für (K“ da — dieses Feld bekommt die Breite seiner Beschriftung. */
+    mat-form-field.bf-group { width: auto; min-width: 200px; }
   }
 
   .bf-range {

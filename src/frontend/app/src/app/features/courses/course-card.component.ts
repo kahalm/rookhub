@@ -41,7 +41,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
           <div class="title-row">
           <!-- Der Zeiger über der Karte gilt als „über dem Titel“: der Tooltip kommt verzögert und über dem Titel,
                statt bei jeder Mausbewegung über die Karte die Angaben darunter zu verdecken. -->
-          <a class="card-title rh-tile-target" [routerLink]="['/courses', course.bookId]" [attr.title]="course.displayName"
+          <a class="card-title overview-card-title rh-tile-target" [routerLink]="['/courses', course.bookId]" [attr.title]="course.displayName"
              [matTooltip]="'courses.detail.openTooltip' | translate" [matTooltipShowDelay]="tooltipDelay"
              matTooltipPosition="above">{{ course.displayName }}</a>
           @if (course.needsReimport) {
@@ -139,6 +139,15 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
               }
             </div>
             <div class="util-actions">
+              <!-- d12-rk-kurskarte-offline-symbol-fehlt: Offline-Schalter als Kartensymbol wie an der Repertoire-Karte
+                   (DESIGN 8.1) — vorher nur im ⋮-Menü, man sah der Karte nicht an, ob der Kurs offline liegt. -->
+              @if (!course.isCalculation) {
+                <button mat-icon-button class="offline-toggle" [disabled]="course.puzzleCount === 0 || savingOffline"
+                        (click)="offlineToggle.emit()"
+                        [appIconLabel]="(offline ? 'courses.offlineRemoveTooltip' : 'courses.offlineSaveTooltip') | translate">
+                  <mat-icon>{{ offline ? 'cloud_done' : 'cloud_download' }}</mat-icon>
+                </button>
+              }
               <button mat-icon-button [matMenuTriggerFor]="actionMenu"
                       [appIconLabel]="'common.moreActions' | translate">
                 <mat-icon>more_vert</mat-icon>
@@ -164,14 +173,6 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
                   <mat-icon>push_pin</mat-icon>
                   <span>{{ (course.isPinned ? 'courses.unpinTooltip' : 'courses.pinTooltip') | translate }}</span>
                 </button>
-                @if (!course.isCalculation) {
-                  <button mat-menu-item
-                          [disabled]="course.puzzleCount === 0 || savingOffline"
-                          (click)="offlineToggle.emit()">
-                    <mat-icon>{{ offline ? 'cloud_done' : 'cloud_download' }}</mat-icon>
-                    <span>{{ (offline ? 'courses.offlineRemoveTooltip' : 'courses.offlineSaveTooltip') | translate }}</span>
-                  </button>
-                }
                 <!-- PGN-Download und „In Repertoire umwandeln" liefern das Roh-PGN aller Wochen (bei
                      Kalkulationsbüchern samt Lösung) — der Server sperrt beides dort (404). -->
                 @if (!course.isCalculation) {
@@ -310,14 +311,22 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     .shared-badge, .linked-badge { align-self: flex-start; }
     .progress-row, .empty-note { margin-top: auto; }
     /* Titel einzeilig mit „…" (DESIGN 5.2), voller Titel im title-Attribut. */
+    /* Schrift aus .overview-card-title (src/_overview.scss) — dieselbe wie an der Repertoire-Karte (d12, DESIGN 8.1). */
     .card-title {
-      font-size: 0.95rem; font-weight: 600; line-height: 1.35; margin-bottom: 2px;
+      margin-bottom: 2px;
       display: block; color: inherit; text-decoration: none; cursor: pointer;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .card-title:hover { text-decoration: underline; }
+    /* Breitbild-Stufe wie an der Repertoire-Karte (b1-rk-repertoire-karten-ultrawide-300, d12 DESIGN 8.1): ab 2 400 px
+       bricht ein langer Titel auf zwei Zeilen um, erst danach „…“. */
+    @media (min-width: 2400px) {
+      .card-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+    }
     .title-row { display: flex; align-items: center; gap: 0; }
-    .title-row .card-title { flex: 1 1 auto; min-width: 0; }
+    /* d12-rk-kurskarte-stale-badge-am-rand: der Titel wächst nicht über seinen Text hinaus — die (!)-Markierung steht
+       8 px hinter dem Titel wie an der Repertoire-Karte, nicht am Kartenrand. Die ganze Karte bleibt über rh-tile-target klickbar. */
+    .title-row .card-title { flex: 0 1 auto; min-width: 0; }
     .origin-line { font-size: 0.75rem; color: color-mix(in srgb, currentColor 55%, transparent); margin-bottom: 2px;
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .card-meta {

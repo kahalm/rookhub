@@ -1,0 +1,35 @@
+// Gleichartige Übersichten (docs/DESIGN.md 8.1, d12): /repertoires und /courses teilen Kopfzeile, Kartenraster und
+// Kartentitel — EINE Regel hier statt je einer Kopie in der Komponente (vorher: Suche einmal im Kopf, einmal unter dem
+// Banner; 12 gegen 16 px Abstand und damit 4 gegen 3 Spalten bei 1 920 px; 0,95 rem fett gegen 22 px dünn).
+//
+// Kopf: Titel (+ ⓘ) | Suche | Knöpfe in EINER Zeile ab 1 024 px; darunter die Suche in voller Breite als eigene
+// Zeile (Handy und Tablet). Danach in beiden Seiten das Banner, dann die Liste.
+.overview-head {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  margin-bottom: 16px;
+}
+.overview-head h1 { margin: 0; }
+.overview-head .title-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.overview-head .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.overview-head .list-search { flex: 0 1 320px; margin: 0 0 0 auto; min-width: 200px; }
+@media (max-width: 1023.98px) {
+  .overview-head .list-search { order: 3; flex: 1 1 100%; margin: 0; min-width: 0; }
+  .overview-head .header-actions { margin-left: auto; }
+}
+@media (max-width: 599.98px) {
+  .overview-head .header-actions { flex-wrap: nowrap; }
+}
+// Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): weniger Vorlauf.
+@media (max-width: 768px) and (max-height: 720px) {
+  .overview-head { margin-bottom: 8px; }
+}
+
+// Kartenraster: dieselbe Spaltenzahl in jeder Breite; Breitbild-Stufe ab 2 400 px (DESIGN 4.1) mit EINER Regel.
+.overview-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+@media (min-width: 2400px) {
+  .overview-grid { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+}
+
+// Kartentitel: gleiche Schrift an beiden Karten. Mit `.mat-mdc-card` davor, weil Materials Titelregel
+// (`.mat-mdc-card-title`, title-large) als Komponentenstil NACH styles.scss geladen wird und sonst gewinnt.
+.mat-mdc-card .overview-card-title { font-size: 1rem; font-weight: 600; line-height: 1.35; letter-spacing: normal; }

@@ -69,6 +69,18 @@ public class RepertoireServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UploadFile_KeepsUmlautsInFileName_StripsPath()
+    {
+        var userId = await CreateUserAsync();
+        var rep = await _repertoireService.CreateAsync(userId, new CreateRepertoireDto { Name = "Test" });
+
+        using var a = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("1. e4 e5 *"));
+        Assert.Equal("Weiß Königsindisch.pgn", (await _repertoireService.UploadFileAsync(rep.Id, userId, "Weiß Königsindisch.pgn", a)).FileName);
+        using var b = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("1. d4 d5 *"));
+        Assert.Equal("x.pgn", (await _repertoireService.UploadFileAsync(rep.Id, userId, "../x.pgn", b)).FileName);
+    }
+
+    [Fact]
     public async Task UploadFile_RejectsNonPgnContent()
     {
         var userId = await CreateUserAsync();

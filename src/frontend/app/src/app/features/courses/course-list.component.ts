@@ -47,7 +47,8 @@ export interface CourseSection {
   ],
   template: `
     <div class="courses-container">
-      <div class="header">
+      <!-- d12 (DESIGN 8.1): Kopf, Raster und Kartentitel kommen aus der gemeinsamen Regel in src/_overview.scss. -->
+      <div class="header overview-head">
         <!-- UI-Sweep z1 (z1-rk-courses-banner-vorlauf): am Handy steht der Erklärsatz hinter dem ⓘ am Titel und die
              zwei Kopfknöpfe als Symbolknöpfe in der Titelzeile (Beschriftung als aria-label) — weniger Vorlauf. -->
         <div class="title-row">
@@ -114,7 +115,7 @@ export interface CourseSection {
                 <h2>{{ s.titleKey | translate }}</h2>
                 <app-help-hint icon="info_outline" [text]="s.hintKey | translate" />
               </div>
-              <div class="course-grid">
+              <div class="course-grid overview-grid">
                 @for (c of s.items; track c.bookId) {
                   <app-course-card [course]="c" [origin]="originOf(c)"
                     [pinning]="pinning === c.bookId"
@@ -147,38 +148,26 @@ export interface CourseSection {
 
   `,
   styles: [`
-    .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     .courses-container { max-width: min(var(--page-max-width), 96vw); margin: 24px auto; padding: 0 16px; }
-    .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .header h1 { margin: 0; }
     /* UI-Sweep 2026-10-11 (Nachprüfung Runde 3): am Handy standen Titel und zwei Knöpfe gedrängt nebeneinander (Knöpfe übereinander) — die Knöpfe
        rücken in eine eigene Zeile unter den Titel. */
     /* UI-Sweep z1 (z1-rk-courses-banner-vorlauf): am Handy bleiben die Knöpfe als Symbolknöpfe in der Titelzeile,
        der Erklärsatz steht hinter dem ⓘ am Titel (Vorlauf ≤ 40 %, DESIGN 4.6). */
-    .title-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
-    /* UI-Sweep z2 (z2-rk-courses-vorlauf): Kopfzeile = Titel ⓘ | Suche | Knöpfe; darunter direkt Banner bzw. Liste. */
-    .header { flex-wrap: wrap; margin-bottom: 16px; }
-    .list-search { flex: 0 1 320px; margin: 0 0 0 auto; min-width: 200px; }
+    /* UI-Sweep z2 (z2-rk-courses-vorlauf): Kopfzeile = Titel ⓘ | Suche | Knöpfe; darunter direkt Banner bzw. Liste —
+       Aufbau und Umbruch seit d12 gemeinsam mit /repertoires in src/_overview.scss (.overview-head). */
     .btn-label-short { display: none; }
     @media (max-width: 599.98px) {
-      .header-actions { flex-wrap: nowrap; }
       .header-actions .btn-label { display: none; }
       .header-actions .btn-label-short { display: inline; }
       .header-actions button { min-width: 0; padding: 0 12px; }
       .header-actions button mat-icon { margin: 0; }
       .header-actions .btn-label-short { margin-left: 4px; }
-      .list-search { order: 3; flex: 1 1 100%; margin: 0; }
     }
     @media (max-width: 380px) {
       .header-actions .btn-label-short { display: none; }
     }
-    /* a1-rk-kurse-tablet-kopf (DESIGN 5.1): zwischen 600 und 1023 px passten Titel, Suche und beide Knöpfe nicht in
-       eine Zeile — die Knöpfe rutschten linksbündig in eine zweite. Jetzt Titel links, Knöpfe rechts in Zeile 1,
-       die Suche in voller Breite darunter (wie am Handy). */
-    @media (min-width: 600px) and (max-width: 1023.98px) {
-      .list-search { order: 3; flex: 1 1 100%; margin: 0; }
-      .header-actions { margin-left: auto; }
-    }
+    /* a1-rk-kurse-tablet-kopf (DESIGN 5.1): zwischen 600 und 1023 px Titel links, Knöpfe rechts in Zeile 1, die Suche
+       in voller Breite darunter (wie am Handy) — Regel in src/_overview.scss. */
     /* Leerzustand nach docs/DESIGN.md 5.10: globale .empty-state (zentriert, Polster) + leise Schrift. */
     .empty-state { color: color-mix(in srgb, currentColor 60%, transparent); font-style: italic; }
 
@@ -191,21 +180,15 @@ export interface CourseSection {
     /* UI-Sweep z1: die Unterzeile je Abschnitt steht im ⓘ des Abschnittskopfs. */
     .section-head { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; }
     .course-section h2 { font-size: 1.05rem; font-weight: 600; margin: 0; letter-spacing: .01em; }
-    .course-grid {
-      display: grid; gap: 12px;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-    }
-    /* UI-Sweep u1 (u1-x-breite-stufe): Breitbild-Stufe ab 2400 px — Kartenraster mit 6 Spalten (DESIGN 4.1). */
+    /* Kartenraster: .overview-grid (src/_overview.scss) — dieselben Spalten wie /repertoires (d12-rk-uebersichten-kartenraster). */
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): der erste Kurs begann bei 47 % der Höhe —
        oben 8 statt 24 px, Kopf und Abschnittskopf mit 4–8 px statt 10–16 px Abstand. */
     @media (max-width: 768px) and (max-height: 720px) {
       .courses-container { margin-top: 8px; }
-      .header { margin-bottom: 8px; }
       .section-head { margin-bottom: 6px; }
     }
     @media (min-width: 2400px) {
       .courses-container { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
-      .course-grid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
     }
   `]
 })

@@ -2887,7 +2887,13 @@
         "woodpecker": "Entrenamiento Woodpecker",
         "maxims": "Reglas prácticas (máximas de ajedrez)",
         "visitors": "RookHub en el mundo",
-        "training-videos": "Clases con el entrenador"
+        "training-videos": "Clases con el entrenador",
+        "favorites": "Favoritos",
+        "guess": "Juego de puntos",
+        "games": "Partidas",
+        "reconstruct": "Reconstruir partida",
+        "remembered": "Recordadas",
+        "catalog": "Catálogo"
       }
     },
     "messages": {
@@ -2981,7 +2987,6 @@
       "groupRolesSaved": "Roles del grupo guardados: se aplican de inmediato."
     },
     "uploads": {
-      "intro": "Subidas por lotes de LeagueHub: imágenes de planillas que solo se guardaron, sin leerse. Léelas directamente (se convierten en lecturas pendientes normales que se procesan automáticamente) o descárgalas; elimínalas después.",
       "empty": "No hay subidas por lotes.",
       "when": "Cuándo",
       "who": "De",
