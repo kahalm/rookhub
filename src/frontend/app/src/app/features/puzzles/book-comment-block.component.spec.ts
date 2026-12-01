@@ -57,4 +57,24 @@ describe('BookCommentBlockComponent (Zerlegung Z18)', () => {
       expect(picked).toEqual(['M29']);
     } finally { el.remove(); }
   });
+
+  // Zweispaltig (Wunsch 2026-12-01): ohne feste ~5-Zeilen-Kürzung — die Höhe kommt aus --rh-comment-max (Brett-Höhe).
+  it('fit: keine feste Kürzung, Höhe aus --rh-comment-max; Klick in den Text öffnet nur, wenn er nicht passt', () => {
+    const many = Array.from({ length: 30 }, (_, i) => [{ text: `Zeile ${i} ` }]);
+    const { el, c } = make({ hasLines: true, blocks: many, long: false, fit: true });
+    document.body.appendChild(el);
+    try {
+      const text = el.querySelector('.ctx-comment-text') as HTMLElement;
+      expect(el.querySelector('.ctx-comment')?.classList).toContain('ctx-comment-fit');
+      expect(getComputedStyle(text).maxHeight).toBe('none');
+      expect(el.querySelector('.ctx-comment-expand')).toBeNull();
+      let clicks = 0;
+      c.bodyClicked.subscribe(() => clicks++);
+      text.click();
+      expect(clicks).withContext('passt ganz hinein → kein Fenster').toBe(0);
+      el.style.setProperty('--rh-comment-max', '100px');
+      expect(getComputedStyle(text).maxHeight).toBe('100px');
+      expect(getComputedStyle(text).overflowY).toBe('auto');
+    } finally { el.remove(); }
+  });
 });

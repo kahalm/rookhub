@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, signal } from '@angular/core';
 import { solverCdr } from './solver-board-base';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -63,6 +63,7 @@ import { WoodpeckerStatsDialogComponent } from '../woodpecker/woodpecker-stats-d
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
 import { mediaSignal } from '../../shared/layout/wide-media';
+import { BookCommentFit } from './book-comment-fit';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -77,7 +78,7 @@ import { mediaSignal } from '../../shared/layout/wide-media';
   templateUrl: './book-puzzle.component.html',
   styleUrls: ['./book-puzzle.component.scss'],
 })
-export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implements OnInit, OnDestroy, BookModeHost {
+export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implements OnInit, AfterViewInit, OnDestroy, BookModeHost {
   // state, boardFen, orientation, turnColor, dests, lastMove, isCheck, chess, solutionMoves,
   // moveIndex, startPly, autoAdvanceTimer, aborted, onSolutionPath, alternativeSolve,
   // mouseslipUsed, visualizationMode, vizMoves → BasePuzzleSolver
@@ -529,6 +530,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   }
 
   ngOnDestroy(): void {
+    this.commentFit.stop();
     this.flushWrongReport();   // Seite mitten im Abseits verlassen: aufgeschobener Fehlzug zählt
     this.destroyed = true;
     this.dailySub?.unsubscribe();
@@ -548,6 +550,11 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Einspaltig (< 900 px, Brett oben, DESIGN 4.2): der Zug-/Aufgaben-Kommentar steht direkt unter dem Brett statt
    *  hinter der Kontext-Karte (Woodpecker am Handy, Wunsch 2026-12-01). Ab 900 px bleibt er in der Seitenspalte. */
   readonly singleColumn = mediaSignal('(max-width: 899.98px)');
+  private readonly hostEl = inject(ElementRef, { optional: true });
+  /** Zweispaltig: Kommentar wächst bis zur Höhe der Brett-Spalte, erst darüber scrollt er / „Im Fenster lesen“. */
+  readonly commentFit = new BookCommentFit(() => this.hostEl?.nativeElement ?? null, () => this.singleColumn());
+
+  ngAfterViewInit(): void { this.commentFit.start(); }
 
   retryLoad(): void {
     this.loadError = false;

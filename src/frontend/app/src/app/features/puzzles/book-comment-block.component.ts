@@ -24,6 +24,8 @@ export class BookCommentBlockComponent {
   readonly blocks = input<CommentSegment[][]>([]);
   /** Langer Kommentar: gekürzt, „Ganz lesen“ + Klick in den Text öffnen das Fenster. */
   readonly long = input(false);
+  /** Zweispaltig: Höhe aus `--rh-comment-max` (BookCommentFit) statt fester ~5 Zeilen; „lang“ heißt dann „passt nicht“. */
+  readonly fit = input(false);
   /** Eine Kommentar-Variante steht gerade als Brett-Vorschau. */
   readonly previewing = input(false);
   /** Die Vorschau zeigt eine Drohung aus der Ausgangsstellung (Nullzug) — eigener Leistentext. */

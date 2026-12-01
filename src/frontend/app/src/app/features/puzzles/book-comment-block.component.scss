@@ -36,6 +36,14 @@
   max-height: 7.5em; overflow-y: auto; overscroll-behavior: contain;
   padding-right: 4px; scrollbar-width: thin;
 }
+/* Zweispaltig (ab 900 px, Wunsch 2026-12-01): neben dem Brett ist Platz — der Text wächst, bis die Seitenspalte so hoch
+   ist wie die Brett-Spalte (`--rh-comment-max`, gemessen in BookCommentFit). Erst darüber scrollt er im Kasten und
+   „Im Fenster lesen“ erscheint; die feste ~5-Zeilen-Kürzung oben gilt nur noch einspaltig. */
+.ctx-comment-fit .ctx-comment-text,
+.ctx-comment-fit.ctx-comment-long .ctx-comment-text {
+  max-height: var(--rh-comment-max, none); overflow-y: auto; overscroll-behavior: contain;
+  padding-right: 4px; scrollbar-width: thin;
+}
 .ctx-comment .ctx-comment-expand {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 4px;
   font: inherit; font-size: 0.85em; font-weight: 600; cursor: pointer;

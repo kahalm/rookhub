@@ -880,6 +880,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   „Aufgeben“; die Spielweise wechselt man nur im ⋮ (der Wochenpost behält seinen Knopf). Lange Kommentare sind auf
   ~5 Zeilen gekürzt und scrollen dort (ganzer Text zusätzlich im Dialog), damit die Bedienung über der Falz bleibt
   und die Züge der unteren Zeilen anklickbar sind (0.881.2).
+  **Zweispaltig (ab 900 px, 2026-12-01):** die Seitenspalte darf so hoch werden wie die Brett-Spalte — der Kommentar
+  wächst in den freien Platz (ganz sichtbar), Kontext- und Status-Karte behalten ihre Höhe; erst wenn er dann nicht
+  hineinpasst, scrollt er im Kasten und „Im Fenster lesen“ erscheint (`BookCommentFit`, mindestens ~5 Zeilen, dann
+  darf die Spalte höher werden). Die feste ~5-Zeilen-Kürzung gilt nur einspaltig. **Einspaltig (< 900 px, 1.075.1):**
+  Kommentar direkt unter dem Brett (unter der Am-Zug-Leiste), vor der Kontext-Karte.
 - **„Warum diese Aufgabe:“** (1.001.0, persönliche Taktik-Kurse): `app-line-why` als leise Zeile in der Textspalte der Kontext-Karte
   unter Titel/Kapitel/„Zur Partie“ (0,85 rem, on-surface-variant, nur das Etikett halbfett, umbricht statt abzuschneiden), in
   „Linien durchsehen“ über dem Kommentar in Kommentarbreite. Ohne Vermerk keine Zeile, kein Platzhalter. Kein Kasten, kein Symbol —
@@ -1863,6 +1868,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-01 | 1.078.1 · Buch-/Kurs-/Woodpecker-Löser | Zweispaltig wächst der Kommentar bis zur Höhe der Brett-Spalte; Kürzung + „Im Fenster lesen“ erst, wenn er dann nicht passt (8.x Kurs-Löser, Seitenspalte); einspaltig Kommentar direkt unter dem Brett (1.075.1) | Desktop: Kommentar gekürzt mit „Read in a window“, darunter freier Platz bis zur Brett-Unterkante; Handy: Kontext-Karte zwischen Brett und Kommentar | Nutzerwunsch 01.12. (Screenshots Woodpecker Handy + 1550 px) |
 | 2026-11-30 | 1.072.3 · LeagueHub + Turnierseite | Runde d12 (Gruppe A): LeagueHub-Reiter brechen nie um, Übersicht/Saisonbericht in `.wrap.mid`; Elo-Abstand per CSS; Saisonbericht mit Sprungleiste, Ausblick je Runde zuklappbar (nur nächste offen), zweiter Kandidat mit Eröffnungen hinter Aufklapper, Handy-Auswahl Liga in eigener Zeile; Partieformular-Einleitung ein Satz + ⓘ, gesperrtes „Formular einlesen“ nennt den Grund, kein „? – ?“; Turnier: Verein am Tablet im Rest der Zeile, Kalender öffnet nie vor dem Zeitraum, Spielernamen im Mannschaftsfenster erst bei Hover unterstrichen, Kartenzählzeile mit `.rh-dots`, „Brett hinzufügen“ mit Spinner + Ergebnis in Sicht, Verlauf-Kopfaktionen am Handy in einer Zeile (8.2/8.4) | Nachprüfung d12 (Dev 1.058.1) | d12-l-*, d12-t-* |
 | 2026-11-30 | 1.073.0 · RookHub (d12, Gruppe C) | Blätternde Reiterleisten rücken den aktiven Reiter nach dem Wachsen der Beschriftungen wieder ganz ein (`shared/tabs/scroll-active-tab.ts`, Admin); Zeitraum „Gesamt“ nennt den tatsächlichen Zeitraum statt das Wort des Umschalters; Zustandsmeldung „… noch auf Gewinn“ ohne Listennummer; Zugliste unter einem nur teilweise erzählenden „## Die Partie“ ohne eigene Überschrift; Admin-Erklärungen ohne Tabellennamen, ein Begriff je Sache (6); breite Admin-/Verlaufstabellen mit `min-width` bzw. Handy-Kartenliste (5.3) | Bestätigte Befunde der Design-Runde d12 | d12-rk-admin-*, d12-rk-ziele-*, d12-rk-zusammenfassung-*, d12-rk-admin-puzzles-jargon-text, d12-rk-friends-tab-duelle-vs-challenges u. a. |
 | 2026-12-01 | 1.078.0 · Partieseite + Analysebrett | Uhr an den Zügen zeigt die Zeit FÜR den Zug statt der Restzeit (Restzeit im Tooltip), notierte Minuten geglättet, klassisch 90 + 30, +30 nach Zug 40 angenommen | Restzeit sagt nicht, wo man lange nachgedacht hat | Nutzerwunsch 01.12. (Partie 241) |

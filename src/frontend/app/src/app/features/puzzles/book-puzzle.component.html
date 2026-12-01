@@ -87,7 +87,7 @@
                Unter-Brett-Leiste, sonst in der Info-Spalte hinter der Kontext-Karte. -->
           <ng-template #commentTpl>
             @if (puzzle && (comments.lines.length || course.offlineLangStale)) {
-              <app-book-comment-block [hasLines]="comments.lines.length > 0" [blocks]="comments.blocks" [long]="comments.isLong"
+              <app-book-comment-block [hasLines]="comments.lines.length > 0" [blocks]="comments.blocks" [long]="singleColumn() ? comments.isLong : commentFit.overflowing()" [fit]="!singleColumn()"
                 [previewing]="!!variationPreview" [previewThreat]="!!variationPreview?.threat" [machineNote]="lang.enabled && !!puzzle.commentMachine"
                 [machineClickable]="!!(courseLang.source(langRef) || puzzle.commentLanguages?.[0])"
                 [offlineLangStale]="course.offlineLangStale"

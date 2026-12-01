@@ -270,18 +270,21 @@ describe('Kurs-Löser: langer Kommentar hinter der Bedienung (a1-rk-kommentar-sc
   beforeEach(() => spyOn(BookPuzzleComponent.prototype, 'ngOnInit'));
 
   // Wunsch 2026-10-20: der Kommentar steht zwischen Kontext-Karte und Status-Card (Uhr, „Überspringen“/„Aufgeben“);
-  // lange Kommentare sind auf ~5 Zeilen gekürzt (ganzer Text im Dialog), damit die Bedienung über der Falz bleibt.
-  // Gilt ab 900 px (zweispaltig); einspaltig steht er direkt unter dem Brett (book-puzzle-context-card.spec, 2026-12-01).
-  it('Kommentar steht ZWISCHEN Kontext-Card und Status-Card; lang = gekürzt mit Dialog', () => {
+  // ab 900 px (zweispaltig) wächst ein langer bis zur Höhe der Brett-Spalte, erst darüber scrollt er und der ganze Text
+  // steht im Dialog (Wunsch 2026-12-01, Messung in book-comment-fit.spec). Einspaltig steht er direkt unter dem Brett
+  // und ist auf ~5 Zeilen gekürzt (book-puzzle-context-card.spec).
+  it('Kommentar steht ZWISCHEN Kontext-Card und Status-Card; passt er nicht neben das Brett = scrollt mit Dialog', () => {
     const long = 'Sehr langer Kommentar. '.repeat(80);
     const el = renderBookPuzzle(c => {
-      c.singleColumn = signal(false);   // Karma-Fenster ist schmaler als 900 px
+      c.singleColumn = signal(false);   // zweispaltig, unabhängig vom Testfenster
+      c.commentFit.overflowing.set(true);   // passt nicht neben das Brett (gemessen wird in book-comment-fit.spec)
       c.inCourse = true; c.courseTotal = 10; c.courseSolved = 0;
       c.state = 'AWAITING_USER_MOVE';
       spyOnProperty(c.comments as any, 'lines', 'get').and.returnValue([long]);
       spyOnProperty(c.comments as any, 'blocks', 'get').and.returnValue([[{ text: long }]]);
     });
     const info = el.querySelector('.info-section') as HTMLElement;
+    info.style.setProperty('--rh-comment-max', '150px');   // was BookCommentFit aus der Brett-Höhe setzt
     const comment = info.querySelector('.ctx-comment') as HTMLElement;
     const card = info.querySelector('.context-card') as HTMLElement;
     const status = info.querySelector('app-puzzle-status-card') as HTMLElement;
@@ -295,7 +298,7 @@ describe('Kurs-Löser: langer Kommentar hinter der Bedienung (a1-rk-kommentar-sc
     // Gekürzt werden nur die Absätze (.ctx-comment-text); „Ganz lesen“ liegt NICHT im gekappten Element
     // (d5-rk-kommentar-abgeschnitten-ohne-link / -fenster-link-verblasst / -kasten-abgeschnitten).
     const text = comment.querySelector('.ctx-comment-text') as HTMLElement;
-    expect(getComputedStyle(text).maxHeight).withContext('auf ~5 Zeilen gekürzt').not.toBe('none');
+    expect(getComputedStyle(text).maxHeight).withContext('auf die Brett-Höhe gekürzt').toBe('150px');
     expect(getComputedStyle(text).overflowY).withContext('scrollt statt abzuschneiden (0.881.3)').toBe('auto');
     const expand = comment.querySelector('.ctx-comment-expand') as HTMLElement;
     expect(text.contains(expand)).withContext('„Ganz lesen“ außerhalb der Kappung').toBeFalse();
