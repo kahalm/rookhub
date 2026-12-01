@@ -991,4 +991,55 @@ public class EndlessProgressServiceTests : IDisposable
             dto, new System.ComponentModel.DataAnnotations.ValidationContext(dto), results, validateAllProperties: true);
         Assert.Equal(valid, ok);
     }
+
+    // --- Offenes Puzzle am Laufende (1.086.0, „Fehler nachspielen“) ---
+
+    [Fact]
+    public async Task GetSessionDetail_UnfinishedPuzzle_ReturnedWithRatingAndNotAsAttempt()
+    {
+        var userId = await CreateUserAsync();
+        _db.Puzzles.Add(new Puzzle { Id = 990412, LichessId = "open1", Fen = "8/8/8/8/8/8/8/8 w - - 0 1", Moves = "e2e4", Rating = 1720 });
+        await _db.SaveChangesAsync();
+        var input = SessionWithPuzzles();
+        input.UnfinishedPuzzleId = 990412;
+
+        var recorded = await _service.RecordSessionAsync(userId, input);
+        var detail = await _service.GetSessionDetailAsync(userId, recorded.Id);
+
+        Assert.Equal(990412, (await _db.EndlessSessions.SingleAsync()).UnfinishedPuzzleId);
+        Assert.NotNull(detail!.UnfinishedPuzzle);
+        Assert.Equal(990412, detail.UnfinishedPuzzle!.PuzzleId);
+        Assert.Equal("open1", detail.UnfinishedPuzzle.LichessId);
+        Assert.Equal(1720, detail.UnfinishedPuzzle.Rating);
+        Assert.False(detail.UnfinishedPuzzle.Solved);
+        Assert.DoesNotContain(detail.Puzzles, p => p.PuzzleId == 990412);   // zählt nicht als Versuch
+    }
+
+    [Fact]
+    public async Task GetSessionDetail_WithoutUnfinishedPuzzle_OrPuzzleGone_ReturnsNull()
+    {
+        var userId = await CreateUserAsync();
+        var none = await _service.RecordSessionAsync(userId, SessionWithPuzzles());
+        var gone = SessionWithPuzzles();
+        gone.UnfinishedPuzzleId = 990413;   // nicht (mehr) im Bestand
+        var goneRec = await _service.RecordSessionAsync(userId, gone);
+
+        Assert.Null((await _service.GetSessionDetailAsync(userId, none.Id))!.UnfinishedPuzzle);
+        Assert.Null((await _service.GetSessionDetailAsync(userId, goneRec.Id))!.UnfinishedPuzzle);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    [InlineData(-5, false)]
+    public void RecordDto_UnfinishedPuzzleId_Validation(int? id, bool valid)
+    {
+        var dto = MakeSessionDto();
+        dto.UnfinishedPuzzleId = id;
+        var results = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        var ok = System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            dto, new System.ComponentModel.DataAnnotations.ValidationContext(dto), results, validateAllProperties: true);
+        Assert.Equal(valid, ok);
+    }
 }

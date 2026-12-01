@@ -3486,6 +3486,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("TotalSolved")
                         .HasColumnType("int");
 
+                    b.Property<int?>("UnfinishedPuzzleId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("UserId")
                         .HasColumnType("int");
 

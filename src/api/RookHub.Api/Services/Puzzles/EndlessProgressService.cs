@@ -187,7 +187,8 @@ public class EndlessProgressService
         TimeLimitSeconds = dto.TimeLimitSeconds,
         // Inkrement nur für Läufe auf Zeit; fehlt (älterer Client) → 0 = ohne Zeitgutschrift.
         TimeIncrementSeconds = dto.TimeLimitSeconds != null ? dto.TimeIncrementSeconds ?? 0 : 0,
-        PuzzleAttemptsJson = SerializeAttempts(dto.Puzzles)
+        PuzzleAttemptsJson = SerializeAttempts(dto.Puzzles),
+        UnfinishedPuzzleId = dto.UnfinishedPuzzleId
     };
 
     public async Task<EndlessSessionDto> RecordSessionAsync(EndlessOwner owner, RecordEndlessSessionDto dto)
@@ -415,6 +416,16 @@ public class EndlessProgressService
             .FirstOrDefaultAsync(s => s.Id == sessionId && s.UserId == userId);
         if (session == null) return null;
 
+        // Offenes Puzzle am Laufende: Rating/Lichess-Id aus dem Bestand (gibt es das Puzzle nicht mehr → keins).
+        EndlessSessionPuzzleDto? unfinished = null;
+        if (session.UnfinishedPuzzleId is int openId)
+        {
+            unfinished = await _db.Puzzles.AsNoTracking()
+                .Where(p => p.Id == openId)
+                .Select(p => new EndlessSessionPuzzleDto { PuzzleId = p.Id, LichessId = p.LichessId, Rating = p.Rating })
+                .FirstOrDefaultAsync();
+        }
+
         return new EndlessSessionDetailDto
         {
             Id = session.Id,
@@ -430,7 +441,8 @@ public class EndlessProgressService
             Mode = session.Mode,
             TimeLimitSeconds = session.TimeLimitSeconds,
             TimeIncrementSeconds = session.TimeIncrementSeconds,
-            Puzzles = DeserializeAttempts(session.PuzzleAttemptsJson)
+            Puzzles = DeserializeAttempts(session.PuzzleAttemptsJson),
+            UnfinishedPuzzle = unfinished
         };
     }
 

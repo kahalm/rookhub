@@ -10,6 +10,13 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.086.0',
+    date: '2026-12-01',
+    changes: [
+    { en: "Endless, “Replay mistakes”: besides the missed puzzles, the puzzle that was still on the board when the run ended – started but neither solved nor failed – now comes along too, as the last one of the practice round (it was the last one you saw; the real mistakes come first). This covers a timed run whose clock ran out in the middle of a puzzle and an open run you archived from the start screen in the middle of a puzzle. Only that one puzzle, never twice, and not if it was solved after all. The button also appears when there were no mistakes but such a puzzle, and its number counts it. The run history remembers the puzzle as well and shows it as “not finished”.", de: "Endlos, „Fehler nachspielen“: Neben den verfehlten Puzzles kommt jetzt auch das Puzzle mit, das beim Ende des Laufs noch auf dem Brett stand – angefangen, aber weder gelöst noch falsch –, und zwar als letztes der Übungsrunde (es war das letzte, das du gesehen hast; die echten Fehler kommen zuerst). Das betrifft einen Lauf auf Zeit, dessen Uhr mitten im Puzzle ablief, und einen offenen Lauf, den du mitten im Puzzle vom Startbildschirm aus archiviert hast. Nur dieses eine, nie doppelt, und nicht, wenn es doch noch gelöst wurde. Der Knopf erscheint auch, wenn es keine Fehler, aber so ein Puzzle gab, und seine Zahl zählt es mit. Auch der Verlauf merkt sich das Puzzle und zeigt es als „nicht beendet“." },
+    ],
+  },
   { version: "1.085.1", date: "2026-12-01", changes: [
     { en: "Book puzzles: leaving the solution line with a good move (“… but you’re still winning” / “Also good …”) no longer changes the hint counter — “1/3” stays “1/3”, already revealed hints stay. The note with “Back to the line” now appears on its own line straight away instead of replacing the hints; the hints still refer to the intended book move and count as before. Only when the deviation is scored as a miss do the “wrong turn” hints take over.",
       de: "Buchaufgaben: Wer die Lösungslinie mit einem guten Zug verlässt („… du stehst aber noch auf Gewinn“ / „Auch gut …“), behält den Tipp-Zähler — „1/3“ bleibt „1/3“, aufgedeckte Tipps bleiben. Der Hinweis mit „Zurück zur Lösung“ steht jetzt sofort in einer eigenen Zeile, statt die Tipps zu ersetzen; die Tipps gelten weiter dem vorgesehenen Buchzug und zählen wie bisher. Erst wenn die Abweichung als Fehlversuch gewertet ist, kommen die „falsch abgebogen“-Tipps." },

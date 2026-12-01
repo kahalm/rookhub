@@ -79,6 +79,17 @@ Maximum, `mergeTimedBests`). Gewertet wird wie beim Vorbild die Zahl der gelöst
 (`/api/endless/history`) zeigt beide Arten, Läufe auf Zeit mit dem Abzeichen „3 min auf Zeit“; Bestenliste
 („#endlessruns“) und Trainingszeit zählen sie als normale Endlos-Läufe mit.
 
+**„Fehler nachspielen“ mit offenem Puzzle** (1.086.0, Nutzerwunsch): Zusätzlich zu den verfehlten Puzzles kommt das
+EINE Puzzle, das beim Laufende auf dem Brett stand, aber weder gelöst noch verfehlt war, ans ENDE der Übungsrunde
+(`endlessMistakeIds`; nicht, wenn es schon als Fehler drinsteht oder im Lauf gelöst wurde). Erkannt wird es so:
+`EndlessRunStore.openPuzzle` (gesetzt in `enterPuzzle`, geleert, sobald das Puzzle ein Ergebnis hat) → bei `finish()`
+als `recorder.unfinished` (Uhr abgelaufen); bei einem archivierten offenen Lauf aus `activeGameState.openPuzzleId`
+(steht nur im Spielstand, solange die Fortsetz-Position = `chainIndex` ist, also das Puzzle ohne Ergebnis auf dem Brett
+war; `openPuzzleOfActiveGame`). Kein Versuch (nicht in `PuzzleAttemptsJson`, kein Log), sondern
+`EndlessSessions.UnfinishedPuzzleId` (`int NULL`, `POST …/sessions` Feld `unfinishedPuzzleId`, `[Range(1, …)]`);
+`GET /api/endless/sessions/{id}` liefert `unfinishedPuzzle` (Rating/Lichess-Id aus dem Bestand) → der Rückblick im
+Verlauf zeigt es als „nicht beendet“ und der Knopf erscheint auch ohne Fehler.
+
 **Recherche zum Vorbild** (Stand 29.11.2026; offizielle Zahlen veröffentlicht der Anbieter nicht):
 - Regeln „jedes Puzzle schwerer“, „drei Fehler und du bist raus“, 3- und 5-Minuten-Modus:
   https://www.chess.com/news/view/new-puzzle-rush-chess, https://support.chess.com/en/articles/8608686-how-do-puzzles-work

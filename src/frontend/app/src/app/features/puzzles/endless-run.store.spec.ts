@@ -237,6 +237,36 @@ describe('EndlessRunStore', () => {
     }
   });
 
+  it('Archivieren mitten im Puzzle: das offene Puzzle kommt mit; hat es schon ein Ergebnis, nicht (1.086.0)', () => {
+    const h = makeStore();
+    h.run.activeGameState.set({ lives: 2, solved: 1, chainIndex: 1, seed: 'S', openPuzzleId: 990601,
+      puzzleAttempts: [{ puzzleNumber: 1, puzzleId: 990600, rating: 900, solved: true }] } as any);
+    h.run.archiveOpenRun(() => undefined);
+    expect(h.storage.recordSessionToServer.calls.mostRecent().args[0].unfinishedPuzzleId).toBe(990601);
+
+    h.run.activeGameState.set({ lives: 2, solved: 1, chainIndex: 1, seed: 'S', openPuzzleId: 990600,
+      puzzleAttempts: [{ puzzleNumber: 1, puzzleId: 990600, rating: 900, solved: true }] } as any);
+    h.run.archiveOpenRun(() => undefined);
+    expect('unfinishedPuzzleId' in h.storage.recordSessionToServer.calls.mostRecent().args[0]).toBeFalse();
+
+    h.run.activeGameState.set({ lives: 2, solved: 1, chainIndex: 1, seed: 'S', puzzleAttempts: [] } as any);
+    h.run.archiveOpenRun(() => undefined);
+    expect('unfinishedPuzzleId' in h.storage.recordSessionToServer.calls.mostRecent().args[0]).toBeFalse();
+  });
+
+  it('Spielstand trägt das offene Puzzle nur, solange es kein Ergebnis hat; Game Over durch Fehler hat keins', () => {
+    const h = makeStore();
+    apply(h, 'start');
+    expect(h.storage.saveActiveGameLocal.calls.mostRecent().args[0].openPuzzleId).toBe(100);
+    apply(h, 'fail');
+    expect(h.storage.saveActiveGameLocal.calls.mostRecent().args[0].openPuzzleId).toBeUndefined();
+    apply(h, 'next');
+    expect(h.storage.saveActiveGameLocal.calls.mostRecent().args[0].openPuzzleId).toBe(101);
+    apply(h, 'fail'); apply(h, 'next'); apply(h, 'fail'); apply(h, 'next');
+    expect(h.host.states[h.host.states.length - 1]).toBe('GAME_OVER');
+    expect('unfinishedPuzzleId' in h.storage.recordSessionToServer.calls.mostRecent().args[0]).toBeFalse();
+  });
+
   it('Archivieren nach Spielende: Erfolg → „Archiviert“; Fehler → Warnung, Knopf bleibt (F1-003)', () => {
     const h = makeStore({ loggedIn: true });
     h.run.lastSessionId.set(9);
@@ -351,6 +381,32 @@ describe('EndlessRunStore auf Zeit (1.049.0)', () => {
     expect(h.run.profile.timedBest(180)).toEqual({ timeLimitSeconds: 180, timeIncrementSeconds: 0, bestSolved: 2, bestMaxRating: 680, runs: 1 });
     expect(h.run.isNewTimedBest()).toBeTrue();
     expect(h.storage.saveTimedBests).toHaveBeenCalled();
+  });
+
+  // 1.086.0: das Puzzle, in dem die Uhr ablief, gehört als „nicht beendet“ zum Lauf (für „Fehler nachspielen“).
+  it('Zeit um mitten im Puzzle → offenes Puzzle aufgezeichnet (kein Versuch) und im Analyse-Schnappschuss', () => {
+    const h = timedStore();
+    apply(h, 'start'); apply(h, 'solve'); apply(h, 'next'); apply(h, 'solve'); apply(h, 'next');
+    (h.run as any).onTick(180);
+
+    const [session, puzzles] = h.storage.recordSessionToServer.calls.mostRecent().args;
+    expect(session.unfinishedPuzzleId).toBe(502);
+    expect(puzzles.map((p: any) => p.puzzleId)).toEqual([500, 501]);
+    expect(h.run.recorder.unfinished).toEqual(jasmine.objectContaining({ puzzleNumber: 3, puzzleId: 502, solved: false }));
+
+    const snap = h.run.gameOverSnapshot();
+    expect(snap.unfinishedPuzzle!.puzzleId).toBe(502);
+    const h2 = timedStore();
+    h2.run.restoreGameOver(JSON.parse(JSON.stringify(snap)), undefined);
+    expect(h2.run.recorder.unfinished!.puzzleId).toBe(502);
+  });
+
+  it('Zeit um direkt nach einem Ergebnis (nächstes Puzzle noch nicht da) → kein offenes Puzzle', () => {
+    const h = timedStore();
+    apply(h, 'start'); apply(h, 'solve');
+    (h.run as any).onTick(180);
+    expect('unfinishedPuzzleId' in h.storage.recordSessionToServer.calls.mostRecent().args[0]).toBeFalse();
+    expect(h.run.recorder.unfinished).toBeNull();
   });
 
   it('drei Fehler beenden auch einen Lauf auf Zeit; kein Bestwert ohne gelöstes Puzzle', () => {

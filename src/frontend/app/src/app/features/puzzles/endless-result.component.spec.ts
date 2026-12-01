@@ -151,11 +151,25 @@ describe('EndlessResultComponent', () => {
     expect(emitted).toEqual([[9, 11]]);
   });
 
-  it('„Fehler nachspielen“ fehlt, wenn alles gelöst ist (offenes Puzzle ohne Fehlzug zählt nicht)', () => {
+  it('„Fehler nachspielen“ fehlt, wenn alles gelöst ist und kein Puzzle offen blieb', () => {
     const { el } = render({ kind: 'gameover', puzzles: [
       { puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: true },
-      { puzzleNumber: 2, puzzleId: 10, rating: 1600, solved: false, unfinished: true }] });
+      { puzzleNumber: 2, puzzleId: 10, rating: 1600, solved: true }] });
     expect(el.querySelector('.replay-mistakes-btn')).toBeNull();
+  });
+
+  // 1.086.0: ohne Fehler, aber mit offenem Puzzle erscheint der Knopf trotzdem (Zahl 1).
+  it('„Fehler nachspielen (1)“ auch ohne Fehler, wenn ein Puzzle offen blieb', () => {
+    const { el, cmp } = render({ kind: 'gameover', puzzles: [
+      { puzzleNumber: 1, puzzleId: 990301, rating: 1500, solved: true },
+      { puzzleNumber: 2, puzzleId: 990302, rating: 1600, solved: false, unfinished: true }] });
+    const btn = el.querySelector('.replay-mistakes-btn') as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+    expect((cmp as any).mistakeIds()).toEqual([990302]);
+    const emitted: number[][] = [];
+    cmp.replayMistakes.subscribe(ids => emitted.push(ids));
+    btn.click();
+    expect(emitted).toEqual([[990302]]);
   });
 });
 
@@ -168,12 +182,42 @@ describe('endlessMistakeIds', () => {
       { puzzleNumber: 4, puzzleId: 4, rating: 1300, solved: false }])).toEqual([1, 3, 4]);
   });
 
-  it('auf Zeit: das offene Puzzle nur mit Fehlzug, sonst nicht', () => {
-    const base = [{ puzzleNumber: 1, puzzleId: 1, rating: 1000, solved: false }];
-    expect(endlessMistakeIds([...base, { puzzleNumber: 2, puzzleId: 2, rating: 1100, solved: false, unfinished: true }]))
-      .toEqual([1]);
-    expect(endlessMistakeIds([...base,
-      { puzzleNumber: 2, puzzleId: 2, rating: 1100, solved: false, unfinished: true, hadWrongMove: true }])).toEqual([1, 2]);
+  it('das offene Puzzle kommt nach den Fehlern ans Ende (auch ohne Fehlzug)', () => {
+    expect(endlessMistakeIds([
+      { puzzleNumber: 1, puzzleId: 1, rating: 1000, solved: false },
+      { puzzleNumber: 2, puzzleId: 2, rating: 1050, solved: true },
+      { puzzleNumber: 3, puzzleId: 3, rating: 1100, solved: false },
+      { puzzleNumber: 4, puzzleId: 4, rating: 1150, solved: false, unfinished: true }])).toEqual([1, 3, 4]);
+  });
+
+  it('ohne offenes Puzzle unverändert', () => {
+    expect(endlessMistakeIds([
+      { puzzleNumber: 1, puzzleId: 1, rating: 1000, solved: true },
+      { puzzleNumber: 2, puzzleId: 2, rating: 1100, solved: false }])).toEqual([2]);
+  });
+
+  it('nur das offene Puzzle, wenn es keine Fehler gab', () => {
+    expect(endlessMistakeIds([
+      { puzzleNumber: 1, puzzleId: 1, rating: 1000, solved: true },
+      { puzzleNumber: 2, puzzleId: 2, rating: 1100, solved: false, unfinished: true }])).toEqual([2]);
+  });
+
+  it('offenes Puzzle, das schon als Fehler drinsteht → keine Dopplung', () => {
+    expect(endlessMistakeIds([
+      { puzzleNumber: 1, puzzleId: 5, rating: 1000, solved: false },
+      { puzzleNumber: 2, puzzleId: 5, rating: 1000, solved: false, unfinished: true }])).toEqual([5]);
+  });
+
+  it('offenes Puzzle, das im Lauf doch gelöst wurde → nicht dabei', () => {
+    expect(endlessMistakeIds([
+      { puzzleNumber: 1, puzzleId: 6, rating: 1000, solved: true },
+      { puzzleNumber: 2, puzzleId: 6, rating: 1000, solved: false, unfinished: true }])).toEqual([]);
+  });
+
+  it('nur das LETZTE offene Puzzle zählt', () => {
+    expect(endlessMistakeIds([
+      { puzzleNumber: 1, puzzleId: 8, rating: 1000, solved: false, unfinished: true },
+      { puzzleNumber: 2, puzzleId: 9, rating: 1100, solved: false, unfinished: true }])).toEqual([9]);
   });
 
   it('dasselbe Puzzle zweimal im Lauf → einmal', () => {

@@ -51,6 +51,8 @@ export interface EndlessSession {
   timeLimitSeconds?: number;
   /** Zeitgutschrift je gelöstem Puzzle des Laufs auf Zeit (Sekunden); fehlt = 0. */
   timeIncrementSeconds?: number;
+  /** Puzzle, das beim Ende des Laufs auf dem Brett stand, aber weder gelöst noch verfehlt war (1.086.0); fehlt = keins. */
+  unfinishedPuzzleId?: number;
 }
 
 /** Ein einzelnes Puzzle einer Session (mit Start-/Endzeit als Unix-Millis; 0 = unbekannt) — der Server speichert
@@ -110,6 +112,8 @@ export interface EndlessSessionPuzzleDto {
 export interface EndlessSessionDetailDto extends EndlessSessionDto {
   isArchived: boolean;
   puzzles: EndlessSessionPuzzleDto[];
+  /** Beim Ende des Laufs offenes Puzzle (1.086.0); fehlt/null = keins bzw. älterer Server. */
+  unfinishedPuzzle?: EndlessSessionPuzzleDto | null;
 }
 
 const CONFIG_KEY = 'rookhub_endless_config';
@@ -417,6 +421,8 @@ export class EndlessStorageService {
       // Lauf auf Zeit (1.049.0): der Server hält ihn aus der klassischen Historie heraus und führt den Bestwert je Limit.
       timeLimitSeconds: session.timeLimitSeconds ?? null,
       timeIncrementSeconds: session.timeLimitSeconds ? (session.timeIncrementSeconds ?? 0) : null,
+      // Offenes Puzzle am Laufende (1.086.0) — kein Versuch, nur fürs „Fehler nachspielen“ im Verlauf.
+      unfinishedPuzzleId: session.unfinishedPuzzleId ?? null,
       // Persistiert als Detail des Laufs; geloggt (Start-/Lösungszeit) nur Einträge mit startedAt > 0.
       puzzles: (puzzles ?? []).map(p => ({
         puzzleId: p.puzzleId,

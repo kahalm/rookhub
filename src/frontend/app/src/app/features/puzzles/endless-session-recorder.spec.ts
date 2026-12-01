@@ -1,4 +1,4 @@
-import { EndlessSessionRecorder, restoreSessionPuzzles } from './endless-session-recorder';
+import { EndlessSessionRecorder, openPuzzleOfActiveGame, restoreSessionPuzzles } from './endless-session-recorder';
 
 /** Lauf-Protokoll des Endlos-Modus (Zerlegung Z19) — ohne TestBed, mit einem Speicher-Doppel. */
 describe('EndlessSessionRecorder', () => {
@@ -86,6 +86,46 @@ describe('EndlessSessionRecorder', () => {
     expect(r.mistakes).toEqual([900, 1000]);
     expect(r.puzzles).toEqual([{ puzzleNumber: 1, puzzleId: 3, lichessId: '', rating: 900, solved: false, startedAt: 0, endedAt: 0 }]);
     expect(r.recorded).toBeTrue();
+  });
+
+  // --- Offenes Puzzle am Laufende (1.086.0) ---
+
+  it('activeGame merkt das offene Puzzle nur ohne Ergebnis (resumeAt = chainIndex)', () => {
+    const r = new EndlessSessionRecorder(makeStorage().storage);
+    const run = { ...RUN, openPuzzleId: 990501 };
+    expect(r.activeGame(run).openPuzzleId).toBe(990501);
+    expect(r.activeGame(run, RUN.chainIndex + 1).openPuzzleId).toBeUndefined();
+    expect(r.activeGame(RUN).openPuzzleId).toBeUndefined();
+  });
+
+  it('openPuzzleOfActiveGame: nur, wenn es nicht schon als Versuch im Lauf steht', () => {
+    expect(openPuzzleOfActiveGame({ openPuzzleId: 990502, puzzleAttempts: [{ puzzleId: 990501 }] })).toBe(990502);
+    expect(openPuzzleOfActiveGame({ openPuzzleId: 990501, puzzleAttempts: [{ puzzleId: 990501 }] })).toBeNull();
+    expect(openPuzzleOfActiveGame({ puzzleAttempts: [] })).toBeNull();
+    expect(openPuzzleOfActiveGame(null)).toBeNull();
+  });
+
+  it('recordOnce schickt das offene Puzzle mit; ohne offenes Puzzle fehlt das Feld', () => {
+    const { storage, calls } = makeStorage();
+    const r = new EndlessSessionRecorder(storage);
+    r.unfinished = { puzzleNumber: 1, puzzleId: 990503, lichessId: 'o', rating: 1300, solved: false, startedAt: 0, endedAt: 0 };
+    r.recordOnce(() => ({ timestamp: 1 } as any), [], () => undefined);
+    expect(calls['record'][0][0].unfinishedPuzzleId).toBe(990503);
+    expect(calls['record'][0][1]).toEqual([]);   // kein Versuch
+
+    r.startFresh();
+    expect(r.unfinished).toBeNull();
+    r.recordOnce(() => ({ timestamp: 2 } as any), [], () => undefined);
+    expect('unfinishedPuzzleId' in calls['record'][1][0]).toBeFalse();
+  });
+
+  it('showDetail übernimmt das offene Puzzle des Servers hinter die Versuche', () => {
+    const r = new EndlessSessionRecorder(makeStorage().storage);
+    r.showDetail({ mistakeAtRatings: '', puzzles: [{ puzzleId: 3, rating: 900, solved: true }],
+      unfinishedPuzzle: { puzzleId: 990504, lichessId: 'x', rating: 950, solved: false } } as any);
+    expect(r.unfinished).toEqual({ puzzleNumber: 2, puzzleId: 990504, lichessId: 'x', rating: 950, solved: false, startedAt: 0, endedAt: 0 });
+    r.showDetail({ mistakeAtRatings: '', puzzles: [] } as any);
+    expect(r.unfinished).toBeNull();
   });
 
   it('resumeFrom übernimmt Fehler und Puzzles des Spielstands', () => {

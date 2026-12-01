@@ -487,30 +487,29 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   private location: Pick<Location, 'replaceState'> | null = (() => {
     try { return inject(Location); } catch { return null; }
   })();
-  private resultPuzzlesCache: { src: readonly EndlessPuzzleAttempt[]; len: number; openId: number | null;
-    wrong: boolean; list: EndlessResultPuzzle[] } | null = null;
+  private resultPuzzlesCache: { src: readonly EndlessPuzzleAttempt[]; len: number; open: EndlessPuzzleAttempt | null;
+    list: EndlessResultPuzzle[] } | null = null;
 
   /**
-   * Liste des Rückblicks: alle Puzzles des Laufs; endete ein Lauf auf Zeit mitten in einem Puzzle, hängt dieses als
-   * „nicht beendet“ hinten an (nur Anzeige, der Lauf zeichnet es nicht auf). Zwischengespeichert, damit das OnPush-Kind
-   * nicht bei jedem Zeichnen ein neues Array bekommt.
+   * Liste des Rückblicks: alle Puzzles des Laufs; endete der Lauf mitten in einem Puzzle (Uhr abgelaufen, offener Lauf
+   * archiviert), hängt dieses als „nicht beendet“ hinten an — es ist kein Versuch, kommt aber bei „Fehler nachspielen“
+   * mit (1.086.0). Auch im Verlauf (der Server merkt es sich). Zwischengespeichert, damit das OnPush-Kind nicht bei
+   * jedem Zeichnen ein neues Array bekommt.
    */
   get resultPuzzles(): EndlessResultPuzzle[] {
     const src = this.run.puzzles;
-    const p = this.puzzle;
-    const openId = !this.historyView && this.timeUp && p && src[src.length - 1]?.puzzleId !== p.id ? p.id : null;
-    // Fehlzug im offenen Puzzle, der noch nicht als Fehler zählte („Zurück zur Lösung“ war noch möglich).
-    const wrong = openId != null && this.wrongMoveCount > 0;
+    const recorded = this.run.recorder.unfinished;
+    const open = recorded && src[src.length - 1]?.puzzleId !== recorded.puzzleId ? recorded : null;
     const c = this.resultPuzzlesCache;
-    if (c && c.src === src && c.len === src.length && c.openId === openId && c.wrong === wrong) return c.list;
+    if (c && c.src === src && c.len === src.length && c.open === open) return c.list;
     const list: EndlessResultPuzzle[] = src.map(a => ({
       puzzleNumber: a.puzzleNumber, puzzleId: a.puzzleId, rating: a.rating, solved: a.solved, themes: a.themes,
     }));
-    if (openId != null && p) {
-      list.push({ puzzleNumber: src.length + 1, puzzleId: p.id, rating: p.rating, solved: false, themes: p.themes,
-        unfinished: true, hadWrongMove: wrong });
+    if (open) {
+      list.push({ puzzleNumber: src.length + 1, puzzleId: open.puzzleId, rating: open.rating, solved: false,
+        themes: open.themes, unfinished: true });
     }
-    this.resultPuzzlesCache = { src, len: src.length, openId, wrong, list };
+    this.resultPuzzlesCache = { src, len: src.length, open, list };
     return list;
   }
 
@@ -537,7 +536,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   }
 
   /**
-   * „Fehler nachspielen“ (1.081.0): die verfehlten Puzzles des Laufs nacheinander als Übung im Standard-Löser
+   * „Fehler nachspielen“ (1.081.0): die verfehlten Puzzles des Laufs (+ das zuletzt offene, 1.086.0) nacheinander als Übung im Standard-Löser
    * (`?practice=1&queue=…`) — kein Timer, keine Leben, kein Bestwert, keine Wertung. Die Puzzles liegen aus der Kette
    * des Laufs schon vor und werden für den Löser abgelegt (offline spielbar); fehlende lädt er selbst.
    */

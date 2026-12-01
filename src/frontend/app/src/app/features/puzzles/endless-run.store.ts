@@ -7,7 +7,7 @@ import {
 } from './endless-prefetch.util';
 import {
   EndlessGameOverSnapshot, EndlessPuzzleAttempt, EndlessRunSnapshot, EndlessSessionRecorder, restoreSessionPuzzles,
-  SavedPuzzleAttempt,
+  openPuzzleOfActiveGame, SavedPuzzleAttempt,
 } from './endless-session-recorder';
 import { AuthService } from '../../core/auth.service';
 import { EndlessProfile } from './endless-profile';
@@ -132,6 +132,9 @@ export class EndlessRunStore {
   static readonly MaxChainFailures = 3;
   /** Am aktuellen Puzzle ging schon ein Leben verloren (ein Puzzle kostet höchstens eines). */
   puzzleLifeLost = false;
+  /** Zuletzt aufs Brett gekommenes Puzzle, solange es noch kein Ergebnis hat (gelöst/verfehlt); sonst `null`. Endet
+   *  der Lauf so (Uhr abgelaufen), wird es als „nicht beendet“ festgehalten (1.086.0, „Fehler nachspielen“). */
+  private openPuzzle: PuzzleDto | null = null;
   private host: EndlessRunHost = NO_HOST;
 
   attach(host: EndlessRunHost): void { this.host = host; }
@@ -245,6 +248,7 @@ export class EndlessRunStore {
     this.sessionSeconds.set(0);
     this.timer.resumePuzzleSeconds = 0;   // frischer Run → keine fortzusetzende Puzzle-Zeit
     this.recorder.startFresh();     // leeres Protokoll, noch nicht aufgezeichnet
+    this.openPuzzle = null;
     this.activeGameState.set(null);
     this.lastSessionId.set(null);
     this.lastSessionArchived.set(false);
@@ -297,6 +301,7 @@ export class EndlessRunStore {
         this.timer.resumePuzzleSeconds = Math.floor(live.puzzle);
     }
     this.recorder.resumeFrom(g);   // fortgesetzter Run läuft weiter → noch nicht aufgezeichnet
+    this.openPuzzle = null;
     this.isNewHighscore.set(false);
     this.lastSessionId.set(null);
     this.lastSessionArchived.set(false);
@@ -343,6 +348,9 @@ export class EndlessRunStore {
       this.offlinePool.length && this.storage.loadChainSeed() === (g.seed ?? this.seed)
         ? this.offlinePool.map(p => p.id).join(',') : undefined, timedLimit,
       timedLimit ? clampTimeIncrement(g.timeIncrementSeconds, 0) : 0);
+    // Stand das Puzzle an der Fortsetz-Position schon (ohne Ergebnis) auf dem Brett, kommt es mit (1.086.0).
+    const openId = openPuzzleOfActiveGame(g);
+    if (openId) session.unfinishedPuzzleId = openId;
     // Die bisher gespielten Puzzles gehören mit in den gespeicherten Lauf (Detail-Ansicht der History).
     this.storage.recordSessionToServer(session, restoreSessionPuzzles(g.puzzleAttempts)).subscribe(id => {
       if (id && this.auth.isLoggedIn) {
@@ -413,6 +421,7 @@ export class EndlessRunStore {
       this.isNewHighscore.set(s.isNewHighscore ?? false);
       this.recorder.mistakes = s.currentSessionMistakes ?? [];
       this.recorder.puzzles = s.currentSessionPuzzles ?? [];
+      this.recorder.unfinished = s.unfinishedPuzzle ?? null;
       this.setTimedRun(s.timeLimitSeconds ?? null, null, s.timeIncrementSeconds);
       this.timeUp.set(s.timeUp ?? false);
       this.isNewTimedBest.set(s.isNewTimedBest ?? false);
@@ -434,6 +443,7 @@ export class EndlessRunStore {
       isNewHighscore: this.isNewHighscore(),
       currentSessionMistakes: [...this.recorder.mistakes],
       currentSessionPuzzles: [...this.recorder.puzzles],
+      unfinishedPuzzle: this.recorder.unfinished,
       timeLimitSeconds: this.timeLimit(),
       timeIncrementSeconds: this.timeIncrement(),
       timeUp: this.timeUp(),
@@ -589,6 +599,7 @@ export class EndlessRunStore {
   /** Neues Ketten-Puzzle steht: Leben-Sperre lösen, Puzzle-Uhr auf „nicht begonnen“, Rating übernehmen. */
   enterPuzzle(puzzle: PuzzleDto): void {
     this.puzzleLifeLost = false;
+    this.openPuzzle = puzzle;
     this.timer.clearPuzzle();   // Uhr läuft erst ab dem Setup-Zug (beginPuzzle)
     this.currentMinRating.set(puzzle.rating);   // Anzeige/Fehler-Logging am tatsächlichen Puzzle-Rating
     if (puzzle.rating > this.maxRatingReached()) this.maxRatingReached.set(puzzle.rating);
@@ -631,6 +642,8 @@ export class EndlessRunStore {
     // Auf Zeit: eigener Bestwert je Zeitlimit statt des klassischen Highscores (nicht vermischen).
     if (this.timed) this.checkTimedBest();
     else this.checkHighscore();
+    // Endet der Lauf mitten in einem Puzzle (Uhr abgelaufen), gehört es als „nicht beendet“ zum Lauf (1.086.0).
+    if (!this.recorder.recorded) this.recorder.unfinished = this.openAttempt();
     this.ensureSessionRecorded();
     this.clearActiveGame();
     this.host.setState(screen);
@@ -664,6 +677,18 @@ export class EndlessRunStore {
       lives: this.lives(), solved: this.solved(), level: this.level(), chainIndex: this.chainIndex(), seed: this.seed,
       currentMinRating: this.currentMinRating(), maxRatingReached: this.maxRatingReached(), sessionSeconds: this.sessionSeconds(),
       timeLimitSeconds: this.timeLimit(), timedStartElo: this.timedStartElo(), timeIncrementSeconds: this.timeIncrement(),
+      openPuzzleId: this.currentPuzzle()?.id ?? null,
+    };
+  }
+
+  /** Das offene Puzzle als Eintrag der Lauf-Liste (ohne Ergebnis), oder `null`. */
+  private openAttempt(): EndlessPuzzleAttempt | null {
+    const p = this.openPuzzle;
+    if (!p) return null;
+    const now = this.timer.clock.now();
+    return {
+      puzzleNumber: this.recorder.puzzles.length + 1, puzzleId: p.id, lichessId: p.lichessId, rating: p.rating,
+      solved: false, themes: p.themes, startedAt: this.timer.puzzleStartTime || now, endedAt: now,
     };
   }
 
@@ -705,6 +730,7 @@ export class EndlessRunStore {
 
   /** Hängt das Puzzle (mit Start-/Endzeit) an die Session-Liste an. */
   private pushPuzzle(puzzle: PuzzleDto, solved: boolean): void {
+    this.openPuzzle = null;   // hat jetzt ein Ergebnis
     this.recorder.pushPuzzle(puzzle, solved, this.timer.puzzleStartTime, this.timer.clock.now());
   }
 

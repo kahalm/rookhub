@@ -64,6 +64,9 @@ public class EndlessSessionDto
 public class EndlessSessionDetailDto : EndlessSessionDto
 {
     public List<EndlessSessionPuzzleDto> Puzzles { get; set; } = new();
+    /// <summary>Puzzle, das beim Ende des Laufs offen war (weder gelöst noch verfehlt); <c>null</c> = keins.
+    /// <c>Solved</c> ist immer <c>false</c>, Zeiten 0.</summary>
+    public EndlessSessionPuzzleDto? UnfinishedPuzzle { get; set; }
 }
 
 // --- Request DTOs ---
@@ -174,6 +177,11 @@ public class RecordEndlessSessionDto
     /// geloggt (Start-/Lösungszeit) nur bei Konten und nur Einträge mit <c>StartedAt</c> &gt; 0.</summary>
     [MaxLength(MaxPuzzles)]
     public List<EndlessSessionPuzzleDto> Puzzles { get; set; } = new();
+
+    /// <summary>Optional: Puzzle, das beim Ende des Laufs auf dem Brett stand, aber kein Ergebnis hatte (Uhr
+    /// abgelaufen, offener Lauf archiviert); fehlt = keins (auch ältere Clients).</summary>
+    [Range(1, int.MaxValue)]
+    public int? UnfinishedPuzzleId { get; set; }
 }
 
 /// <summary>Ein einzelnes Puzzle einer Endless-Session (Start-/Lösungszeit als Unix-Millis; 0 = unbekannt,

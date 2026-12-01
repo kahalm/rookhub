@@ -61,6 +61,14 @@ public class EndlessSession
     /// </summary>
     public int TimeIncrementSeconds { get; set; }
 
+    /// <summary>
+    /// Puzzle, das beim Ende des Laufs auf dem Brett stand, aber weder gelöst noch verfehlt war (1.086.0): die Uhr
+    /// eines Laufs auf Zeit lief mitten darin ab, oder ein offener Lauf wurde mitten darin archiviert. Es zählt nicht
+    /// als Versuch (steht NICHT in <see cref="PuzzleAttemptsJson"/>), kommt aber bei „Fehler nachspielen“ ans Ende
+    /// der Übungsrunde. <c>null</c> = keins bzw. Altlauf.
+    /// </summary>
+    public int? UnfinishedPuzzleId { get; set; }
+
     public bool IsArchived { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

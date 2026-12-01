@@ -33,12 +33,26 @@ export interface EndlessRunSnapshot {
   timedStartElo?: number | null;
   /** Zeitgutschrift je gelöstem Puzzle (Sekunden, 1.065.0); fehlt = 0 (Spielstand eines älteren Builds). */
   timeIncrementSeconds?: number | null;
+  /** Puzzle an der Kettenposition `chainIndex` (steht auf dem Brett bzw. kommt gleich drauf); `null` = keins. Landet
+   *  nur im Spielstand, solange es noch kein Ergebnis hat (siehe {@link EndlessSessionRecorder.activeGame}). */
+  openPuzzleId?: number | null;
 }
 
 /** Spielstand eines offenen Laufs, wie er lokal und am Server liegt (`activeGameState`). */
 export interface EndlessActiveGame extends EndlessRunSnapshot {
   mistakes: number[];
   puzzleAttempts: Omit<EndlessPuzzleAttempt, 'themes'>[];
+}
+
+/**
+ * Offenes Puzzle eines gespeicherten Spielstands (1.086.0): das Puzzle, an dem ein Fortsetzen begänne, sofern es
+ * schon auf dem Brett stand (`openPuzzleId`, nur ohne Ergebnis gesetzt) und nicht doch schon als Versuch im Lauf
+ * steht. Archiviert man den offenen Lauf, kommt es so bei „Fehler nachspielen“ mit.
+ */
+export function openPuzzleOfActiveGame(g: { openPuzzleId?: number | null; puzzleAttempts?: readonly { puzzleId: number }[] } | null | undefined): number | null {
+  const id = g?.openPuzzleId;
+  if (!id || (g!.puzzleAttempts ?? []).some(a => a.puzzleId === id)) return null;
+  return id;
 }
 
 /** Ein Puzzle so, wie es im gespeicherten Spielstand liegt (JSON; ältere Builds ohne Zeiten/Lichess-Id). */
@@ -66,6 +80,8 @@ export interface EndlessGameOverSnapshot {
   timeIncrementSeconds?: number | null;
   timeUp?: boolean;
   isNewTimedBest?: boolean;
+  /** Puzzle, das beim Ende des Laufs offen war (1.086.0); fehlt/null = keins. */
+  unfinishedPuzzle?: EndlessPuzzleAttempt | null;
   /** Server-Id des Laufs, falls schon bekannt — sonst ginge sie beim ZWEITEN Absprung aus dem Rückblick verloren
    *  (die gemerkte „pending“-Id wird bei der ersten Rückkehr verbraucht) und „Archivieren“ verschwände. */
   lastSessionId?: number | null;
@@ -101,6 +117,9 @@ export class EndlessSessionRecorder {
   mistakes: number[] = [];
   /** Gespielte Puzzles des Laufs — auch die vor einem Fortsetzen gespielten. */
   puzzles: EndlessPuzzleAttempt[] = [];
+  /** Puzzle, das beim Ende des Laufs auf dem Brett stand, aber weder gelöst noch verfehlt war (Uhr abgelaufen) —
+   *  kein Versuch, kommt aber bei „Fehler nachspielen“ ans Ende (1.086.0). `null` = keins bzw. Lauf läuft noch. */
+  unfinished: EndlessPuzzleAttempt | null = null;
   /** Der laufende/zuletzt beendete Lauf wurde bereits aufgezeichnet. Verhindert Doppel-Posts, wenn mehrere
    *  Pfade (Game-Over → „Weiter“, Analyse-Absprung, Verlassen der Seite) dieselbe Session aufzeichnen wollen. */
   recorded = false;
@@ -111,6 +130,7 @@ export class EndlessSessionRecorder {
   startFresh(): void {
     this.mistakes = [];
     this.puzzles = [];
+    this.unfinished = null;
     this.recorded = false;
   }
 
@@ -118,6 +138,7 @@ export class EndlessSessionRecorder {
   resumeFrom(game: { mistakes?: number[]; puzzleAttempts?: SavedPuzzleAttempt[] }): void {
     this.mistakes = game.mistakes ?? [];
     this.puzzles = restoreSessionPuzzles(game.puzzleAttempts);
+    this.unfinished = null;
     this.recorded = false;
   }
 
@@ -134,6 +155,11 @@ export class EndlessSessionRecorder {
       startedAt: 0,
       endedAt: 0,
     }));
+    const open = detail.unfinishedPuzzle;
+    this.unfinished = open ? {
+      puzzleNumber: this.puzzles.length + 1, puzzleId: open.puzzleId, lichessId: open.lichessId ?? '',
+      rating: open.rating, solved: false, startedAt: 0, endedAt: 0,
+    } : null;
     this.recorded = true;
   }
 
@@ -169,6 +195,9 @@ export class EndlessSessionRecorder {
       currentMinRating: run.currentMinRating,
       maxRatingReached: run.maxRatingReached,
       sessionSeconds: run.sessionSeconds,
+      // Steht das Puzzle an der Fortsetz-Position schon auf dem Brett (noch ohne Ergebnis), merken: wird der Lauf so
+      // archiviert, kommt es bei „Fehler nachspielen“ mit. Nach einem Ergebnis (resumeAt = +1) nicht.
+      ...(resumeAt === run.chainIndex && run.openPuzzleId ? { openPuzzleId: run.openPuzzleId } : {}),
       ...(run.timeLimitSeconds ? { timeLimitSeconds: run.timeLimitSeconds, timedStartElo: run.timedStartElo ?? null,
                                    timeIncrementSeconds: run.timeIncrementSeconds ?? 0 } : {}),
       mistakes: this.mistakes,
@@ -199,6 +228,7 @@ export class EndlessSessionRecorder {
     if (this.recorded) return null;
     this.recorded = true;
     const session = makeSession();
+    if (this.unfinished) session.unfinishedPuzzleId = this.unfinished.puzzleId;
     // Läufe auf Zeit nicht in die lokale (klassische) Historie — sie bestimmt die adaptive Kurve und „erster Lauf“.
     const next = session.timeLimitSeconds ? history : this.storage.recordSession(history, session);
     this.storage.recordSessionToServer(session, this.puzzles).subscribe(id => {

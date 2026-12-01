@@ -187,16 +187,14 @@ describe('EndlessPuzzleComponent Rückblick', () => {
     sessionStorage.removeItem('rookhub_practice_puzzles');
   });
 
-  it('auf Zeit: offenes Puzzle mit Fehlzug zählt für „Fehler nachspielen“, ohne Fehlzug nicht', () => {
+  it('offenes Puzzle am Laufende steht hinten im Rückblick und zählt für „Fehler nachspielen“ (1.086.0)', () => {
     const c = makeComponent();
     c.state = 'GAME_OVER';
     c.run.timeUp.set(true);
     c.run.recorder.puzzles = [{ puzzleNumber: 1, puzzleId: 77, lichessId: 'a', rating: 1500, solved: true, startedAt: 0, endedAt: 0 }];
-    c.puzzle = { ...PUZZLE, id: 80 };
-    c.wrongMoveCount = 0;
     expect(endlessMistakeIds(c.resultPuzzles)).toEqual([]);
-    c.wrongMoveCount = 1;
-    expect(c.resultPuzzles[1]).toEqual(jasmine.objectContaining({ puzzleId: 80, unfinished: true, hadWrongMove: true }));
+    c.run.recorder.unfinished = { puzzleNumber: 2, puzzleId: 80, lichessId: 'o', rating: 1550, solved: false, startedAt: 0, endedAt: 0 };
+    expect(c.resultPuzzles[1]).toEqual(jasmine.objectContaining({ puzzleNumber: 2, puzzleId: 80, unfinished: true }));
     expect(endlessMistakeIds(c.resultPuzzles)).toEqual([80]);
   });
 
@@ -237,13 +235,14 @@ describe('EndlessPuzzleComponent Rückblick', () => {
     expect(c.analyzingReviewId).toBeNull();
   });
 
-  it('Lauf auf Zeit: das laufende Puzzle steht als „nicht beendet“ am Ende der Liste', () => {
+  it('Lauf endete mitten im Puzzle: es steht als „nicht beendet“ am Ende der Liste', () => {
     const c = makeComponent();
     c.run.recorder.puzzles = [{ puzzleNumber: 1, puzzleId: 1, lichessId: 'a', rating: 1500, solved: true, themes: 'fork',
       startedAt: 0, endedAt: 0 }];
     c.puzzle = { ...PUZZLE, id: 2, rating: 1550 };
-    expect(c.resultPuzzles.length).toBe(1);   // Zeit nicht abgelaufen → nichts anhängen
-    c.run.timeUp.set(true);
+    expect(c.resultPuzzles.length).toBe(1);   // kein offenes Puzzle festgehalten → nichts anhängen
+    c.run.recorder.unfinished = { puzzleNumber: 2, puzzleId: 2, lichessId: 'b', rating: 1550, solved: false,
+      startedAt: 0, endedAt: 0 };
     const list = c.resultPuzzles;
     expect(list.map((p: any) => [p.puzzleId, !!p.unfinished])).toEqual([[1, false], [2, true]]);
     expect(list[0].themes).toBe('fork');
