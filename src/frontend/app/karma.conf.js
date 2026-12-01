@@ -28,6 +28,24 @@ if (!process.env.CHROME_BIN) {
   if (shell) process.env.CHROME_BIN = shell;
 }
 
+// Feste Fenstergröße für JEDEN Headless-Chrome-Lauf. Layout- und Treffertest-Specs (`testing/tile-hit.ts`, Breiten,
+// Media-Queries ab 769/900/2400 px) messen gegen den Viewport. Die Größe stand bis 1.075.x nur am eigenen Launcher
+// `ChromeHeadlessNoSandbox` (CI); wer lokal `--browsers=ChromeHeadless` übergab, bekam Chromes Vorgabe 800×600 —
+// dann fielen 31–47 Specs aus (Dashboard-Kacheln, Kartenlisten, rh-tile, Statistik-Heatmap, E-Book-Trenner …), je
+// nach Lauf und Reihenfolge andere (gemessen 01.12.2026). Darum ersetzt dieses Inline-Plugin den Standard-Launcher
+// `ChromeHeadless` durch dieselbe Klasse plus `--window-size`, sofern der Aufrufer keine eigene Größe mitgibt; der
+// eigene Launcher erbt über `base: 'ChromeHeadless'` dieselbe Regel. `testing/test-viewport.spec.ts` meldet einen
+// Lauf in falscher Fenstergröße als EINEN klaren Fehler.
+const TEST_WINDOW_SIZE = '--window-size=1400,900';
+const StockChromeHeadless = require('karma-chrome-launcher')['launcher:ChromeHeadless'][1];
+function SizedChromeHeadless(baseBrowserDecorator, args) {
+  const flags = (args && args.flags) || [];
+  const sized = flags.some(f => String(f).startsWith('--window-size=')) ? args : { ...args, flags: [...flags, TEST_WINDOW_SIZE] };
+  StockChromeHeadless.call(this, baseBrowserDecorator, sized);
+}
+SizedChromeHeadless.prototype = StockChromeHeadless.prototype;
+SizedChromeHeadless.$inject = StockChromeHeadless.$inject;
+
 module.exports = function (config) {
   config.set({
     basePath: '',
@@ -35,6 +53,8 @@ module.exports = function (config) {
     plugins: [
       require('karma-jasmine'),
       require('karma-chrome-launcher'),
+      // nach karma-chrome-launcher: der spätere Eintrag gewinnt (di-Injector), siehe oben.
+      { 'launcher:ChromeHeadless': ['type', SizedChromeHeadless] },
       require('karma-jasmine-html-reporter'),
       require('karma-coverage'),
       require('@angular-devkit/build-angular/plugins/karma'),
@@ -54,7 +74,7 @@ module.exports = function (config) {
         // --window-size: Layout-Specs messen gegen den Viewport (Media-Queries, vh/vw). Ohne feste
         // Größe war der CI-Browser schmaler als 768 px und lief in die Handy-Regeln, lokal nicht —
         // derselbe Spec grün hier, rot dort (2026-09-23, shared-game.component.spec).
-        flags: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--window-size=1400,900'],
+        flags: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', TEST_WINDOW_SIZE],
       },
     },
     restartOnFileChange: true,

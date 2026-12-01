@@ -277,6 +277,10 @@ Chrome (`apt install chromium` braucht root) sucht die Config automatisch die vo
 **Puppeteer gecachte `chrome-headless-shell`** unter `~/.cache/puppeteer/chrome-headless-shell/`
 und setzt sie als `CHROME_BIN` — `ng test` läuft damit ohne sudo und ohne manuelles `CHROME_BIN`.
 Default-Browser ist `ChromeHeadlessNoSandbox` (`--no-sandbox --disable-gpu --disable-dev-shm-usage`).
+- **Testfenster immer 1400 × 900** (1.076.1): `karma.conf.js` ersetzt auch den Standard-Launcher `ChromeHeadless` durch
+  eine Fassung mit `--window-size=1400,900` (Inline-Plugin `SizedChromeHeadless`). Vorher galt die Größe nur für
+  `ChromeHeadlessNoSandbox`; `--browsers=ChromeHeadless` lief in 800 × 600, und 31–47 Treffer-/Breiten-Specs fielen
+  lokal aus (CI grün). `testing/test-viewport.spec.ts` meldet ein zu kleines Fenster als einen klaren Fehler.
 
 - Ist keine Cache-Shell da: `npx puppeteer browsers install chrome-headless-shell` (lädt nach `~/.cache/puppeteer`, kein root).
 - Lokal mit installiertem Chrome: einfach `CHROME_BIN` setzen oder `--browsers=Chrome` übergeben.

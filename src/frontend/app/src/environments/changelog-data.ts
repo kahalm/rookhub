@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.076.1", date: "2026-12-01", changes: [
+    { en: "Tests only: the frontend unit tests now always run in a fixed 1400 × 900 test window, also when started with the standard “ChromeHeadless” browser. Before, that browser used Chrome’s default of 800 × 600, and 31–47 layout and click-area tests (dashboard tiles, card lists, statistics heatmap, e-book divider …) failed locally while CI was green. A new check names a wrong window size directly.",
+      de: "Nur Tests: die Frontend-Unit-Tests laufen jetzt immer in einem festen Testfenster von 1400 × 900, auch wenn man sie mit dem Standard-Browser „ChromeHeadless“ startet. Bisher nahm dieser Chromes Vorgabe 800 × 600, und 31–47 Layout- und Klickflächen-Tests (Dashboard-Kacheln, Kartenlisten, Statistik-Heatmap, E-Book-Trenner …) fielen lokal aus, während die CI grün war. Eine neue Prüfung nennt eine falsche Fenstergröße direkt." },
+  ] },
   { version: "1.076.0", date: "2026-12-01", changes: [
     { en: "Puzzles (Endless with and without time, trainer, book puzzles): one-tap moves for the piece you just moved. From your second move on, the piece you moved last is the “current piece” and gets a thin frame. When it is your turn again, tapping a square it can legally reach moves it there – no need to tap the piece first. Tapping one of your own pieces still selects that piece; a captured piece is no longer current; after a promotion the new piece counts; dragging works as before.",
       de: "Puzzles (Endless mit und ohne Zeit, Trainer, Buch-Puzzles): Ein-Klick-Züge für die gerade gezogene Figur. Ab deinem zweiten Zug ist die zuletzt gezogene Figur die „aktuelle Figur“ und bekommt einen dünnen Rahmen. Bist du wieder am Zug, zieht ein Tipp auf ein Feld, das sie legal erreicht, sie dorthin – ohne sie vorher anzutippen. Ein Tipp auf eine eigene Figur wählt weiter diese aus; eine geschlagene Figur ist keine aktuelle mehr; nach einer Umwandlung zählt die neue Figur; Ziehen geht wie bisher." },
