@@ -183,7 +183,12 @@ public sealed class AnalysisHistoryService
         var mainline = new List<string>();
         for (var at = -1; firstChild.TryGetValue(at, out var c); at = c) mainline.Add(nodes[c].U);
         var cur = current >= 0 && current < nodes.Count ? current : -1;
-        return new CheckedTree(new AnalysisTreeDto { S = tree?.S == true ? true : null, N = nodes }, mainline, cur,
+        var rootComment = tree?.C?.Trim();
+        return new CheckedTree(new AnalysisTreeDto
+            {
+                S = tree?.S == true ? true : null, N = nodes,
+                C = string.IsNullOrEmpty(rootComment) ? null : rootComment.Length > MaxCommentLength ? rootComment[..MaxCommentLength] : rootComment,
+            }, mainline, cur,
             cur < 0 ? 0 : depth[cur], nodes.Count, stars) { Fens = fens };
     }
 

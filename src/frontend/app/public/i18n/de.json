@@ -168,7 +168,9 @@
     "room_bad_request": "Ungültige Anfrage.",
     "room_comment_too_long": "Der Kommentar ist zu lang (höchstens 500 Zeichen).",
     "room_comment_not_found": "Dieser Kommentar wurde gerade gelöscht.",
-    "room_not_author": "Diesen Kommentar dürfen nur der Autor und die Leitung ändern."
+    "room_not_author": "Diesen Kommentar dürfen nur der Autor und die Leitung ändern.",
+    "room_participant_mismatch": "Diese Teilnehmer-Kennung gehört zu einem anderen Browser — lade die Seite neu.",
+    "room_lines_throttled": "Engine-Linien werden zu oft geschickt."
   },
   "common": {
     "optional": "Optional",
@@ -7649,6 +7651,23 @@
       "clearMine": "Meine Pfeile hier löschen",
       "clearAll": "Alle Pfeile hier löschen",
       "drawHint": "Mit rechter Maustaste auf dem Brett ziehen: Pfeile und Kreise in deiner Farbe — alle in dieser Stellung sehen sie."
+    },
+    "creating": "Raum wird angelegt …",
+    "engine": {
+      "level": "Engine für die anderen",
+      "free": "Frei",
+      "eval": "Nur Bewertung",
+      "off": "Aus",
+      "levelHint": "Fürs Training: erst selbst denken. „Aus“ blendet Engine-Karte, Pfeile, Linien und „Bewertung zeigen“ bei allen außer der Leitung aus; „Nur Bewertung“ erlaubt noch „Bewertung zeigen“. Eine Anzeigeregel, kein Schutz gegen Schummeln.",
+      "lockedOff": "Die Leitung hat die Engine für diesen Raum ausgeschaltet — erst selbst denken.",
+      "lockedEval": "Die Leitung erlaubt in diesem Raum nur „Bewertung zeigen“.",
+      "share": "Meine Engine zeigen",
+      "shareHint": "Alle sehen deine Linien (höchstens einmal je Sekunde, nur zur selben Stellung) — gut für E-Reader und langsame Handys.",
+      "shareNeedsEngine": "Schalte zuerst deine Engine ein.",
+      "sharedTitle": "Engine von {{name}}",
+      "sharedHint": "Gerechnet auf dem Gerät der Leitung — deine eigene Engine kann aus bleiben.",
+      "sharedElsewhere": "Die Leitung teilt Engine-Linien zu einer anderen Stellung.",
+      "leadLocked": "Solange die Engine gesperrt ist, übernimmt nur das Besitzer-Konto — oder jeder, wenn die Leitung gegangen ist."
     }
   }
 }

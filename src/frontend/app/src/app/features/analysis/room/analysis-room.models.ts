@@ -3,6 +3,13 @@ import { AnalysisTreeDto } from '../analysis-tree';
 /** Raum-Modus: „free“ = jeder bewegt sich selbst (wer will folgt dem Leiter), „shared“ = gemeinsames Brett für alle. */
 export type RoomMode = 'free' | 'shared';
 
+/**
+ * Engine-Stufe des Raums (Phase 3, Leiter bzw. Besitzer stellt um): „free“ = jeder rechnet selbst, „eval“ = nur „Bewertung
+ * zeigen“, „off“ = gar nichts. Gilt für Nicht-Leiter; der Leiter (und das Besitzer-Konto) behalten ihre Engine. Eine
+ * Anzeigeregel fürs Training („erst selbst denken“), kein Schutz gegen Schummeln.
+ */
+export type RoomEngineLevel = 'free' | 'eval' | 'off';
+
 /** Stand eines Analyseraums (`GET /api/analysis-rooms/{token}`); `editKey` nur einmal beim Anlegen. */
 export interface AnalysisRoomDto {
   token: string;
@@ -19,6 +26,8 @@ export interface AnalysisRoomDto {
   editKey?: string | null;
   /** Kommentare, Formen, Farben (Phase 2). */
   notes?: RoomNotes | null;
+  /** Engine-Stufe (Phase 3; fehlt bei älteren Servern = frei). */
+  engine?: RoomEngineLevel;
 }
 
 /** Eine gezeichnete Form: Pfeil `o`→`d` bzw. Kreis auf `o`. */
@@ -46,7 +55,7 @@ export interface RoomNotes {
 }
 
 export type RoomOpKind = 'addMove' | 'remove' | 'promote' | 'mainline' | 'goto' | 'mode' | 'lead'
-  | 'glyph' | 'comment' | 'editComment' | 'deleteComment' | 'shapes' | 'clearShapes';
+  | 'glyph' | 'comment' | 'editComment' | 'deleteComment' | 'shapes' | 'clearShapes' | 'engine';
 
 /** Ereignis einer Operation (SSE `op` und Antwort des POST). */
 export interface RoomOpEvent {
@@ -66,6 +75,7 @@ export interface RoomOpEvent {
   commentId?: string | null;
   shapes?: RoomShape[] | null;
   color?: number | null;
+  engine?: RoomEngineLevel;
 }
 
 export interface RoomSnapshot {
@@ -77,21 +87,35 @@ export interface RoomSnapshot {
   pos: string[];
   lastMoveBy: string | null;
   notes?: RoomNotes | null;
+  engine?: RoomEngineLevel;
 }
 
 /** Wer gerade im Raum ist (nur im Speicher des Servers); `color` = feste Farbe (Phase 2). */
 export interface RoomParticipant { id: string; name: string; user: boolean; cursor: string[]; color?: number; }
+
+/** Eine geteilte Engine-Linie: Bewertung aus Sicht von Weiß (`cp` ODER `mate`) und Hauptvariante in UCI. */
+export interface SharedEngineLine { cp?: number | null; mate?: number | null; pv: string[]; }
+
+/** Geteilte Engine-Ausgabe des Leiters (SSE `lines`, nur im Speicher); `path` = Stellung, zu der sie gehört. */
+export interface SharedEngineLines {
+  by: string;
+  name: string | null;
+  path: string[];
+  depth: number;
+  lines: SharedEngineLine[];
+}
 
 export type RoomStreamEvent =
   | { type: 'snapshot'; snapshot: RoomSnapshot }
   | { type: 'op'; op: RoomOpEvent }
   | { type: 'presence'; participants: RoomParticipant[]; leader: string | null }
   | { type: 'cursor'; id: string; path: string[] }
+  | { type: 'lines'; lines: SharedEngineLines | null }
   | { type: 'state'; state: 'live' | 'reconnecting' | 'offline' | 'gone' };
 
 /** Eine Operation, wie der Browser sie schickt. */
 export interface RoomOpRequest {
-  op: RoomOpKind | 'cursor';
+  op: RoomOpKind | 'cursor' | 'lines';
   path?: string[];
   uci?: string;
   mode?: RoomMode;
@@ -100,6 +124,9 @@ export interface RoomOpRequest {
   text?: string;
   commentId?: string;
   shapes?: RoomShape[];
+  engine?: RoomEngineLevel;
+  /** `lines`: die geteilte Engine-Ausgabe; ohne = Teilen beenden. */
+  lines?: { path: string[]; depth: number; lines: SharedEngineLine[] };
 }
 
 /**

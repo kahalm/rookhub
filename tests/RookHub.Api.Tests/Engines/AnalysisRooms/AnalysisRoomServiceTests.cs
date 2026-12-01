@@ -23,6 +23,8 @@ public class AnalysisRoomServiceTests : IDisposable
     private const int OtherId = 991802;
     private const string A = "pidAAAAAAAA1";
     private const string B = "pidBBBBBBBB2";
+    /// <summary>Geheimes Teilnehmer-Token je Kennung (Phase 3) — in den Tests aus der Kennung abgeleitet.</summary>
+    internal static string Sec(string pid) => pid + "-geheim-0000";
 
     private readonly AppDbContext _db = new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private readonly AnalysisRoomHub _hub = new();
@@ -53,7 +55,7 @@ public class AnalysisRoomServiceTests : IDisposable
     private Task<(AnalysisRoomService.OpResult Result, AnalysisRoomOpEvent? Event)> Op(string token, string op, string? key,
         List<string>? path = null, string? uci = null, string pid = A, int? userId = null, string? mode = null) =>
         Service().ApplyAsync(token, new AnalysisRoomOpRequest { Op = op, Path = path, Uci = uci, ParticipantId = pid, Mode = mode, Name = "Gast X" },
-            userId, key, default);
+            userId, key, default, Sec(pid));
 
     [Fact]
     public async Task Create_AsGuest_GivesKeyOnce_StartsFree_CreatorLeads_TreeChecked()
@@ -218,12 +220,15 @@ public class AnalysisRoomServiceTests : IDisposable
     {
         var (token, key) = await CreateAsync();
         var s = Service();
-        Assert.False(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = B, Path = ["e2e4"] }));
+        Assert.False(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = B, Path = ["e2e4"] }, Sec(B)));
+        var (claimed, proof) = await s.ClaimAsync(token, B, Sec(B), default);
+        Assert.Equal(AnalysisRoomService.OpResult.Ok, claimed);
         var a = await s.JoinAsync(token, A, "Anna", false, null, default);
-        var b = await s.JoinAsync(token, B, "Ben", false, null, default);
+        var b = await s.JoinAsync(token, B, "Ben", false, null, default, proof);
         await Drain(a.Subscriber!);
         await Op(token, "addMove", key, [], "e2e4");
-        Assert.True(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = B, Path = ["e2e4"] }));
+        Assert.False(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = B, Path = ["e2e4"] }, Sec(A)));
+        Assert.True(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = B, Path = ["e2e4"] }, Sec(B)));
         var frames = await Drain(a.Subscriber!);
         Assert.Contains(frames, f => f.StartsWith("event: cursor", StringComparison.Ordinal) && f.Contains(B));
         Assert.Equal(["e2e4"], AnalysisRoomHub.Participants(a.Handle!.Room).Single(p => p.Id == B).Cursor);
@@ -259,6 +264,7 @@ public class AnalysisRoomServiceTests : IDisposable
     {
         var ctx = new DefaultHttpContext();
         if (key is not null) ctx.Request.Headers[AnalysisRoomsController.KeyHeader] = key;
+        ctx.Request.Headers[AnalysisRoomsController.ParticipantHeader] = "controllergeheim-000001";
         if (userId is { } id) ctx.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, id.ToString())], "test"));
         return new AnalysisRoomsController(Service()) { ControllerContext = new ControllerContext { HttpContext = ctx } };
     }

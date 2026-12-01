@@ -70,6 +70,8 @@ export const routes: Routes = [
   { path: 'analysis/games', loadComponent: () => import('./features/analysis/game-analyses.component').then(m => m.GameAnalysesComponent), canActivate: [authGuard] },
   { path: 'analysis/jobs', loadComponent: () => import('./features/analysis/analysis-jobs.component').then(m => m.AnalysisJobsComponent), canActivate: [authGuard] },
   // „Gemeinsam analysieren" (1.079.0): Raum über den Link, auch ohne Konto und ohne Menü-Freigabe (eingeladen).
+  // Literal vor Parameter: Raum anlegen und hinein (Einstieg aus Live-Brettern und ClubHub, 1.085.0).
+  { path: 'analysis/room/new', loadComponent: () => import('./features/analysis/room/room-start-page.component').then(m => m.RoomStartPageComponent) },
   { path: 'analysis/room/:token', loadComponent: () => import('./features/analysis/room/analysis-room.component').then(m => m.AnalysisRoomComponent) },
   { path: 'analysis/compare/:id', loadComponent: () => import('./features/analysis/move-comparison.component').then(m => m.MoveComparisonComponent), canActivate: [authGuard] },
   { path: 'analysis', loadComponent: () => import('./features/analysis/analysis.component').then(m => m.AnalysisComponent), canActivate: [menuGuard('analysis')] },

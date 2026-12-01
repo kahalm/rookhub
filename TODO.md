@@ -15,24 +15,29 @@ Offen: die SERVER-Exporte geben das gespeicherte PGN ohne `[%emt]` aus — Verei
 (`LiveBoardsController`). Dafür bräuchte es eine C#-Fassung von `moveTimes` (Minuten-Glättung mit isotoner Regression,
 Periodenbonus-Platzierung) mit Gegentests gleicher Werte — bewusst nicht im ersten Schritt.
 
-## [~] Gemeinsam analysieren — Phase 1 (1.079.0) + Phase 2 (1.084.0) gebaut, Phase 3 offen (2026-12-01)
+## [~] Gemeinsam analysieren — Phase 1 (1.079.0), 2 (1.084.0), 3 (1.085.0) gebaut, Reste (2026-12-01)
 
 `docs/api/analyseraeume.md`. Phase 1: Räume über Link, Gäste mit Namen, Operationen + SSE mit Nachschub, Modi Frei/Folgen/
-Gemeinsames Brett, Anwesende, „Bewertung zeigen“. Phase 2: feste Teilnehmerfarben, Marken „wo stehen die anderen“ im
-Zugbaum, geteilte Pfeile/Kreise je Knoten, Kommentare mit Autor/Zeit, Zug-Symbole, Export (PGN + „Als Analyse speichern“),
-E2E im isolierten Stack (festes Subnetz). Offen — **Phase 3**:
+Gemeinsames Brett, Anwesende, „Bewertung zeigen“. Phase 2: feste Teilnehmerfarben, Marken „wo stehen die anderen“,
+geteilte Pfeile/Kreise, Kommentare mit Autor/Zeit, Zug-Symbole, Export. Phase 3: Engine-Stufen Frei/Nur Bewertung/Aus
+(Anzeigeregel, Leitung behält ihre Engine), „Meine Engine zeigen“ (gedrosselt, nur im Speicher), geheimes Teilnehmer-Token
+(kein Ausgeben als anderer Gast), Einstieg `/analysis/room/new` aus Live-Brettern (Vollbild) und ClubHub (Anwesenheit),
+Ausgangsstellung in „Als Analyse speichern“ (`AnalysisTreeDto.c`), `/analysis` zeichnet `[%cal]`/`[%csl]`.
 
-- Engine-Linien teilen bzw. Engine-Sperre (Trainer schaltet die Engine für alle aus).
-- Einstiege aus Live-Brettern (Turnierseite) und ClubHub.
+Offen bzw. bewusst nicht gemacht:
 - Chat — der User will ihn **vorerst nicht** (Entscheidung 2026-12-01); nur auf Zuruf.
-
-Kleinere Reste (nicht beauftragt):
+- Live-Bretter: der Knopf steht nur im VOLLBILD (Kartenkopf voll); aus der kleinen Karte führt das Mikroskop aufs
+  Analysebrett mit eigenem „Gemeinsam analysieren“. Live-Einstieg im E2E nicht prüfbar (keine Lichess-Übertragung im
+  isolierten Stack) — abgedeckt durch Specs (`room-start-page`, `live-board-card`).
+- ClubHub: der Raum wird nicht an der Trainingseinheit gespeichert (bräuchte `ClubSession.AnalysisRoomToken` + Migration);
+  ein zweiter Klick legt einen neuen Raum an.
 - Engine-Karte im Raum nur mit Stockfish im Browser (keine externen Engines, kein Vergleichsmodus).
 - Gäste ohne Konto: „Als Analyse speichern“ fehlt (nur PGN herunterladen).
-- „Als Analyse speichern“: Kommentar und Formen der AUSGANGSSTELLUNG gehen verloren (der Verlauf hat kein Feld dafür);
-  `/analysis` zeigt `[%cal]`/`[%csl]` aus einem gespeicherten Raum nicht als Pfeile (der Zugbaum blendet sie nur aus).
-- Gast-Kennungen sind für alle im Raum sichtbar: wer den Bearbeitungslink hat, kann sich als anderer Gast ausgeben
-  (Kommentar eines Gasts ändern). Kommentare mit Konto sind geschützt. Bei Bedarf geheime Kennung je Browser.
+- `/analysis`: Kommentar der Ausgangsstellung lässt sich dort nicht bearbeiten (nur anzeigen/zeichnen); der PGN-Leser des
+  Analysebretts behält aus Kommentaren nur `[%cal]`/`[%csl]`, nicht den Text.
+- Teilnehmer-Token: der Nachweis für den Strom steht in dessen Adresse (EventSource kann keine Header) — taugt nur zum
+  Beitreten unter der eigenen Kennung, nicht für Operationen. Räume aus Phase 2: die erste Benutzung nach dem Deploy bindet
+  die Kennung (wer schneller ist, gewinnt — nur für Altbestand, Räume verfallen nach 7 Tagen).
 
 ## [ ] Trainingsziele: Trainingszeit, die (noch) nicht einfließt — Lückensuche zu 1.008.0 (2026-11-23)
 

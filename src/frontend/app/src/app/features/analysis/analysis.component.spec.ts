@@ -161,6 +161,20 @@ describe('AnalysisComponent query-param preload', () => {
     c.ngOnDestroy();
   });
 
+  it('[%cal]/[%csl] (1.085.0): Pfeile und Kreise aus Kommentaren (PGN, gespeicherter Raum) stehen auf dem Brett, unter den Engine-Pfeilen', () => {
+    const c = makeComponent({ pgn: '{[%csl Gd4]} 1. e4 {[%cal Ge7e5,Rd7d5]} e5 *' });
+    c.ngOnInit();
+    c.goTo(1);
+    expect(c.shapes).toEqual([
+      { orig: 'e7', dest: 'e5', brush: 'green' }, { orig: 'd7', dest: 'd5', brush: 'red' },
+    ]);
+    c.goTo(0);
+    expect(c.shapes).toEqual([{ orig: 'd4', brush: 'green' }]);     // Ausgangsstellung
+    c.goTo(2);
+    expect(c.shapes).toEqual([]);
+    c.ngOnDestroy();
+  });
+
   it('?pgn= (Sprung aus LeagueHub, 0.592.0): lädt die Partie und lässt das PGN im Feld stehen', () => {
     const pgn = '[White "Schwaz"]\n[Black "Hengl, Philip"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 1-0\n';
     const c = makeComponent({ pgn });

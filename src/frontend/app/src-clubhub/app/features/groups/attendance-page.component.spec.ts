@@ -7,6 +7,7 @@ import { Group, SessionDetail, SessionInput } from '../../core/club.models';
 import { AttendancePageComponent, tallyText } from './attendance-page.component';
 import { of } from 'rxjs';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
+import { HandoffService } from '@rh/core/handoff.service';
 
 const GROUP = (extra: Partial<Group> = {}): Group => ({
   id: 1, name: 'Anfänger', weekday: 5, schedule: '17:00', archived: false, memberCount: 3, sessionCount: 0, lastSession: null, trainers: [],
@@ -31,12 +32,13 @@ describe('AttendancePageComponent (am Freitag abhaken, wer da ist)', () => {
   const ticks = () => Array.from(el().querySelectorAll<HTMLButtonElement>('.tick'));
   const pressed = () => ticks().map(t => t.getAttribute('aria-pressed'));
 
-  async function create(now: Date, query: Record<string, string> = {}): Promise<void> {
+  async function create(now: Date, query: Record<string, string> = {}, extra: unknown[] = []): Promise<void> {
     TestBed.configureTestingModule({
       imports: [AttendancePageComponent],
       providers: [{ provide: ConfirmService, useValue: { ask: (...a: unknown[]) => confirmAsk(...a) } }, provideRouter([]), { provide: ClubApiService, useValue: api },
         { provide: AuthService, useValue: { has: (p: string) => p === 'club.trainer' } },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }), queryParamMap: convertToParamMap(query) } } }],
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }), queryParamMap: convertToParamMap(query) } } },
+        ...(extra as never[])],
     });
     router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
@@ -456,5 +458,20 @@ describe('AttendancePageComponent (am Freitag abhaken, wer da ist)', () => {
     await create(new Date(2026, 8, 25, 17, 5));
     expect(el().querySelector('.empty a')!.getAttribute('href')).toBe('/kind/neu?gruppe=1');
     expect(tallyText(7, 12)).toBe('7 von 12 da');
+  });
+
+  it('Analyseraum starten (1.085.0): öffnet RookHubs /analysis/room/new angemeldet in einem neuen Tab; ohne RookHub-Adresse kein Knopf', async () => {
+    const jump = jasmine.createSpy('jumpToAccountHome').and.resolveTo();
+    await create(new Date(2026, 8, 25, 17, 5), {}, [{ provide: HandoffService, useValue: { accountHomeUrl: 'https://rookhub.example', jumpToAccountHome: jump } }]);
+    const btn = el().querySelector<HTMLButtonElement>('.room-section .start-room')!;
+    expect(btn.textContent!.trim()).toBe('Analyseraum starten');
+    expect(btn.classList).not.toContain('primary');   // eine Hauptaktion je Ansicht: „Anwesenheit speichern“
+    btn.click();
+    expect(jump).toHaveBeenCalledWith('analysis/room/new', true);
+  });
+
+  it('ohne bekannte RookHub-Adresse (localhost) kein Analyseraum-Knopf', async () => {
+    await create(new Date(2026, 8, 25, 17, 5), {}, [{ provide: HandoffService, useValue: { accountHomeUrl: null, jumpToAccountHome: () => Promise.resolve() } }]);
+    expect(el().querySelector('.room-section')).toBeNull();
   });
 });

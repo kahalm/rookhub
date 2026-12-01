@@ -22,6 +22,8 @@ public class AnalysisRoomsController : BaseApiController
 {
     /// <summary>Header mit dem Bearbeitungsschlüssel (nie in der Adresse des Stroms: die landet in Protokollen).</summary>
     public const string KeyHeader = "X-Analysis-Room-Key";
+    /// <summary>Header mit dem geheimen Teilnehmer-Token (Phase 3) — die öffentliche Kennung allein reicht für Operationen nicht.</summary>
+    public const string ParticipantHeader = "X-Analysis-Room-Participant";
     /// <summary>Lebenszeichen im Strom — hält nginx/NPM (60 s) und Mobilfunk-NATs offen.</summary>
     public static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(20);
 
@@ -31,6 +33,7 @@ public class AnalysisRoomsController : BaseApiController
 
     private CancellationToken RequestCt => HttpContext?.RequestAborted ?? default;
     private string? Key => Request.Headers.TryGetValue(KeyHeader, out var v) ? v.ToString() : null;
+    private string? Secret => Request.Headers.TryGetValue(ParticipantHeader, out var v) ? v.ToString() : null;
 
     /// <summary>Raum anlegen (auch ohne Konto). Die Antwort trägt EINMAL den Bearbeitungsschlüssel.</summary>
     [HttpPost]
@@ -74,13 +77,26 @@ public class AnalysisRoomsController : BaseApiController
         if (req is null) return BadRequest(new { message = "Missing body.", code = "room_bad_request" });
         if (req.Op == "cursor")
         {
-            _rooms.SetCursor(token, req);
+            _rooms.SetCursor(token, req, Secret);
             return NoContent();
         }
-        var (result, evt) = await _rooms.ApplyAsync(token, req, GetUserIdOrNull(), Key, RequestCt);
-        return result switch
+        if (req.Op == "join")
         {
-            AnalysisRoomService.OpResult.Ok => Ok(evt),
+            var (claim, proof) = await _rooms.ClaimAsync(token, req.ParticipantId, Secret, RequestCt);
+            return claim == AnalysisRoomService.OpResult.Ok ? Ok(new { proof }) : Error(claim);
+        }
+        if (req.Op == "lines")
+        {
+            var shared = _rooms.PublishLines(token, req, Secret);
+            return shared == AnalysisRoomService.OpResult.Ok ? NoContent() : Error(shared);
+        }
+        var (result, evt) = await _rooms.ApplyAsync(token, req, GetUserIdOrNull(), Key, RequestCt, Secret);
+        return result == AnalysisRoomService.OpResult.Ok ? Ok(evt) : Error(result);
+    }
+
+    private IActionResult Error(AnalysisRoomService.OpResult result) =>
+        result switch
+        {
             AnalysisRoomService.OpResult.NotFound => NotFound(new { message = "Room not found.", code = "room_not_found" }),
             AnalysisRoomService.OpResult.Forbidden => StatusCode(StatusCodes.Status403Forbidden,
                 new { message = "Only editors can change this room.", code = "room_forbidden" }),
@@ -93,9 +109,12 @@ public class AnalysisRoomsController : BaseApiController
             AnalysisRoomService.OpResult.NotAuthor => StatusCode(StatusCodes.Status403Forbidden,
                 new { message = "Only the author or the leader can change this comment.", code = "room_not_author" }),
             AnalysisRoomService.OpResult.TooLong => BadRequest(new { message = "The comment is too long.", code = "room_comment_too_long" }),
+            AnalysisRoomService.OpResult.ParticipantMismatch => StatusCode(StatusCodes.Status403Forbidden,
+                new { message = "This participant belongs to another browser.", code = "room_participant_mismatch" }),
+            AnalysisRoomService.OpResult.Throttled => StatusCode(StatusCodes.Status429TooManyRequests,
+                new { message = "Engine lines are sent too often.", code = "room_lines_throttled" }),
             _ => BadRequest(new { message = "Invalid operation.", code = "room_bad_request" }),
         };
-    }
 
     /// <summary>
     /// Strom eines Raums (<c>text/event-stream</c>): <c>retry</c>, dann <c>snapshot</c> (Vollstand, Id = Version) — oder beim
@@ -107,7 +126,7 @@ public class AnalysisRoomsController : BaseApiController
     [HttpGet("{token}/stream")]
     [EnableRateLimiting(RateLimitPartitions.DirectoryReadPolicy)]
     public async Task Stream(string token, [FromQuery] string? pid, [FromQuery] string? name, [FromQuery] int? since,
-        [FromServices] AnalysisRoomStreamLimiter limiter)
+        [FromServices] AnalysisRoomStreamLimiter limiter, [FromQuery] string? proof = null)
     {
         var ct = RequestCt;
         if (!AnalysisRoomService.IsParticipantId(pid))
@@ -128,10 +147,12 @@ public class AnalysisRoomsController : BaseApiController
         }
         if (int.TryParse(Request.Headers["Last-Event-ID"].FirstOrDefault(), out var lastId)) since = lastId;
         var (display, user) = await _rooms.DisplayNameAsync(GetUserIdOrNull(), name, ct);
-        var join = await _rooms.JoinAsync(token, pid!, display, user, since, ct);
+        var join = await _rooms.JoinAsync(token, pid!, display, user, since, ct, proof);
         if (join.Status != AnalysisRoomService.JoinStatus.Ok)
         {
-            if (join.Status == AnalysisRoomService.JoinStatus.Full)
+            if (join.Status == AnalysisRoomService.JoinStatus.Forbidden)
+                await WriteErrorAsync(StatusCodes.Status403Forbidden, "This participant belongs to another browser.", "room_participant_mismatch");
+            else if (join.Status == AnalysisRoomService.JoinStatus.Full)
                 await WriteErrorAsync(StatusCodes.Status429TooManyRequests, "Room is full.", "room_too_many_streams");
             else
                 await WriteErrorAsync(StatusCodes.Status404NotFound, "Room not found.", "room_not_found");

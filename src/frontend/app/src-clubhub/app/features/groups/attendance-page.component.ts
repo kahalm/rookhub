@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, WritableSignal, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@rh/core/auth.service';
+import { HandoffService } from '@rh/core/handoff.service';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
 import { firstValueFrom } from 'rxjs';
 import { MemberPhotoComponent } from '../../shared/member-photo.component';
@@ -136,6 +137,14 @@ export function tallyText(present: number, total: number): string {
           @if (!session()) { <p class="muted small photo-hint">Beim ersten Foto wird die Einheit gespeichert.</p> }
           <p class="err status-line" role="alert">{{ photoError() ?? '' }}</p>
         </section>
+        @if (roomAvailable) {
+          <!-- Gemeinsam analysieren (1.085.0): der Raum lebt in RookHub; dort öffnet er mit Link + QR-Code für die Gruppe. -->
+          <section class="room-section">
+            <h2>Gemeinsam analysieren</h2>
+            <p class="muted small">Ein Brett für alle: die Kinder scannen den QR-Code und ziehen mit, du leitest — und kannst die Engine für alle sperren.</p>
+            <button type="button" class="btn slim start-room" (click)="startRoom()">Analyseraum starten</button>
+          </section>
+        }
         <div class="save-bar">
           <button type="button" class="btn primary save" [disabled]="busy() || loading()" (click)="save()">Anwesenheit speichern</button>
           <span class="ok" role="status">{{ saved() ?? '' }}</span>
@@ -156,6 +165,9 @@ export class AttendancePageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly confirm = inject(ConfirmService);
+  private readonly handoff = inject(HandoffService);
+  /** RookHub bekannt (nicht auf localhost): dort entsteht der Analyseraum. */
+  readonly roomAvailable = !!this.handoff.accountHomeUrl;
 
   readonly allowed = hasClubAccess(this.auth);
   readonly group = signal<Group | null>(null);
@@ -357,6 +369,12 @@ export class AttendancePageComponent implements OnInit {
 
   photoDeleted(id: number): void {
     this.session.update(cur => cur ? { ...cur, photos: cur.photos.filter(p => p.id !== id) } : cur);
+  }
+
+  /** „Analyseraum starten“: RookHubs `/analysis/room/new` in einem neuen Tab, angemeldet über den Einmal-Code — der Trainer
+   *  legt den Raum mit seinem Konto an (Besitzer: darf Engine sperren und leiten), die Anwesenheitsliste bleibt offen. */
+  startRoom(): void {
+    void this.handoff.jumpToAccountHome('analysis/room/new', true);
   }
 
   async save(): Promise<void> {

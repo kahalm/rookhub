@@ -168,7 +168,9 @@
     "room_bad_request": "Invalid request.",
     "room_comment_too_long": "The comment is too long (at most 500 characters).",
     "room_comment_not_found": "That comment has just been deleted.",
-    "room_not_author": "Only the author or the leader can change this comment."
+    "room_not_author": "Only the author or the leader can change this comment.",
+    "room_participant_mismatch": "This participant belongs to another browser — reload the page.",
+    "room_lines_throttled": "Engine lines are being sent too often."
   },
   "common": {
     "optional": "Optional",
@@ -7649,6 +7651,23 @@
       "clearMine": "Delete my arrows here",
       "clearAll": "Delete all arrows here",
       "drawHint": "Right-click and drag on the board to draw arrows and circles in your colour — everyone at this position sees them."
+    },
+    "creating": "Creating the room …",
+    "engine": {
+      "level": "Engine for the others",
+      "free": "Free",
+      "eval": "Evaluation only",
+      "off": "Off",
+      "levelHint": "For training: think first. “Off” hides the engine card, arrows, lines and “Show evaluation” from everyone except the leader; “Evaluation only” still allows “Show evaluation”. This is a display rule, not protection against cheating.",
+      "lockedOff": "The leader has switched the engine off for this room — think for yourself first.",
+      "lockedEval": "The leader allows only “Show evaluation” in this room.",
+      "share": "Show my engine",
+      "shareHint": "Everyone sees your lines (at most once a second, only for the same position) — useful for e-readers and slow phones.",
+      "shareNeedsEngine": "Switch on your engine first.",
+      "sharedTitle": "Engine of {{name}}",
+      "sharedHint": "Calculated on the leader's device — you can leave your own engine off.",
+      "sharedElsewhere": "The leader is sharing engine lines for another position.",
+      "leadLocked": "While the engine is locked, only the room owner can take over — or anyone once the leader has left."
     }
   }
 }

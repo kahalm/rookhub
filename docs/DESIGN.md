@@ -828,6 +828,17 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Leitung, Besitz), Eingabezeile + „Kommentieren“ (`mat-stroked-button`), Textknöpfe „Meine Pfeile hier löschen“ / „Alle
   Pfeile hier löschen“, ein Satz zum Zeichnen. Kommentare der Hauptlinie im Raum als eigene Zeile (0,85 rem, kursiv, Zug
   aufrecht fett) unter der Zugzeile statt nur als Sprechblase.
+  **Phase 3 (1.085.0):** Karte „Engine im Raum“ über der Engine-Karte (`app-room-engine-card`), nur wenn es etwas zu zeigen
+  gibt: Leitung/Besitz wählt „Engine für die anderen“ als `mat-button-toggle-group` Frei / Nur Bewertung / Aus (+ ?-Hilfe
+  mit dem Satz „Anzeigeregel, kein Schutz gegen Schummeln“); die Leitung hat darunter den Schalter „Meine Engine zeigen“
+  (`mat-slide-toggle`, gesperrt ohne eigene Engine, Hinweiszeile darunter). Nicht-Leiter unter Sperre sehen statt
+  Engine-Karte, Bewertungsbalken und „Bewertung zeigen“ eine Zeile mit Schloss (`lock`) und Satz; bei „Nur Bewertung“
+  bleibt „Bewertung zeigen“. Geteilte Linien: Titel „Engine von X“ + „Tiefe n“ (klein, gedämpft), Zeilen wie die
+  Engine-Karte (Nummer statt Farbpunkt, Bewertung in Zustandsfarbe, SAN einzeilig mit „…“), Satz „Gerechnet auf dem Gerät
+  der Leitung“; dazu die Pfeile auf dem Brett, wenn die eigene Engine nicht zeichnet. Teilt die Leitung zu einer anderen
+  Stellung, sagt das eine Zeile statt einer leeren Karte. „Brett übernehmen“ ist unter Sperre gesperrt (mit Satz), solange
+  die Leitung da ist. Einstieg `/analysis/room/new` (Live-Bretter, ClubHub): Titel + Ladekreis „Raum wird angelegt …“,
+  bei Fehler Karte mit „Wiederholen“ (Hauptknopf) und „Zum Analysebrett“; danach der Raum mit offenem Teilen-Dialog.
 - **„Bewertung zeigen“** (1.079.0, `app-eval-peek`, Raum und Analysebrett): `mat-stroked-button` (`balance`) in eigener Zeile
   unter den Zugliste-Knöpfen; während der Suche Ladekreis + „Rechnet …“ (E-Ink: stehender Ring), danach statt des Knopfs
   die Zahl (600, `tabular-nums`) und eine quere Leiste 120 × 10 px (Farben wie die Leiste des Analysebretts, Rahmen
@@ -1905,6 +1916,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-01 | 1.081.0 · Endlos | „Fehler nachspielen (n)“ im Rückblick (5.12): sekundärer Knopf in voller Breite über der Liste, Übungsrunde mit „Fehler x von n“ im Hinweis, Bilanzkarte mit „Verbliebene Fehler nachspielen“ / „Zurück zum Lauf“ / „Neuen Lauf starten“ | Alle verfehlten Puzzles eines Laufs am Stück nachspielen statt einzeln aus der Liste | Nutzerwunsch 01.12. |
+| 2026-12-01 | 1.085.0 · Analysebrett + Turnierseite + ClubHub | Analyseräume Phase 3: Karte „Engine im Raum“ (Stufe Frei/Nur Bewertung/Aus, „Meine Engine zeigen“, „Engine von X“), Schloss-Zeile statt Engine bei Sperre, Einstiegsseite `/analysis/room/new` (8.1); Live-Brett im Vollbild: Symbolknopf `groups` „Gemeinsam analysieren“ neben dem Mikroskop, nur im Vollbild (kleiner Kartenkopf voll) (8.2); ClubHub-Anwesenheit: Abschnitt „Gemeinsam analysieren“ mit Satz + `btn slim` „Analyseraum starten“ nach den Fotos (keine zweite Hauptaktion) | Training „erst selbst denken“, Linien für Boox/schwache Handys, Raum aus Live-Partie bzw. Trainingseinheit | Auftrag 2026-12-01 |
 | 2026-12-01 | 1.084.0 · Analysebrett | Analyseräume Phase 2: Teilnehmerfarben (eigene Palette), Marken „wo stehen die anderen“ im Zugbaum (E-Ink über Initiale), geteilte Pfeile/Kreise, Karte „Anmerkungen“ (Symbole, Kommentare mit Autor/Zeit), Kommentarzeilen im Zugbaum (8.1) | Nutzerwunsch Phase 2 | Auftrag 2026-12-01 |
 | 2026-12-01 | 1.079.0 · Analysebrett | „Gemeinsam analysieren“: Raumseite aus den Bausteinen des Analysebretts, Teilen-Dialog Mitmachen/Nur zusehen, Modus-Karte (Frei/Folgen, Gemeinsames Brett), Anwesende mit „Zu X springen“; „Bewertung zeigen“ als Knopf → Zahl + quere Leiste (8.1) | Nutzerwunsch: zusammen analysieren (Verein, Training), Bewertung ohne Lösung | Nutzerwunsch 2026-12-01 |
 | 2026-12-01 | 1.078.1 · Buch-/Kurs-/Woodpecker-Löser | Zweispaltig wächst der Kommentar bis zur Höhe der Brett-Spalte; Kürzung + „Im Fenster lesen“ erst, wenn er dann nicht passt (8.x Kurs-Löser, Seitenspalte); einspaltig Kommentar direkt unter dem Brett (1.075.1) | Desktop: Kommentar gekürzt mit „Read in a window“, darunter freier Platz bis zur Brett-Unterkante; Handy: Kontext-Karte zwischen Brett und Kommentar | Nutzerwunsch 01.12. (Screenshots Woodpecker Handy + 1550 px) |

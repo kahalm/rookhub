@@ -82,6 +82,17 @@ describe('analysis-tree', () => {
     expect(annotated).toEqual({ p: 2, u: 'g1f3', s: true, g: '!?', v: '±', c: 'Druck auf e5' });
     const again = fromDto(START, toDto(root).tree).nodes[3]!;
     expect([again.glyph, again.evaluation, again.comment]).toEqual(['!?', '±', 'Druck auf e5']);
+    // PGN mit Pfeilen/Kreisen (1.085.0): nur [%cal]/[%csl] bleiben, als Kommentar des Knotens davor bzw. der Ausgangsstellung
+    const withShapes = parsePgnTree('{Plan [%csl Gd4]} 1. e4 {gut [%cal Ge7e5,Rd7d5]} e5 (1... c5 {[%csl Rc5]}) *')!;
+    expect(withShapes.root.comment).toBe('[%csl Gd4]');
+    expect(withShapes.root.children[0].comment).toBe('[%cal Ge7e5,Rd7d5]');
+    expect(withShapes.root.children[0].children[1].comment).toBe('[%csl Rc5]');
+    expect(withShapes.root.children[0].children[0].comment).toBeUndefined();
+    // Kommentar der Ausgangsstellung (1.085.0) geht als `c` des Baums mit — vorher ging er beim Speichern verloren
+    root.comment = 'Anna: Plan [%csl Gd4]';
+    expect(toDto(root).tree.c).toBe('Anna: Plan [%csl Gd4]');
+    expect(fromDto(START, toDto(root).tree).root.comment).toBe('Anna: Plan [%csl Gd4]');
+    root.comment = undefined;
     // Ein Zug, der nicht geht, fällt samt Teilbaum weg
     const broken = fromDto(START, { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e2e4' }, { p: 1, u: 'g1f3' }, { p: 0, u: 'd7d5' }] });
     expect(sans(broken.root.children[0].children)).toEqual(['d5']);

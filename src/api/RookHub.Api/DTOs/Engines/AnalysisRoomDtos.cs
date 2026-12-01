@@ -11,6 +11,8 @@ public class CreateAnalysisRoomRequest
     /// <summary>Weg (UCI) zur Stellung, an der man stand.</summary>
     public List<string>? Current { get; set; }
     public string? ParticipantId { get; set; }
+    /// <summary>Geheimes Teilnehmer-Token des Browsers (Phase 3): die Kennung gehört ab jetzt diesem Token.</summary>
+    public string? ParticipantSecret { get; set; }
     public string? Name { get; set; }
 }
 
@@ -21,7 +23,10 @@ public class CreateAnalysisRoomRequest
 /// <c>Glyph</c> — leer löscht), <c>comment</c> (<c>Path</c>, <c>Text</c>), <c>editComment</c> / <c>deleteComment</c>
 /// (<c>CommentId</c>, <c>Text</c>), <c>shapes</c> (<c>Path</c>, <c>Shapes</c> = die EIGENEN Formen an diesem Knoten, leer
 /// löscht sie), <c>clearShapes</c> (<c>Path</c>, alle Formen dort — Leiter/Besitzer). <c>ClientOpId</c> kommt im Ereignis
-/// zurück — daran erkennt der Browser seine eigene Bestätigung.
+/// zurück — daran erkennt der Browser seine eigene Bestätigung. Phase 3 (1.085.0): <c>engine</c> (<c>Engine</c> =
+/// free|eval|off, Leiter/Besitzer), <c>lines</c> (<c>Lines</c> = geteilte Engine-Ausgabe des Leiters, ohne = Teilen aus;
+/// nur im Speicher) und <c>join</c> (Teilnehmer-Token anmelden, Antwort = Nachweis für den Strom). Jede Operation trägt das
+/// geheime Teilnehmer-Token im Header <c>X-Analysis-Room-Participant</c>.
 /// </summary>
 public class AnalysisRoomOpRequest
 {
@@ -36,6 +41,26 @@ public class AnalysisRoomOpRequest
     public string? Text { get; set; }
     public string? CommentId { get; set; }
     public List<RoomShapeDto>? Shapes { get; set; }
+    public string? Engine { get; set; }
+    public SharedEngineLinesDto? Lines { get; set; }
+}
+
+/// <summary>Geteilte Engine-Ausgabe (Phase 3): Stellung als Weg, Tiefe, bis zu fünf Linien. Nur im Speicher, nie in der DB.</summary>
+public class SharedEngineLinesDto
+{
+    public List<string>? Path { get; set; }
+    public int Depth { get; set; }
+    public List<SharedEngineLineDto>? Lines { get; set; }
+}
+
+/// <summary>Eine Linie: Bewertung aus Sicht von Weiß (<c>Cp</c> ODER <c>Mate</c>) und Hauptvariante in UCI.</summary>
+public class SharedEngineLineDto
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Cp { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Mate { get; set; }
+    public List<string> Pv { get; set; } = [];
 }
 
 /// <summary>Eine gezeichnete Form: Pfeil <c>O</c>→<c>D</c> bzw. Kreis auf <c>O</c> (ohne <c>D</c>). Die Farbe ist die des Zeichners.</summary>
@@ -58,7 +83,8 @@ public record RoomNotesDto(IReadOnlyList<RoomCommentDto> Comments, IReadOnlyList
 
 /// <summary>Stand eines Raums. <c>CanEdit</c>/<c>IsOwner</c> gelten für DIESEN Aufrufer; <c>EditKey</c> nur einmal beim Anlegen.</summary>
 public record AnalysisRoomDto(string Token, string StartFen, AnalysisTreeDto Tree, int Version, string Mode, string? Leader,
-    IReadOnlyList<string> Pos, string? LastMoveBy, bool CanEdit, bool IsOwner, string? EditKey = null, RoomNotesDto? Notes = null);
+    IReadOnlyList<string> Pos, string? LastMoveBy, bool CanEdit, bool IsOwner, string? EditKey = null, RoomNotesDto? Notes = null,
+    string Engine = "free");
 
 /// <summary>Ereignis einer Operation (SSE <c>op</c>, Id = <c>V</c>; auch die Antwort auf das POST). Jedes Ereignis trägt den
 /// ganzen Raumzustand außerhalb des Baums (Modus, Leiter, Stellung), damit ein Browser nie auseinanderläuft.</summary>
@@ -79,6 +105,8 @@ public record AnalysisRoomOpEvent(int V, string Kind, IReadOnlyList<string> Path
     /// <summary>Farbe von <c>ById</c> (Palette).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Color { get; init; }
+    /// <summary>Engine-Stufe des Raums (Phase 3): free | eval | off — trägt jedes Ereignis wie <c>Mode</c>.</summary>
+    public string Engine { get; init; } = "free";
 }
 
 /// <summary>Ein Teilnehmer, der gerade im Raum ist (nur im Speicher): Name, angemeldet oder Gast, und seine Stelle.</summary>

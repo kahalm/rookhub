@@ -69,6 +69,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { apiErrorText } from '../../core/api-error';
 import { EvalPeekComponent } from './eval-peek.component';
 import { StartRoomButtonComponent } from './room/start-room-button.component';
+import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -113,6 +114,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   lastMove?: [Key, Key];
   isCheck = false;
   shapes: DrawShape[] = [];
+  /** Engine-Pfeile der Stellung; `shapes` = Pfeile/Kreise aus dem Kommentar (`[%cal]`/`[%csl]`, 1.085.0) + diese. */
+  private engineShapes: DrawShape[] = [];
 
   engineOn = true;
   linesCount = 3;
@@ -498,6 +501,13 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     const text = this.commentText.trim();
     this.commentDraft = null;
     this.annotate(n => { n.comment = text || undefined; });
+    this.drawShapes();
+  }
+
+  /** Brett-Formen: Pfeile/Kreise aus dem Kommentar des Zugs (gespeicherte Analyse, Analyseraum, geladenes PGN) unter den
+   *  Engine-Pfeilen. */
+  private drawShapes(): void {
+    this.shapes = [...parseCalCsl(this.currentNode.comment ?? ''), ...this.engineShapes];
   }
 
   private annotate(change: (node: AnalysisNode) => void): void {
@@ -641,7 +651,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.dests = legalDests(c);
     const lm = this.ply > 0 ? this.currentNode.uci : undefined;
     this.lastMove = lm ? [lm.substring(0, 2) as Key, lm.substring(2, 4) as Key] : undefined;
-    this.shapes = [];
+    this.engineShapes = [];
+    this.drawShapes();
     this.displayLines = [];
     this.engineCandidates = [];
     this.depth = 0;
@@ -700,7 +711,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
       // als rechts (früher lag die Abbildung zweimal im Code).
       this.displayLines = toDisplayLines(fen, lines, 12);
       this.engineCandidates = engineCandidates(lines);
-      this.shapes = engineArrows(lines, arrowBrush);
+      this.engineShapes = engineArrows(lines, arrowBrush);
+      this.drawShapes();
     }
     // Bewertungsleiste HALTEN, bis die neue Suche etwas Belastbares liefert. Jede Suche beginnt mit
     // einem Zwischenstand ohne Linien; früher sprang die Leiste darauf auf 0.00 und erst Sekunden

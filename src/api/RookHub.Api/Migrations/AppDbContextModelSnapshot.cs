@@ -305,6 +305,13 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("varchar(64)");
 
+                    b.Property<string>("EngineMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("free");
+
                     b.Property<DateTime>("LastActivityAt")
                         .HasColumnType("datetime(6)");
 

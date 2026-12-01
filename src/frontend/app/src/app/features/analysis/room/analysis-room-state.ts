@@ -1,7 +1,8 @@
 import { AnalysisLineModel } from '../analysis-line-model';
 import { AnalysisNode, fromDto, isWithin, makeMainline, pathTo, playUci, promote, removeNode } from '../analysis-tree';
 import {
-  AnalysisRoomDto, RoomComment, RoomMode, RoomNotes, RoomOpEvent, RoomParticipant, RoomShape, RoomShapeSet, RoomSnapshot,
+  AnalysisRoomDto, RoomComment, RoomEngineLevel, RoomMode, RoomNotes, RoomOpEvent, RoomParticipant, RoomShape, RoomShapeSet, RoomSnapshot,
+  SharedEngineLines,
 } from './analysis-room.models';
 
 /** Weg als Schlüssel (wie der Server: UCI durch Leerzeichen, „“ = Ausgangsstellung). */
@@ -74,6 +75,10 @@ export class AnalysisRoomState {
   shapeSets: RoomShapeSet[] = [];
   /** Feste Farbe je Teilnehmer (aus Vollstand, Anwesenden und Ereignissen). */
   colors: Record<string, number> = {};
+  /** Engine-Stufe des Raums (Phase 3). */
+  engine: RoomEngineLevel = 'free';
+  /** Gerade geteilte Engine-Ausgabe des Leiters (nur im Speicher; `null` = keiner teilt). */
+  sharedLines: SharedEngineLines | null = null;
   /** Eigene, noch unbestätigte Form-Änderungen: ihr Echo überschreibt den neueren lokalen Stand nicht. */
   private readonly pendingShapes = new Set<string>();
   /** Eigene, noch unbestätigte Operationen (clientOpId) bzw. angekündigte Sprünge. */
@@ -95,6 +100,30 @@ export class AnalysisRoomState {
   get canNavigate(): boolean { return !this.shared || this.canEdit; }
   get pending(): number { return this.pendingIds.size; }
 
+  // ── Engine-Stufe (Phase 3) ────────────────────────────────────────────────────────────────────────────────────────
+
+  /** Leiter und Besitzer-Konto behalten ihre Engine, auch unter Sperre. */
+  get engineExempt(): boolean { return this.isLeader || this.isOwner; }
+  /** Eigene Engine (Karte, Pfeile, Linien, Balken) erlaubt? */
+  get ownEngineAllowed(): boolean { return this.engine === 'free' || this.engineExempt; }
+  /** „Bewertung zeigen“ erlaubt? (Stufe „eval“ lässt nur das zu) */
+  get evalPeekAllowed(): boolean { return this.engine !== 'off' || this.engineExempt; }
+  /** Engine-Stufe umstellen: Leiter oder Besitzer (wie der Modus). */
+  get canSetEngine(): boolean { return this.canEdit && (this.isLeader || this.isOwner); }
+  /** Eigene Engine an alle zeigen: nur der Leiter. */
+  get canShareEngine(): boolean { return this.canEdit && this.isLeader; }
+  /** Unter Sperre darf man die Leitung nur übernehmen, wenn der Leiter weg ist (oder als Besitzer) — der Server prüft. */
+  get leadLocked(): boolean {
+    return this.engine !== 'free' && !this.isOwner && !!this.leader && this.leader !== this.me
+      && this.participants.some(p => p.id === this.leader);
+  }
+
+  /** Die geteilten Linien eines ANDEREN zu genau dieser Stellung (Linien einer anderen Stellung zeigt niemand). */
+  sharedLinesAt(path: readonly string[]): SharedEngineLines | null {
+    const l = this.sharedLines;
+    return l && l.by !== this.me && pathKey(l.path) === pathKey(path) ? l : null;
+  }
+
   addPending(id: string): void { this.pendingIds.add(id); }
   /** Eigene Operation bestätigt oder gescheitert — ist nichts mehr offen, gilt die gemeinsame Stellung wieder. */
   resolvePending(id: string): void {
@@ -111,6 +140,7 @@ export class AnalysisRoomState {
     this.leader = s.leader;
     this.roomPos = [...s.pos];
     this.lastMoveBy = s.lastMoveBy;
+    this.engine = s.engine ?? 'free';
     if ('canEdit' in s) { this.canEdit = s.canEdit; this.isOwner = s.isOwner; }
     this.loadNotes(s.notes ?? null);
     this.pendingIds.clear();
@@ -180,6 +210,7 @@ export class AnalysisRoomState {
     }
     if (op.kind === 'remove') this.pruneNotes(op.path);
     this.mode = op.mode;
+    if (op.engine) this.engine = op.engine;
     this.leader = op.leader;
     this.roomPos = [...op.pos];
     this.lastMoveBy = op.lastMoveBy;

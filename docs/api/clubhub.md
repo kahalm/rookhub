@@ -133,6 +133,13 @@ klassisch ‚Mutter Daniela' oder ‚Vater Franz', auch E-Mail; am Freitag abhak
   in `public-clubhub/fonts/` — Atkinson wegen eindeutiger Ziffern in Telefonnummern). Reine Regeln mit Vektoren in
   `core/club-format.ts` (Altersklasse nach Jahrgang, „Geburtsdatum oder Jahrgang" lesen, `tel:`-Link, Trainingstag).
   `ClubHubAssetTests` hält Symbol und Schriften gegen die Dateien auf der Platte.
+- **Analyseraum starten** (1.085.0): auf der Anwesenheitsseite (`/gruppen/:id/anwesenheit`) ein Abschnitt „Gemeinsam
+  analysieren“ nach den Fotos, Knopf „Analyseraum starten“ (`btn slim`, die Hauptaktion bleibt „Anwesenheit speichern“) →
+  RookHub `/analysis/room/new` in einem neuen Tab über den Einmal-Code (`HandoffService.jumpToAccountHome(path, newTab)`): der
+  Trainer ist dort angemeldet und legt den Raum mit seinem Konto an (Besitzer: Engine-Stufe, Leitung), der Raum öffnet mit
+  Link + QR-Code für die Gruppe. Warum dort: die Anwesenheitsseite IST die laufende Trainingseinheit einer Gruppe (Thema,
+  „Was wurde gemacht?“, Fotos), die Kinder sitzen gerade da; die Gruppenseite ist Verwaltung (Tabelle, Kinder, Trainer).
+  Ohne RookHub-Adresse (localhost) kein Abschnitt. Der Raum wird (noch) nicht an der Einheit gespeichert.
 - **Noch nicht**: Elo-Verlauf je Kind, Turniere/Termine, Eltern-Sicht, Sprung aus RookHub (kein Menüpunkt), eigener
   Datenschutz-Text für die Kartei (die geteilte Datenschutzseite beschreibt sie nicht). Deploy: Dev seit 30.09. (Port 8101,
   NPM-Host 43), Prod seit 30.09. mit v0.616.0 (Port 8102, NPM-Host 44) — beide Stacks haben den Dienst `clubhub`.

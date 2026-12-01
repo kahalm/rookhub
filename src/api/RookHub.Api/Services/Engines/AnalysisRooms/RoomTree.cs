@@ -63,6 +63,7 @@ public sealed class RoomTree
     {
         var tree = new RoomTree();
         tree.Root.S = dto?.S == true ? true : null;
+        tree.Root.C = dto?.C;   // Kommentar der Ausgangsstellung (1.085.0) — beim Anlegen wird er Raumkommentar
         var nodes = new List<(RoomNode Node, string? Fen, int Ply)?>();
         foreach (var d in dto?.N ?? [])
         {

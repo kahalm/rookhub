@@ -41,7 +41,7 @@
   } @else if (loaded) {
     <div class="room-layout">
       <div class="board-col">
-        @if (engineOn) {
+        @if (engineActive) {
           <div class="eval-bar" [attr.title]="evalText" aria-hidden="true"><div class="eval-white" [style.height.%]="whiteHeight"></div></div>
         }
         <div class="board-wrap">
@@ -92,9 +92,11 @@
               }
             </p>
             @if (state.canEdit && !state.isLeader) {
-              <button mat-stroked-button type="button" class="lead-btn" (click)="takeLead()">
+              <!-- Unter Engine-Sperre übernimmt nur, wer Besitzer ist oder wenn der Leiter weg ist (sonst holte sich jeder die Engine). -->
+              <button mat-stroked-button type="button" class="lead-btn" (click)="takeLead()" [disabled]="state.leadLocked">
                 <mat-icon>flag</mat-icon> {{ 'analysisRoom.takeLead' | translate }}
               </button>
+              @if (state.leadLocked) { <p class="lead">{{ 'analysisRoom.engine.leadLocked' | translate }}</p> }
             }
           }
           @if (canSetMode) {
@@ -114,7 +116,7 @@
             <span class="spacer"></span>
             <button mat-icon-button (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
           </div>
-          <div class="peek-row"><app-eval-peek [fen]="boardFen" /></div>
+          @if (state.evalPeekAllowed) { <div class="peek-row"><app-eval-peek [fen]="boardFen" /></div> }
           @if (root.children.length === 0) {
             <p class="muted">{{ 'analysis.noMoves' | translate }}</p>
           } @else {
@@ -150,10 +152,16 @@
           </ul>
         </mat-card-content></mat-card>
 
+        <app-room-engine-card [level]="state.engine" [canSetLevel]="state.canSetEngine" [canShare]="state.canShareEngine"
+          [sharing]="sharing" [ownEngineOn]="engineActive" [shared]="sharedHere" [lines]="sharedLinesView"
+          [sharingElsewhere]="sharedElsewhere" (levelChange)="setEngineLevel($event)" (shareChange)="setSharing($event)" />
+
+        @if (state.ownEngineAllowed) {
         <app-analysis-engine-card
           [engineOn]="engineOn" [depth]="depth" [depthSetting]="depthSetting" [depthOptions]="depthOptions" [linesCount]="linesCount"
           [displayLines]="displayLines" [terminal]="terminal" mainEngineName="Stockfish"
           (engineToggle)="onEngineToggle($event)" (depthChange)="onDepthChange($event)" (linesChange)="onLinesChange($event)" />
+        }
 
         <mat-card class="io-card"><mat-card-content>
           <app-analysis-game-actions [root]="root" [version]="treeVersion" [shapes]="pgnShapes" />

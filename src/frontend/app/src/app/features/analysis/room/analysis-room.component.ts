@@ -39,13 +39,18 @@ import { EvalPeekComponent } from '../eval-peek.component';
 import { AnalysisRoomState, deepestOnPath, nodeAtUciPath, uciPath } from './analysis-room-state';
 import { AnalysisRoomService, randomId } from './analysis-room.service';
 import {
-  ROOM_PALETTE, RoomComment, RoomMode, RoomOpRequest, RoomParticipant, RoomShape, RoomStreamEvent, roomColor,
+  ROOM_PALETTE, RoomComment, RoomEngineLevel, RoomMode, RoomOpRequest, RoomParticipant, RoomShape, RoomStreamEvent, roomColor,
 } from './analysis-room.models';
 import { RoomNotesCardComponent } from './room-notes-card.component';
+import {
+  RoomEngineCardComponent, sharedDisplayLines, sharedToAnalysisLines, toSharedLines,
+} from './room-engine-card.component';
 import { RoomShareDialogComponent } from './room-share-dialog.component';
 
 /** So oft meldet der Browser seine Stelle (freier Modus) höchstens. */
 export const ROOM_CURSOR_MS = 1500;
+/** Geteilte Engine-Linien: höchstens so oft (und nur bei neuer Tiefe oder neuem bestem Zug). */
+export const ROOM_LINES_MS = 1000;
 /** Sprünge in der Navigation werden so lange gesammelt, bevor die gemeinsame Stellung umgestellt wird (Pfeiltasten). */
 export const ROOM_GOTO_MS = 250;
 /** PGN kennt nur vier Pfeilfarben: je Teilnehmerfarbe die nächste ([%cal]/[%csl]). */
@@ -90,7 +95,7 @@ function flatNodes(root: AnalysisNode): AnalysisNode[] {
     FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatSlideToggleModule, TranslatePipe, IconLabelDirective, HelpHintComponent, LoadErrorComponent, AnalysisBoardComponent,
     AnalysisEngineCardComponent, AnalysisMoveTreeComponent, AnalysisGameActionsComponent, EvalPeekComponent,
-    RoomNotesCardComponent,
+    RoomNotesCardComponent, RoomEngineCardComponent,
   ],
   templateUrl: './analysis-room.component.html',
   styleUrl: './analysis-room.component.scss',
@@ -163,6 +168,15 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   private gotoTimer?: ReturnType<typeof setTimeout>;
   private gotoPendingId: string | null = null;
 
+  // Engine teilen (Phase 3): eigene Ausgabe gedrosselt an alle
+  /** „Meine Engine zeigen“ an (nur der Leiter). */
+  sharing = false;
+  private linesSentAt = 0;
+  private linesSentKey = '';
+  private linesTimer?: ReturnType<typeof setTimeout>;
+  private lastLines: { path: string[]; depth: number; lines: AnalysisLine[] } | null = null;
+  /** Nachweis des Teilnehmer-Tokens für den Strom (aus `join`). */
+  private proof: string | null = null;
   constructor() {
     this.state = new AnalysisRoomState(this.rooms.participantId());
     ({ linesCount: this.linesCount, engineOn: this.engineOn, depthSetting: this.depthSetting } =
@@ -182,9 +196,23 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   get leaderAway(): boolean { return !this.state.participants.some(p => p.id === this.state.leader); }
   /** Modus umstellen dürfen Leiter und Besitzer-Konto. */
   get canSetMode(): boolean { return this.state.canEdit && (this.state.isLeader || this.state.isOwner); }
+  /** Läuft die eigene Engine wirklich? (eingeschaltet UND laut Engine-Stufe erlaubt) */
+  get engineActive(): boolean { return this.engineOn && this.state.ownEngineAllowed; }
+  /** Geteilte Linien eines anderen zu genau dieser Stellung. */
+  get sharedHere() { return this.state.sharedLinesAt(this.currentPath); }
+  /** Jemand teilt, aber zu einer anderen Stellung (die Karte sagt das, statt still leer zu bleiben). */
+  get sharedElsewhere(): boolean {
+    const l = this.state.sharedLines;
+    return !!l && l.by !== this.state.me && !this.sharedHere;
+  }
+  get sharedLinesView() { const l = this.sharedHere; return l ? sharedDisplayLines(this.current.fen, l) : []; }
+
+  /** Gerade über `/analysis/room/new` angelegt: Teilen-Dialog gleich nach dem Laden zeigen (Link + QR-Code für die Gruppe). */
+  private shareOnLoad = false;
 
   ngOnInit(): void {
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
+    try { this.shareOnLoad = !!(history.state as { share?: boolean } | null)?.share; } catch { /* egal */ }
     this.takeKeyFromFragment();
     this.key = this.rooms.storedKey(this.token);
     this.engine.setDepth(this.depthSetting);
@@ -208,6 +236,11 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
         this.state.load(dto);
         this.loaded = true;
         this.refresh();
+        if (this.shareOnLoad) {
+          this.shareOnLoad = false;
+          try { history.replaceState({ ...(history.state ?? {}), share: false }, ''); } catch { /* egal */ }
+          this.share();
+        }
         if (this.auth.isLoggedIn || this.rooms.guestName()) this.join();
         else { this.needsName = true; this.nameInput = ''; }
         this.cdr.markForCheck();
@@ -227,10 +260,26 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.join();
   }
 
+  /**
+   * Beitreten: erst das geheime Teilnehmer-Token anmelden (Phase 3 — damit niemand die gleich sichtbare Kennung vorher an sich
+   * bindet), dann der Strom mit dem Nachweis. Scheitert die Anmeldung, geht es ohne Nachweis weiter (Zusehen klappt dann,
+   * solange die Kennung niemandem gehört; Operationen meldet der Server einzeln).
+   */
   private join(): void {
     this.joined = true;
+    if (this.proof) { this.openStream(); return; }
+    this.rooms.claim(this.token).subscribe({
+      next: proof => { this.proof = proof; this.openStream(); },
+      error: (err: HttpErrorResponse) => {
+        if (err.status === 403) this.snackbar.warn(apiErrorText(err, this.translate, 'analysisRoom.opFailed'));
+        this.openStream();
+      },
+    });
+  }
+
+  private openStream(): void {
     this.streamSub?.unsubscribe();
-    this.streamSub = this.rooms.stream(this.token, this.displayName, () => this.state.version >= 0 ? this.state.version : null)
+    this.streamSub = this.rooms.stream(this.token, this.displayName, () => this.state.version >= 0 ? this.state.version : null, this.proof)
       .subscribe(e => this.onEvent(e));
   }
 
@@ -246,6 +295,9 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
         if (r === 'applied') this.refresh();
         break;
       }
+      case 'lines':
+        this.state.sharedLines = e.lines;
+        break;
       case 'presence':
         this.state.setParticipants(e.participants, e.leader);
         break;
@@ -399,6 +451,58 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.send({ op: 'mode', mode });
   }
 
+  /** Engine-Stufe für alle anderen (Leiter/Besitzer). Der Server beendet dabei geteiltes Rechnen — wer trotzdem zeigen will,
+   *  schaltet „Meine Engine zeigen“ danach ausdrücklich wieder ein. */
+  setEngineLevel(engine: RoomEngineLevel): void {
+    if (engine === this.state.engine) return;
+    if (this.sharing) this.stopSharing(false);
+    this.send({ op: 'engine', engine });
+  }
+
+  // ── Engine teilen (Phase 3) ─────────────────────────────────────────────────────────────────────────────────────
+
+  setSharing(on: boolean): void {
+    if (on) {
+      if (!this.state.canShareEngine || !this.engineActive) return;
+      this.sharing = true;
+      this.linesSentKey = '';
+      this.linesSentAt = 0;
+      if (this.lastLines) this.scheduleLines();
+    } else {
+      this.stopSharing(true);
+    }
+    this.cdr.markForCheck();
+  }
+
+  private stopSharing(tellServer: boolean): void {
+    const was = this.sharing;
+    this.sharing = false;
+    clearTimeout(this.linesTimer);
+    this.linesTimer = undefined;
+    if (was && tellServer) this.rooms.shareLines(this.token, this.key, null).subscribe({ error: () => { /* der Server räumt beim Gehen selbst */ } });
+  }
+
+  /**
+   * Eigene Ausgabe gedrosselt an alle: höchstens alle {@link ROOM_LINES_MS} und nur, wenn sich Tiefe oder bester Zug geändert
+   * hat (oder die Stellung). Die Linien tragen den Weg der Stellung — Empfänger anderswo zeigen sie nicht.
+   */
+  private scheduleLines(): void {
+    if (!this.sharing || this.linesTimer) return;
+    const wait = Math.max(0, this.linesSentAt + ROOM_LINES_MS - Date.now());
+    this.linesTimer = setTimeout(() => {
+      this.linesTimer = undefined;
+      const l = this.lastLines;
+      if (!this.sharing || !l || l.lines.length === 0) return;
+      if (!this.state.canShareEngine) { this.stopSharing(false); this.cdr.markForCheck(); return; }
+      const k = `${l.path.join(' ')}|${l.depth}|${l.lines[0]?.pvUci[0] ?? ''}`;
+      if (k === this.linesSentKey) return;
+      this.linesSentKey = k;
+      this.linesSentAt = Date.now();
+      this.rooms.shareLines(this.token, this.key, { path: l.path, depth: l.depth, lines: toSharedLines(l.lines) })
+        .subscribe({ error: () => { /* gedrosselt oder Leitung weg: das nächste Update versucht es wieder */ } });
+    }, wait);
+  }
+
   /** „Zu X springen“: zur Stelle eines Teilnehmers (der Leiter steht auf der gemeinsamen Stellung). */
   jumpTo(p: RoomParticipant): void {
     const path = p.id === this.state.leader ? this.state.roomPos : p.cursor;
@@ -458,7 +562,10 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
       const brush = `p${((this.state.colorOf(set.by) % ROOM_PALETTE.length) + ROOM_PALETTE.length) % ROOM_PALETTE.length}`;
       for (const x of set.shapes) others.push(x.d ? { orig: x.o as Key, dest: x.d as Key, brush } : { orig: x.o as Key, brush });
     }
-    this.shapes = [...others, ...this.engineShapes.map(x => ({ ...x, brush: x.brush ? `eng-${x.brush}` : x.brush }))];
+    // Geteilte Linien des Leiters als Pfeile — nur, wenn die eigene Engine nicht selbst zeichnet (sonst doppelt).
+    const shared = this.state.sharedLinesAt(path);
+    const engineShapes = this.engineShapes.length > 0 || !shared ? this.engineShapes : engineArrows(sharedToAnalysisLines(shared), arrowBrush);
+    this.shapes = [...others, ...engineShapes.map(x => ({ ...x, brush: x.brush ? `eng-${x.brush}` : x.brush }))];
 
     this.labels = participantLabels(this.state.participants);
     const markers = new Map<AnalysisNode, MoveTreeMarker[]>();
@@ -503,6 +610,9 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
       if (!tags) return;
       d.c = [tags, d.c ?? ''].join(' ').trim().slice(0, 500);
     });
+    // Ausgangsstellung (1.085.0): Kommentar + Formen stehen im eigenen Feld `c` des Baums, statt verloren zu gehen.
+    const rootText = [shapeTags(this.pgnShapes.get(this.root)), tree.c ?? ''].join(' ').trim().slice(0, 500);
+    if (rootText) tree.c = rootText; else delete tree.c;
     this.history.save({ id: null, startFen: this.root.fen, title: this.translate.instant('analysisRoom.savedTitle'), tree, current })
       .subscribe({
         next: entry => {
@@ -524,6 +634,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   onEngineToggle(on: boolean): void {
     this.engineOn = on;
     this.settings.saveEngineOn(on);
+    if (!on && this.sharing) this.stopSharing(true);
     this.refresh();
   }
 
@@ -542,7 +653,9 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   }
 
   private onEngine(fen: string, depth: number, lines: AnalysisLine[]): void {
-    if (!this.engineOn || fen !== this.current.fen) return;
+    if (!this.engineActive || fen !== this.current.fen) return;
+    this.lastLines = { path: this.currentPath, depth, lines };
+    if (this.sharing) this.scheduleLines();
     this.depth = depth;
     this.displayLines = toDisplayLines(fen, lines, 12);
     const bar = evalBar(lines[0] ?? null, this.terminal);
@@ -568,13 +681,16 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.lastMove = lm ? [lm.substring(0, 2) as Key, lm.substring(2, 4) as Key] : undefined;
     this.terminal = c.moves().length > 0 ? null : terminalStateOf(c);
     this.engineShapes = [];
+    this.lastLines = null;
     this.updateRoomView();
     this.displayLines = [];
     this.depth = 0;
     const bar = evalBar(null, this.terminal);
     this.evalText = bar.evalText;
     this.whiteHeight = bar.whiteHeight;
-    if (this.engineOn && !this.terminal) void this.engine.analyze(fen);
+    // Engine-Sperre (Phase 3): ein Nicht-Leiter rechnet dann gar nicht (keine Karte, keine Pfeile, kein Balken).
+    if (this.sharing && !this.state.canShareEngine) this.stopSharing(false);
+    if (this.engineActive && !this.terminal) void this.engine.analyze(fen);
     else this.engine.stop();
     this.cdr.markForCheck();
   }
@@ -591,6 +707,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.engineSub?.unsubscribe();
     clearTimeout(this.cursorTimer);
     clearTimeout(this.gotoTimer);
+    clearTimeout(this.linesTimer);
     this.engine.stop();
   }
 }

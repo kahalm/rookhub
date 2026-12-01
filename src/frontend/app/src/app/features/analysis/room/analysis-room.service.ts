@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { EVENT_SOURCE_FACTORY } from '../../../core/event-source';
 import { AnalysisTreeDto } from '../analysis-tree';
 import {
-  AnalysisRoomDto, RoomOpEvent, RoomOpRequest, RoomParticipant, RoomSnapshot, RoomStreamEvent,
+  AnalysisRoomDto, RoomOpEvent, RoomOpRequest, RoomParticipant, RoomSnapshot, RoomStreamEvent, SharedEngineLine, SharedEngineLines,
 } from './analysis-room.models';
 
 /** Wartezeiten bis zum nächsten eigenen Versuch, wenn der Browser die SSE-Verbindung aufgibt (404/429/Server weg). */
@@ -13,6 +13,9 @@ export const ROOM_RETRY_MS = [3000, 10000, 30000];
 /** Gerätespeicher: Bearbeitungsschlüssel je Raum, eigene Teilnehmer-Kennung und Gastname (Präfix `rookhub_analysis_`). */
 export const ROOM_KEYS_KEY = 'rookhub_analysis_room_keys';
 export const ROOM_PID_KEY = 'rookhub_analysis_room_pid';
+/** Geheimes Teilnehmer-Token (Phase 3): nur dieser Browser kennt es, der Server bindet die öffentliche Kennung daran. */
+export const ROOM_SECRET_KEY = 'rookhub_analysis_room_secret';
+export const ROOM_PARTICIPANT_HEADER = 'X-Analysis-Room-Participant';
 export const ROOM_NAME_KEY = 'rookhub_analysis_room_name';
 /** Höchstens so viele Schlüssel merkt sich das Gerät (älteste fallen heraus). */
 const MAX_KEYS = 50;
@@ -55,6 +58,16 @@ export class AnalysisRoomService {
     return id;
   }
 
+  /** Geheimes Teilnehmer-Token (einmal je Gerät erzeugt, geht nur als Header an den Server, nie an andere Teilnehmer). */
+  participantSecret(): string {
+    let s = read(ROOM_SECRET_KEY);
+    if (!s || !/^[A-Za-z0-9]{16,64}$/.test(s)) {
+      s = randomId(32);
+      write(ROOM_SECRET_KEY, s);
+    }
+    return s;
+  }
+
   guestName(): string { return read(ROOM_NAME_KEY) ?? ''; }
   setGuestName(name: string): void { write(ROOM_NAME_KEY, name.trim().slice(0, 32)); }
 
@@ -81,9 +94,16 @@ export class AnalysisRoomService {
     return key ? { headers: new HttpHeaders({ 'X-Analysis-Room-Key': key }) } : {};
   }
 
+  /** Header einer Operation: Bearbeitungsschlüssel (falls vorhanden) + geheimes Teilnehmer-Token. */
+  private opHeaders(key: string | null): { headers: HttpHeaders } {
+    let h = new HttpHeaders({ [ROOM_PARTICIPANT_HEADER]: this.participantSecret() });
+    if (key) h = h.set('X-Analysis-Room-Key', key);
+    return { headers: h };
+  }
+
   create(startFen: string, tree: AnalysisTreeDto, current: string[], name: string | null): Observable<AnalysisRoomDto> {
     return this.http.post<AnalysisRoomDto>('/api/analysis-rooms', {
-      startFen, tree, current, participantId: this.participantId(), name,
+      startFen, tree, current, participantId: this.participantId(), participantSecret: this.participantSecret(), name,
     });
   }
 
@@ -93,13 +113,29 @@ export class AnalysisRoomService {
 
   op(token: string, key: string | null, req: RoomOpRequest, name: string | null): Observable<RoomOpEvent | null> {
     return this.http.post<RoomOpEvent | null>(`/api/analysis-rooms/${encodeURIComponent(token)}/ops`,
-      { ...req, participantId: this.participantId(), name }, this.headers(key));
+      { ...req, participantId: this.participantId(), name }, this.opHeaders(key));
+  }
+
+  /**
+   * Teilnehmer-Token im Raum anmelden (Phase 3) — VOR dem Strom, damit niemand die dann sichtbare Kennung vorher an sich
+   * binden kann. Antwort = Nachweis für den Strom (EventSource schickt keine Header).
+   */
+  claim(token: string): Observable<string> {
+    return this.http.post<{ proof: string }>(`/api/analysis-rooms/${encodeURIComponent(token)}/ops`,
+      { op: 'join', participantId: this.participantId() }, this.opHeaders(null)).pipe(map(r => r.proof));
+  }
+
+  /** Eigene Engine-Ausgabe an alle (nur der Leiter; `null` = Teilen beenden). Der Aufrufer drosselt selbst. */
+  shareLines(token: string, key: string | null, lines: { path: string[]; depth: number; lines: SharedEngineLine[] } | null):
+    Observable<unknown> {
+    return this.http.post(`/api/analysis-rooms/${encodeURIComponent(token)}/ops`,
+      { op: 'lines', participantId: this.participantId(), ...(lines ? { lines } : {}) }, this.opHeaders(key));
   }
 
   // ── Strom ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
   /** Strom eines Raums. `since()` liefert die zuletzt angewandte Version — für einen eigenen Neuversuch nach Aufgabe. */
-  stream(token: string, name: string | null, since: () => number | null): Observable<RoomStreamEvent> {
+  stream(token: string, name: string | null, since: () => number | null, proof: string | null = null): Observable<RoomStreamEvent> {
     return new Observable<RoomStreamEvent>(sub => {
       let source: EventSource | null = null;
       let timer: ReturnType<typeof setTimeout> | null = null;
@@ -113,7 +149,7 @@ export class AnalysisRoomService {
         const s = since();
         // `ngsw-bypass`: sonst hält der Service Worker den Strom und Chrome beendet ihn nach ~30 s (wie die Live-Bretter).
         const q = [`pid=${encodeURIComponent(this.participantId())}`, name ? `name=${encodeURIComponent(name)}` : '',
-          s != null ? `since=${s}` : '', 'ngsw-bypass=1'].filter(Boolean).join('&');
+          s != null ? `since=${s}` : '', proof ? `proof=${encodeURIComponent(proof)}` : '', 'ngsw-bypass=1'].filter(Boolean).join('&');
         const es = source = this.makeSource(`/api/analysis-rooms/${encodeURIComponent(token)}/stream?${q}`);
         es.addEventListener('snapshot', e => {
           const d = parse(e) as RoomSnapshot | null;
@@ -133,6 +169,12 @@ export class AnalysisRoomService {
         es.addEventListener('cursor', e => {
           const d = parse(e) as { id?: string; path?: string[] } | null;
           if (d?.id && Array.isArray(d.path)) sub.next({ type: 'cursor', id: d.id, path: d.path });
+        });
+        es.addEventListener('lines', e => {
+          const d = parse(e) as (Partial<SharedEngineLines> & { stopped?: boolean }) | null;
+          if (!d) return;
+          if (d.stopped || !Array.isArray(d.lines) || !Array.isArray(d.path)) sub.next({ type: 'lines', lines: null });
+          else sub.next({ type: 'lines', lines: { by: d.by ?? '', name: d.name ?? null, path: d.path, depth: d.depth ?? 0, lines: d.lines } });
         });
         es.onerror = () => {
           if (closed) return;

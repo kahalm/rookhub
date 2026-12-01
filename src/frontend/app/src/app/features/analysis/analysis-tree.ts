@@ -38,7 +38,8 @@ export interface AnalysisTreeNodeDto {
   /** Zug-Symbol, Stellungsbewertung, Kommentar (0.855.2). */
   g?: string | null; v?: string | null; c?: string | null;
 }
-export interface AnalysisTreeDto { s?: boolean | null; n?: AnalysisTreeNodeDto[] | null; }
+/** `c` = Kommentar der AUSGANGSSTELLUNG (1.085.0; darf `[%cal]`/`[%csl]` tragen). */
+export interface AnalysisTreeDto { s?: boolean | null; c?: string | null; n?: AnalysisTreeNodeDto[] | null; }
 
 export function createRoot(fen: string): AnalysisNode {
   return { san: '', uci: '', fen, children: [], parent: null };
@@ -195,6 +196,7 @@ export function toDto(root: AnalysisNode, current?: AnalysisNode | null): { tree
   walk(root, -1);
   const tree: AnalysisTreeDto = { n };
   if (root.starred) tree.s = true;
+  if (root.comment) tree.c = root.comment;
   return { tree, current: cur };
 }
 
@@ -203,6 +205,7 @@ export function toDto(root: AnalysisNode, current?: AnalysisNode | null): { tree
 export function fromDto(fen: string, tree: AnalysisTreeDto | null | undefined): { root: AnalysisNode; nodes: (AnalysisNode | null)[] } {
   const root = createRoot(fen);
   if (tree?.s) root.starred = true;
+  if (tree?.c) root.comment = tree.c;
   const nodes: (AnalysisNode | null)[] = [];
   for (const d of tree?.n ?? []) {
     const parent = d.p === -1 ? root : d.p >= 0 && d.p < nodes.length ? nodes[d.p] : null;
@@ -308,8 +311,9 @@ function moveLabel(n: AnalysisNode, needNumber: boolean): string {
 export interface ParsedPgnTree { root: AnalysisNode; headers: Record<string, string>; }
 
 /**
- * Ein PGN samt Varianten (RAV) als Baum lesen — nur die ERSTE Partie. Kommentare, NAGs, Bewertungszeichen, Zugnummern
- * und Wörter, die kein Zug sein können („e.p."), fallen weg; ein Zug, der in seiner Stellung nicht geht, beendet seine
+ * Ein PGN samt Varianten (RAV) als Baum lesen — nur die ERSTE Partie. Kommentartext, NAGs, Bewertungszeichen, Zugnummern
+ * und Wörter, die kein Zug sein können („e.p."), fallen weg — nur Pfeile/Kreise `[%cal]`/`[%csl]` eines Kommentars bleiben
+ * (1.085.0) als Kommentar des Knotens davor (vor dem ersten Zug: der Ausgangsstellung), damit `/analysis` sie zeichnet; ein Zug, der in seiner Stellung nicht geht, beendet seine
  * Variante (der Rest der Variante wird übersprungen, die Linie davor bleibt). `null`, wenn die Hauptlinie gar keinen Zug
  * hat oder die Ausgangsstellung unlesbar ist.
  */
@@ -345,6 +349,11 @@ export function parsePgnTree(pgn: string): ParsedPgnTree | null {
       continue;
     }
     if (dead) continue;
+    if (t.startsWith(SHAPES)) {
+      const target = last ?? cursor;
+      target.comment = [target.comment, t.slice(SHAPES.length)].filter(Boolean).join(' ');
+      continue;
+    }
     const node = playSan(cursor, t);
     if (!node) { dead = 1; continue; }
     last = node;
@@ -356,6 +365,8 @@ export function parsePgnTree(pgn: string): ParsedPgnTree | null {
 
 /** Ende einer Partie (Ergebnis) im Zugtext. */
 const END = '\u0000end';
+/** Pfeile/Kreise eines Kommentars (`[%cal …]`/`[%csl …]`) — der Rest des Kommentars fällt weg. */
+const SHAPES = '\u0000shapes:';
 /** Was als Zug in Frage kommt: SAN (auch ohne „=" bei der Umwandlung), lange Notation, Rochade mit O oder 0. */
 const MOVE_RE = /^(?:[PKQRBN]?[a-h]?[1-8]?x?-?[a-h][1-8](?:=?[QRBNqrbn])?|O-O(?:-O)?|0-0(?:-0)?)[+#]?$/;
 
@@ -364,7 +375,13 @@ function tokenize(text: string): string[] {
   let i = 0;
   while (i < text.length) {
     const ch = text[i];
-    if (ch === '{') { const j = text.indexOf('}', i); i = j < 0 ? text.length : j + 1; continue; }
+    if (ch === '{') {
+      const j = text.indexOf('}', i);
+      const tags = text.slice(i + 1, j < 0 ? text.length : j).match(/\[%c(?:al|sl)\s+[^\]]+\]/g);
+      if (tags) out.push(SHAPES + tags.join(''));
+      i = j < 0 ? text.length : j + 1;
+      continue;
+    }
     if (ch === ';') { const j = text.indexOf('\n', i); i = j < 0 ? text.length : j + 1; continue; }
     if (ch === '(' || ch === ')') { out.push(ch); i++; continue; }
     if (/\s/.test(ch)) { i++; continue; }

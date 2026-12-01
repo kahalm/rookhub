@@ -21,6 +21,14 @@ public sealed partial class AnalysisRoomService
     public const int MaxNameLength = 32;
     public const string ModeFree = "free";
     public const string ModeShared = "shared";
+    /// <summary>Engine-Stufen (Phase 3): frei, nur „Bewertung zeigen“, aus — eine ANZEIGEREGEL für Nicht-Leiter, kein Schutz.</summary>
+    public const string EngineFree = "free";
+    public const string EngineEval = "eval";
+    public const string EngineOff = "off";
+    /// <summary>Geteilte Engine-Linien: höchstens so oft je Raum (der Browser drosselt selbst auf 1/s und nur bei Änderung).</summary>
+    public static readonly TimeSpan LinesEvery = TimeSpan.FromMilliseconds(900);
+    public const int MaxSharedLines = 5;
+    public const int MaxSharedPv = 24;
     /// <summary>Beitritt zählt höchstens so oft als Aktivität (ein Schreibzugriff je Raum und Stunde reicht für die Frist).</summary>
     public static readonly TimeSpan TouchEvery = TimeSpan.FromHours(1);
 
@@ -47,6 +55,16 @@ public sealed partial class AnalysisRoomService
 
     public static bool IsToken(string? s) => s is { Length: TokenLength } && s.All(char.IsAsciiLetterOrDigit);
     public static bool IsParticipantId(string? s) => s is not null && ParticipantRegex().IsMatch(s);
+
+    [GeneratedRegex(@"\A[A-Za-z0-9_-]{16,64}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex SecretRegex();
+
+    /// <summary>Geheimes Teilnehmer-Token (Phase 3): 16–64 Zeichen, vom Browser erzeugt, nie sichtbar für andere.</summary>
+    public static bool IsParticipantSecret(string? s) => s is not null && SecretRegex().IsMatch(s);
+
+    /// <summary>Nachweis für den Strom (EventSource kann keinen Header schicken): aus dem gespeicherten Hash abgeleitet — taugt nur
+    /// zum Beitreten unter der eigenen Kennung, nicht für Operationen (die brauchen das Token selbst).</summary>
+    public static string Proof(string secretHash) => Hash("room-stream:" + secretHash)[..32];
 
     /// <summary>Anzeigename eines Gasts: getrimmt, ohne Steuerzeichen, höchstens <see cref="MaxNameLength"/> Zeichen; leer = null.</summary>
     public static string? CleanName(string? name)
@@ -94,8 +112,10 @@ public sealed partial class AnalysisRoomService
         // Kommentare des Analysebretts werden Raumkommentare des Erstellers (der Baum trägt nur EINEN Text ohne Autor).
         var notes = new RoomNotes();
         notes.ColorOf(req.ParticipantId!);
+        if (req.ParticipantSecret is not null && notes.Claim(req.ParticipantId!, req.ParticipantSecret) == RoomNotes.ClaimResult.Missing)
+            return (CreateResult.InvalidParticipant, null, null);
         var creator = (await DisplayNameAsync(userId, req.Name, ct)).Name;
-        foreach (var node in tree.All())
+        foreach (var node in tree.All().Prepend(tree.Root))
         {
             var text = RoomNotes.CleanText(node.C);
             node.C = null;
@@ -135,27 +155,38 @@ public sealed partial class AnalysisRoomService
 
     public static AnalysisRoomDto ToDto(AnalysisRoom row, bool canEdit, bool isOwner, string? key = null) =>
         new(row.Token, row.StartFen, RoomTree.Parse(row.TreeJson).ToDto(), row.Version, row.Mode, row.LeaderId,
-            RoomTree.ParseKey(row.PositionPath), row.LastMoveBy, canEdit, isOwner, key, RoomNotes.Parse(row.NotesJson).ToDto());
+            RoomTree.ParseKey(row.PositionPath), row.LastMoveBy, canEdit, isOwner, key, RoomNotes.Parse(row.NotesJson).ToDto(),
+            NormalizeEngine(row.EngineMode));
+
+    /// <summary>Engine-Stufe aus der Spalte (unbekannt/leer = frei).</summary>
+    public static string NormalizeEngine(string? engine) => engine is EngineEval or EngineOff ? engine : EngineFree;
 
     public static object SnapshotData(AnalysisRoom row) => new
     {
         v = row.Version, startFen = row.StartFen, tree = RoomTree.Parse(row.TreeJson).ToDto(), mode = row.Mode,
         leader = row.LeaderId, pos = RoomTree.ParseKey(row.PositionPath), lastMoveBy = row.LastMoveBy,
-        notes = RoomNotes.Parse(row.NotesJson).ToDto(),
+        notes = RoomNotes.Parse(row.NotesJson).ToDto(), engine = NormalizeEngine(row.EngineMode),
     };
 
-    public enum OpResult { Ok, NotFound, Forbidden, BadRequest, IllegalMove, NodeNotFound, NotLeader, TooLarge, CommentNotFound, TooLong, NotAuthor }
+    public enum OpResult
+    {
+        Ok, NotFound, Forbidden, BadRequest, IllegalMove, NodeNotFound, NotLeader, TooLarge, CommentNotFound, TooLong, NotAuthor,
+        /// <summary>Phase 3: Teilnehmer-Token fehlt oder passt nicht zur Kennung (403 <c>room_participant_mismatch</c>).</summary>
+        ParticipantMismatch,
+        /// <summary>Phase 3: geteilte Linien zu schnell hintereinander (429 <c>room_lines_throttled</c>).</summary>
+        Throttled,
+    }
 
     /// <summary>Alle Operationen außer <c>cursor</c>.</summary>
     public static readonly IReadOnlySet<string> Ops = new HashSet<string>(StringComparer.Ordinal)
     {
         "addMove", "remove", "promote", "mainline", "goto", "mode", "lead",
-        "glyph", "comment", "editComment", "deleteComment", "shapes", "clearShapes",
+        "glyph", "comment", "editComment", "deleteComment", "shapes", "clearShapes", "engine",
     };
 
     /// <summary>Eine Operation anwenden (außer <c>cursor</c>, siehe <see cref="SetCursor"/>).</summary>
     public async Task<(OpResult Result, AnalysisRoomOpEvent? Event)> ApplyAsync(string token, AnalysisRoomOpRequest req, int? userId,
-        string? key, CancellationToken ct)
+        string? key, CancellationToken ct, string? secret = null)
     {
         if (!IsToken(token)) return (OpResult.NotFound, null);
         if (!IsParticipantId(req.ParticipantId)) return (OpResult.BadRequest, null);
@@ -182,7 +213,15 @@ public sealed partial class AnalysisRoomService
         var pos = RoomTree.ParseKey(row.PositionPath);
         var owner = row.OwnerUserId is { } ownerId && ownerId == userId;
         var notes = RoomNotes.Parse(row.NotesJson);
+        // Phase 3: die öffentliche Kennung allein reicht nicht — das geheime Teilnehmer-Token muss dazu passen (bzw. bekommt sie).
+        var claim = notes.Claim(pid, secret);
+        if (claim is RoomNotes.ClaimResult.Missing or RoomNotes.ClaimResult.Mismatch) return (OpResult.ParticipantMismatch, null);
+        if (claim == RoomNotes.ClaimResult.Full) return (OpResult.TooLarge, null);
+        AnalysisRoomHub.RememberSecret(room, pid, notes.Secrets[pid]);
         var (color, notesChanged) = notes.ColorOf(pid);
+        notesChanged |= claim == RoomNotes.ClaimResult.Claimed;
+        var engine = NormalizeEngine(row.EngineMode);
+        var stopLines = false;
         int? eventColor = null;
         string? glyph = null;
         RoomCommentDto? comment = null;
@@ -248,9 +287,23 @@ public sealed partial class AnalysisRoomService
                 break;
             }
             case "lead":
+                // Engine-Sperre: sonst holte sich jeder die Engine über „Brett übernehmen“. Übernehmen darf dann nur das
+                // Besitzer-Konto — oder jeder, wenn der Leiter nicht mehr da ist (sonst bliebe der Raum ohne Leitung).
+                if (engine != EngineFree && !owner && row.LeaderId is { } current && current != pid && AnalysisRoomHub.IsPresent(room, current))
+                    return (OpResult.NotLeader, null);
+                if (row.LeaderId != pid) stopLines = true;
                 row.LeaderId = pid;
                 AnalysisRoomHub.SetLeader(room, pid);
                 break;
+            case "engine":
+            {
+                if (req.Engine is not (EngineFree or EngineEval or EngineOff)) return (OpResult.BadRequest, null);
+                if (!isLeader && !owner) return (OpResult.NotLeader, null);
+                row.EngineMode = req.Engine;
+                // Neue Stufe = geteilte Linien aus: wer trotz Sperre zeigen will, teilt danach ausdrücklich neu.
+                stopLines = true;
+                break;
+            }
             case "glyph":
             {
                 var node = path.Count == 0 ? null : tree.Find(path);
@@ -337,25 +390,106 @@ public sealed partial class AnalysisRoomService
             req.ClientOpId is { Length: <= 64 } cid ? cid : null, row.LastMoveBy)
         {
             Glyph = glyph, Comment = comment, CommentId = commentId, Shapes = shapes, Color = eventColor,
+            Engine = NormalizeEngine(row.EngineMode),
         };
         AnalysisRoomHub.Publish(room, row.Version, AnalysisRoomHub.Frame("op", evt, row.Version));
+        if (stopLines) AnalysisRoomHub.StopLines(room);
         return (OpResult.Ok, evt);
     }
 
-    /// <summary>Eigene Stelle im freien Modus melden (nur im Speicher, ohne Version). Nur wer gerade im Raum ist.</summary>
-    public bool SetCursor(string token, AnalysisRoomOpRequest req)
+    /// <summary>Eigene Stelle im freien Modus melden (nur im Speicher, ohne Version). Nur wer gerade im Raum ist — und mit dem
+    /// Teilnehmer-Token, das zur Kennung gehört (Phase 3).</summary>
+    public bool SetCursor(string token, AnalysisRoomOpRequest req, string? secret = null)
     {
-        if (!IsToken(token) || !IsParticipantId(req.ParticipantId)) return false;
+        if (!IsToken(token) || !IsParticipantId(req.ParticipantId) || !IsParticipantSecret(secret)) return false;
         var path = req.Path ?? [];
         if (path.Count > RoomTree.MaxPly || path.Any(u => !RoomChess.IsUciShape(u))) return false;
-        return _hub.SetCursor(token, req.ParticipantId!, [.. path.Select(u => u.ToLowerInvariant())]);
+        return _hub.SetCursor(token, req.ParticipantId!, Hash(secret!), [.. path.Select(u => u.ToLowerInvariant())]);
+    }
+
+    /// <summary>
+    /// Teilnehmer-Token anmelden (<c>join</c>, Phase 3) — der Browser tut das, BEVOR er den Strom öffnet und seine Kennung damit
+    /// für andere sichtbar wird. Kein Bearbeitungsrecht nötig (auch Zuschauer haben eine Kennung). Antwort = Nachweis für den
+    /// Strom (<see cref="Proof"/>); <c>null</c> + Ergebnis bei Fehler.
+    /// </summary>
+    public async Task<(OpResult Result, string? Proof)> ClaimAsync(string token, string? pid, string? secret, CancellationToken ct)
+    {
+        if (!IsToken(token)) return (OpResult.NotFound, null);
+        if (!IsParticipantId(pid) || !IsParticipantSecret(secret)) return (OpResult.BadRequest, null);
+        using var handle = _hub.Acquire(token);
+        using var _ = await handle.LockAsync(ct);
+        var row = await _db.AnalysisRooms.FirstOrDefaultAsync(r => r.Token == token, ct);
+        if (row is null || Expired(row)) return (OpResult.NotFound, null);
+        var notes = RoomNotes.Parse(row.NotesJson);
+        switch (notes.Claim(pid!, secret))
+        {
+            case RoomNotes.ClaimResult.Mismatch:
+            case RoomNotes.ClaimResult.Missing:
+                return (OpResult.ParticipantMismatch, null);
+            case RoomNotes.ClaimResult.Full:
+                return (OpResult.TooLarge, null);
+            case RoomNotes.ClaimResult.Claimed:
+                row.NotesJson = notes.Serialize();
+                await _db.SaveChangesAsync(ct);
+                break;
+        }
+        AnalysisRoomHub.RememberSecret(handle.Room, pid!, notes.Secrets[pid!]);
+        return (OpResult.Ok, Proof(notes.Secrets[pid!]));
+    }
+
+    /// <summary>
+    /// Engine-Ausgabe des Leiters an alle (<c>lines</c>, Phase 3) — nur im Speicher und im Strom, ohne Version, nie in der
+    /// Datenbank. Nur der Leiter (gerade im Raum, mit seinem Teilnehmer-Token); höchstens alle <see cref="LinesEvery"/>. Ohne
+    /// <c>Lines</c> = Teilen beenden. Die Engine-Sperre gilt hier nicht: Teilen IST die ausdrückliche Freigabe durch den Leiter.
+    /// </summary>
+    public OpResult PublishLines(string token, AnalysisRoomOpRequest req, string? secret)
+    {
+        if (!IsToken(token) || !IsParticipantId(req.ParticipantId)) return OpResult.BadRequest;
+        if (!IsParticipantSecret(secret)) return OpResult.ParticipantMismatch;
+        var room = _hub.Find(token);
+        if (room is null) return OpResult.NotFound;
+        var pid = req.ParticipantId!;
+        if (!AnalysisRoomHub.SecretMatches(room, pid, Hash(secret!))) return OpResult.ParticipantMismatch;
+        if (!AnalysisRoomHub.IsLeaderPresent(room, pid)) return OpResult.NotLeader;
+        if (req.Lines is null)
+        {
+            AnalysisRoomHub.StopLines(room);
+            return OpResult.Ok;
+        }
+        var clean = CleanLines(req.Lines);
+        if (clean is null) return OpResult.BadRequest;
+        return AnalysisRoomHub.ShareLines(room, pid, clean.Value.Path, clean.Value.Depth, clean.Value.Lines, Clock(), LinesEvery)
+            ? OpResult.Ok : OpResult.Throttled;
+    }
+
+    /// <summary>Geteilte Linien prüfen: Weg und Züge in UCI-Form, ≤ 5 Linien, je ≤ 24 Halbzüge, Bewertung cp ODER matt. <c>null</c> = ungültig.</summary>
+    internal static (List<string> Path, int Depth, List<SharedEngineLineDto> Lines)? CleanLines(SharedEngineLinesDto dto)
+    {
+        var path = dto.Path ?? [];
+        if (path.Count > RoomTree.MaxPly || path.Any(u => !RoomChess.IsUciShape(u))) return null;
+        if (dto.Depth is < 0 or > 200 || dto.Lines is null || dto.Lines.Count is 0 or > MaxSharedLines) return null;
+        var lines = new List<SharedEngineLineDto>();
+        foreach (var l in dto.Lines)
+        {
+            if (l is null || (l.Cp is null) == (l.Mate is null)) return null;
+            if (l.Cp is { } cp && Math.Abs(cp) > 100_000) return null;
+            if (l.Mate is { } m && Math.Abs(m) > 500) return null;
+            var pv = l.Pv ?? [];
+            if (pv.Count is 0 || pv.Any(u => !RoomChess.IsUciShape(u))) return null;
+            lines.Add(new SharedEngineLineDto
+            {
+                Cp = l.Cp, Mate = l.Mate, Pv = [.. pv.Take(MaxSharedPv).Select(u => u.ToLowerInvariant())],
+            });
+        }
+        return ([.. path.Select(u => u.ToLowerInvariant())], dto.Depth, lines);
     }
 
     /// <summary>
     /// Beitritt eines Stroms unter der Schleuse: aktueller Stand, Platz im Raum, die ersten Rahmen (nichts, Nachschub ab
     /// <paramref name="since"/> oder Vollstand) und „zuletzt aktiv“ höchstens stündlich. <c>null</c> = Raum weg oder voll.
     /// </summary>
-    public async Task<JoinResult> JoinAsync(string token, string participantId, string name, bool user, int? since, CancellationToken ct)
+    public async Task<JoinResult> JoinAsync(string token, string participantId, string name, bool user, int? since, CancellationToken ct,
+        string? proof = null)
     {
         var handle = _hub.Acquire(token);
         try
@@ -371,6 +505,18 @@ public sealed partial class AnalysisRoomService
                 }
                 // Feste Farbe je Teilnehmer: wer zum ersten Mal kommt, bekommt die nächste (steht im Vollstand und in „presence“).
                 var notes = RoomNotes.Parse(row.NotesJson);
+                // Phase 3: gehört die Kennung einem Teilnehmer-Token, braucht der Strom dessen Nachweis (sonst könnte jemand unter
+                // fremder Kennung in der Anwesenheitsliste auftauchen und deren Namen überschreiben).
+                if (notes.Secrets.TryGetValue(participantId, out var secretHash))
+                {
+                    if (proof is null || !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(proof),
+                            Encoding.ASCII.GetBytes(Proof(secretHash))))
+                    {
+                        handle.Dispose();
+                        return new JoinResult(JoinStatus.Forbidden, null, null);
+                    }
+                    AnalysisRoomHub.RememberSecret(handle.Room, participantId, secretHash);
+                }
                 var (color, newColor) = notes.ColorOf(participantId);
                 if (newColor) row.NotesJson = notes.Serialize();
                 if (Clock() - row.LastActivityAt > TouchEvery) row.LastActivityAt = Clock();
@@ -379,6 +525,8 @@ public sealed partial class AnalysisRoomService
                 var replay = since is { } s ? AnalysisRoomHub.Replay(handle.Room, s, row.Version) : null;
                 if (replay is not null) first.AddRange(replay);
                 else first.Add(AnalysisRoomHub.Frame("snapshot", SnapshotData(row), row.Version));
+                // Teilt der Leiter gerade seine Engine, sieht ein Neuer das sofort (nicht erst beim nächsten Update).
+                if (AnalysisRoomHub.CurrentLinesFrame(handle.Room) is { } lines) first.Add(lines);
                 var sub = AnalysisRoomHub.Subscribe(handle.Room, first);
                 AnalysisRoomHub.Join(handle.Room, participantId, name, user, row.LeaderId, color);
                 return new JoinResult(JoinStatus.Ok, handle, sub);
@@ -391,7 +539,7 @@ public sealed partial class AnalysisRoomService
         }
     }
 
-    public enum JoinStatus { Ok, NotFound, Full }
+    public enum JoinStatus { Ok, NotFound, Full, Forbidden }
 
     /// <summary>Ergebnis eines Beitritts; der Aufrufer gibt <see cref="Handle"/> beim Gehen frei (nach <see cref="Leave"/>).</summary>
     public sealed record JoinResult(JoinStatus Status, AnalysisRoomHub.Handle? Handle, AnalysisRoomHub.Subscriber? Subscriber);

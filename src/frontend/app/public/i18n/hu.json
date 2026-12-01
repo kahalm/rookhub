@@ -56,7 +56,9 @@
     "room_bad_request": "Érvénytelen kérés.",
     "room_comment_too_long": "A megjegyzés túl hosszú (legfeljebb 500 karakter).",
     "room_comment_not_found": "Ezt a megjegyzést épp most törölték.",
-    "room_not_author": "Ezt a megjegyzést csak a szerzője és a vezető módosíthatja."
+    "room_not_author": "Ezt a megjegyzést csak a szerzője és a vezető módosíthatja.",
+    "room_participant_mismatch": "Ez a résztvevő-azonosító egy másik böngészőhöz tartozik — töltsd újra az oldalt.",
+    "room_lines_throttled": "Túl gyakran küldöd a motor változatait."
   },
   "common": {
     "optional": "Nem kötelező",
@@ -7649,6 +7651,23 @@
       "clearMine": "Saját nyilaim törlése itt",
       "clearAll": "Minden nyíl törlése itt",
       "drawHint": "Jobb egérgombbal húzz a táblán: nyilak és körök a saját színedben — mindenki látja, aki ebben az állásban van."
+    },
+    "creating": "A szoba létrehozása …",
+    "engine": {
+      "level": "Motor a többieknek",
+      "free": "Szabad",
+      "eval": "Csak értékelés",
+      "off": "Ki",
+      "levelHint": "Edzéshez: előbb gondolkodj magad. A „Ki” a vezetőn kívül mindenkinél elrejti a motor kártyát, a nyilakat, a változatokat és az „Értékelés mutatása” gombot; a „Csak értékelés” még engedi az „Értékelés mutatása” gombot. Megjelenítési szabály, nem véd a csalás ellen.",
+      "lockedOff": "A vezető kikapcsolta a motort ebben a szobában — előbb gondolkodj magad.",
+      "lockedEval": "A vezető ebben a szobában csak az „Értékelés mutatása” gombot engedi.",
+      "share": "Mutasd a motoromat",
+      "shareHint": "Mindenki látja a változataidat (legfeljebb másodpercenként, csak ugyanahhoz az álláshoz) — hasznos e-olvasókon és lassú telefonokon.",
+      "shareNeedsEngine": "Előbb kapcsold be a motorodat.",
+      "sharedTitle": "{{name}} motorja",
+      "sharedHint": "A vezető eszközén számolva — a saját motorod kikapcsolva maradhat.",
+      "sharedElsewhere": "A vezető egy másik álláshoz oszt meg motorváltozatokat.",
+      "leadLocked": "Amíg a motor zárolva van, csak a szoba tulajdonosa veheti át a vezetést — vagy bárki, ha a vezető kilépett."
     }
   }
 }

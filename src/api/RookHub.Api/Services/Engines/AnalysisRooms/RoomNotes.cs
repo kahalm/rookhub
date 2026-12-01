@@ -60,6 +60,9 @@ public sealed partial class RoomNotes
     public List<RoomComment> Comments { get; set; } = [];
     public List<RoomShapeSet> Shapes { get; set; } = [];
     public Dictionary<string, int> Colors { get; set; } = new(StringComparer.Ordinal);
+    /// <summary>Phase 3 (1.085.0): SHA-256 (hex) des geheimen Teilnehmer-Tokens je öffentlicher Kennung — wer eine Kennung zuerst
+    /// mit einem Token benutzt, dem gehört sie in diesem Raum (nie nach außen, nicht im Vollstand).</summary>
+    public Dictionary<string, string> Secrets { get; set; } = new(StringComparer.Ordinal);
 
     [GeneratedRegex(@"\A[a-h][1-8]\z", RegexOptions.CultureInvariant)]
     private static partial Regex SquareRegex();
@@ -71,6 +74,7 @@ public sealed partial class RoomNotes
         {
             var notes = JsonSerializer.Deserialize<RoomNotes>(json, Json) ?? new RoomNotes();
             notes.Colors = new Dictionary<string, int>(notes.Colors ?? [], StringComparer.Ordinal);
+            notes.Secrets = new Dictionary<string, string>(notes.Secrets ?? [], StringComparer.Ordinal);
             notes.Comments ??= [];
             notes.Shapes ??= [];
             return notes;
@@ -92,6 +96,24 @@ public sealed partial class RoomNotes
         for (var i = 1; i < Palette; i++) if (used[i] < used[color]) color = i;
         Colors[pid] = color;
         return (color, true);
+    }
+
+    public enum ClaimResult { Ok, Claimed, Mismatch, Missing, Full }
+
+    /// <summary>
+    /// Teilnehmer-Token prüfen (Phase 3): gehört die Kennung schon einem Token, muss es dasselbe sein; sonst bekommt sie dieses
+    /// (<c>Claimed</c> = neu, speichern). Ohne gültiges Token <c>Missing</c> — die öffentliche Kennung allein reicht nicht mehr.
+    /// </summary>
+    public ClaimResult Claim(string pid, string? secret)
+    {
+        if (!AnalysisRoomService.IsParticipantSecret(secret)) return ClaimResult.Missing;
+        var hash = AnalysisRoomService.Hash(secret!);
+        if (Secrets.TryGetValue(pid, out var known))
+            return CryptographicOperations.FixedTimeEquals(System.Text.Encoding.ASCII.GetBytes(known), System.Text.Encoding.ASCII.GetBytes(hash))
+                ? ClaimResult.Ok : ClaimResult.Mismatch;
+        if (Secrets.Count >= MaxColors) return ClaimResult.Full;
+        Secrets[pid] = hash;
+        return ClaimResult.Claimed;
     }
 
     /// <summary>Kommentartext säubern: Zeilenumbrüche/Tabs zu Leerzeichen, andere Steuerzeichen weg, getrimmt. Leer = null.</summary>

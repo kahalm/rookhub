@@ -81,6 +81,10 @@ ansehen und daneben die WM-Partie live“.
   Knopf). Das Analysebrett holt das PGN über `GamesService.livePgn` und lädt es wie `?pgn=` (alle Züge nachspielbar, Kopfzeilen,
   Uhren) — auch ohne Anmeldung (Menüeintrag `analysis` = `All`). Kein PGN in der Adresse: mit Uhren wären es schnell > 8 KB. Ziel-Fenster (1.036.0, `analysisLinkTarget`): in der installierten App (PWA `display-mode: standalone`, Android-TWA mit Referrer `android-app://`) `_self`, sonst `_blank`.
   Der Hub hält dafür je Partie das zuletzt übertragene Roh-PGN (`Feed._pgn`, `BroadcastLiveHub.PeekPgn`).
+- **Gemeinsam analysieren** (1.085.0): im Kopf der Vollbild-Ansicht ein Symbolknopf `groups` → RookHubs
+  `/analysis/room/new?live=roundId.gameId&ply=<gezeigter Halbzug>` (gleiches Ziel-Fenster wie „Analysieren“): dort entsteht ein
+  Analyseraum mit der Partie bis zu diesem Zug (Hauptlinie) und öffnet mit dem Teilen-Dialog. Nur im Vollbild — der Kopf der
+  kleinen Karte ist mit drei Knöpfen voll. Der Raum entsteht auf RookHubs Domain, nicht hier (`analyseraeume.md`, „Einstiege“).
 - **Elo-Schnitt** (1.025.0): `LiveMatchSlot.homeElo/awayElo` + `…EloBoards` — Elo der Spieler an den Brettern der Begegnung, aus dem
   Strom, sonst aus der Startliste; ohne Elo zählt nicht. Im Kopf der Begegnung „Ø 2315“ unter dem Namen, Tooltip „Schnitt über n Bretter“.
 

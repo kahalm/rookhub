@@ -61,6 +61,12 @@ public sealed class AnalysisRoomHub
         public Dictionary<string, string> Fens { get; } = new(StringComparer.Ordinal);
         /// <summary>Leiter laut letztem bekannten Stand (für die Teilnehmerliste).</summary>
         internal string? Leader;
+        /// <summary>Hash des Teilnehmer-Tokens je Kennung, soweit bekannt (Phase 3: cursor/lines ohne Datenbank prüfen).</summary>
+        internal readonly Dictionary<string, string> Secrets = new(StringComparer.Ordinal);
+        /// <summary>Gerade geteilte Engine-Ausgabe (Rahmen <c>lines</c>), wer sie teilt und wann zuletzt.</summary>
+        internal string? LinesFrame;
+        internal string? LinesBy;
+        internal DateTime LinesAt;
     }
 
     /// <summary>Platz im Raum belegen (anlegen, falls nötig); Dispose gibt ihn frei.</summary>
@@ -82,6 +88,9 @@ public sealed class AnalysisRoomHub
             _rooms.Remove(token);
         }
     }
+
+    /// <summary>Raum, falls gerade im Speicher (geteilte Linien: wer teilt, ist im Strom — der Raum lebt also).</summary>
+    public Room? Find(string token) => Peek(token);
 
     /// <summary>Raum, falls gerade im Speicher (für die Stelle eines Teilnehmers — dafür lohnt kein Anlegen).</summary>
     private Room? Peek(string token)
@@ -204,12 +213,92 @@ public sealed class AnalysisRoomHub
 
     public static void Leave(Room room, string id)
     {
+        bool gone;
         lock (room.People)
         {
             if (!room.People.TryGetValue(id, out var p)) return;
-            if (--p.Connections <= 0) room.People.Remove(id);
+            gone = --p.Connections <= 0;
+            if (gone) room.People.Remove(id);
         }
+        // Wer seine Engine teilt und geht, teilt nicht mehr (sonst stünden alte Linien bei allen).
+        if (gone && LinesOwner(room) == id) StopLines(room);
         Broadcast(room, PresenceFrame(room));
+    }
+
+    /// <summary>Gerade im Raum (mindestens ein Strom)?</summary>
+    public static bool IsPresent(Room room, string id)
+    {
+        lock (room.People) return room.People.ContainsKey(id);
+    }
+
+    /// <summary>Ist <paramref name="id"/> Leiter UND gerade im Raum?</summary>
+    public static bool IsLeaderPresent(Room room, string id)
+    {
+        lock (room.People) return room.Leader == id && room.People.ContainsKey(id);
+    }
+
+    // ── Teilnehmer-Token (Phase 3) ──────────────────────────────────────────────────────────────────────────────────
+
+    public static void RememberSecret(Room room, string id, string hash)
+    {
+        lock (room.Secrets) room.Secrets[id] = hash;
+    }
+
+    /// <summary>Passt das Token (als Hash) zur Kennung? Unbekannte Kennung = nein (wer meldet, hat sich vorher angemeldet).</summary>
+    public static bool SecretMatches(Room room, string id, string hash)
+    {
+        string? known;
+        lock (room.Secrets) known = room.Secrets.GetValueOrDefault(id);
+        return known is not null && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            Encoding.ASCII.GetBytes(known), Encoding.ASCII.GetBytes(hash));
+    }
+
+    // ── Geteilte Engine-Linien (Phase 3, nur im Speicher) ──────────────────────────────────────────────────────────
+
+    private static string? LinesOwner(Room room)
+    {
+        lock (room.Secrets) return room.LinesBy;
+    }
+
+    /// <summary>
+    /// Engine-Ausgabe des Leiters an alle (Rahmen <c>lines</c> ohne Id/Version — geht nicht in den Ring). Gedrosselt: kam die
+    /// letzte vor weniger als <paramref name="every"/>, wird diese verworfen (<c>false</c>). Ein Neuer bekommt die zuletzt
+    /// geteilte beim Beitritt (<see cref="CurrentLinesFrame"/>).
+    /// </summary>
+    public static bool ShareLines(Room room, string by, IReadOnlyList<string> path, int depth, IReadOnlyList<SharedEngineLineDto> lines,
+        DateTime now, TimeSpan every)
+    {
+        string frame;
+        lock (room.Secrets)
+        {
+            if (room.LinesBy == by && now - room.LinesAt < every) return false;
+            frame = Frame("lines", new { by, name = NameOf(room, by), path, depth, lines });
+            room.LinesFrame = frame;
+            room.LinesBy = by;
+            room.LinesAt = now;
+        }
+        Broadcast(room, frame);
+        return true;
+    }
+
+    /// <summary>Teilen beenden (Leiter hört auf, Leitung wechselt, Engine-Stufe ändert sich, Leiter geht): alle nehmen die Karte weg.</summary>
+    public static void StopLines(Room room)
+    {
+        string? by;
+        lock (room.Secrets)
+        {
+            if (room.LinesFrame is null) return;
+            by = room.LinesBy;
+            room.LinesFrame = null;
+            room.LinesBy = null;
+            room.LinesAt = default;
+        }
+        Broadcast(room, Frame("lines", new { by, stopped = true }));
+    }
+
+    public static string? CurrentLinesFrame(Room room)
+    {
+        lock (room.Secrets) return room.LinesFrame;
     }
 
     /// <summary>Name eines anwesenden Teilnehmers (für „X hat gezogen“).</summary>
@@ -225,10 +314,10 @@ public sealed class AnalysisRoomHub
     }
 
     /// <summary>Stelle eines Teilnehmers (freier Modus) — nur, wenn er gerade da ist; geht als <c>cursor</c> an alle.</summary>
-    public bool SetCursor(string token, string id, IReadOnlyList<string> path)
+    public bool SetCursor(string token, string id, string secretHash, IReadOnlyList<string> path)
     {
         var room = Peek(token);
-        if (room is null) return false;
+        if (room is null || !SecretMatches(room, id, secretHash)) return false;
         lock (room.People)
         {
             if (!room.People.TryGetValue(id, out var p)) return false;

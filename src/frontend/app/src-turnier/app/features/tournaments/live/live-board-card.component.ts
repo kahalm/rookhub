@@ -56,6 +56,15 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
             <mat-icon>biotech</mat-icon>
           </a>
         }
+        @if (fs() && roomUrl(); as url) {
+          <!-- Gemeinsam analysieren (1.085.0): legt in RookHub einen Raum mit der Partie bis zum gezeigten Zug an und zeigt dort
+               den Teilen-Dialog. Nur im Vollbild — der Kopf der kleinen Karte hat keinen Platz für einen vierten Knopf; dort
+               führt das Analysebrett (Mikroskop) mit seinem eigenen „Gemeinsam analysieren“ dahin. -->
+          <a mat-icon-button class="lb-icon lb-room" [href]="url" [target]="linkTarget" rel="noopener"
+             [attr.aria-label]="'analysisRoom.start' | translate" [title]="'analysisRoom.start' | translate">
+            <mat-icon>groups</mat-icon>
+          </a>
+        }
         @if (removable()) {
           <!-- Hinzugefügtes Brett wieder herausnehmen (1.025.0) -->
           <button mat-icon-button type="button" class="lb-icon lb-remove" (click)="remove.emit()"
@@ -250,6 +259,19 @@ export class LiveBoardCardComponent {
   readonly roundId = input<string | null>(null);
   /** Analyse-Link: in der installierten App im selben Fenster, sonst neuer Tab. */
   readonly linkTarget = analysisLinkTarget();
+
+  /**
+   * „Gemeinsam analysieren“ (1.085.0): RookHubs `/analysis/room/new` mit derselben Partie (`live=`) bis zum Zug, den das
+   * Vollbild gerade zeigt (`ply`; eigene Züge im Vollbild zählen nicht). Der Raum entsteht auf RookHubs Domain — nur dort
+   * gehören Teilnehmer-Kennung und Schlüssel dem, der ihn anlegt. `null` = kein Analyse-Link (kein Knopf).
+   */
+  roomUrl(): string | null {
+    const url = this.analysisUrl();
+    if (!url || !url.includes('/analysis?')) return null;
+    const st = this.study();
+    const ply = st ? st.index() + 1 : this.game().plies;
+    return url.replace('/analysis?', '/analysis/room/new?') + (ply >= 0 ? `&ply=${ply}` : '');
+  }
 
   private readonly service = inject(LiveBoardsService);
   /** Vollbild-Ansicht offen (1.036.0). */

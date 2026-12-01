@@ -54,7 +54,7 @@ public class AnalysisRoomNotesTests : IDisposable
     {
         req.ParticipantId = pid;
         req.Name ??= pid == A ? "Anna" : pid == B ? "Ben" : "Cleo";
-        return Service().ApplyAsync(token, req, userId, key, default);
+        return Service().ApplyAsync(token, req, userId, key, default, AnalysisRoomServiceTests.Sec(pid));
     }
 
     private async Task<RoomNotesDto> NotesAsync(string token) => AnalysisRoomService.ToDto((await Service().GetAsync(token, default))!, true, false).Notes!;
@@ -279,6 +279,7 @@ public class AnalysisRoomNotesTests : IDisposable
         var (token, key) = await CreateAsync();
         var ctx = new DefaultHttpContext();
         ctx.Request.Headers[AnalysisRoomsController.KeyHeader] = key;
+        ctx.Request.Headers[AnalysisRoomsController.ParticipantHeader] = "controllergeheim-000001";
         var ctl = new AnalysisRoomsController(Service()) { ControllerContext = new ControllerContext { HttpContext = ctx } };
         var tooLong = Assert.IsType<BadRequestObjectResult>(await ctl.Op(token,
             new AnalysisRoomOpRequest { Op = "comment", Path = [], Text = new string('x', 600), ParticipantId = A }));

@@ -27,6 +27,10 @@ public class AnalysisTreeDto
 {
     /// <summary>Ausgangsstellung mit Stern markiert.</summary>
     public bool? S { get; set; }
+    /// <summary>Kommentar zur AUSGANGSSTELLUNG (1.085.0; vorher ging er beim Speichern eines Analyseraums verloren) — wie
+    /// <see cref="AnalysisTreeNodeDto.C"/>, darf <c>[%cal]</c>/<c>[%csl]</c> tragen.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? C { get; set; }
     public List<AnalysisTreeNodeDto>? N { get; set; }
 }
 

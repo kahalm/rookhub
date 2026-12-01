@@ -45,6 +45,28 @@ describe('LiveBoardCardComponent', () => {
     expect(a.target).toBe('_blank');
     expect(a.getAttribute('aria-label')).toBe('tournaments.live.openAnalysis');
   });
+  it('Gemeinsam analysieren (1.085.0): Raum-Link auf RookHub mit Partie und Zug, nur im Vollbild', async () => {
+    await TestBed.configureTestingModule({
+      imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(LiveBoardCardComponent);
+    fixture.componentRef.setInput('game', { ...GAME, plies: 23 });
+    fixture.componentRef.setInput('board', 1);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(fixture.componentInstance.roomUrl()).toBeNull();
+    fixture.componentRef.setInput('analysisUrl', 'https://rookhub.example/analysis?live=AbCdEfGh.XyZ12345');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.roomUrl()).toBe('https://rookhub.example/analysis/room/new?live=AbCdEfGh.XyZ12345&ply=23');
+    expect(el.querySelector('.lb-room')).toBeNull();   // kleine Karte: kein Platz für einen vierten Knopf
+    fixture.componentInstance.fs.set(true);
+    fixture.detectChanges();
+    const a = el.querySelector('a.lb-room') as HTMLAnchorElement;
+    expect(a.href).toBe('https://rookhub.example/analysis/room/new?live=AbCdEfGh.XyZ12345&ply=23');
+    expect(a.getAttribute('aria-label')).toBe('analysisRoom.start');
+    TestBed.inject(HttpTestingController).match(() => true);
+  });
+
   it('hält nach einem Zug den letzten Balkenwert, bis die neue Stellung bewertet ist; neue Partie beginnt leer', async () => {
     await TestBed.configureTestingModule({
       imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],

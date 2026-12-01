@@ -168,7 +168,9 @@
     "room_bad_request": "Neispravan zahtjev.",
     "room_comment_too_long": "Komentar je predug (najviše 500 znakova).",
     "room_comment_not_found": "Taj je komentar upravo izbrisan.",
-    "room_not_author": "Ovaj komentar smiju mijenjati samo autor i voditelj."
+    "room_not_author": "Ovaj komentar smiju mijenjati samo autor i voditelj.",
+    "room_participant_mismatch": "Ova oznaka sudionika pripada drugom pregledniku — ponovno učitaj stranicu.",
+    "room_lines_throttled": "Linije enginea šalju se prečesto."
   },
   "common": {
     "optional": "Neobavezno",
@@ -7649,6 +7651,23 @@
       "clearMine": "Izbriši moje strelice ovdje",
       "clearAll": "Izbriši sve strelice ovdje",
       "drawHint": "Desnom tipkom miša povuci po ploči: strelice i krugovi u tvojoj boji — svi na ovoj poziciji ih vide."
+    },
+    "creating": "Soba se stvara …",
+    "engine": {
+      "level": "Engine za ostale",
+      "free": "Slobodno",
+      "eval": "Samo ocjena",
+      "off": "Isključeno",
+      "levelHint": "Za trening: prvo sam razmisli. „Isključeno” skriva karticu enginea, strelice, linije i „Prikaži ocjenu” svima osim voditelju; „Samo ocjena” još dopušta „Prikaži ocjenu”. Pravilo prikaza, ne zaštita od varanja.",
+      "lockedOff": "Voditelj je isključio engine za ovu sobu — prvo sam razmisli.",
+      "lockedEval": "Voditelj u ovoj sobi dopušta samo „Prikaži ocjenu”.",
+      "share": "Prikaži moj engine",
+      "shareHint": "Svi vide tvoje linije (najviše jednom u sekundi, samo za istu poziciju) — korisno za e-čitače i spore mobitele.",
+      "shareNeedsEngine": "Najprije uključi svoj engine.",
+      "sharedTitle": "Engine korisnika {{name}}",
+      "sharedHint": "Izračunato na voditeljevu uređaju — tvoj engine može ostati isključen.",
+      "sharedElsewhere": "Voditelj dijeli linije enginea za drugu poziciju.",
+      "leadLocked": "Dok je engine zaključan, vođenje može preuzeti samo vlasnik sobe — ili bilo tko kad voditelj ode."
     }
   }
 }

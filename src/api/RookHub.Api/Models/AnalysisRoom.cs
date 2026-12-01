@@ -26,6 +26,9 @@ public class AnalysisRoom
     public int Version { get; set; }
     /// <summary>„free“ (jeder bewegt sich selbst, wer will folgt dem Leiter) oder „shared“ (gemeinsames Brett).</summary>
     public string Mode { get; set; } = "free";
+    /// <summary>Engine-Stufe für Nicht-Leiter (Phase 3, 1.085.0): „free“, „eval“ (nur „Bewertung zeigen“) oder „off“. Eine
+    /// Anzeigeregel für Training („erst selbst denken“), kein Schutz gegen Schummeln.</summary>
+    public string EngineMode { get; set; } = "free";
     /// <summary>Teilnehmer-Kennung des Leiters (vom Browser erzeugt); <c>null</c> = keiner.</summary>
     public string? LeaderId { get; set; }
     /// <summary>Gemeinsame Stellung des Raums als UCI-Weg, durch Leerzeichen getrennt („“ = Ausgangsstellung): im freien

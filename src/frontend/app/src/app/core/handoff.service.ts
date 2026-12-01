@@ -119,10 +119,11 @@ export class HandoffService {
   get accountHomeUrl(): string | null { return accountHomeUrl(); }
 
   /** Springt von KidHub, LeagueHub, ClubHub oder der Turnierseite nach RookHub (Einmal-Code wie oben) — z. B. zur
-   *  Karte „Konto loeschen", die es nur dort gibt (Codereview UX-023). */
-  async jumpToAccountHome(path = ''): Promise<void> {
+   *  Karte „Konto loeschen", die es nur dort gibt (Codereview UX-023), oder in einem neuen Tab zum Analyseraum (ClubHub,
+   *  1.085.0: die Anwesenheitsliste bleibt offen). */
+  async jumpToAccountHome(path = '', newTab = false): Promise<void> {
     const base = this.accountHomeUrl;
-    if (base) await this.jumpTo(base, path);
+    if (base) await this.jumpTo(base, path, newTab);
   }
 
   private async jumpTo(base: string, path: string, newTab = false): Promise<void> {

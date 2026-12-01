@@ -3,7 +3,10 @@ import { test, expect, Page, Locator } from '@playwright/test';
 /**
  * „Gemeinsam analysieren“: zwei Browser — A legt auf dem Analysebrett einen Raum an, B tritt über den Link als Gast bei,
  * A zieht, B sieht den Zug (Server-Sent Events, kein Neuladen). Phase 2 (1.084.0): B sieht A's Pfeil (in A's Farbe) und
- * Kommentar, A sieht die Marke von B im Zugbaum und springt per Klick dorthin.
+ * Kommentar, A sieht die Marke von B im Zugbaum und springt per Klick dorthin. Phase 3 (1.085.0): A sperrt die Engine — B hat
+ * keine Engine-Karte und kein „Bewertung zeigen“ mehr; A teilt die eigene Engine — B sieht „Engine von Anna“ mit Linien.
+ * Einstieg ohne Analysebrett (`/analysis/room/new`, so kommen Live-Bretter und ClubHub herein): Raum + Teilen-Dialog. Der
+ * Live-Einstieg selbst braucht eine laufende Lichess-Übertragung — die gibt es im isolierten Stack nicht (Specs + Unit-Tests).
  */
 
 /** Ein Feld des Bretts (weiß unten) anklicken. */
@@ -90,8 +93,45 @@ test('A legt einen Raum an, B tritt als Gast bei, A zieht, B sieht den Zug', asy
     await expect(markB).toBeVisible({ timeout: 10_000 });
     await markB.click();
     await expect(a.getByRole('button', { name: 'Previous move' })).toBeDisabled({ timeout: 5_000 });
+
+    // ── Phase 3 ──
+    // A (Leiterin) stellt die Engine für die anderen aus: B hat weder Engine-Karte noch „Bewertung zeigen“, A behält ihre.
+    await expect(b.locator('app-analysis-engine-card')).toBeVisible();
+    await a.locator('app-room-engine-card mat-button-toggle').filter({ hasText: 'Off' }).locator('button').click();
+    await expect(b.locator('app-room-engine-card .locked')).toBeVisible({ timeout: 10_000 });
+    await expect(b.locator('app-analysis-engine-card')).toHaveCount(0);
+    await expect(b.locator('app-eval-peek')).toHaveCount(0);
+    await expect(a.locator('app-analysis-engine-card')).toBeVisible();
+
+    // A geht zurück auf 1.e4 und teilt ihre Engine; B folgt A und sieht „Engine of Anna“ mit Linien zu derselben Stellung.
+    await a.getByRole('button', { name: 'Next move' }).click();
+    const engineA = a.locator('app-analysis-engine-card mat-slide-toggle button[role="switch"]');
+    if ((await engineA.getAttribute('aria-checked')) !== 'true') await engineA.click();
+    await a.getByRole('switch', { name: 'Show my engine' }).click();
+    await b.locator('mat-button-toggle').filter({ hasText: 'Follow' }).locator('button').click();
+    const shared = b.locator('app-room-engine-card');
+    await expect(shared).toContainText('Engine of Anna', { timeout: 30_000 });
+    await expect(shared.locator('.line-row').first()).toBeVisible();
+    await expect(b.locator('app-analysis-engine-card')).toHaveCount(0);   // die Sperre gilt weiter für B's eigene Engine
   } finally {
     await ctxA.close();
     await ctxB.close();
+  }
+});
+
+test('Raum ohne Analysebrett anlegen (/analysis/room/new, Einstieg aus Live-Brettern und ClubHub): Raum mit Teilen-Dialog', async ({ browser }) => {
+  const ctx = await browser.newContext({ locale: 'en-GB' });
+  const page = await ctx.newPage();
+  try {
+    await page.goto('/analysis/room/new');
+    await expect(page).toHaveURL(/\/analysis\/room\/[A-Za-z0-9]{10}$/, { timeout: 15_000 });
+    const link = await page.locator('app-room-share-dialog input.link-input').inputValue({ timeout: 15_000 });
+    expect(link).toMatch(/\/analysis\/room\/[A-Za-z0-9]{10}#key=[A-Za-z0-9]{24}$/);
+    await expect(page.locator('app-room-share-dialog app-qr-code')).toBeVisible();
+    // Zurück legt keinen zweiten Raum an: die Anlege-Adresse ist ersetzt.
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('app-analysis-board')).toBeVisible();
+  } finally {
+    await ctx.close();
   }
 });

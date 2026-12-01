@@ -22,6 +22,7 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
 
     private const string A = "itAnnaAAAA01";
     private const string B = "itBenBBBBB02";
+    private static string Sec(string pid) => pid + "-geheim-0000";
 
     private async Task<(string Token, string Key)> CreateAsync(HttpClient c)
     {
@@ -36,6 +37,9 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
     {
         var req = new HttpRequestMessage(HttpMethod.Post, $"/api/analysis-rooms/{token}/ops") { Content = JsonContent.Create(body) };
         if (key is not null) req.Headers.Add("X-Analysis-Room-Key", key);
+        // Phase 3: geheimes Teilnehmer-Token je Kennung (hier aus der Kennung abgeleitet).
+        var pid = System.Text.Json.JsonSerializer.SerializeToNode(body)?["participantId"]?.GetValue<string>();
+        if (pid is not null) req.Headers.Add("X-Analysis-Room-Participant", Sec(pid));
         return await c.SendAsync(req);
     }
 
@@ -138,6 +142,64 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
         Assert.Equal(1, room["notes"]!["colors"]![B]!.GetValue<int>());
         await using var db = fixture.Schema.NewContext();
         Assert.Contains("Zentrum!", (await db.AnalysisRooms.SingleAsync(r => r.Token == token)).NotesJson);
+    }
+
+    [MySqlFact]
+    public async Task Phase3_EngineLock_SharedLines_ParticipantToken_ThroughThePipeline()
+    {
+        var anna = fixture.Factory.CreateClient();
+        var ben = fixture.Factory.CreateClient();
+        var res = await anna.PostAsJsonAsync("/api/analysis-rooms", new { participantId = A, participantSecret = Sec(A), name = "Anna",
+            tree = new { c = "Start [%csl Gd4]", n = new object[] { new { p = -1, u = "e2e4" } } }, current = new[] { "e2e4" } });
+        var created = (await res.Content.ReadFromJsonAsync<JsonObject>())!;
+        var (token, key) = (created["token"]!.GetValue<string>(), created["editKey"]!.GetValue<string>());
+        Assert.Equal("Start [%csl Gd4]", created["notes"]!["comments"]![0]!["text"]!.GetValue<string>());
+
+        async Task<string> ProofAsync(HttpClient c, string pid)
+        {
+            var r = await OpAsync(c, token, null, new { op = "join", participantId = pid });
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            return (await r.Content.ReadFromJsonAsync<JsonObject>())!["proof"]!.GetValue<string>();
+        }
+        async Task<HttpResponseMessage> StreamAsync(HttpClient c, string pid, string? proof) =>
+            await c.SendAsync(new HttpRequestMessage(HttpMethod.Get,
+                $"/api/analysis-rooms/{token}/stream?pid={pid}&name=X{(proof is null ? "" : "&proof=" + proof)}"), HttpCompletionOption.ResponseHeadersRead);
+
+        // Ben unter Annas Kennung: ohne ihren Nachweis kein Strom, ohne ihr Token keine Operation.
+        using (var fake = await StreamAsync(ben, A, null)) Assert.Equal(HttpStatusCode.Forbidden, fake.StatusCode);
+        var forged = new HttpRequestMessage(HttpMethod.Post, $"/api/analysis-rooms/{token}/ops")
+            { Content = JsonContent.Create(new { op = "addMove", path = new[] { "e2e4" }, uci = "e7e5", participantId = A }) };
+        forged.Headers.Add("X-Analysis-Room-Key", key);
+        forged.Headers.Add("X-Analysis-Room-Participant", Sec(B));
+        Assert.Equal(HttpStatusCode.Forbidden, (await ben.SendAsync(forged)).StatusCode);
+
+        using var annaStream = await StreamAsync(anna, A, await ProofAsync(anna, A));
+        Assert.Equal(HttpStatusCode.OK, annaStream.StatusCode);
+        using var benStream = await StreamAsync(ben, B, await ProofAsync(ben, B));
+        using var reader = new StreamReader(await benStream.Content.ReadAsStreamAsync());
+        Assert.Contains("\"engine\":\"free\"", await ReadUntilAsync(reader, s => s.Contains("event: presence")));
+
+        // Sperre: nur die Leiterin; jeder bekommt sie im Ereignis, nach Neuladen steht sie im Stand (Spalte EngineMode).
+        Assert.Equal(HttpStatusCode.Conflict, (await OpAsync(ben, token, key, new { op = "engine", engine = "off", participantId = B })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await OpAsync(anna, token, key, new { op = "engine", engine = "off", participantId = A })).StatusCode);
+        Assert.Contains("\"engine\":\"off\"", await ReadUntilAsync(reader, s => s.Contains("\"engine\":\"off\"")));
+        Assert.Equal("off", (await ben.GetFromJsonAsync<JsonObject>($"/api/analysis-rooms/{token}"))!["engine"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.Conflict, (await OpAsync(ben, token, key, new { op = "lead", participantId = B })).StatusCode);
+
+        // Anna teilt ihre Engine: Ben sieht die Linien im Strom; zu schnell nachgeschoben → 429; nichts davon in der Datenbank.
+        var lines = new { path = new[] { "e2e4" }, depth = 18, lines = new object[] { new { cp = -25, pv = new[] { "c7c5", "g1f3" } } } };
+        Assert.Equal(HttpStatusCode.NoContent, (await OpAsync(anna, token, key, new { op = "lines", participantId = A, lines })).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await OpAsync(anna, token, key, new { op = "lines", participantId = A, lines })).StatusCode);
+        var seen = await ReadUntilAsync(reader, s => s.Contains("c7c5"));
+        Assert.Contains("event: lines", seen);
+        Assert.Contains("\"depth\":18", seen);
+        Assert.Equal(HttpStatusCode.Conflict, (await OpAsync(ben, token, key, new { op = "lines", participantId = B, lines })).StatusCode);
+
+        await using var db = fixture.Schema.NewContext();
+        var row = await db.AnalysisRooms.SingleAsync(r => r.Token == token);
+        Assert.Equal("off", row.EngineMode);
+        Assert.DoesNotContain("c7c5", row.NotesJson);
+        Assert.DoesNotContain(Sec(A), row.NotesJson);
     }
 
     [MySqlFact]

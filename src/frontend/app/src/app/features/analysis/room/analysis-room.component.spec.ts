@@ -59,6 +59,17 @@ describe('AnalysisRoomComponent', () => {
     localStorage.removeItem(ROOM_NAME_KEY);
   });
 
+  /** Teilnehmer-Token anmelden (Phase 3): vor dem Strom geht `join` hinaus — mit Nachweis beantworten. */
+  function joinOk(): void {
+    http.match(r => r.url === `/api/analysis-rooms/${TOKEN}/ops` && r.body?.op === 'join').forEach(r => r.flush({ proof: 'P'.repeat(32) }));
+  }
+
+  /** Raum laden (GET) und den Beitritt bestätigen. */
+  function load(d: AnalysisRoomDto | object): void {
+    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(d);
+    joinOk();
+  }
+
   function op(v: number, over: Partial<RoomOpEvent>): RoomOpEvent {
     return { v, kind: 'addMove', path: [], uci: null, mode: 'free', leader: 'leaderLead01', pos: [], by: 'Anna', byId: 'leaderLead01',
       clientOpId: null, lastMoveBy: 'Anna', ...over };
@@ -74,7 +85,9 @@ describe('AnalysisRoomComponent', () => {
     expect(FakeEventSource.all.length).toBe(0);
     c.nameInput = 'Ben';
     c.submitName();
+    joinOk();
     const es = FakeEventSource.last();
+    expect(es.url).toContain('proof=' + 'P'.repeat(32));
     expect(es.url).toContain('name=Ben');
     es.emit('op', op(1, { path: [], uci: 'e2e4', pos: ['e2e4'] }), 1);
     fixture.detectChanges();
@@ -85,7 +98,7 @@ describe('AnalysisRoomComponent', () => {
 
   it('Folgen: das Brett springt auf die Stellung des Leiters', async () => {
     await setup({ guestName: 'Ben' });
-    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(dto({ canEdit: false }));
+    load(dto({ canEdit: false }));
     c.setFollow(true);
     FakeEventSource.last().emit('op', op(1, { uci: 'e2e4', pos: ['e2e4'] }), 1);
     expect(uciPath(c.current)).toEqual(['e2e4']);
@@ -94,7 +107,7 @@ describe('AnalysisRoomComponent', () => {
 
   it('Zuschauer: keine Zugziele, ein Zug geht nicht an den Server', async () => {
     await setup({ guestName: 'Ben' });
-    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(dto({ canEdit: false }));
+    load(dto({ canEdit: false }));
     expect(c.dests.size).toBe(0);
     c.onMove({ orig: 'e2', dest: 'e4' });
     http.expectNone(`/api/analysis-rooms/${TOKEN}/ops`);
@@ -104,7 +117,7 @@ describe('AnalysisRoomComponent', () => {
 
   it('Bearbeiter zieht: addMove mit Elternweg; die Antwort hebt die Version', async () => {
     await setup({ loggedIn: true, frag: `key=${KEY}` });
-    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(dto());
+    load(dto());
     c.onMove({ orig: 'e2', dest: 'e4' });
     const req = http.expectOne(`/api/analysis-rooms/${TOKEN}/ops`);
     expect(req.request.body).toEqual(jasmine.objectContaining({ op: 'addMove', path: [], uci: 'e2e4' }));
@@ -118,7 +131,7 @@ describe('AnalysisRoomComponent', () => {
   it('gemeinsames Brett: eigenes Blättern stellt nach kurzer Pause die gemeinsame Stellung um', fakeAsync(() => {
     void setup({ loggedIn: true, frag: `key=${KEY}` });
     flush();
-    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(dto({ mode: 'shared', tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+    load(dto({ mode: 'shared', tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
     expect(uciPath(c.current)).toEqual(['e2e4']);
     c.prev();
     expect(c.current).toBe(c.root);
@@ -150,7 +163,7 @@ describe('AnalysisRoomComponent', () => {
 
   it('Marken: die anderen stehen im Zugbaum (Leiter auf der Raumstellung), Klick springt dorthin; im gemeinsamen Brett keine', async () => {
     await setup({ guestName: 'Ben' });
-    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(dto({ tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }] }, pos: ['e2e4'] }));
+    load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }] }, pos: ['e2e4'] }));
     const es = FakeEventSource.last();
     es.emit('presence', { participants: [
       { id: 'leaderLead01', name: 'Anna', user: false, cursor: [], color: 0 },
@@ -173,7 +186,7 @@ describe('AnalysisRoomComponent', () => {
 
   it('Zeichnen: eigene Formen gehen als shapes-Operation an den Server, fremde stehen in ihrer Farbe auf dem Brett', async () => {
     await setup({ loggedIn: true, frag: `key=${KEY}` });
-    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(dto({ notes: {
+    load(dto({ notes: {
       comments: [], colors: { otherOther02: 4 },
       shapes: [{ path: [], by: 'otherOther02', color: 4, shapes: [{ o: 'd7', d: 'd5' }] }],
     } }));
@@ -190,7 +203,7 @@ describe('AnalysisRoomComponent', () => {
 
   it('Zuschauer zeichnet nicht: das Brett bekommt drawEnabled = false', async () => {
     await setup({ guestName: 'Ben' });
-    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(dto({ canEdit: false }));
+    load(dto({ canEdit: false }));
     fixture.detectChanges();
     c.onUserShapes([{ orig: 'e2', dest: 'e4', brush: 'green' }]);
     http.expectNone(`/api/analysis-rooms/${TOKEN}/ops`);
@@ -198,7 +211,7 @@ describe('AnalysisRoomComponent', () => {
 
   it('Kommentar, Symbol: Operationen mit dem Weg der Stellung auf dem Brett', async () => {
     await setup({ loggedIn: true, frag: `key=${KEY}` });
-    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+    load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
     expect(uciPath(c.current)).toEqual(['e2e4']);
     c.addComment('Zentrum');
     http.expectOne(r => r.body?.op === 'comment').flush(op(1, { kind: 'comment', path: ['e2e4'],
@@ -212,5 +225,112 @@ describe('AnalysisRoomComponent', () => {
     expect(c.current.glyph).toBe('!');
     c.deleteComment('c1');
     expect(http.expectOne(r => r.body?.op === 'deleteComment').request.body.commentId).toBe('c1');
+  });
+
+  // ── Phase 3 ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  it('Engine-Sperre „aus“: Nicht-Leiter ohne Engine-Karte, Balken und „Bewertung zeigen“, die Engine rechnet nicht', async () => {
+    const analyze = spyOn(engine, 'analyze').and.callThrough();
+    await setup({ guestName: 'Ben' });
+    load(dto({ engine: 'off' }));
+    c.onEngineToggle(true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(c.engineActive).toBeFalse();
+    expect(el.querySelector('app-analysis-engine-card')).toBeNull();
+    expect(el.querySelector('app-eval-peek')).toBeNull();
+    expect(el.querySelector('.eval-bar')).toBeNull();
+    expect(el.querySelector('app-room-engine-card .locked')).not.toBeNull();
+    expect(analyze).not.toHaveBeenCalled();
+    // Die Leitung stellt auf „nur Bewertung“: „Bewertung zeigen“ kommt zurück, die Engine-Karte nicht.
+    FakeEventSource.last().emit('op', op(1, { kind: 'engine', engine: 'eval' }), 1);
+    fixture.detectChanges();
+    expect(el.querySelector('app-eval-peek')).not.toBeNull();
+    expect(el.querySelector('app-analysis-engine-card')).toBeNull();
+    FakeEventSource.last().emit('op', op(2, { kind: 'engine', engine: 'free' }), 2);
+    fixture.detectChanges();
+    expect(el.querySelector('app-analysis-engine-card')).not.toBeNull();
+    expect(analyze).toHaveBeenCalled();
+  });
+
+  it('der Leiter behält seine Engine unter Sperre und stellt die Stufe um', async () => {
+    await setup({ guestName: 'Anna', frag: `key=${KEY}` });
+    load(dto({ engine: 'off' }));
+    c.state.leader = c.state.me;
+    c.onEngineToggle(true);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-analysis-engine-card')).not.toBeNull();
+    expect(c.engineActive).toBeTrue();
+    c.setEngineLevel('eval');
+    const req = http.expectOne(r => r.body?.op === 'engine');
+    expect(req.request.body.engine).toBe('eval');
+    req.flush(op(1, { kind: 'engine', engine: 'eval', leader: c.state.me }));
+    expect(c.state.engine).toBe('eval');
+  });
+
+  it('Meine Engine zeigen: gedrosselt (1/s), nur bei neuer Tiefe/neuem Bestzug, mit dem Weg der Stellung; aus = Ende', fakeAsync(() => {
+    void setup({ guestName: 'Anna', frag: `key=${KEY}` });
+    flush();
+    load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+    c.state.leader = c.state.me;
+    c.onEngineToggle(true);
+    const fen = c.current.fen;
+    const line = (depth: number, best: string) => ({ multipv: 1, depth, scoreType: 'cp' as const, score: 30, evalText: '+0.30', pvUci: [best, 'g1f3'] });
+    c.setSharing(true);
+    engine.analysis$.next({ fen, depth: 10, lines: [line(10, 'e7e5')] });
+    tick(0);
+    const first = http.expectOne(r => r.body?.op === 'lines');
+    expect(first.request.body.lines).toEqual({ path: ['e2e4'], depth: 10, lines: [{ cp: 30, pv: ['e7e5', 'g1f3'] }] });
+    first.flush(null);
+    engine.analysis$.next({ fen, depth: 11, lines: [line(11, 'e7e5')] });
+    engine.analysis$.next({ fen, depth: 12, lines: [line(12, 'c7c5')] });
+    tick(500);
+    http.expectNone(r => r.body?.op === 'lines');                 // noch keine Sekunde vorbei
+    tick(500);
+    const second = http.expectOne(r => r.body?.op === 'lines');
+    expect(second.request.body.lines.depth).toBe(12);             // nur der neueste Stand
+    second.flush(null);
+    engine.analysis$.next({ fen, depth: 12, lines: [line(12, 'c7c5')] });
+    tick(1500);
+    http.expectNone(r => r.body?.op === 'lines');                 // nichts Neues: nichts geschickt
+    c.setSharing(false);
+    const stop = http.expectOne(r => r.body?.op === 'lines');
+    expect(stop.request.body.lines).toBeUndefined();
+    stop.flush(null);
+    flush();
+  }));
+
+  it('Empfänger: „Engine von X“ nur zur selben Stellung, als Pfeil ohne eigene Engine; Ende nimmt die Karte weg', async () => {
+    await setup({ guestName: 'Ben' });
+    load(dto({ engine: 'off', tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: [] }));
+    const es = FakeEventSource.last();
+    es.emit('lines', { by: 'leaderLead01', name: 'Anna', path: ['e2e4'], depth: 20, lines: [{ cp: -25, pv: ['c7c5', 'g1f3'] }] });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(c.sharedHere).toBeNull();                               // Ben steht auf der Ausgangsstellung
+    expect(c.sharedElsewhere).toBeTrue();
+    c.goToNode(c.root.children[0]);
+    fixture.detectChanges();
+    expect(el.querySelector('app-room-engine-card .card-title')!.textContent).toContain('analysisRoom.engine.sharedTitle');
+    expect(el.querySelector('app-room-engine-card .line-eval')!.textContent!.trim()).toBe('-0.25');
+    expect(el.querySelector('app-room-engine-card .line-san')!.textContent).toContain('c5');
+    expect(c.shapes.some(x => x.orig === 'c7' && x.dest === 'c5')).toBeTrue();
+    es.emit('lines', { by: 'leaderLead01', stopped: true });
+    fixture.detectChanges();
+    expect(c.sharedHere).toBeNull();
+    expect(c.shapes.some(x => x.orig === 'c7')).toBeFalse();
+  });
+
+  it('Brett übernehmen ist unter Sperre gesperrt, solange die Leitung da ist', async () => {
+    await setup({ guestName: 'Ben', frag: `key=${KEY}` });
+    load(dto({ engine: 'off' }));
+    FakeEventSource.last().emit('presence', { participants: [{ id: 'leaderLead01', name: 'Anna', user: false, cursor: [] }], leader: 'leaderLead01' });
+    fixture.detectChanges();
+    const btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.lead-btn')!;
+    expect(btn.disabled).toBeTrue();
+    FakeEventSource.last().emit('presence', { participants: [], leader: 'leaderLead01' });
+    fixture.detectChanges();
+    expect(btn.disabled).toBeFalse();
   });
 });

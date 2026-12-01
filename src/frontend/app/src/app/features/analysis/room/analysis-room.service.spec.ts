@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { EVENT_SOURCE_FACTORY } from '../../../core/event-source';
 import { FakeEventSource } from '../../../testing/fake-event-source';
-import { AnalysisRoomService, ROOM_KEYS_KEY, ROOM_PID_KEY, ROOM_RETRY_MS } from './analysis-room.service';
+import { AnalysisRoomService, ROOM_KEYS_KEY, ROOM_PID_KEY, ROOM_RETRY_MS, ROOM_SECRET_KEY } from './analysis-room.service';
 import { RoomStreamEvent } from './analysis-room.models';
 
 describe('AnalysisRoomService', () => {
@@ -78,4 +78,60 @@ describe('AnalysisRoomService', () => {
     expect(got.at(-1)).toEqual({ type: 'state', state: 'reconnecting' });
     sub.unsubscribe();
   }));
+
+  // ── Phase 3 ───────────────────────────────────────────────────────────────────────────────────────────────────────
+
+  it('Teilnehmer-Token: je Gerät eines, geht als Header mit jeder Operation, nie in Adresse oder Rumpf', () => {
+    const secret = service.participantSecret();
+    expect(secret).toMatch(/^[A-Za-z0-9]{32}$/);
+    expect(service.participantSecret()).toBe(secret);
+    expect(localStorage.getItem(ROOM_SECRET_KEY)).toBe(secret);
+    service.op('AbCdEfGhIj', null, { op: 'cursor', path: [] }, null).subscribe();
+    const req = http.expectOne('/api/analysis-rooms/AbCdEfGhIj/ops');
+    expect(req.request.headers.get('X-Analysis-Room-Participant')).toBe(secret);
+    expect(JSON.stringify(req.request.body)).not.toContain(secret);
+    req.flush(null);
+    service.create('fen', {}, [], null).subscribe();
+    const c = http.expectOne('/api/analysis-rooms');
+    expect(c.request.body.participantSecret).toBe(secret);
+    c.flush({});
+  });
+
+  it('claim meldet das Token an und liefert den Nachweis; der Strom trägt ihn in der Adresse', () => {
+    let proof = '';
+    service.claim('AbCdEfGhIj').subscribe(p => proof = p);
+    const req = http.expectOne('/api/analysis-rooms/AbCdEfGhIj/ops');
+    expect(req.request.body).toEqual({ op: 'join', participantId: service.participantId() });
+    expect(req.request.headers.get('X-Analysis-Room-Participant')).toBe(service.participantSecret());
+    req.flush({ proof: 'p'.repeat(32) });
+    expect(proof).toBe('p'.repeat(32));
+    const sub = service.stream('AbCdEfGhIj', null, () => null, proof).subscribe();
+    expect(FakeEventSource.last().url).toContain(`proof=${'p'.repeat(32)}`);
+    sub.unsubscribe();
+  });
+
+  it('stream: geteilte Linien und ihr Ende', () => {
+    const got: RoomStreamEvent[] = [];
+    const sub = service.stream('AbCdEfGhIj', null, () => null).subscribe(e => got.push(e));
+    const es = FakeEventSource.last();
+    es.emit('lines', { by: 'x', name: 'Anna', path: ['e2e4'], depth: 18, lines: [{ cp: 20, pv: ['e7e5'] }] });
+    es.emit('lines', { by: 'x', stopped: true });
+    expect(got).toEqual([
+      { type: 'lines', lines: { by: 'x', name: 'Anna', path: ['e2e4'], depth: 18, lines: [{ cp: 20, pv: ['e7e5'] }] } },
+      { type: 'lines', lines: null },
+    ]);
+    sub.unsubscribe();
+  });
+
+  it('shareLines schickt die Ausgabe bzw. ohne Linien das Ende', () => {
+    service.shareLines('AbCdEfGhIj', 'k'.repeat(24), { path: ['e2e4'], depth: 12, lines: [{ cp: 5, pv: ['e7e5'] }] }).subscribe();
+    const a = http.expectOne('/api/analysis-rooms/AbCdEfGhIj/ops');
+    expect(a.request.body.op).toBe('lines');
+    expect(a.request.body.lines.depth).toBe(12);
+    a.flush(null);
+    service.shareLines('AbCdEfGhIj', null, null).subscribe();
+    const b = http.expectOne('/api/analysis-rooms/AbCdEfGhIj/ops');
+    expect(b.request.body.lines).toBeUndefined();
+    b.flush(null);
+  });
 });
