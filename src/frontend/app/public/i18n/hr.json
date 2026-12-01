@@ -165,7 +165,10 @@
     "room_too_large": "Stablo poteza je puno.",
     "room_too_many_streams": "Previše veza iz ove mreže.",
     "room_invalid_fen": "Ova se pozicija ne može podijeliti.",
-    "room_bad_request": "Neispravan zahtjev."
+    "room_bad_request": "Neispravan zahtjev.",
+    "room_comment_too_long": "Komentar je predug (najviše 500 znakova).",
+    "room_comment_not_found": "Taj je komentar upravo izbrisan.",
+    "room_not_author": "Ovaj komentar smiju mijenjati samo autor i voditelj."
   },
   "common": {
     "optional": "Neobavezno",
@@ -7633,6 +7636,19 @@
     "saveAsAnalysis": "Spremi kao analizu",
     "saved": "Spremljeno kao analiza",
     "openSaved": "Prikaži",
-    "savedTitle": "Zajednička analiza"
+    "savedTitle": "Zajednička analiza",
+    "notes": {
+      "title": "Bilješke",
+      "glyphs": "Simbol poteza",
+      "edited": "uređeno",
+      "edit": "Uredi komentar",
+      "delete": "Izbriši komentar",
+      "none": "Ovdje još nema komentara.",
+      "placeholder": "Komentar na ovu poziciju …",
+      "add": "Komentiraj",
+      "clearMine": "Izbriši moje strelice ovdje",
+      "clearAll": "Izbriši sve strelice ovdje",
+      "drawHint": "Desnom tipkom miša povuci po ploči: strelice i krugovi u tvojoj boji — svi na ovoj poziciji ih vide."
+    }
   }
 }

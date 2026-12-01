@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace RookHub.Api.DTOs.Engines;
 
 /// <summary>Raum anlegen (auch ohne Konto): Ausgangsstellung und Baum des Analysebretts, die Stelle, an der man stand, und
@@ -15,8 +17,11 @@ public class CreateAnalysisRoomRequest
 /// <summary>
 /// Eine Operation am Raum. <c>Op</c>: <c>addMove</c> (<c>Path</c> = Elternknoten, <c>Uci</c>), <c>remove</c>, <c>promote</c>,
 /// <c>mainline</c>, <c>goto</c> (je <c>Path</c> = Knoten), <c>mode</c> (<c>Mode</c> = free|shared), <c>lead</c> (Brett
-/// übernehmen), <c>cursor</c> (eigene Stelle im freien Modus, nur im Speicher). <c>ClientOpId</c> kommt im Ereignis zurück —
-/// daran erkennt der Browser seine eigene Bestätigung.
+/// übernehmen), <c>cursor</c> (eigene Stelle im freien Modus, nur im Speicher). Phase 2 (1.084.0): <c>glyph</c> (<c>Path</c>,
+/// <c>Glyph</c> — leer löscht), <c>comment</c> (<c>Path</c>, <c>Text</c>), <c>editComment</c> / <c>deleteComment</c>
+/// (<c>CommentId</c>, <c>Text</c>), <c>shapes</c> (<c>Path</c>, <c>Shapes</c> = die EIGENEN Formen an diesem Knoten, leer
+/// löscht sie), <c>clearShapes</c> (<c>Path</c>, alle Formen dort — Leiter/Besitzer). <c>ClientOpId</c> kommt im Ereignis
+/// zurück — daran erkennt der Browser seine eigene Bestätigung.
 /// </summary>
 public class AnalysisRoomOpRequest
 {
@@ -27,16 +32,54 @@ public class AnalysisRoomOpRequest
     public string? ParticipantId { get; set; }
     public string? Name { get; set; }
     public string? ClientOpId { get; set; }
+    public string? Glyph { get; set; }
+    public string? Text { get; set; }
+    public string? CommentId { get; set; }
+    public List<RoomShapeDto>? Shapes { get; set; }
 }
+
+/// <summary>Eine gezeichnete Form: Pfeil <c>O</c>→<c>D</c> bzw. Kreis auf <c>O</c> (ohne <c>D</c>). Die Farbe ist die des Zeichners.</summary>
+public class RoomShapeDto
+{
+    public string O { get; set; } = string.Empty;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? D { get; set; }
+}
+
+/// <summary>Kommentar an einem Knoten (<c>By</c> = Teilnehmer-Kennung des Autors, <c>Name</c> beim Schreiben).</summary>
+public record RoomCommentDto(string Id, IReadOnlyList<string> Path, string Text, string By, string Name, DateTime At, DateTime? Edited);
+
+/// <summary>Die Formen eines Teilnehmers an einem Knoten samt seiner Farbe (Index in die Palette des Browsers).</summary>
+public record RoomShapeSetDto(IReadOnlyList<string> Path, string By, int Color, IReadOnlyList<RoomShapeDto> Shapes);
+
+/// <summary>Anmerkungen eines Raums: Kommentare, Formen, feste Farbe je Teilnehmer.</summary>
+public record RoomNotesDto(IReadOnlyList<RoomCommentDto> Comments, IReadOnlyList<RoomShapeSetDto> Shapes,
+    IReadOnlyDictionary<string, int> Colors);
 
 /// <summary>Stand eines Raums. <c>CanEdit</c>/<c>IsOwner</c> gelten für DIESEN Aufrufer; <c>EditKey</c> nur einmal beim Anlegen.</summary>
 public record AnalysisRoomDto(string Token, string StartFen, AnalysisTreeDto Tree, int Version, string Mode, string? Leader,
-    IReadOnlyList<string> Pos, string? LastMoveBy, bool CanEdit, bool IsOwner, string? EditKey = null);
+    IReadOnlyList<string> Pos, string? LastMoveBy, bool CanEdit, bool IsOwner, string? EditKey = null, RoomNotesDto? Notes = null);
 
 /// <summary>Ereignis einer Operation (SSE <c>op</c>, Id = <c>V</c>; auch die Antwort auf das POST). Jedes Ereignis trägt den
 /// ganzen Raumzustand außerhalb des Baums (Modus, Leiter, Stellung), damit ein Browser nie auseinanderläuft.</summary>
 public record AnalysisRoomOpEvent(int V, string Kind, IReadOnlyList<string> Path, string? Uci, string Mode, string? Leader,
-    IReadOnlyList<string> Pos, string? By, string? ById, string? ClientOpId, string? LastMoveBy);
+    IReadOnlyList<string> Pos, string? By, string? ById, string? ClientOpId, string? LastMoveBy)
+{
+    /// <summary><c>glyph</c>: neues Symbol (<c>null</c> = gelöscht).</summary>
+    public string? Glyph { get; init; }
+    /// <summary><c>comment</c>/<c>editComment</c>: der Kommentar.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RoomCommentDto? Comment { get; init; }
+    /// <summary><c>deleteComment</c>: welcher.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? CommentId { get; init; }
+    /// <summary><c>shapes</c>: die Formen von <c>ById</c> an <c>Path</c> (leer = gelöscht).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<RoomShapeDto>? Shapes { get; init; }
+    /// <summary>Farbe von <c>ById</c> (Palette).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Color { get; init; }
+}
 
 /// <summary>Ein Teilnehmer, der gerade im Raum ist (nur im Speicher): Name, angemeldet oder Gast, und seine Stelle.</summary>
-public record AnalysisRoomParticipantDto(string Id, string Name, bool User, IReadOnlyList<string> Cursor);
+public record AnalysisRoomParticipantDto(string Id, string Name, bool User, IReadOnlyList<string> Cursor, int Color = 0);

@@ -46,7 +46,9 @@
         }
         <div class="board-wrap">
           <app-analysis-board [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor" [dests]="dests"
-                              [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)" />
+                              [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)"
+                              [userShapes]="userShapes" [drawColor]="color(state.me)" [extraBrushes]="extraBrushes"
+                              [drawEnabled]="state.canEdit" (userShapesChange)="onUserShapes($event)" />
         </div>
       </div>
 
@@ -117,15 +119,23 @@
             <p class="muted">{{ 'analysis.noMoves' | translate }}</p>
           } @else {
             <app-analysis-move-tree class="movetree" [root]="root" [current]="current" [version]="treeVersion" [canStar]="false"
-                                    [hideEngine]="true" (select)="goToNode($event)" (action)="onTreeAction($event)" />
+                                    [hideEngine]="true" [markers]="markers" [inlineComments]="true" (markerClick)="jumpToId($event)"
+                                    (select)="goToNode($event)" (action)="onTreeAction($event)" />
           }
         </mat-card-content></mat-card>
+
+        <app-room-notes-card [label]="currentLabel" [isRoot]="current === root" [glyph]="current.glyph ?? null"
+          [comments]="currentComments" [colors]="state.colors" [canEdit]="state.canEdit" [mayModerate]="state.mayModerate"
+          [mayEdit]="mayEditComment" [hasMyShapes]="hasMyShapes" [hasShapes]="hasShapesHere"
+          (glyphPicked)="setGlyph($event)" (add)="addComment($event)" (edit)="editComment($event)" (remove)="deleteComment($event)"
+          (clearMine)="clearMyShapes()" (clearAll)="clearAllShapes()" />
 
         <mat-card class="people-card"><mat-card-content>
           <h2 class="card-title">{{ 'analysisRoom.people.title' | translate: { count: state.participants.length } }}</h2>
           <ul class="people">
             @for (p of state.participants; track p.id) {
               <li class="person" [class.me]="p.id === state.me">
+                <span class="swatch" [style.background-color]="color(p.id)" aria-hidden="true">{{ labels.get(p.id) }}</span>
                 <mat-icon class="kind" [attr.aria-label]="(p.user ? 'analysisRoom.people.account' : 'analysisRoom.people.guest') | translate">
                   {{ p.user ? 'person' : 'person_outline' }}</mat-icon>
                 <span class="name">{{ p.name }}@if (p.id === state.me) { <span class="you"> ({{ 'analysisRoom.people.you' | translate }})</span> }</span>
@@ -146,7 +156,7 @@
           (engineToggle)="onEngineToggle($event)" (depthChange)="onDepthChange($event)" (linesChange)="onLinesChange($event)" />
 
         <mat-card class="io-card"><mat-card-content>
-          <app-analysis-game-actions [root]="root" [version]="treeVersion" />
+          <app-analysis-game-actions [root]="root" [version]="treeVersion" [shapes]="pgnShapes" />
           @if (auth.isLoggedIn) {
             <button mat-stroked-button type="button" class="save-btn" [disabled]="saving || root.children.length === 0" (click)="saveAsAnalysis()">
               <mat-icon>bookmark_add</mat-icon> {{ 'analysisRoom.saveAsAnalysis' | translate }}

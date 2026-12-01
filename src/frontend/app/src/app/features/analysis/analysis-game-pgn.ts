@@ -79,7 +79,24 @@ export function clockText(seconds: number): string {
 /** Uhr je Knoten (nur Partiezüge der Hauptlinie, siehe `mainlineClocks`). */
 export type NodeClocks = ReadonlyMap<AnalysisNode, number>;
 
-function moveWords(node: AnalysisNode, withNumber: boolean, out: string[], clocks?: NodeClocks): void {
+/** Eine Form für `[%cal]` (Pfeil, mit `d`) bzw. `[%csl]` (Feld); Farbe als PGN-Buchstabe. */
+export interface PgnShape { o: string; d?: string | null; color: 'G' | 'R' | 'Y' | 'B'; }
+/** Formen je Knoten (Analyseraum, Phase 2); die Wurzel = vor dem ersten Zug. */
+export type NodeShapes = ReadonlyMap<AnalysisNode, readonly PgnShape[]>;
+
+/** `[%csl Gd5][%cal Ge7e5,Rg8f6]` — leer, wenn keine Formen. */
+export function shapeTags(shapes: readonly PgnShape[] | undefined): string {
+  const circles = (shapes ?? []).filter(x => !x.d).map(x => `${x.color}${x.o}`);
+  const arrows = (shapes ?? []).filter(x => !!x.d).map(x => `${x.color}${x.o}${x.d}`);
+  return (circles.length ? `[%csl ${circles.join(',')}]` : '') + (arrows.length ? `[%cal ${arrows.join(',')}]` : '');
+}
+
+/** Kommentartext ohne Klammern und Zeilenumbrüche (PGN-Kommentar). */
+function cleanComment(text: string | undefined): string {
+  return text?.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim() ?? '';
+}
+
+function moveWords(node: AnalysisNode, withNumber: boolean, out: string[], clocks?: NodeClocks, shapes?: NodeShapes): void {
   const before = node.parent!.fen;
   const { number, white } = moveNumberOf(before);
   if (white) out.push(`${number}.`);
@@ -87,24 +104,30 @@ function moveWords(node: AnalysisNode, withNumber: boolean, out: string[], clock
   out.push(node.san);
   if (node.glyph && GLYPH_NAG[node.glyph]) out.push(`$${GLYPH_NAG[node.glyph]}`);
   if (node.evaluation && EVAL_NAG[node.evaluation]) out.push(`$${EVAL_NAG[node.evaluation]}`);
-  const comment = node.comment?.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+  const comment = [shapeTags(shapes?.get(node)), cleanComment(node.comment)].filter(Boolean).join(' ');
   const clk = clocks?.get(node);
   if (clk != null) out.push(`{[%clk ${clockText(clk)}]}`);
   if (comment) out.push(`{${comment}}`);
 }
 
+/** Hat der Knoten einen Kommentarblock (Text oder Formen)? Dann braucht der nächste schwarze Zug wieder „1...“. */
+function hasNote(node: AnalysisNode, shapes?: NodeShapes): boolean {
+  return !!node.comment || (shapes?.get(node)?.length ?? 0) > 0;
+}
+
 /** `first` (unter `parent`) und alles dahinter; Geschwister eines Hauptzugs stehen als `( … )` direkt hinter ihm. */
-function writeLine(parent: AnalysisNode, first: AnalysisNode, out: string[], mainlineOnly: boolean, clocks?: NodeClocks): void {
+function writeLine(parent: AnalysisNode, first: AnalysisNode, out: string[], mainlineOnly: boolean, clocks?: NodeClocks,
+  shapes?: NodeShapes): void {
   let node = parent;
   let next: AnalysisNode | undefined = first;
   let needNumber = true;
   while (next) {
-    moveWords(next, needNumber, out, clocks);
-    needNumber = !!next.comment;   // eine reine Uhr braucht kein „1...“ danach (wie das gespeicherte PGN)
+    moveWords(next, needNumber, out, clocks, shapes);
+    needNumber = hasNote(next, shapes);   // eine reine Uhr braucht kein „1...“ danach (wie das gespeicherte PGN)
     if (!mainlineOnly && node.children[0] === next && node.children.length > 1) {
       for (const alt of node.children.slice(1)) {
         out.push('(');
-        writeLine(node, alt, out, false, clocks);
+        writeLine(node, alt, out, false, clocks, shapes);
         out.push(')');
       }
       needNumber = true;
@@ -114,9 +137,12 @@ function writeLine(parent: AnalysisNode, first: AnalysisNode, out: string[], mai
   }
 }
 
-function moveText(root: AnalysisNode, mainlineOnly: boolean, clocks?: NodeClocks): string[] {
+function moveText(root: AnalysisNode, mainlineOnly: boolean, clocks?: NodeClocks, shapes?: NodeShapes): string[] {
   const out: string[] = [];
-  if (root.children[0]) writeLine(root, root.children[0], out, mainlineOnly, clocks);
+  // Kommentar/Formen zur Ausgangsstellung stehen vor dem ersten Zug.
+  const lead = [shapeTags(shapes?.get(root)), cleanComment(root.comment)].filter(Boolean).join(' ');
+  if (lead) out.push(`{${lead}}`);
+  if (root.children[0]) writeLine(root, root.children[0], out, mainlineOnly, clocks, shapes);
   return out;
 }
 
@@ -136,9 +162,11 @@ function wrap(words: string[]): string {
 /**
  * Der Baum als PGN. `mainlineOnly`: nur die Hauptlinie — für „Meine Partien" und die Vereinsdatenbank, die ohnehin nur
  * sie übernehmen (Server `PgnParser.TryExtractUciMainline`). `clocks`: notierte Uhren der geladenen Partie, als
- * `{[%clk h:mm:ss]}` hinter dem Zug (1.080.0 — vorher fielen sie beim Herunterladen/Speichern weg).
+ * `{[%clk h:mm:ss]}` hinter dem Zug (1.080.0 — vorher fielen sie beim Herunterladen/Speichern weg). `shapes`: Pfeile und
+ * Kreise je Knoten als `[%cal]`/`[%csl]` im Kommentar (Analyseraum, 1.084.0).
  */
-export function treeToPgn(root: AnalysisNode, details: GameDetails, opts: { mainlineOnly?: boolean; clocks?: NodeClocks } = {}): string {
+export function treeToPgn(root: AnalysisNode, details: GameDetails,
+  opts: { mainlineOnly?: boolean; clocks?: NodeClocks; shapes?: NodeShapes } = {}): string {
   const date = details.date ? details.date.replace(/-/g, '.') : details.rawDate || '????.??.??';
   const headers = [
     tag('Event', details.event.trim() || '?'),
@@ -151,7 +179,7 @@ export function treeToPgn(root: AnalysisNode, details: GameDetails, opts: { main
   ];
   if (details.timeControl?.trim()) headers.push(tag('TimeControl', details.timeControl.trim()));
   if (!isStandardStart(root)) headers.push(tag('SetUp', '1'), tag('FEN', root.fen));
-  return `${headers.join('\n')}\n\n${wrap([...moveText(root, !!opts.mainlineOnly, opts.clocks), details.result])}\n`;
+  return `${headers.join('\n')}\n\n${wrap([...moveText(root, !!opts.mainlineOnly, opts.clocks, opts.shapes), details.result])}\n`;
 }
 
 /** Dateiname „Weiss_Schwarz_2026_11_09.pgn"; ohne Namen „analyse.pgn". */

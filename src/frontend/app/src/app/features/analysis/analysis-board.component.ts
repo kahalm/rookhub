@@ -1,10 +1,10 @@
 import {
   Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit,
-  Output, SimpleChanges, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+  Output, SimpleChanges, ViewChild, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { Chessground } from 'chessground';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
-import { DrawShape } from 'chessground/draw';
+import { DrawBrush, DrawShape } from 'chessground/draw';
 import { PromotionPickerComponent, PromotionPiece } from '../../shared/promotion-picker/promotion-picker.component';
 import {
   BoardFullscreenButtonComponent,
@@ -68,7 +68,20 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
   @Input() check = false;
   /** Engine-Pfeile (autoShapes) — koexistieren mit vom User gezeichneten Pfeilen. */
   @Input() shapes: DrawShape[] = [];
+  /**
+   * Analyseraum (Phase 2): die EIGENEN gezeichneten Formen dieser Stellung. `null` (Vorgabe, Analysebrett) = chessground
+   * verwaltet sie selbst (Klick aufs Brett löscht). Gesetzt = das Brett zeigt genau diese, löscht nie selbst (ein Klick
+   * zum Ziehen soll keine geteilten Pfeile wegnehmen) und meldet jede Zeichnung über {@link userShapesChange}.
+   */
+  readonly userShapes = input<DrawShape[] | null>(null);
+  /** Farbe der eigenen Zeichnungen (alle vier Pinsel); `null` = chessground-Farben. */
+  readonly drawColor = input<string | null>(null);
+  /** Zusätzliche Pinsel für {@link shapes} (Name → Farbe), z. B. die Teilnehmerfarben `p0`…`p7`. */
+  readonly extraBrushes = input<Record<string, string> | null>(null);
+  /** Zeichnen erlaubt (Zuschauer im Analyseraum: nein). */
+  readonly drawEnabled = input(true);
   @Output() moveMade = new EventEmitter<{ orig: Key; dest: Key; promotion?: string }>();
+  readonly userShapesChange = output<DrawShape[]>();
 
   @ViewChild('board', { static: true }) boardEl!: ElementRef<HTMLDivElement>;
   private ground?: Api;
@@ -99,7 +112,11 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
       highlight: { lastMove: true, check: true },
       coordinates: true,
       movable: { free: false, color: this.turnColor, dests: this.dests, showDests: true },
-      drawable: { enabled: true, visible: true },
+      drawable: {
+        enabled: this.drawEnabled(), visible: true, eraseOnClick: this.userShapes() === null, brushes: this.brushes(),
+        shapes: this.userShapes() ?? [],
+        onChange: shapes => { if (this.userShapes() !== null) this.userShapesChange.emit(shapes.map(x => ({ ...x }))); },
+      },
       events: {
         move: (orig: Key, dest: Key) => {
           if (this.isPromotion(dest)) {
@@ -177,7 +194,36 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
         movable: { free: false, color: this.turnColor, dests: this.dests, showDests: true },
       });
     }
-    if (changes['shapes']) this.applyShapes();
+    if (changes['drawColor'] || changes['extraBrushes'] || changes['drawEnabled']) {
+      this.ground.set({ drawable: { enabled: this.drawEnabled(), brushes: this.brushes() } });
+    }
+    // chessground leert die eigenen Formen bei jeder neuen Stellung (set mit fen) — im Analyseraum gleich wieder setzen.
+    const own = this.userShapes();
+    if (own !== null && (changes['userShapes'] || changes['fen'])) this.ground.setShapes(own);
+    if (changes['shapes'] || changes['extraBrushes']) this.applyShapes();
+  }
+
+  /** Pinsel: die vier von chessground (im Analyseraum alle in der eigenen Farbe) plus {@link extraBrushes}. */
+  private brushes(): Record<string, DrawBrush> & { green: DrawBrush; red: DrawBrush; blue: DrawBrush; yellow: DrawBrush } {
+    // Der Schlüssel trägt die Farbe mit: chessground legt Pfeilspitzen je Schlüssel einmal an und färbt sie nie um.
+    const drawColor = this.drawColor();
+    const tint = drawColor?.replace(/[^0-9a-z]/gi, '');
+    const own = (key: string, color: string): DrawBrush =>
+      ({ key: tint ? `${key}${tint}` : key, color: drawColor ?? color, opacity: 1, lineWidth: 10 });
+    const out: Record<string, DrawBrush> & { green: DrawBrush; red: DrawBrush; blue: DrawBrush; yellow: DrawBrush } = {
+      green: own('g', '#15781B'), red: own('r', '#882020'), blue: own('b', '#003088'), yellow: own('y', '#e68f00'),
+      paleBlue: { key: 'pb', color: '#003088', opacity: 0.4, lineWidth: 15 },
+      paleGreen: { key: 'pg', color: '#15781B', opacity: 0.4, lineWidth: 15 },
+      paleRed: { key: 'pr', color: '#882020', opacity: 0.4, lineWidth: 15 },
+      paleGrey: { key: 'pgr', color: '#4a4a4a', opacity: 0.35, lineWidth: 15 },
+      purple: { key: 'purple', color: '#68217a', opacity: 0.65, lineWidth: 10 },
+      pink: { key: 'pink', color: '#ee2080', opacity: 0.5, lineWidth: 10 },
+      white: { key: 'white', color: 'white', opacity: 1, lineWidth: 10 },
+    };
+    for (const [name, color] of Object.entries(this.extraBrushes() ?? {})) {
+      out[name] = { key: `x${name}${color.replace(/[^0-9a-z]/gi, '')}`, color, opacity: 0.85, lineWidth: 10 };
+    }
+    return out;
   }
 
   private applyShapes(): void {

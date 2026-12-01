@@ -64,7 +64,8 @@ public class AnalysisRoomsController : BaseApiController
     /// <summary>
     /// Eine Operation. 403 <c>room_forbidden</c> ohne Bearbeitungsrecht, 409 <c>room_not_leader</c> (goto im freien Modus bzw.
     /// Modus umstellen ohne Leiter/Besitzer), 422 <c>room_illegal_move</c>, 404 <c>room_node_not_found</c>, 413 <c>room_too_large</c>.
-    /// <c>cursor</c> braucht kein Recht und keine Version: 204.
+    /// <c>cursor</c> braucht kein Recht und keine Version: 204. Phase 2: 404 <c>room_comment_not_found</c>, 403
+    /// <c>room_not_author</c> (fremden Kommentar ändern ohne Leitung/Besitz), 400 <c>room_comment_too_long</c>.
     /// </summary>
     [HttpPost("{token}/ops")]
     [EnableRateLimiting(RateLimitPartitions.AnalysisRoomOpPolicy)]
@@ -88,6 +89,10 @@ public class AnalysisRoomsController : BaseApiController
             AnalysisRoomService.OpResult.NodeNotFound => NotFound(new { message = "Move not found.", code = "room_node_not_found" }),
             AnalysisRoomService.OpResult.TooLarge => StatusCode(StatusCodes.Status413PayloadTooLarge,
                 new { message = "The move tree is full.", code = "room_too_large" }),
+            AnalysisRoomService.OpResult.CommentNotFound => NotFound(new { message = "Comment not found.", code = "room_comment_not_found" }),
+            AnalysisRoomService.OpResult.NotAuthor => StatusCode(StatusCodes.Status403Forbidden,
+                new { message = "Only the author or the leader can change this comment.", code = "room_not_author" }),
+            AnalysisRoomService.OpResult.TooLong => BadRequest(new { message = "The comment is too long.", code = "room_comment_too_long" }),
             _ => BadRequest(new { message = "Invalid operation.", code = "room_bad_request" }),
         };
     }

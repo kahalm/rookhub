@@ -14,6 +14,9 @@ import { AnalysisNode, MoveRow, MoveTableItem, VariationBlock, buildMoveTable, i
 
 export type MoveTreeAction = 'star' | 'promote' | 'mainline' | 'delete';
 
+/** Markierung „hier steht X“ (Analyseraum, Phase 2): Initiale in der festen Farbe des Teilnehmers. */
+export interface MoveTreeMarker { id: string; label: string; name: string; color: string; }
+
 /** So lange muss ein Finger auf einem Zug liegen, bis das Menü aufgeht (iOS kennt kein `contextmenu` bei langem Druck). */
 const LONG_PRESS_MS = 500;
 /** Bewegt sich der Finger weiter, ist es ein Wischen (Liste scrollen), kein langer Druck. */
@@ -37,6 +40,14 @@ const LONG_PRESS_SLOP_PX = 10;
     <!-- F2-012: Züge per Tab erreichbar (roving: der aktuelle Zug trägt tabindex 0), Enter/Leertaste wählt, Kontextmenü-Taste
          bzw. Umschalt+F10 öffnet die Varianten-Aktionen. -->
     <div class="tree" #list role="group" [attr.aria-label]="'analysis.tree.label' | translate">
+      @if (markersAt(root).length > 0 || (inlineComments() && root.comment)) {
+        <!-- Ausgangsstellung (Analyseraum): wer dort steht und Kommentare zur Stellung vor dem ersten Zug. -->
+        <div class="root-row">
+          <span class="root-label">{{ 'gameAnalysis.startPosition' | translate }}</span>
+          <ng-container *ngTemplateOutlet="marks; context: { $implicit: root }" />
+          @if (inlineComments() && shown(root.comment); as rc) { <span class="row-cmt-text">{{ rc }}</span> }
+        </div>
+      }
       @for (item of items; track $index) {
         @if (item.kind === 'row') {
           @let r = asRow(item);
@@ -45,6 +56,11 @@ const LONG_PRESS_SLOP_PX = 10;
             <ng-container *ngTemplateOutlet="cell; context: { $implicit: r.white }" />
             <ng-container *ngTemplateOutlet="cell; context: { $implicit: r.black }" />
           </div>
+          @if (inlineComments()) {
+            @for (c of rowComments(r); track $index) {
+              <div class="row-cmt"><span class="row-cmt-move">{{ c.label | san:'text' }}</span> <span class="row-cmt-text">{{ c.text }}</span></div>
+            }
+          }
         } @else {
           @let v = asBlock(item);
           <div class="vars">
@@ -57,7 +73,7 @@ const LONG_PRESS_SLOP_PX = 10;
                           (keydown)="onKey($event, t.node)"
                           (click)="pick(t.node)" (contextmenu)="onContextMenu($event, t.node)"
                           (pointerdown)="onPointerDown($event, t.node)" (pointermove)="onPointerMove($event)"
-                          (pointerup)="clearPress()" (pointercancel)="clearPress()">{{ t.label | san:'text' }}{{ t.node.glyph ?? '' }}@if (!hideEngine() && t.node.verdict; as vd) {<span class="vd" [style.color]="vd.color" [title]="verdictTitle(vd)">{{ vd.symbol }}</span>}@if (t.node.evaluation) {<span class="ann"> {{ t.node.evaluation }}</span>}@if (t.node.starred) {<span class="star">★</span>}@if (!hideEngine() && t.node.evalText) {<span class="vev"> {{ t.node.evalText }}</span>}@if (t.node.comment) {<span class="cmt"> {{ t.node.comment }}</span>}</span>
+                          (pointerup)="clearPress()" (pointercancel)="clearPress()">{{ t.label | san:'text' }}{{ t.node.glyph ?? '' }}@if (!hideEngine() && t.node.verdict; as vd) {<span class="vd" [style.color]="vd.color" [title]="verdictTitle(vd)">{{ vd.symbol }}</span>}@if (t.node.evaluation) {<span class="ann"> {{ t.node.evaluation }}</span>}@if (t.node.starred) {<span class="star">★</span>}@if (!hideEngine() && t.node.evalText) {<span class="vev"> {{ t.node.evalText }}</span>}@if (shown(t.node.comment); as tc) {<span class="cmt"> {{ tc }}</span>}</span><ng-container *ngTemplateOutlet="marks; context: { $implicit: t.node }" />
                   } @else if (t.kind === 'open') {
                     <span class="paren">(</span>
                   } @else {
@@ -85,10 +101,26 @@ const LONG_PRESS_SLOP_PX = 10;
           @if (!hideEngine() && c.evalText) { <span class="ev">{{ c.evalText }}</span> }
           <!-- Zeit für den Zug der geladenen Partie (1.078.0, wie die Zugliste der Partieseite; Restzeit im Tooltip) -->
           @if (times.get(c); as t) { <span class="clk" [attr.title]="clockTitle(t)" [attr.aria-label]="clockLabel(t)">{{ clockText(t) }}</span> }
-          @if (c.comment) { <mat-icon class="cmt-icon" [title]="c.comment" aria-hidden="true">chat_bubble_outline</mat-icon><span class="sr-only">{{ c.comment }}</span> }
+          @if (!inlineComments() && shown(c.comment); as cc) { <mat-icon class="cmt-icon" [title]="cc" aria-hidden="true">chat_bubble_outline</mat-icon><span class="sr-only">{{ cc }}</span> }
+          <ng-container *ngTemplateOutlet="marks; context: { $implicit: c }" />
         </span>
       } @else {
         <span class="cell"></span>
+      }
+    </ng-template>
+
+    <!-- Wer steht hier (Analyseraum): Initiale in der Farbe des Teilnehmers; Klick springt dorthin. -->
+    <ng-template #marks let-n>
+      @let ms = markersAt(n);
+      @if (ms.length > 0) {
+        <span class="mks">
+          @for (m of ms; track m.id) {
+            <button type="button" class="mk" [style.background-color]="m.color" [title]="m.name"
+                    [attr.aria-label]="'analysisRoom.people.jump' | translate: { name: m.name }"
+                    (click)="$event.stopPropagation(); markerClick.emit(m.id)" (keydown)="$event.stopPropagation()"
+                    (pointerdown)="$event.stopPropagation()" (contextmenu)="$event.stopPropagation()">{{ m.label }}</button>
+          }
+        </span>
       }
     </ng-template>
 
@@ -156,6 +188,19 @@ const LONG_PRESS_SLOP_PX = 10;
     .move:focus-visible, .vmove:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     /* Kommentar am Hauptzug: sichtbar nur als Symbol, für Vorleser als Text (F2-012). */
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* Analyseraum (Phase 2): Marken der anderen — Initiale weiß auf der Teilnehmerfarbe (≥ 4,5:1); E-Ink: weiß mit
+       schwarzem Rahmen, die Initiale trägt die Unterscheidung (DESIGN 3.6, nie nur Farbe). */
+    .mks { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; flex: none; }
+    .mk { min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; border: 1px solid transparent; color: white;
+      font: 700 .72rem/18px Roboto, sans-serif; cursor: pointer; box-sizing: border-box; }
+    .mk:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 1px; }
+    :host-context(html.eink) .mk { background: white !important; color: black; border: 2px solid black; line-height: 16px; }
+    @media (pointer: coarse) { .mk { min-width: 28px; height: 28px; line-height: 26px; border-radius: 14px; } }
+    .root-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 4px 8px; font-size: .85rem; }
+    .root-label { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .row-cmt { padding: 2px 8px 4px 2.9em; font-size: .85rem; font-style: italic; overflow-wrap: anywhere; }
+    .row-cmt-move { font-style: normal; font-weight: 600; font-family: 'Courier New', monospace; }
+    .row-cmt-text { color: color-mix(in srgb, currentColor 75%, transparent); overflow-wrap: anywhere; }
   `],
 })
 export class AnalysisMoveTreeComponent implements OnChanges, AfterViewChecked, OnDestroy {
@@ -190,6 +235,31 @@ export class AnalysisMoveTreeComponent implements OnChanges, AfterViewChecked, O
     return this.translate?.instant(key, params) ?? null;
   }
 
+  /** Analyseraum (Phase 2): wer wo steht — je Knoten die Marken der anderen. */
+  readonly markers = input<ReadonlyMap<AnalysisNode, MoveTreeMarker[]> | null>(null);
+  /** Kommentare der Hauptlinie als eigene Zeile unter dem Zug statt nur als Symbol (Analyseraum). */
+  readonly inlineComments = input(false);
+
+  /** Kommentar ohne Brett-Befehle (`[%cal …]`, `[%csl …]` aus einem gespeicherten Analyseraum, 1.084.0). */
+  shown(comment: string | undefined): string {
+    return (comment ?? '').replace(/\[%[^\]]*\]/g, '').trim();
+  }
+
+  markersAt(node: AnalysisNode | null | undefined): MoveTreeMarker[] {
+    return (node && this.markers()?.get(node)) || [];
+  }
+
+  /** Kommentare zu den Zügen einer Zeile (Hauptlinie), mit Zugnummer davor. */
+  rowComments(r: MoveRow): { label: string; text: string }[] {
+    const out: { label: string; text: string }[] = [];
+    for (const [c, white] of [[r.white, true], [r.black, false]] as const) {
+      const text = c && c !== 'gap' ? this.shown(c.comment) : '';
+      if (c && c !== 'gap' && text) out.push({ label: `${r.number}.${white ? '' : '..'} ${c.san}`, text });
+    }
+    return out;
+  }
+
+  @Output() readonly markerClick = new EventEmitter<string>();
   @Output() readonly select = new EventEmitter<AnalysisNode>();
   @Output() readonly action = new EventEmitter<{ kind: MoveTreeAction; node: AnalysisNode }>();
 

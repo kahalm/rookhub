@@ -1357,6 +1357,16 @@ public class DeploymentConfigTests
     }
 
     [Fact]
+    public void E2eStack_UsesFixedSubnet()
+    {
+        // Auf dem Entwicklungsrechner sind Dockers Vorgabe-Adressbereiche voll: ein Netz ohne festes Subnetz scheitert beim
+        // Anlegen („all predefined address pools have been fully subnetted“), der E2E-Stack startete dort nicht (1.084.0).
+        Assert.Matches(@"(?ms)^networks:\s*\n\s+e2e:\s*\n.*ipam:.*subnet:\s*172\.16\.\d+\.0/24", ReadRepoFile("compose.e2e.yml"));
+        // Frische Datenbank = alle Migrationen beim ersten Start; ohne Schonfrist galt die API als krank.
+        Assert.Matches(@"start_period:\s*\d+s", ServiceBlock(ReadRepoFile("compose.e2e.yml"), "api"));
+    }
+
+    [Fact]
     public void InitDbScript_IsSourcedNotExecuted()
     {
         var script = ReadRepoFile("init-db.sh");

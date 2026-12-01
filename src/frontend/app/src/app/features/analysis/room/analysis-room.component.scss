@@ -46,5 +46,9 @@
 .person .you { font-weight: 400; color: var(--mat-sys-on-surface-variant); }
 .person .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--mat-sys-outline); }
 .person .kind { color: var(--mat-sys-on-surface-variant); }
+/* Feste Teilnehmerfarbe mit Kurzzeichen — dieselbe Marke wie im Zugbaum; E-Ink: weiß mit Rahmen, das Zeichen unterscheidet. */
+.person .swatch { min-width: 24px; height: 24px; padding: 0 4px; box-sizing: border-box; border-radius: 12px; color: white;
+  font: 700 0.75rem/24px Roboto, sans-serif; text-align: center; flex: none; }
+:host-context(html.eink) .person .swatch { background: white !important; color: black; border: 2px solid black; line-height: 20px; }
 
 .io-card .save-btn { margin-top: 4px; }

@@ -1,8 +1,9 @@
 import { test, expect, Page, Locator } from '@playwright/test';
 
 /**
- * „Gemeinsam analysieren“ (Phase 1): zwei Browser — A legt auf dem Analysebrett einen Raum an, B tritt über den Link als
- * Gast bei, A zieht, B sieht den Zug (Server-Sent Events, kein Neuladen).
+ * „Gemeinsam analysieren“: zwei Browser — A legt auf dem Analysebrett einen Raum an, B tritt über den Link als Gast bei,
+ * A zieht, B sieht den Zug (Server-Sent Events, kein Neuladen). Phase 2 (1.084.0): B sieht A's Pfeil (in A's Farbe) und
+ * Kommentar, A sieht die Marke von B im Zugbaum und springt per Klick dorthin.
  */
 
 /** Ein Feld des Bretts (weiß unten) anklicken. */
@@ -13,6 +14,21 @@ async function clickSquare(board: Locator, square: string): Promise<void> {
   const rank = Number(square[1]);
   const size = box.width / 8;
   await board.page().mouse.click(box.x + (file + 0.5) * size, box.y + (8 - rank + 0.5) * box.height / 8);
+}
+
+/** Mit rechter Maustaste von `from` nach `to` ziehen (chessground: Pfeil zeichnen). */
+async function drawArrow(board: Locator, from: string, to: string): Promise<void> {
+  const box = await board.boundingBox();
+  if (!box) throw new Error('Brett nicht sichtbar');
+  const at = (sq: string) => ({
+    x: box.x + (sq.charCodeAt(0) - 97 + 0.5) * box.width / 8,
+    y: box.y + (8 - Number(sq[1]) + 0.5) * box.height / 8,
+  });
+  const page = board.page();
+  await page.mouse.move(at(from).x, at(from).y);
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(at(to).x, at(to).y, { steps: 8 });
+  await page.mouse.up({ button: 'right' });
 }
 
 async function enterAsGuest(page: Page, name: string): Promise<void> {
@@ -56,6 +72,24 @@ test('A legt einen Raum an, B tritt als Gast bei, A zieht, B sieht den Zug', asy
     await expect(prevB).toBeDisabled();
     await b.locator('mat-button-toggle').filter({ hasText: 'Follow' }).locator('button').click();
     await expect(prevB).toBeEnabled({ timeout: 10_000 });
+
+    // ── Phase 2 ──
+    // A zeichnet nach 1.e4 einen Pfeil e7→e5: B steht (folgend) in derselben Stellung und sieht ihn in A's Farbe (die erste)
+    await drawArrow(boardA, 'e7', 'e5');
+    await expect(b.locator('app-analysis-board svg.cg-shapes line[stroke="#1565c0"]')).toHaveCount(1, { timeout: 10_000 });
+
+    // A kommentiert die Stellung — B sieht den Kommentar im Zugbaum, mit Namen
+    await a.getByPlaceholder('Comment on this position …').fill('Center first!');
+    await a.getByRole('button', { name: 'Comment', exact: true }).click();
+    await expect(b.locator('app-analysis-move-tree .row-cmt')).toContainText('Anna: Center first!', { timeout: 10_000 });
+
+    // B geht frei zurück an den Anfang — A sieht B's Marke an der Ausgangsstellung und springt per Klick dorthin
+    await b.locator('mat-button-toggle').filter({ hasText: 'Free' }).locator('button').click();
+    await prevB.click();
+    const markB = a.locator('app-analysis-move-tree .root-row button.mk', { hasText: 'B' });
+    await expect(markB).toBeVisible({ timeout: 10_000 });
+    await markB.click();
+    await expect(a.getByRole('button', { name: 'Previous move' })).toBeDisabled({ timeout: 5_000 });
   } finally {
     await ctxA.close();
     await ctxB.close();

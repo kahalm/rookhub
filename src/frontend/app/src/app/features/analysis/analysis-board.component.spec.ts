@@ -148,4 +148,34 @@ describe('AnalysisBoardComponent', () => {
       page.remove();
     }
   });
+
+  it('Analyseraum: eigene Formen kommen von außen, bleiben über einen Stellungswechsel, Klick löscht sie nicht; Zeichnen wird gemeldet', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AnalysisBoardComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AnalysisBoardComponent);
+    const c = fixture.componentInstance;
+    c.fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    fixture.componentRef.setInput('userShapes', [{ orig: 'e2', dest: 'e4', brush: 'green' }]);
+    fixture.componentRef.setInput('drawColor', '#c62828');
+    fixture.componentRef.setInput('extraBrushes', { p1: '#c62828' });
+    fixture.detectChanges();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ground = (c as any).ground as { state: { drawable: { eraseOnClick: boolean; shapes: unknown[]; brushes: Record<string, { color: string }>; onChange?: (s: unknown[]) => void } } };
+    expect(ground.state.drawable.eraseOnClick).toBeFalse();
+    expect(ground.state.drawable.shapes.length).toBe(1);
+    expect(ground.state.drawable.brushes['green'].color).toBe('#c62828');
+    expect(ground.state.drawable.brushes['p1'].color).toBe('#c62828');
+
+    fixture.componentRef.setInput('fen', 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
+    fixture.detectChanges();
+    expect(ground.state.drawable.shapes.length).toBe(1);   // chessground hätte sie beim Stellungswechsel geleert
+
+    const drawn: unknown[][] = [];
+    c.userShapesChange.subscribe(x => drawn.push(x));
+    ground.state.drawable.onChange!([{ orig: 'd2', brush: 'green' }]);
+    expect(drawn.length).toBe(1);
+  });
 });

@@ -191,4 +191,40 @@ describe('AnalysisMoveTreeComponent', () => {
     expect(css).not.toContain('rgba(255,255,255');
     expect(css).toMatch(/\.move\.active(\[[^\]]*\])?\.ev(\[[^\]]*\])?\{color:color-mix\(insrgb,var\(--mat-sys-on-primary\)85%,transparent\)/);
   });
+
+  it('Analyseraum: Marken der anderen am Zug und an der Ausgangsstellung, Klick meldet den Teilnehmer, springt nicht selbst', () => {
+    const { root, f4 } = screenshotTree();
+    const { fixture, c, el } = make(root, root);
+    const picked: AnalysisNode[] = [];
+    const jumped: string[] = [];
+    c.select.subscribe(n => picked.push(n));
+    c.markerClick.subscribe(id => jumped.push(id));
+    fixture.componentRef.setInput('markers', new Map([
+      [f4, [{ id: 'pidBen', label: 'B', name: 'Ben', color: '#c62828' }]],
+      [root, [{ id: 'pidCleo', label: 'C', name: 'Cleo', color: '#2e7d32' }]],
+    ]));
+    fixture.detectChanges();
+    const marks = [...el.querySelectorAll<HTMLButtonElement>('button.mk')];
+    expect(marks.map(m => m.textContent!.trim())).toEqual(['C', 'B']);
+    expect(el.querySelector('.root-row')).not.toBeNull();
+    const f4Cell = [...el.querySelectorAll<HTMLElement>('.cell.move')].find(x => x.textContent!.includes('f4'))!;
+    expect(f4Cell.querySelector('button.mk')!.textContent!.trim()).toBe('B');
+    marks[1].click();
+    expect(jumped).toEqual(['pidBen']);
+    expect(picked).toEqual([]);
+  });
+
+  it('Analyseraum: Kommentare der Hauptlinie als eigene Zeile, ohne Brett-Befehle', () => {
+    const { root } = screenshotTree();
+    root.children[0].comment = '[%cal Ge2e4] Anna: Zentrum';
+    const { fixture, el } = make(root, root);
+    expect(el.querySelector('.cmt-icon')).not.toBeNull();       // Vorgabe (Analysebrett): nur das Symbol
+    fixture.componentRef.setInput('inlineComments', true);
+    fixture.componentRef.setInput('version', 2);
+    fixture.detectChanges();
+    expect(el.querySelector('.cmt-icon')).toBeNull();
+    const row = el.querySelector('.row-cmt')!;
+    expect(row.textContent).toContain('Anna: Zentrum');
+    expect(row.textContent).not.toContain('%cal');
+  });
 });

@@ -100,6 +100,47 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
     }
 
     [MySqlFact]
+    public async Task Phase2_CommentShapesGlyph_PersistInNotesColumn_StreamCarriesThem_RightsEnforced()
+    {
+        var anna = fixture.Factory.CreateClient();
+        var ben = fixture.Factory.CreateClient();
+        var (token, key) = await CreateAsync(anna);
+
+        var streamReq = new HttpRequestMessage(HttpMethod.Get, $"/api/analysis-rooms/{token}/stream?pid={B}&name=Ben");
+        using var stream = await ben.SendAsync(streamReq, HttpCompletionOption.ResponseHeadersRead);
+        using var reader = new StreamReader(await stream.Content.ReadAsStreamAsync());
+        var head = await ReadUntilAsync(reader, s => s.Contains("event: presence"));
+        Assert.Contains("\"notes\"", head);
+
+        var c = await OpAsync(anna, token, key, new { op = "comment", path = new[] { "e2e4" }, text = "Zentrum!", participantId = A });
+        Assert.Equal(HttpStatusCode.OK, c.StatusCode);
+        var commentId = (await c.Content.ReadFromJsonAsync<JsonObject>())!["comment"]!["id"]!.GetValue<string>();
+        Assert.Equal(HttpStatusCode.OK, (await OpAsync(anna, token, key, new
+        {
+            op = "shapes", path = new[] { "e2e4" }, shapes = new object[] { new { o = "e7", d = "e5" }, new { o = "d5" } }, participantId = A,
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await OpAsync(anna, token, key, new { op = "glyph", path = new[] { "e2e4" }, glyph = "!", participantId = A })).StatusCode);
+        var seen = await ReadUntilAsync(reader, s => s.Contains("\"glyph\":\"!\""));
+        Assert.Contains("Zentrum!", seen);
+        Assert.Contains("\"o\":\"e7\"", seen);
+
+        // Ben mit Schlüssel darf Annas Kommentar nicht löschen; ohne Schlüssel nicht zeichnen; zu lang → 400
+        Assert.Equal(HttpStatusCode.Forbidden, (await OpAsync(ben, token, key, new { op = "deleteComment", commentId, participantId = B })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await OpAsync(ben, token, null, new { op = "shapes", path = Array.Empty<string>(), shapes = new object[] { new { o = "e4" } }, participantId = B })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await OpAsync(ben, token, key, new { op = "comment", path = Array.Empty<string>(), text = new string('x', 501), participantId = B })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await OpAsync(ben, token, key, new { op = "comment", path = new[] { "d2d4" }, text = "x", participantId = B })).StatusCode);
+
+        // Vollstand nach Neuladen trägt alles; in der Datenbank steht es in NotesJson (Migration AddAnalysisRoomNotes)
+        var room = (await ben.GetFromJsonAsync<JsonObject>($"/api/analysis-rooms/{token}"))!;
+        Assert.Equal("Zentrum!", room["notes"]!["comments"]![0]!["text"]!.GetValue<string>());
+        Assert.Equal(2, room["notes"]!["shapes"]![0]!["shapes"]!.AsArray().Count);
+        Assert.Equal("!", room["tree"]!["n"]![0]!["g"]!.GetValue<string>());
+        Assert.Equal(1, room["notes"]!["colors"]![B]!.GetValue<int>());
+        await using var db = fixture.Schema.NewContext();
+        Assert.Contains("Zentrum!", (await db.AnalysisRooms.SingleAsync(r => r.Token == token)).NotesJson);
+    }
+
+    [MySqlFact]
     public async Task Prune_RemovesInactiveRooms_KeepsActive()
     {
         var c = fixture.Factory.CreateClient();

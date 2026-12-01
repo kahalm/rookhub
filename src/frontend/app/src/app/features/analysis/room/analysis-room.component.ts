@@ -14,6 +14,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Chess } from 'chess.js';
 import { Color, Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
+import { defaults as chessgroundDefaults } from 'chessground/state';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
@@ -27,22 +28,51 @@ import { AnalysisEngineCardComponent, arrowBrush } from '../analysis-engine-card
 import { AnalysisEngineService, AnalysisLine } from '../analysis-engine.service';
 import { AnalysisGameActionsComponent } from '../analysis-game-actions.component';
 import { AnalysisHistoryService } from '../analysis-history.service';
-import { AnalysisMoveTreeComponent, MoveTreeAction } from '../analysis-move-tree.component';
+import { AnalysisMoveTreeComponent, MoveTreeAction, MoveTreeMarker } from '../analysis-move-tree.component';
+import { NodeShapes, PgnShape, shapeTags } from '../analysis-game-pgn';
 import { engineArrows, evalBar, legalDests, TerminalState, terminalStateOf } from '../analysis-readout';
 import { AnalysisSettings, DEPTH_OPTIONS } from '../analysis-settings';
-import { AnalysisNode, playUci, toDto } from '../analysis-tree';
+import { AnalysisNode, numberedSan, playUci, toDto } from '../analysis-tree';
 import { boardMove } from '../analysis-line-model';
 import { EngineDisplayLine, toDisplayLines } from '../engine-lines.util';
 import { EvalPeekComponent } from '../eval-peek.component';
-import { AnalysisRoomState, deepestOnPath, uciPath } from './analysis-room-state';
+import { AnalysisRoomState, deepestOnPath, nodeAtUciPath, uciPath } from './analysis-room-state';
 import { AnalysisRoomService, randomId } from './analysis-room.service';
-import { RoomMode, RoomOpRequest, RoomParticipant, RoomStreamEvent } from './analysis-room.models';
+import {
+  ROOM_PALETTE, RoomComment, RoomMode, RoomOpRequest, RoomParticipant, RoomShape, RoomStreamEvent, roomColor,
+} from './analysis-room.models';
+import { RoomNotesCardComponent } from './room-notes-card.component';
 import { RoomShareDialogComponent } from './room-share-dialog.component';
 
 /** So oft meldet der Browser seine Stelle (freier Modus) höchstens. */
 export const ROOM_CURSOR_MS = 1500;
 /** Sprünge in der Navigation werden so lange gesammelt, bevor die gemeinsame Stellung umgestellt wird (Pfeiltasten). */
 export const ROOM_GOTO_MS = 250;
+/** PGN kennt nur vier Pfeilfarben: je Teilnehmerfarbe die nächste ([%cal]/[%csl]). */
+export const ROOM_PGN_COLORS: readonly PgnShape['color'][] = ['B', 'R', 'G', 'Y', 'B', 'G', 'R', 'Y'];
+/** Pinsel der Teilnehmerfarben (`p0`…`p7`) fürs Brett, dazu die Engine-Pinsel unter eigenem Namen (`eng-green` …): die
+ *  vier Standardpinsel zeichnen im Raum in der eigenen Farbe, Engine-Pfeile behalten ihre gewohnten Farben. */
+const STANDARD_BRUSHES = chessgroundDefaults().drawable.brushes;
+const ROOM_BRUSHES: Record<string, string> = {
+  ...Object.fromEntries(ROOM_PALETTE.map((c, i) => [`p${i}`, c])),
+  ...Object.fromEntries(Object.entries(STANDARD_BRUSHES).map(([name, b]) => [`eng-${name}`, b.color])),
+};
+
+/** Kurzzeichen je Teilnehmer: erster Buchstabe, bei Gleichstand die ersten beiden (E-Ink: die Initiale unterscheidet). */
+export function participantLabels(people: readonly { id: string; name: string }[]): Map<string, string> {
+  const first = (n: string, k: number) => Array.from(n.trim() || '?').slice(0, k).join('').toUpperCase();
+  const counts = new Map<string, number>();
+  for (const p of people) counts.set(first(p.name, 1), (counts.get(first(p.name, 1)) ?? 0) + 1);
+  return new Map(people.map(p => [p.id, (counts.get(first(p.name, 1)) ?? 0) > 1 ? first(p.name, 2) : first(p.name, 1)]));
+}
+
+/** Die Knoten in der Reihenfolge der flachen Form (`toDto`: Tiefe zuerst, Fortsetzung vor Varianten). */
+function flatNodes(root: AnalysisNode): AnalysisNode[] {
+  const out: AnalysisNode[] = [];
+  const walk = (n: AnalysisNode) => { for (const c of n.children) { out.push(c); walk(c); } };
+  walk(root);
+  return out;
+}
 
 /**
  * „Gemeinsam analysieren“ (`/analysis/room/:token`): ein gemeinsamer Zugbaum für alle im Raum, gebaut aus den Bausteinen des
@@ -60,6 +90,7 @@ export const ROOM_GOTO_MS = 250;
     FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatSlideToggleModule, TranslatePipe, IconLabelDirective, HelpHintComponent, LoadErrorComponent, AnalysisBoardComponent,
     AnalysisEngineCardComponent, AnalysisMoveTreeComponent, AnalysisGameActionsComponent, EvalPeekComponent,
+    RoomNotesCardComponent,
   ],
   templateUrl: './analysis-room.component.html',
   styleUrl: './analysis-room.component.scss',
@@ -96,8 +127,22 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   dests = new Map<Key, Key[]>();
   lastMove?: [Key, Key];
   isCheck = false;
+  /** Alles, was das Brett automatisch zeichnet: Formen der anderen (in ihrer Farbe) + Engine-Pfeile. */
   shapes: DrawShape[] = [];
+  private engineShapes: DrawShape[] = [];
+  /** Eigene Formen dieser Stellung (das Brett zeichnet sie als eigene, Klick löscht sie nicht). */
+  userShapes: DrawShape[] = [];
+  readonly extraBrushes = ROOM_BRUSHES;
   terminal: TerminalState = null;
+
+  // Anmerkungen (Phase 2)
+  /** Wer wo steht (Marken im Zugbaum). */
+  markers: ReadonlyMap<AnalysisNode, MoveTreeMarker[]> = new Map();
+  /** Kurzzeichen je Teilnehmer (Liste und Marken). */
+  labels = new Map<string, string>();
+  /** Formen je Knoten fürs PGN. */
+  pgnShapes: NodeShapes = new Map();
+  readonly mayEditComment = (c: RoomComment) => this.state.mayEditComment(c);
 
   // Engine (lokal, wie am Analysebrett)
   engineOn = false;
@@ -211,6 +256,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
         this.connection = e.state === 'live' ? 'live' : e.state === 'offline' ? 'offline' : 'reconnecting';
         break;
     }
+    this.updateRoomView();
     this.cdr.markForCheck();
   }
 
@@ -359,6 +405,84 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.goToNode(deepestOnPath(this.root, path));
   }
 
+  /** Klick auf eine Marke im Zugbaum. */
+  jumpToId(id: string): void {
+    const p = this.state.participants.find(x => x.id === id);
+    if (p) this.jumpTo(p);
+  }
+
+  color(id: string): string { return roomColor(this.state.colorOf(id)); }
+
+  // ── Anmerkungen (Phase 2) ───────────────────────────────────────────────────────────────────────────────────────
+
+  get currentPath(): string[] { return uciPath(this.current); }
+  get currentLabel(): string { return this.current.parent ? numberedSan(this.current) : ''; }
+  get currentComments(): RoomComment[] { return this.state.commentsAt(this.currentPath); }
+  get hasMyShapes(): boolean { return this.userShapes.length > 0; }
+  get hasShapesHere(): boolean { return this.state.shapesAt(this.currentPath).length > 0; }
+
+  setGlyph(glyph: string): void { this.send({ op: 'glyph', path: this.currentPath, glyph }); }
+  addComment(text: string): void { this.send({ op: 'comment', path: this.currentPath, text }); }
+  editComment(e: { id: string; text: string }): void { this.send({ op: 'editComment', commentId: e.id, text: e.text }); }
+  deleteComment(id: string): void { this.send({ op: 'deleteComment', commentId: id }); }
+  clearAllShapes(): void { this.send({ op: 'clearShapes', path: this.currentPath }); }
+
+  /** Eigene Zeichnung geändert (Rechtsklick-Ziehen am Brett): sofort zeigen und an alle schicken. */
+  onUserShapes(drawn: DrawShape[]): void {
+    if (!this.state.canEdit) return;
+    const list: RoomShape[] = [];
+    for (const d of drawn) {
+      const dest = d.dest && d.dest !== d.orig ? d.dest : null;
+      if (!list.some(x => x.o === d.orig && (x.d ?? null) === dest)) list.push(dest ? { o: d.orig, d: dest } : { o: d.orig });
+    }
+    const id = randomId(12);
+    const path = this.currentPath;
+    this.state.setMyShapes(path, list, id);
+    this.send({ op: 'shapes', path, shapes: list, clientOpId: id });
+    this.updateRoomView();
+    this.cdr.markForCheck();
+  }
+
+  clearMyShapes(): void { this.onUserShapes([]); }
+
+  /** Abgeleitete Ansicht aus dem Raumzustand: Formen auf dem Brett, Marken im Baum, Kurzzeichen, PGN-Formen. */
+  private updateRoomView(): void {
+    const path = this.currentPath;
+    const me = this.state.me;
+    const sets = this.state.shapesAt(path);
+    this.userShapes = (sets.find(x => x.by === me)?.shapes ?? [])
+      .map(x => x.d ? { orig: x.o as Key, dest: x.d as Key, brush: 'green' } : { orig: x.o as Key, brush: 'green' });
+    const others: DrawShape[] = [];
+    for (const set of sets) {
+      if (set.by === me) continue;
+      const brush = `p${((this.state.colorOf(set.by) % ROOM_PALETTE.length) + ROOM_PALETTE.length) % ROOM_PALETTE.length}`;
+      for (const x of set.shapes) others.push(x.d ? { orig: x.o as Key, dest: x.d as Key, brush } : { orig: x.o as Key, brush });
+    }
+    this.shapes = [...others, ...this.engineShapes.map(x => ({ ...x, brush: x.brush ? `eng-${x.brush}` : x.brush }))];
+
+    this.labels = participantLabels(this.state.participants);
+    const markers = new Map<AnalysisNode, MoveTreeMarker[]>();
+    if (!this.state.shared) {
+      for (const p of this.state.participants) {
+        if (p.id === me) continue;
+        const node = deepestOnPath(this.root, p.id === this.state.leader ? this.state.roomPos : p.cursor);
+        const list = markers.get(node) ?? [];
+        list.push({ id: p.id, name: p.name, label: this.labels.get(p.id) ?? '?', color: this.color(p.id) });
+        markers.set(node, list);
+      }
+    }
+    this.markers = markers;
+
+    const pgn = new Map<AnalysisNode, PgnShape[]>();
+    for (const set of this.state.shapeSets) {
+      const node = nodeAtUciPath(this.root, set.path);
+      if (!node) continue;
+      const color = ROOM_PGN_COLORS[this.state.colorOf(set.by) % ROOM_PGN_COLORS.length] ?? 'G';
+      pgn.set(node, [...(pgn.get(node) ?? []), ...set.shapes.map(x => ({ o: x.o, d: x.d ?? null, color }))]);
+    }
+    this.pgnShapes = pgn;
+  }
+
   share(): void {
     this.dialog.open(RoomShareDialogComponent, {
       data: { token: this.token, editKey: this.state.canEdit ? this.key : null }, autoFocus: false, maxWidth: '95vw',
@@ -372,6 +496,13 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     if (this.saving) return;
     this.saving = true;
     const { tree, current } = toDto(this.root, this.current);
+    // Formen als [%cal]/[%csl] vor den Kommentar (der Verlauf kennt nur EINEN Text je Zug, höchstens 500 Zeichen).
+    const nodes = flatNodes(this.root);
+    (tree.n ?? []).forEach((d, i) => {
+      const tags = shapeTags(this.pgnShapes.get(nodes[i]));
+      if (!tags) return;
+      d.c = [tags, d.c ?? ''].join(' ').trim().slice(0, 500);
+    });
     this.history.save({ id: null, startFen: this.root.fen, title: this.translate.instant('analysisRoom.savedTitle'), tree, current })
       .subscribe({
         next: entry => {
@@ -417,7 +548,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     const bar = evalBar(lines[0] ?? null, this.terminal);
     this.evalText = bar.evalText;
     this.whiteHeight = bar.whiteHeight;
-    this.shapes = engineArrows(lines, arrowBrush);
+    this.engineShapes = engineArrows(lines, arrowBrush);
+    this.updateRoomView();
     this.cdr.markForCheck();
   }
 
@@ -435,7 +567,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     const lm = this.current.uci;
     this.lastMove = lm ? [lm.substring(0, 2) as Key, lm.substring(2, 4) as Key] : undefined;
     this.terminal = c.moves().length > 0 ? null : terminalStateOf(c);
-    this.shapes = [];
+    this.engineShapes = [];
+    this.updateRoomView();
     this.displayLines = [];
     this.depth = 0;
     const bar = evalBar(null, this.terminal);

@@ -31,6 +31,9 @@ public class AnalysisRoom
     /// <summary>Gemeinsame Stellung des Raums als UCI-Weg, durch Leerzeichen getrennt („“ = Ausgangsstellung): im freien
     /// Modus die des Leiters (ihr folgt, wer „Folgen“ an hat), im gemeinsamen Brett die aller.</summary>
     public string PositionPath { get; set; } = string.Empty;
+    /// <summary>Anmerkungen außerhalb des Baums (Phase 2, 1.084.0): Kommentare mit Autor und Zeit, Formen je Teilnehmer und
+    /// Knoten, feste Farbe je Teilnehmer — JSON von <c>RoomNotes</c>; <c>null</c> = noch keine.</summary>
+    public string? NotesJson { get; set; }
     /// <summary>Name dessen, der zuletzt gezogen hat („X hat gezogen“).</summary>
     public string? LastMoveBy { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

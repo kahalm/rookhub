@@ -12,7 +12,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { downloadBlob } from '../../shared/download.util';
 import { GamesService } from '../games/games.service';
 import { AnalysisGameDialogComponent, ClubChoice, GameActionKind, GameDialogData, GameDialogResult } from './analysis-game-dialog.component';
-import { detailsFromHeaders, GameDetails, gameFileName, isStandardStart, treeToPgn } from './analysis-game-pgn';
+import { detailsFromHeaders, GameDetails, gameFileName, isStandardStart, NodeShapes, treeToPgn } from './analysis-game-pgn';
 import { AnalysisNode } from './analysis-tree';
 import { GameClockTimes, mainlineClocks, mainlineMoveTimes } from './analysis-clock-times';
 import { withMoveTimes } from '../../shared/pgn-viewer/pgn-emt.util';
@@ -82,6 +82,8 @@ export class AnalysisGameActionsComponent {
   readonly clubId = input<number | null>(null);
   /** Uhren der geladenen Partie (1.080.0): kommen als `[%clk]` mit ins PGN, soweit die Hauptlinie der Partie folgt. */
   readonly clockTimes = input<GameClockTimes | null>(null);
+  /** Pfeile/Kreise je Knoten (Analyseraum, 1.082.0): kommen als `[%cal]`/`[%csl]` ins PGN. */
+  readonly shapes = input<NodeShapes | null>(null);
 
   readonly hasMoves = computed(() => { this.version(); return this.root().children.length > 0; });
   /** Die Vereinsdatenbank nimmt nur Partien aus der Grundstellung (Server: `fromPosition`). */
@@ -112,8 +114,11 @@ export class AnalysisGameActionsComponent {
   }
 
   private pgn(details: GameDetails, mainlineOnly: boolean): string {
-    // Uhren als [%clk] (1.080.0), dazu die Zeit je Zug als [%emt] (1.082.0) — dieselben Werte wie im Zugbaum
-    const pgn = treeToPgn(this.root(), details, { mainlineOnly, clocks: mainlineClocks(this.root(), this.clockTimes()) });
+    // Uhren als [%clk] (1.080.0), dazu die Zeit je Zug als [%emt] (1.082.0) — dieselben Werte wie im Zugbaum; Formen des
+    // Analyseraums als [%cal]/[%csl] (1.084.0)
+    const pgn = treeToPgn(this.root(), details, {
+      mainlineOnly, clocks: mainlineClocks(this.root(), this.clockTimes()), shapes: this.shapes() ?? undefined,
+    });
     const times = mainlineMoveTimes(this.root(), this.clockTimes());
     return times ? withMoveTimes(pgn, times) : pgn;
   }

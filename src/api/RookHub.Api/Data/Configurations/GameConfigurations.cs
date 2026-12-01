@@ -614,6 +614,7 @@ internal sealed class AnalysisRoomConfiguration : IEntityTypeConfiguration<Analy
         e.Property(r => r.EditKeyHash).HasMaxLength(64).IsRequired();
         e.Property(r => r.StartFen).HasMaxLength(100).IsRequired();
         e.Property(r => r.TreeJson).HasColumnType("LONGTEXT").IsRequired();
+        e.Property(r => r.NotesJson).HasColumnType("LONGTEXT");
         e.Property(r => r.Mode).HasMaxLength(16).IsRequired();
         e.Property(r => r.LeaderId).HasMaxLength(32);
         e.Property(r => r.PositionPath).HasColumnType("TEXT").IsRequired();

@@ -1,5 +1,5 @@
 import { createRoot, parsePgnTree, playSan, mainline } from './analysis-tree';
-import { clockText, detailsFromHeaders, gameFileName, GameDetails, isStandardStart, treeToPgn } from './analysis-game-pgn';
+import { clockText, detailsFromHeaders, gameFileName, GameDetails, isStandardStart, PgnShape, shapeTags, treeToPgn } from './analysis-game-pgn';
 import { gameClockTimes, mainlineClocks } from './analysis-clock-times';
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 
@@ -139,5 +139,31 @@ describe('gameFileName', () => {
   it('nimmt Namen und Datum, ohne Namen „analyse"', () => {
     expect(gameFileName(D())).toBe('Anna_Berta_2026_11_09.pgn');
     expect(gameFileName(D({ white: '', black: '', date: '' }))).toBe('analyse.pgn');
+  });
+});
+
+describe('treeToPgn — Formen und Kommentare aus dem Analyseraum (1.084.0)', () => {
+  it('shapeTags: Kreise als [%csl], Pfeile als [%cal]', () => {
+    expect(shapeTags([{ o: 'd5', color: 'G' }, { o: 'e7', d: 'e5', color: 'R' }, { o: 'g8', d: 'f6', color: 'B' }]))
+      .toBe('[%csl Gd5][%cal Re7e5,Bg8f6]');
+    expect(shapeTags([])).toBe('');
+  });
+
+  it('Formen + Kommentar + Symbol stehen hinter dem Zug, Ausgangsstellung vor dem ersten Zug; Rundreise über den PGN-Leser', () => {
+    const { root, e4, c5 } = tree();
+    e4.comment = 'Anna: Zentrum | Ben: ja';
+    e4.glyph = '!';
+    root.comment = 'Anna: Sizilianisch?';
+    const shapes = new Map<typeof root, PgnShape[]>([
+      [e4, [{ o: 'c7', d: 'c5', color: 'R' }]], [c5, [{ o: 'd4', color: 'G' }]], [root, [{ o: 'e2', d: 'e4', color: 'B' }]],
+    ]);
+    const pgn = treeToPgn(root, D(), { shapes });
+    const text = pgn.replace(/\n/g, ' ');
+    expect(text).toContain('{[%cal Be2e4] Anna: Sizilianisch?} 1. e4 $1 {[%cal Rc7c5] Anna: Zentrum | Ben: ja} 1... c5 {[%csl Gd4]}');
+    const parsed = parsePgnText(pgn)[0];
+    expect(parsed.moves.slice(0, 2).map(m => m.san)).toEqual(['e4', 'c5']);
+    expect(parsed.comments[0]).toContain('Anna: Zentrum');
+    expect(parsed.shapes?.[0]?.map(x => [x.orig, x.dest])).toEqual([['c7', 'c5']]);
+    expect(parsed.shapes?.[-1]?.length).toBe(1);
   });
 });

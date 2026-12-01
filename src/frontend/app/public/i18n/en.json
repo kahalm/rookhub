@@ -165,7 +165,10 @@
     "room_too_large": "The move tree is full.",
     "room_too_many_streams": "Too many connections from this network.",
     "room_invalid_fen": "This position cannot be shared.",
-    "room_bad_request": "Invalid request."
+    "room_bad_request": "Invalid request.",
+    "room_comment_too_long": "The comment is too long (at most 500 characters).",
+    "room_comment_not_found": "That comment has just been deleted.",
+    "room_not_author": "Only the author or the leader can change this comment."
   },
   "common": {
     "optional": "Optional",
@@ -7633,6 +7636,19 @@
     "saveAsAnalysis": "Save as analysis",
     "saved": "Saved as analysis",
     "openSaved": "Show",
-    "savedTitle": "Shared analysis"
+    "savedTitle": "Shared analysis",
+    "notes": {
+      "title": "Notes",
+      "glyphs": "Move symbol",
+      "edited": "edited",
+      "edit": "Edit comment",
+      "delete": "Delete comment",
+      "none": "No comments here yet.",
+      "placeholder": "Comment on this position …",
+      "add": "Comment",
+      "clearMine": "Delete my arrows here",
+      "clearAll": "Delete all arrows here",
+      "drawHint": "Right-click and drag on the board to draw arrows and circles in your colour — everyone at this position sees them."
+    }
   }
 }

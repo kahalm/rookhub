@@ -15,17 +15,24 @@ Offen: die SERVER-Exporte geben das gespeicherte PGN ohne `[%emt]` aus — Verei
 (`LiveBoardsController`). Dafür bräuchte es eine C#-Fassung von `moveTimes` (Minuten-Glättung mit isotoner Regression,
 Periodenbonus-Platzierung) mit Gegentests gleicher Werte — bewusst nicht im ersten Schritt.
 
-## [~] Gemeinsam analysieren — Phase 1 gebaut in 1.079.0, Phase 2 offen (2026-12-01)
+## [~] Gemeinsam analysieren — Phase 1 (1.079.0) + Phase 2 (1.084.0) gebaut, Phase 3 offen (2026-12-01)
 
-Phase 1 (`docs/api/analyseraeume.md`): Räume über Link, Gäste mit Namen, Operationen + SSE mit Nachschub, Modi Frei/Folgen/
-Gemeinsames Brett, Anwesende mit „Zu X springen“, „Bewertung zeigen“. Bewusst offen:
+`docs/api/analyseraeume.md`. Phase 1: Räume über Link, Gäste mit Namen, Operationen + SSE mit Nachschub, Modi Frei/Folgen/
+Gemeinsames Brett, Anwesende, „Bewertung zeigen“. Phase 2: feste Teilnehmerfarben, Marken „wo stehen die anderen“ im
+Zugbaum, geteilte Pfeile/Kreise je Knoten, Kommentare mit Autor/Zeit, Zug-Symbole, Export (PGN + „Als Analyse speichern“),
+E2E im isolierten Stack (festes Subnetz). Offen — **Phase 3**:
 
-- Farbige Markierungen der anderen Teilnehmer im Zugbaum (Stelle je Teilnehmer liegt schon als `cursor` vor).
-- Gemeinsame Pfeile/Markierungen, Kommentare/Symbole bearbeiten (Felder im Baum vorhanden), Chat, Engine-Sperre bzw.
-  Engine-Linien teilen.
+- Engine-Linien teilen bzw. Engine-Sperre (Trainer schaltet die Engine für alle aus).
 - Einstiege aus Live-Brettern (Turnierseite) und ClubHub.
+- Chat — der User will ihn **vorerst nicht** (Entscheidung 2026-12-01); nur auf Zuruf.
+
+Kleinere Reste (nicht beauftragt):
 - Engine-Karte im Raum nur mit Stockfish im Browser (keine externen Engines, kein Vergleichsmodus).
 - Gäste ohne Konto: „Als Analyse speichern“ fehlt (nur PGN herunterladen).
+- „Als Analyse speichern“: Kommentar und Formen der AUSGANGSSTELLUNG gehen verloren (der Verlauf hat kein Feld dafür);
+  `/analysis` zeigt `[%cal]`/`[%csl]` aus einem gespeicherten Raum nicht als Pfeile (der Zugbaum blendet sie nur aus).
+- Gast-Kennungen sind für alle im Raum sichtbar: wer den Bearbeitungslink hat, kann sich als anderer Gast ausgeben
+  (Kommentar eines Gasts ändern). Kommentare mit Konto sind geschützt. Bei Bedarf geheime Kennung je Browser.
 
 ## [ ] Trainingsziele: Trainingszeit, die (noch) nicht einfließt — Lückensuche zu 1.008.0 (2026-11-23)
 

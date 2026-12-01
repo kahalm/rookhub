@@ -90,17 +90,33 @@ public sealed partial class AnalysisRoomService
         if (!RoomChess.IsValidFen(fen)) return (CreateResult.InvalidFen, null, null);
         if (!IsParticipantId(req.ParticipantId)) return (CreateResult.InvalidParticipant, null, null);
         var tree = RoomTree.FromDto(req.Tree, fen);
+        var now = Clock();
+        // Kommentare des Analysebretts werden Raumkommentare des Erstellers (der Baum trägt nur EINEN Text ohne Autor).
+        var notes = new RoomNotes();
+        notes.ColorOf(req.ParticipantId!);
+        var creator = (await DisplayNameAsync(userId, req.Name, ct)).Name;
+        foreach (var node in tree.All())
+        {
+            var text = RoomNotes.CleanText(node.C);
+            node.C = null;
+            if (text is null || notes.Comments.Count >= RoomNotes.MaxComments) continue;
+            notes.Comments.Add(new RoomComment
+            {
+                Id = RoomNotes.NewId(), Path = RoomTree.Key(RoomTree.PathOf(node)),
+                Text = text.Length > RoomNotes.MaxCommentLength ? text[..RoomNotes.MaxCommentLength] : text,
+                By = req.ParticipantId!, Uid = userId, Name = creator, At = now,
+            });
+        }
         var current = req.Current ?? [];
         var pos = tree.Find(current) is not null ? RoomTree.Key(current) : "";
         var key = RandomNumberGenerator.GetString(Alphabet, EditKeyLength);
-        var now = Clock();
         for (var attempt = 0; ; attempt++)
         {
             var token = RandomNumberGenerator.GetString(Alphabet, TokenLength);
             if (await _db.AnalysisRooms.AnyAsync(r => r.Token == token, ct) && attempt < 5) continue;
             var row = new AnalysisRoom
             {
-                Token = token, OwnerUserId = userId, EditKeyHash = Hash(key), StartFen = fen, TreeJson = tree.Serialize(),
+                Token = token, OwnerUserId = userId, EditKeyHash = Hash(key), StartFen = fen, TreeJson = tree.Serialize(), NotesJson = notes.Serialize(),
                 Version = 0, Mode = ModeFree, LeaderId = req.ParticipantId, PositionPath = pos, CreatedAt = now, LastActivityAt = now,
             };
             _db.AnalysisRooms.Add(row);
@@ -119,15 +135,23 @@ public sealed partial class AnalysisRoomService
 
     public static AnalysisRoomDto ToDto(AnalysisRoom row, bool canEdit, bool isOwner, string? key = null) =>
         new(row.Token, row.StartFen, RoomTree.Parse(row.TreeJson).ToDto(), row.Version, row.Mode, row.LeaderId,
-            RoomTree.ParseKey(row.PositionPath), row.LastMoveBy, canEdit, isOwner, key);
+            RoomTree.ParseKey(row.PositionPath), row.LastMoveBy, canEdit, isOwner, key, RoomNotes.Parse(row.NotesJson).ToDto());
 
     public static object SnapshotData(AnalysisRoom row) => new
     {
         v = row.Version, startFen = row.StartFen, tree = RoomTree.Parse(row.TreeJson).ToDto(), mode = row.Mode,
         leader = row.LeaderId, pos = RoomTree.ParseKey(row.PositionPath), lastMoveBy = row.LastMoveBy,
+        notes = RoomNotes.Parse(row.NotesJson).ToDto(),
     };
 
-    public enum OpResult { Ok, NotFound, Forbidden, BadRequest, IllegalMove, NodeNotFound, NotLeader, TooLarge }
+    public enum OpResult { Ok, NotFound, Forbidden, BadRequest, IllegalMove, NodeNotFound, NotLeader, TooLarge, CommentNotFound, TooLong, NotAuthor }
+
+    /// <summary>Alle Operationen außer <c>cursor</c>.</summary>
+    public static readonly IReadOnlySet<string> Ops = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "addMove", "remove", "promote", "mainline", "goto", "mode", "lead",
+        "glyph", "comment", "editComment", "deleteComment", "shapes", "clearShapes",
+    };
 
     /// <summary>Eine Operation anwenden (außer <c>cursor</c>, siehe <see cref="SetCursor"/>).</summary>
     public async Task<(OpResult Result, AnalysisRoomOpEvent? Event)> ApplyAsync(string token, AnalysisRoomOpRequest req, int? userId,
@@ -139,8 +163,7 @@ public sealed partial class AnalysisRoomService
         if (path.Count > RoomTree.MaxPly || path.Any(u => !RoomChess.IsUciShape(u))) return (OpResult.BadRequest, null);
         path = [.. path.Select(u => u.ToLowerInvariant())];
         var kind = req.Op;
-        if (kind is not ("addMove" or "remove" or "promote" or "mainline" or "goto" or "mode" or "lead"))
-            return (OpResult.BadRequest, null);
+        if (kind is null || !Ops.Contains(kind)) return (OpResult.BadRequest, null);
 
         using var handle = _hub.Acquire(token);
         using var _ = await handle.LockAsync(ct);
@@ -157,6 +180,14 @@ public sealed partial class AnalysisRoomService
         var treeChanged = false;
         string? uci = null;
         var pos = RoomTree.ParseKey(row.PositionPath);
+        var owner = row.OwnerUserId is { } ownerId && ownerId == userId;
+        var notes = RoomNotes.Parse(row.NotesJson);
+        var (color, notesChanged) = notes.ColorOf(pid);
+        int? eventColor = null;
+        string? glyph = null;
+        RoomCommentDto? comment = null;
+        string? commentId = null;
+        IReadOnlyList<RoomShapeDto>? shapes = null;
 
         switch (kind)
         {
@@ -189,6 +220,8 @@ public sealed partial class AnalysisRoomService
                 treeChanged = true;
                 // Stand die Raumstellung im gelöschten Teilbaum, rückt sie auf den Elternknoten.
                 if (pos.Count >= path.Count && pos.Take(path.Count).SequenceEqual(path)) pos = [.. path.Take(path.Count - 1)];
+                notes.Prune(RoomTree.Key(path));
+                notesChanged = true;
                 break;
             }
             case "promote":
@@ -210,7 +243,6 @@ public sealed partial class AnalysisRoomService
             case "mode":
             {
                 if (req.Mode is not (ModeFree or ModeShared)) return (OpResult.BadRequest, null);
-                var owner = row.OwnerUserId is { } o && o == userId;
                 if (!isLeader && !owner) return (OpResult.NotLeader, null);
                 row.Mode = req.Mode;
                 break;
@@ -219,15 +251,93 @@ public sealed partial class AnalysisRoomService
                 row.LeaderId = pid;
                 AnalysisRoomHub.SetLeader(room, pid);
                 break;
+            case "glyph":
+            {
+                var node = path.Count == 0 ? null : tree.Find(path);
+                if (node is null) return (OpResult.NodeNotFound, null);
+                var g = string.IsNullOrWhiteSpace(req.Glyph) ? null : req.Glyph.Trim();
+                if (g is not null && !RoomNotes.Glyphs.Contains(g)) return (OpResult.BadRequest, null);
+                node.G = g;
+                glyph = g;
+                treeChanged = true;
+                break;
+            }
+            case "comment":
+            {
+                if (tree.Find(path) is null) return (OpResult.NodeNotFound, null);
+                var text = RoomNotes.CleanText(req.Text);
+                if (text is null) return (OpResult.BadRequest, null);
+                if (text.Length > RoomNotes.MaxCommentLength) return (OpResult.TooLong, null);
+                var at = RoomTree.Key(path);
+                if (notes.Comments.Count >= RoomNotes.MaxComments || notes.CommentsAt(at) >= RoomNotes.MaxCommentsPerNode)
+                    return (OpResult.TooLarge, null);
+                var c = new RoomComment
+                {
+                    Id = RoomNotes.NewId(), Path = at, Text = text, By = pid, Uid = userId, Name = name, At = Clock(),
+                };
+                notes.Comments.Add(c);
+                notesChanged = true;
+                comment = RoomNotes.ToDto(c);
+                path = RoomTree.ParseKey(at);
+                break;
+            }
+            case "editComment":
+            case "deleteComment":
+            {
+                var c = notes.Comment(req.CommentId);
+                if (c is null) return (OpResult.CommentNotFound, null);
+                var author = c.Uid is { } uid ? uid == userId : c.By == pid;
+                if (!author && !isLeader && !owner) return (OpResult.NotAuthor, null);
+                if (kind == "deleteComment")
+                {
+                    notes.Comments.Remove(c);
+                    commentId = c.Id;
+                }
+                else
+                {
+                    var text = RoomNotes.CleanText(req.Text);
+                    if (text is null) return (OpResult.BadRequest, null);
+                    if (text.Length > RoomNotes.MaxCommentLength) return (OpResult.TooLong, null);
+                    c.Text = text;
+                    c.Edited = Clock();
+                    comment = RoomNotes.ToDto(c);
+                }
+                notesChanged = true;
+                path = RoomTree.ParseKey(c.Path);
+                break;
+            }
+            case "shapes":
+            {
+                if (tree.Find(path) is null) return (OpResult.NodeNotFound, null);
+                var clean = RoomNotes.CleanShapes(req.Shapes);
+                if (clean is null) return (OpResult.BadRequest, null);
+                if (!notes.SetShapes(RoomTree.Key(path), pid, clean)) return (OpResult.TooLarge, null);
+                notesChanged = true;
+                shapes = clean;
+                eventColor = color;
+                break;
+            }
+            case "clearShapes":
+            {
+                if (tree.Find(path) is null) return (OpResult.NodeNotFound, null);
+                if (!isLeader && !owner) return (OpResult.NotLeader, null);
+                notes.ClearShapes(RoomTree.Key(path));
+                notesChanged = true;
+                break;
+            }
         }
 
         if (treeChanged) row.TreeJson = tree.Serialize();
+        if (notesChanged) row.NotesJson = notes.Serialize();
         row.PositionPath = RoomTree.Key(pos);
         row.Version++;
         row.LastActivityAt = Clock();
         await _db.SaveChangesAsync(ct);
         var evt = new AnalysisRoomOpEvent(row.Version, kind, path, uci, row.Mode, row.LeaderId, pos, name, pid,
-            req.ClientOpId is { Length: <= 64 } c ? c : null, row.LastMoveBy);
+            req.ClientOpId is { Length: <= 64 } cid ? cid : null, row.LastMoveBy)
+        {
+            Glyph = glyph, Comment = comment, CommentId = commentId, Shapes = shapes, Color = eventColor,
+        };
         AnalysisRoomHub.Publish(room, row.Version, AnalysisRoomHub.Frame("op", evt, row.Version));
         return (OpResult.Ok, evt);
     }
@@ -259,17 +369,18 @@ public sealed partial class AnalysisRoomService
                     handle.Dispose();
                     return new JoinResult(JoinStatus.Full, null, null);
                 }
-                if (Clock() - row.LastActivityAt > TouchEvery)
-                {
-                    row.LastActivityAt = Clock();
-                    await _db.SaveChangesAsync(ct);
-                }
+                // Feste Farbe je Teilnehmer: wer zum ersten Mal kommt, bekommt die nächste (steht im Vollstand und in „presence“).
+                var notes = RoomNotes.Parse(row.NotesJson);
+                var (color, newColor) = notes.ColorOf(participantId);
+                if (newColor) row.NotesJson = notes.Serialize();
+                if (Clock() - row.LastActivityAt > TouchEvery) row.LastActivityAt = Clock();
+                if (newColor || _db.Entry(row).State == EntityState.Modified) await _db.SaveChangesAsync(ct);
                 var first = new List<string> { "retry: 3000\n\n" };
                 var replay = since is { } s ? AnalysisRoomHub.Replay(handle.Room, s, row.Version) : null;
                 if (replay is not null) first.AddRange(replay);
                 else first.Add(AnalysisRoomHub.Frame("snapshot", SnapshotData(row), row.Version));
                 var sub = AnalysisRoomHub.Subscribe(handle.Room, first);
-                AnalysisRoomHub.Join(handle.Room, participantId, name, user, row.LeaderId);
+                AnalysisRoomHub.Join(handle.Room, participantId, name, user, row.LeaderId, color);
                 return new JoinResult(JoinStatus.Ok, handle, sub);
             }
         }

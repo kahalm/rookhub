@@ -321,6 +321,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("varchar(16)");
 
+                    b.Property<string>("NotesJson")
+                        .HasColumnType("LONGTEXT");
+
                     b.Property<int?>("OwnerUserId")
                         .HasColumnType("int");
 

@@ -33,6 +33,8 @@ public sealed class AnalysisRoomHub
         public required string Name { get; set; }
         public bool User { get; set; }
         public int Connections { get; set; }
+        /// <summary>Feste Farbe (Index in die Palette des Browsers, <see cref="RoomNotes.ColorOf"/>).</summary>
+        public int Color { get; set; }
         public List<string> Cursor { get; set; } = [];
     }
 
@@ -186,7 +188,7 @@ public sealed class AnalysisRoomHub
         s.Channel.Writer.TryComplete();
     }
 
-    public static void Join(Room room, string id, string name, bool user, string? leader)
+    public static void Join(Room room, string id, string name, bool user, string? leader, int color = 0)
     {
         lock (room.People)
         {
@@ -194,6 +196,7 @@ public sealed class AnalysisRoomHub
             if (!room.People.TryGetValue(id, out var p)) room.People[id] = p = new Participant { Id = id, Name = name };
             p.Name = name;
             p.User = user;
+            p.Color = color;
             p.Connections++;
         }
         Broadcast(room, PresenceFrame(room));
@@ -240,7 +243,7 @@ public sealed class AnalysisRoomHub
     {
         lock (room.People)
             return [.. room.People.Values.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(p => new AnalysisRoomParticipantDto(p.Id, p.Name, p.User, p.Cursor))];
+                .Select(p => new AnalysisRoomParticipantDto(p.Id, p.Name, p.User, p.Cursor, p.Color))];
     }
 
     private static string PresenceFrame(Room room)

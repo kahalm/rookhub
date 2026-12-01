@@ -53,7 +53,10 @@
     "room_too_large": "A lépésfa megtelt.",
     "room_too_many_streams": "Túl sok kapcsolat erről a hálózatról.",
     "room_invalid_fen": "Ez az állás nem osztható meg.",
-    "room_bad_request": "Érvénytelen kérés."
+    "room_bad_request": "Érvénytelen kérés.",
+    "room_comment_too_long": "A megjegyzés túl hosszú (legfeljebb 500 karakter).",
+    "room_comment_not_found": "Ezt a megjegyzést épp most törölték.",
+    "room_not_author": "Ezt a megjegyzést csak a szerzője és a vezető módosíthatja."
   },
   "common": {
     "optional": "Nem kötelező",
@@ -7633,6 +7636,19 @@
     "saveAsAnalysis": "Mentés elemzésként",
     "saved": "Elemzésként mentve",
     "openSaved": "Megjelenítés",
-    "savedTitle": "Közös elemzés"
+    "savedTitle": "Közös elemzés",
+    "notes": {
+      "title": "Megjegyzések",
+      "glyphs": "Lépésjel",
+      "edited": "szerkesztve",
+      "edit": "Megjegyzés szerkesztése",
+      "delete": "Megjegyzés törlése",
+      "none": "Itt még nincs megjegyzés.",
+      "placeholder": "Megjegyzés ehhez az álláshoz …",
+      "add": "Hozzászólás",
+      "clearMine": "Saját nyilaim törlése itt",
+      "clearAll": "Minden nyíl törlése itt",
+      "drawHint": "Jobb egérgombbal húzz a táblán: nyilak és körök a saját színedben — mindenki látja, aki ebben az állásban van."
+    }
   }
 }

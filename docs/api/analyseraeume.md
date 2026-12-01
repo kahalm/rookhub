@@ -1,4 +1,4 @@
-# Gemeinsam analysieren — Analyseräume (1.079.0, Phase 1)
+# Gemeinsam analysieren — Analyseräume (1.079.0 Phase 1, 1.084.0 Phase 2)
 
 Mehrere Personen analysieren über einen Link zusammen eine Stellung: ein gemeinsamer Zugbaum, jeder mit eigenem Brett und
 eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie die geteilten Live-Ansichten
@@ -32,9 +32,47 @@ erhöht `Version` um 1 und verteilt das Ereignis an alle.
 | `mode` | `mode` = `free` \| `shared` | Modus des Raums — nur Leiter oder Besitzer-Konto |
 | `lead` | — | „Brett übernehmen“: dieser Teilnehmer wird Leiter |
 | `cursor` | `path` | eigene Stelle im freien Modus (nur im Speicher, ohne Version, kein Recht nötig; nur wer gerade im Strom ist) |
+| `glyph` | `path`, `glyph` | Zug-Symbol `!` `?` `!!` `??` `!?` `?!` setzen, leer = löschen (Phase 2; nicht an der Ausgangsstellung). Steht im Baum (`g`) |
+| `comment` | `path`, `text` | Kommentar anlegen (auch an der Ausgangsstellung). Ereignis trägt `comment` `{ id, path, text, by, name, at, edited }` |
+| `editComment` / `deleteComment` | `commentId` (+ `text`) | nur Autor (Konto: dasselbe Konto, sonst dieselbe Teilnehmer-Kennung), Leiter oder Besitzer-Konto — sonst 403 `room_not_author`; unbekannt 404 `room_comment_not_found` |
+| `shapes` | `path`, `shapes: [{ o, d? }]` | die EIGENEN Pfeile (`o`→`d`)/Kreise (`o`) an diesem Knoten ersetzen, leer = eigene löschen. Ereignis trägt `shapes` + `color` |
+| `clearShapes` | `path` | alle Formen an diesem Knoten löschen — nur Leiter oder Besitzer (sonst 409 `room_not_leader`) |
+
+Alle Operationen außer `cursor` brauchen das Bearbeitungsrecht (Zuschauer zeichnen und kommentieren nicht) und zielen nur
+auf bestehende Knoten (sonst 404 `room_node_not_found`).
 
 Jede Operation trägt `participantId` und optional `clientOpId` (kommt im Ereignis zurück — der Browser erkennt daran
 seine eigene Bestätigung).
+
+## Anmerkungen (Phase 2, 1.084.0)
+
+- **Farben:** jeder Teilnehmer bekommt beim ersten Beitritt (bzw. der Ersteller beim Anlegen) eine feste Farbe — Index
+  0–7 in die Palette des Browsers (`ROOM_PALETTE`), der Reihe nach die am seltensten vergebene. Steht dauerhaft im Raum
+  (`colors`, höchstens 500 Kennungen), in `presence` (`color` je Teilnehmer) und in `shapes`-Ereignissen.
+- **Wo stehen die anderen:** aus den `cursor`-Daten (Leiter: Raumstellung) zeigt der Zugbaum je Knoten Marken mit
+  Kurzzeichen (Initiale, bei Gleichstand zwei Buchstaben) in der Teilnehmerfarbe; Klick springt dorthin. Gleiche Marke in
+  der Anwesenheitsliste. Im gemeinsamen Brett keine Marken (alle stehen gleich).
+- **Formen:** chessground-Zeichnungen (Rechtsklick ziehen) hängen am Knoten. Im Raum zeichnen alle vier Pinsel in der
+  eigenen Farbe, ein Klick aufs Brett löscht sie NICHT (`eraseOnClick` aus — sonst nähme ein Zug die geteilten Pfeile
+  weg); denselben Pfeil nochmal ziehen nimmt ihn weg, dazu „Meine Pfeile hier löschen“ und (Leitung/Besitz) „Alle Pfeile
+  hier löschen“. Fremde Formen zeigt das Brett als autoShapes in der Farbe des Zeichners; Engine-Pfeile behalten ihre
+  Farben (`eng-…`-Pinsel). Jede Zeichnung geht sofort als `shapes` hinaus (im gemeinsamen Brett sehen alle sie sofort).
+- **Kommentare:** mehrere je Knoten mit Autor und Zeit (Karte „Anmerkungen“ unter dem Zugbaum), im Zugbaum als eigene
+  Zeile unter dem Zug der Hauptlinie bzw. inline in Varianten („Anna: … | Ben: …“).
+- **Speicher:** Spalte `AnalysisRooms.NotesJson` (`RoomNotes`: Kommentare, Formen je Teilnehmer und Knoten, Farben).
+  Warum nicht im Baum: dessen Kommentarfeld `c` ist EIN Text ohne Autor/Zeit. Beim Anlegen werden die Kommentare des
+  Analysebretts zu Kommentaren des Erstellers. Knoten heißen über ihren Weg, Hochstufen ändert ihn nicht; `remove` räumt
+  Kommentare und Formen des Teilbaums mit ab.
+- **Grenzen:** Kommentar ≤ 500 Zeichen (400 `room_comment_too_long`), Zeilenumbrüche/Steuerzeichen werden zu Leerzeichen
+  bzw. entfernt; ≤ 50 Kommentare je Knoten, ≤ 2000 je Raum, ≤ 32 Formen je Teilnehmer und Knoten, ≤ 3000 Formsätze je
+  Raum (413 `room_too_large`); Felder nur `a1`–`h8`.
+- **Export:** PGN herunterladen / In Meine Partien: Kommentare als `{Anna: … | Ben: …}`, Symbole als NAG (`$1` …), Formen
+  als `[%csl …]`/`[%cal …]` im Kommentar (PGN kennt nur G/R/Y/B — jede Teilnehmerfarbe nimmt die nächste,
+  `ROOM_PGN_COLORS`); Kommentar/Formen der Ausgangsstellung vor dem ersten Zug. „Als Analyse speichern“: dasselbe im
+  Kommentarfeld `c` des Verlaufs (`[%cal]` vorn, ≤ 500 Zeichen); Kommentar/Formen der Ausgangsstellung gehen dort verloren
+  (der Verlauf hat kein Feld dafür). Der Zugbaum blendet `[%…]` in Kommentaren aus.
+- **Rechte im Detail:** Teilnehmer-Kennungen sind für alle im Raum sichtbar — wer den Bearbeitungslink hat, könnte sich
+  als ein anderer Gast ausgeben. Kommentare mit Konto gehören darum dem Konto, nicht der Kennung.
 
 ## Modi (Entscheidung 2026-12-01)
 
@@ -75,12 +113,12 @@ nginx: eigene `location ^~ /api/analysis-rooms` (ungepuffert, 3600 s, `X-Accel-B
 
 ## Datenmodell
 
-Tabelle `AnalysisRooms` (`docs/datenbank-schema.md`). Wer im Raum ist, steht NICHT in der Datenbank. Ablauf: 7 Tage ohne
+Tabelle `AnalysisRooms` (`docs/datenbank-schema.md`), Anmerkungen in `NotesJson` (Migration `AddAnalysisRoomNotes`,
+idempotent). Wer im Raum ist, steht NICHT in der Datenbank. Ablauf: 7 Tage ohne
 Aktivität (Operation oder Beitritt, höchstens stündlich nachgeführt) — danach 404, der tägliche Aufräumlauf löscht
 (`Retention:AnalysisRoomDays` 7, `Retention:AnalysisRoomCap` 50 000). Kontolöschung räumt die Räume des Kontos.
 
-Später ohne Umbau: Kommentare/Symbole (Felder im Baum vorhanden), Markierungen/Pfeile anderer (weitere `op`-Arten +
-Felder im Teilnehmer), Chat (eigenes Ereignis), Engine-Linien teilen (Ereignis ohne Version).
+Später ohne Umbau (Phase 3): Chat (eigenes Ereignis), Engine-Linien teilen (Ereignis ohne Version).
 
 ## Oberfläche (`features/analysis/room/`, Route `/analysis/room/:token`, ohne Guard)
 
@@ -98,6 +136,8 @@ Felder im Teilnehmer), Chat (eigenes Ereignis), Engine-Linien teilen (Ereignis o
 
 ## Tests
 
-Backend `tests/RookHub.Api.Tests/Engines/AnalysisRooms/` (Baum, Rechte, Legalität, Versionen, Modi, Nachschub, Ablauf),
-Integration `AnalysisRoomApiTests` (MariaDB, echter Strom), Frontend-Specs unter `features/analysis/room/` und
-`eval-peek.component.spec.ts`, Playwright `e2e/analysis-room.spec.ts` (zwei Browser).
+Backend `tests/RookHub.Api.Tests/Engines/AnalysisRooms/` (Baum, Rechte, Legalität, Versionen, Modi, Nachschub, Ablauf;
+Phase 2 `AnalysisRoomNotesTests`), Integration `AnalysisRoomApiTests` (MariaDB, echter Strom, NotesJson), Frontend-Specs
+unter `features/analysis/room/` (auch `room-notes-card`), `analysis-move-tree`/`analysis-board`/`analysis-game-pgn`-Specs
+und `eval-peek.component.spec.ts`, Playwright `e2e/analysis-room.spec.ts` (zwei Browser: Zug, Pfeil, Kommentar, Marke).
+Der isolierte E2E-Stack (`compose.e2e.yml`) braucht auf dem Entwicklungsrechner ein festes Subnetz (172.16.118.0/24).

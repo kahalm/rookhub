@@ -113,4 +113,83 @@ describe('AnalysisRoomState', () => {
     s.setCursor(OTHER, ['e2e4']);
     expect(s.participants[0].cursor).toEqual(['e2e4']);
   });
+
+  // ── Phase 2: Anmerkungen ──────────────────────────────────────────────────────────────────────────────────────────
+
+  const comment = (id: string, path: string[], text: string, by = OTHER, name = 'Ben') =>
+    ({ id, path, text, by, name, at: '2026-12-01T10:00:00Z', edited: null });
+
+  it('load: Kommentare landen zusammengefasst am Knoten, Farben aus dem Vollstand', () => {
+    const s = new AnalysisRoomState(ME);
+    s.load(room({ notes: { comments: [comment('c1', ['e2e4'], 'Zentrum'), comment('c2', ['e2e4'], 'ja', ME, 'Ich')],
+      shapes: [{ path: ['e2e4'], by: OTHER, color: 3, shapes: [{ o: 'e7', d: 'e5' }] }], colors: { [OTHER]: 3, [ME]: 0 } } }));
+    expect(nodeAtUciPath(s.root, ['e2e4'])!.comment).toBe('Ben: Zentrum | Ich: ja');
+    expect(s.commentsAt(['e2e4']).length).toBe(2);
+    expect(s.shapesAt(['e2e4'])[0].shapes).toEqual([{ o: 'e7', d: 'e5' }]);
+    expect(s.colorOf(OTHER)).toBe(3);
+  });
+
+  it('apply: Symbol, Kommentar anlegen/ändern/löschen', () => {
+    const s = new AnalysisRoomState(ME);
+    s.load(room());
+    const e4 = () => nodeAtUciPath(s.root, ['e2e4'])!;
+    s.apply(op(4, { kind: 'glyph', path: ['e2e4'], glyph: '!?' }));
+    expect(e4().glyph).toBe('!?');
+    s.apply(op(5, { kind: 'comment', path: ['e2e4'], comment: comment('c1', ['e2e4'], 'gut') }));
+    expect(e4().comment).toBe('Ben: gut');
+    s.apply(op(6, { kind: 'editComment', path: ['e2e4'], comment: { ...comment('c1', ['e2e4'], 'besser'), edited: 'x' } }));
+    expect(e4().comment).toBe('Ben: besser');
+    expect(s.comments.length).toBe(1);
+    s.apply(op(7, { kind: 'deleteComment', path: ['e2e4'], commentId: 'c1' }));
+    expect(e4().comment).toBeUndefined();
+    s.apply(op(8, { kind: 'glyph', path: ['e2e4'], glyph: null }));
+    expect(e4().glyph).toBeUndefined();
+  });
+
+  it('apply: Formen je Teilnehmer, alle löschen, Löschen des Knotens räumt Kommentare und Formen', () => {
+    const s = new AnalysisRoomState(ME);
+    s.load(room());
+    s.apply(op(4, { kind: 'shapes', path: ['e2e4'], shapes: [{ o: 'd5' }], color: 2 }));
+    s.apply(op(5, { kind: 'shapes', path: ['e2e4', 'e7e5'], byId: ME, shapes: [{ o: 'g1', d: 'f3' }], color: 0 }));
+    s.apply(op(6, { kind: 'comment', path: ['e2e4', 'e7e5'], comment: comment('c1', ['e2e4', 'e7e5'], 'weg') }));
+    expect(s.colorOf(OTHER)).toBe(2);
+    expect(s.shapesAt(['e2e4']).length).toBe(1);
+    s.apply(op(7, { kind: 'clearShapes', path: ['e2e4'] }));
+    expect(s.shapesAt(['e2e4'])).toEqual([]);
+    s.apply(op(8, { kind: 'remove', path: ['e2e4', 'e7e5'] }));
+    expect(s.shapeSets).toEqual([]);
+    expect(s.comments).toEqual([]);
+  });
+
+  it('eigene Formen: sofort lokal, ein älteres Echo überschreibt den neueren Stand nicht', () => {
+    const s = new AnalysisRoomState(ME);
+    s.load(room());
+    s.setMyShapes(['e2e4'], [{ o: 'a1' }], 'op1');
+    s.setMyShapes(['e2e4'], [{ o: 'a1' }, { o: 'b2' }], 'op2');
+    s.apply(op(4, { kind: 'shapes', path: ['e2e4'], byId: ME, clientOpId: 'op1', shapes: [{ o: 'a1' }] }));
+    expect(s.shapesAt(['e2e4'])[0].shapes.length).toBe(2);
+    s.apply(op(5, { kind: 'shapes', path: ['e2e4'], byId: ME, clientOpId: 'op2', shapes: [{ o: 'a1' }, { o: 'b2' }] }));
+    expect(s.shapesAt(['e2e4'])[0].shapes.length).toBe(2);
+    s.setMyShapes(['e2e4'], [], 'op3');
+    expect(s.shapesAt(['e2e4'])).toEqual([]);
+  });
+
+  it('Rechte: Kommentar ändern Autor, Leitung oder Besitz; Formen aller löschen nur Leitung/Besitz', () => {
+    const s = new AnalysisRoomState(ME);
+    s.load(room());
+    expect(s.mayEditComment(comment('a', [], 'x', ME))).toBeTrue();
+    expect(s.mayEditComment(comment('b', [], 'x', OTHER))).toBeFalse();
+    expect(s.mayModerate).toBeFalse();
+    s.load(room({ leader: ME }));
+    expect(s.mayEditComment(comment('b', [], 'x', OTHER))).toBeTrue();
+    expect(s.mayModerate).toBeTrue();
+    s.load(room({ canEdit: false, leader: ME }));
+    expect(s.mayEditComment(comment('a', [], 'x', ME))).toBeFalse();
+  });
+
+  it('Anwesende tragen ihre Farbe in die Farbtabelle', () => {
+    const s = new AnalysisRoomState(ME);
+    s.setParticipants([{ id: OTHER, name: 'Ben', user: false, cursor: [], color: 5 }], null);
+    expect(s.colorOf(OTHER)).toBe(5);
+  });
 });

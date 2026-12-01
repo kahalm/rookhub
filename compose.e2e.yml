@@ -66,6 +66,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+      # Frische Datenbank: alle Migrationen laufen beim ersten Start (gemessen ~2,5 min auf dem Entwicklungsrechner) —
+      # ohne Schonfrist galt die API nach 100 s als krank und das Frontend startete nie.
+      start_period: 300s
     networks:
       - e2e
 
@@ -85,3 +88,9 @@ services:
 
 networks:
   e2e:
+    # Festes Subnetz: auf dem Entwicklungsrechner sind Dockers Vorgabe-Adressbereiche voll („all predefined address pools
+    # have been fully subnetted“) — ohne diese Zeile startete der Stack dort gar nicht (offen seit Analyseräume Phase 1).
+    # 172.16.118.0/24 ist dort frei; auf einem CI-Runner stört die feste Angabe nicht.
+    ipam:
+      config:
+        - subnet: 172.16.118.0/24

@@ -1,6 +1,22 @@
 import { AnalysisLineModel } from '../analysis-line-model';
 import { AnalysisNode, fromDto, isWithin, makeMainline, pathTo, playUci, promote, removeNode } from '../analysis-tree';
-import { AnalysisRoomDto, RoomMode, RoomOpEvent, RoomParticipant, RoomSnapshot } from './analysis-room.models';
+import {
+  AnalysisRoomDto, RoomComment, RoomMode, RoomNotes, RoomOpEvent, RoomParticipant, RoomShape, RoomShapeSet, RoomSnapshot,
+} from './analysis-room.models';
+
+/** Weg als Schlüssel (wie der Server: UCI durch Leerzeichen, „“ = Ausgangsstellung). */
+export function pathKey(path: readonly string[]): string { return path.join(' '); }
+
+/** Liegt `key` im Teilbaum unter `top` (oder ist es selbst)? */
+function under(key: string, top: string): boolean {
+  return key === top || (key.startsWith(top) && key[top.length] === ' ');
+}
+
+/** Die Kommentare eines Knotens als EIN Text („Anna: … | Ben: …“) — so landen sie im Zugbaum, im PGN und im Verlauf. */
+export function joinComments(comments: readonly RoomComment[]): string | undefined {
+  const t = comments.map(c => `${c.name}: ${c.text}`).join(' | ');
+  return t || undefined;
+}
 
 /** UCI-Weg eines Knotens (Wurzel = []). */
 export function uciPath(node: AnalysisNode): string[] {
@@ -52,6 +68,14 @@ export class AnalysisRoomState {
   /** „Folgen“ an (nur im freien Modus von Bedeutung; neue Räume starten frei). */
   follow = false;
   participants: RoomParticipant[] = [];
+  /** Kommentare (Phase 2), Reihenfolge = Zeit. */
+  comments: RoomComment[] = [];
+  /** Formen je Teilnehmer und Knoten. */
+  shapeSets: RoomShapeSet[] = [];
+  /** Feste Farbe je Teilnehmer (aus Vollstand, Anwesenden und Ereignissen). */
+  colors: Record<string, number> = {};
+  /** Eigene, noch unbestätigte Form-Änderungen: ihr Echo überschreibt den neueren lokalen Stand nicht. */
+  private readonly pendingShapes = new Set<string>();
   /** Eigene, noch unbestätigte Operationen (clientOpId) bzw. angekündigte Sprünge. */
   private readonly pendingIds = new Set<string>();
 
@@ -88,7 +112,9 @@ export class AnalysisRoomState {
     this.roomPos = [...s.pos];
     this.lastMoveBy = s.lastMoveBy;
     if ('canEdit' in s) { this.canEdit = s.canEdit; this.isOwner = s.isOwner; }
+    this.loadNotes(s.notes ?? null);
     this.pendingIds.clear();
+    this.pendingShapes.clear();
     const target = keep && !this.follows ? deepestOnPath(root, keep) : deepestOnPath(root, this.roomPos);
     this.model.goToNode(target);
   }
@@ -122,7 +148,37 @@ export class AnalysisRoomState {
           this.model.treeVersion++;
         }
         break;
+      case 'glyph':
+        if (node && node.parent) { node.glyph = op.glyph || undefined; this.model.treeVersion++; }
+        break;
+      case 'comment':
+      case 'editComment':
+        if (op.comment) {
+          const i = this.comments.findIndex(c => c.id === op.comment!.id);
+          if (i >= 0) this.comments = this.comments.map((c, j) => j === i ? op.comment! : c);
+          else this.comments = [...this.comments, op.comment];
+          this.syncComment(op.comment.path);
+        }
+        break;
+      case 'deleteComment': {
+        const gone = this.comments.find(c => c.id === op.commentId);
+        if (gone) { this.comments = this.comments.filter(c => c !== gone); this.syncComment(gone.path); }
+        break;
+      }
+      case 'shapes':
+        if (op.byId) {
+          if (op.color != null) this.colors = { ...this.colors, [op.byId]: op.color };
+          const mineEcho = op.byId === this.me && !!op.clientOpId && this.pendingShapes.delete(op.clientOpId);
+          if (!mineEcho || this.pendingShapes.size === 0) this.putShapes(op.path, op.byId, op.shapes ?? []);
+        }
+        break;
+      case 'clearShapes': {
+        const k = pathKey(op.path);
+        this.shapeSets = this.shapeSets.filter(x => pathKey(x.path) !== k);
+        break;
+      }
     }
+    if (op.kind === 'remove') this.pruneNotes(op.path);
     this.mode = op.mode;
     this.leader = op.leader;
     this.roomPos = [...op.pos];
@@ -144,7 +200,70 @@ export class AnalysisRoomState {
   setParticipants(list: RoomParticipant[], leader: string | null): void {
     this.participants = list;
     this.leader = leader;
+    const colors = { ...this.colors };
+    for (const p of list) if (p.color != null) colors[p.id] = p.color;
+    this.colors = colors;
   }
+
+  // ── Anmerkungen (Phase 2) ─────────────────────────────────────────────────────────────────────────────────────────
+
+  private loadNotes(n: RoomNotes | null): void {
+    this.comments = [...(n?.comments ?? [])];
+    this.shapeSets = [...(n?.shapes ?? [])];
+    this.colors = { ...this.colors, ...(n?.colors ?? {}) };
+    const paths = new Set(this.comments.map(c => pathKey(c.path)));
+    for (const k of paths) this.syncComment(k ? k.split(' ') : []);
+  }
+
+  /** Den zusammengefassten Kommentartext an den Knoten schreiben (Anzeige im Baum, PGN, Verlauf). */
+  private syncComment(path: readonly string[]): void {
+    const node = nodeAtUciPath(this.root, path);
+    if (!node) return;
+    const k = pathKey(path);
+    node.comment = joinComments(this.comments.filter(c => pathKey(c.path) === k));
+    this.model.treeVersion++;
+  }
+
+  private pruneNotes(path: readonly string[]): void {
+    const top = pathKey(path);
+    this.comments = this.comments.filter(c => !under(pathKey(c.path), top));
+    this.shapeSets = this.shapeSets.filter(x => !under(pathKey(x.path), top));
+  }
+
+  private putShapes(path: readonly string[], by: string, shapes: RoomShape[]): void {
+    const k = pathKey(path);
+    const rest = this.shapeSets.filter(x => !(x.by === by && pathKey(x.path) === k));
+    this.shapeSets = shapes.length ? [...rest, { path: [...path], by, color: this.colorOf(by), shapes }] : rest;
+  }
+
+  /** Eigene Formen an einem Knoten sofort setzen (vor der Bestätigung); `opId` kommt im Echo zurück. */
+  setMyShapes(path: readonly string[], shapes: RoomShape[], opId: string): void {
+    this.pendingShapes.add(opId);
+    this.putShapes(path, this.me, shapes);
+  }
+
+  /** Eigene Form-Änderung gescheitert: das Echo kommt nie. */
+  dropPendingShapes(opId: string): void { this.pendingShapes.delete(opId); }
+
+  colorOf(pid: string): number { return this.colors[pid] ?? 0; }
+
+  commentsAt(path: readonly string[]): RoomComment[] {
+    const k = pathKey(path);
+    return this.comments.filter(c => pathKey(c.path) === k);
+  }
+
+  shapesAt(path: readonly string[]): RoomShapeSet[] {
+    const k = pathKey(path);
+    return this.shapeSets.filter(x => pathKey(x.path) === k);
+  }
+
+  /** Darf man diesen Kommentar ändern/löschen? Autor (diese Kennung), Leitung oder Besitzer — der Server prüft genauer. */
+  mayEditComment(c: RoomComment): boolean {
+    return this.canEdit && (c.by === this.me || this.isLeader || this.isOwner);
+  }
+
+  /** Alle Formen an einem Knoten löschen: nur Leitung oder Besitzer. */
+  get mayModerate(): boolean { return this.canEdit && (this.isLeader || this.isOwner); }
 
   setCursor(id: string, path: string[]): void {
     const p = this.participants.find(x => x.id === id);

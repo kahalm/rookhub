@@ -116,6 +116,19 @@ public sealed class RoomTree
 
     public string Serialize() => JsonSerializer.Serialize(ToDto(), Json);
 
+    /// <summary>Alle Knoten außer der Wurzel (Tiefe zuerst, ohne Rekursion).</summary>
+    public IEnumerable<RoomNode> All()
+    {
+        var stack = new Stack<RoomNode>();
+        for (var i = Root.Children.Count - 1; i >= 0; i--) stack.Push(Root.Children[i]);
+        while (stack.Count > 0)
+        {
+            var n = stack.Pop();
+            yield return n;
+            for (var i = n.Children.Count - 1; i >= 0; i--) stack.Push(n.Children[i]);
+        }
+    }
+
     /// <summary>Knoten zu einem Weg; <c>null</c>, wenn es ihn (nicht mehr) gibt.</summary>
     public RoomNode? Find(IReadOnlyList<string> path)
     {
