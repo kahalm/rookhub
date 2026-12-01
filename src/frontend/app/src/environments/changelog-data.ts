@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.086.1", date: "2026-12-01", changes: [
+    { en: "E-books: “Download” delivered a 1.4 KB file instead of the book (in the installed app and in every browser that had opened RookHub before). The app’s offline helper answered the download link with the start page; it now leaves all server addresses alone, also in the tournament and kids’ pages.",
+      de: "E-Books: „Herunterladen“ lieferte eine 1,4 KB kleine Datei statt des Buchs (in der installierten App und in jedem Browser, der RookHub schon einmal geöffnet hatte). Der Offline-Helfer der App beantwortete den Download-Link mit der Startseite; er lässt Server-Adressen jetzt in Ruhe, auch auf der Turnier- und der Kinderseite." },
+  ] },
   {
     version: '1.086.0',
     date: '2026-12-01',

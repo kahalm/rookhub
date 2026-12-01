@@ -1463,4 +1463,25 @@ public class DeploymentConfigTests
             "Die Pruefung muss vor der Passwortabfrage stehen — sonst tippt man erst das "
             + "Passwort und erfaehrt danach, dass das Argument falsch war.");
     }
+
+    /// <summary>
+    /// Ein Link wie <c>&lt;a href="/api/ebooks/1/file?download=true" download&gt;</c> ist eine NAVIGATION. Der
+    /// Angular-Service-Worker beantwortet Navigationen auf seine <c>navigationUrls</c> mit der index.html — der
+    /// Standard (<c>/**</c> ohne Dateiendung) trifft auch <c>/api/...</c>: das E-Book kam als 1,4 KB große
+    /// index.html an (1.086.1). Jede Oberfläche mit Service-Worker muss <c>/api/**</c> ausnehmen.
+    /// </summary>
+    [Theory]
+    [InlineData("src/frontend/app/ngsw-config.json")]
+    [InlineData("src/frontend/app/ngsw-config.kidhub.json")]
+    [InlineData("src/frontend/app/ngsw-config.turnier.json")]
+    public void ServiceWorker_NavigationUrls_ExcludeApi(string file)
+    {
+        using var ngsw = JsonDocument.Parse(ReadRepoFile(file));
+        Assert.True(ngsw.RootElement.TryGetProperty("navigationUrls", out var nav), $"{file}: navigationUrls fehlt");
+        var urls = nav.EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Contains("!/api/**", urls);
+        // Die Angular-Standards bleiben erhalten (App-Routen + Dateien/__-Pfade ausgenommen).
+        foreach (var d in new[] { "/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**" })
+            Assert.Contains(d, urls);
+    }
 }
