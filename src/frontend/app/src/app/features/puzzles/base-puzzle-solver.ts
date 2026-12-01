@@ -84,8 +84,6 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   private bookLineRef: Promise<number | null> | null = null;
   /** Dieselbe Bewertung in Weiß-Sicht als Engine-String (Anzeige). */
   private bookLineEval = '';
-  /** Tipp-Stufe des erwarteten Zugs vor der Abweichung — {@link returnToLine} stellt sie wieder her. */
-  private hintLevelBeforeDeviation = 0;
 
   // ===== Hooks (von den Komponenten überschrieben) =====
   /** Puzzle gelöst — Komponente setzt Endzustand + Mode-Logik (Elo/Leben/Review/…). */
@@ -121,6 +119,16 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       && this.offPathStartPlies != null && this.state === 'PLAYING';
   }
 
+  /** Abgewichen, aber noch nicht als Fehlversuch gewertet (Rücksprung möglich bzw. Bewertung steht aus): die Tipp-Leiter
+   *  des erwarteten Zugs bleibt — gleiche Stufe, gleiche Gesamtzahl („1/3“ bleibt „1/3“), aufgedeckte Tipps zählen wie
+   *  auf dem Pfad. Erst die nachgeholte Meldung ({@link flushWrongReport}) schaltet auf die „falsch abgebogen“-Tipps. */
+  protected override get onHintLine(): boolean { return this.onSolutionPath || this.wrongReportPending; }
+  /** Abseits der Lösung mit gültiger Tipp-Leiter beziehen sich die Tipps auf die Abzweigung (Stellung vor dem eigenen
+   *  Zug), nicht auf das Brett danach. */
+  protected override get expectedMoveFen(): string {
+    return !this.onSolutionPath && this.wrongReportPending && this.deviationFen ? this.deviationFen : this.chess.fen();
+  }
+
   /** Art des Rücksprungs, solange {@link canReturnToLine}; sonst null. */
   get returnToLineKind(): BackToLineOffer { return this.canReturnToLine ? this.backOffer : null; }
 
@@ -136,6 +144,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     if (!this.wrongReportPending) return;
     this.wrongReportPending = false;
     this.backOffer = null;
+    if (!this.onSolutionPath) this.hintLevel = 0;   // jetzt gelten die „falsch abgebogen“-Tipps, ab Stufe 1
     this.onFirstWrongMove();
   }
 
@@ -194,13 +203,14 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
    *   Stelle des eigenen gespielt (im Zug-Log als richtig, mit dem eigenen Zug), dann die Antwort aus dem Buch; der
    *   Löser spielt die Lösung von dort zu Ende.
    * - `'winning'` (schlechter als das Buch, aber noch auf Gewinn): Stellung VOR dem abweichenden Zug, die Tipp-Stufe
-   *   des Zugs wie vor der Abweichung — der Löser sucht den Buchzug selbst.
+   *   des Zugs unverändert (sie galt abseits weiter, {@link onHintLine}) — der Löser sucht den Buchzug selbst.
    * Findet der Löser danach den Buchweg, ist die Aufgabe normal gelöst.
    */
   returnToLine(): void {
     if (!this.canReturnToLine) return;
     const onBookLine = this.backOffer === 'close';
     const target = this.offPathStartPlies as number;
+    const hintLevel = this.hintLevel;   // Tipp-Leiter des erwarteten Zugs galt abseits weiter → Stufe behalten
     this.solverEpoch++;   // eine evtl. noch laufende Stockfish-Antwort verwerfen
     if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
     const undoCount = Math.max(0, this.chess.history().length - target);
@@ -224,7 +234,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       this.advanceAfterCorrectMove();   // Antwort aus dem Buch (oder gelöst, wenn das der letzte Zug war)
       return;
     }
-    this.hintLevel = this.hintLevelBeforeDeviation;
+    this.hintLevel = hintLevel;
     const before = this.chess.history({ verbose: true }).at(-1);
     this.lastMove = before ? [before.from as Key, before.to as Key] : undefined;
     this.state = 'AWAITING_USER_MOVE';
@@ -392,10 +402,8 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       } else {
         this.moveLog.push({ i: this.moveIndex, uci: userUci, exp: expectedUci, ms: thinkMs, ok: false });
         const pliesBefore = this.chess.history().length;
-        const hintLevelBefore = this.hintLevel;
         const fenBefore = this.chess.fen();
         if (!this.playFreeMove(event.orig, event.dest, event.promotion)) return;
-        this.hintLevelBeforeDeviation = hintLevelBefore;
         this.deviationFen = fenBefore;
         this.deviationExpectedUci = expectedUci;
         this.deviationUserUci = userUci;
@@ -405,7 +413,6 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
         this.onSolutionPath = false;
         this.wrongMoveCount++;     // Fehlzug (Abweichung vom Lösungszug)
         this.offPath.userPlies++;   // erster Abweich-Zug
-        this.markOffPathDeviation();   // Zug-Nr der Abzweigung merken + Off-Path-Tipps von vorn
         // P-1: der ERSTE Fehlzug meldet sofort (wie Lichess) — sonst umgingen „Zurücksetzen“ und Neuladen die
         // Wertung. Ein abweichender Zug, der selbst mattsetzt, ist eine Lösung (handleGameOver), kein Fehlzug.
         // Mit freeReturnToLine wartet die Meldung auf die Bewertung nach dem Zug (opponentRespond): nah an der
@@ -414,6 +421,9 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
           if (this.freeReturnToLine) { this.wrongReportPending = true; this.backOffer = null; }
           else this.onFirstWrongMove();
         }
+        // Zug-Nr der Abzweigung merken + Off-Path-Tipps von vorn — NACH wrongReportPending: steht die Wertung noch aus,
+        // bleibt die Tipp-Leiter des erwarteten Zugs samt Stufe (Meldung 2026-12-01: „1/3“ sprang auf „1/1“).
+        this.markOffPathDeviation();
         if (this.chess.isGameOver()) { this.handleGameOver(); return; }
         this.opponentRespond();
       }

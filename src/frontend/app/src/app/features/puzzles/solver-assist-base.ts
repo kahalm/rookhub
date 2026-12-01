@@ -46,10 +46,14 @@ export abstract class SolverAssistBase<S extends string = never> extends SolverB
   /** 1-basierte Nummer des eigenen Löserzugs, bei dem der User ZUERST vom Lösungsweg abbog; null
    *  solange auf dem Pfad. Speist Stufe 3 der Off-Path-Tipps. */
   get offPathUserMoveNumber(): number | null { return this.offPath.userMoveNumber; }
+  /** Gilt noch die Tipp-Leiter des erwarteten Lösungszugs? Auf dem Pfad ja; {@link BasePuzzleSolver} hält sie
+   *  zusätzlich, solange eine Abweichung noch nicht als Fehlversuch gewertet ist („Zurück zur Lösung“ möglich) —
+   *  das Verlassen der Linie ändert dann weder Stufe noch Gesamtzahl der Tipps. */
+  protected get onHintLine(): boolean { return this.onSolutionPath; }
   /** Effektive Tipp-Liste: off-path die „falsch abgebogen"-Hinweise, im e.p.-Zwang die Anarchy-
    *  Hinweise, sonst die normalen Tipps. */
   private get effectiveHints(): string[] {
-    return HintLadder.effective(this.onSolutionPath, this.offPathHints, this.enPassantForced, this.epForcedHints,
+    return HintLadder.effective(this.onHintLine, this.offPathHints, this.enPassantForced, this.epForcedHints,
       this.availableHints);
   }
   get hasHints(): boolean { return this.effectiveHints.length > 0; }
@@ -59,7 +63,7 @@ export abstract class SolverAssistBase<S extends string = never> extends SolverB
   get totalHints(): number { return this.effectiveHints.length; }
   /** Nächste Tipp-Stufe aufdecken (nur ON-PATH-Tipps zählen fürs `hintsUsed`-Statistikfeld). */
   showNextHint(): void {
-    this.hintLadder.reveal(this.effectiveHints.length, this.onSolutionPath);
+    this.hintLadder.reveal(this.effectiveHints.length, this.onHintLine);
   }
 
   /** Klassifikation des AKTUELL erwarteten Löserzugs (`solutionMoves[moveIndex]` aus der aktuellen
@@ -68,8 +72,11 @@ export abstract class SolverAssistBase<S extends string = never> extends SolverB
   protected get currentMoveHint(): FirstMoveHint | null {
     const uci = this.solutionMoves[this.moveIndex];
     if (!uci) return null;
-    return classifyMoveFromFen(this.chess.fen(), uci);
+    return classifyMoveFromFen(this.expectedMoveFen, uci);
   }
+  /** Stellung, in der der erwartete Löserzug gespielt wird — normal die aktuelle; {@link BasePuzzleSolver} liefert
+   *  abseits der Lösung (solange die Tipp-Leiter gilt, {@link onHintLine}) die Stellung vor dem abweichenden Zug. */
+  protected get expectedMoveFen(): string { return this.chess.fen(); }
 
   /** Ist der aktuell erwartete Zug der ERSTE Löserzug? (Für Buch: nur dann passen die vorberechneten
    *  LLM-Tipps, die für den Schlüsselzug erzeugt wurden.) */
@@ -197,9 +204,10 @@ export abstract class SolverAssistBase<S extends string = never> extends SolverB
   }
 
   /** Merkt EINMAL je Off-Path-Episode, der wievielte eigene Löserzug die falsche Abzweigung war
-   *  (1-basiert), und setzt die Tipp-Stufe zurück, damit die Off-Path-Tipps von Stufe 1 aufdecken. */
+   *  (1-basiert), und setzt die Tipp-Stufe zurück, damit die Off-Path-Tipps von Stufe 1 aufdecken — außer die
+   *  Tipp-Leiter des erwarteten Zugs gilt weiter ({@link onHintLine}). */
   protected markOffPathDeviation(): void {
-    if (this.offPath.markDeviation(this.moveIndex, this.startPly)) this.hintLevel = 0;
+    if (this.offPath.markDeviation(this.moveIndex, this.startPly) && !this.onHintLine) this.hintLevel = 0;
   }
 
   /** Prüft nach einem off-path-Zug (Eval steht in currentEval, Weiß-Sicht) und warnt einmalig. */

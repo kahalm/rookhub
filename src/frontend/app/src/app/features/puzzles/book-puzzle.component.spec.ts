@@ -2502,14 +2502,13 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
 
   // Bewertungen der Reihe nach: Startstellung (Off-Path-Warnung), Stellung nach dem eigenen Zug (mit Gegnerzug), dann
   // die Buchlinie (nach e2e4).
-  it('Gewinnstellung nach der Abweichung: Tipp-Text „noch auf Gewinn“, kein Fehlversuch gemeldet', fakeAsync(() => {
+  it('Gewinnstellung nach der Abweichung: Zustandszeile „noch auf Gewinn“, kein Fehlversuch gemeldet', fakeAsync(() => {
     const c = woodpeckerSolver(['+3.9', '+3.0', '+6.5'], ['-', 'd7d5']);
     c.onMoveMade({ orig: 'd2', dest: 'd4' });
     tick(400);
     expect(c.canReturnToLine).toBeTrue();
-    c.showNextHint();
-    expect(c.shownHints).toEqual(['puzzles.offPath.stillWinning']);
-    expect(c.canShowMoreHints).toBeFalse();
+    expect(c.returnToLineNote).toBe('puzzles.offPath.stillWinning');
+    expect(c.shownHints).not.toContain('puzzles.offPath.stillWinning');   // kein Tipp der Leiter
     expect(c.woodpecker.recordAttempt).not.toHaveBeenCalled();
     c.ngOnDestroy();
     discardPeriodicTasks();
@@ -2541,6 +2540,7 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     tick(400);
     expect(c.canReturnToLine).toBeFalse();
     expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(false);
+    expect(c.returnToLineNote).toBeNull();
     c.showNextHint();
     expect(c.shownHints).toEqual(['puzzles.offPath.h1']);
     c.ngOnDestroy();
@@ -2556,8 +2556,7 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     expect(c.canReturnToLine).toBeTrue();
     expect(c.returnToLineKind).toBe('close');
     expect(c.backOfferEvals).toEqual({ now: '+1.1', book: '+1.3' });
-    c.showNextHint();
-    expect(c.shownHints).toEqual(['puzzles.offPath.alsoGood {"now":"+1.1","book":"+1.3"}']);
+    expect(c.returnToLineNote).toBe('puzzles.offPath.alsoGood {"now":"+1.1","book":"+1.3"}');
     expect(c.woodpecker.recordAttempt).not.toHaveBeenCalled();
     c.returnToLine();
     tick(400);   // Buchantwort e7e5
@@ -2579,6 +2578,77 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     tick(400);
     expect(c.canReturnToLine).toBeFalse();
     expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(false);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  // Meldung 2026-12-01: guter Zug abseits der Linie → „… du stehst aber noch auf Gewinn“, und der Tipp-Zähler sprang
+  // von „1/3“ auf „1/1“ (die Zustandszeile war als einziger Tipp in die Leiter gerutscht). Stufe und Gesamtzahl bleiben.
+  it('Regression: falscher, aber gewinnender Zug → Tipp-Zähler bleibt „1/3“', fakeAsync(() => {
+    const c = woodpeckerSolver(['+3.9', '+3.0', '+6.5'], ['-', 'd7d5']);
+    expect([c.hintLevel + 1, c.totalHints]).toEqual([1, 3]);
+    const before = c.availableHints;
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    expect([c.hintLevel + 1, c.totalHints]).toEqual([1, 3]);   // Bewertung steht noch aus
+    tick(400);
+    expect(c.returnToLineKind).toBe('winning');
+    expect([c.hintLevel + 1, c.totalHints]).toEqual([1, 3]);
+    expect(c.canShowMoreHints).toBeTrue();
+    // die Tipps gelten weiter dem erwarteten Buchzug an der Abzweigung, nicht dem Brett nach dem eigenen Zug
+    expect(c.availableHints).toEqual(before);
+    c.showNextHint();
+    expect(c.shownHints).toEqual(before.slice(0, 1));   // Stufe 1 der Buchzug-Leiter, kein „falsch abgebogen“-Tipp
+    expect([c.hintLevel + 1, c.totalHints]).toEqual([2, 3]);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('Regression: aufgedeckte Stufe bleibt beim Verlassen und nach „Zurück zur Lösung“ (2/3 bleibt 2/3)', fakeAsync(() => {
+    const c = woodpeckerSolver(['+3.9', '+3.0', '+6.5'], ['-', 'd7d5']);
+    c.showNextHint();
+    const shown = c.shownHints;
+    expect(shown.length).toBe(1);
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    tick(400);
+    expect(c.canReturnToLine).toBeTrue();
+    expect(c.hintLevel).toBe(1);
+    expect(c.totalHints).toBe(3);
+    expect(c.shownHints).toEqual(shown);
+    c.showNextHint();   // abseits aufgedeckt: zählt wie auf dem Pfad (kein Gratis-Tipp über den Umweg)
+    expect(c.hintLevel).toBe(2);
+    expect(c.maxHintLevel).toBe(2);
+    c.returnToLine();
+    expect(c.state).toBe('AWAITING_USER_MOVE');
+    expect(c.hintLevel).toBe(2);
+    expect(c.totalHints).toBe(3);
+    expect(c.shownHints.length).toBe(2);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('Regression: „auch gut“ → Zähler bleibt; nach „Zurück zur Lösung“ gilt die Leiter des nächsten Buchzugs ab 1/3', fakeAsync(() => {
+    const c = woodpeckerSolver(['+1.3', '+1.1', '+1.3'], ['-', 'd7d5', 'x']);
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    tick(400);
+    expect(c.returnToLineKind).toBe('close');
+    expect([c.hintLevel + 1, c.totalHints]).toEqual([1, 3]);
+    c.returnToLine();
+    tick(400);   // Buchantwort e7e5 → nächster erwarteter Zug g1f3
+    expect(c.state).toBe('AWAITING_USER_MOVE');
+    expect([c.hintLevel + 1, c.totalHints]).toEqual([1, 3]);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('Regression: als Fehlversuch gewertet → erst dann die „falsch abgebogen“-Tipps ab Stufe 1', fakeAsync(() => {
+    const c = woodpeckerSolver(['+3.0', '+0.8', '+3.0'], ['-', 'd7d5']);
+    c.showNextHint();
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    tick(400);
+    expect(c.canReturnToLine).toBeFalse();
+    expect(c.hintLevel).toBe(0);
+    expect(c.totalHints).toBe(3);
+    expect(c.shownHints).toEqual([]);
     c.ngOnDestroy();
     discardPeriodicTasks();
   }));
@@ -2653,18 +2723,19 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
 
   it('auch gut: Text „Auch gut (… statt …)“ mit den Bewertungen und derselbe Knopf', () => {
     const { el, c } = render('close');
-    expect(el.querySelector('.hint-list')?.textContent).toContain('puzzles.offPath.alsoGood:-1.1/-1.3');
+    expect(el.querySelector('[data-testid="back-to-line-note"]')?.textContent).toContain('puzzles.offPath.alsoGood:-1.1/-1.3');
     expect(el.querySelector('[data-testid="back-to-line"]')).not.toBeNull();
     c.wrongReportPending = false;
   });
 
   it('noch auf Gewinn: Text und Knopf „Zurück zur Lösung“, der Knopf ruft returnToLine', () => {
     const { el, c } = render(true);
-    expect(el.querySelector('.hint-list')?.textContent).toContain('puzzles.offPath.stillWinning');
+    expect(el.querySelector('[data-testid="back-to-line-note"]')?.textContent).toContain('puzzles.offPath.stillWinning');
     // d12: Zustandsmeldung ohne Listennummer
-    const list = el.querySelector('.hint-list') as HTMLElement;
+    const list = el.querySelector('.hint-list--board [data-testid="back-to-line-note"]') as HTMLElement;
     expect(list.classList).toContain('hint-list--note');
-    expect(getComputedStyle(list).listStyleType).toBe('none');
+    expect(list.closest('ol')).toBeNull();   // keine Stufe der Tipp-Leiter
+    expect(c.totalHints).toBe(3);            // Leiter des erwarteten Zugs bleibt (Meldung 2026-12-01)
     const btn = el.querySelector('[data-testid="back-to-line"]') as HTMLButtonElement | null;
     expect(btn).not.toBeNull();
     // d12: der Knopf unter dem Brett gehört zur Brett-Fassung (ab 900 px ausgeblendet), nicht doppelt sichtbar

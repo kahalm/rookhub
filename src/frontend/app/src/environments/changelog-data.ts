@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.085.1", date: "2026-12-01", changes: [
+    { en: "Book puzzles: leaving the solution line with a good move (“… but you’re still winning” / “Also good …”) no longer changes the hint counter — “1/3” stays “1/3”, already revealed hints stay. The note with “Back to the line” now appears on its own line straight away instead of replacing the hints; the hints still refer to the intended book move and count as before. Only when the deviation is scored as a miss do the “wrong turn” hints take over.",
+      de: "Buchaufgaben: Wer die Lösungslinie mit einem guten Zug verlässt („… du stehst aber noch auf Gewinn“ / „Auch gut …“), behält den Tipp-Zähler — „1/3“ bleibt „1/3“, aufgedeckte Tipps bleiben. Der Hinweis mit „Zurück zur Lösung“ steht jetzt sofort in einer eigenen Zeile, statt die Tipps zu ersetzen; die Tipps gelten weiter dem vorgesehenen Buchzug und zählen wie bisher. Erst wenn die Abweichung als Fehlversuch gewertet ist, kommen die „falsch abgebogen“-Tipps." },
+  ] },
   { version: "1.085.0", date: "2026-12-01", changes: [
     { en: "Analyse together, part 3: the leader (or the room owner) can set the engine for everyone else to “Free”, “Evaluation only” or “Off” — for training, think first. With “Off” the others see no engine card, arrows, lines or “Show evaluation”; “Evaluation only” keeps “Show evaluation”. The leader keeps their own engine. It applies at once for everyone and after reloading; it is a display rule, not protection against cheating.",
       de: "Gemeinsam analysieren, Teil 3: Die Leitung (oder der Besitzer des Raums) stellt die Engine für alle anderen auf „Frei“, „Nur Bewertung“ oder „Aus“ — fürs Training: erst selbst denken. Bei „Aus“ sehen die anderen keine Engine-Karte, keine Pfeile, keine Linien und kein „Bewertung zeigen“; „Nur Bewertung“ lässt „Bewertung zeigen“. Die Leitung behält ihre Engine. Gilt sofort bei allen und auch nach dem Neuladen; eine Anzeigeregel, kein Schutz gegen Schummeln." },

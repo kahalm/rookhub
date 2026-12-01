@@ -972,16 +972,28 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
     expect(s.hookCalls).toBe(0);   // nichts mehr aufgeschoben
   }));
 
-  it('Tipp-Stufe des erwarteten Zugs wie vor der Abweichung, die Tipp-Wertung wird nicht schlechter', fakeAsync(() => {
+  // Meldung 2026-12-01: der Zähler sprang beim Verlassen der Linie von „1/3“ auf „1/1“. Solange die Abweichung nicht
+  // gewertet ist, bleibt die Tipp-Leiter des erwarteten Zugs: Stufe und Gesamtzahl unverändert; ein abseits
+  // aufgedeckter Tipp ist der nächste Tipp zum Buchzug und zählt (sonst gäbe es Tipps gratis über den Umweg).
+  it('Tipp-Leiter des erwarteten Zugs gilt abseits weiter: Stufe/Gesamtzahl bleiben, auch nach dem Rücksprung', fakeAsync(() => {
     const s = new ReturnSolver(engine(['+3.5', '+5.0'], ['d7d5']));
     s.setupAt(START, LINE, -1);
     s.showNextHint();                // ein Tipp zum erwarteten Zug (zählt)
+    const total = s.totalHints;
+    const shown = s.shownHints;
     s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
-    tick(400);
-    s.showNextHint();                // Off-Path-Tipp: zählt nicht
-    s.returnToLine();
     expect(s.hintLevel).toBe(1);
-    expect(s.hintMax).toBe(1);
+    expect(s.totalHints).toBe(total);
+    tick(400);
+    expect(s.canReturnToLine).toBeTrue();
+    expect(s.hintLevel).toBe(1);
+    expect(s.totalHints).toBe(total);
+    expect(s.shownHints).toEqual(shown);
+    s.showNextHint();                // nächster Tipp zum Buchzug: zählt
+    s.returnToLine();
+    expect(s.hintLevel).toBe(2);
+    expect(s.totalHints).toBe(total);
+    expect(s.hintMax).toBe(2);
   }));
 
   it('Matt für den Spieler gilt als Gewinn; Schwarz liest die Bewertung gespiegelt', fakeAsync(() => {

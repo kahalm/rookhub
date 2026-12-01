@@ -51,11 +51,12 @@
             <!-- Vollbild: die angezeigten Tipp-Texte im schwarzen Balken. Die normale Tipp-Liste
                  (board-hint-slot) liegt AUSSERHALB der Vollbild-Huelle und ist im Vollbild unsichtbar —
                  darum hier eine fs-only-Kopie, damit der Tipp-Knopf im Vollbild auch etwas zeigt. -->
-            @if (shownHints.length) {
+            @if (shownHints.length || canReturnToLine) {
               <div class="board-hint-fs" data-fs-only>
+                <!-- d12: „… noch auf Gewinn“ ist ein Zustand, kein nummerierter Tipp — eigene Zeile, nicht Teil der Leiter. -->
+                @if (canReturnToLine) { <div class="board-hint-fs-line" data-testid="back-to-line-note">{{ returnToLineNote }}</div> }
                 @for (h of shownHints; track $index) {
-                  <!-- d12: „… noch auf Gewinn“ ist ein Zustand, kein nummerierter Tipp. -->
-                  <div class="board-hint-fs-line">@if (!canReturnToLine) {<span class="hint-no">{{ $index + 1 }}. </span>}{{ h }}</div>
+                  <div class="board-hint-fs-line"><span class="hint-no">{{ $index + 1 }}. </span>{{ h }}</div>
                 }
                 @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
               </div>
@@ -97,13 +98,17 @@
           </ng-template>
           @if (singleColumn()) { <div class="comment-slot--board" data-testid="comment-under-board"><ng-container [ngTemplateOutlet]="commentTpl" /></div> }
           <!-- b1-rk-puzzle-tipptext-unter-falz: Tipp-Text ab 900 px in der Seitenspalte unter der Status-Karte. -->
-          @if (shownHints.length && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
-            <!-- d12-rk-zurueck-zur-loesung-doppelt: Liste UND Knopf im selben Behälter, den die Breitenregel umschaltet —
-                 sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. -->
+          @if ((shownHints.length || canReturnToLine) && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
+            <!-- d12-rk-zurueck-zur-loesung-doppelt: Zustandszeile, Liste UND Knopf im selben Behälter, den die Breitenregel
+                 umschaltet — sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. Die Zeile „… noch auf Gewinn“ /
+                 „Auch gut …“ ist kein Tipp (Zähler bleibt, Meldung 2026-12-01). -->
             <div class="hint-list--board">
-              <ol class="hint-list" [class.hint-list--note]="canReturnToLine">
-                @for (h of shownHints; track $index) { <li>{{ h }}</li> }
-              </ol>
+              @if (canReturnToLine) { <p class="hint-list hint-list--note" data-testid="back-to-line-note">{{ returnToLineNote }}</p> }
+              @if (shownHints.length) {
+                <ol class="hint-list">
+                  @for (h of shownHints; track $index) { <li>{{ h }}</li> }
+                </ol>
+              }
               @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
             </div>
           }
@@ -215,13 +220,17 @@
               (showOriginalSolutionClicked)="showOriginalSolution()"
             />
           }
-          @if (shownHints.length && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
-            <!-- d12-rk-zurueck-zur-loesung-doppelt: Liste UND Knopf im selben Behälter, den die Breitenregel umschaltet —
-                 sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. -->
+          @if ((shownHints.length || canReturnToLine) && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
+            <!-- d12-rk-zurueck-zur-loesung-doppelt: Zustandszeile, Liste UND Knopf im selben Behälter, den die Breitenregel
+                 umschaltet — sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. Die Zeile „… noch auf Gewinn“ /
+                 „Auch gut …“ ist kein Tipp (Zähler bleibt, Meldung 2026-12-01). -->
             <div class="hint-list--side">
-              <ol class="hint-list" [class.hint-list--note]="canReturnToLine">
-                @for (h of shownHints; track $index) { <li>{{ h }}</li> }
-              </ol>
+              @if (canReturnToLine) { <p class="hint-list hint-list--note" data-testid="back-to-line-note">{{ returnToLineNote }}</p> }
+              @if (shownHints.length) {
+                <ol class="hint-list">
+                  @for (h of shownHints; track $index) { <li>{{ h }}</li> }
+                </ol>
+              }
               @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
             </div>
           }
