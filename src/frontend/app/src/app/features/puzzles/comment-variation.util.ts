@@ -63,6 +63,13 @@ import { whiteToMove } from '../../shared/chess/fen-side';
  * nicht, bleibt er Text statt in einer fremden Stellung zu landen. „...Ne7" ohne Zugnummer sagt zusätzlich: ein Zug
  * von Schwarz. Ist Weiß am Zug, wird vor ihm gepasst — auch mitten in der Folge („...Nf6 and ...O-O" = zwei
  * schwarze Planzüge). Gilt nur, wenn der Ort bekannt ist; sonst bleibt alles wie oben.
+ *
+ * ZUG NACH DEM LETZTEN LÖSUNGSZUG (Woodpecker, Aufgabe 307, gemeldet 2026-12-01): Lösung nur 1...Qh3, Kommentar „There is
+ * no defence against 2... Rxf2." — welchen Zug Weiß auch macht, ...Rxf2 folgt. „2..." ist der Halbzug direkt HINTER der
+ * Linie; als Nummer außerhalb der Linie wurde er gesucht und landete in der Ausgangsstellung (Vorschau 1...Rxf2). Ein
+ * nummerierter Zweig genau an diesem Halbzug wird jetzt nur noch aus der Schlussstellung mit Nullzug gespielt (der
+ * Gegenzug fehlt im Text) und ist eine Drohung (`threat`, „Zeigt die Drohung"); geht er dort nicht, bleibt er Text.
+ * Nur bei vollständig spielbarer Linie; hinter einem verdeckten Lösungszug (Spoilerschutz) ebenfalls Text.
  */
 
 export { nullMoveFen } from './comment-play.util';
@@ -495,7 +502,7 @@ export function resolveVariation(startFen: string, ucis: string[], sans: string[
  *  wenn kein Zug aufging) — der ORT des Zweigs für den Rahmen des nächsten ({@link nextContext}). */
 function resolveVariationFrom(
   startFen: string, ucis: string[], sans: string[], startPly?: number,
-): { steps: VariationStep[]; baseFen?: string } {
+): { steps: VariationStep[]; baseFen?: string; threat?: boolean } {
   if (!sans.length) return { steps: [] };
   const bases = mainlineFens(startFen, ucis);
   const firstPly = baseStartPly(startFen);
@@ -509,6 +516,13 @@ function resolveVariationFrom(
     if (anchor >= 0 && anchor < bases.length) {
       const steps = playPrefix(bases[anchor], sans);
       return { steps, baseFen: steps.length ? bases[anchor] : undefined };
+    }
+    // Halbzug direkt HINTER dem Ende der Linie (siehe Datei-Kopf, „ZUG NACH DEM LETZTEN LÖSUNGSZUG"): der Zug der Seite,
+    // die zuletzt gezogen hat — der Gegenzug davor fehlt im Text. Nullzug in der Schlussstellung, sonst Text.
+    if (anchor > 0 && anchor === bases.length && bases.length === ucis.length + 1) {
+      const passed = nullMoveFen(bases[anchor - 1]);   // verdeckte Schlussstellung (Spoilerschutz) → undefined
+      const steps = passed ? playPrefix(passed, sans) : [];
+      return steps.length ? { steps, baseFen: passed, threat: true } : { steps };
     }
   }
   for (let i = 0; i < bases.length; i++) {
@@ -674,7 +688,8 @@ function resolveBranch(
   } else {
     // Drohung vor allem anderen (siehe Datei-Kopf): Signalwort davor oder Kommentar an der Start-FEN.
     const t = b.threatSignal || threat.atStart ? threatSteps(startFen, b) : { steps: [] };
-    const found = t.fen ? { steps: t.steps, baseFen: t.fen } : resolveVariationFrom(startFen, ucis, b.sans, b.startPly);
+    const found: { steps: VariationStep[]; baseFen?: string; threat?: boolean } =
+      t.fen ? { steps: t.steps, baseFen: t.fen } : resolveVariationFrom(startFen, ucis, b.sans, b.startPly);
     steps = found.steps;
     if (t.fen) {
       usedFen = t.fen;
@@ -685,6 +700,8 @@ function resolveBranch(
         const sub = resolveInSubline(b, steps, main, priorFens, altBase);
         if (sub) [steps, usedFen] = [sub.steps, sub.fen];
       }
+      // Zug hinter dem Ende der Linie, nach Nullzug gespielt: eine Drohung, und die Nullzug-Stellung ist sein Ort.
+      if (!usedFen && found.threat && found.baseFen) { usedFen = found.baseFen; threat.fens?.add(found.baseFen); }
       // Zugnummer AUSSERHALB der Linie (das Buch zählt die Partiezüge, die Aufgaben-FEN beginnt bei Zug 1):
       // der Zweig ist per Suche gefunden — die gefundene Stellung ist sein Ort, siehe nextContext.
       if (!usedFen && main === undefined) { searchedFen = found.baseFen; basePly = b.startPly; }

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.076.3", date: "2026-12-01", changes: [
+    { en: "Book puzzles (Woodpecker): a comment move that comes right after the last solution move without the opponent’s reply – “There is no defence against 2... Rxf2” after the solution 1...Qh3 – is now shown as a threat after 1...Qh3 (the opponent passes, the bar says “Showing the threat”). Before, the preview played it as 1...Rxf2 from the starting position. If such a move is not possible there, it stays plain text instead of being looked for somewhere else.",
+      de: "Buch-Puzzles (Woodpecker): ein Kommentarzug direkt nach dem letzten Lösungszug, zu dem der Gegenzug fehlt – „There is no defence against 2... Rxf2“ nach der Lösung 1...Dh3 –, wird jetzt als Drohung nach 1...Dh3 gezeigt (der Gegner passt, die Leiste sagt „Zeigt die Drohung“). Bisher spielte die Vorschau ihn als 1...Txf2 aus der Ausgangsstellung. Geht so ein Zug dort nicht, bleibt er Text, statt anderswo gesucht zu werden." },
+  ] },
   { version: "1.076.2", date: "2026-12-01", changes: [
     { en: "Internal: playing the moves of a book or course comment (German piece letters, ambiguous moves, null move) now lives in its own file next to the comment parser. No visible change.",
       de: "Intern: das Nachspielen der Züge aus einem Buch- oder Kurskommentar (deutsche Figurenbuchstaben, mehrdeutige Züge, Nullzug) liegt jetzt in einer eigenen Datei neben dem Kommentar-Parser. Keine sichtbare Änderung." },

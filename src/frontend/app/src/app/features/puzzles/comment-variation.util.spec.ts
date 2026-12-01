@@ -867,3 +867,54 @@ describe('comment-variation.util — Drohung als Nullzug + Spoilerschutz', () =>
     });
   });
 });
+
+describe('comment-variation.util — Zug nach dem letzten Lösungszug ohne Gegenzug (Woodpecker, Aufgabe 307, gemeldet 2026-12-01)', () => {
+  // BookPuzzles 35166: Lösung nur 1...Qh3, Kommentar zum Lösungszug (Ort = nach Halbzug 1).
+  const FEN = '5rk1/pb1p2p1/1p1pp2p/6r1/2PPp2q/P3P1N1/1P2BP2/R3QRK1 b - - 0 1';
+  const LINE = ['h4h3'];
+  const TEXT = '-+ ✔ There is no defence against 2... Rxf2. Capablanca played 1...Rf3?! 2.Kg2 Qg4 and won after 3.Rh1 '
+    + 'However, 3.Rg1! h5 4.Kh2 would have held an equal position. 3...h5! -+ 0-1, 31 moves . 1...Rxf2? 2.Rxf2 Qxg3+ '
+    + '3.Kh1 Qxe3 4.Rg2 Qxd4 5.Rxg5 hxg5∞ leads to a highly unusual position with five pawns for a rook.';
+  const AFTER_QH3 = '5rk1/pb1p2p1/1p1pp2p/6r1/2PPp3/P3P1Nq/1P2BP2/R3QRK1';
+  const board = (fen?: string) => fen!.split(' ')[0];
+  const moves = (opts = { anchor: 1 }) => buildCommentSegments(TEXT, FEN, LINE, opts).filter(x => x.move);
+
+  it('„2... Rxf2“ steht hinter 1...Qh3 (Weiß passt) und ist eine Drohung — nicht 1...Rxf2 aus der Ausgangsstellung', () => {
+    for (const opts of [{ anchor: 1 }, {}]) {
+      const rxf2 = buildCommentSegments(TEXT, FEN, LINE, opts).find(x => x.move === '2... Rxf2')!;
+      expect(rxf2).withContext(JSON.stringify(opts)).toBeDefined();
+      expect(board(rxf2.fen)).toBe(AFTER_QH3.replace('1P2BP2', '1P2Br2').replace('5rk1', '6k1'));
+      expect([rxf2.from, rxf2.to, rxf2.threat]).toEqual(['f8', 'f2', true]);
+      expect(rxf2.fen!.split(' ')[1]).toBe('w');
+    }
+  });
+
+  it('die übrigen Züge des Kommentars bleiben, wo sie waren', () => {
+    const ms = moves();
+    expect(ms.map(x => x.move)).toEqual(['2... Rxf2', '1...Rf3', '2.Kg2', 'Qg4', '3.Rh1', '3.Rg1', 'h5', '4.Kh2', '3...h5',
+      '1...Rxf2', '2.Rxf2', 'Qxg3+', '3.Kh1', 'Qxe3', '4.Rg2', 'Qxd4', '5.Rxg5', 'hxg5']);
+    const by = (m: string) => ms.find(x => x.move === m)!;
+    // 1...Rf3 und 1...Rxf2 aus der Ausgangsstellung (Dame noch auf h4), keine Drohung.
+    expect(board(by('1...Rf3').fen)).toBe('6k1/pb1p2p1/1p1pp2p/6r1/2PPp2q/P3PrN1/1P2BP2/R3QRK1');
+    expect(board(by('1...Rxf2').fen)).toBe('6k1/pb1p2p1/1p1pp2p/6r1/2PPp2q/P3P1N1/1P2Br2/R3QRK1');
+    expect(ms.filter(x => x.threat).map(x => x.move)).toEqual(['2... Rxf2']);
+    // 3.Rg1! ist die Alternative zu 3.Rh1 (nach 2.Kg2 Qg4), 3...h5! die Antwort auf 3.Rh1.
+    expect([by('3.Rg1').from, by('3.Rg1').to]).toEqual(['f1', 'g1']);
+    expect(board(by('3.Rg1').fen)).toBe('6k1/pb1p2p1/1p1pp2p/6r1/2PPp1q1/P3PrN1/1P2BPK1/R3Q1R1');
+    expect(board(by('3...h5').fen)).toBe('6k1/pb1p2p1/1p1pp3/6rp/2PPp1q1/P3PrN1/1P2BPK1/R3Q2R');
+    expect([by('hxg5').from, by('hxg5').to]).toEqual(['h6', 'g5']);
+  });
+
+  it('Spoilerschutz: solange 1...Qh3 nicht gespielt ist, bleibt „2... Rxf2“ Text', () => {
+    const segs = buildCommentSegments(TEXT, FEN, LINE, { played: 0 });
+    expect(segs.some(x => x.move === '2... Rxf2')).toBeFalse();
+  });
+
+  it('ein Zug hinter der Linie, der auch nach Nullzug nicht geht, bleibt Text statt anderswo gesucht zu werden', () => {
+    // „2...Qf4“ ginge nur aus der Ausgangsstellung (Dame h4) — hinter 1...Qh3 nicht → Text, nicht 1...Qf4.
+    const segs = buildCommentSegments('Now 2...Qf4 fails.', FEN, LINE, { anchor: 1 });
+    expect(segs.some(x => x.move)).toBeFalse();
+    // Gegenprobe: vor dem Fix wurde „2...Qf4“ in der Ausgangsstellung gefunden.
+    expect(buildCommentSegments('Now 1...Qf4 fails.', FEN, LINE).some(x => x.move)).toBeTrue();
+  });
+});
