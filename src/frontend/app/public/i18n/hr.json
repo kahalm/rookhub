@@ -1948,7 +1948,12 @@
     },
     "practice": {
       "note": "Vježba: ovaj pokušaj ne utječe na rejting i statistiku.",
-      "backToRun": "Natrag na niz"
+      "backToRun": "Natrag na niz",
+      "progress": "Pogreška {{n}} od {{total}}",
+      "doneTitle": "Ponavljanje pogrešaka završeno",
+      "doneSummary": "Riješeno {{solved}} od {{total}}",
+      "replayRemaining": "Ponovi preostale pogreške ({{count}})",
+      "newRun": "Pokreni novi niz"
     }
   },
   "courses": {
@@ -2626,6 +2631,7 @@
       "time": "Vrijeme",
       "livesLostAt": "Životi izgubljeni pri: {{ratings}}",
       "puzzleReview": "Pregled zagonetki",
+      "replayMistakes": "Ponovi pogreške ({{count}})",
       "newHighscore": "Novi najbolji rezultat!",
       "archiving": "Arhiviranje...",
       "archiveRun": "Arhiviraj ovu igru",

@@ -18,6 +18,7 @@ import { SharePuzzleDialogComponent } from './share-puzzle-dialog.component';
 import { PuzzleStatusCardComponent } from './puzzle-status-card.component';
 import { ChallengeFriendsComponent } from './challenge-friends.component';
 import { EndlessResultComponent, EndlessResultPuzzle } from './endless-result.component';
+import { stashPracticePuzzles } from './puzzle-practice-queue';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { EndlessConfigComponent } from './endless-config.component';
 import { EndlessHelpDialogComponent, EndlessHelpPhases } from './endless-help-dialog.component';
@@ -487,7 +488,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     try { return inject(Location); } catch { return null; }
   })();
   private resultPuzzlesCache: { src: readonly EndlessPuzzleAttempt[]; len: number; openId: number | null;
-    list: EndlessResultPuzzle[] } | null = null;
+    wrong: boolean; list: EndlessResultPuzzle[] } | null = null;
 
   /**
    * Liste des Rückblicks: alle Puzzles des Laufs; endete ein Lauf auf Zeit mitten in einem Puzzle, hängt dieses als
@@ -498,16 +499,18 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     const src = this.run.puzzles;
     const p = this.puzzle;
     const openId = !this.historyView && this.timeUp && p && src[src.length - 1]?.puzzleId !== p.id ? p.id : null;
+    // Fehlzug im offenen Puzzle, der noch nicht als Fehler zählte („Zurück zur Lösung“ war noch möglich).
+    const wrong = openId != null && this.wrongMoveCount > 0;
     const c = this.resultPuzzlesCache;
-    if (c && c.src === src && c.len === src.length && c.openId === openId) return c.list;
+    if (c && c.src === src && c.len === src.length && c.openId === openId && c.wrong === wrong) return c.list;
     const list: EndlessResultPuzzle[] = src.map(a => ({
       puzzleNumber: a.puzzleNumber, puzzleId: a.puzzleId, rating: a.rating, solved: a.solved, themes: a.themes,
     }));
     if (openId != null && p) {
       list.push({ puzzleNumber: src.length + 1, puzzleId: p.id, rating: p.rating, solved: false, themes: p.themes,
-        unfinished: true });
+        unfinished: true, hadWrongMove: wrong });
     }
-    this.resultPuzzlesCache = { src, len: src.length, openId, list };
+    this.resultPuzzlesCache = { src, len: src.length, openId, wrong, list };
     return list;
   }
 
@@ -530,6 +533,21 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     const from = this.reviewReturnUrl();
     this.router.navigate(['/puzzles', id], {
       queryParams: { practice: 1, single: 1, visualmode: this.visualizationMode, from },
+    });
+  }
+
+  /**
+   * „Fehler nachspielen“ (1.081.0): die verfehlten Puzzles des Laufs nacheinander als Übung im Standard-Löser
+   * (`?practice=1&queue=…`) — kein Timer, keine Leben, kein Bestwert, keine Wertung. Die Puzzles liegen aus der Kette
+   * des Laufs schon vor und werden für den Löser abgelegt (offline spielbar); fehlende lädt er selbst.
+   */
+  replayMistakes(ids: readonly number[]): void {
+    if (!ids.length) return;
+    const known = [...this.run.chain, ...(this.puzzle ? [this.puzzle] : [])];
+    stashPracticePuzzles(ids.map(id => known.find(p => p.id === id)).filter((p): p is PuzzleDto => !!p));
+    const from = this.reviewReturnUrl();
+    this.router.navigate(['/puzzles', ids[0]], {
+      queryParams: { practice: 1, single: 1, queue: ids.join(','), visualmode: this.visualizationMode, from },
     });
   }
 

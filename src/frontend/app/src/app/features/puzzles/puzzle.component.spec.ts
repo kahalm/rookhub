@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import { discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
 import { PuzzleComponent, internalReturnPath } from './puzzle.component';
+import { stashPracticePuzzles } from './puzzle-practice-queue';
 
 /**
  * Fokussierter Test des Aufgeben-Verhaltens (giveUp) ohne TestBed/Template:
@@ -921,3 +922,89 @@ describe('PuzzleComponent Übung (?practice=1)', () => {
     c.ngOnDestroy();
   });
 });
+
+/** „Fehler nachspielen“ eines Endless-Laufs (`?practice=1&queue=…`, 1.081.0): die Fehler nacheinander, dann Bilanz. */
+describe('PuzzleComponent Fehler nachspielen (?queue=)', () => {
+  function queued(queue = '42,43,44'): any {
+    const c = makeComponent({ practice: '1', single: '1', queue, from: '/puzzles/endless?gameover=1' });
+    c.route.snapshot.paramMap = { get: (k: string) => (k === 'id' ? '42' : null) };
+    c.loadNext = jasmine.createSpy('loadNext');
+    c.router.navigateByUrl = jasmine.createSpy('navigateByUrl');
+    c.router.navigate = jasmine.createSpy('navigate');
+    c.ngOnInit();
+    c.puzzleService.ensureSessionId = () => 'sess';
+    c.puzzleService.recordAnonymousAttempt = jasmine.createSpy('recordAnonymousAttempt').and.returnValue(of({}));
+    return c;
+  }
+  /** Ein Puzzle der Runde „spielen“: aufs Brett, Ausgang melden (wie handleSolved/onFirstWrongMove), dann „Weiter“. */
+  function play(c: any, id: number, solved: boolean): void {
+    c.puzzle = { ...PUZZLE, id };
+    c.attemptRecorded = false;
+    (c as any).recordAttempt(solved, 5);
+    c.onNext();
+  }
+
+  it('bringt genau die Fehler in Reihenfolge, meldet nichts und endet mit der Bilanz', () => {
+    const c = queued();
+    expect(c.practiceQueue.ids).toEqual([42, 43, 44]);
+    play(c, 42, true);
+    expect(c.practicePuzzleId).toBe(43);
+    play(c, 43, false);
+    expect(c.practicePuzzleId).toBe(44);
+    expect(c.practiceQueue.position).toBe(3);
+    play(c, 44, true);
+    expect(c.loadNext).toHaveBeenCalledTimes(3);   // Start + zwei Wechsel; nach dem letzten kein Laden mehr
+    expect(c.practiceSummary).toBeTrue();
+    expect(c.practiceQueue.solvedCount).toBe(2);
+    expect(c.practiceQueue.failedIds).toEqual([43]);
+    expect(c.puzzleService.recordAnonymousAttempt).not.toHaveBeenCalled();
+    expect(c.offlineQueue.enqueue).not.toHaveBeenCalled();
+    c.ngOnDestroy();
+  });
+
+  it('„Verbliebene Fehler“ startet eine neue Runde nur mit den wieder verfehlten', () => {
+    const c = queued('42,43');
+    play(c, 42, false);
+    play(c, 43, true);
+    expect(c.practiceSummary).toBeTrue();
+    c.replayRemainingMistakes();
+    expect(c.practiceSummary).toBeFalse();
+    expect(c.practiceQueue.ids).toEqual([42]);
+    expect(c.practicePuzzleId).toBe(42);
+    expect(c.routePuzzleId).toBe(42);
+    play(c, 42, true);
+    expect(c.practiceSummary).toBeTrue();
+    expect(c.practiceQueue.failedIds).toEqual([]);
+    c.newEndlessRun();
+    expect(c.router.navigate).toHaveBeenCalledWith(['/puzzles/endless']);
+    c.ngOnDestroy();
+  });
+
+  it('weitergeblättert ohne Ausgang zählt als nicht gelöst', () => {
+    const c = queued('42,43');
+    c.puzzle = { ...PUZZLE, id: 42 };
+    c.onNext();
+    expect(c.practicePuzzleId).toBe(43);
+    c.puzzle = { ...PUZZLE, id: 43 };
+    c.attemptRecorded = false;
+    (c as any).recordAttempt(true, 5);
+    c.onNext();
+    expect(c.practiceQueue.solvedCount).toBe(1);
+    expect(c.practiceQueue.failedIds).toEqual([42]);
+    c.ngOnDestroy();
+  });
+
+  it('lädt ein vom Lauf abgelegtes Puzzle ohne Server', () => {
+    stashPracticePuzzles([{ ...PUZZLE, id: 42 } as any]);
+    const c = makeComponent({ practice: '1', single: '1', queue: '42' });
+    c.route.snapshot.paramMap = { get: (k: string) => (k === 'id' ? '42' : null) };
+    c.puzzleService.getById = jasmine.createSpy('getById');
+    c.setupPuzzle = jasmine.createSpy('setupPuzzle');
+    c.ngOnInit();
+    expect(c.puzzleService.getById).not.toHaveBeenCalled();
+    expect(c.puzzle.id).toBe(42);
+    sessionStorage.removeItem('rookhub_practice_puzzles');
+    c.ngOnDestroy();
+  });
+});
+

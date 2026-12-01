@@ -1948,7 +1948,12 @@
     },
     "practice": {
       "note": "Practice: this attempt does not count towards your rating or statistics.",
-      "backToRun": "Back to the run"
+      "backToRun": "Back to the run",
+      "progress": "Mistake {{n}} of {{total}}",
+      "doneTitle": "Mistake replay finished",
+      "doneSummary": "Solved {{solved}} of {{total}}",
+      "replayRemaining": "Replay remaining mistakes ({{count}})",
+      "newRun": "Start a new run"
     }
   },
   "courses": {
@@ -2626,6 +2631,7 @@
       "time": "Time",
       "livesLostAt": "Lives lost at: {{ratings}}",
       "puzzleReview": "Puzzle Review",
+      "replayMistakes": "Replay mistakes ({{count}})",
       "newHighscore": "New Highscore!",
       "archiving": "Archiving…",
       "archiveRun": "Archive this run",

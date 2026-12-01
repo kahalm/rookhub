@@ -7,6 +7,12 @@
       color: var(--mat-sys-on-surface-variant);
     }
     .practice-banner .practice-text { flex: 1 1 12rem; }
+    /* „Fehler nachspielen“ (1.081.0): Zusammenfassung der Übungsrunde, mittig wie das Ergebnis eines Laufs. */
+    .practice-summary { max-width: 500px; margin: 2rem auto 0; text-align: center; }
+    .practice-summary h2 { margin: 0.25rem 0; }
+    .practice-summary-icon { font-size: 48px; width: 48px; height: 48px; color: var(--mat-sys-primary); }
+    .practice-summary-text { font-size: 1.1em; margin: 0 0 1rem; }
+    .practice-summary-actions { display: flex; flex-direction: column; gap: 0.5rem; }
     /* Brett wächst bis knapp Viewport-Höhe (Chessable-artig) — chess-board's aspect-ratio 1/1
      * hält es quadratisch. `min(…, 60vw, …)` sorgt außerdem dafür, dass genug Platz für die
      * .info-section daneben bleibt. */

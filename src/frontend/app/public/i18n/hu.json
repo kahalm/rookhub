@@ -1651,7 +1651,12 @@
     },
     "practice": {
       "note": "Gyakorlás: ez a próbálkozás nem számít bele az értékszámodba és a statisztikába.",
-      "backToRun": "Vissza a sorozathoz"
+      "backToRun": "Vissza a sorozathoz",
+      "progress": "{{n}}. hiba / {{total}}",
+      "doneTitle": "A hibák újrajátszása kész",
+      "doneSummary": "{{total}} feladványból {{solved}} megoldva",
+      "replayRemaining": "Maradék hibák újrajátszása ({{count}})",
+      "newRun": "Új sorozat indítása"
     }
   },
   "courses": {
@@ -2165,6 +2170,7 @@
       "time": "Idő",
       "livesLostAt": "Elveszített életek értékelésnél: {{ratings}}",
       "puzzleReview": "Feladványáttekintés",
+      "replayMistakes": "Hibák újrajátszása ({{count}})",
       "newHighscore": "Új csúcseredmény!",
       "archiving": "Archiválás...",
       "archiveRun": "Futam archiválása",

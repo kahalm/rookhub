@@ -95,6 +95,13 @@
                „Nochmal spielen“ (Übung, zählt nicht) und „Analysieren“ (Analysebrett). Auch aus dem Verlauf. -->
           <div class="puzzle-review">
             <h4 class="review-title">{{ 'endless.gameOver.puzzleReview' | translate }}</h4>
+            @if (mistakeIds().length > 0) {
+              <!-- „Fehler nachspielen“ (1.081.0): alle verfehlten Puzzles des Laufs nacheinander als Übung. -->
+              <button mat-stroked-button type="button" class="replay-mistakes-btn" (click)="replayMistakes.emit(mistakeIds())">
+                <mat-icon>replay</mat-icon>
+                {{ 'endless.gameOver.replayMistakes' | translate:{ count: mistakeIds().length } }}
+              </button>
+            }
             <p class="review-hint">{{ 'endless.gameOver.reviewHint' | translate }}</p>
             <ul class="review-list">
               @for (attempt of puzzles(); track attempt.puzzleNumber; let last = $last) {

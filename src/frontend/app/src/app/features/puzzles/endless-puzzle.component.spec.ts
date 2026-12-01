@@ -4,7 +4,8 @@ import { throwError } from 'rxjs';
 import { EndlessPuzzleComponent, TIMED_MISS_PAUSE_MS, TIMED_SOLVED_PAUSE_MS } from './endless-puzzle.component';
 import { EndlessChainService } from './endless-chain.service';
 import { makeEndlessRunStore } from '../../testing/endless-run-store';
-import { EndlessResultComponent } from './endless-result.component';
+import { EndlessResultComponent, endlessMistakeIds } from './endless-result.component';
+import { stashedPracticePuzzle } from './puzzle-practice-queue';
 import { EndlessSessionRecorder } from './endless-session-recorder';
 import { EndlessConfigComponent } from './endless-config.component';
 import { By } from '@angular/platform-browser';
@@ -163,6 +164,40 @@ describe('EndlessPuzzleComponent Rückblick', () => {
     const snap = EndlessSessionRecorder.takeGameOverSnapshot()!;
     expect(snap.currentSessionPuzzles!.map(p => p.puzzleId)).toEqual([77]);
     expect(snap.lastSessionId).toBe(41);   // zweiter Absprung verliert „Archivieren“ nicht mehr
+  });
+
+  // „Fehler nachspielen“ (1.081.0): alle Fehler als Übungsrunde, Puzzles aus der Kette abgelegt (offline spielbar).
+  it('„Fehler nachspielen“ öffnet die Übungsrunde mit allen Fehlern und legt die Puzzles ab', () => {
+    const c = makeComponent();
+    c.state = 'GAME_OVER';
+    c.visualizationMode = 1;
+    c.run.chain = [{ ...PUZZLE, id: 77 }, { ...PUZZLE, id: 78 }, { ...PUZZLE, id: 79 }];
+    c.run.recorder.puzzles = [
+      { puzzleNumber: 1, puzzleId: 77, lichessId: 'a', rating: 1500, solved: false, startedAt: 0, endedAt: 0 },
+      { puzzleNumber: 2, puzzleId: 78, lichessId: 'b', rating: 1550, solved: true, startedAt: 0, endedAt: 0 },
+      { puzzleNumber: 3, puzzleId: 79, lichessId: 'c', rating: 1600, solved: false, startedAt: 0, endedAt: 0 }];
+
+    c.replayMistakes([77, 79]);
+
+    expect(c.router.navigate).toHaveBeenCalledWith(['/puzzles', 77], {
+      queryParams: { practice: 1, single: 1, queue: '77,79', visualmode: 1, from: '/puzzles/endless?gameover=1' },
+    });
+    expect(stashedPracticePuzzle(79)!.id).toBe(79);
+    expect(stashedPracticePuzzle(78)).toBeNull();
+    sessionStorage.removeItem('rookhub_practice_puzzles');
+  });
+
+  it('auf Zeit: offenes Puzzle mit Fehlzug zählt für „Fehler nachspielen“, ohne Fehlzug nicht', () => {
+    const c = makeComponent();
+    c.state = 'GAME_OVER';
+    c.run.timeUp.set(true);
+    c.run.recorder.puzzles = [{ puzzleNumber: 1, puzzleId: 77, lichessId: 'a', rating: 1500, solved: true, startedAt: 0, endedAt: 0 }];
+    c.puzzle = { ...PUZZLE, id: 80 };
+    c.wrongMoveCount = 0;
+    expect(endlessMistakeIds(c.resultPuzzles)).toEqual([]);
+    c.wrongMoveCount = 1;
+    expect(c.resultPuzzles[1]).toEqual(jasmine.objectContaining({ puzzleId: 80, unfinished: true, hadWrongMove: true }));
+    expect(endlessMistakeIds(c.resultPuzzles)).toEqual([80]);
   });
 
   it('im Verlauf führt der Rückweg zum Lauf (?session=ID), ohne Adresse umzuschreiben', () => {

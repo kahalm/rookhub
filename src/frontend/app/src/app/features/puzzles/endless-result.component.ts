@@ -18,6 +18,23 @@ export interface EndlessResultPuzzle {
   themes?: string;
   /** Lief noch, als der Lauf endete (Zeit abgelaufen) — weder gelöst noch Fehler, nur zum Anschauen. */
   unfinished?: boolean;
+  /** Nur bei `unfinished`: im offenen Puzzle war schon ein Fehlzug gefallen (noch nicht als Fehler gewertet, etwa weil
+   *  „Zurück zur Lösung“ noch möglich war) — dann zählt es für „Fehler nachspielen“ mit. */
+  hadWrongMove?: boolean;
+}
+
+/**
+ * Puzzles für „Fehler nachspielen“ (1.081.0), in der Reihenfolge des Laufs: jedes verfehlte (auch das, mit dem der
+ * Lauf endete — es steht schon als Fehler in der Liste) und ein bei Zeitablauf offenes Puzzle NUR, wenn darin schon
+ * ein Fehlzug gefallen war. Ein offenes Puzzle ohne Fehlzug ist nicht verfehlt, nur nicht fertig geworden.
+ */
+export function endlessMistakeIds(puzzles: readonly EndlessResultPuzzle[]): number[] {
+  const ids: number[] = [];
+  for (const p of puzzles) {
+    const missed = p.unfinished ? !!p.hadWrongMove : !p.solved;
+    if (missed && !ids.includes(p.puzzleId)) ids.push(p.puzzleId);
+  }
+  return ids;
 }
 
 /**
@@ -77,6 +94,11 @@ export class EndlessResultComponent {
   readonly replayPuzzle = output<number>();
   /** Puzzle im Analysebrett öffnen (Puzzle-Id). */
   readonly analyzePuzzle = output<number>();
+  /** „Fehler nachspielen“: alle verfehlten Puzzles nacheinander als Übung (Ids in Lauf-Reihenfolge). */
+  readonly replayMistakes = output<number[]>();
+
+  /** Verfehlte Puzzles des Laufs (siehe {@link endlessMistakeIds}). */
+  readonly mistakeIds = computed(() => endlessMistakeIds(this.puzzles()));
 
   /** Höchstens zwei Themen je Zeile — die Liste bleibt einzeilig lesbar. */
   themeList(themes: string | undefined): string[] {

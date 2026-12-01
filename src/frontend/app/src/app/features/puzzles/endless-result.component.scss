@@ -70,3 +70,5 @@
 }
 .timed-best-line mat-icon { font-size: 20px; width: 20px; height: 20px; }
 .review-themes span + span { margin-left: 0.25em; }
+/* „Fehler nachspielen“ (1.081.0): volle Breite über der Liste — die auffälligste Aktion des Rückblicks. */
+.replay-mistakes-btn { width: 100%; margin: 0 0 0.5rem; }

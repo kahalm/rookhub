@@ -1948,7 +1948,12 @@
     },
     "practice": {
       "note": "Übung: Dieser Versuch zählt nicht für Wertung und Statistik.",
-      "backToRun": "Zurück zum Lauf"
+      "backToRun": "Zurück zum Lauf",
+      "progress": "Fehler {{n}} von {{total}}",
+      "doneTitle": "Fehler-Runde beendet",
+      "doneSummary": "{{solved}} von {{total}} gelöst",
+      "replayRemaining": "Verbliebene Fehler nachspielen ({{count}})",
+      "newRun": "Neuen Lauf starten"
     }
   },
   "courses": {
@@ -2626,6 +2631,7 @@
       "time": "Zeit",
       "livesLostAt": "Leben verloren bei: {{ratings}}",
       "puzzleReview": "Puzzle-Rückblick",
+      "replayMistakes": "Fehler nachspielen ({{count}})",
       "newHighscore": "Neuer Highscore!",
       "archiving": "Wird archiviert...",
       "archiveRun": "Diesen Lauf archivieren",

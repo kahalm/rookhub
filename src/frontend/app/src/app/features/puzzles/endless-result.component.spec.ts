@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { EndlessResultComponent } from './endless-result.component';
+import { EndlessResultComponent, endlessMistakeIds } from './endless-result.component';
 
 describe('EndlessResultComponent', () => {
   function render(inputs: Record<string, unknown>) {
@@ -133,5 +133,52 @@ describe('EndlessResultComponent', () => {
   it('auf Zeit mit Gutschrift: Zeitangabe „3 min + 5 s“ für Untertitel und Bestwert', () => {
     const { cmp } = render({ kind: 'gameover', solved: 5, timeLimit: 180, timeIncrement: 5, timeUp: true, timedBest: 7 });
     expect((cmp as any).timeLabel()).toEqual({ key: 'endless.timed.minutesInc', params: { n: 3, inc: 5 } });
+  });
+
+  // „Fehler nachspielen“ (1.081.0): ein Knopf mit Zahl über der Liste, nur wenn es Fehler gab.
+  it('„Fehler nachspielen (n)“: zeigt die Zahl und gibt die verfehlten Puzzles in Lauf-Reihenfolge aus', () => {
+    const { el, cmp } = render({ kind: 'gameover', puzzles: [
+      { puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: false },
+      { puzzleNumber: 2, puzzleId: 10, rating: 1600, solved: true },
+      { puzzleNumber: 3, puzzleId: 11, rating: 1700, solved: false }] });
+    const btn = el.querySelector('.replay-mistakes-btn') as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+    expect(btn.textContent).toContain('endless.gameOver.replayMistakes');
+    expect((cmp as any).mistakeIds()).toEqual([9, 11]);
+    const emitted: number[][] = [];
+    cmp.replayMistakes.subscribe(ids => emitted.push(ids));
+    btn.click();
+    expect(emitted).toEqual([[9, 11]]);
+  });
+
+  it('„Fehler nachspielen“ fehlt, wenn alles gelöst ist (offenes Puzzle ohne Fehlzug zählt nicht)', () => {
+    const { el } = render({ kind: 'gameover', puzzles: [
+      { puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: true },
+      { puzzleNumber: 2, puzzleId: 10, rating: 1600, solved: false, unfinished: true }] });
+    expect(el.querySelector('.replay-mistakes-btn')).toBeNull();
+  });
+});
+
+describe('endlessMistakeIds', () => {
+  it('ohne Zeit: alle verfehlten inklusive des Puzzles, mit dem der Lauf endete', () => {
+    expect(endlessMistakeIds([
+      { puzzleNumber: 1, puzzleId: 1, rating: 1000, solved: false },
+      { puzzleNumber: 2, puzzleId: 2, rating: 1100, solved: true },
+      { puzzleNumber: 3, puzzleId: 3, rating: 1200, solved: false },
+      { puzzleNumber: 4, puzzleId: 4, rating: 1300, solved: false }])).toEqual([1, 3, 4]);
+  });
+
+  it('auf Zeit: das offene Puzzle nur mit Fehlzug, sonst nicht', () => {
+    const base = [{ puzzleNumber: 1, puzzleId: 1, rating: 1000, solved: false }];
+    expect(endlessMistakeIds([...base, { puzzleNumber: 2, puzzleId: 2, rating: 1100, solved: false, unfinished: true }]))
+      .toEqual([1]);
+    expect(endlessMistakeIds([...base,
+      { puzzleNumber: 2, puzzleId: 2, rating: 1100, solved: false, unfinished: true, hadWrongMove: true }])).toEqual([1, 2]);
+  });
+
+  it('dasselbe Puzzle zweimal im Lauf → einmal', () => {
+    expect(endlessMistakeIds([
+      { puzzleNumber: 1, puzzleId: 7, rating: 1000, solved: false },
+      { puzzleNumber: 2, puzzleId: 7, rating: 1000, solved: false }])).toEqual([7]);
   });
 });

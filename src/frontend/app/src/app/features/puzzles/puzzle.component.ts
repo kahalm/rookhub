@@ -46,6 +46,8 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 import { PctPipe } from '../../shared/format/pct';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
+import { PracticeQueue, parsePracticeQueue, stashedPracticePuzzle } from './puzzle-practice-queue';
+import { of } from 'rxjs';
 
 
 /** Endzustände dieses Lösers (die übrigen setzt {@link BasePuzzleSolver}). */
@@ -99,6 +101,14 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   practicePuzzleId: number | null = null;
   /** Rückweg der Übung (`?from=`, nur interne Pfade) — Knopf „Zurück zum Lauf“. */
   practiceFrom: string | null = null;
+
+  /**
+   * „Fehler nachspielen“ eines Endless-Laufs (`?practice=1&queue=…`, 1.081.0): die Übung geht Puzzle für Puzzle durch
+   * die Liste; „Weiter“ holt das nächste, nach dem letzten steht die Zusammenfassung ({@link practiceSummary}).
+   */
+  practiceQueue: PracticeQueue | null = null;
+  /** Runde vorbei → Zusammenfassung „x von n gelöst“ statt Brett. */
+  practiceSummary = false;
 
   /** Läuft gerade die Übung (das Übungs-Puzzle steht auf dem Brett)? */
   get practiceActive(): boolean {
@@ -323,6 +333,10 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
       this.practicePuzzleId = this.routePuzzleId;
       this.singlePuzzle = true;   // kein Auto-Weiter nach dem Lösen
       this.practiceFrom = internalReturnPath(this.route.snapshot.queryParamMap.get('from'));
+      const queue = parsePracticeQueue(this.route.snapshot.queryParamMap.get('queue'));
+      // Das Puzzle der Adresse steht vorne (Neuladen mitten in der Runde: ab dort weiter).
+      const start = queue.indexOf(this.routePuzzleId);
+      if (start >= 0) this.practiceQueue = new PracticeQueue(queue.slice(start));
     }
 
     // Aus einer Freundes-Challenge geöffnet → nach dem Versuch das Ergebnis zurückmelden.
@@ -407,7 +421,9 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
 
     const routeId = this.routePuzzleId;
     this.routePuzzleId = null;
-    const source$ = this.source.pick(routeId);
+    // „Fehler nachspielen“: die Puzzles hat der Endless-Lauf schon abgelegt → auch ohne Netz.
+    const stashed = routeId && this.practiceQueue ? stashedPracticePuzzle(routeId) : null;
+    const source$ = stashed ? of(stashed) : this.source.pick(routeId);
     if (!source$) {
       // Offline und der Pool ist leer. Falls wir vorher schon mindestens ein Puzzle hatten, ist der Vorrat
       // verbraucht (Pool exhausted) — dann „Letztes nochmal spielen" anbieten statt einfach
@@ -429,6 +445,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
           // Spielweise-Dialog noch offen → nur zeigen; askSolveMode setzt nach der Wahl auf.
           if (this.awaitingSolveMode) this.previewSetup(puzzle.fen, puzzle.moves, 0);
           else this.setupPuzzle(puzzle);
+          if (this.practiceQueue) return;   // Übungsrunde: kein Zufallspuzzle vorab laden
           this.source.prefetchNext();
           this.source.prefetchOfflinePool();
         },
@@ -589,7 +606,10 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   private recordAttempt(solved: boolean, seconds: number = this.elapsedSeconds): void {
     if (!this.puzzle || this.attemptRecorded) return;
     this.attemptRecorded = true;
-    if (this.practiceActive) return;   // Übung: nichts melden
+    if (this.practiceActive) {   // Übung: nichts melden, nur für die Zusammenfassung der Runde merken
+      this.practiceQueue?.record(this.puzzle.id, solved);
+      return;
+    }
     sendStandardAttempt({
       puzzleService: this.puzzleService, offlineQueue: this.offlineQueue,
       challengeService: this.challengeService, revengeService: this.revengeService,
@@ -612,6 +632,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   /** „Nächstes": im Revenge-Modus das nächste offene Puzzle des Freundes, sonst normales Zufallspuzzle. */
   onNext(): void {
     if (this.revenge.userId != null) { this.advanceRevenge(); return; }
+    if (this.practiceQueue) { this.advancePractice(); return; }
     this.loadNext();
   }
 
@@ -625,6 +646,43 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
     }
     this.routePuzzleId = nextId;
     this.loadNext();
+  }
+
+  /** „Fehler nachspielen“: nächster Fehler der Runde, nach dem letzten die Zusammenfassung. */
+  private advancePractice(): void {
+    const q = this.practiceQueue;
+    if (!q) return;
+    // Ohne Ausgang weitergeblättert (weder gelöst noch Fehlzug) → zählt als nicht gelöst.
+    if (this.puzzle && this.practiceActive) q.record(this.puzzle.id, false);
+    const nextId = q.advance();
+    if (nextId == null) {
+      this.stopTimer();
+      this.stopCountdown();
+      this.clearSolutionPlay();
+      this.practiceSummary = true;
+      return;
+    }
+    this.startPractice(nextId);
+  }
+
+  private startPractice(id: number): void {
+    this.practiceSummary = false;
+    this.practicePuzzleId = id;
+    this.routePuzzleId = id;
+    this.loadNext();
+  }
+
+  /** Zusammenfassung: die wieder verfehlten Puzzles noch einmal als neue Runde. */
+  replayRemainingMistakes(): void {
+    const remaining = this.practiceQueue?.failedIds ?? [];
+    if (!remaining.length) return;
+    this.practiceQueue = new PracticeQueue(remaining);
+    this.startPractice(remaining[0]);
+  }
+
+  /** Zusammenfassung: neuen Endless-Lauf beginnen (Start-Bildschirm mit der gewohnten Konfiguration). */
+  newEndlessRun(): void {
+    void this.router.navigate(['/puzzles/endless']);
   }
 
   /** Von der Feuerwerk-Card zurück zur Revanche-Liste des Freundes (zeigt jetzt die erledigten). */

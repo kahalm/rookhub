@@ -949,6 +949,14 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Abzeichen „Letztes“. Je Zeile zwei benannte Symbolknöpfe: `replay` „Puzzle #n nochmal spielen“ (Übung `?practice=1` im
   Standard-Löser, dort ein umrandeter Hinweis „Übung: zählt nicht …“ mit „Zurück zum Lauf“) und `biotech` „Puzzle #n
   analysieren“ (Analysebrett, Rückweg zum Rückblick). Ein Satz über der Liste sagt, dass beides nicht zählt.
+- **Fehler nachspielen im Endlos-Rückblick** (1.081.0, Nutzerwunsch 01.12.): gab es Fehler, steht direkt unter
+  „Puzzle-Rückblick“ ein `mat-stroked-button` in voller Kartenbreite `replay` „Fehler nachspielen (n)“ (sekundär, weil
+  „Nochmal spielen“ bzw. „Zurück zum Verlauf“ der Hauptknopf bleibt); ohne Fehler fehlt er ganz. Er öffnet den
+  Standard-Löser als Übungsrunde (`?practice=1&queue=…`): im Übungs-Hinweis vorn fett „Fehler 2 von 3“. Nach dem letzten
+  Puzzle ersetzt eine mittige Karte (max. 500 px, wie das Lauf-Ergebnis) das Brett: Symbol (`check_circle` alles gelöst,
+  sonst `school`), Titel „Fehler-Runde beendet“, „x von n gelöst“, darunter in einer Spalte „Verbliebene Fehler
+  nachspielen (k)“ (`mat-flat-button`, nur bei k > 0), „Zurück zum Lauf“ (`mat-stroked-button`) und „Neuen Lauf
+  starten“ (`mat-button`).
 - **Tipp-Knopf** zählt die Stufe, die der Klick aufdeckt: „Tipp (1/3)“, danach „Nächster Tipp (2/3)“ (alle Löser und
   „Eigene Fehler“); das Vollbild-Abzeichen zählt die gezeigten Tipps und sagt es im `title` (d4).
 - **Browser-Wert neben Server-Werten** (1.000.0, „Eigene Fehler“): eine Zahl der Browser-Engine steht nie unbenannt
@@ -1883,6 +1891,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-01 | 1.081.0 · Endlos | „Fehler nachspielen (n)“ im Rückblick (5.12): sekundärer Knopf in voller Breite über der Liste, Übungsrunde mit „Fehler x von n“ im Hinweis, Bilanzkarte mit „Verbliebene Fehler nachspielen“ / „Zurück zum Lauf“ / „Neuen Lauf starten“ | Alle verfehlten Puzzles eines Laufs am Stück nachspielen statt einzeln aus der Liste | Nutzerwunsch 01.12. |
 | 2026-12-01 | 1.079.0 · Analysebrett | „Gemeinsam analysieren“: Raumseite aus den Bausteinen des Analysebretts, Teilen-Dialog Mitmachen/Nur zusehen, Modus-Karte (Frei/Folgen, Gemeinsames Brett), Anwesende mit „Zu X springen“; „Bewertung zeigen“ als Knopf → Zahl + quere Leiste (8.1) | Nutzerwunsch: zusammen analysieren (Verein, Training), Bewertung ohne Lösung | Nutzerwunsch 2026-12-01 |
 | 2026-12-01 | 1.078.1 · Buch-/Kurs-/Woodpecker-Löser | Zweispaltig wächst der Kommentar bis zur Höhe der Brett-Spalte; Kürzung + „Im Fenster lesen“ erst, wenn er dann nicht passt (8.x Kurs-Löser, Seitenspalte); einspaltig Kommentar direkt unter dem Brett (1.075.1) | Desktop: Kommentar gekürzt mit „Read in a window“, darunter freier Platz bis zur Brett-Unterkante; Handy: Kontext-Karte zwischen Brett und Kommentar | Nutzerwunsch 01.12. (Screenshots Woodpecker Handy + 1550 px) |
 | 2026-11-30 | 1.072.3 · LeagueHub + Turnierseite | Runde d12 (Gruppe A): LeagueHub-Reiter brechen nie um, Übersicht/Saisonbericht in `.wrap.mid`; Elo-Abstand per CSS; Saisonbericht mit Sprungleiste, Ausblick je Runde zuklappbar (nur nächste offen), zweiter Kandidat mit Eröffnungen hinter Aufklapper, Handy-Auswahl Liga in eigener Zeile; Partieformular-Einleitung ein Satz + ⓘ, gesperrtes „Formular einlesen“ nennt den Grund, kein „? – ?“; Turnier: Verein am Tablet im Rest der Zeile, Kalender öffnet nie vor dem Zeitraum, Spielernamen im Mannschaftsfenster erst bei Hover unterstrichen, Kartenzählzeile mit `.rh-dots`, „Brett hinzufügen“ mit Spinner + Ergebnis in Sicht, Verlauf-Kopfaktionen am Handy in einer Zeile (8.2/8.4) | Nachprüfung d12 (Dev 1.058.1) | d12-l-*, d12-t-* |

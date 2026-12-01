@@ -18,11 +18,40 @@
             </button>
           </div>
         </div>
+      } @else if (practiceSummary && practiceQueue) {
+        <!-- „Fehler nachspielen“ (1.081.0): Zusammenfassung der Übungsrunde. -->
+        <mat-card class="practice-summary">
+          <mat-card-content>
+            <mat-icon class="practice-summary-icon" aria-hidden="true">{{ practiceQueue.failedIds.length ? 'school' : 'check_circle' }}</mat-icon>
+            <h2>{{ 'puzzles.practice.doneTitle' | translate }}</h2>
+            <p class="practice-summary-text">{{ 'puzzles.practice.doneSummary' | translate:{ solved: practiceQueue.solvedCount, total: practiceQueue.total } }}</p>
+            <div class="practice-summary-actions">
+              @if (practiceQueue.failedIds.length) {
+                <button mat-flat-button color="primary" type="button" (click)="replayRemainingMistakes()">
+                  <mat-icon>replay</mat-icon>
+                  {{ 'puzzles.practice.replayRemaining' | translate:{ count: practiceQueue.failedIds.length } }}
+                </button>
+              }
+              @if (practiceFrom) {
+                <button mat-stroked-button type="button" (click)="leavePractice()">
+                  <mat-icon>arrow_back</mat-icon> {{ 'puzzles.practice.backToRun' | translate }}
+                </button>
+              }
+              <button mat-button type="button" (click)="newEndlessRun()">
+                <mat-icon>all_inclusive</mat-icon> {{ 'puzzles.practice.newRun' | translate }}
+              </button>
+            </div>
+          </mat-card-content>
+        </mat-card>
       } @else {
       @if (practiceActive) {
         <!-- Übung aus dem Endless-Rückblick (1.060.0): zählt nicht, Rückweg zum Lauf. -->
         <div class="practice-banner" role="status">
           <mat-icon aria-hidden="true">school</mat-icon>
+          @if (practiceQueue) {
+            <!-- „Fehler nachspielen“ (1.081.0): Position in der Runde. -->
+            <strong class="practice-progress">{{ 'puzzles.practice.progress' | translate:{ n: practiceQueue.position, total: practiceQueue.total } }}</strong>
+          }
           <span class="practice-text">{{ 'puzzles.practice.note' | translate }}</span>
           @if (practiceFrom) {
             <button mat-button type="button" (click)="leavePractice()">
