@@ -292,8 +292,11 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     const held = this.chainHeld;
     if (!held) return;
     this.chainHeld = undefined;
-    if (key && key !== held && this.ground.state.selected === held
-        && this.ground.state.pieces.get(key)?.color === this.mover) {
+    if (key && this.ground.state.selected === held && this.ground.state.pieces.get(key)?.color === this.mover) {
+      // Auch die gehaltene Figur selbst (Meldung 01.12.2026, Handy, Endless auf Zeit: „Premove ging nicht“): wer
+      // gewohnt Figur → Ziel tippt, tippt die schon gehaltene Figur erneut an. chessground hob die Auswahl damit auf
+      // (Tipp auf die ausgewählte Figur = abwählen), das Ziel danach ging ins Leere. Erst abwählen → chessground
+      // wählt sie mit diesem Tipp neu aus, sie bleibt im Griff.
       this.ground.selectSquare(null);
       this.chainClick = { key };
     }
@@ -442,7 +445,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       this.markVizSelection(key);
       return;
     }
-    if (!this.vizFrom) {
+    if (!this.vizFrom || (held && key === held && this.vizFrom === held)) {
+      // Erneuter Tipp auf die gehaltene Figur wählt sie (bewusst) aus, statt sie abzuwählen — wie ohne Trainingsmodus.
       this.vizFrom = key;
       this.markVizSelection(key);
       return;
@@ -973,6 +977,10 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
         this.premoveTimer = undefined;
         // Guard: Component zwischenzeitlich zerstoert / Board weg -> nicht emittieren.
         if (this.destroyed || !this.ground) return;
+        // In der neuen Stellung illegal (die Antwort hat die Figur geschlagen, den Weg verstellt …) → wortlos verwerfen,
+        // wie chessground selbst. Seit Vorzüge schon während des Eröffnungszugs gehen (SETUP), kommt das öfter vor; der
+        // Löser hätte den Zug sonst als Fehlzug ins Protokoll geschrieben.
+        if (!this.dests.get(orig)?.includes(dest)) return;
         // Premove ist noch nicht ausgeführt → Bauer steht auf orig, nicht auf dest.
         if (this.isPromotion(orig, dest, true)) {
           this.showPromotionDialog(orig, dest);

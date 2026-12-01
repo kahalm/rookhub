@@ -1061,6 +1061,42 @@ describe('PuzzleBoardComponent Weiterziehen per Klick (Einfachmodus)', () => {
     expect(ground.state.selected).toBeUndefined();
   });
 
+  it('gehaltene Figur erneut angetippt (Handy, Meldung 01.12.2026): bleibt ausgewählt, das Ziel wird ihr Vorzug', async () => {
+    const { fixture, ground, board, opponentReplies, clickMove } = setup();
+    await clickMove();
+    expect(ground.state.selected).toBe('b7' as Key);
+    const el = board.boardEl.nativeElement;
+    /** Tipp wie chessground ihn behandelt: Auswahl beim Drücken, und ein Tipp auf die SCHON gewählte Figur hebt die
+     *  Auswahl beim Loslassen wieder auf (drag.end: previouslySelected === orig). */
+    const cgTap = (key: string) => {
+      const r = el.getBoundingClientRect();
+      const file = key.charCodeAt(0) - 97, rank = parseInt(key[1], 10) - 1;
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 1,
+        clientX: r.left + (file + 0.5) * r.width / 8, clientY: r.top + (7 - rank + 0.5) * r.height / 8 }));
+      const previouslySelected = ground.state.selected;
+      ground.selectSquare(key as Key);
+      if (previouslySelected === key) ground.selectSquare(null);
+    };
+    cgTap('b7');   // gewohnt: erst die Figur …
+    expect(ground.state.selected).toBe('b7' as Key);
+    cgTap('a7');   // … dann das Ziel
+    expect(ground.state.premovable.current).toEqual(['b7' as Key, 'a7' as Key]);
+    opponentReplies();
+    await wait(80);
+    expect(fixture.componentInstance.moves).toEqual([
+      { orig: 'b1' as Key, dest: 'b7' as Key }, { orig: 'b7' as Key, dest: 'a7' as Key }]);
+  });
+
+  it('Vorzug, der nach der Antwort illegal ist, wird wortlos verworfen (nicht als Zug gemeldet)', async () => {
+    const { fixture, ground, opponentReplies, clickMove } = setup();
+    await clickMove();
+    // Springer e7-c8: geometrisch ein Vorzug, nach der Antwort aber nicht unter den Zugzielen
+    (ground as unknown as { state: { premovable: { current?: Key[] } } }).state.premovable.current = ['e7' as Key, 'c8' as Key];
+    opponentReplies();
+    await wait(80);
+    expect(fixture.componentInstance.moves).toEqual([{ orig: 'b1' as Key, dest: 'b7' as Key }]);
+  });
+
   it('eigene Figur angeklickt: diese wird ausgewählt, kein Vorzug auf die eigene Figur', async () => {
     const { ground, tap, clickMove } = setup();
     await clickMove();
@@ -1208,6 +1244,29 @@ describe('PuzzleBoardComponent Weiterziehen per Klick (Trainingsmodus)', () => {
     jasmine.clock().tick(1);
     expect(emit).toHaveBeenCalledWith({ orig: 'b5' as Key, dest: 'c6' as Key });
     thinksAgain(comp);
+    expect(p.vizFrom).toBeUndefined();
+    expect(comp.vizSelectedSquare).toBeNull();
+  });
+
+  it('gehaltene Figur erneut angetippt: bleibt markiert, das nächste Feld wird ihr Vorzug', () => {
+    const { comp, p } = board();
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('b5' as Key);
+    thinks(comp);
+    p.handleVizTap('b5' as Key);   // gewohnt Figur → Ziel: die gehaltene Figur noch einmal
+    expect(p.vizFrom).toBe('b5' as Key);
+    expect(comp.vizSelectedSquare).toBe('b5' as Key);
+    p.handleVizTap('c6' as Key);
+    expect(comp.vizPremove).toEqual({ orig: 'b5' as Key, dest: 'c6' as Key });
+  });
+
+  it('eine bewusst ausgewählte Figur hebt ein zweiter Tipp weiter auf', () => {
+    const { comp, p } = board();
+    p.handleVizTap('f1' as Key);
+    p.handleVizTap('b5' as Key);
+    thinks(comp);
+    p.handleVizTap('b5' as Key);
+    p.handleVizTap('b5' as Key);
     expect(p.vizFrom).toBeUndefined();
     expect(comp.vizSelectedSquare).toBeNull();
   });

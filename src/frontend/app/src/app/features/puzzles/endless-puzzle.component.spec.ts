@@ -2039,4 +2039,36 @@ describe('EndlessPuzzleComponent auf Zeit', () => {
     expect(c.state).toBe('GAME_OVER');
     done(c);
   }));
+
+  it('Vorzug schon beim Eröffnungszug des nächsten Puzzles (Meldung 01.12.2026, +5 s): Brett nimmt in SETUP Vorzüge an', fakeAsync(() => {
+    const { c } = timed(5);
+    c.onMoveMade({ orig: 'e7', dest: 'e5' });
+    tick(400);   // gelöst, +5 s
+    expect(c.boardLocked).toBeTrue();          // Pause nach dem Lösen: gesperrt, kein Vorzug
+    expect(c.boardPremovable).toBeFalse();
+    tick(TIMED_SOLVED_PAUSE_MS);
+    expect(c.puzzle.id).toBe(101);
+    expect(c.state).toBe('SETUP');             // Gegner spielt gerade e2e4
+    expect(c.boardLocked).toBeFalse();         // vorher gesperrt → Tipps gingen ins Leere
+    expect(c.boardPremovable).toBeTrue();
+    tick(600);                                 // Setup-Zug gespielt → Löser am Zug, das Brett spielt den Vorzug
+    expect(c.state).toBe('AWAITING_USER_MOVE');
+    expect(c.boardPremovable).toBeFalse();
+    c.onMoveMade({ orig: 'e7', dest: 'e5' });  // der ausgeführte Vorzug kommt als normaler Zug an
+    tick(400);
+    expect(c.run.solved()).toBe(2);
+    expect(c.run.timeAllowance()).toBe(190);
+    done(c);
+  }));
+
+  it('während der Gegner antwortet (THINKING) bleibt das Brett vorzugsbereit', fakeAsync(() => {
+    const { c } = timed(5);
+    c.state = 'THINKING';
+    expect(c.boardPremovable).toBeTrue();
+    expect(c.boardLocked).toBeFalse();
+    c.state = 'FAILED';
+    expect(c.boardPremovable).toBeFalse();
+    expect(c.boardLocked).toBeTrue();
+    done(c);
+  }));
 });

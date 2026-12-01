@@ -94,6 +94,21 @@ export abstract class SolverBoardBase<S extends string = never> {
     return this.state === 'AWAITING_USER_MOVE' || this.state === 'THINKING' || this.state === 'PLAYING';
   }
 
+  /**
+   * Nimmt das Brett gerade Vorzüge an? Während der Gegner antwortet (`THINKING`) UND während er den ersten Zug der
+   * Aufgabe spielt (`SETUP`, 600 ms + Gleiten). Meldung 01.12.2026 (Handy, Endless auf Zeit): wer schon beim
+   * Eröffnungszug des Gegners Figur → Ziel tippte, verlor den Zug — das Brett war in `SETUP` gesperrt. Der Vorzug
+   * wird beim Übergang an den Löser gespielt wie jeder andere.
+   */
+  get boardPremovable(): boolean {
+    return this.state === 'THINKING' || this.state === 'SETUP';
+  }
+
+  /** Brett gesperrt (Nur-Anschauen): außerhalb des Lösens — `SETUP` zählt mit, dort nimmt es Vorzüge an. */
+  get boardLocked(): boolean {
+    return !this.isSolving && this.state !== 'SETUP';
+  }
+
   /** SAN-Zugliste (Visualisierungs-Modus) mit korrekten Zugnummern ab der Trainingsstellung. */
   get vizMoveText(): string {
     return formatSanList(this.vizMoves, this.vizStartWhite, this.vizStartNum);

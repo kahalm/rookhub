@@ -10,6 +10,12 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.075.0", date: "2026-12-01", changes: [
+    { en: "Puzzles (Endless with and without time, trainer, book puzzles): you can now premove while the opponent plays the first move of a puzzle. Before, the board was locked during that move, so a piece and target tapped at that moment were lost – noticeable in timed Endless, where every puzzle starts that way. The premove is played as soon as it is your turn; if the opponent’s move made it illegal, it is dropped silently.",
+      de: "Puzzles (Endless mit und ohne Zeit, Trainer, Buch-Puzzles): Vorziehen geht jetzt schon, während der Gegner den ersten Zug der Aufgabe spielt. Bisher war das Brett in diesem Moment gesperrt, eine dabei angetippte Figur samt Ziel ging verloren – auffällig im Endless auf Zeit, wo jedes Puzzle so beginnt. Der Vorzug wird gespielt, sobald du am Zug bist; ist er nach dem Gegnerzug nicht mehr möglich, fällt er wortlos weg." },
+    { en: "Click chain on phones: tapping the piece that is still “in hand” after your move keeps it selected. Before, the usual “piece, then target” premove deselected it on the first tap, and the target tap did nothing.",
+      de: "Klick-Kette am Handy: ein Tipp auf die Figur, die nach deinem Zug noch „im Griff“ ist, lässt sie ausgewählt. Bisher wählte das gewohnte „Figur, dann Ziel“ sie beim ersten Tipp ab, und der Tipp aufs Ziel ging ins Leere." },
+  ] },
   { version: "1.074.2", date: "2026-12-01", changes: [
     { en: "Code: the puzzle board’s geometry helpers (square under the finger, square position, drag threshold) moved into their own file. No visible change.",
       de: "Code: die Brett-Geometrie des Löser-Bretts (Feld unter dem Finger, Lage eines Feldes, Ziehschwelle) liegt jetzt in einer eigenen Datei. Keine sichtbare Änderung." },
