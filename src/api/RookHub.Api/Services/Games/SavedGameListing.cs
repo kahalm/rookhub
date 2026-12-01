@@ -65,7 +65,8 @@ internal sealed class SavedGameListing
         return new SavedGameKindCountsDto { All = all, Online = online, Otb = otb };
     }
 
-    /// <summary>Gespeicherte Partien des Users, neueste zuerst (ohne PGN); mit <paramref name="search"/> nur die Treffer
+    /// <summary>Gespeicherte Partien des Users, neueste zuerst nach Spieldatum (<c>PlayedAt</c>, sonst <c>CreatedAt</c>;
+    /// gleiches Datum → höhere Id zuerst) und ohne PGN; mit <paramref name="search"/> nur die Treffer
     /// der Freitextsuche (<see cref="SavedGameSearch"/>) aus ALLEN Partien des Users; <paramref name="kind"/> = Lasche
     /// (<see cref="SavedGameKinds"/>: <c>all</c>/<c>online</c>/<c>otb</c>), UND-verknüpft mit der Suche; <paramref name="mine"/> =
     /// nur Partien, in denen der Kontoinhaber selbst spielt (<see cref="SavedGameOwnership"/>), ebenfalls UND-verknüpft.</summary>
@@ -78,8 +79,12 @@ internal sealed class SavedGameListing
         // stand hier CountPlies(g.Pgn) in der Projektion - eine C#-Methode, die EF nicht
         // uebersetzen kann: die Spalte wanderte damit fuer JEDE der bis zu 500 Partien ueber die
         // Leitung, obwohl das Listen-DTO das PGN gar nicht traegt.
+        // Reihenfolge = Datumsspalte der Liste: gespielt (PlayedAt), sonst eingelesen (CreatedAt) — neueste zuerst, bei
+        // gleichem Datum die zuletzt gespeicherte vorn (Id, damit der Deckel `take` stabil schneidet). Früher stand hier
+        // nur CreatedAt: eine heute importierte Partie von 2019 stand dann ganz oben.
         var rows = await SavedGameSearch.Apply(own, search)
-            .OrderByDescending(g => g.CreatedAt)
+            .OrderByDescending(g => g.PlayedAt ?? g.CreatedAt)
+            .ThenByDescending(g => g.Id)
             .Take(take)
             .Select(g => new
             {

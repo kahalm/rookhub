@@ -51,6 +51,33 @@ describe('GamesListComponent', () => {
     expect(el.querySelector('.empty-state')).toBeTruthy();
   });
 
+  // Reihenfolge (1.081.1): der SERVER sortiert nach dem Datum der Spalte (playedAt, sonst createdAt; neueste zuerst) VOR
+  // dem Deckel `take` — die Seite fragt ohne Sortier-Parameter, sortiert nicht um und merkt sich keine Sortierung.
+  it('shows the games in server order (date desc) and the date column uses playedAt, falling back to createdAt', async () => {
+    const { fixture, http } = await setup();
+    fixture.detectChanges();
+    const req = http.expectOne(r => r.method === 'GET' && r.url.startsWith('/api/games') && !r.url.startsWith('/api/games/'));
+    expect(req.request.url).not.toMatch(/sort|order/i);
+    req.flush([
+      { id: 1, source: 'pgn', white: 'a', black: 'b', result: '1-0', moveCount: 3, shareToken: 't1',
+        playedAt: '2026-11-20T00:00:00Z', createdAt: '2026-01-01T00:00:00Z' },
+      { id: 2, source: 'pgn', white: 'c', black: 'd', result: '0-1', moveCount: 3, shareToken: 't2',
+        createdAt: '2025-06-15T00:00:00Z' },
+      { id: 3, source: 'pgn', white: 'e', black: 'f', result: '1/2-1/2', moveCount: 3, shareToken: 't3',
+        playedAt: '2019-05-01T00:00:00Z', createdAt: '2026-12-01T00:00:00Z' },
+    ]);
+    http.match('/api/game-analyses/guess/status').forEach(r => r.flush({ engineAvailable: true, ownEngine: false, openGames: 0, maxGames: 5 }));
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    expect(c.shownGames().map(g => g.id)).toEqual([1, 2, 3]);
+    const dates = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.date')).map(d => d.textContent!.trim());
+    expect(dates.length).toBe(3);
+    expect(dates[0]).toContain('2026');
+    expect(dates[0]).toContain('Nov');
+    expect(dates[1]).toContain('2025');
+    expect(dates[2]).toContain('2019');
+  });
+
   // d2-rk-games-kopfaktionen: „PGN hochladen" schwebte mitten in der Kopfzeile — beide Knöpfe stehen gruppiert rechts
   // in .header-actions (DESIGN 5.1), sekundär zuerst.
   it('groups the header buttons in .header-actions next to the title', async () => {
