@@ -20,15 +20,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { parseKeyboardMove } from './keyboard-move.util';
 import { boardAnimation, flashEinkRefresh, isBoardSwitch } from '../../core/eink';
 import { whiteToMove } from '../../shared/chess/fen-side';
-
-/**
- * Hat ein Brett dieser Größe für chessground Maße? chessground rundet den Container auf ganze 8 Gerätepixel ab
- * (render.js updateBounds); darunter ist cg-board 0 × 0 und jede Markierung landet bei `0 / 0 = NaN`.
- */
-function drawableSize(width: number, height: number): boolean {
-  const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-  return Math.floor((width * dpr) / 8) > 0 && Math.floor((height * dpr) / 8) > 0;
-}
+import {
+  drawableSize, keyAtPoint, squareLeftPct, squareTopPct, vizDragThresholdPx,
+} from './board-geometry.util';
 
 /** Rückmeldung der Zug-Eingabe per Tastatur (i18n-Schlüssel + Parameter). */
 interface KeyboardFeedback { key: string; params?: Record<string, string>; }
@@ -252,9 +246,6 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   private vizPointerStartKey?: Key;
   private vizPointerStartX = 0;
   private vizPointerStartY = 0;
-  /** Drag-Schwelle = Anteil einer Feldbreite (an Brettgröße skaliert), mind. VIZ_DRAG_MIN_PX. */
-  private static readonly VIZ_DRAG_SQUARE_FRACTION = 0.35;
-  private static readonly VIZ_DRAG_MIN_PX = 6;
 
   // Umwandlungs-Dialog: Sichtbarkeit HAENGT an pendingPromotion (ein Zustand statt zweier,
   // die auseinanderlaufen koennen). Positionierung, Figurengrafik und der Ghost-Tap-Schutz
@@ -366,31 +357,13 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * das dank setPointerCapture außerhalb des Bretts ankommen kann).
    */
   private keyFromPointer(ev: PointerEvent, clampToBoard = false): Key | null {
-    const rect = this.boardEl.nativeElement.getBoundingClientRect();
-    if (rect.width === 0) return null;
-    let x = ev.clientX - rect.left;
-    let y = ev.clientY - rect.top;
-    if (clampToBoard) {
-      x = Math.max(0, Math.min(rect.width, x));
-      y = Math.max(0, Math.min(rect.height, y));
-    } else if (x < 0 || y < 0 || x > rect.width || y > rect.height) {
-      return null;
-    }
-    let col = Math.floor(x / (rect.width / 8));   // 0..7 von links
-    let row = Math.floor(y / (rect.height / 8));  // 0..7 von oben
-    col = Math.max(0, Math.min(7, col));
-    row = Math.max(0, Math.min(7, row));
-    const fileIdx = this.orientation === 'white' ? col : 7 - col;
-    const rankIdx = this.orientation === 'white' ? 7 - row : row;
-    return (String.fromCharCode(97 + fileIdx) + (rankIdx + 1)) as Key;
+    return keyAtPoint(this.boardEl.nativeElement.getBoundingClientRect(), ev.clientX, ev.clientY, this.orientation,
+                      clampToBoard);
   }
 
   /** Drag-Schwelle in px, skaliert an der aktuellen Feldgröße (mobil-tauglich). */
   private vizDragThresholdPx(): number {
-    const w = this.boardEl.nativeElement.getBoundingClientRect().width;
-    const square = w > 0 ? w / 8 : 80;
-    return Math.max(PuzzleBoardComponent.VIZ_DRAG_MIN_PX,
-                    square * PuzzleBoardComponent.VIZ_DRAG_SQUARE_FRACTION);
+    return vizDragThresholdPx(this.boardEl.nativeElement.getBoundingClientRect().width);
   }
 
   private resetVizGesture(): void {
@@ -587,16 +560,10 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   }
 
   /** Linker Offset (in %) eines Feldes auf dem Brett (Auflagen wie der Vorzug). */
-  squareLeftPct(key: Key): number {
-    const fileIdx = key.charCodeAt(0) - 97;
-    return (this.orientation === 'white' ? fileIdx : 7 - fileIdx) * 12.5;
-  }
+  squareLeftPct(key: Key): number { return squareLeftPct(key, this.orientation); }
 
   /** Oberer Offset (in %) eines Feldes auf dem Brett. */
-  squareTopPct(key: Key): number {
-    const rankIdx = parseInt(key[1], 10) - 1;
-    return (this.orientation === 'white' ? 7 - rankIdx : rankIdx) * 12.5;
-  }
+  squareTopPct(key: Key): number { return squareTopPct(key, this.orientation); }
 
   /**
    * Markiert die Viz-Auswahl visuell. Der primäre Marker ist ein DOM-Overlay-`<div>`
@@ -661,16 +628,12 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
 
   /** Linker Offset (in %) des Overlay-Rings — abhängig von Orientation und Feldkoordinate. */
   get vizSelectOverlayLeft(): number {
-    if (!this.vizSelectedSquare) return 0;
-    const fileIdx = this.vizSelectedSquare.charCodeAt(0) - 97;  // 'a' → 0 ... 'h' → 7
-    return (this.orientation === 'white' ? fileIdx : 7 - fileIdx) * 12.5;
+    return this.vizSelectedSquare ? squareLeftPct(this.vizSelectedSquare, this.orientation) : 0;
   }
 
   /** Top-Offset (in %) des Overlay-Rings — abhängig von Orientation und Feldkoordinate. */
   get vizSelectOverlayTop(): number {
-    if (!this.vizSelectedSquare) return 0;
-    const rankIdx = parseInt(this.vizSelectedSquare[1], 10) - 1;  // '1' → 0 ... '8' → 7
-    return (this.orientation === 'white' ? 7 - rankIdx : rankIdx) * 12.5;
+    return this.vizSelectedSquare ? squareTopPct(this.vizSelectedSquare, this.orientation) : 0;
   }
 
   /** Erkennt einen Bauern-Promotion-Zug im Viz-Modus (anhand actualFen, nicht des frozen Bretts). */

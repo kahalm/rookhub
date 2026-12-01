@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.074.2", date: "2026-12-01", changes: [
+    { en: "Code: the puzzle board’s geometry helpers (square under the finger, square position, drag threshold) moved into their own file. No visible change.",
+      de: "Code: die Brett-Geometrie des Löser-Bretts (Feld unter dem Finger, Lage eines Feldes, Ziehschwelle) liegt jetzt in einer eigenen Datei. Keine sichtbare Änderung." },
+  ] },
   { version: "1.074.1", date: "2026-11-30", changes: [
     { en: "Puzzles (Endless, timed and untimed, trainer, book puzzles): the click chain now continues across several premoves. Before, the moved piece stayed “in hand” only after the first click move; once a clicked premove had been played, the piece was let go and the next click did nothing (training mode: it selected a new square). Now the piece stays selected after every clicked premove, so “rook, c8, f8, f1 …” can be clicked through while the opponent replies. Dragged premoves, wrong premoves (count as a mistake as before) and the clock are unchanged.",
       de: "Puzzles (Endless mit und ohne Zeit, Trainer, Buch-Puzzles): die Klick-Kette geht jetzt über mehrere Vorzüge weiter. Bisher blieb die gezogene Figur nur nach dem ersten Klick-Zug „im Griff“; war ein angeklickter Vorzug gespielt, war sie losgelassen und der nächste Klick tat nichts (im Trainingsmodus wählte er ein neues Feld). Jetzt bleibt die Figur nach jedem angeklickten Vorzug ausgewählt, „Turm, c8, f8, f1 …“ lässt sich also durchklicken, während der Gegner antwortet. Gezogene Vorzüge, falsche Vorzüge (zählen wie bisher als Fehler) und die Uhr bleiben unverändert." },
