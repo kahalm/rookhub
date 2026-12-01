@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.076.2", date: "2026-12-01", changes: [
+    { en: "Internal: playing the moves of a book or course comment (German piece letters, ambiguous moves, null move) now lives in its own file next to the comment parser. No visible change.",
+      de: "Intern: das Nachspielen der Züge aus einem Buch- oder Kurskommentar (deutsche Figurenbuchstaben, mehrdeutige Züge, Nullzug) liegt jetzt in einer eigenen Datei neben dem Kommentar-Parser. Keine sichtbare Änderung." },
+  ] },
   { version: "1.076.1", date: "2026-12-01", changes: [
     { en: "Tests only: the frontend unit tests now always run in a fixed 1400 × 900 test window, also when started with the standard “ChromeHeadless” browser. Before, that browser used Chrome’s default of 800 × 600, and 31–47 layout and click-area tests (dashboard tiles, card lists, statistics heatmap, e-book divider …) failed locally while CI was green. A new check names a wrong window size directly.",
       de: "Nur Tests: die Frontend-Unit-Tests laufen jetzt immer in einem festen Testfenster von 1400 × 900, auch wenn man sie mit dem Standard-Browser „ChromeHeadless“ startet. Bisher nahm dieser Chromes Vorgabe 800 × 600, und 31–47 Layout- und Klickflächen-Tests (Dashboard-Kacheln, Kartenlisten, Statistik-Heatmap, E-Book-Trenner …) fielen lokal aus, während die CI grün war. Eine neue Prüfung nennt eine falsche Fenstergröße direkt." },
