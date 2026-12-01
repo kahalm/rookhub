@@ -67,6 +67,8 @@ import { AnalysisGameActionsComponent } from './analysis-game-actions.component'
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { apiErrorText } from '../../core/api-error';
+import { EvalPeekComponent } from './eval-peek.component';
+import { StartRoomButtonComponent } from './room/start-room-button.component';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -79,7 +81,8 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     MatTooltipModule, TranslatePipe, AnalysisBoardComponent, AnalysisEngineCardComponent, PositionSetupComponent,
     PositionRepertoiresComponent, OpeningExplorerComponent, PositionMenuComponent, MarkPositionButtonComponent, AnalysisMoveTreeComponent,
     IconLabelDirective, MaiaSparringCardComponent, TablebasePanelComponent, LineStudyCardComponent,
-    CalcAnnotateCardComponent, AnalysisGameActionsComponent, LoadErrorComponent, HelpHintComponent
+    CalcAnnotateCardComponent, AnalysisGameActionsComponent, LoadErrorComponent, HelpHintComponent, EvalPeekComponent,
+    StartRoomButtonComponent
   ],
   templateUrl: './analysis.component.html',
   styleUrl: './analysis.component.scss',

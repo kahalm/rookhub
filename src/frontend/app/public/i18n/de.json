@@ -156,7 +156,16 @@
     "live_tournament_not_found": "Dieses Turnier ist noch nicht geholt.",
     "live_ext_game_not_found": "Diese Partie gehört nicht zu der Runde.",
     "live_lichess_busy": "Lichess ist gerade ausgelastet — bitte in einer Minute noch einmal versuchen.",
-    "live_chesscom_unavailable": "chess.com ist gerade nicht erreichbar — bitte in einer Minute noch einmal versuchen."
+    "live_chesscom_unavailable": "chess.com ist gerade nicht erreichbar — bitte in einer Minute noch einmal versuchen.",
+    "room_not_found": "Diesen Raum gibt es nicht (mehr).",
+    "room_forbidden": "Ändern kann nur, wer den Link zum Mitmachen hat.",
+    "room_not_leader": "Das darf nur die Leitung.",
+    "room_illegal_move": "Dieser Zug ist hier nicht erlaubt.",
+    "room_node_not_found": "Dieser Zug wurde gerade gelöscht.",
+    "room_too_large": "Der Zugbaum ist voll.",
+    "room_too_many_streams": "Zu viele Verbindungen aus diesem Netz.",
+    "room_invalid_fen": "Diese Stellung lässt sich nicht teilen.",
+    "room_bad_request": "Ungültige Anfrage."
   },
   "common": {
     "optional": "Optional",
@@ -4175,6 +4184,12 @@
       "rating": "Wertung {{rating}}",
       "page": "Seite {{n}}",
       "chapter": "Kapitel {{n}}"
+    },
+    "evalPeek": {
+      "show": "Bewertung zeigen",
+      "loading": "Rechnet …",
+      "result": "Bewertung",
+      "failed": "Keine Bewertung"
     }
   },
   "stats": {
@@ -7551,5 +7566,65 @@
       "nextTo": "Nächster Sprecher: {{name}} ab {{time}}",
       "prev": "Zum Anfang des Redebeitrags"
     }
+  },
+  "analysisRoom": {
+    "start": "Gemeinsam analysieren",
+    "title": "Gemeinsam analysieren",
+    "createFailed": "Der Raum konnte nicht angelegt werden.",
+    "opFailed": "Das hat nicht geklappt — das Brett zeigt wieder den aktuellen Stand.",
+    "saveFailed": "Die Analyse konnte nicht gespeichert werden.",
+    "shareButton": "Link teilen",
+    "share": {
+      "title": "Raum teilen",
+      "kind": "Art des Links",
+      "edit": "Mitmachen",
+      "view": "Nur zusehen",
+      "editHint": "Wer diesen Link hat, kann Züge machen und den Baum ändern.",
+      "viewHint": "Wer diesen Link hat, kann nur zusehen.",
+      "link": "Link zum Raum",
+      "copied": "Link kopiert",
+      "open": "Raum öffnen"
+    },
+    "connection": {
+      "live": "Verbunden",
+      "reconnecting": "Verbinde …",
+      "offline": "Verbindung unterbrochen — neuer Versuch läuft"
+    },
+    "viewer": "Du schaust zu",
+    "viewOnly": "Zum Mitziehen brauchst du den Link zum Mitmachen.",
+    "notFound": "Diesen Raum gibt es nicht (mehr). Räume verfallen nach 7 Tagen ohne Aktivität.",
+    "toBoard": "Zum Analysebrett",
+    "name": {
+      "label": "Dein Name",
+      "join": "Raum betreten",
+      "hint": "Ohne Konto sehen die anderen nur diesen Namen."
+    },
+    "mode": {
+      "shared": "Gemeinsames Brett",
+      "sharedHint": "Jeder, der mitmacht, zieht und blättert für alle; alle Bretter springen mit.",
+      "own": "Wie du mitmachst",
+      "free": "Frei",
+      "follow": "Folgen",
+      "freeHint": "Frei: du bewegst dich selbst im gemeinsamen Baum. Folgen: dein Brett zeigt, was die Leitung zeigt.",
+      "sharedToggle": "Gemeinsames Brett für alle"
+    },
+    "movedBy": "{{name}} hat gezogen",
+    "youLead": "Du leitest",
+    "leader": "Leitung: {{name}}",
+    "noLeader": "Gerade leitet niemand.",
+    "takeLead": "Brett übernehmen",
+    "people": {
+      "title": "Im Raum ({{count}})",
+      "account": "Mit Konto",
+      "guest": "Gast",
+      "you": "du",
+      "leader": "Leitung",
+      "jump": "Zu {{name}} springen",
+      "empty": "Noch niemand da."
+    },
+    "saveAsAnalysis": "Als Analyse speichern",
+    "saved": "Als Analyse gespeichert",
+    "openSaved": "Anzeigen",
+    "savedTitle": "Gemeinsame Analyse"
   }
 }

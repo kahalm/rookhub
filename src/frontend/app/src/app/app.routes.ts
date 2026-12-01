@@ -69,6 +69,8 @@ export const routes: Routes = [
   { path: 'analysis/games/:id', loadComponent: () => import('./features/analysis/game-analysis-detail.component').then(m => m.GameAnalysisDetailComponent), canActivate: [authGuard] },
   { path: 'analysis/games', loadComponent: () => import('./features/analysis/game-analyses.component').then(m => m.GameAnalysesComponent), canActivate: [authGuard] },
   { path: 'analysis/jobs', loadComponent: () => import('./features/analysis/analysis-jobs.component').then(m => m.AnalysisJobsComponent), canActivate: [authGuard] },
+  // „Gemeinsam analysieren" (1.079.0): Raum über den Link, auch ohne Konto und ohne Menü-Freigabe (eingeladen).
+  { path: 'analysis/room/:token', loadComponent: () => import('./features/analysis/room/analysis-room.component').then(m => m.AnalysisRoomComponent) },
   { path: 'analysis/compare/:id', loadComponent: () => import('./features/analysis/move-comparison.component').then(m => m.MoveComparisonComponent), canActivate: [authGuard] },
   { path: 'analysis', loadComponent: () => import('./features/analysis/analysis.component').then(m => m.AnalysisComponent), canActivate: [menuGuard('analysis')] },
   // Spielervorbereitung (0.636.0): jeden Spieler des Partiebestands (Megabase + Lumbra) suchen und seine Karte lesen —

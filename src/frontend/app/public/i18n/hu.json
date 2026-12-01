@@ -44,7 +44,16 @@
     "live_tournament_not_found": "Ez a verseny még nincs letöltve.",
     "live_ext_game_not_found": "Ez a játszma nem tartozik a fordulóhoz.",
     "live_lichess_busy": "A Lichess most túlterhelt — próbáld újra egy perc múlva.",
-    "live_chesscom_unavailable": "A chess.com most nem érhető el — próbáld újra egy perc múlva."
+    "live_chesscom_unavailable": "A chess.com most nem érhető el — próbáld újra egy perc múlva.",
+    "room_not_found": "Ez a szoba nem létezik (már).",
+    "room_forbidden": "Csak az módosíthat, akinek megvan a részvételi link.",
+    "room_not_leader": "Ezt csak a vezető teheti meg.",
+    "room_illegal_move": "Ez a lépés itt nem szabályos.",
+    "room_node_not_found": "Ezt a lépést épp törölték.",
+    "room_too_large": "A lépésfa megtelt.",
+    "room_too_many_streams": "Túl sok kapcsolat erről a hálózatról.",
+    "room_invalid_fen": "Ez az állás nem osztható meg.",
+    "room_bad_request": "Érvénytelen kérés."
   },
   "common": {
     "optional": "Nem kötelező",
@@ -3194,6 +3203,12 @@
       "rating": "Értékszám {{rating}}",
       "page": "{{n}}. oldal",
       "chapter": "{{n}}. fejezet"
+    },
+    "evalPeek": {
+      "show": "Értékelés mutatása",
+      "loading": "Számol …",
+      "result": "Értékelés",
+      "failed": "Nincs értékelés"
     }
   },
   "stats": {
@@ -7551,5 +7566,65 @@
       "nextTo": "Következő beszélő: {{name}}, {{time}}-tól",
       "prev": "Vissza a megszólalás elejére"
     }
+  },
+  "analysisRoom": {
+    "start": "Közös elemzés",
+    "title": "Közös elemzés",
+    "createFailed": "Nem sikerült létrehozni a szobát.",
+    "opFailed": "Nem sikerült — a tábla ismét az aktuális állást mutatja.",
+    "saveFailed": "Nem sikerült menteni az elemzést.",
+    "shareButton": "Link megosztása",
+    "share": {
+      "title": "Szoba megosztása",
+      "kind": "A link fajtája",
+      "edit": "Részvétel",
+      "view": "Csak nézés",
+      "editHint": "Aki ismeri ezt a linket, léphet és módosíthatja a fát.",
+      "viewHint": "Aki ismeri ezt a linket, csak nézheti.",
+      "link": "Link a szobához",
+      "copied": "Link másolva",
+      "open": "Szoba megnyitása"
+    },
+    "connection": {
+      "live": "Kapcsolódva",
+      "reconnecting": "Kapcsolódás …",
+      "offline": "A kapcsolat megszakadt — újrapróbálkozás"
+    },
+    "viewer": "Nézőként vagy itt",
+    "viewOnly": "A lépésekhez a részvételi link kell.",
+    "notFound": "Ez a szoba nem létezik (már). A szobák 7 nap tétlenség után megszűnnek.",
+    "toBoard": "Az elemzőtáblához",
+    "name": {
+      "label": "A neved",
+      "join": "Belépés a szobába",
+      "hint": "Fiók nélkül a többiek csak ezt a nevet látják."
+    },
+    "mode": {
+      "shared": "Közös tábla",
+      "sharedHint": "Mindenki, aki részt vesz, mindenkinek lép és lapoz; minden tábla követi.",
+      "own": "Hogyan veszel részt",
+      "free": "Szabad",
+      "follow": "Követés",
+      "freeHint": "Szabad: magad mozogsz a közös fában. Követés: a táblád azt mutatja, amit a vezető.",
+      "sharedToggle": "Közös tábla mindenkinek"
+    },
+    "movedBy": "{{name}} lépett",
+    "youLead": "Te vezetsz",
+    "leader": "Vezető: {{name}}",
+    "noLeader": "Most senki sem vezet.",
+    "takeLead": "Tábla átvétele",
+    "people": {
+      "title": "A szobában ({{count}})",
+      "account": "Fiókkal",
+      "guest": "Vendég",
+      "you": "te",
+      "leader": "Vezető",
+      "jump": "Ugrás ide: {{name}}",
+      "empty": "Még nincs itt senki."
+    },
+    "saveAsAnalysis": "Mentés elemzésként",
+    "saved": "Elemzésként mentve",
+    "openSaved": "Megjelenítés",
+    "savedTitle": "Közös elemzés"
   }
 }

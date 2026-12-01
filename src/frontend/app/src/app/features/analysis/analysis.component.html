@@ -15,6 +15,8 @@
       <mat-icon>{{ blind ? 'visibility' : 'visibility_off' }}</mat-icon>
       {{ (blind ? 'analysis.withEngine' : 'analysis.withoutEngine') | translate }}
     </button>
+    <!-- „Gemeinsam analysieren" (1.079.0): Raum mit Stellung + Baum anlegen, Link zeigen. -->
+    <app-start-room-button [root]="root" [current]="currentNode" [disabled]="editing" />
     @if (auth.isLoggedIn) {
       <button mat-stroked-button type="button" class="history-btn" (click)="openHistory()">
         <mat-icon>history</mat-icon> {{ 'analysis.history.open' | translate }}
@@ -167,6 +169,10 @@
                                [engines]="{ hasEngines: hasExternalEngines, hasBackground: backgroundEngineIds.length > 0 }" />
             }
           </div>
+          <!-- „Bewertung zeigen" (1.079.0): nur die Zahl der aktuellen Stellung, auch ohne Engine; nicht im Sparring. -->
+          @if (!spar.sparring && !editing) {
+            <div class="peek-row"><app-eval-peek [fen]="currentFen" /></div>
+          }
           @if (starredList.length > 0 && !study) {
             <div class="star-jumps" [attr.aria-label]="'analysis.star.jumps' | translate">
               <mat-icon class="star-icon">star</mat-icon>

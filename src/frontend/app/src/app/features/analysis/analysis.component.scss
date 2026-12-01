@@ -102,3 +102,6 @@
      belegen → das Brett bekommt die gesparte Breite. */
   .board-tap-prev { position: absolute; left: 0; top: 0; bottom: 0; width: 15px; z-index: 2; }
 }
+
+/* „Bewertung zeigen“ (1.079.0): eigene Zeile unter den Knöpfen der Zugliste. */
+.peek-row { margin: 4px 0 8px; }

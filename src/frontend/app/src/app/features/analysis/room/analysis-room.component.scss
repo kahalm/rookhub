@@ -1,0 +1,50 @@
+:host { display: block; }
+.room-page { max-width: var(--page-max-width, 1440px); margin: 0 auto; padding: 12px 16px 24px; box-sizing: border-box; }
+.header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.title-block { flex: 1; min-width: 0; }
+.title-block h1 { margin: 0; }
+.room-meta { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.room-meta .conn { font-size: 18px; width: 18px; height: 18px; }
+.room-meta .conn.live { color: var(--rh-success); }
+.header-actions { flex: none; display: flex; gap: 8px; }
+
+.room-layout { display: flex; flex-direction: column; gap: 16px; }
+.board-col { display: flex; gap: 8px; align-items: stretch; width: 100%; max-width: 720px; margin: 0 auto; }
+.board-wrap { flex: 1; min-width: 0; position: relative; }
+.eval-bar { width: 14px; align-self: stretch; background: rgb(58 58 58); border-radius: 3px; overflow: hidden; position: relative;
+  border: 1px solid var(--mat-sys-outline); box-sizing: border-box; }
+.eval-white { position: absolute; bottom: 0; left: 0; right: 0; background: rgb(245 245 245); }
+.side-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* Ab 900 px Brett und Seitenspalte nebeneinander, das Brett klebt (wie das Analysebrett, DESIGN 5.12). */
+@media (min-width: 900px) {
+  .room-layout { flex-direction: row; align-items: flex-start; }
+  .board-col { flex: 1 1 auto; max-width: min(760px, calc(100vh - 160px)); margin: 0; position: sticky; top: 72px; }
+  .side-col { flex: 0 1 440px; }
+}
+
+.name-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.name-field { flex: 1 1 200px; }
+.lead { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; }
+.mode-line, .leader-line { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.last-move { margin: 0; color: var(--mat-sys-on-surface-variant); }
+.follow-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.lead-btn { margin-bottom: 8px; }
+.shared-toggle { display: block; margin-top: 4px; }
+
+.controls { display: flex; align-items: center; flex-wrap: wrap; }
+.controls .spacer { flex: 1; }
+.peek-row { margin: 4px 0 8px; }
+.movetree { display: block; }
+.muted { color: var(--mat-sys-on-surface-variant); }
+
+.card-title { font-size: 1rem; margin: 0 0 8px; }
+.people { list-style: none; margin: 0; padding: 0; }
+.person { display: flex; align-items: center; gap: 8px; min-height: 44px; flex-wrap: wrap; }
+.person .name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.person.me .name { font-weight: 600; }
+.person .you { font-weight: 400; color: var(--mat-sys-on-surface-variant); }
+.person .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--mat-sys-outline); }
+.person .kind { color: var(--mat-sys-on-surface-variant); }
+
+.io-card .save-btn { margin-top: 4px; }

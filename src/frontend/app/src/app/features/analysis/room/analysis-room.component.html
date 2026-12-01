@@ -1,0 +1,159 @@
+<div class="room-page">
+  <div class="header">
+    <div class="title-block">
+      <h1>{{ 'analysisRoom.title' | translate }}</h1>
+      @if (loaded) {
+        <p class="room-meta" role="status">
+          @if (connection === 'live') {
+            <mat-icon class="conn live" aria-hidden="true">wifi</mat-icon> {{ 'analysisRoom.connection.live' | translate }}
+          } @else if (connection === 'offline') {
+            <mat-icon class="conn" aria-hidden="true">wifi_off</mat-icon> {{ 'analysisRoom.connection.offline' | translate }}
+          } @else if (joined) {
+            <mat-icon class="conn" aria-hidden="true">sync</mat-icon> {{ 'analysisRoom.connection.reconnecting' | translate }}
+          }
+          @if (!state.canEdit) { · {{ 'analysisRoom.viewer' | translate }} }
+        </p>
+      }
+    </div>
+    @if (loaded) {
+      <span class="header-actions">
+        <!-- Eine Hauptaktion je Ansicht (DESIGN 2.1): solange ein Gast erst seinen Namen eingibt, ist „Raum betreten“ die Hauptaktion. -->
+        @if (needsName) {
+          <button mat-stroked-button type="button" class="share-btn" (click)="share()">
+            <mat-icon>share</mat-icon> {{ 'analysisRoom.shareButton' | translate }}
+          </button>
+        } @else {
+          <button mat-flat-button color="primary" type="button" class="share-btn" (click)="share()">
+            <mat-icon>share</mat-icon> {{ 'analysisRoom.shareButton' | translate }}
+          </button>
+        }
+      </span>
+    }
+  </div>
+
+  @if (notFound) {
+    <mat-card class="gone-card"><mat-card-content>
+      <p>{{ 'analysisRoom.notFound' | translate }}</p>
+      <a mat-stroked-button routerLink="/analysis"><mat-icon>arrow_back</mat-icon> {{ 'analysisRoom.toBoard' | translate }}</a>
+    </mat-card-content></mat-card>
+  } @else if (loadError) {
+    <app-load-error [error]="loadError" (retry)="load()" />
+  } @else if (loaded) {
+    <div class="room-layout">
+      <div class="board-col">
+        @if (engineOn) {
+          <div class="eval-bar" [attr.title]="evalText" aria-hidden="true"><div class="eval-white" [style.height.%]="whiteHeight"></div></div>
+        }
+        <div class="board-wrap">
+          <app-analysis-board [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor" [dests]="dests"
+                              [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)" />
+        </div>
+      </div>
+
+      <div class="side-col">
+        @if (needsName) {
+          <mat-card class="name-card"><mat-card-content>
+            <form class="name-form" (ngSubmit)="submitName()">
+              <mat-form-field appearance="outline" class="name-field">
+                <mat-label>{{ 'analysisRoom.name.label' | translate }}</mat-label>
+                <input matInput name="guestName" [(ngModel)]="nameInput" maxlength="32" autocomplete="nickname" required>
+              </mat-form-field>
+              <button mat-flat-button color="primary" type="submit" [disabled]="!nameInput.trim()">
+                {{ 'analysisRoom.name.join' | translate }}
+              </button>
+            </form>
+            <p class="lead">{{ 'analysisRoom.name.hint' | translate }}</p>
+          </mat-card-content></mat-card>
+        }
+
+        <mat-card class="mode-card"><mat-card-content>
+          @if (state.shared) {
+            <p class="mode-line"><mat-icon aria-hidden="true">group</mat-icon> <strong>{{ 'analysisRoom.mode.shared' | translate }}</strong>
+              <app-help-hint [text]="'analysisRoom.mode.sharedHint' | translate" /></p>
+            @if (state.lastMoveBy) { <p class="last-move" role="status">{{ 'analysisRoom.movedBy' | translate: { name: state.lastMoveBy } }}</p> }
+          } @else {
+            <div class="follow-row">
+              <mat-button-toggle-group [value]="state.follow ? 'follow' : 'free'" (change)="setFollow($event.value === 'follow')"
+                                       [disabled]="state.isLeader" [attr.aria-label]="'analysisRoom.mode.own' | translate">
+                <mat-button-toggle value="free">{{ 'analysisRoom.mode.free' | translate }}</mat-button-toggle>
+                <mat-button-toggle value="follow">{{ 'analysisRoom.mode.follow' | translate }}</mat-button-toggle>
+              </mat-button-toggle-group>
+              <app-help-hint [text]="'analysisRoom.mode.freeHint' | translate" />
+            </div>
+            <p class="leader-line">
+              @if (state.isLeader) {
+                <mat-icon aria-hidden="true">flag</mat-icon> {{ 'analysisRoom.youLead' | translate }}
+              } @else if (leaderName) {
+                <mat-icon aria-hidden="true">flag</mat-icon> {{ 'analysisRoom.leader' | translate: { name: leaderName } }}
+              } @else {
+                {{ 'analysisRoom.noLeader' | translate }}
+              }
+            </p>
+            @if (state.canEdit && !state.isLeader) {
+              <button mat-stroked-button type="button" class="lead-btn" (click)="takeLead()">
+                <mat-icon>flag</mat-icon> {{ 'analysisRoom.takeLead' | translate }}
+              </button>
+            }
+          }
+          @if (canSetMode) {
+            <mat-slide-toggle class="shared-toggle" [checked]="state.shared" (change)="setMode($event.checked ? 'shared' : 'free')">
+              {{ 'analysisRoom.mode.sharedToggle' | translate }}
+            </mat-slide-toggle>
+          }
+          @if (!state.canEdit) { <p class="lead">{{ 'analysisRoom.viewOnly' | translate }}</p> }
+        </mat-card-content></mat-card>
+
+        <mat-card class="moves-card"><mat-card-content>
+          <div class="controls">
+            <button mat-icon-button (click)="goTo(0)" [disabled]="ply === 0" [appIconLabel]="'analysis.start' | translate"><mat-icon>first_page</mat-icon></button>
+            <button mat-icon-button (click)="prev()" [disabled]="ply === 0" [appIconLabel]="'pgnViewer.nav.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
+            <button mat-icon-button (click)="next()" [disabled]="ply >= lineLength" [appIconLabel]="'pgnViewer.nav.next' | translate"><mat-icon>chevron_right</mat-icon></button>
+            <button mat-icon-button (click)="goTo(lineLength)" [disabled]="ply >= lineLength" [appIconLabel]="'pgnViewer.nav.last' | translate"><mat-icon>last_page</mat-icon></button>
+            <span class="spacer"></span>
+            <button mat-icon-button (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
+          </div>
+          <div class="peek-row"><app-eval-peek [fen]="boardFen" /></div>
+          @if (root.children.length === 0) {
+            <p class="muted">{{ 'analysis.noMoves' | translate }}</p>
+          } @else {
+            <app-analysis-move-tree class="movetree" [root]="root" [current]="current" [version]="treeVersion" [canStar]="false"
+                                    [hideEngine]="true" (select)="goToNode($event)" (action)="onTreeAction($event)" />
+          }
+        </mat-card-content></mat-card>
+
+        <mat-card class="people-card"><mat-card-content>
+          <h2 class="card-title">{{ 'analysisRoom.people.title' | translate: { count: state.participants.length } }}</h2>
+          <ul class="people">
+            @for (p of state.participants; track p.id) {
+              <li class="person" [class.me]="p.id === state.me">
+                <mat-icon class="kind" [attr.aria-label]="(p.user ? 'analysisRoom.people.account' : 'analysisRoom.people.guest') | translate">
+                  {{ p.user ? 'person' : 'person_outline' }}</mat-icon>
+                <span class="name">{{ p.name }}@if (p.id === state.me) { <span class="you"> ({{ 'analysisRoom.people.you' | translate }})</span> }</span>
+                @if (p.id === state.leader) { <span class="badge">{{ 'analysisRoom.people.leader' | translate }}</span> }
+                @if (p.id !== state.me && !state.shared) {
+                  <button mat-button type="button" class="jump" (click)="jumpTo(p)">{{ 'analysisRoom.people.jump' | translate: { name: p.name } }}</button>
+                }
+              </li>
+            } @empty {
+              <li class="muted">{{ 'analysisRoom.people.empty' | translate }}</li>
+            }
+          </ul>
+        </mat-card-content></mat-card>
+
+        <app-analysis-engine-card
+          [engineOn]="engineOn" [depth]="depth" [depthSetting]="depthSetting" [depthOptions]="depthOptions" [linesCount]="linesCount"
+          [displayLines]="displayLines" [terminal]="terminal" mainEngineName="Stockfish"
+          (engineToggle)="onEngineToggle($event)" (depthChange)="onDepthChange($event)" (linesChange)="onLinesChange($event)" />
+
+        <mat-card class="io-card"><mat-card-content>
+          <app-analysis-game-actions [root]="root" [version]="treeVersion" />
+          @if (auth.isLoggedIn) {
+            <button mat-stroked-button type="button" class="save-btn" [disabled]="saving || root.children.length === 0" (click)="saveAsAnalysis()">
+              <mat-icon>bookmark_add</mat-icon> {{ 'analysisRoom.saveAsAnalysis' | translate }}
+            </button>
+          }
+        </mat-card-content></mat-card>
+      </div>
+    </div>
+  }
+</div>

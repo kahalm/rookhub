@@ -804,6 +804,21 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   (`.clock-row`, natives Feld, 6,5 em, Rahmen `--sw-line`, ungültig `--sw-red`) mit Hinweis rechts („Restzeit, z. B. 1:12
   oder 72'“), bei unlesbarer Eingabe ersetzt die Fehlerzeile den Hinweis; in der Zugliste steht die Zeit klein unter dem
   Zug (`.ply .clk`, 11 px, `--sw-muted`).
+- **Gemeinsam analysieren** (1.079.0, `/analysis/room/:token`): Kopfknopf „Gemeinsam analysieren“ (`mat-stroked-button`,
+  `groups`) im Analysebrett neben „Ohne Engine“; Teilen-Dialog mit Umschaltgruppe „Mitmachen | Nur zusehen“, ein Satz
+  darunter, QR-Code, Linkfeld + „Kopieren“ (nach dem Anlegen „Raum öffnen“ als Hauptknopf, Kopieren sekundär). Raumseite
+  wie das Analysebrett (Brett klebt ab 900 px, Seitenspalte ≤ 440 px): Hauptknopf „Link teilen“ im Kopf, darunter eine
+  leise Statuszeile mit Symbol + Text (verbunden/verbinde/unterbrochen, „Du schaust zu“ — nie nur Farbe). Modus-Karte:
+  Umschaltgruppe „Frei | Folgen“ + ?, Zeile „Leitung: X“ mit Fahne, „Brett übernehmen“ (`mat-stroked-button`), für
+  Leiter/Besitzer der Schalter „Gemeinsames Brett für alle“; im gemeinsamen Brett stattdessen „Gemeinsames Brett“ fett +
+  ? und darunter leise „X hat gezogen“. Anwesende als Liste (≥ 44 px je Zeile, Symbol Konto/Gast mit Namen im
+  `aria-label`, Pille „Leitung“, Textknopf „Zu X springen“). Gäste geben vor dem Beitritt nur einen Namen ein (Karte oben
+  in der Seitenspalte). Zuschauer bekommen keine Zugziele; ein Zugversuch erklärt per Snackbar, dass der Link zum
+  Mitmachen nötig ist.
+- **„Bewertung zeigen“** (1.079.0, `app-eval-peek`, Raum und Analysebrett): `mat-stroked-button` (`balance`) in eigener Zeile
+  unter den Zugliste-Knöpfen; während der Suche Ladekreis + „Rechnet …“ (E-Ink: stehender Ring), danach statt des Knopfs
+  die Zahl (600, `tabular-nums`) und eine quere Leiste 120 × 10 px (Farben wie die Leiste des Analysebretts, Rahmen
+  `--mat-sys-outline`). Keine Linien, kein Bestzug, keine Pfeile; eine andere Stellung blendet sie aus.
 - Analysebrett: Zusatzkarten unter der Zugliste starten zugeklappt — der Eröffnungs-Explorer zeigt nur die Kopfzeile
   (Titel + Aufklapp-Pfeil) und fragt erst aufgeklappt; ein auf dem Gerät gemerkter Zustand gilt weiter (0.760.0).
 - Analysebrett: Kopfzeile rechts `.header-actions` — „Ohne Engine“/„Mit Engine“ (`mat-stroked-button`, Symbol
@@ -1868,6 +1883,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-01 | 1.079.0 · Analysebrett | „Gemeinsam analysieren“: Raumseite aus den Bausteinen des Analysebretts, Teilen-Dialog Mitmachen/Nur zusehen, Modus-Karte (Frei/Folgen, Gemeinsames Brett), Anwesende mit „Zu X springen“; „Bewertung zeigen“ als Knopf → Zahl + quere Leiste (8.1) | Nutzerwunsch: zusammen analysieren (Verein, Training), Bewertung ohne Lösung | Nutzerwunsch 2026-12-01 |
 | 2026-12-01 | 1.078.1 · Buch-/Kurs-/Woodpecker-Löser | Zweispaltig wächst der Kommentar bis zur Höhe der Brett-Spalte; Kürzung + „Im Fenster lesen“ erst, wenn er dann nicht passt (8.x Kurs-Löser, Seitenspalte); einspaltig Kommentar direkt unter dem Brett (1.075.1) | Desktop: Kommentar gekürzt mit „Read in a window“, darunter freier Platz bis zur Brett-Unterkante; Handy: Kontext-Karte zwischen Brett und Kommentar | Nutzerwunsch 01.12. (Screenshots Woodpecker Handy + 1550 px) |
 | 2026-11-30 | 1.072.3 · LeagueHub + Turnierseite | Runde d12 (Gruppe A): LeagueHub-Reiter brechen nie um, Übersicht/Saisonbericht in `.wrap.mid`; Elo-Abstand per CSS; Saisonbericht mit Sprungleiste, Ausblick je Runde zuklappbar (nur nächste offen), zweiter Kandidat mit Eröffnungen hinter Aufklapper, Handy-Auswahl Liga in eigener Zeile; Partieformular-Einleitung ein Satz + ⓘ, gesperrtes „Formular einlesen“ nennt den Grund, kein „? – ?“; Turnier: Verein am Tablet im Rest der Zeile, Kalender öffnet nie vor dem Zeitraum, Spielernamen im Mannschaftsfenster erst bei Hover unterstrichen, Kartenzählzeile mit `.rh-dots`, „Brett hinzufügen“ mit Spinner + Ergebnis in Sicht, Verlauf-Kopfaktionen am Handy in einer Zeile (8.2/8.4) | Nachprüfung d12 (Dev 1.058.1) | d12-l-*, d12-t-* |
 | 2026-11-30 | 1.073.0 · RookHub (d12, Gruppe C) | Blätternde Reiterleisten rücken den aktiven Reiter nach dem Wachsen der Beschriftungen wieder ganz ein (`shared/tabs/scroll-active-tab.ts`, Admin); Zeitraum „Gesamt“ nennt den tatsächlichen Zeitraum statt das Wort des Umschalters; Zustandsmeldung „… noch auf Gewinn“ ohne Listennummer; Zugliste unter einem nur teilweise erzählenden „## Die Partie“ ohne eigene Überschrift; Admin-Erklärungen ohne Tabellennamen, ein Begriff je Sache (6); breite Admin-/Verlaufstabellen mit `min-width` bzw. Handy-Kartenliste (5.3) | Bestätigte Befunde der Design-Runde d12 | d12-rk-admin-*, d12-rk-ziele-*, d12-rk-zusammenfassung-*, d12-rk-admin-puzzles-jargon-text, d12-rk-friends-tab-duelle-vs-challenges u. a. |

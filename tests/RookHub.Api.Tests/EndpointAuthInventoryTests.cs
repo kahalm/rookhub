@@ -83,6 +83,10 @@ public class EndpointAuthInventoryTests
         "GET /api/live-boards/views/{token}",                        // LiveBoardsController.GetView
         "PUT /api/live-boards/views/{token}",                        // LiveBoardsController.UpdateView (nur Besitzer: Konto oder X-Live-View-Key)
         "GET /api/live-boards/views/{token}/stream",                 // LiveBoardsController.ViewStream (SSE, folgt Änderungen)
+        "POST /api/analysis-rooms",                                  // AnalysisRoomsController.Create (Gemeinsam analysieren, auch Gäste, 1.079.0)
+        "GET /api/analysis-rooms/{token}",                           // AnalysisRoomsController.Get
+        "POST /api/analysis-rooms/{token}/ops",                      // AnalysisRoomsController.Op (Bearbeiten nur mit Konto des Erstellers oder X-Analysis-Room-Key)
+        "GET /api/analysis-rooms/{token}/stream",                    // AnalysisRoomsController.Stream (SSE)
         "GET /api/kids/courses",                                     // KidsController.GetCourses
         "GET /api/kids/courses/{bookId:int}/puzzles",                // KidsController.GetCoursePuzzles
         "GET /api/kids/language-hint",                               // KidsController.GetLanguageHint (Land der IP, lokal nachgeschlagen)

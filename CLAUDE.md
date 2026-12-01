@@ -134,6 +134,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 - Speicherdauer — alle Aufbewahrungsfristen je Datenart, Aufräumlauf und `Retention:*`-Schlüssel → `docs/api/speicherdauer.md`
 - Analyse-Verlauf + Sterne (0.603.0, auth) → `docs/api/analyse-verlauf-sterne.md`
 - „Ohne Engine analysieren" — eigene Linien, Bewertung erst auf Zuruf (0.855.0, auth) → `docs/api/ohne-engine-analysieren.md`
+- „Gemeinsam analysieren" — Analyseräume über einen Link, auch Gäste, SSE, Modi Frei/Folgen/Gemeinsames Brett (1.079.0) → `docs/api/analyseraeume.md`
 - Maia-Sparring im Analysebrett (0.632.0) → `docs/api/maia-sparring-im-analysebrett.md`
 - Züge vergleichen (0.602.0, auth) — „warum ist Zug 1 besser als Zug 2?" → `docs/api/zuege-vergleichen.md`
 - Merksätze — kuratierte, literaturbelegte Liste, Fable wählt per Kennung, Seite `/maxims` (0.917.0) → `docs/api/merksaetze.md`

@@ -29,6 +29,7 @@ public partial class AppDbContext : DbContext
     public DbSet<TournamentMonitor> TournamentMonitors => Set<TournamentMonitor>();
     public DbSet<TournamentBroadcastLink> TournamentBroadcastLinks => Set<TournamentBroadcastLink>();
     public DbSet<SharedLiveView> SharedLiveViews => Set<SharedLiveView>();
+    public DbSet<AnalysisRoom> AnalysisRooms => Set<AnalysisRoom>();
     public DbSet<TournamentDirectoryEntry> TournamentDirectoryEntries => Set<TournamentDirectoryEntry>();
     public DbSet<TournamentSearchProfile> TournamentSearchProfiles => Set<TournamentSearchProfile>();
     public DbSet<TournamentDirectorySweep> TournamentDirectorySweeps => Set<TournamentDirectorySweep>();

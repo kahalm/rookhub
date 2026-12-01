@@ -157,6 +157,8 @@ public static class RateLimitingSetup
         // Turnierkalender lesen — auch ohne Anmeldung (Turnierseite voll benutzbar ohne Konto): je Konto bzw. Adresse.
         options.AddPolicy("directory-read", ctx => RookHub.Api.Services.RateLimitPartitions.DirectoryRead(ctx, permitScale));
         options.AddPolicy("live-view-write", ctx => RookHub.Api.Services.RateLimitPartitions.LiveViewWrite(ctx, permitScale));
+        options.AddPolicy("analysis-room-create", ctx => RookHub.Api.Services.RateLimitPartitions.AnalysisRoomCreate(ctx, permitScale));
+        options.AddPolicy("analysis-room-op", ctx => RookHub.Api.Services.RateLimitPartitions.AnalysisRoomOp(ctx, permitScale));
         // Lückensuche einer Rekonstruktion (gap, gap/propose): reine CPU im Request-Thread — je KONTO gedrosselt, die
         // Gleichzeitigkeit über alle Konten deckelt GapSearchGate (RateLimitPartitions, Codereview N5-001).
         options.AddPolicy("reconstruction-gap", ctx => RookHub.Api.Services.RateLimitPartitions.ReconstructionGap(ctx, permitScale));

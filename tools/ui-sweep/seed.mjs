@@ -469,6 +469,15 @@ export async function resolveParams(base, token, log = () => {}, previous = {}, 
     return { liveTournamentId: id, liveRound: round.round, liveTeam: encodeURIComponent(team), liveAdd: view.add.join(','), liveExt: extKey,
       liveGameKey: firstGame ? `${round.lichessRoundId}.${firstGame}` : null, liveViewToken: token };
   });
+  // Analyseraum „Gemeinsam analysieren“ (1.079.0): ein Raum des Admin-Kontos mit 1.e4 e5 (Besitzer = Admin, die anderen Rollen
+  // sehen ihn als Zuschauer ohne Schlüssel). Räume verfallen nach 7 Tagen ohne Aktivität — dann einen neuen anlegen.
+  await step(['analysisRoomToken'], async () => {
+    let token = previous.analysisRoomToken;
+    if (token && !(await fetch(`${base}/api/analysis-rooms/${token}`).then(r => r.ok, () => false))) token = null;
+    if (!token) token = (await a.post('/api/analysis-rooms', { participantId: 'uiSweepSeed01', current: ['e2e4', 'e7e5'],
+      tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }] } }))?.token;
+    return { analysisRoomToken: token };
+  });
   // PGN einer vorhandenen Vereinspartie — die LeagueHub-Übersicht beim Hochladen meldet sie als Dublette
   // („Schon vorhanden als Partie N“, 1.033.1; Zustand `leaguehub__verein-neu--dublette`).
   await step(['clubDupPgn'], async () => {

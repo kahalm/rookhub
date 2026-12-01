@@ -149,7 +149,8 @@ public static class RateLimitPartitions
     /// <summary>Trägt der angesteuerte Endpunkt eine Policy mit eigenem Deckel je Adresse (<see cref="KidsReadPolicy"/>,
     /// <see cref="EbookEntriesPolicy"/>)? (Das Routing läuft vor dem Rate-Limiter, der Endpunkt ist hier also schon bekannt.)</summary>
     public static bool HasOwnIpCeiling(HttpContext ctx) =>
-        ctx.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName is KidsReadPolicy or EbookEntriesPolicy or EbookFilePolicy;
+        ctx.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName is KidsReadPolicy or EbookEntriesPolicy or EbookFilePolicy
+            or AnalysisRoomOpPolicy;
 
     public static RateLimitPartition<string> KidsRead(HttpContext ctx, int scale) =>
         FixedWindow("ip:" + ClientIp(ctx), KidsReadPermitPerMinute * scale);
@@ -193,6 +194,22 @@ public static class RateLimitPartitions
 
     public static RateLimitPartition<string> LiveViewWrite(HttpContext ctx, int scale) =>
         FixedWindow(UserOrIp(ctx), LiveViewWritePermitPerMinute * scale);
+
+    /// <summary>Analyseraum anlegen (1.079.0, auch ohne Konto): wie die geteilte Live-Ansicht 30 je Minute je Konto bzw. Adresse.</summary>
+    public const string AnalysisRoomCreatePolicy = "analysis-room-create";
+    public const int AnalysisRoomCreatePermitPerMinute = 30;
+
+    public static RateLimitPartition<string> AnalysisRoomCreate(HttpContext ctx, int scale) =>
+        FixedWindow(UserOrIp(ctx), AnalysisRoomCreatePermitPerMinute * scale);
+
+    /// <summary>Operationen im Analyseraum (Züge, Navigation, Stelle): ein Vereins-WLAN mit 15 Kindern hinter EINER Adresse,
+    /// jedes zieht und klickt durch den Baum — deshalb je Adresse ein eigener, hoher Deckel und aus dem globalen Topf
+    /// genommen (wie die Kinderseite, siehe <see cref="HasOwnIpCeiling"/>). Die Stelle meldet der Browser höchstens alle 1,5 s.</summary>
+    public const string AnalysisRoomOpPolicy = "analysis-room-op";
+    public const int AnalysisRoomOpPermitPerMinute = 1200;
+
+    public static RateLimitPartition<string> AnalysisRoomOp(HttpContext ctx, int scale) =>
+        FixedWindow("room:" + ClientIp(ctx), AnalysisRoomOpPermitPerMinute * scale);
 
     public static RateLimitPartition<string> DirectoryRead(HttpContext ctx, int scale) =>
         FixedWindow(UserOrIp(ctx), DirectoryReadPermitPerMinute * scale);

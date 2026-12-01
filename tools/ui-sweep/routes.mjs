@@ -157,6 +157,10 @@ export const ROUTES = [
     expectedFailures: [/^GET \/api\/line-studies\?key=[^ ]+ → 404$/] }),
   // „Ohne Engine analysieren“ (0.855.0/0.895.0): eigene Linien, keine Bewertung — so öffnet `?blind=1` von jeder Partieseite.
   r('rookhub', '/analysis?blind=1&moves=e2e4,e7e5,g1f3,b8c6,f1b5', 'any', { label: 'analysis-ohne-engine', main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
+  // „Gemeinsam analysieren“ (1.079.0): Raum über den Link (auch ohne Konto); ungültig → „gibt es nicht (mehr)“-Karte.
+  r('rookhub', '/analysis/room/{analysisRoomToken}', 'any', { label: 'analysis-room', main: ['.board-wrap app-analysis-board', 'mat-card.gone-card'] }),
+  r('rookhub', '/analysis/room/ungueltig1', 'any', { label: 'analysis-room-invalid', main: ['mat-card.gone-card'],
+    expectedFailures: [/^GET \/api\/analysis-rooms\/ungueltig1 → 404$/] }),
   r('rookhub', '/analysis/games', 'user', { main: ['mat-card.ga', '.ga-container .empty-state', '.new-card'] }),
   r('rookhub', '/analysis/games/{analysisId}', 'user', { main: ['.board-col app-chess-board', '.gad-container mat-card'] }),
   r('rookhub', '/analysis/jobs', 'user', { main: ['mat-card.job', '.jobs-container .empty-state'] }),

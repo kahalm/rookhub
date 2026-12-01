@@ -156,7 +156,16 @@
     "live_tournament_not_found": "This tournament has not been fetched yet.",
     "live_ext_game_not_found": "This game is not part of the round.",
     "live_lichess_busy": "Lichess is busy right now — please try again in a minute.",
-    "live_chesscom_unavailable": "chess.com cannot be reached right now — please try again in a minute."
+    "live_chesscom_unavailable": "chess.com cannot be reached right now — please try again in a minute.",
+    "room_not_found": "This room does not exist (any more).",
+    "room_forbidden": "Only people with the link to join in can change the room.",
+    "room_not_leader": "Only the leader can do that.",
+    "room_illegal_move": "That move is not legal here.",
+    "room_node_not_found": "That move has just been removed.",
+    "room_too_large": "The move tree is full.",
+    "room_too_many_streams": "Too many connections from this network.",
+    "room_invalid_fen": "This position cannot be shared.",
+    "room_bad_request": "Invalid request."
   },
   "common": {
     "optional": "Optional",
@@ -4175,6 +4184,12 @@
       "rating": "Rating {{rating}}",
       "page": "Page {{n}}",
       "chapter": "Chapter {{n}}"
+    },
+    "evalPeek": {
+      "show": "Show evaluation",
+      "loading": "Calculating …",
+      "result": "Evaluation",
+      "failed": "No evaluation"
     }
   },
   "stats": {
@@ -7551,5 +7566,65 @@
       "nextTo": "Next speaker: {{name}} at {{time}}",
       "prev": "Back to the start of this speaker's turn"
     }
+  },
+  "analysisRoom": {
+    "start": "Analyse together",
+    "title": "Analyse together",
+    "createFailed": "Could not create the room.",
+    "opFailed": "That did not work — the board shows the current state again.",
+    "saveFailed": "Could not save the analysis.",
+    "shareButton": "Share link",
+    "share": {
+      "title": "Share room",
+      "kind": "Kind of link",
+      "edit": "Join in",
+      "view": "Watch only",
+      "editHint": "Anyone with this link can make moves and change the tree.",
+      "viewHint": "Anyone with this link can only watch.",
+      "link": "Link to the room",
+      "copied": "Link copied",
+      "open": "Open room"
+    },
+    "connection": {
+      "live": "Connected",
+      "reconnecting": "Connecting …",
+      "offline": "Connection lost — retrying"
+    },
+    "viewer": "You are watching",
+    "viewOnly": "To make moves you need the link to join in.",
+    "notFound": "This room does not exist (any more). Rooms expire after 7 days without activity.",
+    "toBoard": "Analysis board",
+    "name": {
+      "label": "Your name",
+      "join": "Join room",
+      "hint": "Without an account the others only see this name."
+    },
+    "mode": {
+      "shared": "Shared board",
+      "sharedHint": "Everyone who joins in moves and browses for everybody; all boards follow.",
+      "own": "How you take part",
+      "free": "Free",
+      "follow": "Follow",
+      "freeHint": "Free: you move through the shared tree on your own. Follow: your board shows what the leader shows.",
+      "sharedToggle": "Shared board for everyone"
+    },
+    "movedBy": "{{name}} moved",
+    "youLead": "You are leading",
+    "leader": "Leader: {{name}}",
+    "noLeader": "Nobody is leading right now.",
+    "takeLead": "Take over the board",
+    "people": {
+      "title": "In the room ({{count}})",
+      "account": "With account",
+      "guest": "Guest",
+      "you": "you",
+      "leader": "Leader",
+      "jump": "Jump to {{name}}",
+      "empty": "Nobody here yet."
+    },
+    "saveAsAnalysis": "Save as analysis",
+    "saved": "Saved as analysis",
+    "openSaved": "Show",
+    "savedTitle": "Shared analysis"
   }
 }

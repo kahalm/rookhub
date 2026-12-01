@@ -32,7 +32,8 @@ namespace RookHub.Api.Services.Puzzles;
 /// Formular-Fotos (<see cref="Scoresheet.ScoresheetPhotoRetention"/>: gescheiterte nach 30, offene ohne Konto nach 14 Tagen,
 /// Archiv nach Ablauf), erledigte Passwort-Reset- und Übergabe-Codes nach 7 Tagen (<see cref="Accounts.OneTimeCodeRetention"/>),
 /// Tageszeilen der Besucher-Herkunft nach <c>Retention:VisitorDays</c> (<see cref="Accounts.VisitorOriginRetention"/>),
-/// geteilte Live-Ansichten ohne Aufruf nach <c>Retention:LiveViewDays</c> (<see cref="Tournaments.Live.SharedLiveViews.PruneAsync"/>).</para>
+/// geteilte Live-Ansichten ohne Aufruf nach <c>Retention:LiveViewDays</c> (<see cref="Tournaments.Live.SharedLiveViews.PruneAsync"/>),
+/// Analyseräume ohne Aktivität nach <c>Retention:AnalysisRoomDays</c> (<see cref="Engines.AnalysisRooms.AnalysisRoomService.PruneAsync"/>).</para>
 ///
 /// Läuft täglich (PeriodicWorker, erster Lauf kurz nach dem Start, nicht pausierbar: Aufbewahrungsfristen); jede Senke hat
 /// ihren eigenen Versuch — ein Fehler der einen lässt die andere nicht aus und beendet den Dienst nicht (nur Logzeile).
@@ -146,6 +147,14 @@ public class AnonymousDataRetentionService : PeriodicWorker
                 RetentionOptions.From(sp.GetService<IConfiguration>()), ct: ct);
             if (pruned > 0)
                 _logger.LogInformation("Live-Ansichten-Retention: {Count} geteilte Ansichten gelöscht", pruned);
+            return pruned;
+        }, ct);
+        removed += await TryAsync("Analyseraum-Retention fehlgeschlagen", async sp =>
+        {
+            var pruned = await Engines.AnalysisRooms.AnalysisRoomService.PruneAsync(sp.GetRequiredService<AppDbContext>(), now,
+                RetentionOptions.From(sp.GetService<IConfiguration>()), ct: ct);
+            if (pruned > 0)
+                _logger.LogInformation("Analyseraum-Retention: {Count} Analyseräume gelöscht", pruned);
             return pruned;
         }, ct);
         return removed;

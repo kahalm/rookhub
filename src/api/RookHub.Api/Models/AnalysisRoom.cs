@@ -1,0 +1,39 @@
+namespace RookHub.Api.Models;
+
+/// <summary>
+/// Raum „Gemeinsam analysieren“ (1.079.0, <c>docs/api/analyseraeume.md</c>): mehrere Personen analysieren über einen Link
+/// dieselbe Stellung. Der Zugbaum ist für alle gleich (<see cref="TreeJson"/> in der flachen Form des Analyse-Verlaufs,
+/// <c>AnalysisTreeDto</c> — trägt schon Stern, Symbol, Bewertung und Kommentar, damit spätere Ausbaustufen ohne Umbau
+/// dazukommen). Jede Änderung erhöht <see cref="Version"/>; offene Ströme bekommen sie als nummeriertes Ereignis.
+/// Bearbeiten darf das Konto des Erstellers oder wer den Bearbeitungsschlüssel kennt (nur sein Hash steht hier); ohne
+/// Schlüssel nur zusehen. Wer gerade im Raum ist, steht NICHT hier, sondern nur im Speicher der API.
+/// Verfällt nach <c>Retention:AnalysisRoomDays</c> (7) ohne Aktivität.
+/// </summary>
+public class AnalysisRoom
+{
+    public int Id { get; set; }
+    /// <summary>Kurze, unratbare Kennung im Link (10 Zeichen base62, ~59 bit).</summary>
+    public string Token { get; set; } = string.Empty;
+    /// <summary>Angemeldeter Ersteller (darf ohne Schlüssel bearbeiten und den Modus umstellen); Gäste: <c>null</c>.</summary>
+    public int? OwnerUserId { get; set; }
+    /// <summary>SHA-256 (hex) des Bearbeitungsschlüssels.</summary>
+    public string EditKeyHash { get; set; } = string.Empty;
+    /// <summary>Ausgangsstellung des Baums.</summary>
+    public string StartFen { get; set; } = string.Empty;
+    /// <summary>Zugbaum als JSON (<c>AnalysisTreeDto</c>, flach), schon geprüft: jeder Zug ist in seiner Stellung legal.</summary>
+    public string TreeJson { get; set; } = "{}";
+    /// <summary>Fortlaufende Nummer der letzten Änderung (Baum, Stellung, Modus, Leiter) — zugleich die SSE-Ereignis-Id.</summary>
+    public int Version { get; set; }
+    /// <summary>„free“ (jeder bewegt sich selbst, wer will folgt dem Leiter) oder „shared“ (gemeinsames Brett).</summary>
+    public string Mode { get; set; } = "free";
+    /// <summary>Teilnehmer-Kennung des Leiters (vom Browser erzeugt); <c>null</c> = keiner.</summary>
+    public string? LeaderId { get; set; }
+    /// <summary>Gemeinsame Stellung des Raums als UCI-Weg, durch Leerzeichen getrennt („“ = Ausgangsstellung): im freien
+    /// Modus die des Leiters (ihr folgt, wer „Folgen“ an hat), im gemeinsamen Brett die aller.</summary>
+    public string PositionPath { get; set; } = string.Empty;
+    /// <summary>Name dessen, der zuletzt gezogen hat („X hat gezogen“).</summary>
+    public string? LastMoveBy { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    /// <summary>Letzte Änderung oder letzter Beitritt (höchstens stündlich nachgeführt) — Grundlage der Frist.</summary>
+    public DateTime LastActivityAt { get; set; } = DateTime.UtcNow;
+}

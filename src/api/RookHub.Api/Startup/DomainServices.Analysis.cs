@@ -40,6 +40,15 @@ public static partial class DomainServicesSetup
         // Analyse-Verlauf (0.603.0): die letzten 20 Analysen des Analysebretts je Nutzer.
         services.AddScoped<AnalysisHistoryService>();
         services.AddScoped<LineStudyService>();   // „ohne Engine analysieren" (0.855.0)
+        // „Gemeinsam analysieren“ (1.079.0): Räume im Speicher (Schleuse, Ströme, Anwesende) + eigener SSE-Topf je Adresse.
+        services.AddSingleton<RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomHub>();
+        services.AddSingleton(_ => new RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomStreamLimiter(
+            Math.Clamp(configuration.GetValue<int?>("AnalysisRooms:MaxStreamsPerIp")
+                ?? RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomStreamLimiter.DefaultPerIp, 1, 500),
+            Math.Clamp(configuration.GetValue<int?>("AnalysisRooms:MaxStreams") ?? 2000, 1, 100000)));
+        services.AddScoped(sp => new RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomService(
+            sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomHub>(),
+            RetentionOptions.From(configuration)));
         services.AddSingleton<MoveComparisonExplainJobs>();
         // Erklärdienst der Zugvergleiche (auch der automatischen der Vereinspartien, 0.908.0): EINE Stelle — wer die Begründungen
         // von einem anderen Modell schreiben lassen will, gibt hier einen anderen IClaudeJsonClient hinein (und prüft

@@ -1,14 +1,12 @@
-import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { HttpHeaders } from '@angular/common/http';
 import { ExternalRoundView, FollowedLiveResponse, LichessRoundPage, LiveState, LiveStatus, LiveStreamEvent, LiveViewResponse, LiveViewState } from './live-boards.models';
+import { EVENT_SOURCE_FACTORY } from '@rh/core/event-source';
 
-/** Baut die EventSource (Tests ersetzen sie). Chrome 111 (Boox) kann EventSource seit Jahren. */
-export const EVENT_SOURCE_FACTORY = new InjectionToken<(url: string) => EventSource>('EVENT_SOURCE_FACTORY', {
-  providedIn: 'root',
-  factory: () => (url: string) => new EventSource(url),
-});
+/** Baut die EventSource — geteilt mit den Analyseräumen (`@rh/core/event-source`), hier weiter erreichbar. */
+export { EVENT_SOURCE_FACTORY };
 
 /** Wartezeiten bis zum nächsten Versuch, wenn der Browser die SSE-Verbindung aufgibt (404/429/Server weg). */
 export const LIVE_RETRY_MS = [3000, 10000, 30000];

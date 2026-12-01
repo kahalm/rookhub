@@ -6,6 +6,18 @@ _Legende: `[ ]` offen · `[~]` Hauptteil erledigt, Rest bewusst geparkt (Begrün
 `[x]` erledigt, bleibt als Beleg stehen. Erledigte Einzelfunde ohne weiteren Wert stehen unten
 im Archiv. Zuletzt gesichtet: **2026-08-26**._
 
+## [~] Gemeinsam analysieren — Phase 1 gebaut in 1.079.0, Phase 2 offen (2026-12-01)
+
+Phase 1 (`docs/api/analyseraeume.md`): Räume über Link, Gäste mit Namen, Operationen + SSE mit Nachschub, Modi Frei/Folgen/
+Gemeinsames Brett, Anwesende mit „Zu X springen“, „Bewertung zeigen“. Bewusst offen:
+
+- Farbige Markierungen der anderen Teilnehmer im Zugbaum (Stelle je Teilnehmer liegt schon als `cursor` vor).
+- Gemeinsame Pfeile/Markierungen, Kommentare/Symbole bearbeiten (Felder im Baum vorhanden), Chat, Engine-Sperre bzw.
+  Engine-Linien teilen.
+- Einstiege aus Live-Brettern (Turnierseite) und ClubHub.
+- Engine-Karte im Raum nur mit Stockfish im Browser (keine externen Engines, kein Vergleichsmodus).
+- Gäste ohne Konto: „Als Analyse speichern“ fehlt (nur PGN herunterladen).
+
 ## [ ] Trainingsziele: Trainingszeit, die (noch) nicht einfließt — Lückensuche zu 1.008.0 (2026-11-23)
 
 Woodpecker zählt seit 1.008.0 als eigene Quelle. Durchgesehen wurden alle DbSets mit Versuch/Sitzung/Dauer. Schon drin:

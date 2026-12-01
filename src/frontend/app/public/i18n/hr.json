@@ -156,7 +156,16 @@
     "live_tournament_not_found": "Ovaj turnir još nije preuzet.",
     "live_ext_game_not_found": "Ova partija ne pripada tom kolu.",
     "live_lichess_busy": "Lichess je trenutačno preopterećen — pokušaj ponovno za minutu.",
-    "live_chesscom_unavailable": "chess.com trenutačno nije dostupan — pokušajte ponovno za minutu."
+    "live_chesscom_unavailable": "chess.com trenutačno nije dostupan — pokušajte ponovno za minutu.",
+    "room_not_found": "Ova soba ne postoji (više).",
+    "room_forbidden": "Mijenjati može samo tko ima poveznicu za sudjelovanje.",
+    "room_not_leader": "To smije samo voditelj.",
+    "room_illegal_move": "Taj potez ovdje nije dopušten.",
+    "room_node_not_found": "Taj je potez upravo obrisan.",
+    "room_too_large": "Stablo poteza je puno.",
+    "room_too_many_streams": "Previše veza iz ove mreže.",
+    "room_invalid_fen": "Ova se pozicija ne može podijeliti.",
+    "room_bad_request": "Neispravan zahtjev."
   },
   "common": {
     "optional": "Neobavezno",
@@ -4175,6 +4184,12 @@
       "rating": "Rejting {{rating}}",
       "page": "Stranica {{n}}",
       "chapter": "Poglavlje {{n}}"
+    },
+    "evalPeek": {
+      "show": "Prikaži ocjenu",
+      "loading": "Računa …",
+      "result": "Ocjena",
+      "failed": "Nema ocjene"
     }
   },
   "stats": {
@@ -7551,5 +7566,65 @@
       "nextTo": "Sljedeći govornik: {{name}} od {{time}}",
       "prev": "Na početak ovog izlaganja"
     }
+  },
+  "analysisRoom": {
+    "start": "Analizirajte zajedno",
+    "title": "Zajednička analiza",
+    "createFailed": "Soba se nije mogla stvoriti.",
+    "opFailed": "Nije uspjelo — ploča opet prikazuje trenutačno stanje.",
+    "saveFailed": "Analiza se nije mogla spremiti.",
+    "shareButton": "Podijeli poveznicu",
+    "share": {
+      "title": "Podijeli sobu",
+      "kind": "Vrsta poveznice",
+      "edit": "Sudjeluj",
+      "view": "Samo gledaj",
+      "editHint": "Tko ima ovu poveznicu, može igrati poteze i mijenjati stablo.",
+      "viewHint": "Tko ima ovu poveznicu, može samo gledati.",
+      "link": "Poveznica na sobu",
+      "copied": "Poveznica kopirana",
+      "open": "Otvori sobu"
+    },
+    "connection": {
+      "live": "Povezano",
+      "reconnecting": "Povezivanje …",
+      "offline": "Veza prekinuta — novi pokušaj u tijeku"
+    },
+    "viewer": "Gledaš",
+    "viewOnly": "Za igranje poteza trebaš poveznicu za sudjelovanje.",
+    "notFound": "Ova soba ne postoji (više). Sobe istječu nakon 7 dana bez aktivnosti.",
+    "toBoard": "Na ploču za analizu",
+    "name": {
+      "label": "Tvoje ime",
+      "join": "Uđi u sobu",
+      "hint": "Bez računa drugi vide samo ovo ime."
+    },
+    "mode": {
+      "shared": "Zajednička ploča",
+      "sharedHint": "Svatko tko sudjeluje igra i lista za sve; sve ploče prate.",
+      "own": "Kako sudjeluješ",
+      "free": "Slobodno",
+      "follow": "Prati",
+      "freeHint": "Slobodno: sam se krećeš kroz zajedničko stablo. Prati: tvoja ploča prikazuje ono što prikazuje voditelj.",
+      "sharedToggle": "Zajednička ploča za sve"
+    },
+    "movedBy": "{{name}} je odigrao potez",
+    "youLead": "Ti vodiš",
+    "leader": "Voditelj: {{name}}",
+    "noLeader": "Trenutačno nitko ne vodi.",
+    "takeLead": "Preuzmi ploču",
+    "people": {
+      "title": "U sobi ({{count}})",
+      "account": "S računom",
+      "guest": "Gost",
+      "you": "ti",
+      "leader": "Voditelj",
+      "jump": "Skoči do {{name}}",
+      "empty": "Još nikoga nema."
+    },
+    "saveAsAnalysis": "Spremi kao analizu",
+    "saved": "Spremljeno kao analiza",
+    "openSaved": "Prikaži",
+    "savedTitle": "Zajednička analiza"
   }
 }

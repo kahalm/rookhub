@@ -1086,6 +1086,23 @@ public class DeploymentConfigTests
     }
 
     [Fact]
+    public void AnalysisRoomsLocation_ServerSentEventsUnbuffered_LongTimeout_PassesAccelHeader()
+    {
+        // „Gemeinsam analysieren“ (1.079.0): gepuffert sähe Kind B den Zug von Kind A erst, wenn der Proxy-Puffer voll ist.
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        var loc = Regex.Match(nginx, @"location \^~ /api/analysis-rooms \{(?<body>.*?)\n    \}", RegexOptions.Singleline);
+        Assert.True(loc.Success, "location ^~ /api/analysis-rooms fehlt in nginx.conf");
+        var body = loc.Groups["body"].Value;
+        Assert.Contains("proxy_buffering off;", body);
+        Assert.Contains("proxy_cache off;", body);
+        Assert.Contains("proxy_read_timeout 3600s;", body);
+        Assert.Contains("proxy_pass_header X-Accel-Buffering;", body);
+        Assert.DoesNotContain("add_header", body);
+        Assert.True(nginx.IndexOf("location ^~ /api/analysis-rooms", StringComparison.Ordinal)
+            < nginx.IndexOf("location ^~ /api/ {", StringComparison.Ordinal), "eigene Location vor der generischen /api/-Regel");
+    }
+
+    [Fact]
     public void LiveBoardsLocation_ServerSentEventsUnbuffered_LongTimeout_PassesAccelHeader()
     {
         // Live-Bretter (1.014.0): SSE-Strom je Runde. Gepuffert käme ein Zug erst an, wenn der Proxy-Puffer voll ist;

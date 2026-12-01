@@ -605,3 +605,22 @@ internal sealed class ClubFableRequestConfiguration : IEntityTypeConfiguration<C
         e.Property(r => r.Result).HasColumnType("TEXT");
     }
 }
+
+internal sealed class AnalysisRoomConfiguration : IEntityTypeConfiguration<AnalysisRoom>
+{
+    public void Configure(EntityTypeBuilder<AnalysisRoom> e)
+    {
+        e.Property(r => r.Token).HasMaxLength(16).IsRequired();
+        e.Property(r => r.EditKeyHash).HasMaxLength(64).IsRequired();
+        e.Property(r => r.StartFen).HasMaxLength(100).IsRequired();
+        e.Property(r => r.TreeJson).HasColumnType("LONGTEXT").IsRequired();
+        e.Property(r => r.Mode).HasMaxLength(16).IsRequired();
+        e.Property(r => r.LeaderId).HasMaxLength(32);
+        e.Property(r => r.PositionPath).HasColumnType("TEXT").IsRequired();
+        e.Property(r => r.LastMoveBy).HasMaxLength(40);
+        e.HasIndex(r => r.Token).IsUnique();
+        e.HasIndex(r => r.LastActivityAt);
+        // Kontolöschung räumt sie ausdrücklich (AnalysisDataEraser); die Kaskade ist die Absicherung.
+        e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

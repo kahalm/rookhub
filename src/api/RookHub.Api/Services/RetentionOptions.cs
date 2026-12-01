@@ -34,6 +34,12 @@ public sealed record RetentionOptions
     /// <summary><c>Retention:LiveViewCap</c> — höchstens so viele geteilte Live-Ansichten; darüber gehen die am längsten nicht gesehenen.</summary>
     public int LiveViewCap { get; init; } = 50_000;
 
+    /// <summary><c>Retention:AnalysisRoomDays</c> — Analyseräume („Gemeinsam analysieren“) ohne Aktivität verfallen danach.</summary>
+    public int AnalysisRoomDays { get; init; } = 7;
+
+    /// <summary><c>Retention:AnalysisRoomCap</c> — höchstens so viele Analyseräume; darüber gehen die am längsten unbenutzten.</summary>
+    public int AnalysisRoomCap { get; init; } = 50_000;
+
     /// <summary>Werte aus der Konfiguration (Vorgabe bei fehlend/≤ 0/unlesbar).</summary>
     public static RetentionOptions From(IConfiguration? config)
     {
@@ -50,6 +56,8 @@ public sealed record RetentionOptions
             VisitorDays = Read(nameof(VisitorDays), d.VisitorDays),
             LiveViewDays = Read(nameof(LiveViewDays), d.LiveViewDays),
             LiveViewCap = Read(nameof(LiveViewCap), d.LiveViewCap),
+            AnalysisRoomDays = Read(nameof(AnalysisRoomDays), d.AnalysisRoomDays),
+            AnalysisRoomCap = Read(nameof(AnalysisRoomCap), d.AnalysisRoomCap),
         };
     }
 }

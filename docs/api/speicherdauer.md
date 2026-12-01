@@ -25,6 +25,7 @@ je DELETE), ohne große Spalten zu laden.
 | E-Book-Uploads ohne Konto (Datei, Titelbild, Lesestände) | 30 Tage | `EbookAnonymousCleanupWorker` (stündlich) | `Ebooks:AnonymousRetentionDays` (30) |
 
 | Geteilte Live-Ansichten (`SharedLiveViews`, mit und ohne Konto: Turnier, Ansicht, Hash des Bearbeitungsschlüssels; mit Konto die Konto-Id) | 30 Tage ohne Aufruf; Gesamtdeckel 50 000 (die am längsten nicht gesehenen zuerst); mit Konto außerdem bei Kontolöschung | Aufräumlauf (`SharedLiveViews.PruneAsync`) | `Retention:LiveViewDays` (30), `Retention:LiveViewCap` (50 000) |
+| Analyseräume (`AnalysisRooms`, mit und ohne Konto: Ausgangsstellung, Zugbaum, Gastname des letzten Zugs, Hash des Bearbeitungsschlüssels; mit Konto die Konto-Id) | 7 Tage ohne Aktivität; Gesamtdeckel 50 000; mit Konto außerdem bei Kontolöschung. Wer im Raum ist (Namen), steht nur im Speicher | Aufräumlauf (`AnalysisRoomService.PruneAsync`) | `Retention:AnalysisRoomDays` (7), `Retention:AnalysisRoomCap` (50 000) |
 | Besucher-Herkunft (`VisitorDays`: Tag, Pseudonym, Oberfläche, Land, Aufrufe — mit und ohne Konto, ohne IP) | 400 Tage | Aufräumlauf (`VisitorOriginRetention`) | `Retention:VisitorDays` (400) |
 
 ## Daten mit Konto
