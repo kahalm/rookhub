@@ -43,11 +43,16 @@ public sealed class LeagueClubOverview(AppDbContext db, LeagueService league, Le
             // Dieselbe Regel wie LineupMatch.Own (Heim oder Gast aus Spielplan oder Brettpaarung) — eine Runde ohne eigene
             // Mannschaft fiel dort ohnehin weg.
             var ownRounds = await OwnRoundsAsync(club, tnr, ct);
-            rounds = rounds.Where(ownRounds.Contains).ToList();
+            // Runden, die sicher leer sind (künftige: kein Spieler, kein Ergebnis, keine Züge, keine zugeordnete Vereinspartie),
+            // fielen unten ohnehin weg — 1.086.2 überspringt sie, statt sie aufzustellen (Schwaz: 38 Runden gerechnet, 7 gezeigt).
+            var filled = await RoundsWithContentAsync(club, tnr, ct);
+            rounds = rounds.Where(r => ownRounds.Contains(r) && filled.Contains(r)).ToList();
             var list = new List<Round>();
             foreach (var r in rounds)
             {
-                if (await moves.LineupsAsync(club, tnr, r, userId, canContribute: false, canManage: false, revealOwn: true, ct) is not { } l)
+                // Kartenpartien nur für die eigenen Begegnungen — nur sie stehen in der Übersicht (1.086.2).
+                if (await moves.LineupsAsync(club, tnr, r, userId, canContribute: false, canManage: false, revealOwn: true, ct,
+                        profilesOnlyOwn: true) is not { } l)
                     continue;
                 var own = l.Matches.Where(m => m.Own && m.Boards.Any(HasContent)).ToList();
                 if (own.Count == 0) continue;
@@ -67,6 +72,26 @@ public sealed class LeagueClubOverview(AppDbContext db, LeagueService league, Le
         if (json is null) return null;
         var st = JsonNode.Parse(json)?["standings"];
         return st?.DeepClone();
+    }
+
+    /// <summary>Die Runden der Liga, in denen ein Brett Inhalt haben KANN (<see cref="HasContent"/>) — großzügig: irgendein Brett der
+    /// Runde (nicht nur die eigenen) mit Spieler oder Ergebnis, eingegebene Züge, oder eine Vereinspartie des Vereins, die an der
+    /// Runde hängt (Schlüssel oder Brett-Id; daraus entstehen vorläufige Bretter). Ohne Spieler gibt es weder geratene
+    /// Vereinspartien noch Kartenpartien.</summary>
+    private async Task<HashSet<int>> RoundsWithContentAsync(LeagueClub club, int tnr, CancellationToken ct)
+    {
+        var rounds = await db.LeagueGames.AsNoTracking()
+            .Where(g => g.Tnr == tnr && (g.HomePlayer != null || g.AwayPlayer != null || g.Result != ""))
+            .Select(g => g.Round).Distinct().ToListAsync(ct);
+        rounds.AddRange(await db.LeagueGameMoves.AsNoTracking().Where(m => m.Tnr == tnr).Select(m => m.Round).Distinct().ToListAsync(ct));
+        rounds.AddRange(await db.LeagueClubGames.IgnoreQueryFilters().AsNoTracking()
+            .Where(c => c.ClubId == club.Id && c.LeagueTnr == tnr && c.LeagueRound != null).Select(c => c.LeagueRound!.Value).Distinct()
+            .ToListAsync(ct));
+        rounds.AddRange(await (from c in db.LeagueClubGames.IgnoreQueryFilters().AsNoTracking()
+                               join g in db.LeagueGames.AsNoTracking() on c.LeagueGameId equals (int?)g.Id
+                               where c.ClubId == club.Id && g.Tnr == tnr
+                               select g.Round).Distinct().ToListAsync(ct));
+        return rounds.ToHashSet();
     }
 
     /// <summary>Die Runden der Liga, in denen laut Spielplan oder Brettpaarungen eine Mannschaft des Vereins spielt — zwei Abfragen

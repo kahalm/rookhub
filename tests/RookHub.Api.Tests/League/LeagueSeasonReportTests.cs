@@ -200,6 +200,45 @@ public class LeagueSeasonReportTests : IDisposable
         Assert.Equal(0, o.Points);
     }
 
+    /// <summary>Explorer als Tabelle: nur die gelisteten Schlüssel kommen an; merkt sich das Zeitbudget.</summary>
+    private sealed class PartialBook(Dictionary<string, string> openings) : RookHub.Api.Services.Games.IMasterBookSource
+    {
+        public TimeSpan? Budget;
+        public Task<IReadOnlyDictionary<string, RookHub.Api.Services.Engines.ExplorerPositionStats>> StatsAsync(
+            IReadOnlyList<(string Key, string Fen)> positions, RookHub.Api.Services.Engines.ExplorerQuery query, TimeSpan budget, CancellationToken ct)
+        {
+            Budget = budget;
+            IReadOnlyDictionary<string, RookHub.Api.Services.Engines.ExplorerPositionStats> r = positions.Where(p => openings.ContainsKey(p.Key))
+                .ToDictionary(p => p.Key, p => new RookHub.Api.Services.Engines.ExplorerPositionStats(1, new(), Opening: openings[p.Key], Eco: "B50"));
+            return Task.FromResult(r);
+        }
+        public Task<IReadOnlyList<RookHub.Api.Services.Engines.ExplorerGame>?> MasterGamesAsync(string fen, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<RookHub.Api.Services.Engines.ExplorerGame>?>(null);
+    }
+
+    // 1.086.2 (Prod 01.12.2026: Bericht der Landesliga 7,4 s, der lokale Explorer kalt ~12 Stellungen/s): der Bericht wartet nur
+    // kurz auf noch nicht gespeicherte Stellungen und meldet die fehlenden zum Nachholen; was ankam, benennt die Eröffnung wie bisher.
+    [Fact]
+    public async Task Openings_ShortBudget_PendingPositionsReported_NamesFromAnswered()
+    {
+        var book = new PartialBook(new() { ["990301:2"] = "Sicilian Defense: Open" });
+        var input = new LeagueSeasonReportAnalysis.GameInput(990301, 1, 2, A, "Schmider, Niklas", null, "Costa, Leonardo", false, 0, Blunder(), 4,
+            null, Pgn1);
+        IReadOnlyList<(string Key, string Fen)>? pending = null;
+        var o = Assert.Single(await LeagueSeasonReportAnalysis.OpeningsAsync([input], book, default, TimeSpan.FromMilliseconds(500), p => pending = p));
+        Assert.Equal(("Sicilian Defense", "B50"), (o.Name, o.Eco));
+        Assert.Equal(TimeSpan.FromMilliseconds(500), book.Budget);
+        Assert.Equal(new[] { "990301:0", "990301:1", "990301:3" }, pending!.Select(p => p.Key));
+        Assert.Equal(Fens[3], pending![2].Fen);
+
+        // alles angekommen → nichts nachzuholen; ohne Angabe wie bisher 4 s
+        var all = new PartialBook(Enumerable.Range(0, 4).ToDictionary(i => $"990301:{i}", _ => "Sicilian Defense"));
+        pending = null;
+        await LeagueSeasonReportAnalysis.OpeningsAsync([input], all, default, null, p => pending = p);
+        Assert.Null(pending);
+        Assert.Equal(TimeSpan.FromSeconds(4), all.Budget);
+    }
+
     [Fact]
     public async Task Build_FremdeMannschaftOderLiga_null()
     {

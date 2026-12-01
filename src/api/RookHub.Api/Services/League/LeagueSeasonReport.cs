@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using RookHub.Api.Services.Games;
 
 namespace RookHub.Api.Services.League;
@@ -25,8 +27,18 @@ namespace RookHub.Api.Services.League;
 /// </list>
 /// Texte (beide Fassungen) kommen getrennt hinzu (<see cref="LeagueSeasonReportTexts"/>) — ohne sie ist der Bericht vollständig.
 /// </summary>
-public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts texts, IMasterBookSource? book = null)
+public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts texts, IMasterBookSource? book = null,
+    IServiceScopeFactory? scopes = null, ILogger<LeagueSeasonReport>? log = null)
 {
+    /// <summary>So lange wartet ein Aufruf auf Eröffnungsnamen, die noch nicht im Speicher des Explorers liegen (1.086.2, vorher 4 s:
+    /// Prod 01.12.2026 brauchte der Bericht der Landesliga 7,4 s, dann 4,9 s, dann 1,5 s — der lokale Explorer schafft kalt nur ~12
+    /// Stellungen/s und teilt sich seine Plätze mit den Hintergrunddiensten). Was fehlt, holt <see cref="WarmInBackground"/> nach.</summary>
+    public static readonly TimeSpan ExplorerBudget = TimeSpan.FromMilliseconds(500);
+    /// <summary>Zeit für das Nachholen im Hintergrund.</summary>
+    internal static readonly TimeSpan WarmBudget = TimeSpan.FromSeconds(60);
+    /// <summary>Höchstens EIN Nachholen zugleich (mehrere Aufrufe desselben Berichts fragen sonst dieselben Stellungen).</summary>
+    private static readonly SemaphoreSlim Warming = new(1, 1);
+
     // ── Antwort ───────────────────────────────────────────────────────────────────────────────
 
     public sealed record Option(int Tnr, string Name, string Season, int Level, List<string> Teams, int Rounds, int Played);
@@ -250,12 +262,35 @@ public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts 
         var stored = await texts.BothAsync(club.Id, tnr, team, ct);
         var moments = LeagueSeasonReportAnalysis.Moments(inputs, stored.Internal?.Moments ?? stored.Public?.Moments);
         var tasks = LeagueSeasonReportAnalysis.Tasks(inputs);
-        var openings = await LeagueSeasonReportAnalysis.OpeningsAsync(inputs, book, ct);
+        var openings = scopes is null
+            ? await LeagueSeasonReportAnalysis.OpeningsAsync(inputs, book, ct)
+            : await LeagueSeasonReportAnalysis.OpeningsAsync(inputs, book, ct, ExplorerBudget, WarmInBackground);
         var outlook = await LeagueSeasonReportOutlook.BuildAsync(db, tnr, team, played, matchList, standings, ct);
 
         return new Report(tnr, string.IsNullOrEmpty(t.Grp) ? t.League : $"{t.League} {t.Grp}", t.Season, team, club.Name,
             t.Rounds ?? ownFixtures.Select(f => f.Round).DefaultIfEmpty(0).Max(), played, upTo, standings, complete, matchList, players,
             moments, tasks, openings, outlook, gaps, stored, now ?? DateTime.UtcNow);
+    }
+
+    /// <summary>Die Stellungen, die der Aufruf nicht abwarten wollte, in einem eigenen Scope nachholen — sie landen im Speicher des
+    /// Explorers (Arbeitsspeicher + Datenbank), der nächste Aufruf liest sie von dort. Läuft schon ein Nachholen, entfällt dieses.</summary>
+    private void WarmInBackground(IReadOnlyList<(string Key, string Fen)> positions)
+    {
+        if (scopes is null || !Warming.Wait(0)) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                if (scope.ServiceProvider.GetService<IMasterBookSource>() is { } source)
+                    await source.StatsAsync(positions, GameMasterBook.Masters, WarmBudget, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                log?.LogWarning(ex, "Saisonbericht: Eröffnungsnamen im Hintergrund nicht geholt");
+            }
+            finally { Warming.Release(); }
+        });
     }
 
     private static string? Blank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

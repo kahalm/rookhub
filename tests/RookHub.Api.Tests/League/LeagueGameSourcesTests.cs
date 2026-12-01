@@ -60,7 +60,9 @@ public class LeagueGameSourcesTests : IDisposable
         public int Writes;
         public ICacheEntry CreateEntry(object key)
         {
-            if (key is not string k || !k.EndsWith(":last", StringComparison.Ordinal)) Interlocked.Increment(ref Writes);   // „zuletzt gezählt" je Zählung dazu
+            // „zuletzt gezählt" je Zählung dazu, ebenso die gemerkte Kartenzählung (1.086.2)
+            if (key is not string k || !k.EndsWith(":last", StringComparison.Ordinal) && !k.EndsWith(":board-memo", StringComparison.Ordinal))
+                Interlocked.Increment(ref Writes);
             return inner.CreateEntry(key);
         }
         public void Dispose() => inner.Dispose();
@@ -180,6 +182,75 @@ public class LeagueGameSourcesTests : IDisposable
 
         await Until(() => cache.TryGetValue(LeagueGameSources.TotalsKey(TestClubs.HomeId), out _));
         Assert.Equal(7, (await Svc().GetAsync(TestClubs.HomeId, default))["boardTotal"]!.GetValue<int>());
+    }
+
+    // 1.086.2 (Prod 01.12.2026: 2 478 Karten, 855 MB PGN, 8–10 s Datenbanklast alle 30 min): die Karten werden nur neu
+    // durchgegangen, wenn sich eine geändert hat (Zahl oder jüngster UpdatedAt) — sonst gilt die gemerkte Kartenzählung.
+    [Fact]
+    public async Task Get_CardsUnchanged_ReusesCardCount_NewStampRecounts()
+    {
+        var at = new DateTime(2026, 11, 30, 3, 0, 0, DateTimeKind.Utc);
+        _db.LeaguePlayerProfiles.AddRange(
+            new LeaguePlayerProfile { FideId = "222", Name = "Muster, Max", Pgn = MusterPgn, UpdatedAt = at },
+            new LeaguePlayerProfile { FideId = "333", Name = "Huber, Franz", Pgn = HuberPgn, UpdatedAt = at });
+        await _db.SaveChangesAsync();
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        async Task<int> Total()
+        {
+            cache.Remove(LeagueGameSources.TotalsKey(TestClubs.HomeId));               // 30 min vorbei
+            return (await new LeagueGameSources(_db, cache).GetAsync(TestClubs.HomeId, default))["boardTotal"]!.GetValue<int>();
+        }
+        Assert.Equal(6, await Total());
+
+        var huber = await _db.LeaguePlayerProfiles.SingleAsync(p => p.FideId == "333");
+        huber.Pgn += Game("Huber, Franz", "Zoller, Zita", "2025.02.02", "1");
+        await _db.SaveChangesAsync();
+        Assert.Equal(6, await Total());                                                 // Stand gleich → nicht neu durchgegangen
+        huber.UpdatedAt = at.AddMinutes(1);
+        await _db.SaveChangesAsync();
+        Assert.Equal(7, await Total());                                                 // neuer Stand → neu gezählt
+        Assert.Equal(7, (await new LeagueGameSources(_db).GetAsync(TestClubs.HomeId, default))["boardTotal"]!.GetValue<int>());   // ohne Cache gleich
+    }
+
+    // 1.086.2: Nach einem Neustart (Speicher leer) wartete der erste Aufruf bis zu 8 s und kam mit „pending" — jetzt kommt die zuletzt
+    // gespeicherte Zählung sofort, die neue läuft im Hintergrund.
+    [Fact]
+    public async Task Get_AfterRestart_ServesStoredCountAtOnce()
+    {
+        var (sp, _) = await BackgroundDb();
+        await using var _sp = sp;
+        var first = new MemoryCache(new MemoryCacheOptions());
+        using (var scope = sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var r = await new LeagueGameSources(db, first, sp.GetRequiredService<IServiceScopeFactory>()) { Budget = TimeSpan.FromSeconds(5) }
+                .GetAsync(TestClubs.HomeId, default, leagueTnr: 1);
+            Assert.Equal((6, 5), (r["boardTotal"]!.GetValue<int>(), r["league"]!["boardTotal"]!.GetValue<int>()));
+        }
+        using (var scope = sp.CreateScope())
+        {
+            var keys = await scope.ServiceProvider.GetRequiredService<AppDbContext>().SystemSettings.Select(x => x.Key).ToListAsync();
+            await Until(() => keys.Count == 2 || (keys = scope.ServiceProvider.GetRequiredService<AppDbContext>().SystemSettings
+                .AsNoTracking().Select(x => x.Key).ToList()).Count == 2);
+            Assert.Contains(LeagueGameSources.StoreKey(LeagueGameSources.TotalsKey(TestClubs.HomeId)), keys);
+            Assert.Contains(LeagueGameSources.StoreKey(LeagueGameSources.LeagueKey(TestClubs.HomeId, 1, false)), keys);
+        }
+
+        var restarted = new MemoryCache(new MemoryCacheOptions());
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            using var scope = sp.CreateScope();
+            var svc = new LeagueGameSources(scope.ServiceProvider.GetRequiredService<AppDbContext>(), restarted,
+                sp.GetRequiredService<IServiceScopeFactory>()) { Budget = TimeSpan.FromSeconds(5), BeforeComputeForTests = () => hold.Task };
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var r = await svc.GetAsync(TestClubs.HomeId, default, leagueTnr: 1);
+            Assert.True(sw.Elapsed < TimeSpan.FromSeconds(4));
+            Assert.Null(r["pending"]);
+            Assert.Equal((6, 5), (r["boardTotal"]!.GetValue<int>(), r["league"]!["boardTotal"]!.GetValue<int>()));
+        }
+        finally { hold.TrySetResult(); }
+        await Until(() => restarted.TryGetValue(LeagueGameSources.TotalsKey(TestClubs.HomeId), out _));
     }
 
     [Fact]

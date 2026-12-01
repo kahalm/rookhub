@@ -20,8 +20,10 @@ namespace RookHub.Api.Services.League;
 /// </list>
 /// Ausgegeben wird nur das PGN der Partie, wie es in der jeweiligen Quelle steht (eine Vereinspartie also mit dem Vereinsnamen).
 /// </summary>
-public sealed class LeagueFixtureGames(AppDbContext db, ILogger<LeagueFixtureGames>? log = null)
+public sealed class LeagueFixtureGames(AppDbContext db, ILogger<LeagueFixtureGames>? log = null, LeagueProfileRecentGames? recent = null)
 {
+    private readonly LeagueProfileRecentGames _recent = recent ?? new LeagueProfileRecentGames(db);
+
     public const int DayTolerance = 3;
 
     /// <param name="Provisional">0.739.0: die Spieler stammen aus der zugeordneten Vereinspartie, weil chess-results die Runde
@@ -65,8 +67,10 @@ public sealed class LeagueFixtureGames(AppDbContext db, ILogger<LeagueFixtureGam
     /// NUR der Bretter, für die keine Vereinspartie gefunden wurde. Eine geratene Vereinspartie wird höchstens EINEM Brett
     /// zugeordnet (über eine ganze Runde könnten sonst zwei Bretter mit gleichen Nachnamen dieselbe Partie bekommen).
     /// </summary>
+    /// <param name="profilesFor">Nur für diese Bretter in den Spielerkarten suchen (<c>null</c> = alle) — die Vereinsübersicht
+    /// braucht nur die eigenen Begegnungen (1.086.2); die anderen Bretter bekommen dann keine Kartenpartie.</param>
     public async Task<Dictionary<int, Pairing>> ForGamesAsync(LeagueClub club, int tnr, int round, IReadOnlyList<LeagueGame> games,
-        CancellationToken ct, int? userId = null, bool canManage = false, bool revealOwn = false)
+        CancellationToken ct, int? userId = null, bool canManage = false, bool revealOwn = false, Func<LeagueGame, bool>? profilesFor = null)
     {
         var result = new Dictionary<int, Pairing>();
         if (games.Count == 0) return result;
@@ -125,15 +129,18 @@ public sealed class LeagueFixtureGames(AppDbContext db, ILogger<LeagueFixtureGam
             open.Add((g, homeWhite, w, b, forfeit));
         }
 
-        // Spielerkarten nur für die Bretter ohne Vereinspartie — eine Karte trägt alle Partien eines Spielers (große PGNs).
-        var fides = open.Where(o => !o.Forfeit).SelectMany(o => new[] { o.W.Fide, o.B.Fide })
+        // Spielerkarten nur für die Bretter ohne Vereinspartie — eine Karte trägt alle Partien eines Spielers (große PGNs); gelesen
+        // über LeagueProfileRecentGames (je Karte und Stand nur die jüngeren Partien im Speicher, 1.086.2).
+        bool Lookup((LeagueGame G, bool HomeWhite, (string? Name, string? Fide, int? Elo, string Team) W,
+            (string? Name, string? Fide, int? Elo, string Team) B, bool Forfeit) o) => !o.Forfeit && (profilesFor?.Invoke(o.G) ?? true);
+        var fides = open.Where(Lookup).SelectMany(o => new[] { o.W.Fide, o.B.Fide })
             .Where(f => !string.IsNullOrEmpty(f)).Select(f => f!).Distinct().ToList();
-        var profiles = date is null || fides.Count == 0 ? new Dictionary<string, string>() : await db.LeaguePlayerProfiles.AsNoTracking()
-            .Where(p => fides.Contains(p.FideId)).ToDictionaryAsync(p => p.FideId, p => p.Pgn, ct);
-        foreach (var (g, homeWhite, w, b, forfeit) in open)
+        var find = date is { } day && fides.Count > 0 ? await _recent.ForDateAsync(fides, day, ct) : null;
+        foreach (var o in open)
         {
+            var (g, homeWhite, w, b, forfeit) = o;
             string? pgn = null, source = null;
-            if (!forfeit && date is { } d && FromProfiles(profiles, d, w.Name!, w.Fide, b.Name!, b.Fide) is { } raw)
+            if (find is not null && Lookup(o) && find(w.Name!, w.Fide, b.Name!, b.Fide) is { } raw)
                 (pgn, source) = (raw, "profile");
             result[g.Id] = new Pairing(g.Board, w.Name, w.Elo, b.Name, b.Elo, WhiteBlackResult(g.Result, homeWhite), forfeit, pgn, source, null,
                 HomeWhite: homeWhite);

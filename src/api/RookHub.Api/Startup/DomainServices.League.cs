@@ -36,6 +36,14 @@ public static partial class DomainServicesSetup
         services.AddScoped<RookHub.Api.Services.League.ClubGameLinks>();        // Teilen-Link einer Vereinspartie (2026-11-09)
         services.AddScoped<RookHub.Api.Services.League.LeagueShareClubGames>(); // Vereinspartie über den Liga-Link (Regel + Link-Vorschau, 2026-11-22)
         services.AddScoped<RookHub.Api.Services.League.LeagueFixtureGames>();   // Paarungen samt Partien (0.673.0)
+        // Jüngere Partien der Spielerkarten je Stand im Speicher (1.086.2) — eigener Cache mit Größengrenze in Partien.
+        services.AddKeyedSingleton<Microsoft.Extensions.Caching.Memory.IMemoryCache>(RookHub.Api.Services.League.LeagueProfileRecentGames.CacheServiceKey,
+            (_, _) => new Microsoft.Extensions.Caching.Memory.MemoryCache(new Microsoft.Extensions.Caching.Memory.MemoryCacheOptions
+            {
+                SizeLimit = RookHub.Api.Services.League.LeagueProfileRecentGames.CacheSizeLimit,
+            }));
+        services.AddScoped(sp => new RookHub.Api.Services.League.LeagueProfileRecentGames(sp.GetRequiredService<RookHub.Api.Data.AppDbContext>(),
+            sp.GetRequiredKeyedService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(RookHub.Api.Services.League.LeagueProfileRecentGames.CacheServiceKey)));
         services.AddScoped(sp => new RookHub.Api.Services.League.LeagueGameMoves(   // Aufstellungen + erste Züge (2026-10-08)
             sp.GetRequiredService<RookHub.Api.Data.AppDbContext>(), null,                     // + Partie je Brett (0.724.0)
             sp.GetRequiredService<RookHub.Api.Services.League.LeagueFixtureGames>()));
@@ -46,7 +54,9 @@ public static partial class DomainServicesSetup
         services.AddScoped<RookHub.Api.Services.League.LeagueSeasonReportTexts>();  // Texte zum Saisonbericht (1.048.0)
         services.AddScoped(sp => new RookHub.Api.Services.League.LeagueSeasonReport(   // Saisonbericht einer Mannschaft (1.048.0)
             sp.GetRequiredService<RookHub.Api.Data.AppDbContext>(), sp.GetRequiredService<RookHub.Api.Services.League.LeagueSeasonReportTexts>(),
-            sp.GetService<RookHub.Api.Services.Games.IMasterBookSource>()));
+            sp.GetService<RookHub.Api.Services.Games.IMasterBookSource>(),
+            sp.GetRequiredService<IServiceScopeFactory>(),         // Eröffnungsnamen im Hintergrund nachholen (1.086.2)
+            sp.GetService<ILogger<RookHub.Api.Services.League.LeagueSeasonReport>>()));
         services.AddScoped(sp => new RookHub.Api.Services.League.LeagueGameSources(
             sp.GetRequiredService<RookHub.Api.Data.AppDbContext>(), sp.GetService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(),
             sp.GetRequiredService<IServiceScopeFactory>(),       // Gesamtzählung im Hintergrund (28.10.2026)

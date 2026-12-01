@@ -79,7 +79,7 @@ public sealed class LeagueGameSources(AppDbContext db, IMemoryCache? cache = nul
         var deadline = DateTime.UtcNow + Budget;
         // Ohne Hintergrund (Tests) rechnet alles auf dem DbContext der Anfrage — dann nacheinander, nie zwei Abfragen gleichzeitig.
         var inline = cache is null || scopes is null;
-        var totals = CachedAsync(TotalsKey(clubId), (d, c) => ComputeTotalsAsync(d, clubId, c), ct);
+        var totals = CachedAsync(TotalsKey(clubId), (d, c) => ComputeTotalsAsync(d, clubId, cache, c), ct);
         if (inline) await totals;
         var league = leagueTnr is { } tnr
             ? CachedAsync(LeagueKey(clubId, tnr, onlySure), (d, c) => ComputeLeagueAsync(d, clubId, tnr, onlySure, c), ct)
@@ -110,6 +110,7 @@ public sealed class LeagueGameSources(AppDbContext db, IMemoryCache? cache = nul
     /// <summary>Das Ergebnis, wenn es bis <paramref name="deadline"/> fertig ist, sonst <c>null</c> (die Zählung läuft weiter).</summary>
     private static async Task<JsonObject?> WithinAsync(Task<JsonObject> task, DateTime deadline, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         if (!task.IsCompleted)
         {
             var left = deadline - DateTime.UtcNow;
@@ -138,7 +139,10 @@ public sealed class LeagueGameSources(AppDbContext db, IMemoryCache? cache = nul
                 running = Task.Run(() => GatedAsync(key, async () =>
                 {
                     using var scope = scopes.CreateScope();
-                    return await compute(scope.ServiceProvider.GetRequiredService<AppDbContext>(), CancellationToken.None);
+                    var sdb = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    var res = await compute(sdb, CancellationToken.None);
+                    await PersistAsync(sdb, key, res, log);
+                    return res;
                 }, CancellationToken.None));
                 cache.Set(key + ":run", running, TimeSpan.FromHours(1));
                 running.ContinueWith(t => log?.LogError(t.Exception, "Quellen-Zählung {Key} fehlgeschlagen", key),
@@ -146,7 +150,57 @@ public sealed class LeagueGameSources(AppDbContext db, IMemoryCache? cache = nul
             }
             run = running;
         }
-        return cache.TryGetValue(key + ":last", out JsonObject? last) && last is not null ? Task.FromResult(last) : run;
+        return cache.TryGetValue(key + ":last", out JsonObject? last) && last is not null ? Task.FromResult(last) : StoredOrAsync(key, run);
+    }
+
+    /// <summary>Nach einem Neustart (nächtlich per Watchtower) ist der Speicher leer — dann die zuletzt gespeicherte Zählung
+    /// (<see cref="PersistAsync"/>) sofort, die neue läuft im Hintergrund weiter; erst ohne gespeicherte wartet die Anfrage auf sie
+    /// (1.086.2, Prod 01.12.2026: 8 s Wartezeit bis <c>pending</c> beim ersten Aufruf nach dem Neustart). Eigener Scope: die Anfrage
+    /// fragt Gesamt- und Ligablock gleichzeitig, ihr DbContext darf dabei nicht zweimal laufen.</summary>
+    private async Task<JsonObject> StoredOrAsync(string key, Task<JsonObject> run)
+    {
+        if (run.IsCompletedSuccessfully) return run.Result;
+        try
+        {
+            using var scope = scopes!.CreateScope();
+            var sdb = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var value = await sdb.SystemSettings.AsNoTracking().Where(x => x.Key == StoreKey(key)).Select(x => x.Value)
+                .FirstOrDefaultAsync(CancellationToken.None);
+            if (value is not null && JsonNode.Parse(value) is JsonObject stored)
+            {
+                if (!run.IsCompleted) cache!.Set(key + ":last", stored, new MemoryCacheEntryOptions { Priority = CacheItemPriority.NeverRemove });
+                return stored;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log?.LogWarning(ex, "Gespeicherte Quellen-Zählung {Key} nicht lesbar", key);
+        }
+        return await run;
+    }
+
+    /// <summary>Schlüssel der gespeicherten Zählung in <see cref="Models.SystemSetting"/> (höchstens 100 Zeichen).</summary>
+    internal static string StoreKey(string cacheKey) => "LeagueGameSources:" + cacheKey;
+
+    /// <summary>Die fertige Zählung als <see cref="Models.SystemSetting"/> ablegen (ein paar hundert Zeichen; über 2 000 Zeichen —
+    /// Spaltenbreite — nicht). Ein Fehler hier kostet nur das Sofort-Ergebnis nach dem nächsten Neustart.</summary>
+    internal static async Task PersistAsync(AppDbContext db, string key, JsonObject res, ILogger? log)
+    {
+        try
+        {
+            var value = res.ToJsonString();
+            var k = StoreKey(key);
+            if (value.Length > 2000 || k.Length > 100) return;
+            var row = await db.SystemSettings.FirstOrDefaultAsync(x => x.Key == k, CancellationToken.None);
+            if (row is null) db.SystemSettings.Add(row = new Models.SystemSetting { Key = k });
+            row.Value = value;
+            row.UpdatedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync(CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            log?.LogWarning(ex, "Quellen-Zählung {Key} nicht gespeichert", key);
+        }
     }
 
     /// <summary>Hinter <see cref="ColdGate"/>: noch einmal in den Cache schauen, sonst zählen und merken (frisch 30 min, zuletzt
@@ -219,13 +273,30 @@ public sealed class LeagueGameSources(AppDbContext db, IMemoryCache? cache = nul
         };
     }
 
-    private static async Task<JsonObject> ComputeTotalsAsync(AppDbContext db, int clubId, CancellationToken ct)
+    private static async Task<JsonObject> ComputeTotalsAsync(AppDbContext db, int clubId, IMemoryCache? memoCache, CancellationToken ct)
     {
-        var board = new Dictionary<string, int>(StringComparer.Ordinal);
-        var seen = new HashSet<ulong>();
         var partials = new PartialCount(await LeaguePartialGames.LoadAsync(db, null, ct));
-        await foreach (var pgn in db.LeaguePlayerProfiles.AsNoTracking().Select(p => p.Pgn).AsAsyncEnumerable().WithCancellation(ct))
-            CountBoard(pgn, seen, board, partials.Collect);
+        // Das Durchgehen aller Karten (Prod 01.12.2026: 2 478 Karten, 855 MB PGN, 8–10 s Last auf der Datenbank) nur, wenn sich eine
+        // Karte oder die Teilpartien geändert haben — vorher alle 30 min bei jedem Aufruf (1.086.2).
+        // Gemerkt im Cache dieser Anwendung (im Betrieb einer je Prozess; ohne Cache — Tests — nie).
+        var stamp = memoCache is null ? null : await ProfileStampAsync(db, ct) + "|" + partials.Signature;
+        var memo = memoCache?.Get<BoardMemo>(BoardMemoKey);
+        Dictionary<string, int> board;
+        if (memo is not null && stamp is not null && memo.Stamp == stamp)
+        {
+            board = new Dictionary<string, int>(memo.Board, StringComparer.Ordinal);
+            partials.UseRefs(memo.Refs);
+        }
+        else
+        {
+            board = new Dictionary<string, int>(StringComparer.Ordinal);
+            var seen = new HashSet<ulong>();
+            await foreach (var pgn in db.LeaguePlayerProfiles.AsNoTracking().Select(p => p.Pgn).AsAsyncEnumerable().WithCancellation(ct))
+                CountBoard(pgn, seen, board, partials.Collect);
+            if (stamp is not null)
+                memoCache!.Set(BoardMemoKey, new BoardMemo(stamp, new Dictionary<string, int>(board, StringComparer.Ordinal), partials.Refs),
+                    new MemoryCacheEntryOptions { Priority = CacheItemPriority.NeverRemove });
+        }
         await partials.AddToAsync(db, board, ct);
         var club = await db.LeagueClubGames.AsNoTracking().CountAsync(g => g.ClubId == clubId, ct);
         if (club > 0) board[LeagueProfileStore.ClubSource] = club;
@@ -247,6 +318,20 @@ public sealed class LeagueGameSources(AppDbContext db, IMemoryCache? cache = nul
             ["online"] = Rows(online), ["onlineTotal"] = online.Values.Sum(),
             ["countedAt"] = DateTime.UtcNow.ToString("O"),
         };
+    }
+
+    /// <summary>Ergebnis des Durchgehens aller Karten (Zählung je Quelle ohne Teilpartien und die gemerkten vollen Partien für die
+    /// Teilpartien) zum Stand <c>Stamp</c> — für alle Vereine gleich.</summary>
+    private sealed record BoardMemo(string Stamp, IReadOnlyDictionary<string, int> Board, IReadOnlyList<LeaguePartialGames.FullRef> Refs);
+    private const string BoardMemoKey = CacheKey + ":board-memo";
+
+    /// <summary>Stand aller Karten: Zahl + jüngster <see cref="Models.LeaguePlayerProfile.UpdatedAt"/> (jedes Schreiben einer Karte
+    /// setzt ihn neu, dieselbe Regel wie der Karten-Cache in <see cref="LeagueProfileStore"/>).</summary>
+    private static async Task<string> ProfileStampAsync(AppDbContext db, CancellationToken ct)
+    {
+        var count = await db.LeaguePlayerProfiles.CountAsync(ct);
+        var max = count == 0 ? (DateTime?)null : await db.LeaguePlayerProfiles.MaxAsync(p => (DateTime?)p.UpdatedAt, ct);
+        return $"{count}|{max?.Ticks}";
     }
 
     private static JsonArray Rows(Dictionary<string, int> counts) => new(counts.Where(kv => kv.Value > 0)
@@ -319,7 +404,16 @@ public sealed class LeagueGameSources(AppDbContext db, IMemoryCache? cache = nul
             "l:" + LeagueProfileBuilder.LastName(p.White) + "|" + LeagueProfileBuilder.LastName(p.Black),
             "f:" + p.WhiteFide + "|" + p.BlackFide,
         }).ToHashSet(StringComparer.Ordinal);
-        private readonly List<LeaguePartialGames.FullRef> _refs = new();
+        private List<LeaguePartialGames.FullRef> _refs = new();
+
+        /// <summary>Was die Teilpartien beim Zählen anschauen (die Paare) — ändert es sich, gilt eine gemerkte Kartenzählung nicht mehr.</summary>
+        public string Signature { get; } = string.Join(";", partials.Select(p => $"{p.LeagueGameId}:{p.White}|{p.WhiteFide}|{p.Black}|{p.BlackFide}")
+            .Order(StringComparer.Ordinal));
+
+        public IReadOnlyList<LeaguePartialGames.FullRef> Refs => _refs.ToList();
+
+        /// <summary>Die vollen Partien aus einer gemerkten Kartenzählung übernehmen (statt <see cref="Collect"/>).</summary>
+        public void UseRefs(IEnumerable<LeaguePartialGames.FullRef> refs) => _refs = refs.ToList();
 
         public Action<IReadOnlyDictionary<string, string>>? Collect => partials.Count == 0 ? null : h =>
         {

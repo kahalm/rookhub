@@ -70,8 +70,11 @@ public sealed partial class LeagueGameMoves(AppDbContext db, Func<DateTime>? now
     /// ein Aufrufer die anonymisierte Fassung ausdrücklich will).</param>
     /// <param name="summariesOnlyForTeam">Teilen-Link: <c>hasSummary</c> nur an den Begegnungen dieser Mannschaft — der Link liest
     /// nur die Zusammenfassungen SEINER Begegnung, das Kennzeichen darf nicht weiter reichen als der Text. <c>null</c> = alle.</param>
+    /// <param name="profilesOnlyOwn">Partien aus den Spielerkarten nur für die Bretter der eigenen Begegnungen suchen
+    /// (<see cref="LineupMatch.Own"/>) — die Vereinsübersicht zeigt nur diese (1.086.2: vorher las sie die Karten aller Bretter jeder
+    /// Runde, 1. Bundesliga 478 MB PGN je Aufruf). Die übrigen Begegnungen kommen dann ohne Kartenpartie.</param>
     public async Task<Lineups?> LineupsAsync(LeagueClub club, int tnr, int round, int userId, bool canContribute, bool canManage,
-        bool revealOwn = true, CancellationToken ct = default, string? summariesOnlyForTeam = null)
+        bool revealOwn = true, CancellationToken ct = default, string? summariesOnlyForTeam = null, bool profilesOnlyOwn = false)
     {
         var matches = await db.LeagueMatches.AsNoTracking().Where(m => m.Tnr == tnr && m.Round == round)
             .OrderBy(m => m.MatchNo).ThenBy(m => m.Id).ToListAsync(ct);
@@ -85,17 +88,12 @@ public sealed partial class LeagueGameMoves(AppDbContext db, Func<DateTime>? now
         // Vereinspartie kann auf jede von ihnen zeigen).
         // Angemeldete Vereinsmitglieder (league.view + Verein) sehen in einer vorläufigen Aufstellung auch die eigene Seite
         // (0.739.0); über einen Teilen-Link (0.838.0, userId 0, nichts beschreibbar) bleibt sie anonymisiert.
-        var found = await _fixtures.ForGamesAsync(club, tnr, round, games, ct, userId, canManage, revealOwn);
-        var gameByKey = games.Where(g => found.TryGetValue(g.Id, out var p) && p.Source is not null && p.Pgn is not null)
-            .GroupBy(g => (g.MatchNo, g.Board))
-            .ToDictionary(x => x.Key, x => ToGame(found[x.OrderBy(g => g.Id).First().Id]));
-
         // Brettpaarungen je Begegnung: zuerst über die Nummer der Begegnung, sonst über die Mannschaftsnamen (eine Quelle
         // ohne Nummer im Spielplan). Eine doppelte Zeile (gleiches Brett zweimal) zählt einmal — die kleinste Id.
         var groups = games.GroupBy(g => g.MatchNo)
             .ToDictionary(x => x.Key, x => x.GroupBy(g => g.Board).Select(b => b.First()).ToList());
         var used = new HashSet<int>();
-        var result = new List<LineupMatch>();
+        var plan = new List<(int? MatchNo, string Home, string Away, double? HomePts, double? AwayPts, List<LeagueGame> Boards)>();
         foreach (var m in matches)
         {
             List<LeagueGame>? boards = null;
@@ -105,11 +103,27 @@ public sealed partial class LeagueGameMoves(AppDbContext db, Func<DateTime>? now
             boards ??= groups.Where(x => !used.Contains(x.Key))
                 .Select(x => x.Value).FirstOrDefault(x => x.Any(g => g.HomeTeam == m.Home && g.AwayTeam == m.Away));
             if (boards is not null) used.Add(boards[0].MatchNo);
-            result.Add(Match(m.MatchNo ?? boards?[0].MatchNo, m.Home, m.Away, m.HomePts, m.AwayPts, boards ?? new()));
+            plan.Add((m.MatchNo ?? boards?[0].MatchNo, m.Home, m.Away, m.HomePts, m.AwayPts, boards ?? new()));
         }
         // Brettpaarungen ohne Begegnung im Spielplan: trotzdem zeigen.
         foreach (var (no, boards) in groups.Where(x => !used.Contains(x.Key)).OrderBy(x => x.Key))
-            result.Add(Match(no, boards[0].HomeTeam, boards[0].AwayTeam, null, null, boards));
+            plan.Add((no, boards[0].HomeTeam, boards[0].AwayTeam, null, null, boards));
+
+        // Die Bretter der eigenen Begegnungen (dieselbe Regel wie LineupMatch.Own) — nur sie, wenn profilesOnlyOwn.
+        Func<LeagueGame, bool>? profilesFor = null;
+        if (profilesOnlyOwn)
+        {
+            var ownIds = plan.Where(p => club.OwnsTeam(p.Home) || club.OwnsTeam(p.Away)).SelectMany(p => p.Boards).Select(g => g.Id).ToHashSet();
+            // Doppelte Zeilen eines Bretts: die Partie hängt an der kleinsten Id, die Suche darf auch für die anderen laufen.
+            var ownKeys = games.Where(g => ownIds.Contains(g.Id)).Select(g => (g.MatchNo, g.Board)).ToHashSet();
+            profilesFor = g => ownKeys.Contains((g.MatchNo, g.Board));
+        }
+        var found = await _fixtures.ForGamesAsync(club, tnr, round, games, ct, userId, canManage, revealOwn, profilesFor);
+        var gameByKey = games.Where(g => found.TryGetValue(g.Id, out var p) && p.Source is not null && p.Pgn is not null)
+            .GroupBy(g => (g.MatchNo, g.Board))
+            .ToDictionary(x => x.Key, x => ToGame(found[x.OrderBy(g => g.Id).First().Id]));
+
+        var result = plan.Select(p => Match(p.MatchNo, p.Home, p.Away, p.HomePts, p.AwayPts, p.Boards)).ToList();
         return new Lineups(tnr, round, roundRow?.Date?.ToString("yyyy-MM-dd"), canContribute, result);
 
         LineupMatch Match(int? matchNo, string home, string away, double? hp, double? ap, List<LeagueGame> boards)

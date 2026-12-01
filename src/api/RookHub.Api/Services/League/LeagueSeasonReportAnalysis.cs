@@ -228,7 +228,11 @@ public static class LeagueSeasonReportAnalysis
 
     /// <summary>Eröffnungsbilanz; ECO + Name aus dem Meister-Explorer (<paramref name="book"/>, nur der lokale, kurzes Zeitbudget) — ohne
     /// ihn die ersten sechs Halbzüge als Name.</summary>
-    public static async Task<List<Opening>> OpeningsAsync(IReadOnlyList<GameInput> games, IMasterBookSource? book, CancellationToken ct)
+    /// <param name="budget">So lange wartet der Bericht auf Stellungen, die noch nicht gespeichert sind (Vorgabe 4 s).</param>
+    /// <param name="onPending">Bekommt die Stellungen, die in der Zeit nicht ankamen — der Bericht holt sie im Hintergrund nach
+    /// (1.086.2), damit der nächste Aufruf ihre Namen aus dem Speicher hat.</param>
+    public static async Task<List<Opening>> OpeningsAsync(IReadOnlyList<GameInput> games, IMasterBookSource? book, CancellationToken ct,
+        TimeSpan? budget = null, Action<IReadOnlyList<(string Key, string Fen)>>? onPending = null)
     {
         var lines = new List<(GameInput G, List<string> Sans, List<string> Fens, int? Cp, int? Mate)>();
         foreach (var g in games)
@@ -252,7 +256,8 @@ public static class LeagueSeasonReportAnalysis
             try
             {
                 var asked = lines.SelectMany(l => l.Fens.Select((f, i) => (Key: $"{l.G.ClubGameId}:{i}", Fen: f))).ToList();
-                var stats = await book.StatsAsync(asked, GameMasterBook.Masters, TimeSpan.FromSeconds(4), ct);
+                var stats = await book.StatsAsync(asked, GameMasterBook.Masters, budget ?? TimeSpan.FromSeconds(4), ct);
+                if (onPending is not null && asked.Where(a => !stats.ContainsKey(a.Key)).ToList() is { Count: > 0 } open) onPending(open);
                 foreach (var l in lines)
                     for (var i = l.Fens.Count - 1; i >= 0; i--)
                         if (stats.TryGetValue($"{l.G.ClubGameId}:{i}", out var s) && !string.IsNullOrEmpty(s.Opening))

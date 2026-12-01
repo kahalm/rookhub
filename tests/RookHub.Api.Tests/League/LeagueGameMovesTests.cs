@@ -535,6 +535,59 @@ public class LeagueGameMovesTests : IDisposable
         Assert.Equal(new[] { "d4", "d5", "c4", "e6" }, g.FirstMoves);
     }
 
+    // 1.086.2 (Prod 01.12.2026: Vereinsübersicht Schwaz 7–12 s, die Karten ALLER Bretter jeder Runde gelesen — 1. Bundesliga 478 MB PGN):
+    // profilesOnlyOwn sucht Kartenpartien nur an den eigenen Begegnungen; Vereinspartien und alles andere bleiben gleich.
+    [Fact]
+    public async Task Lineups_ProfilesOnlyOwn_CardGamesOnlyAtOwnMatches()
+    {
+        await SeedAsync();
+        foreach (var lg in await _db.LeagueGames.Where(g => g.Board == 1).ToListAsync())
+            (lg.HomeFide, lg.AwayFide) = lg.MatchNo == 1 ? ("9901", "9902") : ("9911", "9922");
+        static string Pgn(string w, string b) =>
+            $"[Event \"Liga\"]\n[Date \"2026.10.11\"]\n[White \"{w}\"]\n[Black \"{b}\"]\n[Result \"1-0\"]\n\n1. d4 d5 1-0\n\n";
+        _db.LeaguePlayerProfiles.AddRange(
+            new LeaguePlayerProfile { FideId = "9902", Name = "Brunner, Bert", Pgn = Pgn("Ackermann, Anna", "Brunner, Bert") },
+            new LeaguePlayerProfile { FideId = "9922", Name = "Gruber, Gerd", Pgn = Pgn("Fink, Franz", "Gruber, Gerd") });
+        await _db.SaveChangesAsync();
+
+        var all = (await Service().LineupsAsync(TestClubs.Home, Tnr, Round, HomeMember, false, false))!;
+        Assert.Equal("profile", all.Matches[0].Boards[0].Game?.Source);
+        Assert.Equal("profile", all.Matches[1].Boards[0].Game?.Source);
+
+        var own = (await Service().LineupsAsync(TestClubs.Home, Tnr, Round, HomeMember, false, false, profilesOnlyOwn: true))!;
+        Assert.True(own.Matches[0].Own);
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(all.Matches[0]),
+            System.Text.Json.JsonSerializer.Serialize(own.Matches[0]));                // eigene Begegnung: unverändert
+        Assert.False(own.Matches[1].Own);
+        Assert.Null(own.Matches[1].Boards[0].Game);                                 // fremde: ohne Kartenpartie
+    }
+
+    // 1.086.2: Die Vereinsübersicht stellt Runden, die sicher leer sind, gar nicht erst auf (Schwaz: 38 gerechnet, 7 gezeigt) — eine
+    // Runde ohne Spieler und Ergebnis, aber mit zugeordneter Vereinspartie (vorläufiges Brett) bleibt drin.
+    [Fact]
+    public async Task Overview_SkipsEmptyRounds_KeepsRoundWithAssignedClubGame()
+    {
+        await SeedAsync();
+        _db.LeagueTournaments.Add(new LeagueTournament { Tnr = Tnr, Season = "2026/27", Level = 3, League = "Landesliga", Stage = "Liga" });
+        _db.LeagueViews.Add(new LeagueView { Tnr = Tnr, Json = "{}", GeneratedAt = Now });
+        var empty = new LeagueGame { Tnr = Tnr, Round = 3, MatchNo = 1, Board = 1, HomeTeam = "Bergheim", AwayTeam = "Testdorf", HomeColor = "w",
+            Result = "" };
+        _db.LeagueGames.Add(empty);
+        await _db.SaveChangesAsync();
+        var league = new LeagueService(_db, LeagueModel.FromEmbedded(), NullLogger<LeagueService>.Instance);
+        async Task<List<int>> Rounds() => (await new LeagueClubOverview(_db, league, Service(), new ClubGameMarks(_db))
+            .BuildAsync(TestClubs.Home, HomeMember)).Leagues.Single().Rounds.Select(r => r.Number).ToList();
+
+        Assert.Equal(new[] { Round }, await Rounds());
+
+        var c = new LeagueClubGame { ClubId = TestClubs.HomeId, Year = 2026, White = "Ober, Olga", Black = "Testdorf", WhiteFide = "222",
+            BlackRealFide = "111", BlackRealName = "Hess, Max", Anonymized = true, Result = "1-0", Plies = 2, Pgn = GamePgn, MovesHash = "h9" };
+        LeagueGameLinks.Set(c, empty);
+        _db.LeagueClubGames.Add(c);
+        await _db.SaveChangesAsync();
+        Assert.Equal(new[] { Round, 3 }, await Rounds());
+    }
+
     [Fact]
     public async Task ForGames_GuessedClubGame_GoesToOneBoardOnly()
     {
