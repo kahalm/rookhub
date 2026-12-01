@@ -6,6 +6,9 @@
 
 const CLK = /\[%clk\s+(\d+):(\d{1,2}):(\d{1,2})(?:\.\d+)?\]/;
 const CLK_ALL = /\[%clk\s+\d+:\d{1,2}:\d{1,2}(?:\.\d+)?\]/g;
+/** Zeit für den Zug (`[%emt]`, ChessBase/Lichess; RookHub schreibt sie seit 1.082.0 beim Export) — gehört wie die Uhr
+ *  nicht in den Kommentartext und wird nach einer Änderung neu gerechnet, also beim Bearbeiten weggelassen. */
+const EMT_ALL = /\[%emt\s+[^\]]*\]/g;
 
 /** Mehr als 6 Stunden ist kein Uhrenstand (wie `ScoresheetClock.MaxSeconds`). */
 export const MAX_CLOCK_SECONDS = 6 * 3600;
@@ -16,10 +19,10 @@ export function clockOf(comment: string | null | undefined): number | null {
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
 }
 
-/** Der Kommentar ohne `[%clk]`; `null`, wenn nichts übrig bleibt. */
+/** Der Kommentar ohne `[%clk]` und `[%emt]`; `null`, wenn nichts übrig bleibt. */
 export function stripClock(comment: string | null | undefined): string | null {
   if (!comment) return null;
-  const rest = comment.replace(CLK_ALL, ' ').replace(/\s+/g, ' ').trim();
+  const rest = comment.replace(CLK_ALL, ' ').replace(EMT_ALL, ' ').replace(/\s+/g, ' ').trim();
   return rest || null;
 }
 

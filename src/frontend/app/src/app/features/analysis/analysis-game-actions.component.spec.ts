@@ -112,7 +112,7 @@ describe('AnalysisGameActionsComponent', () => {
     expect(snackbar.show.calls.mostRecent().args[0]).toContain('saved');
   });
 
-  it('Speichern und Herunterladen nehmen die Uhren der geladenen Partie mit (1.080.0)', async () => {
+  it('Speichern und Herunterladen nehmen die Uhren der geladenen Partie mit (1.080.0), dazu die Zeit je Zug (1.082.0)', async () => {
     const pgn = '1. e4 {[%clk 1:31:00]} e5 {[%clk 1:24:00]} 2. Nf3 {[%clk 1:30:30]} *';
     const parsed = parsePgnTree(pgn)!;
     const { fixture } = setup({ root: parsed.root });
@@ -121,7 +121,24 @@ describe('AnalysisGameActionsComponent', () => {
     opened.next({ details: DETAILS, clubId: null });
     opened.complete();
     await run;
-    expect(games.importPgn.calls.mostRecent().args[0]).toContain('1. e4 {[%clk 1:31:00]} e5 {[%clk 1:24:00]} 2. Nf3 {[%clk 1:30:30]} 1-0');
+    expect(games.importPgn.calls.mostRecent().args[0])
+      .toContain('1. e4 {[%clk 1:31:00] [%emt 0:00:00]} e5 {[%clk 1:24:00] [%emt 0:06:30]} 2. Nf3 {[%clk 1:30:30] [%emt 0:01:00]} 1-0');
+  });
+
+  it('[%emt] nur entlang der Partie: eigene Züge danach bekommen keine Zeit (1.082.0)', async () => {
+    const pgn = '1. e4 {[%clk 1:31:00]} e5 {[%clk 1:24:00]} *';
+    const parsed = parsePgnTree(pgn)!;
+    const ct = gameClockTimes(pgn, parsed.root, mainline(parsed.root));
+    playSan(mainline(parsed.root)[1], 'Nf3');
+    const { fixture } = setup({ root: parsed.root });
+    fixture.componentRef.setInput('clockTimes', ct);
+    const run = fixture.componentInstance.run('save');
+    opened.next({ details: DETAILS, clubId: null });
+    opened.complete();
+    await run;
+    const out: string = games.importPgn.calls.mostRecent().args[0];
+    expect(out).toContain('e5 {[%clk 1:24:00] [%emt ');
+    expect(out).toMatch(/2\. Nf3 (?:1-0|\*)/);
   });
 
   it('Duplikat wird als solches gemeldet', async () => {

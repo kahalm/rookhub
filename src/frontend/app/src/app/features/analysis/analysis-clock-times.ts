@@ -58,3 +58,16 @@ export function mainlineClocks(root: AnalysisNode | null | undefined, ct: GameCl
   }
   return out;
 }
+
+/**
+ * Zeit je Zug für den PGN-Export (`[%emt]`, 1.082.0): Index = Halbzug der HAUPTLINIE des Baums, Werte der geladenen
+ * Partie ({@link GameClockTimes.times}, dieselben wie im Zugbaum) — nur solange die Hauptlinie der Partie folgt, danach
+ * `null`. `null` statt Liste, wenn es keine gibt.
+ */
+export function mainlineMoveTimes(root: AnalysisNode | null | undefined, ct: GameClockTimes | null | undefined): (MoveTime | null)[] | null {
+  if (!root || !ct || root.fen !== ct.fen) return null;
+  const out: (MoveTime | null)[] = [];
+  let node = root.children[0];
+  for (let i = 0; i < ct.ucis.length && node?.uci === ct.ucis[i]; i++, node = node.children[0]) out.push(ct.times[i] ?? null);
+  return out.some(t => t) ? out : null;
+}

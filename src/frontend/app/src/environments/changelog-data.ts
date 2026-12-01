@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.082.0", date: "2026-12-01", changes: [
+    { en: "PGN export with the time per move: “Download PGN” and “Copy PGN” (game page and games list) and the analysis board (download, save, club database) now write the time spent on each move as [%emt h:mm:ss] next to the clock [%clk], e.g. {[%clk 1:24:00] [%emt 0:03:30]} — ChessBase and Lichess show it as the time per move. The values are the same as in the move list: exact for online clocks, smoothed for clocks noted in minutes on a scoresheet. The stored game stays unchanged; an [%emt] already in the game is kept. Games imported with [%emt] show no markup in their comments.",
+      de: "PGN-Export mit der Zeit je Zug: „PGN herunterladen“ und „PGN kopieren“ (Partieseite und Partienliste) und das Analysebrett (Herunterladen, Speichern, Vereinsdatenbank) schreiben jetzt die für jeden Zug verbrauchte Zeit als [%emt h:mm:ss] neben die Uhr [%clk], z. B. {[%clk 1:24:00] [%emt 0:03:30]} — ChessBase und Lichess zeigen sie als Zeit pro Zug. Die Werte sind dieselben wie in der Zugliste: genau bei Online-Uhren, geglättet bei auf dem Formular in Minuten notierten Uhren. Die gespeicherte Partie bleibt unverändert; ein schon vorhandenes [%emt] bleibt. Partien, die mit [%emt] eingelesen werden, zeigen die Auszeichnung nicht im Kommentar." },
+  ] },
   { version: "1.081.1", date: "2026-12-01", changes: [
     { en: "Saved games: the list is now sorted by the date shown in the “Date” column (the day the game was played, or the import date if unknown), newest first — in every tab and also in search results. Previously it was sorted by import date, so an old game imported today appeared at the top.",
       de: "Gespeicherte Partien: Die Liste ist jetzt nach dem Datum der Spalte „Datum“ sortiert (Spieltag, ohne bekannten Spieltag das Einlesedatum), neueste zuerst — in allen Laschen und auch bei der Suche. Bisher galt das Einlesedatum, eine heute importierte alte Partie stand also ganz oben." },

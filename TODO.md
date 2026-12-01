@@ -6,6 +6,15 @@ _Legende: `[ ]` offen · `[~]` Hauptteil erledigt, Rest bewusst geparkt (Begrün
 `[x]` erledigt, bleibt als Beleg stehen. Erledigte Einzelfunde ohne weiteren Wert stehen unten
 im Archiv. Zuletzt gesichtet: **2026-08-26**._
 
+## [~] Zeit je Zug `[%emt]` im PGN-Export — Frontend-Wege in 1.082.0, Server-Exporte offen (2026-12-01)
+
+Partieseite/Partienliste („PGN herunterladen/kopieren“) und Analysebrett (Herunterladen/Speichern/Verein) schreiben
+`[%emt h:mm:ss]` hinter `[%clk]` über `shared/pgn-viewer/pgn-emt.util.ts` (`withMoveTimes`, Werte aus `move-time.util.ts`).
+Offen: die SERVER-Exporte geben das gespeicherte PGN ohne `[%emt]` aus — Vereins-Datenbank „vereinspartien.pgn“
+(`LeagueClubController` → `ExportAsync`), Spieler-Export in `LeagueController` (Zeile ~265), Live-Bretter-PGN
+(`LiveBoardsController`). Dafür bräuchte es eine C#-Fassung von `moveTimes` (Minuten-Glättung mit isotoner Regression,
+Periodenbonus-Platzierung) mit Gegentests gleicher Werte — bewusst nicht im ersten Schritt.
+
 ## [~] Gemeinsam analysieren — Phase 1 gebaut in 1.079.0, Phase 2 offen (2026-12-01)
 
 Phase 1 (`docs/api/analyseraeume.md`): Räume über Link, Gäste mit Namen, Operationen + SSE mit Nachschub, Modi Frei/Folgen/

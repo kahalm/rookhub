@@ -60,6 +60,21 @@ describe('GameActionsService', () => {
     expect(blob!.size).toBe('1. e4\n'.length);
   });
 
+  it('Kopieren und Herunterladen schreiben die Zeit je Zug als [%emt] neben die Uhr (1.082.0)', async () => {
+    const pgn = '[TimeControl "180+2"]\n\n1. e4 {[%clk 0:03:00]} e5 {[%clk 0:02:58]} *';
+    const want = '1. e4 {[%clk 0:03:00] [%emt 0:00:00]} e5 {[%clk 0:02:58] [%emt 0:00:04]} *';
+    const written: string[] = [];
+    spyOn(navigator.clipboard, 'writeText').and.callFake((t: string) => { written.push(t); return Promise.resolve(); });
+    let blob: Blob | null = null;
+    spyOn(HTMLAnchorElement.prototype, 'click');
+    spyOn(URL, 'createObjectURL').and.callFake((b: Blob | MediaSource) => { blob = b as Blob; return 'blob:x'; });
+    actions.copyPgn(pgn);
+    actions.downloadPgn({ pgn, white: 'a', black: 'b' });
+    await Promise.resolve();
+    expect(written[0]).toContain(want);
+    expect(await blob!.text()).toContain(want);
+  });
+
   it('loescht erst nach der Rueckfrage und meldet den Erfolg', () => {
     const done: boolean[] = [];
     confirmAnswer = false;

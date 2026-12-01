@@ -14,7 +14,8 @@ import { GamesService } from '../games/games.service';
 import { AnalysisGameDialogComponent, ClubChoice, GameActionKind, GameDialogData, GameDialogResult } from './analysis-game-dialog.component';
 import { detailsFromHeaders, GameDetails, gameFileName, isStandardStart, treeToPgn } from './analysis-game-pgn';
 import { AnalysisNode } from './analysis-tree';
-import { GameClockTimes, mainlineClocks } from './analysis-clock-times';
+import { GameClockTimes, mainlineClocks, mainlineMoveTimes } from './analysis-clock-times';
+import { withMoveTimes } from '../../shared/pgn-viewer/pgn-emt.util';
 
 /** Die Vereine des Kontos, `GET /api/league/me`. */
 interface LeagueMe { clubs: ClubChoice[]; current: number | null; }
@@ -111,7 +112,10 @@ export class AnalysisGameActionsComponent {
   }
 
   private pgn(details: GameDetails, mainlineOnly: boolean): string {
-    return treeToPgn(this.root(), details, { mainlineOnly, clocks: mainlineClocks(this.root(), this.clockTimes()) });
+    // Uhren als [%clk] (1.080.0), dazu die Zeit je Zug als [%emt] (1.082.0) — dieselben Werte wie im Zugbaum
+    const pgn = treeToPgn(this.root(), details, { mainlineOnly, clocks: mainlineClocks(this.root(), this.clockTimes()) });
+    const times = mainlineMoveTimes(this.root(), this.clockTimes());
+    return times ? withMoveTimes(pgn, times) : pgn;
   }
 
   private download(details: GameDetails): void {
