@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.075.2", date: "2026-12-01", changes: [
+    { en: "Opponent preparation: a line taken over via a transposition (it starts at the shared position) no longer copies the source’s result and move count. A model game from a Chessable course now carries its real result (e.g. 0-1) and its half-move count; the shorter section ends with “*”, so its header now says [Result “*”] and has no [PlyCount].",
+      de: "Gegnervorbereitung: eine über Zugumstellung übernommene Linie (sie beginnt an der gemeinsamen Stellung) übernimmt Ergebnis und Zugzahl der Quelle nicht mehr. Eine Musterpartie aus einem Chessable-Kurs trägt jetzt ihr echtes Ergebnis (z. B. 0-1) und ihre Halbzugzahl; der kürzere Abschnitt endet mit „*“, sein Kopf sagt jetzt [Result „*“] und hat kein [PlyCount]." },
+  ] },
   { version: "1.075.1", date: "2026-12-01", changes: [
     { en: "Book solver on the phone (Woodpecker, courses, weekly post, daily puzzle, book puzzles; single column below 900 px): the comment of the task or the current move now stands directly under the board (below the “to move” line), before the card with title, chapter, book and Woodpecker progress. Before, that card stood between the board and the comment. From 900 px nothing changes.",
       de: "Buch-Löser am Handy (Woodpecker, Kurse, Wochenpost, Tagespuzzle, Buch-Puzzles; einspaltig unter 900 px): der Kommentar zur Aufgabe bzw. zum aktuellen Zug steht jetzt direkt unter dem Brett (unter der „am Zug“-Zeile), vor der Karte mit Titel, Kapitel, Buch und Woodpecker-Fortschritt. Bisher stand diese Karte zwischen Brett und Kommentar. Ab 900 px bleibt alles wie bisher." },

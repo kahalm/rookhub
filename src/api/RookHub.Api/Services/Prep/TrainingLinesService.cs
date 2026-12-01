@@ -345,7 +345,9 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
 
     /// <summary>Eine über Zugumstellung erreichte Linie als eigener Abschnitt (2026-11-26): die Kopfzeilen der Quelle (ohne
     /// <c>FEN</c>/<c>SetUp</c>/<c>ChessableOid</c> — es ist nicht mehr die Chessable-Linie), dazu die gemeinsame Stellung als
-    /// <c>[FEN]</c> und die Züge ab dort; Kommentare der Quelle fallen weg.</summary>
+    /// <c>[FEN]</c> und die Züge ab dort; Kommentare der Quelle fallen weg. Auch <c>PlyCount</c> und <c>Result</c> der Quelle
+    /// fallen weg (2026-12-01): eine Musterpartie trägt seit piratechess 377c590 <c>[Result "0-1"]</c> und ihre Halbzugzahl, der
+    /// Abschnitt ist aber kürzer und endet mit „*" — er bekommt <c>[Result "*"]</c> passend zum Zugtext.</summary>
     internal static string TransposedSection(Section section, OpponentTrainingLines.Line line)
     {
         var sb = new System.Text.StringBuilder();
@@ -355,7 +357,8 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
             if (row.Length == 0) { if (sb.Length > 0) break; continue; }
             if (!row.StartsWith('[')) break;                                   // Kopf zu Ende, ab hier Zugtext
             var name = row[1..].Split(' ', 2)[0];
-            if (name is not ("FEN" or "SetUp" or "ChessableOid")) sb.Append(row).Append('\n');   // Werte schon maskiert: wie sie sind
+            if (name is "Result") { sb.Append(PgnWriter.Tag("Result", "*")); continue; }    // an seinem Platz, passend zum „*" unten
+            if (name is not ("FEN" or "SetUp" or "ChessableOid" or "PlyCount")) sb.Append(row).Append('\n');   // Werte schon maskiert: wie sie sind
         }
         if (line.StartFen is { } fen) sb.Append(PgnWriter.Tag("SetUp", "1")).Append(PgnWriter.Tag("FEN", fen));
         return sb.Append('\n').Append(PgnWriter.MoveText(line.Sans, line.StartFen)).ToString();

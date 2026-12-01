@@ -185,6 +185,28 @@ public class OpponentTranspositionsTests
     }
 
     [Fact]
+    public void TransposedSection_ModelGame_DropsSourcePlyCountAndResult()
+    {
+        // Musterpartie aus piratechess (seit 377c590): echtes Ergebnis und Halbzugzahl im Kopf. Der Abschnitt ab der gemeinsamen
+        // Stellung ist kürzer und endet mit „*" — ein übernommenes [PlyCount "8"]/[Result "0-1"] wäre falsch.
+        const string pgn = "[Event \"x\"]\n[White \"?\"]\n[Black \"Kapitel 1\"]\n[Result \"0-1\"]\n[PlyCount \"8\"]\n[ChessableOid \"101\"]\n\n"
+            + "1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 0-1\n";
+        var section = TrainingLinesService.RawSections(pgn).Single();
+        var fen = FenAfter("c4", "e6", "Nc3");
+        var line = new OpponentTrainingLines.Line("k", "e", fen, "Kapitel 1", ["d5", "d4", "Nf6", "Bg5", "Be7"], 1, 1, 2025, false, 1,
+            TransposedFrom: 3);
+
+        var text = TrainingLinesService.TransposedSection(section, line);
+
+        Assert.DoesNotContain("PlyCount", text);
+        Assert.DoesNotContain("0-1", text);
+        Assert.Contains("[Result \"*\"]", text);
+        Assert.Contains("[Black \"Kapitel 1\"]", text);
+        Assert.EndsWith("Be7 *", text);
+        Assert.Single(TrainingLinesService.Sections(text));
+    }
+
+    [Fact]
     public async Task CreateRepertoire_AllLinesContradictHisFirstMove_ClearMessage()
     {
         using var ctx = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
