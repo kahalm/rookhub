@@ -3,6 +3,7 @@ import {
   OnDestroy, AfterViewInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, inject, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Chessground } from 'chessground';
+import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bounds';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
@@ -229,6 +230,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
 
   private ground?: Api;
   private resizeObserver?: ResizeObserver;
+  /** Brettmaße vor jedem Klick frisch messen (verschobenes Brett, 2026-12-01) — Abmeldung. */
+  private offFreshBounds?: () => void;
   private hideObserver?: ResizeObserver;
   private premoveTimer?: ReturnType<typeof setTimeout>;
   private destroyed = false;
@@ -299,6 +302,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   ngAfterViewInit(): void {
     this.ensureChessgroundCss();
     this.initBoard();
+    this.offFreshBounds = refreshBoundsOnPointerDown(this.boardEl.nativeElement, () => this.ground);
     // Eigene Capture-Listener für den Visualisierungs-Modus: erfassen jede Geste als
     // Brett-Koordinate (unabhängig davon, welche Figur auf dem eingefrorenen Brett steht).
     // pointerdown merkt sich das Startfeld, pointerup entscheidet Tap vs. Ziehen.
@@ -1151,6 +1155,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     this.boardEl?.nativeElement?.removeEventListener('pointerdown', this.onChainPointerDown, true);
     this.resizeObserver?.disconnect();
     this.hideObserver?.disconnect();
+    this.offFreshBounds?.();
     this.ground?.destroy();
   }
 }

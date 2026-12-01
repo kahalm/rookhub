@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.077.1", date: "2026-12-01", changes: [
+    { en: "Boards: a click or tap now always hits the square under your finger. If something appeared above the board after it was drawn (a notice bar at the top, the game heading), the board measured its old position and you had to click about one square above a piece to pick it up – most visible on the analysis board without engine. Scrolling used to fix it; now every click measures afresh.",
+      de: "Bretter: Ein Klick oder Tipp trifft jetzt immer das Feld darunter. Erschien über dem Brett nachträglich etwas (ein Hinweisbalken oben, die Partie-Überschrift), rechnete das Brett mit seiner alten Lage, und man musste etwa ein Feld über der Figur klicken, um sie zu nehmen – am deutlichsten im Analysebrett ohne Engine. Bisher half nur Scrollen; jetzt misst jeder Klick neu." },
+  ] },
   { version: "1.077.0", date: "2026-12-01", changes: [
     { en: "Game page: when you switch on the live engine, its bar (engine name, depth, lines) now appears on the right next to the board, above the game review – before it was below the board and out of view on a PC. On a phone it stays directly below the board; on very wide screens it spans both side columns.",
       de: "Partieseite: Wer die Live-Engine einschaltet, sieht ihre Leiste (Engine, Tiefe, Linien) jetzt rechts neben dem Brett über der Auswertung – bisher stand sie unter dem Brett und am PC außer Sicht. Am Handy bleibt sie direkt unter dem Brett, auf sehr breiten Bildschirmen reicht sie über beide Seitenspalten." },

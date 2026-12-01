@@ -10,6 +10,7 @@ import {
   BoardFullscreenButtonComponent,
 } from '../../shared/fullscreen/board-fullscreen-button.component';
 import { boardAnimation, flashEinkRefresh, isBoardSwitch } from '../../core/eink';
+import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bounds';
 
 /**
  * Interaktives Analyse-Brett (chessground): beide Seiten spielbar (movable.color = turnColor),
@@ -72,6 +73,8 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('board', { static: true }) boardEl!: ElementRef<HTMLDivElement>;
   private ground?: Api;
   private resizeObserver?: ResizeObserver;
+  /** Brettmaße vor jedem Klick frisch messen (verschobenes Brett, 2026-12-01) — Abmeldung. */
+  private offFreshBounds?: () => void;
   /**
    * a1-rk-svg-nan-pfeile: chessground rechnet Pfeil-Koordinaten aus den (gemerkten) Brettmaßen — bei 0 × 0 (noch nicht
    * gelayoutet oder verborgen) ergibt das NaN, und der Browser meldet „<line> attribute x1: Expected length, NaN“.
@@ -107,6 +110,7 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
         }
       },
     });
+    this.offFreshBounds = refreshBoundsOnPointerDown(this.boardEl.nativeElement, () => this.ground);
     this.applyShapes();
     requestAnimationFrame(() => this.ground?.redrawAll());
 
@@ -217,6 +221,7 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
   ngOnDestroy(): void {
     if (this.resizeRaf !== undefined) cancelAnimationFrame(this.resizeRaf);
     this.resizeObserver?.disconnect();
+    this.offFreshBounds?.();
     this.ground?.destroy();
   }
 }

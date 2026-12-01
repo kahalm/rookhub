@@ -109,4 +109,43 @@ describe('AnalysisBoardComponent', () => {
       fixture.nativeElement.remove();
     }
   }));
+
+  // Analyse ohne Engine (2026-12-01): Inhalt über dem Brett erschien nachträglich (Banner, Kopfzeile), das Brett rutschte
+  // nach unten, chessground rechnete mit der gemerkten alten Lage — man musste ein Feld über der Figur klicken.
+  it('ein Klick nach einer Verschiebung des Bretts wählt die angeklickte Figur', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AnalysisBoardComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const page = document.createElement('div');
+    page.style.cssText = 'position:absolute;left:0;top:0;width:400px';
+    const above = document.createElement('div');
+    const fixture = TestBed.createComponent(AnalysisBoardComponent);
+    fixture.nativeElement.style.cssText = 'display:block;width:400px';
+    page.append(above, fixture.nativeElement);
+    document.body.appendChild(page);
+    try {
+      fixture.componentRef.setInput('fen', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+      fixture.componentRef.setInput('dests', new Map([['e2', ['e3', 'e4']]]));
+      fixture.detectChanges();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const ground = (fixture.componentInstance as unknown as { ground: { state: { selected?: string; trustAllEvents?: boolean; dom: { bounds(): DOMRect } } } }).ground;
+      ground.state.trustAllEvents = true;    // synthetische Klicks annehmen (sonst nur isTrusted)
+      ground.state.dom.bounds();             // gemerkt
+      above.style.height = '80px';           // Banner erscheint — Brettgröße unverändert
+      const board = fixture.nativeElement.querySelector('cg-board') as HTMLElement;
+      const r = board.getBoundingClientRect();
+      const x = r.left + 4.5 * r.width / 8, y = r.top + 6.5 * r.height / 8;   // Mitte von e2
+      const opts: MouseEventInit = { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: 1 };
+      board.dispatchEvent(new MouseEvent('mousedown', opts));
+      document.dispatchEvent(new MouseEvent('mouseup', { ...opts, buttons: 0 }));
+      expect(ground.state.selected).toBe('e2');
+    } finally {
+      fixture.destroy();
+      page.remove();
+    }
+  });
 });

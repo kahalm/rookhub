@@ -3,6 +3,7 @@ import {
   Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output,
   AfterViewInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
 import { Chessground } from 'chessground';
+import { refreshBoundsOnPointerDown } from '../chess/chessground-bounds';
 import { Api } from 'chessground/api';
 import { Config } from 'chessground/config';
 import { Key } from 'chessground/types';
@@ -130,6 +131,8 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   private ground?: Api;
   private resizeObserver?: ResizeObserver;
+  /** Brettmaße vor jedem Klick frisch messen (verschobenes Brett, 2026-12-01) — Abmeldung. */
+  private offFreshBounds?: () => void;
   private initAttempts = 0;
   private rafId?: number;
   /** Nachmess-Anlaeufe waehrend einer Dialog-Einblendung (siehe fitToHost). */
@@ -198,6 +201,8 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
       // Pfeile/Kreise per Rechtsklick-Ziehen (wie im Analyse-/Puzzle-Brett).
       drawable: { enabled: true, visible: true },
     });
+    this.offFreshBounds?.();
+    this.offFreshBounds = refreshBoundsOnPointerDown(el, () => this.ground);
     this.applyArrows();
 
     // Nachmessen erst im nächsten Frame: fitToHost setzt die Brettgröße, und synchron im Observer ändert das die
@@ -411,6 +416,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.settleTimers = [];
     if (this.badgeTimer !== null) clearTimeout(this.badgeTimer);
     this.resizeObserver?.disconnect();
+    this.offFreshBounds?.();
     this.ground?.destroy();
   }
 }

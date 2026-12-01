@@ -7,6 +7,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Chessground } from 'chessground';
+import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bounds';
 import { Api } from 'chessground/api';
 import { Color, Key, Role, Piece } from 'chessground/types';
 import { Chess } from 'chess.js';
@@ -181,6 +182,8 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('board', { static: true }) boardEl!: ElementRef<HTMLDivElement>;
   private readonly translate = inject(TranslateService);
   private ground?: Api;
+  /** Brettmaße vor jedem Tipp frisch messen (verschobenes Brett, 2026-12-01) — Abmeldung. */
+  private offFreshBounds?: () => void;
 
   readonly roles = ROLES;
   brush: Brush = null;
@@ -219,6 +222,7 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
         select: (key: Key) => this.stamp(key),
       },
     });
+    this.offFreshBounds = refreshBoundsOnPointerDown(this.boardEl.nativeElement, () => this.ground);
     requestAnimationFrame(() => this.ground?.redrawAll());
   }
 
@@ -229,6 +233,7 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.offFreshBounds?.();
     this.ground?.destroy();
   }
 
