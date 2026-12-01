@@ -48,6 +48,12 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
              [style.left.%]="vizSelectOverlayLeft"
              [style.top.%]="vizSelectOverlayTop"></div>
       }
+      @if (currentPieceMark) {
+        <!-- Aktuelle Figur (Ein-Klick, 1.076.0): dezenter Rahmen um die zuletzt gezogene eigene Figur — ein Tipp auf ein
+             Feld, das sie erreicht, zieht sie dorthin, ohne sie vorher anzutippen. -->
+        <div class="current-piece-overlay"
+             [style.left.%]="squareLeftPct(currentPieceMark)" [style.top.%]="squareTopPct(currentPieceMark)"></div>
+      }
       @if (vizPremove) {
         <!-- Vorgemerkter Zug im Trainingsmodus (1.059.0): beide Felder getönt wie chessgrounds Premove; wird gespielt,
              sobald der Löser wieder am Zug ist. Antippen/Rechtsklick/Escape hebt ihn auf. -->
@@ -149,6 +155,15 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
       pointer-events: none;
       z-index: 49;
     }
+    .current-piece-overlay {
+      position: absolute;
+      width: 12.5%; height: 12.5%;
+      box-sizing: border-box;
+      border: max(0.35vmin, 2px) solid var(--rh-info);
+      opacity: 0.7;
+      pointer-events: none;
+      z-index: 48;
+    }
     .kbd-status { flex-basis: 100%; }
     /* Im Vollbild liegt das Feld unten links über dem schwarzen Balken (sonst schwarz auf schwarz neben dem Brett). */
     .board-fs-host:fullscreen .kbd-move:focus-within {
@@ -226,6 +241,15 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   private chainHeld?: Key;
   /** Letztes Antippen ohne Viz-Modus: Feld + damals gewählte Figur (erkennt Klick-Züge gegenüber Ziehen). */
   private chainClick?: { key: Key; selected?: Key };
+  /**
+   * Ein-Klick (Nutzerwunsch 01.12.2026: „wenn die aktuell gefahrene Figur dahin weiterfahren kann, soll sie das“): die
+   * zuletzt gezogene eigene Figur (jeder Zugweg, eine Umwandlung zählt als die neue Figur). Ist der Löser wieder am Zug
+   * und tippt ein Feld an, das sie legal erreicht, zieht sie dorthin, ohne vorher angetippt zu werden. Eine angetippte
+   * eigene Figur hat Vorrang (normale Auswahl), eine geschlagene Figur ist keine aktuelle mehr. Nur mit `premoveChain`.
+   */
+  private currentPiece?: Key;
+  /** Feld der aktuellen Figur, solange der Löser am Zug ist (dezenter Rahmen im Template), sonst null. */
+  currentPieceMark: Key | null = null;
   private vizFrom?: Key;
   /**
    * Vorgemerkter Zug im Trainingsmodus (Viz-Brett, Nutzerwunsch 30.11.2026 „Premove im Endless-Trainingsmodus“):
@@ -259,6 +283,12 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * dann nie (Angular 22: die nicht markierte OnPush-Elternansicht wird übersprungen).
    */
   private readonly cdr = inject(ChangeDetectorRef);
+  /** Ein-Klick: jeder gemeldete Zug macht sein Zielfeld zur aktuellen Figur (alle Zugwege laufen über moveMade). */
+  private readonly currentPieceSub = this.moveMade.subscribe(m => {
+    if (!this.premoveChain) return;
+    this.currentPiece = m.dest;
+    this.currentPieceMark = null;
+  });
 
   // Zug-Eingabe per Tastatur (F2-004)
   private static nextKbdId = 0;
@@ -287,6 +317,16 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   private onChainPointerDown = (ev: PointerEvent): void => {
     if (this.visualization || !this.ground || ev.button > 0) return;
     const key = this.keyFromPointer(ev);
+    const cur = key ? this.oneClickOrigin(key) : undefined;
+    if (cur && key) {
+      // Ein-Klick: die aktuelle Figur VOR chessground auswählen — chessground macht aus diesem Tipp dann ihren Zug
+      // (gewählte Figur + erreichbares Feld), Umwandlung und Klick-Kette laufen wie nach „Figur, dann Ziel“.
+      this.ground.selectSquare(cur);
+      this.chainClick = { key, selected: cur };
+      this.chainPending = undefined;
+      this.chainHeld = undefined;
+      return;
+    }
     this.chainClick = key ? { key, selected: this.ground.state.selected } : undefined;
     this.chainPending = undefined;
     const held = this.chainHeld;
@@ -301,6 +341,44 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       this.chainClick = { key };
     }
   };
+
+  /** Ist der Löser gerade selbst am Zug (keine Vorzug-Phase, nicht Nur-Anschauen)? */
+  private get solverToMove(): boolean {
+    if (this.viewOnly || this.premovable) return false;
+    return this.visualization > 0 || this.turnColor === this.mover;
+  }
+
+  /** Ein-Klick ohne Viz-Modus: zieht ein Tipp auf `key` die aktuelle Figur? Dann ihr Feld, sonst undefined. */
+  private oneClickOrigin(key: Key): Key | undefined {
+    const cur = this.currentPiece;
+    const g = this.ground;
+    if (!cur || !g || !this.premoveChain || !this.solverToMove || key === cur) return undefined;
+    if (g.state.selected && g.state.selected !== cur) return undefined;      // bewusst andere Figur gewählt
+    if (g.state.pieces.get(key)?.color === this.mover) return undefined;   // eigene Figur: normale Auswahl
+    return this.dests.get(cur)?.includes(key) ? cur : undefined;
+  }
+
+  /**
+   * Ein-Klick: nach jeder neuen Stellung prüfen, ob die aktuelle Figur noch steht (geschlagen, Stellung gewechselt,
+   * Lösen vorbei → weg) und ob ihr Rahmen gezeigt wird (nur, wenn der Löser am Zug ist).
+   */
+  private settleCurrentPiece(changes: SimpleChanges): void {
+    const key = this.currentPiece;
+    const viz = this.visualization > 0;
+    const fenChange = changes[viz ? 'actualFen' : 'fen'];
+    const switched = !!fenChange && !fenChange.firstChange
+      && isBoardSwitch(fenChange.previousValue, (viz ? this.actualFen : this.fen) ?? '');
+    const own = !!key && (viz ? this.actualPieceColor(key) === this.mover
+                              : this.ground?.state.pieces.get(key)?.color === this.mover);
+    if (!key || !this.premoveChain || this.viewOnly || !own || switched || 'orientation' in changes) {
+      this.currentPiece = undefined;
+    }
+    const mark = this.currentPiece && this.solverToMove ? this.currentPiece : null;
+    if (mark !== this.currentPieceMark) {
+      this.currentPieceMark = mark;
+      this.cdr.markForCheck();
+    }
+  }
 
   /** Nimmt das Brett gerade Vorzüge zum Weiterziehen an? */
   private get chainOpen(): boolean {
@@ -443,6 +521,14 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
         && this.actualPieceColor(key) !== this.mover && !this.vizChainReaches(held, key)) {
       this.vizFrom = key;
       this.markVizSelection(key);
+      return;
+    }
+    // Ein-Klick im Trainingsmodus: nichts gewählt, am Zug, Feld ohne eigene Figur, die aktuelle Figur zieht legal hin.
+    const cur = this.currentPiece;
+    if (!this.vizFrom && cur && this.premoveChain && this.solverToMove && key !== cur
+        && this.actualPieceColor(key) !== this.mover
+        && this.isVizLegalMove(cur, key, this.detectVizPromotion(cur, key))) {
+      this.commitVizMove(cur, key, key, true);
       return;
     }
     if (!this.vizFrom || (held && key === held && this.vizFrom === held)) {
@@ -955,6 +1041,9 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     this.applyAutoSelect();
     // Weiterziehen: nur eine neue Stellung bzw. Interaktion entscheidet über den Griff (nicht bloße Markierungen).
     if (PuzzleBoardComponent.PositionInputs.some(k => k in changes)) this.settlePremoveChain();
+    if (PuzzleBoardComponent.PositionInputs.some(k => k in changes) || 'actualFen' in changes) {
+      this.settleCurrentPiece(changes);
+    }
 
     if ('vizOpponentArrow' in changes || 'visualization' in changes || 'vizOpponentArrowBrush' in changes || 'reviewShapes' in changes) {
       this.applyAutoShapes();
@@ -1053,6 +1142,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    this.currentPieceSub.unsubscribe();
     if (this.premoveTimer) clearTimeout(this.premoveTimer);
     if (this.vizPremoveTimer) clearTimeout(this.vizPremoveTimer);
     this.boardEl?.nativeElement?.removeEventListener('pointerdown', this.onVizPointerDown, true);

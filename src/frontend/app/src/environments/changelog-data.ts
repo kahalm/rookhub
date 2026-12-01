@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.076.0", date: "2026-12-01", changes: [
+    { en: "Puzzles (Endless with and without time, trainer, book puzzles): one-tap moves for the piece you just moved. From your second move on, the piece you moved last is the “current piece” and gets a thin frame. When it is your turn again, tapping a square it can legally reach moves it there – no need to tap the piece first. Tapping one of your own pieces still selects that piece; a captured piece is no longer current; after a promotion the new piece counts; dragging works as before.",
+      de: "Puzzles (Endless mit und ohne Zeit, Trainer, Buch-Puzzles): Ein-Klick-Züge für die gerade gezogene Figur. Ab deinem zweiten Zug ist die zuletzt gezogene Figur die „aktuelle Figur“ und bekommt einen dünnen Rahmen. Bist du wieder am Zug, zieht ein Tipp auf ein Feld, das sie legal erreicht, sie dorthin – ohne sie vorher anzutippen. Ein Tipp auf eine eigene Figur wählt weiter diese aus; eine geschlagene Figur ist keine aktuelle mehr; nach einer Umwandlung zählt die neue Figur; Ziehen geht wie bisher." },
+  ] },
   { version: "1.075.2", date: "2026-12-01", changes: [
     { en: "Opponent preparation: a line taken over via a transposition (it starts at the shared position) no longer copies the source’s result and move count. A model game from a Chessable course now carries its real result (e.g. 0-1) and its half-move count; the shorter section ends with “*”, so its header now says [Result “*”] and has no [PlyCount].",
       de: "Gegnervorbereitung: eine über Zugumstellung übernommene Linie (sie beginnt an der gemeinsamen Stellung) übernimmt Ergebnis und Zugzahl der Quelle nicht mehr. Eine Musterpartie aus einem Chessable-Kurs trägt jetzt ihr echtes Ergebnis (z. B. 0-1) und ihre Halbzugzahl; der kürzere Abschnitt endet mit „*“, sein Kopf sagt jetzt [Result „*“] und hat kein [PlyCount]." },

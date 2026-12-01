@@ -1143,6 +1143,75 @@ describe('PuzzleBoardComponent Weiterziehen per Klick (Einfachmodus)', () => {
     expect(ground.state.selected).toBeUndefined();
   });
 
+  describe('Ein-Klick: aktuelle Figur zieht mit einem Tipp aufs Ziel (Nutzerwunsch 01.12.2026)', () => {
+    type Mark = { currentPieceMark: Key | null };
+
+    it('nach der Antwort: Rahmen um die Figur, ein Tipp auf ein erreichbares Feld zieht sie', async () => {
+      const { fixture, board, tap, opponentReplies, clickMove } = setup();
+      await clickMove();
+      opponentReplies();
+      expect((board as unknown as Mark).currentPieceMark).toBe('b7' as Key);
+      tap('b8');
+      await wait(10);
+      expect(fixture.componentInstance.moves).toEqual([
+        { orig: 'b1' as Key, dest: 'b7' as Key }, { orig: 'b7' as Key, dest: 'b8' as Key }]);
+      expect((board as unknown as Mark).currentPieceMark).toBeNull();
+    });
+
+    it('gilt auch nach einem gezogenen Zug; erster Zug der Aufgabe ohne aktuelle Figur', async () => {
+      const { fixture, board, ground, tap, solverThinks, opponentReplies } = setup();
+      tap('b3');   // vor dem ersten Zug: keine aktuelle Figur, ein Tipp aufs leere Feld zieht nichts
+      await wait(10);
+      expect(fixture.componentInstance.moves).toEqual([]);
+      ground.state.events.move!('b1' as Key, 'b7' as Key);   // Ende einer Ziehgeste
+      solverThinks();
+      opponentReplies();
+      expect((board as unknown as Mark).currentPieceMark).toBe('b7' as Key);
+      tap('c7');
+      await wait(10);
+      expect(fixture.componentInstance.moves.at(-1)).toEqual({ orig: 'b7' as Key, dest: 'c7' as Key });
+    });
+
+    it('eigene Figur hat Vorrang, unerreichbares Feld zieht nichts', async () => {
+      const { fixture, ground, tap, opponentReplies, clickMove } = setup();
+      await clickMove();
+      opponentReplies();
+      tap('e5');   // Turm b7 kommt nicht hin
+      await wait(10);
+      expect(fixture.componentInstance.moves.length).toBe(1);
+      expect(ground.state.selected).toBeUndefined();
+      tap('e7');   // eigener Springer
+      expect(ground.state.selected).toBe('e7' as Key);
+      expect(fixture.componentInstance.moves.length).toBe(1);
+    });
+
+    it('geschlagene Figur ist keine aktuelle mehr', async () => {
+      const { fixture, board, tap, clickMove } = setup();
+      await clickMove();
+      fixture.componentInstance.fen.set('7k/1r2N3/8/8/8/8/8/6K1 w - - 0 2');   // Antwort schlägt auf b7
+      fixture.componentInstance.turn.set('white');
+      fixture.componentInstance.dests.set(new Map<Key, Key[]>([['e7' as Key, ['c8', 'g8', 'c6', 'g6', 'd5', 'f5'] as Key[]]]));
+      fixture.componentInstance.premovable.set(false);
+      fixture.detectChanges();
+      expect((board as unknown as Mark).currentPieceMark).toBeNull();
+      tap('b8');
+      await wait(10);
+      expect(fixture.componentInstance.moves.length).toBe(1);
+    });
+
+    it('ohne premoveChain kein Ein-Klick', async () => {
+      const { fixture, board, tap, opponentReplies, clickMove } = setup();
+      fixture.componentInstance.chain.set(false);
+      fixture.detectChanges();
+      await clickMove();
+      opponentReplies();
+      expect((board as unknown as Mark).currentPieceMark).toBeNull();
+      tap('b8');
+      await wait(10);
+      expect(fixture.componentInstance.moves.length).toBe(1);
+    });
+  });
+
   it('gezogen statt geklickt: kein Griff', async () => {
     const { ground, solverThinks, board } = setup();
     const el = board.boardEl.nativeElement;
@@ -1301,6 +1370,20 @@ describe('PuzzleBoardComponent Weiterziehen per Klick (Trainingsmodus)', () => {
     expect(p.vizFrom).toBeUndefined();
     expect(comp.vizSelectedSquare).toBeNull();
     expect(emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('Ein-Klick: am Zug zieht ein Tipp aufs erreichbare Feld die aktuelle Figur; eigene Figur hat Vorrang', () => {
+    const { comp, emit, p } = board();
+    comp.actualFen = AFTER_A6;
+    (comp as unknown as { currentPiece?: Key }).currentPiece = 'b5' as Key;   // zuletzt gezogen: Lb5
+    p.handleVizTap('e4' as Key);   // eigener Bauer → normale Auswahl
+    expect(p.vizFrom).toBe('e4' as Key);
+    p.handleVizTap('e4' as Key);   // abwählen
+    p.handleVizTap('h5' as Key);   // Läufer b5 erreicht h5 nicht → normale Auswahl des Feldes
+    expect(emit).not.toHaveBeenCalled();
+    p.handleVizTap('h5' as Key);
+    p.handleVizTap('c6' as Key);   // Lb5xc6 in einem Tipp
+    expect(emit).toHaveBeenCalledOnceWith({ orig: 'b5' as Key, dest: 'c6' as Key });
   });
 
   it('ohne premoveChain bzw. nach einer Ziehgeste bleibt nichts markiert', () => {
