@@ -463,9 +463,12 @@ describe('BookPuzzle Weiter-Ziel je Modus (Charakterisierung Z18)', () => {
  */
 describe('BookPuzzle erster Fehlzug meldet sofort (P-1)', () => {
   const LINE = (id: number) => P(id, { moves: 'e2e4 e7e5 g1f3 b8c6' });
+  const AFTER_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w';
   function start(c: any, puzzle: any): void {
     // Antwort auf den Fehlzug a7a6: Sf3 (legal) — der Buch-Löser wertet einen Engine-Fehler sonst als verloren.
-    c.stockfish.getBestMove = () => Promise.resolve({ move: 'g1f3', eval: '0.3' });
+    // Die Buchlinie (nach 1...e5) steht für Schwarz klar besser als a6 — sonst wäre a6 „auch gut“ (1.083.0) und die
+    // Meldung bliebe aufgeschoben.
+    c.stockfish.getBestMove = (fen: string) => Promise.resolve({ move: 'g1f3', eval: fen.startsWith(AFTER_E5) ? '-0.5' : '0.3' });
     c.puzzle = puzzle;
     c.setupPuzzle(puzzle);
     tick(600);   // Setup-Zug e2e4; Schwarz löst mit e7e5, dann b8c6

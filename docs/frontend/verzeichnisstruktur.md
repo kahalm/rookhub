@@ -132,6 +132,16 @@ app/src/app/
   über `registerLoss` = Leben, Buch an Kurs/Wochenpost/Tagespuzzle/Einzel-Buch/„Track solves“, Woodpecker). Danach meldet
   derselbe Durchgang nichts mehr — auch nicht nach Zurücksetzen, „Nochmal“ (Buch: `setupPuzzle(p, true)`) oder
   Mausrutscher, und ein späteres Lösen zählt nicht als gelöst; erst das nächste Puzzle (bzw. Neuladen) ist wieder meldbar.
+  **„Zurück zur Lösung“ (nur Buch-Löser, `freeReturnToLine`; 1.056.0, relativ seit 1.083.0)**: im Buch-/Kurs-/
+  Woodpecker-/Wochenpost-/Tagespuzzle-Löser wartet die P-1-Meldung auf die Bewertung nach dem Fehlzug (Gegner-Stockfish)
+  und die der Buchlinie (Stellung nach dem vorgesehenen Zug, einmal je Abzweigung). `backToLineOffer` in
+  `off-path-policy.ts` entscheidet (Spieler-Sicht, Matt = ±100): **`'close'`** „Auch gut (−1,1 statt −1,3) — zurück zur
+  Buchlösung?“, wenn der eigene Zug höchstens `clamp(0,3 × |Buch|, 0,1, 0,5)` Bauern schlechter ist UND eine besser
+  stehende Buchlinie (≥ +0,3) nicht in „ausgeglichen“ (< +0,3) kippt — der Knopf setzt die Buchlinie fort (vorgesehener
+  Zug statt des eigenen, Buchantwort, Löser spielt zu Ende); sonst **`'winning'`** ab +2,0 oder Matt (wie 1.056.0: zurück
+  VOR den abweichenden Zug, Zug selbst neu suchen); sonst nichts → Fehlversuch wie bisher. Beide Rücksprünge kosten
+  nichts (kein Fehlversuch, zu Ende gelöst = gelöst); Aufgeben/Zurücksetzen/Mausrutscher/Verlassen melden die
+  aufgeschobene Meldung nach. Standard- und Endless-Löser melden weiter sofort (Lichess-Regel, Leben).
   **Schichten (W7a, 2026-10-26)**: `solver-board-base.ts` (`SolverBoardBase`: Brett-Präsentation, chess.js, Lösungszüge,
   Visualisierung, `updateBoard`) → `solver-assist-base.ts` (`SolverAssistBase`: Tipps, Eval, Off-Path, Stoppuhr,
   Stockfish-Epoche) → `solver-review-base.ts` (`SolverReviewBase`: Durchsicht, Einstellungs-Panel, Countdown,

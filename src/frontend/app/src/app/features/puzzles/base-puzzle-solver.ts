@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { Key } from 'chessground/types';
 import { applyUci, tryFreeMove } from './puzzle-move.util';
-import { isStillWinning, whiteEvalToPlayerPawns } from './off-path-policy';
+import { BackToLineOffer, backToLineOffer, playerEvalText, whiteEvalToPlayerPawns } from './off-path-policy';
 import { clampStartPly, solverOrientation } from './solver-setup.util';
 import { ExpectedMove, judgeMove } from '../../shared/chess/line-solver';
 import { whiteToMove } from '../../shared/chess/fen-side';
@@ -63,14 +63,27 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
    *  erkennt daran, ob nach dem Zurücknehmen noch ein Fehlzug auf dem Brett steht. */
   protected offPathStartPlies: number | null = null;
 
-  // ---- „Zurück zur Lösung“ (Woodpecker-Wunsch 2026-11-30): abseits der Lösung, aber noch auf Gewinn ----
-  /** Der erste Fehlzug ist noch NICHT gemeldet ({@link onFirstWrongMove}), weil der Löser danach noch auf Gewinn stand
-   *  (nur mit {@link freeReturnToLine}). Gemeldet wird nachgeholt ({@link flushWrongReport}), sobald er nicht mehr auf
-   *  Gewinn steht, die Partie endet, er aufgibt/zurücksetzt/den Mausrutscher nimmt oder die Aufgabe verlässt; nur
+  // ---- „Zurück zur Lösung“ (Woodpecker-Wunsch 2026-11-30, relativ zur Buchlinie seit 2026-12-01) ----
+  /** Der erste Fehlzug ist noch NICHT gemeldet ({@link onFirstWrongMove}), weil die Bewertung danach einen Rücksprung
+   *  erlaubt (nur mit {@link freeReturnToLine}). Gemeldet wird nachgeholt ({@link flushWrongReport}), sobald sie es nicht
+   *  mehr tut, die Partie endet, er aufgibt/zurücksetzt/den Mausrutscher nimmt oder die Aufgabe verlässt; nur
    *  {@link returnToLine} verwirft die Meldung. */
   protected wrongReportPending = false;
-  /** Letzte Bewertung abseits der Lösung (aus dem ohnehin laufenden Stockfish des Gegnerzugs) sagt: noch auf Gewinn. */
-  private offPathStillWinning = false;
+  /** Was die letzte Bewertung abseits der Lösung anbietet ({@link backToLineOffer}): `'close'` = „auch gut“ (nah an der
+   *  Buchlinie), `'winning'` = schlechter als das Buch, aber noch auf Gewinn; null = nichts. */
+  protected backOffer: BackToLineOffer = null;
+  /** Bewertung (Weiß-Sicht) nach dem eigenen Zug, zu der {@link backOffer} gilt — für „−1,1 statt −1,3“. */
+  private backOfferEval = '';
+  /** Abzweigung: Stellung vor dem abweichenden Zug, der vorgesehene Buchzug und der gespielte Zug (für die Buch-Bewertung
+   *  und das Weiterspielen auf der Buchlinie). */
+  private deviationFen = '';
+  private deviationExpectedUci = '';
+  private deviationUserUci = '';
+  private deviationThinkMs = 0;
+  /** Bewertung der Buchlinie (Stellung nach dem vorgesehenen Zug), einmal je Abzweigung — Spieler-Sicht, null = keine. */
+  private bookLineRef: Promise<number | null> | null = null;
+  /** Dieselbe Bewertung in Weiß-Sicht als Engine-String (Anzeige). */
+  private bookLineEval = '';
   /** Tipp-Stufe des erwarteten Zugs vor der Abweichung — {@link returnToLine} stellt sie wieder her. */
   private hintLevelBeforeDeviation = 0;
 
@@ -100,36 +113,93 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
    *  Default aus (Standard-/Endless-Löser melden wie bisher sofort); der Buch-/Kurs-Löser schaltet es ein. */
   protected get freeReturnToLine(): boolean { return false; }
 
-  /** Abseits der Lösung, aber laut der letzten Bewertung noch auf Gewinn ({@link isStillWinning}), Fehlzug noch nicht
-   *  gemeldet und der Löser am Zug: der Tipp-Knopf zeigt „… du stehst aber noch auf Gewinn“ + „Zurück zur Lösung“. */
+  /** Abseits der Lösung, die letzte Bewertung bietet einen Rücksprung an ({@link backToLineOffer}: nah an der Buchlinie
+   *  oder noch auf Gewinn), Fehlzug noch nicht gemeldet und der Löser am Zug: der Tipp-Knopf zeigt „Auch gut …“ bzw.
+   *  „… du stehst aber noch auf Gewinn“ + „Zurück zur Lösung“. */
   get canReturnToLine(): boolean {
-    return this.wrongReportPending && this.offPathStillWinning && !this.onSolutionPath
+    return this.wrongReportPending && this.backOffer != null && !this.onSolutionPath
       && this.offPathStartPlies != null && this.state === 'PLAYING';
+  }
+
+  /** Art des Rücksprungs, solange {@link canReturnToLine}; sonst null. */
+  get returnToLineKind(): BackToLineOffer { return this.canReturnToLine ? this.backOffer : null; }
+
+  /** „Auch gut“: Bewertungen in Weiß-Sicht wie die Eval-Anzeige („-1.1“ nach dem eigenen Zug, „-1.3“ der Buchlinie). */
+  get backOfferEvals(): { now: string; book: string } | null {
+    const now = playerEvalText(this.backOfferEval, 'white');
+    const book = playerEvalText(this.bookLineEval, 'white');
+    return now && book ? { now, book } : null;
   }
 
   /** Aufgeschobene Fehlzug-Meldung jetzt abschicken (idempotent). Für Komponenten-Wege, die die Aufgabe verlassen. */
   protected flushWrongReport(): void {
     if (!this.wrongReportPending) return;
     this.wrongReportPending = false;
-    this.offPathStillWinning = false;
+    this.backOffer = null;
     this.onFirstWrongMove();
   }
 
-  /** Nach einer Bewertung abseits der Lösung: noch auf Gewinn → Rücksprung anbieten, sonst die Meldung nachholen. */
-  private judgeFreeReturn(): void {
+  /**
+   * Nach einer Bewertung abseits der Lösung (`currentEval` = Stellung nach dem eigenen Zug): mit der Bewertung der
+   * Buchlinie vergleichen ({@link backToLineOffer}) — nah dran oder noch auf Gewinn → Rücksprung anbieten, sonst die
+   * Meldung nachholen. Die Buch-Bewertung rechnet Stockfish einmal je Abzweigung NACH dem Gegnerzug (kein Warten auf
+   * die Antwort); bis sie da ist, bleibt ein früheres Angebot stehen.
+   */
+  private async judgeFreeReturn(): Promise<void> {
     if (!this.wrongReportPending) return;
-    if (isStillWinning(this.playerEvalPawns())) this.offPathStillWinning = true;
-    else this.flushWrongReport();
+    const epoch = this.solverEpoch;
+    const afterEval = this.currentEval;
+    const after = this.playerEvalPawns();
+    const book = await this.bookLinePawns();
+    if (epoch !== this.solverEpoch || !this.wrongReportPending) return;
+    const offer = backToLineOffer(after, book);
+    if (offer) {
+      this.backOffer = offer;
+      this.backOfferEval = afterEval;
+      this.requestRender();
+    } else {
+      this.flushWrongReport();
+      this.requestRender();
+    }
+  }
+
+  /** Bewertung der Buchlinie (Stellung nach dem vorgesehenen Zug an der Abzweigung), Spieler-Sicht; einmal je
+   *  Abzweigung gerechnet. Setzt der Buchzug matt: +100 ohne Engine. Engine-Fehler → null (nur die Gewinn-Regel). */
+  private bookLinePawns(): Promise<number | null> {
+    if (!this.bookLineRef) {
+      const fen = this.deviationFen, uci = this.deviationExpectedUci, orient = this.orientation, depth = this.depth;
+      this.bookLineRef = (async () => {
+        try {
+          const probe = new Chess(fen);
+          applyUci(probe, uci);
+          if (probe.isCheckmate()) {
+            this.bookLineEval = orient === 'white' ? '#1' : '#-1';
+            return 100;
+          }
+          const r = await this.stockfish.getBestMove(probe.fen(), depth);
+          this.bookLineEval = r.eval;
+          return whiteEvalToPlayerPawns(r.eval, orient);
+        } catch {
+          return null;
+        }
+      })();
+    }
+    return this.bookLineRef;
   }
 
   /**
-   * „Zurück zur Lösung“: ohne Verlust in die Stellung VOR dem abweichenden Zug. Kein Fehlversuch (die aufgeschobene
-   * Meldung entfällt, `wrongMoveCount` und das Zug-Log wie vorher), keine Tipp-Wertung (`maxHintLevel` bleibt, die
-   * Tipp-Stufe des Zugs wie vor der Abweichung), die Uhr läuft weiter, die Off-Path-Episode ist vergessen. Findet der
-   * Löser danach den Buchweg, ist die Aufgabe normal gelöst.
+   * „Zurück zur Lösung“, ohne Verlust (die aufgeschobene Meldung entfällt, `wrongMoveCount` wie vorher, keine
+   * Tipp-Wertung: `maxHintLevel` bleibt, die Uhr läuft weiter, die Off-Path-Episode ist vergessen):
+   * - `'close'` („auch gut“, nah an der Buchlinie): das Brett geht auf die Buchlinie — der vorgesehene Zug wird an
+   *   Stelle des eigenen gespielt (im Zug-Log als richtig, mit dem eigenen Zug), dann die Antwort aus dem Buch; der
+   *   Löser spielt die Lösung von dort zu Ende.
+   * - `'winning'` (schlechter als das Buch, aber noch auf Gewinn): Stellung VOR dem abweichenden Zug, die Tipp-Stufe
+   *   des Zugs wie vor der Abweichung — der Löser sucht den Buchzug selbst.
+   * Findet der Löser danach den Buchweg, ist die Aufgabe normal gelöst.
    */
   returnToLine(): void {
     if (!this.canReturnToLine) return;
+    const onBookLine = this.backOffer === 'close';
     const target = this.offPathStartPlies as number;
     this.solverEpoch++;   // eine evtl. noch laufende Stockfish-Antwort verwerfen
     if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
@@ -139,15 +209,24 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     if (this.moveLog.length > 0 && !this.moveLog[this.moveLog.length - 1].ok) this.moveLog.pop();
     this.wrongMoveCount = Math.max(0, this.wrongMoveCount - 1);
     this.wrongReportPending = false;
-    this.offPathStillWinning = false;
+    this.backOffer = null;
+    this.bookLineRef = null;
     this.onSolutionPath = true;
     this.offPathStartPlies = null;
     this.lastOpponentReplied = false;
     this.resetOffPathTracking();
+    this.aborted = false;
+    if (onBookLine) {
+      const expected = this.solutionMoves[this.moveIndex];
+      this.moveLog.push({ i: this.moveIndex, uci: this.deviationUserUci, exp: expected, ms: this.deviationThinkMs, ok: true });
+      this.playMove(expected);
+      this.moveIndex++;
+      this.advanceAfterCorrectMove();   // Antwort aus dem Buch (oder gelöst, wenn das der letzte Zug war)
+      return;
+    }
     this.hintLevel = this.hintLevelBeforeDeviation;
     const before = this.chess.history({ verbose: true }).at(-1);
     this.lastMove = before ? [before.from as Key, before.to as Key] : undefined;
-    this.aborted = false;
     this.state = 'AWAITING_USER_MOVE';
     this.moveStartTime = Date.now();
     this.updateBoard();
@@ -199,7 +278,8 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     this.mouseslipUsed = false;
     this.offPathStartPlies = null;
     this.wrongReportPending = false;   // Komponenten melden vorher per flushWrongReport (gleiche Aufgabe)
-    this.offPathStillWinning = false;
+    this.backOffer = null;
+    this.bookLineRef = null;
     this.wrongMoveCount = 0;
     this.alternativeSolve = false;
     this.solvedWithAllHints = false;
@@ -313,8 +393,14 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
         this.moveLog.push({ i: this.moveIndex, uci: userUci, exp: expectedUci, ms: thinkMs, ok: false });
         const pliesBefore = this.chess.history().length;
         const hintLevelBefore = this.hintLevel;
+        const fenBefore = this.chess.fen();
         if (!this.playFreeMove(event.orig, event.dest, event.promotion)) return;
         this.hintLevelBeforeDeviation = hintLevelBefore;
+        this.deviationFen = fenBefore;
+        this.deviationExpectedUci = expectedUci;
+        this.deviationUserUci = userUci;
+        this.deviationThinkMs = thinkMs;
+        this.bookLineRef = null;   // neue Abzweigung → Buchlinie neu bewerten
         this.offPathStartPlies = pliesBefore;   // Abzweigung merken (Mausrutscher: noch off-path?)
         this.onSolutionPath = false;
         this.wrongMoveCount++;     // Fehlzug (Abweichung vom Lösungszug)
@@ -322,10 +408,10 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
         this.markOffPathDeviation();   // Zug-Nr der Abzweigung merken + Off-Path-Tipps von vorn
         // P-1: der ERSTE Fehlzug meldet sofort (wie Lichess) — sonst umgingen „Zurücksetzen“ und Neuladen die
         // Wertung. Ein abweichender Zug, der selbst mattsetzt, ist eine Lösung (handleGameOver), kein Fehlzug.
-        // Mit freeReturnToLine wartet die Meldung auf die Bewertung nach dem Zug (opponentRespond): noch auf Gewinn →
-        // „Zurück zur Lösung“ ohne Verlust möglich, sonst wird sofort nachgemeldet.
+        // Mit freeReturnToLine wartet die Meldung auf die Bewertung nach dem Zug (opponentRespond): nah an der
+        // Buchlinie oder noch auf Gewinn → „Zurück zur Lösung“ ohne Verlust möglich, sonst wird nachgemeldet.
         if (this.wrongMoveCount === 1 && !this.chess.isCheckmate()) {
-          if (this.freeReturnToLine) { this.wrongReportPending = true; this.offPathStillWinning = false; }
+          if (this.freeReturnToLine) { this.wrongReportPending = true; this.backOffer = null; }
           else this.onFirstWrongMove();
         }
         if (this.chess.isGameOver()) { this.handleGameOver(); return; }
@@ -453,7 +539,8 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       this.currentEval = result.eval;
       // Eval ist hier die der Stellung NACH dem (evtl. off-path) Spielerzug → jetzt prüfen,
       // ob der Spieler eine mögliche falsche Abbiegung merken sollte.
-      if (!this.onSolutionPath) { this.maybeWarnOffPath(); this.judgeFreeReturn(); }
+      // „Auch gut“ steht an (nah an der Buchlinie): keine Warnung „nicht mehr klar gewonnen“ daneben.
+      if (!this.onSolutionPath) { if (this.backOffer !== 'close') this.maybeWarnOffPath(); void this.judgeFreeReturn(); }
       this.playMove(result.move);
       this.lastOpponentReplied = true;
       this.showVizOpponentArrow();

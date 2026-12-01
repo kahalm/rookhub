@@ -1857,7 +1857,9 @@
       "h3": "Tvoj {{n}}. potez bio je kriva grana — preispitaj ga.",
       "h3any": "Jedan od tvojih prvih poteza bio je kriva grana — preispitaj ga.",
       "stillWinning": "Napustio si liniju rješenja – ali još uvijek stojiš na dobitku.",
-      "backToLine": "Natrag na rješenje"
+      "backToLine": "Natrag na rješenje",
+      "alsoGood": "I to je dobro ({{now}} umjesto {{book}}) — natrag na rješenje iz knjige?",
+      "alsoGoodPlain": "I to je dobro — natrag na rješenje iz knjige?"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 En passant je obavezan — ako je en passant na ploči, MORAŠ ga odigrati. Bez iznimke.",
     "anarchyHint2": "Google en passant. 📖 Tvoj pješak može uzeti en passant, a po svetom anarchy pravilu to je jedini legalan potez.",

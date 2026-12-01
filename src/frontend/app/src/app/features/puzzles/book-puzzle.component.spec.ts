@@ -16,7 +16,7 @@ import { CommonModule } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { provideTranslateService, TranslatePipe } from '@ngx-translate/core';
+import { provideTranslateService, TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PuzzleService } from './puzzle.service';
 import { StockfishService } from './stockfish.service';
 import { PreferencesService } from '../../core/preferences.service';
@@ -2500,8 +2500,10 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     return c;
   }
 
+  // Bewertungen der Reihe nach: Startstellung (Off-Path-Warnung), Stellung nach dem eigenen Zug (mit Gegnerzug), dann
+  // die Buchlinie (nach e2e4).
   it('Gewinnstellung nach der Abweichung: Tipp-Text „noch auf Gewinn“, kein Fehlversuch gemeldet', fakeAsync(() => {
-    const c = woodpeckerSolver(['+6.5'], ['d7d5']);
+    const c = woodpeckerSolver(['+3.9', '+3.0', '+6.5'], ['-', 'd7d5']);
     c.onMoveMade({ orig: 'd2', dest: 'd4' });
     tick(400);
     expect(c.canReturnToLine).toBeTrue();
@@ -2514,7 +2516,7 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
   }));
 
   it('Knopf: Stellung vor dem abweichenden Zug, kein Fehler; danach Buchweg → gelöst gemeldet', fakeAsync(() => {
-    const c = woodpeckerSolver(['+6.5'], ['d7d5']);
+    const c = woodpeckerSolver(['+3.9', '+3.0', '+6.5'], ['-', 'd7d5']);
     c.onMoveMade({ orig: 'd2', dest: 'd4' });
     tick(400);
     c.returnToLine();
@@ -2534,13 +2536,49 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
   }));
 
   it('keine Gewinnstellung: altes Verhalten — Off-Path-Tipps, Fehlversuch gemeldet, kein Rücksprung', fakeAsync(() => {
-    const c = woodpeckerSolver(['+0.8'], ['d7d5']);
+    const c = woodpeckerSolver(['+3.0', '+0.8', '+3.0'], ['-', 'd7d5']);
     c.onMoveMade({ orig: 'd2', dest: 'd4' });
     tick(400);
     expect(c.canReturnToLine).toBeFalse();
     expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(false);
     c.showNextHint();
     expect(c.shownHints).toEqual(['puzzles.offPath.h1']);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  // Wunsch 2026-12-01 (Woodpecker Aufgabe 286: 5...Tb2+ statt 5...Tb4, −1,1 statt −1,3): auch gut → zurück auf die
+  // Buchlinie NACH dem vorgesehenen Zug, kein Fehlversuch, zu Ende gelöst = gelöst.
+  it('auch gut (nah an der Buchlinie): Text mit beiden Bewertungen, Knopf setzt die Buchlinie fort → gelöst', fakeAsync(() => {
+    const c = woodpeckerSolver(['+1.3', '+1.1', '+1.3'], ['-', 'd7d5', 'x']);
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    tick(400);
+    expect(c.canReturnToLine).toBeTrue();
+    expect(c.returnToLineKind).toBe('close');
+    expect(c.backOfferEvals).toEqual({ now: '+1.1', book: '+1.3' });
+    c.showNextHint();
+    expect(c.shownHints).toEqual(['puzzles.offPath.alsoGood {"now":"+1.1","book":"+1.3"}']);
+    expect(c.woodpecker.recordAttempt).not.toHaveBeenCalled();
+    c.returnToLine();
+    tick(400);   // Buchantwort e7e5
+    const after = new Chess(FEN); after.move('e4'); after.move('e5');
+    expect(c.chess.fen()).toBe(after.fen());
+    expect(c.state).toBe('AWAITING_USER_MOVE');
+    expect(c.wrongMoveCount).toBe(0);
+    c.onMoveMade({ orig: 'g1', dest: 'f3' });
+    tick(400);
+    expect(c.state).toBe('SOLVED');
+    expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(true);
+    c.ngOnDestroy();
+    discardPeriodicTasks();
+  }));
+
+  it('deutlich schlechter als die Buchlinie und nicht auf Gewinn: Fehlversuch wie bisher', fakeAsync(() => {
+    const c = woodpeckerSolver(['+1.3', '+0.6', '+1.3'], ['-', 'd7d5']);
+    c.onMoveMade({ orig: 'd2', dest: 'd4' });
+    tick(400);
+    expect(c.canReturnToLine).toBeFalse();
+    expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(false);
     c.ngOnDestroy();
     discardPeriodicTasks();
   }));
@@ -2558,7 +2596,8 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
 describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
   beforeEach(() => spyOn(BookPuzzleComponent.prototype, 'ngOnInit'));
 
-  function render(stillWinning: boolean): { el: HTMLElement; c: any } {
+  function render(offer: boolean | 'close'): { el: HTMLElement; c: any } {
+    const stillWinning = offer !== false;
     const prefs: any = {
       boardTheme: 'green', pieceSet: 'cburnett', themeMode: 'fixed', stockfishDepth: 12, bookStockfishDepth: 12,
       visualization: 0, vizArrow: true, offPathWarnMoves: 3, enPassantForced: true,
@@ -2599,12 +2638,25 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
     c.onSolutionPath = false;
     c.offPathStartPlies = 0;
     c.wrongReportPending = stillWinning;
-    c.offPathStillWinning = stillWinning;
+    c.backOffer = offer === 'close' ? 'close' : stillWinning ? 'winning' : null;
+    c.backOfferEval = '-1.1';
+    c.bookLineEval = '-1.3';
+    if (offer === 'close') {
+      const tr = TestBed.inject(TranslateService);
+      spyOn(tr, 'instant').and.callFake(((k: string, p?: any) => p ? `${k}:${p.now}/${p.book}` : k) as any);
+    }
     c.hintLevel = 1;
     fixture.detectChanges();
     return { el: fixture.nativeElement as HTMLElement, c };
   }
   const LINE_T = 'e2e4 e7e5 g1f3 b8c6';
+
+  it('auch gut: Text „Auch gut (… statt …)“ mit den Bewertungen und derselbe Knopf', () => {
+    const { el, c } = render('close');
+    expect(el.querySelector('.hint-list')?.textContent).toContain('puzzles.offPath.alsoGood:-1.1/-1.3');
+    expect(el.querySelector('[data-testid="back-to-line"]')).not.toBeNull();
+    c.wrongReportPending = false;
+  });
 
   it('noch auf Gewinn: Text und Knopf „Zurück zur Lösung“, der Knopf ruft returnToLine', () => {
     const { el, c } = render(true);

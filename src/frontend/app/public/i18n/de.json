@@ -1857,7 +1857,9 @@
       "h3": "Dein {{n}}. Zug war die falsche Abzweigung — überdenke ihn.",
       "h3any": "Einer deiner ersten Züge war die falsche Abzweigung — überdenke ihn.",
       "stillWinning": "Du hast den Lösungsweg verlassen – du stehst aber noch auf Gewinn.",
-      "backToLine": "Zurück zur Lösung"
+      "backToLine": "Zurück zur Lösung",
+      "alsoGood": "Auch gut ({{now}} statt {{book}}) — zurück zur Buchlösung?",
+      "alsoGoodPlain": "Auch gut — zurück zur Buchlösung?"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 En passant ist Pflicht — liegt ein En-passant-Schlag auf dem Brett, MUSST du ihn spielen. Keine Ausnahmen.",
     "anarchyHint2": "Google en passant. 📖 Dein Bauer kann en passant schlagen, und nach der heiligen Anarchy-Regel ist das der einzige legale Zug.",

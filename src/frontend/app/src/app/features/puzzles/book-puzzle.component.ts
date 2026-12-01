@@ -335,13 +335,20 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.snackbar.info(this.translate.instant('book.alsoMate'), { duration: 3000 });
   }
   protected override get epForcedHints(): string[] { return epForcedHintTexts(this.t); }
-  /** Abseits der Lösung, aber noch auf Gewinn ({@link canReturnToLine}): EIN Tipp „… du stehst aber noch auf
-   *  Gewinn“, darunter der Knopf „Zurück zur Lösung“; sonst die gestuften „falsch abgebogen“-Tipps. */
+  /** Abseits der Lösung mit Rücksprung ({@link canReturnToLine}): EIN Tipp — nah an der Buchlinie „Auch gut (−1,1 statt
+   *  −1,3) — zurück zur Buchlösung?“, sonst „… du stehst aber noch auf Gewinn“ —, darunter der Knopf „Zurück zur
+   *  Lösung“; ohne Rücksprung die gestuften „falsch abgebogen“-Tipps. */
   protected override get offPathHints(): string[] {
-    return this.canReturnToLine ? [this.t('puzzles.offPath.stillWinning')]
-      : offPathHintTexts(this.t, this.offPathUserMoveNumber);
+    const kind = this.returnToLineKind;
+    if (kind === 'close') {
+      const ev = this.backOfferEvals;
+      return [ev ? this.t('puzzles.offPath.alsoGood', ev) : this.t('puzzles.offPath.alsoGoodPlain')];
+    }
+    if (kind === 'winning') return [this.t('puzzles.offPath.stillWinning')];
+    return offPathHintTexts(this.t, this.offPathUserMoveNumber);
   }
-  /** Buch/Kurs/Woodpecker/Wochenpost/Tagespuzzle: abgewichen, aber noch auf Gewinn → „Zurück zur Lösung“ ohne Verlust. */
+  /** Buch/Kurs/Woodpecker/Wochenpost/Tagespuzzle: abgewichen, aber nah an der Buchlinie oder noch auf Gewinn →
+   *  „Zurück zur Lösung“ ohne Verlust ({@link backToLineOffer}). */
   protected override get freeReturnToLine(): boolean { return true; }
 
   /** Die Aufgabe wird verlassen oder neu aufgesetzt (Überspringen, Blättern, Sprache, Spielweise …): ein wegen

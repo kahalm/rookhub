@@ -47,6 +47,47 @@ export function isStillWinning(playerPawns: number | null): boolean {
   return playerPawns != null && playerPawns >= STILL_WINNING_PAWNS;
 }
 
+// ---- „Auch gut“: relativ zur Buchlinie (Woodpecker Aufgabe 286, Wunsch 2026-12-01) ----
+// Alle Werte in Bauern aus Spieler-Sicht (Matt = ±100, siehe whiteEvalToPlayerPawns).
+/** Erlaubter Verlust gegenüber der Buchlinie = 30 % des Vorteils der Buchlinie … */
+export const BOOK_LINE_TOLERANCE_SHARE = 0.3;
+/** … mindestens 0,1 Bauern (Rechenrauschen bei ausgeglichenen Stellungen) … */
+export const BOOK_LINE_TOLERANCE_MIN = 0.1;
+/** … höchstens 0,5 Bauern (ab Buchvorteil ±1,67 und bei Matt). Beispiele: 0,5 → 0,15; 1,3 → 0,39; ≥ 1,7 → 0,5. */
+export const BOOK_LINE_TOLERANCE_MAX = 0.5;
+/** Darunter (|x| < 0,3) gilt eine Stellung als „ausgeglichen“: stand die Buchlinie besser, darf der eigene Zug nicht in
+ *  diesen Bereich fallen (gleicher Charakter der Stellung — aus „besser“ wird nicht „ausgeglichen“). */
+export const EQUAL_BAND_PAWNS = 0.3;
+
+/** Erlaubter Verlust gegenüber der Buchlinie: clamp(0,3 × |Buch|, 0,1, 0,5) Bauern. */
+export function bookLineTolerance(bookPawns: number): number {
+  const t = BOOK_LINE_TOLERANCE_SHARE * Math.abs(bookPawns);
+  return Math.min(BOOK_LINE_TOLERANCE_MAX, Math.max(BOOK_LINE_TOLERANCE_MIN, t));
+}
+
+/**
+ * Ist die Stellung nach dem eigenen (abweichenden) Zug „auch gut“, also nahe genug an der Buchlinie (Stellung nach dem
+ * vorgesehenen Zug)? Ja, wenn (1) höchstens {@link bookLineTolerance} schlechter als das Buch und (2) eine besser
+ * stehende Buchlinie (≥ +0,3) nicht in den ausgeglichenen Bereich (< +0,3) kippt. Besser als das Buch ist immer nah.
+ * Matt zählt als ±100: Buch setzt matt → nur ein eigenes Matt ist nah (Mattlängen werden nicht verglichen).
+ */
+export function isCloseToBookLine(afterPawns: number | null, bookPawns: number | null): boolean {
+  if (afterPawns == null || bookPawns == null) return false;
+  if (afterPawns < bookPawns - bookLineTolerance(bookPawns) - 1e-9) return false;
+  if (bookPawns >= EQUAL_BAND_PAWNS && afterPawns < EQUAL_BAND_PAWNS) return false;
+  return true;
+}
+
+/** Was „Zurück zur Lösung“ nach einer Abweichung anbietet: `'close'` = auch gut (Buchlinie nach dem vorgesehenen Zug
+ *  weiter), `'winning'` = schlechter als das Buch, aber noch auf Gewinn (Zug nochmal versuchen), `null` = nichts. */
+export type BackToLineOffer = 'close' | 'winning' | null;
+
+/** Entscheidung für {@link BackToLineOffer}; `bookPawns` null (Buch-Bewertung fehlt) → nur die Gewinn-Regel. */
+export function backToLineOffer(afterPawns: number | null, bookPawns: number | null): BackToLineOffer {
+  if (isCloseToBookLine(afterPawns, bookPawns)) return 'close';
+  return isStillWinning(afterPawns) ? 'winning' : null;
+}
+
 /**
  * Off-Path-Episode eines Lösungsversuchs (Zerlegung Z23), rein: Weicht der User von der Lösung ab und spielt gegen
  * Stockfish weiter, wird — sobald die Eval nicht mehr klar für den Spieler ist — ab dem N-ten off-path-Zug EINMAL

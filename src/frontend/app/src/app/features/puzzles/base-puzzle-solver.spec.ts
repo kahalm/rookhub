@@ -916,7 +916,9 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
     get hintMax(): number { return this.maxHintLevel; }
     flush(): void { this.flushWrongReport(); }
   }
-  /** Stockfish antwortet mit `move`; die Bewertung (Weiß-Sicht) kommt aus der Liste, die letzte bleibt stehen. */
+  /** Stockfish antwortet mit `move`; die Bewertung (Weiß-Sicht) kommt aus der Liste, die letzte bleibt stehen.
+   *  Reihenfolge seit 2026-12-01: Gegnerantwort nach dem Fehlzug (Bewertung nach dem eigenen Zug), dann EINMAL je
+   *  Abzweigung die Buchlinie (Stellung nach dem vorgesehenen Zug), dann weitere Gegnerantworten. */
   function engine(evals: string[], moves: string[]): StockfishService {
     let i = 0;
     return {
@@ -931,7 +933,7 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
   const LINE = 'e2e4 e7e5 g1f3 b8c6';
 
   it('Gewinnstellung nach der Abweichung: Rücksprung angeboten, Fehlzug noch nicht gemeldet', fakeAsync(() => {
-    const s = new ReturnSolver(engine(['+3.5'], ['d7d5']));
+    const s = new ReturnSolver(engine(['+3.5', '+5.0'], ['d7d5']));
     s.setupAt(START, LINE, -1);
     s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
     tick();
@@ -939,11 +941,12 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
     tick(400);
     expect(s.state).toBe('PLAYING');
     expect(s.canReturnToLine).toBeTrue();
+    expect(s.returnToLineKind).toBe('winning');
     expect(s.hookCalls).toBe(0);
   }));
 
   it('Knopf: Stellung vor dem abweichenden Zug, kein Fehler, danach Buchweg → gelöst', fakeAsync(() => {
-    const s = new ReturnSolver(engine(['+3.5'], ['d7d5', 'e7e5']));
+    const s = new ReturnSolver(engine(['+3.5', '+5.0', '+3.5'], ['d7d5', 'x', 'e7e5']));
     s.setupAt(START, LINE, -1);
     s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
     tick(400);
@@ -970,7 +973,7 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
   }));
 
   it('Tipp-Stufe des erwarteten Zugs wie vor der Abweichung, die Tipp-Wertung wird nicht schlechter', fakeAsync(() => {
-    const s = new ReturnSolver(engine(['+3.5'], ['d7d5']));
+    const s = new ReturnSolver(engine(['+3.5', '+5.0'], ['d7d5']));
     s.setupAt(START, LINE, -1);
     s.showNextHint();                // ein Tipp zum erwarteten Zug (zählt)
     s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
@@ -982,23 +985,24 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
   }));
 
   it('Matt für den Spieler gilt als Gewinn; Schwarz liest die Bewertung gespiegelt', fakeAsync(() => {
-    const w = new ReturnSolver(engine(['#4'], ['d7d5']));
+    const w = new ReturnSolver(engine(['#4', '+0.4'], ['d7d5']));
     w.setupAt(START, LINE, -1);
     w.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
     tick(400);
     expect(w.canReturnToLine).toBeTrue();
 
     // Schwarz löst (1.e4 vorgespielt): Weiß-Sicht -2.5 = Schwarz +2.5 → noch auf Gewinn.
-    const b = new ReturnSolver(engine(['-2.5'], ['g1f3']));
+    const b = new ReturnSolver(engine(['-2.5', '-4.0'], ['g1f3']));
     b.setup(START, LINE);
     tick(600);
     b.onMoveMade({ orig: 'a7' as Key, dest: 'a6' as Key });
     tick(400);
     expect(b.canReturnToLine).toBeTrue();
+    expect(b.returnToLineKind).toBe('winning');
   }));
 
-  it('keine Gewinnstellung (< +2): kein Rücksprung, Fehlzug sofort nach der Bewertung gemeldet', fakeAsync(() => {
-    const s = new ReturnSolver(engine(['+1.9'], ['d7d5']));
+  it('keine Gewinnstellung (< +2) und deutlich schlechter als das Buch: kein Rücksprung, Fehlzug gemeldet', fakeAsync(() => {
+    const s = new ReturnSolver(engine(['+1.9', '+3.0'], ['d7d5']));
     s.setupAt(START, LINE, -1);
     s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
     tick(400);
@@ -1010,7 +1014,7 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
   }));
 
   it('erst auf Gewinn, dann nicht mehr: Meldung nachgeholt, Rücksprung weg', fakeAsync(() => {
-    const s = new ReturnSolver(engine(['+3.0', '+0.4'], ['d7d5', 'e7e5']));
+    const s = new ReturnSolver(engine(['+3.0', '+5.0', '+0.4'], ['d7d5', 'x', 'e7e5']));
     s.setupAt(START, LINE, -1);
     s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
     tick(400);
@@ -1031,7 +1035,7 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
   }));
 
   it('Mausrutscher abseits zählt den Fehlversuch wie bisher', fakeAsync(() => {
-    const s = new ReturnSolver(engine(['+3.0'], ['d7d5']));
+    const s = new ReturnSolver(engine(['+3.0', '+5.0'], ['d7d5']));
     s.setupAt(START, LINE, -1);
     s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
     tick(400);
@@ -1047,5 +1051,78 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
     expect(s.hookCalls).toBe(1);
     tick(400);
     expect(s.canReturnToLine).toBeFalse();
+  }));
+
+  // ---- relativ zur Buchlinie (Wunsch 2026-12-01, Woodpecker Aufgabe 286) ----
+  it('auch gut (nah an der Buchlinie): Knopf spielt den Buchzug + Buchantwort, kein Fehler → zu Ende gelöst', fakeAsync(() => {
+    const fens: string[] = [];
+    const evals = ['+1.1', '+1.3'];
+    let i = 0;
+    const sf = { getBestMove: (fen: string) => { fens.push(fen); const e = evals[Math.min(i++, 1)];
+      return Promise.resolve({ move: 'd7d5', eval: e }); } } as unknown as StockfishService;
+    const s = new ReturnSolver(sf);
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    // zweite Suche = Buchlinie: Stellung nach dem vorgesehenen 1.e4
+    const afterE4 = new Chess(START); afterE4.move('e4');
+    expect(fens[1]).toBe(afterE4.fen());
+    expect(s.returnToLineKind).toBe('close');
+    expect(s.backOfferEvals).toEqual({ now: '+1.1', book: '+1.3' });
+    expect(s.hookCalls).toBe(0);
+    s.returnToLine();
+    expect(s.onSolutionPath).toBeTrue();
+    expect(s.wrongCount).toBe(0);
+    expect(s.logLength).toBe(1);   // der eigene Zug, als richtig gezählt
+    tick(400);                     // Buchantwort e7e5
+    afterE4.move('e5');
+    expect(s.fen).toBe(afterE4.fen());
+    expect(s.state).toBe('AWAITING_USER_MOVE');
+    s.onMoveMade({ orig: 'g1' as Key, dest: 'f3' as Key });
+    tick(400);
+    expect(s.state).toBe('SOLVED');
+    expect(s.hookCalls).toBe(0);
+  }));
+
+  it('Buchlinie wird je Abzweigung nur einmal bewertet', fakeAsync(() => {
+    let calls = 0;
+    const sf = { getBestMove: () => { calls++; return Promise.resolve({ move: calls === 3 ? 'e7e5' : 'd7d5', eval: '+1.2' }); } } as unknown as StockfishService;
+    const s = new ReturnSolver(sf);
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    s.onMoveMade({ orig: 'h2' as Key, dest: 'h3' as Key });
+    tick(400);
+    expect(calls).toBe(3);   // Antwort, Buchlinie, Antwort — keine zweite Buch-Bewertung
+    expect(s.returnToLineKind).toBe('close');
+  }));
+
+  it('Schwarz löst: Weiß-Sicht -1.1 statt -1.3 ist nah; -0.6 ist deutlich schlechter → Fehlzug gemeldet', fakeAsync(() => {
+    const near = new ReturnSolver(engine(['-1.1', '-1.3'], ['g1f3']));
+    near.setup(START, LINE);
+    tick(600);
+    near.onMoveMade({ orig: 'a7' as Key, dest: 'a6' as Key });
+    tick(400);
+    expect(near.returnToLineKind).toBe('close');
+    expect(near.hookCalls).toBe(0);
+
+    const far = new ReturnSolver(engine(['-0.6', '-1.3'], ['g1f3']));
+    far.setup(START, LINE);
+    tick(600);
+    far.onMoveMade({ orig: 'a7' as Key, dest: 'a6' as Key });
+    tick(400);
+    expect(far.canReturnToLine).toBeFalse();
+    expect(far.hookCalls).toBe(1);
+  }));
+
+  it('Buch-Bewertung scheitert: nur die Gewinn-Regel', fakeAsync(() => {
+    let n = 0;
+    const sf = { getBestMove: () => n++ === 0 ? Promise.resolve({ move: 'd7d5', eval: '+1.2' }) : Promise.reject('x') } as unknown as StockfishService;
+    const s = new ReturnSolver(sf);
+    s.setupAt(START, LINE, -1);
+    s.onMoveMade({ orig: 'd2' as Key, dest: 'd4' as Key });
+    tick(400);
+    expect(s.canReturnToLine).toBeFalse();
+    expect(s.hookCalls).toBe(1);
   }));
 });
