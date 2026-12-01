@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.076.4", date: "2026-12-01", changes: [
+    { en: "Tests only: the check for the fixed test window accepts a lower height again. In CI, Chrome 158 subtracts its window bars from the 900 px window (measured 1385 × 757), so the check from 1.076.1 failed there although all layout tests passed; a too small 800 × 600 window is still reported.",
+      de: "Nur Tests: die Prüfung des festen Testfensters lässt wieder eine geringere Höhe zu. In der CI zieht Chrome 158 vom 900-px-Fenster seine Fensterleisten ab (gemessen 1385 × 757), dadurch schlug die Prüfung aus 1.076.1 dort fehl, obwohl alle Layout-Tests grün waren; ein zu kleines 800 × 600-Fenster wird weiter gemeldet." },
+  ] },
   { version: "1.076.3", date: "2026-12-01", changes: [
     { en: "Book puzzles (Woodpecker): a comment move that comes right after the last solution move without the opponent’s reply – “There is no defence against 2... Rxf2” after the solution 1...Qh3 – is now shown as a threat after 1...Qh3 (the opponent passes, the bar says “Showing the threat”). Before, the preview played it as 1...Rxf2 from the starting position. If such a move is not possible there, it stays plain text instead of being looked for somewhere else.",
       de: "Buch-Puzzles (Woodpecker): ein Kommentarzug direkt nach dem letzten Lösungszug, zu dem der Gegenzug fehlt – „There is no defence against 2... Rxf2“ nach der Lösung 1...Dh3 –, wird jetzt als Drohung nach 1...Dh3 gezeigt (der Gegner passt, die Leiste sagt „Zeigt die Drohung“). Bisher spielte die Vorschau ihn als 1...Txf2 aus der Ausgangsstellung. Geht so ein Zug dort nicht, bleibt er Text, statt anderswo gesucht zu werden." },
