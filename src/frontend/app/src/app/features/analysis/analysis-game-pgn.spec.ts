@@ -1,5 +1,7 @@
 import { createRoot, parsePgnTree, playSan, mainline } from './analysis-tree';
-import { detailsFromHeaders, gameFileName, GameDetails, isStandardStart, treeToPgn } from './analysis-game-pgn';
+import { clockText, detailsFromHeaders, gameFileName, GameDetails, isStandardStart, treeToPgn } from './analysis-game-pgn';
+import { gameClockTimes, mainlineClocks } from './analysis-clock-times';
+import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const D = (o: Partial<GameDetails> = {}): GameDetails => ({ white: 'Anna', black: 'Berta', result: '1-0', date: '2026-11-09', event: '', round: '', ...o });
@@ -58,6 +60,61 @@ describe('treeToPgn', () => {
     expect(pgn).toContain('[White "a\\"b\\\\c"]');
     expect(pgn).toContain('[Black "?"]');
     expect(pgn).toContain('[Date "????.??.??"]');
+  });
+});
+
+/** Uhren `[%clk]` der geladenen Partie im Export (1.080.0). */
+describe('treeToPgn mit Uhren', () => {
+  const GAME = '[White "a"]\n[Black "b"]\n[TimeControl "5400+30"]\n\n'
+    + '1. e4 {[%clk 1:31:00]} e5 {[%clk 1:24:00]} 2. Nf3 {[%clk 1:30:59]} Nc6 3. Bb5 {[%clk 1:29:00]} a6 {[%clk 1:20:00]} 1-0';
+
+  function load() {
+    const parsed = parsePgnTree(GAME)!;
+    const ct = gameClockTimes(GAME, parsed.root, mainline(parsed.root))!;
+    return { root: parsed.root, ct, headers: parsed.headers };
+  }
+
+  it('h:mm:ss wie der Server', () => {
+    expect(clockText(5460)).toBe('1:31:00');
+    expect(clockText(59)).toBe('0:00:59');
+    expect(clockText(36000)).toBe('10:00:00');
+  });
+
+  it('schreibt die Uhr hinter jeden Hauptzug, Varianten ohne; Rundreise gibt dieselben Uhren', () => {
+    const { root, ct, headers } = load();
+    playSan(root.children[0], 'c5');                           // Variante 1... c5
+    const pgn = treeToPgn(root, detailsFromHeaders(headers), { clocks: mainlineClocks(root, ct) });
+    expect(pgn).toContain('[TimeControl "5400+30"]');
+    expect(pgn.replace(/\s+/g, ' ')).toContain('1. e4 {[%clk 1:31:00]} e5 {[%clk 1:24:00]} (1... c5) 2. Nf3 {[%clk 1:30:59]} Nc6 3. Bb5');
+    expect(pgn).not.toMatch(/c5 \{/);
+    const orig = parsePgnText(GAME)[0], back = parsePgnText(pgn)[0];
+    expect(back.clocks).toEqual(orig.clocks);
+    expect(back.moves.map(m => m.san)).toEqual(orig.moves.map(m => m.san));
+  });
+
+  it('nur Hauptlinie (Speichern/Verein) behält die Uhren', () => {
+    const { root, ct } = load();
+    const pgn = treeToPgn(root, D(), { mainlineOnly: true, clocks: mainlineClocks(root, ct) });
+    expect(parsePgnText(pgn)[0].clocks).toEqual(parsePgnText(GAME)[0].clocks);
+  });
+
+  it('eigene Züge abseits der Partie: Uhren nur bis zur Abweichung', () => {
+    const { root, ct } = load();
+    const e5 = root.children[0].children[0];
+    const nc3 = playSan(e5, 'Nc3')!;                            // eigener Zug, zur Hauptlinie befördert
+    e5.children.splice(e5.children.indexOf(nc3), 1);
+    e5.children.unshift(nc3);
+    playSan(nc3, 'Nc6');
+    const pgn = treeToPgn(root, D(), { mainlineOnly: true, clocks: mainlineClocks(root, ct) });
+    expect(pgn).toContain('1. e4 {[%clk 1:31:00]} e5 {[%clk 1:24:00]} 2. Nc3 Nc6 1-0');
+    expect(parsePgnText(pgn)[0].clocks).toEqual({ 0: 5460, 1: 5040 });
+  });
+
+  it('ohne Uhren und ohne TimeControl unverändert', () => {
+    const root = createRoot(START);
+    playSan(playSan(root, 'e4')!, 'e5');
+    expect(treeToPgn(root, D(), { clocks: new Map() })).toContain('1. e4 e5 1-0');
+    expect(treeToPgn(root, D())).not.toContain('TimeControl');
   });
 });
 

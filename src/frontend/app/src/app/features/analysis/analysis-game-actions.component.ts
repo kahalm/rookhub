@@ -14,6 +14,7 @@ import { GamesService } from '../games/games.service';
 import { AnalysisGameDialogComponent, ClubChoice, GameActionKind, GameDialogData, GameDialogResult } from './analysis-game-dialog.component';
 import { detailsFromHeaders, GameDetails, gameFileName, isStandardStart, treeToPgn } from './analysis-game-pgn';
 import { AnalysisNode } from './analysis-tree';
+import { GameClockTimes, mainlineClocks } from './analysis-clock-times';
 
 /** Die Vereine des Kontos, `GET /api/league/me`. */
 interface LeagueMe { clubs: ClubChoice[]; current: number | null; }
@@ -78,6 +79,8 @@ export class AnalysisGameActionsComponent {
   readonly clubEntry = input(false);
   /** Verein, aus dem der Nutzer kam (`?club=`, Vorauswahl im Dialog). */
   readonly clubId = input<number | null>(null);
+  /** Uhren der geladenen Partie (1.080.0): kommen als `[%clk]` mit ins PGN, soweit die Hauptlinie der Partie folgt. */
+  readonly clockTimes = input<GameClockTimes | null>(null);
 
   readonly hasMoves = computed(() => { this.version(); return this.root().children.length > 0; });
   /** Die Vereinsdatenbank nimmt nur Partien aus der Grundstellung (Server: `fromPosition`). */
@@ -107,13 +110,17 @@ export class AnalysisGameActionsComponent {
     else await this.toClub(result.details, result.clubId);
   }
 
+  private pgn(details: GameDetails, mainlineOnly: boolean): string {
+    return treeToPgn(this.root(), details, { mainlineOnly, clocks: mainlineClocks(this.root(), this.clockTimes()) });
+  }
+
   private download(details: GameDetails): void {
-    const blob = new Blob([treeToPgn(this.root(), details)], { type: 'application/x-chess-pgn' });
+    const blob = new Blob([this.pgn(details, false)], { type: 'application/x-chess-pgn' });
     if (!downloadBlob(blob, gameFileName(details))) this.snackbar.warn(this.translate.instant('analysis.gameActions.downloadFailed'));
   }
 
   private save(details: GameDetails): void {
-    this.games.importPgn(treeToPgn(this.root(), details, { mainlineOnly: true })).subscribe({
+    this.games.importPgn(this.pgn(details, true)).subscribe({
       next: r => {
         const id = r.ids?.[0];
         if (r.imported > 0 && id) this.offerGame('analysis.gameActions.saved', id);
@@ -136,7 +143,7 @@ export class AnalysisGameActionsComponent {
   /** Als Entwurf ablegen und in LeagueHub weiter prüfen; dort geht es wie bei jeder anderen Liste weiter. */
   private async toClub(details: GameDetails, clubId: number | null): Promise<void> {
     if (clubId == null) return;
-    const pgn = treeToPgn(this.root(), details, { mainlineOnly: true });
+    const pgn = this.pgn(details, true);
     const label = `Analysebrett: ${details.white.trim()} – ${details.black.trim()}`;
     try {
       const draft = await firstValueFrom(this.http.post<{ id: number }>('/api/league/club/drafts', { pgn, source: 'rookhub', label },

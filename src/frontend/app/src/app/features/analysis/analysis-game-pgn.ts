@@ -23,6 +23,8 @@ export interface GameDetails {
   rawDate?: string;
   /** Aus dem geladenen PGN mitgenommen — im Dialog nicht zu sehen. */
   site?: string;
+  /** Bedenkzeit (`TimeControl`) aus dem geladenen PGN, mitgenommen wie `site` (1.080.0). */
+  timeControl?: string;
 }
 
 const STANDARD_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -';
@@ -49,6 +51,7 @@ export function detailsFromHeaders(h: Record<string, string> | null | undefined)
     round: known(h?.['Round']),
     rawDate: !full && hasYear ? rawDate : undefined,
     site: known(h?.['Site']) || undefined,
+    timeControl: known(h?.['TimeControl']) || undefined,
   };
 }
 
@@ -66,7 +69,17 @@ const GLYPH_NAG: Record<string, number> = { '!': 1, '?': 2, '!!': 3, '??': 4, '!
 /** Die in PGN festgelegten Stellungsbewertungen; was hier fehlt (→, ⇆ …), hat keinen NAG und fällt weg. */
 const EVAL_NAG: Record<string, number> = { '=': 10, '∞': 13, '⩲': 14, '⩱': 15, '±': 16, '∓': 17, '+−': 18, '−+': 19 };
 
-function moveWords(node: AnalysisNode, withNumber: boolean, out: string[]): void {
+/** Sekunden → `h:mm:ss` wie der Server (`PgnClock.Format`). */
+export function clockText(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+}
+
+/** Uhr je Knoten (nur Partiezüge der Hauptlinie, siehe `mainlineClocks`). */
+export type NodeClocks = ReadonlyMap<AnalysisNode, number>;
+
+function moveWords(node: AnalysisNode, withNumber: boolean, out: string[], clocks?: NodeClocks): void {
   const before = node.parent!.fen;
   const { number, white } = moveNumberOf(before);
   if (white) out.push(`${number}.`);
@@ -75,21 +88,23 @@ function moveWords(node: AnalysisNode, withNumber: boolean, out: string[]): void
   if (node.glyph && GLYPH_NAG[node.glyph]) out.push(`$${GLYPH_NAG[node.glyph]}`);
   if (node.evaluation && EVAL_NAG[node.evaluation]) out.push(`$${EVAL_NAG[node.evaluation]}`);
   const comment = node.comment?.replace(/[{}]/g, '').replace(/\s+/g, ' ').trim();
+  const clk = clocks?.get(node);
+  if (clk != null) out.push(`{[%clk ${clockText(clk)}]}`);
   if (comment) out.push(`{${comment}}`);
 }
 
 /** `first` (unter `parent`) und alles dahinter; Geschwister eines Hauptzugs stehen als `( … )` direkt hinter ihm. */
-function writeLine(parent: AnalysisNode, first: AnalysisNode, out: string[], mainlineOnly: boolean): void {
+function writeLine(parent: AnalysisNode, first: AnalysisNode, out: string[], mainlineOnly: boolean, clocks?: NodeClocks): void {
   let node = parent;
   let next: AnalysisNode | undefined = first;
   let needNumber = true;
   while (next) {
-    moveWords(next, needNumber, out);
-    needNumber = !!next.comment;
+    moveWords(next, needNumber, out, clocks);
+    needNumber = !!next.comment;   // eine reine Uhr braucht kein „1...“ danach (wie das gespeicherte PGN)
     if (!mainlineOnly && node.children[0] === next && node.children.length > 1) {
       for (const alt of node.children.slice(1)) {
         out.push('(');
-        writeLine(node, alt, out, false);
+        writeLine(node, alt, out, false, clocks);
         out.push(')');
       }
       needNumber = true;
@@ -99,9 +114,9 @@ function writeLine(parent: AnalysisNode, first: AnalysisNode, out: string[], mai
   }
 }
 
-function moveText(root: AnalysisNode, mainlineOnly: boolean): string[] {
+function moveText(root: AnalysisNode, mainlineOnly: boolean, clocks?: NodeClocks): string[] {
   const out: string[] = [];
-  if (root.children[0]) writeLine(root, root.children[0], out, mainlineOnly);
+  if (root.children[0]) writeLine(root, root.children[0], out, mainlineOnly, clocks);
   return out;
 }
 
@@ -120,9 +135,10 @@ function wrap(words: string[]): string {
 
 /**
  * Der Baum als PGN. `mainlineOnly`: nur die Hauptlinie — für „Meine Partien" und die Vereinsdatenbank, die ohnehin nur
- * sie übernehmen (Server `PgnParser.TryExtractUciMainline`).
+ * sie übernehmen (Server `PgnParser.TryExtractUciMainline`). `clocks`: notierte Uhren der geladenen Partie, als
+ * `{[%clk h:mm:ss]}` hinter dem Zug (1.080.0 — vorher fielen sie beim Herunterladen/Speichern weg).
  */
-export function treeToPgn(root: AnalysisNode, details: GameDetails, opts: { mainlineOnly?: boolean } = {}): string {
+export function treeToPgn(root: AnalysisNode, details: GameDetails, opts: { mainlineOnly?: boolean; clocks?: NodeClocks } = {}): string {
   const date = details.date ? details.date.replace(/-/g, '.') : details.rawDate || '????.??.??';
   const headers = [
     tag('Event', details.event.trim() || '?'),
@@ -133,8 +149,9 @@ export function treeToPgn(root: AnalysisNode, details: GameDetails, opts: { main
     tag('Black', details.black.trim() || '?'),
     tag('Result', details.result),
   ];
+  if (details.timeControl?.trim()) headers.push(tag('TimeControl', details.timeControl.trim()));
   if (!isStandardStart(root)) headers.push(tag('SetUp', '1'), tag('FEN', root.fen));
-  return `${headers.join('\n')}\n\n${wrap([...moveText(root, !!opts.mainlineOnly), details.result])}\n`;
+  return `${headers.join('\n')}\n\n${wrap([...moveText(root, !!opts.mainlineOnly, opts.clocks), details.result])}\n`;
 }
 
 /** Dateiname „Weiss_Schwarz_2026_11_09.pgn"; ohne Namen „analyse.pgn". */

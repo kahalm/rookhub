@@ -13,6 +13,8 @@ export interface GameClockTimes {
   /** Hauptlinie als UCI, Index wie {@link times}. */
   ucis: string[];
   times: (MoveTime | null)[];
+  /** Restzeit nach dem Halbzug in Sekunden, wie im PGN notiert (`null` = keine Uhr) — für den PGN-Export (1.080.0). */
+  clocks: (number | null)[];
 }
 
 /** Aus dem PGN (Uhren `[%clk]`, Kopf `TimeControl`) und der gelesenen Hauptlinie; `null` ohne Uhren. */
@@ -24,7 +26,9 @@ export function gameClockTimes(pgn: string, root: AnalysisNode, mainline: Analys
   while (n < mainline.length && n < game.moves.length && game.moves[n].san === mainline[n].san) n++;
   if (!n) return null;
   const times = moveTimes(pliesFrom(root.fen, n), game.clocks, game.headers['TimeControl']);
-  return times.some(t => t) ? { fen: root.fen, ucis: mainline.slice(0, n).map(x => x.uci), times } : null;
+  const clocks = Array.from({ length: n }, (_, i) => Number.isFinite(game.clocks![i]) ? game.clocks![i] : null);
+  return times.some(t => t) || clocks.some(c => c != null)
+    ? { fen: root.fen, ucis: mainline.slice(0, n).map(x => x.uci), times, clocks } : null;
 }
 
 /** Die Zeiten an die Knoten eines (auch neu aufgebauten) Baums hängen: Zug für Zug entlang der Partie-Folge. */
@@ -36,6 +40,21 @@ export function clockTimesByNode(root: AnalysisNode | null | undefined, ct: Game
     node = node.children.find(c => c.uci === ct.ucis[i]);
     const t = ct.times[i];
     if (node && t) out.set(node, t);
+  }
+  return out;
+}
+
+/**
+ * Notierte Uhren für den PGN-Export (1.080.0): nur entlang der HAUPTLINIE des Baums und nur, solange sie der Partie folgt —
+ * Varianten und eigene Züge bekommen keine Uhr, ab der ersten Abweichung endet die Folge.
+ */
+export function mainlineClocks(root: AnalysisNode | null | undefined, ct: GameClockTimes | null | undefined): Map<AnalysisNode, number> {
+  const out = new Map<AnalysisNode, number>();
+  if (!root || !ct || root.fen !== ct.fen) return out;
+  let node = root.children[0];
+  for (let i = 0; i < ct.ucis.length && node?.uci === ct.ucis[i]; i++, node = node.children[0]) {
+    const c = ct.clocks[i];
+    if (c != null) out.set(node, c);
   }
   return out;
 }

@@ -12,7 +12,8 @@ import { GamesService } from '../games/games.service';
 import { AnalysisGameActionsComponent } from './analysis-game-actions.component';
 import { GameDialogResult } from './analysis-game-dialog.component';
 import { GameDetails } from './analysis-game-pgn';
-import { AnalysisNode, createRoot, playSan } from './analysis-tree';
+import { AnalysisNode, createRoot, mainline, parsePgnTree, playSan } from './analysis-tree';
+import { gameClockTimes } from './analysis-clock-times';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const DETAILS: GameDetails = { white: 'A', black: 'B', result: '1-0', date: '', event: '', round: '' };
@@ -109,6 +110,18 @@ describe('AnalysisGameActionsComponent', () => {
     expect(games.importPgn.calls.mostRecent().args[0]).not.toContain('d4');
     expect(snackbar.show).toHaveBeenCalled();
     expect(snackbar.show.calls.mostRecent().args[0]).toContain('saved');
+  });
+
+  it('Speichern und Herunterladen nehmen die Uhren der geladenen Partie mit (1.080.0)', async () => {
+    const pgn = '1. e4 {[%clk 1:31:00]} e5 {[%clk 1:24:00]} 2. Nf3 {[%clk 1:30:30]} *';
+    const parsed = parsePgnTree(pgn)!;
+    const { fixture } = setup({ root: parsed.root });
+    fixture.componentRef.setInput('clockTimes', gameClockTimes(pgn, parsed.root, mainline(parsed.root)));
+    const run = fixture.componentInstance.run('save');
+    opened.next({ details: DETAILS, clubId: null });
+    opened.complete();
+    await run;
+    expect(games.importPgn.calls.mostRecent().args[0]).toContain('1. e4 {[%clk 1:31:00]} e5 {[%clk 1:24:00]} 2. Nf3 {[%clk 1:30:30]} 1-0');
   });
 
   it('Duplikat wird als solches gemeldet', async () => {
