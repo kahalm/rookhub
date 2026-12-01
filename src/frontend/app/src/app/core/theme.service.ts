@@ -60,7 +60,7 @@ export class ThemeService implements OnDestroy {
    */
   ngOnDestroy(): void {
     this.unlisten.splice(0).forEach(off => off());
-    try { document.documentElement.classList.remove('dark-theme'); } catch {}
+    document.documentElement?.classList.remove('dark-theme');
   }
 
   setPreference(pref: AppTheme): void {

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.078.3", date: "2026-12-01", changes: [
+    { en: "Build fix only: the theme service no longer swallows errors in an empty catch when it removes the dark-theme class (code style check).",
+      de: "Nur Build-Korrektur: Der Theme-Dienst schluckt beim Entfernen der Klasse „dark-theme“ keine Fehler mehr in einem leeren catch (Prüfung des Codestils)." },
+  ] },
   { version: "1.078.2", date: "2026-12-01", changes: [
     { en: "Tests only, plus one cleanup in the theme service: frontend unit tests no longer leave state in the page for the next test. The theme service now removes its listeners and the dark-theme class when it is shut down (before, a dead service could switch later tests to the dark theme), the summary tests wait until their board sheet has really closed (scroll lock), and the click-area test helper no longer scrolls the page sideways. A new check fails any test that leaves the scroll lock, the dark-theme class or a sideways scroll behind. On a busy machine the test browser no longer loses its connection after 5 s (now 30 s).",
       de: "Nur Tests, dazu eine Aufräum-Ergänzung im Theme-Dienst: Frontend-Unit-Tests lassen keinen Zustand mehr für den nächsten Test in der Seite liegen. Der Theme-Dienst nimmt beim Abbau seine Listener und die Klasse „dark-theme“ zurück (bisher konnte ein toter Dienst spätere Tests ins dunkle Thema schalten), die Zusammenfassungs-Tests warten, bis ihr Brett-Blatt wirklich geschlossen ist (Scroll-Sperre), und die Klickflächen-Testhilfe schiebt die Seite nicht mehr waagrecht. Eine neue Prüfung lässt jeden Test rot werden, der Scroll-Sperre, „dark-theme“ oder waagrechten Versatz zurücklässt. Auf einer ausgelasteten Maschine verliert der Testbrowser die Verbindung nicht mehr nach 5 s (jetzt 30 s)." },
