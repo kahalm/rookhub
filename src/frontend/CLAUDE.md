@@ -281,6 +281,12 @@ Default-Browser ist `ChromeHeadlessNoSandbox` (`--no-sandbox --disable-gpu --dis
   eine Fassung mit `--window-size=1400,900` (Inline-Plugin `SizedChromeHeadless`). Vorher galt die Größe nur für
   `ChromeHeadlessNoSandbox`; `--browsers=ChromeHeadless` lief in 800 × 600, und 31–47 Treffer-/Breiten-Specs fielen
   lokal aus (CI grün). `testing/test-viewport.spec.ts` meldet ein zu kleines Fenster als einen klaren Fehler.
+- **Leck-Wache** (1.078.2): `testing/test-leak-guard.spec.ts` ist ein globales `afterEach` — nach dem Abbau darf an
+  `<html>` weder `cdk-global-scrollblock` (offenes MatDialog: schließen UND den Mikrotask abwarten) noch `dark-theme`
+  hängen (ThemeService über TestBed holen, nicht `new`; von Hand gesetzte Klasse im eigenen `afterEach` entfernen), und
+  `window.scrollX` muss 0 sein. Der Spec mit dem Leck wird rot.
+- **Verbindung unter Last** (1.078.2): `pingTimeout`/`browserDisconnectTimeout` 30 s — bei Last 20–40 brach Karma mit
+  „Disconnected … ping timeout“ mitten im Lauf ab (kein Testfehler).
 
 - Ist keine Cache-Shell da: `npx puppeteer browsers install chrome-headless-shell` (lädt nach `~/.cache/puppeteer`, kein root).
 - Lokal mit installiertem Chrome: einfach `CHROME_BIN` setzen oder `--browsers=Chrome` übergeben.

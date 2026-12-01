@@ -1,5 +1,6 @@
 import { ThemeService } from './theme.service';
 import { sharedCookieDomain } from './partner-site';
+import { isEinkActive, setEinkActive } from './eink';
 
 const KEY = 'rookhub_app_theme';
 const COOKIE = 'rookhub_theme';
@@ -11,9 +12,15 @@ function clearSharedCookie(): void {
 }
 
 describe('ThemeService', () => {
+  // Jeder hier frei erzeugte Dienst wird am Ende abgebaut — er hinge sonst am E-Ink- und Medien-Strom.
+  let made: ThemeService[] = [];
+  const make = (): ThemeService => { const svc = new ThemeService(); made.push(svc); return svc; };
+
   beforeEach(() => clearSharedCookie());
 
   afterEach(() => {
+    made.forEach(svc => svc.ngOnDestroy());
+    made = [];
     localStorage.removeItem(KEY);
     clearSharedCookie();
     document.documentElement.classList.remove('dark-theme');
@@ -21,7 +28,7 @@ describe('ThemeService', () => {
 
   it('verwendet Dark als Default, wenn nichts gespeichert ist', () => {
     localStorage.removeItem(KEY);
-    const svc = new ThemeService();
+    const svc = make();
     expect(svc.preference).toBe('dark');
     expect(svc.isDark).toBeTrue();
     expect(document.documentElement.classList.contains('dark-theme')).toBeTrue();
@@ -29,19 +36,19 @@ describe('ThemeService', () => {
 
   it('eine gespeicherte Wahl hat Vorrang vor dem Default', () => {
     localStorage.setItem(KEY, 'light');
-    const svc = new ThemeService();
+    const svc = make();
     expect(svc.preference).toBe('light');
     expect(svc.isDark).toBeFalse();
   });
 
   it('ignoriert einen ungültigen gespeicherten Wert (Fallback Dark)', () => {
     localStorage.setItem(KEY, 'banana');
-    const svc = new ThemeService();
+    const svc = make();
     expect(svc.preference).toBe('dark');
   });
 
   it('setPreference persistiert und schaltet die dark-theme-Klasse', () => {
-    const svc = new ThemeService();
+    const svc = make();
     svc.setPreference('light');
     expect(localStorage.getItem(KEY)).toBe('light');
     expect(document.documentElement.classList.contains('dark-theme')).toBeFalse();
@@ -50,8 +57,22 @@ describe('ThemeService', () => {
     expect(document.documentElement.classList.contains('dark-theme')).toBeTrue();
   });
 
+  it('Abbau räumt auf: Klasse weg, und ein späterer E-Ink-Wechsel setzt sie nicht wieder (kein Leck zwischen Specs)', () => {
+    const svc = make();
+    svc.setPreference('dark');
+    expect(document.documentElement.classList.contains('dark-theme')).toBeTrue();
+    svc.ngOnDestroy();
+    expect(document.documentElement.classList.contains('dark-theme')).toBeFalse();
+    const einkBefore = isEinkActive();
+    try {
+      setEinkActive(true);
+      setEinkActive(false);
+      expect(document.documentElement.classList.contains('dark-theme')).toBeFalse();
+    } finally { setEinkActive(einkBefore); }
+  });
+
   it('toggle durchläuft system → light → dark → system', () => {
-    const svc = new ThemeService();
+    const svc = make();
     svc.setPreference('system');
     svc.toggle();
     expect(svc.preference).toBe('light');
@@ -67,23 +88,23 @@ describe('ThemeService', () => {
 
   it('nimmt den Modus aus dem geteilten Cookie', () => {
     document.cookie = `${COOKIE}=light; path=/`;
-    expect(new ThemeService().preference).toBe('light');
+    expect(make().preference).toBe('light');
   });
 
   it('das Cookie sticht den geraetelokalen Wert — es ist die juengere Wahl', () => {
     localStorage.setItem(KEY, 'dark');
     document.cookie = `${COOKIE}=light; path=/`;
-    expect(new ThemeService().preference).toBe('light');
+    expect(make().preference).toBe('light');
   });
 
   it('ignoriert einen unsinnigen Cookie-Wert', () => {
     document.cookie = `${COOKIE}=neon; path=/`;
     localStorage.setItem(KEY, 'light');
-    expect(new ThemeService().preference).toBe('light');
+    expect(make().preference).toBe('light');
   });
 
   it('schreibt eine Aenderung auch ins geteilte Cookie', () => {
-    new ThemeService().setPreference('light');
+    make().setPreference('light');
     // Auf einem Host ohne gemeinsame Elterndomaene (karma laeuft auf localhost) wird bewusst
     // KEIN Cookie gesetzt, statt still ins Leere zu schreiben.
     if (sharedCookieDomain()) expect(document.cookie).toContain(`${COOKIE}=light`);

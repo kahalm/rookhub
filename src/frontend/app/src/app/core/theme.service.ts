@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, OnDestroy } from '@angular/core';
 import {
   onSharedPreferenceChange, readSharedPreference, writeSharedPreference,
 } from './shared-preference';
@@ -12,11 +12,13 @@ const STORAGE_KEY = 'rookhub_app_theme';
 const COOKIE_KEY = 'rookhub_theme';
 
 @Injectable({ providedIn: 'root' })
-export class ThemeService {
+export class ThemeService implements OnDestroy {
   // Default = dark; eine gespeicherte Nutzerwahl (siehe Konstruktor) hat Vorrang.
   private _preference: AppTheme = 'dark';
   private _systemDark = false;
   private mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  private readonly onSystemChange = (e: MediaQueryListEvent) => { this._systemDark = e.matches; this.apply(); };
+  private readonly unlisten: (() => void)[] = [];
 
   get preference(): AppTheme { return this._preference; }
   /** Im E-Ink-Modus immer hell (docs/DESIGN.md 3.6) — die gespeicherte Wahl bleibt und gilt wieder, sobald er aus ist. */
@@ -28,10 +30,8 @@ export class ThemeService {
   constructor() {
     if (this.mediaQuery) {
       this._systemDark = this.mediaQuery.matches;
-      this.mediaQuery.addEventListener('change', e => {
-        this._systemDark = e.matches;
-        this.apply();
-      });
+      this.mediaQuery.addEventListener('change', this.onSystemChange);
+      this.unlisten.push(() => this.mediaQuery.removeEventListener('change', this.onSystemChange));
     }
 
     // Das geteilte Cookie hat Vorrang vor dem geraetelokalen Wert: es ist der Modus, den der
@@ -43,14 +43,24 @@ export class ThemeService {
 
     // Wechselt man zwischen zwei offenen Tabs der beiden Seiten hin und her, soll die
     // Umschaltung mitkommen — Cookies melden sich nicht von selbst.
-    onSharedPreferenceChange(COOKIE_KEY, () => this._preference, value => {
+    this.unlisten.push(onSharedPreferenceChange(COOKIE_KEY, () => this._preference, value => {
       if (!isTheme(value)) return;
       this._preference = value;
       this.apply();
-    });
+    }));
 
-    onEinkChange(() => this.apply());
+    this.unlisten.push(onEinkChange(() => this.apply()));
     this.apply();
+  }
+
+  /**
+   * In der App lebt der Dienst so lange wie die Seite. Endet sein Injector doch (Test-Abbau), räumt er auf: Listener ab und
+   * die `dark-theme`-Klasse weg. Sonst setzte ein toter Dienst die Klasse beim nächsten E-Ink-Wechsel wieder, und
+   * spätere Specs liefen je nach Reihenfolge im dunklen Thema (Fund 01.12.2026).
+   */
+  ngOnDestroy(): void {
+    this.unlisten.splice(0).forEach(off => off());
+    try { document.documentElement.classList.remove('dark-theme'); } catch {}
   }
 
   setPreference(pref: AppTheme): void {

@@ -47,10 +47,12 @@ export function writeSharedPreference(cookieName: string, value: string): void {
  * melden sich nicht von selbst.
  */
 export function onSharedPreferenceChange(
-  cookieName: string, current: () => string | null, apply: (value: string) => void): void {
-  document.addEventListener('visibilitychange', () => {
+  cookieName: string, current: () => string | null, apply: (value: string) => void): () => void {
+  const onVisible = () => {
     if (document.visibilityState !== 'visible') return;
     const shared = readSharedPreference(cookieName);
     if (shared && shared !== current()) apply(shared);
-  });
+  };
+  document.addEventListener('visibilitychange', onVisible);
+  return () => document.removeEventListener('visibilitychange', onVisible);
 }

@@ -83,7 +83,9 @@ describe('E-Ink-Modus', () => {
   });
 
   it('erzwingt hell: Dunkelmodus-Wahl wird ignoriert, solange der Modus an ist, und gilt danach wieder', () => {
-    const theme = new ThemeService();
+    // Über TestBed, nicht `new`: der Abbau ruft ngOnDestroy (Listener ab, Klasse weg) — ein freier Dienst hinge sonst
+    // am E-Ink-Strom und setzte `dark-theme` in späteren Specs wieder.
+    const theme = TestBed.inject(ThemeService);
     theme.setPreference('dark');
     expect(document.documentElement.classList.contains('dark-theme')).toBeTrue();
     setEinkActive(true);

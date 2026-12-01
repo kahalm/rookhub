@@ -342,6 +342,14 @@ describe('SummaryGameBoardComponent', () => {
 });
 
 describe('ClubGameSummaryComponent mit Seitenbrett', () => {
+  // Offene Blätter/Fenster schließen und den Abschluss abwarten: MatDialog räumt erst im nächsten Mikrotask ab — bis
+  // dahin hinge die Scroll-Sperre (`cdk-global-scrollblock` an <html>) in den nächsten Spec hinein (Fund 01.12.2026).
+  afterEach(async () => {
+    TestBed.inject(MatDialog).closeAll();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(document.documentElement.classList).withContext('Scroll-Sperre nach dem Schließen').not.toContain('cdk-global-scrollblock');
+  });
+
   const route = { snapshot: { paramMap: new Map([['id', '7'], ['token', 'abc']]), data: { mode: 'club-share' } } };
 
   function setup(pgn: string, markdown: string, mobile = false, result = '*'): ComponentFixture<ClubGameSummaryComponent> {
@@ -450,11 +458,9 @@ describe('ClubGameSummaryComponent mit Seitenbrett', () => {
     const req = http.expectOne(r => r.method === 'POST' && r.url === '/api/positions/marked');
     expect(req.request.body).toEqual({ fen: fixture.componentInstance.sideBoard()!.positions().fens[2], clubGameId: 7, context: 'analysis', ply: 2 });
     req.flush({});
-    TestBed.inject(MatDialog).closeAll();
   });
 
   describe('am Handy (unter 900 px)', () => {
-    afterEach(() => TestBed.inject(MatDialog).closeAll());
     /** Das Blatt hängt an der Anwendung, nicht am Fixture. */
     const tick = () => TestBed.inject(ApplicationRef).tick();
 

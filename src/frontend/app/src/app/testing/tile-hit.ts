@@ -170,7 +170,10 @@ function samplePoints(tile: Element, target: Element, secondary: Element[], grid
  */
 export function tileHitProblems(tile: Element, target: Element, opts: TileHitOptions = {}): string[] {
   if (!tile.contains(target)) return [`Hauptziel ${label(target)} liegt nicht in der Kachel ${label(tile)}`];
-  tile.scrollIntoView({ block: 'center', inline: 'center' });
+  // `inline: 'nearest'` (alle vier Aufrufe): waagrecht nur scrollen, wenn die Kachel nicht ganz sichtbar ist. Mit 'center'
+  // schob schon der 2 px zu breite Rahmen des Karma-Reporters die Seite waagrecht, und der Versatz blieb für spätere
+  // Specs stehen (Fund 01.12.2026).
+  tile.scrollIntoView({ block: 'center', inline: 'nearest' });
   const secondary = secondaryOf(tile, target, opts);
   return withoutOverlays(() => {
     const problems: string[] = [];
@@ -206,7 +209,7 @@ export function expectWholeTileClickable(tile: Element, target: Element, opts: T
  * trifft das Hauptziel.
  */
 export function expectTileNotClickable(tile: Element, target: Element | null): void {
-  tile.scrollIntoView({ block: 'center', inline: 'center' });
+  tile.scrollIntoView({ block: 'center', inline: 'nearest' });
   const problems = withoutOverlays(() => {
     const found: string[] = [];
     const own = target?.getBoundingClientRect();
@@ -225,7 +228,7 @@ export function expectTileNotClickable(tile: Element, target: Element | null): v
  * (für „Klick auf die leere Fläche führt zum Ziel“). Wirft, wenn es keine gibt.
  */
 export function freeSpot(tile: Element, target: Element): { x: number; y: number } {
-  tile.scrollIntoView({ block: 'center', inline: 'center' });
+  tile.scrollIntoView({ block: 'center', inline: 'nearest' });
   return withoutOverlays(() => {
     const own = target.getBoundingClientRect();
     for (const p of samplePoints(tile, target, [], 7)) {
@@ -255,7 +258,7 @@ export function clickFreeSpot(tile: Element, target: Element): Element | null {
 
 /** Klick in die Mitte eines Elements — über den Treffertest, nicht per `el.click()`. */
 export function clickCenter(el: Element): Element | null {
-  el.scrollIntoView({ block: 'center', inline: 'center' });
+  el.scrollIntoView({ block: 'center', inline: 'nearest' });
   const r = el.getBoundingClientRect();
   return clickAt(r.left + r.width / 2, r.top + r.height / 2);
 }

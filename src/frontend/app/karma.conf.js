@@ -78,5 +78,10 @@ module.exports = function (config) {
       },
     },
     restartOnFileChange: true,
+    // Ausgelastete Maschine (Engines, Builds anderer Sitzungen; Last 20–40 gemessen 01.12.2026): der Browser antwortete
+    // nicht binnen der Vorgabe von 5 s auf den Socket-Ping, Karma trennte und brach den Lauf mittendrin ab
+    // („Disconnected … ping timeout“). Kein Test-Timeout — nur die Verbindung zwischen Karma und Browser.
+    pingTimeout: 30000,
+    browserDisconnectTimeout: 30000,
   });
 };
