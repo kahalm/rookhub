@@ -82,6 +82,20 @@
           <div class="board-hint-slot board-hint-slot--board">
             <ng-container [ngTemplateOutlet]="boardHintTpl" />
           </div>
+          <!-- Info-/Kommentar-Block EINMAL definiert (lange Kommentare gekürzt, öffnen sich im Dialog — a1-rk-kommentar-
+               schiebt-aktionen). Gerendert wird er genau einmal: einspaltig (< 900 px) direkt unter dem Brett samt
+               Unter-Brett-Leiste, sonst in der Info-Spalte hinter der Kontext-Karte. -->
+          <ng-template #commentTpl>
+            @if (puzzle && (comments.lines.length || course.offlineLangStale)) {
+              <app-book-comment-block [hasLines]="comments.lines.length > 0" [blocks]="comments.blocks" [long]="comments.isLong"
+                [previewing]="!!variationPreview" [previewThreat]="!!variationPreview?.threat" [machineNote]="lang.enabled && !!puzzle.commentMachine"
+                [machineClickable]="!!(courseLang.source(langRef) || puzzle.commentLanguages?.[0])"
+                [offlineLangStale]="course.offlineLangStale"
+                (bodyClicked)="comments.onBodyClick($event)" (movePicked)="comments.previewMove($event)"
+                (previewExited)="comments.exitPreview()" (dialogOpened)="comments.openDialog()" (originalPicked)="lang.showOriginal()" />
+            }
+          </ng-template>
+          @if (singleColumn()) { <div class="comment-slot--board" data-testid="comment-under-board"><ng-container [ngTemplateOutlet]="commentTpl" /></div> }
           <!-- b1-rk-puzzle-tipptext-unter-falz: Tipp-Text ab 900 px in der Seitenspalte unter der Status-Karte. -->
           @if (shownHints.length && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
             <!-- d12-rk-zurueck-zur-loesung-doppelt: Liste UND Knopf im selben Behälter, den die Breitenregel umschaltet —
@@ -133,18 +147,9 @@
             (courseNext)="leaveAttempt(); course.next()" (nextInBook)="leaveAttempt(); book.next()" (randomInBook)="leaveAttempt(); book.random()"
             (prevDaily)="leaveAttempt(); daily.prev()" (nextDaily)="leaveAttempt(); daily.next()" />
 
-          <!-- Info-/Kommentar-Block: zwischen Kontext-Karte (Fortschritt/„Überspringen“) und Status-Card mit der Uhr
-               (Wunsch 2026-10-20 — unten unter der Aktionszeile war er „rangefriemelt“). Lange Kommentare sind gekürzt
-               und öffnen sich im Dialog (commentIsLong), damit die Bedienung nicht unter die Falz rutscht
-               (a1-rk-kommentar-schiebt-aktionen). -->
-          @if (puzzle && (comments.lines.length || course.offlineLangStale)) {
-            <app-book-comment-block [hasLines]="comments.lines.length > 0" [blocks]="comments.blocks" [long]="comments.isLong"
-              [previewing]="!!variationPreview" [previewThreat]="!!variationPreview?.threat" [machineNote]="lang.enabled && !!puzzle.commentMachine"
-              [machineClickable]="!!(courseLang.source(langRef) || puzzle.commentLanguages?.[0])"
-              [offlineLangStale]="course.offlineLangStale"
-              (bodyClicked)="comments.onBodyClick($event)" (movePicked)="comments.previewMove($event)"
-              (previewExited)="comments.exitPreview()" (dialogOpened)="comments.openDialog()" (originalPicked)="lang.showOriginal()" />
-          }
+          <!-- Info-/Kommentar-Block: ab 900 px zwischen Kontext-Karte (Fortschritt/„Überspringen“) und Status-Card mit der
+               Uhr (Wunsch 2026-10-20); einspaltig steht er direkt unter dem Brett (commentTpl, Wunsch 2026-12-01). -->
+          @if (!singleColumn()) { <ng-container [ngTemplateOutlet]="commentTpl" /> }
 
           <!-- Status-Card: Interaktionszentrum -->
           @if (loadError && state === 'LOADING') {

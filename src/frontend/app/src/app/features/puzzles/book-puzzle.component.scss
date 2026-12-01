@@ -23,6 +23,9 @@
     .back-to-line { margin-top: 0.5rem; }
     /* b1-rk-puzzle-tipptext-unter-falz: ab 900 px (zweispaltig) steht der Tipp-Text in der Seitenspalte. */
     .hint-list--side { display: none; margin: 0; }
+    /* Kommentar direkt unter dem Brett (einspaltig, Wunsch 2026-12-01): Abstand zur Unter-Brett-Leiste bzw. zum Brett
+       im 8-px-Raster; ohne Kommentar bleibt der leere Platzhalter ohne Höhe. */
+    .comment-slot--board:not(:empty) { margin-top: 0.5rem; }
     @media (min-width: 900px) {
       .hint-list--board { display: none; }
       .hint-list--side { display: block; }

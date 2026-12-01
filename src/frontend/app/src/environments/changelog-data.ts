@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.075.1", date: "2026-12-01", changes: [
+    { en: "Book solver on the phone (Woodpecker, courses, weekly post, daily puzzle, book puzzles; single column below 900 px): the comment of the task or the current move now stands directly under the board (below the “to move” line), before the card with title, chapter, book and Woodpecker progress. Before, that card stood between the board and the comment. From 900 px nothing changes.",
+      de: "Buch-Löser am Handy (Woodpecker, Kurse, Wochenpost, Tagespuzzle, Buch-Puzzles; einspaltig unter 900 px): der Kommentar zur Aufgabe bzw. zum aktuellen Zug steht jetzt direkt unter dem Brett (unter der „am Zug“-Zeile), vor der Karte mit Titel, Kapitel, Buch und Woodpecker-Fortschritt. Bisher stand diese Karte zwischen Brett und Kommentar. Ab 900 px bleibt alles wie bisher." },
+  ] },
   { version: "1.075.0", date: "2026-12-01", changes: [
     { en: "Puzzles (Endless with and without time, trainer, book puzzles): you can now premove while the opponent plays the first move of a puzzle. Before, the board was locked during that move, so a piece and target tapped at that moment were lost – noticeable in timed Endless, where every puzzle starts that way. The premove is played as soon as it is your turn; if the opponent’s move made it illegal, it is dropped silently.",
       de: "Puzzles (Endless mit und ohne Zeit, Trainer, Buch-Puzzles): Vorziehen geht jetzt schon, während der Gegner den ersten Zug der Aufgabe spielt. Bisher war das Brett in diesem Moment gesperrt, eine dabei angetippte Figur samt Ziel ging verloren – auffällig im Endless auf Zeit, wo jedes Puzzle so beginnt. Der Vorzug wird gespielt, sobald du am Zug bist; ist er nach dem Gegnerzug nicht mehr möglich, fällt er wortlos weg." },

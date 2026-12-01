@@ -1,4 +1,4 @@
-import { NO_ERRORS_SCHEMA, Type } from '@angular/core';
+import { NO_ERRORS_SCHEMA, Type, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -198,5 +198,55 @@ describe('BookPuzzleComponent Kontext-Card: Tagespuzzle nennt sich und den Tag (
   it('Buch-Puzzle ohne Datum: kein Tagespuzzle-Chip', () => {
     const el = render(c => { c.state = 'AWAITING_USER_MOVE'; });
     expect(el.querySelector('.daily-chip-row')).toBeNull();
+  });
+});
+
+// Woodpecker am Handy (Wunsch 2026-12-01): einspaltig (< 900 px, Brett oben, DESIGN 4.2) stand die Kontext-Karte
+// (Titel, Kapitel, Buch, Woodpecker-Fortschritt) zwischen Brett und Kommentar. Jetzt: Brett → Unter-Brett-Leiste →
+// Kommentar → Rest; ab 900 px bleibt der Kommentar in der Seitenspalte hinter der Kontext-Karte. Gilt für jeden Modus
+// des Buch-Lösers (Kurs, Woodpecker, Wochenpost, Tagespuzzle, Buch).
+describe('BookPuzzleComponent Kommentar direkt unter dem Brett (einspaltig)', () => {
+  beforeEach(() => spyOn(BookPuzzleComponent.prototype, 'ngOnInit'));
+  afterEach(() => TestBed.resetTestingModule());
+
+  const withComment = (narrow: boolean, extra: (c: any) => void = () => {}) => render(c => {
+    c.singleColumn = signal(narrow);
+    c.puzzle = { id: 42, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b', startPly: -1, comment: 'Weiß hält remis.' };
+    c.state = 'AWAITING_USER_MOVE';
+    extra(c);
+  });
+  const follows = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  for (const [name, setup] of [
+    ['Woodpecker', (c: any) => { c.inWoodpecker = true; }],
+    ['Kurs', (c: any) => { c.inCourse = true; c.course.bookId = 7; }],
+  ] as const) {
+    it(`${name} < 900 px: Kommentar in der Brett-Spalte, vor Kontext-Karte und Status-Karte`, () => {
+      const el = withComment(true, setup);
+      const blocks = el.querySelectorAll('app-book-comment-block');
+      expect(blocks.length).withContext('genau einmal gerendert').toBe(1);
+      const block = blocks[0];
+      expect(block.closest('.board-section')).withContext('unter dem Brett').not.toBeNull();
+      expect(block.closest('[data-testid="comment-under-board"]')).not.toBeNull();
+      expect(follows(el.querySelector('app-puzzle-board')!, block)).toBeTrue();
+      expect(follows(block, el.querySelector('app-book-context-card')!)).withContext('vor der Kontext-Karte').toBeTrue();
+      expect(follows(block, el.querySelector('app-puzzle-status-card')!)).toBeTrue();
+    });
+  }
+
+  it('ab 900 px: Kommentar unverändert in der Seitenspalte hinter der Kontext-Karte', () => {
+    const el = withComment(false, c => { c.inWoodpecker = true; });
+    const blocks = el.querySelectorAll('app-book-comment-block');
+    expect(blocks.length).toBe(1);
+    expect(blocks[0].closest('.info-section')).not.toBeNull();
+    expect(el.querySelector('[data-testid="comment-under-board"]')).toBeNull();
+    expect(follows(el.querySelector('app-book-context-card')!, blocks[0])).toBeTrue();
+    expect(follows(blocks[0], el.querySelector('app-puzzle-status-card')!)).toBeTrue();
+  });
+
+  it('ohne Kommentar: kein Kommentar-Block, der leere Platz unter dem Brett hat keinen Inhalt', () => {
+    const el = withComment(true, c => { c.puzzle.comment = null; });
+    expect(el.querySelector('app-book-comment-block')).toBeNull();
+    expect(el.querySelector('[data-testid="comment-under-board"]')!.children.length).toBe(0);
   });
 });

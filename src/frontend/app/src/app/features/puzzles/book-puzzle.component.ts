@@ -62,6 +62,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { WoodpeckerStatsDialogComponent } from '../woodpecker/woodpecker-stats-dialog.component';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
+import { mediaSignal } from '../../shared/layout/wide-media';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -544,6 +545,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   variationPreview: VariationPreview | null = null;
   /** Kurs-Fortschritt (ganzes Buch + Kapitel) aufgeklappt? Zu bis zum ⓘ neben der Sprachwahl (Wunsch 2026-10-20). */
   readonly statsOpen = signal(false);
+  /** Einspaltig (< 900 px, Brett oben, DESIGN 4.2): der Zug-/Aufgaben-Kommentar steht direkt unter dem Brett statt
+   *  hinter der Kontext-Karte (Woodpecker am Handy, Wunsch 2026-12-01). Ab 900 px bleibt er in der Seitenspalte. */
+  readonly singleColumn = mediaSignal('(max-width: 899.98px)');
 
   retryLoad(): void {
     this.loadError = false;

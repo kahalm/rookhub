@@ -1,4 +1,4 @@
-import { Type, NO_ERRORS_SCHEMA } from '@angular/core';
+import { Type, NO_ERRORS_SCHEMA, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -271,9 +271,11 @@ describe('Kurs-Löser: langer Kommentar hinter der Bedienung (a1-rk-kommentar-sc
 
   // Wunsch 2026-10-20: der Kommentar steht zwischen Kontext-Karte und Status-Card (Uhr, „Überspringen“/„Aufgeben“);
   // lange Kommentare sind auf ~5 Zeilen gekürzt (ganzer Text im Dialog), damit die Bedienung über der Falz bleibt.
+  // Gilt ab 900 px (zweispaltig); einspaltig steht er direkt unter dem Brett (book-puzzle-context-card.spec, 2026-12-01).
   it('Kommentar steht ZWISCHEN Kontext-Card und Status-Card; lang = gekürzt mit Dialog', () => {
     const long = 'Sehr langer Kommentar. '.repeat(80);
     const el = renderBookPuzzle(c => {
+      c.singleColumn = signal(false);   // Karma-Fenster ist schmaler als 900 px
       c.inCourse = true; c.courseTotal = 10; c.courseSolved = 0;
       c.state = 'AWAITING_USER_MOVE';
       spyOnProperty(c.comments as any, 'lines', 'get').and.returnValue([long]);
