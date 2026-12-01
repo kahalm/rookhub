@@ -341,9 +341,6 @@
             <!-- ⋮ für die Stellung auf dem Brett (0.527.0) — auch die einer eigenen Nebenvariante der Live-Engine. -->
             <app-position-menu class="nav-menu" [fen]="positionFen()" [orientation]="flipped ? 'black' : 'white'" [deep]="deepStored()" />
           </div>
-          @if (live(); as l) {
-            <app-live-engine-panel class="live-slot" [session]="l" [gameFen]="service.currentFen" [steps]="false" (closed)="stopLive()" />
-          }
           }
         </div>
         @if (training(); as t) {
@@ -373,6 +370,14 @@
              neu aufgebaut lüde er nach dem Beenden alles noch einmal. Repertoires und Meisterpartien hängen an nichts
              und fallen ganz weg (keine Abfrage je Aufgabenstellung). -->
         <div class="side-section">
+          <!-- Live-Engine-Leiste (1.077.0, Wunsch 2026-12-01): oben in der Seitenspalte statt unter dem Brett — am PC steht sie
+               so RECHTS neben dem Brett über der Auswertung (vorher unter dem Falz). Am Handy steht die Seitenspalte direkt
+               unter dem Brett (order 1), die Leiste also wie bisher gleich darunter; im Training ist die Live-Engine aus. -->
+          @if (!training()) {
+            @if (live(); as l) {
+              <app-live-engine-panel class="live-slot" [session]="l" [gameFen]="service.currentFen" [steps]="false" (closed)="stopLive()" />
+            }
+          }
           @if (service.currentGame; as g) {
             <app-game-review class="review-slot" [evalsUrl]="evalsUrl" [withExplanations]="!club" [fens]="g.fens" [moves]="g.moves"
                              [currentIndex]="service.currentMoveIndex" [engineHidden]="!!training()" [liveEngine]="!!live()" [offGame]="!!live()?.variation()?.length" [withAlternatives]="loggedIn" [sharedToken]="publicToken"

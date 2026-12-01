@@ -1,6 +1,6 @@
 import { leagueHubUrl } from '../../core/partner-site';
 import {
-  Component, DoCheck, OnInit, HostListener, inject, ChangeDetectionStrategy, signal, viewChild, DestroyRef, Injector,
+  Component, DoCheck, OnInit, HostListener, inject, ChangeDetectionStrategy, signal, viewChild, DestroyRef, Injector, ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -276,7 +276,13 @@ export class SharedGameComponent implements OnInit, DoCheck {
     this.live()?.play(move, this.service.currentFen);
   }
 
-  toggleLive(): void { this.engine.toggleLive(); }
+  /** Die Live-Leiste steht oben in der Seitenspalte (1.077.0); am PC scrollt die Spalte in sich — nach dem Einschalten
+   *  an ihren Anfang, sonst läge die Leiste über dem sichtbaren Ausschnitt. */
+  toggleLive(): void {
+    this.engine.toggleLive();
+    if (this.live()) (this.host.nativeElement as HTMLElement).querySelector('.side-section')?.scrollTo?.({ top: 0 });
+  }
+  private readonly host = inject(ElementRef);
 
   /** Eigene Engine-Instanz je Seite — als Methode, damit Tests keinen echten Stockfish starten müssen. */
   protected createLiveSession(): LiveEngineSession {

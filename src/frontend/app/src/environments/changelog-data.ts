@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.077.0", date: "2026-12-01", changes: [
+    { en: "Game page: when you switch on the live engine, its bar (engine name, depth, lines) now appears on the right next to the board, above the game review – before it was below the board and out of view on a PC. On a phone it stays directly below the board; on very wide screens it spans both side columns.",
+      de: "Partieseite: Wer die Live-Engine einschaltet, sieht ihre Leiste (Engine, Tiefe, Linien) jetzt rechts neben dem Brett über der Auswertung – bisher stand sie unter dem Brett und am PC außer Sicht. Am Handy bleibt sie direkt unter dem Brett, auf sehr breiten Bildschirmen reicht sie über beide Seitenspalten." },
+  ] },
   { version: "1.076.4", date: "2026-12-01", changes: [
     { en: "Tests only: the check for the fixed test window accepts a lower height again. In CI, Chrome 158 subtracts its window bars from the 900 px window (measured 1385 × 757), so the check from 1.076.1 failed there although all layout tests passed; a too small 800 × 600 window is still reported.",
       de: "Nur Tests: die Prüfung des festen Testfensters lässt wieder eine geringere Höhe zu. In der CI zieht Chrome 158 vom 900-px-Fenster seine Fensterleisten ab (gemessen 1385 × 757), dadurch schlug die Prüfung aus 1.076.1 dort fehl, obwohl alle Layout-Tests grün waren; ein zu kleines 800 × 600-Fenster wird weiter gemeldet." },

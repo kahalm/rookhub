@@ -282,6 +282,9 @@ describe('SharedGameComponent', () => {
     expect(board().playable).toBeTrue();
     expect(el.querySelectorAll('app-chess-board.board-tapnav').length).toBe(1);   // auch das Live-Brett blättert per Tipp (0.667.0)
     expect(el.querySelector('app-live-engine-panel')).not.toBeNull();
+    // 1.077.0 (Wunsch 2026-12-01): die Leiste steht oben in der Seitenspalte (am PC rechts neben dem Brett), nicht darunter.
+    expect(el.querySelector('.board-section app-live-engine-panel')).toBeNull();
+    expect(el.querySelector('.side-section > app-live-engine-panel:first-child')).not.toBeNull();
     expect(analyzed.length).toBeGreaterThan(0);
 
     (el.querySelector('button.live-toggle') as HTMLButtonElement).click();

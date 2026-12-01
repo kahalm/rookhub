@@ -155,6 +155,11 @@ export const SHARED_GAME_STYLES = `
       /* Noch keine Auswertung: Repertoire und Meisterpartien nebeneinander statt einer leeren linken Hälfte. */
       .side-section:has(> .review-slot:empty) > .pr-slot,
       .side-section:has(> .review-slot:empty) > .similar-slot { grid-column: auto; }
+      /* Live-Engine an (1.077.0): ihre Leiste steht oben über beiden Spalten, Auswertung | Repertoire/Meisterpartien darunter. */
+      .side-section > .live-slot { grid-column: 1 / -1; }
+      /* Rechte Spalte wie ohne Leiste: Zeitkurve (oft leer), Repertoire, Meisterpartien — die letzte Zeile schluckt die Überhöhe. */
+      .side-section:has(> .live-slot) { grid-template-rows: min-content min-content min-content 1fr; }
+      .side-section:has(> .live-slot) > .review-slot { grid-row: 2 / span 3; }
     }
     .board-section { width: var(--board-size); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
     .board-wrap { position: relative; width: var(--board-size); }
