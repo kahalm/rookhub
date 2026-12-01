@@ -7,6 +7,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../chess/san.pipe';
 import { contrastText } from '../contrast-text.util';
 import { shortClock } from './clock.util';
+import { MoveTime, moveTimeTitle, moveTimes, pliesFrom, spentText } from './move-time.util';
 import { PgnVariationItem, PgnVariationMap, PgnVariationMove } from './pgn-variations';
 
 /** Ein Stück Kommentartext; mit `move` ein anklickbarer Zug, dessen Stellung `fen` ist (`arrows` = seine `[%cal]`-Pfeile). */
@@ -62,9 +63,10 @@ export interface MoveListMark {
       }
     </ng-template>
     <ng-template #clkTpl let-i>
-      @if (clocks()?.[i]; as c) {
-        <!-- Restzeit nach dem Zug ([%clk], 1.015.0) — klein rechts im Zug, Vorleser hören „Uhr 1:12" -->
-        <span class="clk" [attr.aria-label]="clockLabel(c)">{{ clockText(c) }}</span>
+      @if (times[i]; as t) {
+        <!-- Zeit für den Zug (1.078.0, vorher die Restzeit): aus den [%clk] der Partie, notierte Minuten geglättet
+             (move-time.util); der Tooltip nennt dazu die Restzeit. Vorleser hören „Zeit für den Zug 0:45". -->
+        <span class="clk" [attr.title]="clockTitle(t)" [attr.aria-label]="clockLabel(t)">{{ clockText(t) }}</span>
       }
     </ng-template>
     <!-- F8-018: Liste mit EINER Tab-Station (roving tabindex) — Pfeiltasten wandern von Zug zu Zug, Enter/Leertaste wählt. -->
@@ -165,7 +167,7 @@ export interface MoveListMark {
       display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 8px;
       font-size: 11px; font-weight: 700; line-height: 16px; vertical-align: 1px;
     }
-    /* Restzeit nach dem Zug (1.015.0): rechts im Zug, klein, in der Schriftfarbe abgeschwächt (auf dem aktiven Zug hell). */
+    /* Zeit für den Zug (1.015.0 Restzeit, seit 1.078.0 verbrauchte Zeit): rechts im Zug, klein, in der Schriftfarbe abgeschwächt (auf dem aktiven Zug hell). */
     .clk {
       float: right; margin-left: 6px; font-size: 11px; font-weight: 400; line-height: 21px;
       color: color-mix(in srgb, currentColor 62%, transparent);
@@ -225,8 +227,13 @@ export class MoveListComponent implements OnChanges {
   @Input() commentSegments: { [moveIndex: number]: MoveListCommentSegment[] } | null = null;
   /** Optional (0.836.0): Zeichen der Engine-Auswertung je Zug („??", „!" …), Schlüssel = Zugindex. */
   readonly marks = input<Readonly<Record<number, MoveListMark>> | null>(null);
-  /** Optional (1.015.0): Restzeit auf der Uhr nach dem Zug in Sekunden (`[%clk]`), Schlüssel = Zugindex. */
+  /** Optional (1.015.0): Restzeit auf der Uhr nach dem Zug in Sekunden (`[%clk]`), Schlüssel = Zugindex. Gezeigt wird
+   *  seit 1.078.0 die daraus berechnete Zeit FÜR den Zug ({@link moveTimes}), die Restzeit steht im Tooltip. */
   readonly clocks = input<Readonly<Record<number, number>> | null>(null);
+  /** PGN-Kopf `TimeControl` (`180+2`, `5400+30` …); fehlt er, gilt klassisch 90 min + 30 s, +30 min nach Zug 40. */
+  readonly timeControl = input<string | null | undefined>(null);
+  /** Zeit für den Zug je Zugindex (aus {@link clocks}, {@link timeControl}, {@link moves}). */
+  times: (MoveTime | null)[] = [];
   /** Optional (1.051.1): Varianten als Baum je Hauptzug-Index (Alternativen zum Halbzug, -1 = vor dem ersten Zug),
    *  aus `parseGameVariations`. Ein Zug darin meldet sich über `commentMoveClicked`. */
   readonly variations = input<PgnVariationMap | null>(null);
@@ -282,9 +289,14 @@ export class MoveListComponent implements OnChanges {
 
   movePairs: { number: number; white?: string; whiteIndex: number; black?: string; blackIndex?: number }[] = [];
 
-  clockText(seconds: number): string { return shortClock(seconds); }
-  clockLabel(seconds: number): string | null {
-    return this.translate?.instant('moveList.clock', { time: shortClock(seconds) }) ?? null;
+  clockText(t: MoveTime): string { return spentText(t.spent); }
+  clockLabel(t: MoveTime): string | null {
+    return this.translate?.instant('moveList.clock', { time: spentText(t.spent) }) ?? null;
+  }
+  /** Tooltip: Zeit für den Zug, geschätzt oder gemessen, dazu die Restzeit (sofern notiert). */
+  clockTitle(t: MoveTime): string | null {
+    const { key, params } = moveTimeTitle(t, shortClock);
+    return this.translate?.instant(key, params) ?? null;
   }
 
   /** Schrift fürs Zeichen-Schild: Schwarz oder Weiß, was auf `color` (#rrggbb) mehr Kontrast hat (Gelb → Schwarz). */
@@ -293,6 +305,11 @@ export class MoveListComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['moves'] || changes['comments'] || changes['variations']) {
       this.buildPairs();
+    }
+    if (changes['moves'] || changes['clocks'] || changes['timeControl']) {
+      const clocks = this.clocks();
+      this.times = clocks && this.moves.length
+        ? moveTimes(pliesFrom(this.moves[0]?.before, this.moves.length), clocks, this.timeControl()) : [];
     }
     if (changes['currentMoveIndex']) {
       this.activeVariationMove = null;

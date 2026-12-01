@@ -1,0 +1,35 @@
+import { clockTimesByNode, gameClockTimes } from './analysis-clock-times';
+import { fromDto, mainline, parsePgnTree, toDto } from './analysis-tree';
+
+/** Zeit je Zug der geladenen Partie im Analysebrett (1.078.0). */
+describe('analysis-clock-times', () => {
+  const PGN = '[White "a"]\n[Black "b"]\n[TimeControl "180+2"]\n\n'
+    + '1. e4 {[%clk 0:03:00]} e5 {[%clk 0:03:00]} 2. Nf3 {[%clk 0:02:55]} (2. Nc3 d6) Nc6 {[%clk 0:02:57]} *';
+
+  it('rechnet die Zeiten der Hauptlinie und hängt sie an die Knoten', () => {
+    const parsed = parsePgnTree(PGN)!;
+    const main = mainline(parsed.root);
+    const ct = gameClockTimes(PGN, parsed.root, main)!;
+    expect(ct.ucis).toEqual(['e2e4', 'e7e5', 'g1f3', 'b8c6']);
+    const byNode = clockTimesByNode(parsed.root, ct);
+    expect(main.map(n => byNode.get(n)?.spent)).toEqual([0, 0, 7, 5]);
+    expect(byNode.get(main[2])!.remaining).toBe(175);
+    // die Variante 2. Nc3 bekommt keine Zeit
+    const nc3 = main[1].children.find(c => c.san === 'Nc3')!;
+    expect(byNode.has(nc3)).toBeFalse();
+  });
+
+  it('findet die Züge auch in einem neu aufgebauten Baum (Linien-Baum vom Server)', () => {
+    const parsed = parsePgnTree(PGN)!;
+    const ct = gameClockTimes(PGN, parsed.root, mainline(parsed.root))!;
+    const { root } = fromDto(parsed.root.fen, toDto(parsed.root).tree);
+    expect(mainline(root).map(n => clockTimesByNode(root, ct).get(n)?.spent)).toEqual([0, 0, 7, 5]);
+  });
+
+  it('ohne Uhren: nichts', () => {
+    const pgn = '1. e4 e5 2. Nf3 *';
+    const parsed = parsePgnTree(pgn)!;
+    expect(gameClockTimes(pgn, parsed.root, mainline(parsed.root))).toBeNull();
+    expect(clockTimesByNode(parsed.root, null).size).toBe(0);
+  });
+});

@@ -180,7 +180,7 @@
           } @else {
             <!-- Zugbaum wie auf Lichess (0.604.0): Hauptlinie als Tabelle mit Bewertung, Varianten als Block,
                  Rechtsklick bzw. langer Druck: Stern, hochstufen, zur Hauptvariante, ab hier löschen. -->
-            <app-analysis-move-tree class="movetree" [root]="root" [current]="currentNode" [version]="treeVersion" [canStar]="!study" [hideEngine]="blind"
+            <app-analysis-move-tree class="movetree" [root]="root" [current]="currentNode" [version]="treeVersion" [clockTimes]="gameClocks" [canStar]="!study" [hideEngine]="blind"
                                     (select)="goToNode($event)" (action)="onTreeAction($event)" />
           }
         </mat-card-content>

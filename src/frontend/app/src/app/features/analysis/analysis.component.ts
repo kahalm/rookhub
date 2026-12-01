@@ -53,6 +53,7 @@ import { LineStudySession } from './line-study-session';
 import { LineStudyCardComponent } from './line-study-card.component';
 import { CalcAnnotateCardComponent } from '../courses/calc/calc-annotate-card.component';
 import { AnalysisMoveTreeComponent, MoveTreeAction } from './analysis-move-tree.component';
+import { GameClockTimes, gameClockTimes } from './analysis-clock-times';
 import { MaiaEngineService } from './maia/maia-engine.service';
 import { MaiaSparring } from './maia/maia-sparring';
 import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
@@ -127,6 +128,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   pgnInput = '';
   /** Kopfdaten des zuletzt geladenen PGN — Vorbelegung für Download/Speichern; ein neuer Baum setzt sie zurück. */
   pgnHeaders: Record<string, string> | null = null;
+  /** Zeit je Zug der zuletzt geladenen Partie (1.078.0) — überdauert das Ersetzen des Baums (Linien-Baum, Verlauf). */
+  gameClocks: GameClockTimes | null = null;
   /** Kopf statt „Analyse" (Wunsch 2026-11-28): Partie aus den PGN-Kopfzeilen bzw. dem Titel des Verlauf-Eintrags; null =
    *  keine Partie bekannt (freies Brett, Stellung, Zugfolge). Bleibt beim Linien-Baum stehen (der ersetzt den Baum). */
   heading: AnalysisHeading | null = null;
@@ -400,6 +403,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   private loadFromUci(fromFen: string, uciMoves: string[]): void {
     if (!this.isValidFen(fromFen)) { this.resetToStart(START_FEN); return; }
     this.heading = null;
+    this.gameClocks = null;
     const root = createRoot(fromFen);
     this.setTree(root, playLine(root, uciMoves, playUci));
   }
@@ -803,7 +807,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   flip(): void { this.orientation = this.orientation === 'white' ? 'black' : 'white'; }
 
   reset(): void { this.historySaver.newSession(); this.resetToStart(START_FEN); }
-  private resetToStart(fen = this.startFen): void { this.heading = null; this.titleHint = null; this.setTree(createRoot(fen)); }
+  private resetToStart(fen = this.startFen): void { this.heading = null; this.titleHint = null; this.gameClocks = null; this.setTree(createRoot(fen)); }
 
   /** Überschrift + Zeile darunter: Partie-Kopfzeilen vor dem mitgegebenen Titel (null → „Analyse"). */
   get headingView(): AnalysisHeadingView | null {
@@ -870,6 +874,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.setTree(parsed.root, atStart ? parsed.root : main[main.length - 1] ?? parsed.root);
     this.pgnHeaders = parsed.headers;
     this.heading = analysisHeading(parsed.headers);
+    this.gameClocks = gameClockTimes(pgn, parsed.root, main);
   }
 
   // ---- Sterne + Zugbaum ----
@@ -942,6 +947,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     }
     this.historySaver.openEntry(e);
     const { root, nodes } = fromDto(e.startFen, e.tree);
+    this.gameClocks = null;
     this.setTree(root, (e.current >= 0 ? nodes[e.current] : null) ?? root);
     this.heading = analysisHeading(null, e.title);
     this.titleHint = null;

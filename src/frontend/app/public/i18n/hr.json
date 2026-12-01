@@ -6025,7 +6025,10 @@
   },
   "moveList": {
     "label": "Potezi",
-    "clock": "Sat {{time}}"
+    "clock": "Vrijeme za potez {{time}}",
+    "clockTitle": "Vrijeme za potez: {{time}} · sat nakon toga: {{remaining}}",
+    "clockTitleEstimated": "Vrijeme za potez: oko {{time}} (izglađeno iz zapisanih minuta) · sat nakon toga: {{remaining}}",
+    "clockTitleSpread": "Vrijeme za potez: oko {{time}} (ovdje nije zapisano vrijeme, ravnomjerno raspoređeno)"
   },
   "playerCard": {
     "games": "{{n}} partija",

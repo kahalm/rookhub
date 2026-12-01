@@ -6025,7 +6025,10 @@
   },
   "moveList": {
     "label": "Züge",
-    "clock": "Uhr {{time}}"
+    "clock": "Zeit für den Zug {{time}}",
+    "clockTitle": "Zeit für den Zug: {{time}} · Uhr danach: {{remaining}}",
+    "clockTitleEstimated": "Zeit für den Zug: etwa {{time}} (aus den notierten Minuten geglättet) · Uhr danach: {{remaining}}",
+    "clockTitleSpread": "Zeit für den Zug: etwa {{time}} (hier keine Zeit notiert, gleichmäßig verteilt)"
   },
   "playerCard": {
     "games": "{{n}} Partien",

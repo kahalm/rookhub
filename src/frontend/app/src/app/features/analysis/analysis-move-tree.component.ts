@@ -5,7 +5,10 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { shortClock } from '../../shared/pgn-viewer/clock.util';
+import { MoveTime, moveTimeTitle, spentText } from '../../shared/pgn-viewer/move-time.util';
+import { GameClockTimes, clockTimesByNode } from './analysis-clock-times';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { AnalysisNode, MoveRow, MoveTableItem, VariationBlock, buildMoveTable, isMainline } from './analysis-tree';
 
@@ -80,6 +83,8 @@ const LONG_PRESS_SLOP_PX = 10;
               (pointerup)="clearPress()" (pointercancel)="clearPress()">
           <span class="san">{{ c.san | san }}{{ c.glyph ?? '' }}@if (!hideEngine() && c.verdict; as vd) {<span class="vd" [style.color]="vd.color" [title]="verdictTitle(vd)">{{ vd.symbol }}</span>}@if (c.evaluation) {<span class="ann"> {{ c.evaluation }}</span>}@if (c.starred) {<span class="star">★</span>}</span>
           @if (!hideEngine() && c.evalText) { <span class="ev">{{ c.evalText }}</span> }
+          <!-- Zeit für den Zug der geladenen Partie (1.078.0, wie die Zugliste der Partieseite; Restzeit im Tooltip) -->
+          @if (times.get(c); as t) { <span class="clk" [attr.title]="clockTitle(t)" [attr.aria-label]="clockLabel(t)">{{ clockText(t) }}</span> }
           @if (c.comment) { <mat-icon class="cmt-icon" [title]="c.comment" aria-hidden="true">chat_bubble_outline</mat-icon><span class="sr-only">{{ c.comment }}</span> }
         </span>
       } @else {
@@ -136,6 +141,9 @@ const LONG_PRESS_SLOP_PX = 10;
     .vd { font-weight: 800; margin-left: 1px; }
     .vev { font-weight: 400; font-size: 0.85em; opacity: 0.7; font-variant-numeric: tabular-nums; }
     .cmt-icon { font-size: 14px; width: 14px; height: 14px; opacity: 0.7; vertical-align: -2px; }
+    .clk { margin-left: auto; font-size: .72rem; font-family: Roboto, sans-serif; white-space: nowrap;
+      color: color-mix(in srgb, currentColor 62%, transparent); }
+    .ev + .clk { margin-left: 0; }
     .ev { font-size: .78rem; color: color-mix(in srgb, currentColor 55%, transparent); white-space: nowrap; }
     .star { color: #f9a825; font-size: .75rem; margin-left: 2px; }
     .vars { padding: 4px 8px 6px 10px; border-left: 2px solid color-mix(in srgb, currentColor 18%, transparent);
@@ -167,6 +175,20 @@ export class AnalysisMoveTreeComponent implements OnChanges, AfterViewChecked, O
   readonly canStar = input(true);
   /** „Ohne Engine" (0.860.1): Bewertungen und Urteile der Engine nicht zeigen, solange sie aus ist. */
   readonly hideEngine = input(false);
+  /** Zeit je Zug der geladenen Partie (aus ihren `[%clk]`, 1.078.0); `null` = keine Uhren. */
+  readonly clockTimes = input<GameClockTimes | null>(null);
+  /** {@link clockTimes} an den Knoten des aktuellen Baums. */
+  times = new Map<AnalysisNode, MoveTime>();
+  private readonly translate = inject(TranslateService, { optional: true });
+
+  clockText(t: MoveTime): string { return spentText(t.spent); }
+  clockLabel(t: MoveTime): string | null {
+    return this.translate?.instant('moveList.clock', { time: spentText(t.spent) }) ?? null;
+  }
+  clockTitle(t: MoveTime): string | null {
+    const { key, params } = moveTimeTitle(t, shortClock);
+    return this.translate?.instant(key, params) ?? null;
+  }
 
   @Output() readonly select = new EventEmitter<AnalysisNode>();
   @Output() readonly action = new EventEmitter<{ kind: MoveTreeAction; node: AnalysisNode }>();
@@ -187,6 +209,7 @@ export class AnalysisMoveTreeComponent implements OnChanges, AfterViewChecked, O
   ngOnChanges(changes: SimpleChanges): void {
     // Nur der aktuelle Zug gewechselt: die Tabelle bleibt, es wandert nur die Markierung.
     if (changes['root'] || changes['version']) this.items = this.root ? buildMoveTable(this.root) : [];
+    if (changes['root'] || changes['version'] || changes['clockTimes']) this.times = clockTimesByNode(this.root, this.clockTimes());
   }
 
   /** Den aktuellen Zug in der Liste sichtbar halten — nur die Liste scrollt, nie die Seite. */

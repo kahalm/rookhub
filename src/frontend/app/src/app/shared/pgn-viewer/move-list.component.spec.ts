@@ -365,8 +365,8 @@ describe('MoveListComponent Zeichen', () => {
   });
 });
 
-describe('MoveListComponent Uhr (1.015.0)', () => {
-  it('zeigt die Restzeit nach dem Zug klein am Zug', () => {
+describe('MoveListComponent Uhr (1.015.0, Zeit für den Zug seit 1.078.0)', () => {
+  it('zeigt die Zeit für den Zug klein am Zug, die Restzeit im Tooltip', () => {
     TestBed.configureTestingModule({ imports: [MoveListComponent] });
     const fixture = TestBed.createComponent(MoveListComponent);
     const chess = new Chess();
@@ -375,7 +375,21 @@ describe('MoveListComponent Uhr (1.015.0)', () => {
     fixture.componentRef.setInput('clocks', { 0: 5340, 2: 4860 });
     fixture.detectChanges();
     const clk = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.move .clk')).map(e => e.textContent!.trim());
-    expect(clk).toEqual(['1:29', '1:21']);
+    // notierte Minuten, klassisch angenommen: 1. e4 90:00 + 0:30 − 89:30 = 1:00; 2. Nf3 89:00 + 0:30 − 81:00 = 8:30
+    expect(clk).toEqual(['1:00', '8:30']);
+  });
+
+  it('nimmt den TimeControl der Partie: sekundengenaue Uhren ohne Glättung', () => {
+    TestBed.configureTestingModule({ imports: [MoveListComponent] });
+    const fixture = TestBed.createComponent(MoveListComponent);
+    const chess = new Chess();
+    ['e4', 'e5', 'Nf3', 'Nc6'].forEach(s => chess.move(s));
+    fixture.componentRef.setInput('moves', chess.history({ verbose: true }));
+    fixture.componentRef.setInput('clocks', { 0: 180, 1: 180, 2: 175, 3: 177 });
+    fixture.componentRef.setInput('timeControl', '180+2');
+    fixture.detectChanges();
+    const clk = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.move .clk')).map(e => e.textContent!.trim());
+    expect(clk).toEqual(['0:00', '0:00', '0:07', '0:05']);
   });
 });
 

@@ -6025,7 +6025,10 @@
   },
   "moveList": {
     "label": "Moves",
-    "clock": "Clock {{time}}"
+    "clock": "Time for the move {{time}}",
+    "clockTitle": "Time for the move: {{time}} · clock afterwards: {{remaining}}",
+    "clockTitleEstimated": "Time for the move: about {{time}} (smoothed from the written minutes) · clock afterwards: {{remaining}}",
+    "clockTitleSpread": "Time for the move: about {{time}} (no time written here, spread evenly)"
   },
   "playerCard": {
     "games": "{{n}} games",

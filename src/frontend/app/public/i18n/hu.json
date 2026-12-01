@@ -6025,7 +6025,10 @@
   },
   "moveList": {
     "label": "Lépések",
-    "clock": "Óra {{time}}"
+    "clock": "Idő a lépésre {{time}}",
+    "clockTitle": "Idő a lépésre: {{time}} · óra utána: {{remaining}}",
+    "clockTitleEstimated": "Idő a lépésre: kb. {{time}} (a felírt percekből simítva) · óra utána: {{remaining}}",
+    "clockTitleSpread": "Idő a lépésre: kb. {{time}} (itt nincs felírt idő, egyenletesen elosztva)"
   },
   "playerCard": {
     "games": "{{n}} parti",
