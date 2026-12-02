@@ -76,10 +76,12 @@ export class EndlessResultComponent {
   readonly timeLimit = input<number | null>(null);
   /** Zeitgutschrift je gelöstem Puzzle des Laufs auf Zeit (Sekunden); 0 = ohne. */
   readonly timeIncrement = input(0);
+  /** Art der Gutschrift (1.092.0): „bonus“ oder „delay“ (Bronstein) — für die Zeitangabe. */
+  readonly timeIncrementMode = input<string>('bonus');
   /** Zeitangabe des Laufs: „3 min“ bzw. „3 min + 5 s“ (Schlüssel + Parameter). */
   readonly timeLabel = computed(() => {
     const limit = this.timeLimit();
-    return limit ? timedLabel(limit, this.timeIncrement()) : null;
+    return limit ? timedLabel(limit, this.timeIncrement(), this.timeIncrementMode()) : null;
   });
   /** Der Lauf auf Zeit endete, weil die Uhr ablief (sonst durch drei Fehler). */
   readonly timeUp = input(false);

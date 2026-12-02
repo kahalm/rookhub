@@ -992,6 +992,57 @@ public class EndlessProgressServiceTests : IDisposable
         Assert.Equal(valid, ok);
     }
 
+    // --- Bronstein-Delay als Art der Zeitgutschrift (1.092.0) ---
+
+    [Theory]
+    [InlineData("delay", 5, "delay")]
+    [InlineData("DELAY", 5, "delay")]
+    [InlineData("bonus", 5, "bonus")]
+    [InlineData(null, 5, "bonus")]        // älterer Client
+    [InlineData("quatsch", 5, "bonus")]   // unbekannt → nie 400
+    [InlineData("delay", 0, "bonus")]     // ohne Gutschrift gibt es nichts zu unterscheiden
+    public async Task RecordSessionAsync_TimeIncrementMode_Normalized(string? mode, int increment, string expected)
+    {
+        var userId = await CreateUserAsync();
+        var input = MakeTimedSessionDto(180, 21, 1400);
+        input.TimeIncrementSeconds = increment;
+        input.TimeIncrementMode = mode;
+        var dto = await _service.RecordSessionAsync(userId, input);
+
+        Assert.Equal(expected, dto.TimeIncrementMode);
+        Assert.Equal(expected, (await _db.EndlessSessions.SingleAsync()).TimeIncrementMode);
+        Assert.Equal(expected, (await _service.GetSessionDetailAsync(userId, dto.Id))!.TimeIncrementMode);
+    }
+
+    [Fact]
+    public async Task RecordSessionAsync_ClassicRunWithDelay_StoresBonus()
+    {
+        var userId = await CreateUserAsync();
+        var input = MakeSessionDto(timestamp: 1000, maxRating: 1800);
+        input.TimeIncrementSeconds = 5;
+        input.TimeIncrementMode = "delay";
+        Assert.Equal("bonus", (await _service.RecordSessionAsync(userId, input)).TimeIncrementMode);
+    }
+
+    [Fact]
+    public async Task GetSyncDataAsync_TimedBests_SeparateBonusAndDelay()
+    {
+        var userId = await CreateUserAsync();
+        var bonus = MakeTimedSessionDto(180, 35, 1900, timestamp: 2000);
+        bonus.TimeIncrementSeconds = 5;
+        await _service.RecordSessionAsync(userId, bonus);
+        var delay = MakeTimedSessionDto(180, 22, 1500, timestamp: 3000);
+        delay.TimeIncrementSeconds = 5;
+        delay.TimeIncrementMode = "delay";
+        await _service.RecordSessionAsync(userId, delay);
+
+        var bests = (await _service.GetSyncDataAsync(userId)).TimedBests;
+
+        Assert.Equal(2, bests.Count);
+        Assert.Equal((180, 5, "bonus", 35), (bests[0].TimeLimitSeconds, bests[0].TimeIncrementSeconds, bests[0].TimeIncrementMode, bests[0].BestSolved));
+        Assert.Equal((180, 5, "delay", 22), (bests[1].TimeLimitSeconds, bests[1].TimeIncrementSeconds, bests[1].TimeIncrementMode, bests[1].BestSolved));
+    }
+
     // --- Offenes Puzzle am Laufende (1.086.0, „Fehler nachspielen“) ---
 
     [Fact]

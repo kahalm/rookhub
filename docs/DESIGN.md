@@ -983,6 +983,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Abzeichen „Letztes“. Je Zeile zwei benannte Symbolknöpfe: `replay` „Puzzle #n nochmal spielen“ (Übung `?practice=1` im
   Standard-Löser, dort ein umrandeter Hinweis „Übung: zählt nicht …“ mit „Zurück zum Lauf“) und `biotech` „Puzzle #n
   analysieren“ (Analysebrett, Rückweg zum Rückblick). Ein Satz über der Liste sagt, dass beides nicht zählt.
+- **Bronstein-Delay im Block „Auf Zeit“** (1.092.0, Nutzerwunsch 02.12.): bei Gutschrift > 0 unter der Gutschrift-Gruppe
+  eine kleine Beschriftung „Art der Zeitgutschrift“ und eine zweite `mat-button-toggle-group` „Fester Bonus |
+  Bronstein-Delay“ (≥ 44 px, ohne Häkchen); der Regel-Satz darunter erklärt die gewählte Art in EINEM Satz. Zeitangabe in
+  Bestwert/Ergebnis/Verlauf „3 min mit Bronstein 5 s“, „+N s“ an der Uhr zeigt die tatsächliche Rückgabe.
 - **Endlos-Lauf teilen** (1.087.0, Nutzerwunsch 02.12.): Textknopf `mat-button` `share` „Lauf teilen“ im Start-Bildschirm
   rechts in der Zeile „Feineinstellungen“ vor dem Zahnrad (kein zweiter gefüllter Knopf neben „Start“), am Lauf-Ende
   `mat-stroked-button` zwischen „Nochmal spielen“ und „Zurück“ (Reihenfolge 5.5: Hauptaktion → Teilen → Navigation), nicht in
@@ -1935,6 +1939,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-02 | 1.092.0 · Endlos | Art der Zeitgutschrift „Fester Bonus / Bronstein-Delay“ als zweite Umschaltgruppe unter der Gutschrift (5.12), Zeitangabe „mit Bronstein“ | Bonuszeit wahlweise als Bronstein-Delay | Nutzerwunsch 02.12. |
 | 2026-12-02 | 1.090.0 · alle Oberflächen | „Brett & Figuren“ an jedem Brett (5.12): Knopf `palette` links neben dem Vollbild-Knopf, Dialog wie die Puzzle-Einstellungen (Vorschau + Figuren + Brett-Design), eine Einstellung für alle Bretter, Bretter folgen sofort; Analysebrett und Stellungseditor nicht mehr fest brown/cburnett; Ausnahmen Puzzle-Löser, Kalkulation, Aufgabenblätter, Karteikarten, KidHub | Brett/Figuren ließen sich nur auf /puzzles einstellen, viele Bretter zeigten immer Braun/Classic | Nutzerwunsch 02.12. |
 | 2026-12-02 | 1.089.0 · Kurs-Detailseite | Aufgeklapptes Kapitel: Linien als Diagramm-Kacheln statt FEN-Text (8.1), ganze Kachel = Link zur Linie, FEN als Tooltip + „FEN kopieren“, Diagramme lazy | „wenn ich bei /courses/452 ein kapitel aufmache – zeig nicht fen sondern zeig kleine diagramme“ | Nutzerwunsch |
 | 2026-12-02 | 1.087.0 · Endlos | „Lauf teilen“ (5.12): Textknopf vor dem Zahnrad im Start-Bildschirm, umrandet am Lauf-Ende; Hinweiszeile beim Empfänger | Endlos-Lauf mit denselben Einstellungen an jemanden schicken | Nutzerwunsch 02.12. |

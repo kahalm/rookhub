@@ -497,6 +497,41 @@ describe('EndlessRunStore auf Zeit (1.049.0)', () => {
     expect(h.run.bonusFlash()).toBe(0);
   });
 
+  // ── Bronstein-Delay (1.092.0): verbrauchte Zeit zurück, höchstens die Gutschrift ──
+  it('Bronstein: gelöstes Puzzle gibt die verbrauchte Zeit zurück (höchstens 5 s), ein falsches nichts', () => {
+    const h = timedStore(180, 600, 5);
+    h.run.config.timeIncrementMode = 'delay';
+    apply(h, 'start');
+    expect(h.run.timeIncrementMode()).toBe('delay');
+    spyOn(h.run.timer, 'puzzleSeconds').and.returnValues(3, 40, 7, 7, 7);
+    apply(h, 'solve');                            // 3 s gebraucht → +3 s (Uhr steht wieder wie vor dem Puzzle)
+    expect(h.run.timeAllowance()).toBe(183);
+    expect(h.run.bonusFlash()).toBe(3);
+    apply(h, 'next'); apply(h, 'solve');          // 40 s gebraucht → höchstens +5 s
+    expect(h.run.timeAllowance()).toBe(188);
+    apply(h, 'next'); apply(h, 'fail');           // falsch → nichts
+    expect(h.run.timeAllowance()).toBe(188);
+    // Der Spielstand trägt Art + bisherige Rückgabe; ein Fortsetzen übernimmt beide.
+    const g = h.storage.saveActiveGameLocal.calls.mostRecent().args[0];
+    expect(g.timeIncrementMode).toBe('delay');
+    expect(g.timeCreditSeconds).toBe(8);
+    (h.run as any).onTick(188);
+    expect(h.run.timeUp()).toBeTrue();
+    const session = h.storage.recordSessionToServer.calls.mostRecent().args[0];
+    expect(session.timeIncrementMode).toBe('delay');
+    expect(h.run.profile.timedBest(180, 5, 'delay')?.bestSolved).toBe(2);
+    expect(h.run.profile.timedBest(180, 5)).toBeNull();   // eigener Bestwert je Art der Gutschrift
+  });
+
+  it('Bronstein: Fortsetzen nimmt die gutgeschriebene Zeit aus dem Spielstand, nicht Gutschrift × gelöst', () => {
+    const h = makeStore();
+    h.run.activeGameState.set({ lives: 3, solved: 4, chainIndex: 4, seed: 'S', sessionSeconds: 100,
+      timeLimitSeconds: 180, timedStartElo: 700, timeIncrementSeconds: 5, timeIncrementMode: 'delay', timeCreditSeconds: 9 });
+    h.run.resume();
+    expect(h.run.timeAllowance()).toBe(189);
+    expect(h.run.timeLeft()).toBe(89);
+  });
+
   it('Konfiguration ohne Gutschrift-Feld startet mit der Vorgabe 5 s; der Spielstand trägt sie', () => {
     const h = timedStore(180, 600);
     delete (h.run.config as { timeIncrementSeconds?: number }).timeIncrementSeconds;   // Konfiguration älterer Builds

@@ -23,6 +23,15 @@ describe('endless-share-link', () => {
     expect(p).toEqual({ ev: '1', elo: '800', time: '300', inc: '2', depth: '16' });
   });
 
+  it('Bronstein-Delay (1.092.0): incmode=delay nur mit Gutschrift; hin und zurück', () => {
+    const cfg: EndlessConfig = { ...base, timed: true, timeLimitSeconds: 300, timeIncrementSeconds: 5, timeIncrementMode: 'delay', timedStartElo: 700 };
+    const url = endlessShareUrl('https://x', cfg);
+    expect(url).toBe('https://x/puzzles/endless?ev=1&elo=700&time=300&inc=5&incmode=delay&depth=16');
+    expect(sharedConfigFromQuery(query(url)).timeIncrementMode).toBe('delay');
+    expect(endlessShareParams({ ...cfg, timeIncrementSeconds: 0 })['incmode']).toBeUndefined();   // ohne Gutschrift egal
+    expect(sharedConfigFromQuery(query('https://x/puzzles/endless?ev=1&time=180&inc=5')).timeIncrementMode).toBe('bonus');
+  });
+
   it('Visualisierung nur, wenn eingeschaltet', () => {
     expect(endlessShareParams(base, 0)['visualmode']).toBeUndefined();
     expect(endlessShareParams(base, 2)['visualmode']).toBe('2');
@@ -37,7 +46,7 @@ describe('endless-share-link', () => {
     const timed: EndlessConfig = { ...base, timed: true, timeLimitSeconds: 180, timeIncrementSeconds: 0, timedStartElo: 650 };
     expect(sharedConfigFromQuery(query(endlessShareUrl('https://x', timed)))).toEqual({
       worstTags: false, themes: '', fasttrackThreshold1: undefined, fasttrackThreshold2: undefined,
-      timed: true, timeLimitSeconds: 180, timeIncrementSeconds: 0, timedStartElo: 650, stockfishDepth: 16,
+      timed: true, timeLimitSeconds: 180, timeIncrementSeconds: 0, timeIncrementMode: 'bonus', timedStartElo: 650, stockfishDepth: 16,
     });
   });
 

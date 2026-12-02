@@ -111,11 +111,12 @@ public class EndlessProgressService
         var timedBests = await _db.EndlessSessions
             .Where(SessionsOf(owner))
             .Where(s => !s.IsArchived && s.TimeLimitSeconds != null)
-            .GroupBy(s => new { Limit = s.TimeLimitSeconds!.Value, Increment = s.TimeIncrementSeconds })
+            .GroupBy(s => new { Limit = s.TimeLimitSeconds!.Value, Increment = s.TimeIncrementSeconds, IncMode = s.TimeIncrementMode })
             .Select(g => new EndlessTimedBestDto
             {
                 TimeLimitSeconds = g.Key.Limit,
                 TimeIncrementSeconds = g.Key.Increment,
+                TimeIncrementMode = g.Key.IncMode,
                 BestSolved = g.Max(s => s.TotalSolved),
                 BestMaxRating = g.Max(s => s.MaxRating),
                 Runs = g.Count()
@@ -126,7 +127,8 @@ public class EndlessProgressService
         {
             Progress = progress != null ? MapProgressDto(progress) : null,
             Sessions = sessions,
-            TimedBests = timedBests.OrderBy(b => b.TimeLimitSeconds).ThenBy(b => b.TimeIncrementSeconds).ToList()
+            TimedBests = timedBests.OrderBy(b => b.TimeLimitSeconds).ThenBy(b => b.TimeIncrementSeconds)
+                .ThenBy(b => b.TimeIncrementMode, StringComparer.Ordinal).ToList()
         };
     }
 
@@ -187,6 +189,9 @@ public class EndlessProgressService
         TimeLimitSeconds = dto.TimeLimitSeconds,
         // Inkrement nur für Läufe auf Zeit; fehlt (älterer Client) → 0 = ohne Zeitgutschrift.
         TimeIncrementSeconds = dto.TimeLimitSeconds != null ? dto.TimeIncrementSeconds ?? 0 : 0,
+        // Art der Gutschrift (1.092.0): nur mit Gutschrift > 0 bedeutsam, sonst "bonus" (eine Bestwert-Gruppe je Limit).
+        TimeIncrementMode = Models.TimeIncrementMode.Normalize(dto.TimeIncrementMode,
+            dto.TimeLimitSeconds != null ? dto.TimeIncrementSeconds ?? 0 : 0),
         PuzzleAttemptsJson = SerializeAttempts(dto.Puzzles),
         UnfinishedPuzzleId = dto.UnfinishedPuzzleId
     };
@@ -441,6 +446,7 @@ public class EndlessProgressService
             Mode = session.Mode,
             TimeLimitSeconds = session.TimeLimitSeconds,
             TimeIncrementSeconds = session.TimeIncrementSeconds,
+            TimeIncrementMode = session.TimeIncrementMode,
             Puzzles = DeserializeAttempts(session.PuzzleAttemptsJson),
             UnfinishedPuzzle = unfinished
         };
@@ -556,6 +562,7 @@ public class EndlessProgressService
         IsArchived = s.IsArchived,
         Mode = s.Mode,
         TimeLimitSeconds = s.TimeLimitSeconds,
-        TimeIncrementSeconds = s.TimeIncrementSeconds
+        TimeIncrementSeconds = s.TimeIncrementSeconds,
+        TimeIncrementMode = s.TimeIncrementMode
     };
 }

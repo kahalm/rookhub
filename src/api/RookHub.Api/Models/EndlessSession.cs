@@ -62,6 +62,14 @@ public class EndlessSession
     public int TimeIncrementSeconds { get; set; }
 
     /// <summary>
+    /// Art der Zeitgutschrift (1.092.0): <see cref="Models.TimeIncrementMode.Bonus"/> (fest je gelöstem Puzzle, Standard
+    /// und Altbestand) oder <see cref="Models.TimeIncrementMode.Delay"/> (Bronstein: verbrauchte Zeit zurück, höchstens die
+    /// Gutschrift). Bestwerte in <c>timedBests</c> stehen je (Zeitlimit, Inkrement, Art).
+    /// </summary>
+    [Required, MaxLength(10)]
+    public string TimeIncrementMode { get; set; } = Models.TimeIncrementMode.Bonus;
+
+    /// <summary>
     /// Puzzle, das beim Ende des Laufs auf dem Brett stand, aber weder gelöst noch verfehlt war (1.086.0): die Uhr
     /// eines Laufs auf Zeit lief mitten darin ab, oder ein offener Lauf wurde mitten darin archiviert. Es zählt nicht
     /// als Versuch (steht NICHT in <see cref="PuzzleAttemptsJson"/>), kommt aber bei „Fehler nachspielen“ ans Ende

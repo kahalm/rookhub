@@ -467,6 +467,22 @@ describe('EndlessStorageService auf Zeit (1.049.0)', () => {
     expect(findTimedBest(merged, 180, 2)).toBeNull();
   });
 
+  it('mergeTimedBests/findTimedBest trennen Bonus und Bronstein-Delay (1.092.0); ohne Gutschrift keine Trennung', () => {
+    const merged = mergeTimedBests(
+      [{ timeLimitSeconds: 180, timeIncrementSeconds: 5, bestSolved: 30, bestMaxRating: 1700, runs: 1 }],
+      [{ timeLimitSeconds: 180, timeIncrementSeconds: 5, timeIncrementMode: 'delay', bestSolved: 18, bestMaxRating: 1400, runs: 3 },
+       { timeLimitSeconds: 180, timeIncrementSeconds: 0, timeIncrementMode: 'delay', bestSolved: 9, bestMaxRating: 1000, runs: 1 }],
+    );
+    expect(merged).toEqual([
+      { timeLimitSeconds: 180, timeIncrementSeconds: 0, bestSolved: 9, bestMaxRating: 1000, runs: 1 },
+      { timeLimitSeconds: 180, timeIncrementSeconds: 5, bestSolved: 30, bestMaxRating: 1700, runs: 1 },
+      { timeLimitSeconds: 180, timeIncrementSeconds: 5, timeIncrementMode: 'delay', bestSolved: 18, bestMaxRating: 1400, runs: 3 },
+    ]);
+    expect(findTimedBest(merged, 180, 5)?.bestSolved).toBe(30);
+    expect(findTimedBest(merged, 180, 5, 'delay')?.bestSolved).toBe(18);
+    expect(findTimedBest(merged, 180, 0, 'delay')?.bestSolved).toBe(9);
+  });
+
   it('loadConfig: Zeitgutschrift fehlt → 5 s, wird auf 0–60 s geklemmt', () => {
     expect(svc.loadConfig({ startElo: 700, themes: '', stockfishDepth: 16 }).timeIncrementSeconds).toBe(5);
     localStorage.setItem('rookhub_endless_config', JSON.stringify({ timeIncrementSeconds: 99 }));

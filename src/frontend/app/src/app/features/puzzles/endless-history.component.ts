@@ -32,6 +32,8 @@ interface EndlessSessionDto {
   timeLimitSeconds?: number | null;
   /** Zeitgutschrift je gelöstem Puzzle (1.065.0); fehlt/0 = ohne. */
   timeIncrementSeconds?: number | null;
+  /** Art der Gutschrift (1.092.0): „bonus“ oder „delay“ (Bronstein); fehlt = „bonus“. */
+  timeIncrementMode?: string | null;
 }
 
 /**
@@ -455,7 +457,7 @@ export class EndlessHistoryComponent implements OnInit {
       eloText: this.formatEloDelta(s),
       eloClass: this.eloDeltaClass(s),
       dur: durationText(s.durationSeconds),
-      timed: s.timeLimitSeconds ? timedLabel(s.timeLimitSeconds, s.timeIncrementSeconds) : null,
+      timed: s.timeLimitSeconds ? timedLabel(s.timeLimitSeconds, s.timeIncrementSeconds, s.timeIncrementMode) : null,
     };
   }
 

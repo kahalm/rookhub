@@ -3474,6 +3474,13 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("varchar(64)");
 
+                    b.Property<string>("TimeIncrementMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasDefaultValue("bonus");
+
                     b.Property<int>("TimeIncrementSeconds")
                         .HasColumnType("int");
 

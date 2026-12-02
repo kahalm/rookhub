@@ -2701,7 +2701,12 @@
       "incrementSeconds": "+{{n}} s",
       "incrementCustom": "Eigene",
       "incrementCustomLabel": "Sekunden je gelöstem Puzzle",
-      "incrementHint": "Jedes gelöste Puzzle bringt +{{n}} s auf die Uhr, ein falsches nicht."
+      "incrementHint": "Jedes gelöste Puzzle bringt +{{n}} s auf die Uhr, ein falsches nicht.",
+      "incrementModeLabel": "Art der Zeitgutschrift",
+      "modeBonus": "Fester Bonus",
+      "modeDelay": "Bronstein-Delay",
+      "delayHint": "Bronstein-Delay: jedes gelöste Puzzle gibt die dafür verbrauchte Zeit zurück, höchstens {{n}} s – die Uhr steigt nie über den Stand vor dem Puzzle. Ein falsches gibt nichts zurück.",
+      "minutesDelay": "{{n}} min mit Bronstein {{inc}} s"
     },
     "share": {
       "button": "Lauf teilen",

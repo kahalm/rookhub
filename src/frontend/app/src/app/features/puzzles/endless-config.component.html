@@ -86,10 +86,19 @@
               <mat-hint>0–{{ incrementMax }} s</mat-hint>
             </mat-form-field>
           }
+          <!-- Art der Gutschrift (1.092.0): fest je gelöstem Puzzle oder Bronstein-Delay (verbrauchte Zeit zurück, höchstens N s). -->
+          @if (increment > 0) {
+            <span class="timed-sub-label" id="endless-increment-mode-label">{{ 'endless.timed.incrementModeLabel' | translate }}</span>
+            <mat-button-toggle-group class="timed-increment-mode" [value]="incrementMode" (change)="onIncrementMode($event.value)" hideSingleSelectionIndicator
+                                     aria-labelledby="endless-increment-mode-label">
+              <mat-button-toggle value="bonus">{{ 'endless.timed.modeBonus' | translate }}</mat-button-toggle>
+              <mat-button-toggle value="delay">{{ 'endless.timed.modeDelay' | translate }}</mat-button-toggle>
+            </mat-button-toggle-group>
+          }
           <p class="timed-rules">{{ 'endless.timed.rules' | translate:{ step: timedStep } }}
-            @if (increment > 0) { {{ 'endless.timed.incrementHint' | translate:{ n: increment } }} }</p>
+            @if (increment > 0) { {{ (incrementMode === 'delay' ? 'endless.timed.delayHint' : 'endless.timed.incrementHint') | translate:{ n: increment } }} }</p>
           @if (currentTimedBest; as best) {
-            @let lbl = timedLabel(best.timeLimitSeconds, best.timeIncrementSeconds);
+            @let lbl = timedLabel(best.timeLimitSeconds, best.timeIncrementSeconds, best.timeIncrementMode);
             <div class="timed-best">
               <mat-icon aria-hidden="true">emoji_events</mat-icon>
               {{ 'endless.timed.best' | translate:{ time: (lbl.key | translate:lbl.params), solved: best.bestSolved, rating: best.bestMaxRating } }}

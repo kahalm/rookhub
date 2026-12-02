@@ -1,5 +1,5 @@
 import { EndlessConfig } from './endless-storage.service';
-import { clampTimeIncrement, clampTimeLimit } from './endless-prefetch.util';
+import { clampTimeIncrement, clampTimeLimit, normalizeIncrementMode } from './endless-prefetch.util';
 
 /**
  * Endless-Lauf per Link teilen (1.087.0): der Link trägt die Einstellungen des Laufs als Query-Parameter, der Empfänger
@@ -11,6 +11,7 @@ import { clampTimeIncrement, clampTimeLimit } from './endless-prefetch.util';
  *  - `themes`   Themenfilter, kommagetrennt; fehlt = alle Themen (die eigenen gespeicherten gelten dann NICHT)
  *  - `time`     Lauf auf Zeit: Zeitlimit in Sekunden; fehlt = klassischer Lauf
  *  - `inc`      Lauf auf Zeit: Gutschrift je gelöstem Puzzle (Sekunden)
+ *  - `incmode`  Lauf auf Zeit: `delay` = Bronstein-Delay (1.092.0); fehlt = feste Gutschrift
  *  - `depth`    Stockfish-Tiefe
  *  - `t1`/`t2`  klassisch: von Hand gesetzte Ketten-Schwellen; fehlt = automatisch (aus dem eigenen Verlauf)
  *  - `visualmode` Visualisierung (nur gesetzt, wenn nicht 0; liest `parseShareViewParams`)
@@ -35,7 +36,9 @@ export function endlessShareParams(config: EndlessConfig, visualization = 0): Re
   if (themes.length) p['themes'] = themes.join(',');
   if (timed) {
     p['time'] = String(clampTimeLimit(config.timeLimitSeconds));
-    p['inc'] = String(clampTimeIncrement(config.timeIncrementSeconds));
+    const inc = clampTimeIncrement(config.timeIncrementSeconds);
+    p['inc'] = String(inc);
+    if (normalizeIncrementMode(config.timeIncrementMode, inc) === 'delay') p['incmode'] = 'delay';
   }
   const depth = clampDepth(config.stockfishDepth);
   if (depth != null) p['depth'] = String(depth);
@@ -83,6 +86,8 @@ export function sharedConfigFromQuery(get: (key: string) => string | null): Part
     out.timeLimitSeconds = clampTimeLimit(time);
     const inc = get('inc');
     if (inc != null && inc !== '' && Number.isFinite(parseInt(inc, 10))) out.timeIncrementSeconds = clampTimeIncrement(parseInt(inc, 10));
+    // Art der Gutschrift (1.092.0): fehlt im Link = feste Gutschrift (auch beim Empfänger, der Link beschreibt den Lauf).
+    out.timeIncrementMode = get('incmode') === 'delay' ? 'delay' : 'bonus';
     if (elo != null) out.timedStartElo = elo;
   } else {
     if (elo != null) out.startElo = elo;

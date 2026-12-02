@@ -2701,7 +2701,12 @@
       "incrementSeconds": "+{{n}} s",
       "incrementCustom": "Vlastito",
       "incrementCustomLabel": "Sekunde po riješenom zadatku",
-      "incrementHint": "Svaki riješeni zadatak dodaje +{{n}} s na sat, pogrešan ne."
+      "incrementHint": "Svaki riješeni zadatak dodaje +{{n}} s na sat, pogrešan ne.",
+      "incrementModeLabel": "Vrsta dodatnog vremena",
+      "modeBonus": "Fiksni bonus",
+      "modeDelay": "Bronsteinova odgoda",
+      "delayHint": "Bronsteinova odgoda: svaki riješeni zadatak vraća vrijeme potrošeno na njega, najviše {{n}} s – sat nikad ne prelazi stanje prije zadatka. Pogrešan ne vraća ništa.",
+      "minutesDelay": "{{n}} min uz Bronstein {{inc}} s"
     },
     "share": {
       "button": "Podijeli niz",

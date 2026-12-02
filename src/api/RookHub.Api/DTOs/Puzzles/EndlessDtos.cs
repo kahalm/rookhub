@@ -19,6 +19,8 @@ public class EndlessTimedBestDto
     public int TimeLimitSeconds { get; set; }
     /// <summary>Zeitgutschrift je gelöstem Puzzle (Sekunden); 0 = ohne. Bestwerte gelten je (Zeitlimit, Inkrement).</summary>
     public int TimeIncrementSeconds { get; set; }
+    /// <summary>Art der Gutschrift ("bonus"/"delay", 1.092.0); Bestwerte gelten je (Zeitlimit, Inkrement, Art).</summary>
+    public string TimeIncrementMode { get; set; } = Models.TimeIncrementMode.Bonus;
     /// <summary>Meiste gelöste Puzzles in einem Lauf (die Wertung wie beim Vorbild).</summary>
     public int BestSolved { get; set; }
     /// <summary>Höchstes erreichtes Puzzle-Rating in einem Lauf.</summary>
@@ -58,6 +60,8 @@ public class EndlessSessionDto
     public int? TimeLimitSeconds { get; set; }
     /// <summary>Zeitgutschrift je gelöstem Puzzle eines Laufs auf Zeit (Sekunden); 0 = ohne bzw. Altlauf.</summary>
     public int TimeIncrementSeconds { get; set; }
+    /// <summary>Art der Gutschrift ("bonus" = fest, "delay" = Bronstein; 1.092.0); Altlauf = "bonus".</summary>
+    public string TimeIncrementMode { get; set; } = Models.TimeIncrementMode.Bonus;
 }
 
 /// <summary>Vollständige Detail-Ansicht eines Laufs (History-Klick) inkl. der einzelnen Puzzle-Versuche.</summary>
@@ -166,6 +170,10 @@ public class RecordEndlessSessionDto
     /// Ohne <see cref="TimeLimitSeconds"/> bedeutungslos und wird dann als 0 gespeichert.</summary>
     [Range(0, MaxTimeIncrementSeconds)]
     public int? TimeIncrementSeconds { get; set; }
+
+    /// <summary>Art der Zeitgutschrift ("bonus"/"delay" = Bronstein, 1.092.0); fehlt/unbekannt = "bonus". BEWUSST
+    /// ohne Längenbegrenzung (wie <see cref="Mode"/>): ein unbekannter Wert fällt zurück statt 400.</summary>
+    public string? TimeIncrementMode { get; set; }
 
     /// <summary>Obergrenze der Puzzles je Lauf. Die Kette steigt ab Puzzle 25 um 15 Punkte je Puzzle und
     /// liegt nach ~150 Puzzles über dem Puzzle-Bestand — 500 ist ein Vielfaches jedes echten Laufs.

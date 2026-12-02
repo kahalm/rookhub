@@ -58,6 +58,24 @@ Derselbe Lauf-Ablauf wie Endless (Kette, Spielstand, Fortsetzen, Offline-Wartesc
 Zeitlimit und Start-Elo des LAUFS reisen im Spielstand mit (`activeGameState.timeLimitSeconds/timedStartElo`), ein
 Fortsetzen auf einem anderen Gerät nimmt also die Uhr des Laufs, nicht die dortige Einstellung.
 
+### Bronstein-Delay als Art der Zeitgutschrift (1.092.0)
+
+Die Zeitgutschrift je gelöstem Puzzle (1.065.0) hat eine wählbare Art (`config.timeIncrementMode`, Umschalter „Fester
+Bonus | Bronstein-Delay“ unter der Gutschrift, nur bei Gutschrift > 0):
+
+- `bonus` (Standard, Altbestand): jedes gelöste Puzzle bringt fest +N s (`timedAllowance` = Limit + N × gelöst).
+- `delay` (Bronstein): jedes gelöste Puzzle gibt die dafür verbrauchte Zeit zurück, höchstens N s
+  (`incrementCredit`, gemessen mit der Puzzle-Stoppuhr ab dem Setup-Zug, ganze Sekunden abgerundet) — die Uhr steigt nie
+  über den Stand vor dem Puzzle. Falsche Puzzles geben nichts zurück (dieselbe Einheit wie beim Bonus). Die Summe der
+  Rückgaben steht im Spielstand (`activeGameState.timeIncrementMode` + `timeCreditSeconds`), ein Fortsetzen übernimmt sie.
+
+Server: `EndlessSessions.TimeIncrementMode` (varchar 10, Vorgabe `bonus`, Migration `EndlessTimeIncrementMode`,
+idempotent), im Rumpf von `POST /api/endless/sessions` (+ anonym/bulk) als `timeIncrementMode`; unbekannt/fehlend oder
+ohne Gutschrift → `bonus` (`Models/TimeIncrementMode.Normalize`, nie 400). `timedBests` gruppieren je (Zeitlimit,
+Gutschrift, Art) — Bonus- und Bronstein-Läufe werden nie verglichen; Zeitangabe „3 min mit Bronstein 5 s“. Die Uhr
+selbst rechnet nur der Client (der Server prüft keine Zeiten); die Bestenliste `#endlessruns` zählt nur Läufe und ist
+von der Art unberührt.
+
 **Zeitgutschrift je gelöstem Puzzle** (1.065.0, Nutzerwunsch „pro Puzzle gibst du 5 Sekunden zur Zeit“, präzisiert: nur
 für RICHTIG gelöste): Konfiguration `timeIncrementSeconds` (Vorschläge 0/2/5/10 s, frei 0–60, fehlt → 5,
 `clampTimeIncrement`). Die Uhr eines Laufs ist `Zeitlimit + Gutschrift × gelöste Puzzles` (`timedAllowance`,
@@ -115,6 +133,7 @@ Format Version 1: `/puzzles/endless?ev=1&elo=1200&themes=fork,pin&depth=16[&t1=�
 | `elo` | Start-Rating; bei `time` das Start-Rating auf Zeit (`timedStartElo`) |
 | `themes` | Themen, kommagetrennt; fehlt = alle Themen. „Schwächste Themen“ wird nie übertragen — der Link trägt die Themen, die beim Absender gerade im Feld stehen |
 | `time`, `inc` | Lauf auf Zeit: Zeitlimit / Gutschrift je gelöstem Puzzle in Sekunden (geklemmt wie im Start-Bildschirm); fehlt `time` = klassisch |
+| `incmode` | Lauf auf Zeit: `delay` = Bronstein-Delay (1.092.0); fehlt = fester Bonus |
 | `depth` | Stockfish-Tiefe 1–24 |
 | `t1`, `t2` | nur klassisch und nur von Hand gesetzte Ketten-Schwellen; fehlen = automatisch aus dem Verlauf des Empfängers |
 | `visualmode` | Visualisierung 1–4 (nur wenn eingeschaltet; liest `parseShareViewParams`) |

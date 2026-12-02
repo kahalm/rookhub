@@ -249,7 +249,7 @@
         @case ('won') {
           <app-endless-result kind="won" [maxRating]="maxRatingReached" [solved]="solved" [lives]="lives" [level]="level"
             [sessionSeconds]="sessionSeconds" [mistakes]="currentSessionMistakes" [puzzles]="currentSessionPuzzles"
-            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeIncrement]="timeIncrement" [timedBest]="timedBestSolved"
+            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeIncrement]="timeIncrement" [timeIncrementMode]="timeIncrementMode" [timedBest]="timedBestSolved"
             [isNewTimedBest]="isNewTimedBest" (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" (share)="shareRun()" />
         }
 
@@ -257,7 +257,7 @@
           <app-endless-result kind="gameover" [maxRating]="maxRatingReached" [solved]="solved" [lives]="lives" [level]="level"
             [sessionSeconds]="sessionSeconds" [mistakes]="currentSessionMistakes" [puzzles]="resultPuzzles"
             [analyzingId]="analyzingReviewId"
-            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeIncrement]="timeIncrement" [timeUp]="timeUp" [timedBest]="timedBestSolved"
+            [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeIncrement]="timeIncrement" [timeIncrementMode]="timeIncrementMode" [timeUp]="timeUp" [timedBest]="timedBestSolved"
             [isNewTimedBest]="isNewTimedBest" [isLoggedIn]="authService.isLoggedIn" [lastSessionId]="lastSessionId"
             [lastSessionArchived]="lastSessionArchived" [archiving]="archiving" [historyView]="historyView"
             (playAgain)="playAgain()" (share)="shareRun()" (backToPuzzles)="backToPuzzles()" (backToHistory)="backToHistory()"

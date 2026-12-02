@@ -236,6 +236,8 @@ internal sealed class EndlessSessionConfiguration : IEntityTypeConfiguration<End
         e.Property(es => es.AnonymousSessionId).HasMaxLength(36);
         // Spielweise des Laufs; DB-Default "training" → Altbestand gilt als Trainings-Modus.
         e.Property(es => es.Mode).HasMaxLength(10).HasDefaultValue(SolveMode.Training);
+        // Art der Zeitgutschrift (1.092.0); Altbestand = feste Gutschrift.
+        e.Property(es => es.TimeIncrementMode).HasMaxLength(10).HasDefaultValue(TimeIncrementMode.Bonus);
     }
 }
 

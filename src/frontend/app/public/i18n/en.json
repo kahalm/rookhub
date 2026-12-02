@@ -2701,7 +2701,12 @@
       "incrementSeconds": "+{{n}} s",
       "incrementCustom": "Custom",
       "incrementCustomLabel": "Seconds per solved puzzle",
-      "incrementHint": "Every solved puzzle adds +{{n}} s to the clock, a failed one does not."
+      "incrementHint": "Every solved puzzle adds +{{n}} s to the clock, a failed one does not.",
+      "incrementModeLabel": "Kind of time bonus",
+      "modeBonus": "Fixed bonus",
+      "modeDelay": "Bronstein delay",
+      "delayHint": "Bronstein delay: every solved puzzle gives back the time you spent on it, at most {{n}} s – the clock never goes above where it stood before the puzzle. A failed puzzle gives nothing back.",
+      "minutesDelay": "{{n}} min, Bronstein {{inc}} s"
     },
     "share": {
       "button": "Share run",

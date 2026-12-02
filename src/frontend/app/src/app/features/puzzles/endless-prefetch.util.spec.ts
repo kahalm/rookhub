@@ -2,7 +2,7 @@ import {
   takeFromPool, takeNearestFromPool, autoFasttrackThresholds, fasttrackSteps, buildBatchThemes,
   chainRatingAt, firstRunRatingAt, buildChainWindows, CHAIN_T1_INDEX, CHAIN_T2_INDEX, ENDLESS_CHAIN_BLOCK,
   FIRST_RUN_ANCHOR1_INDEX, FIRST_RUN_ANCHOR2_INDEX, FIRST_RUN_ANCHOR1_RATING, CHAIN_FLAT_STEP, chainPhaseAt,
-  timedRatingAt, clampTimeLimit, clampTimeIncrement, timedAllowance, timedLabel, TIMED_RATING_STEP, TIMED_MIN_SECONDS, TIMED_MAX_SECONDS, TIMED_DEFAULT_SECONDS,
+  timedRatingAt, clampTimeLimit, clampTimeIncrement, timedAllowance, timedLabel, incrementCredit, normalizeIncrementMode, TIMED_RATING_STEP, TIMED_MIN_SECONDS, TIMED_MAX_SECONDS, TIMED_DEFAULT_SECONDS,
 } from './endless-prefetch.util';
 import { PuzzleDto } from './puzzle.service';
 
@@ -221,5 +221,29 @@ describe('Endlos auf Zeit: lineare Kette (1.049.0)', () => {
     expect(timedLabel(180, 0)).toEqual({ key: 'endless.timed.minutes', params: { n: 3, inc: 0 } });
     expect(timedLabel(180, undefined)).toEqual({ key: 'endless.timed.minutes', params: { n: 3, inc: 0 } });
     expect(timedLabel(300, 5)).toEqual({ key: 'endless.timed.minutesInc', params: { n: 5, inc: 5 } });
+  });
+});
+
+describe('Bronstein-Delay (1.092.0)', () => {
+  it('incrementCredit: Bonus fest, Bronstein = verbrauchte Zeit, höchstens die Gutschrift', () => {
+    expect(incrementCredit(5, 'bonus', 2)).toBe(5);
+    expect(incrementCredit(5, 'delay', 2)).toBe(2);
+    expect(incrementCredit(5, 'delay', 2.9)).toBe(2);   // nie mehr zurück als verbraucht
+    expect(incrementCredit(5, 'delay', 30)).toBe(5);
+    expect(incrementCredit(0, 'delay', 30)).toBe(0);
+    expect(incrementCredit(5, 'delay', -3)).toBe(0);
+  });
+
+  it('normalizeIncrementMode: unbekannt/fehlend = bonus, ohne Gutschrift immer bonus', () => {
+    expect(normalizeIncrementMode('delay')).toBe('delay');
+    expect(normalizeIncrementMode('x')).toBe('bonus');
+    expect(normalizeIncrementMode(undefined)).toBe('bonus');
+    expect(normalizeIncrementMode('delay', 0)).toBe('bonus');
+  });
+
+  it('timedLabel: „3 min, Bronstein 5 s“ nur mit Gutschrift', () => {
+    expect(timedLabel(180, 5, 'delay').key).toBe('endless.timed.minutesDelay');
+    expect(timedLabel(180, 5, 'bonus').key).toBe('endless.timed.minutesInc');
+    expect(timedLabel(180, 0, 'delay').key).toBe('endless.timed.minutes');
   });
 });

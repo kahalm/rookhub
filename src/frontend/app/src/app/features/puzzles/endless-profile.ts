@@ -5,7 +5,7 @@ import {
 } from './endless-storage.service';
 import { ChainBlockRequest } from './endless-chain.service';
 import { EndlessFasttrackState } from './endless-fasttrack-state';
-import { buildBatchThemes, ENDLESS_CHAIN_BLOCK, TIMED_DEFAULT_START_ELO } from './endless-prefetch.util';
+import { buildBatchThemes, ENDLESS_CHAIN_BLOCK, TIMED_DEFAULT_START_ELO, TimeIncrementMode } from './endless-prefetch.util';
 import { AuthService } from '../../core/auth.service';
 import { isEndlessShareLink, sharedConfigFromQuery } from './endless-share-link';
 
@@ -42,17 +42,18 @@ export class EndlessProfile {
   isFirstRun(): boolean { return !this.sessionHistory().some(s => !s.timeLimitSeconds); }
 
   /** Bestwert für dieses Zeitlimit mit dieser Zeitgutschrift je gelöstem Puzzle; `null` = noch kein Lauf damit. */
-  timedBest(seconds: number, increment = 0): EndlessTimedBest | null {
-    return findTimedBest(this.timedBests(), seconds, increment);
+  timedBest(seconds: number, increment = 0, mode: TimeIncrementMode = 'bonus'): EndlessTimedBest | null {
+    return findTimedBest(this.timedBests(), seconds, increment, mode);
   }
 
   /** Beendeten Lauf auf Zeit in die Bestwerte aufnehmen (lokal sofort, auch offline). `true` = neuer Bestwert
    *  (mehr gelöst als bisher mit diesem Limit und dieser Gutschrift; der erste Lauf zählt, sobald er mindestens ein
    *  Puzzle löst). */
-  recordTimedRun(seconds: number, increment: number, solved: number, maxRating: number): boolean {
-    const prev = this.timedBest(seconds, increment);
+  recordTimedRun(seconds: number, increment: number, solved: number, maxRating: number,
+                 mode: TimeIncrementMode = 'bonus'): boolean {
+    const prev = this.timedBest(seconds, increment, mode);
     const run: EndlessTimedBest = {
-      timeLimitSeconds: seconds, timeIncrementSeconds: increment, bestSolved: solved, bestMaxRating: maxRating,
+      timeLimitSeconds: seconds, timeIncrementSeconds: increment, timeIncrementMode: mode, bestSolved: solved, bestMaxRating: maxRating,
       runs: (prev?.runs ?? 0) + 1,
     };
     const next = mergeTimedBests(this.timedBests(), [run]);

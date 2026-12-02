@@ -143,6 +143,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   get timeLimit(): number | null { return this.run.timeLimit(); }
   /** Zeitgutschrift je gelöstem Puzzle des Laufs (Sekunden, 0 = ohne). */
   get timeIncrement(): number { return this.run.timeIncrement(); }
+  /** Art der Gutschrift des Laufs (1.092.0): fest oder Bronstein. */
+  get timeIncrementMode(): string { return this.run.timeIncrementMode(); }
   /** Gerade gutgeschriebene Sekunden („+5 s“ an der Uhr); 0 = keine Anzeige. */
   get bonusFlash(): number { return this.run.bonusFlash(); }
   get timeUp(): boolean { return this.run.timeUp(); }
@@ -151,7 +153,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   /** Bestwert (gelöste Puzzles) zu Zeitlimit + Gutschrift des angezeigten Laufs; 0 = noch keiner. */
   get timedBestSolved(): number {
     const limit = this.run.timeLimit();
-    return limit == null ? 0 : (this.run.profile.timedBest(limit, this.run.timeIncrement())?.bestSolved ?? 0);
+    return limit == null ? 0 : (this.run.profile.timedBest(limit, this.run.timeIncrement(), this.run.timeIncrementMode())?.bestSolved ?? 0);
   }
   /** Restzeit als „m:ss“ für die Uhr im Lauf. */
   get timeLeftText(): string {

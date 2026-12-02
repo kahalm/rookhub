@@ -6,7 +6,9 @@ import { Observable, of, catchError, map, tap } from 'rxjs';
 import { PuzzleDto } from './puzzle.service';
 import { ENDLESS_POOL_KEY } from '../../core/offline.service';
 import { ANON_PUZZLE_SESSION_KEY, getOrCreateAnonSessionId, readAnonSessionId } from '../../core/anon-session';
-import { clampTimeIncrement, clampTimeLimit, TIMED_DEFAULT_START_ELO } from './endless-prefetch.util';
+import {
+  clampTimeIncrement, clampTimeLimit, normalizeIncrementMode, TIMED_DEFAULT_START_ELO, TimeIncrementMode,
+} from './endless-prefetch.util';
 
 export interface EndlessConfig {
   startElo: number;
@@ -22,6 +24,8 @@ export interface EndlessConfig {
   timeLimitSeconds?: number;
   /** Zeitgutschrift je gelöstem Puzzle eines Laufs auf Zeit (Sekunden, 0–60; fehlt → 5, 1.065.0). */
   timeIncrementSeconds?: number;
+  /** Art der Gutschrift (1.092.0): fest (`bonus`, Standard) oder Bronstein-Delay (`delay`). */
+  timeIncrementMode?: TimeIncrementMode;
   /** Start-Elo eines Laufs auf Zeit — getrennt von `startElo`, damit die klassische Kurve unberührt bleibt. */
   timedStartElo?: number;
 }
@@ -31,6 +35,8 @@ export interface EndlessConfig {
 export interface EndlessTimedBest {
   timeLimitSeconds: number;
   timeIncrementSeconds?: number;
+  /** Art der Gutschrift (1.092.0); fehlt = `bonus`. Bestwerte gelten je (Zeitlimit, Gutschrift, Art). */
+  timeIncrementMode?: TimeIncrementMode;
   bestSolved: number;
   bestMaxRating: number;
   runs: number;
@@ -51,6 +57,8 @@ export interface EndlessSession {
   timeLimitSeconds?: number;
   /** Zeitgutschrift je gelöstem Puzzle des Laufs auf Zeit (Sekunden); fehlt = 0. */
   timeIncrementSeconds?: number;
+  /** Art der Gutschrift des Laufs (1.092.0); fehlt = `bonus`. */
+  timeIncrementMode?: TimeIncrementMode;
   /** Puzzle, das beim Ende des Laufs auf dem Brett stand, aber weder gelöst noch verfehlt war (1.086.0); fehlt = keins. */
   unfinishedPuzzleId?: number;
 }
@@ -98,6 +106,7 @@ export interface EndlessSessionDto {
   chainPuzzleIds?: string;
   timeLimitSeconds?: number | null;
   timeIncrementSeconds?: number | null;
+  timeIncrementMode?: string | null;
 }
 
 /** Ein persistierter Puzzle-Versuch eines Laufs (für die Detail-Ansicht in der History). */
@@ -177,6 +186,7 @@ export class EndlessStorageService {
     config.timed = config.timed === true;
     config.timeLimitSeconds = clampTimeLimit(config.timeLimitSeconds);
     config.timeIncrementSeconds = clampTimeIncrement(config.timeIncrementSeconds);
+    config.timeIncrementMode = normalizeIncrementMode(config.timeIncrementMode);
     if (!config.timedStartElo || config.timedStartElo < 1) config.timedStartElo = TIMED_DEFAULT_START_ELO;
     return config;
   }
@@ -421,6 +431,7 @@ export class EndlessStorageService {
       // Lauf auf Zeit (1.049.0): der Server hält ihn aus der klassischen Historie heraus und führt den Bestwert je Limit.
       timeLimitSeconds: session.timeLimitSeconds ?? null,
       timeIncrementSeconds: session.timeLimitSeconds ? (session.timeIncrementSeconds ?? 0) : null,
+      timeIncrementMode: session.timeLimitSeconds ? normalizeIncrementMode(session.timeIncrementMode, session.timeIncrementSeconds ?? 0) : null,
       // Offenes Puzzle am Laufende (1.086.0) — kein Versuch, nur fürs „Fehler nachspielen“ im Verlauf.
       unfinishedPuzzleId: session.unfinishedPuzzleId ?? null,
       // Persistiert als Detail des Laufs; geloggt (Start-/Lösungszeit) nur Einträge mit startedAt > 0.
@@ -481,7 +492,8 @@ export class EndlessStorageService {
       configJson: JSON.stringify(s.config),
       mistakeAtRatings: s.mistakeAtRatings.join(','),
       timeLimitSeconds: s.timeLimitSeconds ?? null,
-      timeIncrementSeconds: s.timeLimitSeconds ? (s.timeIncrementSeconds ?? 0) : null
+      timeIncrementSeconds: s.timeLimitSeconds ? (s.timeIncrementSeconds ?? 0) : null,
+      timeIncrementMode: s.timeLimitSeconds ? normalizeIncrementMode(s.timeIncrementMode, s.timeIncrementSeconds ?? 0) : null
     }));
 
     if (this.authService.isLoggedIn) {
@@ -592,36 +604,42 @@ export class EndlessStorageService {
       mistakeAtRatings: s.mistakeAtRatings ? s.mistakeAtRatings.split(',').map(Number).filter(n => !isNaN(n)) : [],
       seed: s.seed,
       chainPuzzleIds: s.chainPuzzleIds,
-      ...(s.timeLimitSeconds ? { timeLimitSeconds: s.timeLimitSeconds, timeIncrementSeconds: s.timeIncrementSeconds ?? 0 } : {}),
+      ...(s.timeLimitSeconds ? { timeLimitSeconds: s.timeLimitSeconds, timeIncrementSeconds: s.timeIncrementSeconds ?? 0,
+                                 timeIncrementMode: normalizeIncrementMode(s.timeIncrementMode, s.timeIncrementSeconds ?? 0) } : {}),
     };
   }
 }
 
-/** Bestwerte zusammenführen (je Zeitlimit UND Zeitgutschrift das Maximum jedes Felds) — Server und Gerät, oder ein
- *  neuer Lauf. Einträge ohne Gutschrift (vor 1.065.0) zählen als 0 s. */
+/** Bestwerte zusammenführen (je Zeitlimit, Zeitgutschrift UND Art der Gutschrift das Maximum jedes Felds) — Server und
+ *  Gerät, oder ein neuer Lauf. Einträge ohne Gutschrift (vor 1.065.0) zählen als 0 s, ohne Art (vor 1.092.0) als Bonus. */
 export function mergeTimedBests(...lists: readonly (readonly EndlessTimedBest[] | null | undefined)[]): EndlessTimedBest[] {
   const byKey = new Map<string, EndlessTimedBest>();
   for (const list of lists) {
     for (const b of list ?? []) {
       if (!b || !(b.timeLimitSeconds > 0)) continue;
       const inc = b.timeIncrementSeconds ?? 0;
-      const key = `${b.timeLimitSeconds}+${inc}`;
+      const mode = normalizeIncrementMode(b.timeIncrementMode, inc);
+      const key = `${b.timeLimitSeconds}+${inc}${mode === 'delay' ? 'd' : ''}`;
       const cur = byKey.get(key);
+      const head = { timeLimitSeconds: b.timeLimitSeconds, timeIncrementSeconds: inc, ...(mode === 'delay' ? { timeIncrementMode: mode } : {}) };
       byKey.set(key, cur
-        ? { timeLimitSeconds: b.timeLimitSeconds, timeIncrementSeconds: inc, bestSolved: Math.max(cur.bestSolved, b.bestSolved || 0),
+        ? { ...head, bestSolved: Math.max(cur.bestSolved, b.bestSolved || 0),
             bestMaxRating: Math.max(cur.bestMaxRating, b.bestMaxRating || 0), runs: Math.max(cur.runs, b.runs || 0) }
-        : { timeLimitSeconds: b.timeLimitSeconds, timeIncrementSeconds: inc, bestSolved: b.bestSolved || 0,
-            bestMaxRating: b.bestMaxRating || 0, runs: b.runs || 0 });
+        : { ...head, bestSolved: b.bestSolved || 0, bestMaxRating: b.bestMaxRating || 0, runs: b.runs || 0 });
     }
   }
+  const delayRank = (b: EndlessTimedBest) => (b.timeIncrementMode === 'delay' ? 1 : 0);
   return [...byKey.values()].sort((a, b) =>
-    a.timeLimitSeconds - b.timeLimitSeconds || (a.timeIncrementSeconds ?? 0) - (b.timeIncrementSeconds ?? 0));
+    a.timeLimitSeconds - b.timeLimitSeconds || (a.timeIncrementSeconds ?? 0) - (b.timeIncrementSeconds ?? 0) || delayRank(a) - delayRank(b));
 }
 
-/** Bestwert genau dieser Kombination (Zeitlimit, Zeitgutschrift) — fehlende Gutschrift = 0. */
+/** Bestwert genau dieser Kombination (Zeitlimit, Zeitgutschrift, Art) — fehlende Gutschrift = 0, fehlende Art = Bonus. */
 export function findTimedBest(bests: readonly EndlessTimedBest[], limitSeconds: number | null | undefined,
-                              incrementSeconds: number | null | undefined): EndlessTimedBest | null {
+                              incrementSeconds: number | null | undefined,
+                              mode?: TimeIncrementMode | string | null): EndlessTimedBest | null {
   if (!limitSeconds) return null;
   const inc = incrementSeconds ?? 0;
-  return bests.find(b => b.timeLimitSeconds === limitSeconds && (b.timeIncrementSeconds ?? 0) === inc) ?? null;
+  const m = normalizeIncrementMode(mode, inc);
+  return bests.find(b => b.timeLimitSeconds === limitSeconds && (b.timeIncrementSeconds ?? 0) === inc
+    && normalizeIncrementMode(b.timeIncrementMode, inc) === m) ?? null;
 }

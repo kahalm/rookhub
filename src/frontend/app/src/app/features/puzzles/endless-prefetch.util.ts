@@ -76,14 +76,33 @@ export function timedAllowance(limitSeconds: number, incrementSeconds: number, s
   return limitSeconds + Math.max(0, incrementSeconds) * Math.max(0, solved);
 }
 
-/** Übersetzungsschlüssel + Parameter der Zeitangabe „3 min“ bzw. „3 min + 5 s“ (Bestwerte, Verlauf, Ergebnis). */
-export function timedLabel(limitSeconds: number, incrementSeconds: number | null | undefined):
+/** Übersetzungsschlüssel + Parameter der Zeitangabe „3 min“, „3 min + 5 s“ bzw. „3 min, Bronstein 5 s“ (Bestwerte,
+ *  Verlauf, Ergebnis). */
+export function timedLabel(limitSeconds: number, incrementSeconds: number | null | undefined,
+                           mode?: TimeIncrementMode | string | null):
   { key: string; params: { n: number; inc: number } } {
   const inc = incrementSeconds ?? 0;
   return {
-    key: inc > 0 ? 'endless.timed.minutesInc' : 'endless.timed.minutes',
+    key: inc > 0 ? (normalizeIncrementMode(mode, inc) === 'delay' ? 'endless.timed.minutesDelay' : 'endless.timed.minutesInc')
+                 : 'endless.timed.minutes',
     params: { n: Math.round(limitSeconds / 60), inc },
   };
+}
+
+/** Art der Zeitgutschrift (1.092.0): `bonus` = feste Gutschrift je gelöstem Puzzle (Standard), `delay` = Bronstein-Delay:
+ *  je gelöstem Puzzle kommt die dafür verbrauchte Zeit zurück, höchstens die Gutschrift — die Uhr steigt nie über den
+ *  Stand vor dem Puzzle. Spiegel des Servers: `Models/TimeIncrementMode.cs`. */
+export type TimeIncrementMode = 'bonus' | 'delay';
+
+/** Unbekannt/fehlend → `bonus`; ohne Gutschrift (0 s) ebenfalls `bonus` (nichts zu unterscheiden, eine Bestwert-Gruppe). */
+export function normalizeIncrementMode(mode: string | null | undefined, incrementSeconds = 1): TimeIncrementMode {
+  return incrementSeconds > 0 && mode === 'delay' ? 'delay' : 'bonus';
+}
+
+/** Gutschrift für EIN gelöstes Puzzle: fest `increment` bzw. (Bronstein) die verbrauchte Zeit, höchstens `increment`. */
+export function incrementCredit(incrementSeconds: number, mode: TimeIncrementMode, usedSeconds: number): number {
+  const inc = Math.max(0, incrementSeconds);
+  return mode === 'delay' ? Math.min(inc, Math.max(0, Math.floor(usedSeconds))) : inc;
 }
 
 /** Strukturelle Minimalformen (entkoppelt von EndlessConfig/EndlessSession). */

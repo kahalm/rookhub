@@ -17,7 +17,8 @@ import { EndlessFasttrackState } from './endless-fasttrack-state';
 import {
   chainRatingAt, CHAIN_T1_INDEX, CHAIN_T2_INDEX, clampTimeIncrement, clampTimeLimit, ENDLESS_CHAIN_BLOCK,
   FIRST_RUN_ANCHOR1_INDEX, FIRST_RUN_ANCHOR2_INDEX, TIMED_INCREMENT_PRESETS_SECONDS, TIMED_MAX_INCREMENT_SECONDS,
-  TIMED_MAX_SECONDS, TIMED_MIN_SECONDS, TIMED_PRESETS_SECONDS, TIMED_RATING_STEP, timedAllowance, timedLabel, timedRatingAt,
+  normalizeIncrementMode, TIMED_MAX_SECONDS, TIMED_MIN_SECONDS, TIMED_PRESETS_SECONDS, TIMED_RATING_STEP, timedAllowance,
+  TimeIncrementMode, timedLabel, timedRatingAt,
 } from './endless-prefetch.util';
 import { PuzzleRatingRange } from './puzzle.service';
 import { PUZZLE_THEME_PRESETS, ThemePreset, isThemePresetActive } from './puzzle-theme-presets';
@@ -34,6 +35,9 @@ export interface EndlessResumeInfo {
   sessionSeconds?: number;
   /** Zeitgutschrift je gelöstem Puzzle des offenen Laufs (fehlt = 0, älterer Spielstand). */
   timeIncrementSeconds?: number | null;
+  /** Art der Gutschrift (1.092.0) und — bei Bronstein — die bisher gutgeschriebenen Sekunden. */
+  timeIncrementMode?: string | null;
+  timeCreditSeconds?: number | null;
 }
 
 /**
@@ -161,9 +165,18 @@ export class EndlessConfigComponent {
     this.configSave.emit();
   }
 
-  /** Bestwert zur gewählten Zeit + Gutschrift; `null` = noch kein Lauf mit dieser Kombination. */
+  // ── Art der Gutschrift: fest oder Bronstein-Delay (1.092.0) ─────────────────────────
+  /** Gewählte Art der Gutschrift (fehlt → fest). */
+  get incrementMode(): TimeIncrementMode { return normalizeIncrementMode(this.config().timeIncrementMode); }
+
+  onIncrementMode(value: string): void {
+    this.config().timeIncrementMode = normalizeIncrementMode(value);
+    this.configSave.emit();
+  }
+
+  /** Bestwert zur gewählten Zeit + Gutschrift + Art; `null` = noch kein Lauf mit dieser Kombination. */
   get currentTimedBest(): EndlessTimedBest | null {
-    return findTimedBest(this.timedBests(), this.config().timeLimitSeconds, this.increment);
+    return findTimedBest(this.timedBests(), this.config().timeLimitSeconds, this.increment, this.incrementMode);
   }
 
   /** Übersetzungsschlüssel + Parameter für „3 min“ bzw. „3 min + 5 s“. */
@@ -178,7 +191,9 @@ export class EndlessConfigComponent {
   /** Restzeit eines offenen Laufs auf Zeit als „m:ss“; `null` = kein Lauf auf Zeit. */
   resumeTimeLeft(game: EndlessResumeInfo): string | null {
     if (!game.timeLimitSeconds) return null;
-    const total = timedAllowance(game.timeLimitSeconds, game.timeIncrementSeconds ?? 0, game.solved ?? 0);
+    const total = game.timeIncrementMode === 'delay'
+      ? game.timeLimitSeconds + Math.max(0, game.timeCreditSeconds ?? 0)
+      : timedAllowance(game.timeLimitSeconds, game.timeIncrementSeconds ?? 0, game.solved ?? 0);
     const t = Math.max(0, total - (game.sessionSeconds ?? 0));
     return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   }

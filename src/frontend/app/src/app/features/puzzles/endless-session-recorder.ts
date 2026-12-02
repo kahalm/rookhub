@@ -1,5 +1,6 @@
 import { EndlessConfig, EndlessSession, EndlessSessionDetailDto, EndlessStorageService } from './endless-storage.service';
 import { PuzzleDto } from './puzzle.service';
+import { TimeIncrementMode } from './endless-prefetch.util';
 
 /** Ein gespieltes Puzzle des laufenden Durchgangs (Lauf-Protokoll). */
 export interface EndlessPuzzleAttempt {
@@ -33,6 +34,10 @@ export interface EndlessRunSnapshot {
   timedStartElo?: number | null;
   /** Zeitgutschrift je gelöstem Puzzle (Sekunden, 1.065.0); fehlt = 0 (Spielstand eines älteren Builds). */
   timeIncrementSeconds?: number | null;
+  /** Art der Gutschrift (1.092.0); fehlt = `bonus`. */
+  timeIncrementMode?: TimeIncrementMode | null;
+  /** Bronstein-Delay: bisher gutgeschriebene Sekunden (hängt an den Zeiten je Puzzle, nicht an `solved`). */
+  timeCreditSeconds?: number | null;
   /** Puzzle an der Kettenposition `chainIndex` (steht auf dem Brett bzw. kommt gleich drauf); `null` = keins. Landet
    *  nur im Spielstand, solange es noch kein Ergebnis hat (siehe {@link EndlessSessionRecorder.activeGame}). */
   openPuzzleId?: number | null;
@@ -78,6 +83,7 @@ export interface EndlessGameOverSnapshot {
   currentSessionPuzzles?: EndlessPuzzleAttempt[];
   timeLimitSeconds?: number | null;
   timeIncrementSeconds?: number | null;
+  timeIncrementMode?: TimeIncrementMode | null;
   timeUp?: boolean;
   isNewTimedBest?: boolean;
   /** Puzzle, das beim Ende des Laufs offen war (1.086.0); fehlt/null = keins. */
@@ -199,7 +205,9 @@ export class EndlessSessionRecorder {
       // archiviert, kommt es bei „Fehler nachspielen“ mit. Nach einem Ergebnis (resumeAt = +1) nicht.
       ...(resumeAt === run.chainIndex && run.openPuzzleId ? { openPuzzleId: run.openPuzzleId } : {}),
       ...(run.timeLimitSeconds ? { timeLimitSeconds: run.timeLimitSeconds, timedStartElo: run.timedStartElo ?? null,
-                                   timeIncrementSeconds: run.timeIncrementSeconds ?? 0 } : {}),
+                                   timeIncrementSeconds: run.timeIncrementSeconds ?? 0,
+                                   ...(run.timeIncrementMode === 'delay'
+                                     ? { timeIncrementMode: 'delay' as const, timeCreditSeconds: run.timeCreditSeconds ?? 0 } : {}) } : {}),
       mistakes: this.mistakes,
       puzzleAttempts: this.puzzles.map(p => ({
         puzzleNumber: p.puzzleNumber,
@@ -243,7 +251,8 @@ export class EndlessSessionRecorder {
   /** Session-Eintrag des beendeten Laufs (Seed + geordnete Ketten-IDs → späteres Replay). */
   static session(config: EndlessConfig, totalSolved: number, maxRating: number, durationSeconds: number,
                  mistakes: number[], seed: string, chainPuzzleIds: string | undefined,
-                 timeLimitSeconds: number | null = null, timeIncrementSeconds = 0): EndlessSession {
+                 timeLimitSeconds: number | null = null, timeIncrementSeconds = 0,
+                 timeIncrementMode: TimeIncrementMode = 'bonus'): EndlessSession {
     return {
       timestamp: Date.now(),
       config: { ...config },
@@ -253,7 +262,8 @@ export class EndlessSessionRecorder {
       mistakeAtRatings: mistakes,
       seed,
       chainPuzzleIds,
-      ...(timeLimitSeconds ? { timeLimitSeconds, timeIncrementSeconds } : {}),
+      ...(timeLimitSeconds ? { timeLimitSeconds, timeIncrementSeconds,
+                               ...(timeIncrementMode === 'delay' && timeIncrementSeconds > 0 ? { timeIncrementMode } : {}) } : {}),
     };
   }
 

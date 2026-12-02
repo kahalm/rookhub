@@ -115,8 +115,8 @@
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 12px;
 }
 .timed-block.on { border-color: var(--mat-sys-primary); }
-.timed-choice, .timed-increment { flex-wrap: wrap; max-width: 100%; }
-.timed-choice .mat-button-toggle, .timed-increment .mat-button-toggle { min-height: 44px; }
+.timed-choice, .timed-increment, .timed-increment-mode { flex-wrap: wrap; max-width: 100%; }
+.timed-choice .mat-button-toggle, .timed-increment .mat-button-toggle, .timed-increment-mode .mat-button-toggle { min-height: 44px; }
 .timed-minutes { width: min(100%, 220px); }
 /* d12-rk-endless-zeitbonus-segment-umbruch-en: am Handy bricht „Aus · +2 s · +5 s · +10 s · Eigene“ nicht mehr um —
    ohne Auswahl-Häkchen (die Füllung zeigt die Wahl) und mit 8 px statt 12 px Polster passt die Gruppe in eine Zeile. */

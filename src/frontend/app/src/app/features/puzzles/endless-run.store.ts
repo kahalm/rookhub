@@ -3,7 +3,8 @@ import { PuzzleDto, PuzzleService } from './puzzle.service';
 import { EndlessStorageService } from './endless-storage.service';
 import { EndlessChainService } from './endless-chain.service';
 import {
-  clampTimeIncrement, clampTimeLimit, ENDLESS_CHAIN_BLOCK, TIMED_FIRST_BLOCK, TIMED_REFILL_AHEAD, timedAllowance,
+  clampTimeIncrement, clampTimeLimit, ENDLESS_CHAIN_BLOCK, incrementCredit, normalizeIncrementMode, TIMED_FIRST_BLOCK,
+  TIMED_REFILL_AHEAD, timedAllowance, TimeIncrementMode,
 } from './endless-prefetch.util';
 import {
   EndlessGameOverSnapshot, EndlessPuzzleAttempt, EndlessRunSnapshot, EndlessSessionRecorder, restoreSessionPuzzles,
@@ -75,10 +76,19 @@ export class EndlessRunStore {
   /** Zeitgutschrift je GELÖSTEM Puzzle des laufenden Laufs auf Zeit (Sekunden, 1.065.0); 0 = ohne. Falsche Puzzles
    *  bringen keine Zeit. Gilt für den LAUF (Spielstand älterer Builds ohne das Feld → 0, die Uhr bleibt wie damals). */
   readonly timeIncrement = signal(0);
-  /** Gesamte Zeit des Laufs auf Zeit bis jetzt: Zeitlimit + Gutschrift × gelöste Puzzles; `null` ohne Uhr. */
+  /** Art der Gutschrift des laufenden Laufs (1.092.0): `bonus` = fest je gelöstem Puzzle, `delay` = Bronstein (die für
+   *  das gelöste Puzzle verbrauchte Zeit zurück, höchstens {@link timeIncrement}). Gilt für den LAUF. */
+  readonly timeIncrementMode = signal<TimeIncrementMode>('bonus');
+  /** Bronstein-Delay: bisher gutgeschriebene Sekunden (Summe der Rückgaben); reist im Spielstand mit. */
+  readonly timeCredit = signal(0);
+  /** Gesamte Zeit des Laufs auf Zeit bis jetzt: Zeitlimit + Gutschrift × gelöste Puzzles (Bonus) bzw. + Summe der
+   *  Rückgaben (Bronstein); `null` ohne Uhr. */
   readonly timeAllowance = computed(() => {
     const limit = this.timeLimit();
-    return limit == null ? null : timedAllowance(limit, this.timeIncrement(), this.solved());
+    if (limit == null) return null;
+    return this.timeIncrementMode() === 'delay'
+      ? limit + this.timeCredit()
+      : timedAllowance(limit, this.timeIncrement(), this.solved());
   });
   /** Die Uhr des Laufs auf Zeit ist abgelaufen (Ende durch Zeit, nicht durch drei Fehler). */
   readonly timeUp = signal(false);
@@ -152,9 +162,12 @@ export class EndlessRunStore {
 
   /** Uhr-Felder aus Konfiguration (Start) bzw. Spielstand (Fortsetzen) übernehmen. */
   private setTimedRun(limit: number | null | undefined, startElo: number | null | undefined,
-                      increment: number | null | undefined = 0): void {
+                      increment: number | null | undefined = 0, mode: string | null | undefined = 'bonus',
+                      credit: number | null | undefined = 0): void {
     this.timeLimit.set(limit ? clampTimeLimit(limit) : null);
     this.timeIncrement.set(limit ? clampTimeIncrement(increment, 0) : 0);
+    this.timeIncrementMode.set(normalizeIncrementMode(limit ? mode : null, this.timeIncrement()));
+    this.timeCredit.set(Math.max(0, Math.floor(Number(credit) || 0)));
     this.timedStartElo.set(limit ? (startElo ?? this.config.timedStartElo ?? this.config.startElo) : null);
     this.timeUp.set(false);
     this.isNewTimedBest.set(false);
@@ -235,7 +248,7 @@ export class EndlessRunStore {
   /** Frischer Lauf (nach Klemmen + Sichern der Konfiguration durch die Seite). */
   start(): void {
     this.setTimedRun(this.config.timed ? this.config.timeLimitSeconds : null, this.config.timedStartElo,
-      clampTimeIncrement(this.config.timeIncrementSeconds));
+      clampTimeIncrement(this.config.timeIncrementSeconds), this.config.timeIncrementMode);
     const startElo = this.timedChainStart() ?? this.config.startElo;
     this.lives.set(3);
     this.level.set(0);
@@ -282,7 +295,7 @@ export class EndlessRunStore {
     // saveConfig (Tiefen-Regler) schickt den lokalen Stand mit — ohne das hier wäre das bis zum ersten
     // Ergebnis ein älterer Stand dieses Geräts (Gerätewechsel-Ping-Pong).
     this.storage.saveActiveGameLocal(g);
-    this.setTimedRun(g.timeLimitSeconds, g.timedStartElo, g.timeIncrementSeconds);
+    this.setTimedRun(g.timeLimitSeconds, g.timedStartElo, g.timeIncrementSeconds, g.timeIncrementMode, g.timeCreditSeconds);
     this.lives.set(g.lives ?? 3);
     this.solved.set(g.solved ?? 0);
     this.chainIndex.set(g.chainIndex ?? 0);
@@ -347,7 +360,8 @@ export class EndlessRunStore {
       g.sessionSeconds ?? 0, g.mistakes ?? [], g.seed ?? this.seed,
       this.offlinePool.length && this.storage.loadChainSeed() === (g.seed ?? this.seed)
         ? this.offlinePool.map(p => p.id).join(',') : undefined, timedLimit,
-      timedLimit ? clampTimeIncrement(g.timeIncrementSeconds, 0) : 0);
+      timedLimit ? clampTimeIncrement(g.timeIncrementSeconds, 0) : 0,
+      timedLimit ? normalizeIncrementMode(g.timeIncrementMode, clampTimeIncrement(g.timeIncrementSeconds, 0)) : 'bonus');
     // Stand das Puzzle an der Fortsetz-Position schon (ohne Ergebnis) auf dem Brett, kommt es mit (1.086.0).
     const openId = openPuzzleOfActiveGame(g);
     if (openId) session.unfinishedPuzzleId = openId;
@@ -394,7 +408,7 @@ export class EndlessRunStore {
     this.host.setState('LOADING');
     this.storage.getSessionDetail(id).subscribe(detail => {
       if (!detail) { onMissing(); return; }
-      this.setTimedRun(detail.timeLimitSeconds ?? null, null, detail.timeIncrementSeconds);
+      this.setTimedRun(detail.timeLimitSeconds ?? null, null, detail.timeIncrementSeconds, detail.timeIncrementMode);
       this.maxRatingReached.set(detail.maxRating);
       this.solved.set(detail.totalSolved);
       this.sessionSeconds.set(detail.durationSeconds);
@@ -422,7 +436,7 @@ export class EndlessRunStore {
       this.recorder.mistakes = s.currentSessionMistakes ?? [];
       this.recorder.puzzles = s.currentSessionPuzzles ?? [];
       this.recorder.unfinished = s.unfinishedPuzzle ?? null;
-      this.setTimedRun(s.timeLimitSeconds ?? null, null, s.timeIncrementSeconds);
+      this.setTimedRun(s.timeLimitSeconds ?? null, null, s.timeIncrementSeconds, s.timeIncrementMode);
       this.timeUp.set(s.timeUp ?? false);
       this.isNewTimedBest.set(s.isNewTimedBest ?? false);
     }
@@ -446,6 +460,7 @@ export class EndlessRunStore {
       unfinishedPuzzle: this.recorder.unfinished,
       timeLimitSeconds: this.timeLimit(),
       timeIncrementSeconds: this.timeIncrement(),
+      timeIncrementMode: this.timeIncrementMode(),
       timeUp: this.timeUp(),
       isNewTimedBest: this.isNewTimedBest(),
       lastSessionId: this.lastSessionId(),
@@ -610,9 +625,13 @@ export class EndlessRunStore {
   /** Gelöst: Serie zählen, Puzzle protokollieren, Spielstand mit Fortsetzen beim NÄCHSTEN Puzzle sichern. Auf Zeit
    *  bringt das gelöste Puzzle die Zeitgutschrift ({@link timeAllowance} hängt an `solved`); die Seite zeigt „+N s“. */
   markSolved(puzzle: PuzzleDto | null): void {
+    // Bronstein (1.092.0): die am Puzzle verbrauchte Zeit zurück, höchstens die Gutschrift — VOR dem Zählen buchen,
+    // damit timeAllowance in einem Schritt wechselt.
+    const credit = this.timed ? incrementCredit(this.timeIncrement(), this.timeIncrementMode(), this.timer.puzzleSeconds()) : 0;
+    if (this.timed && this.timeIncrementMode() === 'delay') this.timeCredit.update(c => c + credit);
     this.solved.update(n => n + 1);
-    if (this.timed && this.timeIncrement() > 0) {
-      this.bonusFlash.set(this.timeIncrement());
+    if (credit > 0) {
+      this.bonusFlash.set(credit);
       this.bonusFlashUntil = this.sessionSeconds() + EndlessRunStore.BONUS_FLASH_SECONDS;
     }
     if (puzzle) this.pushPuzzle(puzzle, true);
@@ -677,6 +696,7 @@ export class EndlessRunStore {
       lives: this.lives(), solved: this.solved(), level: this.level(), chainIndex: this.chainIndex(), seed: this.seed,
       currentMinRating: this.currentMinRating(), maxRatingReached: this.maxRatingReached(), sessionSeconds: this.sessionSeconds(),
       timeLimitSeconds: this.timeLimit(), timedStartElo: this.timedStartElo(), timeIncrementSeconds: this.timeIncrement(),
+      timeIncrementMode: this.timeIncrementMode(), timeCreditSeconds: this.timeCredit(),
       openPuzzleId: this.currentPuzzle()?.id ?? null,
     };
   }
@@ -703,7 +723,9 @@ export class EndlessRunStore {
   private checkTimedBest(): void {
     const limit = this.timeLimit();
     if (limit == null || this.recorder.recorded) return;
-    if (this.profile.recordTimedRun(limit, this.timeIncrement(), this.solved(), this.maxRatingReached())) this.isNewTimedBest.set(true);
+    if (this.profile.recordTimedRun(limit, this.timeIncrement(), this.solved(), this.maxRatingReached(), this.timeIncrementMode())) {
+      this.isNewTimedBest.set(true);
+    }
   }
 
   private checkHighscore(): void {
@@ -721,7 +743,7 @@ export class EndlessRunStore {
         this.timed ? { ...this.config, startElo: this.timedChainStart() ?? this.config.startElo } : this.config,
         this.solved(), this.maxRatingReached(), this.timed ? Math.min(this.sessionSeconds(), this.timeAllowance()!) : this.sessionSeconds(),
         [...this.recorder.mistakes], this.seed, this.chain.map(p => p.id).join(','),
-        this.timeLimit(), this.timeIncrement()),
+        this.timeLimit(), this.timeIncrement(), this.timeIncrementMode()),
       this.profile.sessionHistory(),
       id => this.lastSessionId.set(id),
     );

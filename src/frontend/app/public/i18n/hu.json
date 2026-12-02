@@ -2249,7 +2249,12 @@
       "incrementSeconds": "+{{n}} mp",
       "incrementCustom": "Egyéni",
       "incrementCustomLabel": "Másodperc megoldott feladványonként",
-      "incrementHint": "Minden megoldott feladvány +{{n}} mp-et ad az órához, a hibás nem."
+      "incrementHint": "Minden megoldott feladvány +{{n}} mp-et ad az órához, a hibás nem.",
+      "incrementModeLabel": "Időjóváírás módja",
+      "modeBonus": "Fix bónusz",
+      "modeDelay": "Bronstein-késleltetés",
+      "delayHint": "Bronstein-késleltetés: minden megoldott feladvány visszaadja a rá fordított időt, legfeljebb {{n}} mp-et – az óra sosem megy a feladvány előtti állás fölé. A hibás semmit sem ad vissza.",
+      "minutesDelay": "{{n}} perc, Bronstein {{inc}} mp"
     },
     "share": {
       "button": "Futam megosztása",

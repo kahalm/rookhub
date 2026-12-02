@@ -274,4 +274,27 @@ describe('EndlessConfigComponent', () => {
       expect(el.querySelector('.shared-settings-note')!.textContent).toContain('endless.share.received');
     });
   });
+
+  describe('Art der Gutschrift (1.092.0)', () => {
+    it('Umschalter „Fester Bonus | Bronstein-Delay“ nur mit Gutschrift; Wahl landet in der Konfiguration', () => {
+      const { c, cfg, el, fixture, saves } = create({ timed: true, timeLimitSeconds: 180, timeIncrementSeconds: 5 }, true);
+      expect(el.querySelector('.timed-increment-mode')).not.toBeNull();
+      expect(c.incrementMode).toBe('bonus');
+      c.onIncrementMode('delay');
+      expect(cfg.timeIncrementMode).toBe('delay');
+      expect(saves()).toBe(1);
+      fixture.componentRef.setInput('config', { ...cfg });
+      fixture.detectChanges();
+      expect(el.querySelector('.timed-rules')!.textContent).toContain('endless.timed.delayHint');
+      fixture.componentRef.setInput('config', { ...cfg, timeIncrementSeconds: 0 });
+      fixture.detectChanges();
+      expect(el.querySelector('.timed-increment-mode')).toBeNull();
+    });
+
+    it('Restzeit eines offenen Bronstein-Laufs aus der gutgeschriebenen Zeit', () => {
+      const { c } = create();
+      expect(c.resumeTimeLeft({ level: 4, solved: 4, lives: 3, maxRatingReached: 900, timeLimitSeconds: 180, sessionSeconds: 100,
+        timeIncrementSeconds: 5, timeIncrementMode: 'delay', timeCreditSeconds: 9 })).toBe('1:29');
+    });
+  });
 });
