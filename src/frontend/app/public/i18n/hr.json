@@ -7698,5 +7698,10 @@
       "sharedElsewhere": "Voditelj dijeli linije enginea za drugu poziciju.",
       "leadLocked": "Dok je engine zaključan, vođenje može preuzeti samo vlasnik sobe — ili bilo tko kad voditelj ode."
     }
+  },
+  "boardLook": {
+    "title": "Ploča i figure",
+    "open": "Odaberi ploču i figure",
+    "hint": "Vrijedi za svaku ploču na ovom uređaju i u tvom računu."
   }
 }

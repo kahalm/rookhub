@@ -92,7 +92,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 
             @if (expandedId === job.id) {
               <div class="job-body">
-                <div class="board"><app-chess-board [fen]="job.fen" [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" /></div>
+                <div class="board"><app-chess-board [fen]="job.fen" /></div>
                 <div class="detail">
                   @if (linesOf(job); as lines) {
                     @if (lines.length === 0) {

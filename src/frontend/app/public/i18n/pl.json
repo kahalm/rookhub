@@ -6947,5 +6947,10 @@
       "nextTo": "Następny mówca: {{name}} od {{time}}",
       "prev": "Wróć do początku wypowiedzi"
     }
+  },
+  "boardLook": {
+    "title": "Szachownica i bierki",
+    "open": "Wybierz szachownicę i bierki",
+    "hint": "Dotyczy każdej szachownicy na tym urządzeniu i na Twoim koncie."
   }
 }

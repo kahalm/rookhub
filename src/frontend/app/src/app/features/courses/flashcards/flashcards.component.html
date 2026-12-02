@@ -64,7 +64,7 @@
          Teilbaum — Karte + Flip/Blätter-Leiste + der Knopf zum Verlassen, sonst nichts. -->
     <div class="fc-study" #studyHost>
       @if (current; as card) {
-        <app-board-fullscreen-button class="fc-fs-btn" [target]="studyHost" />
+        <app-board-fullscreen-button class="fc-fs-btn" [target]="studyHost" [look]="false" />
         <!-- 3D-Flip: BEIDE Seiten sind gerendert; Klick dreht die Karte animiert um die Y-Achse. -->
         <div class="fc-study-card" (click)="flip()" role="button" tabindex="0"
              [attr.aria-label]="'courses.flashcards.flip' | translate">

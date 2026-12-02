@@ -52,7 +52,6 @@
         <app-puzzle-board
           [fen]="fen" [orientation]="orientation" [turnColor]="turnColor"
           [dests]="dests" [lastMove]="lastMove" [viewOnly]="!s.playable"
-          [boardTheme]="prefs.boardTheme" [pieceSet]="prefs.pieceSet"
           (moveMade)="onMove($event)">
         </app-puzzle-board>
 

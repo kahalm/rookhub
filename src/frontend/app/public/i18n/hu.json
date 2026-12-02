@@ -7698,5 +7698,10 @@
       "sharedElsewhere": "A vezető egy másik álláshoz oszt meg motorváltozatokat.",
       "leadLocked": "Amíg a motor zárolva van, csak a szoba tulajdonosa veheti át a vezetést — vagy bárki, ha a vezető kilépett."
     }
+  },
+  "boardLook": {
+    "title": "Tábla és figurák",
+    "open": "Tábla és figurák kiválasztása",
+    "hint": "Minden táblára érvényes ezen az eszközön és a fiókodban."
   }
 }

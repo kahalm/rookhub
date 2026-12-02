@@ -56,8 +56,7 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
              eine Partiestellung zurückführt. Platz bleibt frei, damit das Brett beim Blättern nicht springt. -->
         <app-summary-eval-frame [value]="currentEval()" [flipped]="isFlipped()" [reserve]="evals().size > 0">
           <app-chess-board [fen]="currentFen()" [lastMove]="currentLastMove()" [flipped]="isFlipped()" [arrows]="arrows()"
-                           [playable]="true" (userMove)="onUserMove($event)"
-                           [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                           [playable]="true" (userMove)="onUserMove($event)" />
         </app-summary-eval-frame>
       </div>
       <div class="nav" role="group" [attr.aria-label]="'playerCard.movesGroup' | translate">

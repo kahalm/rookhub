@@ -6947,5 +6947,10 @@
       "nextTo": "Următorul vorbitor: {{name}} de la {{time}}",
       "prev": "Înapoi la începutul intervenției"
     }
+  },
+  "boardLook": {
+    "title": "Tablă și piese",
+    "open": "Alege tabla și piesele",
+    "hint": "Se aplică fiecărei table pe acest dispozitiv și în contul tău."
   }
 }

@@ -283,13 +283,11 @@
                 <!-- „Analysieren" im Training: frei weiterrechnen ab der Aufgabe, mit der Live-Engine (blauer Pfeil). -->
                 <app-chess-board [fen]="a.session.fen(a.base)" [lastMove]="a.session.lastMove() ?? a.lastMove" [flipped]="t.flipped()"
                                  [playable]="true" (userMove)="a.session.play($event, a.base)"
-                                 [arrows]="a.session.arrows()"
-                                 [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                                 [arrows]="a.session.arrows()" />
               } @else {
                 <!-- Dasselbe Brett wie beim Nachspielen, nur mit der Stellung der Aufgabe und spielbar. -->
                 <app-chess-board [fen]="t.boardFen()" [lastMove]="t.lastMove()" [flipped]="t.flipped()"
-                                 [playable]="t.playable()" (userMove)="onTrainingMove($event)"
-                                 [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                                 [playable]="t.playable()" (userMove)="onTrainingMove($event)" />
               }
             } @else if (live(); as l) {
               <!-- Live-Engine: das Brett ist spielbar (eigene Nebenvariante), die Tippzonen fallen weg — sie lägen
@@ -299,8 +297,7 @@
                                (userMove)="l.play($event, service.currentFen)"
                                (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"
                                (pointercancel)="tapStart = null"
-                               [arrows]="l.arrows()"
-                               [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                               [arrows]="l.arrows()" />
             } @else {
               <!-- Tipp oder Zug (0.654.0, Wunsch 2026-10-04: „erkennst du den Unterschied zwischen Tippen und Ziehen?"):
                    vorher lagen links/rechts unsichtbare Tippzonen ÜBER dem Brett und schluckten jede Berührung. Jetzt
@@ -311,8 +308,7 @@
                                [arrows]="bestArrows()" [badge]="moveBadge()" [playable]="true" [clickToMove]="!coarsePointer"
                                (userMove)="onBoardMove($event)"
                                (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"
-                               (pointercancel)="tapStart = null"
-                               [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                               (pointercancel)="tapStart = null" />
             }
           </div>
           @if (!training()) {

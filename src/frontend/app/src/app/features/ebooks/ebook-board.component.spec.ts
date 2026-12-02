@@ -682,8 +682,9 @@ describe('EbookBoardComponent', () => {
     prefs.pieceSet = 'merida';
     fixture.detectChanges();
     const board = (): PuzzleBoardComponent => fixture.debugElement.query(By.css('app-puzzle-board.eb-solve-board')).componentInstance as PuzzleBoardComponent;
-    expect(board().boardTheme).toBe('blue');
-    expect(board().pieceSet).toBe('merida');
+    expect(board().effectiveBoardTheme).toBe('blue');     // folgt der Einstellung (1.090.0: ohne feste Optik)
+    expect(board().effectivePieceSet).toBe('merida');
+    expect(board().followsPrefs).toBeTrue();              // → Knopf „Brett & Figuren“ in der Knopfzeile
     expect(board().allowFullscreen).toBeTrue();
     expect(board().orientation).toBe('black');
     expect(board().moveColor()).toBe('black');

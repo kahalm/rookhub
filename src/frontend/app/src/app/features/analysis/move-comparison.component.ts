@@ -87,7 +87,7 @@ const POLL_MS = 3_000;
         <div class="body">
           <div class="board-col">
             <app-chess-board [fen]="boardFen()" [arrows]="boardArrows()" [lastMove]="view()?.lastMove"
-                             [flipped]="!d.whiteToMove" [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                             [flipped]="!d.whiteToMove" />
             <div class="caption">
               <span>{{ view()?.caption ?? ('moveCompare.page.startPosition' | translate) }}</span>
               @if (view()) {

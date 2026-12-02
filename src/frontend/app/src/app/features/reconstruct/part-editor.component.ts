@@ -34,8 +34,7 @@ export type PlyStep = number | 'start' | 'end';
     </div>
 
     <div class="board-wrap" tabindex="0">
-      <app-chess-board [fen]="fen()" [playable]="playable()" (userMove)="boardMove.emit($event)"
-                       [boardTheme]="boardTheme()" [pieceSet]="pieceSet()"></app-chess-board>
+      <app-chess-board [fen]="fen()" [playable]="playable()" (userMove)="boardMove.emit($event)"></app-chess-board>
     </div>
 
     <!-- Blättern durch die eingetippten Züge (am PC auch mit den Pfeiltasten). -->
@@ -153,8 +152,6 @@ export class PartEditorComponent {
   /** Stellung nach den gezeigten Zügen — das Brett zeigt sie und spielt darauf weiter. */
   readonly fen = input.required<string>();
   readonly playable = input(false);
-  readonly boardTheme = input<string>('');
-  readonly pieceSet = input<string>('');
   readonly plyShown = input(0);
   readonly plyTotal = input(0);
   readonly atEnd = input(true);

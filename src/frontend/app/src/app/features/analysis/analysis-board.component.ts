@@ -1,6 +1,7 @@
 import {
   Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit,
   Output, SimpleChanges, ViewChild, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { injectBoardLook } from '../../shared/board-look/inject-board-look';
 import { Chessground } from 'chessground';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
@@ -25,11 +26,11 @@ import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bound
   template: `
     <div #fsHost class="ab-fs-host">
      <app-board-fullscreen-button [target]="fsHost" />
-     <div class="ab-wrap board-theme-brown piece-set-cburnett">
+     <div [class]="'ab-wrap board-theme-' + look().boardTheme + ' piece-set-' + look().pieceSet">
       <div #board class="ab-board"></div>
       @if (promo) {
         <app-promotion-picker
-          [color]="promo.color" [dest]="promo.dest" [orientation]="orientation"
+          [color]="promo.color" [dest]="promo.dest" [orientation]="orientation" [pieceSet]="look().pieceSet"
           (choose)="confirmPromotion($event)" (dismiss)="cancelPromotion()" />
       }
      </div>
@@ -60,6 +61,9 @@ import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bound
   `]
 })
 export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
+  /** Brett-Design + Figuren aus der Nutzer-Einstellung (bis 1.090.0 fest brown/cburnett); „Brett & Figuren“ in der
+   *  Knopfzeile ändert sie, das Brett folgt sofort. */
+  readonly look = injectBoardLook();
   @Input() fen = '';
   @Input() orientation: Color = 'white';
   @Input() turnColor: Color = 'white';

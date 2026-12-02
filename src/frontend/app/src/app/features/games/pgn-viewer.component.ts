@@ -95,8 +95,7 @@ export interface PgnViewerData {
         <div class="board-section">
           <div class="board-wrap">
             <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped"
-                             [badge]="moveBadge()"
-                             [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                             [badge]="moveBadge()" />
             <div class="board-tap board-tap-prev" (click)="service.goBack()"></div>
             <div class="board-tap board-tap-next" (click)="service.goForward()"></div>
           </div>

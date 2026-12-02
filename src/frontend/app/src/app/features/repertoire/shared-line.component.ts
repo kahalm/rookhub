@@ -76,8 +76,7 @@ import { AuthService } from '../../core/auth.service';
           <div class="body">
             <div class="board-section">
               <div class="board-wrap">
-                <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped"
-                                 [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped" />
                 <div class="board-tap board-tap-prev" (click)="service.goBack()"></div>
                 <div class="board-tap board-tap-next" (click)="service.goForward()"></div>
               </div>

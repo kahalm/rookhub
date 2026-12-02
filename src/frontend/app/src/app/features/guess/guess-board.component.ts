@@ -13,7 +13,6 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
-import { PreferencesService } from '../../core/preferences.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { GuessAccept, GuessHistoryMove, GuessResult, GuessReviewMove, GuessService, GuessSession } from './guess.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
@@ -61,7 +60,6 @@ const NO_LANGUAGES: string[] = [];
 export class GuessBoardComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private service = inject(GuessService);
-  private prefs = inject(PreferencesService);
   private snackbar = inject(SnackbarService);
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
@@ -104,8 +102,6 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
 
   private since = Date.now();
 
-  get boardTheme(): string { return this.prefs.boardTheme; }
-  get pieceSet(): string { return this.prefs.pieceSet; }
   get canGuess(): boolean {
     return !!this.session?.position && !this.busy && !this.holding && !this.browsing
       && this.session.status === 'running';

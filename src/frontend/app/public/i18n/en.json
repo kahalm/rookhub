@@ -7698,5 +7698,10 @@
       "sharedElsewhere": "The leader is sharing engine lines for another position.",
       "leadLocked": "While the engine is locked, only the room owner can take over — or anyone once the leader has left."
     }
+  },
+  "boardLook": {
+    "title": "Board & pieces",
+    "open": "Choose board and pieces",
+    "hint": "Applies to every board on this device and in your account."
   }
 }

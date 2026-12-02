@@ -6947,5 +6947,10 @@
       "nextTo": "Volgende spreker: {{name}} vanaf {{time}}",
       "prev": "Terug naar het begin van de beurt"
     }
+  },
+  "boardLook": {
+    "title": "Bord en stukken",
+    "open": "Bord en stukken kiezen",
+    "hint": "Geldt voor elk bord op dit apparaat en in je account."
   }
 }

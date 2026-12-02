@@ -6947,5 +6947,10 @@
       "nextTo": "Prossimo interlocutore: {{name}} da {{time}}",
       "prev": "Torna all’inizio dell’intervento"
     }
+  },
+  "boardLook": {
+    "title": "Scacchiera e pezzi",
+    "open": "Scegli scacchiera e pezzi",
+    "hint": "Vale per ogni scacchiera su questo dispositivo e nel tuo account."
   }
 }

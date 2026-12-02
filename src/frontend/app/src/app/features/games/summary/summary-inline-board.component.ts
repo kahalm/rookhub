@@ -30,8 +30,7 @@ export interface InlineBoardJump { line: readonly LiveMove[]; at: number; }
       <div class="ib-board">
         <!-- Schmale Leiste rechts, Zahl darunter (Wunsch 2026-11-30); das Brett gibt die Leistenbreite ab, nie die Seite. -->
         <app-summary-eval-frame [value]="evalNow()" [flipped]="flipped()" [reserve]="evals().size > 0" [fsRow]="false" [compact]="true">
-          <app-chess-board [fen]="fen()" [lastMove]="lastMove()" [flipped]="flipped()" fullscreenMode="none"
-                           [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+          <app-chess-board [fen]="fen()" [lastMove]="lastMove()" [flipped]="flipped()" fullscreenMode="none" />
         </app-summary-eval-frame>
       </div>
       <figcaption class="ib-nav" role="group" [attr.aria-label]="'playerCard.movesGroup' | translate">

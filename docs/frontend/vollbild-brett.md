@@ -16,3 +16,14 @@
   `custom` (der Knopf meldet `fullscreenRequest`, schaltet NICHT selbst und erscheint auch ohne Element-Vollbild, z. B. iOS) und
   `none` (kein Knopf, für das Brett IN einer solchen Ansicht). Am `BoardFullscreenButtonComponent` heißt das `custom` + `(request)`.
   Erster Nutzer: Live-Bretter der Turnierseite (ganze Karte mit Zugliste + Engine ins Vollbild, `docs/api/live-bretter.md`).
+
+## Knopf „Brett & Figuren“ in derselben Zeile (1.090.0)
+
+`app-board-fullscreen-button` rendert links neben dem Vollbild-Knopf `app-board-look-button` (`shared/board-look/`),
+abschaltbar mit `[look]="false"`. Der Knopf öffnet `BoardLookDialogComponent` (Vorschau + Figuren + Brett-Design über
+`app-board-look-fields`, denselben Baustein nutzt der Puzzle-Einstellungsdialog) und speichert über
+`PreferencesService.setBoardTheme/setPieceSet` (Gerät + Konto). `PreferencesService.boardLook` ist ein Signal;
+`app-chess-board`, `app-puzzle-board`, Analysebrett und Stellungseditor lesen es über `injectBoardLook()` und zeichnen
+nach einer Änderung sofort neu. `app-chess-board`/`app-puzzle-board`: ohne `boardTheme`/`pieceSet` folgen sie der
+Einstellung und zeigen den Knopf; mit gesetzter Optik (Puzzle-Löser mit „Optik je Puzzle“, KidHub, Aufgabenblatt)
+weder noch. Ausnahmen und Begründung: `docs/DESIGN.md` 5.12.

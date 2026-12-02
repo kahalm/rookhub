@@ -6947,5 +6947,10 @@
       "nextTo": "Další mluvčí: {{name}} od {{time}}",
       "prev": "Zpět na začátek promluvy"
     }
+  },
+  "boardLook": {
+    "title": "Šachovnice a figury",
+    "open": "Vybrat šachovnici a figury",
+    "hint": "Platí pro každou šachovnici na tomto zařízení i ve tvém účtu."
   }
 }

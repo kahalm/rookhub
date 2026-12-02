@@ -6947,5 +6947,10 @@
       "nextTo": "Pembicara berikutnya: {{name}} mulai {{time}}",
       "prev": "Kembali ke awal giliran bicara"
     }
+  },
+  "boardLook": {
+    "title": "Papan & bidak",
+    "open": "Pilih papan dan bidak",
+    "hint": "Berlaku untuk setiap papan di perangkat ini dan di akunmu."
   }
 }

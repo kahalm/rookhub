@@ -221,8 +221,7 @@ interface ResolvedDiagram {
                         <div class="diagram-board">
                           <!-- Bewertung der Partiestellung (Wunsch 2026-11-30); eine Stellung, die in der Partie nicht vorkommt, bekommt keine. -->
                           <app-summary-eval-frame [value]="evalOf(d.fen)" [flipped]="d.flipped">
-                            <app-chess-board [fen]="d.fen" [lastMove]="d.lastMove" [arrows]="d.arrows" [flipped]="d.flipped"
-                                             [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                            <app-chess-board [fen]="d.fen" [lastMove]="d.lastMove" [arrows]="d.arrows" [flipped]="d.flipped" />
                           </app-summary-eval-frame>
                         </div>
                         <figcaption>

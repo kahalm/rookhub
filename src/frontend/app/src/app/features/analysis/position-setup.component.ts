@@ -13,6 +13,8 @@ import { Color, Key, Role, Piece } from 'chessground/types';
 import { Chess } from 'chess.js';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { sideToMove } from '../../shared/chess/fen-side';
+import { injectBoardLook } from '../../shared/board-look/inject-board-look';
+import { knownPieceSet } from '../../shared/board-look/board-look';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const EMPTY_BOARD = '8/8/8/8/8/8/8/8';
@@ -79,7 +81,7 @@ export function composeFen(boardFen: string, side: 'w' | 'b'): string {
         }
       </div>
 
-      <div class="ps-board-wrap board-theme-brown piece-set-cburnett">
+      <div [class]="'ps-board-wrap board-theme-' + look().boardTheme + ' piece-set-' + look().pieceSet">
         <div #board class="ps-board"></div>
       </div>
 
@@ -181,6 +183,8 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
 
   @ViewChild('board', { static: true }) boardEl!: ElementRef<HTMLDivElement>;
   private readonly translate = inject(TranslateService);
+  /** Brett + Figuren (auch die Ersatzfiguren am Rand) wie in der Nutzer-Einstellung (bis 1.090.0 fest brown/cburnett). */
+  readonly look = injectBoardLook();
   private ground?: Api;
   /** Brettmaße vor jedem Tipp frisch messen (verschobenes Brett, 2026-12-01) — Abmeldung. */
   private offFreshBounds?: () => void;
@@ -282,7 +286,7 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
 
   pieceUrl(color: Color, role: Role): string {
     const name = (color === 'white' ? 'w' : 'b') + ROLE_LETTER[role];
-    return `url('/piece/cburnett/${name}.svg')`;
+    return `url('/piece/${knownPieceSet(this.look().pieceSet)}/${name}.svg')`;
   }
 
   applyPosition(): void {

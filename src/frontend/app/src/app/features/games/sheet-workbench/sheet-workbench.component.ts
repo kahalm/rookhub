@@ -49,8 +49,6 @@ export class SheetWorkbenchComponent {
   /** Analyse der GESPEICHERTEN Partie und deren Züge — daraus die Bewertungskurve (`null` = keine). */
   readonly evals = input<GameEvals | null>(null);
   readonly savedSans = input<string[]>([]);
-  readonly boardTheme = input('brown');
-  readonly pieceSet = input('cburnett');
   /** Engine-Häkchen und -Auswahl als Material-Felder (RookHub, d5-rk-edit-native-engine-select); LeagueHub bleibt nativ. */
   readonly materialControls = input(false);
 

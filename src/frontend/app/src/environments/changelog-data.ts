@@ -10,6 +10,14 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.090.0", date: "2026-12-02", changes: [
+    { en: "Board and pieces can now be chosen at every board, as on the puzzle page: a small palette button next to the fullscreen button above the board opens “Board & pieces” with the same preview and the same two choices as the puzzle settings. The choice applies to every board (device and account) and the boards switch right away.",
+      de: "Brett und Figuren lassen sich jetzt an jedem Brett einstellen, wie auf der Puzzle-Seite: Ein kleiner Paletten-Knopf neben dem Vollbild-Knopf über dem Brett öffnet „Brett & Figuren“ mit derselben Vorschau und denselben zwei Auswahlen wie die Puzzle-Einstellungen. Die Wahl gilt für jedes Brett (Gerät und Konto), die Bretter wechseln sofort." },
+    { en: "Boards that always showed brown with the classic pieces now follow your setting too: analysis board, position editor, course “Browse lines”, repertoire trainer, e-book boards, training videos, opening tree and game replay of the player card, LeagueHub boards and the live boards of the tournament site.",
+      de: "Bretter, die bisher immer Braun mit den klassischen Figuren zeigten, folgen jetzt ebenfalls der Einstellung: Analysebrett, Stellungseditor, „Linien durchsehen“ im Kurs, Repertoire-Trainer, E-Book-Bretter, Trainerstunden, Eröffnungsbaum und Nachspielen der Spielerkarte, LeagueHub-Bretter und die Live-Bretter der Turnierseite." },
+    { en: "Deliberately without the button: the puzzle solvers (their gear already has “Look per puzzle”), calculation (own settings), worksheets and flashcards (print boards) and KidHub (fixed blue children’s board).",
+      de: "Bewusst ohne Knopf: die Puzzle-Löser (ihr Zahnrad hat schon „Optik je Puzzle“), die Kalkulation (eigene Einstellungen), Aufgabenblätter und Karteikarten (Druckbretter) und KidHub (festes blaues Kinderbrett)." },
+  ] },
   { version: "1.089.0", date: "2026-12-02", changes: [
     { en: "Course page: an opened chapter now shows its lines as small board diagrams instead of FEN text – from the side to move, in your board and piece style, in a compact grid (two per row on the phone). A click on a diagram opens the line; the FEN is in the tooltip and behind the new “Copy FEN” button. Diagrams are only drawn when they scroll into view, so chapters with hundreds of lines stay fast.",
       de: "Kursseite: Ein aufgeklapptes Kapitel zeigt seine Linien jetzt als kleine Brettdiagramme statt als FEN-Text – aus Sicht der Seite am Zug, in deinem Brett- und Figurenstil, in einem kompakten Raster (am Handy zwei nebeneinander). Ein Klick aufs Diagramm öffnet die Linie; die FEN steht im Tooltip und hinter dem neuen Knopf „FEN kopieren“. Gezeichnet wird ein Diagramm erst, wenn es ins Bild scrollt – Kapitel mit Hunderten Linien bleiben schnell." },

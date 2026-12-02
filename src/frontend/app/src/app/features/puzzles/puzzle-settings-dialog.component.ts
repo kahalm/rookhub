@@ -7,7 +7,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BOARD_THEMES, PIECE_SETS, ThemeMode } from './board-theme.util';
+import { ThemeMode } from './board-theme.util';
+import { BoardLookFieldsComponent } from '../../shared/board-look/board-look-fields.component';
 
 export interface PuzzleSettingsDialogData {
   mode: 'standard' | 'endless' | 'book';
@@ -47,40 +48,17 @@ export interface PuzzleSettingsDialogResult {
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
-    MatSelectModule, MatSlideToggleModule, TranslatePipe
+    MatSelectModule, MatSlideToggleModule, TranslatePipe, BoardLookFieldsComponent
   ],
   template: `
     <!-- d7-rk-dialog-titel-uneinheitlich: Standardtitel ohne eigene Schrift; kein ✕, unten steht „Abbrechen“. -->
     <h2 mat-dialog-title>{{ 'puzzles.settings.title' | translate }}</h2>
 
     <mat-dialog-content class="psd-content rh-scroll-hint">
-      <div class="psd-preview">
-        @for (sq of previewSquares; track $index) {
-          <div class="psd-sq" [style.background-color]="sq.light ? lightColor : darkColor">
-            <img class="psd-piece" [src]="'/piece/' + effectivePieceSet + '/' + sq.piece + '.svg'" [alt]="sq.piece" loading="lazy">
-          </div>
-        }
-      </div>
+      <!-- Vorschau + Figuren + Brett-Design: derselbe Baustein wie „Brett & Figuren“ an jedem anderen Brett (1.090.0). -->
+      <app-board-look-fields [(boardTheme)]="boardThemeEdit" [(pieceSet)]="pieceSetEdit" />
 
       <div class="psd-rows">
-        <div class="psd-row">
-          <span class="psd-label">{{ 'puzzles.settings.pieces' | translate }}</span>
-          <mat-select [(ngModel)]="pieceSetEdit" class="psd-select">
-            @for (ps of PIECE_SETS; track ps.key) {
-              <mat-option [value]="ps.key">{{ ps.labelKey ? (ps.labelKey | translate) : ps.name }}</mat-option>
-            }
-          </mat-select>
-        </div>
-
-        <div class="psd-row">
-          <span class="psd-label">{{ 'puzzles.settings.board' | translate }}</span>
-          <mat-select [(ngModel)]="boardThemeEdit" class="psd-select">
-            @for (bt of BOARD_THEMES; track bt.key) {
-              <mat-option [value]="bt.key">{{ bt.labelKey | translate }}</mat-option>
-            }
-          </mat-select>
-        </div>
-
         <div class="psd-row">
           <!-- d12-rk-einstellungen-modus-unklar: nennt den Gegenstand („Optik je Puzzle“) statt nur „Modus“. -->
           <span class="psd-label">
@@ -208,26 +186,6 @@ export interface PuzzleSettingsDialogResult {
   styles: [`
     /* d7-rk-einstellungen-dialog-scroll-ohne-hinweis: Weiterscroll-Schatten über die globale Klasse rh-scroll-hint
        (styles.scss, DESIGN 5.6). */
-    .psd-preview {
-      display: grid;
-      grid-template-columns: repeat(4, 52px);
-      width: fit-content;
-      margin: 0 auto 16px;
-      border-radius: 4px;
-      overflow: hidden;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
-    }
-    .psd-sq {
-      width: 52px; height: 52px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .psd-piece { width: 44px; height: 44px; object-fit: contain; }
-    /* Am Handy kleinere Vorschau, damit die Umschalter weiter unten früher ins Bild kommen. */
-    @media (max-width: 599px) {
-      .psd-preview { grid-template-columns: repeat(4, 36px); margin-bottom: 8px; }
-      .psd-sq { width: 36px; height: 36px; }
-      .psd-piece { width: 30px; height: 30px; }
-    }
     .psd-rows { display: flex; flex-direction: column; }
     .psd-row {
       display: flex; align-items: center; justify-content: space-between;
@@ -270,9 +228,6 @@ export interface PuzzleSettingsDialogResult {
   `]
 })
 export class PuzzleSettingsDialogComponent {
-  readonly PIECE_SETS = PIECE_SETS;
-  readonly BOARD_THEMES = BOARD_THEMES;
-
   boardThemeEdit: string;
   pieceSetEdit: string;
   themeModeEdit: ThemeMode;
@@ -286,13 +241,6 @@ export class PuzzleSettingsDialogComponent {
   enPassantForcedEdit: boolean;
   showVizInfo = false;
   showDifficultyInfo = false;
-
-  readonly previewSquares = [
-    { piece: 'wK', light: true  }, { piece: 'wQ', light: false },
-    { piece: 'wR', light: true  }, { piece: 'wN', light: false },
-    { piece: 'bK', light: false }, { piece: 'bQ', light: true  },
-    { piece: 'bR', light: false }, { piece: 'bN', light: true  },
-  ];
 
   constructor(
     private dialogRef: MatDialogRef<PuzzleSettingsDialogComponent>,
@@ -309,18 +257,6 @@ export class PuzzleSettingsDialogComponent {
     this.worstTagsEdit = data.worstTags ?? false;
     this.offPathWarnMovesEdit = data.offPathWarnMoves ?? 3;
     this.enPassantForcedEdit = data.enPassantForced ?? true;
-  }
-
-  get effectivePieceSet(): string {
-    return PIECE_SETS.find(p => p.key === this.pieceSetEdit) ? this.pieceSetEdit : 'cburnett';
-  }
-
-  get lightColor(): string {
-    return BOARD_THEMES.find(t => t.key === this.boardThemeEdit)?.light ?? '#f0d9b5';
-  }
-
-  get darkColor(): string {
-    return BOARD_THEMES.find(t => t.key === this.boardThemeEdit)?.dark ?? '#b58863';
   }
 
   get vizLevelOptions(): { value: number; label: string; description: string }[] {

@@ -83,7 +83,6 @@
          Seit 1.011.0 mit Vollbild und der Aktionsleiste des Puzzle-Lösers. -->
     <app-puzzle-board class="eb-frozen" [fen]="frozenFen()" [actualFen]="boardFen()" [visualization]="1"
                       [orientation]="boardOrientation" [turnColor]="boardOrientation" [dests]="noDests"
-                      [boardTheme]="prefs.boardTheme" [pieceSet]="prefs.pieceSet"
                       [vizOpponentArrow]="opponentArrow()" (moveMade)="onFrozenMove($event)">
       @if (mode() === 'solve') { <ng-container [ngTemplateOutlet]="fsActions" /> }
     </app-puzzle-board>
@@ -92,14 +91,13 @@
          Einstellungen, Vollbild mit Aktionsleiste. Gezogen wird mit der Farbe des Lösers, auch wenn das Brett gedreht ist. -->
     <app-puzzle-board class="eb-solve-board" [fen]="boardFen()" [orientation]="boardOrientation" [moveColor]="solverColor"
                       [turnColor]="boardTurn" [dests]="solveDests()" [lastMove]="lastMoveKeys()" [check]="boardCheck"
-                      [viewOnly]="peek() || solveState() !== 'running'" [premovable]="premovable()" [premoveChain]="true"
-                      [boardTheme]="prefs.boardTheme" [pieceSet]="prefs.pieceSet" [reviewShapes]="engineShapes()"
+                      [viewOnly]="peek() || solveState() !== 'running'" [premovable]="premovable()" [premoveChain]="true" [reviewShapes]="engineShapes()"
                       (moveMade)="onFrozenMove($event)">
       <ng-container [ngTemplateOutlet]="fsActions" />
     </app-puzzle-board>
   } @else {
     <app-chess-board [fen]="boardFen()" [flipped]="flipped()" [playable]="playable() && !peek()" [arrows]="engine()?.arrows() ?? []"
-                     [lastMove]="lastMoveKeys()" [boardTheme]="prefs.boardTheme" [pieceSet]="prefs.pieceSet"
+                     [lastMove]="lastMoveKeys()"
                      (userMove)="onBoardMove($event)" />
   }
 </div>

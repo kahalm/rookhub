@@ -10,7 +10,6 @@ import { Subscription, interval } from 'rxjs';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { fenAfterUci } from '../../shared/pgn-viewer/board-moves.util';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
-import { PreferencesService } from '../../core/preferences.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { GameAnalysis, GameAnalysisPosition, GameAnalysisService, GameConvergence } from './game-analysis.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
@@ -67,8 +66,7 @@ import { PctPipe } from '../../shared/format/pct';
 
         <div class="body">
           <div class="board-col">
-            <app-chess-board [fen]="currentFen" [lastMove]="lastMove" [flipped]="flipped"
-                             [boardTheme]="boardTheme" [pieceSet]="pieceSet" />
+            <app-chess-board [fen]="currentFen" [lastMove]="lastMove" [flipped]="flipped" />
             <div class="nav">
               <button mat-icon-button (click)="go(-1)" [disabled]="index < 0"
                       [appIconLabel]="'gameAnalysis.prev' | translate">
@@ -229,7 +227,6 @@ import { PctPipe } from '../../shared/format/pct';
 export class GameAnalysisDetailComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private service = inject(GameAnalysisService);
-  private prefs = inject(PreferencesService);
   private snackbar = inject(SnackbarService);
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
@@ -270,8 +267,6 @@ export class GameAnalysisDetailComponent implements OnInit, OnDestroy {
     this.movesMore.set(!!el && el.scrollHeight - el.scrollTop - el.clientHeight > 1);
   }
 
-  get boardTheme(): string { return this.prefs.boardTheme; }
-  get pieceSet(): string { return this.prefs.pieceSet; }
 
   /** Wie oft Matt gegen „kein Matt" über alle Stufen auseinanderlag (nur als Fußnote). */
   get mateMismatches(): number {

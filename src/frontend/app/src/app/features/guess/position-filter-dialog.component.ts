@@ -11,7 +11,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Chess } from 'chess.js';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { SnackbarService } from '../../core/snackbar.service';
-import { PreferencesService } from '../../core/preferences.service';
 import { AuthService } from '../../core/auth.service';
 import { GameAnalysis } from '../analysis/game-analysis.service';
 import { LibraryGame, LibraryService } from './library.service';
@@ -58,8 +57,7 @@ import { OpeningMove, OpeningTreeService } from './opening-tree.service';
 
       <div class="top">
         <div class="board">
-          <app-chess-board [fen]="fen" [lastMove]="lastMove"
-                           [boardTheme]="prefs.boardTheme" [pieceSet]="prefs.pieceSet" />
+          <app-chess-board [fen]="fen" [lastMove]="lastMove" />
           <div class="nav">
             <button mat-icon-button (click)="back()" [disabled]="!plies.length"
                     [attr.title]="'guess.prevMove' | translate"><mat-icon>undo</mat-icon></button>
@@ -207,7 +205,6 @@ export class PositionFilterDialogComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   readonly ref = inject(MatDialogRef<PositionFilterDialogComponent>);
   private auth = inject(AuthService);
-  readonly prefs = inject(PreferencesService);
 
   /** So viele Partien je Seite unter dem Baum. Der Rest ist ueber das Blaettern erreichbar —
    * frueher holte die Liste 50 Zeilen ohne jede Anzeige, wie viele es insgesamt sind. */

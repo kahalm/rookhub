@@ -6947,5 +6947,10 @@
       "nextTo": "Sonraki konuşmacı: {{name}}, {{time}}",
       "prev": "Konuşmanın başına dön"
     }
+  },
+  "boardLook": {
+    "title": "Tahta ve taşlar",
+    "open": "Tahta ve taşları seç",
+    "hint": "Bu cihazdaki ve hesabındaki tüm tahtalar için geçerlidir."
   }
 }

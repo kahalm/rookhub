@@ -7698,5 +7698,10 @@
       "sharedElsewhere": "Die Leitung teilt Engine-Linien zu einer anderen Stellung.",
       "leadLocked": "Solange die Engine gesperrt ist, übernimmt nur das Besitzer-Konto — oder jeder, wenn die Leitung gegangen ist."
     }
+  },
+  "boardLook": {
+    "title": "Brett & Figuren",
+    "open": "Brett und Figuren einstellen",
+    "hint": "Gilt für jedes Brett – auf diesem Gerät und in deinem Konto."
   }
 }

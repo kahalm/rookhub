@@ -37,6 +37,17 @@ describe('PreferencesService', () => {
     expect(svc.vizArrow).toBeTrue();
   });
 
+  it('boardLook-Signal folgt setBoardTheme/setPieceSet (Bretter zeichnen sofort neu, 1.090.0)', () => {
+    const svc = make();
+    expect(svc.boardLook()).toEqual({ boardTheme: 'brown', pieceSet: 'cburnett' });
+    svc.setBoardTheme('blue');
+    svc.setPieceSet('merida');
+    expect(svc.boardLook()).toEqual({ boardTheme: 'blue', pieceSet: 'merida' });
+    expect(svc.boardTheme).toBe('blue');
+    expect(localStorage.getItem('rookhub_board_theme')).toBe('blue');
+    expect(localStorage.getItem('rookhub_piece_set')).toBe('merida');
+  });
+
   it('reads existing values from localStorage on construction', () => {
     localStorage.setItem('rookhub_board_theme', 'blue');
     localStorage.setItem('rookhub_visualization', '3');

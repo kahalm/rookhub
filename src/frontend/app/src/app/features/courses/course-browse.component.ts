@@ -20,7 +20,6 @@ import { applyUci, fenSideToMove, moveNumberLabels, tryLoadFen } from '../../sha
 import { CommentSegment } from '../puzzles/comment-variation.util';
 import { CommentBlockCache, lineStepAt } from '../puzzles/line-step.util';
 import { latestCommentUpTo } from '../puzzles/book-comment.util';
-import { PreferencesService } from '../../core/preferences.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { SendToWorksheetComponent } from '../worksheets/send-to-worksheet.component';
 import { WorksheetService } from '../worksheets/worksheet.service';
@@ -213,8 +212,6 @@ interface ChapterGroup {
                   [lastMove]="variationPreview ? variationPreview.lastMove : lastMove"
                   [viewOnly]="true"
                   [check]="variationPreview ? false : isCheck"
-                  [boardTheme]="boardTheme"
-                  [pieceSet]="pieceSet"
                   [reviewShapes]="variationPreview ? [] : reviewShapes"
                 />
               </div>
@@ -489,8 +486,6 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
    *  Vollzugzähler der Linien-FEN, nicht „Weiß ab 1." (Kurslinien beginnen oft mitten in der Partie). */
   moveNumbers: (string | null)[] = [];
 
-  boardTheme = 'brown';
-  pieceSet = 'cburnett';
 
   autoplay = false;
 
@@ -511,7 +506,6 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private courseService: CourseService,
-    private prefs: PreferencesService,
     private snackbar: SnackbarService,
     private translate: TranslateService,
     private auth: AuthService,
@@ -566,8 +560,6 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   exitVariationPreview(): void { this.variationPreview = null; }
 
   ngOnInit(): void {
-    this.boardTheme = this.prefs.boardTheme;
-    this.pieceSet = this.prefs.pieceSet;
     this.bookId = Number(this.route.snapshot.paramMap.get('bookId'));
     const chapIdxRaw = this.route.snapshot.paramMap.get('chapterIndex');
     const chapterIndex = chapIdxRaw != null ? Number(chapIdxRaw) : null;

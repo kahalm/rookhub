@@ -35,7 +35,6 @@
     <div class="body">
       <div class="board-col">
         <app-chess-board [fen]="viewFen" [lastMove]="viewLastMove" [flipped]="!session.guessWhite"
-                         [boardTheme]="boardTheme" [pieceSet]="pieceSet"
                          [playable]="canGuess" (userMove)="onMove($event)" />
 
         @if (session.status === 'running' && !holding) {

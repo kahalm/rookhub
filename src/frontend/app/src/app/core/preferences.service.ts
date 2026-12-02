@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { AuthService } from './auth.service';
 import { Observable, Subject, catchError, of, shareReplay, tap } from 'rxjs';
@@ -37,13 +37,23 @@ export interface ProfilePreferences {
   uiPrefs?: Record<string, UiPrefEntry> | null;
 }
 
+/** Aussehen des Bretts (Brett-Design + Figurensatz), gilt für jedes Brett der Oberfläche. */
+export interface BoardLook { boardTheme: string; pieceSet: string; }
+
 /** Ein geladenes Profil samt Konto, zu dem es gehört. */
 export interface LoadedProfile { userId: number; profile: ProfilePreferences; }
 
 @Injectable({ providedIn: 'root' })
 export class PreferencesService {
-  boardTheme = 'brown';
-  pieceSet = 'cburnett';
+  /** Brett-Design + Figurensatz als Signal: `app-chess-board` (und die anderen Bretter) folgen damit SOFORT einer
+   *  Änderung über die Brett-Einstellung (`shared/board-look/`), auch unter OnPush-Eltern (1.090.0). */
+  private readonly lookState = signal<BoardLook>({ boardTheme: 'brown', pieceSet: 'cburnett' });
+  readonly boardLook: Signal<BoardLook> = this.lookState.asReadonly();
+
+  get boardTheme(): string { return this.lookState().boardTheme; }
+  set boardTheme(v: string) { this.lookState.update(l => ({ ...l, boardTheme: v })); }
+  get pieceSet(): string { return this.lookState().pieceSet; }
+  set pieceSet(v: string) { this.lookState.update(l => ({ ...l, pieceSet: v })); }
   stockfishDepth = 16;
   puzzleDifficulty = 'normal';
   bookStockfishDepth = 16;

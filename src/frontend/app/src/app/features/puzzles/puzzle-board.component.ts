@@ -11,6 +11,7 @@ import { premove as premoveDests } from 'chessground/premove';
 import { read as readFen } from 'chessground/fen';
 import { Chess, Square } from 'chess.js';
 import { paintCrazyPieces, clearCrazyPieces, CrazyPieceMode } from './board-theme.util';
+import { injectBoardLook } from '../../shared/board-look/inject-board-look';
 import {
   BoardFullscreenButtonComponent,
 } from '../../shared/fullscreen/board-fullscreen-button.component';
@@ -37,9 +38,9 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
     <div #fsHost class="board-fs-host">
      @if (allowFullscreen) {
        <!-- Als Zeile ÜBER dem Brett (nicht als Overlay in der Ecke — das verdeckte das Eckfeld). -->
-       <app-board-fullscreen-button [target]="fsHost" />
+       <app-board-fullscreen-button [target]="fsHost" [look]="followsPrefs && lookButton()" />
      }
-     <div class="board-wrapper" [class]="'board-theme-' + boardTheme + ' piece-set-' + pieceSet">
+     <div class="board-wrapper" [class]="'board-theme-' + effectiveBoardTheme + ' piece-set-' + effectivePieceSet">
       <div #boardEl class="cg-wrap" role="img"
            [attr.aria-label]="('puzzles.keyboardMove.board' | translate) + ', '
              + ((turnColor === 'white' ? 'common.whiteToMove' : 'common.blackToMove') | translate)"></div>
@@ -68,7 +69,7 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
           [color]="promotionColor"
           [dest]="pendingPromotion.dest"
           [orientation]="orientation"
-          [pieceSet]="pieceSet"
+          [pieceSet]="effectivePieceSet"
           (choose)="selectPromotion($event)"
           (dismiss)="cancelPromotion()" />
       }
@@ -198,8 +199,21 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    *  sein Brett auf Wunsch, ohne die Farbe des Lösers zu tauschen (1.011.0). */
   readonly moveColor = input<Color | undefined>(undefined);
   private get mover(): Color { return this.moveColor() ?? this.orientation; }
-  @Input() boardTheme = 'brown';
-  @Input() pieceSet = 'cburnett';
+  /** Festes Brett-Design/Figurensatz — die Puzzle-Löser setzen es (Optik je Puzzle: fest/zufällig/verrückt, eigener
+   *  Einstellungs-Dialog). Leer = Einstellung des Nutzers, folgt ihr sofort, und die Knopfzeile zeigt „Brett & Figuren“
+   *  (z. B. „Linien durchsehen“ im Kurs, 1.090.0). */
+  @Input() boardTheme?: string | null;
+  @Input() pieceSet?: string | null;
+  private readonly userLook = injectBoardLook();
+  /** „Brett & Figuren“ trotz Nutzer-Optik weglassen — die Kalkulation hat die Auswahl in ihren eigenen Einstellungen. */
+  readonly lookButton = input(true);
+  get followsPrefs(): boolean { return !this.boardTheme && !this.pieceSet; }
+  get effectiveBoardTheme(): string {
+    return this.boardTheme || this.userLook().boardTheme;
+  }
+  get effectivePieceSet(): string {
+    return this.pieceSet || this.userLook().pieceSet;
+  }
   /** Crazy-Figuren-Modus: 'piece' (je Figur) oder 'square' (Feld bestimmt den Stil, `?anarchy=max+1`). */
   @Input() crazyPieceMode: CrazyPieceMode = 'piece';
   /** Vollbild-Knopf in der Brett-Ecke anbieten (Standard: ja). */
@@ -986,7 +1000,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     if (!root) return;
     requestAnimationFrame(() => {
       if (this.destroyed) return;
-      if (this.pieceSet !== '_crazy') { clearCrazyPieces(root); return; }
+      if (this.effectivePieceSet !== '_crazy') { clearCrazyPieces(root); return; }
       paintCrazyPieces(root, this.crazyPieceMode, this.orientation);
       // Square-Modus: nach der chessground-Zug-Animation (~200ms) erneut malen, damit die Figur den
       // Stil ihres ZIEL-Feldes annimmt (während des Gleitens steht sie noch auf dem Startfeld-Stil).

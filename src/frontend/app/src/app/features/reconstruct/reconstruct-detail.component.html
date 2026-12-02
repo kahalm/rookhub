@@ -136,7 +136,7 @@
                      die FEN gibt es zum Kopieren und eingeklappt. -->
                 <div class="pos-preview">
                   <app-flashcard-board class="pos-board" [fen]="part.fen" [orientation]="positionOrientation(part)"
-                                       [pieceSet]="pieceSet" />
+                                       [pieceSet]="look().pieceSet" />
                   <div class="pos-info">
                     <span>{{ positionLine(part) }}</span>
                     <button mat-button type="button" class="pos-copy" (click)="copyFen(part); $event.stopPropagation()">
@@ -169,7 +169,7 @@
                d5-rk-reconstruct-doppelte-aktionen: „Züge/Stellung hinzufügen“ stehen nur noch über der Teileliste; hier
                allein der nächste Schritt „Lücke schließen“, wenn es eine Lücke gibt. -->
           @if (previewFen(); as fen) {
-            <app-chess-board class="preview-board" [fen]="fen" [boardTheme]="boardTheme" [pieceSet]="pieceSet"></app-chess-board>
+            <app-chess-board class="preview-board" [fen]="fen"></app-chess-board>
           }
           <p class="muted small">{{ 'reconstruct.editorHint' | translate }}</p>
           @if (firstGap(); as gap) {
@@ -224,8 +224,8 @@
               <input matInput [(ngModel)]="editNote" maxlength="500">
             </mat-form-field>
           } @else {
-            <app-part-editor [fen]="draft.boardFen()" [playable]="draft.playable()" [boardTheme]="boardTheme"
-                             [pieceSet]="pieceSet" [plyShown]="draft.plyShown()" [plyTotal]="draft.plyTotal()" [atEnd]="draft.atEnd()"
+            <app-part-editor [fen]="draft.boardFen()" [playable]="draft.playable()"
+                             [plyShown]="draft.plyShown()" [plyTotal]="draft.plyTotal()" [atEnd]="draft.atEnd()"
                              [moves]="draft.text" [badMove]="draft.badMove()" [(note)]="editNote" [sideBlack]="draft.sideBlack()"
                              [generated]="editingGenerated()" [isNew]="editingId() === 0" [busy]="busy()"
                              (boardMove)="onBoardMove($event)" (goPly)="goPly($event)" (truncate)="draft.truncateHere()"

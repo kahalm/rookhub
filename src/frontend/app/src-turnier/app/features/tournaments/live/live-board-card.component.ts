@@ -5,7 +5,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
 import { localizeSan } from '@rh/shared/chess/keyboard-move.util';
-import { PreferencesService } from '@rh/core/preferences.service';
 import { formatSecondsClock } from '@rh/shared/clock-format.util';
 import { exitFullscreen, fullscreenSupported, isFullscreen, onFullscreenChange, requestFullscreen } from '@rh/shared/fullscreen/fullscreen.util';
 import { isBoardHotkey } from '@rh/shared/keyboard.util';
@@ -102,7 +101,6 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
         }
         <div class="lb-cg" #cg>
           <app-chess-board [fen]="boardFen()" [lastMove]="boardLastMove()" [flipped]="flipped()" [arrows]="bestArrows()"
-                           [boardTheme]="prefs.boardTheme" [pieceSet]="prefs.pieceSet"
                            [playable]="!!study()?.ownMoves()" (userMove)="study()?.play($event)"
                            [fullscreenMode]="fs() ? 'none' : 'custom'" (fullscreenRequest)="openFs()" />
           @if (game().finished && !fs()) {
@@ -230,7 +228,6 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
   `],
 })
 export class LiveBoardCardComponent {
-  readonly prefs = inject(PreferencesService);
   private readonly translate = inject(TranslateService);
   readonly game = input.required<LiveGame>();
   readonly board = input.required<number>();

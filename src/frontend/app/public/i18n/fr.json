@@ -6947,5 +6947,10 @@
       "nextTo": "Intervenant suivant : {{name}} à {{time}}",
       "prev": "Retour au début de l’intervention"
     }
+  },
+  "boardLook": {
+    "title": "Échiquier et pièces",
+    "open": "Choisir l’échiquier et les pièces",
+    "hint": "S’applique à chaque échiquier sur cet appareil et dans ton compte."
   }
 }

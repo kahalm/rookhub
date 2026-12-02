@@ -2,6 +2,7 @@ import { DrawShape } from 'chessground/draw';
 import {
   Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output,
   AfterViewInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
+import { injectBoardLook } from '../board-look/inject-board-look';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../chess/chessground-bounds';
 import { Api } from 'chessground/api';
@@ -34,16 +35,17 @@ export interface BoardArrow {
   template: `
     <div #fsHost class="cb-fs-host">
       @if (fullscreenMode !== 'none') {
-        <app-board-fullscreen-button [target]="fsHost" [custom]="fullscreenMode === 'custom'" (request)="fullscreenRequest.emit()" />
+        <app-board-fullscreen-button [target]="fsHost" [custom]="fullscreenMode === 'custom'" [look]="followsPrefs"
+                                     (request)="fullscreenRequest.emit()" />
       }
       <!-- Bedienelemente des Aufrufers, die auch im Brett-Vollbild sichtbar sein müssen (dort ist nur dieser Teilbaum
            zu sehen), z. B. „Zurück" im Repertoire-Baum. Platzierung macht der Aufrufer. -->
       <ng-content select="[boardFsOverlay]" />
       <div class="cb-wrap">
-        <div #boardEl [class]="'cg-square board-theme-' + boardTheme + ' piece-set-' + pieceSet"></div>
+        <div #boardEl [class]="'cg-square board-theme-' + effectiveBoardTheme + ' piece-set-' + effectivePieceSet"></div>
         @if (pendingPromotion(); as p) {
           <app-promotion-picker [color]="p.color" [dest]="p.dest" [orientation]="flipped ? 'black' : 'white'"
-                                [pieceSet]="pieceSet" (choose)="selectPromotion($event)" (dismiss)="cancelPromotion()" />
+                                [pieceSet]="effectivePieceSet" (choose)="selectPromotion($event)" (dismiss)="cancelPromotion()" />
         }
       </div>
     </div>
@@ -81,10 +83,11 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   @Input() fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   @Input() lastMove?: [string, string];
   @Input() flipped = false;
-  /** Brett-Theme aus den User-Preferences (styles.scss `.board-theme-*` cg-board Regeln). */
-  @Input() boardTheme = 'brown';
-  /** Figurenset aus den User-Preferences (styles.scss `.piece-set-*` cg-board piece Regeln). */
-  @Input() pieceSet = 'cburnett';
+  /** Festes Brett-Design (styles.scss `.board-theme-*`). Leer = die Einstellung des Nutzers (`PreferencesService.boardLook`,
+   *  folgt einer Änderung sofort) — seit 1.090.0 der Normalfall; nur Seiten mit eigener Optik (KidHub) setzen es. */
+  @Input() boardTheme?: string | null;
+  /** Fester Figurensatz (styles.scss `.piece-set-*`); leer = Einstellung des Nutzers (wie `boardTheme`). */
+  @Input() pieceSet?: string | null;
   /** Opt-in: legale Züge der Seite am Zug per Drag/Klick erlauben; bei einer Umwandlung fragt das
    * Brett die Figur ab (geteilter Umwandlungs-Wähler, wie Puzzle- und Analysebrett).
    * Der Aufrufer MUSS auf (userMove) reagieren und die neue FEN zurückbinden — das Brett
@@ -128,6 +131,21 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   readonly pendingPromotion = signal<{ orig: Key; dest: Key; color: 'w' | 'b' } | null>(null);
 
   @ViewChild('boardEl') boardEl!: ElementRef<HTMLElement>;
+
+  /** Brett + Figuren der Nutzer-Einstellung (Signal, siehe `injectBoardLook`). */
+  private readonly userLook = injectBoardLook();
+
+  /** Folgt das Brett der Nutzer-Einstellung (kein festes Design/Figurensatz gesetzt)? Nur dann zeigt die Knopfzeile
+   *  „Brett & Figuren“ — eine Änderung dort hätte sonst keine Wirkung. */
+  get followsPrefs(): boolean { return !this.boardTheme && !this.pieceSet; }
+
+  get effectiveBoardTheme(): string {
+    return this.boardTheme || this.userLook().boardTheme;
+  }
+
+  get effectivePieceSet(): string {
+    return this.pieceSet || this.userLook().pieceSet;
+  }
 
   private ground?: Api;
   private resizeObserver?: ResizeObserver;

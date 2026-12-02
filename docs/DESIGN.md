@@ -788,6 +788,16 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   im Thema brown ist auch das dunkle Feld (#c0ae91) zu hell für helle Schrift — dort dunkle Schrift mit hellem Hof
   auf beiden Feldfarben (a1-rk-brett-koordinaten-dunkle-felder).
 - Brettthemen (`board-theme-*`) und Figurensätze (`piece-set-*`) nur über `styles.scss`.
+- **Brett & Figuren an jedem Brett** (1.090.0): Brett-Design und Figurensatz sind EINE Nutzer-Einstellung
+  (`PreferencesService.boardLook`, Gerät + Konto) für alle Bretter aller Oberflächen. Jedes Brett mit Knopfzeile über dem
+  Brett trägt links neben dem Vollbild-Knopf den Knopf „Brett & Figuren“ (`palette`, gleiche Größe/Blässe, Abstand 4 px,
+  grober Zeiger 24 px) — er öffnet den Dialog mit derselben Vorschau (2 × 4 Felder) und denselben zwei Auswahlen wie die
+  Puzzle-Einstellungen auf /puzzles (`shared/board-look/`, `app-board-look-fields`); Bretter folgen der Wahl sofort.
+  Nicht im Brett-Vollbild und nicht im App-Vollbild. Kein Knopf, wo die Seite die Optik selbst regelt: Puzzle-Löser
+  (/puzzles, Endlos, Buch-Puzzles — Zahnrad mit „Optik je Puzzle“), Kalkulation (eigene Einstellungen), Aufgabenblätter,
+  Karteikarten (druckfestes SVG-Brett), KidHub (festes blaues Kinderbrett); ebenso keine Knopfzeile bei Mini-Brettern
+  (`fullscreenMode="none"`: Bretter im Fließtext, Saisonbericht-Kacheln) — die folgen der Einstellung trotzdem.
+  Neue Bretter setzen KEIN `boardTheme`/`pieceSet`, außer sie haben bewusst eine feste Optik.
 - Tippzonen neben dem Brett: `.board-tap` (kein Markieren, kein Doppeltipp-Zoom); kein Tipp-Aufblinken.
 - Hinweiszeile unter dem Löser: bei `(pointer: coarse)` ≥ 44×44 px.
 - **Formular-Korrektur = EIN Bauteil** (0.816.0): `features/games/sheet-workbench/` (`app-sheet-workbench`) für RookHub
@@ -1925,6 +1935,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-02 | 1.090.0 · alle Oberflächen | „Brett & Figuren“ an jedem Brett (5.12): Knopf `palette` links neben dem Vollbild-Knopf, Dialog wie die Puzzle-Einstellungen (Vorschau + Figuren + Brett-Design), eine Einstellung für alle Bretter, Bretter folgen sofort; Analysebrett und Stellungseditor nicht mehr fest brown/cburnett; Ausnahmen Puzzle-Löser, Kalkulation, Aufgabenblätter, Karteikarten, KidHub | Brett/Figuren ließen sich nur auf /puzzles einstellen, viele Bretter zeigten immer Braun/Classic | Nutzerwunsch 02.12. |
 | 2026-12-02 | 1.089.0 · Kurs-Detailseite | Aufgeklapptes Kapitel: Linien als Diagramm-Kacheln statt FEN-Text (8.1), ganze Kachel = Link zur Linie, FEN als Tooltip + „FEN kopieren“, Diagramme lazy | „wenn ich bei /courses/452 ein kapitel aufmache – zeig nicht fen sondern zeig kleine diagramme“ | Nutzerwunsch |
 | 2026-12-02 | 1.087.0 · Endlos | „Lauf teilen“ (5.12): Textknopf vor dem Zahnrad im Start-Bildschirm, umrandet am Lauf-Ende; Hinweiszeile beim Empfänger | Endlos-Lauf mit denselben Einstellungen an jemanden schicken | Nutzerwunsch 02.12. |
 | 2026-12-01 | 1.081.0 · Endlos | „Fehler nachspielen (n)“ im Rückblick (5.12): sekundärer Knopf in voller Breite über der Liste, Übungsrunde mit „Fehler x von n“ im Hinweis, Bilanzkarte mit „Verbliebene Fehler nachspielen“ / „Zurück zum Lauf“ / „Neuen Lauf starten“ | Alle verfehlten Puzzles eines Laufs am Stück nachspielen statt einzeln aus der Liste | Nutzerwunsch 01.12. |

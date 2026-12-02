@@ -13,7 +13,6 @@ import { Subscription } from 'rxjs';
 import { Chess } from 'chess.js';
 import type { Key } from 'chessground/types';
 import { PuzzleBoardComponent } from '../../puzzles/puzzle-board.component';
-import { PreferencesService } from '../../../core/preferences.service';
 import { AnalysisEngineService } from '../../analysis/analysis-engine.service';
 import { nearestMaiaElo } from '../../analysis/analysis-route';
 import { Deviations, TRAINER_PASS_THROUGH, deviationText, deviationsUrl, plyLabel } from '../../../shared/player-card/training-lines';
@@ -92,7 +91,6 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
 
   private readonly route = inject(ActivatedRoute);
   private readonly http = inject(HttpClient);
-  readonly prefs = inject(PreferencesService);
   private readonly translate = inject(TranslateService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly location = inject(Location);

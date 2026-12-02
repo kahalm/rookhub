@@ -86,7 +86,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
                               [attr.aria-label]="'remembered.selectForAnalysis' | translate" />
               }
               <div class="board">
-                <app-chess-board [fen]="p.fen" [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                <app-chess-board [fen]="p.fen" />
               </div>
               <div class="meta">
                 <div class="course">

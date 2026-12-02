@@ -47,7 +47,7 @@ const JOB_REFRESH_TICKS = 5;
       } @else {
         <div class="body">
           <div class="board">
-            <app-chess-board [fen]="fen()" [arrows]="arrows()" [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+            <app-chess-board [fen]="fen()" [arrows]="arrows()" />
           </div>
           <div class="detail">
             @if (job(); as j) {

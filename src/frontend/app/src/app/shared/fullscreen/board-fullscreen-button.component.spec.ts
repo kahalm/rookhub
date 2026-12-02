@@ -12,14 +12,27 @@ describe('BoardFullscreenButtonComponent', () => {
     }).compileComponents();
   });
 
+  it('„Brett & Figuren“ (1.090.0) steht links neben dem Vollbild-Knopf, look=false blendet ihn aus', () => {
+    const fixture = TestBed.createComponent(BoardFullscreenButtonComponent);
+    fixture.componentRef.setInput('target', document.createElement('div'));
+    fixture.detectChanges();
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLElement[];
+    expect(buttons.map(b => b.classList.contains('board-look-btn') ? 'look' : 'fs')).toEqual(['look', 'fs']);
+
+    fixture.componentRef.setInput('look', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.board-look-btn')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.board-fs-btn')).not.toBeNull();
+  });
+
   it('zeigt den Knopf erst, wenn ein Ziel-Element gesetzt ist', () => {
     const fixture = TestBed.createComponent(BoardFullscreenButtonComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.board-fs-btn')).toBeNull();
 
     fixture.componentRef.setInput('target', document.createElement('div'));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.board-fs-btn')).not.toBeNull();
   });
 
   it('schickt das übergebene Element ins Vollbild und schluckt den Klick', () => {
@@ -31,7 +44,7 @@ describe('BoardFullscreenButtonComponent', () => {
 
     const event = new MouseEvent('click', { cancelable: true, bubbles: true });
     const stop = spyOn(event, 'stopPropagation');
-    fixture.nativeElement.querySelector('button').dispatchEvent(event);
+    fixture.nativeElement.querySelector('.board-fs-btn').dispatchEvent(event);
 
     expect(request).toHaveBeenCalled();
     // Ohne stopPropagation zieht chessground unter dem Knopf eine Figur an.
@@ -48,7 +61,7 @@ describe('BoardFullscreenButtonComponent', () => {
     fixture.detectChanges();
     let requests = 0;
     fixture.componentInstance.request.subscribe(() => requests++);
-    const btn = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    const btn = fixture.nativeElement.querySelector('.board-fs-btn') as HTMLButtonElement;
     expect(btn).not.toBeNull();
     fixture.componentRef.setInput('target', target);
     fixture.detectChanges();
@@ -72,7 +85,7 @@ describe('BoardFullscreenButtonComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.active).toBeTrue();
     expect(fixture.componentInstance.label).toBe('common.fullscreenExit');
-    expect(fixture.nativeElement.querySelector('mat-icon').textContent.trim()).toBe('close_fullscreen');
+    expect(fixture.nativeElement.querySelector('.board-fs-btn mat-icon').textContent.trim()).toBe('close_fullscreen');
 
     current = null;                       // Esc
     document.dispatchEvent(new Event('fullscreenchange'));
@@ -86,7 +99,7 @@ describe('BoardFullscreenButtonComponent', () => {
     fixture.componentRef.setInput('target', document.createElement('div'));
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    const btn = host.querySelector('button') as HTMLElement;
+    const btn = host.querySelector('.board-fs-btn') as HTMLElement;
     document.body.appendChild(host);
 
     expect(getComputedStyle(btn).position).toBe('static');
@@ -151,7 +164,7 @@ describe('BoardFullscreenButtonComponent', () => {
     const fixture = TestBed.createComponent(BoardFullscreenButtonComponent);
     fixture.componentRef.setInput('target', document.createElement('div'));
     fixture.detectChanges();
-    const icon = (fixture.nativeElement.querySelector('mat-icon').textContent || '').trim();
+    const icon = (fixture.nativeElement.querySelector('.board-fs-btn mat-icon').textContent || '').trim();
     expect(icon).toBe('open_in_full');
     expect(['fullscreen', 'fullscreen_exit']).not.toContain(icon);
   });

@@ -6947,5 +6947,10 @@
       "nextTo": "Nästa talare: {{name}} från {{time}}",
       "prev": "Tillbaka till början av inlägget"
     }
+  },
+  "boardLook": {
+    "title": "Bräde och pjäser",
+    "open": "Välj bräde och pjäser",
+    "hint": "Gäller för varje bräde på den här enheten och i ditt konto."
   }
 }

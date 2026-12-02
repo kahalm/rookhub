@@ -1,4 +1,6 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { Injector, runInInjectionContext, signal } from '@angular/core';
+import { PreferencesService } from '../../core/preferences.service';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -9,6 +11,11 @@ import {
   BoardFullscreenButtonComponent,
 } from '../fullscreen/board-fullscreen-button.component';
 import { setEinkActive } from '../../core/eink';
+
+/** Brett ohne TestBed — `inject()` (Nutzer-Einstellung, optional) braucht einen Injektionskontext. */
+function newChessBoard(): ChessBoardComponent {
+  return runInInjectionContext(Injector.create({ providers: [] }), () => new ChessBoardComponent());
+}
 
 /**
  * Testet die Aufräum-Garantie der Breite-0-Retry-Schleife (requestAnimationFrame):
@@ -27,7 +34,7 @@ describe('ChessBoardComponent RAF cleanup', () => {
   });
 
   function make(): any {
-    const c = new ChessBoardComponent();
+    const c = newChessBoard();
     // parentElement mit Breite 0 → erzwingt den Retry-Pfad (requestAnimationFrame).
     c.boardEl = { nativeElement: { parentElement: { clientWidth: 0 }, clientWidth: 0, style: {} } } as any;
     return c;
@@ -62,7 +69,7 @@ describe('ChessBoardComponent right-click drawing', () => {
     const inner = document.createElement('div');
     host.appendChild(inner);
 
-    const c: any = new ChessBoardComponent();
+    const c: any = newChessBoard();
     c.boardEl = { nativeElement: inner };
     c.ngAfterViewInit();
 
@@ -88,7 +95,7 @@ describe('ChessBoardComponent E-Ink-Modus', () => {
       const inner = document.createElement('div');
       host.appendChild(inner);
       try {
-        const c: any = new ChessBoardComponent();
+        const c: any = newChessBoard();
         c.boardEl = { nativeElement: inner };
         c.ngAfterViewInit();
         expect(c.ground.state.animation.enabled).toBe(!on);
@@ -111,7 +118,7 @@ describe('ChessBoardComponent E-Ink-Nachbild-Löscher', () => {
     host.appendChild(inner);
     const veils = () => document.querySelectorAll('.eink-flash').length;
     try {
-      const c: any = new ChessBoardComponent();
+      const c: any = newChessBoard();
       c.boardEl = { nativeElement: inner };
       const start = c.fen;
       c.ngAfterViewInit();
@@ -145,7 +152,7 @@ describe('ChessBoardComponent Pfeile des Aufrufers (bester Zug)', () => {
     const inner = document.createElement('div');
     host.appendChild(inner);
 
-    const c: any = new ChessBoardComponent();
+    const c: any = newChessBoard();
     c.boardEl = { nativeElement: inner };
     c.arrows = [{ from: 'e2', to: 'e4' }];
     c.ngAfterViewInit();
@@ -170,7 +177,7 @@ describe('ChessBoardComponent Symbol am Feld (Zug-Klasse)', () => {
     const inner = document.createElement('div');
     host.appendChild(inner);
 
-    const c: any = new ChessBoardComponent();
+    const c: any = newChessBoard();
     c.boardEl = { nativeElement: inner };
     c.arrows = [{ from: 'e2', to: 'e4' }];
     c.badge = { square: 'e4', svg: '<circle r="10"/>' };
@@ -200,7 +207,7 @@ describe('ChessBoardComponent Symbol erst nach der Fahrt der Figur', () => {
     const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
     const AFTER_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
 
-    const c: any = new ChessBoardComponent();
+    const c: any = newChessBoard();
     c.boardEl = { nativeElement: inner };
     c.fen = AFTER_E4;
     c.badge = { square: 'e4', svg: '<circle r="1"/>' };
@@ -263,7 +270,7 @@ describe('ChessBoardComponent Zugfolge (Punktepartie)', () => {
     document.body.appendChild(host);
     const el = document.createElement('div');
     host.appendChild(el);
-    const c = new ChessBoardComponent();
+    const c = newChessBoard();
     (c as any).boardEl = { nativeElement: el };
     c.fen = fen;
     c.playable = true;
@@ -325,7 +332,7 @@ describe('ChessBoardComponent Umwandlung mit Auswahl', () => {
     document.body.appendChild(host);
     const el = document.createElement('div');
     host.appendChild(el);
-    const c = new ChessBoardComponent();
+    const c = newChessBoard();
     (c as any).boardEl = { nativeElement: el };
     c.fen = fen;
     c.playable = true;
@@ -506,5 +513,51 @@ describe('ChessBoardComponent Vollbild-Knopf des Aufrufers (1.036.0)', () => {
     expect(host.querySelector('app-board-fullscreen-button')).toBeNull();
     fixture.destroy();
     host.remove();
+  });
+});
+
+/** Brett-Einstellung an jedem Brett (1.090.0): ohne feste Optik folgt das Brett der Nutzer-Einstellung — sofort — und die
+ *  Knopfzeile bietet „Brett & Figuren“ an; mit fester Optik (KidHub) weder Wechsel noch Knopf. */
+describe('ChessBoardComponent Brett-Einstellung', () => {
+  const look = signal({ boardTheme: 'blue', pieceSet: 'merida' });
+
+  async function render(inputs: Record<string, unknown> = {}) {
+    look.set({ boardTheme: 'blue', pieceSet: 'merida' });
+    await TestBed.configureTestingModule({
+      imports: [ChessBoardComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: PreferencesService, useValue: { boardLook: look } }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(ChessBoardComponent);
+    for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  it('ohne feste Optik: Klassen aus der Einstellung, Änderung wirkt sofort, Knopf „Brett & Figuren“ da', async () => {
+    const fixture = await render();
+    const board = () => fixture.nativeElement.querySelector('.cg-square') as HTMLElement;
+    expect(board().classList).toContain('board-theme-blue');
+    expect(board().classList).toContain('piece-set-merida');
+    expect(fixture.nativeElement.querySelector('[data-testid="board-look-btn"]')).not.toBeNull();
+
+    look.set({ boardTheme: 'green', pieceSet: 'celtic' });
+    await fixture.whenStable();
+    expect(board().classList).toContain('board-theme-green');
+    expect(board().classList).toContain('piece-set-celtic');
+  });
+
+  it('feste Optik (boardTheme gesetzt): kein Knopf, Einstellung wirkt nicht aufs Design', async () => {
+    const fixture = await render({ boardTheme: 'blue' });
+    expect(fixture.nativeElement.querySelector('[data-testid="board-look-btn"]')).toBeNull();
+    look.set({ boardTheme: 'green', pieceSet: 'celtic' });
+    await fixture.whenStable();
+    expect((fixture.nativeElement.querySelector('.cg-square') as HTMLElement).classList).toContain('board-theme-blue');
+  });
+
+  it('ohne Knopfzeile (fullscreenMode none, Mini-Bretter) auch kein Einstellungs-Knopf', async () => {
+    const fixture = await render({ fullscreenMode: 'none' });
+    expect(fixture.nativeElement.querySelector('[data-testid="board-look-btn"]')).toBeNull();
   });
 });

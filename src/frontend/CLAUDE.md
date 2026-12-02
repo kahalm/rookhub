@@ -11,7 +11,7 @@ Angular 19 Frontend fuer das RookHub-Portal. Teil des RookHub-Projekts (`C:/git/
 Diese Datei lädt bei jeder Arbeit im Frontend — sie enthält nur Architektur, Regeln und Fallen. Feature-Beschreibungen
 stehen je Bereich in `rookhub/docs/frontend/` (Index unten); neue Feature-Doku dorthin, neue Datei + Zeile hier.
 
-- Vollbild-Brett (`shared/fullscreen/`) → `docs/frontend/vollbild-brett.md`
+- Vollbild-Brett (`shared/fullscreen/`) + Knopf „Brett & Figuren“ (`shared/board-look/`, 1.090.0) → `docs/frontend/vollbild-brett.md`
 - Externe Engines: zwei Quellen, eine Liste (0.537.0) → `docs/frontend/externe-engines.md`
 - Admin-Reiter „Engines“: Übersicht, Warteschlange, Durchsatz (0.946.0) → `docs/frontend/admin-engines.md`
 - Linienzahl der Engine (0.738.0) → `docs/frontend/linienzahl-der-engine.md`

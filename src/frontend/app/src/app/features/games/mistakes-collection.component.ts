@@ -99,8 +99,7 @@ const LOAD_CONCURRENCY = 4;
         <div class="body">
           <div class="board-wrap">
             <app-chess-board [fen]="t.boardFen()" [lastMove]="t.lastMove()" [flipped]="t.flipped()"
-                             [playable]="t.playable()" (userMove)="t.onMove($event)"
-                             [boardTheme]="preferences.boardTheme" [pieceSet]="preferences.pieceSet" />
+                             [playable]="t.playable()" (userMove)="t.onMove($event)" />
           </div>
           <app-mistakes-trainer class="trainer" [session]="t" [analyzable]="false"
                                 title="games.mistakes.collection.title" (closed)="stop()" />

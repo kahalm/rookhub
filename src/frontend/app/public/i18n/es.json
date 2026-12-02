@@ -6947,5 +6947,10 @@
       "nextTo": "Siguiente interlocutor: {{name}} desde {{time}}",
       "prev": "Volver al inicio de la intervención"
     }
+  },
+  "boardLook": {
+    "title": "Tablero y piezas",
+    "open": "Elegir tablero y piezas",
+    "hint": "Se aplica a todos los tableros en este dispositivo y en tu cuenta."
   }
 }

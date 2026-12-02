@@ -38,7 +38,7 @@
 
     <section class="panel scan-board">
       <app-chess-board [fen]="s().cursorFen()" [lastMove]="s().lastMove()" [arrows]="boardArrows()" [flipped]="flipped()"
-                       [playable]="!s().busy()" (userMove)="onBoardMove($event)" [boardTheme]="boardTheme()" [pieceSet]="pieceSet()" />
+                       [playable]="!s().busy()" (userMove)="onBoardMove($event)" />
       <div class="board-nav">
         <button type="button" class="btn-sec" (click)="s().go(0)" [disabled]="s().cursor() === 0" [attr.aria-label]="'sheetEdit.first' | translate">⏮</button>
         <button type="button" class="btn-sec" (click)="s().go(s().cursor() - 1)" [disabled]="s().cursor() === 0" [attr.aria-label]="'sheetEdit.back' | translate">◀</button>

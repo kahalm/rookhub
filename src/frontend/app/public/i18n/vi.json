@@ -6947,5 +6947,10 @@
       "nextTo": "Người nói tiếp theo: {{name}} từ {{time}}",
       "prev": "Về đầu lượt nói"
     }
+  },
+  "boardLook": {
+    "title": "Bàn cờ & quân cờ",
+    "open": "Chọn bàn cờ và quân cờ",
+    "hint": "Áp dụng cho mọi bàn cờ trên thiết bị này và trong tài khoản của bạn."
   }
 }

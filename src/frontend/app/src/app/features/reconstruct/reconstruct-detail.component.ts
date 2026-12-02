@@ -1,3 +1,4 @@
+import { injectBoardLook } from '../../shared/board-look/inject-board-look';
 import { Component, OnInit, HostListener, inject, ChangeDetectionStrategy, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,7 +15,6 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { PositionSetupComponent, START_FEN } from '../analysis/position-setup.component';
 import { SnackbarService } from '../../core/snackbar.service';
-import { PreferencesService } from '../../core/preferences.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { GapResult, PartKind, PartInput, Reconstruction, ReconstructionPart, ReconstructService } from './reconstruct.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
@@ -59,11 +59,12 @@ import { Observable } from 'rxjs';
   styleUrl: './reconstruct-detail.component.scss',
 })
 export class ReconstructDetailComponent implements OnInit {
+  /** Figurensatz der Nutzer-Einstellung für die SVG-Vorschau der Stellungen (das Brett folgt ihr selbst). */
+  readonly look = injectBoardLook();
   private service = inject(ReconstructService);
   private route = inject(ActivatedRoute);
   private snackbar = inject(SnackbarService);
   private translate = inject(TranslateService);
-  private prefs = inject(PreferencesService);
   private confirm = inject(ConfirmService);
 
   readonly Kind = PartKind;
@@ -113,8 +114,6 @@ export class ReconstructDetailComponent implements OnInit {
 
   private id = 0;
 
-  get boardTheme(): string { return this.prefs.boardTheme; }
-  get pieceSet(): string { return this.prefs.pieceSet; }
 
   /**
    * Blättern: `delta` Halbzüge vor oder zurück; `null` → ans Ende.

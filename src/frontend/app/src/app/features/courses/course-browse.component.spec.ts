@@ -46,13 +46,12 @@ describe('CourseBrowseComponent', () => {
       setFlashcardMark: opts.setMark ?? (() => of({ marked: true })),
       ...opts.course,
     };
-    const prefs: any = { boardTheme: 'brown', pieceSet: 'cburnett' };
     const auth: any = { isLoggedIn: opts.loggedIn ?? true };
     const favorites: any = opts.favService ?? { list: () => of(opts.favorites ?? []), add: () => of(true), remove: () => of(false) };
     const dialog: any = opts.dialog ?? { open: () => {} };
     const worksheets: any = { sendAndNotify: jasmine.createSpy('sendAndNotify') };
     const comp = new CourseBrowseComponent(
-      route, {} as any, courseService, prefs, { info: () => {} } as any, { instant: (k: string) => k } as any,
+      route, {} as any, courseService, { info: () => {} } as any, { instant: (k: string) => k } as any,
       auth, favorites, dialog, worksheets,
       new CourseLanguageService({ currentLang: () => 'de', getFallbackLang: () => 'en' } as any),
     );
@@ -279,7 +278,7 @@ describe('CourseBrowseComponent', () => {
         getTranslations: () => of({ sourceLanguage: 'en', languages: [{ language: 'de', linesTranslated: 2, linesTotal: 2 }] }),
       };
       const comp = new CourseBrowseComponent(
-        route, {} as any, courseService, { boardTheme: 'brown', pieceSet: 'cburnett' } as any, { info: () => {} } as any,
+        route, {} as any, courseService, { info: () => {} } as any,
         { instant: (k: string) => k } as any, { isLoggedIn: true } as any, { list: () => of([]) } as any, {} as any,
         { sendAndNotify: () => {} } as any,
         new CourseLanguageService({ currentLang: () => 'de', getFallbackLang: () => 'en' } as any),

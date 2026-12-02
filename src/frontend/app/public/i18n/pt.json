@@ -6947,5 +6947,10 @@
       "nextTo": "Próximo orador: {{name}} a partir de {{time}}",
       "prev": "Voltar ao início da intervenção"
     }
+  },
+  "boardLook": {
+    "title": "Tabuleiro e peças",
+    "open": "Escolher tabuleiro e peças",
+    "hint": "Vale para todos os tabuleiros neste dispositivo e na tua conta."
   }
 }
