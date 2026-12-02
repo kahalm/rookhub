@@ -890,6 +890,9 @@ sonst wie bisher die MLP-Modelle. Trainiert auf ~3 400 Opus-Diagrammen (Pongó, 
 Awerbach 82–87 %, Wasserzeichen (Läufer/Springer) 64 %, Pongó (kleine Bretter) 2 % — dort braucht es eigene Beispiele.
 Migration `EbookDiagramConfidence` reiht nicht kuratierte Scan-Bücher (Scan-Diagramme oder ohne Treffer) neu ein.
 Neues Modell: ONNX (Eingabe `cells` [n,1,32,32], Ausgabe `logits` [n,13]) unter demselben Namen ablegen.
+**1.094.0**: Netz „ft3e“ (weitertrainiert auf ~94 000 Brettern, Skripte `/srv/media/claude-sessions/ebook-board-training/retrain-2026-12-02/code`;
+zurückgehaltene Bücher exakt: Test 87,6 → 93,9 %, Val 91,2 → 93,8 %); die Schwelle für „sicher erkannt“ der Buchbeispiele
+(`BookExercises.MinConfidence`) steigt dazu von 0,9 auf 0,93.
 
 ## Fließtext-EPUB aus Text-PDFs (0.802.0, Prototyp)
 

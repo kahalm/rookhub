@@ -37,7 +37,8 @@ public sealed class BookExercises(AppDbContext db)
     /// <summary>Höchstens so viele Beispiele aus einem Buch je Stelle (dann aus demselben Kapitel bzw. ±<see cref="SamePages"/> Seiten).</summary>
     public const int PerBook = 2;
     public const int SamePages = 10;
-    public const float MinConfidence = 0.9f;
+    /// <summary>Sichere Bilderkennung: alle 64 Felder mindestens so wahrscheinlich (1.094.0 mit dem Netz „ft3e“, vorher 0,9).</summary>
+    public const float MinConfidence = 0.93f;
     private const int Pool = 120;
 
     public sealed record Row(PuzzleSignatureKind Kind, short Version, long Strict, long Family, byte MateIn);

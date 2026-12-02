@@ -628,7 +628,7 @@ der Partie), die Motive des ersten Zugs. Tabelle `EbookDiagramSignatures` (`docs
 mit **brauchbarer** Linie: bestätigte Buchlösung (`SolutionSource = book`, `SolutionCheck` `Confirmed` 1 oder `Replaced` 3 → **lösbar**)
 oder Engine-Lösung (`Engine` 4, auch `Confirmed` mit `SolutionSource = engine` → nur **Beispiel im Buch**). `Doubtful`, `Unchecked`,
 `NoPuzzle` und Diagramme ohne Lösung nie (ohne Linie gibt es kein Bild/Motiv). Dazu: lesbar (`FontFamily ≠ unread`), regelgerecht
-(`EbookSolutionChecker.IsLegal`); eine reine Engine-Lösung nur bei sicherer Bilderkennung (`Confidence` ≥ 0,9 oder Font-Diagramm) — eine
+(`EbookSolutionChecker.IsLegal`); eine reine Engine-Lösung nur bei sicherer Bilderkennung (`Confidence` ≥ 0,93 seit 1.094.0, vorher 0,9; oder Font-Diagramm) — eine
 bestätigte Buchlösung belegt die Stellung selbst. „Bestätigt“ heißt: Stockfish hält den ersten Buchzug für den besten, höchstens 120 cp
 schlechter oder noch ≥ +4 gewinnend (`docs/api/ebooks.md`, Stockfish-Prüfung).
 

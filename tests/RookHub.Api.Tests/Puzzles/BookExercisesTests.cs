@@ -22,6 +22,19 @@ public class BookExercisesTests : IDisposable
     private const string QueenPawn = "6k1/5p1p/5P1Q/8/8/8/8/K7 w - - 0 1";
     private const string QueenKnight = "6k1/5p1p/7Q/7N/8/8/8/K7 w - - 0 1";
 
+    /// <summary>Schwelle der sicheren Bilderkennung (1.094.0, Netz „ft3e“): 0,93 statt 0,9 — reine Engine-Lösung nur darüber,
+    /// bestätigte Buchlösung und Font-Diagramm (ohne Wert) immer.</summary>
+    [Theory]
+    [InlineData(EbookSolutionCheck.Engine, "engine", 0.92f, false)]
+    [InlineData(EbookSolutionCheck.Engine, "engine", 0.93f, true)]
+    [InlineData(EbookSolutionCheck.Engine, "engine", null, true)]
+    [InlineData(EbookSolutionCheck.Confirmed, "book", 0.5f, true)]
+    public void Trusted_UsesCnnThreshold(EbookSolutionCheck check, string source, float? confidence, bool expected)
+    {
+        Assert.Equal(0.93f, BookExercises.MinConfidence);
+        Assert.Equal(expected, BookExercises.Trusted(check, source, confidence));
+    }
+
     [Fact]
     public void SignaturesOf_BookMate_SameAsLichess_PawnAndKnightSameFamily()
     {

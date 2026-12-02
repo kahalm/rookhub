@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.094.0", date: "2026-12-02", changes: [
+    { en: "E-book library: scanned chess diagrams are now read by a retrained board network (trained on about 94,000 checked boards). On books it has never seen, it reads about 94 % of the boards exactly, up from 88–91 %. Book examples in the recommended exercises that rely only on the engine solution now need a safer reading – every square at least 93 % instead of 90 % certain.",
+      de: "E-Book-Bibliothek: Gescannte Schachdiagramme liest jetzt ein neu trainiertes Brett-Netz (trainiert auf rund 94 000 geprüften Brettern). In Büchern, die es nie gesehen hat, liest es etwa 94 % der Bretter exakt, vorher 88–91 %. Buchbeispiele in den Empfohlenen Übungen, die nur auf der Engine-Lösung beruhen, brauchen dafür eine sicherere Lesung – jedes Feld zu mindestens 93 % statt 90 % sicher." },
+  ] },
   { version: "1.093.0", date: "2026-12-02", changes: [
     { en: "Courses and book puzzles: some courses attach the solution to the introduction (“White to move If only the king were… Solution 251 1.Rxe5 …”). Before you solve, the solver now shows only the task part; the solution text appears once the puzzle is solved, given up or reviewed. The same applies to the small diagrams in the course chapter list and to KidHub courses.",
       de: "Kurse und Buch-Puzzles: Manche Kurse hängen die Lösung an die Einleitung an („White to move If only the king were… Solution 251 1.Rxe5 …“). Vor dem Lösen zeigt der Löser jetzt nur den Aufgabenteil; der Lösungstext erscheint erst, wenn die Aufgabe gelöst, aufgegeben oder durchgesehen wird. Ebenso unter den kleinen Diagrammen in der Kapitelliste und in KidHub-Kursen." },
