@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.090.1", date: "2026-12-02", changes: [
+    { en: "Worksheets, black-and-white board: the hatching of the dark squares now really ends up on paper and in the PDF. Until now “Print → Save as PDF” turned it into a flat grey area – exactly the grey that laser printers turn to mush; the hatch lines are now drawn as real lines.",
+      de: "Aufgabenblätter, Schwarzweiß-Brett: Die Schraffur der dunklen Felder kommt jetzt wirklich aufs Papier und ins PDF. Bisher machte „Drucken → Als PDF speichern“ daraus eine flache Graufläche – genau das Grau, das Laserdrucker matschig drucken; die Schraffur wird jetzt als echte Linien gezeichnet." },
+  ] },
   { version: "1.090.0", date: "2026-12-02", changes: [
     { en: "Board and pieces can now be chosen at every board, as on the puzzle page: a small palette button next to the fullscreen button above the board opens “Board & pieces” with the same preview and the same two choices as the puzzle settings. The choice applies to every board (device and account) and the boards switch right away.",
       de: "Brett und Figuren lassen sich jetzt an jedem Brett einstellen, wie auf der Puzzle-Seite: Ein kleiner Paletten-Knopf neben dem Vollbild-Knopf über dem Brett öffnet „Brett & Figuren“ mit derselben Vorschau und denselben zwei Auswahlen wie die Puzzle-Einstellungen. Die Wahl gilt für jedes Brett (Gerät und Konto), die Bretter wechseln sofort." },

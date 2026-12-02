@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { FlashcardBoardComponent } from './flashcard-board.component';
+import { FlashcardBoardComponent, hatchPathFor } from './flashcard-board.component';
 
 /**
  * UI-Sweep a1 (a1-rk-flashcard-koordinaten-dunkel): die Linien-/Reihenbezeichner liegen neben dem Brett auf der Karte
@@ -59,25 +59,35 @@ describe('FlashcardBoardComponent Brett-Thema', () => {
     expect(el.querySelector('.fb-frame')).toBeNull();
   });
 
-  it('bw: weiße helle Felder, dunkle als Schraffur-Muster mit eigener ID, schwarzer Rand, Koordinaten voll deckend', () => {
+  it('bw: weiße Felder, dunkle mit Schraffur als echte Linien (kein <pattern>), schwarzer Rand, Koordinaten voll deckend', () => {
     const el = render('bw');
     expect([...fills(el, 'fb-l')]).toEqual(['#fff']);
-    const pattern = el.querySelector('pattern')!;
-    expect(pattern).not.toBeNull();
-    expect([...fills(el, 'fb-d')]).toEqual([`url(#${pattern.id})`]);
-    expect(pattern.querySelector('line')!.getAttribute('stroke')).toBe('#000');
+    expect([...fills(el, 'fb-d')]).toEqual(['#fff']);
+    expect(el.querySelector('pattern')).toBeNull();
+    const hatch = el.querySelector('path.fb-hatch')!;
+    expect(hatch.getAttribute('stroke')).toBe('#000');
+    expect((hatch.getAttribute('d')!.match(/M/g) ?? []).length).toBeGreaterThan(32 * 8);   // je dunkles Feld mehrere Striche
     expect(el.querySelector('.fb-frame')!.getAttribute('stroke')).toBe('#000');
     expect(el.querySelector('text')!.getAttribute('opacity')).toBe('1');
   });
 
-  it('zwei bw-Bretter auf einer Seite bekommen verschiedene Muster-IDs', () => {
-    expect(render('bw').querySelector('pattern')!.id).not.toBe(render('bw').querySelector('pattern')!.id);
+  it('Schraffur bleibt in den dunklen Feldern (kein Strich ragt in ein helles Feld)', () => {
+    const d = hatchPathFor([{ x: 1, y: 0, light: false }, { x: 0, y: 0, light: true }]);
+    const nums = (d.match(/-?[0-9.]+/g) ?? []).map(Number);
+    expect(nums.length).toBeGreaterThan(0);
+    for (let i = 0; i < nums.length; i += 2) {
+      expect(nums[i]).toBeGreaterThanOrEqual(1);
+      expect(nums[i]).toBeLessThanOrEqual(2);
+      expect(nums[i + 1]).toBeGreaterThanOrEqual(0);
+      expect(nums[i + 1]).toBeLessThanOrEqual(1);
+    }
+    expect(hatchPathFor([{ x: 0, y: 0, light: true }])).toBe('');
   });
 
   it('bwgray: sehr helles Grau statt Schraffur; flaches App-Thema übernimmt dessen Farben', () => {
     const gray = render('bwgray');
     expect([...fills(gray, 'fb-d')]).toEqual(['#d4d4d4']);
-    expect(gray.querySelector('pattern')).toBeNull();
+    expect(gray.querySelector('path.fb-hatch')).toBeNull();
     expect([...fills(render('green'), 'fb-d')]).toEqual(['#769656']);
   });
 });

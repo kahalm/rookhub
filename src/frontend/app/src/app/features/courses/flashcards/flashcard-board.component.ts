@@ -9,7 +9,29 @@ import { BOARD_THEMES } from '../../puzzles/board-theme.util';
  */
 export const MONO_BOARD_THEMES = ['bw', 'bwgray'] as const;
 
-let hatchSeq = 0;
+/** Abstand der Schraffurlinien entlang einer Achse (Feldbreite = 1); senkrecht gemessen ≈ 0,12. */
+const HATCH_STEP = 0.17;
+
+/**
+ * 45°-Schraffur (von links unten nach rechts oben) für alle dunklen Felder als EIN Pfad. Die Linien liegen auf
+ * einem brettweiten Raster (x + y = k·Schritt), laufen also über die Feldecken hinweg in einer Flucht.
+ */
+export function hatchPathFor(squares: { x: number; y: number; light: boolean }[], step = HATCH_STEP): string {
+  const r = (n: number) => Math.round(n * 1000) / 1000;
+  const parts: string[] = [];
+  for (const sq of squares) {
+    if (sq.light) continue;
+    // Linie: px + py = u (SVG-y zeigt nach unten → Strich von links unten nach rechts oben, wie im Diagrammbuch)
+    const uMin = sq.x + sq.y, uMax = sq.x + sq.y + 2;
+    for (let k = Math.ceil(uMin / step + 1e-9); k * step < uMax - 1e-9; k++) {
+      const u = k * step;
+      const x1 = Math.max(sq.x, u - (sq.y + 1)), x2 = Math.min(sq.x + 1, u - sq.y);
+      if (x2 - x1 < 1e-6) continue;
+      parts.push(`M${r(x1)} ${r(u - x1)}L${r(x2)} ${r(u - x2)}`);
+    }
+  }
+  return parts.join('');
+}
 
 /**
  * DRUCKFESTES Schachbrett als Inline-SVG: Felder als Rechtecke, Figuren als `<image>`-Verweise auf
@@ -24,21 +46,16 @@ let hatchSeq = 0;
   standalone: true,
   template: `
     <svg [attr.viewBox]="viewBox" xmlns="http://www.w3.org/2000/svg">
-      @if (boardTheme() === 'bw') {
-        <!-- Schraffur der dunklen Felder: 45°-Striche, weißer Grund (Figuren decken sie ab). -->
-        <defs>
-          <pattern [attr.id]="hatchId" patternUnits="userSpaceOnUse" width="0.12" height="0.12"
-                   patternTransform="rotate(45)">
-            <rect width="0.12" height="0.12" fill="#fff" />
-            <line x1="0.06" y1="0" x2="0.06" y2="0.12" stroke="#000" stroke-width="0.024" />
-          </pattern>
-        </defs>
-      }
       @for (sq of squares; track sq.x + '-' + sq.y) {
         <!-- Klassen fb-l/fb-d: der E-Ink-Modus färbt die Felder weiß/grau um (_eink.scss, d3-rk-eink-flashcards-brett-
              farbig); das fill-Attribut bleibt die Druck-/Normalfarbe (CSS schlägt Präsentationsattribute). -->
         <rect [attr.x]="sq.x" [attr.y]="sq.y" width="1" height="1" [class.fb-l]="sq.light" [class.fb-d]="!sq.light"
               [attr.fill]="sq.light ? lightFill : darkFill" />
+      }
+      @if (boardTheme() === 'bw') {
+        <!-- Schraffur der dunklen Felder als ECHTE Linien, kein <pattern>: Chromes PDF-Ausgabe (Drucken → PDF) macht aus
+             einem SVG-Muster eine flache Graufläche — genau das Grauraster, das der Laserdrucker matschig dithert. -->
+        <path class="fb-hatch" [attr.d]="hatchPath" fill="none" stroke="#000" stroke-width="0.024" stroke-linecap="butt" />
       }
       @if (mono) {
         <rect class="fb-frame" x="0" y="0" width="8" height="8" fill="none" stroke="#000" stroke-width="0.045" />
@@ -84,8 +101,8 @@ export class FlashcardBoardComponent implements OnChanges {
   /** Brettfarben: ein flaches Thema aus `BOARD_THEMES` (Standard `brown`) oder `bw`/`bwgray` für den Druck. */
   readonly boardTheme = input('brown');
 
-  /** Eigene Pattern-ID je Brett — mehrere Bretter auf einer Seite teilen sich ein Dokument. */
-  readonly hatchId = `fb-hatch-${++hatchSeq}`;
+  /** Schraffur-Pfad der dunklen Felder (nur Thema `bw`). */
+  hatchPath = '';
 
   get mono(): boolean { return (MONO_BOARD_THEMES as readonly string[]).includes(this.boardTheme()); }
 
@@ -95,7 +112,7 @@ export class FlashcardBoardComponent implements OnChanges {
   }
 
   get darkFill(): string {
-    if (this.boardTheme() === 'bw') return `url(#${this.hatchId})`;
+    if (this.boardTheme() === 'bw') return '#fff';   // Schraffur liegt als Pfad darüber
     if (this.boardTheme() === 'bwgray') return '#d4d4d4';
     return (BOARD_THEMES.find(t => t.key === this.boardTheme() && !t.img) ?? BOARD_THEMES[0]).dark;
   }
@@ -121,6 +138,7 @@ export class FlashcardBoardComponent implements OnChanges {
     for (let y = 0; y < 8; y++)
       for (let x = 0; x < 8; x++)
         this.squares.push({ x, y, light: (x + y) % 2 === 0 });
+    this.hatchPath = this.boardTheme() === 'bw' ? hatchPathFor(this.squares) : '';
 
     this.pieces = [];
     const rows = (this.fen.split(' ')[0] || '').split('/');
