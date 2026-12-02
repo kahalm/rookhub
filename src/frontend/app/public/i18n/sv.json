@@ -3226,6 +3226,27 @@
     "printHint": "{{n}} diagram per sida, med plats för lösningen. Välj ”Spara som PDF” som mål i utskriftsdialogen.",
     "footer": "Lösningar i RookHub",
     "nameLine": "Namn: ______________________",
+    "description": {
+      "label": "Beskrivning",
+      "placeholder": "Anteckning till dig själv, t.ex. var bladet kommer ifrån",
+      "hint": "Bara för dig — skrivs inte ut och syns inte på den delade sidan."
+    },
+    "origin": {
+      "chapter": "Från kursen ”{{course}}” (#{{id}}), kapitel ”{{chapter}}” – {{date}}",
+      "course": "Från kursen ”{{course}}” (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Infolinje",
+      "off": "skrivs inte ut",
+      "enable": "Slå på (skriv ut)",
+      "disable": "Slå av (skriv inte ut)",
+      "showAll": "Visa infolinjer"
+    },
+    "boardTheme": {
+      "label": "Bräde",
+      "bw": "Svartvitt (skrafferat)",
+      "bwgray": "Svartvitt (ljusgrått)"
+    },
     "perPage": {
       "label": "Diagram per sida",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Skicka till arbetsblad",
       "course": "Hela kursen till ett arbetsblad",
       "chapter": "Kapitel till ett arbetsblad",
+      "newNamed": "Nytt: {{name}}",
       "marked": "Markerade linjer till ett arbetsblad",
       "position": "Ställning till ett arbetsblad",
       "lastPuzzle": "Senaste uppgiften till ett arbetsblad",

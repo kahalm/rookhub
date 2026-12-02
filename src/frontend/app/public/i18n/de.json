@@ -3495,6 +3495,27 @@
     "printHint": "{{n}} Diagramme je Seite, mit Platz für die Lösung. Im Druckdialog als Ziel „Als PDF speichern“ wählen.",
     "footer": "Lösungen in RookHub",
     "nameLine": "Name: ______________________",
+    "description": {
+      "label": "Beschreibung",
+      "placeholder": "Notiz für dich, z. B. woher das Blatt stammt",
+      "hint": "Nur für dich — steht nicht auf dem Blatt und nicht auf der geteilten Seite."
+    },
+    "origin": {
+      "chapter": "Aus Kurs „{{course}}“ (#{{id}}), Kapitel „{{chapter}}“ – {{date}}",
+      "course": "Aus Kurs „{{course}}“ (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Info-Linie",
+      "off": "nicht im Druck",
+      "enable": "Einschalten (drucken)",
+      "disable": "Ausschalten (nicht drucken)",
+      "showAll": "Info-Linien einblenden"
+    },
+    "boardTheme": {
+      "label": "Brett",
+      "bw": "Schwarzweiß (Schraffur)",
+      "bwgray": "Schwarzweiß (hellgrau)"
+    },
     "perPage": {
       "label": "Diagramme je Seite",
       "option": "{{n}}",
@@ -3578,6 +3599,7 @@
       "menu": "An Aufgabenblatt senden",
       "course": "Ganzer Kurs ans Aufgabenblatt",
       "chapter": "Kapitel ans Aufgabenblatt",
+      "newNamed": "Neu: {{name}}",
       "marked": "Markierte Linien ans Aufgabenblatt",
       "position": "Stellung ans Aufgabenblatt",
       "lastPuzzle": "Letztes Puzzle ans Aufgabenblatt",

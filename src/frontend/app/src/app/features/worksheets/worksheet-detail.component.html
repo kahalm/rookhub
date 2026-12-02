@@ -57,12 +57,36 @@
   } @else if (error || !sheet) {
     <p class="wd-hint">{{ 'worksheets.list.error' | translate }}</p>
   } @else {
+    @if (!sheet.isClipboard) {
+      <!-- Beschreibung: Notiz NUR für den Besitzer (Herkunft „aus Kurs …, Kapitel …“) — steht weder auf dem
+           Ausdruck noch auf der geteilten Seite. Gespeichert beim Verlassen des Felds. -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wd-description">
+        <mat-label>{{ 'worksheets.description.label' | translate }}</mat-label>
+        <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="1" cdkAutosizeMaxRows="6" maxlength="2000"
+                  [(ngModel)]="descriptionDraft" (blur)="saveDescription()"
+                  [placeholder]="'worksheets.description.placeholder' | translate"></textarea>
+        <mat-hint>{{ 'worksheets.description.hint' | translate }}</mat-hint>
+      </mat-form-field>
+    }
+
     <!-- Dichte des Ausdrucks: bestimmt, wie viel Platz jede Aufgabe für ihren Begleittext hat. -->
     <div class="wd-density">
       <span class="wd-density-label">{{ 'worksheets.perPage.label' | translate }}</span>
       <mat-button-toggle-group [value]="sheet.perPage" (change)="setPerPage($event.value)" hideSingleSelectionIndicator>
         @for (n of perPageChoices; track n) {
           <mat-button-toggle [value]="n">{{ 'worksheets.perPage.option' | translate: { n: n } }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+    <!-- Brett-Thema für Druck und geteiltes Blatt; Standard ist die Schwarzweiß-Schraffur für den Laserdrucker. -->
+    <div class="wd-density wd-board-theme">
+      <span class="wd-density-label">{{ 'worksheets.boardTheme.label' | translate }}</span>
+      <mat-button-toggle-group [value]="boardTheme" (change)="setBoardTheme($event.value)" hideSingleSelectionIndicator>
+        @for (t of boardThemeChoices; track t) {
+          <mat-button-toggle [value]="t" [attr.data-theme]="t">
+            <span class="wd-swatch" [class]="'wd-swatch wd-swatch--' + t" aria-hidden="true"></span>
+            {{ boardThemeLabelKey(t) | translate }}
+          </mat-button-toggle>
         }
       </mat-button-toggle-group>
     </div>
@@ -184,9 +208,15 @@
         <p>{{ 'worksheets.detail.empty' | translate }}</p>
       </mat-card>
     } @else {
+      @if (hasInfoLines) {
+        <!-- Info-Linien aus dem Kurs starten ausgeschaltet (nicht im Druck, nicht am Link) — hier alle auf einmal. -->
+        <mat-slide-toggle class="wd-info-toggle" [checked]="infoLinesOn" (change)="setInfoLines($event.checked)">
+          {{ 'worksheets.infoLine.showAll' | translate }}
+        </mat-slide-toggle>
+      }
       <div class="wd-list" cdkDropList (cdkDropListDropped)="drop($event)">
         @for (item of sheet.items; track item.id; let i = $index) {
-          <mat-card class="wd-item" cdkDrag>
+          <mat-card class="wd-item" cdkDrag [class.wd-item--off]="item.isDisabled">
             <div class="wd-grip" cdkDragHandle
                  [matTooltip]="'worksheets.detail.dragTooltip' | translate">
               <mat-icon>drag_indicator</mat-icon>
@@ -196,11 +226,13 @@
             <!-- Ohne Koordinaten: bei 140–168 px Brett wären a–h/1–8 nur ~5–6 px groß (d5-rk-blattbrett-koordinaten-winzig);
                  auf dem Ausdruck (worksheet-print) bleiben sie. -->
             <app-flashcard-board class="wd-board" [fen]="item.fen" [orientation]="item.orientation"
-                                 [pieceSet]="pieceSet" />
+                                 [pieceSet]="pieceSet" [boardTheme]="boardTheme" />
 
             <div class="wd-fields">
               <span class="wd-turn">
                 {{ (whiteToMove(item) ? 'common.whiteToMove' : 'common.blackToMove') | translate }}
+                @if (item.isInfoLine) { <span class="wd-tag wd-tag--info">{{ 'worksheets.infoLine.badge' | translate }}</span> }
+                @if (item.isDisabled) { <span class="wd-tag">{{ 'worksheets.infoLine.off' | translate }}</span> }
               </span>
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wd-field wd-field--heading">
                 <mat-label>{{ 'worksheets.detail.heading' | translate }}</mat-label>
@@ -220,6 +252,10 @@
               <button mat-icon-button (click)="move(i, 1)" [disabled]="i === sheet.items.length - 1"
                       [appIconLabel]="'worksheets.detail.moveDown' | translate">
                 <mat-icon>arrow_downward</mat-icon>
+              </button>
+              <button mat-icon-button class="wd-toggle-item" (click)="toggleItem(item)"
+                      [appIconLabel]="(item.isDisabled ? 'worksheets.infoLine.enable' : 'worksheets.infoLine.disable') | translate">
+                <mat-icon>{{ item.isDisabled ? 'visibility_off' : 'visibility' }}</mat-icon>
               </button>
               <button mat-icon-button (click)="flip(item)"
                       [appIconLabel]="'worksheets.detail.flip' | translate">

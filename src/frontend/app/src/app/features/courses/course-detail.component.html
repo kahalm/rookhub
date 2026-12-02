@@ -209,6 +209,8 @@
                    Kalkulations-Modus). -->
               <app-send-to-worksheet labelKey="worksheets.send.course"
                                      [disabled]="d.totalLines === 0"
+                                     [newName]="d.displayName"
+                                     [newDescription]="'worksheets.origin.course' | translate: { course: d.displayName, id: bookId, date: (today | date: 'shortDate') }"
                                      (pick)="sendCourseToWorksheet($event)" />
               <app-send-to-worksheet labelKey="worksheets.send.marked"
                                      (pick)="sendMarkedToWorksheet($event)" />
@@ -244,7 +246,7 @@
           <ul class="chapter-list">
             @for (ch of d.chapters; track key(ch)) {
               <li class="chapter" [attr.id]="ch.solverIndex != null ? 'chapter-' + ch.solverIndex : null">
-                <app-chapter-row [chapter]="ch" [bookId]="bookId" [label]="chapterLabel(ch)"
+                <app-chapter-row [chapter]="ch" [bookId]="bookId" [label]="chapterLabel(ch)" [courseTitle]="d.displayName ?? ''"
                   [isCalculation]="d.isCalculation" [canManage]="d.canManage" [isEmptyQuiz]="isEmptyQuiz"
                   [canCreateWeekly]="canCreateWeekly" [busy]="busy"
                   [expanded]="expanded[key(ch)] === true" [loadingLines]="loadingLines[key(ch)] === true"

@@ -5,6 +5,23 @@ import { map, Observable, of, tap } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 
+/** Wählbare Dichten (Diagramme je A4-Seite) — Backend `WorksheetService.AllowedPerPage` muss passen. */
+export const WORKSHEET_PER_PAGE = [1, 2, 4, 6, 8, 9, 12, 16] as const;
+
+/**
+ * Wählbare Brett-Themen des Blatts — Backend `WorksheetService.AllowedBoardThemes` muss passen.
+ * `bw` (Schraffur) und `bwgray` sind die Druck-Schwarzweiß-Varianten, der Rest sind die flachen
+ * App-Themen (Textur-Themen nicht: deren Bilder druckt kein Browser zuverlässig).
+ */
+export const WORKSHEET_BOARD_THEMES = ['bw', 'bwgray', 'brown', 'blue', 'green', 'gray', 'wood'] as const;
+/** Ohne gespeichertes Thema (`null`, auch alle Blätter von vor dem Wunsch) wird schwarzweiß gedruckt. */
+export const DEFAULT_WORKSHEET_BOARD_THEME = 'bw';
+
+/** Gespeichertes Thema → tatsächlich verwendetes (unbekannt/leer = Standard). */
+export function worksheetBoardTheme(theme: string | null | undefined): string {
+  return theme && (WORKSHEET_BOARD_THEMES as readonly string[]).includes(theme) ? theme : DEFAULT_WORKSHEET_BOARD_THEME;
+}
+
 /** Ein Aufgabenblatt in der Übersicht (ohne Stellungen). */
 export interface WorksheetSummary {
   id: number;
@@ -12,6 +29,10 @@ export interface WorksheetSummary {
   isClipboard: boolean;
   /** Diagramme je A4-Seite (2/4/6). */
   perPage: number;
+  /** Brett-Thema für Druck und geteiltes Blatt; `null` = Standard ({@link DEFAULT_WORKSHEET_BOARD_THEME}). */
+  boardTheme?: string | null;
+  /** Notiz NUR für den Besitzer (Herkunft „aus Kurs …, Kapitel …“ u. Ä.) — steht nie auf dem Blatt. */
+  description?: string | null;
   itemCount: number;
   /** Themen des Blatts (Filter der Übersicht). */
   themes: string[];
@@ -36,6 +57,10 @@ export interface WorksheetItem {
   source: 'Manual' | 'Standard' | 'Book';
   sourceId: number | null;
   bookId: number | null;
+  /** Aus einer Info-Linie des Kurses (Erklärdiagramm, keine Frage). */
+  isInfoLine?: boolean;
+  /** Ausgeschaltet: nur in der Bearbeitung (ausgegraut), nicht im Druck, nicht auf der geteilten Seite. */
+  isDisabled?: boolean;
 }
 
 export interface Worksheet extends WorksheetSummary {
@@ -53,11 +78,14 @@ export interface NewWorksheetItem {
   source?: 'Manual' | 'Standard' | 'Book';
   sourceId?: number | null;
   bookId?: number | null;
+  /** Info-Linie des Kurses — das Backend legt sie ausgeschaltet an. */
+  isInfoLine?: boolean;
 }
 
 /** Ein geteiltes Aufgabenblatt, wie es OHNE Anmeldung hinter dem Link steht. */
 export interface SharedWorksheet {
   name: string;
+  boardTheme?: string | null;
   items: SharedWorksheetItem[];
 }
 
@@ -119,8 +147,9 @@ export class WorksheetService {
     return this.http.get<Worksheet>(`${this.apiUrl}/${id}`);
   }
 
-  create(name: string, perPage?: number): Observable<Worksheet> {
-    return this.http.post<Worksheet>(this.apiUrl, { name, perPage }).pipe(tap(() => this.invalidateTargets()));
+  create(name: string, perPage?: number, description?: string): Observable<Worksheet> {
+    const body = description ? { name, perPage, description } : { name, perPage };
+    return this.http.post<Worksheet>(this.apiUrl, body).pipe(tap(() => this.invalidateTargets()));
   }
 
   /** Zwischenablage unter einem Namen sichern — die Stellungen wandern mit, die Ablage bleibt leer zurück. */
@@ -129,7 +158,11 @@ export class WorksheetService {
       .pipe(tap(() => this.invalidateTargets()));
   }
 
-  update(id: number, patch: { name?: string; perPage?: number; themes?: string[] }): Observable<Worksheet> {
+  update(id: number, patch: {
+    name?: string; perPage?: number; themes?: string[]; boardTheme?: string; description?: string;
+    /** Alle Info-Linien ein-/ausschalten. */
+    infoLinesEnabled?: boolean;
+  }): Observable<Worksheet> {
     return this.http.put<Worksheet>(`${this.apiUrl}/${id}`, patch).pipe(tap(() => this.invalidateTargets()));
   }
 
@@ -148,7 +181,7 @@ export class WorksheetService {
       .pipe(tap(() => this.invalidateTargets()));
   }
 
-  updateItem(id: number, itemId: number, patch: Partial<Pick<WorksheetItem, 'heading' | 'text' | 'orientation'>>): Observable<WorksheetItem> {
+  updateItem(id: number, itemId: number, patch: Partial<Pick<WorksheetItem, 'heading' | 'text' | 'orientation' | 'isDisabled'>>): Observable<WorksheetItem> {
     return this.http.put<WorksheetItem>(`${this.apiUrl}/${id}/items/${itemId}`, patch);
   }
 

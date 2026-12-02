@@ -12,7 +12,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PreferencesService } from '../../core/preferences.service';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { LineSolver } from '../../shared/chess/line-solver';
-import { SharedWorksheet, SharedWorksheetItem, WorksheetService } from './worksheet.service';
+import { SharedWorksheet, SharedWorksheetItem, WorksheetService, worksheetBoardTheme } from './worksheet.service';
 
 /**
  * Gleicher Text bis auf Groß-/Kleinschreibung, Leerraum und Satzzeichen am Ende? Damit entfällt ein Begleittext,
@@ -131,7 +131,8 @@ export class WorksheetSolveComponent implements OnInit {
   get progress(): number { return this.total === 0 ? 0 : ((this.current + 1) / this.total) * 100; }
   get atEnd(): boolean { return this.total > 0 && this.current >= this.total - 1; }
   get solvedCount(): number { return this.cleanSolves.size; }
-  get boardTheme(): string { return this.prefs.boardTheme; }
+  /** Das Brett-Thema des BLATTS (wie auf dem Ausdruck, Standard schwarzweiß) — nicht das eigene Profil-Thema. */
+  get boardTheme(): string { return this.sheet ? worksheetBoardTheme(this.sheet.boardTheme) : this.prefs.boardTheme; }
   get pieceSet(): string { return this.prefs.pieceSet; }
   readonly sameText = sameText;
   /** Alle Aufgaben abgearbeitet → Schlussbild statt Brett. */

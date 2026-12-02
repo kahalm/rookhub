@@ -10,7 +10,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FlashcardBoardComponent } from '../courses/flashcards/flashcard-board.component';
 import { QrCodeComponent } from '../../shared/qr-code/qr-code.component';
-import { Worksheet, WorksheetItem, WorksheetService } from './worksheet.service';
+import { Worksheet, WorksheetItem, WorksheetService, worksheetBoardTheme } from './worksheet.service';
 import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
 
 /** Eine Aufgabe auf dem Papier: Stellung, Nummer und die Worte des Erstellers — nie die Lösung. */
@@ -32,15 +32,49 @@ export function toSheets(tasks: PrintTask[], perSheet: number): PrintTask[][] {
   return sheets;
 }
 
+/** Raster einer A4-Seite (hochkant) für eine Dichte. */
+export interface PrintLayout {
+  cols: number;
+  rows: number;
+  /** Brettbreite im Druck (mm), inklusive Koordinaten-Rand. */
+  boardMm: number;
+  /** Schreiblinien je Aufgabe. */
+  lines: number;
+  /** Zeilen Begleittext, bevor abgeschnitten wird. */
+  textLines: number;
+  /** Kleinere Schrift im Aufgabenkopf (schmale Spalten). */
+  dense: boolean;
+}
+
+/**
+ * Raster je Dichte. Rechengrundlage: 186 × ~243 mm fürs Raster (A4 minus 12-mm-Ränder, Kopf- und
+ * Fußzeile mit QR-Code), 4 mm Abstand. Zeilenhöhe = Kopf (~5 mm) + Brett + Text + Linien (je ~4 mm) —
+ * bei 8/12/16 je Seite (vier Reihen à ~58 mm) bleibt neben dem Brett genau eine Schreiblinie.
+ */
+const LAYOUTS: Record<number, PrintLayout> = {
+  1: { cols: 1, rows: 1, boardMm: 125, lines: 8, textLines: 8, dense: false },
+  2: { cols: 1, rows: 2, boardMm: 76, lines: 5, textLines: 6, dense: false },
+  4: { cols: 2, rows: 2, boardMm: 66, lines: 3, textLines: 4, dense: false },
+  6: { cols: 2, rows: 3, boardMm: 58, lines: 2, textLines: 2, dense: false },
+  8: { cols: 2, rows: 4, boardMm: 44, lines: 1, textLines: 1, dense: false },
+  9: { cols: 3, rows: 3, boardMm: 52, lines: 2, textLines: 1, dense: true },
+  12: { cols: 3, rows: 4, boardMm: 43, lines: 1, textLines: 1, dense: true },
+  16: { cols: 4, rows: 4, boardMm: 40, lines: 1, textLines: 1, dense: true },
+};
+
+/** Raster der Dichte; Unbekanntes fällt auf sechs je Seite zurück (wie das Backend). */
+export function printLayout(perPage: number): PrintLayout {
+  return LAYOUTS[perPage] ?? LAYOUTS[6];
+}
+
 /** Schreiblinien je Aufgabe — je weniger Diagramme auf der Seite, desto mehr Platz für die Lösung. */
 export function solutionLines(perPage: number): number[] {
-  const count = perPage <= 2 ? 5 : perPage <= 4 ? 3 : 2;
-  return Array.from({ length: count }, (_, i) => i);
+  return Array.from({ length: printLayout(perPage).lines }, (_, i) => i);
 }
 
 /**
  * Die DRUCKANSICHT eines Aufgabenblatts (`/worksheets/:id/print`): die zusammengestellten
- * Stellungen als A4-Seiten, je nach Dichte 6, 4 oder 2 Diagramme pro Seite, unter jeder Aufgabe
+ * Stellungen als A4-Seiten, je nach Dichte 1 bis 16 Diagramme pro Seite, unter jeder Aufgabe
  * Schreiblinien für die Lösung.
  *
  * <p>Gedruckt wird ohne Lösungen — das Blatt soll man am Brett lösen können. Überschrift und
@@ -72,6 +106,8 @@ export class WorksheetPrintComponent implements OnInit {
   error = false;
   sheetName = '';
   perPage = 6;
+  /** Brett-Thema des Blatts (Standard schwarzweiß, siehe `worksheetBoardTheme`). */
+  boardTheme = worksheetBoardTheme(null);
   sheets: PrintTask[][] = [];
   taskCount = 0;
   readonly today = new Date();
@@ -100,6 +136,7 @@ export class WorksheetPrintComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
   get lines(): number[] { return solutionLines(this.perPage); }
+  get layout(): PrintLayout { return printLayout(this.perPage); }
 
   ngOnInit(): void {
     // Wie im Blatt-Editor: derselbe Bauplan bleibt bei einem Wechsel von Blatt zu Blatt stehen,
@@ -119,9 +156,11 @@ export class WorksheetPrintComponent implements OnInit {
   private finish(sheet: Worksheet, autoPrint: boolean): void {
     this.sheetName = sheet.isClipboard ? this.translate.instant('worksheets.clipboard') : sheet.name;
     this.perPage = sheet.perPage;
+    this.boardTheme = worksheetBoardTheme(sheet.boardTheme);
     this.isClipboard = sheet.isClipboard;
     this.shareUrl = sheet.shareToken ? this.worksheets.shareUrl(sheet.shareToken) : '';
-    const tasks = sheet.items.map((item, index) => this.toTask(item, index + 1));
+    // Ausgeschaltete Aufgaben (Info-Linien starten so) stehen nicht auf dem Papier und zählen nicht für die Seiten.
+    const tasks = sheet.items.filter(i => !i.isDisabled).map((item, index) => this.toTask(item, index + 1));
     this.sheets = toSheets(tasks, this.perPage);
     this.taskCount = tasks.length;
     this.loading = false;

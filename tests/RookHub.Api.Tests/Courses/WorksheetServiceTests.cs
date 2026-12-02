@@ -352,6 +352,27 @@ public class WorksheetServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task New_named_sheets_are_shared_by_default_the_clipboard_is_not()
+    {
+        // Nutzerwunsch 02.12.2026: Teilen ist Standard — der QR-Code steht schon auf dem ersten Ausdruck.
+        var user = await CreateUserAsync();
+        var created = await _service.CreateAsync(user.Id, "Kapitel 3", null);
+        await _service.AddItemsAsync(user.Id, null, Items(Fen1));
+        var saved = await _service.SaveClipboardAsAsync(user.Id, "Mittwoch", null);
+        var clip = await _service.GetClipboardAsync(user.Id);
+
+        Assert.Matches(ShareTokensTests.Format, created.ShareToken!);
+        Assert.Matches(ShareTokensTests.Format, saved!.ShareToken!);
+        Assert.NotEqual(created.ShareToken, saved.ShareToken);
+        Assert.Equal("Kapitel 3", (await _service.GetSharedAsync(created.ShareToken!))!.Name);
+        Assert.Null(clip.ShareToken);
+        // Teilen bleibt idempotent, Abschalten bleibt möglich.
+        Assert.Equal(created.ShareToken, await _service.ShareAsync(user.Id, created.Id));
+        Assert.True(await _service.UnshareAsync(user.Id, created.Id));
+        Assert.Null(await _service.GetSharedAsync(created.ShareToken!));
+    }
+
+    [Fact]
     public async Task The_clipboard_cannot_be_shared_it_is_a_workbench()
     {
         var user = await CreateUserAsync();
@@ -434,11 +455,104 @@ public class WorksheetServiceTests : IDisposable
     }
 
     [Theory]
+    [InlineData(1, 1)]
     [InlineData(2, 2)]
     [InlineData(4, 4)]
     [InlineData(6, 6)]
+    [InlineData(8, 8)]
+    [InlineData(9, 9)]
+    [InlineData(12, 12)]
+    [InlineData(16, 16)]
     [InlineData(5, 6)]
+    [InlineData(20, 6)]
     [InlineData(null, 6)]
-    public void Only_two_four_or_six_diagrams_fit_on_a_page(int? requested, int expected)
+    public void Only_the_offered_densities_fit_on_a_page(int? requested, int expected)
         => Assert.Equal(expected, WorksheetService.NormalizePerPage(requested));
+
+    // ===== Brett-Thema + Beschreibung (Wunsch 02.12.2026) =====
+
+    [Fact]
+    public async Task Board_theme_is_stored_unknown_values_are_ignored_and_the_shared_page_carries_it()
+    {
+        var user = await CreateUserAsync();
+        var sheet = await _service.CreateAsync(user.Id, "Mittwoch", null);
+        Assert.Null(sheet.BoardTheme);                     // Standard (Schwarzweiß) entscheidet das Frontend
+
+        var green = await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { BoardTheme = "green" });
+        Assert.Equal("green", green!.BoardTheme);
+        var still = await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { BoardTheme = "realwood" });
+        Assert.Equal("green", still!.BoardTheme);
+
+        Assert.Equal("green", (await _service.GetSharedAsync(sheet.ShareToken!))!.BoardTheme);
+        Assert.Equal("green", (await _service.ListAsync(user.Id)).Single(w => w.Id == sheet.Id).BoardTheme);
+    }
+
+    [Fact]
+    public async Task Description_is_set_on_create_editable_and_private()
+    {
+        var user = await CreateUserAsync();
+        var sheet = await _service.CreateAsync(user.Id, "Discovered attack", null,
+            "  Aus Kurs „1001 Chess Exercises for Beginners“ (#452), Kapitel „Discovered attack“  ");
+        Assert.Equal("Aus Kurs „1001 Chess Exercises for Beginners“ (#452), Kapitel „Discovered attack“", sheet.Description);
+        Assert.Equal(sheet.Description, (await _service.ListAsync(user.Id)).Single(w => w.Id == sheet.Id).Description);
+
+        // Die geteilte Seite kennt KEIN Beschreibungsfeld.
+        Assert.Null(typeof(SharedWorksheetDto).GetProperty("Description"));
+
+        var edited = await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { Description = "Für U12" });
+        Assert.Equal("Für U12", edited!.Description);
+        var untouched = await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { PerPage = 9 });
+        Assert.Equal("Für U12", untouched!.Description);
+        Assert.Equal(9, untouched.PerPage);
+        var cleared = await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { Description = "   " });
+        Assert.Null(cleared!.Description);
+    }
+
+    [Fact]
+    public async Task Info_lines_arrive_disabled_in_order_and_stay_off_the_shared_page_until_switched_on()
+    {
+        var user = await CreateUserAsync();
+        var sheet = await _service.CreateAsync(user.Id, "Discovered attack", null);
+        await _service.AddItemsAsync(user.Id, sheet.Id, new List<NewWorksheetItemDto>
+        {
+            new() { Fen = Fen1, IsInfoLine = true, Source = WorksheetItemSource.Book, SourceId = 1 },
+            new() { Fen = Fen2, Source = WorksheetItemSource.Book, SourceId = 2 },
+        });
+
+        var loaded = (await _service.GetAsync(user.Id, sheet.Id))!;
+        Assert.Equal(new[] { 1, 2 }, loaded.Items.Select(i => i.SourceId!.Value));   // Kursreihenfolge
+        Assert.True(loaded.Items[0].IsInfoLine);
+        Assert.True(loaded.Items[0].IsDisabled);
+        Assert.False(loaded.Items[1].IsInfoLine);
+        Assert.False(loaded.Items[1].IsDisabled);
+        Assert.Single((await _service.GetSharedAsync(sheet.ShareToken!))!.Items);
+
+        // Alle Info-Linien einschalten → auf der geteilten Seite; einzeln wieder aus.
+        await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { InfoLinesEnabled = true });
+        Assert.Equal(2, (await _service.GetSharedAsync(sheet.ShareToken!))!.Items.Count);
+        var info = loaded.Items[0];
+        var off = await _service.UpdateItemAsync(user.Id, sheet.Id, info.Id, new UpdateWorksheetItemDto { IsDisabled = true });
+        Assert.True(off!.IsDisabled);
+        Assert.Single((await _service.GetSharedAsync(sheet.ShareToken!))!.Items);
+
+        // Normale Aufgaben lassen sich genauso ausschalten; der Sammelschalter rührt sie nicht an.
+        await _service.UpdateItemAsync(user.Id, sheet.Id, loaded.Items[1].Id, new UpdateWorksheetItemDto { IsDisabled = true });
+        await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { InfoLinesEnabled = true });
+        var after = (await _service.GetAsync(user.Id, sheet.Id))!;
+        Assert.False(after.Items[0].IsDisabled);
+        Assert.True(after.Items[1].IsDisabled);
+    }
+
+    [Fact]
+    public async Task Saving_the_clipboard_keeps_its_board_theme()
+    {
+        var user = await CreateUserAsync();
+        var clip = await _service.GetClipboardAsync(user.Id);
+        await _service.UpdateAsync(user.Id, clip.Id, new UpdateWorksheetDto { BoardTheme = "bwgray" });
+        await _service.AddItemsAsync(user.Id, null, Items(Fen1));
+
+        var saved = await _service.SaveClipboardAsAsync(user.Id, "Mittwoch", null);
+
+        Assert.Equal("bwgray", saved!.BoardTheme);
+    }
 }

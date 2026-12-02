@@ -3226,6 +3226,27 @@
     "printHint": "Sayfa başına {{n}} diyagram, çözüm için yer bırakılarak. Yazdırma penceresinde hedef olarak “PDF olarak kaydet”i seçin.",
     "footer": "Çözümler RookHub'da",
     "nameLine": "Ad: ______________________",
+    "description": {
+      "label": "Açıklama",
+      "placeholder": "Kendine not, ör. kâğıdın nereden geldiği",
+      "hint": "Yalnızca senin için — yazdırılmaz ve paylaşılan sayfada görünmez."
+    },
+    "origin": {
+      "chapter": "“{{course}}” kursundan (#{{id}}), “{{chapter}}” bölümü – {{date}}",
+      "course": "“{{course}}” kursundan (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Bilgi satırı",
+      "off": "yazdırılmaz",
+      "enable": "Aç (yazdır)",
+      "disable": "Kapat (yazdırma)",
+      "showAll": "Bilgi satırlarını göster"
+    },
+    "boardTheme": {
+      "label": "Tahta",
+      "bw": "Siyah-beyaz (taralı)",
+      "bwgray": "Siyah-beyaz (açık gri)"
+    },
     "perPage": {
       "label": "Sayfa başına diyagram",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Çalışma kâğıdına gönder",
       "course": "Tüm kursu çalışma kâğıdına",
       "chapter": "Bölümü çalışma kâğıdına",
+      "newNamed": "Yeni: {{name}}",
       "marked": "İşaretli varyantları çalışma kâğıdına",
       "position": "Pozisyonu çalışma kâğıdına",
       "lastPuzzle": "Son problemi çalışma kâğıdına",

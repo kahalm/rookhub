@@ -3226,6 +3226,27 @@
     "printHint": "페이지당 다이어그램 {{n}}개, 해답을 쓸 공간 포함. 인쇄 대화 상자에서 대상으로 \"PDF로 저장\"을 선택하세요.",
     "footer": "해답은 RookHub에서",
     "nameLine": "이름: ______________________",
+    "description": {
+      "label": "설명",
+      "placeholder": "나만 보는 메모 (예: 이 워크시트의 출처)",
+      "hint": "나만 볼 수 있음 — 인쇄되지 않고 공유 페이지에도 없습니다."
+    },
+    "origin": {
+      "chapter": "강좌 “{{course}}” (#{{id}}), 챕터 “{{chapter}}”에서 – {{date}}",
+      "course": "강좌 “{{course}}” (#{{id}})에서 – {{date}}"
+    },
+    "infoLine": {
+      "badge": "정보 라인",
+      "off": "인쇄 안 함",
+      "enable": "켜기 (인쇄)",
+      "disable": "끄기 (인쇄 안 함)",
+      "showAll": "정보 라인 표시"
+    },
+    "boardTheme": {
+      "label": "보드",
+      "bw": "흑백 (빗금)",
+      "bwgray": "흑백 (연회색)"
+    },
     "perPage": {
       "label": "페이지당 다이어그램 수",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "워크시트로 보내기",
       "course": "코스 전체를 워크시트로",
       "chapter": "챕터를 워크시트로",
+      "newNamed": "새로 만들기: {{name}}",
       "marked": "표시한 라인을 워크시트로",
       "position": "포지션을 워크시트로",
       "lastPuzzle": "마지막 퍼즐을 워크시트로",

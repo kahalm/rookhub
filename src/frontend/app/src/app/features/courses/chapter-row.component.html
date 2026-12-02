@@ -81,6 +81,8 @@
           </button>
           <app-send-to-worksheet labelKey="worksheets.send.chapter"
                                  [disabled]="chapter().quizCount === 0"
+                                 [newName]="chapter().name ? (label() || chapter().name) : null"
+                                 [newDescription]="'worksheets.origin.chapter' | translate: { course: courseTitle(), id: bookId(), chapter: label() || chapter().name, date: (today | date: 'shortDate') }"
                                  (pick)="sendToWorksheet.emit($event)" />
         }
         @if (canCreateWeekly() && !isCalculation() && chapter().solverIndex != null) {

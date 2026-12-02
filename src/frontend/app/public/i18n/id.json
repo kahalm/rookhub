@@ -3226,6 +3226,27 @@
     "printHint": "{{n}} diagram per halaman, dengan ruang untuk solusi. Di dialog cetak pilih “Simpan sebagai PDF” sebagai tujuan.",
     "footer": "Solusi di RookHub",
     "nameLine": "Nama: ______________________",
+    "description": {
+      "label": "Deskripsi",
+      "placeholder": "Catatan untukmu, mis. asal lembar ini",
+      "hint": "Hanya untukmu — tidak dicetak dan tidak ada di halaman bersama."
+    },
+    "origin": {
+      "chapter": "Dari kursus “{{course}}” (#{{id}}), bab “{{chapter}}” – {{date}}",
+      "course": "Dari kursus “{{course}}” (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Baris info",
+      "off": "tidak dicetak",
+      "enable": "Aktifkan (cetak)",
+      "disable": "Nonaktifkan (jangan cetak)",
+      "showAll": "Tampilkan baris info"
+    },
+    "boardTheme": {
+      "label": "Papan",
+      "bw": "Hitam-putih (arsiran)",
+      "bwgray": "Hitam-putih (abu-abu muda)"
+    },
     "perPage": {
       "label": "Diagram per halaman",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Kirim ke lembar kerja",
       "course": "Seluruh kursus ke lembar kerja",
       "chapter": "Bab ke lembar kerja",
+      "newNamed": "Baru: {{name}}",
       "marked": "Lini yang ditandai ke lembar kerja",
       "position": "Posisi ke lembar kerja",
       "lastPuzzle": "Puzzle terakhir ke lembar kerja",

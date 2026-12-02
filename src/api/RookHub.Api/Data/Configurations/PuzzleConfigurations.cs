@@ -35,6 +35,8 @@ internal sealed class WorksheetConfiguration : IEntityTypeConfiguration<Workshee
         e.Property(w => w.Name).HasMaxLength(120);
         e.Property(w => w.ShareToken).HasMaxLength(32);
         e.Property(w => w.Themes).HasMaxLength(300);
+        e.Property(w => w.BoardTheme).HasMaxLength(16);
+        e.Property(w => w.Description).HasMaxLength(2000);
 
         // Übersicht: Zwischenablage zuerst, dann nach letzter Änderung.
         e.HasIndex(w => new { w.UserId, w.IsClipboard });

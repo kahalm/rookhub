@@ -47,40 +47,39 @@
 .ws-share-hint { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 
 /* `flex: 1` + `1fr`-Zeilen: Das Raster nimmt, was Kopf und Fußzeile übrig lassen — dadurch passt
-   die Seite auch, wenn die Fußzeile wächst (QR-Code), und die Aufgaben bleiben gleich hoch. */
-.ws-grid { display: grid; gap: 4mm; flex: 1 1 auto; min-height: 0; }
-/* Zwei Spalten bekommen die durchgehende Trennlinie klassischer Diagramm-Ausdrucke (ein Rahmen je
-   Aufgabe ergäbe drei kurze Striche mit Lücken). */
-.ws-grid--6, .ws-grid--4 {
-  grid-template-columns: 1fr 1fr;
-  background: linear-gradient(to right,
-    transparent calc(50% - 0.3pt), #bbb calc(50% - 0.3pt), #bbb calc(50% + 0.3pt), transparent calc(50% + 0.3pt));
+   die Seite auch, wenn die Fußzeile wächst (QR-Code), und die Aufgaben bleiben gleich hoch.
+   Spalten/Zeilen/Brettbreite/Textzeilen kommen je Dichte aus `printLayout()` (1 … 16 je Seite). */
+.ws-grid {
+  display: grid; gap: 4mm; flex: 1 1 auto; min-height: 0;
+  grid-template-columns: repeat(var(--ws-cols, 2), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--ws-rows, 3), minmax(0, 1fr));
 }
-.ws-grid--6 { grid-template-rows: repeat(3, 1fr); }
-.ws-grid--4 { grid-template-rows: repeat(2, 1fr); }
-/* Zwei je Seite: eine Spalte, großes Brett, breiter Begleittext — dafür eine Trennlinie quer. */
-.ws-grid--2 { grid-template-columns: 1fr; grid-template-rows: repeat(2, 1fr); }
-.ws-grid--2 .ws-task + .ws-task { border-top: 0.6pt solid #bbb; padding-top: 3mm; }
+/* Mehrspaltig: durchgehende senkrechte Trennlinien klassischer Diagramm-Ausdrucke, mittig im Spaltenabstand
+   (Linie links an jeder Aufgabe außer der ersten Spalte; Abstand halb davor, halb danach). */
+.ws-cols-2, .ws-cols-3, .ws-cols-4 { column-gap: 2mm; }
+.ws-cols-2 .ws-task:not(:nth-child(2n + 1)),
+.ws-cols-3 .ws-task:not(:nth-child(3n + 1)),
+.ws-cols-4 .ws-task:not(:nth-child(4n + 1)) { border-left: 0.6pt solid #bbb; padding-left: 2mm; }
+/* Einspaltig mit mehreren Aufgaben: Trennlinie quer. */
+.ws-cols-1 .ws-task + .ws-task { border-top: 0.6pt solid #bbb; padding-top: 3mm; }
 
 .ws-task { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; overflow: hidden; }
 .ws-task-head { display: flex; justify-content: space-between; align-items: baseline; gap: 2mm; width: 100%; font-size: 9pt; margin-bottom: 1mm; }
+.ws-dense .ws-task-head { font-size: 7.5pt; gap: 1mm; }
 .ws-no { font-weight: 700; }
 /* Überschrift zwischen Nummer und Zugangabe: darf umbrechen, aber die Zeile nicht sprengen — im Wort nur notfalls
    (`break-word`, nicht `anywhere`: „Grundreih / e“, a1-rk-ws-druck-titel-umbruch). */
 .ws-heading { font-weight: 600; flex: 1 1 auto; text-align: center; overflow-wrap: break-word; }
 .ws-turn { color: #444; white-space: nowrap; }
-.ws-board { width: 58mm; }
-.ws-grid--4 .ws-board { width: 66mm; }
-.ws-grid--2 .ws-board { width: 76mm; }
+.ws-board { width: min(var(--ws-board, 58mm), 100%); }
 
-/* Begleittext unter dem Diagramm; bei sechs Diagrammen je Seite bleibt nur Platz für zwei Zeilen. */
+/* Begleittext unter dem Diagramm; wie viele Zeilen Platz haben, sagt die Dichte. */
 .ws-text {
   width: 100%; margin: 1.5mm 0 0; font-size: 8.5pt; line-height: 1.35; color: #222;
-  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6;
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ws-text-lines, 2);
 }
-.ws-grid--6 .ws-text { -webkit-line-clamp: 2; }
-.ws-grid--4 .ws-text { -webkit-line-clamp: 4; font-size: 9pt; }
-.ws-grid--2 .ws-text { -webkit-line-clamp: 6; font-size: 10pt; }
+.ws-cols-1 .ws-text { font-size: 10pt; }
+.ws-dense .ws-text { font-size: 7.5pt; }
 
 /* Platz für die Lösung — Schreiblinien unter jeder Aufgabe. */
 .ws-lines { width: 100%; margin-top: 3mm; display: flex; flex-direction: column; gap: 4mm; }
@@ -90,8 +89,11 @@
   /* Am Handy nur Vorschau: ein Blatt passt nicht in die Breite, also skaliert der Inhalt mit —
      und die Seitenhöhe gilt dort nicht, sonst stünde unter zwei Aufgaben ein halber Meter Weiß. */
   .ws-sheet { width: 100%; padding: 4mm; min-height: 0; }
-  .ws-grid--6, .ws-grid--4, .ws-grid--2 { grid-template-rows: auto; }
-  .ws-board, .ws-grid--4 .ws-board, .ws-grid--2 .ws-board { width: 100%; max-width: 58mm; }
+  .ws-grid { grid-template-rows: auto; }
+  /* Drei/vier Spalten wären am Handy briefmarkengroß: höchstens zwei, ohne Spalten-Trennlinien. */
+  .ws-cols-3, .ws-cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ws-cols-3 .ws-task, .ws-cols-4 .ws-task { border-left: none !important; padding-left: 0 !important; }
+  .ws-board { width: 100%; max-width: 58mm; }
   /* Zugangabe unter die Überschrift: in der schmalen Vorschau nahm „White to move“ (nowrap) der Überschrift den
      Platz (a1-rk-ws-druck-titel-umbruch). */
   .ws-grid { align-items: start; }
@@ -115,9 +117,7 @@
     page-break-after: always;
   }
   .ws-sheet:last-child { break-after: auto; page-break-after: auto; }
-  .ws-board { width: 58mm; }
-  .ws-grid--4 .ws-board { width: 66mm; }
-  .ws-grid--2 .ws-board { width: 76mm; }
+  .ws-board { width: min(var(--ws-board, 58mm), 100%); }
 }
 
 @page { size: A4 portrait; margin: 12mm; }

@@ -3226,6 +3226,27 @@
     "printHint": "Diagramy na stránku: {{n}}, s místem pro řešení. V dialogu tisku zvolte jako cíl „Uložit jako PDF“.",
     "footer": "Řešení v RookHub",
     "nameLine": "Jméno: ______________________",
+    "description": {
+      "label": "Popis",
+      "placeholder": "Poznámka pro tebe, např. odkud list pochází",
+      "hint": "Jen pro tebe — netiskne se a není na sdílené stránce."
+    },
+    "origin": {
+      "chapter": "Z kurzu „{{course}}“ (#{{id}}), kapitola „{{chapter}}“ – {{date}}",
+      "course": "Z kurzu „{{course}}“ (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Informační linie",
+      "off": "netiskne se",
+      "enable": "Zapnout (tisknout)",
+      "disable": "Vypnout (netisknout)",
+      "showAll": "Zobrazit informační linie"
+    },
+    "boardTheme": {
+      "label": "Šachovnice",
+      "bw": "Černobílá (šrafování)",
+      "bwgray": "Černobílá (světle šedá)"
+    },
     "perPage": {
       "label": "Diagramy na stránku",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Poslat do pracovního listu",
       "course": "Celý kurz do pracovního listu",
       "chapter": "Kapitolu do pracovního listu",
+      "newNamed": "Nový: {{name}}",
       "marked": "Označené varianty do pracovního listu",
       "position": "Pozici do pracovního listu",
       "lastPuzzle": "Poslední úlohu do pracovního listu",

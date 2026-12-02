@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
+import { TextFieldModule } from '@angular/cdk/text-field';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
@@ -20,7 +21,9 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { FlashcardBoardComponent } from '../courses/flashcards/flashcard-board.component';
 import { QrCodeComponent } from '../../shared/qr-code/qr-code.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
-import { Worksheet, WorksheetItem, WorksheetService } from './worksheet.service';
+import {
+  WORKSHEET_BOARD_THEMES, WORKSHEET_PER_PAGE, Worksheet, WorksheetItem, WorksheetService, worksheetBoardTheme,
+} from './worksheet.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
 
@@ -29,7 +32,8 @@ import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
  *
  * <p>Hier steht zwischen „Stellung geschickt" und „PDF": alle Aufgaben in einer Liste, einzeln
  * wegwerfbar, per Ziehen umsortierbar, jede mit Überschrift und Begleittext. Dazu die Dichte des
- * Ausdrucks (6/4/2 Diagramme je Seite) und, bei der Zwischenablage, der Weg zum benannten Blatt.</p>
+ * Ausdrucks (1 bis 16 Diagramme je Seite), das Brett-Thema (Standard schwarzweiß) und, bei der
+ * Zwischenablage, der Weg zum benannten Blatt.</p>
  *
  * <p>Geschrieben wird kleinteilig und sofort (ein Feld verlässt den Fokus → PUT): ein Blatt ist
  * Bastelarbeit, und ein vergessener „Speichern"-Knopf kostet die halbe Stunde Tipparbeit.</p>
@@ -42,7 +46,7 @@ import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
   imports: [IconLabelDirective,
     CommonModule, FormsModule, RouterLink, DragDropModule, MatButtonModule, MatButtonToggleModule,
     MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
-    MatProgressSpinnerModule, MatSlideToggleModule, MatTooltipModule, TranslatePipe,
+    MatProgressSpinnerModule, MatSlideToggleModule, MatTooltipModule, TranslatePipe, TextFieldModule,
     FlashcardBoardComponent, QrCodeComponent, HelpHintComponent,
   ],
   templateUrl: './worksheet-detail.component.html',
@@ -66,10 +70,21 @@ export class WorksheetDetailComponent implements OnInit {
   renaming = false;
   renameDraft = '';
   newFen = '';
+  /** Entwurf der Beschreibung (Besitzer-Notiz); gespeichert beim Verlassen des Felds. */
+  descriptionDraft = '';
 
   /** Figurensatz der Vorschau = der des Ausdrucks, damit die Liste zeigt, was auf dem Papier steht. */
   readonly pieceSet = 'merida';
-  readonly perPageChoices = [6, 4, 2];
+  readonly perPageChoices = WORKSHEET_PER_PAGE;
+  readonly boardThemeChoices = WORKSHEET_BOARD_THEMES;
+
+  /** Tatsächlich verwendetes Brett-Thema (ohne gespeichertes = schwarzweiß). */
+  get boardTheme(): string { return worksheetBoardTheme(this.sheet?.boardTheme); }
+
+  /** Anzeigename: die beiden Druck-Varianten haben eigene Texte, der Rest sind die App-Themen. */
+  boardThemeLabelKey(key: string): string {
+    return key.startsWith('bw') ? `worksheets.boardTheme.${key}` : `puzzles.theme.board.${key}`;
+  }
 
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
@@ -106,7 +121,13 @@ export class WorksheetDetailComponent implements OnInit {
   private load(): void {
     this.loading = true;
     this.worksheets.get(this.id).subscribe({
-      next: sheet => { this.sheet = sheet; this.loading = false; this.error = false; this.cdr.markForCheck(); },
+      next: sheet => {
+        this.sheet = sheet;
+        this.descriptionDraft = sheet.description ?? '';
+        this.loading = false;
+        this.error = false;
+        this.cdr.markForCheck();
+      },
       error: () => { this.loading = false; this.error = true; this.cdr.markForCheck(); },
     });
   }
@@ -168,6 +189,36 @@ export class WorksheetDetailComponent implements OnInit {
     });
   }
 
+  /** Aufgabe aus-/einschalten: ausgeschaltet bleibt sie hier (ausgegraut), fehlt aber im Druck und am Link. */
+  toggleItem(item: WorksheetItem): void {
+    if (!this.sheet) return;
+    const isDisabled = !item.isDisabled;
+    const before = !!item.isDisabled;
+    item.isDisabled = isDisabled;   // optimistisch
+    this.worksheets.updateItem(this.sheet.id, item.id, { isDisabled }).subscribe({
+      error: () => { item.isDisabled = before; this.failed(); },
+    });
+  }
+
+  /** Hat das Blatt Info-Linien (aus dem Kurs)? Nur dann steht der Sammelschalter. */
+  get hasInfoLines(): boolean { return !!this.sheet?.items.some(i => i.isInfoLine); }
+
+  /** Sammelschalter „Info-Linien einblenden“: an, wenn ALLE Info-Linien eingeschaltet sind. */
+  get infoLinesOn(): boolean {
+    const info = this.sheet?.items.filter(i => i.isInfoLine) ?? [];
+    return info.length > 0 && info.every(i => !i.isDisabled);
+  }
+
+  setInfoLines(on: boolean): void {
+    if (!this.sheet) return;
+    const info = this.sheet.items.filter(i => i.isInfoLine);
+    const before = info.map(i => !!i.isDisabled);
+    info.forEach(i => (i.isDisabled = !on));   // optimistisch
+    this.worksheets.update(this.sheet.id, { infoLinesEnabled: on }).subscribe({
+      error: () => { info.forEach((i, k) => (i.isDisabled = before[k])); this.failed(); },
+    });
+  }
+
   removeItem(item: WorksheetItem): void {
     if (!this.sheet) return;
     const sheetId = this.sheet.id;
@@ -207,6 +258,31 @@ export class WorksheetDetailComponent implements OnInit {
     this.sheet.perPage = perPage;   // optimistisch
     this.worksheets.update(this.sheet.id, { perPage }).subscribe({
       error: () => { if (this.sheet) this.sheet.perPage = before; this.failed(); },
+    });
+  }
+
+  /** Beschreibung speichern, wenn sie sich geändert hat (leer = löschen). */
+  saveDescription(): void {
+    if (!this.sheet || this.sheet.isClipboard) return;
+    const next = this.descriptionDraft.trim();
+    const before = this.sheet.description ?? null;
+    if (next === (before ?? '')) return;
+    this.sheet.description = next || null;   // optimistisch
+    this.worksheets.update(this.sheet.id, { description: next }).subscribe({
+      error: () => {
+        if (this.sheet) this.sheet.description = before;
+        this.descriptionDraft = before ?? '';
+        this.failed();
+      },
+    });
+  }
+
+  setBoardTheme(boardTheme: string): void {
+    if (!this.sheet || this.boardTheme === boardTheme) return;
+    const before = this.sheet.boardTheme ?? null;
+    this.sheet.boardTheme = boardTheme;   // optimistisch
+    this.worksheets.update(this.sheet.id, { boardTheme }).subscribe({
+      error: () => { if (this.sheet) this.sheet.boardTheme = before; this.failed(); },
     });
   }
 

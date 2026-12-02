@@ -3226,6 +3226,27 @@
     "printHint": "{{n}} diagrame pe pagină, cu loc pentru soluție. În dialogul de tipărire alege „Salvează ca PDF” ca destinație.",
     "footer": "Soluții în RookHub",
     "nameLine": "Nume: ______________________",
+    "description": {
+      "label": "Descriere",
+      "placeholder": "Notă pentru tine, de ex. de unde provine fișa",
+      "hint": "Doar pentru tine — nu se tipărește și nu apare pe pagina partajată."
+    },
+    "origin": {
+      "chapter": "Din cursul „{{course}}” (#{{id}}), capitolul „{{chapter}}” – {{date}}",
+      "course": "Din cursul „{{course}}” (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Linie informativă",
+      "off": "nu se tipărește",
+      "enable": "Activează (tipărire)",
+      "disable": "Dezactivează (fără tipărire)",
+      "showAll": "Arată liniile informative"
+    },
+    "boardTheme": {
+      "label": "Tablă",
+      "bw": "Alb-negru (hașurat)",
+      "bwgray": "Alb-negru (gri deschis)"
+    },
     "perPage": {
       "label": "Diagrame pe pagină",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Trimite la fișa de lucru",
       "course": "Tot cursul la o fișă de lucru",
       "chapter": "Capitolul la o fișă de lucru",
+      "newNamed": "Nouă: {{name}}",
       "marked": "Variantele marcate la o fișă de lucru",
       "position": "Poziția la o fișă de lucru",
       "lastPuzzle": "Ultima problemă la o fișă de lucru",

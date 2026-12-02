@@ -21,7 +21,11 @@ public class WorksheetService
     public const int MaxItemsPerSheet = 240;
 
     /// <summary>Erlaubte Dichten (Diagramme je A4-Seite).</summary>
-    public static readonly int[] AllowedPerPage = { 2, 4, 6 };
+    public static readonly int[] AllowedPerPage = { 1, 2, 4, 6, 8, 9, 12, 16 };
+
+    /// <summary>Wählbare Brett-Themen (Frontend `WORKSHEET_BOARD_THEMES`): zwei Schwarzweiß-Druckvarianten
+    /// und die flachen App-Themen.</summary>
+    public static readonly string[] AllowedBoardThemes = { "bw", "bwgray", "brown", "blue", "green", "gray", "wood" };
 
     private readonly AppDbContext _db;
 
@@ -61,7 +65,8 @@ public class WorksheetService
             .ThenByDescending(w => w.UpdatedAt)
             .Select(w => new
             {
-                w.Id, w.Name, w.IsClipboard, w.PerPage, w.Themes, w.ShareToken, w.CreatedAt, w.UpdatedAt,
+                w.Id, w.Name, w.IsClipboard, w.PerPage, w.BoardTheme, w.Description, w.Themes, w.ShareToken,
+                w.CreatedAt, w.UpdatedAt,
                 ItemCount = w.Items.Count,
             })
             .ToListAsync();
@@ -72,6 +77,8 @@ public class WorksheetService
             Name = w.Name,
             IsClipboard = w.IsClipboard,
             PerPage = w.PerPage,
+            BoardTheme = w.BoardTheme,
+            Description = w.Description,
             ItemCount = w.ItemCount,
             Themes = ParseThemes(w.Themes),
             ShareToken = w.ShareToken,
@@ -85,7 +92,7 @@ public class WorksheetService
             var clip = await GetOrCreateClipboardAsync(userId);
             rows.Insert(0, new WorksheetSummaryDto
             {
-                Id = clip.Id, Name = clip.Name, IsClipboard = true, PerPage = clip.PerPage,
+                Id = clip.Id, Name = clip.Name, IsClipboard = true, PerPage = clip.PerPage, BoardTheme = clip.BoardTheme,
                 ItemCount = 0, CreatedAt = clip.CreatedAt, UpdatedAt = clip.UpdatedAt,
             });
         }
@@ -106,14 +113,19 @@ public class WorksheetService
         return await GetAsync(userId, clip.Id) ?? ToDto(clip);
     }
 
-    /// <summary>Leeres benanntes Blatt anlegen.</summary>
-    public async Task<WorksheetDto> CreateAsync(int userId, string name, int? perPage)
+    /// <summary>Leeres benanntes Blatt anlegen — gleich GETEILT (Nutzerwunsch 02.12.2026: Teilen ist
+    /// Standard, damit der QR-Code schon auf dem ersten Ausdruck steht; abschalten geht weiter).</summary>
+    public async Task<WorksheetDto> CreateAsync(int userId, string name, int? perPage, string? description = null)
     {
+        var now = DateTime.UtcNow;
         var sheet = new Worksheet
         {
             UserId = userId,
             Name = CleanName(name),
             PerPage = NormalizePerPage(perPage),
+            ShareToken = await NewUniqueTokenAsync(),
+            SharedAt = now,
+            Description = CleanDescription(description),
         };
         _db.Worksheets.Add(sheet);
         await _db.SaveChangesAsync();
@@ -134,6 +146,9 @@ public class WorksheetService
             UserId = userId,
             Name = CleanName(name),
             PerPage = NormalizePerPage(perPage ?? clip.PerPage),
+            BoardTheme = clip.BoardTheme,   // das in der Ablage gewählte Brett wandert mit
+            ShareToken = await NewUniqueTokenAsync(),   // benannte Blätter sind standardmäßig geteilt
+            SharedAt = DateTime.UtcNow,
         };
         _db.Worksheets.Add(sheet);
         await _db.SaveChangesAsync();
@@ -159,6 +174,10 @@ public class WorksheetService
         if (dto.Name != null && !sheet.IsClipboard) sheet.Name = CleanName(dto.Name);
         if (dto.PerPage.HasValue) sheet.PerPage = NormalizePerPage(dto.PerPage);
         if (dto.Themes != null) sheet.Themes = string.Join(',', NormalizeThemes(dto.Themes));
+        if (dto.BoardTheme != null && AllowedBoardThemes.Contains(dto.BoardTheme)) sheet.BoardTheme = dto.BoardTheme;
+        if (dto.Description != null) sheet.Description = CleanDescription(dto.Description);
+        if (dto.InfoLinesEnabled.HasValue)
+            foreach (var info in sheet.Items.Where(i => i.IsInfoLine)) info.IsDisabled = !dto.InfoLinesEnabled.Value;
         sheet.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return ToDto(sheet);
@@ -244,6 +263,8 @@ public class WorksheetService
                 Source = dto.Source,
                 SourceId = dto.SourceId,
                 BookId = dto.BookId,
+                IsInfoLine = dto.IsInfoLine,
+                IsDisabled = dto.IsInfoLine,   // Info-Linien standardmäßig aus (Wunsch 02.12.2026)
             });
             result.Added++;
             count++;
@@ -264,6 +285,7 @@ public class WorksheetService
         if (dto.Heading != null) item.Heading = Clean(dto.Heading, 200);
         if (dto.Text != null) item.Text = Clean(dto.Text, 2000);
         if (dto.Orientation != null) item.Orientation = NormalizeOrientation(dto.Orientation);
+        if (dto.IsDisabled.HasValue) item.IsDisabled = dto.IsDisabled.Value;
         item.Worksheet.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
         return ToDto(item);
@@ -352,7 +374,9 @@ public class WorksheetService
         return new SharedWorksheetDto
         {
             Name = sheet.Name,
-            Items = sheet.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => new SharedWorksheetItemDto
+            BoardTheme = sheet.BoardTheme,
+            // Ausgeschaltete Aufgaben (u. a. Info-Linien) stehen nur in der Bearbeitung, nicht hinter dem Link.
+            Items = sheet.Items.Where(i => !i.IsDisabled).OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => new SharedWorksheetItemDto
             {
                 Fen = i.Fen,
                 Orientation = i.Orientation,
@@ -384,6 +408,14 @@ public class WorksheetService
 
     private static string NormalizeOrientation(string? orientation)
         => string.Equals(orientation?.Trim(), "black", StringComparison.OrdinalIgnoreCase) ? "black" : "white";
+
+    /// <summary>Leer/Leerraum = keine Beschreibung; sonst getrimmt und auf 2000 Zeichen gekürzt.</summary>
+    private static string? CleanDescription(string? text)
+    {
+        var cleaned = (text ?? string.Empty).Trim();
+        if (cleaned.Length == 0) return null;
+        return cleaned.Length > 2000 ? cleaned[..2000] : cleaned;
+    }
 
     private static string CleanName(string name)
     {
@@ -477,6 +509,8 @@ public class WorksheetService
         Name = sheet.Name,
         IsClipboard = sheet.IsClipboard,
         PerPage = sheet.PerPage,
+        BoardTheme = sheet.BoardTheme,
+        Description = sheet.Description,
         ItemCount = sheet.Items.Count,
         Themes = ParseThemes(sheet.Themes),
         ShareToken = sheet.ShareToken,
@@ -498,5 +532,7 @@ public class WorksheetService
         Source = item.Source.ToString(),
         SourceId = item.SourceId,
         BookId = item.BookId,
+        IsInfoLine = item.IsInfoLine,
+        IsDisabled = item.IsDisabled,
     };
 }

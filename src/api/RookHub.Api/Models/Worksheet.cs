@@ -25,8 +25,22 @@ public class Worksheet
     /// <summary>Die eine Zwischenablage des Nutzers (Sammelkorb) — nicht löschbar, nur leerbar.</summary>
     public bool IsClipboard { get; set; }
 
-    /// <summary>Diagramme je A4-Seite: 6 (knapp, wie das alte Blatt), 4 oder 2 (Platz für Begleittexte).</summary>
+    /// <summary>Diagramme je A4-Seite: 1, 2, 4, 6 (Standard), 8, 9, 12 oder 16 — weniger = mehr Platz für Text und Lösung.</summary>
     public int PerPage { get; set; } = 6;
+
+    /// <summary>
+    /// Brett-Thema für Ausdruck und geteiltes Blatt (<c>bw</c>, <c>bwgray</c>, <c>brown</c> …);
+    /// <c>null</c> = Standard (Schwarzweiß-Schraffur, entscheidet das Frontend).
+    /// </summary>
+    [MaxLength(16)]
+    public string? BoardTheme { get; set; }
+
+    /// <summary>
+    /// Notiz NUR für den Besitzer (z. B. „Aus Kurs „…“ (#452), Kapitel „…““) — steht weder auf dem
+    /// Ausdruck noch auf der geteilten Seite.
+    /// </summary>
+    [MaxLength(2000)]
+    public string? Description { get; set; }
 
     /// <summary>
     /// Themen des Blatts als CSV (<c>backRankMate,fork,Turmendspiel</c>) — wonach man ein altes
@@ -118,6 +132,18 @@ public class WorksheetItem
 
     /// <summary>Kurs/Buch der Herkunft (nur bei <see cref="WorksheetItemSource.Book"/>) — für den Rücksprung.</summary>
     public int? BookId { get; set; }
+
+    /// <summary>
+    /// Stammt aus einer INFO-Linie des Kurses (<c>BookPuzzle.IsInfoOnly</c>: Erklärdiagramm, keine Frage).
+    /// Wandert beim Senden mit (Kursreihenfolge bleibt vollständig), startet aber <see cref="IsDisabled"/>.
+    /// </summary>
+    public bool IsInfoLine { get; set; }
+
+    /// <summary>
+    /// Ausgeschaltet: bleibt in der Bearbeitung sichtbar (ausgegraut), fehlt aber im Druck und auf der
+    /// geteilten Seite. Info-Linien starten so; einzeln oder alle zusammen einschaltbar.
+    /// </summary>
+    public bool IsDisabled { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

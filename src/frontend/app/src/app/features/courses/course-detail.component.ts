@@ -64,6 +64,8 @@ import { ChapterRowComponent } from './chapter-row.component';
 })
 export class CourseDetailComponent implements OnInit, OnDestroy {
   bookId!: number;
+  /** Heute — Datum in der Herkunftsnotiz eines neu angelegten Aufgabenblatts. */
+  readonly today = new Date();
   detail: CourseDetail | null = null;
   loading = true;
   loadError = false;

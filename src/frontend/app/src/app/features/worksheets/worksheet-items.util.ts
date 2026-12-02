@@ -12,10 +12,15 @@ export function isQuizLine(p: BookPuzzleDto): boolean {
 }
 
 /**
- * Kurs-Linien → Aufgaben. Die Stellung ist die, in der die Linie GEFRAGT wird (Vorspielzüge
+ * Kurs-Linien → Aufgaben, in Kursreihenfolge. INFO-Linien (Erklärdiagramme) wandern mit, gekennzeichnet
+ * als `isInfoLine` und ohne Lösung — das Backend legt sie ausgeschaltet an (nicht im Druck, nicht auf
+ * der geteilten Seite), in der Bearbeitung lassen sie sich einschalten (Wunsch 02.12.2026; vorher
+ * fehlten sie ganz: Kapitel mit 26 Linien → 24 Aufgaben). Zuglose Nicht-Info-Linien bleiben draußen.
+ *
+ * <p>Die Stellung ist die, in der die Linie GEFRAGT wird (Vorspielzüge
  * eingespielt) — dieselbe Rechnung wie bei den Karteikarten, damit Blatt und Karte nie
  * auseinanderlaufen. Überschrift und Begleittext bleiben leer: der Linientitel („Matt in 3")
- * verriete die Aufgabe, die Worte schreibt der Ersteller selbst dazu.
+ * verriete die Aufgabe, die Worte schreibt der Ersteller selbst dazu.</p>
  *
  * <p>Die LÖSUNG (die Züge ab der Aufgabenstellung) wandert mit — nicht fürs Papier, sondern für
  * den geteilten Link: dort wird das Blatt durchgespielt, und ohne Lösung bliebe es ein Bilderbogen.
@@ -24,17 +29,19 @@ export function isQuizLine(p: BookPuzzleDto): boolean {
 export function itemsFromLines(bookId: number, puzzles: BookPuzzleDto[]): NewWorksheetItem[] {
   const items: NewWorksheetItem[] = [];
   for (const p of puzzles) {
-    if (!isQuizLine(p)) continue;
+    const info = !!p.isInfoOnly;
+    if (!info && !isQuizLine(p)) continue;
     const card = buildFlashcard(p);
     if (!card?.frontFen) continue;   // nicht aufbaubar (kaputte Zugliste) → überspringen
     items.push({
       fen: card.frontFen,
       orientation: card.orientation,
-      solutionMoves: solutionFrom(p.moves, typeof p.startPly === 'number' ? p.startPly : 0),
+      solutionMoves: info ? '' : solutionFrom(p.moves, typeof p.startPly === 'number' ? p.startPly : 0),
       sourceThemes: p.tags ?? '',
       source: 'Book',
       sourceId: p.id,
       bookId,
+      ...(info ? { isInfoLine: true } : {}),
     });
   }
   return items;

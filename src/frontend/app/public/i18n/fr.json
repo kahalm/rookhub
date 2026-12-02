@@ -3226,6 +3226,27 @@
     "printHint": "{{n}} diagrammes par page, avec de la place pour la solution. Dans la boîte de dialogue d'impression, choisissez « Enregistrer en PDF » comme destination.",
     "footer": "Solutions dans RookHub",
     "nameLine": "Nom : ______________________",
+    "description": {
+      "label": "Description",
+      "placeholder": "Note pour toi, p. ex. d’où vient la fiche",
+      "hint": "Pour toi seul — ni imprimée ni visible sur la page partagée."
+    },
+    "origin": {
+      "chapter": "Du cours « {{course}} » (#{{id}}), chapitre « {{chapter}} » – {{date}}",
+      "course": "Du cours « {{course}} » (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Ligne d’info",
+      "off": "non imprimée",
+      "enable": "Activer (imprimer)",
+      "disable": "Désactiver (ne pas imprimer)",
+      "showAll": "Afficher les lignes d’info"
+    },
+    "boardTheme": {
+      "label": "Échiquier",
+      "bw": "Noir et blanc (hachures)",
+      "bwgray": "Noir et blanc (gris clair)"
+    },
     "perPage": {
       "label": "Diagrammes par page",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Envoyer vers la fiche",
       "course": "Tout le cours vers une fiche",
       "chapter": "Chapitre vers une fiche",
+      "newNamed": "Nouvelle : {{name}}",
       "marked": "Lignes marquées vers une fiche",
       "position": "Position vers une fiche",
       "lastPuzzle": "Dernier puzzle vers une fiche",

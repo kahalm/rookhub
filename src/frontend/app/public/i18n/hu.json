@@ -3927,6 +3927,27 @@
     "printHint": "Oldalanként {{n}} diagram, hellyel a megoldásnak. A nyomtatási párbeszédben válaszd célként a „Mentés PDF-ként“ lehetőséget.",
     "footer": "Megoldások a RookHubban",
     "nameLine": "Név: ______________________",
+    "description": {
+      "label": "Leírás",
+      "placeholder": "Jegyzet magadnak, pl. honnan származik a lap",
+      "hint": "Csak neked — nem nyomtatódik és nem látszik a megosztott oldalon."
+    },
+    "origin": {
+      "chapter": "A(z) „{{course}}” kurzusból (#{{id}}), „{{chapter}}” fejezet – {{date}}",
+      "course": "A(z) „{{course}}” kurzusból (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Infóvonal",
+      "off": "nem nyomtatódik",
+      "enable": "Bekapcsolás (nyomtatás)",
+      "disable": "Kikapcsolás (nincs nyomtatás)",
+      "showAll": "Infóvonalak megjelenítése"
+    },
+    "boardTheme": {
+      "label": "Tábla",
+      "bw": "Fekete-fehér (vonalkázott)",
+      "bwgray": "Fekete-fehér (világosszürke)"
+    },
     "perPage": {
       "label": "Diagram oldalanként",
       "option": "{{n}}",
@@ -4010,6 +4031,7 @@
       "menu": "Küldés feladatlapra",
       "course": "Az egész tanfolyam feladatlapra",
       "chapter": "Fejezet feladatlapra",
+      "newNamed": "Új: {{name}}",
       "marked": "Megjelölt változatok feladatlapra",
       "position": "Állás feladatlapra",
       "lastPuzzle": "Az utolsó feladvány feladatlapra",

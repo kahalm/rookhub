@@ -3226,6 +3226,27 @@
     "printHint": "1ページに {{n}} 図、解答を書くスペース付き。印刷ダイアログで送信先に「PDF として保存」を選んでください。",
     "footer": "解答は RookHub で",
     "nameLine": "名前: ______________________",
+    "description": {
+      "label": "説明",
+      "placeholder": "自分用のメモ（例：このシートの出どころ）",
+      "hint": "自分だけに表示 — 印刷されず、共有ページにも出ません。"
+    },
+    "origin": {
+      "chapter": "コース「{{course}}」(#{{id}})、章「{{chapter}}」より – {{date}}",
+      "course": "コース「{{course}}」(#{{id}}) より – {{date}}"
+    },
+    "infoLine": {
+      "badge": "情報ライン",
+      "off": "印刷しない",
+      "enable": "オン（印刷）",
+      "disable": "オフ（印刷しない）",
+      "showAll": "情報ラインを表示"
+    },
+    "boardTheme": {
+      "label": "盤面",
+      "bw": "白黒（斜線）",
+      "bwgray": "白黒（薄いグレー）"
+    },
     "perPage": {
       "label": "1ページあたりの図の数",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "ワークシートに送る",
       "course": "コース全体をワークシートへ",
       "chapter": "章をワークシートへ",
+      "newNamed": "新規: {{name}}",
       "marked": "マークしたラインをワークシートへ",
       "position": "局面をワークシートへ",
       "lastPuzzle": "前のパズルをワークシートへ",

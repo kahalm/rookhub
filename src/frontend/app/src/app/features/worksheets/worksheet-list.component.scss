@@ -52,6 +52,10 @@
 }
 .wl-chip:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 .wl-chip--on { background: color-mix(in srgb, currentColor 16%, transparent); font-weight: 600; }
+.wl-description {
+  display: block; font-size: 0.8rem; font-style: italic; overflow-wrap: anywhere;
+  color: color-mix(in srgb, currentColor 65%, transparent);
+}
 .wl-themes { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 2px; }
 .wl-theme { font-size: 0.78rem; color: color-mix(in srgb, currentColor 60%, transparent); }
 

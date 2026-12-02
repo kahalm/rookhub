@@ -3226,6 +3226,27 @@
     "printHint": "{{n}} sơ đồ mỗi trang, có chỗ để ghi lời giải. Trong hộp thoại in, chọn “Lưu thành PDF” làm đích.",
     "footer": "Lời giải trong RookHub",
     "nameLine": "Tên: ______________________",
+    "description": {
+      "label": "Mô tả",
+      "placeholder": "Ghi chú cho bạn, vd. phiếu này lấy từ đâu",
+      "hint": "Chỉ dành cho bạn — không in và không có trên trang chia sẻ."
+    },
+    "origin": {
+      "chapter": "Từ khóa học “{{course}}” (#{{id}}), chương “{{chapter}}” – {{date}}",
+      "course": "Từ khóa học “{{course}}” (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Dòng thông tin",
+      "off": "không in",
+      "enable": "Bật (in)",
+      "disable": "Tắt (không in)",
+      "showAll": "Hiện các dòng thông tin"
+    },
+    "boardTheme": {
+      "label": "Bàn cờ",
+      "bw": "Đen trắng (gạch chéo)",
+      "bwgray": "Đen trắng (xám nhạt)"
+    },
     "perPage": {
       "label": "Số sơ đồ mỗi trang",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Gửi vào phiếu bài tập",
       "course": "Cả khóa học vào phiếu bài tập",
       "chapter": "Chương vào phiếu bài tập",
+      "newNamed": "Mới: {{name}}",
       "marked": "Biến đã đánh dấu vào phiếu bài tập",
       "position": "Thế cờ vào phiếu bài tập",
       "lastPuzzle": "Bài tập vừa rồi vào phiếu bài tập",

@@ -53,13 +53,27 @@ describe('worksheet-items.util', () => {
       expect(item.text).toBeUndefined();
     });
 
-    it('überspringt Info-Linien und kaputte Zuglisten statt falscher Diagramme', () => {
+    it('überspringt kaputte Zuglisten und zuglose Aufgaben statt falscher Diagramme', () => {
       const items = itemsFromLines(42, [
-        line({ id: 1, isInfoOnly: true }),
         line({ id: 2, moves: 'e2e4 h8h1' }),   // zweiter Zug ist illegal
+        line({ id: 4, moves: '' }),            // keine Info-Linie, fragt aber nichts
         line({ id: 3 }),
       ]);
       expect(items.map(i => i.sourceId)).toEqual([3]);
+    });
+
+    it('nimmt Info-Linien in Kursreihenfolge mit — gekennzeichnet und ohne Lösung (Blatt schaltet sie aus)', () => {
+      const items = itemsFromLines(42, [
+        line({ id: 1, isInfoOnly: true, moves: '' }),
+        line({ id: 3 }),
+        line({ id: 5, isInfoOnly: true }),
+      ]);
+      expect(items.map(i => i.sourceId)).toEqual([1, 3, 5]);
+      expect(items.map(i => !!i.isInfoLine)).toEqual([true, false, true]);
+      expect(items[0].fen).toBe(new Chess().fen());   // zuglose Info-Linie: die Stellung selbst
+      expect(items[0].solutionMoves).toBe('');
+      expect(items[2].solutionMoves).toBe('');
+      expect(items[1].solutionMoves).toBe('e7e5 g1f3');
     });
   });
 

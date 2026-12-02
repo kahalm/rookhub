@@ -3226,6 +3226,27 @@
     "printHint": "{{n}} diagrammi per pagina, con spazio per la soluzione. Nella finestra di stampa scegli “Salva come PDF” come destinazione.",
     "footer": "Soluzioni su RookHub",
     "nameLine": "Nome: ______________________",
+    "description": {
+      "label": "Descrizione",
+      "placeholder": "Nota per te, ad es. da dove viene la scheda",
+      "hint": "Solo per te: non viene stampata né mostrata nella pagina condivisa."
+    },
+    "origin": {
+      "chapter": "Dal corso «{{course}}» (#{{id}}), capitolo «{{chapter}}» – {{date}}",
+      "course": "Dal corso «{{course}}» (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Linea informativa",
+      "off": "non stampata",
+      "enable": "Attiva (stampa)",
+      "disable": "Disattiva (non stampare)",
+      "showAll": "Mostra linee informative"
+    },
+    "boardTheme": {
+      "label": "Scacchiera",
+      "bw": "Bianco e nero (tratteggio)",
+      "bwgray": "Bianco e nero (grigio chiaro)"
+    },
     "perPage": {
       "label": "Diagrammi per pagina",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Invia alla scheda",
       "course": "Intero corso in una scheda",
       "chapter": "Capitolo in una scheda",
+      "newNamed": "Nuova: {{name}}",
       "marked": "Linee contrassegnate in una scheda",
       "position": "Posizione in una scheda",
       "lastPuzzle": "Ultimo puzzle in una scheda",

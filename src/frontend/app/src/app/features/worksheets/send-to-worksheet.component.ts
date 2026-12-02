@@ -4,14 +4,17 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { WorksheetService, WorksheetSummary } from './worksheet.service';
+import { SnackbarService } from '../../core/snackbar.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 
 /**
  * Menü-Eintrag „An Aufgabenblatt senden" mit Ziel-Untermenü: ZWISCHENABLAGE zuerst (der
  * Standardweg — dort sammelt man, sortiert und wirft weg, bevor gedruckt wird), darunter die
- * benannten Blätter für alle, die schon wissen, wohin es soll.
+ * benannten Blätter für alle, die schon wissen, wohin es soll. Gibt der Host {@link newName} mit
+ * (Kapitel- bzw. Kursname), steht direkt unter der Zwischenablage „Neu: <Name>“: legt ein Blatt mit
+ * diesem Namen an und meldet dessen ID über `pick` — der Host sendet wie an ein vorhandenes Blatt.
  *
  * <p>Gehört IN ein `<mat-menu>` (Kurs, Kapitel, Puzzle-⋮). Der Host selbst darf dabei keine Box
  * aufspannen — `display: contents` lässt die Menüzeile direkt im Menü hängen, sonst bricht die
@@ -49,6 +52,12 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
         <mat-icon>content_paste</mat-icon>
         <span>{{ 'worksheets.clipboard' | translate }}</span>
       </button>
+      @if (newLabel) {
+        <button mat-menu-item class="stw-new" [disabled]="creating" (click)="createAndPick()">
+          <mat-icon>note_add</mat-icon>
+          <span>{{ 'worksheets.send.newNamed' | translate: { name: newLabel } }}</span>
+        </button>
+      }
       @if (named.length > 0) {
         <mat-divider />
         @for (w of named; track w.id) {
@@ -72,6 +81,10 @@ export class SendToWorksheetComponent {
   @Input() disabled = false;
   /** `true` = eigenständiger Icon-Knopf für Werkzeugleisten; sonst Zeile in einem `<mat-menu>`. */
   @Input() asButton = false;
+  /** Name für ein NEUES Blatt („Neu: <Name>“ unter der Zwischenablage); leer/fehlend = kein Eintrag. */
+  @Input() newName: string | null | undefined = null;
+  /** Beschreibung (Besitzer-Notiz) des neuen Blatts, z. B. „Aus Kurs …, Kapitel …“. */
+  @Input() newDescription: string | null | undefined = null;
 
   /** Gewähltes Ziel: `null` = Zwischenablage, sonst die Blatt-ID. */
   @Output() pick = new EventEmitter<number | null>();
@@ -79,6 +92,27 @@ export class SendToWorksheetComponent {
   named: WorksheetSummary[] = [];
   private worksheets = inject(WorksheetService);
   private cdr = inject(ChangeDetectorRef);
+  private snackbar = inject(SnackbarService);
+  private translate = inject(TranslateService);
+  /** Läuft das Anlegen gerade? Verhindert Doppelklick → zwei gleichnamige Blätter. */
+  creating = false;
+
+  get newLabel(): string { return (this.newName ?? '').trim(); }
+
+  /** Blatt mit {@link newName} anlegen und dann wie ein gewähltes Blatt melden. */
+  createAndPick(): void {
+    const name = this.newLabel;
+    if (!name || this.creating) return;
+    this.creating = true;
+    this.worksheets.create(name, undefined, (this.newDescription ?? '').trim() || undefined).subscribe({
+      next: sheet => { this.creating = false; this.pick.emit(sheet.id); this.cdr.markForCheck(); },
+      error: () => {
+        this.creating = false;
+        this.snackbar.warn(this.translate.instant('worksheets.send.error'));
+        this.cdr.markForCheck();
+      },
+    });
+  }
 
   loadTargets(): void {
     this.worksheets.targetList().subscribe({

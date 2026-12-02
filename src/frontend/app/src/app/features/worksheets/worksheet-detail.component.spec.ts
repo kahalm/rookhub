@@ -162,6 +162,73 @@ describe('WorksheetDetailComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/worksheets', 9]);
   });
 
+  it('Beschreibung: aus dem Blatt vorbelegt, beim Verlassen nur bei Änderung gespeichert, leer löscht', () => {
+    const c = make(sheet({ description: 'Aus Kurs „X“ (#452), Kapitel „Y“' }));
+    expect(c.descriptionDraft).toBe('Aus Kurs „X“ (#452), Kapitel „Y“');
+
+    c.saveDescription();                                // unverändert
+    expect(worksheets.update).not.toHaveBeenCalled();
+
+    c.descriptionDraft = '  Für U12  ';
+    c.saveDescription();
+    expect(worksheets.update).toHaveBeenCalledWith(4, { description: 'Für U12' });
+    expect(c.sheet!.description).toBe('Für U12');
+
+    c.descriptionDraft = '';
+    c.saveDescription();
+    expect(worksheets.update).toHaveBeenCalledWith(4, { description: '' });
+    expect(c.sheet!.description).toBeNull();
+  });
+
+  it('Info-Linien: einzeln und alle zusammen schaltbar; Fehlschlag nimmt es zurück', () => {
+    const info = (id: number) => ({ ...item(id), isInfoLine: true, isDisabled: true });
+    const c = make(sheet({ items: [info(1), item(2), info(3)] }));
+    expect(c.hasInfoLines).toBeTrue();
+    expect(c.infoLinesOn).toBeFalse();
+
+    c.toggleItem(c.sheet!.items[0]);
+    expect(worksheets.updateItem).toHaveBeenCalledWith(4, 1, { isDisabled: false });
+    expect(c.sheet!.items[0].isDisabled).toBeFalse();
+    expect(c.infoLinesOn).toBeFalse();                  // Nr. 3 ist noch aus
+
+    c.setInfoLines(true);
+    expect(worksheets.update).toHaveBeenCalledWith(4, { infoLinesEnabled: true });
+    expect(c.sheet!.items.map(i => !!i.isDisabled)).toEqual([false, false, false]);
+    expect(c.infoLinesOn).toBeTrue();
+
+    worksheets.update.and.returnValue(throwError(() => ({ status: 500 })));
+    c.setInfoLines(false);
+    expect(c.sheet!.items.map(i => !!i.isDisabled)).toEqual([false, false, false]);
+
+    worksheets.updateItem.and.returnValue(throwError(() => ({ status: 500 })));
+    c.toggleItem(c.sheet!.items[1]);
+    expect(c.sheet!.items[1].isDisabled).toBeFalse();
+  });
+
+  it('ohne Info-Linien kein Sammelschalter', () => {
+    expect(make().hasInfoLines).toBeFalse();
+  });
+
+  it('Brett-Thema: ohne gespeichertes schwarzweiß, Wahl wird gespeichert, Fehlschlag nimmt sie zurück', () => {
+    const c = make();
+    expect(c.boardTheme).toBe('bw');
+    expect(c.boardThemeLabelKey('bw')).toBe('worksheets.boardTheme.bw');
+    expect(c.boardThemeLabelKey('green')).toBe('puzzles.theme.board.green');
+    expect(c.perPageChoices).toContain(16);
+
+    c.setBoardTheme('green');
+    expect(worksheets.update).toHaveBeenCalledWith(4, { boardTheme: 'green' });
+    expect(c.boardTheme).toBe('green');
+
+    worksheets.update.calls.reset();
+    c.setBoardTheme('green');                           // unverändert: kein Aufruf
+    expect(worksheets.update).not.toHaveBeenCalled();
+
+    worksheets.update.and.returnValue(throwError(() => ({ status: 500 })));
+    c.setBoardTheme('bwgray');
+    expect(c.boardTheme).toBe('green');
+  });
+
   it('schlägt die Themen der Aufgaben vor, häufigste zuerst', () => {
     const c = make(sheet({
       items: [item(1, 'fork backRankMate'), item(2, 'fork'), item(3, 'pin')],

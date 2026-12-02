@@ -3495,6 +3495,27 @@
     "printHint": "{{n}} diagrams per page, with room for the solution. In the print dialog choose “Save as PDF” as the destination.",
     "footer": "Solutions in RookHub",
     "nameLine": "Name: ______________________",
+    "description": {
+      "label": "Description",
+      "placeholder": "Note for yourself, e.g. where this sheet came from",
+      "hint": "Only for you — not printed and not on the shared page."
+    },
+    "origin": {
+      "chapter": "From course “{{course}}” (#{{id}}), chapter “{{chapter}}” – {{date}}",
+      "course": "From course “{{course}}” (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Info line",
+      "off": "not printed",
+      "enable": "Turn on (print)",
+      "disable": "Turn off (don’t print)",
+      "showAll": "Show info lines"
+    },
+    "boardTheme": {
+      "label": "Board",
+      "bw": "Black & white (hatched)",
+      "bwgray": "Black & white (light grey)"
+    },
     "perPage": {
       "label": "Diagrams per page",
       "option": "{{n}}",
@@ -3578,6 +3599,7 @@
       "menu": "Send to worksheet",
       "course": "Whole course to a worksheet",
       "chapter": "Chapter to a worksheet",
+      "newNamed": "New: {{name}}",
       "marked": "Marked lines to a worksheet",
       "position": "Position to a worksheet",
       "lastPuzzle": "Last puzzle to a worksheet",

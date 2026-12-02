@@ -3495,6 +3495,27 @@
     "printHint": "{{n}} dijagrama po stranici, s mjestom za rješenje. U dijalogu za ispis odaberi „Spremi kao PDF“ kao odredište.",
     "footer": "Rješenja u RookHubu",
     "nameLine": "Ime: ______________________",
+    "description": {
+      "label": "Opis",
+      "placeholder": "Bilješka za tebe, npr. odakle je list",
+      "hint": "Samo za tebe — ne ispisuje se i nije na dijeljenoj stranici."
+    },
+    "origin": {
+      "chapter": "Iz tečaja „{{course}}” (#{{id}}), poglavlje „{{chapter}}” – {{date}}",
+      "course": "Iz tečaja „{{course}}” (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Informativna linija",
+      "off": "ne ispisuje se",
+      "enable": "Uključi (ispis)",
+      "disable": "Isključi (bez ispisa)",
+      "showAll": "Prikaži informativne linije"
+    },
+    "boardTheme": {
+      "label": "Ploča",
+      "bw": "Crno-bijelo (šrafirano)",
+      "bwgray": "Crno-bijelo (svijetlosivo)"
+    },
     "perPage": {
       "label": "Dijagrama po stranici",
       "option": "{{n}}",
@@ -3578,6 +3599,7 @@
       "menu": "Pošalji na radni list",
       "course": "Cijeli tečaj na radni list",
       "chapter": "Poglavlje na radni list",
+      "newNamed": "Novi: {{name}}",
       "marked": "Označene linije na radni list",
       "position": "Poziciju na radni list",
       "lastPuzzle": "Zadnji zadatak na radni list",

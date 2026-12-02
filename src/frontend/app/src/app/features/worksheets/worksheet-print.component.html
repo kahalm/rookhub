@@ -39,8 +39,9 @@
           <span class="ws-scope">{{ 'worksheets.nameLine' | translate }}</span>
         </header>
 
-        <div class="ws-grid" [class.ws-grid--6]="perPage === 6" [class.ws-grid--4]="perPage === 4"
-             [class.ws-grid--2]="perPage === 2">
+        <div class="ws-grid" [class]="'ws-cols-' + layout.cols" [class.ws-dense]="layout.dense"
+             [style.--ws-cols]="layout.cols" [style.--ws-rows]="layout.rows"
+             [style.--ws-board]="layout.boardMm + 'mm'" [style.--ws-text-lines]="layout.textLines">
           @for (t of sheet; track t.no) {
             <div class="ws-task">
               <div class="ws-task-head">
@@ -51,7 +52,7 @@
                 </span>
               </div>
               <app-flashcard-board class="ws-board" [fen]="t.fen" [orientation]="t.orientation"
-                                   [pieceSet]="pieceSet" [coordinates]="true" />
+                                   [pieceSet]="pieceSet" [boardTheme]="boardTheme" [coordinates]="true" />
               @if (t.text) { <p class="ws-text">{{ t.text }}</p> }
               <!-- Platz für die Lösung: Schreiblinien, bewusst ohne Vorgabe. -->
               <div class="ws-lines">

@@ -1,5 +1,15 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
 import { DrawShape } from 'chessground/draw';
+import { BOARD_THEMES } from '../../puzzles/board-theme.util';
+
+/**
+ * Druck-Schwarzweiß-Varianten (Aufgabenblatt). `bw`: weiße helle Felder, dunkle Felder als feine
+ * Schraffur wie im klassischen Diagrammbuch — kein Grauraster, das der Laserdrucker zu Brei
+ * dithert. `bwgray`: dunkle Felder in sehr hellem Grau. Beide mit klarem Brettrand.
+ */
+export const MONO_BOARD_THEMES = ['bw', 'bwgray'] as const;
+
+let hatchSeq = 0;
 
 /**
  * DRUCKFESTES Schachbrett als Inline-SVG: Felder als Rechtecke, Figuren als `<image>`-Verweise auf
@@ -14,11 +24,24 @@ import { DrawShape } from 'chessground/draw';
   standalone: true,
   template: `
     <svg [attr.viewBox]="viewBox" xmlns="http://www.w3.org/2000/svg">
+      @if (boardTheme === 'bw') {
+        <!-- Schraffur der dunklen Felder: 45°-Striche, weißer Grund (Figuren decken sie ab). -->
+        <defs>
+          <pattern [attr.id]="hatchId" patternUnits="userSpaceOnUse" width="0.12" height="0.12"
+                   patternTransform="rotate(45)">
+            <rect width="0.12" height="0.12" fill="#fff" />
+            <line x1="0.06" y1="0" x2="0.06" y2="0.12" stroke="#000" stroke-width="0.024" />
+          </pattern>
+        </defs>
+      }
       @for (sq of squares; track sq.x + '-' + sq.y) {
         <!-- Klassen fb-l/fb-d: der E-Ink-Modus färbt die Felder weiß/grau um (_eink.scss, d3-rk-eink-flashcards-brett-
              farbig); das fill-Attribut bleibt die Druck-/Normalfarbe (CSS schlägt Präsentationsattribute). -->
         <rect [attr.x]="sq.x" [attr.y]="sq.y" width="1" height="1" [class.fb-l]="sq.light" [class.fb-d]="!sq.light"
-              [attr.fill]="sq.light ? '#f0d9b5' : '#b58863'" />
+              [attr.fill]="sq.light ? lightFill : darkFill" />
+      }
+      @if (mono) {
+        <rect class="fb-frame" x="0" y="0" width="8" height="8" fill="none" stroke="#000" stroke-width="0.045" />
       }
       @for (p of pieces; track p.x + '-' + p.y) {
         <image [attr.href]="p.href" [attr.x]="p.x" [attr.y]="p.y" width="1" height="1" />
@@ -37,11 +60,11 @@ import { DrawShape } from 'chessground/draw';
       @if (coordinates) {
         @for (f of fileLabels; track f.text) {
           <text class="fb-coord" [attr.x]="f.x" y="8.32" font-size="0.32" text-anchor="middle"
-                fill="currentColor" opacity="0.7">{{ f.text }}</text>
+                fill="currentColor" [attr.opacity]="mono ? 1 : 0.7">{{ f.text }}</text>
         }
         @for (r of rankLabels; track r.text) {
           <text class="fb-coord" x="-0.22" [attr.y]="r.y" font-size="0.32" text-anchor="middle"
-                dominant-baseline="central" fill="currentColor" opacity="0.7">{{ r.text }}</text>
+                dominant-baseline="central" fill="currentColor" [attr.opacity]="mono ? 1 : 0.7">{{ r.text }}</text>
         }
       }
     </svg>
@@ -58,6 +81,24 @@ export class FlashcardBoardComponent implements OnChanges {
   @Input() pieceSet = 'cburnett';
   /** Linien- und Reihenbezeichner am Brettrand (Aufgabenblatt: auf Papier gibt es kein Hovern). */
   @Input() coordinates = false;
+  /** Brettfarben: ein flaches Thema aus `BOARD_THEMES` (Standard `brown`) oder `bw`/`bwgray` für den Druck. */
+  @Input() boardTheme = 'brown';
+
+  /** Eigene Pattern-ID je Brett — mehrere Bretter auf einer Seite teilen sich ein Dokument. */
+  readonly hatchId = `fb-hatch-${++hatchSeq}`;
+
+  get mono(): boolean { return (MONO_BOARD_THEMES as readonly string[]).includes(this.boardTheme); }
+
+  get lightFill(): string {
+    if (this.mono) return '#fff';
+    return (BOARD_THEMES.find(t => t.key === this.boardTheme && !t.img) ?? BOARD_THEMES[0]).light;
+  }
+
+  get darkFill(): string {
+    if (this.boardTheme === 'bw') return `url(#${this.hatchId})`;
+    if (this.boardTheme === 'bwgray') return '#d4d4d4';
+    return (BOARD_THEMES.find(t => t.key === this.boardTheme && !t.img) ?? BOARD_THEMES[0]).dark;
+  }
 
   /** Mit Bezeichnern braucht die Zeichenfläche links und unten Luft — sonst schneidet sie ab. */
   get viewBox(): string { return this.coordinates ? '-0.45 0 8.45 8.5' : '0 0 8 8'; }

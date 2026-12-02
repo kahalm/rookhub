@@ -3226,6 +3226,27 @@
     "printHint": "Diagramy na stronę: {{n}}, z miejscem na rozwiązanie. W oknie drukowania wybierz jako cel „Zapisz jako PDF”.",
     "footer": "Rozwiązania w RookHub",
     "nameLine": "Imię: ______________________",
+    "description": {
+      "label": "Opis",
+      "placeholder": "Notatka dla ciebie, np. skąd pochodzi arkusz",
+      "hint": "Tylko dla ciebie — nie drukuje się i nie ma jej na udostępnionej stronie."
+    },
+    "origin": {
+      "chapter": "Z kursu „{{course}}” (#{{id}}), rozdział „{{chapter}}” – {{date}}",
+      "course": "Z kursu „{{course}}” (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Linia informacyjna",
+      "off": "nie drukuje się",
+      "enable": "Włącz (drukuj)",
+      "disable": "Wyłącz (nie drukuj)",
+      "showAll": "Pokaż linie informacyjne"
+    },
+    "boardTheme": {
+      "label": "Szachownica",
+      "bw": "Czarno-biała (kreskowanie)",
+      "bwgray": "Czarno-biała (jasnoszara)"
+    },
     "perPage": {
       "label": "Diagramy na stronę",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Wyślij do arkusza",
       "course": "Cały kurs do arkusza",
       "chapter": "Rozdział do arkusza",
+      "newNamed": "Nowy: {{name}}",
       "marked": "Oznaczone warianty do arkusza",
       "position": "Pozycja do arkusza",
       "lastPuzzle": "Ostatnie zadanie do arkusza",

@@ -104,6 +104,10 @@
                 <span class="wl-part">{{ 'worksheets.perPage.short' | translate: { n: sheet.perPage } }}</span>
                 <span class="wl-part">{{ sheet.updatedAt | date:'mediumDate' }}</span>
               </span>
+              @if (sheet.description) {
+                <!-- Besitzer-Notiz (Herkunft o. Ä.), nur hier in der eigenen Übersicht. -->
+                <span class="wl-description">{{ sheet.description }}</span>
+              }
               @if (sheet.themes.length > 0) {
                 <span class="wl-themes">
                   @for (t of sheet.themes; track t) { <span class="wl-theme">#{{ t }}</span> }

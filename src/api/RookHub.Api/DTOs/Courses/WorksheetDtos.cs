@@ -10,6 +10,10 @@ public class WorksheetSummaryDto
     public string Name { get; set; } = string.Empty;
     public bool IsClipboard { get; set; }
     public int PerPage { get; set; }
+    /// <summary>Brett-Thema; <c>null</c> = Standard (Schwarzweiß).</summary>
+    public string? BoardTheme { get; set; }
+    /// <summary>Besitzer-Notiz (nicht auf dem Blatt).</summary>
+    public string? Description { get; set; }
     public int ItemCount { get; set; }
     /// <summary>Themen des Blatts (Filter der Übersicht); leer = keine.</summary>
     public List<string> Themes { get; set; } = new();
@@ -41,6 +45,10 @@ public class WorksheetItemDto
     public string Source { get; set; } = nameof(WorksheetItemSource.Manual);
     public int? SourceId { get; set; }
     public int? BookId { get; set; }
+    /// <summary>Aus einer Info-Linie des Kurses (Erklärdiagramm, keine Frage).</summary>
+    public bool IsInfoLine { get; set; }
+    /// <summary>Ausgeschaltet: nicht im Druck, nicht auf der geteilten Seite.</summary>
+    public bool IsDisabled { get; set; }
 }
 
 /// <summary>Eine zu ergänzende Stellung (Stellung wird ausgeschrieben, nicht verlinkt).</summary>
@@ -62,6 +70,8 @@ public class NewWorksheetItemDto
     public WorksheetItemSource Source { get; set; } = WorksheetItemSource.Manual;
     public int? SourceId { get; set; }
     public int? BookId { get; set; }
+    /// <summary>Info-Linie des Kurses — landet ausgeschaltet auf dem Blatt.</summary>
+    public bool IsInfoLine { get; set; }
 }
 
 /// <summary>„An Aufgabenblatt senden" — Ziel <c>null</c>/<c>0</c> ist die Zwischenablage.</summary>
@@ -93,6 +103,9 @@ public class CreateWorksheetDto
     [Required, MaxLength(120)]
     public string Name { get; set; } = string.Empty;
     public int? PerPage { get; set; }
+    /// <summary>Besitzer-Notiz, z. B. die Herkunft („Aus Kurs …, Kapitel …“); nur beim Anlegen.</summary>
+    [MaxLength(2000)]
+    public string? Description { get; set; }
 }
 
 /// <summary>Umbenennen / Dichte ändern (beides optional).</summary>
@@ -103,6 +116,14 @@ public class UpdateWorksheetDto
     public int? PerPage { get; set; }
     /// <summary>Themen des Blatts; <c>null</c> lässt sie unberührt, leere Liste löscht sie.</summary>
     public List<string>? Themes { get; set; }
+    /// <summary>Brett-Thema; unbekannte Werte werden ignoriert.</summary>
+    [MaxLength(16)]
+    public string? BoardTheme { get; set; }
+    /// <summary>Besitzer-Notiz; leerer Text löscht sie, <c>null</c> lässt sie unberührt.</summary>
+    [MaxLength(2000)]
+    public string? Description { get; set; }
+    /// <summary>Alle Info-Linien des Blatts ein- (<c>true</c>) bzw. ausschalten; <c>null</c> = unberührt.</summary>
+    public bool? InfoLinesEnabled { get; set; }
 }
 
 /// <summary>Überschrift/Begleittext/Ausrichtung einer Aufgabe ändern (nur gesetzte Felder wirken).</summary>
@@ -113,6 +134,8 @@ public class UpdateWorksheetItemDto
     [MaxLength(2000)]
     public string? Text { get; set; }
     public string? Orientation { get; set; }
+    /// <summary>Aufgabe aus- (<c>true</c>) bzw. einschalten; <c>null</c> = unberührt.</summary>
+    public bool? IsDisabled { get; set; }
 }
 
 /// <summary>Neue Reihenfolge: die Item-IDs des Blatts in der gewünschten Abfolge.</summary>
@@ -125,6 +148,8 @@ public class ReorderWorksheetDto
 public class SharedWorksheetDto
 {
     public string Name { get; set; } = string.Empty;
+    /// <summary>Brett-Thema des Blatts (wie auf dem Ausdruck); die Beschreibung bleibt privat.</summary>
+    public string? BoardTheme { get; set; }
     public List<SharedWorksheetItemDto> Items { get; set; } = new();
 }
 

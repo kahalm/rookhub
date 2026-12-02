@@ -3226,6 +3226,27 @@
     "printHint": "每页 {{n}} 个棋图，留有写解法的空间。在打印对话框中选择“另存为 PDF”作为目标。",
     "footer": "解法见 RookHub",
     "nameLine": "姓名：______________________",
+    "description": {
+      "label": "描述",
+      "placeholder": "给自己的备注，例如这张练习单的来源",
+      "hint": "仅你可见——不会打印，也不在分享页面上显示。"
+    },
+    "origin": {
+      "chapter": "来自课程“{{course}}”(#{{id}})，章节“{{chapter}}” – {{date}}",
+      "course": "来自课程“{{course}}”(#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "信息线",
+      "off": "不打印",
+      "enable": "启用（打印）",
+      "disable": "停用（不打印）",
+      "showAll": "显示信息线"
+    },
+    "boardTheme": {
+      "label": "棋盘",
+      "bw": "黑白（斜线）",
+      "bwgray": "黑白（浅灰）"
+    },
     "perPage": {
       "label": "每页棋图数",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "发送到练习单",
       "course": "整个课程发送到练习单",
       "chapter": "章节发送到练习单",
+      "newNamed": "新建：{{name}}",
       "marked": "已标记的变化线发送到练习单",
       "position": "局面发送到练习单",
       "lastPuzzle": "上一道战术题发送到练习单",

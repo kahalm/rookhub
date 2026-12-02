@@ -45,7 +45,7 @@ public class WorksheetController : BaseApiController
     /// <summary>Leeres benanntes Blatt anlegen.</summary>
     [HttpPost]
     public async Task<ActionResult<WorksheetDto>> Create([FromBody] CreateWorksheetDto dto)
-        => Ok(await _worksheets.CreateAsync(GetUserId(), dto.Name, dto.PerPage));
+        => Ok(await _worksheets.CreateAsync(GetUserId(), dto.Name, dto.PerPage, dto.Description));
 
     /// <summary>Die Zwischenablage unter einem Namen sichern — die Stellungen wandern mit, die Ablage
     /// ist danach leer. 400, wenn nichts in der Ablage liegt.</summary>

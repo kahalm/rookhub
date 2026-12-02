@@ -20,8 +20,10 @@ const summary = (over: Partial<WorksheetSummary> = {}): WorksheetSummary => ({
  */
 describe('SendToWorksheetComponent', () => {
   let http: HttpTestingController;
+  let snackbar: { warn: jasmine.Spy; info: jasmine.Spy };
 
   beforeEach(async () => {
+    snackbar = { warn: jasmine.createSpy('warn'), info: jasmine.createSpy('info') };
     await TestBed.configureTestingModule({
       imports: [SendToWorksheetComponent],
       providers: [
@@ -29,7 +31,7 @@ describe('SendToWorksheetComponent', () => {
         provideNoopAnimations(),
         provideTranslateService({ fallbackLang: 'en' }),
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
-        { provide: SnackbarService, useValue: { warn: () => {}, info: () => {} } },
+        { provide: SnackbarService, useValue: snackbar },
       ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
@@ -40,9 +42,10 @@ describe('SendToWorksheetComponent', () => {
     TestBed.resetTestingModule();
   });
 
-  function render() {
+  function render(newName?: string | null) {
     const fixture = TestBed.createComponent(SendToWorksheetComponent);
     fixture.componentRef.setInput('asButton', true);   // eigenständiger Knopf: kein umgebendes <mat-menu> nötig
+    if (newName !== undefined) fixture.componentRef.setInput('newName', newName);
     fixture.detectChanges();
     const picked: (number | null)[] = [];
     fixture.componentInstance.pick.subscribe(v => picked.push(v));
@@ -101,5 +104,55 @@ describe('SendToWorksheetComponent', () => {
     expect(fixture.componentInstance.named).toEqual([]);
     items()[0].click();
     expect(picked).toEqual([null]);
+  });
+
+  it('mit newName steht „Neu: <Name>“ direkt unter der Zwischenablage; Klick legt das Blatt an und meldet dessen ID', () => {
+    const { fixture, items, openMenu, picked } = render('  Läuferendspiele  ');
+    openMenu();
+    http.expectOne('/api/worksheets').flush([summary({ id: 7, name: 'Taktik', itemCount: 1 })]);
+    fixture.detectChanges();
+
+    const labels = items().map(b => b.textContent!.replace(/\s+/g, ' ').trim());
+    expect(labels.length).toBe(3);
+    expect(labels[0]).toContain('worksheets.clipboard');
+    expect(labels[1]).toContain('worksheets.send.newNamed');
+    expect(labels[2]).toContain('Taktik');
+
+    items()[1].click();
+    const req = http.expectOne(r => r.method === 'POST' && r.url === '/api/worksheets');
+    expect(req.request.body.name).toBe('Läuferendspiele');
+    req.flush({ ...summary({ id: 42, name: 'Läuferendspiele' }), items: [] });
+    expect(picked).toEqual([42]);
+    expect(fixture.componentInstance.creating).toBeFalse();
+
+    // Zielliste ist veraltet: nächstes Aufklappen holt sie neu (sonst fehlte das neue Blatt im Menü).
+    fixture.detectChanges();
+    openMenu();
+    http.expectOne(r => r.method === 'GET' && r.url === '/api/worksheets').flush([
+      summary({ id: 7, name: 'Taktik', itemCount: 1 }), summary({ id: 42, name: 'Läuferendspiele', itemCount: 0 }),
+    ]);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.named.map(w => w.id)).toEqual([7, 42]);
+  });
+
+  it('ohne bzw. mit leerem newName gibt es keinen „Neu“-Eintrag', () => {
+    const { fixture, items, openMenu } = render('   ');
+    openMenu();
+    http.expectOne('/api/worksheets').flush([]);
+    fixture.detectChanges();
+    expect(items().length).toBe(1);
+    expect(items()[0].textContent).toContain('worksheets.clipboard');
+  });
+
+  it('scheitert das Anlegen, kommt die Fehlermeldung und kein pick', () => {
+    const { fixture, items, openMenu, picked } = render('Kapitel 3');
+    openMenu();
+    http.expectOne('/api/worksheets').flush([]);
+    fixture.detectChanges();
+    items()[1].click();
+    http.expectOne(r => r.method === 'POST').flush('x', { status: 500, statusText: 'Server Error' });
+    expect(picked).toEqual([]);
+    expect(snackbar.warn).toHaveBeenCalled();
+    expect(fixture.componentInstance.creating).toBeFalse();
   });
 });

@@ -3226,6 +3226,27 @@
     "printHint": "{{n}} diagramas por página, com espaço para a solução. Na caixa de impressão escolha “Guardar como PDF” como destino.",
     "footer": "Soluções no RookHub",
     "nameLine": "Nome: ______________________",
+    "description": {
+      "label": "Descrição",
+      "placeholder": "Nota para ti, p. ex. de onde vem a ficha",
+      "hint": "Só para ti — não é impressa nem aparece na página partilhada."
+    },
+    "origin": {
+      "chapter": "Do curso «{{course}}» (#{{id}}), capítulo «{{chapter}}» – {{date}}",
+      "course": "Do curso «{{course}}» (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Linha informativa",
+      "off": "não impressa",
+      "enable": "Ativar (imprimir)",
+      "disable": "Desativar (não imprimir)",
+      "showAll": "Mostrar linhas informativas"
+    },
+    "boardTheme": {
+      "label": "Tabuleiro",
+      "bw": "Preto e branco (tracejado)",
+      "bwgray": "Preto e branco (cinzento claro)"
+    },
     "perPage": {
       "label": "Diagramas por página",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Enviar para ficha",
       "course": "Curso inteiro para uma ficha",
       "chapter": "Capítulo para uma ficha",
+      "newNamed": "Nova: {{name}}",
       "marked": "Linhas marcadas para uma ficha",
       "position": "Posição para uma ficha",
       "lastPuzzle": "Último puzzle para uma ficha",

@@ -3226,6 +3226,27 @@
     "printHint": "{{n}} diagrammen per pagina, met ruimte voor de oplossing. Kies in het afdrukvenster \"Opslaan als PDF\" als bestemming.",
     "footer": "Oplossingen in RookHub",
     "nameLine": "Naam: ______________________",
+    "description": {
+      "label": "Beschrijving",
+      "placeholder": "Notitie voor jezelf, bv. waar het werkblad vandaan komt",
+      "hint": "Alleen voor jou — niet afgedrukt en niet op de gedeelde pagina."
+    },
+    "origin": {
+      "chapter": "Uit cursus ‘{{course}}’ (#{{id}}), hoofdstuk ‘{{chapter}}’ – {{date}}",
+      "course": "Uit cursus ‘{{course}}’ (#{{id}}) – {{date}}"
+    },
+    "infoLine": {
+      "badge": "Infolijn",
+      "off": "niet afgedrukt",
+      "enable": "Aanzetten (afdrukken)",
+      "disable": "Uitzetten (niet afdrukken)",
+      "showAll": "Infolijnen tonen"
+    },
+    "boardTheme": {
+      "label": "Bord",
+      "bw": "Zwart-wit (gearceerd)",
+      "bwgray": "Zwart-wit (lichtgrijs)"
+    },
     "perPage": {
       "label": "Diagrammen per pagina",
       "option": "{{n}}",
@@ -3308,6 +3329,7 @@
       "menu": "Naar werkblad sturen",
       "course": "Hele cursus naar een werkblad",
       "chapter": "Hoofdstuk naar een werkblad",
+      "newNamed": "Nieuw: {{name}}",
       "marked": "Gemarkeerde lijnen naar een werkblad",
       "position": "Stelling naar een werkblad",
       "lastPuzzle": "Laatste puzzel naar een werkblad",

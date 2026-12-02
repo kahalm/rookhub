@@ -32,6 +32,10 @@ import { CalcEdition } from './calc-editions.service';
 export class ChapterRowComponent {
   readonly chapter = input.required<CourseManageChapter>();
   readonly bookId = input.required<number>();
+  /** Kurstitel — für die Beschreibung eines aus dem Kapitel angelegten Aufgabenblatts. */
+  readonly courseTitle = input('');
+  /** Heute — Datum in der Herkunftsnotiz des neuen Blatts. */
+  readonly today = new Date();
   /** Angezeigter Kapitelname (Übersetzung bzw. „ohne Kapitel"). */
   readonly label = input('');
   readonly isCalculation = input(false);

@@ -14,8 +14,25 @@
 /* Drucken ohne Aufgaben ergibt ein leeres Blatt — der Link bleibt, wirkt aber ausgegraut. */
 .wd-disabled { pointer-events: none; opacity: 0.5; }
 
+.wd-description { width: 100%; margin: 0.5rem 0 0.75rem; }
 .wd-density { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; flex-wrap: wrap; }
 .wd-density-label { font-size: 0.9rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+/* Brett-Thema: kleines 2×2-Feldmuster vor dem Namen. */
+.wd-swatch {
+  display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px;
+  border: 1px solid #000; background: conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0);
+}
+.wd-swatch--brown { --l: #f0d9b5; --d: #b58863; }
+.wd-swatch--blue { --l: #d4e3ed; --d: #5882a1; }
+.wd-swatch--green { --l: #eeeed2; --d: #769656; }
+.wd-swatch--gray { --l: #f0f0f0; --d: #8a8a8a; }
+.wd-swatch--wood { --l: #e6d1a0; --d: #8b5e3c; }
+.wd-swatch--bwgray { --l: #fff; --d: #d4d4d4; }
+.wd-swatch--bw {
+  background:
+    conic-gradient(transparent 25%, #fff 0 50%, transparent 0 75%, #fff 0),
+    repeating-linear-gradient(45deg, #000 0 1px, #fff 1px 3px);
+}
 
 .wd-save, .wd-add { margin: 1rem 0; }
 .wd-save-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -38,6 +55,13 @@
 .wd-field { width: 100%; }
 /* Die Knöpfe liegen rechts außen und laufen in EINER Zeile — eine Spalte aus fünf Icon-Knöpfen
    wäre höher als Brett und Felder zusammen. */
+.wd-item--off .wd-board, .wd-item--off .wd-fields { opacity: 0.45; }
+.wd-info-toggle { display: block; margin: 0 0 0.5rem; }
+.wd-tag {
+  display: inline-block; margin-left: 0.5rem; padding: 0 6px; border-radius: 8px; font-size: 0.75rem;
+  border: 1px solid currentColor; opacity: 0.8;
+}
+.wd-tag--info { font-weight: 600; }
 .wd-item-actions { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; margin-left: auto; }
 
 /* Breiter Schirm: Überschrift und Begleittext nebeneinander — gestapelt bliebe die halbe
