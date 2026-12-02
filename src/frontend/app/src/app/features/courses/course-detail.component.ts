@@ -556,6 +556,15 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     }));
   }
 
+  /** „FEN kopieren“ unter einem Linien-Diagramm (die FEN steht nicht mehr als Text in der Liste). */
+  copyLineFen(line: CourseLine): void {
+    if (!line.fen || !navigator.clipboard) return;
+    navigator.clipboard.writeText(line.fen).then(
+      () => this.snackbar.copy(this.translate.instant('calc.fenCopied')),
+      () => this.snackbar.warn(this.translate.instant('common.error')),
+    );
+  }
+
   // ===== Aufgabenblatt =====
   // „An Aufgabenblatt senden" schickt die STELLUNGEN, nicht die Auswahl: was hier einmal
   // hinübergeht, bleibt so, wie es war — auch wenn der Kurs später neu importiert wird.

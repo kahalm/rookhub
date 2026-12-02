@@ -8,8 +8,6 @@
   color: color-mix(in srgb, currentColor 45%, transparent);
 }
 
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82em; }
-
 .chapter-row {
   display: flex;
   align-items: center;
@@ -119,30 +117,85 @@
 
 .lines {
   padding: 0.25rem 0 0.6rem 1.6rem;
-  overflow-x: auto;
 }
 
-.line-table {
-  width: 100%;
-  border-collapse: collapse;
+/* Linien als Raster kleiner Diagramme (02.12.): ≥ 132 px je Diagramm, am Handy zwei nebeneinander. Die Kachel ist
+   als Ganzes der Link zur Linie (rh-tile, DESIGN 5.2); Kopieren/PGN/Löschen bleiben eigene Ziele. */
+.line-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
   font-size: 0.82rem;
-
-  td {
-    padding: 3px 6px;
-    border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent);
-    vertical-align: middle;
-  }
 }
 
-.line-table .round {
+.line-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+}
+
+.line-board {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.board-placeholder {
+  aspect-ratio: 1;
+  width: 100%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.line-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.line-meta .round {
   font-variant-numeric: tabular-nums;
-  opacity: 0.6;
-  white-space: nowrap;
+  font-weight: 500;
 }
 
-.line-table .fen { word-break: break-all; }
-.line-table .comment { color: color-mix(in srgb, currentColor 70%, transparent); }
-.line-table .row-actions { white-space: nowrap; text-align: right; }
+.line-comment {
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.line-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+
+/* Nebenknöpfe der Kachel 36 px (wie die Brettleisten-Nebenknöpfe, DESIGN 5.12) — 48 px machten die Kachel am Handy
+   fast so hoch wie das Diagramm. */
+.line-actions .mat-mdc-icon-button {
+  --mat-icon-button-state-layer-size: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+}
+
+@media (max-width: 599.98px) {
+  .lines { padding-left: 0; }
+  .line-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
 
 .pill {
   font-size: 0.7rem;

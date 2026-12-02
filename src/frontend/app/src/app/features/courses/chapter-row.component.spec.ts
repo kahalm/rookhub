@@ -1,9 +1,13 @@
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ChapterRowComponent } from './chapter-row.component';
 import { CourseLine, CourseManageChapter } from './course.types';
+import { FlashcardBoardComponent } from './flashcards/flashcard-board.component';
+import { PreferencesService } from '../../core/preferences.service';
+import { expectWholeTileClickable } from '../../testing/tile-hit';
 
 function chapter(over: Partial<CourseManageChapter> = {}): CourseManageChapter {
   return {
@@ -42,16 +46,58 @@ describe('ChapterRowComponent', () => {
     expect(el.querySelector('button.expander')!.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('aufgeklappt: Linien als Tabelle, Löschen nur für Verwalter', async () => {
+  it('aufgeklappt: Linien als Diagramm-Kacheln statt FEN-Text, Löschen nur für Verwalter', async () => {
     const { fixture, el } = await render({ expanded: true, lines: [line(), line({ id: 12, moveCount: 0 })] });
-    expect(el.querySelectorAll('.line-table tr').length).toBe(2);
-    expect(el.querySelector('.line-table .row-actions .danger')).toBeNull();
+    expect(el.querySelectorAll('.line-grid .line-tile').length).toBe(2);
+    // Keine FEN als Text — nur im Tooltip (title) der Kachel.
+    expect(el.querySelector('.lines')!.textContent).not.toContain('K6k');
+    expect(el.querySelector('.line-tile')!.getAttribute('title')).toBe(line().fen);
+    expect(el.querySelector('.line-tile .danger')).toBeNull();
     fixture.componentRef.setInput('canManage', true);
     fixture.detectChanges();
     const deleted: number[] = [];
     fixture.componentInstance.deleteLine.subscribe(l => deleted.push(l.id));
-    (el.querySelector('.line-table .row-actions .danger') as HTMLButtonElement).click();
+    (el.querySelector('.line-tile .line-actions .danger') as HTMLButtonElement).click();
     expect(deleted).toEqual([11]);
+  });
+
+  it('Diagramm: ganze Kachel verlinkt die Linie, Brett aus Sicht der Seite am Zug im Brett-Design des Nutzers', async () => {
+    const { fixture, el } = await render();
+    const prefs = TestBed.inject(PreferencesService);
+    prefs.boardTheme = 'green';
+    prefs.pieceSet = 'merida';
+    fixture.componentRef.setInput('expanded', true);
+    fixture.componentRef.setInput('lines', [line({ id: 31, fen: 'k7/8/8/8/8/8/8/7K b - - 0 1' })]);
+    fixture.detectChanges();
+    const a = el.querySelector('.line-tile a.line-board.rh-tile-target') as HTMLAnchorElement;
+    expect(a.getAttribute('href')).toBe('/puzzles/book/31');
+    for (const block of await fixture.getDeferBlocks()) await block.render(DeferBlockState.Complete);
+    fixture.detectChanges();
+    // Am DOM prüfen (nicht an den Eingängen des Bretts — die dürfen Signale werden): Schwarz am Zug → a8 unten rechts.
+    expect(fixture.debugElement.query(By.directive(FlashcardBoardComponent))).not.toBeNull();
+    const bk = el.querySelector('.line-board image[href$="/bK.svg"]')!;
+    expect(bk.getAttribute('href')).toBe('/piece/merida/bK.svg');
+    expect([bk.getAttribute('x'), bk.getAttribute('y')]).toEqual(['7', '7']);
+    expect(el.querySelector('.line-board rect.fb-l')!.getAttribute('fill')).toBe('#eeeed2');
+  });
+
+  it('ganze Diagramm-Kachel klickbar (DESIGN 5.2): Fläche trifft den Link, Kopieren/PGN/Löschen sich selbst', async () => {
+    const { fixture, el } = await render({ expanded: true, canManage: true, lines: [line()] });
+    (fixture.nativeElement as HTMLElement).style.cssText = 'display: block; width: 600px;';
+    for (const block of await fixture.getDeferBlocks()) await block.render(DeferBlockState.Complete);
+    fixture.detectChanges();
+    expectWholeTileClickable(el.querySelector('.line-tile')!, el.querySelector('.line-tile a.line-board')!);
+  });
+
+  it('Kalkulationsbuch: Diagramm führt in den Kalkulations-Modus, kein PGN-Knopf; FEN kopieren als Ereignis', async () => {
+    const { fixture, el } = await render({ expanded: true, isCalculation: true, lines: [line({ id: 44 })] });
+    const a = el.querySelector('.line-tile a.line-board') as HTMLAnchorElement;
+    expect(a.getAttribute('href')).toBe('/courses/58/calc?pos=44');
+    expect(el.querySelectorAll('.line-actions button').length).toBe(1);
+    const copied: number[] = [];
+    fixture.componentInstance.copyLineFen.subscribe(l => copied.push(l.id));
+    (el.querySelector('.line-actions button') as HTMLButtonElement).click();
+    expect(copied).toEqual([44]);
   });
 
   it('Umbenennen: Feld mit zweiseitigem Entwurf, Enter speichert', async () => {

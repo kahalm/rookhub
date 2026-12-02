@@ -119,48 +119,54 @@
     } @else if ((lines() || []).length === 0) {
       <p class="empty">{{ 'courses.detail.noLines' | translate }}</p>
     } @else {
-      <table class="line-table">
-        <tbody>
-          @for (line of lines(); track line.id) {
-            <tr>
-              <td class="round">{{ line.round }}</td>
-              <td class="fen mono">{{ line.fen }}</td>
-              <td class="comment">{{ line.comment }}</td>
-              <td class="kind">
-                @if (line.moveCount > 0) {
-                  <span class="pill" [matTooltip]="'courses.detail.hasSolution' | translate">
-                    {{ 'courses.detail.plies' | translate:{ count: line.moveCount } }}
-                  </span>
-                } @else {
-                  <span class="pill pill--position">{{ 'courses.detail.positionOnly' | translate }}</span>
-                }
-              </td>
-              <td class="row-actions">
-                @if (!isCalculation()) {
-                  <button mat-icon-button (click)="downloadLinePgn.emit(line)"
-                          [appIconLabel]="'courses.detail.downloadLinePgn' | translate">
-                    <mat-icon>download</mat-icon>
-                  </button>
-                }
-                @if (isCalculation()) {
-                  <a mat-icon-button [routerLink]="['/courses', bookId(), 'calc']"
-                     [queryParams]="{ pos: line.id }"
-                     [appIconLabel]="'courses.calculate' | translate">
-                    <mat-icon>calculate</mat-icon>
-                  </a>
-                }
-                @if (canManage()) {
-                  <button mat-icon-button class="danger" [disabled]="busy()"
-                          (click)="deleteLine.emit(line)"
-                          [appIconLabel]="'courses.detail.deleteLine' | translate">
-                    <mat-icon>delete_outline</mat-icon>
-                  </button>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <!-- Linien als kleine Diagramme statt FEN-Text (Wunsch 02.12., Kurs 452). Ganze Kachel = Link zur Linie
+           (DESIGN 5.2); das Brett wird erst gezeichnet, wenn es ins Bild scrollt. -->
+      <ul class="line-grid">
+        @for (line of lines(); track line.id) {
+          <li class="line-tile rh-tile" [attr.title]="line.fen">
+            <a class="line-board rh-tile-target" [routerLink]="link(line)" [queryParams]="linkParams(line)"
+               [attr.aria-label]="line.round + ' · ' + (sideKey(line.fen) | translate)">
+              @defer (on viewport) {
+                <app-flashcard-board [fen]="line.fen" [orientation]="orientation(line.fen)"
+                                     [pieceSet]="look().pieceSet" [boardTheme]="look().boardTheme" />
+              } @placeholder {
+                <div class="board-placeholder"></div>
+              }
+            </a>
+            <div class="line-meta">
+              <span class="round">{{ line.round }}</span>
+              @if (line.moveCount > 0) {
+                <span class="pill" [matTooltip]="'courses.detail.hasSolution' | translate">
+                  {{ 'courses.detail.plies' | translate:{ count: line.moveCount } }}
+                </span>
+              } @else {
+                <span class="pill pill--position">{{ 'courses.detail.positionOnly' | translate }}</span>
+              }
+            </div>
+            @if (line.comment) {
+              <p class="line-comment">{{ line.comment }}</p>
+            }
+            <div class="line-actions">
+              <button mat-icon-button (click)="copyLineFen.emit(line)" [appIconLabel]="'calc.copyFen' | translate">
+                <mat-icon>content_copy</mat-icon>
+              </button>
+              @if (!isCalculation()) {
+                <button mat-icon-button (click)="downloadLinePgn.emit(line)"
+                        [appIconLabel]="'courses.detail.downloadLinePgn' | translate">
+                  <mat-icon>download</mat-icon>
+                </button>
+              }
+              @if (canManage()) {
+                <button mat-icon-button class="danger" [disabled]="busy()"
+                        (click)="deleteLine.emit(line)"
+                        [appIconLabel]="'courses.detail.deleteLine' | translate">
+                  <mat-icon>delete_outline</mat-icon>
+                </button>
+              }
+            </div>
+          </li>
+        }
+      </ul>
     }
   </div>
 }

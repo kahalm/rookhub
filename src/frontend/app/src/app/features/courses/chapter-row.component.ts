@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -13,11 +13,19 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { SendToWorksheetComponent } from '../worksheets/send-to-worksheet.component';
 import { CourseLine, CourseManageChapter } from './course.types';
 import { CalcEdition } from './calc-editions.service';
+import { FlashcardBoardComponent } from './flashcards/flashcard-board.component';
+import { PreferencesService } from '../../core/preferences.service';
+import { flatBoardTheme, lineLink, lineOrientation, lineSideKey } from './line-diagram.util';
 
 /**
  * Eine Zeile der Kapitelliste auf der Kurs-Detailseite: Kopf (Aufklapper, Name bzw. Umbenennen-Feld, Zähler,
  * Kalkulationspunkte, Calc-Serie-Marke, Balken, ▶ und ⋮-Menü) und die aufgeklappten Linien. Reine Darstellung —
  * jede Aktion geht als Ereignis an {@link CourseDetailComponent}, die lädt, fragt nach und speichert (Zerlegung Z29).
+ *
+ * Aufgeklappt stehen die Linien als Raster kleiner Diagramme (statisches SVG, Seite am Zug unten, Brett-Design und
+ * Figurensatz des Nutzers) statt als FEN-Text — Wunsch 02.12. zu Kurs 452. Jedes Diagramm wird erst gezeichnet, wenn es
+ * ins Bild scrollt (`@defer (on viewport)`), damit Kapitel mit Hunderten Linien leicht bleiben. Die FEN steht im
+ * Tooltip und hinter „FEN kopieren“.
  */
 @Component({
   selector: 'app-chapter-row',
@@ -25,6 +33,7 @@ import { CalcEdition } from './calc-editions.service';
   imports: [
     DatePipe, FormsModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatProgressBarModule,
     MatProgressSpinnerModule, MatTooltipModule, IconLabelDirective, TranslatePipe, SendToWorksheetComponent,
+    FlashcardBoardComponent,
   ],
   templateUrl: './chapter-row.component.html',
   styleUrls: ['./chapter-row.component.scss'],
@@ -70,5 +79,20 @@ export class ChapterRowComponent {
   readonly resetChapter = output<void>();
   readonly deleteChapter = output<void>();
   readonly downloadLinePgn = output<CourseLine>();
+  readonly copyLineFen = output<CourseLine>();
   readonly deleteLine = output<CourseLine>();
+
+  private readonly prefs = inject(PreferencesService);
+  /** Brett-Design + Figurensatz beim Aufklappen (die Diagramme sind reine Vorschau, kein eigener Einstellungsweg). */
+  readonly look = computed(() => {
+    this.lines();   // beim (Neu-)Laden der Linien frisch lesen
+    return { boardTheme: flatBoardTheme(this.prefs.boardTheme), pieceSet: this.prefs.pieceSet || 'cburnett' };
+  });
+
+  readonly orientation = lineOrientation;
+  readonly sideKey = lineSideKey;
+  link(line: CourseLine): unknown[] { return lineLink(this.bookId(), line, this.isCalculation()).link; }
+  linkParams(line: CourseLine): Record<string, unknown> | null {
+    return lineLink(this.bookId(), line, this.isCalculation()).params;
+  }
 }

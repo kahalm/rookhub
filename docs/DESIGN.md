@@ -1481,6 +1481,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „Speichern“, ohne Tempo gesperrt mit Grund in der Knopfleiste (`.why`).
 
 - `index.html` theme-color `#3f51b5`.
+- Kurs-Detailseite, aufgeklapptes Kapitel (1.089.0): Linien als Raster kleiner Diagramme statt FEN-Text (5.12 „FEN nie roh
+  anzeigen“) — statisches SVG (`app-flashcard-board`, Brett-Design des Nutzers als flaches Thema, Figurensatz), Seite am Zug
+  unten; `auto-fill` ≥ 132 px, am Handy zwei Spalten ohne Einzug; Kachel umrandet (Radius 8) und als Ganzes Link zur Linie
+  (5.2; Kalkulationsbuch → Kalkulations-Modus), darunter Nummer + Halbzüge-Pille, Kommentar auf zwei Zeilen gekürzt,
+  Nebenknöpfe 36 px (FEN kopieren, PGN, Löschen). FEN als Tooltip. Diagramme erst beim Hineinscrollen (`@defer (on viewport)`).
 - Kursfortschritt im Löser dreigeteilt (`app-course-progress-split`, 2026-10-15): Leiste 6 px mit Abschnitten `--rh-success` (ohne Hilfe) / `--rh-hint` (mit Tipp/Neustart; bis 0.807 `--rh-warn`, hell fast rot) / `--rh-error` (aufgegeben), Rest = offen; darunter die drei Zahlen mit Symbol (✓ / Glühbirne / ✗) und „von N“, Bedeutung im Tooltip.
 
 - Partieseite im Training „Fehler nachspielen“ (0.969.0): solange es läuft, zeigt die Seite nur Brett + Trainer — Zugliste,
@@ -1920,6 +1925,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-02 | 1.089.0 · Kurs-Detailseite | Aufgeklapptes Kapitel: Linien als Diagramm-Kacheln statt FEN-Text (8.1), ganze Kachel = Link zur Linie, FEN als Tooltip + „FEN kopieren“, Diagramme lazy | „wenn ich bei /courses/452 ein kapitel aufmache – zeig nicht fen sondern zeig kleine diagramme“ | Nutzerwunsch |
 | 2026-12-02 | 1.087.0 · Endlos | „Lauf teilen“ (5.12): Textknopf vor dem Zahnrad im Start-Bildschirm, umrandet am Lauf-Ende; Hinweiszeile beim Empfänger | Endlos-Lauf mit denselben Einstellungen an jemanden schicken | Nutzerwunsch 02.12. |
 | 2026-12-01 | 1.081.0 · Endlos | „Fehler nachspielen (n)“ im Rückblick (5.12): sekundärer Knopf in voller Breite über der Liste, Übungsrunde mit „Fehler x von n“ im Hinweis, Bilanzkarte mit „Verbliebene Fehler nachspielen“ / „Zurück zum Lauf“ / „Neuen Lauf starten“ | Alle verfehlten Puzzles eines Laufs am Stück nachspielen statt einzeln aus der Liste | Nutzerwunsch 01.12. |
 | 2026-12-01 | 1.085.0 · Analysebrett + Turnierseite + ClubHub | Analyseräume Phase 3: Karte „Engine im Raum“ (Stufe Frei/Nur Bewertung/Aus, „Meine Engine zeigen“, „Engine von X“), Schloss-Zeile statt Engine bei Sperre, Einstiegsseite `/analysis/room/new` (8.1); Live-Brett im Vollbild: Symbolknopf `groups` „Gemeinsam analysieren“ neben dem Mikroskop, nur im Vollbild (kleiner Kartenkopf voll) (8.2); ClubHub-Anwesenheit: Abschnitt „Gemeinsam analysieren“ mit Satz + `btn slim` „Analyseraum starten“ nach den Fotos (keine zweite Hauptaktion) | Training „erst selbst denken“, Linien für Boox/schwache Handys, Raum aus Live-Partie bzw. Trainingseinheit | Auftrag 2026-12-01 |

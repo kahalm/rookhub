@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.089.0", date: "2026-12-02", changes: [
+    { en: "Course page: an opened chapter now shows its lines as small board diagrams instead of FEN text – from the side to move, in your board and piece style, in a compact grid (two per row on the phone). A click on a diagram opens the line; the FEN is in the tooltip and behind the new “Copy FEN” button. Diagrams are only drawn when they scroll into view, so chapters with hundreds of lines stay fast.",
+      de: "Kursseite: Ein aufgeklapptes Kapitel zeigt seine Linien jetzt als kleine Brettdiagramme statt als FEN-Text – aus Sicht der Seite am Zug, in deinem Brett- und Figurenstil, in einem kompakten Raster (am Handy zwei nebeneinander). Ein Klick aufs Diagramm öffnet die Linie; die FEN steht im Tooltip und hinter dem neuen Knopf „FEN kopieren“. Gezeichnet wird ein Diagramm erst, wenn es ins Bild scrollt – Kapitel mit Hunderten Linien bleiben schnell." },
+  ] },
   { version: "1.088.2", date: "2026-12-02", changes: [
     { en: "Worksheets (follow-up to 1.088.0): board and print colours now come from shared design tokens; no visible change.",
       de: "Aufgabenblätter (Nachtrag zu 1.088.0): Brett- und Druckfarben kommen jetzt aus gemeinsamen Design-Tokens; sichtbar ändert sich nichts." },
