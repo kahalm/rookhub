@@ -20,6 +20,8 @@ export interface LastSolvedInfo {
   startPly?: number;
   /** Themen des Puzzles (leerzeichengetrennt) — Vorschlagsquelle für die Themen eines Aufgabenblatts. */
   themes?: string;
+  /** Kommentar vor dem ersten eigenen Zug (Buch-Löser) — Begleittext fürs Aufgabenblatt. */
+  text?: string;
 }
 
 const KEY_PREFIX = 'rookhub_last_solved_';
@@ -38,6 +40,7 @@ export function loadLastSolved(scope: LastSolvedScope): LastSolvedInfo | null {
     const info: LastSolvedInfo = { id: p.id, fen: p.fen, moves: p.moves, orientation: p.orientation };
     if (typeof p.startPly === 'number') info.startPly = p.startPly;
     if (typeof p.themes === 'string') info.themes = p.themes;
+    if (typeof p.text === 'string') info.text = p.text;
     return info;
   }
   return null;

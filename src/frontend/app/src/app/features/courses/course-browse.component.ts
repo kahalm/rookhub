@@ -23,6 +23,7 @@ import { latestCommentUpTo } from '../puzzles/book-comment.util';
 import { SnackbarService } from '../../core/snackbar.service';
 import { SendToWorksheetComponent } from '../worksheets/send-to-worksheet.component';
 import { WorksheetService } from '../worksheets/worksheet.service';
+import { preMoveComment } from '../worksheets/worksheet-items.util';
 import { AuthService } from '../../core/auth.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { SharePuzzleDialogComponent } from '../puzzles/share-puzzle-dialog.component';
@@ -581,8 +582,13 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     const preview = this.variationPreview;
     const fen = preview ? preview.fen : this.boardFen;
     if (!fen || !this.selected) return;
+    // Steht das Brett genau auf der Aufgabenstellung der Linie, kommt der Kommentar mit, den der Löser dort
+    // vor dem ersten eigenen Zug zeigt (ohne Lösung) — mitten in der Linie passte er nicht zur Stellung.
+    const sp = typeof this.selected.startPly === 'number' ? this.selected.startPly : 0;
+    const text = !preview && this.plyIndex === Math.max(sp + 1, 0) ? preMoveComment(this.selected) : '';
     this.worksheets.sendAndNotify(target, [{
       fen,
+      ...(text ? { text } : {}),
       // Ausrichtung = wer HIER am Zug ist (nicht die Sicht der Linie): auf dem Blatt und hinter
       // dem geteilten Link löst diese Seite die Aufgabe.
       orientation: this.turnColor,

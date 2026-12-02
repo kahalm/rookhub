@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.091.0", date: "2026-12-02", changes: [
+    { en: "Worksheets: when you send course lines to a worksheet (chapter, whole course, marked lines, the last solved line or the start position of a line), the comment the solver shows before your first move now goes along as the text under the diagram – for example “White to move If only the king were…”. An attached solution (“Solution 251 …”) is cut off and never printed. You can change or delete the text per diagram in the worksheet editor; long texts are cut off in print so the grid stays intact. Existing worksheets are unchanged.",
+      de: "Aufgabenblätter: Wenn du Kurslinien auf ein Blatt schickst (Kapitel, ganzer Kurs, markierte Linien, die zuletzt gelöste Linie oder die Startstellung einer Linie), kommt der Kommentar mit, den der Löser vor deinem ersten Zug zeigt – etwa „White to move If only the king were…“. Er steht als Text unter dem Diagramm. Eine angehängte Lösung („Solution 251 …“) wird abgeschnitten und nie gedruckt. Im Blatt-Editor kannst du den Text je Diagramm ändern oder löschen; lange Texte werden im Druck gekürzt, damit das Raster hält. Bestehende Blätter bleiben unverändert." },
+  ] },
   { version: "1.090.1", date: "2026-12-02", changes: [
     { en: "Worksheets, black-and-white board: the hatching of the dark squares now really ends up on paper and in the PDF. Until now “Print → Save as PDF” turned it into a flat grey area – exactly the grey that laser printers turn to mush; the hatch lines are now drawn as real lines.",
       de: "Aufgabenblätter, Schwarzweiß-Brett: Die Schraffur der dunklen Felder kommt jetzt wirklich aufs Papier und ins PDF. Bisher machte „Drucken → Als PDF speichern“ daraus eine flache Graufläche – genau das Grau, das Laserdrucker matschig drucken; die Schraffur wird jetzt als echte Linien gezeichnet." },

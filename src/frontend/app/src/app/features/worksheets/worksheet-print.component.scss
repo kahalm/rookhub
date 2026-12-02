@@ -76,7 +76,7 @@
 /* Begleittext unter dem Diagramm; wie viele Zeilen Platz haben, sagt die Dichte. */
 .ws-text {
   width: 100%; margin: 1.5mm 0 0; font-size: 8.5pt; line-height: 1.35; color: #222;
-  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ws-text-lines, 2);
+  overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ws-text-lines, 2);
 }
 .ws-cols-1 .ws-text { font-size: 10pt; }
 .ws-dense .ws-text { font-size: 7.5pt; }

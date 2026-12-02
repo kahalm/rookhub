@@ -1,6 +1,6 @@
 import { BookPuzzleDto } from './puzzle.service';
 import { loadLastSolved, saveLastSolved } from './last-solved-store';
-import { taskItemFromPuzzle } from '../worksheets/worksheet-items.util';
+import { preMoveComment, taskItemFromPuzzle } from '../worksheets/worksheet-items.util';
 import { NewWorksheetItem } from '../worksheets/worksheet.service';
 
 /**
@@ -17,6 +17,8 @@ export class BookLastSolved {
   startPly = 0;
   /** Themen der letzten Linie — Vorschlagsquelle für die Themen eines Aufgabenblatts. */
   themes = '';
+  /** Kommentar vor dem ersten eigenen Zug (ohne Lösung) — Begleittext der Aufgabe auf dem Blatt. */
+  text = '';
 
   /** Gibt es ein „letztes Puzzle" (⋮-Menü: ansehen/♥/Blatt)? Hängt an der Stellung, nicht an der Id:
    *  im Wochenpost bleibt `id` leer (Index statt BookPuzzle-Id), ansehen geht trotzdem. */
@@ -31,9 +33,10 @@ export class BookLastSolved {
     this.orientation = orientation;
     this.startPly = startPly;
     this.themes = p.tags ?? '';
+    this.text = preMoveComment({ comment: p.comment, moveComments: p.moveComments, startPly });
     if (!weekly) {
       saveLastSolved('book', {
-        id: p.id, fen: p.fen, moves: p.moves ?? '', orientation, startPly, themes: p.tags ?? '',
+        id: p.id, fen: p.fen, moves: p.moves ?? '', orientation, startPly, themes: p.tags ?? '', text: this.text,
       });
     }
   }
@@ -48,6 +51,7 @@ export class BookLastSolved {
     this.orientation = restored.orientation;
     this.startPly = restored.startPly ?? 0;
     this.themes = restored.themes ?? '';
+    this.text = restored.text ?? '';
     return true;
   }
 
@@ -56,7 +60,8 @@ export class BookLastSolved {
   worksheetItem(bookId: number | null): NewWorksheetItem | null {
     if (!this.fen) return null;
     return taskItemFromPuzzle(
-      { fen: this.fen, moves: this.moves, orientation: this.orientation, startPly: this.startPly, themes: this.themes },
+      { fen: this.fen, moves: this.moves, orientation: this.orientation, startPly: this.startPly, themes: this.themes,
+        text: this.text },
       'Book', { sourceId: this.id, bookId },
     );
   }
