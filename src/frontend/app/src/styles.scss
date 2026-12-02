@@ -157,16 +157,16 @@ html:root .tomove-dot.black { background: #000; border: 2px solid color-mix(in s
 /* Schwarzweiß-Druckthemen des Aufgabenblatts (auch das geteilte Blatt am Handy zeigt sie): bw = dunkle Felder als
    feine 45°-Schraffur wie im Diagrammbuch, bwgray = sehr helles Grau; beide mit klarem schwarzen Rand. */
 .board-theme-bw cg-board {
-  background-color: #fff;
+  background-color: var(--rh-print-paper);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cdefs%3E%3Cpattern id='h' patternUnits='userSpaceOnUse' width='0.12' height='0.12' patternTransform='rotate(45)'%3E%3Crect width='0.12' height='0.12' fill='%23fff'/%3E%3Cline x1='0.06' y1='0' x2='0.06' y2='0.12' stroke='%23000' stroke-width='0.024'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='2' height='2' fill='%23fff'/%3E%3Crect x='1' width='1' height='1' fill='url(%23h)'/%3E%3Crect y='1' width='1' height='1' fill='url(%23h)'/%3E%3C/svg%3E");
   background-size: 25% 25%;
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--rh-print-ink);
 }
 .board-theme-bwgray cg-board {
-  background-color: #fff;
+  background-color: var(--rh-print-paper);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2' shape-rendering='crispEdges'%3E%3Crect width='2' height='2' fill='%23fff'/%3E%3Crect x='1' width='1' height='1' fill='%23d4d4d4'/%3E%3Crect y='1' width='1' height='1' fill='%23d4d4d4'/%3E%3C/svg%3E");
   background-size: 25% 25%;
-  box-shadow: inset 0 0 0 1px #000;
+  box-shadow: inset 0 0 0 1px var(--rh-print-ink);
 }
 .board-theme-wood cg-board {
   background-color: #e6d1a0;

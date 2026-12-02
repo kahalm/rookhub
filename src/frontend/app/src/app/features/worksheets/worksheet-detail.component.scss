@@ -20,18 +20,18 @@
 /* Brett-Thema: kleines 2×2-Feldmuster vor dem Namen. */
 .wd-swatch {
   display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px;
-  border: 1px solid #000; background: conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0);
+  border: 1px solid var(--rh-print-ink); background: conic-gradient(var(--d) 25%, var(--l) 0 50%, var(--d) 0 75%, var(--l) 0);
 }
-.wd-swatch--brown { --l: #f0d9b5; --d: #b58863; }
-.wd-swatch--blue { --l: #d4e3ed; --d: #5882a1; }
-.wd-swatch--green { --l: #eeeed2; --d: #769656; }
-.wd-swatch--gray { --l: #f0f0f0; --d: #8a8a8a; }
-.wd-swatch--wood { --l: #e6d1a0; --d: #8b5e3c; }
-.wd-swatch--bwgray { --l: #fff; --d: #d4d4d4; }
+.wd-swatch--brown { --l: var(--rh-board-brown-l); --d: var(--rh-board-brown-d); }
+.wd-swatch--blue { --l: var(--rh-board-blue-l); --d: var(--rh-board-blue-d); }
+.wd-swatch--green { --l: var(--rh-board-green-l); --d: var(--rh-board-green-d); }
+.wd-swatch--gray { --l: var(--rh-board-gray-l); --d: var(--rh-board-gray-d); }
+.wd-swatch--wood { --l: var(--rh-board-wood-l); --d: var(--rh-board-wood-d); }
+.wd-swatch--bwgray { --l: var(--rh-print-paper); --d: var(--rh-board-bwgray-d); }
 .wd-swatch--bw {
   background:
-    conic-gradient(transparent 25%, #fff 0 50%, transparent 0 75%, #fff 0),
-    repeating-linear-gradient(45deg, #000 0 1px, #fff 1px 3px);
+    conic-gradient(transparent 25%, var(--rh-print-paper) 0 50%, transparent 0 75%, var(--rh-print-paper) 0),
+    repeating-linear-gradient(45deg, var(--rh-print-ink) 0 1px, var(--rh-print-paper) 1px 3px);
 }
 
 .wd-save, .wd-add { margin: 1rem 0; }

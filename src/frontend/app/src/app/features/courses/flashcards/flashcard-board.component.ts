@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input, OnChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnChanges, input } from '@angular/core';
 import { DrawShape } from 'chessground/draw';
 import { BOARD_THEMES } from '../../puzzles/board-theme.util';
 
@@ -24,7 +24,7 @@ let hatchSeq = 0;
   standalone: true,
   template: `
     <svg [attr.viewBox]="viewBox" xmlns="http://www.w3.org/2000/svg">
-      @if (boardTheme === 'bw') {
+      @if (boardTheme() === 'bw') {
         <!-- Schraffur der dunklen Felder: 45°-Striche, weißer Grund (Figuren decken sie ab). -->
         <defs>
           <pattern [attr.id]="hatchId" patternUnits="userSpaceOnUse" width="0.12" height="0.12"
@@ -82,22 +82,22 @@ export class FlashcardBoardComponent implements OnChanges {
   /** Linien- und Reihenbezeichner am Brettrand (Aufgabenblatt: auf Papier gibt es kein Hovern). */
   @Input() coordinates = false;
   /** Brettfarben: ein flaches Thema aus `BOARD_THEMES` (Standard `brown`) oder `bw`/`bwgray` für den Druck. */
-  @Input() boardTheme = 'brown';
+  readonly boardTheme = input('brown');
 
   /** Eigene Pattern-ID je Brett — mehrere Bretter auf einer Seite teilen sich ein Dokument. */
   readonly hatchId = `fb-hatch-${++hatchSeq}`;
 
-  get mono(): boolean { return (MONO_BOARD_THEMES as readonly string[]).includes(this.boardTheme); }
+  get mono(): boolean { return (MONO_BOARD_THEMES as readonly string[]).includes(this.boardTheme()); }
 
   get lightFill(): string {
     if (this.mono) return '#fff';
-    return (BOARD_THEMES.find(t => t.key === this.boardTheme && !t.img) ?? BOARD_THEMES[0]).light;
+    return (BOARD_THEMES.find(t => t.key === this.boardTheme() && !t.img) ?? BOARD_THEMES[0]).light;
   }
 
   get darkFill(): string {
-    if (this.boardTheme === 'bw') return `url(#${this.hatchId})`;
-    if (this.boardTheme === 'bwgray') return '#d4d4d4';
-    return (BOARD_THEMES.find(t => t.key === this.boardTheme && !t.img) ?? BOARD_THEMES[0]).dark;
+    if (this.boardTheme() === 'bw') return `url(#${this.hatchId})`;
+    if (this.boardTheme() === 'bwgray') return '#d4d4d4';
+    return (BOARD_THEMES.find(t => t.key === this.boardTheme() && !t.img) ?? BOARD_THEMES[0]).dark;
   }
 
   /** Mit Bezeichnern braucht die Zeichenfläche links und unten Luft — sonst schneidet sie ab. */

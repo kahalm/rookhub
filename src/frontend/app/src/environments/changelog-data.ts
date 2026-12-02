@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.088.2", date: "2026-12-02", changes: [
+    { en: "Worksheets (follow-up to 1.088.0): board and print colours now come from shared design tokens; no visible change.",
+      de: "Aufgabenblätter (Nachtrag zu 1.088.0): Brett- und Druckfarben kommen jetzt aus gemeinsamen Design-Tokens; sichtbar ändert sich nichts." },
+  ] },
   { version: "1.088.1", date: "2026-12-02", changes: [
     { en: "Courses open faster. The first course opened after a server restart took several seconds (the next puzzle 5.4 s), because the server had to prepare every course query once; it now does that by itself right after the start. In addition, the whole book for offline use and the e-book references are only fetched once the first puzzle is on the board, instead of competing with it.",
       de: "Kurse öffnen schneller. Der erste Kurs nach einem Server-Neustart brauchte mehrere Sekunden (die nächste Aufgabe 5,4 s), weil der Server jede Kurs-Abfrage erst einmal vorbereiten musste; das erledigt er jetzt selbst gleich nach dem Start. Außerdem kommen das ganze Buch fürs Offline-Speichern und die E-Book-Verweise erst, wenn die erste Aufgabe auf dem Brett steht, statt mit ihr um die Wette zu laden." },

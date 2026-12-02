@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, Output, inject, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
@@ -82,9 +82,9 @@ export class SendToWorksheetComponent {
   /** `true` = eigenständiger Icon-Knopf für Werkzeugleisten; sonst Zeile in einem `<mat-menu>`. */
   @Input() asButton = false;
   /** Name für ein NEUES Blatt („Neu: <Name>“ unter der Zwischenablage); leer/fehlend = kein Eintrag. */
-  @Input() newName: string | null | undefined = null;
+  readonly newName = input<string | null | undefined>(null);
   /** Beschreibung (Besitzer-Notiz) des neuen Blatts, z. B. „Aus Kurs …, Kapitel …“. */
-  @Input() newDescription: string | null | undefined = null;
+  readonly newDescription = input<string | null | undefined>(null);
 
   /** Gewähltes Ziel: `null` = Zwischenablage, sonst die Blatt-ID. */
   @Output() pick = new EventEmitter<number | null>();
@@ -97,14 +97,14 @@ export class SendToWorksheetComponent {
   /** Läuft das Anlegen gerade? Verhindert Doppelklick → zwei gleichnamige Blätter. */
   creating = false;
 
-  get newLabel(): string { return (this.newName ?? '').trim(); }
+  get newLabel(): string { return (this.newName() ?? '').trim(); }
 
   /** Blatt mit {@link newName} anlegen und dann wie ein gewähltes Blatt melden. */
   createAndPick(): void {
     const name = this.newLabel;
     if (!name || this.creating) return;
     this.creating = true;
-    this.worksheets.create(name, undefined, (this.newDescription ?? '').trim() || undefined).subscribe({
+    this.worksheets.create(name, undefined, (this.newDescription() ?? '').trim() || undefined).subscribe({
       next: sheet => { this.creating = false; this.pick.emit(sheet.id); this.cdr.markForCheck(); },
       error: () => {
         this.creating = false;
