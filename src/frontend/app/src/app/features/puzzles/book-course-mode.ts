@@ -99,10 +99,23 @@ export class BookCourseMode implements BookModeStrategy {
     if (this.isAnon) this.offlineSolvedIds = new Set(loadCourseLocalSolved(bid));
     // Welche Sprachen der Kurs hat (für die Auswahl) — still, die Linien nennen sie ohnehin mit.
     this.h.courseLang.ensureLanguages(bid, () => this.h.courseService.getTranslations(bid));
+    // Erst die Aufgabe, dann der Rest (1.088.1): das ganze Buch fürs Offline-Speichern (/puzzles, bei 1000 Linien
+    // über 1 MB) und die E-Book-Verweise liefen sonst GLEICHZEITIG mit /next und verdreifachten dessen Antwortzeit.
+    this.deferredFor = bid;
     this.loadNext();
-    this.autoCache();       // Kurs im Hintergrund offline vorhalten (ohne manuelles ☁)
     this.loadLink();        // verknüpften Partner-Kurs für den Schnellwechsel laden
-    this.loadEbookRefs();   // wo die Linien im E-Book stehen („Im Buch“)
+  }
+
+  /** Kurs, dessen Hintergrund-Ladevorgänge noch auf die erste Antwort von /next warten. */
+  private deferredFor: number | null = null;
+
+  /** Nach der ersten /next-Antwort (Erfolg oder Fehler) EINMAL je Kurs: Kurs im Hintergrund offline vorhalten
+   *  (ohne manuelles ☁) und laden, wo die Linien im E-Book stehen („Im Buch“). */
+  private runDeferred(): void {
+    if (this.deferredFor == null || this.deferredFor !== this.bookId) return;
+    this.deferredFor = null;
+    this.autoCache();
+    this.loadEbookRefs();
   }
 
   loadEbookRefs(): void {
@@ -138,11 +151,12 @@ export class BookCourseMode implements BookModeStrategy {
     if (!hadPuzzle) h.state = 'LOADING';
 
     // Anonym (öffentlicher Kurs): rein clientseitig aus den öffentlichen Puzzles bedienen.
-    if (this.isAnon) { this.loadAnonNext(after, exclude, hadPuzzle); return; }
+    if (this.isAnon) { this.runDeferred(); this.loadAnonNext(after, exclude, hadPuzzle); return; }
 
     // Offline → direkt aus dem lokal gespeicherten Buch bedienen (kein Netz-Roundtrip).
     // Kein Cache vorhanden → Fehlerzustand (mit „Erneut versuchen") statt endlosem Spinner.
     if (!navigator.onLine) {
+      this.runDeferred();
       if (!this.loadOffline(after, exclude, hadPuzzle)) {
         h.state = 'LOADING'; h.loadErrorCause = 'local'; h.loadError = true;
         h.snackbar.info(h.translate.instant('book.offlineUnavailable'), { action: 'common.ok', duration: 3500 });
@@ -153,6 +167,7 @@ export class BookCourseMode implements BookModeStrategy {
     const lang = h.requestLang;
     h.courseService.getNext(this.bookId, this.modeKind, after, exclude, this.chapterIndex ?? undefined, lang).subscribe({
       next: res => {
+        this.runDeferred();
         if (epoch !== h.loadEpoch) return;
         this.offlineLangStale = false;
         this.solved = res.solvedCount;
@@ -171,6 +186,7 @@ export class BookCourseMode implements BookModeStrategy {
         h.setupPuzzle(res.puzzle);
       },
       error: (e: unknown) => {
+        this.runDeferred();
         if (epoch !== h.loadEpoch) return;
         // Netzfehler trotz onLine → letzter Versuch aus dem Offline-Cache.
         if (this.loadOffline(after, exclude, hadPuzzle)) return;

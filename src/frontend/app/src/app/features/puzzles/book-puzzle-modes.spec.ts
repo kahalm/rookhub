@@ -108,6 +108,33 @@ describe('BookPuzzle Modus Kurs (Charakterisierung Z18)', () => {
     expect(c.courseService.getNext).toHaveBeenCalledWith(7, 'sequential', undefined, undefined, 2, 'en');
   });
 
+  it('1.088.1: ganzes Buch (/puzzles) und E-Book-Verweise erst NACH der ersten /next-Antwort, je Kurs einmal', () => {
+    const c = makeComponent({ params: { bookId: '7', mode: 'sequential', chapterIndex: '2' } });
+    const next$ = new Subject<any>();
+    c.courseService.getNext = jasmine.createSpy('getNext').and.returnValue(next$);
+    spyOn(c, 'setupPuzzle');
+    c.ngOnInit();
+    expect(c.courseService.getNext).toHaveBeenCalled();
+    expect(c.courseService.getBookPuzzles).not.toHaveBeenCalled();
+    expect(c.courseService.getEbookRefs).not.toHaveBeenCalled();
+    next$.next(courseRes(P(11)));
+    expect(c.courseService.getBookPuzzles).toHaveBeenCalledTimes(1);
+    expect(c.courseService.getEbookRefs).toHaveBeenCalledOnceWith(7);
+    // Die nächste Aufgabe lädt beides nicht erneut.
+    c.courseService.getNext.and.returnValue(of(courseRes(P(12))));
+    c.course.loadNext(11);
+    expect(c.courseService.getBookPuzzles).toHaveBeenCalledTimes(1);
+    expect(c.courseService.getEbookRefs).toHaveBeenCalledTimes(1);
+  });
+
+  it('1.088.1: schlägt die erste /next-Antwort fehl, laufen die Hintergrund-Aufrufe trotzdem', () => {
+    const c = makeComponent({ params: { bookId: '7', mode: 'sequential' } });
+    c.courseService.getNext = jasmine.createSpy('getNext').and.returnValue(throwError(() => new Error('down')));
+    c.ngOnInit();
+    expect(c.courseService.getEbookRefs).toHaveBeenCalledOnceWith(7);
+    expect(c.courseService.getBookPuzzles).toHaveBeenCalledTimes(1);
+  });
+
   it('abgeschlossen ohne vorheriges Puzzle → COURSE_DONE-Panel', () => {
     const c = makeComponent();
     c.inCourse = true; c.course.bookId = 7;

@@ -81,6 +81,7 @@ namespace RookHub.Api.Startup;
 /// KidsPuzzleSeeder                    immer (einmalig)                      Kinder-Leiter aufbauen
 /// PlayTimeSyncService                 immer                                 Spielzeit Lichess/chess.com
 /// VisitorOriginFlushWorker            intern: VisitorStats:Enabled          Besucher-Herkunft je Minute wegschreiben
+/// CourseQueryWarmup                   intern: CourseWarmup:Enabled (an)     Kurs-Abfragen nach dem Start vorwärmen (einmalig)
 /// </code>
 /// </summary>
 public static class BackgroundServicesSetup
@@ -217,6 +218,9 @@ public static class BackgroundServicesSetup
         // Externe Spielzeit (Lichess/chess.com) → Kategorie „Spielen" im Trainingsziele-Tracker.
         services.AddHostedService<PlayTimeSyncService>();
         services.AddHostedService<RookHub.Api.Services.Accounts.VisitorOriginFlushWorker>();
+        // Kurs-Abfragen nach dem Start einmal vorwärmen (1.088.1): EF übersetzt jede Form beim ersten Aufruf — der erste
+        // Kursaufruf nach einem Deploy dauerte sonst Sekunden (/next 5,4 s auf Prod).
+        services.AddHostedService<CourseQueryWarmup>();
         return services;
     }
 }

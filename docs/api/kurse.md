@@ -56,6 +56,12 @@ Menü-Sichtbarkeit aus EINER Buchmenge), `CourseSolverService` (next/results/inf
 `CourseCreationService` (persönliche Kurse anlegen/löschen), gemeinsame Zählregeln in `CourseProgressRules`
 (`Percent`, `SolvedQuizResults`, `AttemptsSinceReset` …). PGN-Export: `CoursePgnExportService`.
 
+**Ladezeit beim Öffnen (1.088.1):** EF übersetzt jede Abfrageform beim ersten Aufruf im Prozess; der Solver-Weg `/next`
+hat gut ein Dutzend davon. Nach einem Neustart kostete der erste Kursaufruf auf Prod deshalb `/next` 5,4 s (SQL je < 10 ms).
+`CourseQueryWarmup` (Hosted Service, `CourseWarmup:Enabled`/`DelaySeconds`) läuft 20 s nach dem Start alle Kurs-Abfragen
+einmal lesend mit Nutzer 0 durch (`CourseSolverService.PickNextAsync` = lesender Teil von `/next`). Das Frontend holt das
+ganze Buch fürs Offline-Speichern (`/puzzles`) und die E-Book-Verweise erst NACH der ersten `/next`-Antwort.
+
 **Kapitelnamen** (Entscheidung User 25.10.): EINE Normalisierung `ChapterOrder.NormalizeChapter` (außen getrimmt,
 leer/Whitespace → „ohne Kapitel" = `null`), SQL-Gegenstück `ChapterOrder.WhereChapter` (`TRIM(Chapter)`). Gilt für
 Kapitelliste/Solver-Index (`/chapters`, `chapterIndex`), Kapitel-Modus und -Statistik, Detailseite, Kapitel im

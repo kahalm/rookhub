@@ -322,6 +322,12 @@ public class CourseService
     public Task<CourseNextPuzzleDto> GetNextAsync(int userId, int bookId, string mode, int? after, int? exclude, bool isAdmin, int? chapterIndex = null) =>
         _solver.GetNextAsync(userId, bookId, mode, after, exclude, isAdmin, chapterIndex);
 
+    /// <summary>Nur für <see cref="CourseQueryWarmup"/>: der lesende Teil von <see cref="GetNextAsync"/> ohne
+    /// Zugriffsprüfung und ohne Schreiben.</summary>
+    internal Task<CourseNextPuzzleDto> PickNextForWarmupAsync(int userId, int bookId, string mode, int? after, int? exclude,
+        int? chapterIndex) =>
+        _solver.PickNextAsync(userId, bookId, mode, after, exclude, chapterIndex);
+
     /// <inheritdoc cref="CourseSolverService.RecordResultAsync"/>
     public Task<int> ClaimLocalSolvedAsync(int userId, int bookId, IReadOnlyCollection<int> ids, bool isAdmin) =>
         _solver.ClaimLocalSolvedAsync(userId, bookId, ids, isAdmin);

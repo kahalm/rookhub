@@ -113,6 +113,17 @@ public class CourseSolverService
         // (Unique (UserId, BookId)). Der LastMode-Upsert ist nur Nebeneffekt → Konflikt verwerfen.
         await _db.SaveIgnoringUniqueRaceAsync(_logger);
 
+        return await PickNextAsync(userId, bookId, mode, after, exclude, chapterIndex);
+    }
+
+    /// <summary>
+    /// Der LESENDE Teil von <see cref="GetNextAsync"/> (ohne Zugriffsprüfung und ohne den LastMode-Upsert):
+    /// Pool, Auswahl und Statistik. Getrennt, damit <see cref="CourseQueryWarmup"/> nach dem Start GENAU diese
+    /// Abfragen einmal ausführen kann (EF übersetzt jede Abfrageform beim ersten Aufruf; siehe dort).
+    /// </summary>
+    internal async Task<CourseNextPuzzleDto> PickNextAsync(int userId, int bookId, string mode, int? after, int? exclude,
+        int? chapterIndex)
+    {
         // Kapitel-Modus: Fortschritt + Pool auf das gewählte Kapitel beschränken; sonst buchweit.
         var (chapterName, chapterScoped) = await CourseProgressRules.ResolveChapterAsync(_db, bookId, chapterIndex);
         IQueryable<BookPuzzle> scope = _db.BookPuzzles.Where(bp => bp.BookId == bookId);
@@ -222,7 +233,6 @@ public class CourseSolverService
         // Info-Linie (CourseInfoView) wird beim Wiedereinstieg übersprungen, sodass der Kurs
         // hinter der zuletzt gesehenen Info-Linie fortsetzt statt sie erneut zu zeigen.
         IQueryable<BookPuzzle> seqPool = lineScope
-            .Include(bp => bp.Book)
             .Where(bp => bp.IsInfoOnly
                 ? !_db.CourseInfoViews.Any(iv => iv.UserId == userId && iv.BookPuzzleId == bp.Id)
                 // Quiz-Linien: gelöste UND seit dem letzten Reset gescheiterte (aufgegebene) raus, damit
@@ -250,8 +260,10 @@ public class CourseSolverService
                 pickId = keys.FirstOrDefault(k => ChapterOrder.Compare(k.Round, k.Id, cur.Round, cur.Id) > 0)?.Id;
         }
         pickId ??= keys.Select(k => (int?)k.Id).FirstOrDefault();
+        // Die Id stammt gerade aus dem Pool — die Zeile direkt über den Primärschlüssel laden, statt die
+        // NOT-EXISTS-Unterabfragen des Pools für eine einzige Zeile ein zweites Mal auswerten zu lassen.
         return pickId.HasValue
-            ? await seqPool.FirstOrDefaultAsync(bp => bp.Id == pickId.Value)
+            ? await _db.BookPuzzles.Include(bp => bp.Book).FirstOrDefaultAsync(bp => bp.Id == pickId.Value)
             : null;
     }
 
