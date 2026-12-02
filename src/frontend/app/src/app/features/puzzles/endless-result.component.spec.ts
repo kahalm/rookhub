@@ -20,12 +20,14 @@ describe('EndlessResultComponent', () => {
     const { el, cmp } = render({ kind: 'won', maxRating: 2100, solved: 30, lives: 1, level: 30, sessionSeconds: 65 });
     expect(el.querySelector('.stockfish-fish')!.textContent).toContain('🏆');
     expect(values(el)).toEqual(['2100', '30', '1', '1:05']);
-    let again = 0, back = 0;
+    let again = 0, back = 0, shared = 0;
     cmp.playAgain.subscribe(() => again++);
     cmp.backToPuzzles.subscribe(() => back++);
-    const [b1, b2] = Array.from(el.querySelectorAll('.gameover-actions button')) as HTMLButtonElement[];
-    b1.click(); b2.click();
-    expect([again, back]).toEqual([1, 1]);
+    cmp.share.subscribe(() => shared++);
+    const [b1, b2, b3] = Array.from(el.querySelectorAll('.gameover-actions button')) as HTMLButtonElement[];
+    b1.click(); b2.click(); b3.click();
+    expect(b2.textContent).toContain('endless.share.button');
+    expect([again, shared, back]).toEqual([1, 1, 1]);
   });
 
   it('Game Over: Stufe, Fehler-Ratings, je Puzzle „nochmal spielen“ und „analysieren“', () => {
@@ -101,6 +103,14 @@ describe('EndlessResultComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('.archive-btn')).toBeNull();
     expect(el.querySelector('.archived-hint')).not.toBeNull();
+  });
+
+  it('Game Over: „Lauf teilen“ meldet sich über den Output (1.087.0)', () => {
+    const { el, cmp } = render({ kind: 'gameover' });
+    let shared = 0;
+    cmp.share.subscribe(() => shared++);
+    (el.querySelector('.gameover-actions .share-run') as HTMLButtonElement).click();
+    expect(shared).toBe(1);
   });
 
   it('History-Detail: nur „Zurück zur History“', () => {

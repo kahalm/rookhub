@@ -254,4 +254,24 @@ describe('EndlessConfigComponent', () => {
       expect(el.querySelector('.timed-choice .mat-pseudo-checkbox')).toBeNull();
     });
   });
+
+  describe('Lauf teilen (1.087.0)', () => {
+    it('Knopf „Lauf teilen“ meldet sich über den Output', () => {
+      const { c, el } = create({}, true);
+      let shared = 0;
+      c.share.subscribe(() => shared++);
+      const btn = el.querySelector('.adv-row .share-run') as HTMLButtonElement;
+      expect(btn.textContent).toContain('endless.share.button');
+      btn.click();
+      expect(shared).toBe(1);
+    });
+
+    it('Hinweis „aus geteiltem Link“ nur, wenn die Seite über einen solchen Link kam', () => {
+      const { fixture, el } = create({}, true);
+      expect(el.querySelector('.shared-settings-note')).toBeNull();
+      fixture.componentRef.setInput('sharedSettings', true);
+      fixture.detectChanges();
+      expect(el.querySelector('.shared-settings-note')!.textContent).toContain('endless.share.received');
+    });
+  });
 });

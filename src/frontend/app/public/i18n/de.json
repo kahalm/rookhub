@@ -2702,6 +2702,13 @@
       "incrementCustom": "Eigene",
       "incrementCustomLabel": "Sekunden je gelöstem Puzzle",
       "incrementHint": "Jedes gelöste Puzzle bringt +{{n}} s auf die Uhr, ein falsches nicht."
+    },
+    "share": {
+      "button": "Lauf teilen",
+      "hint": "Link, der Endlos mit genau diesen Einstellungen öffnet",
+      "title": "Endlos-Lauf auf RookHub",
+      "copied": "Link kopiert – er öffnet Endlos mit deinen Einstellungen",
+      "received": "Einstellungen aus einem geteilten Link – „Start“ beginnt einen Lauf damit."
     }
   },
   "book": {

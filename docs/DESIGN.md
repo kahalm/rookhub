@@ -973,6 +973,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Abzeichen „Letztes“. Je Zeile zwei benannte Symbolknöpfe: `replay` „Puzzle #n nochmal spielen“ (Übung `?practice=1` im
   Standard-Löser, dort ein umrandeter Hinweis „Übung: zählt nicht …“ mit „Zurück zum Lauf“) und `biotech` „Puzzle #n
   analysieren“ (Analysebrett, Rückweg zum Rückblick). Ein Satz über der Liste sagt, dass beides nicht zählt.
+- **Endlos-Lauf teilen** (1.087.0, Nutzerwunsch 02.12.): Textknopf `mat-button` `share` „Lauf teilen“ im Start-Bildschirm
+  rechts in der Zeile „Feineinstellungen“ vor dem Zahnrad (kein zweiter gefüllter Knopf neben „Start“), am Lauf-Ende
+  `mat-stroked-button` zwischen „Nochmal spielen“ und „Zurück“ (Reihenfolge 5.5: Hauptaktion → Teilen → Navigation), nicht in
+  der History-Ansicht. Am Handy Teilen-Blatt, sonst Zwischenablage + Snackbar. Wer über so einen Link kommt, sieht über dem
+  Start eine leise Zeile mit `link`-Symbol „Einstellungen aus einem geteilten Link …“.
 - **Fehler nachspielen im Endlos-Rückblick** (1.081.0, Nutzerwunsch 01.12.): gab es Fehler, steht direkt unter
   „Puzzle-Rückblick“ ein `mat-stroked-button` in voller Kartenbreite `replay` „Fehler nachspielen (n)“ (sekundär, weil
   „Nochmal spielen“ bzw. „Zurück zum Verlauf“ der Hauptknopf bleibt); ohne Fehler fehlt er ganz. Er öffnet den
@@ -1915,6 +1920,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-02 | 1.087.0 · Endlos | „Lauf teilen“ (5.12): Textknopf vor dem Zahnrad im Start-Bildschirm, umrandet am Lauf-Ende; Hinweiszeile beim Empfänger | Endlos-Lauf mit denselben Einstellungen an jemanden schicken | Nutzerwunsch 02.12. |
 | 2026-12-01 | 1.081.0 · Endlos | „Fehler nachspielen (n)“ im Rückblick (5.12): sekundärer Knopf in voller Breite über der Liste, Übungsrunde mit „Fehler x von n“ im Hinweis, Bilanzkarte mit „Verbliebene Fehler nachspielen“ / „Zurück zum Lauf“ / „Neuen Lauf starten“ | Alle verfehlten Puzzles eines Laufs am Stück nachspielen statt einzeln aus der Liste | Nutzerwunsch 01.12. |
 | 2026-12-01 | 1.085.0 · Analysebrett + Turnierseite + ClubHub | Analyseräume Phase 3: Karte „Engine im Raum“ (Stufe Frei/Nur Bewertung/Aus, „Meine Engine zeigen“, „Engine von X“), Schloss-Zeile statt Engine bei Sperre, Einstiegsseite `/analysis/room/new` (8.1); Live-Brett im Vollbild: Symbolknopf `groups` „Gemeinsam analysieren“ neben dem Mikroskop, nur im Vollbild (kleiner Kartenkopf voll) (8.2); ClubHub-Anwesenheit: Abschnitt „Gemeinsam analysieren“ mit Satz + `btn slim` „Analyseraum starten“ nach den Fotos (keine zweite Hauptaktion) | Training „erst selbst denken“, Linien für Boox/schwache Handys, Raum aus Live-Partie bzw. Trainingseinheit | Auftrag 2026-12-01 |
 | 2026-12-01 | 1.084.0 · Analysebrett | Analyseräume Phase 2: Teilnehmerfarben (eigene Palette), Marken „wo stehen die anderen“ im Zugbaum (E-Ink über Initiale), geteilte Pfeile/Kreise, Karte „Anmerkungen“ (Symbole, Kommentare mit Autor/Zeit), Kommentarzeilen im Zugbaum (8.1) | Nutzerwunsch Phase 2 | Auftrag 2026-12-01 |

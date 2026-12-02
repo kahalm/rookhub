@@ -90,6 +90,8 @@ export class EndlessResultComponent {
   readonly analyzingId = input<number | null>(null);
 
   readonly playAgain = output<void>();
+  /** „Lauf teilen“: Link mit den Einstellungen dieses Laufs (1.087.0). */
+  readonly share = output<void>();
   readonly backToPuzzles = output<void>();
   readonly backToHistory = output<void>();
   readonly archive = output<void>();

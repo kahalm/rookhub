@@ -100,3 +100,31 @@ Verlauf zeigt es als „nicht beendet“ und der Knopf erscheint auch ohne Fehle
   Daraus: Start sehr leicht (~500–700), danach ~40–55 Punkte je Puzzle → 40 als gerader Schritt.
 - Gegenprobe Lichess „Puzzle Storm“ (Quelltext `modules/storm/src/main/StormSelector.scala`): Stufen 1050–2499 in
   137 Puzzles, ~20 Punkte je Puzzle am Anfang, ~7 am Ende — deutlich flacher als das Vorbild.
+
+## Lauf teilen per Link (1.087.0)
+
+„Lauf teilen“ im Start-Bildschirm (neben dem Zahnrad) und am Lauf-Ende (nicht in der History-Ansicht) erzeugt einen
+Link mit den Einstellungen des Laufs — kein Server-Objekt, alles steht in der Adresse (`features/puzzles/endless-share-link.ts`).
+Am Handy geht er über das Teilen-Blatt, sonst in die Zwischenablage (wie `GameActionsService.shareLink`).
+
+Format Version 1: `/puzzles/endless?ev=1&elo=1200&themes=fork,pin&depth=16[&t1=…&t2=…][&time=300&inc=5][&visualmode=2]`
+
+| Parameter | Bedeutung |
+|---|---|
+| `ev` | Format-Version (1); ohne `ev` gilt das alte Teil-Format `?themes=`/`?tags=`/`?elo=` (überschreibt nur Genanntes) |
+| `elo` | Start-Rating; bei `time` das Start-Rating auf Zeit (`timedStartElo`) |
+| `themes` | Themen, kommagetrennt; fehlt = alle Themen. „Schwächste Themen“ wird nie übertragen — der Link trägt die Themen, die beim Absender gerade im Feld stehen |
+| `time`, `inc` | Lauf auf Zeit: Zeitlimit / Gutschrift je gelöstem Puzzle in Sekunden (geklemmt wie im Start-Bildschirm); fehlt `time` = klassisch |
+| `depth` | Stockfish-Tiefe 1–24 |
+| `t1`, `t2` | nur klassisch und nur von Hand gesetzte Ketten-Schwellen; fehlen = automatisch aus dem Verlauf des Empfängers |
+| `visualmode` | Visualisierung 1–4 (nur wenn eingeschaltet; liest `parseShareViewParams`) |
+
+Mit `ev` beschreibt der Link den Lauf ganz: was fehlt, gilt als „aus“/„automatisch“ (eigene Themen, „schwächste Themen“
+und eigene Schwellen des Empfängers gelten für diesen Aufruf nicht). Ungültige Einzelwerte fallen still weg. Der Empfänger
+landet im Start-Bildschirm mit Hinweis „Einstellungen aus einem geteilten Link“ und startet mit einem Klick (Endless
+braucht keine Anmeldung). Wie bei `?themes`/`?elo` übersteht die Vorbelegung den Server-Abgleich (`urlConfigOverrides`)
+und wird mit dem Start des Laufs gespeichert.
+
+Dieselben Puzzles bekommen beide NICHT: die Kette würfelt der Server je Lauf (`POST /api/puzzles/random-batch`), der Seed
+ist nur eine Lauf-Kennung. Gleiche Folge ginge über die am Server gespeicherten `chainPuzzleIds` eines Laufs (Replay) —
+offen.

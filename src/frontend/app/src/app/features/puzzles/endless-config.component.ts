@@ -75,11 +75,15 @@ export class EndlessConfigComponent {
   readonly timedBests = input<readonly EndlessTimedBest[]>([]);
   /** Feineinstellungen aufgeklappt (Stockfish-Tiefe, Schwellen, Kurvenvorschau); standardmäßig zu. */
   readonly showAdvanced = model(false);
+  /** Seite kam über einen Teilen-Link mit Einstellungen (`?ev=1`) → Hinweis über dem Start. */
+  readonly sharedSettings = input(false);
 
   readonly start = output<void>();
   readonly resume = output<void>();
   readonly archiveAndNew = output<void>();
   readonly help = output<void>();
+  /** „Lauf teilen“: Link mit diesen Einstellungen (1.087.0). */
+  readonly share = output<void>();
   readonly settings = output<void>();
   readonly history = output<void>();
   /** Themen geändert → Container speichert die Konfiguration. */

@@ -2250,6 +2250,13 @@
       "incrementCustom": "Egyéni",
       "incrementCustomLabel": "Másodperc megoldott feladványonként",
       "incrementHint": "Minden megoldott feladvány +{{n}} mp-et ad az órához, a hibás nem."
+    },
+    "share": {
+      "button": "Futam megosztása",
+      "hint": "Link, amely pontosan ezekkel a beállításokkal nyitja meg a Végtelen feladványmódot",
+      "title": "Végtelen futam a RookHubon",
+      "copied": "Link másolva – a beállításaiddal nyitja meg a Végtelen feladványmódot",
+      "received": "Beállítások egy megosztott linkből – a „Kezdés” ezekkel indít futamot."
     }
   },
   "book": {

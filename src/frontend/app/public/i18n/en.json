@@ -2702,6 +2702,13 @@
       "incrementCustom": "Custom",
       "incrementCustomLabel": "Seconds per solved puzzle",
       "incrementHint": "Every solved puzzle adds +{{n}} s to the clock, a failed one does not."
+    },
+    "share": {
+      "button": "Share run",
+      "hint": "Link that opens Endless with exactly these settings",
+      "title": "Endless run on RookHub",
+      "copied": "Link copied – it opens Endless with your settings",
+      "received": "Settings from a shared link – Start begins a run with them."
     }
   },
   "book": {

@@ -45,6 +45,7 @@ import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { EndlessViewSettings } from './endless-view-settings';
 import { EndlessLastSolved, endlessAnalysisQuery } from './endless-last-solved';
 import { configOverridesFromQuery } from './endless-profile';
+import { endlessShareUrl, isEndlessShareLink, shareEndlessLink } from './endless-share-link';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 
@@ -276,6 +277,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     //  ?start=1 / ?autostart=1         → Lauf sofort starten (sobald Rating-Range geladen), ohne Config-Screen
     const qp = this.route.snapshot.queryParamMap;
     this.run.profile.applyUrlOverrides(configOverridesFromQuery(k => qp.get(k)));
+    this.sharedSettings = isEndlessShareLink(k => qp.get(k));
 
     const ov = parseShareViewParams(qp);
     if (ov.themeMode) this.themeMode = ov.themeMode;
@@ -444,6 +446,18 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
         source: 'standard', canChallenge: this.isLoggedIn,
       },
       width: '400px', maxWidth: '95vw',
+    });
+  }
+
+  /** Seite über einen Teilen-Link mit Einstellungen (`?ev=1`) geöffnet → Hinweis im Start-Bildschirm. */
+  sharedSettings = false;
+
+  /** „Lauf teilen“ (1.087.0): Link mit den Einstellungen dieses Laufs (Start-Bildschirm bzw. Ergebnis). */
+  shareRun(): void {
+    const url = endlessShareUrl(window.location.origin, this.config, this.visualizationMode);
+    void shareEndlessLink(url, this.translate.instant('endless.share.title'), {
+      copied: () => this.snackbar.copy(this.translate.instant('endless.share.copied')),
+      failed: u => this.snackbar.warn(u),
     });
   }
 

@@ -10,6 +10,10 @@
       <mat-card-subtitle>{{ 'endless.config.subtitle' | translate }}</mat-card-subtitle>
     </mat-card-header>
     <mat-card-content>
+      @if (sharedSettings()) {
+        <!-- Über einen geteilten Endless-Link geöffnet (1.087.0): sagen, woher die Einstellungen kommen. -->
+        <p class="shared-settings-note"><mat-icon aria-hidden="true">link</mat-icon>{{ 'endless.share.received' | translate }}</p>
+      }
       <!-- Aktions-Block direkt oben: Resume-Banner + Start-Button — sofort sichtbar,
            ohne erst durch alle Config-Felder zu scrollen. -->
       @if (game && game.lives > 0) {
@@ -182,6 +186,12 @@
                 [attr.aria-expanded]="showAdvanced()">
           <mat-icon>{{ showAdvanced() ? 'expand_less' : 'expand_more' }}</mat-icon>
           <span>{{ 'endless.config.advanced' | translate }}</span>
+        </button>
+        <!-- Lauf teilen (1.087.0): Link mit genau diesen Einstellungen (Teilen-Blatt am Handy, sonst Zwischenablage). -->
+        <button mat-button type="button" class="share-run" (click)="share.emit()"
+                [attr.title]="'endless.share.hint' | translate">
+          <mat-icon>share</mat-icon>
+          {{ 'endless.share.button' | translate }}
         </button>
         <button mat-icon-button class="settings-gear" (click)="settings.emit()"
                 [attr.title]="'endless.config.settings' | translate"

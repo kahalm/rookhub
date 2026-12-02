@@ -7,6 +7,7 @@ import { ChainBlockRequest } from './endless-chain.service';
 import { EndlessFasttrackState } from './endless-fasttrack-state';
 import { buildBatchThemes, ENDLESS_CHAIN_BLOCK, TIMED_DEFAULT_START_ELO } from './endless-prefetch.util';
 import { AuthService } from '../../core/auth.service';
+import { isEndlessShareLink, sharedConfigFromQuery } from './endless-share-link';
 
 /**
  * Spieler-Seite des Endlos-Modus (Zerlegung A4): Konfiguration (Start-Rating, Themen, Tiefe, Schwellen), Rekord,
@@ -93,6 +94,8 @@ export class EndlessProfile {
   applyUrlOverrides(overrides: Partial<EndlessConfig>): void {
     Object.assign(this.urlConfigOverrides, overrides);
     Object.assign(this.config, this.urlConfigOverrides);
+    // Teilen-Link mit eigenen Ketten-Schwellen (oder „automatisch“) → Kurve neu rechnen (loadLocal rechnete vorher).
+    if ('fasttrackThreshold1' in overrides || 'fasttrackThreshold2' in overrides) this.computeFasttrackSteps();
   }
 
   clampConfig(): void {
@@ -161,6 +164,8 @@ export class EndlessProfile {
 /** Konfigurationswerte aus einem Deep-Link (z. B. geteilter Endless-Link): `?themes=fork,pin` (oder `?tags=…`) belegt den
  *  Themenfilter vor (Komma/Leerzeichen, schaltet „schwächste Themen" für diesen Aufruf aus), `?elo=1500` das Start-Rating. */
 export function configOverridesFromQuery(get: (key: string) => string | null): Partial<EndlessConfig> {
+  // Teilen-Link im vollen Format (`ev=1`, 1.087.0): beschreibt den ganzen Lauf, siehe endless-share-link.ts.
+  if (isEndlessShareLink(get)) return sharedConfigFromQuery(get);
   const overrides: Partial<EndlessConfig> = {};
   const themesParam = get('themes') ?? get('tags');
   if (themesParam) {

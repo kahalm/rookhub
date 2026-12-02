@@ -1554,9 +1554,10 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     expect(card.querySelector('.new-highscore')).toBeNull();
     expect(card.querySelector('.archive-btn')).toBeNull();
     const buttons = card.querySelectorAll('.gameover-actions button');
-    expect(buttons.length).toBe(2);
+    expect(buttons.length).toBe(3);   // Nochmal · Lauf teilen (1.087.0) · Zurück
+    expect(buttons[1].classList).toContain('share-run');
     (buttons[0] as HTMLButtonElement).click();
-    (buttons[1] as HTMLButtonElement).click();
+    (buttons[2] as HTMLButtonElement).click();
     expect(c.playAgain).toHaveBeenCalled();
     expect(c.backToPuzzles).toHaveBeenCalled();
   });
@@ -1611,7 +1612,7 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     expect(card.querySelector('.mistake-ratings')).toBeNull();
     const buttons = card.querySelectorAll('.gameover-actions button');
     (buttons[0] as HTMLButtonElement).click();
-    (buttons[1] as HTMLButtonElement).click();
+    (buttons[2] as HTMLButtonElement).click();   // [1] = „Lauf teilen“
     expect(c.playAgain).toHaveBeenCalled();
     expect(c.backToPuzzles).toHaveBeenCalled();
   });
@@ -2105,4 +2106,41 @@ describe('EndlessPuzzleComponent auf Zeit', () => {
     expect(c.boardLocked).toBeTrue();
     done(c);
   }));
+});
+
+/** Endless-Lauf per Link teilen (1.087.0): Link aus den Einstellungen, Empfänger bekommt sie vorbelegt. */
+describe('EndlessPuzzleComponent Lauf teilen', () => {
+  it('Teilen-Link öffnen: Einstellungen vorbelegt, Kurve neu gerechnet, Hinweis an, kein Auto-Start', () => {
+    const c = makeComponent({ ev: '1', elo: '1300', themes: 'fork,pin', depth: '10', t1: '1700' });
+    spyOn(c, 'startGame');
+    c.ngOnInit();
+    expect(c.config).toEqual(jasmine.objectContaining({
+      startElo: 1300, themes: 'fork pin', stockfishDepth: 10, timed: false, worstTags: false, fasttrackThreshold1: 1700,
+    }));
+    expect(c.fasttrack.avgFirst).toBe(1700);
+    expect(c.sharedSettings).toBeTrue();
+    expect(c.startGame).not.toHaveBeenCalled();
+  });
+
+  it('Teilen-Link auf Zeit: Lauf auf Zeit mit Zeitlimit, Gutschrift und Start-Elo', () => {
+    const c = makeComponent({ ev: '1', elo: '700', time: '300', inc: '2' });
+    c.ngOnInit();
+    expect(c.config).toEqual(jasmine.objectContaining({ timed: true, timeLimitSeconds: 300, timeIncrementSeconds: 2, timedStartElo: 700 }));
+  });
+
+  it('shareRun teilt den Link mit den aktuellen Einstellungen', async () => {
+    const c = makeComponent();
+    c.ngOnInit();
+    c.config.startElo = 1100;
+    c.config.themes = 'endgame';
+    c.visualizationMode = 0;
+    c.snackbar.copy = jasmine.createSpy('copy');
+    const writeText = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+    // Desktop-Pfad erzwingen (kein Teilen-Blatt), unabhängig vom Testbrowser.
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    c.shareRun();
+    await Promise.resolve(); await Promise.resolve();
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/puzzles/endless?ev=1&elo=1100&themes=endgame&depth=16`);
+    expect(c.snackbar.copy).toHaveBeenCalledWith('endless.share.copied');
+  });
 });

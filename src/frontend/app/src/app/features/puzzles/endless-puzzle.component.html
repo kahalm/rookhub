@@ -4,10 +4,10 @@
           <app-endless-config [config]="config" [themes]="config.themes" [allThemes]="allThemes"
             [activeGameState]="activeGameState" [puzzleRange]="puzzleRange" [fasttrack]="fasttrack" [isFirstRun]="isFirstRun"
             [highscore]="highscore" [sessionCount]="sessionHistory.length" [isLoggedIn]="isLoggedIn"
-            [timedBests]="timedBests"
+            [timedBests]="timedBests" [sharedSettings]="sharedSettings"
             [(showAdvanced)]="showAdvanced"
             (start)="startGame()" (resume)="resumeGame()" (archiveAndNew)="archiveAndStartNew()"
-            (help)="openHelp()" (settings)="openSettingsDialog()" (history)="backToHistory()"
+            (help)="openHelp()" (share)="shareRun()" (settings)="openSettingsDialog()" (history)="backToHistory()"
             (configSave)="saveConfig()" (worstTagsToggle)="onWorstTagsToggle($event)"
             (thresholdChange)="onThresholdChange()" (thresholdReset)="resetThreshold($event)" />
         }
@@ -250,7 +250,7 @@
           <app-endless-result kind="won" [maxRating]="maxRatingReached" [solved]="solved" [lives]="lives" [level]="level"
             [sessionSeconds]="sessionSeconds" [mistakes]="currentSessionMistakes" [puzzles]="currentSessionPuzzles"
             [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeIncrement]="timeIncrement" [timedBest]="timedBestSolved"
-            [isNewTimedBest]="isNewTimedBest" (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" />
+            [isNewTimedBest]="isNewTimedBest" (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" (share)="shareRun()" />
         }
 
         @case ('gameover') {
@@ -260,7 +260,7 @@
             [isNewHighscore]="isNewHighscore" [timeLimit]="timeLimit" [timeIncrement]="timeIncrement" [timeUp]="timeUp" [timedBest]="timedBestSolved"
             [isNewTimedBest]="isNewTimedBest" [isLoggedIn]="authService.isLoggedIn" [lastSessionId]="lastSessionId"
             [lastSessionArchived]="lastSessionArchived" [archiving]="archiving" [historyView]="historyView"
-            (playAgain)="playAgain()" (backToPuzzles)="backToPuzzles()" (backToHistory)="backToHistory()"
+            (playAgain)="playAgain()" (share)="shareRun()" (backToPuzzles)="backToPuzzles()" (backToHistory)="backToHistory()"
             (archive)="archiveLastSession()" (replayPuzzle)="replayReviewPuzzle($event)"
             (analyzePuzzle)="analyzeReviewPuzzle($event)" (replayMistakes)="replayMistakes($event)" />
         }

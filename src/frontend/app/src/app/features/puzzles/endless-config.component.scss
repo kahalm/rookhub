@@ -131,3 +131,11 @@
 .timed-rules { margin: 0; font-size: 0.85em; color: var(--mat-sys-on-surface-variant); }
 .timed-best { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; font-size: 0.9em; }
 .timed-best mat-icon { color: var(--rh-warn); font-size: 20px; width: 20px; height: 20px; }
+
+/* Lauf teilen (1.087.0): Textknopf vor dem Zahnrad, schrumpft nie unter seine Beschriftung. */
+.share-run { flex: 0 0 auto; }
+.shared-settings-note {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 0.75rem;
+  font-size: 0.9em; color: color-mix(in srgb, currentColor 75%, transparent);
+  mat-icon { font-size: 18px; width: 18px; height: 18px; flex: 0 0 auto; }
+}

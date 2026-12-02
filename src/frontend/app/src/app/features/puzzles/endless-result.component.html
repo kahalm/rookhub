@@ -44,6 +44,11 @@
             <mat-icon>replay</mat-icon>
             {{ 'endless.gameOver.playAgain' | translate }}
           </button>
+          <!-- Lauf teilen (1.087.0): Link mit denselben Einstellungen. -->
+          <button mat-stroked-button class="share-run" (click)="share.emit()">
+            <mat-icon>share</mat-icon>
+            {{ 'endless.share.button' | translate }}
+          </button>
           <button mat-button (click)="backToPuzzles.emit()">
             <mat-icon>arrow_back</mat-icon>
             {{ 'endless.gameOver.backToPuzzles' | translate }}
@@ -189,6 +194,11 @@
             </button>
           }
           @if (!historyView()) {
+            <!-- Lauf teilen (1.087.0) — nicht in der History: dort gilt die Konfiguration des alten Laufs nicht. -->
+            <button mat-stroked-button class="share-run" (click)="share.emit()">
+              <mat-icon>share</mat-icon>
+              {{ 'endless.share.button' | translate }}
+            </button>
             <button mat-button (click)="backToPuzzles.emit()">
               <mat-icon>arrow_back</mat-icon>
               {{ 'endless.gameOver.backToPuzzles' | translate }}
