@@ -3,6 +3,20 @@
 <head>
   <meta charset="utf-8">
   <title>RookHub</title>
+  <meta name="description" content="RookHub – Schachtraining an einem Ort: Puzzles, Kurse, E-Books, Repertoires und Partieanalyse.">
+  <!-- Suchmaschinen: öffentlich ist nur die Startseite. / und /en liefert nginx als vorgerenderte landing*.html
+       (scripts/prerender-landing.mjs nimmt diese Zeile dort heraus); jede andere Seite der App — auch die geteilten
+       Links, die der OG-Renderer aus dieser Datei baut — bleibt aus dem Index. -->
+  <meta name="robots" content="noindex">
+  <!-- Vorschau für Links auf Seiten ohne eigene Vorschau. Der OG-Renderer ersetzt diese Tags durch seine (OgController.Inject). -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RookHub">
+  <meta property="og:title" content="RookHub">
+  <meta property="og:description" content="Schachtraining an einem Ort: Puzzles, Kurse, E-Books, Repertoires und Partieanalyse.">
+  <meta property="og:image" content="/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Der Turm der App auch im Tab: die .ico trug bis hierher noch das Angular-Logo.

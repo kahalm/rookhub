@@ -1525,6 +1525,18 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   der Liste (der Klick auf eine Zeile führt zur Anmeldung). Nicht berücksichtigte Wörter und der Blätter-Deckel als
   leise Hinweiszeile, Blättern über `mat-paginator` ohne Seitengröße.
 
+- **Öffentliche Startseite** (`/` Deutsch, `/en` Englisch, 1.095.0; `features/landing/`): die einzige für Suchmaschinen
+  offene Seite. Gäste sehen sie auf „/“, Angemeldete landen wie bisher auf dem Dashboard (`landingGuard`). Aufbau: Kopf
+  mitten (Turm-Symbol 88 px, `h1` mit „RookHub – …“, ein Satz Einleitung, **eine** Primäraktion „Konto anlegen“ + sekundär
+  „Anmelden“, darunter „Ohne Konto ausprobieren:“ mit Links in offene Bereiche und der Link zur anderen Sprachfassung),
+  dann ein Kartenraster `auto-fill, minmax(260px, 1fr)` mit je **einem Satz** pro Funktion (keine ganze Kachel klickbar —
+  Inhaltskarten, höchstens ein Textlink wie „Zur Turnierseite“). Breite `--page-max-width`. **Sonderregeln, weil die Seite
+  vorgerendert wird** (`scripts/prerender-landing.mjs`, dasselbe Markup in der App per `[innerHTML]`): Texte stehen in
+  `landing-content.ts`, nicht in `i18n/*.json`, und die **Sprache folgt der Adresse**, nicht der Oberflächensprache;
+  Gestaltung global in `landing.scss` (nur Projekt `app`), Knöpfe/Karten sind Material-Nachbauten mit denselben Tokens
+  (Pille, ≥ 44 px, Rahmen `currentColor` 14 %, Radius 12). Inhalt nur echte Funktionen, keine Nutzernamen, keine Partien
+  von Privatpersonen. Vorschaubild `public-app/og-image.png` (1200 × 630, Grundstellung nach 3.Lb5, Turm-Symbol, dunkel).
+
 ### 8.2 Turnierseite (`src-turnier/`)
 
 - Gleiches Material-Thema und gleicher Design-Modus wie RookHub (Cookie geteilt); theme-color `#172345`.
@@ -1939,6 +1951,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-02 | 1.095.0 · RookHub | Öffentliche Startseite `/` + `/en` für Gäste (8.1): vorgerendert, Sprache nach Adresse, Texte in `landing-content.ts`, Kopf mit einer Primäraktion, Kartenraster mit einem Satz je Funktion | Seite soll bei Google auffindbar sein, nur die Startseite öffentlich | Nutzerauftrag 02.12. |
 | 2026-12-02 | 1.092.0 · Endlos | Art der Zeitgutschrift „Fester Bonus / Bronstein-Delay“ als zweite Umschaltgruppe unter der Gutschrift (5.12), Zeitangabe „mit Bronstein“ | Bonuszeit wahlweise als Bronstein-Delay | Nutzerwunsch 02.12. |
 | 2026-12-02 | 1.090.0 · alle Oberflächen | „Brett & Figuren“ an jedem Brett (5.12): Knopf `palette` links neben dem Vollbild-Knopf, Dialog wie die Puzzle-Einstellungen (Vorschau + Figuren + Brett-Design), eine Einstellung für alle Bretter, Bretter folgen sofort; Analysebrett und Stellungseditor nicht mehr fest brown/cburnett; Ausnahmen Puzzle-Löser, Kalkulation, Aufgabenblätter, Karteikarten, KidHub | Brett/Figuren ließen sich nur auf /puzzles einstellen, viele Bretter zeigten immer Braun/Classic | Nutzerwunsch 02.12. |
 | 2026-12-02 | 1.089.0 · Kurs-Detailseite | Aufgeklapptes Kapitel: Linien als Diagramm-Kacheln statt FEN-Text (8.1), ganze Kachel = Link zur Linie, FEN als Tooltip + „FEN kopieren“, Diagramme lazy | „wenn ich bei /courses/452 ein kapitel aufmache – zeig nicht fen sondern zeig kleine diagramme“ | Nutzerwunsch |

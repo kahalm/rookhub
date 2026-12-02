@@ -6,6 +6,7 @@ import { appConfig } from './app.config';
 import { AuthService } from './core/auth.service';
 import { checkSharedPageLinks } from './testing/shared-page-links';
 import { NotFoundComponent } from './shared/not-found/not-found.component';
+import { LandingComponent, landingGuard } from './features/landing/landing.component';
 
 /**
  * Reihenfolge-Test der Routentabelle.
@@ -100,22 +101,43 @@ describe('app.routes', () => {
   });
 });
 
-describe('app.routes — Startadresse (UX-025)', () => {
-  // Die Umleitung von „/“ fragt den Anmeldestand; die Tabelle ist dieselbe, nur ohne Guards (s. o.).
-  function start(isLoggedIn: boolean): void {
-    TestBed.configureTestingModule({
-      providers: [provideRouter(testRoutes()), { provide: AuthService, useValue: { isLoggedIn } }],
-    });
-  }
-
-  it('schickt Gäste von „/“ in einen offenen Bereich (Puzzles) statt vor die Anmeldesperre des Dashboards', async () => {
-    start(false);
-    expect(await matchedPath('/')).toBe('puzzles');
+describe('app.routes — Startadresse (UX-025, öffentliche Startseite 1.095.0)', () => {
+  // Gäste bekommen auf „/“ (Deutsch) und „/en“ (Englisch) die öffentliche Startseite, Angemeldete schickt landingGuard
+  // weiterhin aufs Dashboard. Die Tabelle ist dieselbe, nur ohne Guards (s. o.) — den Guard prüft der zweite Block.
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter(testRoutes())] });
   });
 
-  it('schickt Angemeldete von „/“ weiterhin aufs Dashboard', async () => {
-    start(true);
-    expect(await matchedPath('/')).toBe('dashboard');
+  it('„/“ und „/en“ treffen die Startseite (nicht die Kurz-URL) mit ihrer Sprache', async () => {
+    expect(await matchedPath('/')).toBe('');
+    expect(await matchedPath('/en')).toBe('en');
+    const byPath = (p: string) => routes.find(r => r.path === p)!;
+    expect(byPath('').component).toBe(LandingComponent);
+    expect(byPath('').data).toEqual({ lang: 'de' });
+    expect(byPath('en').component).toBe(LandingComponent);
+    expect(byPath('en').data).toEqual({ lang: 'en' });
+    expect(byPath('').canActivate).toEqual([landingGuard]);
+    expect(byPath('en').canActivate).toEqual([landingGuard]);
+  });
+});
+
+describe('landingGuard', () => {
+  function run(isLoggedIn: boolean): boolean | UrlTree {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AuthService, useValue: { isLoggedIn } }],
+    });
+    return TestBed.runInInjectionContext(() =>
+      landingGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot)) as boolean | UrlTree;
+  }
+
+  it('lässt Gäste auf die Startseite', () => {
+    expect(run(false)).toBeTrue();
+  });
+
+  it('schickt Angemeldete weiterhin aufs Dashboard', () => {
+    const result = run(true);
+    expect(result instanceof UrlTree).toBeTrue();
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/dashboard');
   });
 });
 

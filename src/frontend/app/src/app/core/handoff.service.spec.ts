@@ -1,9 +1,8 @@
-import { Type } from '@angular/core';
+import { Type, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
-import { routes } from '../app.routes';
 import { AuthService } from './auth.service';
 import { authGuard } from './auth.guard';
 import { GUEST_START_URL, HandoffService } from './handoff.service';
@@ -381,7 +380,10 @@ describe('HandoffService', () => {
       hold = null;
       router = TestBed.inject(Router);
       router.resetConfig([
-        routes.find(r => r.path === '')!,                                // die ECHTE Startumleitung
+        // Startumleitung „Gast → GUEST_START_URL, angemeldet → Dashboard“. RookHub selbst zeigt Gästen auf „/“ seit 1.095.0
+        // die öffentliche Startseite (die bei fertiger Anmeldung selbst weiterleitet, landing.component.spec); die
+        // Rettung hier gilt weiter für jede Umleitung auf den Gast-Einstieg.
+        { path: '', pathMatch: 'full', redirectTo: () => inject(AuthService).isLoggedIn ? '/dashboard' : GUEST_START_URL },
         { path: GUEST_START_URL.slice(1), children: [], canActivate: [() => hold ?? true] },
         { path: 'dashboard', children: [] },
         { path: 'analysis', children: [] },

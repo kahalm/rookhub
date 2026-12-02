@@ -810,6 +810,50 @@ public class DeploymentConfigTests
     }
 
     /// <summary>
+    /// Öffentliche Startseite (Suchmaschinen, 1.095.0): `/` und `/en` kommen vorgerendert aus landing*.html, robots.txt
+    /// je Host (Dev gesperrt). Die Dateien entstehen nur im RookHub-Image (Dockerfile-Schritt, `public-app` nur im
+    /// Projekt `app`) — die Schwesterseiten fallen über `try_files … /index.html` auf ihr bisheriges Verhalten zurück.
+    /// Kein add_header in den Locations (sonst fielen CSP und die übrigen Sicherheits-Header weg).
+    /// </summary>
+    [Fact]
+    public void Landing_PrerenderedForRootAndEn_RobotsPerHost_OnlyInTheRookHubImage()
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        string Body(string head)
+        {
+            var m = Regex.Match(nginx, "\n    " + Regex.Escape(head) + " \\{\\n(?<body>.*?)\\n    \\}", RegexOptions.Singleline);
+            Assert.True(m.Success, $"{head} fehlt in nginx.conf");
+            Assert.DoesNotContain("add_header", m.Groups["body"].Value);
+            return m.Groups["body"].Value.Trim();
+        }
+        Assert.Equal("try_files /landing.html /index.html;", Body("location = /"));
+        Assert.Equal("try_files /landing-en.html /index.html;", Body("location = /en"));
+        Assert.Equal("try_files $rookhub_robots /index.html;", Body("location = /robots.txt"));
+        Assert.Matches(@"map \$host \$rookhub_robots \{\s*default /robots\.txt;\s*~\*-dev\\\.\s+/robots-dev\.txt;\s*\}", nginx);
+        Assert.True(nginx.IndexOf("location = / {", StringComparison.Ordinal) < nginx.IndexOf("location / {", StringComparison.Ordinal));
+
+        var map = Regex.Match(nginx, @"map \$uri \$rookhub_cache_control \{(?<body>.*?)\n\}", RegexOptions.Singleline).Groups["body"].Value;
+        Assert.Contains("landing(-en)?\\.html|landing-gate\\.js", map);
+
+        var docker = ReadRepoFile("src/frontend/Dockerfile");
+        var build = docker.IndexOf("RUN npx ng build ${APP_PROJECT}", StringComparison.Ordinal);
+        var prerender = docker.IndexOf("RUN if [ \"$APP_PROJECT\" = \"app\" ]; then node scripts/prerender-landing.mjs; fi", StringComparison.Ordinal);
+        Assert.True(build >= 0 && prerender > build, "Vorrendern muss NACH ng build und nur fuer app laufen");
+
+        using var angular = JsonDocument.Parse(ReadRepoFile("src/frontend/app/angular.json"));
+        foreach (var project in angular.RootElement.GetProperty("projects").EnumerateObject())
+        {
+            var assets = project.Value.GetProperty("architect").GetProperty("build").GetProperty("options").GetProperty("assets")
+                .EnumerateArray().Where(a => a.ValueKind == JsonValueKind.Object && a.TryGetProperty("input", out _))
+                .Select(a => a.GetProperty("input").GetString()).ToList();
+            Assert.Equal(project.Name == "app", assets.Contains("public-app"));
+        }
+        // robots.txt/sitemap.xml dürfen nicht in public/ liegen — das kopieren ALLE fünf Projekte.
+        Assert.False(File.Exists(Path.Combine(RepoRoot(), "src/frontend/app/public/robots.txt")));
+        Assert.False(File.Exists(Path.Combine(RepoRoot(), "src/frontend/app/public/sitemap.xml")));
+    }
+
+    /// <summary>
     /// Maia-Sparring im Analysebrett: das Modell (45 MB) liegt NICHT im Repo, der Docker-Build holt es per Pin.
     /// Drei Stellen muessen dabei zusammenpassen, und keine davon prueft ein Compiler:
     /// <list type="number">

@@ -42,6 +42,8 @@ frontend: &frontend
   - '.github/filters.yml'
   - 'src/frontend/app/src/**'
   - 'src/frontend/app/public/**'
+  # Nur RookHub: Vorschaubild + Vorab-Skript der öffentlichen Startseite (1.095.0).
+  - 'src/frontend/app/public-app/**'
   - 'src/frontend/app/angular.json'
   - 'src/frontend/app/package.json'
   - 'src/frontend/app/package-lock.json'

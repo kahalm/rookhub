@@ -83,8 +83,9 @@ const COURSE_BROWSE = ['.browse-container .board-pane app-puzzle-board', '.brows
 
 export const ROUTES = [
   // ---------------------------------------------------------------- RookHub
-  // Start: angemeldet → /dashboard, abgemeldet → /puzzles (GUEST_START_URL) — Selektoren für beide.
-  r('rookhub', '/', 'any', { label: 'start', main: ['.dashboard-grid > mat-card', '.board-section app-puzzle-board'] }),
+  // Start: angemeldet → /dashboard, abgemeldet die öffentliche Startseite (1.095.0, /en englisch) — Selektoren für beide.
+  r('rookhub', '/', 'any', { label: 'start', main: ['.dashboard-grid > mat-card', '.rh-landing-hero h1'] }),
+  r('rookhub', '/en', 'anon', { label: 'start-en', main: '.rh-landing-hero h1' }),
   r('rookhub', '/login', 'anon', { main: AUTH_FORM, expectedFailures: [/^POST \/api\/auth\/login → 401$/] }),
   // So landet ein Gast auf der Maske, wenn er eine Seite mit Konto öffnet (authGuard): Hinweis „… um fortzufahren“ samt Bereich.
   r('rookhub', '/login?authRequired=1&returnUrl=%2Fcourses', 'anon', { label: 'login-anmeldung-noetig', main: AUTH_FORM }),

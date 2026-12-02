@@ -163,6 +163,7 @@ public class BookAdminService
         "repertoires","tournaments","puzzles","favorites","weekly","analysis","games","stats",
         "leaderboards","training-goals","notifications","messages","courses","chessable","admin",
         "t","g","help","install","privacy","impressum","account-deletion","api","assets","i18n",
+        "en", // englische Startseite /en (1.095.0)
     };
 
     /// <summary>Normalisiert + validiert den öffentlichen Kurz-Alias und setzt ihn (Leerstring = entfernen).

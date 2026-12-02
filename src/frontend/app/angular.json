@@ -53,6 +53,10 @@
                 "input": "public"
               },
               {
+                "glob": "**/*",
+                "input": "public-app"
+              },
+              {
                 "glob": "stockfish-18-lite-single.*",
                 "input": "node_modules/stockfish/bin",
                 "output": "/assets/stockfish"
@@ -115,6 +119,7 @@
             "styles": [
               "src/styles.scss",
               "node_modules/leaflet/dist/leaflet.css",
+              "src/app/features/landing/landing.scss",
               {
                 "input": "src/app/features/prep/prep-card.scss",
                 "bundleName": "prep-card",
@@ -202,11 +207,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "**/*",
+                "input": "public-app"
               }
             ],
             "styles": [
               "src/styles.scss",
-              "node_modules/leaflet/dist/leaflet.css"
+              "node_modules/leaflet/dist/leaflet.css",
+              "src/app/features/landing/landing.scss"
             ],
             "scripts": [],
             "karmaConfig": "karma.conf.js",

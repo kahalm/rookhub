@@ -1,7 +1,5 @@
-import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { AuthService } from './core/auth.service';
-import { GUEST_START_URL } from './core/handoff.service';
+import { LandingComponent, landingGuard } from './features/landing/landing.component';
 import { authGuard } from './core/auth.guard';
 import { guestGuard } from './core/guest.guard';
 import { adminAreaGuard } from './features/admin/admin-area.guard';
@@ -18,7 +16,11 @@ export const routes: Routes = [
   // Punktepartie und Analyse ohne Konto laufen. Ein String-Ziel verhält sich wie das bisherige redirectTo.
   // Steht die übernommene Anmeldung (rh-session, Einmal-Code) erst nach dieser Umleitung, holt
   // HandoffService.leaveGuestStart den Nutzer vom Gast-Einstieg aufs Dashboard.
-  { path: '', redirectTo: () => inject(AuthService).isLoggedIn ? '/dashboard' : GUEST_START_URL, pathMatch: 'full' },
+  // Seit 1.095.0 bekommen Gäste auf „/“ die öffentliche Startseite (Deutsch, `/en` Englisch; vorgerendert für Suchmaschinen,
+  // siehe features/landing/landing-content.ts), Angemeldete weiterhin das Dashboard (landingGuard). Gäste kommen von dort
+  // mit einem Klick in die offenen Bereiche; GUEST_START_URL bleibt das Rückziel der Rechtsseiten.
+  { path: '', pathMatch: 'full', component: LandingComponent, canActivate: [landingGuard], data: { lang: 'de' } },
+  { path: 'en', component: LandingComponent, canActivate: [landingGuard], data: { lang: 'en' } },
   { path: 'login', loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent), canActivate: [guestGuard] },
   { path: 'register', loadComponent: () => import('./features/auth/register.component').then(m => m.RegisterComponent), canActivate: [guestGuard] },
   { path: 'forgot-password', loadComponent: () => import('./features/auth/forgot-password.component').then(m => m.ForgotPasswordComponent) },
