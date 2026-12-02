@@ -1,4 +1,4 @@
-import { splitCourseText } from './course-text';
+import { splitCourseText, splitSolution, stripSolution } from './course-text';
 
 /** UI-Sweep 2026-10-11 (r2-k-course-heading): Texte wörtlich aus Buch 50 (Dev, /api/kids/courses/50/puzzles). */
 describe('splitCourseText', () => {
@@ -90,3 +90,18 @@ describe('splitCourseText', () => {
     expect(splitCourseText(t)).toEqual([{ kind: 'p', text: t }]);
   });
 });
+
+describe('splitSolution', () => {
+  it('trennt Aufgabe und angehängte Lösung (Kurs 452), auch übersetzt', () => {
+    expect(splitSolution('White to move Simple chess Solution 226 Double attack 1.Rxe2'))
+      .toEqual({ task: 'White to move Simple chess', solution: 'Solution 226 Double attack 1.Rxe2' });
+    expect(splitSolution('Weiß am Zug Lösung 12 1.e4').task).toBe('Weiß am Zug');
+  });
+
+  it('ohne Nummer bleibt alles Aufgabe; leer bleibt leer', () => {
+    expect(splitSolution('Find the best solution for White')).toEqual({ task: 'Find the best solution for White', solution: '' });
+    expect(splitSolution(null)).toEqual({ task: '', solution: '' });
+    expect(stripSolution('Solution 5 1.e4')).toBe('');
+  });
+});
+

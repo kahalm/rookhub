@@ -5,7 +5,8 @@ import type { BookState } from './book-mode-host';
 import { CommentSegment } from './comment-variation.util';
 import { CommentBlockCache } from './line-step.util';
 import { CommentDialogComponent, commentLength, LONG_COMMENT_CHARS } from './comment-dialog.component';
-import { displayComment as computeDisplayComment, buildCommentLines } from './book-comment.util';
+import { displayComment as computeDisplayComment, buildCommentLines, MoveComments } from './book-comment.util';
+import { stripSolution } from '../../shared/course-text';
 
 /** Brett-Vorschau einer angeklickten Kommentar-Variante (überlagert boardFen/lastMove). */
 export interface VariationPreview {
@@ -63,8 +64,8 @@ export class BookCommentView {
       reviewMode: h.reviewMode,
       reviewIndex: h.reviewIndex,
       moveComment: h.moveComment,
-      puzzleComment: h.puzzle.comment,
-      moveComments: h.puzzle.moveComments,
+      puzzleComment: this.shownComment,
+      moveComments: this.shownMoveComments,
       onSolutionPath: h.onSolutionPath,
       moveIndex: h.moveIndex,
       solving: h.state === 'AWAITING_USER_MOVE' || h.state === 'THINKING',
@@ -85,9 +86,39 @@ export class BookCommentView {
     const p = h.puzzle;
     return this.cache.get(p?.id ?? 0, this.lines, p?.fen ?? '', () => (p?.moves ?? '').split(' ').filter(m => m), {
       played: this.spoilerPlayed,
-      startComment: h.startPly < 0 ? p?.comment : null,
+      startComment: h.startPly < 0 ? this.shownComment : null,
       moveComments: p?.moveComments,
     });
+  }
+
+  /** Ist die Lösung schon offen (Durchsicht, gelöst, aufgegeben, Info-Linie, Kursende)? Vorher zeigt der Löser von
+   *  Einleitung und Vorspiel-Kommentaren nur den Aufgabenteil — Kurs 452 hängt die Auflösung („Solution 251 1.Rxe5 …“)
+   *  an die Einleitung an (Wunsch 02.12.2026). Danach steht der ganze Kommentar da. */
+  get solutionRevealed(): boolean {
+    const h = this.h;
+    return h.reviewMode || h.state === 'SOLVED' || h.state === 'FAILED' || h.state === 'INFO' || h.state === 'COURSE_DONE';
+  }
+
+  /** Einleitung, wie sie gerade gezeigt wird ({@link solutionRevealed}). */
+  private get shownComment(): string | null | undefined {
+    const c = this.h.puzzle?.comment;
+    return c && !this.solutionRevealed ? stripSolution(c) : c;
+  }
+
+  /** Zug-Kommentare, wie sie gerade gezeigt werden: vor der Auflösung ohne angehängte Lösung bei allem, was VOR dem
+   *  ersten eigenen Zug steht (Einleitung „-1“, Vorspiel bis `startPly`). Spätere Zug-Kommentare sind ohnehin erst
+   *  nach dem jeweiligen Zug sichtbar. */
+  private get shownMoveComments(): MoveComments {
+    const mc = this.h.puzzle?.moveComments;
+    if (!mc || this.solutionRevealed) return mc;
+    const lastPre = this.h.startPly;
+    let out: { [ply: string]: string } | null = null;
+    for (const [k, v] of Object.entries(mc)) {
+      if (!v || parseInt(k, 10) > lastPre) continue;
+      const cut = stripSolution(v);
+      if (cut !== v.trim()) (out ??= { ...mc })[k] = cut;
+    }
+    return out ?? mc;
   }
 
   /** Halbzüge der Linie, die der Kommentar-Parser verwenden darf: beim Lösen die bisher gespielten (`moveIndex`),

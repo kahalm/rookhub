@@ -3,6 +3,7 @@ import { applyUci, tryLoadFen } from '../../shared/chess/puzzle-move.util';
 import { buildFlashcard } from '../courses/flashcards/flashcard.util';
 import { NewWorksheetItem } from './worksheet.service';
 import { buildCommentLines, MoveComments } from '../puzzles/book-comment.util';
+import { stripSolution } from '../../shared/course-text';
 
 /**
  * Nur ABGEFRAGTE Linien gehören auf ein Aufgabenblatt: Info-/Erklärseiten (Kurseinleitung,
@@ -96,19 +97,6 @@ export function solutionFrom(moves: string | null | undefined, startPly: number)
 
 /** Längster Begleittext, den das Backend annimmt (`WorksheetService.AddItemsAsync`). */
 const MAX_ITEM_TEXT = 2000;
-
-/**
- * Ab hier steht in Buch-Kommentaren die LÖSUNG: Kurs 452 (Prod) bringt Aufgabe und Auflösung in EINEM
- * Kommentar („White to move If only the king were... Solution 251 1.Rxe5 …“). Aufs Blatt kommt nur
- * der Teil davor — die Lösung gehört nie aufs Papier.
- */
-const SOLUTION_MARK = /(^|\s)(Solution|Lösung|Solución|Solução|Soluzione)\s+\d+\b/i;
-
-/** Schneidet eine angehängte Lösung („… Solution 251 …“) ab; der Rest bleibt unverändert. */
-export function stripSolution(text: string): string {
-  const m = SOLUTION_MARK.exec(text);
-  return (m ? text.slice(0, m.index) : text).trim();
-}
 
 /**
  * Der Kommentar, den der Buch-/Kurs-Löser zeigt, BEVOR man den ersten eigenen Zug macht — dieselbe

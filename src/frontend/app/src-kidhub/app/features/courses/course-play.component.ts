@@ -11,7 +11,7 @@ import { KidsTask, parseAltMoves, splitMoves, taskHasSolverMove } from '../../co
 import { KidsPuzzleComponent } from '../../shared/kids-puzzle.component';
 import { KID_BACK, KID_COUNTER, KID_SHORT, KID_STACKED, KID_WIDE_SIDE } from '../../shared/kids-layout';
 import { KidsErrorComponent } from '../../shared/kids-error.component';
-import { splitCourseText } from '@rh/shared/course-text';
+import { splitCourseText, stripSolution } from '@rh/shared/course-text';
 
 /** Naechste ungeloeste Linie ab `from` (einschliesslich), am Ende von vorn — `-1`, wenn alle geloest sind. */
 export function nextUnsolved(lines: { id: number }[], solved: ReadonlySet<number>, from: number): number {
@@ -224,7 +224,13 @@ export class CoursePlayComponent {
   readonly title = computed(() => this.lines()[0]?.bookTitle ?? null);
   readonly current = computed(() => this.lines()[this.index()] ?? null);
   /** Einleitung der Linie in Überschriften und Absätze zerlegt (UI-Sweep 2026-10-11, r2-k-course-heading). */
-  readonly introBlocks = computed(() => splitCourseText(this.current()?.comment));
+  /** Aktuelle Linie gelöst? Bis dahin zeigt die Einleitung nur den Aufgabenteil (eine angehängte Lösung
+   *  „… Solution 251 1.Rxe5 …“ wie in Kurs 452 erscheint erst danach). */
+  readonly lineSolved = linkedSignal<KidsCourseLine | null, boolean>({ source: this.current, computation: () => false });
+  readonly introBlocks = computed(() => {
+    const c = this.current()?.comment;
+    return splitCourseText(c && !this.lineSolved() ? stripSolution(c) : c);
+  });
   /** UI-Sweep 2026-10-11 (r2-k-course-scroll): Einleitung ganz aufgeklappt? Jede neue Linie beginnt zugeklappt. */
   readonly introOpen = linkedSignal<KidsCourseLine | null, boolean>({ source: this.current, computation: () => false });
   /** d2-k-course-intro: Einleitung per „Schließen" ausgeblendet? Jede neue Linie zeigt sie wieder. */
@@ -330,6 +336,7 @@ export class CoursePlayComponent {
   onSolved(): void {
     const line = this.current();
     if (line) this.progress.recordCourseSolved(this.bookId(), line.id);
+    this.lineSolved.set(true);
   }
 
   onNext(): void {

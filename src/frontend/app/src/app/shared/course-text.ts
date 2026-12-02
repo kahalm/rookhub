@@ -86,3 +86,24 @@ function unglue(text: string): string {
   }
   return out + text.slice(from);
 }
+
+/**
+ * Ab hier steht in Buch-Kommentaren die LÖSUNG: Kurs 452 (Prod, 722 von 1029 Linien) bringt Aufgabe und Auflösung in
+ * EINEM Kommentar („White to move If only the king were... Solution 251 1.Rxe5 …“). Auch übersetzte Fassungen
+ * („Lösung 251“ …). Nur mit Nummer — „the best solution for White“ bleibt Text.
+ */
+const SOLUTION_MARK = /(^|\s)(Solution|Lösung|Solución|Solução|Soluzione|Oplossing|Rozwiązanie|Řešení|Решение|Çözüm)\s+\d+\b/iu;
+
+/** Kommentar in Aufgabenteil und angehängte Lösung zerlegt (`solution` leer, wenn keine dranhängt). */
+export function splitSolution(text: string | null | undefined): { task: string; solution: string } {
+  const t = text ?? '';
+  const m = SOLUTION_MARK.exec(t);
+  if (!m) return { task: t.trim(), solution: '' };
+  const at = m.index + m[1].length;
+  return { task: t.slice(0, at).trim(), solution: t.slice(at).trim() };
+}
+
+/** Nur der Aufgabenteil eines Kommentars — eine angehängte Lösung („… Solution 251 …“) fällt weg. */
+export function stripSolution(text: string): string {
+  return splitSolution(text).task;
+}

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
-import { isQuizLine, itemsFromLines, preMoveComment, solutionFrom, stripSolution, taskItemFromPuzzle } from './worksheet-items.util';
+import { isQuizLine, itemsFromLines, preMoveComment, solutionFrom, taskItemFromPuzzle } from './worksheet-items.util';
+import { stripSolution } from '../../shared/course-text';
 
 /** Kurs-Linie wie sie das Backend liefert (nur die Felder, die fürs Blatt zählen). */
 const line = (over: Partial<any> = {}): any => ({

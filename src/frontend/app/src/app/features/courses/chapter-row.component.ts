@@ -16,6 +16,7 @@ import { CalcEdition } from './calc-editions.service';
 import { FlashcardBoardComponent } from './flashcards/flashcard-board.component';
 import { PreferencesService } from '../../core/preferences.service';
 import { flatBoardTheme, lineLink, lineOrientation, lineSideKey } from './line-diagram.util';
+import { stripSolution } from '../../shared/course-text';
 
 /**
  * Eine Zeile der Kapitelliste auf der Kurs-Detailseite: Kopf (Aufklapper, Name bzw. Umbenennen-Feld, Zähler,
@@ -39,6 +40,9 @@ import { flatBoardTheme, lineLink, lineOrientation, lineSideKey } from './line-d
   styleUrls: ['./chapter-row.component.scss'],
 })
 export class ChapterRowComponent {
+  /** Kommentar unter dem Kapitel-Diagramm ohne angehängte Lösung — die Kachel steht VOR dem Lösen. */
+  taskComment(comment: string | null | undefined): string { return comment ? stripSolution(comment) : ''; }
+
   readonly chapter = input.required<CourseManageChapter>();
   readonly bookId = input.required<number>();
   /** Kurstitel — für die Beschreibung eines aus dem Kapitel angelegten Aufgabenblatts. */

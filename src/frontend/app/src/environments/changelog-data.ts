@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.093.0", date: "2026-12-02", changes: [
+    { en: "Courses and book puzzles: some courses attach the solution to the introduction (“White to move If only the king were… Solution 251 1.Rxe5 …”). Before you solve, the solver now shows only the task part; the solution text appears once the puzzle is solved, given up or reviewed. The same applies to the small diagrams in the course chapter list and to KidHub courses.",
+      de: "Kurse und Buch-Puzzles: Manche Kurse hängen die Lösung an die Einleitung an („White to move If only the king were… Solution 251 1.Rxe5 …“). Vor dem Lösen zeigt der Löser jetzt nur den Aufgabenteil; der Lösungstext erscheint erst, wenn die Aufgabe gelöst, aufgegeben oder durchgesehen wird. Ebenso unter den kleinen Diagrammen in der Kapitelliste und in KidHub-Kursen." },
+  ] },
   { version: "1.092.0", date: "2026-12-02", changes: [
     { en: "Endless on time: the time bonus per solved puzzle can now be a Bronstein delay instead of a fixed bonus. With “Bronstein delay” every solved puzzle gives back the time you spent on it, at most the chosen seconds – the clock never goes above where it stood before the puzzle. Best results are kept separately for fixed bonus and Bronstein delay, and the share link carries the choice.",
       de: "Endlos auf Zeit: Die Zeitgutschrift je gelöstem Puzzle kann jetzt statt eines festen Bonus ein Bronstein-Delay sein. Mit „Bronstein-Delay“ gibt jedes gelöste Puzzle die dafür verbrauchte Zeit zurück, höchstens die gewählten Sekunden – die Uhr steigt nie über den Stand vor dem Puzzle. Bestwerte stehen für festen Bonus und Bronstein-Delay getrennt, der Teilen-Link nimmt die Wahl mit." },

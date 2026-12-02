@@ -143,8 +143,9 @@
                 <span class="pill pill--position">{{ 'courses.detail.positionOnly' | translate }}</span>
               }
             </div>
-            @if (line.comment) {
-              <p class="line-comment">{{ line.comment }}</p>
+            <!-- Nur der Aufgabenteil: Kurs 452 hängt die Lösung an („… Solution 251 1.Rxe5 …“). -->
+            @if (taskComment(line.comment); as text) {
+              <p class="line-comment">{{ text }}</p>
             }
             <div class="line-actions">
               <button mat-icon-button (click)="copyLineFen.emit(line)" [appIconLabel]="'calc.copyFen' | translate">

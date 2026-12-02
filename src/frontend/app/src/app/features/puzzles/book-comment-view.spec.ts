@@ -21,6 +21,24 @@ describe('BookCommentView (Zerlegung Z18)', () => {
     expect(new BookCommentView(host({ puzzle: null })).lines).toEqual([]);
   });
 
+  // Kurs 452 (Prod): Einleitung = Aufgabe + angehängte Lösung „Solution N …“ (Wunsch 02.12.2026).
+  it('vor dem Lösen nur der Aufgabenteil, nach Lösen/Aufgeben/Review der ganze Kommentar', () => {
+    const full = 'White to move If only the king were... Solution 251 1.Rxe5 Qxe5 2.Nf6+';
+    const p = { id: 2, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b', comment: full, moveComments: { '-1': full } } as any;
+    expect(new BookCommentView(host({ puzzle: p, startPly: -1 })).lines).toEqual(['White to move If only the king were...']);
+    for (const state of ['SOLVED', 'FAILED']) {
+      expect(new BookCommentView(host({ puzzle: p, startPly: -1, state })).lines).withContext(state).toEqual([full]);
+    }
+    expect(new BookCommentView(host({ puzzle: p, startPly: -1, reviewMode: true, reviewIndex: 0 })).lines).toEqual([full]);
+  });
+
+  it('mit Vorspiel: auch der Kommentar des Vorspielzugs ohne Lösung, solange gelöst wird', () => {
+    const p = { id: 3, fen: FEN, moves: 'e2e4 e7e5 g1f3', bookFileName: 'b', comment: 'Aufgabe',
+      moveComments: { '0': 'Weiß droht. Lösung 7 1...e5' } } as any;
+    const v = new BookCommentView(host({ puzzle: p, startPly: 0, moveIndex: 1, state: 'AWAITING_USER_MOVE' }));
+    expect(v.lines).toEqual(['Aufgabe', 'Weiß droht.']);
+  });
+
   it('Zug-Chip setzt die Brett-Vorschau; das Fenster spielt den gewählten Zug ebenso vor', () => {
     const h = host();
     const v = new BookCommentView(h);
