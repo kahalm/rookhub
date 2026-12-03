@@ -827,6 +827,89 @@ describe('RepertoireDetailComponent Baum: Pfeile + Ziehen', () => {
   });
 });
 
+// Wunsch 03.12.: im Baum auf einer Stellung → „Linien dieser Stellung“ filtert die Linienliste darauf (FEN, Zugumstellung).
+describe('RepertoireDetailComponent Baum → Linien dieser Stellung', () => {
+  // Linie 3 erreicht 1. d4 d5 2. c4 e6 per Zugumstellung (1. c4 e6 2. d4 d5), Linie 2 nicht.
+  const PGN = '[Event "Rep"]\n[Result "*"]\n\n1. d4 d5 2. c4 e6 3. Nc3 *\n\n'
+    + '[Event "Rep"]\n[Result "*"]\n\n1. d4 d5 2. c4 c6 *\n\n'
+    + '[Event "Rep"]\n[Result "*"]\n\n1. c4 e6 2. d4 d5 3. Nf3 *\n';
+
+  async function make() {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireDetailComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireDetailComponent);
+    const comp = fixture.componentInstance;
+    comp.id = 7;
+    comp.viewerService.loadPgn(PGN);
+    comp.treeService.buildTreeFromGames(comp.viewerService.games);
+    (comp as any).recomputeFilter();
+    comp.mode = 'tree';
+    spyOn(comp, 'loadTreePopularity');
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    return { fixture, comp, nav };
+  }
+
+  it('übernimmt den Baum-Weg als Stellungsfilter, wechselt in die Linien und findet Zugumstellungen', async () => {
+    const { comp, nav } = await make();
+    for (const san of ['d4', 'd5', 'c4', 'e6']) comp.treeService.selectChild(san);
+    comp.showTreePositionLines();
+    expect(comp.mode).toBe('lines');
+    expect(nav).toHaveBeenCalledWith([], { queryParams: { mode: 'lines', line: null, ply: null },
+      queryParamsHandling: 'merge', replaceUrl: true });
+    expect(comp.filterStack.map(f => f.san)).toEqual(['d4', 'd5', 'c4', 'e6']);
+    expect(comp.filterMovesText).toBe('1. d4 d5 2. c4 e6');
+    expect(comp.filterBoardActive).toBeTrue();
+    expect(comp.boardFen).toBe(comp.treeService.currentFen);
+    expect(comp.boardLastMove).toEqual(['e7', 'e6']);
+    expect(comp.visibleLines.map(l => l.gameIndex)).toEqual([0, 2]);
+    // Treffer per Zugumstellung öffnet direkt an der Stellung (nach 2. d4 d5 = Halbzug 4)
+    comp.onLineSelected(comp.viewerService.lines.findIndex(l => l.gameIndex === 2));
+    expect(comp.viewerService.currentMoveIndex).toBe(3);
+    TestBed.inject(HttpTestingController).match('/api/repertoires/position-lookup');
+  });
+
+  it('eine offene Linie wird geschlossen; ✕ hebt den Filter wieder auf', async () => {
+    const { comp } = await make();
+    comp.viewerService.selectLine(1);
+    comp.treeService.selectChild('d4');
+    comp.showTreePositionLines();
+    expect(comp.viewerService.selectedLineIndex).toBe(-1);
+    expect(comp.visibleLines.map(l => l.gameIndex)).toEqual([0, 1]);   // 1. c4 e6 2. d4 ist eine andere Stellung
+    comp.resetFilter();
+    expect(comp.filterStack.length).toBe(0);
+    expect(comp.visibleLines.length).toBe(3);
+    TestBed.inject(HttpTestingController).match('/api/repertoires/position-lookup');
+  });
+
+  it('an der Wurzel tut der Knopf nichts; im Baum-Panel steht er erst ab dem ersten Zug', async () => {
+    const { fixture, comp, nav } = await make();
+    comp.showTreePositionLines();
+    expect(comp.mode).toBe('tree');
+    expect(nav).not.toHaveBeenCalled();
+    fixture.detectChanges();
+    comp.repertoire = { id: 7, name: 'R', files: [], isOwner: true } as any;
+    comp.loading = false;
+    comp.mode = 'tree';
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.filter-lines-btn')).toBeNull();
+    comp.treeService.selectChild('d4');
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const btn = el.querySelector<HTMLButtonElement>('.filter-lines-btn')!;
+    expect(btn).not.toBeNull();
+    expect(btn.textContent).toContain('repertoire.tree.filterLines');
+    btn.click();
+    expect(comp.mode).toBe('lines');
+    expect(comp.filterStack.map(f => f.san)).toEqual(['d4']);
+    TestBed.inject(HttpTestingController).match('/api/repertoires/position-lookup');
+  });
+});
+
 /** Delta-Review 2026-11-09, F1-005: Ladefehler ergaben eine leere Seite, ein PGN-Fehler ein scheinbar leeres Repertoire. */
 describe('RepertoireDetailComponent Ladefehler (F1-005)', () => {
   async function render() {

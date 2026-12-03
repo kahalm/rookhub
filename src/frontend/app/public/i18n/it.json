@@ -1346,7 +1346,9 @@
       "arrows": "Frecce",
       "dragHint": "Trascina i pezzi per seguire le linee",
       "notInRepertoire": "{{san}} qui non è nel repertorio.",
-      "back": "Indietro di una mossa"
+      "back": "Indietro di una mossa",
+      "filterLines": "Linee di questa posizione",
+      "filterLinesTip": "Mostra solo le linee che raggiungono questa posizione, trasposizioni comprese"
     },
     "edit": {
       "uploadHint": "Trascina qui i file PGN o clicca per caricare",

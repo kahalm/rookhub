@@ -1346,7 +1346,9 @@
       "arrows": "Mũi tên",
       "dragHint": "Kéo quân để theo các biến",
       "notInRepertoire": "Ở đây {{san}} không có trong repertoire.",
-      "back": "Lùi một nước"
+      "back": "Lùi một nước",
+      "filterLines": "Các biến của thế cờ này",
+      "filterLinesTip": "Chỉ hiện các biến đi tới thế cờ này – kể cả do hoán vị nước đi"
     },
     "edit": {
       "uploadHint": "Kéo & thả tệp PGN vào đây hoặc nhấp để tải lên",

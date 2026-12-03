@@ -1396,7 +1396,9 @@
       "arrows": "Strelice",
       "dragHint": "Povucite figure da pratite linije",
       "notInRepertoire": "{{san}} ovdje nije u repertoaru.",
-      "back": "Jedan potez natrag"
+      "back": "Jedan potez natrag",
+      "filterLines": "Linije ove pozicije",
+      "filterLinesTip": "Prikaži samo linije koje sadrže ovu poziciju – uključujući transpozicije"
     },
     "edit": {
       "uploadHint": "Povuci PGN datoteke ovdje ili klikni za prijenos",

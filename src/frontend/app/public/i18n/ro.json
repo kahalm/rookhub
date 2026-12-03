@@ -1346,7 +1346,9 @@
       "arrows": "Săgeți",
       "dragHint": "Mută piesele ca să urmărești variantele",
       "notInRepertoire": "{{san}} nu este aici în repertoriu.",
-      "back": "O mutare înapoi"
+      "back": "O mutare înapoi",
+      "filterLines": "Linii cu această poziție",
+      "filterLinesTip": "Afișează doar liniile care ajung în această poziție – inclusiv prin transpoziție"
     },
     "edit": {
       "uploadHint": "Trage și plasează fișiere PGN aici sau apasă pentru a încărca",

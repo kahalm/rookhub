@@ -1346,7 +1346,9 @@
       "arrows": "矢印",
       "dragHint": "駒をドラッグしてラインをたどる",
       "notInRepertoire": "ここでは{{san}}はレパートリーにありません。",
-      "back": "1手戻る"
+      "back": "1手戻る",
+      "filterLines": "この局面のライン",
+      "filterLinesTip": "この局面に到達するラインだけを表示(手順前後を含む)"
     },
     "edit": {
       "uploadHint": "PGN ファイルをここにドラッグ＆ドロップするか、クリックしてアップロード",

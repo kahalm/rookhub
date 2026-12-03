@@ -1346,7 +1346,9 @@
       "arrows": "Setas",
       "dragHint": "Arraste as peças para seguir as linhas",
       "notInRepertoire": "{{san}} não está no repertório aqui.",
-      "back": "Recuar um lance"
+      "back": "Recuar um lance",
+      "filterLines": "Linhas desta posição",
+      "filterLinesTip": "Mostrar apenas as linhas que chegam a esta posição, incluindo transposições"
     },
     "edit": {
       "uploadHint": "Arraste e solte ficheiros PGN aqui ou clique para carregar",

@@ -1346,7 +1346,9 @@
       "arrows": "Panah",
       "dragHint": "Seret bidak untuk mengikuti lini",
       "notInRepertoire": "{{san}} tidak ada di repertoir di sini.",
-      "back": "Mundur satu langkah"
+      "back": "Mundur satu langkah",
+      "filterLines": "Lini dengan posisi ini",
+      "filterLinesTip": "Tampilkan hanya lini yang mencapai posisi ini – termasuk lewat transposisi"
     },
     "edit": {
       "uploadHint": "Seret & lepas berkas PGN di sini atau klik untuk mengunggah",

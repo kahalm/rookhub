@@ -1346,7 +1346,9 @@
       "arrows": "Oklar",
       "dragHint": "Varyantları izlemek için taşları sürükleyin",
       "notInRepertoire": "{{san}} burada repertuarda yok.",
-      "back": "Bir hamle geri"
+      "back": "Bir hamle geri",
+      "filterLines": "Bu konumun varyantları",
+      "filterLinesTip": "Yalnızca bu konuma ulaşan varyantları göster – hamle sırası değişikliği dahil"
     },
     "edit": {
       "uploadHint": "PGN dosyalarını buraya sürükleyip bırakın veya yüklemek için tıklayın",

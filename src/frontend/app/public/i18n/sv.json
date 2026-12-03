@@ -1346,7 +1346,9 @@
       "arrows": "Pilar",
       "dragHint": "Dra pjäser för att följa linjerna",
       "notInRepertoire": "{{san}} finns inte i repertoaren här.",
-      "back": "Ett drag tillbaka"
+      "back": "Ett drag tillbaka",
+      "filterLines": "Linjer med denna ställning",
+      "filterLinesTip": "Visa bara linjer som når denna ställning – även via dragomkastning"
     },
     "edit": {
       "uploadHint": "Dra och släpp PGN-filer här eller klicka för att ladda upp",

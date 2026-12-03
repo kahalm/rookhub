@@ -1396,7 +1396,9 @@
       "arrows": "Pfeile",
       "dragHint": "Figuren ziehen, um den Linien zu folgen",
       "notInRepertoire": "{{san}} steht hier nicht im Repertoire.",
-      "back": "Einen Zug zurück"
+      "back": "Einen Zug zurück",
+      "filterLines": "Linien dieser Stellung",
+      "filterLinesTip": "Linienliste auf die Linien einschränken, die diese Stellung enthalten – auch über Zugumstellung"
     },
     "edit": {
       "uploadHint": "PGN-Dateien hierher ziehen oder zum Hochladen klicken",

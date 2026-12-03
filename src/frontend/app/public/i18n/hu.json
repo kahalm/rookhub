@@ -1093,7 +1093,9 @@
       "arrows": "Nyilak",
       "dragHint": "Húzd a bábukat a változatok követéséhez",
       "notInRepertoire": "{{san}} itt nincs a repertoárban.",
-      "back": "Egy lépés vissza"
+      "back": "Egy lépés vissza",
+      "filterLines": "Az állás vonalai",
+      "filterLinesTip": "Csak azokat a vonalakat mutatja, amelyekben ez az állás előfordul – lépéscserével is"
     },
     "edit": {
       "uploadHint": "Húzd ide a PGN fájlokat, vagy kattints a feltöltéshez",

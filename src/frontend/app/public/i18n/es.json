@@ -1346,7 +1346,9 @@
       "arrows": "Flechas",
       "dragHint": "Arrastra piezas para seguir las líneas",
       "notInRepertoire": "{{san}} no está en el repertorio aquí.",
-      "back": "Retroceder una jugada"
+      "back": "Retroceder una jugada",
+      "filterLines": "Líneas de esta posición",
+      "filterLinesTip": "Mostrar solo las líneas que llegan a esta posición, incluidas las transposiciones"
     },
     "edit": {
       "uploadHint": "Arrastra y suelta archivos PGN aquí o haz clic para subir",

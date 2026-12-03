@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -40,9 +40,17 @@ import { canonSan } from './repertoire-tree-arrows.util';
       }
 
       @if (breadcrumbs.length > 0) {
-        <button mat-button (click)="goUp.emit()" class="back-btn">
-          <mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}
-        </button>
+        <!-- Wunsch 03.12.: aus der Baum-Stellung in die Linienliste — nur die Linien, die diese Stellung enthalten
+             (Vergleich per FEN, Zugumstellungen zählen; Filter dort sichtbar und mit ✕ entfernbar). -->
+        <div class="tree-actions">
+          <button mat-button (click)="goUp.emit()" class="back-btn">
+            <mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}
+          </button>
+          <button mat-stroked-button type="button" class="filter-lines-btn" (click)="filterLines.emit()"
+                  [matTooltip]="'repertoire.tree.filterLinesTip' | translate">
+            <mat-icon>filter_list</mat-icon> {{ 'repertoire.tree.filterLines' | translate }}
+          </button>
+        </div>
       }
 
       <div class="children-list">
@@ -83,7 +91,8 @@ import { canonSan } from './repertoire-tree-arrows.util';
     }
     .crumb:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
     .crumb-sep { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, currentColor 40%, transparent); }
-    .back-btn { align-self: flex-start; margin: 4px; }
+    .tree-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px; }
+    .back-btn { align-self: flex-start; }
     .children-list { flex: 1; overflow-y: auto; }
     .child-item {
       display: flex;
@@ -123,6 +132,8 @@ export class RepertoireTreeComponent {
   @Output() goUp = new EventEmitter<void>();
   @Output() goToRoot = new EventEmitter<void>();
   @Output() goToDepth = new EventEmitter<number>();
+  /** „Linien dieser Stellung“: Linienliste auf die aktuelle Baum-Stellung filtern. */
+  readonly filterLines = output<void>();
 
   /** Wie oft dieser Zug in der aktuellen Stellung gespielt wird — „—", wenn der Explorer ihn nicht
    *  führt (kaum gespielt), null ohne Statistik. */

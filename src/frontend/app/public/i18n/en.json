@@ -1396,7 +1396,9 @@
       "arrows": "Arrows",
       "dragHint": "Drag pieces to follow the lines",
       "notInRepertoire": "{{san}} is not in the repertoire here.",
-      "back": "Back one move"
+      "back": "Back one move",
+      "filterLines": "Lines with this position",
+      "filterLinesTip": "Show only the lines that reach this position – transpositions included"
     },
     "edit": {
       "uploadHint": "Drag & drop PGN files here or click to upload",

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.098.0", date: "2026-12-03", changes: [
+    { en: "Repertoire tree: on any position in the tree, the new button „Lines with this position“ switches to the line list and shows only the lines that reach this position – compared by position, so transpositions and lines where it only appears in a variation count too. The filter stays visible under the board with its moves; undo steps back one move, ✕ shows all lines again.",
+      de: "Repertoire-Baum: Auf jeder Stellung im Baum wechselt der neue Knopf „Linien dieser Stellung“ in die Linienliste und zeigt nur die Linien, die diese Stellung erreichen – verglichen wird die Stellung, also zählen auch Zugumstellungen und Linien, in denen sie nur in einer Variante vorkommt. Der Filter steht mit seinen Zügen unter dem Brett; Zurück nimmt einen Zug weg, ✕ zeigt wieder alle Linien." },
+  ] },
   { version: "1.097.7", date: "2026-12-03", changes: [
     { en: "Test only: the „share endless run“ test now waits for the copy confirmation itself instead of counting internal steps, which differ between browser versions.",
       de: "Nur Test: Der Test „Endlos-Lauf teilen“ wartet jetzt auf die Kopier-Bestätigung selbst, statt interne Zwischenschritte zu zählen, die je Browserfassung verschieden sind." },

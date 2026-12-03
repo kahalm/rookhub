@@ -1346,7 +1346,9 @@
       "arrows": "Šipky",
       "dragHint": "Táhněte figurami a sledujte varianty",
       "notInRepertoire": "{{san}} tu v repertoáru není.",
-      "back": "O tah zpět"
+      "back": "O tah zpět",
+      "filterLines": "Varianty této pozice",
+      "filterLinesTip": "Zobrazit jen varianty, které vedou do této pozice – i přehozením tahů"
     },
     "edit": {
       "uploadHint": "Přetáhněte soubory PGN sem nebo klikněte pro nahrání",

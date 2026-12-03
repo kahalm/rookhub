@@ -267,7 +267,8 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
                   (nodeSelected)="treeService.selectChild($event); loadTreePopularity()"
                   (goUp)="treeService.goUp(); loadTreePopularity()"
                   (goToRoot)="treeService.goToRoot(); loadTreePopularity()"
-                  (goToDepth)="treeService.goToDepth($event); loadTreePopularity()" />
+                  (goToDepth)="treeService.goToDepth($event); loadTreePopularity()"
+                  (filterLines)="showTreePositionLines()" />
               }
             </div>
           </div>
@@ -593,6 +594,27 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     }
     this.treeService.selectChild(child.san);
     this.loadTreePopularity();
+  }
+
+  /**
+   * Baum → „Linien dieser Stellung“ (Wunsch 03.12.): der Weg zur Baum-Stellung wird zum Stellungsfilter der Linienliste —
+   * derselbe Filter wie Züge aufs Filterbrett (FEN-Vergleich, Zugumstellungen und Server-Varianten zählen), mit Zugfolge,
+   * Zurück und ✕ in der Filterleiste unter dem Brett.
+   */
+  showTreePositionLines(): void {
+    const crumbs = this.treeService.breadcrumbs;
+    if (!crumbs.length) return;
+    // Filterbrett gilt nur ohne gewählte Linie; ein alter Deep-Link (?line=&ply=) fliegt in DERSELBEN Navigation mit raus.
+    this.viewerService.deselectLine();
+    this.filterStack = crumbs.map(c => ({ san: c.san, fen: c.node.fen, lastMove: [c.node.from, c.node.to] as [string, string] }));
+    this.mode = 'lines';
+    this.router.navigate([], {
+      queryParams: { mode: 'lines', line: null, ply: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    this.recomputeFilter();
+    this.cdr.markForCheck();
   }
 
   onFilterMove(move: UserBoardMove): void {

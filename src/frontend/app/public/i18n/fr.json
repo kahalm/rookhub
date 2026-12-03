@@ -1346,7 +1346,9 @@
       "arrows": "Flèches",
       "dragHint": "Faites glisser les pièces pour suivre les lignes",
       "notInRepertoire": "{{san}} n'est pas dans le répertoire ici.",
-      "back": "Reculer d'un coup"
+      "back": "Reculer d'un coup",
+      "filterLines": "Lignes de cette position",
+      "filterLinesTip": "Afficher uniquement les lignes qui atteignent cette position – transpositions comprises"
     },
     "edit": {
       "uploadHint": "Glissez-déposez des fichiers PGN ici ou cliquez pour téléverser",

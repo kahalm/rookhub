@@ -1346,7 +1346,9 @@
       "arrows": "화살표",
       "dragHint": "기물을 드래그하여 라인 따라가기",
       "notInRepertoire": "여기서는 {{san}}이(가) 레퍼토리에 없습니다.",
-      "back": "한 수 뒤로"
+      "back": "한 수 뒤로",
+      "filterLines": "이 포지션의 라인",
+      "filterLinesTip": "이 포지션에 도달하는 라인만 표시(수순 바꿈 포함)"
     },
     "edit": {
       "uploadHint": "PGN 파일을 여기에 드래그 앤 드롭하거나 클릭하여 업로드",

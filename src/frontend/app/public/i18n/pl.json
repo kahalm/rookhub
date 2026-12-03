@@ -1346,7 +1346,9 @@
       "arrows": "Strzałki",
       "dragHint": "Przeciągaj figury, aby podążać za wariantami",
       "notInRepertoire": "{{san}} nie ma tu w repertuarze.",
-      "back": "Ruch wstecz"
+      "back": "Ruch wstecz",
+      "filterLines": "Linie z tą pozycją",
+      "filterLinesTip": "Pokaż tylko linie, które prowadzą do tej pozycji – także przez przestawienie ruchów"
     },
     "edit": {
       "uploadHint": "Przeciągnij i upuść pliki PGN lub kliknij, aby przesłać",

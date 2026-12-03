@@ -1346,7 +1346,9 @@
       "arrows": "Pijlen",
       "dragHint": "Sleep stukken om de lijnen te volgen",
       "notInRepertoire": "{{san}} staat hier niet in het repertoire.",
-      "back": "Eén zet terug"
+      "back": "Eén zet terug",
+      "filterLines": "Lijnen met deze stelling",
+      "filterLinesTip": "Toon alleen de lijnen die deze stelling bereiken – ook via zetverwisseling"
     },
     "edit": {
       "uploadHint": "Sleep PGN-bestanden hierheen of klik om te uploaden",

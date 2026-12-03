@@ -1346,7 +1346,9 @@
       "arrows": "箭头",
       "dragHint": "拖动棋子来跟随变化线",
       "notInRepertoire": "此处 {{san}} 不在开局库中。",
-      "back": "后退一步"
+      "back": "后退一步",
+      "filterLines": "此局面的变化",
+      "filterLinesTip": "只显示到达此局面的变化(含换序)"
     },
     "edit": {
       "uploadHint": "将 PGN 文件拖放到此处或点击上传",
