@@ -1987,6 +1987,11 @@
       "chessable": "Chessable-import",
       "pgn": "PGN-import",
       "by": "feltöltő: {{name}}"
+    },
+    "epub": {
+      "download": "Letöltés e-könyvként (EPUB)",
+      "generating": "E-könyv készítése …",
+      "failed": "Az e-könyvet nem sikerült elkészíteni."
     }
   },
   "weekly": {

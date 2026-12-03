@@ -147,4 +147,11 @@ export class CourseApi {
   downloadLinePgn(bookId: number, lineId: number): Observable<Blob> {
     return this.http.get(`/api/courses/${bookId}/lines/${lineId}/pgn`, { responseType: 'blob' });
   }
+
+  /** Kurs als E-Book (EPUB 3, Kindle-tauglich), nur Besitzer/Admin. Modus wählt der Server (Übungskurs → Brett/Lösung
+   *  im Wechsel, sonst Linien); `lang` = Sprache der Beschriftungen im Buch. */
+  downloadEpub(bookId: number, lang: string): Observable<Blob> {
+    const params = new HttpParams().set('lang', lang);
+    return this.http.get(`/api/courses/${bookId}/epub`, { params, responseType: 'blob' });
+  }
 }

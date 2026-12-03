@@ -186,6 +186,13 @@
                 <span>{{ 'common.downloadPgn' | translate }}</span>
               </button>
             }
+            <!-- Kurs als E-Book (EPUB, Kindle): nur Besitzer/Admin, keine Kalkulationsbücher (Server prüft dasselbe). -->
+            @if (canDownloadEpub) {
+              <button mat-menu-item class="download-epub" (click)="downloadEpub()" [disabled]="epubBusy">
+                <mat-icon>book</mat-icon>
+                <span>{{ 'courses.epub.download' | translate }}</span>
+              </button>
+            }
             <!-- Kalkulations-Serie: privater Verteiler (Mitglieder + Tester-Häkchen). Nur Verwalter. -->
             @if (d.canManage && d.isCalculation) {
               <button mat-menu-item (click)="openMembers()">
@@ -221,6 +228,12 @@
             </button>
           </mat-menu>
         </div>
+        @if (epubBusy) {
+          <div class="epub-progress" role="status">
+            <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+            <span>{{ 'courses.epub.generating' | translate }}</span>
+          </div>
+        }
       </mat-card-content>
     </mat-card>
 

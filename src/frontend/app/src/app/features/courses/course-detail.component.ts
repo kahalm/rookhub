@@ -538,6 +538,26 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     }));
   }
 
+  /** Läuft gerade „Als E-Book herunterladen“? Die Erzeugung dauert bei großen Kursen einige Sekunden. */
+  epubBusy = false;
+
+  /** „Als E-Book herunterladen (EPUB)“ — nur Besitzer/Admin (Server prüft dasselbe, Chessable-Kurse sind lizenziert),
+   *  nicht für Kalkulationsbücher (das Buch enthielte alle Lösungen). */
+  get canDownloadEpub(): boolean {
+    const d = this.detail;
+    return !!d && d.canManage && !d.isCalculation && d.totalLines > 0;
+  }
+
+  downloadEpub(): void {
+    if (!this.detail || this.epubBusy) return;
+    const name = pgnFileName(this.detail.displayName, '').replace(/\.pgn$/, '.epub');
+    this.epubBusy = true;
+    this.subs.add(this.courses.downloadEpub(this.bookId, this.translate.getCurrentLang?.() || 'en').subscribe({
+      next: blob => { this.epubBusy = false; downloadBlob(blob, name); },
+      error: () => { this.epubBusy = false; this.fail('courses.epub.failed'); },
+    }));
+  }
+
   downloadChapterPgn(chapter: CourseManageChapter): void {
     if (!this.detail) return;
     const name = pgnFileName(this.detail.displayName, chapter.name ?? 'no_chapter');

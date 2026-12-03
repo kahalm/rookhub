@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { CourseDetailComponent } from './course-detail.component';
 import { CourseDetail, CourseLine, CourseManageChapter, CourseService } from './course.service';
 import { CourseLanguageService } from './course-language.service';
@@ -387,6 +387,48 @@ describe('CourseDetailComponent Mit E-Book verknüpfen', () => {
     linkResult = { ebookId: null, ebookTitle: null, linked: 0, lines: 1128 };
     component.linkEbook();
     expect(calls).toContain('info:courses.linkEbookNone');
+  });
+});
+
+describe('CourseDetailComponent Als E-Book herunterladen (EPUB)', () => {
+  it('zeigt die Option nur Besitzer/Admin (canManage), nicht im Kalkulationsbuch und nicht im leeren Kurs', () => {
+    const cases: [Partial<CourseDetail>, boolean][] = [
+      [{ canManage: true, isCalculation: false, totalLines: 3 }, true],
+      [{ canManage: false, isCalculation: false, totalLines: 3 }, false],   // Lernender, geteilter/öffentlicher Kurs
+      [{ canManage: true, isCalculation: true, totalLines: 3 }, false],     // Kalkulationsbuch: enthielte alle Lösungen
+      [{ canManage: true, isCalculation: false, totalLines: 0 }, false],
+    ];
+    for (const [over, visible] of cases) {
+      const { component } = make({}, false, over);
+      expect(component.canDownloadEpub).withContext('vor dem Laden').toBeFalse();
+      component.ngOnInit();
+      expect(component.canDownloadEpub).withContext(JSON.stringify(over)).toBe(visible);
+    }
+  });
+
+  it('lädt das EPUB, zeigt währenddessen den Ladezustand und benennt die Datei nach dem Kurs', () => {
+    const asked: unknown[][] = [];
+    const reply = new Subject<Blob>();
+    const click = spyOn(HTMLAnchorElement.prototype, 'click');
+    const { component } = make({ downloadEpub: (...a: unknown[]) => { asked.push(a); return reply; } },
+      false, { isCalculation: false });
+    component.ngOnInit();
+
+    component.downloadEpub();
+    expect(component.epubBusy).toBeTrue();
+    component.downloadEpub();                                   // Doppelklick: kein zweiter Auftrag
+    expect(asked).toEqual([[58, 'en']]);
+    reply.next(new Blob(['epub']));
+    expect(component.epubBusy).toBeFalse();
+    expect((click.calls.mostRecent().object as HTMLAnchorElement).download).toBe('TestNoel.epub');
+  });
+
+  it('meldet einen Fehlschlag und gibt den Knopf wieder frei', () => {
+    const { component, warnings } = make({ downloadEpub: () => throwError(() => ({ status: 500 })) }, false, { isCalculation: false });
+    component.ngOnInit();
+    component.downloadEpub();
+    expect(component.epubBusy).toBeFalse();
+    expect(warnings).toContain('courses.epub.failed');
   });
 });
 

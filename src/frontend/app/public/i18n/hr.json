@@ -2284,6 +2284,11 @@
       "chessable": "Chessable uvoz",
       "pgn": "PGN uvoz",
       "by": "korisnik {{name}}"
+    },
+    "epub": {
+      "download": "Preuzmi kao e-knjigu (EPUB)",
+      "generating": "Izrada e-knjige …",
+      "failed": "E-knjigu nije bilo moguće izraditi."
     }
   },
   "calc": {

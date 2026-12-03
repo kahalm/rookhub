@@ -2147,6 +2147,11 @@
       "chessable": "Chessable 가져오기",
       "pgn": "PGN 가져오기",
       "by": "{{name}}"
+    },
+    "epub": {
+      "download": "전자책으로 다운로드 (EPUB)",
+      "generating": "전자책 만드는 중 …",
+      "failed": "전자책을 만들 수 없습니다."
     }
   },
   "calc": {

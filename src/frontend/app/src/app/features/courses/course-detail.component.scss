@@ -225,3 +225,13 @@
   .badges { margin-bottom: 0.25rem; }
   .description, .empty-note { margin-bottom: 0.4rem; }
 }
+
+/* „Als E-Book herunterladen“ läuft (DESIGN 5.10: Auftrag läuft → mat-progress-bar beim betroffenen Bereich). */
+.epub-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 0.875rem;
+  opacity: 0.8;
+}

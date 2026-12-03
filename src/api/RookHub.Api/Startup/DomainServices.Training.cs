@@ -43,6 +43,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<CourseService>();
         services.AddScoped<WoodpeckerService>();
         services.AddScoped<CoursePgnExportService>();
+        services.AddScoped<CourseEpubExportService>();
         // Kurs ⇄ Repertoire (beide Richtungen). Haengt an BEIDEN Diensten — deshalb ein eigener:
         // RepertoireService darf CourseService nicht bekommen (CourseService kennt Repertoire-Code schon).
         services.AddScoped<CourseRepertoireConversionService>();

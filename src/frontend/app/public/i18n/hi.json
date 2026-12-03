@@ -2147,6 +2147,11 @@
       "chessable": "Chessable आयात",
       "pgn": "PGN आयात",
       "by": "{{name}} द्वारा"
+    },
+    "epub": {
+      "download": "ई-बुक के रूप में डाउनलोड करें (EPUB)",
+      "generating": "ई-बुक बनाई जा रही है …",
+      "failed": "ई-बुक नहीं बनाई जा सकी।"
     }
   },
   "calc": {

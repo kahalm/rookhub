@@ -47,6 +47,7 @@ export class CourseService {
   downloadPgn(...a: Parameters<CourseApi['downloadPgn']>): ReturnType<CourseApi['downloadPgn']> { return this.course.downloadPgn(...a); }
   downloadChapterPgn(...a: Parameters<CourseApi['downloadChapterPgn']>): ReturnType<CourseApi['downloadChapterPgn']> { return this.course.downloadChapterPgn(...a); }
   downloadLinePgn(...a: Parameters<CourseApi['downloadLinePgn']>): ReturnType<CourseApi['downloadLinePgn']> { return this.course.downloadLinePgn(...a); }
+  downloadEpub(...a: Parameters<CourseApi['downloadEpub']>): ReturnType<CourseApi['downloadEpub']> { return this.course.downloadEpub(...a); }
 
   // ---- CourseAuthoringApi ----
   createCourse(...a: Parameters<CourseAuthoringApi['createCourse']>): ReturnType<CourseAuthoringApi['createCourse']> { return this.authoring.createCourse(...a); }

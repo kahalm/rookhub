@@ -2147,6 +2147,11 @@
       "chessable": "Impor Chessable",
       "pgn": "Impor PGN",
       "by": "oleh {{name}}"
+    },
+    "epub": {
+      "download": "Unduh sebagai e-book (EPUB)",
+      "generating": "Membuat e-book …",
+      "failed": "E-book tidak dapat dibuat."
     }
   },
   "calc": {

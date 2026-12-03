@@ -2147,6 +2147,11 @@
       "chessable": "Chessableから取り込み",
       "pgn": "PGN取り込み",
       "by": "{{name}}"
+    },
+    "epub": {
+      "download": "電子書籍としてダウンロード（EPUB）",
+      "generating": "電子書籍を作成中 …",
+      "failed": "電子書籍を作成できませんでした。"
     }
   },
   "calc": {

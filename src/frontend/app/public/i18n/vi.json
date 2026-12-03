@@ -2147,6 +2147,11 @@
       "chessable": "Nhập từ Chessable",
       "pgn": "Nhập PGN",
       "by": "bởi {{name}}"
+    },
+    "epub": {
+      "download": "Tải xuống dạng sách điện tử (EPUB)",
+      "generating": "Đang tạo sách điện tử …",
+      "failed": "Không thể tạo sách điện tử."
     }
   },
   "calc": {

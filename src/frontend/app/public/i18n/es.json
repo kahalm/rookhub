@@ -2147,6 +2147,11 @@
       "chessable": "Importado de Chessable",
       "pgn": "Importado de PGN",
       "by": "de {{name}}"
+    },
+    "epub": {
+      "download": "Descargar como libro electrónico (EPUB)",
+      "generating": "Creando el libro electrónico …",
+      "failed": "No se pudo crear el libro electrónico."
     }
   },
   "calc": {
