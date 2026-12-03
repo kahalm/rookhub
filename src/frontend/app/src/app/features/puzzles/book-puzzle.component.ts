@@ -22,6 +22,7 @@ import { PreferencesService } from '../../core/preferences.service';
 import { parseShareViewParams } from './board-theme.util';
 import { DrawShape } from 'chessground/draw';
 import { parseAltMoves } from './alt-moves.util';
+import { solveMarkEnd } from './solve-mark.util';
 import { tryLoadFen, fenSideToMove } from './puzzle-move.util';
 import { BookReviewController, ReviewFrame } from './book-review';
 import { BasePuzzleSolver } from './base-puzzle-solver';
@@ -408,7 +409,15 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Gibt es nach dem letzten Zug der Linie noch einen (Abschluss-)Kommentar? (0-basierter Schlüssel
    *  des letzten Halbzugs in `moveComments`). Steuert, dass am Ende nicht auto-weitergesprungen wird. */
   private get hasTrailingSolutionComment(): boolean {
-    return computeHasTrailingComment(this.puzzle?.moves, this.puzzle?.moveComments);
+    return computeHasTrailingComment(this.solvedAtMark ? this.markMoves : this.puzzle?.moves, this.puzzle?.moveComments);
+  }
+  /** Gelöst am „✔“-Lösungsende, vor dem Ende der Linie (die Züge danach sind Partiefortsetzung). */
+  private get solvedAtMark(): boolean {
+    return this.state === 'SOLVED' && this.solveEnd != null && this.solveEnd < this.solutionMoves.length;
+  }
+  /** Die Linie bis zum „✔“-Lösungsende. */
+  private get markMoves(): string {
+    return this.solutionMoves.slice(0, this.solveLength).join(' ');
   }
 
   /** Nächstes Puzzle je nach Modus (Auto-Advance-Ziel). */
@@ -651,6 +660,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.setupSolver(puzzle.fen, puzzle.moves, puzzle.startPly ?? 0);
     // Geduldete Alternativzüge NACH setupSolver setzen (das leert altMovesByPly beim Aufsetzen).
     this.altMovesByPly = parseAltMoves(puzzle.altMoves);
+    // „✔“ in der Hauptlinie: danach folgt nur die Partiefortsetzung — gelöst ist die Aufgabe dort (Aufgabe 289).
+    this.solveEnd = solveMarkEnd(puzzle.moves, puzzle.moveComments, puzzle.startPly ?? 0);
   }
 
   /**
@@ -757,7 +768,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     // letzten Zug). Frühe Zug-Kommentare/Pfeile werden bereits WÄHREND des Lösens live gestapelt
     // (siehe 0.240.6) — ein Zurückspringen zum ersten annotierten Zug hier fühlte sich für den User
     // wie ein „irgendwohin zurück"-Sprung an; siehe Feedback zu 0.240.0.
-    this.solutionReviewGoTo(this.reviewTotal);
+    // Am „✔“ gelöst: dort stehen bleiben (Kommentar der Marke), die Partiefortsetzung per ▶.
+    this.solutionReviewGoTo(this.solvedAtMark ? this.solveLength - Math.max(0, this.startPly) : this.reviewTotal);
   }
 
   // ---- „Ganze Partie" Review ---------------------------------------------

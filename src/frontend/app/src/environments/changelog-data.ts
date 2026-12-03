@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.097.4", date: "2026-12-03", changes: [
+    { en: "Woodpecker and book exercises: where the book marks the solution with „✔“ in the middle of the line, the exercise is now solved at that move. The moves after it are only the game continuation („there are many ways to win, among them the moves in the game“) and are no longer required; they stay visible in the solution review with ▶. Before, any other winning continuation counted as leaving the solution (exercise 289: 5.g5+ instead of the game move 5.Qf7). This affects about 220 exercises of The Woodpecker Method.",
+      de: "Woodpecker- und Buchaufgaben: Wo das Buch die Lösung mitten in der Linie mit „✔“ abschließt, ist die Aufgabe jetzt mit diesem Zug gelöst. Die Züge danach sind nur die Partiefortsetzung („es gibt viele Gewinnwege, darunter die Partiezüge“) und werden nicht mehr verlangt; in der Lösungsdurchsicht bleiben sie mit ▶ sichtbar. Vorher galt jede andere Gewinnfortsetzung als Verlassen der Lösung (Aufgabe 289: 5.g5+ statt des Partiezugs 5.Df7). Betrifft rund 220 Aufgaben von „The Woodpecker Method“." },
+  ] },
   { version: "1.097.3", date: "2026-12-03", changes: [
     { en: "The old address /en now redirects to the start page / correctly. Before, the redirect pointed to an internal server port and did not open.",
       de: "Die alte Adresse /en leitet jetzt richtig auf die Startseite / um. Vorher zeigte die Umleitung auf einen internen Server-Port und ließ sich nicht öffnen." },

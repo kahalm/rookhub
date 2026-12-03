@@ -261,6 +261,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     if (this.altHoldTimer) clearTimeout(this.altHoldTimer);
     this.altHolding = false;
     this.altMovesByPly = {};    // wird von der Komponente nach setupSolver neu gesetzt (nur Buch/Kurs)
+    this.solveEnd = null;       // ebenso („✔“-Lösungsende, nur Buch/Kurs)
     this.clearSolutionPlay();   // evtl. laufende Lösungs-Wiedergabe (nach Aufgeben) stoppen
     this.stopCountdown();
     this.reviewMode = false;
@@ -501,8 +502,18 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   /** Hook: der User hat einen geduldeten Alternativzug gespielt. Komponente zeigt einen Hinweis. */
   protected onAlternativeMove(_userUci: string): void { /* von der Komponente überschrieben */ }
 
+  /** „✔“-Lösungsende der Buchlinie (Anzahl Halbzüge, {@link solveMarkEnd}); null = die ganze Linie. Die Züge danach sind
+   *  Partiefortsetzung: verlangt wird nur bis hierher, die Durchsicht zeigt trotzdem die ganze Linie. Setzt die
+   *  Komponente NACH {@link setupSolver}. */
+  protected solveEnd: number | null = null;
+  /** Bis zu diesem Halbzug (exklusiv) wird die Lösung verlangt. */
+  protected get solveLength(): number {
+    const n = this.solutionMoves.length;
+    return this.solveEnd != null && this.solveEnd > 0 ? Math.min(this.solveEnd, n) : n;
+  }
+
   protected advanceAfterCorrectMove(): void {
-    if (this.moveIndex >= this.solutionMoves.length) { this.solvedInternal(false); return; }
+    if (this.moveIndex >= this.solveLength) { this.solvedInternal(false); return; }
     this.state = 'THINKING';
     this.updateBoard();
     this.autoAdvanceTimer = setTimeout(() => {
@@ -511,7 +522,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       this.moveIndex++;
       this.showVizOpponentArrow();
       this.updateBoard();
-      if (this.moveIndex >= this.solutionMoves.length) { this.solvedInternal(false); return; }
+      if (this.moveIndex >= this.solveLength) { this.solvedInternal(false); return; }
       // Solver-Antwort im Lösungspfad → User soll seinen nächsten Lösungszug machen.
       // PLAYING ist reserviert für off-path/freies Spiel; in onMoveMade wird PLAYING
       // direkt als off-path interpretiert und der Lösungsvergleich übersprungen.

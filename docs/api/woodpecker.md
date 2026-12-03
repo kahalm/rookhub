@@ -255,3 +255,12 @@ Cascade, `ArchivedAt` seit 0.958.0), `WoodpeckerPlanBooks` (Position), `Woodpeck
 (Position) und `WoodpeckerAttempts` (Cycle, Solved, TimeSeconds, HintsUsed seit 0.956.0, AttemptedAt). Satz und Versuche tragen `BookId` (Cascade — Kurs löschen nimmt sie mit)
 und einen Restrict-FK auf `BookPuzzle`, abgeräumt in `BookPuzzleDependents`. Die Kontolöschung lässt die Pläne stehen
 (keine PII, `ProfileServiceTests.DeletionExempt`).
+
+## „✔“-Lösungsende (1.097.4)
+
+Die Woodpecker-Bücher schließen die Lösung in der Hauptlinie mit „✔“ ab; was danach in der importierten Linie steht,
+ist die Partiefortsetzung („many ways to win, among them the moves in the game“). Der Buch-Löser
+(`features/puzzles/solve-mark.util.ts` → `BasePuzzleSolver.solveEnd`) wertet die Aufgabe deshalb nach dem eigenen Zug
+mit Marke als gelöst. Marke = Kommentar zu einem Löserzug, vor dessen erstem „✔“ nur Bewertungszeichen stehen
+(„✔ …“, „+- ✔“); „Or 21.Qxd3 Qe1+ ✔“ beschreibt eine Nebenvariante und zählt nicht. Die Durchsicht steht nach dem
+Lösen am ✔, die Fortsetzung bleibt per ▶ erreichbar. Daten bleiben unverändert (kein Kürzen der Linien).

@@ -2777,3 +2777,38 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
     expect(el.querySelector('[data-testid="back-to-line"]')).toBeNull();
   });
 });
+
+describe('BookPuzzleComponent „✔“-Lösungsende (Woodpecker Aufgabe 289)', () => {
+  const MOVES = 'e2e4 e7e5 g1f3 b8c6 f1c4';
+  const puzzle = { id: 7, fen: FEN, moves: MOVES, bookFileName: 'b', startPly: -1,
+                   moveComments: { '2': '✔ White is better.', '4': 'The game went on.' } };
+
+  it('setupPuzzle übernimmt die Marke; nach dem Lösen steht die Durchsicht am ✔, nicht am Linienende', () => {
+    const c = makeComponent();
+    spyOn(c as any, 'setupSolver');
+    (c as any).setupPuzzle(puzzle);
+    c.puzzle = puzzle as any;
+    expect((c as any).solveEnd).toBe(3);
+    (c as any).solutionMoves = MOVES.split(' ');
+    (c as any).startPly = -1;
+    c.state = 'SOLVED';
+    const goTo = spyOn(c as any, 'solutionReviewGoTo');
+    (c as any).enterSolutionReview();
+    expect(goTo).toHaveBeenCalledWith(3);
+    expect((c as any).hasTrailingSolutionComment).toBeTrue();   // „✔ White is better.“ hält an
+  });
+
+  it('ohne Marke: Durchsicht wie bisher am Linienende', () => {
+    const c = makeComponent();
+    spyOn(c as any, 'setupSolver');
+    const plain = { ...puzzle, moveComments: {} };
+    (c as any).setupPuzzle(plain);
+    c.puzzle = plain as any;
+    expect((c as any).solveEnd).toBeNull();
+    (c as any).solutionMoves = MOVES.split(' ');
+    c.state = 'SOLVED';
+    const goTo = spyOn(c as any, 'solutionReviewGoTo');
+    (c as any).enterSolutionReview();
+    expect(goTo).toHaveBeenCalledWith(c.reviewTotal);
+  });
+});
