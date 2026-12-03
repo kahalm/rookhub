@@ -82,3 +82,51 @@ html.rh-landing-skip .rh-landing-static { visibility: hidden; }
 
   a { color: inherit; display: inline-block; padding-block: 12px; }
 }
+
+// Detailseiten der Funktionen (1.097.0, `feature-pages.ts`): Lesespalte statt Kartenraster, Bilder in voller
+// Spaltenbreite, FAQ als h3 + Absatz, Abschluss mit derselben Knopfreihe wie der Kopf der Startseite.
+.rh-feature {
+  max-width: min(48rem, 96vw);
+
+  h1 { font-size: clamp(1.6rem, 4.5vw, 2.2rem); line-height: 1.2; margin: 4px 0 12px; }
+  h2 { font-size: 1.35rem; margin: 28px 0 12px; }
+  .rh-landing-lead { margin: 0 0 16px; max-width: none; }
+  p { margin: 0 0 12px; }
+}
+.rh-feature-home {
+  margin: 0 0 8px; font-size: 0.95rem;
+
+  a { display: inline-block; padding-block: 10px; }
+}
+.rh-feature-steps {
+  margin: 0; padding-left: 1.4em;
+
+  li { margin-bottom: 10px; padding-left: 4px; }
+}
+.rh-feature-shot {
+  margin: 20px 0;
+
+  img {
+    display: block; width: 100%; height: auto; border-radius: 12px;
+    border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  }
+  figcaption {
+    margin-top: 6px; font-size: 0.9rem;
+    color: color-mix(in srgb, currentColor 72%, transparent);
+  }
+}
+.rh-feature-faq {
+  h3 { font-size: 1.05rem; margin: 16px 0 4px; }
+  p { color: color-mix(in srgb, currentColor 85%, transparent); }
+}
+.rh-feature-cta {
+  margin-top: 28px; padding: 16px; border-radius: 12px; text-align: center;
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+
+  h2 { margin-top: 0; }
+  .rh-landing-cta { margin: 12px 0 0; }
+}
+.rh-feature-more {
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  a { display: inline-block; padding-block: 10px; }
+}

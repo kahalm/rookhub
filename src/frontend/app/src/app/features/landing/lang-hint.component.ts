@@ -1,0 +1,101 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { MatIconButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
+import { Router } from '@angular/router';
+import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
+import { LandingLang } from './landing-content';
+
+/** Gerätevorliebe: einmal gewählt oder geschlossen, kommt der Hinweis nicht wieder (`'chosen'` | `'dismissed'`). */
+export const LANG_HINT_KEY = 'rookhub_landing_lang_hint';
+
+/**
+ * Soll die Seite in Sprache `pageLang` den Hinweis auf die andere Fassung zeigen? Maßgeblich ist die ERSTE Sprache des
+ * Browsers (`navigator.languages[0]`): beginnt sie mit „de“, gehört der Leser auf Deutsch, sonst auf Englisch.
+ */
+export function shouldShowLangHint(pageLang: LandingLang, browserLangs: readonly string[], stored: string | null): boolean {
+  if (stored) return false;
+  const first = (browserLangs[0] ?? '').toLowerCase();
+  if (!first) return false;
+  const wantsDe = first === 'de' || first.startsWith('de-');
+  return pageLang === 'de' ? !wantsDe : wantsDe;
+}
+
+const TEXT: Readonly<Record<LandingLang, { text: string; link: string; close: string; label: string }>> = {
+  de: { text: 'Diese Seite gibt es auch auf Deutsch.', link: 'Auf Deutsch lesen', close: 'Hinweis schließen',
+    label: 'Sprachhinweis' },
+  en: { text: 'This page is also available in English.', link: 'Read in English', close: 'Close this notice',
+    label: 'Language notice' },
+};
+
+function browserLanguages(): readonly string[] {
+  if (typeof navigator === 'undefined') return [];
+  return navigator.languages?.length ? navigator.languages : (navigator.language ? [navigator.language] : []);
+}
+
+/**
+ * Sprachhinweis der öffentlichen Seiten (1.097.0): KEINE automatische Umleitung — nur eine schmale Leiste oben, wenn die
+ * Browsersprache nicht zur Seite passt. Entsteht nur hier per JavaScript, nie im vorgerenderten HTML (Suchmaschinen
+ * sehen sie nicht). Text in der Zielsprache (`lang`-Attribut), Wahl und Schließen werden im Gerät gemerkt.
+ */
+@Component({
+  selector: 'app-lang-hint',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatIconButton, MatIcon],
+  template: `
+    @if (visible()) {
+      <div class="rh-lang-hint" role="region" [attr.aria-label]="t().label" [attr.lang]="target()">
+        <span class="rh-lang-hint-text">{{ t().text }}</span>
+        <a class="rh-lang-hint-link" [href]="href()" [attr.hreflang]="target()" (click)="choose($event)">{{ t().link }}</a>
+        <button mat-icon-button type="button" class="rh-lang-hint-close" [attr.aria-label]="t().close"
+                (click)="dismiss()"><mat-icon>close</mat-icon></button>
+      </div>
+    }
+  `,
+  styles: [`
+    .rh-lang-hint {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
+      max-width: min(var(--page-max-width, 1240px), 96vw); margin: 8px auto 0; padding: 4px 4px 4px 16px;
+      box-sizing: border-box; border-radius: 12px;
+      background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
+    }
+    .rh-lang-hint-text { flex: 0 1 auto; }
+    .rh-lang-hint-link {
+      display: inline-flex; align-items: center; min-height: 44px;
+      color: var(--mat-sys-primary); font-weight: 500;
+    }
+    .rh-lang-hint-close { margin-left: auto; }
+  `],
+})
+export class LangHintComponent {
+  private readonly router = inject(Router);
+
+  /** Sprache der Seite, auf der der Hinweis steht. */
+  readonly lang = input.required<LandingLang>();
+  /** Adresse derselben Seite in der anderen Sprache. */
+  readonly href = input.required<string>();
+
+  readonly target = computed<LandingLang>(() => (this.lang() === 'de' ? 'en' : 'de'));
+  readonly t = computed(() => TEXT[this.target()]);
+  private readonly closed = signal(false);
+  private readonly languages = browserLanguages();
+  readonly visible = computed(() =>
+    !this.closed() && shouldShowLangHint(this.lang(), this.languages, readRaw(localStore(), LANG_HINT_KEY)));
+
+  /** Wechsel per Router (kein Neuladen); Mittelklick/Strg bleibt ein normaler Link. Gemerkt wird die Wahl so oder so. */
+  choose(event: MouseEvent): void {
+    this.remember('chosen');
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    void this.router.navigateByUrl(this.href());
+  }
+
+  dismiss(): void {
+    this.remember('dismissed');
+  }
+
+  private remember(value: 'chosen' | 'dismissed'): void {
+    writeRaw(localStore(), LANG_HINT_KEY, value);
+    this.closed.set(true);
+  }
+}

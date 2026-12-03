@@ -94,6 +94,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_piece_set', 'Figurensatz'),
   d('rookhub_ui_scale', 'Größe der Oberfläche'),
   d('rookhub_eink', 'E-Ink-Modus'),
+  d('rookhub_landing_lang_hint', 'Sprachhinweis der öffentlichen Seiten gewählt/geschlossen (1.097.0)'),
   d('rookhub_visualization', 'Visualisierung'),
   d('rookhub_solve_modes', 'Spielweise je Puzzle-Bereich (Anzeige-Vorliebe wie das Brett, verrät nichts über das Konto; seit 1.015.1 auch im Profil)'),
   d('rookhub_viz_arrow', 'Pfeile'),

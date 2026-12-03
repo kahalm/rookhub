@@ -4,7 +4,8 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, CanActivateFn, Router } from '@angular/router';
 import { filter, take } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { LANDING, LandingLang, renderLandingBody } from './landing-content';
+import { LangHintComponent } from './lang-hint.component';
+import { LANDING, LANDING_PATH, LandingLang, otherLang, renderLandingBody } from './landing-content';
 
 /** `<title>` der übrigen Seiten (wie in `src/index.html`). */
 export const APP_TITLE = 'RookHub';
@@ -16,16 +17,30 @@ export const LANDING_LOGGED_IN_TARGET = '/dashboard';
 export const landingGuard: CanActivateFn = () =>
   inject(AuthService).isLoggedIn ? inject(Router).parseUrl(LANDING_LOGGED_IN_TARGET) : true;
 
-/** Sprache der Seite aus den Routendaten (`''` = de, `'en'` = en) — nie aus der Oberflächensprache. */
+/** Sprache der Seite aus den Routendaten (`''` = en, `'de'` = de) — nie aus der Oberflächensprache. Rückfall Englisch. */
 export function landingLangOf(data: Record<string, unknown>): LandingLang {
-  return data['lang'] === 'en' ? 'en' : 'de';
+  return data['lang'] === 'de' ? 'de' : 'en';
 }
 
 /**
- * Öffentliche Startseite für Gäste (1.095.0). Zeigt dasselbe Markup, das `scripts/prerender-landing.mjs` in
- * `landing.html`/`landing-en.html` vorrendert (Quelle `landing-content.ts`); die Gestaltung ist global
- * (`landing.scss`), damit beide Fassungen gleich aussehen. Interne Links sind schlichte `href`s und gehen hier an
- * den Router (Mittelklick/neuer Tab bleiben normale Links).
+ * Interne Links der öffentlichen Seiten per Router statt Neuladen; Mittelklick, Strg/⌘, `target` und externe Ziele
+ * bleiben beim Browser. Gemeinsam für Startseite und Detailseiten.
+ */
+export function followInternalLink(event: MouseEvent, router: Router): void {
+  if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const a = (event.target as Element | null)?.closest?.('a');
+  const href = a?.getAttribute('href');
+  if (!href || !href.startsWith('/') || href.startsWith('//') || a!.hasAttribute('target')) return;
+  event.preventDefault();
+  void router.navigateByUrl(href);
+}
+
+/**
+ * Öffentliche Startseite für Gäste (1.095.0; seit 1.097.0 `/` Englisch, `/de` Deutsch). Zeigt dasselbe Markup, das
+ * `scripts/prerender-landing.mjs` in `landing.html`/`landing-de.html` vorrendert (Quelle `landing-content.ts`); die
+ * Gestaltung ist global (`landing.scss`), damit beide Fassungen gleich aussehen. Interne Links sind schlichte `href`s
+ * und gehen hier an den Router (Mittelklick/neuer Tab bleiben normale Links). Darüber nur in der App der Sprachhinweis
+ * (`app-lang-hint`, nie vorgerendert).
  *
  * Bewusst EAGER geroutet (nicht `loadComponent`): Angular leert `<app-root>` beim Start — ein Lazy-Chunk ließe die
  * vorgerenderte Seite kurz weiß werden, bevor derselbe Text wiederkommt.
@@ -33,7 +48,9 @@ export function landingLangOf(data: Record<string, unknown>): LandingLang {
 @Component({
   selector: 'app-landing',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<div class="rh-landing-host" [innerHTML]="html" (click)="follow($event)"></div>`,
+  imports: [LangHintComponent],
+  template: `<app-lang-hint [lang]="lang" [href]="otherHref" />
+    <div class="rh-landing-host" [innerHTML]="html" (click)="follow($event)"></div>`,
 })
 export class LandingComponent implements OnDestroy {
   private readonly router = inject(Router);
@@ -42,6 +59,7 @@ export class LandingComponent implements OnDestroy {
 
   readonly lang: LandingLang = landingLangOf(inject(ActivatedRoute).snapshot.data);
   readonly html = renderLandingBody(this.lang);
+  readonly otherHref = LANDING_PATH[otherLang(this.lang)];
 
   constructor() {
     const t = LANDING[this.lang];
@@ -59,13 +77,7 @@ export class LandingComponent implements OnDestroy {
     this.title.setTitle(APP_TITLE);
   }
 
-  /** Interne Links per Router statt Neuladen; Mittelklick, Strg/⌘ und externe Ziele bleiben beim Browser. */
   follow(event: MouseEvent): void {
-    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    const a = (event.target as Element | null)?.closest?.('a');
-    const href = a?.getAttribute('href');
-    if (!href || !href.startsWith('/') || href.startsWith('//') || a!.hasAttribute('target')) return;
-    event.preventDefault();
-    void this.router.navigateByUrl(href);
+    followInternalLink(event, this.router);
   }
 }

@@ -4,7 +4,10 @@ import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { APP_TITLE, LandingComponent, landingLangOf } from './landing.component';
-import { LANDING, LANDING_LANGS, LandingLang, renderLandingBody, renderLandingStatic } from './landing-content';
+import {
+  LANDING, LANDING_DEFAULT_LANG, LANDING_LANGS, LANDING_PATH, LandingLang, renderLandingBody, renderLandingStatic,
+} from './landing-content';
+import { FEATURE_SLUGS, featurePath } from './feature-pages';
 
 describe('LandingComponent (öffentliche Startseite)', () => {
   let user$: BehaviorSubject<unknown>;
@@ -66,7 +69,11 @@ describe('LandingComponent (öffentliche Startseite)', () => {
 
       expect(click(register, { ctrlKey: true })).toBeFalse();
       expect(click(register, { button: 1 })).toBeFalse();
-      expect(click(host.querySelector('a[href^="https://"]')!)).toBeFalse();
+      // Externe Ziele (hier ein künstlicher Link) bleiben beim Browser.
+      const ext = document.createElement('a');
+      ext.href = 'https://tournament.oberschmid.homes';
+      host.querySelector('.rh-landing-host')!.appendChild(ext);
+      expect(click(ext)).toBeFalse();
       expect(nav).toHaveBeenCalledTimes(1);
     } finally {
       document.removeEventListener('click', recorder);
@@ -81,10 +88,17 @@ describe('LandingComponent (öffentliche Startseite)', () => {
     expect(nav).toHaveBeenCalledOnceWith('/dashboard', { replaceUrl: true });
   });
 
-  it('nimmt die Sprache aus den Routendaten, Rückfall Deutsch', () => {
+  it('nimmt die Sprache aus den Routendaten, Rückfall Englisch (Hauptadresse seit 1.097.0)', () => {
     expect(landingLangOf({ lang: 'en' })).toBe('en');
     expect(landingLangOf({ lang: 'de' })).toBe('de');
-    expect(landingLangOf({})).toBe('de');
+    expect(landingLangOf({})).toBe('en');
+  });
+
+  it('der Sprachhinweis steht NICHT im Markup der Seite (nur als eigene Komponente darüber)', () => {
+    for (const lang of LANDING_LANGS) {
+      expect(renderLandingBody(lang)).not.toContain('rh-lang-hint');
+      expect(renderLandingStatic(lang)).not.toContain('rh-lang-hint');
+    }
   });
 });
 
@@ -118,13 +132,27 @@ describe('landing-content', () => {
     expect(html.startsWith('<div class="rh-landing-static">')).toBeTrue();
   });
 
-  it('jeder Link zeigt auf die andere Sprachfassung, eine offene Route oder die Turnierseite — nie auf private Seiten', () => {
+  it('jeder Link zeigt auf die andere Sprachfassung, eine offene Route oder eine Detailseite — nie auf private Seiten', () => {
     for (const lang of LANDING_LANGS) {
       const hrefs = [...renderLandingStatic(lang).matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+      const details = FEATURE_SLUGS.map(s => featurePath(lang, s));
       for (const href of hrefs) {
-        expect(['/', '/en', '/register', '/login', '/puzzles', '/puzzles/endless', '/analysis', '/guess', '/impressum',
-          '/privacy', 'https://tournament.oberschmid.homes']).withContext(href).toContain(href);
+        expect(['/', '/de', '/register', '/login', '/puzzles', '/puzzles/endless', '/analysis', '/guess', '/impressum',
+          '/privacy', ...details]).withContext(href).toContain(href);
       }
+    }
+  });
+
+  it('Englisch ist die Hauptadresse: „/“ Englisch, „/de“ Deutsch', () => {
+    expect(LANDING_PATH).toEqual({ en: '/', de: '/de' });
+    expect(LANDING_DEFAULT_LANG).toBe('en');
+  });
+
+  it('jede Detailseite hat eine Karte mit Link in ihrer Sprache; die E-Book-Bibliothek kommt nicht vor', () => {
+    for (const lang of LANDING_LANGS) {
+      const links = LANDING[lang].features.map(f => f.link?.href).filter(Boolean);
+      expect(links.sort()).withContext(lang).toEqual(FEATURE_SLUGS.map(s => featurePath(lang, s)).sort());
+      expect(JSON.stringify(LANDING[lang])).not.toMatch(/\be-?book|EPUB|PDF/i);
     }
   });
 });

@@ -2,39 +2,43 @@
  * Öffentliche Startseite (Landingpage, 1.095.0) — Texte und Markup an EINER Stelle.
  *
  * Zwei Leser derselben Datei:
- * - `LandingComponent` zeigt `renderLandingBody(lang)` in der App (Route `''` = Deutsch, `'en'` = Englisch).
+ * - `LandingComponent` zeigt `renderLandingBody(lang)` in der App (Route `''` = Englisch, `'de'` = Deutsch; seit
+ *   1.097.0 ist Englisch die Hauptadresse, `/en` leitet mit 301 auf `/`).
  * - `scripts/prerender-landing.mjs` setzt nach `ng build app` dasselbe Markup in eine Kopie der index.html
- *   (`landing.html`, `landing-en.html`). nginx liefert sie für `/` und `/en` aus — Suchmaschinen lesen den Text
+ *   (`landing.html`, `landing-de.html`). nginx liefert sie für `/` und `/de` aus — Suchmaschinen lesen den Text
  *   so ohne JavaScript; Angular ersetzt den Inhalt von `<app-root>` beim Start durch dieselbe Seite.
+ * Die Detailseiten der Funktionen (`/features/<slug>`, `/de/features/<slug>`) stehen in `feature-pages.ts`.
  *
  * Deshalb hier NUR löschbare TypeScript-Syntax (keine enums, keine Imports): Node lädt die Datei direkt
  * (Type-Stripping). Die Sprache folgt der ADRESSE, nicht der Oberflächensprache — Google soll unter `/` immer
- * Deutsch und unter `/en` immer Englisch sehen (hreflang), auch wenn es die Seite mit JavaScript rendert. Darum
+ * Englisch und unter `/de` immer Deutsch sehen (hreflang), auch wenn es die Seite mit JavaScript rendert. Darum
  * stehen die Texte nicht in `public/i18n/*.json` (DESIGN.md 8.1 „Öffentliche Startseite“).
  *
  * Inhalt: nur Funktionen, die es gibt (Hilfe-Texte `help.s.*` als Quelle), keine Namen von Nutzern, keine Partien.
+ * Die E-Book-Bibliothek (Verlagsbücher) wird öffentlich bewusst NICHT beschrieben (seit 1.097.0 keine Karte mehr).
  * Die Gestaltung steht global in `landing.scss` (nur Projekt `app`), damit die vorgerenderte Seite schon vor dem
  * Start von Angular dieselben Regeln hat.
  */
 
 export type LandingLang = 'de' | 'en';
 
-export const LANDING_LANGS: readonly LandingLang[] = ['de', 'en'];
+/** Englisch zuerst: Hauptadresse `/` (Sitemap-Reihenfolge). */
+export const LANDING_LANGS: readonly LandingLang[] = ['en', 'de'];
 
 /** Öffentliche Adresse der Seite (canonical, hreflang, Sitemap). Dev wird über robots-dev.txt ausgesperrt. */
 export const LANDING_SITE_URL = 'https://rookhub.oberschmid.homes';
 
-/** Pfad je Sprache; Deutsch ist die Hauptadresse (`x-default`). */
-export const LANDING_PATH: Readonly<Record<LandingLang, string>> = { de: '/', en: '/en' };
+/** Pfad je Sprache; Englisch ist seit 1.097.0 die Hauptadresse (`x-default`), `/en` leitet mit 301 auf `/`. */
+export const LANDING_PATH: Readonly<Record<LandingLang, string>> = { en: '/', de: '/de' };
 
-/** Die Turnierseite ist eine eigene, öffentlich lesbare Seite. */
-export const TOURNAMENT_SITE_URL = 'https://tournament.oberschmid.homes';
+/** Sprache der Hauptadresse (`x-default`). */
+export const LANDING_DEFAULT_LANG: LandingLang = 'en';
 
 export interface LandingFeature {
   readonly title: string;
   /** Genau EIN Satz (DESIGN.md 2.2). */
   readonly text: string;
-  /** Optional: weiterführender Link (externe Seite oder offener Bereich). */
+  /** Optional: weiterführender Link (Detailseite der Funktion, `feature-pages.ts`). */
   readonly link?: { readonly href: string; readonly label: string };
 }
 
@@ -62,7 +66,7 @@ export interface LandingTexts {
 export const LANDING: Readonly<Record<LandingLang, LandingTexts>> = {
   de: {
     pageTitle: 'RookHub – Schachtraining mit Puzzles, Kursen, Repertoires und Partieanalyse',
-    description: 'Schachtraining an einem Ort: Taktik-Puzzles, Endlos-Modus, Buch-Kurse, E-Books, Repertoires, '
+    description: 'Schachtraining an einem Ort: Taktik-Puzzles, Endlos-Modus, Kurse, Woodpecker-Methode, Repertoires, '
       + 'Partieanalyse mit Stockfish und druckbare Aufgabenblätter.',
     heading: 'RookHub – dein Schachtraining an einem Ort',
     lead: 'Taktik-Puzzles, Buch-Kurse, Repertoires und die Analyse deiner eigenen Partien – im Browser, als App '
@@ -81,20 +85,21 @@ export const LANDING: Readonly<Record<LandingLang, LandingTexts>> = {
     features: [
       { title: 'Puzzles und Endlos-Modus',
         text: 'Löse Taktikaufgaben nach Themen mit eigener Puzzle-Elo, spiele im Endlos-Modus immer schwerere Serien – '
-          + 'auch auf Zeit – und vergleiche dich beim Tagespuzzle mit allen anderen.' },
+          + 'auch auf Zeit – und vergleiche dich beim Tagespuzzle mit allen anderen.',
+        link: { href: '/de/features/endless-puzzles', label: 'Mehr zum Endlos-Modus' } },
       { title: 'Kurse und Woodpecker-Methode',
-        text: 'Arbeite Schachbücher als Kurse Aufgabe für Aufgabe durch, in Buchreihenfolge oder gemischt, und '
-          + 'trainiere nach der Woodpecker-Methode in festen Zyklen wie im Buch.' },
-      { title: 'E-Book-Bibliothek',
-        text: 'Lies Schachbücher als PDF oder EPUB direkt im Browser, mach dort weiter, wo du aufgehört hast, und '
-          + 'öffne die erkannten Diagramme gleich am Brett.' },
+        text: 'Arbeite Kurse Aufgabe für Aufgabe durch, in Kursreihenfolge oder gemischt, und trainiere nach der '
+          + 'Woodpecker-Methode in festen Zyklen wie im Buch von Smith und Tikkanen.',
+        link: { href: '/de/features/woodpecker', label: 'Mehr zum Woodpecker-Training' } },
       { title: 'Repertoires',
         text: 'Lade deine Eröffnungen als PGN hoch, trainiere die Linien, finde mit dem Lochfinder häufige Züge, auf '
           + 'die du noch keine Antwort hast, und lass dir von der Browser-Erweiterung RepCheck auf chess.com und '
-          + 'lichess zeigen, wo deine Partie das Repertoire verlässt.' },
+          + 'lichess zeigen, wo deine Partie das Repertoire verlässt.',
+        link: { href: '/de/features/repertoire-training', label: 'Mehr zum Repertoire-Training' } },
       { title: 'Partieanalyse',
         text: 'Bring deine Partien als PGN, über RepCheck oder als Foto des Partieformulars nach RookHub, lass sie im '
-          + 'Hintergrund auswerten und sieh Bewertungskurve, Genauigkeit und warum ein Zug ein Fehler war.' },
+          + 'Hintergrund auswerten und sieh Bewertungskurve, Genauigkeit und warum ein Zug ein Fehler war.',
+        link: { href: '/de/features/game-analysis', label: 'Mehr zur Partieanalyse' } },
       { title: 'Analysebrett und gemeinsam analysieren',
         text: 'Analysiere jede Stellung mit Stockfish direkt im Browser, auch offline, und lade über einen Link '
           + 'andere ein, eine Stellung gemeinsam zu analysieren.' },
@@ -103,13 +108,14 @@ export const LANDING: Readonly<Record<LandingLang, LandingTexts>> = {
           + '130 000 kommentierte Meisterpartien nach Spieler, Turnier, Jahr und Eröffnung.' },
       { title: 'Aufgabenblätter',
         text: 'Sammle Stellungen aus Kursen und Puzzles, drucke sie als Blatt mit Diagrammen oder teile das Blatt '
-          + 'über Link und QR-Code zum Durchspielen am Brett.' },
+          + 'über Link und QR-Code zum Durchspielen am Brett.',
+        link: { href: '/de/features/worksheets', label: 'Mehr zu den Aufgabenblättern' } },
       { title: 'Turniere und Live-Bretter',
         text: 'Die eigene Turnierseite zeigt einen Turnierkalender mit Karte, Turnierdaten von chess-results.com, '
           + 'Abos für deine Turniere und Live-Bretter laufender Übertragungen.',
-        link: { href: TOURNAMENT_SITE_URL, label: 'Zur Turnierseite' } },
+        link: { href: '/de/features/live-boards', label: 'Mehr zu den Live-Brettern' } },
       { title: 'Für Vereine und Trainer',
-        text: 'Trainer geben Kurse und Bücher für ihre Gruppen frei, geben Trainingsziele vor und sehen Bestenlisten; '
+        text: 'Trainer geben Kurse für ihre Gruppen frei, geben Trainingsziele vor und sehen Bestenlisten; '
           + 'für Vereine gibt es eigene Seiten für Ligen und Jugendarbeit.' },
       { title: 'Als App und offline',
         text: 'Installiere RookHub als App auf Handy oder Computer – Puzzles, Kurse und die Engine laufen dann auch '
@@ -121,8 +127,8 @@ export const LANDING: Readonly<Record<LandingLang, LandingTexts>> = {
   },
   en: {
     pageTitle: 'RookHub – chess training with puzzles, courses, repertoires and game analysis',
-    description: 'Chess training in one place: tactics puzzles, endless mode, book courses, e-books, repertoires, '
-      + 'game analysis with Stockfish and printable worksheets.',
+    description: 'Chess training in one place: tactics puzzles, endless mode, courses, the Woodpecker Method, '
+      + 'repertoires, game analysis with Stockfish and printable worksheets.',
     heading: 'RookHub – your chess training in one place',
     lead: 'Tactics puzzles, book courses, repertoires and the analysis of your own games – in the browser, as an app '
       + 'and much of it offline too.',
@@ -140,20 +146,21 @@ export const LANDING: Readonly<Record<LandingLang, LandingTexts>> = {
     features: [
       { title: 'Puzzles and endless mode',
         text: 'Solve tactics puzzles by theme with your own puzzle rating, play ever harder series in endless mode – '
-          + 'against the clock too – and compare yourself with everyone on the daily puzzle.' },
+          + 'against the clock too – and compare yourself with everyone on the daily puzzle.',
+        link: { href: '/features/endless-puzzles', label: 'More about endless mode' } },
       { title: 'Courses and the Woodpecker Method',
-        text: 'Work through chess books as courses one exercise at a time, in book order or shuffled, and train with '
-          + 'the Woodpecker Method in fixed cycles just like in the book.' },
-      { title: 'E-book library',
-        text: 'Read chess books as PDF or EPUB right in the browser, continue where you left off and open the '
-          + 'recognised diagrams on a board straight away.' },
+        text: 'Work through courses one exercise at a time, in course order or shuffled, and train with the '
+          + 'Woodpecker Method in fixed cycles just like in the book by Smith and Tikkanen.',
+        link: { href: '/features/woodpecker', label: 'More about Woodpecker training' } },
       { title: 'Repertoires',
         text: 'Upload your openings as PGN, train the lines, use the hole finder to spot frequent moves you have no '
           + 'answer to yet, and let the RepCheck browser extension show you on chess.com and lichess where your game '
-          + 'leaves your repertoire.' },
+          + 'leaves your repertoire.',
+        link: { href: '/features/repertoire-training', label: 'More about repertoire training' } },
       { title: 'Game analysis',
         text: 'Bring your games to RookHub as PGN, through RepCheck or as a photo of your scoresheet, have them '
-          + 'analysed in the background and see the evaluation graph, accuracy and why a move was a mistake.' },
+          + 'analysed in the background and see the evaluation graph, accuracy and why a move was a mistake.',
+        link: { href: '/features/game-analysis', label: 'More about game analysis' } },
       { title: 'Analysis board and analysing together',
         text: 'Analyse any position with Stockfish right in the browser, offline too, and invite others by link to '
           + 'analyse a position together.' },
@@ -162,13 +169,14 @@ export const LANDING: Readonly<Record<LandingLang, LandingTexts>> = {
           + '130,000 annotated master games by player, event, year and opening.' },
       { title: 'Worksheets',
         text: 'Collect positions from courses and puzzles, print them as a sheet of diagrams or share the sheet by '
-          + 'link and QR code to play through on a board.' },
+          + 'link and QR code to play through on a board.',
+        link: { href: '/features/worksheets', label: 'More about worksheets' } },
       { title: 'Tournaments and live boards',
         text: 'The separate tournament site has a tournament calendar with a map, tournament data from '
           + 'chess-results.com, subscriptions to your tournaments and live boards of ongoing broadcasts.',
-        link: { href: TOURNAMENT_SITE_URL, label: 'Go to the tournament site' } },
+        link: { href: '/features/live-boards', label: 'More about live boards' } },
       { title: 'For clubs and coaches',
-        text: 'Coaches share courses and books with their groups, set training goals and see leaderboards; clubs get '
+        text: 'Coaches share courses with their groups, set training goals and see leaderboards; clubs get '
           + 'their own pages for leagues and junior training.' },
       { title: 'As an app and offline',
         text: 'Install RookHub as an app on your phone or computer – puzzles, courses and the engine then work '
@@ -189,7 +197,7 @@ function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function otherLang(lang: LandingLang): LandingLang {
+export function otherLang(lang: LandingLang): LandingLang {
   return lang === 'de' ? 'en' : 'de';
 }
 
@@ -231,15 +239,20 @@ export function renderLandingBody(lang: LandingLang): string {
 /**
  * Rahmen NUR der vorgerenderten Fassung: Angular bringt eigene Kopfleiste und Fußzeile mit und ersetzt beides
  * beim Start. Die Leiste hat die Höhe der Kopfleiste, damit nichts springt; die Fußzeile trägt Impressum und
- * Datenschutz für Leser ohne JavaScript.
+ * Datenschutz für Leser ohne JavaScript. Derselbe Rahmen trägt die Detailseiten (`feature-pages.ts`).
  */
-export function renderLandingStatic(lang: LandingLang): string {
+export function renderStaticFrame(lang: LandingLang, bodyHtml: string): string {
   const t = LANDING[lang];
   return '<div class="rh-landing-static">'
     + `<div class="rh-landing-bar"><a class="rh-landing-brand" href="${LANDING_PATH[lang]}">RookHub</a>`
     + `<a class="rh-landing-bar-login" href="/login">${esc(t.login)}</a></div>`
-    + renderLandingBody(lang)
+    + bodyHtml
     + `<p class="rh-landing-foot"><a href="/impressum">${esc(t.imprint)}</a> · `
     + `<a href="/privacy">${esc(t.privacy)}</a></p>`
     + '</div>';
+}
+
+/** Vorgerenderte Startseite: Rahmen + Inhalt. */
+export function renderLandingStatic(lang: LandingLang): string {
+  return renderStaticFrame(lang, renderLandingBody(lang));
 }

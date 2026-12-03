@@ -20,7 +20,7 @@ stehen je Bereich in `rookhub/docs/frontend/` (Index unten); neue Feature-Doku d
 - Spielerkarte geteilt + Spielervorbereitung (`shared/player-card/`, `features/prep/`, 0.636.0–0.639.0) → `docs/frontend/spielerkarte-geteilt-spielervorbereitung.md`
 - Kurs-Kommentare mehrsprachig (Stufe C, 0.549.0) → `docs/frontend/kurs-kommentare-mehrsprachig.md`
 - Routing → `docs/frontend/routing.md`
-- Öffentliche Startseite `/` + `/en`, vorgerendert für Suchmaschinen; robots.txt/sitemap.xml (`features/landing/`, `scripts/prerender-landing.mjs`, 1.095.0) → `docs/frontend/oeffentliche-startseite.md`
+- Öffentliche Startseite `/` (en) + `/de`, Detailseiten `/features/<slug>` + `/de/features/<slug>`, Sprachhinweis, vorgerendert für Suchmaschinen; robots.txt/sitemap.xml (`features/landing/`, `scripts/prerender-landing.mjs`, 1.095.0/1.097.0) → `docs/frontend/oeffentliche-startseite.md`
 - Neue Fassung erkennen + „Seite nicht gefunden“ lädt einmal neu, sonst Versionshinweis (`StaleRouteReloadService` + `AppUpdateService`, U1) → `docs/frontend/app-update-und-nicht-gefunden.md`
 - Alter Tab nach Deploy: fehlender Lazy-Chunk → nginx 404 statt index.html, `provideChunkReload()` (alle fünf `app.config.ts`) lädt einmal neu → selbe Datei
 - Verzeichnisstruktur → `docs/frontend/verzeichnisstruktur.md`

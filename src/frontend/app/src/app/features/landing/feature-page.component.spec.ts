@@ -1,0 +1,144 @@
+import { TestBed } from '@angular/core/testing';
+import { Meta, Title } from '@angular/platform-browser';
+import {
+  ActivatedRoute, PartialMatchRouteSnapshot, Route, Router, UrlSegment, convertToParamMap, provideRouter,
+} from '@angular/router';
+import { of } from 'rxjs';
+import {
+  FEATURE_CTA, FEATURE_IMAGES, FEATURE_PAGES, FEATURE_SLUGS, FeatureLang, FeatureSlug, featureFaqJsonLd, featurePath,
+  featureWordCount, isFeatureSlug, renderFeatureBody,
+} from './feature-pages';
+import { FeaturePageComponent, featureSlugMatch } from './feature-page.component';
+import { APP_TITLE } from './landing.component';
+
+const LANGS: readonly FeatureLang[] = ['en', 'de'];
+
+describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
+  function mount(lang: FeatureLang, slug: FeatureSlug) {
+    const params = convertToParamMap({ slug });
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { lang }, paramMap: params }, paramMap: of(params) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(FeaturePageComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  afterEach(() => TestBed.inject(Title).setTitle(APP_TITLE));
+
+  it('zeigt das vorgerenderte Markup unverändert (der Sanitizer entfernt nichts)', () => {
+    for (const lang of LANGS) {
+      for (const slug of FEATURE_SLUGS) {
+        TestBed.resetTestingModule();
+        const host = mount(lang, slug).nativeElement as HTMLElement;
+        const expected = document.createElement('div');
+        expected.innerHTML = renderFeatureBody(lang, slug);
+        expect(host.querySelector('.rh-landing-host')!.innerHTML).withContext(`${lang}/${slug}`).toBe(expected.innerHTML);
+        expect(host.querySelector('h1')!.textContent).toBe(FEATURE_PAGES[lang][slug].heading);
+      }
+    }
+  });
+
+  it('setzt Titel und Beschreibung und gibt den App-Titel beim Verlassen zurück', () => {
+    const fixture = mount('de', 'worksheets');
+    TestBed.tick();
+    expect(TestBed.inject(Title).getTitle()).toBe(FEATURE_PAGES.de.worksheets.pageTitle);
+    expect(TestBed.inject(Meta).getTag('name="description"')!.content).toBe(FEATURE_PAGES.de.worksheets.description);
+    fixture.destroy();
+    expect(TestBed.inject(Title).getTitle()).toBe(APP_TITLE);
+  });
+
+  it('gibt interne Links an den Router, die Turnierseite bleibt ein normaler Link', () => {
+    const host = mount('en', 'live-boards').nativeElement as HTMLElement;
+    const nav = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const recorder = (e: Event) => e.preventDefault();
+    document.addEventListener('click', recorder);
+    try {
+      const click = (a: Element) => {
+        const e = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        a.dispatchEvent(e);
+      };
+      click(host.querySelector('a[href="/features/woodpecker"]')!);
+      expect(nav).toHaveBeenCalledOnceWith('/features/woodpecker');
+      click(host.querySelector('a[href="https://tournament.oberschmid.homes"]')!);
+      expect(nav).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener('click', recorder);
+    }
+  });
+
+  it('featureSlugMatch lässt nur bekannte Slugs durch', () => {
+    const seg = (...p: string[]) => p.map(x => new UrlSegment(x, {}));
+    const run = (s: UrlSegment[]) => TestBed.runInInjectionContext(() => featureSlugMatch({} as Route, s, {} as PartialMatchRouteSnapshot));
+    expect(run(seg('features', 'woodpecker'))).toBeTrue();
+    expect(run(seg('de', 'features', 'endless-puzzles'))).toBeTrue();
+    expect(run(seg('features', 'ebooks'))).toBeFalse();
+    expect(run(seg('features'))).toBeFalse();
+  });
+});
+
+describe('feature-pages (Inhalt)', () => {
+  it('jede Seite: 400–700 Wörter, 3–5 FAQ, 2–3 Bilder mit Alternativtext, Beschreibung ≤ 160 Zeichen', () => {
+    for (const lang of LANGS) {
+      for (const slug of FEATURE_SLUGS) {
+        const t = FEATURE_PAGES[lang][slug];
+        const ctx = `${lang}/${slug}`;
+        const words = featureWordCount(lang, slug);
+        expect(words).withContext(ctx).toBeGreaterThanOrEqual(400);
+        expect(words).withContext(ctx).toBeLessThanOrEqual(700);
+        expect(t.faq.length).withContext(ctx).toBeGreaterThanOrEqual(3);
+        expect(t.faq.length).withContext(ctx).toBeLessThanOrEqual(5);
+        expect(FEATURE_IMAGES[slug].length).withContext(ctx).toBeGreaterThanOrEqual(2);
+        expect(FEATURE_IMAGES[slug].length).withContext(ctx).toBeLessThanOrEqual(3);
+        expect(t.images.length).withContext(ctx).toBe(FEATURE_IMAGES[slug].length);
+        expect(t.images.every(a => a.trim().length > 10)).withContext(ctx).toBeTrue();
+        expect(t.description.length).withContext(ctx).toBeLessThanOrEqual(160);
+      }
+    }
+  });
+
+  it('beide Sprachen gleich gegliedert', () => {
+    for (const slug of FEATURE_SLUGS) {
+      const en = FEATURE_PAGES.en[slug];
+      const de = FEATURE_PAGES.de[slug];
+      expect(de.steps.length).withContext(slug).toBe(en.steps.length);
+      expect(de.faq.length).withContext(slug).toBe(en.faq.length);
+      expect(de.images.length).withContext(slug).toBe(en.images.length);
+    }
+  });
+
+  it('nennt die E-Book-Bibliothek nicht; Englisch britisch (DESIGN.md 6)', () => {
+    const all = JSON.stringify(FEATURE_PAGES);
+    expect(all).not.toMatch(/\be-?book|EPUB|Verlag|publisher/i);
+    expect(JSON.stringify(FEATURE_PAGES.en)).not.toMatch(/analyz/i);
+  });
+
+  it('Pfade: Englisch ohne Präfix, Deutsch unter /de', () => {
+    expect(featurePath('en', 'woodpecker')).toBe('/features/woodpecker');
+    expect(featurePath('de', 'woodpecker')).toBe('/de/features/woodpecker');
+    expect(isFeatureSlug('live-boards')).toBeTrue();
+    expect(isFeatureSlug('ebooks')).toBeFalse();
+  });
+
+  it('Abschluss: „ohne Konto ausprobieren“ nur, wo es ohne Konto geht; Turnierseite verlinkt', () => {
+    expect(FEATURE_CTA['endless-puzzles']).toEqual({ kind: 'try', href: '/puzzles/endless' });
+    expect(renderFeatureBody('en', 'endless-puzzles')).toContain('href="/puzzles/endless"');
+    expect(renderFeatureBody('de', 'woodpecker')).toContain('href="/register"');
+    expect(renderFeatureBody('de', 'live-boards')).toContain('href="https://tournament.oberschmid.homes"');
+  });
+
+  it('FAQ als FAQPage-JSON-LD mit allen Fragen', () => {
+    const ld = featureFaqJsonLd('de', 'worksheets') as { '@type': string; mainEntity: { name: string }[] };
+    expect(ld['@type']).toBe('FAQPage');
+    expect(ld.mainEntity.map(q => q.name)).toEqual(FEATURE_PAGES.de.worksheets.faq.map(f => f.q));
+  });
+
+  it('Bilder mit Breite/Höhe (kein Springen) und ohne Sanitizer-fremde Attribute', () => {
+    const html = renderFeatureBody('en', 'woodpecker');
+    expect(html).toMatch(/<img src="\/landing\/woodpecker-1\.(webp|png)" alt="[^"]+" width="\d+" height="\d+">/);
+    expect(html).not.toMatch(/loading=|data-|\sid=/);
+  });
+});

@@ -1525,8 +1525,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   der Liste (der Klick auf eine Zeile führt zur Anmeldung). Nicht berücksichtigte Wörter und der Blätter-Deckel als
   leise Hinweiszeile, Blättern über `mat-paginator` ohne Seitengröße.
 
-- **Öffentliche Startseite** (`/` Deutsch, `/en` Englisch, 1.095.0; `features/landing/`): die einzige für Suchmaschinen
-  offene Seite. Gäste sehen sie auf „/“, Angemeldete landen wie bisher auf dem Dashboard (`landingGuard`). Aufbau: Kopf
+- **Öffentliche Startseite** (`/` Englisch, `/de` Deutsch seit 1.097.0, vorher `/` Deutsch und `/en`; `features/landing/`):
+  zusammen mit den Detailseiten (unten) die einzigen für Suchmaschinen offenen Seiten. Gäste sehen sie auf „/“, Angemeldete landen wie bisher auf dem Dashboard (`landingGuard`). Aufbau: Kopf
   mitten (Turm-Symbol 88 px, `h1` mit „RookHub – …“, ein Satz Einleitung, **eine** Primäraktion „Konto anlegen“ + sekundär
   „Anmelden“, darunter „Ohne Konto ausprobieren:“ mit Links in offene Bereiche und der Link zur anderen Sprachfassung),
   dann ein Kartenraster `auto-fill, minmax(260px, 1fr)` mit je **einem Satz** pro Funktion (keine ganze Kachel klickbar —
@@ -1535,7 +1535,23 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   `landing-content.ts`, nicht in `i18n/*.json`, und die **Sprache folgt der Adresse**, nicht der Oberflächensprache;
   Gestaltung global in `landing.scss` (nur Projekt `app`), Knöpfe/Karten sind Material-Nachbauten mit denselben Tokens
   (Pille, ≥ 44 px, Rahmen `currentColor` 14 %, Radius 12). Inhalt nur echte Funktionen, keine Nutzernamen, keine Partien
-  von Privatpersonen. Vorschaubild `public-app/og-image.png` (1200 × 630, Grundstellung nach 3.Lb5, Turm-Symbol, dunkel).
+  von Privatpersonen, keine E-Book-Bibliothek (seit 1.097.0). Vorschaubild `public-app/og-image.png` (1200 × 630,
+  Grundstellung nach 3.Lb5, Turm-Symbol, dunkel). Karten mit eigener Detailseite tragen genau einen Textlink
+  „Mehr zu …“ / „More about …“ (eindeutiger Linktext, kein „Mehr“ allein).
+- **Detailseiten der Funktionen** (`/features/<slug>`, `/de/features/<slug>`, 1.097.0, `feature-pages.ts`): eine
+  Lesespalte (max. 48rem) statt Raster — oben Textlink zur Startseite, `h1` + ein Satz Einleitung (`rh-landing-lead`),
+  Absätze „was es ist“, erstes Bildschirmfoto, `h2` „So funktioniert es“ als nummerierte Liste, weitere Fotos, `h2`
+  „Für wen?“, `h2` „Häufige Fragen“ (Frage als `h3`, Antwort als Absatz, nicht zugeklappt), am Ende ein umrandeter
+  Abschlusskasten mit genau EINER Primäraktion (Pille wie im Kopf der Startseite: „Ohne Konto ausprobieren“ nur, wo es
+  ohne Konto geht, sonst „Konto anlegen“; Live-Bretter „Zur Turnierseite“) und einer sekundären, darunter „Weitere
+  Funktionen“ als Linkzeile und der Link zur anderen Sprache. Fotos in voller Spaltenbreite, Radius 12, Rahmen
+  `currentColor` 14 %, Bildunterschrift 0,9rem gedämpft, `width`/`height` gesetzt (kein Springen). Fotos zeigen nur
+  Demo-Daten (keine Nutzernamen, keine Kopfleiste mit Konto, keine Verlagsbücher).
+- **Sprachhinweis** (1.097.0, `lang-hint.component.ts`): statt automatischer Umleitung eine schmale Leiste über Start-
+  und Detailseite, wenn die erste Browsersprache nicht zur Seite passt — Fläche `primary` 10 %, Rahmen `primary` 30 %,
+  Radius 12, Satz + Textlink (≥ 44 px) + Symbolknopf `close` rechts (48 px, `aria-label`). Text in der Zielsprache
+  (`lang`), `role="region"`. Nur per JavaScript, nie im vorgerenderten HTML; einmal gewählt oder geschlossen, kommt er
+  auf diesem Gerät nicht wieder.
 
 ### 8.2 Turnierseite (`src-turnier/`)
 
@@ -1951,6 +1967,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-03 | 1.097.0 · RookHub | Öffentliche Seiten: Englisch unter `/`, Deutsch unter `/de`; Detailseiten `/features/<slug>` als Lesespalte mit nummerierten Schritten, Fotos, FAQ und einem Abschlusskasten mit einer Primäraktion (8.1); Sprachhinweis-Leiste statt Umleitung (8.1); Karten der Startseite mit Textlink „Mehr zu …“, Karte E-Book-Bibliothek entfernt | Mehr öffentliche Inhalte für Suchmaschinen, Englisch als Standard, keine Zwangsumleitung | Nutzerauftrag 03.12. |
 | 2026-12-02 | 1.095.0 · RookHub | Öffentliche Startseite `/` + `/en` für Gäste (8.1): vorgerendert, Sprache nach Adresse, Texte in `landing-content.ts`, Kopf mit einer Primäraktion, Kartenraster mit einem Satz je Funktion | Seite soll bei Google auffindbar sein, nur die Startseite öffentlich | Nutzerauftrag 02.12. |
 | 2026-12-02 | 1.092.0 · Endlos | Art der Zeitgutschrift „Fester Bonus / Bronstein-Delay“ als zweite Umschaltgruppe unter der Gutschrift (5.12), Zeitangabe „mit Bronstein“ | Bonuszeit wahlweise als Bronstein-Delay | Nutzerwunsch 02.12. |
 | 2026-12-02 | 1.090.0 · alle Oberflächen | „Brett & Figuren“ an jedem Brett (5.12): Knopf `palette` links neben dem Vollbild-Knopf, Dialog wie die Puzzle-Einstellungen (Vorschau + Figuren + Brett-Design), eine Einstellung für alle Bretter, Bretter folgen sofort; Analysebrett und Stellungseditor nicht mehr fest brown/cburnett; Ausnahmen Puzzle-Löser, Kalkulation, Aufgabenblätter, Karteikarten, KidHub | Brett/Figuren ließen sich nur auf /puzzles einstellen, viele Bretter zeigten immer Braun/Classic | Nutzerwunsch 02.12. |

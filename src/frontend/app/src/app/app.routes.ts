@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { LandingComponent, landingGuard } from './features/landing/landing.component';
+import { FeaturePageComponent, featureSlugMatch } from './features/landing/feature-page.component';
 import { authGuard } from './core/auth.guard';
 import { guestGuard } from './core/guest.guard';
 import { adminAreaGuard } from './features/admin/admin-area.guard';
@@ -16,11 +17,18 @@ export const routes: Routes = [
   // Punktepartie und Analyse ohne Konto laufen. Ein String-Ziel verhält sich wie das bisherige redirectTo.
   // Steht die übernommene Anmeldung (rh-session, Einmal-Code) erst nach dieser Umleitung, holt
   // HandoffService.leaveGuestStart den Nutzer vom Gast-Einstieg aufs Dashboard.
-  // Seit 1.095.0 bekommen Gäste auf „/“ die öffentliche Startseite (Deutsch, `/en` Englisch; vorgerendert für Suchmaschinen,
+  // Seit 1.095.0 bekommen Gäste auf „/“ die öffentliche Startseite (vorgerendert für Suchmaschinen,
   // siehe features/landing/landing-content.ts), Angemeldete weiterhin das Dashboard (landingGuard). Gäste kommen von dort
   // mit einem Klick in die offenen Bereiche; GUEST_START_URL bleibt das Rückziel der Rechtsseiten.
-  { path: '', pathMatch: 'full', component: LandingComponent, canActivate: [landingGuard], data: { lang: 'de' } },
-  { path: 'en', component: LandingComponent, canActivate: [landingGuard], data: { lang: 'en' } },
+  // Seit 1.096.0 ist Englisch die Hauptadresse: `/` Englisch, `/de` Deutsch; `/en` (alte englische Adresse) leitet nginx
+  // mit 301 auf `/`, hier dasselbe für die Navigation in der App (Service Worker liefert die index.html).
+  // Detailseiten der Funktionen `/features/<slug>` und `/de/features/<slug>` (feature-pages.ts): ohne Guard, nur bekannte
+  // Slugs (featureSlugMatch), eager wie die Startseite. `de` und `features` sind als Kurs-Alias reserviert.
+  { path: '', pathMatch: 'full', component: LandingComponent, canActivate: [landingGuard], data: { lang: 'en' } },
+  { path: 'de', pathMatch: 'full', component: LandingComponent, canActivate: [landingGuard], data: { lang: 'de' } },
+  { path: 'en', pathMatch: 'full', redirectTo: '/' },
+  { path: 'features/:slug', component: FeaturePageComponent, canMatch: [featureSlugMatch], data: { lang: 'en' } },
+  { path: 'de/features/:slug', component: FeaturePageComponent, canMatch: [featureSlugMatch], data: { lang: 'de' } },
   { path: 'login', loadComponent: () => import('./features/auth/login.component').then(m => m.LoginComponent), canActivate: [guestGuard] },
   { path: 'register', loadComponent: () => import('./features/auth/register.component').then(m => m.RegisterComponent), canActivate: [guestGuard] },
   { path: 'forgot-password', loadComponent: () => import('./features/auth/forgot-password.component').then(m => m.ForgotPasswordComponent) },

@@ -82,6 +82,8 @@ public class BookPublicSlugTests : IDisposable
     [InlineData("courses")]   // reserviert (Top-Level-Route)
     [InlineData("admin")]     // reserviert
     [InlineData("en")]        // englische Startseite /en (1.095.0)
+    [InlineData("de")]        // deutsche Startseite /de (1.096.0)
+    [InlineData("features")]  // Detailseiten /features/<slug> (1.096.0)
     public async Task Update_ReservedSlug_Throws(string slug)
     {
         var book = await SeedBookAsync();

@@ -7,6 +7,7 @@ import { AuthService } from './core/auth.service';
 import { checkSharedPageLinks } from './testing/shared-page-links';
 import { NotFoundComponent } from './shared/not-found/not-found.component';
 import { LandingComponent, landingGuard } from './features/landing/landing.component';
+import { FeaturePageComponent } from './features/landing/feature-page.component';
 
 /**
  * Reihenfolge-Test der Routentabelle.
@@ -27,7 +28,7 @@ class StubRouteComponent {}
 function testRoutes(): Route[] {
   return routes.map(r => (r.redirectTo
     ? { path: r.path, pathMatch: r.pathMatch, redirectTo: r.redirectTo }
-    : { path: r.path, pathMatch: r.pathMatch, component: StubRouteComponent }) as Route);
+    : { path: r.path, pathMatch: r.pathMatch, canMatch: r.canMatch, component: StubRouteComponent }) as Route);
 }
 
 async function matchedPath(url: string): Promise<string | undefined> {
@@ -101,23 +102,38 @@ describe('app.routes', () => {
   });
 });
 
-describe('app.routes — Startadresse (UX-025, öffentliche Startseite 1.095.0)', () => {
-  // Gäste bekommen auf „/“ (Deutsch) und „/en“ (Englisch) die öffentliche Startseite, Angemeldete schickt landingGuard
-  // weiterhin aufs Dashboard. Die Tabelle ist dieselbe, nur ohne Guards (s. o.) — den Guard prüft der zweite Block.
+describe('app.routes — Startadresse (UX-025, öffentliche Startseite 1.095.0, Englisch zuerst 1.096.0)', () => {
+  // Gäste bekommen auf „/“ (Englisch) und „/de“ (Deutsch) die öffentliche Startseite, Angemeldete schickt landingGuard
+  // weiterhin aufs Dashboard; „/en“ (alte englische Adresse) leitet auf „/“. Die Tabelle ist dieselbe, nur ohne Guards
+  // (s. o.) — den Guard prüft der zweite Block.
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideRouter(testRoutes())] });
   });
 
-  it('„/“ und „/en“ treffen die Startseite (nicht die Kurz-URL) mit ihrer Sprache', async () => {
+  it('„/“ und „/de“ treffen die Startseite (nicht die Kurz-URL) mit ihrer Sprache, „/en“ leitet auf „/“', async () => {
     expect(await matchedPath('/')).toBe('');
-    expect(await matchedPath('/en')).toBe('en');
+    expect(await matchedPath('/de')).toBe('de');
+    expect(await matchedPath('/en')).toBe('');
+    expect(TestBed.inject(Router).url).toBe('/');
     const byPath = (p: string) => routes.find(r => r.path === p)!;
     expect(byPath('').component).toBe(LandingComponent);
-    expect(byPath('').data).toEqual({ lang: 'de' });
-    expect(byPath('en').component).toBe(LandingComponent);
-    expect(byPath('en').data).toEqual({ lang: 'en' });
+    expect(byPath('').data).toEqual({ lang: 'en' });
+    expect(byPath('de').component).toBe(LandingComponent);
+    expect(byPath('de').data).toEqual({ lang: 'de' });
     expect(byPath('').canActivate).toEqual([landingGuard]);
-    expect(byPath('en').canActivate).toEqual([landingGuard]);
+    expect(byPath('de').canActivate).toEqual([landingGuard]);
+  });
+
+  it('Detailseiten: bekannte Slugs in beiden Sprachen, unbekannte fallen durch bis „nicht gefunden“', async () => {
+    expect(await matchedPath('/features/woodpecker')).toBe('features/:slug');
+    expect(await matchedPath('/de/features/live-boards')).toBe('de/features/:slug');
+    expect(await matchedPath('/features/ebooks')).toBe(':slug/:chapter');
+    expect(await matchedPath('/de/features/ebooks')).toBe('**');
+    const byPath = (p: string) => routes.find(r => r.path === p)!;
+    expect(byPath('features/:slug').component).toBe(FeaturePageComponent);
+    expect(byPath('features/:slug').data).toEqual({ lang: 'en' });
+    expect(byPath('de/features/:slug').data).toEqual({ lang: 'de' });
+    expect(byPath('features/:slug').canActivate).toBeUndefined();
   });
 });
 

@@ -810,13 +810,15 @@ public class DeploymentConfigTests
     }
 
     /// <summary>
-    /// Öffentliche Startseite (Suchmaschinen, 1.095.0): `/` und `/en` kommen vorgerendert aus landing*.html, robots.txt
+    /// Öffentliche Startseite (Suchmaschinen, 1.095.0; seit 1.096.0 `/` Englisch, `/de` Deutsch, `/en` → 301 auf `/`) und
+    /// die Detailseiten `/features/<slug>` + `/de/features/<slug>` kommen vorgerendert aus landing*.html bzw.
+    /// feature-*.html, robots.txt
     /// je Host (Dev gesperrt). Die Dateien entstehen nur im RookHub-Image (Dockerfile-Schritt, `public-app` nur im
     /// Projekt `app`) — die Schwesterseiten fallen über `try_files … /index.html` auf ihr bisheriges Verhalten zurück.
     /// Kein add_header in den Locations (sonst fielen CSP und die übrigen Sicherheits-Header weg).
     /// </summary>
     [Fact]
-    public void Landing_PrerenderedForRootAndEn_RobotsPerHost_OnlyInTheRookHubImage()
+    public void Landing_PrerenderedForRootDeAndFeatures_EnRedirects_RobotsPerHost_OnlyInTheRookHubImage()
     {
         var nginx = ReadRepoFile("src/frontend/nginx.conf");
         string Body(string head)
@@ -827,13 +829,20 @@ public class DeploymentConfigTests
             return m.Groups["body"].Value.Trim();
         }
         Assert.Equal("try_files /landing.html /index.html;", Body("location = /"));
-        Assert.Equal("try_files /landing-en.html /index.html;", Body("location = /en"));
+        Assert.Equal("try_files /landing-de.html /index.html;", Body("location = /de"));
+        // /en: 301 auf / nur, wo landing.html liegt (RookHub-Image); Schwesterseiten bleiben bei ihrer index.html.
+        Assert.Equal("if (-f $document_root/landing.html) { return 301 /$is_args$args; }\n        try_files /index.html =404;",
+            Body("location = /en"));
+        Assert.Equal("try_files /feature-$rh_feature.html /index.html;",
+            Body("location ~ \"^/features/(?<rh_feature>[a-z0-9-]{1,40})$\""));
+        Assert.Equal("try_files /feature-de-$rh_feature_de.html /index.html;",
+            Body("location ~ \"^/de/features/(?<rh_feature_de>[a-z0-9-]{1,40})$\""));
         Assert.Equal("try_files $rookhub_robots /index.html;", Body("location = /robots.txt"));
         Assert.Matches(@"map \$host \$rookhub_robots \{\s*default /robots\.txt;\s*~\*-dev\\\.\s+/robots-dev\.txt;\s*\}", nginx);
         Assert.True(nginx.IndexOf("location = / {", StringComparison.Ordinal) < nginx.IndexOf("location / {", StringComparison.Ordinal));
 
         var map = Regex.Match(nginx, @"map \$uri \$rookhub_cache_control \{(?<body>.*?)\n\}", RegexOptions.Singleline).Groups["body"].Value;
-        Assert.Contains("landing(-en)?\\.html|landing-gate\\.js", map);
+        Assert.Contains("landing(-de)?\\.html|feature-[a-z0-9-]+\\.html|landing-gate\\.js", map);
 
         var docker = ReadRepoFile("src/frontend/Dockerfile");
         var build = docker.IndexOf("RUN npx ng build ${APP_PROJECT}", StringComparison.Ordinal);
