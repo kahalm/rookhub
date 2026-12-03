@@ -32,6 +32,9 @@ const ALT_HOLD_MS = 1400;
  */
 export abstract class BasePuzzleSolver<S extends string = never> extends SolverReviewBase<S> {
   alternativeSolve = false;
+  /** Kennung der aufgesetzten Aufgabe fürs Brett (`[taskKey]`): wechselt sie, löscht das Brett die Feld-Auswahl des
+   *  Trainingsmodus (grüner Ring). „Nochmal“ an derselben Aufgabe ergibt dieselbe Kennung. */
+  boardTaskKey = '';
   /** Selbst zu Ende gelöst, aber zu einem Zug alle drei Tipps geholt ({@link HintLadder.failsSolve}): gewertet als
    *  nicht gelöst (FAILED), die Statuskarte zeigt trotzdem „Correct (kind of)“ (Wunsch 2026-11-23). */
   solvedWithAllHints = false;
@@ -256,6 +259,11 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
    * Puzzle aufsetzen. `startPly`: -1 = FEN ist Trainingsstellung (lösen ab moves[0]);
    * 0 = klassisch (moves[0] Setup, lösen ab moves[1]); k = Vorspiel bis moves[k].
    */
+  /** Neue Aufgabe fürs Brett vermerken (siehe `boardTaskKey`); auch für Aufgaben ohne Lös-Automat (Info-Linien). */
+  protected markBoardTask(fen: string, movesStr: string, startPly = 0): void {
+    this.boardTaskKey = `${fen}|${movesStr}|${startPly}`;
+  }
+
   protected setupSolver(fen: string, movesStr: string, startPly = 0): void {
     if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
     if (this.altHoldTimer) clearTimeout(this.altHoldTimer);
@@ -266,6 +274,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     this.stopCountdown();
     this.reviewMode = false;
     this.solverEpoch++;
+    this.markBoardTask(fen, movesStr, startPly);
     this.solutionMoves = movesStr.split(' ');
     this.startPly = clampStartPly(startPly, this.solutionMoves.length);
     this.moveIndex = 0;

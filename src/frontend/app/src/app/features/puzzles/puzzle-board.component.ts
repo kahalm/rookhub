@@ -237,6 +237,11 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   /** Board-Annotationen zum aktuellen Review-Zug (Chessable [%cal]/[%csl] → Pfeile/Feld-Markierungen).
    *  Nur im Review/Info-Modus gesetzt; via setAutoShapes zusammen mit dem Gegnerzug-Pfeil gerendert. */
   @Input() reviewShapes: DrawShape[] = [];
+  /** Kennung der gerade gezeigten Aufgabe (Puzzle, Buchlinie, Arbeitsblatt-Aufgabe …). Wechselt sie, verschwindet die
+   *  Feld-Auswahl des Trainingsmodus (grüner Ring + gemerktes Ausgangsfeld) — sonst stand sie auf dem nächsten Puzzle
+   *  noch da (User 03.12.), und der nächste Tipp zog vom alten Feld. Rechtsklick-Felder/-Pfeile räumt chessground schon
+   *  selbst ab (`set({ fen })` leert `drawable.shapes`); Markierungen der App (`reviewShapes` …) bleiben unberührt. */
+  @Input() taskKey: unknown;
 
   @Output() moveMade = new EventEmitter<{ orig: Key; dest: Key; promotion?: string }>();
 
@@ -696,6 +701,20 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     try { this.ground.selectSquare(null); } catch { /* alte chessground-Version */ }
   }
 
+  /**
+   * Trainingsmodus-Auswahl (Ring + `vizFrom`) gehört zur laufenden Aufgabe: Lösen vorbei (Viz aus — gelöst, aufgegeben,
+   * Ansehen) oder andere Aufgabe (`taskKey`) → weg. Wie beim Vorzug (`settleVizPremove`); bis 1.097.4 blieb der Ring
+   * nach „Aufgeben“ stehen und wanderte aufs nächste Puzzle mit.
+   */
+  private settleVizSelection(changes: SimpleChanges): void {
+    if (!this.vizFrom && !this.vizSelectedSquare) return;
+    const task = changes['taskKey'];
+    const newTask = !!task && !task.firstChange && task.previousValue !== task.currentValue;
+    if (!newTask && this.visualization > 0) return;
+    this.vizFrom = undefined;
+    this.clearVizSelection();
+  }
+
   private applyAutoSelect(): void {
     const key = this.autoSelect;
     if (!key || !this.ground || this.destroyed || this.viewOnly || this.visualization > 0) return;
@@ -1014,6 +1033,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // Trainingsmodus: vorgemerkten Zug spielen bzw. verwerfen (im nächsten Takt, siehe settleVizPremove).
     this.settleVizPremove();
     if (!this.ground) return;
+    this.settleVizSelection(changes);
     // E-Ink: bei einer ganz anderen Stellung/Drehung erst schwarz/weiß über das Brett, gegen Nachbilder (core/eink.ts).
     if ((changes['fen'] && !changes['fen'].firstChange && isBoardSwitch(changes['fen'].previousValue, this.fen))
         || (changes['orientation'] && !changes['orientation'].firstChange)) {

@@ -1186,3 +1186,18 @@ describe('BasePuzzleSolver „✔“-Lösungsende (Woodpecker Aufgabe 289)', () 
     expect(s.state).toBe('AWAITING_USER_MOVE');
   }));
 });
+
+describe('BasePuzzleSolver boardTaskKey (eigene Markierungen beim Puzzlewechsel löschen)', () => {
+  it('neue Aufgabe → neue Kennung, „Nochmal“ an derselben → gleiche', fakeAsync(() => {
+    const s = new TestSolver({ getBestMove: () => Promise.reject('err') } as unknown as StockfishService);
+    s.setup(START, 'e2e4 e7e5');
+    tick(600);
+    const first = s.boardTaskKey;
+    s.setup(START, 'e2e4 e7e5');
+    tick(600);
+    expect(s.boardTaskKey).toBe(first);
+    s.setup(START, 'd2d4 d7d5');
+    tick(600);
+    expect(s.boardTaskKey).not.toBe(first);
+  }));
+});

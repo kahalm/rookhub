@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.097.5", date: "2026-12-03", changes: [
+    { en: "Training mode (puzzles, endless, courses, Woodpecker, e-book diagrams): a square you tapped (green ring) no longer stays on the board when you give up, skip or move on to the next puzzle. Before, the ring wandered onto the next puzzle, and the next tap moved from the old square.",
+      de: "Trainingsmodus (Aufgaben, Endlos, Kurse, Woodpecker, E-Book-Diagramme): Ein angetipptes Feld (grüner Ring) bleibt nicht mehr auf dem Brett, wenn du aufgibst, überspringst oder zum nächsten Puzzle gehst. Vorher wanderte der Ring aufs nächste Puzzle mit, und der nächste Tipp zog vom alten Feld aus." },
+  ] },
   { version: "1.097.4", date: "2026-12-03", changes: [
     { en: "Woodpecker and book exercises: where the book marks the solution with „✔“ in the middle of the line, the exercise is now solved at that move. The moves after it are only the game continuation („there are many ways to win, among them the moves in the game“) and are no longer required; they stay visible in the solution review with ▶. Before, any other winning continuation counted as leaving the solution (exercise 289: 5.g5+ instead of the game move 5.Qf7). This affects about 220 exercises of The Woodpecker Method.",
       de: "Woodpecker- und Buchaufgaben: Wo das Buch die Lösung mitten in der Linie mit „✔“ abschließt, ist die Aufgabe jetzt mit diesem Zug gelöst. Die Züge danach sind nur die Partiefortsetzung („es gibt viele Gewinnwege, darunter die Partiezüge“) und werden nicht mehr verlangt; in der Lösungsdurchsicht bleiben sie mit ▶ sichtbar. Vorher galt jede andere Gewinnfortsetzung als Verlassen der Lösung (Aufgabe 289: 5.g5+ statt des Partiezugs 5.Df7). Betrifft rund 220 Aufgaben von „The Woodpecker Method“." },

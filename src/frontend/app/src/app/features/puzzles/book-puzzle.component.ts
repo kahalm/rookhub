@@ -631,6 +631,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   setupPuzzle(puzzle: BookPuzzleDto, sameAttempt = false): void {
     // Dieselbe Aufgabe neu (Zurücksetzen, Stufe, „Ganze Partie“ zurück): aufgeschobenen Fehlzug noch für SIE melden.
     if (sameAttempt) this.flushWrongReport();
+    this.markBoardTask(puzzle.fen, puzzle.moves, puzzle.startPly ?? 0);   // auch Info-Linien: alte Feld-Auswahl weg
     // Info-/Erklärlinien werden nicht gelöst → keine Spielweise nötig (weder fragen noch anwenden).
     if (!puzzle.isInfoOnly) {
       if (this.solveModes.askIfNeeded(puzzle)) return;

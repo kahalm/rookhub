@@ -303,6 +303,47 @@ describe('PuzzleBoardComponent ngOnChanges: Stellung nur bei Stellungs-Eingaben'
   });
 });
 
+/** User 03.12.: im Trainingsmodus markiertes Feld (grüner Ring) blieb nach dem Puzzle auf dem nächsten stehen. */
+describe('PuzzleBoardComponent Trainingsmodus-Auswahl beim Aufgabenwechsel', () => {
+  function selected() {
+    const comp = newBoard();
+    const setShapes = jasmine.createSpy('setShapes');
+    (comp as unknown as { ground: unknown }).ground = {
+      set: () => {}, setShapes, setAutoShapes: () => {}, selectSquare: () => {}, cancelPremove: () => {},
+      state: { premovable: {}, pieces: new Map(), drawable: { shapes: [], autoShapes: [] }, selected: undefined },
+    };
+    comp.visualization = 1;
+    comp.vizSelectedSquare = 'c3' as Key;
+    (comp as unknown as { vizFrom?: Key }).vizFrom = 'c3' as Key;
+    return { comp, setShapes };
+  }
+  const vizFrom = (c: PuzzleBoardComponent) => (c as unknown as { vizFrom?: Key }).vizFrom;
+
+  it('neue Aufgabe: Ring und gemerktes Ausgangsfeld weg', () => {
+    const { comp, setShapes } = selected();
+    comp.ngOnChanges({ taskKey: new SimpleChange('a', 'b', false), fen: new SimpleChange(undefined, comp.fen, false) });
+    expect(comp.vizSelectedSquare).toBeNull();
+    expect(vizFrom(comp)).toBeUndefined();
+    expect(setShapes).toHaveBeenCalledWith([]);
+  });
+
+  it('Lösen vorbei (Viz aus, z. B. Aufgeben): Ring weg', () => {
+    const { comp } = selected();
+    comp.visualization = 0;
+    comp.ngOnChanges({ visualization: new SimpleChange(1, 0, false) });
+    expect(comp.vizSelectedSquare).toBeNull();
+    expect(vizFrom(comp)).toBeUndefined();
+  });
+
+  it('dieselbe Aufgabe, Viz an (Gegnerzug, „Nochmal“): Auswahl bleibt', () => {
+    const { comp } = selected();
+    comp.ngOnChanges({ actualFen: new SimpleChange(undefined, comp.fen, false) });
+    comp.ngOnChanges({ taskKey: new SimpleChange('a', 'a', false) });
+    expect(comp.vizSelectedSquare).toBe('c3' as Key);
+    expect(vizFrom(comp)).toBe('c3' as Key);
+  });
+});
+
 /**
  * Der Vollbild-Knopf sitzt IM Brett-Wrapper (= dem Element, das ins Vollbild geht) — nur dort
  * bleibt er im Vollbild sichtbar, weil der Browser ausschließlich diesen Teilbaum rendert.

@@ -81,7 +81,7 @@
   @if (frozen() && !peek()) {
     <!-- Training (0.825.0): Buchstellung bleibt stehen, Züge nur im Kopf — dasselbe Viz-Brett wie Kurs-Training/Kalkulieren.
          Seit 1.011.0 mit Vollbild und der Aktionsleiste des Puzzle-Lösers. -->
-    <app-puzzle-board class="eb-frozen" [fen]="frozenFen()" [actualFen]="boardFen()" [visualization]="1"
+    <app-puzzle-board class="eb-frozen" [taskKey]="diagram.id" [fen]="frozenFen()" [actualFen]="boardFen()" [visualization]="1"
                       [orientation]="boardOrientation" [turnColor]="boardOrientation" [dests]="noDests"
                       [vizOpponentArrow]="opponentArrow()" (moveMade)="onFrozenMove($event)">
       @if (mode() === 'solve') { <ng-container [ngTemplateOutlet]="fsActions" /> }
@@ -89,7 +89,7 @@
   } @else if (mode() === 'solve' && legal()) {
     <!-- Lösen „Einfach“ (1.011.0): das Brett des Puzzle-Lösers — letzter Zug, Vorziehen, Thema/Figuren aus den
          Einstellungen, Vollbild mit Aktionsleiste. Gezogen wird mit der Farbe des Lösers, auch wenn das Brett gedreht ist. -->
-    <app-puzzle-board class="eb-solve-board" [fen]="boardFen()" [orientation]="boardOrientation" [moveColor]="solverColor"
+    <app-puzzle-board class="eb-solve-board" [taskKey]="diagram.id" [fen]="boardFen()" [orientation]="boardOrientation" [moveColor]="solverColor"
                       [turnColor]="boardTurn" [dests]="solveDests()" [lastMove]="lastMoveKeys()" [check]="boardCheck"
                       [viewOnly]="peek() || solveState() !== 'running'" [premovable]="premovable()" [premoveChain]="true" [reviewShapes]="engineShapes()"
                       (moveMade)="onFrozenMove($event)">

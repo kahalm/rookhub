@@ -14,6 +14,7 @@
         <!-- board-paused: Statistik-Fenster offen, die Uhr steht — die Stellung ist so lange unkenntlich (keine Gratis-Denkzeit). -->
         <div class="board-section" [class.viz-hidden]="vizPiecesHidden && !vizShowPressed" [class.board-paused]="timerPaused">
           <app-puzzle-board
+            [taskKey]="boardTaskKey"
             [fen]="variationPreview ? variationPreview.fen : boardFen"
             [actualFen]="actualFen"
             [orientation]="orientation"
