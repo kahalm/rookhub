@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.097.3", date: "2026-12-03", changes: [
+    { en: "The old address /en now redirects to the start page / correctly. Before, the redirect pointed to an internal server port and did not open.",
+      de: "Die alte Adresse /en leitet jetzt richtig auf die Startseite / um. Vorher zeigte die Umleitung auf einen internen Server-Port und ließ sich nicht öffnen." },
+  ] },
   { version: "1.097.2", date: "2026-12-03", changes: [
     { en: "Puzzles, courses and Woodpecker: if you leave the solution with a move that is “also good”, the “Back to the line” button now only takes your move back and returns to the last position of the solution – you are to move and find the intended move yourself. Before, it played the intended move for you. As before, the deviation does not count as a mistake.",
       de: "Aufgaben, Kurse und Woodpecker: Verlässt du die Lösung mit einem Zug, der „auch gut“ ist, nimmt der Knopf „Zurück zur Lösung“ jetzt nur deinen Zug zurück und springt zur letzten Stellung der Lösung – du bist am Zug und findest den vorgesehenen Zug selbst. Bisher spielte er ihn gleich für dich. Wie bisher zählt die Abweichung nicht als Fehler." },

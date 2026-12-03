@@ -831,7 +831,8 @@ public class DeploymentConfigTests
         Assert.Equal("try_files /landing.html /index.html;", Body("location = /"));
         Assert.Equal("try_files /landing-de.html /index.html;", Body("location = /de"));
         // /en: 301 auf / nur, wo landing.html liegt (RookHub-Image); Schwesterseiten bleiben bei ihrer index.html.
-        Assert.Equal("if (-f $document_root/landing.html) { return 301 /$is_args$args; }\n        try_files /index.html =404;",
+        // absolute_redirect off: relative Location „/“ statt „http://<host>:8080/“ (nginx-Port hinter dem Proxy, 1.097.3).
+        Assert.Equal("absolute_redirect off;\n        if (-f $document_root/landing.html) { return 301 /$is_args$args; }\n        try_files /index.html =404;",
             Body("location = /en"));
         Assert.Equal("try_files /feature-$rh_feature.html /index.html;",
             Body("location ~ \"^/features/(?<rh_feature>[a-z0-9-]{1,40})$\""));
