@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, ElementRef, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -12,6 +12,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { apiErrorText } from '../../core/api-error';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { ExternalEngineService, ExternalEngineInfo, engineSourceOf } from '../analysis/external-engine.service';
+import { copyText } from '../../shared/clipboard.util';
 
 /**
  * Karte „Externe Engine" — zwei Quellen, EINE Liste:
@@ -219,7 +220,7 @@ export class EngineCardComponent implements OnInit, OnDestroy {
   saving = false;
   /** „Speichern“ mit leerem Feld geklickt: Grund unter dem Feld zeigen statt den Knopf grundlos zu sperren. */
   tokenMissing = false;
-  @ViewChild('tokenField') private tokenField?: ElementRef<HTMLInputElement>;
+  private readonly tokenField = viewChild<ElementRef<HTMLInputElement>>('tokenField');
   tokenInvalid = false;
   enginesLoaded = false;
   listFailed = false;
@@ -256,12 +257,8 @@ export class EngineCardComponent implements OnInit, OnDestroy {
   readonly guideUrl = 'https://github.com/kahalm/rookhub/blob/master/engine-provider/README.md';
 
   copyUrl(): void {
-    const clip = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
-    if (!clip) return; // unsicherer Kontext — die Adresse steht zum Abschreiben da
-    clip.writeText(this.rookhubUrl).then(
-      () => this.snackbar.copy(this.translate.instant('profile.engine.urlCopied')),
-      () => {},
-    );
+    // Ohne Zwischenablage (unsicherer Kontext) steht die Adresse zum Abschreiben da.
+    void copyText(this.rookhubUrl).then(ok => { if (ok) this.snackbar.copy(this.translate.instant('profile.engine.urlCopied')); });
   }
 
   constructor(
@@ -307,7 +304,7 @@ export class EngineCardComponent implements OnInit, OnDestroy {
     if (this.saving) return;
     if (!token) {
       this.tokenMissing = true;
-      this.tokenField?.nativeElement.focus();
+      this.tokenField()?.nativeElement.focus();
       this.cdr.markForCheck();
       return;
     }

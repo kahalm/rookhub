@@ -219,6 +219,7 @@
     "whiteToMove": "Bijeli na potezu",
     "blackToMove": "Crni na potezu",
     "copy": "Kopiraj",
+    "readyToCopy": "Spremno za kopiranje",
     "error": "Nešto je pošlo po zlu.",
     "send": "Pošalji",
     "undo": "Poništi",

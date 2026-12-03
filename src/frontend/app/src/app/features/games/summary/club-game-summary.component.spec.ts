@@ -608,7 +608,7 @@ describe('ClubGameSummaryComponent — Teilen-Menü', () => {
   let http: HttpTestingController;
 
   function render(mode: string | undefined, params: Record<string, string>, opts: { summary?: object; perms?: string[]; loggedIn?: boolean } = {}) {
-    snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['copy', 'warn', 'success', 'info']);
+    snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['copy', 'warn', 'success', 'info', 'offerCopy']);
     written = [];
     const game = { source: 'pgn', white: 'Kobold, Jonathan', black: 'Monz, Dieter', result: '1-0', pgn: '1. e4 e5 1-0', createdAt: '', shareToken: 'tok' };
     const summary = { status: 'done', markdown: '# Titel\n\nText', doneAt: null, stale: false, model: null, ...opts.summary };
@@ -663,20 +663,22 @@ describe('ClubGameSummaryComponent — Teilen-Menü', () => {
   it('„Link teilen“ kopiert /g/{token}/summary — ohne Serveraufruf, das Token hat die Partie schon', async () => {
     const { fixture, el } = render('own', { id: '5' });
     openMenu(fixture, el).find(i => i.classList.contains('share-item'))!.click();
-    await Promise.resolve();
+    expect(written).toEqual([`${window.location.origin}/g/tok/summary`]);   // synchron im Klick (clipboard.util)
+    await new Promise(r => setTimeout(r));
     expect(written).toEqual([`${window.location.origin}/g/tok/summary`]);
     expect(snack.copy).toHaveBeenCalledWith('games.shareCopied');
   });
 
-  it('„Anonym teilen“ holt das Token vom Server und kopiert /ga/{token}/summary', async () => {
+  it('„Anonym teilen“ holt das Token vom Server und bietet /ga/{token}/summary zum Kopieren an (nicht ungefragt)', async () => {
     const { fixture, el } = render('own', { id: '5' });
     openMenu(fixture, el).find(i => i.classList.contains('share-anon-item'))!.click();
     const req = http.expectOne('/api/games/5/summary/anon-share');
     expect(req.request.method).toBe('POST');
     req.flush({ token: 'anon1', summaryAvailable: true });
     await Promise.resolve();
-    expect(written).toEqual([`${window.location.origin}/ga/anon1/summary`]);
-    expect(snack.copy).toHaveBeenCalledWith('games.summary.anonCopied');
+    const url = `${window.location.origin}/ga/anon1/summary`;
+    expect(written).toEqual([]);
+    expect(snack.offerCopy).toHaveBeenCalledWith(url, 'games.summary.anonCopied', url);
     expect(snack.warn).not.toHaveBeenCalled();
   });
 
@@ -685,8 +687,9 @@ describe('ClubGameSummaryComponent — Teilen-Menü', () => {
     openMenu(fixture, el).find(i => i.classList.contains('share-anon-item'))!.click();
     http.expectOne('/api/games/5/summary/anon-share').flush({ token: 'anon1', summaryAvailable: false });
     await Promise.resolve();
-    expect(written).toEqual([`${window.location.origin}/ga/anon1/summary`]);
-    expect(snack.warn).toHaveBeenCalledWith('games.summary.anonNoText');
+    const url = `${window.location.origin}/ga/anon1/summary`;
+    expect(written).toEqual([]);
+    expect(snack.offerCopy).toHaveBeenCalledWith(url, 'games.summary.anonCopied', `games.summary.anonNoText ${url}`);
     fixture.componentInstance.shareAnon();
     http.expectOne('/api/games/5/summary/anon-share').flush('', { status: 500, statusText: 'x' });
     expect(snack.warn).toHaveBeenCalledWith('games.summary.shareFailed');
@@ -722,7 +725,9 @@ describe('ClubGameSummaryComponent — Teilen-Menü', () => {
     expect(req.request.method).toBe('POST');
     req.flush({ token: 'cgtok' });
     await Promise.resolve();
-    expect(written).toEqual([`${window.location.origin}/cg/cgtok/summary`]);
+    const url = `${window.location.origin}/cg/cgtok/summary`;
+    expect(written).toEqual([]);
+    expect(snack.offerCopy).toHaveBeenCalledWith(url, 'games.shareCopied', url);
   });
 
   it('Vereinspartie ohne league.view: kein Menü', () => {

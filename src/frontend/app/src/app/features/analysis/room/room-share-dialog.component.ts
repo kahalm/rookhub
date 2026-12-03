@@ -6,6 +6,7 @@ import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { QrCodeComponent } from '../../../shared/qr-code/qr-code.component';
 import { SnackbarService } from '../../../core/snackbar.service';
+import { copyText } from '../../../shared/clipboard.util';
 
 /** Daten des Dialogs: Raum-Kennung und — nur für Bearbeiter — der Schlüssel. */
 export interface RoomShareData { token: string; editKey: string | null; /** Gerade angelegt (vom Analysebrett): „Raum öffnen“ als Hauptknopf. */ created?: boolean; }
@@ -75,26 +76,9 @@ export class RoomShareDialogComponent {
 
   url(): string { return roomLink(location.origin, this.data.token, this.edit() ? this.data.editKey : null); }
 
+  /** Synchron im Klick, reiner Text, kein execCommand-Ersatz (`shared/clipboard.util.ts`). */
   copy(): void {
-    const text = this.url();
-    const done = () => this.snackbar.copy(this.translate.instant('analysisRoom.share.copied'));
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => this.fallback(text));
-    else this.fallback(text);
-  }
-
-  private fallback(text: string): void {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      this.snackbar.copy(this.translate.instant('analysisRoom.share.copied'));
-    } catch {
-      this.snackbar.copy(this.translate.instant('puzzles.share.copyFailed'));
-    }
-    document.body.removeChild(ta);
+    void copyText(this.url()).then(ok => this.snackbar.copy(
+      this.translate.instant(ok ? 'analysisRoom.share.copied' : 'puzzles.share.copyFailed')));
   }
 }

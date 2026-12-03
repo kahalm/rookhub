@@ -590,7 +590,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
     if (id == null) return;
     if (existing) { this.actions.copyClubGameLink(existing); return; }
     this.games.createClubGameShare(id).subscribe({
-      next: r => { this.clubGameLink.set(r.token); this.actions.copyClubGameLink(r.token); },
+      next: r => { this.clubGameLink.set(r.token); this.actions.offerLink(this.games.clubGameShareUrl(r.token)); },
       error: () => this.snackbar.warn(this.translate.instant('games.loadError')),
     });
   }
@@ -603,7 +603,10 @@ export class SharedGameComponent implements OnInit, DoCheck {
     if (id == null) return;
     if (existing) { this.actions.copyTrainingLink(this.actions.clubTrainingShareUrl(existing, side)); return; }
     this.games.createClubGameShare(id).subscribe({
-      next: r => { this.clubGameLink.set(r.token); this.actions.copyTrainingLink(this.actions.clubTrainingShareUrl(r.token, side)); },
+      next: r => {
+        this.clubGameLink.set(r.token);
+        this.actions.offerLink(this.actions.clubTrainingShareUrl(r.token, side), 'games.shareTrainingCopied');
+      },
       error: () => this.snackbar.warn(this.translate.instant('games.loadError')),
     });
   }

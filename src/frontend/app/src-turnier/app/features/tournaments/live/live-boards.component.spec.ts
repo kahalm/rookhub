@@ -396,14 +396,14 @@ describe('LiveBoardsComponent', () => {
   });
 
   // Wunsch 2026-11-26: „nicht mit round=2&team=…, sondern einfach einen Hash — Änderungen sollen alle mit dem Link sehen“
-  it('Link teilen: legt die geteilte Ansicht an, merkt den Schlüssel, kopiert den kurzen Link und wechselt auf /live/<token>', async () => {
+  it('Link teilen: legt die geteilte Ansicht an, merkt den Schlüssel, bietet den kurzen Link zum Kopieren an und wechselt auf /live/<token>', async () => {
     await setup({ team: 'SK Schwaz', round: '1', add: '2.1' });
     http.expectOne('/api/live-boards/1404438').flush(STATUS);
     await fixture.whenStable();
     const write = jasmine.createSpy('writeText').and.resolveTo();
     spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText: write } as unknown as Clipboard);
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
-    const copied = spyOn(TestBed.inject(SnackbarService), 'copy');
+    const offer = spyOn(TestBed.inject(SnackbarService), 'offerCopy');
     const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     (el().querySelector('.live-share') as HTMLButtonElement).click();
     const req = http.expectOne('/api/live-boards/views');
@@ -411,8 +411,9 @@ describe('LiveBoardsComponent', () => {
     expect(req.request.body).toEqual({ tournamentId: '1404438', view: viewOf({ add: ['2.1'] }) });
     req.flush({ token: TOKEN, tournamentId: '1404438', view: viewOf({ add: ['2.1'] }), canEdit: true, editKey: KEY });
     await fixture.whenStable();
-    expect(write).toHaveBeenCalledWith(`${location.origin}/live/${TOKEN}`);
-    expect(copied).toHaveBeenCalledWith('tournaments.live.shareCopied');
+    // Nach der Server-Antwort nicht ungefragt schreiben, sondern mit Knopf „Kopieren“ anbieten (clipboard.util).
+    expect(write).not.toHaveBeenCalled();
+    expect(offer).toHaveBeenCalledWith(`${location.origin}/live/${TOKEN}`, 'tournaments.live.shareCopied');
     expect(readViewKey(TOKEN)).toBe(KEY);
     expect(nav).toHaveBeenCalledWith(['/live', TOKEN], { replaceUrl: true });
   });
@@ -424,10 +425,12 @@ describe('LiveBoardsComponent', () => {
     const write = jasmine.createSpy('writeText').and.resolveTo();
     spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText: write } as unknown as Clipboard);
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
+    const offer = spyOn(TestBed.inject(SnackbarService), 'offerCopy');
     fixture.componentInstance.share();
     http.expectOne('/api/live-boards/views').flush({}, { status: 429, statusText: 'Too Many' });
     await fixture.whenStable();
-    expect(write).toHaveBeenCalledWith(`${location.origin}/tournaments/1404438/live?round=1&team=SK%20Schwaz`);
+    expect(write).not.toHaveBeenCalled();
+    expect(offer).toHaveBeenCalledWith(`${location.origin}/tournaments/1404438/live?round=1&team=SK%20Schwaz`, 'tournaments.live.shareCopied');
   });
 
   async function openView(view = viewOf(), canEdit = false): Promise<void> {
@@ -459,8 +462,9 @@ describe('LiveBoardsComponent', () => {
     spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText: write } as unknown as Clipboard);
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
     c.share();                                                                   // teilt einfach den kurzen Link
-    expect(write).toHaveBeenCalledWith(`${location.origin}/live/${TOKEN}`);
+    expect(write).toHaveBeenCalledWith(`${location.origin}/live/${TOKEN}`);   // synchron im Klick
     http.verify();
+    await new Promise(r => setTimeout(r));   // Bestätigung erst nach dem Schreiben, noch im Test
   });
 
   it('/live/<token> Zuschauer: eigener Balken nur für ihn (eval im Strom, gemerkt), andere Änderung → eigene lange Ansicht', async () => {

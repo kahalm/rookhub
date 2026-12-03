@@ -6,6 +6,7 @@ import { MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { SnackbarService } from '@rh/core/snackbar.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { QrCodeComponent } from '@rh/shared/qr-code/qr-code.component';
+import { copyText } from '@rh/shared/clipboard.util';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -62,29 +63,9 @@ export class ShareTournamentDialogComponent implements AfterViewInit {
     if (el) el.scrollLeft = 0;
   }
 
+  /** Synchron im Klick, reiner Text, kein execCommand-Ersatz (`@rh/shared/clipboard.util`). */
   copyLink(): void {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(this.data.url).then(() => {
-        this.snackbar.copy(this.translate.instant('tournaments.share.linkCopied'));
-      }).catch(() => this.fallbackCopy());
-    } else {
-      this.fallbackCopy();
-    }
-  }
-
-  private fallbackCopy(): void {
-    const textarea = document.createElement('textarea');
-    textarea.value = this.data.url;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-      document.execCommand('copy');
-      this.snackbar.copy(this.translate.instant('tournaments.share.linkCopied'));
-    } catch {
-      this.snackbar.copy(this.translate.instant('tournaments.share.copyFailed'));
-    }
-    document.body.removeChild(textarea);
+    void copyText(this.data.url).then(ok => this.snackbar.copy(
+      this.translate.instant(ok ? 'tournaments.share.linkCopied' : 'tournaments.share.copyFailed')));
   }
 }

@@ -18,6 +18,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { AuthService } from '../../core/auth.service';
 import { RememberedService, RememberedPosition } from '../../core/remembered.service';
+import { copyText } from '../../shared/clipboard.util';
 
 /** Auffrisch-Takt, solange ein Auftrag offen ist (wie auf der Auftragsseite). */
 const POLL_MS = 10_000;
@@ -303,13 +304,10 @@ export class RememberedLinesComponent implements OnInit {
     });
   }
 
-  async copyFen(p: RememberedPosition): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(p.fen);
-      this.snackbar.copy(this.translate.instant('remembered.copied'));
-    } catch {
-      this.snackbar.info(this.translate.instant('remembered.copyFailed'));
-    }
+  copyFen(p: RememberedPosition): void {
+    void copyText(p.fen).then(ok => ok
+      ? this.snackbar.copy(this.translate.instant('remembered.copied'))
+      : this.snackbar.info(this.translate.instant('remembered.copyFailed')));
   }
 
   remove(p: RememberedPosition): void {

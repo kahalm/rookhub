@@ -35,7 +35,7 @@ describe('Trainerstunden teilen', () => {
   let snack: jasmine.SpyObj<SnackbarService>;
 
   function setup(svc: Partial<TrainingVideosService>, route: unknown, confirm = true) {
-    snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['warn', 'copy', 'info']);
+    snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['warn', 'copy', 'info', 'offerCopy']);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: TrainingVideosService, useValue: { shareUrl: (t: string) => `https://x/tl/${t}`, sharedVideoUrl: (t: string) => `/api/training-videos/shared/${t}/video`, ...svc } },
@@ -66,6 +66,8 @@ describe('Trainerstunden teilen', () => {
       (el.querySelector('.tv-share-create') as HTMLButtonElement).click();
       await fixture.whenStable();
       expect(createShare).toHaveBeenCalledWith(7, 30);
+      // Der neue Link wird angeboten, nicht ungefragt nach der Server-Antwort geschrieben (clipboard.util).
+      expect(snack.offerCopy).toHaveBeenCalledOnceWith('https://x/tl/neu', jasmine.any(String));
       expect(Array.from(el.querySelectorAll('.url')).map(x => x.textContent)).toEqual(['https://x/tl/neu', 'https://x/tl/alt']);
     });
 

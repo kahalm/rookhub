@@ -14,6 +14,7 @@ import { GamesService, SavedGameDetail } from './games.service';
 import { GameRoastData, GameRoastDialogComponent, GameRoastResult } from './game-roast-dialog.component';
 import { ScoresheetPhotoDialogComponent } from './scoresheet-photo-dialog.component';
 import { ScoresheetService, openPhotoBlob, photoFileName } from './scoresheet.service';
+import { copyText, shareOrCopy } from '../../shared/clipboard.util';
 
 /** Was „PGN herunterladen" von einer Partie braucht. */
 export interface PgnFileSource {
@@ -55,7 +56,11 @@ export class GameActionsService {
 
   /** Listen-Variante von {@link copyPgn}: PGN der Partie erst nachladen. */
   copyPgnOf(gameId: number): void {
-    this.withDetail(gameId, detail => this.writePgn(detail.pgn));
+    // Das PGN kommt erst vom Server: nicht ungefragt schreiben, sondern mit Knopf „Kopieren“ anbieten (clipboard.util).
+    this.withDetail(gameId, detail => {
+      if (detail.pgn) this.snackbar.offerCopy(withMoveTimes(detail.pgn), this.translate.instant('games.pgnCopied'),
+        this.translate.instant('common.readyToCopy'));
+    });
   }
 
   /** Das PGN als Datei „Weiß_Schwarz_Datum.pgn". */
@@ -84,20 +89,30 @@ export class GameActionsService {
    * wird kopiert. `note` (optional) ist ein Hinweis, der in JEDEM Fall gezeigt wird (z. B. „der Link zeigt keinen Text“).
    */
   shareLink(url: string, copiedKey = 'games.shareCopied', note?: string): void {
-    const copy = () => void (navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('no clipboard'))).then(
-      () => note ? this.snackbar.warn(note) : this.snackbar.copy(this.translate.instant(copiedKey)),
-      () => this.snackbar.warn(url),
-    );
-    if (typeof navigator.share !== 'function' || !window.matchMedia?.('(pointer: coarse)').matches) { copy(); return; }
-    if (note) this.snackbar.warn(note);
-    navigator.share({ url }).catch((e: unknown) => { if ((e as { name?: string } | null)?.name !== 'AbortError') copy(); });
+    if (note && this.mobileShare()) this.snackbar.warn(note);
+    void shareOrCopy(url).then(r => {
+      if (r === 'copied') { if (note) this.snackbar.warn(note); else this.snackbar.copy(this.translate.instant(copiedKey)); }
+      else if (r === 'failed') this.snackbar.warn(url);
+    });
+  }
+
+  /**
+   * Wie {@link shareLink}, aber für einen Link, den der Server eben erst angelegt hat (Aufruf aus `subscribe`): am Handy
+   * das Teilen-Blatt, am PC KEIN ungefragtes Schreiben nach der Antwort, sondern die Meldung mit Knopf „Kopieren“
+   * (`SnackbarService.offerCopy`) — ein Klick, dann „Kopiert“.
+   */
+  shareCreatedLink(url: string, copiedKey = 'games.shareCopied', note?: string): void {
+    if (this.mobileShare()) { this.shareLink(url, copiedKey, note); return; }
+    this.snackbar.offerCopy(url, this.translate.instant(copiedKey), note ? `${note} ${url}` : url);
+  }
+
+  /** Teilen-Blatt des Geräts nutzbar (grobes Zeigegerät UND Web-Share)? */
+  private mobileShare(): boolean {
+    try { return typeof navigator.share === 'function' && !!window.matchMedia?.('(pointer: coarse)').matches; } catch { return false; }
   }
 
   private copyLink(url: string): void {
-    navigator.clipboard?.writeText(url).then(
-      () => this.snackbar.copy(this.translate.instant('games.shareCopied')),
-      () => this.snackbar.warn(url),
-    );
+    void copyText(url).then(ok => ok ? this.snackbar.copy(this.translate.instant('games.shareCopied')) : this.snackbar.warn(url));
   }
 
   /** Link „Fehler nachspielen" einer Seite (0.740.0): der Teilen-Link mit `?train=`; ohne Teilen-Link `null`. */
@@ -112,10 +127,12 @@ export class GameActionsService {
 
   copyTrainingLink(url: string | null): void {
     if (!url) return;
-    navigator.clipboard?.writeText(url).then(
-      () => this.snackbar.copy(this.translate.instant('games.shareTrainingCopied')),
-      () => this.snackbar.warn(url),
-    );
+    void copyText(url).then(ok => ok ? this.snackbar.copy(this.translate.instant('games.shareTrainingCopied')) : this.snackbar.warn(url));
+  }
+
+  /** Link, der eben erst vom Server kam (Aufruf aus `subscribe`): mit Knopf „Kopieren“ anbieten statt ungefragt schreiben. */
+  offerLink(url: string, copiedKey = 'games.shareCopied'): void {
+    this.snackbar.offerCopy(url, this.translate.instant(copiedKey));
   }
 
   /**
@@ -222,10 +239,9 @@ export class GameActionsService {
   }
 
   private writePgn(pgn: string | null | undefined): void {
-    navigator.clipboard?.writeText(withMoveTimes(pgn ?? '')).then(
-      () => this.snackbar.copy(this.translate.instant('games.pgnCopied')),
-      () => this.snackbar.warn(this.translate.instant('games.pgnCopyFailed')),
-    );
+    void copyText(withMoveTimes(pgn ?? '')).then(ok => ok
+      ? this.snackbar.copy(this.translate.instant('games.pgnCopied'))
+      : this.snackbar.warn(this.translate.instant('games.pgnCopyFailed')));
   }
 
   private savePgnFile(raw: string, g: Omit<PgnFileSource, 'pgn'>): void {

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { MatSnackBar, MatSnackBarRef, TextOnlySnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
+import { copyText } from '../shared/clipboard.util';
 
 /**
  * Optionen für ein Snackbar. Die Nachricht selbst übergibt der Aufrufer fertig
@@ -58,5 +59,19 @@ export class SnackbarService {
   /** Kopier-Feedback: 2000 ms, ohne Aktions-Schaltfläche. */
   copy(message: string): MatSnackBarRef<TextOnlySnackBar> {
     return this.show(message, { duration: 2000, action: '' });
+  }
+
+  /**
+   * Text, der erst nach einer Server-Antwort feststeht (frisch erzeugter Teilen-Link): NICHT ungefragt in die
+   * Zwischenablage schreiben, sondern mit Knopf „Kopieren“ anbieten. Der Klick darauf schreibt synchron
+   * (`copyText`, reiner Text) und bestätigt mit `copiedMessage`; ohne Zwischenablage bleibt der Text stehen.
+   * Hintergrund: `shared/clipboard.util.ts` (Defender-Fehlalarm 03.12.2026).
+   */
+  offerCopy(text: string, copiedMessage: string, message: string = text): MatSnackBarRef<TextOnlySnackBar> {
+    const ref = this.show(message, { duration: 10000, action: 'common.copy' });
+    ref.onAction().subscribe(() => {
+      void copyText(text).then(ok => (ok ? this.copy(copiedMessage) : this.warn(text, { duration: 0 })));
+    });
+    return ref;
   }
 }

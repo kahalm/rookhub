@@ -219,6 +219,7 @@
     "whiteToMove": "White to move",
     "blackToMove": "Black to move",
     "copy": "Copy",
+    "readyToCopy": "Ready to copy",
     "error": "Something went wrong.",
     "send": "Send",
     "undo": "Undo",

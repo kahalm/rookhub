@@ -33,6 +33,7 @@ import {
 } from './reconstruct-moves.util';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { Observable } from 'rxjs';
+import { copyText } from '../../shared/clipboard.util';
 
 /**
  * Der Arbeitsplatz für EINE zu rekonstruierende Partie: Bruchstücke aufzeichnen, ordnen, ergänzen.
@@ -533,7 +534,8 @@ export class ReconstructDetailComponent implements OnInit {
       next: token => {
         this.busy.set(false);
         this.data.set({ ...data, shareToken: token });
-        this.copyShareUrl(token);
+        // Frisch vom Server: mit Knopf „Kopieren“ anbieten statt ungefragt schreiben (shared/clipboard.util.ts).
+        this.snackbar.offerCopy(this.service.shareUrl(token), this.translate.instant('reconstruct.share.copied'));
       },
       error: () => {
         this.busy.set(false);
@@ -571,29 +573,26 @@ export class ReconstructDetailComponent implements OnInit {
 
   private copyShareUrl(token: string): void {
     const url = this.service.shareUrl(token);
-    navigator.clipboard?.writeText(url).then(
-      () => this.snackbar.copy(this.translate.instant('reconstruct.share.copied')),
-      () => this.snackbar.warn(this.translate.instant('reconstruct.copyFailed')),
-    );
+    void copyText(url).then(ok => ok
+      ? this.snackbar.copy(this.translate.instant('reconstruct.share.copied'))
+      : this.snackbar.warn(this.translate.instant('reconstruct.copyFailed')));
   }
 
   copyPrefix(): void {
     const san = this.data()?.prefixSan ?? '';
     if (!san) return;
-    navigator.clipboard?.writeText(san).then(
-      () => this.snackbar.info(this.translate.instant('reconstruct.copied')),
-      () => this.snackbar.warn(this.translate.instant('reconstruct.copyFailed')),
-    );
+    void copyText(san).then(ok => ok
+      ? this.snackbar.info(this.translate.instant('reconstruct.copied'))
+      : this.snackbar.warn(this.translate.instant('reconstruct.copyFailed')));
   }
 
   /** UI-Sweep 2026-10-11 (r2-rg-recon-fen): die FEN eines Stellungs-Teils kopieren (statt sie roh anzuzeigen). */
   copyFen(part: ReconstructionPart): void {
     const fen = part.fen ?? '';
     if (!fen) return;
-    navigator.clipboard?.writeText(fen).then(
-      () => this.snackbar.info(this.translate.instant('reconstruct.copied')),
-      () => this.snackbar.warn(this.translate.instant('reconstruct.copyFailed')),
-    );
+    void copyText(fen).then(ok => ok
+      ? this.snackbar.info(this.translate.instant('reconstruct.copied'))
+      : this.snackbar.warn(this.translate.instant('reconstruct.copyFailed')));
   }
 
   /**

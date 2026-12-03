@@ -17,6 +17,7 @@ import { chessableFenSearchUrl, positionShareUrl } from './position-links.util';
 import { AnalysisTitleHint } from './analysis-title.util';
 import type { DeepStored } from '../games/deep-analysis.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { copyText } from '../../shared/clipboard.util';
 
 /** Was an externen Engines da ist — entscheidet, ob „Im Hintergrund analysieren" angeboten wird. */
 export interface PositionMenuEngines {
@@ -199,12 +200,7 @@ export class PositionMenuComponent {
 
   /** Ohne Zwischenablage (unsicherer Kontext, verweigert) steht der Text in der Meldung — man kann ihn abschreiben. */
   private writeClipboard(text: string, doneKey: string): void {
-    const clip = navigator.clipboard;
-    if (!clip) { this.snackbar.warn(text); return; }
-    clip.writeText(text).then(
-      () => this.snackbar.copy(this.translate.instant(doneKey)),
-      () => this.snackbar.warn(text),
-    );
+    void copyText(text).then(ok => ok ? this.snackbar.copy(this.translate.instant(doneKey)) : this.snackbar.warn(text));
   }
 
   private coarsePointer(): boolean {

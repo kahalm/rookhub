@@ -15,6 +15,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { apiErrorText } from '../../core/api-error';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { AuthService } from '../../core/auth.service';
+import { copyText } from '../../shared/clipboard.util';
 
 interface ApiToken {
   id: number;
@@ -156,15 +157,13 @@ export class ShowTokenDialogComponent implements OnDestroy {
   static pendingToken = '';
 
   copy(): void {
-    const clip = navigator.clipboard;
-    if (!clip) return; // Clipboard-API fehlt (unsicherer Kontext) — Token bleibt manuell kopierbar
-    clip.writeText(this.token).then(() => {
+    // Ohne Zwischenablage (unsicherer Kontext, verweigert) bleibt das Token manuell kopierbar.
+    void copyText(this.token).then(ok => {
+      if (!ok) return;
       this.copied = true;
       this.cdr.markForCheck();
       clearTimeout(this.copyResetTimer);
       this.copyResetTimer = setTimeout(() => { this.copied = false; this.cdr.markForCheck(); }, 2000);
-    }).catch(() => {
-      // Schreiben verweigert/nicht verfügbar — kein unbehandeltes Promise-Reject
     });
   }
 

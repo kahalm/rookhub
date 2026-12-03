@@ -638,7 +638,7 @@ export class ClubGameSummaryComponent implements OnInit {
     this.games.createAnonShare(this.gameId).subscribe({
       next: r => {
         this.sharing.set(false);
-        this.actions.shareLink(this.games.anonSummaryShareUrl(r.token), 'games.summary.anonCopied',
+        this.actions.shareCreatedLink(this.games.anonSummaryShareUrl(r.token), 'games.summary.anonCopied',
           r.summaryAvailable ? undefined : this.translate.instant('games.summary.anonNoText'));
       },
       error: () => { this.sharing.set(false); this.snackbar.warn(this.translate.instant('games.summary.shareFailed')); },
@@ -650,7 +650,7 @@ export class ClubGameSummaryComponent implements OnInit {
     if (this.sharing()) return;
     this.sharing.set(true);
     this.games.createClubGameShare(this.gameId).subscribe({
-      next: r => { this.sharing.set(false); this.actions.shareLink(this.games.clubSummaryShareUrl(r.token)); },
+      next: r => { this.sharing.set(false); this.actions.shareCreatedLink(this.games.clubSummaryShareUrl(r.token)); },
       error: () => { this.sharing.set(false); this.snackbar.warn(this.translate.instant('games.summary.shareFailed')); },
     });
   }

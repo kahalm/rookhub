@@ -31,6 +31,7 @@ import { LiveAlertEvent, LiveAlertTracker, VIBRATE_CONFIRM, VIBRATE_RESULT, VIBR
 import { LIVE_FLASH_MS, TabAttention, notifySupported, pageAttended, pawnsText, readLiveFlash, readLiveNotify, requestNotifyPermission,
   resultShort, showLiveNotification, writeLiveFlash, writeLiveNotify } from './live-attention';
 import { AddBoardDialogData, AddBoardDialogResult, AddBoardRow, LiveAddBoardDialogComponent } from './live-add-board-dialog.component';
+import { shareOrCopy } from '@rh/shared/clipboard.util';
 
 /** Ein Brett, wie es gezeichnet wird. `addKey` = Schlüssel in `?add=`/`?ext=` (nur hinzugefügte Bretter), `caption` = Zusatzzeile. */
 interface ShownBoard {
@@ -982,21 +983,27 @@ export class LiveBoardsComponent implements OnInit {
     this.api.createView(this.id, this.currentView()).subscribe({
       next: r => {
         if (r.editKey) writeViewKey(r.token, r.editKey);
-        this.shareLink(this.viewUrl(r.token));
+        this.offerLink(this.viewUrl(r.token));
         void this.router.navigate(['/live', r.token], { replaceUrl: true });
       },
-      error: () => this.shareLink(this.shareUrl()),
+      error: () => this.offerLink(this.shareUrl()),
     });
+  }
+
+  /** Nach der Server-Antwort: am Handy das Teilen-Blatt, am PC die Meldung mit Knopf „Kopieren“ — nie ungefragt schreiben. */
+  private offerLink(url: string): void {
+    let mobile = false;
+    try { mobile = typeof navigator.share === 'function' && !!window.matchMedia?.('(pointer: coarse)').matches; } catch { mobile = false; }
+    if (mobile) { this.shareLink(url); return; }
+    this.snackbar.offerCopy(url, this.translate.instant('tournaments.live.shareCopied'));
   }
 
   /** Am Handy das Teilen-Blatt, sonst Zwischenablage mit Snackbar (DESIGN 5.x „Link teilen“, wie die Partie-Links). */
   private shareLink(url: string): void {
-    const copy = () => void (navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('no clipboard'))).then(
-      () => this.snackbar.copy(this.translate.instant('tournaments.live.shareCopied')),
-      () => this.snackbar.warn(url),
-    );
-    if (typeof navigator.share !== 'function' || !window.matchMedia?.('(pointer: coarse)').matches) { copy(); return; }
-    navigator.share({ url }).catch((e: unknown) => { if ((e as { name?: string } | null)?.name !== 'AbortError') copy(); });
+    void shareOrCopy(url).then(r => {
+      if (r === 'copied') this.snackbar.copy(this.translate.instant('tournaments.live.shareCopied'));
+      else if (r === 'failed') this.snackbar.warn(url);
+    });
   }
 
   /** Mannschaftsstand: Lichess-Ergebnisse der übertragenen Bretter; ist die Runde bei chess-results eingetragen, gilt das. */

@@ -9,6 +9,7 @@ import { QrCodeComponent } from '../../shared/qr-code/qr-code.component';
 import { ChallengeFriendsComponent } from './challenge-friends.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { PuzzleChallengeSource } from '../../core/challenge.service';
+import { copyText } from '../../shared/clipboard.util';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -90,29 +91,10 @@ export class SharePuzzleDialogComponent {
     this.showingPrevious = !this.showingPrevious;
   }
 
+  /** Synchron im Klick, reiner Text, kein execCommand-Ersatz (`shared/clipboard.util.ts`). Scheitert es, steht der
+   *  Link markierbar im Feld. */
   copyLink(): void {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(this.activeUrl).then(() => {
-        this.snackbar.copy(this.translate.instant('puzzles.share.copied'));
-      }).catch(() => this.fallbackCopy());
-    } else {
-      this.fallbackCopy();
-    }
-  }
-
-  private fallbackCopy(): void {
-    const textarea = document.createElement('textarea');
-    textarea.value = this.activeUrl;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-      document.execCommand('copy');
-      this.snackbar.copy(this.translate.instant('puzzles.share.copied'));
-    } catch {
-      this.snackbar.copy(this.translate.instant('puzzles.share.copyFailed'));
-    }
-    document.body.removeChild(textarea);
+    void copyText(this.activeUrl).then(ok => this.snackbar.copy(
+      this.translate.instant(ok ? 'puzzles.share.copied' : 'puzzles.share.copyFailed')));
   }
 }

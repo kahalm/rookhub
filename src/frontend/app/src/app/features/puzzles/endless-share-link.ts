@@ -1,5 +1,6 @@
 import { EndlessConfig } from './endless-storage.service';
 import { clampTimeIncrement, clampTimeLimit, normalizeIncrementMode } from './endless-prefetch.util';
+import { shareOrCopy } from '../../shared/clipboard.util';
 
 /**
  * Endless-Lauf per Link teilen (1.087.0): der Link trägt die Einstellungen des Laufs als Query-Parameter, der Empfänger
@@ -130,11 +131,8 @@ export interface EndlessShareFeedback {
  */
 export function shareEndlessLink(url: string, title: string, feedback: EndlessShareFeedback,
   nav: Navigator = navigator, win: Window = window): Promise<void> {
-  const copy = () => (nav.clipboard?.writeText(url) ?? Promise.reject(new Error('no clipboard')))
-    .then(() => feedback.copied(), () => feedback.failed(url));
-  if (typeof nav.share !== 'function' || !win.matchMedia?.('(pointer: coarse)').matches) return copy();
-  return nav.share({ title, url }).catch((e: unknown) => {
-    if ((e as { name?: string } | null)?.name !== 'AbortError') return copy();
-    return undefined;
+  return shareOrCopy(url, { title }, nav, win).then(r => {
+    if (r === 'copied') feedback.copied();
+    else if (r === 'failed') feedback.failed(url);
   });
 }

@@ -173,7 +173,7 @@ describe('ReconstructDetailComponent', () => {
     expect(c.positionLine(p)).toBe('reconstruct.posToMove');      // ohne geladene Texte der Schlüssel
     c.copyFen(p);
     expect(clipboard.writeText).toHaveBeenCalledWith(MIDDLE);
-    await fixture.whenStable();                                    // Hinweis erst nach dem Kopieren, noch im Test
+    await new Promise(r => setTimeout(r));                                    // Hinweis erst nach dem Kopieren, noch im Test
   });
 
   // UI-Sweep 2026-10-11 (r2-rg-recon-actions): in der Kopfzeile nur ✓ und ⋮ — Verschieben/Löschen stehen im Menü.
@@ -545,20 +545,24 @@ describe('ReconstructDetailComponent', () => {
     expect(c.state(part({ anchored: true, valid: false, mismatch: true }))).toBe('mismatch');
   });
 
-  it('teilt die ganze Partie: Link holen, merken, beim zweiten Mal nur kopieren', () => {
+  it('teilt die ganze Partie: Link holen, merken, beim zweiten Mal nur kopieren', async () => {
     const c = open([]);
+    const offer = spyOn(TestBed.inject(SnackbarService), 'offerCopy');
 
     c.shareGame();
     http.expectOne({ url: '/api/reconstructions/5/share', method: 'POST' }).flush({ shareToken: 'tok123' });
 
     expect(c.data()!.shareToken).toBe('tok123');
     expect(c.shareUrl()).toBe(`${window.location.origin}/r/tok123`);
-    expect(clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/r/tok123`);
+    // Frisch vom Server: angeboten (Knopf „Kopieren“), nicht ungefragt geschrieben (clipboard.util).
+    expect(clipboard.writeText).not.toHaveBeenCalled();
+    expect(offer).toHaveBeenCalledOnceWith(`${window.location.origin}/r/tok123`, jasmine.any(String));
 
-    // Der zweite Klick kopiert nur — ein schon verschickter Link darf nicht ungültig werden.
+    // Der zweite Klick kopiert nur — synchron im Klick; ein schon verschickter Link darf nicht ungültig werden.
     c.shareGame();
     http.expectNone({ method: 'POST' });
-    expect(clipboard.writeText).toHaveBeenCalledTimes(2);
+    expect(clipboard.writeText).toHaveBeenCalledOnceWith(`${window.location.origin}/r/tok123`);
+    await new Promise(r => setTimeout(r));   // Bestätigung erst nach dem Schreiben, noch im Test
   });
 
   it('beendet das Teilen erst nach der Rückfrage', () => {

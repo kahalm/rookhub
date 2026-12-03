@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
+import { copyText } from '../../shared/clipboard.util';
 
 export interface ResetLinkDialogData {
   username: string;
@@ -62,29 +63,9 @@ export class ResetLinkDialogComponent {
     private translate: TranslateService,
   ) {}
 
+  /** Synchron im Klick, reiner Text, kein execCommand-Ersatz (`shared/clipboard.util.ts`). */
   copyLink(): void {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(this.data.link)
-        .then(() => this.snackbar.copy(this.translate.instant('admin.users.resetLink.copied')))
-        .catch(() => this.fallbackCopy());
-    } else {
-      this.fallbackCopy();
-    }
-  }
-
-  private fallbackCopy(): void {
-    const textarea = document.createElement('textarea');
-    textarea.value = this.data.link;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-      const ok = document.execCommand('copy');
-      this.snackbar.copy(this.translate.instant(ok ? 'admin.users.resetLink.copied' : 'admin.users.resetLink.copyFailed'));
-    } catch {
-      this.snackbar.copy(this.translate.instant('admin.users.resetLink.copyFailed'));
-    }
-    document.body.removeChild(textarea);
+    void copyText(this.data.link).then(ok => this.snackbar.copy(
+      this.translate.instant(ok ? 'admin.users.resetLink.copied' : 'admin.users.resetLink.copyFailed')));
   }
 }

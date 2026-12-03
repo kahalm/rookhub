@@ -82,7 +82,8 @@ describe('PositionMenuComponent', () => {
     const write = jasmine.createSpy('writeText').and.returnValue(Promise.resolve());
     spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText: write } as any);
     fixture.componentInstance.share();
-    await Promise.resolve();
+    expect(write).toHaveBeenCalledTimes(1);   // synchron im Klick (clipboard.util)
+    await new Promise(r => setTimeout(r));
     const url = new URL(write.calls.mostRecent().args[0]);
     expect(url.pathname).toBe('/analysis');
     expect(url.searchParams.get('fen')).toBe(FEN);

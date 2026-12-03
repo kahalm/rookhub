@@ -39,6 +39,7 @@ import { courseTagList } from './course-detail-text.util';
 import { setThemeKeys } from './course-themes.util';
 import { ClampMoreDirective } from '../../shared/clamp-more/clamp-more.directive';
 import { ChapterRowComponent } from './chapter-row.component';
+import { copyText } from '../../shared/clipboard.util';
 
 /**
  * Kurs-Detailseite (`/courses/:bookId`): Metadaten, eigener Fortschritt und — neu — die
@@ -578,11 +579,10 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
 
   /** „FEN kopieren“ unter einem Linien-Diagramm (die FEN steht nicht mehr als Text in der Liste). */
   copyLineFen(line: CourseLine): void {
-    if (!line.fen || !navigator.clipboard) return;
-    navigator.clipboard.writeText(line.fen).then(
-      () => this.snackbar.copy(this.translate.instant('calc.fenCopied')),
-      () => this.snackbar.warn(this.translate.instant('common.error')),
-    );
+    if (!line.fen) return;
+    void copyText(line.fen).then(ok => ok
+      ? this.snackbar.copy(this.translate.instant('calc.fenCopied'))
+      : this.snackbar.warn(this.translate.instant('common.error')));
   }
 
   // ===== Aufgabenblatt =====

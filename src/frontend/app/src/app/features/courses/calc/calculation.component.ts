@@ -55,6 +55,7 @@ import {
   CalcPositionGroup,
 } from './calc-chapters.util';
 import { joinTitleParts, titleHintQuery } from '../../analysis/analysis-title.util';
+import { copyText } from '../../../shared/clipboard.util';
 
 // Kapitelmodell (Schlüssel, Gruppen, Einstiegskapitel, Summen) als reine Funktionen: calc-chapters.util.ts.
 export type { CalcPositionGroup } from './calc-chapters.util';
@@ -611,11 +612,10 @@ export class CalculationComponent implements OnInit, OnDestroy {
   /** Aktuelle Cursor-FEN in die Zwischenablage (immer verfügbar). */
   copyFen(): void {
     const fen = this.cursorFen || this.startFen;
-    if (!fen || !navigator.clipboard) return;
-    navigator.clipboard.writeText(fen).then(
-      () => this.snackbar.info(this.translate.instant('calc.fenCopied')),
-      () => this.snackbar.warn(this.translate.instant('common.error')),
-    );
+    if (!fen) return;
+    void copyText(fen).then(ok => ok
+      ? this.snackbar.info(this.translate.instant('calc.fenCopied'))
+      : this.snackbar.warn(this.translate.instant('common.error')));
   }
 
   /** Öffnet den Analyse-Modus mit den Zügen EINER Linie (Wurzel → <c>leafId</c>). Jede Linie ist

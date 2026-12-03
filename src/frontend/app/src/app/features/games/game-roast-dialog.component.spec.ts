@@ -97,8 +97,13 @@ describe('GameRoastDialogComponent', () => {
     req.flush({ roastId: 42 });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(write).toHaveBeenCalledWith(`${window.location.origin}/g/abc?roast=42`);
+    // Nach der Server-Antwort wird NICHT ungefragt geschrieben (Defender-Fehlalarm 1.097.6) — erst der Klick auf „Kopieren“.
+    expect(write).not.toHaveBeenCalled();
     expect(el.querySelector('.shared')!.textContent).toContain('games.roast.sharedNote');
+    (el.querySelector('button.copy-link') as HTMLButtonElement).click();
+    expect(write).toHaveBeenCalledWith(`${window.location.origin}/g/abc?roast=42`);
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(el.querySelector('.ok')!.textContent).toContain('games.roast.linkCopied');
 
     (el.querySelector('button.unshare') as HTMLButtonElement).click();

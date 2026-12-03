@@ -219,6 +219,7 @@
     "whiteToMove": "Weiß am Zug",
     "blackToMove": "Schwarz am Zug",
     "copy": "Kopieren",
+    "readyToCopy": "Bereit zum Kopieren",
     "error": "Da ist etwas schiefgelaufen.",
     "send": "Senden",
     "undo": "Rückgängig",

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { SheetPgnInput, sheetPgn, sheetPgnFileName } from '../../core/club-format';
 import { downloadBlob } from '@rh/shared/download.util';
+import { copyText } from '@rh/shared/clipboard.util';
 
 /** Was die Ausgabe der geprüften Partie braucht — so lässt sie sich ohne TestBed prüfen. */
 export interface ScanExportDeps {
@@ -32,7 +33,9 @@ export class ScanExport {
   async copyPgn(): Promise<void> {
     try {
       const text = sheetPgn(this.deps.input());
-      await (this.deps.copy ? this.deps.copy(text) : navigator.clipboard.writeText(text));
+      // Synchron im Klick, reiner Text (`@rh/shared/clipboard.util`).
+      await (this.deps.copy ? this.deps.copy(text)
+        : copyText(text).then(ok => { if (!ok) throw new Error('clipboard'); }));
       this.pgnMsg.set({ text: 'PGN kopiert.', err: false });
     } catch {
       this.pgnMsg.set({ text: 'Kopieren ging nicht — bitte „PGN herunterladen".', err: true });

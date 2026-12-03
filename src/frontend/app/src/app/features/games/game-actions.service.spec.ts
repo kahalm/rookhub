@@ -19,7 +19,7 @@ describe('GameActionsService', () => {
 
   beforeEach(() => {
     confirmAnswer = true;
-    snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['copy', 'warn', 'success', 'info']);
+    snack = jasmine.createSpyObj<SnackbarService>('SnackbarService', ['copy', 'warn', 'success', 'info', 'offerCopy']);
     TestBed.configureTestingModule({
       providers: [
         GameActionsService, provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
@@ -42,7 +42,8 @@ describe('GameActionsService', () => {
     actions.copyShareLink('tok');
     actions.copyTrainingLink(null);
     actions.copyTrainingLink(actions.trainingShareUrl('tok', 'black'));
-    await Promise.resolve();
+    expect(written.length).toBe(3);   // synchron im Aufruf geschrieben (clipboard.util)
+    await new Promise(r => setTimeout(r));
     expect(written).toEqual(['1. e4', `${window.location.origin}/g/tok`, `${window.location.origin}/g/tok?train=black`]);
     expect(actions.trainingShareUrl(null, 'white')).toBeNull();
     expect(snack.copy).toHaveBeenCalledTimes(3);
@@ -133,7 +134,9 @@ describe('GameActionsService', () => {
     actions.openInAnalysisOf(4, '/games');
     http.expectOne({ method: 'GET', url: '/api/games/4' }).flush(detail);
     await Promise.resolve();
-    expect(written).toEqual(['1. d4']);
+    // Nach dem Nachladen nicht ungefragt schreiben, sondern mit Knopf „Kopieren“ anbieten (clipboard.util).
+    expect(written).toEqual([]);
+    expect(snack.offerCopy).toHaveBeenCalledOnceWith('1. d4', 'games.pgnCopied', 'common.readyToCopy');
     expect(names).toEqual(['a_b_2026_07_16.pgn']);
     expect(nav).toHaveBeenCalledOnceWith(['/analysis'], { state: { pgn: '1. d4' }, queryParams: { from: '/games' } });
 

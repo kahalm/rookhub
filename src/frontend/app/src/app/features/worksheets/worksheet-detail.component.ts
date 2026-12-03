@@ -26,6 +26,7 @@ import {
 } from './worksheet.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
+import { copyText } from '../../shared/clipboard.util';
 
 /**
  * Das AUFGABENBLATT in Arbeit (`/worksheets/:id`) — Zwischenablage wie benanntes Blatt.
@@ -437,9 +438,8 @@ export class WorksheetDetailComponent implements OnInit {
   copyShareUrl(): void {
     const url = this.shareUrl;
     if (!url) return;
-    navigator.clipboard?.writeText(url)
-      .then(() => this.snackbar.copy(this.translate.instant('worksheets.share.copied')))
-      .catch(() => { /* ohne Zwischenablage-Recht bleibt der Link zum Markieren im Feld stehen */ });
+    // Ohne Zwischenablage-Recht bleibt der Link zum Markieren im Feld stehen.
+    void copyText(url).then(ok => { if (ok) this.snackbar.copy(this.translate.instant('worksheets.share.copied')); });
   }
 
   private failed(): void {

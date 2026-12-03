@@ -107,6 +107,7 @@
     "downloadFailed": "A letöltés nem sikerült.",
     "clear": "Törlés",
     "copy": "Másolás",
+    "readyToCopy": "Másolásra kész",
     "error": "Valami hiba történt.",
     "send": "Küldés",
     "undo": "Visszavonás",

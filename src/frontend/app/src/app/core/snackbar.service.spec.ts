@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslateService } from '@ngx-translate/core';
+import { Subject } from 'rxjs';
 import { SnackbarService } from './snackbar.service';
 
 describe('SnackbarService', () => {
@@ -64,6 +65,19 @@ describe('SnackbarService', () => {
   it('duration 0 → bleibt stehen (persistenter Hinweis)', () => {
     svc.show('Update', { action: 'app.reload', duration: 0 });
     expect(openSpy).toHaveBeenCalledWith('Update', 'T:app.reload', { duration: 0 });
+  });
+
+  it('offerCopy: Meldung mit „Kopieren“, 10 s; erst der Klick schreibt (synchron, reiner Text) und bestätigt', async () => {
+    const action = new Subject<void>();
+    openSpy.and.returnValue({ onAction: () => action.asObservable() });
+    const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+    svc.offerCopy('https://x/s/abc', 'Kopiert!');
+    expect(openSpy).toHaveBeenCalledWith('https://x/s/abc', 'T:common.copy', { duration: 10000 });
+    expect(write).not.toHaveBeenCalled();
+    action.next();
+    expect(write).toHaveBeenCalledOnceWith('https://x/s/abc');
+    await new Promise(r => setTimeout(r));
+    expect(openSpy).toHaveBeenCalledWith('Kopiert!', '', { duration: 2000 });
   });
 
   it('gibt die MatSnackBarRef zurück (für onAction)', () => {

@@ -15,6 +15,7 @@ import { OnlineAccountsComponent } from './online-accounts.component';
 import { OpeningTreeComponent } from './opening-tree.component';
 import { TreeFilterBarComponent } from './tree-filter-bar.component';
 import { TrainingLinesComponent } from './training-lines.component';
+import { copyText } from '../clipboard.util';
 
 type Show = 'w' | 's' | 'b';
 
@@ -78,7 +79,13 @@ const OPENINGS_VS_D4: Record<string, string> = {
                         [title]="'playerCard.shareGameTitle' | translate">{{ 'playerCard.shareGame' | translate }}</button>
               }
             </div>
-            @if (gameNote(); as n) { <p class="small game-note" [class.err]="n.err" role="status">{{ n.key | translate: n.params }}</p> }
+            @if (gameNote(); as n) {
+              <p class="small game-note" [class.err]="n.err" role="status">{{ n.key | translate: n.params }}
+                @if (n.key === 'playerCard.linkShown' && n.params?.['url']) {
+                  <button type="button" class="btn-sec copy-link" (click)="copyGameLink(n.params!['url'] + '')">{{ 'common.copy' | translate }}</button>
+                }
+              </p>
+            }
             <lh-game-replay [pgn]="r.pgn" [flipped]="r.flipped" />
           } @else {
           @if (color()) {
@@ -518,18 +525,19 @@ export class PlayerCardComponent {
           if ((e as { name?: string })?.name === 'AbortError') return;     // im Teilen-Blatt abgebrochen
         }
       }
-      try {
-        await navigator.clipboard.writeText(url);
-        this.gameNote.set({ key: 'playerCard.linkCopied', params: { url }, err: false });
-      } catch {
-        // Ohne Zwischenablage (verweigert, unsicherer Kontext) steht der Link da — man kann ihn abschreiben.
-        this.gameNote.set({ key: 'playerCard.linkShown', params: { url }, err: false });
-      }
+      // Der Link kommt erst nach zwei Server-Antworten: NICHT ungefragt in die Zwischenablage, sondern zeigen und mit
+      // Knopf „Kopieren“ anbieten, der synchron im Klick schreibt (shared/clipboard.util.ts).
+      this.gameNote.set({ key: 'playerCard.linkShown', params: { url }, err: false });
     } catch {
       this.gameNote.set({ key: 'playerCard.linkFailed', err: true });
     } finally {
       this.gameBusy.set(false);
     }
+  }
+
+  /** „Kopieren“ am gezeigten Partie-Link — synchron im Klick, reiner Text. */
+  copyGameLink(url: string): void {
+    void copyText(url).then(ok => { if (ok) this.gameNote.set({ key: 'playerCard.linkCopied', params: { url }, err: false }); });
   }
 
   private async saveGame(pgn: string): Promise<number | null> {

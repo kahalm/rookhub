@@ -6,6 +6,7 @@ import { MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { QrCodeComponent } from '../../shared/qr-code/qr-code.component';
 import { SnackbarService } from '../../core/snackbar.service';
+import { copyText } from '../../shared/clipboard.util';
 
 /**
  * Zeigt den öffentlichen Nur-Ansehen-Link (<c>/l/{token}</c>) einer geteilten Repertoire-Linie:
@@ -60,29 +61,9 @@ export class ShareLineDialogComponent {
     private translate: TranslateService,
   ) {}
 
+  /** Synchron im Klick, reiner Text, kein execCommand-Ersatz (`shared/clipboard.util.ts`). */
   copyLink(): void {
-    if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(this.data.url)
-        .then(() => this.snackbar.copy(this.translate.instant('puzzles.share.copied')))
-        .catch(() => this.fallbackCopy());
-    } else {
-      this.fallbackCopy();
-    }
-  }
-
-  private fallbackCopy(): void {
-    const textarea = document.createElement('textarea');
-    textarea.value = this.data.url;
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    document.body.appendChild(textarea);
-    textarea.select();
-    try {
-      document.execCommand('copy');
-      this.snackbar.copy(this.translate.instant('puzzles.share.copied'));
-    } catch {
-      this.snackbar.copy(this.translate.instant('puzzles.share.copyFailed'));
-    }
-    document.body.removeChild(textarea);
+    void copyText(this.data.url).then(ok => this.snackbar.copy(
+      this.translate.instant(ok ? 'puzzles.share.copied' : 'puzzles.share.copyFailed')));
   }
 }

@@ -18,6 +18,28 @@ describe('SharePuzzleDialogComponent', () => {
     expect(c.activeUrl).toBe('http://x/puzzles/book/5?single=1');
   });
 
+  // Defender-Fehlalarm 03.12.2026 („Behavior:Win32/SuspClip.B“ beim Kopieren eines Buch-Puzzle-Links): nur reiner Text,
+  // synchron im Klick, kein execCommand-Ersatz mit verstecktem Textfeld.
+  it('Kopieren schreibt den Link synchron und nur als Text — kein execCommand, kein verstecktes Textfeld', async () => {
+    const copied: string[] = [];
+    const c = new SharePuzzleDialogComponent({ url: 'http://x/puzzles/book/35225?single=1' },
+      { copy: (m: string) => copied.push(m) } as any, { instant: (k: string) => k } as any);
+    const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+    const exec = spyOn(document, 'execCommand');
+    const textareas = document.querySelectorAll('textarea').length;
+    c.copyLink();
+    expect(write).toHaveBeenCalledOnceWith('http://x/puzzles/book/35225?single=1');
+    expect(document.querySelectorAll('textarea').length).toBe(textareas);
+    await new Promise(r => setTimeout(r));
+    expect(copied).toEqual(['puzzles.share.copied']);
+
+    write.and.rejectWith(new Error('denied'));
+    c.copyLink();
+    await new Promise(r => setTimeout(r));
+    expect(copied).toEqual(['puzzles.share.copied', 'puzzles.share.copyFailed']);
+    expect(exec).not.toHaveBeenCalled();
+  });
+
   it('toggle switches between current and previous puzzle link', () => {
     const c = make({
       url: 'http://x/puzzles/book/5?single=1',

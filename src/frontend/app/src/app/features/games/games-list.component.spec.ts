@@ -448,14 +448,15 @@ describe('GamesListComponent', () => {
     }
     const detail = { ...game(null), white: 'Weiss', black: 'Schwarz', playedAt: '2026-07-16T10:00:00Z', pgn: '1. e4 e5' };
 
-    it('PGN kopieren: lädt die Partie nach und schreibt ihr PGN in die Zwischenablage', async () => {
-      const { c, http, copy, warn } = await loaded();
+    it('PGN kopieren: lädt die Partie nach und bietet ihr PGN mit „Kopieren“ an (erst der Klick schreibt)', async () => {
+      const { c, http, warn } = await loaded();
       const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
+      const offer = spyOn(TestBed.inject(SnackbarService), 'offerCopy');
       c.copyPgn(c.games[0]);
       http.expectOne({ method: 'GET', url: '/api/games/4' }).flush(detail);
       await Promise.resolve();
-      expect(write).toHaveBeenCalledOnceWith('1. e4 e5');
-      expect(copy).toHaveBeenCalledOnceWith('games.pgnCopied');
+      expect(write).not.toHaveBeenCalled();
+      expect(offer).toHaveBeenCalledOnceWith('1. e4 e5', 'games.pgnCopied', 'common.readyToCopy');
       c.copyPgn(c.games[0]);
       http.expectOne('/api/games/4').flush('x', { status: 500, statusText: 'err' });
       expect(warn).toHaveBeenCalledOnceWith('games.loadError');
@@ -492,12 +493,12 @@ describe('GamesListComponent', () => {
       const { c, copy, warn } = await loaded();
       const write = spyOn(navigator.clipboard, 'writeText').and.resolveTo();
       c.share(c.games[0]);
-      await Promise.resolve();
-      expect(write).toHaveBeenCalledOnceWith(`${window.location.origin}/g/t`);
+      expect(write).toHaveBeenCalledOnceWith(`${window.location.origin}/g/t`);   // synchron im Klick
+      await new Promise(r => setTimeout(r));
       expect(copy).toHaveBeenCalledOnceWith('games.shareCopied');
       write.and.rejectWith(new Error('x'));
       c.share(c.games[0]);
-      await Promise.resolve(); await Promise.resolve();
+      await new Promise(r => setTimeout(r));
       expect(warn).toHaveBeenCalledOnceWith(`${window.location.origin}/g/t`);
     });
 

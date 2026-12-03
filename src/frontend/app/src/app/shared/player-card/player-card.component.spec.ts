@@ -156,7 +156,7 @@ describe('PlayerCardComponent', () => {
     expect(order).toEqual(['analyze', 'open']);                                        // erst anstoßen, dann springen
   });
 
-  it('„Partie teilen" legt einmal ab und kopiert den öffentlichen RookHub-Link', async () => {
+  it('„Partie teilen" legt einmal ab, zeigt den öffentlichen RookHub-Link und kopiert ihn erst per Klick', async () => {
     await replayOpen();
     myGames.save.and.resolveTo(41);
     myGames.shareUrl.and.resolveTo('https://rookhub.example/g/tok123');
@@ -165,7 +165,13 @@ describe('PlayerCardComponent', () => {
     buttonText('Partie teilen')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
+    // Nach den Server-Antworten wird nicht ungefragt geschrieben (Defender-Fehlalarm) — erst der Klick auf „Kopieren“.
+    expect(clip).not.toHaveBeenCalled();
+    expect(el().querySelector('.game-note')?.textContent).toContain('Link zur Partie: https://rookhub.example/g/tok123');
+    (el().querySelector('.game-note button.copy-link') as HTMLButtonElement).click();
     expect(clip).toHaveBeenCalledWith('https://rookhub.example/g/tok123');
+    await fixture.whenStable();
+    fixture.detectChanges();
     expect(el().querySelector('.game-note')?.textContent).toContain('Link kopiert: https://rookhub.example/g/tok123');
     // Zweites Teilen: schon abgelegt, kein zweiter Import.
     buttonText('Partie teilen')!.click();

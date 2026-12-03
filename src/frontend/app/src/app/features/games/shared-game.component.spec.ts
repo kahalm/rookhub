@@ -18,6 +18,7 @@ import { HandoffService } from '../../core/handoff.service';
 import { By } from '@angular/platform-browser';
 import { GameReviewComponent } from './game-review.component';
 import { SharedGameComponent } from './shared-game.component';
+import { SnackbarService } from '../../core/snackbar.service';
 
 /** Die Auswertung fragt zweimal: schnell ohne Buchzüge (`?book=0`), danach einmal voll (0.664.0) — beide bekommen dieselbe Antwort. */
 function flushEvals(http: HttpTestingController, url: string, body: object): void {
@@ -213,6 +214,7 @@ describe('SharedGameComponent', () => {
     spyOn(navigator.clipboard, 'writeText').and.callFake((t: string) => { written.push(t); return Promise.resolve(); });
     fixture.componentInstance.copyPgn();
     expect(written).toEqual(['[White "a"]\n[Black "b"]\n\n1. e4 c5 0-1']);
+    await new Promise(r => setTimeout(r));   // Bestätigung erst nach dem Schreiben, noch im Test
 
     const clicked: string[] = [];
     spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { clicked.push(this.download); });
@@ -1086,6 +1088,7 @@ describe('SharedGameComponent', () => {
     spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText: (t: string) => { written.push(t); return Promise.resolve(); } } as never);
     page.shareTraining('black');
     expect(written[0]).toMatch(/\/g\/abc\?train=black$/);
+    await new Promise(r => setTimeout(r));   // Bestätigung erst nach dem Schreiben, noch im Test
   });
 
   // Gewuenscht 2026-09-24: „Eigene Fehler nachspielen" auf dem Brett der Seite statt in einem Dialog mit eigenem Brett.
@@ -1285,10 +1288,13 @@ describe('SharedGameComponent — Teilen-Link der Vereinspartie (2026-11-09)', (
     http.expectOne('/api/league/club/games/241/share').flush({ token: null });
     http.expectOne('/api/league/club/games/241').flush({ ...dto, id: 241 });
     const written = clipboard();
+    const offer = spyOn(TestBed.inject(SnackbarService), 'offerCopy');
     c.shareClubTraining('white');
     expect(written.length).toBe(0);
     http.expectOne(r => r.method === 'POST' && r.url === '/api/league/club/games/241/share').flush({ token: 'neu' });
-    expect(written[0]).toMatch(/\/cg\/neu\?train=white$/);
+    // Frisch angelegt: angeboten, nicht ungefragt geschrieben (clipboard.util).
+    expect(written.length).toBe(0);
+    expect(offer.calls.mostRecent().args[0]).toMatch(/\/cg\/neu\?train=white$/);
     expect(c.clubGameLink()).toBe('neu');
     fixture.destroy();
   });

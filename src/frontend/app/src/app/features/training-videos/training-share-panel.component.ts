@@ -11,6 +11,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import {
   TRAINING_SHARE_DAYS, TRAINING_SHARE_DEFAULT_DAYS, TrainingShare, TrainingVideosService,
 } from './training-videos.service';
+import { copyText } from '../../shared/clipboard.util';
 
 /**
  * „Teilen“ auf der Stundenseite (nur der Besitzer des Eintrags): Frist wählen (1 / 7 / 30 Tage, Vorgabe 7), Link anlegen,
@@ -103,7 +104,7 @@ export class TrainingSharePanelComponent implements OnInit {
 
   url(s: TrainingShare): string { return this.svc.shareUrl(s.token); }
 
-  /** Neuen Link anlegen und gleich in die Zwischenablage legen. */
+  /** Neuen Link anlegen; kopiert wird er erst per Klick (Knopf in der Meldung bzw. an der Zeile, clipboard.util). */
   create(): void {
     if (this.busy()) return;
     this.busy.set(true);
@@ -111,7 +112,7 @@ export class TrainingSharePanelComponent implements OnInit {
       next: s => {
         this.busy.set(false);
         this.shares.update(list => [s, ...list]);
-        this.copy(s);
+        this.snackbar.offerCopy(this.url(s), this.translate.instant('trainingVideos.share.copied'));
       },
       error: err => { this.busy.set(false); this.snackbar.warn(apiErrorText(err, this.translate, 'trainingVideos.share.createFailed')); },
     });
@@ -119,10 +120,9 @@ export class TrainingSharePanelComponent implements OnInit {
 
   copy(s: TrainingShare): void {
     const url = this.url(s);
-    void (navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('no clipboard'))).then(
-      () => this.snackbar.copy(this.translate.instant('trainingVideos.share.copied')),
-      () => this.snackbar.warn(url),
-    );
+    void copyText(url).then(ok => ok
+      ? this.snackbar.copy(this.translate.instant('trainingVideos.share.copied'))
+      : this.snackbar.warn(url));
   }
 
   revoke(s: TrainingShare): void {

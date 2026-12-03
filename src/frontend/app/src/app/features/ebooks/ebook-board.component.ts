@@ -45,6 +45,7 @@ import { EbookBoardTree } from './ebook-board-tree';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
 import { EbookTreePanelComponent } from './ebook-tree-panel.component';
 import { EbookGameLine, ebookResultLabel, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
+import { copyText } from '../../shared/clipboard.util';
 
 export { ebookResultLabel, type EbookGameLine } from './ebook-board.util';
 
@@ -1069,10 +1070,9 @@ export class EbookBoardComponent implements OnChanges {
   }
 
   copyFen(): void {
-    navigator.clipboard?.writeText(this.boardFen() || this.diagram.fen).then(
-      () => this.snackbar.quick(this.translate.instant('ebooks.reader.fenCopied')),
-      () => this.snackbar.warn(this.translate.instant('ebooks.reader.copyFailed')),
-    );
+    void copyText(this.boardFen() || this.diagram.fen).then(ok => ok
+      ? this.snackbar.quick(this.translate.instant('ebooks.reader.fenCopied'))
+      : this.snackbar.warn(this.translate.instant('ebooks.reader.copyFailed')));
   }
 
   modeIcon(m: EbookBoardMode): string {

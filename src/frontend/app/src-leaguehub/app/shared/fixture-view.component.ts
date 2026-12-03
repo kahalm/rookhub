@@ -17,6 +17,7 @@ import { openMarkedPositions } from './marked-positions-dialog.component';
 import { GameBadgesComponent } from './game-badges.component';
 import { GameShareComponent } from './game-share.component';
 import { AuthService } from '@rh/core/auth.service';
+import { copyText } from '@rh/shared/clipboard.util';
 
 /**
  * Eine Begegnung: Kopf (Runde, Datum, Ort, Paarung), Brett-Prognosen (drei Kandidaten je Brett,
@@ -640,8 +641,7 @@ export class FixtureViewComponent {
         if ((err as Error)?.name === 'AbortError') return;   // im Teilen-Menü abgebrochen
       }
     }
-    let copied = false;
-    try { await navigator.clipboard.writeText(text); copied = true; } catch { /* ohne Berechtigung */ }
+    const copied = await copyText(text);   // am PC synchron im Klick (davor kein await), reiner Text
     this.shareOut.set({ kind: 'text', text, copied, url: '', token: '', until: '' });
   }
 
@@ -658,8 +658,8 @@ export class FixtureViewComponent {
     }
   }
 
-  async copy(url: string): Promise<void> {
-    try { await navigator.clipboard.writeText(url); this.copied.set(true); } catch { /* Feld ist markierbar */ }
+  copy(url: string): void {
+    void copyText(url).then(ok => { if (ok) this.copied.set(true); });   // sonst: Feld ist markierbar
   }
 
   async revoke(token: string): Promise<void> {

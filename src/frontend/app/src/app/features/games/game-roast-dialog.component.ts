@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { GameRoast, GameRoasts, GamesService, RoastStyle } from './games.service';
+import { copyText } from '../../shared/clipboard.util';
 
 export interface GameRoastData {
   gameId: number;
@@ -61,6 +62,8 @@ export type GameRoastResult = 'analyze' | undefined;
               <p class="shared">
                 <mat-icon>public</mat-icon>
                 <span>{{ 'games.roast.sharedNote' | translate }}</span>
+                <button mat-button type="button" class="copy-link" (click)="copyGameLink(r)" [disabled]="busy()">
+                  <mat-icon>content_copy</mat-icon> {{ 'common.copy' | translate }}</button>
                 <button mat-button type="button" class="unshare" (click)="unshareGame(r)" [disabled]="busy()">
                   {{ 'games.roast.unshare' | translate }}</button>
               </p>
@@ -179,8 +182,7 @@ export class GameRoastDialogComponent implements OnInit {
   }
 
   copy(r: GameRoast): void {
-    void navigator.clipboard?.writeText(this.textWithLink(r)).then(
-      () => this.error.set(null), () => this.error.set('copyFailed'));
+    void copyText(this.textWithLink(r)).then(ok => this.error.set(ok ? null : 'copyFailed'));
   }
 
   share(r: GameRoast): void {
@@ -202,18 +204,25 @@ export class GameRoastDialogComponent implements OnInit {
       next: ({ roastId }) => {
         this.busy.set(false);
         this.setShared(r.style, true);
-        const url = this.games.roastShareUrl(token, roastId);
-        if (this.canShare) {
-          void navigator.share({ url }).catch(() => undefined);
-        } else {
-          void navigator.clipboard?.writeText(url).then(
-            () => this.linkCopied.set(true), () => this.error.set('copyFailed'));
-        }
+        // Am Handy das Teilen-Blatt; am PC erscheint „Kopieren“ neben „Geteilt“ — der Link wird erst auf diesen Klick
+        // geschrieben, nicht ungefragt nach der Server-Antwort (shared/clipboard.util.ts).
+        if (this.canShare) void navigator.share({ url: this.games.roastShareUrl(token, roastId) }).catch(() => undefined);
       },
       error: () => {
         this.busy.set(false);
         this.error.set('shareFailed');
       },
+    });
+  }
+
+  /** Link der geteilten Partie mit diesem Roast kopieren — synchron im Klick. */
+  copyGameLink(r: GameRoast): void {
+    const token = this.data.shareToken;
+    if (!token) return;
+    this.linkCopied.set(false);
+    void copyText(this.games.roastShareUrl(token, r.id)).then(ok => {
+      this.linkCopied.set(ok);
+      this.error.set(ok ? null : 'copyFailed');
     });
   }
 
