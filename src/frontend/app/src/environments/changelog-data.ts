@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.097.7", date: "2026-12-03", changes: [
+    { en: "Test only: the „share endless run“ test now waits for the copy confirmation itself instead of counting internal steps, which differ between browser versions.",
+      de: "Nur Test: Der Test „Endlos-Lauf teilen“ wartet jetzt auf die Kopier-Bestätigung selbst, statt interne Zwischenschritte zu zählen, die je Browserfassung verschieden sind." },
+  ] },
   { version: "1.097.6", date: "2026-12-03", changes: [
     { en: "Copying links is now done the same, plain way everywhere: one click writes the link as plain text and a short „Copied“ confirms it. There is no hidden fallback any more (an invisible text field plus the old copy command), and RookHub no longer writes to the clipboard on its own after a server reply — when a share link first has to be created, it is shown with a „Copy“ button instead. Background: Windows Defender reported „Behavior:Win32/SuspClip.B“ while copying a puzzle link in Firefox; that check looks for pages that slip commands into the clipboard. RookHub only ever wrote the link itself, but now there is nothing left that even resembles the pattern.",
       de: "Links kopieren läuft jetzt überall gleich und schlicht: Ein Klick legt den Link als reinen Text in die Zwischenablage, ein kurzes „Kopiert“ bestätigt es. Es gibt keinen versteckten Ersatzweg mehr (unsichtbares Textfeld plus alter Kopierbefehl), und RookHub schreibt nach einer Server-Antwort nicht mehr von selbst in die Zwischenablage — muss ein Teilen-Link erst angelegt werden, steht er danach mit Knopf „Kopieren“ da. Hintergrund: Windows Defender meldete beim Kopieren eines Puzzle-Links in Firefox „Behavior:Win32/SuspClip.B“; diese Prüfung sucht nach Seiten, die Befehle in die Zwischenablage schmuggeln. RookHub hat immer nur den Link selbst geschrieben, jetzt gibt es aber nichts mehr, das dem Muster auch nur ähnelt." },

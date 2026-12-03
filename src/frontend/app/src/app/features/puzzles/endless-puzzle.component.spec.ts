@@ -2139,7 +2139,8 @@ describe('EndlessPuzzleComponent Lauf teilen', () => {
     // Desktop-Pfad erzwingen (kein Teilen-Blatt), unabhängig vom Testbrowser.
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
     c.shareRun();
-    await Promise.resolve(); await Promise.resolve();
+    expect(writeText).toHaveBeenCalledTimes(1);   // synchron im Klick (clipboard.util)
+    await new Promise(r => setTimeout(r));        // Bestätigung kommt erst nach dem Schreiben — Mikrotask-Zahl egal
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/puzzles/endless?ev=1&elo=1100&themes=endgame&depth=16`);
     expect(c.snackbar.copy).toHaveBeenCalledWith('endless.share.copied');
   });
