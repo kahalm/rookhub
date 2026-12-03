@@ -1066,7 +1066,9 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
   }));
 
   // ---- relativ zur Buchlinie (Wunsch 2026-12-01, Woodpecker Aufgabe 286) ----
-  it('auch gut (nah an der Buchlinie): Knopf spielt den Buchzug + Buchantwort, kein Fehler → zu Ende gelöst', fakeAsync(() => {
+  // Wunsch 2026-12-03: „Zurück zur Lösung“ springt auch bei „auch gut“ nur zur letzten Stellung der Lösung zurück —
+  // der Buchzug wird NICHT für den Löser gespielt, er sucht ihn selbst.
+  it('auch gut (nah an der Buchlinie): Knopf springt vor den eigenen Zug, spielt den Buchzug NICHT; Löser findet ihn → gelöst', fakeAsync(() => {
     const fens: string[] = [];
     const evals = ['+1.1', '+1.3'];
     let i = 0;
@@ -1083,13 +1085,18 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
     expect(s.backOfferEvals).toEqual({ now: '+1.1', book: '+1.3' });
     expect(s.hookCalls).toBe(0);
     s.returnToLine();
+    expect(s.fen).toBe(START);                       // Stellung vor d4, der Buchzug e4 ist NICHT gespielt
+    expect(s.state).toBe('AWAITING_USER_MOVE');      // der Löser ist am Zug
     expect(s.onSolutionPath).toBeTrue();
     expect(s.wrongCount).toBe(0);
-    expect(s.logLength).toBe(1);   // der eigene Zug, als richtig gezählt
-    tick(400);                     // Buchantwort e7e5
+    expect(s.logLength).toBe(0);                     // der eigene Zug ist aus dem Log, nichts als richtig gezählt
+    expect(s.canReturnToLine).toBeFalse();
+    tick(1000);
+    expect(s.fen).toBe(START);                       // auch später spielt niemand für ihn weiter
+    s.onMoveMade({ orig: 'e2' as Key, dest: 'e4' as Key });
+    tick(400);                                       // Buchantwort e7e5
     afterE4.move('e5');
     expect(s.fen).toBe(afterE4.fen());
-    expect(s.state).toBe('AWAITING_USER_MOVE');
     s.onMoveMade({ orig: 'g1' as Key, dest: 'f3' as Key });
     tick(400);
     expect(s.state).toBe('SOLVED');

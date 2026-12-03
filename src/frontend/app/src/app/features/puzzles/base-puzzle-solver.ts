@@ -74,12 +74,9 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   protected backOffer: BackToLineOffer = null;
   /** Bewertung (Weiß-Sicht) nach dem eigenen Zug, zu der {@link backOffer} gilt — für „−1,1 statt −1,3“. */
   private backOfferEval = '';
-  /** Abzweigung: Stellung vor dem abweichenden Zug, der vorgesehene Buchzug und der gespielte Zug (für die Buch-Bewertung
-   *  und das Weiterspielen auf der Buchlinie). */
+  /** Abzweigung: Stellung vor dem abweichenden Zug und der vorgesehene Buchzug (für die Buch-Bewertung). */
   private deviationFen = '';
   private deviationExpectedUci = '';
-  private deviationUserUci = '';
-  private deviationThinkMs = 0;
   /** Bewertung der Buchlinie (Stellung nach dem vorgesehenen Zug), einmal je Abzweigung — Spieler-Sicht, null = keine. */
   private bookLineRef: Promise<number | null> | null = null;
   /** Dieselbe Bewertung in Weiß-Sicht als Engine-String (Anzeige). */
@@ -198,17 +195,15 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
 
   /**
    * „Zurück zur Lösung“, ohne Verlust (die aufgeschobene Meldung entfällt, `wrongMoveCount` wie vorher, keine
-   * Tipp-Wertung: `maxHintLevel` bleibt, die Uhr läuft weiter, die Off-Path-Episode ist vergessen):
-   * - `'close'` („auch gut“, nah an der Buchlinie): das Brett geht auf die Buchlinie — der vorgesehene Zug wird an
-   *   Stelle des eigenen gespielt (im Zug-Log als richtig, mit dem eigenen Zug), dann die Antwort aus dem Buch; der
-   *   Löser spielt die Lösung von dort zu Ende.
-   * - `'winning'` (schlechter als das Buch, aber noch auf Gewinn): Stellung VOR dem abweichenden Zug, die Tipp-Stufe
-   *   des Zugs unverändert (sie galt abseits weiter, {@link onHintLine}) — der Löser sucht den Buchzug selbst.
-   * Findet der Löser danach den Buchweg, ist die Aufgabe normal gelöst.
+   * Tipp-Wertung: `maxHintLevel` bleibt, die Uhr läuft weiter, die Off-Path-Episode ist vergessen): das Brett springt
+   * auf die letzte Stellung der Lösung, VOR dem abweichenden Zug, der Löser ist am Zug und sucht den Buchzug selbst —
+   * für `'close'` („auch gut“) wie für `'winning'` (noch auf Gewinn). Der vorgesehene Zug wird weder gespielt noch
+   * verraten (Wunsch 2026-12-03: vorher spielte „auch gut“ den Buchzug gleich mit). Die Tipp-Stufe des Zugs bleibt
+   * unverändert (sie galt abseits weiter, {@link onHintLine}). Findet der Löser danach den Buchweg, ist die Aufgabe
+   * normal gelöst.
    */
   returnToLine(): void {
     if (!this.canReturnToLine) return;
-    const onBookLine = this.backOffer === 'close';
     const target = this.offPathStartPlies as number;
     const hintLevel = this.hintLevel;   // Tipp-Leiter des erwarteten Zugs galt abseits weiter → Stufe behalten
     this.solverEpoch++;   // eine evtl. noch laufende Stockfish-Antwort verwerfen
@@ -226,14 +221,6 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     this.lastOpponentReplied = false;
     this.resetOffPathTracking();
     this.aborted = false;
-    if (onBookLine) {
-      const expected = this.solutionMoves[this.moveIndex];
-      this.moveLog.push({ i: this.moveIndex, uci: this.deviationUserUci, exp: expected, ms: this.deviationThinkMs, ok: true });
-      this.playMove(expected);
-      this.moveIndex++;
-      this.advanceAfterCorrectMove();   // Antwort aus dem Buch (oder gelöst, wenn das der letzte Zug war)
-      return;
-    }
     this.hintLevel = hintLevel;
     const before = this.chess.history({ verbose: true }).at(-1);
     this.lastMove = before ? [before.from as Key, before.to as Key] : undefined;
@@ -406,8 +393,6 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
         if (!this.playFreeMove(event.orig, event.dest, event.promotion)) return;
         this.deviationFen = fenBefore;
         this.deviationExpectedUci = expectedUci;
-        this.deviationUserUci = userUci;
-        this.deviationThinkMs = thinkMs;
         this.bookLineRef = null;   // neue Abzweigung → Buchlinie neu bewerten
         this.offPathStartPlies = pliesBefore;   // Abzweigung merken (Mausrutscher: noch off-path?)
         this.onSolutionPath = false;

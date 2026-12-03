@@ -2547,9 +2547,9 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     discardPeriodicTasks();
   }));
 
-  // Wunsch 2026-12-01 (Woodpecker Aufgabe 286: 5...Tb2+ statt 5...Tb4, −1,1 statt −1,3): auch gut → zurück auf die
-  // Buchlinie NACH dem vorgesehenen Zug, kein Fehlversuch, zu Ende gelöst = gelöst.
-  it('auch gut (nah an der Buchlinie): Text mit beiden Bewertungen, Knopf setzt die Buchlinie fort → gelöst', fakeAsync(() => {
+  // Wunsch 2026-12-01 (Woodpecker Aufgabe 286: 5...Tb2+ statt 5...Tb4, −1,1 statt −1,3): auch gut → kein Fehlversuch.
+  // Wunsch 2026-12-03: der Knopf springt zur Stellung vor dem eigenen Zug — den Buchzug spielt der Löser selbst.
+  it('auch gut (nah an der Buchlinie): Text mit beiden Bewertungen, Knopf springt zurück ohne den Buchzug → selbst gelöst', fakeAsync(() => {
     const c = woodpeckerSolver(['+1.3', '+1.1', '+1.3'], ['-', 'd7d5', 'x']);
     c.onMoveMade({ orig: 'd2', dest: 'd4' });
     tick(400);
@@ -2559,11 +2559,15 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     expect(c.returnToLineNote).toBe('puzzles.offPath.alsoGood {"now":"+1.1","book":"+1.3"}');
     expect(c.woodpecker.recordAttempt).not.toHaveBeenCalled();
     c.returnToLine();
+    expect(c.chess.fen()).toBe(new Chess(FEN).fen());   // Stellung vor d4, e4 NICHT gespielt
+    expect(c.state).toBe('AWAITING_USER_MOVE');
+    expect(c.wrongMoveCount).toBe(0);
+    tick(400);
+    expect(c.chess.fen()).toBe(new Chess(FEN).fen());
+    c.onMoveMade({ orig: 'e2', dest: 'e4' });
     tick(400);   // Buchantwort e7e5
     const after = new Chess(FEN); after.move('e4'); after.move('e5');
     expect(c.chess.fen()).toBe(after.fen());
-    expect(c.state).toBe('AWAITING_USER_MOVE');
-    expect(c.wrongMoveCount).toBe(0);
     c.onMoveMade({ orig: 'g1', dest: 'f3' });
     tick(400);
     expect(c.state).toBe('SOLVED');
@@ -2626,16 +2630,17 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     discardPeriodicTasks();
   }));
 
-  it('Regression: „auch gut“ → Zähler bleibt; nach „Zurück zur Lösung“ gilt die Leiter des nächsten Buchzugs ab 1/3', fakeAsync(() => {
+  it('Regression: „auch gut“ → Zähler bleibt; nach „Zurück zur Lösung“ dieselbe Leiter des Buchzugs (1/3)', fakeAsync(() => {
     const c = woodpeckerSolver(['+1.3', '+1.1', '+1.3'], ['-', 'd7d5', 'x']);
+    const before = c.availableHints;
     c.onMoveMade({ orig: 'd2', dest: 'd4' });
     tick(400);
     expect(c.returnToLineKind).toBe('close');
     expect([c.hintLevel + 1, c.totalHints]).toEqual([1, 3]);
     c.returnToLine();
-    tick(400);   // Buchantwort e7e5 → nächster erwarteter Zug g1f3
     expect(c.state).toBe('AWAITING_USER_MOVE');
     expect([c.hintLevel + 1, c.totalHints]).toEqual([1, 3]);
+    expect(c.availableHints).toEqual(before);   // Tipps weiter zum ausgelassenen Buchzug
     c.ngOnDestroy();
     discardPeriodicTasks();
   }));

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.097.2", date: "2026-12-03", changes: [
+    { en: "Puzzles, courses and Woodpecker: if you leave the solution with a move that is “also good”, the “Back to the line” button now only takes your move back and returns to the last position of the solution – you are to move and find the intended move yourself. Before, it played the intended move for you. As before, the deviation does not count as a mistake.",
+      de: "Aufgaben, Kurse und Woodpecker: Verlässt du die Lösung mit einem Zug, der „auch gut“ ist, nimmt der Knopf „Zurück zur Lösung“ jetzt nur deinen Zug zurück und springt zur letzten Stellung der Lösung – du bist am Zug und findest den vorgesehenen Zug selbst. Bisher spielte er ihn gleich für dich. Wie bisher zählt die Abweichung nicht als Fehler." },
+  ] },
   { version: "1.097.1", date: "2026-12-03", changes: [
     { en: "Build check: the automatic test of the pre-rendered public pages now checks the English start page at /, the German one at /de and the feature pages, instead of the old file names.",
       de: "Build-Prüfung: Der automatische Test der vorgerenderten öffentlichen Seiten prüft jetzt die englische Startseite unter /, die deutsche unter /de und die Detailseiten statt der alten Dateinamen." },

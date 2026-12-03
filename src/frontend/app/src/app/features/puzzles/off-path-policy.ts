@@ -78,8 +78,9 @@ export function isCloseToBookLine(afterPawns: number | null, bookPawns: number |
   return true;
 }
 
-/** Was „Zurück zur Lösung“ nach einer Abweichung anbietet: `'close'` = auch gut (Buchlinie nach dem vorgesehenen Zug
- *  weiter), `'winning'` = schlechter als das Buch, aber noch auf Gewinn (Zug nochmal versuchen), `null` = nichts. */
+/** Was „Zurück zur Lösung“ nach einer Abweichung anbietet: `'close'` = auch gut (nah an der Buchlinie),
+ *  `'winning'` = schlechter als das Buch, aber noch auf Gewinn, `null` = nichts. Beide Angebote führen zur Stellung vor
+ *  dem abweichenden Zug zurück; den Buchzug sucht der Löser selbst. */
 export type BackToLineOffer = 'close' | 'winning' | null;
 
 /** Entscheidung für {@link BackToLineOffer}; `bookPawns` null (Buch-Bewertung fehlt) → nur die Gewinn-Regel. */
