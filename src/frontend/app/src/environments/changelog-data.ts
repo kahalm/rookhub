@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.097.1", date: "2026-12-03", changes: [
+    { en: "Build check: the automatic test of the pre-rendered public pages now checks the English start page at /, the German one at /de and the feature pages, instead of the old file names.",
+      de: "Build-Prüfung: Der automatische Test der vorgerenderten öffentlichen Seiten prüft jetzt die englische Startseite unter /, die deutsche unter /de und die Detailseiten statt der alten Dateinamen." },
+  ] },
   { version: "1.097.0", date: "2026-12-03", changes: [
     { en: "Public start page: English is now the main language at rookhub.oberschmid.homes/, German moved to /de. The old address /en permanently redirects to the start page. If your browser prefers the other language, a small bar at the top offers the other version – there is no automatic redirect, and once you choose or close it, it does not come back.",
       de: "Öffentliche Startseite: Englisch ist jetzt die Hauptsprache unter rookhub.oberschmid.homes/, Deutsch steht unter /de. Die alte Adresse /en leitet dauerhaft auf die Startseite. Bevorzugt dein Browser die andere Sprache, bietet eine schmale Leiste oben die andere Fassung an – ohne automatische Umleitung; einmal gewählt oder geschlossen, kommt sie nicht wieder." },

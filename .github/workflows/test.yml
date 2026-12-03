@@ -367,15 +367,18 @@ jobs:
       # jedes Image abfangen, bevor es gepusht wird.
       - run: npx ng build app --configuration=production
         working-directory: src/frontend/app
-      # Öffentliche Startseite vorrendern wie im Dockerfile (1.095.0) — und pruefen, dass der Text OHNE JavaScript im HTML
+      # Öffentliche Startseite + Detailseiten vorrendern wie im Dockerfile (1.095.0/1.097.0) — und pruefen, dass der Text OHNE JavaScript im HTML
       # steht und robots.txt/sitemap.xml entstehen. Bricht ab, wenn ein Anker der gebauten index.html fehlt.
       - name: Startseite vorrendern (node --test + Ausgabe pruefen)
         working-directory: src/frontend/app
         run: |
           node --test scripts/prerender-landing.test.mjs
           node scripts/prerender-landing.mjs
-          grep -q 'RookHub – dein Schachtraining an einem Ort' dist/app/browser/landing.html
-          grep -q 'your chess training in one place' dist/app/browser/landing-en.html
+          grep -q 'your chess training in one place' dist/app/browser/landing.html
+          grep -q 'RookHub – dein Schachtraining an einem Ort' dist/app/browser/landing-de.html
+          grep -q 'application/ld+json' dist/app/browser/feature-woodpecker.html
+          grep -q 'application/ld+json' dist/app/browser/feature-de-live-boards.html
+          grep -q '<loc>https://rookhub.oberschmid.homes/de/features/woodpecker</loc>' dist/app/browser/sitemap.xml
           grep -q '^Disallow: /$' dist/app/browser/robots.txt
           grep -q '<loc>https://rookhub.oberschmid.homes/</loc>' dist/app/browser/sitemap.xml
       # Das Changelog liegt als Asset im Bundle und im Service Worker in einer lazy-Gruppe — nie wieder in `app` (prefetch).

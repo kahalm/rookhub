@@ -21,7 +21,8 @@ COPY app/ .
 # einem Syntax-/Formfehler im Changelog ab. Die anderen Projekte kopieren die Datei nicht — der Schritt ist dort billig.
 RUN node scripts/changelog-json.mjs
 RUN npx ng build ${APP_PROJECT} --configuration=production
-# Öffentliche Startseite vorrendern (1.095.0): landing.html/landing-en.html (für `/` und `/en`), robots.txt,
+# Öffentliche Startseite vorrendern (1.095.0/1.097.0): landing.html/landing-de.html (für `/` und `/de`), die Detailseiten
+# feature-*.html/feature-de-*.html, robots.txt,
 # robots-dev.txt, sitemap.xml — nur RookHub; die Schwesterseiten behalten ihr bisheriges Verhalten.
 RUN if [ "$APP_PROJECT" = "app" ]; then node scripts/prerender-landing.mjs; fi
 
