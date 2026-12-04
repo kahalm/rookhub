@@ -12,7 +12,8 @@ namespace RookHub.Api.Services.Courses;
 /// r = Zeit_N / Zeit_k (0,5 = halbe Zeit, das Buchziel), Faktor = Zeit_k / Zeit_N.</para>
 /// <para><b>Hochrechnung</b> (nur gegen N−1, ab <see cref="MinForecastSample"/> gemeinsamen Aufgaben): Rest = r × Zeit von
 /// N−1 auf den noch offenen Aufgaben des Satzes (offene ohne Versuch in N−1: Ø jetzt); gesamt = bisher + Rest
-/// (≈ r × Gesamtzeit von N−1).</para>
+/// (≈ r × Gesamtzeit von N−1). Bewusst NUR gegen den Vorzyklus: er ist das jüngste Tempo; die Zeitstufen-Tabelle über
+/// alle Zyklen (<see cref="SameBuckets"/>) ändert daran nichts.</para>
 /// </summary>
 public static class WoodpeckerStatsCalculator
 {
@@ -113,6 +114,7 @@ public static class WoodpeckerStatsCalculator
         }
         dto.Hints = Hints(now.Values);
         dto.TimeBuckets = Buckets(now.Values.Select(a => a.TimeSeconds));
+        if (n > 1) dto.SameBucketsByCycle = SameBuckets(ordered.Select(c => c.Number), now, byCycle);
 
         var offset = ViewerOffset(utcOffsetMinutes);
         dto.Days = now.Values
@@ -205,6 +207,31 @@ public static class WoodpeckerStatsCalculator
             Add(c.BucketsThen, b.TimeSeconds);
         }
         return any ? c : null;
+    }
+
+    /// <summary>
+    /// Zeitstufen auf DENSELBEN Aufgaben über alle Zyklen (Wunsch 04.12.2026: „der Reihe nach alle Zyklen“). Grundmenge =
+    /// die im laufenden Zyklus schon bearbeiteten Aufgaben; je Zyklus die Stufen IHRER damaligen Zeiten. Hat eine davon in
+    /// einem Zyklus keinen Versuch (z. B. Zyklus vorzeitig abgeschlossen), zählt sie dort als <c>Missing</c> — jede Spalte
+    /// summiert so auf dieselbe Grundmenge, nichts fällt still heraus. Ohne Versuch im laufenden Zyklus: leer.
+    /// </summary>
+    public static List<WoodpeckerCycleBucketsDto> SameBuckets(IEnumerable<int> cycleNumbers, IReadOnlyDictionary<int, Attempt> now,
+        IReadOnlyDictionary<int, Dictionary<int, Attempt>> byCycle)
+    {
+        var result = new List<WoodpeckerCycleBucketsDto>();
+        if (now.Count == 0) return result;
+        foreach (var k in cycleNumbers.Distinct().OrderBy(x => x))
+        {
+            var then = byCycle.GetValueOrDefault(k);
+            var row = new WoodpeckerCycleBucketsDto { Cycle = k };
+            foreach (var id in now.Keys)
+            {
+                if (then != null && then.TryGetValue(id, out var a)) Add(row, a.TimeSeconds);
+                else row.Missing++;
+            }
+            result.Add(row);
+        }
+        return result;
     }
 
     /// <summary>Zeitstufen einer Menge von Lösezeiten (schnell &lt; <see cref="FastSeconds"/>, lang &gt; <see cref="SlowSeconds"/>).</summary>

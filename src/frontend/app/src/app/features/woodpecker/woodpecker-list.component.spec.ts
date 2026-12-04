@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -8,6 +8,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { CourseListItem, CourseService } from '../courses/course.service';
 import { WoodpeckerListComponent } from './woodpecker-list.component';
+import { WoodpeckerStatsDialogComponent } from './woodpecker-stats-dialog.component';
 import { WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService, daysLeft, startOfLocalDayIso, todayYmd } from './woodpecker.service';
 
 const cycle = (over: Partial<WoodpeckerCycle> = {}): WoodpeckerCycle => ({
@@ -323,6 +324,73 @@ describe('WoodpeckerListComponent (UI-Sweep c1)', () => {
     expect(dialogOpen.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ width: '560px', maxWidth: '94vw', autoFocus: 'dialog' }));
     c.changeStart(plan());
     expect(dialogOpen.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ width: '440px', maxWidth: '94vw', autoFocus: 'dialog' }));
+  });
+});
+
+// Wunsch 04.12.2026: „Die Statistik sollt ich auch aus der Übersicht aufrufen können“ — Knopf je Karte + `?stats=<id>`.
+describe('WoodpeckerListComponent: Statistik aus der Übersicht', () => {
+  function setup(plans: WoodpeckerPlan[], statsParam: string | null = null) {
+    const service = jasmine.createSpyObj<WoodpeckerService>('WoodpeckerService', ['list']);
+    service.list.and.returnValue(of(plans));
+    const open = jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(undefined) });
+    const params: Record<string, string> = statsParam == null ? {} : { stats: statsParam };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [WoodpeckerListComponent],
+      providers: [
+        provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: WoodpeckerService, useValue: service },
+        { provide: MatDialog, useValue: { open } },
+        { provide: ActivatedRoute, useValue: { snapshot: { get queryParamMap() { return convertToParamMap(params); } } } },
+        { provide: SnackbarService, useValue: { warn: () => {}, success: () => {}, info: () => {} } },
+        { provide: ConfirmService, useValue: { ask: () => of(true) } },
+        { provide: CourseService, useValue: { getCourses: () => of([]) } },
+      ],
+    });
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.callFake((_c, extras) => {
+      const id = extras?.queryParams?.['stats'];
+      if (id == null) delete params['stats']; else params['stats'] = String(id);
+      return Promise.resolve(true);
+    });
+    const fixture = TestBed.createComponent(WoodpeckerListComponent);
+    fixture.detectChanges();
+    return { fixture, open, navigate, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('Karte mit Versuchen: Knopf „Statistik“ öffnet das Fenster ohne Pause-Hinweis und schreibt ?stats=<id>', () => {
+    const p = plan({ id: 12 });
+    const { el, open, navigate } = setup([p]);
+    const btn = el.querySelector<HTMLButtonElement>('.plan .actions button.stats-btn');
+    expect(btn?.textContent).toContain('woodpecker.statistics');
+    btn!.click();
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open.calls.mostRecent().args[0]).toBe(WoodpeckerStatsDialogComponent);
+    expect(open.calls.mostRecent().args[1].data).toEqual({ plan: p, solving: false });
+    expect(navigate.calls.first().args[1]).toEqual(jasmine.objectContaining({ queryParams: { stats: 12 }, replaceUrl: true }));
+    // Fenster zu (afterClosed sofort) → Parameter wieder weg
+    expect(navigate.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ queryParams: { stats: null } }));
+  });
+
+  it('ohne Versuch kein Statistik-Knopf', () => {
+    const { el } = setup([plan({ cycles: [cycle()] })]);
+    expect(el.querySelector('button.stats-btn')).toBeNull();
+  });
+
+  it('archiviertes Training mit Versuchen: Statistik-Knopf unter der Zyklen-Tabelle', () => {
+    const { el, open } = setup([plan({ id: 3, archivedAt: '2026-11-20T10:00:00Z', status: 'archived' })]);
+    const btn = el.querySelector<HTMLButtonElement>('.archived-plan button.stats-btn');
+    expect(btn).not.toBeNull();
+    btn!.click();
+    expect(open.calls.mostRecent().args[1].data.plan.id).toBe(3);
+  });
+
+  it('direkter Link /woodpecker?stats=<id> öffnet das Fenster nach dem Laden; fremde Id → Parameter weg, kein Fenster', () => {
+    const a = setup([plan({ id: 12 })], '12');
+    expect(a.open).toHaveBeenCalledTimes(1);
+    expect(a.open.calls.mostRecent().args[1].data.plan.id).toBe(12);
+    const b = setup([plan({ id: 12 })], '99');
+    expect(b.open).not.toHaveBeenCalled();
+    expect(b.navigate.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ queryParams: { stats: null } }));
   });
 });
 

@@ -8,7 +8,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { PctPipe } from '../../shared/format/pct';
 import { formatSecondsClock } from '../../shared/clock-format.util';
-import { WoodpeckerPlan, WoodpeckerService, WoodpeckerStats, WoodpeckerStatsCycle } from './woodpecker.service';
+import { WoodpeckerCycleBuckets, WoodpeckerPlan, WoodpeckerService, WoodpeckerStats, WoodpeckerStatsCycle } from './woodpecker.service';
 import { planWithStats, woodpeckerCycleStats, woodpeckerOverview } from './woodpecker-stats.util';
 import { WoodpeckerDailyGoalComponent } from './woodpecker-daily-goal.component';
 import { WoodpeckerScheduleComponent } from './woodpecker-schedule.component';
@@ -135,6 +135,19 @@ export class WoodpeckerStatsPanelComponent {
     if (!s) return [];
     return s.cycles.filter(c => c.number < s.currentCycle - 1 && (c.sameAsNow?.count ?? 0) > 0).map(c => c.sameAsNow!);
   });
+
+  /** Zeitstufen auf denselben Aufgaben, eine Spalte je Zyklus der Reihe nach (Wunsch 04.12.2026; vorher nur „jetzt“
+   *  gegen den Vorzyklus). Grundmenge = die im laufenden Zyklus bearbeiteten Aufgaben; ältere API ohne das Feld → leer. */
+  readonly bucketColumns = computed<WoodpeckerCycleBuckets[]>(() => this.stats()?.sameBucketsByCycle ?? []);
+
+  /** Grundmenge der Zeitstufen-Tabelle (jede Spalte summiert darauf). */
+  readonly bucketBasis = computed(() => {
+    const c = this.bucketColumns()[0];
+    return c ? c.fast + c.medium + c.slow + c.missing : 0;
+  });
+
+  /** Zeile „ohne Versuch“ nur, wenn eine Aufgabe der Grundmenge in einem Zyklus fehlt. */
+  readonly bucketsMissing = computed(() => this.bucketColumns().some(c => c.missing > 0));
 
   /** Tage der Laufzeit: jüngste zuerst, als Datum für die DatePipe (lokale Mitternacht aus `yyyy-MM-dd`). */
   readonly days = computed(() => {

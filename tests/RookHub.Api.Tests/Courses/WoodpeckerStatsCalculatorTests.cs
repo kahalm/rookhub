@@ -175,6 +175,7 @@ public class WoodpeckerStatsCalculatorTests
         Assert.Equal(1, dto.TimeBuckets.Slow);
         Assert.Equal(200, dto.Slowest[0].SecondsNow);
         Assert.Equal(0, dto.AlwaysMissedCount);   // nur ein Zyklus — „immer verfehlt“ braucht zwei
+        Assert.Empty(dto.SameBucketsByCycle);     // Zyklus 1: keine Spalten je Zyklus (die Stufen stehen in TimeBuckets)
     }
 
     [Fact]
@@ -304,5 +305,41 @@ public class WoodpeckerStatsCalculatorTests
         Assert.Equal(0.5, dto.Cycles[1].SameAsNow!.TimeRatio!.Value, 6);
         Assert.Equal(5.0, dto.Cycles[1].DaysUsed, 6);
         Assert.Equal(2, dto.Changes!.Cycle);
+    }
+    /// <summary>Wunsch 04.12.2026: Zeitstufen „der Reihe nach“ über ALLE Zyklen. Grundmenge = im laufenden Zyklus 3
+    /// bearbeitete Aufgaben 1–4; Zyklus 2 wurde ohne Aufgabe 4 abgeschlossen → dort „ohne Versuch“, jede Spalte summiert 4.</summary>
+    [Fact]
+    public void SameBucketsByCycle_AllCyclesAscending_SameBasis_MissingCounted()
+    {
+        var start3 = Start2.AddDays(15);
+        List<C> cycles = [new C(3, start3, null), new C(1, Start1, End1), new C(2, Start2, Start2.AddDays(14))];
+        var attempts = new List<A>
+        {
+            At(1, 1, true, 200), At(1, 2, true, 90), At(1, 3, false, 150), At(1, 4, true, 20), At(1, 5, true, 500),
+            At(2, 1, true, 100), At(2, 2, true, 45), At(2, 3, true, 25), At(2, 5, true, 300),
+            new(3, 1, 7, true, 29, 0, start3.AddHours(1)), new(3, 2, 7, true, 30, 0, start3.AddHours(1)),
+            new(3, 3, 7, true, 120, 0, start3.AddHours(1)), new(3, 4, 7, true, 121, 0, start3.AddHours(1)),
+        };
+        var dto = WoodpeckerStatsCalculator.Compute(1, cycles, attempts, [1, 2, 3, 4, 5], start3.AddDays(1));
+
+        Assert.Equal([1, 2, 3], dto.SameBucketsByCycle.Select(b => b.Cycle));
+        var (c1, c2, c3) = (dto.SameBucketsByCycle[0], dto.SameBucketsByCycle[1], dto.SameBucketsByCycle[2]);
+        // Zyklus 1 auf 1–4 (Aufgabe 5 gehört nicht zur Grundmenge): 20 schnell · 90 mittel · 200, 150 lang.
+        Assert.Equal((1, 1, 2, 0), (c1.Fast, c1.Medium, c1.Slow, c1.Missing));
+        // Zyklus 2: 25 schnell · 45, 100 mittel · Aufgabe 4 ohne Versuch.
+        Assert.Equal((1, 2, 0, 1), (c2.Fast, c2.Medium, c2.Slow, c2.Missing));
+        // Zyklus 3 (laufend): 29 schnell · 30 und 120 mittel (Grenzen: < 30 schnell, > 120 lang) · 121 lang.
+        Assert.Equal((1, 2, 1, 0), (c3.Fast, c3.Medium, c3.Slow, c3.Missing));
+        // Die Hochrechnung bleibt beim Vorzyklus (auf den drei gemeinsamen Aufgaben — unter der Mindestzahl → keine).
+        Assert.Null(dto.Forecast);
+        Assert.Equal(2, dto.Changes!.Cycle);
+    }
+
+    [Fact]
+    public void SameBucketsByCycle_NewCycleWithoutAttempts_Empty()
+    {
+        var attempts = new List<A> { At(1, 1, true, 20) };
+        var dto = WoodpeckerStatsCalculator.Compute(1, TwoCycles(), attempts, [1], Now);
+        Assert.Empty(dto.SameBucketsByCycle);
     }
 }

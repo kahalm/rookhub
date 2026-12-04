@@ -170,14 +170,38 @@
               <span>{{ 'woodpecker.panel.muchSlower' | translate: { n: ch.muchSlower } }}</span>
             </p>
           }
+        </section>
+      }
+
+      <!-- 2a Zeitstufen auf denselben Aufgaben, alle Zyklen der Reihe nach (Wunsch 04.12.2026: „da sollen der Reihe nach
+           alle Zyklen aufgeführt werden“; vorher nur jetzt gegen den Vorzyklus). Grundmenge = die in diesem Zyklus schon
+           bearbeiteten Aufgaben, je Spalte ihre damaligen Zeiten; fehlt eine in einem Zyklus, steht sie dort unter „ohne
+           Versuch“ — jede Spalte summiert auf dieselbe Zahl. Erste Spalte klebt beim waagerechten Scrollen (Handy, 7 Zyklen). -->
+      @if (bucketColumns().length > 1) {
+        <section class="wps-sec wps-buckets-sec">
+          <h3>{{ 'woodpecker.panel.bucketsTitle' | translate }}</h3>
+          <p class="wps-line wps-note wps-buckets-basis">{{ (bucketBasis() === 1 ? 'woodpecker.panel.bucketsBasisOne' : 'woodpecker.panel.bucketsBasis') | translate: { n: bucketBasis() } }}</p>
           <div class="wps-scroll">
             <table class="wps-table wps-buckets">
-              <caption>{{ 'woodpecker.panel.bucketsTitle' | translate }}</caption>
-              <thead><tr><th scope="col"></th><th scope="col" class="num">{{ 'woodpecker.panel.colNow' | translate }}</th><th scope="col" class="num">{{ 'woodpecker.panel.colCycle' | translate: { k: ch.cycle } }}</th></tr></thead>
+              <thead>
+                <tr>
+                  <th scope="col" class="wps-sticky"></th>
+                  @for (b of bucketColumns(); track b.cycle; let last = $last) {
+                    <th scope="col" class="num" [class.wps-now-col]="last">{{ 'woodpecker.panel.colCycle' | translate: { k: b.cycle } }}@if (last) {<span class="wps-now-tag">{{ 'woodpecker.panel.colNow' | translate }}</span>}</th>
+                  }
+                </tr>
+              </thead>
               <tbody>
-                <tr><th scope="row">{{ 'woodpecker.panel.bucketFast' | translate }}</th><td class="num">{{ ch.bucketsNow.fast }}</td><td class="num">{{ ch.bucketsThen.fast }}</td></tr>
-                <tr><th scope="row">{{ 'woodpecker.panel.bucketMedium' | translate }}</th><td class="num">{{ ch.bucketsNow.medium }}</td><td class="num">{{ ch.bucketsThen.medium }}</td></tr>
-                <tr><th scope="row">{{ 'woodpecker.panel.bucketSlow' | translate }}</th><td class="num">{{ ch.bucketsNow.slow }}</td><td class="num">{{ ch.bucketsThen.slow }}</td></tr>
+                <tr class="wps-b-fast"><th scope="row" class="wps-sticky">{{ 'woodpecker.panel.bucketFast' | translate }}</th>
+                  @for (b of bucketColumns(); track b.cycle; let last = $last) { <td class="num" [class.wps-now-col]="last">{{ b.fast }}</td> }</tr>
+                <tr class="wps-b-medium"><th scope="row" class="wps-sticky">{{ 'woodpecker.panel.bucketMedium' | translate }}</th>
+                  @for (b of bucketColumns(); track b.cycle; let last = $last) { <td class="num" [class.wps-now-col]="last">{{ b.medium }}</td> }</tr>
+                <tr class="wps-b-slow"><th scope="row" class="wps-sticky">{{ 'woodpecker.panel.bucketSlow' | translate }}</th>
+                  @for (b of bucketColumns(); track b.cycle; let last = $last) { <td class="num" [class.wps-now-col]="last">{{ b.slow }}</td> }</tr>
+                @if (bucketsMissing()) {
+                  <tr class="wps-b-missing"><th scope="row" class="wps-sticky">{{ 'woodpecker.panel.bucketMissing' | translate }}</th>
+                    @for (b of bucketColumns(); track b.cycle; let last = $last) { <td class="num" [class.wps-now-col]="last">{{ b.missing ? b.missing : '–' }}</td> }</tr>
+                }
               </tbody>
             </table>
           </div>

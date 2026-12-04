@@ -62,6 +62,7 @@ describe('WoodpeckerStatsPanelComponent (0.957.0, Übersicht 2026-11-18)', () =>
     hints: { tracked: 2, untracked: 71, solvedNoHint: 1, solvedHint1: 1, solvedHint2: 0, solvedHint3: 0, missedNoHint: 0, missedWithHint: 0 },
     hintChanges: null,
     timeBuckets: { fast: 30, medium: 35, slow: 8 },
+    sameBucketsByCycle: [{ cycle: 1, fast: 10, medium: 40, slow: 23, missing: 0 }, { cycle: 2, fast: 30, medium: 35, slow: 8, missing: 0 }],
     slowest: [{ bookPuzzleId: 34885, bookId: 7, label: 'Exercise 26', secondsNow: 355, secondsPrev: 130, solvedNow: false, cycles: 2 }],
     alwaysMissedCount: 2,
     alwaysMissed: [{ bookPuzzleId: 35000, bookId: 7, label: '', secondsNow: 90, secondsPrev: 100, solvedNow: false, cycles: 2 }],
@@ -295,6 +296,45 @@ describe('WoodpeckerStatsPanelComponent (0.957.0, Übersicht 2026-11-18)', () =>
     expect(links).toEqual(['/puzzles/book/35000', '/puzzles/book/34885']);
     expect(el.querySelector('.wps-missed .wps-label')?.textContent).toContain('woodpecker.panel.puzzleFallback');
     expect(el.textContent).not.toContain('/8/8/');   // nie eine FEN
+  });
+
+  // Wunsch 04.12.2026 (Nutzerbeispiel: jetzt 253/73/5 gegen Zyklus 3 160/140/31): alle Zyklen der Reihe nach.
+  it('Zeitstufen auf denselben Aufgaben: eine Spalte je Zyklus aufsteigend, der laufende zuletzt mit „jetzt“; „ohne Versuch“ nur bei Lücken', () => {
+    make(plan(331, { currentCycle: 4 }), { woodpecker: { panel: { colCycle: 'C{{k}}', colNow: 'now', bucketFast: 'fast', bucketMedium: 'mid',
+      bucketSlow: 'slow', bucketMissing: 'none', bucketsBasis: 'basis {{n}}' } } });
+    expectStats().flush(stats2({ currentCycle: 4, cycles: [row({}), row({ number: 4, targetDays: 4, finishedAt: null, attempted: 331 })],
+      sameBucketsByCycle: [
+      { cycle: 1, fast: 60, medium: 180, slow: 91, missing: 0 },
+      { cycle: 2, fast: 110, medium: 160, slow: 59, missing: 2 },
+      { cycle: 3, fast: 160, medium: 140, slow: 31, missing: 0 },
+      { cycle: 4, fast: 253, medium: 73, slow: 5, missing: 0 },
+    ] }));
+    fixture.detectChanges();
+    const sec = el.querySelector('.wps-buckets-sec')!;
+    expect(sec.querySelector('.wps-buckets-basis')?.textContent?.trim()).toBe('basis 331');
+    const head = Array.from(sec.querySelectorAll('thead th')).map(c => c.textContent!.trim());
+    expect(head).toEqual(['', 'C1', 'C2', 'C3', 'C4now']);
+    expect(sec.querySelector('thead th:last-child .wps-now-tag')?.textContent).toBe('now');
+    expect(cells(sec.querySelector('tr.wps-b-fast'))).toEqual(['fast', '60', '110', '160', '253']);
+    expect(cells(sec.querySelector('tr.wps-b-medium'))).toEqual(['mid', '180', '160', '140', '73']);
+    expect(cells(sec.querySelector('tr.wps-b-slow'))).toEqual(['slow', '91', '59', '31', '5']);
+    expect(cells(sec.querySelector('tr.wps-b-missing'))).toEqual(['none', '–', '2', '–', '–']);
+    expect(sec.querySelector('tbody th.wps-sticky')).not.toBeNull();             // Beschriftung klebt beim Scrollen
+    expect(sec.parentElement?.querySelector('.wps-changes .wps-buckets')).toBeNull();   // nicht mehr im Wechsel-Abschnitt
+    // Die Hochrechnung bleibt beim Vergleich mit dem Vorzyklus und sagt das in der Überschrift.
+    expect(el.querySelector('.wps-forecast h3')?.textContent).toContain('woodpecker.panel.forecastTitle');
+  });
+
+  it('Zeitstufen-Tabelle: ohne Lücke keine Zeile „ohne Versuch“; ältere API ohne das Feld → keine Tabelle', () => {
+    make(plan(73));
+    expectStats().flush(stats2());
+    fixture.detectChanges();
+    expect(el.querySelector('.wps-buckets tr.wps-b-missing')).toBeNull();
+    expect(el.querySelector('.wps-buckets-basis')?.textContent).toContain('woodpecker.panel.bucketsBasis');
+    const { sameBucketsByCycle: _drop, ...old } = stats2();
+    fixture.componentInstance.stats.set(old);
+    fixture.detectChanges();
+    expect(el.querySelector('.wps-buckets-sec')).toBeNull();
   });
 
   it('Zyklus 1: kein Vergleich und kein Soll — Übersicht nur mit „Bisher“, Tempo und heute; dazu je Tag (jüngste zuerst) und Zeitstufen', () => {

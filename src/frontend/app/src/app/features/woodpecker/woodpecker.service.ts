@@ -96,6 +96,9 @@ export interface WoodpeckerStatsCycle {
 
 export interface WoodpeckerTimeBuckets { fast: number; medium: number; slow: number; }
 
+/** Zeitstufen eines Zyklus auf der Grundmenge des laufenden Zyklus (`missing` = dort ohne Versuch), 04.12.2026. */
+export interface WoodpeckerCycleBuckets extends WoodpeckerTimeBuckets { cycle: number; missing: number; }
+
 export interface WoodpeckerChanges {
   cycle: number;
   improved: number;
@@ -164,6 +167,9 @@ export interface WoodpeckerStats {
   hints: WoodpeckerHintBreakdown;
   hintChanges: WoodpeckerHintChanges | null;
   timeBuckets: WoodpeckerTimeBuckets;
+  /** Zeitstufen auf denselben Aufgaben in jedem Zyklus, aufsteigend (der laufende zuletzt); leer in Zyklus 1. Fehlt bei
+   *  einer API vor 1.099.0 → wie leer behandeln. */
+  sameBucketsByCycle?: WoodpeckerCycleBuckets[];
   slowest: WoodpeckerTrouble[];
   alwaysMissedCount: number;
   alwaysMissed: WoodpeckerTrouble[];

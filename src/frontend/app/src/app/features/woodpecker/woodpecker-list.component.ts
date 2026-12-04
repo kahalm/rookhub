@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -20,6 +20,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { CourseService } from '../courses/course.service';
 import { WoodpeckerCreateDialogComponent, WoodpeckerDialogData, isWoodpeckerCourse } from './woodpecker-create-dialog.component';
 import { WoodpeckerDeadlinePrompt } from './woodpecker-deadline-dialog.component';
+import { WoodpeckerStatsDialogComponent } from './woodpecker-stats-dialog.component';
 import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
 
 /**
@@ -30,6 +31,10 @@ import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, Wo
  * „Neues Training“ archiviert das bisherige mit (Hinweis im Dialog). Archivierte stehen zugeklappt unter „Archiv (N)“
  * — nur lesbar, mit „Wiederherstellen“ (nur ohne aktives Training, sonst Grund im Eintrag) und „Löschen“. Altbestand mit
  * mehreren aktiven zeigt alle als Karten, bis archiviert wird.
+ *
+ * Statistik auch von hier (Wunsch 04.12.2026: „Die Statistik sollt ich auch aus der Übersicht aufrufen können“): Knopf
+ * „Statistik“ je Karte mit Versuchen öffnet dasselbe Fenster wie im Löser (ohne Pause-Hinweis) und schreibt
+ * `?stats=<planId>` in die Adresse — so ist das Fenster direkt verlinkbar (`/woodpecker?stats=12` öffnet es nach dem Laden).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -152,6 +157,9 @@ import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, Wo
                     </div>
                   }
                 }
+                @if (hasAttempts(p)) {
+                  <button mat-stroked-button class="stats-btn" (click)="openStats(p)"><mat-icon>bar_chart</mat-icon>{{ 'woodpecker.statistics' | translate }}</button>
+                }
               </div>
             </mat-card>
           }
@@ -190,6 +198,9 @@ import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, Wo
                 </div>
                 @if (hasAttempts(p)) {
                   <ng-container *ngTemplateOutlet="cyclesTable; context: { $implicit: p }" />
+                  <div class="stats-row">
+                    <button mat-stroked-button class="stats-btn" (click)="openStats(p)"><mat-icon>bar_chart</mat-icon>{{ 'woodpecker.statistics' | translate }}</button>
+                  </div>
                 }
               </mat-card>
             }
@@ -258,7 +269,8 @@ import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, Wo
     .cycles th, .cycles td { padding: 4px 6px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     .cycles th { font-weight: 500; color: var(--mat-sys-on-surface-variant); }
     .cycles .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .actions { margin-top: auto; display: flex; gap: 8px; align-items: center; }
+    .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .stats-row { display: flex; }
     .locked { display: flex; flex-direction: column; gap: 4px; max-width: 280px; }
     .reason { font-size: .8rem; color: var(--mat-sys-on-surface-variant); }
     /* 0.958.0 Archiv: zugeklappt, kompakte Karten im selben Raster, Titel eine Stufe kleiner. */
@@ -290,6 +302,13 @@ export class WoodpeckerListComponent implements OnInit {
   private translate = inject(TranslateService);
   private courses = inject(CourseService);
   private deadlinePrompt = inject(WoodpeckerDeadlinePrompt);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private destroyed = false;
+  /** Plan, dessen Statistik-Fenster gerade offen ist (kein zweites darüber). */
+  private statsOpenFor: number | null = null;
+
+  constructor() { inject(DestroyRef).onDestroy(() => { this.destroyed = true; }); }
 
   readonly plans = signal<WoodpeckerPlan[]>([]);
   /** Nicht archivierte Trainings (seit 0.958.0 höchstens eins; Altbestand kann mehrere haben). */
@@ -314,12 +333,38 @@ export class WoodpeckerListComponent implements OnInit {
         this.plans.set(list);
         this.loading.set(false);
         if (this.active().length === 0) this.checkCourses();
+        this.openStatsFromUrl();
         // 1.007.0: Frist um, nicht alles bearbeitet → einmal je Sitzung von selbst fragen.
         const due = this.active().find(p => this.deadlinePrompt.shouldAsk(p));
         if (due) this.deadlinePrompt.askIfDue(due).subscribe(plan => { if (plan) this.replace(plan); });
       },
       error: () => { this.loading.set(false); this.loadFailed.set(true); },
     });
+  }
+
+  /** `/woodpecker?stats=<planId>`: Statistik-Fenster nach dem Laden öffnen (nur eigene Pläne; unbekannte Id → Parameter weg). */
+  private openStatsFromUrl(): void {
+    const raw = this.route.snapshot.queryParamMap.get('stats');
+    if (raw == null) return;
+    const plan = this.plans().find(p => String(p.id) === raw);
+    if (plan) this.openStats(plan, false);
+    else this.setStatsParam(null);
+  }
+
+  /** Statistik-Fenster (dasselbe wie im Löser, ohne Pause); die Adresse trägt solange `?stats=<id>`. */
+  openStats(p: WoodpeckerPlan, writeUrl = true): void {
+    if (this.statsOpenFor != null) return;
+    this.statsOpenFor = p.id;
+    if (writeUrl) this.setStatsParam(p.id);
+    WoodpeckerStatsDialogComponent.open(this.dialog, { plan: p, solving: false }).afterClosed().subscribe(() => {
+      this.statsOpenFor = null;
+      // Nach „Zurück“ im Browser ist die Seite schon verlassen — dann nichts an der fremden Adresse ändern.
+      if (!this.destroyed && this.route.snapshot.queryParamMap.get('stats') === String(p.id)) this.setStatsParam(null);
+    });
+  }
+
+  private setStatsParam(id: number | null): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { stats: id }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   /** Gibt es überhaupt einen lösbaren Kurs? Dieselbe Auswahl wie im Dialog (keine Kalkulation, mindestens 1 Aufgabe). */

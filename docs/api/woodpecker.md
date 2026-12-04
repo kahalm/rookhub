@@ -133,6 +133,9 @@ Puzzle / Resttage), Anzahl heute“ + „als modales Overlay, das aktuelle Puzzl
 (0.956.0–0.958.1) ein aufklappbarer Block in der Kontext-Karte mit gemerktem Zustand `rh.woodpecker.statsOpen` — beides
 entfällt. Die Kontext-Karte hat nur noch den Knopf „Statistik“ (Ausgabe `woodpeckerStats`); der Buch-Löser öffnet
 `features/woodpecker/woodpecker-stats-dialog.component` (`BookPuzzleComponent.openWoodpeckerStats`).
+Seit 1.099.0 (Wunsch 04.12.2026) auch aus der Übersicht `/woodpecker`: Knopf „Statistik“ je Karte mit Versuchen (aktiv
+und im Archiv) öffnet dasselbe Fenster ohne Pause-Hinweis; die Adresse trägt solange `?stats=<planId>`, ein direkter Link
+`/woodpecker?stats=<planId>` öffnet es nach dem Laden (fremde/unbekannte Id → Parameter wird entfernt).
 
 **Pause:** solange das Fenster offen ist, steht die Lösezeit der Aufgabe — in der angezeigten Uhr und im gemeldeten
 `timeSeconds` (`POST …/attempts`). Technik: `VisibilityStopwatch.hold()/release()` (zählt nur „Tab sichtbar UND nicht
@@ -186,7 +189,8 @@ einer Abfrage und die Satz-Ids; gerechnet wird rein und statisch in `Services/Co
 |---|---|
 | `cycles[]` | je Zyklus `attempted`, `solved`, `solvedClean` (gelöst ohne Tipp), `hinted`, `timeSeconds`, `ratePct` (Prozentpunkte), `avgSeconds`, `daysUsed` = (Ende bzw. jetzt − Beginn) in Tagen, `hintsTrackedCount` (Versuche ab Tipp-Stichtag) |
 | `cycles[k].sameAsNow` (k < N) | **Schnittmenge** über `BookPuzzleId`: Aufgaben, die im laufenden Zyklus N bearbeitet sind UND in k einen Versuch haben — `count`, `secondsNow`/`secondsThen`, `solvedNow`/`solvedThen`, `hintedNow`/`hintedThen`, Quoten, `timeRatio` = secondsNow / secondsThen (0,5 = halbe Zeit), `speedFactor` = secondsThen / secondsNow. Aufgaben nur in einem der beiden zählen nicht |
-| `changes` (gegen N−1) | je gemeinsamer Aufgabe: `improved` (damals verfehlt → jetzt gelöst), `worsened`, `bothSolved`, `bothMissed`; `faster`/`slower`/`sameTime`; `muchFaster`/`muchSlower` (≥ 60 s Unterschied); `savedSeconds`/`lostSeconds` (Summen der Differenzen); `bucketsNow`/`bucketsThen` (Zeitstufen auf denselben Aufgaben) |
+| `changes` (gegen N−1) | je gemeinsamer Aufgabe: `improved` (damals verfehlt → jetzt gelöst), `worsened`, `bothSolved`, `bothMissed`; `faster`/`slower`/`sameTime`; `muchFaster`/`muchSlower` (≥ 60 s Unterschied); `savedSeconds`/`lostSeconds` (Summen der Differenzen); `bucketsNow`/`bucketsThen` (Zeitstufen auf denselben Aufgaben; seit 1.099.0 nicht mehr angezeigt, siehe `sameBucketsByCycle`) |
+| `sameBucketsByCycle[]` (ab Zyklus 2, 1.099.0) | Zeitstufen auf DENSELBEN Aufgaben in JEDEM Zyklus, aufsteigend (der laufende zuletzt). Grundmenge = die im laufenden Zyklus N bearbeiteten Aufgaben; je Zyklus k `fast`/`medium`/`slow` ihrer damaligen Zeiten, `missing` = Aufgaben der Grundmenge ohne Versuch in k (z. B. Zyklus vorzeitig abgeschlossen). Jede Spalte summiert so auf dieselbe Zahl, nichts fällt still heraus. Leer in Zyklus 1 / ohne Versuch in N |
 | `forecast` (gegen N−1, ab 10 gemeinsamen Aufgaben) | r = `timeRatio` der Schnittmenge; Rest = Σ über die OFFENEN Aufgaben des Satzes von r × Zeit in N−1 (offen ohne Versuch in N−1: Ø jetzt); gesamt = bisher + Rest (≈ r × Gesamtzeit N−1); `goalReached` = r ≤ 0,5 (Buchziel „halbe Zeit“). Genauer als „offen × Ø“, weil die offenen Aufgaben die schweren sein können |
 | `days[]` | laufender Zyklus je lokalem Tag: Aufgaben, gelöst, Zeit |
 | `timeBuckets` | laufender Zyklus: schnell < 30 s, mittel 30–120 s, lang > 120 s |
@@ -206,8 +210,10 @@ Abschnitt „Hochrechnung“ mit ihrer Grundlage („aus dem Vergleich mit Zyklu
 **Oberfläche** (`features/woodpecker/woodpecker-stats-panel.component`, Inhalt des Statistik-Fensters): entsteht mit dem
 Fenster, lädt dann sofort und bei einem neuen Planstand (`planId:Zyklus:bearbeitet`) entprellt 800 ms neu. Reihenfolge:
 Übersicht (siehe oben) → Dieser Zyklus → Dieselben Aufgaben (gemeinsame Zahl · Anteil der Zeit · Faktor · gelöst
-jetzt/damals; die Zeiten und Quoten selbst stehen in der Übersicht) → Wechsel je Aufgabe (+ Zeitstufen jetzt/damals) →
-Hochrechnung → Tipps → Verlauf (Tabelle je ganzem Zyklus; die Spalte „dieselben wie jetzt“ ist in die Übersicht
+jetzt/damals; die Zeiten und Quoten selbst stehen in der Übersicht) → Wechsel je Aufgabe → Zeitstufen auf denselben
+Aufgaben, eine Spalte je Zyklus der Reihe nach (1.099.0, Wunsch 04.12.2026; vorher nur jetzt/Vorzyklus; Zeilenbeschriftung
+klebt beim waagerechten Scrollen, Zeile „ohne Versuch“ nur bei Lücken) → Hochrechnung (bleibt bewusst beim Vergleich mit
+N−1, die Überschrift nennt den Zyklus) → Tipps → Verlauf (Tabelle je ganzem Zyklus; die Spalte „dieselben wie jetzt“ ist in die Übersicht
 gewandert) bzw. in Zyklus 1 „Je Tag“ (jüngste 14) + Zeitstufen → Sorgenkinder (Link „ansehen“ = `/puzzles/book/:id`).
 Ohne Versuch im Zyklus: Übersicht (mit „–“, dem Tagesziel „Heute: 0 von Soll“ und dem Zeitplan) + ein Leersatz.
 

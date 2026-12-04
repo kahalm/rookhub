@@ -134,6 +134,10 @@ public class WoodpeckerStatsDto
     public WoodpeckerHintChangesDto? HintChanges { get; set; }
     /// <summary>Lösezeit je Aufgabe in Stufen (schnell/mittel/lang) im laufenden Zyklus, alle Versuche.</summary>
     public WoodpeckerTimeBucketsDto TimeBuckets { get; set; } = new();
+    /// <summary>Zeitstufen auf denselben Aufgaben in JEDEM Zyklus (aufsteigend, der laufende zuletzt): Grundmenge = die im
+    /// laufenden Zyklus bearbeiteten Aufgaben, je Zyklus deren damalige Zeiten, ohne Versuch dort = <c>Missing</c>.
+    /// Leer in Zyklus 1 oder ohne Versuch im laufenden Zyklus (<c>WoodpeckerStatsCalculator.SameBuckets</c>).</summary>
+    public List<WoodpeckerCycleBucketsDto> SameBucketsByCycle { get; set; } = new();
     /// <summary>Aufgaben mit Versuchen in mindestens zwei Zyklen, in keinem gelöst (Anzahl gesamt).</summary>
     public int AlwaysMissedCount { get; set; }
     /// <summary>Davon höchstens <c>TroubleLimit</c> zum Ansehen.</summary>
@@ -203,7 +207,8 @@ public class WoodpeckerChangesDto
     /// <summary>Summe der gesparten Sekunden über die schnelleren Aufgaben bzw. der verlorenen über die langsameren.</summary>
     public int SavedSeconds { get; set; }
     public int LostSeconds { get; set; }
-    /// <summary>Zeitstufen auf denselben Aufgaben: jetzt und damals.</summary>
+    /// <summary>Zeitstufen auf denselben Aufgaben: jetzt und damals (nur gegen den Vorzyklus; die Oberfläche zeigt seit
+    /// 04.12.2026 <c>WoodpeckerStatsDto.SameBucketsByCycle</c> über alle Zyklen).</summary>
     public WoodpeckerTimeBucketsDto BucketsNow { get; set; } = new();
     public WoodpeckerTimeBucketsDto BucketsThen { get; set; } = new();
 }
@@ -214,6 +219,13 @@ public class WoodpeckerTimeBucketsDto
     public int Fast { get; set; }
     public int Medium { get; set; }
     public int Slow { get; set; }
+}
+
+/// <summary>Zeitstufen eines Zyklus auf der Grundmenge des laufenden Zyklus; <see cref="Missing"/> = dort ohne Versuch.</summary>
+public class WoodpeckerCycleBucketsDto : WoodpeckerTimeBucketsDto
+{
+    public int Cycle { get; set; }
+    public int Missing { get; set; }
 }
 
 /// <summary>Tipp-Stufen des laufenden Zyklus — nur Versuche ab dem Stichtag (<see cref="Tracked"/>).</summary>
