@@ -2798,6 +2798,38 @@ describe('BookPuzzleComponent „✔“-Lösungsende (Woodpecker Aufgabe 289)', 
     expect((c as any).hasTrailingSolutionComment).toBeTrue();   // „✔ White is better.“ hält an
   });
 
+  /** Wunsch 04.12.2026: Folgen nach dem ✔ noch Züge, kein Auto-Weiter — auch wenn die Marke keinen Text trägt. */
+  function finalizeAtMark(comments: Record<string, string>, fsElement: Element | null = null): jasmine.Spy {
+    const c = makeComponent();
+    const countdown = spyOn(c as any, 'startSolvedCountdown');
+    spyOn(c.course as any, 'recordAttempt');
+    spyOn(c.weekly as any, 'recordAttempt');
+    spyOn(c.book as any, 'recordAttempt');
+    spyOn(c.book as any, 'recordTrack');
+    spyOnProperty(document, 'fullscreenElement', 'get').and.returnValue(fsElement);
+    spyOn(c as any, 'setupSolver');
+    const p = { ...puzzle, moveComments: comments };
+    (c as any).setupPuzzle(p);
+    c.puzzle = p as any;
+    (c as any).solutionMoves = MOVES.split(' ');
+    (c as any).startPly = -1;
+    c.state = 'SOLVED';
+    (c as any).finalizeSolve();
+    return countdown;
+  }
+
+  it('am ✔ gelöst mit Folgezügen: kein Countdown, auch wenn die Marke nur „✔“ ist', () => {
+    expect(finalizeAtMark({ '2': '✔' })).not.toHaveBeenCalled();
+  });
+
+  it('✔ erst am letzten Zug (keine Folgezüge, keine Marke): Countdown wie bisher', () => {
+    expect(finalizeAtMark({ '4': '✔' })).toHaveBeenCalled();
+  });
+
+  it('am ✔ gelöst im BRETT-Vollbild: trotzdem weiter (dort gibt es kein „Weiter“)', () => {
+    expect(finalizeAtMark({ '2': '✔' }, document.createElement('div'))).toHaveBeenCalled();
+  });
+
   it('ohne Marke: Durchsicht wie bisher am Linienende', () => {
     const c = makeComponent();
     spyOn(c as any, 'setupSolver');

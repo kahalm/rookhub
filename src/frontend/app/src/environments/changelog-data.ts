@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.098.1", date: "2026-12-04", changes: [
+    { en: "Woodpecker and book exercises solved at the book's „✔“ while the line still goes on: the trainer no longer jumps to the next exercise automatically. It stops at the ✔ so you can step through the following moves with ▶ or the arrow keys, then continue with „Next“ yourself – just like when a closing comment follows the solution. In board fullscreen it still moves on, as there is no „Next“ button there.",
+      de: "Woodpecker- und Buchaufgaben, die am „✔“ des Buchs gelöst sind, deren Linie aber noch weitergeht: Der Trainer springt nicht mehr automatisch zur nächsten Aufgabe. Er bleibt am ✔ stehen, damit du die Folgezüge mit ▶ oder den Pfeiltasten durchsehen kannst, und „Weiter“ klickst du selbst – wie schon, wenn nach der Lösung ein Abschlusskommentar steht. Im Brett-Vollbild geht es weiterhin automatisch weiter, weil es dort keinen „Weiter“-Knopf gibt." },
+  ] },
   { version: "1.098.0", date: "2026-12-03", changes: [
     { en: "Repertoire tree: on any position in the tree, the new button „Lines with this position“ switches to the line list and shows only the lines that reach this position – compared by position, so transpositions and lines where it only appears in a variation count too. The filter stays visible under the board with its moves; undo steps back one move, ✕ shows all lines again.",
       de: "Repertoire-Baum: Auf jeder Stellung im Baum wechselt der neue Knopf „Linien dieser Stellung“ in die Linienliste und zeigt nur die Linien, die diese Stellung erreichen – verglichen wird die Stellung, also zählen auch Zugumstellungen und Linien, in denen sie nur in einer Variante vorkommt. Der Filter steht mit seinen Zügen unter dem Brett; Zurück nimmt einen Zug weg, ✕ zeigt wieder alle Linien." },

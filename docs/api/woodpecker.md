@@ -264,3 +264,5 @@ ist die Partiefortsetzung („many ways to win, among them the moves in the game
 mit Marke als gelöst. Marke = Kommentar zu einem Löserzug, vor dessen erstem „✔“ nur Bewertungszeichen stehen
 („✔ …“, „+- ✔“); „Or 21.Qxd3 Qe1+ ✔“ beschreibt eine Nebenvariante und zählt nicht. Die Durchsicht steht nach dem
 Lösen am ✔, die Fortsetzung bleibt per ▶ erreichbar. Daten bleiben unverändert (kein Kürzen der Linien).
+Seit 1.098.1 springt der Trainer dann nicht mehr automatisch zur nächsten Aufgabe (wie bei einem Abschlusskommentar,
+`finalizeSolve` → `solvedAtMark`); Ausnahme Brett-Vollbild.

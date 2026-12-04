@@ -401,6 +401,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     // Kommentar wird über comments.display angezeigt (enterSolutionReview springt ans Ende + setzt ihn).
     // Im Vollbild ist der Text ohnehin nicht erreichbar → dennoch weiter.
     if (this.hasTrailingSolutionComment && !inBoardFullscreen) return;
+    // Am „✔“ gelöst, die Linie geht aber noch weiter (Partiefortsetzung): ebenso stehen bleiben, damit der Spieler die
+    // Folgezüge per ▶/Pfeiltasten durchsehen kann und selbst „Weiter“ klickt (Wunsch 04.12.2026). Brett-Vollbild wie oben.
+    if (this.solvedAtMark && !inBoardFullscreen) return;
     // Sonst einheitlicher Auto-Advance: nach kurzem Countdown zum nächsten (kontextabhängig
     // Kurs/Wochenpost/Standalone); per „Weiter"-Klick sofort überspringbar.
     this.startSolvedCountdown(() => this.solvedAutoNext());
