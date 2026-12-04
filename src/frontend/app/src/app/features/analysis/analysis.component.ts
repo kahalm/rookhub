@@ -29,7 +29,7 @@ import { PositionRepertoiresComponent } from '../repertoire/position-repertoires
 import { OpeningExplorerComponent } from './opening-explorer.component';
 import { AuthService } from '../../core/auth.service';
 import { AnalysisSettings, DEPTH_OPTIONS, EVAL_SETTLE_DEPTH } from './analysis-settings';
-import { AnalysisRouteParams, analysisLoadKey, readAnalysisParams } from './analysis-route';
+import { AnalysisRouteParams, analysisLoadKey, readAnalysisParams, startPlyFromState } from './analysis-route';
 import { PositionMenuComponent } from './position-menu.component';
 import { MarkPositionButtonComponent } from '../../shared/mark-position/mark-position-button.component';
 import { MarkOrigin } from '../../shared/mark-position/marked-positions.service';
@@ -39,7 +39,7 @@ import { AnalysisHistoryDialogComponent } from './analysis-history-dialog.compon
 import { AnalysisHistorySaver } from './analysis-history-saver';
 import { AnalysisCompare } from './analysis-compare';
 import {
-  AnalysisNode, addMove, createRoot, fromDto, isWithin, mainline, makeMainline, numberedSan, parsePgnTree, playSan, playUci, promote,
+  AnalysisNode, addMove, createRoot, fromDto, isWithin, mainline, mainlineAt, makeMainline, numberedSan, parsePgnTree, playSan, playUci, promote,
   removeNode,
 } from './analysis-tree';
 import { AnalysisLineModel, boardMove, playLine } from './analysis-line-model';
@@ -221,6 +221,9 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   private loadKey = '';
   /** Zählt jeden Ladevorgang hoch — eine späte Antwort (Live-PGN, Verlauf) eines überholten Aufrufs verfällt. */
   private loadSeq = 0;
+  /** Halbzug der Hauptlinie, auf dem die übergebene Partie öffnen soll (`state.ply`, Baum des Buchlesers 2026-12-04) — gilt
+   *  für das erste Laden und für den gespeicherten Linien-Baum, der danach eintrifft; null = wie bisher. */
+  private startPly: number | null = null;
   private errorSub?: Subscription;
   private fallbackSub?: Subscription;
   /** Gemerkte Einstellungen (localStorage, je Gerät). */
@@ -347,7 +350,9 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     // Eine ganze Partie kann per Router-State übergeben werden (z.B. „In Analyse öffnen" im Bereich „Partien") — zu
     // lang für einen Query-Param; über Seitengrenzen kommt der State nicht an, dann gilt `?pgn=` (LeagueHub, 0.592.0).
     const statePgn = (window.history.state && window.history.state.pgn) as string | undefined;
-    const pgn = typeof statePgn === 'string' && statePgn.trim() ? statePgn : p.pgn;
+    const fromState = typeof statePgn === 'string' && !!statePgn.trim();
+    const pgn = fromState ? statePgn : p.pgn;
+    this.startPly = fromState ? startPlyFromState(window.history.state) : null;
     const seq = ++this.loadSeq;
     if (p.historyId != null && this.auth.isLoggedIn) {
       this.resetToStart();
@@ -432,7 +437,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.study = new LineStudySession(this.lineStudies!, {
       root: () => this.root,
       current: () => this.currentNode,
-      setTree: (root, current) => this.setTree(root, this.studyEngineHidden ? blindResumeNode(root, current, parsed.root) : current),
+      setTree: (root, current) => this.setTree(root, this.takeStartNode(root) ?? (this.studyEngineHidden ? blindResumeNode(root, current, parsed.root) : current)),
       // aufgedeckt (Server): die Bewertungen hängen am Baum; ob sie zu sehen sind, entscheidet der Modus
       revealed: () => { this.cdr.markForCheck(); },
       changed: () => { this.treeVersion++; this.cdr.markForCheck(); },
@@ -886,10 +891,21 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.historySaver.newSession(pgnTitle(parsed.headers));
     if (!keepText) { this.pgnInput = ''; this.titleHint = null; }   // von Hand eingefügt: eine andere Partie
     const main = mainline(parsed.root);
-    this.setTree(parsed.root, atStart ? parsed.root : main[main.length - 1] ?? parsed.root);
+    // Linien-Baum offen: die Vorgabe bleibt stehen, bis sein gespeicherter Stand da ist (der setzt sonst die Stellung)
+    const start = this.startPly != null ? mainlineAt(parsed.root, this.startPly) : null;
+    if (!this.study || !keepText) this.startPly = null;
+    this.setTree(parsed.root, start ?? (atStart ? parsed.root : main[main.length - 1] ?? parsed.root));
     this.pgnHeaders = parsed.headers;
     this.heading = analysisHeading(parsed.headers);
     this.gameClocks = gameClockTimes(pgn, parsed.root, main);
+  }
+
+  /** Vorgegebene Stellung (`state.ply`) einmal einlösen — für den gespeicherten Linien-Baum, wenn er eintrifft. */
+  private takeStartNode(root: AnalysisNode): AnalysisNode | null {
+    if (this.startPly == null) return null;
+    const node = mainlineAt(root, this.startPly);
+    this.startPly = null;
+    return node;
   }
 
   // ---- Sterne + Zugbaum ----

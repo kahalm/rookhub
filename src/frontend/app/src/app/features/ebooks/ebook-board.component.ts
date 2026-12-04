@@ -44,6 +44,7 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 import { EbookBoardTree } from './ebook-board-tree';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
 import { EbookTreePanelComponent } from './ebook-tree-panel.component';
+import { treeAnalysisPgn } from './ebook-tree.util';
 import { EbookGameLine, ebookResultLabel, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
 import { copyText } from '../../shared/clipboard.util';
 
@@ -228,6 +229,13 @@ export class EbookBoardComponent implements OnChanges {
   readonly treeCursor = this.bookTree.cursor;
   readonly treeNotInTree = this.bookTree.notInTree;
   readonly treeOffFen = this.bookTree.offFen;
+  /** „Analysieren“ im Modus „Baum“ (Wunsch 2026-12-04): der Baum ab der gewählten Stellung als PGN (Router-State, wie
+   *  „In Analyse öffnen“ der Partien) — das Analysebrett landet auf der gewählten Stellung. Sonst nichts (nur `?fen=`). */
+  readonly analysisState = computed<{ pgn: string; ply: number } | undefined>(() => {
+    const tree = this.openingTree();
+    if (this.mode() !== 'tree' || this.treeState() !== 'ready' || !tree || this.treeOffFen() !== null) return undefined;
+    return treeAnalysisPgn(tree, this.treeCursor(), this.bookTitle());
+  });
 
   /** Engine-Leiste (zuschaltbar in jedem Modus). */
   readonly engine = signal<LiveEngineSession | null>(null);

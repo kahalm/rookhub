@@ -1,4 +1,5 @@
-import { analysisLoadKey, nearestMaiaElo, readAnalysisParams } from './analysis-route';
+import { analysisLoadKey, nearestMaiaElo, readAnalysisParams, startPlyFromState } from './analysis-route';
+import { createRoot, mainlineAt, parsePgnTree } from './analysis-tree';
 
 describe('readAnalysisParams', () => {
   const read = (p: Record<string, string>, valid = true) => readAnalysisParams({ get: k => p[k] ?? null }, () => valid);
@@ -58,5 +59,22 @@ describe('analysisLoadKey (1.035.3)', () => {
   });
   it('bleibt bei „Ohne Engine“, Engine-Vorgaben und Rücksprung gleich', () => {
     expect(key({ live: 'fnmEB1kH.RD8sbYw1' })).toBe(key({ live: 'fnmEB1kH.RD8sbYw1', blind: '1', depth: '30', from: '/x', game: '/g' }));
+  });
+});
+
+describe('startPlyFromState (Baum des Buchlesers, 2026-12-04)', () => {
+  it('nur ganze Zahlen ab 0', () => {
+    expect(startPlyFromState({ pgn: 'x', ply: 3 })).toBe(3);
+    expect(startPlyFromState({ ply: 0 })).toBe(0);
+    for (const bad of [{ ply: -1 }, { ply: 1.5 }, { ply: '3' }, {}, null, undefined]) expect(startPlyFromState(bad)).toBeNull();
+  });
+
+  it('mainlineAt: Halbzug auf der Hauptlinie, 0 = Wurzel, dahinter der letzte Zug', () => {
+    const root = parsePgnTree('1. e4 (1. d4) 1... e5 2. Nf3 *')!.root;
+    expect(mainlineAt(root, 0)).toBe(root);
+    expect(mainlineAt(root, 2).san).toBe('e5');
+    expect(mainlineAt(root, 9).san).toBe('Nf3');
+    const empty = createRoot('8/8/8/8/8/8/8/K6k w - - 0 1');
+    expect(mainlineAt(empty, 2)).toBe(empty);
   });
 });

@@ -58,7 +58,7 @@
 </mat-menu>
 
 <mat-menu #boardMenu="matMenu">
-  <a mat-menu-item routerLink="/analysis" [queryParams]="analysisParams()">
+  <a mat-menu-item routerLink="/analysis" [queryParams]="analysisParams()" [state]="analysisState()">
     <mat-icon>biotech</mat-icon><span>{{ 'ebooks.reader.analyse' | translate }}</span>
   </a>
   <button mat-menu-item class="eb-engine-item" (click)="toggleEngine()" [disabled]="!legal()" role="menuitemcheckbox" [attr.aria-checked]="!!engine()">

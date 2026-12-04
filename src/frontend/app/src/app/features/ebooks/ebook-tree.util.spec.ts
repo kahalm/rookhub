@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import { countNodes, mainline, parsePgnTree } from '../analysis/analysis-tree';
 import {
-  EbookOpeningTree, EbookTreeBuilder, EbookTreeWire, buildOpeningTree, placementOf, rotatedPlacement, treeToPgn,
+  EbookOpeningTree, EbookTreeBuilder, EbookTreeWire, buildOpeningTree, placementOf, rotatedPlacement, treeAnalysisPgn, treeToPgn,
 } from './ebook-tree.util';
 
 /**
@@ -90,6 +90,26 @@ describe('EbookOpeningTree', () => {
     expect(pgn).toContain('1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 (4. Nxc3) 4... cxb2 5. Bxb2 *');
     expect(pgn).not.toContain('Nf3');
     expect(countNodes(parsePgnTree(pgn)!.root)).toBe(6 + tree.subtreeSize(7));
+  });
+
+  it('fürs Analysebrett (2026-12-04): Weg + Teilbaum ab der Stellung, ply = gewählter Halbzug, ohne Namen', () => {
+    const { pgn, ply } = treeAnalysisPgn(tree, 7, 'Danish Dynamite');
+    expect(ply).toBe(6);
+    expect(pgn).toContain('[Event "Danish Dynamite"]');
+    expect(pgn).not.toContain('[White');
+    expect(pgn).toContain('1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 (4. Nxc3) 4... cxb2 5. Bxb2 *');
+    const parsed = parsePgnTree(pgn)!;
+    expect(mainline(parsed.root)[ply - 1].san).toBe('dxc3');
+    expect(treeAnalysisPgn(tree, 0, '').ply).toBe(0);
+  });
+
+  it('fürs Analysebrett: großer Teilbaum wird in ganzen Ebenen gekürzt, die direkten Fortsetzungen bleiben immer', () => {
+    // ab 2...exd4: Ebene 1 = c3, Nf3 (2) · Ebene 2 = dxc3 (1) · Ebene 3 = Bc4, Nxc3 (2) · Ebene 4 = cxb2 · Ebene 5 = Bxb2
+    expect(tree.depthLimit(4, 100)).toBe(Infinity);
+    expect(tree.depthLimit(4, 4)).toBe(6);
+    expect(tree.depthLimit(4, 1)).toBe(5);
+    expect(treeAnalysisPgn(tree, 4, 'B', 4).pgn).toContain('1. e4 e5 2. d4 exd4 3. c3 (3. Nf3) 3... dxc3 *');
+    expect(treeAnalysisPgn(tree, 4, 'B', 1).pgn).toContain('2. d4 exd4 3. c3 (3. Nf3) *');
   });
 
   it('Teilbaum ab einem Zug von Schwarz beginnt mit Zugnummer', () => {

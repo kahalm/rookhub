@@ -1356,6 +1356,24 @@ describe('EbookBoardComponent', () => {
       expect(key('ArrowLeft').defaultPrevented).toBeFalse();
     });
 
+    // Wunsch 2026-12-04: „Wenn ich in einem Buch den Treemodus aktiviere und dann auf Analyse klicke, soll das PGN mitgeschickt werden.“
+    it('„Analysieren“ im Baum schickt das PGN ab der gewählten Stellung mit (Router-State), sonst nur die Stellung', fakeAsync(() => {
+      const { fixture } = makeTree();
+      const c = fixture.componentInstance;
+      expect(c.analysisState()).toEqual({ pgn: '[Event "Danish Dynamite"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 (2. d4) 2... Nc6 *\n', ply: 2 });
+      expect(c.analysisParams()['fen']).toBe(AFTER_E5);
+      c.treeGo(4);
+      expect(c.analysisState()!.ply).toBe(3);
+      expect(c.analysisState()!.pgn).toContain('1. e4 e5 2. d4 *');
+      fixture.detectChanges();
+      c.onBoardMove({ from: 'b1', to: 'c3', san: 'Nc3', fen: 'off-fen' });   // kurz gezeigter Zug außerhalb des Buchs
+      expect(c.analysisState()).toBeUndefined();
+      tick(600);
+      expect(c.analysisState()!.ply).toBe(3);
+      c.setMode('view');
+      expect(c.analysisState()).toBeUndefined();
+    }));
+
     it('Baum lässt sich nicht laden → Hinweis', () => {
       const fixture = make(TD);
       fixture.componentRef.setInput('hasTree', true);

@@ -92,6 +92,13 @@ export function mainline(root: AnalysisNode): AnalysisNode[] {
   return out;
 }
 
+/** Knoten nach `ply` Halbzügen auf der Hauptlinie (0 = Wurzel); ist die Hauptlinie kürzer, ihr letzter. */
+export function mainlineAt(root: AnalysisNode, ply: number): AnalysisNode {
+  let n = root;
+  for (let i = 0; i < ply && n.children[0]; i++) n = n.children[0];
+  return n;
+}
+
 export function rootOf(node: AnalysisNode): AnalysisNode {
   let n = node;
   while (n.parent) n = n.parent;

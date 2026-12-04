@@ -95,3 +95,10 @@ const POSITION_PARAMS = ['fen', 'moves', 'pgn', 'history', 'live'] as const;
 export function analysisLoadKey(params: QueryParams): string {
   return JSON.stringify(POSITION_PARAMS.map(k => params.get(k)));
 }
+
+/** Halbzug auf der Hauptlinie, auf dem eine per Router-State übergebene Partie öffnen soll (`state.ply`, 2026-12-04: Baum
+ *  des Buchlesers → die gewählte Stellung statt des Linienendes); fehlt bzw. ungültig → null. */
+export function startPlyFromState(state: unknown): number | null {
+  const ply = (state as { ply?: unknown } | null | undefined)?.ply;
+  return typeof ply === 'number' && Number.isInteger(ply) && ply >= 0 ? ply : null;
+}

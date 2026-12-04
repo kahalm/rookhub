@@ -339,11 +339,28 @@ export class EbookOpeningTree {
    * Zugtext mit Varianten (RAV) für ein Repertoire: die Züge von der Grundstellung bis `from` als Hauptlinie, danach der
    * Teilbaum ab `from` — Hauptfortsetzung ist jeweils das Kind mit den meisten Linien darunter, die übrigen werden Varianten.
    */
-  movetext(from: number): string {
+  movetext(from: number, maxDepth = Infinity): string {
     const out: string[] = [];
     for (const n of this.path(from)) out.push(this.label(n, out.length === 0));
-    this.writeLine(from, out, out.length === 0);
+    this.writeLine(from, out, out.length === 0, maxDepth);
     return out.join(' ');
+  }
+
+  /**
+   * Tiefste Ebene (Halbzug ab der Grundstellung), bis zu der der Teilbaum unter `from` höchstens `maxNodes` Knoten hat —
+   * ganze Ebenen, mindestens aber die direkten Fortsetzungen. Ein Teilbaum, der ganz hineinpasst, bekommt `Infinity`.
+   */
+  depthLimit(from: number, maxNodes: number): number {
+    let level = this.children[from];
+    let depth = this.depth[from];
+    let count = 0;
+    while (level.length > 0) {
+      if (count + level.length > maxNodes && count > 0) return depth;
+      count += level.length;
+      depth++;
+      level = level.flatMap(n => this.children[n]);
+    }
+    return Infinity;
   }
 
   private label(node: number, needNumber: boolean): string {
@@ -353,17 +370,17 @@ export class EbookOpeningTree {
   }
 
   /** Hauptlinie ab `node` schreiben, Varianten an jeder Verzweigung (rekursiv nur für Varianten, die Tiefe bleibt klein). */
-  private writeLine(node: number, out: string[], needNumber: boolean): void {
+  private writeLine(node: number, out: string[], needNumber: boolean, maxDepth = Infinity): void {
     let cur = node;
     let need = needNumber;
     for (;;) {
-      const kids = this.children[cur];
+      const kids = this.depth[cur] < maxDepth ? this.children[cur] : [];
       if (kids.length === 0) return;
       out.push(this.label(kids[0], need));
       need = false;
       for (const alt of kids.slice(1)) {
         const sub: string[] = [this.label(alt, true)];
-        this.writeLine(alt, sub, false);
+        this.writeLine(alt, sub, false, maxDepth);
         out.push(`(${sub.join(' ')})`);
         need = true;
       }
@@ -394,4 +411,19 @@ export function treeToPgn(tree: EbookOpeningTree, from: number, opts: { bookTitl
     header('ChessableColor', opts.color === 'w' ? 'white' : 'black'),
   ];
   return `${heads.join('\n')}\n\n${tree.movetext(from)} *\n`;
+}
+
+/** Höchstens so viele Züge unter der gewählten Stellung gehen ans Analysebrett (angemeldet wird jede Stellung im Hintergrund
+ *  bewertet — der ganze Baum eines großen Buchs, ~30 000 Knoten, wäre dafür zu viel). */
+export const TREE_ANALYSIS_MAX_NODES = 300;
+
+/**
+ * PGN fürs Analysebrett aus dem Brett-Modus „Baum“ (Wunsch 2026-12-04): der Weg von der Grundstellung bis `from` als
+ * Hauptlinie, darunter der Teilbaum wie im Baum (Hauptfortsetzung = meiste Linien, die übrigen als Varianten), auf
+ * {@link TREE_ANALYSIS_MAX_NODES} Züge in ganzen Ebenen gekürzt. Ohne Namen — den Kopf des Analysebretts liefert der
+ * mitgegebene Titel (Buch · Seite · Diagramm). `ply` = Halbzug der gewählten Stellung auf der Hauptlinie (dort landet man).
+ */
+export function treeAnalysisPgn(tree: EbookOpeningTree, from: number, bookTitle: string, maxNodes = TREE_ANALYSIS_MAX_NODES): { pgn: string; ply: number } {
+  const heads = [header('Event', bookTitle.trim() || '?'), header('Result', '*')];
+  return { pgn: `${heads.join('\n')}\n\n${tree.movetext(from, tree.depthLimit(from, maxNodes))} *\n`, ply: tree.depth[from] };
 }

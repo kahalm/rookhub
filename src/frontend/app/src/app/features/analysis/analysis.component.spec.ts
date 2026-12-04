@@ -492,6 +492,56 @@ describe('AnalysisComponent Rücksprung auf die Partieseite (0.900.0)', () => {
   });
 });
 
+// Wunsch 2026-12-04: Buchleser im Modus „Baum“ → „Analysieren“ schickt das PGN mit und landet auf der gewählten Stellung
+describe('AnalysisComponent Router-State ply (Baum des Buchlesers)', () => {
+  const pgn = '[Event "Danish Dynamite"]\n[Result "*"]\n\n1. e4 e5 2. d4 (2. Nf3 Nc6) 2... exd4 *\n';
+  afterEach(() => window.history.replaceState(null, ''));
+
+  it('ohne Konto: ganzer Baum samt Variante, Brett steht auf dem gewählten Halbzug statt am Linienende', () => {
+    window.history.replaceState({ pgn, ply: 2 }, '');
+    const c = makeComponent({ fen: START, title: 'Danish Dynamite' });
+    c.ngOnInit();
+    expect(c.ply).toBe(2);
+    expect(c.currentNode.san).toBe('e5');
+    expect(c.root.children[0].children[0].children.map((n: any) => n.san)).toEqual(['d4', 'Nf3']);
+    expect(c.headingText).toBe('Danish Dynamite');
+    c.ngOnDestroy();
+  });
+
+  it('ohne ply bleibt es beim Linienende; ply hinter dem Ende → letzter Zug', () => {
+    window.history.replaceState({ pgn }, '');
+    let c = makeComponent({});
+    c.ngOnInit();
+    expect(c.currentNode.san).toBe('exd4');
+    c.ngOnDestroy();
+    window.history.replaceState({ pgn, ply: 40 }, '');
+    c = makeComponent({});
+    c.ngOnInit();
+    expect(c.currentNode.san).toBe('exd4');
+    c.ngOnDestroy();
+  });
+
+  it('angemeldet: auch der gespeicherte Linien-Baum öffnet auf dem gewählten Halbzug, danach gilt wieder dessen Stand', () => {
+    window.history.replaceState({ pgn, ply: 1 }, '');
+    const c = makeComponent({}, { loggedIn: true });
+    const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    const n = [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }, { p: 1, u: 'd2d4' }, { p: 2, u: 'e5d4' }];
+    const api = {
+      get: jasmine.createSpy('get').and.returnValue(of({ id: 7, revealed: false, analyzed: 0, total: 5, startFen: START_FEN, tree: { n }, current: 3 })),
+      save: jasmine.createSpy('save').and.returnValue(of({ id: 7, revealed: false, analyzed: 0, total: 5 })),
+      reveal: jasmine.createSpy('reveal').and.returnValue(of({ id: 7, revealed: true, analyzed: 0, total: 5 })),
+      evals: jasmine.createSpy('evals').and.returnValue(of({ revealed: true, analyzed: 0, total: 5, nodes: [] })),
+    };
+    (c as any).lineStudies = api;
+    c.ngOnInit();
+    expect(c.study).not.toBeNull();
+    expect(c.ply).toBe(1);
+    expect(c.currentNode.san).toBe('e4');
+    expect((c as any).startPly).toBeNull();
+    c.ngOnDestroy();
+  });
+});
+
 describe('AnalysisComponent Partie immer im Linien-Baum (0.898.0)', () => {
   const pgn = '[White "A"]\n[Black "B"]\n\n1. e4 e5 2. Nf3 1-0\n';
   function fakeStudies() {
