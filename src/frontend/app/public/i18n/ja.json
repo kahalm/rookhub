@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "章を PGN でダウンロード",
       "downloadLinePgn": "ラインを PGN でダウンロード",
       "createWeekly": "週刊の投稿を作成",
-      "source": "出典"
+      "source": "出典",
+      "selectLines": "ラインを選択",
+      "selectedCount": "{{n}} 件選択",
+      "selectHint": "章を開いてラインにチェックを入れてください。",
+      "selectChapter": "この章のすべてのライン",
+      "clearSelection": "選択を解除"
     },
     "sequential": "順番に",
     "random": "ランダム",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "コース「{{course}}」(#{{id}})、章「{{chapter}}」より – {{date}}",
-      "course": "コース「{{course}}」(#{{id}}) より – {{date}}"
+      "course": "コース「{{course}}」(#{{id}}) より – {{date}}",
+      "selection": "コース「{{course}}」から選択 (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "情報ライン",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} はいっぱいです。最大 {{n}} 個の局面までしか入りません。",
       "nothing": "この選択には出題される内容がありません。",
       "open": "開く",
-      "error": "ワークシートに送れませんでした。"
+      "error": "ワークシートに送れませんでした。",
+      "selection": "選択をワークシートへ"
     }
   },
   "games": {

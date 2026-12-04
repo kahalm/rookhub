@@ -895,3 +895,61 @@ describe('CourseDetailComponent Kalk-Serie', () => {
   });
 });
 
+
+describe('CourseDetailComponent Linien auswählen → Aufgabenblatt', () => {
+  /** Kurs-Linie, wie `getBookPuzzles` sie liefert (nur die Felder, die fürs Blatt zählen). */
+  const puzzle = (id: number, chapterName: string, over: Record<string, unknown> = {}) => ({
+    id, chapter: chapterName, round: String(id), fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+    moves: 'e2e4 e7e5 g1f3', startPly: 0, isInfoOnly: false, ...over,
+  });
+  const puzzles = [puzzle(1, 'A'), puzzle(2, 'A'), puzzle(3, 'B'), puzzle(4, 'B')];
+
+  it('setzt und entfernt Häkchen je Linie und je Kapitel, immer als NEUE Menge (OnPush-Kapitelzeilen)', () => {
+    const { component } = make();
+    component.toggleSelecting();
+    expect(component.selecting).toBeTrue();
+    const first = component.selectedLineIds;
+    component.setLineSelected([line({ id: 1 })], true);
+    expect(component.selectedLineIds).not.toBe(first);
+    component.setLineSelected([line({ id: 3 }), line({ id: 4 })], true);
+    expect([...component.selectedLineIds].sort()).toEqual([1, 3, 4]);
+    component.setLineSelected([line({ id: 3 })], false);
+    expect([...component.selectedLineIds].sort()).toEqual([1, 4]);
+    component.clearSelection();
+    expect(component.selectedLineIds.size).toBe(0);
+  });
+
+  it('Abbrechen beendet den Auswahlmodus und vergisst die Auswahl', () => {
+    const { component } = make();
+    component.toggleSelecting();
+    component.setLineSelected([line({ id: 2 })], true);
+    component.toggleSelecting();
+    expect(component.selecting).toBeFalse();
+    expect(component.selectedLineIds.size).toBe(0);
+  });
+
+  it('schickt genau die angekreuzten Linien (kapitelübergreifend) ans gewählte Blatt; Auswahl bleibt stehen', () => {
+    const { component, calls } = make({ getBookPuzzles: () => of(puzzles) });
+    component.toggleSelecting();
+    component.setLineSelected([line({ id: 2 }), line({ id: 3 })], true);
+    component.sendSelectedToWorksheet(7);
+    component.sendSelectedToWorksheet(null);
+    expect(calls).toEqual(jasmine.arrayContaining(['worksheet:7:2', 'worksheet:null:2']));
+    expect(component.selectedLineIds.size).toBe(2);
+  });
+
+  it('ohne Auswahl wird nichts angefragt', () => {
+    let fetched = 0;
+    const { component, calls } = make({ getBookPuzzles: () => { fetched++; return of(puzzles); } });
+    component.sendSelectedToWorksheet(null);
+    expect(fetched).toBe(0);
+    expect(calls.some(c => c.startsWith('worksheet:'))).toBeFalse();
+  });
+
+  it('meldet einen Ladefehler der Kurslinien', () => {
+    const { component, warnings } = make({ getBookPuzzles: () => throwError(() => new Error('x')) });
+    component.setLineSelected([line({ id: 1 })], true);
+    component.sendSelectedToWorksheet(null);
+    expect(warnings).toContain('worksheets.send.error');
+  });
+});

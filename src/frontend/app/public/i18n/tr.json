@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Bölümü PGN olarak indir",
       "downloadLinePgn": "Varyantı PGN olarak indir",
       "createWeekly": "Haftalık gönderi oluştur",
-      "source": "Kaynak"
+      "source": "Kaynak",
+      "selectLines": "Hat seç",
+      "selectedCount": "{{n}} seçildi",
+      "selectHint": "Bir bölümü aç ve hatları işaretle.",
+      "selectChapter": "Bu bölümdeki tüm hatlar",
+      "clearSelection": "Seçimi temizle"
     },
     "sequential": "Sıralı",
     "random": "Rastgele",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "“{{course}}” kursundan (#{{id}}), “{{chapter}}” bölümü – {{date}}",
-      "course": "“{{course}}” kursundan (#{{id}}) – {{date}}"
+      "course": "“{{course}}” kursundan (#{{id}}) – {{date}}",
+      "selection": "“{{course}}” kursundan seçim (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Bilgi satırı",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} dolu — üzerine en fazla {{n}} pozisyon sığar.",
       "nothing": "Bu seçimde sorulan bir şey yok.",
       "open": "Aç",
-      "error": "Çalışma kâğıdına gönderme başarısız oldu."
+      "error": "Çalışma kâğıdına gönderme başarısız oldu.",
+      "selection": "Seçimi çalışma sayfasına"
     }
   },
   "games": {

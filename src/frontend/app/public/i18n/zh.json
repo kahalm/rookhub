@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "将章节下载为 PGN",
       "downloadLinePgn": "将变化线下载为 PGN",
       "createWeekly": "创建每周精选帖子",
-      "source": "来源"
+      "source": "来源",
+      "selectLines": "选择线路",
+      "selectedCount": "已选 {{n}} 条",
+      "selectHint": "展开章节并勾选线路。",
+      "selectChapter": "本章所有线路",
+      "clearSelection": "清除选择"
     },
     "sequential": "顺序",
     "random": "随机",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "来自课程“{{course}}”(#{{id}})，章节“{{chapter}}” – {{date}}",
-      "course": "来自课程“{{course}}”(#{{id}}) – {{date}}"
+      "course": "来自课程“{{course}}”(#{{id}}) – {{date}}",
+      "selection": "来自课程“{{course}}”的选择 (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "信息线",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} 已满——最多只能放 {{n}} 个局面。",
       "nothing": "此选择中没有需要出题的内容。",
       "open": "打开",
-      "error": "发送到练习单失败。"
+      "error": "发送到练习单失败。",
+      "selection": "所选内容发送到练习单"
     }
   },
   "games": {

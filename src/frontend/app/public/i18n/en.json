@@ -2087,7 +2087,12 @@
       "downloadLinePgn": "Download line as PGN",
       "createWeekly": "Create weekly post",
       "source": "Source",
-      "addLinesFailed": "The lines could not be added."
+      "addLinesFailed": "The lines could not be added.",
+      "selectLines": "Select lines",
+      "selectedCount": "{{n}} selected",
+      "selectHint": "Expand a chapter and tick lines.",
+      "selectChapter": "All lines in this chapter",
+      "clearSelection": "Clear selection"
     },
     "sequential": "Sequential",
     "random": "Random",
@@ -3515,7 +3520,8 @@
     },
     "origin": {
       "chapter": "From course “{{course}}” (#{{id}}), chapter “{{chapter}}” – {{date}}",
-      "course": "From course “{{course}}” (#{{id}}) – {{date}}"
+      "course": "From course “{{course}}” (#{{id}}) – {{date}}",
+      "selection": "Selection from course “{{course}}” (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Info line",
@@ -3621,7 +3627,8 @@
       "full": "{{target}} is full — no more than {{n}} positions fit on it.",
       "nothing": "Nothing is asked in this selection.",
       "open": "Open",
-      "error": "Sending to the worksheet did not work."
+      "error": "Sending to the worksheet did not work.",
+      "selection": "Selection to a worksheet"
     }
   },
   "games": {

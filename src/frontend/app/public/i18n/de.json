@@ -2087,7 +2087,12 @@
       "downloadLinePgn": "Linie als PGN herunterladen",
       "createWeekly": "Wochenpost erstellen",
       "source": "Quelle",
-      "addLinesFailed": "Die Zeilen konnten nicht hinzugefügt werden."
+      "addLinesFailed": "Die Zeilen konnten nicht hinzugefügt werden.",
+      "selectLines": "Linien auswählen",
+      "selectedCount": "{{n}} ausgewählt",
+      "selectHint": "Kapitel aufklappen und Linien ankreuzen.",
+      "selectChapter": "Alle Linien dieses Kapitels",
+      "clearSelection": "Auswahl aufheben"
     },
     "sequential": "Sequenziell",
     "random": "Zufällig",
@@ -3515,7 +3520,8 @@
     },
     "origin": {
       "chapter": "Aus Kurs „{{course}}“ (#{{id}}), Kapitel „{{chapter}}“ – {{date}}",
-      "course": "Aus Kurs „{{course}}“ (#{{id}}) – {{date}}"
+      "course": "Aus Kurs „{{course}}“ (#{{id}}) – {{date}}",
+      "selection": "Auswahl aus Kurs „{{course}}“ (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Info-Linie",
@@ -3621,7 +3627,8 @@
       "full": "{{target}} ist voll — mehr als {{n}} Stellungen passen nicht drauf.",
       "nothing": "In dieser Auswahl wird keine Stellung abgefragt.",
       "open": "Öffnen",
-      "error": "Das Senden ans Aufgabenblatt hat nicht geklappt."
+      "error": "Das Senden ans Aufgabenblatt hat nicht geklappt.",
+      "selection": "Auswahl ans Aufgabenblatt"
     }
   },
   "games": {

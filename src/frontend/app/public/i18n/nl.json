@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Hoofdstuk als PGN downloaden",
       "downloadLinePgn": "Lijn als PGN downloaden",
       "createWeekly": "Weekbericht maken",
-      "source": "Bron"
+      "source": "Bron",
+      "selectLines": "Lijnen selecteren",
+      "selectedCount": "{{n}} geselecteerd",
+      "selectHint": "Klap een hoofdstuk open en vink lijnen aan.",
+      "selectChapter": "Alle lijnen in dit hoofdstuk",
+      "clearSelection": "Selectie wissen"
     },
     "sequential": "Opeenvolgend",
     "random": "Willekeurig",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Uit cursus ‘{{course}}’ (#{{id}}), hoofdstuk ‘{{chapter}}’ – {{date}}",
-      "course": "Uit cursus ‘{{course}}’ (#{{id}}) – {{date}}"
+      "course": "Uit cursus ‘{{course}}’ (#{{id}}) – {{date}}",
+      "selection": "Selectie uit cursus “{{course}}” (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Infolijn",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} is vol — er passen niet meer dan {{n}} stellingen op.",
       "nothing": "In deze selectie wordt niets gevraagd.",
       "open": "Openen",
-      "error": "Naar het werkblad sturen is mislukt."
+      "error": "Naar het werkblad sturen is mislukt.",
+      "selection": "Selectie naar een werkblad"
     }
   },
   "games": {

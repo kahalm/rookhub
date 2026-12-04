@@ -6,7 +6,7 @@
 Ein **Aufgabenblatt** ist eine benannte, sortierte Sammlung von Stellungen, die man ausdruckt (6/4/2
 Diagramme je A4-Seite, Platz für die Lösung). Jeder Nutzer hat genau EIN Blatt mit `IsClipboard` — die
 **Zwischenablage**: dort landet standardmäßig alles, was man „an ein Aufgabenblatt schickt" (ganzer Kurs,
-Kapitel, markierte Linien, eine einzelne Stellung aus dem Durchsehen, das zuletzt gelöste Puzzle). Aus der
+Kapitel, markierte Linien, auf der Kursseite angekreuzte Linien, eine einzelne Stellung aus dem Durchsehen, das zuletzt gelöste Puzzle). Aus der
 Ablage wird per Namen ein festes Blatt — die Stellungen WANDERN mit, die Ablage ist danach wieder leer.
 
 Die Stellung wird beim Senden **ausgeschrieben** (FEN + Ausrichtung), nicht verlinkt: ein Neuimport des
@@ -56,7 +56,8 @@ Teilenden, und Abschalten ist der Widerruf.
 Frontend: `/worksheets` (Übersicht), `/worksheets/:id` (Bearbeiten: ziehen, Überschrift/Begleittext,
 FEN von Hand, Teilen-Schalter mit Link + QR), `/worksheets/:id/print?print=1` (Druckansicht, öffnet den
 Druckdialog), `/w/:token` (öffentliche Löseseite). Gesendet wird über
-`<app-send-to-worksheet>` (Menüzeile mit Ziel-Untermenü bzw. `[asButton]` in Werkzeugleisten) — eingebaut im
-Kurs-⋮, im Kapitel-⋮, in der Steuerleiste des Durchsehens und im ⋮ der Puzzle-Aktionszeile (neben
+`<app-send-to-worksheet>` (Menüzeile mit Ziel-Untermenü bzw. `[asButton]` in Werkzeugleisten, `[asButton]` +
+`[labeled]` als beschrifteter Hauptknopf) — eingebaut im Kurs-⋮, im Kapitel-⋮, in der Auswahlleiste der Kursseite
+(„Linien auswählen“: Häkchen je Linie bzw. Kapitel, kapitelübergreifend; 1.102.0), in der Steuerleiste des Durchsehens und im ⋮ der Puzzle-Aktionszeile (neben
 „♥ Letztes Puzzle"). Die PDF macht der Browser; gezeichnet wird mit `FlashcardBoardComponent` als
 Inline-SVG (chessground-Figuren sind CSS-Hintergründe und werden nicht gedruckt).

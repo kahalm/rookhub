@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -32,7 +33,7 @@ import { stripSolution } from '../../shared/course-text';
   selector: 'app-chapter-row',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    DatePipe, FormsModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatProgressBarModule,
+    DatePipe, FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatIconModule, MatMenuModule, MatProgressBarModule,
     MatProgressSpinnerModule, MatTooltipModule, IconLabelDirective, TranslatePipe, SendToWorksheetComponent,
     FlashcardBoardComponent,
   ],
@@ -70,7 +71,16 @@ export class ChapterRowComponent {
   readonly startLink = input<unknown[] | null>(null);
   readonly startParams = input<Record<string, unknown> | null>(null);
 
+  /** Auswahlmodus der Seite: Häkchen je Linie, Diagramm schaltet statt zu öffnen. */
+  readonly selecting = input(false);
+  /** Ausgewählte Linien-IDs (kursweit; die Seite reicht bei jeder Änderung eine NEUE Menge herein). */
+  readonly selectedIds = input<ReadonlySet<number>>(new Set<number>());
+
   readonly expandToggle = output<void>();
+  /** Häkchen an einer Linie gesetzt/entfernt. */
+  readonly toggleLine = output<{ line: CourseLine; on: boolean }>();
+  /** „Alle Linien dieses Kapitels“ gesetzt/entfernt. */
+  readonly selectAll = output<{ lines: CourseLine[]; on: boolean }>();
   readonly addLines = output<void>();
   readonly startRename = output<void>();
   readonly commitRename = output<void>();
@@ -91,6 +101,20 @@ export class ChapterRowComponent {
   readonly look = computed(() => {
     this.lines();   // beim (Neu-)Laden der Linien frisch lesen
     return { boardTheme: flatBoardTheme(this.prefs.boardTheme), pieceSet: this.prefs.pieceSet || 'cburnett' };
+  });
+
+  /** Was sich aufs Blatt schicken lässt: Linien mit Lösung und Info-Linien (wie `itemsFromLines`); reine
+   *  Stellungen ohne Züge stellen keine Frage und wären beim Senden ohnehin übersprungen. */
+  selectable(line: CourseLine): boolean { return line.isInfoOnly || line.moveCount > 0; }
+  readonly selectableLines = computed(() => (this.lines() ?? []).filter(l => this.selectable(l)));
+  readonly allSelected = computed(() => {
+    const ids = this.selectedIds();
+    const list = this.selectableLines();
+    return list.length > 0 && list.every(l => ids.has(l.id));
+  });
+  readonly someSelected = computed(() => {
+    const ids = this.selectedIds();
+    return !this.allSelected() && this.selectableLines().some(l => ids.has(l.id));
   });
 
   readonly orientation = lineOrientation;

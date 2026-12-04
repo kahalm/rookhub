@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "챕터를 PGN으로 다운로드",
       "downloadLinePgn": "라인을 PGN으로 다운로드",
       "createWeekly": "주간 게시물 만들기",
-      "source": "출처"
+      "source": "출처",
+      "selectLines": "라인 선택",
+      "selectedCount": "{{n}}개 선택됨",
+      "selectHint": "챕터를 펼치고 라인을 체크하세요.",
+      "selectChapter": "이 챕터의 모든 라인",
+      "clearSelection": "선택 해제"
     },
     "sequential": "순차",
     "random": "랜덤",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "강좌 “{{course}}” (#{{id}}), 챕터 “{{chapter}}”에서 – {{date}}",
-      "course": "강좌 “{{course}}” (#{{id}})에서 – {{date}}"
+      "course": "강좌 “{{course}}” (#{{id}})에서 – {{date}}",
+      "selection": "코스 “{{course}}”에서 선택 (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "정보 라인",
@@ -3345,7 +3351,8 @@
       "full": "{{target}}이(가) 가득 찼습니다. 포지션은 최대 {{n}}개까지 들어갑니다.",
       "nothing": "이 선택에는 출제되는 내용이 없습니다.",
       "open": "열기",
-      "error": "워크시트로 보내지 못했습니다."
+      "error": "워크시트로 보내지 못했습니다.",
+      "selection": "선택 항목을 워크시트로"
     }
   },
   "games": {

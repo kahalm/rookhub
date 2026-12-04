@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "अध्याय PGN के रूप में डाउनलोड करें",
       "downloadLinePgn": "लाइन PGN के रूप में डाउनलोड करें",
       "createWeekly": "साप्ताहिक पोस्ट बनाएँ",
-      "source": "स्रोत"
+      "source": "स्रोत",
+      "selectLines": "लाइनें चुनें",
+      "selectedCount": "{{n}} चुनी गईं",
+      "selectHint": "कोई अध्याय खोलें और लाइनें चिह्नित करें।",
+      "selectChapter": "इस अध्याय की सभी लाइनें",
+      "clearSelection": "चयन हटाएँ"
     },
     "sequential": "क्रमिक",
     "random": "यादृच्छिक",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "कोर्स “{{course}}” (#{{id}}), अध्याय “{{chapter}}” से – {{date}}",
-      "course": "कोर्स “{{course}}” (#{{id}}) से – {{date}}"
+      "course": "कोर्स “{{course}}” (#{{id}}) से – {{date}}",
+      "selection": "कोर्स “{{course}}” से चयन (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "जानकारी लाइन",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} भरी हुई है — इसमें {{n}} से अधिक स्थितियाँ नहीं आ सकतीं।",
       "nothing": "इस चयन में कुछ भी पूछा नहीं जाता।",
       "open": "खोलें",
-      "error": "वर्कशीट में भेजना काम नहीं किया।"
+      "error": "वर्कशीट में भेजना काम नहीं किया।",
+      "selection": "चयन वर्कशीट पर"
     }
   },
   "games": {

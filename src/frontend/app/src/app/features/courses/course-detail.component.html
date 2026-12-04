@@ -244,12 +244,37 @@
           <span class="section-title">{{ 'courses.chapters' | translate }}</span>
           <span class="count-badge">{{ d.chapters.length }}</span>
           <span class="spacer"></span>
+          <!-- Einzelne Linien ankreuzen und ans Aufgabenblatt schicken (Wunsch 04.12. zu Kurs 253); Kalkulationsbücher
+               bleiben außen vor wie beim Senden von Kurs und Kapitel. -->
+          @if (!d.isCalculation && d.totalLines > 0) {
+            <button mat-stroked-button class="select-toggle" type="button" (click)="toggleSelecting()"
+                    [attr.aria-pressed]="selecting">
+              <mat-icon>{{ selecting ? 'close' : 'checklist' }}</mat-icon>{{ (selecting ? 'common.cancel' : 'courses.detail.selectLines') | translate }}
+            </button>
+          }
           @if (d.canManage) {
             <button mat-stroked-button (click)="addChapter()" [disabled]="busy">
               <mat-icon>add</mat-icon>{{ 'courses.detail.addChapter' | translate }}
             </button>
           }
         </div>
+
+        @if (selecting) {
+          <div class="select-bar" role="region" [attr.aria-label]="'courses.detail.selectLines' | translate">
+            <span class="select-count">{{ 'courses.detail.selectedCount' | translate: { n: selectedLineIds.size } }}</span>
+            @if (selectedLineIds.size === 0) {
+              <span class="select-hint">{{ 'courses.detail.selectHint' | translate }}</span>
+            } @else {
+              <button mat-button type="button" (click)="clearSelection()">{{ 'courses.detail.clearSelection' | translate }}</button>
+            }
+            <span class="spacer"></span>
+            <app-send-to-worksheet [asButton]="true" [labeled]="true" labelKey="worksheets.send.selection"
+                                   [disabled]="selectedLineIds.size === 0"
+                                   [newName]="d.displayName"
+                                   [newDescription]="'worksheets.origin.selection' | translate: { course: d.displayName, id: bookId, date: (today | date: 'shortDate') }"
+                                   (pick)="sendSelectedToWorksheet($event)" />
+          </div>
+        }
 
         @if (d.chapters.length === 0) {
           <p class="empty-state">
@@ -272,6 +297,8 @@
                   (downloadChapterPgn)="downloadChapterPgn(ch)" (resetChapter)="resetChapter(ch)"
                   (deleteChapter)="deleteChapter(ch)" (downloadLinePgn)="downloadLinePgn($event)"
                   (copyLineFen)="copyLineFen($event)"
+                  [selecting]="selecting" [selectedIds]="selectedLineIds"
+                  (toggleLine)="setLineSelected([$event.line], $event.on)" (selectAll)="setLineSelected($event.lines, $event.on)"
                   (deleteLine)="deleteLine(ch, $event)" />
               </li>
             }

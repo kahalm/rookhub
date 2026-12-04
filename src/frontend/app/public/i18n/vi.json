@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Tải chương dưới dạng PGN",
       "downloadLinePgn": "Tải biến dưới dạng PGN",
       "createWeekly": "Tạo bài đăng hàng tuần",
-      "source": "Nguồn"
+      "source": "Nguồn",
+      "selectLines": "Chọn biến",
+      "selectedCount": "Đã chọn {{n}}",
+      "selectHint": "Mở một chương và đánh dấu các biến.",
+      "selectChapter": "Tất cả biến trong chương này",
+      "clearSelection": "Bỏ chọn"
     },
     "sequential": "Theo thứ tự",
     "random": "Ngẫu nhiên",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Từ khóa học “{{course}}” (#{{id}}), chương “{{chapter}}” – {{date}}",
-      "course": "Từ khóa học “{{course}}” (#{{id}}) – {{date}}"
+      "course": "Từ khóa học “{{course}}” (#{{id}}) – {{date}}",
+      "selection": "Lựa chọn từ khóa học “{{course}}” (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Dòng thông tin",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} đã đầy — không chứa được quá {{n}} thế cờ.",
       "nothing": "Lựa chọn này không có câu hỏi nào.",
       "open": "Mở",
-      "error": "Gửi vào phiếu bài tập không thành công."
+      "error": "Gửi vào phiếu bài tập không thành công.",
+      "selection": "Lựa chọn vào phiếu bài tập"
     }
   },
   "games": {

@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "تنزيل الفصل بصيغة PGN",
       "downloadLinePgn": "تنزيل الخط بصيغة PGN",
       "createWeekly": "إنشاء منشور أسبوعي",
-      "source": "المصدر"
+      "source": "المصدر",
+      "selectLines": "اختيار الخطوط",
+      "selectedCount": "المحدد: {{n}}",
+      "selectHint": "افتح فصلًا وحدّد الخطوط.",
+      "selectChapter": "كل خطوط هذا الفصل",
+      "clearSelection": "مسح التحديد"
     },
     "sequential": "تسلسلي",
     "random": "عشوائي",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "من الدورة «{{course}}» (#{{id}})، الفصل «{{chapter}}» – {{date}}",
-      "course": "من الدورة «{{course}}» (#{{id}}) – {{date}}"
+      "course": "من الدورة «{{course}}» (#{{id}}) – {{date}}",
+      "selection": "تحديد من الدورة «{{course}}» (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "سطر معلومات",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} ممتلئة — لا تتسع لأكثر من {{n}} وضعية.",
       "nothing": "لا يُطلب شيء في هذا التحديد.",
       "open": "فتح",
-      "error": "لم ينجح الإرسال إلى ورقة العمل."
+      "error": "لم ينجح الإرسال إلى ورقة العمل.",
+      "selection": "التحديد إلى ورقة عمل"
     }
   },
   "games": {

@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Ladda ner kapitlet som PGN",
       "downloadLinePgn": "Ladda ner linjen som PGN",
       "createWeekly": "Skapa veckoinlägg",
-      "source": "Källa"
+      "source": "Källa",
+      "selectLines": "Välj linjer",
+      "selectedCount": "{{n}} valda",
+      "selectHint": "Fäll ut ett kapitel och bocka för linjer.",
+      "selectChapter": "Alla linjer i detta kapitel",
+      "clearSelection": "Rensa urval"
     },
     "sequential": "Sekventiell",
     "random": "Slumpmässig",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Från kursen ”{{course}}” (#{{id}}), kapitel ”{{chapter}}” – {{date}}",
-      "course": "Från kursen ”{{course}}” (#{{id}}) – {{date}}"
+      "course": "Från kursen ”{{course}}” (#{{id}}) – {{date}}",
+      "selection": "Urval från kursen ”{{course}}” (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Infolinje",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} är fullt — högst {{n}} ställningar får plats.",
       "nothing": "Inget efterfrågas i det här urvalet.",
       "open": "Öppna",
-      "error": "Det gick inte att skicka till arbetsbladet."
+      "error": "Det gick inte att skicka till arbetsbladet.",
+      "selection": "Urval till ett arbetsblad"
     }
   },
   "games": {

@@ -182,4 +182,42 @@ describe('ChapterRowComponent', () => {
     expect(Math.abs(quiz.actions - quiz.name)).withContext('mit Balken: ⋮ in Zeile 1').toBeLessThan(12);
     expect(quiz.counts).withContext('mit Balken: Zähler in Zeile 2').toBeGreaterThan(quiz.name + 12);
   });
+  describe('Auswahlmodus (Linien ans Aufgabenblatt)', () => {
+    const lines = () => [line(), line({ id: 12, moveCount: 0 }), line({ id: 13, moveCount: 0, isInfoOnly: true })];
+
+    it('ohne Auswahlmodus keine Häkchen, die Kachel verlinkt wie gewohnt', async () => {
+      const { el } = await render({ expanded: true, lines: lines() });
+      expect(el.querySelector('mat-checkbox')).toBeNull();
+      expect(el.querySelector('.line-tile a.line-board')).not.toBeNull();
+    });
+
+    it('Häkchen je Linie; reine Stellungen ohne Züge sind nicht wählbar; Diagramm schaltet statt zu öffnen', async () => {
+      const { fixture, el } = await render({ expanded: true, lines: lines(), selecting: true, selectedIds: new Set([13]) });
+      const toggled: [number, boolean][] = [];
+      fixture.componentInstance.toggleLine.subscribe(e => toggled.push([e.line.id, e.on]));
+      expect(el.querySelectorAll('.line-tile mat-checkbox.line-select').length).toBe(3);
+      expect(el.querySelector('.line-tile a.line-board')).toBeNull();
+      const boards = el.querySelectorAll<HTMLButtonElement>('.line-tile button.line-board--select');
+      expect(boards[1].disabled).withContext('Stellung ohne Züge').toBeTrue();
+      boards[0].click();
+      boards[2].click();
+      expect(toggled).toEqual([[11, true], [13, false]]);
+      expect(el.querySelectorAll('.line-tile--selected').length).toBe(1);
+    });
+
+    it('„Alle Linien dieses Kapitels“ meldet die wählbaren Linien und zeigt Teil-/Vollauswahl', async () => {
+      const { fixture, el } = await render({ expanded: true, lines: lines(), selecting: true, selectedIds: new Set([11]) });
+      const cmp = fixture.componentInstance;
+      expect(cmp.someSelected()).toBeTrue();
+      expect(cmp.allSelected()).toBeFalse();
+      const picked: number[][] = [];
+      cmp.selectAll.subscribe(e => picked.push(e.lines.map(l => l.id)));
+      (el.querySelector('mat-checkbox.select-chapter input') as HTMLInputElement).click();
+      expect(picked).toEqual([[11, 13]]);
+      fixture.componentRef.setInput('selectedIds', new Set([11, 13]));
+      fixture.detectChanges();
+      expect(cmp.allSelected()).toBeTrue();
+      expect(cmp.someSelected()).toBeFalse();
+    });
+  });
 });

@@ -121,19 +121,47 @@
     } @else {
       <!-- Linien als kleine Diagramme statt FEN-Text (Wunsch 02.12., Kurs 452). Ganze Kachel = Link zur Linie
            (DESIGN 5.2); das Brett wird erst gezeichnet, wenn es ins Bild scrollt. -->
+      <!-- Auswahlmodus (Linien ans Aufgabenblatt, Wunsch 04.12. zu Kurs 253): ein Häkchen für alle Linien des Kapitels. -->
+      @if (selecting() && selectableLines().length > 0) {
+        <mat-checkbox class="select-chapter" [checked]="allSelected()" [indeterminate]="someSelected()"
+                      (change)="selectAll.emit({ lines: selectableLines(), on: $event.checked })">
+          {{ 'courses.detail.selectChapter' | translate }}
+        </mat-checkbox>
+      }
       <ul class="line-grid">
         @for (line of lines(); track line.id) {
-          <li class="line-tile rh-tile" [attr.title]="line.fen">
-            <a class="line-board rh-tile-target" [routerLink]="link(line)" [queryParams]="linkParams(line)"
-               [attr.aria-label]="line.round + ' · ' + (sideKey(line.fen) | translate)">
-              @defer (on viewport) {
-                <app-flashcard-board [fen]="line.fen" [orientation]="orientation(line.fen)"
-                                     [pieceSet]="look().pieceSet" [boardTheme]="look().boardTheme" />
-              } @placeholder {
-                <div class="board-placeholder"></div>
-              }
-            </a>
+          <li class="line-tile" [class.rh-tile]="!selecting()" [class.line-tile--selected]="selecting() && selectedIds().has(line.id)"
+              [attr.title]="line.fen">
+            <!-- Im Auswahlmodus schaltet das Diagramm das Häkchen statt die Linie zu öffnen. -->
+            @if (selecting()) {
+              <button type="button" class="line-board line-board--select" [disabled]="!selectable(line)"
+                      [attr.aria-pressed]="selectedIds().has(line.id)"
+                      [attr.aria-label]="line.round + ' · ' + (sideKey(line.fen) | translate)"
+                      (click)="toggleLine.emit({ line, on: !selectedIds().has(line.id) })">
+                @defer (on viewport) {
+                  <app-flashcard-board [fen]="line.fen" [orientation]="orientation(line.fen)"
+                                       [pieceSet]="look().pieceSet" [boardTheme]="look().boardTheme" />
+                } @placeholder {
+                  <div class="board-placeholder"></div>
+                }
+              </button>
+            } @else {
+              <a class="line-board rh-tile-target" [routerLink]="link(line)" [queryParams]="linkParams(line)"
+                 [attr.aria-label]="line.round + ' · ' + (sideKey(line.fen) | translate)">
+                @defer (on viewport) {
+                  <app-flashcard-board [fen]="line.fen" [orientation]="orientation(line.fen)"
+                                       [pieceSet]="look().pieceSet" [boardTheme]="look().boardTheme" />
+                } @placeholder {
+                  <div class="board-placeholder"></div>
+                }
+              </a>
+            }
             <div class="line-meta">
+              @if (selecting()) {
+                <mat-checkbox class="line-select" [checked]="selectedIds().has(line.id)" [disabled]="!selectable(line)"
+                              [attr.aria-label]="line.round"
+                              (change)="toggleLine.emit({ line, on: $event.checked })"></mat-checkbox>
+              }
               <span class="round">{{ line.round }}</span>
               @if (line.moveCount > 0) {
                 <span class="pill" [matTooltip]="'courses.detail.hasSolution' | translate">

@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Unduh bab sebagai PGN",
       "downloadLinePgn": "Unduh lini sebagai PGN",
       "createWeekly": "Buat posting mingguan",
-      "source": "Sumber"
+      "source": "Sumber",
+      "selectLines": "Pilih jalur",
+      "selectedCount": "{{n}} dipilih",
+      "selectHint": "Buka bab lalu centang jalur.",
+      "selectChapter": "Semua jalur di bab ini",
+      "clearSelection": "Hapus pilihan"
     },
     "sequential": "Berurutan",
     "random": "Acak",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Dari kursus “{{course}}” (#{{id}}), bab “{{chapter}}” – {{date}}",
-      "course": "Dari kursus “{{course}}” (#{{id}}) – {{date}}"
+      "course": "Dari kursus “{{course}}” (#{{id}}) – {{date}}",
+      "selection": "Pilihan dari kursus “{{course}}” (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Baris info",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} sudah penuh — tidak muat lebih dari {{n}} posisi.",
       "nothing": "Tidak ada yang ditanyakan dalam pilihan ini.",
       "open": "Buka",
-      "error": "Pengiriman ke lembar kerja tidak berhasil."
+      "error": "Pengiriman ke lembar kerja tidak berhasil.",
+      "selection": "Pilihan ke lembar kerja"
     }
   },
   "games": {

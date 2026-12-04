@@ -55,6 +55,22 @@ describe('SendToWorksheetComponent', () => {
     return { fixture, picked, items, openMenu };
   }
 
+  it('labeled: beschrifteter Hauptknopf mit demselben Ziel-Menü', () => {
+    const fixture = TestBed.createComponent(SendToWorksheetComponent);
+    fixture.componentRef.setInput('asButton', true);
+    fixture.componentRef.setInput('labeled', true);
+    fixture.componentRef.setInput('labelKey', 'worksheets.send.selection');
+    fixture.detectChanges();
+    const trigger = fixture.nativeElement.querySelector('button.stw-labeled') as HTMLButtonElement;
+    expect(trigger).withContext('beschrifteter Knopf').not.toBeNull();
+    expect(trigger.textContent).toContain('worksheets.send.selection');
+    trigger.click();
+    fixture.detectChanges();
+    http.expectOne('/api/worksheets').flush([]);
+    fixture.detectChanges();
+    expect(document.querySelectorAll('.cdk-overlay-container [mat-menu-item]').length).toBe(1);   // Zwischenablage
+  });
+
   it('lädt die Ziele erst beim Aufklappen: Zwischenablage zuerst, dann die benannten Blätter ohne die Ablage', () => {
     const { fixture, items, openMenu, picked } = render();
     http.expectNone('/api/worksheets');                 // nur die Kurs-Seite geöffnet: keine Anfrage

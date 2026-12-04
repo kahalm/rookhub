@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Stáhnout kapitolu jako PGN",
       "downloadLinePgn": "Stáhnout variantu jako PGN",
       "createWeekly": "Vytvořit týdenní příspěvek",
-      "source": "Zdroj"
+      "source": "Zdroj",
+      "selectLines": "Vybrat linie",
+      "selectedCount": "Vybráno: {{n}}",
+      "selectHint": "Rozbalte kapitolu a zaškrtněte linie.",
+      "selectChapter": "Všechny linie této kapitoly",
+      "clearSelection": "Zrušit výběr"
     },
     "sequential": "Postupně",
     "random": "Náhodně",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Z kurzu „{{course}}“ (#{{id}}), kapitola „{{chapter}}“ – {{date}}",
-      "course": "Z kurzu „{{course}}“ (#{{id}}) – {{date}}"
+      "course": "Z kurzu „{{course}}“ (#{{id}}) – {{date}}",
+      "selection": "Výběr z kurzu „{{course}}“ (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Informační linie",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} je plný — vejde se na něj nejvýše {{n}} pozic.",
       "nothing": "V tomto výběru se nic nezkouší.",
       "open": "Otevřít",
-      "error": "Odeslání do pracovního listu se nezdařilo."
+      "error": "Odeslání do pracovního listu se nezdařilo.",
+      "selection": "Výběr na pracovní list"
     }
   },
   "games": {

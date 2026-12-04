@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "دانلود فصل به‌صورت PGN",
       "downloadLinePgn": "دانلود خط به‌صورت PGN",
       "createWeekly": "ساخت پست هفتگی",
-      "source": "منبع"
+      "source": "منبع",
+      "selectLines": "انتخاب خط‌ها",
+      "selectedCount": "{{n}} انتخاب شده",
+      "selectHint": "یک فصل را باز کنید و خط‌ها را علامت بزنید.",
+      "selectChapter": "همه خط‌های این فصل",
+      "clearSelection": "پاک کردن انتخاب"
     },
     "sequential": "ترتیبی",
     "random": "تصادفی",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "از دوره‌ی «{{course}}» (#{{id}})، فصل «{{chapter}}» – {{date}}",
-      "course": "از دوره‌ی «{{course}}» (#{{id}}) – {{date}}"
+      "course": "از دوره‌ی «{{course}}» (#{{id}}) – {{date}}",
+      "selection": "انتخاب از دوره «{{course}}» (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "خط اطلاعاتی",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} پر است — بیش از {{n}} موقعیت روی آن جا نمی‌شود.",
       "nothing": "در این انتخاب چیزی پرسیده نمی‌شود.",
       "open": "باز کردن",
-      "error": "ارسال به برگه‌ی تمرین انجام نشد."
+      "error": "ارسال به برگه‌ی تمرین انجام نشد.",
+      "selection": "انتخاب به برگه کار"
     }
   },
   "games": {

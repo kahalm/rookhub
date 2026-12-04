@@ -589,6 +589,37 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
   // „An Aufgabenblatt senden" schickt die STELLUNGEN, nicht die Auswahl: was hier einmal
   // hinübergeht, bleibt so, wie es war — auch wenn der Kurs später neu importiert wird.
 
+  // ----- Auswahl einzelner Linien (Wunsch 04.12. zu Kurs 253) -----
+
+  /** Auswahlmodus an? Dann tragen die Linien-Kacheln Häkchen, und oben steht die Auswahlleiste. */
+  selecting = false;
+  /** Angekreuzte Linien (kursweit, über Kapitel hinweg). Bei jeder Änderung eine NEUE Menge — die Kapitelzeilen
+   *  sind OnPush und sehen sonst nichts. */
+  selectedLineIds: ReadonlySet<number> = new Set<number>();
+
+  toggleSelecting(): void {
+    this.selecting = !this.selecting;
+    if (!this.selecting) this.selectedLineIds = new Set<number>();
+  }
+
+  clearSelection(): void { this.selectedLineIds = new Set<number>(); }
+
+  /** Häkchen für eine bzw. mehrere Linien (ein Kapitel) setzen oder entfernen. */
+  setLineSelected(lines: CourseLine[], on: boolean): void {
+    const next = new Set(this.selectedLineIds);
+    for (const l of lines) {
+      if (on) next.add(l.id); else next.delete(l.id);
+    }
+    this.selectedLineIds = next;
+  }
+
+  /** Die angekreuzten Linien → Blatt, in Kursreihenfolge. Die Auswahl bleibt stehen (zweites Blatt möglich). */
+  sendSelectedToWorksheet(target: number | null): void {
+    const ids = new Set(this.selectedLineIds);
+    if (ids.size === 0) return;
+    this.sendLines(target, p => ids.has(p.id));
+  }
+
   /** Ganzer Kurs → Blatt (`target` null = Zwischenablage). */
   sendCourseToWorksheet(target: number | null): void {
     this.sendLines(target, () => true);

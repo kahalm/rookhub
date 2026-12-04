@@ -1782,7 +1782,12 @@
       "downloadLinePgn": "Változat letöltése PGN-ként",
       "createWeekly": "Heti poszt létrehozása",
       "source": "Forrás",
-      "addLinesFailed": "A sorokat nem sikerült hozzáadni."
+      "addLinesFailed": "A sorokat nem sikerült hozzáadni.",
+      "selectLines": "Vonalak kijelölése",
+      "selectedCount": "{{n}} kijelölve",
+      "selectHint": "Nyiss ki egy fejezetet, és pipáld ki a vonalakat.",
+      "selectChapter": "A fejezet összes vonala",
+      "clearSelection": "Kijelölés törlése"
     },
     "pinTooltip": "Rögzítés az irányítópultra",
     "unpinTooltip": "Levétel az irányítópultról",
@@ -3947,7 +3952,8 @@
     },
     "origin": {
       "chapter": "A(z) „{{course}}” kurzusból (#{{id}}), „{{chapter}}” fejezet – {{date}}",
-      "course": "A(z) „{{course}}” kurzusból (#{{id}}) – {{date}}"
+      "course": "A(z) „{{course}}” kurzusból (#{{id}}) – {{date}}",
+      "selection": "Kijelölés a(z) „{{course}}” kurzusból (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Infóvonal",
@@ -4053,7 +4059,8 @@
       "full": "A(z) {{target}} megtelt — {{n}} állásnál több nem fér rá.",
       "nothing": "Ebben a válogatásban nincs kérdés.",
       "open": "Megnyitás",
-      "error": "A feladatlapra küldés nem sikerült."
+      "error": "A feladatlapra küldés nem sikerült.",
+      "selection": "Kijelölés feladatlapra"
     }
   },
   "games": {

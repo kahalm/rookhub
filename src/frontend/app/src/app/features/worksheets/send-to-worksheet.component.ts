@@ -32,7 +32,13 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
     CommonModule, MatButtonModule, MatMenuModule, MatIconModule, MatDividerModule, TranslatePipe,
   ],
   template: `
-    @if (asButton) {
+    @if (asButton && labeled()) {
+      <!-- Beschrifteter Hauptknopf (Auswahlleiste der Kursseite) — gleiches Ziel-Menü. -->
+      <button mat-flat-button color="primary" class="stw-labeled" [matMenuTriggerFor]="targetMenu" [disabled]="disabled"
+              (menuOpened)="loadTargets()">
+        <mat-icon>post_add</mat-icon>{{ labelKey | translate }}
+      </button>
+    } @else if (asButton) {
       <!-- Eigenständiger Knopf (Werkzeugleisten) statt Menüzeile — gleiches Ziel-Menü. -->
       <button mat-icon-button [matMenuTriggerFor]="targetMenu" [disabled]="disabled"
               (menuOpened)="loadTargets()"
@@ -81,6 +87,8 @@ export class SendToWorksheetComponent {
   @Input() disabled = false;
   /** `true` = eigenständiger Icon-Knopf für Werkzeugleisten; sonst Zeile in einem `<mat-menu>`. */
   @Input() asButton = false;
+  /** Mit `asButton`: beschrifteter Knopf (Symbol + Text) statt reinem Symbolknopf. */
+  readonly labeled = input(false);
   /** Name für ein NEUES Blatt („Neu: <Name>“ unter der Zwischenablage); leer/fehlend = kein Eintrag. */
   readonly newName = input<string | null | undefined>(null);
   /** Beschreibung (Besitzer-Notiz) des neuen Blatts, z. B. „Aus Kurs …, Kapitel …“. */

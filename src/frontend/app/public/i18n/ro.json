@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Descarcă capitolul ca PGN",
       "downloadLinePgn": "Descarcă varianta ca PGN",
       "createWeekly": "Creează postarea săptămânii",
-      "source": "Sursă"
+      "source": "Sursă",
+      "selectLines": "Selectează linii",
+      "selectedCount": "{{n}} selectate",
+      "selectHint": "Deschide un capitol și bifează linii.",
+      "selectChapter": "Toate liniile din acest capitol",
+      "clearSelection": "Șterge selecția"
     },
     "sequential": "Secvențial",
     "random": "Aleatoriu",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Din cursul „{{course}}” (#{{id}}), capitolul „{{chapter}}” – {{date}}",
-      "course": "Din cursul „{{course}}” (#{{id}}) – {{date}}"
+      "course": "Din cursul „{{course}}” (#{{id}}) – {{date}}",
+      "selection": "Selecție din cursul „{{course}}” (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Linie informativă",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} este plină — încap cel mult {{n}} poziții.",
       "nothing": "În această selecție nu se cere nimic.",
       "open": "Deschide",
-      "error": "Trimiterea la fișa de lucru nu a funcționat."
+      "error": "Trimiterea la fișa de lucru nu a funcționat.",
+      "selection": "Selecția pe o fișă"
     }
   },
   "games": {

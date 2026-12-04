@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Descargar capítulo como PGN",
       "downloadLinePgn": "Descargar línea como PGN",
       "createWeekly": "Crear publicación semanal",
-      "source": "Fuente"
+      "source": "Fuente",
+      "selectLines": "Seleccionar líneas",
+      "selectedCount": "{{n}} seleccionadas",
+      "selectHint": "Despliega un capítulo y marca líneas.",
+      "selectChapter": "Todas las líneas de este capítulo",
+      "clearSelection": "Borrar selección"
     },
     "sequential": "Secuencial",
     "random": "Aleatorio",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Del curso «{{course}}» (#{{id}}), capítulo «{{chapter}}» – {{date}}",
-      "course": "Del curso «{{course}}» (#{{id}}) – {{date}}"
+      "course": "Del curso «{{course}}» (#{{id}}) – {{date}}",
+      "selection": "Selección del curso «{{course}}» (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Línea informativa",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} está llena: no caben más de {{n}} posiciones.",
       "nothing": "En esta selección no se pregunta nada.",
       "open": "Abrir",
-      "error": "No se pudo enviar a la hoja de ejercicios."
+      "error": "No se pudo enviar a la hoja de ejercicios.",
+      "selection": "Selección a una hoja"
     }
   },
   "games": {

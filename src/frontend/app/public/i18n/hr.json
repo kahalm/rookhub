@@ -2087,7 +2087,12 @@
       "downloadLinePgn": "Preuzmi varijantu kao PGN",
       "createWeekly": "Izradi tjednu objavu",
       "source": "Izvor",
-      "addLinesFailed": "Retke nije moguće dodati."
+      "addLinesFailed": "Retke nije moguće dodati.",
+      "selectLines": "Odaberi linije",
+      "selectedCount": "Odabrano: {{n}}",
+      "selectHint": "Otvori poglavlje i označi linije.",
+      "selectChapter": "Sve linije ovog poglavlja",
+      "clearSelection": "Poništi odabir"
     },
     "sequential": "Slijedno",
     "random": "Nasumično",
@@ -3515,7 +3520,8 @@
     },
     "origin": {
       "chapter": "Iz tečaja „{{course}}” (#{{id}}), poglavlje „{{chapter}}” – {{date}}",
-      "course": "Iz tečaja „{{course}}” (#{{id}}) – {{date}}"
+      "course": "Iz tečaja „{{course}}” (#{{id}}) – {{date}}",
+      "selection": "Odabir iz tečaja „{{course}}” (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Informativna linija",
@@ -3621,7 +3627,8 @@
       "full": "{{target}} je pun — više od {{n}} pozicija ne stane.",
       "nothing": "U ovom izboru ništa se ne pita.",
       "open": "Otvori",
-      "error": "Slanje na radni list nije uspjelo."
+      "error": "Slanje na radni list nije uspjelo.",
+      "selection": "Odabir na radni list"
     }
   },
   "games": {

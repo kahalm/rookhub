@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Descarregar capítulo como PGN",
       "downloadLinePgn": "Descarregar linha como PGN",
       "createWeekly": "Criar publicação semanal",
-      "source": "Fonte"
+      "source": "Fonte",
+      "selectLines": "Selecionar linhas",
+      "selectedCount": "{{n}} selecionadas",
+      "selectHint": "Abra um capítulo e marque linhas.",
+      "selectChapter": "Todas as linhas deste capítulo",
+      "clearSelection": "Limpar seleção"
     },
     "sequential": "Sequencial",
     "random": "Aleatório",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Do curso «{{course}}» (#{{id}}), capítulo «{{chapter}}» – {{date}}",
-      "course": "Do curso «{{course}}» (#{{id}}) – {{date}}"
+      "course": "Do curso «{{course}}» (#{{id}}) – {{date}}",
+      "selection": "Seleção do curso “{{course}}” (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Linha informativa",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} está cheia — não cabem mais de {{n}} posições.",
       "nothing": "Nada é perguntado nesta seleção.",
       "open": "Abrir",
-      "error": "O envio para a ficha não funcionou."
+      "error": "O envio para a ficha não funcionou.",
+      "selection": "Seleção para uma ficha"
     }
   },
   "games": {

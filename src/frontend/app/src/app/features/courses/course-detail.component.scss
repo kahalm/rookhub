@@ -235,3 +235,21 @@
   font-size: 0.875rem;
   opacity: 0.8;
 }
+
+/* Auswahlleiste „Linien auswählen“ (wie die E-Book-Mehrfachauswahl `.eb-bulk`); klebt oben, solange die Kapitel
+   durchgescrollt werden. */
+.select-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 10%, var(--mat-sys-surface));
+}
+.select-count { font-weight: 500; }
+.select-hint { color: color-mix(in srgb, currentColor 60%, transparent); }

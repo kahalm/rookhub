@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Télécharger le chapitre en PGN",
       "downloadLinePgn": "Télécharger la ligne en PGN",
       "createWeekly": "Créer un post hebdomadaire",
-      "source": "Source"
+      "source": "Source",
+      "selectLines": "Sélectionner des lignes",
+      "selectedCount": "{{n}} sélectionnées",
+      "selectHint": "Dépliez un chapitre et cochez des lignes.",
+      "selectChapter": "Toutes les lignes de ce chapitre",
+      "clearSelection": "Effacer la sélection"
     },
     "sequential": "Séquentiel",
     "random": "Aléatoire",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Du cours « {{course}} » (#{{id}}), chapitre « {{chapter}} » – {{date}}",
-      "course": "Du cours « {{course}} » (#{{id}}) – {{date}}"
+      "course": "Du cours « {{course}} » (#{{id}}) – {{date}}",
+      "selection": "Sélection du cours « {{course}} » (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Ligne d’info",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} est pleine — elle ne peut pas contenir plus de {{n}} positions.",
       "nothing": "Rien n'est demandé dans cette sélection.",
       "open": "Ouvrir",
-      "error": "L'envoi vers la fiche n'a pas fonctionné."
+      "error": "L'envoi vers la fiche n'a pas fonctionné.",
+      "selection": "Sélection vers une fiche"
     }
   },
   "games": {

@@ -1952,7 +1952,12 @@
       "downloadChapterPgn": "Pobierz rozdział jako PGN",
       "downloadLinePgn": "Pobierz wariant jako PGN",
       "createWeekly": "Utwórz wpis tygodnia",
-      "source": "Źródło"
+      "source": "Źródło",
+      "selectLines": "Zaznacz linie",
+      "selectedCount": "Zaznaczono: {{n}}",
+      "selectHint": "Rozwiń rozdział i zaznacz linie.",
+      "selectChapter": "Wszystkie linie tego rozdziału",
+      "clearSelection": "Wyczyść zaznaczenie"
     },
     "sequential": "Kolejno",
     "random": "Losowo",
@@ -3240,7 +3245,8 @@
     },
     "origin": {
       "chapter": "Z kursu „{{course}}” (#{{id}}), rozdział „{{chapter}}” – {{date}}",
-      "course": "Z kursu „{{course}}” (#{{id}}) – {{date}}"
+      "course": "Z kursu „{{course}}” (#{{id}}) – {{date}}",
+      "selection": "Zaznaczenie z kursu „{{course}}” (#{{id}}) – {{date}}"
     },
     "infoLine": {
       "badge": "Linia informacyjna",
@@ -3345,7 +3351,8 @@
       "full": "{{target}} jest pełny — mieści najwyżej {{n}} poz.",
       "nothing": "W tym wyborze nie ma pytań.",
       "open": "Otwórz",
-      "error": "Wysłanie do arkusza nie powiodło się."
+      "error": "Wysłanie do arkusza nie powiodło się.",
+      "selection": "Zaznaczenie na arkusz"
     }
   },
   "games": {
