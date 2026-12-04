@@ -1,10 +1,10 @@
 import { MatDialog } from '@angular/material/dialog';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Type } from '@angular/core';
 import { PdfViewerComponent } from './pdf-viewer.component';
@@ -35,7 +35,7 @@ describe('EbookReaderComponent', () => {
   let service: jasmine.SpyObj<EbookService>;
 
   async function make(b: Ebook, query: Map<string, string> = new Map(), items: EbookDiagram[] = DIAGRAMS) {
-    service = jasmine.createSpyObj<EbookService>('EbookService', ['get', 'accessToken', 'fileUrl', 'epubBaseUrl', 'setProgress', 'forgetToken', 'diagrams', 'reportDiagram', 'reportMissedDiagram', 'correctDiagramPosition', 'translatedFileUrl', 'translatedEpubBaseUrl']);
+    service = jasmine.createSpyObj<EbookService>('EbookService', ['get', 'accessToken', 'fileUrl', 'epubBaseUrl', 'setProgress', 'forgetToken', 'diagrams', 'reportDiagram', 'reportMissedDiagram', 'correctDiagramPosition', 'translatedFileUrl', 'translatedEpubBaseUrl', 'createCourse']);
     service.translatedFileUrl.and.callFake((id, l, t) => `/api/ebooks/${id}/translations/${l}/file?t=${t}`);
     service.translatedEpubBaseUrl.and.callFake((id, l, t) => `/api/ebooks/${id}/translations/${l}/epub/${t}/`);
     service.diagrams.and.returnValue(of({ state: 'done', items }));
@@ -50,7 +50,7 @@ describe('EbookReaderComponent', () => {
         provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: EbookService, useValue: service },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: new Map([['id', '9']]), queryParamMap: query } } },
-        { provide: SnackbarService, useValue: { warn: () => {}, quick: () => {} } },
+        { provide: SnackbarService, useValue: { warn: () => {}, quick: () => {}, show: () => {} } },
         // pdf.js läuft im Test nicht — der Leser bekommt einen Lader, der nie fertig wird.
         { provide: PdfEngineLoader, useValue: { load: () => new Promise(() => {}), documentParams: (url: string) => ({ url }) } },
       ],
@@ -887,6 +887,29 @@ describe('EbookReaderComponent', () => {
     const text = container.textContent!;
     expect(text).toContain('ebooks.downloadFormat');
     expect(text).toContain('ebooks.reader.createCourse');
+    fixture.destroy();
+  });
+
+  it('1.100.0: „Als Kurs anlegen“ ein zweites Mal — kein Sprung, Meldung „aktuell“ bzw. „aktualisiert“ mit Link zum Kurs', async () => {
+    const fixture = await make(book({ diagramState: 'done', diagramCount: 3 }));
+    const c = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+    const action = new Subject<void>();
+    const show = spyOn(TestBed.inject(SnackbarService), 'show').and.returnValue({ onAction: () => action } as never);
+    const base = { bookId: 77, displayName: 'B', puzzleCount: 3, added: 0, changed: 0, removed: 0 };
+
+    service.createCourse.and.returnValue(of({ ...base, status: 'unchanged' as const }));
+    c.createCourse(c.ebook!);
+    expect(show.calls.mostRecent().args[0]).toBe('ebooks.reader.courseUpToDate');
+    expect(show.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ action: 'ebooks.reader.openCourse' }));
+    expect(navigate).not.toHaveBeenCalled();
+    action.next();
+    expect(navigate).toHaveBeenCalledWith(['/courses', 77]);
+
+    service.createCourse.and.returnValue(of({ ...base, status: 'updated' as const, added: 2, changed: 1 }));
+    c.createCourse(c.ebook!);
+    expect(show.calls.mostRecent().args[0]).toBe('ebooks.reader.courseUpdated');
     fixture.destroy();
   });
 

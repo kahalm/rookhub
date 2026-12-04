@@ -356,6 +356,18 @@ const TOKEN_MARGIN_MS = 5 * 60 * 1000;
 /** Vorlauf beim Öffnen des Lesers (F2-005): eine Lesesitzung baut die Adressen einmal — der Ausweis soll sie überdauern. */
 export const READER_TOKEN_MIN_MS = 2 * 60 * 60 * 1000;
 
+/** Ergebnis von „Als Kurs anlegen“ (1.100.0): ein zweiter Lauf legt keinen zweiten Kurs an, sondern meldet ihn als aktuell
+ *  oder gleicht ihn an (Linien neu/geändert/entfernt). */
+export interface EbookCourseResult {
+  bookId: number;
+  displayName: string;
+  status: 'created' | 'unchanged' | 'updated';
+  puzzleCount: number;
+  added: number;
+  changed: number;
+  removed: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EbookService {
   private http = inject(HttpClient);
@@ -447,8 +459,8 @@ export class EbookService {
   }
 
   /** „Als Kurs anlegen“: persönlicher Kurs aus den Diagrammen des Buchs → Id des neuen Kurses. */
-  createCourse(id: number): Observable<{ bookId: number; displayName: string }> {
-    return this.http.post<{ bookId: number; displayName: string }>(`/api/ebooks/${id}/course`, {});
+  createCourse(id: number): Observable<EbookCourseResult> {
+    return this.http.post<EbookCourseResult>(`/api/ebooks/${id}/course`, {});
   }
 
   /** „Diagramm falsch" melden bzw. zurücknehmen. */

@@ -564,3 +564,21 @@ public class EbookCalcBulkItemDto : EbookCalcDto
 {
     public int DiagramId { get; set; }
 }
+
+/// <summary>Ergebnis von „Als Kurs anlegen“ (<c>POST /api/ebooks/{id}/course</c>). Ein zweiter Lauf desselben Nutzers für
+/// dasselbe E-Book legt keinen zweiten Kurs an: <c>Status</c> = <c>created</c> (neu), <c>unchanged</c> (Kurs ist aktuell,
+/// nichts geschrieben) oder <c>updated</c> (derselbe Kurs, Linien angeglichen — Zahlen in Added/Changed/Removed).</summary>
+public class EbookCourseResultDto
+{
+    public const string Created = "created";
+    public const string Unchanged = "unchanged";
+    public const string Updated = "updated";
+
+    public int BookId { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
+    public string Status { get; set; } = Created;
+    public int PuzzleCount { get; set; }
+    public int Added { get; set; }
+    public int Changed { get; set; }
+    public int Removed { get; set; }
+}

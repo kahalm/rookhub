@@ -12,6 +12,8 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
     {
         e.HasIndex(b => b.FileName).IsUnique();
         e.HasIndex(b => b.OwnerUserId);
+        // „Als Kurs anlegen“ erneut: den vorhandenen E-Book-Kurs des Besitzers finden (EbookCourseBuilder).
+        e.HasIndex(b => new { b.OwnerUserId, b.SourceEbookId });
         // Öffentlicher Kurz-Alias eindeutig (mehrere NULLs erlaubt: MySQL wertet NULL im
         // Unique-Index nicht als gleich → Bücher ohne Alias kollidieren nicht).
         e.HasIndex(b => b.PublicSlug).IsUnique();

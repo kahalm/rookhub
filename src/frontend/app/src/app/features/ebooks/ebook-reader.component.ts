@@ -658,7 +658,8 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
 
   size(bytes: number): string { return formatBytes(bytes, this.translate.currentLang() ?? undefined); }
 
-  /** „Als Kurs anlegen“: Diagramme mit Lösung werden Aufgaben eines persönlichen Kurses, danach dorthin. */
+  /** „Als Kurs anlegen“: Diagramme mit Lösung werden Aufgaben eines persönlichen Kurses, danach dorthin. Gibt es den Kurs
+   *  schon (1.100.0), legt der Server keinen zweiten an: „Kurs ist aktuell“ bzw. „Kurs aktualisiert“ mit Link zum Kurs. */
   readonly creatingCourse = signal(false);
   createCourse(ebook: Ebook): void {
     if (this.creatingCourse()) return;
@@ -666,6 +667,14 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
     this.ebooks.createCourse(ebook.id).subscribe({
       next: c => {
         this.creatingCourse.set(false);
+        if (c.status === 'unchanged' || c.status === 'updated') {
+          const msg = c.status === 'unchanged'
+            ? this.translate.instant('ebooks.reader.courseUpToDate')
+            : this.translate.instant('ebooks.reader.courseUpdated', { added: c.added, changed: c.changed, removed: c.removed });
+          this.snackbar.show(msg, { action: 'ebooks.reader.openCourse', duration: 8000 })
+            .onAction().subscribe(() => void this.router.navigate(['/courses', c.bookId]));
+          return;
+        }
         this.snackbar.quick(this.translate.instant('ebooks.reader.courseCreated'));
         void this.router.navigate(['/courses', c.bookId]);
       },

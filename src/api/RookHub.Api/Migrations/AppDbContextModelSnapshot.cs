@@ -650,6 +650,13 @@ namespace RookHub.Api.Migrations
                     b.Property<int?>("Rating")
                         .HasColumnType("int");
 
+                    b.Property<string>("SourceContentHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<int?>("SourceEbookId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Tags")
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
@@ -670,6 +677,8 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("PublicSlug")
                         .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "SourceEbookId");
 
                     b.ToTable("Books");
                 });

@@ -29,6 +29,9 @@ public class BookSourceIncludeGuardTests
         // Header (Round → LineId) aus dem gespeicherten PGN. ReprocessFromStoredSourceAsync geht dafür nicht:
         // es bereitet den Text unverändert auf. Das Ergebnis geht an ImportFileAsync (lädt selbst, schreibt).
         ["Services/Chessable/CourseCacheRebuild.cs"] = 1,
+        // EbookCourseBuilder.SyncAsync („Als Kurs anlegen“ erneut, 1.100.0): EIN Kurs. Aus dem gespeicherten PGN stammt die
+        // Zuordnung Runde → Diagramm des letzten Laufs, und genau dieser Text wird durch das neue PGN ersetzt.
+        ["Services/Ebooks/EbookCourseBuilder.cs"] = 1,
     };
 
     /// <summary>Direkter Zugriff auf <c>_db.BookSources</c> (außerhalb des DbSets selbst).</summary>

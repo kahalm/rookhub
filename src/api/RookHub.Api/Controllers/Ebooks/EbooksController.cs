@@ -195,9 +195,10 @@ public class EbooksController : BaseApiController
     public async Task<ActionResult<EbookDiagramDto>> CorrectDiagramPosition(int id, int diagramId, [FromBody] EbookDiagramPositionDto dto, CancellationToken ct)
         => Ok(await _service.CorrectDiagramPositionAsync(GetUserId(), await ManageAllAsync(), id, diagramId, dto.Fen, ct));
 
-    /// <summary>„Als Kurs anlegen“ (0.785.0): persönlicher Kurs aus den Diagrammen des Buchs → der neue Kurs.</summary>
+    /// <summary>„Als Kurs anlegen“ (0.785.0): persönlicher Kurs aus den Diagrammen des Buchs. Hat der Aufrufer schon einen
+    /// Kurs aus diesem Buch, wird DIESER aktualisiert bzw. als aktuell gemeldet (1.100.0) → <see cref="EbookCourseResultDto"/>.</summary>
     [HttpPost("{id:int}/course")]
-    public async Task<ActionResult<RookHub.Api.DTOs.Courses.CourseListItemDto>> CreateCourse(int id, [FromServices] EbookCourseBuilder builder, CancellationToken ct)
+    public async Task<ActionResult<EbookCourseResultDto>> CreateCourse(int id, [FromServices] EbookCourseBuilder builder, CancellationToken ct)
         => Ok(await builder.CreateCourseAsync(Caller, await ManageAllAsync(), id, ct));
 
     /// <summary>„Diagramm falsch" melden → <c>{ reported: true }</c>; optional <c>{ note }</c>.</summary>

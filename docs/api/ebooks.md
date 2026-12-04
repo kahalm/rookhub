@@ -776,6 +776,22 @@ ohne Lösung Info-Linien (Stellung + Bildunterschrift); unspielbare Lehrbilder (
 Linie „Diagramm {Label}“, Reihenfolge wie im Buch. Läuft über den normalen PGN-Import (`UploadPersonalCourseAsync`).
 Keine einzige Lösung → 400 (erst die Stockfish-Prüfung abwarten). Oberfläche: ⋮-Menü im Leser „Als Kurs anlegen“.
 
+**Ein Kurs je Besitzer und E-Book (1.100.0):** der Kurs merkt sich sein E-Book (`Books.SourceEbookId`, kein FK) und den
+SHA-256 des gebauten PGN (`Books.SourceContentHash`); jede Linie trägt im PGN `[EbookDiagram "<Id>"]`. Ein weiterer Lauf
+DESSELBEN Nutzers legt keinen zweiten Kurs an — Antwort `EbookCourseResultDto` mit `status`:
+- `created` — erster Lauf (wie bisher, die Oberfläche springt in den Kurs);
+- `unchanged` — gleicher Hash bzw. keine Linie anders: nichts wird geschrieben („Kurs ist aktuell“ + „Zum Kurs“);
+- `updated` — derselbe Kurs (gleiche Id, Freigaben bleiben) wird angeglichen, `added`/`changed`/`removed` zählen die Linien
+  („Kurs aktualisiert: … neu, … geändert, … entfernt“ + „Zum Kurs“).
+
+Wiedererkannt wird eine Linie über das Diagramm (Runde → `[EbookDiagram]` im gespeicherten PGN), dann über Stellung + Züge,
+dann über die Stellung allein. Die Zeile bleibt (Fortschritt, Wiederholung, Woodpecker, Favoriten hängen an der Linien-Id);
+geänderte Stellung/Lösung setzt nur ihre Tipps zurück. Entfernt werden nur Linien, die aus dem letzten E-Book-Lauf stammen
+(Runde + Stellung im gespeicherten PGN) — von Hand dazugefügte Linien bleiben. Ein anderer Nutzer bekommt seinen eigenen
+Kurs. Altbestand: die Migration `EbookCourseSource` verknüpft Kurse, deren PGN genau die Form von `BuildPgn` hat und
+deren `[Event]`-Titel genau EINEM E-Book gehört (Prod 2026-12-04: 252 von 262; 10 mit mehrdeutigem Titel bleiben
+unverknüpft). Gibt es mehrere verknüpfte Kurse (alte Doppelte), gilt der jüngste; gelöscht wird nichts.
+
 **Kapitel wie im Buch (0.805.0):** `EbookChapterIndex` liest das Inhaltsverzeichnis — PDF-Lesezeichen (Position = Seite) bzw. EPUB-`nav.xhtml`/`toc.ncx` (Position = Spine-Kapitel, URL-kodierte Dateinamen werden dekodiert verglichen). Ein Diagramm gehört zum letzten Eintrag an oder vor seiner Position; gegliedert wird nach der obersten Ebene (nur ein Eintrag oben → die Ebene darunter). PDF ohne Lesezeichen: über `EpubChapter` das Kapitel im echten EPUB bzw. im Fließtext-EPUB. Das Kapitel steht im PGN als `[Black]` (Kurs-Format).
 
 ## Sammlungen (0.787.0)

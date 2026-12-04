@@ -150,6 +150,19 @@ public class Book
     [MaxLength(8)]
     public string? CommentLanguage { get; set; }
 
+    /// <summary>
+    /// E-Book, aus dem dieser persönliche Kurs entstand („Als Kurs anlegen“, <see cref="Services.Ebooks.EbookCourseBuilder"/>).
+    /// Ein zweiter Lauf desselben Besitzers für dasselbe E-Book legt keinen neuen Kurs an, sondern aktualisiert diesen
+    /// (Wunsch 2026-12-04). Bewusst KEIN Fremdschlüssel: wird das E-Book gelöscht, bleibt der Kurs, wie er ist.
+    /// <c>null</c> = kein E-Book-Kurs (oder Altbestand, dessen Herkunft sich nicht eindeutig bestimmen ließ).
+    /// </summary>
+    public int? SourceEbookId { get; set; }
+
+    /// <summary>SHA-256 (hex) des PGN, aus dem der E-Book-Kurs zuletzt gebaut wurde — gleicher Hash beim nächsten Lauf
+    /// heißt „Kurs ist aktuell“, es wird nichts geschrieben. <c>null</c> = noch nie verglichen.</summary>
+    [MaxLength(64)]
+    public string? SourceContentHash { get; set; }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 
