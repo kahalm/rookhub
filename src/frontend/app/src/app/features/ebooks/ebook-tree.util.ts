@@ -15,8 +15,13 @@ export interface EbookTreeMove {
 /** Ergebnis von {@link EbookOpeningTree.find}: Knoten der Stellung (oder `null`) und ob das Diagramm gedreht gesetzt ist. */
 export interface EbookTreeHit { node: number | null; rotated: boolean; }
 
-/** Höchstens so viele Züge gehen in ein Repertoire (PGN mit Varianten) — darüber wird der Upload zäh. */
-export const TREE_EXPORT_MAX_NODES = 20_000;
+/** Höchstens so viele Züge gehen in ein Repertoire (PGN mit Varianten). 1.102.1: 20 000 → 100 000 — Buch 1071 hat
+ *  28 198 und ließ sich nicht speichern; der Baum wird dafür auf mehrere Partien verteilt ({@link TREE_EXPORT_GAME_NODES}). */
+export const TREE_EXPORT_MAX_NODES = 100_000;
+
+/** Höchstens so viele Züge je Partie im Repertoire-PGN: bleibt auch bei langen SAN weit unter den 200 000 Zeichen, ab
+ *  denen der PGN-Leser im Browser eine Partie überspringt. */
+export const TREE_EXPORT_GAME_NODES = 5_000;
 
 /** Figurenstellung einer FEN (erstes Feld) — Zugrecht und Zähler bleiben außen vor, damit Diagramm-FENs passen. */
 export function placementOf(fen: string): string {
@@ -395,22 +400,56 @@ function header(name: string, value: string): string {
 }
 
 /**
- * Ein Repertoire-PGN aus dem Baum (eine Partie mit Varianten). `Black` trägt den Namen (= Kapitel im Repertoire),
- * `ChessableColor` die Trainingsfarbe — beides werten Server und Trainer beim Import aus.
+ * Wurzeln der Partien, in die der Teilbaum ab `from` für ein Repertoire zerfällt (1.102.1): passt er in `budget` Züge,
+ * bleibt er EINE Partie; sonst wird er an jeder zu großen Stellung auf ihre Fortsetzungen verteilt (Buchreihenfolge,
+ * Hauptfortsetzung zuerst). Jede Linie liegt danach in genau einer Partie — an einer geteilten Stellung endet keine Linie.
  */
-export function treeToPgn(tree: EbookOpeningTree, from: number, opts: { bookTitle: string; name: string; color: 'w' | 'b' }): string {
-  const heads = [
-    header('Event', opts.bookTitle),
-    header('Site', 'RookHub'),
-    header('Date', '????.??.??'),
-    header('Round', '-'),
-    header('White', opts.bookTitle),
-    header('Black', opts.name),
-    header('Result', '*'),
-    header('Annotator', 'RookHub book tree'),
-    header('ChessableColor', opts.color === 'w' ? 'white' : 'black'),
-  ];
-  return `${heads.join('\n')}\n\n${tree.movetext(from)} *\n`;
+export function treeGameRoots(tree: EbookOpeningTree, from: number, budget: number): number[] {
+  const out: number[] = [];
+  const stack = [from];
+  while (stack.length) {
+    const n = stack.pop()!;
+    const kids = tree.children[n];
+    if (kids.length === 0 || tree.subtreeSize(n) <= budget) out.push(n);
+    else for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
+  }
+  return out;
+}
+
+/**
+ * Die Repertoire-Partien aus dem Baum (Varianten als RAV). `Black` trägt den Namen (= Kapitel im Repertoire),
+ * `ChessableColor` die Trainingsfarbe — beides werten Server und Trainer beim Import aus. Ein großer Baum wird auf
+ * mehrere Partien zu höchstens `gameNodes` Zügen verteilt ({@link treeGameRoots}); jede beginnt mit dem Weg ab der
+ * Grundstellung, `White` nennt ihn. Grund (04.12.2026, Buch 1071, 28 198 Züge): der PGN-Leser im Browser überspringt
+ * eine Partie über 200 000 Zeichen (`MAX_GAME_CHARS`) — ein Baum als EINE Partie ergab ein leeres Repertoire.
+ */
+export function treeToPgnGames(
+  tree: EbookOpeningTree, from: number,
+  opts: { bookTitle: string; name: string; color: 'w' | 'b'; gameNodes?: number },
+): string[] {
+  const roots = treeGameRoots(tree, from, opts.gameNodes ?? TREE_EXPORT_GAME_NODES);
+  return roots.map(root => {
+    const white = roots.length === 1 ? opts.bookTitle : `${opts.bookTitle} – ${tree.movetext(root, tree.depth[root]) || '…'}`;
+    const heads = [
+      header('Event', opts.bookTitle),
+      header('Site', 'RookHub'),
+      header('Date', '????.??.??'),
+      header('Round', '-'),
+      header('White', white.slice(0, 250)),
+      header('Black', opts.name),
+      header('Result', '*'),
+      header('Annotator', 'RookHub book tree'),
+      header('ChessableColor', opts.color === 'w' ? 'white' : 'black'),
+    ];
+    return `${heads.join('\n')}\n\n${tree.movetext(root)} *\n`;
+  });
+}
+
+/** Repertoire-PGN aus dem Baum: die Partien aus {@link treeToPgnGames}, durch eine Leerzeile getrennt. */
+export function treeToPgn(
+  tree: EbookOpeningTree, from: number, opts: { bookTitle: string; name: string; color: 'w' | 'b'; gameNodes?: number },
+): string {
+  return treeToPgnGames(tree, from, opts).join('\n');
 }
 
 /** Höchstens so viele Züge unter der gewählten Stellung gehen ans Analysebrett (angemeldet wird jede Stellung im Hintergrund

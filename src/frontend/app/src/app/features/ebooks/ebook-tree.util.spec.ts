@@ -1,8 +1,10 @@
 import { Chess } from 'chess.js';
 import { countNodes, mainline, parsePgnTree } from '../analysis/analysis-tree';
 import {
-  EbookOpeningTree, EbookTreeBuilder, EbookTreeWire, buildOpeningTree, placementOf, rotatedPlacement, treeAnalysisPgn, treeToPgn,
+  EbookOpeningTree, EbookTreeBuilder, EbookTreeWire, buildOpeningTree, placementOf, rotatedPlacement, treeAnalysisPgn, treeGameRoots,
+  treeToPgn, treeToPgnGames,
 } from './ebook-tree.util';
+import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 
 /**
  * Dänisches Gambit im Kleinen: 1.e4 e5 2.d4 exd4 3.c3 (3.Nf3) dxc3 4.Bc4 (4.Nxc3) cxb2 5.Bxb2 — plus ein kaputter Zug
@@ -82,6 +84,24 @@ describe('EbookOpeningTree', () => {
     expect(parsed.headers['Event']).toBe('Danish "Dynamite"');
     expect(countNodes(parsed.root)).toBe(tree.size);
     expect(mainline(parsed.root).map(n => n.san).filter(Boolean)).toEqual(['e4', 'e5', 'd4', 'exd4', 'c3', 'dxc3', 'Bc4', 'cxb2', 'Bxb2']);
+  });
+
+  it('großer Baum → mehrere Partien, jede ab der Grundstellung, jede Linie genau einmal (Buch 1071, 1.102.1)', () => {
+    expect(treeGameRoots(tree, 0, 100)).toEqual([0]);
+    expect(treeGameRoots(tree, 0, 3)).toEqual([8, 9, 6]);
+    const games = treeToPgnGames(tree, 0, { bookTitle: 'Danish', name: 'Dänisch', color: 'w', gameNodes: 3 });
+    expect(games.length).toBe(3);
+    expect(games[0]).toContain('[White "Danish – 1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4"]');
+    expect(games[0]).toContain('1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Bc4 cxb2 5. Bxb2 *');
+    expect(games[1]).toContain('1. e4 e5 2. d4 exd4 3. c3 dxc3 4. Nxc3 *');
+    expect(games[2]).toContain('1. e4 e5 2. d4 exd4 3. Nf3 *');
+    for (const g of games) expect(g).toContain('[Black "Dänisch"]');
+    // Der Browser-Leser liest alle Partien des zusammengesetzten PGN.
+    const parsed = parsePgnText(treeToPgn(tree, 0, { bookTitle: 'Danish', name: 'Dänisch', color: 'w', gameNodes: 3 }));
+    expect(parsed.length).toBe(3);
+    expect(parsed.map(p => p.moves.length)).toEqual([9, 7, 5]);
+    // Eine Partie, solange der Baum passt: Kopf wie bisher.
+    expect(treeToPgnGames(tree, 0, { bookTitle: 'Danish', name: 'N', color: 'w' }).length).toBe(1);
   });
 
   it('PGN ab einer Stellung: Weg dorthin als Hauptlinie, danach nur der Teilbaum', () => {

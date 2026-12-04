@@ -110,7 +110,8 @@ describe('EbookTreePanelComponent', () => {
     expect(f.componentInstance.saving()).toBeFalse();
 
     TestBed.resetTestingModule();
-    const big = new EbookOpeningTree(Array.from({ length: TREE_EXPORT_MAX_NODES + 1 }, (_, i) => [i, i % 4 < 2 ? (i % 2 ? 'Nf6' : 'Nf3') : (i % 2 ? 'Ng8' : 'Ng1')] as [number, string]));
+    // Ein echter Baum über der Grenze (100 000 Züge) baut zu lange — derselbe kleine Baum mit vorgetäuschter Größe.
+    const big = Object.assign(Object.create(EbookOpeningTree.prototype) as EbookOpeningTree, tree, { size: TREE_EXPORT_MAX_NODES + 1 });
     f = make(0, true, big);
     f.componentInstance.save();
     tick();
