@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.105.1", date: "2026-12-05", changes: [
+    { en: "Game analysis: a running Lc0 analysis (node target) or an analysis on one fixed engine no longer holds up the deepening (depth 30, five lines) of all other games. It only occupies its own engine; the background engines now keep deepening in the meantime instead of standing idle.",
+      de: "Partie-Analyse: Eine laufende Lc0-Analyse (Knotenziel) oder eine Analyse auf einer fest gewählten Engine hält die Vertiefung (Tiefe 30, fünf Linien) der anderen Partien nicht mehr an. Sie belegt nur ihre eigene Engine; die Hintergrund-Engines vertiefen jetzt in der Zwischenzeit weiter, statt leer zu laufen." },
+  ] },
   { version: "1.105.0", date: "2026-12-05", changes: [
     { en: "Repertoires: new „Share“ button wherever you look at a line – on the repertoire page next to the view switch (with a line selected and in the tree view) and in the trainer after finishing a line, next to „Open in analysis board“. It offers „Analyse together“ (a room with the line incl. its variations and comments, starting at the current move, named „Repertoire · line · move“), „Copy link“ and „Copy PGN“.",
       de: "Repertoires: neuer Knopf „Teilen“ überall, wo man eine Linie sieht – auf der Repertoireseite neben der Ansichtswahl (mit gewählter Linie und im Baum) und im Trainer nach dem Abschluss einer Linie neben „Im Analysebrett öffnen“. Er bietet „Gemeinsam analysieren“ (Raum mit der Linie samt Varianten und Kommentaren, am aktuellen Zug, Name „Repertoire · Linie · Zug“), „Link kopieren“ und „PGN kopieren“." },

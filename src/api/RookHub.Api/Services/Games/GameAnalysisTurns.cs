@@ -101,12 +101,18 @@ internal sealed class GameAnalysisTurns
             .SumAsync(g => g.Positions.Count(p => p.CandidatesJson == null), ct);
     }
 
-    /// <summary>Offene Stellungen des ERSTEN Durchgangs ueber alle unfertigen Partien des Nutzers.</summary>
+    /// <summary>Offene Stellungen des ERSTEN Durchgangs ueber alle unfertigen Partien des Nutzers, die auf den
+    /// Hintergrund-Engines rechnen. Analysen auf EINER fest gewaehlten Engine (Knoten-Analysen mit lc0 & Co., feste
+    /// <see cref="GameAnalysis.EngineId"/>) zaehlen nicht: sie belegen hoechstens diese eine Engine, die Vertiefung
+    /// rechnet dagegen immer auf den Hintergrund-Engines (<see cref="GameAnalysisTurnRules.MeetsRefinement"/>). Bis
+    /// 1.105.0 hielt eine laufende Lc0-Analyse (100k Knoten, ~1 Stellung/min) JEDE Vertiefung des Kontos an, waehrend
+    /// die Hintergrund-Engines leer liefen (Prod 05.12.2026, Partie 3118).</summary>
     private async Task<int> OpenFirstPassPliesAsync(int userId, CancellationToken ct)
     {
         if (_firstPassOpen is not null && _firstPassOpen.TryGetValue(userId, out var known)) return known;
         var open = await _db.GameAnalyses
             .Where(g => g.UserId == userId && g.Origin != GameAnalysisOrigin.Library && g.Origin != GameAnalysisOrigin.Club && g.Origin != GameAnalysisOrigin.League
+                && g.TargetNodes == null && (g.EngineId == null || g.EngineId == "")
                 && (g.Status == GameAnalysisStatus.Pending || g.Status == GameAnalysisStatus.Running))
             .SumAsync(g => g.Positions.Count(p => p.CandidatesJson == null), ct);
         _firstPassOpen?.TryAdd(userId, open);
