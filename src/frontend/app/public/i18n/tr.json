@@ -615,6 +615,8 @@
     "loading": "Repertuarlarınız aranıyor…",
     "error": "Arama başarısız oldu. Lütfen tekrar deneyin.",
     "rateLimited": "Kısa sürede çok fazla arama. Lütfen biraz bekleyip tekrar deneyin.",
+    "timeout": "Arama çok uzun sürdü ve durduruldu. Lütfen birazdan tekrar deneyin.",
+    "pending": "{{count}} repertuvar hâlâ dizinleniyor ve henüz aranmadı — liste kendiliğinden güncellenir.",
     "truncated": "Arama zaman sınırına ulaştı: tüm varyantlar aranmadı, bu yüzden sonuç eksik.",
     "none": "Bu pozisyon repertuarlarınızın hiçbirinde yok.",
     "repsCount": "{{count}} repertuar",

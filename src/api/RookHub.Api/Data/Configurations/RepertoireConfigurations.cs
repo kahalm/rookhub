@@ -279,3 +279,34 @@ internal sealed class ChessableImportConfiguration : IEntityTypeConfiguration<Ch
         e.Property(i => i.FetchedPgn).HasColumnType("LONGTEXT");
     }
 }
+
+// Dauerhafter Stellungsindex der Repertoire-Suche „In welchen Repertoires?" (1.106.0). Ohne Fremdschlüssel (siehe
+// RepertoireIndexPosition); die Suche liest je Stellung genau einen Bereich des Primärschlüssels.
+internal sealed class RepertoireIndexPositionConfiguration : IEntityTypeConfiguration<RepertoireIndexPosition>
+{
+    public void Configure(EntityTypeBuilder<RepertoireIndexPosition> e)
+    {
+        e.HasKey(p => new { p.KeyHash, p.RepertoireId, p.GameIndex });
+        // Neuaufbau/Aufräumen eines Repertoires löscht über diesen Index.
+        e.HasIndex(p => p.RepertoireId);
+    }
+}
+
+internal sealed class RepertoireIndexLineConfiguration : IEntityTypeConfiguration<RepertoireIndexLine>
+{
+    public void Configure(EntityTypeBuilder<RepertoireIndexLine> e)
+    {
+        e.HasKey(l => new { l.RepertoireId, l.GameIndex });
+        e.Property(l => l.Chapter).HasMaxLength(300);
+        e.Property(l => l.LineName).HasMaxLength(300);
+    }
+}
+
+internal sealed class RepertoireIndexStateConfiguration : IEntityTypeConfiguration<RepertoireIndexState>
+{
+    public void Configure(EntityTypeBuilder<RepertoireIndexState> e)
+    {
+        e.HasKey(s => s.RepertoireId);
+        e.Property(s => s.RepertoireId).ValueGeneratedNever();
+    }
+}

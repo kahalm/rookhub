@@ -615,6 +615,8 @@
     "loading": "Ricerca nei tuoi repertori…",
     "error": "Ricerca non riuscita. Riprova.",
     "rateLimited": "Troppe ricerche in poco tempo. Attendi un momento e riprova.",
+    "timeout": "La ricerca ha richiesto troppo tempo ed è stata interrotta. Riprova tra un momento.",
+    "pending": "{{count}} repertori sono ancora in indicizzazione e non sono ancora stati cercati — l'elenco si aggiorna da solo.",
     "truncated": "La ricerca ha raggiunto il limite di tempo: non tutte le linee sono state esaminate, quindi il risultato è incompleto.",
     "none": "Questa posizione non è in nessuno dei tuoi repertori.",
     "repsCount": "{{count}} repertori",

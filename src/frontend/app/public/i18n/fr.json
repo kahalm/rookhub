@@ -615,6 +615,8 @@
     "loading": "Recherche dans vos répertoires…",
     "error": "La recherche a échoué. Veuillez réessayer.",
     "rateLimited": "Trop de recherches en peu de temps. Veuillez patienter un instant et réessayer.",
+    "timeout": "La recherche a pris trop de temps et a été interrompue. Réessayez dans un instant.",
+    "pending": "{{count}} répertoires sont encore en cours d'indexation et ne sont pas encore inclus — la liste se met à jour toute seule.",
     "truncated": "La recherche a atteint sa limite de temps : toutes les lignes n'ont pas été parcourues, ce résultat est donc incomplet.",
     "none": "Cette position ne figure dans aucun de vos répertoires.",
     "repsCount": "{{count}} répertoires",

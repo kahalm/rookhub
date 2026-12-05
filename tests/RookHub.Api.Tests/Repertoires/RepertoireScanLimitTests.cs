@@ -235,7 +235,7 @@ public class RepertoireScanLimitTests : IDisposable
     public async Task Tree_WithinBudget_IsComplete_AndNotTruncated()
     {
         var userId = await SeedAsync();
-        var svc = new RepertoirePositionLookupService(new RepertoireLineSource(_db, _cache), _cache);
+        var svc = new RepertoirePositionLookupService(new RepertoireLineSource(_db, _cache), _db, new RepertoirePositionIndexer(_db));
 
         var res = await svc.TreeAsync(userId, Start, 4, default);
 
@@ -248,13 +248,13 @@ public class RepertoireScanLimitTests : IDisposable
     public async Task Tree_BudgetSpent_AnswersTruncated_InsteadOfWalkingOn()
     {
         var userId = await SeedAsync();
-        var svc = new RepertoirePositionLookupService(new RepertoireLineSource(_db, _cache), _cache) { TreeBudget = TimeSpan.Zero };
+        var svc = new RepertoirePositionLookupService(new RepertoireLineSource(_db, _cache), _db, new RepertoirePositionIndexer(_db)) { TreeBudget = TimeSpan.Zero };
 
         var res = await svc.TreeAsync(userId, Start, 4, default);
 
         Assert.True(res.Truncated);
         Assert.Empty(res.Repertoires);
-        Assert.InRange(new RepertoirePositionLookupService(new RepertoireLineSource(_db, _cache), _cache).TreeBudget,
+        Assert.InRange(new RepertoirePositionLookupService(new RepertoireLineSource(_db, _cache), _db, new RepertoirePositionIndexer(_db)).TreeBudget,
             TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10));
     }
 
@@ -266,7 +266,7 @@ public class RepertoireScanLimitTests : IDisposable
         var userId = await SeedAsync();
         var lines = new RepertoireLineSource(_db, _cache);
         await lines.GetGamesAsync(userId, default);
-        var svc = new RepertoirePositionLookupService(lines, _cache);
+        var svc = new RepertoirePositionLookupService(lines, _db, new RepertoirePositionIndexer(_db));
 
         using var cts = new CancellationTokenSource();
         cts.Cancel();

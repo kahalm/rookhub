@@ -615,6 +615,8 @@
     "loading": "Se caută în repertoriile tale…",
     "error": "Căutarea a eșuat. Încearcă din nou.",
     "rateLimited": "Prea multe căutări într-un timp scurt. Așteaptă puțin și încearcă din nou.",
+    "timeout": "Căutarea a durat prea mult și a fost oprită. Încearcă din nou peste câteva momente.",
+    "pending": "{{count}} repertorii sunt încă în curs de indexare și nu au fost căutate încă — lista se actualizează singură.",
     "truncated": "Căutarea a atins limita de timp: nu au fost căutate toate variantele, deci rezultatul este incomplet.",
     "none": "Această poziție nu se află în niciunul dintre repertoriile tale.",
     "repsCount": "{{count}} repertorii",

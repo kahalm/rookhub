@@ -615,6 +615,8 @@
     "loading": "Buscando en tus repertorios…",
     "error": "La búsqueda falló. Inténtalo de nuevo.",
     "rateLimited": "Demasiadas búsquedas en poco tiempo. Espera un momento e inténtalo de nuevo.",
+    "timeout": "La búsqueda tardó demasiado y se detuvo. Inténtalo de nuevo en un momento.",
+    "pending": "{{count}} repertorios aún se están indexando y todavía no se han buscado — la lista se actualiza sola.",
     "truncated": "La búsqueda alcanzó su límite de tiempo: no se buscaron todas las líneas, así que este resultado está incompleto.",
     "none": "Esta posición no está en ninguno de tus repertorios.",
     "repsCount": "{{count}} repertorios",

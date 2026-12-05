@@ -615,6 +615,8 @@
     "loading": "A procurar nos seus repertórios…",
     "error": "A pesquisa falhou. Tente novamente.",
     "rateLimited": "Demasiadas pesquisas em pouco tempo. Aguarde um momento e tente novamente.",
+    "timeout": "A pesquisa demorou demais e foi interrompida. Tente novamente daqui a pouco.",
+    "pending": "{{count}} repertórios ainda estão a ser indexados e ainda não foram pesquisados — a lista atualiza-se sozinha.",
     "truncated": "A pesquisa atingiu o limite de tempo: nem todas as linhas foram pesquisadas, por isso este resultado está incompleto.",
     "none": "Esta posição não está em nenhum dos seus repertórios.",
     "repsCount": "{{count}} repertórios",

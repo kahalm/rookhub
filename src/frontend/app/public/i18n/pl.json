@@ -615,6 +615,8 @@
     "loading": "Przeszukiwanie twoich repertuarów…",
     "error": "Wyszukiwanie nie powiodło się. Spróbuj ponownie.",
     "rateLimited": "Zbyt wiele wyszukiwań w krótkim czasie. Poczekaj chwilę i spróbuj ponownie.",
+    "timeout": "Wyszukiwanie trwało zbyt długo i zostało przerwane. Spróbuj ponownie za chwilę.",
+    "pending": "{{count}} repertuarów jest jeszcze indeksowanych i nie zostały jeszcze przeszukane — lista odświeży się sama.",
     "truncated": "Wyszukiwanie przekroczyło limit czasu: nie przeszukano wszystkich wariantów, więc wynik jest niepełny.",
     "none": "Tej pozycji nie ma w żadnym z twoich repertuarów.",
     "repsCount": "Repertuary: {{count}}",

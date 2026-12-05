@@ -89,6 +89,9 @@ public static partial class DomainServicesSetup
                 SizeLimit = RepertoireAnalyzeService.CacheSizeLimit,
             }));
         services.AddScoped<RepertoireLineSource>();
+        // Dauerhafter Stellungsindex der Suche „In welchen Repertoires?" (1.106.0); Worker in BackgroundServicesSetup.
+        services.AddScoped<RepertoirePositionIndexer>();
+        services.AddSingleton<RepertoirePositionIndexQueue>();
         services.AddScoped<RepertoirePositionLookupService>();
         services.AddScoped<RepertoireSimilarityService>();
         // Lochfinder: EINE Explorer-Leitung für den ganzen Prozess (Lichess will Anfragen nacheinander

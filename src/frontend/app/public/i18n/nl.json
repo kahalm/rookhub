@@ -615,6 +615,8 @@
     "loading": "Je repertoires worden doorzocht…",
     "error": "Zoeken mislukt. Probeer het opnieuw.",
     "rateLimited": "Te veel zoekopdrachten in korte tijd. Wacht even en probeer het opnieuw.",
+    "timeout": "Het zoeken duurde te lang en is gestopt. Probeer het zo meteen opnieuw.",
+    "pending": "{{count}} repertoires worden nog geïndexeerd en zijn nog niet doorzocht — de lijst werkt zichzelf bij.",
     "truncated": "De zoekopdracht bereikte de tijdslimiet: niet alle lijnen zijn doorzocht, dus dit resultaat is onvolledig.",
     "none": "Deze stelling staat in geen van je repertoires.",
     "repsCount": "{{count}} repertoires",

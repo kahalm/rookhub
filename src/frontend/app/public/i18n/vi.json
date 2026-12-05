@@ -615,6 +615,8 @@
     "loading": "Đang tìm trong các repertoire của bạn…",
     "error": "Tìm kiếm thất bại. Vui lòng thử lại.",
     "rateLimited": "Tìm quá nhiều trong thời gian ngắn. Vui lòng đợi một chút rồi thử lại.",
+    "timeout": "Tìm kiếm mất quá nhiều thời gian và đã bị dừng. Vui lòng thử lại sau giây lát.",
+    "pending": "{{count}} kho khai cuộc vẫn đang được lập chỉ mục và chưa được tìm — danh sách sẽ tự cập nhật.",
     "truncated": "Tìm kiếm chạm giới hạn thời gian: chưa tìm hết các biến, nên kết quả này chưa đầy đủ.",
     "none": "Thế cờ này không có trong repertoire nào của bạn.",
     "repsCount": "{{count}} repertoire",

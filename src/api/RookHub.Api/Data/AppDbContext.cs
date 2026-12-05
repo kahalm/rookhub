@@ -230,6 +230,9 @@ public partial class AppDbContext : DbContext
     public DbSet<RepertoireSrSettings> RepertoireSrSettings => Set<RepertoireSrSettings>();
     public DbSet<RepertoireTrainingPref> RepertoireTrainingPrefs => Set<RepertoireTrainingPref>();
     public DbSet<RepertoireShare> RepertoireShares => Set<RepertoireShare>();
+    public DbSet<RepertoireIndexPosition> RepertoireIndexPositions => Set<RepertoireIndexPosition>();
+    public DbSet<RepertoireIndexLine> RepertoireIndexLines => Set<RepertoireIndexLine>();
+    public DbSet<RepertoireIndexState> RepertoireIndexStates => Set<RepertoireIndexState>();
     public DbSet<UserPushSubscription> UserPushSubscriptions => Set<UserPushSubscription>();
     public DbSet<NotificationPushSetting> NotificationPushSettings => Set<NotificationPushSetting>();
     public DbSet<CalculationTree> CalculationTrees => Set<CalculationTree>();

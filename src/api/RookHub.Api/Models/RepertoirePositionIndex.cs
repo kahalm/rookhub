@@ -1,0 +1,50 @@
+namespace RookHub.Api.Models;
+
+/// <summary>
+/// Eine Zeile des dauerhaften Stellungsindex der Repertoires (1.106.0): „Stellung <see cref="KeyHash"/> kommt in Linie
+/// <see cref="GameIndex"/> von Repertoire <see cref="RepertoireId"/> vor". Je (Stellung, Linie) genau eine Zeile.
+/// Bewusst ohne Fremdschlüssel: ein Repertoire mit Hunderttausenden Zeilen soll beim Löschen nicht in der Anfrage
+/// kaskadieren — die Reste räumt <c>RepertoirePositionIndexWorker</c> in Portionen ab, und gelesen werden nur Zeilen
+/// von Repertoires mit gültigem <see cref="RepertoireIndexState"/>.
+/// </summary>
+public class RepertoireIndexPosition
+{
+    /// <summary>64-Bit-Hash des Stellungs-Schlüssels <c>RepertoireReach.Key</c> (Brett + Zugrecht + Rochade).</summary>
+    public long KeyHash { get; set; }
+    public int RepertoireId { get; set; }
+    /// <summary>Linie innerhalb des Repertoires — dieselbe Zählung wie Client-Parser und <c>RepertoireLineSource</c>.</summary>
+    public int GameIndex { get; set; }
+    /// <summary>Frühester Halbzug der Hauptlinie, an dem die Stellung steht; <c>-1</c> = nur in einer Variante.</summary>
+    public int Ply { get; set; }
+}
+
+/// <summary>Kapitel und Name je Linie eines indizierten Repertoires — für die Trefferliste, ohne das PGN zu lesen.</summary>
+public class RepertoireIndexLine
+{
+    public int RepertoireId { get; set; }
+    public int GameIndex { get; set; }
+    public string Chapter { get; set; } = string.Empty;
+    public string LineName { get; set; } = string.Empty;
+}
+
+/// <summary>
+/// Stand des Stellungsindex eines Repertoires. Gültig, wenn <see cref="Complete"/>, <see cref="Version"/> gleich der
+/// aktuellen Indexfassung und <see cref="SourceUpdatedAt"/> gleich <c>Repertoire.UpdatedAt</c> ist — alle Schreiber des
+/// Repertoire-PGN setzen <c>UpdatedAt</c>, ein geändertes Repertoire fällt so ohne eigene Pflege je Schreibstelle auf.
+/// </summary>
+public class RepertoireIndexState
+{
+    public int RepertoireId { get; set; }
+    /// <summary><c>Repertoire.UpdatedAt</c> beim Laden des PGN für diesen Index.</summary>
+    public DateTime SourceUpdatedAt { get; set; }
+    public int Version { get; set; }
+    /// <summary><c>false</c> während des Aufbaus: die Zeilen sind unvollständig und werden nicht gelesen.</summary>
+    public bool Complete { get; set; }
+    public int Lines { get; set; }
+    public int Positions { get; set; }
+    /// <summary>Deckel <c>MaxPositionsPerLine</c>/<c>MaxPositionsPerRepertoire</c> erreicht.</summary>
+    public bool Truncated { get; set; }
+    public DateTime IndexedAt { get; set; }
+    /// <summary>Dauer des letzten Aufbaus (Laden, Nachspielen, Schreiben) in Millisekunden.</summary>
+    public int BuildMs { get; set; }
+}

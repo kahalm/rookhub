@@ -1,0 +1,313 @@
+using System.Buffers.Binary;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Data;
+using RookHub.Api.Models;
+using static RookHub.Api.Services.Repertoires.RepertoireLineSource;
+
+namespace RookHub.Api.Services.Repertoires;
+
+/// <summary>
+/// Baut und pflegt den dauerhaften Stellungsindex der Repertoires (1.106.0) — die Grundlage der Suche
+/// „In welchen Repertoires?" (<see cref="RepertoirePositionLookupService"/>).
+///
+/// <para><b>Warum dauerhaft.</b> Bis 1.105.0 baute die Suche den Index je Nutzer im Arbeitsspeicher: ALLE lesbaren
+/// Repertoire-PGNs in EINER Abfrage laden, parsen, jede Linie samt Varianten nachspielen — gecacht nur 10 Minuten. Auf
+/// Prod (Nutzer 5: 192 Repertoires, 214 MB PGN, Pufferpool 4 GB bei 38 GB Daten, also meist von der Platte) lief schon
+/// das Laden gegen den Befehls-Timeout von 30 s: <c>MySqlException: The Command Timeout expired</c> → 500 → im Panel
+/// „Search failed" (05.12.2026, 03.12.2026 sechsmal); ging es durch, dauerte die Antwort 29 s bis 5 min.</para>
+///
+/// <para><b>Modell.</b> Je Repertoire: eine Zeile je (Stellung, Linie) in <see cref="RepertoireIndexPosition"/>
+/// (Stellung = 64-Bit-Hash von <see cref="RepertoireReach.Key"/>), Kapitel/Name je Linie in
+/// <see cref="RepertoireIndexLine"/>, Stand in <see cref="RepertoireIndexState"/>. Gültig ist ein Index, wenn er
+/// vollständig ist, die aktuelle <see cref="CurrentVersion"/> trägt und <c>Repertoire.UpdatedAt</c> sich seit dem Laden
+/// nicht geändert hat. Neu aufgebaut wird im Hintergrund (<see cref="RepertoirePositionIndexWorker"/>), ein kleines
+/// Repertoire auch gleich in der Suche.</para>
+/// </summary>
+public class RepertoirePositionIndexer
+{
+    /// <summary>Fassung der Indexregeln. Erhöhen, wenn sich Schlüssel, Hash, Walk oder gameIndex-Zählung ändern — dann
+    /// baut der Hintergrunddienst jeden Index neu auf.</summary>
+    public const int CurrentVersion = 1;
+
+    /// <summary>Höchstens so viele Stellungen je Linie (Kapitel-PGN samt Varianten) — wie zuvor im Speicher-Index.</summary>
+    public const int MaxPositionsPerLine = 20_000;
+    /// <summary>Höchstens so viele Zeilen (Stellung × Linie) je Repertoire — Schutz gegen pathologische Dateien.</summary>
+    public const int MaxPositionsPerRepertoire = 3_000_000;
+    /// <summary>Längenbegrenzung der Spalten Kapitel/Linienname.</summary>
+    public const int MaxNameLength = 300;
+
+    private const int InsertBatch = 2_000;
+
+    private readonly AppDbContext _db;
+
+    public RepertoirePositionIndexer(AppDbContext db, RepertoirePositionIndexQueue? queue = null)
+    {
+        _db = db;
+        Queue = queue ?? new RepertoirePositionIndexQueue();
+    }
+
+    /// <summary>Prozessweiter Zustand (Singleton aus der DI; in Tests je Indexer ein eigener).</summary>
+    public RepertoirePositionIndexQueue Queue { get; }
+
+    // ─── Schlüssel ──────────────────────────────────────────────────────
+
+    /// <summary>64-Bit-Hash eines Stellungs-Schlüssels (<see cref="RepertoireReach.Key"/>): die ersten 8 Byte von SHA-256.
+    /// Stabil über Prozesse und Versionen (anders als <c>string.GetHashCode</c>), Kollisionen bei Millionen Stellungen
+    /// praktisch ausgeschlossen.</summary>
+    public static long HashKey(string key)
+    {
+        Span<byte> digest = stackalloc byte[32];
+        SHA256.HashData(Encoding.UTF8.GetBytes(key), digest);
+        return BinaryPrimitives.ReadInt64LittleEndian(digest);
+    }
+
+    /// <summary>Hash einer vollständigen FEN (normalisiert über <see cref="RepertoireReach.Key"/>).</summary>
+    public static long HashFen(string fen) => HashKey(RepertoireReach.Key(fen));
+
+    // ─── Aufbau (rein, ohne DB) ─────────────────────────────────────────
+
+    public sealed record BuiltIndex(List<RepertoireIndexLine> Lines, List<RepertoireIndexPosition> Positions, bool Truncated);
+
+    /// <summary>Index eines Repertoires aus seinen Datei-Texten (Reihenfolge File.Id). Dieselben Regeln wie der frühere
+    /// Speicher-Index: Startstellung nur bei eigener <c>[FEN]</c>, je Linie der früheste Hauptlinien-Ply, <c>-1</c> =
+    /// nur in einer Variante; eine unbrauchbare <c>[FEN]</c> überspringt die Linie.</summary>
+    public static BuiltIndex Build(int repertoireId, IEnumerable<string> pgns)
+    {
+        var games = ParseRepertoire(repertoireId, string.Empty, string.Empty, shared: false, pgns);
+        var lines = new List<RepertoireIndexLine>(games.Count);
+        var positions = new List<RepertoireIndexPosition>();
+        var truncated = false;
+        foreach (var game in games)
+        {
+            lines.Add(new RepertoireIndexLine
+            {
+                RepertoireId = repertoireId,
+                GameIndex = game.GameIndex,
+                Chapter = Clip(game.Chapter),
+                LineName = Clip(game.LineName),
+            });
+            if (truncated) continue;   // Namen aller Linien bleiben vollständig, nur Stellungen fehlen
+
+            var perLine = PositionsOfLine(game, out var lineTruncated);
+            truncated |= lineTruncated;
+            foreach (var (hash, ply) in perLine)
+            {
+                if (positions.Count >= MaxPositionsPerRepertoire) { truncated = true; break; }
+                positions.Add(new RepertoireIndexPosition
+                {
+                    KeyHash = hash, RepertoireId = repertoireId, GameIndex = game.GameIndex, Ply = ply,
+                });
+            }
+        }
+        return new BuiltIndex(lines, positions, truncated);
+    }
+
+    /// <summary>Je Stellung der Linie (samt Varianten) der beste Ply: früheste Hauptlinien-Stelle, sonst <c>-1</c>.</summary>
+    internal static Dictionary<long, int> PositionsOfLine(RepGame game, out bool truncated)
+    {
+        truncated = false;
+        var perLine = new Dictionary<long, int>();
+        var board = BoardFor(game.StartFen);
+        if (board == null) return perLine;
+        // Startstellung nur bei eigener [FEN]: dort ist sie eine echte Repertoire-Stellung. Bei Linien aus der
+        // Grundstellung wäre sie reines Rauschen — jedes Repertoire würde auf sie passen.
+        if (game.StartFen != null) perLine[HashFen(board.ToFen())] = 0;
+        var hitCap = false;
+        try
+        {
+            WalkPositions(board, game.Moves, startPly: 0, (fen, ply) =>
+            {
+                var hash = HashFen(fen);
+                if (!perLine.TryGetValue(hash, out var existing))
+                    perLine[hash] = ply;
+                else if (existing < 0 && ply >= 0)
+                    perLine[hash] = ply;                     // echten Hauptlinien-Ply gegenüber -1 bevorzugen
+                else if (existing >= 0 && ply >= 0 && ply < existing)
+                    perLine[hash] = ply;                     // frühesten Ply bevorzugen
+                if (perLine.Count < MaxPositionsPerLine) return true;
+                hitCap = true;
+                return false;
+            });
+        }
+        catch { /* defensiv: eine einzelne Linie nie den Index kippen lassen */ }
+        truncated = hitCap;
+        return perLine;
+    }
+
+    private static string Clip(string? s)
+    {
+        s ??= string.Empty;
+        return s.Length <= MaxNameLength ? s : s[..MaxNameLength];
+    }
+
+    // ─── Gültigkeit ─────────────────────────────────────────────────────
+
+    /// <summary>Ist der Index-Stand für ein Repertoire mit diesem <c>UpdatedAt</c> gültig?</summary>
+    public static bool IsFresh(RepertoireIndexState? state, DateTime repertoireUpdatedAt) =>
+        state is { Complete: true, Version: CurrentVersion } && state.SourceUpdatedAt == repertoireUpdatedAt;
+
+    // ─── Bauen und Schreiben ────────────────────────────────────────────
+
+    public enum IndexOutcome { Indexed, Removed, Busy }
+
+    public sealed record IndexResult(IndexOutcome Outcome, int Lines, int Positions, bool Truncated, long ElapsedMs);
+
+    /// <summary>
+    /// Baut den Index EINES Repertoires neu (laden → nachspielen → alte Zeilen weg → neue Zeilen → Stand gültig).
+    /// Während des Aufbaus steht der Stand auf <c>Complete = false</c>; die Suche liest solche Zeilen nicht. Ändert sich
+    /// das Repertoire währenddessen, passt <c>UpdatedAt</c> danach nicht mehr zum Stand → der nächste Lauf baut neu.
+    /// Gibt es das Repertoire nicht mehr, werden seine Reste entfernt.
+    /// </summary>
+    public async Task<IndexResult> IndexAsync(int repertoireId, CancellationToken ct)
+    {
+        if (!Queue.TryBeginBuild(repertoireId)) return new IndexResult(IndexOutcome.Busy, 0, 0, false, 0);
+        try
+        {
+            var clock = Stopwatch.StartNew();
+            var rep = await _db.Repertoires.AsNoTracking()
+                .Where(r => r.Id == repertoireId)
+                .Select(r => new { r.UpdatedAt, Pgns = r.Files.OrderBy(f => f.Id).Select(f => f.PgnContent).ToList() })
+                .FirstOrDefaultAsync(ct);
+            if (rep == null)
+            {
+                await RemoveCoreAsync(repertoireId, ct);
+                return new IndexResult(IndexOutcome.Removed, 0, 0, false, clock.ElapsedMilliseconds);
+            }
+
+            var built = Build(repertoireId, rep.Pgns);
+            ct.ThrowIfCancellationRequested();
+
+            var state = await _db.RepertoireIndexStates.FirstOrDefaultAsync(s => s.RepertoireId == repertoireId, ct);
+            if (state == null)
+            {
+                state = new RepertoireIndexState { RepertoireId = repertoireId };
+                _db.RepertoireIndexStates.Add(state);
+            }
+            state.Complete = false;
+            state.Version = CurrentVersion;
+            state.SourceUpdatedAt = rep.UpdatedAt;
+            await _db.SaveChangesAsync(ct);
+
+            await DeleteRowsAsync(repertoireId, ct);
+            await InsertLinesAsync(built.Lines, ct);
+            await InsertPositionsAsync(built.Positions, ct);
+
+            state.Complete = true;
+            state.Lines = built.Lines.Count;
+            state.Positions = built.Positions.Count;
+            state.Truncated = built.Truncated;
+            state.IndexedAt = DateTime.UtcNow;
+            state.BuildMs = (int)Math.Min(int.MaxValue, clock.ElapsedMilliseconds);
+            _db.RepertoireIndexStates.Update(state);   // das Einfügen in Portionen leert den Tracker
+            await _db.SaveChangesAsync(ct);
+            return new IndexResult(IndexOutcome.Indexed, built.Lines.Count, built.Positions.Count, built.Truncated,
+                clock.ElapsedMilliseconds);
+        }
+        finally
+        {
+            Queue.EndBuild(repertoireId);
+            _db.ChangeTracker.Clear();
+        }
+    }
+
+    /// <summary>Index-Reste eines gelöschten Repertoires entfernen (Zeilen in Portionen, dann den Stand).</summary>
+    public async Task<bool> RemoveAsync(int repertoireId, CancellationToken ct)
+    {
+        if (!Queue.TryBeginBuild(repertoireId)) return false;
+        try { await RemoveCoreAsync(repertoireId, ct); return true; }
+        finally
+        {
+            Queue.EndBuild(repertoireId);
+            _db.ChangeTracker.Clear();
+        }
+    }
+
+    private async Task RemoveCoreAsync(int repertoireId, CancellationToken ct)
+    {
+        await DeleteRowsAsync(repertoireId, ct);
+        var state = await _db.RepertoireIndexStates.FirstOrDefaultAsync(s => s.RepertoireId == repertoireId, ct);
+        if (state != null)
+        {
+            _db.RepertoireIndexStates.Remove(state);
+            await _db.SaveChangesAsync(ct);
+        }
+    }
+
+    private async Task DeleteRowsAsync(int repertoireId, CancellationToken ct)
+    {
+        if (_db.Database.IsRelational())
+        {
+            // In Portionen: ein großes Repertoire hat Hunderttausende Zeilen — ein einziges DELETE hielte lange Sperren
+            // und liefe Gefahr, den Befehls-Timeout zu reißen.
+            const string deleteSql = "DELETE FROM `RepertoireIndexPositions` WHERE `RepertoireId` = {0} LIMIT 20000";
+            while (await _db.Database.ExecuteSqlRawAsync(deleteSql, new object[] { repertoireId }, ct) > 0) { }
+            await _db.RepertoireIndexLines.Where(l => l.RepertoireId == repertoireId).ExecuteDeleteAsync(ct);
+            return;
+        }
+        _db.RepertoireIndexPositions.RemoveRange(_db.RepertoireIndexPositions.Where(p => p.RepertoireId == repertoireId));
+        _db.RepertoireIndexLines.RemoveRange(_db.RepertoireIndexLines.Where(l => l.RepertoireId == repertoireId));
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private async Task InsertLinesAsync(List<RepertoireIndexLine> lines, CancellationToken ct)
+    {
+        foreach (var chunk in lines.Chunk(InsertBatch))
+        {
+            _db.RepertoireIndexLines.AddRange(chunk);
+            await _db.SaveChangesAsync(ct);
+            _db.ChangeTracker.Clear();
+        }
+    }
+
+    private async Task InsertPositionsAsync(List<RepertoireIndexPosition> positions, CancellationToken ct)
+    {
+        if (!_db.Database.IsRelational())
+        {
+            _db.RepertoireIndexPositions.AddRange(positions);
+            await _db.SaveChangesAsync(ct);
+            _db.ChangeTracker.Clear();
+            return;
+        }
+        // Mehrzeilige INSERTs statt EF-Einzelzeilen (zehnmal schneller bei Hunderttausenden Zeilen). Alle Werte sind
+        // Ganzzahlen aus dem eigenen Aufbau — kein Fremdtext in der SQL-Zeile. IGNORE: zwei Stellungen derselben Linie
+        // mit gleichem Hash (praktisch nie) kosten keinen Abbruch.
+        var sql = new StringBuilder(InsertBatch * 40);
+        foreach (var chunk in positions.Chunk(InsertBatch))
+        {
+            sql.Clear();
+            sql.Append("INSERT IGNORE INTO `RepertoireIndexPositions` (`KeyHash`, `RepertoireId`, `GameIndex`, `Ply`) VALUES ");
+            for (var i = 0; i < chunk.Length; i++)
+            {
+                var p = chunk[i];
+                if (i > 0) sql.Append(',');
+                sql.Append('(').Append(p.KeyHash).Append(',').Append(p.RepertoireId).Append(',')
+                   .Append(p.GameIndex).Append(',').Append(p.Ply).Append(')');
+            }
+#pragma warning disable EF1003 // nur Ganzzahlen aus dem eigenen Aufbau, siehe oben
+            await _db.Database.ExecuteSqlRawAsync(sql.ToString(), ct);
+#pragma warning restore EF1003
+        }
+    }
+
+    // ─── Was ist zu tun? ────────────────────────────────────────────────
+
+    /// <summary>Arbeitsliste des Hintergrunddienstes: veraltete oder fehlende Indizes (bevorzugte zuerst, dann noch nie
+    /// indizierte, dann der Rest) und Stände gelöschter Repertoires.</summary>
+    public async Task<(List<int> Stale, List<int> Orphans)> PendingWorkAsync(IReadOnlyCollection<int> preferred, CancellationToken ct)
+    {
+        var reps = await _db.Repertoires.AsNoTracking().Select(r => new { r.Id, r.UpdatedAt }).ToListAsync(ct);
+        var states = await _db.RepertoireIndexStates.AsNoTracking().ToDictionaryAsync(s => s.RepertoireId, ct);
+        var repIds = new HashSet<int>(reps.Select(r => r.Id));
+        var stale = reps
+            .Where(r => !IsFresh(states.GetValueOrDefault(r.Id), r.UpdatedAt))
+            .OrderBy(r => preferred.Contains(r.Id) ? 0 : states.ContainsKey(r.Id) ? 2 : 1)
+            .ThenBy(r => r.Id)
+            .Select(r => r.Id)
+            .ToList();
+        var orphans = states.Keys.Where(id => !repIds.Contains(id)).ToList();
+        return (stale, orphans);
+    }
+}

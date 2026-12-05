@@ -652,6 +652,8 @@
     "loading": "Searching your repertoires…",
     "error": "Search failed. Please try again.",
     "rateLimited": "Too many searches in a short time. Please wait a moment and try again.",
+    "timeout": "The search took too long and was stopped. Please try again in a moment.",
+    "pending": "{{count}} repertoires are still being indexed and are not searched yet — the list updates by itself.",
     "truncated": "The search hit its time limit: not all lines were searched, so this result is incomplete.",
     "none": "This position isn't in any of your repertoires.",
     "repsCount": "{{count}} repertoires",

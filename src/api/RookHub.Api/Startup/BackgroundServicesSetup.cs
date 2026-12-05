@@ -74,6 +74,7 @@ namespace RookHub.Api.Startup;
 /// PlayerHistoryScheduler              intern: PlayerHistory:Enabled         „Meine Turniere" 04:30 UTC
 /// TournamentGroupingBackfillService   immer (einmalig)                      Gruppenschlüssel im Altbestand
 /// RepertoireCleanupBackfillService    immer (einmalig)                      Repertoire-Bereinigung im Altbestand
+/// RepertoirePositionIndexWorker       immer (nicht pausierbar)              Stellungsindex der Repertoire-Suche nachfüllen/pflegen
 /// PersonalTacticsLineRepair           immer (einmalig)                      Löserseite der Buchdiagramm-Linien im Bestand (0.973.1)
 /// PersonalTacticsWhyBackfill          immer (einmalig)                      „Warum diese Aufgabe“ im Bestand nachtragen (1.001.0)
 /// ClubCopyResultRepair                immer (einmalig)                      Ergebnis der Vereinspartie in Kopien ohne Ergebnis (1.002.1)
@@ -205,6 +206,9 @@ public static class BackgroundServicesSetup
         // bleibt die Gruppen-Zusammenfassung bis zum naechsten Sweep unsichtbar.
         services.AddHostedService<TournamentGroupingBackfillService>();
         services.AddHostedService<RepertoireCleanupBackfillService>();
+        // Stellungsindex für „In welchen Repertoires?" (1.106.0): Nachfüll-Lauf nach dem Deploy und Pflege nach Änderungen,
+        // in Portionen je Takt — der API-Start wartet nicht darauf.
+        services.AddHostedService<RepertoirePositionIndexWorker>();
         // Bestand „Persönliche Taktiken“: Buchdiagramm-Linien, in denen der Löser die mattgesetzte Seite spielte (einmalig).
         services.AddHostedService<PersonalTacticsLineRepair>();
         // Bestand „Persönliche Taktiken“: Vermerk „Warum diese Aufgabe“ den vorhandenen Linien zuordnen (einmalig).

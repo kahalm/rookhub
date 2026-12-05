@@ -615,6 +615,8 @@
     "loading": "Söker i dina repertoarer…",
     "error": "Sökningen misslyckades. Försök igen.",
     "rateLimited": "För många sökningar på kort tid. Vänta en stund och försök igen.",
+    "timeout": "Sökningen tog för lång tid och avbröts. Försök igen om en stund.",
+    "pending": "{{count}} repertoarer indexeras fortfarande och har inte sökts igenom än — listan uppdateras av sig själv.",
     "truncated": "Sökningen nådde sin tidsgräns: inte alla linjer genomsöktes, så resultatet är ofullständigt.",
     "none": "Den här ställningen finns inte i någon av dina repertoarer.",
     "repsCount": "{{count}} repertoarer",

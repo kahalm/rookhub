@@ -615,6 +615,8 @@
     "loading": "Mencari di repertoir Anda…",
     "error": "Pencarian gagal. Silakan coba lagi.",
     "rateLimited": "Terlalu banyak pencarian dalam waktu singkat. Harap tunggu sebentar lalu coba lagi.",
+    "timeout": "Pencarian terlalu lama dan dihentikan. Silakan coba lagi sebentar lagi.",
+    "pending": "{{count}} repertoar masih diindeks dan belum dicari — daftar diperbarui otomatis.",
     "truncated": "Pencarian mencapai batas waktu: tidak semua lini dicari, jadi hasil ini belum lengkap.",
     "none": "Posisi ini tidak ada di repertoir Anda mana pun.",
     "repsCount": "{{count}} repertoir",

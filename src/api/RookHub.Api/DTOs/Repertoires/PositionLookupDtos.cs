@@ -18,6 +18,9 @@ public class PositionLookupRequestDto
 public class PositionLookupResultDto
 {
     public List<RepertoirePositionMatchDto> Repertoires { get; set; } = new();
+    /// <summary>Lesbare Repertoires, deren Stellungsindex noch aufgebaut wird (neu, geändert, Nachfüll-Lauf nach dem
+    /// Deploy) — sie sind in <see cref="Repertoires"/> noch nicht durchsucht. 0 = Ergebnis vollständig.</summary>
+    public int PendingRepertoires { get; set; }
 }
 
 public class RepertoirePositionMatchDto

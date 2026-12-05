@@ -64,7 +64,7 @@ public class CourseErrorResponseTests : IDisposable
         var service = TestServices.Repertoire(_db, cache);
         return new RepertoireController(service, ReprocessTestHelper.Build(_db), new RecordingReprocessLauncher(),
             new RepertoireTrainingService(_db), new SharedLineService(_db),
-            new RepertoirePositionLookupService(new RepertoireLineSource(_db, cache), cache), new FlashcardMarkService(_db),
+            new RepertoirePositionLookupService(new RepertoireLineSource(_db, cache), _db, new RepertoirePositionIndexer(_db)), new FlashcardMarkService(_db),
             new RepertoireSimilarityService(new RepertoireLineSource(_db, cache)), TestServices.Conversion(_db, repertoire: service))
         { ControllerContext = As(userId) };
     }

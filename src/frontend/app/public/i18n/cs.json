@@ -615,6 +615,8 @@
     "loading": "Prohledávám vaše repertoáry…",
     "error": "Hledání se nezdařilo. Zkuste to prosím znovu.",
     "rateLimited": "Příliš mnoho hledání v krátké době. Chvíli počkejte a zkuste to znovu.",
+    "timeout": "Hledání trvalo příliš dlouho a bylo přerušeno. Zkuste to prosím za chvíli znovu.",
+    "pending": "{{count}} repertoárů se ještě indexuje a zatím nebyly prohledány — seznam se aktualizuje sám.",
     "truncated": "Hledání narazilo na časový limit: neprohledaly se všechny varianty, výsledek je proto neúplný.",
     "none": "Tato pozice není v žádném z vašich repertoárů.",
     "repsCount": "Repertoáry: {{count}}",

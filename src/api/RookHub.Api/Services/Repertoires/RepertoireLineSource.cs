@@ -117,24 +117,41 @@ public class RepertoireLineSource
         int gamesSeen = 0;
         foreach (var rep in reps)
         {
-            int gameIndex = 0;
-            var kindName = rep.Kind.ToString();
-            foreach (var pgn in rep.Pgns)
-            {
-                List<ParsedGame> games;
-                try { games = ParseGames(RepertoirePgnCleanup.WithoutHidden(pgn)); }   // ausgeblendete Altlasten nie mitzählen
-                catch { continue; } // kaputte Datei nicht alles kippen lassen
-                foreach (var game in games)
-                {
-                    if (gamesSeen++ > MaxGamesPerUser) break;
-                    result.Add(new RepGame(rep.Id, rep.Name, kindName, !rep.Owned,
-                        game.Chapter, game.LineName, gameIndex, game.StartFen, game.Moves));
-                    gameIndex++;
-                }
-            }
+            if (gamesSeen > MaxGamesPerUser) break;
+            var games = ParseRepertoire(rep.Id, rep.Name, rep.Kind.ToString(), !rep.Owned, rep.Pgns,
+                MaxGamesPerUser + 1 - gamesSeen);
+            gamesSeen += games.Count;
+            result.AddRange(games);
         }
 
         _cache.Set(key, result, CacheOptions());
+        return result;
+    }
+
+    /// <summary>
+    /// Die Linien EINES Repertoires aus seinen Datei-Texten (Reihenfolge File.Id). Die EINE Stelle für die
+    /// gameIndex-Zählung — der dauerhafte Stellungsindex (<see cref="RepertoirePositionIndexer"/>) und der
+    /// User-Cache oben müssen dieselbe Linie unter demselben gameIndex sehen wie der Client-Parser.
+    /// Höchstens <paramref name="maxGames"/> Linien.
+    /// </summary>
+    public static List<RepGame> ParseRepertoire(int repertoireId, string name, string kind, bool shared,
+        IEnumerable<string> pgns, int maxGames = int.MaxValue)
+    {
+        var result = new List<RepGame>();
+        int gameIndex = 0;
+        foreach (var pgn in pgns)
+        {
+            List<ParsedGame> games;
+            try { games = ParseGames(RepertoirePgnCleanup.WithoutHidden(pgn)); }   // ausgeblendete Altlasten nie mitzählen
+            catch { continue; } // kaputte Datei nicht alles kippen lassen
+            foreach (var game in games)
+            {
+                if (result.Count >= maxGames) return result;
+                result.Add(new RepGame(repertoireId, name, kind, shared,
+                    game.Chapter, game.LineName, gameIndex, game.StartFen, game.Moves));
+                gameIndex++;
+            }
+        }
         return result;
     }
 

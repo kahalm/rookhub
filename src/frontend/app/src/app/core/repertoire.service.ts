@@ -45,6 +45,8 @@ export interface RepertoirePositionMatch {
 
 export interface PositionLookupResult {
   repertoires: RepertoirePositionMatch[];
+  /** Lesbare Repertoires, deren Stellungsindex der Server noch aufbaut (1.106.0) — noch nicht durchsucht. */
+  pendingRepertoires?: number;
 }
 
 /** Ein Zug im Baummodus; `children` sind die im Repertoire folgenden Antworten. */

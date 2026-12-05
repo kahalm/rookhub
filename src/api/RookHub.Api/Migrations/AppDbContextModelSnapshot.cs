@@ -7847,6 +7847,84 @@ namespace RookHub.Api.Migrations
                     b.ToTable("RepertoireFlashcardMarks");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireIndexLine", b =>
+                {
+                    b.Property<int>("RepertoireId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GameIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Chapter")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<string>("LineName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.HasKey("RepertoireId", "GameIndex");
+
+                    b.ToTable("RepertoireIndexLines");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireIndexPosition", b =>
+                {
+                    b.Property<long>("KeyHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("RepertoireId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GameIndex")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Ply")
+                        .HasColumnType("int");
+
+                    b.HasKey("KeyHash", "RepertoireId", "GameIndex");
+
+                    b.HasIndex("RepertoireId");
+
+                    b.ToTable("RepertoireIndexPositions");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.RepertoireIndexState", b =>
+                {
+                    b.Property<int>("RepertoireId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BuildMs")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Complete")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("IndexedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Lines")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Positions")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SourceUpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("Truncated")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("RepertoireId");
+
+                    b.ToTable("RepertoireIndexStates");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.RepertoireShare", b =>
                 {
                     b.Property<int>("Id")

@@ -1,0 +1,211 @@
+using Chess;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using RookHub.Api.Data;
+using RookHub.Api.Models;
+using RookHub.Api.Services.Repertoires;
+
+namespace RookHub.Api.Tests.Repertoires;
+
+/// <summary>
+/// Dauerhafter Stellungsindex der Suche „In welchen Repertoires?" (1.106.0): Aufbau, Gültigkeit über
+/// <c>Repertoire.UpdatedAt</c>, ausstehende große Repertoires, Hintergrunddienst, Aufräumen gelöschter Repertoires.
+/// </summary>
+public class RepertoirePositionIndexTests : IDisposable
+{
+    private readonly AppDbContext _db;
+    private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
+    private readonly RepertoirePositionIndexer _indexer;
+    private readonly RepertoirePositionLookupService _svc;
+
+    public RepertoirePositionIndexTests()
+    {
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        _indexer = new RepertoirePositionIndexer(_db);
+        _svc = new RepertoirePositionLookupService(new RepertoireLineSource(_db, _cache), _db, _indexer);
+    }
+
+    public void Dispose() { _db.Dispose(); _cache.Dispose(); }
+
+    private const string SicilianPgn =
+        "[Event \"Repertoire\"]\n[White \"Open Sicilian\"]\n[Black \"Sicilian\"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 *\n\n" +
+        "[Event \"Repertoire\"]\n[White \"Alapin\"]\n[Black \"Sicilian\"]\n\n1. e4 c5 2. c3 (2. Nf3 Nc6) 2... d5 *\n";
+
+    private static string FenAfter(params string[] sans)
+    {
+        var b = new ChessBoard();
+        foreach (var s in sans) b.Move(s);
+        return b.ToFen();
+    }
+
+    private async Task<int> AddUserAsync(string name)
+    {
+        var u = new AppUser { Username = name, Email = name + "@x.y", PasswordHash = "h" };
+        _db.AppUsers.Add(u);
+        await _db.SaveChangesAsync();
+        return u.Id;
+    }
+
+    private async Task<Repertoire> AddRepertoireAsync(int ownerId, string name, string pgn, long? fileSize = null)
+    {
+        var rep = new Repertoire { UserId = ownerId, Name = name, Kind = RepertoireKind.Opening };
+        _db.Repertoires.Add(rep);
+        await _db.SaveChangesAsync();
+        _db.RepertoireFiles.Add(new RepertoireFile
+        {
+            RepertoireId = rep.Id, FileName = "rep.pgn", PgnContent = pgn, FileSize = fileSize ?? pgn.Length,
+        });
+        await _db.SaveChangesAsync();
+        return rep;
+    }
+
+    [Fact]
+    public void Build_OneRowPerPositionAndLine_WithEarliestMainlinePlyOrMinusOneForVariations()
+    {
+        var built = RepertoirePositionIndexer.Build(7, new[] { SicilianPgn });
+
+        Assert.Equal(2, built.Lines.Count);
+        Assert.Equal(new[] { "Open Sicilian", "Alapin" }, built.Lines.Select(l => l.LineName));
+        Assert.False(built.Truncated);
+        Assert.All(built.Positions, p => Assert.Equal(7, p.RepertoireId));
+        // Je (Stellung, Linie) genau eine Zeile — sonst bräche der Primärschlüssel.
+        Assert.Equal(built.Positions.Count, built.Positions.Select(p => (p.KeyHash, p.GameIndex)).Distinct().Count());
+
+        var afterNf3 = RepertoirePositionIndexer.HashFen(FenAfter("e4", "c5", "Nf3"));
+        var rows = built.Positions.Where(p => p.KeyHash == afterNf3).OrderBy(p => p.GameIndex).ToList();
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(3, rows[0].Ply);     // Hauptlinie der ersten Linie
+        Assert.Equal(-1, rows[1].Ply);    // in der Alapin-Linie nur in der Variante 2.Nf3
+        // Grundstellung ohne [FEN]-Kopf wird nicht indiziert (sonst passte jedes Repertoire).
+        Assert.DoesNotContain(built.Positions, p => p.KeyHash == RepertoirePositionIndexer.HashFen(new ChessBoard().ToFen()));
+    }
+
+    [Fact]
+    public void HashFen_IgnoresEnPassantAndMoveCounters()
+    {
+        Assert.Equal(
+            RepertoirePositionIndexer.HashFen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"),
+            RepertoirePositionIndexer.HashFen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 5 9"));
+        Assert.NotEqual(
+            RepertoirePositionIndexer.HashFen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"),
+            RepertoirePositionIndexer.HashFen("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1"));
+    }
+
+    [Fact]
+    public async Task IndexAsync_WritesRowsAndFreshState()
+    {
+        var user = await AddUserAsync("a");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+
+        var r = await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, r.Outcome);
+        var state = await _db.RepertoireIndexStates.SingleAsync();
+        Assert.True(RepertoirePositionIndexer.IsFresh(state, rep.UpdatedAt));
+        Assert.Equal(2, state.Lines);
+        Assert.Equal(r.Positions, await _db.RepertoireIndexPositions.CountAsync());
+        Assert.Equal(2, await _db.RepertoireIndexLines.CountAsync());
+    }
+
+    [Fact]
+    public async Task Lookup_ChangedRepertoire_IsReindexedBeforeAnswering()
+    {
+        var user = await AddUserAsync("b");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+        Assert.Single((await _svc.LookupAsync(user, FenAfter("e4", "c5", "Nf3"), CancellationToken.None)).Repertoires);
+
+        // Inhalt ersetzen (wie ein Upload): Schreiber setzen UpdatedAt → der alte Index ist ungültig.
+        var file = await _db.RepertoireFiles.SingleAsync();
+        file.PgnContent = "[White \"French\"]\n[Black \"French\"]\n\n1. e4 e6 2. d4 d5 *\n";
+        var tracked = await _db.Repertoires.SingleAsync(r => r.Id == rep.Id);
+        tracked.UpdatedAt = tracked.UpdatedAt.AddMinutes(1);
+        await _db.SaveChangesAsync();
+
+        var stale = await _svc.LookupAsync(user, FenAfter("e4", "c5", "Nf3"), CancellationToken.None);
+        Assert.Empty(stale.Repertoires);
+        Assert.Equal(0, stale.PendingRepertoires);
+        var french = await _svc.LookupAsync(user, FenAfter("e4", "e6", "d4", "d5"), CancellationToken.None);
+        Assert.Equal("French", Assert.Single(Assert.Single(french.Repertoires).Lines).LineName);
+        // Keine Reste der alten Linien.
+        Assert.Equal(1, await _db.RepertoireIndexLines.CountAsync());
+    }
+
+    [Fact]
+    public async Task Lookup_LargeUnindexedRepertoire_IsReportedPendingAndPreferredForTheWorker()
+    {
+        var user = await AddUserAsync("c");
+        var small = await AddRepertoireAsync(user, "Small", SicilianPgn);
+        var big = await AddRepertoireAsync(user, "Big", SicilianPgn, fileSize: RepertoirePositionLookupService.InlineMaxBytes + 1);
+
+        var res = await _svc.LookupAsync(user, FenAfter("e4", "c5", "Nf3"), CancellationToken.None);
+
+        Assert.Equal("Small", Assert.Single(res.Repertoires).RepertoireName);
+        Assert.Equal(1, res.PendingRepertoires);
+        Assert.Contains(big.Id, _indexer.Queue.Snapshot());
+        Assert.DoesNotContain(small.Id, _indexer.Queue.Snapshot());
+
+        // Der Hintergrunddienst holt das große nach; danach ist das Ergebnis vollständig.
+        var done = await RepertoirePositionIndexWorker.RunOnceAsync(_indexer, _indexer.Queue,
+            new TestLogger<RepertoirePositionIndexWorker>(), TimeSpan.FromSeconds(30), CancellationToken.None);
+        Assert.Equal(1, done);
+        var after = await _svc.LookupAsync(user, FenAfter("e4", "c5", "Nf3"), CancellationToken.None);
+        Assert.Equal(2, after.Repertoires.Count);
+        Assert.Equal(0, after.PendingRepertoires);
+        Assert.Empty(_indexer.Queue.Snapshot());
+    }
+
+    [Fact]
+    public async Task Lookup_DoesNotReadPartialIndex()
+    {
+        var user = await AddUserAsync("d");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn, fileSize: RepertoirePositionLookupService.InlineMaxBytes + 1);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        var state = await _db.RepertoireIndexStates.SingleAsync();
+        state.Complete = false;   // wie mitten im Aufbau
+        await _db.SaveChangesAsync();
+
+        var res = await _svc.LookupAsync(user, FenAfter("e4", "c5", "Nf3"), CancellationToken.None);
+
+        Assert.Empty(res.Repertoires);
+        Assert.Equal(1, res.PendingRepertoires);
+    }
+
+    [Fact]
+    public async Task Worker_IndexesBacklogAndRemovesDeletedRepertoires()
+    {
+        var user = await AddUserAsync("e");
+        var keep = await AddRepertoireAsync(user, "Keep", SicilianPgn);
+        var gone = await AddRepertoireAsync(user, "Gone", SicilianPgn);
+        var logger = new TestLogger<RepertoirePositionIndexWorker>();
+
+        Assert.Equal(2, await RepertoirePositionIndexWorker.RunOnceAsync(_indexer, _indexer.Queue, logger,
+            TimeSpan.FromSeconds(30), CancellationToken.None));
+        Assert.Equal(0, await RepertoirePositionIndexWorker.RunOnceAsync(_indexer, _indexer.Queue, logger,
+            TimeSpan.FromSeconds(30), CancellationToken.None));   // nichts mehr zu tun
+
+        _db.RepertoireFiles.RemoveRange(_db.RepertoireFiles.Where(f => f.RepertoireId == gone.Id));
+        _db.Repertoires.Remove(gone);
+        await _db.SaveChangesAsync();
+        await RepertoirePositionIndexWorker.RunOnceAsync(_indexer, _indexer.Queue, logger, TimeSpan.FromSeconds(30), CancellationToken.None);
+
+        Assert.Equal(keep.Id, (await _db.RepertoireIndexStates.SingleAsync()).RepertoireId);
+        Assert.All(await _db.RepertoireIndexPositions.ToListAsync(), p => Assert.Equal(keep.Id, p.RepertoireId));
+        Assert.All(await _db.RepertoireIndexLines.ToListAsync(), l => Assert.Equal(keep.Id, l.RepertoireId));
+    }
+
+    [Fact]
+    public async Task Worker_OutdatedIndexVersion_IsRebuilt()
+    {
+        var user = await AddUserAsync("f");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        var state = await _db.RepertoireIndexStates.SingleAsync();
+        state.Version = RepertoirePositionIndexer.CurrentVersion - 1;
+        await _db.SaveChangesAsync();
+
+        var (stale, _) = await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
+
+        Assert.Equal(new[] { rep.Id }, stale);
+    }
+}

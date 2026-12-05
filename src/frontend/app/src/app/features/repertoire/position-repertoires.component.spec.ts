@@ -1,5 +1,6 @@
 import { Observable, of, throwError } from 'rxjs';
-import { PositionRepertoiresComponent } from './position-repertoires.component';
+import { fakeAsync, tick } from '@angular/core/testing';
+import { LIST_TIMEOUT_MS, PENDING_POLL_MS, PositionRepertoiresComponent } from './position-repertoires.component';
 import { findSection } from './repertoire-line-link';
 import { PositionLookupResult, PositionTreeResult, SimilarPositionsResult } from '../../core/repertoire.service';
 
@@ -540,6 +541,59 @@ describe('PositionRepertoiresComponent', () => {
     expect(c.error).toBeFalse();
     expect(c.rateLimited).toBeFalse();
   });
+
+  // ===== 1.106.0: Stellungsindex — Zeitüberschreitung unterscheidbar, Repertoires im Index-Aufbau =====
+
+  it('a 504 from the proxy shows the timeout notice, not the generic error', () => {
+    const { c, repSvc } = make();
+    repSvc.lookupPosition.and.returnValue(throwError(() => ({ status: 504 })));
+    c.toggle();
+    expect(c.error).toBeTrue();
+    expect(c.timedOut).toBeTrue();
+    expect(c.rateLimited).toBeFalse();
+
+    repSvc.lookupPosition.and.returnValue(throwError(() => ({ status: 500 })));
+    step(c, after2Nc6);
+    expect(c.error).toBeTrue();
+    expect(c.timedOut).toBeFalse();                 // echter Serverfehler → der allgemeine Hinweis
+  });
+
+  it('a list search without an answer gives up after the client timeout and says so', fakeAsync(() => {
+    const { c, repSvc } = make();
+    repSvc.lookupPosition.and.returnValue(new Observable<PositionLookupResult>(() => undefined));
+    c.toggle();
+    expect(c.loading).toBeTrue();
+    tick(LIST_TIMEOUT_MS);
+    expect(c.loading).toBeFalse();
+    expect(c.error).toBeTrue();
+    expect(c.timedOut).toBeTrue();
+  }));
+
+  it('repertoires still being indexed are shown as pending and asked again quietly until complete', fakeAsync(() => {
+    const { c, repSvc } = make();
+    repSvc.lookupPosition.and.returnValue(of({ ...result, pendingRepertoires: 2 }));
+    c.toggle();
+    expect(c.pendingRepertoires).toBe(2);
+    expect(c.repertoires.length).toBe(1);
+
+    repSvc.lookupPosition.and.returnValue(of(result));
+    tick(PENDING_POLL_MS);
+    expect(repSvc.lookupPosition).toHaveBeenCalledTimes(2);
+    expect(c.pendingRepertoires).toBe(0);
+    expect(c.loading).toBeFalse();
+
+    tick(PENDING_POLL_MS * 3);
+    expect(repSvc.lookupPosition).toHaveBeenCalledTimes(2);   // vollständig → keine weitere Nachfrage
+  }));
+
+  it('closing the page stops asking again for pending repertoires', fakeAsync(() => {
+    const { c, repSvc } = make();
+    repSvc.lookupPosition.and.returnValue(of({ ...result, pendingRepertoires: 1 }));
+    c.toggle();
+    c.ngOnDestroy();
+    tick(PENDING_POLL_MS * 2);
+    expect(repSvc.lookupPosition).toHaveBeenCalledTimes(1);
+  }));
 
   it('a tree cut at the time budget says so; a complete one does not', () => {
     const { c, repSvc } = make();

@@ -652,6 +652,8 @@
     "loading": "Durchsuche deine Repertoires…",
     "error": "Suche fehlgeschlagen. Bitte erneut versuchen.",
     "rateLimited": "Zu viele Suchen in kurzer Zeit. Bitte kurz warten und erneut versuchen.",
+    "timeout": "Die Suche hat zu lange gedauert und wurde abgebrochen. Bitte gleich noch einmal versuchen.",
+    "pending": "{{count}} Repertoires werden gerade noch indiziert und sind noch nicht durchsucht — die Liste aktualisiert sich von selbst.",
     "truncated": "Die Suche hat ihr Zeitlimit erreicht: nicht alle Linien wurden durchsucht, das Ergebnis ist unvollständig.",
     "none": "Diese Stellung kommt in keinem deiner Repertoires vor.",
     "repsCount": "{{count}} Repertoires",

@@ -1,5 +1,6 @@
 using Chess;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.DTOs.Repertoires;
 using static RookHub.Api.Services.Repertoires.RepertoireLineSource;
@@ -7,40 +8,42 @@ using static RookHub.Api.Services.Repertoires.RepertoireLineSource;
 namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
-/// Findet zu einer Stellung (FEN) alle EIGENEN Repertoire-Linien des Users, in denen sie vorkommt
-/// (Repertoire → Kapitel → Linie). Genutzt vom „In welchen Repertoires?"-Knopf im Analyse-/Recap-
-/// Modus.
+/// Findet zu einer Stellung (FEN) alle lesbaren Repertoire-Linien des Users, in denen sie vorkommt
+/// (Repertoire → Kapitel → Linie). Genutzt vom „In welchen Repertoires?"-Knopf (Partieseite, Analyse, Recap).
 ///
-/// Ansatz analog <see cref="RepertoireAnalyzeService"/>: pro User wird ein gecachter Index
-/// <c>normalisierter FEN → Linien-Treffer</c> aufgebaut (alle in den Repertoire-PGNs erreichbaren
-/// Stellungen, Varianten inklusive → Zugumstellungen werden erkannt). Schlüssel = <see cref="RepertoireReach.Key"/>
-/// (Brett + Seite + Rochade), derselbe wie in <see cref="RepertoireAnalyzeService"/>, damit Matching und
-/// Extension-Analyse konsistent sind.
+/// <para><b>Listenmodus</b> (seit 1.106.0) liest den dauerhaften Stellungsindex (<see cref="RepertoirePositionIndexer"/>):
+/// EIN Bereich des Primärschlüssels je Stellung statt — wie bis 1.105.0 — alle PGNs des Kontos zu laden und
+/// nachzuspielen (Prod: 214 MB, 30-s-Timeout → „Search failed"). Repertoires ohne gültigen Index (neu, geändert, noch
+/// im Nachfüll-Lauf) zählt die Antwort als <c>pendingRepertoires</c>; kleine baut die Anfrage gleich selbst
+/// (<see cref="InlineMaxBytes"/>, <see cref="InlineBudget"/>), große übernimmt der Hintergrunddienst bevorzugt.</para>
 ///
-/// Die geparsten Linien selbst kommen aus <see cref="RepertoireLineSource"/> (gemeinsam mit
-/// <see cref="RepertoireSimilarityService"/>).
+/// <para>Match-Schlüssel = <see cref="RepertoireReach.Key"/> (Brett + Seite + Rochade), derselbe wie in
+/// <see cref="RepertoireAnalyzeService"/>, damit Matching und Extension-Analyse konsistent sind.</para>
 ///
-/// Cache: per User, 10 min absolute / 5 min sliding. Invalidiert von <see cref="RepertoireService"/>
-/// bei Upload/Delete/Update (analog zum Analyse-Cache).
+/// <para><b>Baummodus</b> läuft weiter über die geparsten Linien aus <see cref="RepertoireLineSource"/> (gemeinsam
+/// mit <see cref="RepertoireSimilarityService"/>), gecacht je User, invalidiert über <see cref="Invalidate"/>.</para>
 /// </summary>
 public class RepertoirePositionLookupService
 {
     private readonly RepertoireLineSource _lines;
-    private readonly IMemoryCache _cache;
+    private readonly AppDbContext _db;
+    private readonly RepertoirePositionIndexer _indexer;
+    private readonly RepertoirePositionIndexQueue _queue;
 
-    public RepertoirePositionLookupService(RepertoireLineSource lines, IMemoryCache cache)
+    public RepertoirePositionLookupService(RepertoireLineSource lines, AppDbContext db, RepertoirePositionIndexer indexer)
     {
         _lines = lines;
-        _cache = cache;
+        _db = db;
+        _indexer = indexer;
+        _queue = indexer.Queue;
     }
 
-    /// <summary>Höchstens so viele Stellungen indiziert die Listen-Suche je Linie (Kapitel-PGN samt Varianten). War bis
-    /// 1.049.x <see cref="RepertoireLineSource.MaxPositionsPerLine"/> (400): ein Kapitel mit vielen Varianten fehlte ab der
-    /// 401. Stellung in der Liste, während der Baum (ohne diesen Deckel) es fand. Der Deckel bleibt als Schutz gegen
-    /// pathologische Dateien; je Konto deckelt zusätzlich <see cref="MaxIndexPositionsPerUser"/>.</summary>
-    public const int MaxIndexPositionsPerLine = 20_000;
-    /// <summary>Höchstens so viele Einträge (Stellung × Linie) hält der Index eines Kontos (rund 100 Byte je Eintrag).</summary>
-    public const int MaxIndexPositionsPerUser = 1_000_000;
+    /// <summary>Repertoires bis zu dieser Dateigröße (Summe <c>FileSize</c>) baut die Suche selbst nach, wenn ihr Index
+    /// fehlt oder veraltet ist — gerade hochgeladen oder bearbeitet, soll es sofort gefunden werden.</summary>
+    public const long InlineMaxBytes = 512 * 1024;
+
+    /// <summary>Zeitbudget der Anfrage für das Nachbauen kleiner Repertoires; danach bleiben sie „ausstehend".</summary>
+    public TimeSpan InlineBudget { get; set; } = TimeSpan.FromSeconds(1.5);
 
     /// <summary>Knoten-Obergrenze je Repertoire im Baummodus (danach <c>Truncated</c>).</summary>
     private const int MaxTreeNodes = 1500;
@@ -54,14 +57,9 @@ public class RepertoirePositionLookupService
     /// Setzbar für Tests, wie <see cref="RepertoireExplorerService.Budget"/>.</summary>
     public TimeSpan TreeBudget { get; set; } = TimeSpan.FromSeconds(8);
 
-    private static string CacheKey(int userId) => $"rep:poslookup:{userId}";
-
-    /// <summary>Cache-Einträge eines Users invalidieren (nach PGN-Upload/-Delete/-Update).</summary>
-    public void Invalidate(int userId)
-    {
-        _cache.Remove(CacheKey(userId));
-        _lines.Invalidate(userId);
-    }
+    /// <summary>Geparste Linien eines Users verwerfen (nach PGN-Upload/-Delete/-Update/Freigabe). Der Stellungsindex
+    /// braucht das nicht: er erkennt Änderungen an <c>Repertoire.UpdatedAt</c>.</summary>
+    public void Invalidate(int userId) => _lines.Invalidate(userId);
 
     /// <summary>
     /// Match-Schlüssel = <see cref="RepertoireReach.Key"/> (Brett + Seite + Rochade, OHNE e.p.-Feld und Zähler) — derselbe
@@ -73,103 +71,96 @@ public class RepertoirePositionLookupService
 
     public async Task<PositionLookupResultDto> LookupAsync(int userId, string fen, CancellationToken ct)
     {
-        var index = await GetIndexAsync(userId, ct);
+        var reps = await RepertoireAccess.ReadableBy(_db, userId).AsNoTracking()
+            .Select(r => new
+            {
+                r.Id,
+                r.Name,
+                r.Kind,
+                Owned = r.UserId == userId,
+                r.UpdatedAt,
+                Bytes = r.Files.Sum(f => (long?)f.FileSize) ?? 0,
+            })
+            .ToListAsync(ct);
         var result = new PositionLookupResultDto();
-        var norm = NormalizeKey(fen);
-        if (!index.TryGetValue(norm, out var occurrences) || occurrences.Count == 0)
-            return result;
+        if (reps.Count == 0) return result;
 
-        foreach (var repGroup in occurrences
-                     .GroupBy(o => o.RepertoireId)
-                     .OrderBy(g => g.First().RepertoireName, StringComparer.OrdinalIgnoreCase))
+        var repIds = reps.Select(r => r.Id).ToList();
+        var states = await _db.RepertoireIndexStates.AsNoTracking()
+            .Where(s => repIds.Contains(s.RepertoireId))
+            .ToDictionaryAsync(s => s.RepertoireId, ct);
+        var fresh = new HashSet<int>();
+        var pending = new List<(int Id, long Bytes)>();
+        foreach (var r in reps)
         {
-            var first = repGroup.First();
+            if (RepertoirePositionIndexer.IsFresh(states.GetValueOrDefault(r.Id), r.UpdatedAt)) fresh.Add(r.Id);
+            else pending.Add((r.Id, r.Bytes));
+        }
+
+        // Kleine Repertoires ohne gültigen Index gleich hier nachbauen (gerade hochgeladen/bearbeitet).
+        if (pending.Count > 0)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var (id, bytes) in pending.Where(p => p.Bytes <= InlineMaxBytes).OrderBy(p => p.Bytes).ToList())
+            {
+                if (clock.Elapsed >= InlineBudget) break;
+                var built = await _indexer.IndexAsync(id, ct);
+                if (built.Outcome != RepertoirePositionIndexer.IndexOutcome.Indexed) continue;
+                // Nur gültig, wenn sich das Repertoire nicht zwischen Lesen und Bauen geändert hat.
+                var state = await _db.RepertoireIndexStates.AsNoTracking().FirstOrDefaultAsync(s => s.RepertoireId == id, ct);
+                if (!RepertoirePositionIndexer.IsFresh(state, reps.First(r => r.Id == id).UpdatedAt)) continue;
+                fresh.Add(id);
+                pending.RemoveAll(p => p.Id == id);
+                _queue.Done(id);
+            }
+            if (pending.Count > 0) _queue.Prefer(pending.Select(p => p.Id));
+        }
+        result.PendingRepertoires = pending.Count;
+        if (fresh.Count == 0) return result;
+
+        var hash = RepertoirePositionIndexer.HashKey(NormalizeKey(fen));
+        var freshIds = fresh.ToList();
+        var hits = await _db.RepertoireIndexPositions.AsNoTracking()
+            .Where(p => p.KeyHash == hash && freshIds.Contains(p.RepertoireId))
+            .Select(p => new { p.RepertoireId, p.GameIndex, p.Ply })
+            .ToListAsync(ct);
+        if (hits.Count == 0) return result;
+
+        var hitReps = hits.Select(h => h.RepertoireId).Distinct().ToList();
+        var hitGames = hits.Select(h => h.GameIndex).Distinct().ToList();
+        var names = (await _db.RepertoireIndexLines.AsNoTracking()
+                .Where(l => hitReps.Contains(l.RepertoireId) && hitGames.Contains(l.GameIndex))
+                .Select(l => new { l.RepertoireId, l.GameIndex, l.Chapter, l.LineName })
+                .ToListAsync(ct))
+            .ToDictionary(l => (l.RepertoireId, l.GameIndex));
+        var repById = reps.ToDictionary(r => r.Id);
+
+        foreach (var repGroup in hits
+                     .GroupBy(h => h.RepertoireId)
+                     .OrderBy(g => repById[g.Key].Name, StringComparer.OrdinalIgnoreCase))
+        {
+            var info = repById[repGroup.Key];
             var rep = new RepertoirePositionMatchDto
             {
-                RepertoireId = first.RepertoireId,
-                RepertoireName = first.RepertoireName,
-                Kind = first.Kind,
-                Shared = first.Shared,
+                RepertoireId = info.Id,
+                RepertoireName = info.Name,
+                Kind = info.Kind.ToString(),
+                Shared = !info.Owned,
             };
-            // Ein Eintrag pro Linie (gameIndex); niedrigsten echten Ply bevorzugen.
-            foreach (var lineGroup in repGroup.GroupBy(o => o.GameIndex).OrderBy(g => g.Key))
+            foreach (var hit in repGroup.OrderBy(h => h.GameIndex))
             {
-                var best = lineGroup.OrderBy(o => o.Ply < 0 ? int.MaxValue : o.Ply).First();
+                names.TryGetValue((hit.RepertoireId, hit.GameIndex), out var name);
                 rep.Lines.Add(new RepertoireLineMatchDto
                 {
-                    Chapter = best.Chapter,
-                    LineName = best.LineName,
-                    GameIndex = best.GameIndex,
-                    Ply = best.Ply,
+                    Chapter = name?.Chapter ?? string.Empty,
+                    LineName = name?.LineName ?? string.Empty,
+                    GameIndex = hit.GameIndex,
+                    Ply = hit.Ply,
                 });
             }
             result.Repertoires.Add(rep);
         }
         return result;
-    }
-
-    private sealed record Occurrence(
-        int RepertoireId, string RepertoireName, string Kind, bool Shared,
-        string Chapter, string LineName, int GameIndex, int Ply);
-
-    private static MemoryCacheEntryOptions CacheOptions() => new()
-    {
-        AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10),
-        SlidingExpiration = TimeSpan.FromMinutes(5),
-    };
-
-    private async Task<Dictionary<string, List<Occurrence>>> GetIndexAsync(int userId, CancellationToken ct)
-    {
-        var key = CacheKey(userId);
-        if (_cache.TryGetValue<Dictionary<string, List<Occurrence>>>(key, out var cached) && cached != null)
-            return cached;
-
-        var games = await _lines.GetGamesAsync(userId, ct);
-        var index = new Dictionary<string, List<Occurrence>>(StringComparer.Ordinal);
-        var entries = 0;
-        foreach (var game in games)
-        {
-            entries += IndexGame(index, game);
-            if (entries >= MaxIndexPositionsPerUser) break;
-        }
-
-        _cache.Set(key, index, CacheOptions());
-        return index;
-    }
-
-    private static int IndexGame(Dictionary<string, List<Occurrence>> index, RepGame game)
-    {
-        // Pro Linie zuerst die beste (kleinste echte) Ply je Stellung sammeln, dann in den Index legen.
-        var perLine = new Dictionary<string, int>(StringComparer.Ordinal);
-        var board = BoardFor(game.StartFen);
-        if (board == null) return 0;
-        // Startstellung nur bei eigener [FEN] mitindizieren: dort ist sie eine echte Repertoire-
-        // Stellung (Endspiel-/Mittelspiel-Linie beginnt genau dort). Bei Linien aus der
-        // Grundstellung wäre sie reines Rauschen — jedes Repertoire würde auf sie matchen.
-        if (game.StartFen != null) perLine[NormalizeKey(board.ToFen())] = 0;
-        try
-        {
-            WalkPositions(board, game.Moves, startPly: 0, (fen, ply) =>
-            {
-                var norm = NormalizeKey(fen);
-                if (!perLine.TryGetValue(norm, out var existing))
-                    perLine[norm] = ply;
-                else if (existing < 0 && ply >= 0)
-                    perLine[norm] = ply;                     // echten Hauptlinien-Ply gegenüber -1 bevorzugen
-                else if (existing >= 0 && ply >= 0 && ply < existing)
-                    perLine[norm] = ply;                     // frühesten Ply bevorzugen
-                return perLine.Count < MaxIndexPositionsPerLine;
-            });
-        }
-        catch { /* defensiv: eine einzelne Linie nie den Index kippen lassen */ }
-
-        foreach (var (norm, ply) in perLine)
-        {
-            var list = index.TryGetValue(norm, out var l) ? l : (index[norm] = new List<Occurrence>());
-            list.Add(new Occurrence(game.RepertoireId, game.RepertoireName, game.Kind, game.Shared,
-                game.Chapter, game.LineName, game.GameIndex, ply));
-        }
-        return perLine.Count;
     }
 
     // ─── Baummodus ────────────────────────────────────────────────────────

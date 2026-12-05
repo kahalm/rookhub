@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
+import { Subscription, TimeoutError, timeout } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import {
   RepertoireService, RepertoirePositionMatch, RepertoireLineMatch,
@@ -23,6 +23,19 @@ import { whiteToMove } from '../../shared/chess/fen-side';
 
 type PanelMode = 'list' | 'tree' | 'similar';
 const MODE_KEY = 'rookhub_position_reps_mode';
+/** Die Listen-Suche liest seit 1.106.0 einen Stellungsindex (Antwort in Millisekunden). Kommt nach dieser Zeit nichts,
+ * bricht der Client ab und sagt „dauert zu lange" statt einer Minute Ladekreis. */
+export const LIST_TIMEOUT_MS = 20_000;
+/** Repertoires im Index-Aufbau: so oft und in diesem Abstand fragt die Liste von selbst nach. */
+export const PENDING_POLL_MS = 5_000;
+export const PENDING_POLL_MAX = 12;
+
+/** Zeitüberschreitung statt Fehler: Client-Timeout, 504 vom nginx-Proxy, 408. */
+export function isTimeoutError(err: unknown): boolean {
+  if (err instanceof TimeoutError) return true;
+  const status = (err as { status?: number } | null)?.status;
+  return status === 504 || status === 408;
+}
 
 /**
  * „In welchen Repertoires kommt diese Stellung vor?" — wiederverwendbarer Knopf + Ergebnis-Panel.
@@ -96,7 +109,7 @@ const MODE_KEY = 'rookhub_position_reps_mode';
             @if (loading) {
               <div class="pr-muted"><mat-spinner diameter="16"></mat-spinner> {{ 'positionInReps.loading' | translate }}</div>
             } @else if (error) {
-              <div class="pr-muted pr-error">{{ (rateLimited ? 'positionInReps.rateLimited' : 'positionInReps.error') | translate }}</div>
+              <div class="pr-muted pr-error">{{ (rateLimited ? 'positionInReps.rateLimited' : timedOut ? 'positionInReps.timeout' : 'positionInReps.error') | translate }}</div>
             } @else if (mode === 'similar') {
               <app-similar-positions-panel
                 [truncated]="truncated"
@@ -153,9 +166,13 @@ const MODE_KEY = 'rookhub_position_reps_mode';
                   </div>
                 }
               }
-            } @else if (repertoires.length === 0) {
-              <div class="pr-muted">{{ 'positionInReps.none' | translate }}</div>
             } @else {
+              @if (pendingRepertoires > 0) {
+                <div class="pr-muted pr-note pr-pending">{{ 'positionInReps.pending' | translate:{ count: pendingRepertoires } }}</div>
+              }
+              @if (repertoires.length === 0) {
+              <div class="pr-muted">{{ 'positionInReps.none' | translate }}</div>
+              } @else {
               <div class="pr-count">{{ (repertoires.length === 1 ? 'positionInReps.repsCountOne' : 'positionInReps.repsCount') | translate:{ count: repertoires.length } }} · {{ (totalLines === 1 ? 'positionInReps.linesCountOne' : 'positionInReps.linesCount') | translate:{ count: totalLines } }}</div>
               @for (rep of repertoires; track rep.repertoireId) {
                 <div class="pr-rep">
@@ -189,6 +206,7 @@ const MODE_KEY = 'rookhub_position_reps_mode';
                   }
                 </div>
               }
+              }
             }
           </div>
         }
@@ -213,6 +231,12 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   error = false;
   /** Der Fehler war eine Absage wegen zu vieler Anfragen (429) — eigener Hinweis statt „fehlgeschlagen". */
   rateLimited = false;
+  /** Der Fehler war eine Zeitüberschreitung (Client-Timeout, 504, 408) — eigener Hinweis statt „fehlgeschlagen". */
+  timedOut = false;
+  /** Liste: so viele lesbare Repertoires baut der Server gerade noch in den Stellungsindex ein (noch nicht durchsucht). */
+  pendingRepertoires = 0;
+  private pendingPolls = 0;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
   /** Baum/Ähnlich: der Server hat am Zeitbudget aufgehört — das Ergebnis ist unvollständig. */
   truncated = false;
   mode: PanelMode = 'list';
@@ -261,6 +285,12 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     this.pending?.unsubscribe();
+    this.stopPolling();
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.pollTimer = null;
   }
 
   toggle(): void {
@@ -276,16 +306,21 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   }
 
   /** `force` = die Sicht selbst hat sich geändert (Voreinstellung/Spiegel/Auswahl), nicht die Stellung. */
-  private load(force = false): void {
+  /** `quiet` = Nachfrage wegen Repertoires im Index-Aufbau: die bisherigen Treffer bleiben stehen, kein Ladekreis. */
+  private load(force = false, quiet = false): void {
     if (!this.fen) return;
     // Alle Sichten hängen an derselben Stellung; nur neu laden, wenn Stellung ODER Sicht wechselt.
     if (!force && this.fen === this.loadedFen && this.mode === this.loadedMode && !this.error) return;
+    if (this.loadedFen !== this.fen || this.loadedMode !== this.mode) this.pendingPolls = 0;
+    this.stopPolling();
     this.loadedFen = this.fen;
     this.loadedMode = this.mode;
-    this.loading = true;
+    this.loading = !quiet;
     this.error = false;
     this.rateLimited = false;
+    this.timedOut = false;
     this.truncated = false;
+    this.pendingRepertoires = 0;
     // Die vorige Frage ist überholt: abbestellen statt nur ihre Antwort zu verwerfen — sonst rechnet der
     // Server sie zu Ende und belegt dabei einen der zwei Scan-Plätze des Kontos.
     this.pending?.unsubscribe();
@@ -295,6 +330,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
       if (myReq !== this.reqId) return;
       this.error = true;
       this.rateLimited = (err as { status?: number } | null)?.status === 429;
+      this.timedOut = isTimeoutError(err);
       this.loading = false;
       this.loadedMode = null;
     };
@@ -328,13 +364,22 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
       return;
     }
 
-    this.pending = this.repertoireService.lookupPosition(this.fen).subscribe({
+    this.pending = this.repertoireService.lookupPosition(this.fen).pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
       next: (res) => {
         if (myReq !== this.reqId) return; // veraltete Antwort verwerfen
         this.repertoires = res.repertoires ?? [];
         this.totalLines = this.repertoires.reduce((s, r) => s + r.lines.length, 0);
         this.openReps = new Set(this.repertoires.map(r => r.repertoireId)); // alle aufgeklappt
+        this.pendingRepertoires = res.pendingRepertoires ?? 0;
         this.loading = false;
+        // Ein Teil der Repertoires steht noch im Index-Aufbau: dieselbe Stellung nach ein paar Sekunden noch einmal fragen.
+        if (this.pendingRepertoires > 0 && this.pendingPolls < PENDING_POLL_MAX) {
+          this.pendingPolls++;
+          this.pollTimer = setTimeout(() => {
+            this.pollTimer = null;
+            if (this.open && this.mode === 'list' && myReq === this.reqId) this.load(true, true);
+          }, PENDING_POLL_MS);
+        }
       },
       error: fail,
     });
