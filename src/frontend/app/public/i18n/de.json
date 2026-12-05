@@ -1548,6 +1548,15 @@
         "frequency": "Zuerst die Linien, die du in echten Partien öfter erreichst (Lichess-Explorer, nur online).",
         "opponent": "Zuerst die Linien, die dieser Gegner am wahrscheinlichsten spielt (aus seinen Partien)."
       }
+    },
+    "shareMenu": {
+      "button": "Teilen",
+      "link": "Link kopieren",
+      "linkHint": "Nur ansehen, ohne Konto",
+      "pgn": "PGN kopieren",
+      "pgnCopied": "PGN kopiert",
+      "offline": "Braucht eine Verbindung",
+      "unreadable": "Hier gibt es noch nichts zu teilen."
     }
   },
   "tournaments": {

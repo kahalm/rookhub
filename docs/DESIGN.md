@@ -1458,6 +1458,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Wiederherstellen ist neben einem aktiven Training gesperrt und nennt den Grund als zweite leise Zeile im Eintrag
   („Erst das aktive Training archivieren.“, Muster 5.4 „Aktion mit Arten“). Ohne archivierte kein Abschnitt; ohne
   aktives, aber mit Archiv sagt der Leerzustand „Kein aktives Training. …“.
+- **Teilen in den Repertoire-Ansichten** (1.105.0, Wunsch 05.12.): ein Baustein `app-repertoire-share-button`
+  (`features/repertoire/share/`) nach 5.4 „Aktion mit Arten“ — Knopf `share` „Teilen“ öffnet ein `mat-menu` mit
+  „Gemeinsam analysieren“ (`groups`), „Link kopieren“ (`link`, leise zweite Zeile „Nur ansehen, ohne Konto“) und „PGN
+  kopieren“ (`content_copy`). Platz: Detailseite im Kopf links neben der Moduswahl, sichtbar mit gewählter Linie und im
+  Baum (Rahmenknopf, unter 600 px nur das Symbol wie „Abfragen“); Trainer als Textknopf in der Nachbetrachtung „Linie
+  fertig“ hinter „Im Analysebrett öffnen“ (nicht während der Abfrage). Offline: Raum gesperrt mit Grund als zweite Zeile,
+  Link wird Analysebrett-Link. Ein Link, den erst der Server liefert, geht am Handy ins Teilen-Blatt, am PC in den
+  Link-Dialog mit QR-Code (Besitzer) bzw. als Snackbar mit „Kopieren“ (5.7, kein ungefragtes Schreiben).
 - Repertoire-Trainer (d3): Kopf = Name des Repertoires, „Repertoire-Trainer“ leise daneben; **Reihenfolge der Linien**
   (0.996.0, löst den Umschalter „Häufigste Linien zuerst“ ab) als beschrifteter Rahmenknopf `.order-btn` (`sort` + die
   GELTENDE Reihenfolge als Text, `aria-label` „Reihenfolge im Training: <Wert>“, Tooltip sagt, was der Knopf tut) — er
@@ -1987,6 +1995,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-05 | 1.105.0 · Repertoire | Knopf „Teilen“ (8.1) in Linienansicht, Baum und Trainer-Nachbetrachtung: Menü Gemeinsam analysieren · Link kopieren · PGN kopieren (5.4 „Aktion mit Arten“) | Eine Repertoire-Linie ließ sich nur aus der Linienliste als Link teilen, nicht von der Stelle aus, an der man steht | Wunsch User 05.12. |
 | 2026-12-05 | 1.104.0 · RookHub | Analyseraum (5.12): Schalter „Privat ausprobieren“ für den, der fährt; Hinweisleiste mit „Diese Linie teilen“ + „Zurück zur geteilten Stellung“, Pille „privat“ und leise Zeile für die anderen | Der Leiter soll frei ausprobieren können, ohne dass alle mitspringen | Wunsch User 05.12. |
 | 2026-12-05 | 1.103.0 · RookHub + Turnierseite + ClubHub | „Gemeinsam analysieren“ an jedem Brett (5.12): ein Knopf-Baustein + Namensdialog, eigene Züge mit Hinweisleiste „Nur bei dir“ + „Zurück zum Leiter“, Seite „Meine Analyseräume“; Live-Brett-Knopf auch in der kleinen Karte | Räume von überall eröffnen, benennen, wiederfinden; Zuschauer sollen selbst ziehen | Wunsch User 05.12. |
 | 2026-12-03 | 1.097.0 · RookHub | Öffentliche Seiten: Englisch unter `/`, Deutsch unter `/de`; Detailseiten `/features/<slug>` als Lesespalte mit nummerierten Schritten, Fotos, FAQ und einem Abschlusskasten mit einer Primäraktion (8.1); Sprachhinweis-Leiste statt Umleitung (8.1); Karten der Startseite mit Textlink „Mehr zu …“, Karte E-Book-Bibliothek entfernt | Mehr öffentliche Inhalte für Suchmaschinen, Englisch als Standard, keine Zwangsumleitung | Nutzerauftrag 03.12. |

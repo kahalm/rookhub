@@ -246,3 +246,15 @@ Rochade, ohne e.p.-Feld und Zähler; Client-Spiegel `normalizeFen` in `position-
 | Lochfinder / „Häufigste zuerst", Trainingslinien, Abweichungen, Zugumstellungen der Vorbereitung | Stellung (`RepertoireReach.Key`) | unverändert |
 | Linien-Schlüssel im Trainer (`?line=`, LineKeyResolver) | Zugfolge — das ist die IDENTITÄT einer Linie, keine Stellungssuche | unverändert |
 
+## Teilen aus den Ansichten (1.105.0)
+
+Knopf „Teilen“ (`features/repertoire/share/`) auf der Detailseite (gewählte Linie oder Baum) und im Trainer (Kasten „Linie
+fertig“). Was geteilt wird, beschreibt ein `RepertoireShareTarget`: Zugbaum + aktuelle Stelle. Linie = Originaltext mit
+Varianten (`repertoireDownloadPgn`, Marker raus) plus Kommentare der Hauptlinie (der Baum-Leser `parsePgnTree` übernimmt
+keinen Kommentartext); Baum = alle Linien durch die Stellung zusammengeführt, höchstens 2 500 Knoten (Raumgrenze 3 000).
+- **Gemeinsam analysieren** → `RoomLauncherService.open` (Raum mit Baum, Leiter am aktuellen Zug), Name
+  „Repertoire · Linie · Zug“.
+- **Link kopieren** → als Besitzer `POST …/share-line` (Linie; im Baum mit mehreren Linien `chapter: true`), sonst bzw.
+  bei 404/400 und offline ein Analysebrett-Link `/analysis?fen=&moves=&orientation=&title=&sub=`.
+- **PGN kopieren** → `treeToPgn` des Baums (`Event` = Repertoire · Linie).
+

@@ -40,6 +40,8 @@ import {
 } from './repertoire-trainer-queue.util';
 import { BoardMove, PlayedComment, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSession } from './repertoire-trainer-session';
 import { LineMoveToken, lineChapterTitle, lineLabel } from './repertoire-trainer-line-view.util';
+import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
+import { RepertoireShareTarget, lineShareTarget } from './share/repertoire-share.util';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { injectOptional } from '../../core/inject-optional';
 import { isBoardHotkey } from '../../shared/keyboard.util';
@@ -89,7 +91,7 @@ function saveShowComments(on: boolean): void {
   imports: [IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, PuzzleBoardComponent,
-    LoadErrorComponent,
+    LoadErrorComponent, RepertoireShareButtonComponent,
   ],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss'],
@@ -105,6 +107,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   resetting = false;
   poolBusy = false;
   private allLines: ParsedGame[] = [];
+  /** Originaltext je Linie (Varianten, Kommentare) — für „Teilen“. */
+  private rawByLine = new WeakMap<ParsedGame, string>();
   /** Für die EMPTY-Ansicht: wann die nächste Pool-Linie fällig wird (ISO) — null = nichts im Pool. */
   nextDueAt: string | null = null;
   /** true = Session läuft aus der Offline-Kopie (Server unerreichbar); Bewertungen werden lokal
@@ -339,6 +343,16 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     return '/analysis?' + q.toString();
   }
 
+  /** „Teilen“ (Wunsch 05.12.2026): die Linie samt Varianten, Stelle = Zug der Nachbetrachtung. Angeboten im Kasten
+   *  „Linie fertig“ neben „Im Analysebrett öffnen“ — mitten in der Abfrage lenkte ein Knopf neben dem Brett nur ab. */
+  readonly shareTarget = (): RepertoireShareTarget | null => {
+    const line = this.s.currentLine;
+    if (!line) return null;
+    return lineShareTarget({ repertoireId: this.repertoireId, repertoireName: this.repertoireName, game: line,
+      raw: this.rawByLine.get(line), ply: this.phase === 'LINE_DONE' ? this.reviewPly : this.s.currentPly,
+      flipped: this.userColorName === 'black' });
+  };
+
   ngOnInit(): void {
     this.repertoireId = Number(this.route.snapshot.paramMap.get('id')) || 0;
     this.chapterFilter = this.route.snapshot.queryParamMap.get('chapter');
@@ -470,6 +484,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     const parsed = exceedsSyncLimits(pgn) ? await parsePgnTextParallel(pgn) : parsePgnTextWithSource(pgn);
     if (this.destroyed) return;   // während des Zerlegens verlassen (F3-025)
     this.allLines = parsed.filter(p => !isInfoLineGame(p.raw)).map(p => p.game);
+    this.rawByLine = new WeakMap(parsed.map(p => [p.game, p.raw] as [ParsedGame, string]));
     // Trainingsfarbe je Kapitel automatisch erkennen + manuelle Overrides drüberlegen. Dadurch
     // wird jede Linie aus der RICHTIGEN Seite abgefragt, auch wenn das Repertoire Kapitel beider
     // Farben mischt.

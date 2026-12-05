@@ -1548,6 +1548,15 @@
         "frequency": "Lines you reach more often in real games go first (Lichess explorer, online only).",
         "opponent": "Lines this opponent is most likely to play go first (from their games)."
       }
+    },
+    "shareMenu": {
+      "button": "Share",
+      "link": "Copy link",
+      "linkHint": "View only, no account needed",
+      "pgn": "Copy PGN",
+      "pgnCopied": "PGN copied",
+      "offline": "Needs a connection",
+      "unreadable": "Nothing to share here yet."
     }
   },
   "tournaments": {

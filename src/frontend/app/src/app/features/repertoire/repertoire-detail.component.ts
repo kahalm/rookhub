@@ -38,6 +38,8 @@ import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { turnColorOf } from '../../shared/pgn-viewer/board-moves.util';
+import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
+import { RepertoireShareTarget, lineShareTarget, treeShareTarget } from './share/repertoire-share.util';
 
 type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
@@ -52,6 +54,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule,
     TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
     RepertoireLinesComponent, RepertoireTreeComponent, RepertoireEditComponent, RepertoireHolesComponent,
+    RepertoireShareButtonComponent,
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
@@ -114,6 +117,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
                 </a>
               }
             }
+            @if (shareable) { <app-repertoire-share-button class="compact" [target]="shareTarget" /> }
             <mat-button-toggle-group [value]="mode" (change)="setMode($event.value)" appearance="standard">
               <mat-button-toggle value="lines" [attr.aria-label]="'repertoire.detail.modeLines' | translate" [attr.title]="'repertoire.detail.modeLines' | translate">
                 <mat-icon>list</mat-icon>
@@ -734,6 +738,16 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
       },
     });
   }
+
+  /** „Teilen“ (Wunsch 05.12.2026): gewählte Linie bis zum aktuellen Zug bzw. alle Linien durch die Baum-Stellung. */
+  get shareable(): boolean { return this.mode === 'tree' || (this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0); }
+  readonly shareTarget = (): RepertoireShareTarget | null => {
+    const v = this.viewerService, line = v.lines[v.selectedLineIndex];
+    const base = { repertoireId: this.id, repertoireName: this.repertoire?.name ?? null, flipped: this.boardFlipped,
+      canPublish: this.repertoire?.isOwner !== false };
+    if (this.mode === 'tree') return treeShareTarget({ ...base, games: v.games, raws: v.rawGames, sans: this.treeService.breadcrumbs.map(c => c.san) });
+    return v.selectedGame && line ? lineShareTarget({ ...base, game: v.selectedGame, raw: v.rawGames[line.gameIndex], ply: v.currentMoveIndex + 1 }) : null;
+  };
 
   /** Teilt eine einzelne Linie als öffentlichen Nur-Ansehen-Link: PGN bauen → API → Link-Dialog. */
   onShareLine(line: RepertoireLine): void {

@@ -394,6 +394,7 @@
                 @if (analysisLink; as link) {
                   <a mat-button class="to-analysis" [href]="link" target="_blank" rel="noopener"><mat-icon>open_in_new</mat-icon>{{ 'repertoireTrainer.openInAnalysis' | translate }}</a>
                 }
+                <app-repertoire-share-button kind="text" [target]="shareTarget" [offline]="offlineSession" />
               </div>
               @if (reviewEngineRunning) {
                 <div class="review-eval">

@@ -1548,6 +1548,15 @@
         "frequency": "Prvo linije do kojih u stvarnim partijama češće dolaziš (Lichess explorer, samo na mreži).",
         "opponent": "Prvo linije koje će ovaj protivnik najvjerojatnije igrati (iz njegovih partija)."
       }
+    },
+    "shareMenu": {
+      "button": "Podijeli",
+      "link": "Kopiraj poveznicu",
+      "linkHint": "Samo pregled, bez računa",
+      "pgn": "Kopiraj PGN",
+      "pgnCopied": "PGN kopiran",
+      "offline": "Potrebna je veza",
+      "unreadable": "Ovdje još nema ničega za dijeljenje."
     }
   },
   "tournaments": {

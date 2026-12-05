@@ -1251,6 +1251,15 @@
         "frequency": "Elöl azok a változatok, amelyeket valódi játszmákban gyakrabban érsz el (Lichess explorer, csak online).",
         "opponent": "Elöl azok a változatok, amelyeket ez az ellenfél a legvalószínűbben játszik (a játszmái alapján)."
       }
+    },
+    "shareMenu": {
+      "button": "Megosztás",
+      "link": "Link másolása",
+      "linkHint": "Csak megtekintés, fiók nélkül",
+      "pgn": "PGN másolása",
+      "pgnCopied": "PGN másolva",
+      "offline": "Kapcsolat szükséges",
+      "unreadable": "Itt még nincs mit megosztani."
     }
   },
   "tournaments": {
