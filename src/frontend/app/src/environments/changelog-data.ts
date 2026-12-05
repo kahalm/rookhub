@@ -10,6 +10,12 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.104.0", date: "2026-12-05", changes: [
+    { en: "Analysis rooms: whoever leads (on the shared board: everyone who moves) can now „Try privately“ (switch in the mode card, shortcut P). Your moves and jumps then stay on your board; the others stay on the last shared position and don't jump along. „Share this line“ adds the private line to the shared tree move by move and leads from there, „Back to the shared position“ discards it. A shared engine pauses meanwhile.",
+      de: "Analyseräume: Wer leitet (im gemeinsamen Brett jeder, der zieht), kann jetzt „Privat ausprobieren“ (Schalter in der Modus-Karte, Kürzel P). Eigene Züge und Sprünge bleiben dann nur bei einem selbst, die anderen bleiben an der letzten geteilten Stellung stehen und springen nicht mit. „Diese Linie teilen“ übernimmt die private Linie Zug für Zug in den gemeinsamen Baum und führt von dort weiter, „Zurück zur geteilten Stellung“ verwirft sie. Eine geteilte Engine pausiert so lange." },
+    { en: "The others see „X is trying something privately“ and a „private“ label in the participant list. Private moves also survive a reconnect now.",
+      de: "Die anderen sehen „X probiert gerade privat aus“ und in der Teilnehmerliste die Pille „privat“. Eigene Züge überstehen jetzt auch ein Neuverbinden." },
+  ] },
   { version: "1.103.0", date: "2026-12-05", changes: [
     { en: "„Analyse together“ from almost every board: game page (button in the header and in the ⋮ menu), puzzles, endless and book/course puzzles incl. Woodpecker (after solving, never while solving), favourites, remembered positions, club game summaries, e-book diagrams, calculation (after grading), training lessons and live boards (now also in the small card). The room starts with the full game including variations, at the position you are looking at.",
       de: "„Gemeinsam analysieren“ an fast jedem Brett: Partieseite (Knopf im Kopf und im ⋮-Menü), Puzzles, Endlos sowie Buch-/Kurs-Puzzles samt Woodpecker (nach dem Lösen, nie währenddessen), Favoriten, gemerkte Stellungen, Vereinspartie-Zusammenfassungen, E-Book-Diagramme, Kalkulation (nach dem Bewerten), Trainerstunden und Live-Bretter (jetzt auch in der kleinen Karte). Der Raum startet mit der ganzen Partie samt Varianten an der Stellung, die man gerade sieht." },

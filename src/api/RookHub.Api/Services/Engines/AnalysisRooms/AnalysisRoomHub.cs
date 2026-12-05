@@ -36,6 +36,8 @@ public sealed class AnalysisRoomHub
         /// <summary>Feste Farbe (Index in die Palette des Browsers, <see cref="RoomNotes.ColorOf"/>).</summary>
         public int Color { get; set; }
         public List<string> Cursor { get; set; } = [];
+        /// <summary>Probiert gerade privat aus (1.104.0): die anderen sehen nur den Hinweis, keine Züge.</summary>
+        public bool Private { get; set; }
     }
 
     public sealed class Subscriber
@@ -320,17 +322,21 @@ public sealed class AnalysisRoomHub
     }
 
     /// <summary>Stelle eines Teilnehmers (freier Modus) — nur, wenn er gerade da ist; geht als <c>cursor</c> an alle.</summary>
-    public bool SetCursor(string token, string id, string secretHash, IReadOnlyList<string> path)
+    /// <c>isPrivate</c> (1.104.0): „Privat ausprobieren“ an/aus (<c>null</c> = unverändert) — geht im selben Ereignis mit.
+    public bool SetCursor(string token, string id, string secretHash, IReadOnlyList<string> path, bool? isPrivate = null)
     {
         var room = Peek(token);
         if (room is null || !SecretMatches(room, id, secretHash)) return false;
+        bool priv;
         lock (room.People)
         {
             if (!room.People.TryGetValue(id, out var p)) return false;
-            if (p.Cursor.SequenceEqual(path)) return true;
+            if (p.Cursor.SequenceEqual(path) && (isPrivate is null || isPrivate == p.Private)) return true;
             p.Cursor = [.. path];
+            if (isPrivate is bool b) p.Private = b;
+            priv = p.Private;
         }
-        Broadcast(room, Frame("cursor", new { id, path }));
+        Broadcast(room, Frame("cursor", new { id, path, @private = priv }));
         return true;
     }
 
@@ -338,7 +344,7 @@ public sealed class AnalysisRoomHub
     {
         lock (room.People)
             return [.. room.People.Values.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(p => new AnalysisRoomParticipantDto(p.Id, p.Name, p.User, p.Cursor, p.Color))];
+                .Select(p => new AnalysisRoomParticipantDto(p.Id, p.Name, p.User, p.Cursor, p.Color, p.Private))];
     }
 
     private static string PresenceFrame(Room room)

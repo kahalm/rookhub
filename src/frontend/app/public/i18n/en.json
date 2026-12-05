@@ -7745,6 +7745,20 @@
       "backShared": "Back to the shared board",
       "notShared": "This move is only on your board — nobody else can see it."
     },
+    "private": {
+      "toggle": "Try privately",
+      "hint": "Your moves and jumps stay on your board only. The others stay on the last shared position and don't jump along.\n\nAt the end, share the line or go back to the shared position. Shortcut: P",
+      "bar": "Trying privately — only you see these moves. The others stay on the shared position.",
+      "enginePaused": "Your shared engine is paused meanwhile.",
+      "shareLine": "Share this line",
+      "sharePosition": "Lead from here",
+      "back": "Back to the shared position",
+      "discardConfirm": "Discard your private moves and go back to the shared position?",
+      "discard": "Discard",
+      "shareFailed": "The line could not be shared completely.",
+      "leaderBusy": "{{name}} is trying something privately — you stay on the shared position.",
+      "badge": "private"
+    },
     "mine": {
       "link": "My rooms",
       "title": "My analysis rooms",

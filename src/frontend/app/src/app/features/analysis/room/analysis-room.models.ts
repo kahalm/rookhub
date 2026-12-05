@@ -114,7 +114,8 @@ export interface AnalysisRoomListItem {
 }
 
 /** Wer gerade im Raum ist (nur im Speicher des Servers); `color` = feste Farbe (Phase 2). */
-export interface RoomParticipant { id: string; name: string; user: boolean; cursor: string[]; color?: number; }
+/** `private` (1.104.0): probiert gerade privat aus — die anderen sehen nur den Hinweis. */
+export interface RoomParticipant { id: string; name: string; user: boolean; cursor: string[]; color?: number; private?: boolean; }
 
 /** Eine geteilte Engine-Linie: Bewertung aus Sicht von Weiß (`cp` ODER `mate`) und Hauptvariante in UCI. */
 export interface SharedEngineLine { cp?: number | null; mate?: number | null; pv: string[]; }
@@ -132,7 +133,7 @@ export type RoomStreamEvent =
   | { type: 'snapshot'; snapshot: RoomSnapshot }
   | { type: 'op'; op: RoomOpEvent }
   | { type: 'presence'; participants: RoomParticipant[]; leader: string | null }
-  | { type: 'cursor'; id: string; path: string[] }
+  | { type: 'cursor'; id: string; path: string[]; private?: boolean }
   | { type: 'lines'; lines: SharedEngineLines | null }
   | { type: 'state'; state: 'live' | 'reconnecting' | 'offline' | 'gone' };
 
@@ -150,6 +151,8 @@ export interface RoomOpRequest {
   engine?: RoomEngineLevel;
   /** `lines`: die geteilte Engine-Ausgabe; ohne = Teilen beenden. */
   lines?: { path: string[]; depth: number; lines: SharedEngineLine[] };
+  /** `cursor` (1.104.0): „Privat ausprobieren“ an/aus; ohne = unverändert. */
+  private?: boolean;
 }
 
 /**

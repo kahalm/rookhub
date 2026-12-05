@@ -7745,6 +7745,20 @@
       "backShared": "Vissza a közös táblához",
       "notShared": "Ez a lépés csak nálad van – senki más nem látja."
     },
+    "private": {
+      "toggle": "Kipróbálás egyedül",
+      "hint": "A lépéseid és ugrásaid csak nálad maradnak. A többiek az utolsó közös állásnál maradnak, és nem ugranak veled.\n\nA végén oszd meg a változatot, vagy térj vissza a közös álláshoz. Gyorsbillentyű: P",
+      "bar": "Egyedül próbálsz — ezeket a lépéseket csak te látod. A többiek a közös állásnál maradnak.",
+      "enginePaused": "A megosztott motorod addig szünetel.",
+      "shareLine": "Változat megosztása",
+      "sharePosition": "Innen vezetem tovább",
+      "back": "Vissza a közös álláshoz",
+      "discardConfirm": "Elveted a saját lépéseidet, és visszatérsz a közös álláshoz?",
+      "discard": "Elvetés",
+      "shareFailed": "A változatot nem sikerült teljesen megosztani.",
+      "leaderBusy": "{{name}} éppen egyedül próbál ki valamit — te a közös állásnál maradsz.",
+      "badge": "egyedül"
+    },
     "mine": {
       "link": "Szobáim",
       "title": "Elemzőszobáim",

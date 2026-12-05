@@ -7745,6 +7745,20 @@
       "backShared": "Natrag na zajedničku ploču",
       "notShared": "Ovaj potez je samo kod tebe — nitko drugi ga ne vidi."
     },
+    "private": {
+      "toggle": "Isprobaj privatno",
+      "hint": "Tvoji potezi i skokovi ostaju samo kod tebe. Ostali ostaju na zadnjoj zajedničkoj poziciji i ne skaču s tobom.\n\nNa kraju podijeli liniju ili se vrati na zajedničku poziciju. Prečac: P",
+      "bar": "Privatno — samo ti vidiš ove poteze. Ostali ostaju na zajedničkoj poziciji.",
+      "enginePaused": "Tvoj podijeljeni engine za to vrijeme pauzira.",
+      "shareLine": "Podijeli ovu liniju",
+      "sharePosition": "Vodi odavde",
+      "back": "Natrag na zajedničku poziciju",
+      "discardConfirm": "Odbaciti privatne poteze i vratiti se na zajedničku poziciju?",
+      "discard": "Odbaci",
+      "shareFailed": "Linija se nije mogla u potpunosti podijeliti.",
+      "leaderBusy": "{{name}} upravo nešto isprobava privatno — ti ostaješ na zajedničkoj poziciji.",
+      "badge": "privatno"
+    },
     "mine": {
       "link": "Moje sobe",
       "title": "Moje sobe za analizu",

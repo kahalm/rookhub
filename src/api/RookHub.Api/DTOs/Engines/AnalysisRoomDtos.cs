@@ -32,7 +32,7 @@ public record AnalysisRoomListItemDto(string Token, string? Title, string StartF
 /// <summary>
 /// Eine Operation am Raum. <c>Op</c>: <c>addMove</c> (<c>Path</c> = Elternknoten, <c>Uci</c>), <c>remove</c>, <c>promote</c>,
 /// <c>mainline</c>, <c>goto</c> (je <c>Path</c> = Knoten), <c>mode</c> (<c>Mode</c> = free|shared), <c>lead</c> (Brett
-/// übernehmen), <c>cursor</c> (eigene Stelle im freien Modus, nur im Speicher). Phase 2 (1.084.0): <c>glyph</c> (<c>Path</c>,
+/// übernehmen), <c>cursor</c> (eigene Stelle im freien Modus, nur im Speicher; 1.104.0 optional <c>Private</c> = „Privat ausprobieren“). Phase 2 (1.084.0): <c>glyph</c> (<c>Path</c>,
 /// <c>Glyph</c> — leer löscht), <c>comment</c> (<c>Path</c>, <c>Text</c>), <c>editComment</c> / <c>deleteComment</c>
 /// (<c>CommentId</c>, <c>Text</c>), <c>shapes</c> (<c>Path</c>, <c>Shapes</c> = die EIGENEN Formen an diesem Knoten, leer
 /// löscht sie), <c>clearShapes</c> (<c>Path</c>, alle Formen dort — Leiter/Besitzer). <c>ClientOpId</c> kommt im Ereignis
@@ -56,6 +56,8 @@ public class AnalysisRoomOpRequest
     public List<RoomShapeDto>? Shapes { get; set; }
     public string? Engine { get; set; }
     public SharedEngineLinesDto? Lines { get; set; }
+    /// <summary>Nur bei <c>cursor</c> (1.104.0): „Privat ausprobieren“ an/aus; ohne = unverändert.</summary>
+    public bool? Private { get; set; }
 }
 
 /// <summary>Geteilte Engine-Ausgabe (Phase 3): Stellung als Weg, Tiefe, bis zu fünf Linien. Nur im Speicher, nie in der DB.</summary>
@@ -126,4 +128,5 @@ public record AnalysisRoomOpEvent(int V, string Kind, IReadOnlyList<string> Path
 }
 
 /// <summary>Ein Teilnehmer, der gerade im Raum ist (nur im Speicher): Name, angemeldet oder Gast, und seine Stelle.</summary>
-public record AnalysisRoomParticipantDto(string Id, string Name, bool User, IReadOnlyList<string> Cursor, int Color = 0);
+public record AnalysisRoomParticipantDto(string Id, string Name, bool User, IReadOnlyList<string> Cursor, int Color = 0,
+    bool Private = false);

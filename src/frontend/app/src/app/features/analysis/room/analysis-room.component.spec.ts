@@ -355,4 +355,111 @@ describe('AnalysisRoomComponent', () => {
     fixture.detectChanges();
     expect(btn.disabled).toBeFalse();
   });
+  describe('Privat ausprobieren (1.104.0)', () => {
+    const OPS = `/api/analysis-rooms/${TOKEN}/ops`;
+
+    async function asLeader(): Promise<void> {
+      await setup({ loggedIn: true, frag: `key=${KEY}` });
+      load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'] }));
+      c.state.leader = c.state.me;
+      fixture.detectChanges();
+    }
+
+    it('Umschalter: Flag an den Server, Züge und Blättern bleiben lokal, die anderen sehen nichts', fakeAsync(() => {
+      void asLeader();
+      flush();
+      const toggle = fixture.nativeElement.querySelector('.private-toggle');
+      expect(toggle).not.toBeNull();
+      c.setPrivate(true);
+      const flag = http.expectOne(r => r.url === OPS && r.body?.op === 'cursor');
+      expect(flag.request.body).toEqual(jasmine.objectContaining({ private: true, path: ['e2e4'] }));
+      flag.flush(null);
+      c.onMove({ orig: 'e7', dest: 'e5' });
+      c.prev();
+      c.next();
+      tick(ROOM_GOTO_MS + 2000);
+      http.expectNone(OPS);
+      expect(c.onLocal).toBeTrue();
+      expect(c.state.roomPos).toEqual(['e2e4']);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.private-bar .share-line-btn')?.textContent).toContain('analysisRoom.private.shareLine');
+      flush();
+    }));
+
+    it('„Diese Linie teilen“: Zug für Zug addMove ab dem geteilten Knoten, danach goto dorthin', fakeAsync(() => {
+      void asLeader();
+      flush();
+      c.setPrivate(true);
+      http.expectOne(r => r.body?.op === 'cursor').flush(null);
+      c.onMove({ orig: 'e7', dest: 'e5' });
+      c.onMove({ orig: 'g1', dest: 'f3' });
+      c.sharePrivateLine();
+      const m1 = http.expectOne(r => r.body?.op === 'addMove');
+      expect(m1.request.body).toEqual(jasmine.objectContaining({ path: ['e2e4'], uci: 'e7e5' }));
+      m1.flush(op(1, { path: ['e2e4'], uci: 'e7e5', leader: c.state.me, byId: c.state.me, pos: ['e2e4', 'e7e5'] }));
+      const m2 = http.expectOne(r => r.body?.op === 'addMove');
+      expect(m2.request.body).toEqual(jasmine.objectContaining({ path: ['e2e4', 'e7e5'], uci: 'g1f3' }));
+      m2.flush(op(2, { path: ['e2e4', 'e7e5'], uci: 'g1f3', leader: c.state.me, byId: c.state.me, pos: ['e2e4', 'e7e5', 'g1f3'] }));
+      const go = http.expectOne(r => r.body?.op === 'goto');
+      expect(go.request.body.path).toEqual(['e2e4', 'e7e5', 'g1f3']);
+      go.flush(op(3, { kind: 'goto', path: go.request.body.path, leader: c.state.me, byId: c.state.me, pos: go.request.body.path,
+        clientOpId: go.request.body.clientOpId }));
+      http.expectOne(r => r.body?.op === 'cursor' && r.body?.private === false).flush(null);
+      expect(c.state.privateTry).toBeFalse();
+      expect(c.onLocal).toBeFalse();
+      expect(uciPath(c.current)).toEqual(['e2e4', 'e7e5', 'g1f3']);
+      flush();
+      http.match(OPS).forEach(r => r.flush(null));
+    }));
+
+    it('Zurück zur geteilten Stellung ohne private Züge: ohne Rückfrage, Flag aus', fakeAsync(() => {
+      void asLeader();
+      flush();
+      c.setPrivate(true);
+      http.expectOne(r => r.body?.op === 'cursor').flush(null);
+      c.prev();
+      c.backToShared();
+      expect(c.state.privateTry).toBeFalse();
+      expect(uciPath(c.current)).toEqual(['e2e4']);
+      http.expectOne(r => r.body?.op === 'cursor' && r.body?.private === false).flush(null);
+      flush();
+      http.match(OPS).forEach(r => r.flush(null));
+    }));
+
+    it('geteilte Engine pausiert privat (Teilen-Ende an den Server, keine Linien) und läuft danach weiter', fakeAsync(() => {
+      void asLeader();
+      flush();
+      c.onEngineToggle(true);
+      c.setSharing(true);
+      c.setPrivate(true);
+      http.expectOne(r => r.body?.op === 'cursor').flush(null);
+      const pause = http.expectOne(r => r.body?.op === 'lines');
+      expect(pause.request.body.lines).toBeUndefined();
+      pause.flush(null);
+      const line = { multipv: 1, depth: 14, scoreType: 'cp' as const, score: 30, evalText: '+0.30', pvUci: ['e7e5', 'g1f3'] };
+      engine.analysis$.next({ fen: c.current.fen, depth: 14, lines: [line] });
+      tick(2000);
+      http.expectNone(r => r.body?.op === 'lines');
+      expect(c.sharing).toBeTrue();
+      c.backToShared();
+      http.expectOne(r => r.body?.op === 'cursor').flush(null);
+      engine.analysis$.next({ fen: c.current.fen, depth: 15, lines: [line] });
+      tick(1000);
+      expect(http.expectOne(r => r.body?.op === 'lines').request.body.lines.path).toEqual(['e2e4']);
+      flush();
+      http.match(OPS).forEach(r => r.flush(null));
+    }));
+
+    it('Folgende: Hinweis „probiert privat“, Kennzeichen in der Liste', async () => {
+      await setup({ guestName: 'Ben' });
+      load(dto());
+      const es = FakeEventSource.last();
+      es.emit('presence', { participants: [{ id: 'leaderLead01', name: 'Anna', user: false, cursor: [] }], leader: 'leaderLead01' });
+      es.emit('cursor', { id: 'leaderLead01', path: [], private: true });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.leader-private')?.textContent).toContain('analysisRoom.private.leaderBusy');
+      expect(fixture.nativeElement.querySelector('.private-badge')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('.private-toggle')).toBeNull();
+    });
+  });
 });

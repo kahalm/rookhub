@@ -419,7 +419,7 @@ public sealed partial class AnalysisRoomService
         if (!IsToken(token) || !IsParticipantId(req.ParticipantId) || !IsParticipantSecret(secret)) return false;
         var path = req.Path ?? [];
         if (path.Count > RoomTree.MaxPly || path.Any(u => !RoomChess.IsUciShape(u))) return false;
-        return _hub.SetCursor(token, req.ParticipantId!, Hash(secret!), [.. path.Select(u => u.ToLowerInvariant())]);
+        return _hub.SetCursor(token, req.ParticipantId!, Hash(secret!), [.. path.Select(u => u.ToLowerInvariant())], req.Private);
     }
 
     /// <summary>

@@ -16,6 +16,9 @@
 .local-bar > mat-icon { flex: none; color: var(--rh-info); }
 .local-text { flex: 1 1 220px; min-width: 0; }
 .rejoin-btn { flex: none; margin-left: auto; }
+/* Privat ausprobieren (1.104.0): dieselbe Hinweisleiste, zwei Rahmenknöpfe rechts (am Handy darunter, umbrechend). */
+.private-actions { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.private-row { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
 
 .room-layout { display: flex; flex-direction: column; gap: 16px; }
 .board-col { display: flex; gap: 8px; align-items: stretch; width: 100%; max-width: 720px; margin: 0 auto; }

@@ -15,7 +15,7 @@ import { Chess } from 'chess.js';
 import { Color, Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
 import { defaults as chessgroundDefaults } from 'chessground/state';
-import { Subscription } from 'rxjs';
+import { Subscription, concatMap, from } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { apiErrorText } from '../../../core/api-error';
@@ -34,6 +34,7 @@ import { engineArrows, evalBar, legalDests, TerminalState, terminalStateOf } fro
 import { AnalysisSettings, DEPTH_OPTIONS } from '../analysis-settings';
 import { AnalysisNode, isWithin, numberedSan, playUci, removeNode, toDto } from '../analysis-tree';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { boardMove } from '../analysis-line-model';
 import { EngineDisplayLine, toDisplayLines } from '../engine-lines.util';
 import { EvalPeekComponent } from '../eval-peek.component';
@@ -110,6 +111,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(MatDialog);
   private readonly prompt = inject(PromptService);
+  private readonly confirm = inject(ConfirmService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly engine = inject(AnalysisEngineService);
   private readonly history = inject(AnalysisHistoryService);
@@ -292,7 +294,9 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
         this.refresh();
         break;
       case 'op': {
+        const wasPrivate = this.state.privateTry;
         const r = this.state.apply(e.op);
+        if (wasPrivate && !this.state.privateTry) this.privateEnded();
         if (r === 'gap') { this.join(); return; }   // Lücke: mit since = eigener Version neu verbinden
         if (r === 'applied') this.refresh();
         break;
@@ -300,11 +304,17 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
       case 'lines':
         this.state.sharedLines = e.lines;
         break;
-      case 'presence':
+      case 'presence': {
+        const wasPrivate = this.state.privateTry;
         this.state.setParticipants(e.participants, e.leader);
+        if (wasPrivate && !this.state.privateTry) this.privateEnded();
+        // Der Server merkt sich „privat“ je Kennung: nach Neuladen oder Abbruch den eigenen Stand wieder angleichen.
+        const mine = e.participants.find(p => p.id === this.state.me);
+        if (mine && !!mine.private !== this.state.privateTry) this.sendPrivateFlag();
         break;
+      }
       case 'cursor':
-        this.state.setCursor(e.id, e.path);
+        this.state.setCursor(e.id, e.path, e.private);
         break;
       case 'state':
         this.connection = e.state === 'live' ? 'live' : e.state === 'offline' ? 'offline' : 'reconnecting';
@@ -362,7 +372,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     if (r.kind !== 'ok') { this.refresh(); return; }
     const parent = this.current;
     const following = this.state.follows && !this.state.drives;
-    if (!this.state.canEdit || following || this.state.isLocal(parent)) {
+    if (!this.state.canEdit || following || this.state.privateTry || this.state.isLocal(parent)) {
       if (following) this.state.detached = true;
       if (!this.state.playLocal(parent, r.move.uci)) { this.refresh(); return; }
       this.afterNavigate(false);
@@ -398,7 +408,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   /** Nach jeder eigenen Bewegung: Brett, und — je nach Rolle — gemeinsame Stellung (gesammelt) bzw. eigene Stelle melden. */
   private afterNavigate(gotoNeeded: boolean): void {
     this.refresh();
-    if (gotoNeeded && this.state.drives && !this.state.isLocal(this.current)) this.scheduleGoto();
+    if (gotoNeeded && this.state.broadcasts && !this.state.isLocal(this.current)) this.scheduleGoto();
     this.scheduleCursor();
     this.cdr.markForCheck();
   }
@@ -418,7 +428,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
 
   /** Eigene Stelle melden (nur im freien Modus, höchstens alle {@link ROOM_CURSOR_MS}). */
   private scheduleCursor(): void {
-    if (!this.joined || this.state.shared) return;
+    if (!this.joined || this.state.shared || this.state.privateTry) return;
     clearTimeout(this.cursorTimer);
     const wait = Math.max(0, this.cursorSentAt + ROOM_CURSOR_MS - Date.now());
     this.cursorTimer = setTimeout(() => {
@@ -461,6 +471,107 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     if (this.state.syncPosition()) this.refresh();
     this.scheduleCursor();
     this.cdr.markForCheck();
+  }
+
+  // ── Privat ausprobieren (1.104.0) ───────────────────────────────────────────────────────────────────────────────
+
+  /** Läuft gerade „Diese Linie teilen“? */
+  sharingLine = false;
+
+  /** Umschalter „Privat ausprobieren“ (Kürzel P). Ausschalten mit privaten Zügen fragt nach (sie gingen verloren). */
+  setPrivate(on: boolean, toggle?: { checked: boolean }): void {
+    if (on) {
+      if (!this.state.startPrivate()) { if (toggle) toggle.checked = false; return; }
+      // Geteilte Engine-Linien pausieren: sie trügen die private Stellung samt Linien an alle.
+      if (this.sharing) this.pauseSharedLines();
+      clearTimeout(this.cursorTimer);
+      this.sendPrivateFlag();
+      this.cdr.markForCheck();
+      return;
+    }
+    this.backToShared(toggle);
+  }
+
+  /** „Zurück zur geteilten Stellung“: private Züge verwerfen (mit Rückfrage, wenn es welche gibt). */
+  backToShared(toggle?: { checked: boolean }): void {
+    if (!this.state.privateTry) return;
+    if (!this.state.hasLocal) { this.finishPrivate(); return; }
+    this.confirm.ask('analysisRoom.private.discardConfirm', undefined,
+      { confirm: this.translate.instant('analysisRoom.private.discard') }).subscribe(ok => {
+      if (ok) this.finishPrivate();
+      else if (toggle) toggle.checked = true;
+      this.cdr.markForCheck();
+    });
+  }
+
+  private finishPrivate(): void {
+    this.state.endPrivate();
+    this.privateEnded();
+    this.refresh();
+  }
+
+  /** Nach dem Ende von „privat“ (gleich wie): Flag an den Server, geteilte Engine wieder aufnehmen. */
+  private privateEnded(): void {
+    this.sendPrivateFlag();
+    if (this.sharing) { this.linesSentKey = ''; this.linesSentAt = 0; if (this.lastLines) this.scheduleLines(); }
+    this.lastCursor = '';
+    this.scheduleCursor();
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * „Diese Linie teilen“ (bzw. „Von hier weiterführen“): die privaten Züge bis zur eigenen Stelle Zug für Zug als `addMove` in
+   * den gemeinsamen Baum, danach dorthin führen; andere private Züge fallen weg.
+   */
+  sharePrivateLine(): void {
+    if (!this.state.privateTry || this.sharingLine) return;
+    const target = this.current;
+    const ops = this.state.privateLine(target);
+    const path = uciPath(target);
+    this.sharingLine = true;
+    // Die eigene Stelle steht während des Teilens fest (sonst spränge sie mit jedem Echo auf die gemeinsame Stellung).
+    const holdId = randomId(12);
+    this.state.addPending(holdId);
+    this.state.privateTry = false;
+    from(ops).pipe(
+      concatMap(o => this.rooms.op(this.token, this.key, { op: 'addMove', path: o.path, uci: o.uci, clientOpId: randomId(12) }, this.displayName)),
+    ).subscribe({
+      next: evt => { if (evt && this.state.apply(evt) === 'gap') this.join(); },
+      error: (err: HttpErrorResponse) => {
+        this.sharingLine = false;
+        this.state.privateTry = true;
+        this.state.resolvePending(holdId);
+        this.snackbar.warn(apiErrorText(err, this.translate, 'analysisRoom.private.shareFailed'));
+        this.refresh();
+      },
+      complete: () => {
+        this.sharingLine = false;
+        // Was der Server bestätigt hat, ist schon gemeinsam; übrig bleiben private Seitenwege (und Züge, deren Echo der Strom
+        // noch nachliefert — er hängt sie gleich wieder ein).
+        this.state.discardLocal();
+        this.state.model.goToNode(deepestOnPath(this.root, path));
+        this.send({ op: 'goto', path, clientOpId: holdId }, holdId);
+        this.privateEnded();
+        this.refresh();
+      },
+    });
+  }
+
+  /** Kann man die eigene Stelle teilen? (privat und nicht schon auf der gemeinsamen Stellung) */
+  get canSharePrivate(): boolean {
+    return this.state.privateTry && (this.onLocal || uciPath(this.current).join(' ') !== this.state.roomPos.join(' '));
+  }
+
+  private sendPrivateFlag(): void {
+    if (!this.joined) return;
+    this.rooms.op(this.token, this.key, { op: 'cursor', path: [...this.state.roomPos], private: this.state.privateTry }, this.displayName)
+      .subscribe({ error: () => { /* nur Anzeige; die nächste Anwesenheit gleicht ab */ } });
+  }
+
+  private pauseSharedLines(): void {
+    clearTimeout(this.linesTimer);
+    this.linesTimer = undefined;
+    this.rooms.shareLines(this.token, this.key, null).subscribe({ error: () => { /* der Server räumt beim Gehen selbst */ } });
   }
 
   takeLead(): void {
@@ -516,12 +627,12 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
    * hat (oder die Stellung). Die Linien tragen den Weg der Stellung — Empfänger anderswo zeigen sie nicht.
    */
   private scheduleLines(): void {
-    if (!this.sharing || this.linesTimer) return;
+    if (!this.sharing || this.linesTimer || this.state.privateTry) return;
     const wait = Math.max(0, this.linesSentAt + ROOM_LINES_MS - Date.now());
     this.linesTimer = setTimeout(() => {
       this.linesTimer = undefined;
       const l = this.lastLines;
-      if (!this.sharing || !l || l.lines.length === 0) return;
+      if (!this.sharing || this.state.privateTry || !l || l.lines.length === 0) return;
       if (!this.state.canShareEngine) { this.stopSharing(false); this.cdr.markForCheck(); return; }
       const k = `${l.path.join(' ')}|${l.depth}|${l.lines[0]?.pvUci[0] ?? ''}`;
       if (k === this.linesSentKey) return;
@@ -743,6 +854,10 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     if (!isBoardHotkey(e) || !this.loaded) return;
     if (e.key === 'ArrowLeft') { e.preventDefault(); this.prev(); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); this.next(); }
+    else if ((e.key === 'p' || e.key === 'P') && !e.shiftKey && (this.state.drives || this.state.privateTry)) {
+      e.preventDefault();
+      this.setPrivate(!this.state.privateTry);
+    }
   }
 
   ngOnDestroy(): void {

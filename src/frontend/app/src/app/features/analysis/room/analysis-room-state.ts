@@ -84,6 +84,11 @@ export class AnalysisRoomState {
    * selbst zieht oder blättert, löst sich damit vom Leiter, bis „Zurück zum Leiter“. Solange springt die eigene Stelle nicht mit.
    */
   detached = false;
+  /**
+   * „Privat ausprobieren“ (1.104.0): wer fährt (Leiter bzw. im gemeinsamen Brett jeder Bearbeiter), zieht und blättert nur bei
+   * sich — dieselbe Mechanik wie die eigene Erkundung ({@link playLocal}), die gemeinsame Stellung bleibt stehen.
+   */
+  privateTry = false;
   /** Züge, die nur in diesem Browser stehen (ohne Schreibrecht, beim Folgen oder unter einem solchen Zug gezogen). */
   private readonly localNodes = new Set<AnalysisNode>();
   /** Gerade geteilte Engine-Ausgabe des Leiters (nur im Speicher; `null` = keiner teilt). */
@@ -103,8 +108,10 @@ export class AnalysisRoomState {
   get shared(): boolean { return this.mode === 'shared'; }
   /** Bewegt die eigene Navigation die gemeinsame Stellung? (gemeinsames Brett: jeder Bearbeiter; frei: der Leiter) */
   get drives(): boolean { return this.canEdit && (this.shared || this.isLeader); }
+  /** Bewegt die eigene Navigation die gemeinsame Stellung GERADE? (fährt und probiert nicht privat) */
+  get broadcasts(): boolean { return this.drives && !this.privateTry; }
   /** Folgt die eigene Stelle der gemeinsamen? */
-  get follows(): boolean { return !this.detached && (this.shared || (this.follow && !this.isLeader)); }
+  get follows(): boolean { return !this.detached && !this.privateTry && (this.shared || (this.follow && !this.isLeader)); }
   /** Folgt man grundsätzlich (gemeinsames Brett bzw. „Folgen“) — auch wenn man sich gerade gelöst hat? */
   get followsByMode(): boolean { return this.shared || (this.follow && !this.isLeader); }
 
@@ -138,6 +145,46 @@ export class AnalysisRoomState {
     this.detached = false;
     this.dropLocal();
     if (!this.syncPosition()) this.model.goToNode(deepestOnPath(this.root, this.roomPos));
+  }
+
+  // ── Privat ausprobieren (1.104.0) ─────────────────────────────────────────────────────────────────────────────────
+
+  /** Gibt es gerade Züge, die nur in diesem Browser stehen? */
+  get hasLocal(): boolean { return this.localNodes.size > 0; }
+
+  /** Privat ausprobieren einschalten — nur wer fährt (sonst ist man ohnehin „nur bei sich“). */
+  startPrivate(): boolean {
+    if (!this.drives || this.privateTry) return false;
+    this.privateTry = true;
+    return true;
+  }
+
+  /** „Zurück zur geteilten Stellung“: private Züge weg, auf die gemeinsame Stellung. */
+  endPrivate(): void {
+    this.privateTry = false;
+    this.dropLocal();
+    if (!this.syncPosition()) this.model.goToNode(deepestOnPath(this.root, this.roomPos));
+  }
+
+  /**
+   * „Diese Linie teilen“: die Züge auf dem Weg zu `node`, die nur hier stehen — in Zugreihenfolge, je Elternweg + UCI, so wie
+   * sie nacheinander als `addMove` an den Server gehen (ab dem geteilten Ausgangsknoten).
+   */
+  privateLine(node: AnalysisNode): { path: string[]; uci: string }[] {
+    return pathTo(node).filter(n => this.isLocal(n)).map(n => ({ path: uciPath(n.parent!), uci: n.uci }));
+  }
+
+  /** Private Züge abseits der geteilten Linie verwerfen (nach „Diese Linie teilen“). */
+  discardLocal(): void { this.dropLocal(); }
+
+  /**
+   * Fährt man nicht mehr (Leitung abgegeben, Modus gewechselt), endet „privat“ — die eigenen Züge bleiben aber als eigene
+   * Erkundung stehen (wie bei Folgenden), bis „Zurück zum Leiter“.
+   */
+  private settlePrivate(): void {
+    if (!this.privateTry || this.drives) return;
+    this.privateTry = false;
+    this.detached = true;
   }
 
   private dropLocal(): void {
@@ -189,6 +236,10 @@ export class AnalysisRoomState {
   /** Vollstand übernehmen (GET oder SSE `snapshot`); die eigene Stelle bleibt, wenn es den Knoten noch gibt. */
   load(s: RoomSnapshot | AnalysisRoomDto): void {
     const keep = this.version >= 0 ? uciPath(this.current) : null;
+    // Eigene Züge (Erkundung, privat) überleben einen Vollstand (Neuverbinden): ihre Teilbäume wandern in den neuen Baum.
+    const graft = [...this.localNodes]
+      .filter(n => n.parent && !this.isLocal(n.parent) && n.parent.children.includes(n))
+      .map(n => ({ path: uciPath(n.parent!), node: n }));
     const { root } = fromDto(s.startFen, s.tree);
     this.model.setRoot(root);
     this.version = 'v' in s ? s.v : s.version;
@@ -199,10 +250,18 @@ export class AnalysisRoomState {
     this.engine = s.engine ?? 'free';
     this.title = s.title ?? null;
     this.localNodes.clear();
+    for (const { path, node } of graft) {
+      const parent = nodeAtUciPath(root, path);
+      if (!parent || parent.children.some(c => c.uci === node.uci)) continue;
+      node.parent = parent;
+      parent.children.push(node);
+      this.localNodes.add(node);
+    }
     if ('canEdit' in s) { this.canEdit = s.canEdit; this.isOwner = s.isOwner; }
     this.loadNotes(s.notes ?? null);
     this.pendingIds.clear();
     this.pendingShapes.clear();
+    this.settlePrivate();
     const target = keep && !this.follows ? deepestOnPath(root, keep) : deepestOnPath(root, this.roomPos);
     this.model.goToNode(target);
   }
@@ -277,6 +336,7 @@ export class AnalysisRoomState {
     this.roomPos = [...op.pos];
     this.lastMoveBy = op.lastMoveBy;
     if (op.byId === this.me && op.clientOpId) this.pendingIds.delete(op.clientOpId);
+    this.settlePrivate();
     this.syncPosition();
     return 'applied';
   }
@@ -293,6 +353,7 @@ export class AnalysisRoomState {
   setParticipants(list: RoomParticipant[], leader: string | null): void {
     this.participants = list;
     this.leader = leader;
+    this.settlePrivate();
     const colors = { ...this.colors };
     for (const p of list) if (p.color != null) colors[p.id] = p.color;
     this.colors = colors;
@@ -358,8 +419,15 @@ export class AnalysisRoomState {
   /** Alle Formen an einem Knoten löschen: nur Leitung oder Besitzer. */
   get mayModerate(): boolean { return this.canEdit && (this.isLeader || this.isOwner); }
 
-  setCursor(id: string, path: string[]): void {
+  setCursor(id: string, path: string[], isPrivate?: boolean): void {
     const p = this.participants.find(x => x.id === id);
-    if (p) this.participants = this.participants.map(x => x === p ? { ...p, cursor: path } : x);
+    if (!p) return;
+    const next = isPrivate === undefined ? { ...p, cursor: path } : { ...p, cursor: path, private: isPrivate };
+    this.participants = this.participants.map(x => x === p ? next : x);
+  }
+
+  /** Probiert der Leiter gerade privat aus (Hinweis für die anderen)? */
+  get leaderPrivate(): boolean {
+    return !this.isLeader && !!this.participants.find(p => p.id === this.leader)?.private;
   }
 }

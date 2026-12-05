@@ -222,4 +222,113 @@ describe('AnalysisRoomState', () => {
     s.setParticipants([{ id: OTHER, name: 'Ben', user: false, cursor: [], color: 5 }], null);
     expect(s.colorOf(OTHER)).toBe(5);
   });
+  describe('Privat ausprobieren (1.104.0)', () => {
+    it('nur wer fährt, kann privat schalten; Züge bleiben lokal, die gemeinsame Stellung bleibt', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room());
+      expect(s.startPrivate()).toBeFalse();             // nicht Leiter, freier Modus
+      s.load(room({ leader: ME }));
+      expect(s.broadcasts).toBeTrue();
+      expect(s.startPrivate()).toBeTrue();
+      expect(s.broadcasts).toBeFalse();
+      expect(s.drives).toBeTrue();
+      const n = s.playLocal(s.current, 'e7e5')!;          // steht schon im Baum: nur hingehen, nichts Lokales
+      expect(s.isLocal(n)).toBeFalse();
+      const f3 = s.playLocal(n, 'g1f3')!;
+      expect(s.isLocal(f3)).toBeTrue();
+      expect(s.hasLocal).toBeTrue();
+      expect(s.roomPos).toEqual(['e2e4']);
+    });
+
+    it('gemeinsames Brett: privat folgt man der gemeinsamen Stellung nicht; Züge der anderen kommen trotzdem in den Baum', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ mode: 'shared' }));
+      expect(s.follows).toBeTrue();
+      s.startPrivate();
+      expect(s.follows).toBeFalse();
+      s.playLocal(s.current, 'c7c5');
+      s.apply(op(4, { mode: 'shared', path: ['e2e4'], uci: 'e7e6', pos: ['e2e4', 'e7e6'] }));
+      expect(uciPath(s.current)).toEqual(['e2e4', 'c7c5']);
+      expect(nodeAtUciPath(s.root, ['e2e4', 'e7e6'])).not.toBeNull();
+    });
+
+    it('privateLine: die lokalen Züge ab dem geteilten Ausgangsknoten, in Zugreihenfolge', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME }));
+      s.startPrivate();
+      const e5 = nodeAtUciPath(s.root, ['e2e4', 'e7e5'])!;
+      const f3 = s.playLocal(e5, 'g1f3')!;
+      const c6 = s.playLocal(f3, 'b8c6')!;
+      s.playLocal(e5, 'f2f4');                            // Seitenweg, gehört nicht zur Linie
+      expect(s.privateLine(c6)).toEqual([
+        { path: ['e2e4', 'e7e5'], uci: 'g1f3' },
+        { path: ['e2e4', 'e7e5', 'g1f3'], uci: 'b8c6' },
+      ]);
+      expect(s.privateLine(e5)).toEqual([]);
+    });
+
+    it('endPrivate: lokale Züge weg, zurück auf die gemeinsame Stellung', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME }));
+      s.startPrivate();
+      const e5 = nodeAtUciPath(s.root, ['e2e4', 'e7e5'])!;
+      s.playLocal(e5, 'g1f3');
+      s.endPrivate();
+      expect(s.privateTry).toBeFalse();
+      expect(s.hasLocal).toBeFalse();
+      expect(nodeAtUciPath(s.root, ['e2e4', 'e7e5', 'g1f3'])).toBeNull();
+      expect(uciPath(s.current)).toEqual(['e2e4']);
+    });
+
+    it('geteilte Linie: das Echo macht die lokalen Züge gemeinsam', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME }));
+      s.startPrivate();
+      const e5 = nodeAtUciPath(s.root, ['e2e4', 'e7e5'])!;
+      const f3 = s.playLocal(e5, 'g1f3')!;
+      s.apply(op(4, { leader: ME, byId: ME, path: ['e2e4', 'e7e5'], uci: 'g1f3', pos: ['e2e4', 'e7e5', 'g1f3'] }));
+      expect(s.isLocal(f3)).toBeFalse();
+      expect(s.hasLocal).toBeFalse();
+    });
+
+    it('Leitung verloren: privat endet, die eigenen Züge bleiben als eigene Erkundung', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME }));
+      s.follow = true;
+      s.startPrivate();
+      const e5 = nodeAtUciPath(s.root, ['e2e4', 'e7e5'])!;
+      s.playLocal(e5, 'g1f3');
+      s.apply(op(4, { kind: 'lead', leader: OTHER, pos: ['e2e4'] }));
+      expect(s.privateTry).toBeFalse();
+      expect(s.detached).toBeTrue();
+      expect(uciPath(s.current)).toEqual(['e2e4', 'e7e5', 'g1f3']);
+    });
+
+    it('Vollstand (Neuverbinden) behält die privaten Züge und die eigene Stelle', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME }));
+      s.startPrivate();
+      const e5 = nodeAtUciPath(s.root, ['e2e4', 'e7e5'])!;
+      s.playLocal(e5, 'g1f3');
+      s.load(room({ leader: ME, version: 5 }));
+      const f3 = nodeAtUciPath(s.root, ['e2e4', 'e7e5', 'g1f3'])!;
+      expect(f3).not.toBeNull();
+      expect(s.isLocal(f3)).toBeTrue();
+      expect(s.current).toBe(f3);
+      expect(s.privateTry).toBeTrue();
+    });
+
+    it('Hinweis für die anderen: Leiter probiert privat (aus Anwesenheit und cursor-Ereignis)', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room());
+      s.setParticipants([{ id: OTHER, name: 'Ben', user: false, cursor: [] }], OTHER);
+      expect(s.leaderPrivate).toBeFalse();
+      s.setCursor(OTHER, ['e2e4'], true);
+      expect(s.leaderPrivate).toBeTrue();
+      s.setCursor(OTHER, ['e2e4']);                       // ohne Angabe: unverändert
+      expect(s.leaderPrivate).toBeTrue();
+      s.setCursor(OTHER, ['e2e4'], false);
+      expect(s.leaderPrivate).toBeFalse();
+    });
+  });
 });

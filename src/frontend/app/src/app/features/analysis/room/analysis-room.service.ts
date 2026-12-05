@@ -184,8 +184,8 @@ export class AnalysisRoomService {
           if (d?.participants) { sub.next({ type: 'state', state: 'live' }); sub.next({ type: 'presence', participants: d.participants, leader: d.leader ?? null }); }
         });
         es.addEventListener('cursor', e => {
-          const d = parse(e) as { id?: string; path?: string[] } | null;
-          if (d?.id && Array.isArray(d.path)) sub.next({ type: 'cursor', id: d.id, path: d.path });
+          const d = parse(e) as { id?: string; path?: string[]; private?: boolean } | null;
+          if (d?.id && Array.isArray(d.path)) sub.next({ type: 'cursor', id: d.id, path: d.path, private: typeof d.private === 'boolean' ? d.private : undefined });
         });
         es.addEventListener('lines', e => {
           const d = parse(e) as (Partial<SharedEngineLines> & { stopped?: boolean }) | null;

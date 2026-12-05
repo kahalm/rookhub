@@ -1,4 +1,4 @@
-# Gemeinsam analysieren — Analyseräume (1.079.0 Phase 1, 1.084.0 Phase 2, 1.085.0 Phase 3, 1.103.0 Name/Liste/Einstiege)
+# Gemeinsam analysieren — Analyseräume (1.079.0 Phase 1, 1.084.0 Phase 2, 1.085.0 Phase 3, 1.103.0 Name/Liste/Einstiege, 1.104.0 Privat ausprobieren)
 
 Mehrere Personen analysieren über einen Link zusammen eine Stellung: ein gemeinsamer Zugbaum, jeder mit eigenem Brett und
 eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie die geteilten Live-Ansichten
@@ -183,6 +183,25 @@ einmal blättern, und wer folgte, zog in den gemeinsamen Baum und verlor das Fol
 - **Ohne Schreibrecht**: Züge immer lokal, Leiste „Nur bei dir — die anderen sehen diesen Zug nicht“.
 Lokale Knoten zeigen weder Formen noch Kommentare (die gehören dem Raum); gemeldet wird als eigene Stelle der nächste
 gemeinsame Vorgänger. Zieht jemand denselben Zug gemeinsam, wird der lokale Knoten gemeinsam.
+
+### Privat ausprobieren (1.104.0)
+
+Wer fährt (Leiter im freien Modus, im gemeinsamen Brett jeder Bearbeiter), hat in der Modus-Karte den Schalter
+„Privat ausprobieren“ (Kürzel **P**). An: Züge und Blättern bleiben lokal (`state.privateTry`, dieselbe Mechanik wie
+`playLocal`/`isLocal`), kein `addMove`/`goto`, keine `cursor`-Stelle; die anderen bleiben an der letzten geteilten
+Stellung (`roomPos`), im gemeinsamen Brett folgt man ihr selbst nicht (`follows` = false), Züge der anderen kommen trotzdem
+in den Baum. Zeichnen und Kommentieren ruhen. Leiste oben in der Seitenspalte mit „Diese Linie teilen“ (auf einer
+gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten Stellung“ (mit privaten Zügen: Rückfrage).
+- **Teilen:** `state.privateLine(node)` liefert die lokalen Züge ab dem geteilten Ausgangsknoten; sie gehen nacheinander
+  (`concatMap`) als `addMove`, danach `goto` auf den Endknoten; übrige private Seitenwege fallen weg.
+- **Engine teilen** pausiert: beim Einschalten geht `lines` ohne Linien an den Server (Ende), `scheduleLines` schickt nichts,
+  solange privat; danach läuft das Teilen von selbst weiter. Die Engine-Sperre schickt ohnehin keine Linien.
+- **Hinweis für die anderen:** `cursor` trägt optional `private` (bool, ohne = unverändert); der Hub merkt es je
+  Teilnehmer (`Participant.Private`, nur im Speicher) und schickt es im `cursor`-Ereignis (`{ id, path, private }`) und in
+  der Anwesenheit (`participants[].private`). Folgende sehen „X probiert gerade privat aus …“, die Liste die Pille „privat“.
+  Nach Neuladen gleicht der Browser das Flag über die Anwesenheit wieder an.
+- Endet die Fahrt (Leitung abgegeben, Modus gewechselt), endet „privat“; die eigenen Züge bleiben als eigene Erkundung
+  (`detached`). Ein Vollstand (Neuverbinden) hängt lokale Teilbäume wieder in den neuen Baum (vorher gingen sie verloren).
 
 - **`/analysis/room/new`** (Route vor `:token`, ohne Guard): seit 1.103.0 erst eine Karte „Name des Raums“ (`?title=`,
   sonst aus dem Live-PGN, sonst „Analyse <Datum>“), dann legt „Raum eröffnen“ den Raum auf RookHubs Domain an und öffnet

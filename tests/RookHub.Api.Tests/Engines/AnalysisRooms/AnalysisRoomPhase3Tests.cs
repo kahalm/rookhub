@@ -122,6 +122,28 @@ public class AnalysisRoomPhase3Tests : IDisposable
         AnalysisRoomService.Leave(a, A);
     }
 
+    [Fact]
+    public async Task Cursor_PrivateFlag_InCursorFrameAndPresence_UnchangedWithoutFlag()
+    {
+        var (token, _) = await CreateAsync();
+        var s = Service();
+        var a = await JoinAsync(token, A, "Anna");
+        Drain(a.Subscriber!);
+        Assert.True(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = A, Path = [], Private = true }, Sec(A)));
+        var frames = Drain(a.Subscriber!);
+        Assert.Contains(frames, f => f.Contains("event: cursor") && f.Contains("\"private\":true"));
+        // Ohne Angabe bleibt der Schalter, wie er ist; nur die Stelle ändert sich.
+        Assert.True(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = A, Path = ["e2e4"] }, Sec(A)));
+        Assert.Contains(Drain(a.Subscriber!), f => f.Contains("event: cursor") && f.Contains("\"private\":true"));
+        // Wer später kommt, sieht es in der Anwesenheit.
+        var b = await JoinAsync(token, B, "Ben");
+        Assert.Contains(Drain(b.Subscriber!), f => f.Contains("event: presence") && f.Contains("\"private\":true"));
+        Assert.True(s.SetCursor(token, new AnalysisRoomOpRequest { Op = "cursor", ParticipantId = A, Path = ["e2e4"], Private = false }, Sec(A)));
+        Assert.Contains(Drain(a.Subscriber!), f => f.Contains("event: cursor") && f.Contains("\"private\":false"));
+        AnalysisRoomService.Leave(a, A);
+        AnalysisRoomService.Leave(b, B);
+    }
+
     // ── Engine-Stufen ───────────────────────────────────────────────────────────────────────────────────────────────
 
     [Fact]

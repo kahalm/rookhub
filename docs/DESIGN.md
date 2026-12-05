@@ -860,6 +860,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   leise „Gemeinsam analysieren · …“.
   **Eigene Züge** (1.103.0): Zuschauer und Folgende ziehen frei; dann oben in der Seitenspalte die Hinweisleiste (5.11,
   `--rh-info` getönt, `visibility_off`) „Nur bei dir …“ mit Rahmenknopf „Zurück zum Leiter“/„Zurück zum gemeinsamen Brett“.
+  **Privat ausprobieren** (1.104.0): wer fährt, hat in der Modus-Karte unter den Modus-Schaltern einen `mat-slide-toggle`
+  „Privat ausprobieren“ + ? (Kürzel P nur in der Hilfe). An: dieselbe Hinweisleiste „Privat — nur du siehst diese Züge …“
+  mit zwei Rahmenknöpfen „Diese Linie teilen“ (`publish`; auf einer gemeinsamen Stellung „Von hier weiterführen“) und
+  „Zurück zur geteilten Stellung“ (`undo`; mit privaten Zügen Rückfrage „Verwerfen“). Die anderen sehen eine leise Zeile
+  „X probiert gerade privat aus …“ in der Modus-Karte und in der Anwesenheitsliste die Pille „privat“ (wie „Leitung“).
   **Meine Analyseräume** (`/analysis/rooms`): Liste wie die Analyse-Verläufe — Mini-Brett links (Link), Name als Link,
   zwei leise `rh-dots`-Zeilen (angelegt · zuletzt aktiv; Teilnehmer · **online** · Züge), rechts Hauptknopf „Öffnen“ +
   ⋮ (Teilen, PGN, Umbenennen, Löschen bzw. „Aus meiner Liste nehmen“). Im Menü unter „Analyse“, im Raumkopf Textknopf
@@ -1982,6 +1987,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-05 | 1.104.0 · RookHub | Analyseraum (5.12): Schalter „Privat ausprobieren“ für den, der fährt; Hinweisleiste mit „Diese Linie teilen“ + „Zurück zur geteilten Stellung“, Pille „privat“ und leise Zeile für die anderen | Der Leiter soll frei ausprobieren können, ohne dass alle mitspringen | Wunsch User 05.12. |
 | 2026-12-05 | 1.103.0 · RookHub + Turnierseite + ClubHub | „Gemeinsam analysieren“ an jedem Brett (5.12): ein Knopf-Baustein + Namensdialog, eigene Züge mit Hinweisleiste „Nur bei dir“ + „Zurück zum Leiter“, Seite „Meine Analyseräume“; Live-Brett-Knopf auch in der kleinen Karte | Räume von überall eröffnen, benennen, wiederfinden; Zuschauer sollen selbst ziehen | Wunsch User 05.12. |
 | 2026-12-03 | 1.097.0 · RookHub | Öffentliche Seiten: Englisch unter `/`, Deutsch unter `/de`; Detailseiten `/features/<slug>` als Lesespalte mit nummerierten Schritten, Fotos, FAQ und einem Abschlusskasten mit einer Primäraktion (8.1); Sprachhinweis-Leiste statt Umleitung (8.1); Karten der Startseite mit Textlink „Mehr zu …“, Karte E-Book-Bibliothek entfernt | Mehr öffentliche Inhalte für Suchmaschinen, Englisch als Standard, keine Zwangsumleitung | Nutzerauftrag 03.12. |
 | 2026-12-02 | 1.095.0 · RookHub | Öffentliche Startseite `/` + `/en` für Gäste (8.1): vorgerendert, Sprache nach Adresse, Texte in `landing-content.ts`, Kopf mit einer Primäraktion, Kartenraster mit einem Satz je Funktion | Seite soll bei Google auffindbar sein, nur die Startseite öffentlich | Nutzerauftrag 02.12. |

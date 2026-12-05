@@ -59,12 +59,29 @@
           <app-analysis-board [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor" [dests]="dests"
                               [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)"
                               [userShapes]="userShapes" [drawColor]="color(state.me)" [extraBrushes]="extraBrushes"
-                              [drawEnabled]="state.canEdit && !onLocal" (userShapesChange)="onUserShapes($event)" />
+                              [drawEnabled]="state.canEdit && !onLocal && !state.privateTry" (userShapesChange)="onUserShapes($event)" />
         </div>
       </div>
 
       <div class="side-col">
-        @if (state.detached || onLocal) {
+        @if (state.privateTry) {
+          <!-- Privat ausprobieren (1.104.0): nur hier, die anderen bleiben bei der geteilten Stellung. -->
+          <div class="local-bar private-bar" role="status">
+            <mat-icon aria-hidden="true">visibility_off</mat-icon>
+            <span class="local-text">{{ 'analysisRoom.private.bar' | translate }}
+              @if (sharing) { {{ 'analysisRoom.private.enginePaused' | translate }} }</span>
+            <span class="private-actions">
+              @if (canSharePrivate) {
+                <button mat-stroked-button type="button" class="share-line-btn" [disabled]="sharingLine" (click)="sharePrivateLine()">
+                  <mat-icon>publish</mat-icon> {{ (onLocal ? 'analysisRoom.private.shareLine' : 'analysisRoom.private.sharePosition') | translate }}
+                </button>
+              }
+              <button mat-stroked-button type="button" class="back-shared-btn" [disabled]="sharingLine" (click)="backToShared()">
+                <mat-icon>undo</mat-icon> {{ 'analysisRoom.private.back' | translate }}
+              </button>
+            </span>
+          </div>
+        } @else if (state.detached || onLocal) {
           <!-- Eigene Erkundung (1.103.0): deutlich sagen, dass das nur hier steht, und den Weg zurück anbieten. -->
           <div class="local-bar" role="status">
             <mat-icon aria-hidden="true">visibility_off</mat-icon>
@@ -127,6 +144,18 @@
               {{ 'analysisRoom.mode.sharedToggle' | translate }}
             </mat-slide-toggle>
           }
+          @if (state.drives || state.privateTry) {
+            <div class="private-row">
+              <mat-slide-toggle class="private-toggle" [checked]="state.privateTry" [disabled]="sharingLine"
+                                (change)="setPrivate($event.checked, $event.source)">
+                {{ 'analysisRoom.private.toggle' | translate }}
+              </mat-slide-toggle>
+              <app-help-hint [text]="'analysisRoom.private.hint' | translate" />
+            </div>
+          }
+          @if (state.leaderPrivate && leaderName) {
+            <p class="lead leader-private" role="status">{{ 'analysisRoom.private.leaderBusy' | translate: { name: leaderName } }}</p>
+          }
           @if (!state.canEdit) { <p class="lead">{{ 'analysisRoom.viewOnlyLocal' | translate }}</p> }
         </mat-card-content></mat-card>
 
@@ -150,7 +179,7 @@
         </mat-card-content></mat-card>
 
         <app-room-notes-card [label]="currentLabel" [isRoot]="current === root" [glyph]="current.glyph ?? null"
-          [comments]="currentComments" [colors]="state.colors" [canEdit]="state.canEdit && !onLocal" [mayModerate]="state.mayModerate"
+          [comments]="currentComments" [colors]="state.colors" [canEdit]="state.canEdit && !onLocal && !state.privateTry" [mayModerate]="state.mayModerate"
           [mayEdit]="mayEditComment" [hasMyShapes]="hasMyShapes" [hasShapes]="hasShapesHere"
           (glyphPicked)="setGlyph($event)" (add)="addComment($event)" (edit)="editComment($event)" (remove)="deleteComment($event)"
           (clearMine)="clearMyShapes()" (clearAll)="clearAllShapes()" />
@@ -165,6 +194,7 @@
                   {{ p.user ? 'person' : 'person_outline' }}</mat-icon>
                 <span class="name">{{ p.name }}@if (p.id === state.me) { <span class="you"> ({{ 'analysisRoom.people.you' | translate }})</span> }</span>
                 @if (p.id === state.leader) { <span class="badge">{{ 'analysisRoom.people.leader' | translate }}</span> }
+                @if (p.private) { <span class="badge private-badge">{{ 'analysisRoom.private.badge' | translate }}</span> }
                 @if (p.id !== state.me && !state.shared) {
                   <button mat-button type="button" class="jump" (click)="jumpTo(p)">{{ 'analysisRoom.people.jump' | translate: { name: p.name } }}</button>
                 }

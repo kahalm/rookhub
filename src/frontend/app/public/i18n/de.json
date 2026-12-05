@@ -7745,6 +7745,20 @@
       "backShared": "Zurück zum gemeinsamen Brett",
       "notShared": "Dieser Zug steht nur bei dir — niemand sonst sieht ihn."
     },
+    "private": {
+      "toggle": "Privat ausprobieren",
+      "hint": "Deine Züge und Sprünge bleiben nur bei dir. Die anderen bleiben an der letzten geteilten Stellung stehen und springen nicht mit.\n\nAm Ende teilst du die Linie oder gehst zurück zur geteilten Stellung. Kürzel: P",
+      "bar": "Privat — nur du siehst diese Züge. Die anderen bleiben an der geteilten Stellung.",
+      "enginePaused": "Deine geteilte Engine pausiert so lange.",
+      "shareLine": "Diese Linie teilen",
+      "sharePosition": "Von hier weiterführen",
+      "back": "Zurück zur geteilten Stellung",
+      "discardConfirm": "Deine privaten Züge verwerfen und zur geteilten Stellung zurückgehen?",
+      "discard": "Verwerfen",
+      "shareFailed": "Die Linie konnte nicht vollständig geteilt werden.",
+      "leaderBusy": "{{name}} probiert gerade privat aus — du bleibst an der geteilten Stellung.",
+      "badge": "privat"
+    },
     "mine": {
       "link": "Meine Räume",
       "title": "Meine Analyseräume",
