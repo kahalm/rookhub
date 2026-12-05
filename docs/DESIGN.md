@@ -1333,6 +1333,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Zusammenfassungs-Symbol vor ▶ (fertig `article` als Icon-Link, angefordert/beim Schreiben `hourglass_top` ohne Knopf,
   sonst leerer 40-px-Platz — die Knöpfe springen nicht), Turnier als gedämpfte dritte Zeile unter den Namen, einzeilig mit
   „…“ und vollem Namen im Tooltip.
+- Analyse-Aufträge `/analysis/jobs` (1.108.0): „Versteckte Aufträge einblenden (…)“ als `mat-checkbox` unter dem
+  Einleitungssatz, ⓘ dahinter (U+00A0), Vorgabe aus, je Gerät gemerkt (`localStorage rookhub_analysis_jobs_show_hidden`).
+  Eingeblendete Aufträge tragen ihre Art als umrandete Pille hinter dem Status (nicht farbig — der Status behält die
+  Farbe) und darunter eine gedämpfte `.rh-dots`-Zeile mit Herkunft, Zug und Link zum Vergleich bzw. zur Partie-Analyse.
+  Kein Löschknopf (leerer 40-px-Platz, die Knöpfe springen nicht), aufgeklappt ein Satz, warum.
 - Dashboard: neue Kacheln nicht in `DEFAULT_VISIBLE`; angepinnte Kurse in eigener breiter Zeile (r2-rk-dash-stretch).
   **Jede Kachel ist als Ganzes klickbar** (5.2, 0.997.0): die Fläche gehört der ersten Aktion der Kachel (Puzzles: „Puzzles
   lösen“; „Tagespuzzle“ und „Endlos“ bleiben eigene Ziele), die Aktionen sind echte Links. Bei den angepinnten Kursen
@@ -2008,6 +2013,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-05 | 1.108.0 · Analyse-Aufträge | Häkchen „Versteckte Aufträge einblenden“ (8.1), Art als umrandete Pille, Bezug als `.rh-dots`-Zeile mit Link, kein Löschen bei eingeblendeten | Ein Zugvergleich hing auf einer langsamen Engine und war zum Umhängen nicht auffindbar | Wunsch User 05.12. |
 | 2026-12-05 | 1.107.0 · Partieseite + Zusammenfassung | Klickbare Engine-Linien (8.1): Züge der Computer-Linien, Live-Leiste, Fehler-Erklärung und Seitenbrett-Linien als Textknöpfe, der gezeigte Zug hervorgehoben (E-Ink: Rahmen); Zeile „Variante: Engine-Linie“ unter dem Brett nach dem Muster der Variantenzeile der Zusammenfassung, Esc zurück zur Partie; Klick startet keine Engine | Engine-Linien standen nur als Text da, man konnte sie nicht durchspielen | Wunsch User 05.12. (Partie 3118) |
 | 2026-12-05 | 1.105.0 · Repertoire | Knopf „Teilen“ (8.1) in Linienansicht, Baum und Trainer-Nachbetrachtung: Menü Gemeinsam analysieren · Link kopieren · PGN kopieren (5.4 „Aktion mit Arten“) | Eine Repertoire-Linie ließ sich nur aus der Linienliste als Link teilen, nicht von der Stelle aus, an der man steht | Wunsch User 05.12. |
 | 2026-12-05 | 1.104.0 · RookHub | Analyseraum (5.12): Schalter „Privat ausprobieren“ für den, der fährt; Hinweisleiste mit „Diese Linie teilen“ + „Zurück zur geteilten Stellung“, Pille „privat“ und leise Zeile für die anderen | Der Leiter soll frei ausprobieren können, ohne dass alle mitspringen | Wunsch User 05.12. |

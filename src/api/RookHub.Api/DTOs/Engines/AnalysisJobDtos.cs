@@ -31,7 +31,15 @@ public record AnalysisJobDto(
     int Id, string Fen, string? Title, string EngineId, int TargetDepth, int MultiPv, string Status,
     int ReachedDepth, string? ResultJson, int SecondsSpent, string? LastError,
     DateTime CreatedAt, DateTime UpdatedAt, DateTime? LastRunAt, DateTime? FinishedAt, string? EvalText = null,
-    int CurrentDepth = 0, int CurrentNps = 0, bool HouseEngine = false, long? TargetNodes = null);
+    int CurrentDepth = 0, int CurrentNps = 0, bool HouseEngine = false, long? TargetNodes = null,
+    AnalysisJobHiddenDto? Hidden = null);
+
+/// <summary>Nur an Aufträgen, die die Liste sonst ausblendet (<c>GET /api/analysis-jobs?includeHidden=true</c>, 1.108.0):
+/// <c>Kind</c> = <c>comparison</c> (Zugvergleich, <c>ComparisonId</c>; <c>LineKind</c> candidate/reply/…, <c>Move</c> UCI),
+/// <c>analysis</c>/<c>refine</c> (erster Durchgang/Vertiefung einer Stapel-Analyse), <c>tactic</c> (Taktik-Ernte),
+/// <c>prep</c> (Vorausanalyse laufender Ligapartien). <c>Origin</c> der Partie: master/club/league.</summary>
+public record AnalysisJobHiddenDto(string Kind, int? ComparisonId = null, int? GameAnalysisId = null, int? Ply = null,
+    string? Origin = null, string? LineKind = null, string? Move = null);
 
 /// <summary>Laufender Stand EINES rechnenden Auftrags (Arbeitsspeicher, sekündlich abfragbar) —
 /// bewusst winzig, weil die Auftragsliste ihn im Sekundentakt holt.</summary>

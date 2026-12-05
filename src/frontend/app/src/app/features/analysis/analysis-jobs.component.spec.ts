@@ -8,10 +8,12 @@ import { of } from 'rxjs';
 import { AnalysisJobsComponent } from './analysis-jobs.component';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { AuthService } from '../../core/auth.service';
+import { SHOW_HIDDEN_JOBS_KEY } from './analysis-jobs.component';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 describe('AnalysisJobsComponent', () => {
+  afterEach(() => localStorage.removeItem(SHOW_HIDDEN_JOBS_KEY));
   async function make() {
     await TestBed.configureTestingModule({
       imports: [AnalysisJobsComponent],
@@ -246,5 +248,69 @@ describe('AnalysisJobsComponent', () => {
     http.expectOne({ method: 'DELETE', url: '/api/analysis-jobs/1' }).flush(null);
     expect(c.jobs.map(j => j.id)).toEqual([2]);
     expect(native).not.toHaveBeenCalled();
+  });
+
+  /** Wunsch 05.12.2026: ein Zugvergleich hing auf einer langsamen Engine und war in der Liste nicht zu finden. */
+  it('„Versteckte Aufträge einblenden“: lädt mit includeHidden, merkt sich die Wahl je Gerät und lädt ohne wieder', async () => {
+    const { fixture, c, http } = await make();
+    http.expectOne('/api/analysis-jobs').flush([]);
+    http.expectOne('/api/engine/external').flush({ hasCredentials: false, tokenInvalid: false, engines: [] });
+    fixture.detectChanges();
+    const box = (fixture.nativeElement as HTMLElement).querySelector('.show-hidden mat-checkbox');
+    expect(box?.textContent).toContain('analysisJobs.showHidden');
+    expect(c.showHidden).toBeFalse();
+
+    c.setShowHidden(true);
+    http.expectOne('/api/analysis-jobs?includeHidden=true').flush([]);
+    expect(localStorage.getItem(SHOW_HIDDEN_JOBS_KEY)).toBe('1');
+
+    c.setShowHidden(false);
+    http.expectOne('/api/analysis-jobs').flush([]);
+    expect(localStorage.getItem(SHOW_HIDDEN_JOBS_KEY)).toBe('0');
+  });
+
+  it('eingeblendete Aufträge tragen Art und Bezug, Engine-Wechsel bleibt, Löschen gibt es nicht', async () => {
+    localStorage.setItem(SHOW_HIDDEN_JOBS_KEY, '1');
+    const { fixture, c, http } = await make();
+    http.expectOne('/api/analysis-jobs?includeHidden=true').flush([
+      job(1),
+      job(2, { hidden: { kind: 'comparison', comparisonId: 77, ply: 23, origin: null, lineKind: 'candidate', move: 'e2e4' } }),
+      job(3, { hidden: { kind: 'refine', gameAnalysisId: 9, ply: 4, origin: 'club' } }),
+    ]);
+    http.expectOne('/api/engine/external').flush(engines);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const cards = el.querySelectorAll('mat-card.job');
+    expect(cards.length).toBe(3);
+
+    expect(cards[0].querySelector('.kind')).toBeNull();
+    expect(cards[0].querySelectorAll('.job-head button').length).withContext('Brett + Löschen').toBe(2);
+
+    expect(cards[1].querySelector('.kind')?.textContent).toContain('analysisJobs.kind.comparison');
+    expect(cards[1].querySelector('.job-ref a')?.getAttribute('href')).toBe('/analysis/compare/77');
+    expect(cards[1].querySelector('.job-ref')?.textContent).toContain('analysisJobs.ref.move');
+    expect(c.moveNo(23)).toBe('12…');
+    expect(cards[1].querySelectorAll('.job-head button').length).withContext('nur Brett').toBe(1);
+
+    expect(cards[2].querySelector('.kind')?.textContent).toContain('analysisJobs.kind.refine');
+    expect(cards[2].querySelector('.job-ref')?.textContent).toContain('analysisJobs.origin.club');
+    expect(cards[2].querySelector('.job-ref a')?.getAttribute('href')).toBe('/analysis/games/9');
+
+    // Aufgeklappt: Engine-Wechsel wie bei jedem Auftrag, dazu der Hinweis, warum hier nicht gelöscht wird
+    c.toggle(c.jobs[1]);
+    fixture.detectChanges();
+    expect(el.querySelector('.job-body .hidden-hint')?.textContent).toContain('analysisJobs.hiddenNoDelete');
+    expect(el.querySelector('.job-body mat-select')).not.toBeNull();
+    c.editEngineId = 'eei_gross';
+    c.save(c.jobs[1]);
+    const put = http.expectOne('/api/analysis-jobs/2');
+    expect(put.request.body.engineId).toBe('eei_gross');
+    put.flush(job(2, { engineId: 'eei_gross', status: 'queued' }));
+    expect(c.jobs[1].hidden?.kind).withContext('Kennzeichen bleibt nach dem Wechsel').toBe('comparison');
+
+    const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
+    c.remove(c.jobs[2]);
+    expect(ask).not.toHaveBeenCalled();
+    http.verify();
   });
 });

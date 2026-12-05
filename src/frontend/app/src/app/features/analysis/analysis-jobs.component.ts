@@ -9,6 +9,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription, interval } from 'rxjs';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
@@ -25,6 +26,10 @@ import type { EngineAnalyseLine } from './external-engine.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
+import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
+
+/** Gerät-lokal gemerkt: „Versteckte Aufträge einblenden“ (1.108.0). */
+export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
 
 /**
  * Seite „Analyse-Aufträge" (`/analysis/jobs`): alle Hintergrund-Aufträge des Users mit Status,
@@ -40,7 +45,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
   selector: 'app-analysis-jobs',
   standalone: true,
   imports: [IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
-    MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, HelpHintComponent],
+    MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, MatCheckboxModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, HelpHintComponent],
   template: `
     <div class="jobs-container">
       <div class="header">
@@ -54,6 +59,10 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
         </span>
       </div>
       <p class="muted intro">{{ 'analysisJobs.intro' | translate }}</p>
+      <div class="show-hidden">
+        <mat-checkbox [checked]="showHidden" (change)="setShowHidden($event.checked)">
+          {{ 'analysisJobs.showHidden' | translate }}</mat-checkbox>&nbsp;<app-help-hint [text]="'analysisJobs.showHiddenMore' | translate" />
+      </div>
 
       @if (loading) {
         <app-loading-spinner />
@@ -71,7 +80,19 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
                 <div class="job-title">
                   <span>{{ job.title || ('analysisJobs.untitled' | translate) }}</span>
                   <span class="status" [ngClass]="job.status">{{ ('analysisJobs.status.' + job.status) | translate }}</span>
+                  @if (job.hidden; as h) { <span class="kind">{{ ('analysisJobs.kind.' + h.kind) | translate }}</span> }
                 </div>
+                @if (job.hidden; as h) {
+                  <div class="job-ref rh-dots">
+                    @if (h.origin) { <span>{{ ('analysisJobs.origin.' + h.origin) | translate }}</span> }
+                    @if (h.ply != null) { <span>{{ 'analysisJobs.ref.move' | translate:{ move: moveNo(h.ply) } }}</span> }
+                    @if (h.comparisonId) {
+                      <a [routerLink]="['/analysis/compare', h.comparisonId]" (click)="$event.stopPropagation()">{{ 'analysisJobs.ref.comparison' | translate }}</a>
+                    } @else if (h.gameAnalysisId) {
+                      <a [routerLink]="['/analysis/games', h.gameAnalysisId]" (click)="$event.stopPropagation()">{{ 'analysisJobs.ref.analysis' | translate }}</a>
+                    }
+                  </div>
+                }
                 <div class="job-meta">
                   {{ 'analysisJobs.depthOf' | translate:{ reached: job.reachedDepth, target: job.targetDepth } }}
                   @if (job.status === 'running' && depthNowOf(job) > 0) {
@@ -86,8 +107,12 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
               </div>
               <button mat-icon-button (click)="$event.stopPropagation(); openInBoard(job)"
                       [appIconLabel]="'analysisJobs.openInBoard' | translate"><mat-icon>open_in_new</mat-icon></button>
-              <button mat-icon-button (click)="$event.stopPropagation(); remove(job)"
-                      [appIconLabel]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
+              @if (!job.hidden) {
+                <button mat-icon-button (click)="$event.stopPropagation(); remove(job)"
+                        [appIconLabel]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
+              } @else {
+                <span class="no-delete" aria-hidden="true"></span>
+              }
             </div>
 
             @if (expandedId === job.id) {
@@ -142,6 +167,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
                       </button>
                     }
                   </div>
+                  @if (job.hidden) { <p class="muted small hidden-hint">{{ 'analysisJobs.hiddenNoDelete' | translate }}</p> }
                   @if (nodesOf(job); as n) { <p class="muted small">{{ 'analysisJobs.nodes' | translate:{ nodes: n } }}</p> }
                   @if (editLines > job.multiPv) { <p class="muted small">{{ 'analysisJobs.moreLinesHint' | translate }}</p> }
                   <p class="muted small fen">{{ job.fen }}</p>
@@ -161,6 +187,13 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
     /* a1-rk-jobs-kopf-handy: 12 px Luft zu den Kopfknöpfen (am Handy klebte der Satz an der Knopfzeile). */
     .intro { margin: 12px 0 1rem; }
     .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .show-hidden { display: flex; align-items: center; margin: -4px 0 12px; }
+    .kind { font-size: .72rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+      border: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
+    .job-ref { font-size: .8rem; color: color-mix(in srgb, currentColor 65%, transparent); margin-top: 2px; }
+    .job-ref a { color: var(--mat-sys-primary); }
+    .no-delete { flex: 0 0 auto; width: 40px; }
+    .hidden-hint { margin: 8px 0 0; }
     /* a1-rk-leer-hinweis-blass: der Leerzustand blasst schon auf 60 % ab — die Hinweiszeile nicht ein zweites Mal
        (sonst 36 %, hell ~2,5:1); sie unterscheidet sich über die Größe (DESIGN 5.10). */
     .empty-state .muted { color: inherit; font-size: .9em; }
@@ -214,6 +247,8 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
   /** Zusatz hinter dem Engine-Namen („über Lichess" / „offline", siehe `engineTagKey`). */
   tagOf(e: ExternalEngineInfo): string | null { return engineTagKey(e); }
   saving = false;
+  /** „Versteckte Aufträge einblenden“ (Zugvergleiche, Stapel-Analysen, Taktik-Ernte, Vorausanalysen) — je Gerät gemerkt. */
+  showHidden = readRaw(localStore(), SHOW_HIDDEN_JOBS_KEY) === '1';
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(ConfirmService);
   readonly depthOptions = JOB_DEPTH_OPTIONS;
@@ -273,7 +308,7 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
 
   load(silent = false): void {
     if (!silent) this.loading = true;
-    this.jobsApi.list().subscribe({
+    this.jobsApi.list(this.showHidden).subscribe({
       next: jobs => { this.jobs = jobs; this.loading = false; this.cdr.markForCheck(); },
       error: () => {
         this.loading = false;
@@ -281,6 +316,17 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  setShowHidden(on: boolean): void {
+    this.showHidden = on;
+    writeRaw(localStore(), SHOW_HIDDEN_JOBS_KEY, on ? '1' : '0');
+    this.load(true);
+  }
+
+  /** Halbzug → Zugnummer wie in der Notation: 0 → „1“, 1 → „1…“ (Schwarz am Zug). */
+  moveNo(ply: number): string {
+    return `${Math.floor(ply / 2) + 1}${ply % 2 ? '…' : ''}`;
   }
 
   toggle(job: AnalysisJob): void {
@@ -338,7 +384,7 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
     this.jobsApi.restart(job.id).subscribe({
       next: updated => {
         this.saving = false;
-        this.jobs = this.jobs.map(j => j.id === updated.id ? updated : j);
+        this.jobs = this.replaced(updated);
         this.snackbar.success(this.translate.instant('analysisJobs.restarted'));
         this.cdr.markForCheck();
       },
@@ -367,7 +413,7 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
     this.jobsApi.update(job.id, { targetDepth: this.editDepth, multiPv: this.editLines, engineId: this.editEngineId }).subscribe({
       next: updated => {
         this.saving = false;
-        this.jobs = this.jobs.map(j => j.id === updated.id ? updated : j);
+        this.jobs = this.replaced(updated);
         this.snackbar.success(this.translate.instant('analysisJobs.updated'));
         this.cdr.markForCheck();
       },
@@ -375,7 +421,14 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Antwort von PUT/Neustart einsetzen — sie trägt kein `hidden` (nur die Liste kennt den Bezug), das alte bleibt. */
+  private replaced(updated: AnalysisJob): AnalysisJob[] {
+    return this.jobs.map(j => j.id === updated.id ? { ...updated, hidden: updated.hidden ?? j.hidden } : j);
+  }
+
+  /** Versteckte Aufträge (Vergleich, Stapel …) nicht löschen: die Pumpe wertete das als gescheiterte Zeile/Stellung. */
   remove(job: AnalysisJob): void {
+    if (job.hidden) return;
     this.confirm.ask('analysisJobs.deleteConfirm').subscribe(ok => {
       if (!ok) return;
       this.jobsApi.delete(job.id).subscribe({

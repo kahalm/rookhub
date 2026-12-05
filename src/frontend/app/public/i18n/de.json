@@ -4955,6 +4955,26 @@
       "toJobs": "Auftragsseite",
       "elapsed": "Zeit",
       "speed": "Tempo"
+    },
+    "showHidden": "Versteckte Aufträge einblenden (Zugvergleiche, Stapel-Analysen …)",
+    "showHiddenMore": "Normalerweise blendet die Liste Aufträge aus, die zu etwas anderem gehören: Zugvergleiche, im Hintergrund analysierte Meister-, Vereins- und Ligapartien, die Taktik-Ernte und die Vorausanalyse laufender Ligapartien. Mit dem Häkchen erscheinen ihre offenen Aufträge hier, mit ihrer Art gekennzeichnet. Engine wechseln und neu starten geht wie bei jedem Auftrag; gelöscht werden sie dort, wo sie hingehören.",
+    "hiddenNoDelete": "Dieser Auftrag gehört zu einem Vergleich oder einer Partie-Analyse. Hier lässt er sich nicht löschen, sonst gälte diese Zeile als gescheitert.",
+    "kind": {
+      "comparison": "Zugvergleich",
+      "analysis": "Partie-Analyse",
+      "refine": "Vertiefung",
+      "tactic": "Taktik-Ernte",
+      "prep": "Vorausanalyse"
+    },
+    "origin": {
+      "master": "Meisterpartie",
+      "club": "Vereinspartie",
+      "league": "Ligapartie"
+    },
+    "ref": {
+      "move": "Zug {{move}}",
+      "comparison": "Zum Vergleich",
+      "analysis": "Zur Partie-Analyse"
     }
   },
   "gameAnalysis": {

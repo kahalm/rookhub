@@ -28,12 +28,32 @@ export interface AnalysisJob {
   /** Rechnet auf fremder Rechenzeit (Haus-Engine: Punktepartie, „Partie analysieren", Vertiefung) —
    *  Tiefe, Linien und Engine ändert dort nur ein Admin (Server antwortet sonst 400). */
   houseEngine?: boolean;
+  /** Nur an Aufträgen, die die Liste sonst ausblendet (`includeHidden`, 1.108.0): Art und Bezug. */
+  hidden?: AnalysisJobHidden | null;
   secondsSpent: number;
   lastError: string | null;
   createdAt: string;
   updatedAt: string;
   lastRunAt: string | null;
   finishedAt: string | null;
+}
+
+/** Art eines sonst versteckten Auftrags: Zugvergleich, erster Durchgang/Vertiefung einer Stapel-Analyse (Meister-,
+ *  Vereins-, Ligapartie), Taktik-Ernte, Vorausanalyse laufender Ligapartien. */
+export type AnalysisJobHiddenKind = 'comparison' | 'analysis' | 'refine' | 'tactic' | 'prep';
+
+export interface AnalysisJobHidden {
+  kind: AnalysisJobHiddenKind;
+  /** Zugvergleich → `/analysis/compare/:id`. */
+  comparisonId?: number | null;
+  /** Partie-Analyse → `/analysis/games/:id`. */
+  gameAnalysisId?: number | null;
+  /** Halbzug der Partie (0 = vor dem ersten Zug). */
+  ply?: number | null;
+  origin?: 'master' | 'club' | 'league' | null;
+  /** Zugvergleich: welche Zeile (candidate/reply/defence/…) und ihr Zug (UCI). */
+  lineKind?: string | null;
+  move?: string | null;
 }
 
 /** Laufender Stand EINES rechnenden Auftrags. Kommt aus dem Arbeitsspeicher der API (keine DB), damit
@@ -89,8 +109,9 @@ export interface UpdateAnalysisJobRequest {
 export class AnalysisJobsService {
   constructor(private http: HttpClient) {}
 
-  list(): Observable<AnalysisJob[]> {
-    return this.http.get<AnalysisJob[]>('/api/analysis-jobs');
+  /** Eigene Aufträge; `includeHidden` blendet die sonst versteckten offenen dazu (Zugvergleiche, Stapel, Vorausanalysen). */
+  list(includeHidden = false): Observable<AnalysisJob[]> {
+    return this.http.get<AnalysisJob[]>(includeHidden ? '/api/analysis-jobs?includeHidden=true' : '/api/analysis-jobs');
   }
 
   /** EIN eigener Auftrag (Ansicht „Brett + aktueller Stand"); 404, wenn es ihn nicht mehr gibt. */

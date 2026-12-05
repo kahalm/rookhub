@@ -70,7 +70,11 @@ public class AnalysisJobService
     public const long MinTargetNodes = 1_000;
     public const long MaxTargetNodes = 50_000_000;
 
-    public async Task<List<AnalysisJobDto>> ListAsync(int userId, CancellationToken ct = default)
+    /// <summary>Höchstzahl eingeblendeter versteckter Aufträge (<c>includeHidden</c>, 1.108.0): während einer Bundesliga-Runde
+    /// stehen auf dem Haus-Konto Hunderte offene Vorausanalysen — die Liste lädt ihre Roh-Zeilen im 5–10-s-Takt.</summary>
+    public const int MaxHiddenListed = 200;
+
+    public async Task<List<AnalysisJobDto>> ListAsync(int userId, bool includeHidden = false, CancellationToken ct = default)
     {
         // Die Auftraege des Stapels (Meister- und Vereinspartien, GameAnalysisOrigins.IsBatch) gehoeren niemandem zum
         // Anschauen — sie laufen auf dem Konto des Haus-Engine-Besitzers und stuenden dort sonst zu Dutzenden in der Liste.
@@ -88,8 +92,74 @@ public class AnalysisJobService
                 && !_db.MoveComparisonLines.Any(l => l.AnalysisJobId == j.Id)
                 && !_db.TacticCandidates.Any(t => t.AnalysisJobId == j.Id || t.SecondJobId == j.Id))   // Taktik-Ernte (0.657.0, Zweitprüfung 2. Phase)
             .OrderByDescending(j => j.CreatedAt).ToListAsync(ct);
-        return jobs.Select(ToDto).ToList();
+        var list = jobs.Select(ToDto).ToList();
+        if (!includeHidden) return list;
+
+        // „Versteckte Aufträge einblenden" (1.108.0, Wunsch 05.12.2026): ein Vergleichs-Auftrag hing auf einer langsamen
+        // Engine, umhängen ging nur über die Browser-Konsole. Eingeblendet wird genau das Gegenstück der Bedingung oben,
+        // aber nur, was nicht fertig ist — fertige versteckte Aufträge holen ihre Pumpen ohnehin gleich ab (Vergleich,
+        // Partie-Analyse) oder sind als Stellungs-Cache gedacht (Vorausanalysen, auf Prod Hunderte).
+        var hidden = await _db.AnalysisJobs.Where(j => j.UserId == userId && j.Status != AnalysisJobStatus.Done
+                && (j.Prep
+                    || _db.GameAnalyses.Any(g => g.UserId == userId
+                        && (g.Origin == GameAnalysisOrigin.Library || g.Origin == GameAnalysisOrigin.Club || g.Origin == GameAnalysisOrigin.League)
+                        && g.Positions.Any(p => p.AnalysisJobId == j.Id))
+                    || _db.MoveComparisonLines.Any(l => l.AnalysisJobId == j.Id)
+                    || _db.TacticCandidates.Any(t => t.AnalysisJobId == j.Id || t.SecondJobId == j.Id)))
+            .OrderByDescending(j => j.CreatedAt).Take(MaxHiddenListed).ToListAsync(ct);
+        if (hidden.Count == 0) return list;
+        var refs = await HiddenRefsAsync(userId, hidden, ct);
+        return list.Concat(hidden.Select(j => ToDto(j, refs.GetValueOrDefault(j.Id) ?? new AnalysisJobHiddenDto("prep"))))
+            .OrderByDescending(j => j.CreatedAt).ToList();
     }
+
+    /// <summary>Woher ein versteckter Auftrag kommt (Art + Bezug): Zugvergleich, Stellung einer Stapel-Analyse (erster
+    /// Durchgang oder Vertiefung), Taktik-Ernte, Vorausanalyse. Ein Auftrag mit mehreren Bezügen bekommt den ersten.</summary>
+    private async Task<Dictionary<int, AnalysisJobHiddenDto>> HiddenRefsAsync(int userId, List<AnalysisJob> hidden,
+        CancellationToken ct)
+    {
+        var ids = hidden.Select(j => j.Id).ToList();
+        var result = new Dictionary<int, AnalysisJobHiddenDto>();
+
+        var lines = await _db.MoveComparisonLines.AsNoTracking()
+            .Where(l => l.AnalysisJobId != null && ids.Contains(l.AnalysisJobId.Value))
+            .Select(l => new { JobId = l.AnalysisJobId!.Value, l.MoveComparisonId, l.Kind, l.CandidateUci, l.ReplyUci,
+                l.Comparison!.GameAnalysisId, l.Comparison.Ply })
+            .ToListAsync(ct);
+        foreach (var l in lines)
+            result.TryAdd(l.JobId, new AnalysisJobHiddenDto("comparison", ComparisonId: l.MoveComparisonId,
+                GameAnalysisId: l.GameAnalysisId, Ply: l.Ply, LineKind: l.Kind.ToString().ToLowerInvariant(),
+                Move: l.Kind == MoveComparisonLineKind.Candidate ? l.CandidateUci : l.ReplyUci));
+
+        var positions = await _db.GameAnalysisPositions.AsNoTracking()
+            .Where(p => p.AnalysisJobId != null && ids.Contains(p.AnalysisJobId.Value) && p.GameAnalysis!.UserId == userId)
+            .Select(p => new { JobId = p.AnalysisJobId!.Value, p.GameAnalysisId, p.Ply, FirstPassDone = p.CandidatesJson != null,
+                p.GameAnalysis!.Origin })
+            .ToListAsync(ct);
+        foreach (var p in positions)
+            result.TryAdd(p.JobId, new AnalysisJobHiddenDto(p.FirstPassDone ? "refine" : "analysis",
+                GameAnalysisId: p.GameAnalysisId, Ply: p.Ply, Origin: OriginName(p.Origin)));
+
+        var tactics = await _db.TacticCandidates.AsNoTracking()
+            .Where(t => (t.AnalysisJobId != null && ids.Contains(t.AnalysisJobId.Value))
+                || (t.SecondJobId != null && ids.Contains(t.SecondJobId.Value)))
+            .Select(t => new { t.AnalysisJobId, t.SecondJobId, t.GameAnalysisId, t.Ply, t.Origin })
+            .ToListAsync(ct);
+        foreach (var t in tactics)
+        foreach (var jobId in new[] { t.AnalysisJobId, t.SecondJobId })
+            if (jobId is int id && ids.Contains(id))
+                result.TryAdd(id, new AnalysisJobHiddenDto("tactic", GameAnalysisId: t.GameAnalysisId, Ply: t.Ply,
+                    Origin: OriginName(t.Origin)));
+        return result;
+    }
+
+    private static string? OriginName(GameAnalysisOrigin origin) => origin switch
+    {
+        GameAnalysisOrigin.Library => "master",
+        GameAnalysisOrigin.Club => "club",
+        GameAnalysisOrigin.League => "league",
+        _ => null,
+    };
 
     /// <summary>EIN eigener Auftrag — für die Ansicht „Brett + aktueller Stand" (gemerkte Stellungen), die nur
     /// diesen einen nachfragt statt jedes Mal die ganze Liste samt Roh-Zeilen zu laden. Fremde/unbekannte → null.</summary>
@@ -601,8 +671,11 @@ public class AnalysisJobService
         catch { return false; }
     }
 
-    public static AnalysisJobDto ToDto(AnalysisJob j) => new(
+    public static AnalysisJobDto ToDto(AnalysisJob j) => ToDto(j, null);
+
+    public static AnalysisJobDto ToDto(AnalysisJob j, AnalysisJobHiddenDto? hidden) => new(
         j.Id, j.Fen, j.Title, j.EngineId, j.TargetDepth, j.MultiPv, j.Status.ToString().ToLowerInvariant(),
         j.ReachedDepth, j.ResultJson, j.SecondsSpent, j.LastError, j.CreatedAt, j.UpdatedAt, j.LastRunAt, j.FinishedAt,
-        j.EvalText, j.CurrentDepth, j.CurrentNps, HouseEngine: j.EngineOwnerUserId is not null, TargetNodes: j.TargetNodes);
+        j.EvalText, j.CurrentDepth, j.CurrentNps, HouseEngine: j.EngineOwnerUserId is not null, TargetNodes: j.TargetNodes,
+        Hidden: hidden);
 }

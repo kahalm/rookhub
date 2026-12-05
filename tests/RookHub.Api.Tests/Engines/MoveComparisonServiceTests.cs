@@ -189,6 +189,55 @@ public class MoveComparisonServiceTests : IDisposable
         Assert.Equal(30, dto!.TargetDepth);
     }
 
+    /// <summary>„Versteckte Aufträge einblenden" (1.108.0): die Aufträge eines Vergleichs erscheinen mit Bezug zum Vergleich.
+    /// Ein Engine-Wechsel ändert den Auftrag an Ort und Stelle — die Id bleibt, <c>MoveComparisonLines.AnalysisJobId</c>
+    /// verwaist nicht, und die Pumpe sammelt das Ergebnis danach wie gewohnt ein (Anlass 05.12.2026: Vergleich auf einer
+    /// langsamen 2-Thread-Engine, umgehängt per Konsole).</summary>
+    [Fact]
+    public async Task VersteckteAuftraege_EngineWechsel_behaeltDieZeile_undPumpeSammeltEin()
+    {
+        var u = await UserWithEngineAsync();
+        var cred = await _db.LichessEngineCredentials.SingleAsync(c => c.UserId == u);
+        cred.BackgroundEngineIds = "eei_bg,eei_gross";
+        await _db.SaveChangesAsync();
+        var dto = await CreateAsync(u, SCANDI, "e4d5", "b1c3");
+        var takesFen = MoveComparisonBoard.PlayUci(SCANDI, "e4d5")!;
+        var nc3Fen = MoveComparisonBoard.PlayUci(SCANDI, "b1c3")!;
+
+        Assert.Empty(await _jobs.ListAsync(u));
+        var listed = await _jobs.ListAsync(u, includeHidden: true);
+        Assert.Equal(2, listed.Count);
+        Assert.All(listed, j =>
+        {
+            Assert.Equal("comparison", j.Hidden!.Kind);
+            Assert.Equal(dto.Id, j.Hidden.ComparisonId);
+            Assert.Equal("candidate", j.Hidden.LineKind);
+        });
+        Assert.Equal(new[] { "b1c3", "e4d5" }, listed.Select(j => j.Hidden!.Move).OrderBy(m => m));
+
+        var takesJob = await _db.AnalysisJobs.AsNoTracking().SingleAsync(j => j.Fen == takesFen);
+        // Die Kandidaten verteilen sich auf beide Engines — gewechselt wird auf die jeweils andere.
+        var target = takesJob.EngineId == "eei_gross" ? "eei_bg" : "eei_gross";
+        var moved = await _jobs.UpdateAsync(u, takesJob.Id, new UpdateAnalysisJobRequest { EngineId = target });
+        Assert.Equal(takesJob.Id, moved!.Id);
+        Assert.Equal(target, moved.EngineId);
+        Assert.Equal("queued", moved.Status);
+        var line = await _db.MoveComparisonLines.AsNoTracking().SingleAsync(l => l.CandidateUci == "e4d5" && l.Kind == MoveComparisonLineKind.Candidate);
+        Assert.Equal(takesJob.Id, line.AnalysisJobId);
+
+        await FinishJobAsync(takesFen, Pvs((45, "d8d5 b1c3 d5a5"), (60, "g8f6 c2c4")));
+        await FinishJobAsync(nc3Fen, Pvs((20, "d5e4 c3e4"), (35, "g8f6 e4e5")));
+        await _svc.PumpOneAsync(dto.Id);
+
+        var c = await _db.MoveComparisons.Include(x => x.Lines).SingleAsync();
+        Assert.Equal("e4d5", c.BestUci);
+        var takes = c.Lines.Single(l => l.Kind == MoveComparisonLineKind.Candidate && l.CandidateUci == "e4d5");
+        Assert.Equal(MoveComparisonLineState.Done, takes.State);
+        Assert.Null(takes.AnalysisJobId);
+        Assert.Contains("d8d5", takes.ResultJson);
+        Assert.False(await _db.AnalysisJobs.AnyAsync(j => j.Id == takesJob.Id));
+    }
+
     // ── Ablauf ─────────────────────────────────────────────────────────────────────────────────────
 
     [Fact]

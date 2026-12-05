@@ -4547,6 +4547,26 @@
       "toJobs": "Feladatok oldala",
       "elapsed": "Idő",
       "speed": "Sebesség"
+    },
+    "showHidden": "Rejtett feladatok megjelenítése (lépésösszehasonlítások, kötegelt elemzések …)",
+    "showHiddenMore": "A lista általában elrejti azokat a feladatokat, amelyek valami máshoz tartoznak: lépésösszehasonlítások, a háttérben elemzett mester-, klub- és ligajátszmák, a taktikagyűjtés és a folyamatban lévő ligajátszmák előelemzése. Bejelölve a nyitott feladataik itt jelennek meg, fajtájukkal jelölve. Motort válthatsz vagy újraindíthatod őket, mint bármely más feladatot; törölni ott lehet őket, ahová tartoznak.",
+    "hiddenNoDelete": "Ez a feladat egy összehasonlításhoz vagy játszmaelemzéshez tartozik. Itt nem törölhető, különben az a sor sikertelennek számítana.",
+    "kind": {
+      "comparison": "Lépésösszehasonlítás",
+      "analysis": "Játszmaelemzés",
+      "refine": "Elmélyítés",
+      "tactic": "Taktikagyűjtés",
+      "prep": "Előelemzés"
+    },
+    "origin": {
+      "master": "Mesterjátszma",
+      "club": "Klubjátszma",
+      "league": "Ligajátszma"
+    },
+    "ref": {
+      "move": "{{move}}. lépés",
+      "comparison": "Összehasonlítás megnyitása",
+      "analysis": "Játszmaelemzés megnyitása"
     }
   },
   "gameAnalysis": {

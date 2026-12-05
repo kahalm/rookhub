@@ -22,9 +22,11 @@ public class AnalysisJobsController : BaseApiController
 
     public AnalysisJobsController(AnalysisJobService jobs, AnalysisJobLive live) { _jobs = jobs; _live = live; }
 
+    /// <summary>Eigene Aufträge. <c>includeHidden=true</c> (1.108.0) blendet zusätzlich die offenen Aufträge ein, die die
+    /// Liste sonst verbirgt (Zugvergleiche, Stapel-Analysen, Taktik-Ernte, Vorausanalysen) — mit <c>hidden</c> als Kennzeichen.</summary>
     [HttpGet]
-    public async Task<ActionResult<List<AnalysisJobDto>>> List(CancellationToken ct)
-        => Ok(await _jobs.ListAsync(GetUserId(), ct));
+    public async Task<ActionResult<List<AnalysisJobDto>>> List([FromQuery] bool includeHidden, CancellationToken ct)
+        => Ok(await _jobs.ListAsync(GetUserId(), includeHidden, ct));
 
     /// <summary>Nur der laufende Stand (Tiefe/Tempo/Zeit) der gerade rechnenden Aufträge — ohne Datenbank,
     /// damit die Liste ihn im Sekundentakt holen kann. Literal-Route vor <c>{id:int}</c>.</summary>

@@ -4955,6 +4955,26 @@
       "toJobs": "Jobs page",
       "elapsed": "Time",
       "speed": "Speed"
+    },
+    "showHidden": "Show hidden jobs (move comparisons, batch analyses …)",
+    "showHiddenMore": "Normally the list hides jobs that belong to something else: move comparisons, master, club and league games analysed in the background, the tactics harvest and pre-analysis of live league games. Ticked, their open jobs appear here, marked with their kind. You can switch their engine or restart them like any other job; delete them where they belong.",
+    "hiddenNoDelete": "This job belongs to a comparison or game analysis. It cannot be deleted here, or that line would count as failed.",
+    "kind": {
+      "comparison": "Move comparison",
+      "analysis": "Game analysis",
+      "refine": "Deeper analysis",
+      "tactic": "Tactics harvest",
+      "prep": "Pre-analysis"
+    },
+    "origin": {
+      "master": "Master game",
+      "club": "Club game",
+      "league": "League game"
+    },
+    "ref": {
+      "move": "Move {{move}}",
+      "comparison": "Open comparison",
+      "analysis": "Open game analysis"
     }
   },
   "gameAnalysis": {

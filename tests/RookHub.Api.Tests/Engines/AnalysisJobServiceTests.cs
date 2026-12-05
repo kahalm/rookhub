@@ -116,6 +116,44 @@ public class AnalysisJobServiceTests : IDisposable
         Assert.Equal(new[] { own.Id }, list.Select(j => j.Id));
     }
 
+    /// <summary>„Versteckte Aufträge einblenden" (1.108.0): mit <c>includeHidden</c> kommen die offenen Aufträge der Stapel-
+    /// Analysen (erster Durchgang/Vertiefung, mit Partie und Halbzug) und Vorausanalysen dazu, gekennzeichnet; fertige
+    /// versteckte bleiben weg, normale Aufträge tragen kein Kennzeichen.</summary>
+    [Fact]
+    public async Task List_includeHidden_blendetOffeneVersteckteGekennzeichnetEin()
+    {
+        var u = await UserWithBackgroundEngineAsync();
+        var own = await _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 20, MultiPv = 1 });
+        var first = await _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 20, MultiPv = 5 },
+            remember: false, background: true, batch: true);
+        var refine = await _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 30, MultiPv = 5 },
+            remember: false, background: true, batch: true);
+        var finished = await _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 20, MultiPv = 5 },
+            remember: false, background: true, batch: true);
+        var prep = await _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 30, MultiPv = 5 }, prep: true);
+        var analysis = new GameAnalysis { UserId = u, Title = "Liga", Pgn = "1. e4 e5 *", Origin = GameAnalysisOrigin.League };
+        analysis.Positions.Add(new GameAnalysisPosition { Ply = 0, Fen = START, GameMoveUci = "e2e4", AnalysisJobId = first.Id });
+        analysis.Positions.Add(new GameAnalysisPosition { Ply = 1, Fen = START, GameMoveUci = "e7e5", AnalysisJobId = refine.Id,
+            CandidatesJson = "[]" });
+        analysis.Positions.Add(new GameAnalysisPosition { Ply = 2, Fen = START, GameMoveUci = "g1f3", AnalysisJobId = finished.Id });
+        _db.GameAnalyses.Add(analysis);
+        await _db.SaveChangesAsync();
+        var done = await _db.AnalysisJobs.SingleAsync(j => j.Id == finished.Id);
+        done.Status = AnalysisJobStatus.Done;
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(new[] { own.Id }, (await _svc.ListAsync(u)).Select(j => j.Id));
+
+        var list = await _svc.ListAsync(u, includeHidden: true);
+        Assert.Equal(new[] { own.Id, first.Id, refine.Id, prep.Id }.OrderBy(x => x), list.Select(j => j.Id).OrderBy(x => x));
+        Assert.Null(list.Single(j => j.Id == own.Id).Hidden);
+        var f = list.Single(j => j.Id == first.Id).Hidden!;
+        Assert.Equal(("analysis", analysis.Id, 0, "league"), (f.Kind, f.GameAnalysisId!.Value, f.Ply!.Value, f.Origin));
+        var r = list.Single(j => j.Id == refine.Id).Hidden!;
+        Assert.Equal(("refine", 1), (r.Kind, r.Ply!.Value));
+        Assert.Equal("prep", list.Single(j => j.Id == prep.Id).Hidden!.Kind);
+    }
+
     /// <summary>
     /// Die Unterabfrage der Liste sieht nur die Stapel-Analysen des EIGENEN Kontos (Codereview A4-016): die Pumpe
     /// legt deren Auftraege mit <c>analysis.UserId</c> an, und nur so traegt der Index (UserId, CreatedAt) — ohne die

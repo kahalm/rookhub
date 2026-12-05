@@ -69,4 +69,24 @@ public class AnalysisJobsControllerTests : IDisposable
         var dto = Assert.IsType<AnalysisJobDto>(Assert.IsType<OkObjectResult>(allowed.Result).Value);
         Assert.Equal(30, dto.TargetDepth);
     }
+
+    /// <summary>Der Schalter „Versteckte Aufträge einblenden" (1.108.0) kommt als Query-Parameter an; ohne ihn wie bisher.</summary>
+    [Fact]
+    public async Task List_includeHidden_reichtDenSchalterDurch()
+    {
+        _db.AnalysisJobs.Add(new AnalysisJob
+        {
+            UserId = 5, Fen = START, EngineId = "eei_bg", TargetDepth = 30, MultiPv = 5, Status = AnalysisJobStatus.Queued,
+            Prep = true, Background = true, Batch = true,
+        });
+        await _db.SaveChangesAsync();
+        SetUser(5, admin: false);
+
+        var plain = Assert.IsType<List<AnalysisJobDto>>(Assert.IsType<OkObjectResult>(
+            (await _controller.List(false, CancellationToken.None)).Result).Value);
+        Assert.Empty(plain);
+        var all = Assert.IsType<List<AnalysisJobDto>>(Assert.IsType<OkObjectResult>(
+            (await _controller.List(true, CancellationToken.None)).Result).Value);
+        Assert.Equal("prep", Assert.Single(all).Hidden!.Kind);
+    }
 }

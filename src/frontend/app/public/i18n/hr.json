@@ -4955,6 +4955,26 @@
       "toJobs": "Stranica zadataka",
       "elapsed": "Vrijeme",
       "speed": "Brzina"
+    },
+    "showHidden": "Prikaži skrivene zadatke (usporedbe poteza, skupne analize …)",
+    "showHiddenMore": "Popis inače skriva zadatke koji pripadaju nečemu drugome: usporedbe poteza, majstorske, klupske i ligaške partije analizirane u pozadini, prikupljanje taktika i predanalizu ligaških partija u tijeku. Kad je označeno, ovdje se pojavljuju njihovi otvoreni zadaci, označeni vrstom. Engine možeš promijeniti ili ih ponovno pokrenuti kao svaki drugi zadatak; briši ih ondje gdje pripadaju.",
+    "hiddenNoDelete": "Ovaj zadatak pripada usporedbi ili analizi partije. Ovdje se ne može obrisati, inače bi taj redak vrijedio kao neuspio.",
+    "kind": {
+      "comparison": "Usporedba poteza",
+      "analysis": "Analiza partije",
+      "refine": "Produbljivanje",
+      "tactic": "Prikupljanje taktika",
+      "prep": "Predanaliza"
+    },
+    "origin": {
+      "master": "Majstorska partija",
+      "club": "Klupska partija",
+      "league": "Ligaška partija"
+    },
+    "ref": {
+      "move": "Potez {{move}}",
+      "comparison": "Otvori usporedbu",
+      "analysis": "Otvori analizu partije"
     }
   },
   "gameAnalysis": {
