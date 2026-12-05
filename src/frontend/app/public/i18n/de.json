@@ -5650,6 +5650,8 @@
       "friendNoName": "Im Profil von {{name}} fehlt der Name — chess-results wird über den Namen durchsucht, daher gibt es hier nichts anzuzeigen.",
       "pendingStopped": "{{count}} Ergebnisse fehlen noch — es wird nicht mehr nachgefragt.",
       "fideProfile": "FIDE-Profil",
+      "oesbPreview": "ÖSB-Elo-Vorschau",
+      "oesbPreviewHelp": "Nationale Elo-Vorschau (ÖSB) für {{name}} auf chess-results: die Elozahl der nächsten ÖSB-Liste, vorausberechnet aus allen bisher gemeldeten Partien.",
       "cardLink": "Spielerkarte mit Elo-Berechnung auf chess-results: {{name}}",
       "tournamentLink": "Turnier auf chess-results: {{name}}",
       "elo": {

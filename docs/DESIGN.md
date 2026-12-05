@@ -1660,12 +1660,15 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (`mat-button`, `open_in_new` hinten, neuer Tab) nur mit bekannter FIDE-Kennung; je Zeile als Nebenziel (5.3) ein
   `mat-icon-button` `open_in_new` RECHTS neben dem Zeilenknopf (Geschwister in `.row-line`, Trennlinie an der ganzen
   Zeile, 44 × 44 px auch am Handy) auf die chess-results-Spielerkarte mit Elo-Berechnung, ohne Startnummer auf die
-  Turnierseite. Im Seitenkopf rechts `mat-stroked-button` „Elo-Rechner“ (`calculate`) in `.head-actions`; am Handy
+  Turnierseite. Im Seitenkopf rechts `mat-stroked-button` „Elo-Rechner“ (`calculate`) in `.head-actions`, daneben
+  (1.109.0) als Link `mat-stroked-button` „ÖSB-Elo-Vorschau“ (`trending_up`, `open_in_new` hinten, neuer Tab) nur mit
+  bekannter ÖSB-Personennummer des offenen Reiters — ohne Nummer kein Knopf; die Leiste bricht um (`flex-wrap`); am Handy
   (< 600 px) steht „Spieler verfolgen“ in derselben Leiste (Elo-Rechner links, Verfolgen rechts, EINE Zeile unter dem
   Titel), darüber neben den Reitern (d12-t-verlauf-mobile-kopfknoepfe-zweizeilig). Der Elo-Rechner öffnet einen Dialog 760 px: je Spieler
   Umschalter „Spieler wählen / Selbst eintragen“, vier Outline-Felder (Elo FIDE, K FIDE, Elo national, K national) im
   2er-Raster, Ergebnis als Tabelle Sieg/Remis/Niederlage × (A FIDE, A national, B FIDE, B national) im eigenen
-  Scrollkasten, Plus in Primär-, Minus in Fehlerfarbe, fehlende Wertung „–“.
+  Scrollkasten, Plus in Primär-, Minus in Fehlerfarbe, fehlende Wertung „–“. Unter den Feldern je Seite (Modus „Spieler“,
+  bekannte ÖSB-Nr.) ein Textknopf „ÖSB-Elo-Vorschau“ (`mat-button`, `open_in_new`, neuer Tab).
 - **Lichess-Übertragungen im Turnierverlauf** (1.068.0): laufende Übertragungen ganz oben im Spielerblatt unter einer `h3` in
   `--rh-error` mit Punkt („Läuft gerade auf Lichess“), fertige unter „Lichess-Übertragungen“ nach den gespielten. Zeile im Raster
   der chess-results-Zeilen, aber als Link (`a.row`) auf die eigenen Live-Bretter; laufende mit umrandetem Schild „LIVE“ (0,7 rem,
@@ -2013,6 +2016,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-05 | 1.109.0 · Turnierseite | Turnierverlauf: Link „ÖSB-Elo-Vorschau“ (chess-results) im Seitenkopf neben dem Elo-Rechner und als Textknopf je Seite im Elo-Rechner, nur mit bekannter ÖSB-Nr. (8.2) | Die nationale Elo der nächsten Liste ohne Suchen erreichen, auch für Freunde und Verfolgte | Nutzerwunsch 05.12. |
 | 2026-12-05 | 1.108.0 · Analyse-Aufträge | Häkchen „Versteckte Aufträge einblenden“ (8.1), Art als umrandete Pille, Bezug als `.rh-dots`-Zeile mit Link, kein Löschen bei eingeblendeten | Ein Zugvergleich hing auf einer langsamen Engine und war zum Umhängen nicht auffindbar | Wunsch User 05.12. |
 | 2026-12-05 | 1.107.0 · Partieseite + Zusammenfassung | Klickbare Engine-Linien (8.1): Züge der Computer-Linien, Live-Leiste, Fehler-Erklärung und Seitenbrett-Linien als Textknöpfe, der gezeigte Zug hervorgehoben (E-Ink: Rahmen); Zeile „Variante: Engine-Linie“ unter dem Brett nach dem Muster der Variantenzeile der Zusammenfassung, Esc zurück zur Partie; Klick startet keine Engine | Engine-Linien standen nur als Text da, man konnte sie nicht durchspielen | Wunsch User 05.12. (Partie 3118) |
 | 2026-12-05 | 1.105.0 · Repertoire | Knopf „Teilen“ (8.1) in Linienansicht, Baum und Trainer-Nachbetrachtung: Menü Gemeinsam analysieren · Link kopieren · PGN kopieren (5.4 „Aktion mit Arten“) | Eine Repertoire-Linie ließ sich nur aus der Linienliste als Link teilen, nicht von der Stelle aus, an der man steht | Wunsch User 05.12. |

@@ -5242,6 +5242,8 @@
       "friendNoName": "{{name}} profiljából hiányzik a név — a chess-resultson név alapján keresünk, ezért itt nincs mit megjeleníteni.",
       "pendingStopped": "Még {{count}} eredmény hiányzik — már nem kérdezünk rá újra.",
       "fideProfile": "FIDE-profil",
+      "oesbPreview": "ÖSB-értékszám előzetes",
+      "oesbPreviewHelp": "Osztrák (ÖSB) értékszám-előzetes {{name}} számára a chess-results oldalon: a következő ÖSB-lista értékszáma az eddig jelentett játszmák alapján.",
       "cardLink": "Játékoslap értékszám-számítással a chess-results oldalon: {{name}}",
       "tournamentLink": "Verseny a chess-results oldalon: {{name}}",
       "elo": {

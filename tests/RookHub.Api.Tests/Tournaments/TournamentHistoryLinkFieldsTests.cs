@@ -68,6 +68,92 @@ public class TournamentHistoryLinkFieldsTests : IDisposable
         Assert.Null(dto.FideId);
     }
 
+    // ----- OeSB-Personennummer (nationale Elo-Vorschau) ----------------------
+
+    /// <summary>
+    /// Die Ident-Nummer eines oesterreichischen Spielers ist seine OeSB-Personennummer — der
+    /// Schluessel zur Elo-Vorschau auf chess-results. Sie kommt aus der Spielersuche mit.
+    /// </summary>
+    [Fact]
+    public async Task From_AustrianRow_CarriesTheOesbId()
+    {
+        var userId = await CreateUserAsync("1693034");
+        _crawler.History = Rows.Replace("\"rank\":56", "\"federation\":\"AUT\",\"rank\":56");
+
+        var history = (await CreateService().GetAsync([userId])).Single();
+        var dto = PlayerHistoryDto.From(history);
+
+        Assert.Equal("144749", dto.OesbId);
+        var stored = await _db.PlayerTournamentResults.SingleAsync();
+        Assert.Equal("144749", stored.IdentNumber);
+        Assert.Equal("AUT", stored.Federation);
+    }
+
+    /// <summary>
+    /// Ein deutscher Spieler hat keine OeSB-Elo: seine Ident-Nummer ist eine andere Nummer, und
+    /// ein Link damit zeigte die Vorschau eines Fremden.
+    /// </summary>
+    [Fact]
+    public async Task From_ForeignFederation_HasNoOesbId()
+    {
+        var userId = await CreateUserAsync("1693034");
+        _crawler.History = Rows.Replace("\"rank\":56", "\"federation\":\"GER\",\"rank\":56");
+
+        var dto = PlayerHistoryDto.From((await CreateService().GetAsync([userId])).Single());
+
+        Assert.Null(dto.OesbId);
+    }
+
+    [Fact]
+    public void OesbIdOf_IgnoresZeroAndForeignRows_PrefersTheMostFrequent()
+    {
+        PlayerTournamentResult Row(string? ident, string? fed, int year) => new()
+        {
+            ChessResultsId = $"{ident}{fed}{year}", IdentNumber = ident, Federation = fed,
+            EndDate = new DateOnly(year, 1, 1),
+        };
+
+        var id = TournamentHistoryService.OesbIdOf([
+            Row("144749", "AUT", 2024), Row("144749", "aut", 2025),
+            Row("999999", "AUT", 2026), Row("0", "AUT", 2026), Row("12345", "GER", 2026),
+        ]);
+
+        Assert.Equal("144749", id);
+        Assert.Null(TournamentHistoryService.OesbIdOf([Row("0", "AUT", 2026), Row(null, "AUT", 2026)]));
+    }
+
+    /// <summary>
+    /// Eine Trefferliste mit „0" in der Ident-Spalte (Auslandsturnier, oder chess-results fuehrt
+    /// die Nummer gerade nicht) darf eine bekannte Nummer nicht loeschen — sonst verschwaende der
+    /// Link nach einem Listenabruf.
+    /// </summary>
+    [Fact]
+    public async Task Merge_ZeroIdentLater_KeepsTheKnownNumber()
+    {
+        var userId = await CreateUserAsync("1693034");
+        _crawler.History = Rows.Replace("\"rank\":56", "\"federation\":\"AUT\",\"rank\":56");
+        await CreateService().GetAsync([userId]);
+        (await _db.PlayerHistorySyncs.SingleAsync()).LastFetchedAt = DateTime.UtcNow.AddDays(-1);
+        await _db.SaveChangesAsync();
+
+        _crawler.History = Rows.Replace("\"identNumber\":\"144749\"", "\"identNumber\":\"0\"");
+        var dto = PlayerHistoryDto.From((await CreateService().GetAsync([userId])).Single());
+
+        Assert.Equal("144749", dto.OesbId);
+    }
+
+    /// <summary>Zwei Nummern gleich oft: die juengste gilt (etwa nach einer Korrektur beim OeSB).</summary>
+    [Fact]
+    public void OesbIdOf_TieGoesToTheNewest()
+    {
+        var id = TournamentHistoryService.OesbIdOf([
+            new PlayerTournamentResult { ChessResultsId = "1", IdentNumber = "111", Federation = "AUT", EndDate = new DateOnly(2024, 1, 1) },
+            new PlayerTournamentResult { ChessResultsId = "2", IdentNumber = "222", Federation = "AUT", EndDate = new DateOnly(2026, 1, 1) },
+        ]);
+
+        Assert.Equal("222", id);
+    }
+
     /// <summary>Startnummer 0 heisst „unbekannt" — ein Link mit <c>snr=0</c> fuehrte ins Leere.</summary>
     [Fact]
     public void EntryFrom_WithoutStartNumber_HasNone()

@@ -5650,6 +5650,8 @@
       "friendNoName": "U profilu korisnika {{name}} nedostaje ime — chess-results se pretražuje po imenu, pa ovdje nema što prikazati.",
       "pendingStopped": "Još nedostaje rezultata: {{count}} — više se ne provjerava.",
       "fideProfile": "FIDE profil",
+      "oesbPreview": "ÖSB pregled rejtinga",
+      "oesbPreviewHelp": "Pregled austrijskog (ÖSB) rejtinga za {{name}} na chess-results: rejting sljedeće ÖSB liste, izračunat iz svih dosad prijavljenih partija.",
       "cardLink": "Kartica igrača s izračunom rejtinga na chess-results: {{name}}",
       "tournamentLink": "Turnir na chess-results: {{name}}",
       "elo": {

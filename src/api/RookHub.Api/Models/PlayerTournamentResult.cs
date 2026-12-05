@@ -76,6 +76,19 @@ public class PlayerTournamentResult
     public int? BirthYear { get; set; }
 
     /// <summary>
+    /// Ident-Nummer des Spielers in DIESEM Turnier, wie sie die Spielersuche fuehrt. Bei einem
+    /// oesterreichischen Turnier ist das die OeSB-Personennummer (dieselbe Zahl, mit der
+    /// chess-results die nationale Elo-Vorschau <c>oesbelovorschau.aspx?key1=…</c> aufruft);
+    /// bei einem Auslandsturnier steht dort „0" (hier: <c>null</c>).
+    /// </summary>
+    [MaxLength(20)]
+    public string? IdentNumber { get; set; }
+
+    /// <summary>Foederation des Spielers laut Spielersuche („AUT", „GER" …).</summary>
+    [MaxLength(10)]
+    public string? Federation { get; set; }
+
+    /// <summary>
     /// Tatsaechlich GESPIELTE Partien — nicht die Rundenzahl des Turniers. In einer Liga steht ein
     /// Spieler an Brett 17 und wird an einem Teil der Termine aufgestellt; <see cref="Rounds"/>
     /// meldet trotzdem alle elf. <c>null</c> bei Karten, die vor dieser Zaehlung geholt wurden

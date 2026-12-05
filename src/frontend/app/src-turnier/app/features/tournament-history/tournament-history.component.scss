@@ -19,7 +19,7 @@
 }
 .header h1 { margin: 0; }
 .elo-calc-open { flex: 0 0 auto; }
-.head-actions { display: flex; align-items: center; gap: 0.5rem; }
+.head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 
 .header h1 {
   display: flex;

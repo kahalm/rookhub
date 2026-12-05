@@ -76,6 +76,21 @@ describe('TournamentHistoryComponent — Links', () => {
     expect(el().querySelector('a.fide-link')).toBeNull();
   });
 
+  it('ÖSB-Elo-Vorschau neben dem Elo-Rechner, wenn die Personennummer bekannt ist', async () => {
+    await show(history({ oesbId: '144749' }));
+    const link = el().querySelector<HTMLAnchorElement>('.head-actions a.oesb-preview');
+    // Testoberflaeche englisch (Fallback) → lan=1.
+    expect(link?.getAttribute('href'))
+      .toBe('https://chess-results.com/oesbelovorschau.aspx?lan=1&elovar=0&key1=144749&vorschau=J');
+    expect(link?.getAttribute('target')).toBe('_blank');
+    expect(link?.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('ohne ÖSB-Personennummer keine Elo-Vorschau', async () => {
+    await show(history({ oesbId: null }));
+    expect(el().querySelector('a.oesb-preview')).toBeNull();
+  });
+
   it('Zeile mit Startnummer verlinkt die Spielerkarte (Elo-Berechnung)', async () => {
     await show(history());
     const link = el().querySelector<HTMLAnchorElement>('.row-line a.row-link');

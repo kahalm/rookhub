@@ -41,11 +41,19 @@ public class PlayerHistoryDto
     /// </summary>
     public int? BirthYear { get; set; }
 
+    /// <summary>
+    /// OeSB-Personennummer aus dem Verlauf (Ident-Nummer in oesterreichischen Turnieren, nur bei
+    /// Foederation AUT) — die Ansicht verlinkt damit die nationale Elo-Vorschau auf chess-results.
+    /// <c>null</c>, solange keine solche Zeile im Zwischenspeicher steht.
+    /// </summary>
+    public string? OesbId { get; set; }
+
     public static PlayerHistoryDto From(TournamentHistoryService.PlayerHistory history) => new()
     {
         UserId = history.UserId,
         DisplayName = history.DisplayName,
         FideId = history.FideId,
+        OesbId = TournamentHistoryService.OesbIdOf(history.Results),
         BirthYear = history.Results
             .Where(r => r.BirthYear is not null)
             .OrderByDescending(r => r.EndDate)

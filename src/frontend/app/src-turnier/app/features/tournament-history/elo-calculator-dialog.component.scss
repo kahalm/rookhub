@@ -36,6 +36,7 @@ h3 { margin: 0; font-size: 0.95rem; font-weight: 500; }
 .muted { color: var(--mat-sys-on-surface-variant); }
 .error { color: var(--mat-sys-error); margin: 0; }
 .note { margin: 0; font-size: 0.8rem; }
+.oesb-preview { align-self: flex-start; }
 
 /* Eigener Scrollkasten: fuenf Spalten sind am Handy breiter als der Dialog (DESIGN 4.4). */
 .table-scroll { overflow-x: auto; }

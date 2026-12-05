@@ -11,6 +11,16 @@
         <mat-icon>calculate</mat-icon>
         {{ 'turnier.history.elo.open' | translate }}
       </button>
+      <!-- Nationale Elo-Vorschau (OeSB) des offenen Reiters auf chess-results — nur mit bekannter
+           OeSB-Personennummer (oesterreichische Spieler), neuer Tab. -->
+      @if (oesbPreviewUrl(); as url) {
+        <a mat-stroked-button class="oesb-preview" [href]="url" target="_blank" rel="noopener"
+           [matTooltip]="'turnier.history.oesbPreviewHelp' | translate: { name: current()?.displayName ?? '' }">
+          <mat-icon>trending_up</mat-icon>
+          {{ 'turnier.history.oesbPreview' | translate }}
+          <mat-icon iconPositionEnd>open_in_new</mat-icon>
+        </a>
+      }
       @if (handset()) { <ng-container *ngTemplateOutlet="trackAdd" /> }
     </div>
   </div>

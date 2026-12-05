@@ -26,7 +26,7 @@ import { HISTORY_SPEEDS, HistoryFriend, HistorySpeed, PlayerBroadcast, PlayerBro
 import { BroadcastMerge, broadcastLivePath, broadcastScore, mergeBroadcasts } from './history-broadcasts';
 import { TournamentHistoryService } from './tournament-history.service';
 import { TrackPlayerDialogComponent } from './track-player-dialog.component';
-import { chessResultsCardUrl, fideProfileUrl } from './history-links';
+import { chessResultsCardUrl, fideProfileUrl, oesbEloPreviewUrl } from './history-links';
 import { EloCalcDialogData, EloCalculatorDialogComponent } from './elo-calculator-dialog.component';
 
 /**
@@ -304,6 +304,14 @@ export class TournamentHistoryComponent implements OnInit {
   fideUrl(history: PlayerHistory): string | null {
     return fideProfileUrl(history.fideId);
   }
+
+  /**
+   * Nationale Elo-Vorschau (OeSB) des offenen Reiters auf chess-results — fuer mich, Freunde und
+   * Verfolgte gleich, sofern die OeSB-Personennummer bekannt ist; sonst `null` und kein Knopf.
+   * Sprache der chess-results-Seite folgt der Oberflaeche.
+   */
+  readonly oesbPreviewUrl = computed(() =>
+    oesbEloPreviewUrl(this.current()?.oesbId, this.translate.currentLang()));
 
   /** Spielerkarte auf chess-results (Elo-Berechnung); ohne Startnummer die Turnierseite. */
   cardUrl(entry: PlayerHistoryEntry): string | null {

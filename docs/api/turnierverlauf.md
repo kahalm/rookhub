@@ -176,6 +176,23 @@ der Verlauf nicht). National nach OeSB-TUWO Anhang 1: K = (3400 − Elo)² / 100
 Differenz auf 450 gedeckelt, dieselbe Erwartungstabelle wie die FIDE. Andere Landesverbaende (DSB-DWZ u. a.) rechnet er
 nicht.
 
+**OeSB-Elo-Vorschau** (Wunsch 2026-12-05). `PlayerHistoryDto.oesbId` = OeSB-Personennummer, abgeleitet aus dem
+Zwischenspeicher: die Spielersuche liefert je Zeile Ident-Nummer und Foederation, gespeichert in
+`PlayerTournamentResults.IdentNumber`/`Federation` (Migration `PlayerTournamentResultIdentFederation`, idempotent).
+`TournamentHistoryService.OesbIdOf` nimmt nur Zeilen mit Foederation AUT (in oesterreichischen Turnieren ist die
+Ident-Nummer die OeSB-Pnr; im Ausland „0" oder eine fremde Nummer), die haeufigste Nummer, bei Gleichstand die juengste.
+Eine spaetere „0" loescht eine bekannte Nummer nicht. Alte Zeilen bekommen die Felder beim naechsten Listenabruf
+(Seitenaufruf nach 12 h bzw. Nachtlauf). Die Profil-Kennung `ChessResultsId` wird bewusst NICHT genommen — ohne
+Foederation ist nicht klar, ob sie eine OeSB-Nummer ist.
+
+Link: `https://chess-results.com/oesbelovorschau.aspx?lan=<0|1>&elovar=0&key1=<Pnr>&vorschau=J` (am 05.12.2026 an der
+Seite geprueft): `key1` = Pnr, `vorschau=J` = Vorschau der naechsten Liste, `elovar=0` = Turnierschach (1 =
+Schnellschach), `lan` 0 = deutsch, 1 = englischer Seitenrahmen (Oberflaeche deutsch → 0, sonst 1). `key6`
+(Listenstichtag `JJJJMMTT`, OeSB-Listen vierteljaehrlich 1.1./1.4./1.7./1.10.) bleibt WEG: ohne ihn nimmt die Seite selbst
+die gerade vorausberechnete Liste (12/2026 → 01.01.2027). Zugaenge: Knopf „ÖSB-Elo-Vorschau“ im Seitenkopf neben dem
+Elo-Rechner (fuer den offenen Reiter — ich, Freund, Verfolgter; ohne Nummer kein Knopf) und Textlink unter den Feldern
+je Seite im Elo-Rechner (Modus „Spieler“).
+
 ## Lichess-Übertragungen (1.068.0, Wunsch 2026-11-30)
 
 Der Verlauf kommt nur von chess-results — die WM 2026 Gukesh–Sindarov (24.11.–12.12.) steht dort nicht, läuft aber als

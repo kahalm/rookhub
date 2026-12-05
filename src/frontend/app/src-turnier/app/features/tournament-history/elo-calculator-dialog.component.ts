@@ -15,6 +15,7 @@ import { PlayerSearchItem, PlayerSearchResult } from '@rh/shared/profile-identit
 import {
   FIDE_K_FACTORS, GAME_RESULTS, GameResult, fideChange, fideKFactor, formatChange, oesbChange, oesbKFactor,
 } from './elo-calc';
+import { oesbEloPreviewUrl } from './history-links';
 import { PlayerHistory } from './tournament-history.model';
 import { TournamentHistoryService } from './tournament-history.service';
 
@@ -41,6 +42,8 @@ export interface DerivedRatings {
   birthYear: number | null;
   /** Woher die Zahl stammt: das Turnier, an dessen Karte sie steht. */
   source: { name: string; endDate: string | null } | null;
+  /** OeSB-Personennummer — fuer den Link auf die nationale Elo-Vorschau (chess-results). */
+  oesbId?: string | null;
 }
 
 /**
@@ -61,6 +64,7 @@ export function deriveRatings(history: PlayerHistory | null | undefined): Derive
     national: natl ? natl.ratingNational! : null,
     birthYear: history.birthYear ?? null,
     source: source ? { name: source.name, endDate: source.endDate } : null,
+    oesbId: history.oesbId ?? null,
   };
 }
 
@@ -74,6 +78,8 @@ class Side {
   readonly loading = signal(false);
   readonly source = signal<DerivedRatings['source']>(null);
   readonly birthYear = signal<number | null>(null);
+  /** OeSB-Personennummer des gewaehlten Spielers — nur fuer den Link zur Elo-Vorschau. */
+  readonly oesbId = signal<string | null>(null);
 
   readonly international = signal<number | null>(null);
   readonly national = signal<number | null>(null);
@@ -96,6 +102,7 @@ class Side {
     this.national.set(r.national);
     this.birthYear.set(r.birthYear);
     this.source.set(r.source);
+    this.oesbId.set(r.oesbId ?? null);
     this.nationalKOverride.set(null);
     this.fideKManual = false;
     this.syncFideK();
@@ -281,6 +288,15 @@ export class EloCalculatorDialogComponent {
     const r = own.national(), o = opp.national(), k = own.nationalK();
     return r === null || o === null || k === null
       ? null : formatChange(oesbChange(r, o, k, mine), this.locale());
+  }
+
+  /**
+   * Nationale Elo-Vorschau (OeSB) des gewaehlten Spielers auf chess-results — der zweite Zugang
+   * neben dem Knopf im Turnierverlauf, direkt bei der nationalen Elo. Nur im Modus „Spieler“ und
+   * mit bekannter Personennummer.
+   */
+  oesbUrl(side: Side): string | null {
+    return side.mode() === 'player' ? oesbEloPreviewUrl(side.oesbId(), this.locale()) : null;
   }
 
   sideLabel(index: 0 | 1): string {

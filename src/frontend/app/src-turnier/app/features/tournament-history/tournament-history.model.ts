@@ -83,6 +83,11 @@ export interface PlayerHistory {
   fideId?: string | null;
   /** Geburtsjahr laut juengster Spielerkarte — nur fuer den FIDE-K-Faktor im Elo-Rechner. */
   birthYear?: number | null;
+  /**
+   * OeSB-Personennummer (Ident-Nummer aus oesterreichischen Turnieren, nur Foederation AUT) — fuer
+   * den Link auf die nationale Elo-Vorschau. Fehlt, solange keine solche Zeile bekannt ist.
+   */
+  oesbId?: string | null;
 }
 
 /** Ein Freund, dessen Verlauf sich ansehen laesst. */

@@ -36,3 +36,30 @@ export function chessResultsCardUrl(
     ? `${base}&art=9&snr=${startNumber}`
     : base;
 }
+
+/**
+ * Nationale Elo-Vorschau des OeSB auf chess-results (`oesbelovorschau.aspx`): die Elozahl der
+ * NAECHSTEN OeSB-Liste, vorausberechnet aus allen bisher gemeldeten Partien.
+ *
+ * <p>Parameter (am 05.12.2026 an der Seite selbst geprueft):</p>
+ * <ul>
+ *   <li>`key1` — OeSB-Personennummer (auf chess-results „Pnr“, in oesterreichischen Turnieren die
+ *     Ident-Nummer).</li>
+ *   <li>`key6` — Stichtag der Liste (`JJJJMMTT`). Bewusst WEGGELASSEN: ohne ihn nimmt die Seite
+ *     von selbst die gerade vorausberechnete naechste Liste (Stand 12/2026: 01.01.2027). Die
+ *     OeSB-Listen erscheinen vierteljaehrlich (1.1./1.4./1.7./1.10.); ein selbst errechneter Tag
+ *     liefe am Wechsel (Liste veroeffentlicht, Vorschau springt weiter) ins Leere.</li>
+ *   <li>`vorschau=J` — Vorschau statt veroeffentlichter Liste; `elovar=0` — Turnierschach
+ *     (`1` waere Schnellschach).</li>
+ *   <li>`lan` — Sprache des Seitenrahmens: `0` Deutsch, `1` Englisch (die Tabelle selbst bleibt
+ *     deutsch). Deutsch fuer eine deutsche Oberflaeche, sonst Englisch.</li>
+ * </ul>
+ *
+ * <p>`null` ohne gueltige Personennummer — dann gibt es keinen Link.</p>
+ */
+export function oesbEloPreviewUrl(oesbId: string | null | undefined, lang: string | null | undefined): string | null {
+  const id = cleanId(oesbId);
+  if (id === null) return null;
+  const lan = (lang ?? '').toLowerCase().startsWith('de') ? 0 : 1;
+  return `https://chess-results.com/oesbelovorschau.aspx?lan=${lan}&elovar=0&key1=${id}&vorschau=J`;
+}

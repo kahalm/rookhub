@@ -473,6 +473,26 @@ public class TournamentHistoryService
             fide, ident);
     }
 
+    /// <summary>
+    /// Die OeSB-Personennummer des Spielers aus seinem Verlauf — der Schluessel zur nationalen
+    /// Elo-Vorschau auf chess-results (<c>oesbelovorschau.aspx?key1=…</c>).
+    ///
+    /// <para>Die Ident-Spalte der Spielersuche ist in einem oesterreichischen Turnier die
+    /// OeSB-Personennummer, im Ausland eine andere Nummer oder „0". Gezaehlt werden deshalb nur
+    /// Zeilen mit Foederation AUT; gilt dort mehr als eine Nummer, gewinnt die haeufigste, bei
+    /// Gleichstand die juengste. Ohne solche Zeile: <c>null</c> — ein deutscher Spieler hat keine
+    /// OeSB-Elo, und eine geratene Nummer zeigte die Vorschau eines Fremden.</para>
+    /// </summary>
+    internal static string? OesbIdOf(IEnumerable<PlayerTournamentResult> results) =>
+        results
+            .Where(r => string.Equals(r.Federation, "AUT", StringComparison.OrdinalIgnoreCase)
+                && Clean(r.IdentNumber) is { } id && id.All(char.IsAsciiDigit))
+            .GroupBy(r => r.IdentNumber!.Trim())
+            .OrderByDescending(g => g.Count())
+            .ThenByDescending(g => g.Max(r => r.EndDate ?? DateOnly.MinValue))
+            .Select(g => g.Key)
+            .FirstOrDefault();
+
     /// <summary>„0" ist bei chess-results „keine Nummer" und darf nicht als Kennung gelten.</summary>
     private static string? Clean(string? value)
     {
@@ -566,6 +586,10 @@ public class TournamentHistoryService
             if (result.CardFetchedAt is null) result.Rank = row.Rank;
             result.Rounds = row.Rounds;
             result.PlayerCount = row.PlayerCount;
+            // Fuer die OeSB-Elo-Vorschau: die Ident-Nummer eines oesterreichischen Spielers ist
+            // seine OeSB-Personennummer. Ein Auslandsturnier („0") loescht eine bekannte nicht.
+            if (Clean(row.IdentNumber) is { } ident) result.IdentNumber = Truncate(ident, 20);
+            if (Clean(row.Federation) is { } federation) result.Federation = Truncate(federation.ToUpperInvariant(), 10);
             result.UpdatedAt = now;
         }
         await _db.SaveChangesAsync(ct);

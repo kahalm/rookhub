@@ -5650,6 +5650,8 @@
       "friendNoName": "{{name}} has no name in their profile — chess-results is searched by name, so there is nothing to show here.",
       "pendingStopped": "{{count}} results are still missing — no longer checking.",
       "fideProfile": "FIDE profile",
+      "oesbPreview": "ÖSB rating preview",
+      "oesbPreviewHelp": "Austrian (ÖSB) rating preview for {{name}} on chess-results: the rating of the next ÖSB list, calculated from all games reported so far.",
       "cardLink": "Player card with rating calculation on chess-results: {{name}}",
       "tournamentLink": "Tournament on chess-results: {{name}}",
       "elo": {

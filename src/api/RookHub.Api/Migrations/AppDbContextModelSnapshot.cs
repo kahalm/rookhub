@@ -7150,8 +7150,16 @@ namespace RookHub.Api.Migrations
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("Federation")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
                     b.Property<int?>("GamesPlayed")
                         .HasColumnType("int");
+
+                    b.Property<string>("IdentNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
 
                     b.Property<int?>("PerformanceRating")
                         .HasColumnType("int");

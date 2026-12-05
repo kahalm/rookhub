@@ -121,6 +121,24 @@ describe('EloCalculatorDialogComponent', () => {
     expect(cells[1]).toBe('+7,2');
   });
 
+  it('OeSB-Elo-Vorschau: Link bei der nationalen Elo nur mit bekannter Personennummer', async () => {
+    await mount({ players, meKey: 'u:1', loaded: { 'u:1': history({ oesbId: '144749' }) } });
+    fixture.detectChanges();
+    const links = (): HTMLAnchorElement[] => Array.from(fixture.nativeElement.querySelectorAll('a.oesb-preview'));
+    expect(links().length).toBe(1);
+    // Oberflaeche deutsch (mount) → lan=0; kein Stichtag, die Seite waehlt die naechste Liste.
+    expect(links()[0].getAttribute('href'))
+      .toBe('https://chess-results.com/oesbelovorschau.aspx?lan=0&elovar=0&key1=144749&vorschau=J');
+    expect(links()[0].getAttribute('target')).toBe('_blank');
+
+    // B ohne Nummer: kein zweiter Link; manueller Modus von A: auch keiner mehr.
+    component.choosePlayer(component.sides[1], 't:7');
+    http.expectOne('/api/tournament-history/tracked/7').flush(history({ userId: 0 }));
+    component.setMode(component.sides[0], 'manual');
+    fixture.detectChanges();
+    expect(links().length).toBe(0);
+  });
+
   it('FIDE-K folgt der Elo, bis man ihn selbst waehlt', async () => {
     await mount({ players: [], meKey: null, loaded: {} });
     const [a] = component.sides;
