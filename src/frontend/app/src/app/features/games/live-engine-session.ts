@@ -43,6 +43,20 @@ export class LiveEngineSession {
   readonly variation = computed(() => this.moves().slice(0, this.cursor()));
   /** Gibt es hinter der Stellung noch eigene Züge (→ / „Zug vor")? */
   readonly canRedo = computed(() => this.cursor() < this.moves().length);
+  /** Woher die Variante stammt (1.107.0): `own` = selbst gezogen bzw. aus einer Erklärung, `engine` = eine angeklickte
+   *  Engine-Linie — die Seite zeigt dann die Zeile „Variante: Engine-Linie" mit allen Zügen und „Zurück zur Partie". */
+  readonly source = signal<'own' | 'engine'>('own');
+  /** Wie viele Halbzüge VOR dem Partiezug die Variante abzweigt (0 = an ihm; 1 = eine Linie der Fehler-Erklärung, die ab
+   *  der Stellung vor dem Fehler läuft). Für „+"/Analyseraum, die den Abzweig als Halbzug der Partie brauchen. */
+  readonly branchBack = signal(0);
+  /** Alle gemerkten Züge der Variante (auch hinter dem Zeiger) und der Zeiger — für die Zugzeile der Engine-Linie. */
+  readonly allMoves = computed(() => this.moves());
+  readonly at = computed(() => this.cursor());
+  /** Stellung, an der die Variante abzweigt (nur gültig, solange es Züge gibt). */
+  get branchFen(): string { return this.baseFen; }
+  /** Angeklickte Engine-Linie auf dem Brett: Kennung ihrer Züge + Zeiger — markiert den Zug in der Linienliste. */
+  readonly activeLine = computed(() => this.source() === 'engine' && this.moves().length
+    ? { key: this.moves().map(m => m.uci).join(' '), at: this.cursor() } : null);
   readonly lines = signal<EngineDisplayLine[]>([]);
   readonly depth = signal(0);
   /** Bester Zug der gerechneten Stellung (UCI) — für den Pfeil. */
@@ -114,6 +128,8 @@ export class LiveEngineSession {
     if (gameIndex !== this.baseIndex()) {
       this.baseIndex.set(gameIndex);
       if (this.moves().length) { this.moves.set([]); this.cursor.set(0); }
+      this.source.set('own');
+      this.branchBack.set(0);
     }
     this.analyze(this.fen(gameFen));
   }
@@ -121,8 +137,11 @@ export class LiveEngineSession {
   /** Eigener Zug auf dem Brett — hängt sich an die Stelle der Nebenvariante, an der man gerade steht (was dahinter
    *  lag, fällt weg, wie beim Analysebrett ohne Varianten-Baum). */
   play(move: UserBoardMove, gameFen: string): void {
-    if (this.cursor() === 0) this.baseFen = gameFen;
     const uci = move.from + move.to + (move.promotion ?? '');   // gewählte Umwandlungsfigur (Brett-Wähler)
+    // Den nächsten Zug der gemerkten Variante gezogen: einfach weiter (wie →) — die Engine-Linie bleibt, was sie ist.
+    if (this.canRedo() && this.moves()[this.cursor()].uci === uci) { this.redo(gameFen); return; }
+    if (this.cursor() === 0) { this.baseFen = gameFen; this.branchBack.set(0); }
+    this.source.set('own');
     this.moves.set([...this.variation(), { san: move.san, uci, fen: move.fen, from: move.from, to: move.to }]);
     this.cursor.update(c => c + 1);
     this.analyze(move.fen);
@@ -130,10 +149,29 @@ export class LiveEngineSession {
 
   /** Eine ganze Zugfolge auf einmal (klickbarer Zug einer Fehler-Erklärung, 0.915.0): ab `gameFen`, man steht nach
    *  `cursor` Zügen; → läuft weiter durch die Folge. Gerechnet wird nur die eine Stellung. */
-  load(gameFen: string, moves: LiveMove[], cursor: number): void {
+  load(gameFen: string, moves: LiveMove[], cursor: number,
+    opts: { source?: 'own' | 'engine'; branchBack?: number } = {}): void {
     this.baseFen = gameFen;
+    this.source.set(opts.source ?? 'own');
+    this.branchBack.set(opts.branchBack ?? 0);
     this.moves.set([...moves]);
     this.cursor.set(Math.max(0, Math.min(cursor, moves.length)));
+    this.analyze(this.fen(gameFen));
+  }
+
+  /** Eine Engine-Linie der Stellung AUF DEM BRETT anhängen (Linie der Live-Leiste, 1.107.0): die Variante bis zum Zeiger
+   *  plus die Linie, man steht nach `at` Zügen der Linie. Ohne Variante beginnt sie an der Partie (`gameFen`). */
+  extend(gameFen: string, line: LiveMove[], at: number): void {
+    const head = this.variation();
+    if (!head.length) this.load(gameFen, line, at, { source: 'engine' });
+    else this.load(this.baseFen, [...head, ...line], head.length + at, { source: 'engine', branchBack: this.branchBack() });
+  }
+
+  /** Zu einem Zug der gemerkten Variante springen (0 = Abzweig). */
+  goTo(at: number, gameFen: string): void {
+    const c = Math.max(0, Math.min(at, this.moves().length));
+    if (c === this.cursor()) return;
+    this.cursor.set(c);
     this.analyze(this.fen(gameFen));
   }
 
@@ -169,6 +207,8 @@ export class LiveEngineSession {
   reset(gameFen: string): void {
     this.moves.set([]);
     this.cursor.set(0);
+    this.source.set('own');
+    this.branchBack.set(0);
     this.analyze(gameFen);
   }
 

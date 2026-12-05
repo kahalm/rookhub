@@ -3892,6 +3892,10 @@
       },
       "dismissFailed": "Hiding failed — the mistake will come up again next time."
     },
+    "engineLine": {
+      "label": "Variation: engine line",
+      "show": "Show the position after this move"
+    },
     "live": {
       "toggle": "Live engine — try your own moves",
       "browser": "Browser (Stockfish)",

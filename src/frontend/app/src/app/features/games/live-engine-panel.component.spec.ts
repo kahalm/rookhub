@@ -12,7 +12,7 @@ describe('LiveEnginePanelComponent', () => {
     const lines = signal<{ evalText: string; san: string; positive: boolean }[]>([]);
     const session = {
       fallback: () => false, engineName: () => null, depth: () => 0, isLc0: () => false, nodes: () => 0,
-      variation: () => [], canRedo: () => false, variationSan: () => '', lines, fen: (g: string) => g, lineSlots: () => 3,
+      variation: () => [], canRedo: () => false, variationSan: () => '', activeLine: () => null, lines, fen: (g: string) => g, lineSlots: () => 3,
     } as unknown as LiveEngineSession;
     TestBed.configureTestingModule({ imports: [LiveEnginePanelComponent], providers: [provideTranslateService({ fallbackLang: 'de' }), provideHttpClient(), provideHttpClientTesting()] });
     const f = TestBed.createComponent(LiveEnginePanelComponent);
@@ -33,7 +33,7 @@ describe('LiveEnginePanelComponent', () => {
     const lines = signal([{ evalText: '+0.3', san: '1. Nf3 d5 2. g3 Bb4+', positive: true }]);
     const session = {
       fallback: () => false, engineName: () => null, depth: () => 0, isLc0: () => false, nodes: () => 0,
-      variation: () => [], canRedo: () => false, variationSan: () => '', lines, fen: (g: string) => g, lineSlots: () => 3,
+      variation: () => [], canRedo: () => false, variationSan: () => '', activeLine: () => null, lines, fen: (g: string) => g, lineSlots: () => 3,
     } as unknown as LiveEngineSession;
     TestBed.configureTestingModule({ imports: [LiveEnginePanelComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()] });
     TestBed.inject(TranslateService).use('de');
@@ -50,7 +50,7 @@ describe('LiveEnginePanelComponent', () => {
     const slots = signal(5);
     const session = {
       fallback: () => false, engineName: () => null, depth: () => 0, isLc0: () => false, nodes: () => 0,
-      variation: () => [{ san: 'e4' }], canRedo: () => false, variationSan: () => '1. e4', lines, fen: (g: string) => g,
+      variation: () => [{ san: 'e4' }], canRedo: () => false, variationSan: () => '1. e4', activeLine: () => null, lines, fen: (g: string) => g,
       lineSlots: slots,
     } as unknown as LiveEngineSession;
     TestBed.configureTestingModule({ imports: [LiveEnginePanelComponent], providers: [provideTranslateService({ fallbackLang: 'de' }), provideHttpClient(), provideHttpClientTesting()] });

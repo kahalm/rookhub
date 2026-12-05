@@ -186,6 +186,21 @@ export const SHARED_GAME_STYLES = `
     .nav .nav-prev mat-icon, .nav .nav-next mat-icon { font-size: 30px; width: 30px; height: 30px; }
     .pr-slot, .review-slot, .trainer-slot, .live-slot, .similar-slot { display: block; width: 100%; }
     .live-toggle.on { color: #42a5f5; }
+    /* Angeklickte Engine-Linie (1.107.0, DESIGN 8.1): Zeile unter dem Brett, Muster der Variantenzeile der Zusammenfassung.
+       So breit wie das Brett, bricht um statt die Seite zu verbreitern. */
+    .engine-line-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; width: var(--board-size); max-width: 100%;
+      box-sizing: border-box; margin: 4px 0; padding: 4px 8px; border-radius: 6px; font-size: 0.875rem;
+      background: color-mix(in srgb, var(--rh-accent) 8%, transparent);
+    }
+    .engine-line-bar .el-label { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem;
+      color: var(--mat-sys-on-surface-variant); }
+    .engine-line-bar .el-label mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .engine-line-bar .el-move { all: unset; cursor: pointer; padding: 0 3px; border-radius: 3px; white-space: nowrap; }
+    .engine-line-bar .el-move:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+    .engine-line-bar .el-move:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 1px; }
+    .engine-line-bar .el-move.on { font-weight: 700; color: var(--rh-accent); }
+    .engine-line-bar .el-back { margin-left: auto; }
     /* Die Zugliste ist so hoch wie das Brett und scrollt in sich; eine feste Breite, damit die zwei Zugspalten
        nebeneinander stehen statt — bei einer Spalte, die den Rest der Karte füllt — mit einer Handbreit Luft
        dazwischen. */

@@ -11,6 +11,7 @@ import { MoveListComponent } from '../../../shared/pgn-viewer/move-list.componen
 import { isBoardHotkey } from '../../../shared/keyboard.util';
 import { PreferencesService } from '../../../core/preferences.service';
 import { SanPipe } from '../../../shared/chess/san.pipe';
+import { EngineLineComponent, EngineLinePick } from '../engine-line.component';
 import { LIVE_LINES, LiveEngineSession, LiveMove } from '../live-engine-session';
 import { positionsOf } from './summary-markdown.util';
 import { MarkPositionButtonComponent } from '../../../shared/mark-position/mark-position-button.component';
@@ -49,7 +50,7 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
   selector: 'app-summary-game-board',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, OpenRoomButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
+  imports: [EngineLineComponent, ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, OpenRoomButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
   host: { '[class.in-sheet]': 'inSheet()' },
   template: `
     <mat-card class="side-card" [attr.aria-label]="'playerCard.replayGame' | translate">
@@ -88,7 +89,8 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
             <!-- Feste Zeilenzahl: beim Zugwechsel leert die Sitzung die Linien, ohne Platzhalter sprang die Zugliste darunter. -->
             @for (i of slots; track i) {
               @if (s.lines()[i]; as l) {
-                <li><span class="line-eval" [class.white]="l.positive">{{ l.evalText }}</span> <span class="line-san">{{ l.san | san:'text' }}</span></li>
+                <!-- Züge klickbar (1.107.0): die Linie wird zur Variante ab der Stellung auf dem Brett. -->
+                <li><span class="line-eval" [class.white]="l.positive">{{ l.evalText }}</span> <span class="line-san"><app-engine-line [fen]="currentFen()" [san]="l.san" (picked)="pickEngineLine($event)" /></span></li>
               } @else {
                 <li class="empty" aria-hidden="true">&nbsp;</li>
               }
@@ -301,6 +303,15 @@ export class SummaryGameBoardComponent implements OnInit {
     }
   }
 
+  /** Zug einer Engine-Linie angeklickt (1.107.0): die Linie hängt sich an die Stellung auf dem Brett — in der Partie als neue
+   *  Variante ab hier, in einer Variante an deren gezeigte Züge. */
+  pickEngineLine(e: EngineLinePick): void {
+    if (!e.line.length) return;
+    const v = this.variation();
+    if (v) this.variation.set({ base: v.base, line: [...v.line.slice(0, v.at), ...e.line], at: v.at + e.at });
+    else this.variation.set({ base: this.ply(), line: e.line, at: e.at });
+  }
+
   /** Sprung von einem Diagramm. Steht das Brett unter dem Text, holt er es ins Bild. */
   showPly(ply: number, flipped?: boolean): void {
     this.goTo(ply);
@@ -328,6 +339,11 @@ export class SummaryGameBoardComponent implements OnInit {
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && this.variation() && isBoardHotkey(event, this.inSheet() ? this.host.nativeElement : null)) {
+      // Esc: aus der Variante zurück zur Partie (1.107.0) — im Blatt nicht, dort schließt Esc das Blatt.
+      if (this.inSheet()) return;
+      event.preventDefault(); this.exitVariation(); return;
+    }
     if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !isBoardHotkey(event, this.inSheet() ? this.host.nativeElement : null)) return;
     event.preventDefault();
     if (event.key === 'ArrowLeft') this.back(); else this.forward();

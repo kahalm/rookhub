@@ -3892,6 +3892,10 @@
       },
       "dismissFailed": "Ausblenden fehlgeschlagen — der Fehler kommt beim nächsten Durchgang wieder."
     },
+    "engineLine": {
+      "label": "Variante: Engine-Linie",
+      "show": "Stellung nach diesem Zug zeigen"
+    },
     "live": {
       "toggle": "Live-Engine — eigene Züge ausprobieren",
       "browser": "Browser (Stockfish)",

@@ -1530,6 +1530,19 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Nebenknöpfe 36 px (FEN kopieren, PGN, Löschen). FEN als Tooltip. Diagramme erst beim Hineinscrollen (`@defer (on viewport)`).
 - Kursfortschritt im Löser dreigeteilt (`app-course-progress-split`, 2026-10-15): Leiste 6 px mit Abschnitten `--rh-success` (ohne Hilfe) / `--rh-hint` (mit Tipp/Neustart; bis 0.807 `--rh-warn`, hell fast rot) / `--rh-error` (aufgegeben), Rest = offen; darunter die drei Zahlen mit Symbol (✓ / Glühbirne / ✗) und „von N“, Bedeutung im Tooltip.
 
+- Klickbare Engine-Linien (1.107.0): jeder Zug einer Engine-Linie ist ein Textknopf — in den Computer-Linien der Auswertung
+  (auch Lc0-Block und tiefe Analyse), in der Live-Engine-Leiste, in der Fehler-Erklärung (wie `.mv` im Zugvergleich) und an den
+  Engine-Linien des Seitenbretts der Zusammenfassung. Form in den Linien: Zugtext unverändert (Nummer + SAN-Pipe), leise
+  gepunktet unterstrichen (`currentColor` 35 %), Hover-Fläche 12 %, Fokusring 2 px `--rh-accent`; der Zug auf dem Brett fett
+  mit Akzentfläche 22 % und `aria-current="step"` (E-Ink: 2-px-Innenrahmen statt Fläche). Die Zeile bleibt einzeilig mit
+  Auslassung, → erreicht die abgeschnittenen Züge. Klick zeigt die Stellung nach dem Zug auf dem Hauptbrett; die Linien
+  der Auswertung bleiben dabei stehen (anders als bei eigenen Zügen). Unter dem Brett, über der Brettleiste, steht dann die
+  Zeile „Variante: Engine-Linie“ (Muster der Variantenzeile der Zusammenfassung: Akzentfläche 8 %, Radius 6, Symbol
+  `alt_route` + Etikett in on-surface-variant, alle Züge als Textknöpfe, der gezeigte fett in `--rh-accent`, rechts
+  Textknopf „Zurück zur Partie“ mit `undo`). ◀ ▶ ⏮ ⏭, ← →, Tipp aufs Brett laufen durch die Linie, Esc und „Zurück zur
+  Partie“ führen an den Partiezug. Ist die Live-Engine aus, startet ein Klick sie NICHT (Boox/Handy); erst ein eigener
+  Zug auf dem Brett oder der Live-Knopf schaltet sie zu, die Linie bleibt. Bei laufender Live-Engine zeigt ihre Leiste die
+  Variante nicht ein zweites Mal.
 - Partieseite im Training „Fehler nachspielen“ (0.969.0): solange es läuft, zeigt die Seite nur Brett + Trainer — Zugliste,
   Auswertung, „In welchen Repertoires?“ und „Ähnliche Meisterpartien“ sind ausgeblendet (alle Breiten), nach dem Beenden
   steht alles wieder da. Ab 1280 px steht der Trainer (darunter ggf. die „Analysieren“-Leiste) als zweite Spalte RECHTS
@@ -1995,6 +2008,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-05 | 1.107.0 · Partieseite + Zusammenfassung | Klickbare Engine-Linien (8.1): Züge der Computer-Linien, Live-Leiste, Fehler-Erklärung und Seitenbrett-Linien als Textknöpfe, der gezeigte Zug hervorgehoben (E-Ink: Rahmen); Zeile „Variante: Engine-Linie“ unter dem Brett nach dem Muster der Variantenzeile der Zusammenfassung, Esc zurück zur Partie; Klick startet keine Engine | Engine-Linien standen nur als Text da, man konnte sie nicht durchspielen | Wunsch User 05.12. (Partie 3118) |
 | 2026-12-05 | 1.105.0 · Repertoire | Knopf „Teilen“ (8.1) in Linienansicht, Baum und Trainer-Nachbetrachtung: Menü Gemeinsam analysieren · Link kopieren · PGN kopieren (5.4 „Aktion mit Arten“) | Eine Repertoire-Linie ließ sich nur aus der Linienliste als Link teilen, nicht von der Stelle aus, an der man steht | Wunsch User 05.12. |
 | 2026-12-05 | 1.104.0 · RookHub | Analyseraum (5.12): Schalter „Privat ausprobieren“ für den, der fährt; Hinweisleiste mit „Diese Linie teilen“ + „Zurück zur geteilten Stellung“, Pille „privat“ und leise Zeile für die anderen | Der Leiter soll frei ausprobieren können, ohne dass alle mitspringen | Wunsch User 05.12. |
 | 2026-12-05 | 1.103.0 · RookHub + Turnierseite + ClubHub | „Gemeinsam analysieren“ an jedem Brett (5.12): ein Knopf-Baustein + Namensdialog, eigene Züge mit Hinweisleiste „Nur bei dir“ + „Zurück zum Leiter“, Seite „Meine Analyseräume“; Live-Brett-Knopf auch in der kleinen Karte | Räume von überall eröffnen, benennen, wiederfinden; Zuschauer sollen selbst ziehen | Wunsch User 05.12. |

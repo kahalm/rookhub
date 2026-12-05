@@ -9,7 +9,7 @@ type FakeSession = jasmine.SpyObj<LiveEngineSession>;
 
 function fakeSession(): FakeSession {
   const s = jasmine.createSpyObj<LiveEngineSession>('LiveEngineSession',
-    ['sync', 'destroy', 'fen', 'variation', 'canRedo', 'engineId', 'useRemote', 'useBrowser', 'play']);
+    ['sync', 'destroy', 'fen', 'variation', 'canRedo', 'engineId', 'useRemote', 'useBrowser', 'play', 'setPaused', 'load', 'reset']);
   s.fen.and.callFake((base: string) => base + '+');
   s.variation.and.returnValue([]);
   s.canRedo.and.returnValue(false);
@@ -183,5 +183,58 @@ describe('GameEngineController', () => {
     expect(ctl.storedDepth()).toBe(30);
     localStorage.setItem(ANALYSIS_DEPTH_KEY, '99');
     expect(ctl.storedDepth()).toBe(22);
+  });
+
+  // 1.107.0 (Wunsch 2026-12-05): Klick auf eine Engine-Linie
+  describe('Engine-Linie', () => {
+    const line = [{ san: 'e4', uci: 'e2e4', fen: 'x', from: 'e2', to: 'e4' }];
+
+    it('Live-Engine aus: eine angehaltene Sitzung trägt die Linie (keine Engine), Live-Leiste bleibt aus', () => {
+      ctl.showEngineLine('fen-3', line, 1);
+      const s = sessions[0];
+      expect(s.setPaused).toHaveBeenCalledWith(true);
+      expect(s.load).toHaveBeenCalledWith('fen-3', line, 1, { source: 'engine', branchBack: 0 });
+      expect(ctl.lineOnly()).toBeTrue();
+      expect(ctl.liveOn()).toBeFalse();
+
+      // Live-Engine einschalten: die Linie bleibt, die Engine rechnet.
+      ctl.toggleLive();
+      expect(ctl.live()).toBe(s);
+      expect(s.setPaused).toHaveBeenCalledWith(false);
+      expect(ctl.liveOn()).toBeTrue();
+    });
+
+    it('zurück zur Partie bzw. in der Partie geblättert: die Träger-Sitzung endet', () => {
+      ctl.showEngineLine('fen-3', line, 1, 1);
+      expect(sessions[0].load).toHaveBeenCalledWith('fen-3', line, 1, { source: 'engine', branchBack: 1 });
+      sessions[0].variation.and.returnValue(line);
+      ctl.sync();
+      expect(ctl.live()).toBe(sessions[0]);
+      ctl.backToGame();
+      expect(sessions[0].destroy).toHaveBeenCalled();
+      expect(ctl.live()).toBeNull();
+      expect(ctl.lineOnly()).toBeFalse();
+
+      ctl.showEngineLine('fen-3', line, 1);
+      ctl.sync();   // Variante leer (Fake) = geblättert
+      expect(sessions[1].destroy).toHaveBeenCalled();
+      expect(ctl.live()).toBeNull();
+    });
+
+    it('Live-Engine an: die Linie geht in ihre Sitzung, zurück zur Partie behält die Engine', () => {
+      ctl.toggleLive();
+      ctl.showEngineLine('fen-3', line, 1);
+      expect(sessions.length).toBe(1);
+      expect(sessions[0].setPaused).not.toHaveBeenCalled();
+      ctl.backToGame();
+      expect(sessions[0].reset).toHaveBeenCalledWith('fen-3');
+      expect(ctl.live()).toBe(sessions[0]);
+    });
+
+    it('im Fehler-Training nichts', () => {
+      training = fakeTraining();
+      ctl.showEngineLine('fen-3', line, 1);
+      expect(sessions.length).toBe(0);
+    });
   });
 });

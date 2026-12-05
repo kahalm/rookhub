@@ -26,3 +26,26 @@ anonym leer). Das Etikett schlägt jede andere Klasse; `base` und Genauigkeit bl
 weiter Genauigkeit), in der Kurve kein Punkt, im Fehler-Trainer keine Aufgabe. Erklärung am Abzeichen: `games.review.bookHint`.
 Seit 0.978.0 trägt dasselbe Etikett die Ungenauigkeit an einem **Meister-Buchzug** (`GameEvals.masterBookPlies`, für jeden
 Betrachter; Erklärung `games.review.masterBookHint`) — siehe `docs/frontend/partie-rueckblick.md`.
+
+## Klickbare Engine-Linien (1.107.0, Wunsch 2026-12-05)
+
+Jeder Zug einer Engine-Linie auf der Partieseite (`/games/:id`, `/g/:token`, `/club-games/:id`) ist anklickbar: die
+Computer-Linien der Auswertung (Stockfish-, Lc0- und Tiefe-Analyse-Block, bis zu fünf Linien), die Linien der Live-Engine-Leiste
+und die Züge der Fehler-Erklärung („Warum war das ein Fehler?"); dazu die Engine-Linien am Seitenbrett der Zusammenfassung.
+- **Baustein** `features/games/engine-line.component.ts` (`app-engine-line`, Eingaben `fen`, `san`, `active`; Ausgabe `picked`)
+  über `engine-line.util.ts` (`clickableLine` — zerlegt mit demselben `readSequence` wie die klickbaren Züge der Erklärung im
+  Zugvergleich, 0.915.0; `activeAt`, `numberedMoves`). Die Erklärung im Rückblick nutzt `explanationParts` ab der Stellung VOR
+  dem erklärten Zug.
+- **Zustand** in der `LiveEngineSession` (wie eigene Züge): `load(base, moves, at, { source: 'engine', branchBack })`,
+  `extend` (Linie der Live-Leiste an die Stellung auf dem Brett hängen), `goTo`, `activeLine` (Kennung + Zeiger für die
+  Markierung), `branchBack` (1 = Abzweig vor dem Partiezug, für „+“ und Analyseraum). Nichts wird gespeichert, der Partie-
+  Zugbaum bleibt unberührt.
+- **Steuerung** in `GameEngineController.showEngineLine`/`backToGame`: Ist die Live-Engine aus, trägt eine ANGEHALTENE Sitzung die
+  Linie (`lineOnly`, keine Engine startet, keine Live-Leiste, Live-Knopf aus — `liveOn`). Blättern in der Partie, Esc oder
+  „Zurück zur Partie“ beenden sie; Live-Knopf oder ein eigener Zug auf dem Brett schalten die Engine zu, die Linie bleibt.
+- **Seite**: Zeile „Variante: Engine-Linie“ unter dem Brett (`.engine-line-bar`), ◀ ▶ ⏮ ⏭ / ← → / Tipp aufs Brett laufen
+  durch die Linie, Esc (auch in einer eigenen Variante) zurück an den Partiezug. Die Linien der Auswertung bleiben bei einer
+  Engine-Linie stehen (`offGame` nur bei eigenen Zügen), der gezeigte Zug ist dort hervorgehoben.
+- Seitenbrett der Zusammenfassung: Klick hängt die Linie an die Stellung auf dem Brett (Variante bzw. ihre gezeigten Züge),
+  Esc verlässt die Variante (nicht im Blatt — dort schließt Esc das Blatt).
+

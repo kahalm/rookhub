@@ -4324,6 +4324,10 @@
       },
       "dismissFailed": "Az elrejtés nem sikerült — a hiba a következő menetben újra előkerül."
     },
+    "engineLine": {
+      "label": "Változat: motorvonal",
+      "show": "A lépés utáni állás mutatása"
+    },
     "live": {
       "toggle": "Élő motor — próbáld ki a saját lépéseidet",
       "browser": "Böngésző (Stockfish)",

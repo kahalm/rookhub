@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { ExternalEngineInfo, ExternalEngineService } from '../analysis/external-engine.service';
 import { ANALYSIS_DEPTH_KEY, ANALYSIS_PROVIDER_KEY } from '../analysis/analysis-settings';
 import { LiveEngineSession, LiveMove } from './live-engine-session';
@@ -46,10 +46,27 @@ export class GameEngineController {
    *  (dieselbe Regel wie beim Uebernehmen der gemerkten Wahl). */
   readonly liveEngines = signal<ExternalEngineInfo[]>([]);
 
+  /**
+   * Die Sitzung trägt NUR eine angeklickte Engine-Linie (1.107.0): die Live-Engine war aus, also rechnet nichts (angehalten),
+   * und die Live-Leiste bleibt weg. Zurück zur Partie bzw. Blättern in der Partie beendet die Sitzung wieder; wer die
+   * Live-Engine einschaltet oder selbst zieht, übernimmt die Linie in die normale Live-Engine.
+   */
+  readonly lineOnly = signal(false);
+  /** Live-Engine wirklich an (nicht nur als Träger einer Engine-Linie). */
+  readonly liveOn = computed(() => !!this.live() && !this.lineOnly());
+
   constructor(private readonly host: GameEngineHost, private readonly externalEngines: ExternalEngineService) {}
 
   toggleLive(): void {
-    if (this.live()) { this.stopLive(); return; }
+    const current = this.live();
+    if (current && this.lineOnly()) {
+      // Nur die Engine-Linie stand: Engine zuschalten, die Linie bleibt auf dem Brett.
+      this.lineOnly.set(false);
+      current.setPaused(false);
+      this.useStoredRemoteEngine(current);
+      return;
+    }
+    if (current) { this.stopLive(); return; }
     const session = this.host.createSession();
     this.live.set(session);
     session.sync(this.host.currentMoveIndex(), this.host.currentFen());
@@ -59,6 +76,33 @@ export class GameEngineController {
   stopLive(): void {
     this.live()?.destroy();
     this.live.set(null);
+    this.lineOnly.set(false);
+  }
+
+  /**
+   * Klick auf einen Zug einer Engine-Linie (1.107.0): die Linie ab `base` auf das Brett, man steht nach `at` Zügen; ← → ⏮ ⏭
+   * laufen durch sie. `branchBack` = 1, wenn die Linie ab der Stellung VOR dem Partiezug läuft (Fehler-Erklärung).
+   * Ist die Live-Engine aus, trägt eine angehaltene Sitzung die Linie ({@link lineOnly}) — es startet keine Engine.
+   */
+  showEngineLine(base: string, moves: LiveMove[], at: number, branchBack = 0): void {
+    if (!moves.length || this.host.training()) return;
+    let session = this.live();
+    if (!session) {
+      session = this.host.createSession();
+      session.setPaused(true);
+      session.sync(this.host.currentMoveIndex(), this.host.currentFen());
+      this.live.set(session);
+      this.lineOnly.set(true);
+    }
+    session.load(base, moves, at, { source: 'engine', branchBack });
+  }
+
+  /** „Zurück zur Partie" / Esc: Variante weg; trug die Sitzung nur die Engine-Linie, endet sie ganz. */
+  backToGame(): void {
+    const session = this.live();
+    if (!session) return;
+    if (this.lineOnly()) { this.stopLive(); return; }
+    session.reset(this.host.currentFen());
   }
 
   /** Die Stellung auf dem Brett — in der Nebenvariante der Live-Engine deren Ende, sonst der Partiezug. */
@@ -158,6 +202,8 @@ export class GameEngineController {
    */
   sync(): void {
     this.live()?.sync(this.host.currentMoveIndex(), this.host.currentFen());
+    // In der Partie geblättert: die Engine-Linie ist weg — dann braucht es auch ihre Sitzung nicht mehr.
+    if (this.lineOnly() && !this.inVariation()) this.stopLive();
     const a = this.trainingAnalysis();
     if (a) {
       const t = this.host.training();

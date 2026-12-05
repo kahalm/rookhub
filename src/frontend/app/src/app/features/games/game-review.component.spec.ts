@@ -171,6 +171,27 @@ describe('GameReviewComponent', () => {
       expect(fixture.componentInstance.lines()[0].san).toBe('1... e5 2. Nf3');
     });
 
+    // 1.107.0 (Wunsch 2026-12-05): „die Linien anklicken und durchklicken"
+    it('Züge der Linien sind Knöpfe: Klick meldet Linie + Platz an die Seite, der Zug auf dem Brett ist markiert', () => {
+      const { fixture, http, el } = setup();
+      flushEvals(http, withCandidates());
+      fixture.componentRef.setInput('currentIndex', 0);
+      fixture.detectChanges();
+      const picks: { fen: string; at: number; line: string[] }[] = [];
+      fixture.componentInstance.lineClicked.subscribe(e => picks.push({ fen: e.fen, at: e.at, line: e.line.map(m => m.uci) }));
+      const moves = Array.from(el.querySelectorAll('.lines li:first-child .line-san button.mv')) as HTMLButtonElement[];
+      expect(moves.map(b => b.textContent!.trim())).toEqual(['1... e5', '2. Nf3']);
+      moves[1].click();
+      expect(picks).toEqual([{ fen: fens[1], at: 2, line: ['e7e5', 'g1f3'] }]);
+
+      fixture.componentRef.setInput('activeLine', { key: 'e7e5 g1f3', at: 2 });
+      fixture.detectChanges();
+      const on = el.querySelectorAll('.lines .line-san button.mv.on');
+      expect(on.length).toBe(1);
+      expect(on[0].textContent!.trim()).toBe('2. Nf3');
+      expect(on[0].getAttribute('aria-current')).toBe('step');
+    });
+
     it('Pfeil: an → der beste Zug der Stellung geht an die Seite; wechselt mit dem Zug', () => {
       const { fixture, http, el } = setup();
       const arrows: unknown[] = [];
@@ -519,6 +540,29 @@ describe('GameReviewComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('.explain')).toBeNull();
   }));
+
+  // 1.107.0 (Wunsch 2026-12-05): Züge der Erklärung klickbar, wie im Zugvergleich des Trainings
+  it('Fehler-Erklärung: Züge im Text sind Knöpfe; die Folge läuft ab der Stellung VOR dem erklärten Zug', () => {
+    const { fixture, http, el } = setup();
+    flushEvals(http, evals('done'));
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/games/4/explanations' && r.method === 'GET').flush({
+      available: true, canGenerate: false, running: false, language: 'en',
+      items: [{ ply: 1, class: 'blunder', text: 'Better was 1... e5 2. Nf3 with equality.' }],
+    });
+    fixture.componentRef.setInput('currentIndex', 1);
+    fixture.detectChanges();
+    const picks: { fen: string; at: number; back?: number }[] = [];
+    fixture.componentInstance.lineClicked.subscribe(e => picks.push({ fen: e.fen, at: e.at, back: e.branchBack }));
+    const mv = Array.from(el.querySelectorAll('.explain button.mv')) as HTMLButtonElement[];
+    expect(mv.map(b => b.textContent!.trim())).toEqual(['1... e5', '2. Nf3']);
+    expect(el.querySelector('.explain')!.textContent).toContain('Better was 1... e5 2. Nf3 with equality.');
+    mv[1].click();
+    expect(picks).toEqual([{ fen: fens[1], at: 2, back: 1 }]);
+    fixture.componentRef.setInput('activeLine', { key: 'e7e5 g1f3', at: 2 });
+    fixture.detectChanges();
+    expect(el.querySelector('.explain button.mv.on')!.textContent!.trim()).toBe('2. Nf3');
+  });
 
   it('Meisterkommentar (0.542.0): Quelle unter der Erklärung, Wortlaut zum Aufklappen; ohne Kommentar keine Zeile', () => {
     const { fixture, http, el } = setup();

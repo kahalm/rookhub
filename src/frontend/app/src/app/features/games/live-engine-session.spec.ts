@@ -193,5 +193,55 @@ describe('LiveEngineSession', () => {
     session.setLineCount(0);
     expect(session.lineSlots()).toBe(1);
   });
-});
 
+  // 1.107.0 (Wunsch 2026-12-05): angeklickte Engine-Linie
+  describe('Engine-Linie', () => {
+    const e4 = { san: 'e4', uci: 'e2e4', fen: afterE4, from: 'e2', to: 'e4' };
+    const e5 = { san: 'e5', uci: 'e7e5', fen: afterE4E5, from: 'e7', to: 'e5' };
+
+    it('load mit Quelle „engine": Kennung + Zeiger für die Markierung, goTo springt, reset vergisst die Quelle', () => {
+      const { session, engine } = setup();
+      session.sync(-1, start);
+      session.load(start, [e4, e5], 1, { source: 'engine' });
+      expect(session.source()).toBe('engine');
+      expect(session.activeLine()).toEqual({ key: 'e2e4 e7e5', at: 1 });
+      expect(session.fen(start)).toBe(afterE4);
+      expect(session.allMoves().length).toBe(2);
+      session.goTo(2, start);
+      expect(session.fen(start)).toBe(afterE4E5);
+      expect(engine.analyzed[engine.analyzed.length - 1]).toBe(afterE4E5);
+      session.reset(start);
+      expect(session.source()).toBe('own');
+      expect(session.activeLine()).toBeNull();
+    });
+
+    it('den nächsten Zug der Linie selbst gezogen = weiter (Linie bleibt); ein anderer Zug macht sie zur eigenen Variante', () => {
+      const { session } = setup();
+      session.sync(-1, start);
+      session.load(start, [e4, e5], 1, { source: 'engine' });
+      session.play({ from: 'e7', to: 'e5', san: 'e5', fen: afterE4E5 }, start);
+      expect(session.source()).toBe('engine');
+      expect(session.activeLine()).toEqual({ key: 'e2e4 e7e5', at: 2 });
+      session.undo(start);
+      session.play({ from: 'c7', to: 'c5', san: 'c5', fen: 'nach c5' }, start);
+      expect(session.source()).toBe('own');
+      expect(session.variationSan()).toBe('1. e4 c5');
+    });
+
+    it('extend hängt eine Linie an die Stellung auf dem Brett; Abzweig vor dem Partiezug bleibt erhalten', () => {
+      const { session } = setup();
+      session.sync(-1, start);
+      session.extend(start, [e4], 1);
+      expect(session.variation().map(m => m.uci)).toEqual(['e2e4']);
+      session.extend(start, [e5], 1);
+      expect(session.activeLine()).toEqual({ key: 'e2e4 e7e5', at: 2 });
+
+      session.load(start, [e4], 1, { source: 'engine', branchBack: 1 });
+      session.extend(start, [e5], 1);
+      expect(session.branchBack()).toBe(1);
+      session.sync(0, afterE4);   // in der Partie geblättert
+      expect(session.branchBack()).toBe(0);
+      expect(session.source()).toBe('own');
+    });
+  });
+});

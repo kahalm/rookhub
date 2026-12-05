@@ -172,7 +172,7 @@ describe('SharedGameComponent', () => {
 
     // 0.848.0: „+" in der Partie → Halbzug; in einer eigenen Nebenvariante → Abzweig + Variantenzüge (LeagueHub-Sprungmarke)
     expect(c.markOrigin()).toEqual(jasmine.objectContaining({ clubGameId: 12, ply: 0 }));
-    (c as unknown as { live: () => unknown }).live = () => ({ variation: () => [{ uci: 'g1f3' }, { uci: 'b8c6' }] });
+    (c as unknown as { live: () => unknown }).live = () => ({ variation: () => [{ uci: 'g1f3' }, { uci: 'b8c6' }], branchBack: () => 0 });
     expect(c.markOrigin()).toEqual(jasmine.objectContaining({ clubGameId: 12, ply: null, variationFromPly: 0, variationUci: 'g1f3 b8c6' }));
   });
 
@@ -373,6 +373,44 @@ describe('SharedGameComponent', () => {
     expect(l.fen(START)).toBe(AFTER_E4_E5);
     expect(page.service.currentMoveIndex).toBe(-1);  // die Partie blieb, wo sie war
     page.stopLive();
+  });
+
+  // 1.107.0 (Wunsch 2026-12-05): Engine-Linien anklicken und durchklicken
+  it('engine line click: board shows it without starting the engine, bar under the board, ← → walk, Esc back to the game', async () => {
+    const { fixture, http } = await setup();
+    fixture.detectChanges();
+    http.expectOne(req => req.url.startsWith('/api/games/shared/')).flush(sharedGame('white'));
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    spyOn(page as never, 'createLiveSession' as never).and.callFake(fakeLive as never);
+    page.service.goToStart();
+    const e4 = { san: 'e4', uci: 'e2e4', fen: AFTER_E4, from: 'e2', to: 'e4' };
+    const e5 = { san: 'e5', uci: 'e7e5', fen: AFTER_E4_E5, from: 'e7', to: 'e5' };
+    page.showEngineLine({ fen: START, line: [e4, e5], at: 1 });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const l = page.live()!;
+    expect(l.paused()).toBeTrue();                                    // nichts rechnet
+    expect(page.liveOn()).toBeFalse();
+    expect(el.querySelector('app-live-engine-panel')).toBeNull();
+    expect(el.querySelector('.live-toggle')!.getAttribute('aria-pressed')).toBe('false');
+    const bar = el.querySelector('.engine-line-bar')!;
+    expect(bar.textContent).toContain('games.engineLine.label');
+    const moves = Array.from(bar.querySelectorAll('.el-move'));
+    expect(moves.map(m => m.textContent!.trim())).toEqual(['1.e4', 'e5']);
+    expect(moves[0].classList).toContain('on');
+
+    key('ArrowRight'); fixture.detectChanges();
+    expect(page.positionFen()).toBe(AFTER_E4_E5);
+    expect(bar.querySelector('.el-move.on')!.textContent!.trim()).toBe('e5');
+    (moves[0] as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(page.positionFen()).toBe(AFTER_E4);
+
+    key('Escape'); fixture.detectChanges();
+    expect(page.live()).toBeNull();
+    expect(el.querySelector('.engine-line-bar')).toBeNull();
+    expect(page.positionFen()).toBe(START);
+    expect(page.service.currentMoveIndex).toBe(-1);
   });
 
   it('training: “Analyse” after a wrong try starts AFTER the tried move (no way back to the task = no spoiler); after the solution ← walks back; Space goes on', async () => {

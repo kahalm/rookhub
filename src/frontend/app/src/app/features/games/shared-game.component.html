@@ -305,7 +305,7 @@
                    über dem Brett und schluckten jeden Zug. Der blaue Pfeil ist der beste Zug der Live-Engine. -->
               <app-chess-board class="board-tapnav" [fen]="l.fen(service.currentFen)" [lastMove]="l.lastMove() ?? service.lastMove"
                                [flipped]="flipped" [playable]="true" [clickToMove]="!coarsePointer"
-                               (userMove)="l.play($event, service.currentFen)"
+                               (userMove)="onLiveMove($event)"
                                (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"
                                (pointercancel)="tapStart = null"
                                [arrows]="l.arrows()" />
@@ -323,6 +323,21 @@
             }
           </div>
           @if (!training()) {
+            @if (engineLine(); as el) {
+              <!-- Angeklickte Engine-Linie (1.107.0, Wunsch 2026-12-05): direkt unter dem Brett, damit klar ist, dass das Brett
+                   eine Variante zeigt — alle Züge der Linie, der auf dem Brett hervorgehoben; Esc und „Zurück zur Partie“ führen
+                   an den Partiezug zurück. Muster wie die Variantenzeile der Zusammenfassung. -->
+              <div class="engine-line-bar" role="group" [attr.aria-label]="'games.engineLine.label' | translate">
+                <span class="el-label"><mat-icon aria-hidden="true">alt_route</mat-icon>{{ 'games.engineLine.label' | translate }}</span>
+                @for (m of engineLineMoves(el); track $index) {
+                  <button type="button" class="el-move" [class.on]="$index + 1 === el.at()" [attr.aria-current]="$index + 1 === el.at() ? 'step' : null"
+                          (click)="el.goTo($index + 1, service.currentFen)">{{ m.number }}{{ m.san | san }}</button>
+                }
+                <button mat-button type="button" class="el-back" (click)="backToGame()" [attr.title]="'Esc'">
+                  <mat-icon>undo</mat-icon> {{ 'games.live.backToGame' | translate }}
+                </button>
+              </div>
+            }
           <div class="nav">
             <!-- Am Handy (siehe @media): Zurück/Vor breit in der Mitte, Anfang/Ende mit Abstand an den Rand —
                  dicht nebeneinander traf man statt „einen Zug" oft „ganz an den Anfang/das Ende" (2026-09-24). -->
@@ -338,8 +353,8 @@
             <button mat-icon-button class="nav-end" (click)="navEnd()" [disabled]="!canNavForward()"
                     [attr.aria-label]="'pgnViewer.nav.last' | translate"><mat-icon>skip_next</mat-icon></button>
             <button mat-icon-button class="nav-flip" (click)="flipped = !flipped"><mat-icon>swap_vert</mat-icon></button>
-            <button mat-icon-button class="live-toggle" [class.on]="!!live()" (click)="toggleLive()"
-                    [attr.aria-pressed]="!!live()"
+            <button mat-icon-button class="live-toggle" [class.on]="liveOn()" (click)="toggleLive()"
+                    [attr.aria-pressed]="liveOn()"
                     [appIconLabel]="'games.live.toggle' | translate">
               <mat-icon>memory</mat-icon>
             </button>
@@ -381,15 +396,18 @@
                so RECHTS neben dem Brett über der Auswertung (vorher unter dem Falz). Am Handy steht die Seitenspalte direkt
                unter dem Brett (order 1), die Leiste also wie bisher gleich darunter; im Training ist die Live-Engine aus. -->
           @if (!training()) {
-            @if (live(); as l) {
-              <app-live-engine-panel class="live-slot" [session]="l" [gameFen]="service.currentFen" [steps]="false" (closed)="stopLive()" />
+            @if (liveOn() && live(); as l) {
+              <!-- Eine angeklickte Engine-Linie zeigt die Zeile unter dem Brett — die Leiste zeigt sie nicht noch einmal. -->
+              <app-live-engine-panel class="live-slot" [session]="l" [gameFen]="service.currentFen" [steps]="false"
+                                     [showVariation]="l.source() !== 'engine'" (closed)="stopLive()" />
             }
           }
           @if (service.currentGame; as g) {
             <app-game-review class="review-slot" [evalsUrl]="evalsUrl" [withExplanations]="!club" [fens]="g.fens" [moves]="g.moves"
-                             [currentIndex]="service.currentMoveIndex" [engineHidden]="!!training()" [liveEngine]="!!live()" [offGame]="!!live()?.variation()?.length" [withAlternatives]="loggedIn" [sharedToken]="publicToken"
+                             [currentIndex]="service.currentMoveIndex" [engineHidden]="!!training()" [liveEngine]="liveOn()" [offGame]="offGame()" [activeLine]="live()?.activeLine() ?? null" [withAlternatives]="loggedIn" [sharedToken]="publicToken"
                              (arrowsChange)="bestArrows.set($event)" (badgeChange)="moveBadge.set($event)" (moveMarksChange)="moveMarks.set($event)"
                              (moveClicked)="service.goToMove($event)"
+                             (lineClicked)="showEngineLine($event)"
                              (statusChange)="reviewStatus.set($event)"
                              (mistakesChange)="mistakes.set($event)"
                              (storedChange)="reviewStored.set($event)" />

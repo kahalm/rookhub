@@ -52,6 +52,9 @@ import { gameSourceLabel } from './game-source';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { MenuService } from '../../core/menu.service';
 import { TrainerCommentsComponent } from './trainer-comments.component';
+import { SanPipe } from '../../shared/chess/san.pipe';
+import { EngineLinePick } from './engine-line.component';
+import { numberedMoves } from './engine-line.util';
 
 /** Ab so viel Bewegung (px) bzw. Dauer (ms) ist eine Berührung des Bretts kein Tipp mehr, sondern Ziehen/Halten. */
 const TAP_SLOP_PX = 10;
@@ -73,7 +76,7 @@ const TAP_MAX_MS = 500;
     CommonModule, RouterLink, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule, MatTooltipModule,
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,
-    SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ClubSummaryLinkComponent, TrainerCommentsComponent,
+    SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe,
   ],
   providers: [PgnViewerService, GameActionsService],
   templateUrl: './shared-game.component.html',
@@ -247,6 +250,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
   readonly trainingAnalysis = this.engine.trainingAnalysis;
   /** Externe Engines fuer die Live-Wahl im ⋮ (0.681.0). */
   readonly liveEngines = this.engine.liveEngines;
+  /** Live-Engine wirklich an — nicht nur der Träger einer angeklickten Engine-Linie (1.107.0). */
+  readonly liveOn = this.engine.liveOn;
   private readonly stopLiveOnDestroy = inject(DestroyRef).onDestroy(() => this.engine.destroy());
 
   /** Grobe Zeiger (Handy, Tablet): dort heißt ein Tipp aufs Brett „blättern", gezogen wird per Drag. */
@@ -274,6 +279,39 @@ export class SharedGameComponent implements OnInit, DoCheck {
 
   /** Eine Figur auf dem Partie-Brett gezogen: wie auf Lichess eine eigene Variante ab hier — dafür gibt es die Live-Engine
    *  (sie führt die Nebenvariante und rechnet sie gleich). Ist sie aus, wird sie dafür eingeschaltet. */
+  /** Zug auf dem Brett, während eine Sitzung läuft. Trug sie nur eine Engine-Linie (Engine aus), rechnet ab jetzt die
+   *  Live-Engine mit — wie beim ersten eigenen Zug auf dem Partie-Brett. */
+  onLiveMove(move: UserBoardMove): void {
+    if (this.engine.lineOnly()) this.toggleLive();
+    this.live()?.play(move, this.service.currentFen);
+  }
+
+  /** Die angeklickte Engine-Linie auf dem Brett (1.107.0) — `null`, wenn das Brett keine zeigt. */
+  engineLine(): LiveEngineSession | null {
+    const l = this.live();
+    return l && l.source() === 'engine' && l.allMoves().length ? l : null;
+  }
+
+  /** Züge der Engine-Linie mit Zugnummer für die Zeile unter dem Brett. */
+  engineLineMoves(l: LiveEngineSession): { number: string; san: string }[] {
+    return numberedMoves(l.branchFen, l.allMoves());
+  }
+
+  /** Klick auf einen Zug einer Engine-Linie (Rückblick, Erklärung): auf das Brett, ← → laufen weiter. */
+  showEngineLine(e: EngineLinePick & { branchBack?: number }): void {
+    this.engine.showEngineLine(e.fen, e.line, e.at, e.branchBack ?? 0);
+  }
+
+  /** „Zurück zur Partie" / Esc. */
+  backToGame(): void { this.engine.backToGame(); }
+
+  /** Die Linien des Partiezugs passen nicht zu einer EIGENEN Variante — zu einer angeklickten Engine-Linie schon: sie
+   *  bleiben stehen, damit man weiter klicken kann. */
+  offGame(): boolean {
+    const l = this.live();
+    return !!l?.variation().length && l.source() !== 'engine';
+  }
+
   onBoardMove(move: UserBoardMove): void {
     if (!this.live()) this.toggleLive();
     this.live()?.play(move, this.service.currentFen);
@@ -302,7 +340,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
    *  0.848.0 mit Abzweig und Variantenzügen — LeagueHub setzt daraus eine Sprungmarke an den Abzweig. */
   markOrigin(): MarkOrigin {
     const variation = this.live()?.variation() ?? [];
-    const at = this.service.currentMoveIndex + 1;
+    const at = this.service.currentMoveIndex + 1 - (variation.length ? this.live()?.branchBack() ?? 0 : 0);
     const line = variation.map(m => m.uci).join(' ');
     const key = variation.length ? `v${at}:${line}` : `p${at}`;
     // Gleiches Objekt, solange sich nichts ändert — das Signal-Input des Knopfs soll nicht bei jeder Prüfung feuern.
@@ -532,7 +570,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
       event: h['Event'], round: h['Round'],
     }, this.translate.currentLang() || 'de', round => this.translate.instant('tournaments.pairings.roundLabel', { round }));
     this.roomLauncher.open({
-      title, pgn: g.pgn, ply: this.service.currentMoveIndex + 1,
+      title, pgn: g.pgn,
+      ply: this.service.currentMoveIndex + 1 - (this.live()?.variation().length ? this.live()!.branchBack() : 0),
       extraUci: (this.live()?.variation() ?? []).map(m => m.uci),
     });
   }
@@ -727,6 +766,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
       if (a) this.stepVariation(event, a.session, a.base);
       return;
     }
+    // Esc: aus einer Variante (Engine-Linie oder eigene Züge) zurück an den Partiezug (1.107.0).
+    if (event.key === 'Escape' && this.inVariation()) { event.preventDefault(); this.backToGame(); return; }
     // In der eigenen Nebenvariante laufen ← und → durch sie (← zurück, → wieder vor); an ihrem Anfang blättert ←
     // wie gewohnt in der Partie.
     if (event.key === 'ArrowLeft') { event.preventDefault(); this.navPrev(); }

@@ -35,8 +35,10 @@ import { mapBrokerLine, toDisplayLines } from '../analysis/engine-lines.util';
 import type { EngineAnalyseLine } from '../analysis/external-engine.service';
 import type { ComputerLine } from './computer-lines.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
-import { SanPipe } from '../../shared/chess/san.pipe';
 import { PctPipe } from '../../shared/format/pct';
+import { EngineLineComponent, EngineLinePick } from './engine-line.component';
+import { ActiveLine, lineKey } from './engine-line.util';
+import { ExplanationPart, explanationParts } from './explanation-lines';
 
 /** Zeichen je Klasse — die Tabelle steht in `move-badge.util.ts`, das Brett-Symbol benutzt dieselbe. */
 const SYMBOLS = MOVE_CLASS_SYMBOLS;
@@ -77,7 +79,7 @@ const MATE_GAP_PAWNS = 100;
   selector: 'app-game-review',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, EvalGraphComponent, TranslatePipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, SanPipe, PctPipe],
+  imports: [IconLabelDirective, EngineLineComponent, EvalGraphComponent, TranslatePipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, PctPipe],
   template: `
     @if (status() !== 'none') {
       <section class="review">
@@ -145,7 +147,8 @@ const MATE_GAP_PAWNS = 100;
             @for (l of lines(); track $index) {
               <li [class.played]="l.played">
                 <span class="line-eval" [class.white]="l.whiteBetter">{{ l.evalText }}</span>
-                <span class="line-san">{{ l.san | san:'text' }}</span>
+                <!-- Züge klickbar (1.107.0): Klick zeigt die Stellung nach dem Zug, ← → laufen durch die Linie. -->
+                <span class="line-san"><app-engine-line [fen]="hereFen()" [san]="l.san" [active]="activeLine()" (picked)="lineClicked.emit($event)" /></span>
               </li>
             }
           </ol>
@@ -157,7 +160,8 @@ const MATE_GAP_PAWNS = 100;
             @for (l of altLines(); track $index) {
               <li [class.played]="l.played">
                 <span class="line-eval" [class.white]="l.whiteBetter">{{ l.evalText }}</span>
-                <span class="line-san">{{ l.san | san:'text' }}</span>
+                <!-- Züge klickbar (1.107.0): Klick zeigt die Stellung nach dem Zug, ← → laufen durch die Linie. -->
+                <span class="line-san"><app-engine-line [fen]="hereFen()" [san]="l.san" [active]="activeLine()" (picked)="lineClicked.emit($event)" /></span>
               </li>
             }
           </ol>
@@ -178,7 +182,11 @@ const MATE_GAP_PAWNS = 100;
           <!-- „Warum war das ein Fehler?" (0.534.0): geschrieben vom Sprachmodell auf eigener Hardware, nur aus den
                Linien der Analyse. Im Fehler-Training aus — der Text nennt den besseren Zug. -->
           @if (explanationFor(); as ex) {
-            <p class="explain">💬 {{ ex.text }}</p>
+            <!-- Züge der Erklärung klickbar (1.107.0, wie im Zugvergleich des Trainings seit 0.915.0): die Folge läuft ab der
+                 Stellung VOR dem Zug, der erklärt wird. -->
+            <p class="explain">💬 @for (p of explanationParts(); track $index) {@if (p.line) {<button type="button" class="mv"
+              [class.on]="isActivePart(p)" [attr.aria-current]="isActivePart(p) ? 'step' : null"
+              (click)="explanationClicked(p)">{{ p.text }}</button>} @else {{{ p.text }}}}</p>
             <!-- Meisterkommentar zur selben Stellung (0.542.0): die Quelle als Zeile, der Wortlaut zum Aufklappen —
                  im Original, er stammt aus der Sammlung und wird nicht übersetzt. -->
             @if (ex.master; as m) {
@@ -321,6 +329,13 @@ const MATE_GAP_PAWNS = 100;
     .current { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; }
     .current .why { color: color-mix(in srgb, currentColor 70%, transparent); }
     .explain { margin: 2px 0 0; font-size: 0.88rem; line-height: 1.35; }
+    /* Klickbare Züge der Erklärung — wie .mv im Zugvergleich (DESIGN 8.1, 0.916.0); der Zug auf dem Brett fett mit Fläche. */
+    .explain .mv { all: unset; cursor: pointer; font-weight: 500; color: var(--rh-accent, inherit); border-radius: 3px;
+      text-decoration: underline dotted; text-underline-offset: 2px; }
+    .explain .mv:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+    .explain .mv:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+    .explain .mv.on { font-weight: 700; text-decoration: none; background: color-mix(in srgb, var(--rh-accent, currentColor) 18%, transparent); }
+    :host-context(.eink) .explain .mv.on { background: none; box-shadow: inset 0 0 0 2px currentColor; }
     .explain-master { margin: 2px 0 0; font-size: 0.8rem; line-height: 1.35; color: color-mix(in srgb, currentColor 70%, transparent); }
     .explain-master summary { cursor: pointer; }
     .explain-master q { display: block; margin: 4px 0 0 1.2em; font-style: italic; }
@@ -429,6 +444,13 @@ export class GameReviewComponent {
 
   /** Klick in die Kurve — Halbzug-Index wie `currentMoveIndex`. */
   moveClicked = output<number>();
+  /** Angeklickte Engine-Linie auf dem Brett der Seite (Kennung + Zeiger) — ihr Zug wird in der Liste hervorgehoben. */
+  readonly activeLine = input<ActiveLine | null>(null);
+  /**
+   * Klick auf einen Zug einer Engine-Linie oder der Erklärung (1.107.0): Linie ab `fen`, man steht nach `at` Zügen.
+   * `branchBack` = 1, wenn sie ab der Stellung VOR dem aktuellen Partiezug läuft (Erklärung des Zugs).
+   */
+  readonly lineClicked = output<EngineLinePick & { branchBack?: number }>();
   /** Damit die Seite ihren Knopf sperren (läuft) oder ausblenden (fertig) kann. */
   statusChange = output<GameEvalsStatus>();
   /**
@@ -666,6 +688,28 @@ export class GameReviewComponent {
     if (!m || !e || this.boardMarksHidden()) return null;
     return e.items.find(x => x.ply === m.ply) ?? null;
   });
+
+  /** Stellung auf dem Brett (nach dem aktuellen Partiezug) — dort beginnen die Computer-Linien. */
+  readonly hereFen = computed(() => this.fens()[this.currentIndex() + 1] ?? '');
+
+  /** Die Erklärung in Text und klickbare Züge; die Folgen laufen ab der Stellung VOR dem erklärten Zug. */
+  readonly explanationParts = computed<ExplanationPart[]>(() => {
+    const ex = this.explanationFor();
+    if (!ex) return [];
+    const root = this.fens()[this.currentIndex()];
+    return root ? explanationParts(ex.text, root) : [{ text: ex.text }];
+  });
+
+  isActivePart(p: ExplanationPart): boolean {
+    const a = this.activeLine();
+    return !!a && !!p.line && p.at === a.at && lineKey(p.line) === a.key;
+  }
+
+  explanationClicked(p: ExplanationPart): void {
+    const root = this.fens()[this.currentIndex()];
+    if (!p.line || !p.at || !root) return;
+    this.lineClicked.emit({ fen: root, line: p.line, at: p.at, branchBack: 1 });
+  }
 
   /** „Anderssen – Kieseritzky, London 1851" — die Kopfzeile der Meisterpartie. */
   masterGame(m: GameExplanationMaster): string {

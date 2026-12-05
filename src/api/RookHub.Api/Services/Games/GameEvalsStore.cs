@@ -74,7 +74,9 @@ public static class GameEvalsStore
             BookPlies = book,
             MasterBookPlies = GameMasterBook.Parse(analysis.MasterBookPlies).OrderBy(p => p).ToList(),
             Refining = analysis.Status == GameAnalysisStatus.Done && analysis.RefineDepth != null && analysis.RefinedAt == null,
-            Refined = analysis.RefineDepth != null ? rows.Count(r => r.Refined) : 0,
+            // Dieselbe Menge wie Analyzed/Total: ohne die Endstellung (Halbzug PlyCount, kein Zug mehr). Sie zählte hier mit —
+            // Partie 3118 zeigte „127 von 127“, obwohl Halbzug 118 noch offen war (gemeldet 2026-12-05, 1.107.0).
+            Refined = analysis.RefineDepth != null ? rows.Count(r => r.Refined && r.Ply < analysis.PlyCount) : 0,
             EtaMinutes = running
                 ? GameEvals.EtaMinutes(
                     rows.Where(r => r.AnalyzedAt != null).Select(r => r.AnalyzedAt!.Value),

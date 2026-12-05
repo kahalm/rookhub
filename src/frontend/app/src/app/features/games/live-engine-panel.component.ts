@@ -7,7 +7,7 @@ import { Chess } from 'chess.js';
 import { LiveEngineSession } from './live-engine-session';
 import { TablebasePanelComponent } from '../analysis/tablebase-panel.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
-import { SanPipe } from '../../shared/chess/san.pipe';
+import { EngineLineComponent, EngineLinePick } from './engine-line.component';
 
 /**
  * Leiste der Live-Engine unter dem Brett der Partieseite: welche Engine rechnet und wie tief, die eigene
@@ -18,7 +18,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
   selector: 'app-live-engine-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, DecimalPipe, MatButtonModule, MatIconModule, TranslatePipe, TablebasePanelComponent, SanPipe],
+  imports: [IconLabelDirective, EngineLineComponent, DecimalPipe, MatButtonModule, MatIconModule, TranslatePipe, TablebasePanelComponent],
   template: `
     @let s = session();
     <section class="live">
@@ -72,7 +72,8 @@ import { SanPipe } from '../../shared/chess/san.pipe';
           @if (s.lines()[i]; as l) {
             <li>
               <span class="line-eval" [class.white]="l.positive">{{ l.evalText }}</span>
-              <span class="line-san">{{ l.san | san:'text' }}</span>
+              <!-- Züge klickbar (1.107.0): die Linie hängt sich an die Stellung auf dem Brett, ← → laufen durch sie. -->
+              <span class="line-san"><app-engine-line [fen]="s.fen(gameFen())" [san]="l.san" [active]="s.activeLine()" (picked)="pickLine($event)" /></span>
             </li>
           } @else {
             <li class="empty" aria-hidden="true"><span class="line-eval">&nbsp;</span><span class="line-san">&nbsp;</span></li>
@@ -123,6 +124,11 @@ export class LiveEnginePanelComponent {
   readonly showVariation = input(true);
   /** Feste Zeilenzahl der Linienliste (siehe Template) — so viele, wie die Sitzung rechnet (Vorgabe LIVE_LINES). */
   readonly slots = computed(() => Array.from({ length: this.session().lineSlots() }, (_, i) => i));
+
+  /** Zug einer Linie angeklickt: die Linie ab der Stellung auf dem Brett anhängen. */
+  pickLine(e: EngineLinePick): void {
+    this.session().extend(this.gameFen(), e.line, e.at);
+  }
 
   /** Zug aus der Tablebase-Liste in die eigene Variante spielen (wie am Brett gezogen). */
   playSan(san: string): void {

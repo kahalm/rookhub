@@ -3892,6 +3892,10 @@
       },
       "dismissFailed": "Skrivanje nije uspjelo — pogreška će se ponovno pojaviti sljedeći put."
     },
+    "engineLine": {
+      "label": "Varijanta: linija enginea",
+      "show": "Prikaži poziciju nakon ovog poteza"
+    },
     "live": {
       "toggle": "Motor uživo — isprobaj vlastite poteze",
       "browser": "Preglednik (Stockfish)",
