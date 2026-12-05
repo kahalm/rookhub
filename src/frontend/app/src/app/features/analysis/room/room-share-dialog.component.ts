@@ -9,7 +9,14 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import { copyText } from '../../../shared/clipboard.util';
 
 /** Daten des Dialogs: Raum-Kennung und — nur für Bearbeiter — der Schlüssel. */
-export interface RoomShareData { token: string; editKey: string | null; /** Gerade angelegt (vom Analysebrett): „Raum öffnen“ als Hauptknopf. */ created?: boolean; }
+export interface RoomShareData {
+  token: string;
+  editKey: string | null;
+  /** Gerade angelegt (vom Analysebrett): „Raum öffnen“ als Hauptknopf. */
+  created?: boolean;
+  /** Name des Raums (1.103.0), steht unter dem Titel. */
+  title?: string | null;
+}
 
 /** Link zum Raum: mit Schlüssel (im Adress-Anker, geht nie an den Server) = mitmachen, ohne = zusehen. */
 export function roomLink(origin: string, token: string, editKey: string | null): string {
@@ -28,6 +35,7 @@ export function roomLink(origin: string, token: string, editKey: string | null):
   template: `
     <h2 mat-dialog-title>{{ 'analysisRoom.share.title' | translate }}</h2>
     <mat-dialog-content>
+      @if (data.title) { <p class="room-name">{{ data.title }}</p> }
       @if (data.editKey) {
         <mat-button-toggle-group class="kind" [value]="edit() ? 'edit' : 'view'" (change)="edit.set($event.value === 'edit')"
                                  [attr.aria-label]="'analysisRoom.share.kind' | translate">
@@ -60,6 +68,7 @@ export function roomLink(origin: string, token: string, editKey: string | null):
     </mat-dialog-actions>
   `,
   styles: [`
+    .room-name { margin: 0 0 12px; font-weight: 600; overflow-wrap: anywhere; max-width: 40ch; }
     .kind { margin-bottom: 8px; }
     .hint { margin: 0 0 12px; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; max-width: 40ch; }
     .qr { display: flex; justify-content: center; margin-bottom: 12px; }

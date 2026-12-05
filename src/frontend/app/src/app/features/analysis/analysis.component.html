@@ -16,7 +16,7 @@
       {{ (blind ? 'analysis.withEngine' : 'analysis.withoutEngine') | translate }}
     </button>
     <!-- „Gemeinsam analysieren" (1.079.0): Raum mit Stellung + Baum anlegen, Link zeigen. -->
-    <app-start-room-button [root]="root" [current]="currentNode" [disabled]="editing" />
+    <app-start-room-button [root]="root" [current]="currentNode" [disabled]="editing" [title]="roomTitle" />
     @if (auth.isLoggedIn) {
       <button mat-stroked-button type="button" class="history-btn" (click)="openHistory()">
         <mat-icon>history</mat-icon> {{ 'analysis.history.open' | translate }}

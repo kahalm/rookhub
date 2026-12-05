@@ -184,6 +184,8 @@
                 (nextClicked)="reviewingWrongPuzzle ? continueAfterWrong() : continueAfterSolve()"
                 (failedNextClicked)="continueAfterWrong()"
                 (analyzeClicked)="analyzeCurrentPuzzle()"
+                [canRoom]="isLoggedIn"
+                (roomClicked)="openRoom()"
                 (reviewPrev)="reviewPrev()"
                 (reviewNext)="reviewNext()"
                 (showOriginalSolutionClicked)="showOriginalSolution()"

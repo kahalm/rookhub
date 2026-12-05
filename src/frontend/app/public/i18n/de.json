@@ -170,7 +170,8 @@
     "room_comment_not_found": "Dieser Kommentar wurde gerade gelöscht.",
     "room_not_author": "Diesen Kommentar dürfen nur der Autor und die Leitung ändern.",
     "room_participant_mismatch": "Diese Teilnehmer-Kennung gehört zu einem anderen Browser — lade die Seite neu.",
-    "room_lines_throttled": "Engine-Linien werden zu oft geschickt."
+    "room_lines_throttled": "Engine-Linien werden zu oft geschickt.",
+    "room_not_owner": "Das darf nur der Besitzer des Raums."
   },
   "common": {
     "optional": "Optional",
@@ -390,7 +391,8 @@
     "maxims": "Merksätze",
     "visitors": "RookHub weltweit",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Trainerstunden"
+    "trainingVideos": "Trainerstunden",
+    "analysisRooms": "Meine Analyseräume"
   },
   "app": {
     "changelogTitle": "Changelog",
@@ -7660,7 +7662,7 @@
     },
     "viewer": "Du schaust zu",
     "viewOnly": "Zum Mitziehen brauchst du den Link zum Mitmachen.",
-    "notFound": "Diesen Raum gibt es nicht (mehr). Räume verfallen nach 7 Tagen ohne Aktivität.",
+    "notFound": "Diesen Raum gibt es nicht (mehr). Räume von Gästen verfallen nach 7 Tagen ohne Aktivität.",
     "toBoard": "Zum Analysebrett",
     "name": {
       "label": "Dein Name",
@@ -7723,6 +7725,45 @@
       "sharedHint": "Gerechnet auf dem Gerät der Leitung — deine eigene Engine kann aus bleiben.",
       "sharedElsewhere": "Die Leitung teilt Engine-Linien zu einer anderen Stellung.",
       "leadLocked": "Solange die Engine gesperrt ist, übernimmt nur das Besitzer-Konto — oder jeder, wenn die Leitung gegangen ist."
+    },
+    "titleLabel": "Name des Raums",
+    "defaultTitle": "Analyse {{date}}",
+    "create": {
+      "hint": "Alle, die beitreten, sehen diesen Namen. Du kannst ihn später ändern.",
+      "submit": "Raum eröffnen",
+      "unreadable": "Diese Stellung lässt sich nicht lesen — der Raum wurde nicht angelegt."
+    },
+    "rename": {
+      "title": "Raum umbenennen",
+      "failed": "Der Raum ließ sich nicht umbenennen."
+    },
+    "viewOnlyLocal": "Du schaust zu: eigene Züge stehen nur auf deinem Brett. Um den gemeinsamen Baum zu ändern, brauchst du den Link zum Mitmachen.",
+    "local": {
+      "onlyYou": "Nur bei dir — diese Züge sieht niemand sonst.",
+      "detached": "Du schaust gerade selbst und folgst nicht mehr.",
+      "backLeader": "Zurück zum Leiter",
+      "backShared": "Zurück zum gemeinsamen Brett",
+      "notShared": "Dieser Zug steht nur bei dir — niemand sonst sieht ihn."
+    },
+    "mine": {
+      "link": "Meine Räume",
+      "title": "Meine Analyseräume",
+      "intro": "Räume, die du eröffnet hast oder mit deinem Konto betreten hast. Sie bleiben, bis ihr Besitzer sie löscht.",
+      "empty": "Noch keine Räume. Mit „Gemeinsam analysieren“ an einem Brett eröffnest du einen.",
+      "created": "Erstellt {{date}}",
+      "active": "zuletzt aktiv {{date}}",
+      "people": "{{count}} Teilnehmer",
+      "peopleOne": "1 Teilnehmer",
+      "online": "{{count}} gerade da",
+      "moves": "{{count}} Züge",
+      "movesOne": "1 Zug",
+      "joined": "beigetreten",
+      "open": "Öffnen",
+      "leave": "Aus meiner Liste nehmen",
+      "untitled": "Raum ohne Namen",
+      "deleteConfirm": "Den Raum „{{name}}“ für alle löschen? Zugbaum, Kommentare und Pfeile gehen verloren.",
+      "leaveConfirm": "„{{name}}“ aus deiner Liste nehmen? Der Raum selbst bleibt.",
+      "deleteFailed": "Das hat nicht geklappt."
     }
   },
   "boardLook": {

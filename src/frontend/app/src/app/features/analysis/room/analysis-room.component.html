@@ -1,9 +1,17 @@
 <div class="room-page">
   <div class="header">
     <div class="title-block">
-      <h1>{{ 'analysisRoom.title' | translate }}</h1>
+      <h1 class="room-title">
+        {{ state.title || ('analysisRoom.title' | translate) }}
+        @if (loaded && state.isOwner) {
+          <button mat-icon-button type="button" class="rename-btn" (click)="rename()" [appIconLabel]="'analysisRoom.rename.title' | translate">
+            <mat-icon>edit</mat-icon>
+          </button>
+        }
+      </h1>
       @if (loaded) {
         <p class="room-meta" role="status">
+          @if (state.title) { {{ 'analysisRoom.title' | translate }} · }
           @if (connection === 'live') {
             <mat-icon class="conn live" aria-hidden="true">wifi</mat-icon> {{ 'analysisRoom.connection.live' | translate }}
           } @else if (connection === 'offline') {
@@ -17,6 +25,9 @@
     </div>
     @if (loaded) {
       <span class="header-actions">
+        @if (auth.isLoggedIn) {
+          <a mat-button routerLink="/analysis/rooms" class="mine-link"><mat-icon>list</mat-icon> {{ 'analysisRoom.mine.link' | translate }}</a>
+        }
         <!-- Eine Hauptaktion je Ansicht (DESIGN 2.1): solange ein Gast erst seinen Namen eingibt, ist „Raum betreten“ die Hauptaktion. -->
         @if (needsName) {
           <button mat-stroked-button type="button" class="share-btn" (click)="share()">
@@ -48,11 +59,23 @@
           <app-analysis-board [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor" [dests]="dests"
                               [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)"
                               [userShapes]="userShapes" [drawColor]="color(state.me)" [extraBrushes]="extraBrushes"
-                              [drawEnabled]="state.canEdit" (userShapesChange)="onUserShapes($event)" />
+                              [drawEnabled]="state.canEdit && !onLocal" (userShapesChange)="onUserShapes($event)" />
         </div>
       </div>
 
       <div class="side-col">
+        @if (state.detached || onLocal) {
+          <!-- Eigene Erkundung (1.103.0): deutlich sagen, dass das nur hier steht, und den Weg zurück anbieten. -->
+          <div class="local-bar" role="status">
+            <mat-icon aria-hidden="true">visibility_off</mat-icon>
+            <span class="local-text">{{ (onLocal ? 'analysisRoom.local.onlyYou' : 'analysisRoom.local.detached') | translate }}</span>
+            @if (state.detached) {
+              <button mat-stroked-button type="button" class="rejoin-btn" (click)="rejoin()">
+                <mat-icon>undo</mat-icon> {{ (state.shared ? 'analysisRoom.local.backShared' : 'analysisRoom.local.backLeader') | translate }}
+              </button>
+            }
+          </div>
+        }
         @if (needsName) {
           <mat-card class="name-card"><mat-card-content>
             <form class="name-form" (ngSubmit)="submitName()">
@@ -104,7 +127,7 @@
               {{ 'analysisRoom.mode.sharedToggle' | translate }}
             </mat-slide-toggle>
           }
-          @if (!state.canEdit) { <p class="lead">{{ 'analysisRoom.viewOnly' | translate }}</p> }
+          @if (!state.canEdit) { <p class="lead">{{ 'analysisRoom.viewOnlyLocal' | translate }}</p> }
         </mat-card-content></mat-card>
 
         <mat-card class="moves-card"><mat-card-content>
@@ -127,7 +150,7 @@
         </mat-card-content></mat-card>
 
         <app-room-notes-card [label]="currentLabel" [isRoot]="current === root" [glyph]="current.glyph ?? null"
-          [comments]="currentComments" [colors]="state.colors" [canEdit]="state.canEdit" [mayModerate]="state.mayModerate"
+          [comments]="currentComments" [colors]="state.colors" [canEdit]="state.canEdit && !onLocal" [mayModerate]="state.mayModerate"
           [mayEdit]="mayEditComment" [hasMyShapes]="hasMyShapes" [hasShapes]="hasShapesHere"
           (glyphPicked)="setGlyph($event)" (add)="addComment($event)" (edit)="editComment($event)" (remove)="deleteComment($event)"
           (clearMine)="clearMyShapes()" (clearAll)="clearAllShapes()" />

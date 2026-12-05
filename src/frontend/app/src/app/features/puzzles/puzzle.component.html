@@ -234,6 +234,8 @@
               (nextClicked)="onNext()"
               (failedNextClicked)="onNext()"
               (analyzeClicked)="analyze()"
+              [canRoom]="isLoggedIn"
+              (roomClicked)="openRoom()"
               (reviewPrev)="reviewPrev()"
               (reviewNext)="reviewNext()"
               (showOriginalSolutionClicked)="showOriginalSolution()"

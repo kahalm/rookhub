@@ -61,6 +61,11 @@
   <a mat-menu-item routerLink="/analysis" [queryParams]="analysisParams()" [state]="analysisState()">
     <mat-icon>biotech</mat-icon><span>{{ 'ebooks.reader.analyse' | translate }}</span>
   </a>
+  @if (loggedIn) {
+    <button mat-menu-item class="eb-room-item" (click)="openRoom()" [disabled]="!legal()">
+      <mat-icon>groups</mat-icon><span>{{ 'analysisRoom.start' | translate }}</span>
+    </button>
+  }
   <button mat-menu-item class="eb-engine-item" (click)="toggleEngine()" [disabled]="!legal()" role="menuitemcheckbox" [attr.aria-checked]="!!engine()">
     <mat-icon [class.eb-on]="!!engine()">memory</mat-icon><span>{{ (engine() ? 'ebooks.board.engineOff' : 'ebooks.board.engineOn') | translate }}</span>
   </button>

@@ -1,4 +1,6 @@
-import { AfterViewInit, Component, ElementRef, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, signal, Injector } from '@angular/core';
+import { joinRoomTitle } from '../analysis/room/room-launch';
+import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
 import { solverCdr } from './solver-board-base';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -80,6 +82,9 @@ import { BookCommentFit } from './book-comment-fit';
   styleUrls: ['./book-puzzle.component.scss'],
 })
 export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implements OnInit, AfterViewInit, OnDestroy, BookModeHost {
+  /** Erst beim Klick holen: manche Specs bauen die Komponente per `new` bzw. mit einem Injector ohne Wurzel-Dienste. */
+  private readonly roomInjector = roomInjectorOrNull();
+  private get roomLauncher(): RoomLauncherService { return this.roomInjector!.get(RoomLauncherService); }
   // state, boardFen, orientation, turnColor, dests, lastMove, isCheck, chess, solutionMoves,
   // moveIndex, startPly, autoAdvanceTimer, aborted, onSolutionPath, alternativeSolve,
   // mouseslipUsed, visualizationMode, vizMoves → BasePuzzleSolver
@@ -273,6 +278,17 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     // zurück zum aktuellen Buch-/Kurs-/Wochenpost-Puzzle
     const queryParams = this.lastSolved.analysisQuery(this.router.url.split('?')[0]);
     if (queryParams) this.router.navigate(['/analysis'], { queryParams: { ...queryParams, ...this.analysisTitle(null) } });
+  }
+
+  /** „Gemeinsam analysieren“ nach dem Lösen (1.103.0): Buch-/Kurs-Puzzle + Lösung in einen Raum, Stelle = Ausgangsstellung.
+   *  Name „Buch · Kapitel · Puzzle“. */
+  openRoom(): void {
+    this.stopCountdown();
+    if (!this.puzzle) return;
+    const q = this.analysisTitle(this.puzzle);
+    this.roomLauncher.open({
+      title: joinRoomTitle(q['title'], q['sub']), fen: this.puzzle.fen, moves: (this.puzzle.moves || '').split(' ').filter(m => m), ply: 0,
+    });
   }
 
   /** Aktuelle Stellung + komplette Zugfolge des Puzzles im Analysemodus öffnen. */

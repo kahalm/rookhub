@@ -36,6 +36,13 @@
           <mat-icon>insights</mat-icon>
           <span>{{ 'calc.analyze.open' | translate }}</span>
         </button>
+        @if (canRoom()) {
+          <!-- „Gemeinsam analysieren“ (1.103.0): erst nach dem Bewerten — vorher verriete der Raum nichts, nähme aber das Rechnen ab. -->
+          <button type="button" mat-stroked-button class="calc-room-btn" (click)="room.emit()">
+            <mat-icon>groups</mat-icon>
+            <span>{{ 'analysisRoom.start' | translate }}</span>
+          </button>
+        }
       }
     </div>
     <!-- Der Satz „Prüf die Lösung im Buch …" stand hier dauerhaft. Er gehört dorthin, wo

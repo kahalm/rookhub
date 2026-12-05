@@ -77,6 +77,15 @@ export class AnalysisRoomState {
   colors: Record<string, number> = {};
   /** Engine-Stufe des Raums (Phase 3). */
   engine: RoomEngineLevel = 'free';
+  /** Name des Raums (1.103.0; `null` = ohne Namen). */
+  title: string | null = null;
+  /**
+   * Eigene Erkundung abseits der gemeinsamen Stellung (1.103.0): wer folgt (Folgen bzw. gemeinsames Brett ohne Fahrrecht) und
+   * selbst zieht oder blättert, löst sich damit vom Leiter, bis „Zurück zum Leiter“. Solange springt die eigene Stelle nicht mit.
+   */
+  detached = false;
+  /** Züge, die nur in diesem Browser stehen (ohne Schreibrecht, beim Folgen oder unter einem solchen Zug gezogen). */
+  private readonly localNodes = new Set<AnalysisNode>();
   /** Gerade geteilte Engine-Ausgabe des Leiters (nur im Speicher; `null` = keiner teilt). */
   sharedLines: SharedEngineLines | null = null;
   /** Eigene, noch unbestätigte Form-Änderungen: ihr Echo überschreibt den neueren lokalen Stand nicht. */
@@ -95,9 +104,56 @@ export class AnalysisRoomState {
   /** Bewegt die eigene Navigation die gemeinsame Stellung? (gemeinsames Brett: jeder Bearbeiter; frei: der Leiter) */
   get drives(): boolean { return this.canEdit && (this.shared || this.isLeader); }
   /** Folgt die eigene Stelle der gemeinsamen? */
-  get follows(): boolean { return this.shared || (this.follow && !this.isLeader); }
-  /** Darf man selbst navigieren? Zuschauer im gemeinsamen Brett fahren nie. */
-  get canNavigate(): boolean { return !this.shared || this.canEdit; }
+  get follows(): boolean { return !this.detached && (this.shared || (this.follow && !this.isLeader)); }
+  /** Folgt man grundsätzlich (gemeinsames Brett bzw. „Folgen“) — auch wenn man sich gerade gelöst hat? */
+  get followsByMode(): boolean { return this.shared || (this.follow && !this.isLeader); }
+
+  // ── Eigene Erkundung (1.103.0) ──────────────────────────────────────────────────────────────────────────────────
+
+  /** Steht dieser Knoten (oder einer seiner Vorgänger) nur in diesem Browser? */
+  isLocal(node: AnalysisNode): boolean {
+    for (let n: AnalysisNode | null | undefined = node; n; n = n.parent) if (this.localNodes.has(n)) return true;
+    return false;
+  }
+
+  /** Der nächste gemeinsame Knoten (der Knoten selbst oder ein Vorgänger) — dorthin zeigt die gemeldete eigene Stelle. */
+  sharedAncestor(node: AnalysisNode): AnalysisNode {
+    let n = node;
+    while (n.parent && this.isLocal(n)) n = n.parent;
+    return n;
+  }
+
+  /** Einen Zug nur hier eintragen (geht nicht an den Server). Steht er schon im Baum, wird nur dorthin gegangen. */
+  playLocal(parent: AnalysisNode, uci: string): AnalysisNode | null {
+    const existed = parent.children.some(c => c.uci === uci);
+    const node = playUci(parent, uci);
+    if (!node) return null;
+    if (!existed) { this.localNodes.add(node); this.model.treeVersion++; }
+    this.model.goToNode(node);
+    return node;
+  }
+
+  /** Eigene Erkundung beenden: lokale Züge weg, wieder der gemeinsamen Stellung folgen. */
+  rejoin(): void {
+    this.detached = false;
+    this.dropLocal();
+    if (!this.syncPosition()) this.model.goToNode(deepestOnPath(this.root, this.roomPos));
+  }
+
+  private dropLocal(): void {
+    if (this.localNodes.size === 0) return;
+    const cur = this.current;
+    let fallback: AnalysisNode | null = null;
+    for (const n of this.localNodes) {
+      if (!n.parent || !n.parent.children.includes(n)) continue;
+      if (isWithin(cur, n) && !fallback) fallback = n.parent;
+      removeNode(n);
+    }
+    this.localNodes.clear();
+    this.model.treeVersion++;
+    if (fallback) this.model.goToNode(this.sharedAncestor(fallback));
+    else this.model.relineThrough(this.current);
+  }
   get pending(): number { return this.pendingIds.size; }
 
   // ── Engine-Stufe (Phase 3) ────────────────────────────────────────────────────────────────────────────────────────
@@ -141,6 +197,8 @@ export class AnalysisRoomState {
     this.roomPos = [...s.pos];
     this.lastMoveBy = s.lastMoveBy;
     this.engine = s.engine ?? 'free';
+    this.title = s.title ?? null;
+    this.localNodes.clear();
     if ('canEdit' in s) { this.canEdit = s.canEdit; this.isOwner = s.isOwner; }
     this.loadNotes(s.notes ?? null);
     this.pendingIds.clear();
@@ -157,7 +215,8 @@ export class AnalysisRoomState {
     const node = nodeAtUciPath(this.root, op.path);
     switch (op.kind) {
       case 'addMove':
-        if (node && op.uci) playUci(node, op.uci);
+        // Hatte man denselben Zug schon nur bei sich gezogen, ist er ab jetzt gemeinsam.
+        if (node && op.uci) { const child = playUci(node, op.uci); if (child) this.localNodes.delete(child); }
         this.model.treeVersion++;
         break;
       case 'remove':
@@ -201,6 +260,9 @@ export class AnalysisRoomState {
           const mineEcho = op.byId === this.me && !!op.clientOpId && this.pendingShapes.delete(op.clientOpId);
           if (!mineEcho || this.pendingShapes.size === 0) this.putShapes(op.path, op.byId, op.shapes ?? []);
         }
+        break;
+      case 'title':
+        this.title = op.title || null;
         break;
       case 'clearShapes': {
         const k = pathKey(op.path);

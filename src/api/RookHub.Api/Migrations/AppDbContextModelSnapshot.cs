@@ -343,6 +343,10 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<string>("Title")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
                     b.Property<string>("Token")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -365,6 +369,33 @@ namespace RookHub.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("AnalysisRooms");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.AnalysisRoomMember", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("RoomId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("RoomId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("AnalysisRoomMembers");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.AnonymousChessableReviewLine", b =>
@@ -10486,6 +10517,21 @@ namespace RookHub.Api.Migrations
                         .WithMany()
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.AnalysisRoomMember", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AnalysisRoom", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.AuthHandoffToken", b =>

@@ -82,7 +82,7 @@ public class AnalysisRoomsController : BaseApiController
         }
         if (req.Op == "join")
         {
-            var (claim, proof) = await _rooms.ClaimAsync(token, req.ParticipantId, Secret, RequestCt);
+            var (claim, proof) = await _rooms.ClaimAsync(token, req.ParticipantId, Secret, RequestCt, GetUserIdOrNull());
             return claim == AnalysisRoomService.OpResult.Ok ? Ok(new { proof }) : Error(claim);
         }
         if (req.Op == "lines")

@@ -467,7 +467,7 @@ describe('AttendancePageComponent (am Freitag abhaken, wer da ist)', () => {
     expect(btn.textContent!.trim()).toBe('Analyseraum starten');
     expect(btn.classList).not.toContain('primary');   // eine Hauptaktion je Ansicht: „Anwesenheit speichern“
     btn.click();
-    expect(jump).toHaveBeenCalledWith('analysis/room/new', true);
+    expect(jump).toHaveBeenCalledWith(jasmine.stringMatching(/^analysis\/room\/new\?title=.+25\.09\.2026$/), true);
   });
 
   it('ohne bekannte RookHub-Adresse (localhost) kein Analyseraum-Knopf', async () => {

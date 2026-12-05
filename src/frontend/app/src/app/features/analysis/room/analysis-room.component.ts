@@ -32,7 +32,8 @@ import { AnalysisMoveTreeComponent, MoveTreeAction, MoveTreeMarker } from '../an
 import { NodeShapes, PgnShape, shapeTags } from '../analysis-game-pgn';
 import { engineArrows, evalBar, legalDests, TerminalState, terminalStateOf } from '../analysis-readout';
 import { AnalysisSettings, DEPTH_OPTIONS } from '../analysis-settings';
-import { AnalysisNode, numberedSan, playUci, toDto } from '../analysis-tree';
+import { AnalysisNode, isWithin, numberedSan, playUci, removeNode, toDto } from '../analysis-tree';
+import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
 import { boardMove } from '../analysis-line-model';
 import { EngineDisplayLine, toDisplayLines } from '../engine-lines.util';
 import { EvalPeekComponent } from '../eval-peek.component';
@@ -108,6 +109,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(MatDialog);
+  private readonly prompt = inject(PromptService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly engine = inject(AnalysisEngineService);
   private readonly history = inject(AnalysisHistoryService);
@@ -350,16 +352,26 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Zug auf dem Brett (1.103.0: jeder darf ziehen). Geteilt wird er nur, wenn man schreiben darf, gerade nicht folgt und nicht
+   * schon in einer eigenen Erkundung steht — sonst bleibt er „nur bei dir“ (ohne Schreibrecht, beim Folgen bzw. im
+   * gemeinsamen Brett ohne Fahrrecht löst er einen vom Leiter, „Zurück zum Leiter“ holt einen zurück).
+   */
   onMove(ev: { orig: Key; dest: Key; promotion?: string }): void {
-    if (!this.state.canEdit) { this.refresh(); this.snackbar.info(this.translate.instant('analysisRoom.viewOnly')); return; }
     const r = boardMove(this.current.fen, ev);
     if (r.kind !== 'ok') { this.refresh(); return; }
     const parent = this.current;
+    const following = this.state.follows && !this.state.drives;
+    if (!this.state.canEdit || following || this.state.isLocal(parent)) {
+      if (following) this.state.detached = true;
+      if (!this.state.playLocal(parent, r.move.uci)) { this.refresh(); return; }
+      this.afterNavigate(false);
+      return;
+    }
     const path = uciPath(parent);
     const node = playUci(parent, r.move.uci);
     if (!node) { this.refresh(); return; }
     this.state.model.treeVersion++;
-    if (this.state.follows && !this.state.drives) this.state.follow = false;
     this.state.model.goToNode(node);
     const id = randomId(12);
     if (this.state.drives) this.state.addPending(id);
@@ -367,11 +379,10 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.afterNavigate(false);
   }
 
-  /** Eigene Navigation (Zugliste, Pfeile, Knöpfe). Im gemeinsamen Brett fahren Zuschauer nie; wer folgt, hört damit auf. */
+  /** Eigene Navigation (Zugliste, Pfeile, Knöpfe). Wer folgt und nicht fährt, löst sich damit vom Leiter (1.103.0). */
   goToNode(node: AnalysisNode): void {
-    if (!this.state.canNavigate) { this.snackbar.info(this.translate.instant('analysisRoom.viewOnly')); return; }
     if (node === this.current) return;
-    if (this.state.follows && !this.state.drives) this.state.follow = false;
+    if (this.state.follows && !this.state.drives) this.state.detached = true;
     this.state.model.goToNode(node);
     this.afterNavigate(true);
   }
@@ -387,7 +398,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   /** Nach jeder eigenen Bewegung: Brett, und — je nach Rolle — gemeinsame Stellung (gesammelt) bzw. eigene Stelle melden. */
   private afterNavigate(gotoNeeded: boolean): void {
     this.refresh();
-    if (gotoNeeded && this.state.drives) this.scheduleGoto();
+    if (gotoNeeded && this.state.drives && !this.state.isLocal(this.current)) this.scheduleGoto();
     this.scheduleCursor();
     this.cdr.markForCheck();
   }
@@ -411,7 +422,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     clearTimeout(this.cursorTimer);
     const wait = Math.max(0, this.cursorSentAt + ROOM_CURSOR_MS - Date.now());
     this.cursorTimer = setTimeout(() => {
-      const path = uciPath(this.current);
+      const path = uciPath(this.state.sharedAncestor(this.current));
       const k = path.join(' ');
       if (k === this.lastCursor) return;
       this.lastCursor = k;
@@ -422,12 +433,30 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
 
   onTreeAction(e: { kind: MoveTreeAction; node: AnalysisNode }): void {
     if (e.kind === 'star') return;
+    if (this.state.isLocal(e.node)) {
+      // Eigene Züge kennt der Server nicht: Löschen geht hier, alles andere teilt erst „Zurück zum Leiter“ bzw. ein Zug im Baum.
+      if (e.kind === 'delete' && e.node.parent) { const parent = e.node.parent; removeNode(e.node); this.state.model.treeVersion++;
+        if (isWithin(this.current, e.node)) this.state.model.goToNode(parent); this.refresh(); }
+      else this.snackbar.info(this.translate.instant('analysisRoom.local.notShared'));
+      return;
+    }
     if (!this.state.canEdit) { this.snackbar.info(this.translate.instant('analysisRoom.viewOnly')); return; }
     const op = e.kind === 'delete' ? 'remove' : e.kind;
     this.send({ op, path: uciPath(e.node) });
   }
 
+  /** „Zurück zum Leiter“ (bzw. zum gemeinsamen Brett): eigene Züge weg, wieder mitgehen. */
+  rejoin(): void {
+    this.state.rejoin();
+    this.refresh();
+    this.scheduleCursor();
+  }
+
+  /** Steht man gerade auf einem Zug, den nur dieser Browser kennt? */
+  get onLocal(): boolean { return this.state.isLocal(this.current); }
+
   setFollow(on: boolean): void {
+    if (on && this.state.detached) { this.state.follow = true; this.rejoin(); return; }
     this.state.follow = on;
     if (this.state.syncPosition()) this.refresh();
     this.scheduleCursor();
@@ -592,7 +621,21 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
 
   share(): void {
     this.dialog.open(RoomShareDialogComponent, {
-      data: { token: this.token, editKey: this.state.canEdit ? this.key : null }, autoFocus: false, maxWidth: '95vw',
+      data: { token: this.token, editKey: this.state.canEdit ? this.key : null, title: this.state.title }, autoFocus: false,
+      maxWidth: '95vw',
+    });
+  }
+
+  /** Umbenennen (nur Besitzer-Konto) — alle im Raum sehen den neuen Namen über das Ereignis `title`. */
+  rename(): void {
+    this.prompt.ask({
+      title: this.translate.instant('analysisRoom.rename.title'),
+      fields: [{ key: 'title', label: this.translate.instant('analysisRoom.titleLabel'), value: this.state.title ?? '' }],
+    }).subscribe(v => {
+      if (!v) return;
+      this.rooms.rename(this.token, v['title'] ?? '').subscribe({
+        error: (err: HttpErrorResponse) => this.snackbar.warn(apiErrorText(err, this.translate, 'analysisRoom.rename.failed')),
+      });
     });
   }
 
@@ -613,7 +656,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     // Ausgangsstellung (1.085.0): Kommentar + Formen stehen im eigenen Feld `c` des Baums, statt verloren zu gehen.
     const rootText = [shapeTags(this.pgnShapes.get(this.root)), tree.c ?? ''].join(' ').trim().slice(0, 500);
     if (rootText) tree.c = rootText; else delete tree.c;
-    this.history.save({ id: null, startFen: this.root.fen, title: this.translate.instant('analysisRoom.savedTitle'), tree, current })
+    this.history.save({ id: null, startFen: this.root.fen, title: this.state.title || this.translate.instant('analysisRoom.savedTitle'), tree, current })
       .subscribe({
         next: entry => {
           this.saving = false;
@@ -675,8 +718,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.boardFen = fen;
     this.turnColor = c.turn() === 'w' ? 'white' : 'black';
     this.isCheck = c.isCheck();
-    // Zuschauer und wer im gemeinsamen Brett nicht fahren darf, bekommen keine Zugziele.
-    this.dests = this.state.canEdit ? legalDests(c) : new Map();
+    // Jeder darf ziehen (1.103.0) — ohne Schreibrecht bzw. beim Folgen nur bei sich (onMove entscheidet).
+    this.dests = legalDests(c);
     const lm = this.current.uci;
     this.lastMove = lm ? [lm.substring(0, 2) as Key, lm.substring(2, 4) as Key] : undefined;
     this.terminal = c.moves().length > 0 ? null : terminalStateOf(c);

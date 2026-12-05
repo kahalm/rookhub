@@ -14,7 +14,20 @@ public class CreateAnalysisRoomRequest
     /// <summary>Geheimes Teilnehmer-Token des Browsers (Phase 3): die Kennung gehört ab jetzt diesem Token.</summary>
     public string? ParticipantSecret { get; set; }
     public string? Name { get; set; }
+    /// <summary>Name des Raums (1.103.0), vom Einstieg vorgeschlagen; leer = ohne Namen.</summary>
+    public string? Title { get; set; }
 }
+
+/// <summary>Raum umbenennen (1.103.0, nur Besitzer-Konto); leer = Name entfernen.</summary>
+public class RenameAnalysisRoomRequest
+{
+    public string? Title { get; set; }
+}
+
+/// <summary>Ein Eintrag in „Meine Analyseräume“ (1.103.0): eigene Räume und solche, denen das Konto beigetreten ist.
+/// <c>Participants</c> = alle, die je mitgemacht haben (Farben), <c>Online</c> = gerade im Raum.</summary>
+public record AnalysisRoomListItemDto(string Token, string? Title, string StartFen, IReadOnlyList<string> Pos, DateTime CreatedAt,
+    DateTime LastActivityAt, int Participants, int Online, bool IsOwner, int Moves);
 
 /// <summary>
 /// Eine Operation am Raum. <c>Op</c>: <c>addMove</c> (<c>Path</c> = Elternknoten, <c>Uci</c>), <c>remove</c>, <c>promote</c>,
@@ -84,7 +97,7 @@ public record RoomNotesDto(IReadOnlyList<RoomCommentDto> Comments, IReadOnlyList
 /// <summary>Stand eines Raums. <c>CanEdit</c>/<c>IsOwner</c> gelten für DIESEN Aufrufer; <c>EditKey</c> nur einmal beim Anlegen.</summary>
 public record AnalysisRoomDto(string Token, string StartFen, AnalysisTreeDto Tree, int Version, string Mode, string? Leader,
     IReadOnlyList<string> Pos, string? LastMoveBy, bool CanEdit, bool IsOwner, string? EditKey = null, RoomNotesDto? Notes = null,
-    string Engine = "free");
+    string Engine = "free", string? Title = null);
 
 /// <summary>Ereignis einer Operation (SSE <c>op</c>, Id = <c>V</c>; auch die Antwort auf das POST). Jedes Ereignis trägt den
 /// ganzen Raumzustand außerhalb des Baums (Modus, Leiter, Stellung), damit ein Browser nie auseinanderläuft.</summary>
@@ -105,6 +118,9 @@ public record AnalysisRoomOpEvent(int V, string Kind, IReadOnlyList<string> Path
     /// <summary>Farbe von <c>ById</c> (Palette).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Color { get; init; }
+    /// <summary><c>title</c> (1.103.0): neuer Name des Raums (leer = ohne Namen).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Title { get; init; }
     /// <summary>Engine-Stufe des Raums (Phase 3): free | eval | off — trägt jedes Ereignis wie <c>Mode</c>.</summary>
     public string Engine { get; init; } = "free";
 }

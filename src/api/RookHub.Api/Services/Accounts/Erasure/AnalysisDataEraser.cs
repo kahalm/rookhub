@@ -17,7 +17,12 @@ internal static class AnalysisDataEraser
         // Glocke „Analyse fertig" (0.904.0): wer auf welche Partie wartet — samt „Schwaz"-Uploads.
         db.GameAnalysisWatchers.RemoveRange(await db.GameAnalysisWatchers.Where(w => w.UserId == userId).ToListAsync());
         // Analyseräume (1.079.0), die das Konto angelegt hat — samt Zugbaum; Gast-Räume bleiben bis zum Ablauf.
-        db.AnalysisRooms.RemoveRange(await db.AnalysisRooms.Where(r => r.OwnerUserId == userId).ToListAsync());
+        var ownRooms = await db.AnalysisRooms.Where(r => r.OwnerUserId == userId).ToListAsync();
+        var ownIds = ownRooms.Select(r => r.Id).ToList();
+        // Mitgliedschaften (1.103.0): eigene in fremden Räumen und fremde in den eigenen (unter InMemory cascadet nichts).
+        db.AnalysisRoomMembers.RemoveRange(await db.AnalysisRoomMembers
+            .Where(m => m.UserId == userId || ownIds.Contains(m.RoomId)).ToListAsync());
+        db.AnalysisRooms.RemoveRange(ownRooms);
         // „Ohne Engine analysieren" (0.855.0): eigene Linien je Partie samt ihren Stellungen (unter InMemory ausdrücklich).
         var studies = await db.LineStudies.Include(s => s.Positions).Where(s => s.UserId == userId).ToListAsync();
         db.LineStudyPositions.RemoveRange(studies.SelectMany(s => s.Positions));

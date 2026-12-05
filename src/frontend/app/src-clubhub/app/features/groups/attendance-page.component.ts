@@ -374,7 +374,9 @@ export class AttendancePageComponent implements OnInit {
   /** „Analyseraum starten“: RookHubs `/analysis/room/new` in einem neuen Tab, angemeldet über den Einmal-Code — der Trainer
    *  legt den Raum mit seinem Konto an (Besitzer: darf Engine sperren und leiten), die Anwesenheitsliste bleibt offen. */
   startRoom(): void {
-    void this.handoff.jumpToAccountHome('analysis/room/new', true);
+    // Namensvorschlag (1.103.0): „Gruppe · TT.MM.JJJJ“ — RookHub belegt damit das Namensfeld vor.
+    const title = [this.group()?.name?.trim(), this.date() ? this.day(this.date()) : null].filter(Boolean).join(' · ');
+    void this.handoff.jumpToAccountHome(title ? `analysis/room/new?title=${encodeURIComponent(title)}` : 'analysis/room/new', true);
   }
 
   async save(): Promise<void> {

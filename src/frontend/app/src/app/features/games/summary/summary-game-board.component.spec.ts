@@ -235,7 +235,7 @@ describe('SummaryGameBoardComponent', () => {
     it('steht in der Knopfzeile hinter dem Engine-Knopf', () => {
       boot();
       const nav = Array.from(el().querySelector('.nav')!.children).map(n => n.className.split(' ').find(k => k.startsWith('nav-')));
-      expect(nav).toEqual(['nav-start', 'nav-back', 'nav-forward', 'nav-end', 'nav-engine', 'nav-mark']);
+      expect(nav).toEqual(['nav-start', 'nav-back', 'nav-forward', 'nav-end', 'nav-engine', 'nav-mark', 'nav-room']);
       expect(mark().getAttribute('aria-pressed')).toBe('false');
     });
 

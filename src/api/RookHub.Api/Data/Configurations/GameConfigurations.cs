@@ -620,9 +620,20 @@ internal sealed class AnalysisRoomConfiguration : IEntityTypeConfiguration<Analy
         e.Property(r => r.LeaderId).HasMaxLength(32);
         e.Property(r => r.PositionPath).HasColumnType("TEXT").IsRequired();
         e.Property(r => r.LastMoveBy).HasMaxLength(40);
+        e.Property(r => r.Title).HasMaxLength(120);
         e.HasIndex(r => r.Token).IsUnique();
         e.HasIndex(r => r.LastActivityAt);
         // Kontolöschung räumt sie ausdrücklich (AnalysisDataEraser); die Kaskade ist die Absicherung.
         e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class AnalysisRoomMemberConfiguration : IEntityTypeConfiguration<AnalysisRoomMember>
+{
+    public void Configure(EntityTypeBuilder<AnalysisRoomMember> e)
+    {
+        e.HasIndex(m => new { m.RoomId, m.UserId }).IsUnique();
+        e.HasOne<AnalysisRoom>().WithMany().HasForeignKey(m => m.RoomId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne<AppUser>().WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -163,6 +163,9 @@ export const ROUTES = [
   r('rookhub', '/analysis?blind=1&moves=e2e4,e7e5,g1f3,b8c6,f1b5', 'any', { label: 'analysis-ohne-engine', main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
   // „Gemeinsam analysieren“ (1.079.0): Raum über den Link (auch ohne Konto); ungültig → „gibt es nicht (mehr)“-Karte.
   r('rookhub', '/analysis/room/{analysisRoomToken}', 'any', { label: 'analysis-room', main: ['.board-wrap app-analysis-board', 'mat-card.gone-card'] }),
+  // „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume; Raum eröffnen mit Namensfeld.
+  r('rookhub', '/analysis/rooms', 'user', { main: ['ul.room-list > li', '.rooms-page .empty'] }),
+  r('rookhub', '/analysis/room/new', 'any', { label: 'analysis-room-new', main: ['mat-card.name-card'] }),
   r('rookhub', '/analysis/room/ungueltig1', 'any', { label: 'analysis-room-invalid', main: ['mat-card.gone-card'],
     expectedFailures: [/^GET \/api\/analysis-rooms\/ungueltig1 → 404$/] }),
   r('rookhub', '/analysis/games', 'user', { main: ['mat-card.ga', '.ga-container .empty-state', '.new-card'] }),

@@ -1,4 +1,6 @@
 import { Component, OnInit, inject, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
+import { RoomLaunch, joinRoomTitle } from '../analysis/room/room-launch';
+import { OpenRoomButtonComponent } from '../analysis/room/open-room-button.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
@@ -23,7 +25,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
   standalone: true,
   imports: [
     CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
-    MatProgressSpinnerModule, TranslatePipe, LoadErrorComponent, RouterModule, PuzzleThemePipe,
+    MatProgressSpinnerModule, TranslatePipe, LoadErrorComponent, RouterModule, PuzzleThemePipe, OpenRoomButtonComponent,
   ],
   template: `
     <div class="fav-page">
@@ -79,6 +81,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
                 <button mat-icon-button (click)="analyze(f)" [appIconLabel]="'favorites.analyze' | translate">
                   <mat-icon>biotech</mat-icon>
                 </button>
+                <app-open-room-button kind="icon" [launch]="roomLaunch(f)" />
                 <button mat-icon-button color="warn" (click)="remove(f)" [appIconLabel]="'favorites.removeTooltip' | translate">
                   <mat-icon>heart_broken</mat-icon>
                 </button>
@@ -174,6 +177,24 @@ export class FavoritesComponent implements OnInit {
       },
     });
   }
+
+  /** „Gemeinsam analysieren“ (1.103.0): Puzzle + Lösung in einen Raum, Stelle = Aufgabenstellung; Name wie der Kopf des
+   *  Analysebretts. Je Favorit EINE Funktion (gemerkt), damit das Signal-Input des Knopfs nicht bei jeder Prüfung feuert. */
+  roomLaunch(f: FavoritePuzzle): () => RoomLaunch {
+    let fn = this.roomLaunches.get(f.id);
+    if (!fn) {
+      fn = () => {
+        const q = puzzleAnalysisTitle((k, p) => this.translate.instant(k, p) as string, {
+          id: f.puzzleId, title: f.title, rating: f.rating, themes: f.themes, mode: this.translate.instant('nav.favorites'),
+        });
+        return { title: joinRoomTitle(q['title'], q['sub']), fen: f.fen, moves: (f.moves || '').split(' ').filter(m => m),
+          ply: f.source === 'Book' ? 0 : 1 };
+      };
+      this.roomLaunches.set(f.id, fn);
+    }
+    return fn;
+  }
+  private readonly roomLaunches = new Map<number, () => RoomLaunch>();
 
   /** Aus den Favoriten nehmen — erst nach Rückfrage (F5-016): ohne Rückgängig müsste man das Puzzle
    *  erst wiederfinden, um es erneut zu markieren. */

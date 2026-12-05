@@ -1,6 +1,8 @@
 import {
-  ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit,
-} from '@angular/core';
+  ChangeDetectionStrategy, Component, HostListener, OnDestroy, OnInit, inject, Injector } from '@angular/core';
+import { AnalysisNode, createRoot, playUci } from '../../analysis/analysis-tree';
+import { RoomLauncherService, roomInjectorOrNull } from '../../analysis/room/room-launcher.service';
+import { joinRoomTitle } from '../../analysis/room/room-launch';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -167,6 +169,10 @@ export class CalculationComponent implements OnInit, OnDestroy {
 
   /** Position im Baum (Cursor, aktive Linie, Kommentar-Entwurf) — siehe {@link CalcTreeCursor}. */
   private readonly cursor = new CalcTreeCursor();
+  /** Erst beim Klick holen: manche Specs bauen die Komponente per `new` bzw. mit einem Injector ohne Wurzel-Dienste. */
+  private readonly roomInjector = roomInjectorOrNull();
+  private get roomLauncher(): RoomLauncherService { return this.roomInjector!.get(RoomLauncherService); }
+  get loggedIn(): boolean { return !!this.auth?.isLoggedIn; }
 
   /** Ausgangsstellung (nach dem Vorlauf) — das Brett zeigt IMMER nur diese. */
   get startFen(): string { return this.cursor.startFen; }
@@ -633,6 +639,22 @@ export class CalculationComponent implements OnInit, OnDestroy {
     this.router.navigate(['/analysis'], {
       queryParams: { fen: this.startFen, moves: uci.join(','), from: this.analysisReturnUrl(), ...this.analysisTitle() },
     });
+  }
+
+  /** „Gemeinsam analysieren“ (1.103.0, nach dem Bewerten): Stellung + die notierten Linien als Baum in einen Raum, Stelle =
+   *  Ausgangsstellung; Name „Kurs · Kapitel · Stellung“. */
+  openRoom(): void {
+    const root = createRoot(this.startFen);
+    // Knoten in Baum-Reihenfolge: Eltern stehen vor ihren Kindern (ids steigen beim Anlegen).
+    const made = new Map<number, AnalysisNode>([[this.tree.rootId, root]]);
+    for (const n of [...this.tree.nodes].sort((a, b) => a.id - b.id)) {
+      if (n.parentId == null || !n.uci) continue;
+      const parent = made.get(n.parentId);
+      const node = parent ? playUci(parent, n.uci) : null;
+      if (node) made.set(n.id, node);
+    }
+    const q = this.analysisTitle();
+    this.roomLauncher.open({ title: joinRoomTitle(q['title'], q['sub']), root, current: root });
   }
 
   /** Kopf des Analysebretts (2026-11-29): oben der Kurs, darunter Kapitel · Stellung (Titel bzw. „#3“). */

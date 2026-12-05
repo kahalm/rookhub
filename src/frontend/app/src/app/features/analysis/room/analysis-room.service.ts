@@ -4,7 +4,7 @@ import { Observable, map } from 'rxjs';
 import { EVENT_SOURCE_FACTORY } from '../../../core/event-source';
 import { AnalysisTreeDto } from '../analysis-tree';
 import {
-  AnalysisRoomDto, RoomOpEvent, RoomOpRequest, RoomParticipant, RoomSnapshot, RoomStreamEvent, SharedEngineLine, SharedEngineLines,
+  AnalysisRoomDto, AnalysisRoomListItem, RoomOpEvent, RoomOpRequest, RoomParticipant, RoomSnapshot, RoomStreamEvent, SharedEngineLine, SharedEngineLines,
 } from './analysis-room.models';
 
 /** Wartezeiten bis zum nächsten eigenen Versuch, wenn der Browser die SSE-Verbindung aufgibt (404/429/Server weg). */
@@ -101,10 +101,27 @@ export class AnalysisRoomService {
     return { headers: h };
   }
 
-  create(startFen: string, tree: AnalysisTreeDto, current: string[], name: string | null): Observable<AnalysisRoomDto> {
+  create(startFen: string, tree: AnalysisTreeDto, current: string[], name: string | null, title: string | null = null):
+    Observable<AnalysisRoomDto> {
     return this.http.post<AnalysisRoomDto>('/api/analysis-rooms', {
       startFen, tree, current, participantId: this.participantId(), participantSecret: this.participantSecret(), name,
+      title: title?.trim() || null,
     });
+  }
+
+  /** „Meine Analyseräume“ (1.103.0, Konto): eigene und beigetretene Räume, zuletzt aktive zuerst. */
+  mine(): Observable<AnalysisRoomListItem[]> {
+    return this.http.get<AnalysisRoomListItem[]>('/api/analysis-rooms/mine');
+  }
+
+  /** Umbenennen — nur das Besitzer-Konto. */
+  rename(token: string, title: string): Observable<unknown> {
+    return this.http.put(`/api/analysis-rooms/${encodeURIComponent(token)}/title`, { title: title.trim() || null });
+  }
+
+  /** Löschen (Besitzer) bzw. aus der eigenen Liste nehmen (beigetreten). */
+  remove(token: string): Observable<unknown> {
+    return this.http.delete(`/api/analysis-rooms/${encodeURIComponent(token)}`);
   }
 
   get(token: string, key: string | null): Observable<AnalysisRoomDto> {

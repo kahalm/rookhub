@@ -2,9 +2,11 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListene
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Move } from 'chess.js';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
+import { OpenRoomButtonComponent } from '../../analysis/room/open-room-button.component';
+import { RoomLaunch, pgnRoomTitle } from '../../analysis/room/room-launch';
 import { MoveListComponent } from '../../../shared/pgn-viewer/move-list.component';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
 import { PreferencesService } from '../../../core/preferences.service';
@@ -47,7 +49,7 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
   selector: 'app-summary-game-board',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
+  imports: [ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, OpenRoomButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
   host: { '[class.in-sheet]': 'inSheet()' },
   template: `
     <mat-card class="side-card" [attr.aria-label]="'playerCard.replayGame' | translate">
@@ -73,6 +75,8 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
                 [attr.title]="'games.live.toggle' | translate"><mat-icon>memory</mat-icon></button>
         <!-- „+“ wie auf der Partieseite: markiert die Stellung auf dem Brett, auch die einer Variante. -->
         <app-mark-position-button class="nav-mark" [fen]="currentFen()" [origin]="markOrigin()" />
+        <!-- „Gemeinsam analysieren“ (1.103.0): Partie bis zur Stellung auf dem Brett, auch in einer Variante. -->
+        <app-open-room-button class="nav-room" kind="icon" [launch]="roomLaunch" />
       </div>
       @if (engine(); as s) {
         <div class="engine" aria-live="polite">
@@ -152,10 +156,20 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
 })
 export class SummaryGameBoardComponent implements OnInit {
   readonly preferences = inject(PreferencesService);
+  private readonly translate = inject(TranslateService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly engineFactory = inject(SUMMARY_ENGINE_SESSION);
 
   readonly pgn = input.required<string>();
+  /** „Gemeinsam analysieren“: ganze Partie, Stelle = Brett (Variante: Abzweig + ihre gespielten Züge). */
+  readonly roomLaunch = (): RoomLaunch => {
+    const v = this.variation();
+    const lang = this.translate.currentLang() || 'de';
+    return {
+      title: pgnRoomTitle(this.pgn(), lang, round => this.translate.instant('tournaments.pairings.roundLabel', { round })),
+      pgn: this.pgn(), ply: v ? v.base : this.ply(), extraUci: v ? v.line.slice(0, v.at).map(m => m.uci) : [],
+    };
+  };
   /** Blickrichtung wie die Diagramme der Seite; ein Sprung von einem Diagramm übernimmt dessen Richtung. */
   readonly flipped = input(false);
   /** Im Blatt am Handy: nicht kleben, nicht scrollen, Tasten im eigenen Dialog. */

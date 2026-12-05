@@ -7,7 +7,8 @@ namespace RookHub.Api.Models;
 /// dazukommen). Jede Änderung erhöht <see cref="Version"/>; offene Ströme bekommen sie als nummeriertes Ereignis.
 /// Bearbeiten darf das Konto des Erstellers oder wer den Bearbeitungsschlüssel kennt (nur sein Hash steht hier); ohne
 /// Schlüssel nur zusehen. Wer gerade im Raum ist, steht NICHT hier, sondern nur im Speicher der API.
-/// Verfällt nach <c>Retention:AnalysisRoomDays</c> (7) ohne Aktivität.
+/// Räume MIT Besitzer-Konto bleiben dauerhaft (1.103.0, „Meine Analyseräume“), bis der Besitzer sie löscht oder das Konto
+/// gelöscht wird; Gast-Räume verfallen nach <c>Retention:AnalysisRoomDays</c> (7) ohne Aktivität.
 /// </summary>
 public class AnalysisRoom
 {
@@ -16,6 +17,9 @@ public class AnalysisRoom
     public string Token { get; set; } = string.Empty;
     /// <summary>Angemeldeter Ersteller (darf ohne Schlüssel bearbeiten und den Modus umstellen); Gäste: <c>null</c>.</summary>
     public int? OwnerUserId { get; set; }
+    /// <summary>Name des Raums (1.103.0), beim Eröffnen vom Einstieg vorgeschlagen („Weiß – Schwarz, Datum“ …), umbenennen darf
+    /// das Besitzer-Konto; <c>null</c> = ältere Räume ohne Namen. Höchstens <c>AnalysisRoomService.MaxTitleLength</c> Zeichen.</summary>
+    public string? Title { get; set; }
     /// <summary>SHA-256 (hex) des Bearbeitungsschlüssels.</summary>
     public string EditKeyHash { get; set; } = string.Empty;
     /// <summary>Ausgangsstellung des Baums.</summary>

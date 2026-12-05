@@ -83,11 +83,41 @@ describe('AnalysisRoomState', () => {
     expect(uciPath(s.current)).toEqual(['e2e4', 'e7e5', 'g1f3']);
   });
 
-  it('Zuschauer im gemeinsamen Brett navigieren nicht', () => {
+  it('Zuschauer im gemeinsamen Brett folgen, lösen sich mit eigenen Zügen und kommen zurück (1.103.0)', () => {
     const s = new AnalysisRoomState(ME);
-    s.load(room({ mode: 'shared', canEdit: false }));
-    expect(s.canNavigate).toBeFalse();
+    s.load(room({ mode: 'shared', canEdit: false, pos: ['e2e4'] }));
     expect(s.drives).toBeFalse();
+    expect(s.follows).toBeTrue();
+    s.detached = true;
+    expect(s.follows).toBeFalse();
+    const local = s.playLocal(s.current, 'c7c5')!;
+    expect(s.isLocal(local)).toBeTrue();
+    expect(s.sharedAncestor(local)).toBe(nodeAtUciPath(s.root, ['e2e4'])!);
+    s.playLocal(local, 'g1f3');
+    expect(uciPath(s.current)).toEqual(['e2e4', 'c7c5', 'g1f3']);
+    // Fremder Zug an einer gemeinsamen Stelle kommt an, die eigene Stelle bleibt.
+    s.apply(op(4, { mode: 'shared', kind: 'addMove', path: ['e2e4'], uci: 'e7e5', pos: ['e2e4', 'e7e5'] }));
+    expect(uciPath(s.current)).toEqual(['e2e4', 'c7c5', 'g1f3']);
+    s.rejoin();
+    expect(s.detached).toBeFalse();
+    expect(uciPath(s.current)).toEqual(['e2e4', 'e7e5']);
+    expect(nodeAtUciPath(s.root, ['e2e4', 'c7c5'])).toBeNull();
+  });
+
+  it('lokaler Zug, den danach jemand teilt, wird gemeinsam', () => {
+    const s = new AnalysisRoomState(ME);
+    s.load(room({ canEdit: false }));
+    const local = s.playLocal(s.root, 'd2d4')!;
+    expect(s.isLocal(local)).toBeTrue();
+    s.apply(op(4, { kind: 'addMove', path: [], uci: 'd2d4', byId: OTHER }));
+    expect(s.isLocal(nodeAtUciPath(s.root, ['d2d4'])!)).toBeFalse();
+  });
+
+  it('Umbenennen kommt als Ereignis „title“ an', () => {
+    const s = new AnalysisRoomState(ME);
+    s.load(room());
+    s.apply(op(4, { kind: 'title', title: 'Neu' }));
+    expect(s.title).toBe('Neu');
   });
 
   it('remove: eigene Stelle im gelöschten Teilbaum rückt auf den Elternknoten; promote ändert die Reihenfolge', () => {

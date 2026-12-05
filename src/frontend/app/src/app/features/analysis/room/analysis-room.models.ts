@@ -28,6 +28,8 @@ export interface AnalysisRoomDto {
   notes?: RoomNotes | null;
   /** Engine-Stufe (Phase 3; fehlt bei älteren Servern = frei). */
   engine?: RoomEngineLevel;
+  /** Name des Raums (1.103.0; `null` = ältere Räume ohne Namen). */
+  title?: string | null;
 }
 
 /** Eine gezeichnete Form: Pfeil `o`→`d` bzw. Kreis auf `o`. */
@@ -55,7 +57,7 @@ export interface RoomNotes {
 }
 
 export type RoomOpKind = 'addMove' | 'remove' | 'promote' | 'mainline' | 'goto' | 'mode' | 'lead'
-  | 'glyph' | 'comment' | 'editComment' | 'deleteComment' | 'shapes' | 'clearShapes' | 'engine';
+  | 'glyph' | 'comment' | 'editComment' | 'deleteComment' | 'shapes' | 'clearShapes' | 'engine' | 'title';
 
 /** Ereignis einer Operation (SSE `op` und Antwort des POST). */
 export interface RoomOpEvent {
@@ -76,6 +78,8 @@ export interface RoomOpEvent {
   shapes?: RoomShape[] | null;
   color?: number | null;
   engine?: RoomEngineLevel;
+  /** `title` (1.103.0): neuer Raumname, leer = ohne Namen. */
+  title?: string | null;
 }
 
 export interface RoomSnapshot {
@@ -88,6 +92,25 @@ export interface RoomSnapshot {
   lastMoveBy: string | null;
   notes?: RoomNotes | null;
   engine?: RoomEngineLevel;
+  title?: string | null;
+}
+
+/** Ein Eintrag in „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume. */
+export interface AnalysisRoomListItem {
+  token: string;
+  title: string | null;
+  startFen: string;
+  /** Gemeinsame Stellung als UCI-Weg. */
+  pos: string[];
+  createdAt: string;
+  lastActivityAt: string;
+  /** Alle, die je mitgemacht haben. */
+  participants: number;
+  /** Gerade im Raum. */
+  online: number;
+  isOwner: boolean;
+  /** Züge im Baum. */
+  moves: number;
 }
 
 /** Wer gerade im Raum ist (nur im Speicher des Servers); `color` = feste Farbe (Phase 2). */

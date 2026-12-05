@@ -51,10 +51,14 @@ test('A legt einen Raum an, B tritt als Gast bei, A zieht, B sieht den Zug', asy
     // A: Analysebrett → „Analyse together“ → Link mit Schlüssel → Raum öffnen
     await a.goto('/analysis');
     await a.getByRole('button', { name: 'Analyse together' }).click();
+    // 1.103.0: erst der Name des Raums (vorbelegt), dann „Open room“ → in den Raum, dort der Teilen-Dialog.
+    await a.locator('app-room-create-dialog input').fill('E2E room');
+    await a.locator('app-room-create-dialog .create-btn').click();
+    await expect(a).toHaveURL(/\/analysis\/room\/[A-Za-z0-9]{10}$/, { timeout: 15_000 });
     const link = await a.locator('app-room-share-dialog input.link-input').inputValue({ timeout: 15_000 });
     expect(link).toMatch(/\/analysis\/room\/[A-Za-z0-9]{10}#key=[A-Za-z0-9]{24}$/);
-    await a.getByRole('button', { name: 'Open room' }).click();
-    await expect(a).toHaveURL(/\/analysis\/room\/[A-Za-z0-9]{10}$/);
+    await expect(a.locator('app-room-share-dialog')).toContainText('E2E room');
+    await a.locator('app-room-share-dialog').getByRole('button', { name: 'Close' }).click();
     await enterAsGuest(a, 'Anna');
 
     // B: derselbe Link (mit Schlüssel = mitmachen), eigener Browser, ohne Konto
@@ -123,7 +127,9 @@ test('Raum ohne Analysebrett anlegen (/analysis/room/new, Einstieg aus Live-Bret
   const ctx = await browser.newContext({ locale: 'en-GB' });
   const page = await ctx.newPage();
   try {
-    await page.goto('/analysis/room/new');
+    await page.goto('/analysis/room/new?title=Club%20evening');
+    await expect(page.locator('.name-card input')).toHaveValue('Club evening', { timeout: 15_000 });
+    await page.locator('.name-card .create-btn').click();
     await expect(page).toHaveURL(/\/analysis\/room\/[A-Za-z0-9]{10}$/, { timeout: 15_000 });
     const link = await page.locator('app-room-share-dialog input.link-input').inputValue({ timeout: 15_000 });
     expect(link).toMatch(/\/analysis\/room\/[A-Za-z0-9]{10}#key=[A-Za-z0-9]{24}$/);

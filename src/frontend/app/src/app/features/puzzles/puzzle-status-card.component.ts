@@ -204,6 +204,12 @@ const CK = {
                   <button mat-button (click)="analyzeClicked.emit()">
                     <mat-icon>biotech</mat-icon> {{ ck.analyze | translate }}
                   </button>
+                  @if (canRoom()) {
+                    <!-- „Gemeinsam analysieren“ (1.103.0): erst nach dem Lösen — sonst verriete der Raum die Lösung. -->
+                    <button mat-button class="psc-room" (click)="roomClicked.emit()">
+                      <mat-icon>groups</mat-icon> {{ 'analysisRoom.start' | translate }}
+                    </button>
+                  }
                   @if (canFavorite) {
                     <button mat-button class="psc-love" [class.psc-loved]="isFavorite" (click)="favoriteToggled.emit()"
                             [attr.aria-pressed]="isFavorite"
@@ -261,6 +267,12 @@ const CK = {
                   <button mat-button (click)="analyzeClicked.emit()">
                     <mat-icon>biotech</mat-icon> {{ ck.analyze | translate }}
                   </button>
+                  @if (canRoom()) {
+                    <!-- „Gemeinsam analysieren“ (1.103.0): erst nach dem Lösen — sonst verriete der Raum die Lösung. -->
+                    <button mat-button class="psc-room" (click)="roomClicked.emit()">
+                      <mat-icon>groups</mat-icon> {{ 'analysisRoom.start' | translate }}
+                    </button>
+                  }
                   @if (canFavorite) {
                     <button mat-button class="psc-love" [class.psc-loved]="isFavorite" (click)="favoriteToggled.emit()"
                             [attr.aria-pressed]="isFavorite"
@@ -352,6 +364,9 @@ export class PuzzleStatusCardComponent {
   @Output() nextClicked = new EventEmitter<void>();
   @Output() failedNextClicked = new EventEmitter<void>();
   @Output() analyzeClicked = new EventEmitter<void>();
+  /** „Gemeinsam analysieren“ nach dem Lösen anbieten (1.103.0, nur angemeldet). */
+  readonly canRoom = input(false);
+  @Output() roomClicked = new EventEmitter<void>();
   @Output() reviewPrev = new EventEmitter<void>();
   @Output() reviewNext = new EventEmitter<void>();
   @Output() exitReviewClicked = new EventEmitter<void>();

@@ -1,4 +1,6 @@
 import { Component, OnInit, inject, DestroyRef, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { OpenRoomButtonComponent } from '../analysis/room/open-room-button.component';
+import { RoomLaunch } from '../analysis/room/room-launch';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { interval } from 'rxjs';
 import { CommonModule } from '@angular/common';
@@ -41,7 +43,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
   standalone: true,
   imports: [
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
-    MatProgressSpinnerModule, MatCheckboxModule, TranslatePipe, ChessBoardComponent,
+    MatProgressSpinnerModule, MatCheckboxModule, TranslatePipe, ChessBoardComponent, OpenRoomButtonComponent,
   ],
   template: `
     <div class="remembered-page">
@@ -115,6 +117,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
                 <a mat-stroked-button routerLink="/analysis" [queryParams]="analysisParams(p)">
                   <mat-icon>science</mat-icon> {{ 'remembered.analyze' | translate }}
                 </a>
+                <app-open-room-button kind="icon" [launch]="roomLaunch(p)" />
                 @if (!p.analysis && auth.isLoggedIn) {
                   <button mat-icon-button (click)="queueAnalysis(p)" [appIconLabel]="'analysis.queueBackground' | translate">
                     <mat-icon>schedule</mat-icon>
@@ -242,6 +245,14 @@ export class RememberedLinesComponent implements OnInit {
   analysisParams(p: RememberedPosition): Record<string, string> {
     return { fen: p.fen, ...titleHintQuery(p.courseName || p.courseId) };
   }
+
+  /** „Gemeinsam analysieren“ (1.103.0): die Stellung in einen Raum, Name = Kurs bzw. Herkunft (Funktion je Eintrag gemerkt). */
+  roomLaunch(p: RememberedPosition): () => RoomLaunch {
+    let fn = this.roomLaunches.get(p.id);
+    if (!fn) { fn = () => ({ title: this.labelOf(p), fen: p.fen }); this.roomLaunches.set(p.id, fn); }
+    return fn;
+  }
+  private readonly roomLaunches = new Map<number, () => RoomLaunch>();
 
   labelOf(p: RememberedPosition): string {
     if (p.courseName) return p.courseName;

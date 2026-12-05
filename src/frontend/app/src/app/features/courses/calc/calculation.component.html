@@ -241,7 +241,7 @@
         <app-calc-result-card [chosenSan]="review.chosenSan" [positionTime]="labels.positionTimeDisplay"
           [graded]="review.grade !== null" [gradeLabel]="labels.gradeButtonLabel"
           [score]="labels.scoreDisplay(labels.positionPoints, maxPointsPerPosition)"
-          (openGrade)="openGradeDialog()" (analyze)="analyzeCurrentLine()" />
+          (openGrade)="openGradeDialog()" (analyze)="analyzeCurrentLine()" [canRoom]="loggedIn" (room)="openRoom()" />
 
         <!-- Werkzeug erscheint am Werkstück: die Symbole wirken auf EINEN ausgewählten Zug.
              Solange keiner gewählt ist, bestand die Karte aus einer Überschrift und der

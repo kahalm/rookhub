@@ -55,10 +55,10 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
             <mat-icon>biotech</mat-icon>
           </a>
         }
-        @if (fs() && roomUrl(); as url) {
-          <!-- Gemeinsam analysieren (1.085.0): legt in RookHub einen Raum mit der Partie bis zum gezeigten Zug an und zeigt dort
-               den Teilen-Dialog. Nur im Vollbild — der Kopf der kleinen Karte hat keinen Platz für einen vierten Knopf; dort
-               führt das Analysebrett (Mikroskop) mit seinem eigenen „Gemeinsam analysieren“ dahin. -->
+        @if ((fs() || !removable()) && roomUrl(); as url) {
+          <!-- Gemeinsam analysieren (1.085.0, seit 1.103.0 auch in der kleinen Karte): RookHub fragt nach dem Namen des Raums
+               (Vorschlag aus der Paarung + Turnier) und legt ihn mit der Partie bis zum gezeigten Zug an, dann Teilen-Dialog.
+               Kleine Karte eines hinzugefügten Bretts (mit ✕): kein Platz für einen vierten Knopf — dort nur im Vollbild. -->
           <a mat-icon-button class="lb-icon lb-room" [href]="url" [target]="linkTarget" rel="noopener"
              [attr.aria-label]="'analysisRoom.start' | translate" [title]="'analysisRoom.start' | translate">
             <mat-icon>groups</mat-icon>

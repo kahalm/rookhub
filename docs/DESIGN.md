@@ -823,8 +823,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Leiter/Besitzer der Schalter „Gemeinsames Brett für alle“; im gemeinsamen Brett stattdessen „Gemeinsames Brett“ fett +
   ? und darunter leise „X hat gezogen“. Anwesende als Liste (≥ 44 px je Zeile, Symbol Konto/Gast mit Namen im
   `aria-label`, Pille „Leitung“, Textknopf „Zu X springen“). Gäste geben vor dem Beitritt nur einen Namen ein (Karte oben
-  in der Seitenspalte). Zuschauer bekommen keine Zugziele; ein Zugversuch erklärt per Snackbar, dass der Link zum
-  Mitmachen nötig ist.
+  in der Seitenspalte). Zuschauer ziehen seit 1.103.0 nur bei sich (Hinweisleiste, siehe unten).
   **Phase 2 (1.084.0):** jeder Teilnehmer hat eine feste Farbe aus einer eigenen Palette (`ROOM_PALETTE`, acht Töne, die
   weiße Schrift mit ≥ 4,5:1 tragen; wie Brettfarben von der Token-Regel 3.1 ausgenommen, weil sie als Pfeil und Marke
   gleich aussehen müssen). Im Zugbaum stehen die anderen als runde Marke (20 px, am Touch-Gerät 28 px) mit Initiale
@@ -849,6 +848,22 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Stellung, sagt das eine Zeile statt einer leeren Karte. „Brett übernehmen“ ist unter Sperre gesperrt (mit Satz), solange
   die Leitung da ist. Einstieg `/analysis/room/new` (Live-Bretter, ClubHub): Titel + Ladekreis „Raum wird angelegt …“,
   bei Fehler Karte mit „Wiederholen“ (Hauptknopf) und „Zum Analysebrett“; danach der Raum mit offenem Teilen-Dialog.
+- **„Gemeinsam analysieren“ an jedem Brett** (1.103.0): EIN Baustein — `app-open-room-button` (Rahmenknopf, Textknopf
+  oder Symbolknopf `groups`, Name im Tooltip) bzw. ein `mat-menu-item` „Gemeinsam analysieren“ im ⋮ des Bretts, das
+  `RoomLauncherService.open` ruft. Nur angemeldet (Gäste treten per Link bei). Platz: Partieseite Rahmenknopf im Kopf
+  (breit) + ⋮; Puzzle-Löser Textknopf in der Statuskarte nach „Analysieren“, NUR nach dem Lösen/Scheitern; Listen
+  (Favoriten, Gemerkte Stellungen) Symbolknopf nach „Analysieren“; Blätterleisten Symbolknopf am Ende; E-Book im ⋮ nach
+  „Analysieren“; Kalkulation Rahmenknopf neben „Analysieren“ nach dem Bewerten; Live-Brett Symbolknopf im Kartenkopf
+  (jetzt auch klein). Klick → Dialog „Name des Raums“: ein Feld (vorbelegt mit dem Vorschlag des Bretts, Zähler „n / 120“),
+  ein Satz darunter, „Abbrechen“ + Hauptknopf „Raum eröffnen“; Fehler bleiben im Dialog. Danach Raum + Teilen-Dialog mit
+  dem Namen fett über dem Link. Der Name steht im Raum als Überschrift (Besitzer: Stift-Symbolknopf daneben), darunter
+  leise „Gemeinsam analysieren · …“.
+  **Eigene Züge** (1.103.0): Zuschauer und Folgende ziehen frei; dann oben in der Seitenspalte die Hinweisleiste (5.11,
+  `--rh-info` getönt, `visibility_off`) „Nur bei dir …“ mit Rahmenknopf „Zurück zum Leiter“/„Zurück zum gemeinsamen Brett“.
+  **Meine Analyseräume** (`/analysis/rooms`): Liste wie die Analyse-Verläufe — Mini-Brett links (Link), Name als Link,
+  zwei leise `rh-dots`-Zeilen (angelegt · zuletzt aktiv; Teilnehmer · **online** · Züge), rechts Hauptknopf „Öffnen“ +
+  ⋮ (Teilen, PGN, Umbenennen, Löschen bzw. „Aus meiner Liste nehmen“). Im Menü unter „Analyse“, im Raumkopf Textknopf
+  „Meine Räume“.
 - **„Bewertung zeigen“** (1.079.0, `app-eval-peek`, Raum und Analysebrett): `mat-stroked-button` (`balance`) in eigener Zeile
   unter den Zugliste-Knöpfen; während der Suche Ladekreis + „Rechnet …“ (E-Ink: stehender Ring), danach statt des Knopfs
   die Zahl (600, `tabular-nums`) und eine quere Leiste 120 × 10 px (Farben wie die Leiste des Analysebretts, Rahmen
@@ -1967,6 +1982,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-05 | 1.103.0 · RookHub + Turnierseite + ClubHub | „Gemeinsam analysieren“ an jedem Brett (5.12): ein Knopf-Baustein + Namensdialog, eigene Züge mit Hinweisleiste „Nur bei dir“ + „Zurück zum Leiter“, Seite „Meine Analyseräume“; Live-Brett-Knopf auch in der kleinen Karte | Räume von überall eröffnen, benennen, wiederfinden; Zuschauer sollen selbst ziehen | Wunsch User 05.12. |
 | 2026-12-03 | 1.097.0 · RookHub | Öffentliche Seiten: Englisch unter `/`, Deutsch unter `/de`; Detailseiten `/features/<slug>` als Lesespalte mit nummerierten Schritten, Fotos, FAQ und einem Abschlusskasten mit einer Primäraktion (8.1); Sprachhinweis-Leiste statt Umleitung (8.1); Karten der Startseite mit Textlink „Mehr zu …“, Karte E-Book-Bibliothek entfernt | Mehr öffentliche Inhalte für Suchmaschinen, Englisch als Standard, keine Zwangsumleitung | Nutzerauftrag 03.12. |
 | 2026-12-02 | 1.095.0 · RookHub | Öffentliche Startseite `/` + `/en` für Gäste (8.1): vorgerendert, Sprache nach Adresse, Texte in `landing-content.ts`, Kopf mit einer Primäraktion, Kartenraster mit einem Satz je Funktion | Seite soll bei Google auffindbar sein, nur die Startseite öffentlich | Nutzerauftrag 02.12. |
 | 2026-12-02 | 1.092.0 · Endlos | Art der Zeitgutschrift „Fester Bonus / Bronstein-Delay“ als zweite Umschaltgruppe unter der Gutschrift (5.12), Zeitangabe „mit Bronstein“ | Bonuszeit wahlweise als Bronstein-Delay | Nutzerwunsch 02.12. |

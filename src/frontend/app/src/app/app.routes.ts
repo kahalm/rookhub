@@ -81,6 +81,8 @@ export const routes: Routes = [
   { path: 'analysis/jobs', loadComponent: () => import('./features/analysis/analysis-jobs.component').then(m => m.AnalysisJobsComponent), canActivate: [authGuard] },
   // „Gemeinsam analysieren" (1.079.0): Raum über den Link, auch ohne Konto und ohne Menü-Freigabe (eingeladen).
   // Literal vor Parameter: Raum anlegen und hinein (Einstieg aus Live-Brettern und ClubHub, 1.085.0).
+  // „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume.
+  { path: 'analysis/rooms', loadComponent: () => import('./features/analysis/room/my-rooms-page.component').then(m => m.MyRoomsPageComponent), canActivate: [authGuard] },
   { path: 'analysis/room/new', loadComponent: () => import('./features/analysis/room/room-start-page.component').then(m => m.RoomStartPageComponent) },
   { path: 'analysis/room/:token', loadComponent: () => import('./features/analysis/room/analysis-room.component').then(m => m.AnalysisRoomComponent) },
   { path: 'analysis/compare/:id', loadComponent: () => import('./features/analysis/move-comparison.component').then(m => m.MoveComparisonComponent), canActivate: [authGuard] },

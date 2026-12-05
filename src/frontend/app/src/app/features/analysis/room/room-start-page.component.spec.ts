@@ -40,19 +40,32 @@ describe('RoomStartPageComponent (/analysis/room/new)', () => {
 
   afterEach(() => localStorage.removeItem(ROOM_KEYS_KEY));
 
-  it('Live-Partie: holt das PGN, legt den Raum bis zum Zug an und geht mit Teilen-Dialog hinein (ersetzt die Adresse)', async () => {
-    const { http, nav } = await setup({ live: 'AbCdEfGh.XyZ12345', ply: '2' });
+  function submit(fixture: { nativeElement: HTMLElement; detectChanges(): void }) {
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.create-btn') as HTMLButtonElement).click();
+  }
+
+  it('Live-Partie: holt das PGN, schlägt den Namen aus den Kopfzeilen vor, legt den Raum bis zum Zug an und geht hinein', async () => {
+    const { fixture, http, nav } = await setup({ live: 'AbCdEfGh.XyZ12345', ply: '2' });
     http.expectOne('/api/live-boards/pgn/AbCdEfGh/XyZ12345').flush(PGN);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.title).toBe('A – B · Live');
+    expect(http.match('/api/analysis-rooms').length).toBe(0);   // erst nach „Raum eröffnen“
+    fixture.componentInstance.title = 'Mein Raum';
+    submit(fixture);
     const create = http.expectOne('/api/analysis-rooms');
     expect(create.request.body.current).toEqual(['e2e4', 'e7e5']);
+    expect(create.request.body.title).toBe('Mein Raum');
     expect(create.request.body.tree.n.map((n: { u: string }) => n.u)).toEqual(['e2e4', 'e7e5']);
     create.flush({ token: 'RoomRoom01', editKey: 'k'.repeat(24) });
     expect(nav).toHaveBeenCalledWith(['/analysis/room', 'RoomRoom01'], { replaceUrl: true, state: { share: true } });
     expect(localStorage.getItem(ROOM_KEYS_KEY)).toContain('RoomRoom01');
   });
 
-  it('ohne Parameter (ClubHub): leeres Brett aus der Grundstellung; Fehler zeigt Wiederholen', async () => {
-    const { fixture, http, nav } = await setup({});
+  it('ohne Parameter (ClubHub): leeres Brett, Name aus ?title=; Fehler bleibt mit Hinweis stehen', async () => {
+    const { fixture, http, nav } = await setup({ title: 'U12 · 05.12.2026' });
+    expect(fixture.componentInstance.title).toBe('U12 · 05.12.2026');
+    submit(fixture);
     const create = http.expectOne('/api/analysis-rooms');
     expect(create.request.body.tree.n).toEqual([]);
     expect(create.request.body.current).toEqual([]);

@@ -1,6 +1,8 @@
+import { AuthService } from '../../core/auth.service';
+import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
+import { joinRoomTitle, pgnDateText } from '../analysis/room/room-launch';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild,
-} from '@angular/core';
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild, Injector } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -203,6 +205,12 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
                       <button mat-button type="button" class="tv-game-analysis" (click)="openAnalysis(g)">
                         <mat-icon>account_tree</mat-icon>{{ (l.analysisPgns[g.key] ? 'trainingVideos.lesson.openAnalysis' : 'trainingVideos.lesson.openBoard') | translate }}
                       </button>
+                      @if (loggedIn) {
+                        <!-- „Gemeinsam analysieren“ (1.103.0): Analysebaum bzw. Partie der Trainerstunde in einen Raum. -->
+                        <button mat-button type="button" class="tv-game-room" (click)="openRoom(g)">
+                          <mat-icon>groups</mat-icon>{{ 'analysisRoom.start' | translate }}
+                        </button>
+                      }
                     }
                   </div>
                 </li>
@@ -284,6 +292,10 @@ export class TrainingLessonComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
+  private readonly auth = inject(AuthService);
+  /** Erst beim Klick holen: manche Specs bauen die Komponente per `new` bzw. mit einem Injector ohne Wurzel-Dienste. */
+  private readonly roomInjector = roomInjectorOrNull();
+  private get roomLauncher(): RoomLauncherService { return this.roomInjector!.get(RoomLauncherService); }
 
   readonly lesson = signal<TrainingLesson | null>(null);
   readonly loading = signal(true);
@@ -542,6 +554,17 @@ export class TrainingLessonComponent implements OnInit {
     const pgn = l?.analysisPgns[g.key] || l?.pgns[g.key];
     if (pgn) void this.router.navigate(['/analysis'], { state: { pgn } });
   }
+
+  /** „Gemeinsam analysieren“ (1.103.0): Analysebaum bzw. Partie in einen Raum; Name „Partie · Trainerstunde <Datum>“. */
+  openRoom(g: TrainingGame): void {
+    const l = this.lesson();
+    const pgn = l?.analysisPgns[g.key] || l?.pgns[g.key];
+    if (!pgn || !l) return;
+    const date = pgnDateText(l.date, this.translate.currentLang() || 'de');
+    this.roomLauncher.open({ title: joinRoomTitle(this.label(g), this.translate.instant('trainingVideos.lesson.title', { date })), pgn, ply: 0 });
+  }
+
+  get loggedIn(): boolean { return this.auth.isLoggedIn; }
 
   knownTags(s: TrainingSegment): string[] { return (s.tags ?? []).filter(t => KNOWN_TAGS.has(t)); }
   clock(sec: number): string { return formatSecondsClock(sec); }

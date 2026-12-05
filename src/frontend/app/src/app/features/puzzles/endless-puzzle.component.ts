@@ -1,4 +1,6 @@
-import { Component, OnDestroy, OnInit, HostListener, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, HostListener, ChangeDetectionStrategy, inject, Injector } from '@angular/core';
+import { joinRoomTitle } from '../analysis/room/room-launch';
+import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
 import { solverCdr } from './solver-board-base';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -71,6 +73,9 @@ export type EndlessEndState = 'CONFIG' | 'SOLVED' | 'FAILED' | 'GAME_OVER' | 'WO
   styleUrls: ['./endless-puzzle.component.scss'],
 })
 export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> implements OnDestroy, OnInit {
+  /** Erst beim Klick holen: manche Specs bauen die Komponente per `new` bzw. mit einem Injector ohne Wurzel-Dienste. */
+  private readonly roomInjector = roomInjectorOrNull();
+  private get roomLauncher(): RoomLauncherService { return this.roomInjector!.get(RoomLauncherService); }
   // Zustände (state, String aus BasePuzzleSolver): CONFIG, LOADING, SETUP, AWAITING_USER_MOVE (erster Zug, keine
   // Knöpfe), THINKING (Gegner antwortet, Brett gesperrt), PLAYING (Löser am Zug), SOLVED, FAILED, GAME_OVER, WON.
   get screen(): 'config' | 'play' | 'gameover' | 'won' | 'loading' {
@@ -763,6 +768,16 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     if (!this.last.fen) return;
     const item = this.last.worksheetItem();
     this.worksheets.sendAndNotify(target, item ? [item] : []);
+  }
+
+  /** „Gemeinsam analysieren“ nach dem Lösen (1.103.0): Puzzle + Lösung in einen Raum, Stelle = Aufgabenstellung. */
+  openRoom(): void {
+    this.cancelAutoAdvance();
+    if (!this.puzzle) return;
+    const q = this.analysisTitle(this.puzzle);
+    this.roomLauncher.open({
+      title: joinRoomTitle(q['title'], q['sub']), fen: this.puzzle.fen, moves: this.puzzle.moves.split(' ').filter(m => m), ply: 1,
+    });
   }
 
   /** Zuletzt gelöstes Puzzle im Analysemodus öffnen (auch nach dem Auto-Advance verfügbar). */

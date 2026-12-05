@@ -37,6 +37,8 @@ import { GameEngineController } from './game-engine-controller';
 import { LiveEngineSession, LiveMove } from './live-engine-session';
 import { LiveEnginePanelComponent } from './live-engine-panel.component';
 import { PositionMenuComponent } from '../analysis/position-menu.component';
+import { RoomLauncherService } from '../analysis/room/room-launcher.service';
+import { gameRoomTitle, pgnHeaders } from '../analysis/room/room-launch';
 import { BoardBadge } from './move-badge.util';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialogModule } from '@angular/material/dialog';
@@ -84,6 +86,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
    * RookHub gibt. Die Partie wird drüben geladen und läuft durch dieselbe Übersicht wie ein PGN-Upload. */
   readonly clubImport = this.auth.has('league.contribute') && !!this.handoff.leagueHubUrl;
   private router = inject(Router);
+  private readonly roomLauncher = inject(RoomLauncherService);
   private snackbar = inject(SnackbarService);
   private translate = inject(TranslateService);
   private analyzeGame = inject(AnalyzeGameService);
@@ -515,6 +518,24 @@ export class SharedGameComponent implements OnInit, DoCheck {
   /** Im Analysebrett öffnen — mit dem GANZEN PGN (Kopfdaten, Kommentare), nicht nur den Zügen (0.592.0); „Zurück" führt
    *  hierher. Übergabe per Router-State wie aus der Partienliste. */
   openInAnalysis(): void { this.actions.openInAnalysis(this.game?.pgn, this.router.url); }
+
+  /**
+   * „Gemeinsam analysieren“ (1.103.0): ganzer Baum der Partie in einen Raum, der Ersteller steht dort, wo das Brett gerade
+   * steht (auch in einer eigenen Nebenvariante der Live-Engine). Namensvorschlag „Weiß – Schwarz, Datum · Turnier, Runde“.
+   */
+  openRoom(): void {
+    const g = this.game;
+    if (!g?.pgn) return;
+    const h = pgnHeaders(g.pgn);
+    const title = gameRoomTitle({
+      white: g.white ?? h['White'], black: g.black ?? h['Black'], date: h['Date'] || g.playedAt || (g.year ? String(g.year) : null),
+      event: h['Event'], round: h['Round'],
+    }, this.translate.currentLang() || 'de', round => this.translate.instant('tournaments.pairings.roundLabel', { round }));
+    this.roomLauncher.open({
+      title, pgn: g.pgn, ply: this.service.currentMoveIndex + 1,
+      extraUci: (this.live()?.variation() ?? []).map(m => m.uci),
+    });
+  }
 
   /** „Ohne Engine analysieren" aus dem ⋮ (0.855.0) — auch für schon analysierte Partien. */
   analyzeWithoutEngine(replaceUrl = false): void {

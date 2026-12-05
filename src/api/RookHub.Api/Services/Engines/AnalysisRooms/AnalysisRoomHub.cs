@@ -225,6 +225,12 @@ public sealed class AnalysisRoomHub
         Broadcast(room, PresenceFrame(room));
     }
 
+    /// <summary>Wie viele Teilnehmer gerade im Raum sind („Meine Analyseräume“).</summary>
+    public static int PeopleCount(Room room)
+    {
+        lock (room.People) return room.People.Count;
+    }
+
     /// <summary>Gerade im Raum (mindestens ein Strom)?</summary>
     public static bool IsPresent(Room room, string id)
     {

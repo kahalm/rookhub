@@ -215,6 +215,8 @@
               (nextClicked)="solvedAutoNextPublic()"
               (failedNextClicked)="failedNext()"
               (analyzeClicked)="analyze()"
+              [canRoom]="isLoggedIn"
+              (roomClicked)="openRoom()"
               (reviewPrev)="reviewPrev()"
               (reviewNext)="reviewNext()"
               (exitReviewClicked)="exitReview()"

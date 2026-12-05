@@ -1,9 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Chess } from 'chess.js';
@@ -15,9 +18,10 @@ import { readAnalysisParams } from '../analysis-route';
 import { AnalysisNode, createRoot, mainline, parsePgnTree, toDto } from '../analysis-tree';
 import { uciPath } from './analysis-room-state';
 import { AnalysisRoomService } from './analysis-room.service';
+import { RoomLauncherService } from './room-launcher.service';
+import { RoomSeed, pgnRoomTitle } from './room-launch';
 
-/** Was der neue Raum enthält: Ausgangsstellung + Baum und die Stelle, an der er beginnt. */
-export interface RoomSeed { root: AnalysisNode; current: AnalysisNode; }
+export type { RoomSeed } from './room-launch';
 
 /** Raum-Inhalt aus einem PGN bis zum Halbzug `ply` (ohne/zu groß = bis zum letzten gespielten Zug). `null` = unlesbar. */
 export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
@@ -41,6 +45,8 @@ export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
  * Oberflächen, die den Raum nicht selbst anlegen sollen (Phase 3):
  * - Live-Bretter der Turnierseite: `?live=roundId.gameId&ply=n` — die Partie bis zum aktuellen Zug als Hauptlinie;
  * - ClubHub (Trainingseinheit): ohne Parameter bzw. `?fen=` — leeres Brett für die Gruppe.
+ * Seit 1.103.0 erst ein Feld „Name des Raums“ (`?title=` vom Einstieg, sonst aus den PGN-Kopfzeilen bzw. „Analyse <Datum>“),
+ * dann „Raum eröffnen“.
  * Der Raum entsteht hier, auf der Domain der App: Teilnehmer-Kennung, Token und Bearbeitungsschlüssel liegen damit im
  * Speicher dieser Domain, der Ersteller ist im Raum Leiter (auf der Turnierseite angelegt wäre er es nicht).
  */
@@ -48,20 +54,37 @@ export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
   selector: 'app-room-start-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
+    MatProgressSpinnerModule, TranslatePipe],
   template: `
     <div class="start-page">
       <h1>{{ 'analysisRoom.title' | translate }}</h1>
-      @if (error(); as e) {
+      @if (loadFailed(); as e) {
         <mat-card class="error-card"><mat-card-content>
           <p role="alert">{{ e }}</p>
           <span class="actions">
-            <button mat-flat-button color="primary" type="button" (click)="start()"><mat-icon>refresh</mat-icon> {{ 'common.retry' | translate }}</button>
+            <button mat-flat-button color="primary" type="button" (click)="prepare()"><mat-icon>refresh</mat-icon> {{ 'common.retry' | translate }}</button>
             <a mat-stroked-button routerLink="/analysis"><mat-icon>arrow_back</mat-icon> {{ 'analysisRoom.toBoard' | translate }}</a>
           </span>
         </mat-card-content></mat-card>
+      } @else if (seed()) {
+        <mat-card class="name-card"><mat-card-content>
+          <form (ngSubmit)="start()">
+            <mat-form-field appearance="outline" class="title-field">
+              <mat-label>{{ 'analysisRoom.titleLabel' | translate }}</mat-label>
+              <input matInput name="roomTitle" [(ngModel)]="title" maxlength="120" autocomplete="off">
+            </mat-form-field>
+            <p class="hint">{{ 'analysisRoom.create.hint' | translate }}</p>
+            @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+            <span class="actions">
+              <button mat-flat-button color="primary" type="submit" class="create-btn" [disabled]="busy()">
+                <mat-icon>groups</mat-icon> {{ 'analysisRoom.create.submit' | translate }}
+              </button>
+            </span>
+          </form>
+        </mat-card-content></mat-card>
       } @else {
-        <p class="busy" role="status"><mat-spinner diameter="24" /> {{ 'analysisRoom.creating' | translate }}</p>
+        <p class="busy" role="status"><mat-spinner diameter="24" /> {{ 'common.loading' | translate }}</p>
       }
     </div>
   `,
@@ -70,6 +93,9 @@ export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
     .start-page { max-width: 640px; margin: 0 auto; padding: 12px 16px 24px; box-sizing: border-box; }
     .busy { display: flex; align-items: center; gap: 12px; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .title-field { width: 100%; }
+    .hint { margin: 0 0 12px; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; }
+    .error { color: var(--rh-error); }
   `],
 })
 export class RoomStartPageComponent implements OnInit {
@@ -79,40 +105,63 @@ export class RoomStartPageComponent implements OnInit {
   private readonly games = inject(GamesService);
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
+  private readonly launcher = inject(RoomLauncherService);
+  /** Inhalt des Raums (geladen), dann steht das Namensfeld da. */
+  readonly seed = signal<RoomSeed | null>(null);
+  readonly loadFailed = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  readonly busy = signal(false);
+  title = '';
+  private pgnTitle: string | null = null;
 
-  ngOnInit(): void { this.start(); }
+  ngOnInit(): void { this.prepare(); }
 
   /** Inhalt bestimmen (Live-Partie, Stellung oder Grundstellung). */
-  private seed(): Observable<RoomSeed | null> {
+  private load(): Observable<RoomSeed | null> {
     const q = this.route.snapshot.queryParamMap;
     const p = readAnalysisParams(q, fen => { try { new Chess(fen); return true; } catch { return false; } });
     const plyRaw = parseInt(q.get('ply') ?? '', 10);
     const ply = Number.isFinite(plyRaw) && plyRaw >= 0 ? plyRaw : null;
-    if (p.live) return this.games.livePgn(p.live.roundId, p.live.gameId).pipe(map(pgn => seedFromPgn(pgn, ply)));
+    if (p.live) return this.games.livePgn(p.live.roundId, p.live.gameId).pipe(map(pgn => {
+      this.pgnTitle = pgnRoomTitle(pgn, this.translate.currentLang() || 'de',
+        round => this.translate.instant('tournaments.pairings.roundLabel', { round }));
+      return seedFromPgn(pgn, ply);
+    }));
     const root = createRoot(p.fen ?? new Chess().fen());
     return of({ root, current: root });
   }
 
-  start(): void {
-    this.error.set(null);
-    const fail = (err: unknown) => this.error.set(err instanceof HttpErrorResponse
-      ? apiErrorText(err, this.translate, 'analysisRoom.createFailed')
-      : this.translate.instant('analysisRoom.createFailed'));
-    this.seed().subscribe({
+  prepare(): void {
+    this.loadFailed.set(null);
+    this.load().subscribe({
       next: seed => {
-        if (!seed) { this.error.set(this.translate.instant('analysis.liveLoadFailed')); return; }
-        const name = this.auth.isLoggedIn ? null : (this.rooms.guestName() || null);
-        this.rooms.create(seed.root.fen, toDto(seed.root).tree, uciPath(seed.current), name).subscribe({
-          next: room => {
-            if (room.editKey) this.rooms.rememberKey(room.token, room.editKey);
-            // Ersetzt diese Adresse: „Zurück“ legt keinen zweiten Raum an. Der Raum zeigt den Teilen-Dialog gleich beim Öffnen.
-            void this.router.navigate(['/analysis/room', room.token], { replaceUrl: true, state: { share: true } });
-          },
-          error: fail,
-        });
+        if (!seed) { this.loadFailed.set(this.translate.instant('analysis.liveLoadFailed')); return; }
+        const fromQuery = (this.route.snapshot.queryParamMap.get('title') ?? '').trim().slice(0, 120);
+        this.title = fromQuery || this.pgnTitle || this.launcher.fallbackTitle();
+        this.seed.set(seed);
       },
-      error: fail,
+      error: (err: unknown) => this.loadFailed.set(err instanceof HttpErrorResponse
+        ? apiErrorText(err, this.translate, 'analysis.liveLoadFailed')
+        : this.translate.instant('analysis.liveLoadFailed')),
+    });
+  }
+
+  start(): void {
+    const seed = this.seed();
+    if (!seed || this.busy()) return;
+    this.busy.set(true);
+    this.error.set(null);
+    const name = this.auth.isLoggedIn ? null : (this.rooms.guestName() || null);
+    this.rooms.create(seed.root.fen, toDto(seed.root).tree, uciPath(seed.current), name, this.title).subscribe({
+      next: room => {
+        if (room.editKey) this.rooms.rememberKey(room.token, room.editKey);
+        // Ersetzt diese Adresse: „Zurück“ legt keinen zweiten Raum an. Der Raum zeigt den Teilen-Dialog gleich beim Öffnen.
+        void this.router.navigate(['/analysis/room', room.token], { replaceUrl: true, state: { share: true } });
+      },
+      error: err => {
+        this.busy.set(false);
+        this.error.set(apiErrorText(err, this.translate, 'analysisRoom.createFailed'));
+      },
     });
   }
 }

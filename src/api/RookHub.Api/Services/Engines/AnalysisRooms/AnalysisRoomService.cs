@@ -19,6 +19,10 @@ public sealed partial class AnalysisRoomService
     public const int TokenLength = 10;
     public const int EditKeyLength = 24;
     public const int MaxNameLength = 32;
+    /// <summary>Raumname (1.103.0): höchstens so lang.</summary>
+    public const int MaxTitleLength = 120;
+    /// <summary>„Meine Analyseräume“: höchstens so viele Einträge (die zuletzt aktiven).</summary>
+    public const int MaxListed = 200;
     public const string ModeFree = "free";
     public const string ModeShared = "shared";
     /// <summary>Engine-Stufen (Phase 3): frei, nur „Bewertung zeigen“, aus — eine ANZEIGEREGEL für Nicht-Leiter, kein Schutz.</summary>
@@ -85,7 +89,18 @@ public sealed partial class AnalysisRoomService
         return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Hash(key)), Encoding.ASCII.GetBytes(row.EditKeyHash));
     }
 
-    private bool Expired(AnalysisRoom row) => row.LastActivityAt < Clock().AddDays(-_expiryDays);
+    /// <summary>Räume mit Besitzer-Konto verfallen nicht (1.103.0, „Meine Analyseräume“) — nur Gast-Räume nach der Frist.</summary>
+    private bool Expired(AnalysisRoom row) => row.OwnerUserId is null && row.LastActivityAt < Clock().AddDays(-_expiryDays);
+
+    /// <summary>Raumname säubern: Steuerzeichen/Zeilenumbrüche → Leerzeichen, Leerraum zusammengefasst, gekürzt; leer = <c>null</c>.</summary>
+    public static string? CleanTitle(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return null;
+        var t = string.Join(' ', new string([.. title.Select(c => char.IsControl(c) ? ' ' : c)])
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (t.Length > MaxTitleLength) t = t[..MaxTitleLength].TrimEnd();
+        return t.Length == 0 ? null : t;
+    }
 
     /// <summary>Name, unter dem jemand im Raum steht: angemeldet der Kontoname, sonst der eingegebene (ohne: „Gast“).</summary>
     public async Task<(string Name, bool User)> DisplayNameAsync(int? userId, string? guestName, CancellationToken ct)
@@ -136,7 +151,7 @@ public sealed partial class AnalysisRoomService
             if (await _db.AnalysisRooms.AnyAsync(r => r.Token == token, ct) && attempt < 5) continue;
             var row = new AnalysisRoom
             {
-                Token = token, OwnerUserId = userId, EditKeyHash = Hash(key), StartFen = fen, TreeJson = tree.Serialize(), NotesJson = notes.Serialize(),
+                Token = token, OwnerUserId = userId, Title = CleanTitle(req.Title), EditKeyHash = Hash(key), StartFen = fen, TreeJson = tree.Serialize(), NotesJson = notes.Serialize(),
                 Version = 0, Mode = ModeFree, LeaderId = req.ParticipantId, PositionPath = pos, CreatedAt = now, LastActivityAt = now,
             };
             _db.AnalysisRooms.Add(row);
@@ -156,7 +171,7 @@ public sealed partial class AnalysisRoomService
     public static AnalysisRoomDto ToDto(AnalysisRoom row, bool canEdit, bool isOwner, string? key = null) =>
         new(row.Token, row.StartFen, RoomTree.Parse(row.TreeJson).ToDto(), row.Version, row.Mode, row.LeaderId,
             RoomTree.ParseKey(row.PositionPath), row.LastMoveBy, canEdit, isOwner, key, RoomNotes.Parse(row.NotesJson).ToDto(),
-            NormalizeEngine(row.EngineMode));
+            NormalizeEngine(row.EngineMode), row.Title);
 
     /// <summary>Engine-Stufe aus der Spalte (unbekannt/leer = frei).</summary>
     public static string NormalizeEngine(string? engine) => engine is EngineEval or EngineOff ? engine : EngineFree;
@@ -165,7 +180,7 @@ public sealed partial class AnalysisRoomService
     {
         v = row.Version, startFen = row.StartFen, tree = RoomTree.Parse(row.TreeJson).ToDto(), mode = row.Mode,
         leader = row.LeaderId, pos = RoomTree.ParseKey(row.PositionPath), lastMoveBy = row.LastMoveBy,
-        notes = RoomNotes.Parse(row.NotesJson).ToDto(), engine = NormalizeEngine(row.EngineMode),
+        notes = RoomNotes.Parse(row.NotesJson).ToDto(), engine = NormalizeEngine(row.EngineMode), title = row.Title,
     };
 
     public enum OpResult
@@ -412,7 +427,8 @@ public sealed partial class AnalysisRoomService
     /// für andere sichtbar wird. Kein Bearbeitungsrecht nötig (auch Zuschauer haben eine Kennung). Antwort = Nachweis für den
     /// Strom (<see cref="Proof"/>); <c>null</c> + Ergebnis bei Fehler.
     /// </summary>
-    public async Task<(OpResult Result, string? Proof)> ClaimAsync(string token, string? pid, string? secret, CancellationToken ct)
+    public async Task<(OpResult Result, string? Proof)> ClaimAsync(string token, string? pid, string? secret, CancellationToken ct,
+        int? userId = null)
     {
         if (!IsToken(token)) return (OpResult.NotFound, null);
         if (!IsParticipantId(pid) || !IsParticipantSecret(secret)) return (OpResult.BadRequest, null);
@@ -432,6 +448,13 @@ public sealed partial class AnalysisRoomService
                 row.NotesJson = notes.Serialize();
                 await _db.SaveChangesAsync(ct);
                 break;
+        }
+        // „Meine Analyseräume“ (1.103.0): mit Konto beigetreten → der Raum steht auch in dessen Liste.
+        if (userId is { } uid && row.OwnerUserId != uid
+            && !await _db.AnalysisRoomMembers.AnyAsync(m => m.RoomId == row.Id && m.UserId == uid, ct))
+        {
+            _db.AnalysisRoomMembers.Add(new AnalysisRoomMember { RoomId = row.Id, UserId = uid, JoinedAt = Clock() });
+            await _db.SaveChangesAsync(ct);
         }
         AnalysisRoomHub.RememberSecret(handle.Room, pid!, notes.Secrets[pid!]);
         return (OpResult.Ok, Proof(notes.Secrets[pid!]));
@@ -552,14 +575,82 @@ public sealed partial class AnalysisRoomService
         join.Handle.Dispose();
     }
 
+    public enum OwnerResult { Ok, NotFound, Forbidden }
+
+    /// <summary>Raum umbenennen (1.103.0) — nur das Besitzer-Konto. Version + 1 und Ereignis <c>title</c> an alle im Raum.</summary>
+    public async Task<OwnerResult> RenameAsync(string token, int userId, string? title, CancellationToken ct)
+    {
+        if (!IsToken(token)) return OwnerResult.NotFound;
+        using var handle = _hub.Acquire(token);
+        using var _ = await handle.LockAsync(ct);
+        var row = await _db.AnalysisRooms.FirstOrDefaultAsync(r => r.Token == token, ct);
+        if (row is null || Expired(row)) return OwnerResult.NotFound;
+        if (row.OwnerUserId != userId) return OwnerResult.Forbidden;
+        row.Title = CleanTitle(title);
+        row.Version++;
+        row.LastActivityAt = Clock();
+        await _db.SaveChangesAsync(ct);
+        var evt = new AnalysisRoomOpEvent(row.Version, "title", [], null, row.Mode, row.LeaderId, RoomTree.ParseKey(row.PositionPath),
+            null, null, null, row.LastMoveBy) { Title = row.Title ?? "", Engine = NormalizeEngine(row.EngineMode) };
+        AnalysisRoomHub.Publish(handle.Room, row.Version, AnalysisRoomHub.Frame("op", evt, row.Version));
+        return OwnerResult.Ok;
+    }
+
+    /// <summary>Raum löschen (1.103.0) — nur das Besitzer-Konto; Mitgliedschaften gehen mit (Kaskade, unter InMemory ausdrücklich).
+    /// Offene Ströme bleiben bis zum nächsten Neuverbinden, danach 404.</summary>
+    public async Task<OwnerResult> DeleteAsync(string token, int userId, CancellationToken ct)
+    {
+        if (!IsToken(token)) return OwnerResult.NotFound;
+        using var handle = _hub.Acquire(token);
+        using var _ = await handle.LockAsync(ct);
+        var row = await _db.AnalysisRooms.FirstOrDefaultAsync(r => r.Token == token, ct);
+        if (row is null || Expired(row)) return OwnerResult.NotFound;
+        if (row.OwnerUserId != userId) return OwnerResult.Forbidden;
+        _db.AnalysisRoomMembers.RemoveRange(await _db.AnalysisRoomMembers.Where(m => m.RoomId == row.Id).ToListAsync(ct));
+        _db.AnalysisRooms.Remove(row);
+        await _db.SaveChangesAsync(ct);
+        return OwnerResult.Ok;
+    }
+
+    /// <summary>Aus „Meine Analyseräume“ austreten (1.103.0): ein Mitglied (nicht der Besitzer) nimmt den Raum aus seiner Liste.</summary>
+    public async Task<bool> LeaveListAsync(string token, int userId, CancellationToken ct)
+    {
+        if (!IsToken(token)) return false;
+        var room = await _db.AnalysisRooms.Where(r => r.Token == token).Select(r => (int?)r.Id).FirstOrDefaultAsync(ct);
+        if (room is null) return false;
+        var rows = await _db.AnalysisRoomMembers.Where(m => m.RoomId == room && m.UserId == userId).ToListAsync(ct);
+        if (rows.Count == 0) return false;
+        _db.AnalysisRoomMembers.RemoveRange(rows);
+        await _db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <summary>„Meine Analyseräume“ (1.103.0): eigene Räume und solche, denen das Konto beigetreten ist — zuletzt aktive zuerst.</summary>
+    public async Task<List<AnalysisRoomListItemDto>> ListMineAsync(int userId, CancellationToken ct)
+    {
+        var memberRooms = _db.AnalysisRoomMembers.Where(m => m.UserId == userId).Select(m => m.RoomId);
+        var rows = await _db.AnalysisRooms.AsNoTracking()
+            .Where(r => r.OwnerUserId == userId || memberRooms.Contains(r.Id))
+            .OrderByDescending(r => r.LastActivityAt).Take(MaxListed).ToListAsync(ct);
+        return [.. rows.Where(r => !Expired(r)).Select(r =>
+        {
+            var notes = RoomNotes.Parse(r.NotesJson);
+            var online = _hub.Find(r.Token) is { } live ? AnalysisRoomHub.PeopleCount(live) : 0;
+            return new AnalysisRoomListItemDto(r.Token, r.Title, r.StartFen, RoomTree.ParseKey(r.PositionPath), r.CreatedAt,
+                r.LastActivityAt, notes.Colors.Keys.Union(notes.Secrets.Keys).Count(), online, r.OwnerUserId == userId, RoomTree.Parse(r.TreeJson).All().Count());
+        })];
+    }
+
     /// <summary>Aufbewahrungsfrist (Aufräumlauf): ohne Aktivität seit <c>Retention:AnalysisRoomDays</c> weg, dazu ein Gesamtdeckel
     /// <c>Retention:AnalysisRoomCap</c> (älteste zuerst) gegen ein Vollschreiben über den offenen Anlege-Weg.</summary>
     public static async Task<int> PruneAsync(AppDbContext db, DateTime now, RetentionOptions options, int chunkSize = RetentionDelete.ChunkSize,
         CancellationToken ct = default)
     {
+        // Räume mit Besitzer-Konto bleiben (1.103.0): die löscht der Besitzer selbst bzw. die Kontolöschung.
         var cutoff = now.AddDays(-options.AnalysisRoomDays);
-        var removed = await RetentionDelete.AllAsync(db, db.AnalysisRooms.Where(r => r.LastActivityAt < cutoff), chunkSize, ct);
-        removed += await RetentionDelete.OverCapAsync(db, db.AnalysisRooms, r => r.LastActivityAt, options.AnalysisRoomCap, chunkSize, ct);
+        var guests = db.AnalysisRooms.Where(r => r.OwnerUserId == null);
+        var removed = await RetentionDelete.AllAsync(db, guests.Where(r => r.LastActivityAt < cutoff), chunkSize, ct);
+        removed += await RetentionDelete.OverCapAsync(db, guests, r => r.LastActivityAt, options.AnalysisRoomCap, chunkSize, ct);
         return removed;
     }
 }

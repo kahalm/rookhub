@@ -3,10 +3,19 @@
 .header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .title-block { flex: 1; min-width: 0; }
 .title-block h1 { margin: 0; }
+.room-title { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.rename-btn { flex: none; }
 .room-meta { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .room-meta .conn { font-size: 18px; width: 18px; height: 18px; }
 .room-meta .conn.live { color: var(--rh-success); }
-.header-actions { flex: none; display: flex; gap: 8px; }
+.header-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+@media (max-width: 599px) { .header { flex-wrap: wrap; } .header-actions { flex: 1 1 100%; justify-content: flex-start; } }
+/* Eigene Erkundung (1.103.0, DESIGN 5.11 Hinweisleiste): getönte Fläche, Symbol links, Text, Knopf rechts. */
+.local-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; margin-bottom: 12px;
+  border-radius: 8px; background: color-mix(in srgb, var(--rh-info) 14%, transparent); }
+.local-bar > mat-icon { flex: none; color: var(--rh-info); }
+.local-text { flex: 1 1 220px; min-width: 0; }
+.rejoin-btn { flex: none; margin-left: auto; }
 
 .room-layout { display: flex; flex-direction: column; gap: 16px; }
 .board-col { display: flex; gap: 8px; align-items: stretch; width: 100%; max-width: 720px; margin: 0 auto; }

@@ -170,7 +170,8 @@
     "room_comment_not_found": "That comment has just been deleted.",
     "room_not_author": "Only the author or the leader can change this comment.",
     "room_participant_mismatch": "This participant belongs to another browser — reload the page.",
-    "room_lines_throttled": "Engine lines are being sent too often."
+    "room_lines_throttled": "Engine lines are being sent too often.",
+    "room_not_owner": "Only the owner of the room can do this."
   },
   "common": {
     "optional": "Optional",
@@ -390,7 +391,8 @@
     "maxims": "Rules of thumb",
     "visitors": "RookHub worldwide",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Coaching sessions"
+    "trainingVideos": "Coaching sessions",
+    "analysisRooms": "My analysis rooms"
   },
   "app": {
     "changelogTitle": "Changelog",
@@ -7660,7 +7662,7 @@
     },
     "viewer": "You are watching",
     "viewOnly": "To make moves you need the link to join in.",
-    "notFound": "This room does not exist (any more). Rooms expire after 7 days without activity.",
+    "notFound": "This room does not exist (any more). Guest rooms expire after 7 days without activity.",
     "toBoard": "Analysis board",
     "name": {
       "label": "Your name",
@@ -7723,6 +7725,45 @@
       "sharedHint": "Calculated on the leader's device — you can leave your own engine off.",
       "sharedElsewhere": "The leader is sharing engine lines for another position.",
       "leadLocked": "While the engine is locked, only the room owner can take over — or anyone once the leader has left."
+    },
+    "titleLabel": "Name of the room",
+    "defaultTitle": "Analysis {{date}}",
+    "create": {
+      "hint": "Everyone who joins sees this name. You can change it later.",
+      "submit": "Open room",
+      "unreadable": "This position cannot be read — the room was not created."
+    },
+    "rename": {
+      "title": "Rename room",
+      "failed": "Could not rename the room."
+    },
+    "viewOnlyLocal": "You are watching: your own moves stay on your board only. To change the shared tree you need the link to join in.",
+    "local": {
+      "onlyYou": "Only on your board — nobody else sees these moves.",
+      "detached": "You are exploring on your own and no longer following.",
+      "backLeader": "Back to the leader",
+      "backShared": "Back to the shared board",
+      "notShared": "This move is only on your board — nobody else can see it."
+    },
+    "mine": {
+      "link": "My rooms",
+      "title": "My analysis rooms",
+      "intro": "Rooms you opened or joined with your account. They stay until their owner deletes them.",
+      "empty": "No rooms yet. Use “Analyse together” on any board to open one.",
+      "created": "Created {{date}}",
+      "active": "last active {{date}}",
+      "people": "{{count}} participants",
+      "peopleOne": "1 participant",
+      "online": "{{count}} here now",
+      "moves": "{{count}} moves",
+      "movesOne": "1 move",
+      "joined": "joined",
+      "open": "Open",
+      "leave": "Remove from my list",
+      "untitled": "Room without a name",
+      "deleteConfirm": "Delete the room “{{name}}” for everyone? The tree, comments and arrows are lost.",
+      "leaveConfirm": "Remove “{{name}}” from your list? The room itself stays.",
+      "deleteFailed": "That did not work."
     }
   },
   "boardLook": {

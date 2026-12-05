@@ -31,4 +31,7 @@ export class CalcResultCardComponent {
 
   readonly openGrade = output<void>();
   readonly analyze = output<void>();
+  /** „Gemeinsam analysieren“ anbieten (1.103.0, nur angemeldet). */
+  readonly canRoom = input(false);
+  readonly room = output<void>();
 }

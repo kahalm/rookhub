@@ -44,7 +44,7 @@ import {
 } from './analysis-tree';
 import { AnalysisLineModel, boardMove, playLine } from './analysis-line-model';
 import {
-  AnalysisHeading, AnalysisHeadingView, AnalysisTitleHint, analysisHeading, analysisHeadingView, pgnTitle, titleHintFromQuery,
+  AnalysisHeading, AnalysisHeadingView, AnalysisTitleHint, analysisHeading, analysisHeadingView, joinTitleParts, pgnTitle, titleHintFromQuery,
   titleHintFromState,
 } from './analysis-title.util';
 import { LineStudyService, lineStudyKey } from './line-study.service';
@@ -838,6 +838,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   get headingText(): string | null { return this.headingView?.text ?? null; }
   /** „1–0 · Turnier, Runde 3 · 2024" bzw. die mitgegebene Unterzeile. */
   get headingMeta(): string { return this.headingView?.meta ?? ''; }
+  /** Namensvorschlag für „Gemeinsam analysieren“ (1.103.0): Überschrift + Zeile darunter; ohne beides „Analyse <Datum>“. */
+  get roomTitle(): string | null { return joinTitleParts(this.headingText, this.headingMeta); }
   /** Der Teilen-Link des ⋮-Menüs nimmt den Titel mit (`?title=`/`?sub=`), damit der Empfänger weiß, was er sieht. */
   get shareTitle(): AnalysisTitleHint | null {
     const v = this.headingView;

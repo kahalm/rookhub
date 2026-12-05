@@ -1,4 +1,6 @@
-import { Component, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, Injector } from '@angular/core';
+import { joinRoomTitle } from '../analysis/room/room-launch';
+import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
 import { solverCdr } from './solver-board-base';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -66,6 +68,9 @@ export type PuzzleEndState = 'SOLVED' | 'FAILED' | 'ERROR';
   styleUrls: ['./puzzle.component.scss'],
 })
 export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements OnInit, OnDestroy {
+  /** Erst beim Klick holen: manche Specs bauen die Komponente per `new` bzw. mit einem Injector ohne Wurzel-Dienste. */
+  private readonly roomInjector = roomInjectorOrNull();
+  private get roomLauncher(): RoomLauncherService { return this.roomInjector!.get(RoomLauncherService); }
   // state, boardFen, orientation, turnColor, dests, lastMove, isCheck, onSolutionPath,
   // alternativeSolve, mouseslipUsed, currentEval, visualizationMode, vizMoves, chess,
   // solutionMoves, moveIndex, autoAdvanceTimer, aborted, moveLog, moveStartTime → BasePuzzleSolver
@@ -282,6 +287,16 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
       },
       width: '400px',
       maxWidth: '95vw',
+    });
+  }
+
+  /** „Gemeinsam analysieren“ nach dem Lösen (1.103.0): Puzzle + Lösung in einen Raum, Stelle = Aufgabenstellung (nach dem
+   *  Gegnerzug). Name „Puzzle #123 · Wertung · Themen“. */
+  openRoom(): void {
+    if (!this.puzzle) return;
+    const q = puzzleAnalysisTitle(this.t, { id: this.puzzle.id, rating: this.puzzle.rating, themes: this.puzzle.themes });
+    this.roomLauncher.open({
+      title: joinRoomTitle(q['title'], q['sub']), fen: this.puzzle.fen, moves: this.puzzle.moves.split(' ').filter(m => m), ply: 1,
     });
   }
 

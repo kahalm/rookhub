@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, HostListener, Input, NgZone, OnChanges, Output, SimpleChanges,
-  computed, effect, inject, input, signal, untracked,
-} from '@angular/core';
+  computed, effect, inject, input, signal, untracked, Injector } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -43,6 +42,9 @@ import { sideToMove, whiteToMove } from '../../shared/chess/fen-side';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { EbookBoardTree } from './ebook-board-tree';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
+import { AuthService } from '../../core/auth.service';
+import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
+import { ebookBoardTitle } from './ebook-board-title';
 import { EbookTreePanelComponent } from './ebook-tree-panel.component';
 import { treeAnalysisPgn } from './ebook-tree.util';
 import { EbookGameLine, ebookResultLabel, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
@@ -118,6 +120,9 @@ export class EbookBoardComponent implements OnChanges {
   @Output() solvedNext = new EventEmitter<void>();
 
   private readonly snackbar = inject(SnackbarService);
+  private readonly auth = inject(AuthService);
+  /** „Gemeinsam analysieren“ nur angemeldet (Gäste treten per Link bei). */
+  get loggedIn(): boolean { return this.auth.isLoggedIn; }
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -214,6 +219,9 @@ export class EbookBoardComponent implements OnChanges {
 
   /** Partie (0.831.0): geladene Partie, Lade-Zustand und der Halbzug in der Hauptlinie; eigene Züge ab dort in {@link played}. */
   readonly gameLine = signal<EbookGameLine | null>(null);
+  /** Erst beim Klick holen: manche Specs bauen die Komponente per `new` bzw. mit einem Injector ohne Wurzel-Dienste. */
+  private readonly roomInjector = roomInjectorOrNull();
+  private get roomLauncher(): RoomLauncherService { return this.roomInjector!.get(RoomLauncherService); }
   readonly gameState = signal<'idle' | 'loading' | 'ready' | 'missing'>('idle');
   readonly gamePly = signal(0);
   /** Brett steht genau auf der Diagrammstellung der Partie (ohne eigene Züge) — dann Marke statt Knopf „Zum Diagramm“. */
@@ -1064,17 +1072,28 @@ export class EbookBoardComponent implements OnChanges {
     };
   }
 
-  /** Kopf des Analysebretts (2026-11-29): oben der Buchtitel, darunter Seite (EPUB: Kapitel) · Diagramm. Im Modus „Partie“
-   *  stehen die Namen der Partie oben und das Buch rückt in die Zeile darunter (wie beim Analysebrett: Partie vor Herkunft). */
+  /** Kopf des Analysebretts (2026-11-29) — `ebookBoardTitle` in `ebook-board-title.ts`. */
   private analysisTitle(): Record<string, string> {
-    const d = this.diagram;
-    const t = (k: string, p?: object) => this.translate.instant(k, p) as string;
-    const where = d?.page ? t(d.imageRef ? 'analysis.from.chapter' : 'analysis.from.page', { n: d.page }) : null;
-    const label = d?.label?.trim() ? t('ebooks.reader.diagramNo', { n: d.label.trim() }) : null;
-    const g = this.mode() === 'game' ? this.gameLine()?.game : null;
-    const names = g?.white && g.black ? `${g.white} – ${g.black}` : null;
-    const book = this.bookTitle().trim() || null;
-    return names ? titleHintQuery(names, joinTitleParts(book, where, label)) : titleHintQuery(book, joinTitleParts(where, label));
+    const p = this.titleParts();
+    return titleHintQuery(p.title, p.sub);
+  }
+
+  private titleParts(): { title: string | null; sub: string | null } {
+    return ebookBoardTitle(this.diagram, this.mode() === 'game' ? this.gameLine()?.game ?? null : null, this.bookTitle(),
+      (k, p) => this.translate.instant(k, p) as string);
+  }
+
+  /** „Gemeinsam analysieren“ (1.103.0): was gerade auf dem Brett steht — Baum ab der gewählten Stellung, Buchpartie bis zum
+   *  gezeigten Zug, sonst Diagramm + eigene Züge. Name „Buch · Kapitel · Diagramm“. */
+  openRoom(): void {
+    const p = this.titleParts();
+    const title = joinTitleParts(p.title, p.sub);
+    const played = this.played().map(m => m.uci);
+    const tree = this.analysisState();
+    const g = this.mode() === 'game' ? this.gameLine() : null;
+    if (tree) this.roomLauncher.open({ title, pgn: tree.pgn, ply: tree.ply });
+    else if (g) this.roomLauncher.open({ title, sanMoves: g.sans, ply: this.gamePly(), extraUci: played });
+    else this.roomLauncher.open({ title, fen: this.diagram.fen, moves: played });
   }
 
   copyFen(): void {

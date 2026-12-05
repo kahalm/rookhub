@@ -1,4 +1,4 @@
-# Gemeinsam analysieren — Analyseräume (1.079.0 Phase 1, 1.084.0 Phase 2, 1.085.0 Phase 3)
+# Gemeinsam analysieren — Analyseräume (1.079.0 Phase 1, 1.084.0 Phase 2, 1.085.0 Phase 3, 1.103.0 Name/Liste/Einstiege)
 
 Mehrere Personen analysieren über einen Link zusammen eine Stellung: ein gemeinsamer Zugbaum, jeder mit eigenem Brett und
 eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie die geteilten Live-Ansichten
@@ -12,6 +12,17 @@ eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie d
 | GET | `/api/analysis-rooms/{token}` | Stand lesen: `{ token, startFen, tree, version, mode, engine, leader, pos, lastMoveBy, canEdit, isOwner, notes }`. `canEdit` = Konto des Erstellers ODER richtiger Schlüssel im Header `X-Analysis-Room-Key`. 404 `room_not_found` (auch abgelaufen) | `directory-read` |
 | POST | `/api/analysis-rooms/{token}/ops` | Eine Operation (siehe unten). Antwort = das `op`-Ereignis (wie im Strom). 403 `room_forbidden`, 409 `room_not_leader`, 422 `room_illegal_move`, 404 `room_node_not_found`, 413 `room_too_large`; `cursor` → 204 | `analysis-room-op` (1200/min **je Adresse**, aus dem globalen Topf genommen — Vereins-WLAN) |
 | GET | `/api/analysis-rooms/{token}/stream?pid=&name=&since=&proof=` | SSE-Strom. `pid` = Teilnehmer-Kennung des Browsers, `name` = Gastname (angemeldet zählt der Kontoname), `proof` = Nachweis aus `join` (Phase 3; Pflicht, sobald die Kennung einem Token gehört — sonst 403 `room_participant_mismatch`). 429 `room_too_many_streams` (Adresse oder Raum voll) | `directory-read`; Ströme je Adresse: eigener Topf `AnalysisRoomStreamLimiter`, Vorgabe 40 (`AnalysisRooms:MaxStreamsPerIp`), gesamt 2000 (`AnalysisRooms:MaxStreams`); je Raum 60 |
+
+**Meine Analyseräume (1.103.0, `MyAnalysisRoomsController`, gleiche Route, `[Authorize]`)** — eigener Controller, weil das
+`[AllowAnonymous]` am Raum-Controller ein `[Authorize]` an einzelnen Aktionen aushebeln würde:
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `/api/analysis-rooms/mine` | Eigene Räume (Besitzer) + Räume, denen man **mit Konto** beigetreten ist (`AnalysisRoomMembers`, beim `join` eingetragen), neueste Aktivität zuerst, höchstens 200: `{ token, title, startFen, pos, createdAt, lastActivityAt, participants, online, isOwner, moves }` |
+| PUT | `/api/analysis-rooms/{token}/title` | Umbenennen `{ title }` (≤ 120, Steuerzeichen raus), nur Besitzer; Ereignis `op` mit `kind: "title"` an alle. 403 `room_not_owner`, 404 `room_not_found` |
+| DELETE | `/api/analysis-rooms/{token}` | Besitzer: Raum löschen (samt Mitgliedschaften). Mitglied: nur aus der eigenen Liste nehmen (204). Sonst 403 `room_not_owner` |
+
+`POST /api/analysis-rooms` nimmt zusätzlich `title` (Raumname, ≤ 120); `GET` und der Schnappschuss liefern ihn mit.
 
 Der Bearbeitungsschlüssel steht im Link zum Mitmachen **im Anker** (`/analysis/room/{token}#key=…`) — er geht nie in
 Server-Protokolle; der Browser merkt ihn sich (`rookhub_analysis_room_keys`) und schickt ihn als Header. Link ohne
@@ -133,16 +144,56 @@ Brett die Pfeile.
 
 ### Einstiege
 
-- **`/analysis/room/new`** (Route vor `:token`, ohne Guard): legt den Raum auf RookHubs Domain an und öffnet ihn mit dem
-  Teilen-Dialog (Link + QR-Code), ersetzt dabei die Adresse (Zurück legt keinen zweiten Raum an). `?live=roundId.gameId&ply=n`
+**Seit 1.103.0 an (fast) jedem Brett**, über EINEN Weg: `RoomLauncherService.open(launch)` (`features/analysis/room/`)
+öffnet den Dialog „Name des Raums“ (`RoomCreateDialogComponent`, vorbelegt mit dem Vorschlag des Einstiegs, änderbar),
+legt den Raum an und führt hinein (Teilen-Dialog mit dem Namen). `RoomLaunch` (`room-launch.ts`) beschreibt, was gerade
+zu sehen ist: `pgn` (ganzer Baum samt Varianten) + `ply`/`path` (+ `extraUci`), oder `fen` + `moves`/`sanMoves` + `ply`,
+oder ein fertiger Baum (`root`/`current`). Knopf für Brett-Leisten: `app-open-room-button` (`stroked`/`text`/`icon`, nur
+angemeldet — Gäste treten per Link bei; einzige Ausnahme: der Kopfknopf des Analysebretts bleibt auch für Gäste).
+Namensvorschläge: Partie „Weiß – Schwarz, Datum · Turnier, Runde n“ (`gameRoomTitle`/`pgnRoomTitle`), Puzzle wie der
+Kopf des Analysebretts (`puzzleAnalysisTitle`), Buchdiagramm „Buch · Kapitel/Seite · Diagramm“ (`ebookBoardTitle`), Kurs
+„Kurs · Kapitel · Stellung“, Live-Brett aus dem PGN (Paarung + Turnier), ClubHub „Gruppe · Datum“ (`?title=`), sonst
+„Analyse <Datum>“ (`analysisRoom.defaultTitle`).
+
+| Brett | Einstieg | Stelle |
+|---|---|---|
+| Partieseite `/games/:id` (+ geteilte Partie) | Rahmenknopf im Kopf (breit) + ⋮ „Gemeinsam analysieren“ | ganze Partie samt Varianten, gezeigter Zug + Live-Variante |
+| Analysebrett `/analysis` | Kopfknopf (auch Gäste) | ganzer Baum, aktuelle Stelle |
+| Puzzle, Endlos, Buch-/Kurs-Puzzle, Woodpecker (gleicher Löser) | Textknopf in der Statuskarte **nach** dem Lösen bzw. Scheitern (nie währenddessen) | Aufgabenstellung, Lösung als Hauptlinie |
+| Favoriten, Gemerkte Stellungen | Symbolknopf je Eintrag | Puzzle-Stellung + Lösung bzw. Stellung |
+| Vereinspartie-Zusammenfassung | Symbolknopf in der Blätterleiste des Bretts | ganze Partie, Brettstellung (auch Variante) |
+| E-Book-Diagramm | ⋮ des Bretts | Baum ab Stellung (Modus Baum), Buchpartie bis zum Zug (Modus Partie), sonst Diagramm + eigene Züge |
+| Kalkulation | Rahmenknopf nach dem Bewerten | Stellung + alle notierten Linien als Baum |
+| Trainerstunde | Textknopf je Partie | Analysebaum bzw. Partie |
+| Live-Bretter (Turnierseite) | Symbolknopf im Kartenkopf, seit 1.103.0 auch außerhalb des Vollbilds (nicht bei hinzugefügten Brettern mit ✕) | `/analysis/room/new?live=…&ply=…` (Namensfeld dort) |
+| ClubHub-Anwesenheit | Abschnitt „Gemeinsam analysieren“ | `/analysis/room/new?title=Gruppe · Datum` |
+
+Bewusst (noch) nicht: Repertoire-Editor (eigener Baum mit
+Kursbezug; über „Im Analysebrett öffnen“ erreichbar), KidHub (Kinderseite, keine Räume) und LeagueHub (Partien öffnen die
+RookHub-Partieseite, die den Knopf hat).
+
+### Eigene Züge in jedem Modus (1.103.0)
+
+Vorher sperrte die Oberfläche: Zuschauer (ohne Schlüssel) bekamen keine Zugziele, im gemeinsamen Brett durften sie nicht
+einmal blättern, und wer folgte, zog in den gemeinsamen Baum und verlor das Folgen. Jetzt:
+- **Frei** (mit Schlüssel): der Zug geht wie bisher in den gemeinsamen Baum.
+- **Folgen / Gemeinsames Brett** ohne selbst zu leiten: ein eigener Zug oder Klick in den Baum **löst** vom Leiter
+  (`state.detached`); eigene Züge sind dann lokal (`state.playLocal`, nicht geteilt). Leiste „Nur bei dir …“ mit
+  „Zurück zum Leiter“ bzw. „Zurück zum gemeinsamen Brett“ (`rejoin`: lokale Züge weg, wieder folgen).
+- **Ohne Schreibrecht**: Züge immer lokal, Leiste „Nur bei dir — die anderen sehen diesen Zug nicht“.
+Lokale Knoten zeigen weder Formen noch Kommentare (die gehören dem Raum); gemeldet wird als eigene Stelle der nächste
+gemeinsame Vorgänger. Zieht jemand denselben Zug gemeinsam, wird der lokale Knoten gemeinsam.
+
+- **`/analysis/room/new`** (Route vor `:token`, ohne Guard): seit 1.103.0 erst eine Karte „Name des Raums“ (`?title=`,
+  sonst aus dem Live-PGN, sonst „Analyse <Datum>“), dann legt „Raum eröffnen“ den Raum auf RookHubs Domain an und öffnet
+  ihn mit dem Teilen-Dialog (Link + QR-Code), ersetzt dabei die Adresse (Zurück legt keinen zweiten Raum an). `?live=roundId.gameId&ply=n`
   holt das PGN der Live-Partie (`/api/live-boards/pgn/…`) und nimmt die Hauptlinie bis Halbzug `n` (ohne = bis zum letzten
   gespielten Zug, Varianten der Übertragung fallen weg); `?fen=` bzw. nichts = leeres Brett. Warum hier und nicht auf der
   Turnierseite selbst: Teilnehmer-Kennung, Token und Bearbeitungsschlüssel liegen im Speicher der Domain — auf der
   Turnierseite angelegt, wäre der Ersteller im Raum ein Fremder und nicht Leiter.
 - **Live-Bretter** (Turnierseite, alle drei Seiten über `app-live-board-card`): Symbolknopf „Gemeinsam analysieren“
-  (`groups`) im Kopf der Vollbild-Ansicht → `/analysis/room/new?live=…&ply=<gezeigter Zug>` (neuer Tab bzw. in der App
-  dasselbe Fenster, wie das Mikroskop). Nur im Vollbild: der kleine Kartenkopf hat schon drei Knöpfe; von dort führt das
-  Mikroskop aufs Analysebrett mit seinem eigenen „Gemeinsam analysieren“.
+  (`groups`) im Kartenkopf (seit 1.103.0 auch in der kleinen Karte, außer bei hinzugefügten Brettern mit ✕ — dort fehlt der Platz; vorher nur im Vollbild) →
+  `/analysis/room/new?live=…&ply=<gezeigter Zug>` (neuer Tab bzw. in der App dasselbe Fenster, wie das Mikroskop).
 - **ClubHub** (Anwesenheit einer Gruppe): Abschnitt „Gemeinsam analysieren“ → RookHub `/analysis/room/new` in neuem Tab
   über den Einmal-Code (Trainer ist angemeldet = Besitzer: darf Engine sperren, Leitung übernehmen). Siehe `clubhub.md`.
 
@@ -197,9 +248,20 @@ nginx: eigene `location ^~ /api/analysis-rooms` (ungepuffert, 3600 s, `X-Accel-B
 ## Datenmodell
 
 Tabelle `AnalysisRooms` (`docs/datenbank-schema.md`), Anmerkungen in `NotesJson` (Migration `AddAnalysisRoomNotes`,
-idempotent). Wer im Raum ist, steht NICHT in der Datenbank. Ablauf: 7 Tage ohne
+idempotent). Wer im Raum ist, steht NICHT in der Datenbank. Raumname `Title` und Tabelle `AnalysisRoomMembers` (wer mit
+Konto beigetreten ist) seit 1.103.0 (Migration `AddAnalysisRoomTitleAndMembers`, idempotent).
+
+**Speicherdauer (1.103.0):** Räume **mit Besitzer-Konto bleiben** (Baum, Kommentare, Formen, NAGs, Name) — bis der
+Besitzer sie löscht oder sein Konto gelöscht wird. Nur **Gast-Räume** (ohne Konto angelegt) verfallen nach 7 Tagen ohne
 Aktivität (Operation oder Beitritt, höchstens stündlich nachgeführt) — danach 404, der tägliche Aufräumlauf löscht
-(`Retention:AnalysisRoomDays` 7, `Retention:AnalysisRoomCap` 50 000). Kontolöschung räumt die Räume des Kontos.
+(`Retention:AnalysisRoomDays` 7, `Retention:AnalysisRoomCap` 50 000, beide nur für Gast-Räume). Kontolöschung räumt die
+Räume und Mitgliedschaften des Kontos (`AnalysisDataEraser`).
+
+**Seite „Meine Analyseräume“** (`/analysis/rooms`, `MyRoomsPageComponent`, Guard: Konto; im Menü unter „Analyse“ und
+auf der Raumseite oben): je Raum Mini-Brett der gemeinsamen Stellung, Name, angelegt/zuletzt aktiv, Teilnehmer/online,
+Züge; Öffnen, ⋮ Teilen (Schlüssel nur, wenn dieser Browser ihn kennt), PGN (Baum + Kommentare, ohne Formen),
+Umbenennen/Löschen (Besitzer) bzw. „Aus meiner Liste nehmen“ (Mitglied). Der Besitzer benennt auch im Raum um (Stift
+neben dem Namen).
 
 Später ohne Umbau: Chat (eigenes Ereignis) — der User will ihn vorerst nicht (2026-12-01).
 

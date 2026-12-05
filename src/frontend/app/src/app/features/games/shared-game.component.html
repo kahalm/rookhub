@@ -57,6 +57,12 @@
               <mat-icon>visibility_off</mat-icon> {{ 'analysis.withoutEngine' | translate }}
             </button>
           }
+          <!-- „Gemeinsam analysieren“ (1.103.0): Raum mit der ganzen Partie an der Stelle des Bretts; am Handy im ⋮. -->
+          @if (game.pgn && loggedIn) {
+            <button mat-stroked-button class="room-btn wide-only" (click)="openRoom()">
+              <mat-icon>groups</mat-icon> {{ 'analysisRoom.start' | translate }}
+            </button>
+          }
           <!-- Die Partie wird im Hintergrund gerechnet (Haus-Engine, feste Tiefe), die Bewertungskurve erscheint
                darauf unter dem Brett. Ohne Anmeldung führt der Klick zur Anmeldung und wieder hierher zurück —
                der Knopf bleibt sichtbar, damit man weiß, dass es den Weg gibt. Ist die Kurve fertig, entfällt
@@ -128,6 +134,11 @@
               <button mat-menu-item class="to-analysis" (click)="openInAnalysis()">
                 <mat-icon>biotech</mat-icon><span>{{ 'games.openInAnalysis' | translate }}</span>
               </button>
+              @if (game.pgn && loggedIn) {
+                <button mat-menu-item class="room-item" (click)="openRoom()">
+                  <mat-icon>groups</mat-icon><span>{{ 'analysisRoom.start' | translate }}</span>
+                </button>
+              }
               <!-- „Original öffnen“ steht auf allen Breiten hier (v1-rk-first-view-lead-long-mobile, seit UI-Sweep 2026-11-10
                    d10-rk-partiekopf-fuenf-sekundaerknoepfe auch am PC). -->
               @if (game.sourceUrl) {

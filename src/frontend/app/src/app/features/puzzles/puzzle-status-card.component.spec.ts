@@ -133,6 +133,28 @@ describe('PuzzleStatusCardComponent', () => {
     expect(el.textContent).toContain('solveMode.awaitingChoice');
     expect(el.textContent).not.toContain('solver.status.loading');
   });
+
+  it('„Gemeinsam analysieren“ (1.103.0): nur nach dem Lösen bzw. Scheitern und nur mit canRoom', async () => {
+    const fixture = await setup();
+    fixture.componentRef.setInput('mode', 'book');
+    fixture.componentRef.setInput('state', 'SOLVING');
+    fixture.componentRef.setInput('canRoom', true);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.psc-room')).toBeNull();
+    for (const state of ['SOLVED', 'FAILED']) {
+      fixture.componentRef.setInput('state', state);
+      fixture.detectChanges();
+      const btn = el.querySelector('.psc-room') as HTMLButtonElement;
+      expect(btn).withContext(state).not.toBeNull();
+      let n = 0; fixture.componentInstance.roomClicked.subscribe(() => n++);
+      btn.click();
+      expect(n).toBe(1);
+    }
+    fixture.componentRef.setInput('canRoom', false);
+    fixture.detectChanges();
+    expect(el.querySelector('.psc-room')).toBeNull();
+  });
 });
 
 // UI-Sweep 2026-11-10 (d10-rk-puzzle-lieben-statt-favorit): der Herz-Knopf spricht vom Merken/Favoriten wie die Zielseite.

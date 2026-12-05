@@ -165,6 +165,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         </mat-menu>
         <mat-menu #libraryMenu="matMenu" class="nav-submenu">
           @if (can('analysis')) { <button mat-menu-item routerLink="/analysis">{{ 'nav.analysis' | translate }}</button> }
+          <!-- „Meine Analyseräume“ (1.103.0): hängt am Recht des Analysebretts, kein eigener Menüpunkt in der MenuRegistry. -->
+          @if (can('analysis')) { <button mat-menu-item routerLink="/analysis/rooms">{{ 'nav.analysisRooms' | translate }}</button> }
           @if (auth.has('prep.view')) { <button mat-menu-item routerLink="/prep">{{ 'nav.prep' | translate }}</button> }
           @if (can('games')) { <button mat-menu-item routerLink="/games">{{ 'nav.games' | translate }}</button> }
           @if (can('master-games')) { <button mat-menu-item routerLink="/master-games">{{ 'nav.masterGames' | translate }}</button> }

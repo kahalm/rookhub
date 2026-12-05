@@ -105,14 +105,36 @@ describe('AnalysisRoomComponent', () => {
     expect(c.boardFen).toContain('4P3');
   });
 
-  it('Zuschauer: keine Zugziele, ein Zug geht nicht an den Server', async () => {
+  it('Zuschauer (1.103.0): zieht frei, aber nur bei sich — kein Zug an den Server, Leiste „nur bei dir“', async () => {
     await setup({ guestName: 'Ben' });
     load(dto({ canEdit: false }));
-    expect(c.dests.size).toBe(0);
-    c.onMove({ orig: 'e2', dest: 'e4' });
+    expect(c.dests.size).toBeGreaterThan(0);
+    const before = uciPath(c.current);
+    const legal = [...c.dests.entries()][0];
+    c.onMove({ orig: legal[0], dest: legal[1][0] });
     http.expectNone(`/api/analysis-rooms/${TOKEN}/ops`);
+    expect(uciPath(c.current).length).toBe(before.length + 1);
+    expect(c.onLocal).toBeTrue();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('analysisRoom.viewer');
+    expect(fixture.nativeElement.querySelector('.local-bar')?.textContent).toContain('analysisRoom.local.onlyYou');
+  });
+
+  it('Folgen (1.103.0): eigener Zug löst vom Leiter, „Zurück zum Leiter“ holt die gemeinsame Stellung', async () => {
+    await setup({ loggedIn: true, frag: `key=${KEY}` });
+    load(dto());
+    c.state.follow = true;
+    expect(c.state.follows).toBeTrue();
+    const legal = [...c.dests.entries()][0];
+    c.onMove({ orig: legal[0], dest: legal[1][0] });
+    http.expectNone(`/api/analysis-rooms/${TOKEN}/ops`);
+    expect(c.state.detached).toBeTrue();
+    fixture.detectChanges();
+    const btn = fixture.nativeElement.querySelector('.local-bar .rejoin-btn') as HTMLButtonElement;
+    expect(btn.textContent).toContain('analysisRoom.local.backLeader');
+    btn.click();
+    expect(c.state.detached).toBeFalse();
+    expect(c.onLocal).toBeFalse();
   });
 
   it('Bearbeiter zieht: addMove mit Elternweg; die Antwort hebt die Version', async () => {

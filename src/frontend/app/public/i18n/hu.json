@@ -58,7 +58,8 @@
     "room_comment_not_found": "Ezt a megjegyzést épp most törölték.",
     "room_not_author": "Ezt a megjegyzést csak a szerzője és a vezető módosíthatja.",
     "room_participant_mismatch": "Ez a résztvevő-azonosító egy másik böngészőhöz tartozik — töltsd újra az oldalt.",
-    "room_lines_throttled": "Túl gyakran küldöd a motor változatait."
+    "room_lines_throttled": "Túl gyakran küldöd a motor változatait.",
+    "room_not_owner": "Ezt csak a szoba tulajdonosa teheti meg."
   },
   "common": {
     "optional": "Nem kötelező",
@@ -172,7 +173,8 @@
     "maxims": "Szabályok",
     "visitors": "RookHub világszerte",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Edzői órák"
+    "trainingVideos": "Edzői órák",
+    "analysisRooms": "Elemzőszobáim"
   },
   "app": {
     "changelogTitle": "Változásnapló",
@@ -7660,7 +7662,7 @@
     },
     "viewer": "Nézőként vagy itt",
     "viewOnly": "A lépésekhez a részvételi link kell.",
-    "notFound": "Ez a szoba nem létezik (már). A szobák 7 nap tétlenség után megszűnnek.",
+    "notFound": "Ez a szoba nem létezik (már). A vendégek szobái 7 nap tétlenség után lejárnak.",
     "toBoard": "Az elemzőtáblához",
     "name": {
       "label": "A neved",
@@ -7723,6 +7725,45 @@
       "sharedHint": "A vezető eszközén számolva — a saját motorod kikapcsolva maradhat.",
       "sharedElsewhere": "A vezető egy másik álláshoz oszt meg motorváltozatokat.",
       "leadLocked": "Amíg a motor zárolva van, csak a szoba tulajdonosa veheti át a vezetést — vagy bárki, ha a vezető kilépett."
+    },
+    "titleLabel": "A szoba neve",
+    "defaultTitle": "Elemzés – {{date}}",
+    "create": {
+      "hint": "Mindenki, aki csatlakozik, látja ezt a nevet. Később módosíthatod.",
+      "submit": "Szoba megnyitása",
+      "unreadable": "Ez az állás nem olvasható – a szoba nem jött létre."
+    },
+    "rename": {
+      "title": "Szoba átnevezése",
+      "failed": "Nem sikerült átnevezni a szobát."
+    },
+    "viewOnlyLocal": "Nézőként vagy itt: a saját lépéseid csak a te tábládon maradnak. A közös fa módosításához a részvételi link kell.",
+    "local": {
+      "onlyYou": "Csak nálad – ezeket a lépéseket senki más nem látja.",
+      "detached": "Most magad nézelődsz, és már nem követsz.",
+      "backLeader": "Vissza a vezetőhöz",
+      "backShared": "Vissza a közös táblához",
+      "notShared": "Ez a lépés csak nálad van – senki más nem látja."
+    },
+    "mine": {
+      "link": "Szobáim",
+      "title": "Elemzőszobáim",
+      "intro": "Az általad nyitott vagy fiókkal meglátogatott szobák. Addig maradnak, amíg a tulajdonosuk nem törli őket.",
+      "empty": "Még nincs szoba. Bármelyik táblánál a „Közös elemzés” gombbal nyithatsz egyet.",
+      "created": "Létrehozva: {{date}}",
+      "active": "utoljára aktív: {{date}}",
+      "people": "{{count}} résztvevő",
+      "peopleOne": "1 résztvevő",
+      "online": "{{count}} most itt",
+      "moves": "{{count}} lépés",
+      "movesOne": "1 lépés",
+      "joined": "csatlakoztál",
+      "open": "Megnyitás",
+      "leave": "Eltávolítás a listámról",
+      "untitled": "Névtelen szoba",
+      "deleteConfirm": "Törlöd a(z) „{{name}}” szobát mindenki számára? A fa, a megjegyzések és a nyilak elvesznek.",
+      "leaveConfirm": "Eltávolítod a(z) „{{name}}” szobát a listádról? Maga a szoba megmarad.",
+      "deleteFailed": "Ez nem sikerült."
     }
   },
   "boardLook": {

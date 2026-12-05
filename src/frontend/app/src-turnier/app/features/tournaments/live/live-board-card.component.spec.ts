@@ -58,7 +58,7 @@ describe('LiveBoardCardComponent', () => {
     fixture.componentRef.setInput('analysisUrl', 'https://rookhub.example/analysis?live=AbCdEfGh.XyZ12345');
     fixture.detectChanges();
     expect(fixture.componentInstance.roomUrl()).toBe('https://rookhub.example/analysis/room/new?live=AbCdEfGh.XyZ12345&ply=23');
-    expect(el.querySelector('.lb-room')).toBeNull();   // kleine Karte: kein Platz für einen vierten Knopf
+    expect((el.querySelector('a.lb-room') as HTMLAnchorElement).href).toContain('/analysis/room/new?');   // seit 1.103.0 auch in der kleinen Karte
     fixture.componentInstance.fs.set(true);
     fixture.detectChanges();
     const a = el.querySelector('a.lb-room') as HTMLAnchorElement;
@@ -256,6 +256,17 @@ describe('LiveBoardCardComponent', () => {
       expect(r.width).toBeGreaterThan(0);
     }
     expect((host.querySelector('.lb-board') as HTMLElement).getBoundingClientRect().width).toBeGreaterThanOrEqual(45);   // „Brett 6“ bleibt lesbar (mind. 3,5 em)
+    expect(host.querySelector('.lb-room')).toBeNull();   // mit ✕ kein Platz für „Gemeinsam analysieren“ (nur im Vollbild)
+    // Ohne ✕ (1.103.0): „Gemeinsam analysieren“ steht auch in der kleinen Karte, und der Kopf passt weiter.
+    fixture.componentRef.setInput('removable', false);
+    fixture.detectChanges();
+    const card2 = host.querySelector('.lb-card')!.getBoundingClientRect();
+    for (const sel of ['.lb-turn', '.lb-analyse', '.lb-room', '.lb-move']) {
+      const r = host.querySelector(sel)!.getBoundingClientRect();
+      expect(r.right).withContext(sel).toBeLessThanOrEqual(card2.right - 1);
+      expect(r.width).toBeGreaterThan(0);
+    }
+    expect((host.querySelector('.lb-board') as HTMLElement).getBoundingClientRect().width).toBeGreaterThanOrEqual(45);
     host.remove();
   });
 
