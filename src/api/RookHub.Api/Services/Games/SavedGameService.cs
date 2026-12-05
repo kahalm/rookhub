@@ -48,7 +48,7 @@ public class SavedGameService
         _titles = new PlayerTitles(db, cache);
         _sharing = new SavedGameSharing(db, _titles);
         _link = new SavedGameAnalysisLink(db, analyses, repertoires);
-        _correction = new SavedGameCorrection(db, this);
+        _correction = new SavedGameCorrection(db, this, analyses.InterruptJob);
         _import = new SavedGameImport(db, this, _link, _correction, log);
         _listing = new SavedGameListing(db, _titles);
     }

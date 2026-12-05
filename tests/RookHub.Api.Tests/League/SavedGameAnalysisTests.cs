@@ -575,6 +575,123 @@ public class SavedGameAnalysisTests : IDisposable
         Assert.Empty(_db.GameMistakeProgresses.Where(p => p.SavedGameId == game.Id));
     }
 
+    /// <summary>Bringt eine Analyse in die Vertiefung: erster Durchgang fertig, nichts vertieft, ein wartender und ein
+    /// laufender Vertiefungsauftrag an den ersten beiden Stellungen. → (wartend, laufend).</summary>
+    private async Task<(int Queued, int Running)> RefiningAsync(int analysisId)
+    {
+        var a = await _db.GameAnalyses.Include(x => x.Positions).FirstAsync(x => x.Id == analysisId);
+        _db.AnalysisJobs.RemoveRange(_db.AnalysisJobs.Where(j => j.UserId == a.UserId));
+        a.Status = GameAnalysisStatus.Done;
+        a.RefineDepth = 30;
+        a.RefineMultiPv = 5;
+        a.RefinedAt = null;
+        foreach (var p in a.Positions)
+        {
+            p.CandidatesJson = """[{"uci":"e2e4","cp":30}]""";
+            p.Depth = 20;
+            p.Refined = false;
+            p.AnalysisJobId = null;
+        }
+        var queued = new AnalysisJob { UserId = a.UserId, Fen = a.Positions[0].Fen, EngineId = "eei_owner", TargetDepth = 30, Status = AnalysisJobStatus.Queued };
+        var running = new AnalysisJob { UserId = a.UserId, Fen = a.Positions[1].Fen, EngineId = "eei_owner", TargetDepth = 30, Status = AnalysisJobStatus.Running };
+        _db.AnalysisJobs.AddRange(queued, running);
+        await _db.SaveChangesAsync();
+        a.Positions.OrderBy(p => p.Ply).ElementAt(0).AnalysisJobId = queued.Id;
+        a.Positions.OrderBy(p => p.Ply).ElementAt(1).AnalysisJobId = running.Id;
+        await _db.SaveChangesAsync();
+        return (queued.Id, running.Id);
+    }
+
+    /// <summary>Prod 05.12.2026, Partie 3118: nach der Zugkorrektur lief die Vertiefung der alten, abgehängten Analyse
+    /// weiter und hielt als ältere die neue an. Jetzt wird die alte beendet (abgebrochen mit Grund), ihre Aufträge — wartend
+    /// wie laufend — gehen, die Stellungen verlieren den Verweis, gerechnete Ergebnisse bleiben; die neue bekommt sofort
+    /// Vertiefungsaufträge.</summary>
+    [Fact]
+    public async Task Korrigieren_beendetDieAlteVertiefung_undDieNeueBekommtAuftraege()
+    {
+        var owner = await UserAsync("owner");
+        var game = await SaveAsync(owner.Id);
+        var oldId = (await _svc.AnalyzeAsync(owner.Id, game.Id))!.Analysis!.Id;
+        var (queued, running) = await RefiningAsync(oldId);
+
+        await _svc.UpdateAsync(owner.Id, game.Id, new GameUpdateDto
+        {
+            Moves = new() { new() { San = "e4" }, new() { San = "e5" }, new() { San = "Nf3" } }, White = "Anna", Black = "Bert", Result = "1-0",
+        });
+
+        _db.ChangeTracker.Clear();
+        var old = await _db.GameAnalyses.Include(x => x.Positions).FirstAsync(x => x.Id == oldId);
+        Assert.Equal(GameAnalysisStatus.Failed, old.Status);
+        Assert.Equal(SavedGameCorrection.SupersededByCorrectionError, old.LastError);
+        Assert.False(await _db.AnalysisJobs.AnyAsync(j => j.Id == queued || j.Id == running));
+        Assert.All(old.Positions, p => Assert.Null(p.AnalysisJobId));
+        Assert.All(old.Positions, p => Assert.NotNull(p.CandidatesJson));   // Ergebnisse bleiben
+
+        // Die neue Fassung: erster Durchgang fertig → ihre Vertiefung ist sofort dran (die alte steht nicht mehr davor).
+        var newId = (await _svc.AnalyzeAsync(owner.Id, game.Id))!.Analysis!.Id;
+        Assert.NotEqual(oldId, newId);
+        var fresh = await _db.GameAnalyses.Include(x => x.Positions).FirstAsync(x => x.Id == newId);
+        _db.AnalysisJobs.RemoveRange(_db.AnalysisJobs.Where(j => j.UserId == owner.Id));
+        fresh.Status = GameAnalysisStatus.Done;
+        fresh.RefineDepth = 30;
+        fresh.RefineMultiPv = 5;
+        foreach (var p in fresh.Positions) { p.CandidatesJson = """[{"uci":"e2e4","cp":30}]"""; p.Depth = 20; p.Refined = false; p.AnalysisJobId = null; }
+        await _db.SaveChangesAsync();
+
+        await _analyses.PumpOneAsync(newId);
+
+        _db.ChangeTracker.Clear();
+        Assert.True(await _db.GameAnalysisPositions.AnyAsync(p => p.GameAnalysisId == newId && p.AnalysisJobId != null));
+        Assert.False(await _db.GameAnalysisPositions.AnyAsync(p => p.GameAnalysisId == oldId && p.AnalysisJobId != null));
+    }
+
+    /// <summary>Zeigt noch eine andere gespeicherte Partie auf die alte Analyse (gleiche Züge, zweite Kopie), gehört sie
+    /// nicht allein dieser Partie — dann läuft sie weiter.</summary>
+    [Fact]
+    public async Task Korrigieren_alteAnalyseNochVerknuepft_laeuftWeiter()
+    {
+        var owner = await UserAsync("owner");
+        var game = await SaveAsync(owner.Id);
+        var other = await SaveAsync(owner.Id, externalId: "g-2", white: "Clara");
+        var oldId = (await _svc.AnalyzeAsync(owner.Id, game.Id))!.Analysis!.Id;
+        (await _db.SavedGames.FirstAsync(g => g.Id == other.Id)).GameAnalysisId = oldId;
+        await _db.SaveChangesAsync();
+        var (queued, _) = await RefiningAsync(oldId);
+
+        await _svc.UpdateAsync(owner.Id, game.Id, new GameUpdateDto
+        {
+            Moves = new() { new() { San = "e4" }, new() { San = "e5" } }, White = "Anna", Black = "Bert", Result = "1-0",
+        });
+
+        _db.ChangeTracker.Clear();
+        Assert.Equal(GameAnalysisStatus.Done, (await _db.GameAnalyses.FirstAsync(x => x.Id == oldId)).Status);
+        Assert.True(await _db.AnalysisJobs.AnyAsync(j => j.Id == queued));
+    }
+
+    /// <summary>Eine fertig vertiefte Analyse bleibt, wie sie ist (nur der Verweis fällt).</summary>
+    [Fact]
+    public async Task Korrigieren_fertigeAnalyse_bleibtFertig()
+    {
+        var owner = await UserAsync("owner");
+        var game = await SaveAsync(owner.Id);
+        var oldId = (await _svc.AnalyzeAsync(owner.Id, game.Id))!.Analysis!.Id;
+        await RefiningAsync(oldId);
+        var a = await _db.GameAnalyses.FirstAsync(x => x.Id == oldId);
+        a.RefinedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        await _svc.UpdateAsync(owner.Id, game.Id, new GameUpdateDto
+        {
+            Moves = new() { new() { San = "d4" } }, White = "Anna", Black = "Bert", Result = "1-0",
+        });
+
+        _db.ChangeTracker.Clear();
+        var after = await _db.GameAnalyses.FirstAsync(x => x.Id == oldId);
+        Assert.Equal(GameAnalysisStatus.Done, after.Status);
+        Assert.Null(after.LastError);
+        Assert.Null((await RowAsync(game.Id)).GameAnalysisId);
+    }
+
     /// <summary>Nur das Ergebnis nachgetragen (Wunsch 2026-10-21): die Nacherzählung nennt es und wird neu geschrieben —
     /// Analyse und Training bleiben (dieselben Züge).</summary>
     [Fact]

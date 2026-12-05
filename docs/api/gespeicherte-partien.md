@@ -257,6 +257,14 @@ geschrieben vom Modell auf eigener Hardware (`IsLocal`), im Muster des Roasts. R
 * **Ergebnis nachgetragen** (0.819.0, Wunsch 2026-10-21): ändert „Korrigieren" (`UpdateAsync`) nur das Ergebnis, wird die
   Nacherzählung gelöscht (sie nennt das Ergebnis, „…with an open result"); Analyse und Fehler-Training bleiben. Beim
   nächsten Öffnen schreibt `GET …/recap` sie neu. Andere Züge löschen wie bisher alles (`MovesChangedAsync`).
+* **Alte Analyse beenden** (1.106.1, Prod 05.12.2026, Partie 3118): ändern sich die Züge, fällt nicht nur der Verweis —
+  die abgehängte Analyse wird beendet (`SavedGameCorrection.RetireSupersededAnalysisAsync`), sonst stand ihre Vertiefung als
+  ältere VOR der neuen. Nur eigene `Origin = SavedGame` desselben Besitzers, auf die keine andere gespeicherte Partie zeigt und
+  die noch rechnet oder vertieft: Status `Failed` (= abgebrochen), `LastError` „Durch Zugkorrektur der Partie ersetzt",
+  offene Aufträge (wartend wie laufend, laufende per `Interrupt`) gelöscht, `AnalysisJobId` der Stellungen `NULL`; gerechnete
+  Stellungen und der Stellungs-Cache bleiben. Fertige Analysen und Vereins-/Liga-Analysen bleiben unberührt. Bewusst KEIN
+  Filter „ohne Partie-Verweis → nicht vertiefen" in der Auswahl: Gäste auf `/g/…` rechnen eigene `SavedGame`-Analysen
+  ohne Verweis.
 * **Vorschaubild mit Kurve** (`OgImageService.RenderBoard(fen, flip, curve)`): mit FERTIGER Analyse rückt das Brett nach
   links, rechts die Kurve wie `EvalGraphComponent` (Lichess-Fläche von der Mittellinie, monotone kubische Glättung,
   linear bis ±10 Bauern, Matt am Rand; Lücken übernehmen den Wert davor), weiter ohne Schrift. Weil das Bild

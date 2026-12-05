@@ -23,11 +23,13 @@ internal sealed class SavedGameCorrection
 {
     private readonly AppDbContext _db;
     private readonly SavedGameService _owner;
+    private readonly Action<int>? _interrupt;
 
-    internal SavedGameCorrection(AppDbContext db, SavedGameService owner)
+    internal SavedGameCorrection(AppDbContext db, SavedGameService owner, Action<int>? interrupt = null)
     {
         _db = db;
         _owner = owner;
+        _interrupt = interrupt;
     }
 
     /// <summary>
@@ -100,13 +102,61 @@ internal sealed class SavedGameCorrection
     /// Training und Nacherzählung werden gelöscht — „Analysieren" rechnet danach die neue Fassung, und nach der Analyse
     /// entsteht die Nacherzählung neu. Speichert nicht selbst.
     /// </summary>
-    internal Task OnMovesChangedAsync(SavedGame g) => MovesChangedAsync(_db, g, default);
+    internal Task OnMovesChangedAsync(SavedGame g) => MovesChangedAsync(_db, g, default, _interrupt);
 
-    internal static async Task MovesChangedAsync(AppDbContext db, SavedGame g, CancellationToken ct)
+    /// <param name="interrupt">Hält einen gerade rechnenden Auftrag der abgehängten Analyse an
+    /// (<see cref="GameAnalysisService.InterruptJob"/>); ohne (statische Aufrufer, Tests) rechnet die Engine die eine
+    /// Suche noch zu Ende und der Worker verwirft das Ergebnis, weil der Auftrag fehlt.</param>
+    internal static async Task MovesChangedAsync(AppDbContext db, SavedGame g, CancellationToken ct, Action<int>? interrupt = null)
     {
+        if (g.GameAnalysisId is int oldId) await RetireSupersededAnalysisAsync(db, g, oldId, interrupt, ct);
         g.GameAnalysisId = null;
         db.GameMistakeProgresses.RemoveRange(await db.GameMistakeProgresses.Where(p => p.SavedGameId == g.Id).ToListAsync(ct));
         db.GameRecaps.RemoveRange(await db.GameRecaps.Where(r => r.SavedGameId == g.Id).ToListAsync(ct));
         await OwnGameSummaries.MovesChangedAsync(db, g.Id, ct);
+    }
+
+    /// <summary>Grund an einer durch Zugkorrektur abgehängten Analyse (<see cref="GameAnalysis.LastError"/>).</summary>
+    internal const string SupersededByCorrectionError = "Durch Zugkorrektur der Partie ersetzt";
+
+    /// <summary>
+    /// Die Analyse, die an der alten Zugfolge hing, sauber beenden (05.12.2026): bis 1.106.0 fiel nur der Verweis, die
+    /// Analyse selbst lief weiter — mit ihrem Rest des ersten Durchgangs oder ihrer Vertiefung (Tiefe 30, fünf Linien). Als
+    /// ältere Analyse stand sie in der Reihenfolge des Kontos VOR der neuen (<see cref="GameAnalysisTurns"/>): Partie 3118
+    /// auf Prod, die verwaisten 46051 (76 offen) und 46053 (128 offen) hielten die neue 46054 an.
+    ///
+    /// <para>Beendet wird nur, was eindeutig zu DIESER Partie gehört und noch arbeitet: eigene Analyse aus „Partie
+    /// analysieren" (<see cref="GameAnalysisOrigin.SavedGame"/>, derselbe Besitzer), auf die keine andere gespeicherte Partie
+    /// zeigt, und die noch rechnet oder vertieft. Vereins-, Liga- und Stapel-Analysen gehören ihrer Quelle und laufen
+    /// weiter; eine fertige bleibt unberührt.</para>
+    ///
+    /// <para>Sie wird <see cref="GameAnalysisStatus.Failed"/> (der „Abgebrochen"-Status, Grund in
+    /// <see cref="GameAnalysis.LastError"/>) — damit fasst die Pumpe sie nicht mehr an und keine Auswahl (Vertiefung,
+    /// Wiederverwenden per PGN) nimmt sie mehr. Ihre offenen Aufträge (wartend wie laufend) gehen, wie beim Löschen
+    /// (<see cref="GameAnalysisDeletion"/>), die Stellungen verlieren den Verweis darauf. Gerechnete Stellungen und der
+    /// Stellungs-Cache bleiben. Speichert nicht selbst.</para>
+    /// </summary>
+    internal static async Task RetireSupersededAnalysisAsync(AppDbContext db, SavedGame g, int analysisId,
+        Action<int>? interrupt, CancellationToken ct)
+    {
+        var a = await db.GameAnalyses.Include(x => x.Positions).FirstOrDefaultAsync(x => x.Id == analysisId, ct);
+        if (a is null || a.Origin != GameAnalysisOrigin.SavedGame || a.UserId != g.UserId) return;
+        var working = a.Status is GameAnalysisStatus.Pending or GameAnalysisStatus.Running
+            || (a.Status == GameAnalysisStatus.Done && a.RefineDepth != null && a.RefinedAt == null);
+        if (!working) return;
+        if (await db.SavedGames.AnyAsync(s => s.GameAnalysisId == analysisId && s.Id != g.Id, ct)) return;
+
+        var jobIds = a.Positions.Where(p => p.AnalysisJobId != null).Select(p => p.AnalysisJobId!.Value).Distinct().ToList();
+        if (jobIds.Count > 0)
+        {
+            var jobs = await db.AnalysisJobs.Where(j => jobIds.Contains(j.Id)).ToListAsync(ct);
+            foreach (var j in jobs.Where(j => j.Status == AnalysisJobStatus.Running)) interrupt?.Invoke(j.Id);
+            db.AnalysisJobs.RemoveRange(jobs);
+        }
+        foreach (var p in a.Positions) p.AnalysisJobId = null;
+        a.Status = GameAnalysisStatus.Failed;
+        a.LastError = SupersededByCorrectionError;
+        a.FinishedAt ??= DateTime.UtcNow;
+        a.UpdatedAt = DateTime.UtcNow;
     }
 }

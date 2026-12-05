@@ -38,6 +38,7 @@ public class GameAnalysisService
 {
     private readonly GameAnalysisIntake _intake;
     private readonly GameAnalysisQueries _queries;
+    private readonly AnalysisJobService _jobs;
     private readonly GameAnalysisDeletion _deletion;
     private readonly GameAnalysisPump _pump;
 
@@ -50,11 +51,16 @@ public class GameAnalysisService
         ILogger<GameAnalysisService> logger, IGameReviewTextScheduler? reviewTexts = null, QuietHours? quiet = null,
         NotificationService? notifications = null)
     {
+        _jobs = jobs;
         _queries = new GameAnalysisQueries(db);
         _deletion = new GameAnalysisDeletion(db, jobs, logger);
         _pump = new GameAnalysisPump(db, jobs, logger, reviewTexts, quiet, new GameAnalysisWatchers(db, notifications));
         _intake = new GameAnalysisIntake(db, jobs, comments, logger, _pump, _queries, _deletion);
     }
+
+    /// <summary>Einen laufenden Auftrag anhalten (<see cref="AnalysisJobService.Interrupt"/>) — für Aufräumer außerhalb
+    /// dieses Dienstes, etwa die Zugkorrektur einer gespeicherten Partie (<see cref="SavedGameCorrection"/>).</summary>
+    internal void InterruptJob(int jobId) => _jobs.Interrupt(jobId);
 
     // ===== Anlegen (GameAnalysisIntake) =====================================
 
