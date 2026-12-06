@@ -246,11 +246,16 @@
         <!-- Zugliste: eine Zeile je Vollzug (DESIGN „Zuglisten“), läuft mit der Brett-Spalte (kein Kasten im Kasten).
              UI-Sweep 2026-11-10 (d10-rk-sanpipe-dialoge-ebook-zugliste): Züge und Zugzeilen über die SanPipe (DESIGN 5.14). -->
         <div class="eb-game-moves" role="list">
+          <!-- Fragment ab Zug N mit Schwarz am Zug (1.112.0): erste Zeile „43. … Kf7“, Weiß bleibt leer. -->
           @for (r of gameRows(); track r.no) {
             <div class="eb-gm-row" role="listitem">
               <span class="eb-gm-no">{{ r.no }}.</span>
-              <button type="button" class="eb-gm" [class.eb-gm--on]="r.white.ply === gamePly()" [class.eb-gm--diagram]="r.white.ply === gameLine()?.game?.ply"
-                      [attr.aria-current]="r.white.ply === gamePly() ? 'step' : null" (click)="gameGo(r.white.ply)">{{ r.white.san | san }}</button>
+              @if (r.white; as w) {
+                <button type="button" class="eb-gm" [class.eb-gm--on]="w.ply === gamePly()" [class.eb-gm--diagram]="w.ply === gameLine()?.game?.ply"
+                        [attr.aria-current]="w.ply === gamePly() ? 'step' : null" (click)="gameGo(w.ply)">{{ w.san | san }}</button>
+              } @else {
+                <span class="eb-gm eb-gm--empty" aria-hidden="true">…</span>
+              }
               @if (r.black; as b) {
                 <button type="button" class="eb-gm" [class.eb-gm--on]="b.ply === gamePly()" [class.eb-gm--diagram]="b.ply === gameLine()?.game?.ply"
                         [attr.aria-current]="b.ply === gamePly() ? 'step' : null" (click)="gameGo(b.ply)">{{ b.san | san }}</button>

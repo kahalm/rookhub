@@ -30,7 +30,7 @@ public class EbookGameScanServiceTests : IDisposable
         new(_kit.Db, _kit.Storage, NullLogger<EbookGameScanService>.Instance, queue);
 
     /// <summary>Buch mit EPUB auf der Platte und einem Diagramm, dessen Bild mitten in der Partie steht.</summary>
-    private async Task<(AppUser Owner, Ebook Book, EbookDiagram Diagram)> SetupAsync()
+    private async Task<(AppUser Owner, Ebook Book, EbookDiagram Diagram)> SetupAsync(string[]? paragraphs = null, string fen = D1Fen)
     {
         var owner = await _kit.UserAsync("owner");
         var book = await _kit.BookAsync("Danish Dynamite", owner.Id, format: "epub");
@@ -43,12 +43,32 @@ public class EbookGameScanServiceTests : IDisposable
             Add("META-INF/container.xml", "<?xml version=\"1.0\"?><container xmlns=\"urn:oasis:names:tc:opendocument:xmlns:container\">" +
                 "<rootfiles><rootfile full-path=\"OPS/content.opf\"/></rootfiles></container>");
             Add("OPS/content.opf", "<package><manifest><item id=\"c1\" href=\"c1.xhtml\"/></manifest><spine><itemref idref=\"c1\"/></spine></package>");
-            Add("OPS/c1.xhtml", "<html><body>" + string.Concat(Paragraphs.Select(p => p.StartsWith('<') ? p : $"<p>{p}</p>")) + "</body></html>");
+            Add("OPS/c1.xhtml", "<html><body>" + string.Concat((paragraphs ?? Paragraphs).Select(p => p.StartsWith('<') ? p : $"<p>{p}</p>")) + "</body></html>");
         }
-        var d = new EbookDiagram { EbookId = book.Id, Page = 13, Fen = D1Fen, ImageRef = "OPS/img/d1.jpg" };
+        var d = new EbookDiagram { EbookId = book.Id, Page = 13, Fen = fen, ImageRef = "OPS/img/d1.jpg" };
         _kit.Db.EbookDiagrams.Add(d);
         await _kit.Db.SaveChangesAsync();
         return (owner, book, d);
+    }
+
+    [Fact]
+    public async Task ScanAsync_FragmentFromMoveN_StoresStartFen_ReaderGetsIt()
+    {
+        // Bogdanov, Rook Endgames (Prod #718): Diagramm, dann „48 Kxc2?“ — Fragment ab Zug 48 (1.112.0).
+        var (owner, book, d) = await SetupAsync(
+            ["4) Steinitz – Zukertort", "London 1883", "<img src=\"img/d1.jpg\"/>", "White to play", "48 Kxc2? Rxf3 49 Rg1 Re3 50 Kd2 Rxe4"],
+            "8/5pk1/7p/6pP/4P1P1/1r1K1P2/2p5/2R5 w - - 0 1");
+
+        var r = await Service().ScanAsync(book.Id);
+
+        Assert.Equal("linked", r.Status);
+        Assert.Equal(0, Assert.Single(r.Links).Ply);
+        var game = Assert.Single(await _kit.Db.EbookGames.ToListAsync());
+        Assert.Equal("8/5pk1/7p/6pP/4P1P1/1r1K1P2/2p5/2R5 w - - 0 48", game.StartFen);
+        var dto = await new EbookGameService(_kit.Db).GetForDiagramAsync(owner.Id, false, book.Id, d.Id);
+        Assert.Equal(game.StartFen, dto.StartFen);
+        Assert.Equal(["Kxc2", "Rxf3", "Rg1", "Re3", "Kd2", "Rxe4"], dto.Moves);
+        Assert.Equal("Steinitz", dto.White);
     }
 
     [Fact]
@@ -70,6 +90,7 @@ public class EbookGameScanServiceTests : IDisposable
         Assert.Equal(26, dto.Ply);
         Assert.Equal("Maczuski", dto.Black);
         Assert.Equal(29, dto.Moves.Count);
+        Assert.Null(dto.StartFen);
         var scan = await _kit.Db.EbookGameScans.SingleAsync();
         Assert.Equal(("linked", EbookGameText.Version, 1), (scan.Status, scan.Version, scan.Linked));
         var links = await Service().LinksAsync(owner.Id, false, book.Id);

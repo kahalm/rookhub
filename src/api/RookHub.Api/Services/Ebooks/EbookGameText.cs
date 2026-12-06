@@ -28,6 +28,9 @@ public sealed class DetectedGame
     /// <summary>Zugfolge ohne Kopf und ohne glattes Ergebnis (Theorieteil, 1.111.0): wird nur an ein Diagramm gehängt, dessen
     /// Stellung sie GENAU erreicht.</summary>
     public bool Line { get; set; }
+    /// <summary>Fragment ab Zug N (1.112.0): Ausgangsstellung als FEN (aus dem Diagramm davor, Seite am Zug laut Notation,
+    /// Zugnummer N) — <c>null</c> = Partie ab der Grundstellung. <see cref="Placements"/>[0] ist dann diese Stellung.</summary>
+    public string? StartFen { get; set; }
 }
 
 /// <summary>Zuordnung Diagramm → Partie (Index in der Partieliste) und Halbzug. <see cref="Squares"/> = abweichende Felder
@@ -58,8 +61,9 @@ public sealed record GameTextLink(int DiagramId, int Game, int Ply, int Squares)
 public static class EbookGameText
 {
     /// <summary>Fassung der Erkennung — höher setzen, wenn sich das Ergebnis ändert; gespeicherte Läufe werden dann wiederholt.
-    /// 2 (1.111.0): Figurenzeichen je Buch per Abstimmung, Figurinen als Bild, Linien ohne Kopf, neue Kopfformen.</summary>
-    public const int Version = 2;
+    /// 2 (1.111.0): Figurenzeichen je Buch per Abstimmung, Figurinen als Bild, Linien ohne Kopf, neue Kopfformen.
+    /// 3 (1.112.0): Fragmente ab Zug N, angespielt ab dem Diagramm davor.</summary>
+    public const int Version = 3;
 
     /// <summary>So viele Felder darf eine Diagrammstellung von der Partiestellung abweichen (Erkennungsfehler im Diagramm).</summary>
     public const int MaxNearSquares = 2;
@@ -78,6 +82,13 @@ public static class EbookGameText
 
     /// <summary>So viele Textstücke ohne Partiezug beenden eine Partie ohne Ergebnis.</summary>
     public const int MaxGapItems = 160;
+
+    /// <summary>Kürzere Fragmente ab Zug N gelten nicht (1.112.0).</summary>
+    public const int MinFragmentPlies = 4;
+
+    /// <summary>Ein Fragment beginnt höchstens so viele Textstücke nach seinem Diagramm (Bildunterschrift, „Black to play“,
+    /// ein Absatz Erklärung).</summary>
+    public const int MaxFragmentLeadItems = 10;
 
     private enum Kind { Num, Dots, San, Result, Open, Close, Word, Label, Diagram }
 
@@ -102,8 +113,9 @@ public static class EbookGameText
 
     // ------------------------------------------------------------------ Partien finden
 
-    /// <summary>Alle Partien des Textes in Lesereihenfolge.</summary>
-    public static List<DetectedGame> Games(IReadOnlyList<GameTextItem> items)
+    /// <summary>Alle Partien des Textes in Lesereihenfolge. <paramref name="diagramFens"/>: FEN je Diagramm-Id — nur damit
+    /// werden Fragmente ab Zug N erkannt (1.112.0), die an der Stellung des Diagramms davor beginnen.</summary>
+    public static List<DetectedGame> Games(IReadOnlyList<GameTextItem> items, IReadOnlyDictionary<int, string>? diagramFens = null)
     {
         var tokens = Tokenize(items);
         // Erst die Figurenzeichen des Buchs bestimmen (1.111.0): ein Durchgang, in dem jedes Figurenzeichen probeweise
@@ -117,24 +129,45 @@ public static class EbookGameText
         var vote = Notation.Vote(null, present);
         for (var round = 0; ; round++)
         {
-            Scan(items, tokens, vote);
+            Scan(items, tokens, vote, diagramFens);
             var decided = vote.Decide();
             // Der eigentliche Durchgang immer mit fester Notation (die Abstimmung spielt auch „passende“ andere Figuren).
-            if (decided.Same(vote) || round + 1 >= VoteRounds) return Scan(items, tokens, decided);
+            if (decided.Same(vote) || round + 1 >= VoteRounds) return Scan(items, tokens, decided, diagramFens);
             vote = Notation.Vote(decided, present);
         }
     }
 
     /// <summary>Ein Durchgang über den Text mit fester Notation (bzw. als Abstimmung).</summary>
-    private static List<DetectedGame> Scan(IReadOnlyList<GameTextItem> items, List<Tok> tokens, Notation n)
+    private static List<DetectedGame> Scan(IReadOnlyList<GameTextItem> items, List<Tok> tokens, Notation n, IReadOnlyDictionary<int, string>? fens)
     {
         var games = new List<DetectedGame>();
         var i = 0;
         while (i < tokens.Count)
         {
-            if (!IsGameStart(tokens, i, n, out var firstSan)) { i++; continue; }
+            if (!IsGameStart(tokens, i, n))
+            {
+                // Fragment ab Zug N (1.112.0): nur, wenn ALLE Züge der Hauptlinie ab dem Diagramm gehen — sonst weiter beim
+                // nächsten Zeichen (ein späteres Diagramm kann ein eigenes Fragment beginnen).
+                if (fens != null && FragmentStart(tokens, i, fens, n) is { } frag)
+                {
+                    var fh = FindHeader(items, tokens[i], ownLine: false);
+                    var (fg, fnext, ok) = Follow(items, tokens, i, n, fh != null, frag, fens);
+                    if (ok && fg.Sans.Count >= MinFragmentPlies)
+                    {
+                        if (fh != null) (fg.White, fg.Black, fg.Event, fg.Date) = fh.Value;
+                        fg.Line = fh == null;
+                        if (fg.Line) fg.Result = null;
+                        fg.Markers[frag.DiagramId] = 0;
+                        games.Add(fg);
+                        i = Math.Max(fnext, i + 1);
+                        continue;
+                    }
+                }
+                i++;
+                continue;
+            }
             var header = FindHeader(items, tokens[i]);
-            var (game, next) = Follow(items, tokens, i, firstSan, n, header != null);
+            var (game, next, _) = Follow(items, tokens, i, n, header != null, null, fens);
             if (header != null) (game.White, game.Black, game.Event, game.Date) = header.Value;
             else if (game.Result != null && FindTrailer(items, tokens, next) is { } trailer)
                 (game.White, game.Black, game.Event, game.Date) = trailer;
@@ -154,22 +187,98 @@ public static class EbookGameText
 
     /// <summary>„1.“ (weiß, ohne Punkte) am Zeilenanfang oder direkt nach einer Zeile Kopf, gefolgt von einem Zug, der aus der
     /// Grundstellung geht.</summary>
-    private static bool IsGameStart(List<Tok> t, int i, Notation n, out int sanIndex)
+    private static bool IsGameStart(List<Tok> t, int i, Notation n)
     {
-        sanIndex = -1;
         if (t[i].Kind != Kind.Num || t[i].Value != "1" || !t[i].LineStart) return false;
         if (i + 1 >= t.Count || t[i + 1].Kind != Kind.San || t[i + 1].Ann == Short) return false;
-        if (n.Play(new ChessBoard(), t[i + 1].Value, vote: false) == null) return false;
-        sanIndex = i + 1;
-        return true;
+        return n.Play(new ChessBoard(), t[i + 1].Value, vote: false) != null;
     }
 
-    private static (DetectedGame Game, int Next) Follow(IReadOnlyList<GameTextItem> items, List<Tok> t, int start, int firstSan, Notation n, bool headed)
+    /// <summary>Beginn eines Fragments ab Zug N (1.112.0): Diagramm, Stellung, Zugnummer und Seite am Zug.</summary>
+    private sealed record Fragment(int DiagramId, string Fen, int Num, bool Black);
+
+    /// <summary>
+    /// „43.Kf2“ bzw. „43…Kf2“ (N &gt; 1) am Zeilenanfang kurz hinter einem Diagramm, ohne Zug dazwischen: das Fragment beginnt an dessen Stellung.
+    /// Wer am Zug ist, sagt die Notation; Zugnummer und Seite der Diagramm-FEN müssen dazu passen, wenn sie eine Nummer trägt.
+    /// Geht der erste Zug in der Stellung UND in der gedrehten (Diagramm aus Sicht von Schwarz), ist es unklar → kein Fragment.
+    /// </summary>
+    private static Fragment? FragmentStart(List<Tok> t, int i, IReadOnlyDictionary<int, string> fens, Notation n)
     {
-        var g = new DetectedGame { StartPage = t[start].Page, EndPage = t[start].Page };
-        var board = new ChessBoard();
+        var k = t[i];
+        if (k.Kind != Kind.Num || !int.TryParse(k.Value, out var num) || num < 2) return null;
+        // Nur am Zeilen-/Absatzanfang: mitten im Satz („Now 5 Rxh3? g2 … is winning for Black“) ist es eine Anmerkung, hinter
+        // einer Marke („A) 32...b5?“) eine Variante — keine Partiefortsetzung.
+        if (!k.LineStart) return null;
+        var j = i + 1;
+        var black = false;
+        if (j < t.Count && t[j].Kind == Kind.Dots) { black = true; j++; }
+        if (j >= t.Count || t[j].Kind != Kind.San || t[j].Ann == Short) return null;
+        var diagram = -1;
+        for (var b = i - 1; b >= 0 && k.Item - t[b].Item <= MaxFragmentLeadItems; b--)
+        {
+            if (t[b].Kind == Kind.Diagram) { diagram = int.Parse(t[b].Value); break; }
+            // Dazwischen schon Züge: die Stellung ist eine andere. Wörter, die nur wie OCR-Züge oder Kurzschreibweisen aussehen
+            // („has“, „be“), zählen nicht.
+            if (t[b].Kind == Kind.Result || t[b].Kind == Kind.San && t[b].Ann is not ("ocr" or Short)) return null;
+        }
+        if (diagram < 0 || !fens.TryGetValue(diagram, out var fen)) return null;
+        var parts = (fen ?? "").Trim().Split(' ');
+        if (parts.Length >= 6 && int.TryParse(parts[5], out var fm) && fm > 1 && (fm != num || FenFields.WhiteToMove(fen!) == black)) return null;
+        var expanded = Expand(Placement(fen!));
+        if (expanded == null) return null;
+        Fragment? hit = null;
+        foreach (var e in new[] { expanded, Flip(expanded) }.Distinct())
+        {
+            var start = StartFen(e, black, num);
+            if (start == null || TryLoad(start) is not { } board || n.Play(board, t[j].Value, vote: false) == null) continue;
+            if (hit != null) return null;
+            hit = new Fragment(diagram, start, num, black);
+        }
+        return hit;
+    }
+
+    /// <summary>FEN aus 64 Feldern: Seite laut Notation, Rochaderechte nur, wo König und Turm noch stehen, kein En passant.</summary>
+    private static string? StartFen(string expanded, bool black, int num)
+    {
+        var sb = new StringBuilder();
+        for (var r = 0; r < 8; r++)
+        {
+            if (r > 0) sb.Append('/');
+            var empty = 0;
+            for (var f = 0; f < 8; f++)
+            {
+                var c = expanded[r * 8 + f];
+                if (c == '.') { empty++; continue; }
+                if (empty > 0) { sb.Append(empty); empty = 0; }
+                sb.Append(c);
+            }
+            if (empty > 0) sb.Append(empty);
+        }
+        char At(string sq) => expanded[(8 - (sq[1] - '0')) * 8 + (sq[0] - 'a')];
+        var castle = (At("e1") == 'K' && At("h1") == 'R' ? "K" : "") + (At("e1") == 'K' && At("a1") == 'R' ? "Q" : "")
+            + (At("e8") == 'k' && At("h8") == 'r' ? "k" : "") + (At("e8") == 'k' && At("a8") == 'r' ? "q" : "");
+        if (expanded.Count(c => c == 'K') != 1 || expanded.Count(c => c == 'k') != 1) return null;
+        return $"{sb} {(black ? 'b' : 'w')} {(castle.Length == 0 ? "-" : castle)} - 0 {num}";
+    }
+
+    private static ChessBoard? TryLoad(string fen)
+    {
+        try { return ChessBoard.LoadFromFen(fen); } catch { return null; }
+    }
+
+    /// <summary>Hauptlinie ab <paramref name="start"/> verfolgen. <paramref name="frag"/>: Fragment ab Zug N — dann zählt
+    /// jeder unspielbare Zug der Hauptlinie als Fehler (<c>Ok = false</c>, das Fragment wird verworfen), und ein Diagramm mit
+    /// fremder Stellung, hinter dem eine fremde Zugnummer kommt, beendet es (der Lauf sucht direkt hinter dem letzten
+    /// Partiezug weiter — dort kann das nächste Fragment oder eine neue Partie beginnen).</summary>
+    private static (DetectedGame Game, int Next, bool Ok) Follow(IReadOnlyList<GameTextItem> items, List<Tok> t, int start, Notation n, bool headed,
+        Fragment? frag, IReadOnlyDictionary<int, string>? fens)
+    {
+        var g = new DetectedGame { StartPage = t[start].Page, EndPage = t[start].Page, StartFen = frag?.Fen };
+        var board = frag != null ? ChessBoard.LoadFromFen(frag.Fen) : new ChessBoard();
         g.Placements.Add(Placement(board));
-        var expNum = 1; var expBlack = false;
+        var expNum = frag?.Num ?? 1; var expBlack = frag?.Black ?? false;
+        var foreignDiagram = -1;   // Fragment: Token eines Diagramms seit dem letzten Partiezug, das NICHT die Stellung zeigt
+        var lastMainTok = start;   // Fragment: hier (danach) sucht der Lauf weiter, wenn es endet — nichts dazwischen geht verloren
         var main = true; var depth = 0; var prose = 0;
         // Eingeschobene Variante ohne Klammer („10.Bxg7 Rg8?! 10…Kf7!? 11.Bxh8? …“): bis eine passende Nummer am Zeilenanfang
         // oder direkt nach einer Klammer kommt, setzt keine Nummer die Hauptlinie fort.
@@ -185,6 +294,8 @@ public static class EbookGameText
                 case Kind.Diagram:
                     // Nur nahe an den Partiezügen: steht das Brett erst nach langer Prosa/Theorie, gehört es nicht mehr zur Partie.
                     if (k.Item - lastMainItem <= MaxMarkerGapItems) g.Markers.TryAdd(int.Parse(k.Value), g.Sans.Count);
+                    if (frag != null && foreignDiagram < 0 && (fens == null || !fens.TryGetValue(int.Parse(k.Value), out var df) || !SamePosition(df, g.Placements[^1])))
+                        foreignDiagram = i;
                     continue;
                 case Kind.Open: depth++; g.Notes++; continue;
                 case Kind.Close: depth = Math.Max(0, depth - 1); if (depth == 0) afterClose = true; continue;
@@ -198,7 +309,7 @@ public static class EbookGameText
             {
                 case Kind.Result:
                     // Nur direkt hinter der Hauptlinie: ein Ergebnis hinter einer Anmerkung gehört zur zitierten Partie.
-                    if (g.Sans.Count > 0 && main && prose <= 1) { g.Result = NormalizeResult(k.Value); return (g, i + 1); }
+                    if (g.Sans.Count > 0 && main && prose <= 1) { g.Result = NormalizeResult(k.Value); return (g, i + 1, true); }
                     continue;
                 case Kind.Label:
                     prose++;
@@ -209,7 +320,7 @@ public static class EbookGameText
                     {
                         var white = rm.Groups[1].Value.StartsWith('W');
                         g.Result = white ? "0-1" : "1-0";
-                        return (g, i + 1);
+                        return (g, i + 1, true);
                     }
                     prose++;
                     continue;
@@ -220,12 +331,28 @@ public static class EbookGameText
                     var j = i + 1;
                     var black = false;
                     if (j < t.Count && t[j].Kind == Kind.Dots) { black = true; j++; }
-                    if (j >= t.Count || t[j].Kind != Kind.San) { continue; }   // Seitenzahl o. Ä.
+                    if (j >= t.Count || t[j].Kind != Kind.San)
+                    {
+                        // Fragment: die erwartete Nummer (Zeilenanfang oder direkt hinter dem letzten Zug), dahinter ein unlesbarer Zug („7.к d3“) — was danach mit
+                        // derselben Nummer kommt, ist eine Variante („7.e5 This runs into …“). Hier endet das Fragment.
+                        if (frag != null && main && (k.LineStart || prose == 0) && j < t.Count && t[j].Kind == Kind.Word && t[j].Item == k.Item
+                            && int.Parse(k.Value) == expNum && black == expBlack && g.Sans.Count > 0)
+                            return (g, i, true);
+                        continue;   // Seitenzahl o. Ä.
+                    }
                     var num = int.Parse(k.Value);
-                    // Eine neue Partie (Kopf darüber) beendet diese; eine Linie ohne Kopf endet an jedem neuen „1.“ am Zeilenanfang.
-                    if (i > start && num == 1 && !black && k.LineStart && (!headed || FindHeader(items, k) != null) && n.Play(new ChessBoard(), t[j].Value, vote: false) != null)
-                        return (g, i);
+                    // Eine neue Partie (Kopf darüber) beendet diese; eine Linie ohne Kopf und ein Fragment ab Zug N enden an jedem
+                    // neuen „1.“ am Zeilenanfang.
+                    if (i > start && num == 1 && !black && k.LineStart && (!headed || frag != null || FindHeader(items, k) != null) && n.Play(new ChessBoard(), t[j].Value, vote: false) != null)
+                        return (g, i, true);
                     var expected = num == expNum && black == expBlack;
+                    // Fragment: fremdes Diagramm, dann eine fremde Zugnummer — das nächste Fragment beginnt am Diagramm.
+                    if (!expected && foreignDiagram >= 0)
+                    {
+                        foreach (var d in g.Markers.Where(m => m.Value == g.Sans.Count).Select(m => m.Key).ToList())
+                            if (fens == null || !fens.TryGetValue(d, out var mf) || !SamePosition(mf, g.Placements[^1])) g.Markers.Remove(d);
+                        return (g, lastMainTok + 1, true);
+                    }
                     if (!expected) { inline = true; main = false; g.Notes++; }
                     else
                     {
@@ -244,11 +371,15 @@ public static class EbookGameText
                     // es erst mit der nächsten passenden Zugnummer.
                     if (prose > 0) { main = false; continue; }
                     var san = n.Play(board, k.Value, vote: true);
+                    // Fragment: nur, wenn alle Züge gehen — ein unspielbarer Zug heißt meist „falsche Stellung“.
+                    if (san == null && frag != null) return (g, i, false);
                     if (san == null) { main = false; continue; }
                     g.Sans.Add(san);
                     g.Placements.Add(Placement(board));
                     g.EndPage = k.Page;
                     lastMainItem = k.Item;
+                    lastMainTok = i;
+                    foreignDiagram = -1;
                     prose = 0;
                     if (expBlack) expNum++;
                     expBlack = !expBlack;
@@ -256,7 +387,15 @@ public static class EbookGameText
                 }
             }
         }
-        return (g, i);
+        return (g, frag != null ? Math.Min(i, lastMainTok + 1) : i, true);
+    }
+
+    /// <summary>Zeigt die Diagramm-FEN genau diese Figurenstellung (auch um 180° gedreht)?</summary>
+    private static bool SamePosition(string fen, string placement)
+    {
+        var a = Expand(Placement(fen));
+        var b = Expand(placement);
+        return a != null && b != null && (a == b || Flip(a) == b);
     }
 
     // ------------------------------------------------------------------ Kopf
@@ -278,12 +417,12 @@ public static class EbookGameText
 
     /// <summary>Der Kopf vor einem Partiebeginn: bis zu 12 Textstücke zurück (und der Text vor „1.“ in derselben Zeile), bis
     /// zu Zügen oder einem Ergebnis der vorigen Partie.</summary>
-    private static (string? White, string? Black, string? Event, string? Date)? FindHeader(IReadOnlyList<GameTextItem> items, Tok one)
+    private static (string? White, string? Black, string? Event, string? Date)? FindHeader(IReadOnlyList<GameTextItem> items, Tok one, bool ownLine = true)
     {
         var lines = new List<string>();
         var own = items[one.Item].Text ?? "";
         var at = own.IndexOf("1", StringComparison.Ordinal);
-        if (at > 0) lines.Add(own[..at]);
+        if (ownLine && at > 0) lines.Add(own[..at]);
         for (var k = one.Item - 1; k >= 0 && k >= one.Item - 12; k--)
         {
             var text = items[k].Text;
@@ -500,7 +639,7 @@ public static class EbookGameText
             {
                 if (!byId.TryGetValue(id, out var d) || done.Contains(id)) continue;
                 // Eine Linie ohne Kopf nur bei genau der Diagrammstellung.
-                if (Match(g, d.Fen, at) is { } hit && (!g.Line || hit.Squares == 0)) { result.Add(new GameTextLink(id, gi, hit.Ply, hit.Squares)); done.Add(id); }
+                if (Match(g, d.Fen, at) is { } hit && (!g.Line && g.StartFen == null || hit.Squares == 0)) { result.Add(new GameTextLink(id, gi, hit.Ply, hit.Squares)); done.Add(id); }
             }
         }
         // Diagramme ohne Textstelle in einer Partie: nur genaue Stellung nach der Eröffnung (ab Halbzug
@@ -515,7 +654,7 @@ public static class EbookGameText
             for (var gi = 0; gi < games.Count; gi++)
             {
                 var g = games[gi];
-                if (g.Line || d.Page < g.StartPage - 1 || d.Page > g.EndPage + 1) continue;
+                if (g.Line || g.StartFen != null || d.Page < g.StartPage - 1 || d.Page > g.EndPage + 1) continue;
                 for (var p = MinNearbyPly; p < g.Placements.Count; p++)
                 {
                     var e = Expand(g.Placements[p])!;

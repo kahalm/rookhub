@@ -47,7 +47,7 @@ import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-l
 import { ebookBoardTitle } from './ebook-board-title';
 import { EbookTreePanelComponent } from './ebook-tree-panel.component';
 import { treeAnalysisPgn } from './ebook-tree.util';
-import { EbookGameLine, ebookResultLabel, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
+import { EbookGameLine, ebookGamePgn, ebookResultLabel, gameRows, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
 import { copyText } from '../../shared/clipboard.util';
 
 export { ebookResultLabel, type EbookGameLine } from './ebook-board.util';
@@ -239,10 +239,20 @@ export class EbookBoardComponent implements OnChanges {
   readonly treeOffFen = this.bookTree.offFen;
   /** „Analysieren“ im Modus „Baum“ (Wunsch 2026-12-04): der Baum ab der gewählten Stellung als PGN (Router-State, wie
    *  „In Analyse öffnen“ der Partien) — das Analysebrett landet auf der gewählten Stellung. Sonst nichts (nur `?fen=`). */
-  readonly analysisState = computed<{ pgn: string; ply: number } | undefined>(() => {
+  readonly treeAnalysisState = computed<{ pgn: string; ply: number } | undefined>(() => {
     const tree = this.openingTree();
     if (this.mode() !== 'tree' || this.treeState() !== 'ready' || !tree || this.treeOffFen() !== null) return undefined;
     return treeAnalysisPgn(tree, this.treeCursor(), this.bookTitle());
+  });
+
+  /** Router-State von „Analysieren“: Baum (s. o.) oder im Modus „Partie“ die ganze Buchpartie als PGN, stehen beim gezeigten
+   *  Halbzug (1.112.0; Fragment ab Zug N mit `[SetUp "1"]` + `[FEN …]`). Mit eigener Nebenlinie nur die Stellung (`?fen=`). */
+  readonly analysisState = computed<{ pgn: string; ply: number } | undefined>(() => {
+    const tree = this.treeAnalysisState();
+    if (tree) return tree;
+    const g = this.mode() === 'game' && this.gameState() === 'ready' ? this.gameLine() : null;
+    if (!g || g.sans.length === 0 || this.played().length > 0) return undefined;
+    return { pgn: ebookGamePgn(g, this.bookTitle()), ply: this.gamePly() };
   });
 
   /** Engine-Leiste (zuschaltbar in jedem Modus). */
@@ -956,14 +966,7 @@ export class EbookBoardComponent implements OnChanges {
 
   /** Zugliste der Partie als eine Zeile je Vollzug (DESIGN „Zuglisten“): Nummer, Weiß, Schwarz — je mit dem Halbzug,
    *  auf den ein Klick springt (1 = nach 1. Zug von Weiß). */
-  readonly gameRows = computed(() => {
-    const sans = this.gameLine()?.sans ?? [];
-    const rows: { no: number; white: { san: string; ply: number }; black?: { san: string; ply: number } }[] = [];
-    for (let i = 0; i < sans.length; i += 2) {
-      rows.push({ no: i / 2 + 1, white: { san: sans[i], ply: i + 1 }, ...(i + 1 < sans.length ? { black: { san: sans[i + 1], ply: i + 2 } } : {}) });
-    }
-    return rows;
-  });
+  readonly gameRows = computed(() => gameRows(this.gameLine()));
 
   /** UI-Sweep 2026-11-10 (d10-rk-ebook-partiekopf-pgn-rohwerte): Kopf als Feldliste (Trenner `.rh-dots`), Datum im
    *  Locale-Format, PGN-Platzhalter „*“ fällt weg. */
@@ -983,10 +986,8 @@ export class EbookBoardComponent implements OnChanges {
   get sideLineText(): string {
     const g = this.gameLine();
     if (!g || this.played().length === 0) return '';
-    const fen = g.fens[this.gamePly()];
-    const parts = fen.split(' ');
-    parts[5] = String(Math.floor(this.gamePly() / 2) + 1);
-    return numberedSans(parts.join(' '), this.played().map(p => p.san));
+    // Die FEN trägt die Zugnummer selbst (auch bei einem Fragment ab Zug N, 1.112.0).
+    return numberedSans(g.fens[this.gamePly()], this.played().map(p => p.san));
   }
 
   // ---------------------------------------------------------------- Baum
@@ -1109,10 +1110,11 @@ export class EbookBoardComponent implements OnChanges {
     const p = this.titleParts();
     const title = joinTitleParts(p.title, p.sub);
     const played = this.played().map(m => m.uci);
-    const tree = this.analysisState();
+    const tree = this.treeAnalysisState();
     const g = this.mode() === 'game' ? this.gameLine() : null;
     if (tree) this.roomLauncher.open({ title, pgn: tree.pgn, ply: tree.ply });
-    else if (g) this.roomLauncher.open({ title, sanMoves: g.sans, ply: this.gamePly(), extraUci: played });
+    // Fragment ab Zug N (1.112.0): ab dessen Ausgangsstellung.
+    else if (g) this.roomLauncher.open({ title, fen: g.fens[0], sanMoves: g.sans, ply: this.gamePly(), extraUci: played });
     else this.roomLauncher.open({ title, fen: this.diagram.fen, moves: played });
   }
 

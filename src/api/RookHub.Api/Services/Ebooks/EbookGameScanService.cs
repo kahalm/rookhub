@@ -155,7 +155,7 @@ public class EbookGameScanService
                 game = new EbookGame
                 {
                     EbookId = ebookId, White = Clip(g.White, 120), Black = Clip(g.Black, 120), Event = Clip(g.Event, 200), Date = Clip(g.Date, 20),
-                    Result = Clip(g.Result, 10), Moves = string.Join(' ', g.Sans), Source = source,
+                    Result = Clip(g.Result, 10), Moves = string.Join(' ', g.Sans), Source = source, StartFen = g.StartFen,
                 };
                 _db.EbookGames.Add(game);
                 created[l.Game] = game;
@@ -191,7 +191,7 @@ public class EbookGameScanService
             textItems += items.Count(i => i.Text != null);
             // Seite im EPUB = Kapitel, in dem das Bild steht (PDF-Diagramme tragen sonst ihre PDF-Seite).
             var spine = items.Where(i => i.Text == null).GroupBy(i => i.DiagramId).ToDictionary(g => g.Key, g => g.First().Page);
-            var found = EbookGameText.Games(items);
+            var found = EbookGameText.Games(items, withImage.ToDictionary(d => d.Id, d => d.Fen));
             var l = EbookGameText.Link(found, withImage.Select(d => (d.Id, spine.GetValueOrDefault(d.Id, -100), d.Fen)).ToList(), nearbyPages: false);
             Merge(found, l, "text:epub");
         }
@@ -199,9 +199,10 @@ public class EbookGameScanService
         if (pdfItems != null && rest.Count > 0)
         {
             ct.ThrowIfCancellationRequested();
-            var items = pdfItems(diagrams.Where(d => d.W > 0).ToList());
+            var pdfDiagrams = diagrams.Where(d => d.W > 0).ToList();
+            var items = pdfItems(pdfDiagrams);
             textItems += items.Count(i => i.Text != null);
-            var found = EbookGameText.Games(items);
+            var found = EbookGameText.Games(items, pdfDiagrams.ToDictionary(d => d.Id, d => d.Fen));
             var l = EbookGameText.Link(found, rest.Select(d => (d.Id, d.Page, d.Fen)).ToList());
             Merge(found, l, "text:pdf");
         }

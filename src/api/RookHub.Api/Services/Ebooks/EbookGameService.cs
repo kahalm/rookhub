@@ -31,7 +31,7 @@ public class EbookGameService
         return new EbookGameDto
         {
             Id = g.Id, White = g.White, Black = g.Black, Event = g.Event, Date = g.Date, Result = g.Result,
-            Moves = moves, Ply = Math.Clamp(link.GamePly ?? 0, 0, moves.Count),
+            Moves = moves, Ply = Math.Clamp(link.GamePly ?? 0, 0, moves.Count), StartFen = g.StartFen,
         };
     }
 
@@ -60,6 +60,7 @@ public class EbookGameService
             {
                 EbookId = ebookId, White = Clip(item.White, 120), Black = Clip(item.Black, 120), Event = Clip(item.Event, 200),
                 Date = Clip(item.Date, 20), Result = Clip(item.Result, 10), Moves = string.Join(' ', moves), Source = Clip(item.Source, 40),
+                StartFen = Clip(item.StartFen, 100),
             }, moves.Length);
         }
 

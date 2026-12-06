@@ -14,7 +14,7 @@ import { Chess } from 'chess.js';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { EbookBoardComponent, EbookBoardMode, ebookResultLabel } from './ebook-board.component';
 import { EbookDiagram } from './ebook.service';
-import { replayGame, sameResult, scoreCp } from './ebook-board.util';
+import { ebookGamePgn, gameRows, replayGame, sameResult, scoreCp } from './ebook-board.util';
 import { EbookBoardTree } from './ebook-board-tree';
 import { PreferencesService } from '../../core/preferences.service';
 import { BoardFsActionsComponent } from '../puzzles/board-fs-actions.component';
@@ -1447,6 +1447,75 @@ describe('EbookBoardComponent', () => {
       const c = fixture.componentInstance;
       expect(c.needsLegal('game')).toBeFalse();
       expect(c.needsLegal('free')).toBeTrue();
+    });
+  });
+
+  // Prod #718 (Bogdanov, Rook Endgames): Zukertort – Steinitz ab „32...Kf6“, Diagramm mit Schwarz am Zug.
+  describe('Fragment ab Zug N (1.112.0)', () => {
+    const START = '4r3/1p3k1p/p7/6p1/8/8/PP1R2KP/8 b - - 0 32';
+    const FRAG = { id: 7, white: 'Zukertort', black: 'Steinitz', event: 'Match (1), London 1872', date: '1872', result: '0-1',
+      moves: ['Kf6', 'Kf3', 'h5', 'h4', 'gxh4'], ply: 0, startFen: START };
+    const F_DIAGRAM: EbookDiagram = { ...G_DIAGRAM, id: 31, fen: '4r3/1p3k1p/p7/6p1/8/8/PP1R2KP/8 b - - 0 1' };
+
+    function load(): { fixture: ComponentFixture<EbookBoardComponent>; c: EbookBoardComponent } {
+      const { fixture, http } = makeGame(F_DIAGRAM);
+      http.expectOne('/api/ebooks/9/diagrams/31/game').flush(FRAG);
+      fixture.detectChanges();
+      return { fixture, c: fixture.componentInstance };
+    }
+
+    it('startet bei der Ausgangsstellung, Zugliste ab Zug 32 mit leerem Weiß-Feld', () => {
+      const { fixture, c } = load();
+      expect(c.gamePly()).toBe(0);
+      expect(c.boardFen()).toBe(START);
+      expect(c.gameRows()).toEqual([
+        { no: 32, black: { san: 'Kf6', ply: 1 } },
+        { no: 33, white: { san: 'Kf3', ply: 2 }, black: { san: 'h5', ply: 3 } },
+        { no: 34, white: { san: 'h4', ply: 4 }, black: { san: 'gxh4', ply: 5 } },
+      ]);
+      const el: HTMLElement = fixture.nativeElement;
+      expect(Array.from(el.querySelectorAll('.eb-gm-no')).map(x => x.textContent!.trim())).toEqual(['32.', '33.', '34.']);
+      expect(el.querySelector('.eb-gm-row .eb-gm--empty')).not.toBeNull();
+      expect(el.querySelectorAll('button.eb-gm').length).toBe(5);
+      c.gameStep(1);
+      expect(c.boardFen()).toBe('4r3/1p5p/p4k2/6p1/8/8/PP1R2KP/8 w - - 1 33');
+      c.gameGo(5);
+      expect(c.boardFen().split(' ')[5]).toBe('35');
+    });
+
+    it('„Analysieren“ bekommt die Partie als PGN mit SetUp/FEN, stehen beim gezeigten Halbzug', () => {
+      const { c } = load();
+      c.gameGo(2);
+      const st = c.analysisState()!;
+      expect(st.ply).toBe(2);
+      expect(st.pgn).toContain('[SetUp "1"]');
+      expect(st.pgn).toContain(`[FEN "${START}"]`);
+      expect(st.pgn).toContain('[White "Zukertort"]');
+      expect(st.pgn).toContain('32... Kf6 33. Kf3 h5 34. h4 gxh4 0-1');
+    });
+
+    it('Nebenlinie: Zugnummer aus der Stellung, „Analysieren“ dann nur mit der Stellung', () => {
+      const { c } = load();
+      c.gameGo(1);
+      c.onBoardMove({ from: 'g2', to: 'g3', san: 'Kg3', fen: '4r3/1p5p/p4k2/6p1/8/6K1/PP1R3P/8 b - - 2 33' });
+      expect(c.sideLineText).toBe('33. Kg3');
+      expect(c.analysisState()).toBeUndefined();
+    });
+  });
+
+  describe('Buchpartie-Helfer (1.112.0)', () => {
+    it('gameRows ab Zug 1 wie bisher; ebookGamePgn ohne startFen ohne SetUp/FEN', () => {
+      const line = replayGame({ id: 1, moves: ['e4', 'e5', 'Nf3'], ply: 0, white: 'A', black: 'B', result: '*' });
+      expect(gameRows(line).map(r => r.no)).toEqual([1, 2]);
+      const pgn = ebookGamePgn(line, 'Buch');
+      expect(pgn).not.toContain('SetUp');
+      expect(pgn).toContain('[Event "Buch"]');
+      expect(pgn).toContain('1. e4 e5 2. Nf3 *');
+    });
+
+    it('unlesbare startFen: keine Züge statt falscher Stellung', () => {
+      const line = replayGame({ id: 1, moves: ['Kf6'], ply: 0, startFen: 'kaputt' });
+      expect(line.sans).toEqual([]);
     });
   });
 

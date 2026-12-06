@@ -397,8 +397,12 @@ public class EbookGame
     [MaxLength(20)] public string? Date { get; set; }
     [MaxLength(10)] public string? Result { get; set; }
 
-    /// <summary>Hauptlinie ab der Grundstellung als SAN, leerzeichengetrennt.</summary>
+    /// <summary>Hauptlinie ab der Grundstellung (bzw. ab <see cref="StartFen"/>) als SAN, leerzeichengetrennt.</summary>
     [Required] public string Moves { get; set; } = string.Empty;
+
+    /// <summary>Ausgangsstellung eines Fragments ab Zug N (1.112.0, z. B. Endspielbücher: „43.Kf2 …“ ab dem Diagramm davor);
+    /// <c>null</c> = ab der Grundstellung. PGN dazu mit <c>[SetUp "1"]</c> + <c>[FEN …]</c>.</summary>
+    [MaxLength(100)] public string? StartFen { get; set; }
 
     /// <summary>Herkunft (<c>prep:&lt;PrepGameId&gt;</c>, <c>pgn</c> …) — zum Nachvollziehen.</summary>
     [MaxLength(40)] public string? Source { get; set; }

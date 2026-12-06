@@ -168,6 +168,8 @@ export interface EbookGame {
   result?: string | null;
   moves: string[];
   ply: number;
+  /** Fragment ab Zug N (1.112.0): Ausgangsstellung statt der Grundstellung; fehlt/null = ab Zug 1. */
+  startFen?: string | null;
 }
 
 export interface EbookDiagramList {

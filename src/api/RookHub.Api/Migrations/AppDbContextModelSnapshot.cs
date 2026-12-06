@@ -3140,6 +3140,10 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("varchar(40)");
 
+                    b.Property<string>("StartFen")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
                     b.Property<string>("White")
                         .HasMaxLength(120)
                         .HasColumnType("varchar(120)");

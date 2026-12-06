@@ -11,7 +11,8 @@ namespace RookHub.Api.Tests.Ebooks;
 /// Messwerkzeug für die Partie-Erkennung an ECHTEN Büchern (läuft nur mit <c>RH_GAMESCAN_DIR</c>): je Buch
 /// <c>d&lt;id&gt;.tsv</c> (Diagramme: Id, Seite, X, Y, W, H, FEN, Bild, Font) und <c>f&lt;id&gt;.tsv</c> (Format, abgeleitet,
 /// Pfad — relativ zu <c>RH_GAMESCAN_LIBRARY</c> oder absolut) im Ordner. Schreibt <c>report-&lt;id&gt;.txt</c> daneben und
-/// <c>summary.tsv</c> (Id, Status, Diagramme, Textstücke, erkannte Partien, verknüpfte Partien, verknüpfte Diagramme).
+/// <c>summary.tsv</c> (Id, Status, Diagramme, Textstücke, erkannte Partien, verknüpfte Partien, verknüpfte Diagramme,
+/// davon Fragmente ab Zug N: Partien, Diagramme).
 /// Der gelesene Text kommt nach <c>cache/</c> (der PDF-Text ist der teure Teil) — Parser-Änderungen messen sich dann in
 /// Sekunden. <c>RH_GAMESCAN_BOOKS</c>: nur diese Ids; <c>RH_GAMESCAN_DEBUG=1</c>: alle erkannten Partien in den Bericht.
 /// </summary>
@@ -56,8 +57,8 @@ public class EbookGameTextRealBooksProbe
             try
             {
                 det = EbookGameScanService.Detect(diagrams,
-                    epub == null ? null : ds => { var it = Cached("epub", epub, ds); all.Add(("epub", EbookGameText.Games(it))); return it; },
-                    pdf == null ? null : ds => { var it = Cached("pdf", pdf, ds); all.Add(("pdf", EbookGameText.Games(it))); return it; },
+                    epub == null ? null : ds => { var it = Cached("epub", epub, ds); all.Add(("epub", EbookGameText.Games(it, ds.ToDictionary(d => d.Id, d => d.Fen)))); return it; },
+                    pdf == null ? null : ds => { var it = Cached("pdf", pdf, ds); all.Add(("pdf", EbookGameText.Games(it, ds.ToDictionary(d => d.Id, d => d.Fen)))); return it; },
                     CancellationToken.None);
             }
             catch (Exception ex)
@@ -70,7 +71,7 @@ public class EbookGameTextRealBooksProbe
             report.AppendLine($"Buch {id}: {diagrams.Count} Diagramme, {det.TextItems} Textstücke, {det.Games.Count} Partien verknüpft, {det.Links.Count} Diagramme, {sw.Elapsed.TotalSeconds:0.0} s");
             foreach (var g in det.Games.Select((g, i) => (g, i)))
             {
-                report.AppendLine($"  [{g.i}] {g.g.Source} {g.g.Game.White} – {g.g.Game.Black} | {g.g.Game.Event} | {g.g.Game.Date} | {g.g.Game.Result} | {g.g.Game.Sans.Count} Halbzüge, S. {g.g.Game.StartPage}-{g.g.Game.EndPage}");
+                report.AppendLine($"  [{g.i}] {g.g.Source} {g.g.Game.White} – {g.g.Game.Black} | {g.g.Game.Event} | {g.g.Game.Date} | {g.g.Game.Result} | {g.g.Game.Sans.Count} Halbzüge, S. {g.g.Game.StartPage}-{g.g.Game.EndPage}{(g.g.Game.StartFen != null ? $" | ab {g.g.Game.StartFen}" : "")}");
                 report.AppendLine($"      {string.Join(' ', g.g.Game.Sans.Take(24))}{(g.g.Game.Sans.Count > 24 ? " …" : "")}");
                 foreach (var l in det.Links.Where(l => l.Game == g.i))
                 {
@@ -86,7 +87,7 @@ public class EbookGameTextRealBooksProbe
                         report.AppendLine($"  {g.White} – {g.Black} | {g.Event} | {g.Result} | {g.Sans.Count} | S.{g.StartPage}-{g.EndPage} | Marker {string.Join(',', g.Markers.Select(m => $"{m.Key}@{m.Value}"))} | {string.Join(' ', g.Sans)}");
                 }
             File.WriteAllText(Path.Combine(dir, $"report-{id}.txt"), report.ToString());
-            lines[int.Parse(id)] = $"{id}\t{status}\t{diagrams.Count}\t{det.TextItems}\t{all.Sum(a => a.Games.Count)}\t{det.Games.Count}\t{det.Links.Count}";
+            lines[int.Parse(id)] = $"{id}\t{status}\t{diagrams.Count}\t{det.TextItems}\t{all.Sum(a => a.Games.Count)}\t{det.Games.Count}\t{det.Links.Count}\t{det.Games.Count(g => g.Game.StartFen != null)}\t{det.Links.Count(l => det.Games[l.Game].Game.StartFen != null)}";
         });
         File.WriteAllLines(Path.Combine(dir, "summary.tsv"), lines.OrderBy(k => k.Key).Select(k => k.Value));
     }

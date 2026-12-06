@@ -572,9 +572,11 @@ Diagramm `EbookDiagrams.GameId` + `GamePly` (Halbzüge bis zur Diagrammstellung;
 sich eine Partie). Gelöscht wird mit dem Buch.
 
 - `GET /api/ebooks/{id}/diagrams/{diagramId}/game` (ohne Anmeldung wie die Diagrammliste) → `{ id, white, black, event,
-  date, result, moves[], ply }`; ohne Partie 404. Die Diagrammliste trägt `hasGame`.
+  date, result, moves[], ply, startFen }`; ohne Partie 404. Die Diagrammliste trägt `hasGame`. `startFen` (1.112.0,
+  Spalte `EbookGames.StartFen`, varchar 100) = Ausgangsstellung eines Fragments ab Zug N, sonst `null` (Grundstellung);
+  `moves` und `ply` zählen dann ab dieser Stellung.
 - `PUT /api/admin/ebooks/{id}/games` (`ebooks.manage`) `{ replace, games: [{ key, white, black, event, date, result, moves,
-  source }], links: [{ diagramId, gameKey, ply }] }` → `{ games, linked, skipped }`. Eine Verknüpfung zählt nur bei
+  source, startFen }], links: [{ diagramId, gameKey, ply }] }` → `{ games, linked, skipped }`. Eine Verknüpfung zählt nur bei
   buch-eigenem Diagramm, mitgelieferter Partie und Halbzug innerhalb der Partie; unbenutzte Partien werden nicht
   gespeichert; `replace` entfernt vorher alle Partien des Buchs. Die Zuordnung selbst entsteht außerhalb (Diagramm-FENs
   gegen `PrepGames` der Hauptspieler bzw. die PGN des Buchs nachspielen).
@@ -584,6 +586,11 @@ sich eine Partie). Gelöscht wird mit dem Buch.
   Brettzug, der dem nächsten Partiezug entspricht, geht in der Partie weiter; jeder andere beginnt eine Nebenlinie
   (Zurücknehmen, „Zurück zur Partie“). Die Engine-Leiste ist wie in allen Modi über ⋮ zuschaltbar. Eine unspielbare
   Zugfolge wird beim ersten falschen Zug abgeschnitten (`replayGame` in `ebook-board.util.ts`).
+- Fragment ab Zug N (1.112.0): mit `startFen` beginnt die Partie dort; die Zugliste zählt ab der Zugnummer der FEN (mit
+  Schwarz am Zug bleibt Weiß in der ersten Zeile leer, `gameRows`). „Analysieren“ öffnet im Modus „Partie“ die ganze
+  Partie als PGN (`ebookGamePgn`, Router-State, steht beim gezeigten Halbzug; bei `startFen` mit `[SetUp "1"]` +
+  `[FEN …]`), mit eigener Nebenlinie nur die Stellung; „Gemeinsam analysieren“ startet ab `startFen`. Unlesbare `startFen`
+  → keine Züge.
 
 ## Partien aus dem Buchtext (1.110.0)
 
@@ -641,6 +648,28 @@ Nachbarseite (nur PDF). Textquelle: das EPUB für Diagramme mit Bild darin, sons
   `/srv/media/claude-sessions/ebook-partien-opus/probe/`): Bücher mit Verknüpfung 36 → 56, verknüpfte Diagramme 2 911 → 7 040,
   Partien 1 163 → 2 813; 97 % der Verknüpfungen mit genauer Stellung. OCR-Text der Bücher ohne Textebene bringt fast nichts
   (16 Bücher: 4 Diagramme) — dafür der Opus-Plan (`…/ebook-partien-opus/PLAN.md`).
+
+### Fassung 3: Fragmente ab Zug N (1.112.0)
+
+Endspiel- und Aufgabenbücher zeigen oft nur einen Partieausschnitt: Diagramm, dann „43...b5?“ oder „48 Kxc2?“.
+`EbookGameText.Games(items, diagramFens)` (FEN je Diagramm-Id; ohne FENs keine Fragmente):
+
+- **Beginn**: Zugnummer N ≥ 2 (bzw. „N...“) am Zeilen-/Absatzanfang, höchstens 10 Textstücke hinter einem Diagramm, ohne
+  Zug dazwischen (Wörter, die nur wie OCR-Züge aussehen — „has“ —, zählen nicht). Mitten im Satz („Now 5 Rxh3? g2 …“) oder
+  hinter einer Marke („A) 32...b5?“) ist es eine Anmerkung bzw. Variante. Seite am Zug laut Notation, Zugnummer N; trägt die
+  Diagramm-FEN selbst eine Zugnummer > 1, müssen Nummer und Seite passen. Rochaderechte nur, wo König und Turm noch stehen,
+  kein En passant. Geht der erste Zug auch in der um 180° gedrehten Stellung, ist es unklar → kein Fragment.
+- **Nur ganz legal**: ein unspielbarer Zug der Hauptlinie verwirft das GANZE Fragment (bei Partien ab Zug 1 gilt er als
+  Anmerkung). Die erwartete Zugnummer mit unlesbarem Zug dahinter („7.к d3“) beendet das Fragment, damit die folgende
+  Variante mit derselben Nummer nicht Hauptlinie wird. Mindestens 4 Halbzüge.
+- **Ende**: wie eine Partie (Ergebnis, „1.“, Lücke), außerdem an einem Diagramm mit fremder Stellung, hinter dem eine
+  fremde Zugnummer kommt — der Lauf sucht direkt hinter dem letzten Partiezug weiter (nächstes Fragment, neue Partie).
+- **Zuordnung**: das Startdiagramm bekommt Halbzug 0; weitere Diagramme im Fragment nur bei GENAU ihrer Stellung, nie über
+  die Seite. Kopf („Zukertort – Steinitz“) wie bei Partien, ohne Kopf eine Linie ohne Namen und Ergebnis.
+- Gemessen an denselben 202 Büchern: Bücher mit Verknüpfung 56 → 68, verknüpfte Diagramme 7 040 → 8 297 (davon 1 264 über
+  856 Fragmente in 49 Büchern), Partien 2 813 → 3 668; keine bisherige Verknüpfung verloren oder verschoben. Stichproben
+  (≈ 70 Fragmente in 25 Büchern) ohne falsche Stellung; Restfälle: ein Fragment aus einer anderen Partie mit derselben
+  Stellung („Ivkov continued 18 Rd2 …“) wird zur Linie ohne Namen. #718 (Bogdanov, Rook Endgames): 0 → 543 Diagramme.
 
 ## Eröffnungsbaum: Modus „Baum“ (0.881.0)
 

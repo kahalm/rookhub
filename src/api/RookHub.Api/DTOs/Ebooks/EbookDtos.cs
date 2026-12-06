@@ -326,8 +326,10 @@ public class EbookGameDto
     public string? Date { get; set; }
     public string? Result { get; set; }
     public List<string> Moves { get; set; } = [];
-    /// <summary>Halbzüge bis zur Diagrammstellung (0 = Grundstellung).</summary>
+    /// <summary>Halbzüge bis zur Diagrammstellung (0 = Ausgangsstellung).</summary>
     public int Ply { get; set; }
+    /// <summary>Ausgangsstellung eines Fragments ab Zug N (1.112.0); <c>null</c> = Grundstellung.</summary>
+    public string? StartFen { get; set; }
 }
 
 /// <summary>Partien eines Buchs setzen (Verwalter, 0.831.0): <see cref="Games"/> mit frei gewähltem <c>Key</c>, dazu die
@@ -350,6 +352,8 @@ public class EbookGameImportItem
     /// <summary>Hauptlinie als SAN, leerzeichengetrennt.</summary>
     [Required] public string Moves { get; set; } = string.Empty;
     [MaxLength(40)] public string? Source { get; set; }
+    /// <summary>Ausgangsstellung, wenn die Partie nicht bei Zug 1 beginnt (1.112.0).</summary>
+    [MaxLength(100)] public string? StartFen { get; set; }
 }
 
 public class EbookGameLinkItem

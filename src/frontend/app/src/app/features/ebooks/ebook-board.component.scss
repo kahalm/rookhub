@@ -69,6 +69,7 @@
   &:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent); }
   &:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 1px; }
 }
+.eb-gm--empty { color: var(--mat-sys-on-surface-variant); cursor: default; &:hover { background: none; } }
 .eb-gm-no { font-size: .9rem; color: var(--mat-sys-on-surface-variant); }
 .eb-gm--diagram { text-decoration: underline; text-decoration-color: var(--mat-sys-primary); text-underline-offset: 3px; }
 .eb-gm--on { color: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent); font-weight: 600; }
