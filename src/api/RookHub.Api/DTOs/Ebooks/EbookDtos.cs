@@ -395,6 +395,43 @@ public class EbookDiagramListDto
 {
     public string State { get; set; } = "pending";
     public List<EbookDiagramDto> Items { get; set; } = new();
+    /// <summary>Die Partie-Erkennung im Buchtext (1.110.0) läuft gerade für dieses Buch — der Leser fragt
+    /// <c>GET …/game-links</c>, bis sie fertig ist, und schaltet dann den Modus „Partie“ an den Diagrammen frei.</summary>
+    public bool GamesPending { get; set; }
+}
+
+/// <summary>Stand der Partie-Erkennung im Buchtext (1.110.0): läuft sie noch, welche Diagramme haben eine Partie.</summary>
+public class EbookGameLinksDto
+{
+    public bool Pending { get; set; }
+    public List<int> DiagramIds { get; set; } = new();
+}
+
+/// <summary>Ergebnis eines Laufs der Partie-Erkennung (Admin, 1.110.0).</summary>
+public class EbookGameScanResultDto
+{
+    public int EbookId { get; set; }
+    /// <summary><c>linked</c>, <c>none</c>, <c>unchanged</c>, <c>manual</c>, <c>no-text</c>, <c>error</c>, <c>not-found</c>.</summary>
+    public string? Status { get; set; }
+    public int Diagrams { get; set; }
+    public int TextItems { get; set; }
+    public int Games { get; set; }
+    public int Linked { get; set; }
+    public double Seconds { get; set; }
+    public List<EbookGameScanLinkDto> Links { get; set; } = new();
+}
+
+public class EbookGameScanLinkDto
+{
+    public int DiagramId { get; set; }
+    public int Page { get; set; }
+    public int Ply { get; set; }
+    public int Squares { get; set; }
+    public string? White { get; set; }
+    public string? Black { get; set; }
+    public string? Event { get; set; }
+    public int Plies { get; set; }
+    public string? Source { get; set; }
 }
 
 /// <summary>Anonyme Kennung (<c>X-Visitor-Id</c> der App), deren Uploads und Lesestände ins Konto wandern (0.778.0).</summary>

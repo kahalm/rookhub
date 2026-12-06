@@ -111,6 +111,13 @@
   <p class="eb-note">{{ 'ebooks.reader.notPlayable' | translate }}</p>
 }
 
+<!-- Diagramm mitten in einer Partie (1.110.0): in Aufgaben-Modi bleibt das Lösen, die Partie gibt es auf Knopfdruck. -->
+@if (diagram.hasGame && mode() !== 'game') {
+  <button mat-button type="button" class="eb-game-offer" (click)="setMode('game')">
+    <mat-icon>replay</mat-icon>{{ 'ebooks.board.gamePlayThrough' | translate }}
+  </button>
+}
+
 @switch (mode()) {
   @case ('view') {
     <!-- Kein „Lösen“ für dieses Diagramm (0.975.0: Linie unspielbar oder der Löser müsste die Verliererseite spielen) — der

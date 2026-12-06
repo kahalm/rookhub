@@ -34,6 +34,7 @@ namespace RookHub.Api.Startup;
 /// EbookCoverWorker                    intern: Ebooks:Root                   Titelbilder der E-Books
 /// EbookDiagramWorker                  intern (EbookOptions)                 Diagramme aus Schach-Font-PDFs je Buch
 /// EbookEpubRelinkWorker               immer                                 PDF-Diagramme mit nachträglich angehängtem EPUB verknüpfen
+/// EbookGameScanWorker                 immer                                 Partien im Buchtext erkennen (beim Öffnen eingereiht)
 /// EbookAnonymousCleanupWorker         intern: Ebooks:Root                   anonyme E-Book-Uploads aufräumen
 /// EbookDjvuConverter                  intern: Ebooks:Root                   DjVu → PDF
 /// EbookSolutionCheckWorker            intern: Ebooks:EngineCheck            Stockfish prüft/löst Buchaufgaben
@@ -100,6 +101,8 @@ public static class BackgroundServicesSetup
         services.AddHostedService<EbookCoverWorker>();
         services.AddHostedService<EbookDiagramWorker>();
         services.AddHostedService<EbookEpubRelinkWorker>();
+        // Partien im Buchtext (1.110.0): Diagramm mitten in einer Partie → Brett-Modus „Partie“; beim Öffnen eingereiht.
+        services.AddHostedService<EbookGameScanWorker>();
         services.AddHostedService<EbookAnonymousCleanupWorker>();
         services.AddHostedService<EbookDjvuConverter>();
         // Stockfish prüft die Buchlösungen und löst Aufgaben ohne Buchlösung (0.772.0); Ebooks__EngineCheck=false schaltet ab.

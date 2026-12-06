@@ -3151,6 +3151,38 @@ namespace RookHub.Api.Migrations
                     b.ToTable("EbookGames");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.EbookGameScan", b =>
+                {
+                    b.Property<int>("EbookId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DiagramHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<int>("Games")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Linked")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ScannedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("EbookId");
+
+                    b.ToTable("EbookGameScans");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.EbookGroupAccess", b =>
                 {
                     b.Property<int>("EbookId")
@@ -11462,6 +11494,17 @@ namespace RookHub.Api.Migrations
                     b.HasOne("RookHub.Api.Models.Ebook", "Ebook")
                         .WithMany()
                         .HasForeignKey("EbookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ebook");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EbookGameScan", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.Ebook", "Ebook")
+                        .WithOne()
+                        .HasForeignKey("RookHub.Api.Models.EbookGameScan", "EbookId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

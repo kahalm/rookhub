@@ -405,6 +405,31 @@ public class EbookGame
 }
 
 /// <summary>
+/// Stand der Partie-Erkennung im Buchtext je Buch (1.110.0, <c>EbookGameScanService</c>): welche Fassung der Erkennung
+/// über welchen Diagrammstand gelaufen ist. Ändern sich die Diagramme (Korrektur, Neuerkennung) oder die Fassung, läuft
+/// die Erkennung beim nächsten Öffnen des Buchs erneut. Eigene Tabelle, damit die Bücherliste nichts davon lädt.
+/// </summary>
+public class EbookGameScan
+{
+    /// <summary>Zugleich Primärschlüssel: ein Stand je Buch.</summary>
+    public int EbookId { get; set; }
+    public Ebook Ebook { get; set; } = null!;
+
+    /// <summary>Fassung der Erkennung (<c>EbookGameText.Version</c>).</summary>
+    public int Version { get; set; }
+
+    /// <summary>Fingerabdruck der lesbaren Diagramme (Id, Seite, Figurenstellung, Bild) beim Lauf.</summary>
+    [MaxLength(32)] public string DiagramHash { get; set; } = string.Empty;
+
+    /// <summary>Ergebnis: <c>linked</c>, <c>none</c>, <c>manual</c> (Buch hat von außen gesetzte Partien), <c>no-text</c>, <c>error</c>.</summary>
+    [MaxLength(20)] public string Status { get; set; } = string.Empty;
+
+    public int Games { get; set; }
+    public int Linked { get; set; }
+    public DateTime ScannedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
 /// Ein Nutzer meldet ein erkanntes Diagramm als FALSCH (0.768.0, Knopf „Diagramm falsch" unter dem Brett). Die Stellung wird
 /// mitgeschrieben (<see cref="Page"/>, <see cref="Fen"/>), weil eine Neuerkennung die Diagramm-Zeilen ersetzt — die Meldung
 /// bleibt so auswertbar (welcher Font, welche Seite) und hängt nur lose an <see cref="DiagramId"/> (kein FK).

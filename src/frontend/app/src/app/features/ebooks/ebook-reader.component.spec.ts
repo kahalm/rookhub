@@ -12,7 +12,7 @@ import { setEinkActive } from '../../core/eink';
 import { SnackbarService } from '../../core/snackbar.service';
 import { By } from '@angular/platform-browser';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
-import { EbookReaderComponent, epubCoversPdfDiagrams } from './ebook-reader.component';
+import { EbookReaderComponent, GAME_LINKS_POLL_MS, epubCoversPdfDiagrams } from './ebook-reader.component';
 import { EbookBoardComponent } from './ebook-board.component';
 import { Ebook, EbookDiagram, EbookService, READER_TOKEN_MIN_MS } from './ebook.service';
 import { PdfEngineLoader } from './pdf-engine';
@@ -35,7 +35,7 @@ describe('EbookReaderComponent', () => {
   let service: jasmine.SpyObj<EbookService>;
 
   async function make(b: Ebook, query: Map<string, string> = new Map(), items: EbookDiagram[] = DIAGRAMS) {
-    service = jasmine.createSpyObj<EbookService>('EbookService', ['get', 'accessToken', 'fileUrl', 'epubBaseUrl', 'setProgress', 'forgetToken', 'diagrams', 'reportDiagram', 'reportMissedDiagram', 'correctDiagramPosition', 'translatedFileUrl', 'translatedEpubBaseUrl', 'createCourse']);
+    service = jasmine.createSpyObj<EbookService>('EbookService', ['get', 'accessToken', 'fileUrl', 'epubBaseUrl', 'setProgress', 'forgetToken', 'diagrams', 'reportDiagram', 'reportMissedDiagram', 'correctDiagramPosition', 'translatedFileUrl', 'translatedEpubBaseUrl', 'createCourse', 'gameLinks']);
     service.translatedFileUrl.and.callFake((id, l, t) => `/api/ebooks/${id}/translations/${l}/file?t=${t}`);
     service.translatedEpubBaseUrl.and.callFake((id, l, t) => `/api/ebooks/${id}/translations/${l}/epub/${t}/`);
     service.diagrams.and.returnValue(of({ state: 'done', items }));
@@ -275,6 +275,33 @@ describe('EbookReaderComponent', () => {
     expect(service.setProgress).not.toHaveBeenCalled();
     tick(600);
     expect(service.setProgress).toHaveBeenCalledOnceWith(9, 44, 120);
+    fixture.destroy();
+  }));
+
+  it('Partie-Erkennung läuft (1.110.0): fragt nach, bis sie fertig ist, und gibt dem gewählten Diagramm „hasGame“', fakeAsync(async () => {
+    const fixture = await make(book());
+    const c = fixture.componentInstance;
+    const links = [{ pending: true, diagramIds: [] }, { pending: false, diagramIds: [11] }];
+    service.gameLinks.and.callFake(() => of(links.shift() ?? { pending: false, diagramIds: [11] }));
+    service.diagrams.and.returnValue(of({ state: 'done', items: DIAGRAMS, gamesPending: true }));
+    (c as unknown as { loadDiagrams(id: number): void }).loadDiagrams(9);
+    c.pick(11);
+    tick(GAME_LINKS_POLL_MS);
+    expect(service.gameLinks).toHaveBeenCalledTimes(1);
+    expect(c.picked()?.hasGame).toBeFalsy();
+    tick(GAME_LINKS_POLL_MS);
+    expect(service.gameLinks).toHaveBeenCalledTimes(2);
+    expect(c.picked()?.hasGame).toBeTrue();
+    expect(c.diagrams().filter(d => d.hasGame).map(d => d.id)).toEqual([11]);
+    tick(GAME_LINKS_POLL_MS * 3);
+    expect(service.gameLinks).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+  }));
+
+  it('ohne laufende Partie-Erkennung fragt der Leser nicht nach', fakeAsync(async () => {
+    const fixture = await make(book());
+    tick(GAME_LINKS_POLL_MS * 2);
+    expect(service.gameLinks).not.toHaveBeenCalled();
     fixture.destroy();
   }));
 

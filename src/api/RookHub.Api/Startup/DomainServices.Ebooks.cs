@@ -19,6 +19,9 @@ public static partial class DomainServicesSetup
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookCollectionService>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookGameService>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookTreeService>();
+        // Partien aus dem Buchtext an die Diagramme (1.110.0): beim Öffnen eines Buchs eingereiht, ein Buch je Takt.
+        services.AddSingleton<RookHub.Api.Services.Ebooks.EbookGameScanQueue>();
+        services.AddScoped<RookHub.Api.Services.Ebooks.EbookGameScanService>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookCalcService>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookLibraryImporter>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookCoverRenderer>();

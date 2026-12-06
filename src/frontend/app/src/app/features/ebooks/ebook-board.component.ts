@@ -140,7 +140,7 @@ export class EbookBoardComponent implements OnChanges {
   }
 
   /** Modus braucht eine regelgerechte Buchstellung — „Ansehen“ und „Baum“ (eigene Stellungen ab der Grundstellung) nicht. */
-  needsLegal(m: EbookBoardMode): boolean { return m !== 'view' && m !== 'tree'; }
+  needsLegal(m: EbookBoardMode): boolean { return m !== 'view' && m !== 'tree' && (m !== 'game' || !this.diagram?.hasGame); }
   private readonly ebooks = inject(EbookService);
   private readonly calcSync = inject(EbookCalcSyncService);
 
@@ -358,9 +358,17 @@ export class EbookBoardComponent implements OnChanges {
     if (!ch['diagram'] || !this.diagram) return;
     const prev = ch['diagram'].previousValue as EbookDiagram | undefined;
     // Nur Meldung o. Ä. geändert; eine korrigierte Stellung (gleiche Id, neue FEN) beginnt dagegen von vorn.
-    if (prev?.id === this.diagram.id && prev.fen === this.diagram.fen) { this.start.set(this.diagram); return; }
+    if (prev?.id === this.diagram.id && prev.fen === this.diagram.fen) {
+      this.start.set(this.diagram);
+      // Partie kam nachträglich (Erkennung im Buchtext lief beim Öffnen, 1.110.0): wie beim Anklicken umschalten.
+      if (this.diagram.hasGame && !prev.hasGame && this.autoGameFrom(this.mode())) { this.autoFrom = this.mode(); this.setMode('game', true); }
+      return;
+    }
     this.clearTimer();
     this.start.set(this.diagram);
+    // Automatisch in „Partie“ gewechselt und das neue Diagramm hat keine: zurück in den Modus davor (Baum, Ansehen).
+    if (prev && this.mode() === 'game' && this.autoFrom && !this.diagram.hasGame) this.mode.set(this.autoFrom);
+    if (!this.diagram.hasGame || !prev) this.autoFrom = null;
     if (!prev) this.mode.set(this.defaultMode && this.modes.includes(this.defaultMode) ? this.defaultMode : 'solve');
     else if (this.solveSkipped && this.mode() === 'view') this.mode.set('solve');
     this.solveSkipped = false;
@@ -376,6 +384,9 @@ export class EbookBoardComponent implements OnChanges {
     if (!this.legal() && this.needsLegal(this.mode())) this.mode.set('view');
     // Kein „Lösen“ für dieses Diagramm (Löserseite nicht bestimmbar / Linie unspielbar): ansehen, die Wahl aber behalten.
     if (this.mode() === 'solve' && !this.solvable) { this.mode.set('view'); this.solveSkipped = true; }
+    // Diagramm mitten in einer Partie (1.110.0, Wunsch 04.12.): aus „Baum“ und „Ansehen“ gleich die Partie zum Durchklicken;
+    // Aufgaben-Modi (Lösen, Kalkulieren, Ziehen, Maia) bleiben, dort bietet ein Knopf die Partie an.
+    if (this.diagram.hasGame && this.mode() !== 'game' && this.autoGameFrom(this.mode())) { this.autoFrom = this.mode(); this.mode.set('game'); }
     this.flipped.set(this.userColor === 'b');
     if (!this.hasStoredSolution) this.solveSource.set('engine');
     if (this.mode() === 'calc') this.loadCalc();
@@ -387,7 +398,15 @@ export class EbookBoardComponent implements OnChanges {
 
   // ---------------------------------------------------------------- Modus
 
-  setMode(m: EbookBoardMode): void {
+  /** Modus, aus dem ein Diagramm mit Partie automatisch in „Partie“ wechselt (1.110.0): nur die reinen Anseh-Modi. */
+  private autoGameFrom(m: EbookBoardMode): boolean { return m === 'tree' || m === 'view'; }
+
+  /** Der Modus vor einem automatischen Wechsel in „Partie“ — dorthin geht es beim nächsten Diagramm ohne Partie zurück. */
+  private autoFrom: EbookBoardMode | null = null;
+
+  /** `auto` = vom Brett selbst gewählt (Partie nachträglich erkannt); jede Wahl von Hand vergisst den Rückweg. */
+  setMode(m: EbookBoardMode, auto = false): void {
+    if (!auto) this.autoFrom = null;
     if (this.needsLegal(m) && !this.legal()) return;
     if (m === 'solve' && !this.solvable) return;
     this.clearTimer();
@@ -986,14 +1005,15 @@ export class EbookBoardComponent implements OnChanges {
     this.timer = setTimeout(() => { this.treeOffFen.set(null); this.cdr.markForCheck(); }, 600);
   }
 
-  /** ← / → im Baum (Knoten davor / Hauptfortsetzung), solange der Fokus im Brett-Bereich liegt — sonst blättern die Pfeile
-   *  weiter das Buch (der Leser lässt eine schon verarbeitete Taste liegen). */
+  /** ← / → im Baum (Knoten davor / Hauptfortsetzung) bzw. in der Partie (Halbzug zurück/vor, 1.110.0), solange der Fokus im
+   *  Brett-Bereich liegt — sonst blättern die Pfeile weiter das Buch (der Leser lässt eine schon verarbeitete Taste liegen). */
   @HostListener('keydown', ['$event'])
   onTreeKey(e: KeyboardEvent): void {
-    if (this.mode() !== 'tree' || this.treeState() !== 'ready' || !isBoardHotkey(e)) return;
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    this.bookTree.step(e.key);
-    e.preventDefault();   // auch am Rand des Baums: kein Blättern im Buch, während man im Baum ist
+    if (!isBoardHotkey(e) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if (this.mode() === 'tree' && this.treeState() === 'ready') this.bookTree.step(e.key);
+    else if (this.mode() === 'game' && this.gameState() === 'ready') this.gameStep(e.key === 'ArrowLeft' ? -1 : 1);
+    else return;
+    e.preventDefault();   // auch am Rand: kein Blättern im Buch, während man im Baum/in der Partie ist
   }
 
   // ---------------------------------------------------------------- Maia

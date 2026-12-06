@@ -173,6 +173,14 @@ export interface EbookGame {
 export interface EbookDiagramList {
   state: Ebook['diagramState'];
   items: EbookDiagram[];
+  /** Die Partie-Erkennung im Buchtext läuft gerade (1.110.0) — der Leser fragt {@link EbookService.gameLinks}, bis sie fertig ist. */
+  gamesPending?: boolean;
+}
+
+/** Stand der Partie-Erkennung im Buchtext (1.110.0): läuft sie noch, welche Diagramme haben eine Partie. */
+export interface EbookGameLinks {
+  pending: boolean;
+  diagramIds: number[];
 }
 
 export interface EbookTagFacet { tag: string; count: number; }
@@ -428,6 +436,11 @@ export class EbookService {
 
   diagrams(id: number): Observable<EbookDiagramList> {
     return this.http.get<EbookDiagramList>(`/api/ebooks/${id}/diagrams`);
+  }
+
+  /** Stand der Partie-Erkennung im Buchtext (1.110.0). */
+  gameLinks(id: number): Observable<EbookGameLinks> {
+    return this.http.get<EbookGameLinks>(`/api/ebooks/${id}/game-links`);
   }
 
   /** Die Partie zu einem Diagramm (0.831.0); 404 = keine hinterlegt. */

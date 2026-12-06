@@ -1390,6 +1390,66 @@ describe('EbookBoardComponent', () => {
     });
   });
 
+  // ---------------------------------------------------------------- Partie aus dem Buchtext (1.110.0)
+
+  describe('Partie aus dem Buchtext (1.110.0)', () => {
+    const plainG: EbookDiagram = { ...G_DIAGRAM, id: 22, hasGame: false };
+
+    it('„Ansehen“ wechselt bei einem Diagramm mit Partie gleich in „Partie“', () => {
+      const fixture = make(G_DIAGRAM, 'view');
+      TestBed.inject(HttpTestingController).expectOne('/api/ebooks/9/diagrams/21/game').flush(GAME);
+      expect(fixture.componentInstance.mode()).toBe('game');
+    });
+
+    it('Aufgaben-Modus bleibt, ein Knopf bietet die Partie an', () => {
+      const fixture = make(G_DIAGRAM, 'free');
+      const c = fixture.componentInstance;
+      expect(c.mode()).toBe('free');
+      const btn = fixture.nativeElement.querySelector('.eb-game-offer') as HTMLButtonElement;
+      expect(btn?.textContent).toContain('ebooks.board.gamePlayThrough');
+      btn.click();
+      TestBed.inject(HttpTestingController).expectOne('/api/ebooks/9/diagrams/21/game').flush(GAME);
+      fixture.detectChanges();
+      expect(c.mode()).toBe('game');
+      expect(fixture.nativeElement.querySelector('.eb-game-offer')).toBeNull();
+    });
+
+    it('nachträglich erkannte Partie (gleiches Diagramm, jetzt hasGame) schaltet aus „Ansehen“ um; nächstes Diagramm ohne Partie zurück', () => {
+      const fixture = make(plainG, 'view');
+      const c = fixture.componentInstance;
+      const http = TestBed.inject(HttpTestingController);
+      expect(c.mode()).toBe('view');
+      fixture.componentRef.setInput('diagram', { ...plainG, hasGame: true });
+      fixture.detectChanges();
+      http.expectOne('/api/ebooks/9/diagrams/22/game').flush(GAME);
+      expect(c.mode()).toBe('game');
+      fixture.componentRef.setInput('diagram', { ...D, id: 23 });
+      fixture.detectChanges();
+      expect(c.mode()).toBe('view');
+    });
+
+    it('← / → gehen in der Partie Halbzüge zurück und vor', () => {
+      const { fixture, http } = makeGame();
+      http.expectOne('/api/ebooks/9/diagrams/21/game').flush(GAME);
+      const c = fixture.componentInstance;
+      const el: HTMLElement = fixture.nativeElement;
+      const right = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true, bubbles: true });
+      el.dispatchEvent(right);
+      expect(c.gamePly()).toBe(6);
+      expect(right.defaultPrevented).toBeTrue();
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      expect(c.gamePly()).toBe(4);
+    });
+
+    it('nicht regelgerechte Buchstellung: „Partie“ bleibt trotzdem wählbar', () => {
+      const fixture = make({ ...G_DIAGRAM, fen: '8/8/8/8/8/8/8/8 w - - 0 1' }, 'view');
+      const c = fixture.componentInstance;
+      expect(c.needsLegal('game')).toBeFalse();
+      expect(c.needsLegal('free')).toBeTrue();
+    });
+  });
+
 });
 
 describe('Maia-Hinweis hält „etwa 46 MB“ zusammen (c2-eb-maia-46mb-umbruch)', () => {

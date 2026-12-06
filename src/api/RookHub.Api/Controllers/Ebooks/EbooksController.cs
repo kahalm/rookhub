@@ -141,8 +141,20 @@ public class EbooksController : BaseApiController
     /// <summary>Erkannte Diagramme (Lage als Seitenanteil, FEN, Nummer, Überschrift) — für die Doppelklick-Zonen des Lesers.</summary>
     [HttpGet("{id:int}/diagrams")]
     [AllowAnonymous]
-    public async Task<ActionResult<EbookDiagramListDto>> GetDiagrams(int id, CancellationToken ct)
-        => Ok(await _service.GetDiagramsAsync(Caller, await ManageAllAsync(), id, ct));
+    public async Task<ActionResult<EbookDiagramListDto>> GetDiagrams(int id, [FromServices] EbookGameScanService scans, CancellationToken ct)
+    {
+        var list = await _service.GetDiagramsAsync(Caller, await ManageAllAsync(), id, ct);
+        // Partien im Buchtext (1.110.0): einmal je Diagrammstand erkennen — beim Öffnen eingereiht, auch für alte Bücher.
+        list.GamesPending = await scans.RequestIfStale(id, list.Items, ct);
+        return Ok(list);
+    }
+
+    /// <summary>Stand der Partie-Erkennung im Buchtext (1.110.0): <c>{ pending, diagramIds }</c> — der Leser fragt nach,
+    /// solange <c>pending</c>, und gibt danach den Diagrammen mit Partie den Modus „Partie“.</summary>
+    [HttpGet("{id:int}/game-links")]
+    [AllowAnonymous]
+    public async Task<ActionResult<EbookGameLinksDto>> GetGameLinks(int id, [FromServices] EbookGameScanService scans, CancellationToken ct)
+        => Ok(await scans.LinksAsync(Caller, await ManageAllAsync(), id, ct));
 
     /// <summary>Partiensammlungen (0.831.0): die Partie zu einem Diagramm (Kopf, Hauptlinie als SAN, Halbzug der
     /// Diagrammstellung) für den Brett-Modus „Partie“; ohne hinterlegte Partie 404.</summary>

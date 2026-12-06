@@ -6626,6 +6626,7 @@
       "alternativeFindBook": "Ez is jó – a lépésed megtartja az eredményt (Stockfish). A könyv azonban mást lép: keresd meg a könyv lépését.",
       "anyMoveHint": "Minden lépés számít, amely megtartja az eredményt – nem csak a könyvbeli.",
       "modes": "Tábla módok",
+      "gamePlayThrough": "Játszma végigjátszása",
       "mode": {
         "view": "Nézet",
         "free": "Lépés",

@@ -154,6 +154,17 @@ internal sealed class EbookTreeConfiguration : IEntityTypeConfiguration<EbookTre
     }
 }
 
+// Partie-Erkennung im Buchtext (1.110.0): ein Stand je Buch, Schlüssel = Buch; fällt mit dem Buch weg.
+internal sealed class EbookGameScanConfiguration : IEntityTypeConfiguration<EbookGameScan>
+{
+    public void Configure(EntityTypeBuilder<EbookGameScan> e)
+    {
+        e.HasKey(t => t.EbookId);
+        e.Property(t => t.EbookId).ValueGeneratedNever();
+        e.HasOne(t => t.Ebook).WithOne().HasForeignKey<EbookGameScan>(t => t.EbookId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class EbookDiagramReportConfiguration : IEntityTypeConfiguration<EbookDiagramReport>
 {
     public void Configure(EntityTypeBuilder<EbookDiagramReport> e)

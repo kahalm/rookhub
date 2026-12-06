@@ -36,6 +36,13 @@ public class EbooksAdminController : BaseApiController
     public async Task<ActionResult<EbookGamesImportResultDto>> ImportGames(int id, [FromBody] EbookGamesImportDto dto, [FromServices] EbookGameService games, CancellationToken ct)
         => Ok(await games.ImportAsync(id, dto, ct));
 
+    /// <summary>Partie-Erkennung im Buchtext (1.110.0) für ein Buch sofort laufen lassen (auch bei unverändertem Stand) →
+    /// Zähler + je Diagramm Partie und Halbzug; <c>dryRun</c> (Standard) speichert nichts. Unbekanntes Buch → <c>not-found</c>.</summary>
+    [HttpPost("{id:int}/games/scan")]
+    public async Task<ActionResult<EbookGameScanResultDto>> ScanGames(int id, [FromServices] EbookGameScanService scans, CancellationToken ct,
+        [FromQuery] bool dryRun = true)
+        => Ok(await scans.ScanAsync(id, force: true, dryRun: dryRun, ct: ct));
+
     /// <summary>Eröffnungsbaum (0.881.0) setzen bzw. ersetzen: <c>{ nodes: [[parentIndex, san], …] }</c> → <c>{ ebookId, nodes }</c>.
     /// Ungültig → 400 <c>ebook_tree_invalid</c>, unbekanntes Buch → 404.</summary>
     [HttpPut("{id:int}/tree")]

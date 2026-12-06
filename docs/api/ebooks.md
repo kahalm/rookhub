@@ -585,6 +585,33 @@ sich eine Partie). Gelöscht wird mit dem Buch.
   (Zurücknehmen, „Zurück zur Partie“). Die Engine-Leiste ist wie in allen Modi über ⋮ zuschaltbar. Eine unspielbare
   Zugfolge wird beim ersten falschen Zug abgeschnitten (`replayGame` in `ebook-board.util.ts`).
 
+## Partien aus dem Buchtext (1.110.0)
+
+Ein Diagramm mitten in einer Partie öffnet die ganze Partie im Modus „Partie“ — ohne Zutun von außen, auch für alte
+Bücher. `EbookGameText` liest Partien aus dem Fließtext (Kopf „Weiß – Schwarz“ bzw. Ergebnis, „1.“ aus der Grundstellung,
+Hauptlinie = nächste Zugnummer am Zeilenanfang oder direkt an den Partiezügen, Klammern/Prosa = Anmerkungen; Figurinen,
+deutsche Buchstaben und einfache OCR-Fehler werden zu englischer SAN) und ordnet Diagramme zu: im Partietext der Halbzug,
+an dem die Stellung (höchstens 2 Felder Abweichung) vorkommt; außerhalb nur bei genauer Stellung auf derselben oder der
+Nachbarseite (nur PDF). Textquelle: das EPUB für Diagramme mit Bild darin, sonst die PDF-Textebene (`EbookGameStreams`).
+
+- Auslöser: `GET /api/ebooks/{id}/diagrams` vergleicht den Stand in `EbookGameScans` (Fassung `EbookGameText.Version` +
+  Fingerabdruck der lesbaren Diagramme: Id, Seite, Figurenstellung, Bild) und reiht das Buch bei Abweichung in die
+  `EbookGameScanQueue` (im Prozess, doppelt = einmal; beim Neustart verloren, das nächste Öffnen reiht neu). Die Liste
+  trägt dann `gamesPending: true`. `EbookGameScanWorker` nimmt je Sekunde EIN Buch.
+- `GET /api/ebooks/{id}/game-links` (Sichtbarkeit wie das Buch) → `{ pending, diagramIds }`. Der Leser fragt alle 4 s
+  (höchstens 40-mal), solange `pending`, und setzt `hasGame` an den Diagrammen; das gewählte Brett schaltet um.
+- Ergebnis: `EbookGames` mit `Source` `text:epub`/`text:pdf`; ein neuer Lauf ersetzt nur diese. Hat ein Buch Partien von
+  außen (`prep:`, `pgn`, jede andere Quelle), bleibt es unberührt (Status `manual`). Status je Buch: `linked`, `none`,
+  `manual`, `no-text`, `error`.
+- `POST /api/admin/ebooks/{id}/games/scan?dryRun=true` (`ebooks.manage`): Lauf sofort (auch bei unverändertem Stand) →
+  `{ status, diagrams, textItems, games, linked, seconds, links: [{ diagramId, page, ply, squares, white, black, event,
+  plies, source }] }`; `dryRun=false` speichert.
+- Brett: aus „Ansehen“ und „Baum“ wechselt ein Diagramm mit Partie gleich in „Partie“ (beim nächsten Diagramm ohne Partie
+  zurück in den Modus davor); Aufgaben-Modi (Lösen, Kalkulieren, Ziehen, Maia) bleiben, ein Knopf „Partie durchspielen“
+  bietet sie an. ← / → gehen in der Partie Halbzüge zurück/vor (Fokus im Brett-Bereich). „Partie“ braucht keine
+  regelgerechte Diagrammstellung.
+- Messwerkzeug an echten Büchern: `EbookGameTextRealBooksProbe` (nur mit `RH_GAMESCAN_DIR`/`RH_GAMESCAN_LIBRARY`).
+
 ## Eröffnungsbaum: Modus „Baum“ (0.881.0)
 
 Für Eröffnungsbücher (z. B. „Danish Dynamite“), die keine Aufgabenbücher sind: die Linien des Buchs als Zugbaum ab der

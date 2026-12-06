@@ -27,6 +27,9 @@ import { NAV_DOCKED_CLASS } from '../../shell/navbar.component';
 import { EinkService } from '../../core/eink.service';
 import { whiteToMove } from '../../shared/chess/fen-side';
 
+/** Abstand der Nachfragen, solange die Partie-Erkennung im Buchtext läuft (1.110.0). */
+export const GAME_LINKS_POLL_MS = 4000;
+
 /** Ab diesem Anteil verknüpfter PDF-Diagramme bleibt der Leser im EPUB (1.073.0); darunter öffnet er das PDF. */
 export const MIN_EPUB_LINKED_SHARE = 0.5;
 
@@ -169,6 +172,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.gameLinksTimer) clearTimeout(this.gameLinksTimer);
     document.body.classList.remove(EbookReaderComponent.BODY_CLASS);
     document.body.classList.remove(NAV_DOCKED_CLASS);
     this.destroy$.next();
@@ -454,6 +458,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
     this.ebooks.diagrams(id).subscribe({
       next: list => {
         this.diagrams.set(list.items);
+        if (list.gamesPending) this.watchGameLinks(id);
         const title = this.translate.instant('ebooks.reader.diagramZone');
         // Zonen im PDF = Diagramme mit Seitenlage; Bilder im EPUB = Diagramme mit Bildpfad (auch aus dem PDF verknüpfte, 0.793.0).
         this.zones.set(list.items.filter(d => d.w > 0).map(d => ({
@@ -481,6 +486,36 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
       // Ohne Diagramme bleibt der Leser einspaltig — das Buch ist trotzdem lesbar, kein Fehlerhinweis nötig.
       error: () => {},
     });
+  }
+
+  /** So oft (alle {@link GAME_LINKS_POLL_MS}) fragt der Leser nach, solange die Partie-Erkennung im Buchtext läuft (1.110.0). */
+  static readonly GAME_LINKS_POLLS = 40;
+  private gameLinksTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * Partie-Erkennung im Buchtext läuft (1.110.0, beim ersten Öffnen des Buchs): nachfragen, bis sie fertig ist, und dann
+   * den Diagrammen mit Partie `hasGame` geben — das gewählte Diagramm bekommt ein neues Objekt, das Brett schaltet um.
+   */
+  private watchGameLinks(id: number, left = EbookReaderComponent.GAME_LINKS_POLLS): void {
+    if (this.gameLinksTimer) clearTimeout(this.gameLinksTimer);
+    this.gameLinksTimer = setTimeout(() => {
+      this.gameLinksTimer = null;
+      if (this.ebook?.id !== id) return;
+      this.ebooks.gameLinks(id).subscribe({
+        next: s => {
+          if (this.ebook?.id !== id) return;
+          const ids = new Set(s.diagramIds);
+          if (this.diagrams().some(d => !!d.hasGame !== ids.has(d.id))) {
+            this.diagrams.update(list => list.map(d => !!d.hasGame === ids.has(d.id) ? d : { ...d, hasGame: ids.has(d.id) }));
+            const cur = this.picked();
+            if (cur) this.picked.set(this.diagrams().find(d => d.id === cur.id) ?? cur);
+            this.cdr.markForCheck();
+          }
+          if (s.pending && left > 1) this.watchGameLinks(id, left - 1);
+        },
+        error: () => {},
+      });
+    }, GAME_LINKS_POLL_MS);
   }
 
   /** Doppelklick im Buch: Stellung aufs Brett. */

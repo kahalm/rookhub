@@ -6626,6 +6626,7 @@
       "alternativeFindBook": "Auch gut – dein Zug hält das Ergebnis (Stockfish). Das Buch spielt aber etwas anderes: such den Buchzug.",
       "anyMoveHint": "Jeder Zug, der das Ergebnis hält, zählt – nicht nur der aus dem Buch.",
       "modes": "Brett-Modi",
+      "gamePlayThrough": "Partie durchspielen",
       "mode": {
         "view": "Ansehen",
         "free": "Ziehen",
