@@ -15,6 +15,12 @@ namespace RookHub.Api.Services.Ebooks;
 /// </summary>
 public static class EbookGameStreams
 {
+    /// <summary>So oft muss ein Bild mitten im Absatz stehen, damit es als Figurine gilt.</summary>
+    public const int MinFigurineUses = 20;
+
+    /// <summary>Höchstens so viele verschiedene Figurinen-Bilder je Buch (weiße + schwarze Figuren, Varianten).</summary>
+    public const int MaxFigurineImages = 24;
+
     /// <summary>EPUB-Text mit den Diagrammen, deren Bild im Buch steht. Seite = Kapitel (Spine).</summary>
     public static List<GameTextItem> FromEpub(string epubPath, IReadOnlyList<EbookDiagram> diagrams, CancellationToken ct)
     {
@@ -27,12 +33,32 @@ public static class EbookGameStreams
     internal static List<GameTextItem> FromEpubBlocks(IReadOnlyList<EpubBlock> blocks, IReadOnlyList<EbookDiagram> diagrams)
     {
         var byImage = diagrams.Where(d => d.ImageRef != null).GroupBy(d => d.ImageRef!).ToDictionary(g => g.Key, g => g.Select(d => d.Id).ToList());
+        // Figurinen als Bild (1.111.0, „My 60 Memorable Games“: 33.<img src="rook.jpg"/>d1): oft benutzte Bilder mitten im Absatz,
+        // die kein Diagramm sind, werden je Datei zu einem Platzhalterzeichen im Text — welche Figur es ist, entscheidet die
+        // Partie-Erkennung über die Zugregeln.
+        var figurines = blocks.Where(b => b.Image != null && b.Glued && !byImage.ContainsKey(b.Image)).GroupBy(b => b.Image!)
+            .Where(g => g.Count() >= MinFigurineUses).OrderByDescending(g => g.Count()).Take(MaxFigurineImages)
+            .Select((g, i) => (g.Key, Char: (char)(EbookGameText.FigurineImageBase + i))).ToDictionary(x => x.Key, x => x.Char);
         var items = new List<GameTextItem>(blocks.Count);
+        var glue = false;   // das letzte Stück endet mit einer Figurine, der Text danach gehört dazu
         foreach (var b in blocks)
         {
-            if (b.Text != null) items.Add(new GameTextItem(b.Spine, b.Text));
+            if (b.Image != null && figurines.TryGetValue(b.Image, out var ch))
+            {
+                if (b.Glued && items.Count > 0 && items[^1] is { Text: { } prev } last && last.Page == b.Spine)
+                    items[^1] = last with { Text = prev + (prev.Length > 0 && char.IsLetterOrDigit(prev[^1]) ? " " : "") + ch };
+                else items.Add(new GameTextItem(b.Spine, ch.ToString()));
+                glue = true;
+                continue;
+            }
+            if (b.Text != null)
+            {
+                if (glue && b.Glued && items[^1] is { Text: { } prev } last && last.Page == b.Spine) items[^1] = last with { Text = prev + b.Text };
+                else items.Add(new GameTextItem(b.Spine, b.Text));
+            }
             else if (b.Image != null && byImage.TryGetValue(b.Image, out var ids))
                 foreach (var id in ids) items.Add(new GameTextItem(b.Spine, null, id));
+            glue = false;
         }
         return items;
     }

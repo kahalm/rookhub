@@ -21,6 +21,12 @@ public class EbookGameScanService
 {
     public const string SourcePrefix = "text";
 
+    /// <summary>Platzhalter-Partie des UI-Sweeps (<c>tools/ui-sweep/seed.mjs</c>, 1.111.0): zählt nicht als Partie von außen,
+    /// bleibt aber stehen; eine Partie aus dem Text ersetzt sie am Diagramm.</summary>
+    public const string SweepSource = "ui-sweep";
+
+    private static bool IsText(EbookGame g) => g.Source != null && g.Source.StartsWith(SourcePrefix, StringComparison.Ordinal);
+
     private readonly AppDbContext _db;
     private readonly EbookStorage _storage;
     private readonly EbookGameScanQueue? _queue;
@@ -81,8 +87,9 @@ public class EbookGameScanService
         var scan = await _db.EbookGameScans.FirstOrDefaultAsync(s => s.EbookId == ebookId, ct);
         if (!force && scan != null && scan.Version >= EbookGameText.Version && scan.DiagramHash == hash) { res.Status = "unchanged"; return res; }
 
-        var games = await _db.EbookGames.Where(g => g.EbookId == ebookId).ToListAsync(ct);
-        if (games.Any(g => g.Source == null || !g.Source.StartsWith(SourcePrefix, StringComparison.Ordinal)))
+        var all = await _db.EbookGames.Where(g => g.EbookId == ebookId).ToListAsync(ct);
+        var games = all.Where(IsText).ToList();
+        if (all.Any(g => !IsText(g) && g.Source != SweepSource))
             res.Status = "manual";
         else if (diagrams.Count == 0)
             res.Status = "none";
@@ -164,16 +171,23 @@ public class EbookGameScanService
     /// Kern ohne Datenbank: erst das EPUB (Diagramme mit Bild darin), dann die PDF-Textebene für die übrigen PDF-Diagramme.
     /// <see cref="GameTextLink.Game"/> zeigt in die gemeinsame Partieliste.
     /// </summary>
-    public static Detection Detect(IReadOnlyList<EbookDiagram> diagrams, string? epubPath, string? pdfPath, CancellationToken ct)
+    public static Detection Detect(IReadOnlyList<EbookDiagram> diagrams, string? epubPath, string? pdfPath, CancellationToken ct) =>
+        Detect(diagrams,
+            epubPath == null ? null : ds => EbookGameStreams.FromEpub(epubPath, ds, ct),
+            pdfPath == null ? null : ds => EbookGameStreams.FromPdf(pdfPath, ds, ct), ct);
+
+    /// <summary>Wie oben, der Text kommt aus <paramref name="epubItems"/>/<paramref name="pdfItems"/> (Messwerkzeug: zwischengespeichert).</summary>
+    public static Detection Detect(IReadOnlyList<EbookDiagram> diagrams, Func<IReadOnlyList<EbookDiagram>, List<GameTextItem>>? epubItems,
+        Func<IReadOnlyList<EbookDiagram>, List<GameTextItem>>? pdfItems, CancellationToken ct)
     {
         var games = new List<(DetectedGame, string)>();
         var links = new List<GameTextLink>();
         var textItems = 0;
         var linked = new HashSet<int>();
         var withImage = diagrams.Where(d => d.ImageRef != null).ToList();
-        if (epubPath != null && withImage.Count > 0)
+        if (epubItems != null && withImage.Count > 0)
         {
-            var items = EbookGameStreams.FromEpub(epubPath, withImage, ct);
+            var items = epubItems(withImage);
             textItems += items.Count(i => i.Text != null);
             // Seite im EPUB = Kapitel, in dem das Bild steht (PDF-Diagramme tragen sonst ihre PDF-Seite).
             var spine = items.Where(i => i.Text == null).GroupBy(i => i.DiagramId).ToDictionary(g => g.Key, g => g.First().Page);
@@ -182,10 +196,10 @@ public class EbookGameScanService
             Merge(found, l, "text:epub");
         }
         var rest = diagrams.Where(d => d.W > 0 && !linked.Contains(d.Id)).ToList();
-        if (pdfPath != null && rest.Count > 0)
+        if (pdfItems != null && rest.Count > 0)
         {
             ct.ThrowIfCancellationRequested();
-            var items = EbookGameStreams.FromPdf(pdfPath, diagrams.Where(d => d.W > 0).ToList(), ct);
+            var items = pdfItems(diagrams.Where(d => d.W > 0).ToList());
             textItems += items.Count(i => i.Text != null);
             var found = EbookGameText.Games(items);
             var l = EbookGameText.Link(found, rest.Select(d => (d.Id, d.Page, d.Fen)).ToList());

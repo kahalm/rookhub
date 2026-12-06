@@ -126,6 +126,35 @@ public class EbookGameScanServiceTests : IDisposable
         Assert.Equal("manual", (await _kit.Db.EbookGameScans.SingleAsync()).Status);
     }
 
+    // 1.111.0: die Platzhalter-Partie des UI-Sweeps zählt nicht als Partie von außen — die Erkennung läuft, die Text-Partie
+    // ersetzt sie am Diagramm, die Sweep-Partie selbst bleibt stehen.
+    [Fact]
+    public async Task ScanAsync_SweepGame_DoesNotBlockAndIsReplacedAtDiagram()
+    {
+        var (_, book, d) = await SetupAsync();
+        var sweep = new EbookGame { EbookId = book.Id, White = "Sweep, Weiss", Black = "Sweep, Schwarz", Moves = "e4 e5", Source = EbookGameScanService.SweepSource };
+        _kit.Db.EbookGames.Add(sweep);
+        await _kit.Db.SaveChangesAsync();
+        d.GameId = sweep.Id;
+        d.GamePly = 2;
+        await _kit.Db.SaveChangesAsync();
+
+        var r = await Service().ScanAsync(book.Id);
+
+        Assert.Equal("linked", r.Status);
+        var games = await _kit.Db.EbookGames.OrderBy(g => g.Id).ToListAsync();
+        Assert.Equal(2, games.Count);
+        Assert.Equal(EbookGameScanService.SweepSource, games[0].Source);
+        Assert.Equal("text:epub", games[1].Source);
+        Assert.Equal(games[1].Id, (await _kit.Db.EbookDiagrams.SingleAsync()).GameId);
+
+        // Zweiter Lauf: nur die Text-Partie wird ersetzt, die Sweep-Partie bleibt.
+        var again = await Service().ScanAsync(book.Id, force: true);
+        Assert.Equal("linked", again.Status);
+        Assert.Contains(await _kit.Db.EbookGames.ToListAsync(), g => g.Source == EbookGameScanService.SweepSource);
+        Assert.Equal(2, await _kit.Db.EbookGames.CountAsync());
+    }
+
     [Fact]
     public async Task ScanAsync_UnknownBook_NotFound()
         => Assert.Equal("not-found", (await Service().ScanAsync(999_123)).Status);

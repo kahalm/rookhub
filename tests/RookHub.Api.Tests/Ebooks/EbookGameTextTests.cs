@@ -137,14 +137,36 @@ public class EbookGameTextTests
         Assert.Equal("e4 d6 d4 Nf6 Nc3 g6 g3 Bg7 Bg2 e5 dxe5 dxe5 Qxd8+ Kxd8 Nf3 Nbd7 b3 c6 Ba3 Re8", string.Join(' ', g.Sans));
     }
 
-    // Theorie ohne Kopf und ohne Ergebnis ist keine Partie (Danish Dynamite, Kapitelanfang).
+    // Theorie ohne Kopf und ohne Ergebnis ist keine Partie (Danish Dynamite, Kapitelanfang) — seit 1.111.0 eine „Linie“ ohne
+    // Namen, die nur ein Diagramm mit genau ihrer Stellung bekommt.
+    private static readonly string[] GoeringLine =
+    [
+        "Chapter 1G", "Göring Gambit – Main Line",
+        "1.e4 e5 2.d4 exd4 3.c3 dxc3 4.Bc4 cxb2 5.Bxb2 d5!? 6.Bxd5 Nf6 7.Bxf7+ Kxf7 8.Qxd8 Bb4+ 9.Qd2 Bxd2+ 10.Nxd2 Re8",
+        "[D5]",
+        "The endgame is roughly equal.",
+    ];
+
     [Fact]
-    public void Games_TheoryLineWithoutHeaderOrResult_Ignored()
+    public void Games_TheoryLineWithoutHeaderOrResult_IsLineWithoutNames()
     {
-        var games = EbookGameText.Games(Lines(27,
-            "Chapter 1G", "Göring Gambit – Main Line",
-            "1.e4 e5 2.d4 exd4 3.c3 dxc3 4.Bc4 cxb2 5.Bxb2 d5!? 6.Bxd5 Nf6 7.Bxf7+ Kxf7 8.Qxd8 Bb4+ 9.Qd2 Bxd2+ 10.Nxd2 Re8"));
-        Assert.Empty(games);
+        var g = Assert.Single(EbookGameText.Games(Lines(27, GoeringLine)));
+        Assert.True(g.Line);
+        Assert.Null(g.White);
+        Assert.Null(g.Result);
+        Assert.Equal(20, g.Markers[5]);
+    }
+
+    [Fact]
+    public void Link_Line_OnlyExactPosition()
+    {
+        var games = EbookGameText.Games(Lines(27, GoeringLine));
+        const string exact = "rnb1r3/ppp2kpp/5n2/8/4P3/8/PB1N1PPP/R3K1NR w KQ - 1 11";
+        Assert.Equal(20, Assert.Single(EbookGameText.Link(games, [(5, 27, exact)])).Ply);
+        // Ein Feld anders (Bauer h2 fehlt): bei einer Partie mit Kopf ginge das als Lesefehler durch, bei einer Linie nicht.
+        Assert.Empty(EbookGameText.Link(games, [(5, 27, "rnb1r3/ppp2kpp/5n2/8/4P3/8/PB1N1PP1/R3K1NR w KQ - 1 11")]));
+        // Über die Seite (ohne Textstelle) nie.
+        Assert.Empty(EbookGameText.Link(games, [(6, 27, exact)]));
     }
 
     // Deutsche Figurenbuchstaben und OCR-Fehler („NfS“ = Nf5).
@@ -190,6 +212,11 @@ public class EbookGameTextTests
     [InlineData("N.Paarley (North London) - F.P.Carr (Athenaeum) London League 1914", "N.Paarley", "F.P.Carr", "London League 1914")]
     [InlineData("J.Zezulkin (2524) A.Karpov (2688)", "J.Zezulkin", "A.Karpov", "")]
     [InlineData("R. Fischer – H. Berliner", "R. Fischer", "H. Berliner", "")]
+    [InlineData("Fischer – Mac Hack", "Fischer", "Mac Hack", "")]
+    [InlineData("Tal – van der Wiel", "Tal", "van der Wiel", "")]
+    [InlineData("Karpov - Kasparov Moscow 1985", "Karpov", "Kasparov", "Moscow 1985")]
+    [InlineData("Fischer - Spassky World Championship", "Fischer", "Spassky", "World Championship")]
+    [InlineData("5 Fischer - Rossetto [ Argentina ]", "Fischer", "Rossetto", "")]
     public void Names_HeaderForms(string line, string white, string black, string rest)
     {
         var n = EbookGameText.Names(line);
@@ -203,6 +230,9 @@ public class EbookGameTextTests
     [InlineData("Göring Gambit – Main Line")]
     [InlineData("The Danish Gambit - an introduction")]
     [InlineData("1.e4 e5 2.d4 exd4")]
+    [InlineData("Khanty-Mansiysk")]
+    [InlineData("Baden-Baden 1925")]
+    [InlineData("Нью-Йорк 1924")]
     public void Names_NoHeader(string line) => Assert.Null(EbookGameText.Names(line));
 
     // Chernev, Spiel 53: ein Satz mit einem Komma über einem anderen ist kein ChessBase-Kopf.
@@ -213,7 +243,7 @@ public class EbookGameTextTests
             "Moves by the Pawns are meaningless and quickly exhausted, White waiting them out by simply moving his Rook.",
             "Botvinnik’s play throughout has been simple, clear and logical.",
             "1.d4 Nf6 2.c4 e6 3.Nc3 Bb4 4.e3 b6 5.Be2 Bb7 6.Bf3 Bxf3"));
-        Assert.Empty(games);
+        Assert.All(games, g => Assert.True(g.Line && g.White == null));
     }
 
     // Danish Dynamite S. 239: Theorie mit Varianten, am Ende „½–½ Schlechter-Spielmann“ hinter einer Nebenlinie — keine Partie.
@@ -224,7 +254,8 @@ public class EbookGameTextTests
             "1.e4 e5 2.d4 exd4 3.c3 dxc3 4.Nxc3 Bb4 5.Bc4 Bxc3+ 6.bxc3 d6 7.Qb3 Qd7 8.Qa4 Nc6",
             "9.Qxc3",
             "9.Qxe7+!? Ngxe7 10.Nxc3 d5! 11.exd5 (11.0-0 and 11.Be3!? come into consideration as well) 11…Nb4 12.0-0 Nbxd5 13.Nxd5 Nxd5 14.Re1 Bg4 15.Ne5 Re8 16.Bd2 Be6 17.Rac1 c6 ½–½ Schlechter-Spielmann, Mannheim 1914."));
-        Assert.Empty(games);
+        // Keine Partie „Schlechter – Spielmann“: höchstens eine namenlose Linie ohne Ergebnis.
+        Assert.All(games, g => Assert.True(g.Line && g.White == null && g.Result == null));
     }
 
     [Fact]
@@ -264,5 +295,114 @@ public class EbookGameTextTests
         EbookGameStreams.Place(items, 4, lines, [new EbookDiagram { Id = 8, X = 0.1, Y = 0.15, W = 0.3, H = 0.325 }], 600, 800);
         Assert.Equal(new string?[] { "13.Bxg7 Rg8", null, "14.Qg4!! Qd6", "right column" }, items.Select(i => i.Text).ToArray());
         Assert.Equal(8, items[1].DiagramId);
+    }
+
+    // ------------------------------------------------------------------ 1.111.0: Figurenzeichen je Buch
+
+    // Morphys Opernpartie, Figuren französisch (R D T F C): F und C bekommen ihre Figur über die Abstimmung (Zugregeln).
+    private const string OperaFr = "1.e4 e5 2.Cf3 d6 3.d4 Fg4 4.dxe5 Fxf3 5.Dxf3 dxe5 6.Fc4 Cf6 7.Db3 De7 8.Cc3 c6 9.Fg5 b5 10.Cxb5 cxb5 " +
+        "11.Fxb5+ Cbd7 12.0-0-0 Td8 13.Txd7 Txd7 14.Td1 De6 15.Fxd7+ Cxd7 16.Db8+ Cxb8 17.Td8# 1-0";
+    private const string OperaSans = "e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3 Qe7 Nc3 c6 Bg5 b5 Nxb5 cxb5 Bxb5+ Nbd7 O-O-O Rd8 Rxd7 Rxd7 Rd1 Qe6 Bxd7+ Nxd7 Qb8+ Nxb8 Rd8#";
+
+    [Fact]
+    public void Games_FrenchLetters_DecidedByVote()
+    {
+        var g = Assert.Single(EbookGameText.Games(Lines(1, "Morphy – Duc de Brunswick, Paris 1858", OperaFr)));
+        Assert.Equal("Morphy", g.White);
+        Assert.Equal("1-0", g.Result);
+        Assert.Equal(OperaSans, string.Join(' ', g.Sans));
+    }
+
+    // Unbekannte Zeichen einer Figurinen-Schrift (PDF ohne Zuordnung, hier W = Springer, J = Läufer) gehen genauso.
+    [Fact]
+    public void Games_UnknownFigurineLetters_DecidedByVote()
+    {
+        var text = OperaFr.Replace("C", "W").Replace("F", "J");
+        var g = Assert.Single(EbookGameText.Games(Lines(1, "Morphy – Duc de Brunswick, Paris 1858", text)));
+        Assert.Equal(OperaSans, string.Join(' ', g.Sans));
+    }
+
+    // Russisch: kyrillische Figuren (К С Л Ф Кр), kyrillische Doppelgänger in den Linien („с3“) und Kurzschreibweise „cd“.
+    [Fact]
+    public void Games_RussianNotationAndShortCaptures()
+    {
+        var g = Assert.Single(EbookGameText.Games(Lines(1, "Карпов – Каспаров, Москва 1985",
+            "1. e4 e5 2. Кf3 Кc6 3. Сb5 a6 4. Сa4 Кf6 5. 0-0 Сe7 6. Лe1 b5 7. Сb3 d6 8. с3 0-0 9. h3 Кa5 10. Сc2 c5 11. d4 Фc7",
+            "12. Кbd2 cd 13. cd Кc6 14. Кb3 a5 15. Сe3 a4 16. Кbd2 Сd7 17. Лc1 Фb7 18. Крh1 Лfe8 1/2-1/2")));
+        Assert.Equal("Карпов", g.White);
+        Assert.Equal("cxd4", g.Sans[23]);
+        Assert.Equal("cxd4", g.Sans[24]);
+        Assert.Equal("Kh1", g.Sans[34]);
+        Assert.Equal(36, g.Sans.Count);
+    }
+
+    // „de“ zwischen Zügen und Prosa ist ein Wort, keine Kurzschreibweise.
+    [Fact]
+    public void Games_ShortCaptureBeforeWord_IsText()
+    {
+        // Zweimal, damit „C“ (Springer) genug eindeutige Stimmen bekommt (MinVotes).
+        const string moves = "1.e4 e5 2.Cf3 Cc6 3.Ab5 a6 4.Aa4 Cf6 5.0-0 Ae7 6.Te1 b5 7.Ab3 d6 8.c3 0-0 9.h3 Ca5 10.Ac2 c5 11.d4 de manera clara 1-0";
+        var games = EbookGameText.Games(Lines(1, "Pérez – García, Madrid 1990", moves, "López – Ruiz, Sevilla 1991", moves));
+        Assert.Equal(2, games.Count);
+        Assert.All(games, g => Assert.Equal(21, g.Sans.Count));
+        Assert.All(games, g => Assert.Equal("d4", g.Sans[^1]));
+        Assert.Equal("Nf3", games[0].Sans[2]);
+    }
+
+    // „My 60 Memorable Games“ (EPUB): Figurinen als Bilder mitten im Satz; je Bilddatei ein Platzhalter, die Figur aus der
+    // Abstimmung. Viermal die Opernpartie, damit jedes Bild oft genug vorkommt.
+    [Fact]
+    public void Games_FigurineImagesInEpub_BecomePieces()
+    {
+        var img = new Dictionary<char, string> { ['C'] = "hars.jpg", ['F'] = "bis.jpg", ['D'] = "queen.jpg", ['T'] = "rook.jpg" };
+        var blocks = new List<EpubBlock>();
+        for (var copy = 0; copy < 4; copy++)
+        {
+            blocks.Add(new EpubBlock(1, blocks.Count, $"{copy + 1} Morphy – Duc de Brunswick", null));
+            blocks.Add(new EpubBlock(1, blocks.Count, "PARIS 1858", null));
+            // Text zwischen den Figurinen als eigene Blöcke, die Bilder „mitten im Absatz“ (Glued).
+            var sb = new System.Text.StringBuilder();
+            var glued = false;
+            foreach (var c in OperaFr)
+            {
+                if (img.TryGetValue(c, out var file))
+                {
+                    if (sb.Length > 0) { blocks.Add(new EpubBlock(1, blocks.Count, sb.ToString().Trim(), null, glued)); sb.Clear(); }
+                    blocks.Add(new EpubBlock(1, blocks.Count, null, "Images/" + file, true));
+                    glued = true;
+                    continue;
+                }
+                sb.Append(c);
+            }
+            blocks.Add(new EpubBlock(1, blocks.Count, sb.ToString().Trim(), null, glued));
+        }
+        var items = EbookGameStreams.FromEpubBlocks(blocks, []);
+        Assert.Contains(items, i => i.Text != null && i.Text.Contains(EbookGameText.FigurineImageBase));
+        var games = EbookGameText.Games(items);
+        Assert.Equal(4, games.Count);
+        Assert.All(games, g => Assert.Equal(OperaSans, string.Join(' ', g.Sans)));
+        Assert.Equal("Morphy", games[0].White);
+        Assert.Equal("PARIS 1858", games[0].Event);
+    }
+
+    [Fact]
+    public void Games_TwoLineRatedHeader_AndLabelledHeader()
+    {
+        var a = Assert.Single(EbookGameText.Games(Lines(1, "Manuel Bosboom 2384", "Barry Brink 2323", "Haarlem 2015 (3)",
+            "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 1-0")));
+        Assert.Equal(("Manuel Bosboom", "Barry Brink", "Haarlem 2015 (3)"), (a.White, a.Black, a.Event));
+        var b = Assert.Single(EbookGameText.Games(Lines(1, "E61 King’s Indian Defense", "white Max Euwe, black Miguel Najdorf",
+            "Candidates Tournament, Zurich 1953", "1 d4 Nf6 2 c4 g6 3 g3 Bg7 4 Bg2 0-0 5 Nc3 c5 6 d5 e5 7 Bg5 h6 1-0")));
+        Assert.Equal(("Max Euwe", "Miguel Najdorf", "Candidates Tournament, Zurich 1953"), (b.White, b.Black, b.Event));
+    }
+
+    // Zwei Namenszeilen ohne Elo über der Turnierzeile: der Bindestrich in „Hans-Jürgen“ trennt NICHT Weiß und Schwarz
+    // (gab „Hans – Jürgen Bade“).
+    [Fact]
+    public void Games_TwoLinePlainHeader_HyphenatedFirstName()
+    {
+        var g = Assert.Single(EbookGameText.Games(Lines(1, "Game 59", "Stephan Loos", "Hans-Jürgen Bade", "Porz 1992 (6)",
+            "1.d4 Nf6 2.c4 e6 3.Nc3 c5 4.d5 exd5 5.cxd5 d6 6.e4 g6 7.f4 Bg7 8.Nf3 O-O 9.Be2 Re8 1-0")));
+        Assert.Equal(("Stephan Loos", "Hans-Jürgen Bade", "Porz 1992 (6)", "1992"), (g.White, g.Black, g.Event, g.Date));
     }
 }

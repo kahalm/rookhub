@@ -25,6 +25,9 @@ public sealed class DetectedGame
     public int Notes { get; set; }
     /// <summary>Diagramme, die im Text dieser Partie stehen: Diagramm-Id → gespielte Halbzüge an dieser Stelle.</summary>
     public Dictionary<int, int> Markers { get; } = new();
+    /// <summary>Zugfolge ohne Kopf und ohne glattes Ergebnis (Theorieteil, 1.111.0): wird nur an ein Diagramm gehängt, dessen
+    /// Stellung sie GENAU erreicht.</summary>
+    public bool Line { get; set; }
 }
 
 /// <summary>Zuordnung Diagramm → Partie (Index in der Partieliste) und Halbzug. <see cref="Squares"/> = abweichende Felder
@@ -44,7 +47,9 @@ public sealed record GameTextLink(int DiagramId, int Game, int Ply, int Squares)
 /// <item>Ende: Ergebnis („1–0“, „½-½“, „Black resigned“), der Kopf einer neuen Partie oder lange keine Partiezüge mehr.</item>
 /// </list>
 /// Figurinen (♘, SP-Fonts) und deutsche Buchstaben (S L T D) werden zu englischer Notation; einfache OCR-Fehler („NfS“ =
-/// Nf5, „dxes“ = dxe5) werden nur probiert, wenn der gelesene Zug nicht geht.
+/// Nf5, „dxes“ = dxe5) werden nur probiert, wenn der gelesene Zug nicht geht. Seit 1.111.0 bestimmt eine Abstimmung über die
+/// Zugregeln die übrigen Figurenzeichen des Buchs (<see cref="Notation"/>), und eine Zugfolge ohne Kopf zählt als „Linie“
+/// (<see cref="DetectedGame.Line"/>), die nur ein Diagramm mit genau ihrer Stellung bekommt.
 /// Zuordnung (<see cref="Link"/>): ein Diagramm IM Text einer Partie bekommt den Halbzug, an dem seine Stellung in der Nähe
 /// seiner Textstelle genau vorkommt (sonst höchstens <see cref="MaxNearSquares"/> abweichende Felder, die nicht bloß ein Zug
 /// sind — das wäre eine Variante —, Zugnummer der Diagramm-FEN als Entscheider). Ein Diagramm außerhalb jeder Partie nur bei
@@ -52,8 +57,9 @@ public sealed record GameTextLink(int DiagramId, int Game, int Ply, int Squares)
 /// </summary>
 public static class EbookGameText
 {
-    /// <summary>Fassung der Erkennung — höher setzen, wenn sich das Ergebnis ändert; gespeicherte Läufe werden dann wiederholt.</summary>
-    public const int Version = 1;
+    /// <summary>Fassung der Erkennung — höher setzen, wenn sich das Ergebnis ändert; gespeicherte Läufe werden dann wiederholt.
+    /// 2 (1.111.0): Figurenzeichen je Buch per Abstimmung, Figurinen als Bild, Linien ohne Kopf, neue Kopfformen.</summary>
+    public const int Version = 2;
 
     /// <summary>So viele Felder darf eine Diagrammstellung von der Partiestellung abweichen (Erkennungsfehler im Diagramm).</summary>
     public const int MaxNearSquares = 2;
@@ -81,7 +87,8 @@ public static class EbookGameText
         @"(?<res>(?<![\w./])(?:1\s?[-–—]\s?0|0\s?[-–—]\s?1|½\s?[-–—]\s?½|1/2\s?[-–—]\s?1/2)(?![\w/]))" +
         @"|(?<open>[(\[])|(?<close>[)\]])" +
         @"|(?<label>(?<![\p{L}\d])(?:[A-Z]\d+[a-z]?\d*|[A-Za-z]|[IVX]+|\d+)\))" +
-        @"|(?<san>(?<![\p{L}\d])(?:[O0][-–][O0](?:[-–][O0])?|[KQRBNSLTD]?[a-h]?[1-8]?[x:×]?[a-h][1-8](?:=?[QRBNSLTD])?)(?![\p{L}\d]))(?<ann>[+#]*[!?]*)" +
+        @"|(?<san>(?<![\p{L}\d])(?:[O0][-–][O0](?:[-–][O0])?|" + PieceSym + @"?[a-h]?[1-8]?[x:×]?[a-h][1-8](?:=?(?:[QRBNSLTDФЛСК]|[\uE100-\uE1FF]))?)(?![\p{L}\d]))(?<ann>[+#]*[!?]*)" +
+        @"|(?<short>(?<![\p{L}\d])[a-h][x:]?[a-h](?![\p{L}\d]))(?<sann>[+#]*[!?]*)" +
         @"|(?<num>(?<![\p{L}\d.,])\d{1,3}(?!\d))(?<dot>\.(?![\d.]))?" +
         @"|(?<dots>\.{2,3}|…)" +
         @"|(?<word>[\p{L}][\p{L}'’\-]*)",
@@ -99,19 +106,47 @@ public static class EbookGameText
     public static List<DetectedGame> Games(IReadOnlyList<GameTextItem> items)
     {
         var tokens = Tokenize(items);
+        // Erst die Figurenzeichen des Buchs bestimmen (1.111.0): ein Durchgang, in dem jedes Figurenzeichen probeweise
+        // für K/Q/R/B/N steht — geht genau eine Figur, zählt das als Stimme. Danach der eigentliche Durchgang.
+        // Zwei Runden: in der zweiten gelten die Zeichen der ersten schon, die Partien laufen weiter und bringen Stimmen für
+        // Figuren, deren Züge selten eindeutig sind (Turm neben Dame).
+        // Figurenzeichen, die im Buch oft vorkommen: deren Figur (Vorbelegung) ist „vergeben“ — ein unbekanntes Zeichen,
+        // dessen Zug mehrdeutig ist („Cf3“: Springer oder Dame?), ist dann eher die freie Figur.
+        var present = tokens.Where(t => t.Kind == Kind.San).Select(t => Notation.Symbol(t.Value)).Where(x => x.Length > 0)
+            .GroupBy(x => x).Where(g => g.Count() >= 3).Select(g => g.Key).ToHashSet();
+        var vote = Notation.Vote(null, present);
+        for (var round = 0; ; round++)
+        {
+            Scan(items, tokens, vote);
+            var decided = vote.Decide();
+            // Der eigentliche Durchgang immer mit fester Notation (die Abstimmung spielt auch „passende“ andere Figuren).
+            if (decided.Same(vote) || round + 1 >= VoteRounds) return Scan(items, tokens, decided);
+            vote = Notation.Vote(decided, present);
+        }
+    }
+
+    /// <summary>Ein Durchgang über den Text mit fester Notation (bzw. als Abstimmung).</summary>
+    private static List<DetectedGame> Scan(IReadOnlyList<GameTextItem> items, List<Tok> tokens, Notation n)
+    {
         var games = new List<DetectedGame>();
         var i = 0;
         while (i < tokens.Count)
         {
-            if (!IsGameStart(tokens, i, out var firstSan)) { i++; continue; }
+            if (!IsGameStart(tokens, i, n, out var firstSan)) { i++; continue; }
             var header = FindHeader(items, tokens[i]);
-            var (game, next) = Follow(items, tokens, i, firstSan);
+            var (game, next) = Follow(items, tokens, i, firstSan, n, header != null);
             if (header != null) (game.White, game.Black, game.Event, game.Date) = header.Value;
             else if (game.Result != null && FindTrailer(items, tokens, next) is { } trailer)
                 (game.White, game.Black, game.Event, game.Date) = trailer;
-            // Ohne Kopf nur eine glatte Zugfolge bis zum Ergebnis — in Theorieteilen endet sonst eine Hauptvariante samt
-            // Nebenlinien mit dem Ergebnis einer zitierten Partie („… 20.b5 1–0 M.Saunders-J.Foy“).
-            if (game.Sans.Count >= MinPlies && (header != null || (game.Result != null && game.Notes == 0))) games.Add(game);
+            // Ohne Kopf eine glatte Zugfolge bis zum Ergebnis = Partie. Sonst (Theorieteil: Hauptvariante samt Nebenlinien,
+            // evtl. mit dem Ergebnis einer zitierten Partie, „… 20.b5 1–0 M.Saunders-J.Foy“) nur eine „Linie“, die allein
+            // ein Diagramm mit genau ihrer Stellung bekommt (1.111.0).
+            if (game.Sans.Count >= MinPlies)
+            {
+                game.Line = header == null && !(game.Result != null && game.Notes == 0);
+                if (game.Line) (game.White, game.Black, game.Event, game.Date, game.Result) = (null, null, null, null, null);
+                games.Add(game);
+            }
             i = Math.Max(next, i + 1);
         }
         return games;
@@ -119,17 +154,17 @@ public static class EbookGameText
 
     /// <summary>„1.“ (weiß, ohne Punkte) am Zeilenanfang oder direkt nach einer Zeile Kopf, gefolgt von einem Zug, der aus der
     /// Grundstellung geht.</summary>
-    private static bool IsGameStart(List<Tok> t, int i, out int sanIndex)
+    private static bool IsGameStart(List<Tok> t, int i, Notation n, out int sanIndex)
     {
         sanIndex = -1;
         if (t[i].Kind != Kind.Num || t[i].Value != "1" || !t[i].LineStart) return false;
-        if (i + 1 >= t.Count || t[i + 1].Kind != Kind.San) return false;
-        if (!TryMove(new ChessBoard(), t[i + 1].Value)) return false;
+        if (i + 1 >= t.Count || t[i + 1].Kind != Kind.San || t[i + 1].Ann == Short) return false;
+        if (n.Play(new ChessBoard(), t[i + 1].Value, vote: false) == null) return false;
         sanIndex = i + 1;
         return true;
     }
 
-    private static (DetectedGame Game, int Next) Follow(IReadOnlyList<GameTextItem> items, List<Tok> t, int start, int firstSan)
+    private static (DetectedGame Game, int Next) Follow(IReadOnlyList<GameTextItem> items, List<Tok> t, int start, int firstSan, Notation n, bool headed)
     {
         var g = new DetectedGame { StartPage = t[start].Page, EndPage = t[start].Page };
         var board = new ChessBoard();
@@ -186,11 +221,11 @@ public static class EbookGameText
                     var black = false;
                     if (j < t.Count && t[j].Kind == Kind.Dots) { black = true; j++; }
                     if (j >= t.Count || t[j].Kind != Kind.San) { continue; }   // Seitenzahl o. Ä.
-                    var n = int.Parse(k.Value);
-                    // Eine neue Partie (Kopf darüber) beendet diese.
-                    if (i > start && n == 1 && !black && k.LineStart && FindHeader(items, k) != null && TryMove(new ChessBoard(), t[j].Value))
+                    var num = int.Parse(k.Value);
+                    // Eine neue Partie (Kopf darüber) beendet diese; eine Linie ohne Kopf endet an jedem neuen „1.“ am Zeilenanfang.
+                    if (i > start && num == 1 && !black && k.LineStart && (!headed || FindHeader(items, k) != null) && n.Play(new ChessBoard(), t[j].Value, vote: false) != null)
                         return (g, i);
-                    var expected = n == expNum && black == expBlack;
+                    var expected = num == expNum && black == expBlack;
                     if (!expected) { inline = true; main = false; g.Notes++; }
                     else
                     {
@@ -202,11 +237,13 @@ public static class EbookGameText
                 }
                 case Kind.San:
                 {
+                    // Kurzschreibweise „cd“ (Bauer c schlägt auf d) nur zwischen Zügen — vor einem Wort ist es Text („de“, „be“).
+                    if (k.Ann == Short && (i + 1 >= t.Count || (t[i + 1].Kind == Kind.Word && t[i + 1].Item == k.Item))) { prose++; continue; }
                     if (!main) continue;
                     // Ein Zug mitten in Prosa („… for him to play c3 for quite a while“) ist Text, kein Partiezug — weiter geht
                     // es erst mit der nächsten passenden Zugnummer.
                     if (prose > 0) { main = false; continue; }
-                    var san = PlayRepaired(board, k.Value);
+                    var san = n.Play(board, k.Value, vote: true);
                     if (san == null) { main = false; continue; }
                     g.Sans.Add(san);
                     g.Placements.Add(Placement(board));
@@ -227,6 +264,11 @@ public static class EbookGameText
     private static readonly Regex Spaced = new(@"^(?<w>.+?)\s+(?:[-–—]|vs\.?|v\.)\s+(?<b>.+)$", RegexOptions.Compiled);
     private static readonly Regex Tight = new(@"^(?<w>[\p{Lu}][\p{L}.'’ ]*?[\p{Ll}.])[-–—](?<b>[\p{Lu}].+)$", RegexOptions.Compiled);
     private static readonly Regex Rated = new(@"^(?<w>[\p{Lu}][\p{L}.'’ \-]+?)\s*\(\d{3,4}\)\s*[-–—]?\s*(?<b>[\p{Lu}][\p{L}.'’\-]+(?:\s[\p{Lu}][\p{L}.'’\-]+)?)\s*\(\d{3,4}\)(?<rest>.*)$", RegexOptions.Compiled);
+    /// <summary>„Manuel Bosboom 2384“ / „Barry Brink 2323“: Name und Wertung je Zeile (New in Chess, 1.111.0).</summary>
+    private static readonly Regex PlainPlayer = new(@"^\s*(?<n>\p{Lu}[\p{L}'’\-.]*(?:\s\p{Lu}[\p{L}'’\-.]*){1,3})\s*(?:[12]\d{3})?\s*$", RegexOptions.Compiled);
+    private static readonly Regex RatedPlayer = new(@"^\s*(?<n>[\p{Lu}][\p{L}'’\-.]*(?:\s[\p{L}'’\-.]+){0,3})\s+(?<r>[12]\d{3})\s*$", RegexOptions.Compiled);
+    /// <summary>„white Max Euwe, black Miguel Najdorf“, „Weiß: Tal – Schwarz: Botwinnik“.</summary>
+    private static readonly Regex Labelled = new(@"^\s*(?:white|weiß|weiss)\s*:?\s*(?<w>[^,;–—]+?)\s*[,;–—]\s*(?:black|schwarz)\s*:?\s*(?<b>[^,;]+?)\s*(?:[,;](?<rest>.*))?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex CbPlayer = new(@"^\s*(?<n>[\p{Lu}][\p{L}'’\-. ]*,\s?[\p{L}'’\-. ]*[\p{L}.])\s*(?:\d{4})?\s*$", RegexOptions.Compiled);
     /// <summary>„Nachname,Vorname“: kurz, höchstens vier Wörter, Nachname groß.</summary>
     private static bool CbName(string n) => n.Length <= 40 && n.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries).Length <= 4
@@ -259,6 +301,32 @@ public static class EbookGameText
             var ev = k > 0 && lines[k - 1].Length <= 80 && MoveCount(lines[k - 1]) == 0 ? lines[k - 1].Trim() : null;
             var date = ev != null && Year.Match(ev) is { Success: true } y ? y.Value : null;
             return (Trim(wm.Groups["n"].Value), Trim(bm.Groups["n"].Value), string.IsNullOrWhiteSpace(ev) ? null : Clip(ev, 200), date);
+        }
+        // „Manuel Bosboom 2384“ über „Barry Brink 2323“ (Weiß oben), das Turnier darunter.
+        for (var k = 0; k + 1 < lines.Count; k++)
+        {
+            var bm = RatedPlayer.Match(lines[k]);
+            var wm = RatedPlayer.Match(lines[k + 1]);
+            if (!bm.Success || !wm.Success || !Plausible(wm.Groups["n"].Value, bm.Groups["n"].Value)) continue;
+            var ev = k > 0 && lines[k - 1].Length <= 80 && MoveCount(lines[k - 1]) == 0 && !RatedPlayer.IsMatch(lines[k - 1]) ? lines[k - 1].Trim() : null;
+            var date = ev != null && Year.Match(ev) is { Success: true } y ? y.Value : null;
+            return (Trim(wm.Groups["n"].Value), Trim(bm.Groups["n"].Value), string.IsNullOrWhiteSpace(ev) ? null : Clip(ev, 200), date);
+        }
+        // Dasselbe ohne Elo, aber nur direkt über einer Turnierzeile mit Jahr („Stephan Loos“ / „Hans-Jürgen Bade“ /
+        // „Porz 1992 (6)“) — sonst läse „Names“ den Bindestrich in „Hans-Jürgen“ als „Weiß – Schwarz“.
+        if (lines.Count >= 3 && lines[0].Length <= 80 && Year.IsMatch(lines[0]) && MoveCount(lines[0]) == 0
+            && PlainPlayer.Match(lines[1]) is { Success: true } pb && PlainPlayer.Match(lines[2]) is { Success: true } pw
+            && Plausible(pw.Groups["n"].Value, pb.Groups["n"].Value)
+            && !EventWords.Overlaps(pw.Groups["n"].Value.Split(' ')) && !EventWords.Overlaps(pb.Groups["n"].Value.Split(' ')))
+            return (Trim(pw.Groups["n"].Value), Trim(pb.Groups["n"].Value), Clip(lines[0].Trim(), 200), Year.Match(lines[0]).Value);
+        foreach (var line in lines.Take(4))
+        {
+            var lm = Labelled.Match(line);
+            if (!lm.Success || !Plausible(lm.Groups["w"].Value, lm.Groups["b"].Value)) continue;
+            var ev = lm.Groups["rest"].Value.Trim(' ', ',', ';', '.');
+            if (ev.Length == 0 && lines.IndexOf(line) is var li && li > 0 && lines[li - 1].Length <= 80 && MoveCount(lines[li - 1]) == 0) ev = lines[li - 1].Trim();
+            var date = Year.Match(ev) is { Success: true } y ? y.Value : null;
+            return (Trim(lm.Groups["w"].Value), Trim(lm.Groups["b"].Value), ev.Length == 0 ? null : Clip(ev, 200), date);
         }
         // lines[0] = nächstgelegene Zeile; der Kopf steht meist ein, zwei Zeilen darüber, das Turnier darunter.
         for (var k = 0; k < lines.Count; k++)
@@ -298,7 +366,9 @@ public static class EbookGameText
     internal static (string White, string Black, string? Tail)? Names(string line)
     {
         var s = Regex.Replace(line, @"\((?!\d{3,4}\))[^)]*\)", " ");   // „(North London)“, nicht „(2524)“
+        s = Regex.Replace(s, @"\[[^\]]*\]", " ");   // „[ Argentina ]“
         s = Regex.Replace(s, @"^\s*(?:Game|Partie|Spiel)\s+(?:\d+|[A-Z][a-z]+)\s*[:.\-–]?\s*", "", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"^\s*\d{1,3}\s*[.:)]?\s+(?=\p{Lu})", "");   // Partienummer „5 Fischer - Rossetto“
         s = Regex.Replace(s, @"\s+", " ").Trim().TrimEnd('.');
         if (s.Length < 5 || s.Length > 120 || MoveCount(s) > 0) return null;
         string w, rest;
@@ -318,6 +388,11 @@ public static class EbookGameText
         {
             var words = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             var take = 1;
+            // „Fischer – Mac Hack“, „Tal – Van der Wiel“: ohne Ort/Jahr dahinter ist der ganze Rest der Name (höchstens drei
+            // großgeschriebene Wörter, kein Turnierwort).
+            if (words.Length is >= 2 and <= 3 && !rest.Any(char.IsDigit)
+                && words.All(x => char.IsUpper(x[0]) || Particles.Contains(x)) && !words.Any(x => EventWords.Contains(x.Trim('.')) || CommonWords.Contains(x.Trim('.'))))
+                take = words.Length;
             while (take < words.Length && (words[take - 1].EndsWith('.') || Particles.Contains(words[take - 1]) || Particles.Contains(words[take]))) take++;
             if (take < words.Length && Particles.Contains(words[take - 1])) take++;
             b = string.Join(' ', words.Take(Math.Min(take, words.Length)));
@@ -343,14 +418,33 @@ public static class EbookGameText
             if (n.Length < 2 || n.Length > 40 || n.Any(char.IsDigit)) return false;
             var words = n.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (words.Length > 4) return false;
-            if (!char.IsUpper(words[0][0])) return false;
+            if (!char.IsUpper(words[0][0]) && !(words.Length > 1 && Particles.Contains(words[0]))) return false;   // „van der Wiel“
             // Jedes Wort groß (oder Namenspartikel) und kein häufiges Satzwort.
             return words.All(x => char.IsUpper(x[0]) || Particles.Contains(x)) && !words.Any(x => CommonWords.Contains(x.Trim('.', ',')));
         }
-        return Name(w) && Name(b);
+        // „Baden-Baden“, „Khanty-Mansiysk“, „Нью-Йорк“: Orte mit Bindestrich sind keine Paarung.
+        return Name(w) && Name(b) && !string.Equals(w.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase)
+            && !HyphenPlaces.Contains($"{w.Trim()}-{b.Trim()}");
     }
 
-    private static readonly HashSet<string> OpeningNames = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>Wörter, mit denen hinter den Spielern das Turnier beginnt.</summary>
+    private static readonly HashSet<string> HyphenPlaces = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Khanty-Mansiysk", "Ханты-Мансийск", "Нью-Йорк", "New-York", "Tel-Aviv", "Тель-Авив", "Alma-Ata", "Алма-Ата",
+        "Herceg-Novi", "Херцег-Нови", "Saint-Louis", "Saint-Petersburg", "Sankt-Peterburg", "Санкт-Петербург", "Los-Angeles",
+        "Лос-Анджелес", "Ust-Kamenogorsk", "Усть-Каменогорск", "Bad-Wiessee", "Saint-John", "Saint-Vincent", "Port-Erin",
+        "Mar-del-Plata", "Rio-de-Janeiro", "Wijk-aan-Zee", "Biel-Bienne", "Garmisch-Partenkirchen", "Sant-Feliu",
+        "Монте-Карло", "Monte-Carlo", "Буэнос-Айрес", "Buenos-Aires", "Пальма-де-Майорка", "Palma-de-Mallorca",
+    };
+
+    private static readonly HashSet<string> EventWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Olympiad", "Olympiade", "Ch", "Chp", "Championship", "Meisterschaft", "Open", "Memorial", "Match", "Wettkampf", "Corr", "Fernschach",
+        "Simul", "Simultan", "Blitz", "Rapid", "Cup", "Wch", "Tournament", "Turnier", "Zonal", "Interzonal", "Candidates", "League", "Liga",
+        "Bundesliga", "Team", "Online", "Internet", "Exhibition", "Club", "Masters",
+    };
+
+    private static readonly HashSet<string> OpeningNames =new(StringComparer.OrdinalIgnoreCase)
     {
         "Caro-Kann", "Nimzo-Indian", "Semi-Slav", "Bogo-Indian", "Queen's-Indian", "King's-Indian", "Ruy-Lopez", "Two-Knights", "Four-Knights",
         "Three-Knights", "Max-Lange", "Fried-Liver", "Schliemann-Jaenisch", "Nimzo-Larsen", "Sveshnikov-Pelikan", "Richter-Rauzer",
@@ -368,7 +462,24 @@ public static class EbookGameText
     private static string Trim(string s) => Regex.Replace(s, @"\s+", " ").Trim(' ', ',', ';', ':');
 
     private static int MoveCount(string s) =>
-        TokenRx.Matches(s).Count(m => m.Groups["san"].Success && m.Value.Length >= 2 && !Regex.IsMatch(m.Value, @"^[a-h][1-8]$") || m.Groups["num"].Success && m.Groups["dot"].Success);
+        TokenRx.Matches(s).Count(m => m.Groups["san"].Success && m.Value.Length >= 2 && !Regex.IsMatch(m.Value, @"^[a-h][1-8]$")
+            && "KQRBNSLTDO0abcdefgh".Contains(m.Value[0]) || m.Groups["num"].Success && m.Groups["dot"].Success);
+
+    private static readonly Regex CyrillicMove = new(@"(?<![\p{L}\d])(?:Кр|[КФЛСKQRBN])?[a-hасеЬ]?[1-8]?[x:]?[a-hасеЬ][1-8]?(?![\p{L}\d])", RegexOptions.Compiled);
+
+    /// <summary>Kyrillische Doppelgänger in Zügen („с4“, „Ьа“, „К:е4“ — russische Bücher, OCR) → lateinische Linien.</summary>
+    private static string Latinize(string text)
+    {
+        if (!text.Any(c => c is 'а' or 'с' or 'е' or 'Ь')) return text;
+        return CyrillicMove.Replace(text, m =>
+        {
+            if (!m.Value.Any(c => c is 'а' or 'с' or 'е' or 'Ь')) return m.Value;
+            var v = m.Value.Replace('а', 'a').Replace('с', 'c').Replace('е', 'e').Replace('Ь', 'b');
+            // Nur, was danach wie ein Zug aussieht: Zielfeld oder Kurzschreibweise zweier Nachbarlinien.
+            var body = v.StartsWith("Кр") ? v[2..] : v.Length > 0 && char.IsUpper(v[0]) ? v[1..] : v;
+            return Regex.IsMatch(body, "^[a-h]?[1-8]?[x:]?[a-h][1-8]$") || Regex.IsMatch(v, "^[a-h][x:]?[a-h]$") && Math.Abs(v[0] - v[^1]) == 1 ? v : m.Value;
+        });
+    }
 
     // ------------------------------------------------------------------ Zuordnung
 
@@ -388,7 +499,8 @@ public static class EbookGameText
             foreach (var (id, at) in g.Markers)
             {
                 if (!byId.TryGetValue(id, out var d) || done.Contains(id)) continue;
-                if (Match(g, d.Fen, at) is { } hit) { result.Add(new GameTextLink(id, gi, hit.Ply, hit.Squares)); done.Add(id); }
+                // Eine Linie ohne Kopf nur bei genau der Diagrammstellung.
+                if (Match(g, d.Fen, at) is { } hit && (!g.Line || hit.Squares == 0)) { result.Add(new GameTextLink(id, gi, hit.Ply, hit.Squares)); done.Add(id); }
             }
         }
         // Diagramme ohne Textstelle in einer Partie: nur genaue Stellung nach der Eröffnung (ab Halbzug
@@ -403,7 +515,7 @@ public static class EbookGameText
             for (var gi = 0; gi < games.Count; gi++)
             {
                 var g = games[gi];
-                if (d.Page < g.StartPage - 1 || d.Page > g.EndPage + 1) continue;
+                if (g.Line || d.Page < g.StartPage - 1 || d.Page > g.EndPage + 1) continue;
                 for (var p = MinNearbyPly; p < g.Placements.Count; p++)
                 {
                     var e = Expand(g.Placements[p])!;
@@ -464,7 +576,7 @@ public static class EbookGameText
                 if (item.DiagramId > 0) result.Add(new Tok(Kind.Diagram, item.DiagramId.ToString(), it, item.Page, false));
                 continue;
             }
-            var text = EbookSolutionFinder.Normalize(item.Text);
+            var text = Latinize(EbookSolutionFinder.Normalize(item.Text));
             var first = true;
             foreach (Match m in TokenRx.Matches(text))
             {
@@ -474,6 +586,7 @@ public static class EbookGameText
                     m.Groups["close"].Success ? new Tok(Kind.Close, m.Value, it, item.Page, first) :
                     m.Groups["label"].Success ? new Tok(Kind.Label, m.Value, it, item.Page, first) :
                     m.Groups["san"].Success ? new Tok(Kind.San, m.Groups["san"].Value, it, item.Page, first, m.Groups["ann"].Value) :
+                    m.Groups["short"].Success ? new Tok(Kind.San, m.Groups["short"].Value, it, item.Page, first, Short) :
                     m.Groups["num"].Success ? new Tok(Kind.Num, m.Groups["num"].Value, it, item.Page, first) :
                     m.Groups["dots"].Success ? new Tok(Kind.Dots, m.Value, it, item.Page, first) :
                     m.Groups["word"].Success ? WordOrOcr(m.Value, it, item.Page, first) : null;
@@ -500,37 +613,195 @@ public static class EbookGameText
     }
 
 
-    /// <summary>Notation → englische SAN für Gera.Chess (S L T D → N B R Q, 0-0 → O-O, „:“/„×“ → x). <c>null</c> bei Unsinn.</summary>
-    internal static string? San(string raw)
+    /// <summary>Abstimmungsrunden über die Figurenzeichen eines Buchs (<see cref="Notation"/>).</summary>
+    private const int VoteRounds = 3;
+
+    /// <summary>Kennzeichen einer Bauern-Kurzschreibweise („cd“, „ef“) im Token.</summary>
+    private const string Short = "short";
+
+    /// <summary>Figurenzeichen am Zuganfang: ein Großbuchstabe (lateinisch/kyrillisch, außer O = Rochade), „Кр“/„Kp“ (russisch König)
+    /// oder ein Platzhalter für eine Figurine als Bild im EPUB (<see cref="FigurineImageBase"/>).</summary>
+    private const string PieceSym = @"(?:Кр|Kp|[A-NP-ZА-ЯЁ\uE100-\uE1FF])";
+
+    /// <summary>Erster Platzhalter für Figurinen-Bilder im EPUB-Text (<see cref="EbookGameStreams"/>): je Bilddatei ein Zeichen ab hier.</summary>
+    public const char FigurineImageBase = '\uE100';
+
+    private static readonly Regex MoveBody = new(@"^(?<ff>[a-h])?(?<fr>[1-8])?[x:×]?(?<to>[a-h][1-8])(?:=?(?<pr>.))?$", RegexOptions.Compiled);
+
+    /// <summary>Figurenzeichen → K Q R B N. Vorbelegt mit Englisch, Deutsch (S L T D) und Russisch (Кр Ф Л С К); was ein Buch sonst
+    /// benutzt (Französisch R/D/T/F/C, Spanisch/Italienisch R/D/T/A/C, Niederländisch K/D/T/L/P, Figurinen-Schriften mit
+    /// Buchstaben wie W/J/A, Figurinen als Bild), entscheidet eine Abstimmung über die Zugregeln (<see cref="Decide"/>).</summary>
+    private sealed class Notation
     {
-        if (string.IsNullOrEmpty(raw)) return null;
-        var s = raw.Replace('0', 'O').Replace('–', '-').Replace(':', 'x').Replace('×', 'x');
-        if (s.StartsWith("O-O")) return s;
-        var sb = new StringBuilder(s.Length + 1);
-        for (var k = 0; k < s.Length; k++)
+        private static readonly Dictionary<string, char> Defaults = new()
         {
-            var c = s[k];
-            sb.Append(c switch { 'S' => 'N', 'L' => 'B', 'T' => 'R', 'D' => 'Q', _ => c });
+            ["K"] = 'K', ["Q"] = 'Q', ["R"] = 'R', ["B"] = 'B', ["N"] = 'N', ["S"] = 'N', ["L"] = 'B', ["T"] = 'R', ["D"] = 'Q',
+            ["Кр"] = 'K', ["Kp"] = 'K', ["Ф"] = 'Q', ["Л"] = 'R', ["С"] = 'B', ["К"] = 'N',
+        };
+
+        /// <summary>Mindestens so viele eindeutige Stimmen, und dieser Anteil, damit ein Zeichen eine Figur bekommt.</summary>
+        private const int MinVotes = 3;
+        private const double MinShare = 0.8;
+
+        private readonly Dictionary<string, char> _pieces;
+        private readonly Dictionary<string, Dictionary<char, int>>? _votes;
+        private readonly HashSet<string> _present;
+
+        private Notation(Dictionary<string, char> pieces, bool vote, HashSet<string>? present = null)
+        {
+            _pieces = pieces;
+            _votes = vote ? new() : null;
+            _present = present ?? [];
         }
-        var san = sb.ToString();
-        // Umwandlung ohne „=“ („e8Q“) → „e8=Q“.
-        san = Regex.Replace(san, @"([a-h][18])([QRBN])$", "$1=$2");
-        return san;
-    }
 
-    private static bool TryMove(ChessBoard board, string raw)
-    {
-        var san = San(raw);
-        if (san == null) return false;
-        try { return board.Move(san); } catch { return false; }
-    }
+        /// <summary>Abstimmung mit dieser Vorbelegung (<c>null</c> = Englisch + Deutsch + Russisch): jede Figur probeweise.
+        /// <paramref name="present"/>: die im Buch oft benutzten Figurenzeichen.</summary>
+        public static Notation Vote(Notation? start, HashSet<string> present) =>
+            new(new Dictionary<string, char>(start?._pieces ?? Defaults), vote: true, present);
 
-    /// <summary>Zug spielen (auf dem Brett); zurück kommt die SAN, wie sie gespeichert wird, oder <c>null</c>.</summary>
-    private static string? PlayRepaired(ChessBoard board, string raw)
-    {
-        if (!TryMove(board, raw)) return null;
-        var last = board.ExecutedMoves.LastOrDefault();
-        return last?.San ?? San(raw);
+        /// <summary>Figurenzeichen am Anfang eines Zugs („Кр“, „N“, Platzhalter) oder „“ (Bauer, Rochade).</summary>
+        public static string Symbol(string raw) =>
+            Regex.IsMatch(raw, "^[O0][-–]") ? "" : raw.StartsWith("Кр") || raw.StartsWith("Kp") ? raw[..2] : raw.Length > 0 && !char.IsLower(raw[0]) ? raw[..1] : "";
+
+        /// <summary>Ergebnis der Abstimmung: Zeichen mit klarer Mehrheit bekommen ihre Figur, sonst gilt die Vorbelegung.</summary>
+        /// <summary>Figur dieses Zeichens: Vorbelegung bzw. bisher führende Stimme.</summary>
+        private char? Leader(string sym) =>
+            _pieces.TryGetValue(sym, out var known) ? known
+            : _votes != null && _votes.TryGetValue(sym, out var v) && v.Count > 0 ? v.MaxBy(x => x.Value).Key : null;
+
+        /// <summary>Hat die Abstimmung gegenüber der Vorbelegung etwas geändert?</summary>
+        public bool Same(Notation other) => _pieces.Count == other._pieces.Count && _pieces.All(kv => other._pieces.TryGetValue(kv.Key, out var v) && v == kv.Value);
+
+        public Notation Decide()
+        {
+            var map = new Dictionary<string, char>(_pieces);
+            foreach (var (sym, v) in _votes ?? [])
+            {
+                var total = v.Values.Sum();
+                var (piece, count) = v.MaxBy(x => x.Value);
+                if (count >= MinVotes && count >= MinShare * total) map[sym] = piece;
+            }
+            return new Notation(map, vote: false);
+        }
+
+        /// <summary>Zug spielen; zurück kommt die SAN (wie gespeichert) oder <c>null</c>. <paramref name="vote"/>: in der Abstimmung
+        /// darf das Figurenzeichen jede Figur sein.</summary>
+        public string? Play(ChessBoard board, string raw, bool vote)
+        {
+            if (string.IsNullOrEmpty(raw)) return null;
+            var s = raw.Replace('–', '-').Replace(':', 'x').Replace('×', 'x');
+            if (Regex.IsMatch(s, "^[O0]-[O0](-[O0])?$")) return Exec(board, s.Replace('0', 'O'));
+            var sym = Symbol(s);
+            var body = s[sym.Length..];
+            if (Regex.IsMatch(body, "^[a-h]x?[a-h]$")) return sym.Length == 0 ? ShortCapture(board, body) : null;
+            if (sym.Length == 0) return Exec(board, Promotion(body)) ?? (Disambiguated(body) ? Unique(board, 'P', body) : null);
+            // Schneller Weg: das Zeichen ist bekannt und der Zug geht so — auch in der Abstimmung keine Stimme nötig (ein
+            // französisches „R“ = König fällt dort auf, wo „R“ als Turm NICHT geht).
+            // Er zählt in der Abstimmung als Stimme für die bisherige Figur: sonst kippten Folgefehler einer Zeile (falsch
+            // geratene Figur, Textsprung) ein bekanntes Zeichen („N“ → Dame in einem englischen Buch).
+            if (_pieces.TryGetValue(sym, out var known0) && Exec(board, known0 + Promotion(body)) is { } fast)
+            {
+                if (_votes != null && vote)
+                {
+                    if (!_votes.TryGetValue(sym, out var kv)) _votes[sym] = kv = new();
+                    kv[known0] = kv.GetValueOrDefault(known0) + 1;
+                }
+                return fast;
+            }
+            if (_votes != null && vote)
+            {
+                // Abstimmung: welche Figur kann das sein? Eindeutig → Stimme; sonst die Vorbelegung, wenn sie geht.
+                var legal = Legal(board);
+                var fits = "KQRBN".Select(p => (p, m: Find(legal, p, body))).Where(x => x.m != null).ToList();
+                if (fits.Count == 1)
+                {
+                    if (!_votes.TryGetValue(sym, out var v)) _votes[sym] = v = new();
+                    v[fits[0].p] = v.GetValueOrDefault(fits[0].p) + 1;
+                    return Exec(board, fits[0].m!.San!);
+                }
+                // Mehrdeutig („Nf3“ oder „Qf3“ nach 1.e4 c5): die Vorbelegung bzw. die bisher führende Stimme dieses Zeichens.
+                // Sonst die einzige Figur, die kein anderes oft benutztes Zeichen schon trägt (Französisch „Cf3“: D = Dame → Springer).
+                // Zählt als Stimme — sonst bekäme ein Zeichen, dessen Züge nie eindeutig sind, nie eine Figur.
+                var claimed = _present.Where(p => p != sym).Select(Leader).OfType<char>().ToHashSet();
+                var free = fits.Where(x => !claimed.Contains(x.p)).ToList();
+                if (!_pieces.ContainsKey(sym) && free.Count == 1)
+                {
+                    if (!_votes.TryGetValue(sym, out var fv)) _votes[sym] = fv = new();
+                    fv[free[0].p] = fv.GetValueOrDefault(free[0].p) + 1;
+                    return Exec(board, free[0].m!.San!);
+                }
+                // Noch gar nichts bekannt (Spanisch „Cf3“ gleich im 2. Zug): vorläufig die häufigste Figur, OHNE Stimme — die
+                // eindeutigen Züge danach entscheiden; der letzte Durchgang läuft ohnehin mit der festen Zuordnung.
+                var guess = Leader(sym) ?? (_pieces.ContainsKey(sym) ? null : "NBRQK".Select(p => (char?)p).FirstOrDefault(p => fits.Any(x => x.p == p)));
+                return guess != null && fits.FirstOrDefault(x => x.p == guess).m is { } g ? Exec(board, g.San!) : null;
+            }
+            if (!_pieces.TryGetValue(sym, out var piece)) return null;
+            // Repariert fehlendes „x“ und überzählige Startfeld-Angaben; kostet nur bei einem Fehlschlag (= Zeilenende).
+            return Unique(board, piece, body);
+        }
+
+        /// <summary>Angabe zum Startfeld („bd2“, „1e2“) — dann lohnt die Suche nach dem einen passenden Zug.</summary>
+        private static bool Disambiguated(string body) => Regex.IsMatch(body, "^[a-h1-8][x:×]?[a-h][1-8]|^[a-h][1-8][x:×]?[a-h][1-8]");
+
+        /// <summary>Umwandlung in englische Figur („e8D“, „e8=S“ → „e8=Q“/„e8=N“).</summary>
+        private string Promotion(string body)
+        {
+            var m = Regex.Match(body, @"^(.*[a-h][18])=?(.)$");
+            if (!m.Success || char.IsDigit(m.Groups[2].Value[0]) || m.Groups[2].Value[0] is '+' or '#') return body;
+            return _pieces.TryGetValue(m.Groups[2].Value, out var p) && p != 'K' ? $"{m.Groups[1].Value}={p}" : body;
+        }
+
+        private static string? Exec(ChessBoard board, string san)
+        {
+            try { return board.Move(san) ? board.ExecutedMoves.LastOrDefault()?.San ?? san : null; } catch { return null; }
+        }
+
+        /// <summary>Der eine legale Zug dieser Figur (P = Bauer) auf das Zielfeld, passend zu den Angaben zum Startfeld —
+        /// verzeiht überflüssige Angaben („Nbd2“ bei nur einem Springer) und fehlendes „x“.</summary>
+        private string? Unique(ChessBoard board, char piece, string body) =>
+            Find(Legal(board), piece, body) is { } mv ? Exec(board, mv.San!) : null;
+
+        private static Move[] Legal(ChessBoard board)
+        {
+            try { return board.Moves(generateSan: true); } catch { return []; }
+        }
+
+        private Move? Find(Move[] legal, char piece, string body)
+        {
+            var m = MoveBody.Match(body);
+            if (!m.Success) return null;
+            var to = m.Groups["to"].Value;
+            var ff = m.Groups["ff"].Success ? m.Groups["ff"].Value[0] : '\0';
+            var fr = m.Groups["fr"].Success ? m.Groups["fr"].Value[0] : '\0';
+            char? promo = m.Groups["pr"].Success && _pieces.TryGetValue(m.Groups["pr"].Value, out var pp) ? pp : null;
+            Move? hit = null;
+            foreach (var mv in legal)
+            {
+                if (char.ToUpperInvariant(mv.Piece.ToFenChar()) != piece || mv.NewPosition.ToString() != to) continue;
+                var from = mv.OriginalPosition.ToString();
+                if (ff != '\0' && from[0] != ff || fr != '\0' && from[1] != fr) continue;
+                if (mv.IsPromotion && (promo ?? 'Q') != char.ToUpperInvariant(mv.Promotion?.ToFenChar() ?? 'Q')) continue;
+                if (hit != null) return null;   // mehrdeutig
+                hit = mv;
+            }
+            return hit;
+        }
+
+        /// <summary>„cd“: der eine Bauer der c-Linie, der auf der d-Linie schlägt.</summary>
+        private static string? ShortCapture(ChessBoard board, string body)
+        {
+            var (a, b) = (body[0], body[^1]);
+            if (Math.Abs(a - b) != 1) return null;
+            Move? hit = null;
+            foreach (var mv in Legal(board))
+            {
+                if (char.ToUpperInvariant(mv.Piece.ToFenChar()) != 'P' || mv.CapturedPiece == null && !mv.IsEnPassant) continue;
+                if (mv.OriginalPosition.ToString()[0] != a || mv.NewPosition.ToString()[0] != b) continue;
+                if (hit != null) return null;
+                hit = mv;
+            }
+            return hit == null ? null : Exec(board, hit.San!);
+        }
     }
 
     private static string NormalizeResult(string r)

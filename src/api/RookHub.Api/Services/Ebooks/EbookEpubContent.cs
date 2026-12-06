@@ -7,7 +7,9 @@ using System.Xml.Linq;
 namespace RookHub.Api.Services.Ebooks;
 
 /// <summary>Ein Baustein eines EPUB-Kapitels in Lesereihenfolge: ein Textabsatz oder ein Bild (Pfad im ZIP).</summary>
-public sealed record EpubBlock(int Spine, int Order, string? Text, string? Image);
+/// <param name="Glued">Bild mitten im Absatz (Text davor im selben Absatz) bzw. Text direkt hinter so einem Bild — für Figurinen
+/// als Bild („33.<img/>d1“, Partie-Erkennung 1.111.0).</param>
+public sealed record EpubBlock(int Spine, int Order, string? Text, string? Image, bool Glued = false);
 
 /// <summary>
 /// Liest ein EPUB für die Diagramm-Erkennung (0.775.0): <c>META-INF/container.xml</c> → OPF → Spine, dann je Kapitel die
@@ -101,10 +103,12 @@ public static class EbookEpubContent
         var blocks = new List<EpubBlock>();
         var sb = new StringBuilder();
         var order = 0; var skip = 0; var pos = 0;
+        var afterImage = false;   // seit dem letzten Bild kein Block-Tag
+        string Pending() => Regex.Replace(WebUtility.HtmlDecode(sb.ToString()), @"\s+", " ").Trim();
         void Flush()
         {
-            var t = Regex.Replace(WebUtility.HtmlDecode(sb.ToString()), @"\s+", " ").Trim();
-            if (t.Length > 0) blocks.Add(new EpubBlock(spine, order++, t, null));
+            var t = Pending();
+            if (t.Length > 0) blocks.Add(new EpubBlock(spine, order++, t, null, afterImage));
             sb.Clear();
         }
         foreach (Match m in Tag.Matches(html))
@@ -127,14 +131,18 @@ public static class EbookEpubContent
                 var src = Src.Match(m.Groups[3].Value);
                 if (src.Success)
                 {
+                    var glued = Pending().Length > 0 || afterImage;
                     Flush();
                     var v = WebUtility.HtmlDecode(src.Groups[1].Value[1..^1]);
                     if (!v.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && !v.Contains("://"))
-                        blocks.Add(new EpubBlock(spine, order++, null, Resolve(dir, Uri.UnescapeDataString(v.Split('#')[0]))));
+                    {
+                        blocks.Add(new EpubBlock(spine, order++, null, Resolve(dir, Uri.UnescapeDataString(v.Split('#')[0])), glued));
+                        afterImage = true;
+                    }
                 }
                 continue;
             }
-            if (Blocks.Contains(local)) Flush();
+            if (Blocks.Contains(local)) { Flush(); afterImage = false; }
         }
         if (skip == 0 && pos < html.Length) sb.Append(html, pos, html.Length - pos);
         Flush();

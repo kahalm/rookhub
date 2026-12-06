@@ -590,7 +590,7 @@ sich eine Partie). Gelöscht wird mit dem Buch.
 Ein Diagramm mitten in einer Partie öffnet die ganze Partie im Modus „Partie“ — ohne Zutun von außen, auch für alte
 Bücher. `EbookGameText` liest Partien aus dem Fließtext (Kopf „Weiß – Schwarz“ bzw. Ergebnis, „1.“ aus der Grundstellung,
 Hauptlinie = nächste Zugnummer am Zeilenanfang oder direkt an den Partiezügen, Klammern/Prosa = Anmerkungen; Figurinen,
-deutsche Buchstaben und einfache OCR-Fehler werden zu englischer SAN) und ordnet Diagramme zu: im Partietext der Halbzug,
+fremde Figurenbuchstaben und einfache OCR-Fehler werden zu englischer SAN, siehe „Fassung 2“) und ordnet Diagramme zu: im Partietext der Halbzug,
 an dem die Stellung (höchstens 2 Felder Abweichung) vorkommt; außerhalb nur bei genauer Stellung auf derselben oder der
 Nachbarseite (nur PDF). Textquelle: das EPUB für Diagramme mit Bild darin, sonst die PDF-Textebene (`EbookGameStreams`).
 
@@ -610,7 +610,37 @@ Nachbarseite (nur PDF). Textquelle: das EPUB für Diagramme mit Bild darin, sons
   zurück in den Modus davor); Aufgaben-Modi (Lösen, Kalkulieren, Ziehen, Maia) bleiben, ein Knopf „Partie durchspielen“
   bietet sie an. ← / → gehen in der Partie Halbzüge zurück/vor (Fokus im Brett-Bereich). „Partie“ braucht keine
   regelgerechte Diagrammstellung.
-- Messwerkzeug an echten Büchern: `EbookGameTextRealBooksProbe` (nur mit `RH_GAMESCAN_DIR`/`RH_GAMESCAN_LIBRARY`).
+- Messwerkzeug an echten Büchern: `EbookGameTextRealBooksProbe` (nur mit `RH_GAMESCAN_DIR`/`RH_GAMESCAN_LIBRARY`; liest
+  `d<id>.tsv`/`f<id>.tsv`, legt den gelesenen Text in `cache/` ab, schreibt `report-<id>.txt` + `summary.tsv`).
+
+### Fassung 2 (1.111.0)
+
+- **Figurenzeichen je Buch per Abstimmung** (`EbookGameText.Notation`): vorbelegt sind Englisch, Deutsch (S L T D) und
+  Russisch (Кр Ф Л С К). Jedes andere Zeichen am Zuganfang — Französisch R/D/T/F/C, Spanisch/Italienisch R/D/T/A/C,
+  Niederländisch P/L, Buchstaben einer Figurinen-Schrift ohne Zuordnung (W, J …), Figurinen als Bild im EPUB — wird in drei
+  Abstimmungsrunden über die Zugregeln bestimmt: geht genau eine Figur, zählt das als Stimme; ein Zeichen braucht ≥ 3
+  Stimmen und ≥ 80 % Anteil. Mehrdeutige Züge nehmen die Vorbelegung bzw. die bisher führende Stimme, sonst die einzige
+  Figur, die kein anderes häufiges Zeichen trägt (zählt als Stimme), sonst vorläufig N, B, R, Q, K (ohne Stimme). Züge, die
+  mit der bisherigen Figur gehen, zählen als Stimme für sie — Folgefehler kippen ein bekanntes Zeichen so nicht. Der letzte
+  Durchgang läuft mit fester Zuordnung (schnell: ein bekanntes Zeichen ohne Legal-Zug-Suche).
+- **Figurinen als Bild (EPUB)**: Bilder mitten im Absatz (`EpubBlock.Glued`), die ≥ 20-mal vorkommen und kein Diagramm
+  sind, werden je Datei zu einem Platzhalterzeichen ab `U+E100` und an den Text davor/dahinter geklebt.
+- Kyrillische Doppelgänger in Zügen („с4“, „Ь“) → lateinisch; Kurzschreibweise „cd“ (Bauer schlägt auf die Nachbarlinie) nur
+  zwischen Zügen, nie vor einem Wort („de manera“); ein Zug mit überflüssiger Angabe („Nbd2“ bei einem Springer) geht über
+  den einzigen passenden legalen Zug.
+- **Linien**: eine Zugfolge ab „1.“ ohne Kopf (Theorieteil, Kapitelanfang) gilt als Linie ohne Namen und Ergebnis; sie
+  bekommt ein Diagramm nur, wenn sie an dessen Textstelle GENAU seine Stellung erreicht (nie über die Seite). Jedes neue „1.“
+  am Zeilenanfang beginnt eine neue Linie.
+- Köpfe: „Name 2384“/„Name 2323“ (je Zeile mit Wertung, Turnier darunter), „white Max Euwe, black Miguel Najdorf“,
+  Partienummer und eckige Klammern („5 Fischer - Rossetto [ Argentina ]“), Namen aus mehreren Wörtern ohne Ort/Jahr
+  („Fischer – Mac Hack“), zwei Namenszeilen ohne Wertung direkt über einer Turnierzeile mit Jahr („Stephan Loos“ /
+  „Hans-Jürgen Bade“ / „Porz 1992 (6)“). Orte mit Bindestrich („Baden-Baden“, „Khanty-Mansiysk“) und „X – X“ sind keine Paarung.
+- Die Platzhalter-Partie des UI-Sweeps (`Source` `ui-sweep`) zählt nicht als Partie von außen; sie bleibt stehen, eine
+  Text-Partie ersetzt sie am Diagramm.
+- Gemessen an 202 zufälligen Prod-Büchern mit ≥ 5 Diagrammen (Werkzeug `EbookGameTextRealBooksProbe`, Daten unter
+  `/srv/media/claude-sessions/ebook-partien-opus/probe/`): Bücher mit Verknüpfung 36 → 56, verknüpfte Diagramme 2 911 → 7 040,
+  Partien 1 163 → 2 813; 97 % der Verknüpfungen mit genauer Stellung. OCR-Text der Bücher ohne Textebene bringt fast nichts
+  (16 Bücher: 4 Diagramme) — dafür der Opus-Plan (`…/ebook-partien-opus/PLAN.md`).
 
 ## Eröffnungsbaum: Modus „Baum“ (0.881.0)
 
