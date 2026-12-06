@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.110.1", date: "2026-12-06", changes: [
+    { en: "Tests: the new address that reports whether the games of an e-book have been found is on the list of addresses open without sign-in (like the diagram list it belongs to).",
+      de: "Tests: Die neue Adresse, die meldet, ob die Partien eines E-Books schon erkannt sind, steht auf der Liste der ohne Anmeldung erreichbaren Adressen (wie die Diagrammliste, zu der sie gehört)." },
+  ] },
   { version: "1.110.0", date: "2026-12-06", changes: [
     { en: "E-books: a diagram in the middle of a game now opens the whole game. RookHub reads the games from the text of the book (heading „White – Black“ or a result, the moves of the main line, notes and variations are skipped) and finds the move at which each diagram stands. When you open a book this runs once in the background, also for books added long ago; when it is done the board switches over by itself. From „View“ and „Tree“ the board goes straight to „Game“, in the task modes (Solve, Calculate, Move, Maia) a button „Play through the game“ offers it. ← and → step through the game move by move.",
       de: "E-Books: Ein Diagramm mitten in einer Partie öffnet jetzt die ganze Partie. RookHub liest die Partien aus dem Buchtext (Kopf „Weiß – Schwarz“ oder ein Ergebnis, die Züge der Hauptlinie; Anmerkungen und Varianten bleiben außen vor) und findet den Zug, bei dem jedes Diagramm steht. Beim Öffnen eines Buchs läuft das einmal im Hintergrund, auch für längst eingelesene Bücher; ist es fertig, schaltet das Brett von selbst um. Aus „Ansehen“ und „Baum“ geht es gleich in „Partie“, in den Aufgaben-Modi (Lösen, Kalkulieren, Ziehen, Maia) bietet ein Knopf „Partie durchspielen“ sie an. Mit ← und → geht es Zug für Zug durch die Partie." },
