@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.118.2", date: "2026-12-07", changes: [
+    { en: "Live boards: internal cleanup, nothing changes for you.",
+      de: "Live-Bretter: interne Aufräumarbeit, für dich ändert sich nichts." },
+  ] },
   { version: "1.118.1", date: "2026-12-07", changes: [
     { en: "E-books (EPUB): after a jump, for example to the first diagram, scrolling no longer gets stuck at the end of the chapter. This happened when you jumped while the book was still loading neighbouring chapters. In page view, resizing the window while a chapter is loading no longer leaves a blank page.",
       de: "E-Books (EPUB): Nach einem Sprung, zum Beispiel zum ersten Diagramm, bleibt das Scrollen nicht mehr am Ende des Kapitels hängen. Das passierte, wenn man sprang, während das Buch noch Nachbarkapitel lud. In der Seitenansicht bleibt keine leere Seite mehr stehen, wenn sich die Fenstergröße ändert, während ein Kapitel lädt." },

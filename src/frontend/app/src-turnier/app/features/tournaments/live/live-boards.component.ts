@@ -24,7 +24,8 @@ import { LocalScorePipe } from '../tournament-table.util';
 import { LiveBoardCardComponent } from './live-board-card.component';
 import { LiveBoardSlot, LiveGame, LiveMatchSlot, LiveRoundLayout, LiveState, LiveStatus, LiveStreamEvent, LiveViewState } from './live-boards.models';
 import { LiveBoardsService } from './live-boards.service';
-import { CardPositions, broadcastHost, broadcastRoundUrl, finishedLast, flipDeltas, isLiveGameIdFor, isLiveRoundId, LIVE_LOST_GRACE_MS, LIVE_VIEW_SAVE_MS, joinParam, parseAddParam, parseExtParam, points, readLiveBest, readTurned, readLiveEval, readViewKey, samePlayer, scoreText, writeLiveEval,
+import { LiveCardFlip } from './live-card-flip';
+import { broadcastHost, broadcastRoundUrl, finishedLast, isLiveGameIdFor, isLiveRoundId, LIVE_LOST_GRACE_MS, LIVE_VIEW_SAVE_MS, joinParam, parseAddParam, parseExtParam, points, readLiveBest, readTurned, readLiveEval, readViewKey, samePlayer, scoreText, writeLiveEval,
   writeLiveBest, writeTurned, writeViewKey } from './live-boards.util';
 import { LiveAlertEvent, LiveAlertTracker, VIBRATE_CONFIRM, VIBRATE_RESULT, VIBRATE_SWING, canVibrate, readLiveVibrate, vibrate,
   writeLiveVibrate } from './live-vibrate';
@@ -528,34 +529,12 @@ export class LiveBoardsComponent implements OnInit {
   });
 
   private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
-  /** Lage und Fertig-Stand der Karten im letzten Bild — Grundlage der FLIP-Animation beim Wechsel ans Ende. */
-  private cardPos: CardPositions = new Map();
-  private cardDone: ReadonlyMap<string, boolean> = new Map();
-  /** Nach jedem Bild mit geänderten Brettern: Karten, die durch ein neues Ergebnis umgezogen sind, gleiten von der alten
-   *  Lage an die neue (FLIP, 1.043.0). Erstladen/Rundenwechsel haben keine Vorgänger → kein Sprung. */
+  private readonly flip = new LiveCardFlip();
+  /** Nach jedem Bild mit geänderten Brettern: umgezogene Karten gleiten an ihre neue Lage ({@link LiveCardFlip}). */
   protected readonly flipEffect = afterRenderEffect(() => {
     const boards = this.allBoards();
-    untracked(() => this.flipCards(boards));
+    untracked(() => this.flip.update(this.grid()?.nativeElement, boards, this.motionAllowed()));
   });
-
-  private flipCards(boards: ShownBoard[]): void {
-    const grid = this.grid()?.nativeElement;
-    const cards = grid ? Array.from(grid.querySelectorAll<HTMLElement>(':scope > [data-key]')) : [];
-    const pos = new Map(cards.map(c => [c.dataset['key'] ?? '', { x: c.offsetLeft, y: c.offsetTop }]));
-    const done = new Map(boards.map(b => [b.key, b.game.finished]));
-    if (this.motionAllowed()) {
-      const deltas = flipDeltas(this.cardPos, pos, this.cardDone, done);
-      for (const c of cards) {
-        const d = deltas.get(c.dataset['key'] ?? '');
-        // Karte im Vollbild nicht anfassen: ein transform am Host machte ihn zum Bezugsrahmen des position:fixed.
-        if (!d || typeof c.animate !== 'function' || c.querySelector('.lb-fs')) continue;
-        c.animate([{ transform: `translate(${d.dx}px, ${d.dy}px)` }, { transform: 'none' }],
-          { duration: 450, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
-      }
-    }
-    this.cardPos = pos;
-    this.cardDone = done;
-  }
 
   /** Bewegung nur ohne E-Ink (Schlieren) und ohne „Bewegung reduzieren“. */
   private motionAllowed(): boolean {
