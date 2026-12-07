@@ -10,6 +10,14 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.119.0", date: "2026-12-07", changes: [
+    { en: "Live boards: you can now give a single board its own engine. Tap the chip icon at the bottom right of a board and choose the browser engine or one of your own engines. It follows every move and shows its evaluation and the two best lines below the board. The other boards stay without an engine.",
+      de: "Live-Bretter: Du kannst einem einzelnen Brett jetzt eine feste Engine geben. Tippe auf das Chip-Symbol unten rechts am Brett und wähle die Browser-Engine oder eine deiner eigenen Engines. Sie folgt jedem Zug und zeigt ihre Bewertung und die zwei besten Linien unter dem Brett. Die anderen Bretter bleiben ohne Engine." },
+    { en: "Live boards: if two boards use the same engine, they take turns. If the engine is busy or offline, the board says so and tries again. Nothing is calculated while the tab is in the background.",
+      de: "Live-Bretter: Nutzen zwei Bretter dieselbe Engine, wechseln sie sich ab. Ist die Engine belegt oder offline, steht das am Brett, und es wird neu versucht. Solange der Tab im Hintergrund ist, rechnet nichts." },
+    { en: "Live boards: your choice is remembered on this device. On the board of a player you follow, the engine moves on to the next round with that player.",
+      de: "Live-Bretter: Die Wahl bleibt auf diesem Gerät gemerkt. Am Brett eines Spielers, dem du folgst, wandert die Engine mit ihm in die nächste Runde." },
+  ] },
   { version: "1.118.2", date: "2026-12-07", changes: [
     { en: "Live boards: internal cleanup, nothing changes for you.",
       de: "Live-Bretter: interne Aufräumarbeit, für dich ändert sich nichts." },

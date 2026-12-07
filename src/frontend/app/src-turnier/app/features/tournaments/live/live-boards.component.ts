@@ -229,7 +229,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
                                      [turned]="turnedIds().has(b.game.id)" (turn)="toggleTurn(b.game.id)" [showEval]="evalOn()" [showBest]="bestOn()"
                                      [analysisUrl]="analysisUrl(b.roundId ?? null, b.game.id)" [roundId]="b.roundId ?? null"
                                      [caption]="b.caption ?? (b.captionKey ? (b.captionKey | translate) : null)"
-                                     [removable]="!!b.removeKind" (remove)="removeBoard(b)"
+                                     [followFide]="followFide(b.game)" [removable]="!!b.removeKind" (remove)="removeBoard(b)"
                                      [receivedAt]="received()[b.game.id] ?? 0" [now]="now()"
                                      [flash]="flashes()[b.game.id] ?? null" [attr.data-game]="b.game.id" />
               }
@@ -427,6 +427,13 @@ export class LiveBoardsComponent implements OnInit {
   analysisUrl(roundId: string | null, gameId: string): string | null {
     if (!this.rookhub || !roundId || !isLiveRoundId(roundId) || !isLiveGameIdFor(roundId, gameId)) return null;
     return `${this.rookhub}/analysis?live=${roundId}.${gameId}`;
+  }
+
+  /** `?player=`: an seinem Brett hängt eine feste Engine an ihm (FIDE-ID) und wandert in die nächste Runde mit. */
+  followFide(g: LiveGame): string | null {
+    const player = this.player();
+    if (!player) return null;
+    return samePlayer(g.white.name, player) ? g.white.fideId : samePlayer(g.black.name, player) ? g.black.fideId : null;
   }
 
   /** Mit Mannschafts- oder Spielerfilter — nur dann gibt es Bretter dieser Runde, die nicht zu sehen sind. */

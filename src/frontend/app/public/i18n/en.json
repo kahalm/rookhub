@@ -1750,6 +1750,17 @@
       "addDone": "Done",
       "added": "Added boards",
       "removeBoard": "Remove board",
+      "pin": {
+        "choose": "Fixed engine for this board",
+        "none": "No engine",
+        "shared": "shared with another board",
+        "loginForOwn": "Sign in to use your own engines",
+        "waiting": "The engine is working on another board, this one is next.",
+        "busy": "Engine busy or not responding. Trying again shortly.",
+        "offline": "Engine not available (computer off?).",
+        "login": "Please sign in to use this engine.",
+        "failed": "The browser engine does not start."
+      },
       "resultOverlay": "Game over: {{result}}",
       "extLoading": "Broadcast is loading …",
       "extPending": "Waiting for {{count}} game(s) …",

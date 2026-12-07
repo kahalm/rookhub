@@ -64,6 +64,7 @@ interface FollowedBoard {
                                    [flipped]="b.info.followedIsBlack !== turnedIds().has(g.id)" [turned]="turnedIds().has(g.id)" (turn)="toggleTurn(g.id)"
                                    [showEval]="evalOn()" [showBest]="evalOn() && bestOn()" [roundId]="b.info.roundId"
                                    [analysisUrl]="analysisUrl(b.info.roundId, g.id)"
+                                   [followFide]="(b.info.followedIsBlack ? g.black : g.white).fideId"
                                    [receivedAt]="received()[g.id] ?? 0" [now]="now()" [attr.data-game]="g.id" />
             } @else {
               <div class="fl-wait">

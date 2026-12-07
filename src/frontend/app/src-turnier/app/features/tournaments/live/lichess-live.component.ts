@@ -79,7 +79,7 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
                 <app-live-board-card [game]="g" [board]="b.board"
                                      [flipped]="isFollowedBlack(g) !== turnedIds().has(g.id)" [turned]="turnedIds().has(g.id)" (turn)="toggleTurn(g.id)"
                                      [showEval]="evalOn()" [showBest]="evalOn() && bestOn()" [roundId]="p.roundId"
-                                     [analysisUrl]="analysisUrl(p.roundId, g.id)"
+                                     [analysisUrl]="analysisUrl(p.roundId, g.id)" [followFide]="followFide(g)"
                                      [receivedAt]="received()[g.id] ?? 0" [now]="now()" [attr.data-game]="g.id" />
               } @else {
                 <div class="ll-wait">
@@ -272,6 +272,12 @@ export class LichessLiveComponent {
   isFollowedBlack(g: LiveGame): boolean {
     const fide = this.fide();
     return !!fide && g.black.fideId === fide && g.white.fideId !== fide;
+  }
+
+  /** Am Brett des Spielers aus `?fide=` hängt eine feste Engine an ihm — sie wandert in die nächste Runde mit. */
+  followFide(g: LiveGame): string | null {
+    const fide = this.fide();
+    return fide && (g.white.fideId === fide || g.black.fideId === fide) ? fide : null;
   }
 
   setEval(on: boolean): void {

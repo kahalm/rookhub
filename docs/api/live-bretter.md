@@ -194,6 +194,26 @@ ein chess-results-Turnier). Jetzt öffnet `/live/lichess/:roundId` (Turnierseite
   verbindet nur neu, wenn sich die Bretter ändern; mehr als 12 Partien → Hinweis „nur bei Lichess“.
 - Verlinkt aus dem Turnierverlauf (`docs/api/turnierverlauf.md`, Abschnitt „Lichess-Übertragungen“).
 
+## Feste Engine je Brett (1.119.0, Wunsch 2026-12-07)
+
+„bei einzelnen Brettern eine fixe Engine hinzufügen“ — auf allen Ansichten mit `app-live-board-card` (`/tournaments/:id/live`,
+`/live/:token`, `/live/lichess/:roundId`, verfolgte Spieler). Nur Frontend, der Server-Balken bleibt unabhängig davon.
+
+- **Wählbar**: Stockfish im Browser (auch Gäste) und die EIGENEN externen Engines ohne Hintergrund-Engines (`GET /api/engine/external`,
+  dieselbe Regel wie am Analysebrett). Gäste lösen keine `/api/engine`-Anfrage aus.
+- **Verteiler** (`live-board-engines.service.ts`, einer je Seite): neuer Zug → alte Suche zu, neue Stellung. 2 Linien, extern bis Tiefe 30
+  (Lc0: 500 000 Knoten), Browser bis 22, höchstens 5 min je Stellung; danach ruht die Engine bis zum nächsten Zug. Eine externe
+  Engine rechnet nur EINE Stellung: mehrere Bretter wechseln sich ab (20 s, dann 40 s, 80 s …; ein neuer Anlauf zeigt nichts Flacheres).
+  Höchstens 3 externe Suchen zugleich (der Server erlaubt 4 Ströme je Konto, einer bleibt fürs Analysebrett), Browser 1–3 nach
+  Prozessorkernen.
+- **Nichts rechnet**, solange der Tab verdeckt ist (`document.hidden`) oder ein Brett im Vollbild die anderen verdeckt. Im Vollbild
+  übernimmt die feste Engine das Seitenteil (`LiveStudy`, `useRemote`; dort gilt dessen Rückfall auf den Browser).
+- **Belegt/keine Antwort** (502, 429, 20 s ohne Zeile): Hinweis am Brett, neuer Versuch nach 15 s, verdoppelt bis 2 min — kein stiller
+  Wechsel auf den Browser. Offline/abgemeldet: Hinweis, Liste alle 60 s neu. Neue Kennung nach Provider-Neustart → über den Namen.
+- **Gemerkt** je Gerät (`rookhub_live_engines`, `live-pins.ts`, höchstens 60): `g:Runde.Partie`, dazu `f:FIDE-ID`, wenn die Ansicht dem
+  Spieler dieses Bretts folgt (`?fide=`, `?player=`, verfolgte Spieler) — so gilt sie auch in seiner nächsten Runde. Nicht in Adresse
+  oder geteilter Ansicht.
+
 ## Geteilte, lebende Ansicht (1.029.0, Wunsch 2026-11-26)
 
 „Wenn ich den Link share, nicht mit round=2&team=…&eval=1&ext=…, sondern einfach einen Hash — wenn ich Bretter ergänze oder

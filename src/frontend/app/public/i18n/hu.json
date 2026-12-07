@@ -1451,6 +1451,17 @@
       "addDone": "Kész",
       "added": "Hozzáadott táblák",
       "removeBoard": "Tábla eltávolítása",
+      "pin": {
+        "choose": "Rögzített motor ehhez a táblához",
+        "none": "Nincs motor",
+        "shared": "másik táblával közösen",
+        "loginForOwn": "Jelentkezz be a saját motorjaidhoz",
+        "waiting": "A motor most egy másik táblán számol, ez a következő.",
+        "busy": "A motor foglalt vagy nem válaszol. Hamarosan újra próbáljuk.",
+        "offline": "A motor nem elérhető (ki van kapcsolva a gép?).",
+        "login": "Ehhez a motorhoz jelentkezz be.",
+        "failed": "A böngésző motorja nem indul el."
+      },
       "resultOverlay": "A játszma véget ért: {{result}}",
       "extLoading": "A közvetítés betöltése …",
       "extPending": "Várakozás {{count}} játszmára …",

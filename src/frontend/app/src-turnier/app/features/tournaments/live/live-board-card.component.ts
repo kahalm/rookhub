@@ -8,9 +8,11 @@ import { localizeSan } from '@rh/shared/chess/keyboard-move.util';
 import { formatSecondsClock } from '@rh/shared/clock-format.util';
 import { exitFullscreen, fullscreenSupported, isFullscreen, onFullscreenChange, requestFullscreen } from '@rh/shared/fullscreen/fullscreen.util';
 import { isBoardHotkey } from '@rh/shared/keyboard.util';
+import { LiveBoardEnginesService, PinnedBoard } from './live-board-engines.service';
+import { LiveBoardPinComponent } from './live-board-pin.component';
 import { LiveBoardStudyComponent } from './live-board-study.component';
 import { LiveBoardsService } from './live-boards.service';
-import { LiveStudy, readLiveFsPrefs } from './live-study';
+import { LiveFsPrefs, LiveStudy, readLiveFsPrefs } from './live-study';
 import { chessTitle } from '../tournament-table.util';
 import { LiveEval, LiveGame, LivePlayer } from './live-boards.models';
 import { LiveAlert } from './live-vibrate';
@@ -24,12 +26,15 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
  * Vollbild (1.036.0, Wunsch 2026-11-27): der Vollbild-Knopf des Bretts schickt die GANZE Karte ins Vollbild (bzw. legt
  * sie ohne Element-Vollbild — iOS — fest über das Fenster): Brett groß, daneben/darunter die Zugliste zum Nachspielen,
  * die Browser-Engine mit Linien und „Selbst ziehen“ ({@link LiveStudy}, {@link LiveBoardStudyComponent}).
+ *
+ * Feste Engine (1.119.0): eine gewählte Engine rechnet an diesem Brett mit und folgt jedem Zug ({@link LiveBoardEnginesService});
+ * Balken und Pfeil zeigen dann ihren Wert. Im Vollbild übernimmt sie das Seitenteil, die übrigen Bretter ruhen.
  */
 @Component({
   selector: 'app-live-board-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChessBoardComponent, TranslatePipe, MatButtonModule, MatIconModule, LiveBoardStudyComponent],
+  imports: [ChessBoardComponent, TranslatePipe, MatButtonModule, MatIconModule, LiveBoardStudyComponent, LiveBoardPinComponent],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     <article #card class="lb-card" [class.lb-fs]="fs()" [class.lb-flash-result]="flash() === 'result'" [class.lb-flash-swing]="flash() === 'swing'" [class.lb-wide]="fs() && wide()" [attr.role]="fs() ? 'dialog' : null" [attr.aria-modal]="fs() ? 'true' : null" [attr.tabindex]="fs() ? -1 : null" [attr.aria-label]="('tournaments.live.boardN' | translate:{ board: board() }) + ': ' + game().white.name + ' – ' + game().black.name">
@@ -124,11 +129,20 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
           <span class="lb-only" [title]="'tournaments.live.onlyMoveTip' | translate:onlyMoveTip()">{{ 'tournaments.live.onlyMove' | translate }}</span>
         }
         @if (clock(!flipped()); as c) { <span class="lb-clock" role="timer">{{ c }}</span> }
+        @if (pinnable() && !footOn()) {
+          <!-- Ohne Fußzeile steht die Engine-Wahl neben der Uhr: die Karte wird nicht höher (Bretterwand, zwei Reihen) -->
+          <app-live-board-pin class="lb-pin" [board]="pinned" [pin]="null" [target]="pinTarget()" />
+        }
       </div>
-      @if (showEval() && evalLabel() && atLive() && !(study()?.engineOn())) {
-        <!-- Quelle dezent (1.015.0): Tooltip „Übertragung / Lichess-Cloud / RookHub-Engine“, Tiefe in der Zeile. -->
-        <div class="lb-evaltext" [title]="('tournaments.live.evalSource.' + shownEval()!.source) | translate">
-          {{ evalLabel() }}@if (shownEval()!.depth; as d) { · {{ 'tournaments.live.depth' | translate:{ depth: d } }} }@if (bestSan(); as san) { · <span class="lb-best" [title]="'tournaments.live.bestMoveLabel' | translate:{ move: san }">{{ san }}</span> }
+      @if (footOn()) {
+        <div class="lb-foot">
+          @if (evalLine()) {
+            <!-- Quelle dezent (1.015.0): Tooltip „Übertragung / Lichess-Cloud / RookHub-Engine“, Tiefe in der Zeile. -->
+            <div class="lb-evaltext" [title]="('tournaments.live.evalSource.' + shownEval()!.source) | translate">
+              {{ evalLabel() }}@if (shownEval()!.depth; as d) { · {{ 'tournaments.live.depth' | translate:{ depth: d } }} }@if (bestSan(); as san) { · <span class="lb-best" [title]="'tournaments.live.bestMoveLabel' | translate:{ move: san }">{{ san }}</span> }
+            </div>
+          }
+          @if (pinnable()) { <app-live-board-pin class="lb-pin" [class.on]="!!pin()" [board]="pinned" [pin]="pin()" [target]="pinTarget()" /> }
         </div>
       }
       @if (study(); as st) {
@@ -208,6 +222,12 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
     .lb-evalbar.empty { background: transparent; border-style: dashed; }
     .lb-evalwhite { background: white; width: 100%; }
     .lb-best { font-weight: 600; color: var(--mat-sys-on-surface); }
+    /* Fußzeile: Wert links, Engine-Wahl rechts; mit fester Engine nimmt deren Anzeige die ganze Breite */
+    .lb-foot { display: flex; align-items: center; gap: 4px; min-height: 20px; }
+    .lb-foot .lb-evaltext { flex: 1 1 auto; min-width: 0; }
+    .lb-pin { flex: 0 0 auto; margin-left: auto; min-width: 0; }
+    .lb-player .lb-pin { margin-left: -4px; }
+    .lb-pin.on { flex: 1 1 auto; margin-left: 0; }
     .lb-evaltext { font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
     /* Vollbild (1.036.0): die Karte deckt das Fenster ab (echtes Element-Vollbild, ohne — iOS — fest übers Fenster).
        Hochformat: Brett volle Breite, darunter Zugliste + Engine, die Karte scrollt. Quer/breit: Brett so groß, wie die
@@ -223,7 +243,7 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
       grid-template-columns: calc(var(--lb-fs-board) + 14px) minmax(280px, 1fr);
       grid-template-rows: auto auto auto auto minmax(0, 1fr); height: 100dvh; box-sizing: border-box; }
     .lb-wide .lb-top { grid-column: 1 / -1; }
-    .lb-wide .lb-ptop, .lb-wide .lb-boardrow, .lb-wide .lb-pbot, .lb-wide .lb-evaltext { grid-column: 1; }
+    .lb-wide .lb-ptop, .lb-wide .lb-boardrow, .lb-wide .lb-pbot, .lb-wide .lb-foot { grid-column: 1; }
     .lb-wide .lb-side { grid-column: 2; grid-row: 2 / -1; margin-top: 0; min-height: 0; overflow-y: auto; }
   `],
 })
@@ -254,6 +274,20 @@ export class LiveBoardCardComponent {
   readonly turned = input(false);
   /** Lichess-Runde der Partie — fürs PGN (Zugliste) im Vollbild; ohne bleibt die Zugliste leer. */
   readonly roundId = input<string | null>(null);
+  /** FIDE-ID des Spielers, dem diese Ansicht folgt (`?fide=`, `?player=`, verfolgte Spieler): seine feste Engine wandert in die nächste Runde mit. */
+  readonly followFide = input<string | null>(null);
+
+  private readonly engines = inject(LiveBoardEnginesService);
+  /** Feste Engine dieses Bretts (1.119.0): Wahl (je Gerät) und Rechenstand. */
+  readonly pinned = new PinnedBoard();
+  readonly pinTarget = computed(() => ({ roundId: this.roundId(), gameId: this.game().id, fide: this.followFide() }),
+    { equal: (a, b) => a.roundId === b.roundId && a.gameId === b.gameId && a.fide === b.fide });
+  readonly pin = computed(() => this.game().finished ? null : this.engines.pinOf(this.pinTarget()));
+  readonly pinnable = computed(() => !this.game().finished && !this.fs());
+  /** Fußzeile der Karte: mit Balken immer (kein Sprung, wenn der erste Wert kommt), sonst nur mit fester Engine. */
+  readonly footOn = computed(() => this.evalLine() || (this.pinnable() && (this.showEval() || !!this.pin())));
+  private releaseHold?: () => void;
+
   /** Analyse-Link: in der installierten App im selben Fenster, sonst neuer Tab. */
   readonly linkTarget = analysisLinkTarget();
 
@@ -292,7 +326,9 @@ export class LiveBoardCardComponent {
   readonly boardFen = computed(() => this.study()?.fen() ?? this.game().fen);
   readonly boardLastMove = computed(() => { const st = this.study(); return st ? st.lastMove() : this.lastMove(); });
   /** Balken: wie bisher mit dem Schalter der Seite; im Vollbild auch, solange die Browser-Engine rechnet (dann ihr Wert). */
-  readonly barOn = computed(() => this.showEval() || !!this.study()?.engineOn());
+  readonly barOn = computed(() => this.showEval() || !!this.pin() || !!this.study()?.engineOn());
+  /** Wertzeile der Übertragung/Server-Engine — die feste Engine zeigt ihren eigenen Wert. */
+  readonly evalLine = computed(() => this.showEval() && !!this.evalLabel() && this.atLive() && !this.study()?.engineOn() && !this.pin());
 
   readonly topPlayer = computed<LivePlayer>(() => this.flipped() ? this.game().white : this.game().black);
   readonly bottomPlayer = computed<LivePlayer>(() => this.flipped() ? this.game().black : this.game().white);
@@ -303,11 +339,19 @@ export class LiveBoardCardComponent {
     source: () => ({ id: this.game().id, eval: this.game().eval }),
     computation: (src, prev) => src.eval ?? (prev && prev.source.id === src.id ? prev.value : null),
   });
+  /** Wie {@link shownEval}, aber die feste Engine geht vor, sobald sie für die aktuelle Stellung einen Wert hat. */
+  private readonly boardEval = linkedSignal<{ id: string; eval: LiveEval | null }, LiveEval | null>({
+    source: () => {
+      const own = this.pin() ? this.pinned.eval() : null;
+      return { id: this.game().id, eval: own ? { ...own, source: 'engine', depth: null } : this.game().eval };
+    },
+    computation: (src, prev) => src.eval ?? (prev && prev.source.id === src.id ? prev.value : null),
+  });
   /** Wert des Balkens: Browser-Engine (Vollbild, an) → ihre beste Linie; abseits der Live-Stellung ohne sie leer. */
   readonly barEval = computed<LiveEval | null>(() => {
     const st = this.study();
     if (st?.engineOn()) { const t = st.session.topEval(); return t ? { ...t, source: 'engine', depth: st.session.depth() } : null; }
-    return this.atLive() ? this.shownEval() : null;
+    return this.atLive() ? this.boardEval() : null;
   });
   readonly share = computed(() => whiteShare(this.barEval()));
   readonly evalLabel = computed(() => evalText(this.shownEval()));
@@ -321,7 +365,8 @@ export class LiveBoardCardComponent {
     const st = this.study();
     if (st?.engineOn()) return st.arrows();
     if (!this.atLive()) return [];
-    const b = this.best();
+    const own = this.pin() && this.showBest() ? liveBestMove(this.game().fen, this.pinned.best()) : null;
+    const b = own ?? this.best();
     return b ? [{ from: b.from, to: b.to, brush: 'blue' }] : [];
   });
   readonly bestSan = computed(() => {
@@ -360,13 +405,25 @@ export class LiveBoardCardComponent {
       if (!st) return;
       untracked(() => { if (st.update(g) === 'stale' && st.loaded()) this.schedulePgn(); });
     });
-    destroyRef.onDestroy(() => this.teardown());
+    // Feste Engine: neuer Zug → neue Stellung; Partie zu Ende oder „Keine“ → Schluss.
+    effect(() => {
+      const pin = this.pin();
+      const fen = this.game().fen;
+      untracked(() => this.engines.update(this.pinned, pin, fen));
+    });
+    destroyRef.onDestroy(() => { this.teardown(); this.engines.release(this.pinned); });
   }
 
   /** Vollbild-Knopf des Bretts: Karte groß, Zugliste + Engine dazu. */
   openFs(): void {
     if (this.fs()) return;
-    const st = new LiveStudy(undefined, readLiveFsPrefs());
+    // Feste Engine rechnet im Vollbild weiter (dort mit Zugliste und eigenen Zügen); die verdeckten Bretter ruhen so lange.
+    const pin = this.pin();
+    this.releaseHold = this.engines.hold();
+    const prefs = readLiveFsPrefs();
+    const st = this.createStudy({ ...prefs, engine: prefs.engine || !!pin });
+    const remote = pin ? this.engines.resolve(pin) : null;
+    if (remote) st.session.useRemote(remote, this.engines.transport);
     st.update(this.game());
     this.study.set(st);
     this.fs.set(true);
@@ -387,6 +444,9 @@ export class LiveBoardCardComponent {
     }
     queueMicrotask(() => el?.focus({ preventScroll: true }));
   }
+
+  /** Nahtstelle für Tests (sonst startet Stockfish). */
+  createStudy(prefs: LiveFsPrefs): LiveStudy { return new LiveStudy(undefined, prefs); }
 
   closeFs(): void {
     if (!this.fs()) return;
@@ -447,6 +507,8 @@ export class LiveBoardCardComponent {
     this.wideQuery?.removeEventListener?.('change', this.onWide);
     this.wideQuery = null;
     this.study()?.destroy();
+    this.releaseHold?.();
+    this.releaseHold = undefined;
   }
 
   /** Misst cg-board relativ zur Brettzeile; beobachtet es zusätzlich, sobald Chessground es angelegt hat. */

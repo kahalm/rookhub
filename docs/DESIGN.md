@@ -1732,6 +1732,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   unten. Ohne Übertragung kein Leerraster, sondern ein leiser Hinweis (5.11, Symbol `live_tv`) mit Feld + Knopf
   „Übertragung verknüpfen“ (Gast: „Anmelden, um …“). Die laufende Uhr tickt nicht im E-Ink-Modus (3.6). Auf der Detailseite
   ist „Live-Bretter“ ein Rahmenknopf mit `live_tv` (`.keep-label`), nur wenn verknüpft; sonst ⋮-Eintrag.
+  **Feste Engine** (1.119.0): Symbolknopf `memory` (20 px, Tippziel 40 px) unten rechts an der Karte — in der Wertzeile, ohne Balken neben
+  der Uhr (die Karte wird nicht höher); mit Engine in `--rh-accent`. Menü mit Radio-Zeilen: „Keine Engine“, „Browser“, eigene Engines (offline
+  gesperrt, Zusatz „· teilt sich mit anderem Brett“), Gäste „Anmelden für eigene Engines“. Gewählt ersetzt sie die Wertzeile: Name · Tiefe,
+  darunter immer zwei Linienzeilen (0,8 rem, Wert als Schild, Züge mit „…“) bzw. an ihrer Stelle ein leiser Hinweissatz gleicher Höhe.
   **Link teilen** (1.024.0): rechts im Kopf ein Rahmenknopf `share` + „Link teilen“ (unter 480 px nur das Symbol, 48 px
   breit, Name per `aria-label`), für Gäste wie Angemeldete. Am Handy (`pointer: coarse` + Web Share API) das Teilen-Blatt,
   sonst Zwischenablage mit Snackbar „Link zu dieser Ansicht kopiert.“ — wie „Link teilen“ der Partien (8.1). Der Link trägt
@@ -2030,6 +2034,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-07 | 1.119.0 · Turnierseite | Live-Bretter: Symbolknopf `memory` je Karte mit Engine-Menü, darunter Name, Tiefe und zwei Linien der festen Engine, Hinweissatz statt Linien bei belegter Engine (8.2) | Einzelne Partien mit eigener Engine verfolgen, ohne alle Bretter zu rechnen | Nutzerwunsch 07.12. |
 | 2026-12-07 | 1.118.0 · E-Book-Brett | Auge im „Training“ zeigt die aktuelle Stellung auf demselben Brett, Ziehen geht weiter (ersetzt „nur ansehen“ aus 0.837.0); Weiterklicken/Vorziehen auch im Training-Lösen und gegen Maia (Maia auf `app-puzzle-board`), nicht wo man beide Seiten zieht | Wie Stufe 1 im Puzzle-Löser | Wunsch User 07.12. |
 | 2026-12-07 | 1.117.0 · Kursliste | Einstiegshinweis „So kommen deine Kurse hierher“ für Nutzer ohne eigenen Kurs (5.11) | Neue Konten kommen wegen ihrer Chessable-Kurse, sahen nur vier Matt-Kurse und gingen wieder | Auftrag 07.12. |
 | 2026-12-07 | 1.114.0 · Woodpecker-Löser | Zeile „Gelöst ab …“ mit Textknöpfen unter der Status-Karte, nur nach der Wertung (5.12) | Nutzer legt den Lösungspunkt selbst fest; vorher verriete die Zeile die Lösung | Wunsch User 07.12. |

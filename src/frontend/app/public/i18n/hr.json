@@ -1750,6 +1750,17 @@
       "addDone": "Gotovo",
       "added": "Dodane ploče",
       "removeBoard": "Ukloni ploču",
+      "pin": {
+        "choose": "Stalni engine za ovu ploču",
+        "none": "Bez enginea",
+        "shared": "dijeli se s drugom pločom",
+        "loginForOwn": "Prijavite se za vlastite engine",
+        "waiting": "Engine trenutačno računa na drugoj ploči, ova je sljedeća.",
+        "busy": "Engine je zauzet ili ne odgovara. Slijedi novi pokušaj.",
+        "offline": "Engine nije dostupan (računalo isključeno?).",
+        "login": "Prijavite se za ovaj engine.",
+        "failed": "Engine u pregledniku se ne pokreće."
+      },
       "resultOverlay": "Partija završena: {{result}}",
       "extLoading": "Prijenos se učitava …",
       "extPending": "Čeka se {{count}} partija …",

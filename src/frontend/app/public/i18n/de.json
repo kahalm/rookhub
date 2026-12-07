@@ -1750,6 +1750,17 @@
       "addDone": "Fertig",
       "added": "Hinzugefügte Bretter",
       "removeBoard": "Brett entfernen",
+      "pin": {
+        "choose": "Feste Engine für dieses Brett",
+        "none": "Keine Engine",
+        "shared": "teilt sich mit anderem Brett",
+        "loginForOwn": "Anmelden für eigene Engines",
+        "waiting": "Engine rechnet gerade an einem anderen Brett, dieses kommt gleich dran.",
+        "busy": "Engine belegt oder keine Antwort. Neuer Versuch folgt.",
+        "offline": "Engine nicht verfügbar (Rechner aus?).",
+        "login": "Für diese Engine bitte anmelden.",
+        "failed": "Die Browser-Engine startet nicht."
+      },
       "resultOverlay": "Partie beendet: {{result}}",
       "extLoading": "Übertragung wird geladen …",
       "extPending": "Warte auf {{count}} Partie(n) …",
