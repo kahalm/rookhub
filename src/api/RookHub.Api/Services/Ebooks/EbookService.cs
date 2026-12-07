@@ -507,6 +507,7 @@ public class EbookService
         _db.EbookDiagramReports.RemoveRange(_db.EbookDiagramReports.Where(r => r.EbookId == id));
         _db.EbookMissedDiagrams.RemoveRange(_db.EbookMissedDiagrams.Where(m => m.EbookId == id));
         _db.EbookDiagramCorrections.RemoveRange(_db.EbookDiagramCorrections.Where(c => c.EbookId == id));
+        _db.EbookSolutionCorrections.RemoveRange(_db.EbookSolutionCorrections.Where(c => c.EbookId == id));
         _db.EbookTranslations.RemoveRange(_db.EbookTranslations.Where(t => t.EbookId == id));
         _db.EbookGroupAccesses.RemoveRange(ebook.GroupAccess);
         _db.EbookFiles.RemoveRange(ebook.Files);
@@ -867,7 +868,7 @@ public class EbookService
         }
     }
 
-    private static void QueueSolutionCheck(Ebook ebook)
+    internal static void QueueSolutionCheck(Ebook ebook)
     {
         ebook.SolutionCheckState = EbookDiagramState.Pending;
         ebook.SolutionCheckQueuedAt = DateTime.UtcNow;
@@ -974,6 +975,7 @@ public class EbookService
             d.SolutionSource = "book";
         }
         d.SolutionCheck = EbookSolutionCheck.Unchecked;
+        d.SolutionFixed = false;   // ab der neuen Stellung neu gelesen — ab jetzt eine Buchlösung wie jede andere
         d.EngineEval = null;
     }
 

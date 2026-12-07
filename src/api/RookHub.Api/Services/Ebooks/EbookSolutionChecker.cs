@@ -52,7 +52,7 @@ public static class EbookSolutionChecker
             d.SolutionSource ??= "book";
             var first = d.SolutionUci.Split(' ')[0];
             if (await FirstMoveOk(engine, d.Fen, root, first, moveTimeMs, ct)) { d.SolutionCheck = EbookSolutionCheck.Confirmed; return; }
-            var alternatives = string.IsNullOrEmpty(d.SolutionText)
+            var alternatives = d.SolutionFixed || string.IsNullOrEmpty(d.SolutionText)
                 ? []
                 : EbookSolutionFinder.TryParseAll(d.Fen, true, d.SolutionText, d.SolutionPage ?? d.Page).Where(c => c.Uci[0] != first);
             foreach (var alt in alternatives)

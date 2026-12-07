@@ -366,6 +366,9 @@ public class EbookDiagram
 
     /// <summary>Ergebnis der Stockfish-Prüfung (<c>EbookSolutionChecker</c>).</summary>
     public EbookSolutionCheck SolutionCheck { get; set; } = EbookSolutionCheck.Unchecked;
+    /// <summary>Linie von Hand gesetzt (<c>POST /api/admin/ebooks/diagrams/solutions</c>): die Stockfish-Prüfung bewertet sie,
+    /// ersetzt sie aber nie durch eine andere Linie aus <see cref="SolutionText"/>. Eine neue Stellung hebt das auf.</summary>
+    public bool SolutionFixed { get; set; }
 
     /// <summary>Engine-Bewertung der Diagrammstellung für die Seite am Zug in Centipawns (Matt in n = ±(10000 − n)).</summary>
     public int? EngineEval { get; set; }
@@ -565,6 +568,38 @@ public class EbookDiagramCorrection
     public string? FontFamily { get; set; }
     public float? Confidence { get; set; }
     /// <summary>Herkunft einer Massenkorrektur (1.041.0, z. B. <c>bulk-rotation-180</c>); <c>null</c> = Hand-Korrektur im Editor.</summary>
+    [MaxLength(40)]
+    public string? Reason { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Protokoll gesetzter Lösungen (<c>POST /api/admin/ebooks/diagrams/solutions</c>): der vollständige alte Wert und die neue Linie.
+/// Eigene Tabelle — eine Zeile in <see cref="EbookDiagramCorrection"/> hieße „Stellung von Hand korrigiert“ und erledigte
+/// offene „Diagramm falsch“-Meldungen.
+/// </summary>
+public class EbookSolutionCorrection
+{
+    public int Id { get; set; }
+    public int EbookId { get; set; }
+    public Ebook Ebook { get; set; } = null!;
+    /// <summary>Kein FK — eine Neuerkennung ersetzt die Diagramme.</summary>
+    public int DiagramId { get; set; }
+    public int UserId { get; set; }
+    [Required, MaxLength(100)]
+    public string Fen { get; set; } = string.Empty;
+    [MaxLength(1200)]
+    public string? OldUci { get; set; }
+    [MaxLength(1500)]
+    public string? OldSan { get; set; }
+    [MaxLength(3000)]
+    public string? OldText { get; set; }
+    public int? OldPage { get; set; }
+    [MaxLength(10)]
+    public string? OldSource { get; set; }
+    public EbookSolutionCheck OldCheck { get; set; }
+    [Required, MaxLength(1200)]
+    public string NewUci { get; set; } = string.Empty;
     [MaxLength(40)]
     public string? Reason { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

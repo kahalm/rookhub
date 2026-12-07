@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.115.0", date: "2026-12-07", changes: [
+    { en: "E-books (administration): the solutions printed in a scanned book can now be stored for its diagrams. They end where the book ends them, are marked as book solutions, and the Stockfish check rates them but does not replace or extend them.",
+      de: "E-Books (Verwaltung): Zu den Diagrammen eines eingescannten Buchs lassen sich jetzt die gedruckten Lösungen hinterlegen. Sie enden dort, wo das Buch endet, gelten als Buchlösung, und die Stockfish-Prüfung bewertet sie, ersetzt oder verlängert sie aber nicht." },
+  ] },
   { version: "1.114.1", date: "2026-12-07", changes: [
     { en: "Guess the move: the list of ready-made games loads again. It had been failing with an error after 30 seconds.",
       de: "Punktepartie: Die Liste der fertigen Partien lädt wieder. Zuletzt brach sie nach 30 Sekunden mit einem Fehler ab." },

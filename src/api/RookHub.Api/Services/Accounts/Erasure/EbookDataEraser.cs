@@ -17,6 +17,7 @@ internal static class EbookDataEraser
         db.EbookDiagramReports.RemoveRange(await db.EbookDiagramReports.Where(r => r.UserId == userId).ToListAsync());
         db.EbookMissedDiagrams.RemoveRange(await db.EbookMissedDiagrams.Where(m => m.UserId == userId).ToListAsync());
         db.EbookDiagramCorrections.RemoveRange(await db.EbookDiagramCorrections.Where(c => c.UserId == userId).ToListAsync());
+        db.EbookSolutionCorrections.RemoveRange(await db.EbookSolutionCorrections.Where(c => c.UserId == userId).ToListAsync());
         foreach (var ebook in await db.Ebooks.Where(b => b.OwnerUserId == userId).ToListAsync())
             ebook.OwnerUserId = null;
     }

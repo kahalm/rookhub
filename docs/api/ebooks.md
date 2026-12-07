@@ -190,6 +190,7 @@ Diagramm-Fonts (`ChessDiagramFonts`) werden Felder, `DiagramGridBuilder` macht d
 | POST | `/api/admin/ebooks/diagrams/rescan` | `ebooks.manage` | alle PDF-Bücher neu vormerken → `{ queued }` |
 | POST | `/api/admin/ebooks/{id:int}/diagrams/side-from-captions` | `ebooks.manage` | Zugrecht aus „White/Black to move“ unter den Brettern nachtragen (0.823.0, `EbookSideFromCaptions`): nur Diagramme ohne Zugrecht mit PDF-Lage, Seitenwechsel liest die Buchlösung neu, das Buch gilt NICHT als kuratiert → `{ ebookId, checked, set, changed }`, unbekannt 404. Die Scan-Erkennung liest die Unterschrift seither selbst (`ScanCaptionSide`: Zeile ohne Leerzeichen, weil die OCR „B l ack to move“ zerreißt; Unterschrift darunter vor der darüber, waagrecht über dem Brett ± 2 %, bis 8 % Seitenhöhe darunter bzw. 5 % darüber) |
 | POST | `/api/admin/ebooks/diagrams/positions` | `ebooks.manage` | Massenkorrektur von Diagrammstellungen (1.041.0, `BulkCorrectDiagramPositionsAsync`): `{ items: [{ diagramId, fen, sideKnown }] (≤ 2000), reason?: string (≤ 40, leer → „bulk“), dryRun?: bool }`. Je Eintrag derselbe Kern wie `…/position` (`ApplyPositionCorrection`: Zeile in `EbookDiagramCorrections` mit `Reason`, neue FEN, Buchlösung neu nachspielen bzw. Engine-Lösung verwerfen, `SolutionCheck = 0`, `EngineEval = null`), aber `SideKnown` aus dem Auftrag, Buch NICHT kuratiert, ungelesene Diagramme bleiben ungelesen, jedes Buch mit neuer FEN wird einmal eingereiht (`SolutionCheckState = Pending`). → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks: [id], items: [{ diagramId, ebookId, status: ok\|invalid\|notfound\|unchanged, oldFen, newFen, error }] }`; `invalid` = FEN ungültig oder Id doppelt, `unchanged` = gleiche FEN und gleiches Zugrecht (keine Protokollzeile). `dryRun` speichert nichts |
+| POST | `/api/admin/ebooks/diagrams/solutions` | `ebooks.manage` | Gedruckte Buchlösungen setzen (1.115.0, `EbookSolutionImport`): `{ items: [{ diagramId, uci, text?, page?, fen? }] (≤ 2000), reason? (≤ 40, leer → „bulk“), dryRun? }` → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks, items: [{ diagramId, ebookId, status, oldSan, oldSource, newSan, error }] }` — siehe „Gedruckte Lösungen setzen“ |
 | POST | `/api/admin/ebooks/{id:int}/diagrams/supplement` | `ebooks.manage` | EIN Buch „ergänzen statt ersetzen“ (0.811.0, auch kuratierte) → 202 `{ ebookId, queued }`, unbekannt 404 — siehe unten |
 | POST / DELETE | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/report` | Auth | „Diagramm falsch“ melden (`{ note? }`, idempotent) bzw. eigene Meldung zurücknehmen → `{ reported }`. Tabelle `EbookDiagramReports` (Seite + FEN mitgeschrieben, `DiagramId` ohne FK — überlebt eine Neuerkennung, die die Diagramm-Zeilen ersetzt; unique je Nutzer + Diagramm). Im Diagramm-DTO `reportedByMe`, `reportCount` (nur Verwalter) |
 | GET | `/api/admin/ebooks/diagram-reports` | `ebooks.manage` | Meldungen, neueste zuerst (≤ 500) mit Buchtitel, Seite, FEN, Font-Familie, Hinweis, Nutzer, `diagramExists` |
@@ -275,6 +276,18 @@ Gemessen 14.10.: Woodpecker 1 117 von 1 128 mit Lösung, erster Zug = Kurs 88 be
 **Leser**: „Lösen“ (Hauptaktion, wenn eine Lösung da ist) — Züge gegen die Linie geprüft, Antworten nach 400 ms; ein falscher
 Zug verhält sich seit 1.011.0 wie im Puzzle-Löser (kein „falsch“, Stockfish antwortet, man spielt gegen Stockfish weiter,
 Mausrutscher einmal je Versuch) — Einzelheiten unter „Lösen wie im Puzzle-Löser“; „Lösung zeigen“ mit Linie, Absatz und Sprung zur Lösungsseite.
+
+### Gedruckte Lösungen setzen (1.115.0)
+
+Für Scans, deren Lösungsteil der Finder nicht lesen kann: `POST /api/admin/ebooks/diagrams/solutions`. `uci` ist die Hauptlinie ab
+der Diagrammstellung und muss sich GANZ nachspielen lassen, sonst `invalid` (ebenso: leere Linie, doppelte Id, ungelesenes
+Diagramm, `fen` mit anderer Aufstellung oder anderem Zugrecht). Gespeichert mit `SolutionSource = book` und `SolutionFixed = true`;
+der alte Wert (Linie, Text, Seite, Quelle, Prüfstand) steht in `EbookSolutionCorrections`. Das Buch wird eingereiht, ungeprüft sind
+nur die geänderten Diagramme. Gleiche Daten noch einmal → `unchanged`.
+- **Prüfung:** bewertet den ersten Zug (`Confirmed`/`Doubtful`), ersetzt die Linie bei `SolutionFixed` aber nie (`Replaced` entfällt).
+- **„Ergänzen“** lässt vorhandene Diagramme unverändert, also auch diese Lösung.
+- **Neue Stellung** (Brettkorrektur): wie bei jeder Buchlösung wird die Linie aus `text` neu gelesen, `SolutionFixed` fällt weg;
+  ohne `text` ist die Linie danach leer.
 
 ## Stockfish-Prüfung + Engine-Lösungen (0.772.0)
 

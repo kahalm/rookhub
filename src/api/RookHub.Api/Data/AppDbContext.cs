@@ -149,6 +149,7 @@ public partial class AppDbContext : DbContext
     public DbSet<EbookCollectionLink> EbookCollectionLinks => Set<EbookCollectionLink>();
     public DbSet<EbookMissedDiagram> EbookMissedDiagrams => Set<EbookMissedDiagram>();
     public DbSet<EbookDiagramCorrection> EbookDiagramCorrections => Set<EbookDiagramCorrection>();
+    public DbSet<EbookSolutionCorrection> EbookSolutionCorrections => Set<EbookSolutionCorrection>();
     public DbSet<EbookDiagramReport> EbookDiagramReports => Set<EbookDiagramReport>();
     public DbSet<EbookTranslation> EbookTranslations => Set<EbookTranslation>();
     public DbSet<EbookTranslationSegment> EbookTranslationSegments => Set<EbookTranslationSegment>();

@@ -2839,6 +2839,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("SolutionCheck")
                         .HasColumnType("int");
 
+                    b.Property<bool>("SolutionFixed")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int?>("SolutionPage")
                         .HasColumnType("int");
 
@@ -3280,6 +3283,69 @@ namespace RookHub.Api.Migrations
                     b.HasIndex("UserId", "UpdatedAt");
 
                     b.ToTable("EbookProgresses");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EbookSolutionCorrection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("DiagramId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EbookId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Fen")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("NewUci")
+                        .IsRequired()
+                        .HasMaxLength(1200)
+                        .HasColumnType("varchar(1200)");
+
+                    b.Property<int>("OldCheck")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OldPage")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OldSan")
+                        .HasMaxLength(1500)
+                        .HasColumnType("varchar(1500)");
+
+                    b.Property<string>("OldSource")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("OldText")
+                        .HasMaxLength(3000)
+                        .HasColumnType("varchar(3000)");
+
+                    b.Property<string>("OldUci")
+                        .HasMaxLength(1200)
+                        .HasColumnType("varchar(1200)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EbookId", "CreatedAt");
+
+                    b.ToTable("EbookSolutionCorrections");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.EbookSuggestionBlock", b =>
@@ -11608,6 +11674,17 @@ namespace RookHub.Api.Migrations
                     b.Navigation("Ebook");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EbookSolutionCorrection", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.Ebook", "Ebook")
+                        .WithMany()
+                        .HasForeignKey("EbookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Ebook");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.EbookSuggestionBlock", b =>

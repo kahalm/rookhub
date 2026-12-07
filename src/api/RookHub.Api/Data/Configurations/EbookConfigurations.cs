@@ -217,6 +217,15 @@ internal sealed class EbookDiagramCorrectionConfiguration : IEntityTypeConfigura
     }
 }
 
+internal sealed class EbookSolutionCorrectionConfiguration : IEntityTypeConfiguration<EbookSolutionCorrection>
+{
+    public void Configure(EntityTypeBuilder<EbookSolutionCorrection> e)
+    {
+        e.HasIndex(c => new { c.EbookId, c.CreatedAt });
+        e.HasOne(c => c.Ebook).WithMany().HasForeignKey(c => c.EbookId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 
 // Brett-Ausschneide-Aufträge (0.874.0): Warteschlange für externe Worker, „älteste wartende zuerst“.
 internal sealed class BoardCutJobConfiguration : IEntityTypeConfiguration<BoardCutJob>

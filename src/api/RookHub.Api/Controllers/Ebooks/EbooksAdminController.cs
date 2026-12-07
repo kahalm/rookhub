@@ -80,6 +80,12 @@ public class EbooksAdminController : BaseApiController
     public async Task<ActionResult<EbookBulkPositionsResultDto>> BulkCorrectPositions([FromBody] EbookBulkPositionsDto dto, CancellationToken ct)
         => Ok(await _service.BulkCorrectDiagramPositionsAsync(GetUserId(), dto, ct));
 
+    /// <summary>Gedruckte Buchlösungen setzen (<see cref="EbookSolutionImport"/>): <c>{ items: [{ diagramId, uci, text?, page?, fen? }],
+    /// reason?, dryRun? }</c> (höchstens 2000) → Ergebnis je Eintrag (<c>ok</c>/<c>invalid</c>/<c>notfound</c>/<c>unchanged</c>).</summary>
+    [HttpPost("diagrams/solutions")]
+    public async Task<ActionResult<EbookBulkSolutionsResultDto>> BulkSetSolutions([FromBody] EbookBulkSolutionsDto dto, CancellationToken ct)
+        => Ok(await EbookSolutionImport.ApplyAsync(_db, GetUserId(), dto, ct));
+
     /// <summary>
     /// Diagramme EINES Buchs ergänzen statt ersetzen (0.811.0): die Erkennung läuft erneut (auch bei kuratierten Büchern),
     /// vorhandene Diagramme bleiben unverändert, neue kommen nur an freien Stellen dazu; unplausible Lesungen werden als
