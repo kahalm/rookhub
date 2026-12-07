@@ -121,6 +121,25 @@ public class EbookSolutionImportTests : IDisposable
         Assert.Equal((expected, "a1a8", "Ra8+", "book"), (a.SolutionCheck, a.SolutionUci, a.SolutionSan, a.SolutionSource));
     }
 
+    /// <summary>Buch 32, Seite 19 (Meldung 07.12.2026): gedruckt ist 1.d5 Ne5 2.Qa4+, gespeichert war Stockfishs 1…Nxf2.</summary>
+    [Fact]
+    public async Task Check_PrintedReplyWinsOverEngineReply()
+    {
+        var (admin, _, a, _) = await SetupAsync();
+        a.Fen = "r2qk2r/ppp2ppp/2np4/8/3Pn3/2P1B3/PP2NPPP/R2QK2R w - - 0 1";
+        a.SolutionUci = "d4d5 e4f2 e3f2 c6e5 f2g3 h7h5 g3e5";
+        await SetAsync(admin.Id, false, new EbookBulkSolutionItemDto
+        {
+            DiagramId = a.Id, Uci = "d4d5 c6e5 d1a4", Page = 36,
+            Text = "The first step is to chase the Black knight away from c6 with 1. d5 Ne5 and then fork with 2. Qa4+.",
+        });
+        var engine = new FakeEngine(k => k == "root"
+            ? new UciResult(350, false, ["d4d5", "e4f2", "e3f2", "c6e5", "f2g3", "h7h5", "g3e5"]) : new UciResult(-350, false, []));
+        await EbookSolutionChecker.CheckAsync(engine, a, 10, default);
+        Assert.Equal((EbookSolutionCheck.Confirmed, "d4d5 c6e5 d1a4", "d5 Ne5 Qa4+", "book"),
+            (a.SolutionCheck, a.SolutionUci, a.SolutionSan, a.SolutionSource));
+    }
+
     [Fact]
     public async Task Supplement_KeepsSolution_NewPosition_ReadsTextLikeAnyBookSolution()
     {

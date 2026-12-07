@@ -247,30 +247,140 @@ describe('EbookBoardComponent', () => {
     expect(el.querySelectorAll('.eb-note').length).toBe(0);   // kein eigener Hinweis-Absatz mehr
   });
 
-  it('Training: Auge zeigt die aktuelle Stellung (nur ansehen), die Lösung hat die Glühbirne (Nutzerwunsch 25.10.2026)', fakeAsync(() => {
+  /** Brett des Puzzle-Lösers im Leser; Feld antippen geht denselben Weg wie ein Tipp auf dem Viz-Brett. */
+  const puzzleBoard = (f: ComponentFixture<EbookBoardComponent>): PuzzleBoardComponent =>
+    f.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance as PuzzleBoardComponent;
+  const tap = (f: ComponentFixture<EbookBoardComponent>, key: string): void => {
+    (puzzleBoard(f) as unknown as { handleVizTap(k: string): void }).handleVizTap(key);
+    f.detectChanges();
+  };
+
+  it('Training: Auge zeigt die aktuelle Stellung, man zieht dort weiter (wie im Puzzle-Löser); die Lösung hat die Glühbirne', fakeAsync(() => {
     const fixture = make();
     const c = fixture.componentInstance;
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.eb-sol-toggle mat-icon')!.textContent!.trim()).toBe('lightbulb');
-    c.onFrozenMove({ orig: 'h8' as never, dest: 'h2' as never });
-    tick(EbookBoardComponent.REPLY_DELAY_MS);
-    fixture.detectChanges();
+    const board = puzzleBoard(fixture);
     const eye = el.querySelector<HTMLButtonElement>('.eb-solve .eb-peek')!;
     expect(eye.querySelector('mat-icon')!.textContent!.trim()).toBe('visibility');
     eye.click();
     fixture.detectChanges();
-    expect(el.querySelector('app-puzzle-board.eb-frozen')).toBeNull();
-    const board = fixture.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance as PuzzleBoardComponent;
-    expect(board.fen).toBe(AFTER_KXH2);         // aktuelle Stellung
-    expect(board.viewOnly).toBeTrue();          // nur ansehen
+    expect(puzzleBoard(fixture)).toBe(board);   // dasselbe Brett
+    expect(board.viewOnly).toBeFalse();
+    tap(fixture, 'h8');
+    tap(fixture, 'h2');
+    expect(c.played().map(m => m.san)).toEqual(['Rxh2+']);
+    expect(board.fen).toBe(AFTER_RXH2);
+    tick(EbookBoardComponent.REPLY_DELAY_MS);
+    fixture.detectChanges();
+    expect(c.peek()).toBeTrue();                // bleibt offen, die Stellung läuft mit
+    expect(board.fen).toBe(AFTER_KXH2);
+    expect(board.lastMove).toEqual(['h1', 'h2']);
     expect(el.querySelector('.eb-solution')).toBeNull();   // Lösung bleibt verdeckt
     eye.click();
     fixture.detectChanges();
-    expect(el.querySelector('app-puzzle-board.eb-frozen')).not.toBeNull();
+    expect(board.fen).toBe(D.fen);              // zurück zur Buchstellung, die Züge bleiben
+    expect(c.played().length).toBe(2);
     // Neu anfangen deckt wieder zu.
     eye.click();
     c.reset();
     expect(c.peek()).toBeFalse();
+  }));
+
+  /** Turm a1 zieht zweimal hintereinander: 1. Ta8+ Kh7 2. Ta7. */
+  const CHAIN: EbookDiagram = { ...D, id: 77, fen: '6k1/6p1/8/8/8/8/8/R5K1 w - - 0 1', solutionUci: 'a1a8 g8h7 a8a7', solutionSan: 'Ra8+ Kh7 Ra7' };
+  for (const peek of [false, true]) {
+    it(`Training (${peek ? 'Auge offen' : 'Buchstellung'}): Weiterklicken ohne neue Auswahl, nach der Antwort und als Vorzug`, fakeAsync(() => {
+      // Nach der Antwort: nur das Zielfeld antippen.
+      const fixture = make(CHAIN);
+      const c = fixture.componentInstance;
+      c.autoNext.set(false);
+      c.peek.set(peek);
+      fixture.detectChanges();
+      tap(fixture, 'a1');
+      tap(fixture, 'a8');
+      tick(EbookBoardComponent.REPLY_DELAY_MS);
+      fixture.detectChanges();
+      tap(fixture, 'a7');
+      expect(c.played().map(m => m.san)).toEqual(['Ra8+', 'Kh7', 'Ra7']);
+      expect(c.solveState()).toBe('solved');
+      // Schon während der Antwort: wird vorgemerkt und danach gespielt.
+      c.reset();
+      c.peek.set(peek);
+      fixture.detectChanges();
+      tap(fixture, 'a1');
+      tap(fixture, 'a8');
+      tap(fixture, 'a7');
+      expect(puzzleBoard(fixture).vizPremove).toEqual({ orig: 'a8', dest: 'a7' });
+      tick(EbookBoardComponent.REPLY_DELAY_MS);
+      fixture.detectChanges();
+      tick(1);
+      expect(c.solveState()).toBe('solved');
+    }));
+  }
+
+  it('Training: Zurücksetzen und Mausrutscher verwerfen einen vorgemerkten Zug', fakeAsync(() => {
+    const fixture = make(CHAIN);
+    const c = fixture.componentInstance;
+    for (const back of [() => c.reset(), () => c.mouseslip()]) {
+      tap(fixture, 'a1');
+      tap(fixture, 'a8');
+      tap(fixture, 'g1');
+      tap(fixture, 'g2');
+      expect(puzzleBoard(fixture).vizPremove).toEqual({ orig: 'g1', dest: 'g2' });
+      back();
+      fixture.detectChanges();
+      tick(EbookBoardComponent.REPLY_DELAY_MS + 1);
+      expect(c.played()).toEqual([]);
+      expect(c.mistake()).toBeFalse();
+    }
+  }));
+
+  it('Kalkulieren im Training: bei offenem Auge lassen sich beide Seiten ziehen, ohne Weiterklicken', () => {
+    const fixture = make(D, 'calc');
+    const c = fixture.componentInstance;
+    c.peek.set(true);
+    fixture.detectChanges();
+    tap(fixture, 'h8');
+    tap(fixture, 'h2');
+    tap(fixture, 'h1');
+    tap(fixture, 'h2');
+    expect(c.calcTree!.nodes.filter(n => n.san).map(n => n.san)).toEqual(['Rxh2+', 'Kxh2']);
+    expect(puzzleBoard(fixture).fen).toBe(AFTER_KXH2);
+    expect(puzzleBoard(fixture).premoveChain).toBeFalse();
+  });
+
+  it('Offenes Auge sperrt andere Modi und „Einfach“ nicht (der Knopf zum Schließen ist dort weg)', () => {
+    const fixture = make();
+    const c = fixture.componentInstance;
+    c.peek.set(true);
+    c.setSolveStyle('easy');
+    fixture.detectChanges();
+    expect(puzzleBoard(fixture).viewOnly).toBeFalse();
+    expect(c.solveDests().size).toBeGreaterThan(0);
+    c.setMode('free');
+    expect(c.peek()).toBeFalse();
+  });
+
+  it('Gegen Maia: Brett des Puzzle-Lösers mit Weiterklicken, Vorziehen nur solange Maia überlegt', fakeAsync(() => {
+    const fixture = make();
+    const c = fixture.componentInstance;
+    c.setMode('maia');
+    fixture.detectChanges();
+    const board = puzzleBoard(fixture);
+    expect(board.premoveChain).toBeTrue();
+    expect(board.visualization).toBe(0);
+    expect(board.moveColor()).toBe('black');
+    expect(board.dests.get('h8' as never)).toContain('h2' as never);
+    expect(board.premovable).toBeFalse();
+    c.onFrozenMove({ orig: 'h8' as never, dest: 'h2' as never });
+    fixture.detectChanges();
+    expect(board.premovable).toBeTrue();
+    flushMicrotasks();
+    fixture.detectChanges();
+    expect(board.premovable).toBeFalse();
+    expect(board.fen).toBe(AFTER_KXH2);
+    expect(fixture.nativeElement.querySelector('app-board-fs-actions')).toBeNull();
   }));
 
   it('startet standardmäßig im Lösen-Modus; Schwarz am Zug dreht das Brett', () => {

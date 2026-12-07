@@ -2030,6 +2030,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-07 | 1.118.0 · E-Book-Brett | Auge im „Training“ zeigt die aktuelle Stellung auf demselben Brett, Ziehen geht weiter (ersetzt „nur ansehen“ aus 0.837.0); Weiterklicken/Vorziehen auch im Training-Lösen und gegen Maia (Maia auf `app-puzzle-board`), nicht wo man beide Seiten zieht | Wie Stufe 1 im Puzzle-Löser | Wunsch User 07.12. |
 | 2026-12-07 | 1.117.0 · Kursliste | Einstiegshinweis „So kommen deine Kurse hierher“ für Nutzer ohne eigenen Kurs (5.11) | Neue Konten kommen wegen ihrer Chessable-Kurse, sahen nur vier Matt-Kurse und gingen wieder | Auftrag 07.12. |
 | 2026-12-07 | 1.114.0 · Woodpecker-Löser | Zeile „Gelöst ab …“ mit Textknöpfen unter der Status-Karte, nur nach der Wertung (5.12) | Nutzer legt den Lösungspunkt selbst fest; vorher verriete die Zeile die Lösung | Wunsch User 07.12. |
 | 2026-12-07 | 1.113.0 · Buch-/Kurs-/Woodpecker-Löser | Rest der Buchlinie nach dem „✔“ (5.12): Karte „Gelöst“ mit stehender Uhr, „Rest zeigen“ + „Nächstes Puzzle“ als Textknöpfe; einspaltig „Gelöst“ auch unter dem Brett, im Brett-Vollbild „Rest überspringen“ | Gelöst am „✔“, die restlichen Züge sollen trotzdem abgefragt werden | Wunsch User 07.12. |

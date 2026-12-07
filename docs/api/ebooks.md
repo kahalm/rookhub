@@ -816,6 +816,11 @@ dessen Speicherung: kein Versuch auf dem Server, keine Uhr, keine Statistik, kei
   das gedrehte Brett weiter ziehbar bleibt). Beide Bretter (auch das stehende „Training“-Brett) haben Vollbild mit
   `app-board-fs-actions` (Tipp, Zurücksetzen, Mausrutscher; `showGiveUp=false`) und den aufgedeckten Tipps. Die übrigen Modi
   bleiben auf `app-chess-board`, jetzt ebenfalls mit Thema/Figuren aus den Einstellungen und dem letzten Zug.
+- **Auge + Weiterklicken** (1.118.0): das Auge (`peek`) schaltet dasselbe Viz-Brett auf die aktuelle Stellung, gezogen wird weiter
+  (Lösen und Kalkulieren); zu geht es per Auge, Zurücksetzen, Moduswechsel oder anderes Diagramm. `premoveChain` + `premovable`
+  (nächstes Feld für dieselbe Figur antippen, auch während der Antwort) gelten beim Lösen in beiden Arten und gegen Maia, das
+  jetzt ebenfalls `app-puzzle-board` nutzt. Nicht beim Kalkulieren, Ziehen, in Partie und Baum: dort zieht man beide Seiten.
+  `PuzzleBoardComponent.cancelPremoves()` verwirft einen Vorzug, wenn die Stellung zurückgenommen statt beantwortet wird.
 - **Zeiten**: vorgespielter Gegnerzug 600 ms (`LEAD_DELAY_MS`), Antworten aus der Linie 400 ms (`REPLY_DELAY_MS`), Antworten
   von Stockfish sofort nach der Suche.
 - Unverändert: die Live-Engine (⋮) bleibt beim Lösen zuschaltbar; keine Schritt-für-Schritt-Durchsicht der Lösung am Brett.

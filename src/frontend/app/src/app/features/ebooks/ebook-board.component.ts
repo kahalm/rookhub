@@ -1,6 +1,6 @@
 import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, HostListener, Input, NgZone, OnChanges, Output, SimpleChanges,
-  computed, effect, inject, input, signal, untracked, Injector } from '@angular/core';
+  computed, effect, inject, input, signal, untracked, viewChild, Injector } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -185,7 +185,8 @@ export class EbookBoardComponent implements OnChanges {
   readonly engineLineBusy = signal(false);
   readonly showSolution = signal(false);
   /** Training: das eingefrorene Brett kurz auf die aktuelle Stellung umschalten (Auge, Nutzerwunsch 25.10.2026) —
-   *  die Lösung hat dafür die Glühbirne. Nur Ansehen; gezogen wird weiter auf dem Viz-Brett. */
+   *  die Lösung hat dafür die Glühbirne. Ziehen geht dabei weiter, die Stellung läuft mit, bis man wieder verdeckt
+   *  (wie das Auge im Puzzle-Löser, Nutzerwunsch 07.12.2026; vorher nur Ansehen). */
   readonly peek = signal(false);
   /** Stockfish rechnet für den Löser (prüft einen abweichenden Zug oder sucht die Antwort) — Status „Stockfish denkt…“. */
   readonly checking = signal(false);
@@ -309,6 +310,9 @@ export class EbookBoardComponent implements OnChanges {
   });
 
   readonly noDests = new Map<Key, Key[]>();
+  readonly noShapes: DrawShape[] = [];
+  /** Das Puzzle-Brett (Lösen, Kalkulieren im Training, Maia). */
+  private readonly puzzleBoard = viewChild(PuzzleBoardComponent);
 
   readonly playable = computed(() => {
     if (this.mode() === 'tree') return this.treeState() === 'ready' && this.treeOffFen() === null;
@@ -325,13 +329,14 @@ export class EbookBoardComponent implements OnChanges {
   /** Brett des Lösens „Einfach“ (1.011.0): dasselbe Brett wie im Puzzle-Löser — Zugziele, Vorziehen, letzter Zug,
    *  Brett-Thema und Figurensatz aus den Einstellungen, Vollbild mit der Aktionsleiste. */
   readonly solveDests = computed(() => {
-    if (!this.playable() || this.peek()) return this.noDests;
+    if (!this.playable()) return this.noDests;
     const c = tryLoadFen(this.boardFen());
     return c ? calcDests(c) : this.noDests;
   });
-  /** Vorziehen, während Stockfish bzw. die Linie antwortet (wie im Puzzle-Löser, nicht vor dem vorgespielten Gegnerzug). */
-  readonly premovable = computed(() => this.mode() === 'solve' && this.solveState() === 'running' && !this.peek()
-    && this.played().length >= this.lead.length && !this.isUserTurn());
+  /** Vorziehen, während Stockfish bzw. die Linie antwortet (wie im Puzzle-Löser, nicht vor dem vorgespielten Gegnerzug)
+   *  oder Maia überlegt. */
+  readonly premovable = computed(() => this.mode() === 'maia' ? this.maiaThinking() && !this.isUserTurn()
+    : this.mode() === 'solve' && this.solveState() === 'running' && this.played().length >= this.lead.length && !this.isUserTurn());
   /** Der letzte Zug (Hervorhebung), solange Züge ab der Buchstellung gespielt sind. */
   readonly lastMoveKeys = computed<[Key, Key] | undefined>(() => {
     const u = this.mode() === 'calc' || this.mode() === 'tree' ? undefined : this.played().at(-1)?.uci;
@@ -375,6 +380,7 @@ export class EbookBoardComponent implements OnChanges {
       return;
     }
     this.clearTimer();
+    this.dropPremove();
     this.start.set(this.diagram);
     // Automatisch in „Partie“ gewechselt und das neue Diagramm hat keine: zurück in den Modus davor (Baum, Ansehen).
     if (prev && this.mode() === 'game' && this.autoFrom && !this.diagram.hasGame) this.mode.set(this.autoFrom);
@@ -420,6 +426,8 @@ export class EbookBoardComponent implements OnChanges {
     if (this.needsLegal(m) && !this.legal()) return;
     if (m === 'solve' && !this.solvable) return;
     this.clearTimer();
+    this.dropPremove();
+    this.peek.set(false);
     this.played.set([]);
     this.solveState.set('idle');
     this.maiaThinking.set(false);
@@ -502,8 +510,13 @@ export class EbookBoardComponent implements OnChanges {
     this.played.update(l => l.slice(0, -1));
   }
 
+  /** Vorgemerkter Zug gilt nur der erwarteten Antwort — Zurücksetzen, Mausrutscher, zurückgenommener Zug, anderes Diagramm
+   *  verwerfen ihn, sonst spielte ihn das Brett in der alten Stellung. */
+  private dropPremove(): void { this.puzzleBoard()?.cancelPremoves(); }
+
   reset(): void {
     this.clearTimer();
+    this.dropPremove();
     this.played.set([]);
     this.maiaThinking.set(false);
     this.peek.set(false);
@@ -605,6 +618,7 @@ export class EbookBoardComponent implements OnChanges {
    *  „Zurücksetzen“ mitten im Lösen nicht — wie im Puzzle-Löser zählt ein Fehlzug bis zum nächsten Diagramm. */
   startSolving(fresh = true): void {
     this.clearTimer();
+    this.dropPremove();
     this.played.set([]);
     this.wrongAt.set(null);
     this.epoch++;
@@ -689,7 +703,7 @@ export class EbookBoardComponent implements OnChanges {
       if (r.ok && this.findBookMove) {
         // Auch gut, aber weiter den Buchzug suchen lassen (Nutzerwunsch 29.10.2026) — kein Fehler, nur zurücknehmen.
         this.snackbar.quick(this.translate.instant('ebooks.board.alternativeFindBook'));
-        this.timer = setTimeout(() => { this.played.update(l => l.slice(0, -1)); this.cdr.markForCheck(); }, 600);
+        this.timer = setTimeout(() => { this.dropPremove(); this.played.update(l => l.slice(0, -1)); this.cdr.markForCheck(); }, 600);
       } else if (r.ok) {
         this.deviated.set(true);
         this.deviatedAt = idx;
@@ -802,6 +816,7 @@ export class EbookBoardComponent implements OnChanges {
 
   mouseslip(): void {
     if (!this.canMouseslip) return;
+    this.dropPremove();
     this.epoch++;
     this.clearTimer();
     this.checking.set(false);

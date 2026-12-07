@@ -602,7 +602,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   }
 
   /** Nimmt das Viz-Brett gerade Vorzüge an? Nur mit `premovable` (der Löser wartet auf die Antwort) und nicht
-   *  im Nur-Anschauen. Der Kalkulations-Modus und das E-Book-Brett setzen `premovable` nie → unverändert. */
+   *  im Nur-Anschauen. Der Kalkulations-Modus setzt `premovable` nie → unverändert. */
   private get vizPremoveOpen(): boolean {
     return this.visualization > 0 && this.premovable && !this.viewOnly;
   }
@@ -644,6 +644,21 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     if (!this.vizPremove) return;
     this.vizPremove = null;
     this.cdr.markForCheck();
+  }
+
+  /** Jeden vorgemerkten Zug (Trainingsmodus wie chessground) samt gehaltener Figur verwerfen — der Aufrufer nimmt die
+   *  Stellung zurück, statt zu antworten (E-Book-Brett: Zurücksetzen, Mausrutscher, anderes Diagramm). */
+  cancelPremoves(): void {
+    this.cancelVizPremove();
+    if (this.premoveTimer) { clearTimeout(this.premoveTimer); this.premoveTimer = undefined; }
+    this.ground?.cancelPremove();
+    this.chainPending = undefined;
+    this.currentPiece = undefined;
+    const held = this.chainHeld;
+    this.chainHeld = undefined;
+    if (!held) return;
+    if (this.vizFrom === held) { this.vizFrom = undefined; this.clearVizSelection(); }
+    else if (this.ground?.state.selected === held) this.ground.selectSquare(null);
   }
 
   /**

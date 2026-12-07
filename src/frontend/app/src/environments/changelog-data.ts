@@ -10,6 +10,14 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.118.0", date: "2026-12-07", changes: [
+    { en: "E-books, board in training style: with the eye open (current position) you can now keep playing moves, just as in the puzzles. The position follows along until you click the eye again. This works when solving and when calculating.",
+      de: "E-Books, Brett im „Training“: Bei offenem Auge (aktuelle Stellung) kannst du jetzt weiterziehen, wie bei den Puzzles. Die Stellung läuft mit, bis du das Auge wieder anklickst. Das gilt beim Lösen und beim Kalkulieren." },
+    { en: "E-books: keep clicking without selecting the piece again now also works when solving in training style and against Maia. After a move, just click the next square for the same piece, even while the reply is still coming.",
+      de: "E-Books: Weiterklicken, ohne die Figur neu auszuwählen, geht jetzt auch beim Lösen im „Training“ und gegen Maia. Nach einem Zug einfach das nächste Feld für dieselbe Figur anklicken, auch während die Antwort noch kommt." },
+    { en: "E-books: after switching to another mode or to „Easy“ with the eye open, the board no longer stays locked.",
+      de: "E-Books: Wer bei offenem Auge den Modus wechselte oder auf „Einfach“ stellte, hatte danach ein gesperrtes Brett. Das ist behoben." },
+  ] },
   { version: "1.117.0", date: "2026-12-07", changes: [
     { en: "Courses: if you have no course of your own yet, a tip at the top of the list shows how to get your Chessable courses here with the RepCheck extension and where PGN files belong. If RepCheck is already connected, only the last step is left. You can hide the tip.",
       de: "Kurse: Wer noch keinen eigenen Kurs hat, sieht oben in der Liste, wie Chessable-Kurse mit der Erweiterung RepCheck hierher kommen und wohin PGN-Dateien gehören. Ist RepCheck schon verbunden, steht dort nur noch der letzte Schritt. Der Hinweis lässt sich ausblenden." },
