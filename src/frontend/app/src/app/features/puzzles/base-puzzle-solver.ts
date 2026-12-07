@@ -270,6 +270,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     this.altHolding = false;
     this.altMovesByPly = {};    // wird von der Komponente nach setupSolver neu gesetzt (nur Buch/Kurs)
     this.solveEnd = null;       // ebenso („✔“-Lösungsende, nur Buch/Kurs)
+    this.restPhase = false;
     this.clearSolutionPlay();   // evtl. laufende Lösungs-Wiedergabe (nach Aufgeben) stoppen
     this.stopCountdown();
     this.reviewMode = false;
@@ -395,7 +396,10 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       } else if (verdict === 'alternative') {
         // Von Chessable geduldeter Alternativzug (softFail → [%alt]): kein Fehler. Kurz zeigen,
         // als Alternative würdigen, dann zurücknehmen und weiter auf den Hauptzug warten.
-        this.handleAlternativeMove(event, userUci);
+        this.handleAlternativeMove(event, () => this.onAlternativeMove(userUci));
+      } else if (this.restPhase) {
+        // Rest nach dem „✔“: die Aufgabe ist gewertet — ein anderer Zug wird nur gezeigt und zurückgenommen.
+        if (verdict === 'wrong') this.handleAlternativeMove(event, () => this.onRestOtherMove());
       } else {
         this.moveLog.push({ i: this.moveIndex, uci: userUci, exp: expectedUci, ms: thinkMs, ok: false });
         const pliesBefore = this.chess.history().length;
@@ -442,12 +446,12 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   }
 
   /**
-   * Geduldeten Alternativzug behandeln (kein Fehler, kein Fortschritt): den Zug kurz auf dem Brett
-   * zeigen, die Komponente darüber informieren ({@link onAlternativeMove} → Hinweis „auch eine
-   * Alternative"), dann zurücknehmen und dieselbe Stellung wieder spielbar lassen — der Hauptzug
+   * Geduldeten Alternativzug (bzw. im Rest nach dem „✔“ jeden anderen Zug) behandeln — kein Fehler, kein
+   * Fortschritt: den Zug kurz auf dem Brett zeigen, die Komponente darüber informieren (`notify`:
+   * {@link onAlternativeMove} → Hinweis „auch eine Alternative", {@link onRestOtherMove}), dann zurücknehmen und dieselbe Stellung wieder spielbar lassen — der Hauptzug
    * wird weiterhin verlangt. `this.chess` bleibt unangetastet (kein moveIndex-Fortschritt).
    */
-  protected handleAlternativeMove(event: { orig: Key; dest: Key; promotion?: string }, userUci: string): void {
+  protected handleAlternativeMove(event: { orig: Key; dest: Key; promotion?: string }, notify: () => void): void {
     // Zug testweise auf einer Kopie anwenden, um ihn kurz sichtbar zu machen.
     const probe = new Chess(this.chess.fen());
     tryFreeMove(probe, event.orig, event.dest, event.promotion);
@@ -458,7 +462,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     this.dests = new Map();       // während des Holds gesperrt
     this.state = 'THINKING';
     this.altHolding = true;
-    this.onAlternativeMove(userUci);
+    notify();
     if (this.altHoldTimer) clearTimeout(this.altHoldTimer);
     this.altHoldTimer = setTimeout(() => {
       this.altHolding = false;
@@ -512,26 +516,61 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   protected onAlternativeMove(_userUci: string): void { /* von der Komponente überschrieben */ }
 
   /** „✔“-Lösungsende der Buchlinie (Anzahl Halbzüge, {@link solveMarkEnd}); null = die ganze Linie. Die Züge danach sind
-   *  Partiefortsetzung: verlangt wird nur bis hierher, die Durchsicht zeigt trotzdem die ganze Linie. Setzt die
-   *  Komponente NACH {@link setupSolver}. */
+   *  Partiefortsetzung ({@link restPhase}). Setzt die Komponente NACH {@link setupSolver}. */
   protected solveEnd: number | null = null;
-  /** Bis zu diesem Halbzug (exklusiv) wird die Lösung verlangt. */
-  protected get solveLength(): number {
-    const n = this.solutionMoves.length;
-    return this.solveEnd != null && this.solveEnd > 0 ? Math.min(this.solveEnd, n) : n;
+
+  // Rest der Linie nach dem „✔“ (`restPhase`, Wunsch 2026-12-07): die Aufgabe ist gewertet und gespeichert
+  // ({@link onSolveMark}), die übrigen Züge werden weiter abgefragt. Fehler, Tipps und Mausrutscher haben hier keine
+  // Wirkung auf die Wertung. Endet mit dem letzten Zug, einem anderen Matt oder {@link skipRest} → {@link onRestEnd}.
+  protected override get hintsCount(): boolean { return super.hintsCount && !this.restPhase; }
+
+  /** Hook: der „✔“-Zug ist gespielt — jetzt werten (`solved` false = alle drei Tipps zu einem Zug geholt). `proceed`
+   *  spielt den Rest an; erst rufen, wenn die Wertung steht (Nachfrage bei langer Lösezeit). */
+  protected onSolveMark(_solved: boolean, proceed: () => void): void { proceed(); }
+  /** Hook: der Rest ist zu Ende gespielt (`played`) bzw. übersprungen — Komponente setzt den Endzustand, wertet nichts. */
+  protected onRestEnd(_played: boolean): void { /* von der Komponente überschrieben */ }
+  /** Hook: im Rest ein anderer Zug als der der Buchlinie. Komponente zeigt einen Hinweis. */
+  protected onRestOtherMove(): void { /* von der Komponente überschrieben */ }
+
+  /** „Rest zeigen“ / „Rest überspringen“: Abfrage beenden. */
+  skipRest(): void { if (this.restPhase) this.endRest(false); }
+
+  private endRest(played: boolean): void {
+    if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
+    if (this.altHoldTimer) clearTimeout(this.altHoldTimer);
+    this.altHolding = false;
+    this.restPhase = false;
+    this.onRestEnd(played);
   }
 
   protected advanceAfterCorrectMove(): void {
-    if (this.moveIndex >= this.solveLength) { this.solvedInternal(false); return; }
+    if (this.moveIndex >= this.solutionMoves.length) { this.solvedInternal(false); return; }
     this.state = 'THINKING';
+    const atMark = !this.restPhase && this.moveIndex === this.solveEnd;
+    if (atMark) {
+      // Ab hier normales Brett, egal welche Stufe ({@link vizLevel}): auch ein noch laufender Verdeck-Countdown endet.
+      this.restPhase = true;
+      this.endVisualizationHide();
+      this.vizMoves = [];
+    }
     this.updateBoard();
+    if (atMark) {
+      this.solvedWithAllHints = this.hintLadder.failsSolve;
+      this.onSolveMark(!this.solvedWithAllHints, () => this.playLineReply());
+      return;
+    }
+    this.playLineReply();
+  }
+
+  /** Antwortzug der Linie nach kurzer Pause, danach ist der Löser wieder dran (oder die Linie zu Ende). */
+  private playLineReply(): void {
     this.autoAdvanceTimer = setTimeout(() => {
       if (this.aborted) return;
       this.playMove(this.solutionMoves[this.moveIndex]);
       this.moveIndex++;
       this.showVizOpponentArrow();
       this.updateBoard();
-      if (this.moveIndex >= this.solveLength) { this.solvedInternal(false); return; }
+      if (this.moveIndex >= this.solutionMoves.length) { this.solvedInternal(false); return; }
       // Solver-Antwort im Lösungspfad → User soll seinen nächsten Lösungszug machen.
       // PLAYING ist reserviert für off-path/freies Spiel; in onMoveMade wird PLAYING
       // direkt als off-path interpretiert und der Lösungsvergleich übersprungen.
@@ -594,6 +633,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
 
   private solvedInternal(alternative: boolean): void {
     this.alternativeSolve = alternative;
+    if (this.restPhase) { this.endRest(true); return; }   // am „✔“ schon gewertet
     // Zu einem Zug alle drei Tipps geholt: der Zug war vorgesagt — gewertet wie ein Fehlversuch (Lösung zeigen, nicht gelöst).
     if (this.hintLadder.failsSolve) { this.solvedWithAllHints = true; this.handleFailed(); return; }
     this.handleSolved(alternative);
@@ -605,7 +645,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   get kindOfSolved(): boolean { return this.solvedWithAllHints; }
 
   mouseslip(): void {
-    if (this.mouseslipUsed) return;
+    if (this.mouseslipUsed || this.restPhase) return;
     if (this.onSolutionPath) {
       // Lösungspfad-Mouseslip: letzten Korrekt-Zug (+ ggf. bereits gespielte Solver-Antwort) rückgängig.
       if (this.moveLog.length === 0) return;

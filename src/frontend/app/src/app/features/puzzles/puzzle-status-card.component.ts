@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { formatPuzzleTime } from './puzzle-format.util';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -84,6 +84,30 @@ const CK = {
             <button mat-button (click)="exitReviewClicked.emit()">
               <mat-icon>close</mat-icon> {{ 'book.actions.backToPuzzle' | translate }}
             </button>
+          </div>
+        } @else if (rest()) {
+          <!-- Rest der Buchlinie nach dem „✔“ (07.12.2026): gewertet, Uhr steht; gleiche Karte, egal wer am Zug ist. -->
+          <div class="psc-center psc-solved psc-rest">
+            <p class="psc-text psc-rest-head" role="status">
+              <mat-icon class="psc-rest-icon" aria-hidden="true">check_circle</mat-icon>{{ (kindOfSolved() ? ck.correctKindOf : 'book.rest.solved') | translate }}
+            </p>
+            @if (elapsedSeconds !== null) {
+              <p class="psc-timer" [matTooltip]="'puzzles.solveTime' | translate"
+                 [attr.aria-label]="('puzzles.solveTime' | translate) + ': ' + formatTime(elapsedSeconds)">
+                <mat-icon class="timer-icon" aria-hidden="true">timer</mat-icon>{{ formatTime(elapsedSeconds) }}
+              </p>
+            }
+            <p class="psc-hint">{{ 'book.rest.hint' | translate }}</p>
+            <div class="psc-actions">
+              <button mat-button class="psc-rest-show" (click)="skipRestClicked.emit()">
+                <mat-icon>visibility</mat-icon> {{ 'book.rest.show' | translate }}
+              </button>
+              @if (showNext) {
+                <button mat-button class="psc-rest-next" (click)="restNextClicked.emit()">
+                  <mat-icon>skip_next</mat-icon> {{ ck.nextPuzzle | translate }}
+                </button>
+              }
+            </div>
           </div>
         } @else {
           @switch (state) {
@@ -306,6 +330,8 @@ const CK = {
     .psc-solved .psc-result-icon { color: var(--rh-success); }
     .psc-failed .psc-result-icon { color: var(--rh-error); }
     .psc-gave-up-icon { color: var(--rh-warn) !important; }
+    .psc-rest-head { display: inline-flex; align-items: center; gap: 6px; }
+    .psc-rest-icon { color: var(--rh-success); flex: none; }
     .psc-elo { font-size: 1.2em; font-weight: bold; }
     .psc-elo-up { color: var(--rh-success); }
     .psc-elo-down { color: var(--rh-error); }
@@ -361,6 +387,10 @@ export class PuzzleStatusCardComponent {
   /** FAILED, aber die Lösung steht zu Ende auf dem Brett (alle drei Tipps zu einem Zug geholt, nicht „Lösung zeigen“): Darstellung wie
    *  „Korrekt“ mit „Correct (kind of)“ — die Wertung bleibt „nicht gelöst“ ({@link BasePuzzleSolver.kindOfSolved}). */
   readonly kindOfSolved = input(false);
+  /** Buch-Löser: Rest der Linie nach dem „✔“ wird abgefragt ({@link BasePuzzleSolver.restPhase}). */
+  readonly rest = input(false);
+  readonly skipRestClicked = output<void>();
+  readonly restNextClicked = output<void>();
   @Output() nextClicked = new EventEmitter<void>();
   @Output() failedNextClicked = new EventEmitter<void>();
   @Output() analyzeClicked = new EventEmitter<void>();

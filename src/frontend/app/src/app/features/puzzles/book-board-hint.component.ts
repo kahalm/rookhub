@@ -16,6 +16,8 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
   styleUrl: './book-board-hint.component.scss',
 })
 export class BookBoardHintComponent {
+  /** Rest nach dem „✔“: Textschlüssel des Ergebnisses; leer = nichts zeigen. */
+  readonly solvedKey = input('');
   readonly countdownSeconds = input(0);
   /** Vorspielzüge der Visualisierung als HTML; leer = Zugrecht zeigen. */
   readonly moveHtml = input('');

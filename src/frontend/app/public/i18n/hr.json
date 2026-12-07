@@ -2746,6 +2746,13 @@
     "sourceGame": "Otvori partiju",
     "alternativeMove": "Također dobar potez — ali odigraj potez glavne varijante.",
     "alsoMate": "Također mat – riješeno!",
+    "rest": {
+      "solved": "Riješeno",
+      "hint": "Već ocijenjeno, sat stoji. Odigraj ostatak varijante iz knjige – pogreške se više ne broje.",
+      "show": "Prikaži ostatak",
+      "skip": "Preskoči ostatak",
+      "otherMove": "Knjiga ovdje nastavlja drukčije – pokušaj ponovno. Ne broji se kao pogreška."
+    },
     "hints": {
       "flagTitle": "Označi ove savjete kao loše (admin)"
     },

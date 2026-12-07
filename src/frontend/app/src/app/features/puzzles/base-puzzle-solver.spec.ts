@@ -31,7 +31,6 @@ class TestSolver extends BasePuzzleSolver<'SOLVED' | 'FAILED'> {
   invalidHookCount = 0;
   protected override onInvalidPuzzle(): void { this.invalidHookCount++; }
   setAlts(map: Record<number, string[]>): void { this.altMovesByPly = map; }
-  setSolveEnd(n: number | null): void { this.solveEnd = n; }
   get moveIdx(): number { return (this as unknown as { moveIndex: number }).moveIndex; }
   get fen(): string { return (this as unknown as { chess: { fen(): string } }).chess.fen(); }
 }
@@ -1144,46 +1143,6 @@ describe('BasePuzzleSolver „Zurück zur Lösung“ (noch auf Gewinn)', () => {
     tick(400);
     expect(s.canReturnToLine).toBeFalse();
     expect(s.hookCalls).toBe(1);
-  }));
-});
-
-describe('BasePuzzleSolver „✔“-Lösungsende (Woodpecker Aufgabe 289)', () => {
-  // Prusa – Lasker 1924: Buch-✔ nach 4.Qxf6, danach folgen nur die Partiezüge 4...Bd7 5.Qf7 Qg8 6.g5+.
-  const FEN = 'r1bq1r2/ppp1npk1/1b4pp/3P4/2Q1N1P1/P3BN1P/1P3P2/R4RK1 w - - 0 1';
-  const LINE = 'c4c3 f7f6 e4f6 f8f6 e3h6 g7h6 c3f6 c8d7 f6f7 d8g8 g4g5';
-  const noEngine = { getBestMove: () => Promise.reject('unused') } as unknown as StockfishService;
-  function playTo(s: TestSolver, userMoves: [string, string][]): void {
-    for (const [o, d] of userMoves) {
-      s.onMoveMade({ orig: o as Key, dest: d as Key });
-      tick(400);
-    }
-  }
-  const TO_MARK: [string, string][] = [['c4', 'c3'], ['e4', 'f6'], ['e3', 'h6'], ['c3', 'f6']];
-
-  it('mit Marke: gelöst nach dem ✔-Zug, die Partiefortsetzung wird nicht mehr verlangt', fakeAsync(() => {
-    const s = new TestSolver(noEngine);
-    s.setupAt(FEN, LINE, -1);
-    s.setSolveEnd(7);
-    playTo(s, TO_MARK);
-    expect(s.state).toBe('SOLVED');
-    expect(s.moveIdx).toBe(7);
-  }));
-
-  it('ohne Marke: wie bisher wird die ganze Linie verlangt', fakeAsync(() => {
-    const s = new TestSolver(noEngine);
-    s.setupAt(FEN, LINE, -1);
-    playTo(s, TO_MARK);
-    expect(s.state).toBe('AWAITING_USER_MOVE');
-    expect(s.moveIdx).toBe(8);
-  }));
-
-  it('eine neue Aufgabe vergisst die Marke', fakeAsync(() => {
-    const s = new TestSolver(noEngine);
-    s.setupAt(FEN, LINE, -1);
-    s.setSolveEnd(7);
-    s.setupAt(FEN, LINE, -1);
-    playTo(s, TO_MARK);
-    expect(s.state).toBe('AWAITING_USER_MOVE');
   }));
 });
 

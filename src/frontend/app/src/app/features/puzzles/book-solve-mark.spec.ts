@@ -1,0 +1,414 @@
+import { fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { provideTranslateService } from '@ngx-translate/core';
+import { of, Subject } from 'rxjs';
+import { shallowBookPuzzle } from '../../testing/book-puzzle-shallow';
+import { AuthService } from '../../core/auth.service';
+import { ChallengeService } from '../../core/challenge.service';
+import { FavoritesService } from '../../core/favorites.service';
+import { OfflineQueueService } from '../../core/offline-queue.service';
+import { PreferencesService } from '../../core/preferences.service';
+import { SnackbarService } from '../../core/snackbar.service';
+import { SolveModeService } from '../../core/solve-mode.service';
+import { CourseService } from '../courses/course.service';
+import { WeeklyService } from '../weekly/weekly.service';
+import { WoodpeckerService } from '../woodpecker/woodpecker.service';
+import { WorksheetService } from '../worksheets/worksheet.service';
+import { BoardFsActionsComponent } from './board-fs-actions.component';
+import { BookPuzzleComponent } from './book-puzzle.component';
+import { LongSolveService } from './long-solve.service';
+import { PuzzleBoardComponent } from './puzzle-board.component';
+import { PuzzleService } from './puzzle.service';
+import { PuzzleStatusCardComponent } from './puzzle-status-card.component';
+import { loadSolveElapsed } from './solve-elapsed.util';
+import { StockfishService } from './stockfish.service';
+
+/**
+ * „✔“-Lösungsende (Woodpecker Aufgabe 289) mit Abfrage des Rests (Wunsch 07.12.2026): am „✔“ gewertet und gespeichert,
+ * die Uhr steht; danach werden die übrigen Züge ohne Folgen weiter abgefragt, überspringbar.
+ */
+describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
+  // Prusa – Lasker 1924: ✔ nach 4.Qxf6, danach die Partiezüge 4...Bd7 5.Qf7 Qg8 6.g5+.
+  const FEN = 'r1bq1r2/ppp1npk1/1b4pp/3P4/2Q1N1P1/P3BN1P/1P3P2/R4RK1 w - - 0 1';
+  const LINE = 'c4c3 f7f6 e4f6 f8f6 e3h6 g7h6 c3f6 c8d7 f6f7 d8g8 g4g5';
+  const TO_MARK = ['c4c3', 'e4f6', 'e3h6', 'c3f6'];
+  const COMMENTS: Record<string, string> = { '6': '✔ Many ways to win:', '7': 'Nach Bd7.', '8': 'Nach Qf7.' };
+
+  let fs: Element | null;
+  let info: jasmine.Spy;
+  let record: jasmine.Spy;
+  let next: jasmine.Spy;
+  let enqueue: jasmine.Spy;
+  let longSolve: jasmine.Spy;
+
+  function make(opts: { level?: number; comments?: Record<string, string>; moves?: string; fen?: string } = {}) {
+    const level = opts.level ?? 0;
+    const prefs = { boardTheme: 'green', pieceSet: 'cburnett', themeMode: 'fixed', bookStockfishDepth: 12, visualization: level,
+                    offPathWarnMoves: 0, setVisualization: () => {} };
+    TestBed.configureTestingModule({
+      imports: [BookPuzzleComponent],
+      providers: [
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: WoodpeckerService, useValue: { recordAttempt: record, next } },
+        { provide: PuzzleService, useValue: {} },
+        { provide: StockfishService, useValue: { init: () => Promise.resolve(), getBestMove: () => Promise.reject('x') } },
+        { provide: PreferencesService, useValue: prefs },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => null, has: () => false }, queryParamMap: { get: () => null } } } },
+        { provide: MatDialog, useValue: {} },
+        { provide: CourseService, useValue: {} },
+        { provide: WeeklyService, useValue: {} },
+        { provide: Router, useValue: { navigate: () => {}, url: '/woodpecker/1/solve' } },
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: SnackbarService, useValue: { info, warn: () => {} } },
+        { provide: OfflineQueueService, useValue: { enqueue } },
+        { provide: ChallengeService, useValue: {} },
+        { provide: LongSolveService, useValue: { resolve: longSolve } },
+        { provide: FavoritesService, useValue: { contains: () => of(false) } },
+        { provide: SolveModeService, useValue: { ensure: () => of(level ? 'training' : 'easy'), levelFor: () => level,
+          modeForLevel: (l: number) => l ? 'training' : 'easy', set: () => {} } },
+        { provide: WorksheetService, useValue: {} },
+      ],
+    });
+    shallowBookPuzzle();
+    const fixture = TestBed.createComponent(BookPuzzleComponent);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = fixture.componentInstance as any;
+    c.inWoodpecker = true;
+    c.woodpecker.planId = 1;
+    c.puzzle = { id: 289, fen: opts.fen ?? FEN, moves: opts.moves ?? LINE, startPly: -1, bookFileName: 'w.pgn', moveComments: opts.comments ?? COMMENTS };
+    c.setupPuzzle(c.puzzle);
+    return { c, fixture, el: fixture.nativeElement as HTMLElement };
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function play(c: any, ...ucis: string[]): void {
+    for (const u of ucis) { c.onMoveMade({ orig: u.slice(0, 2), dest: u.slice(2, 4) }); tick(400); }
+  }
+
+  beforeEach(() => {
+    fs = null;
+    spyOnProperty(document, 'fullscreenElement', 'get').and.callFake(() => fs);
+    spyOnProperty(navigator, 'onLine', 'get').and.returnValue(true);
+    info = jasmine.createSpy('info');
+    record = jasmine.createSpy('recordAttempt').and.returnValue(of({ cycles: [] }));
+    next = jasmine.createSpy('next').and.returnValue(new Subject());
+    enqueue = jasmine.createSpy('enqueue').and.returnValue(true);
+    longSolve = jasmine.createSpy('resolve').and.callFake((s: number) => of(s));
+  });
+
+  it('am ✔ sofort und genau einmal gewertet, Uhr steht, dann geht die Abfrage weiter — bis zum normalen Ende', fakeAsync(() => {
+    const { c } = make();
+    play(c, 'c4c3', 'e4f6', 'e3h6');
+    expect(record).not.toHaveBeenCalled();
+    tick(5000);
+    c.onMoveMade({ orig: 'c3', dest: 'f6' });
+    expect(record).toHaveBeenCalledOnceWith(1, 289, true, jasmine.any(Number), 0);
+    const seconds = c.elapsedSeconds;
+    expect(seconds).toBeGreaterThan(0);
+    tick(400);
+    expect(c.state).toBe('AWAITING_USER_MOVE');
+    expect(c.restPhase).toBeTrue();
+    expect(c.moveIndex).toBe(8);   // 4...Bd7 gespielt
+    tick(20000);
+    expect(c.elapsedSeconds).toBe(seconds);
+    expect(c.solvedCountdown).toBe(0);
+
+    play(c, 'f6f7', 'g4g5');
+    expect(c.state).toBe('SOLVED');
+    expect(c.restPhase).toBeFalse();
+    expect(c.reviewIndex).toBe(11);
+    expect(c.solvedCountdown).toBeGreaterThan(0);
+    tick(3000);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledTimes(1);
+    flush();
+  }));
+
+  it('Kommentare wie beim Lösen: ✔-Kommentar sofort, spätere erst nach ihrem Zug, Chips nur bis zum gespielten Zug', fakeAsync(() => {
+    const { c } = make();
+    play(c, 'c4c3', 'e4f6', 'e3h6');
+    c.onMoveMade({ orig: 'c3', dest: 'f6' });
+    expect(c.comments.lines).toEqual(['✔ Many ways to win:']);
+    expect(c.comments.spoilerPlayed).toBe(7);
+    tick(400);
+    expect(c.comments.lines).toEqual(['✔ Many ways to win:', 'Nach Bd7.']);
+    flush();
+  }));
+
+  it('Abschlusskommentar am Linienende: kein Auto-Weiter', fakeAsync(() => {
+    const { c } = make({ comments: { '6': '✔', '10': 'White wins because the king is trapped.' } });
+    play(c, ...TO_MARK, 'f6f7', 'g4g5');
+    expect(c.state).toBe('SOLVED');
+    expect(c.solvedCountdown).toBe(0);
+    flush();
+  }));
+
+  it('anderer Zug im Rest: zurückgenommen mit Hinweis, kein Fehlversuch; Tipps, Mausrutscher, Zurücksetzen ohne Folgen', fakeAsync(() => {
+    const { c } = make();
+    play(c, ...TO_MARK);
+    c.onMoveMade({ orig: 'g4', dest: 'g5' });
+    expect(info).toHaveBeenCalledWith('book.rest.otherMove', jasmine.anything());
+    tick(1400);
+    expect(c.state).toBe('AWAITING_USER_MOVE');
+    expect(c.onSolutionPath).toBeTrue();
+    expect(c.wrongMoveCount).toBe(0);
+    expect(c.moveIndex).toBe(8);
+    for (let i = 0; i < 3; i++) c.showNextHint();
+    expect(c.hintLevel).toBe(3);
+    expect(c.hintsUsed).toBe(0);
+    c.mouseslip();
+    c.resetPuzzle();
+    expect(c.moveIndex).toBe(8);
+    play(c, 'f6f7', 'g4g5');
+    expect(c.state).toBe('SOLVED');   // alle drei Tipps im Rest kippen die Wertung nicht
+    expect(record).toHaveBeenCalledTimes(1);
+    c.stopCountdown();
+    flush();
+  }));
+
+  for (const level of [1, 2, 3, 4]) {
+    it(`Stufe ${level}: am ✔ normales Brett mit sichtbaren Figuren und Zugzielen, Reset wieder in der Stufe`, fakeAsync(() => {
+      const { c } = make({ level });
+      play(c, 'c4c3', 'e4f6', 'e3h6');
+      tick(4000);
+      expect(c.boardFen).toBe(FEN);
+      expect(c.vizPiecesHidden).toBe(level >= 2);
+      c.onMoveMade({ orig: 'c3', dest: 'f6' });
+      expect(c.boardFen).toBe(c.actualFen);
+      expect(c.vizLevel).toBe(0);
+      expect(c.vizPiecesHidden).toBeFalse();
+      expect(document.getElementById('viz-hide-css')).toBeNull();
+      tick(400);
+      expect(c.boardFen).toBe(c.actualFen);   // 4...Bd7 fährt mit
+      expect(c.dests.get('f6')).toContain('f7');
+      expect(c.vizMoveHtml).toBe('');
+      expect(c.vizOpponentLastMove).toBeUndefined();
+      expect(c.visualizationMode).toBe(level);
+      play(c, 'f6f7', 'g4g5');
+      c.stopCountdown();
+      c.resetPuzzle();
+      expect(c.vizLevel).toBe(level);
+      tick(4000);
+      play(c, 'c4c3');
+      expect(c.boardFen).toBe(FEN);
+      expect(c.vizPiecesHidden).toBe(level >= 2);
+      c.stopTimer();
+      c.endVisualizationHide();
+      flush();
+    }));
+  }
+
+  it('✔ noch während des Verdeck-Countdowns: die Figuren verschwinden nicht nachträglich', fakeAsync(() => {
+    const { c } = make({ level: 4, comments: { '0': '✔' } });
+    play(c, 'c4c3');
+    tick(5000);
+    expect(c.vizPiecesHidden).toBeFalse();
+    expect(document.getElementById('viz-hide-css')).toBeNull();
+    flush();
+  }));
+
+  it('Stufenwechsel im Rest startet die gelöste Aufgabe nicht neu', fakeAsync(() => {
+    const { c } = make({ level: 1 });
+    play(c, ...TO_MARK);
+    c.settings.setVisualizationLevel(3);
+    expect(c.moveIndex).toBe(8);
+    expect(c.restPhase).toBeTrue();
+    expect(c.boardFen).toBe(c.actualFen);
+    flush();
+  }));
+
+  it('„Rest zeigen“: Durchsicht an der erreichten Stelle, kein Auto-Weiter, auch während der Gegner zieht', fakeAsync(() => {
+    const { c } = make();
+    play(c, 'c4c3', 'e4f6', 'e3h6');
+    c.onMoveMade({ orig: 'c3', dest: 'f6' });
+    c.skipRest();
+    tick(5000);
+    expect(c.state).toBe('SOLVED');
+    expect(c.reviewIndex).toBe(7);
+    expect(c.moveComment).toBe('✔ Many ways to win:');
+    expect(c.solvedCountdown).toBe(0);
+    expect(next).not.toHaveBeenCalled();
+    c.reviewNext();
+    expect(c.moveComment).toBe('Nach Bd7.');
+    expect(record).toHaveBeenCalledTimes(1);
+    flush();
+  }));
+
+  it('„Nächstes Puzzle“ mitten im Rest lädt einmal weiter', fakeAsync(() => {
+    const { c } = make();
+    play(c, ...TO_MARK);
+    c.restNext();
+    tick(5000);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(record).toHaveBeenCalledTimes(1);
+    flush();
+  }));
+
+  it('Brett-Vollbild: kein Auto-Weiter bei offenem Rest, „Rest überspringen“ geht weiter', fakeAsync(() => {
+    const { c } = make();
+    fs = document.createElement('div');
+    play(c, ...TO_MARK);
+    tick(10000);
+    expect(next).not.toHaveBeenCalled();
+    c.skipRest();
+    tick(3000);
+    expect(next).toHaveBeenCalledTimes(1);
+    flush();
+  }));
+
+  it('Rest ist nur ein Gegnerzug: er wird gespielt, danach stehen bleiben (✔-Kommentar lesbar)', fakeAsync(() => {
+    const { c } = make({ moves: LINE.split(' ').slice(0, 8).join(' '), comments: { '6': '✔' } });
+    play(c, ...TO_MARK);
+    expect(c.state).toBe('SOLVED');
+    expect(c.reviewIndex).toBe(8);
+    expect(c.solvedCountdown).toBe(0);
+    flush();
+  }));
+
+  it('lange Lösezeit: erst die Nachfrage, dann gewertet und der Rest angespielt', fakeAsync(() => {
+    const answer = new Subject<number>();
+    longSolve.and.returnValue(answer);
+    const { c } = make();
+    play(c, ...TO_MARK);
+    tick(2000);
+    expect(record).not.toHaveBeenCalled();
+    expect(c.moveIndex).toBe(7);
+    answer.next(300);
+    expect(record).toHaveBeenCalledOnceWith(1, 289, true, 300, 0);
+    tick(400);
+    expect(c.moveIndex).toBe(8);
+    flush();
+  }));
+
+  it('alle drei Tipps vor dem ✔: als nicht gelöst gewertet, Rest läuft, Ende „Correct (kind of)“', fakeAsync(() => {
+    const { c } = make();
+    for (let i = 0; i < 3; i++) c.showNextHint();
+    play(c, ...TO_MARK);
+    expect(record).toHaveBeenCalledOnceWith(1, 289, false, jasmine.any(Number), 3);
+    expect(c.restPhase).toBeTrue();
+    play(c, 'f6f7', 'g4g5');
+    expect(c.state).toBe('FAILED');
+    expect(c.kindOfSolved).toBeTrue();
+    expect(record).toHaveBeenCalledTimes(1);
+    flush();
+  }));
+
+  it('anderes Matt im Rest beendet ihn, gewertet bleibt der ✔', fakeAsync(() => {
+    // 1.Kg6 ✔ Kg8 2.Ra1 Kf8 3.Ra8#; im Rest setzt 2.Re8# sofort matt.
+    const { c } = make({ fen: '7k/8/5K2/8/8/8/8/4R3 w - - 0 1', moves: 'f6g6 h8g8 e1a1 g8f8 a1a8', comments: { '0': '✔' } });
+    play(c, 'f6g6', 'e1e8');
+    expect(c.state).toBe('SOLVED');
+    expect(c.alternativeSolve).toBeTrue();
+    expect(info).toHaveBeenCalledWith('book.alsoMate', jasmine.anything());
+    expect(record).toHaveBeenCalledTimes(1);
+    flush();
+  }));
+
+  it('offline: der Versuch liegt ab dem ✔ in der Warteschlange, einmal', fakeAsync(() => {
+    (Object.getOwnPropertyDescriptor(navigator, 'onLine')!.get as jasmine.Spy).and.returnValue(false);
+    const { c } = make();
+    play(c, ...TO_MARK);
+    expect(enqueue).toHaveBeenCalledOnceWith('POST', '/api/woodpecker/1/attempts', jasmine.objectContaining({ bookPuzzleId: 289, solved: true }));
+    play(c, 'f6f7', 'g4g5');
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    c.stopCountdown();
+    flush();
+  }));
+
+  it('Seite im Rest verlassen: im Kurs keine Zwischenzeit mehr gemerkt, nichts zweites gemeldet', fakeAsync(() => {
+    const { c, fixture } = make();
+    play(c, ...TO_MARK);
+    c.inWoodpecker = false;
+    c.inCourse = true;
+    c.elapsedSeconds = 42;
+    fixture.destroy();
+    expect(loadSolveElapsed('course:289')).toBe(0);
+    expect(record).toHaveBeenCalledTimes(1);
+    flush();
+  }));
+
+  it('ohne ✔: gewertet erst am Linienende', fakeAsync(() => {
+    const { c } = make({ comments: {} });
+    play(c, ...TO_MARK);
+    expect(c.restPhase).toBeFalse();
+    expect(record).not.toHaveBeenCalled();
+    play(c, 'f6f7', 'g4g5');
+    expect(record).toHaveBeenCalledTimes(1);
+    c.stopCountdown();
+    flush();
+  }));
+
+  it('einspaltig steht „Gelöst“ in der Zeile unter dem Brett, im Vollbild im Balken; sonst nur in der Karte', fakeAsync(() => {
+    const { c, fixture, el } = make();
+    play(c, ...TO_MARK);
+    c.singleColumn = () => false;
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="rest-solved"]')).toBeNull();
+    expect(el.querySelector('[data-testid="rest-solved-fs"]')).not.toBeNull();
+    c.singleColumn = () => true;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="rest-solved"]')?.textContent).toContain('book.rest.solved');
+    fixture.destroy();
+    flush();
+  }));
+});
+
+describe('Rest nach dem „✔“: Karte, Brett und Vollbild-Leiste', () => {
+  const FEN_START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideTranslateService({ fallbackLang: 'en' })] }));
+
+  it('Status-Karte: Zeit, „Rest zeigen“ und „Nächstes Puzzle“ statt Aufgeben/Zurücksetzen; passt auf 320 px', () => {
+    const f = TestBed.createComponent(PuzzleStatusCardComponent);
+    f.componentRef.setInput('mode', 'book');
+    f.componentRef.setInput('state', 'THINKING');
+    f.componentRef.setInput('elapsedSeconds', 65);
+    f.componentRef.setInput('rest', true);
+    const el = f.nativeElement as HTMLElement;
+    el.style.cssText = 'display:block;width:320px';
+    f.detectChanges();
+    expect(el.querySelector('.psc-rest-head')?.textContent).toContain('book.rest.solved');
+    expect(el.querySelector('.psc-timer')?.textContent).toContain('1:05');
+    expect(el.querySelector('app-puzzle-your-turn')).toBeNull();
+    expect(el.scrollWidth).toBeLessThanOrEqual(320);
+    const out: string[] = [];
+    f.componentInstance.skipRestClicked.subscribe(() => out.push('show'));
+    f.componentInstance.restNextClicked.subscribe(() => out.push('next'));
+    el.querySelectorAll('button').forEach(b => b.click());
+    expect(out).toEqual(['show', 'next']);
+  });
+
+  it('Brett: mit dem Trainingsmodus enden Feldauswahl und Vorzug, auch wenn weiter gespielt wird', () => {
+    const f = TestBed.createComponent(PuzzleBoardComponent);
+    for (const [k, v] of Object.entries({ fen: FEN_START, actualFen: FEN_START, visualization: 1, viewOnly: false, premovable: true })) f.componentRef.setInput(k, v);
+    f.detectChanges();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const b = f.componentInstance as any;
+    b.handleVizTap('e2');
+    expect(b.vizSelectedSquare).toBe('e2');
+    b.vizPremove = { orig: 'e2', dest: 'e4' };
+    f.componentRef.setInput('visualization', 0);
+    f.detectChanges();
+    expect(b.vizSelectedSquare).toBeNull();
+    expect(b.vizFrom).toBeUndefined();
+    expect(b.vizPremove).toBeNull();
+    expect(b.ground.state.premovable.enabled).toBeTrue();
+    f.destroy();
+  });
+
+  it('Vollbild-Leiste: nur „Rest überspringen“', () => {
+    const f = TestBed.createComponent(BoardFsActionsComponent);
+    f.componentRef.setInput('state', 'AWAITING_USER_MOVE');
+    f.componentRef.setInput('hasMadeFirstMove', true);
+    f.componentRef.setInput('showMouseslip', true);
+    f.componentRef.setInput('rest', true);
+    f.detectChanges();
+    const buttons = (f.nativeElement as HTMLElement).querySelectorAll('button');
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].getAttribute('aria-label')).toBe('book.rest.skip');
+    const skipped = jasmine.createSpy('skip');
+    f.componentInstance.skipRestClicked.subscribe(skipped);
+    buttons[0].click();
+    expect(skipped).toHaveBeenCalled();
+  });
+});

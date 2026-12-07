@@ -2746,6 +2746,13 @@
     "sourceGame": "Zur Partie",
     "alternativeMove": "Auch ein guter Zug — spiel aber den Zug der Hauptvariante.",
     "alsoMate": "Auch Matt – gelöst!",
+    "rest": {
+      "solved": "Gelöst",
+      "hint": "Schon gewertet, die Uhr steht. Spiel noch den Rest der Buchlinie – Fehler zählen nicht mehr.",
+      "show": "Rest zeigen",
+      "skip": "Rest überspringen",
+      "otherMove": "Das Buch spielt hier anders weiter – versuch es noch einmal. Zählt nicht als Fehler."
+    },
     "hints": {
       "flagTitle": "Diese Tipps als schlecht markieren (Admin)"
     },

@@ -969,6 +969,12 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   der Status-Karte, darunter unter dem Brett (b1).
   „Nächstes Puzzle“ nach Lösen/Aufgeben steht nur in der Status-Card, die Kontext-Card behält nur Tages-/Buch-Navigation;
   Abzeichen und „Tags anzeigen“ stehen in der Textspalte neben dem Zurück-Pfeil (b1).
+- **Rest der Buchlinie nach dem „✔“** (1.113.0, Buch-Löser): die Status-Karte zeigt statt der Lösen-Knöpfe `check_circle`
+  + „Gelöst“, die stehende Lösezeit, EINEN leisen Satz („Schon gewertet …“) und zwei Textknöpfe: „Rest zeigen“
+  (`visibility`) und „Nächstes Puzzle“ (`skip_next`) — kein gefüllter Knopf, die Hauptsache ist das Brett. Die Karte bleibt
+  gleich, egal wer am Zug ist. „Gelöst“ steht einspaltig (< 900 px) zusätzlich vorn in der Zeile unter dem Brett; im
+  Brett-Vollbild im Balken, dort nur das Symbol `skip_next` „Rest überspringen“ (neben dem Tipp). Das Brett ist im Rest immer normal (keine
+  Visualisierung, kein Auge, keine Zugliste).
 - **Linien durchsehen** wie der Löser: zweispaltig erst ab 900 px; darunter Brett mittig bis Fensterhöhe
   (`min(100%, max(320px, 100vh - 300px))`), die Linienliste läuft mit der Seite, Kapitelköpfe kleben oben (b1).
 - **Lernkarte (Flashcards):** die verdeckte Seite ist zusätzlich `visibility: hidden` (Wechsel nach halber Drehzeit) —
@@ -2016,6 +2022,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-07 | 1.113.0 · Buch-/Kurs-/Woodpecker-Löser | Rest der Buchlinie nach dem „✔“ (5.12): Karte „Gelöst“ mit stehender Uhr, „Rest zeigen“ + „Nächstes Puzzle“ als Textknöpfe; einspaltig „Gelöst“ auch unter dem Brett, im Brett-Vollbild „Rest überspringen“ | Gelöst am „✔“, die restlichen Züge sollen trotzdem abgefragt werden | Wunsch User 07.12. |
 | 2026-12-05 | 1.109.0 · Turnierseite | Turnierverlauf: Link „ÖSB-Elo-Vorschau“ (chess-results) im Seitenkopf neben dem Elo-Rechner und als Textknopf je Seite im Elo-Rechner, nur mit bekannter ÖSB-Nr. (8.2) | Die nationale Elo der nächsten Liste ohne Suchen erreichen, auch für Freunde und Verfolgte | Nutzerwunsch 05.12. |
 | 2026-12-05 | 1.108.0 · Analyse-Aufträge | Häkchen „Versteckte Aufträge einblenden“ (8.1), Art als umrandete Pille, Bezug als `.rh-dots`-Zeile mit Link, kein Löschen bei eingeblendeten | Ein Zugvergleich hing auf einer langsamen Engine und war zum Umhängen nicht auffindbar | Wunsch User 05.12. |
 | 2026-12-05 | 1.107.0 · Partieseite + Zusammenfassung | Klickbare Engine-Linien (8.1): Züge der Computer-Linien, Live-Leiste, Fehler-Erklärung und Seitenbrett-Linien als Textknöpfe, der gezeigte Zug hervorgehoben (E-Ink: Rahmen); Zeile „Variante: Engine-Linie“ unter dem Brett nach dem Muster der Variantenzeile der Zusammenfassung, Esc zurück zur Partie; Klick startet keine Engine | Engine-Linien standen nur als Text da, man konnte sie nicht durchspielen | Wunsch User 05.12. (Partie 3118) |

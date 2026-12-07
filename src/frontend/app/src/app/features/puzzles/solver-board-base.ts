@@ -67,6 +67,11 @@ export abstract class SolverBoardBase<S extends string = never> {
 
   // ---- Visualisierungs-/Blindfold-Modus (0 = aus, 1-4 = aktiv) ----
   visualizationMode = 0;
+  /** Rest der Buchlinie nach dem „✔“ (siehe {@link BasePuzzleSolver.onSolveMark}): Aufgabe gewertet, Züge ohne Folgen. */
+  restPhase = false;
+  /** WIRKSAME Stufe für Brett und Eingabe: im Rest 0 (Wunsch 07.12.2026, die Aufgabe ist ja gelöst). Die Einstellung
+   *  selbst bleibt — nächste Aufgabe, Zurücksetzen und die gemeldete Spielweise lesen `visualizationMode`. */
+  get vizLevel(): number { return this.restPhase ? 0 : this.visualizationMode; }
   vizMoves: string[] = [];
   protected frozenFen = '';
   protected vizStartWhite = true;
@@ -143,14 +148,14 @@ export abstract class SolverBoardBase<S extends string = never> {
   protected playMove(uci: string): void {
     const mv = applyUci(this.chess, uci);
     this.lastMove = [uci.substring(0, 2) as Key, uci.substring(2, 4) as Key];
-    if (this.visualizationMode && mv && this.isSolving) this.vizMoves.push(mv.san);
+    if (this.vizLevel && mv && this.isSolving) this.vizMoves.push(mv.san);
   }
 
   protected playFreeMove(orig: Key, dest: Key, promotion?: string): boolean {
     const mv = tryFreeMove(this.chess, orig, dest, promotion);
     if (!mv) return false;
     this.lastMove = [orig, dest];
-    if (this.visualizationMode && this.isSolving) this.vizMoves.push(mv.san);
+    if (this.vizLevel && this.isSolving) this.vizMoves.push(mv.san);
     return true;
   }
 
@@ -168,7 +173,7 @@ export abstract class SolverBoardBase<S extends string = never> {
     this.actualFen = this.chess.fen();
     // Visualisierung: Brett auf der eingefrorenen Startstellung halten, solange gelöst wird;
     // am Ende (Endzustand der Komponente) das echte Brett aufdecken.
-    if (this.visualizationMode && (this.isSolving || this.state === 'SETUP')) {
+    if (this.vizLevel && (this.isSolving || this.state === 'SETUP')) {
       // Level 1 („Blindspiel"): Beim Drücken von „Anzeigen" kurz die TATSÄCHLICHE aktuelle
       // Stellung zeigen (sonst bleibt das Brett auf der eingefrorenen Startstellung). Ab Level 2
       // deckt stattdessen CSS die Figuren auf — das Brett bleibt dort immer eingefroren.
@@ -213,7 +218,7 @@ export abstract class SolverBoardBase<S extends string = never> {
 
   /** Wann der Gegnerzug-Pfeil gezeigt wird und wie lange (siehe {@link opponentArrowModeFor}). */
   protected get opponentArrowMode(): OpponentArrowMode {
-    return opponentArrowModeFor(this.themeMode, this.visualizationMode);
+    return opponentArrowModeFor(this.themeMode, this.vizLevel);
   }
 
   /** Zeigt den letzten Gegnerzug als Pfeil — je nach {@link opponentArrowMode} zeitlich begrenzt

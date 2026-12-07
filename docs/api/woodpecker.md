@@ -268,7 +268,21 @@ Die Woodpecker-Bücher schließen die Lösung in der Hauptlinie mit „✔“ ab
 ist die Partiefortsetzung („many ways to win, among them the moves in the game“). Der Buch-Löser
 (`features/puzzles/solve-mark.util.ts` → `BasePuzzleSolver.solveEnd`) wertet die Aufgabe deshalb nach dem eigenen Zug
 mit Marke als gelöst. Marke = Kommentar zu einem Löserzug, vor dessen erstem „✔“ nur Bewertungszeichen stehen
-(„✔ …“, „+- ✔“); „Or 21.Qxd3 Qe1+ ✔“ beschreibt eine Nebenvariante und zählt nicht. Die Durchsicht steht nach dem
-Lösen am ✔, die Fortsetzung bleibt per ▶ erreichbar. Daten bleiben unverändert (kein Kürzen der Linien).
-Seit 1.098.1 springt der Trainer dann nicht mehr automatisch zur nächsten Aufgabe (wie bei einem Abschlusskommentar,
-`finalizeSolve` → `solvedAtMark`); Ausnahme Brett-Vollbild.
+(„✔ …“, „+- ✔“); „Or 21.Qxd3 Qe1+ ✔“ beschreibt eine Nebenvariante und zählt nicht. Daten bleiben unverändert (kein
+Kürzen der Linien).
+
+**Rest der Linie (1.113.0, Wunsch 07.12.2026):** am „✔“ stoppt die Uhr und der Versuch wird einmal gespeichert
+(`onSolveMark`; bei über 5 min Lösezeit erst nach der üblichen Nachfrage). Danach fragt der Löser die übrigen Züge weiter
+ab (`restPhase`, Zustand bleibt AWAITING/THINKING), mit Kommentaren und Spoilerschutz wie beim Lösen.
+- Visualisierung (Stufen 1–4, Trainingsmodus) endet am „✔“: das Brett fährt auf die echte Stellung, verdeckte Figuren
+  werden sichtbar, gezogen wird normal (`vizLevel` = wirksame Stufe, im Rest 0). `visualizationMode` bleibt: nächste
+  Aufgabe, Zurücksetzen und gemeldete Spielweise richten sich weiter danach.
+- Ohne Folgen: ein anderer Zug wird kurz gezeigt und zurückgenommen, Tipps zählen nicht in `hintsUsed`; Mausrutscher, Zurücksetzen und Aufgeben gibt es nicht. Ein anderes Matt
+  beendet den Rest.
+- „Rest zeigen“ (Karte) / „Rest überspringen“ (Brett-Vollbild) = `skipRest`: Durchsicht an der erreichten Stelle, weiter
+  per ▶, kein Auto-Weiter (im Brett-Vollbild geht es nach dem Countdown weiter). „Nächstes Puzzle“ = `restNext`. Ein
+  Wechsel der Visualisierungsstufe gilt ab der nächsten Aufgabe.
+- Zu Ende gespielt: normales Ende (Auto-Weiter bzw. Halt beim Abschlusskommentar). Besteht der Rest nur aus einem
+  Gegnerzug, bleibt der Löser stehen, damit der ✔-Kommentar lesbar ist.
+- Alle drei Tipps zu einem Zug VOR dem „✔“: am „✔“ als nicht gelöst gewertet, der Rest läuft trotzdem, Ende
+  „Correct (kind of)“.

@@ -133,7 +133,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   /** Die zu wertende Lösezeit — i.d.R. = elapsedSeconds, bei „war weg" auf den Schwellwert gekappt. */
   solveSeconds = 0;
-  /** alternative-Flag des aktuellen Solves (durchgereicht an finalizeSolve nach der Nachfrage). */
+  /** alternative-Flag des aktuellen Solves (gelesen von finalizeSolve). */
   private solveAlternative = false;
 
 
@@ -351,6 +351,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   protected override onOtherMate(): void {
     this.snackbar.info(this.translate.instant('book.alsoMate'), { duration: 3000 });
   }
+  protected override onRestOtherMove(): void {
+    this.snackbar.info(this.translate.instant('book.rest.otherMove'), { duration: 3000 });
+  }
   protected override get epForcedHints(): string[] { return epForcedHintTexts(this.t); }
   /** Abseits der Lösung mit Rücksprung ({@link canReturnToLine}): Zustandszeile über „Zurück zur Lösung“ — nah an der
    *  Buchlinie „Auch gut (−1,1 statt −1,3) — zurück zur Buchlösung?“, sonst „… du stehst aber noch auf Gewinn“. Sie
@@ -378,25 +381,65 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.state = 'SOLVED';
     this.stopTimer();
     this.updateBoard();
-    // Für „Letztes Puzzle analysieren"/„Letztes teilen" merken (überlebt den Auto-Advance, per sessionStorage
-    // auch die Navigation zu /analysis und zurück; Wochenpost ohne Id und ohne Persistenz).
-    if (this.puzzle) this.lastSolved.remember(this.puzzle, this.orientation, this.startPly, this.inWeekly);
-    this.favoriteTracker.refresh();
+    this.rememberLastSolved();
     this.enterSolutionReview();
     this.solveAlternative = alternative;
+    this.recordSolved(() => this.finalizeSolve());
+  }
+
+  /** Für „Letztes Puzzle analysieren"/„Letztes teilen" merken (überlebt den Auto-Advance, per sessionStorage
+   *  auch die Navigation zu /analysis und zurück; Wochenpost ohne Id und ohne Persistenz). */
+  private rememberLastSolved(): void {
+    if (this.puzzle) this.lastSolved.remember(this.puzzle, this.orientation, this.startPly, this.inWeekly);
+    this.favoriteTracker.refresh();
+  }
+
+  /** Gelöst melden (einmal je Durchgang), dann `then`. */
+  private recordSolved(then: () => void): void {
     // Auffällig lange Lösezeit (Tab lag vermutlich offen) → nachfragen, bevor gewertet wird; der
     // Dialog ist modal und blockiert „Weiter" dahinter. Aufzeichnen + Auto-Advance erst danach.
     this.longSolve.resolve(this.elapsedSeconds).subscribe(seconds => {
       if (this.destroyed) return;   // Seite verlassen (Dialog schließt bei Navigation)
       this.solveSeconds = seconds;
-      this.finalizeSolve();
+      this.recordAttempt(true);
+      this.book.recordTrack(true);   // „Track solves": Erstversuch gelöst
+      then();
     });
   }
 
-  /** Aufzeichnung + Auto-Advance nach dem Lösen (ggf. nach der Lange-Lösezeit-Nachfrage). */
+  /** „✔“-Zug gespielt (Wunsch 07.12.2026): Uhr aus, Versuch jetzt werten und speichern, dann den Rest abfragen. */
+  protected override onSolveMark(solved: boolean, proceed: () => void): void {
+    this.stopTimer();
+    if (solved) {
+      this.rememberLastSolved();
+      this.recordSolved(proceed);
+      return;
+    }
+    this.favoriteTracker.refresh();
+    this.recordFailed();
+    proceed();
+  }
+
+  /** Rest zu Ende gespielt oder übersprungen: Endzustand wie ohne Rest, gewertet wurde schon am „✔“. */
+  protected override onRestEnd(played: boolean): void {
+    const at = this.moveIndex - Math.max(0, this.startPly);
+    this.restPlayed = played;
+    this.state = this.solvedWithAllHints ? 'FAILED' : 'SOLVED';
+    this.updateBoard();
+    this.enterSolutionReview();
+    if (!played) this.solutionReviewGoTo(at);   // dort weiterblättern, wo die Abfrage stand
+    this.solveAlternative = this.alternativeSolve;
+    if (this.state === 'SOLVED') this.finalizeSolve();
+  }
+
+  /** „Nächstes Puzzle“ mitten im Rest. */
+  restNext(): void {
+    this.skipRest();
+    this.failedNext();
+  }
+
+  /** Auto-Advance nach dem Lösen — oder stehen bleiben. */
   private finalizeSolve(): void {
-    this.recordAttempt(true);
-    this.book.recordTrack(true);   // „Track solves": Erstversuch gelöst
     // Im BRETT-Vollbild gibt es die „Weiter"-Knöpfe (im Panel unter dem Brett) nicht — dort würde der
     // Spieler bei den „stehen bleiben"-Fällen (alternative Lösung / Abschlusstext) festhängen. Deshalb
     // im Brett-Vollbild IMMER auto-weiterspringen; außerhalb bleibt das bewusste Stehenbleiben erhalten.
@@ -417,9 +460,10 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     // Kommentar wird über comments.display angezeigt (enterSolutionReview springt ans Ende + setzt ihn).
     // Im Vollbild ist der Text ohnehin nicht erreichbar → dennoch weiter.
     if (this.hasTrailingSolutionComment && !inBoardFullscreen) return;
-    // Am „✔“ gelöst, die Linie geht aber noch weiter (Partiefortsetzung): ebenso stehen bleiben, damit der Spieler die
-    // Folgezüge per ▶/Pfeiltasten durchsehen kann und selbst „Weiter“ klickt (Wunsch 04.12.2026). Brett-Vollbild wie oben.
-    if (this.solvedAtMark && !inBoardFullscreen) return;
+    // Rest nach dem „✔“ nicht gespielt: ebenso stehen bleiben, damit der Spieler die Folgezüge per ▶/Pfeiltasten
+    // durchsehen kann und selbst „Weiter“ klickt (Wunsch 04.12.2026). Ebenso, wenn der Rest nur aus einem Gegnerzug
+    // bestand — sonst bliebe keine Zeit für den ✔-Kommentar. Brett-Vollbild wie oben.
+    if ((this.restUnplayed || this.solveEnd === this.solutionMoves.length - 1) && !inBoardFullscreen) return;
     // Sonst einheitlicher Auto-Advance: nach kurzem Countdown zum nächsten (kontextabhängig
     // Kurs/Wochenpost/Standalone); per „Weiter"-Klick sofort überspringbar.
     this.startSolvedCountdown(() => this.solvedAutoNext());
@@ -428,16 +472,12 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Gibt es nach dem letzten Zug der Linie noch einen (Abschluss-)Kommentar? (0-basierter Schlüssel
    *  des letzten Halbzugs in `moveComments`). Steuert, dass am Ende nicht auto-weitergesprungen wird. */
   private get hasTrailingSolutionComment(): boolean {
-    return computeHasTrailingComment(this.solvedAtMark ? this.markMoves : this.puzzle?.moves, this.puzzle?.moveComments);
+    return computeHasTrailingComment(this.puzzle?.moves, this.puzzle?.moveComments);
   }
-  /** Gelöst am „✔“-Lösungsende, vor dem Ende der Linie (die Züge danach sind Partiefortsetzung). */
-  private get solvedAtMark(): boolean {
-    return this.state === 'SOLVED' && this.solveEnd != null && this.solveEnd < this.solutionMoves.length;
-  }
-  /** Die Linie bis zum „✔“-Lösungsende. */
-  private get markMoves(): string {
-    return this.solutionMoves.slice(0, this.solveLength).join(' ');
-  }
+  /** Der Rest nach dem „✔“ ist zu Ende gespielt. */
+  private restPlayed = false;
+  /** Gelöst, aber der Rest nach dem „✔“ ist nicht gespielt (übersprungen oder vorher anders mattgesetzt). */
+  private get restUnplayed(): boolean { return this.state === 'SOLVED' && this.solveEnd != null && !this.restPlayed; }
 
   /** Nächstes Puzzle je nach Modus (Auto-Advance-Ziel). */
   solvedAutoNextPublic(): void { this.solvedAutoNext(); }
@@ -467,9 +507,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
    *  solves“ melden ihn sofort. Die Strategien halten ihre Sperre bis zum nächsten Puzzle (siehe {@link setupPuzzle}):
    *  Zurücksetzen, „Nochmal“ und Mausrutscher melden danach nichts, ein späteres Lösen zählt nicht als gelöst. */
   protected override onFirstWrongMove(): void {
-    this.solveSeconds = this.elapsedSeconds;
-    this.recordAttempt(false);
-    this.book.recordTrack(false);
+    this.recordFailed();
   }
 
   protected override handleFailed(): void {
@@ -478,6 +516,10 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.updateBoard();
     this.favoriteTracker.refresh();
     this.showFailureOrHoldMate();
+    this.recordFailed();
+  }
+
+  private recordFailed(): void {
     this.solveSeconds = this.elapsedSeconds;
     this.recordAttempt(false);
     this.book.recordTrack(false);   // „Track solves": Erstversuch nicht gelöst (Fehlzug)
@@ -574,9 +616,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.courseSub?.unsubscribe();
     this.stopTimer();
     // Tagespuzzle/Kurs mitten im Lauf verlassen → finalen Stand für den Wiederbesuch festhalten.
-    // NUR bei offenem Lauf (isSolving): nach SOLVED/FAILED ist der Versuch erfasst und der Eintrag
+    // NUR bei offenem Lauf (isSolving, nicht im Rest nach dem „✔“): nach SOLVED/FAILED ist der Versuch erfasst und der Eintrag
     // gelöscht — ein Speichern hier würde ihn wieder aufleben lassen.
-    if (this.isSolving) this.persistElapsed();
+    if (this.isSolving && !this.restPhase) this.persistElapsed();
     this.releaseSolver();   // bricht auch die Lösungs-Wiedergabe ab
   }
 
@@ -667,6 +709,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     // Tipps werden pro erwartetem Zug on-the-fly aus der aktuellen Stellung erzeugt (currentMoveHint) —
     // kein vorab-klassifizierter erster Zug mehr nötig.
     this.reviewMode = false;
+    this.restPhase = false;
+    this.restPlayed = false;
     this.solutionReview = false;
     this.moveComment = null;
     this.reviewShapes = [];
@@ -680,7 +724,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.setupSolver(puzzle.fen, puzzle.moves, puzzle.startPly ?? 0);
     // Geduldete Alternativzüge NACH setupSolver setzen (das leert altMovesByPly beim Aufsetzen).
     this.altMovesByPly = parseAltMoves(puzzle.altMoves);
-    // „✔“ in der Hauptlinie: danach folgt nur die Partiefortsetzung — gelöst ist die Aufgabe dort (Aufgabe 289).
+    // „✔“ in der Hauptlinie: gelöst ist die Aufgabe dort (Aufgabe 289), die Partiefortsetzung fragt die Rest-Phase ab.
     this.solveEnd = solveMarkEnd(puzzle.moves, puzzle.moveComments, puzzle.startPly ?? 0);
   }
 
@@ -720,6 +764,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   giveUp(): void {
     if (!this.puzzle) return;
+    if (this.restPhase) { this.skipRest(); return; }   // schon gewertet
     this.flushWrongReport();
     this.abortSolver();
     this.stopTimer();
@@ -788,8 +833,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     // letzten Zug). Frühe Zug-Kommentare/Pfeile werden bereits WÄHREND des Lösens live gestapelt
     // (siehe 0.240.6) — ein Zurückspringen zum ersten annotierten Zug hier fühlte sich für den User
     // wie ein „irgendwohin zurück"-Sprung an; siehe Feedback zu 0.240.0.
-    // Am „✔“ gelöst: dort stehen bleiben (Kommentar der Marke), die Partiefortsetzung per ▶.
-    this.solutionReviewGoTo(this.solvedAtMark ? this.solveLength - Math.max(0, this.startPly) : this.reviewTotal);
+    // Rest nach dem „✔“ nicht gespielt: dort stehen bleiben (Kommentar der Marke), die Partiefortsetzung per ▶.
+    this.solutionReviewGoTo(this.restUnplayed ? this.solveEnd! - Math.max(0, this.startPly) : this.reviewTotal);
   }
 
   // ---- „Ganze Partie" Review ---------------------------------------------
@@ -861,7 +906,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   }
 
   resetPuzzle(): void {
-    if (!this.puzzle) return;
+    if (!this.puzzle || this.restPhase) return;   // Rest nach dem „✔“: schon gewertet, nichts zurückzusetzen
     this.flushWrongReport();   // Zurücksetzen abseits der Lösung zählt wie bisher; gratis nur „Zurück zur Lösung“
     // Daily: ein Reset mitten im Lauf (mind. ein Zug gespielt) zählt als Fehlversuch (rotes ✗).
     // Nach FAILED/SOLVED nicht erneut melden — der Fehlzug bzw. Solve wurde bereits erfasst.

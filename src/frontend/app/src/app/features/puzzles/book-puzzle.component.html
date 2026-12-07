@@ -27,7 +27,7 @@
             [boardTheme]="boardTheme"
             [pieceSet]="pieceSet"
             [crazyPieceMode]="crazyPieceMode"
-            [visualization]="(!variationPreview && !reviewMode && state !== 'SOLVED' && state !== 'FAILED') ? visualizationMode : 0"
+            [visualization]="(!variationPreview && !reviewMode && state !== 'SOLVED' && state !== 'FAILED') ? vizLevel : 0"
             [vizOpponentArrow]="vizOpponentLastMove"
             [vizOpponentArrowBrush]="themeMode === 'crazy' ? 'green' : 'red'"
             [reviewShapes]="(!variationPreview && reviewMode) ? reviewShapes : []"
@@ -45,6 +45,8 @@
               [totalHints]="totalHints"
               [showMouseslip]="!mouseslipUsed && (!onSolutionPath || hasMadeFirstMove)"
               [hasMadeFirstMove]="hasMadeFirstMove"
+              [rest]="restPhase"
+              (skipRestClicked)="skipRest()"
               (hintClicked)="showNextHint()"
               (resetClicked)="resetPuzzle()"
               (mouseslipClicked)="mouseslip()"
@@ -52,8 +54,9 @@
             <!-- Vollbild: die angezeigten Tipp-Texte im schwarzen Balken. Die normale Tipp-Liste
                  (board-hint-slot) liegt AUSSERHALB der Vollbild-Huelle und ist im Vollbild unsichtbar —
                  darum hier eine fs-only-Kopie, damit der Tipp-Knopf im Vollbild auch etwas zeigt. -->
-            @if (shownHints.length || canReturnToLine) {
+            @if (shownHints.length || canReturnToLine || (restPhase && isSolving)) {
               <div class="board-hint-fs" data-fs-only>
+                @if (restPhase && isSolving) { <div class="board-hint-fs-line" data-testid="rest-solved-fs">{{ (kindOfSolved ? 'solver.status.correctKindOf' : 'book.rest.solved') | translate }}</div> }
                 <!-- d12: „… noch auf Gewinn“ ist ein Zustand, kein nummerierter Tipp — eigene Zeile, nicht Teil der Leiter. -->
                 @if (canReturnToLine) { <div class="board-hint-fs-line" data-testid="back-to-line-note">{{ returnToLineNote }}</div> }
                 @for (h of shownHints; track $index) {
@@ -74,8 +77,9 @@
           </ng-template>
           <ng-template #boardHintTpl>
           @if (!reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
-            <app-book-board-hint [countdownSeconds]="vizCountdownSeconds" [moveHtml]="vizMoveHtml" [turnColor]="turnColor"
-              [showEye]="vizPiecesHidden || visualizationMode === 1" [eyeShowing]="vizShowPressed"
+            <!-- Rest nach dem „✔“: einspaltig steht die Status-Karte weit unten, darum „Gelöst“ auch in dieser Zeile. -->
+            <app-book-board-hint [solvedKey]="restPhase && singleColumn() ? (kindOfSolved ? 'solver.status.correctKindOf' : 'book.rest.solved') : ''" [countdownSeconds]="vizCountdownSeconds" [moveHtml]="vizMoveHtml" [turnColor]="turnColor"
+              [showEye]="vizPiecesHidden || vizLevel === 1" [eyeShowing]="vizShowPressed"
               [showTip]="hasHints && canShowMoreHints" [hintLevel]="hintLevel" [totalHints]="totalHints"
               [canFlag]="hints.canFlag" [flagged]="!!puzzle?.hintsFlagged" [flagSaving]="hints.flagSaving"
               (eyeClicked)="onVizShow()" (tipClicked)="showNextHint()" (flagClicked)="hints.toggleFlag()" />
@@ -192,6 +196,9 @@
               [gaveUp]="gaveUp"
               [solutionHidden]="solutionHidden"
               [kindOfSolved]="kindOfSolved"
+              [rest]="restPhase && isSolving"
+              (skipRestClicked)="skipRest()"
+              (restNextClicked)="restNext()"
               (showSolutionClicked)="revealSolution()"
               [elapsedSeconds]="elapsedSeconds"
               [showMouseslip]="!mouseslipUsed && (!onSolutionPath || hasMadeFirstMove)"

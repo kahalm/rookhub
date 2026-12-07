@@ -3,6 +3,8 @@
 
 /* Hinweiszeile unter dem Brett: Grundregel `.board-hint` global in styles.scss (d4-rk-hint-chip-schriftgroesse-buchmodus). */
 .board-hint-countdown { color: var(--rh-warn); font-weight: 500; }
+.board-hint-solved { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 500; color: var(--mat-sys-on-surface); }
+.board-hint-solved mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--rh-success); }
 .board-hint-tomove { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 500; color: color-mix(in srgb, currentColor 85%, transparent); }
 .tomove-dot {
   width: 0.8em; height: 0.8em; border-radius: 50%; flex: 0 0 auto;

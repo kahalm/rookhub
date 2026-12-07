@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
@@ -38,6 +38,13 @@ import {
           }
         </button>
       }
+      @if (rest()) {
+        <!-- Rest nach dem „✔“: gewertet ist die Aufgabe schon, es gibt nur noch „überspringen“. -->
+        <button type="button" class="bfa-btn" data-testid="rest-skip-fs" (click)="skipRestClicked.emit()"
+                [attr.title]="'book.rest.skip' | translate" [attr.aria-label]="'book.rest.skip' | translate">
+          <mat-icon>skip_next</mat-icon>
+        </button>
+      } @else {
       @if (showReset) {
         <button type="button" class="bfa-btn" (click)="resetClicked.emit()"
                 [attr.title]="keys.reset | translate" [attr.aria-label]="keys.reset | translate">
@@ -55,6 +62,7 @@ import {
                 [attr.title]="keys.giveUp | translate" [attr.aria-label]="keys.giveUp | translate">
           <mat-icon>flag</mat-icon>
         </button>
+      }
       }
     }
   `,
@@ -136,6 +144,10 @@ export class BoardFsActionsComponent {
   @Input() hasMadeFirstMove = false;
   /** „Aufgeben“ anbieten. Das E-Book-Brett spielt keine Lösung vor (die steht dort als Text), es blendet ihn aus. */
   readonly showGiveUp = input(true);
+
+  /** Buch-Löser: Rest der Linie nach dem „✔“ ({@link BasePuzzleSolver.restPhase}). */
+  readonly rest = input(false);
+  readonly skipRestClicked = output<void>();
 
   @Output() hintClicked = new EventEmitter<void>();
   @Output() resetClicked = new EventEmitter<void>();

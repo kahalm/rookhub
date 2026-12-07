@@ -2350,6 +2350,13 @@
     },
     "alternativeMove": "Ez is jó lépés — de a fő változat lépését játszd.",
     "alsoMate": "Ez is matt – megoldva!",
+    "rest": {
+      "solved": "Megoldva",
+      "hint": "Már értékelve, az óra áll. Játszd végig a könyv változatának hátralévő részét – a hibák már nem számítanak.",
+      "show": "Hátralévő rész mutatása",
+      "skip": "Hátralévő rész kihagyása",
+      "otherMove": "A könyv itt másképp folytatja – próbáld újra. Nem számít hibának."
+    },
     "hints": {
       "flagTitle": "Ezeknek a tippeknek a rossznak jelölése (admin)"
     },

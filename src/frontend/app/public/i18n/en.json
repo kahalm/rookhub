@@ -2746,6 +2746,13 @@
     "sourceGame": "Open the game",
     "alternativeMove": "Also a good move — but play the main line's move.",
     "alsoMate": "Also checkmate – solved!",
+    "rest": {
+      "solved": "Solved",
+      "hint": "Already scored, the clock has stopped. Play the rest of the book line – mistakes no longer count.",
+      "show": "Show the rest",
+      "skip": "Skip the rest",
+      "otherMove": "The book continues differently here – try again. This doesn't count as a mistake."
+    },
     "hints": {
       "flagTitle": "Mark these hints as bad (admin)"
     },

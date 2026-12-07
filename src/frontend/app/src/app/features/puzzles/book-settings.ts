@@ -11,6 +11,8 @@ export interface BookSettingsHost {
   readonly puzzle: BookPuzzleDto | null;
   /** Läuft gerade ein Lösungsversuch (Lös-Automat offen)? */
   readonly isSolving: boolean;
+  /** Rest nach dem „✔“: Aufgabe ist gewertet, das Brett normal. */
+  readonly restPhase: boolean;
   /** Erzwingt `?anarchy=max` en passant unabhängig von der Einstellung? */
   readonly anarchyForcedByUrl: boolean;
   readonly solveModes: { followLevel(level: number): void };
@@ -68,8 +70,9 @@ export class BookSettingsController {
     }
     // Modus-Wechsel = laufendes Puzzle neu starten; nach Gelöst/Gescheitert gilt die Stufe ab dem
     // nächsten Puzzle (ein Neuaufsetzen spränge aus der Durchsicht zurück ins Setup).
+    // Ebenso im Rest nach dem „✔“.
     // Derselbe Durchgang (P-1): ein Stufenwechsel nach dem ersten Fehlzug macht den Versuch nicht wieder meldbar.
-    if (h.puzzle && h.isSolving) h.setupPuzzle(h.puzzle, true);
+    if (h.puzzle && h.isSolving && !h.restPhase) h.setupPuzzle(h.puzzle, true);
   }
 
   setVizArrowEnabled(val: boolean): void {

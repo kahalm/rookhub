@@ -13,7 +13,7 @@ describe('BookSettingsController (Zerlegung Z18)', () => {
       prefs, dialog: { open: () => ({ afterClosed: () => of(null) }) }, puzzle: { id: 1 }, isSolving: false, anarchyForcedByUrl: false,
       solveModes: { followLevel: jasmine.createSpy('followLevel') },
       boardTheme: '', pieceSet: '', stockfishDepth: 0, themeMode: 'fixed', visualizationMode: 0, vizArrowEnabled: true,
-      enPassantForced: false, setups: 0, setupPuzzle() { h.setups++; }, clearVizOpponentArrow: jasmine.createSpy('drop'), updateBoard: () => {},
+      enPassantForced: false, restPhase: false, setups: 0, setupPuzzle() { h.setups++; }, clearVizOpponentArrow: jasmine.createSpy('drop'), updateBoard: () => {},
       ...over,
     };
     return h;

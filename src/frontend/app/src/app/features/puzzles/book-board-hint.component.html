@@ -1,4 +1,7 @@
 <div class="board-hint">
+  @if (solvedKey()) {
+    <span class="board-hint-solved" data-testid="rest-solved"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ solvedKey() | translate }}</span>
+  }
   @if (countdownSeconds() > 0) {
     <span class="board-hint-countdown">{{ 'solver.viz.countdown' | translate:{ seconds: countdownSeconds() } }}</span>
   }

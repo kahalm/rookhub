@@ -61,9 +61,11 @@ export abstract class SolverAssistBase<S extends string = never> extends SolverB
   get canShowMoreHints(): boolean { return this.hintLadder.canReveal(this.effectiveHints.length); }
   /** Gesamtzahl der aktuell relevanten Tipp-Stufen (für die „x/N"-Anzeige im Knopf). */
   get totalHints(): number { return this.effectiveHints.length; }
+  /** Zählt ein jetzt aufgedeckter Tipp für die Wertung (`hintsUsed`, „alle drei Tipps“)? */
+  protected get hintsCount(): boolean { return this.onHintLine; }
   /** Nächste Tipp-Stufe aufdecken (nur ON-PATH-Tipps zählen fürs `hintsUsed`-Statistikfeld). */
   showNextHint(): void {
-    this.hintLadder.reveal(this.effectiveHints.length, this.onHintLine);
+    this.hintLadder.reveal(this.effectiveHints.length, this.hintsCount);
   }
 
   /** Klassifikation des AKTUELL erwarteten Löserzugs (`solutionMoves[moveIndex]` aus der aktuellen
