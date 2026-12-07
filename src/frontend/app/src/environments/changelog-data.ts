@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.117.0", date: "2026-12-07", changes: [
+    { en: "Courses: if you have no course of your own yet, a tip at the top of the list shows how to get your Chessable courses here with the RepCheck extension and where PGN files belong. If RepCheck is already connected, only the last step is left. You can hide the tip.",
+      de: "Kurse: Wer noch keinen eigenen Kurs hat, sieht oben in der Liste, wie Chessable-Kurse mit der Erweiterung RepCheck hierher kommen und wohin PGN-Dateien gehören. Ist RepCheck schon verbunden, steht dort nur noch der letzte Schritt. Der Hinweis lässt sich ausblenden." },
+  ] },
   { version: "1.116.0", date: "2026-12-07", changes: [
     { en: "E-books: new Stockfish solutions without mate now end at the last move that is clearly the best, instead of always running for seven half-moves. After a decisive fork, for example, you no longer have to guess which of several equally good moves Stockfish plays. Solutions already stored and solutions from the book text stay as they are.",
       de: "E-Books: Neue Stockfish-Lösungen ohne Matt enden jetzt beim letzten Zug, der eindeutig der beste ist, statt immer sieben Halbzüge lang zu sein. Nach einer entscheidenden Gabel musst du zum Beispiel nicht mehr raten, welchen von mehreren gleich guten Zügen Stockfish spielt. Schon gespeicherte Lösungen und Lösungen aus dem Buchtext bleiben unverändert." },

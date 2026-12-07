@@ -760,6 +760,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Läuft eine Aktualisierung, ersetzt die Laufanzeige Text UND Knopf: Kreisel statt Symbol, „Update läuft – noch N
   von M“ (`role="status"`, Zahl sinkt, Status alle 3 s), auch nach einem Neuladen; danach Knopf zurück und Liste neu
   (1.057.0).
+- **Einstiegshinweis in einer Übersicht** (`/courses`, `app-course-import-hint`, 1.117.0): Wer noch nichts Eigenes hat, sieht
+  zwischen Kopf und Liste eine `--rh-info`-Karte mit Titel, höchstens drei kurzen Schritten, **einem** Hauptknopf und den
+  Nebenwegen als Textknöpfen; nur Wege, die dem Konto offenstehen, erledigte Schritte fallen weg. Für diese Nutzer ist die
+  Karte die Hauptsache (4.6), sie darf den ersten Eintrag also unter 40 % schieben, er beginnt aber weiter über der Falz.
+  Der Kopfknopf tritt solange umrandet zurück (5.4), der Leersatz (5.10) entfällt. × blendet sie je Konto und Gerät aus.
 - **„Mehr“ steht im Satz:** als Textknopf am Satzende (`aria-expanded`), nicht als eigener Flex-Eintrag — sonst
   steht er am Handy allein in einer Zeile (0.751.2).
   Zugeklappter Text wird **gemessen** auf höchstens 3 Zeilen gekürzt (`shared/clamp-more/clamp-more.directive.ts`:
@@ -2025,6 +2030,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-07 | 1.117.0 · Kursliste | Einstiegshinweis „So kommen deine Kurse hierher“ für Nutzer ohne eigenen Kurs (5.11) | Neue Konten kommen wegen ihrer Chessable-Kurse, sahen nur vier Matt-Kurse und gingen wieder | Auftrag 07.12. |
 | 2026-12-07 | 1.114.0 · Woodpecker-Löser | Zeile „Gelöst ab …“ mit Textknöpfen unter der Status-Karte, nur nach der Wertung (5.12) | Nutzer legt den Lösungspunkt selbst fest; vorher verriete die Zeile die Lösung | Wunsch User 07.12. |
 | 2026-12-07 | 1.113.0 · Buch-/Kurs-/Woodpecker-Löser | Rest der Buchlinie nach dem „✔“ (5.12): Karte „Gelöst“ mit stehender Uhr, „Rest zeigen“ + „Nächstes Puzzle“ als Textknöpfe; einspaltig „Gelöst“ auch unter dem Brett, im Brett-Vollbild „Rest überspringen“ | Gelöst am „✔“, die restlichen Züge sollen trotzdem abgefragt werden | Wunsch User 07.12. |
 | 2026-12-05 | 1.109.0 · Turnierseite | Turnierverlauf: Link „ÖSB-Elo-Vorschau“ (chess-results) im Seitenkopf neben dem Elo-Rechner und als Textknopf je Seite im Elo-Rechner, nur mit bekannter ÖSB-Nr. (8.2) | Die nationale Elo der nächsten Liste ohne Suchen erreichen, auch für Freunde und Verfolgte | Nutzerwunsch 05.12. |

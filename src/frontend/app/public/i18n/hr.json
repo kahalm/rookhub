@@ -1983,6 +1983,20 @@
     "title": "Tečajevi",
     "intro": "Prorađuj uvezenu knjigu zagonetku po zagonetku — slijedno ili nasumično. Tvoj napredak se sprema.",
     "emptyHint": "Još nema tečajeva. Stvori vlastiti tečaj gore — sa ili bez PGN-a.",
+    "importHint": {
+      "title": "Kako tvoji tečajevi dolaze ovamo",
+      "stepInstall": "Na računalu instaliraj RepCheck u Chromeu ili Firefoxu.",
+      "stepConnect": "U novoj kartici klikni „Poveži se s RookHubom“.",
+      "stepFetch": "Otvori svoj tečaj na chessable.com, klikni ikonu RepCheck, a zatim „Dohvati tečaj preko mog preglednika“.",
+      "connected": "RepCheck je povezan s RookHubom – ostao je još jedan korak:",
+      "where": "Tečajevi otvaranja obično završe pod Repertoari.",
+      "getRepCheck": "Nabavi RepCheck",
+      "openChessable": "Otvori Chessable",
+      "pgn": "Imaš PGN datoteku?",
+      "pgnOpenings": "Otvaranja: na repertoare",
+      "pgnPuzzles": "Zadaci: učitaj kao tečaj",
+      "hide": "Sakrij savjet"
+    },
     "create": {
       "title": "Stvori novi tečaj",
       "hint": "Vidljiv samo tebi — pozicije zatim dodaješ na stranici tečaja.",

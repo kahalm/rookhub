@@ -241,7 +241,7 @@ export const ROUTES = [
     r('rookhub', `/training-goals?tab=${tab}`, 'user', { label: `training-goals-${tab}`, main: TG_TAB })),
   r('rookhub', '/notifications', 'user', { main: ['.notif-container .list button.row', '.notif-container .empty-state', '.notif-container app-load-error'] }),
   r('rookhub', '/messages', 'user', { main: ['.msg-container .thread .bubble-row', '.msg-container .empty-state', '.msg-container mat-card.admin-hint', '.msg-container .reply', '.msg-container app-load-error'] }),
-  r('rookhub', '/courses', 'user', { main: ['.courses-container .course-grid mat-card.course-card', '.courses-container .empty-state', '.courses-container app-loading-spinner'] }),
+  r('rookhub', '/courses', 'user', { main: ['.courses-container .import-hint', '.courses-container .course-grid mat-card.course-card', '.courses-container .empty-state', '.courses-container app-loading-spinner'] }),
   r('rookhub', '/woodpecker', 'user', { main: ['.plans .plan', '.page .empty-state', '.page app-load-error'] }),
   // Trainerstunden (0.986.0): Menüpunkt standardmäßig nur für Admins, Stunden nur per Admin-Import.
   r('rookhub', '/training-videos', 'user', { roles: ['admin'], main: ['.lessons .lesson', '.page .empty-state', '.page app-load-error'] }),

@@ -68,6 +68,15 @@ Kapitelliste/Solver-Index (`/chapters`, `chapterIndex`), Kapitel-Modus und -Stat
 `BookPuzzleDto`, Wochenpost aus Kapitel, PGN-Export und die Termin-Sperre der Kalk-Serie (`CalcVisibility.IsHidden`).
 „ Kapitel A " und „Kapitel A" sind überall EIN Kapitel; die gespeicherten Namen bleiben unverändert (keine Migration).
 
+## Hinweis „So kommen deine Kurse hierher“ (1.117.0)
+
+`features/courses/course-import-hint.component.ts`, oben in `/courses`. Erscheint, wenn die Serverantwort keinen Kurs mit
+`isOwned` enthält (freigegebene und geteilte zählen nicht), nicht offline und nicht bei Ladefehler. Wege nach Menüfreigabe:
+`chessable` → RepCheck-Schritte und Hauptknopf zu `/chessable` (dort die Begründung, dann die Stores); `repertoires` →
+PGN mit Eröffnungen; immer → PGN mit Aufgaben (Hochladen-Dialog, ohne `chessable` der Hauptknopf). Ein gültiger
+`extension`-Token in `GET /api/profile/tokens` heißt „RepCheck verbunden“: nur der letzte Schritt, Hauptknopf öffnet
+chessable.com. Die Sperr-Warnung vor dem Holen zeigt weiterhin RepCheck. Ausgeblendet: `rookhub_courses_hint_off_<userId>`.
+
 ## Persönliche Taktiken (0.968.0)
 
 Wunsch 2026-11-14: am Ende der Zusammenfassung einer Partie (`docs/api/partie-zusammenfassung.md`; bis 0.972.x unter der Übersicht

@@ -1683,7 +1683,21 @@
   "courses": {
     "title": "Tanfolyamok",
     "intro": "Dolgozz végig egy importált könyvet feladványról feladványra – sorban vagy véletlenszerűen. A haladásod mentésre kerül.",
-    "emptyHint": "Még nincs importált könyv. Importálj könyveket az admin területen a „Könyvek” alatt.",
+    "emptyHint": "Még nincsenek tanfolyamok. Hozz létre fent egy sajátot — PGN-nel vagy anélkül.",
+    "importHint": {
+      "title": "Így kerülnek ide a tanfolyamaid",
+      "stepInstall": "Telepítsd a RepChecket a számítógépeden Chrome-ban vagy Firefoxban.",
+      "stepConnect": "Az új lapon kattints a „Connect to RookHub” gombra.",
+      "stepFetch": "Nyisd meg a tanfolyamodat a chessable.com oldalon, kattints a RepCheck ikonjára, majd a „Fetch course via my browser” gombra.",
+      "connected": "A RepCheck össze van kapcsolva a RookHubbal – már csak egy lépés van hátra:",
+      "where": "A megnyitási tanfolyamok általában a Repertoárok alá kerülnek.",
+      "getRepCheck": "RepCheck beszerzése",
+      "openChessable": "Chessable megnyitása",
+      "pgn": "Van PGN-fájlod?",
+      "pgnOpenings": "Megnyitások: a repertoárokhoz",
+      "pgnPuzzles": "Feladatok: feltöltés tanfolyamként",
+      "hide": "Tipp elrejtése"
+    },
     "sectionPublic": "Elérhető kurzusok",
     "sectionPublicHint": "A csoportjaidon keresztül megosztott kurzusok.",
     "sectionOwn": "Saját kurzusok",

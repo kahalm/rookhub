@@ -1983,6 +1983,20 @@
     "title": "Courses",
     "intro": "Work through an imported book puzzle by puzzle — sequentially or randomly. Your progress is saved.",
     "emptyHint": "No courses yet. Create your own course above — with or without a PGN.",
+    "importHint": {
+      "title": "How to get your courses here",
+      "stepInstall": "Install RepCheck in Chrome or Firefox on your computer.",
+      "stepConnect": "In the new tab, click “Connect to RookHub”.",
+      "stepFetch": "Open your course on chessable.com, click the RepCheck icon, then “Fetch course via my browser”.",
+      "connected": "RepCheck is connected to RookHub – one step left:",
+      "where": "Opening courses usually end up under Repertoires.",
+      "getRepCheck": "Get RepCheck",
+      "openChessable": "Open Chessable",
+      "pgn": "Have a PGN file?",
+      "pgnOpenings": "Openings: go to Repertoires",
+      "pgnPuzzles": "Puzzles: upload as a course",
+      "hide": "Hide this tip"
+    },
     "create": {
       "title": "Create a new course",
       "hint": "Visible only to you — add positions on the course page afterwards.",

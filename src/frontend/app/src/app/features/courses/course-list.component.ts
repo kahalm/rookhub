@@ -27,6 +27,7 @@ import { CourseCardComponent } from './course-card.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { CourseImportHintComponent, isCourseImportHintOff, setCourseImportHintOff } from './course-import-hint.component';
 
 /** Ein Abschnitt der Kursliste („In Arbeit", „Mit mir geteilt", „Öffentlich", „Eigene"). */
 export interface CourseSection {
@@ -43,7 +44,7 @@ export interface CourseSection {
     CommonModule, FormsModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatDialogModule,
     LoadingSpinnerComponent, TranslatePipe, ReprocessBannerComponent, CourseCardComponent, HelpHintComponent,
-    IconLabelDirective, LoadErrorComponent
+    IconLabelDirective, LoadErrorComponent, CourseImportHintComponent
   ],
   template: `
     <div class="courses-container">
@@ -77,7 +78,8 @@ export interface CourseSection {
             <mat-icon>upload_file</mat-icon>
             <span class="btn-label">{{ 'courses.import.button' | translate }}</span>
           </button>
-          <button mat-flat-button color="primary" [disabled]="creating" (click)="openCreateDialog()"
+          <!-- Steht der Import-Hinweis mit eigenem Hauptknopf darunter, tritt dieser Knopf umrandet zurück (DESIGN 5.4). -->
+          <button [matButton]="showImportHint ? 'outlined' : 'filled'" class="create-btn" [disabled]="creating" (click)="openCreateDialog()"
                   [attr.aria-label]="(creating ? 'courses.create.creating' : 'courses.create.button') | translate">
             <mat-icon>{{ creating ? 'hourglass_empty' : 'add' }}</mat-icon>
             <span class="btn-label">{{ (creating ? 'courses.create.creating' : 'courses.create.button') | translate }}</span>
@@ -97,13 +99,18 @@ export interface CourseSection {
         </div>
       }
 
+      @if (showImportHint) {
+        <app-course-import-hint (dismissed)="hideImportHint()" (upload)="openImportDialog()" />
+      }
+
       @if (loading) {
         <app-loading-spinner />
       } @else if (loadError) {
         <!-- d3-rk-ladefehler-endlos-spinner: gescheitertes Laden ohne Offline-Vorrat ist nicht „keine Kurse". -->
         <app-load-error messageKey="courses.loadFailed" (retry)="loadCourses()" />
       } @else if (courses.length === 0) {
-        <p class="empty-state">{{ 'courses.emptyHint' | translate }}</p>
+        <!-- Mit dem Import-Hinweis darüber ist der Leersatz überflüssig; er kommt erst, wenn der Hinweis weg ist. -->
+        @if (!showImportHint) { <p class="empty-state">{{ 'courses.emptyHint' | translate }}</p> }
       } @else {
         @if (filtered.length === 0) {
           <p class="empty-state">{{ 'courses.noMatch' | translate:{ query: search } }}</p>
@@ -219,6 +226,21 @@ export class CourseListComponent implements OnInit {
   private offlineFiles = new Set<string>();
   /** true = Server nicht erreichbar; Anzeige aus dem Offline-Cache (nur heruntergeladene Kurse). */
   offlineList = false;
+
+  /** „So kommen deine Kurse hierher“ auf diesem Gerät weggeklickt? */
+  private importHintOff = false;
+  /** Frische Liste vom Server da? Vorher (Ladekreis, Zwischenstand) weiß niemand, ob es eigene Kurse gibt. */
+  private loaded = false;
+
+  /** Hinweis nur ohne eigenen Kurs (geteilte und freigegebene zählen nicht) und nur mit Server-Antwort. */
+  get showImportHint(): boolean {
+    return this.loaded && !this.importHintOff && !this.offlineList && !this.loadError && !this.courses.some(c => c.isOwned);
+  }
+
+  hideImportHint(): void {
+    this.importHintOff = true;
+    setCourseImportHintOff(this.auth.currentUser?.userId);
+  }
 
   /** Aufgeklapptes Buch (Kapitelübersicht) bzw. null. */
   expandedBook: number | null = null;
@@ -413,6 +435,7 @@ export class CourseListComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.importHintOff = isCourseImportHintOff(this.auth.currentUser?.userId);
     this.offlineFiles = new Set(cachedBookFileNames());
     // Zurück aus einem Kurs: den zuletzt geladenen Stand SOFORT zeigen und still nachladen (Stale-while-revalidate,
     // derselbe Baustein wie die Repertoire-Übersicht — UserListSnapshot).
@@ -447,6 +470,7 @@ export class CourseListComponent implements OnInit {
         this.courses = this.sortCourses(courses);
         this.rebuildSections();
         this.offlineList = false;
+        this.loaded = true;
         // Dateiname ↔ Kurs-Id: damit ein einzelnes Buch-Puzzle die Sprachwahl seines Kurses findet.
         this.courseLang.rememberFiles(courses.map(c => ({ bookId: c.bookId, fileName: c.fileName })));
         saveCourseListCache(courses);   // Offline-Fallback aktuell halten

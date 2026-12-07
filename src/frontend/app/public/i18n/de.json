@@ -1983,6 +1983,20 @@
     "title": "Kurse",
     "intro": "Arbeite ein importiertes Buch puzzleweise durch — sequenziell oder zufällig. Dein Fortschritt wird gespeichert.",
     "emptyHint": "Noch keine Kurse. Lege oben einen eigenen Kurs an — mit oder ohne PGN.",
+    "importHint": {
+      "title": "So kommen deine Kurse hierher",
+      "stepInstall": "Installiere RepCheck am Computer in Chrome oder Firefox.",
+      "stepConnect": "Klicke im neuen Tab auf „Mit RookHub verbinden“.",
+      "stepFetch": "Öffne deinen Kurs auf chessable.com, klicke auf das RepCheck-Symbol und dann auf „Kurs über meinen Browser holen“.",
+      "connected": "RepCheck ist mit RookHub verbunden – es fehlt nur noch ein Schritt:",
+      "where": "Eröffnungskurse landen meist unter Repertoires.",
+      "getRepCheck": "RepCheck holen",
+      "openChessable": "Chessable öffnen",
+      "pgn": "Du hast eine PGN-Datei?",
+      "pgnOpenings": "Eröffnungen: zu Repertoires",
+      "pgnPuzzles": "Aufgaben: als Kurs hochladen",
+      "hide": "Hinweis ausblenden"
+    },
     "create": {
       "title": "Neuen Kurs erstellen",
       "hint": "Nur für dich sichtbar — Stellungen fügst du danach auf der Kursseite ein.",
