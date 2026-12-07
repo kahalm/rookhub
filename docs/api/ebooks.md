@@ -784,6 +784,10 @@ Seiten-Scrollkasten des PDF und der EPUB-Leser selbst (bekommen die Taste ohnehi
 im Kapitel-iframe, dessen Ereignisse den Host nicht erreichen). Raddrehung wird gesammelt (≥ 40 px = eine Seite: Chrome-Raste
 100 px, Firefox 3 Zeilen ≈ 48 px), danach 350 ms Pause gegen Doppelblättern bei Touchpads.
 
+**Verworfene Kapitel im EPUB** (1.118.1): Verwirft epub.js bei einem Sprung oder einer neuen Größe ein Kapitel, das noch lädt, wird
+dessen Promise nie fertig, und die Warteschlange dahinter steht. Fließend lud dann kein Nachbarkapitel mehr nach (Scrollen endete am
+Kapitelende), in „Seite“ blieb die Seite leer. `EpubViewerComponent.releaseDroppedViews` hängt sich dafür ab `started` an `manager.clear()`.
+
 **Lösen: gleichwertige Züge zählen** (0.780.3): Weicht der Zug von der Linie ab, bewertet Stockfish im Browser
 (`StockfishService`, Tiefe der Buch-Einstellung `prefs.bookStockfishDepth`, seit 1.011.0; vorher fest 14) die Stellung danach gegen die nach dem Buchzug (nach einer Abweichung: gegen die Stellung
 davor) aus Sicht des Ziehenden. Angenommen, wenn höchstens 50 cp schlechter, Remis bleibt Remis (beide ±80 cp) oder Gewinn

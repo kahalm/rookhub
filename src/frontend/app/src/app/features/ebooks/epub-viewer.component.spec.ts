@@ -375,3 +375,82 @@ describe('EpubViewerComponent', () => {
     expect(() => EpubViewerComponent.keepViews({})).not.toThrow();
   });
 });
+
+/** Mit dem echten epub.js: ein Kapitel wird verworfen, während es noch lädt (User 07.12.2026, #1471). */
+describe('EpubViewerComponent: verworfenes Kapitel blockiert den Leser nicht', () => {
+  interface Opened {
+    rendition: { display(t?: string): Promise<unknown>; next(): Promise<unknown>; resize(w: number, h: number): void; destroy(): void };
+    host: HTMLElement;
+    release: () => void;
+    requested: string[];
+    shown: () => (string | undefined)[];
+  }
+  let opened: Opened | null = null;
+
+  const until = async (cond: () => boolean): Promise<boolean> => {
+    for (let i = 0; i < 150 && !cond(); i++) await new Promise(r => setTimeout(r, 20));
+    return cond();
+  };
+
+  /** Buch mit sechs Kapiteln; `slow` antwortet erst nach `release()`. */
+  async function open(layout: 'pages' | 'scroll', slow: string): Promise<Opened> {
+    const ids = [1, 2, 3, 4, 5, 6];
+    const files: Record<string, string> = {
+      'container.xml': '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="b.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+      'b.opf': '<package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata/><manifest>'
+        + ids.map(i => `<item id="c${i}" href="c${i}.xhtml" media-type="application/xhtml+xml"/>`).join('')
+        + '</manifest><spine>' + ids.map(i => `<itemref idref="c${i}"/>`).join('') + '</spine></package>',
+    };
+    ids.forEach(i => files[`c${i}.xhtml`] =
+      `<html xmlns="http://www.w3.org/1999/xhtml"><head><title>${i}</title></head><body><p style="height:${layout === 'scroll' ? 1500 : 50}px">Kapitel ${i}</p></body></html>`);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>(r => { release = r; });
+    const requested: string[] = [];
+    const request = async (url: string): Promise<Document> => {
+      const name = url.split('/').pop()!;
+      requested.push(name);
+      if (name === slow) await gate;
+      if (!files[name]) throw new Error('404 ' + name);
+      return new DOMParser().parseFromString(files[name], name.endsWith('.xhtml') ? 'application/xhtml+xml' : 'application/xml');
+    };
+    const ePub = (await import('epubjs')).default as unknown as (o: Record<string, unknown>) => { open(u: string, w: string): Promise<unknown> };
+    const book = ePub({ replacements: 'none', requestMethod: request });
+    await book.open(BASE, 'directory');
+
+    TestBed.configureTestingModule({ imports: [EpubViewerComponent], providers: [provideTranslateService()] });
+    TestBed.overrideComponent(EpubViewerComponent, { set: { template: '<div #area style="width:400px;height:300px"></div>' } });
+    const f = TestBed.createComponent(EpubViewerComponent);
+    f.componentInstance.layout = layout;
+    document.body.appendChild(f.nativeElement);
+    const host = f.nativeElement as HTMLElement;
+    const rendition = (f.componentInstance as unknown as { createRendition(b: unknown): Opened['rendition'] }).createRendition(book);
+    const shown = () => Array.from(host.querySelectorAll('iframe')).map(i => i.contentDocument?.querySelector('p')?.textContent ?? undefined);
+    return opened = { rendition, host, release, requested, shown };
+  }
+
+  afterEach(() => { opened?.release(); try { opened?.rendition.destroy(); } catch { /* halb offen */ } opened?.host.remove(); opened = null; });
+
+  it('Fließend: nach einem Sprung mitten im Nachladen kommt das nächste Kapitel beim Scrollen weiter nach', async () => {
+    const o = await open('scroll', 'c1.xhtml');
+    void o.rendition.display('c2.xhtml');                            // lädt davor c1 nach …
+    expect(await until(() => o.requested.includes('c1.xhtml'))).toBeTrue();
+    void o.rendition.display('c5.xhtml');                            // … und wird dabei verworfen
+    expect(await until(() => o.shown().includes('Kapitel 5'))).toBeTrue();
+    o.release();
+    const box = o.host.querySelector('.epub-container')!;
+    expect(await until(() => { box.scrollTop = box.scrollHeight; return o.shown().includes('Kapitel 6'); })).toBeTrue();
+  });
+
+  it('Seite: neue Größe während eines Kapitelwechsels lässt keine leere Seite zurück', async () => {
+    const o = await open('pages', 'c2.xhtml');
+    await o.rendition.display('c1.xhtml');
+    await until(() => !!(o.rendition as unknown as { location?: unknown }).location);
+    void o.rendition.next();
+    expect(await until(() => o.requested.includes('c2.xhtml'))).toBeTrue();
+    o.rendition.resize(350, 300);
+    expect(await until(() => o.shown().includes('Kapitel 1'))).toBeTrue();
+    o.release();
+    void o.rendition.next();
+    expect(await until(() => o.shown().includes('Kapitel 2'))).toBeTrue();
+  });
+});

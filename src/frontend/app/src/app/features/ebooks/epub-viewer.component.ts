@@ -122,6 +122,15 @@ interface EpubRendition {
   destroy(): void;
 }
 
+/** Innerer Manager von epub.js, soweit {@link EpubViewerComponent.releaseDroppedViews} ihn anfasst (`trim` nur Fließend). */
+interface EpubManager {
+  q: { constructor: new (context: unknown) => EpubManager['q'] };
+  clear(): void;
+  append(...args: unknown[]): Promise<unknown>;
+  prepend(...args: unknown[]): Promise<unknown>;
+  trim?: () => Promise<void>;
+}
+
 interface EpubContents { document: Document; cfiFromNode(node: Node): string; sectionIndex?: number; }
 
 /** `ePub(data)` (Archiv) bzw. `ePub(options)` (leeres Buch, danach `open`). */
@@ -230,7 +239,6 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
         if (book.locations.length() > 0) target = book.locations.cfiFromPercentage(Math.min(pct, 100) / 100) || target;
       }
       await rendition.display(target).catch(() => rendition.display());
-      EpubViewerComponent.keepViews(rendition);
       this.zone.run(() => this.loading.set(false));
       book.loaded.navigation.then(nav => this.zone.run(() => this.toc.emit(nav.toc.map(t => ({ label: t.label.trim(), href: t.href })))))
         .catch(() => {});
@@ -286,6 +294,8 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
       : { width: '100%', height: '100%', flow: 'paginated', spread: 'none' };
     const rendition = book.renderTo(this.area.nativeElement, opts);
     this.rendition = rendition;
+    // Vor der ersten Anzeige, nicht danach: gesprungen wird auch, während das Buch noch Nachbarkapitel nachlädt.
+    rendition.on('started', () => { EpubViewerComponent.keepViews(rendition); EpubViewerComponent.releaseDroppedViews(rendition); });
     rendition.themes.default({ body: { 'line-height': '1.5' }, img: { 'max-width': '100%' } });
     rendition.themes.fontSize(`${this.fontScale}%`);
     rendition.hooks.content.register(c => this.markImages(c));
@@ -325,7 +335,6 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.area.nativeElement.replaceChildren();
     const r = this.createRendition(book);
     await r.display(cfi).catch(() => r.display());
-    EpubViewerComponent.keepViews(r);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -482,6 +491,29 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
     // Nur der continuous manager (Fließend) hat trim(); im Seitenmodus gibt es nichts zu tun.
     const m = (r as { manager?: { trim?: () => Promise<void> } }).manager;
     if (m && typeof m.trim === 'function') m.trim = () => Promise.resolve();
+  }
+
+  /**
+   * Verwirft epub.js ein Kapitel, das gerade noch lädt (`manager.clear()` bei Sprung oder neuer Größe), wird dessen
+   * `display()`-Promise nie fertig, und die Warteschlange dahinter steht für immer (User 07.12.2026, #1471):
+   * - Fließend: kein Nachbarkapitel lädt mehr nach, am Ende des angesprungenen Kapitels ist Schluss. Die wartenden Aufträge
+   *   galten den verworfenen Kapiteln: neue Warteschlange.
+   * - Seite: neue Größe während eines Kapitelwechsels → leere Seite, ‹ › ohne Wirkung. Das Blättern endet mit dem Verwerfen.
+   */
+  static releaseDroppedViews(r: unknown): void {
+    const m = (r as { manager?: EpubManager }).manager;
+    if (!m) return;
+    const clear = m.clear.bind(m);
+    if (typeof m.trim === 'function') {
+      m.clear = () => { m.q = new m.q.constructor(m); clear(); };
+      return;
+    }
+    let drop: () => void = () => undefined;
+    const untilDropped = (load: EpubManager['append']): EpubManager['append'] => (...args) =>
+      Promise.race([load(...args), new Promise<void>(resolve => { drop = resolve; })]);
+    m.append = untilDropped(m.append.bind(m));
+    m.prepend = untilDropped(m.prepend.bind(m));
+    m.clear = () => { drop(); clear(); };
   }
 
   /** Spine-Eintrag zu einem (evtl. anders kodierten) Inhaltsverzeichnis-Link, samt Sprungmarke; sonst `null`. */
