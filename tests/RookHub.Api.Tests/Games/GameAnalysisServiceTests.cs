@@ -383,7 +383,8 @@ public class GameAnalysisServiceTests : IDisposable
         var analysis = new GameAnalysis
         {
             UserId = userId, Title = title, Pgn = pgn, StartFen = GamePlies.StartFen(),
-            PlyCount = 2, IsPublic = isPublic, Status = GameAnalysisStatus.Done,
+            PlyCount = 2, IsPublic = isPublic,
+            Status = analyzed ? GameAnalysisStatus.Done : GameAnalysisStatus.Pending,   // wie die Pumpe: Done erst, wenn alles gerechnet ist
         };
         analysis.Positions.Add(new GameAnalysisPosition
         {
@@ -430,9 +431,52 @@ public class GameAnalysisServiceTests : IDisposable
             Ply = 1, Fen = GamePlies.StartFen(), GameMoveUci = "e7e5", GameMoveSan = "e5",
             CandidatesJson = null,
         });
+        halb.Status = GameAnalysisStatus.Running;
         await _db.SaveChangesAsync();
 
         Assert.Empty(await _svc.ListPublicAsync());
+        // Unfertig wird weiter nachgezaehlt: eine von zwei Stellungen.
+        Assert.Equal(1, Assert.Single(await _svc.ListAsync(user.Id)).AnalyzedPlies);
+    }
+
+    /// <summary>Die Liste liest „vollstaendig" am Status ab. Das traegt nur, wenn die Pumpe Done erst bei der letzten Stellung
+    /// setzt und ein Neustart mit aufgegebenen Stellungen es im selben Zug zuruecknimmt.</summary>
+    [Fact]
+    public async Task ListPublic_folgtPumpeUndNeustart()
+    {
+        var user = await CreateUserWithEngineAsync();
+        var dto = await _svc.CreateAsync(user.Id, new CreateGameAnalysisRequest { Pgn = Game });
+        await _svc.SetPublicAsync(user.Id, isAdmin: false, dto.Id, true);
+        var positions = await _db.GameAnalysisPositions.Where(p => p.GameAnalysisId == dto.Id).OrderBy(p => p.Ply).ToListAsync();
+        foreach (var p in positions) p.AnalysisJobId = null;
+        foreach (var p in positions.Skip(1)) p.CandidatesJson = "[{\"uci\":\"e2e4\",\"cp\":20}]";
+        await _db.SaveChangesAsync();
+        await _svc.PumpOneAsync(dto.Id);
+        Assert.Empty(await _svc.ListPublicAsync());
+
+        positions[0].CandidatesJson = "[]";   // aufgegeben zaehlt als gerechnet
+        positions[0].AnalysisJobId = null;
+        await _db.SaveChangesAsync();
+        await _svc.PumpOneAsync(dto.Id);
+        var row = Assert.Single(await _svc.ListPublicAsync());
+        Assert.Equal(positions.Count(p => p.GameMoveUci != ""), row.AnalyzedPlies);
+
+        await _svc.RestartAsync(user.Id, dto.Id);
+        Assert.Empty(await _svc.ListPublicAsync());
+    }
+
+    /// <summary>Der Filter darf die Stellungen nicht anfassen: ueber sie las MariaDB die ganze Tabelle (Zeitueberschreitung
+    /// auf Prod ab 26.11.2026).</summary>
+    [Fact]
+    public void ListPublic_filterOhneStellungstabelle()
+    {
+        using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql("Server=localhost;Database=x;User=x;Password=x", DbServerVersion.Current).Options);
+
+        var sql = GameAnalysisQueries.PublicReady(db.GameAnalyses).Select(g => g.Id).ToQueryString();
+
+        Assert.Contains("`Status`", sql);
+        Assert.DoesNotContain("GameAnalysisPositions", sql);
     }
 
     /// <summary>Der Stellungsfilter des Bestands (anonym, <c>?line=</c>): dieselbe Menge wie der Baum —

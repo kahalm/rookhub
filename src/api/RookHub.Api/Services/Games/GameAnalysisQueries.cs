@@ -56,8 +56,7 @@ internal sealed class GameAnalysisQueries
     internal async Task<List<GameAnalysisDto>> ListPublicAsync(CancellationToken ct = default,
         string? line = null)
     {
-        var query = _db.GameAnalyses.AsNoTracking()
-            .Where(g => g.IsPublic && g.Positions.Any() && !g.Positions.Any(p => p.CandidatesJson == null));
+        var query = PublicReady(_db.GameAnalyses.AsNoTracking());
 
         var prefix = GuessOpeningTree.Normalize(line);
         if (prefix.Length > 0)
@@ -73,6 +72,17 @@ internal sealed class GameAnalysisQueries
         await FillGuessSideAsync(rows, ct);
         return rows.OrderBy(r => r.Title, StringComparer.OrdinalIgnoreCase).ToList();
     }
+
+    /// <summary>
+    /// Freigegeben UND vollständig gerechnet. „Vollständig“ sagt der Status: <see cref="GameAnalysisStatus.Done"/> setzt
+    /// allein die Pumpe, und erst, wenn jede Stellung eine Kandidatenliste hat; wer Stellungen wieder öffnet (Neustart,
+    /// Reparatur, korrigierte Vereinspartie), setzt im selben Speichern auf Pending zurück. Die Vertiefung lässt Done stehen.
+    /// <para>Nicht über die Stellungen prüfen: <c>Positions.Any() &amp;&amp; !Positions.Any(offen)</c> ließ MariaDB die
+    /// Unterabfrage materialisieren, also alle 3,8 Mio. Stellungen (4 GB) lesen, für 655 Partien — Zeitüberschreitung nach
+    /// 30 s bei jedem Aufruf (Prod ab 26.11.2026).</para>
+    /// </summary>
+    internal static IQueryable<GameAnalysis> PublicReady(IQueryable<GameAnalysis> analyses)
+        => analyses.Where(g => g.IsPublic && g.Status == GameAnalysisStatus.Done);
 
     /// <summary>
     /// Traegt in jede Zeile ein, welche Seite man dort uebernimmt — die des Gewinners.
@@ -137,7 +147,8 @@ internal sealed class GameAnalysisQueries
     /// <summary>Die Listen-Abbildung an EINER Stelle (eigene Partien und kuratierter Bestand
     /// unterscheiden sich nur im Filter). Geholt werden nur die Spalten der Liste: `Pgn` ist
     /// LONGTEXT und würde sonst für JEDE Partie mitgelesen, obwohl die Übersicht ihn nie anzeigt —
-    /// `Annotated` fragt ihn deshalb IN SQL (LIKE), die Spalte selbst bleibt draußen.</summary>
+    /// `Annotated` fragt ihn deshalb IN SQL (LIKE), die Spalte selbst bleibt draußen.
+    /// Die gerechneten Halbzüge zählt nur eine unfertige Partie nach; fertig heißt alle (<see cref="PublicReady"/>).</summary>
     private async Task<List<GameAnalysisDto>> ProjectAsync(IQueryable<GameAnalysis> query, CancellationToken ct)
     {
         var rows = await query
@@ -147,7 +158,9 @@ internal sealed class GameAnalysisQueries
                 g.Id, g.Title, g.White, g.Black, g.Result, g.Event, g.TargetDepth, g.MultiPv,
                 g.EngineId, g.TargetNodes, g.Status, g.PlyCount, g.LastError, g.CreatedAt, g.FinishedAt, g.IsPublic,
                 Annotated = g.Pgn.Contains("{"),
-                Analyzed = g.Positions.Count(p => p.CandidatesJson != null && p.GameMoveUci != ""),
+                Analyzed = g.Status == GameAnalysisStatus.Done
+                    ? g.PlyCount
+                    : g.Positions.Count(p => p.CandidatesJson != null && p.GameMoveUci != ""),
             })
             .ToListAsync(ct);
         return rows.Select(r => new GameAnalysisDto

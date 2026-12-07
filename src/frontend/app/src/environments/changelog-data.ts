@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.114.1", date: "2026-12-07", changes: [
+    { en: "Guess the move: the list of ready-made games loads again. It had been failing with an error after 30 seconds.",
+      de: "Punktepartie: Die Liste der fertigen Partien lädt wieder. Zuletzt brach sie nach 30 Sekunden mit einem Fehler ab." },
+  ] },
   { version: "1.114.0", date: "2026-12-07", changes: [
     { en: "Woodpecker: you can now decide for yourself after which move a puzzle is solved. Once it has been scored, go to one of your moves with ◀ ▶ and choose „Solved from here“ (the last one means the whole line). This takes priority over the book's „✔“ and applies to all your Woodpecker trainings. If you just failed the puzzle and the mistake came after that move, this attempt now counts as solved, with the time up to that move.",
       de: "Woodpecker: Du kannst jetzt selbst festlegen, ab welchem Zug eine Aufgabe gelöst ist. Nach der Wertung mit ◀ ▶ zu einem deiner Züge gehen und „Ab hier gelöst“ wählen (am letzten: „Ganze Linie“). Das geht vor dem „✔“ des Buchs und gilt für alle deine Woodpecker-Trainings. Bist du gerade gescheitert und kam der Fehler erst nach diesem Zug, zählt dieser Versuch jetzt als gelöst, mit der Zeit bis dorthin." },
