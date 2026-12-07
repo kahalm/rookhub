@@ -206,13 +206,27 @@ ein chess-results-Turnier). Jetzt öffnet `/live/lichess/:roundId` (Turnierseite
   Engine rechnet nur EINE Stellung: mehrere Bretter wechseln sich ab (20 s, dann 40 s, 80 s …; ein neuer Anlauf zeigt nichts Flacheres).
   Höchstens 3 externe Suchen zugleich (der Server erlaubt 4 Ströme je Konto, einer bleibt fürs Analysebrett), Browser 1–3 nach
   Prozessorkernen.
-- **Nichts rechnet**, solange der Tab verdeckt ist (`document.hidden`) oder ein Brett im Vollbild die anderen verdeckt. Im Vollbild
-  übernimmt die feste Engine das Seitenteil (`LiveStudy`, `useRemote`; dort gilt dessen Rückfall auf den Browser).
+- **Nichts rechnet**, solange der Tab verdeckt ist (`document.hidden`); im Vollbild rechnet nur dieses Brett (`focusOn`). Im Vollbild und
+  am großen Brett folgt die feste Engine der Stellung am Brett (Blättern, eigene Züge) mit der dort gewählten Linienzahl; die
+  Browser-Engine des Seitenteils ruht so lange — EINE Rechnung je Brett (1.120.0).
 - **Belegt/keine Antwort** (502, 429, 20 s ohne Zeile): Hinweis am Brett, neuer Versuch nach 15 s, verdoppelt bis 2 min — kein stiller
   Wechsel auf den Browser. Offline/abgemeldet: Hinweis, Liste alle 60 s neu. Neue Kennung nach Provider-Neustart → über den Namen.
 - **Gemerkt** je Gerät (`rookhub_live_engines`, `live-pins.ts`, höchstens 60): `g:Runde.Partie`, dazu `f:FIDE-ID`, wenn die Ansicht dem
   Spieler dieses Bretts folgt (`?fide=`, `?player=`, verfolgte Spieler) — so gilt sie auch in seiner nächsten Runde. Nicht in Adresse
   oder geteilter Ansicht.
+
+## Großes Brett (1.120.0, Wunsch 2026-12-07)
+
+„ein brett groß … (wie auf dem normalen analysebrett - und die anderen bretter klein darunter“. Knopf „Großes Brett“ / „Übersicht“ auf
+`/tournaments/:id/live`, `/live/:token`, `/live/lichess/:roundId` und `/live/followed` (nicht im Kalender-Abschnitt).
+
+- `LiveMainBoard` (`live-main-board.ts`): Hauptbrett = gewähltes, sonst das des verfolgten Spielers (`?fide=`, `?player=`), sonst die erste
+  laufende Partie; bleibt nach Partieende stehen. Gemerkt je Gerät (`rookhub_live_main`) und als `?main=<Partie>` in der Adresse
+  (ein geöffneter Link ändert die Gerätevorliebe nicht). Nicht Teil der geteilten Ansicht.
+- Karte `main`: derselbe Stand und dasselbe Seitenteil wie im Vollbild (`LiveStudy`): Zugliste, ← → Pos1 Ende, „Selbst ziehen“, klickbare
+  Engine-Linien, „Zur Live-Stellung“. Ein neuer Live-Zug ändert nichts, solange man blättert oder eine Variante steht.
+- Karte `compact`: Namen, Uhren, Brett, Wert; die ganze Karte ist ein Knopf (`pick`). Läuft live weiter, auch ihre feste Engine.
+  Teilen sich Hauptbrett und kleines Brett eine Engine, kommt eine neue Stellung des Hauptbretts sofort dran.
 
 ## Geteilte, lebende Ansicht (1.029.0, Wunsch 2026-11-26)
 

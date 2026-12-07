@@ -116,6 +116,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_live_best', 'Live-Bretter: „Besten Zug zeigen“ an/aus (Standard an, je Gerät, nicht in der geteilten Ansicht)'),
   d('rookhub_live_fs', 'Live-Bretter im Vollbild: Browser-Engine an/aus und Zahl der Linien (je Gerät)'),
   d('rookhub_live_engines', 'Live-Bretter: feste Engine je Partie bzw. verfolgtem Spieler (Kennung + Name der Engine, höchstens 60; je Gerät, nicht in der geteilten Ansicht)'),
+  d('rookhub_live_main', 'Live-Bretter: „Großes Brett“ an/aus und zuletzt gewähltes Hauptbrett (je Gerät)'),
   d('rookhub_live_view_keys', 'Live-Bretter: Bearbeitungsschlüssel selbst geteilter Ansichten (Gäste ändern ihre Ansicht weiter)'),
   d('rookhub_game_', 'Partie-Rückblick: Pfeil, Symbole, Linien, Engine-Ansicht', true),
   d('rookhub_guess_accept', 'Punktepartie: angenommene Züge'),

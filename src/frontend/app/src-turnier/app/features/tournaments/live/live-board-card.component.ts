@@ -12,7 +12,7 @@ import { LiveBoardEnginesService, PinnedBoard } from './live-board-engines.servi
 import { LiveBoardPinComponent } from './live-board-pin.component';
 import { LiveBoardStudyComponent } from './live-board-study.component';
 import { LiveBoardsService } from './live-boards.service';
-import { LiveFsPrefs, LiveStudy, readLiveFsPrefs } from './live-study';
+import { LiveStudy, readLiveFsPrefs } from './live-study';
 import { chessTitle } from '../tournament-table.util';
 import { LiveEval, LiveGame, LivePlayer } from './live-boards.models';
 import { LiveAlert } from './live-vibrate';
@@ -28,16 +28,24 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
  * die Browser-Engine mit Linien und „Selbst ziehen“ ({@link LiveStudy}, {@link LiveBoardStudyComponent}).
  *
  * Feste Engine (1.119.0): eine gewählte Engine rechnet an diesem Brett mit und folgt jedem Zug ({@link LiveBoardEnginesService});
- * Balken und Pfeil zeigen dann ihren Wert. Im Vollbild übernimmt sie das Seitenteil, die übrigen Bretter ruhen.
+ * Balken und Pfeil zeigen dann ihren Wert. Im Vollbild und am großen Brett folgt sie der Stellung am Brett (Blättern, eigene Züge).
+ *
+ * Großes Brett (1.120.0): `main` zeigt die Karte mit demselben Seitenteil wie das Vollbild in der Seite, `compact` die übrigen klein —
+ * ein Klick irgendwo auf eine kleine Karte (`pick`) macht sie zum großen Brett.
  */
 @Component({
   selector: 'app-live-board-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ChessBoardComponent, TranslatePipe, MatButtonModule, MatIconModule, LiveBoardStudyComponent, LiveBoardPinComponent],
-  host: { '(document:keydown)': 'onKey($event)' },
+  host: { '(document:keydown)': 'onKey($event)', '[class.main]': 'main()' },
   template: `
-    <article #card class="lb-card" [class.lb-fs]="fs()" [class.lb-flash-result]="flash() === 'result'" [class.lb-flash-swing]="flash() === 'swing'" [class.lb-wide]="fs() && wide()" [attr.role]="fs() ? 'dialog' : null" [attr.aria-modal]="fs() ? 'true' : null" [attr.tabindex]="fs() ? -1 : null" [attr.aria-label]="('tournaments.live.boardN' | translate:{ board: board() }) + ': ' + game().white.name + ' – ' + game().black.name">
+    <article #card class="lb-card" [class.lb-fs]="fs()" [class.lb-main]="main() && !fs()" [class.lb-compact]="compact()" [class.lb-flash-result]="flash() === 'result'" [class.lb-flash-swing]="flash() === 'swing'" [class.lb-wide]="!!study() && wide()" [attr.role]="fs() ? 'dialog' : null" [attr.aria-modal]="fs() ? 'true' : null" [attr.tabindex]="fs() ? -1 : null" [attr.aria-label]="('tournaments.live.boardN' | translate:{ board: board() }) + ': ' + game().white.name + ' – ' + game().black.name">
+      @if (compact()) {
+        <!-- Kleines Brett: die ganze Karte ist EIN Knopf -->
+        <button type="button" class="lb-pick" (click)="pick.emit()"
+                [attr.aria-label]="'tournaments.live.main.pick' | translate:{ white: game().white.name, black: game().black.name }"></button>
+      }
       <div class="lb-top">
         <span class="lb-board" [title]="caption() ?? ''">{{ 'tournaments.live.boardN' | translate:{ board: board() } }}@if (caption(); as c) { <span class="lb-caption">· {{ c }}</span> }</span>
         @if (!game().finished && moveNo(); as n) {
@@ -48,6 +56,7 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
           <!-- Fertig: nur das Ergebnis, die Zugzahl steht im Tooltip (schmale Karte, 26.11.: „½–½“ brach in zwei Zeilen um) -->
           <span class="lb-result" [title]="moveNo() ? ('tournaments.live.moveN' | translate:{ move: moveNo() }) : null">{{ resultText() }}</span>
         }
+        @if (!compact()) {
         <!-- Nur dieses Brett drehen (Wunsch 2026-11-26): lokal für diesen Zuschauer, die Vorgabe (eigene Mannschaft unten) bleibt sonst -->
         <button mat-icon-button type="button" class="lb-icon lb-turn" (click)="turn.emit()" [attr.aria-pressed]="turned()"
                 [attr.aria-label]="'tournaments.live.turnBoard' | translate" [title]="'tournaments.live.turnBoard' | translate">
@@ -60,7 +69,7 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
             <mat-icon>biotech</mat-icon>
           </a>
         }
-        @if ((fs() || !removable()) && roomUrl(); as url) {
+        @if ((fs() || main() || !removable()) && roomUrl(); as url) {
           <!-- Gemeinsam analysieren (1.085.0, seit 1.103.0 auch in der kleinen Karte): RookHub fragt nach dem Namen des Raums
                (Vorschlag aus der Paarung + Turnier) und legt ihn mit der Partie bis zum gezeigten Zug an, dann Teilen-Dialog.
                Kleine Karte eines hinzugefügten Bretts (mit ✕): kein Platz für einen vierten Knopf — dort nur im Vollbild. -->
@@ -75,6 +84,7 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
                   [attr.aria-label]="'tournaments.live.removeBoard' | translate" [title]="'tournaments.live.removeBoard' | translate">
             <mat-icon>close</mat-icon>
           </button>
+        }
         }
         @if (fs()) {
           <!-- Vollbild verlassen (auch Esc) — letzter Knopf im Kopf -->
@@ -107,8 +117,8 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
         <div class="lb-cg" #cg>
           <app-chess-board [fen]="boardFen()" [lastMove]="boardLastMove()" [flipped]="flipped()" [arrows]="bestArrows()"
                            [playable]="!!study()?.ownMoves()" (userMove)="study()?.play($event)"
-                           [fullscreenMode]="fs() ? 'none' : 'custom'" (fullscreenRequest)="openFs()" />
-          @if (game().finished && !fs()) {
+                           [fullscreenMode]="fs() || compact() ? 'none' : 'custom'" (fullscreenRequest)="openFs()" />
+          @if (game().finished && !study()) {
             <!-- Fertig (Wunsch 2026-11-28): Brett abgedunkelt, Ergebnis groß darüber; Klicks gehen durch (pointer-events: none),
                  im Vollbild nicht — dort wird nachgespielt. -->
             <div class="lb-final" role="img" [attr.aria-label]="'tournaments.live.resultOverlay' | translate:{ result: resultText() }"
@@ -129,7 +139,7 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
           <span class="lb-only" [title]="'tournaments.live.onlyMoveTip' | translate:onlyMoveTip()">{{ 'tournaments.live.onlyMove' | translate }}</span>
         }
         @if (clock(!flipped()); as c) { <span class="lb-clock" role="timer">{{ c }}</span> }
-        @if (pinnable() && !footOn()) {
+        @if (pinnable() && !compact() && !footOn()) {
           <!-- Ohne Fußzeile steht die Engine-Wahl neben der Uhr: die Karte wird nicht höher (Bretterwand, zwei Reihen) -->
           <app-live-board-pin class="lb-pin" [board]="pinned" [pin]="null" [target]="pinTarget()" />
         }
@@ -142,11 +152,14 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
               {{ evalLabel() }}@if (shownEval()!.depth; as d) { · {{ 'tournaments.live.depth' | translate:{ depth: d } }} }@if (bestSan(); as san) { · <span class="lb-best" [title]="'tournaments.live.bestMoveLabel' | translate:{ move: san }">{{ san }}</span> }
             </div>
           }
-          @if (pinnable()) { <app-live-board-pin class="lb-pin" [class.on]="!!pin()" [board]="pinned" [pin]="pin()" [target]="pinTarget()" /> }
+          @if (pinnable() && (!compact() || pin())) {
+            <app-live-board-pin class="lb-pin" [class.on]="!!pin()" [board]="pinned" [pin]="pin()" [target]="pinTarget()" [readonly]="compact()" [small]="compact()" />
+          }
         </div>
       }
       @if (study(); as st) {
-        <app-live-board-study class="lb-side" [study]="st" [pgnState]="pgnState()" (retry)="loadPgn()" />
+        <app-live-board-study class="lb-side" [study]="st" [pgnState]="pgnState()" (retry)="loadPgn()"
+                              [board]="pinned" [pin]="pin()" [target]="pinTarget()" [choose]="!fs()" [finished]="game().finished" />
       }
     </article>
   `,
@@ -242,6 +255,19 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
       --lb-fs-board: min(calc(100dvh - 150px), calc(100vw - 420px));
       grid-template-columns: calc(var(--lb-fs-board) + 14px) minmax(280px, 1fr);
       grid-template-rows: auto auto auto auto minmax(0, 1fr); height: 100dvh; box-sizing: border-box; }
+    /* Großes Brett in der Seite (1.120.0): dieselbe Aufteilung wie im Vollbild, so hoch wie das Brett; schmal untereinander */
+    :host(.main) { grid-column: 1 / -1; }
+    .lb-card.lb-main { padding: 8px 12px 12px; gap: 6px; }
+    .lb-card.lb-main.lb-wide { display: grid; column-gap: 16px; row-gap: 4px; --lb-fs-board: clamp(320px, min(calc(100dvh - 300px), calc(100vw - 460px)), 760px);
+      grid-template-columns: calc(var(--lb-fs-board) + 14px) minmax(280px, 640px); grid-template-rows: repeat(5, auto); }
+    .lb-main.lb-wide .lb-side { height: 0; min-height: 100%; }
+    /* Kleines Brett: nur Namen, Uhren, Brett und Wert; der Knopf liegt über der ganzen Karte */
+    .lb-compact { position: relative; padding: 6px; font-size: 0.8rem; }
+    .lb-compact .lb-top { font-size: 0.75rem; }
+    .lb-compact .lb-elo, .lb-compact .lb-only { display: none; }
+    .lb-pick { position: absolute; inset: 0; z-index: 6; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+    .lb-pick:hover { box-shadow: inset 0 0 0 2px var(--rh-accent); }
+    .lb-pick:focus-visible { outline: 3px solid var(--rh-accent); outline-offset: -1px; }
     .lb-wide .lb-top { grid-column: 1 / -1; }
     .lb-wide .lb-ptop, .lb-wide .lb-boardrow, .lb-wide .lb-pbot, .lb-wide .lb-foot { grid-column: 1; }
     .lb-wide .lb-side { grid-column: 2; grid-row: 2 / -1; margin-top: 0; min-height: 0; overflow-y: auto; }
@@ -277,16 +303,23 @@ export class LiveBoardCardComponent {
   /** FIDE-ID des Spielers, dem diese Ansicht folgt (`?fide=`, `?player=`, verfolgte Spieler): seine feste Engine wandert in die nächste Runde mit. */
   readonly followFide = input<string | null>(null);
 
+  /** Großes Brett der Seite (Seitenteil daneben/darunter) bzw. kleines Brett darunter (1.120.0). */
+  readonly main = input(false);
+  readonly compact = input(false);
+  readonly pick = output<void>();
+
   private readonly engines = inject(LiveBoardEnginesService);
   /** Feste Engine dieses Bretts (1.119.0): Wahl (je Gerät) und Rechenstand. */
   readonly pinned = new PinnedBoard();
   readonly pinTarget = computed(() => ({ roundId: this.roundId(), gameId: this.game().id, fide: this.followFide() }),
     { equal: (a, b) => a.roundId === b.roundId && a.gameId === b.gameId && a.fide === b.fide });
   readonly pin = computed(() => this.game().finished ? null : this.engines.pinOf(this.pinTarget()));
-  readonly pinnable = computed(() => !this.game().finished && !this.fs());
+  readonly pinnable = computed(() => !this.game().finished && !this.study());
   /** Fußzeile der Karte: mit Balken immer (kein Sprung, wenn der erste Wert kommt), sonst nur mit fester Engine. */
   readonly footOn = computed(() => this.evalLine() || (this.pinnable() && (this.showEval() || !!this.pin())));
-  private releaseHold?: () => void;
+  private releaseFocus?: () => void;
+  /** Wusste das Seitenteil beim letzten Abgleich von einer festen Engine? */
+  private studyPinned = false;
 
   /** Analyse-Link: in der installierten App im selben Fenster, sonst neuer Tab. */
   readonly linkTarget = analysisLinkTarget();
@@ -351,7 +384,9 @@ export class LiveBoardCardComponent {
   readonly barEval = computed<LiveEval | null>(() => {
     const st = this.study();
     if (st?.engineOn()) { const t = st.session.topEval(); return t ? { ...t, source: 'engine', depth: st.session.depth() } : null; }
-    return this.atLive() ? this.boardEval() : null;
+    if (this.atLive()) return this.boardEval();
+    const own = this.pin() ? this.pinned.eval() : null;
+    return own ? { ...own, source: 'engine', depth: null } : null;
   });
   readonly share = computed(() => whiteShare(this.barEval()));
   readonly evalLabel = computed(() => evalText(this.shownEval()));
@@ -364,9 +399,8 @@ export class LiveBoardCardComponent {
   readonly bestArrows = computed<BoardArrow[]>(() => {
     const st = this.study();
     if (st?.engineOn()) return st.arrows();
-    if (!this.atLive()) return [];
-    const own = this.pin() && this.showBest() ? liveBestMove(this.game().fen, this.pinned.best()) : null;
-    const b = own ?? this.best();
+    const own = this.pin() && (st || this.showBest()) ? liveBestMove(this.boardFen(), this.pinned.best()) : null;
+    const b = own ?? (this.atLive() ? this.best() : null);
     return b ? [{ from: b.from, to: b.to, brush: 'blue' }] : [];
   });
   readonly bestSan = computed(() => {
@@ -408,31 +442,29 @@ export class LiveBoardCardComponent {
     // Feste Engine: neuer Zug → neue Stellung; Partie zu Ende oder „Keine“ → Schluss.
     effect(() => {
       const pin = this.pin();
-      const fen = this.game().fen;
-      untracked(() => this.engines.update(this.pinned, pin, fen));
+      const fen = this.boardFen();
+      const st = this.study();
+      const lines = st?.session.lineSlots();
+      untracked(() => {
+        // EINE Rechnung je Brett: mit fester Engine ruht die Browser-Engine des Seitenteils, ohne gilt die gemerkte Wahl.
+        if (st && !!pin !== this.studyPinned) { this.studyPinned = !!pin; st.setEngine(!pin && readLiveFsPrefs().engine); }
+        this.engines.update(this.pinned, pin, fen, lines, !!st);
+      });
     });
-    destroyRef.onDestroy(() => { this.teardown(); this.engines.release(this.pinned); });
+    effect(() => {
+      const main = this.main();
+      untracked(() => { if (main) this.openStudy(); else if (!this.fs()) this.closeStudy(); });
+    });
+    destroyRef.onDestroy(() => { this.leaveFs(); this.closeStudy(); this.engines.release(this.pinned); });
   }
 
   /** Vollbild-Knopf des Bretts: Karte groß, Zugliste + Engine dazu. */
   openFs(): void {
     if (this.fs()) return;
-    // Feste Engine rechnet im Vollbild weiter (dort mit Zugliste und eigenen Zügen); die verdeckten Bretter ruhen so lange.
-    const pin = this.pin();
-    this.releaseHold = this.engines.hold();
-    const prefs = readLiveFsPrefs();
-    const st = this.createStudy({ ...prefs, engine: prefs.engine || !!pin });
-    const remote = pin ? this.engines.resolve(pin) : null;
-    if (remote) st.session.useRemote(remote, this.engines.transport);
-    st.update(this.game());
-    this.study.set(st);
+    this.openStudy();
+    this.releaseFocus = this.engines.focusOn(this.pinned);
     this.fs.set(true);
-    if (typeof window !== 'undefined' && window.matchMedia) {
-      this.wideQuery = window.matchMedia('(orientation: landscape) and (min-width: 600px)');
-      this.onWide();
-      this.wideQuery.addEventListener?.('change', this.onWide);
-    }
-    this.loadPgn();
+    this.watchWide();
     const el = this.cardEl()?.nativeElement;
     if (el && fullscreenSupported()) {
       this.offFs = onFullscreenChange(() => {
@@ -445,15 +477,41 @@ export class LiveBoardCardComponent {
     queueMicrotask(() => el?.focus({ preventScroll: true }));
   }
 
-  /** Nahtstelle für Tests (sonst startet Stockfish). */
-  createStudy(prefs: LiveFsPrefs): LiveStudy { return new LiveStudy(undefined, prefs); }
+  /** Nachspielen/Engine/eigene Züge einschalten (großes Brett und Vollbild teilen sich EINEN Stand). */
+  private openStudy(): void {
+    if (this.study()) return;
+    const prefs = readLiveFsPrefs();
+    this.studyPinned = !!this.pin();
+    const st = new LiveStudy(undefined, { ...prefs, engine: prefs.engine && !this.studyPinned });
+    st.update(this.game());
+    this.study.set(st);
+    this.watchWide();
+    this.loadPgn();
+  }
+
+  private closeStudy(): void {
+    if (this.pgnTimer) { clearTimeout(this.pgnTimer); this.pgnTimer = null; }
+    this.wideQuery?.removeEventListener?.('change', this.onWide);
+    this.wideQuery = null;
+    this.study()?.destroy();
+    this.study.set(null);
+  }
+
+  /** Seitenteil neben dem Brett: im Vollbild quer, in der Seite erst ab 900 px Breite. */
+  private watchWide(): void {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    this.wideQuery?.removeEventListener?.('change', this.onWide);
+    this.wideQuery = window.matchMedia(this.fs() ? '(orientation: landscape) and (min-width: 600px)' : '(min-width: 900px)');
+    this.onWide();
+    this.wideQuery.addEventListener?.('change', this.onWide);
+  }
 
   closeFs(): void {
     if (!this.fs()) return;
     const wasReal = this.realFs && isFullscreen(this.cardEl()?.nativeElement);
-    this.teardown();
+    this.leaveFs();
     this.fs.set(false);
-    this.study.set(null);
+    if (this.main()) this.watchWide(); else this.closeStudy();
     if (wasReal) exitFullscreen().catch(() => { /* schon draußen */ });
   }
 
@@ -479,11 +537,11 @@ export class LiveBoardCardComponent {
     });
   }
 
-  /** Tasten im Vollbild: ←/→ Zug zurück/vor, Pos1/Ende, Esc schließt (auch ohne Element-Vollbild). */
+  /** Tasten im Vollbild und am großen Brett: ←/→ Zug zurück/vor, Pos1/Ende, Esc schließt (auch ohne Element-Vollbild). */
   onKey(e: KeyboardEvent): void {
     const st = this.study();
-    if (!st || !this.fs()) return;
-    if (e.key === 'Escape') { e.preventDefault(); this.closeFs(); return; }
+    if (!st) return;
+    if (this.fs() && e.key === 'Escape') { e.preventDefault(); this.closeFs(); return; }
     if (!isBoardHotkey(e)) return;
     switch (e.key) {
       case 'ArrowLeft': st.prev(); break;
@@ -500,15 +558,11 @@ export class LiveBoardCardComponent {
     this.pgnTimer = setTimeout(() => { this.pgnTimer = null; this.loadPgn(); }, 1500);
   }
 
-  private teardown(): void {
+  private leaveFs(): void {
     this.offFs?.(); this.offFs = undefined;
     this.realFs = false;
-    if (this.pgnTimer) { clearTimeout(this.pgnTimer); this.pgnTimer = null; }
-    this.wideQuery?.removeEventListener?.('change', this.onWide);
-    this.wideQuery = null;
-    this.study()?.destroy();
-    this.releaseHold?.();
-    this.releaseHold = undefined;
+    this.releaseFocus?.();
+    this.releaseFocus = undefined;
   }
 
   /** Misst cg-board relativ zur Brettzeile; beobachtet es zusätzlich, sobald Chessground es angelegt hat. */

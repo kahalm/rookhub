@@ -10,6 +10,7 @@ import { AuthService } from '@rh/core/auth.service';
 import { EinkService } from '@rh/core/eink.service';
 import { partnerSiteUrl } from '@rh/core/partner-site';
 import { LiveBoardCardComponent } from './live-board-card.component';
+import { LiveMainBoard } from './live-main-board';
 import { LiveBoardsService } from './live-boards.service';
 import { FollowedLiveGame, LiveGame, LiveStreamEvent } from './live-boards.models';
 import { finishedLast, isLiveGameIdFor, isLiveRoundId, readLiveBest, readLiveEval, readTurned, writeLiveEval, writeTurned } from './live-boards.util';
@@ -52,19 +53,24 @@ interface FollowedBoard {
             </a>
           }
         </div>
+        @if (page()) {
+          <button mat-stroked-button type="button" class="fl-main" (click)="main.toggle()">
+            <mat-icon>{{ main.on() ? 'grid_view' : 'featured_video' }}</mat-icon>{{ (main.on() ? 'tournaments.live.main.off' : 'tournaments.live.main.on') | translate }}
+          </button>
+        }
         <ul class="fl-sources">
           @for (s of sources(); track s.roundId) {
             <li><a [href]="s.url" target="_blank" rel="noopener">{{ s.tourName }} · {{ s.roundName }}<mat-icon class="fl-ext" aria-hidden="true">open_in_new</mat-icon></a></li>
           }
         </ul>
-        <div class="fl-grid">
-          @for (b of boards(); track b.key) {
+        <div class="fl-grid" [class.has-main]="main.id()">
+          @for (b of main.boards(); track b.key) {
             @if (b.game; as g) {
               <app-live-board-card [game]="g" [board]="b.board" [caption]="b.caption"
                                    [flipped]="b.info.followedIsBlack !== turnedIds().has(g.id)" [turned]="turnedIds().has(g.id)" (turn)="toggleTurn(g.id)"
                                    [showEval]="evalOn()" [showBest]="evalOn() && bestOn()" [roundId]="b.info.roundId"
                                    [analysisUrl]="analysisUrl(b.info.roundId, g.id)"
-                                   [followFide]="(b.info.followedIsBlack ? g.black : g.white).fideId"
+                                   [main]="main.id() === g.id" [compact]="!!main.id() && main.id() !== g.id" (pick)="main.pick(g.id)" [followFide]="(b.info.followedIsBlack ? g.black : g.white).fideId"
                                    [receivedAt]="received()[g.id] ?? 0" [now]="now()" [attr.data-game]="g.id" />
             } @else {
               <div class="fl-wait">
@@ -96,6 +102,8 @@ interface FollowedBoard {
     .fl-sources a:hover { text-decoration: underline; }
     .fl-ext { font-size: 16px; width: 16px; height: 16px; flex: none; }
     .fl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+    .fl-grid.has-main { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+    .fl-main { margin-bottom: 8px; }
     .fl-wait { border: 1px dashed color-mix(in srgb, currentColor 24%, transparent); border-radius: 8px; padding: 12px;
       display: flex; flex-direction: column; gap: 4px; min-height: 80px; justify-content: center; }
     .fl-wait-names { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -137,6 +145,9 @@ export class FollowedLiveComponent {
     });
     return finishedLast(list, b => !!b.game?.finished);
   });
+
+  /** Ein Brett groß, die anderen klein darunter (1.120.0) — nur auf der eigenen Seite, nicht im Kalender. */
+  readonly main = new LiveMainBoard(this.boards, () => false, () => this.page());
 
   /** Je Runde ein Link zur Übertragung. */
   readonly sources = computed(() => {

@@ -1462,6 +1462,11 @@
         "login": "Ehhez a motorhoz jelentkezz be.",
         "failed": "A böngésző motorja nem indul el."
       },
+      "main": {
+        "on": "Nagy tábla",
+        "off": "Áttekintés",
+        "pick": "{{white}} – {{black}} nagyban"
+      },
       "resultOverlay": "A játszma véget ért: {{result}}",
       "extLoading": "A közvetítés betöltése …",
       "extPending": "Várakozás {{count}} játszmára …",

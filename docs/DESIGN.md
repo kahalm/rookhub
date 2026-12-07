@@ -1736,6 +1736,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   der Uhr (die Karte wird nicht höher); mit Engine in `--rh-accent`. Menü mit Radio-Zeilen: „Keine Engine“, „Browser“, eigene Engines (offline
   gesperrt, Zusatz „· teilt sich mit anderem Brett“), Gäste „Anmelden für eigene Engines“. Gewählt ersetzt sie die Wertzeile: Name · Tiefe,
   darunter immer zwei Linienzeilen (0,8 rem, Wert als Schild, Züge mit „…“) bzw. an ihrer Stelle ein leiser Hinweissatz gleicher Höhe.
+  **Großes Brett** (1.120.0): Rahmenknopf „Großes Brett“ (`featured_video`) bzw. „Übersicht“ (`grid_view`) in der Werkzeugzeile. Das Hauptbrett steht
+  als volle Rasterzeile oben: ab 900 px Brett links (320–760 px, nach Fensterhöhe), rechts das Seitenteil des Vollbilds in Bretthöhe; schmal
+  untereinander. Darunter kleine Karten (ab 150 px, Abstand 8 px, Handy zwei je Reihe) ohne Knöpfe und Elo — die ganze Karte ist ein Knopf,
+  Überfahren = 2-px-Akzentrahmen.
   **Link teilen** (1.024.0): rechts im Kopf ein Rahmenknopf `share` + „Link teilen“ (unter 480 px nur das Symbol, 48 px
   breit, Name per `aria-label`), für Gäste wie Angemeldete. Am Handy (`pointer: coarse` + Web Share API) das Teilen-Blatt,
   sonst Zwischenablage mit Snackbar „Link zu dieser Ansicht kopiert.“ — wie „Link teilen“ der Partien (8.1). Der Link trägt
@@ -2034,6 +2038,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-07 | 1.120.0 · Turnierseite | Live-Bretter: Ansicht „Großes Brett“ — Hauptbrett mit Zugliste und Engine-Linien, übrige Bretter klein darunter und als Ganzes anklickbar (8.2) | Eine Partie wie am Analysebrett verfolgen, ohne die anderen zu verlieren | Nutzerwunsch 07.12. |
 | 2026-12-07 | 1.119.0 · Turnierseite | Live-Bretter: Symbolknopf `memory` je Karte mit Engine-Menü, darunter Name, Tiefe und zwei Linien der festen Engine, Hinweissatz statt Linien bei belegter Engine (8.2) | Einzelne Partien mit eigener Engine verfolgen, ohne alle Bretter zu rechnen | Nutzerwunsch 07.12. |
 | 2026-12-07 | 1.118.0 · E-Book-Brett | Auge im „Training“ zeigt die aktuelle Stellung auf demselben Brett, Ziehen geht weiter (ersetzt „nur ansehen“ aus 0.837.0); Weiterklicken/Vorziehen auch im Training-Lösen und gegen Maia (Maia auf `app-puzzle-board`), nicht wo man beide Seiten zieht | Wie Stufe 1 im Puzzle-Löser | Wunsch User 07.12. |
 | 2026-12-07 | 1.117.0 · Kursliste | Einstiegshinweis „So kommen deine Kurse hierher“ für Nutzer ohne eigenen Kurs (5.11) | Neue Konten kommen wegen ihrer Chessable-Kurse, sahen nur vier Matt-Kurse und gingen wieder | Auftrag 07.12. |

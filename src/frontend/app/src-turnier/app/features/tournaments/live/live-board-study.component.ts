@@ -1,11 +1,14 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LiveEnginePanelComponent } from '@rh/features/games/live-engine-panel.component';
 import { SanPipe } from '@rh/shared/chess/san.pipe';
 import { MoveListComponent } from '@rh/shared/pgn-viewer/move-list.component';
-import { LiveStudy, writeLiveFsPrefs } from './live-study';
+import { LiveBoardPinComponent } from './live-board-pin.component';
+import { PinnedBoard } from './live-board-engines.service';
+import { LivePin, LivePinTarget } from './live-pins';
+import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
 
 /**
  * Seitenteil eines Live-Bretts im Vollbild (1.036.0): Blättern, „Zur Live-Stellung“, Engine an/aus + Linienzahl,
@@ -19,7 +22,7 @@ import { LiveStudy, writeLiveFsPrefs } from './live-study';
   selector: 'app-live-board-study',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, MoveListComponent, LiveEnginePanelComponent],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, MoveListComponent, LiveEnginePanelComponent, LiveBoardPinComponent],
   template: `
     @let s = study();
     <div class="ls-bar">
@@ -42,9 +45,9 @@ import { LiveStudy, writeLiveFsPrefs } from './live-study';
       }
     </div>
     <div class="ls-opts">
-      <button mat-stroked-button type="button" class="ls-engine" [class.on]="s.engineOn()" [attr.aria-pressed]="s.engineOn()"
-              (click)="setEngine(!s.engineOn())"><mat-icon>memory</mat-icon>{{ 'tournaments.live.fs.engine' | translate }}</button>
-      @if (s.engineOn()) {
+      @if (!pin()) {<button mat-stroked-button type="button" class="ls-engine" [class.on]="s.engineOn()" [attr.aria-pressed]="s.engineOn()"
+              (click)="setEngine(!s.engineOn())"><mat-icon>memory</mat-icon>{{ 'tournaments.live.fs.engine' | translate }}</button>}
+      @if (s.engineOn() || pin()) {
         <label class="ls-lines">{{ 'tournaments.live.fs.lines' | translate }}
           <select [value]="'' + s.session.lineSlots()" (change)="setLines($any($event.target).value)">
             @for (n of lineChoices; track n) { <option [value]="'' + n" [selected]="n === s.session.lineSlots()">{{ n }}</option> }
@@ -77,6 +80,10 @@ import { LiveStudy, writeLiveFsPrefs } from './live-study';
         <p class="ls-hint">{{ 'tournaments.live.fs.noMoves' | translate }}</p>
       }
     </div>
+    <!-- Feste Engine: EINE Rechnung je Brett — sie folgt der Stellung am Brett, die Browser-Engine des Seitenteils ruht -->
+    @if (pinnable()) {
+      <app-live-board-pin class="ls-pin" [board]="board()" [pin]="pin()" [target]="target()" [study]="s" [readonly]="!choose()" />
+    }
     @if (s.engineOn()) {
       <app-live-engine-panel [session]="s.session" [gameFen]="s.baseFen()" [showVariation]="false" (closed)="setEngine(false)" />
     }
@@ -97,6 +104,8 @@ import { LiveStudy, writeLiveFsPrefs } from './live-study';
     .ls-var { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.9rem; }
     .ls-var-icon { color: var(--rh-accent); font-size: 18px; width: 18px; height: 18px; }
     .ls-var-san { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+    /* Der Knopf ragt samt Tippziel 12 px über seine Zeile — ohne Innenabstand wäre das Seitenteil seitlich verschiebbar */
+    .ls-pin { padding-right: 12px; min-width: 0; }
     .ls-hint { margin: 0; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
     /* Zugliste scrollt in ihrem Kasten (der aktive Zug scrollt nur ihn, nie die Seite) */
     .ls-moves { flex: 1 1 auto; min-height: 120px; max-height: 40dvh; overflow: hidden; display: flex; flex-direction: column;
@@ -112,6 +121,13 @@ export class LiveBoardStudyComponent {
   /** Stand des PGN-Abrufs (Zugliste). */
   readonly pgnState = input<'loading' | 'ok' | 'error'>('loading');
   readonly retry = output<void>();
+  /** Feste Engine dieses Bretts (1.119.0): Wahl und Rechenstand; `choose` = Engine-Menü anbieten (nicht im Vollbild). */
+  readonly board = input.required<PinnedBoard>();
+  readonly pin = input.required<LivePin | null>();
+  readonly target = input.required<LivePinTarget>();
+  readonly choose = input(false);
+  readonly finished = input(false);
+  readonly pinnable = computed(() => !!this.pin() || (this.choose() && !this.finished()));
   readonly lineChoices = [1, 2, 3, 4, 5];
 
   setEngine(on: boolean): void {
@@ -126,6 +142,7 @@ export class LiveBoardStudyComponent {
 
   private remember(): void {
     const s = this.study();
-    writeLiveFsPrefs({ engine: s.engineOn(), lines: s.session.lineSlots() });
+    // Mit fester Engine ist die Browser-Engine nur ihretwegen aus — die gemerkte Wahl bleibt.
+    writeLiveFsPrefs({ engine: this.pin() ? readLiveFsPrefs().engine : s.engineOn(), lines: s.session.lineSlots() });
   }
 }

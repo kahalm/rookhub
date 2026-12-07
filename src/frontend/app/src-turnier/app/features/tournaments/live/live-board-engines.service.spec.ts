@@ -86,6 +86,18 @@ describe('LiveBoardEnginesService (feste Engine je Brett)', () => {
     discardPeriodicTasks();
   }));
 
+  it('großes Brett: neue Stellung verdrängt das kleine Brett auf derselben Engine sofort, mit eigener Linienzahl', fakeAsync(() => {
+    const small = new PinnedBoard(), big = new PinnedBoard();
+    s.update(small, { id: 'rhe_a', name: '' }, FEN1);
+    s.update(big, { id: 'rhe_a', name: '' }, FEN2, 4, true);
+    tick(1);
+    expect(active().map(r => [r.work.initialFen, r.work.multiPv])).toEqual([[FEN2, 4]]);
+    tick(PIN_SLICE_MS - 2000);
+    expect(active().map(r => r.work.initialFen)).toEqual([FEN2]);
+    s.release(small); s.release(big);
+    discardPeriodicTasks();
+  }));
+
   it('höchstens drei externe Suchen zugleich; das vierte Brett kommt nach dem Zeitanteil dran', fakeAsync(() => {
     const boards = ['rhe_a', 'rhe_b', 'rhe_c', 'rhe_d'].map(id => { const b = new PinnedBoard(); s.update(b, { id, name: '' }, FEN1); return b; });
     expect(active().length).toBe(3);
@@ -123,11 +135,13 @@ describe('LiveBoardEnginesService (feste Engine je Brett)', () => {
     hidden = false;
     document.dispatchEvent(new Event('visibilitychange'));
     expect(active().map(r => r.work.initialFen)).toEqual([FEN2]);
-    const release = s.hold();
-    expect(active().length).toBe(0);
+    const big = new PinnedBoard();
+    s.update(big, { id: 'rhe_b', name: '' }, FEN1);
+    const release = s.focusOn(big);
+    expect(active().map(r => r.id)).toEqual(['rhe_b']);
     release(); release();
-    expect(active().length).toBe(1);
-    s.release(b);
+    expect(active().length).toBe(2);
+    s.release(b); s.release(big);
     discardPeriodicTasks();
   }));
 

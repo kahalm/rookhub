@@ -14,6 +14,7 @@ import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spin
 import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
 import { LiveBoardCardComponent } from './live-board-card.component';
 import { LiveBoardsService } from './live-boards.service';
+import { LiveMainBoard } from './live-main-board';
 import { LichessRoundPage, LiveGame, LiveStreamEvent } from './live-boards.models';
 import { finishedLast, isLiveGameIdFor, isLiveRoundId, readLiveBest, readLiveEval, readTurned, writeLiveEval, writeTurned } from './live-boards.util';
 import { boardNumber } from './followed-live.component';
@@ -60,6 +61,11 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
             <span class="ll-live"><span class="ll-dot" aria-hidden="true"></span>{{ 'tournaments.live.state.live' | translate }}</span>
           }
           <mat-slide-toggle [checked]="evalOn()" (change)="setEval($event.checked)">{{ 'tournaments.live.engineBar' | translate }}</mat-slide-toggle>
+          @if (boards().length) {
+          <button mat-stroked-button type="button" class="live-main" (click)="main.toggle()">
+            <mat-icon>{{ main.on() ? 'grid_view' : 'featured_video' }}</mat-icon>{{ (main.on() ? 'tournaments.live.main.off' : 'tournaments.live.main.on') | translate }}
+          </button>
+          }
           @if (ongoingOther(); as o) {
             <a mat-stroked-button class="ll-jump" [routerLink]="['/live/lichess', o.id]" queryParamsHandling="preserve">
               <mat-icon>live_tv</mat-icon>{{ 'tournaments.live.lichess.toOngoing' | translate:{ round: o.name } }}
@@ -73,13 +79,14 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
           <p class="ll-error" role="status">{{ key | translate }}</p>
         }
         @if (boards().length) {
-          <div class="ll-grid">
-            @for (b of boards(); track b.key) {
+          <div class="ll-grid" [class.has-main]="main.id()">
+            @for (b of main.boards(); track b.key) {
               @if (b.game; as g) {
                 <app-live-board-card [game]="g" [board]="b.board"
                                      [flipped]="isFollowedBlack(g) !== turnedIds().has(g.id)" [turned]="turnedIds().has(g.id)" (turn)="toggleTurn(g.id)"
                                      [showEval]="evalOn()" [showBest]="evalOn() && bestOn()" [roundId]="p.roundId"
                                      [analysisUrl]="analysisUrl(p.roundId, g.id)" [followFide]="followFide(g)"
+                                     [main]="main.id() === g.id" [compact]="!!main.id() && main.id() !== g.id" (pick)="main.pick(g.id)"
                                      [receivedAt]="received()[g.id] ?? 0" [now]="now()" [attr.data-game]="g.id" />
               } @else {
                 <div class="ll-wait">
@@ -120,6 +127,7 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
     .ll-sources a:hover { text-decoration: underline; }
     .ll-ext { font-size: 16px; width: 16px; height: 16px; flex: none; }
     .ll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+    .ll-grid.has-main { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
     .ll-wait { border: 1px dashed color-mix(in srgb, currentColor 24%, transparent); border-radius: 8px; padding: 12px;
       display: flex; flex-direction: column; gap: 4px; min-height: 80px; justify-content: center; }
     .ll-wait-names { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -178,6 +186,9 @@ export class LichessLiveComponent {
     });
     return finishedLast(list, b => !!b.game?.finished);
   });
+
+  /** Ein Brett groß, die anderen klein darunter (1.120.0) — mit `?fide=` zuerst das Brett dieses Spielers. */
+  readonly main = new LiveMainBoard(this.boards, g => !!this.followFide(g));
 
   /** Partien über der Strom-Grenze — die stehen bei Lichess. */
   readonly hidden = computed(() => Math.max(0, (this.page()?.games.length ?? 0) - LICHESS_MAX_BOARDS));

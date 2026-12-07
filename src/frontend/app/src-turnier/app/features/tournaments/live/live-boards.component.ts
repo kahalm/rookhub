@@ -24,6 +24,7 @@ import { LocalScorePipe } from '../tournament-table.util';
 import { LiveBoardCardComponent } from './live-board-card.component';
 import { LiveBoardSlot, LiveGame, LiveMatchSlot, LiveRoundLayout, LiveState, LiveStatus, LiveStreamEvent, LiveViewState } from './live-boards.models';
 import { LiveBoardsService } from './live-boards.service';
+import { LiveMainBoard } from './live-main-board';
 import { LiveCardFlip } from './live-card-flip';
 import { broadcastHost, broadcastRoundUrl, finishedLast, isLiveGameIdFor, isLiveRoundId, LIVE_LOST_GRACE_MS, LIVE_VIEW_SAVE_MS, joinParam, parseAddParam, parseExtParam, points, readLiveBest, readTurned, readLiveEval, readViewKey, samePlayer, scoreText, writeLiveEval,
   writeLiveBest, writeTurned, writeViewKey } from './live-boards.util';
@@ -140,6 +141,11 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
           <button mat-stroked-button type="button" class="live-add" (click)="openAdd()">
             <mat-icon>add</mat-icon>{{ 'tournaments.live.addBoard' | translate }}
           </button>
+          @if (allBoards().length > 0) {
+          <button mat-stroked-button type="button" class="live-main" (click)="main.toggle()">
+            <mat-icon>{{ main.on() ? 'grid_view' : 'featured_video' }}</mat-icon>{{ (main.on() ? 'tournaments.live.main.off' : 'tournaments.live.main.on') | translate }}
+          </button>
+          }
           <mat-slide-toggle [checked]="evalOn()" (change)="setEval($event.checked)">{{ 'tournaments.live.engineBar' | translate }}</mat-slide-toggle>
           <!-- Besten Zug zeigen (1.030.0): je Gerät, nicht in Adresse/geteilter Ansicht; braucht den Balken (die Bewertung liefert den Zug) -->
           <mat-slide-toggle class="live-best" [checked]="bestOn()" [disabled]="!evalOn()" (change)="setBest($event.checked)">{{ 'tournaments.live.bestMove' | translate }}</mat-slide-toggle>
@@ -223,12 +229,13 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
           }
           @if (allBoards().length > 0) {
             <!-- EIN Raster für alle Bretter: Mannschaft/Runde, hinzugefügte, fremde, weitere — keine Abschnittsgrenzen -->
-            <div class="board-grid" #grid>
-              @for (b of allBoards(); track b.key) {
+            <div class="board-grid" [class.has-main]="main.id()" #grid>
+              @for (b of main.boards(); track b.key) {
                 <app-live-board-card [attr.data-key]="b.key" [game]="b.game" [board]="b.board" [flipped]="b.flipped !== turnedIds().has(b.game.id)"
                                      [turned]="turnedIds().has(b.game.id)" (turn)="toggleTurn(b.game.id)" [showEval]="evalOn()" [showBest]="bestOn()"
                                      [analysisUrl]="analysisUrl(b.roundId ?? null, b.game.id)" [roundId]="b.roundId ?? null"
                                      [caption]="b.caption ?? (b.captionKey ? (b.captionKey | translate) : null)"
+                                     [main]="main.id() === b.game.id" [compact]="!!main.id() && main.id() !== b.game.id" (pick)="main.pick(b.game.id)" 
                                      [followFide]="followFide(b.game)" [removable]="!!b.removeKind" (remove)="removeBoard(b)"
                                      [receivedAt]="received()[b.game.id] ?? 0" [now]="now()"
                                      [flash]="flashes()[b.game.id] ?? null" [attr.data-game]="b.game.id" />
@@ -283,6 +290,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
     /* Karten ≥ 240 px (Brett ≈ 216 px): 1920 px → 7 Spalten, 1280 px → 4, unter ~520 px eine; min(100%, …) verhindert
        Seiten-Scroll auf ganz schmalen Geräten. */
     .board-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+    .board-grid.has-main { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
     .muted { color: var(--mat-sys-on-surface-variant); }
     .mh-elo { margin-left: 0.4em; font-size: 0.8rem; font-weight: 400; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
     .live-add mat-icon { margin-right: 4px; }
@@ -534,6 +542,9 @@ export class LiveBoardsComponent implements OnInit {
     }
     return finishedLast(out, b => b.game.finished, b => b.group ?? '');
   });
+
+  /** Ein Brett groß, die anderen klein darunter (1.120.0) — je Gerät, nicht Teil der geteilten Ansicht. */
+  readonly main = new LiveMainBoard(this.allBoards, g => !!this.followFide(g));
 
   private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
   private readonly flip = new LiveCardFlip();

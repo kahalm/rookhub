@@ -6,9 +6,11 @@ import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '@rh/core/auth.service';
 import { engineTagKey, isEngineOffline } from '@rh/features/analysis/external-engine.service';
+import { EngineLineComponent } from '@rh/features/games/engine-line.component';
 import { SanPipe } from '@rh/shared/chess/san.pipe';
 import { requireAccount } from '../../../core/require-account';
 import { LiveBoardEnginesService, PIN_LINES, PinStatus, PinnedBoard } from './live-board-engines.service';
+import { LiveStudy } from './live-study';
 import { BROWSER_ENGINE, LivePin, LivePinTarget } from './live-pins';
 
 /** Zustände, die statt der Linien als Satz dastehen (solange es für die Stellung noch keine Linien gibt). */
@@ -22,17 +24,17 @@ const NOTES: readonly PinStatus[] = ['waiting', 'busy', 'offline', 'login', 'fai
   selector: 'app-live-board-pin',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, SanPipe],
+  imports: [MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, SanPipe, EngineLineComponent],
   template: `
     <div class="pin-head">
       @if (pin()) {
         <span class="pin-name" [title]="name() ?? ''">{{ name() ?? ('analysis.engineBrowser' | translate) }}</span>
         @if (board().depth(); as d) { <span class="pin-depth">{{ 'tournaments.live.depth' | translate:{ depth: d } }}</span> }
       }
-      <button mat-icon-button type="button" class="pin-btn" [class.on]="!!pin()" [matMenuTriggerFor]="menu" (menuOpened)="engines.loadEngines()"
+      @if (!readonly()) {<button mat-icon-button type="button" class="pin-btn" [class.on]="!!pin()" [matMenuTriggerFor]="menu" (menuOpened)="engines.loadEngines()"
               [attr.aria-label]="'tournaments.live.pin.choose' | translate" [title]="'tournaments.live.pin.choose' | translate">
         <mat-icon>memory</mat-icon>
-      </button>
+      </button>}
     </div>
     @if (pin()) {
       @if (note(); as n) {
@@ -40,9 +42,9 @@ const NOTES: readonly PinStatus[] = ['waiting', 'busy', 'offline', 'login', 'fai
       } @else {
         <!-- Immer gleich viele Zeilen: beim Zugwechsel springt die Karte nicht -->
         <ol class="pin-lines">
-          @for (i of slots; track i) {
+          @for (i of slots(); track i) {
             @if (board().lines()[i]; as l) {
-              <li><span class="pin-eval" [class.white]="l.positive">{{ l.evalText }}</span><span class="pin-san" [title]="l.san | san:'text'">{{ l.san | san:'text' }}</span></li>
+              <li><span class="pin-eval" [class.white]="l.positive">{{ l.evalText }}</span><span class="pin-san" [title]="l.san | san:'text'">@if (study(); as st) {<app-engine-line [fen]="st.fen()" [san]="l.san" [active]="st.session.activeLine()" (picked)="st.playLine($event.line, $event.at)" />} @else {{{ l.san | san:'text' }}}</span></li>
             } @else { <li aria-hidden="true">&nbsp;</li> }
           }
         </ol>
@@ -93,7 +95,13 @@ export class LiveBoardPinComponent {
   readonly board = input.required<PinnedBoard>();
   readonly pin = input.required<LivePin | null>();
   readonly target = input.required<LivePinTarget>();
-  readonly slots = Array.from({ length: PIN_LINES }, (_, i) => i);
+  /** Großes Brett/Vollbild: Linien der Stellung am Brett, Züge klickbar (hängen sich als Variante an). */
+  readonly study = input<LiveStudy | null>(null);
+  /** Nur zeigen, ohne Engine-Wahl (kleines Brett; Vollbild — dort blieben Menüs unsichtbar). */
+  readonly readonly = input(false);
+  /** Kleines Brett: nur die beste Linie. */
+  readonly small = input(false);
+  readonly slots = computed(() => Array.from({ length: this.small() ? 1 : this.study()?.session.lineSlots() ?? PIN_LINES }, (_, i) => i));
 
   get loggedIn(): boolean { return this.auth.isLoggedIn; }
 

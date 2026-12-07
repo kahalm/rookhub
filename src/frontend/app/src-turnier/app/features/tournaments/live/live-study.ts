@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import { Chess, Move } from 'chess.js';
 import { AnalysisEngineService } from '@rh/features/analysis/analysis-engine.service';
-import { LiveEngineSession } from '@rh/features/games/live-engine-session';
+import { LiveEngineSession, LiveMove } from '@rh/features/games/live-engine-session';
 import { BoardArrow, UserBoardMove } from '@rh/shared/pgn-viewer/chess-board.component';
 import { parseOneGame, START_FEN } from '@rh/shared/pgn-viewer/pgn-parser';
 import { LiveGame } from './live-boards.models';
@@ -155,6 +155,17 @@ export class LiveStudy {
 
   /** Eigener Zug am Brett: die Ansicht bleibt ab jetzt an diesem Partiezug stehen. */
   play(move: UserBoardMove): void {
+    this.branchHere();
+    this.session.play(move, this.baseFen());
+  }
+
+  /** Engine-Linie ab der Stellung am Brett als Variante anhängen, man steht nach `at` Zügen. */
+  playLine(line: LiveMove[], at: number): void {
+    this.branchHere();
+    this.session.extend(this.baseFen(), line, at);
+  }
+
+  private branchHere(): void {
     if (this.cursor() === null) {
       // Abzweig festhalten. Hinkt die Zugliste der Live-Stellung hinterher, zweigt man trotzdem an der Live-FEN ab.
       const live = this.live();
@@ -164,7 +175,6 @@ export class LiveStudy {
         this.syncEngine();   // Abzweig-Index jetzt setzen — später verwirft `sync` die eigenen Züge sonst als „anderer Zug“
       }
     }
-    this.session.play(move, this.baseFen());
   }
 
   /** Eigene Züge verwerfen und wieder der Partie folgen. */

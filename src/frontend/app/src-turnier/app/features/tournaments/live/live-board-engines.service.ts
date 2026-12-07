@@ -4,7 +4,7 @@ import { Chess } from 'chess.js';
 import { Observable, Subscription, map, throttleTime, timeout } from 'rxjs';
 import { AuthService } from '@rh/core/auth.service';
 import { EinkService } from '@rh/core/eink.service';
-import { AnalysisEngineService, AnalysisLine, RemoteAnalyseTransport } from '@rh/features/analysis/analysis-engine.service';
+import { AnalysisEngineService, AnalysisLine } from '@rh/features/analysis/analysis-engine.service';
 import { EngineDisplayLine, mapBrokerLine, toDisplayLines } from '@rh/features/analysis/engine-lines.util';
 import { ExternalEngineInfo, ExternalEngineService, isEngineOffline, isLc0Engine } from '@rh/features/analysis/external-engine.service';
 import { BROWSER_ENGINE, LivePin, LivePinTarget, LivePins, pinFor, readPins, withPin, writePins } from './live-pins';
@@ -57,6 +57,10 @@ export class PinnedBoard {
   retryAt = 0;
   /** Seit wann es auf einen Platz wartet (0 = wartet nicht). */
   waitSince = 0;
+  /** Linienzahl dieses Bretts (Karte 2, großes Brett/Vollbild nach Wahl). */
+  lineCount = PIN_LINES;
+  /** Großes Brett/Vollbild: eine neue Stellung kommt sofort dran, wenn sich Bretter eine Engine teilen. */
+  priority = false;
 
   clear(): void {
     this.lines.set([]); this.depth.set(0); this.eval.set(null); this.best.set(null);
@@ -71,7 +75,7 @@ interface Search { board: PinnedBoard; engineId: string; startedAt: number; sub:
  * Feste Engines der Live-Bretter: verteilt die Bretter mit gewählter Engine auf die Engines. Eine externe Engine rechnet
  * immer nur EINE Stellung — wollen mehrere Bretter dieselbe, wechseln sie sich ab ({@link PIN_SLICE_MS}). Stockfish im
  * Browser läuft je nach Prozessor an 1–3 Brettern zugleich. Keine Dauerlast: Zieltiefe und Zeitdeckel je Stellung, und es
- * rechnet nichts, solange der Tab verdeckt ist oder ein Brett im Vollbild die anderen verdeckt ({@link hold}).
+ * rechnet nichts, solange der Tab verdeckt ist oder ein Brett im Vollbild die anderen verdeckt ({@link focusOn}).
  *
  * Wählbar sind wie am Analysebrett nur die EIGENEN externen Engines ohne die Hintergrund-Engines; Gäste haben den Browser.
  */
@@ -90,7 +94,7 @@ export class LiveBoardEnginesService implements OnDestroy {
   /** Bretter mit Engine, in der Reihenfolge, in der sie drankommen. */
   private queue: PinnedBoard[] = [];
   private running: Search[] = [];
-  private holds = 0;
+  private focus: PinnedBoard | null = null;
   private loadSub?: Subscription;
   private wake?: ReturnType<typeof setTimeout>;
   private readonly idleWorkers: AnalysisEngineService[] = [];
@@ -101,8 +105,6 @@ export class LiveBoardEnginesService implements OnDestroy {
   createWorkerEngine: () => AnalysisEngineService = () => new AnalysisEngineService();
   isHidden: () => boolean = () => document.hidden;
   browserSlots = Math.max(1, Math.min(3, Math.floor((navigator.hardwareConcurrency || 4) / 4)));
-
-  readonly transport: RemoteAnalyseTransport = (id, work) => this.external.analyse(id, work);
 
   constructor() { document.addEventListener('visibilitychange', this.onVisibility); }
 
@@ -148,19 +150,21 @@ export class LiveBoardEnginesService implements OnDestroy {
   }
 
   /** Stand eines Bretts: gewählte Engine und Stellung. `pin` null = keine Engine bzw. Partie zu Ende. */
-  update(board: PinnedBoard, pin: LivePin | null, fen: string): void {
-    const same = board.pin?.id === pin?.id && board.fen === fen;
+  update(board: PinnedBoard, pin: LivePin | null, fen: string, lineCount = PIN_LINES, priority = false): void {
+    board.priority = priority;
+    const same = board.pin?.id === pin?.id && board.fen === fen && board.lineCount === lineCount;
     if (same && (pin === null || this.queue.includes(board))) return;
     const engineChanged = board.pin?.id !== pin?.id;
     this.cancel(board);
     this.queue = this.queue.filter(b => b !== board);
     board.pin = pin;
     board.fen = fen;
+    board.lineCount = lineCount;
     board.clear();
     board.waitSince = 0;
     if (engineChanged) { board.fails = 0; board.retryAt = 0; }
     board.status.set(pin ? (hasMoves(fen) ? 'waiting' : 'done') : 'off');
-    if (pin) this.queue.push(board);
+    if (pin) { if (priority) this.queue.unshift(board); else this.queue.push(board); }
     this.countUsage();
     if (!this.queue.some(b => b.pin?.id === BROWSER_ENGINE)) this.dropWorkers();
     this.pump();
@@ -168,22 +172,23 @@ export class LiveBoardEnginesService implements OnDestroy {
 
   release(board: PinnedBoard): void { this.update(board, null, ''); }
 
-  /** Alle Bretter anhalten (ein Vollbild verdeckt sie); die Rückgabe gibt sie wieder frei. */
-  hold(): () => void {
-    this.holds++;
+  /** Nur noch dieses Brett rechnen lassen (sein Vollbild verdeckt die anderen); die Rückgabe gibt sie wieder frei. */
+  focusOn(board: PinnedBoard): () => void {
+    this.focus = board;
     this.pump();
-    let open = true;
-    return () => { if (open) { open = false; this.holds--; this.pump(); } };
+    return () => { if (this.focus === board) { this.focus = null; this.pump(); } };
   }
 
   /** Verteilen: wer kann, rechnet; wer warten muss, bekommt über den Zeitanteil des anderen Bretts seinen Platz. */
   private pump(): void {
     clearTimeout(this.wake);
-    if (this.holds > 0 || this.isHidden()) { this.stopAll(); return; }
+    if (this.isHidden()) { this.stopAll(); return; }
+    if (this.focus) this.stopAll(this.focus);
     const now = Date.now();
     let wakeAt = Infinity;
     const waiting: { board: PinnedBoard; engineId: string }[] = [];
     for (const board of [...this.queue]) {
+      if (this.focus && board !== this.focus) continue;
       if (board.status() === 'done' || board.status() === 'failed' || this.running.some(s => s.board === board)) continue;
       const target = this.targetOf(board);
       if (typeof target === 'string') {
@@ -206,7 +211,7 @@ export class LiveBoardEnginesService implements OnDestroy {
       const s = this.running.find(r => r.engineId === w.engineId) ?? this.running.find(r => r.engineId !== BROWSER_ENGINE);
       if (!s) continue;
       const single = s.engineId === w.engineId && w.engineId !== BROWSER_ENGINE;
-      const at = Math.max(s.startedAt + s.board.sliceMs, single ? 0 : w.board.waitSince + PIN_SLICE_MS);
+      const at = single && w.board.priority && !w.board.spentMs ? now : Math.max(s.startedAt + s.board.sliceMs, single ? 0 : w.board.waitSince + PIN_SLICE_MS);
       yielding.set(s, Math.min(at, yielding.get(s) ?? Infinity));
     }
     for (const s of this.running) {
@@ -244,7 +249,7 @@ export class LiveBoardEnginesService implements OnDestroy {
     this.running.push(search);
     search.budget = setTimeout(() => this.finish(search), Math.max(0, PIN_BUDGET_MS - board.spentMs));
     const lc0 = isLc0Engine(engine?.name);
-    const source = engine ? this.remote(board, engine, lc0) : this.local(board.fen);
+    const source = engine ? this.remote(board, engine, lc0) : this.local(board.fen, board.lineCount);
     let got = false;
     search.sub.add(source.pipe(
       // Bildtakt: E-Ink soll nicht bei jeder Zeile auffrischen (DESIGN 3.6).
@@ -274,23 +279,23 @@ export class LiveBoardEnginesService implements OnDestroy {
   }
 
   private remote(board: PinnedBoard, engine: ExternalEngineInfo, lc0: boolean): Observable<Progress> {
-    const fen = board.fen;
+    const { fen, lineCount } = board;
     return this.external.analyse(engine.id, {
-      sessionId: board.session, initialFen: fen, moves: [], multiPv: PIN_LINES,
+      sessionId: board.session, initialFen: fen, moves: [], multiPv: lineCount,
       ...(lc0 ? { nodes: AnalysisEngineService.Lc0LiveNodes } : { depth: PIN_DEPTH_REMOTE }),
       threads: engine.maxThreads, hash: Math.min(engine.maxHash, AnalysisEngineService.MaxRemoteHashMb),
     }).pipe(
       timeout({ first: PIN_FIRST_LINE_MS }),
-      map(l => ({ depth: l.depth ?? 0, nodes: l.nodes ?? 0, lines: mapBrokerLine(fen, l, PIN_LINES) })),
+      map(l => ({ depth: l.depth ?? 0, nodes: l.nodes ?? 0, lines: mapBrokerLine(fen, l, lineCount) })),
     );
   }
 
   /** Stockfish im Browser als Strom; die Worker werden zwischen den Brettern weitergereicht (je ~7 MB WASM). */
-  private local(fen: string): Observable<Progress> {
+  private local(fen: string, lineCount: number): Observable<Progress> {
     return new Observable<Progress>(out => {
       const engine = this.idleWorkers.pop() ?? this.createWorkerEngine();
       this.busyWorkers.add(engine);
-      engine.setMultiPv(PIN_LINES);
+      engine.setMultiPv(lineCount);
       engine.setDepth(PIN_DEPTH_BROWSER);
       let started = false;
       const sub = engine.analysis$.subscribe(s => {
@@ -357,8 +362,8 @@ export class LiveBoardEnginesService implements OnDestroy {
     if (s) this.end(s);
   }
 
-  private stopAll(): void {
-    for (const s of [...this.running]) { this.end(s); s.board.status.set('waiting'); }
+  private stopAll(except: PinnedBoard | null = null): void {
+    for (const s of this.running.filter(r => r.board !== except)) { this.end(s); s.board.status.set('waiting'); }
   }
 
   private countUsage(): void {

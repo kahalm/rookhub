@@ -1761,6 +1761,11 @@
         "login": "Prijavite se za ovaj engine.",
         "failed": "Engine u pregledniku se ne pokreće."
       },
+      "main": {
+        "on": "Velika ploča",
+        "off": "Pregled",
+        "pick": "Prikaži {{white}} – {{black}} veliko"
+      },
       "resultOverlay": "Partija završena: {{result}}",
       "extLoading": "Prijenos se učitava …",
       "extPending": "Čeka se {{count}} partija …",

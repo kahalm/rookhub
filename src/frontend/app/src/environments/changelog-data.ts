@@ -10,6 +10,12 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.120.0", date: "2026-12-07", changes: [
+    { en: "Live boards: new „Large board“ view. One board is shown large with move list and engine lines, like on the analysis board, and the others stay small below it and keep running live. Click a small board to make it the large one. „Overview“ takes you back.",
+      de: "Live-Bretter: neue Ansicht „Großes Brett“. Ein Brett steht groß mit Zugliste und Engine-Linien da, wie am Analysebrett, die anderen laufen klein darunter live weiter. Ein Klick auf ein kleines Brett macht es zum großen. „Übersicht“ führt zurück." },
+    { en: "Live boards: on the large board you can step through the moves and try your own. New live moves do not interrupt you, one button brings you back to the live position.",
+      de: "Live-Bretter: Am großen Brett kannst du durch die Züge blättern und selbst ziehen. Neue Live-Züge reißen dich nicht weg, ein Knopf bringt dich zurück zur Live-Stellung." },
+  ] },
   { version: "1.119.0", date: "2026-12-07", changes: [
     { en: "Live boards: you can now give a single board its own engine. Tap the chip icon at the bottom right of a board and choose the browser engine or one of your own engines. It follows every move and shows its evaluation and the two best lines below the board. The other boards stay without an engine.",
       de: "Live-Bretter: Du kannst einem einzelnen Brett jetzt eine feste Engine geben. Tippe auf das Chip-Symbol unten rechts am Brett und wähle die Browser-Engine oder eine deiner eigenen Engines. Sie folgt jedem Zug und zeigt ihre Bewertung und die zwei besten Linien unter dem Brett. Die anderen Bretter bleiben ohne Engine." },
