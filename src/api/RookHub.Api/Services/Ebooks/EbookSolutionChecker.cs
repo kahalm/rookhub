@@ -14,7 +14,8 @@ namespace RookHub.Api.Services.Ebooks;
 /// Sonst wird im selben Lösungsabsatz nach einem anderen Startzug derselben Nummer gesucht (der gelesene war eine
 /// Nebenvariante, gemessen an Woodpecker Nr. 631 und 1076) → ersetzt; findet sich keiner → fraglich (Lösung bleibt, Leser warnt).</item>
 /// <item><b>Keine Buchlösung:</b> steht die Seite am Zug entscheidend (Matt oder ≥ 2 Bauern), wird die Engine-Hauptvariante
-/// die Lösung (Quelle <c>engine</c>) — die Problemsammlungen ohne gedruckte Lösung werden so lösbar; sonst „keine Aufgabe“.</item>
+/// die Lösung (Quelle <c>engine</c>; bis zum Matt, sonst bis zum letzten eindeutigen Löserzug, <see cref="EbookEngineLineEnd"/>)
+/// — die Problemsammlungen ohne gedruckte Lösung werden so lösbar; sonst „keine Aufgabe“.</item>
 /// </list>
 /// </summary>
 public static class EbookSolutionChecker
@@ -79,6 +80,11 @@ public static class EbookSolutionChecker
         d.SolutionPage = null;
         d.SolutionSource = "engine";
         d.SolutionCheck = EbookSolutionCheck.Engine;
+        if (deep.IsMate) return;
+        // Erst NACH dem Speichern der ganzen Linie kürzen: hängt oder stürzt Stockfish hier ab, behält das Diagramm seine Lösung.
+        var keep = await EbookEngineLineEnd.PliesAsync(engine, d.Fen, uci, moveTimeMs / 4, ct);
+        d.SolutionUci = Clip(string.Join(' ', uci.Take(keep)), 1200);
+        d.SolutionSan = Clip(string.Join(' ', san.Take(keep)), 1500);
     }
 
     private static async Task<bool> FirstMoveOk(IPositionEvaluator engine, string fen, UciResult root, string move, int moveTimeMs, CancellationToken ct)

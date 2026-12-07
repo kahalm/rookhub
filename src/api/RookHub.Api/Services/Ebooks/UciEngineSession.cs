@@ -10,6 +10,9 @@ public sealed record UciResult(int Score, bool IsMate, IReadOnlyList<string> Pv)
 public interface IPositionEvaluator : IAsyncDisposable
 {
     Task<UciResult?> EvaluateAsync(string fen, IReadOnlyList<string>? moves, int moveTimeMs, CancellationToken ct);
+
+    /// <summary>Die besten <paramref name="count"/> Züge (MultiPV), bester zuerst; weniger, wenn es weniger legale gibt.</summary>
+    Task<IReadOnlyList<UciResult>> EvaluateTopAsync(string fen, IReadOnlyList<string>? moves, int count, int moveTimeMs, CancellationToken ct);
 }
 
 /// <summary>
@@ -77,15 +80,40 @@ public sealed class UciEngineSession : IPositionEvaluator
         }
     }
 
-    public async Task<UciResult?> EvaluateAsync(string fen, IReadOnlyList<string>? moves, int moveTimeMs, CancellationToken ct)
+    public async Task<UciResult?> EvaluateAsync(string fen, IReadOnlyList<string>? moves, int moveTimeMs, CancellationToken ct) =>
+        await SearchAsync(fen, moves, moveTimeMs, ct) is { } lines ? Parse(lines) : null;
+
+    public async Task<IReadOnlyList<UciResult>> EvaluateTopAsync(string fen, IReadOnlyList<string>? moves, int count, int moveTimeMs, CancellationToken ct)
+    {
+        await SendAsync($"setoption name MultiPV value {count}");
+        // Bricht die Suche ab (Hänger/Absturz), verwirft der Aufrufer die Sitzung — sonst gilt danach wieder MultiPV 1.
+        var lines = await SearchAsync(fen, moves, moveTimeMs, ct);
+        await SendAsync("setoption name MultiPV value 1");
+        return lines == null ? [] : ParseTop(lines, count);
+    }
+
+    /// <summary>Alle Ausgabezeilen einer Suche; <c>null</c> = ungültige Eingabe, nichts gerechnet.</summary>
+    private async Task<List<string>?> SearchAsync(string fen, IReadOnlyList<string>? moves, int moveTimeMs, CancellationToken ct)
     {
         if (!FenChars.IsMatch(fen.Trim())) return null;
         if (moves != null && !moves.All(UciMove.IsMatch)) return null;
         var pos = moves is { Count: > 0 } ? $"position fen {fen.Trim()} moves {string.Join(' ', moves)}" : $"position fen {fen.Trim()}";
         await SendAsync(pos);
         await SendAsync($"go movetime {Math.Clamp(moveTimeMs, 20, 10_000)}");
-        var lines = await WaitForAsync("bestmove", ct, TimeSpan.FromMilliseconds(moveTimeMs + 10_000));
-        return Parse(lines);
+        return await WaitForAsync("bestmove", ct, TimeSpan.FromMilliseconds(moveTimeMs + 10_000));
+    }
+
+    /// <summary>Je Rang (<c>multipv 1…count</c>) die letzte Bewertung; Zwischenstände mit Schranke (<c>lowerbound</c>/<c>upperbound</c>) zählen nicht.</summary>
+    public static IReadOnlyList<UciResult> ParseTop(IReadOnlyList<string> lines, int count)
+    {
+        var exact = lines.Where(l => !l.Contains("bound ")).ToList();
+        var result = new List<UciResult>();
+        for (var rank = 1; rank <= count; rank++)
+        {
+            if (Parse(exact.Where(l => l.Contains($" multipv {rank} ")).ToList()) is not { } r) break;
+            result.Add(r);
+        }
+        return result;
     }
 
     /// <summary>Letzte <c>info … score … pv …</c>-Zeile (MultiPV 1). Kein Score (Matt/Patt auf dem Brett) → <c>null</c>.</summary>

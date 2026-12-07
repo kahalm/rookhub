@@ -21,6 +21,8 @@ public class EbookSolutionCheckTimeoutTests
             if (hang()) throw new OperationCanceledException("Zeitschranke");
             return Task.FromResult<UciResult?>(new UciResult(9997, true, ["a1a8", "e8d7", "a8a7"]));
         }
+        public Task<IReadOnlyList<UciResult>> EvaluateTopAsync(string fen, IReadOnlyList<string>? moves, int count, int moveTimeMs, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<UciResult>>([]);
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
@@ -74,6 +76,8 @@ public class EbookSolutionCheckTimeoutTests
     {
         public Task<UciResult?> EvaluateAsync(string fen, IReadOnlyList<string>? moves, int moveTimeMs, CancellationToken ct)
             => Task.FromResult(moves is { Count: > 0 } ? null : new UciResult(600, false, ["e2e4"]));
+        public Task<IReadOnlyList<UciResult>> EvaluateTopAsync(string fen, IReadOnlyList<string>? moves, int count, int moveTimeMs, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<UciResult>>([]);
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 

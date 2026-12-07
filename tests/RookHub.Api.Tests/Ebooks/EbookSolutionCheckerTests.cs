@@ -17,6 +17,8 @@ public class EbookSolutionCheckerTests
             Calls.Add(key);
             return Task.FromResult(table.GetValueOrDefault(key));
         }
+        public Task<IReadOnlyList<UciResult>> EvaluateTopAsync(string fen, IReadOnlyList<string>? moves, int count, int moveTimeMs, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<UciResult>>([]);
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 

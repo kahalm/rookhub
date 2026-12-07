@@ -22,6 +22,8 @@ public class EbookSolutionImportTests : IDisposable
     {
         public Task<UciResult?> EvaluateAsync(string fen, IReadOnlyList<string>? moves, int moveTimeMs, CancellationToken ct)
             => Task.FromResult(eval(moves is { Count: > 0 } ? string.Join(' ', moves) : "root"));
+        public Task<IReadOnlyList<UciResult>> EvaluateTopAsync(string fen, IReadOnlyList<string>? moves, int count, int moveTimeMs, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<UciResult>>([]);
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 

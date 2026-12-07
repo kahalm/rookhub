@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.116.0", date: "2026-12-07", changes: [
+    { en: "E-books: new Stockfish solutions without mate now end at the last move that is clearly the best, instead of always running for seven half-moves. After a decisive fork, for example, you no longer have to guess which of several equally good moves Stockfish plays. Solutions already stored and solutions from the book text stay as they are.",
+      de: "E-Books: Neue Stockfish-Lösungen ohne Matt enden jetzt beim letzten Zug, der eindeutig der beste ist, statt immer sieben Halbzüge lang zu sein. Nach einer entscheidenden Gabel musst du zum Beispiel nicht mehr raten, welchen von mehreren gleich guten Zügen Stockfish spielt. Schon gespeicherte Lösungen und Lösungen aus dem Buchtext bleiben unverändert." },
+  ] },
   { version: "1.115.0", date: "2026-12-07", changes: [
     { en: "E-books (administration): the solutions printed in a scanned book can now be stored for its diagrams. They end where the book ends them, are marked as book solutions, and the Stockfish check rates them but does not replace or extend them.",
       de: "E-Books (Verwaltung): Zu den Diagrammen eines eingescannten Buchs lassen sich jetzt die gedruckten Lösungen hinterlegen. Sie enden dort, wo das Buch endet, gelten als Buchlösung, und die Stockfish-Prüfung bewertet sie, ersetzt oder verlängert sie aber nicht." },

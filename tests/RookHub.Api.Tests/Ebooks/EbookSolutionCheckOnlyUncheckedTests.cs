@@ -21,6 +21,8 @@ public class EbookSolutionCheckOnlyUncheckedTests
             Calls++;
             return Task.FromResult<UciResult?>(new UciResult(9997, true, ["a1a8", "e8d7", "a8a7"]));
         }
+        public Task<IReadOnlyList<UciResult>> EvaluateTopAsync(string fen, IReadOnlyList<string>? moves, int count, int moveTimeMs, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<UciResult>>([]);
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 

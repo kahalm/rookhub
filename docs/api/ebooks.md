@@ -299,12 +299,23 @@ Tipp-Generator, `Ebooks__StockfishPath`) und prüft jedes regelgerechte Diagramm
   Startzüge derselben Nummer aus dem Lösungsabsatz (`EbookSolutionFinder.TryParseAll`) → der erste vertretbare ersetzt die Linie
   (`Replaced`); keiner → `Doubtful` (Linie bleibt, Leser warnt).
 - **Keine Buchlösung:** Bewertung ≥ 200 cp oder Matt → Engine-Hauptvariante wird die Lösung (`SolutionSource = engine`, bis zum
-  Matt bzw. 7 Halbzüge, `Engine`); sonst `NoPuzzle`. Studien ohne König u. Ä. (Gera.Chess lehnt ab) bleiben `Unchecked`.
+  Matt, sonst höchstens 7 Halbzüge und nur bis zum letzten eindeutigen Löserzug, `Engine`); sonst `NoPuzzle`. Studien ohne König u. Ä. (Gera.Chess lehnt ab) bleiben `Unchecked`.
 - Feld `EngineEval` (cp für die Seite am Zug, Matt in n = ±(10000 − n)) im Diagramm-DTO, ebenso `solutionSource`, `solutionCheck`.
 - **Hänger und ungültige Züge** (R3-011): antwortet Stockfish nicht binnen Bedenkzeit + 10 s, meldet `UciEngineSession` das
   als `IOException` (wie einen Absturz) — der Prüfdienst lässt das Diagramm aus, startet die Sitzung neu und prüft das Buch
   zu Ende, statt alle 30 s am selben Buch zu scheitern. Ein Lösungszug, der in der Stellung nicht spielbar oder nicht in
   UCI-Schreibweise ist („e7e8Q“), gilt nie als „Matt auf dem Brett“ (vorher: `null` von der Engine = bestätigt).
+- **Ende der Linien ohne Matt** (1.116.0, `EbookEngineLineEnd`): nach dem letzten eindeutigen Löserzug. Der erste Löserzug gehört
+  immer dazu. Ab dem zweiten gilt ein Zug als eindeutig, wenn er der beste ist und der zweitbeste nach `BookMoveOk` nicht
+  vertretbar wäre (mehr als 120 cp schlechter UND unter +400). EIN mehrdeutiger Zug vor einem eindeutigen wird überbrückt, zwei
+  hintereinander beenden die Linie. Einzig legale Züge und gewöhnliches Zurückschlagen (mindestens so viel zurück, wie auf dem
+  Feld verloren ging) verlängern sie nicht. Kosten: höchstens drei MultiPV-2-Suchen mit einem Viertel der Bedenkzeit
+  (100 ms), gemessen im Mittel 0,26 s je Engine-Lösung ohne Matt zusätzlich zu 1,6 s. Buch 32 (323 Linien): 291 kürzer, danach
+  138× 1, 77× 3, 83× 5, 25× 7 Halbzüge; 308 gleich wie mit 1,5 s je Suche.
+  Stürzt Stockfish dabei ab, bleibt die ganze Linie. Nur neu berechnete Lösungen: der Bestand behält seine 7 Halbzüge.
+  „Stockfish jetzt“ im Leser rechnet weiter feste 7 Halbzüge. Motiv-Signaturen (`BookExercises.SignaturesOf`) sehen die kürzere
+  Linie: Gabel, Spieß, Fesselung und Abzug zählen dort erst, wenn der zweite Löserzug die Beute holt; in
+  Buch 32 verlieren dadurch 14 von 323 ein Motiv, 27 gewinnen eines (kurze Linie = „hängende Figur“).
 Gemessen 14.10. (300 ms): Woodpecker 1 129 bestätigt, 3 ersetzt (u. a. Nr. 631 jetzt = Kurs), 8 Engine-Lösungen, erster Zug = Kurs
 1 118 von 1 124; Baird 755 Engine-Lösungen von 764 (Matt in 2/3), 7,7 min für beide Bücher.
 
