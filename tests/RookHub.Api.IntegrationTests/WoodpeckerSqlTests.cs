@@ -237,4 +237,30 @@ public class WoodpeckerSqlTests(WoodpeckerFixture fixture) : IAsyncLifetime, ICl
         Assert.Equal(ids[0], stats.Slowest.Single().BookPuzzleId);
         Assert.Equal(120, stats.Slowest[0].SecondsPrev);
     }
+
+    /// <summary>1.114.0: „Ab hier gelöst“ speichern, umwerten, löschen — und die Migration ein zweites Mal (abgebrochener
+    /// Start: Schema schon da, Historie nicht).</summary>
+    [MySqlFact]
+    public async Task SolvePoint_SavesAndRegrades_MigrationIsIdempotent()
+    {
+        var (userId, bookId, ids) = await SeedAsync(2);
+        var service = new WoodpeckerService(_db, _clock);
+        var plan = await service.CreateAsync(userId, false, new CreateWoodpeckerPlanDto { BookIds = { bookId } });
+        await service.RecordAttemptAsync(userId, plan.Id, new RecordWoodpeckerAttemptDto { BookPuzzleId = ids[0], Solved = false, TimeSeconds = 50 });
+        var line = (await _db.BookPuzzles.FindAsync(ids[0]))!;
+        line.StartPly = -1;   // der Löser zieht ab moves[0]
+        await _db.SaveChangesAsync();
+        var length = line.Moves.Split(' ').Length;
+        var open = new WoodpeckerOpenAttemptDto { Cycle = 1, TimeSeconds = 50, Solved = true, SolvedSeconds = 20 };
+        var dto = await service.SetSolvePointAsync(userId, plan.Id, ids[0], new SetWoodpeckerSolvePointDto { MoveCount = length, Attempt = open });
+        Assert.Equal((1, 20), (dto.Plan.Cycles[0].Solved, dto.Plan.Cycles[0].TimeSeconds));
+        Assert.Equal(1, await _db.WoodpeckerSolvePoints.CountAsync());
+
+        await _db.Database.ExecuteSqlRawAsync("DELETE FROM `__EFMigrationsHistory` WHERE `MigrationId` LIKE '%_WoodpeckerSolvePoints'");
+        await _db.Database.MigrateAsync();
+        Assert.Equal(1, await _db.WoodpeckerSolvePoints.CountAsync());
+
+        await new BookAdminService(_db).DeleteBookAsync(bookId);
+        Assert.Equal(0, await _db.WoodpeckerSolvePoints.CountAsync());
+    }
 }

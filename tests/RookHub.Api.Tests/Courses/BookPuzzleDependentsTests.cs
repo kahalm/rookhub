@@ -76,6 +76,7 @@ public class BookPuzzleDependentsTests : IDisposable
             day = day.AddDays(1);
             _db.CalculationTrees.Add(new CalculationTree { UserId = user.Id, BookId = book.Id, BookPuzzleId = line.Id });
             _db.CourseFlashcardMarks.Add(new CourseFlashcardMark { UserId = user.Id, BookId = book.Id, BookPuzzleId = line.Id });
+            _db.WoodpeckerSolvePoints.Add(new WoodpeckerSolvePoint { UserId = user.Id, BookId = book.Id, BookPuzzleId = line.Id, MoveCount = 1 });
             _db.SharedPuzzleAttempts.Add(new SharedPuzzleAttempt { BookPuzzleId = line.Id, IdentityKey = "anon" });
             _db.FavoritePuzzles.Add(new FavoritePuzzle { UserId = user.Id, PuzzleId = line.Id, Source = PuzzleSource.Book });
         }
@@ -99,6 +100,7 @@ public class BookPuzzleDependentsTests : IDisposable
         + await _db.DailyPuzzles.CountAsync(x => x.BookPuzzleId == lineId)
         + await _db.CalculationTrees.CountAsync(x => x.BookPuzzleId == lineId)
         + await _db.CourseFlashcardMarks.CountAsync(x => x.BookPuzzleId == lineId)
+        + await _db.WoodpeckerSolvePoints.CountAsync(x => x.BookPuzzleId == lineId)
         + await _db.SharedPuzzleAttempts.CountAsync(x => x.BookPuzzleId == lineId)
         + await _db.FavoritePuzzles.CountAsync(x => x.PuzzleId == lineId && x.Source == PuzzleSource.Book);
 
@@ -106,7 +108,7 @@ public class BookPuzzleDependentsTests : IDisposable
     public async Task DeleteLine_ThenDeleteBook_LeaveNothingOnTheLines_AndFavoriteCountMatchesTheList()
     {
         var (book, doomed, keep, userId) = await SeedAsync();
-        const int perLine = 9;
+        const int perLine = 10;
         Assert.Equal(perLine, await DependentsOfAsync(doomed.Id));
 
         await new CourseAuthoringService(_db).DeleteLineAsync(0, book.Id, doomed.Id, isAdmin: true);

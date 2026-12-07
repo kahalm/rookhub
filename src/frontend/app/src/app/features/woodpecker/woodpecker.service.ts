@@ -55,7 +55,19 @@ export interface WoodpeckerPlan {
 /** Höchstens so viele Tage auf einmal verlängern (wie `WoodpeckerRules.MaxExtensionDays`). */
 export const WOODPECKER_MAX_EXTENSION_DAYS = 28;
 
-export interface WoodpeckerNext { puzzle: BookPuzzleDto | null; plan: WoodpeckerPlan; }
+export interface WoodpeckerNext {
+  puzzle: BookPuzzleDto | null;
+  plan: WoodpeckerPlan;
+  /** Eigene Angabe „Ab hier gelöst“ zur Aufgabe in Halbzügen ab Linienbeginn (1.114.0). */
+  solvePoint?: number | null;
+}
+
+/** `PUT solve-points/{id}`: Punkt (null = Standard des Buchs) + Wertung des gerade offenen, gescheiterten Versuchs. */
+export interface WoodpeckerSolvePointRequest {
+  moveCount: number | null;
+  attempt: { cycle: number; timeSeconds: number; hintsUsed: number; solved: boolean; solvedSeconds: number; solvedHints: number } | null;
+}
+export interface WoodpeckerSolvePointResult { plan: WoodpeckerPlan; attemptSolved: boolean; }
 
 /** Laufender Zyklus gegen einen früheren auf DENSELBEN Aufgaben (Schnittmenge über die Aufgabe, 0.957.0). */
 export interface WoodpeckerOverlap {
@@ -247,6 +259,10 @@ export class WoodpeckerService {
   /** `hintsUsed` = höchste aufgedeckte Tipp-Stufe (0–3), der Server klemmt. */
   recordAttempt(planId: number, bookPuzzleId: number, solved: boolean, timeSeconds: number, hintsUsed = 0): Observable<WoodpeckerPlan> {
     return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/attempts`, { bookPuzzleId, solved, timeSeconds, hintsUsed }, this.tz());
+  }
+
+  setSolvePoint(planId: number, bookPuzzleId: number, body: WoodpeckerSolvePointRequest): Observable<WoodpeckerSolvePointResult> {
+    return this.http.put<WoodpeckerSolvePointResult>(`${this.base}/${planId}/solve-points/${bookPuzzleId}`, body, this.tz());
   }
 }
 

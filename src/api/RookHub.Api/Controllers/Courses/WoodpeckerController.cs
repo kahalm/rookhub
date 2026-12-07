@@ -109,4 +109,11 @@ public class WoodpeckerController : BaseApiController
     public async Task<IActionResult> RecordAttempt(int planId, [FromBody] RecordWoodpeckerAttemptDto dto,
         [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
         Ok(await _service.RecordAttemptAsync(GetUserId(), planId, dto, ct, IsAdmin, utcOffsetMinutes));
+
+    /// <summary>„Ab hier gelöst“ (1.114.0): eigener Lösungspunkt der Aufgabe, gilt für alle Trainings des Nutzers; stellt den
+    /// gerade offenen, gescheiterten Versuch passend um.</summary>
+    [HttpPut("{planId:int}/solve-points/{bookPuzzleId:int}")]
+    public async Task<IActionResult> SetSolvePoint(int planId, int bookPuzzleId, [FromBody] SetWoodpeckerSolvePointDto dto,
+        [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
+        Ok(await _service.SetSolvePointAsync(GetUserId(), planId, bookPuzzleId, dto, ct, IsAdmin, utcOffsetMinutes));
 }

@@ -7048,6 +7048,20 @@
     }
   },
   "woodpecker": {
+    "solvePoint": {
+      "label": "Gelöst ab:",
+      "wholeLine": "ganze Linie",
+      "own": "eigene Angabe",
+      "book": "Standard des Buchs",
+      "set": "Ab hier gelöst",
+      "setWhole": "Ganze Linie",
+      "reset": "Auf Buch-Standard zurücksetzen",
+      "hint": "Mit ◀ ▶ zu dem Zug gehen, ab dem die Aufgabe gelöst ist.",
+      "saved": "Gespeichert. Gilt ab dem nächsten Lösen.",
+      "countsSolved": "Gespeichert. Dieser Versuch zählt jetzt als gelöst.",
+      "countsFailed": "Gespeichert. Dieser Versuch zählt als nicht gelöst.",
+      "saveFailed": "Konnte nicht gespeichert werden – bitte noch einmal versuchen."
+    },
     "timeBar": "{{used}} von {{total}} Tagen vorbei",
     "title": "Woodpecker",
     "new": "Neues Training",

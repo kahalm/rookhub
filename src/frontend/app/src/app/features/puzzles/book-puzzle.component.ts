@@ -25,6 +25,8 @@ import { parseShareViewParams } from './board-theme.util';
 import { DrawShape } from 'chessground/draw';
 import { parseAltMoves } from './alt-moves.util';
 import { solveMarkEnd } from './solve-mark.util';
+import { SolvePointRow, solvePointRow, SolveSplits } from './solve-point.util';
+import { WoodpeckerSolvePointComponent } from './woodpecker-solve-point.component';
 import { tryLoadFen, fenSideToMove } from './puzzle-move.util';
 import { BookReviewController, ReviewFrame } from './book-review';
 import { BasePuzzleSolver } from './base-puzzle-solver';
@@ -77,6 +79,7 @@ import { BookCommentFit } from './book-comment-fit';
     PuzzleBoardComponent, BoardFsActionsComponent,
     TranslatePipe, PuzzleStatusCardComponent, ChallengeFriendsComponent, PuzzleActionBarComponent,
     BookContextCardComponent, BookCommentBlockComponent, BookBoardHintComponent, LoadErrorComponent,
+    WoodpeckerSolvePointComponent,
   ],
   templateUrl: './book-puzzle.component.html',
   styleUrls: ['./book-puzzle.component.scss'],
@@ -711,6 +714,10 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.reviewMode = false;
     this.restPhase = false;
     this.restPlayed = false;
+    this.splits = {};
+    this.failedView = null;
+    if (!sameAttempt) this.practice = false;
+    else if (this.woodpecker.attemptRecorded) this.practice = true;
     this.solutionReview = false;
     this.moveComment = null;
     this.reviewShapes = [];
@@ -725,7 +732,68 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     // Geduldete Alternativzüge NACH setupSolver setzen (das leert altMovesByPly beim Aufsetzen).
     this.altMovesByPly = parseAltMoves(puzzle.altMoves);
     // „✔“ in der Hauptlinie: gelöst ist die Aufgabe dort (Aufgabe 289), die Partiefortsetzung fragt die Rest-Phase ab.
-    this.solveEnd = solveMarkEnd(puzzle.moves, puzzle.moveComments, puzzle.startPly ?? 0);
+    // Woodpecker: die eigene Angabe „Ab hier gelöst“ geht vor.
+    const own = this.inWoodpecker ? this.woodpecker.solvePoint : null;
+    const end = own ?? solveMarkEnd(puzzle.moves, puzzle.moveComments, puzzle.startPly ?? 0);
+    this.solveEnd = end != null && end < this.solutionMoves.length ? end : null;
+  }
+
+  // ===== Woodpecker: „Ab hier gelöst“ (1.114.0) =====
+  private splits: SolveSplits = {};
+  /** Wiederholung nach der Wertung: die Anzeige gehört nicht zum gewerteten Versuch. */
+  private practice = false;
+  /** Anzeige des gescheiterten Versuchs, solange er über den Lösungspunkt als gelöst zählt. */
+  private failedView: { gaveUp: boolean; allHints: boolean } | null = null;
+  get solveProgress(): { completed: number; splits: SolveSplits } { return { completed: this.moveIndex, splits: this.splits }; }
+
+  protected override advanceAfterCorrectMove(): void {
+    this.splits[this.moveIndex] = { seconds: this.elapsedSeconds, hints: this.hintsUsed };
+    super.advanceAfterCorrectMove();
+  }
+
+  private bookSolveEnd(): number {
+    return solveMarkEnd(this.puzzle?.moves, this.puzzle?.moveComments, this.puzzle?.startPly ?? 0) ?? this.solutionMoves.length;
+  }
+  /** Gültiger Lösungspunkt ab dem nächsten Lösen: eigene Angabe > „✔“ > ganze Linie. */
+  private get solvePointEnd(): number {
+    return (this.inWoodpecker ? this.woodpecker.solvePoint : null) ?? this.bookSolveEnd();
+  }
+
+  /** Zeile „Gelöst ab …“: erst nach der Wertung und nur in der Durchsicht der Lösung. */
+  get showSolvePoint(): boolean {
+    return this.inWoodpecker && this.woodpecker.attemptRecorded && this.solutionReview && this.solutionMoves.length > 0
+      && (this.state === 'SOLVED' || this.state === 'FAILED');
+  }
+  get solvePointRow(): SolvePointRow {
+    return solvePointRow(this.puzzle?.fen ?? '', this.solutionMoves, this.startPly, this.reviewIndex, this.solvePointEnd);
+  }
+
+  setSolvePoint(point: number | null): void {
+    this.stopCountdown();
+    this.clearSolutionPlay();
+    this.woodpecker.saveSolvePoint(point, point ?? this.bookSolveEnd(), r => {
+      const key = !r ? 'saved' : r.solved ? 'countsSolved' : 'countsFailed';
+      this.snackbar.info(this.t(`woodpecker.solvePoint.${key}`), { duration: 4000 });
+      if (r && !this.practice) this.showRegraded(r.solved, r.seconds);
+      this.requestRender();
+    });
+  }
+
+  /** Anzeige des gewerteten Versuchs auf „gelöst“ stellen bzw. zurück auf das ursprüngliche Ergebnis. */
+  private showRegraded(solved: boolean, seconds: number): void {
+    if (solved && this.state === 'FAILED') {
+      this.failedView = { gaveUp: this.gaveUp, allHints: this.solvedWithAllHints };
+      this.state = 'SOLVED';
+      this.gaveUp = false;
+      this.solvedWithAllHints = false;
+      this.rememberLastSolved();
+    } else if (!solved && this.failedView) {
+      this.state = 'FAILED';
+      this.gaveUp = this.failedView.gaveUp;
+      this.solvedWithAllHints = this.failedView.allHints;
+      this.failedView = null;
+    } else if (!this.failedView) return;
+    this.elapsedSeconds = seconds;
   }
 
   /**
@@ -855,11 +923,13 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   }
 
   override reviewNext(): void {
+    this.stopCountdown();       // Blättern stoppt auch das Auto-Weiter (wie Standard/Endless)
     this.clearSolutionPlay();   // manuelles Klicken stoppt die Auto-Wiedergabe
     if (this.solutionReview) this.solutionReviewGoTo(this.reviewIndex + 1);
     else this.reviewGoTo(this.reviewIndex + 1);
   }
   override reviewPrev(): void {
+    this.stopCountdown();
     this.clearSolutionPlay();
     if (this.solutionReview) this.solutionReviewGoTo(this.reviewIndex - 1);
     else this.reviewGoTo(this.reviewIndex - 1);

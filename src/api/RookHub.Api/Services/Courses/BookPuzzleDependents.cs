@@ -53,6 +53,8 @@ public static class BookPuzzleDependents
             await db.WoodpeckerSetItems.Where(x => ids.Contains(x.BookPuzzleId)).ToListAsync(ct))),
         (typeof(WoodpeckerAttempt), async (db, ids, ct) => db.WoodpeckerAttempts.RemoveRange(
             await db.WoodpeckerAttempts.Where(x => ids.Contains(x.BookPuzzleId)).ToListAsync(ct))),
+        (typeof(WoodpeckerSolvePoint), async (db, ids, ct) => db.WoodpeckerSolvePoints.RemoveRange(
+            await db.WoodpeckerSolvePoints.Where(x => ids.Contains(x.BookPuzzleId)).ToListAsync(ct))),
     };
 
     /// <summary>Die Tabellen mit Restrict-FK auf <see cref="BookPuzzle"/>, die <see cref="RemoveForLinesAsync"/>

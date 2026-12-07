@@ -23,7 +23,7 @@ namespace RookHub.Api.Services.Courses;
 /// App fragt — <see cref="ExtendCycleAsync"/> setzt eine neue Frist, <see cref="FinishCycleAsync"/> schließt ab (Offenes
 /// bleibt unbearbeitet). Bis dahin läuft der Zyklus weiter und Versuche zählen (Offline-Warteschlange!).</para>
 /// </summary>
-public class WoodpeckerService
+public partial class WoodpeckerService
 {
     private readonly AppDbContext _db;
     private readonly TimeProvider _clock;
@@ -316,13 +316,15 @@ public class WoodpeckerService
         }
 
         BookPuzzleDto? puzzle = null;
+        int? solvePoint = null;
         if (puzzleId is { } id)
         {
             var bp = await BookPuzzleService.PuzzleWithBook(_db, id).FirstAsync(ct);
             puzzle = BookPuzzleService.MapToDto(bp);
             if (bp.Book?.IsCalculation == true) BookPuzzleService.WithholdSolution(puzzle);
+            else solvePoint = await SolvePointAsync(userId, bp, ct);
         }
-        return new WoodpeckerNextDto { Puzzle = puzzle, Plan = await BuildDtoAsync(plan, utcOffsetMinutes, ct) };
+        return new WoodpeckerNextDto { Puzzle = puzzle, SolvePoint = solvePoint, Plan = await BuildDtoAsync(plan, utcOffsetMinutes, ct) };
     }
 
     public async Task<WoodpeckerPlanDto> RecordAttemptAsync(int userId, int planId, RecordWoodpeckerAttemptDto dto,

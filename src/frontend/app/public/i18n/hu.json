@@ -7048,6 +7048,20 @@
     }
   },
   "woodpecker": {
+    "solvePoint": {
+      "label": "Megoldva innen:",
+      "wholeLine": "teljes változat",
+      "own": "saját beállítás",
+      "book": "a könyv szerint",
+      "set": "Innen megoldva",
+      "setWhole": "Teljes változat",
+      "reset": "Vissza a könyv szerintire",
+      "hint": "A ◀ ▶ gombokkal lépj ahhoz a lépéshez, amellyel a feladat megoldott.",
+      "saved": "Mentve. A következő megoldástól érvényes.",
+      "countsSolved": "Mentve. Ez a kísérlet most megoldottnak számít.",
+      "countsFailed": "Mentve. Ez a kísérlet nem számít megoldottnak.",
+      "saveFailed": "Nem sikerült menteni – próbáld újra."
+    },
     "timeBar": "{{total}} napból {{used}} eltelt",
     "title": "Woodpecker",
     "new": "Új edzés",

@@ -286,3 +286,23 @@ ab (`restPhase`, Zustand bleibt AWAITING/THINKING), mit Kommentaren und Spoilers
   Gegnerzug, bleibt der Löser stehen, damit der ✔-Kommentar lesbar ist.
 - Alle drei Tipps zu einem Zug VOR dem „✔“: am „✔“ als nicht gelöst gewertet, der Rest läuft trotzdem, Ende
   „Correct (kind of)“.
+
+## „Ab hier gelöst“ (eigener Lösungspunkt, 1.114.0)
+
+Der Nutzer legt je Aufgabe selbst fest, ab welchem Zug sie gelöst ist: **eigene Angabe > „✔“ > ganze Linie**. Ab dem Punkt
+gilt dasselbe wie am „✔“ (oben). Tabelle `WoodpeckerSolvePoints` je Nutzer und Aufgabe — gilt in allen seinen Plänen und
+Zyklen, nicht im normalen Buch-/Kurs-Löser. `GET next` liefert `solvePoint` (Halbzüge ab Linienbeginn). `LineKey`
+(Fingerabdruck aus StartPly, FEN, Zügen): nach einer Änderung der Linie wird die Angabe ignoriert.
+
+- **Bedienung:** Zeile unter der Status-Karte, erst nach der Wertung und nur in der Durchsicht der Lösung. Eigene
+  Löserzüge; der letzte heißt „Ganze Linie“ und überstimmt ein „✔“.
+- `PUT /api/woodpecker/{planId}/solve-points/{bookPuzzleId}` — `{ moveCount | null, attempt | null }` →
+  `{ plan, attemptSolved }`. 404 fremder Plan/Aufgabe/kein Kurszugang, 400 falscher Halbzug, 409 archiviert oder im
+  laufenden Zyklus noch nicht versucht.
+- **Umwertung:** nur der in diesem Durchgang gemeldete Fehlversuch der offenen Aufgabe. Kam der erste gewertete Fehler
+  (auch Aufgeben/Zurücksetzen) NACH dem Punkt, wird der Datensatz auf gelöst gestellt, mit Zeit und Tipps bis zum Punkt;
+  alle drei Tipps zu einem Zug davor → bleibt nicht gelöst. Verschieben/Zurücksetzen wertet neu; das ursprüngliche
+  Ergebnis steht in `FailedTimeSeconds`/`FailedHintsUsed`. Der Server ändert nur einen Versuch des laufenden Zyklus mit
+  den gemeldeten Werten (nicht den eines anderen Geräts); ein von Haus aus gelöster Versuch bleibt gelöst. Statistik,
+  Fortschritt, Sorgenkinder und Trainingszeit rechnen live aus `WoodpeckerAttempts` und ziehen mit.
+- **Offline:** liegt der Versuch noch in der Warteschlange, geht der Punkt hinter ihm hinein (`enqueueLatest` je Aufgabe).

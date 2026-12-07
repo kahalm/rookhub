@@ -7048,6 +7048,20 @@
     }
   },
   "woodpecker": {
+    "solvePoint": {
+      "label": "Solved after:",
+      "wholeLine": "whole line",
+      "own": "your choice",
+      "book": "book default",
+      "set": "Solved from here",
+      "setWhole": "Whole line",
+      "reset": "Back to book default",
+      "hint": "Use ◀ ▶ to go to the move that should solve the puzzle.",
+      "saved": "Saved. Applies from the next time you solve it.",
+      "countsSolved": "Saved. This attempt now counts as solved.",
+      "countsFailed": "Saved. This attempt counts as not solved.",
+      "saveFailed": "Could not save this – please try again."
+    },
     "timeBar": "{{used}} of {{total}} days gone",
     "title": "Woodpecker",
     "new": "New training",

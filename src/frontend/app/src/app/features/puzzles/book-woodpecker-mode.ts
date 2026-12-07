@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { apiErrorText } from '../../core/api-error';
+import { isTransientHttpStatus } from '../../core/offline-queue.service';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
 import { daysLeft, WoodpeckerCycle, WoodpeckerNext, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { BookModeHost, BookModeStrategy } from './book-mode-host';
+import { FailedAttempt, regradeAttempt, SolveSplits } from './solve-point.util';
 
 /** Was der Woodpecker-Modus zusätzlich zum {@link BookModeHost} braucht. */
 export interface BookWoodpeckerHost extends BookModeHost {
@@ -10,6 +12,8 @@ export interface BookWoodpeckerHost extends BookModeHost {
   readonly woodpeckerService: WoodpeckerService;
   /** „Frist um – verlängern oder abschließen?“ (1.007.0); fehlt in schlanken Test-Hosts. */
   readonly woodpeckerDeadline?: WoodpeckerDeadlinePrompt;
+  /** Stand in der Linie beim Melden (für „Ab hier gelöst“): richtig gespielte Halbzüge, Zeit/Tipps je Halbzug-Stand. */
+  readonly solveProgress?: { completed: number; splits: SolveSplits };
 }
 
 /**
@@ -33,6 +37,12 @@ export class BookWoodpeckerMode implements BookModeStrategy {
   private readonly queuedIds = new Set<number>();
   /** Meldung unterwegs: „Weiter“ wartet darauf, sonst käme GET next vor dem POST an und brächte dieselbe Aufgabe. */
   private recording = false;
+  /** Meldung oder Lösungspunkt unterwegs. */
+  get busy(): boolean { return this.recording; }
+  /** Eigene Angabe „Ab hier gelöst“ zur offenen Aufgabe (Halbzüge); null = Standard des Buchs. */
+  solvePoint: number | null = null;
+  /** Der in diesem Durchgang gemeldete Fehlversuch — nur er kann über den Lösungspunkt umgewertet werden. */
+  private failed: FailedAttempt | null = null;
   private nextAfterRecord = false;
 
   constructor(private readonly h: BookWoodpeckerHost) {}
@@ -113,6 +123,8 @@ export class BookWoodpeckerMode implements BookModeStrategy {
     const h = this.h;
     if (!r.puzzle) { h.puzzle = null; h.state = 'COURSE_DONE'; return; }
     h.gaveUp = false;
+    this.solvePoint = r.solvePoint ?? null;
+    if (this.failed?.puzzleId !== r.puzzle.id) this.failed = null;
     h.puzzle = r.puzzle;
     h.afterLineLoaded(r.puzzle, lang);
     h.setupPuzzle(r.puzzle);
@@ -146,6 +158,9 @@ export class BookWoodpeckerMode implements BookModeStrategy {
     const puzzleId = h.puzzle.id;
     const timeSeconds = h.solveSeconds;
     const hintsUsed = h.hintsUsed;
+    const progress = h.solveProgress;
+    this.failed = solved || !progress ? null : { puzzleId, cycle: this.cycle?.number ?? 0, timeSeconds, hintsUsed,
+      completed: progress.completed, splits: { ...progress.splits } };
     const queue = () => {
       if (h.offlineQueue.enqueue('POST', `/api/woodpecker/${planId}/attempts`, { bookPuzzleId: puzzleId, solved, timeSeconds, hintsUsed }))
         this.queuedIds.add(puzzleId);
@@ -161,6 +176,41 @@ export class BookWoodpeckerMode implements BookModeStrategy {
         if (status >= 400 && status < 500 && status !== 408 && status !== 429)
           h.snackbar.warn(apiErrorText(err, h.translate, 'woodpecker.saveFailed'));
         else queue();
+        this.settled();
+      },
+    });
+  }
+
+  /**
+   * „Ab hier gelöst“: Punkt speichern (null = zurück zum Buch). `end` = der damit gültige Punkt; der Fehlversuch dieser
+   * Aufgabe wird danach gewertet (Fehler danach → gelöst, sonst wie gemeldet). `done` mit der Wertung, null = war gelöst.
+   * Liegt der Versuch noch in der Warteschlange, geht der Punkt hinter ihm hinein.
+   */
+  saveSolvePoint(point: number | null, end: number, done: (r: { solved: boolean; seconds: number } | null) => void): void {
+    const h = this.h;
+    const puzzleId = h.puzzle?.id;
+    if (this.planId == null || puzzleId == null || this.recording || !this.attemptRecorded) return;
+    const planId = this.planId;
+    const url = `/api/woodpecker/${planId}/solve-points/${puzzleId}`;
+    const f = this.failed?.puzzleId === puzzleId ? this.failed : null;
+    const grade = f && regradeAttempt(f, end);
+    const body = { moveCount: point, attempt: f && grade && { cycle: f.cycle, timeSeconds: f.timeSeconds, hintsUsed: f.hintsUsed,
+      solved: grade.solved, solvedSeconds: grade.seconds, solvedHints: grade.hints } };
+    const applied = (solved: boolean) => {
+      this.solvePoint = point;
+      done(f && grade ? { solved, seconds: solved ? grade.seconds : f.timeSeconds } : null);
+    };
+    const queue = () => {
+      if (h.offlineQueue.enqueueLatest('PUT', url, body)) applied(!!grade?.solved);
+      else h.snackbar.warn(h.translate.instant('woodpecker.solvePoint.saveFailed'));
+    };
+    if (!navigator.onLine || h.offlineQueue.has('POST', `/api/woodpecker/${planId}/attempts`) || h.offlineQueue.has('PUT', url)) { queue(); return; }
+    this.recording = true;
+    h.woodpeckerService.setSolvePoint(planId, puzzleId, body).subscribe({
+      next: r => { this.plan = r.plan; applied(r.attemptSolved); this.settled(); },
+      error: (err: HttpErrorResponse) => {
+        if (isTransientHttpStatus(err?.status ?? 0)) queue();
+        else h.snackbar.warn(apiErrorText(err, h.translate, 'woodpecker.solvePoint.saveFailed'));
         this.settled();
       },
     });

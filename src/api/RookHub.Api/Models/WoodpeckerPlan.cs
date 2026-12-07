@@ -89,5 +89,9 @@ public class WoodpeckerAttempt
     /// Ein Versuch mit Tipp bleibt gelöst, wenn er gelöst wurde — die Statistik weist ihn nur getrennt aus
     /// („sauber gelöst“ = gelöst ohne Tipp). Versuche von vor 0.956 stehen auf 0.</summary>
     public int HintsUsed { get; set; }
+    /// <summary>Ursprüngliche Zeit/Tipps eines GESCHEITERTEN Versuchs, der über „Ab hier gelöst“ nachträglich als gelöst
+    /// zählt (1.114.0); beide <c>null</c> = nie umgewertet. Nur damit lässt sich ein Versuch zurückstellen.</summary>
+    public int? FailedTimeSeconds { get; set; }
+    public int? FailedHintsUsed { get; set; }
     public DateTime AttemptedAt { get; set; } = DateTime.UtcNow;
 }

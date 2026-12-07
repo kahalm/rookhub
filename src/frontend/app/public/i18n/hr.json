@@ -7048,6 +7048,20 @@
     }
   },
   "woodpecker": {
+    "solvePoint": {
+      "label": "Riješeno nakon:",
+      "wholeLine": "cijela varijanta",
+      "own": "tvoj odabir",
+      "book": "zadano iz knjige",
+      "set": "Riješeno odavde",
+      "setWhole": "Cijela varijanta",
+      "reset": "Vrati na zadano iz knjige",
+      "hint": "S ◀ ▶ idi do poteza nakon kojeg je zadatak riješen.",
+      "saved": "Spremljeno. Vrijedi od sljedećeg rješavanja.",
+      "countsSolved": "Spremljeno. Ovaj se pokušaj sada broji kao riješen.",
+      "countsFailed": "Spremljeno. Ovaj se pokušaj broji kao neriješen.",
+      "saveFailed": "Spremanje nije uspjelo – pokušaj ponovno."
+    },
     "timeBar": "Prošlo {{used}} od {{total}} dana",
     "title": "Woodpecker",
     "new": "Novi trening",

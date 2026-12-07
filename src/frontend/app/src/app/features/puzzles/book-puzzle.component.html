@@ -229,6 +229,11 @@
               (exitReviewClicked)="exitReview()"
               (showOriginalSolutionClicked)="showOriginalSolution()"
             />
+            @if (showSolvePoint) {
+              @let row = solvePointRow;
+              <app-woodpecker-solve-point [move]="row.move" [own]="woodpecker.solvePoint !== null" [candidate]="row.candidate"
+                [candidateWhole]="row.whole" [busy]="woodpecker.busy" (pointSet)="setSolvePoint($event)" (pointReset)="setSolvePoint(null)" />
+            }
           }
           @if ((shownHints.length || canReturnToLine) && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
             <!-- d12-rk-zurueck-zur-loesung-doppelt: Zustandszeile, Liste UND Knopf im selben Behälter, den die Breitenregel

@@ -58,3 +58,14 @@ internal sealed class WoodpeckerAttemptConfiguration : IEntityTypeConfiguration<
         e.HasIndex(a => new { a.PlanId, a.Cycle, a.BookPuzzleId }).IsUnique();
     }
 }
+
+internal sealed class WoodpeckerSolvePointConfiguration : IEntityTypeConfiguration<WoodpeckerSolvePoint>
+{
+    public void Configure(EntityTypeBuilder<WoodpeckerSolvePoint> e)
+    {
+        e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(x => x.Book).WithMany().HasForeignKey(x => x.BookId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(x => x.BookPuzzle).WithMany().HasForeignKey(x => x.BookPuzzleId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(x => new { x.UserId, x.BookPuzzleId }).IsUnique();
+    }
+}

@@ -22,6 +22,7 @@ import { PuzzleBoardComponent } from './puzzle-board.component';
 import { PuzzleService } from './puzzle.service';
 import { PuzzleStatusCardComponent } from './puzzle-status-card.component';
 import { loadSolveElapsed } from './solve-elapsed.util';
+import { regradeAttempt, solvePointAt } from './solve-point.util';
 import { StockfishService } from './stockfish.service';
 
 /**
@@ -40,6 +41,8 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
   let record: jasmine.Spy;
   let next: jasmine.Spy;
   let enqueue: jasmine.Spy;
+  let enqueueLatest: jasmine.Spy;
+  let setSolvePoint: jasmine.Spy;
   let longSolve: jasmine.Spy;
 
   function make(opts: { level?: number; comments?: Record<string, string>; moves?: string; fen?: string } = {}) {
@@ -50,7 +53,7 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
       imports: [BookPuzzleComponent],
       providers: [
         provideTranslateService({ fallbackLang: 'en' }),
-        { provide: WoodpeckerService, useValue: { recordAttempt: record, next } },
+        { provide: WoodpeckerService, useValue: { recordAttempt: record, next, setSolvePoint } },
         { provide: PuzzleService, useValue: {} },
         { provide: StockfishService, useValue: { init: () => Promise.resolve(), getBestMove: () => Promise.reject('x') } },
         { provide: PreferencesService, useValue: prefs },
@@ -61,7 +64,7 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
         { provide: Router, useValue: { navigate: () => {}, url: '/woodpecker/1/solve' } },
         { provide: AuthService, useValue: { isLoggedIn: true } },
         { provide: SnackbarService, useValue: { info, warn: () => {} } },
-        { provide: OfflineQueueService, useValue: { enqueue } },
+        { provide: OfflineQueueService, useValue: { enqueue, enqueueLatest, has: (m: string) => m === 'POST' && enqueue.calls.any() } },
         { provide: ChallengeService, useValue: {} },
         { provide: LongSolveService, useValue: { resolve: longSolve } },
         { provide: FavoritesService, useValue: { contains: () => of(false) } },
@@ -93,6 +96,9 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
     record = jasmine.createSpy('recordAttempt').and.returnValue(of({ cycles: [] }));
     next = jasmine.createSpy('next').and.returnValue(new Subject());
     enqueue = jasmine.createSpy('enqueue').and.returnValue(true);
+    enqueueLatest = jasmine.createSpy('enqueueLatest').and.returnValue(true);
+    setSolvePoint = jasmine.createSpy('setSolvePoint').and.callFake((_p: number, _id: number, b: { attempt: { solved: boolean } | null }) =>
+      of({ plan: { cycles: [{ number: 2 }] }, attemptSolved: b.attempt?.solved ?? true }));
     longSolve = jasmine.createSpy('resolve').and.callFake((s: number) => of(s));
   });
 
@@ -352,6 +358,135 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
     fixture.destroy();
     flush();
   }));
+
+  describe('„Ab hier gelöst“ (Woodpecker)', () => {
+    /** Ohne ✔, Zyklus 2: 1.Qc3+ nach 3 s, 2.Nxf6 nach 6 s, dann im dritten Zug gescheitert (4 Halbzüge richtig). */
+    function failAtThird(end: 'giveUp' | 'wrong' = 'giveUp') {
+      const m = make({ comments: {} });
+      const c = m.c;
+      c.woodpecker.plan = { cycles: [{ number: 2 }] };
+      record.and.returnValue(of({ cycles: [{ number: 2 }] }));
+      tick(3000);
+      play(c, 'c4c3');
+      tick(3000);
+      c.showNextHint();
+      play(c, 'e4f6');
+      tick(3000);
+      c.showNextHint(); c.showNextHint();
+      expect(c.showSolvePoint).toBeFalse();   // vor der Wertung nichts verraten
+      if (end === 'giveUp') c.giveUp();
+      else { c.onMoveMade({ orig: 'g4', dest: 'g5' }); tick(0); if (c.state !== 'FAILED') c.giveUp(); }
+      c.clearSolutionPlay();
+      expect(c.state).toBe('FAILED');
+      expect(record).toHaveBeenCalledOnceWith(1, 289, false, jasmine.any(Number), 2);
+      return m;
+    }
+    const sent = () => setSolvePoint.calls.mostRecent().args[2];
+
+    it('Fehler nach dem Punkt → dieser Versuch zählt als gelöst, mit Zeit und Tipps bis dahin; Verschieben stellt zurück', fakeAsync(() => {
+      for (const how of ['giveUp', 'wrong'] as const) {
+        TestBed.resetTestingModule();
+        record.calls.reset();
+        const { c } = failAtThird(how);
+        const seconds = c.elapsedSeconds;
+        c.solutionReviewGoTo(1);
+        expect(c.solvePointRow.candidate).toBe(1);
+        c.setSolvePoint(1);
+        expect(sent()).toEqual({ moveCount: 1, attempt: { cycle: 2, timeSeconds: seconds, hintsUsed: 2, solved: true, solvedSeconds: jasmine.any(Number), solvedHints: 0 } });
+        expect(c.state).toBe('SOLVED');
+        expect(c.gaveUp).toBeFalse();
+        expect(c.elapsedSeconds).toBeLessThan(seconds);
+        expect(info).toHaveBeenCalledWith('woodpecker.solvePoint.countsSolved', jasmine.anything());
+
+        c.setSolvePoint(3);
+        expect(sent().attempt).toEqual(jasmine.objectContaining({ solved: true, solvedHints: 1 }));
+        c.setSolvePoint(5);   // genau der Zug, an dem der Fehler war
+        expect(sent().attempt.solved).toBeFalse();
+        expect(c.state).toBe('FAILED');
+        expect(c.elapsedSeconds).toBe(seconds);
+        c.setSolvePoint(1);
+        c.setSolvePoint(null);   // Buch ohne ✔ = ganze Linie
+        expect(sent()).toEqual(jasmine.objectContaining({ moveCount: null }));
+        expect(c.state).toBe('FAILED');
+        expect(record).toHaveBeenCalledTimes(1);
+        flush();
+      }
+    }));
+
+    it('wirkt beim nächsten Lösen wie ein ✔, „ganze Linie“ überstimmt das ✔; im normalen Buch-Löser gilt nichts davon', fakeAsync(() => {
+      const { c } = failAtThird();
+      c.setSolvePoint(1);
+      c.retry();
+      play(c, 'c4c3');
+      expect(c.restPhase).toBeTrue();
+      c.skipRest();
+      expect(c.showSolvePoint).toBeTrue();
+      expect(c.solvePointRow.move).toBe('1.Qc3+');
+      c.puzzle.moveComments = COMMENTS;
+      c.setupPuzzle(c.puzzle);
+      expect(c.solveEnd).toBe(1);
+      c.woodpecker.solvePoint = 11;
+      c.setupPuzzle(c.puzzle);
+      expect(c.solveEnd).toBeNull();
+      c.inWoodpecker = false;
+      c.setupPuzzle(c.puzzle);
+      expect(c.solveEnd).toBe(7);
+      c.ngOnDestroy();
+      flush();
+    }));
+
+    it('Wiederholung nach der Wertung: umgewertet wird der gewertete Versuch, die Anzeige der Übung bleibt', fakeAsync(() => {
+      const { c } = failAtThird();
+      c.retry();
+      c.giveUp();
+      c.clearSolutionPlay();
+      c.setSolvePoint(1);
+      expect(sent().attempt.solved).toBeTrue();
+      expect(c.state).toBe('FAILED');
+      flush();
+    }));
+
+    it('gelöster Versuch: nur der Punkt wird gespeichert; Blättern stoppt das Auto-Weiter', fakeAsync(() => {
+      const { c } = make({ comments: {} });
+      play(c, ...TO_MARK, 'f6f7', 'g4g5');
+      expect(c.solvedCountdown).toBeGreaterThan(0);
+      c.reviewPrev();
+      tick(5000);
+      expect(next).not.toHaveBeenCalled();
+      c.setSolvePoint(3);
+      expect(sent()).toEqual({ moveCount: 3, attempt: null });
+      expect(info).toHaveBeenCalledWith('woodpecker.solvePoint.saved', jasmine.anything());
+      expect(c.state).toBe('SOLVED');
+      flush();
+    }));
+
+    it('Versuch noch in der Warteschlange: der Punkt geht hinter ihm hinein, die Anzeige stimmt sofort', fakeAsync(() => {
+      (Object.getOwnPropertyDescriptor(navigator, 'onLine')!.get as jasmine.Spy).and.returnValue(false);
+      const { c } = make({ comments: {} });
+      play(c, 'c4c3');
+      c.giveUp();
+      c.clearSolutionPlay();
+      (Object.getOwnPropertyDescriptor(navigator, 'onLine')!.get as jasmine.Spy).and.returnValue(true);
+      c.setSolvePoint(1);
+      expect(setSolvePoint).not.toHaveBeenCalled();
+      expect(enqueueLatest).toHaveBeenCalledOnceWith('PUT', '/api/woodpecker/1/solve-points/289',
+        jasmine.objectContaining({ moveCount: 1, attempt: jasmine.objectContaining({ solved: true }) }));
+      expect(c.state).toBe('SOLVED');
+      flush();
+    }));
+
+    it('solvePointAt: nur eigene Züge, der letzte eigene Zug heißt ganze Linie', () => {
+      expect([0, 1, 2, 3, 4, 5, 6].map(n => solvePointAt(n, 5, -1))).toEqual([null, 1, null, 3, null, 5, null]);
+      expect([1, 2, 3, 4, 5].map(n => solvePointAt(n, 5, 0))).toEqual([null, 2, null, 5, 5]);   // Linie endet mit Gegnerzug
+    });
+
+    it('drei Tipps zu einem Zug vor dem Punkt: bleibt nicht gelöst; ohne Zwischenzeit die gespeicherten Werte', () => {
+      const a = { puzzleId: 1, cycle: 1, timeSeconds: 50, hintsUsed: 2, completed: 4, splits: { 1: { seconds: 5, hints: 3 } } };
+      expect(regradeAttempt(a, 1).solved).toBeFalse();
+      expect(regradeAttempt(a, 3)).toEqual({ solved: true, seconds: 50, hints: 2 });
+      expect(regradeAttempt(a, 5).solved).toBeFalse();
+    });
+  });
 });
 
 describe('Rest nach dem „✔“: Karte, Brett und Vollbild-Leiste', () => {

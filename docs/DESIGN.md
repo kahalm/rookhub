@@ -975,6 +975,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   gleich, egal wer am Zug ist. „Gelöst“ steht einspaltig (< 900 px) zusätzlich vorn in der Zeile unter dem Brett; im
   Brett-Vollbild im Balken, dort nur das Symbol `skip_next` „Rest überspringen“ (neben dem Tipp). Das Brett ist im Rest immer normal (keine
   Visualisierung, kein Auge, keine Zugliste).
+- **„Ab hier gelöst“** (1.114.0, nur Woodpecker): EINE leise Zeile unter der Status-Karte, erst nach der Wertung in der
+  Durchsicht: „Gelöst ab: **4.Dxf6** (Standard des Buchs)“ + Textknopf „Ab hier gelöst“ bzw. am letzten eigenen Zug „Ganze
+  Linie“ (nur, wenn die gezeigte Stelle etwas ändert) + „Auf Buch-Standard zurücksetzen“ (nur bei eigener Angabe).
 - **Linien durchsehen** wie der Löser: zweispaltig erst ab 900 px; darunter Brett mittig bis Fensterhöhe
   (`min(100%, max(320px, 100vh - 300px))`), die Linienliste läuft mit der Seite, Kapitelköpfe kleben oben (b1).
 - **Lernkarte (Flashcards):** die verdeckte Seite ist zusätzlich `visibility: hidden` (Wechsel nach halber Drehzeit) —
@@ -2022,6 +2025,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-07 | 1.114.0 · Woodpecker-Löser | Zeile „Gelöst ab …“ mit Textknöpfen unter der Status-Karte, nur nach der Wertung (5.12) | Nutzer legt den Lösungspunkt selbst fest; vorher verriete die Zeile die Lösung | Wunsch User 07.12. |
 | 2026-12-07 | 1.113.0 · Buch-/Kurs-/Woodpecker-Löser | Rest der Buchlinie nach dem „✔“ (5.12): Karte „Gelöst“ mit stehender Uhr, „Rest zeigen“ + „Nächstes Puzzle“ als Textknöpfe; einspaltig „Gelöst“ auch unter dem Brett, im Brett-Vollbild „Rest überspringen“ | Gelöst am „✔“, die restlichen Züge sollen trotzdem abgefragt werden | Wunsch User 07.12. |
 | 2026-12-05 | 1.109.0 · Turnierseite | Turnierverlauf: Link „ÖSB-Elo-Vorschau“ (chess-results) im Seitenkopf neben dem Elo-Rechner und als Textknopf je Seite im Elo-Rechner, nur mit bekannter ÖSB-Nr. (8.2) | Die nationale Elo der nächsten Liste ohne Suchen erreichen, auch für Freunde und Verfolgte | Nutzerwunsch 05.12. |
 | 2026-12-05 | 1.108.0 · Analyse-Aufträge | Häkchen „Versteckte Aufträge einblenden“ (8.1), Art als umrandete Pille, Bezug als `.rh-dots`-Zeile mit Link, kein Löschen bei eingeblendeten | Ein Zugvergleich hing auf einer langsamen Engine und war zum Umhängen nicht auffindbar | Wunsch User 05.12. |

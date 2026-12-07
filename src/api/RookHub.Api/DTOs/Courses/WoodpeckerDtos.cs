@@ -39,6 +39,35 @@ public class RecordWoodpeckerAttemptDto
     public int HintsUsed { get; set; }
 }
 
+/// <summary>„Ab hier gelöst“ setzen bzw. löschen (1.114.0), dazu die Wertung des gerade offenen Versuchs.</summary>
+public class SetWoodpeckerSolvePointDto
+{
+    /// <summary>Halbzüge ab Linienbeginn (nach einem eigenen Zug oder die ganze Linie); <c>null</c> = Standard des Buchs.</summary>
+    public int? MoveCount { get; set; }
+    /// <summary>Der gescheiterte Versuch der offenen Aufgabe; fehlt, wenn er gelöst war.</summary>
+    public WoodpeckerOpenAttemptDto? Attempt { get; set; }
+}
+
+/// <summary>Stand nach „Ab hier gelöst“: der Plan und wie der Versuch im laufenden Zyklus jetzt zählt.</summary>
+public class WoodpeckerSolvePointResultDto
+{
+    public WoodpeckerPlanDto Plan { get; set; } = new();
+    public bool AttemptSolved { get; set; }
+}
+
+/// <summary>Der in diesem Durchgang gemeldete, GESCHEITERTE Versuch. <see cref="Cycle"/>, <see cref="TimeSeconds"/> und
+/// <see cref="HintsUsed"/> wie gemeldet: nur ein dazu passender Versuch wird angefasst (nicht der eines anderen Geräts).</summary>
+public class WoodpeckerOpenAttemptDto
+{
+    public int Cycle { get; set; }
+    public int TimeSeconds { get; set; }
+    public int HintsUsed { get; set; }
+    /// <summary>Der Fehler lag nach dem jetzt gültigen Punkt → zählt als gelöst, mit Zeit und Tipps bis zum Punkt.</summary>
+    public bool Solved { get; set; }
+    public int SolvedSeconds { get; set; }
+    public int SolvedHints { get; set; }
+}
+
 public class WoodpeckerBookDto
 {
     public int BookId { get; set; }
@@ -307,5 +336,7 @@ public class WoodpeckerNextDto
 {
     /// <summary>Nächste Aufgabe; <c>null</c>, wenn der Zyklus erledigt ist oder keine Aufgabe mehr übrig.</summary>
     public BookPuzzleDto? Puzzle { get; set; }
+    /// <summary>Eigene Angabe „Ab hier gelöst“ zu <see cref="Puzzle"/> in Halbzügen (1.114.0); <c>null</c> = keine.</summary>
+    public int? SolvePoint { get; set; }
     public WoodpeckerPlanDto Plan { get; set; } = new();
 }

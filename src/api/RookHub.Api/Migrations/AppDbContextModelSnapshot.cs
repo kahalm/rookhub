@@ -10305,6 +10305,12 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("Cycle")
                         .HasColumnType("int");
 
+                    b.Property<int?>("FailedHintsUsed")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FailedTimeSeconds")
+                        .HasColumnType("int");
+
                     b.Property<int>("HintsUsed")
                         .HasColumnType("int");
 
@@ -10449,6 +10455,46 @@ namespace RookHub.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("WoodpeckerSetItems");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerSolvePoint", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BookPuzzleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LineKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<int>("MoveCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("BookPuzzleId");
+
+                    b.HasIndex("UserId", "BookPuzzleId")
+                        .IsUnique();
+
+                    b.ToTable("WoodpeckerSolvePoints");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.Worksheet", b =>
@@ -12988,6 +13034,33 @@ namespace RookHub.Api.Migrations
                     b.Navigation("BookPuzzle");
 
                     b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerSolvePoint", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.BookPuzzle", "BookPuzzle")
+                        .WithMany()
+                        .HasForeignKey("BookPuzzleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("BookPuzzle");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.Worksheet", b =>
