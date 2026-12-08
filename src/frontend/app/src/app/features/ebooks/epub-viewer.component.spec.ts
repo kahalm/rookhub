@@ -441,6 +441,46 @@ describe('EpubViewerComponent: verworfenes Kapitel blockiert den Leser nicht', (
     expect(await until(() => { box.scrollTop = box.scrollHeight; return o.shown().includes('Kapitel 6'); })).toBeTrue();
   });
 
+  // epub.js scrollt selbst und übersprang danach das nächste Ereignis, auch wenn es vom Leser kam (08.12.2026).
+  for (const [name, own] of [['im selben Bild wie der Leser', -10], ['ohne Bewegung', 0]] as const) {
+    it(`Fließend: epub.js scrollt selbst (${name}) — ein Sprung des Lesers ans Kapitelende lädt trotzdem das nächste`, async () => {
+      const o = await open('scroll', '');
+      await o.rendition.display('c5.xhtml');                         // fertig samt Nachbarkapitel, nichts lädt mehr
+      const box = o.host.querySelector('.epub-container')!;
+      expect(o.shown()).not.toContain('Kapitel 6');
+      (o.rendition as unknown as { manager: { scrollTo(x: number, y: number, silent: boolean): void } }).manager.scrollTo(0, box.scrollTop + own, true);
+      box.scrollTop = box.scrollHeight;                              // genau EIN Ereignis, danach keines mehr
+      expect(await until(() => o.shown().includes('Kapitel 6'))).toBeTrue();
+    });
+  }
+
+  /** Abstand des Kapitels (Text `Kapitel n`) vom oberen Rand des Lesers. */
+  const offsetOf = (o: Opened, n: number) => {
+    const frame = Array.from(o.host.querySelectorAll('iframe')).find(f => f.contentDocument?.querySelector('p')?.textContent === `Kapitel ${n}`)!;
+    return frame.getBoundingClientRect().top - o.host.querySelector('.epub-container')!.getBoundingClientRect().top;
+  };
+
+  it('Fließend: ein Sprung landet am Anfang des Kapitels, nicht an seinem Ende (doppelt ausgeglichen)', async () => {
+    const o = await open('scroll', '');
+    await o.rendition.display('c5.xhtml');
+    await new Promise(r => setTimeout(r, 100));                      // ein paar Bilder: so lange gleicht der Browser aus
+    expect(Math.abs(offsetOf(o, 5))).toBeLessThan(2);
+  });
+
+  it('Fließend: wird das Kapitel über dem Fenster nachträglich höher, bleibt die gelesene Stelle stehen', async () => {
+    const o = await open('scroll', '');
+    await o.rendition.display('c1.xhtml');
+    const box = o.host.querySelector('.epub-container')!;
+    expect(await until(() => { box.scrollTop = box.scrollHeight; return o.shown().includes('Kapitel 2'); })).toBeTrue();
+    const first = o.host.querySelector('iframe')!;
+    box.scrollTop = first.parentElement!.offsetHeight + 100;         // 100 px in Kapitel 2, Kapitel 1 liegt ganz darüber
+    const before = offsetOf(o, 2), height = first.parentElement!.offsetHeight;
+    first.contentDocument!.querySelector('p')!.style.height = '1900px';
+    expect(await until(() => first.parentElement!.offsetHeight >= height + 400)).toBeTrue();
+    await new Promise(r => setTimeout(r, 100));
+    expect(Math.abs(offsetOf(o, 2) - before)).toBeLessThan(2);
+  });
+
   it('Seite: neue Größe während eines Kapitelwechsels lässt keine leere Seite zurück', async () => {
     const o = await open('pages', 'c2.xhtml');
     await o.rendition.display('c1.xhtml');

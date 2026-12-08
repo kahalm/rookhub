@@ -123,12 +123,23 @@ interface EpubRendition {
 }
 
 /** Innerer Manager von epub.js, soweit {@link EpubViewerComponent.releaseDroppedViews} ihn anfasst (`trim` nur Fließend). */
+interface EpubView { element: HTMLElement; on(event: 'resized', fn: (bounds: { heightDelta: number }) => void): void; }
+
 interface EpubManager {
-  q: { constructor: new (context: unknown) => EpubManager['q'] };
+  q: { constructor: new (context: unknown) => EpubManager['q']; enqueue(task: () => unknown): Promise<unknown> };
   clear(): void;
+  add(...args: unknown[]): Promise<unknown>;
   append(...args: unknown[]): Promise<unknown>;
   prepend(...args: unknown[]): Promise<unknown>;
   trim?: () => Promise<void>;
+  container: HTMLElement;
+  views: { last(): EpubView | undefined };
+  /** Das nächste Scroll-Ereignis überspringen (epub.js hat selbst gescrollt). */
+  ignore?: boolean;
+  onScroll(): void;
+  check(): Promise<unknown>;
+  /** Um die Höhenänderung eines Kapitels mitscrollen. */
+  counter(bounds: { heightDelta: number }): void;
 }
 
 interface EpubContents { document: Document; cfiFromNode(node: Node): string; sectionIndex?: number; }
@@ -295,7 +306,11 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
     const rendition = book.renderTo(this.area.nativeElement, opts);
     this.rendition = rendition;
     // Vor der ersten Anzeige, nicht danach: gesprungen wird auch, während das Buch noch Nachbarkapitel nachlädt.
-    rendition.on('started', () => { EpubViewerComponent.keepViews(rendition); EpubViewerComponent.releaseDroppedViews(rendition); });
+    rendition.on('started', () => {
+      EpubViewerComponent.keepViews(rendition);
+      EpubViewerComponent.releaseDroppedViews(rendition);
+      EpubViewerComponent.steadyScroll(rendition);
+    });
     rendition.themes.default({ body: { 'line-height': '1.5' }, img: { 'max-width': '100%' } });
     rendition.themes.fontSize(`${this.fontScale}%`);
     rendition.hooks.content.register(c => this.markImages(c));
@@ -514,6 +529,32 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
     m.append = untilDropped(m.append.bind(m));
     m.prepend = untilDropped(m.prepend.bind(m));
     m.clear = () => { drop(); clear(); };
+  }
+
+  /**
+   * Fließend: epub.js scrollt selbst mit, wenn es oben ein Kapitel einfügt. Zwei Fehler dabei (08.12.2026):
+   * - Der Browser gleicht dasselbe noch einmal aus (Scroll-Verankerung): ein Sprung landete am Ende des Kapitels statt am
+   *   Anfang. Verankerung aus; was sie sonst leistete (Kapitel ÜBER dem Fenster wird nachträglich höher), gleicht `follow` aus.
+   * - Nach eigenem Scrollen überspringt epub.js das NÄCHSTE Scroll-Ereignis, auch wenn es vom Leser kommt (beide im selben Bild =
+   *   ein Ereignis; eigenes Scrollen ohne Bewegung = keines). Stand der Leser damit am Kapitelende, lud das nächste Kapitel
+   *   nicht, und unten kommt kein weiteres Ereignis. Nachgeladen wird darum auch nach einem übersprungenen Ereignis.
+   */
+  static steadyScroll(r: unknown): void {
+    const m = (r as { manager?: EpubManager }).manager;
+    if (!m || typeof m.trim !== 'function') return;
+    const follow = (view: EpubView | undefined) => view?.on('resized', b => {
+      const box = view.element.getBoundingClientRect();
+      if (Math.round(box.height - b.heightDelta) <= 0) return;                   // erste Anzeige: von 0 auf volle Höhe
+      if (b.heightDelta && box.bottom - b.heightDelta <= m.container.getBoundingClientRect().top) m.counter(b);
+    });
+    const add = m.add.bind(m), append = m.append.bind(m), onScroll = m.onScroll.bind(m);
+    m.add = (...args) => { const shown = add(...args); m.container.style.setProperty('overflow-anchor', 'none'); follow(m.views.last()); return shown; };
+    m.append = (...args) => { const view = append(...args); follow(m.views.last()); return view; };
+    m.onScroll = () => {
+      const skipped = m.ignore;
+      onScroll();
+      if (skipped) void m.q.enqueue(() => m.check());
+    };
   }
 
   /** Spine-Eintrag zu einem (evtl. anders kodierten) Inhaltsverzeichnis-Link, samt Sprungmarke; sonst `null`. */

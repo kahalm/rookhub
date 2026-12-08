@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.127.1", date: "2026-12-08", changes: [
+    { en: "E-books (EPUB, scrolling view): jumping to a chapter now lands at its start instead of its end in current Chrome, and the next chapter always loads when you reach the bottom.",
+      de: "E-Books (EPUB, Darstellung „Fließend“): Ein Sprung zu einem Kapitel landet im aktuellen Chrome jetzt an dessen Anfang statt am Ende, und am unteren Rand lädt immer das nächste Kapitel nach." },
+  ] },
   { version: "1.127.0", date: "2026-12-08", changes: [
     { en: "Woodpecker: finished trainings can be repeated as recaps R1 to R100, also from the archive and next to your active training. A recap has no deadline, does not count as a cycle and never changes your set. “Statistics” compares each recap with the last cycle and the previous recap on the same puzzles.",
       de: "Woodpecker: Fertige Trainings kannst du als Recap R1 bis R100 wiederholen, auch aus dem Archiv und neben deinem aktiven Training. Ein Recap hat keine Frist, zählt nicht als Zyklus und ändert deinen Satz nie. „Statistik“ vergleicht jeden Recap mit dem letzten Zyklus und dem vorigen Recap auf denselben Aufgaben." },

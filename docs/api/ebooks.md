@@ -819,6 +819,10 @@ im Kapitel-iframe, dessen Ereignisse den Host nicht erreichen). Raddrehung wird 
 dessen Promise nie fertig, und die Warteschlange dahinter steht. Fließend lud dann kein Nachbarkapitel mehr nach (Scrollen endete am
 Kapitelende), in „Seite“ blieb die Seite leer. `EpubViewerComponent.releaseDroppedViews` hängt sich dafür ab `started` an `manager.clear()`.
 
+**Fließend: Mitscrollen** (`EpubViewerComponent.steadyScroll`, 1.127.1): fügt epub.js oben ein Kapitel ein, scrollt es selbst mit. Die
+Scroll-Verankerung des Browsers ist dafür aus (`overflow-anchor: none`), sonst landete ein Sprung am Kapitelende; und auch nach einem
+von epub.js übersprungenen Scroll-Ereignis wird geprüft, ob das nächste Kapitel fehlt.
+
 **Lösen: gleichwertige Züge zählen** (0.780.3): Weicht der Zug von der Linie ab, bewertet Stockfish im Browser
 (`StockfishService`, Tiefe der Buch-Einstellung `prefs.bookStockfishDepth`, seit 1.011.0; vorher fest 14) die Stellung danach gegen die nach dem Buchzug (nach einer Abweichung: gegen die Stellung
 davor) aus Sicht des Ziehenden. Angenommen, wenn höchstens 50 cp schlechter, Remis bleibt Remis (beide ±80 cp) oder Gewinn
