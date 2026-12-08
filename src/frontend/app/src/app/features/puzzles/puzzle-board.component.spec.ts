@@ -1431,3 +1431,101 @@ describe('PuzzleBoardComponent Weiterziehen per Klick (Trainingsmodus)', () => {
     expect(drag.p.vizFrom).toBeUndefined();
   });
 });
+
+describe('PuzzleBoardComponent Auflagen liegen auf dem gezeichneten Brett', () => {
+  // Meldung 08.12.2026 (Endless am PC): chessground rundet cg-container auf ganze Vielfache von 8 Gerätepixeln ab, die
+  // Auflagen rechneten gegen den vollen Wrapper → der Ein-Klick-Rahmen stand rechts unten bis zu 6 px daneben.
+  @Component({
+    standalone: true, imports: [PuzzleBoardComponent], changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `<div [style.width.px]="width()"><app-puzzle-board [fen]="fen" [orientation]="orientation()"
+      [allowFullscreen]="false" /></div>`,
+  })
+  class SizeHost {
+    fen = '4k3/8/8/8/8/8/8/4K3 w - - 0 1';
+    width = signal(727);
+    orientation = signal<'white' | 'black'>('white');
+  }
+
+  const frames = async (n: number) => { for (let i = 0; i < n; i++) await new Promise(r => requestAnimationFrame(r)); };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [SizeHost],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+  });
+
+  for (const orientation of ['white', 'black'] as const) {
+    it(`Breite nicht durch 8 teilbar, auch nach Größenänderung (${orientation})`, async () => {
+      const fixture = TestBed.createComponent(SizeHost);
+      fixture.componentInstance.orientation.set(orientation);
+      fixture.autoDetectChanges();
+      await frames(3);
+      const board = fixture.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance as PuzzleBoardComponent;
+      const corner = (orientation === 'white' ? 'h1' : 'a8') as Key;   // rechts unten: größter Versatz
+      const top = (orientation === 'white' ? 'h8' : 'a1') as Key;      // rechts oben
+      board.currentPieceMark = corner;
+      board.vizSelectedSquare = corner;
+      board.vizPremove = { orig: top, dest: corner };
+      board.pendingPromotion = { orig: top, dest: corner };            // Auswahl klappt von unten auf
+      (board as unknown as { cdr: { markForCheck(): void } }).cdr.markForCheck();
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const check = (width: number) => {
+        const cg = el.querySelector('cg-board')!.getBoundingClientRect();
+        const wrapper = el.querySelector('.board-wrapper')!.getBoundingClientRect();
+        expect(wrapper.width).toBe(width);
+        expect(cg.width).withContext('chessground rundet ab').toBeLessThan(width);
+        const sq = cg.width / 8;
+        const at = (selector: string, row: number) => {
+          const r = el.querySelector(selector)!.getBoundingClientRect();
+          expect(r.left).withContext(`${width} ${selector} links`).toBeCloseTo(cg.left + 7 * sq, 1);
+          expect(r.top).withContext(`${width} ${selector} oben`).toBeCloseTo(cg.top + row * sq, 1);
+          expect(r.width).withContext(`${width} ${selector} Breite`).toBeCloseTo(sq, 1);
+          expect(r.height).withContext(`${width} ${selector} Höhe`).toBeCloseTo(sq, 1);
+        };
+        at('.current-piece-overlay', 7);
+        at('.viz-select-overlay', 7);
+        at('[data-premove="orig"]', 0);
+        at('[data-premove="dest"]', 7);
+        at('.promotion-piece', 7);
+      };
+      check(727);
+      fixture.componentInstance.width.set(623);
+      fixture.detectChanges();
+      await frames(5);
+      check(623);
+    });
+  }
+
+  it('Auflagen fangen keine Klicks ab, die Umwandlungs-Auswahl schon', async () => {
+    const fixture = TestBed.createComponent(SizeHost);
+    fixture.autoDetectChanges();
+    await frames(3);
+    const el = fixture.nativeElement as HTMLElement;
+    const board = fixture.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance as PuzzleBoardComponent;
+    el.scrollIntoView();
+    const hit = () => {
+      const r = el.querySelector('cg-board')!.getBoundingClientRect();
+      return document.elementFromPoint(r.left + 20, r.top + 20)!;
+    };
+    expect(hit().closest('cg-board')).not.toBeNull();
+    board.pendingPromotion = { orig: 'h7' as Key, dest: 'h8' as Key };
+    (board as unknown as { cdr: { markForCheck(): void } }).cdr.markForCheck();
+    fixture.detectChanges();
+    expect(hit().classList).toContain('promotion-backdrop');
+  });
+
+  it('Trainingsmodus: das getippte Feld ist das gezeichnete, der Rand neben dem Brett keines', async () => {
+    const fixture = TestBed.createComponent(SizeHost);
+    fixture.autoDetectChanges();
+    await frames(3);
+    const board = fixture.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance as PuzzleBoardComponent;
+    const cg = (fixture.nativeElement as HTMLElement).querySelector('cg-board')!.getBoundingClientRect();
+    const keyAt = (x: number, y: number) => (board as unknown as { keyFromPointer(ev: PointerEvent): Key | null })
+      .keyFromPointer(new PointerEvent('pointerdown', { clientX: cg.left + x, clientY: cg.top + y }));
+    expect(keyAt(cg.width * 7 / 8 + 2, cg.height * 7 / 8 + 2)).toBe('h1' as Key);
+    expect(keyAt(cg.width + 3, 20)).toBeNull();
+  });
+});

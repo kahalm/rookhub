@@ -43,17 +43,19 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
       <div #boardEl class="cg-wrap" role="img"
            [attr.aria-label]="('puzzles.keyboardMove.board' | translate) + ', '
              + ((turnColor === 'white' ? 'common.whiteToMove' : 'common.blackToMove') | translate)"></div>
-      <app-board-marks [orientation]="orientation" [selected]="vizSelectedSquare" [current]="currentPieceMark"
-                       [premove]="vizPremove" />
-      @if (pendingPromotion) {
-        <app-promotion-picker
-          [color]="promotionColor"
-          [dest]="pendingPromotion.dest"
-          [orientation]="orientation"
-          [pieceSet]="effectivePieceSet"
-          (choose)="selectPromotion($event)"
-          (dismiss)="cancelPromotion()" />
-      }
+      <div class="board-overlays">
+        <app-board-marks [orientation]="orientation" [selected]="vizSelectedSquare" [current]="currentPieceMark"
+                         [premove]="vizPremove" />
+        @if (pendingPromotion) {
+          <app-promotion-picker
+            [color]="promotionColor"
+            [dest]="pendingPromotion.dest"
+            [orientation]="orientation"
+            [pieceSet]="effectivePieceSet"
+            (choose)="selectPromotion($event)"
+            (dismiss)="cancelPromotion()" />
+        }
+      </div>
      </div>
      <!-- Zug-Eingabe per Tastatur (F2-004): unsichtbar, bis sie den Fokus hat (wie ein Sprunglink) — Maus- und
           Touch-Nutzer sehen nichts Neues, Tastatur- und Screenreader-Nutzer erreichen sie mit Tab. Derselbe Weg wie
@@ -80,12 +82,20 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
     :host { display: block; width: 100%; }
     .board-fs-host { width: 100%; position: relative; }
     .board-wrapper { position: relative; }
+    /* Auflagen liegen auf dem GEZEICHNETEN Brett: chessground rundet cg-container auf ganze Vielfache von 8 Gerätepixeln
+       ab, der Wrapper ist also bis zu 7 px größer. Die Maße schreibt chessground selbst bei jedem Messen an den Wrapper
+       (addDimensionsCssVarsTo). Kein z-index: die Auflagen behalten ihre Ebene. */
+    .board-overlays {
+      position: absolute; top: 0; left: 0;
+      width: var(---cg-width, 100%); height: var(---cg-height, 100%);
+      pointer-events: none;
+    }
+    .board-overlays > app-promotion-picker { pointer-events: auto; }
     /* Vollbild: das Vollbild-ELEMENT (.board-fs-host) behält die vom Browser erzwungenen
        100% × 100% — dessen UA-Regeln sind !important und schlagen sogar Author-!important,
        eigene Größenangaben darauf verpuffen also. Zentriert wird darum das Brett DARIN:
        Quadrat aus der KLEINEREN Bildschirmseite, drumherum schwarze Balken. Der Wrapper bleibt
-       damit exakt die Brettfläche — nur so rechnen die absolut positionierten Auflagen
-       (Umwandlungs-Auswahl, Viz-Ring) weiter gegen das Brett statt gegen den Bildschirm. */
+       damit die Brettfläche statt des Bildschirms; die Auflagen liegen in .board-overlays. */
     .board-fs-host:fullscreen {
       display: flex;
       align-items: center;
@@ -413,8 +423,10 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * das dank setPointerCapture außerhalb des Bretts ankommen kann).
    */
   private keyFromPointer(ev: PointerEvent, clampToBoard = false): Key | null {
-    return keyAtPoint(this.boardEl.nativeElement.getBoundingClientRect(), ev.clientX, ev.clientY, this.orientation,
-                      clampToBoard);
+    // Gegen das gezeichnete Brett messen (wie chessground), nicht gegen die bis zu 7 px größere Hülle.
+    const el = this.boardEl.nativeElement;
+    const drawn = el.querySelector?.('cg-board') ?? el;
+    return keyAtPoint(drawn.getBoundingClientRect(), ev.clientX, ev.clientY, this.orientation, clampToBoard);
   }
 
   /** Drag-Schwelle in px, skaliert an der aktuellen Feldgröße (mobil-tauglich). */
@@ -864,6 +876,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // Later toggling viewOnly via .set() does NOT re-bind the listeners.
     // Instead, control interactivity via movable.color/dests.
     this.ground = Chessground(el, {
+      addDimensionsCssVarsTo: el.parentElement ?? undefined,   // Maße für .board-overlays
       fen: this.fen,
       orientation: this.orientation,
       turnColor: this.turnColor,

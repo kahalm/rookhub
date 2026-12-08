@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.120.2", date: "2026-12-08", changes: [
+    { en: "Puzzles and Endless: the blue frame around the piece you just moved now sits exactly on its square. The same goes for the marks in training mode and the promotion choice. In training mode, taps close to the edge of a square now pick the right square.",
+      de: "Puzzles und Endless: Der blaue Rahmen um die zuletzt gezogene Figur sitzt jetzt genau auf seinem Feld. Dasselbe gilt für die Markierungen im Trainingsmodus und die Umwandlungs-Auswahl. Im Trainingsmodus trifft ein Tipp nahe am Feldrand jetzt das richtige Feld." },
+  ] },
   { version: "1.120.1", date: "2026-12-08", changes: [
     { en: "Puzzle board: internal cleanup, nothing changes for you.",
       de: "Puzzle-Brett: interne Aufräumarbeit, für dich ändert sich nichts." },
