@@ -41,6 +41,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { sideToMove, whiteToMove } from '../../shared/chess/fen-side';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { EbookBoardTree } from './ebook-board-tree';
+import { EbookEngineLine } from './ebook-engine-line';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
 import { AuthService } from '../../core/auth.service';
 import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
@@ -61,9 +62,6 @@ export type EbookBoardMode = 'view' | 'free' | 'calc' | 'solve' | 'maia' | 'game
 export type EbookSolveStyle = 'easy' | 'training';
 /** Gegen welche Lösung gelöst wird: die gespeicherte (Buch bzw. bei der Prüfung gespeicherte Engine-Linie) oder Stockfish jetzt. */
 export type EbookSolveSource = 'stored' | 'engine';
-
-/** So viele Halbzüge rechnet die Stockfish-Lösung im Browser. */
-export const ENGINE_SOLUTION_PLIES = 7;
 
 /**
  * Das Brett neben dem Buch (0.777.0, vorher Teil von {@link EbookReaderComponent}). Modi:
@@ -181,8 +179,12 @@ export class EbookBoardComponent implements OnChanges {
   readonly solveSource = signal<EbookSolveSource>('stored');
   readonly solveState = signal<'idle' | 'running' | 'solved' | 'failed'>('idle');
   /** Stockfish-Lösung (UCI), sobald gerechnet; `null` = noch nicht / läuft. */
-  readonly engineLine = signal<string[] | null>(null);
-  readonly engineLineBusy = signal(false);
+  private readonly engineSolution = new EbookEngineLine({
+    stockfish: this.stockfish, changed: () => this.cdr.markForCheck(),
+    failed: () => this.snackbar.warn(this.translate.instant('ebooks.board.engineFailed')),
+  });
+  readonly engineLine = this.engineSolution.line;
+  readonly engineLineBusy = this.engineSolution.busy;
   readonly showSolution = signal(false);
   /** Training: das eingefrorene Brett kurz auf die aktuelle Stellung umschalten (Auge, Nutzerwunsch 25.10.2026) —
    *  die Lösung hat dafür die Glühbirne. Ziehen geht dabei weiter, die Stellung läuft mit, bis man wieder verdeckt
@@ -649,30 +651,11 @@ export class EbookBoardComponent implements OnChanges {
     }, EbookBoardComponent.LEAD_DELAY_MS);
   }
 
-  /** Stockfish-Lösung im Browser: bester Zug, Antwort, … bis {@link ENGINE_SOLUTION_PLIES} Halbzüge oder Partieende. */
+  /** Stockfish-Lösung im Browser rechnen ({@link EbookEngineLine}). */
   async computeEngineLine(): Promise<void> {
-    if (this.engineLineBusy() || !this.legal()) return;
+    if (!this.legal()) return;
     const id = this.diagram.id;
-    this.engineLineBusy.set(true);
-    try {
-      const chess = new Chess(this.diagram.fen);
-      // „Gegner zuerst“: Stockfish rechnet ab der Stellung NACH dem Gegnerzug — auch hier löst nicht die Verliererseite.
-      for (const u of this.lead) chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u.length > 4 ? u[4] : undefined });
-      const line: string[] = [];
-      for (let i = 0; i < ENGINE_SOLUTION_PLIES && !chess.isGameOver(); i++) {
-        const r = await this.stockfish.getBestMove(chess.fen(), 16);
-        if (this.diagram.id !== id || !r?.move) break;
-        const u = r.move;
-        chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u.length > 4 ? u[4] : undefined });
-        line.push(u);
-      }
-      if (this.diagram.id === id) this.engineLine.set(line);
-    } catch {
-      this.snackbar.warn(this.translate.instant('ebooks.board.engineFailed'));
-    } finally {
-      this.engineLineBusy.set(false);
-      this.cdr.markForCheck();
-    }
+    await this.engineSolution.compute(this.diagram.fen, this.lead, () => this.diagram.id === id);
   }
 
   /** Suchtiefe der Antworten und der Prüfung — die Buch-Einstellung des Puzzle-Lösers (1.011.0, vorher fest 14). */

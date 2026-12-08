@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.121.1", date: "2026-12-08", changes: [
+    { en: "Under the hood: the Stockfish solution of the e-book board has its own file. Nothing changes for you.",
+      de: "Unter der Haube: Die Stockfish-Lösung des Buchbretts hat eine eigene Datei. Für dich ändert sich nichts." },
+  ] },
   { version: "1.121.0", date: "2026-12-08", changes: [
     { en: "E-books (administration): stored Stockfish solutions without mate can now be shortened in bulk so that they end at the last move that is clearly the best, like new ones since 1.116.0. The old line is kept and can be restored.",
       de: "E-Books (Verwaltung): Schon gespeicherte Stockfish-Lösungen ohne Matt lassen sich jetzt gesammelt kürzen, sodass sie wie neue seit 1.116.0 beim letzten eindeutig besten Zug enden. Die alte Linie wird gesichert und lässt sich wiederherstellen." },
