@@ -310,8 +310,9 @@ nicht eingereiht. Der Leser holt die Diagramme ohne ETag/Server-Cache, sieht die
 Werden Bretter per SQL neu gelesen (nur `Fen`), bleibt die alte Lösung samt Prüfstand stehen, und der Prüflauf fasst sie nicht mehr an
 (er nimmt nur `Unchecked`). **Wer `Fen` per SQL ändert, muss die Engine-Lösung, `SolutionCheck` und `EngineEval` mit zurücksetzen.**
 Für den Altbestand: `…/diagrams/solutions/renew`, gerechnet wird vorher außerhalb der API wie im Prüfdienst.
-- **Nur** wenn `fen` und `uci` noch genau so gespeichert sind, `SolutionSource = engine`, nicht `SolutionFixed`, kein Matt in `EngineEval`
-  und die alte Linie wirklich nicht passt; sonst `invalid`. Die Stellung bleibt, das Buch wird nicht eingereiht.
+- **Nur** wenn `fen` und `uci` noch genau so gespeichert sind, `SolutionSource = engine`, nicht `SolutionFixed` und die alte Linie
+  wirklich nicht passt; sonst `invalid`. Seit 1.131.1 auch für Matt-Linien: erreicht eine von zwei unabhängigen Zugprüfungen
+  (Gera.Chess, `BookSolverLine`) das Matt, oder ist die Linie bis zum Ende spielbar, bleibt sie. Die Stellung bleibt, das Buch wird nicht eingereiht.
 - **Zulässige Stellung:** `newUci` + `engineEval` → neue Linie, `Engine`; ohne `newUci` und unter 200 cp → Linie weg, `NoPuzzle`.
 - **Unzulässige Stellung** (zwei Könige, Gegner im Schach …): nur entfernen → `Unchecked`. Kann der Leser die Linie dort noch abspielen, bleibt sie.
 - **Sicherung:** `EbookSolutionCorrections` mit `Reason = renew` (samt `OldEngineEval`); `…/renew/restore` wie beim Kürzen.

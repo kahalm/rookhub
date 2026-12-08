@@ -58,7 +58,7 @@ public class EbookSolutionRenewTests : IDisposable
     }
 
     [Fact]
-    public async Task Renew_LeavesBookFixedMateChangedAndFittingLines()
+    public async Task Renew_LeavesBookFixedChangedAndFittingLines()
     {
         var (admin, _, d) = await SetupAsync();
         async Task Rejected(string error, string uci = Stale, string? fen = null) => Assert.Equal(error, (await RenewAsync(admin.Id, d, New, 630, fen, uci)).Error);
@@ -66,8 +66,7 @@ public class EbookSolutionRenewTests : IDisposable
         await Rejected("The stored line is a different one.", "a1a5");
         d.SolutionSource = "book"; await Rejected("Not a Stockfish line.");
         (d.SolutionSource, d.SolutionFixed) = ("engine", true); await Rejected("Not a Stockfish line.");
-        (d.SolutionFixed, d.EngineEval) = (false, 9997); await Rejected("The stored line is a mate.");
-        (d.EngineEval, d.SolutionUci) = (410, "f3f7"); await Rejected("The stored line fits the position.", "f3f7");
+        (d.SolutionFixed, d.EngineEval, d.SolutionUci) = (false, 410, "f3f7"); await Rejected("The stored line fits the position.", "f3f7");
         Assert.Empty(_kit.Db.EbookSolutionCorrections);
     }
 
@@ -82,6 +81,38 @@ public class EbookSolutionRenewTests : IDisposable
         var (admin, _, d) = await SetupAsync(fen);
         Assert.Equal("invalid", (await RenewAsync(admin.Id, d, uci, eval)).Status);
         Assert.Equal(Stale, d.SolutionUci);
+    }
+
+    /// <summary>Matt-Linien (Bewertung 10000 − n): passend = unantastbar, auch bei vorgespieltem Gegnerzug, Umwandlung, Rochade,
+    /// vor dem Matt gekappter Linie oder falscher neuer Bewertung.</summary>
+    [Theory]
+    [InlineData("7k/8/5K2/8/8/8/8/6Q1 w - - 0 1", "g1g7", 9999)]                       // Dg7 ist matt
+    [InlineData("7k/8/5K2/8/8/8/8/6Q1 w - - 0 1", "g1g2 h8h7 g2g7", 9998)]
+    [InlineData("7k/8/5K2/8/8/8/8/6Q1 b - - 0 1", "h8h7 g1g7", -9999)]                 // Gegnerzug zuerst
+    [InlineData("6k1/4Pppp/8/8/8/8/8/6K1 w - - 0 1", "e7e8q", 9999)]                   // Umwandlung
+    [InlineData("8/8/8/8/8/3p1p2/3PkP2/R3K2R w KQ - 0 1", "e1g1", 9999)]               // Rochade
+    [InlineData("7k/8/5K2/8/8/8/8/6Q1 w - - 0 1", "g1g2", 9998)]                       // vor dem Matt gekappt, aber spielbar
+    public async Task Renew_NeverTouchesAFittingMateLine(string fen, string uci, int eval)
+    {
+        var (admin, _, d) = await SetupAsync(fen);
+        (d.SolutionUci, d.SolutionSan, d.SolutionCheck, d.EngineEval) = (uci, "x", EbookSolutionCheck.Engine, eval);
+        await _kit.Db.SaveChangesAsync();
+        foreach (var (line, cp) in new (string?, int?)[] { (null, 0), ("g1g3", 500), (null, null) })
+            Assert.Equal("The stored line fits the position.", (await RenewAsync(admin.Id, d, line, cp, uci: uci)).Error);
+        Assert.Equal((uci, eval), (d.SolutionUci, d.EngineEval));
+        Assert.Empty(_kit.Db.EbookSolutionCorrections);
+    }
+
+    [Fact]
+    public async Task Renew_ReplacesAStaleMateLine_ThenRestoreBringsItBack()
+    {
+        var (admin, _, d) = await SetupAsync("7k/8/5K2/8/8/8/8/6Q1 w - - 0 1");
+        (d.SolutionUci, d.SolutionSan, d.EngineEval) = ("a1a8", "Ra8#", 9999);           // der Turm stand nur auf dem alten Brett
+        await _kit.Db.SaveChangesAsync();
+        Assert.Equal(("ok", "Qg7#"), (await RenewAsync(admin.Id, d, "g1g7", 9999, uci: "a1a8")) is var r ? (r.Status, r.NewSan) : default);
+        Assert.Equal(("g1g7", 9999), (d.SolutionUci, d.EngineEval));
+        Assert.Equal(1, (await EbookSolutionRenew.RestoreAsync(_kit.Db, new() { DiagramIds = [d.Id] })).Ok);
+        Assert.Equal(("a1a8", "Ra8#", 9999), (d.SolutionUci, d.SolutionSan, d.EngineEval));
     }
 
     [Fact]

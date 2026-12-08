@@ -7,7 +7,7 @@ using RookHub.Api.Services.Puzzles;
 namespace RookHub.Api.Services.Ebooks;
 
 /// <summary>
-/// Stockfish-Linien ohne Matt, die nicht (mehr) zur Stellung passen, ersetzen oder entfernen (<c>ebooks.manage</c>). Sie entstanden,
+/// Stockfish-Linien (mit und ohne Matt), die nicht (mehr) zur Stellung passen, ersetzen oder entfernen (<c>ebooks.manage</c>). Sie entstanden,
 /// als Bretter per SQL neu gelesen wurden und die alte Lösung stehen blieb. Gerechnet wird vorher außerhalb der API (wie
 /// <see cref="EbookSolutionChecker"/>); das Ergebnis je Stellung:
 /// zulässig + neue Linie → <c>Engine</c>; zulässig ohne klaren Vorteil → <c>NoPuzzle</c>; unzulässig → Linie weg, <c>Unchecked</c>.
@@ -16,8 +16,6 @@ namespace RookHub.Api.Services.Ebooks;
 public static class EbookSolutionRenew
 {
     public const string Reason = "renew";
-    /// <summary>Ab hier ist eine Bewertung ein Matt (±(10000 − n)).</summary>
-    private const int MateCp = 9000;
 
     public static async Task<EbookShortenSolutionsResultDto> ApplyAsync(AppDbContext db, int userId, EbookRenewSolutionsDto dto, CancellationToken ct = default)
     {
@@ -42,7 +40,6 @@ public static class EbookSolutionRenew
             { Add("unchanged", d.SolutionSan); continue; }
             var error = d.SolutionSource != "engine" || d.SolutionFixed ? "Not a Stockfish line."
                 : string.IsNullOrEmpty(d.SolutionUci) || d.SolutionUci != item.Uci ? "The stored line is a different one."
-                : d.EngineEval is >= MateCp or <= -MateCp ? "The stored line is a mate."
                 : Fits(d.Fen, d.SolutionUci, legal) ? "The stored line fits the position."
                 : NewValueError(legal, moves, item.EngineEval);
             if (error != null) { Add("invalid", error: error); continue; }
@@ -91,10 +88,15 @@ public static class EbookSolutionRenew
         return result;
     }
 
-    /// <summary>Zulässige Stellung: streng nach den Regeln nachspielen. Unzulässige (z. B. zwei Könige): was der Leser noch abspielen kann, bleibt.</summary>
-    private static bool Fits(string fen, string uci, bool legal)
+    /// <summary>
+    /// Zulässige Stellung: streng nach den Regeln nachspielen. Unzulässige (z. B. zwei Könige): was der Leser noch abspielen kann, bleibt.
+    /// Linien, die auf dem Brett mit Matt enden, sind doppelt geschützt: sie gelten schon als passend, wenn EINE der beiden
+    /// unabhängigen Zugprüfungen (Gera.Chess oder <see cref="BookSolverLine"/>) das Matt erreicht.
+    /// </summary>
+    internal static bool Fits(string fen, string uci, bool legal)
     {
         var line = EbookSolutionShorten.Split(uci);
+        if (BookSolverLine.Of(fen, uci, null) != null) return true;   // ohne Bewertung nur bei Matt eine Aufgabe
         return legal ? EbookSolutionChecker.Replay(fen, line).Uci.Count == line.Length : BookSolverLine.ForReader(fen, uci, null).Solvable;
     }
 

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.131.1", date: "2026-12-08", changes: [
+    { en: "E-books (administration): the bulk replacement of Stockfish solutions that no longer fit their position now also covers mating lines. Lines that can be played on the board are never touched.",
+      de: "E-Books (Verwaltung): Das gesammelte Ersetzen von Stockfish-Lösungen, die nicht mehr zur Stellung passen, gilt jetzt auch für Matt-Linien. Auf dem Brett spielbare Linien bleiben immer unberührt." },
+  ] },
   { version: "1.131.0", date: "2026-12-08", changes: [
     { en: "Leaderboards: solved Woodpecker puzzles now count under “Solved puzzles”, each one only once per period, no matter how many cycles, trainings or recaps you solve it in. Puzzles already counted as a course line in that period are not counted again.",
       de: "Bestenlisten: Gelöste Woodpecker-Aufgaben zählen jetzt bei „Gelöste Puzzles“ mit, jede nur einmal pro Zeitraum, egal in wie vielen Zyklen, Trainings oder Recaps du sie löst. Was im selben Zeitraum schon als Kurs-Linie zählt, kommt nicht noch einmal dazu." },
