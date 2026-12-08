@@ -193,6 +193,8 @@ Diagramm-Fonts (`ChessDiagramFonts`) werden Felder, `DiagramGridBuilder` macht d
 | POST | `/api/admin/ebooks/diagrams/solutions` | `ebooks.manage` | Gedruckte Buchlösungen setzen (1.115.0, `EbookSolutionImport`): `{ items: [{ diagramId, uci, text?, page?, fen? }] (≤ 2000), reason? (≤ 40, leer → „bulk“), dryRun? }` → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks, items: [{ diagramId, ebookId, status, oldSan, oldSource, newSan, error }] }` — siehe „Gedruckte Lösungen setzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/shorten` | `ebooks.manage` | Gespeicherte Stockfish-Linien hinten kürzen (1.121.0, `EbookSolutionShorten`): `{ items: [{ diagramId, uci, plies }] (≤ 2000), dryRun? }` → `{ dryRun, ok, invalid, notFound, unchanged, items: [{ diagramId, status, newSan, error }] }` — siehe „Stockfish-Linien kürzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/shorten/restore` | `ebooks.manage` | Kürzungen zurücknehmen: `{ diagramIds (≤ 2000), dryRun? }` → wie oben |
+| POST | `/api/admin/ebooks/diagrams/solutions/renew` | `ebooks.manage` | Nicht zur Stellung passende Stockfish-Linien ersetzen/entfernen (1.130.0, `EbookSolutionRenew`): `{ items: [{ diagramId, fen, uci, newUci?, engineEval? }] (≤ 2000), dryRun? }` → Antwort wie `shorten` — siehe „Unpassende Stockfish-Linien ersetzen“ |
+| POST | `/api/admin/ebooks/diagrams/solutions/renew/restore` | `ebooks.manage` | Ersetzungen zurücknehmen: `{ diagramIds (≤ 2000), dryRun? }` → wie oben |
 | POST | `/api/admin/ebooks/{id:int}/diagrams/supplement` | `ebooks.manage` | EIN Buch „ergänzen statt ersetzen“ (0.811.0, auch kuratierte) → 202 `{ ebookId, queued }`, unbekannt 404 — siehe unten |
 | POST / DELETE | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/report` | Auth | „Diagramm falsch“ melden (`{ note? }`, idempotent) bzw. eigene Meldung zurücknehmen → `{ reported }`. Tabelle `EbookDiagramReports` (Seite + FEN mitgeschrieben, `DiagramId` ohne FK — überlebt eine Neuerkennung, die die Diagramm-Zeilen ersetzt; unique je Nutzer + Diagramm). Im Diagramm-DTO `reportedByMe`, `reportCount` (nur Verwalter) |
 | GET | `/api/admin/ebooks/diagram-reports` | `ebooks.manage` | Meldungen, neueste zuerst (≤ 500) mit Buchtitel, Seite, FEN, Font-Familie, Hinweis, Nutzer, `diagramExists` |
@@ -302,6 +304,17 @@ nicht eingereiht. Der Leser holt die Diagramme ohne ETag/Server-Cache, sieht die
   hat sich Stellung oder Linie seither geändert → `invalid`.
 - **Motiv-Signaturen:** vorhandene Zeilen werden gleich angepasst (`BookExercises.RefreshSignaturesAsync`), neu dazugekommene Motive
   holt der wöchentliche Durchgang.
+
+### Unpassende Stockfish-Linien ersetzen (1.130.0)
+
+Werden Bretter per SQL neu gelesen (nur `Fen`), bleibt die alte Lösung samt Prüfstand stehen, und der Prüflauf fasst sie nicht mehr an
+(er nimmt nur `Unchecked`). **Wer `Fen` per SQL ändert, muss die Engine-Lösung, `SolutionCheck` und `EngineEval` mit zurücksetzen.**
+Für den Altbestand: `…/diagrams/solutions/renew`, gerechnet wird vorher außerhalb der API wie im Prüfdienst.
+- **Nur** wenn `fen` und `uci` noch genau so gespeichert sind, `SolutionSource = engine`, nicht `SolutionFixed`, kein Matt in `EngineEval`
+  und die alte Linie wirklich nicht passt; sonst `invalid`. Die Stellung bleibt, das Buch wird nicht eingereiht.
+- **Zulässige Stellung:** `newUci` + `engineEval` → neue Linie, `Engine`; ohne `newUci` und unter 200 cp → Linie weg, `NoPuzzle`.
+- **Unzulässige Stellung** (zwei Könige, Gegner im Schach …): nur entfernen → `Unchecked`. Kann der Leser die Linie dort noch abspielen, bleibt sie.
+- **Sicherung:** `EbookSolutionCorrections` mit `Reason = renew` (samt `OldEngineEval`); `…/renew/restore` wie beim Kürzen.
 
 ## Stockfish-Prüfung + Engine-Lösungen (0.772.0)
 

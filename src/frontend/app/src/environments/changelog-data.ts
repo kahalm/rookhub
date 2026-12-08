@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.130.0", date: "2026-12-08", changes: [
+    { en: "E-books (administration): stored Stockfish solutions that no longer fit their position because the board was read again can now be replaced or removed in bulk. The old line is kept and can be restored.",
+      de: "E-Books (Verwaltung): Gespeicherte Stockfish-Lösungen, die nach einer neuen Lesung des Bretts nicht mehr zur Stellung passen, lassen sich jetzt gesammelt ersetzen oder entfernen. Die alte Linie wird gesichert und lässt sich wiederherstellen." },
+  ] },
   { version: "1.129.1", date: "2026-12-08", changes: [
     { en: "Large UI size on phones (150 to 200 %): the Stockfish depth row in endless runs and the puzzle settings now fit the screen.",
       de: "Große UI-Größe am Handy (150 bis 200 %): die Zeile „Stockfish-Tiefe“ im Endlos-Lauf und die Puzzle-Einstellungen passen jetzt auf den Bildschirm." },

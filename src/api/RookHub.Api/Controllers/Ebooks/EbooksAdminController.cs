@@ -97,6 +97,17 @@ public class EbooksAdminController : BaseApiController
     public async Task<ActionResult<EbookShortenSolutionsResultDto>> RestoreSolutions([FromBody] EbookRestoreSolutionsDto dto, CancellationToken ct)
         => Ok(await EbookSolutionShorten.RestoreAsync(_db, dto, ct));
 
+    /// <summary>Nicht zur Stellung passende Stockfish-Linien ersetzen oder entfernen (<see cref="EbookSolutionRenew"/>):
+    /// <c>{ items: [{ diagramId, fen, uci, newUci?, engineEval? }], dryRun? }</c> (höchstens 2000) → Ergebnis je Eintrag.</summary>
+    [HttpPost("diagrams/solutions/renew")]
+    public async Task<ActionResult<EbookShortenSolutionsResultDto>> RenewSolutions([FromBody] EbookRenewSolutionsDto dto, CancellationToken ct)
+        => Ok(await EbookSolutionRenew.ApplyAsync(_db, GetUserId(), dto, ct));
+
+    /// <summary>Ersetzungen zurücknehmen: <c>{ diagramIds, dryRun? }</c>.</summary>
+    [HttpPost("diagrams/solutions/renew/restore")]
+    public async Task<ActionResult<EbookShortenSolutionsResultDto>> RestoreRenewedSolutions([FromBody] EbookRestoreSolutionsDto dto, CancellationToken ct)
+        => Ok(await EbookSolutionRenew.RestoreAsync(_db, dto, ct));
+
     /// <summary>
     /// Diagramme EINES Buchs ergänzen statt ersetzen (0.811.0): die Erkennung läuft erneut (auch bei kuratierten Büchern),
     /// vorhandene Diagramme bleiben unverändert, neue kommen nur an freien Stellen dazu; unplausible Lesungen werden als

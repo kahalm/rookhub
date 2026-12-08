@@ -85,23 +85,23 @@ public static class EbookSolutionShorten
         return result;
     }
 
-    private static async Task SaveAsync(AppDbContext db, List<EbookDiagram> changed, CancellationToken ct)
+    internal static async Task SaveAsync(AppDbContext db, List<EbookDiagram> changed, CancellationToken ct)
     {
         if (changed.Count == 0) return;
         await BookExercises.RefreshSignaturesAsync(db, changed, ct);
         await db.SaveChangesAsync(ct);
     }
 
-    private static List<int> Ids(IEnumerable<int> ids)
+    internal static List<int> Ids(IEnumerable<int> ids)
     {
         var list = ids.ToList();
         return list.Count <= EbookShortenSolutionsDto.MaxItems ? list.Distinct().ToList()
             : throw new DomainValidationException($"At most {EbookShortenSolutionsDto.MaxItems} items per call.");
     }
 
-    private static string[] Split(string? line) => (line ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    internal static string[] Split(string? line) => (line ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-    private static void Add(EbookShortenSolutionsResultDto r, int id, string status, string? san = null, string? error = null)
+    internal static void Add(EbookShortenSolutionsResultDto r, int id, string status, string? san = null, string? error = null)
     {
         r.Items.Add(new EbookShortenSolutionItemResultDto { DiagramId = id, Status = status, NewSan = san, Error = error });
         switch (status)

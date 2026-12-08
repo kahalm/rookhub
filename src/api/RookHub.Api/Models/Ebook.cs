@@ -599,7 +599,10 @@ public class EbookSolutionCorrection
     [MaxLength(10)]
     public string? OldSource { get; set; }
     public EbookSolutionCheck OldCheck { get; set; }
-    [Required, MaxLength(1200)]
+    /// <summary>Nur bei ersetzten Stockfish-Linien (<c>Reason = renew</c>) — die anderen Wege lassen die Bewertung stehen oder neu rechnen.</summary>
+    public int? OldEngineEval { get; set; }
+    /// <summary>Leer = Linie entfernt (<c>Reason = renew</c>).</summary>
+    [Required(AllowEmptyStrings = true), MaxLength(1200)]
     public string NewUci { get; set; } = string.Empty;
     [MaxLength(40)]
     public string? Reason { get; set; }

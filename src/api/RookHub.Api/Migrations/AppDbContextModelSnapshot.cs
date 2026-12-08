@@ -3315,6 +3315,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("OldCheck")
                         .HasColumnType("int");
 
+                    b.Property<int?>("OldEngineEval")
+                        .HasColumnType("int");
+
                     b.Property<int?>("OldPage")
                         .HasColumnType("int");
 
