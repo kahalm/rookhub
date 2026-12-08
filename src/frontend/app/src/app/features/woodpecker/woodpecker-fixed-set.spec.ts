@@ -1,3 +1,5 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { WoodpeckerTogetherComponent } from './woodpecker-together.component';
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -28,6 +30,9 @@ const fixedPlan = (cycle: Partial<WoodpeckerCycle> = {}, over: Partial<Woodpecke
 
 const chapter = (index: number, name: string | null, puzzleCount: number) => ({ index, name, puzzleCount } as CourseChapter);
 const course = (bookId: number, puzzleCount: number) => ({ bookId, displayName: `Kurs ${bookId}`, puzzleCount } as CourseListItem);
+
+// Der Bereich „gemeinsam“ hat eigene Tests (woodpecker-together.spec.ts) und eigene Abrufe.
+const withoutTogether = () => TestBed.overrideComponent(WoodpeckerListComponent, { remove: { imports: [WoodpeckerTogetherComponent] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] } });
 
 describe('Woodpecker „Fester Satz“: Rechnung ohne Frist', () => {
   it('kein Soll, kein Zeitplan, nie überfällig; offen und Ende aus dem Tempo', () => {
@@ -132,7 +137,7 @@ describe('WoodpeckerCreateDialogComponent: Art des Trainings', () => {
     boxes()[1].click();
     c.save();
     expect(service.create).not.toHaveBeenCalled();
-    expect(service.createFixed).toHaveBeenCalledOnceWith([{ bookId: 1, chapters: null }], jasmine.any(String), true);
+    expect(service.createFixed).toHaveBeenCalledOnceWith([{ bookId: 1, chapters: null }], jasmine.any(String), true, '');
   });
 });
 
@@ -188,6 +193,7 @@ describe('WoodpeckerListComponent: fester Satz', () => {
       { provide: WoodpeckerService, useValue: { list: () => of([fixedPlan()]) } }, { provide: WoodpeckerFinishService, useValue: { finish } },
       { provide: MatDialog, useValue: {} }, { provide: SnackbarService, useValue: {} }, { provide: ConfirmService, useValue: {} }, { provide: CourseService, useValue: {} },
     ] });
+    withoutTogether();
     const f = TestBed.createComponent(WoodpeckerListComponent);
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;

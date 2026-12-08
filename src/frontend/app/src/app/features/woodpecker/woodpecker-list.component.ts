@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,6 +23,7 @@ import { WoodpeckerDeadlinePrompt } from './woodpecker-deadline-dialog.component
 import { WoodpeckerFinishService } from './woodpecker-finish.service';
 import { woodpeckerCycleStats } from './woodpecker-stats.util';
 import { WoodpeckerStatsDialogComponent } from './woodpecker-stats-dialog.component';
+import { WoodpeckerTogetherComponent } from './woodpecker-together.component';
 import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCycleDays, openRecap, WOODPECKER_MAX_RECAPS, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerRecap, WoodpeckerService } from './woodpecker.service';
 
 /**
@@ -43,7 +44,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
   selector: 'app-woodpecker-list',
   standalone: true,
   imports: [DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressBarModule,
-    TranslatePipe, PctPipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent],
+    TranslatePipe, PctPipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, WoodpeckerTogetherComponent],
   template: `
     <div class="page">
       <div class="header">
@@ -100,6 +101,9 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                     @if (p.setSize > 0 && p.mode !== 'fixed') {
                       <button mat-menu-item (click)="finishSet(p)"><mat-icon>flag</mat-icon>{{ 'woodpecker.finishSet' | translate }}</button>
                     }
+                  }
+                  @if (p.mode !== 'fixed' && (c.number > 1 || c.finishedAt)) {
+                    <button mat-menu-item class="save-collection" (click)="saveCollection(p)"><mat-icon>bookmark_add</mat-icon>{{ 'woodpecker.share.saveAs' | translate }}</button>
                   }
                   <button mat-menu-item (click)="archive(p)"><mat-icon>archive</mat-icon>{{ 'woodpecker.archive' | translate }}</button>
                   <button mat-menu-item class="delete-item" (click)="remove(p)"><mat-icon>delete</mat-icon>{{ 'common.delete' | translate }}</button>
@@ -230,6 +234,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
           </div>
         </details>
       }
+      @if (!loading() && !loadFailed()) { <app-woodpecker-together [active]="active()" (started)="onStarted($event)" /> }
     </div>
 
     <ng-template #cyclesTable let-p>
@@ -436,10 +441,25 @@ export class WoodpeckerListComponent implements OnInit {
     const data: WoodpeckerDialogData = { mode: 'create', current };
     this.dialog.open(WoodpeckerCreateDialogComponent, { data, width: '560px', maxWidth: '94vw', autoFocus: 'dialog' })
       .afterClosed().subscribe((plan: WoodpeckerPlan | null | undefined) => {
+        this.together()?.reload();
         if (!plan) return;
         this.plans.update(list => [plan, ...list]);
         if (current.length > 0) this.refresh();   // die archivierten mit Zeitpunkt vom Server
       });
+  }
+
+  private readonly together = viewChild(WoodpeckerTogetherComponent);
+  /** Aus einer Sammlung oder Einladung gestartet: das bisherige liegt jetzt im Archiv. */
+  onStarted(plan: WoodpeckerPlan): void {
+    this.plans.update(list => [plan, ...list]);
+    this.refresh();
+  }
+  /** Gesammelten Satz als Sammlung sichern — zum Wiederholen oder Herausfordern. */
+  saveCollection(p: WoodpeckerPlan): void {
+    this.service.saveCollection({ planId: p.id }).subscribe({
+      next: () => { this.snackbar.info(this.translate.instant('woodpecker.share.saved')); this.together()?.reload(); },
+      error: err => this.snackbar.warn(apiErrorText(err, this.translate, 'woodpecker.saveFailed')),
+    });
   }
 
   readonly openRecap = openRecap;

@@ -1,3 +1,5 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { WoodpeckerTogetherComponent } from './woodpecker-together.component';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -23,6 +25,9 @@ const plan = (recaps: WoodpeckerRecap[], over: Partial<WoodpeckerPlan> = {}): Wo
   ...over,
 });
 
+// Der Bereich „gemeinsam“ hat eigene Tests (woodpecker-together.spec.ts) und eigene Abrufe.
+const withoutTogether = () => TestBed.overrideComponent(WoodpeckerListComponent, { remove: { imports: [WoodpeckerTogetherComponent] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] } });
+
 describe('Woodpecker-Recaps', () => {
   function list(plans: WoodpeckerPlan[], startRecap = jasmine.createSpy()) {
     TestBed.configureTestingModule({ imports: [WoodpeckerListComponent], providers: [
@@ -30,6 +35,7 @@ describe('Woodpecker-Recaps', () => {
       { provide: WoodpeckerService, useValue: { list: () => of(plans), startRecap } }, { provide: MatDialog, useValue: {} },
       { provide: SnackbarService, useValue: {} }, { provide: ConfirmService, useValue: {} }, { provide: CourseService, useValue: { getCourses: () => of([]) } },
     ] });
+    withoutTogether();
     const f = TestBed.createComponent(WoodpeckerListComponent);
     f.detectChanges();
     const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);

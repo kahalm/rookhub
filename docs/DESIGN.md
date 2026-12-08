@@ -1478,6 +1478,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   eigener Scrollkasten); teilweise gewählte Kurse zeigen das halbe Häkchen, die Summe steht links in der Knopfleiste. Zyklus 1
   zeigt „x von y“ mit Balken und statt der Frist „ohne Frist“ bzw. „Bei deinem Tempo fertig etwa am …“; „Zyklus beenden“
   (`flag`, Rahmenknopf) steht sichtbar auf der Karte und im Löser neben „Statistik“, die Rückfrage nennt „140 von 500“.
+  **Gemeinsam** (1.128.0): unter den Trainings Einladungen als Karte (Annehmen gefüllt, „Nur Sammlung speichern“ gerahmt, Ablehnen
+  als Textknopf), dann „Herausforderungen“ als Aufklappzeilen mit Vergleichstabelle und zugeklappt „Sammlungen (N)“. Ohne Inhalt
+  fehlt der Bereich.
   **Recaps** (1.127.0): die Karte eines fertigen Trainings hat als Hauptaktion „Recap starten“ bzw. „R3 fortsetzen“ (`replay`), im
   Archiv als Rahmenknopf; darunter eine leise Zeile zur letzten Runde. Der Löser-Kopf zeigt „R3“ statt des Zyklus und „Recap
   beenden“; die Tabelle mit den Vergleichen steht oben im Statistik-Fenster.
@@ -2055,6 +2058,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-08 | 1.128.0 · Woodpecker | Bereich für Einladungen, Herausforderungen und Sammlungen unter den Trainings; Anlegen-Dialog mit Name und „Nur Sammlung speichern“ | Sammlungen teilen und Freunde herausfordern | Wunsch User 08.12. |
 | 2026-12-08 | 1.127.0 · Woodpecker | Recaps: „Recap starten“/„R3 fortsetzen“ am fertigen Training (auch im Archiv), „R3“ im Löser-Kopf, Tabelle im Statistik-Fenster | Fertige Trainings wiederholen, ohne Zyklen zu verändern | Wunsch User 08.12. |
 | 2026-12-08 | 1.126.0 · Woodpecker | „Fester Satz“: Art als Optionsgruppe, Kurse mit aufklappbaren Kapiteln, Summe in der Knopfleiste, Zyklus 1 ohne Frist, „Zyklus beenden“ auf Karte und im Löser (8.x Woodpecker) | Satz vorab wählen, ohne Vier-Wochen-Frist | Wunsch User 08.12. |
 | 2026-12-08 | 1.125.1 · UI-Größe über 100 % | Seiten passen ins Fenster: am PC rechnen Breakpoints und Fensterlängen mit dem gezoomten Fenster, am Handy brechen Leisten unter 320 px um (3.7) | Partieseite 1 947 px breit bei 1 366 px, Handyseiten 272–382 px bei 260 px | Nutzerwunsch 08.12. |

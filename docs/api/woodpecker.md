@@ -40,6 +40,42 @@ der erste zyklus ist dann nicht fix 4 wochen sondern halt bis ich die puzzle dur
 - **E-Books** im Dialog: Suche → `POST /api/ebooks/{id}/course?keepExisting=true` legt den persönlichen Kurs an bzw. nimmt den
   vorhandenen unverändert (kein Abgleich, der Linien eines laufenden Trainings entfernen könnte).
 
+**Sammlungen und Herausforderungen (1.128.0, Wunsch 08.12.2026:** „diese sammlungen (auch welche die ich selbst gemacht habe) kann
+ich mit anderenen personen teilen und sie herausfordern“). Code: `WoodpeckerService.Collections.cs`, `WoodpeckerChallengeService`,
+`WoodpeckerChallengeController`; Oberfläche `woodpecker-together.component.ts` unter den Trainings.
+- **Sammlung** = benannter Aufgabensatz. Jeder feste Satz legt eine an; „Nur Sammlung speichern“ ohne Training; ein gesammelter Satz
+  wird nach Zyklus 1 über das ⋮-Menü zur Sammlung. Höchstens 200 gespeicherte je Nutzer.
+- **Einladen nur unter Freunden**, Rate-Limit `user-social`, Glocke `woodpecker_challenge_received`/`_accepted`. Nach Ablehnen oder
+  Aussteigen 24 h keine neue Einladung auf dieselbe Sammlung. Endet die Freundschaft, verschwindet eine offene Einladung; ein
+  laufender Vergleich bleibt, bis jemand aussteigt. Kein Sonderweg für KidHub: wer keine Freunde hat, bekommt keine Einladung.
+- **Die Aufgaben sind mit geteilt** (Wunsch 08.12.2026: „egal ob der andre den kurs hat oder nicht“). Annehmen legt eine eigene Sammlung
+  und ein Training mit `isShared` an; `WoodpeckerLineAccess` gibt darin genau die Satzaufgaben frei (Löser, Statistik, Recaps, „Ab hier
+  gelöst“, Neustart). `CourseAccess` ist unverändert: Kurs, Kursliste, übrige Aufgaben und Exporte bleiben zu. Kalkulationsbücher
+  bleiben ausgeschlossen. Links aus der Statistik öffnen nur die einzelne Aufgabe (`?single=1`).
+- **Vor der Annahme** sieht der Eingeladene Titel, Absender und Anzahl. Der Titel ist ein eigenes Feld, weil Sammlungsnamen oft
+  Kursnamen enthalten.
+- **Weiterteilen nur aus eigenem Recht:** Der Absender braucht beim Einladen Kurszugang zu JEDER Aufgabe (`canShare`, sonst 400); bei der
+  Annahme zählt nur, was er dann noch öffnen darf. Aussteigen oder das Ende der Freundschaft nehmen ein begonnenes Training nicht weg.
+- Unverändert offen ist `GET /api/book-puzzles/{id}` (einzelne Linie per Id, siehe `BookAccess`).
+- **Nichts startet ungefragt:** aktives Training ohne `archiveCurrent` → 409 `woodpecker_active_exists`.
+- **Vergleich** nur für angenommene Teilnehmer, nur Zyklen: „140 von 500“, Quote, Zeit, dazu gegen mich auf den im selben Zyklus von
+  beiden bearbeiteten Aufgaben. Der Absender tritt mit seinem Training aus der Sammlung an (auch einem früheren) oder mit dem nächsten.
+- **Löschen:** Sammlung → offene Einladungen verfallen, Trainings bleiben. Absender steigt aus → ebenso. Konto → eigene
+  Herausforderungen, Teilnahmen und Glocken-Einträge weg (`PuzzleDataEraser`). Einen Datenexport gibt es nicht.
+
+| Methode | Endpoint | Zweck |
+|---|---|---|
+| GET / POST | `/api/woodpecker/collections` | Liste (`count`, `playable`, `canShare`) / speichern `{ name?, sources }` oder `{ name?, planId }` |
+| PUT / DELETE | `/api/woodpecker/collections/{id}` | umbenennen `{ name }` / löschen |
+| POST | `/api/woodpecker` | `{ collectionId, archiveCurrent }` startet eine eigene Sammlung |
+| POST | `/api/woodpecker/collections/{id}/invite` | `{ title, userIds[] }` → `{ sent, skipped }` |
+| GET | `/api/woodpecker/challenges` | `{ invites[], running[] }` |
+| GET | `/api/woodpecker/challenges/{id}` | Vergleich; `pending` nur für den Absender |
+| POST | `/api/woodpecker/challenges/{id}/accept` | `?archiveCurrent=` → `plan` |
+| POST | `/api/woodpecker/challenges/{id}/decline` | ablehnen |
+| POST | `/api/woodpecker/challenges/{id}/save` | nur die Sammlung übernehmen, ohne Training und Vergleich |
+| POST | `/api/woodpecker/challenges/{id}/leave` | aussteigen |
+
 **Recaps (1.127.0, Wunsch 08.12.2026:** „fertige woodpecker immer wieder mal trainieren … führt er dann nicht als zyklus sondern
 als R1/2/3“). Jedes fertige Training (`completedAt`, beide Arten, auch archiviert) lässt sich bis zu 100-mal wiederholen, neben dem
 aktiven Training und ohne etwas zu archivieren. Eigene Tabellen (`WoodpeckerRecaps`, `WoodpeckerRecapAttempts`, Code

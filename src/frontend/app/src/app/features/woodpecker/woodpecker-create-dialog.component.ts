@@ -98,6 +98,12 @@ export type WoodpeckerDialogData =
           <app-woodpecker-source-picker [class.off]="kind() !== 'fixed'" [courses]="filtered()" [metaOf]="metaOf()" [disabled]="busy()"
             (selectionChange)="selection.set($event)" (courseAdded)="addCourse($event)" />
         }
+        @if (kind() === 'fixed') {
+          <mat-form-field appearance="outline" class="search set-name" subscriptSizing="dynamic">
+            <mat-label>{{ 'woodpecker.share.nameOptional' | translate }}</mat-label>
+            <input matInput maxlength="200" [value]="name()" (input)="name.set($any($event.target).value)" />
+          </mat-form-field>
+        }
         @if (kind() === 'collect') {
         <div class="courses">
           @for (c of filtered(); track c.bookId) {
@@ -134,6 +140,9 @@ export type WoodpeckerDialogData =
       }
       <!-- d3-rk-woodpecker-leerdialog-luecke-abbrechen: ohne Kurs läuft kein Vorgang → „Schließen“ statt „Abbrechen“. -->
       <button mat-button mat-dialog-close [disabled]="busy()">{{ (noCourses() ? 'common.close' : 'common.cancel') | translate }}</button>
+      @if (data.mode === 'create' && showForm() && kind() === 'fixed') {
+        <button mat-button class="save-only" (click)="saveOnly()" [disabled]="!canSave()">{{ 'woodpecker.share.saveOnly' | translate }}</button>
+      }
       @if (showForm()) {
         <button mat-flat-button color="primary" (click)="save()" [disabled]="!canSave()">
           {{ (data.mode === 'create' ? (archiveNames() ? 'woodpecker.create.submitArchive' : 'woodpecker.create.submit') : 'common.save') | translate }}
@@ -206,6 +215,7 @@ export class WoodpeckerCreateDialogComponent implements OnInit {
   readonly fixedSeen = signal(false);
   /** Auswahl des festen Satzes. */
   readonly selection = signal<WoodpeckerSelection>({ sources: [], puzzles: 0, books: 0 });
+  readonly name = signal('');
   readonly maxSet = WOODPECKER_MAX_FIXED_SET;
 
   readonly filtered = computed(() => {
@@ -275,13 +285,23 @@ export class WoodpeckerCreateDialogComponent implements OnInit {
     this.selected.update(s => checked ? [...s.filter(id => id !== bookId), bookId] : s.filter(id => id !== bookId));
   }
 
+  /** Auswahl nur als Sammlung speichern, ohne Training. */
+  saveOnly(): void {
+    if (!this.canSave()) return;
+    this.busy.set(true);
+    this.woodpecker.saveCollection({ name: this.name().trim(), sources: this.selection().sources }).subscribe({
+      next: () => { this.snackbar.info(this.translate.instant('woodpecker.share.saved')); this.ref.close(null); },
+      error: err => { this.busy.set(false); this.snackbar.warn(apiErrorText(err, this.translate, 'woodpecker.saveFailed')); },
+    });
+  }
+
   save(): void {
     if (!this.canSave()) return;
     this.busy.set(true);
     // Beginn des gewählten Tages — auch bei „heute“, damit schon heute Gelöstes mitzählt.
     const start = startOfLocalDayIso(this.startYmd());
     const call = this.data.mode === 'create'
-      ? this.kind() === 'fixed' ? this.woodpecker.createFixed(this.selection().sources, start, !!this.archiveNames())
+      ? this.kind() === 'fixed' ? this.woodpecker.createFixed(this.selection().sources, start, !!this.archiveNames(), this.name().trim())
       : this.woodpecker.create(this.selected(), start, !!this.archiveNames())
       : this.woodpecker.updateStart(this.data.plan.id, start);
     call.subscribe({

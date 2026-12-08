@@ -81,6 +81,25 @@ internal sealed class WoodpeckerAttemptConfiguration : IEntityTypeConfiguration<
     }
 }
 
+internal sealed class WoodpeckerChallengeConfiguration : IEntityTypeConfiguration<WoodpeckerChallenge>
+{
+    public void Configure(EntityTypeBuilder<WoodpeckerChallenge> e) =>
+        e.HasOne(c => c.Owner).WithMany().HasForeignKey(c => c.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+}
+
+internal sealed class WoodpeckerChallengeMemberConfiguration : IEntityTypeConfiguration<WoodpeckerChallengeMember>
+{
+    public void Configure(EntityTypeBuilder<WoodpeckerChallengeMember> e)
+    {
+        e.HasOne(m => m.Challenge).WithMany(c => c.Members).HasForeignKey(m => m.ChallengeId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(m => m.User).WithMany().HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(m => m.Collection).WithMany().HasForeignKey(m => m.CollectionId).OnDelete(DeleteBehavior.SetNull);
+        e.HasOne(m => m.Plan).WithMany().HasForeignKey(m => m.PlanId).OnDelete(DeleteBehavior.SetNull);
+        e.HasIndex(m => new { m.ChallengeId, m.UserId }).IsUnique();
+        e.HasIndex(m => new { m.UserId, m.Status });
+    }
+}
+
 internal sealed class WoodpeckerRecapConfiguration : IEntityTypeConfiguration<WoodpeckerRecap>
 {
     public void Configure(EntityTypeBuilder<WoodpeckerRecap> e)

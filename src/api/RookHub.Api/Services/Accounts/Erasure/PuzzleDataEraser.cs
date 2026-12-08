@@ -15,7 +15,11 @@ internal static class PuzzleDataEraser
         var (db, userId) = (ctx.Db, ctx.UserId);
         db.PuzzleChallenges.RemoveRange(
             await db.PuzzleChallenges.Where(c => c.FromUserId == userId || c.ToUserId == userId).ToListAsync());
-        await RemoveDeadNotificationsAsync(ctx, NotificationType.ChallengeReceived, NotificationType.ChallengeResolved);
+        // Woodpecker-Herausforderungen: eigene ganz (der Titel ist Freitext), bei fremden nur die Teilnahme.
+        db.WoodpeckerChallenges.RemoveRange(await db.WoodpeckerChallenges.Include(c => c.Members).Where(c => c.OwnerUserId == userId).ToListAsync());
+        db.WoodpeckerChallengeMembers.RemoveRange(await db.WoodpeckerChallengeMembers.Where(m => m.UserId == userId).ToListAsync());
+        await RemoveDeadNotificationsAsync(ctx, NotificationType.ChallengeReceived, NotificationType.ChallengeResolved,
+            NotificationType.WoodpeckerChallengeReceived, NotificationType.WoodpeckerChallengeAccepted);
     }
 
     /// <summary>Revanche-Vermerke, in denen der Nutzer Rächer (Avenger) ODER Ziel (Target) ist. Die Zeile ist das

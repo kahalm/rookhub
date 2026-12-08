@@ -42,14 +42,6 @@ public partial class WoodpeckerService
         return lines;
     }
 
-    /// <summary>Sammlung an das Training hängen und ihre Aufgaben in dessen EIGENEN Satz kopieren.</summary>
-    private static void UseCollection(WoodpeckerPlan plan, WoodpeckerCollection collection, List<SetLine> lines)
-    {
-        plan.Collection = collection;
-        plan.FixedSetSize = lines.Count;
-        plan.SetItems = lines.Select((l, i) => new WoodpeckerSetItem { BookId = l.BookId, BookPuzzleId = l.Id, Position = i }).ToList();
-    }
-
     /// <summary>Tatsächliche Dauer von Zyklus 1 (läuft er noch: bis jetzt), ohne die Zeit im Archiv.</summary>
     private TimeSpan FirstCycleDuration(WoodpeckerPlan plan)
     {

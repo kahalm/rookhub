@@ -1,3 +1,5 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { WoodpeckerTogetherComponent } from './woodpecker-together.component';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
@@ -24,6 +26,9 @@ const plan = (over: Partial<WoodpeckerPlan> = {}): WoodpeckerPlan => ({
   cycles: [cycle({ attempted: 250, solved: 220, timeSeconds: 18_000 })], ...over,
 });
 
+// Der Bereich „gemeinsam“ hat eigene Tests (woodpecker-together.spec.ts) und eigene Abrufe.
+const withoutTogether = () => TestBed.overrideComponent(WoodpeckerListComponent, { remove: { imports: [WoodpeckerTogetherComponent] }, add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] } });
+
 describe('WoodpeckerListComponent', () => {
   let service: jasmine.SpyObj<WoodpeckerService>;
   let confirmAnswer = true;
@@ -43,6 +48,7 @@ describe('WoodpeckerListComponent', () => {
         { provide: CourseService, useValue: { getCourses: () => of(courses) } },
       ],
     });
+    withoutTogether();
     const fixture = TestBed.createComponent(WoodpeckerListComponent);
     fixture.detectChanges();
     return { fixture, c: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
@@ -86,6 +92,7 @@ describe('WoodpeckerListComponent', () => {
         { provide: CourseService, useValue: { getCourses: () => of([]) } },
       ],
     });
+    withoutTogether();
     const fixture = TestBed.createComponent(WoodpeckerListComponent);
     fixture.detectChanges();
     return { fixture, el: fixture.nativeElement as HTMLElement };
@@ -319,6 +326,7 @@ describe('WoodpeckerListComponent (UI-Sweep c1)', () => {
         { provide: ConfirmService, useValue: { ask: () => of(true) } },
       ],
     });
+    withoutTogether();
     const c = TestBed.createComponent(WoodpeckerListComponent).componentInstance;
     c.create();
     expect(dialogOpen.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ width: '560px', maxWidth: '94vw', autoFocus: 'dialog' }));
@@ -335,6 +343,7 @@ describe('WoodpeckerListComponent: Statistik aus der Übersicht', () => {
     const open = jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(undefined) });
     const params: Record<string, string> = statsParam == null ? {} : { stats: statsParam };
     TestBed.resetTestingModule();
+    withoutTogether();
     TestBed.configureTestingModule({
       imports: [WoodpeckerListComponent],
       providers: [

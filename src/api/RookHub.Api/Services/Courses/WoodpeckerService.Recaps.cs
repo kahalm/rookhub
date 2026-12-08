@@ -65,7 +65,7 @@ public partial class WoodpeckerService
         var item = await _db.WoodpeckerSetItems.AsNoTracking()
             .Where(i => i.PlanId == planId && i.BookPuzzleId == dto.BookPuzzleId && !i.BookPuzzle!.IsInfoOnly)
             .Select(i => new { i.BookId, i.BookPuzzleId }).FirstOrDefaultAsync(ct);
-        if (item == null || !await CourseAccess.CanAccessAsync(_db, userId, item.BookId, isAdmin, ct))
+        if (item == null || !await WoodpeckerLineAccess.CanPlayAsync(_db, plan, item.BookPuzzleId, item.BookId, isAdmin, ct))
             throw new NotFoundException("Puzzle not found.");
         if (!await _db.WoodpeckerRecapAttempts.AnyAsync(a => a.RecapId == recapId && a.BookPuzzleId == item.BookPuzzleId, ct))
         {

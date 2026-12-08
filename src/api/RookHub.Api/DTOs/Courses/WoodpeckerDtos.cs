@@ -13,6 +13,13 @@ public class CreateWoodpeckerPlanDto
     [MaxLength(50)]
     public List<WoodpeckerSourceDto>? Sources { get; set; }
 
+    /// <summary>Eigene Sammlung erneut starten (fester Satz aus ihren spielbaren Aufgaben).</summary>
+    public int? CollectionId { get; set; }
+
+    /// <summary>Name des festen Satzes und seiner Sammlung; leer = Kursnamen.</summary>
+    [MaxLength(200)]
+    public string? Name { get; set; }
+
     /// <summary>Beginn von Zyklus 1 (UTC); leer = jetzt. Darf in der Vergangenheit liegen, nicht in der Zukunft.</summary>
     public DateTime? StartedAt { get; set; }
 
@@ -131,6 +138,8 @@ public class WoodpeckerPlanDto
     public List<WoodpeckerBookDto> Books { get; set; } = new();
     /// <summary><c>collect</c> = „4 Wochen sammeln“, <c>fixed</c> = „Fester Satz“ (Zyklus 1 ohne Frist).</summary>
     public string Mode { get; set; } = "collect";
+    /// <summary>Aus einer Einladung: Aufgaben auch ohne Kurszugang — Links nur auf die einzelne Aufgabe, nie in den Kurs.</summary>
+    public bool IsShared { get; set; }
     /// <summary>Zieltage des nächsten Zyklus; in Zyklus 1 eines festen Satzes so, als endete er jetzt. <c>null</c> = keiner mehr.</summary>
     public int? NextTargetDays { get; set; }
     /// <summary>Größe des Satzes (beim Sammeln in Zyklus 1 wachsend; fester Satz: von Anfang an ganz).</summary>
@@ -393,4 +402,100 @@ public class WoodpeckerCompareDto
     public int ThenSolved { get; set; }
     public int TimeSeconds { get; set; }
     public int ThenTimeSeconds { get; set; }
+}
+
+/// <summary>Sammlung speichern: aus einer Auswahl ODER aus dem fertigen Satz eines Trainings.</summary>
+public class CreateWoodpeckerCollectionDto
+{
+    [MaxLength(200)]
+    public string? Name { get; set; }
+    [MaxLength(50)]
+    public List<WoodpeckerSourceDto>? Sources { get; set; }
+    public int? PlanId { get; set; }
+}
+
+public class RenameWoodpeckerCollectionDto
+{
+    [Required, MaxLength(200)]
+    public string Name { get; set; } = "";
+}
+
+/// <summary><see cref="Playable"/> = gerade spielbar (Kurs offen oder Sammlung aus einer Einladung); herausfordern geht nur mit
+/// <see cref="CanShare"/>: eigener Zugang zu JEDER Aufgabe.</summary>
+public class WoodpeckerCollectionDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public DateTime CreatedAt { get; set; }
+    public int Count { get; set; }
+    public int Playable { get; set; }
+    public bool CanShare { get; set; }
+}
+
+public class InviteWoodpeckerDto
+{
+    /// <summary>Sehen alle Eingeladenen.</summary>
+    [Required, MaxLength(100)]
+    public string Title { get; set; } = "";
+    [Required, MinLength(1), MaxLength(50)]
+    public List<int> UserIds { get; set; } = new();
+}
+
+public class WoodpeckerInviteResultDto
+{
+    public int Sent { get; set; }
+    public int Skipped { get; set; }
+}
+
+public class WoodpeckerChallengesDto
+{
+    public List<WoodpeckerInviteDto> Invites { get; set; } = new();
+    public List<WoodpeckerRunningDto> Running { get; set; } = new();
+}
+
+/// <summary>Einladung — vor der Annahme nur Titel, Absender und Anzahl.</summary>
+public class WoodpeckerInviteDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public string FromUsername { get; set; } = "";
+    public int Count { get; set; }
+}
+
+public class WoodpeckerRunningDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    public bool IsOwner { get; set; }
+    public int Members { get; set; }
+}
+
+public class WoodpeckerChallengeDetailDto
+{
+    public int Id { get; set; }
+    public string Title { get; set; } = "";
+    /// <summary>Noch offene Einladungen — nur für den Absender.</summary>
+    public List<string> Pending { get; set; } = new();
+    /// <summary>Ich zuerst, dann nach Annahme.</summary>
+    public List<WoodpeckerChallengeMemberDto> Members { get; set; } = new();
+}
+
+public class WoodpeckerChallengeMemberDto
+{
+    public string Username { get; set; } = "";
+    public bool IsMe { get; set; }
+    /// <summary>Leer = kein Training.</summary>
+    public List<WoodpeckerMemberCycleDto> Cycles { get; set; } = new();
+}
+
+public class WoodpeckerMemberCycleDto
+{
+    public int Number { get; set; }
+    public int Attempted { get; set; }
+    public int Total { get; set; }
+    public bool Finished { get; set; }
+    public int Solved { get; set; }
+    public int TimeSeconds { get; set; }
+    /// <summary>Nur gemeinsam bearbeitete Aufgaben; <c>then</c> = ich.</summary>
+    public WoodpeckerCompareDto? VersusMe { get; set; }
 }

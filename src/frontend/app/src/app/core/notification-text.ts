@@ -56,6 +56,8 @@ export function notificationCategory(type: string): NotificationCategory {
     case 'challenge_received':
     case 'challenge_resolved':
     case 'revenge_performed':
+    case 'woodpecker_challenge_received':
+    case 'woodpecker_challenge_accepted':
       return 'puzzles';
     case 'admin_message_received':
     case 'user_message_received':
@@ -98,6 +100,8 @@ export function notificationIcon(n: AppNotification): string {
     case 'chessable_token_added': return 'vpn_key';
     case 'chessable_new_course': return 'library_add';
     case 'course_shared': return 'group_add';
+    case 'woodpecker_challenge_received': return 'send';
+    case 'woodpecker_challenge_accepted': return 'check_circle';
     case 'repertoire_shared': return 'group_add';
     case 'catalog_request_received': return 'inbox';
     case 'catalog_request_approved': return 'check_circle';

@@ -36,6 +36,9 @@ public class WoodpeckerPlan
     public int? CollectionId { get; set; }
     public WoodpeckerCollection? Collection { get; set; }
 
+    /// <summary>Aus einer angenommenen Einladung: die Aufgaben sind auch ohne Kurszugang spielbar (<c>WoodpeckerLineAccess</c>).</summary>
+    public bool IsShared { get; set; }
+
     public List<WoodpeckerPlanBook> Books { get; set; } = new();
     public List<WoodpeckerCycle> Cycles { get; set; } = new();
     public List<WoodpeckerSetItem> SetItems { get; set; } = new();

@@ -4,6 +4,7 @@ using RookHub.Api.DTOs.Courses;
 using RookHub.Api.Models;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Social;
 using Xunit;
 
 namespace RookHub.Api.IntegrationTests;
@@ -189,6 +190,42 @@ public class WoodpeckerSqlTests(WoodpeckerFixture fixture) : IAsyncLifetime, ICl
         Assert.Equal(3, await db.WoodpeckerCollectionItems.CountAsync());
         await db.WoodpeckerCollections.ExecuteDeleteAsync();   // Training bleibt
         Assert.Equal(2, (await service.GetAsync(userId, plan.Id)).SetSize);
+    }
+
+    [MySqlFact]
+    public async Task Challenge_TranslatesOnMariaDb()
+    {
+        var (anna, bookId, _) = await SeedAsync(3);
+        var ben = new AppUser { Username = "ben" + Guid.NewGuid().ToString("N")[..6], Email = $"{Guid.NewGuid():N}@t.local", PasswordHash = "x" };
+        _db.AppUsers.Add(ben);
+        await _db.SaveChangesAsync();
+        _db.Friendships.Add(new Friendship { RequesterId = anna, AddresseeId = ben.Id, Status = FriendshipStatus.Accepted });
+        await _db.SaveChangesAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql(fixture.Schema.ConnectionString, DbServerVersion.Current, o => o.EnableRetryOnFailure()).Options);
+        var service = new WoodpeckerService(db, _clock);
+        var bell = new NotificationService(db);
+        var challenges = new WoodpeckerChallengeService(db, service, new FriendService(db, bell), bell, _clock);
+
+        var c = await service.CreateCollectionAsync(anna, false, new() { Sources = new() { new() { BookId = bookId } } });
+        Assert.Equal((3, 3), (c.Count, c.Playable));
+        Assert.Equal(1, (await challenges.InviteAsync(anna, false, c.Id, new() { Title = "Duell", UserIds = { ben.Id } })).Sent);
+        var invite = Assert.Single((await challenges.OverviewAsync(ben.Id)).Invites);
+        Assert.Equal(3, invite.Count);
+        var theirs = await challenges.AcceptAsync(ben.Id, invite.Id, false);
+        var mine = await service.CreateAsync(anna, false, new CreateWoodpeckerPlanDto { CollectionId = c.Id });
+        foreach (var (user, plan) in new[] { (anna, mine.Id), (ben.Id, theirs.Id) })
+            await service.RecordAttemptAsync(user, plan, new RecordWoodpeckerAttemptDto
+                { BookPuzzleId = (await service.GetNextAsync(user, plan)).Puzzle!.Id, Solved = true, TimeSeconds = 5 });
+        Assert.Equal(1, (await challenges.GetAsync(anna, invite.Id)).Members[1].Cycles[0].VersusMe!.Count);
+        Assert.Equal(2, Assert.Single((await challenges.OverviewAsync(ben.Id)).Running).Members);
+
+        await service.DeleteAsync(ben.Id, theirs.Id);
+        await service.DeleteCollectionAsync(anna, c.Id);
+        Assert.Empty((await challenges.GetAsync(anna, invite.Id)).Members[1].Cycles);
+        await challenges.LeaveAsync(anna, invite.Id);
+        await challenges.LeaveAsync(ben.Id, invite.Id);
+        Assert.Equal(0, await db.WoodpeckerChallenges.CountAsync());
     }
 
     [MySqlFact]

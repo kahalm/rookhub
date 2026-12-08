@@ -64,13 +64,35 @@ public partial class WoodpeckerService
         CancellationToken ct = default, int utcOffsetMinutes = 0)
     {
         var fixedSet = dto.Sources != null;
-        if (fixedSet && dto.BookIds.Count > 0) throw new DomainValidationException("Choose either courses or a fixed set.");
-        var bookIds = (fixedSet ? dto.Sources!.Select(s => s.BookId) : dto.BookIds).Distinct().ToList();
-        if (bookIds.Count == 0) throw new DomainValidationException("Choose at least one course.");
+        if ((fixedSet ? 1 : 0) + (dto.BookIds.Count > 0 ? 1 : 0) + (dto.CollectionId != null ? 1 : 0) > 1)
+            throw new DomainValidationException("Choose either courses, a fixed set or a collection.");
         var now = Now;
         var startedAt = NormalizeUtc(dto.StartedAt ?? now);
         if (startedAt > now) throw new DomainValidationException("The start cannot be in the future.");
+        if (dto.CollectionId != null) return await StartCollectionAsync(userId, isAdmin, dto, startedAt, ct, utcOffsetMinutes);
 
+        var bookIds = (fixedSet ? dto.Sources!.Select(s => s.BookId) : dto.BookIds).Distinct().ToList();
+        if (bookIds.Count == 0) throw new DomainValidationException("Choose at least one course.");
+        var books = await CheckBooksAsync(userId, isAdmin, bookIds, ct);
+        if (fixedSet)
+        {
+            var lines = await ResolveSourcesAsync(dto.Sources!, ct);
+            var name = CleanName(dto.Name) ?? NameOf(lines.Select(l => l.BookId).Distinct(), books);
+            return await InsertAsync(userId, FixedPlan(userId, NewCollection(userId, name, lines), lines, startedAt), dto.ArchiveCurrent, ct, utcOffsetMinutes);
+        }
+        return await InsertAsync(userId, new WoodpeckerPlan
+        {
+            UserId = userId,
+            Name = NameOf(bookIds, books),
+            CreatedAt = now,
+            Books = bookIds.Select((id, i) => new WoodpeckerPlanBook { BookId = id, Position = i }).ToList(),
+            Cycles = { new WoodpeckerCycle { Number = 1, StartedAt = startedAt } },
+        }, dto.ArchiveCurrent, ct, utcOffsetMinutes);
+    }
+
+    /// <summary>Zugang und Eignung der gewählten Kurse prüfen; liefert ihre Anzeigenamen.</summary>
+    private async Task<Dictionary<int, string>> CheckBooksAsync(int userId, bool isAdmin, List<int> bookIds, CancellationToken ct)
+    {
         var books = await _db.Books.Where(b => bookIds.Contains(b.Id))
             .Select(b => new { b.Id, b.DisplayName, b.FileName, b.IsCalculation })
             .ToListAsync(ct);
@@ -82,33 +104,16 @@ public partial class WoodpeckerService
             if (book.IsCalculation)
                 throw new DomainValidationException("Calculation courses have no solutions and cannot be used.");
         }
+        return books.ToDictionary(b => b.Id, b => string.IsNullOrWhiteSpace(b.DisplayName) ? b.FileName : b.DisplayName);
+    }
 
-        var lines = fixedSet ? await ResolveSourcesAsync(dto.Sources!, ct) : new List<SetLine>();
-        if (fixedSet) bookIds = lines.Select(l => l.BookId).Distinct().ToList();
-
-        var names = bookIds.Select(id => books.First(b => b.Id == id))
-            .Select(b => string.IsNullOrWhiteSpace(b.DisplayName) ? b.FileName : b.DisplayName);
-        var name = string.Join(" + ", names);
-        if (name.Length > 200) name = name[..197] + "...";
-
-        var plan = new WoodpeckerPlan
-        {
-            UserId = userId,
-            Name = name,
-            CreatedAt = now,
-            Books = bookIds.Select((id, i) => new WoodpeckerPlanBook { BookId = id, Position = i }).ToList(),
-            Cycles = { new WoodpeckerCycle { Number = 1, StartedAt = startedAt } },
-        };
-        if (fixedSet)
-            UseCollection(plan, new WoodpeckerCollection
-            {
-                UserId = userId, Name = name, CreatedAt = now,
-                Items = lines.Select((l, i) => new WoodpeckerCollectionItem { BookId = l.BookId, BookPuzzleId = l.Id, Position = i }).ToList(),
-            }, lines);
-
-        // EIN aktives Training je Nutzer (0.958.0): Prüfen, bisheriges archivieren und neues anlegen in EINER Transaktion
-        // (in der Execution-Strategy, docs/konventionen.md). Die Sperre auf die Nutzerzeile reiht zwei gleichzeitige
-        // Anlagen hintereinander — sonst sähen beide „keins da“. InMemory kennt weder Transaktion noch Sperre.
+    /// <summary>EIN aktives Training je Nutzer (0.958.0): Prüfen, bisheriges archivieren und neues anlegen in EINER Transaktion
+    /// (in der Execution-Strategy, docs/konventionen.md). Die Sperre auf die Nutzerzeile reiht zwei gleichzeitige
+    /// Anlagen hintereinander — sonst sähen beide „keins da“. InMemory kennt weder Transaktion noch Sperre.</summary>
+    private async Task<WoodpeckerPlanDto> InsertAsync(int userId, WoodpeckerPlan plan, bool archiveCurrent, CancellationToken ct,
+        int utcOffsetMinutes, Action<WoodpeckerPlan>? onAdd = null)
+    {
+        var now = Now;
         if (_db.Database.IsRelational())
         {
             var strategy = _db.Database.CreateExecutionStrategy();
@@ -116,24 +121,24 @@ public partial class WoodpeckerService
             {
                 await using var tx = await _db.Database.BeginTransactionAsync(ct);
                 await _db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM AppUsers WHERE Id = {userId} FOR UPDATE", ct);
-                await ArchiveCurrentAndAddAsync(userId, plan, dto.ArchiveCurrent, now, ct);
+                await ArchiveCurrentAndAddAsync(userId, plan, archiveCurrent, now, onAdd, ct);
                 await tx.CommitAsync(ct);
             });
         }
         else
         {
-            await ArchiveCurrentAndAddAsync(userId, plan, dto.ArchiveCurrent, now, ct);
+            await ArchiveCurrentAndAddAsync(userId, plan, archiveCurrent, now, onAdd, ct);
         }
 
         await RefreshAsync(plan, userId, ct);
         return await BuildDtoAsync(plan, utcOffsetMinutes, ct);
     }
 
-    /// <summary>Wiederholbarer Kern von <see cref="CreateAsync"/>: liest die nicht archivierten Trainings neu, bricht
+    /// <summary>Wiederholbarer Kern von <see cref="InsertAsync"/>: liest die nicht archivierten Trainings neu, bricht
     /// ohne <paramref name="archiveCurrent"/> mit 409 ab, archiviert sonst ALLE (Altbestand kann mehrere haben) und legt
     /// das neue an — ein <c>SaveChanges</c>.</summary>
     private async Task ArchiveCurrentAndAddAsync(int userId, WoodpeckerPlan plan, bool archiveCurrent, DateTime now,
-        CancellationToken ct)
+        Action<WoodpeckerPlan>? onAdd, CancellationToken ct)
     {
         var active = await _db.WoodpeckerPlans.Where(p => p.UserId == userId && p.ArchivedAt == null && p.Id != plan.Id)
             .ToListAsync(ct);
@@ -142,6 +147,11 @@ public partial class WoodpeckerService
             { Code = ApiErrorCodes.WoodpeckerActiveExists };
         foreach (var old in active) old.ArchivedAt = now;
         if (_db.Entry(plan).State == EntityState.Detached) _db.WoodpeckerPlans.Add(plan);
+        onAdd?.Invoke(plan);
+        // Herausforderung auf diese Sammlung ohne Training (noch nicht begonnen oder gelöscht): das neue tritt an.
+        if (plan.Collection is { Id: > 0 } used)
+            foreach (var m in await _db.WoodpeckerChallengeMembers.Where(m => m.UserId == userId && m.PlanId == null
+                && m.CollectionId == used.Id && m.Status == WoodpeckerMemberStatus.Accepted).ToListAsync(ct)) m.Plan = plan;
         await _db.SaveChangesAsync(ct);
     }
 
@@ -185,6 +195,7 @@ public partial class WoodpeckerService
         _db.WoodpeckerRecaps.RemoveRange(await _db.WoodpeckerRecaps.Where(r => r.PlanId == planId).ToListAsync(ct));
         _db.WoodpeckerAttempts.RemoveRange(await _db.WoodpeckerAttempts.Where(a => a.PlanId == planId).ToListAsync(ct));
         _db.WoodpeckerSetItems.RemoveRange(await _db.WoodpeckerSetItems.Where(i => i.PlanId == planId).ToListAsync(ct));
+        foreach (var m in await _db.WoodpeckerChallengeMembers.Where(m => m.PlanId == planId).ToListAsync(ct)) m.PlanId = null;
         _db.WoodpeckerPlans.Remove(plan);
         await _db.SaveChangesAsync(ct);
     }
@@ -331,7 +342,7 @@ public partial class WoodpeckerService
         var solving = plan.CompletedAt == null && current.FinishedAt == null;
         if (solving)
         {
-            var open = plan.IsFixedSet ? await PlayableBookIdsAsync(plan, userId, isAdmin, ct) : await AccessibleBookIdsAsync(plan, userId, isAdmin, ct);
+            var open = plan.IsFixedSet ? await PlayableBookIdsAsync(plan, userId, isAdmin, ct) : await AccessibleBookIdsAsync(plan, isAdmin, ct);
             puzzleId = current.Number > 1 ? await FixedOrderRemainingAsync(plan.Id, current.Number, open, ct)
                 : plan.IsFixedSet ? await NextInFixedSetAsync(plan.Id, open, ct)
                 : await NextInSetOrderAsync(plan, open, ct);
@@ -369,7 +380,7 @@ public partial class WoodpeckerService
             .FirstOrDefaultAsync(ct);
         var bookIds = plan.Books.Select(b => b.BookId).ToList();
         if (puzzle?.BookId is not { } bookId || puzzle.IsInfoOnly || !bookIds.Contains(bookId)
-            || !await CourseAccess.CanAccessAsync(_db, userId, bookId, isAdmin, ct))   // Zugang wie beim Anlegen (R3-003)
+            || !await WoodpeckerLineAccess.CanPlayAsync(_db, plan, puzzle.Id, bookId, isAdmin, ct))   // Zugang wie beim Anlegen (R3-003)
             throw new NotFoundException("Puzzle not found.");
         var inSet = await _db.WoodpeckerSetItems.AnyAsync(i => i.PlanId == planId && i.BookPuzzleId == puzzle.Id, ct);
         if ((current.Number > 1 || plan.IsFixedSet) && !inSet) throw new NotFoundException("Puzzle not found.");
@@ -542,20 +553,15 @@ public partial class WoodpeckerService
         await _db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Die Kurse des Plans, auf die das Konto jetzt Zugriff hat (<see cref="CourseAccess.CanAccessAsync"/>, R3-003).</summary>
-    private async Task<HashSet<int>> AccessibleBookIdsAsync(WoodpeckerPlan plan, int userId, bool isAdmin, CancellationToken ct)
-    {
-        var open = new HashSet<int>();
-        foreach (var b in plan.Books)
-            if (await CourseAccess.CanAccessAsync(_db, userId, b.BookId, isAdmin, ct)) open.Add(b.BookId);
-        return open;
-    }
+    /// <summary>Die Kurse des Plans, auf die das Konto jetzt Zugriff hat (<see cref="WoodpeckerLineAccess"/>, R3-003).</summary>
+    private Task<HashSet<int>> AccessibleBookIdsAsync(WoodpeckerPlan plan, bool isAdmin, CancellationToken ct) =>
+        WoodpeckerLineAccess.OpenBooksAsync(_db, plan, isAdmin, ct);
 
     /// <summary>Wie <see cref="AccessibleBookIdsAsync"/>, ohne inzwischen zu Kalkulationsbüchern gewordene Kurse (keine Lösung,
     /// also nicht spielbar) — fester Satz und Recaps.</summary>
     private async Task<HashSet<int>> PlayableBookIdsAsync(WoodpeckerPlan plan, int userId, bool isAdmin, CancellationToken ct)
     {
-        var open = await AccessibleBookIdsAsync(plan, userId, isAdmin, ct);
+        var open = await AccessibleBookIdsAsync(plan, isAdmin, ct);
         open.ExceptWith(await _db.Books.Where(b => b.IsCalculation && open.Contains(b.Id)).Select(b => b.Id).ToListAsync(ct));
         return open;
     }
@@ -662,6 +668,7 @@ public partial class WoodpeckerService
             }).ToList(),
             Recaps = plan.CompletedAt == null ? new() : await RecapDtosAsync(plan.Id, ct),
             Mode = plan.IsFixedSet ? "fixed" : "collect",
+            IsShared = plan.IsShared,
             NextTargetDays = current.Number < WoodpeckerRules.MaxCycles ? TargetDays(plan, current.Number + 1) : null,
             SetSize = setSize,
             AvailableCount = plan.FixedSetSize ?? counts.Sum(c => c.Count),

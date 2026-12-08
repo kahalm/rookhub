@@ -40,6 +40,8 @@ export interface WoodpeckerPlan {
   books: WoodpeckerBook[];
   /** `collect` = „4 Wochen sammeln“, `fixed` = „Fester Satz“; fehlt (älterer Server) = `collect`. */
   mode?: 'collect' | 'fixed';
+  /** Aus einer Einladung: Aufgaben auch ohne Kurszugang, Links nur auf die einzelne Aufgabe. */
+  isShared?: boolean;
   /** Zieltage des nächsten Zyklus; in Zyklus 1 eines festen Satzes so, als endete er jetzt. */
   nextTargetDays?: number | null;
   setSize: number;
@@ -221,6 +223,20 @@ export interface WoodpeckerStats {
 }
 
 /** Woodpecker-Training über Kurse (`/api/woodpecker`, Regeln fest im Backend: `WoodpeckerRules`). */
+/** Eigene Sammlung; `playable` = gerade spielbar, `canShare` = eigener Kurszugang zu jeder Aufgabe. */
+export interface WoodpeckerCollection { id: number; name: string; createdAt: string; count: number; playable: number; canShare: boolean }
+export interface WoodpeckerInvite { id: number; title: string; fromUsername: string; count: number }
+export interface WoodpeckerRunning { id: number; title: string; isOwner: boolean; members: number }
+export interface WoodpeckerChallenges { invites: WoodpeckerInvite[]; running: WoodpeckerRunning[] }
+export interface WoodpeckerMemberCycle {
+  number: number; attempted: number; total: number; finished: boolean; solved: number; timeSeconds: number;
+  /** Gemeinsam bearbeitete Aufgaben; `then…` = ich. */
+  versusMe?: WoodpeckerCompare | null;
+}
+export interface WoodpeckerChallengeDetail {
+  id: number; title: string; pending: string[]; members: { username: string; isMe: boolean; cycles: WoodpeckerMemberCycle[] }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class WoodpeckerService {
   private http = inject(HttpClient);
@@ -246,9 +262,31 @@ export class WoodpeckerService {
   }
 
   /** „Fester Satz“: genau diese Kurse/Kapitel, Zyklus 1 ohne Frist. */
-  createFixed(sources: WoodpeckerSource[], startedAt?: string, archiveCurrent = false): Observable<WoodpeckerPlan> {
-    return this.http.post<WoodpeckerPlan>(this.base, { sources, startedAt: startedAt ?? null, archiveCurrent }, this.tz());
+  createFixed(sources: WoodpeckerSource[], startedAt?: string, archiveCurrent = false, name = ''): Observable<WoodpeckerPlan> {
+    return this.http.post<WoodpeckerPlan>(this.base, { sources, startedAt: startedAt ?? null, archiveCurrent, ...(name ? { name } : {}) }, this.tz());
   }
+
+  getCollections(): Observable<WoodpeckerCollection[]> { return this.http.get<WoodpeckerCollection[]>(`${this.base}/collections`); }
+  /** Auswahl oder fertigen Satz eines Trainings als Sammlung speichern. */
+  saveCollection(body: { name?: string; sources?: WoodpeckerSource[]; planId?: number }): Observable<WoodpeckerCollection> {
+    return this.http.post<WoodpeckerCollection>(`${this.base}/collections`, body);
+  }
+  renameCollection(id: number, name: string): Observable<void> { return this.http.put<void>(`${this.base}/collections/${id}`, { name }); }
+  deleteCollection(id: number): Observable<void> { return this.http.delete<void>(`${this.base}/collections/${id}`); }
+  startCollection(collectionId: number, archiveCurrent: boolean): Observable<WoodpeckerPlan> {
+    return this.http.post<WoodpeckerPlan>(this.base, { collectionId, archiveCurrent }, this.tz());
+  }
+  invite(collectionId: number, title: string, userIds: number[]): Observable<{ sent: number; skipped: number }> {
+    return this.http.post<{ sent: number; skipped: number }>(`${this.base}/collections/${collectionId}/invite`, { title, userIds });
+  }
+  getChallenges(): Observable<WoodpeckerChallenges> { return this.http.get<WoodpeckerChallenges>(`${this.base}/challenges`); }
+  getChallenge(id: number): Observable<WoodpeckerChallengeDetail> { return this.http.get<WoodpeckerChallengeDetail>(`${this.base}/challenges/${id}`); }
+  acceptChallenge(id: number, archiveCurrent: boolean): Observable<WoodpeckerPlan> {
+    return this.http.post<WoodpeckerPlan>(`${this.base}/challenges/${id}/accept`, {}, { params: { ...this.tz().params, archiveCurrent } });
+  }
+  /** `save`: ohne Training und Vergleich, aber mit der Sammlung. */
+  declineChallenge(id: number, save: boolean): Observable<void> { return this.http.post<void>(`${this.base}/challenges/${id}/${save ? 'save' : 'decline'}`, {}); }
+  leaveChallenge(id: number): Observable<void> { return this.http.post<void>(`${this.base}/challenges/${id}/leave`, {}); }
 
   /** Runden mit Vergleichen, neueste zuerst. */
   getRecaps(planId: number): Observable<WoodpeckerRecap[]> { return this.http.get<WoodpeckerRecap[]>(`${this.base}/${planId}/recaps`); }

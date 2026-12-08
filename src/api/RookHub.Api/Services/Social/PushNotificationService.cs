@@ -86,7 +86,8 @@ public class PushNotificationService
         "chessable_import_completed" or "chessable_import_failed" or "chessable_new_course"
             or "chessable_token_added" or "course_shared" or "repertoire_shared" => "courses",
         "friend_request_received" or "friend_request_accepted" => "friends",
-        "challenge_received" or "challenge_resolved" or "revenge_performed" => "puzzles",
+        "challenge_received" or "challenge_resolved" or "revenge_performed"
+            or "woodpecker_challenge_received" or "woodpecker_challenge_accepted" => "puzzles",
         "admin_message_received" or "user_message_received" => "messages",
         "tournament_new_round" or "tournament_nearby_new" or "tournament_changed"
             or "tournament_cancelled" => "tournaments",

@@ -42,6 +42,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<BookPuzzleService>();
         services.AddScoped<CourseService>();
         services.AddScoped<WoodpeckerService>();
+        services.AddScoped<WoodpeckerChallengeService>();
         services.AddScoped<CoursePgnExportService>();
         services.AddScoped<CourseEpubExportService>();
         // Kurs ⇄ Repertoire (beide Richtungen). Haengt an BEIDEN Diensten — deshalb ein eigener:

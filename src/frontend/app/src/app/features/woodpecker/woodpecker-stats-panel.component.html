@@ -344,7 +344,7 @@
                 <li class="rh-dots">
                   <span class="wps-label">{{ t.label || ('woodpecker.panel.puzzleFallback' | translate) }}</span>
                   <span>{{ 'woodpecker.panel.missedCycles' | translate: { n: t.cycles } }}</span>
-                  <a [routerLink]="['/puzzles/book', t.bookPuzzleId]">{{ 'woodpecker.panel.view' | translate }}</a>
+                  <a [routerLink]="['/puzzles/book', t.bookPuzzleId]" [queryParams]="plan()?.isShared ? { single: 1 } : null">{{ 'woodpecker.panel.view' | translate }}</a>
                 </li>
               }
             </ul>
@@ -358,7 +358,7 @@
                   <span class="num">{{ clock(t.secondsNow ?? 0) }}</span>
                   @if (t.secondsPrev !== null) { <span class="num">{{ 'woodpecker.panel.prevTime' | translate: { time: clock(t.secondsPrev) } }}</span> }
                   @if (t.solvedNow === false) { <span class="wps-late">{{ 'woodpecker.panel.missedMark' | translate }}</span> }
-                  <a [routerLink]="['/puzzles/book', t.bookPuzzleId]">{{ 'woodpecker.panel.view' | translate }}</a>
+                  <a [routerLink]="['/puzzles/book', t.bookPuzzleId]" [queryParams]="plan()?.isShared ? { single: 1 } : null">{{ 'woodpecker.panel.view' | translate }}</a>
                 </li>
               }
             </ul>

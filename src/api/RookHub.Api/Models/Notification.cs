@@ -88,6 +88,8 @@ public static class NotificationType
     public const string ChessableNewCourse = "chessable_new_course";
     /// <summary>Ein Nutzer hat einen Kurs mit dem Empfänger geteilt (→ Glocke des Empfängers,
     /// Link „/courses"). Daten: username (Teilender), courseName.</summary>
+    public const string WoodpeckerChallengeReceived = "woodpecker_challenge_received";
+    public const string WoodpeckerChallengeAccepted = "woodpecker_challenge_accepted";
     public const string CourseShared = "course_shared";
     /// <summary>Ein Nutzer hat ein Repertoire mit dem Empfänger geteilt (→ Glocke des Empfängers,
     /// Link „/repertoires"). Daten: username (Teilender), repertoireName.</summary>

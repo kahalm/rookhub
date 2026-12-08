@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.128.0", date: "2026-12-08", changes: [
+    { en: "Woodpecker: save puzzle sets as collections, start them again later and challenge friends with them. Whoever accepts can solve all puzzles of the set, even without the course; the course itself stays closed. Participants compare progress, success rate and time per cycle and can leave at any time.",
+      de: "Woodpecker: Aufgabensätze als Sammlung speichern, später erneut starten und Freunde damit herausfordern. Wer annimmt, kann alle Aufgaben des Satzes lösen, auch ohne den Kurs; der Kurs selbst bleibt zu. Teilnehmer vergleichen je Zyklus Fortschritt, Quote und Zeit und können jederzeit aussteigen." },
+  ] },
   { version: "1.127.1", date: "2026-12-08", changes: [
     { en: "E-books (EPUB, scrolling view): jumping to a chapter now lands at its start instead of its end in current Chrome, and the next chapter always loads when you reach the bottom.",
       de: "E-Books (EPUB, Darstellung „Fließend“): Ein Sprung zu einem Kapitel landet im aktuellen Chrome jetzt an dessen Anfang statt am Ende, und am unteren Rand lädt immer das nächste Kapitel nach." },

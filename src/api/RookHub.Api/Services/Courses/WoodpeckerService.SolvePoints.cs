@@ -21,7 +21,7 @@ public partial class WoodpeckerService
         EnsureNotArchived(plan);
         var line = await _db.BookPuzzles.AsNoTracking().FirstOrDefaultAsync(bp => bp.Id == bookPuzzleId, ct);
         if (line?.BookId is not { } bookId || line.IsInfoOnly || plan.Books.All(b => b.BookId != bookId)
-            || !await CourseAccess.CanAccessAsync(_db, userId, bookId, isAdmin, ct))
+            || !await WoodpeckerLineAccess.CanPlayAsync(_db, plan, line.Id, bookId, isAdmin, ct))
             throw new NotFoundException("Puzzle not found.");
         if (dto.MoveCount is { } wanted && !IsSolvePoint(line, wanted))
             throw new DomainValidationException("This move cannot be the end of the solution.");

@@ -18,6 +18,9 @@ public class WoodpeckerCollection
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>Aus einer angenommenen Einladung: die Aufgaben sind auch ohne Kurszugang spielbar (<c>WoodpeckerLineAccess</c>).</summary>
+    public bool IsShared { get; set; }
+
     public List<WoodpeckerCollectionItem> Items { get; set; } = new();
 }
 

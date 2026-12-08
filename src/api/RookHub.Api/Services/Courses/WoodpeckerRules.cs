@@ -52,6 +52,9 @@ public static class WoodpeckerRules
     /// <summary>Höchstgröße eines festen Satzes (das Buch arbeitet mit rund 1 000 Aufgaben).</summary>
     public const int MaxFixedSetSize = 10_000;
 
+    /// <summary>Höchstzahl gespeicherter Sammlungen je Nutzer (Trainings legen ihre immer an).</summary>
+    public const int MaxCollections = 200;
+
     /// <summary>Höchstzahl der Recaps je Training (R1 … R100).</summary>
     public const int MaxRecaps = 100;
 
