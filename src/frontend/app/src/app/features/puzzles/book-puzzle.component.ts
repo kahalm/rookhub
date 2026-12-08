@@ -67,7 +67,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { WoodpeckerFinishService } from '../woodpecker/woodpecker-finish.service';
 import { WoodpeckerStatsDialogComponent } from '../woodpecker/woodpecker-stats-dialog.component';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
-import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
+import { bookAnalysisTitle, bookDisplayName } from './book-title.util';
 import { mediaSignal } from '../../shared/layout/wide-media';
 import { BookCommentFit } from './book-comment-fit';
 
@@ -192,15 +192,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.gaveUp = false;
   }
 
-  get displayBookName(): string {
-    if (!this.puzzle) return '';
-    if (this.puzzle.bookTitle) return this.puzzle.bookTitle;
-    return this.puzzle.bookFileName
-      .replace(/_firstkey\.pgn$/i, '')
-      .replace(/\.pgn$/i, '')
-      .replace(/[_-]+/g, ' ')
-      .trim();
-  }
+  get displayBookName(): string { return bookDisplayName(this.puzzle); }
 
   constructor(
     readonly puzzleService: PuzzleService,
@@ -309,14 +301,13 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     });
   }
 
-  /** Kopf des Analysebretts (2026-11-29): oben Buch/Kurs, Wochenpost bzw. „Tagespuzzle <Datum>", darunter Kapitel · Titel
-   *  des Puzzles. `p` = das gerade gezeigte Puzzle; null (zuletzt gelöstes) = nur, woher es kommt — das Kapitel wäre geraten. */
   private analysisTitle(p: BookPuzzleDto | null): Record<string, string> {
     const day = this.isDaily ? this.daily.dateValue : null;
-    const daily = day ? `${this.t('book.dailyChip')} ${day.toISOString().slice(0, 10)}` : null;
-    const top = this.inWeekly ? this.weekly.chipLabel : daily ?? this.displayBookName;
-    if (!p) return titleHintQuery(top);
-    return titleHintQuery(top, joinTitleParts(daily ? this.displayBookName : null, p.chapter || this.course.chapterName, p.title));
+    return bookAnalysisTitle(p, {
+      weekly: this.inWeekly ? this.weekly.chipLabel : null,
+      daily: day ? `${this.t('book.dailyChip')} ${day.toISOString().slice(0, 10)}` : null,
+      book: this.displayBookName, chapter: this.course.chapterName,
+    });
   }
 
   // ===== Hooks für BasePuzzleSolver =====

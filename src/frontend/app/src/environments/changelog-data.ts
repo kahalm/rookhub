@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.128.2", date: "2026-12-08", changes: [
+    { en: "Internal: titles of the book solver moved to their own file, no visible change.",
+      de: "Intern: Titel des Buch-Lösers in eine eigene Datei verschoben, ohne sichtbare Änderung." },
+  ] },
   { version: "1.128.1", date: "2026-12-08", changes: [
     { en: "Large UI size on phones (150 to 200 %): the top bar, pages and dialogs now fit the screen. Full screen (from 175 %) and, for guests, sign-in (from 125 %) move into the menu.",
       de: "Große UI-Größe am Handy (150 bis 200 %): Kopfleiste, Seiten und Dialoge passen jetzt auf den Bildschirm. Vollbild (ab 175 %) und für Gäste „Anmelden“ (ab 125 %) stehen dann im Menü." },
