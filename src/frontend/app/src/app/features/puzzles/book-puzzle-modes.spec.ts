@@ -537,6 +537,117 @@ describe('BookPuzzle erster Fehlzug meldet sofort (P-1)', () => {
     done(c);
   }));
 
+  describe('Woodpecker: Mausrutscher verzeiht den ersten Fehlzug (1.124.0)', () => {
+    let calls: { solved: boolean; seconds: number; hints: number }[];
+    beforeEach(() => localStorage.removeItem('rookhub_woodpecker_slips'));
+    afterEach(() => localStorage.removeItem('rookhub_woodpecker_slips'));
+    function wp(id = 142) {
+      const c = makeComponent();
+      c.inWoodpecker = true; c.woodpecker.planId = 1; c.woodpecker.plan = { cycles: [{ number: 6 }] };
+      calls = [];
+      c.woodpeckerService.recordAttempt = (_p: number, _id: number, solved: boolean, seconds: number, hints: number) => {
+        calls.push({ solved, seconds, hints });
+        return of({ cycles: [{ number: 6 }] });
+      };
+      start(c, LINE(id));
+      return c;
+    }
+    const solved = () => calls.map(x => x.solved);
+
+    it('Fehlzug → Mausrutscher → gelöst; Tipp und Uhr laufen weiter', fakeAsync(() => {
+      const c = wp();
+      c.showNextHint();
+      wrong(c);
+      expect(calls).toEqual([]);
+      expect(c.canForgiveSlip).toBeTrue();
+      c.mouseslip();
+      expect([c.wrongMoveCount, c.hintLevel, c.canForgiveSlip]).toEqual([0, 1, false]);
+      solve(c);
+      expect(calls.length).toBe(1);
+      expect([calls[0].solved, calls[0].hints]).toEqual([true, 1]);
+      done(c);
+    }));
+
+    it('schon vor der Antwort gedrückt: ebenso', fakeAsync(() => {
+      const c = wp();
+      c.onMoveMade({ orig: 'a7', dest: 'a6' });
+      c.mouseslip(); tick(500);
+      solve(c);
+      expect(solved()).toEqual([true]);
+      done(c);
+    }));
+
+    it('nur einmal je Aufgabe: zweiter Fehlzug zählt, auch nach Zurücksetzen und Neuladen', fakeAsync(() => {
+      let c = wp();
+      wrong(c); c.mouseslip(); wrong(c);
+      expect(solved()).toEqual([false]);
+      done(c);
+
+      localStorage.removeItem('rookhub_woodpecker_slips');
+      c = wp();
+      wrong(c); c.mouseslip();
+      c.resetPuzzle(); tick(600);
+      expect(calls).toEqual([]);
+      wrong(c);
+      expect(solved()).toEqual([false]);
+      c.mouseslip(); solve(c);
+      expect(solved()).toEqual([false]);
+      done(c);
+
+      c = wp();   // Seite neu geladen, Verzeihen schon verbraucht
+      wrong(c);
+      expect(solved()).toEqual([false]);
+      done(c);
+    }));
+
+    const after: [string, (c: any) => void][] = [
+      ['weitergezogen', c => { c.onMoveMade({ orig: 'h7', dest: 'h6' }); }],
+      ['Tipp zur Widerlegung', c => c.showNextHint()],
+      ['Aufgeben', c => c.giveUp()],
+      ['Zurücksetzen', c => c.resetPuzzle()],
+      ['Verlassen', c => c.leaveAttempt()],
+    ];
+    for (const [name, act] of after) {
+      it(`${name} nach dem Fehlzug: einmal verfehlt, mit der Zeit des Fehlzugs`, fakeAsync(() => {
+        const c = wp();
+        wrong(c);
+        const seconds = c.slipHold.seconds;
+        c.elapsedSeconds = seconds + 500;
+        act(c);
+        expect(calls).toEqual([{ solved: false, seconds, hints: 0 }]);
+        expect(c.canForgiveSlip).toBeFalse();
+        c.mouseslip(); tick(600);
+        expect(calls.length).toBe(1);
+        done(c);
+      }));
+    }
+
+    it('nach dem Verzeihen verlassen: kein Versuch; aufgeben: verfehlt', fakeAsync(() => {
+      let c = wp(1);
+      wrong(c); c.mouseslip(); done(c);
+      expect(calls).toEqual([]);
+      c = wp(2);
+      wrong(c); c.mouseslip(); c.giveUp();
+      expect(solved()).toEqual([false]);
+      done(c);
+    }));
+
+    it('Neuladen statt Mausrutscher: der Fehlversuch geht in die Warteschlange, einmal', fakeAsync(() => {
+      const c = wp();
+      const enqueue = c.offlineQueue.enqueue = jasmine.createSpy('enqueue').and.returnValue(true);
+      c.onPageHide();
+      expect(enqueue).not.toHaveBeenCalled();
+      wrong(c);
+      c.onPageHide();
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      expect(enqueue.calls.mostRecent().args[2].solved).toBeFalse();
+      c.mouseslip(); solve(c);
+      expect(calls).toEqual([]);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      done(c);
+    }));
+  });
+
   it('Tagespuzzle: Fehlzug meldet ✗; Mausrutscher und späteres Lösen melden nichts', fakeAsync(() => {
     const c = makeComponent();
     c.daily.date = '20260714';

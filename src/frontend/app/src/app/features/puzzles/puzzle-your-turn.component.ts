@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { formatPuzzleTime } from './puzzle-format.util';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SOLVER_ACTION_KEYS, SOLVER_EVAL_KEYS, canMouseslip, canReset } from './solver-actions.util';
+import { MOUSESLIP_FREE_KEY, SOLVER_ACTION_KEYS, SOLVER_EVAL_KEYS, canMouseslip, canReset } from './solver-actions.util';
 
 export type ActivePuzzleState = 'AWAITING_USER_MOVE' | 'THINKING' | 'PLAYING';
 export type PuzzleMode = 'standard' | 'endless' | 'book';
@@ -85,7 +85,7 @@ const ACTION_KEYS = SOLVER_ACTION_KEYS;
           </button>
         }
         @if (showMouseslipAction) {
-          <button mat-button (click)="mouseslipClicked.emit()">
+          <button mat-button (click)="mouseslipClicked.emit()" [attr.title]="mouseslipFree() ? (freeKey | translate) : null">
             <mat-icon>mouse</mat-icon>
             {{ ak.mouseslip | translate }}
           </button>
@@ -135,6 +135,9 @@ export class PuzzleYourTurnComponent {
   @Input() timerSeconds: number | null = null;
   /** !mouseslipUsed && (!onSolutionPath || hasMadeFirstMove) – berechnet im Eltern. */
   @Input() showMouseslip = false;
+  /** Der Mausrutscher verzeiht den Fehlzug gerade (Tooltip). */
+  readonly mouseslipFree = input(false);
+  protected readonly freeKey = MOUSESLIP_FREE_KEY;
   /** Endless zeigt Mouseslip auch im THINKING-State. */
   @Input() showMouseslipInThinking = false;
   /** User hat mindestens einen Zug gemacht – steuert Reset/Mouseslip-Sichtbarkeit auf Korrektpfad. */

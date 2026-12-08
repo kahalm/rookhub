@@ -7416,6 +7416,7 @@
       "reviewLast": "Analiziraj zadnju zagonetku",
       "reset": "Poništi",
       "mouseslip": "Klizanje mišem",
+      "mouseslipFree": "Klizanje mišem: ne računa se kao greška (jednom po zadatku)",
       "giveUp": "Predaj se"
     },
     "eval": {

@@ -7416,6 +7416,7 @@
       "reviewLast": "Letztes Puzzle analysieren",
       "reset": "Zurücksetzen",
       "mouseslip": "Mausrutscher",
+      "mouseslipFree": "Mausrutscher: zählt nicht als Fehler (einmal je Aufgabe)",
       "giveUp": "Aufgeben"
     },
     "eval": {

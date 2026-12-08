@@ -290,6 +290,16 @@ ab (`restPhase`, Zustand bleibt AWAITING/THINKING), mit Kommentaren und Spoilers
 - Alle drei Tipps zu einem Zug VOR dem „✔“: am „✔“ als nicht gelöst gewertet, der Rest läuft trotzdem, Ende
   „Correct (kind of)“.
 
+## Mausrutscher verzeiht (1.124.0)
+
+Nur im Woodpecker: „Mausrutscher“ direkt nach dem ersten Fehlzug verwirft den Fehlversuch, die Aufgabe ist wieder
+unbelastet (Uhr läuft durch, genommene Tipps bleiben). Dafür hält der Löser die Meldung zurück (`slipHold`), auch wenn die
+Bewertung kein „Zurück zur Lösung“ erlaubt. Gemeldet wird sie, mit der Zeit des Fehlzugs, beim Weiterziehen,
+„falsch abgebogen“-Tipp, Aufgeben, Zurücksetzen, Verlassen; beim Neuladen/Schließen (`pagehide`) über die
+Offline-Warteschlange. Einmal je Plan, Zyklus und Aufgabe, auf dem Gerät gemerkt (`rookhub_woodpecker_slips`), also auch
+nach Zurücksetzen oder Neuladen verbraucht. Danach zählt ein Fehlzug normal; verlassen ohne Lösen = kein Versuch.
+Der Server ist unbeteiligt: er sieht nur die eine endgültige Meldung.
+
 ## „Ab hier gelöst“ (eigener Lösungspunkt, 1.114.0)
 
 Der Nutzer legt je Aufgabe selbst fest, ab welchem Zug sie gelöst ist: **eigene Angabe > „✔“ > ganze Linie**. Ab dem Punkt

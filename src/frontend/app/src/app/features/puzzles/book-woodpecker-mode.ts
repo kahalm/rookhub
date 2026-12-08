@@ -4,6 +4,7 @@ import { isTransientHttpStatus } from '../../core/offline-queue.service';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
 import { daysLeft, WoodpeckerCycle, WoodpeckerNext, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { BookModeHost, BookModeStrategy } from './book-mode-host';
+import { BoundedMapStore } from '../../core/local-json-store';
 import { FailedAttempt, regradeAttempt, SolveSplits } from './solve-point.util';
 
 /** Was der Woodpecker-Modus zusätzlich zum {@link BookModeHost} braucht. */
@@ -15,6 +16,9 @@ export interface BookWoodpeckerHost extends BookModeHost {
   /** Stand in der Linie beim Melden (für „Ab hier gelöst“): richtig gespielte Halbzüge, Zeit/Tipps je Halbzug-Stand. */
   readonly solveProgress?: { completed: number; splits: SolveSplits };
 }
+
+/** Aufgaben (Plan:Zyklus:Aufgabe), deren Mausrutscher verziehen ist — auf dem Gerät, sonst brächte Neuladen ihn zurück. */
+const forgivenSlips = new BoundedMapStore<number>('rookhub_woodpecker_slips', 30, e => Object.keys(e).sort((a, b) => e[a] - e[b]));
 
 /**
  * Woodpecker-Modus des Buch-Lösers (/woodpecker/:planId/solve, Wunsch 2026-11-02: „egal ob über Woodpecker oder
@@ -137,6 +141,26 @@ export class BookWoodpeckerMode implements BookModeStrategy {
     this.loadNext();
   }
 
+  // ===== Mausrutscher verzeihen (1.124.0, SlipForgiver) =====
+  /** Zusätzlich zum Gerätespeicher, der gesperrt oder voll sein kann. */
+  private forgivenKey = '';
+  private get slipKey(): string { return `${this.planId}:${this.cycle?.number ?? 0}:${this.h.puzzle?.id}`; }
+  get canForgiveSlip(): boolean {
+    return !this.attemptRecorded && this.forgivenKey !== this.slipKey && forgivenSlips.get(this.slipKey) == null;
+  }
+  forgiveSlip(): void {
+    this.forgivenKey = this.slipKey;
+    forgivenSlips.set(this.slipKey, Date.now());
+  }
+
+  /** Seite wird geschlossen/neu geladen: eine Meldung in `report` geht in die Warteschlange, der Browser bräche sie ab. */
+  whileLeaving(report: () => void): void {
+    this.leaving = true;
+    report();
+    this.leaving = false;
+  }
+  private leaving = false;
+
   /** Neuer Durchgang an `puzzleId` (setupPuzzle ohne `sameAttempt`): meldbar, außer sein Versuch wartet noch. */
   resetAttempt(puzzleId: number): void {
     this.attemptRecorded = this.queuedIds.has(puzzleId);
@@ -166,7 +190,7 @@ export class BookWoodpeckerMode implements BookModeStrategy {
         this.queuedIds.add(puzzleId);
       else h.snackbar.warn(h.translate.instant('woodpecker.saveFailed'));
     };
-    if (!navigator.onLine) { queue(); return; }
+    if (!navigator.onLine || this.leaving) { queue(); return; }
     this.recording = true;
     svc.recordAttempt(planId, puzzleId, solved, timeSeconds, hintsUsed).subscribe({
       next: plan => { this.plan = plan; this.settled(); },

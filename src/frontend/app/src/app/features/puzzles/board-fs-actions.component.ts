@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, input,
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
-  PuzzleSolverMode, SOLVER_ACTION_KEYS, canMouseslip, canReset, isSolvingState,
+  PuzzleSolverMode, SOLVER_ACTION_KEYS, canMouseslip, canReset, isSolvingState, MOUSESLIP_FREE_KEY,
 } from './solver-actions.util';
 
 /**
@@ -53,7 +53,8 @@ import {
       }
       @if (showMouseslipAction) {
         <button type="button" class="bfa-btn" (click)="mouseslipClicked.emit()"
-                [attr.title]="keys.mouseslip | translate" [attr.aria-label]="keys.mouseslip | translate">
+                [attr.title]="(mouseslipFree() ? freeKey : keys.mouseslip) | translate"
+                [attr.aria-label]="(mouseslipFree() ? freeKey : keys.mouseslip) | translate">
           <mat-icon>mouse</mat-icon>
         </button>
       }
@@ -139,6 +140,9 @@ export class BoardFsActionsComponent {
   @Input() totalHints = 0;
   /** !mouseslipUsed && (!onSolutionPath || hasMadeFirstMove) — berechnet im Eltern (wie im Panel). */
   @Input() showMouseslip = false;
+  /** Der Mausrutscher verzeiht den Fehlzug gerade (Tooltip). */
+  readonly mouseslipFree = input(false);
+  protected readonly freeKey = MOUSESLIP_FREE_KEY;
   /** Endless zeigt den Mausrutscher auch im THINKING-State. */
   @Input() showMouseslipInThinking = false;
   @Input() hasMadeFirstMove = false;

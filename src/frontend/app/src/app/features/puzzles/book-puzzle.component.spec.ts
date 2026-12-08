@@ -2539,9 +2539,10 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     c.onMoveMade({ orig: 'd2', dest: 'd4' });
     tick(400);
     expect(c.canReturnToLine).toBeFalse();
-    expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(false);
+    expect(c.woodpecker.recordAttempt).not.toHaveBeenCalled();   // der Mausrutscher verzeiht noch (1.124.0)
     expect(c.returnToLineNote).toBeNull();
     c.showNextHint();
+    expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(false);
     expect(c.shownHints).toEqual(['puzzles.offPath.h1']);
     c.ngOnDestroy();
     discardPeriodicTasks();
@@ -2581,8 +2582,9 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     c.onMoveMade({ orig: 'd2', dest: 'd4' });
     tick(400);
     expect(c.canReturnToLine).toBeFalse();
+    expect(c.canForgiveSlip).toBeTrue();
+    c.ngOnDestroy();   // verlassen ohne Mausrutscher (1.124.0)
     expect(c.woodpecker.recordAttempt).toHaveBeenCalledOnceWith(false);
-    c.ngOnDestroy();
     discardPeriodicTasks();
   }));
 

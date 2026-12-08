@@ -7416,6 +7416,7 @@
       "reviewLast": "Analyse last puzzle",
       "reset": "Reset",
       "mouseslip": "Mouseslip",
+      "mouseslipFree": "Mouseslip: does not count as a mistake (once per puzzle)",
       "giveUp": "Give up"
     },
     "eval": {

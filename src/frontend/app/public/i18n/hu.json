@@ -7416,6 +7416,7 @@
       "reviewLast": "Utolsó feladvány elemzése",
       "reset": "Visszaállítás",
       "mouseslip": "Egércsúszás",
+      "mouseslipFree": "Egércsúszás: nem számít hibának (feladványonként egyszer)",
       "giveUp": "Feladás"
     },
     "eval": {

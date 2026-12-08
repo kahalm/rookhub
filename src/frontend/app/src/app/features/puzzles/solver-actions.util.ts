@@ -22,6 +22,9 @@ const SHARED_ACTION_KEYS = {
   reset: 'solver.actions.reset', mouseslip: 'solver.actions.mouseslip', giveUp: 'solver.actions.giveUp',
 } as const;
 
+/** Tooltip des Mausrutschers, solange er den Fehlzug verzeiht (Woodpecker). */
+export const MOUSESLIP_FREE_KEY = 'solver.actions.mouseslipFree';
+
 export const SOLVER_ACTION_KEYS: Readonly<Record<PuzzleSolverMode, typeof SHARED_ACTION_KEYS>> = {
   standard: SHARED_ACTION_KEYS,
   endless: SHARED_ACTION_KEYS,

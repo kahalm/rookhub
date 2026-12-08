@@ -141,7 +141,7 @@ app/src/app/
   Zug statt des eigenen, Buchantwort, Löser spielt zu Ende); sonst **`'winning'`** ab +2,0 oder Matt (wie 1.056.0: zurück
   VOR den abweichenden Zug, Zug selbst neu suchen); sonst nichts → Fehlversuch wie bisher. Beide Rücksprünge kosten
   nichts (kein Fehlversuch, zu Ende gelöst = gelöst); Aufgeben/Zurücksetzen/Mausrutscher/Verlassen melden die
-  aufgeschobene Meldung nach. Standard- und Endless-Löser melden weiter sofort (Lichess-Regel, Leben).
+  aufgeschobene Meldung nach (Woodpecker: der Mausrutscher verzeiht, docs/api/woodpecker.md). Standard- und Endless-Löser melden weiter sofort (Lichess-Regel, Leben).
   **Schichten (W7a, 2026-10-26)**: `solver-board-base.ts` (`SolverBoardBase`: Brett-Präsentation, chess.js, Lösungszüge,
   Visualisierung, `updateBoard`) → `solver-assist-base.ts` (`SolverAssistBase`: Tipps, Eval, Off-Path, Stoppuhr,
   Stockfish-Epoche) → `solver-review-base.ts` (`SolverReviewBase`: Durchsicht, Einstellungs-Panel, Countdown,

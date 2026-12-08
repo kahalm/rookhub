@@ -10,6 +10,12 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.124.0", date: "2026-12-08", changes: [
+    { en: "Woodpecker: pressing Mouseslip right after your first wrong move now forgives it, once per puzzle. If you play on, take a hint, reset or give up instead, the puzzle counts as missed as before.",
+      de: "Woodpecker: „Mausrutscher“ direkt nach dem ersten falschen Zug verzeiht ihn jetzt, einmal je Aufgabe. Wer stattdessen weiterzieht, einen Tipp nimmt, zurücksetzt oder aufgibt, hat die Aufgabe wie bisher verfehlt." },
+    { en: "Training mode: after the scored move, one click on the target square moves the same piece on again when you play the rest of the book line.",
+      de: "Trainingsmodus: Nach dem gewerteten Zug zieht ein Klick aufs Zielfeld dieselbe Figur wieder weiter, wenn du den Rest der Buchlinie spielst." },
+  ] },
   { version: "1.123.0", date: "2026-12-08", changes: [
     { en: "Book, course and Woodpecker puzzles: once the puzzle has been scored and you are playing the rest of the book line, the space bar jumps to the next puzzle, in board full screen too. Holding the key down no longer skips several puzzles.",
       de: "Buch-, Kurs- und Woodpecker-Aufgaben: Ist die Aufgabe gewertet und du spielst noch den Rest der Buchlinie, springt die Leertaste zum nächsten Puzzle, auch im Brett-Vollbild. Eine gehaltene Taste überspringt nicht mehr mehrere Aufgaben." },

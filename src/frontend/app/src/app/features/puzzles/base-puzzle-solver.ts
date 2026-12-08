@@ -15,6 +15,9 @@ export type { SolverCoreState } from './solver-board-base';
  *  zurückgenommen wird und der Hauptzug weiter erwartet wird. */
 const ALT_HOLD_MS = 1400;
 
+/** Verzeiht den Mausrutscher nach dem ersten Fehlzug, einmal je Aufgabe (Woodpecker). */
+export interface SlipForgiver { readonly canForgiveSlip: boolean; forgiveSlip(): void; }
+
 /**
  * Gemeinsamer Lös-Automat für alle 3 Puzzle-Modi (Normal, Endless, Buch).
  * Kapselt chess.js-State, den Zustandsautomaten (SETUP→AWAITING→THINKING→PLAYING),
@@ -72,6 +75,24 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
    *  mehr tut, die Partie endet, er aufgibt/zurücksetzt/den Mausrutscher nimmt oder die Aufgabe verlässt; nur
    *  {@link returnToLine} verwirft die Meldung. */
   protected wrongReportPending = false;
+  /** Woodpecker (1.124.0): die Bewertung erlaubt keinen Rücksprung, gemeldet wird trotzdem erst, wenn der Löser
+   *  weiterzieht, einen Tipp nimmt, aufgibt, zurücksetzt oder geht — bis dahin verzeiht der Mausrutscher
+   *  ({@link canForgiveSlip}). Hält Zeit und Tipp-Stufe von da fest. */
+  protected slipHold: { seconds: number; hintLevel: number } | null = null;
+  /** Wer den Mausrutscher verzeiht (einmal je Aufgabe); null = niemand, der Fehlversuch bleibt gezählt. */
+  protected get slipForgiver(): SlipForgiver | null { return null; }
+
+  /** Nach dem ersten Fehlzug, noch nicht weitergezogen und nichts gemeldet: „Mausrutscher“ zählt nicht als Fehler. */
+  get canForgiveSlip(): boolean {
+    return (this.wrongReportPending || this.slipHold != null) && !this.mouseslipUsed && this.offPath.userPlies === 1
+      && !!this.slipForgiver?.canForgiveSlip;
+  }
+
+  /** Off-Path-Tipp genommen = der Fehlzug gilt. */
+  override showNextHint(): void {
+    if (this.slipHold) this.flushWrongReport();
+    super.showNextHint();
+  }
   /** Was die letzte Bewertung abseits der Lösung anbietet ({@link backToLineOffer}): `'close'` = „auch gut“ (nah an der
    *  Buchlinie), `'winning'` = schlechter als das Buch, aber noch auf Gewinn; null = nichts. */
   protected backOffer: BackToLineOffer = null;
@@ -104,7 +125,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
    * meldet nichts: er nimmt den Zug auf dem Brett zurück, der Fehlversuch bleibt gezählt. Läuft je
    * {@link setupSolver} höchstens einmal (bei `wrongMoveCount` 0 → 1).
    */
-  protected onFirstWrongMove(): void { /* Basis: nichts melden — die Komponenten überschreiben */ }
+  protected onFirstWrongMove(_seconds?: number): void { /* Basis: nichts melden — die Komponenten überschreiben */ }
 
   /** Darf der Löser nach einer Abweichung, bei der er noch auf Gewinn steht, ohne Verlust zur Stellung vor dem
    *  abweichenden Zug zurück ({@link returnToLine})? Dann wartet die Fehlzug-Meldung auf die erste Bewertung.
@@ -141,11 +162,17 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
 
   /** Aufgeschobene Fehlzug-Meldung jetzt abschicken (idempotent). Für Komponenten-Wege, die die Aufgabe verlassen. */
   protected flushWrongReport(): void {
-    if (!this.wrongReportPending) return;
-    this.wrongReportPending = false;
-    this.backOffer = null;
+    if (!this.wrongReportPending && !this.slipHold) return;
+    const seconds = this.slipHold?.seconds;
+    this.dropWrongReport();
     if (!this.onSolutionPath) this.hintLevel = 0;   // jetzt gelten die „falsch abgebogen“-Tipps, ab Stufe 1
-    this.onFirstWrongMove();
+    this.onFirstWrongMove(seconds);
+  }
+
+  private dropWrongReport(): void {
+    this.wrongReportPending = false;
+    this.slipHold = null;
+    this.backOffer = null;
   }
 
   /**
@@ -167,7 +194,12 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       this.backOfferEval = afterEval;
       this.requestRender();
     } else {
-      this.flushWrongReport();
+      if (this.canForgiveSlip) {
+        const hold = { seconds: this.elapsedSeconds, hintLevel: this.hintLevel };
+        this.dropWrongReport();
+        this.hintLevel = 0;
+        this.slipHold = hold;
+      } else this.flushWrongReport();
       this.requestRender();
     }
   }
@@ -285,8 +317,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     this.aborted = false;
     this.mouseslipUsed = false;
     this.offPathStartPlies = null;
-    this.wrongReportPending = false;   // Komponenten melden vorher per flushWrongReport (gleiche Aufgabe)
-    this.backOffer = null;
+    this.dropWrongReport();   // Komponenten melden vorher per flushWrongReport (gleiche Aufgabe)
     this.bookLineRef = null;
     this.wrongMoveCount = 0;
     this.alternativeSolve = false;
@@ -433,6 +464,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
 
   protected handleOffPathMove(event: { orig: Key; dest: Key; promotion?: string }): void {
     if (!this.playFreeMove(event.orig, event.dest, event.promotion)) return;
+    if (this.slipHold) this.flushWrongReport();   // weitergezogen: kein Mausrutscher
     this.offPath.userPlies++;   // weiterer off-path-Zug des Users
     if (this.chess.isGameOver()) { this.handleGameOver(); return; }
     this.opponentRespond();
@@ -680,7 +712,13 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       this.refreshEvalIfShown();   // Eval auf die zurückgenommene Stellung nachziehen
       return;
     }
-    this.flushWrongReport();   // Mausrutscher abseits der Lösung: der Fehlversuch bleibt gezählt (wie bisher)
+    const forgiven = this.canForgiveSlip;
+    const hintLevel = this.slipHold?.hintLevel ?? this.hintLevel;
+    if (forgiven) {
+      this.slipForgiver?.forgiveSlip();
+      this.dropWrongReport();
+      this.wrongMoveCount--;   // der nächste Fehlzug ist wieder der erste und zählt normal
+    } else this.flushWrongReport();   // sonst bleibt der Fehlversuch gezählt
     this.mouseslipUsed = true;
     this.aborted = true;
     this.solverEpoch++;                         // verspätete Stockfish-Antwort verwerfen
@@ -710,6 +748,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       this.onSolutionPath = true;
       this.offPathStartPlies = null;
       this.resetOffPathTracking();
+      if (forgiven) this.hintLevel = hintLevel;
     }
     const before = this.chess.history({ verbose: true }).at(-1);   // „Letzter Zug“ nicht auf dem zurückgenommenen stehen lassen
     this.lastMove = before ? [before.from as Key, before.to as Key] : undefined;

@@ -374,6 +374,10 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Buch/Kurs/Woodpecker/Wochenpost/Tagespuzzle: abgewichen, aber nah an der Buchlinie oder noch auf Gewinn →
    *  „Zurück zur Lösung“ ohne Verlust ({@link backToLineOffer}). */
   protected override get freeReturnToLine(): boolean { return true; }
+  protected override get slipForgiver(): BookWoodpeckerMode | null { return this.inWoodpecker ? this.woodpecker : null; }
+  /** Neuladen/Schließen statt Mausrutscher: der zurückgehaltene Fehlversuch zählt. */
+  @HostListener('window:pagehide')
+  onPageHide(): void { if (this.slipHold) this.woodpecker.whileLeaving(() => this.flushWrongReport()); }
 
   /** Die Aufgabe wird verlassen oder neu aufgesetzt (Überspringen, Blättern, Sprache, Spielweise …): ein wegen
    *  „noch auf Gewinn“ aufgeschobener Fehlzug wird jetzt gemeldet — wie vor „Zurück zur Lösung“ sofort beim Fehlzug. */
@@ -516,9 +520,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** P-1: der erste Fehlzug ist der gewertete Fehlversuch — Kurs, Wochenpost, Tagespuzzle/Einzel-Buch und „Track
    *  solves“ melden ihn sofort. Die Strategien halten ihre Sperre bis zum nächsten Puzzle (siehe {@link setupPuzzle}):
    *  Zurücksetzen, „Nochmal“ und Mausrutscher melden danach nichts, ein späteres Lösen zählt nicht als gelöst. */
-  protected override onFirstWrongMove(): void {
-    this.recordFailed();
-  }
+  protected override onFirstWrongMove(seconds?: number): void { this.recordFailed(seconds); }
 
   protected override handleFailed(): void {
     this.state = 'FAILED';
@@ -529,8 +531,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.recordFailed();
   }
 
-  private recordFailed(): void {
-    this.solveSeconds = this.elapsedSeconds;
+  private recordFailed(seconds = this.elapsedSeconds): void {
+    this.solveSeconds = seconds;
     this.recordAttempt(false);
     this.book.recordTrack(false);   // „Track solves": Erstversuch nicht gelöst (Fehlzug)
   }
@@ -994,6 +996,4 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
     this.setupPuzzle(this.puzzle, true);   // derselbe Durchgang (P-1): ein gemeldeter Fehlversuch bleibt der einzige
   }
-  // Mausrutscher: bis 0.839 zählte er im Tagespuzzle zusätzlich als Fehlversuch. Seit P-1 meldet schon der Fehlzug
-  // selbst; der Mausrutscher nimmt nur den Zug zurück und meldet nichts (BasePuzzleSolver.mouseslip).
 }

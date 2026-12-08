@@ -2,6 +2,7 @@ import { fakeAsync, flush, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
+import { By } from '@angular/platform-browser';
 import { of, Subject } from 'rxjs';
 import { shallowBookPuzzle } from '../../testing/book-puzzle-shallow';
 import { AuthService } from '../../core/auth.service';
@@ -45,7 +46,7 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
   let setSolvePoint: jasmine.Spy;
   let longSolve: jasmine.Spy;
 
-  function make(opts: { level?: number; comments?: Record<string, string>; moves?: string; fen?: string } = {}) {
+  function make(opts: { board?: boolean; level?: number; comments?: Record<string, string>; moves?: string; fen?: string } = {}) {
     const level = opts.level ?? 0;
     const prefs = { boardTheme: 'green', pieceSet: 'cburnett', themeMode: 'fixed', bookStockfishDepth: 12, visualization: level,
                     offPathWarnMoves: 0, setVisualization: () => {} };
@@ -74,6 +75,7 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
       ],
     });
     shallowBookPuzzle();
+    if (opts.board) TestBed.overrideComponent(BookPuzzleComponent, { add: { imports: [PuzzleBoardComponent] } });
     const fixture = TestBed.createComponent(BookPuzzleComponent);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const c = fixture.componentInstance as any;
@@ -401,6 +403,68 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
     fixture.destroy();
     flush();
   }));
+
+  // Meldung 08.12.2026: „Dg5 ✔, dann kann ich nicht direkt h5 anklicken“. Echtes Brett, echte Zeiger-/Maus-Ereignisse.
+  describe('Ein-Klick über das „✔“ hinweg (echtes Brett)', () => {
+    const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+    async function board(level: number) {
+      const { c, fixture, el } = make({ board: true, level });
+      el.style.cssText = 'display:block;width:400px';
+      const settle = async (ms = 30) => { fixture.changeDetectorRef.markForCheck(); fixture.detectChanges(); await wait(ms); fixture.detectChanges(); };
+      await settle(60);
+      const b = fixture.debugElement.query(By.directive(PuzzleBoardComponent)).componentInstance;
+      b.ground.state.trustAllEvents = true;
+      const click = async (key: string) => {
+        const t = el.querySelector('cg-board') as HTMLElement, r = t.getBoundingClientRect();
+        const at = { bubbles: true, cancelable: true, button: 0, clientX: r.left + (key.charCodeAt(0) - 96.5) * r.width / 8, clientY: r.top + (8.5 - +key[1]) * r.height / 8 };
+        const mouse = t.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerId: 1 }));   // verhindert = kein Maus-Ereignis
+        if (mouse) t.dispatchEvent(new MouseEvent('mousedown', { ...at, buttons: 1 }));
+        t.dispatchEvent(new PointerEvent('pointerup', { ...at, pointerId: 1 }));
+        if (mouse) document.dispatchEvent(new MouseEvent('mouseup', at));
+        await settle();
+      };
+      const toMark = async () => {
+        for (const m of TO_MARK) { await click(m.slice(0, 2)); await click(m.slice(2)); if (m !== 'c3f6') await settle(450); }
+        expect(c.restPhase).toBeTrue();
+      };
+      return { c, b, click, settle, toMark };
+    }
+
+    for (const level of [0, 1, 2]) {
+      it(`Stufe ${level}: nach der Antwort zieht ein Klick aufs Zielfeld die Dame weiter`, async () => {
+        const { c, b, click, settle, toMark } = await board(level);
+        await toMark();
+        await settle(450);
+        expect(c.moveIndex).toBe(8);
+        expect(b.vizSelectedSquare).toBeNull();
+        expect(b.currentPieceMark).toBe('f6');
+        await click('f7');
+        expect(c.moveIndex).toBe(9);
+      });
+
+      it(`Stufe ${level}: Klick während der Antwort = Vorzug`, async () => {
+        const { c, click, settle, toMark } = await board(level);
+        await toMark();
+        await click('f7');
+        expect(c.moveIndex).toBe(7);
+        await settle(450);
+        await settle(100);
+        expect(c.moveIndex).toBeGreaterThanOrEqual(9);
+      });
+    }
+
+    it('anderer Zug im Rest zurückgenommen: die Dame bleibt die aktuelle Figur', async () => {
+      const { c, b, click, settle, toMark } = await board(0);
+      await toMark();
+      await settle(450);
+      await click('g1'); await click('h1');
+      await settle(1500);
+      expect(c.moveIndex).toBe(8);
+      expect(b.currentPieceMark).toBe('f6');
+      await click('f7');
+      expect(c.moveIndex).toBe(9);
+    });
+  });
 
   describe('Leertaste = „Nächstes Puzzle“', () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

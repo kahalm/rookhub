@@ -8,8 +8,6 @@ import { BoardOverlayComponent, boardDimsTarget } from '../../shared/chess/board
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
-import { premove as premoveDests } from 'chessground/premove';
-import { read as readFen } from 'chessground/fen';
 import { Chess, Square } from 'chess.js';
 import { paintCrazyPieces, clearCrazyPieces, CrazyPieceMode } from './board-theme.util';
 import { injectBoardLook } from '../../shared/board-look/inject-board-look';
@@ -24,6 +22,7 @@ import { parseKeyboardMove } from './keyboard-move.util';
 import { boardAnimation, flashEinkRefresh, isBoardSwitch } from '../../core/eink';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { drawableSize, keyAtPoint, vizDragThresholdPx } from './board-geometry.util';
+import { isLegalIn, isPromotionIn, pieceColorAt, premoveReaches } from './actual-position.util';
 import { BoardMarksComponent } from './board-marks.component';
 
 /** Rückmeldung der Zug-Eingabe per Tastatur (i18n-Schlüssel + Parameter). */
@@ -224,6 +223,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * eigene Figur hat Vorrang (normale Auswahl), eine geschlagene Figur ist keine aktuelle mehr. Nur mit `premoveChain`.
    */
   private currentPiece?: Key;
+  /** Letzter eigener Zug: nimmt der Aufrufer ihn zurück (anderer Zug im Rest, geduldete Alternative), gilt wieder `before`. */
+  private lastOwnMove?: { orig: Key; before?: Key };
   /** Feld der aktuellen Figur, solange der Löser am Zug ist (dezenter Rahmen im Template), sonst null. */
   currentPieceMark: Key | null = null;
   private vizFrom?: Key;
@@ -262,6 +263,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   /** Ein-Klick: jeder gemeldete Zug macht sein Zielfeld zur aktuellen Figur (alle Zugwege laufen über moveMade). */
   private readonly currentPieceSub = this.moveMade.subscribe(m => {
     if (!this.premoveChain) return;
+    this.lastOwnMove = { orig: m.orig, before: this.currentPiece };
     this.currentPiece = m.dest;
     this.currentPieceMark = null;
   });
@@ -340,14 +342,19 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    * Lösen vorbei → weg) und ob ihr Rahmen gezeigt wird (nur, wenn der Löser am Zug ist).
    */
   private settleCurrentPiece(changes: SimpleChanges): void {
-    const key = this.currentPiece;
     const viz = this.visualization > 0;
-    const fenChange = changes[viz ? 'actualFen' : 'fen'];
+    // Endet der Trainingsmodus mitten in der Linie („✔“), springt `fen` vom eingefrorenen Brett auf die echte Stellung:
+    // kein Brettwechsel (Meldung 08.12.2026) — verglichen wird die tatsächliche Stellung.
+    const actual = viz || changes['visualization']?.previousValue > 0;
+    const fenChange = changes[actual ? 'actualFen' : 'fen'];
     const switched = !!fenChange && !fenChange.firstChange
-      && isBoardSwitch(fenChange.previousValue, (viz ? this.actualFen : this.fen) ?? '');
-    const own = !!key && (viz ? this.actualPieceColor(key) === this.mover
-                              : this.ground?.state.pieces.get(key)?.color === this.mover);
-    if (!key || !this.premoveChain || this.viewOnly || !own || switched || 'orientation' in changes) {
+      && isBoardSwitch(fenChange.previousValue, (actual ? this.actualFen : this.fen) ?? '');
+    const own = (key?: Key) => !!key && (viz ? pieceColorAt(this.actualFen, key) : this.ground?.state.pieces.get(key)?.color) === this.mover;
+    if (this.currentPiece && !own(this.currentPiece) && own(this.lastOwnMove?.orig)) {
+      this.currentPiece = this.lastOwnMove?.before;   // Figur steht wieder auf dem Ausgangsfeld: Zug zurückgenommen
+      this.lastOwnMove = undefined;
+    }
+    if (!own(this.currentPiece) || !this.premoveChain || this.viewOnly || switched || 'orientation' in changes) {
       this.currentPiece = undefined;
     }
     const mark = this.currentPiece && this.solverToMove ? this.currentPiece : null;
@@ -376,7 +383,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       this.chainPending = undefined;
       if (!open) return;
       if (viz) {
-        if (this.vizPremove || this.vizFrom || this.actualPieceColor(pending) !== this.mover) return;
+        if (this.vizPremove || this.vizFrom || pieceColorAt(this.actualFen, pending) !== this.mover) return;
         this.vizFrom = pending;
         this.chainHeld = pending;
         this.markVizSelection(pending);
@@ -396,16 +403,6 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       if (this.vizFrom === held) { this.vizFrom = undefined; this.clearVizSelection(); }
     } else if (this.ground?.state.selected === held) {
       this.ground.selectSquare(null);
-    }
-  }
-
-  /** Erreicht die gehaltene Figur `dest` als Vorzug (Figuren-Geometrie in der tatsächlichen Stellung)? */
-  private vizChainReaches(orig: Key, dest: Key): boolean {
-    if (!this.actualFen) return false;
-    try {
-      return premoveDests(readFen(this.actualFen.split(' ')[0]), orig, true).includes(dest);
-    } catch {
-      return false;
     }
   }
 
@@ -497,7 +494,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // Weiterziehen: ein Feld, das die gehaltene Figur nicht erreicht (und keine eigene Figur), verhält sich wie ohne
     // Auswahl — es wird neu ausgewählt. Erreichbares Feld bzw. eigene Figur laufen den gewohnten Weg (Vorzug / Auswahl).
     if (held && this.vizFrom === held && key !== held && this.vizPremoveOpen
-        && this.actualPieceColor(key) !== this.mover && !this.vizChainReaches(held, key)) {
+        && pieceColorAt(this.actualFen, key) !== this.mover && !premoveReaches(this.actualFen, held, key)) {
       this.vizFrom = key;
       this.markVizSelection(key);
       return;
@@ -505,8 +502,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // Ein-Klick im Trainingsmodus: nichts gewählt, am Zug, Feld ohne eigene Figur, die aktuelle Figur zieht legal hin.
     const cur = this.currentPiece;
     if (!this.vizFrom && cur && this.premoveChain && this.solverToMove && key !== cur
-        && this.actualPieceColor(key) !== this.mover
-        && this.isVizLegalMove(cur, key, this.detectVizPromotion(cur, key))) {
+        && pieceColorAt(this.actualFen, key) !== this.mover
+        && isLegalIn(this.actualFen, cur, key, isPromotionIn(this.actualFen, cur, key))) {
       this.commitVizMove(cur, key, key, true);
       return;
     }
@@ -541,8 +538,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    */
   private commitVizMove(orig: Key, dest: Key, reselectOnIllegal: Key, byTap = false): void {
     if (this.vizPremoveOpen) { this.queueVizPremove(orig, dest, reselectOnIllegal, byTap); return; }
-    const promo = this.detectVizPromotion(orig, dest);
-    if (!this.isVizLegalMove(orig, dest, promo)) {
+    const promo = isPromotionIn(this.actualFen, orig, dest);
+    if (!isLegalIn(this.actualFen, orig, dest, promo)) {
       this.vizFrom = reselectOnIllegal;
       this.markVizSelection(reselectOnIllegal);
       return;
@@ -563,17 +560,6 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     return this.visualization > 0 && this.premovable && !this.viewOnly;
   }
 
-  /** Farbe der Figur auf `key` in der tatsächlichen Stellung (`actualFen`), sonst null. */
-  private actualPieceColor(key: Key): Color | null {
-    if (!this.actualFen) return null;
-    try {
-      const piece = new Chess(this.actualFen).get(key as Square);
-      return piece ? (piece.color === 'w' ? 'white' : 'black') : null;
-    } catch {
-      return null;
-    }
-  }
-
   /**
    * Vorzug merken. Plausibel ist er nur, wenn auf `orig` eine eigene Figur steht und `dest` nicht von einer
    * eigenen besetzt ist (die Antwort des Gegners kann eigene Figuren nicht bewegen) — sonst wie ein illegaler Zug:
@@ -581,7 +567,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    */
   private queueVizPremove(orig: Key, dest: Key, reselectOnIllegal: Key, byTap = false): void {
     const own = this.mover;
-    if (this.actualPieceColor(orig) !== own || this.actualPieceColor(dest) === own) {
+    if (pieceColorAt(this.actualFen, orig) !== own || pieceColorAt(this.actualFen, dest) === own) {
       this.vizFrom = reselectOnIllegal;
       this.markVizSelection(reselectOnIllegal);
       return;
@@ -634,8 +620,8 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       this.vizPremoveByTap = false;
       this.cdr.markForCheck();
       if (!p || this.destroyed || this.viewOnly || !this.visualization || this.premovable) return;
-      const promo = this.detectVizPromotion(p.orig, p.dest);
-      if (!this.isVizLegalMove(p.orig, p.dest, promo)) return;   // nach der Antwort illegal → wortlos verworfen
+      const promo = isPromotionIn(this.actualFen, p.orig, p.dest);
+      if (!isLegalIn(this.actualFen, p.orig, p.dest, promo)) return;   // nach der Antwort illegal → wortlos verworfen
       if (promo) { this.showVizPromotionDialog(p.orig, p.dest); return; }
       // Angetippter Vorzug → die Figur bleibt danach im Griff, die Klick-Kette geht weiter (wie nach einem Tipp-Zug).
       if (byTap) this.chainPending = p.dest;
@@ -716,32 +702,6 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       shapes.push({ orig: this.vizOpponentArrow[0], dest: this.vizOpponentArrow[1], brush: this.vizOpponentArrowBrush });
     }
     this.ground.setAutoShapes(shapes);
-  }
-
-  /** Erkennt einen Bauern-Promotion-Zug im Viz-Modus (anhand actualFen, nicht des frozen Bretts). */
-  private detectVizPromotion(orig: Key, dest: Key): boolean {
-    if (!this.actualFen) return false;
-    const destRank = dest[1];
-    if (destRank !== '1' && destRank !== '8') return false;
-    try {
-      const c = new Chess(this.actualFen);
-      const piece = c.get(orig as Square);
-      return piece?.type === 'p';
-    } catch {
-      return false;
-    }
-  }
-
-  /** Prüft ob (orig→dest) ein legaler Zug in der aktuellen chess.js-Stellung ist. */
-  private isVizLegalMove(orig: Key, dest: Key, promotion: boolean): boolean {
-    if (!this.actualFen) return true;          // ohne FEN-Info nicht filtern (Fallback)
-    try {
-      const c = new Chess(this.actualFen);
-      const mv = c.move({ from: orig as Square, to: dest as Square, promotion: promotion ? 'q' : undefined });
-      return mv !== null;
-    } catch {
-      return false;
-    }
   }
 
   /** Promotion-Dialog im Viz-Modus — Farbe/Orientierung kommen aus actualFen statt aus dem frozen Brett. */
