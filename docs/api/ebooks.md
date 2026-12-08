@@ -191,6 +191,8 @@ Diagramm-Fonts (`ChessDiagramFonts`) werden Felder, `DiagramGridBuilder` macht d
 | POST | `/api/admin/ebooks/{id:int}/diagrams/side-from-captions` | `ebooks.manage` | Zugrecht aus „White/Black to move“ unter den Brettern nachtragen (0.823.0, `EbookSideFromCaptions`): nur Diagramme ohne Zugrecht mit PDF-Lage, Seitenwechsel liest die Buchlösung neu, das Buch gilt NICHT als kuratiert → `{ ebookId, checked, set, changed }`, unbekannt 404. Die Scan-Erkennung liest die Unterschrift seither selbst (`ScanCaptionSide`: Zeile ohne Leerzeichen, weil die OCR „B l ack to move“ zerreißt; Unterschrift darunter vor der darüber, waagrecht über dem Brett ± 2 %, bis 8 % Seitenhöhe darunter bzw. 5 % darüber) |
 | POST | `/api/admin/ebooks/diagrams/positions` | `ebooks.manage` | Massenkorrektur von Diagrammstellungen (1.041.0, `BulkCorrectDiagramPositionsAsync`): `{ items: [{ diagramId, fen, sideKnown }] (≤ 2000), reason?: string (≤ 40, leer → „bulk“), dryRun?: bool }`. Je Eintrag derselbe Kern wie `…/position` (`ApplyPositionCorrection`: Zeile in `EbookDiagramCorrections` mit `Reason`, neue FEN, Buchlösung neu nachspielen bzw. Engine-Lösung verwerfen, `SolutionCheck = 0`, `EngineEval = null`), aber `SideKnown` aus dem Auftrag, Buch NICHT kuratiert, ungelesene Diagramme bleiben ungelesen, jedes Buch mit neuer FEN wird einmal eingereiht (`SolutionCheckState = Pending`). → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks: [id], items: [{ diagramId, ebookId, status: ok\|invalid\|notfound\|unchanged, oldFen, newFen, error }] }`; `invalid` = FEN ungültig oder Id doppelt, `unchanged` = gleiche FEN und gleiches Zugrecht (keine Protokollzeile). `dryRun` speichert nichts |
 | POST | `/api/admin/ebooks/diagrams/solutions` | `ebooks.manage` | Gedruckte Buchlösungen setzen (1.115.0, `EbookSolutionImport`): `{ items: [{ diagramId, uci, text?, page?, fen? }] (≤ 2000), reason? (≤ 40, leer → „bulk“), dryRun? }` → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks, items: [{ diagramId, ebookId, status, oldSan, oldSource, newSan, error }] }` — siehe „Gedruckte Lösungen setzen“ |
+| POST | `/api/admin/ebooks/diagrams/solutions/shorten` | `ebooks.manage` | Gespeicherte Stockfish-Linien hinten kürzen (1.121.0, `EbookSolutionShorten`): `{ items: [{ diagramId, uci, plies }] (≤ 2000), dryRun? }` → `{ dryRun, ok, invalid, notFound, unchanged, items: [{ diagramId, status, newSan, error }] }` — siehe „Stockfish-Linien kürzen“ |
+| POST | `/api/admin/ebooks/diagrams/solutions/shorten/restore` | `ebooks.manage` | Kürzungen zurücknehmen: `{ diagramIds (≤ 2000), dryRun? }` → wie oben |
 | POST | `/api/admin/ebooks/{id:int}/diagrams/supplement` | `ebooks.manage` | EIN Buch „ergänzen statt ersetzen“ (0.811.0, auch kuratierte) → 202 `{ ebookId, queued }`, unbekannt 404 — siehe unten |
 | POST / DELETE | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/report` | Auth | „Diagramm falsch“ melden (`{ note? }`, idempotent) bzw. eigene Meldung zurücknehmen → `{ reported }`. Tabelle `EbookDiagramReports` (Seite + FEN mitgeschrieben, `DiagramId` ohne FK — überlebt eine Neuerkennung, die die Diagramm-Zeilen ersetzt; unique je Nutzer + Diagramm). Im Diagramm-DTO `reportedByMe`, `reportCount` (nur Verwalter) |
 | GET | `/api/admin/ebooks/diagram-reports` | `ebooks.manage` | Meldungen, neueste zuerst (≤ 500) mit Buchtitel, Seite, FEN, Font-Familie, Hinweis, Nutzer, `diagramExists` |
@@ -288,6 +290,18 @@ nur die geänderten Diagramme. Gleiche Daten noch einmal → `unchanged`.
 - **„Ergänzen“** lässt vorhandene Diagramme unverändert, also auch diese Lösung.
 - **Neue Stellung** (Brettkorrektur): wie bei jeder Buchlösung wird die Linie aus `text` neu gelesen, `SolutionFixed` fällt weg;
   ohne `text` ist die Linie danach leer.
+
+### Stockfish-Linien kürzen (1.121.0)
+
+Bestandslauf zur Regel „Ende der Linien ohne Matt“ (1.116.0): `…/diagrams/solutions/shorten` nimmt je Diagramm die erwartete ganze
+Linie (`uci`) und die neue Halbzugzahl (`plies`, ungerade, kürzer); gerechnet wird vorher außerhalb der API. Gekürzt wird nur,
+wenn genau diese Linie noch gespeichert ist, `SolutionSource = engine`, nicht `SolutionFixed`, spielbar und ohne Matt am Ende; sonst
+`invalid`. Schon gekürzt → `unchanged` (Lauf fortsetzbar). `EngineEval`, Prüfstand, Quelle und `Ebook.UpdatedAt` bleiben, das Buch wird
+nicht eingereiht. Der Leser holt die Diagramme ohne ETag/Server-Cache, sieht die kurze Linie also beim nächsten Öffnen.
+- **Sicherung:** Zeile in `EbookSolutionCorrections` mit `Reason = shorten`. `…/shorten/restore` setzt die jüngste zurück und löscht sie;
+  hat sich Stellung oder Linie seither geändert → `invalid`.
+- **Motiv-Signaturen:** vorhandene Zeilen werden gleich angepasst (`BookExercises.RefreshSignaturesAsync`), neu dazugekommene Motive
+  holt der wöchentliche Durchgang.
 
 ## Stockfish-Prüfung + Engine-Lösungen (0.772.0)
 

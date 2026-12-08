@@ -574,7 +574,8 @@ public class EbookDiagramCorrection
 }
 
 /// <summary>
-/// Protokoll gesetzter Lösungen (<c>POST /api/admin/ebooks/diagrams/solutions</c>): der vollständige alte Wert und die neue Linie.
+/// Protokoll gesetzter Lösungen (<c>POST /api/admin/ebooks/diagrams/solutions</c>): der vollständige alte Wert und die neue Linie;
+/// ebenso für gekürzte Stockfish-Linien (<c>…/solutions/shorten</c>).
 /// Eigene Tabelle — eine Zeile in <see cref="EbookDiagramCorrection"/> hieße „Stellung von Hand korrigiert“ und erledigte
 /// offene „Diagramm falsch“-Meldungen.
 /// </summary>

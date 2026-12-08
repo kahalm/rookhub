@@ -86,6 +86,17 @@ public class EbooksAdminController : BaseApiController
     public async Task<ActionResult<EbookBulkSolutionsResultDto>> BulkSetSolutions([FromBody] EbookBulkSolutionsDto dto, CancellationToken ct)
         => Ok(await EbookSolutionImport.ApplyAsync(_db, GetUserId(), dto, ct));
 
+    /// <summary>Gespeicherte Stockfish-Linien hinten kürzen (<see cref="EbookSolutionShorten"/>): <c>{ items: [{ diagramId, uci, plies }], dryRun? }</c>
+    /// (höchstens 2000) → Ergebnis je Eintrag (<c>ok</c>/<c>invalid</c>/<c>notfound</c>/<c>unchanged</c>).</summary>
+    [HttpPost("diagrams/solutions/shorten")]
+    public async Task<ActionResult<EbookShortenSolutionsResultDto>> ShortenSolutions([FromBody] EbookShortenSolutionsDto dto, CancellationToken ct)
+        => Ok(await EbookSolutionShorten.ApplyAsync(_db, GetUserId(), dto, ct));
+
+    /// <summary>Kürzungen zurücknehmen: <c>{ diagramIds, dryRun? }</c>.</summary>
+    [HttpPost("diagrams/solutions/shorten/restore")]
+    public async Task<ActionResult<EbookShortenSolutionsResultDto>> RestoreSolutions([FromBody] EbookRestoreSolutionsDto dto, CancellationToken ct)
+        => Ok(await EbookSolutionShorten.RestoreAsync(_db, dto, ct));
+
     /// <summary>
     /// Diagramme EINES Buchs ergänzen statt ersetzen (0.811.0): die Erkennung läuft erneut (auch bei kuratierten Büchern),
     /// vorhandene Diagramme bleiben unverändert, neue kommen nur an freien Stellen dazu; unplausible Lesungen werden als

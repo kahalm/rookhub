@@ -160,6 +160,28 @@ public sealed class BookExercises(AppDbContext db)
         return batch.Count;
     }
 
+    /// <summary>
+    /// Vorhandene Signaturzeilen an eine geänderte Lösungslinie angleichen (ohne SaveChanges) — sonst passt <c>LineHash</c> nicht mehr und das
+    /// Beispiel fehlte bis zum nächsten Durchgang. Diagramme ohne Zeile (neues Motiv, Kapitel unbekannt) holt der wöchentliche Durchgang.
+    /// </summary>
+    public static async Task RefreshSignaturesAsync(AppDbContext db, IReadOnlyCollection<EbookDiagram> diagrams, CancellationToken ct = default)
+    {
+        var byId = diagrams.ToDictionary(d => d.Id);
+        var ids = byId.Keys.ToList();
+        foreach (var g in (await db.EbookDiagramSignatures.Where(s => ids.Contains(s.DiagramId)).ToListAsync(ct)).GroupBy(s => s.DiagramId))
+        {
+            var (d, first) = (byId[g.Key], g.First());
+            db.EbookDiagramSignatures.RemoveRange(g);
+            foreach (var r in SignaturesOf(d.Fen, d.SolutionUci, d.EngineEval))
+                db.EbookDiagramSignatures.Add(new EbookDiagramSignature
+                {
+                    DiagramId = d.Id, Kind = r.Kind, Version = r.Version, Strict = r.Strict, Family = r.Family, EbookId = d.EbookId,
+                    Solvable = SolverLineOf(d.Fen, d.SolutionUci, d.EngineEval, d.SolutionCheck, d.SolutionSource) is not null,
+                    LineHash = LineHash(d.Fen, d.SolutionUci), Shuffle = first.Shuffle, MateIn = r.MateIn, Chapter = first.Chapter,
+                });
+        }
+    }
+
     private static async Task SaveAsync(AppDbContext db, string key, string value, DateTime at, CancellationToken ct)
     {
         var row = db.SystemSettings.Local.FirstOrDefault(s => s.Key == key) ?? await db.SystemSettings.FirstOrDefaultAsync(s => s.Key == key, ct);

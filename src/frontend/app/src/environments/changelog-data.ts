@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.121.0", date: "2026-12-08", changes: [
+    { en: "E-books (administration): stored Stockfish solutions without mate can now be shortened in bulk so that they end at the last move that is clearly the best, like new ones since 1.116.0. The old line is kept and can be restored.",
+      de: "E-Books (Verwaltung): Schon gespeicherte Stockfish-Lösungen ohne Matt lassen sich jetzt gesammelt kürzen, sodass sie wie neue seit 1.116.0 beim letzten eindeutig besten Zug enden. Die alte Linie wird gesichert und lässt sich wiederherstellen." },
+  ] },
   { version: "1.120.2", date: "2026-12-08", changes: [
     { en: "Puzzles and Endless: the blue frame around the piece you just moved now sits exactly on its square. The same goes for the marks in training mode and the promotion choice. In training mode, taps close to the edge of a square now pick the right square.",
       de: "Puzzles und Endless: Der blaue Rahmen um die zuletzt gezogene Figur sitzt jetzt genau auf seinem Feld. Dasselbe gilt für die Markierungen im Trainingsmodus und die Umwandlungs-Auswahl. Im Trainingsmodus trifft ein Tipp nahe am Feldrand jetzt das richtige Feld." },
