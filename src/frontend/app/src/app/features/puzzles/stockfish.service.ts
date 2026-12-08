@@ -9,6 +9,19 @@ export interface StockfishResult {
   score?: { cp?: number; mate?: number };
 }
 
+/** Einer der besten Züge einer MultiPV-Suche; `score` aus Sicht der Seite am Zug in cp, Matt in n = ±(10000 − n) (wie
+ *  `UciResult` im Server). */
+export interface StockfishTopMove { move: string; score: number }
+
+interface SearchOptions {
+  depth: number;
+  multiPv?: number;
+  moveTimeMs?: number;
+  signal?: AbortSignal;
+  /** Jede Ausgabezeile der Suche. */
+  onLine?: (line: string) => void;
+}
+
 @Injectable({ providedIn: 'root' })
 export class StockfishService implements OnDestroy {
   private worker?: Worker;
@@ -18,6 +31,9 @@ export class StockfishService implements OnDestroy {
   private currentAbort?: () => void;
   /** Läuft, solange ein abgebrochener Kern noch ausräumt (stop → bestmove); die nächste Suche wartet. */
   private draining?: Promise<void>;
+
+  /** Was der Kern gerade eingestellt hat — nur {@link getTopMoves} hebt es, die nächste andere Suche stellt zurück. */
+  private multiPv = 1;
 
   /** Optionaler Telemetrie-Hook (Crash/Hänger melden); von AppComponent an ClientLogService verdrahtet. */
   reportEngineEvent?: (kind: string, detail?: string) => void;
@@ -35,6 +51,7 @@ export class StockfishService implements OnDestroy {
       try {
         worker = this.createWorker();
         this.worker = worker;
+        this.multiPv = 1;
       } catch {
         this.initPromise = undefined;   // Retry beim nächsten Aufruf erlauben
         reject('Failed to create Stockfish worker');
@@ -71,14 +88,35 @@ export class StockfishService implements OnDestroy {
     return this.initPromise;
   }
 
-  async getBestMove(fen: string, depth = 16): Promise<StockfishResult> {
+  /** `signal` (nur E-Book-Brett): bricht die Suche ab, auch wenn sie noch in der Schlange steht. */
+  async getBestMove(fen: string, depth = 16, signal?: AbortSignal): Promise<StockfishResult> {
+    return this.enqueue(fen, { depth, signal });
+  }
+
+  /** Die `count` besten Züge, höchstens bis `depth` und `moveTimeMs`. Schranken (`lowerbound`/`upperbound`) zählen nicht. */
+  async getTopMoves(fen: string, count: number, depth: number, moveTimeMs: number, signal?: AbortSignal): Promise<StockfishTopMove[]> {
+    const top: StockfishTopMove[] = [];
+    await this.enqueue(fen, {
+      depth, multiPv: count, moveTimeMs, signal,
+      onLine: line => {
+        const m = line.includes('bound ') ? null : line.match(/ multipv (\d+) .*?score (cp|mate) (-?\d+).*? pv (\S+)/);
+        if (!m) return;
+        const n = Number(m[3]);
+        top[Number(m[1]) - 1] = { move: m[4], score: m[2] === 'cp' ? n : n > 0 ? 10000 - n : -10000 - n };
+      },
+    });
+    return top;
+  }
+
+  private enqueue(fen: string, options: SearchOptions): Promise<StockfishResult> {
     // init() INNERHALB der Kette: stürzt eine vorherige Suche ab (Worker weg), initialisiert
     // die nächste gequeuete Suche einen frischen Worker, statt mit „not initialized" zu scheitern.
     const task = this.pending.then(async () => {
+      if (options.signal?.aborted) throw 'Stockfish search aborted';
       // Ein per Timeout aufgegebener Kern rechnet noch — erst abwarten, dann neu anwerfen.
       if (this.draining) await this.draining;
       await this.init();
-      return this.runSearch(fen, depth);
+      return this.runSearch(fen, options);
     });
     this.pending = task.catch(() => {});
     return task;
@@ -130,7 +168,8 @@ export class StockfishService implements OnDestroy {
     this.draining = drain;
   }
 
-  private runSearch(fen: string, depth: number): Promise<StockfishResult> {
+  private runSearch(fen: string, { depth, multiPv = 1, moveTimeMs, signal, onLine }: SearchOptions): Promise<StockfishResult> {
+    if (signal?.aborted) return Promise.reject('Stockfish search aborted');
     const blackToMove = !whiteToMove(fen);
     const worker = this.worker;
     if (!worker) return Promise.reject('Stockfish not initialized');
@@ -142,9 +181,16 @@ export class StockfishService implements OnDestroy {
       const done = (fn: () => void) => {
         clearTimeout(timeout);
         worker.removeEventListener('message', handler);
+        signal?.removeEventListener('abort', onAbort);
         this.currentAbort = undefined;
         fn();
       };
+      // Vom Aufrufer abgebrochen: wie beim Timeout erst ausräumen lassen, dann darf die nächste Suche ran.
+      const onAbort = () => {
+        done(() => reject('Stockfish search aborted'));
+        this.drainSearch(worker);
+      };
+      signal?.addEventListener('abort', onAbort);
 
       const timeout = setTimeout(() => {
         this.reportEngineEvent?.('search_timeout', `depth=${depth}`);
@@ -157,6 +203,7 @@ export class StockfishService implements OnDestroy {
       const handler = (e: MessageEvent) => {
         const line = e.data as string;
         if (typeof line !== 'string') return;
+        onLine?.(line);
 
         const scoreMatch = line.match(/score (cp|mate) (-?\d+)/);
         if (scoreMatch) {
@@ -181,8 +228,12 @@ export class StockfishService implements OnDestroy {
         }
       };
       worker.addEventListener('message', handler);
+      if (this.multiPv !== multiPv) {
+        worker.postMessage(`setoption name MultiPV value ${multiPv}`);
+        this.multiPv = multiPv;
+      }
       worker.postMessage(`position fen ${fen}`);
-      worker.postMessage(`go depth ${depth}`);
+      worker.postMessage(`go depth ${depth}${moveTimeMs ? ` movetime ${moveTimeMs}` : ''}`);
     });
   }
 

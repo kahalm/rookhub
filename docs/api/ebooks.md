@@ -327,7 +327,7 @@ Tipp-Generator, `Ebooks__StockfishPath`) und prüft jedes regelgerechte Diagramm
   (100 ms), gemessen im Mittel 0,26 s je Engine-Lösung ohne Matt zusätzlich zu 1,6 s. Buch 32 (323 Linien): 291 kürzer, danach
   138× 1, 77× 3, 83× 5, 25× 7 Halbzüge; 308 gleich wie mit 1,5 s je Suche.
   Stürzt Stockfish dabei ab, bleibt die ganze Linie. Nur neu berechnete Lösungen: der Bestand behält seine 7 Halbzüge.
-  „Stockfish jetzt“ im Leser rechnet weiter feste 7 Halbzüge. Motiv-Signaturen (`BookExercises.SignaturesOf`) sehen die kürzere
+  „Stockfish jetzt“ im Leser folgt seit 1.122.0 derselben Regel (siehe „Brett-Modi im Leser“). Motiv-Signaturen (`BookExercises.SignaturesOf`) sehen die kürzere
   Linie: Gabel, Spieß, Fesselung und Abzug zählen dort erst, wenn der zweite Löserzug die Beute holt; in
   Buch 32 verlieren dadurch 14 von 323 ein Motiv, 27 gewinnen eines (kurze Linie = „hängende Figur“).
 Gemessen 14.10. (300 ms): Woodpecker 1 129 bestätigt, 3 ersetzt (u. a. Nr. 631 jetzt = Kurs), 8 Engine-Lösungen, erster Zug = Kurs
@@ -596,10 +596,27 @@ gewählte Diagramm). Modi: **Ansehen**; **Ziehen** (Figuren frei, Liste mit Zur�
 der Kalkulations-Modus der Kurse — `calc-tree.util` + `app-calc-lines`, je Diagramm in `localStorage` `rh.ebooks.calc.<id>`,
 eine Linie öffnet `/analysis?fen=&moves=`); **Lösen** — Art „Einfach“ (Brett des Puzzle-Lösers) oder „Training“ (Buchstellung bleibt stehen,
 Züge auf dem Viz-Brett); beide verhalten sich wie der Puzzle-Löser (Abschnitt „Lösen wie im Puzzle-Löser“, 1.011.0), Quelle „gespeichert“ (Buch- bzw. Engine-Linie der
-Prüfung) oder „Stockfish jetzt“ (7 Halbzüge, `StockfishService.getBestMove` Tiefe 16 im Browser; ohne gespeicherte Lösung
+Prüfung) oder „Stockfish jetzt“ (im Browser gerechnet, siehe unten; ohne gespeicherte Lösung
 voreingestellt); **Maia** (man spielt die Seite am Zug, Maia antwortet über `MaiaEngineService.chooseMove` in wählbarer
 Stärke; Modell wird erst auf Knopfdruck geladen, ~46 MB). Engine-Knopf: `LiveEngineSession` + `app-live-engine-panel`
 rechnet jede Brettstellung, in jedem Modus. Der Modus bleibt beim Blättern zu anderen Diagrammen.
+
+**„Stockfish jetzt“** (1.122.0, `ebook-engine-line.ts`):
+- **Quelle beim Blättern:** Ohne gespeicherte Lösung gilt Stockfish nur für dieses Diagramm, das nächste mit Lösung steht wieder
+  auf „gespeichert“. Eine Wahl im Menü bleibt, bis man sie ändert. Kommt die Lösung des offenen Diagramms nach oder ändert
+  sie sich, beginnt das Lösen mit ihr neu; wer gegen Stockfish schon gezogen hat, spielt den Versuch zu Ende (außer der
+  vorgespielte Gegnerzug ist jetzt ein anderer).
+- **Linienende:** wie im Server (`EbookEngineLineEnd`), Spiegel `ebook-engine-line-end.ts`. Gemeinsame Testfälle für beide Seiten:
+  `ebook-engine-line-end.cases.json`. Höchstens 7 Halbzüge, auch bei Matt (der Server speichert Matt-Linien bis 15).
+  Scheitert die Eindeutigkeitsprüfung, bleibt die volle Linie.
+- **Rechnen:** Tiefe 16 je Halbzug; ab dem zweiten Löserzug EINE Suche mit zwei Linien (`StockfishService.getTopMoves`, höchstens
+  1,5 s) für Zug und Eindeutigkeit, einzig legale Züge ohne Suche, Schluss, sobald das Ende feststeht.
+  Gemessen 08.12. an 31 Stellungen aus Buch 32 gegen die festen 7 Halbzüge (Server unter Last, kein Handy/Boox): Chromium 151 im
+  Mittel 3,3 s wie vorher (Median +0,1 s, schlechtester Fall +2,7 s), Chromium 111 4,1 statt 4,3 s (Median +0,3 s, schlechtester
+  +4,9 s). Längen 8× 1, 12× 3, 10× 5, 1× 7. Weil jede Antwort neu gerechnet wird, kann die Linie von der Server-Linie abweichen:
+  Problem 1 endete hier nach 2.Tb6 Ld4 3.Txb7+ (einziger guter Zug), im Server nach 2.Tb6 (dort 2…Lc1).
+- **Abbruch:** Diagrammwechsel, Wechsel auf „gespeichert“ und Schließen stoppen die Suche (`AbortSignal`); vorher blieb das
+  nächste Diagramm ohne Lösung stehen, wenn man während der Rechnung weiterblätterte.
 
 ## Partiensammlungen: Modus „Partie“ (0.831.0)
 

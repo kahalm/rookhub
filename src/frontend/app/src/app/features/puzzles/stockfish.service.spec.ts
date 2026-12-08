@@ -136,3 +136,42 @@ describe('StockfishService Suchtimeout', () => {
     await expectAsync(fresh).toBeResolved();
   });
 });
+
+describe('StockfishService: mehrere Linien und Abbruch (E-Book-Brett)', () => {
+  it('getTopMoves liefert je Rang die letzte genaue Bewertung; die nächste normale Suche stellt MultiPV zurück', async () => {
+    const sf = new TestSf();
+    await sf.init();
+    const top = sf.getTopMoves(FEN, 2, 16, 1500);
+    await tick();
+    for (const l of [
+      'info depth 11 multipv 1 score cp 400 nodes 9 pv f6b6 b2c1', 'info depth 11 multipv 2 score cp 130 nodes 9 pv f6e6',
+      'info depth 12 multipv 1 score mate 3 nodes 9 pv f6b6 b2c1', 'info depth 12 multipv 2 score cp 90 upperbound nodes 9 pv f6e6', 'bestmove f6b6',
+    ]) sf.last.emit(l);
+    expect(await top).toEqual([{ move: 'f6b6', score: 9997 }, { move: 'f6e6', score: 130 }]);
+    expect(sf.last.posted.slice(2)).toEqual(['setoption name MultiPV value 2', `position fen ${FEN}`, 'go depth 16 movetime 1500']);
+
+    sf.last.posted = [];
+    sf.last.autoReply = { info: 'info depth 8 score cp 30 pv e2e4', bestmove: 'bestmove e2e4' };
+    await sf.getBestMove(FEN, 8);
+    await sf.getBestMove(FEN, 8);
+    expect(sf.last.posted).toEqual(['setoption name MultiPV value 1', `position fen ${FEN}`, 'go depth 8', `position fen ${FEN}`, 'go depth 8']);
+  });
+
+  it('Abbruch: laufende Suche bekommt stop, wartende startet nie, die nächste läuft nach dem bestmove', async () => {
+    const sf = new TestSf();
+    const ctl = new AbortController();
+    const running = sf.getBestMove(FEN, 16, ctl.signal).catch(e => e);
+    const queued = sf.getBestMove(FEN, 15, ctl.signal).catch(e => e);
+    await tick();
+    ctl.abort();
+    expect(await running).toContain('aborted');
+    expect(await queued).toContain('aborted');
+    const next = sf.getBestMove(FEN, 9);
+    await tick();
+    expect(sf.last.posted.filter(c => c.startsWith('go') || c === 'stop')).toEqual(['go depth 16', 'stop']);
+    sf.last.autoReply = { info: 'info depth 9 score cp 30 pv e2e4', bestmove: 'bestmove e2e4' };
+    sf.last.emit('bestmove d2d4');   // Quittung des gestoppten Laufs
+    expect((await next).move).toBe('e2e4');
+    expect(sf.workers.length).toBe(1);
+  });
+});

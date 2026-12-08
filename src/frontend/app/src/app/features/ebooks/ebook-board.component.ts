@@ -176,7 +176,10 @@ export class EbookBoardComponent implements OnChanges {
   readonly mistake = signal(false);
   /** Abseits der Lösung selbst mattgesetzt (eigene Lösung, wie im Puzzle-Löser). */
   readonly alternative = signal(false);
+  /** Die Quelle für DIESES Diagramm ({@link pickSource}): die gewählte, ohne gespeicherte Lösung immer Stockfish. */
   readonly solveSource = signal<EbookSolveSource>('stored');
+  /** Im Menü gewählte Quelle — bleibt beim Blättern, auch über Diagramme ohne gespeicherte Lösung hinweg. */
+  private wantedSource: EbookSolveSource = 'stored';
   readonly solveState = signal<'idle' | 'running' | 'solved' | 'failed'>('idle');
   /** Stockfish-Lösung (UCI), sobald gerechnet; `null` = noch nicht / läuft. */
   private readonly engineSolution = new EbookEngineLine({
@@ -366,6 +369,7 @@ export class EbookBoardComponent implements OnChanges {
     inject(DestroyRef).onDestroy(() => {
       this.clearTimer();
       this.engine()?.destroy();
+      this.engineSolution.stop();
       // F2-011: Maia (Modell + Sitzung im Worker, ~150 MB) freigeben wie das Analysebrett — nur, wenn dieses Brett sie geholt hat.
       if (this.maiaUsed) this.maia.release();
     });
@@ -377,6 +381,7 @@ export class EbookBoardComponent implements OnChanges {
     // Nur Meldung o. Ä. geändert; eine korrigierte Stellung (gleiche Id, neue FEN) beginnt dagegen von vorn.
     if (prev?.id === this.diagram.id && prev.fen === this.diagram.fen) {
       this.start.set(this.diagram);
+      this.storedSolutionChanged(prev);
       // Partie kam nachträglich (Erkennung im Buchtext lief beim Öffnen, 1.110.0): wie beim Anklicken umschalten.
       if (this.diagram.hasGame && !prev.hasGame && this.autoGameFrom(this.mode())) { this.autoFrom = this.mode(); this.setMode('game', true); }
       return;
@@ -393,7 +398,7 @@ export class EbookBoardComponent implements OnChanges {
     this.played.set([]);
     this.wrongAt.set(null);
     this.epoch++;
-    this.engineLine.set(null);
+    this.engineSolution.reset();
     this.showSolution.set(false);
     this.peek.set(false);
     this.solveState.set('idle');
@@ -406,7 +411,7 @@ export class EbookBoardComponent implements OnChanges {
     // Aufgaben-Modi (Lösen, Kalkulieren, Ziehen, Maia) bleiben, dort bietet ein Knopf die Partie an.
     if (this.diagram.hasGame && this.mode() !== 'game' && this.autoGameFrom(this.mode())) { this.autoFrom = this.mode(); this.mode.set('game'); }
     this.flipped.set(this.userColor === 'b');
-    if (!this.hasStoredSolution) this.solveSource.set('engine');
+    this.pickSource();
     if (this.mode() === 'calc') this.loadCalc();
     if (this.mode() === 'solve') this.startSolving();
     if (this.mode() === 'maia') this.prepareMaia();
@@ -451,8 +456,11 @@ export class EbookBoardComponent implements OnChanges {
 
   /** Die vorzuspielenden Gegnerzüge: bei „Gegner zuerst“ der erste Zug der gespeicherten Linie, sonst keiner. */
   private get lead(): string[] {
-    const line = this.storedLine;
-    return this.diagram?.opponentFirst && line.length >= 2 ? [line[0]] : [];
+    return this.leadOf(this.diagram);
+  }
+  private leadOf(d: EbookDiagram | undefined): string[] {
+    const line = EbookBoardComponent.storedLineOf(d);
+    return d?.opponentFirst && line.length >= 2 ? [line[0]] : [];
   }
 
   /** Die Farbe, die man spielt: gegen Maia die Seite am Zug der Buchstellung, beim Lösen der Löser — bei „Gegner zuerst“
@@ -583,7 +591,8 @@ export class EbookBoardComponent implements OnChanges {
   // ---------------------------------------------------------------- Lösen
 
   get hasStoredSolution(): boolean { return this.storedLine.length > 0; }
-  private get storedLine(): string[] { return (this.diagram?.solutionUci ?? '').split(' ').filter(x => x.length >= 4); }
+  private get storedLine(): string[] { return EbookBoardComponent.storedLineOf(this.diagram); }
+  private static storedLineOf(d: EbookDiagram | undefined): string[] { return (d?.solutionUci ?? '').split(' ').filter(x => x.length >= 4); }
 
   /** Die Linie, gegen die gerade gelöst wird — ab der Buchstellung, also samt vorgespieltem Gegnerzug. */
   get solutionLine(): string[] {
@@ -593,9 +602,31 @@ export class EbookBoardComponent implements OnChanges {
   }
 
   setSolveSource(s: EbookSolveSource): void {
-    this.solveSource.set(s);
+    this.wantedSource = s;
+    this.pickSource();
     this.showSolution.set(false);
     if (this.mode() === 'solve') this.startSolving();
+  }
+
+  private pickSource(): void {
+    this.solveSource.set(this.hasStoredSolution ? this.wantedSource : 'engine');
+    if (this.solveSource() === 'stored') this.engineSolution.stop();
+  }
+
+  /** Gleiche Stellung, aber die gespeicherte Lösung kam nach, ist eine andere oder weg. Wer gegen Stockfish schon gezogen hat,
+   *  spielt diesen Versuch zu Ende (der nächste nimmt die neue Quelle); sonst beginnt das Lösen mit ihr von vorn. */
+  private storedSolutionChanged(prev: EbookDiagram): void {
+    const d = this.diagram;
+    if ((prev.solutionUci ?? '') === (d.solutionUci ?? '') && !!prev.opponentFirst === !!d.opponentFirst && (prev.solvable !== false) === this.solvable) return;
+    const sameTask = this.solvable && this.leadOf(prev).join() === this.lead.join();
+    if (sameTask && this.solveSource() === 'engine' && (this.wantedSource === 'engine' || (this.mode() === 'solve' && this.played().length > this.lead.length))) return;
+    if (!sameTask) this.engineSolution.reset();   // ein anderer (oder kein) vorgespielter Gegnerzug: die Linie passt nicht mehr
+    this.pickSource();
+    this.showSolution.set(false);
+    if (this.mode() === 'solve') {
+      this.setMode(this.solvable ? 'solve' : 'view');
+      this.solveSkipped = !this.solvable;
+    }
   }
 
   /** Gemerkte Art des Lösens; ohne (gültigen) Eintrag „Training“. */
@@ -624,7 +655,7 @@ export class EbookBoardComponent implements OnChanges {
     this.played.set([]);
     this.wrongAt.set(null);
     this.epoch++;
-    if (fresh) { this.mistake.set(false); this.hintLadder.maxLevel = 0; }
+    if (fresh) { this.mistake.set(false); this.hintLadder.maxLevel = 0; this.pickSource(); }
     this.hintLadder.level = 0;
     this.alternative.set(false);
     this.mouseslipUsed.set(false);
@@ -633,7 +664,7 @@ export class EbookBoardComponent implements OnChanges {
     this.checking.set(false);
     if (this.solveSource() === 'engine' && this.engineLine() == null) {
       this.solveState.set('idle');
-      void this.computeEngineLine().then(() => { if (this.mode() === 'solve' && this.engineLine()?.length) this.startSolving(); });
+      void this.computeEngineLine().then(ready => { if (ready && this.mode() === 'solve') this.startSolving(); });
       return;
     }
     this.solveState.set(this.solutionLine.length > 0 ? 'running' : 'idle');
@@ -651,11 +682,9 @@ export class EbookBoardComponent implements OnChanges {
     }, EbookBoardComponent.LEAD_DELAY_MS);
   }
 
-  /** Stockfish-Lösung im Browser rechnen ({@link EbookEngineLine}). */
-  async computeEngineLine(): Promise<void> {
-    if (!this.legal()) return;
-    const id = this.diagram.id;
-    await this.engineSolution.compute(this.diagram.fen, this.lead, () => this.diagram.id === id);
+  /** Stockfish-Lösung im Browser rechnen ({@link EbookEngineLine}); `true` = sie ist da. */
+  async computeEngineLine(): Promise<boolean> {
+    return this.legal() && this.engineSolution.compute(this.diagram.fen, this.lead);
   }
 
   /** Suchtiefe der Antworten und der Prüfung — die Buch-Einstellung des Puzzle-Lösers (1.011.0, vorher fest 14). */

@@ -10,6 +10,14 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.122.0", date: "2026-12-08", changes: [
+    { en: "E-books, solving: after a diagram without a stored solution, the next one uses its book solution again instead of staying on „Stockfish now“. If you choose „Stockfish now“ yourself, it stays until you change it.",
+      de: "E-Books, Lösen: Nach einem Diagramm ohne gespeicherte Lösung gilt beim nächsten wieder die Buchlösung, statt auf „Stockfish jetzt“ stehen zu bleiben. Wählst du „Stockfish jetzt“ selbst, bleibt es, bis du es änderst." },
+    { en: "E-books, „Stockfish now“: without a mate, the solution now ends at the last move that is clearly the only good one, instead of always running up to 7 half-moves.",
+      de: "E-Books, „Stockfish jetzt“: Ohne Matt endet die Lösung jetzt beim letzten Zug, der eindeutig der einzige gute ist, statt immer bis zu 7 Halbzüge zu laufen." },
+    { en: "E-books: if you move on while Stockfish is still calculating, the next diagram is now calculated right away instead of staying without a solution.",
+      de: "E-Books: Blätterst du weiter, während Stockfish noch rechnet, wird das nächste Diagramm jetzt sofort gerechnet, statt ohne Lösung stehen zu bleiben." },
+  ] },
   { version: "1.121.1", date: "2026-12-08", changes: [
     { en: "Under the hood: the Stockfish solution of the e-book board has its own file. Nothing changes for you.",
       de: "Unter der Haube: Die Stockfish-Lösung des Buchbretts hat eine eigene Datei. Für dich ändert sich nichts." },

@@ -15,6 +15,8 @@ namespace RookHub.Api.Services.Ebooks;
 /// <item><b>Selbstverständliches</b> (<see cref="IsForcedOrPlainRecapture"/>) verlängert die Linie nicht und wird nicht
 /// gerechnet; es bleibt nur stehen, wenn danach noch ein eindeutiger Zug kommt.</item>
 /// </list>
+/// Spiegel im Leser („Stockfish jetzt“): <c>features/ebooks/ebook-engine-line-end.ts</c>; beide prüfen die Fälle aus
+/// <c>ebook-engine-line-end.cases.json</c> — Regel ändern heißt beide Seiten und die Fälle ändern.
 /// </summary>
 public static class EbookEngineLineEnd
 {

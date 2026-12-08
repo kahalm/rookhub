@@ -43,7 +43,7 @@ describe('EbookBoardComponent', () => {
       chooseMove: jasmine.createSpy('chooseMove').and.resolveTo('h1h2'),
       release: jasmine.createSpy('release'),
     };
-    stockfish = jasmine.createSpyObj<StockfishService>('StockfishService', ['getBestMove']);
+    stockfish = jasmine.createSpyObj<StockfishService>('StockfishService', ['getBestMove', 'getTopMoves']);
     TestBed.configureTestingModule({
       imports: [EbookBoardComponent],
       providers: [
@@ -891,9 +891,8 @@ describe('EbookBoardComponent', () => {
 
   it('Lösen gegen Stockfish: Linie wird im Browser gerechnet, dann gelöst wie die Buchlinie', fakeAsync(() => {
     const c = make().componentInstance;
-    const answers = ['h8h2', 'h1h2', 'a8h8'];   // danach kein Zug mehr → Linie endet
-    let k = 0;
-    stockfish.getBestMove.and.callFake(() => Promise.resolve({ move: answers[k++] ?? '', eval: 0 } as never));
+    const answers = ['h8h2', 'h1h2', 'a8h8'];   // Matt: die Linie bleibt ganz
+    stockfish.getBestMove.and.callFake((fen: string) => Promise.resolve({ move: fen === D.fen ? 'h8h2' : 'a8h8', eval: '#-2', score: { mate: -2 } }));
     c.setMode('solve');
     c.setSolveSource('engine');
     flushMicrotasks();
@@ -1022,7 +1021,7 @@ describe('EbookBoardComponent', () => {
       const fens: string[] = [];
       const answers = ['c6b6', 'a8a7', 'b6b8'];
       let k = 0;
-      stockfish.getBestMove.and.callFake((fen: string) => { fens.push(fen); return Promise.resolve({ move: answers[k++] ?? '', eval: 0 } as never); });
+      stockfish.getBestMove.and.callFake((fen: string) => { fens.push(fen); return Promise.resolve({ move: answers[k++] ?? '', eval: '#2', score: { mate: 2 } }); });
       c.setSolveSource('engine');
       flushMicrotasks();
       expect(fens[0]).toBe(after('d8a8').fen);
@@ -1032,6 +1031,21 @@ describe('EbookBoardComponent', () => {
       tick(EbookBoardComponent.LEAD_DELAY_MS);
       expect(c.played().map(m => m.san)).toEqual(['Ra8']);
       expect(c.playable()).toBeTrue();
+    }));
+
+    it('Gegner zuerst gegen Stockfish ohne Matt: gekürzt wird ab dem ersten LÖSERzug, der Gegnerzug zählt nicht mit', fakeAsync(() => {
+      const c = make(A).componentInstance;
+      const answers = ['c6b6', 'a8a7'];
+      let k = 0;
+      const tops: string[] = [];
+      stockfish.getBestMove.and.callFake(() => Promise.resolve({ move: answers[k++] ?? '', eval: '+6', score: { cp: 600 } }));
+      stockfish.getTopMoves.and.callFake((fen: string) => { tops.push(fen); return Promise.resolve([{ move: 'b6b8', score: 9999 }, { move: 'b6b2', score: 500 }]); });
+      c.setSolveSource('engine');
+      flushMicrotasks();
+      expect(tops.length).toBe(1);                                     // Weiß am Zug nach 30…Ta8 31.Tb6 Txa7
+      expect(tops[0].split(' ')[1]).toBe('w');
+      expect(c.solutionLine).toEqual(['d8a8', 'c6b6']);                // der zweitbeste gewinnt auch klar → Ende nach 31.Tb6
+      tick(EbookBoardComponent.LEAD_DELAY_MS);
     }));
 
     it('Gegner zuerst: außerhalb von „Lösen“ steht das Brett wie im Buch (Seite am Zug unten), Maia spielt man mit der Seite am Zug', fakeAsync(() => {
@@ -1118,6 +1132,94 @@ describe('EbookBoardComponent', () => {
     const c = make({ ...D, solutionUci: null, solutionSan: null }).componentInstance;
     expect(c.hasStoredSolution).toBeFalse();
     expect(c.solveSource()).toBe('engine');
+  });
+
+  describe('Quelle „Stockfish jetzt“ beim Blättern (08.12.2026)', () => {
+    const NONE: EbookDiagram = { ...D, id: 12, solutionUci: null, solutionSan: null };
+    const E2: EbookDiagram = { ...D, id: 13 };
+    const go = (f: ComponentFixture<EbookBoardComponent>, d: EbookDiagram): void => { f.componentRef.setInput('diagram', d); f.detectChanges(); flushMicrotasks(); };
+    const answering = (): void => {
+      stockfish.getBestMove.and.callFake((fen: string) => Promise.resolve({ move: fen === D.fen ? 'h8h2' : 'a8h8', eval: '#-2', score: { mate: -2 } }));
+    };
+
+    it('die Automatik gilt nur für das Diagramm ohne Lösung, danach wieder die gespeicherte', fakeAsync(() => {
+      const f = make(); answering();
+      const c = f.componentInstance;
+      go(f, NONE);
+      expect(c.solveSource()).toBe('engine');
+      expect(c.solveState()).toBe('running');
+      go(f, E2);
+      expect(c.solveSource()).toBe('stored');
+      expect(c.solveState()).toBe('running');
+    }));
+
+    it('die Wahl von Hand bleibt, auch über ein Diagramm ohne Lösung hinweg, bis man sie ändert', fakeAsync(() => {
+      const f = make(); answering();
+      const c = f.componentInstance;
+      c.setSolveSource('engine');
+      go(f, NONE);
+      go(f, E2);
+      expect(c.solveSource()).toBe('engine');
+      c.setSolveSource('stored');
+      go(f, NONE);
+      go(f, D);
+      expect(c.solveSource()).toBe('stored');
+    }));
+
+    it('Wechsel während der Rechnung: die Suche wird abgebrochen und das nächste Diagramm gerechnet', fakeAsync(() => {
+      const f = make();
+      const c = f.componentInstance;
+      const signals: AbortSignal[] = [];
+      stockfish.getBestMove.and.callFake((_f: string, _d?: number, s?: AbortSignal) =>
+        new Promise((_, reject) => { signals.push(s!); s!.addEventListener('abort', () => reject('aborted')); }));
+      go(f, NONE);
+      expect(c.engineLineBusy()).toBeTrue();
+      answering();
+      go(f, { ...NONE, id: 14 });
+      expect(signals.map(s => s.aborted)).toEqual([true]);
+      expect(c.engineLineBusy()).toBeFalse();
+      expect(c.engineLine()).toEqual(['h8h2', 'h1h2', 'a8h8']);
+      expect(c.solveState()).toBe('running');
+      expect((TestBed.inject(SnackbarService).warn as jasmine.Spy)).not.toHaveBeenCalled();
+    }));
+
+    it('Lösung kommt nach: ohne eigenen Zug wird auf sie umgestellt, mitten im Versuch erst beim nächsten', fakeAsync(() => {
+      const f = make(); answering();
+      const c = f.componentInstance;
+      const late: EbookDiagram = { ...NONE, solutionUci: D.solutionUci, solutionSan: D.solutionSan };
+      go(f, NONE);
+      go(f, late);
+      expect(c.solveSource()).toBe('stored');
+      expect(c.solveState()).toBe('running');
+
+      go(f, { ...NONE, id: 15 });
+      c.onBoardMove({ from: 'h8', to: 'h2', san: 'Rxh2+', fen: AFTER_RXH2 });
+      tick(500);
+      go(f, { ...late, id: 15 });
+      expect(c.solveSource()).toBe('engine');
+      expect(c.played().length).toBe(2);
+      c.startSolving();
+      expect(c.solveSource()).toBe('stored');
+    }));
+
+    it('Lösung ändert sich im offenen Diagramm: nur gemeldet → Versuch bleibt; weg → Stockfish; Gegner zuerst → neu mit Gegnerzug', fakeAsync(() => {
+      const f = make(); answering();
+      const c = f.componentInstance;
+      c.onBoardMove({ from: 'h8', to: 'h2', san: 'Rxh2+', fen: AFTER_RXH2 });
+      tick(500);
+      go(f, { ...D, reportedByMe: true });
+      expect(c.played().length).toBe(2);
+      go(f, { ...D, solutionUci: null, solutionSan: null });
+      expect(c.solveSource()).toBe('engine');
+      expect(c.played().length).toBe(0);
+      expect(c.solveState()).toBe('running');
+      go(f, { ...D, solutionUci: 'h8h2 h1h2', solutionSan: 'Rxh2+ Kxh2', opponentFirst: true });
+      expect(c.solveSource()).toBe('stored');
+      expect(c.engineLine()).toBeNull();
+      expect(c.userColor).toBe('w');
+      tick(EbookBoardComponent.LEAD_DELAY_MS);
+      expect(c.played().map(m => m.uci)).toEqual(['h8h2']);
+    }));
   });
 
   it('Kalkulieren: Züge werden Linien, auf dem Gerät gemerkt, und eine Linie öffnet das Analysebrett', () => {

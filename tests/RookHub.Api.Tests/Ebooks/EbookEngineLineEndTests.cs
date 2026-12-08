@@ -77,6 +77,26 @@ public class EbookEngineLineEndTests
         Assert.Equal([4, 6], e.TopCalls);
     }
 
+    private sealed record SharedCase(string Name, string Fen, string Line, Dictionary<int, System.Text.Json.JsonElement[]> Top, int Keep, int[] Searched);
+
+    /// <summary>Dieselben Fälle rechnet „Stockfish jetzt“ im Leser nach (<c>ebook-engine-line.spec.ts</c>) — die Regel steht zweimal da.</summary>
+    [Fact]
+    public async Task SharedCases_MatchTheBrowserRule()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "compose.dev.yml"))) dir = dir.Parent;
+        var json = await File.ReadAllTextAsync(Path.Combine(dir!.FullName, "src/frontend/app/src/app/features/ebooks/ebook-engine-line-end.cases.json"));
+        var cases = System.Text.Json.JsonSerializer.Deserialize<SharedCase[]>(json, System.Text.Json.JsonSerializerOptions.Web)!;
+        Assert.NotEmpty(cases);
+        foreach (var c in cases)
+        {
+            var e = new LineEngine(0, c.Line, c.Top.ToDictionary(t => t.Key, t => (t.Value[0].GetString()!, t.Value[1].GetInt32(), t.Value[2].GetInt32())));
+            var keep = await EbookEngineLineEnd.PliesAsync(e, c.Fen, c.Line.Split(' '), 100, default);
+            Assert.True(c.Keep == keep, $"{c.Name}: {keep} statt {c.Keep}");
+            Assert.Equal(c.Searched, e.TopCalls);
+        }
+    }
+
     [Theory]
     [InlineData("4r1k1/4r3/8/8/8/8/4R3/4R1K1 w - - 0 1", "e2e7 e8e7 e1e7", true)]   // Turm gegen Turm, dann Turm zurück
     [InlineData("7k/8/4p3/8/8/5q2/4B3/5RK1 b - - 0 1", "f3f1 e2f1 e6e5", false)]     // kein Schlag auf demselben Feld

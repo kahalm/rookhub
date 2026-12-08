@@ -1,48 +1,107 @@
 import { signal } from '@angular/core';
 import { Chess } from 'chess.js';
 import { applyUci } from '../../shared/chess/puzzle-move.util';
-import { StockfishService } from '../puzzles/stockfish.service';
+import { uciOf } from '../games/move-tactics.util';
+import { StockfishService, StockfishTopMove } from '../puzzles/stockfish.service';
+import { EngineLineEnd } from './ebook-engine-line-end';
 
-/** So viele Halbzüge rechnet die Stockfish-Lösung im Browser. */
+/** Höchstens so viele Halbzüge rechnet die Stockfish-Lösung im Browser. */
 export const ENGINE_SOLUTION_PLIES = 7;
+const DEPTH = 16;
+/** Deckel je Suche „ist der Löserzug eindeutig?“ (zwei Linien) — greift nur auf langsamen Geräten (Handy, Boox). */
+export const UNIQUE_MOVE_TIME_MS = 1500;
+
+type LineEngine = Pick<StockfishService, 'getBestMove' | 'getTopMoves'>;
+
+/**
+ * Bester Zug, Antwort, … ab `fen` (Löser am Zug). Ohne Matt endet die Linie am letzten eindeutigen Löserzug
+ * ({@link EngineLineEnd}, dieselbe Regel wie im Server). Ab dem zweiten Löserzug liefert EINE Suche mit zwei Linien den Zug
+ * und die Eindeutigkeit; steht das Ende fest, wird nicht weitergerechnet. Ganz bleibt die Linie (bis
+ * {@link ENGINE_SOLUTION_PLIES}), wenn die Stellung ein Matt ist oder die Eindeutigkeitsprüfung scheitert.
+ */
+export async function buildEngineLine(engine: LineEngine, fen: string, signal?: AbortSignal): Promise<string[]> {
+  const chess = new Chess(fen);
+  const end = new EngineLineEnd(fen);
+  const line: string[] = [];
+  let shorten = true;
+  while (line.length < ENGINE_SOLUTION_PLIES && !chess.isGameOver()) {
+    const i = line.length;
+    const solverMove = i >= 2 && i % 2 === 0;
+    const legal = chess.moves({ verbose: true });
+    let move = i > 0 && legal.length === 1 ? uciOf(legal[0]) : '';   // nichts zu rechnen
+    let top: StockfishTopMove[] = [];
+    if (!move && solverMove && shorten) {
+      try {
+        top = await engine.getTopMoves(chess.fen(), 2, DEPTH, UNIQUE_MOVE_TIME_MS, signal);
+        move = top[0]?.move ?? '';
+      } catch (e) {
+        if (signal?.aborted) throw e;
+      }
+      if (!move) shorten = false;
+    }
+    if (!move) {
+      const r = await engine.getBestMove(chess.fen(), DEPTH, signal);
+      if (!r?.move) break;
+      move = r.move;
+      if (i === 0 && r.score?.mate != null) shorten = false;
+    }
+    applyUci(chess, move);
+    line.push(move);
+    if (solverMove && shorten && end.judge(line, i, top)) break;
+  }
+  return shorten ? line.slice(0, end.keep) : line;
+}
 
 export interface EbookEngineLineDeps {
-  stockfish: Pick<StockfishService, 'getBestMove'>;
+  stockfish: LineEngine;
   /** Stockfish ist ausgefallen. */
   failed: () => void;
   /** Neu zeichnen. */
   changed: () => void;
 }
 
-/** „Stockfish jetzt“ des Buchbretts, aus `EbookBoardComponent` herausgezogen (Regel „große Dateien beim Anfassen verkleinern“). */
+/** „Stockfish jetzt“ des Buchbretts: die Linie des offenen Diagramms und der Lauf, der sie rechnet. */
 export class EbookEngineLine {
   /** Die Linie (UCI), sobald gerechnet; `null` = noch nicht / läuft. */
   readonly line = signal<string[] | null>(null);
   readonly busy = signal(false);
+  private run: AbortController | null = null;
 
   constructor(private readonly deps: EbookEngineLineDeps) {}
 
-  /** Bester Zug, Antwort, … bis {@link ENGINE_SOLUTION_PLIES} Halbzüge oder Partieende. „Gegner zuerst“ (`lead`): gerechnet
-   *  wird ab der Stellung NACH dem Gegnerzug — auch hier löst nicht die Verliererseite. */
-  async compute(fen: string, lead: readonly string[], current: () => boolean): Promise<void> {
-    if (this.busy()) return;
+  /** Linie rechnen; `true` = sie steht jetzt in {@link line}. Läuft schon ein Lauf, meldet sich nur der. „Gegner zuerst“
+   *  (`lead`): gerechnet wird ab der Stellung NACH dem Gegnerzug — auch hier löst nicht die Verliererseite. */
+  async compute(fen: string, lead: readonly string[]): Promise<boolean> {
+    if (this.run) return false;
+    const run = this.run = new AbortController();
     this.busy.set(true);
     try {
       const chess = new Chess(fen);
       for (const u of lead) applyUci(chess, u);
-      const line: string[] = [];
-      for (let i = 0; i < ENGINE_SOLUTION_PLIES && !chess.isGameOver(); i++) {
-        const r = await this.deps.stockfish.getBestMove(chess.fen(), 16);
-        if (!current() || !r?.move) break;
-        applyUci(chess, r.move);
-        line.push(r.move);
-      }
-      if (current()) this.line.set(line);
+      const line = await buildEngineLine(this.deps.stockfish, chess.fen(), run.signal);
+      if (run.signal.aborted) return false;
+      this.line.set(line);
+      return line.length > 0;
     } catch {
-      this.deps.failed();
+      if (!run.signal.aborted) this.deps.failed();
+      return false;
     } finally {
-      this.busy.set(false);
+      if (this.run === run) { this.run = null; this.busy.set(false); }
       this.deps.changed();
     }
+  }
+
+  /** Laufende Rechnung abbrechen; eine fertige Linie bleibt. */
+  stop(): void {
+    const run = this.run;
+    this.run = null;
+    this.busy.set(false);
+    run?.abort();
+  }
+
+  /** Anderes Diagramm (oder andere Aufgabe im selben): abbrechen und die Linie vergessen. */
+  reset(): void {
+    this.stop();
+    this.line.set(null);
   }
 }
