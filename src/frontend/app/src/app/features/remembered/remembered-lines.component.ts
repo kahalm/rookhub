@@ -145,7 +145,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
     .empty-state .setup-repcheck mat-icon { font-size: 18px; width: 18px; height: 18px; opacity: 1; }
     /* UI-Sweep z2 (z2-rk-remembered-knopf-breit): kompakt und mittig unter dem Satz, nicht über die ganze Kartenbreite. */
     .empty-state .setup-repcheck { align-self: center; margin-top: 8px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
     .item { padding: 10px; display: flex; flex-direction: column; gap: 8px; position: relative; }
     .item.selected { outline: 2px solid var(--mat-sys-primary); }
     .pick { position: absolute; top: 4px; right: 4px; z-index: 1; background: color-mix(in srgb, var(--mat-sys-surface, #fff) 80%, transparent); border-radius: 4px; }

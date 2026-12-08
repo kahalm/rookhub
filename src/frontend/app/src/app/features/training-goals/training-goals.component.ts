@@ -29,6 +29,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { heatmapWeeksFor } from '../../shared/heatmap.util';
+import { layoutViewport } from '../../core/ui-scale';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ActivatedRoute, Router } from '@angular/router';
 
@@ -399,7 +400,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .weekly-sep { display: inline-block; margin: 0 .4em; font-style: normal; }
     .cat-val { color: color-mix(in srgb, currentColor 65%, transparent); font-variant-numeric: tabular-nums; }
     .sync-btn { margin-top: 12px; }
-    .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 28px; margin-top: 16px; }
+    .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px 28px; margin-top: 16px; }
     .breakdowns.period { margin-top: 16px; }
     .period-breakdown { margin-top: 16px; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); padding-top: 14px; }
     .pb-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
@@ -419,7 +420,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .inline { font-size: 18px; width: 18px; height: 18px; }
     /* 200px statt 160px: bei 160px passten auf dem Handy zwei Spalten à ~177px nebeneinander und
        das längste Label („Spielen (Partien/Woche)") wurde am Feldrand abgeschnitten. */
-    .goal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 8px 0; }
+    .goal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 8px 0; }
     /* UI-Sweep z1 (z1-rk-goals-reset-umbruch): Knopftexte brechen nicht im Knopf um — am Handy rutscht der
        Zurücksetzen-Knopf als Ganzes in die nächste Zeile. */
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
@@ -553,7 +554,7 @@ export class TrainingGoalsComponent implements OnInit {
     this.loading = true;
     this.loadError = false;
     // Design-Check d12 (d12-rk-ziele-tracker-raster-schmal): so viele Wochen, wie in die Karte passen — wie /stats.
-    const weeks = heatmapWeeksFor(window.innerWidth);
+    const weeks = heatmapWeeksFor(layoutViewport().w);
     forkJoin({
       goal: this.service.getGoal(),
       today: this.service.getToday(),

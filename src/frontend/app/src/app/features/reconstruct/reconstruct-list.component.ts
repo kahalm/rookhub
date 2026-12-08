@@ -110,7 +110,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
                 padding: 0.75rem 1rem; margin: 1rem 0; flex-wrap: wrap; }
     .grow { flex: 1 1 260px; }
     .create-btn { margin-top: 8px; }
-    .grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    .grid { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
     .item { padding: 0.75rem 1rem; }
     /* a1-rk-recon-titel-linkfarbe: Titel in der Textfarbe wie die übrigen Kartentitel (nicht Browser-Blau/-Lila);
        der Link zeigt sich per Hover/Fokus in der Akzentfarbe (DESIGN 3.1). */

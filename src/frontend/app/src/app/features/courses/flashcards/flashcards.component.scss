@@ -165,6 +165,8 @@ $fc-study-size: min(92vw, max(480px, calc(100vh - 320px)), 720px);
 .fc-study-back .fc-notation { font-size: 1rem; }
 .fc-study-back .fc-closing { font-size: 0.95rem; }
 .fc-study-nav { display: flex; align-items: center; gap: 0.75rem; }
+/* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
+@media (max-width: 319.98px) { .fc-study-nav { flex-wrap: wrap; justify-content: center; max-width: 100%; } }
 .fc-study-pos { font-variant-numeric: tabular-nums; opacity: 0.75; min-width: 4.5rem; text-align: center; }
 
 /* a1-rk-flashcards-ultrawide: Breitbild-Stufe (DESIGN 4.1) — die Lernkarte wächst ab 2400 px bis zur Fensterhöhe

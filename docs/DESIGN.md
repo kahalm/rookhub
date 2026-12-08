@@ -209,6 +209,11 @@ Turnierseite (`applyUiScaleEarly()` in beiden `main.ts`, vor dem ersten Bild).
   Koordinaten bleiben stimmig; nach Drehen neu berechnet. Greift der Meta-Viewport nicht (Desktop, Windows-Tablet),
   CSS `zoom` auf `<html>`; `cg-container` hebt den Zoom dort auf, weil Chessground Figurenlagen aus
   `getBoundingClientRect` als px-`translate()` setzt (sonst doppelt skaliert).
+- **Fenstermaße unter `zoom`** (`core/ui-zoom-viewport.ts`): Media-Queries, `vw`/`vh` und `matchMedia` kennen den Zoom nicht
+  (1 366 px Fenster bei 150 % = 910 CSS-px). Sie werden zentral in den geladenen Stylesheets umgerechnet, nur bei zoom ≠ 1 —
+  Seiten schreiben ihre Grenzen und Fensterlängen ganz normal. In TypeScript `layoutViewport()` statt `innerWidth`/`innerHeight`.
+- **Schmalste Fenster:** 390-px-Handy bei 150 % = 260 CSS-px, bei 200 % = 195. Feste Mindestbreiten als `min(280px, 100%)`,
+  Rasterspuren als `minmax(min(100%, 280px), 1fr)`, einzeilige Leisten brechen unter 320 px um (`features/narrow-window.spec.ts`).
 - **Regel für neue UI:** Lagen/Größen aus `getBoundingClientRect` nie als px-Werte zurück in ein Element INNERHALB der
   Seite schreiben — Verhältnisse rechnen (`(clientX − left) / width`) oder `offsetWidth` nehmen. Canvas-Auflösung
   zusätzlich mit `currentUiScale() / 100` multiplizieren, sonst wird gezeichneter Inhalt (PDF-Seiten) unscharf
@@ -2042,6 +2047,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-08 | 1.125.1 · UI-Größe über 100 % | Seiten passen ins Fenster: am PC rechnen Breakpoints und Fensterlängen mit dem gezoomten Fenster, am Handy brechen Leisten unter 320 px um (3.7) | Partieseite 1 947 px breit bei 1 366 px, Handyseiten 272–382 px bei 260 px | Nutzerwunsch 08.12. |
 | 2026-12-08 | 1.125.0 · Dashboard | Woodpecker-Kachel: zweiter Knopf „Statistik“ neben der Hauptaktion (8.1) | Statistik ohne Umweg über Löser oder Übersicht | Wunsch User 08.12. |
 | 2026-12-08 | 1.123.0 · Buch-/Kurs-/Woodpecker-Löser | „Rest zeigen“ spielt die übrigen Züge vor (Tempo wie „Aufgeben“); Leertaste = „Nächstes Puzzle“ im Rest (5.12) | Wunsch statt stehender Durchsicht am „✔“ | Wunsch User 08.12. |
 | 2026-12-08 | 1.122.1 · alle Bretter | Auflagen und Bewertungsleisten richten sich nach dem gezeichneten Brett, nicht nach seiner Hülle (5.12) | chessground zeichnet bis 7 px kleiner; bei UI-Größe über 100 % lagen Auflagen weit daneben | Nutzermeldung 08.12. |

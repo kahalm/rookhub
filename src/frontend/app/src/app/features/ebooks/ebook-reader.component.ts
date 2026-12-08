@@ -13,6 +13,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
+import { layoutViewport, uiZoomFactor } from '../../core/ui-scale';
 import { AuthService } from '../../core/auth.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
@@ -401,9 +402,9 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   /** Fenstergröße — die gemerkte Breite gilt nur, soweit sie ins JETZIGE Fenster passt (siehe effectivePanelWidth). */
-  private readonly viewport = signal({ w: window.innerWidth, h: window.innerHeight });
+  private readonly viewport = signal(layoutViewport());
   @HostListener('window:resize')
-  onWindowResize(): void { this.viewport.set({ w: window.innerWidth, h: window.innerHeight }); }
+  onWindowResize(): void { this.viewport.set(layoutViewport()); }
 
   /**
    * Wirksame Panel-Breite: die gemerkte, aber gegen das aktuelle Fenster begrenzt (0.805.2). Vorher wurde sie nur beim
@@ -417,7 +418,8 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   });
 
   setPanelWidth(width: number): void {
-    const w = EbookReaderComponent.clampPanel(width, window.innerWidth, window.innerHeight);
+    const vp = layoutViewport();
+    const w = EbookReaderComponent.clampPanel(width, vp.w, vp.h);
     this.panelWidth.set(w);
     writeRaw(localStore(), EbookReaderComponent.PANEL_WIDTH_KEY, String(w));
   }
@@ -428,7 +430,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
     const handle = ev.currentTarget as HTMLElement;
     handle.setPointerCapture?.(ev.pointerId);
     document.body.classList.add('rd-resizing');
-    const move = (e: PointerEvent) => this.setPanelWidth(window.innerWidth - e.clientX);
+    const move = (e: PointerEvent) => this.setPanelWidth((window.innerWidth - e.clientX) / uiZoomFactor());
     const up = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', up);

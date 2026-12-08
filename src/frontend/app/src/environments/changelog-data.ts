@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.125.1", date: "2026-12-08", changes: [
+    { en: "UI size above 100 %: pages fit the window again. On a computer, layouts now follow the enlarged view (the game page was far wider than the window at 150 %); on a phone, puzzles, analysis, games, courses and repertoires no longer stick out at 125 and 150 %.",
+      de: "UI-Größe über 100 %: Die Seiten passen wieder ins Fenster. Am PC richtet sich die Aufteilung nach der vergrößerten Ansicht (die Partieseite war bei 150 % viel breiter als das Fenster), am Handy ragen Puzzles, Analyse, Partien, Kurse und Repertoires bei 125 und 150 % nicht mehr hinaus." },
+  ] },
   { version: "1.125.0", date: "2026-12-08", changes: [
     { en: "Dashboard: the Woodpecker tile has a Statistics button that opens the same window as in the solver.",
       de: "Dashboard: Die Woodpecker-Kachel hat einen Knopf „Statistik“, der dasselbe Fenster wie im Löser öffnet." },

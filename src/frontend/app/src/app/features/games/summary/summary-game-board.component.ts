@@ -117,6 +117,7 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
     .side-card { padding: 12px; }
     .board-box { width: min(100%, 480px, max(240px, calc(100vh - 160px))); margin: 0 auto; }
     .nav { display: flex; justify-content: center; gap: 4px; margin: 4px 0; max-width: 100%; }
+    @media (max-width: 319.98px) { .nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 125 % */
     .nav-engine.on { color: var(--rh-accent); }
     /* Mit dem „+“ sind es sechs Knöpfe: am Handy rücken die Nebenknöpfe auf 36 px zusammen (wie Partieseite und
        Analysebrett, DESIGN 5.12), ◀ ▶ bleiben 48 px — die Leiste passt so bis 320 px Seitenbreite unter das Brett. */

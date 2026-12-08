@@ -39,7 +39,7 @@ import { formatDuration } from './duration.util';
     .pb-empty { margin-top: 14px; }
     .muted { color: color-mix(in srgb, currentColor 55%, transparent); }
     .small { font-size: .85rem; }
-    .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 28px; }
+    .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px 28px; }
     .breakdowns.period { margin-top: 16px; }
     .bd-title { font-size: .8rem; font-weight: 600; color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .03em; }
     .bd-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; margin-bottom: 5px; }

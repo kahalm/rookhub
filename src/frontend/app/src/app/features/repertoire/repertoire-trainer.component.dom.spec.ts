@@ -232,7 +232,7 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
 
   // b1-rk-trainer-brett-1920
   it('Brett wächst vor der Seitenspalte (bei 1 920 × 1 080 bis zum 820-px-Deckel), Gruppe mittig, Umbruchbasis unverändert', () => {
-    expect(css).toMatch(/\.side(\[[^\]]*\])?\{flex:11340px;min-width:300px;max-width:520px/);
+    expect(css).toMatch(/\.side(\[[^\]]*\])?\{flex:11340px;min-width:min\(300px,100%\);max-width:520px/);
     const play = /\.play(\[[^\]]*\])?\{([^}]*)\}/.exec(css)!;
     expect(play[2]).toContain('justify-content:center');
     expect(play[2]).toContain('flex-wrap:wrap');

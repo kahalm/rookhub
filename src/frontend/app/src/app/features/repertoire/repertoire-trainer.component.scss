@@ -62,7 +62,7 @@
      * Rest geht an die Seitenspalte — bei 1 920 × 1 080 vorher 696 px (gleiche Teilung), jetzt 820 px. Die
      * Umbruchgrenze bleibt (Basis 480 + 340 px). */
     app-puzzle-board { flex: 10 1 480px; max-width: min(820px, calc(100vh - 200px)); }
-    .side { flex: 1 1 340px; min-width: 300px; max-width: 520px; }
+    .side { flex: 1 1 340px; min-width: min(300px, 100%); max-width: 520px; }
     /* a1-rk-trainer-brett-hoehe: einspaltig (Tablet hochkant) das Brett so hoch, dass Aufgabe und Einprägen-Knopf
      * darunter noch über der Falz stehen; die Infospalte nimmt die volle Breite statt 520 px links. */
     @media (max-width: 899.98px) {

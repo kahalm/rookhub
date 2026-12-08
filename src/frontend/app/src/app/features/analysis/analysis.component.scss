@@ -44,7 +44,7 @@
   background: transparent; color: inherit; font: 600 15px/1.2 monospace; text-align: left; cursor: pointer; }
 .next-choice-opt.sel { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
 .next-choice-main { font-size: 12px; font-weight: 400; opacity: 0.75; }
-.side-col { flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 12px; }
+.side-col { flex: 1; min-width: min(280px, 100%); display: flex; flex-direction: column; gap: 12px; }
 /* z1-rk-analysis-seitenspalte: das große Brett darf die Seitenspalte nicht unter ~440 px drücken (Engine-Linien,
    Explorer-Umschalter); ab 1600 px wird die Seite breiter, damit beide Platz haben. */
 @media (min-width: 1100px) {
@@ -86,6 +86,8 @@
   .controls ::ng-deep .mat-mdc-icon-button { width: 36px; height: 36px; padding: 6px; --mat-icon-button-state-layer-size: 36px; }
   .controls ::ng-deep .mat-mdc-icon-button .mat-mdc-button-touch-target { width: 36px; height: 36px; }
 }
+/* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
+@media (max-width: 319.98px) { .controls { flex-wrap: wrap; } }
 .movetree { margin-top: 8px; }
 // UI-Sweep 2026-11-10 (d10-rk-zugbaum-hinweis-lang-tastatur): .tree-hint entfällt, der Text steht hinter dem ? der Zugreihe.
 .controls .tree-help { margin: 0 4px; }

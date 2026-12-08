@@ -103,7 +103,7 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
       expect(cs.columnGap).toBe('16px');
     } finally { el.remove(); }
     const text = globalRules().map(r => r.cssText);
-    const base = text.findIndex(t => /^\.overview-grid \{[^}]*minmax\(300px, 1fr\)/.test(t));
+    const base = text.findIndex(t => /^\.overview-grid \{[^}]*minmax\(min\((300px, 100%|100%, 300px)\), 1fr\)/.test(t));
     const wide = text.findIndex(t => /@media \(min-width: 2400px\)[^]*\.overview-grid \{[^}]*minmax\(360px, 1fr\)/.test(t));
     expect(base).toBeGreaterThan(-1);
     expect(wide).toBeGreaterThan(base);

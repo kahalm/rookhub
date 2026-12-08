@@ -170,7 +170,7 @@ describe('PrepPlayerComponent Breitbild-Stufe', () => {
   it('Blöcke ab 2400 px als auto-fit-Raster, darunter keine eigene Regel', () => {
     const at = css.indexOf('@media(min-width:2400px)');
     expect(at).toBeGreaterThan(-1);
-    expect(css.slice(at)).toMatch(/\.prep\.card\.inline\.sides\{grid-template-columns:repeat\(auto-fit,minmax\(240px,1fr\)\)/);
+    expect(css.slice(at)).toMatch(/\.prep\.card\.inline\.sides\{grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,240px\),1fr\)\)/);
     expect(css.slice(0, at)).not.toContain('.sides');
   });
 });

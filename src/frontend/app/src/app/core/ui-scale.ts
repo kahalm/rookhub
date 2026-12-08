@@ -1,3 +1,4 @@
+import { setZoomViewport } from './ui-zoom-viewport';
 import { localStore, readRaw, writeRaw, removeKey } from './local-json-store';
 
 /**
@@ -100,6 +101,11 @@ export function currentUiScale(): number { return current; }
 /** Faktor zwischen CSS-px der Seite und `getBoundingClientRect` (1 = kein `zoom`): gemessene Längen vor dem Zurückschreiben
  *  als px dadurch teilen. Der Weg über den Meta-Viewport braucht das nicht. */
 export function uiZoomFactor(): number { return mode === 'zoom' ? current / 100 : 1; }
+/** Fenstergröße in CSS-px der Seite — `innerWidth`/`innerHeight` zählen unter `zoom` die ungezoomten. */
+export function layoutViewport(): { w: number; h: number } {
+  const z = uiZoomFactor();
+  return { w: window.innerWidth / z, h: window.innerHeight / z };
+}
 /** Gewählter Weg (null = noch nie skaliert). */
 export function currentUiScaleMode(): UiScaleMode | null { return mode; }
 
@@ -157,6 +163,7 @@ function setZoom(pct: number): void {
     root.style.setProperty('--rh-ui-zoom', on ? String(pct / 100) : '');
     if (!on) root.style.removeProperty('--rh-ui-zoom');
     root.classList.toggle(UI_SCALE_ZOOM_CLASS, on);
+    setZoomViewport(pct / 100);   // Media-Queries und vw/vh kennen den Zoom sonst nicht
     if (on && !document.getElementById(STYLE_ID) && document.head) {
       const style = document.createElement('style');
       style.id = STYLE_ID;

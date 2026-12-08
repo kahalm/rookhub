@@ -374,6 +374,8 @@ interface ChapterGroup {
        das Brett dort der Höhe folgt (≈ 468 px). */
     .board-wrap { width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
     .controls { display: flex; align-items: center; gap: 6px; }
+    /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
+    @media (max-width: 319.98px) { .controls { flex-wrap: wrap; justify-content: center; } }
     .move-strip {
       display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: baseline; width: 100%;
       max-width: 560px; font-size: 0.85rem;

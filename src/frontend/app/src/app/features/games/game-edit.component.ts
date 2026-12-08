@@ -176,6 +176,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; }
     .header { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
     .header h1 { margin: 0; font-size: 1.4rem; }
+    @media (max-width: 319.98px) { .header { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 125 % */
     .spacer { flex: 1; }
     /* Kopfdaten: kompakt, am PC in EINER Zeile (vorher zwei, die den Arbeitsbereich unter den Rand schoben). */
     /* UI-Sweep 2026-10-11 (r2-rg-edit-fields): auto-FIT statt auto-fill — die Felder teilen sich die ganze Kartenbreite,

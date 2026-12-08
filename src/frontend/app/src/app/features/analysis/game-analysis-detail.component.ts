@@ -169,8 +169,9 @@ import { PctPipe } from '../../shared/format/pct';
     .progress { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
     .progress mat-progress-bar { flex: 1 1 240px; }
     .body { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
-    .board-col { flex: 1 1 320px; max-width: 520px; }
+    .board-col { flex: 1 1 320px; min-width: 0; max-width: 520px; }
     .nav { display: flex; align-items: center; gap: 4px; justify-content: center; margin-top: 6px; }
+    @media (max-width: 319.98px) { .nav { flex-wrap: wrap; } }
     .pos-label { min-width: 90px; text-align: center; font-variant-numeric: tabular-nums; }
     .moves-col { flex: 1 1 260px; max-width: 420px; }
     /* Eine Zeile je Vollzug: Nr. | Weiß + Bewertung | Schwarz + Bewertung (wie der Zugbaum im Analysebrett). Neben dem
@@ -196,6 +197,8 @@ import { PctPipe } from '../../shared/format/pct';
       .moves { max-height: none; overflow: visible; }
       .board-col, .moves-col { flex-basis: 100%; max-width: 520px; }
     }
+    /* Handy mit UI-Größe ab 125 %: engere Zugspalten, sonst ragt die Bewertung hinaus. */
+    @media (max-width: 319.98px) { .moves { column-gap: 2px; } .move { gap: 2px; padding-inline: 2px; } .ev { min-width: 0; padding-left: 2px; } }
     /* b1-rk-analyse-unterseiten-brett-1920: ab 1200 px wächst das Brett bis 760 px, höchstens bis zur Fensterhöhe; die
        Zugliste ist so hoch wie Brett + Leiste darunter (Seite bleibt in --page-max-width). */
     /* d5-rk-analysis-detail-laptop-leerraum: die Zugliste füllt den Rest der Zeile statt bei 420 px zu enden — am Laptop

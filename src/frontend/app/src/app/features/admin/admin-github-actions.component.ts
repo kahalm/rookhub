@@ -151,7 +151,7 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
     .ci-eta mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .ci-eta-repo { font-weight: 700; }
     .ci-hint { display: flex; align-items: center; gap: 8px; color: color-mix(in srgb, currentColor 65%, transparent); }
-    .repo-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+    .repo-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
     .repo-card { border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; padding: 10px 12px; }
     .repo-title { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; }
     .repo-title mat-icon { font-size: 18px; width: 18px; height: 18px; opacity: 0.6; }

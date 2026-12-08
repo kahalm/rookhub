@@ -268,6 +268,8 @@ export const SHARED_GAME_STYLES = `
       }
       .nav ::ng-deep .mat-mdc-icon-button:not(.nav-prev):not(.nav-next) .mat-mdc-button-touch-target { width: 36px; height: 36px; }
     }
+    /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
+    @media (max-width: 319.98px) { .nav { flex-wrap: wrap; } }
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): das Brett begann bei 43 % der Höhe —
        Kopf mit 8 px statt 12 px Polster („Kurz erzählt“ knapper: game-recap.component.ts). */
     @media (max-width: 768px) and (max-height: 720px) {

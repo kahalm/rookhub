@@ -162,7 +162,7 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
     .chev { transition: transform .15s; }
     details[open] > summary .chev, .help-section.open .sec-toggle .chev { transform: rotate(180deg); }
     .help-toc ul { list-style: none; padding: 0; margin: 0.5rem 0 0;
-                   display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px; }
+                   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 4px; }
     .help-toc a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; min-height: 44px;
                   box-sizing: border-box; border-radius: 6px; cursor: pointer; color: inherit;
                   text-decoration: none; }

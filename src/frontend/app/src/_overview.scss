@@ -25,7 +25,7 @@
 }
 
 // Kartenraster: dieselbe Spaltenzahl in jeder Breite; Breitbild-Stufe ab 2 400 px (DESIGN 4.1) mit EINER Regel.
-.overview-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.overview-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
 @media (min-width: 2400px) {
   .overview-grid { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
 }

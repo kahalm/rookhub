@@ -20,6 +20,7 @@ import { LatestRequest } from '../../shared/latest-request.util';
 import { PctPipe } from '../../shared/format/pct';
 import { PuzzleThemePipe } from '../puzzles/puzzle-theme.pipe';
 import { heatmapWeeksFor } from '../../shared/heatmap.util';
+import { layoutViewport } from '../../core/ui-scale';
 
 export interface Curve { poly: string; path: string; minElo: number; maxElo: number; w: number; h: number; first: string; last: string; }
 export interface HeatCell { date: string; count: number; level: number; }   // level -1 = Zukunft (leer)
@@ -764,7 +765,7 @@ export class StatsComponent implements OnInit {
     this.ratingBands = breakdown.ratingBands;
     this.maxBandSolved = Math.max(1, ...this.ratingBands.map(b => b.solved));
     this.heatmap = breakdown.activity.length
-      ? buildHeatmap(breakdown.activity, new Date(), heatmapWeeksFor(window.innerWidth)) : [];
+      ? buildHeatmap(breakdown.activity, new Date(), heatmapWeeksFor(layoutViewport().w)) : [];
   }
 
   acc(solved: number, attempts: number): number {

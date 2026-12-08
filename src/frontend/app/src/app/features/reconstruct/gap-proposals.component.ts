@@ -102,6 +102,11 @@ import { GapResult, PartKind, ReconstructionPart } from './reconstruct.service';
         ::ng-deep .mat-button-toggle-label-content { padding: 0 12px; line-height: 44px; min-width: 20px; }
       }
     }
+    /* Handy mit UI-Größe ab 125 % (unter 320 px): Etikett über der Auswahl, Segmente schmaler, aber gleich hoch. */
+    @media (max-width: 319.98px) {
+      .gap-row .gap-depth-pick { flex-wrap: wrap; }
+      .depth-toggle ::ng-deep .mat-button-toggle-label-content { padding: 0 4px; }
+    }
   `],
 })
 export class GapProposalsComponent {

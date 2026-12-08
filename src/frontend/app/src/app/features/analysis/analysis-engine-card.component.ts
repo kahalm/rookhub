@@ -174,6 +174,8 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
        520 px breiten Desktop-Seitenleiste bleibt das Paar in en/de/hr neben Schalter und Zähler (8 px Abstand = Reserve). */
     .num-pair { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
     .num-field { width: 116px; }
+    /* Unter 320 px (Handy mit UI-Größe ab 125 %) teilen sich beide die Zeile. */
+    @media (max-width: 319.98px) { .num-pair { flex: 1 1 100%; min-width: 0; } .num-field { flex: 1 1 0; min-width: 0; } }
     .engine-field { width: 190px; }
     .engine-tag { opacity: 0.65; font-size: 0.85em; }
     .remote-fallback { display: flex; align-items: center; gap: 6px; color: var(--rh-warn); font-size: .85rem; margin: 6px 0 0; }
