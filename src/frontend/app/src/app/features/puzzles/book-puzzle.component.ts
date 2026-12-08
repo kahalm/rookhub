@@ -58,6 +58,7 @@ import { BookStandaloneMode } from './book-standalone-mode';
 import { BookSolveModeController } from './book-solve-mode';
 import { BookLanguageController } from './book-language';
 import { BookLastSolved, bookShareData } from './book-last-solved';
+import { staysAfterSolve } from './book-after-solve.util';
 import { BookCommentView, VariationPreview } from './book-comment-view';
 import { BookSettingsController } from './book-settings';
 import { BookHints } from './book-hints';
@@ -453,34 +454,15 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.failedNext();
   }
 
-  /** Auto-Advance nach dem Lösen — oder stehen bleiben. */
+  /** Auto-Advance nach dem Lösen — oder stehen bleiben ({@link staysAfterSolve}). */
   private finalizeSolve(): void {
-    // Im BRETT-Vollbild gibt es die „Weiter"-Knöpfe (im Panel unter dem Brett) nicht — dort würde der
-    // Spieler bei den „stehen bleiben"-Fällen (alternative Lösung / Abschlusstext) festhängen. Deshalb
-    // im Brett-Vollbild IMMER auto-weiterspringen; außerhalb bleibt das bewusste Stehenbleiben erhalten.
-    // NUR das Brett-Vollbild zählt: im App-Vollbild (`<html>` im Vollbild) sind Abschlusstext und
-    // „Weiter" sichtbar — `!!document.fullscreenElement` sprang dort trotz Abschlusstext weiter.
-    const inBoardFullscreen = isElementFullscreen();
-    // Bei alternativer (eigener) Lösung NICHT automatisch weiterspringen — wie im Endless-Modus:
-    // der Spieler entscheidet selbst (Weiter / Originallösung zeigen). Im Vollbild dennoch weiter.
-    if (this.solveAlternative && !inBoardFullscreen) return;
-    // Direkt geteiltes Einzel-Puzzle: am Ende stehen bleiben, kein Auto-Advance (auch im Vollbild —
-    // es gibt kein „nächstes").
-    if (this.singlePuzzle) return;
-    // Tagespuzzle: kein Countdown (auch im Vollbild) — die Lösung bleibt stehen; „Nächstes Puzzle“ führt auf
-    // Klick zu den Zufallspuzzles (/puzzles, wie „Puzzles lösen“ auf der Startseite), Wunsch 25.11.2026.
-    if (this.isDaily) return;
-    // Steht nach dem letzten Lösungszug noch ein Abschlusstext (Kommentar NACH dem Zug), NICHT
-    // automatisch weiterspringen — der Spieler soll ihn lesen und selbst „Weiter" klicken. Der
-    // Kommentar wird über comments.display angezeigt (enterSolutionReview springt ans Ende + setzt ihn).
-    // Im Vollbild ist der Text ohnehin nicht erreichbar → dennoch weiter.
-    if (this.hasTrailingSolutionComment && !inBoardFullscreen) return;
-    // Rest nach dem „✔“ nicht gespielt: ebenso stehen bleiben, damit der Spieler die Folgezüge per ▶/Pfeiltasten
-    // durchsehen kann und selbst „Weiter“ klickt (Wunsch 04.12.2026). Ebenso, wenn der Rest nur aus einem Gegnerzug
-    // bestand — sonst bliebe keine Zeit für den ✔-Kommentar. Brett-Vollbild wie oben.
-    if ((this.restUnplayed || this.solveEnd === this.solutionMoves.length - 1) && !inBoardFullscreen) return;
-    // Sonst einheitlicher Auto-Advance: nach kurzem Countdown zum nächsten (kontextabhängig
-    // Kurs/Wochenpost/Standalone); per „Weiter"-Klick sofort überspringbar.
+    if (staysAfterSolve({
+      boardFullscreen: isElementFullscreen(), alternative: this.solveAlternative, single: this.singlePuzzle, daily: this.isDaily,
+      trailingComment: this.hasTrailingSolutionComment,
+      restOpen: this.restUnplayed || this.solveEnd === this.solutionMoves.length - 1,
+    })) return;
+    // Einheitlicher Auto-Advance: nach kurzem Countdown zum nächsten (kontextabhängig Kurs/Wochenpost/Standalone);
+    // per „Weiter"-Klick sofort überspringbar.
     this.startSolvedCountdown(() => this.solvedAutoNext());
   }
 

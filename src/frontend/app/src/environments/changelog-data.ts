@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.130.1", date: "2026-12-08", changes: [
+    { en: "Internal: the book solver’s auto-advance decision moved to its own file, no visible change.",
+      de: "Intern: Entscheidung über das Auto-Weiter im Buch-Löser in eine eigene Datei verschoben, ohne sichtbare Änderung." },
+  ] },
   { version: "1.130.0", date: "2026-12-08", changes: [
     { en: "E-books (administration): stored Stockfish solutions that no longer fit their position because the board was read again can now be replaced or removed in bulk. The old line is kept and can be restored.",
       de: "E-Books (Verwaltung): Gespeicherte Stockfish-Lösungen, die nach einer neuen Lesung des Bretts nicht mehr zur Stellung passen, lassen sich jetzt gesammelt ersetzen oder entfernen. Die alte Linie wird gesichert und lässt sich wiederherstellen." },
