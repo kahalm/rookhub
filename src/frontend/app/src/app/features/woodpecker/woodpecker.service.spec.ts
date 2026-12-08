@@ -58,7 +58,7 @@ describe('WoodpeckerService (Zeitzone an allen Plan-Aufrufen)', () => {
   it('recordAttempt: der Rumpf bleibt, wie die Offline-Warteschlange ihn nachsendet', () => {
     svc.recordAttempt(3, 9, false, 40, 2).subscribe();
     const req = http.expectOne(r => r.url === '/api/woodpecker/3/attempts');
-    expect(req.request.body).toEqual({ bookPuzzleId: 9, solved: false, timeSeconds: 40, hintsUsed: 2 });
+    expect(req.request.body).toEqual({ bookPuzzleId: 9, solved: false, timeSeconds: 40, hintsUsed: 2, cycle: undefined });
     req.flush({});
   });
 

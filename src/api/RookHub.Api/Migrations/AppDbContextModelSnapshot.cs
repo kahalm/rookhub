@@ -10401,6 +10401,64 @@ namespace RookHub.Api.Migrations
                     b.ToTable("WoodpeckerAttempts");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerCollection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("WoodpeckerCollections");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerCollectionItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BookPuzzleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CollectionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("BookPuzzleId");
+
+                    b.HasIndex("CollectionId", "BookPuzzleId")
+                        .IsUnique();
+
+                    b.ToTable("WoodpeckerCollectionItems");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.WoodpeckerCycle", b =>
                 {
                     b.Property<int>("Id")
@@ -10416,6 +10474,9 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PausedSeconds")
                         .HasColumnType("int");
 
                     b.Property<int>("PlanId")
@@ -10443,11 +10504,17 @@ namespace RookHub.Api.Migrations
                     b.Property<DateTime?>("ArchivedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int?>("CollectionId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("FixedSetSize")
+                        .HasColumnType("int");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -10458,6 +10525,8 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CollectionId");
 
                     b.HasIndex("UserId");
 
@@ -13045,6 +13114,44 @@ namespace RookHub.Api.Migrations
                     b.Navigation("Plan");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerCollection", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerCollectionItem", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.BookPuzzle", "BookPuzzle")
+                        .WithMany()
+                        .HasForeignKey("BookPuzzleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.WoodpeckerCollection", "Collection")
+                        .WithMany("Items")
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("BookPuzzle");
+
+                    b.Navigation("Collection");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.WoodpeckerCycle", b =>
                 {
                     b.HasOne("RookHub.Api.Models.WoodpeckerPlan", "Plan")
@@ -13058,11 +13165,18 @@ namespace RookHub.Api.Migrations
 
             modelBuilder.Entity("RookHub.Api.Models.WoodpeckerPlan", b =>
                 {
+                    b.HasOne("RookHub.Api.Models.WoodpeckerCollection", "Collection")
+                        .WithMany()
+                        .HasForeignKey("CollectionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("RookHub.Api.Models.AppUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Collection");
 
                     b.Navigation("User");
                 });
@@ -13101,7 +13215,7 @@ namespace RookHub.Api.Migrations
                         .IsRequired();
 
                     b.HasOne("RookHub.Api.Models.WoodpeckerPlan", "Plan")
-                        .WithMany()
+                        .WithMany("SetItems")
                         .HasForeignKey("PlanId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -13325,11 +13439,18 @@ namespace RookHub.Api.Migrations
                     b.Navigation("Question");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerCollection", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.WoodpeckerPlan", b =>
                 {
                     b.Navigation("Books");
 
                     b.Navigation("Cycles");
+
+                    b.Navigation("SetItems");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.Worksheet", b =>

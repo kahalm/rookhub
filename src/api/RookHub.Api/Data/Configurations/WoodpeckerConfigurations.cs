@@ -14,6 +14,28 @@ internal sealed class WoodpeckerPlanConfiguration : IEntityTypeConfiguration<Woo
     {
         e.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         e.HasIndex(p => p.UserId);
+        // Sammlung löschen lässt das Training unberührt (es hat seinen eigenen Satz).
+        e.HasOne(p => p.Collection).WithMany().HasForeignKey(p => p.CollectionId).OnDelete(DeleteBehavior.SetNull);
+    }
+}
+
+internal sealed class WoodpeckerCollectionConfiguration : IEntityTypeConfiguration<WoodpeckerCollection>
+{
+    public void Configure(EntityTypeBuilder<WoodpeckerCollection> e)
+    {
+        e.HasOne(c => c.User).WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(c => c.UserId);
+    }
+}
+
+internal sealed class WoodpeckerCollectionItemConfiguration : IEntityTypeConfiguration<WoodpeckerCollectionItem>
+{
+    public void Configure(EntityTypeBuilder<WoodpeckerCollectionItem> e)
+    {
+        e.HasOne(i => i.Collection).WithMany(c => c.Items).HasForeignKey(i => i.CollectionId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(i => i.Book).WithMany().HasForeignKey(i => i.BookId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(i => i.BookPuzzle).WithMany().HasForeignKey(i => i.BookPuzzleId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(i => new { i.CollectionId, i.BookPuzzleId }).IsUnique();
     }
 }
 
@@ -40,7 +62,7 @@ internal sealed class WoodpeckerSetItemConfiguration : IEntityTypeConfiguration<
 {
     public void Configure(EntityTypeBuilder<WoodpeckerSetItem> e)
     {
-        e.HasOne(i => i.Plan).WithMany().HasForeignKey(i => i.PlanId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(i => i.Plan).WithMany(p => p.SetItems).HasForeignKey(i => i.PlanId).OnDelete(DeleteBehavior.Cascade);
         e.HasOne(i => i.Book).WithMany().HasForeignKey(i => i.BookId).OnDelete(DeleteBehavior.Cascade);
         e.HasOne(i => i.BookPuzzle).WithMany().HasForeignKey(i => i.BookPuzzleId).OnDelete(DeleteBehavior.Restrict);
         e.HasIndex(i => new { i.PlanId, i.BookPuzzleId }).IsUnique();

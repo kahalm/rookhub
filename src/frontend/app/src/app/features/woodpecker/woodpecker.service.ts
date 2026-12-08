@@ -11,10 +11,13 @@ export interface WoodpeckerBook { bookId: number; displayName: string; puzzleCou
 
 export interface WoodpeckerCycle {
   number: number;
-  targetDays: number;
+  /** `null` = keine Frist (Zyklus 1 eines festen Satzes). */
+  targetDays: number | null;
   startedAt: string;
-  /** Gültige Frist — verlängert (`extendedUntil`) oder aus dem Buch (Beginn + `targetDays`). */
-  deadline: string;
+  /** Gültige Frist — verlängert (`extendedUntil`) oder Beginn + `targetDays`; `null` = keine. */
+  deadline: string | null;
+  /** Im Archiv verbracht — zählt nicht als Dauer (nur Zyklus 1 eines festen Satzes). */
+  pausedSeconds?: number;
   /** Verlängert bis (1.007.0); fehlt/`null` = Frist aus dem Buch. `targetDays` bleibt die Buchzahl. */
   extendedUntil?: string | null;
   finishedAt: string | null;
@@ -35,7 +38,12 @@ export interface WoodpeckerPlan {
   /** Archiviert am (0.958.0); fehlt/`null` = aktiv. Je Nutzer höchstens EIN nicht archiviertes Training. */
   archivedAt?: string | null;
   books: WoodpeckerBook[];
+  /** `collect` = „4 Wochen sammeln“, `fixed` = „Fester Satz“; fehlt (älterer Server) = `collect`. */
+  mode?: 'collect' | 'fixed';
+  /** Zieltage des nächsten Zyklus; in Zyklus 1 eines festen Satzes so, als endete er jetzt. */
+  nextTargetDays?: number | null;
   setSize: number;
+  /** Aufgaben der Kurse zusammen; fester Satz: Größe beim Anlegen („140 von 500“). */
   availableCount: number;
   currentCycle: number;
   maxCycles: number;
@@ -60,7 +68,12 @@ export interface WoodpeckerNext {
   plan: WoodpeckerPlan;
   /** Eigene Angabe „Ab hier gelöst“ zur Aufgabe in Halbzügen ab Linienbeginn (1.114.0). */
   solvePoint?: number | null;
+  /** Keine Aufgabe, obwohl der Zyklus läuft: die offenen gehören zu Kursen ohne Zugang. */
+  resting?: boolean;
 }
+
+/** Teil eines festen Satzes: ganzer Kurs (`chapters: null`) oder Kapitel daraus („“ = ohne Kapitel). */
+export interface WoodpeckerSource { bookId: number; chapters: string[] | null; }
 
 /** `PUT solve-points/{id}`: Punkt (null = Standard des Buchs) + Wertung des gerade offenen, gescheiterten Versuchs. */
 export interface WoodpeckerSolvePointRequest {
@@ -90,7 +103,7 @@ export interface WoodpeckerOverlap {
 
 export interface WoodpeckerStatsCycle {
   number: number;
-  targetDays: number;
+  targetDays: number | null;
   startedAt: string;
   finishedAt: string | null;
   attempted: number;
@@ -212,6 +225,11 @@ export class WoodpeckerService {
     return this.http.post<WoodpeckerPlan>(this.base, { bookIds, startedAt: startedAt ?? null, archiveCurrent }, this.tz());
   }
 
+  /** „Fester Satz“: genau diese Kurse/Kapitel, Zyklus 1 ohne Frist. */
+  createFixed(sources: WoodpeckerSource[], startedAt?: string, archiveCurrent = false): Observable<WoodpeckerPlan> {
+    return this.http.post<WoodpeckerPlan>(this.base, { sources, startedAt: startedAt ?? null, archiveCurrent }, this.tz());
+  }
+
   /** Ins Archiv legen (jederzeit; bleibt lesbar). */
   archive(planId: number): Observable<WoodpeckerPlan> {
     return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/archive`, {}, this.tz());
@@ -256,9 +274,9 @@ export class WoodpeckerService {
     return this.http.get<WoodpeckerStats>(`${this.base}/${planId}/stats`, { params: { utcOffsetMinutes: String(utcOffsetMinutes) } });
   }
 
-  /** `hintsUsed` = höchste aufgedeckte Tipp-Stufe (0–3), der Server klemmt. */
-  recordAttempt(planId: number, bookPuzzleId: number, solved: boolean, timeSeconds: number, hintsUsed = 0): Observable<WoodpeckerPlan> {
-    return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/attempts`, { bookPuzzleId, solved, timeSeconds, hintsUsed }, this.tz());
+  /** `hintsUsed` = höchste aufgedeckte Tipp-Stufe (0–3), der Server klemmt. `cycle`: passt er nicht mehr → 409. */
+  recordAttempt(planId: number, bookPuzzleId: number, solved: boolean, timeSeconds: number, hintsUsed = 0, cycle?: number): Observable<WoodpeckerPlan> {
+    return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/attempts`, { bookPuzzleId, solved, timeSeconds, hintsUsed, cycle }, this.tz());
   }
 
   setSolvePoint(planId: number, bookPuzzleId: number, body: WoodpeckerSolvePointRequest): Observable<WoodpeckerSolvePointResult> {
@@ -305,7 +323,25 @@ export function isArchivedWoodpeckerPlan(p: WoodpeckerPlan): boolean {
   return p.status === 'archived' || !!p.archivedAt;
 }
 
-/** Ganze verbleibende Tage bis `deadline` (aufgerundet, nie negativ). */
-export function daysLeft(deadline: string, now = Date.now()): number {
-  return Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / 86_400_000));
+/** Höchstgröße eines festen Satzes (WoodpeckerRules.MaxFixedSetSize). */
+export const WOODPECKER_MAX_FIXED_SET = 10_000;
+
+/** Läuft Zyklus 1 eines festen Satzes? Dann gibt es keine Frist: „x von y“ statt Resttagen und Tagessoll. */
+export function isOpenEndedCycle(p: WoodpeckerPlan | null | undefined): boolean {
+  return p?.mode === 'fixed' && p.cycles.length === 1;
+}
+
+/** Zieltage des nächsten Zyklus (vom Server; ältere Server: halbiert, aufgerundet). */
+export function nextCycleDays(p: WoodpeckerPlan): number {
+  return p.nextTargetDays ?? Math.ceil((p.cycles[p.cycles.length - 1]?.targetDays ?? 2) / 2);
+}
+
+/** Frist vorbei? Ohne Frist nie. */
+export function isOverdue(deadline: string | null | undefined, now = Date.now()): boolean {
+  return !!deadline && new Date(deadline).getTime() < now;
+}
+
+/** Ganze verbleibende Tage bis `deadline` (aufgerundet, nie negativ; ohne Frist 0). */
+export function daysLeft(deadline: string | null, now = Date.now()): number {
+  return !deadline ? 0 : Math.max(0, Math.ceil((new Date(deadline).getTime() - now) / 86_400_000));
 }

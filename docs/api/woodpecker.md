@@ -6,8 +6,8 @@ Die Woodpecker-Methode (Axel Smith / Hans Tikkanen, „The Woodpecker Method“,
 S. 26–29) über einen oder mehrere **Kurse** (`Book` mit Quiz-Linien). Menüpunkt `woodpecker` (Training), Seiten
 `/woodpecker` (Übersicht) und `/woodpecker/:planId/solve` (Löser — seit 0.882.0 der Kurs-Löser `BookPuzzleComponent` mit der
 Strategie `BookWoodpeckerMode`: dieselbe Oberfläche wie im Kurs, Plan-Kopf in der Kontext-Karte, Spielweise je Plan
-`woodpecker:<id>` mit Kurs-Grundwahl, Kommentar-Sprache wie im Kurs). Der Nutzer stellt **nichts** ein außer den Kursen
-und dem (rückdatierbaren) Beginn — die Regeln stehen fest in `Services/Courses/WoodpeckerRules.cs`:
+`woodpecker:<id>` mit Kurs-Grundwahl, Kommentar-Sprache wie im Kurs). Der Nutzer stellt **nichts** ein außer der Art („4 Wochen
+sammeln“ oder „Fester Satz“, siehe unten), den Kursen und dem (rückdatierbaren) Beginn — die Regeln stehen fest in `Services/Courses/WoodpeckerRules.cs`:
 
 | Regel | Wert |
 |---|---|
@@ -20,6 +20,25 @@ und dem (rückdatierbaren) Beginn — die Regeln stehen fest in `Services/Course
 
 **Zyklus 1 endet** auf Knopfdruck (`finish-set`) oder sobald alle Aufgaben der Kurse im Satz sind. Ab Zyklus 2
 endet ein Zyklus, wenn jede Aufgabe des Satzes bearbeitet ist.
+
+**Fester Satz (1.126.0, Wunsch 08.12.2026:** „ich will ein woodpecker anfangen und dann wähle ich ganze bücher oder kapitel …
+der erste zyklus ist dann nicht fix 4 wochen sondern halt bis ich die puzzle durch habe“). Zweite Art neben „4 Wochen sammeln“
+(`Plan.FixedSetSize` gesetzt, DTO `mode: "fixed"`; Code `WoodpeckerService.FixedSet.cs`).
+- **Anlegen** mit `sources: [{ bookId, chapters }]` (`chapters: null` = ganzer Kurs, sonst Kapitelnamen, „“ = ohne Kapitel). Der
+  ganze Satz wird sofort kopiert: in eine unveränderliche **Aufgabensammlung** (`WoodpeckerCollections`, nicht die E-Book-
+  Sammlungen) und in `WoodpeckerSetItems`. Doppelt gewählt = einmal. Leer, unbekanntes Kapitel oder über 10 000 Aufgaben → 400.
+  Später im Kurs Dazugekommenes gehört nicht dazu.
+- **Zyklus 1 ohne Frist** (`targetDays`/`deadline` null): kein Tagessoll, kein Zeitplan, kein Verlängern. Endet, wenn alles
+  bearbeitet ist, oder jederzeit ab einer Aufgabe über `finish-set` — dann schrumpft der Satz (nicht die Sammlung) auf das
+  Bearbeitete. Die Oberfläche sendet vorher vorgemerkte Versuche (`WoodpeckerFinishService`).
+- **Zyklus 2 ff.**: `WoodpeckerRules.FixedTargetDays` = echte Dauer von Zyklus 1 / 2^(n−1), aufgerundet, mindestens 1 Tag. Nur
+  Zyklus 1 zählt; Verlängern späterer Zyklen ändert nichts. Zeit im Archiv zählt nicht (`WoodpeckerCycles.PausedSeconds`).
+- **Voraussichtliches Ende** nur ab 10 Aufgaben und 2 begonnenen Tagen.
+- **Gelöschte Aufgaben** fallen aus Satz und Sammlung; war es die letzte offene, endet der Zyklus mit dem letzten Versuch.
+  Aufgaben aus Kursen **ohne Zugang** ruhen: `next` meldet `resting: true` ohne Aufgabe, der Zyklus endet nicht von selbst,
+  bleibt aber beendbar (Zyklus 1 jederzeit, später nach der Frist).
+- **E-Books** im Dialog: Suche → `POST /api/ebooks/{id}/course?keepExisting=true` legt den persönlichen Kurs an bzw. nimmt den
+  vorhandenen unverändert (kein Abgleich, der Linien eines laufenden Trainings entfernen könnte).
 
 **Feste Reihenfolge ab Zyklus 2 (1.013.0, Wunsch 25.11.2026).** Bis 1.012 zog jedes `GET next` zufällig neu
 (`Random.Shared`) — Neu laden, später weitermachen oder ein anderes Gerät brachten jedes Mal eine andere Aufgabe. Jetzt
@@ -58,7 +77,7 @@ diese Aufgaben im Satz. Umgekehrt schreibt der Woodpecker-Löser KEINE `CourseAt
 | Methode | Endpoint | Zweck |
 |---|---|---|
 | GET | `/api/woodpecker` | eigene Trainings, neueste zuerst (`WoodpeckerPlanDto[]`) |
-| POST | `/api/woodpecker` | `{ bookIds[], startedAt?, archiveCurrent? }` — Kurse in Reihenfolge, Beginn UTC (leer = jetzt, Zukunft → 400). Kurs ohne Zugriff (`CourseAccess.CanAccessAsync`) → 404, Kalkulationsbuch → 400. Schon ein nicht archiviertes Training → 409 `woodpecker_active_exists`, außer `archiveCurrent: true` (0.958.0, siehe „Ein Training, Archiv“) |
+| POST | `/api/woodpecker` | `{ bookIds[], startedAt?, archiveCurrent? }` bzw. `{ sources[], … }` = fester Satz (1.126.0) — Kurse in Reihenfolge, Beginn UTC (leer = jetzt, Zukunft → 400). Kurs ohne Zugriff (`CourseAccess.CanAccessAsync`) → 404, Kalkulationsbuch → 400. Schon ein nicht archiviertes Training → 409 `woodpecker_active_exists`, außer `archiveCurrent: true` (0.958.0, siehe „Ein Training, Archiv“) |
 | GET | `/api/woodpecker/{id}` | ein Training (fremdes → 404) |
 | DELETE | `/api/woodpecker/{id}` | löschen samt Zyklen, Satz, Versuchen (auch archivierte) |
 | POST | `/api/woodpecker/{id}/archive` | ins Archiv legen (jederzeit, auch mitten im Zyklus; schon archiviert = unverändert) → `plan` (0.958.0) |
@@ -70,7 +89,7 @@ diese Aufgaben im Satz. Umgekehrt schreibt der Woodpecker-Löser KEINE `CourseAt
 | POST | `/api/woodpecker/{id}/next-cycle` | nächsten Zyklus beginnen (Pause < 24 h oder Zyklus läuft → 409) |
 | GET | `/api/woodpecker/{id}/next` | `{ puzzle: BookPuzzleDto \| null, plan }` — `null`, wenn der Zyklus erledigt ist; `?lang=` übersetzt die Kommentare wie `GET /api/courses/{id}/next` (0.882.0). Nur aus Kursen, auf die das Konto JETZT Zugriff hat (R3-003: ein Kurs ohne Zugang ruht, die übrigen laufen weiter); ein Kalkulationsbuch kommt ohne Lösung |
 | GET | `/api/woodpecker/{id}/stats` | ausführliche Statistik (`WoodpeckerStatsDto`, 0.957.0; `?utcOffsetMinutes=`), fremdes → 404 — siehe unten |
-| POST | `/api/woodpecker/{id}/attempts` | `{ bookPuzzleId, solved, timeSeconds, hintsUsed? }` → `plan` (`hintsUsed` 0–3, geklemmt über `AttemptRecording`, fehlt = 0; 0.956.0); Aufgabe nicht im Plan (Zyklus 1: nicht in den Kursen, ab 2: nicht im Satz) oder Kurs ohne Zugang (R3-003) → 404; zweiter Versuch im selben Zyklus ändert nichts |
+| POST | `/api/woodpecker/{id}/attempts` | `{ bookPuzzleId, solved, timeSeconds, hintsUsed?, cycle? }` → `plan` (`cycle` ≠ laufender Zyklus → 409, damit ein verspäteter Offline-Versuch nicht im nächsten zählt; `hintsUsed` 0–3, geklemmt über `AttemptRecording`, fehlt = 0; 0.956.0); Aufgabe nicht im Plan (Zyklus 1: nicht in den Kursen, ab 2: nicht im Satz) oder Kurs ohne Zugang (R3-003) → 404; zweiter Versuch im selben Zyklus ändert nichts |
 
 **Zeitzone des Betrachters (`?utcOffsetMinutes=`, 0.993.0):** JEDER Endpunkt, der einen Plan zurückgibt (Liste,
 Einzelplan, Anlegen, `archive`, `unarchive`, `start`, `finish-set`, `extend`, `finish-cycle`, `next-cycle`, `next`, `attempts`), nimmt wie `stats`

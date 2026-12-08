@@ -851,7 +851,7 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
     const { c, svc } = make(of({ puzzle: { ...WP }, plan: plan() }));
     c.onMoveMade({ orig: 'a1', dest: 'a8' });
     expect(c.state).toBe('SOLVED');
-    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, true, jasmine.any(Number), 0);
+    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, true, jasmine.any(Number), 0, 2);
     expect(c.woodpecker.cycle.attempted).toBe(5);
     c.ngOnDestroy();
   });
@@ -920,7 +920,7 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
       expect(c.elapsedSeconds).toBe(15);
       c.onMoveMade({ orig: 'a1', dest: 'a8' });
       expect(c.state).toBe('SOLVED');
-      expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, true, 15, 0);   // 315 s wären es ohne Pause
+      expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, true, 15, 0, 2);   // 315 s wären es ohne Pause
       c.ngOnDestroy();
     });
 
@@ -1030,14 +1030,14 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
     const { c, svc } = make(of({ puzzle: { ...WP }, plan: plan() }));
     c.maxHintLevel = 2;
     c.giveUp();
-    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, false, jasmine.any(Number), 2);
+    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, false, jasmine.any(Number), 2, 2);
     c.ngOnDestroy();
   });
 
   it('Aufgeben meldet genau einen Fehlversuch; „Nochmal“ zeigt den Hinweis und meldet nichts mehr', () => {
     const { c, svc } = make(of({ puzzle: { ...WP }, plan: plan() }));
     c.giveUp();
-    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, false, jasmine.any(Number), 0);
+    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, false, jasmine.any(Number), 0, 2);
     c.retry();
     expect(c.woodpecker.repeatHint).toBeTrue();
     c.giveUp();
@@ -1062,7 +1062,7 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
     svc.recordAttempt.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
     c.giveUp();
     expect(c.offlineQueue.enqueue).toHaveBeenCalledOnceWith('POST', '/api/woodpecker/3/attempts',
-      { bookPuzzleId: 501, solved: false, timeSeconds: jasmine.any(Number), hintsUsed: 0 });
+      { bookPuzzleId: 501, solved: false, timeSeconds: jasmine.any(Number), hintsUsed: 0, cycle: 2 });
     expect(c.snackbar.warn).not.toHaveBeenCalled();
     c.retry();
     expect(c.woodpecker.repeatHint).toBeTrue();
@@ -1115,7 +1115,7 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
     const { c, svc } = make(of({ puzzle: two, plan: plan() }));
     c.moveLog.push('a1a7');
     c.resetPuzzle();
-    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, false, jasmine.any(Number), 0);
+    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, false, jasmine.any(Number), 0, 2);
     c.ngOnDestroy();
   });
 
@@ -1164,7 +1164,7 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
     c.onMoveMade({ orig: 'a1', dest: 'a8' });
     expect(c.state).toBe('SOLVED');
     expect(c.offlineQueue.enqueue).toHaveBeenCalledOnceWith('POST', '/api/woodpecker/3/attempts',
-      { bookPuzzleId: 501, solved: true, timeSeconds: jasmine.any(Number), hintsUsed: 0 });   // Ergebnis nicht verloren
+      { bookPuzzleId: 501, solved: true, timeSeconds: jasmine.any(Number), hintsUsed: 0, cycle: 2 });   // Ergebnis nicht verloren
 
     svc.next.and.returnValue(throwError(() => bad));
     c.woodpecker.next();

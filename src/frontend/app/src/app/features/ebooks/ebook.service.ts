@@ -474,8 +474,9 @@ export class EbookService {
   }
 
   /** „Als Kurs anlegen“: persönlicher Kurs aus den Diagrammen des Buchs → Id des neuen Kurses. */
-  createCourse(id: number): Observable<EbookCourseResult> {
-    return this.http.post<EbookCourseResult>(`/api/ebooks/${id}/course`, {});
+  /** `keepExisting`: einen schon vorhandenen Kurs aus dem Buch unverändert nehmen statt ihn abzugleichen. */
+  createCourse(id: number, keepExisting = false): Observable<EbookCourseResult> {
+    return this.http.post<EbookCourseResult>(`/api/ebooks/${id}/course${keepExisting ? '?keepExisting=true' : ''}`, {});
   }
 
   /** „Diagramm falsch" melden bzw. zurücknehmen. */

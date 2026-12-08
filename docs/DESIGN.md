@@ -1473,6 +1473,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Wortlaut. Ohne lösbaren Kurs zeigt die leere Übersicht gleich „Zu den Kursen“; im Dialog sind Kurszeilen ganzzeilig
   ≥ 44 px, gleichnamige Kurse tragen eine Meta-Zeile (Herkunft, zuletzt geübt) (d3). Kartentitel (Kursname) bis zwei
   Zeilen, erst dann „…“; das ⋮ bleibt oben (d6).
+  **Fester Satz** (1.126.0): der Dialog beginnt mit der Art als Optionsgruppe (je Wert Name + ein Erklärsatz, 5.6). Beim festen
+  Satz hat jede Kurszeile rechts einen Pfeil, der die Kapitel eingerückt mit Linie links aufklappt (eigene 44-px-Zeilen, kein
+  eigener Scrollkasten); teilweise gewählte Kurse zeigen das halbe Häkchen, die Summe steht links in der Knopfleiste. Zyklus 1
+  zeigt „x von y“ mit Balken und statt der Frist „ohne Frist“ bzw. „Bei deinem Tempo fertig etwa am …“; „Zyklus beenden“
+  (`flag`, Rahmenknopf) steht sichtbar auf der Karte und im Löser neben „Statistik“, die Rückfrage nennt „140 von 500“.
   **Ein Training + Archiv** (0.958.0, Nutzerentscheidung 10.11.: „soll nur ein Woodpecker geben – für einen neuen muss
   ein alter archiviert werden“): oben steht das eine aktive Training wie bisher; sein ⋮ hat „Archivieren“ (`archive`,
   vor „Löschen“) mit Rückfrage über `ConfirmService` („… archivieren? Es bleibt im Archiv lesbar, und du kannst ein
@@ -2047,6 +2052,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-08 | 1.126.0 · Woodpecker | „Fester Satz“: Art als Optionsgruppe, Kurse mit aufklappbaren Kapiteln, Summe in der Knopfleiste, Zyklus 1 ohne Frist, „Zyklus beenden“ auf Karte und im Löser (8.x Woodpecker) | Satz vorab wählen, ohne Vier-Wochen-Frist | Wunsch User 08.12. |
 | 2026-12-08 | 1.125.1 · UI-Größe über 100 % | Seiten passen ins Fenster: am PC rechnen Breakpoints und Fensterlängen mit dem gezoomten Fenster, am Handy brechen Leisten unter 320 px um (3.7) | Partieseite 1 947 px breit bei 1 366 px, Handyseiten 272–382 px bei 260 px | Nutzerwunsch 08.12. |
 | 2026-12-08 | 1.125.0 · Dashboard | Woodpecker-Kachel: zweiter Knopf „Statistik“ neben der Hauptaktion (8.1) | Statistik ohne Umweg über Löser oder Übersicht | Wunsch User 08.12. |
 | 2026-12-08 | 1.123.0 · Buch-/Kurs-/Woodpecker-Löser | „Rest zeigen“ spielt die übrigen Züge vor (Tempo wie „Aufgeben“); Leertaste = „Nächstes Puzzle“ im Rest (5.12) | Wunsch statt stehender Durchsicht am „✔“ | Wunsch User 08.12. |

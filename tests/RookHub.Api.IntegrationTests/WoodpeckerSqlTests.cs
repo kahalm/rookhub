@@ -155,6 +155,33 @@ public class WoodpeckerSqlTests(WoodpeckerFixture fixture) : IAsyncLifetime, ICl
         Assert.Null((await service.UnarchiveAsync(userId, first.Id)).ArchivedAt);
     }
 
+    /// <summary>„Fester Satz“: Anlegen (Sammlung + Satz in einer Transaktion), Kurs-Import, vorzeitiges Ende, Linie löschen.</summary>
+    [MySqlFact]
+    public async Task FixedSet_TranslatesOnMariaDb()
+    {
+        var (userId, bookId, ids) = await SeedAsync(4);
+        var start = _clock.Now.AddDays(-5);
+        _db.CourseAttempts.Add(new CourseAttempt { UserId = userId, BookId = bookId, BookPuzzleId = ids[1], Solved = true, TimeSeconds = 12, AttemptedAt = start.AddHours(1) });
+        await _db.SaveChangesAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql(fixture.Schema.ConnectionString, DbServerVersion.Current, o => o.EnableRetryOnFailure()).Options);
+        var service = new WoodpeckerService(db, _clock);
+        var plan = await service.CreateAsync(userId, false,
+            new CreateWoodpeckerPlanDto { Sources = new() { new WoodpeckerSourceDto { BookId = bookId, Chapters = new() { "" } } }, StartedAt = start });
+        Assert.Equal((4, 1), (plan.SetSize, plan.Cycles[0].Attempted));
+        Assert.Equal(ids[0], (await service.GetNextAsync(userId, plan.Id)).Puzzle!.Id);
+        await service.RecordAttemptAsync(userId, plan.Id, new RecordWoodpeckerAttemptDto { BookPuzzleId = ids[0], Solved = true, TimeSeconds = 5, Cycle = 1 });
+        plan = await service.FinishSetAsync(userId, plan.Id);
+        Assert.Equal((2, 4, 3), (plan.SetSize, plan.AvailableCount, plan.NextTargetDays));
+
+        await BookPuzzleDependents.RemoveForLinesAsync(db, db.BookPuzzles.Where(bp => bp.Id == ids[3]).Select(bp => bp.Id));
+        db.BookPuzzles.Remove((await db.BookPuzzles.FindAsync(ids[3]))!);
+        await db.SaveChangesAsync();
+        Assert.Equal(3, await db.WoodpeckerCollectionItems.CountAsync());
+        await db.WoodpeckerCollections.ExecuteDeleteAsync();   // Training bleibt
+        Assert.Equal(2, (await service.GetAsync(userId, plan.Id)).SetSize);
+    }
+
     [MySqlFact]
     public async Task DeletingLines_ClearsSetAndAttempts_ThroughDependents()
     {

@@ -110,7 +110,7 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
     expect(record).not.toHaveBeenCalled();
     tick(5000);
     c.onMoveMade({ orig: 'c3', dest: 'f6' });
-    expect(record).toHaveBeenCalledOnceWith(1, 289, true, jasmine.any(Number), 0);
+    expect(record).toHaveBeenCalledOnceWith(1, 289, true, jasmine.any(Number), 0, undefined);
     const seconds = c.elapsedSeconds;
     expect(seconds).toBeGreaterThan(0);
     tick(400);
@@ -325,7 +325,7 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
     expect(record).not.toHaveBeenCalled();
     expect(c.moveIndex).toBe(7);
     answer.next(300);
-    expect(record).toHaveBeenCalledOnceWith(1, 289, true, 300, 0);
+    expect(record).toHaveBeenCalledOnceWith(1, 289, true, 300, 0, undefined);
     tick(400);
     expect(c.moveIndex).toBe(8);
     flush();
@@ -335,7 +335,7 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
     const { c } = make();
     for (let i = 0; i < 3; i++) c.showNextHint();
     play(c, ...TO_MARK);
-    expect(record).toHaveBeenCalledOnceWith(1, 289, false, jasmine.any(Number), 3);
+    expect(record).toHaveBeenCalledOnceWith(1, 289, false, jasmine.any(Number), 3, undefined);
     expect(c.restPhase).toBeTrue();
     play(c, 'f6f7', 'g4g5');
     expect(c.state).toBe('FAILED');
@@ -601,7 +601,7 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
       else { c.onMoveMade({ orig: 'g4', dest: 'g5' }); tick(0); if (c.state !== 'FAILED') c.giveUp(); }
       c.clearSolutionPlay();
       expect(c.state).toBe('FAILED');
-      expect(record).toHaveBeenCalledOnceWith(1, 289, false, jasmine.any(Number), 2);
+      expect(record).toHaveBeenCalledOnceWith(1, 289, false, jasmine.any(Number), 2, 2);
       return m;
     }
     const sent = () => setSolvePoint.calls.mostRecent().args[2];

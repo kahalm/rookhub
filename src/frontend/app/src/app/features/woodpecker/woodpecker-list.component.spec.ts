@@ -275,7 +275,7 @@ describe('WoodpeckerListComponent', () => {
 
   it('Zieltage des nächsten Zyklus halbiert und aufgerundet', () => {
     const { c } = render([]);
-    expect([28, 14, 7, 4, 2, 1].map(d => c.nextDays(cycle({ targetDays: d })))).toEqual([14, 7, 4, 2, 1, 1]);
+    expect([28, 14, 7, 4, 2, 1].map(d => c.nextDays(plan({ cycles: [cycle({ targetDays: d })] })))).toEqual([14, 7, 4, 2, 1, 1]);
   });
 });
 

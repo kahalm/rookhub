@@ -29,12 +29,14 @@
             </div>
             <div class="wp-meta rh-dots wp-progress">
               <span>{{ 'woodpecker.cycleOf' | translate: { n: p.currentCycle, max: p.maxCycles } }}</span>
-              @if (p.currentCycle === 1) {
+              @if (p.currentCycle === 1 && !woodpeckerOpenEnded()) {
                 <span>{{ (p.setSize === 1 ? 'woodpecker.setGrowingOne' : 'woodpecker.setGrowing') | translate: { n: p.setSize, total: p.availableCount } }}</span>
               } @else {
                 <span>{{ 'woodpecker.cycleProgress' | translate: { done: woodpeckerAttempted(), total: p.setSize } }}</span>
               }
-              @if (woodpeckerOverdue()) {
+              @if (woodpeckerOpenEnded()) {
+                <span>{{ 'woodpecker.fixed.noDeadline' | translate }}</span>
+              } @else if (woodpeckerOverdue()) {
                 <span class="wp-overdue">{{ 'woodpecker.overdue' | translate }}</span>
               } @else {
                 <span>{{ (woodpeckerDaysLeft() === 1 ? 'woodpecker.daysLeftOne' : 'woodpecker.daysLeft') | translate: { days: woodpeckerDaysLeft() } }}</span>
@@ -58,6 +60,9 @@
                 <mat-icon aria-hidden="true">bar_chart</mat-icon>
                 {{ 'woodpecker.statistics' | translate }}
               </button>
+              @if (woodpeckerCanFinish()) {
+                <button mat-stroked-button type="button" class="wp-finish" (click)="woodpeckerFinish.emit()"><mat-icon aria-hidden="true">flag</mat-icon>{{ 'woodpecker.fixed.finish' | translate }}</button>
+              }
             </div>
           }
           <!-- d4-rk-daily-puzzle-ohne-tagesbezug: das Tagespuzzle sagt, dass es eins ist und für welchen Tag
@@ -170,7 +175,7 @@
           }
         </div>
       }
-      @if (inWoodpecker() && (woodpeckerPlan()?.currentCycle ?? 1) > 1) {
+      @if (inWoodpecker() && ((woodpeckerPlan()?.currentCycle ?? 1) > 1 || woodpeckerOpenEnded())) {
         <div class="ctx-progress">
           <mat-progress-bar mode="determinate" [value]="woodpeckerPercent()"
                             [attr.aria-label]="'woodpecker.cycleProgress' | translate: { done: woodpeckerAttempted(), total: woodpeckerPlan()?.setSize }"></mat-progress-bar>
@@ -289,9 +294,12 @@
         @if (woodpeckerMissing()) {
           <p class="wp-missing">{{ 'woodpecker.notFound' | translate }}</p>
         } @else {
-          <p class="ctx-done wp-done"><mat-icon>emoji_events</mat-icon> {{ woodpeckerDoneText() }}</p>
+          <p class="ctx-done wp-done"><mat-icon>{{ woodpeckerResting() ? 'info' : 'emoji_events' }}</mat-icon> {{ woodpeckerDoneText() }}</p>
         }
         <div class="ctx-nav">
+          @if (woodpeckerResting() && woodpeckerCanFinish()) {
+            <button mat-stroked-button type="button" class="wp-finish" (click)="woodpeckerFinish.emit()"><mat-icon aria-hidden="true">flag</mat-icon>{{ 'woodpecker.fixed.finish' | translate }}</button>
+          }
           <button mat-flat-button color="primary" class="wp-overview" (click)="woodpeckerOverview.emit()">{{ 'woodpecker.toOverview' | translate }}</button>
         </div>
       }

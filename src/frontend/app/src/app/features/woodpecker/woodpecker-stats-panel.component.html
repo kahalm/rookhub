@@ -95,7 +95,7 @@
               <span class="wps-avg">{{ 'woodpecker.stats.avg' | translate: { time: clock(cs.avgSeconds) } }}</span>
             }
           </p>
-          @if (cs.cycle > 1) {
+          @if (cs.open !== null) {
             @if (cs.open) {
               <p class="wps-line rh-dots wps-cycle-forecast">
                 @if (cs.remainingSeconds !== null) {
@@ -103,7 +103,9 @@
                 }
                 <span>{{ 'woodpecker.stats.pace' | translate: { n: (cs.perDay | number: '1.0-1') } }}</span>
                 @if (cs.etaIso) {
-                  @if (cs.onTrack) {
+                  @if (cs.deadlineIso === null) {
+                    <span class="wps-eta">{{ 'woodpecker.fixed.eta' | translate: { date: (cs.etaIso | date: 'mediumDate') } }}</span>
+                  } @else if (cs.onTrack) {
                     <span class="wps-ok">{{ 'woodpecker.stats.etaOnTrack' | translate: { date: (cs.etaIso | date: 'mediumDate') } }}</span>
                   } @else {
                     <span class="wps-late">{{ 'woodpecker.stats.etaLate' | translate: { date: (cs.etaIso | date: 'mediumDate'), deadline: (cs.deadlineIso | date: 'mediumDate') } }}</span>
@@ -290,7 +292,7 @@
                     <td class="num">{{ hintsComplete(c) ? c.solvedClean : '–' }}</td>
                     <td class="num">{{ c.avgSeconds === null ? '–' : clock(c.avgSeconds) }}</td>
                     <td class="num">{{ clock(c.timeSeconds) }}</td>
-                    <td class="num">{{ 'woodpecker.panel.daysOf' | translate: { used: (c.daysUsed | number: '1.0-1'), target: c.targetDays } }}</td>
+                    <td class="num">@if (c.targetDays === null) {{{ c.daysUsed | number: '1.0-1' }}} @else {{{ 'woodpecker.panel.daysOf' | translate: { used: (c.daysUsed | number: '1.0-1'), target: c.targetDays } }}}</td>
                   </tr>
                 }
               </tbody>

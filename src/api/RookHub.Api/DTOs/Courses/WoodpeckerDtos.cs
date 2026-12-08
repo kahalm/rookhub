@@ -2,11 +2,16 @@ using System.ComponentModel.DataAnnotations;
 
 namespace RookHub.Api.DTOs.Courses;
 
-/// <summary>Neues Woodpecker-Training: Kurse in der gewünschten Reihenfolge, Start optional rückdatiert.</summary>
+/// <summary>Neues Woodpecker-Training, Start optional rückdatiert. Genau eine Art: <see cref="BookIds"/> = „4 Wochen sammeln“
+/// (Kurse in der gewünschten Reihenfolge), <see cref="Sources"/> = „Fester Satz“.</summary>
 public class CreateWoodpeckerPlanDto
 {
-    [Required, MinLength(1), MaxLength(50)]
+    [MaxLength(50)]
     public List<int> BookIds { get; set; } = new();
+
+    /// <summary>„Fester Satz“: ganze Kurse und/oder Kapitel; der Satz ist genau diese Auswahl.</summary>
+    [MaxLength(50)]
+    public List<WoodpeckerSourceDto>? Sources { get; set; }
 
     /// <summary>Beginn von Zyklus 1 (UTC); leer = jetzt. Darf in der Vergangenheit liegen, nicht in der Zukunft.</summary>
     public DateTime? StartedAt { get; set; }
@@ -14,6 +19,15 @@ public class CreateWoodpeckerPlanDto
     /// <summary>Das bisherige nicht archivierte Training in derselben Transaktion archivieren (0.958.0). Ohne das →
     /// 409, solange eins existiert: je Nutzer gibt es höchstens EIN aktives Training.</summary>
     public bool ArchiveCurrent { get; set; }
+}
+
+/// <summary>Teil eines festen Satzes: ein ganzer Kurs oder einzelne Kapitel daraus.</summary>
+public class WoodpeckerSourceDto
+{
+    public int BookId { get; set; }
+    /// <summary>Kapitelnamen wie in <c>GET /api/courses/{id}/chapters</c> („“ = ohne Kapitel); <c>null</c> = der ganze Kurs.</summary>
+    [MaxLength(2000)]
+    public List<string>? Chapters { get; set; }
 }
 
 /// <summary>Beginn des laufenden Zyklus verschieben (rückdatieren).</summary>
@@ -37,6 +51,9 @@ public class RecordWoodpeckerAttemptDto
     public int TimeSeconds { get; set; }
     /// <summary>Höchste aufgedeckte Tipp-Stufe (0–3); geklemmt über <c>AttemptRecording</c>, fehlt = 0.</summary>
     public int HintsUsed { get; set; }
+    /// <summary>Zyklus, in dem die Aufgabe gestellt wurde. Passt er nicht (mehr) zum laufenden → 409: ein verspätet
+    /// nachgesendeter Versuch darf nicht im nächsten Zyklus zählen. Fehlt bei älteren Clients = ungeprüft.</summary>
+    public int? Cycle { get; set; }
 }
 
 /// <summary>„Ab hier gelöst“ setzen bzw. löschen (1.114.0), dazu die Wertung des gerade offenen Versuchs.</summary>
@@ -79,10 +96,14 @@ public class WoodpeckerBookDto
 public class WoodpeckerCycleDto
 {
     public int Number { get; set; }
-    public int TargetDays { get; set; }
+    /// <summary>Zieldauer; <c>null</c> = keine (Zyklus 1 eines festen Satzes).</summary>
+    public int? TargetDays { get; set; }
     public DateTime StartedAt { get; set; }
-    /// <summary>Gültige Frist: die verlängerte (<see cref="ExtendedUntil"/>), sonst Beginn + <see cref="TargetDays"/>.</summary>
-    public DateTime Deadline { get; set; }
+    /// <summary>Gültige Frist: die verlängerte (<see cref="ExtendedUntil"/>), sonst Beginn + <see cref="TargetDays"/>;
+    /// <c>null</c> = keine Frist.</summary>
+    public DateTime? Deadline { get; set; }
+    /// <summary>Davon im Archiv verbracht (zählt nicht als Dauer); nur Zyklus 1 eines festen Satzes.</summary>
+    public int PausedSeconds { get; set; }
     /// <summary>Verlängert bis (1.007.0); <c>null</c> = Frist aus dem Buch. <see cref="TargetDays"/> bleibt die Buchzahl.</summary>
     public DateTime? ExtendedUntil { get; set; }
     public DateTime? FinishedAt { get; set; }
@@ -106,9 +127,13 @@ public class WoodpeckerPlanDto
     /// <summary>Archiviert am (0.958.0); <c>null</c> = aktiv. Archiviert → <see cref="Status"/> = <c>archived</c>.</summary>
     public DateTime? ArchivedAt { get; set; }
     public List<WoodpeckerBookDto> Books { get; set; } = new();
-    /// <summary>Größe des Satzes (in Zyklus 1 wachsend).</summary>
+    /// <summary><c>collect</c> = „4 Wochen sammeln“, <c>fixed</c> = „Fester Satz“ (Zyklus 1 ohne Frist).</summary>
+    public string Mode { get; set; } = "collect";
+    /// <summary>Zieltage des nächsten Zyklus; in Zyklus 1 eines festen Satzes so, als endete er jetzt. <c>null</c> = keiner mehr.</summary>
+    public int? NextTargetDays { get; set; }
+    /// <summary>Größe des Satzes (beim Sammeln in Zyklus 1 wachsend; fester Satz: von Anfang an ganz).</summary>
     public int SetSize { get; set; }
-    /// <summary>Lösbare Aufgaben aller Kurse zusammen.</summary>
+    /// <summary>Lösbare Aufgaben aller Kurse zusammen; fester Satz: Größe beim Anlegen.</summary>
     public int AvailableCount { get; set; }
     public int CurrentCycle { get; set; }
     public int MaxCycles { get; set; }
@@ -176,7 +201,8 @@ public class WoodpeckerStatsDto
 public class WoodpeckerStatsCycleDto
 {
     public int Number { get; set; }
-    public int TargetDays { get; set; }
+    /// <summary><c>null</c> = ohne Frist (Zyklus 1 eines festen Satzes).</summary>
+    public int? TargetDays { get; set; }
     public DateTime StartedAt { get; set; }
     public DateTime? FinishedAt { get; set; }
     public int Attempted { get; set; }
@@ -338,5 +364,7 @@ public class WoodpeckerNextDto
     public BookPuzzleDto? Puzzle { get; set; }
     /// <summary>Eigene Angabe „Ab hier gelöst“ zu <see cref="Puzzle"/> in Halbzügen (1.114.0); <c>null</c> = keine.</summary>
     public int? SolvePoint { get; set; }
+    /// <summary>Keine Aufgabe, obwohl der Zyklus noch läuft: die offenen gehören zu Kursen ohne Zugang (R3-003).</summary>
+    public bool Resting { get; set; }
     public WoodpeckerPlanDto Plan { get; set; } = new();
 }

@@ -489,7 +489,7 @@ public class WoodpeckerServiceTests : IDisposable
     [InlineData(2, 5, 5, 0.2, 1)]        // weniger als ein Tag gilt als ein Tag
     [InlineData(2, 0, 5, 3.0, 1)]
     public void SuggestExtensionDays_FromPace(int number, int open, int attempted, double elapsed, int expected) =>
-        Assert.Equal(expected, WoodpeckerRules.SuggestExtensionDays(number, open, attempted, elapsed));
+        Assert.Equal(expected, WoodpeckerRules.SuggestExtensionDays(WoodpeckerRules.TargetDays(number), open, attempted, elapsed));
 
     [Fact]
     public async Task FinishSet_WithoutAnyPuzzle_Rejected()

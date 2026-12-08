@@ -64,6 +64,7 @@ import { BookHints } from './book-hints';
 import { BookWoodpeckerMode } from './book-woodpecker-mode';
 import { WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { WoodpeckerFinishService } from '../woodpecker/woodpecker-finish.service';
 import { WoodpeckerStatsDialogComponent } from '../woodpecker/woodpecker-stats-dialog.component';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
@@ -111,6 +112,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   protected override requestRender(): void { this.cdr?.markForCheck(); }
 
   readonly woodpeckerService = inject(WoodpeckerService);
+  private readonly injector = inject(Injector);
+  private get woodpeckerFinish(): WoodpeckerFinishService { return this.injector.get(WoodpeckerFinishService); }
   /** „Frist um – verlängern oder abschließen?“ (1.007.0); optional, damit schlanke Test-Injektoren ohne ihn auskommen. */
   readonly woodpeckerDeadline = inject(WoodpeckerDeadlinePrompt, { optional: true }) ?? undefined;
 
@@ -667,6 +670,21 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       this.resumeTimer();
       this.requestRender();
     });
+  }
+
+  /** „Zyklus beenden“ (fester Satz, Zyklus 1): laufende Meldung abwarten, Uhr anhalten, fragen; beendet → Abschlussansicht. */
+  async finishWoodpeckerCycle(): Promise<void> {
+    const plan = this.woodpecker.plan;
+    if (!plan || this.timerPaused) return;
+    this.leaveAttempt();
+    this.pauseTimer();
+    try {
+      await this.woodpecker.idle();
+      if (await this.woodpeckerFinish.finish(plan) && !this.destroyed) this.woodpecker.loadNext();
+    } finally {
+      this.resumeTimer();
+      this.requestRender();
+    }
   }
 
   /** Auge im Wochenpost: NACH dem ersten Zug aufgedeckt → dieses Puzzle zählt als „einfach".

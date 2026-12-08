@@ -1,6 +1,10 @@
-import { todayYmd, WoodpeckerPlan, WoodpeckerStats } from './woodpecker.service';
+import { isOpenEndedCycle, todayYmd, WoodpeckerPlan, WoodpeckerStats } from './woodpecker.service';
 
 const DAY_MS = 86_400_000;
+
+/** Zyklus ohne Frist: erst ab so vielen Aufgaben und Tagen ein voraussichtliches Ende — darunter ist das Tempo Zufall. */
+export const ETA_MIN_ATTEMPTS = 10;
+export const ETA_MIN_DAYS = 2;
 
 /**
  * Statistik + Hochrechnung des laufenden Zyklus (Wunsch 2026-11-10: „wie viel gelöst, wie viel mit Hint,
@@ -38,7 +42,8 @@ export interface WoodpeckerCycleStats {
   /** Zyklus 1: bei diesem Tempo ≈ so viele Aufgaben im Satz bis zur Frist (≤ alle Aufgaben der Kurse);
    *  `null` ohne Versuch oder ab Zyklus 2. */
   projectedSet: number | null;
-  deadlineIso: string;
+  /** `null` = Zyklus ohne Frist (Zyklus 1 eines festen Satzes): `open`/`etaIso` sind gefüllt, `onTrack` nicht. */
+  deadlineIso: string | null;
 }
 
 /** Lokale Mitternacht des Zeitpunkts (ms). */
@@ -66,6 +71,9 @@ export function calendarDaysSince(fromMs: number, nowMs: number): number {
  *   Tage, im Plan, wenn ≤ Frist. Das Soll je Tag steht in {@link woodpeckerDailyGoal} (über den Tag fest).
  * - Zyklus 1: ≈ Satz bis zur Frist = bearbeitet + Tempo × verbleibende Tage (anteilig), höchstens alle Aufgaben.
  *
+ * - Zyklus 1 eines festen Satzes: wie ab Zyklus 2, aber ohne Frist; das Ende erst ab {@link ETA_MIN_ATTEMPTS} Aufgaben und
+ *   {@link ETA_MIN_DAYS} Tagen.
+ *
  * Der Vorzyklus (Quote, Ø) steht seit 2026-11-18 nicht mehr hier: die Übersicht ({@link woodpeckerOverview}) vergleicht
  * auf denselben Aufgaben, die Verlaufstabelle zeigt die ganzen Zyklen.
  */
@@ -73,17 +81,18 @@ export function woodpeckerCycleStats(plan: WoodpeckerPlan | null | undefined, no
   const c = plan?.cycles.length ? plan.cycles[plan.cycles.length - 1] : null;
   if (!plan || !c) return null;
   const start = new Date(c.startedAt).getTime();
-  const deadline = new Date(c.deadline).getTime();
+  const openEnded = isOpenEndedCycle(plan);
+  const deadline = c.deadline ? new Date(c.deadline).getTime() : Infinity;
   const attempted = Math.max(0, c.attempted);
   const solved = Math.max(0, c.solved);
   const hinted = Math.max(0, c.hinted ?? 0);
   const solvedWithHint = Math.max(0, c.solvedWithHint ?? 0);
   const ratePct = attempted ? (100 * solved) / attempted : null;
   const avgSeconds = attempted ? Math.round(c.timeSeconds / attempted) : null;
-  const daysElapsed = calendarDaysSince(start, now);
+  const daysElapsed = Math.max(1, calendarDaysSince(start, now) - Math.floor((c.pausedSeconds ?? 0) * 1000 / DAY_MS));
   const perDay = attempted / daysElapsed;
   const msLeft = deadline - now;
-  const daysLeft = Math.max(0, Math.ceil(msLeft / DAY_MS));
+  const daysLeft = openEnded ? 0 : Math.max(0, Math.ceil(msLeft / DAY_MS));
   const overdue = msLeft <= 0;
 
   let open: number | null = null;
@@ -92,13 +101,14 @@ export function woodpeckerCycleStats(plan: WoodpeckerPlan | null | undefined, no
   let onTrack: boolean | null = null;
   let projectedSet: number | null = null;
 
-  if (c.number > 1) {
+  if (c.number > 1 || openEnded) {
     open = Math.max(0, plan.setSize - attempted);
     remainingSeconds = avgSeconds != null ? open * avgSeconds : null;
-    if (open > 0 && perDay > 0) {
+    const enough = !openEnded || (attempted >= ETA_MIN_ATTEMPTS && daysElapsed >= ETA_MIN_DAYS);
+    if (open > 0 && perDay > 0 && enough) {
       const eta = now + (open / perDay) * DAY_MS;
       etaIso = new Date(eta).toISOString();
-      onTrack = eta <= deadline;
+      onTrack = openEnded ? null : eta <= deadline;
     }
   } else if (attempted > 0) {
     const rest = Math.max(0, msLeft / DAY_MS);
@@ -150,7 +160,7 @@ export function calendarDaysUntil(deadlineMs: number, nowMs: number): number {
  * - **erreicht**, wenn heute ≥ Soll (oder nichts mehr offen ist).
  * - Nur mit laufendem Zyklus (`status === 'solving'`) und vor der Frist; sonst `null` (Pause, bereit, abgeschlossen,
  *   archiviert, Frist überschritten — dort steht bereits „Frist überschritten“).
- * - Zyklus 1 hat kein Soll (`target: null`): nur die Zahl von heute.
+ * - Zyklus 1 hat kein Soll (`target: null`, auch beim festen Satz — er hat keine Frist): nur die Zahl von heute.
  * - `today`: Vorgabe `plan.todayAttempted` (Server, lokaler Tag über `utcOffsetMinutes`). Fehlt das Feld (älterer
  *   Server hinter neuem Frontend) → `null`, also KEINE Anzeige statt eines falschen „0 von n“. Das Statistik-Fenster
  *   übergibt die Zahl aus `/stats`.
@@ -161,10 +171,11 @@ export function woodpeckerDailyGoal(
   const c = plan?.cycles.length ? plan.cycles[plan.cycles.length - 1] : null;
   if (!plan || !c || plan.status !== 'solving' || c.finishedAt) return null;
   if (typeof today !== 'number' || !Number.isFinite(today)) return null;
-  const deadline = new Date(c.deadline).getTime();
-  if (!Number.isFinite(deadline) || deadline <= now) return null;
   const attempted = Math.max(0, c.attempted);
   const done = Math.min(Math.max(0, Math.floor(today)), attempted);
+  if (isOpenEndedCycle(plan)) return { today: done, target: null, open: null, days: null, reached: false };
+  const deadline = new Date(c.deadline ?? NaN).getTime();
+  if (!Number.isFinite(deadline) || deadline <= now) return null;
   if (c.number <= 1) return { today: done, target: null, open: null, days: null, reached: false };
   const open = Math.max(0, plan.setSize - attempted);
   const days = calendarDaysUntil(deadline, now);
@@ -218,7 +229,7 @@ export function woodpeckerSchedule(plan: WoodpeckerPlan | null | undefined, now:
   const c = plan?.cycles.length ? plan.cycles[plan.cycles.length - 1] : null;
   if (!plan || !c || plan.status !== 'solving' || c.finishedAt || c.number <= 1) return null;
   const start = new Date(c.startedAt).getTime();
-  const deadline = new Date(c.deadline).getTime();
+  const deadline = new Date(c.deadline ?? NaN).getTime();
   const setSize = Math.floor(plan.setSize);
   if (!Number.isFinite(start) || !Number.isFinite(deadline) || deadline <= start || !(setSize > 0)) return null;
   if (typeof c.attempted !== 'number' || !Number.isFinite(c.attempted)) return null;
@@ -287,7 +298,7 @@ export function planWithStats(plan: WoodpeckerPlan, stats: WoodpeckerStats | nul
   if (!stats || !cur || !last || last.number !== cur.number || stats.planId !== plan.id) return plan;
   return {
     ...plan,
-    setSize: plan.currentCycle > 1 ? stats.setSize : plan.setSize,
+    setSize: plan.currentCycle > 1 || plan.mode === 'fixed' ? stats.setSize : plan.setSize,
     cycles: plan.cycles.map(c => (c === last
       ? { ...c, attempted: cur.attempted, solved: cur.solved, timeSeconds: cur.timeSeconds, hinted: cur.hinted,
           solvedWithHint: Math.max(0, cur.solved - cur.solvedClean) }

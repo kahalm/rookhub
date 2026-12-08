@@ -15,6 +15,8 @@ internal static class TrainingDataEraser
         db.MarkedPositions.RemoveRange(await db.MarkedPositions.Where(m => m.UserId == userId).ToListAsync());
         db.MarkedPositionNoteRevisions.RemoveRange(await db.MarkedPositionNoteRevisions.Where(m => m.UserId == userId).ToListAsync());
         db.Worksheets.RemoveRange(await db.Worksheets.Where(w => w.UserId == userId).ToListAsync());
+        // Aufgabensammlungen (Woodpecker): der Name ist Freitext. Aufgaben cascaden, Trainings behalten ihren eigenen Satz.
+        db.WoodpeckerCollections.RemoveRange(await db.WoodpeckerCollections.Where(c => c.UserId == userId).ToListAsync());
     }
 
     /// <summary>Trainerstunden (Trainingsvideos): Stunden samt Partien, Segmenten, Fragen, Notizen, Teilen-Links und der Übungsstand —

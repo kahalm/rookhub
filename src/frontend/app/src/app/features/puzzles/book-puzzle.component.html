@@ -132,7 +132,7 @@
             [hasPuzzle]="!!puzzle" [state]="state" [inCourse]="inCourse" [inWeekly]="inWeekly" [isDaily]="isDaily"
             [inWoodpecker]="inWoodpecker" [woodpeckerPlan]="woodpecker.plan" [woodpeckerAttempted]="woodpecker.cycle?.attempted ?? 0"
             [woodpeckerPercent]="woodpecker.percent" [woodpeckerDaysLeft]="woodpecker.daysLeft" [woodpeckerOverdue]="woodpecker.overdue"
-            [woodpeckerMissing]="woodpecker.missing" [woodpeckerDoneText]="woodpecker.doneText"
+            [woodpeckerMissing]="woodpecker.missing" [woodpeckerResting]="woodpecker.resting" [woodpeckerDoneText]="woodpecker.doneText"
             [woodpeckerRepeatHint]="woodpecker.repeatHint"
             [browseInBook]="browseInBook" [isLoggedIn]="isLoggedIn"
             [titleDisplay]="titleDisplay" [chapterDisplay]="chapterDisplay" [bookName]="displayBookName"
@@ -154,7 +154,7 @@
             (back)="inWeekly ? weekly.backToOverview() : inWoodpecker ? woodpecker.backToOverview() : course.backToCourse()" (languagePicked)="leaveAttempt(); lang.pick($event)"
             (statsToggled)="statsOpen.set(!statsOpen())" (switchLinked)="leaveAttempt(); course.switchToLinked()"
             (weeklyModeToggled)="leaveAttempt(); weekly.toggleMode()" (weeklyOverview)="weekly.backToOverview()"
-            (courseOverview)="course.backToCourse()" (woodpeckerOverview)="woodpecker.backToOverview()" (woodpeckerStats)="openWoodpeckerStats()" (retryFailed)="leaveAttempt(); course.retryFailed()" (restartCourse)="leaveAttempt(); course.restart()"
+            (courseOverview)="course.backToCourse()" (woodpeckerOverview)="woodpecker.backToOverview()" (woodpeckerStats)="openWoodpeckerStats()" (woodpeckerFinish)="finishWoodpeckerCycle()" (retryFailed)="leaveAttempt(); course.retryFailed()" (restartCourse)="leaveAttempt(); course.restart()"
             (courseNext)="leaveAttempt(); course.next()" (nextInBook)="leaveAttempt(); book.next()" (randomInBook)="leaveAttempt(); book.random()"
             (prevDaily)="leaveAttempt(); daily.prev()" (nextDaily)="leaveAttempt(); daily.next()" />
 

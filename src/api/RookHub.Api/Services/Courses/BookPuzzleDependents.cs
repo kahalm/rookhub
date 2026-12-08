@@ -51,6 +51,8 @@ public static class BookPuzzleDependents
             await db.CourseFlashcardMarks.Where(x => ids.Contains(x.BookPuzzleId)).ToListAsync(ct))),
         (typeof(WoodpeckerSetItem), async (db, ids, ct) => db.WoodpeckerSetItems.RemoveRange(
             await db.WoodpeckerSetItems.Where(x => ids.Contains(x.BookPuzzleId)).ToListAsync(ct))),
+        (typeof(WoodpeckerCollectionItem), async (db, ids, ct) => db.WoodpeckerCollectionItems.RemoveRange(
+            await db.WoodpeckerCollectionItems.Where(x => ids.Contains(x.BookPuzzleId)).ToListAsync(ct))),
         (typeof(WoodpeckerAttempt), async (db, ids, ct) => db.WoodpeckerAttempts.RemoveRange(
             await db.WoodpeckerAttempts.Where(x => ids.Contains(x.BookPuzzleId)).ToListAsync(ct))),
         (typeof(WoodpeckerSolvePoint), async (db, ids, ct) => db.WoodpeckerSolvePoints.RemoveRange(

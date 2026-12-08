@@ -289,6 +289,10 @@ export const STATES = [
   // Nur Konten mit lösbaren Kursen: ohne Kurs führt die leere Übersicht seit 0.807.0 direkt zu den Kursen (kein Dialog).
   { of: 'rookhub__woodpecker', name: 'anlegen', auth: ['user', 'admin'],
     steps: [{ click: '.page .header-actions button, .page .empty-state button' }], expect: DIALOG },
+  { of: 'rookhub__woodpecker', name: 'anlegen-fester-satz', auth: ['user', 'admin'],
+    steps: [{ click: '.page .header-actions button, .page .empty-state button' }, { click: '.kinds mat-radio-button:nth-child(2) input' },
+      { click: 'app-woodpecker-source-picker .expand >> nth=0' }, { waitFor: 'app-woodpecker-source-picker .chapter' }],
+    expect: 'app-woodpecker-source-picker .chapter' },
   { of: 'rookhub__woodpecker', name: 'plan-menue', auth: ['admin'], steps: [{ click: '.plans .plan .plan-head button[mat-icon-button]' }], expect: MENU },
   // Statistik-Fenster über dem Löser (0.992.0): Übersicht oben, die Aufgabe steht so lange (Brett unkenntlich).
   // Nur admin: der Woodpecker-Plan legt seed.mjs (claude-dev) an; das normale Konto hat keinen, dort fiel die Adresse

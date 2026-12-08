@@ -9,7 +9,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map, Observable, of } from 'rxjs';
 import { apiErrorText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
-import { WOODPECKER_MAX_EXTENSION_DAYS, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
+import { nextCycleDays, WOODPECKER_MAX_EXTENSION_DAYS, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
 
 export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
 
@@ -99,15 +99,15 @@ export class WoodpeckerDeadlineDialogComponent {
   readonly maxDays = WOODPECKER_MAX_EXTENSION_DAYS;
   /** Noch offen: Zyklus 1 = Aufgaben der Kurse, die noch nicht im Satz sind; sonst Satz minus bearbeitet. */
   readonly open = Math.max(0, this.cycle.number === 1 ? this.plan.availableCount - this.plan.setSize : this.plan.setSize - this.cycle.attempted);
-  /** Zieldauer des nächsten Zyklus: halbiert, aufgerundet (wie im Backend). */
-  readonly nextDays = Math.ceil(this.cycle.targetDays / 2);
+  /** Zieldauer des nächsten Zyklus. */
+  readonly nextDays = nextCycleDays(this.plan);
 
-  readonly days = signal<number>(Math.min(this.maxDays, Math.max(1, this.plan.suggestedExtensionDays ?? this.cycle.targetDays)));
+  readonly days = signal<number>(Math.min(this.maxDays, Math.max(1, this.plan.suggestedExtensionDays ?? this.cycle.targetDays ?? 1)));
   readonly busy = signal(false);
   readonly daysValid = computed(() => { const d = Number(this.days()); return Number.isInteger(d) && d >= 1 && d <= this.maxDays; });
   /** Vorschau der neuen Frist: wie im Backend ab der späteren von jetzt und bisheriger Frist. */
   readonly newDeadline = computed(() => {
-    const from = Math.max(Date.now(), new Date(this.cycle.deadline).getTime());
+    const from = Math.max(Date.now(), new Date(this.cycle.deadline ?? 0).getTime());
     return new Date(from + Number(this.days()) * 86_400_000);
   });
 

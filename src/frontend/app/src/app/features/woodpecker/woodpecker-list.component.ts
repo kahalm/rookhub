@@ -20,8 +20,10 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { CourseService } from '../courses/course.service';
 import { WoodpeckerCreateDialogComponent, WoodpeckerDialogData, isWoodpeckerCourse } from './woodpecker-create-dialog.component';
 import { WoodpeckerDeadlinePrompt } from './woodpecker-deadline-dialog.component';
+import { WoodpeckerFinishService } from './woodpecker-finish.service';
+import { woodpeckerCycleStats } from './woodpecker-stats.util';
 import { WoodpeckerStatsDialogComponent } from './woodpecker-stats-dialog.component';
-import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
+import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCycleDays, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
 
 /**
  * `/woodpecker`: eigene Woodpecker-Trainings. Je Training eine Karte mit dem laufenden Zyklus (Frist, Fortschritt),
@@ -84,14 +86,18 @@ import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, Wo
                   <div class="meta">
                     <span class="chip" [class.done]="p.status === 'completed'">{{ ('woodpecker.status.' + p.status) | translate }}</span>
                     <span>{{ 'woodpecker.cycleOf' | translate: { n: c.number, max: p.maxCycles } }}</span>
-                    <span class="sep">{{ (c.targetDays === 1 ? 'woodpecker.targetOne' : 'woodpecker.target') | translate: { days: c.targetDays } }}</span>
+                    @if (c.targetDays !== null) {
+                      <span class="sep">{{ (c.targetDays === 1 ? 'woodpecker.targetOne' : 'woodpecker.target') | translate: { days: c.targetDays } }}</span>
+                    } @else {
+                      <span class="sep">{{ 'woodpecker.fixed.fixedName' | translate }}</span>
+                    }
                   </div>
                 </div>
                 <button mat-icon-button [matMenuTriggerFor]="menu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
                 <mat-menu #menu="matMenu">
                   @if (p.status === 'solving' && c.number === 1) {
                     <button mat-menu-item (click)="changeStart(p)"><mat-icon>event</mat-icon>{{ 'woodpecker.changeStart' | translate }}</button>
-                    @if (p.setSize > 0) {
+                    @if (p.setSize > 0 && p.mode !== 'fixed') {
                       <button mat-menu-item (click)="finishSet(p)"><mat-icon>flag</mat-icon>{{ 'woodpecker.finishSet' | translate }}</button>
                     }
                   }
@@ -105,23 +111,27 @@ import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, Wo
                   @case ('solving') {
                     <!-- d3-rk-woodpecker-balken-zeit-statt-satz: Zyklus 1 misst der Balken die verstrichene Frist — er steht
                          deshalb direkt unter der Fristzeile (mit Beschriftung), nicht unter „Satz: 0 Aufgaben“. -->
-                    @if (c.number === 1) {
+                    @if (c.number === 1 && p.mode !== 'fixed') {
                       <p>{{ (p.setSize === 1 ? 'woodpecker.setGrowingOne' : 'woodpecker.setGrowing') | translate: { n: p.setSize, total: p.availableCount } }}</p>
                     } @else {
                       <p>{{ 'woodpecker.cycleProgress' | translate: { done: c.attempted, total: p.setSize } }}</p>
                       <mat-progress-bar mode="determinate" [value]="p.setSize ? 100 * c.attempted / p.setSize : 0" />
                     }
+                    @if (c.deadline === null) {
+                      <p class="deadline">@if (eta(p); as at) { {{ 'woodpecker.fixed.eta' | translate: { date: (at | date: 'mediumDate') } }} } @else { {{ 'woodpecker.fixed.noDeadline' | translate }} }</p>
+                    } @else {
                     <p class="deadline" [class.over]="overdue(c)">
                       {{ (overdue(c) ? 'woodpecker.overdue' : (left(c) === 1 ? 'woodpecker.daysLeftOne' : 'woodpecker.daysLeft')) | translate: { days: left(c) } }}
                       · {{ c.deadline | date: 'short' }}
                     </p>
+                    }
                     @if (p.deadlinePassed) {
                       <!-- 1.007.0: Frist um, nicht alles bearbeitet — die Frage („verlängern oder abschließen?“) kommt beim
                            Öffnen von selbst; nach „Später“ hier wieder erreichbar. -->
                       <button mat-stroked-button class="decide" [disabled]="busy() === p.id" (click)="decide(p)">
                         <mat-icon>event_repeat</mat-icon>{{ 'woodpecker.deadline.decide' | translate }}
                       </button>
-                    } @else if (c.number === 1) {
+                    } @else if (c.number === 1 && c.deadline !== null) {
                       <mat-progress-bar class="time-bar" mode="determinate" [value]="timePercent(c)"
                         [attr.aria-label]="'woodpecker.timeBar' | translate: { used: elapsedDays(c), total: c.targetDays }" />
                     }
@@ -130,7 +140,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, Wo
                     <p>{{ 'woodpecker.breakUntil' | translate: { n: c.number + 1, at: (p.nextCycleAt | date: 'short') } }}</p>
                   }
                   @case ('ready') {
-                    <p>{{ (nextDays(c) === 1 ? 'woodpecker.readyOne' : 'woodpecker.ready') | translate: { n: c.number + 1, days: nextDays(c), size: p.setSize } }}</p>
+                    <p>{{ (nextDays(p) === 1 ? 'woodpecker.readyOne' : 'woodpecker.ready') | translate: { n: c.number + 1, days: nextDays(p), size: p.setSize } }}</p>
                   }
                   @case ('completed') {
                     <p>{{ 'woodpecker.completedAt' | translate: { at: (p.completedAt | date: 'mediumDate') } }}</p>
@@ -156,6 +166,9 @@ import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, Wo
                       <span class="reason">{{ 'woodpecker.breakReason' | translate }}</span>
                     </div>
                   }
+                }
+                @if (p.status === 'solving' && openEnded(p) && c.attempted > 0) {
+                  <button mat-stroked-button class="finish-btn" [disabled]="busy() === p.id" (click)="finishSet(p)"><mat-icon>flag</mat-icon>{{ 'woodpecker.fixed.finish' | translate }}</button>
                 }
                 @if (hasAttempts(p)) {
                   <button mat-stroked-button class="stats-btn" (click)="openStats(p)"><mat-icon>bar_chart</mat-icon>{{ 'woodpecker.statistics' | translate }}</button>
@@ -226,7 +239,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, WoodpeckerCycle, WoodpeckerPlan, Wo
                 <td class="num">{{ cy.attempted }}</td>
                 <td class="num">{{ cy.attempted ? (100 * cy.solved / cy.attempted | pct) : '–' }}</td>
                 <td class="num">{{ clock(cy.timeSeconds) }}</td>
-                <td class="num">{{ usedDays(cy, asPlan(p).archivedAt) }} / {{ cy.targetDays }}</td>
+                <td class="num">{{ usedDays(cy, asPlan(p).archivedAt) }}@if (cy.targetDays !== null) { / {{ cy.targetDays }}}</td>
               </tr>
             }
           </tbody>
@@ -302,6 +315,7 @@ export class WoodpeckerListComponent implements OnInit {
   private translate = inject(TranslateService);
   private courses = inject(CourseService);
   private deadlinePrompt = inject(WoodpeckerDeadlinePrompt);
+  private finisher = inject(WoodpeckerFinishService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroyed = false;
@@ -381,26 +395,28 @@ export class WoodpeckerListComponent implements OnInit {
   /** Typ für die Vorlagen-Variable der Zyklen-Tabelle (`ng-template let-p` ist `any`). */
   asPlan(p: WoodpeckerPlan): WoodpeckerPlan { return p; }
   left(c: WoodpeckerCycle): number { return daysLeft(c.deadline); }
-  overdue(c: WoodpeckerCycle): boolean { return new Date(c.deadline).getTime() < Date.now(); }
-  /** Zieltage des nächsten Zyklus: halbiert, aufgerundet (wie im Backend). */
-  nextDays(c: WoodpeckerCycle): number { return Math.ceil(c.targetDays / 2); }
+  overdue(c: WoodpeckerCycle): boolean { return isOverdue(c.deadline); }
+  nextDays(p: WoodpeckerPlan): number { return nextCycleDays(p); }
+  openEnded(p: WoodpeckerPlan): boolean { return isOpenEndedCycle(p); }
+  /** Zyklus ohne Frist: voraussichtliches Ende, sobald das Tempo etwas aussagt. */
+  eta(p: WoodpeckerPlan): string | null { return woodpeckerCycleStats(p)?.etaIso ?? null; }
   clock(seconds: number): string { return formatSecondsClock(seconds); }
 
   /** Anteil der verstrichenen Frist in Prozent (Zyklus 1: der Satz wächst, die Zeit läuft). */
   timePercent(c: WoodpeckerCycle): number {
-    const start = new Date(c.startedAt).getTime(), end = new Date(c.deadline).getTime();
+    const start = new Date(c.startedAt).getTime(), end = new Date(c.deadline ?? c.startedAt).getTime();
     return Math.min(100, Math.max(0, 100 * (Date.now() - start) / (end - start)));
   }
 
   /** Verstrichene volle Tage des laufenden Zyklus (für die Beschriftung des Zeitbalkens), höchstens die Frist. */
   elapsedDays(c: WoodpeckerCycle): number {
-    return Math.min(c.targetDays, Math.max(0, Math.floor((Date.now() - new Date(c.startedAt).getTime()) / 86_400_000)));
+    return Math.min(c.targetDays ?? Infinity, Math.max(0, Math.floor((Date.now() - new Date(c.startedAt).getTime()) / 86_400_000)));
   }
 
   /** Gebrauchte Tage eines Zyklus (aufgerundet; laufend = bis jetzt, archiviert mitten im Zyklus = bis zur Archivierung). */
   usedDays(c: WoodpeckerCycle, archivedAt?: string | null): number {
     const end = c.finishedAt ? new Date(c.finishedAt).getTime() : archivedAt ? new Date(archivedAt).getTime() : Date.now();
-    return Math.max(1, Math.ceil((end - new Date(c.startedAt).getTime()) / 86_400_000));
+    return Math.max(1, Math.ceil((end - new Date(c.startedAt).getTime() - (c.pausedSeconds ?? 0) * 1000) / 86_400_000));
   }
 
   /** Neues Training; ein vorhandenes aktives archiviert der Dialog mit (Hinweis + `archiveCurrent`). */
@@ -439,9 +455,9 @@ export class WoodpeckerListComponent implements OnInit {
   }
 
   finishSet(p: WoodpeckerPlan): void {
-    this.confirm.ask('woodpecker.finishSetConfirm', { n: p.setSize }).subscribe(ok => {
-      if (ok) this.run(p, this.service.finishSet(p.id));
-    });
+    if (this.busy() !== null) return;
+    this.busy.set(p.id);
+    void this.finisher.finish(p).then(plan => { this.busy.set(null); if (plan) this.replace(plan); });
   }
 
   /** „Verlängern oder abschließen?“ auf Knopfdruck (nach „Später“). */

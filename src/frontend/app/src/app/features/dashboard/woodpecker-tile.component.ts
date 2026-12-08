@@ -10,10 +10,10 @@ import { DatePipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { apiErrorText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
-import { activeWoodpeckerPlan, daysLeft, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
+import { activeWoodpeckerPlan, daysLeft, isOverdue, nextCycleDays, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { WoodpeckerDailyGoalComponent } from '../woodpecker/woodpecker-daily-goal.component';
 import { WoodpeckerScheduleComponent } from '../woodpecker/woodpecker-schedule.component';
-import { woodpeckerDailyGoal, woodpeckerSchedule } from '../woodpecker/woodpecker-stats.util';
+import { woodpeckerCycleStats, woodpeckerDailyGoal, woodpeckerSchedule } from '../woodpecker/woodpecker-stats.util';
 
 /**
  * Inhalt der Dashboard-Kachel „Woodpecker“ (Kopf mit Titel/Untertitel baut das Dashboard wie bei jeder Kachel):
@@ -49,16 +49,20 @@ import { woodpeckerDailyGoal, woodpeckerSchedule } from '../woodpecker/woodpecke
         <a class="wp-name" [class.rh-tile-target]="p.status === 'ready'" routerLink="/woodpecker" [title]="p.name">{{ p.name }}</a>
         @switch (p.status) {
           @case ('solving') {
-            @if (c.number === 1) {
+            @if (c.number === 1 && p.mode !== 'fixed') {
               <p class="wp-line">{{ (p.setSize === 1 ? 'woodpecker.setGrowingOne' : 'woodpecker.setGrowing') | translate: { n: p.setSize, total: p.availableCount } }}</p>
             } @else {
               @let progress = 'woodpecker.cycleProgress' | translate: { done: c.attempted, total: p.setSize };
               <p class="wp-line">{{ progress }}</p>
               <mat-progress-bar class="wp-bar" mode="determinate" [value]="donePercent()" [attr.aria-label]="progress" />
             }
+            @if (c.deadline === null) {
+              <p class="wp-deadline">@if (eta(); as at) { {{ 'woodpecker.fixed.eta' | translate: { date: (at | date: 'mediumDate') } }} } @else { {{ 'woodpecker.fixed.noDeadline' | translate }} }</p>
+            } @else {
             <p class="wp-deadline" [class.over]="overdue()">
               {{ (overdue() ? 'woodpecker.overdue' : (left() === 1 ? 'woodpecker.daysLeftOne' : 'woodpecker.daysLeft')) | translate: { days: left() } }}
             </p>
+            }
             <!-- Tagesziel (0.993.0): „Heute: 23 von 50“, erreicht mit grünem Haken — ohne die Statistik zu öffnen. -->
             @if (dailyGoal(); as g) {
               <p class="wp-daily"><app-woodpecker-daily-goal [goal]="g" /></p>
@@ -176,9 +180,10 @@ export class WoodpeckerTileComponent {
   readonly schedule = computed(() => woodpeckerSchedule(this.plan()));
 
   left(): number { const c = this.cycle(); return c ? daysLeft(c.deadline) : 0; }
-  overdue(): boolean { const c = this.cycle(); return !!c && new Date(c.deadline).getTime() < Date.now(); }
-  /** Zieltage des nächsten Zyklus: halbiert, aufgerundet (wie im Backend und in der Übersicht). */
-  nextDays(): number { const c = this.cycle(); return c ? Math.ceil(c.targetDays / 2) : 0; }
+  overdue(): boolean { const c = this.cycle(); return !!c && isOverdue(c.deadline); }
+  /** Zyklus ohne Frist: voraussichtliches Ende, sobald das Tempo etwas aussagt. */
+  eta(): string | null { return woodpeckerCycleStats(this.plan())?.etaIso ?? null; }
+  nextDays(): number { const p = this.plan(); return p ? nextCycleDays(p) : 0; }
 
   /** Statistik-Fenster; der Code kommt erst jetzt, damit das Dashboard leicht bleibt. */
   async openStats(plan: WoodpeckerPlan): Promise<void> {

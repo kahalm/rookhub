@@ -57,7 +57,10 @@ public static class WoodpeckerStatsCalculator
         return (nowUtc + offset).Date - offset;
     }
 
-    public sealed record Cycle(int Number, DateTime StartedAt, DateTime? FinishedAt);
+    /// <param name="TargetDays">Zieltage (fehlt = laut Buch); <paramref name="NoTarget"/> = Zyklus ohne Frist.</param>
+    /// <param name="Paused">Im Archiv verbrachte Zeit, zählt nicht als Dauer.</param>
+    public sealed record Cycle(int Number, DateTime StartedAt, DateTime? FinishedAt, int? TargetDays = null, bool NoTarget = false,
+        TimeSpan Paused = default);
 
     /// <param name="cycles">Alle Zyklen des Plans (Reihenfolge egal); der mit der höchsten Nummer ist der laufende.</param>
     /// <param name="attempts">Alle gewerteten Versuche des Plans (je Zyklus höchstens einer je Aufgabe).</param>
@@ -85,7 +88,7 @@ public static class WoodpeckerStatsCalculator
             var row = new WoodpeckerStatsCycleDto
             {
                 Number = c.Number,
-                TargetDays = SafeTargetDays(c.Number),
+                TargetDays = c.NoTarget ? null : c.TargetDays ?? SafeTargetDays(c.Number),
                 StartedAt = c.StartedAt,
                 FinishedAt = c.FinishedAt,
                 Attempted = list.Count,
@@ -93,7 +96,7 @@ public static class WoodpeckerStatsCalculator
                 SolvedClean = list.Count(a => a.Solved && a.HintsUsed == 0),
                 Hinted = list.Count(a => a.HintsUsed > 0),
                 TimeSeconds = list.Sum(a => a.TimeSeconds),
-                DaysUsed = Math.Round(Math.Max(0, ((c.FinishedAt ?? nowUtc) - c.StartedAt).TotalDays), 2),
+                DaysUsed = Math.Round(Math.Max(0, ((c.FinishedAt ?? nowUtc) - c.StartedAt - c.Paused).TotalDays), 2),
                 HintsTrackedCount = list.Count(HintsTracked),
             };
             if (row.Attempted > 0)

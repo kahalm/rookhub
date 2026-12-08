@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.126.0", date: "2026-12-08", changes: [
+    { en: "Woodpecker: new kind of training “Fixed set”. You choose whole courses or single chapters (e-books too, as a course of your own) and see the number of puzzles before you start. The first cycle has no deadline and lasts until you are through. “End cycle” stops earlier and continues with the puzzles you have done. Later cycles take half the time of the first, then half again. “Collect for 4 weeks” works as before.",
+      de: "Woodpecker: neue Art „Fester Satz“. Du wählst ganze Kurse oder einzelne Kapitel (auch E-Books, als eigener Kurs) und siehst vor dem Start, wie viele Aufgaben es sind. Der erste Zyklus hat keine Frist und dauert, bis du durch bist. „Zyklus beenden“ hört früher auf und macht mit den bearbeiteten Aufgaben weiter. Die nächsten Zyklen dauern halb so lang wie der erste, dann wieder halb so lang. „4 Wochen sammeln“ bleibt wie bisher." },
+  ] },
   { version: "1.125.1", date: "2026-12-08", changes: [
     { en: "UI size above 100 %: pages fit the window again. On a computer, layouts now follow the enlarged view (the game page was far wider than the window at 150 %); on a phone, puzzles, analysis, games, courses and repertoires no longer stick out at 125 and 150 %.",
       de: "UI-Größe über 100 %: Die Seiten passen wieder ins Fenster. Am PC richtet sich die Aufteilung nach der vergrößerten Ansicht (die Partieseite war bei 150 % viel breiter als das Fenster), am Handy ragen Puzzles, Analyse, Partien, Kurse und Repertoires bei 125 und 150 % nicht mehr hinaus." },

@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { apiErrorText } from '../../core/api-error';
 import { isTransientHttpStatus } from '../../core/offline-queue.service';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
-import { daysLeft, WoodpeckerCycle, WoodpeckerNext, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
+import { daysLeft, isOverdue, WoodpeckerCycle, WoodpeckerNext, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { BookModeHost, BookModeStrategy } from './book-mode-host';
 import { BoundedMapStore } from '../../core/local-json-store';
 import { FailedAttempt, regradeAttempt, SolveSplits } from './solve-point.util';
@@ -32,6 +32,8 @@ export class BookWoodpeckerMode implements BookModeStrategy {
   plan: WoodpeckerPlan | null = null;
   /** Training gibt es nicht (mehr) oder gehört jemand anderem (404/403) — kein Verbindungsfehler. */
   missing = false;
+  /** Zyklus läuft, aber die offenen Aufgaben gehören zu Kursen ohne Zugang. */
+  resting = false;
   /** Dieser Aufgabe wurde schon ein Versuch gemeldet (der Server wertet ohnehin nur den ersten). */
   attemptRecorded = false;
   /** Nach einem Wiederholen: der erste Versuch ist schon gewertet. */
@@ -59,7 +61,7 @@ export class BookWoodpeckerMode implements BookModeStrategy {
 
   get daysLeft(): number { const c = this.cycle; return c ? daysLeft(c.deadline) : 0; }
   /** Frist des laufenden Zyklus vorbei (wie Übersicht und Statistik: „Frist überschritten“ statt „noch 0 Tage“). */
-  get overdue(): boolean { const c = this.cycle; return !!c && new Date(c.deadline).getTime() < Date.now(); }
+  get overdue(): boolean { const c = this.cycle; return !!c && isOverdue(c.deadline); }
 
   /** Fortschritt im Zyklus (ab Zyklus 2; in Zyklus 1 wächst der Satz noch). */
   get percent(): number {
@@ -72,6 +74,7 @@ export class BookWoodpeckerMode implements BookModeStrategy {
   get doneText(): string {
     const p = this.plan;
     if (!p) return '';
+    if (this.resting) return this.h.translate.instant('woodpecker.fixed.resting', { n: p.setSize - (this.cycle?.attempted ?? 0) });
     if (p.status === 'completed') return this.h.translate.instant('woodpecker.doneCompleted');
     return this.h.translate.instant('woodpecker.doneCycle', { n: p.currentCycle });
   }
@@ -94,6 +97,7 @@ export class BookWoodpeckerMode implements BookModeStrategy {
       next: r => {
         if (epoch !== h.loadEpoch) return;
         this.plan = r.plan;
+        this.resting = !!r.resting;
         this.missing = false;
         this.repeatHint = false;
         this.attemptRecorded = false;
@@ -180,19 +184,20 @@ export class BookWoodpeckerMode implements BookModeStrategy {
     this.attemptRecorded = true;
     const planId = this.planId;
     const puzzleId = h.puzzle.id;
+    const cycle = this.cycle?.number;
     const timeSeconds = h.solveSeconds;
     const hintsUsed = h.hintsUsed;
     const progress = h.solveProgress;
     this.failed = solved || !progress ? null : { puzzleId, cycle: this.cycle?.number ?? 0, timeSeconds, hintsUsed,
       completed: progress.completed, splits: { ...progress.splits } };
     const queue = () => {
-      if (h.offlineQueue.enqueue('POST', `/api/woodpecker/${planId}/attempts`, { bookPuzzleId: puzzleId, solved, timeSeconds, hintsUsed }))
+      if (h.offlineQueue.enqueue('POST', `/api/woodpecker/${planId}/attempts`, { bookPuzzleId: puzzleId, solved, timeSeconds, hintsUsed, cycle }))
         this.queuedIds.add(puzzleId);
       else h.snackbar.warn(h.translate.instant('woodpecker.saveFailed'));
     };
     if (!navigator.onLine || this.leaving) { queue(); return; }
     this.recording = true;
-    svc.recordAttempt(planId, puzzleId, solved, timeSeconds, hintsUsed).subscribe({
+    svc.recordAttempt(planId, puzzleId, solved, timeSeconds, hintsUsed, cycle).subscribe({
       next: plan => { this.plan = plan; this.settled(); },
       error: err => {
         const status = (err as HttpErrorResponse | null)?.status ?? 0;
@@ -240,8 +245,13 @@ export class BookWoodpeckerMode implements BookModeStrategy {
     });
   }
 
+  /** Wartet auf eine laufende Meldung (der Zyklus darf nicht davor enden). */
+  idle(): Promise<void> { return this.recording ? new Promise(r => this.waiting.push(r)) : Promise.resolve(); }
+  private waiting: (() => void)[] = [];
+
   private settled(): void {
     this.recording = false;
+    this.waiting.splice(0).forEach(r => r());
     if (!this.nextAfterRecord) return;
     this.nextAfterRecord = false;
     this.loadNext();

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,14 +7,17 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { apiErrorText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
 import { IsoDateFieldComponent } from '../../shared/date-field/iso-date-field.component';
+import { pctLocale } from '../../shared/format/pct';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { CourseListItem, CourseService } from '../courses/course.service';
-import { startOfLocalDayIso, todayYmd, WoodpeckerPlan, WoodpeckerService, ymdOf } from './woodpecker.service';
+import { WoodpeckerSelection, WoodpeckerSourcePickerComponent } from './woodpecker-source-picker.component';
+import { startOfLocalDayIso, todayYmd, WOODPECKER_MAX_FIXED_SET, WoodpeckerPlan, WoodpeckerService, ymdOf } from './woodpecker.service';
 
 /** Kurs mit lösbaren Aufgaben — Kalkulationsbücher haben keine Lösung. EINE Regel für Dialog und Übersicht. */
 export function isWoodpeckerCourse(c: CourseListItem): boolean {
@@ -28,6 +31,9 @@ export type WoodpeckerDialogData =
   | { mode: 'start'; plan: WoodpeckerPlan };
 
 /**
+ * Zwei Arten: „4 Wochen sammeln“ (Vorgabe) und „Fester Satz“ — ganze Kurse und/oder Kapitel, Zyklus 1 ohne Frist
+ * ({@link WoodpeckerSourcePickerComponent}); die Summe der Auswahl steht in der Knopfleiste.
+ *
  * Neues Woodpecker-Training: einen oder mehrere Kurse ankreuzen (Reihenfolge des Ankreuzens = Reihenfolge in
  * Zyklus 1) und den Beginn wählen — heute oder früher. Ein früherer Beginn übernimmt, was der Nutzer seit diesem Tag
  * in den Kursen gelöst hat. Alles andere (Fristen, Pause, Zyklenzahl) steht fest wie im Buch.
@@ -36,8 +42,8 @@ export type WoodpeckerDialogData =
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-woodpecker-create-dialog',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, MatDialogModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    TranslatePipe, IsoDateFieldComponent, LoadErrorComponent, LoadingSpinnerComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, MatDialogModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatRadioModule,
+    TranslatePipe, WoodpeckerSourcePickerComponent, IsoDateFieldComponent, LoadErrorComponent, LoadingSpinnerComponent],
   template: `
     <h2 mat-dialog-title>{{ (data.mode === 'create' ? 'woodpecker.create.title' : 'woodpecker.start.title') | translate }}</h2>
     <!-- c1-wp-dialog-kasten-im-kasten: EIN Scrollbereich (mat-dialog-content) mit Weiterscroll-Schatten; der Beginn
@@ -64,19 +70,35 @@ export type WoodpeckerDialogData =
           <span>{{ 'woodpecker.create.archiveNote' | translate: { name: archiveNames() } }}</span>
         </p>
       }
+      @if (data.mode === 'create' && showForm()) {
+        <mat-radio-group class="kinds" [attr.aria-label]="'woodpecker.fixed.kind' | translate" [value]="kind()" (change)="setKind($event.value)" [disabled]="busy()">
+          @for (k of kinds; track k) {
+            <mat-radio-button [value]="k">
+              <span class="k-name">{{ 'woodpecker.fixed.' + k + 'Name' | translate }}</span>
+              <span class="k-hint">{{ 'woodpecker.fixed.' + k + 'Hint' | translate }}</span>
+            </mat-radio-button>
+          }
+        </mat-radio-group>
+      }
       @if (showForm()) {
         <app-iso-date-field class="date" [label]="'woodpecker.create.start' | translate"
           [value]="startYmd()" (valueChange)="startYmd.set($event)" [max]="today" />
         <p class="hint">{{ 'woodpecker.create.startHint' | translate }}</p>
       }
       @if (data.mode === 'create' && showForm()) {
-        <p class="hint courses-hint">{{ 'woodpecker.create.coursesHint' | translate }}</p>
+        <p class="hint courses-hint">{{ (kind() === 'fixed' ? 'woodpecker.fixed.pickHint' : 'woodpecker.create.coursesHint') | translate }}</p>
         @if (courses().length > 8) {
           <mat-form-field appearance="outline" class="search" subscriptSizing="dynamic">
             <mat-label>{{ 'woodpecker.create.search' | translate }}</mat-label>
             <input matInput [value]="query()" (input)="query.set($any($event.target).value)" />
           </mat-form-field>
         }
+        <!-- Einmal geöffnet bleibt die Auswahl beim Hin- und Herschalten der Art erhalten. -->
+        @if (fixedSeen()) {
+          <app-woodpecker-source-picker [class.off]="kind() !== 'fixed'" [courses]="filtered()" [metaOf]="metaOf()" [disabled]="busy()"
+            (selectionChange)="selection.set($event)" (courseAdded)="addCourse($event)" />
+        }
+        @if (kind() === 'collect') {
         <div class="courses">
           @for (c of filtered(); track c.bookId) {
             <mat-checkbox [checked]="isSelected(c.bookId)" (change)="toggle(c.bookId, $event.checked)">
@@ -90,12 +112,25 @@ export type WoodpeckerDialogData =
             </mat-checkbox>
           }
         </div>
+        }
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <!-- UI-Sweep 2026-11-10 (d10-rk-woodpecker-grund-unter-knopfleiste): Grund des gesperrten Knopfs links IN der Knopfleiste (DESIGN 5.6). -->
-      @if (data.mode === 'create' && showForm() && selected().length === 0) {
-        <span class="why" role="status">{{ 'woodpecker.create.chooseCourse' | translate }}</span>
+      @if (data.mode === 'create' && showForm()) {
+        @if (kind() === 'fixed') {
+          <span class="why" role="status">
+            @if (selection().puzzles > maxSet) {
+              {{ 'woodpecker.fixed.tooMany' | translate: { n: (selection().puzzles | number), max: (maxSet | number) } }}
+            } @else if (selection().puzzles > 0) {
+              {{ (selection().puzzles === 1 ? 'woodpecker.fixed.sumOne' : 'woodpecker.fixed.sum') | translate: { n: (selection().puzzles | number) } }}
+            } @else {
+              {{ 'woodpecker.fixed.choose' | translate }}
+            }
+          </span>
+        } @else if (selected().length === 0) {
+          <span class="why" role="status">{{ 'woodpecker.create.chooseCourse' | translate }}</span>
+        }
       }
       <!-- d3-rk-woodpecker-leerdialog-luecke-abbrechen: ohne Kurs läuft kein Vorgang → „Schließen“ statt „Abbrechen“. -->
       <button mat-button mat-dialog-close [disabled]="busy()">{{ (noCourses() ? 'common.close' : 'common.cancel') | translate }}</button>
@@ -109,6 +144,13 @@ export type WoodpeckerDialogData =
   styles: [`
     :host { display: block; }
     .hint { margin: 0 0 8px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
+    .kinds { display: flex; flex-direction: column; margin-bottom: 8px; }
+    .kinds mat-radio-button { display: block; }
+    :host ::ng-deep .kinds .mdc-form-field { display: flex; width: 100%; min-height: 44px; }
+    :host ::ng-deep .kinds .mdc-label { flex: 1 1 auto; padding-block: 6px; }
+    .k-name { display: block; font-weight: 500; }
+    .k-hint { display: block; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
+    .off { display: none; }
     .courses-hint { margin-top: 8px; }
     .search { width: 100%; margin-bottom: 4px; }
     /* c1-wp-dialog-kasten-im-kasten: kein eigener Scrollkasten mehr — es scrollt nur mat-dialog-content. Den
@@ -159,6 +201,13 @@ export class WoodpeckerCreateDialogComponent implements OnInit {
   /** Gewählte Kurse in der Reihenfolge des Ankreuzens. */
   readonly selected = signal<number[]>([]);
 
+  readonly kinds = ['collect', 'fixed'] as const;
+  readonly kind = signal<'collect' | 'fixed'>('collect');
+  readonly fixedSeen = signal(false);
+  /** Auswahl des festen Satzes. */
+  readonly selection = signal<WoodpeckerSelection>({ sources: [], puzzles: 0, books: 0 });
+  readonly maxSet = WOODPECKER_MAX_FIXED_SET;
+
   readonly filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
     return q ? this.courses().filter(c => c.displayName.toLowerCase().includes(q)) : this.courses();
@@ -174,7 +223,18 @@ export class WoodpeckerCreateDialogComponent implements OnInit {
   /** Datum, Kursliste und „Training starten“ nur, wenn es etwas zu wählen gibt (Modus `start`: immer). */
   readonly showForm = computed(() => this.data.mode === 'start' || (!this.loading() && !this.loadFailed() && this.courses().length > 0));
   readonly canSave = computed(() => !this.busy() && !!this.startYmd() && this.startYmd() <= this.today
-    && (this.data.mode === 'start' || this.selected().length > 0));
+    && (this.data.mode === 'start' || (this.kind() === 'fixed'
+      ? this.selection().puzzles > 0 && this.selection().puzzles <= this.maxSet : this.selected().length > 0)));
+  /** Herkunft und letzter Übungstag als Text, nur für gleichnamige Kurse. */
+  readonly metaOf = computed(() => {
+    const dup = this.dupNames();
+    return (c: CourseListItem): string => {
+      if (!dup.has(c.displayName)) return '';
+      const origin = this.translate.instant(this.originKey(c), { name: c.sharedByUsername });
+      return !c.lastActivityAt ? origin : `${origin} · ${this.translate.instant('woodpecker.create.metaLast',
+        { date: formatDate(c.lastActivityAt, 'mediumDate', pctLocale(this.translate.getCurrentLang())) })}`;
+    };
+  });
 
   ngOnInit(): void { if (this.data.mode === 'create') this.load(); }
 
@@ -189,6 +249,18 @@ export class WoodpeckerCreateDialogComponent implements OnInit {
       },
       error: () => { this.loading.set(false); this.loadFailed.set(true); },
     });
+  }
+
+  setKind(kind: 'collect' | 'fixed'): void {
+    this.kind.set(kind);
+    if (kind === 'fixed') this.fixedSeen.set(true);
+  }
+
+  /** Aus einem E-Book angelegter Kurs: oben in die Liste (Filter leeren, damit er zu sehen ist). */
+  addCourse(c: { bookId: number; displayName: string; puzzleCount: number }): void {
+    this.query.set('');
+    if (!this.courses().some(x => x.bookId === c.bookId))
+      this.courses.update(list => [{ ...c, isOwned: true } as CourseListItem, ...list]);
   }
 
   isSelected(bookId: number): boolean { return this.selected().includes(bookId); }
@@ -209,7 +281,8 @@ export class WoodpeckerCreateDialogComponent implements OnInit {
     // Beginn des gewählten Tages — auch bei „heute“, damit schon heute Gelöstes mitzählt.
     const start = startOfLocalDayIso(this.startYmd());
     const call = this.data.mode === 'create'
-      ? this.woodpecker.create(this.selected(), start, !!this.archiveNames())
+      ? this.kind() === 'fixed' ? this.woodpecker.createFixed(this.selection().sources, start, !!this.archiveNames())
+      : this.woodpecker.create(this.selected(), start, !!this.archiveNames())
       : this.woodpecker.updateStart(this.data.plan.id, start);
     call.subscribe({
       next: plan => this.ref.close(plan),

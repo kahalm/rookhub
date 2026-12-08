@@ -27,8 +27,18 @@ public class WoodpeckerPlan
     /// aktiv. Je Nutzer höchstens EIN nicht archiviertes Training (Regel im <c>WoodpeckerService</c>).</summary>
     public DateTime? ArchivedAt { get; set; }
 
+    /// <summary>„Fester Satz“: so viele Aufgaben hatte der Satz beim Anlegen (er steht dann schon ganz in
+    /// <see cref="WoodpeckerSetItem"/>; Zyklus 1 ohne Frist). <c>null</c> = „4 Wochen sammeln“, der Satz wächst in Zyklus 1.</summary>
+    public int? FixedSetSize { get; set; }
+    public bool IsFixedSet => FixedSetSize != null;
+
+    /// <summary>Aufgabensammlung, aus der der feste Satz kopiert wurde (nur Herkunft — der Satz gehört dem Training).</summary>
+    public int? CollectionId { get; set; }
+    public WoodpeckerCollection? Collection { get; set; }
+
     public List<WoodpeckerPlanBook> Books { get; set; } = new();
     public List<WoodpeckerCycle> Cycles { get; set; } = new();
+    public List<WoodpeckerSetItem> SetItems { get; set; } = new();
 }
 
 /// <summary>Ein Kurs (<see cref="Book"/>) des Plans; <see cref="Position"/> = Reihenfolge in Zyklus 1.</summary>
@@ -42,8 +52,8 @@ public class WoodpeckerPlanBook
     public int Position { get; set; }
 }
 
-/// <summary>Ein Zyklus (Nummer 1–7). Frist = <see cref="StartedAt"/> + Tage laut Buch (28, 14, 7, 4, 2, 1, 1), außer verlängert
-/// (<see cref="ExtendedUntil"/>).</summary>
+/// <summary>Ein Zyklus (Nummer 1–7). Frist = <see cref="StartedAt"/> + Tage laut Buch (28, 14, 7, 4, 2, 1, 1) bzw. beim festen
+/// Satz laut <c>WoodpeckerRules.FixedTargetDays</c> (Zyklus 1: keine), außer verlängert (<see cref="ExtendedUntil"/>).</summary>
 public class WoodpeckerCycle
 {
     public int Id { get; set; }
@@ -55,9 +65,13 @@ public class WoodpeckerCycle
     /// <summary>Verlängerte Frist (1.007.0): nach Ablauf fragt die App „verlängern oder abschließen?“; verlängert gilt
     /// diese Frist statt der aus dem Buch. <c>null</c> = nie verlängert.</summary>
     public DateTime? ExtendedUntil { get; set; }
+    /// <summary>Im Archiv verbrachte Zeit (nur Zyklus 1 eines festen Satzes): zählt nicht zur Dauer, aus der sich die
+    /// späteren Zyklen ableiten.</summary>
+    public int PausedSeconds { get; set; }
 }
 
-/// <summary>Eine Aufgabe des Satzes — entsteht in Zyklus 1 mit dem ersten Versuch an ihr.
+/// <summary>Eine Aufgabe des Satzes — entsteht in Zyklus 1 mit dem ersten Versuch an ihr; beim festen Satz schon beim Anlegen
+/// (endet Zyklus 1 vorzeitig, fallen die unbearbeiteten heraus).
 /// <see cref="BookId"/> denormalisiert, damit das Löschen eines Kurses den Eintrag mitnimmt.</summary>
 public class WoodpeckerSetItem
 {

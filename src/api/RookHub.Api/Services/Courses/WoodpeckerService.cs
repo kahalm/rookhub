@@ -15,6 +15,8 @@ namespace RookHub.Api.Services.Courses;
 /// an diesen Kursen gemacht hat (<see cref="ImportCourseAttemptsAsync"/>) — wer schon 250 Aufgaben im Kurs gelöst hat,
 /// datiert den Start zurück und hat sie im Satz. Zyklus 1 endet auf Knopfdruck oder wenn alle Aufgaben der Kurse im
 /// Satz sind.</para>
+/// <para><b>Fester Satz</b> (<c>WoodpeckerService.FixedSet.cs</c>): der Satz ist von Anfang an die Auswahl, Zyklus 1 hat keine
+/// Frist und endet mit der letzten Aufgabe oder auf Knopfdruck (dann bleibt nur das Bearbeitete im Satz).</para>
 /// <para><b>Ab Zyklus 2</b> kommt der Satz in einer je Zyklus gemischten, aber von Beginn an festen Reihenfolge
 /// (<see cref="WoodpeckerRules.ShuffleKey"/>: Neu laden bringt dieselbe Aufgabe), je Aufgabe zählt der erste Versuch;
 /// der Zyklus endet, wenn alle Aufgaben bearbeitet sind.</para>
@@ -61,7 +63,9 @@ public partial class WoodpeckerService
     public async Task<WoodpeckerPlanDto> CreateAsync(int userId, bool isAdmin, CreateWoodpeckerPlanDto dto,
         CancellationToken ct = default, int utcOffsetMinutes = 0)
     {
-        var bookIds = dto.BookIds.Distinct().ToList();
+        var fixedSet = dto.Sources != null;
+        if (fixedSet && dto.BookIds.Count > 0) throw new DomainValidationException("Choose either courses or a fixed set.");
+        var bookIds = (fixedSet ? dto.Sources!.Select(s => s.BookId) : dto.BookIds).Distinct().ToList();
         if (bookIds.Count == 0) throw new DomainValidationException("Choose at least one course.");
         var now = Now;
         var startedAt = NormalizeUtc(dto.StartedAt ?? now);
@@ -79,6 +83,9 @@ public partial class WoodpeckerService
                 throw new DomainValidationException("Calculation courses have no solutions and cannot be used.");
         }
 
+        var lines = fixedSet ? await ResolveSourcesAsync(dto.Sources!, ct) : new List<SetLine>();
+        if (fixedSet) bookIds = lines.Select(l => l.BookId).Distinct().ToList();
+
         var names = bookIds.Select(id => books.First(b => b.Id == id))
             .Select(b => string.IsNullOrWhiteSpace(b.DisplayName) ? b.FileName : b.DisplayName);
         var name = string.Join(" + ", names);
@@ -92,6 +99,12 @@ public partial class WoodpeckerService
             Books = bookIds.Select((id, i) => new WoodpeckerPlanBook { BookId = id, Position = i }).ToList(),
             Cycles = { new WoodpeckerCycle { Number = 1, StartedAt = startedAt } },
         };
+        if (fixedSet)
+            UseCollection(plan, new WoodpeckerCollection
+            {
+                UserId = userId, Name = name, CreatedAt = now,
+                Items = lines.Select((l, i) => new WoodpeckerCollectionItem { BookId = l.BookId, BookPuzzleId = l.Id, Position = i }).ToList(),
+            }, lines);
 
         // EIN aktives Training je Nutzer (0.958.0): Prüfen, bisheriges archivieren und neues anlegen in EINER Transaktion
         // (in der Execution-Strategy, docs/konventionen.md). Die Sperre auf die Nutzerzeile reiht zwei gleichzeitige
@@ -156,6 +169,7 @@ public partial class WoodpeckerService
             if (await _db.WoodpeckerPlans.AnyAsync(p => p.UserId == userId && p.Id != planId && p.ArchivedAt == null, ct))
                 throw new ConflictException("Archive your current Woodpecker training before restoring another one.")
                 { Code = ApiErrorCodes.WoodpeckerActiveExists };
+            CountArchivedTimeAsPause(plan, Now);
             plan.ArchivedAt = null;
             await _db.SaveChangesAsync(ct);
             await RefreshAsync(plan, userId, ct);
@@ -227,7 +241,7 @@ public partial class WoodpeckerService
         if (plan.CompletedAt != null) throw new ConflictException("This Woodpecker training is already finished.");
         var current = Current(plan);
         if (current.FinishedAt != null) throw new ConflictException("This cycle is already finished.");
-        if (current.Number > 1 && Now < EffectiveDeadline(current))
+        if (current.Number > 1 && Now < EffectiveDeadline(plan, current))
             throw new ConflictException("The cycle still has time left.");
         await CloseAsync(plan, current, ct);
         return await BuildDtoAsync(plan, utcOffsetMinutes, ct);
@@ -249,7 +263,7 @@ public partial class WoodpeckerService
         if (plan.CompletedAt != null) throw new ConflictException("This Woodpecker training is already finished.");
         var current = Current(plan);
         if (current.FinishedAt != null) throw new ConflictException("This cycle is already finished.");
-        var from = EffectiveDeadline(current);
+        var from = EffectiveDeadline(plan, current) ?? throw new ConflictException("This cycle has no deadline.");
         if (from < Now) from = Now;
         current.ExtendedUntil = from.AddDays(days);
         await _db.SaveChangesAsync(ct);
@@ -263,12 +277,15 @@ public partial class WoodpeckerService
     /// </summary>
     private async Task CloseAsync(WoodpeckerPlan plan, WoodpeckerCycle current, CancellationToken ct)
     {
-        if (current.Number == 1 && await SetSizeAsync(plan.Id, ct) == 0)
-            throw new DomainValidationException("Solve at least one puzzle first.");
+        if (current.Number == 1)
+        {
+            // Fester Satz: nur das Bearbeitete bleibt — der Rest fällt aus dem Satz DIESES Trainings.
+            if (plan.IsFixedSet) await ReduceSetToAttemptedAsync(plan, ct);
+            else if (await SetSizeAsync(plan.Id, ct) == 0) throw new DomainValidationException("Solve at least one puzzle first.");
+        }
         var now = Now;
-        var deadline = EffectiveDeadline(current);
         var end = now;
-        if (now > deadline)
+        if (EffectiveDeadline(plan, current) is { } deadline && now > deadline)
         {
             var last = await _db.WoodpeckerAttempts.Where(a => a.PlanId == plan.Id && a.Cycle == current.Number)
                 .MaxAsync(a => (DateTime?)a.AttemptedAt, ct);
@@ -291,6 +308,8 @@ public partial class WoodpeckerService
         if (current.FinishedAt is not { } finished) throw new ConflictException("The current cycle is still running.");
         if (Now < finished + WoodpeckerRules.MinBreak)
             throw new ConflictException("Take at least one day off before the next cycle.");
+        // Ein Versuch, der sich mit dem Beenden von Zyklus 1 überschnitt, gehört noch in den Satz.
+        if (plan.IsFixedSet && current.Number == 1) await ReduceSetToAttemptedAsync(plan, ct);
         plan.Cycles.Add(new WoodpeckerCycle { PlanId = plan.Id, Number = current.Number + 1, StartedAt = Now });
         await _db.SaveChangesAsync(ct);
         return await BuildDtoAsync(plan, utcOffsetMinutes, ct);
@@ -307,12 +326,16 @@ public partial class WoodpeckerService
         await RefreshAsync(plan, userId, ct);
         var current = Current(plan);
         int? puzzleId = null;
-        if (plan.CompletedAt == null && current.FinishedAt == null)
+        var solving = plan.CompletedAt == null && current.FinishedAt == null;
+        if (solving)
         {
             var open = await AccessibleBookIdsAsync(plan, userId, isAdmin, ct);
-            puzzleId = current.Number == 1
-                ? await NextInSetOrderAsync(plan, open, ct)
-                : await FixedOrderRemainingAsync(plan.Id, current.Number, open, ct);
+            // Fester Satz: ein inzwischen zum Kalkulationsbuch gewordener Kurs ruht (ohne Lösung nicht spielbar).
+            if (plan.IsFixedSet)
+                open.ExceptWith(await _db.Books.Where(b => b.IsCalculation && open.Contains(b.Id)).Select(b => b.Id).ToListAsync(ct));
+            puzzleId = current.Number > 1 ? await FixedOrderRemainingAsync(plan.Id, current.Number, open, ct)
+                : plan.IsFixedSet ? await NextInFixedSetAsync(plan.Id, open, ct)
+                : await NextInSetOrderAsync(plan, open, ct);
         }
 
         BookPuzzleDto? puzzle = null;
@@ -324,7 +347,11 @@ public partial class WoodpeckerService
             if (bp.Book?.IsCalculation == true) BookPuzzleService.WithholdSolution(puzzle);
             else solvePoint = await SolvePointAsync(userId, bp, ct);
         }
-        return new WoodpeckerNextDto { Puzzle = puzzle, SolvePoint = solvePoint, Plan = await BuildDtoAsync(plan, utcOffsetMinutes, ct) };
+        return new WoodpeckerNextDto
+        {
+            Puzzle = puzzle, SolvePoint = solvePoint, Plan = await BuildDtoAsync(plan, utcOffsetMinutes, ct),
+            Resting = solving && puzzle == null,
+        };
     }
 
     public async Task<WoodpeckerPlanDto> RecordAttemptAsync(int userId, int planId, RecordWoodpeckerAttemptDto dto,
@@ -336,6 +363,7 @@ public partial class WoodpeckerService
         if (plan.CompletedAt != null) throw new ConflictException("This Woodpecker training is already finished.");
         var current = Current(plan);
         if (current.FinishedAt != null) throw new ConflictException("This cycle is already finished.");
+        if (dto.Cycle is { } cycle && cycle != current.Number) throw new ConflictException("This result belongs to an earlier cycle.");
 
         var puzzle = await _db.BookPuzzles.Where(bp => bp.Id == dto.BookPuzzleId)
             .Select(bp => new { bp.Id, bp.BookId, bp.IsInfoOnly })
@@ -345,7 +373,7 @@ public partial class WoodpeckerService
             || !await CourseAccess.CanAccessAsync(_db, userId, bookId, isAdmin, ct))   // Zugang wie beim Anlegen (R3-003)
             throw new NotFoundException("Puzzle not found.");
         var inSet = await _db.WoodpeckerSetItems.AnyAsync(i => i.PlanId == planId && i.BookPuzzleId == puzzle.Id, ct);
-        if (current.Number > 1 && !inSet) throw new NotFoundException("Puzzle not found.");
+        if ((current.Number > 1 || plan.IsFixedSet) && !inSet) throw new NotFoundException("Puzzle not found.");
 
         var already = await _db.WoodpeckerAttempts.AnyAsync(
             a => a.PlanId == planId && a.Cycle == current.Number && a.BookPuzzleId == puzzle.Id, ct);
@@ -387,7 +415,8 @@ public partial class WoodpeckerService
             .ToListAsync(ct);
         var setIds = await _db.WoodpeckerSetItems.AsNoTracking().Where(i => i.PlanId == planId)
             .Select(i => i.BookPuzzleId).ToListAsync(ct);
-        var cycles = plan.Cycles.Select(c => new WoodpeckerStatsCalculator.Cycle(c.Number, c.StartedAt, c.FinishedAt)).ToList();
+        var cycles = plan.Cycles.Select(c => new WoodpeckerStatsCalculator.Cycle(c.Number, c.StartedAt, c.FinishedAt,
+            TargetDays(plan, c.Number), TargetDays(plan, c.Number) == null, TimeSpan.FromSeconds(c.PausedSeconds))).ToList();
         var dto = WoodpeckerStatsCalculator.Compute(plan.Id, cycles, attempts, setIds, Now, utcOffsetMinutes);
 
         // Bezeichnungen der Sorgenkinder: nur Titel bzw. Kapitel — nie Stellung oder Lösung (DESIGN 2.7).
@@ -424,7 +453,12 @@ public partial class WoodpeckerService
 
     private static WoodpeckerCycle Current(WoodpeckerPlan plan) => plan.Cycles.OrderBy(c => c.Number).Last();
 
-    private static DateTime EffectiveDeadline(WoodpeckerCycle c) => WoodpeckerRules.Deadline(c.Number, c.StartedAt, c.ExtendedUntil);
+    /// <summary>Zieltage eines Zyklus; <c>null</c> = keine Frist (Zyklus 1 eines festen Satzes).</summary>
+    private int? TargetDays(WoodpeckerPlan plan, int number) =>
+        plan.IsFixedSet ? WoodpeckerRules.FixedTargetDays(number, FirstCycleDuration(plan)) : WoodpeckerRules.TargetDays(number);
+
+    private DateTime? EffectiveDeadline(WoodpeckerPlan plan, WoodpeckerCycle c) =>
+        c.ExtendedUntil ?? (TargetDays(plan, c.Number) is { } days ? c.StartedAt.AddDays(days) : null);
 
     private static DateTime NormalizeUtc(DateTime t) => t.Kind switch
     {
@@ -445,7 +479,13 @@ public partial class WoodpeckerService
     {
         var current = Current(plan);
         // Archiviert: eingefroren — kein Kurs-Import (0.958.0).
-        if (plan.ArchivedAt != null || plan.CompletedAt != null || current.FinishedAt != null || current.Number != 1) return;
+        if (plan.ArchivedAt != null || plan.CompletedAt != null || current.FinishedAt != null) return;
+        if (plan.IsFixedSet)
+        {
+            await RefreshFixedSetAsync(plan, userId, current, ct);
+            return;
+        }
+        if (current.Number != 1) return;
         await ImportCourseAttemptsAsync(plan, userId, current, ct);
         await FinishIfCompleteAsync(plan, current, Now, ct);
     }
@@ -457,7 +497,7 @@ public partial class WoodpeckerService
     {
         var bookIds = plan.Books.Select(b => b.BookId).ToList();
         var from = cycle1.StartedAt;
-        var to = EffectiveDeadline(cycle1);
+        var to = EffectiveDeadline(plan, cycle1) ?? Now;
         var attempts = await _db.CourseAttempts
             .Where(a => a.UserId == userId && bookIds.Contains(a.BookId) && a.AttemptedAt >= from && a.AttemptedAt < to)
             .Where(a => !_db.WoodpeckerSetItems.Any(i => i.PlanId == plan.Id && i.BookPuzzleId == a.BookPuzzleId))
@@ -493,7 +533,7 @@ public partial class WoodpeckerService
         if (cycle.FinishedAt != null) return;
         var setSize = await SetSizeAsync(plan.Id, ct);
         if (setSize == 0) return;
-        var full = cycle.Number == 1
+        var full = cycle.Number == 1 && !plan.IsFixedSet
             ? setSize >= await Solvable(plan.Books.Select(b => b.BookId)).CountAsync(ct)
             : await _db.WoodpeckerAttempts.CountAsync(a => a.PlanId == plan.Id && a.Cycle == cycle.Number, ct) >= setSize;
         if (!full) return;
@@ -536,7 +576,7 @@ public partial class WoodpeckerService
     {
         var openIds = open.ToList();
         var remaining = await _db.WoodpeckerSetItems
-            .Where(i => i.PlanId == planId && openIds.Contains(i.BookId))
+            .Where(i => i.PlanId == planId && openIds.Contains(i.BookId) && !i.BookPuzzle!.IsInfoOnly)   // sonst nicht meldbar
             .Where(i => !_db.WoodpeckerAttempts.Any(a => a.PlanId == planId && a.Cycle == cycle && a.BookPuzzleId == i.BookPuzzleId))
             .Select(i => i.BookPuzzleId)
             .ToListAsync(ct);
@@ -551,10 +591,11 @@ public partial class WoodpeckerService
         var books = await _db.Books.Where(b => bookIds.Contains(b.Id))
             .Select(b => new { b.Id, b.DisplayName, b.FileName })
             .ToListAsync(ct);
-        var counts = await Solvable(bookIds)
-            .GroupBy(bp => bp.BookId!.Value)
-            .Select(g => new { BookId = g.Key, Count = g.Count() })
-            .ToListAsync(ct);
+        var counts = plan.IsFixedSet
+            ? await _db.WoodpeckerSetItems.Where(i => i.PlanId == plan.Id).GroupBy(i => i.BookId)
+                .Select(g => new { BookId = g.Key, Count = g.Count() }).ToListAsync(ct)
+            : await Solvable(bookIds).GroupBy(bp => bp.BookId!.Value)
+                .Select(g => new { BookId = g.Key, Count = g.Count() }).ToListAsync(ct);
         var stats = await _db.WoodpeckerAttempts.Where(a => a.PlanId == plan.Id)
             .GroupBy(a => a.Cycle)
             .Select(g => new
@@ -584,13 +625,13 @@ public partial class WoodpeckerService
             status = Now < nextAt ? "break" : "ready";
         }
         // Frist um, Zyklus nicht fertig → die App fragt „verlängern oder abschließen?“ (1.007.0).
-        var deadlinePassed = status == "solving" && Now >= EffectiveDeadline(current) && (current.Number > 1 || setSize > 0);
+        var deadlinePassed = status == "solving" && Now >= EffectiveDeadline(plan, current) && (current.Number > 1 || setSize > 0);
         int? suggestedDays = null;
         if (deadlinePassed)
         {
             var attempted = stats.FirstOrDefault(x => x.Cycle == current.Number)?.Attempted ?? 0;
             var open = current.Number == 1 ? counts.Sum(c => c.Count) - setSize : setSize - attempted;
-            suggestedDays = WoodpeckerRules.SuggestExtensionDays(current.Number, open, attempted,
+            suggestedDays = WoodpeckerRules.SuggestExtensionDays(TargetDays(plan, current.Number) ?? 1, open, attempted,
                 (Now - current.StartedAt).TotalDays);
         }
 
@@ -611,8 +652,10 @@ public partial class WoodpeckerService
                     PuzzleCount = counts.FirstOrDefault(c => c.BookId == pb.BookId)?.Count ?? 0,
                 };
             }).ToList(),
+            Mode = plan.IsFixedSet ? "fixed" : "collect",
+            NextTargetDays = current.Number < WoodpeckerRules.MaxCycles ? TargetDays(plan, current.Number + 1) : null,
             SetSize = setSize,
-            AvailableCount = counts.Sum(c => c.Count),
+            AvailableCount = plan.FixedSetSize ?? counts.Sum(c => c.Count),
             CurrentCycle = current.Number,
             MaxCycles = WoodpeckerRules.MaxCycles,
             Status = status,
@@ -626,9 +669,10 @@ public partial class WoodpeckerService
                 return new WoodpeckerCycleDto
                 {
                     Number = c.Number,
-                    TargetDays = WoodpeckerRules.TargetDays(c.Number),
+                    TargetDays = TargetDays(plan, c.Number),
                     StartedAt = c.StartedAt,
-                    Deadline = EffectiveDeadline(c),
+                    Deadline = EffectiveDeadline(plan, c),
+                    PausedSeconds = c.PausedSeconds,
                     ExtendedUntil = c.ExtendedUntil,
                     FinishedAt = c.FinishedAt,
                     Attempted = s?.Attempted ?? 0,

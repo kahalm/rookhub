@@ -47,13 +47,22 @@ public class EbookCourseBuilder
         _translationJobs = translationJobs;
     }
 
-    public async Task<EbookCourseResultDto> CreateCourseAsync(EbookCaller caller, bool manageAll, int ebookId, CancellationToken ct = default)
+    /// <param name="keepExisting">Einen schon vorhandenen Kurs aus diesem Buch unverändert zurückgeben (Woodpecker-Auswahl:
+    /// dort soll kein Abgleich nebenbei Linien ändern oder entfernen).</param>
+    public async Task<EbookCourseResultDto> CreateCourseAsync(EbookCaller caller, bool manageAll, int ebookId, CancellationToken ct = default,
+        bool keepExisting = false)
     {
         if (caller.IsAnonymous || caller.UserId == null) throw new ForbiddenException("Sign in to create a course.");
         var userId = caller.UserId.Value;
         var book = await EbookAccess.Visible(_db, caller, manageAll).Where(b => b.Id == ebookId)
             .Select(b => new { b.Title, b.Author, b.DiagramState }).FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("E-book not found.");
+        // Schon ein Kurs dieses Nutzers aus diesem E-Book? (Mehrere = Altbestand vor 1.100.0: der jüngste gilt.)
+        var existing = await _db.Books.Where(b => b.OwnerUserId == userId && b.SourceEbookId == ebookId)
+            .OrderByDescending(b => b.Id).FirstOrDefaultAsync(ct);
+        if (keepExisting && existing != null)
+            return ResultOf(existing, EbookCourseResultDto.Unchanged,
+                await _db.BookPuzzles.CountAsync(bp => bp.BookId == existing.Id && !bp.IsInfoOnly, ct), 0, 0, 0);
         if (book.DiagramState != EbookDiagramState.Done) throw new DomainValidationException("This book has no recognised diagrams yet.");
         var diagrams = await _db.EbookDiagrams.Where(d => d.EbookId == ebookId).Readable()
             .OrderBy(d => d.Page).ThenBy(d => d.Y).ThenBy(d => d.X).ToListAsync(ct);
@@ -61,11 +70,7 @@ public class EbookCourseBuilder
         if (pgn.Puzzles == 0) throw new DomainValidationException("No diagram has a solution yet — wait until Stockfish has checked the book.");
         var hash = Hash(pgn.Text);
 
-        // Schon ein Kurs dieses Nutzers aus diesem E-Book? (Mehrere = Altbestand vor 1.100.0: der jüngste gilt.)
-        var existingId = await _db.Books.Where(b => b.OwnerUserId == userId && b.SourceEbookId == ebookId)
-            .OrderByDescending(b => b.Id).Select(b => (int?)b.Id).FirstOrDefaultAsync(ct);
-        if (existingId is { } id)
-            return await SyncAsync(id, pgn.Text, hash, ct);
+        if (existing != null) return await SyncAsync(existing.Id, pgn.Text, hash, ct);
 
         var created = await _courses.UploadPersonalCourseAsync(userId, book.Title + ".pgn", pgn.Text, book.Title, ct);
         var course = await _db.Books.FirstAsync(b => b.Id == created.BookId, ct);

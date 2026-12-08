@@ -209,6 +209,8 @@ public partial class AppDbContext : DbContext
     public DbSet<WoodpeckerCycle> WoodpeckerCycles => Set<WoodpeckerCycle>();
     public DbSet<WoodpeckerSetItem> WoodpeckerSetItems => Set<WoodpeckerSetItem>();
     public DbSet<WoodpeckerAttempt> WoodpeckerAttempts => Set<WoodpeckerAttempt>();
+    public DbSet<WoodpeckerCollection> WoodpeckerCollections => Set<WoodpeckerCollection>();
+    public DbSet<WoodpeckerCollectionItem> WoodpeckerCollectionItems => Set<WoodpeckerCollectionItem>();
     public DbSet<WoodpeckerSolvePoint> WoodpeckerSolvePoints => Set<WoodpeckerSolvePoint>();
     public DbSet<RepertoireFlashcardMark> RepertoireFlashcardMarks => Set<RepertoireFlashcardMark>();
     public DbSet<ManualActivity> ManualActivities => Set<ManualActivity>();

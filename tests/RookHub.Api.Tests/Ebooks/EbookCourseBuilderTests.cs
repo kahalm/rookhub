@@ -106,6 +106,11 @@ public class EbookCourseBuilderTests : IDisposable
         var second = await Builder().CreateCourseAsync((EbookCaller)owner.Id, false, book.Id);
 
         Assert.Equal(EbookCourseResultDto.Unchanged, second.Status);
+        // Woodpecker-Auswahl: vorhandener Kurs kommt ohne Abgleich zurück, auch wenn sich das Buch geändert hat.
+        _kit.Db.EbookDiagrams.RemoveRange(_kit.Db.EbookDiagrams.Where(d => d.EbookId == book.Id));
+        await _kit.Db.SaveChangesAsync();
+        var kept = await Builder().CreateCourseAsync((EbookCaller)owner.Id, false, book.Id, keepExisting: true);
+        Assert.Equal((first.BookId, first.PuzzleCount), (kept.BookId, kept.PuzzleCount));
         Assert.Equal(first.BookId, second.BookId);
         Assert.Equal(1, await _kit.Db.Books.CountAsync(b => b.OwnerUserId == owner.Id));
         Assert.Equal(2, await _kit.Db.BookPuzzles.CountAsync(p => p.BookId == first.BookId));

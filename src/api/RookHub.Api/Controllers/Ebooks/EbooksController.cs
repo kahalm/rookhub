@@ -208,10 +208,11 @@ public class EbooksController : BaseApiController
         => Ok(await _service.CorrectDiagramPositionAsync(GetUserId(), await ManageAllAsync(), id, diagramId, dto.Fen, ct));
 
     /// <summary>„Als Kurs anlegen“ (0.785.0): persönlicher Kurs aus den Diagrammen des Buchs. Hat der Aufrufer schon einen
-    /// Kurs aus diesem Buch, wird DIESER aktualisiert bzw. als aktuell gemeldet (1.100.0) → <see cref="EbookCourseResultDto"/>.</summary>
+    /// Kurs aus diesem Buch, wird DIESER aktualisiert bzw. als aktuell gemeldet (1.100.0), mit <c>?keepExisting=true</c> unverändert zurückgegeben → <see cref="EbookCourseResultDto"/>.</summary>
     [HttpPost("{id:int}/course")]
-    public async Task<ActionResult<EbookCourseResultDto>> CreateCourse(int id, [FromServices] EbookCourseBuilder builder, CancellationToken ct)
-        => Ok(await builder.CreateCourseAsync(Caller, await ManageAllAsync(), id, ct));
+    public async Task<ActionResult<EbookCourseResultDto>> CreateCourse(int id, [FromServices] EbookCourseBuilder builder, CancellationToken ct,
+        [FromQuery] bool keepExisting = false)
+        => Ok(await builder.CreateCourseAsync(Caller, await ManageAllAsync(), id, ct, keepExisting));
 
     /// <summary>„Diagramm falsch" melden → <c>{ reported: true }</c>; optional <c>{ note }</c>.</summary>
     [HttpPost("{id:int}/diagrams/{diagramId:int}/report")]

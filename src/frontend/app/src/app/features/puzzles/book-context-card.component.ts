@@ -11,7 +11,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { CourseLangPickerComponent } from '../courses/course-lang-picker.component';
 import { CourseLineEbookRef, CourseMode, CourseScopeStats } from '../courses/course.service';
 import { WeeklyMode } from '../weekly/weekly.service';
-import { WoodpeckerPlan } from '../woodpecker/woodpecker.service';
+import { isOpenEndedCycle, WoodpeckerPlan } from '../woodpecker/woodpecker.service';
 import { WoodpeckerDailyGoalComponent } from '../woodpecker/woodpecker-daily-goal.component';
 import { WoodpeckerScheduleComponent } from '../woodpecker/woodpecker-schedule.component';
 import { woodpeckerDailyGoal, woodpeckerSchedule } from '../woodpecker/woodpecker-stats.util';
@@ -113,7 +113,12 @@ export class BookContextCardComponent {
   readonly woodpeckerOverdue = input(false);
   /** Training gibt es nicht (mehr) bzw. gehört jemand anderem. */
   readonly woodpeckerMissing = input(false);
+  /** Keine Aufgabe, obwohl der Zyklus läuft (Kurse ohne Zugang). */
+  readonly woodpeckerResting = input(false);
   readonly woodpeckerDoneText = input('');
+  /** Zyklus 1 eines festen Satzes: „x von y“ ohne Frist, jederzeit beendbar. */
+  readonly woodpeckerOpenEnded = computed(() => isOpenEndedCycle(this.woodpeckerPlan()));
+  readonly woodpeckerCanFinish = computed(() => this.woodpeckerOpenEnded() && this.woodpeckerPlan()?.status === 'solving' && this.woodpeckerAttempted() > 0);
   /** Nach „Nochmal“: der erste Versuch dieses Zyklus ist schon gewertet. */
   readonly woodpeckerRepeatHint = input(false);
 
@@ -132,6 +137,7 @@ export class BookContextCardComponent {
   readonly woodpeckerOverview = output<void>();
   /** „Statistik“ im Woodpecker-Kopf: der Löser öffnet das Statistik-Fenster und hält die Aufgabe so lange an. */
   readonly woodpeckerStats = output<void>();
+  readonly woodpeckerFinish = output<void>();
   readonly retryFailed = output<void>();
   readonly restartCourse = output<void>();
   readonly courseNext = output<void>();
