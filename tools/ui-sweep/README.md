@@ -255,7 +255,7 @@ Bedienen entstehen — offene Menüs und Dialoge, andere Reiter, Formularfehler,
 hängt an einer Katalog-Route (`of`), lädt dieselbe Adresse, führt seine Schritte aus (`click`, `fill`, `press`, `hover`,
 `blur`, `waitFor`, `wait`, `move: 'e2e4'`) und wird als eigene Aufnahme `<Route>--<name>` fotografiert; `expect` prüft,
 dass er erreicht ist (sonst Befund „Zustand nicht erreicht“, ein gescheiterter Schritt „Bedienschritt gescheitert“).
-Zustände laufen im normalen Lauf mit; `--no-states` lässt sie weg, `--states-only` nimmt nur sie. Sie schreiben nichts:
+Zustände laufen im normalen Lauf mit (auch bei Breitenprüfungen mit `--ui-scale` nötig: die Stockfish-Zeile im laufenden Endlos-Lauf fehlte sonst); `--no-states` lässt sie weg, `--states-only` nimmt nur sie. Sie schreiben nichts:
 Dialoge werden geöffnet, nie bestätigt; Formulare scheitern höchstens absichtlich. Mit `--fast` lädt jeder Zustand
 seine Seite selbst (Umstellen der Breite würde Menüs schließen).
 Sicherheitsnetz: während eines Zustands beantwortet das Werkzeug jede schreibende API-Anfrage (außer `/api/auth/*`)

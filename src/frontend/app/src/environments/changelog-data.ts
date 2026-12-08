@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.129.1", date: "2026-12-08", changes: [
+    { en: "Large UI size on phones (150 to 200 %): the Stockfish depth row in endless runs and the puzzle settings now fit the screen.",
+      de: "Große UI-Größe am Handy (150 bis 200 %): die Zeile „Stockfish-Tiefe“ im Endlos-Lauf und die Puzzle-Einstellungen passen jetzt auf den Bildschirm." },
+  ] },
   { version: "1.129.0", date: "2026-12-08", changes: [
     { en: "Puzzles, Endless, courses, Woodpecker and weekly post: a new button next to the clock sets it back to 0, for when you were away. Only the time from then on is saved; position, moves, hints and mistakes stay. In Endless the discarded time also comes off the session time. The button is missing where time is compared or limited: Endless against the clock, daily puzzle, challenges from friends and cycles of a Woodpecker challenge.",
       de: "Puzzles, Endlos, Kurse, Woodpecker und Wochenpost: Ein neuer Knopf neben der Uhr setzt sie auf 0, wenn du nicht da warst. Gespeichert wird nur die Zeit ab dann; Stellung, Züge, Tipps und Fehlversuche bleiben. Im Endlos-Modus geht die verworfene Zeit auch von der Sitzungszeit ab. Den Knopf gibt es nicht, wo die Zeit verglichen wird oder begrenzt ist: Endlos auf Zeit, Tagespuzzle, Herausforderungen von Freunden und Zyklen einer Woodpecker-Herausforderung." },

@@ -15,6 +15,7 @@ import { GuessListComponent } from './guess/guess-list.component';
 import { NotificationsComponent } from './notifications/notifications.component';
 import { BookPuzzleComponent } from './puzzles/book-puzzle.component';
 import { EndlessPuzzleComponent } from './puzzles/endless-puzzle.component';
+import { PuzzleSettingsDialogComponent } from './puzzles/puzzle-settings-dialog.component';
 import { PuzzleComponent } from './puzzles/puzzle.component';
 import { GapProposalsComponent } from './reconstruct/gap-proposals.component';
 import { RepertoireDetailComponent } from './repertoire/repertoire-detail.component';
@@ -88,6 +89,8 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
     ['Kurs blättern', CourseBrowseComponent, '.line-row', '.line-item'], ['Kapitelzeile', ChapterRowComponent, '.chapter-row', '.chapter-name'],
     ['Aufgabenblätter', WorksheetListComponent, '.wl-sheet', '.wl-meta'], ['E-Books als Gast', EbookListComponent, '.eb-anon', 'span'],
     ['Kurskarte', CourseCardComponent, '.action-row', '.primary-actions'], ['Punktepartie', GuessListComponent, '.sec-head', '.search'],
+    ['Endlos-Lauf Stockfish-Tiefe', EndlessPuzzleComponent, '.depth-control', '.depth-label'],
+    ['Puzzle-Einstellungen', PuzzleSettingsDialogComponent, '.psd-row', '.psd-label'],
     ['Zugvergleich', MoveComparisonComponent, '.cand-row', '.san'],
   ];
   for (const [name, cmp, row, text] of ROWS) {

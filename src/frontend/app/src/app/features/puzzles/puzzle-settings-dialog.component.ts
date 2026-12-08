@@ -194,6 +194,8 @@ export interface PuzzleSettingsDialogResult {
     }
     .psd-row:last-child { border-bottom: none; }
     .psd-label { font-size: 14px; flex: 1; }
+    /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+    @media (max-width: 299.98px) { .psd-row { flex-wrap: wrap; gap: 8px; } .psd-label { flex: 1 0 100%; } }
     /* UI-Sweep 2026-11-10 (d10-rk-puzzle-einstellungen-unterzeile-blass): Hinweisfarbe per Token statt Deckkraft (4,5:1). */
     .psd-sublabel { display: block; font-size: 12px; margin-top: 2px; color: var(--mat-sys-on-surface-variant); }
     .psd-select { width: 140px; flex-shrink: 0; }
