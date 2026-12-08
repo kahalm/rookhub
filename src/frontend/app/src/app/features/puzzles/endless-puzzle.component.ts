@@ -315,6 +315,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   }
 
   ngOnDestroy(): void {
+    this.longSolve.leave();   // offene Zeit-Nachfrage: Versuch jetzt melden
     this.destroyed = true;
     this.clearTimedTimer();
     this.run.saveLiveIfRunning();   // finaler Live-Zeitstand (der 1-s-Tick hängt bis zu 1 s hinterher)
@@ -699,9 +700,15 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
 
     // Auffällig lange Lösezeit (Tab lag vermutlich offen) → nachfragen, bevor die Zeit gewertet wird;
     // der Dialog ist modal und blockiert „Weiter" dahinter. Aufzeichnen + Auto-Advance erst danach.
-    this.longSolve.resolve(perPuzzleSeconds).subscribe(seconds => {
-      if (this.destroyed) return;   // Seite verlassen (Dialog schließt bei Navigation)
-      if (counted) this.recordAttempt(true, seconds);
+    let open = counted;   // einmal melden, auch wenn es schon beim Verdecken der Seite geschah
+    const record = (seconds: number) => {
+      if (!open) return;
+      open = false;
+      this.recordAttempt(true, seconds);
+    };
+    this.longSolve.resolve(perPuzzleSeconds, record).subscribe(seconds => {
+      if (this.destroyed) return;
+      record(seconds);
 
       // Bei alternativer Lösung NICHT auto-advancen — der Spieler wählt Weiter / Lösung zeigen.
       if (alternative) return;
@@ -928,7 +935,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     };
     if (!loggedIn) body['sessionId'] = this.puzzleService.ensureSessionId();
     // Offline gelöste Endless-Puzzles nicht verlieren → vormerken (Sync bei Reconnect).
-    if (!navigator.onLine) { this.offlineQueue.enqueue('POST', url, body); return; }
+    if (!navigator.onLine || this.offlineQueue.deferring) { this.offlineQueue.enqueue('POST', url, body); return; }
     const obs = loggedIn
       ? this.puzzleService.recordAttempt(id, solved, timeSpent, log, this.visualizationMode, this.evalShown, this.vizShowCount, this.maxHintLevel)
       : this.puzzleService.recordAnonymousAttempt(id, solved, timeSpent, log, this.visualizationMode, this.evalShown, this.vizShowCount, this.maxHintLevel);

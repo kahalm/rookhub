@@ -12,6 +12,9 @@ const FORK_LINE = 'f3f6 h6g7 f6b6 b2c1 b6b7 g7f6 b7a7'.split(' ');
 class LineEngine {
   readonly calls: string[] = [];
   mate?: number;
+  /** Matt in n (Weiß-Sicht) je Halbzug. */
+  mates: Record<number, number> = {};
+  crashAt?: number;
   crashOnTop = false;
   private readonly byFen = new Map<string, number>();
   constructor(fen: string, private readonly line: string[], private readonly second: Record<number, [number, number]> = {}) {
@@ -21,6 +24,8 @@ class LineEngine {
   async getBestMove(fen: string): Promise<StockfishResult> {
     const i = this.byFen.get(fen)!;
     this.calls.push(`best${i}`);
+    if (i === this.crashAt) throw new Error('weg');
+    if (this.mates[i]) return { move: this.line[i], eval: '', score: { mate: this.mates[i] } };
     return { move: this.line[i], eval: '', score: i === 0 && this.mate ? { mate: this.mate } : { cp: 600 } };
   }
   async getTopMoves(fen: string): Promise<StockfishTopMove[]> {
@@ -65,6 +70,35 @@ describe('Ende der Stockfish-Lösung', () => {
     e.mate = 2;
     expect(await buildEngineLine(e, fen)).toEqual(['a2a7', 'h8g8', 'b1b8']);
     expect(e.calls.some(c => c.startsWith('top'))).toBeFalse();
+  });
+
+  describe('langes Matt', () => {
+    // Elf Halbzüge bis Ta1# (nicht der kürzeste Weg, aber legal).
+    const fen = '8/8/8/8/8/4k3/R7/1R5K w - - 0 1';
+    const mateLine = 'b1b4 e3f3 a2a3 f3f2 a3a8 f2e3 a8a3 e3f2 b4b2 f2f1 a3a1'.split(' ');
+
+    it('geht über 7 Halbzüge hinaus bis zum Matt', async () => {
+      const e = new LineEngine(fen, mateLine);
+      e.mates = { 0: 6, 2: 5, 4: 4, 6: 3, 8: 2, 10: 1 };
+      expect(await buildEngineLine(e, fen)).toEqual(mateLine);
+      expect(e.calls.some(c => c.startsWith('top'))).toBeFalse();
+    });
+
+    it('Matt unterwegs verloren oder Stockfish fällt aus: die ersten 7 Halbzüge wie bisher', async () => {
+      const lost = new LineEngine(fen, mateLine);
+      lost.mates = { 0: 6, 2: 5, 4: 4, 6: 3 };
+      expect(await buildEngineLine(lost, fen)).toEqual(mateLine.slice(0, 7));
+      const crash = new LineEngine(fen, mateLine);
+      crash.mates = { 0: 6, 2: 5, 4: 4, 6: 3, 8: 2, 10: 1 };
+      crash.crashAt = 8;
+      expect(await buildEngineLine(crash, fen)).toEqual(mateLine.slice(0, 7));
+    });
+
+    it('wird der Löser selbst matt, bleibt es bei 7 Halbzügen', async () => {
+      const e = new LineEngine(fen, mateLine);
+      e.mates = { 0: -6, 2: -5, 4: -4, 6: -3, 8: -2, 10: -1 };
+      expect(await buildEngineLine(e, fen)).toEqual(mateLine.slice(0, 7));
+    });
   });
 
   it('Eindeutigkeitsprüfung scheitert: die volle Linie bleibt, ohne weitere Versuche', async () => {

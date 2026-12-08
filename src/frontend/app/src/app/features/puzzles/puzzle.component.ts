@@ -232,8 +232,8 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
     this.enterSolutionReview();
     // Auffällig lange Lösezeit (Tab lag vermutlich offen) → nachfragen, bevor gewertet wird; der
     // Dialog ist modal und blockiert „Weiter" dahinter. Aufzeichnen + Auto-Advance erst danach.
-    this.longSolve.resolve(this.elapsedSeconds).subscribe(seconds => {
-      if (this.destroyed) return;   // Seite verlassen (Dialog schließt bei Navigation)
+    this.longSolve.resolve(this.elapsedSeconds, s => this.recordAttempt(true, s)).subscribe(seconds => {
+      if (this.destroyed) return;
       this.recordAttempt(true, seconds);
       // Bei alternativer (eigener) Lösung NICHT automatisch weiterspringen — wie im Endless-Modus:
       // der Spieler entscheidet selbst (Weiter / Originallösung zeigen).
@@ -413,6 +413,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   toggleSolveMode(): void { this.view.toggleSolveMode(); }
 
   ngOnDestroy(): void {
+    this.longSolve.leave();   // offene Zeit-Nachfrage: Versuch jetzt melden
     this.destroyed = true;
     this.stopTimer();
     this.releaseSolver();   // bricht auch Countdown und Lösungs-Wiedergabe ab

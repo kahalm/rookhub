@@ -2,14 +2,17 @@ import { signal } from '@angular/core';
 import { Chess } from 'chess.js';
 import { applyUci } from '../../shared/chess/puzzle-move.util';
 import { uciOf } from '../games/move-tactics.util';
-import { StockfishService, StockfishTopMove } from '../puzzles/stockfish.service';
+import { StockfishResult, StockfishService, StockfishTopMove } from '../puzzles/stockfish.service';
 import { EngineLineEnd } from './ebook-engine-line-end';
 
-/** Höchstens so viele Halbzüge rechnet die Stockfish-Lösung im Browser. */
+/** Höchstens so viele Halbzüge rechnet die Stockfish-Lösung im Browser; nur ein Matt des Lösers geht weiter. */
 export const ENGINE_SOLUTION_PLIES = 7;
 const DEPTH = 16;
 /** Deckel je Suche „ist der Löserzug eindeutig?“ (zwei Linien) — greift nur auf langsamen Geräten (Handy, Boox). */
 export const UNIQUE_MOVE_TIME_MS = 1500;
+
+/** So viel länger als angekündigt darf ein Matt werden (Tiefe 16 findet nicht immer den kürzesten Weg). */
+const MATE_SLACK_PLIES = 6;
 
 type LineEngine = Pick<StockfishService, 'getBestMove' | 'getTopMoves'>;
 
@@ -18,13 +21,16 @@ type LineEngine = Pick<StockfishService, 'getBestMove' | 'getTopMoves'>;
  * ({@link EngineLineEnd}, dieselbe Regel wie im Server). Ab dem zweiten Löserzug liefert EINE Suche mit zwei Linien den Zug
  * und die Eindeutigkeit; steht das Ende fest, wird nicht weitergerechnet. Ganz bleibt die Linie (bis
  * {@link ENGINE_SOLUTION_PLIES}), wenn die Stellung ein Matt ist oder die Eindeutigkeitsprüfung scheitert.
+ * Setzt der Löser matt, geht sie bis zum Matt; kommt es nicht zustande, bleiben die ersten {@link ENGINE_SOLUTION_PLIES}.
  */
 export async function buildEngineLine(engine: LineEngine, fen: string, signal?: AbortSignal): Promise<string[]> {
   const chess = new Chess(fen);
   const end = new EngineLineEnd(fen);
   const line: string[] = [];
+  const solver = chess.turn();
   let shorten = true;
-  while (line.length < ENGINE_SOLUTION_PLIES && !chess.isGameOver()) {
+  let maxPlies = ENGINE_SOLUTION_PLIES;
+  while (line.length < maxPlies && !chess.isGameOver()) {
     const i = line.length;
     const solverMove = i >= 2 && i % 2 === 0;
     const legal = chess.moves({ verbose: true });
@@ -40,16 +46,28 @@ export async function buildEngineLine(engine: LineEngine, fen: string, signal?: 
       if (!move) shorten = false;
     }
     if (!move) {
-      const r = await engine.getBestMove(chess.fen(), DEPTH, signal);
+      let r: StockfishResult;
+      try {
+        r = await engine.getBestMove(chess.fen(), DEPTH, signal);
+      } catch (e) {
+        if (signal?.aborted || i < ENGINE_SOLUTION_PLIES) throw e;
+        break;   // die ersten Züge stehen schon
+      }
       if (!r?.move) break;
       move = r.move;
-      if (i === 0 && r.score?.mate != null) shorten = false;
+      const mate = (r.score?.mate ?? 0) * (solver === 'w' ? 1 : -1);   // > 0: der Löser setzt matt
+      if (i === 0) {
+        if (r.score?.mate != null) shorten = false;
+        if (mate > 0) maxPlies = Math.max(ENGINE_SOLUTION_PLIES, 2 * mate - 1 + MATE_SLACK_PLIES);
+      } else if (i % 2 === 0 && mate <= 0) maxPlies = ENGINE_SOLUTION_PLIES;   // Matt aus den Augen verloren
+      if (i >= maxPlies) break;
     }
     applyUci(chess, move);
     line.push(move);
     if (solverMove && shorten && end.judge(line, i, top)) break;
   }
-  return shorten ? line.slice(0, end.keep) : line;
+  if (shorten) return line.slice(0, end.keep);
+  return chess.isCheckmate() ? line : line.slice(0, ENGINE_SOLUTION_PLIES);
 }
 
 export interface EbookEngineLineDeps {

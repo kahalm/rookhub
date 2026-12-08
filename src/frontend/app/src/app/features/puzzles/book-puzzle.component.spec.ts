@@ -81,10 +81,10 @@ function makeComponent(): any {
   const translate: any = { instant: (k: string, p?: object) => (p ? k + ' ' + JSON.stringify(p) : k), currentLang: () => null, getFallbackLang: () => null };
   const auth: any = { isLoggedIn: false };
   const snackbar: any = { info: () => {} };
-  const offlineQueue: any = { enqueue: () => {} };
+  const offlineQueue: any = { enqueue: () => {}, sendBefore: (_u: string, load: () => void) => load(), has: () => false };
   const challengeService: any = { resolve: () => ({ subscribe: () => {} }) };
   // Default: keine Kappung — gibt die gemessene Zeit unverändert zurück (Tests überschreiben bei Bedarf).
-  const longSolve: any = { resolve: (s: number) => of(s) };
+  const longSolve: any = { resolve: (s: number) => of(s), leave: () => {} };
   const favorites: any = { contains: () => of(false), add: () => of(true), remove: () => of(false), count: () => of(0), list: () => of([]) };
   const solveMode: any = makeSolveModeStub(prefs);
   const worksheets: any = { sendAndNotify: jasmine.createSpy('sendAndNotify') };
@@ -439,7 +439,7 @@ describe('BookPuzzleComponent lange Lösezeit-Nachfrage', () => {
   it('wertet die vom LongSolveService gelieferte (ggf. gekappte) Zeit + zeichnet auf', () => {
     const { c, resolve } = solvedComp(900, 300);   // „war weg" → Service kappt auf 300
     (c as any).handleSolved(false);
-    expect(resolve).toHaveBeenCalledWith(900);
+    expect(resolve).toHaveBeenCalledWith(900, jasmine.any(Function));
     expect((c as any).solveSeconds).toBe(300);
     expect((c as any).course.recordAttempt).toHaveBeenCalled();
     expect((c as any).startSolvedCountdown).toHaveBeenCalled();
@@ -1985,7 +1985,7 @@ describe('BookPuzzleComponent Challenge erst nach dem gespeicherten Versuch', ()
     c.puzzleService.recordBookAttempt = jasmine.createSpy('recordBookAttempt').and.returnValue(attempt$);
     const resolve = jasmine.createSpy('resolve').and.returnValue(of({}));
     c.challengeService = { resolve };
-    c.offlineQueue = { enqueue: jasmine.createSpy('enqueue') };
+    c.offlineQueue = { enqueue: jasmine.createSpy('enqueue'), sendBefore: (_u: string, load: () => void) => load(), has: () => false };
     return { c, attempt$, resolve };
   }
 
@@ -2119,9 +2119,9 @@ describe('BookPuzzleComponent Wochenpost als Gast: keine Knöpfe zur Übersicht 
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate'), url: '/weekly/5' } },
         { provide: AuthService, useValue: { isLoggedIn: loggedIn } },
         { provide: SnackbarService, useValue: { info: () => {} } },
-        { provide: OfflineQueueService, useValue: { enqueue: () => {} } },
+        { provide: OfflineQueueService, useValue: { enqueue: () => {}, sendBefore: (_u: string, load: () => void) => load(), has: () => false } },
         { provide: ChallengeService, useValue: {} },
-        { provide: LongSolveService, useValue: { resolve: (s: number) => of(s) } },
+        { provide: LongSolveService, useValue: { resolve: (s: number) => of(s), leave: () => {} } },
         { provide: FavoritesService, useValue: { contains: () => of(false), add: () => of(true), remove: () => of(false), count: () => of(0), list: () => of([]) } },
         { provide: SolveModeService, useValue: makeSolveModeStub(prefs) },
         { provide: WorksheetService, useValue: {} },
@@ -2184,9 +2184,9 @@ function renderBookPuzzle(setup: (c: any) => void, url = '/puzzles/book/1'): { e
       { provide: Router, useValue: { navigate: jasmine.createSpy('navigate'), url } },
       { provide: AuthService, useValue: { isLoggedIn: false } },
       { provide: SnackbarService, useValue: { info: () => {} } },
-      { provide: OfflineQueueService, useValue: { enqueue: () => {} } },
+      { provide: OfflineQueueService, useValue: { enqueue: () => {}, sendBefore: (_u: string, load: () => void) => load(), has: () => false } },
       { provide: ChallengeService, useValue: {} },
-      { provide: LongSolveService, useValue: { resolve: (s: number) => of(s) } },
+      { provide: LongSolveService, useValue: { resolve: (s: number) => of(s), leave: () => {} } },
       { provide: FavoritesService, useValue: { contains: () => of(false), add: () => of(true), remove: () => of(false), count: () => of(0), list: () => of([]) } },
       { provide: SolveModeService, useValue: makeSolveModeStub(prefs) },
       { provide: WorksheetService, useValue: {} },
@@ -2697,9 +2697,9 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate'), url: '/woodpecker/7' } },
         { provide: AuthService, useValue: { isLoggedIn: true } },
         { provide: SnackbarService, useValue: { info: () => {} } },
-        { provide: OfflineQueueService, useValue: { enqueue: () => {} } },
+        { provide: OfflineQueueService, useValue: { enqueue: () => {}, sendBefore: (_u: string, load: () => void) => load(), has: () => false } },
         { provide: ChallengeService, useValue: {} },
-        { provide: LongSolveService, useValue: { resolve: (s: number) => of(s) } },
+        { provide: LongSolveService, useValue: { resolve: (s: number) => of(s), leave: () => {} } },
         { provide: FavoritesService, useValue: { contains: () => of(false), add: () => of(true), remove: () => of(false), count: () => of(0), list: () => of([]) } },
         { provide: SolveModeService, useValue: makeSolveModeStub(prefs) },
         { provide: WorksheetService, useValue: {} },

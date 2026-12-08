@@ -172,7 +172,7 @@ export class BookWeeklyMode implements BookModeStrategy {
     // aufdeckt, hat sie nicht mehr blind gerechnet.
     const mode: WeeklyMode = this.revealedAfterMove || h.visualizationMode === 0 ? 'easy' : this.mode;
     const body = { puzzleIndex, solved, timeSeconds: h.solveSeconds, hintsUsed: h.hintsUsed, wrongAttempts, mouseslips, mode };
-    if (!navigator.onLine) {
+    if (!navigator.onLine || h.offlineQueue.deferring) {
       h.offlineQueue.enqueue('POST', url, body);
       this.played = Math.min(this.played + 1, this.total || this.played + 1);
       if (solved) this.solved += 1;

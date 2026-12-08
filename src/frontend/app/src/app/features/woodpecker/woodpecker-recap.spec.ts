@@ -79,7 +79,7 @@ describe('Woodpecker-Recaps', () => {
   it('Löser: offline gehört der Versuch in die Adresse seiner Runde; Fortschritt aus der Runde', () => {
     const enqueue = jasmine.createSpy().and.returnValue(true);
     const svc = { recapNext: () => of({ puzzle: { id: 9 }, plan: plan([recap()]) }) };
-    const h = { woodpeckerService: svc, inWoodpecker: true, loadEpoch: 0, puzzle: null, solveSeconds: 4, hintsUsed: 0, offlineQueue: { enqueue },
+    const h = { woodpeckerService: svc, inWoodpecker: true, loadEpoch: 0, puzzle: null, solveSeconds: 4, hintsUsed: 0, offlineQueue: { enqueue, has: () => false, sendBefore: (_u: string, load: () => void) => load() },
       afterLineLoaded: () => {}, setupPuzzle: () => {}, requestLang: null, translate: { instant: (k: string) => k } };
     const mode = new BookWoodpeckerMode(h as any);
     mode.start(5, 31);

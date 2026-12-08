@@ -168,7 +168,7 @@ export class BookStandaloneMode implements BookModeStrategy {
       // Marke (offline geladen) zählt die Lösung ohne Rang. Auch im Offline-Body, sonst geht sie beim Nachsenden verloren.
       const startToken = dailyDate ? puzzle.startToken ?? null : null;
       const body = { solved, timeSeconds: seconds, hintsUsed: h.hintsUsed, mode, startToken };
-      if (!navigator.onLine) { h.offlineQueue.enqueue('POST', url, body); return; }
+      if (!navigator.onLine || h.offlineQueue.deferring) { h.offlineQueue.enqueue('POST', url, body); return; }
       h.puzzleService.recordBookAttempt(puzzle.id, solved, seconds, h.hintsUsed, mode, startToken)
         .subscribe({
           next: () => {
@@ -183,7 +183,7 @@ export class BookStandaloneMode implements BookModeStrategy {
       const url = `/api/book-puzzles/${puzzle.id}/attempt/anonymous`;
       const mode = h.attemptSolveMode;
       const body = { solved, timeSeconds: h.solveSeconds, sessionId: h.puzzleService.ensureSessionId(), mode };
-      if (!navigator.onLine) { h.offlineQueue.enqueue('POST', url, body); return; }
+      if (!navigator.onLine || h.offlineQueue.deferring) { h.offlineQueue.enqueue('POST', url, body); return; }
       h.puzzleService.recordBookAttemptAnonymous(puzzle.id, solved, h.solveSeconds, mode)
         .subscribe({ error: () => h.offlineQueue.enqueue('POST', url, body) });
     }
@@ -206,6 +206,11 @@ export class BookStandaloneMode implements BookModeStrategy {
     this.trackRecorded = true;
     // Genutzte Tipp-Stufe (0–3) mitschicken; serverseitig geklemmt. So zeigt der Zähler künftig auch,
     // wie viele Löser ohne/mit 1/2/3 Tipps gelöst haben.
+    if (this.h.offlineQueue.deferring) {
+      this.h.offlineQueue.enqueue('POST', `/api/book-puzzles/${puzzle.id}/track`,
+        { solved, hintsUsed: this.h.hintsUsed, sessionId: this.h.puzzleService.ensureSessionId() });
+      return;
+    }
     this.h.puzzleService.trackSharedAttempt(puzzle.id, solved, this.h.hintsUsed).subscribe({
       next: c => this.sharedCounts = c,
       error: () => { this.trackRecorded = false; }   // bei Fehler erneut versuchbar

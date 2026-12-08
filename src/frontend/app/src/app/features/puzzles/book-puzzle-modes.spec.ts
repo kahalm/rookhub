@@ -43,9 +43,9 @@ function makeComponent(opts: { loggedIn?: boolean; params?: Record<string, strin
   const translate: any = { instant: (k: string) => k, currentLang: () => null, getFallbackLang: () => null };
   const auth: any = { isLoggedIn: opts.loggedIn ?? true };
   const snackbar: any = { info: jasmine.createSpy('info'), warn: jasmine.createSpy('warn'), success: jasmine.createSpy('success') };
-  const offlineQueue: any = { enqueue: jasmine.createSpy('enqueue') };
+  const offlineQueue: any = { enqueue: jasmine.createSpy('enqueue'), sendBefore: (_u: string, load: () => void) => load(), has: () => false };
   const challengeService: any = { resolve: () => of(null) };
-  const longSolve: any = { resolve: (s: number) => of(s) };
+  const longSolve: any = { resolve: (s: number) => of(s), leave: () => {} };
   const favorites: any = { contains: () => of(false), add: () => of(true), remove: () => of(false), count: () => of(0), list: () => of([]) };
   // Spielweise schon gemerkt → kein Dialog.
   const solveMode: any = {
@@ -1059,6 +1059,7 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
   it('Meldung scheitert (Netz/5xx): Versuch in die Warteschlange, „Nochmal“ + Lösen meldet nichts mehr (F1-013)', () => {
     const { c, svc } = make(of({ puzzle: { ...WP }, plan: plan() }));
     c.offlineQueue.enqueue.and.returnValue(true);
+    c.offlineQueue.has = () => c.offlineQueue.enqueue.calls.any();
     svc.recordAttempt.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
     c.giveUp();
     expect(c.offlineQueue.enqueue).toHaveBeenCalledOnceWith('POST', '/api/woodpecker/3/attempts',
@@ -1076,6 +1077,16 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
     c.onMoveMade({ orig: 'a1', dest: 'a8' });
     expect(svc.recordAttempt).toHaveBeenCalledTimes(1);
     c.ngOnDestroy();
+  });
+
+  it('Seite bei offener Zeit-Nachfrage verlassen: der Versuch wird gemeldet, genau einmal', () => {
+    const { c, svc } = make(of({ puzzle: { ...WP }, plan: plan() }));
+    const answer = new Subject<number>();
+    c.longSolve = { resolve: () => answer, leave: () => answer.next(900) };
+    c.onMoveMade({ orig: 'a1', dest: 'a8' });
+    expect(svc.recordAttempt).not.toHaveBeenCalled();
+    c.ngOnDestroy();
+    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, true, 900, 0, 2);
   });
 
   it('offline: Versuch direkt in die Warteschlange; Warteschlange voll → Warnung (F1-013)', () => {

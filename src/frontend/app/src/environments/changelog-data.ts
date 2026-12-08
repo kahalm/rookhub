@@ -10,6 +10,12 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.130.2", date: "2026-12-08", changes: [
+    { en: "Puzzles, Endless, books, courses, Woodpecker and weekly post: if you leave the page, reload it or your phone closes the app while the question about a solving time over 5 minutes is open, the solved puzzle is no longer lost. Without an answer, the measured time counts. After a reload or restart, the result is sent the next time you open RookHub.",
+      de: "Puzzles, Endlos, Bücher, Kurse, Woodpecker und Wochenpost: Verlässt du die Seite, lädst sie neu oder beendet das Handy die App, während die Nachfrage zu einer Lösezeit über 5 Minuten offen ist, geht die gelöste Aufgabe nicht mehr verloren. Ohne Antwort zählt die gemessene Zeit. Nach Neuladen oder Beenden wird das Ergebnis gesendet, sobald du RookHub wieder öffnest." },
+    { en: "E-book board, “Stockfish now”: long mates are now played out to checkmate instead of stopping after 7 half-moves.",
+      de: "E-Book-Brett, „Stockfish jetzt“: Lange Matts laufen jetzt bis zum Matt, statt nach 7 Halbzügen abzubrechen." },
+  ] },
   { version: "1.130.1", date: "2026-12-08", changes: [
     { en: "Internal: the book solver’s auto-advance decision moved to its own file, no visible change.",
       de: "Intern: Entscheidung über das Auto-Weiter im Buch-Löser in eine eigene Datei verschoben, ohne sichtbare Änderung." },

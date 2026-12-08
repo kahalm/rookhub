@@ -56,7 +56,7 @@ export function sendStandardAttempt(d: StandardAttemptDeps, a: StandardAttempt):
   const challengeId = d.loggedIn ? d.revenge.claimChallenge() : null;
   const revengeTo = d.loggedIn ? d.revenge.claimRevenge(solved, true) : null;
   if (revengeTo != null) body['revengeUserId'] = revengeTo;
-  if (!navigator.onLine) {
+  if (!navigator.onLine || d.offlineQueue.deferring) {
     // Offline gelöst → für späteres Hochladen vormerken (Stats aktualisieren sich beim Sync).
     d.offlineQueue.enqueue('POST', url, body);
     return;

@@ -407,11 +407,14 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   private recordSolved(then: () => void): void {
     // Auffällig lange Lösezeit (Tab lag vermutlich offen) → nachfragen, bevor gewertet wird; der
     // Dialog ist modal und blockiert „Weiter" dahinter. Aufzeichnen + Auto-Advance erst danach.
-    this.longSolve.resolve(this.elapsedSeconds).subscribe(seconds => {
-      if (this.destroyed) return;   // Seite verlassen (Dialog schließt bei Navigation)
+    const record = (seconds: number) => {
       this.solveSeconds = seconds;
       this.recordAttempt(true);
       this.book.recordTrack(true);   // „Track solves": Erstversuch gelöst
+    };
+    this.longSolve.resolve(this.elapsedSeconds, record).subscribe(seconds => {
+      if (this.destroyed) return;
+      record(seconds);
       then();
     });
   }
@@ -607,6 +610,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   ngOnDestroy(): void {
     this.commentFit.stop();
+    this.longSolve.leave();    // offene Zeit-Nachfrage: Versuch jetzt melden
     this.flushWrongReport();   // Seite mitten im Abseits verlassen: aufgeschobener Fehlzug zählt
     this.destroyed = true;
     this.dailySub?.unsubscribe();

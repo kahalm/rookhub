@@ -100,11 +100,48 @@ export class OfflineQueueService implements OnDestroy {
   /** Eintrag an `q` hängen und die GANZE Liste in EINEM Schreibvorgang speichern (`q` darf schon gefiltert sein). */
   private store(q: PendingRequest[], method: 'POST' | 'PUT', url: string, body: unknown, ts: number): boolean {
     if (q.length >= OFFLINE_QUEUE_MAX) { this.warnLossOnce(); return false; }
-    q.push({ id: this.newId(), method, url, body, ts, userId: this.currentUserId() });
+    const id = this.newId();
+    q.push({ id, method, url, body, ts, userId: this.currentUserId() });
     if (!this.write(q)) { this.warnLossOnce(); return false; }
+    if (this.deferred) { this.deferred.push(id); return true; }
     // Online vorgemerkt = der Server hat gerade gestört, nicht das Netz: bald selbst nachsenden (GL-FE1-01).
     if (typeof navigator !== 'undefined' && navigator.onLine) this.scheduleRetry(OFFLINE_QUEUE_RETRY_BACKOFF_MS[0]);
     return true;
+  }
+
+  /** Ids der gerade per {@link defer} vorgemerkten Einträge. */
+  private deferred: string[] | null = null;
+  /** In {@link defer}: Schreibwege merken vor, statt zu senden — auch online. */
+  get deferring(): boolean { return this.deferred !== null; }
+
+  /** Lässt sich jetzt etwas vormerken (Platz für ein paar Einträge, Speicher beschreibbar)? */
+  canStore(): boolean {
+    const q = this.read();
+    return q.length < OFFLINE_QUEUE_MAX - 2 && this.write(q);
+  }
+
+  /** Was `report` meldet, nur vormerken (Seite wird verdeckt, offene Nachfrage zur Lösezeit); liefert die Einträge für
+   *  {@link release}. Kein Nachsende-Takt: kommt der Nutzer zurück, kann er die Zeit noch ändern, sonst sendet der
+   *  nächste App-Start. */
+  defer(report: () => void): string[] {
+    const ids: string[] = this.deferred = [];
+    try { report(); } finally { this.deferred = null; }
+    return ids;
+  }
+
+  /** Einträge aus {@link defer} senden, mit `seconds` als Lösezeit. Schon gesendete bleiben, wie sie sind. */
+  release(ids: readonly string[], seconds: number): void {
+    const q = this.read();
+    const mine = q.filter(r => ids.includes(r.id));
+    if (!mine.length) return;
+    for (const r of mine) {
+      const body = r.body as Record<string, unknown>;
+      for (const key of ['timeSeconds', 'timeSpentSeconds']) if (key in body) body[key] = seconds;
+    }
+    this.write(q);
+    this.flush();
+    // Falls der Anlauf sie nicht mitnimmt (offline, schon ein Durchlauf unterwegs).
+    this.scheduleRetry(OFFLINE_QUEUE_RETRY_BACKOFF_MS[0]);
   }
 
   /** Wie {@link enqueue}, ersetzt aber frühere Einträge mit derselben Methode + URL des aktuellen Kontos — für
@@ -136,6 +173,13 @@ export class OfflineQueueService implements OnDestroy {
   has(method: 'POST' | 'PUT', url: string): boolean {
     const uid = this.currentUserId();
     return this.read().some(r => r.method === method && r.url === url && this.eligible(r, uid));
+  }
+
+  /** Vor dem Laden der nächsten Aufgabe: liegt noch ein Ergebnis für `url` hier, erst senden (höchstens 3 s) — sonst lieferte
+   *  der Server die eben gelöste Aufgabe noch einmal. Ohne Wartendes läuft `load` sofort. */
+  sendBefore(url: string, load: () => void): void {
+    if (!navigator.onLine || !this.has('POST', url)) { load(); return; }
+    void this.flushAndWait(3000).then(() => this.zone.run(load));
   }
 
   /** Schon einmal sichtbar vor Verlust gewarnt (einmal je App-Lauf reicht — sonst nervt die

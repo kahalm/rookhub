@@ -166,6 +166,14 @@ export class BookCourseMode implements BookModeStrategy {
       return;
     }
 
+    h.offlineQueue.sendBefore(`/api/courses/${this.bookId}/results`, () => {
+      if (epoch === h.loadEpoch) this.fetchNext(epoch, hadPuzzle, after, exclude);
+    });
+  }
+
+  private fetchNext(epoch: number, hadPuzzle: boolean, after?: number, exclude?: number): void {
+    const h = this.h;
+    if (this.bookId == null) return;
     const lang = h.requestLang;
     h.courseService.getNext(this.bookId, this.modeKind, after, exclude, this.chapterIndex ?? undefined, lang).subscribe({
       next: res => {
@@ -481,7 +489,7 @@ export class BookCourseMode implements BookModeStrategy {
     // Nachsenden verloren).
     const solveMode = h.attemptSolveMode;
     const body = { bookPuzzleId: puzzle.id, solved, mode: this.modeKind, timeSeconds: h.solveSeconds, chapterIndex: this.chapterIndex ?? undefined, hintsUsed: h.hintsUsed, solveMode };
-    if (!navigator.onLine) {
+    if (!navigator.onLine || h.offlineQueue.deferring) {
       // Offline → Server-Aufzeichnung vormerken; bei Solve zusätzlich lokalen Fortschritt hochzählen.
       h.offlineQueue.enqueue('POST', url, body);
       if (solved) {

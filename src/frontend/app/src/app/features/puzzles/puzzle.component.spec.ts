@@ -41,13 +41,13 @@ function makeComponent(params: Record<string, string> = {}, solveMode: any = mak
   const route: any = { snapshot: { paramMap: { get: () => null }, queryParamMap: { get: (k: string) => params[k] ?? null } } };
   const dialog: any = {};
   const offline: any = { puzzleCount: 0, endlessRuns: 0 };
-  const offlineQueue: any = { enqueue: jasmine.createSpy('enqueue') };
+  const offlineQueue: any = { enqueue: jasmine.createSpy('enqueue'), sendBefore: (_u: string, load: () => void) => load(), has: () => false };
   const snackbar: any = { success: () => {}, info: () => {} };
   const challengeService: any = { send: () => ({ subscribe: () => {} }), resolve: () => ({ subscribe: () => {} }) };
   const revengeService: any = { recordResult: () => ({ subscribe: () => {} }) };
   const translate: any = { instant: (k: string) => k };
   const http: any = { get: () => ({ subscribe: () => {} }) };
-  const longSolve: any = { resolve: (s: number) => of(s) };
+  const longSolve: any = { resolve: (s: number) => of(s), leave: () => {} };
   const favorites: any = { contains: () => of(false), add: () => of(true), remove: () => of(false), count: () => of(0), list: () => of([]) };
   // Ohne Stats-Emission bleibt ngOnInit nach der Spielweisen-Abfrage stehen (kein Puzzle-Load).
   puzzleService.getStats = () => ({ subscribe: () => {} });
@@ -1059,4 +1059,19 @@ describe('PuzzleComponent „Uhr auf 0 setzen“', () => {
     expect(c.canResetClock).toBeFalse();
     c.stopTimer();
   });
+});
+
+it('PuzzleComponent: bei offener Zeit-Nachfrage verlassen meldet den Versuch', () => {
+  const c = makeComponent();
+  const answer = new Subject<number>();
+  c.longSolve = { resolve: () => answer, leave: () => answer.next(900) };
+  c.puzzle = { ...PUZZLE };
+  c.puzzleService.recordAnonymousAttempt = jasmine.createSpy('recordAnonymousAttempt').and.returnValue(new Subject());
+  c.puzzleService.ensureSessionId = () => 'sess';
+  c.authService = { isLoggedIn: false };
+  c.handleSolved(false);
+  expect(c.puzzleService.recordAnonymousAttempt).not.toHaveBeenCalled();
+  c.ngOnDestroy();
+  expect(c.puzzleService.recordAnonymousAttempt).toHaveBeenCalledTimes(1);
+  expect(c.puzzleService.recordAnonymousAttempt.calls.mostRecent().args.slice(0, 3)).toEqual([PUZZLE.id, true, 900]);
 });

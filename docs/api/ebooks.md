@@ -620,7 +620,9 @@ rechnet jede Brettstellung, in jedem Modus. Der Modus bleibt beim Blättern zu a
   sie sich, beginnt das Lösen mit ihr neu; wer gegen Stockfish schon gezogen hat, spielt den Versuch zu Ende (außer der
   vorgespielte Gegnerzug ist jetzt ein anderer).
 - **Linienende:** wie im Server (`EbookEngineLineEnd`), Spiegel `ebook-engine-line-end.ts`. Gemeinsame Testfälle für beide Seiten:
-  `ebook-engine-line-end.cases.json`. Höchstens 7 Halbzüge, auch bei Matt (der Server speichert Matt-Linien bis 15).
+  `ebook-engine-line-end.cases.json`. Höchstens 7 Halbzüge; setzt der Löser matt,
+  geht die Linie seit 1.130.2 bis zum Matt (der Server speichert Matt-Linien bis 15 Halbzüge). Verliert die Suche das Matt
+  unterwegs oder fällt sie aus, bleiben die ersten 7.
   Scheitert die Eindeutigkeitsprüfung, bleibt die volle Linie.
 - **Rechnen:** Tiefe 16 je Halbzug; ab dem zweiten Löserzug EINE Suche mit zwei Linien (`StockfishService.getTopMoves`, höchstens
   1,5 s) für Zug und Eindeutigkeit, einzig legale Züge ohne Suche, Schluss, sobald das Ende feststeht.

@@ -96,12 +96,23 @@ export class BookWoodpeckerMode implements BookModeStrategy {
 
   loadNext(): void {
     const h = this.h;
-    const svc = h.woodpeckerService;
     if (this.planId == null) return;
     const epoch = ++h.loadEpoch;
     h.loadError = false;
     h.retryFn = () => this.loadNext();
     h.state = 'LOADING';
+    const url = this.recapId == null ? `/api/woodpecker/${this.planId}/attempts` : `/api/woodpecker/${this.planId}/recaps/${this.recapId}/attempts`;
+    h.offlineQueue.sendBefore(url, () => {
+      if (epoch !== h.loadEpoch) return;
+      if (!h.offlineQueue.has('POST', url)) this.queuedIds.clear();   // alles beim Server: die Aufgaben sind im nächsten Zyklus wieder meldbar
+      this.fetchNext(epoch);
+    });
+  }
+
+  private fetchNext(epoch: number): void {
+    const h = this.h;
+    const svc = h.woodpeckerService;
+    if (this.planId == null) return;
     const lang = h.requestLang;
     (this.recapId == null ? svc.next(this.planId, lang) : svc.recapNext(this.planId, this.recapId, lang)).subscribe({
       next: r => {
@@ -208,7 +219,7 @@ export class BookWoodpeckerMode implements BookModeStrategy {
         this.queuedIds.add(puzzleId);
       else h.snackbar.warn(h.translate.instant('woodpecker.saveFailed'));
     };
-    if (!navigator.onLine || this.leaving) { queue(); return; }
+    if (!navigator.onLine || this.leaving || h.offlineQueue.deferring) { queue(); return; }
     this.recording = true;
     (recapId == null ? svc.recordAttempt(planId, puzzleId, solved, timeSeconds, hintsUsed, cycle) : svc.recordRecapAttempt(planId, recapId, body)).subscribe({
       next: plan => { this.plan = plan; this.settled(); },

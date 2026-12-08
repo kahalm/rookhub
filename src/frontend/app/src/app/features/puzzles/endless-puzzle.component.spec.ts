@@ -1,6 +1,6 @@
 import { PuzzleThemePipe } from './puzzle-theme.pipe';
 import { Chess } from 'chess.js';
-import { throwError } from 'rxjs';
+import { Subject, throwError } from 'rxjs';
 import { EndlessPuzzleComponent, TIMED_MISS_PAUSE_MS, TIMED_SOLVED_PAUSE_MS } from './endless-puzzle.component';
 import { EndlessChainService } from './endless-chain.service';
 import { makeEndlessRunStore } from '../../testing/endless-run-store';
@@ -125,8 +125,8 @@ function makeComponent(params: Record<string, string> = {}, solveMode: any = mak
   const dialog: any = {};
   const translate: any = { instant: (k: string) => k };
   const snackBar: any = { info: jasmine.createSpy('info') };
-  const offlineQueue: any = { enqueue: jasmine.createSpy('enqueue') };
-  const longSolve: any = { resolve: (s: number) => sub(s) };
+  const offlineQueue: any = { enqueue: jasmine.createSpy('enqueue'), sendBefore: (_u: string, load: () => void) => load(), has: () => false };
+  const longSolve: any = { resolve: (s: number) => sub(s), leave: () => {} };
   const favorites: any = { contains: () => sub(false), add: () => sub(true), remove: () => sub(false), count: () => sub(0), list: () => sub([]) };
   // Echter Ketten-Service über DIESELBE puzzleService-Instanz → getRandomBatch-Spy + spätere
   // Neuzuweisungen (c.puzzleService.getRandomBatch = …) wirken durch den Service hindurch.
@@ -1258,8 +1258,8 @@ function renderEndless(setup: (c: any) => void, extra: { providers?: any[]; impo
       { provide: MatDialog, useValue: {} },
       { provide: OfflineService, useValue: { puzzleCount: 0, endlessRuns: 0 } },
       { provide: SnackbarService, useValue: { info: () => {} } },
-      { provide: OfflineQueueService, useValue: { enqueue: () => {} } },
-      { provide: LongSolveService, useValue: { resolve: (x: number) => sub(x) } },
+      { provide: OfflineQueueService, useValue: { enqueue: () => {}, sendBefore: (_u: string, load: () => void) => load(), has: () => false } },
+      { provide: LongSolveService, useValue: { resolve: (x: number) => sub(x), leave: () => {} } },
       { provide: FavoritesService, useValue: { contains: () => sub(false), add: () => sub(true), remove: () => sub(false), count: () => sub(0), list: () => sub([]) } },
       { provide: EndlessChainService, useValue: fake.run['chainService'] },
       { provide: SolveModeService, useValue: makeSolveMode() },
@@ -2195,5 +2195,33 @@ describe('EndlessPuzzleComponent „Uhr auf 0 setzen“', () => {
     c.run.restartPuzzleClock();
     expect(c.timeLeft).toBe(left);
     c.ngOnDestroy();
+  });
+});
+
+describe('EndlessPuzzleComponent offene Zeit-Nachfrage', () => {
+  function solved() {
+    const c = makeComponent();
+    const answer = new Subject<number>();
+    let record!: (s: number) => void;
+    c.longSolve = { resolve: (_s: number, r: (s: number) => void) => { record = r; return answer; }, leave: () => answer.next(900) };
+    c.puzzle = { ...CHAIN[0] };
+    const sent = c.puzzleService.recordAnonymousAttempt = jasmine.createSpy('recordAnonymousAttempt').and.callFake(() => sub(null));
+    c['puzzleSolved'](false);
+    expect(sent).not.toHaveBeenCalled();
+    return { c, record, sent };
+  }
+
+  it('Seite verlassen meldet den Versuch', () => {
+    const { c, sent } = solved();
+    c.ngOnDestroy();
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(sent.calls.mostRecent().args.slice(0, 3)).toEqual([CHAIN[0].id, true, 900]);
+  });
+
+  it('beim Verdecken schon gemeldet: die Antwort danach meldet nichts zweites', () => {
+    const { c, record, sent } = solved();
+    record(900);
+    c.ngOnDestroy();
+    expect(sent).toHaveBeenCalledTimes(1);
   });
 });
