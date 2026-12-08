@@ -46,7 +46,7 @@ import { FavoriteTracker } from './favorite-tracker';
 import { WeeklyService } from '../weekly/weekly.service';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { isBoardHotkey } from '../../shared/keyboard.util';
+import { AdvanceKey, isBoardHotkey, isSpaceInEmptyMoveInput, isSpaceKey } from '../../shared/keyboard.util';
 import { BookEndState, BookModeHost, BookModeStrategy } from './book-mode-host';
 import { BookCourseMode } from './book-course-mode';
 import { BookContextCardComponent } from './book-context-card.component';
@@ -138,7 +138,6 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   solveSeconds = 0;
   /** alternative-Flag des aktuellen Solves (gelesen von finalizeSolve). */
   private solveAlternative = false;
-
 
   /** Tipps: vorberechnete bzw. on-the-fly gestufte, „Tipps melden“. */
   readonly hints: BookHints;
@@ -435,6 +434,13 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     if (this.state === 'SOLVED') this.finalizeSolve();
   }
 
+  /** „Rest zeigen“ (Wunsch 08.12.2026): die übrigen Züge ab der erreichten Stelle vorspielen, wie nach „Aufgeben“. */
+  showRest(): void {
+    if (!this.restPhase) return;
+    this.skipRest();
+    this.playReviewFrom(this.reviewIndex, i => this.solutionReviewGoTo(i));
+  }
+
   /** „Nächstes Puzzle“ mitten im Rest. */
   restNext(): void {
     this.skipRest();
@@ -485,6 +491,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Nächstes Puzzle je nach Modus (Auto-Advance-Ziel). */
   solvedAutoNextPublic(): void { this.solvedAutoNext(); }
   private solvedAutoNext(): void {
+    this.clearSolutionPlay();
     if (this.singlePuzzle) return;       // Direkt geteiltes Einzel-Puzzle: stehen bleiben
     if (this.isDaily) { this.goToRandomPuzzles(); return; }   // Tagespuzzle: weiter mit Zufallspuzzles
     this.modeStrategy.next();
@@ -848,14 +855,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   /** Buch-Variante: spielt die LÖSUNG (ab Trainingsstart) durch, nicht die ganze Partie. */
   protected override playSolutionFromStart(): void {
-    this.clearSolutionPlay();
     this.solutionReview = true;
     this.reviewMode = true;
-    this.solutionReviewGoTo(0);
-    this.solutionPlayTimer = setInterval(() => {
-      if (this.reviewIndex >= this.reviewTotal) { this.clearSolutionPlay(); return; }
-      this.solutionReviewGoTo(this.reviewIndex + 1);
-    }, 900);
+    this.playReviewFrom(0, i => this.solutionReviewGoTo(i));
   }
 
   retry(): void {
@@ -868,6 +870,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   failedNext(): void {
     this.stopCountdown();
+    this.clearSolutionPlay();
     if (this.isDaily) { this.goToRandomPuzzles(); return; }
     this.modeStrategy.next();
   }
@@ -922,17 +925,13 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     return this.review.total(this.puzzle, this.solutionReview, this.startPly);
   }
 
-  override reviewNext(): void {
+  override reviewNext(): void { this.reviewStep(1); }
+  override reviewPrev(): void { this.reviewStep(-1); }
+  private reviewStep(by: number): void {
     this.stopCountdown();       // Blättern stoppt auch das Auto-Weiter (wie Standard/Endless)
     this.clearSolutionPlay();   // manuelles Klicken stoppt die Auto-Wiedergabe
-    if (this.solutionReview) this.solutionReviewGoTo(this.reviewIndex + 1);
-    else this.reviewGoTo(this.reviewIndex + 1);
-  }
-  override reviewPrev(): void {
-    this.stopCountdown();
-    this.clearSolutionPlay();
-    if (this.solutionReview) this.solutionReviewGoTo(this.reviewIndex - 1);
-    else this.reviewGoTo(this.reviewIndex - 1);
+    if (this.solutionReview) this.solutionReviewGoTo(this.reviewIndex + by);
+    else this.reviewGoTo(this.reviewIndex + by);
   }
 
   protected override reviewGoTo(index: number): void {
@@ -954,25 +953,27 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
-    if (this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return;
+    const advance = isSpaceKey(e) || e.key === 'Enter';
+    if (advance && this.advanceKey.isRepeat(e)) return;
+    // Rest nach dem „✔“ (gewertet): nur die Leertaste = „Nächstes Puzzle“; Enter bleibt Knöpfen und Zug-Eingabe.
+    const rest = this.restPhase && this.restScored && isSpaceKey(e);
+    if (!rest && this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return;
     // Auch nicht im offenen Einstellungsdialog/Menue: Enter auf einer Auswahl luede sonst das naechste Puzzle.
-    if (!isBoardHotkey(e)) return;
-    if (this.reviewArrowKey(e)) return;
-    // Leertaste/Enter = „nächstes Puzzle" (wie ein Klick auf den primären Weiter-Knopf) im
-    // Kurs-/Wochenpost-/Buch-Blätter-Modus.
-    if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
-      if (this.advanceKeyAction()) e.preventDefault();
-    }
+    if (!isBoardHotkey(e) && !isSpaceInEmptyMoveInput(e)) return;
+    // Leertaste/Enter = „nächstes Puzzle" (wie der primäre Weiter-Knopf) im Kurs-/Wochenpost-/Buch-Blätter-Modus.
+    if (advance) this.advanceKey.press(e, () => this.advanceKeyAction());
+    else this.reviewArrowKey(e);
   }
+  private readonly advanceKey = new AdvanceKey();
 
   /** Löst die primäre „Weiter/nächstes Puzzle"-Aktion des aktuellen Kontexts aus (Kurs/Wochenpost/
    *  Buch-Blättern), passend zum jeweils angezeigten Primär-Knopf. Liefert true, wenn etwas passierte. */
   private advanceKeyAction(): boolean {
-    if (this.inWeekly) { this.weekly.next(); return true; }
-    if (this.inCourse) { this.course.next(); return true; }
-    if (this.inWoodpecker) { this.woodpecker.next(); return true; }
-    if (this.browseInBook) { if (!this.book.navLoading) this.book.next(); return true; }
-    return false;
+    if (this.standalone && !this.browseInBook) return false;   // Tagespuzzle, geteiltes Einzel-Puzzle
+    this.skipRest();
+    // failedNext hält auch den Countdown an: sonst spränge das Auto-Weiter bei langsamem Laden ein zweites Mal.
+    if (!this.standalone || !this.book.navLoading) this.failedNext();
+    return true;
   }
 
   resetPuzzle(): void {

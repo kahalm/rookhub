@@ -532,6 +532,9 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   /** Hook: im Rest ein anderer Zug als der der Buchlinie. Komponente zeigt einen Hinweis. */
   protected onRestOtherMove(): void { /* von der Komponente überschrieben */ }
 
+  /** Im Rest, und die Wertung steht (nicht mehr in der Nachfrage bei langer Lösezeit). */
+  protected restScored = false;
+
   /** „Rest zeigen“ / „Rest überspringen“: Abfrage beenden. */
   skipRest(): void { if (this.restPhase) this.endRest(false); }
 
@@ -550,13 +553,14 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     if (atMark) {
       // Ab hier normales Brett, egal welche Stufe ({@link vizLevel}): auch ein noch laufender Verdeck-Countdown endet.
       this.restPhase = true;
+      this.restScored = false;
       this.endVisualizationHide();
       this.vizMoves = [];
     }
     this.updateBoard();
     if (atMark) {
       this.solvedWithAllHints = this.hintLadder.failsSolve;
-      this.onSolveMark(!this.solvedWithAllHints, () => this.playLineReply());
+      this.onSolveMark(!this.solvedWithAllHints, () => { this.restScored = true; this.playLineReply(); });
       return;
     }
     this.playLineReply();

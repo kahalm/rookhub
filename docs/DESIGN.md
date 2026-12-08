@@ -979,7 +979,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Abzeichen und „Tags anzeigen“ stehen in der Textspalte neben dem Zurück-Pfeil (b1).
 - **Rest der Buchlinie nach dem „✔“** (1.113.0, Buch-Löser): die Status-Karte zeigt statt der Lösen-Knöpfe `check_circle`
   + „Gelöst“, die stehende Lösezeit, EINEN leisen Satz („Schon gewertet …“) und zwei Textknöpfe: „Rest zeigen“
-  (`visibility`) und „Nächstes Puzzle“ (`skip_next`) — kein gefüllter Knopf, die Hauptsache ist das Brett. Die Karte bleibt
+  (`visibility`, spielt die Züge vor wie „Aufgeben“, 1.123.0) und „Nächstes Puzzle“ (`skip_next`) — kein gefüllter Knopf, die Hauptsache ist das Brett. Die Karte bleibt
   gleich, egal wer am Zug ist. „Gelöst“ steht einspaltig (< 900 px) zusätzlich vorn in der Zeile unter dem Brett; im
   Brett-Vollbild im Balken, dort nur das Symbol `skip_next` „Rest überspringen“ (neben dem Tipp). Das Brett ist im Rest immer normal (keine
   Visualisierung, kein Auge, keine Zugliste).
@@ -2041,6 +2041,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-08 | 1.123.0 · Buch-/Kurs-/Woodpecker-Löser | „Rest zeigen“ spielt die übrigen Züge vor (Tempo wie „Aufgeben“); Leertaste = „Nächstes Puzzle“ im Rest (5.12) | Wunsch statt stehender Durchsicht am „✔“ | Wunsch User 08.12. |
 | 2026-12-08 | 1.122.1 · alle Bretter | Auflagen und Bewertungsleisten richten sich nach dem gezeichneten Brett, nicht nach seiner Hülle (5.12) | chessground zeichnet bis 7 px kleiner; bei UI-Größe über 100 % lagen Auflagen weit daneben | Nutzermeldung 08.12. |
 | 2026-12-07 | 1.120.0 · Turnierseite | Live-Bretter: Ansicht „Großes Brett“ — Hauptbrett mit Zugliste und Engine-Linien, übrige Bretter klein darunter und als Ganzes anklickbar (8.2) | Eine Partie wie am Analysebrett verfolgen, ohne die anderen zu verlieren | Nutzerwunsch 07.12. |
 | 2026-12-07 | 1.119.0 · Turnierseite | Live-Bretter: Symbolknopf `memory` je Karte mit Engine-Menü, darunter Name, Tiefe und zwei Linien der festen Engine, Hinweissatz statt Linien bei belegter Engine (8.2) | Einzelne Partien mit eigener Engine verfolgen, ohne alle Bretter zu rechnen | Nutzerwunsch 07.12. |

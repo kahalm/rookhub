@@ -279,8 +279,11 @@ ab (`restPhase`, Zustand bleibt AWAITING/THINKING), mit Kommentaren und Spoilers
   Aufgabe, Zurücksetzen und gemeldete Spielweise richten sich weiter danach.
 - Ohne Folgen: ein anderer Zug wird kurz gezeigt und zurückgenommen, Tipps zählen nicht in `hintsUsed`; Mausrutscher, Zurücksetzen und Aufgeben gibt es nicht. Ein anderes Matt
   beendet den Rest.
-- „Rest zeigen“ (Karte) / „Rest überspringen“ (Brett-Vollbild) = `skipRest`: Durchsicht an der erreichten Stelle, weiter
-  per ▶, kein Auto-Weiter (im Brett-Vollbild geht es nach dem Countdown weiter). „Nächstes Puzzle“ = `restNext`. Ein
+- „Rest zeigen“ (Karte) = `showRest` (1.123.0): spielt die übrigen Züge ab der erreichten Stelle vor, Tempo und Baustein
+  wie „Aufgeben“ (`playReviewFrom`), danach Durchsicht am Linienende, kein Auto-Weiter; ◀ ▶ hält an. „Rest überspringen“
+  (Brett-Vollbild) = `skipRest`: kein Abspielen, weiter nach dem Countdown. „Nächstes Puzzle“ = `restNext`,
+  ebenso die Leertaste (1.123.0, `AdvanceKey`; einmal je Druck, nicht hinter Dialogen/Menüs, im leeren Feld „Zug eingeben“
+  schon; Tagespuzzle und Einzel-Puzzle nicht). Enter bleibt im Rest Knöpfen und Zug-Eingabe. Ein
   Wechsel der Visualisierungsstufe gilt ab der nächsten Aufgabe.
 - Zu Ende gespielt: normales Ende (Auto-Weiter bzw. Halt beim Abschlusskommentar). Besteht der Rest nur aus einem
   Gegnerzug, bleibt der Löser stehen, damit der ✔-Kommentar lesbar ist.

@@ -109,12 +109,18 @@ export abstract class SolverReviewBase<S extends string = never> extends SolverA
 
   /** Aufgeben: Lösung ab dem ersten Zug automatisch durchspielen (alle Modi identisch). */
   protected playSolutionFromStart(): void {
-    this.clearSolutionPlay();
     this.reviewMode = true;
-    this.reviewGoTo(0);
+    this.playReviewFrom(0, i => this.reviewGoTo(i));
+  }
+
+  /** Durchsicht ab `index` bis zum Ende abspielen (Aufgeben, „Lösung zeigen“, „Rest zeigen“ — ein Tempo für alle). */
+  protected playReviewFrom(index: number, goTo: (index: number) => void): void {
+    this.clearSolutionPlay();
+    goTo(index);
     this.solutionPlayTimer = setInterval(() => {
       if (this.reviewIndex >= this.reviewTotal) { this.clearSolutionPlay(); return; }
-      this.reviewGoTo(this.reviewIndex + 1);
+      goTo(this.reviewIndex + 1);
+      this.requestRender();
     }, 900);
   }
 

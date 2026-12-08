@@ -10,6 +10,12 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.123.0", date: "2026-12-08", changes: [
+    { en: "Book, course and Woodpecker puzzles: once the puzzle has been scored and you are playing the rest of the book line, the space bar jumps to the next puzzle, in board full screen too. Holding the key down no longer skips several puzzles.",
+      de: "Buch-, Kurs- und Woodpecker-Aufgaben: Ist die Aufgabe gewertet und du spielst noch den Rest der Buchlinie, springt die Leertaste zum nächsten Puzzle, auch im Brett-Vollbild. Eine gehaltene Taste überspringt nicht mehr mehrere Aufgaben." },
+    { en: "„Show the rest“ now plays the remaining moves for you from where you are, at the same speed as after giving up. The puzzle stays solved; ◀ ▶ pauses.",
+      de: "„Rest zeigen“ spielt die übrigen Züge jetzt ab der aktuellen Stellung vor, im selben Tempo wie nach dem Aufgeben. Die Aufgabe bleibt gelöst; ◀ ▶ hält an." },
+  ] },
   { version: "1.122.2", date: "2026-12-08", changes: [
     { en: "Test only: the test for the link preview of the live boards now waits for the opened stream instead of guessing when it is there.",
       de: "Nur Test: Der Test zur Link-Vorschau der Live-Bretter wartet jetzt auf den geöffneten Strom, statt den Zeitpunkt zu erraten." },

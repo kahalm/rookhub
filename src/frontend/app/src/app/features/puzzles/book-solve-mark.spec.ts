@@ -223,7 +223,7 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
     flush();
   }));
 
-  it('„Rest zeigen“: Durchsicht an der erreichten Stelle, kein Auto-Weiter, auch während der Gegner zieht', fakeAsync(() => {
+  it('„Rest überspringen“: Durchsicht an der erreichten Stelle, kein Auto-Weiter, auch während der Gegner zieht', fakeAsync(() => {
     const { c } = make();
     play(c, 'c4c3', 'e4f6', 'e3h6');
     c.onMoveMade({ orig: 'c3', dest: 'f6' });
@@ -237,6 +237,49 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
     c.reviewNext();
     expect(c.moveComment).toBe('Nach Bd7.');
     expect(record).toHaveBeenCalledTimes(1);
+    flush();
+  }));
+
+  it('„Rest zeigen“ spielt ab der erreichten Stelle im Tempo von „Aufgeben“ bis zum Ende, bleibt „Gelöst“ und stehen', fakeAsync(() => {
+    const { c } = make();
+    play(c, ...TO_MARK);
+    c.onMoveMade({ orig: 'g4', dest: 'g5' });   // anderer Zug steht noch kurz auf dem Brett
+    c.showRest();
+    expect(c.reviewIndex).toBe(8);              // nach 4...Bd7, ohne den eigenen Zug
+    expect(c.boardFen).toContain(' w ');
+    tick(900);
+    expect(c.reviewIndex).toBe(9);
+    expect(c.moveComment).toBe('Nach Qf7.');
+    tick(900 * 5);
+    expect(c.reviewIndex).toBe(11);
+    expect(c.solutionPlayTimer).toBeUndefined();
+    expect([c.state, c.gaveUp, c.showSolvePoint]).toEqual(['SOLVED', false, true]);
+    tick(5000);
+    expect(next).not.toHaveBeenCalled();
+    expect(record).toHaveBeenCalledTimes(1);
+    flush();
+  }));
+
+  it('„Rest zeigen“ vor der Gegnerantwort; ◀ hält an, „Nächstes Puzzle“, Nochmal und Verlassen beenden das Abspielen', fakeAsync(() => {
+    const { c, fixture } = make();
+    const showAtMark = () => { play(c, 'c4c3', 'e4f6', 'e3h6'); c.onMoveMade({ orig: 'c3', dest: 'f6' }); c.showRest(); };
+    showAtMark();
+    expect(c.reviewIndex).toBe(7);
+    tick(900);
+    expect(c.reviewIndex).toBe(8);
+    c.reviewPrev();
+    tick(5000);
+    expect(c.reviewIndex).toBe(7);
+    for (const stop of [() => c.solvedAutoNextPublic(), () => c.retry()]) {
+      c.setupPuzzle(c.puzzle);
+      showAtMark();
+      stop();
+      expect(c.solutionPlayTimer).toBeUndefined();
+    }
+    c.setupPuzzle(c.puzzle);
+    showAtMark();
+    fixture.destroy();
+    expect(c.solutionPlayTimer).toBeUndefined();
     flush();
   }));
 
@@ -358,6 +401,122 @@ describe('Buch-Löser: Rest der Linie nach dem „✔“', () => {
     fixture.destroy();
     flush();
   }));
+
+  describe('Leertaste = „Nächstes Puzzle“', () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    function press(c: any, init: KeyboardEventInit = {}, target: HTMLElement = document.body): KeyboardEvent {
+      const e = new KeyboardEvent('keydown', { key: ' ', cancelable: true, bubbles: true, ...init });
+      Object.defineProperty(e, 'target', { value: target });
+      c.onKeyDown(e);
+      return e;
+    }
+
+    for (const fullscreen of [false, true]) {
+      it(`im Rest${fullscreen ? ' (Brett-Vollbild)' : ''}: ein Sprung, Versuch vorher gespeichert, gehalten kein zweiter und kein Scrollen`, fakeAsync(() => {
+        const { c } = make();
+        play(c, 'c4c3');
+        expect(press(c).defaultPrevented).toBeFalse();   // vor der Wertung wie bisher
+        play(c, 'e4f6', 'e3h6', 'c3f6');
+        if (fullscreen) fs = document.createElement('div');
+        expect(press(c, { key: 'Enter' }).defaultPrevented).toBeFalse();
+        expect(press(c, { repeat: true }).defaultPrevented).toBeFalse();
+        expect(next).not.toHaveBeenCalled();
+        expect(press(c).defaultPrevented).toBeTrue();
+        expect(record).toHaveBeenCalledTimes(1);
+        expect(record).toHaveBeenCalledBefore(next);
+        c.reviewMode = false;   // nächste Aufgabe steht, Taste noch unten
+        expect(press(c, { repeat: true }).defaultPrevented).toBeTrue();
+        tick(10000);
+        expect(next).toHaveBeenCalledTimes(1);
+        flush();
+      }));
+    }
+
+    it('Meldung noch unterwegs: der Sprung wartet auf die Antwort', fakeAsync(() => {
+      const answer = new Subject<{ cycles: never[] }>();
+      record.and.returnValue(answer);
+      const { c } = make();
+      play(c, ...TO_MARK);
+      press(c);
+      expect(next).not.toHaveBeenCalled();
+      answer.next({ cycles: [] });
+      expect(next).toHaveBeenCalledTimes(1);
+      flush();
+    }));
+
+    it('nach „Rest zeigen“ und nach dem Ende des Rests ebenso, ohne zweiten Sprung durch den Countdown', fakeAsync(() => {
+      const { c } = make();
+      play(c, ...TO_MARK);
+      c.showRest();
+      tick(900);
+      press(c);   // mitten im Abspielen
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(c.solutionPlayTimer).toBeUndefined();
+      c.setupPuzzle(c.puzzle);
+      play(c, ...TO_MARK, 'f6f7', 'g4g5');
+      expect(c.solvedCountdown).toBeGreaterThan(0);
+      press(c);
+      tick(5000);
+      expect(next).toHaveBeenCalledTimes(2);
+      flush();
+    }));
+
+    it('nicht in der Nachfrage bei langer Lösezeit, nicht hinter einem offenen Dialog oder Menü', fakeAsync(() => {
+      const answer = new Subject<number>();
+      longSolve.and.returnValue(answer);
+      const { c } = make();
+      play(c, ...TO_MARK);
+      press(c);
+      answer.next(300);
+      tick(400);
+      const backdrop = document.createElement('div');
+      backdrop.className = 'cdk-overlay-backdrop-showing';
+      document.body.appendChild(backdrop);
+      press(c);
+      backdrop.remove();
+      expect(next).not.toHaveBeenCalled();
+      expect(c.restPhase).toBeTrue();
+      press(c);
+      expect(next).toHaveBeenCalledTimes(1);
+      flush();
+    }));
+
+    it('Textfelder: nur das leere Feld „Zug eingeben“ lässt weiterschalten; ein Knopf mit Fokus klickt nicht zusätzlich', fakeAsync(() => {
+      const { c } = make();
+      play(c, ...TO_MARK);
+      const input = document.createElement('input');
+      press(c, {}, input);
+      input.className = 'kbd-input';
+      input.value = 'Qf7';
+      press(c, {}, input);
+      expect(next).not.toHaveBeenCalled();
+      input.value = '';
+      expect(press(c, {}, input).defaultPrevented).toBeTrue();
+      expect(next).toHaveBeenCalledTimes(1);
+
+      c.setupPuzzle(c.puzzle);
+      play(c, ...TO_MARK);
+      const button = document.createElement('button');
+      const blur = spyOn(button, 'blur');
+      expect(press(c, {}, button).defaultPrevented).toBeTrue();
+      expect(blur).toHaveBeenCalled();
+      expect(next).toHaveBeenCalledTimes(2);
+      flush();
+    }));
+
+    it('Tagespuzzle und geteiltes Einzel-Puzzle: weiterhin nichts, der Rest bleibt offen', fakeAsync(() => {
+      const { c } = make();
+      play(c, ...TO_MARK);
+      c.inWoodpecker = false;
+      c.singlePuzzle = true;
+      expect(press(c).defaultPrevented).toBeFalse();
+      c.singlePuzzle = false;
+      c.daily.date = '20261208';
+      expect(press(c).defaultPrevented).toBeFalse();
+      expect(c.restPhase).toBeTrue();
+      flush();
+    }));
+  });
 
   describe('„Ab hier gelöst“ (Woodpecker)', () => {
     /** Ohne ✔, Zyklus 2: 1.Qc3+ nach 3 s, 2.Nxf6 nach 6 s, dann im dritten Zug gescheitert (4 Halbzüge richtig). */

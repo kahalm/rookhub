@@ -27,3 +27,35 @@ export function isBoardHotkey(event: KeyboardEvent, host?: Element | null): bool
   const pane = target.closest('.cdk-overlay-pane');
   return !!host && !!pane && pane.contains(host);
 }
+
+/** Leertaste im LEEREN Feld „Zug eingeben“ des Bretts: kein Text, den sie trennen könnte — sie darf weiterschalten. */
+export function isSpaceInEmptyMoveInput(e: KeyboardEvent): boolean {
+  const t = e.target;
+  return isSpaceKey(e) && !e.defaultPrevented && !e.altKey && !e.ctrlKey && !e.metaKey
+    && t instanceof HTMLInputElement && t.classList.contains('kbd-input') && t.value === '';
+}
+
+export function isSpaceKey(e: KeyboardEvent): boolean { return e.key === ' ' || e.key === 'Spacebar'; }
+
+/**
+ * „Weiter“ per Leertaste/Enter, einmal je Tastendruck: eine gehaltene Taste schaltet nicht weiter (und scrollt nach dem
+ * Sprung auch die Seite nicht), hinter einem offenen Dialog/Menü passiert nichts — auch wenn der Fokus nicht darin liegt.
+ */
+export class AdvanceKey {
+  private held = false;
+
+  /** Tastenwiederholung? Dann ist das Ereignis erledigt. Vor der Zustandsprüfung rufen: nach dem Sprung ist er schon anders. */
+  isRepeat(e: KeyboardEvent): boolean {
+    if (!e.repeat) { this.held = false; return false; }
+    if (this.held) e.preventDefault();
+    return true;
+  }
+
+  press(e: KeyboardEvent, advance: () => boolean): void {
+    if (document.querySelector('.cdk-overlay-backdrop-showing') || !advance()) return;
+    e.preventDefault();
+    this.held = true;
+    // Knopf mit Fokus: manche Browser klicken ihn erst beim Loslassen der Leertaste — das wäre ein zweiter Sprung.
+    if (e.target instanceof HTMLButtonElement) e.target.blur();
+  }
+}
