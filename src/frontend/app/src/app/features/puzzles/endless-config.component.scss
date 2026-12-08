@@ -40,6 +40,8 @@
 }
 .adv-toggle:hover { color: inherit; }
 .adv-toggle mat-icon { font-size: 20px; width: 20px; height: 20px; }
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+@media (max-width: 299.98px) { .adv-row { flex-wrap: wrap; } .adv-toggle { flex-basis: 100%; } .config-fields { grid-template-columns: minmax(0, 1fr); } }
 .adv-fields { margin-bottom: 0.4rem; }
 .theme-presets { margin-bottom: 0.6rem; }
 .theme-presets-label {
@@ -127,6 +129,7 @@
 }
 /* d12: Angaben des unbeendeten Laufs einzeln unumbrechbar, getrennt per .rh-dots. */
 .resume-parts > span { white-space: nowrap; }
+@media (max-width: 299.98px) { .resume-parts > span { white-space: normal; } .resume-info, .resume-parts { min-width: 0; } .resume-banner { padding: 0.5rem; } .start-btn { font-size: 1em; } .timed-increment { flex-wrap: wrap; } }
 .timed-sub-label { font-size: 0.85em; color: var(--mat-sys-on-surface-variant); }
 .timed-rules { margin: 0; font-size: 0.85em; color: var(--mat-sys-on-surface-variant); }
 .timed-best { display: flex; align-items: center; gap: 0.4rem; font-weight: 500; font-size: 0.9em; }

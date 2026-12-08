@@ -178,6 +178,7 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
     .lb-move { flex: 0 0 auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
     /* Klein im Kopf der Karte, Tippziel bleibt 40 px (die Karte ist kein Formular) */
     .lb-icon { flex: 0 0 auto; width: 40px; height: 40px; padding: 8px; margin: -8px -4px -8px 0; }
+    @media (max-width: 299.98px) { .lb-top { flex-wrap: wrap; row-gap: 8px; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .lb-icon mat-icon { font-size: 20px; width: 20px; height: 20px; }
     .lb-result { flex: 0 0 auto; white-space: nowrap; line-height: 1.5; font-weight: 700; color: var(--mat-sys-on-surface);
       padding: 0 8px; border-radius: 999px; border: 1px solid var(--mat-sys-outline); font-variant-numeric: tabular-nums; }

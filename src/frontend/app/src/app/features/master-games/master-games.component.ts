@@ -175,7 +175,7 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
     .header h1 { margin: 0; }
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .intro { margin: 4px 0 16px; color: var(--mat-sys-on-surface-variant); }
-    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 12px; margin-bottom: 12px; }
     .filters .wide { grid-column: 1 / -1; }
     .years { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
     .years mat-form-field { min-width: 0; }

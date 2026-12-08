@@ -453,6 +453,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
       .sec-head { flex-wrap: nowrap; }
       .sec-head .small-toggle { display: none; }
     }
+    @media (max-width: 299.98px) { .sec-head { flex-wrap: wrap; } .sec-head > * { max-width: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
     @media (max-width: 319.98px) { .header { flex-wrap: wrap; } }
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): die erste Partie begann bei 47 % der

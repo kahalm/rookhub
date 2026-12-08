@@ -237,8 +237,10 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
     .board-wrap { width: var(--board-size); }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
     .nav { display: flex; gap: 4px; align-items: center; }
+    @media (max-width: 299.98px) { .nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .ply-count { font-size: 0.8rem; }
     .moves-col { flex: 1; min-width: 200px; position: relative; }
+    @media (max-width: 299.98px) { .moves-col { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .moves-section {
       position: absolute; inset: 0; overflow: auto; padding: 8px;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 4px;

@@ -73,6 +73,7 @@ export const SHARED_GAME_STYLES = `
        der Grund nimmt keine eigene Breite (width 0 + min-width 100 %) und bricht ausgewogen (keine Waise „later.“);
        so steht das ⋮ direkt neben dem Knopf statt ~120 px abgesetzt. */
     .analyze-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 220px; max-width: 280px; }
+    @media (max-width: 299.98px) { .analyze-wrap { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .analyze-no-engine { margin: 0; text-align: right; font-size: 12px; width: 0; min-width: 100%; text-wrap: balance;
       color: color-mix(in srgb, currentColor 60%, transparent); }
     /* a1-rk-partie-kopf-tablet: zwischen Handy und PC stehen die Knöpfe in einer eigenen Zeile unter dem Titel — als

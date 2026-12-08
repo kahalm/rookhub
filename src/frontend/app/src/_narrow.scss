@@ -1,0 +1,29 @@
+/* Sehr schmale Fenster (docs/DESIGN.md 3.7): ein 390-px-Handy rechnet bei UI-Größe 150 % 260, 175 % 223, 200 % 195 CSS-px.
+   Was auf jeder Seite gleich ist, steht hier: lange Wörter trennen, Knopftexte umbrechen, Felder und Umschalter schmaler.
+   Bewusst `break-word`, nicht `anywhere`: sonst gilt ein Buchstabe als Mindestbreite, und Knöpfe einer Zeile werden zu
+   senkrechten Buchstabenreihen, statt dass die Zeile umbricht. */
+@media (max-width: 299.98px) {
+  body { overflow-wrap: break-word; hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+  body :is(.mat-icon, .mat-mdc-button-base) { hyphens: manual; }
+  body :is(.mat-mdc-button, .mat-mdc-unelevated-button, .mat-mdc-outlined-button, .mat-mdc-raised-button).mat-mdc-button-base {
+    height: auto; min-height: 40px; max-width: 100%; padding-inline: 12px; white-space: normal;
+  }
+  /* Dialoge: Material gibt ihnen fest 280 px, einzelne Inhalte mehr — sie ragten aus dem Bild. */
+  body .cdk-overlay-pane.mat-mdc-dialog-panel { min-width: 0 !important; max-width: 96vw !important; }
+  body .mat-mdc-dialog-container .mat-mdc-dialog-inner-container { min-width: 0; }
+  body .mat-mdc-dialog-container :is(.mat-mdc-dialog-content, .mat-mdc-dialog-content > *) { min-width: 0 !important; }
+  body .mat-mdc-dialog-container .mat-mdc-dialog-content { padding-inline: 12px; }
+  body .mat-mdc-dialog-container .mat-mdc-dialog-actions { flex-wrap: wrap; }
+  /* Listenzeilen mit Knöpfen am Ende: Text in voller Breite, Knöpfe darunter. */
+  body .mat-mdc-list-item.mdc-list-item:has(> .mdc-list-item__end) { flex-wrap: wrap; height: auto; padding-block: 8px; }
+  body .mat-mdc-list-item:has(> .mdc-list-item__end) > .mdc-list-item__content { flex: 1 0 100%; }
+  body .mat-mdc-list-item > .mdc-list-item__end.mdc-list-item__end { margin-inline: auto 0; height: auto; }
+  body .mat-mdc-card-actions { flex-wrap: wrap; }
+  body .mat-mdc-form-field { min-width: 0; max-width: 100%; }
+  body .mat-mdc-form-field-infix { width: 100px; }
+  body .mat-mdc-form-field-hint-wrapper > .mat-mdc-form-field-hint { min-width: 0; overflow-wrap: anywhere; }
+  body .mat-mdc-chip-set input.mat-mdc-chip-input { flex-basis: 80px; min-width: 0; }
+  body .mat-button-toggle-group { flex-wrap: wrap; max-width: 100%; }
+  body .mat-button-toggle-appearance-standard .mat-button-toggle-label-content { padding: 0 6px; }
+}
+@media (max-width: 319.98px) { body .mat-mdc-paginator-range-label { white-space: nowrap; margin-inline: 4px; } }

@@ -122,6 +122,7 @@ export function fenAfter(startFen: string, path: readonly string[]): string {
     .online { color: var(--rh-success); font-weight: 600; }
     .actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
     .delete-item mat-icon { color: var(--rh-error); }
+    @media (max-width: 299.98px) { .room, .actions { flex-wrap: wrap; } .info { flex-basis: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     @media (max-width: 480px) { .thumb { width: 88px; } .room { gap: 12px; padding: 10px; } }
   `],
 })

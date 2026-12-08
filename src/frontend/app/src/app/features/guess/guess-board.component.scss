@@ -18,6 +18,8 @@ h3 { margin: 0 0 8px; font-size: 1rem; }
   .board-col { flex: none; width: min(100%, max(320px, calc(100vh - 300px))); max-width: none; }
   .side-col { flex: none; width: 100%; max-width: none; }
 }
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+@media (max-width: 299.98px) { .board-col, .side-col { flex-basis: 100%; min-width: 0; max-width: 100%; } }
 .actions { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
 /* UI-Sweep 2026-10-11 (r2-rg-guess-start): Hinweis + Hauptknopf zur Aufgabe direkt unter dem Brett. */
 .browse-actions .to-task { margin-left: auto; }

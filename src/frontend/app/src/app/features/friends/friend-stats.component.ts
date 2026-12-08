@@ -207,6 +207,7 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
     @media (max-width: 599.98px) {
       .compare-table col.num.friend { width: 6rem; }
     }
+    @media (max-width: 299.98px) { .compare-table col.num, .compare-table col.num.friend { width: 30%; } .compare-table th, .compare-table td { padding-inline: 2px; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
   `]
 })
 export class FriendStatsComponent implements OnInit {

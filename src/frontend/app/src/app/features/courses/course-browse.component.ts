@@ -343,6 +343,7 @@ interface ChapterGroup {
     .line-idx { font-variant-numeric: tabular-nums; opacity: 0.55; min-width: 22px; text-align: right; }
     .line-label { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical;
       -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; line-height: 1.3; }
+    @media (max-width: 299.98px) { .line-row { flex-wrap: wrap; } .line-item { flex: 1 0 100%; box-sizing: border-box; } .line-actions { margin-left: auto; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .info-badge { font-size: 16px; width: 16px; height: 16px; opacity: 0.6; }
     .line-actions { display: flex; align-items: center; flex: none; padding-right: 2px; }
     /* Herz/Teilen sitzen auf der Textzeile: ohne padding 0 rechnete der Icon-Knopf sein Polster für 40 px
@@ -405,6 +406,7 @@ interface ChapterGroup {
       font-size: 0.85em; color: color-mix(in srgb, currentColor 70%, transparent);
     }
     .line-nav { display: flex; gap: 8px; }
+    @media (max-width: 299.98px) { .line-nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
 
     /* a1-rk-browse-breitstufe (DESIGN 4.1): Brettseite ab 2400 px im breiten Token; das Brett wächst nur bis zur
        Fensterhöhe, Zugleiste und Kommentar so breit wie das Brett. Darunter ändert sich nichts. */

@@ -262,6 +262,7 @@ interface WeeklyPostRow extends WeeklyPost {
     .wp-sched { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.85rem; }
     .wp-actions { display: flex; align-items: center; flex-shrink: 0; }
 
+    @media (max-width: 299.98px) { .wp-actions { flex-wrap: wrap; max-width: 100%; } .wp-play { flex: none; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .wp-prog { font-variant-numeric: tabular-nums; }
     .wp-solved { color: var(--rh-success); font-weight: 600; }
     .wp-failed { color: var(--rh-error); font-weight: 600; }

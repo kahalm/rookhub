@@ -194,3 +194,9 @@
   .filter-toggle { flex: none; }
   .bar-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
 }
+
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7): das Ortsfeld nimmt die Zeile, Filter und ⋮ stehen darunter. */
+@media (max-width: 299.98px) {
+  .filter-bar { flex-wrap: wrap; }
+  .filter-bar > .place-field { flex: 1 0 100%; }
+}

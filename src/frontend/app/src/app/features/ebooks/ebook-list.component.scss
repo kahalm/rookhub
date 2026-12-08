@@ -162,6 +162,11 @@
   .eb-anon > span { flex: 1 1 0; min-width: 0; }
   .eb-anon > a { flex: none; }
 }
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+@media (max-width: 299.98px) { .eb-anon { flex-wrap: wrap; } .eb-anon > span { flex-basis: calc(100% - 40px); }
+  .eb-card { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: "cover actions" "body body"; row-gap: 8px; }
+  .eb-actions { flex-flow: row wrap; }
+}
 
 // Sammlungen (0.787.0): Ordner-Karte + Kopf der geöffneten Sammlung.
 .eb-coll-head { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; flex-wrap: wrap;

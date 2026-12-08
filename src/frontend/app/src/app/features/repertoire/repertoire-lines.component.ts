@@ -250,6 +250,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
        des Kästchens bringt den Abstand schon mit. */
     .line-main { flex: 1; padding: 10px 8px 10px 0; cursor: pointer; transition: background 0.15s; min-width: 0; }
     .line-main:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
+    @media (max-width: 299.98px) { .line-item { flex-wrap: wrap; } .line-main { flex: 1 1 calc(100% - 52px); } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .line-menu-btn { flex: 0 0 auto; margin: 4px 2px 0 0; }
     .line-players { font-weight: 500; font-size: 14px; overflow-wrap: anywhere; }
     .line-item > .sr-badge { margin: 0 4px; }

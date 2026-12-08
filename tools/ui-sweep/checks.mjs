@@ -1,7 +1,7 @@
 // Automatische Prüfungen — laufen IM Browser (page.evaluate) auf der fertig geladenen Seite.
 // Sie ersetzen das Hinsehen nicht, finden aber die Fehler, die man auf 500 Bildern übersieht.
 //
-// Ergebnis: [{ kind, detail }] — kind ∈ overflow-x | offscreen | clipped-text | i18n-key | spinner
+// Ergebnis: [{ kind, detail }] — kind ∈ overflow-x | offscreen | clipped-text | stacked-text | i18n-key | spinner
 // (dazu aus sweep.mjs: not-ready = Werkzeug-Befund „noch geladen“, waitShellReady unten)
 // (Konsolenfehler und fehlgeschlagene Anfragen sammelt sweep.mjs außerhalb der Seite.)
 //
@@ -157,6 +157,21 @@ export function pageChecks(arg) {
       clipped++;
       findings.push({ kind: 'clipped-text', detail: `${describe(el)} (${el.scrollWidth}px Inhalt in ${el.clientWidth}px)` });
     }
+  }
+
+  // 3b. Text buchstabenweise gestapelt: eine zusammengequetschte Spalte passt ins Fenster, ist aber nicht lesbar
+  //     (UI-Größe 200 % am Handy, 08.12.2026). Ab vier Zeilen mit im Schnitt höchstens drei Zeichen.
+  let stacked = 0;
+  const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = texts.nextNode(); n && stacked < 5; n = texts.nextNode()) {
+    const len = n.textContent.trim().length, el = n.parentElement;
+    if (len < 6 || !el || el.closest('.cdk-overlay-container, svg, cg-container, mat-icon, .mat-icon, script, style') || !visible(el)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    const lines = new Set([...range.getClientRects()].filter(r => r.width > 2).map(r => Math.round(r.top))).size;
+    if (lines < 4 || len / lines > 3) continue;
+    stacked++;
+    findings.push({ kind: 'stacked-text', detail: `${describe(el)} (${len} Zeichen in ${lines} Zeilen)` });
   }
 
   // 4. Sichtbare Übersetzungsschlüssel („games.review.title" statt Text).

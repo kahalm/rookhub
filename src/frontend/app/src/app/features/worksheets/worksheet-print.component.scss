@@ -44,6 +44,8 @@
 .ws-foot-label { font-weight: 600; }
 .ws-foot-url { font-size: 7.5pt; overflow-wrap: anywhere; color: #555; }
 .ws-foot-meta { white-space: nowrap; }
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7), nur am Bildschirm — der Druck bleibt. */
+@media screen and (max-width: 299.98px) { .ws-foot { flex-wrap: wrap; } .ws-foot-link { flex-basis: 100px; min-width: 100px; } }
 .ws-share-hint { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 
 /* `flex: 1` + `1fr`-Zeilen: Das Raster nimmt, was Kopf und Fußzeile übrig lassen — dadurch passt

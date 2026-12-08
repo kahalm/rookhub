@@ -2,18 +2,26 @@ import { Type } from '@angular/core';
 import { AnalysisComponent } from './analysis/analysis.component';
 import { AnalysisEngineCardComponent } from './analysis/analysis-engine-card.component';
 import { GameAnalysisDetailComponent } from './analysis/game-analysis-detail.component';
+import { MoveComparisonComponent } from './analysis/move-comparison.component';
+import { ChapterRowComponent } from './courses/chapter-row.component';
 import { CourseBrowseComponent } from './courses/course-browse.component';
+import { CourseCardComponent } from './courses/course-card.component';
 import { FlashcardsComponent } from './courses/flashcards/flashcards.component';
+import { EbookListComponent } from './ebooks/ebook-list.component';
 import { GameEditComponent } from './games/game-edit.component';
 import { SharedGameComponent } from './games/shared-game.component';
 import { SummaryGameBoardComponent } from './games/summary/summary-game-board.component';
 import { GuessListComponent } from './guess/guess-list.component';
+import { NotificationsComponent } from './notifications/notifications.component';
 import { BookPuzzleComponent } from './puzzles/book-puzzle.component';
 import { EndlessPuzzleComponent } from './puzzles/endless-puzzle.component';
 import { PuzzleComponent } from './puzzles/puzzle.component';
 import { GapProposalsComponent } from './reconstruct/gap-proposals.component';
 import { RepertoireDetailComponent } from './repertoire/repertoire-detail.component';
+import { RepertoireLinesComponent } from './repertoire/repertoire-lines.component';
 import { RepertoireTrainerComponent } from './repertoire/repertoire-trainer.component';
+import { WorksheetListComponent } from './worksheets/worksheet-list.component';
+import { atWindowWidth } from '../testing/window-width';
 
 /**
  * Handy mit UI-Größe 125–200 % (DESIGN 3.7): 390 px Bildschirm rechnen 312, 260 bzw. 195 CSS-px. Feste Mindestbreiten und
@@ -71,5 +79,58 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
 
   it('Engine-Karte: Tiefe und Linien teilen sich unter 320 px die Zeile', () => {
     expect(css(AnalysisEngineCardComponent)).toMatch(/max-width: ?319\.98px\) ?\{ ?\.num-pair ?\{ ?flex: ?1 1 100%/);
+  });
+
+  // 150–200 % (260–195 px): Zeilen aus Text + Knöpfen — der Text bekommt die Zeile, sonst stand er buchstabenweise untereinander.
+  // Gemessen mit den echten Stilen: Kasten 170 px, der Text braucht wenigstens 100 px; bei 390 px greift die Regel nicht.
+  const ROWS: [string, Type<unknown>, string, string][] = [
+    ['Benachrichtigungen', NotificationsComponent, '.row', '.row-text'], ['Repertoire-Linien', RepertoireLinesComponent, '.line-item', '.line-main'],
+    ['Kurs blättern', CourseBrowseComponent, '.line-row', '.line-item'], ['Kapitelzeile', ChapterRowComponent, '.chapter-row', '.chapter-name'],
+    ['Aufgabenblätter', WorksheetListComponent, '.wl-sheet', '.wl-meta'], ['E-Books als Gast', EbookListComponent, '.eb-anon', 'span'],
+    ['Kurskarte', CourseCardComponent, '.action-row', '.primary-actions'], ['Punktepartie', GuessListComponent, '.sec-head', '.search'],
+    ['Zugvergleich', MoveComparisonComponent, '.cand-row', '.san'],
+  ];
+  for (const [name, cmp, row, text] of ROWS) {
+    it(`${name}: ${row} bricht bei 195 px um, ${text} behält eine lesbare Breite`, () => {
+      const style = document.head.appendChild(document.createElement('style'));
+      style.textContent = css(cmp);
+      const box = document.body.appendChild(document.createElement('div'));
+      const tag = text === 'span' ? 'span' : 'div';
+      box.innerHTML = `<div class="${row.slice(1)}" style="width:170px"><${tag} class="${text === 'span' ? '' : text.slice(1)}">Ein Name mit Wort</${tag}>`
+        + '<b style="flex:none;width:130px">x</b></div>';
+      const el = box.firstElementChild as HTMLElement;
+      const child = el.firstElementChild as HTMLElement;
+      const [wrap, width] = atWindowWidth(195, () => [getComputedStyle(el).flexWrap, child.getBoundingClientRect().width] as const);
+      box.remove();
+      style.remove();
+      expect(wrap).toBe('wrap');
+      expect(width).toBeGreaterThanOrEqual(100);
+    });
+  }
+
+  it('gemeinsame Regeln (_narrow.scss): Knopftext bricht bei 195 px um, bei 390 px bleibt er einzeilig', () => {
+    const btn = document.body.appendChild(document.createElement('button'));
+    btn.className = 'mat-mdc-button-base mat-mdc-unelevated-button';
+    btn.style.whiteSpace = '';
+    const state = (w: number) => atWindowWidth(w, () => { const c = getComputedStyle(btn); return [c.minHeight, c.maxWidth]; });
+    const [narrow, normal] = [state(195), state(390)];
+    btn.remove();
+    expect(narrow).toEqual(['40px', '100%']);
+    expect(normal[1]).toBe('none');
+  });
+
+  it('gemeinsame Regeln (_narrow.scss): Dialoge haben unter 300 px keine Mindestbreite, Listenknöpfe stehen unter dem Text', () => {
+    const box = document.body.appendChild(document.createElement('div'));
+    box.innerHTML = `<div class="cdk-overlay-pane mat-mdc-dialog-panel" style="min-width:400px"><div class="mat-mdc-dialog-container">
+      <div class="mat-mdc-dialog-content"><form style="min-width:340px"></form></div></div></div>
+      <div class="mat-mdc-list-item mdc-list-item" style="display:flex;width:150px"><span class="mdc-list-item__content">Name</span>
+      <span class="mdc-list-item__end">x</span></div>`;
+    const min = (sel: string) => getComputedStyle(box.querySelector(sel)!).minWidth;
+    const top = (sel: string) => box.querySelector(sel)!.getBoundingClientRect().top;
+    const state = (w: number) => atWindowWidth(w, () => [min('.mat-mdc-dialog-panel'), min('form'), top('.mdc-list-item__end') > top('.mdc-list-item__content')]);
+    const [narrow, normal] = [state(195), state(390)];
+    box.remove();
+    expect(narrow).toEqual(['0px', '0px', true]);
+    expect(normal).toEqual(['400px', '340px', false]);
   });
 });

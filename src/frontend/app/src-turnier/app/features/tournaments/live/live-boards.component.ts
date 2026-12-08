@@ -252,6 +252,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
     .live-page { max-width: 1880px; margin: 0 auto; padding: 8px 16px 24px; box-sizing: border-box; }
     .live-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .live-head-text { min-width: 0; flex: 1 1 auto; }
+    @media (max-width: 299.98px) { .live-head { flex-wrap: wrap; } .live-head-text { flex: 1 1 100px; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .live-share { flex: 0 0 auto; }
     /* Handy: nur das Symbol, damit der Titel Platz behält (Name bleibt per aria-label) */
     @media (max-width: 479px) { .live-share { min-width: 48px; padding: 0 12px; } .live-share .live-share-label { display: none; } .live-share mat-icon { margin: 0; } }
@@ -263,6 +264,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
       border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
     .live-hint > mat-icon { color: var(--mat-sys-on-surface-variant); flex: 0 0 auto; }
     .live-hint-body { flex: 1 1 auto; min-width: 0; }
+    @media (max-width: 299.98px) { .live-hint { flex-wrap: wrap; } .live-hint-body { flex-basis: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .live-hint p { margin: 0 0 12px; }
     .link-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
     .link-field { flex: 1 1 280px; min-width: 0; }

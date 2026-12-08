@@ -134,6 +134,7 @@ import { FooterPresenceService } from './footer-presence';
         display: inline-flex; flex-wrap: nowrap; flex-basis: 100%; justify-content: center; align-items: center; column-gap: 14px;
       }
     }
+    @media (max-width: 299.98px) { .app-footer .legal-group { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .version-link { cursor: pointer; }
     /* Hover voll deckend statt 65 % des schon gedaempften Tons — sonst waere Hover blasser als Ruhe (a1-t-fuss-kontrast). */
     .version-link:hover { color: var(--mat-sys-on-surface); text-decoration: underline; }

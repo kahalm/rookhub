@@ -225,3 +225,10 @@
 }
 .select-chapter { display: block; margin: 0 0 0.4rem; }
 .line-select { margin: -8px 0 -8px -8px; }
+
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7): der Name nimmt die Zeile, Zähler und Knöpfe stehen darunter. */
+@media (max-width: 299.98px) {
+  .chapter-row > .chapter-name,
+  .chapter-row:not(:has(> .chapter-progress:not(.chapter-progress--none))) > .chapter-name { flex: 1 1 calc(100% - 2.4rem); }
+  .chapter-row:not(:has(> .chapter-progress:not(.chapter-progress--none))) > .chapter-counts { min-width: 0; }
+}

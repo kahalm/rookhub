@@ -586,5 +586,8 @@ body.rd-reader-mode app-footer { display: none; }
 /* Gleichartige Übersichten (docs/DESIGN.md 8.1): Kopf, Kartenraster, Kartentitel für /repertoires und /courses. */
 @include meta.load-css('overview');
 
+/* Handy mit UI-Größe ab 175 % (docs/DESIGN.md 3.7): Fenster unter 260 px. */
+@include meta.load-css('narrow');
+
 /* E-Ink-Modus (docs/DESIGN.md 3.6): am ENDE, damit die Regeln nach Brettthemen und Koordinaten stehen. */
 @include meta.load-css('eink');

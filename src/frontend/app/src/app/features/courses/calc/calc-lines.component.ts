@@ -111,6 +111,7 @@ import {
   styles: [`
     .calc-lines { display: flex; flex-direction: column; gap: 0.35rem; }
     .cl-head { display: flex; align-items: center; gap: 0.4rem; }
+    @media (max-width: 299.98px) { .cl-head { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .cl-title { font-weight: 600; }
     .cl-count {
       font-size: 0.72rem; font-weight: 700; padding: 1px 7px; border-radius: 10px;

@@ -1,10 +1,11 @@
+import { atWindowWidth } from '@rh/testing/window-width';
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { HandoffService } from '@rh/core/handoff.service';
 import { AuthService } from '@rh/core/auth.service';
 import { LocaleService } from '@rh/core/locale.service';
@@ -384,5 +385,34 @@ describe('TurnierNavbarComponent aktiver Weg (d4-t-navbar-aktiv-marker-fehlt)', 
     const marked = Array.from(document.querySelectorAll<HTMLElement>('.cdk-overlay-container a[mat-menu-item].on'));
     expect(marked.map(a => a.getAttribute('href'))).toEqual(['/tournaments']);
     expect(marked[0].getAttribute('aria-current')).toBe('page');
+  });
+});
+
+/** UI-Größe 200 % am Handy (DESIGN 3.7): 195 CSS-px — die Leiste passt, „Anmelden“ steht dann im ☰. */
+describe('TurnierNavbarComponent bei 195 px', () => {
+  it('Gast: Leiste nicht breiter als das Fenster, Anmelden im ☰, ab 320 px wieder in der Leiste', () => {
+    localStorage.clear();
+    TestBed.configureTestingModule({
+      imports: [TurnierNavbarComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { turnier: { brand: 'Turniere' }, nav: { login: 'Anmelden' } });
+    const fixture = TestBed.createComponent(TurnierNavbarComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    host.querySelector<HTMLElement>('button.narrow')!.click();
+    fixture.detectChanges();
+    const state = (w: number) => {
+      host.style.width = `${w}px`;
+      return atWindowWidth(w, () => ({
+        fits: host.querySelector('mat-toolbar')!.scrollWidth <= w,
+        bar: getComputedStyle(host.querySelector('.login-wide')!).display !== 'none',
+        menu: getComputedStyle(document.querySelector('.cdk-overlay-container .login-narrow')!).display !== 'none',
+      }));
+    };
+    expect(state(195)).toEqual({ fits: true, bar: false, menu: true });
+    expect(state(390)).toEqual({ fits: true, bar: true, menu: false });
   });
 });

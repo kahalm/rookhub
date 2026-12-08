@@ -107,6 +107,7 @@ function writeScanEngineChoice(c: ScanEngineChoice): void {
       border-radius: 6px; padding: 8px 10px; min-height: 44px; max-width: 100%; }
     .se-pick:hover { border-color: var(--se-muted); }
     .se-field { min-width: 14rem; max-width: 100%; }
+    @media (max-width: 299.98px) { .se-field { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .se-note { font-size: .85em; opacity: .75; }
     .se-note.warn { color: var(--se-warn); opacity: 1; }
     .se-lines { list-style: none; margin: 6px 0 0; padding: 0; font-variant-numeric: tabular-nums; }

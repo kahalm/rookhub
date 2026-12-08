@@ -8,6 +8,9 @@
   h1 { margin: 0; font-size: 1.4rem; flex: 1 1 auto; }
 }
 
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+@media (max-width: 299.98px) { .header { flex-wrap: wrap; } }
+
 .muted { opacity: 0.75; }
 
 .chips {
@@ -63,6 +66,7 @@
   .add-row .lbl-long { display: none; }
   .add-row .lbl-short { display: inline; }
 }
+@media (max-width: 299.98px) { .add-row { flex-wrap: wrap; } .pos-preview { flex-wrap: wrap; } }
 
 .part {
   padding: 0.5rem 0.75rem;

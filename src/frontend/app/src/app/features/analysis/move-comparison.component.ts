@@ -234,6 +234,7 @@ const POLL_MS = 3_000;
       background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
     .cand-row:hover, .cell:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
     .cand-row.active, .cell.active { background: color-mix(in srgb, var(--mat-sys-primary, #1976d2) 14%, transparent); }
+    @media (max-width: 299.98px) { .cand-row { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .rank { width: 1.4em; text-align: right; font-weight: 600; }
     .san { font-family: 'Roboto Mono', monospace; }
     .line { font-family: 'Roboto Mono', monospace; font-size: .78rem; padding: 0 8px 6px 2.6em; }

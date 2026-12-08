@@ -169,6 +169,8 @@
     padding-right: 14px;
   }
 }
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+@media (max-width: 299.98px) { .actions { display: flex; } }
 
 .section-head {
   display: flex;

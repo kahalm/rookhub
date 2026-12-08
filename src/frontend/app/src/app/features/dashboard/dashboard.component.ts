@@ -349,6 +349,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     .pc-bar ::ng-deep .mdc-linear-progress__buffer { border-radius: 999px; }
     .pc-actions { display: flex; gap: 0.5rem; margin-top: 0.15rem; }
     .pc-btn { flex: 1; min-width: 0; }
+    @media (max-width: 299.98px) { .pc-actions { flex-wrap: wrap; } .pc-btn { flex-basis: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .pc-btn mat-icon { font-size: 18px; width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
     @media (max-width: 768px) {
       .dashboard { padding: 0.75rem; }

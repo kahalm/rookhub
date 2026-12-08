@@ -68,7 +68,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
              Nachrichten + alles andere (auch das Konto) liegen im einen ☰-Menü;
              ungelesene Nachrichten färben das ☰ und tragen ein Badge. -->
         @if (fsSupported) {
-          <button mat-icon-button (click)="toggleAppFullscreen()"
+          <button mat-icon-button class="fs-wide" (click)="toggleAppFullscreen()"
                   [appIconLabel]="fsLabel">
             <mat-icon>{{ fsActive ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
           </button>
@@ -118,6 +118,12 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         </button>
         <!-- ☰: kurzes Hauptmenü mit Untermenüs je Kategorie statt 19 flacher Einträge. -->
         <mat-menu #navMenu="matMenu" class="nav-main-menu">
+          <!-- Nur unter 260 px (Handy mit UI-Größe 175/200 %): dort passt der Vollbild-Knopf nicht in die Leiste. -->
+          @if (fsSupported) {
+            <button mat-menu-item class="fs-narrow" (click)="toggleAppFullscreen()">
+              <mat-icon>{{ fsActive ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon><span>{{ fsLabel }}</span>
+            </button>
+          }
           @if (can('dashboard')) {
             <button mat-menu-item routerLink="/dashboard">
               <mat-icon>dashboard</mat-icon><span>{{ 'nav.dashboard' | translate }}</span>
@@ -255,6 +261,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
                Ko-fi) — sonst sprang die Textkante mitten in der Liste. Reihenfolge: Seiten | Hilfe, Info, Changelog,
                Feedback | Discord, Unterstützen | Design, Sprache | Rechtslinks zuletzt (wie im Konto-Menü). -->
           @if (!onAuthPage) {
+            <a mat-menu-item class="login-narrow" routerLink="/login" [queryParams]="authQuery">{{ 'nav.login' | translate }}</a>
             <a mat-menu-item class="anon-narrow nav-register-item" routerLink="/register" [queryParams]="authQuery">{{ 'nav.register' | translate }}</a>
             @if (fsSupported) {
               <button mat-menu-item class="anon-narrow" (click)="toggleAppFullscreen()">{{ fsLabel }}</button>
@@ -400,6 +407,17 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
          Primär-Hintergrund (geprüft per UI-Sweep 2026-10-10). */
       .nav-login.mat-mdc-button { color: var(--mat-sys-on-primary); }
       .anon-menu { width: 44px; height: 44px; padding: 10px; }
+    }
+    /* Handy mit großer UI-Größe (DESIGN 3.7): was nicht mehr in die Leiste passt, steht oben im ☰ — unter 320 px „Anmelden“
+       der Gäste, unter 260 px Vollbild (390 px bei 200 % = 195 px: kleineres Logo, Glocke und ☰ mit 44 px). */
+    @media (min-width: 320px) { .login-narrow { display: none; } }
+    @media (max-width: 319.98px) { .nav-login { display: none; } }
+    @media (min-width: 260px) { .fs-narrow { display: none; } }
+    @media (max-width: 259.98px) {
+      .fs-wide { display: none; }
+      mat-toolbar { padding: 0 4px 0 8px; }
+      .logo { font-size: 1.15rem; }
+      .notif-bell, .msg-mail { flex: none; width: 44px; height: 44px; padding: 10px; }
     }
     /* UI-Sweep u1 (u1-rk-navbar-raender): Breitbild-Stufe ab 2400 px (DESIGN 4.1) — der Hintergrund bleibt randlos,
        Logo und Symbole rücken auf die Inhaltskante (statt 1 100 px vom Inhalt entfernt am Fensterrand).

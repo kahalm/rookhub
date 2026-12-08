@@ -114,6 +114,7 @@ Sprach-Achse, damit der Vergleich mit älteren Läufen weiter greift.
 - **Seite zu breit** — das Dokument scrollt waagerecht.
 - **ragt raus** — sichtbare Elemente reichen über den Fensterrand, ohne dass ein Vorfahre sie einfängt.
 - **Text abgeschnitten** — ein Element schneidet ab (`overflow: hidden`), sein Text ist breiter, keine Auslassungspunkte.
+- **Text buchstabenweise gestapelt** — eine gequetschte Spalte: ab vier Zeilen mit im Schnitt höchstens drei Zeichen.
 - **Schlüssel statt Text** — sichtbarer Text wie `games.review.title` (Namensräume aus `public/i18n/en.json`).
 - **lädt noch** — nach dem Laden steht noch ein Ladekreis.
 - **noch geladen** (`not-ready`, Werkzeug-Befund) — vor dem Foto (nach dem Laden UND nach jedem Breitenwechsel) wartet

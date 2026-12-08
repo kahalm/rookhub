@@ -359,6 +359,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     .primary-actions { display: flex; gap: 6px; flex: 1; min-width: 0; }
     .primary-actions button { font-size: 0.82rem; height: 32px; line-height: 32px; padding: 0 10px; }
     .primary-actions mat-icon { font-size: 16px; width: 16px; height: 16px; margin-right: 4px; vertical-align: middle; }
+    @media (max-width: 299.98px) { .action-row, .primary-actions { flex-wrap: wrap; } .primary-actions { flex-basis: 100%; } .primary-actions button { flex: 1 1 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .util-actions { display: flex; align-items: center; flex-shrink: 0; }
     .util-actions .mat-mdc-icon-button { width: 32px; height: 32px; padding: 4px; }
     .util-actions mat-icon { font-size: 18px; }

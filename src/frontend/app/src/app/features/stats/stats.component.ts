@@ -532,6 +532,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
       .theme-name { width: 128px; }
       .theme-val { width: auto; min-width: 64px; }
     }
+    @media (max-width: 299.98px) { .cards { grid-template-columns: minmax(0, 1fr); } .theme-row { flex-wrap: wrap; row-gap: 2px; } .theme-name { width: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     /* UI-Sweep z2 (z2-rk-stats-gross-einspaltig): großer Bildschirm nutzt die Breite. */
     @media (min-width: 1280px) {
       .theme-pair.pair { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: start; }

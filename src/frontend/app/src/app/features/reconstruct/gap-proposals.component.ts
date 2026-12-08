@@ -107,6 +107,7 @@ import { GapResult, PartKind, ReconstructionPart } from './reconstruct.service';
       .gap-row .gap-depth-pick { flex-wrap: wrap; }
       .depth-toggle ::ng-deep .mat-button-toggle-label-content { padding: 0 4px; }
     }
+    @media (max-width: 299.98px) { .depth-toggle { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
   `],
 })
 export class GapProposalsComponent {

@@ -1,3 +1,4 @@
+import { atWindowWidth } from '../testing/window-width';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -164,6 +165,31 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     const fixture = TestBed.createComponent(NavbarComponent);
     fixture.detectChanges();
     return fixture;
+  }
+
+  // UI-Größe am 390-px-Handy: 200 % = 195, 175 % = 223, 150 % = 260, 125 % = 312 CSS-px (DESIGN 3.7). Bei 195 px war die
+  // Leiste 256 px breit, und jede Seite scrollte waagrecht.
+  for (const [w, loggedIn] of [[195, true], [223, true], [260, true], [312, true], [195, false], [260, false], [312, false]] as const) {
+    it(`${w} px, ${loggedIn ? 'angemeldet' : 'Gast'}: Leiste passt, Knöpfe gut tippbar, was fehlt, steht im ☰`, () => {
+      const fixture = render({ loggedIn });
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.width = `${w}px`;
+      host.querySelector<HTMLElement>(loggedIn ? '.msg-mail' : '.anon-menu')!.click();
+      fixture.detectChanges();
+      const shown = (sel: string) => Array.from(document.querySelectorAll<HTMLElement>(sel)).some(e => getComputedStyle(e).display !== 'none');
+      atWindowWidth(w, () => {
+        const bar = host.querySelector('mat-toolbar')!;
+        expect(bar.scrollWidth).toBeLessThanOrEqual(w);
+        const buttons = Array.from(bar.querySelectorAll<HTMLElement>('button, a[mat-button]')).filter(b => b.offsetWidth > 0);
+        expect(buttons.length).toBeGreaterThan(0);
+        for (const b of buttons) {
+          expect(Math.min(b.offsetWidth, b.offsetHeight)).withContext(b.className).toBeGreaterThanOrEqual(w < 260 ? 44 : 40);   // 40 = wie bei 100 %, Tippfläche 48
+          expect(b.getBoundingClientRect().right).toBeLessThanOrEqual(host.getBoundingClientRect().left + w);
+        }
+        if (loggedIn) expect([shown('mat-toolbar .fs-wide'), shown('.nav-main-menu .fs-narrow')]).toEqual([w >= 260, w < 260]);
+        else expect([shown('mat-toolbar .nav-login'), shown('.nav-main-menu .login-narrow')]).toEqual([false, true]);
+      });
+    });
   }
 
   /** Öffnet ☰ und darin „Community“ und liefert den LeagueHub-Eintrag (oder null). */

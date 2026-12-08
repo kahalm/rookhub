@@ -60,6 +60,9 @@ import { PctPipe } from '@rh/shared/format/pct';
         <mat-icon>menu</mat-icon>
       </button>
       <mat-menu #navMenu="matMenu">
+        @if (!auth.isLoggedIn && !onAuthPage) {
+          <a mat-menu-item class="login-narrow" routerLink="/login" [queryParams]="authQuery"><mat-icon>login</mat-icon> {{ 'nav.login' | translate }}</a>
+        }
         <a mat-menu-item routerLink="/tournaments/calendar" routerLinkActive="on" ariaCurrentWhenActive="page"><mat-icon>event</mat-icon> {{ 'nav.tournamentCalendar' | translate }}</a>
         @if (auth.isLoggedIn) {
           <a mat-menu-item routerLink="/tournaments" routerLinkActive="on" ariaCurrentWhenActive="page"
@@ -140,7 +143,7 @@ import { PctPipe } from '@rh/shared/format/pct';
       } @else if (!onAuthPage) {
         <!-- UI-Sweep 2026-10-11 (r2-t-login-headbtn, a1-t-reset-kopf-anmelden): auf /login, /register und den beiden
              Passwort-Masken kein zweiter „Anmelden“-Link im Kopf. -->
-        <a mat-button routerLink="/login" [queryParams]="authQuery">{{ 'nav.login' | translate }}</a>
+        <a mat-button class="login-wide" routerLink="/login" [queryParams]="authQuery">{{ 'nav.login' | translate }}</a>
       }
     </mat-toolbar>
   `,
@@ -171,6 +174,14 @@ import { PctPipe } from '@rh/shared/format/pct';
     @media (max-width: 768px) {
       .links, .wide { display: none; }
       .narrow { display: inline-block; }
+    }
+    /* Handy mit großer UI-Größe (DESIGN 3.7, 390 px bei 200 % = 195 px): „Anmelden“ steht unter 320 px oben im ☰. */
+    @media (min-width: 320px) { .login-narrow { display: none; } }
+    @media (max-width: 319.98px) {
+      .login-wide { display: none; }
+      .tb { padding: 0 4px 0 8px; gap: 0; }
+      .brand { margin-right: 0; }
+      .spacer { min-width: 0; }
     }
     /* Tablet-Zwischenbreite (a1-t-navbar-tablet-en): „Zu RookHub" nur als Symbol, damit die Zeile Luft behaelt. */
     @media (min-width: 769px) and (max-width: 1023.98px) {

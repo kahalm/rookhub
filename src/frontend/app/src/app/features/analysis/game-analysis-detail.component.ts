@@ -199,6 +199,7 @@ import { PctPipe } from '../../shared/format/pct';
     }
     /* Handy mit UI-Größe ab 125 %: engere Zugspalten, sonst ragt die Bewertung hinaus. */
     @media (max-width: 319.98px) { .moves { column-gap: 2px; } .move { gap: 2px; padding-inline: 2px; } .ev { min-width: 0; padding-left: 2px; } }
+    @media (max-width: 299.98px) { .move { flex-wrap: wrap; row-gap: 0; } .moves-col { min-width: 0; } .pos-label { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     /* b1-rk-analyse-unterseiten-brett-1920: ab 1200 px wächst das Brett bis 760 px, höchstens bis zur Fensterhöhe; die
        Zugliste ist so hoch wie Brett + Leiste darunter (Seite bleibt in --page-max-width). */
     /* d5-rk-analysis-detail-laptop-leerraum: die Zugliste füllt den Rest der Zeile statt bei 420 px zu enden — am Laptop

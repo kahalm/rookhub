@@ -154,6 +154,7 @@ import { AuthService } from '../../core/auth.service';
       .board-tap { display: block; }
       .moves-section { border-left: none; border-right: none; border-radius: 0; border-bottom: none; }
     }
+    @media (max-width: 299.98px) { .meta, .nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     /* a1-rk-geteilt-brett-ultrawide: Breitbild-Stufe (DESIGN 4.1) — Brett bis zur Fensterhöhe statt höchstens 680 px;
        die Seite rechnet weiter Brett + 520 px. */
     @media (min-width: 2400px) {

@@ -192,3 +192,9 @@
   :host-context(body.nav-docked) .rd-more { margin-right: var(--rh-nav-w, 96px); }
   .rd-pages { margin-left: 4px; }
 }
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7): neben Zurück und der angedockten Kopfleiste bleibt nur Platz für den gekürzten
+   Titel — er darf nicht darunter, ⋮ und Sprache stehen in der zweiten Zeile. */
+@media (max-width: 299.98px) {
+  :host-context(body.nav-docked) .rd-toolbar .rd-title.rd-title { flex: 1 0 calc(100% - 64px - var(--rh-nav-w, 96px)); max-width: calc(100% - 64px - var(--rh-nav-w, 96px)); margin-right: var(--rh-nav-w, 96px); }
+  :host-context(body.nav-docked) .rd-more { margin-right: 0; }
+}

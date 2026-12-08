@@ -203,3 +203,5 @@ span.group-link { color: inherit; }
   }
   .icon-actions .mat-icon { margin: 0; }
 }
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+@media (max-width: 299.98px) { .icon-actions { flex-wrap: wrap; } }

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.128.1", date: "2026-12-08", changes: [
+    { en: "Large UI size on phones (150 to 200 %): the top bar, pages and dialogs now fit the screen. Full screen (from 175 %) and, for guests, sign-in (from 125 %) move into the menu.",
+      de: "Große UI-Größe am Handy (150 bis 200 %): Kopfleiste, Seiten und Dialoge passen jetzt auf den Bildschirm. Vollbild (ab 175 %) und für Gäste „Anmelden“ (ab 125 %) stehen dann im Menü." },
+  ] },
   { version: "1.128.0", date: "2026-12-08", changes: [
     { en: "Woodpecker: save puzzle sets as collections, start them again later and challenge friends with them. Whoever accepts can solve all puzzles of the set, even without the course; the course itself stays closed. Participants compare progress, success rate and time per cycle and can leave at any time.",
       de: "Woodpecker: Aufgabensätze als Sammlung speichern, später erneut starten und Freunde damit herausfordern. Wer annimmt, kann alle Aufgaben des Satzes lösen, auch ohne den Kurs; der Kurs selbst bleibt zu. Teilnehmer vergleichen je Zyklus Fortschritt, Quote und Zeit und können jederzeit aussteigen." },
