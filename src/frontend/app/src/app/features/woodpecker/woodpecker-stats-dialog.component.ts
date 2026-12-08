@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { WoodpeckerPlan } from './woodpecker.service';
 import { WoodpeckerStatsPanelComponent } from './woodpecker-stats-panel.component';
@@ -61,6 +63,17 @@ export interface WoodpeckerStatsDialogData {
 })
 export class WoodpeckerStatsDialogComponent {
   readonly data = inject<WoodpeckerStatsDialogData>(MAT_DIALOG_DATA);
+
+  /** „Ansehen“ führt auf eine andere Seite: Fenster zu (`closeOnNavigation` gilt nur für Zurück/Vor). Bloße Parameter
+   *  (`?stats=` der Übersicht) zählen nicht. */
+  constructor() {
+    const router = inject(Router), ref = inject(MatDialogRef);
+    const path = (url: string) => url.split(/[?#]/)[0];
+    const from = path(router.url);
+    router.events.pipe(takeUntilDestroyed()).subscribe(e => {
+      if (e instanceof NavigationEnd && path(e.urlAfterRedirects) !== from) ref.close();
+    });
+  }
 
   /** Öffnet das Fenster mit der Größe eines Inhalts-Dialogs (DESIGN 5.6); am Handy füllt es fast den Bildschirm. */
   static open(dialog: MatDialog, data: WoodpeckerStatsDialogData): MatDialogRef<WoodpeckerStatsDialogComponent> {

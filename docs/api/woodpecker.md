@@ -136,6 +136,7 @@ entfällt. Die Kontext-Karte hat nur noch den Knopf „Statistik“ (Ausgabe `wo
 Seit 1.099.0 (Wunsch 04.12.2026) auch aus der Übersicht `/woodpecker`: Knopf „Statistik“ je Karte mit Versuchen (aktiv
 und im Archiv) öffnet dasselbe Fenster ohne Pause-Hinweis; die Adresse trägt solange `?stats=<planId>`, ein direkter Link
 `/woodpecker?stats=<planId>` öffnet es nach dem Laden (fremde/unbekannte Id → Parameter wird entfernt).
+Seit 1.125.0 auch aus der Dashboard-Kachel (ohne Adress-Parameter; Code des Fensters lädt erst beim Klick).
 
 **Pause:** solange das Fenster offen ist, steht die Lösezeit der Aufgabe — in der angezeigten Uhr und im gemeldeten
 `timeSeconds` (`POST …/attempts`). Technik: `VisibilityStopwatch.hold()/release()` (zählt nur „Tab sichtbar UND nicht

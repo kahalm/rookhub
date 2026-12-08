@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -27,6 +28,9 @@ import { woodpeckerDailyGoal, woodpeckerSchedule } from '../woodpecker/woodpecke
  * Ganze Kachel klickbar (DESIGN 5.2; die Kachel `rh-tile` ist die `mat-card` des Dashboards): die Fläche gehört
  * „Weiter lösen“ (`solving`) bzw. „Zur Übersicht“ (`break`). „Zyklus N starten“ ändert Daten ohne Rückfrage (der Zyklus
  * und seine Frist beginnen) — das löst nur der Knopf selbst aus; die Fläche führt dort wie der Name zur Übersicht.
+ *
+ * Daneben „Statistik“ (Wunsch 08.12.2026, sobald es Versuche gibt): dasselbe Fenster wie im Löser und in der Übersicht,
+ * ohne Pause-Hinweis; sein Code lädt erst beim Klick.
  *
  * Den Aufruf macht die Kachel selbst (wie die Übersicht über `WoodpeckerService`); den neuen Stand meldet sie über
  * `planChange` ans Dashboard, das ihn als `plan` zurückgibt und zwischenspeichert. Scheitert der Start (z. B. die Pause
@@ -95,6 +99,11 @@ import { woodpeckerDailyGoal, woodpeckerSchedule } from '../woodpecker/woodpecke
             <a mat-button class="wp-overview rh-tile-target" routerLink="/woodpecker">{{ 'woodpecker.toOverview' | translate }}</a>
           }
         }
+        @if (hasAttempts()) {
+          <button mat-stroked-button type="button" class="wp-stats" aria-haspopup="dialog" (click)="openStats(p)">
+            <mat-icon>bar_chart</mat-icon>{{ 'woodpecker.statistics' | translate }}
+          </button>
+        }
       </mat-card-actions>
     } @else {
       <mat-card-content class="wp-content">
@@ -121,7 +130,7 @@ import { woodpeckerDailyGoal, woodpeckerSchedule } from '../woodpecker/woodpecke
     /* Tagesziel: eigene Zeile, leise wie die Frist; der erreichte Zustand färbt sich im Baustein selbst. */
     .wp-daily, .wp-schedule { margin: 0; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
     .wp-empty { color: color-mix(in srgb, currentColor 55%, transparent); font-style: italic; margin: 0; font-size: 0.9rem; }
-    mat-card-actions { margin-top: auto; flex-wrap: wrap; }
+    mat-card-actions { margin-top: auto; flex-wrap: wrap; gap: 8px; }
     mat-card-actions > a, mat-card-actions > button { min-width: 0; white-space: nowrap; }
     .wp-spin { display: inline-block; margin-right: 8px; vertical-align: middle; }
   `],
@@ -136,6 +145,11 @@ export class WoodpeckerTileComponent {
   private router = inject(Router);
   private snackbar = inject(SnackbarService);
   private translate = inject(TranslateService);
+  private dialog = inject(MatDialog);
+  private destroyed = false;
+  private statsOpen = false;
+
+  constructor() { inject(DestroyRef).onDestroy(() => this.destroyed = true); }
 
   /** `next-cycle` läuft — Knopf gesperrt mit Spinner. */
   readonly starting = signal(false);
@@ -144,6 +158,8 @@ export class WoodpeckerTileComponent {
     const p = this.plan();
     return p ? p.cycles[p.cycles.length - 1] ?? null : null;
   });
+
+  readonly hasAttempts = computed(() => !!this.plan()?.cycles.some(c => c.attempted > 0));
 
   /** Erledigter Anteil des Satzes für den Balken (0–100). */
   readonly donePercent = computed(() => {
@@ -163,6 +179,20 @@ export class WoodpeckerTileComponent {
   overdue(): boolean { const c = this.cycle(); return !!c && new Date(c.deadline).getTime() < Date.now(); }
   /** Zieltage des nächsten Zyklus: halbiert, aufgerundet (wie im Backend und in der Übersicht). */
   nextDays(): number { const c = this.cycle(); return c ? Math.ceil(c.targetDays / 2) : 0; }
+
+  /** Statistik-Fenster; der Code kommt erst jetzt, damit das Dashboard leicht bleibt. */
+  async openStats(plan: WoodpeckerPlan): Promise<void> {
+    if (this.statsOpen) return;
+    this.statsOpen = true;
+    try {
+      const { WoodpeckerStatsDialogComponent } = await import('../woodpecker/woodpecker-stats-dialog.component');
+      if (this.destroyed) return;   // Dashboard inzwischen verlassen
+      WoodpeckerStatsDialogComponent.open(this.dialog, { plan, solving: false }).afterClosed().subscribe(() => this.statsOpen = false);
+    } catch (e) {
+      this.statsOpen = false;
+      throw e;   // Chunk-Fehler: ChunkReloadService
+    }
+  }
 
   /** „Zyklus N starten“: Zyklus beginnen und in den Löser; Fehler → Snackbar (API-Grund), Plan neu laden. */
   startNext(p: WoodpeckerPlan): void {

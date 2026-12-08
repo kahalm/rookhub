@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { WoodpeckerPlan } from './woodpecker.service';
 import { WoodpeckerStatsDialogComponent } from './woodpecker-stats-dialog.component';
@@ -26,7 +26,7 @@ describe('WoodpeckerStatsDialogComponent (Statistik als Fenster)', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+      providers: [provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', children: [] }]),
         provideTranslateService({ fallbackLang: 'en' })],
     });
     dialog = TestBed.inject(MatDialog);
@@ -38,6 +38,17 @@ describe('WoodpeckerStatsDialogComponent (Statistik als Fenster)', () => {
   });
 
   const pane = () => document.querySelector('.cdk-overlay-container mat-dialog-container') as HTMLElement | null;
+
+  it('„Ansehen“ schließt das Fenster mit dem Seitenwechsel, `?stats=` nicht', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/woodpecker');
+    const ref = WoodpeckerStatsDialogComponent.open(dialog, { plan: plan(), solving: false });
+    const close = spyOn(ref, 'close').and.callThrough();
+    await router.navigateByUrl('/woodpecker?stats=3');
+    expect(close).not.toHaveBeenCalled();
+    await router.navigateByUrl('/puzzles/book/7');
+    expect(close).toHaveBeenCalledTimes(1);
+  });
 
   it('öffnet modal als Inhalts-Dialog (760 px / 94vw) mit Titel, Trainingsname + Zyklus, Statistik-Panel und lädt /stats', () => {
     const ref = WoodpeckerStatsDialogComponent.open(dialog, { plan: plan(), solving: false });

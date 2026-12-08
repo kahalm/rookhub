@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
@@ -273,6 +274,49 @@ describe('WoodpeckerTileComponent (Dashboard-Kachel)', () => {
     expect(service.list).toHaveBeenCalledTimes(1);
     expect(emitted).toEqual([fresh]);
     expect((el.querySelector('button.wp-primary') as HTMLButtonElement).disabled).toBeFalse();
+  });
+
+  describe('Statistik (Wunsch 08.12.2026)', () => {
+    const button = (el: HTMLElement) => el.querySelector('mat-card-actions > button.wp-stats') as HTMLButtonElement | null;
+    const tried = [cycle(1, { attempted: 3, finishedAt: iso(-2 * DAY) })];
+
+    it('in jedem Zustand mit Versuchen, eigener Knopf neben dem Hauptziel der Kachel; ohne Versuche keiner', () => {
+      for (const s of ['solving', 'ready', 'break'] as const) {
+        const { el } = render(plan(s, tried));
+        expect(button(el)).withContext(s).not.toBeNull();
+        expect(button(el)!.closest('a')).toBeNull();
+        expect(button(el)!.classList).not.toContain('rh-tile-target');
+        expect(el.querySelectorAll('.rh-tile-target').length).withContext(s).toBe(1);
+        TestBed.resetTestingModule();
+      }
+      expect(button(render(plan('solving', [cycle(1)])).el)).toBeNull();
+      TestBed.resetTestingModule();
+      expect(button(render(null).el)).toBeNull();
+    });
+
+    it('öffnet das Fenster ohne Pause-Hinweis, kein zweites bei Doppelklick, keine Navigation; danach wieder', async () => {
+      const p = plan('solving', tried);
+      const { el, fixture } = render(p);
+      const closed = new Subject<void>();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const open = spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({ afterClosed: () => closed } as any);
+      const navigate = spyOn(TestBed.inject(Router), 'navigateByUrl');
+      const opened = async (n: number) => { for (let i = 0; i < 100 && open.calls.count() < n; i++) await new Promise(r => setTimeout(r, 20)); };
+      button(el)!.click(); button(el)!.click();
+      await opened(1);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(open.calls.mostRecent().args[1]!.data).toEqual({ plan: p, solving: false });
+      expect(navigate).not.toHaveBeenCalled();
+      closed.next();
+      button(el)!.click();
+      await opened(2);
+      expect(open).toHaveBeenCalledTimes(2);
+      closed.next();
+      const late = fixture.componentInstance.openStats(p);
+      fixture.destroy();
+      await late;
+      expect(open).toHaveBeenCalledTimes(2);   // Dashboard verlassen, während der Code lädt
+    });
   });
 
   it('kein laufendes Training: ein Satz und „Neues Training“ zur Übersicht', () => {

@@ -10,6 +10,12 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.125.0", date: "2026-12-08", changes: [
+    { en: "Dashboard: the Woodpecker tile has a Statistics button that opens the same window as in the solver.",
+      de: "Dashboard: Die Woodpecker-Kachel hat einen Knopf „Statistik“, der dasselbe Fenster wie im Löser öffnet." },
+    { en: "Woodpecker statistics: following a link to a puzzle now closes the window.",
+      de: "Woodpecker-Statistik: Ein Link zu einer Aufgabe schließt jetzt das Fenster." },
+  ] },
   { version: "1.124.0", date: "2026-12-08", changes: [
     { en: "Woodpecker: pressing Mouseslip right after your first wrong move now forgives it, once per puzzle. If you play on, take a hint, reset or give up instead, the puzzle counts as missed as before.",
       de: "Woodpecker: „Mausrutscher“ direkt nach dem ersten falschen Zug verzeiht ihn jetzt, einmal je Aufgabe. Wer stattdessen weiterzieht, einen Tipp nimmt, zurücksetzt oder aufgibt, hat die Aufgabe wie bisher verfehlt." },

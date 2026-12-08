@@ -1379,7 +1379,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   aus 5.12; ab Zyklus 2, auch nach der Frist); genau eine Aktion: „Weiter
   lösen“ (Kurs-Löser, gefüllt), bereit → „Zyklus N starten“ (gefüllt, startet den Zyklus direkt und springt in den Löser;
   während des Aufrufs gesperrt mit 16-px-Spinner statt Symbol, Fehler als Snackbar mit dem API-Grund; seit 0.958.0,
-  vorher „Zur Übersicht“), Pause → Pause-Satz + Textknopf „Zur Übersicht“. Kein Prozent-Text; nur mit Menüpunkt
+  vorher „Zur Übersicht“), Pause → Pause-Satz + Textknopf „Zur Übersicht“. Daneben seit 1.125.0 der Rahmenknopf
+  „Statistik“ (`bar_chart`, ab dem ersten Versuch; bricht schmal in die nächste Zeile um). Kein Prozent-Text; nur mit Menüpunkt
   `woodpecker`. Archivierte Trainings erscheinen nie; einen Hinweis „+N weitere“ gibt es nicht (es gibt nur ein aktives
   Training, Nutzerentscheidung 10.11.).
 - Löser: Aktionen über `PuzzleActionBarComponent`; Spielweise per `SolveModeService` (einmal je Bereich, für
@@ -2041,6 +2042,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-08 | 1.125.0 · Dashboard | Woodpecker-Kachel: zweiter Knopf „Statistik“ neben der Hauptaktion (8.1) | Statistik ohne Umweg über Löser oder Übersicht | Wunsch User 08.12. |
 | 2026-12-08 | 1.123.0 · Buch-/Kurs-/Woodpecker-Löser | „Rest zeigen“ spielt die übrigen Züge vor (Tempo wie „Aufgeben“); Leertaste = „Nächstes Puzzle“ im Rest (5.12) | Wunsch statt stehender Durchsicht am „✔“ | Wunsch User 08.12. |
 | 2026-12-08 | 1.122.1 · alle Bretter | Auflagen und Bewertungsleisten richten sich nach dem gezeichneten Brett, nicht nach seiner Hülle (5.12) | chessground zeichnet bis 7 px kleiner; bei UI-Größe über 100 % lagen Auflagen weit daneben | Nutzermeldung 08.12. |
 | 2026-12-07 | 1.120.0 · Turnierseite | Live-Bretter: Ansicht „Großes Brett“ — Hauptbrett mit Zugliste und Engine-Linien, übrige Bretter klein darunter und als Ganzes anklickbar (8.2) | Eine Partie wie am Analysebrett verfolgen, ohne die anderen zu verlieren | Nutzerwunsch 07.12. |
