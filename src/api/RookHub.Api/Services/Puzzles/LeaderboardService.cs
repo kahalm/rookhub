@@ -8,7 +8,7 @@ namespace RookHub.Api.Services.Puzzles;
 
 /// <summary>
 /// Berechnet die Bestenlisten für vier Kategorien — einzigartige Standard-Puzzles
-/// (inkl. gelöster Wochenpost-Puzzles), abgeschlossene Endlos-Läufe, gelöste Kurs-Linien
+/// (inkl. gelöster Wochenpost-Puzzles und Woodpecker-Aufgaben), abgeschlossene Endlos-Läufe, gelöste Kurs-Linien
 /// und einzigartige Tagespuzzles — je Periode
 /// (weekly/monthly/alltime, UTC-Grenzen). Nur eingeloggte Nutzer; anonyme
 /// Versuche (UserId == null) zählen nicht, weil sie keine Identität für die Liste haben.
@@ -67,6 +67,24 @@ public class LeaderboardService
             .ToDictionary(x => x.UserId, x => x.Count);
         foreach (var kv in weeklyPerUser)
             puzzlePerUser[kv.Key] = puzzlePerUser.GetValueOrDefault(kv.Key) + kv.Value;
+
+        // Woodpecker-Aufgaben zählen ebenfalls als Puzzle, je Nutzer und Zeitraum aber nur EINMAL — egal in wie
+        // vielen Zyklen, Trainings oder Recaps (Nutzerwunsch 2026-12-08). Union = DISTINCT über beide Quellen. Was im
+        // selben Zeitraum schon als Kurs-Linie zählt (auch aus dem Kurs übernommene Versuche), zählt hier nicht noch einmal.
+        var woodpeckerPerUser = await _db.WoodpeckerAttempts
+            .Where(a => a.Solved && a.AttemptedAt >= from)
+            .Join(_db.WoodpeckerPlans, a => a.PlanId, p => p.Id, (a, p) => new { p.UserId, a.BookPuzzleId })
+            .Union(_db.WoodpeckerRecapAttempts
+                .Where(a => a.Solved && a.AttemptedAt >= from)
+                .Join(_db.WoodpeckerRecaps, a => a.RecapId, r => r.Id, (a, r) => new { r.PlanId, a.BookPuzzleId })
+                .Join(_db.WoodpeckerPlans, x => x.PlanId, p => p.Id, (x, p) => new { p.UserId, x.BookPuzzleId }))
+            .Where(x => !_db.CourseAttempts.Any(c => c.UserId == x.UserId && c.BookPuzzleId == x.BookPuzzleId
+                                                  && c.Solved && c.AttemptedAt >= from))
+            .GroupBy(x => x.UserId)
+            .Select(g => new { UserId = g.Key, Count = g.Count() })
+            .ToListAsync();
+        foreach (var w in woodpeckerPerUser)
+            puzzlePerUser[w.UserId] = puzzlePerUser.GetValueOrDefault(w.UserId) + w.Count;
 
         // #endlessruns: abgeschlossene Endlos-Läufe je Nutzer (jede Session = ein Lauf).
         var endlessPerUser = (await _db.EndlessSessions

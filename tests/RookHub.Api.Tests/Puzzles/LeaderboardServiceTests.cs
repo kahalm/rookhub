@@ -300,6 +300,80 @@ public class LeaderboardServiceTests : IDisposable
         Assert.Empty(res.DailyPuzzles);               // kein Daily-Credit für den Buch-Solve
     }
 
+    private async Task<int> AddPlanAsync(int userId)
+    {
+        var plan = new WoodpeckerPlan { UserId = userId, Name = "wp" };
+        _db.WoodpeckerPlans.Add(plan);
+        await _db.SaveChangesAsync();
+        return plan.Id;
+    }
+
+    private void AddWoodpecker(int planId, int cycle, int bookPuzzleId, DateTime at, bool solved = true)
+        => _db.WoodpeckerAttempts.Add(new WoodpeckerAttempt
+        {
+            PlanId = planId, Cycle = cycle, BookId = 1, BookPuzzleId = bookPuzzleId, Solved = solved, AttemptedAt = at,
+        });
+
+    [Fact]
+    public async Task GetAsync_Woodpecker_CountsEachTaskOnce_AcrossCyclesPlansAndRecaps()
+    {
+        var anna = await CreateUserAsync("anna");
+        var ben = await CreateUserAsync("ben");
+        var now = DateTime.UtcNow;
+        var (a1, a2, b1) = (await AddPlanAsync(anna.Id), await AddPlanAsync(anna.Id), await AddPlanAsync(ben.Id));
+
+        AddPuzzleSolve(anna.Id, 300, true, now);             // Standard-Puzzle gleicher Id: eigene Zählung → 1
+        AddWoodpecker(a1, 1, 300, now);                      // drei Zyklen + zweites Training + Recap → 1
+        AddWoodpecker(a1, 2, 300, now);
+        AddWoodpecker(a1, 3, 300, now);
+        AddWoodpecker(a2, 1, 300, now);
+        AddWoodpecker(a1, 1, 301, now, solved: false);       // nur verfehlt → 0
+        AddWoodpecker(b1, 1, 300, now);                      // anderer Nutzer zählt für sich
+        _db.WoodpeckerRecaps.Add(new WoodpeckerRecap
+        {
+            PlanId = a1, Number = 1, StartedAt = now,
+            Attempts =
+            {
+                new WoodpeckerRecapAttempt { BookId = 1, BookPuzzleId = 300, Solved = true, AttemptedAt = now },
+                new WoodpeckerRecapAttempt { BookId = 1, BookPuzzleId = 302, Solved = true, AttemptedAt = now },   // nur im Recap → 1
+                new WoodpeckerRecapAttempt { BookId = 1, BookPuzzleId = 303, Solved = false, AttemptedAt = now },
+            },
+        });
+        await _db.SaveChangesAsync();
+
+        var res = await _service.GetAsync("alltime", viewerId: 0);
+
+        Assert.Equal(3, res.Puzzles.Single(e => e.Name == "anna").Count);
+        Assert.Equal(1, res.Puzzles.Single(e => e.Name == "ben").Count);
+        Assert.Empty(res.CourseLines);
+    }
+
+    [Fact]
+    public async Task GetAsync_Woodpecker_RespectsWindow_AndSkipsTasksAlreadyCountedAsCourseLine()
+    {
+        var anna = await CreateUserAsync("anna");
+        var plan = await AddPlanAsync(anna.Id);
+        var now = DateTime.UtcNow;
+        var old = now.AddDays(-20);
+
+        AddWoodpecker(plan, 1, 400, old);                    // außerhalb der Woche
+        AddWoodpecker(plan, 2, 401, now);
+        AddCourseLine(anna.Id, 401, now);                    // schon Kurs-Linie → nicht doppelt
+        AddWoodpecker(plan, 2, 402, now);
+        AddCourseLine(anna.Id, 402, old);                    // Kurs-Linie nur im Monat, nicht in der Woche
+        AddWoodpecker(plan, 2, 403, now);
+        AddCourseLine(anna.Id, 403, now, solved: false);     // verfehlte Linie zählt nirgends → Woodpecker zählt
+        await _db.SaveChangesAsync();
+
+        var weekly = await _service.GetAsync("weekly", viewerId: 0);
+        Assert.Equal(2, Assert.Single(weekly.Puzzles).Count);       // 402, 403
+        Assert.Equal(1, Assert.Single(weekly.CourseLines).Count);   // 401
+
+        var monthly = await _service.GetAsync("monthly", viewerId: 0);
+        Assert.Equal(2, Assert.Single(monthly.Puzzles).Count);      // 400, 403
+        Assert.Equal(2, Assert.Single(monthly.CourseLines).Count);  // 401, 402
+    }
+
     [Fact]
     public void WindowStart_ComputesRollingWindows()
     {

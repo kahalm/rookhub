@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.131.0", date: "2026-12-08", changes: [
+    { en: "Leaderboards: solved Woodpecker puzzles now count under “Solved puzzles”, each one only once per period, no matter how many cycles, trainings or recaps you solve it in. Puzzles already counted as a course line in that period are not counted again.",
+      de: "Bestenlisten: Gelöste Woodpecker-Aufgaben zählen jetzt bei „Gelöste Puzzles“ mit, jede nur einmal pro Zeitraum, egal in wie vielen Zyklen, Trainings oder Recaps du sie löst. Was im selben Zeitraum schon als Kurs-Linie zählt, kommt nicht noch einmal dazu." },
+  ] },
   { version: "1.130.2", date: "2026-12-08", changes: [
     { en: "Puzzles, Endless, books, courses, Woodpecker and weekly post: if you leave the page, reload it or your phone closes the app while the question about a solving time over 5 minutes is open, the solved puzzle is no longer lost. Without an answer, the measured time counts. After a reload or restart, the result is sent the next time you open RookHub.",
       de: "Puzzles, Endlos, Bücher, Kurse, Woodpecker und Wochenpost: Verlässt du die Seite, lädst sie neu oder beendet das Handy die App, während die Nachfrage zu einer Lösezeit über 5 Minuten offen ist, geht die gelöste Aufgabe nicht mehr verloren. Ohne Antwort zählt die gemessene Zeit. Nach Neuladen oder Beenden wird das Ergebnis gesendet, sobald du RookHub wieder öffnest." },

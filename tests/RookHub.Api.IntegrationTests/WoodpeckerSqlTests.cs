@@ -64,6 +64,38 @@ public class WoodpeckerSqlTests(WoodpeckerFixture fixture) : IAsyncLifetime, ICl
         return (user.Id, book.Id, ids);
     }
 
+    /// <summary>Bestenliste: Union über Zyklen und Recaps, ohne schon gezählte Kurs-Linien — als ein Befehl auf MariaDB.</summary>
+    [MySqlFact]
+    public async Task Leaderboard_CountsWoodpeckerTasksOnce_OnMariaDb()
+    {
+        var (userId, bookId, ids) = await SeedAsync(3);
+        var now = DateTime.UtcNow;
+        var plan = new WoodpeckerPlan { UserId = userId, Name = "wp", CreatedAt = now };
+        _db.WoodpeckerPlans.Add(plan);
+        await _db.SaveChangesAsync();
+        foreach (var cycle in new[] { 1, 2 })
+            foreach (var id in ids.Take(2))
+                _db.WoodpeckerAttempts.Add(new WoodpeckerAttempt { PlanId = plan.Id, Cycle = cycle, BookId = bookId, BookPuzzleId = id, Solved = true, AttemptedAt = now });
+        _db.WoodpeckerRecaps.Add(new WoodpeckerRecap
+        {
+            PlanId = plan.Id, Number = 1, StartedAt = now,
+            Attempts =
+            {
+                new WoodpeckerRecapAttempt { BookId = bookId, BookPuzzleId = ids[0], Solved = true, AttemptedAt = now },
+                new WoodpeckerRecapAttempt { BookId = bookId, BookPuzzleId = ids[2], Solved = true, AttemptedAt = now },
+            },
+        });
+        _db.CourseAttempts.Add(new CourseAttempt { UserId = userId, BookId = bookId, BookPuzzleId = ids[1], Solved = true, AttemptedAt = now });
+        await _db.SaveChangesAsync();
+
+        foreach (var period in RookHub.Api.Services.Puzzles.LeaderboardService.Periods)
+        {
+            var res = await new RookHub.Api.Services.Puzzles.LeaderboardService(_db).GetAsync(period, userId);
+            Assert.Equal(2, Assert.Single(res.Puzzles).Count);
+            Assert.Equal(1, Assert.Single(res.CourseLines).Count);
+        }
+    }
+
     [MySqlFact]
     public async Task FullCycle_TranslatesOnMariaDb()
     {
