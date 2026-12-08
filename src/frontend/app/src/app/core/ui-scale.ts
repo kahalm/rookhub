@@ -97,6 +97,9 @@ export function isViewportCandidate(): boolean {
 }
 
 export function currentUiScale(): number { return current; }
+/** Faktor zwischen CSS-px der Seite und `getBoundingClientRect` (1 = kein `zoom`): gemessene Längen vor dem Zurückschreiben
+ *  als px dadurch teilen. Der Weg über den Meta-Viewport braucht das nicht. */
+export function uiZoomFactor(): number { return mode === 'zoom' ? current / 100 : 1; }
 /** Gewählter Weg (null = noch nie skaliert). */
 export function currentUiScaleMode(): UiScaleMode | null { return mode; }
 

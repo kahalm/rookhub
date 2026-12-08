@@ -1517,6 +1517,25 @@ describe('PuzzleBoardComponent Auflagen liegen auf dem gezeichneten Brett', () =
     expect(hit().classList).toContain('promotion-backdrop');
   });
 
+  it('UI-Größe 150 %: Auflagen bleiben auf dem Brett (1.120.2: um die Hälfte zu groß)', async () => {
+    const root = document.documentElement;
+    root.style.zoom = '1.5'; root.style.setProperty('--rh-ui-zoom', '1.5');
+    const style = document.createElement('style');
+    style.textContent = 'cg-container { zoom: calc(1 / 1.5); }';      // wie core/ui-scale.ts setZoom
+    document.head.appendChild(style);
+    try {
+      const fixture = TestBed.createComponent(SizeHost);
+      fixture.componentInstance.width.set(303);
+      fixture.autoDetectChanges();
+      await frames(4);
+      const r = (sel: string) => (fixture.nativeElement as HTMLElement).querySelector(sel)!.getBoundingClientRect();
+      expect(Math.abs(r('app-board-overlay').width - r('cg-board').width)).toBeLessThan(0.5);
+      expect(Math.abs(r('app-board-overlay').height - r('cg-board').height)).toBeLessThan(0.5);
+    } finally {
+      root.style.zoom = ''; root.style.removeProperty('--rh-ui-zoom'); style.remove();
+    }
+  });
+
   it('Trainingsmodus: das getippte Feld ist das gezeichnete, der Rand neben dem Brett keines', async () => {
     const fixture = TestBed.createComponent(SizeHost);
     fixture.autoDetectChanges();

@@ -3059,14 +3059,14 @@ describe('AnalysisComponent gemerkte Einstellungen + Adresse (Charakterisierung 
 // d9-rk-analyse-bewertungsleiste-ueberstand: die Leiste lief neben der Vollbild-Knopfzeile über dem Brett 25 px höher als
 // das Brett und endete unten darunter. Gemessen am echten Brett: Leiste und Brett fluchten oben und unten.
 describe('AnalysisComponent Bewertungsleiste fluchtet mit dem Brett (d9-rk-analyse-bewertungsleiste-ueberstand)', () => {
-  it('Oberkante und Unterkante von .eval-bar und .ab-board liegen gleich (±1 px)', async () => {
+  it('Oberkante und Unterkante von .eval-bar und gezeichnetem Brett liegen gleich (±1 px)', async () => {
     const fixture = await renderAnalysis({}, undefined, true);
     const el: HTMLElement = fixture.nativeElement;
     document.body.appendChild(el);
     fixture.detectChanges();
     await new Promise(r => setTimeout(r, 50));
     const bar = el.querySelector('.eval-bar')!.getBoundingClientRect();
-    const board = el.querySelector('.ab-board')!.getBoundingClientRect();
+    const board = el.querySelector('.ab-board cg-board')!.getBoundingClientRect();
     expect(board.height).toBeGreaterThan(200);
     expect(Math.abs(bar.top - board.top)).toBeLessThanOrEqual(1);
     expect(Math.abs(bar.bottom - board.bottom)).toBeLessThanOrEqual(1);

@@ -49,6 +49,11 @@ const menuItem = icon => `.mat-mdc-menu-panel button.mat-mdc-menu-item:has(mat-i
 // Spielweise-Dialog (Trainings-/Einfachmodus): sweep.mjs belegt die Wahl vor; falls ein Bereich trotzdem fragt
 // (eigene Wahl je Kurs/Wochenpost), vor den eigentlichen Schritten wegklicken (Einfachmodus: schreibt nur localStorage).
 const EASY = { clickIf: '.solve-mode-panel .sm-choices > .sm-choice:nth-child(2)' };
+/** Aus der Grundstellung bis zur offenen Umwandlung (hxg8) — Eckspalte, dort ist ein Versatz am größten. */
+const promotionMoves = board => ['h2h4', 'g7g5', 'h4g5', 'h7h6', 'g5h6', 'b8c6', 'h6h7', 'c6b8', 'h7g8'].map(move => ({ move, board }));
+const PROMOTION_PGN = '[White "A"]\n[Black "B"]\n[Result "*"]\n\n1. h4 g5 2. hxg5 h6 3. gxh6 Nc6 4. h7 Nb8 *';
+/** Buchaufgabe mit Umwandlung am Zug (gestellte Antwort). */
+const promotionPuzzle = p => ({ ...p, fen: 'k7/7P/8/8/8/8/8/K7 w - - 0 1', moves: 'h7h8q' });
 const SOLVE_MODE = '.cdk-overlay-pane.solve-mode-panel mat-dialog-container .sm-choices';
 const LOGGED_IN = ['user', 'admin'];
 // LeagueHub: nur Konten mit Vereinszugang (die anderen sehen die Sperrseite); ClubHub: Admin + Trainer der Gruppe.
@@ -137,6 +142,21 @@ export const STATES = [
     steps: [EASY, { move: 'f3e1', board: 'app-puzzle-board cg-board' }, { wait: 2000 },
       { move: 'f4f5', board: 'app-puzzle-board cg-board' }],
     expect: '.mat-mdc-snack-bar-container' },
+  // Auflagen auf dem Brett (08.12.2026, board-checks.mjs) — sie erscheinen erst nach einer Bedienung: Ein-Klick-Rahmen nach
+  // einem Zug, getippte Figur im Trainingsmodus, offene Umwandlung auf allen drei chessground-Brettern.
+  { of: 'rookhub__puzzles-book-matt', name: 'auflage-ein-klick',
+    steps: [EASY, { move: 'f3e1', board: 'app-puzzle-board cg-board' }, { waitFor: '.current-piece-overlay' }], expect: '.current-piece-overlay' },
+  { of: 'rookhub__puzzles-book-matt', name: 'auflage-training', fresh: true,
+    steps: [{ clickIf: '.solve-mode-panel .sm-choices > .sm-choice:nth-child(1)' }, { move: 'f3', board: 'app-puzzle-board cg-board' }],
+    expect: '.viz-select-overlay' },
+  { of: 'rookhub__puzzles-book-matt', name: 'auflage-umwandlung', mock: [{ path: /^\/api\/book-puzzles\/\d+$/, patch: promotionPuzzle }],
+    steps: [EASY, { move: 'h7h8', board: 'app-puzzle-board cg-board' }, { waitFor: '.promotion-choices' }], expect: 'app-puzzle-board .promotion-choices' },
+  { of: 'rookhub__analysis', name: 'auflage-umwandlung', steps: [...promotionMoves('app-analysis-board cg-board'), { waitFor: '.promotion-choices' }],
+    expect: 'app-analysis-board .promotion-choices' },
+  // Partiebrett (app-chess-board): gestellte Partie, am Handy zieht man dort nur durch Ziehen (Tipp = blättern).
+  { of: 'rookhub__games-gameId', name: 'auflage-umwandlung', mock: [{ path: /^\/api\/games\/\d+$/, patch: g => ({ ...g, pgn: PROMOTION_PGN }) }],
+    steps: [...Array(8).fill({ press: 'ArrowRight' }), { move: 'h7g8', board: 'app-chess-board cg-board', drag: true }, { waitFor: '.promotion-choices' }],
+    expect: 'app-chess-board .promotion-choices' },
   // Punktepartie: zweiter Reiter „Eigene Partien“ (nur angemeldet gibt es die Reiterleiste).
   { of: 'rookhub__guess', name: 'eigene', auth: [...LOGGED_IN, 'empty'],
     steps: [{ click: '.lists .mat-mdc-tab-labels > [role="tab"]:nth-child(2)' }],
@@ -594,7 +614,7 @@ export async function runSteps(page, steps, settle) {
       else if (st.blur) await page.locator(st.blur).first().evaluate(el => el.blur());
       else if (st.waitFor) await page.locator(st.waitFor).first().waitFor({ state: 'visible', timeout: 8000 });
       else if (st.wait) await page.waitForTimeout(st.wait);
-      else if (st.move) await boardMove(page, st.move, st.board);
+      else if (st.move) await boardMove(page, st.move, st.board, st.drag);
       else throw new Error('unbekannter Schritt');
       await settle();
       await page.waitForTimeout(250);
@@ -605,14 +625,35 @@ export async function runSteps(page, steps, settle) {
   return null;
 }
 
-/** Zug auf einem chessground-Brett: Feld anklicken, Zielfeld anklicken. Schwarz unten = `.orientation-black`. */
-async function boardMove(page, uci, boardSel = 'cg-board') {
+/** Zug auf einem chessground-Brett: Feld anklicken, Zielfeld anklicken („f3" allein = nur antippen). Schwarz unten = `.orientation-black`. */
+async function boardMove(page, uci, boardSel = 'cg-board', drag = false) {
   const board = page.locator(boardSel).first();
-  const box = await board.boundingBox({ timeout: 8000 });
-  if (!box) throw new Error('Brett nicht sichtbar');
+  await board.waitFor({ state: 'visible', timeout: 8000 });
   const black = await board.evaluate(el => !!el.closest('.orientation-black'));
-  for (const s of [uci.slice(0, 2), uci.slice(2, 4)]) {
-    const p = squareCenter(box, s, black);
+  const point = async (s, scroll) => {
+    const at = async () => {
+      const box = await board.boundingBox({ timeout: 8000 });
+      if (!box) throw new Error('Brett nicht sichtbar');
+      return squareCenter(box, s, black);
+    };
+    const p = await at();
+    // Feld außerhalb des Fensters (UI-Größe 150 %: Brett höher als der Laptop-Schirm) → hinscrollen, sonst ginge der Klick ins Leere.
+    const off = scroll ? await page.evaluate(y => (y < 4 || y > innerHeight - 4 ? y - innerHeight / 2 : 0), p.y) : 0;
+    if (!off) return p;
+    await page.evaluate(d => window.scrollBy(0, d), off);
+    await page.waitForTimeout(100);
+    return at();
+  };
+  if (drag) {
+    const a = await point(uci.slice(0, 2), true); const b = await point(uci.slice(2, 4), false);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 6 });
+    await page.mouse.up();
+    return;
+  }
+  for (const s of [uci.slice(0, 2), uci.slice(2, 4)].filter(Boolean)) {
+    const p = await point(s, true);
     await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(150);
   }

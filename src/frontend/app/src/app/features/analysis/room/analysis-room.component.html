@@ -51,7 +51,7 @@
     <app-load-error [error]="loadError" (retry)="load()" />
   } @else if (loaded) {
     <div class="room-layout">
-      <div class="board-col">
+      <div class="board-col" data-board-dims [class.fs-row]="fsRow">
         @if (engineActive) {
           <div class="eval-bar" [attr.title]="evalText" aria-hidden="true"><div class="eval-white" [style.height.%]="whiteHeight"></div></div>
         }

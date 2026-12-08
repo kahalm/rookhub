@@ -17,6 +17,7 @@ import { APPS, AREAS, ROUTES, areaOf, routeId, isExpectedFailure } from './route
 import { login, resolveParams, resolveClubParams, ensureTrainer } from './seed.mjs';
 import { pageChecks, foldTop, foldScroll, foldFindings, waitShellReady, FOLD, FOLD_KINDS } from './checks.mjs';
 import { writeIndex, foldSummary } from './report.mjs';
+import { boardChecks, BOARD_TOLERANCE_PX } from './board-checks.mjs';
 import { withStates, runSteps, writeDecision, stubBody, mockFor, mockBody } from './states.mjs';
 import { themeSetup, storageFor } from './themes.mjs';
 
@@ -679,6 +680,10 @@ async function main() {
         await page.waitForTimeout(100);
         record.firstShot = `${stem}__first.png`;
         await page.screenshot({ path: path.join(runDir, record.firstShot) });
+        // Auflagen auf dem gezeichneten Brett (board-checks.mjs): nach den beiden Bildern, weil die Prüfung das Brett kurz
+        // um höchstens 8 px verengt; danach steht es wieder wie zuvor.
+        const board = await page.evaluate(boardChecks, { tolerance: BOARD_TOLERANCE_PX });
+        if (board.boards) { record.board = { boards: board.boards, marks: board.marks }; record.findings.push(...board.findings); }
         // Nach dem Scrollen: klebende Leisten, Verdeckung unten.
         Object.assign(fold, await page.evaluate(foldScroll, { waitMs: FOLD.scrollWaitMs }));
         // „Gescrollt": fensterhohe Streifen mit 10 % Überlappung, nur bei Seiten über 2 Bildschirmen. Klebende Leisten

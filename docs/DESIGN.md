@@ -793,6 +793,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   im Thema brown ist auch das dunkle Feld (#c0ae91) zu hell für helle Schrift — dort dunkle Schrift mit hellem Hof
   auf beiden Feldfarben (a1-rk-brett-koordinaten-dunkle-felder).
 - Brettthemen (`board-theme-*`) und Figurensätze (`piece-set-*`) nur über `styles.scss`.
+- **Auflagen decken das gezeichnete Brett** (1.122.1): Rahmen, Umwandlungs-Auswahl und Schleier liegen auf ≤ 1 px genau auf
+  Brett bzw. Feld, Bewertungsleisten daneben haben dessen Ober- und Unterkante — bei jeder Breite und UI-Größe. Auflagen
+  gehören in `app-board-overlay`; der UI-Sweep meldet Abweichungen als „Auflage neben dem Brett/Feld“.
 - **Brett & Figuren an jedem Brett** (1.090.0): Brett-Design und Figurensatz sind EINE Nutzer-Einstellung
   (`PreferencesService.boardLook`, Gerät + Konto) für alle Bretter aller Oberflächen. Jedes Brett mit Knopfzeile über dem
   Brett trägt links neben dem Vollbild-Knopf den Knopf „Brett & Figuren“ (`palette`, gleiche Größe/Blässe, Abstand 4 px,
@@ -2038,6 +2041,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-08 | 1.122.1 · alle Bretter | Auflagen und Bewertungsleisten richten sich nach dem gezeichneten Brett, nicht nach seiner Hülle (5.12) | chessground zeichnet bis 7 px kleiner; bei UI-Größe über 100 % lagen Auflagen weit daneben | Nutzermeldung 08.12. |
 | 2026-12-07 | 1.120.0 · Turnierseite | Live-Bretter: Ansicht „Großes Brett“ — Hauptbrett mit Zugliste und Engine-Linien, übrige Bretter klein darunter und als Ganzes anklickbar (8.2) | Eine Partie wie am Analysebrett verfolgen, ohne die anderen zu verlieren | Nutzerwunsch 07.12. |
 | 2026-12-07 | 1.119.0 · Turnierseite | Live-Bretter: Symbolknopf `memory` je Karte mit Engine-Menü, darunter Name, Tiefe und zwei Linien der festen Engine, Hinweissatz statt Linien bei belegter Engine (8.2) | Einzelne Partien mit eigener Engine verfolgen, ohne alle Bretter zu rechnen | Nutzerwunsch 07.12. |
 | 2026-12-07 | 1.118.0 · E-Book-Brett | Auge im „Training“ zeigt die aktuelle Stellung auf demselben Brett, Ziehen geht weiter (ersetzt „nur ansehen“ aus 0.837.0); Weiterklicken/Vorziehen auch im Training-Lösen und gegen Maia (Maia auf `app-puzzle-board`), nicht wo man beide Seiten zieht | Wie Stufe 1 im Puzzle-Löser | Wunsch User 07.12. |

@@ -5,6 +5,7 @@ import {
 import { injectBoardLook } from '../board-look/inject-board-look';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../chess/chessground-bounds';
+import { BoardOverlayComponent, boardDimsTarget } from '../chess/board-overlay.component';
 import { Api } from 'chessground/api';
 import { Config } from 'chessground/config';
 import { Key } from 'chessground/types';
@@ -31,7 +32,7 @@ export interface BoardArrow {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-chess-board',
   standalone: true,
-  imports: [BoardFullscreenButtonComponent, PromotionPickerComponent],
+  imports: [BoardFullscreenButtonComponent, BoardOverlayComponent, PromotionPickerComponent],
   template: `
     <div #fsHost class="cb-fs-host">
       @if (fullscreenMode !== 'none') {
@@ -44,8 +45,10 @@ export interface BoardArrow {
       <div class="cb-wrap">
         <div #boardEl [class]="'cg-square board-theme-' + effectiveBoardTheme + ' piece-set-' + effectivePieceSet"></div>
         @if (pendingPromotion(); as p) {
-          <app-promotion-picker [color]="p.color" [dest]="p.dest" [orientation]="flipped ? 'black' : 'white'"
-                                [pieceSet]="effectivePieceSet" (choose)="selectPromotion($event)" (dismiss)="cancelPromotion()" />
+          <app-board-overlay>
+            <app-promotion-picker [color]="p.color" [dest]="p.dest" [orientation]="flipped ? 'black' : 'white'"
+                                  [pieceSet]="effectivePieceSet" (choose)="selectPromotion($event)" (dismiss)="cancelPromotion()" />
+          </app-board-overlay>
         }
       </div>
     </div>
@@ -207,6 +210,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     // Rechtsklick ziehen kann, initialisieren wir interaktiv, schalten aber
     // jegliche Figuren-Interaktion (Ziehen/Auswählen/Zug) aus.
     this.ground = Chessground(el, {
+      addDimensionsCssVarsTo: boardDimsTarget(el),   // Maße für app-board-overlay und Leisten neben dem Brett
       fen: this.fen,
       viewOnly: false,
       turnColor: turnColorOf(this.fen),

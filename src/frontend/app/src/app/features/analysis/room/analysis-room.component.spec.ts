@@ -273,6 +273,12 @@ describe('AnalysisRoomComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('app-analysis-engine-card')).not.toBeNull();
     expect(analyze).toHaveBeenCalled();
+    // Der Balken fluchtet mit dem gezeichneten Brett (begann 24 px darüber, neben der Vollbild-Knopfzeile; UI-Sweep 08.12.).
+    await new Promise(r => setTimeout(r, 100));
+    const bar = el.querySelector('.eval-bar')!.getBoundingClientRect();
+    const board = el.querySelector('cg-board')!.getBoundingClientRect();
+    expect(Math.abs(bar.top - board.top)).toBeLessThanOrEqual(1);
+    expect(Math.abs(bar.bottom - board.bottom)).toBeLessThanOrEqual(1);
   });
 
   it('der Leiter behält seine Engine unter Sperre und stellt die Stufe um', async () => {

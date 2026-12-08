@@ -131,6 +131,14 @@ Sprach-Achse, damit der Vergleich mit älteren Läufen weiter greift.
   (Methode, Pfad, Status) und im Katalog die Stelle im Frontend nennen, die den Fehler absichtlich abfängt. Dieselbe Liste
   gilt für abgebrochene Anfragen (`GET /api/… — net::ERR_ABORTED`): holt eine Seite zwei Dinge gemeinsam (`forkJoin`) und
   das erste kommt mit 404, bricht RxJS das zweite ab — z. B. `/cg/ungueltig/summary`. Auch dann nur das Paar nennen.
+- **Auflage neben dem Brett/Feld** (`board-overlay`, `board-checks.mjs`, 08.12.2026) — jedes sichtbare chessground-Brett
+  (höchstens 12 je Seite) wird vermessen: Figuren, Feldmarkierungen und Pfeilebene, Feldrahmen (Ein-Klick, Auswahl, Vorzug),
+  Umwandlungs-Auswahl, Ergebnis-Schleier und Bewertungsleisten müssen auf 1 px genau zum GEZEICHNETEN Brett passen. Gemessen
+  wird nach den ersten beiden Bildern zweimal: wie die Seite steht und mit einer um höchstens 8 px verengten Brettkomponente
+  (Breite ≡ 7 mod 8, dort ist die Rundung von chessground am größten); danach steht alles wie zuvor. `board` im Bericht =
+  Zahl der Bretter und Messungen. Auflagen, die erst nach einer Bedienung da sind, kommen über die Zustände `--auflage-*`.
+  Gezielt: `./sweep.sh --route auflage- --no-strips`, dazu einmal mit `--ui-scale 150`. NICHT abgedeckt: Vollbild,
+  Pixeldichte ≠ 1, das eigene Brett des LeagueHub-Editors (kein chessground), Flashcard-SVGs, Diagrammzonen im PDF-Leser.
 - **weitergeleitet** — die Seite landete woanders (z. B. auf der Anmeldung).
 
 ### Erster Blick und Scrollen (DESIGN.md 4.6, ohne Modell gemessen)

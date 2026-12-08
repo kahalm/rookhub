@@ -6,6 +6,7 @@ import { Chessground } from 'chessground';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
 import { DrawBrush, DrawShape } from 'chessground/draw';
+import { BoardOverlayComponent, boardDimsTarget } from '../../shared/chess/board-overlay.component';
 import { PromotionPickerComponent, PromotionPiece } from '../../shared/promotion-picker/promotion-picker.component';
 import {
   BoardFullscreenButtonComponent,
@@ -22,16 +23,18 @@ import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bound
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-analysis-board',
   standalone: true,
-  imports: [PromotionPickerComponent, BoardFullscreenButtonComponent],
+  imports: [BoardOverlayComponent, PromotionPickerComponent, BoardFullscreenButtonComponent],
   template: `
     <div #fsHost class="ab-fs-host">
      <app-board-fullscreen-button [target]="fsHost" />
      <div [class]="'ab-wrap board-theme-' + look().boardTheme + ' piece-set-' + look().pieceSet">
       <div #board class="ab-board"></div>
       @if (promo) {
-        <app-promotion-picker
-          [color]="promo.color" [dest]="promo.dest" [orientation]="orientation" [pieceSet]="look().pieceSet"
-          (choose)="confirmPromotion($event)" (dismiss)="cancelPromotion()" />
+        <app-board-overlay>
+          <app-promotion-picker
+            [color]="promo.color" [dest]="promo.dest" [orientation]="orientation" [pieceSet]="look().pieceSet"
+            (choose)="confirmPromotion($event)" (dismiss)="cancelPromotion()" />
+        </app-board-overlay>
       }
      </div>
     </div>
@@ -42,8 +45,8 @@ import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bound
     .ab-board { width: 100%; aspect-ratio: 1 / 1; }
     /* Vollbild: die Größe des Vollbild-Elements erzwingt der Browser (UA-!important schlägt
        Author-!important) — zentriert wird darum das Brett DARIN, Quadrat aus der kleineren
-       Bildschirmseite mit schwarzen Balken. Der Wrapper bleibt exakt die Brettfläche, damit die
-       absolut positionierte Umwandlungs-Auswahl weiter gegen das Brett rechnet. */
+       Bildschirmseite mit schwarzen Balken. Der Wrapper bleibt die Brettfläche; die
+       Umwandlungs-Auswahl liegt in app-board-overlay genau auf dem gezeichneten Brett. */
     .ab-fs-host:fullscreen {
       display: flex;
       align-items: center;
@@ -106,6 +109,7 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit(): void {
     this.ground = Chessground(this.boardEl.nativeElement, {
+      addDimensionsCssVarsTo: boardDimsTarget(this.boardEl.nativeElement),   // Maße für app-board-overlay und Bewertungsleiste
       fen: this.fen,
       orientation: this.orientation,
       turnColor: this.turnColor,

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.122.1", date: "2026-12-08", changes: [
+    { en: "Boards: the promotion picker and evaluation bars now match the drawn board exactly on every page. With a UI size above 100% the highlighted squares, the promotion picker and the bars of the live boards were far too large.",
+      de: "Bretter: Umwandlungs-Auswahl und Bewertungsleisten passen jetzt auf allen Seiten genau zum gezeichneten Brett. Bei einer UI-Größe über 100 % waren Feldrahmen, Umwandlungs-Auswahl und die Leisten der Live-Bretter viel zu groß." },
+  ] },
   { version: "1.122.0", date: "2026-12-08", changes: [
     { en: "E-books, solving: after a diagram without a stored solution, the next one uses its book solution again instead of staying on „Stockfish now“. If you choose „Stockfish now“ yourself, it stays until you change it.",
       de: "E-Books, Lösen: Nach einem Diagramm ohne gespeicherte Lösung gilt beim nächsten wieder die Buchlösung, statt auf „Stockfish jetzt“ stehen zu bleiben. Wählst du „Stockfish jetzt“ selbst, bleibt es, bis du es änderst." },

@@ -27,9 +27,9 @@ test('Zustände sind von der Falz-Prüfung ausgenommen, außer sie nennen eine H
   for (const d of withStates(ROUTES, routeId)) assert.equal(d.foldExempt, d.main == null);
 });
 
-test('nur der Dialog-Zustand startet ohne vorbelegte Spielweise', () => {
+test('nur Dialog- und Trainings-Zustand starten ohne vorbelegte Spielweise', () => {
   const fresh = withStates(ROUTES, routeId).filter(d => d.fresh).map(routeId);
-  assert.deepEqual(fresh, ['rookhub__puzzles-puzzleId--spielweise']);
+  assert.deepEqual(fresh.sort(), ['rookhub__puzzles-book-matt--auflage-training', 'rookhub__puzzles-puzzleId--spielweise']);
 });
 
 test('jeder Zustand prüft, ob er erreicht ist (expect)', () => {

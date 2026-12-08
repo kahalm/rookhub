@@ -10,8 +10,8 @@ export type PromotionPiece = 'q' | 'r' | 'b' | 'n';
 /**
  * Wiederverwendbarer Bauernumwandlungs-Dialog (über einem chessground-Brett).
  *
- * Muss in einem `position: relative`-Container liegen, der das Brett exakt überdeckt
- * (der Host legt sich per `position: absolute; inset: 0` darüber). Die Auswahl-Spalte
+ * Gehört in `app-board-overlay` (shared/chess), das genau das gezeichnete Brett überdeckt
+ * (der Host legt sich per `position: absolute; inset: 0` hinein). Die Auswahl-Spalte
  * positioniert sich über `dest`/`orientation` genau auf der Umwandlungs-Datei.
  *
  * Mobile-Schutz: Der Dialog erscheint direkt unter dem Finger (auf dem Zielfeld) —
@@ -42,7 +42,7 @@ export type PromotionPiece = 'q' | 'r' | 'b' | 'n';
     </div>
   `,
   styles: [`
-    :host { position: absolute; inset: 0; z-index: 100; display: block; }
+    :host { position: absolute; inset: 0; z-index: 100; display: block; pointer-events: auto; }
     .promotion-backdrop {
       position: absolute; inset: 0; z-index: 100;
       background: rgba(0,0,0,0.35);

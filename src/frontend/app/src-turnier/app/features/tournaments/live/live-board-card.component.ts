@@ -3,6 +3,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyR
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { uiZoomFactor } from '@rh/core/ui-scale';
 import { BoardArrow, ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
 import { localizeSan } from '@rh/shared/chess/keyboard-move.util';
 import { formatSecondsClock } from '@rh/shared/clock-format.util';
@@ -574,7 +575,10 @@ export class LiveBoardCardComponent {
     const h = board.getBoundingClientRect();
     const row = host.getBoundingClientRect();
     if (h.height <= 0) return;
-    const next = { top: Math.round(h.top - row.top), height: Math.round(h.height) };
+    // Gemessen wird in Bildschirm-px, gesetzt in CSS-px der (mit der UI-Größe gezoomten) Karte; auf 1/100 px statt ganze,
+    // sonst stünde der Balken bei UI-Größe 200 % wieder bis zu 1 px daneben.
+    const css = (px: number) => Math.round(px / uiZoomFactor() * 100) / 100;
+    const next = { top: css(h.top - row.top), height: css(h.height) };
     const cur = this.boardBox();
     if (!cur || cur.top !== next.top || cur.height !== next.height) this.boardBox.set(next);
   }

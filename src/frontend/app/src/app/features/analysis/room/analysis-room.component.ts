@@ -20,6 +20,7 @@ import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { apiErrorText } from '../../../core/api-error';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { fullscreenSupported } from '../../../shared/fullscreen/fullscreen.util';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
@@ -201,6 +202,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   /** Modus umstellen dürfen Leiter und Besitzer-Konto. */
   get canSetMode(): boolean { return this.state.canEdit && (this.state.isLeader || this.state.isOwner); }
   /** Läuft die eigene Engine wirklich? (eingeschaltet UND laut Engine-Stufe erlaubt) */
+  /** Vollbild-Knopfzeile über dem Brett: die Bewertungsleiste beginnt erst darunter (wie das Analysebrett). */
+  readonly fsRow = fullscreenSupported();
   get engineActive(): boolean { return this.engineOn && this.state.ownEngineAllowed; }
   /** Geteilte Linien eines anderen zu genau dieser Stellung. */
   get sharedHere() { return this.state.sharedLinesAt(this.currentPath); }

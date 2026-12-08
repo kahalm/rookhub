@@ -1,3 +1,4 @@
+import { applyUiScale, resetUiScaleForTests } from '@rh/core/ui-scale';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -292,6 +293,31 @@ describe('LiveBoardCardComponent', () => {
     expect(Math.abs(bar.height - board.height)).toBeLessThanOrEqual(1);
     expect(Math.abs((bar.top + bar.height / 2) - (board.top + board.height / 2))).toBeLessThanOrEqual(1);
     el.remove();
+  });
+  it('UI-Größe 150 %: Balken so hoch wie das Brett (war um die Hälfte zu hoch)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    applyUiScale(150);
+    const fixture = TestBed.createComponent(LiveBoardCardComponent);
+    try {
+      (fixture.nativeElement as HTMLElement).style.width = '303px';
+      document.body.appendChild(fixture.nativeElement);
+      fixture.componentRef.setInput('game', GAME);
+      fixture.componentRef.setInput('board', 1);
+      fixture.componentRef.setInput('showEval', true);
+      fixture.autoDetectChanges();
+      await new Promise(r => setTimeout(r, 700));                     // Brett misst bis 500 ms nach
+      fixture.componentInstance.measureBoard();
+      await fixture.whenStable();
+      const bar = fixture.nativeElement.querySelector('.lb-evalbar').getBoundingClientRect();
+      const board = fixture.nativeElement.querySelector('cg-board').getBoundingClientRect();
+      expect(Math.abs(bar.height - board.height)).toBeLessThanOrEqual(1);
+      expect(Math.abs(bar.top - board.top)).toBeLessThanOrEqual(1);
+    } finally {
+      resetUiScaleForTests();
+      fixture.nativeElement.remove();
+    }
   });
   it('fertige Partie: Ergebnis einzeilig in schmaler Karte, keine Zugzahl daneben (26.11.: „½–½“ brach um)', async () => {
     await TestBed.configureTestingModule({

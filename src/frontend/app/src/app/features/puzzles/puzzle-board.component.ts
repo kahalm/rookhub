@@ -4,6 +4,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bounds';
+import { BoardOverlayComponent, boardDimsTarget } from '../../shared/chess/board-overlay.component';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
@@ -32,7 +33,7 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-puzzle-board',
   standalone: true,
-  imports: [CommonModule, BoardFullscreenButtonComponent, BoardMarksComponent, PromotionPickerComponent, TranslatePipe],
+  imports: [CommonModule, BoardFullscreenButtonComponent, BoardMarksComponent, BoardOverlayComponent, PromotionPickerComponent, TranslatePipe],
   template: `
     <div #fsHost class="board-fs-host">
      @if (allowFullscreen) {
@@ -43,7 +44,7 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
       <div #boardEl class="cg-wrap" role="img"
            [attr.aria-label]="('puzzles.keyboardMove.board' | translate) + ', '
              + ((turnColor === 'white' ? 'common.whiteToMove' : 'common.blackToMove') | translate)"></div>
-      <div class="board-overlays">
+      <app-board-overlay>
         <app-board-marks [orientation]="orientation" [selected]="vizSelectedSquare" [current]="currentPieceMark"
                          [premove]="vizPremove" />
         @if (pendingPromotion) {
@@ -55,7 +56,7 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
             (choose)="selectPromotion($event)"
             (dismiss)="cancelPromotion()" />
         }
-      </div>
+      </app-board-overlay>
      </div>
      <!-- Zug-Eingabe per Tastatur (F2-004): unsichtbar, bis sie den Fokus hat (wie ein Sprunglink) — Maus- und
           Touch-Nutzer sehen nichts Neues, Tastatur- und Screenreader-Nutzer erreichen sie mit Tab. Derselbe Weg wie
@@ -82,20 +83,11 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
     :host { display: block; width: 100%; }
     .board-fs-host { width: 100%; position: relative; }
     .board-wrapper { position: relative; }
-    /* Auflagen liegen auf dem GEZEICHNETEN Brett: chessground rundet cg-container auf ganze Vielfache von 8 Gerätepixeln
-       ab, der Wrapper ist also bis zu 7 px größer. Die Maße schreibt chessground selbst bei jedem Messen an den Wrapper
-       (addDimensionsCssVarsTo). Kein z-index: die Auflagen behalten ihre Ebene. */
-    .board-overlays {
-      position: absolute; top: 0; left: 0;
-      width: var(---cg-width, 100%); height: var(---cg-height, 100%);
-      pointer-events: none;
-    }
-    .board-overlays > app-promotion-picker { pointer-events: auto; }
     /* Vollbild: das Vollbild-ELEMENT (.board-fs-host) behält die vom Browser erzwungenen
        100% × 100% — dessen UA-Regeln sind !important und schlagen sogar Author-!important,
        eigene Größenangaben darauf verpuffen also. Zentriert wird darum das Brett DARIN:
        Quadrat aus der KLEINEREN Bildschirmseite, drumherum schwarze Balken. Der Wrapper bleibt
-       damit die Brettfläche statt des Bildschirms; die Auflagen liegen in .board-overlays. */
+       damit die Brettfläche statt des Bildschirms; die Auflagen liegen in app-board-overlay. */
     .board-fs-host:fullscreen {
       display: flex;
       align-items: center;
@@ -876,7 +868,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // Later toggling viewOnly via .set() does NOT re-bind the listeners.
     // Instead, control interactivity via movable.color/dests.
     this.ground = Chessground(el, {
-      addDimensionsCssVarsTo: el.parentElement ?? undefined,   // Maße für .board-overlays
+      addDimensionsCssVarsTo: boardDimsTarget(el),   // Maße für app-board-overlay
       fen: this.fen,
       orientation: this.orientation,
       turnColor: this.turnColor,

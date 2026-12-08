@@ -448,7 +448,7 @@ describe('ChessBoardComponent Umwandlung mit Auswahl', () => {
     fixture.detectChanges();
     const picker = fixture.debugElement.query(By.directive(PromotionPickerComponent));
     expect(picker).withContext('Wähler sichtbar').not.toBeNull();
-    expect(picker.nativeElement.parentElement.classList).toContain('cb-wrap');   // deckt genau das Brett ab
+    expect(picker.nativeElement.closest('app-board-overlay')!.parentElement!.classList).toContain('cb-wrap');   // deckt genau das Brett ab
     expect((picker.componentInstance as PromotionPickerComponent).dest).toBe('a8');
     expect((picker.componentInstance as PromotionPickerComponent).color).toBe('w');
   });

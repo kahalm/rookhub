@@ -23,8 +23,11 @@
 .room-layout { display: flex; flex-direction: column; gap: 16px; }
 .board-col { display: flex; gap: 8px; align-items: stretch; width: 100%; max-width: 720px; margin: 0 auto; }
 .board-wrap { flex: 1; min-width: 0; position: relative; }
-.eval-bar { width: 14px; align-self: stretch; background: rgb(58 58 58); border-radius: 3px; overflow: hidden; position: relative;
+/* So hoch wie das gezeichnete Brett (Maße von chessground an data-board-dims, shared/chess/board-overlay); ohne Maße auto = gestreckt. */
+.eval-bar { width: 14px; align-self: stretch; height: calc(var(---cg-height) / var(--rh-ui-zoom, 1)); background: rgb(58 58 58); border-radius: 3px; overflow: hidden; position: relative;
   border: 1px solid var(--mat-sys-outline); box-sizing: border-box; }
+.board-col.fs-row .eval-bar { margin-top: 24px; }
+:host-context(.app-fullscreen) .board-col.fs-row .eval-bar { margin-top: 0; }
 .eval-white { position: absolute; bottom: 0; left: 0; right: 0; background: rgb(245 245 245); }
 .side-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 

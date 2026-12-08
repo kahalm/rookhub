@@ -18,7 +18,7 @@ import { BoardEval } from './summary-evals.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.compact]': 'compact()' },
   template: `
-    <div class="ef-row">
+    <div class="ef-row" data-board-dims>
       <div class="ef-board"><ng-content /></div>
       @if (value() || reserve()) {
         <!-- Die Leiste ist Bild zur Zahl darunter: der Vorleser liest die Zahl, nicht die Leiste. -->
@@ -40,7 +40,8 @@ import { BoardEval } from './summary-evals.util';
     :host(.compact) { --ef-width: 8px; }
     .ef-row { display: flex; align-items: stretch; gap: 4px; }
     .ef-board { flex: 1 1 auto; min-width: 0; }
-    .ef-bar { flex: 0 0 var(--ef-width); position: relative; overflow: hidden; border-radius: 3px; box-sizing: border-box;
+    /* So hoch wie das gezeichnete Brett (Maße von chessground an data-board-dims, shared/chess/board-overlay); ohne Maße auto = gestreckt. */
+    .ef-bar { flex: 0 0 var(--ef-width); height: calc(var(---cg-height) / var(--rh-ui-zoom, 1)); position: relative; overflow: hidden; border-radius: 3px; box-sizing: border-box;
       background: var(--ef-black); border: 1px solid var(--mat-sys-outline); }
     .ef-bar.ef-fs { margin-top: 24px; }
     .ef-bar.ef-empty { visibility: hidden; }
