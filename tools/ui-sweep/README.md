@@ -115,6 +115,8 @@ Sprach-Achse, damit der Vergleich mit älteren Läufen weiter greift.
 - **ragt raus** — sichtbare Elemente reichen über den Fensterrand, ohne dass ein Vorfahre sie einfängt.
 - **Text abgeschnitten** — ein Element schneidet ab (`overflow: hidden`), sein Text ist breiter, keine Auslassungspunkte.
 - **Text buchstabenweise gestapelt** — eine gequetschte Spalte: ab vier Zeilen mit im Schnitt höchstens drei Zeichen.
+- **Dialog/Menü ragt hinaus** — offene Overlays: Fläche außerhalb des Fensters, waagrecht scrollender Inhalt, Bedienelemente
+  außerhalb, zu denen man nicht scrollen kann.
 - **Schlüssel statt Text** — sichtbarer Text wie `games.review.title` (Namensräume aus `public/i18n/en.json`).
 - **lädt noch** — nach dem Laden steht noch ein Ladekreis.
 - **noch geladen** (`not-ready`, Werkzeug-Befund) — vor dem Foto (nach dem Laden UND nach jedem Breitenwechsel) wartet

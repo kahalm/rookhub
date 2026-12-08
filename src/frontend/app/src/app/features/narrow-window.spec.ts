@@ -1,4 +1,15 @@
-import { Type } from '@angular/core';
+import { Component, Type } from '@angular/core';
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { firstValueFrom } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { BoardLookFieldsComponent } from '../shared/board-look/board-look-fields.component';
+import { EbookBoardComponent } from './ebooks/ebook-board.component';
+import { EbookReaderComponent } from './ebooks/ebook-reader.component';
+import { ClubGameSummaryComponent } from './games/summary/club-game-summary.component';
+import { CreateSubsetDialogComponent } from './repertoire/create-subset-dialog.component';
+import { SrConfigDialogComponent } from './repertoire/sr-config-dialog.component';
 import { AnalysisComponent } from './analysis/analysis.component';
 import { AnalysisEngineCardComponent } from './analysis/analysis-engine-card.component';
 import { GameAnalysisDetailComponent } from './analysis/game-analysis-detail.component';
@@ -31,6 +42,13 @@ import { atWindowWidth } from '../testing/window-width';
  */
 const css = (cmp: Type<unknown>) => ((cmp as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
   .replace(/%NS%/g, '').replace(/\[_ngcontent-%COMP%\]/g, '').replace(/\s+/g, ' ');
+
+@Component({
+  standalone: true, imports: [MatDialogModule],
+  template: `<h2 mat-dialog-title>Titel</h2><mat-dialog-content><div style="height:3000px">x</div></mat-dialog-content>
+    <mat-dialog-actions><button class="last">Speichern</button></mat-dialog-actions>`,
+})
+class TallDialogComponent {}
 
 describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
   const MIN: [string, Type<unknown>, string][] = [
@@ -91,6 +109,9 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
     ['Kurskarte', CourseCardComponent, '.action-row', '.primary-actions'], ['Punktepartie', GuessListComponent, '.sec-head', '.search'],
     ['Endlos-Lauf Stockfish-Tiefe', EndlessPuzzleComponent, '.depth-control', '.depth-label'],
     ['Puzzle-Einstellungen', PuzzleSettingsDialogComponent, '.psd-row', '.psd-label'],
+    ['Brett-Optik', BoardLookFieldsComponent, '.blf-row', '.blf-label'], ['Repertoire aus Auswahl', CreateSubsetDialogComponent, '.pick-bar', '.count'],
+    ['Übungszyklen', SrConfigDialogComponent, '.row', '.lv'], ['E-Book-Brett Kopf', EbookReaderComponent, '.rd-panel-head', '.rd-panel-pos'],
+    ['E-Book-Brett Modi', EbookBoardComponent, '.eb-modes', '.eb-mode'], ['Zusammenfassung Kopf', ClubGameSummaryComponent, '.head', '.head-main'],
     ['Zugvergleich', MoveComparisonComponent, '.cand-row', '.san'],
   ];
   for (const [name, cmp, row, text] of ROWS) {
@@ -135,5 +156,24 @@ describe('Schmales Fenster (Handy mit großer UI-Größe)', () => {
     box.remove();
     expect(narrow).toEqual(['0px', '0px', true]);
     expect(normal).toEqual(['400px', '340px', false]);
+  });
+
+  // 200 %: Titel + 65 vh Inhalt + umgebrochene Knöpfe waren höher als das Fenster (422 px), „Speichern“ lag unerreichbar darunter.
+  it('Dialog: scrollt unter 320 px als Ganzes, der letzte Knopf ist erreichbar', async () => {
+    TestBed.configureTestingModule({ imports: [MatDialogModule], providers: [provideNoopAnimations()] });
+    const ref = TestBed.inject(MatDialog).open(TallDialogComponent);
+    ref.componentRef!.changeDetectorRef.detectChanges();
+    const surface = document.querySelector<HTMLElement>('.mat-mdc-dialog-surface')!;
+    const last = document.querySelector<HTMLElement>('.mat-mdc-dialog-surface .last')!;
+    const state = atWindowWidth(312, () => {
+      surface.scrollTop = 99999;
+      return { fits: surface.offsetHeight <= window.innerHeight, scrolled: surface.scrollTop > 1000,
+        reachable: last.getBoundingClientRect().bottom <= surface.getBoundingClientRect().bottom + 1 };
+    });
+    const closed = firstValueFrom(ref.afterClosed());
+    ref.close();
+    await closed;
+    TestBed.inject(OverlayContainer).ngOnDestroy();
+    expect(state).toEqual({ fits: true, scrolled: true, reachable: true });
   });
 });

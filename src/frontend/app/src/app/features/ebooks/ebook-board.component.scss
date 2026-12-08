@@ -94,3 +94,6 @@
 @media (max-aspect-ratio: 1/1) {
   .eb-hint-fs { top: 8px; left: 50%; transform: translateX(-50%); }
 }
+
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+@media (max-width: 299.98px) { .eb-bar, .eb-modes, .eb-moves { flex-wrap: wrap; } }

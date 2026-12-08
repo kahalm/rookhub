@@ -298,6 +298,7 @@ import { TILE_TOOLTIP_DELAY_MS } from '@rh/shared/icon-label/icon-label.directiv
       .tc-act-label { display: block; font-size: 11px; line-height: 1.2; white-space: nowrap; }
       .tc-slot { width: 100%; }
     }
+    @media (max-width: 299.98px) { .tc-actions { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .tc-actions button:has(.on) {
       background: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent);
     }

@@ -215,7 +215,8 @@ Turnierseite (`applyUiScaleEarly()` in beiden `main.ts`, vor dem ersten Bild).
 - **Schmalste Fenster:** 390-px-Handy bei 150 % = 260 CSS-px, bei 200 % = 195. Feste Mindestbreiten als `min(280px, 100%)`,
   Rasterspuren als `minmax(min(100%, 280px), 1fr)`, einzeilige Leisten brechen unter 320 px um (`features/narrow-window.spec.ts`).
 - **Unter 300 px** (Handy ab 150 %): gemeinsame Regeln in `src/_narrow.scss` (Wörter trennen, Knopftexte umbrechen, Felder schmaler,
-  Dialoge ohne Materials 280-px-Mindestbreite).
+  Dialoge ohne Materials 280-px-Mindestbreite). Dialoge scrollen unter 320 px (ab 125 %) als Ganzes, damit Titel + Inhalt + Knöpfe nie höher als das Fenster
+  sind (UI-Sweep `overlay`).
   In Zeilen aus Text + Knöpfen nimmt der Text die ganze Breite, die Knöpfe stehen darunter — nie Text in einer Spalte aus einzelnen
   Buchstaben (UI-Sweep `stacked-text`). Kopfleiste: Vollbild steht unter 260 px, „Anmelden“ unter 320 px oben im ☰.
 - **Regel für neue UI:** Lagen/Größen aus `getBoundingClientRect` nie als px-Werte zurück in ein Element INNERHALB der
@@ -2071,6 +2072,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-08 | 1.128.0 · Woodpecker | Bereich für Einladungen, Herausforderungen und Sammlungen unter den Trainings; Anlegen-Dialog mit Name und „Nur Sammlung speichern“ | Sammlungen teilen und Freunde herausfordern | Wunsch User 08.12. |
 | 2026-12-08 | 1.127.0 · Woodpecker | Recaps: „Recap starten“/„R3 fortsetzen“ am fertigen Training (auch im Archiv), „R3“ im Löser-Kopf, Tabelle im Statistik-Fenster | Fertige Trainings wiederholen, ohne Zyklen zu verändern | Wunsch User 08.12. |
 | 2026-12-08 | 1.126.0 · Woodpecker | „Fester Satz“: Art als Optionsgruppe, Kurse mit aufklappbaren Kapiteln, Summe in der Knopfleiste, Zyklus 1 ohne Frist, „Zyklus beenden“ auf Karte und im Löser (8.x Woodpecker) | Satz vorab wählen, ohne Vier-Wochen-Frist | Wunsch User 08.12. |
+| 2026-12-08 | 1.131.2 · Dialoge bei UI-Größe 150–200 % | Unter 320 px scrollt der Dialog als Ganzes; E-Book-Brettkopf bricht um; Untermenüs höchstens fensterbreit (3.7) |
 | 2026-12-08 | 1.128.1 · Handy bei UI-Größe 150–200 % | Kopfleiste passt bis 195 px (Vollbild unter 260 px, „Anmelden“ unter 320 px im ☰), gemeinsame Regeln `_narrow.scss` unter 300 px, Dialoge passen ins Fenster (3.7) |
 | 2026-12-08 | 1.125.1 · UI-Größe über 100 % | Seiten passen ins Fenster: am PC rechnen Breakpoints und Fensterlängen mit dem gezoomten Fenster, am Handy brechen Leisten unter 320 px um (3.7) | Partieseite 1 947 px breit bei 1 366 px, Handyseiten 272–382 px bei 260 px | Nutzerwunsch 08.12. |
 | 2026-12-08 | 1.125.0 · Dashboard | Woodpecker-Kachel: zweiter Knopf „Statistik“ neben der Hauptaktion (8.1) | Statistik ohne Umweg über Löser oder Übersicht | Wunsch User 08.12. |

@@ -126,6 +126,7 @@ export const STATES = [
   { of: 'rookhub__puzzles-endless', name: 'gestartet',
     steps: [{ click: '.config-screen button.start-btn-top, .config-screen .resume-banner button.start-btn' }, EASY],
     expect: '.play-screen app-puzzle-board' },
+  { of: 'rookhub__puzzles-endless', name: 'erweitert', steps: [{ click: '.config-screen button.adv-toggle' }], expect: '.config-screen .adv-fields' },
   // Endlos „Auf Zeit“ (1.049.0): Schalter im Start an → Zeitwahl 3/5 min/frei, Regeln, ggf. Bestwert. Schreibt nur die
   // Einstellung im Gerätespeicher.
   { of: 'rookhub__puzzles-endless', name: 'auf-zeit',
@@ -262,8 +263,8 @@ export const STATES = [
   { of: 'rookhub__ebooks-partien', name: 'zugtabellen',
     // auf die Tabelle warten statt fester 1,5 s (einmal von 16 zu früh, 30.10.)
     steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=1' },
-      { waitFor: '.rd-viewer iframe >> internal:control=enter-frame >> table.rh-moves' }],
-    expect: '.rd-viewer iframe >> internal:control=enter-frame >> table.rh-moves' },
+      { waitFor: '.rd-viewer iframe >> nth=-1 >> internal:control=enter-frame >> table.rh-moves >> nth=0' }],
+    expect: '.rd-viewer iframe >> nth=-1 >> internal:control=enter-frame >> table.rh-moves >> nth=0' },
   // Brett-Modus „Partie“ (0.831.0): Startmodus des Buchs (seed.mjs setzt ihn wie bei Prod #2250), Partie geladen.
   { of: 'rookhub__ebooks-partien', name: 'partie',
     steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=0' },
@@ -351,7 +352,7 @@ export const STATES = [
     steps: [{ click: 'app-repertoire-holes button.settings-btn' }], expect: dlg('app-explorer-settings-dialog') },
   // Kurse
   { of: 'rookhub__courses', name: 'anlegen', auth: LOGGED_IN,
-    steps: [{ click: '.header-actions button[color="primary"]' }], expect: dlg('app-create-course-dialog') },
+    steps: [{ click: '.header-actions button.create-btn' }], expect: dlg('app-create-course-dialog') },
   { of: 'rookhub__courses', name: 'partien-importieren', auth: LOGGED_IN,
     steps: [{ click: '.header-actions button[mat-stroked-button]' }], expect: dlg('app-create-course-dialog') },
   { of: 'rookhub__courses', name: 'verknuepfen', auth: LOGGED_IN,
@@ -453,7 +454,7 @@ export const STATES = [
   { of: 'turnier__live-mannschaft', name: 'hinzufuegen',
     steps: [{ click: '.live-toolbar button.live-add' }], expect: dlg('app-live-add-board-dialog') },
   { of: 'turnier__live-mannschaft', name: 'hinzufuegen-suche',
-    steps: [{ click: '.live-toolbar button.live-add' }, { fill: `${DIALOG} app-live-add-board-dialog input[type="search"]`, text: 'Wien' }],
+    steps: [{ waitFor: 'app-live-board-card >> nth=0' }, { click: '.live-toolbar button.live-add' }, { fill: `${DIALOG} app-live-add-board-dialog input[type="search"]`, text: 'Wien' }],
     expect: `${DIALOG} app-live-add-board-dialog .ab-list .ab-row` },
   { of: 'turnier__live-mannschaft', name: 'hinzufuegen-link',
     steps: [{ click: '.live-toolbar button.live-add' },

@@ -74,6 +74,7 @@ import { RepertoireTrainingService, SrLevel } from './repertoire-training.servic
     .row { display: flex; align-items: center; gap: 10px; }
     .lv { width: 70px; font-size: .9rem; }
     .num { width: 90px; } .unit { width: 130px; }
+    @media (max-width: 299.98px) { .row { flex-wrap: wrap; } .lv { width: 100%; } .num { width: 64px; } .unit { flex: 1 1 80px; width: auto; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .reset { margin-top: 8px; }
   `],
 })

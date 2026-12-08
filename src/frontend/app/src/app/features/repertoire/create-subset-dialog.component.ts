@@ -90,6 +90,7 @@ export interface CreateSubsetDialogResult {
     .pick-bar { display: flex; align-items: center; gap: 4px; margin: -8px 0 4px; }
     .pick-bar .count { font-size: 13px; color: color-mix(in srgb, currentColor 70%, transparent); }
     .spacer { flex: 1; }
+    @media (max-width: 299.98px) { .pick-bar { flex-wrap: wrap; margin-top: 0; } .pick-bar .count { flex: 1 0 100%; } .lines { padding-left: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .chapters { max-height: min(60vh, 520px); overflow-y: auto; }
     .chapter-row { display: flex; align-items: center; gap: 2px; }
     .chapter-name { font-weight: 500; }

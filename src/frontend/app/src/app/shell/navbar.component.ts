@@ -387,7 +387,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
        (☰, bei Konto → Sprache auch Konto) unsichtbar: eine Fläche. Ein Klick daneben schließt wie bisher alle. */
     @media (max-width: 599.98px) {
       ::ng-deep .cdk-overlay-pane:has(> .nav-submenu) { left: auto !important; right: 8px !important; }
-      ::ng-deep .nav-submenu.mat-mdc-menu-panel { min-width: 232px; }
+      ::ng-deep .nav-submenu.mat-mdc-menu-panel { min-width: min(232px, calc(100vw - 24px)); }
       ::ng-deep .cdk-overlay-container
         :is(.cdk-overlay-connected-position-bounding-box, .cdk-overlay-pane):has(.nav-main-menu, .nav-submenu):has(~ * .nav-submenu) {
         visibility: hidden;

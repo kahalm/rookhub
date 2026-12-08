@@ -374,6 +374,7 @@ interface ResolvedDiagram {
     }
     /* Am Handy steht „Zur Partie“ nur im ⋮ (und als Zurück-Pfeil), sobald es das Menü gibt — sonst bricht die Knopfzeile um. */
     @media (max-width: 599.98px) { .to-game.in-menu { display: none; } }
+    @media (max-width: 299.98px) { .head-main { order: 1; flex: 1 0 100%; } .head-actions { max-width: 100%; } .head-actions mat-icon { display: none; } .summary-menu { margin-left: auto; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .game-line { line-height: 1.9; overflow-wrap: normal; }
     .gm-pair { display: inline-block; white-space: nowrap; margin-right: 0.6em; }
     .gm-no { color: var(--mat-sys-on-surface-variant); margin-right: 0.15em; }

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.131.2", date: "2026-12-08", changes: [
+    { en: "Large UI size on phones (125 to 200 %): dialogs scroll as a whole, so Save and Cancel are always reachable. The e-book board, menus and QR codes fit the screen.",
+      de: "Große UI-Größe am Handy (125 bis 200 %): Dialoge scrollen als Ganzes, „Speichern“ und „Abbrechen“ sind immer erreichbar. E-Book-Brett, Menüs und QR-Codes passen auf den Bildschirm." },
+  ] },
   { version: "1.131.1", date: "2026-12-08", changes: [
     { en: "E-books (administration): the bulk replacement of Stockfish solutions that no longer fit their position now also covers mating lines. Lines that can be played on the board are never touched.",
       de: "E-Books (Verwaltung): Das gesammelte Ersetzen von Stockfish-Lösungen, die nicht mehr zur Stellung passen, gilt jetzt auch für Matt-Linien. Auf dem Brett spielbare Linien bleiben immer unberührt." },

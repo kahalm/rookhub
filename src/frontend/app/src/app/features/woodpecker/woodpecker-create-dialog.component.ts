@@ -157,6 +157,7 @@ export type WoodpeckerDialogData =
     .kinds mat-radio-button { display: block; }
     :host ::ng-deep .kinds .mdc-form-field { display: flex; width: 100%; min-height: 44px; }
     :host ::ng-deep .kinds .mdc-label { flex: 1 1 auto; padding-block: 6px; }
+    @media (max-width: 299.98px) { :host ::ng-deep .wp-content .mdc-label { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .k-name { display: block; font-weight: 500; }
     .k-hint { display: block; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .off { display: none; }

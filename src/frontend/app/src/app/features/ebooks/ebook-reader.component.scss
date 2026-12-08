@@ -140,6 +140,12 @@
   .rd-panel-close { display: inline-flex; }
   .rd-diag-btn { display: inline-flex; }
 }
+/* Handy mit UI-Größe ab 150 % (DESIGN 3.7): oben Titel und Schließen, darunter ⏮ ‹ › ⏭ — sonst lag das ✕ außerhalb des Bilds. */
+@media (max-width: 299.98px) {
+  .rd-panel-head { flex: none; flex-wrap: wrap; justify-content: center; gap: 0; z-index: 20; }
+  .rd-panel-pos { order: -2; flex: 1 1 calc(100% - 48px); }
+  .rd-panel-close { order: -1; }
+}
 
 .rd-download { text-align: center; padding: 2rem 1rem; }
 .rd-download > mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: .6; }

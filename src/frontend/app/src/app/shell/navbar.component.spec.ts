@@ -449,7 +449,7 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     expect(at).toBeGreaterThan(-1);
     const block = css.slice(at, css.indexOf('}}', at) + 2);
     expect(block).toContain('.cdk-overlay-pane:has(>.nav-submenu){left:auto!important;right:8px!important');
-    expect(block).toContain('.nav-submenu.mat-mdc-menu-panel{min-width:232px');
+    expect(block).toContain('.nav-submenu.mat-mdc-menu-panel{min-width:min(232px,');
   });
 
   // d8-rk-konto-menue-doppelt: unter 600 px lag das Konto-Untermenü über dem Hauptmenü, oben ragte das Hauptmenü heraus —

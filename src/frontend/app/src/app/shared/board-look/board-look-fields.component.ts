@@ -73,6 +73,7 @@ import { BOARD_THEMES, PIECE_SETS, boardThemeColors, knownPieceSet } from './boa
     }
     .blf-label { font-size: 14px; flex: 1; }
     .blf-select { width: 140px; flex-shrink: 0; }
+    @media (max-width: 299.98px) { .blf-row { flex-wrap: wrap; gap: 8px; } .blf-label { flex: 1 0 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
   `],
 })
 export class BoardLookFieldsComponent {

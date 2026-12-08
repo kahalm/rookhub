@@ -1,7 +1,7 @@
 // Automatische Prüfungen — laufen IM Browser (page.evaluate) auf der fertig geladenen Seite.
 // Sie ersetzen das Hinsehen nicht, finden aber die Fehler, die man auf 500 Bildern übersieht.
 //
-// Ergebnis: [{ kind, detail }] — kind ∈ overflow-x | offscreen | clipped-text | stacked-text | i18n-key | spinner
+// Ergebnis: [{ kind, detail }] — kind ∈ overflow-x | offscreen | clipped-text | stacked-text | overlay | i18n-key | spinner
 // (dazu aus sweep.mjs: not-ready = Werkzeug-Befund „noch geladen“, waitShellReady unten)
 // (Konsolenfehler und fehlgeschlagene Anfragen sammelt sweep.mjs außerhalb der Seite.)
 //
@@ -128,7 +128,7 @@ export function pageChecks(arg) {
   // 2. Sichtbare Elemente, die rechts/links aus dem Fenster ragen, ohne dass ein Vorfahre sie einfängt.
   const off = [];
   for (const el of document.body.querySelectorAll('*')) {
-    if (el.closest('.cdk-overlay-container, svg, cg-container, cg-board')) continue;
+    if (el.closest('.cdk-overlay-container, .cdk-visually-hidden, svg, cg-container, cg-board')) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || (r.right <= vw + 1 && r.left >= -1)) continue;
     if (!visible(el) || clippedByAncestor(el)) continue;
@@ -165,7 +165,7 @@ export function pageChecks(arg) {
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = texts.nextNode(); n && stacked < 5; n = texts.nextNode()) {
     const len = n.textContent.trim().length, el = n.parentElement;
-    if (len < 6 || !el || el.closest('.cdk-overlay-container, svg, cg-container, mat-icon, .mat-icon, script, style') || !visible(el)) continue;
+    if (len < 6 || !el || el.closest('svg, cg-container, mat-icon, .mat-icon, script, style') || !visible(el)) continue;
     const range = document.createRange();
     range.selectNodeContents(n);
     const lines = new Set([...range.getClientRects()].filter(r => r.width > 2).map(r => Math.round(r.top))).size;
@@ -173,6 +173,39 @@ export function pageChecks(arg) {
     stacked++;
     findings.push({ kind: 'stacked-text', detail: `${describe(el)} (${len} Zeichen in ${lines} Zeilen)` });
   }
+
+  // 3c. Offene Dialoge, Menüs und Hinweise: ragt die Fläche aus dem Fenster, ist ihr Inhalt breiter als sie, liegt ein
+  //     Bedienelement außerhalb, ohne dass man dorthin scrollen kann? (Die Prüfungen 2 und 3 lassen Overlays aus.)
+  const vh = document.documentElement.clientHeight;
+  const overlay = new Set();
+  for (const pane of document.querySelectorAll('.cdk-overlay-container .cdk-overlay-pane')) {
+    if (!visible(pane) || pane.closest('.mat-mdc-tooltip-panel')) continue;
+    for (const el of [pane, ...pane.querySelectorAll('*')]) {
+      if (el.closest('svg, cg-container, mat-icon, .mat-icon, .cdk-visually-hidden, .mat-mdc-button-touch-target, .mat-ripple, .mat-focus-indicator') !== null
+        && !el.matches('button, a')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 2 || r.height <= 2 || !visible(el)) continue;
+      const control = el.matches('button, a, input, select, textarea, [role="button"], [role="switch"], mat-select');
+      const ox = getComputedStyle(el).overflowX;
+      if ((ox === 'auto' || ox === 'scroll') && el.scrollWidth > el.clientWidth + 2 && el.matches('.mat-mdc-dialog-surface, .mat-mdc-dialog-content, .mat-mdc-menu-panel, .mat-mdc-select-panel, .mat-bottom-sheet-container'))
+        {
+        const widest = [...el.querySelectorAll('*')].filter(visible).reduce((a, b) => (b.getBoundingClientRect().right >= a.getBoundingClientRect().right ? b : a), el);
+        overlay.add(`${describe(el)} scrollt waagrecht (${el.scrollWidth}px Inhalt in ${el.clientWidth}px, am breitesten ${describe(widest)} .${[...widest.classList].join('.')})`);
+      }
+      if (el !== pane && !control) continue;
+      // Sichtbares Fenster des Elements: scrollbare Vorfahren sind erreichbar, abschneidende begrenzen.
+      let left = 0, right = vw, top = 0, bottom = vh;
+      for (let p = el.parentElement; p && pane.contains(p); p = p.parentElement) {
+        const st = getComputedStyle(p), b = p.getBoundingClientRect();
+        if (/auto|scroll/.test(st.overflowX) && p.scrollWidth > p.clientWidth + 2) { left = -Infinity; right = Infinity; }
+        else if (/hidden|clip/.test(st.overflowX)) { left = Math.max(left, b.left); right = Math.min(right, b.right); }
+        if (/auto|scroll/.test(st.overflowY) && p.scrollHeight > p.clientHeight + 2) { top = -Infinity; bottom = Infinity; }
+      }
+      if (r.right > right + 2 || r.left < left - 2) overlay.add(`${describe(el)} ragt seitlich hinaus (${Math.round(r.left)}–${Math.round(r.right)}px, sichtbar ${Math.round(left)}–${Math.round(right)}px)`);
+      if (r.bottom > bottom + 2 || r.top < top - 2) overlay.add(`${describe(el)} ragt oben/unten hinaus (${Math.round(r.top)}–${Math.round(r.bottom)}px, Fenster ${vh}px)`);
+    }
+  }
+  for (const detail of [...overlay].slice(0, 6)) findings.push({ kind: 'overlay', detail });
 
   // 4. Sichtbare Übersetzungsschlüssel („games.review.title" statt Text).
   for (const k of i18nKeys(false).slice(0, 8)) findings.push({ kind: 'i18n-key', detail: k });
