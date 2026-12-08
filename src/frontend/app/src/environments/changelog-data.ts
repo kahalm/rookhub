@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.120.1", date: "2026-12-08", changes: [
+    { en: "Puzzle board: internal cleanup, nothing changes for you.",
+      de: "Puzzle-Brett: interne Aufräumarbeit, für dich ändert sich nichts." },
+  ] },
   { version: "1.120.0", date: "2026-12-07", changes: [
     { en: "Live boards: new „Large board“ view. One board is shown large with move list and engine lines, like on the analysis board, and the others stay small below it and keep running live. Click a small board to make it the large one. „Overview“ takes you back.",
       de: "Live-Bretter: neue Ansicht „Großes Brett“. Ein Brett steht groß mit Zugliste und Engine-Linien da, wie am Analysebrett, die anderen laufen klein darunter live weiter. Ein Klick auf ein kleines Brett macht es zum großen. „Übersicht“ führt zurück." },

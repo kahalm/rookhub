@@ -922,15 +922,6 @@ describe('PuzzleBoardComponent Vorzug im Trainingsmodus', () => {
     jasmine.clock().tick(1);
     expect(comp.pendingPromotion).toEqual({ orig: 'a7' as Key, dest: 'a8' as Key });
   });
-
-  it('Felder des Vorzugs liegen richtig (auch gedreht)', () => {
-    const comp = newBoard();
-    expect(comp.squareLeftPct('a1' as Key)).toBe(0);
-    expect(comp.squareTopPct('a1' as Key)).toBe(87.5);
-    comp.orientation = 'black';
-    expect(comp.squareLeftPct('a1' as Key)).toBe(87.5);
-    expect(comp.squareTopPct('a1' as Key)).toBe(0);
-  });
 });
 
 describe('PuzzleBoardComponent Vorzug im Trainingsmodus (gerendert)', () => {

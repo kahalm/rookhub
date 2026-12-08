@@ -22,9 +22,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { parseKeyboardMove } from './keyboard-move.util';
 import { boardAnimation, flashEinkRefresh, isBoardSwitch } from '../../core/eink';
 import { whiteToMove } from '../../shared/chess/fen-side';
-import {
-  drawableSize, keyAtPoint, squareLeftPct, squareTopPct, vizDragThresholdPx,
-} from './board-geometry.util';
+import { drawableSize, keyAtPoint, vizDragThresholdPx } from './board-geometry.util';
+import { BoardMarksComponent } from './board-marks.component';
 
 /** Rückmeldung der Zug-Eingabe per Tastatur (i18n-Schlüssel + Parameter). */
 interface KeyboardFeedback { key: string; params?: Record<string, string>; }
@@ -33,7 +32,7 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-puzzle-board',
   standalone: true,
-  imports: [CommonModule, BoardFullscreenButtonComponent, PromotionPickerComponent, TranslatePipe],
+  imports: [CommonModule, BoardFullscreenButtonComponent, BoardMarksComponent, PromotionPickerComponent, TranslatePipe],
   template: `
     <div #fsHost class="board-fs-host">
      @if (allowFullscreen) {
@@ -44,26 +43,8 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
       <div #boardEl class="cg-wrap" role="img"
            [attr.aria-label]="('puzzles.keyboardMove.board' | translate) + ', '
              + ((turnColor === 'white' ? 'common.whiteToMove' : 'common.blackToMove') | translate)"></div>
-      @if (vizSelectedSquare) {
-        <!-- DOM-Overlay als verlässliche Viz-Auswahlmarkierung (unabhängig von chessground-SVG). -->
-        <div class="viz-select-overlay"
-             [style.left.%]="vizSelectOverlayLeft"
-             [style.top.%]="vizSelectOverlayTop"></div>
-      }
-      @if (currentPieceMark) {
-        <!-- Aktuelle Figur (Ein-Klick, 1.076.0): dezenter Rahmen um die zuletzt gezogene eigene Figur — ein Tipp auf ein
-             Feld, das sie erreicht, zieht sie dorthin, ohne sie vorher anzutippen. -->
-        <div class="current-piece-overlay"
-             [style.left.%]="squareLeftPct(currentPieceMark)" [style.top.%]="squareTopPct(currentPieceMark)"></div>
-      }
-      @if (vizPremove) {
-        <!-- Vorgemerkter Zug im Trainingsmodus (1.059.0): beide Felder getönt wie chessgrounds Premove; wird gespielt,
-             sobald der Löser wieder am Zug ist. Antippen/Rechtsklick/Escape hebt ihn auf. -->
-        <div class="viz-premove-overlay" data-premove="orig"
-             [style.left.%]="squareLeftPct(vizPremove.orig)" [style.top.%]="squareTopPct(vizPremove.orig)"></div>
-        <div class="viz-premove-overlay" data-premove="dest"
-             [style.left.%]="squareLeftPct(vizPremove.dest)" [style.top.%]="squareTopPct(vizPremove.dest)"></div>
-      }
+      <app-board-marks [orientation]="orientation" [selected]="vizSelectedSquare" [current]="currentPieceMark"
+                       [premove]="vizPremove" />
       @if (pendingPromotion) {
         <app-promotion-picker
           [color]="promotionColor"
@@ -124,18 +105,6 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
       display: block;
       overflow: hidden;
     }
-    .viz-select-overlay {
-      position: absolute;
-      width: 12.5%; height: 12.5%;
-      box-sizing: border-box;
-      border: 0.6vmin solid #15781b;
-      /* Untere Grenze, falls vmin sehr klein wird (Mobile Hochkant) — mindestens 4px. */
-      border-width: max(0.6vmin, 4px);
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 50;
-      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4) inset;
-    }
     /* Zug-Eingabe per Tastatur (F2-004): versteckt wie ein Sprunglink, sichtbar sobald sie den Fokus hat. */
     .kbd-move {
       display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
@@ -148,23 +117,6 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
     .kbd-input {
       font: inherit; width: 10em; padding: 4px 6px; color: inherit; background: transparent;
       border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 4px;
-    }
-    .viz-premove-overlay {
-      position: absolute;
-      width: 12.5%; height: 12.5%;
-      background: var(--rh-info);
-      opacity: 0.45;
-      pointer-events: none;
-      z-index: 49;
-    }
-    .current-piece-overlay {
-      position: absolute;
-      width: 12.5%; height: 12.5%;
-      box-sizing: border-box;
-      border: max(0.35vmin, 2px) solid var(--rh-info);
-      opacity: 0.7;
-      pointer-events: none;
-      z-index: 48;
     }
     .kbd-status { flex-basis: 100%; }
     /* Im Vollbild liegt das Feld unten links über dem schwarzen Balken (sonst schwarz auf schwarz neben dem Brett). */
@@ -687,12 +639,6 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     }, 0);
   }
 
-  /** Linker Offset (in %) eines Feldes auf dem Brett (Auflagen wie der Vorzug). */
-  squareLeftPct(key: Key): number { return squareLeftPct(key, this.orientation); }
-
-  /** Oberer Offset (in %) eines Feldes auf dem Brett. */
-  squareTopPct(key: Key): number { return squareTopPct(key, this.orientation); }
-
   /**
    * Markiert die Viz-Auswahl visuell. Der primäre Marker ist ein DOM-Overlay-`<div>`
    * (über `vizSelectedSquare` ans Template gebunden) — komplett unabhängig von
@@ -766,16 +712,6 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       shapes.push({ orig: this.vizOpponentArrow[0], dest: this.vizOpponentArrow[1], brush: this.vizOpponentArrowBrush });
     }
     this.ground.setAutoShapes(shapes);
-  }
-
-  /** Linker Offset (in %) des Overlay-Rings — abhängig von Orientation und Feldkoordinate. */
-  get vizSelectOverlayLeft(): number {
-    return this.vizSelectedSquare ? squareLeftPct(this.vizSelectedSquare, this.orientation) : 0;
-  }
-
-  /** Top-Offset (in %) des Overlay-Rings — abhängig von Orientation und Feldkoordinate. */
-  get vizSelectOverlayTop(): number {
-    return this.vizSelectedSquare ? squareTopPct(this.vizSelectedSquare, this.orientation) : 0;
   }
 
   /** Erkennt einen Bauern-Promotion-Zug im Viz-Modus (anhand actualFen, nicht des frozen Bretts). */
