@@ -58,7 +58,27 @@ export interface WoodpeckerPlan {
   /** Vorgeschlagene Verlängerung in Tagen (aus dem Tempo des Zyklus), nur mit `deadlinePassed`. */
   suggestedExtensionDays?: number | null;
   cycles: WoodpeckerCycle[];
+  /** Wiederholungen des fertigen Trainings (R1 …), älteste zuerst; höchstens die letzte ist offen. */
+  recaps?: WoodpeckerRecap[];
 }
+
+/** Zwei Stände auf denselben Aufgaben (`then…` = der frühere). */
+export interface WoodpeckerCompare { count: number; solved: number; thenSolved: number; timeSeconds: number; thenTimeSeconds: number; }
+
+/** Eine Wiederholung des fertigen Trainings — kein Zyklus. Vergleiche nur aus `getRecaps`. */
+export interface WoodpeckerRecap {
+  id: number;
+  number: number;
+  startedAt: string;
+  finishedAt: string | null;
+  attempted: number;
+  solved: number;
+  timeSeconds: number;
+  versusCycle?: WoodpeckerCompare | null;
+  versusPrevious?: WoodpeckerCompare | null;
+}
+
+export const openRecap = (p: WoodpeckerPlan): WoodpeckerRecap | null => p.recaps?.find(r => !r.finishedAt) ?? null;
 
 /** Höchstens so viele Tage auf einmal verlängern (wie `WoodpeckerRules.MaxExtensionDays`). */
 export const WOODPECKER_MAX_EXTENSION_DAYS = 28;
@@ -230,6 +250,21 @@ export class WoodpeckerService {
     return this.http.post<WoodpeckerPlan>(this.base, { sources, startedAt: startedAt ?? null, archiveCurrent }, this.tz());
   }
 
+  /** Runden mit Vergleichen, neueste zuerst. */
+  getRecaps(planId: number): Observable<WoodpeckerRecap[]> { return this.http.get<WoodpeckerRecap[]>(`${this.base}/${planId}/recaps`); }
+  /** Neue Runde bzw. die schon offene. */
+  startRecap(planId: number): Observable<WoodpeckerPlan> { return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/recaps`, {}, this.tz()); }
+  recapNext(planId: number, recapId: number, lang?: string | null): Observable<WoodpeckerNext> {
+    const { params } = this.tz();
+    return this.http.get<WoodpeckerNext>(`${this.base}/${planId}/recaps/${recapId}/next`, { params: lang ? { ...params, lang } : params });
+  }
+  recordRecapAttempt(planId: number, recapId: number, body: { bookPuzzleId: number; solved: boolean; timeSeconds: number; hintsUsed: number }): Observable<WoodpeckerPlan> {
+    return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/recaps/${recapId}/attempts`, body, this.tz());
+  }
+  finishRecap(planId: number, recapId: number): Observable<WoodpeckerPlan> {
+    return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/recaps/${recapId}/finish`, {}, this.tz());
+  }
+
   /** Ins Archiv legen (jederzeit; bleibt lesbar). */
   archive(planId: number): Observable<WoodpeckerPlan> {
     return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/archive`, {}, this.tz());
@@ -322,6 +357,9 @@ export function activeWoodpeckerPlan(plans: readonly WoodpeckerPlan[]): Woodpeck
 export function isArchivedWoodpeckerPlan(p: WoodpeckerPlan): boolean {
   return p.status === 'archived' || !!p.archivedAt;
 }
+
+/** Höchstzahl der Recaps je Training (WoodpeckerRules.MaxRecaps). */
+export const WOODPECKER_MAX_RECAPS = 100;
 
 /** Höchstgröße eines festen Satzes (WoodpeckerRules.MaxFixedSetSize). */
 export const WOODPECKER_MAX_FIXED_SET = 10_000;

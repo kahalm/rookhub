@@ -28,7 +28,7 @@
               <span class="weekly-chip wp-chip">{{ p.name }}</span>
             </div>
             <div class="wp-meta rh-dots wp-progress">
-              <span>{{ 'woodpecker.cycleOf' | translate: { n: p.currentCycle, max: p.maxCycles } }}</span>
+              <span>@if (woodpeckerRecap(); as r) { <strong class="wp-recap">R{{ r.number }}</strong> } @else { {{ 'woodpecker.cycleOf' | translate: { n: p.currentCycle, max: p.maxCycles } }} }</span>
               @if (p.currentCycle === 1 && !woodpeckerOpenEnded()) {
                 <span>{{ (p.setSize === 1 ? 'woodpecker.setGrowingOne' : 'woodpecker.setGrowing') | translate: { n: p.setSize, total: p.availableCount } }}</span>
               } @else {
@@ -61,7 +61,7 @@
                 {{ 'woodpecker.statistics' | translate }}
               </button>
               @if (woodpeckerCanFinish()) {
-                <button mat-stroked-button type="button" class="wp-finish" (click)="woodpeckerFinish.emit()"><mat-icon aria-hidden="true">flag</mat-icon>{{ 'woodpecker.fixed.finish' | translate }}</button>
+                <button mat-stroked-button type="button" class="wp-finish" (click)="woodpeckerFinish.emit()"><mat-icon aria-hidden="true">flag</mat-icon>{{ (woodpeckerRecap() ? 'woodpecker.recap.finish' : 'woodpecker.fixed.finish') | translate }}</button>
               }
             </div>
           }
@@ -182,7 +182,7 @@
         </div>
       }
       @if (inWoodpecker() && woodpeckerRepeatHint()) {
-        <p class="wp-repeat">{{ 'woodpecker.repeatHint' | translate }}</p>
+        <p class="wp-repeat">{{ (woodpeckerRecap() ? 'woodpecker.recap.repeatHint' : 'woodpecker.repeatHint') | translate }}</p>
       }
       <!-- Fortschritt (ganzes Buch + Kapitel) erst auf das ⓘ neben der Sprachwahl (Wunsch 2026-10-20). -->
       @if (inCourse() && courseTotal() > 0 && statsOpen()) {
@@ -298,7 +298,7 @@
         }
         <div class="ctx-nav">
           @if (woodpeckerResting() && woodpeckerCanFinish()) {
-            <button mat-stroked-button type="button" class="wp-finish" (click)="woodpeckerFinish.emit()"><mat-icon aria-hidden="true">flag</mat-icon>{{ 'woodpecker.fixed.finish' | translate }}</button>
+            <button mat-stroked-button type="button" class="wp-finish" (click)="woodpeckerFinish.emit()"><mat-icon aria-hidden="true">flag</mat-icon>{{ (woodpeckerRecap() ? 'woodpecker.recap.finish' : 'woodpecker.fixed.finish') | translate }}</button>
           }
           <button mat-flat-button color="primary" class="wp-overview" (click)="woodpeckerOverview.emit()">{{ 'woodpecker.toOverview' | translate }}</button>
         </div>

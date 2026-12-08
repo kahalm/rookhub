@@ -7341,6 +7341,23 @@
       "pending": "Einige gelöste Aufgaben sind noch nicht übertragen. Bitte gleich noch einmal versuchen.",
       "nothingDone": "Bearbeite zuerst mindestens eine Aufgabe.",
       "resting": "Die übrigen Aufgaben ({{n}}) gehören zu Kursen, auf die du gerade keinen Zugriff hast."
+    },
+    "recap": {
+      "title": "Recaps",
+      "start": "Recap starten",
+      "continue": "R{{n}} fortsetzen",
+      "finish": "Recap beenden",
+      "finishConfirm": "R{{n}} mit {{done}} von {{total}} Aufgaben beenden? Das Ergebnis bleibt stehen, dein Satz ändert sich nicht.",
+      "discardConfirm": "R{{n}} verwerfen? Du hast noch keine Aufgabe bearbeitet.",
+      "last": "Zuletzt: R{{n}} am {{date}} – {{done}} von {{total}}, {{pct}} gelöst",
+      "done": "R{{n}} beendet: {{done}} von {{total}} Aufgaben.",
+      "repeatHint": "Wiederholung – in diesem Recap zählt nur dein erster Versuch.",
+      "round": "Runde",
+      "date": "Datum",
+      "of": "{{done}} von {{total}}",
+      "versusCycle": "Zyklus {{n}} → jetzt",
+      "versusPrevious": "Vorige Runde → jetzt",
+      "note": "Verglichen wird nur auf Aufgaben, die beide Male bearbeitet sind. Recaps zählen nicht als Zyklus."
     }
   },
   "sheetEdit": {

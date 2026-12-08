@@ -118,6 +118,7 @@ export const routes: Routes = [
   // sichern die Endpunkte (404). authGuard statt des frueheren courseAccessGuard (F1-017): gleiche Bedingung, aber
   // Gaeste behalten Ruecksprungziel und Anmelde-Hinweis.
   { path: 'woodpecker', loadComponent: () => import('./features/woodpecker/woodpecker-list.component').then(m => m.WoodpeckerListComponent), canActivate: [authGuard, menuGuard('woodpecker')] },
+  { path: 'woodpecker/:planId/recap/:recapId', loadComponent: () => import('./features/puzzles/book-puzzle.component').then(m => m.BookPuzzleComponent), canActivate: [authGuard, menuGuard('woodpecker'), courseLanguageReadyGuard] },
   { path: 'woodpecker/:planId/solve', loadComponent: () => import('./features/puzzles/book-puzzle.component').then(m => m.BookPuzzleComponent), canActivate: [authGuard, menuGuard('woodpecker'), courseLanguageReadyGuard] },
   // Trainerstunden (privat je Konto, docs/frontend/trainerstunden.md): literale Wege vor :id.
   { path: 'training-videos', loadComponent: () => import('./features/training-videos/training-videos-list.component').then(m => m.TrainingVideosListComponent), canActivate: [authGuard, menuGuard('training-videos')] },

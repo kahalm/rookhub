@@ -11,7 +11,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { CourseLangPickerComponent } from '../courses/course-lang-picker.component';
 import { CourseLineEbookRef, CourseMode, CourseScopeStats } from '../courses/course.service';
 import { WeeklyMode } from '../weekly/weekly.service';
-import { isOpenEndedCycle, WoodpeckerPlan } from '../woodpecker/woodpecker.service';
+import { isOpenEndedCycle, WoodpeckerPlan, WoodpeckerRecap } from '../woodpecker/woodpecker.service';
 import { WoodpeckerDailyGoalComponent } from '../woodpecker/woodpecker-daily-goal.component';
 import { WoodpeckerScheduleComponent } from '../woodpecker/woodpecker-schedule.component';
 import { woodpeckerDailyGoal, woodpeckerSchedule } from '../woodpecker/woodpecker-stats.util';
@@ -105,6 +105,8 @@ export class BookContextCardComponent {
 
   // ---- Woodpecker (Plan-Kopf: Zyklus, Satz bzw. Fortschritt, Resttage — wie bis 0.881 über dem eigenen Löser)
   readonly woodpeckerPlan = input<WoodpeckerPlan | null>(null);
+  /** Recap-Runde statt Zyklus: „R3“, x von y, „Recap beenden“. */
+  readonly woodpeckerRecap = input<WoodpeckerRecap | null>(null);
   /** Bearbeitet im laufenden Zyklus (ab Zyklus 2 der Fortschritt). */
   readonly woodpeckerAttempted = input(0);
   readonly woodpeckerPercent = input(0);
@@ -117,8 +119,8 @@ export class BookContextCardComponent {
   readonly woodpeckerResting = input(false);
   readonly woodpeckerDoneText = input('');
   /** Zyklus 1 eines festen Satzes: „x von y“ ohne Frist, jederzeit beendbar. */
-  readonly woodpeckerOpenEnded = computed(() => isOpenEndedCycle(this.woodpeckerPlan()));
-  readonly woodpeckerCanFinish = computed(() => this.woodpeckerOpenEnded() && this.woodpeckerPlan()?.status === 'solving' && this.woodpeckerAttempted() > 0);
+  readonly woodpeckerOpenEnded = computed(() => !!this.woodpeckerRecap() || isOpenEndedCycle(this.woodpeckerPlan()));
+  readonly woodpeckerCanFinish = computed(() => this.woodpeckerRecap() ? !this.woodpeckerRecap()!.finishedAt : this.woodpeckerOpenEnded() && this.woodpeckerPlan()?.status === 'solving' && this.woodpeckerAttempted() > 0);
   /** Nach „Nochmal“: der erste Versuch dieses Zyklus ist schon gewertet. */
   readonly woodpeckerRepeatHint = input(false);
 

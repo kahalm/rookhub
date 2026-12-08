@@ -30,6 +30,11 @@ internal static class WoodpeckerProgress
             where p.UserId == userId
             select new Row(a.AttemptedAt, a.TimeSeconds, a.Cycle, a.BookPuzzleId)).ToListAsync();
 
+        // Recaps zählen als Trainingszeit wie Zyklen (Zyklus 0: nie aus einem Kurs übernommen).
+        attempts.AddRange(await db.WoodpeckerRecapAttempts.AsNoTracking()
+            .Where(a => a.AttemptedAt >= windowStartUtc && a.Recap!.Plan!.UserId == userId)
+            .Select(a => new Row(a.AttemptedAt, a.TimeSeconds, 0, a.BookPuzzleId)).ToListAsync());
+
         // Nur die Kurs-Versuche, die tatsächlich als Zyklus-1-Versuch dieses Kontos übernommen wurden.
         var imported = await db.CourseAttempts.AsNoTracking()
             .Where(c => c.UserId == userId && c.AttemptedAt >= windowStartUtc)

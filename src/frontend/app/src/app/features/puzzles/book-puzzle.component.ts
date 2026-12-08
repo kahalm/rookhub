@@ -561,7 +561,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     const planIdParam = this.route.snapshot.paramMap.get('planId');
     if (planIdParam) {
       this.inWoodpecker = true;
-      this.woodpecker.start(Number(planIdParam));
+      const recapId = this.route.snapshot.paramMap.get('recapId');
+      this.woodpecker.start(Number(planIdParam), recapId ? Number(recapId) : null);
       return;
     }
 
@@ -672,7 +673,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     });
   }
 
-  /** „Zyklus beenden“ (fester Satz, Zyklus 1): laufende Meldung abwarten, Uhr anhalten, fragen; beendet → Abschlussansicht. */
+  /** „Zyklus beenden“ (fester Satz, Zyklus 1) bzw. „Recap beenden“: laufende Meldung abwarten, Uhr anhalten, fragen; beendet → Abschlussansicht. */
   async finishWoodpeckerCycle(): Promise<void> {
     const plan = this.woodpecker.plan;
     if (!plan || this.timerPaused) return;
@@ -680,7 +681,11 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.pauseTimer();
     try {
       await this.woodpecker.idle();
-      if (await this.woodpeckerFinish.finish(plan) && !this.destroyed) this.woodpecker.loadNext();
+      const recapId = this.woodpecker.recapId;
+      const done = recapId == null ? await this.woodpeckerFinish.finish(plan) : await this.woodpeckerFinish.finishRecap(plan, recapId);
+      if (!done || this.destroyed) return;
+      if (recapId != null && !done.recaps?.some(r => r.id === recapId)) this.woodpecker.backToOverview();   // ohne Versuch verworfen
+      else this.woodpecker.loadNext();
     } finally {
       this.resumeTimer();
       this.requestRender();
@@ -788,7 +793,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   /** Zeile „Gelöst ab …“: erst nach der Wertung und nur in der Durchsicht der Lösung. */
   get showSolvePoint(): boolean {
-    return this.inWoodpecker && this.woodpecker.attemptRecorded && this.solutionReview && this.solutionMoves.length > 0
+    return this.inWoodpecker && this.woodpecker.recapId == null && this.woodpecker.attemptRecorded && this.solutionReview && this.solutionMoves.length > 0
       && (this.state === 'SOLVED' || this.state === 'FAILED');
   }
   get solvePointRow(): SolvePointRow {

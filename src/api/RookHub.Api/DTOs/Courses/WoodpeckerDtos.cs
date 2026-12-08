@@ -120,6 +120,8 @@ public class WoodpeckerCycleDto
 
 public class WoodpeckerPlanDto
 {
+    /// <summary>Wiederholungen des fertigen Trainings, älteste zuerst (ohne Vergleiche).</summary>
+    public List<WoodpeckerRecapDto> Recaps { get; set; } = new();
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public DateTime CreatedAt { get; set; }
@@ -367,4 +369,28 @@ public class WoodpeckerNextDto
     /// <summary>Keine Aufgabe, obwohl der Zyklus noch läuft: die offenen gehören zu Kursen ohne Zugang (R3-003).</summary>
     public bool Resting { get; set; }
     public WoodpeckerPlanDto Plan { get; set; } = new();
+}
+
+/// <summary>Eine Recap-Runde; die Vergleiche füllt nur <c>GET /api/woodpecker/{id}/recaps</c>.</summary>
+public class WoodpeckerRecapDto
+{
+    public int Id { get; set; }
+    public int Number { get; set; }
+    public DateTime StartedAt { get; set; }
+    public DateTime? FinishedAt { get; set; }
+    public int Attempted { get; set; }
+    public int Solved { get; set; }
+    public int TimeSeconds { get; set; }
+    public WoodpeckerCompareDto? VersusCycle { get; set; }
+    public WoodpeckerCompareDto? VersusPrevious { get; set; }
+}
+
+/// <summary>Zwei Stände auf denselben <see cref="Count"/> Aufgaben.</summary>
+public class WoodpeckerCompareDto
+{
+    public int Count { get; set; }
+    public int Solved { get; set; }
+    public int ThenSolved { get; set; }
+    public int TimeSeconds { get; set; }
+    public int ThenTimeSeconds { get; set; }
 }

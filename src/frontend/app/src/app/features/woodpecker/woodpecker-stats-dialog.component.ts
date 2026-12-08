@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { WoodpeckerPlan } from './woodpecker.service';
+import { WoodpeckerRecapsComponent } from './woodpecker-recaps.component';
 import { WoodpeckerStatsPanelComponent } from './woodpecker-stats-panel.component';
 
 export interface WoodpeckerStatsDialogData {
@@ -29,7 +30,7 @@ export interface WoodpeckerStatsDialogData {
  */
 @Component({
   selector: 'app-woodpecker-stats-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe, WoodpeckerStatsPanelComponent],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe, WoodpeckerRecapsComponent, WoodpeckerStatsPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2 mat-dialog-title>{{ 'woodpecker.statistics' | translate }}</h2>
@@ -44,6 +45,7 @@ export interface WoodpeckerStatsDialogData {
           <span>{{ 'woodpecker.statsPaused' | translate }}</span>
         </p>
       }
+      @if (data.plan.recaps?.length) { <app-woodpecker-recaps [plan]="data.plan" /> }
       <app-woodpecker-stats-panel [plan]="data.plan" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">

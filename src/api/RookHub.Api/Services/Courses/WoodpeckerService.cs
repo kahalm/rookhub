@@ -181,6 +181,8 @@ public partial class WoodpeckerService
     {
         var plan = await LoadAsync(userId, planId, ct);
         // InMemory kaskadiert nicht — die Kinder ausdrücklich mitnehmen (MariaDB erledigte es selbst).
+        _db.WoodpeckerRecapAttempts.RemoveRange(await _db.WoodpeckerRecapAttempts.Where(a => a.Recap!.PlanId == planId).ToListAsync(ct));
+        _db.WoodpeckerRecaps.RemoveRange(await _db.WoodpeckerRecaps.Where(r => r.PlanId == planId).ToListAsync(ct));
         _db.WoodpeckerAttempts.RemoveRange(await _db.WoodpeckerAttempts.Where(a => a.PlanId == planId).ToListAsync(ct));
         _db.WoodpeckerSetItems.RemoveRange(await _db.WoodpeckerSetItems.Where(i => i.PlanId == planId).ToListAsync(ct));
         _db.WoodpeckerPlans.Remove(plan);
@@ -329,10 +331,7 @@ public partial class WoodpeckerService
         var solving = plan.CompletedAt == null && current.FinishedAt == null;
         if (solving)
         {
-            var open = await AccessibleBookIdsAsync(plan, userId, isAdmin, ct);
-            // Fester Satz: ein inzwischen zum Kalkulationsbuch gewordener Kurs ruht (ohne Lösung nicht spielbar).
-            if (plan.IsFixedSet)
-                open.ExceptWith(await _db.Books.Where(b => b.IsCalculation && open.Contains(b.Id)).Select(b => b.Id).ToListAsync(ct));
+            var open = plan.IsFixedSet ? await PlayableBookIdsAsync(plan, userId, isAdmin, ct) : await AccessibleBookIdsAsync(plan, userId, isAdmin, ct);
             puzzleId = current.Number > 1 ? await FixedOrderRemainingAsync(plan.Id, current.Number, open, ct)
                 : plan.IsFixedSet ? await NextInFixedSetAsync(plan.Id, open, ct)
                 : await NextInSetOrderAsync(plan, open, ct);
@@ -552,6 +551,15 @@ public partial class WoodpeckerService
         return open;
     }
 
+    /// <summary>Wie <see cref="AccessibleBookIdsAsync"/>, ohne inzwischen zu Kalkulationsbüchern gewordene Kurse (keine Lösung,
+    /// also nicht spielbar) — fester Satz und Recaps.</summary>
+    private async Task<HashSet<int>> PlayableBookIdsAsync(WoodpeckerPlan plan, int userId, bool isAdmin, CancellationToken ct)
+    {
+        var open = await AccessibleBookIdsAsync(plan, userId, isAdmin, ct);
+        open.ExceptWith(await _db.Books.Where(b => b.IsCalculation && open.Contains(b.Id)).Select(b => b.Id).ToListAsync(ct));
+        return open;
+    }
+
     /// <summary>Zyklus 1: erste noch nicht bearbeitete Aufgabe — Kurse in Plan-Reihenfolge, je Kurs Lesereihenfolge; nur
     /// zugängliche Kurse (<paramref name="open"/>).</summary>
     private async Task<int?> NextInSetOrderAsync(WoodpeckerPlan plan, HashSet<int> open, CancellationToken ct)
@@ -652,6 +660,7 @@ public partial class WoodpeckerService
                     PuzzleCount = counts.FirstOrDefault(c => c.BookId == pb.BookId)?.Count ?? 0,
                 };
             }).ToList(),
+            Recaps = plan.CompletedAt == null ? new() : await RecapDtosAsync(plan.Id, ct),
             Mode = plan.IsFixedSet ? "fixed" : "collect",
             NextTargetDays = current.Number < WoodpeckerRules.MaxCycles ? TargetDays(plan, current.Number + 1) : null,
             SetSize = setSize,

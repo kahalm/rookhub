@@ -81,6 +81,26 @@ internal sealed class WoodpeckerAttemptConfiguration : IEntityTypeConfiguration<
     }
 }
 
+internal sealed class WoodpeckerRecapConfiguration : IEntityTypeConfiguration<WoodpeckerRecap>
+{
+    public void Configure(EntityTypeBuilder<WoodpeckerRecap> e)
+    {
+        e.HasOne(r => r.Plan).WithMany().HasForeignKey(r => r.PlanId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(r => new { r.PlanId, r.Number }).IsUnique();
+    }
+}
+
+internal sealed class WoodpeckerRecapAttemptConfiguration : IEntityTypeConfiguration<WoodpeckerRecapAttempt>
+{
+    public void Configure(EntityTypeBuilder<WoodpeckerRecapAttempt> e)
+    {
+        e.HasOne(a => a.Recap).WithMany(r => r.Attempts).HasForeignKey(a => a.RecapId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(a => a.Book).WithMany().HasForeignKey(a => a.BookId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(a => a.BookPuzzle).WithMany().HasForeignKey(a => a.BookPuzzleId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(a => new { a.RecapId, a.BookPuzzleId }).IsUnique();
+    }
+}
+
 internal sealed class WoodpeckerSolvePointConfiguration : IEntityTypeConfiguration<WoodpeckerSolvePoint>
 {
     public void Configure(EntityTypeBuilder<WoodpeckerSolvePoint> e)

@@ -52,6 +52,9 @@ public static class WoodpeckerRules
     /// <summary>Höchstgröße eines festen Satzes (das Buch arbeitet mit rund 1 000 Aufgaben).</summary>
     public const int MaxFixedSetSize = 10_000;
 
+    /// <summary>Höchstzahl der Recaps je Training (R1 … R100).</summary>
+    public const int MaxRecaps = 100;
+
     public static DateTime Deadline(int number, DateTime startedAt) => startedAt.AddDays(TargetDays(number));
 
     /// <summary>Gültige Frist eines Zyklus: die verlängerte (<paramref name="extendedUntil"/>, 1.007.0), sonst die aus dem Buch.</summary>

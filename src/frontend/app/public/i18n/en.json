@@ -7341,6 +7341,23 @@
       "pending": "Some solved puzzles are still waiting to be sent. Please try again in a moment.",
       "nothingDone": "Work on at least one puzzle first.",
       "resting": "The remaining puzzles ({{n}}) belong to courses you cannot open at the moment."
+    },
+    "recap": {
+      "title": "Recaps",
+      "start": "Start recap",
+      "continue": "Continue R{{n}}",
+      "finish": "End recap",
+      "finishConfirm": "End R{{n}} with {{done}} of {{total}} puzzles? The result stays, your set does not change.",
+      "discardConfirm": "Discard R{{n}}? You have not worked on any puzzle yet.",
+      "last": "Last: R{{n}} on {{date}} – {{done}} of {{total}}, {{pct}} solved",
+      "done": "R{{n}} finished: {{done}} of {{total}} puzzles.",
+      "repeatHint": "Repetition – only your first attempt counts in this recap.",
+      "round": "Round",
+      "date": "Date",
+      "of": "{{done}} of {{total}}",
+      "versusCycle": "Cycle {{n}} → now",
+      "versusPrevious": "Previous round → now",
+      "note": "Comparisons only use puzzles worked on both times. Recaps do not count as cycles."
     }
   },
   "sheetEdit": {

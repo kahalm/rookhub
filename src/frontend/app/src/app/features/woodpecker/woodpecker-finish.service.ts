@@ -44,6 +44,27 @@ export class WoodpeckerFinishService {
     }
   }
 
+  /** Runde beenden („x von y“ bleibt stehen); ohne Versuch wird sie verworfen. Vorgemerkte Versuche zuerst senden. */
+  async finishRecap(plan: WoodpeckerPlan, recapId: number): Promise<WoodpeckerPlan | null> {
+    if (navigator.onLine === false) return this.refuse('woodpecker.deadline.offline');
+    const url = `/api/woodpecker/${plan.id}/recaps/${recapId}/attempts`;
+    if (this.queue.has('POST', url)) {
+      await this.queue.flushAndWait(10_000);
+      if (this.queue.has('POST', url)) return this.refuse('woodpecker.fixed.pending');
+    }
+    try {
+      const fresh = await firstValueFrom(this.service.get(plan.id));
+      const r = fresh.recaps?.find(x => x.id === recapId);
+      if (!r || r.finishedAt) return fresh;
+      const ok = await firstValueFrom(this.confirm.ask(r.attempted ? 'woodpecker.recap.finishConfirm' : 'woodpecker.recap.discardConfirm',
+        { n: r.number, done: r.attempted, total: fresh.setSize }, { confirm: this.translate.instant('woodpecker.recap.finish') }));
+      return ok ? await firstValueFrom(this.service.finishRecap(plan.id, recapId)) : null;
+    } catch (err) {
+      this.snackbar.warn(apiErrorText(err, this.translate, 'woodpecker.saveFailed'));
+      return null;
+    }
+  }
+
   private refuse(key: string): null {
     this.snackbar.warn(this.translate.instant(key));
     return null;

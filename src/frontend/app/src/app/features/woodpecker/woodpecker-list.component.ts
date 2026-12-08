@@ -23,7 +23,7 @@ import { WoodpeckerDeadlinePrompt } from './woodpecker-deadline-dialog.component
 import { WoodpeckerFinishService } from './woodpecker-finish.service';
 import { woodpeckerCycleStats } from './woodpecker-stats.util';
 import { WoodpeckerStatsDialogComponent } from './woodpecker-stats-dialog.component';
-import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCycleDays, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
+import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCycleDays, openRecap, WOODPECKER_MAX_RECAPS, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerRecap, WoodpeckerService } from './woodpecker.service';
 
 /**
  * `/woodpecker`: eigene Woodpecker-Trainings. Je Training eine Karte mit dem laufenden Zyklus (Frist, Fortschritt),
@@ -144,6 +144,9 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                   }
                   @case ('completed') {
                     <p>{{ 'woodpecker.completedAt' | translate: { at: (p.completedAt | date: 'mediumDate') } }}</p>
+                    @if (lastRecap(p); as r) {
+                      <p class="recap-line">{{ 'woodpecker.recap.last' | translate: { n: r.number, date: (r.startedAt | date: 'mediumDate'), done: r.attempted, total: p.setSize, pct: (r.attempted ? (100 * r.solved / r.attempted | pct) : '–') } }}</p>
+                    }
                   }
                 }
               </div>
@@ -159,6 +162,9 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                   }
                   @case ('ready') {
                     <button mat-flat-button color="primary" [disabled]="busy() === p.id" (click)="startNext(p)"><mat-icon>replay</mat-icon>{{ 'woodpecker.startCycle' | translate: { n: c.number + 1 } }}</button>
+                  }
+                  @case ('completed') {
+                    @if (!recapsFull(p)) { <button mat-flat-button class="recap-btn" color="primary" [disabled]="busy() === p.id" (click)="recap(p)"><mat-icon>replay</mat-icon>{{ (openRecap(p) ? 'woodpecker.recap.continue' : 'woodpecker.recap.start') | translate: { n: openRecap(p)?.number } }}</button> }
                   }
                   @case ('break') {
                     <div class="locked">
@@ -211,7 +217,11 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                 </div>
                 @if (hasAttempts(p)) {
                   <ng-container *ngTemplateOutlet="cyclesTable; context: { $implicit: p }" />
+                  @if (lastRecap(p); as r) {
+                    <p class="recap-line">{{ 'woodpecker.recap.last' | translate: { n: r.number, date: (r.startedAt | date: 'mediumDate'), done: r.attempted, total: p.setSize, pct: (r.attempted ? (100 * r.solved / r.attempted | pct) : '–') } }}</p>
+                  }
                   <div class="stats-row">
+                    @if (p.completedAt && !recapsFull(p)) { <button mat-stroked-button class="recap-btn" [disabled]="busy() === p.id" (click)="recap(p)"><mat-icon>replay</mat-icon>{{ (openRecap(p) ? 'woodpecker.recap.continue' : 'woodpecker.recap.start') | translate: { n: openRecap(p)?.number } }}</button> }
                     <button mat-stroked-button class="stats-btn" (click)="openStats(p)"><mat-icon>bar_chart</mat-icon>{{ 'woodpecker.statistics' | translate }}</button>
                   </div>
                 }
@@ -283,7 +293,8 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
     .cycles th { font-weight: 500; color: var(--mat-sys-on-surface-variant); }
     .cycles .num { text-align: right; font-variant-numeric: tabular-nums; }
     .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .stats-row { display: flex; }
+    .stats-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .recap-line { margin: 4px 0; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .locked { display: flex; flex-direction: column; gap: 4px; max-width: 280px; }
     .reason { font-size: .8rem; color: var(--mat-sys-on-surface-variant); }
     /* 0.958.0 Archiv: zugeklappt, kompakte Karten im selben Raster, Titel eine Stufe kleiner. */
@@ -429,6 +440,21 @@ export class WoodpeckerListComponent implements OnInit {
         this.plans.update(list => [plan, ...list]);
         if (current.length > 0) this.refresh();   // die archivierten mit Zeitpunkt vom Server
       });
+  }
+
+  readonly openRecap = openRecap;
+  lastRecap(p: WoodpeckerPlan): WoodpeckerRecap | null { return p.recaps?.[p.recaps.length - 1] ?? null; }
+  /** 100 Runden gespielt, keine offen. */
+  recapsFull(p: WoodpeckerPlan): boolean { return !openRecap(p) && (p.recaps?.length ?? 0) >= WOODPECKER_MAX_RECAPS; }
+  /** Fertiges Training wiederholen (auch aus dem Archiv, ohne das aktive anzufassen): offene Runde fortsetzen oder neue beginnen. */
+  recap(p: WoodpeckerPlan): void {
+    const go = (plan: WoodpeckerPlan) => { const r = openRecap(plan); if (r) void this.router.navigate(['/woodpecker', plan.id, 'recap', r.id]); };
+    if (openRecap(p)) { go(p); return; }
+    this.busy.set(p.id);
+    this.service.startRecap(p.id).subscribe({
+      next: plan => { this.busy.set(null); this.replace(plan); go(plan); },
+      error: err => { this.busy.set(null); this.snackbar.warn(apiErrorText(err, this.translate, 'woodpecker.saveFailed')); },
+    });
   }
 
   /** Ins Archiv — mit Rückfrage (bleibt lesbar, ein neues Training wird möglich). */

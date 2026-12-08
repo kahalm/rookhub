@@ -40,6 +40,25 @@ der erste zyklus ist dann nicht fix 4 wochen sondern halt bis ich die puzzle dur
 - **E-Books** im Dialog: Suche → `POST /api/ebooks/{id}/course?keepExisting=true` legt den persönlichen Kurs an bzw. nimmt den
   vorhandenen unverändert (kein Abgleich, der Linien eines laufenden Trainings entfernen könnte).
 
+**Recaps (1.127.0, Wunsch 08.12.2026:** „fertige woodpecker immer wieder mal trainieren … führt er dann nicht als zyklus sondern
+als R1/2/3“). Jedes fertige Training (`completedAt`, beide Arten, auch archiviert) lässt sich bis zu 100-mal wiederholen, neben dem
+aktiven Training und ohne etwas zu archivieren. Eigene Tabellen (`WoodpeckerRecaps`, `WoodpeckerRecapAttempts`, Code
+`WoodpeckerService.Recaps.cs`): Zyklen, Statistik, Satz und „fertig“ bleiben unberührt.
+- Ganzer Satz, je Runde gemischt und fest (`ShuffleKey` mit 1000 + Nummer), erster Versuch zählt, keine Frist oder Pause.
+- Höchstens eine offene Runde je Training. Vorzeitig beendet bleibt „x von y“ stehen; ohne Versuch wird sie verworfen und ihre
+  Nummer wieder frei.
+- Ein Versuch trägt die Runde in der Adresse; ein verspäteter Offline-Versuch landet auch in einer beendeten Runde.
+- Zugang wie bei Zyklen (R3-003, `resting`). „Ab hier gelöst“ gilt, lässt sich im Recap aber nicht ändern.
+- Trainingszeit zählt mit (`WoodpeckerProgress`). Löser: `/woodpecker/:planId/recap/:recapId`; Tabelle im Statistik-Fenster.
+
+| Methode | Endpoint | Zweck |
+|---|---|---|
+| GET | `/api/woodpecker/{id}/recaps` | Runden, neueste zuerst, mit `versusCycle` (letzter Zyklus) und `versusPrevious` auf denselben Aufgaben |
+| POST | `/api/woodpecker/{id}/recaps` | Runde beginnen bzw. die offene behalten → `plan`; nicht fertig, leer oder 100 Runden → 409 |
+| GET | `/api/woodpecker/{id}/recaps/{recapId}/next` | wie `next` |
+| POST | `/api/woodpecker/{id}/recaps/{recapId}/attempts` | `{ bookPuzzleId, solved, timeSeconds, hintsUsed? }` → `plan` |
+| POST | `/api/woodpecker/{id}/recaps/{recapId}/finish` | beenden bzw. verwerfen → `plan` |
+
 **Feste Reihenfolge ab Zyklus 2 (1.013.0, Wunsch 25.11.2026).** Bis 1.012 zog jedes `GET next` zufällig neu
 (`Random.Shared`) — Neu laden, später weitermachen oder ein anderes Gerät brachten jedes Mal eine andere Aufgabe. Jetzt
 bekommt jede Aufgabe des Satzes je Zyklus einen Sortierschlüssel `WoodpeckerRules.ShuffleKey(planId, zyklus, bookPuzzleId)`

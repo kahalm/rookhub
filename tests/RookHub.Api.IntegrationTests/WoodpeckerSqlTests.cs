@@ -174,6 +174,15 @@ public class WoodpeckerSqlTests(WoodpeckerFixture fixture) : IAsyncLifetime, ICl
         plan = await service.FinishSetAsync(userId, plan.Id);
         Assert.Equal((2, 4, 3), (plan.SetSize, plan.AvailableCount, plan.NextTargetDays));
 
+        // Recaps auf demselben Plan (als fertig markiert).
+        await db.WoodpeckerPlans.Where(p => p.Id == plan.Id).ExecuteUpdateAsync(u => u.SetProperty(p => p.CompletedAt, _clock.Now));
+        db.ChangeTracker.Clear();
+        var recap = (await service.StartRecapAsync(userId, plan.Id)).Recaps.Single();
+        var first = (await service.GetRecapNextAsync(userId, plan.Id, recap.Id)).Puzzle!.Id;
+        await service.RecordRecapAttemptAsync(userId, plan.Id, recap.Id, new RecordWoodpeckerAttemptDto { BookPuzzleId = first, Solved = true, TimeSeconds = 3 });
+        Assert.Equal(1, (await service.GetRecapsAsync(userId, plan.Id)).Single().VersusCycle!.Count);
+        Assert.NotNull((await service.FinishRecapAsync(userId, plan.Id, recap.Id)).Recaps.Single().FinishedAt);
+
         await BookPuzzleDependents.RemoveForLinesAsync(db, db.BookPuzzles.Where(bp => bp.Id == ids[3]).Select(bp => bp.Id));
         db.BookPuzzles.Remove((await db.BookPuzzles.FindAsync(ids[3]))!);
         await db.SaveChangesAsync();

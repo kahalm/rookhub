@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { apiErrorText } from '../../core/api-error';
 import { isTransientHttpStatus } from '../../core/offline-queue.service';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
-import { daysLeft, isOverdue, WoodpeckerCycle, WoodpeckerNext, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
+import { daysLeft, isOverdue, WoodpeckerCycle, WoodpeckerNext, WoodpeckerPlan, WoodpeckerRecap, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { BookModeHost, BookModeStrategy } from './book-mode-host';
 import { BoundedMapStore } from '../../core/local-json-store';
 import { FailedAttempt, regradeAttempt, SolveSplits } from './solve-point.util';
@@ -29,6 +29,11 @@ const forgivenSlips = new BoundedMapStore<number>('rookhub_woodpecker_slips', 30
  */
 export class BookWoodpeckerMode implements BookModeStrategy {
   planId: number | null = null;
+  /** Gesetzt = Recap-Runde eines fertigen Trainings statt des Zyklus (`/woodpecker/:planId/recap/:recapId`). */
+  recapId: number | null = null;
+  get recap(): WoodpeckerRecap | null { return this.recapId == null ? null : this.plan?.recaps?.find(r => r.id === this.recapId) ?? null; }
+  /** Im Zyklus bzw. in der Runde bearbeitet. */
+  get attempted(): number { return (this.recapId == null ? this.cycle : this.recap)?.attempted ?? 0; }
   plan: WoodpeckerPlan | null = null;
   /** Training gibt es nicht (mehr) oder gehört jemand anderem (404/403) — kein Verbindungsfehler. */
   missing = false;
@@ -66,21 +71,23 @@ export class BookWoodpeckerMode implements BookModeStrategy {
   /** Fortschritt im Zyklus (ab Zyklus 2; in Zyklus 1 wächst der Satz noch). */
   get percent(): number {
     const p = this.plan;
-    const c = this.cycle;
-    return p && c && p.setSize ? Math.round(100 * c.attempted / p.setSize) : 0;
+    return p?.setSize ? Math.round(100 * this.attempted / p.setSize) : 0;
   }
 
   /** Abschlusstext je nach Stand: Methode fertig oder Zyklus geschafft (Pause/nächster Zyklus). */
   get doneText(): string {
     const p = this.plan;
     if (!p) return '';
-    if (this.resting) return this.h.translate.instant('woodpecker.fixed.resting', { n: p.setSize - (this.cycle?.attempted ?? 0) });
+    if (this.resting) return this.h.translate.instant('woodpecker.fixed.resting', { n: p.setSize - this.attempted });
+    if (this.recapId != null)
+      return this.h.translate.instant('woodpecker.recap.done', { n: this.recap?.number ?? '', done: this.attempted, total: p.setSize });
     if (p.status === 'completed') return this.h.translate.instant('woodpecker.doneCompleted');
     return this.h.translate.instant('woodpecker.doneCycle', { n: p.currentCycle });
   }
 
-  start(planId: number): void {
+  start(planId: number, recapId: number | null = null): void {
     this.planId = planId;
+    this.recapId = recapId;
     this.loadNext();
   }
 
@@ -93,7 +100,7 @@ export class BookWoodpeckerMode implements BookModeStrategy {
     h.retryFn = () => this.loadNext();
     h.state = 'LOADING';
     const lang = h.requestLang;
-    svc.next(this.planId, lang).subscribe({
+    (this.recapId == null ? svc.next(this.planId, lang) : svc.recapNext(this.planId, this.recapId, lang)).subscribe({
       next: r => {
         if (epoch !== h.loadEpoch) return;
         this.plan = r.plan;
@@ -148,7 +155,7 @@ export class BookWoodpeckerMode implements BookModeStrategy {
   // ===== Mausrutscher verzeihen (1.124.0, SlipForgiver) =====
   /** Zusätzlich zum Gerätespeicher, der gesperrt oder voll sein kann. */
   private forgivenKey = '';
-  private get slipKey(): string { return `${this.planId}:${this.cycle?.number ?? 0}:${this.h.puzzle?.id}`; }
+  private get slipKey(): string { return `${this.planId}:${this.recapId != null ? 'R' + this.recapId : this.cycle?.number ?? 0}:${this.h.puzzle?.id}`; }
   get canForgiveSlip(): boolean {
     return !this.attemptRecorded && this.forgivenKey !== this.slipKey && forgivenSlips.get(this.slipKey) == null;
   }
@@ -190,14 +197,17 @@ export class BookWoodpeckerMode implements BookModeStrategy {
     const progress = h.solveProgress;
     this.failed = solved || !progress ? null : { puzzleId, cycle: this.cycle?.number ?? 0, timeSeconds, hintsUsed,
       completed: progress.completed, splits: { ...progress.splits } };
+    const recapId = this.recapId;
+    const body = { bookPuzzleId: puzzleId, solved, timeSeconds, hintsUsed };
     const queue = () => {
-      if (h.offlineQueue.enqueue('POST', `/api/woodpecker/${planId}/attempts`, { bookPuzzleId: puzzleId, solved, timeSeconds, hintsUsed, cycle }))
+      if (recapId == null ? h.offlineQueue.enqueue('POST', `/api/woodpecker/${planId}/attempts`, { ...body, cycle })
+        : h.offlineQueue.enqueue('POST', `/api/woodpecker/${planId}/recaps/${recapId}/attempts`, body))
         this.queuedIds.add(puzzleId);
       else h.snackbar.warn(h.translate.instant('woodpecker.saveFailed'));
     };
     if (!navigator.onLine || this.leaving) { queue(); return; }
     this.recording = true;
-    svc.recordAttempt(planId, puzzleId, solved, timeSeconds, hintsUsed, cycle).subscribe({
+    (recapId == null ? svc.recordAttempt(planId, puzzleId, solved, timeSeconds, hintsUsed, cycle) : svc.recordRecapAttempt(planId, recapId, body)).subscribe({
       next: plan => { this.plan = plan; this.settled(); },
       error: err => {
         const status = (err as HttpErrorResponse | null)?.status ?? 0;

@@ -7341,6 +7341,23 @@
       "pending": "Néhány megoldott feladat még nincs elküldve. Próbáld újra egy pillanat múlva.",
       "nothingDone": "Előbb dolgozz fel legalább egy feladatot.",
       "resting": "A fennmaradó feladatok ({{n}}) olyan tanfolyamokhoz tartoznak, amelyekhez most nincs hozzáférésed."
+    },
+    "recap": {
+      "title": "Recapok",
+      "start": "Recap indítása",
+      "continue": "R{{n}} folytatása",
+      "finish": "Recap befejezése",
+      "finishConfirm": "Befejezed az R{{n}} kört {{done}} / {{total}} feladattal? Az eredmény megmarad, a sorozatod nem változik.",
+      "discardConfirm": "Elveted az R{{n}} kört? Még egy feladatot sem dolgoztál fel.",
+      "last": "Legutóbb: R{{n}}, {{date}} – {{done}} / {{total}}, {{pct}} megoldva",
+      "done": "R{{n}} kész: {{done}} / {{total}} feladat.",
+      "repeatHint": "Ismétlés – ebben a recapban csak az első próbálkozásod számít.",
+      "round": "Kör",
+      "date": "Dátum",
+      "of": "{{done}} / {{total}}",
+      "versusCycle": "{{n}}. ciklus → most",
+      "versusPrevious": "Előző kör → most",
+      "note": "Csak a mindkétszer feldolgozott feladatokat hasonlítjuk össze. A recap nem számít ciklusnak."
     }
   },
   "sheetEdit": {

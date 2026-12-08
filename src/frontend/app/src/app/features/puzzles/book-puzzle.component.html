@@ -130,7 +130,7 @@
                „keine Puzzles“/„Kurs abgeschlossen“ (Wochenpost/Kurs). -->
           <app-book-context-card
             [hasPuzzle]="!!puzzle" [state]="state" [inCourse]="inCourse" [inWeekly]="inWeekly" [isDaily]="isDaily"
-            [inWoodpecker]="inWoodpecker" [woodpeckerPlan]="woodpecker.plan" [woodpeckerAttempted]="woodpecker.cycle?.attempted ?? 0"
+            [inWoodpecker]="inWoodpecker" [woodpeckerPlan]="woodpecker.plan" [woodpeckerAttempted]="woodpecker.attempted" [woodpeckerRecap]="woodpecker.recap"
             [woodpeckerPercent]="woodpecker.percent" [woodpeckerDaysLeft]="woodpecker.daysLeft" [woodpeckerOverdue]="woodpecker.overdue"
             [woodpeckerMissing]="woodpecker.missing" [woodpeckerResting]="woodpecker.resting" [woodpeckerDoneText]="woodpecker.doneText"
             [woodpeckerRepeatHint]="woodpecker.repeatHint"

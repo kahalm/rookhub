@@ -7341,6 +7341,23 @@
       "pending": "Neki riješeni zadaci još nisu poslani. Pokušaj ponovo za trenutak.",
       "nothingDone": "Najprije obradi barem jedan zadatak.",
       "resting": "Preostali zadaci ({{n}}) pripadaju tečajevima kojima trenutačno nemaš pristup."
+    },
+    "recap": {
+      "title": "Recapi",
+      "start": "Započni recap",
+      "continue": "Nastavi R{{n}}",
+      "finish": "Završi recap",
+      "finishConfirm": "Završiti R{{n}} s {{done}} od {{total}} zadataka? Rezultat ostaje, tvoj se set ne mijenja.",
+      "discardConfirm": "Odbaciti R{{n}}? Još nisi obradio nijedan zadatak.",
+      "last": "Zadnje: R{{n}}, {{date}} – {{done}} od {{total}}, {{pct}} riješeno",
+      "done": "R{{n}} završen: {{done}} od {{total}} zadataka.",
+      "repeatHint": "Ponavljanje – u ovom recapu računa se samo tvoj prvi pokušaj.",
+      "round": "Krug",
+      "date": "Datum",
+      "of": "{{done}} od {{total}}",
+      "versusCycle": "Ciklus {{n}} → sada",
+      "versusPrevious": "Prethodni krug → sada",
+      "note": "Uspoređuju se samo zadaci obrađeni oba puta. Recapi se ne računaju kao ciklus."
     }
   },
   "sheetEdit": {

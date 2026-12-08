@@ -258,6 +258,9 @@ export const ROUTES = [
     /^GET \/api\/share-links\/target\?kind=(r|tl)&token=ungueltig → 404$/,
     /^GET \/api\/training-videos\/shared\/ungueltig → 404$/, /^GET \/api\/training-videos\/shared\/ungueltig — net::ERR_ABORTED$/] }),
   r('rookhub', '/woodpecker/{woodpeckerPlanId}/solve', 'user', { main: ['.solver app-puzzle-board', '.page mat-card.done', '.page app-load-error'], expectedFailures: [/^GET \/api\/woodpecker\/\d+\/next → 404$/] }),
+  // Recap (1.127.0): ein Konto mit fertigem Training gibt es im Sweep nicht — die unbekannte Runde zeigt den Fehlerzustand des Lösers.
+  r('rookhub', '/woodpecker/{woodpeckerPlanId}/recap/0', 'user', { label: 'woodpecker-recap-unbekannt', main: ['.solver app-puzzle-board', '.page mat-card.done', '.page app-load-error'],
+    expectedFailures: [/^GET \/api\/woodpecker\/\d+\/recaps\/0\/next → 404$/] }),
   r('rookhub', '/catalog', 'user', { main: ['.catalog .item-list .item-row', '.catalog mat-card:not(.admin-card) .empty-state', '.catalog mat-card:not(.admin-card) app-load-error', '.catalog mat-card:not(.admin-card) p.empty'] }),
   r('rookhub', '/courses/{bookId}', 'user', { main: ['.detail-page .head-card .actions button', '.detail-page .head-card', '.detail-page .center', '.detail-page > mat-card'] }),
   r('rookhub', '/courses/{bookId}/browse', 'user', { main: COURSE_BROWSE }),

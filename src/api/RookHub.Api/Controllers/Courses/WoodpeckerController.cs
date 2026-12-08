@@ -110,6 +110,35 @@ public class WoodpeckerController : BaseApiController
         [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
         Ok(await _service.RecordAttemptAsync(GetUserId(), planId, dto, ct, IsAdmin, utcOffsetMinutes));
 
+    /// <summary>Recaps eines fertigen Trainings mit Vergleich zum letzten Zyklus und zur vorigen Runde, neueste zuerst.</summary>
+    [HttpGet("{planId:int}/recaps")]
+    public async Task<IActionResult> Recaps(int planId, CancellationToken ct = default) =>
+        Ok(await _service.GetRecapsAsync(GetUserId(), planId, ct));
+
+    /// <summary>Recap beginnen (bzw. die offene Runde behalten) — auch bei archivierten Trainings.</summary>
+    [HttpPost("{planId:int}/recaps")]
+    public async Task<IActionResult> StartRecap(int planId, [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
+        Ok(await _service.StartRecapAsync(GetUserId(), planId, ct, utcOffsetMinutes));
+
+    [HttpGet("{planId:int}/recaps/{recapId:int}/next")]
+    public async Task<IActionResult> RecapNext(int planId, int recapId, [FromQuery] string? lang = null, [FromQuery] int utcOffsetMinutes = 0,
+        CancellationToken ct = default)
+    {
+        var next = await _service.GetRecapNextAsync(GetUserId(), planId, recapId, ct, IsAdmin, utcOffsetMinutes);
+        if (_localizer is not null) await _localizer.ApplyAsync(next.Puzzle, lang, ct);
+        return Ok(next);
+    }
+
+    [HttpPost("{planId:int}/recaps/{recapId:int}/attempts")]
+    public async Task<IActionResult> RecordRecapAttempt(int planId, int recapId, [FromBody] RecordWoodpeckerAttemptDto dto,
+        [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
+        Ok(await _service.RecordRecapAttemptAsync(GetUserId(), planId, recapId, dto, ct, IsAdmin, utcOffsetMinutes));
+
+    /// <summary>Recap beenden; ohne Versuch wird die Runde verworfen.</summary>
+    [HttpPost("{planId:int}/recaps/{recapId:int}/finish")]
+    public async Task<IActionResult> FinishRecap(int planId, int recapId, [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
+        Ok(await _service.FinishRecapAsync(GetUserId(), planId, recapId, ct, utcOffsetMinutes));
+
     /// <summary>„Ab hier gelöst“ (1.114.0): eigener Lösungspunkt der Aufgabe, gilt für alle Trainings des Nutzers; stellt den
     /// gerade offenen, gescheiterten Versuch passend um.</summary>
     [HttpPut("{planId:int}/solve-points/{bookPuzzleId:int}")]

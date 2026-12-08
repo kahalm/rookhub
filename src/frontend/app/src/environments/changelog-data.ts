@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.127.0", date: "2026-12-08", changes: [
+    { en: "Woodpecker: finished trainings can be repeated as recaps R1 to R100, also from the archive and next to your active training. A recap has no deadline, does not count as a cycle and never changes your set. “Statistics” compares each recap with the last cycle and the previous recap on the same puzzles.",
+      de: "Woodpecker: Fertige Trainings kannst du als Recap R1 bis R100 wiederholen, auch aus dem Archiv und neben deinem aktiven Training. Ein Recap hat keine Frist, zählt nicht als Zyklus und ändert deinen Satz nie. „Statistik“ vergleicht jeden Recap mit dem letzten Zyklus und dem vorigen Recap auf denselben Aufgaben." },
+  ] },
   { version: "1.126.0", date: "2026-12-08", changes: [
     { en: "Woodpecker: new kind of training “Fixed set”. You choose whole courses or single chapters (e-books too, as a course of your own) and see the number of puzzles before you start. The first cycle has no deadline and lasts until you are through. “End cycle” stops earlier and continues with the puzzles you have done. Later cycles take half the time of the first, then half again. “Collect for 4 weeks” works as before.",
       de: "Woodpecker: neue Art „Fester Satz“. Du wählst ganze Kurse oder einzelne Kapitel (auch E-Books, als eigener Kurs) und siehst vor dem Start, wie viele Aufgaben es sind. Der erste Zyklus hat keine Frist und dauert, bis du durch bist. „Zyklus beenden“ hört früher auf und macht mit den bearbeiteten Aufgaben weiter. Die nächsten Zyklen dauern halb so lang wie der erste, dann wieder halb so lang. „4 Wochen sammeln“ bleibt wie bisher." },

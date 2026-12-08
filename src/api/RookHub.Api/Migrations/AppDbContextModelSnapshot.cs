@@ -10560,6 +10560,75 @@ namespace RookHub.Api.Migrations
                     b.ToTable("WoodpeckerPlanBooks");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerRecap", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("FinishedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlanId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("WoodpeckerRecaps");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerRecapAttempt", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AttemptedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BookPuzzleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HintsUsed")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RecapId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Solved")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("TimeSeconds")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("BookPuzzleId");
+
+                    b.HasIndex("RecapId", "BookPuzzleId")
+                        .IsUnique();
+
+                    b.ToTable("WoodpeckerRecapAttempts");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.WoodpeckerSetItem", b =>
                 {
                     b.Property<int>("Id")
@@ -13200,6 +13269,44 @@ namespace RookHub.Api.Migrations
                     b.Navigation("Plan");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerRecap", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.WoodpeckerPlan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Plan");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerRecapAttempt", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.BookPuzzle", "BookPuzzle")
+                        .WithMany()
+                        .HasForeignKey("BookPuzzleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.WoodpeckerRecap", "Recap")
+                        .WithMany("Attempts")
+                        .HasForeignKey("RecapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("BookPuzzle");
+
+                    b.Navigation("Recap");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.WoodpeckerSetItem", b =>
                 {
                     b.HasOne("RookHub.Api.Models.Book", "Book")
@@ -13451,6 +13558,11 @@ namespace RookHub.Api.Migrations
                     b.Navigation("Cycles");
 
                     b.Navigation("SetItems");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.WoodpeckerRecap", b =>
+                {
+                    b.Navigation("Attempts");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.Worksheet", b =>
