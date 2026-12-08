@@ -35,6 +35,8 @@ export class BookWeeklyMode implements BookModeStrategy {
 
   get total(): number { return this.puzzles.length; }
   /** „Wochenpost 3" — ein rein numerischer Titel stand sonst als nackte Zahl unter dem Kapitel. */
+  /** Die Wochenpost-Liste zeigt die Zeit, ordnet aber nicht danach. */
+  get clockLocked(): boolean { return this.attemptRecorded; }
   get chipLabel(): string { return weeklyTitleLabel(this.title, this.h.translate); }
   get displayIndex(): number {
     return this.total === 0 ? 0 : Math.min(this.index + 1, this.total);

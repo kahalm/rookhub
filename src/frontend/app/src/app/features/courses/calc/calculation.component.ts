@@ -253,6 +253,7 @@ export class CalculationComponent implements OnInit, OnDestroy {
   // ===== Kapitel-Training starten/stoppen (CalcTrainingSession) ============
 
   toggleTraining(): void { this.training.toggle(); }
+  discardTime(): void { this.training.discardRunning(); }
   /** Darf JETZT gemessen werden? Nur mit geladener Stellung (siehe {@link CalcTrainingSession.canTrain}). */
   get canTrain(): boolean { return this.training.canTrain; }
   /** Stoppen muss immer gehen — gesperrt wird nur das STARTEN ohne geladene Stellung. */

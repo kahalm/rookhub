@@ -26,6 +26,11 @@ export class BookStandaloneMode implements BookModeStrategy {
 
   constructor(private readonly h: BookModeHost) {}
 
+  /** Tagespuzzle (Rangliste nach Zeit, Serveruhr) und offene Freundes-Challenge: nie. */
+  get clockLocked(): boolean {
+    return this.h.isDaily || this.solveRecorded || this.failureRecorded || (this.challengeId != null && !this.challengeResolved);
+  }
+
   /** Neuer Puzzle-Durchgang: Solve/Challenge wieder meldbar. */
   resetAttempt(): void {
     this.solveRecorded = false;

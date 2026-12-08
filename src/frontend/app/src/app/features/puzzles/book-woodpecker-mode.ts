@@ -64,6 +64,9 @@ export class BookWoodpeckerMode implements BookModeStrategy {
     return p?.cycles.length ? p.cycles[p.cycles.length - 1] : null;
   }
 
+  /** Herausforderung mit Freunden: der Vergleich zeigt die Zeit je Zyklus; Recaps gehören nicht dazu. */
+  get clockLocked(): boolean { return this.attemptRecorded || (this.recapId == null && !!this.plan?.inChallenge); }
+
   get daysLeft(): number { const c = this.cycle; return c ? daysLeft(c.deadline) : 0; }
   /** Frist des laufenden Zyklus vorbei (wie Übersicht und Statistik: „Frist überschritten“ statt „noch 0 Tage“). */
   get overdue(): boolean { const c = this.cycle; return !!c && isOverdue(c.deadline); }

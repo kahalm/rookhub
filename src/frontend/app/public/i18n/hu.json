@@ -1526,6 +1526,7 @@
   },
   "puzzles": {
     "solveTime": "Megoldási idő",
+    "resetClock": "Óra nullázása",
     "status": {
       "loadFailed": "Nem sikerült betölteni a feladványt",
       "offlineNoCache": "Offline vagy, és nincsenek gyorsítótárazott feladványok. Nyisd meg ezt az oldalt egyszer online, hogy elmentsd a feladványokat offline játékhoz.",
@@ -3861,6 +3862,7 @@
       "notRunning": "Az edzés nem fut — ezt az időt nem mérjük.",
       "editTitle": "Fejezetidő módosítása",
       "editFor": "Fejezet: {{chapter}}",
+      "discard": "Az állás futó idejének elvetése",
       "editHint": "Kattints a módosításhoz",
       "hours": "Óra",
       "minutes": "Perc",

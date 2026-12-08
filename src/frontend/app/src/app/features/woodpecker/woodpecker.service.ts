@@ -42,6 +42,8 @@ export interface WoodpeckerPlan {
   mode?: 'collect' | 'fixed';
   /** Aus einer Einladung: Aufgaben auch ohne Kurszugang, Links nur auf die einzelne Aufgabe. */
   isShared?: boolean;
+  /** Läuft in einer Herausforderung mit mindestens einem anderen Teilnehmer (Zeitvergleich). */
+  inChallenge?: boolean;
   /** Zieltage des nächsten Zyklus; in Zyklus 1 eines festen Satzes so, als endete er jetzt. */
   nextTargetDays?: number | null;
   setSize: number;

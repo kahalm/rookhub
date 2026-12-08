@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { formatPuzzleTime } from './puzzle-format.util';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ClockResetButtonComponent } from '../../shared/clock-reset/clock-reset-button.component';
 import { MOUSESLIP_FREE_KEY, SOLVER_ACTION_KEYS, SOLVER_EVAL_KEYS, canMouseslip, canReset } from './solver-actions.util';
 
 export type ActivePuzzleState = 'AWAITING_USER_MOVE' | 'THINKING' | 'PLAYING';
@@ -45,7 +46,7 @@ const ACTION_KEYS = SOLVER_ACTION_KEYS;
   selector: 'app-puzzle-your-turn',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule, TranslatePipe],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule, TranslatePipe, ClockResetButtonComponent],
   template: `
     <div class="ytp-center">
       @if (state === 'THINKING') {
@@ -57,10 +58,13 @@ const ACTION_KEYS = SOLVER_ACTION_KEYS;
       @if (timerSeconds !== null) {
         <!-- d3-rk-puzzle-zeitanzeige-ohne-beschriftung: Uhr-Symbol + „Lösezeit“ (Tooltip, Screenreader) statt einer
              nackten Zahl an der wichtigsten Stelle der Karte. -->
-        <p class="ytp-timer" role="timer" [matTooltip]="'puzzles.solveTime' | translate"
-           [attr.aria-label]="('puzzles.solveTime' | translate) + ': ' + formatTime(timerSeconds)">
-          <mat-icon class="timer-icon" aria-hidden="true">timer</mat-icon>{{ formatTime(timerSeconds) }}
-        </p>
+        <div class="ytp-clock">
+          <p class="ytp-timer" role="timer" [matTooltip]="'puzzles.solveTime' | translate"
+             [attr.aria-label]="('puzzles.solveTime' | translate) + ': ' + formatTime(timerSeconds)">
+            <mat-icon class="timer-icon" aria-hidden="true">timer</mat-icon>{{ formatTime(timerSeconds) }}
+          </p>
+          @if (canResetClock()) { <app-clock-reset-button (resetClicked)="clockResetClicked.emit()" /> }
+        </div>
       }
       @if (showEval) {
         <div class="ytp-eval">
@@ -109,6 +113,9 @@ const ACTION_KEYS = SOLVER_ACTION_KEYS;
        8 px weniger Polster, damit der SICHTBARE Abstand oben und unten gleich ist (DESIGN 5.2). */
     .ytp-center { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 1rem 0 calc(1rem - 8px); }
     .ytp-status { font-size: 1.05em; font-weight: 500; margin: 0; text-align: center; }
+    /* Uhr mittig, der Knopf daneben verschiebt sie nicht; wird es eng, gibt zuerst die leere linke Spalte nach. */
+    .ytp-clock { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(44px, 1fr); align-items: center; width: 100%; }
+    .ytp-timer { grid-column: 2; }
     .ytp-timer { display: inline-flex; align-items: center; gap: 6px; font-size: 1.25em; font-weight: bold; font-variant-numeric: tabular-nums; margin: 0; }
     .timer-icon { font-size: 20px; width: 20px; height: 20px; opacity: .7; }
     .ytp-eval { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95em; flex-wrap: wrap; justify-content: center; }
@@ -133,6 +140,9 @@ export class PuzzleYourTurnComponent {
   @Input() gaveUp = false;
   /** null = keinen Timer anzeigen (Endless). */
   @Input() timerSeconds: number | null = null;
+  /** „Uhr auf 0 setzen“ neben der Uhr ({@link SolverAssistBase.canResetClock}). */
+  readonly canResetClock = input(false);
+  readonly clockResetClicked = output<void>();
   /** !mouseslipUsed && (!onSolutionPath || hasMadeFirstMove) – berechnet im Eltern. */
   @Input() showMouseslip = false;
   /** Der Mausrutscher verzeiht den Fehlzug gerade (Tooltip). */

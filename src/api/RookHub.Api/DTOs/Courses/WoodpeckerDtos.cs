@@ -140,6 +140,10 @@ public class WoodpeckerPlanDto
     public string Mode { get; set; } = "collect";
     /// <summary>Aus einer Einladung: Aufgaben auch ohne Kurszugang — Links nur auf die einzelne Aufgabe, nie in den Kurs.</summary>
     public bool IsShared { get; set; }
+
+    /// <summary>Verknüpft mit einer Herausforderung, an der noch jemand teilnimmt: die Zeiten werden verglichen, der Löser
+    /// bietet im Zyklus kein „Uhr auf 0 setzen“ an.</summary>
+    public bool InChallenge { get; set; }
     /// <summary>Zieltage des nächsten Zyklus; in Zyklus 1 eines festen Satzes so, als endete er jetzt. <c>null</c> = keiner mehr.</summary>
     public int? NextTargetDays { get; set; }
     /// <summary>Größe des Satzes (beim Sammeln in Zyklus 1 wachsend; fester Satz: von Anfang an ganz).</summary>

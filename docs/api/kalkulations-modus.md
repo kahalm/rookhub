@@ -125,8 +125,9 @@ Beschriftungen und Dialoge):
 Stellungen, sonst 404). Der PUT behält je Kapitel den HÖHEREN Wert (zwei Geräte zählen nicht gegeneinander zurück);
 ≤ 500 Kapitel je Anfrage, Name ≤ 200 Zeichen, negative Werte → 400, gekappt bei 1000 h. Client: `CalcTrainingTimer`
 zählt weiter lokal (`rookhub_calc_timer_<bookId>`, Konto-Spur), arbeitet beim Öffnen den Konto-Stand ein
-(`mergeRemote`, je Kapitel das Maximum, Höheres vom Gerät geht hoch) und schickt alle 30 s, beim Anhalten und beim
-Kapitelwechsel (`flushRemote`). Anonym bleibt alles am Gerät. Bei der Kontolöschung weg (`AnalysisDataEraser`).
+(`mergeRemote`, je Kapitel das Maximum, Höheres vom Gerät geht hoch) und schickt beim Stellungs- und Kapitelwechsel, beim
+Anhalten und beim Verlassen (`endLap`). Die Zeit an der offenen Stellung bleibt bis dahin am Gerät (1.129.0): „Laufende Zeit
+dieser Stellung verwerfen“ (`discardLap`) zieht sie ab, und der Server gäbe den höheren Wert sonst zurück. Anonym bleibt alles am Gerät. Bei der Kontolöschung weg (`AnalysisDataEraser`).
 
 **Gast-Arbeit beim Anmelden übernehmen** (1.020.3): `POST /api/calculations/claim-local` `[{ bookPuzzleId, treeJson?, chosenSan?,
 chosenUci?, secondsSpent, grade? }]` (≤ 500) → `{ claimed }` — übernimmt ohne Anmeldung gerechnete Stellungen

@@ -1827,6 +1827,7 @@
   },
   "puzzles": {
     "solveTime": "Lösezeit",
+    "resetClock": "Uhr auf 0 setzen",
     "status": {
       "loadFailed": "Puzzle konnte nicht geladen werden",
       "offlineNoCache": "Du bist offline und es sind keine Puzzles gespeichert. Öffne diese Seite einmal online, um Puzzles für den Offline-Modus zu speichern.",
@@ -2390,6 +2391,7 @@
       "notRunning": "Das Training läuft nicht — diese Zeit wird nicht gemessen.",
       "editTitle": "Kapitelzeit anpassen",
       "editFor": "Kapitel: {{chapter}}",
+      "discard": "Laufende Zeit dieser Stellung verwerfen",
       "editHint": "Zum Anpassen klicken",
       "hours": "Stunden",
       "minutes": "Minuten",

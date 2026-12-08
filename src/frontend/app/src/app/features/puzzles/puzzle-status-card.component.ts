@@ -138,6 +138,8 @@ const CK = {
                 [currentEval]="currentEval"
                 [gaveUp]="gaveUp"
                 [timerSeconds]="elapsedSeconds"
+                [canResetClock]="canResetClock()"
+                (clockResetClicked)="clockResetClicked.emit()"
                 [showMouseslip]="showMouseslip"
                 [mouseslipFree]="mouseslipFree()"
                 [showMouseslipInThinking]="showMouseslipInThinking"
@@ -180,6 +182,8 @@ const CK = {
                 [currentEval]="currentEval"
                 [gaveUp]="gaveUp"
                 [timerSeconds]="elapsedSeconds"
+                [canResetClock]="canResetClock()"
+                (clockResetClicked)="clockResetClicked.emit()"
                 [showMouseslip]="showMouseslip"
                 [mouseslipFree]="mouseslipFree()"
                 [showMouseslipInThinking]="showMouseslipInThinking"
@@ -359,6 +363,9 @@ export class PuzzleStatusCardComponent {
   @Input() gaveUp = false;
   /** null = keinen Per-Puzzle-Timer anzeigen (Endless). */
   @Input() elapsedSeconds: number | null = null;
+  /** „Uhr auf 0 setzen“ neben der laufenden Uhr anbieten. */
+  readonly canResetClock = input(false);
+  readonly clockResetClicked = output<void>();
   @Input() showMouseslip = false;
   readonly mouseslipFree = input(false);
   @Input() showMouseslipInThinking = false;

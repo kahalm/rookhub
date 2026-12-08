@@ -669,6 +669,8 @@ public partial class WoodpeckerService
             Recaps = plan.CompletedAt == null ? new() : await RecapDtosAsync(plan.Id, ct),
             Mode = plan.IsFixedSet ? "fixed" : "collect",
             IsShared = plan.IsShared,
+            InChallenge = await _db.WoodpeckerChallengeMembers.AnyAsync(m => m.PlanId == plan.Id && m.Status == WoodpeckerMemberStatus.Accepted
+                && m.Challenge!.Members.Any(o => o.UserId != m.UserId && o.Status == WoodpeckerMemberStatus.Accepted), ct),
             NextTargetDays = current.Number < WoodpeckerRules.MaxCycles ? TargetDays(plan, current.Number + 1) : null,
             SetSize = setSize,
             AvailableCount = plan.FixedSetSize ?? counts.Sum(c => c.Count),

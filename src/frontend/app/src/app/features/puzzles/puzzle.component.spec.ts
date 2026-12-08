@@ -1,6 +1,6 @@
 import { Chess } from 'chess.js';
 import { discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { PuzzleComponent, internalReturnPath } from './puzzle.component';
 import { stashPracticePuzzles } from './puzzle-practice-queue';
 
@@ -1008,3 +1008,55 @@ describe('PuzzleComponent Fehler nachspielen (?queue=)', () => {
   });
 });
 
+describe('PuzzleComponent „Uhr auf 0 setzen“', () => {
+  function solving(): any {
+    const c = makeComponent();
+    c.puzzle = { ...PUZZLE };
+    c.state = 'AWAITING_USER_MOVE';
+    c.startTimer();
+    return c;
+  }
+
+  it('die Uhr beginnt bei 0, Züge und Tipps bleiben; nach Pause und Offline zählt nur die neue Zeit', fakeAsync(() => {
+    const c = solving();
+    c.hintLevel = 2;
+    c.moveIndex = 3;
+    tick(600_000);
+    expect(c.elapsedSeconds).toBe(600);
+    c.slipHold = { seconds: 500, hintLevel: 1 };
+    c.resetClock();
+    expect([c.elapsedSeconds, c.hintLevel, c.moveIndex, c.slipHold.seconds]).toEqual([0, 2, 3, 0]);
+    tick(4000);
+    c.pauseTimer();
+    tick(60_000);
+    c.resumeTimer();
+    tick(3000);
+    expect(c.elapsedSeconds).toBe(7);
+    c.authService = { isLoggedIn: true };
+    c.puzzleService.recordAttempt = () => throwError(() => new Error('offline'));
+    c.recordAttempt(true, c.elapsedSeconds);
+    expect(c.offlineQueue.enqueue.calls.mostRecent().args[2].timeSpentSeconds).toBe(7);
+    c.stopTimer();
+    discardPeriodicTasks();
+  }));
+
+  it('kein Knopf nach dem gemeldeten Versuch, nach dem Lösen, in der Durchsicht und in einer Freundes-Challenge', () => {
+    const c = solving();
+    expect(c.canResetClock).toBeTrue();
+    c.attemptRecorded = true;
+    expect(c.canResetClock).toBeFalse();
+    c.elapsedSeconds = 30;
+    c.resetClock();
+    expect(c.elapsedSeconds).toBe(30);
+    c.attemptRecorded = false;
+    c.revenge.challengeId = 7;
+    expect(c.canResetClock).toBeFalse();
+    c.revenge.challengeId = null;
+    c.reviewMode = true;
+    expect(c.canResetClock).toBeFalse();
+    c.reviewMode = false;
+    c.state = 'SOLVED';
+    expect(c.canResetClock).toBeFalse();
+    c.stopTimer();
+  });
+});

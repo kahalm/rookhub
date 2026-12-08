@@ -373,6 +373,9 @@ export const STATES = [
     steps: [{ click: '.head-card button.mat-mdc-menu-trigger' }, { click: menuItem('group') }], expect: dlg('app-calc-members-dialog') },
   { of: 'rookhub__courses-calcBookId-calc', name: 'einstellungen',
     steps: [{ click: 'button.calc-settings-bar:visible, button.calc-rail-btn:visible' }], expect: dlg('app-calc-settings-dialog') },
+  // Training läuft: „Laufende Zeit dieser Stellung verwerfen“ neben der Stellungs-Uhr (1.129.0).
+  { of: 'rookhub__courses-calcBookId-calc', name: 'training-laeuft', steps: [{ click: 'button.calc-timer-btn + button' }],
+    expect: 'app-calc-result-card app-clock-reset-button button' },
   { of: 'rookhub__courses-calcBookId-calc', name: 'zeit', steps: [{ click: 'button.calc-timer-btn' }], expect: dlg('app-calc-timer-dialog') },
   { of: 'rookhub__courses-calcBookId-calc', name: 'ergebnis', steps: [{ click: 'button.calc-result-btn' }], expect: dlg('app-calc-grade-dialog') },
   // Puzzles

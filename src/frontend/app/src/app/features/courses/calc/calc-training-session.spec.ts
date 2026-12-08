@@ -48,6 +48,25 @@ describe('CalcTrainingSession', () => {
     session.timer.stop();
   });
 
+  it('laufende Zeit verwerfen: gebucht wird nur, was danach kommt', () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date(2026, 11, 8));
+    try {
+      const { session, credited } = make();
+      session.timer.syncChapter('A');
+      session.start();
+      jasmine.clock().tick(600_000);
+      session.discardRunning();
+      expect(session.timer.seconds).toBe(0);
+      jasmine.clock().tick(8000);
+      session.stop();
+      expect(credited.map(x => x.seconds)).toEqual([8]);
+      expect(session.timer.seconds).toBe(8);
+      session.discardRunning();   // gestoppt → wirkungslos
+      expect(session.timer.seconds).toBe(8);
+    } finally { jasmine.clock().uninstall(); }
+  });
+
   it('bietet den Start nur EINMAL an; der Knopf startet', () => {
     const { session, warned, action$ } = make();
     session.timer.syncChapter('A');

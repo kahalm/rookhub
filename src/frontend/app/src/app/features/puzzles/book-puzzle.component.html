@@ -202,6 +202,8 @@
               (restNextClicked)="restNext()"
               (showSolutionClicked)="revealSolution()"
               [elapsedSeconds]="elapsedSeconds"
+              [canResetClock]="canResetClock"
+              (clockResetClicked)="resetClock()"
               [showMouseslip]="!mouseslipUsed && (!onSolutionPath || hasMadeFirstMove)"
               [mouseslipFree]="canForgiveSlip"
               [hasMadeFirstMove]="hasMadeFirstMove"

@@ -1827,6 +1827,7 @@
   },
   "puzzles": {
     "solveTime": "Solve time",
+    "resetClock": "Reset clock to 0",
     "status": {
       "loadFailed": "Failed to load puzzle",
       "offlineNoCache": "You're offline and no puzzles are cached. Open this page once while online to save puzzles for offline play.",
@@ -2390,6 +2391,7 @@
       "notRunning": "Training is not running — this time is not being measured.",
       "editTitle": "Adjust chapter time",
       "editFor": "Chapter: {{chapter}}",
+      "discard": "Discard the running time of this position",
       "editHint": "Click to adjust",
       "hours": "Hours",
       "minutes": "Minutes",

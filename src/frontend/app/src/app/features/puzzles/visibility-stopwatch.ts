@@ -59,6 +59,15 @@ export class VisibilityStopwatch {
     return Math.floor(this.elapsedMs() / 1000);
   }
 
+  /** `ms` von der gezählten Zeit abziehen (nie unter 0); Lauf, Halt und Sichtbarkeit bleiben. */
+  subtractMs(ms: number): void {
+    if (this.counting) {
+      this.accumulatedMs += this.now() - this.resumedAt;
+      this.resumedAt = this.now();
+    }
+    this.accumulatedMs = Math.max(0, this.accumulatedMs - ms);
+  }
+
   /** Hält an, hängt den Listener ab und liefert die finale aktive Sekundenzahl. */
   stop(): number {
     this.pause();
@@ -67,7 +76,8 @@ export class VisibilityStopwatch {
     return Math.floor(this.accumulatedMs / 1000);
   }
 
-  private elapsedMs(): number {
+  /** Aktive Zeit seit `start()` in Millisekunden. */
+  elapsedMs(): number {
     const live = this.counting ? this.now() - this.resumedAt : 0;
     return this.accumulatedMs + live;
   }

@@ -60,6 +60,8 @@ ich mit anderenen personen teilen und sie herausfordern“). Code: `WoodpeckerSe
 - **Nichts startet ungefragt:** aktives Training ohne `archiveCurrent` → 409 `woodpecker_active_exists`.
 - **Vergleich** nur für angenommene Teilnehmer, nur Zyklen: „140 von 500“, Quote, Zeit, dazu gegen mich auf den im selben Zyklus von
   beiden bearbeiteten Aufgaben. Der Absender tritt mit seinem Training aus der Sammlung an (auch einem früheren) oder mit dem nächsten.
+- **`inChallenge`** am Training (1.129.0): verknüpft mit einer Herausforderung mit mindestens einem weiteren angenommenen Teilnehmer
+  (der Absender zählt ab der Einladung). Der Löser bietet dann im Zyklus kein „Uhr auf 0 setzen“ an; Recaps sind nicht Teil des Vergleichs.
 - **Löschen:** Sammlung → offene Einladungen verfallen, Trainings bleiben. Absender steigt aus → ebenso. Konto → eigene
   Herausforderungen, Teilnahmen und Glocken-Einträge weg (`PuzzleDataEraser`). Einen Datenexport gibt es nicht.
 

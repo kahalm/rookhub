@@ -291,6 +291,7 @@
 .calc-fs-timer { color: rgba(255, 255, 255, 0.65); }
 .calc-fs-timer--running { color: #a5d6a7; }
 .calc-fs-timer-btn {
+  position: relative;
   display: grid;
   place-items: center;
   width: 32px;
@@ -302,6 +303,8 @@
   background: rgba(255, 255, 255, 0.15);
   color: #fff;
 }
+/* Tippfläche 44 px hoch, seitlich bis zur Mitte der Lücke zum Nachbarn — die Uhr bleibt so schmal, dass sie neben dem Brett Platz hat. */
+.calc-fs-timer-btn::after { content: ''; position: absolute; inset: -6px -0.22rem; }
 .calc-fs-timer-btn:hover, .calc-fs-timer-btn:focus-visible { background: rgba(255, 255, 255, 0.3); }
 
 /* ===== App-Vollbild-Layout =====

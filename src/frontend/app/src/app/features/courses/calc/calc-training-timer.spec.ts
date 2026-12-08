@@ -104,14 +104,31 @@ describe('CalcTrainingTimer', () => {
       expect(sent).toEqual([{ B: 100 }]);   // nur, was das Gerät höher hat
     });
 
-    it('schickt gesammelt alle 30 s, beim Anhalten und beim Kapitelwechsel; anonym nie', () => {
+    it('„Zeit verwerfen“ nimmt nur die offene Stellung zurück; ins Konto geht sie erst abgerechnet', () => {
+      const { timer, clock, sent } = makeRemote();
+      timer.syncChapter('A');
+      timer.start();
+      clock.advance(20);
+      timer.endLap();
+      clock.advance(600);
+      timer.flushRemote();
+      expect(sent).toEqual([{ A: 20 }]);   // der Server behielte sonst die 620
+      timer.discardLap();
+      expect(timer.seconds).toBe(20);
+      expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ A: 20 });
+      clock.advance(5);
+      timer.stop();
+      expect(sent[1]).toEqual({ A: 25 });
+    });
+
+    it('schickt beim Stellungswechsel, beim Anhalten und beim Kapitelwechsel; anonym nie', () => {
       const { timer, clock, sent } = makeRemote();
       timer.syncChapter('A');
       timer.mergeRemote({});
       timer.start();
-      clock.advance(29);
+      clock.advance(30);
       expect(sent.length).toBe(0);
-      clock.advance(1);
+      timer.endLap();
       expect(sent).toEqual([{ A: 30 }]);
       clock.advance(2);
       timer.syncChapter('B');

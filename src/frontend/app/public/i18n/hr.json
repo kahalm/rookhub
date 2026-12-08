@@ -1827,6 +1827,7 @@
   },
   "puzzles": {
     "solveTime": "Vrijeme rješavanja",
+    "resetClock": "Postavi sat na 0",
     "status": {
       "loadFailed": "Učitavanje zagonetke nije uspjelo",
       "offlineNoCache": "Izvan mreže si i nema spremljenih zagonetki. Otvori ovu stranicu jednom dok si na mreži kako bi se zagonetke spremile za izvanmrežno igranje.",
@@ -2390,6 +2391,7 @@
       "notRunning": "Trening nije pokrenut — ovo se vrijeme ne mjeri.",
       "editTitle": "Prilagodi vrijeme poglavlja",
       "editFor": "Poglavlje: {{chapter}}",
+      "discard": "Odbaci tekuće vrijeme ove pozicije",
       "editHint": "Klikni za prilagodbu",
       "hours": "Sati",
       "minutes": "Minute",

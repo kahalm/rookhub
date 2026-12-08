@@ -160,6 +160,27 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     return now && book ? { now, book } : null;
   }
 
+  // ===== „Uhr auf 0 setzen“ (Wunsch 08.12.2026: „wenn ich nicht da war“) =====
+  /** Läuft die Uhr, und wird ihre Zeit noch gewertet? Nur dann steht der Knopf neben ihr. */
+  get canResetClock(): boolean { return this.isSolving && !this.reviewMode && !this.restPhase && !this.clockLocked; }
+  /** Kein Zurücksetzen: Versuch schon gemeldet, Zeitlimit oder Vergleich mit anderen über die Zeit (je Modus). */
+  protected get clockLocked(): boolean { return false; }
+
+  /** Uhr der laufenden Aufgabe auf 0; gewertet wird nur die Zeit ab jetzt. Stellung, Züge, Tipps, Fehlversuche bleiben. */
+  resetClock(): void {
+    if (!this.canResetClock) return;
+    this.restartClock();
+    this.moveStartTime = Date.now();               // auch die Bedenkzeit des offenen Zugs im Zugprotokoll
+    if (this.slipHold) this.slipHold.seconds = 0;  // zurückgehaltener Fehlversuch: seine Zeit ist mit verworfen
+    this.requestRender();
+  }
+
+  /** Uhr neu starten und den gemerkten Zwischenstand mitziehen. Endless hat eigene Stoppuhren. */
+  protected restartClock(): void {
+    this.startTimer(0);
+    this.onTimerTick();
+  }
+
   /** Aufgeschobene Fehlzug-Meldung jetzt abschicken (idempotent). Für Komponenten-Wege, die die Aufgabe verlassen. */
   protected flushWrongReport(): void {
     if (!this.wrongReportPending && !this.slipHold) return;

@@ -387,6 +387,13 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     this.elapsedSeconds = this.run.timer.beginPuzzle();
   }
 
+  /** Auf Zeit läuft ein Limit — dort kein „Uhr auf 0 setzen“; nach dem Fehlzug ist der Versuch gemeldet. */
+  protected override get clockLocked(): boolean { return this.run.timed || this.run.puzzleLifeLost; }
+  protected override restartClock(): void {
+    this.run.restartPuzzleClock();
+    this.elapsedSeconds = this.run.timer.puzzleSeconds();
+  }
+
   protected override handleSolved(alternative: boolean): void { this.puzzleSolved(alternative); }
   protected override handleFailed(): void { this.loseLife(); }
 

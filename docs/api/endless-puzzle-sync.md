@@ -35,6 +35,11 @@ einer Impersonation geht der PUT ohnehin nicht hinaus (F3-007). Beim Abgleich
 Warteschlange wartet (`EndlessStorageService.hasPendingProgress`) — sonst ist der lokale jünger (offline weitergespielt
 oder beendet), und der Nachlauf bringt ihn hinauf. Ohne vorgemerkten Stand gilt wie bisher der Server (Gerätewechsel).
 
+## „Uhr auf 0 setzen“ (1.129.0)
+
+`EndlessRunStore.restartPuzzleClock` (nur klassischer Lauf, vor dem Fehlzug) zieht die verworfene Puzzle-Zeit von der Sitzung ab
+und sichert Live-Stand UND Spielstand: `resume` nimmt den höheren der beiden.
+
 ## Endlos auf Zeit (1.049.0)
 
 Schalter „Auf Zeit (Zeitrennen)“ im Start-Bildschirm des Endlos-Modus (Nutzerwunsch: ein Puzzle-Sprint gegen die Uhr).

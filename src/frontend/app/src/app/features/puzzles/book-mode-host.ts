@@ -84,6 +84,8 @@ export interface BookModeHost {
 export interface BookModeStrategy {
   /** Eins weiter im jeweiligen Modus (Auto-Weiter, „Nächstes Puzzle“, Überspringen). */
   next(): void;
+  /** Kein „Uhr auf 0 setzen“: Versuch gemeldet oder die Zeit zählt gegen andere. */
+  readonly clockLocked: boolean;
   /** Versuch melden (gelöst/nicht gelöst); jede Strategie prüft selbst, ob sie zuständig ist. */
   recordAttempt(solved: boolean): void;
 }

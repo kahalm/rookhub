@@ -784,6 +784,15 @@ export class EndlessRunStore {
     this.saveLiveElapsedNow();
   }
 
+  /** „Uhr auf 0 setzen“ (nur klassischer Lauf). Auch den Spielstand sichern: er kann die verworfene Zeit schon enthalten
+   *  (Fortsetzen mitten im Puzzle), und {@link resume} nimmt den höheren der beiden Stände. */
+  restartPuzzleClock(): void {
+    if (this.timed || this.puzzleLifeLost) return;
+    this.sessionSeconds.set(this.timer.restartPuzzle());
+    this.saveLiveElapsedNow();
+    this.syncActiveGame();
+  }
+
   stopSessionTimer(): void { this.timer.stop(); }
 
   /** Laufender Run: finalen Live-Zeitstand sichern — der 1-s-Tick kann bis zu 1 s hinterherhängen. */

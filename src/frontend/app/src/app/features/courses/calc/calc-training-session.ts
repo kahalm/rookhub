@@ -140,11 +140,20 @@ export class CalcTrainingSession {
     const bookPuzzleId = this.watchPositionId;
     this.watchPositionId = null;
     this.liveSeconds = 0;
+    this.timer.endLap();
     const seconds = this.watch.stop();
     if (seconds <= 0) return;
     // Jedes gemessene Delta bekommt seine eigene Marke: der Server ADDIERT die Zeit, und ein
     // Wiederholversuch (Antwort verloren, Anfrage angekommen) darf sie nicht doppelt buchen.
     this.host.creditSeconds(bookPuzzleId, seconds, newSecondsToken());
+  }
+
+  /** „War nicht da“: die laufende, noch nicht gebuchte Zeit der offenen Stellung verwerfen — auch aus der Kapitelzeit. */
+  discardRunning(): void {
+    if (!this.running || this.watchPositionId === null) return;
+    this.watch.start(0);
+    this.liveSeconds = 0;
+    this.timer.discardLap();
   }
 
   private currentWatchSeconds(): number {

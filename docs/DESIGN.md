@@ -1005,6 +1005,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   „Gelöst“ und „Sitzung“ (d3); die Stufe steht einmal als „Level n (min–max)“ mit Treppen-Symbol in den Quick-Stats
   (nicht noch in der Aktionszeile, kein Fähnchen), der Tiefen-Regler trägt die sichtbare Beschriftung „Stockfish-Tiefe“
   (d4). Endlos am Handy mit demselben 1-rem-Seitenrand wie Standard/Buch.
+- **„Uhr auf 0 setzen“** (1.129.0): neben JEDER sichtbaren hochzählenden Löse-Uhr derselbe Baustein
+  `app-clock-reset-button` (`autorenew`, 44 px, ohne eigene Zeilenhöhe; die Uhr bleibt mittig), ein Klick ohne Rückfrage, der
+  Fokus bleibt beim Löser. Nur solange die Zeit noch gewertet wird (`canResetClock`). NIE bei Countdown (Endlos auf Zeit),
+  Tagespuzzle, Freundes-Challenge und im Zyklus einer Woodpecker-Herausforderung. Kalkulation: „Laufende Zeit dieser
+  Stellung verwerfen“ (Ergebniskarte und Vollbild-Uhr), weil schon gebuchte Zeit bleibt.
 - **Endlos auf Zeit** (1.049.0, Nutzerwunsch 29.11.: Puzzle-Sprint gegen die Uhr): im Start-Bildschirm direkt unter dem
   Startknopf ein umrandeter Block (Rahmen 12 px Radius, eingeschaltet in `--mat-sys-primary`) mit Schalter „Auf Zeit
   (Zeitrennen)“; an: `mat-button-toggle-group` „3 min“ / „5 min“ / „Eigene Zeit“ (≥ 44 px, bricht um), bei „Eigene Zeit“
@@ -2062,6 +2067,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-08 | 1.129.0 · Löse-Uhr | „Uhr auf 0 setzen“ (`autorenew`) neben jeder hochzählenden Löse-Uhr; nicht bei Zeitlimit und Zeitvergleich mit anderen (Abschnitt Lösezeit) | Zeit verwerfen, in der man nicht da war | Wunsch User 08.12. |
 | 2026-12-08 | 1.128.0 · Woodpecker | Bereich für Einladungen, Herausforderungen und Sammlungen unter den Trainings; Anlegen-Dialog mit Name und „Nur Sammlung speichern“ | Sammlungen teilen und Freunde herausfordern | Wunsch User 08.12. |
 | 2026-12-08 | 1.127.0 · Woodpecker | Recaps: „Recap starten“/„R3 fortsetzen“ am fertigen Training (auch im Archiv), „R3“ im Löser-Kopf, Tabelle im Statistik-Fenster | Fertige Trainings wiederholen, ohne Zyklen zu verändern | Wunsch User 08.12. |
 | 2026-12-08 | 1.126.0 · Woodpecker | „Fester Satz“: Art als Optionsgruppe, Kurse mit aufklappbaren Kapiteln, Summe in der Knopfleiste, Zyklus 1 ohne Frist, „Zyklus beenden“ auf Karte und im Löser (8.x Woodpecker) | Satz vorab wählen, ohne Vier-Wochen-Frist | Wunsch User 08.12. |

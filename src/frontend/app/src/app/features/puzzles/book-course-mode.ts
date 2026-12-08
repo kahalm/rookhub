@@ -54,6 +54,8 @@ export class BookCourseMode implements BookModeStrategy {
    *  (keine auth-pflichtigen Kurs-Endpoints aufrufen). */
   get isAnon(): boolean { return this.h.inCourse && !this.h.isLoggedIn; }
 
+  get clockLocked(): boolean { return this.attemptRecorded; }
+
   /** localStorage-Schlüssel der gemerkten Kurs-Zwischenzeit des aktuellen Puzzles (nur Kursmodus). */
   get elapsedKey(): string | null {
     return this.h.inCourse && this.h.puzzle ? `course:${this.h.puzzle.id}` : null;

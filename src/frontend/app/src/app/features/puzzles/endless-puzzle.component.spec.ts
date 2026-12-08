@@ -2145,3 +2145,55 @@ describe('EndlessPuzzleComponent Lauf teilen', () => {
     expect(c.snackbar.copy).toHaveBeenCalledWith('endless.share.copied');
   });
 });
+
+describe('EndlessPuzzleComponent „Uhr auf 0 setzen“', () => {
+  beforeEach(() => { jasmine.clock().install(); jasmine.clock().mockDate(new Date(Date.UTC(2026, 11, 8, 10))); });
+  afterEach(() => jasmine.clock().uninstall());
+
+  function start(timed = false) {
+    const live: any[] = [], games: any[] = [];
+    const c = makeComponent({}, makeSolveMode(), {
+      saveLiveElapsed: (e: any) => live.push({ ...e }), saveActiveGameLocal: (g: any) => games.push(g && { ...g }),
+    });
+    c.stockfish.getBestMove = () => new Promise(() => {});
+    if (timed) Object.assign(c.config, { timed: true, timeLimitSeconds: 180, timedStartElo: 600, timeIncrementSeconds: 0 });
+    c.startGame();
+    jasmine.clock().tick(600);   // Setup-Zug
+    return { c, live, games };
+  }
+
+  it('zieht nur den Anteil des laufenden Puzzles von der Session ab, auch in beiden gespeicherten Ständen', () => {
+    const { c, live, games } = start();
+    jasmine.clock().tick(10_000);
+    c['puzzleSolved'](false);
+    c.continueAfterSolve();
+    jasmine.clock().tick(600);
+    const before = c.run.sessionSeconds();
+    expect(before).toBeGreaterThanOrEqual(10);
+    jasmine.clock().tick(600_000);
+    expect(c.canResetClock).toBeTrue();
+    c.resetClock();
+    expect(c.elapsedSeconds).toBe(0);
+    const after = c.run.sessionSeconds();
+    expect(after).toBeGreaterThanOrEqual(before);       // gelöstes Puzzle bleibt
+    expect(after).toBeLessThanOrEqual(before + 1);
+    expect(live.at(-1)).toEqual(jasmine.objectContaining({ session: after, puzzle: 0 }));
+    expect(games.at(-1).sessionSeconds).toBe(after);    // Fortsetzen nimmt den höheren der beiden Stände
+    jasmine.clock().tick(5000);
+    expect(c.run.timer.puzzleSeconds()).toBe(5);
+    c['loseLife']();
+    expect(c.canResetClock).toBeFalse();
+    c.ngOnDestroy();
+  });
+
+  it('auf Zeit: kein Knopf, die Restzeit bleibt', () => {
+    const { c } = start(true);
+    jasmine.clock().tick(5000);
+    expect(c.canResetClock).toBeFalse();
+    const left = c.timeLeft;
+    c.resetClock();
+    c.run.restartPuzzleClock();
+    expect(c.timeLeft).toBe(left);
+    c.ngOnDestroy();
+  });
+});

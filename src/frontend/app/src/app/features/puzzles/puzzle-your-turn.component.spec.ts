@@ -104,3 +104,39 @@ describe('PuzzleYourTurnComponent Überspringen neben Aufgeben (2026-10-20)', ()
     } finally { el.remove(); }
   });
 });
+
+describe('PuzzleYourTurnComponent „Uhr auf 0 setzen“', () => {
+  function make(width: number, seconds = 4) {
+    TestBed.configureTestingModule({ imports: [PuzzleYourTurnComponent], providers: [provideTranslateService({ fallbackLang: 'en' })] });
+    const f = TestBed.createComponent(PuzzleYourTurnComponent);
+    const el = f.nativeElement as HTMLElement;
+    el.style.cssText = `display:block;width:${width}px`;
+    f.componentRef.setInput('timerSeconds', seconds);
+    f.detectChanges();
+    return { f, el };
+  }
+
+  it('Knopf nur mit canResetClock; er verschiebt weder die Uhr noch die Zeile', () => {
+    const { f, el } = make(320);
+    const row = el.querySelector('.ytp-clock')!, timer = el.querySelector('.ytp-timer')!;
+    const height = row.getBoundingClientRect().height, left = timer.getBoundingClientRect().left;
+    expect(el.querySelector('app-clock-reset-button')).toBeNull();
+    const reset = jasmine.createSpy('reset');
+    f.componentInstance.clockResetClicked.subscribe(reset);
+    f.componentRef.setInput('canResetClock', true);
+    f.detectChanges();
+    expect(row.getBoundingClientRect().height).toBeCloseTo(height, 0);
+    expect(timer.getBoundingClientRect().left).toBeCloseTo(left, 0);
+    (el.querySelector('app-clock-reset-button button') as HTMLButtonElement).click();
+    expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('läuft in einer schmalen Karte mit langer Zeit nicht über', () => {
+    const { f, el } = make(150, 36_000);
+    f.componentRef.setInput('canResetClock', true);
+    f.detectChanges();
+    const button = el.querySelector('app-clock-reset-button button')!.getBoundingClientRect();
+    expect(button.right).toBeLessThanOrEqual(el.getBoundingClientRect().right + 0.5);
+    expect(button.left).toBeGreaterThanOrEqual(el.querySelector('.ytp-timer')!.getBoundingClientRect().right - 0.5);
+  });
+});

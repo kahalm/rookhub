@@ -1191,3 +1191,73 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
     expect(isServerRestartError(c.loadErrorCause, true)).toBeFalse();
   });
 });
+
+describe('BookPuzzle „Uhr auf 0 setzen“', () => {
+  const ONE = { id: 501, bookFileName: 'wp.pgn', fen: '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', moves: 'a1a8', startPly: -1 };
+  beforeEach(() => { localStorage.clear(); jasmine.clock().install(); jasmine.clock().mockDate(new Date(2026, 11, 8, 12)); });
+  afterEach(() => { jasmine.clock().uninstall(); localStorage.clear(); });
+
+  function woodpecker(plan: Record<string, unknown> = {}): any {
+    const full = { id: 3, cycles: [{ number: 2, attempted: 0 }], setSize: 5, ...plan };
+    const svc = { next: () => of({ puzzle: { ...ONE }, plan: full }), recordAttempt: jasmine.createSpy('recordAttempt').and.returnValue(of(full)) };
+    const c = makeComponent({ params: { planId: '3' }, woodpecker: svc });
+    c.stockfish.getBestMove = () => new Promise(() => {});
+    c.ngOnInit();
+    return { c, svc };
+  }
+
+  it('Kurs: der gemerkte Zwischenstand ist mit weg — auch nach sofortigem Neuladen; danach zählt die neue Zeit', () => {
+    const open = () => {
+      const c = makeComponent({ params: { bookId: '7', mode: 'random' } });
+      c.stockfish.getBestMove = () => new Promise(() => {});
+      c.courseService.getNext = () => of({ solvedCount: 0, total: 1, puzzle: { ...ONE }, completed: false });
+      c.ngOnInit();
+      return c;
+    };
+    const first = open();
+    jasmine.clock().tick(900_000);
+    expect(first.canResetClock).toBeTrue();
+    first.resetClock();
+    first.ngOnDestroy();
+    const second = open();
+    expect(second.elapsedSeconds).toBe(0);
+    jasmine.clock().tick(5000);
+    second.ngOnDestroy();
+    const third = open();
+    expect(third.elapsedSeconds).toBe(5);
+    third.ngOnDestroy();
+  });
+
+  it('Woodpecker meldet nur die Zeit ab dem Reset', () => {
+    const { c, svc } = woodpecker();
+    jasmine.clock().tick(900_000);
+    c.resetClock();
+    jasmine.clock().tick(6000);
+    c.onMoveMade({ orig: 'a1', dest: 'a8' });
+    expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, true, 6, 0, 2);
+    expect(c.canResetClock).toBeFalse();
+    c.ngOnDestroy();
+  });
+
+  it('Woodpecker-Herausforderung: im Zyklus kein Knopf, im Recap schon', () => {
+    const { c } = woodpecker({ inChallenge: true });
+    expect(c.canResetClock).toBeFalse();
+    c.woodpecker.recapId = 4;
+    expect(c.canResetClock).toBeTrue();
+    c.ngOnDestroy();
+  });
+
+  it('einzelnes Buch-Puzzle ja, mit offener Freundes-Challenge und als Tagespuzzle nein', () => {
+    const c = makeComponent();
+    c.stockfish.getBestMove = () => new Promise(() => {});
+    c.puzzle = { ...ONE };
+    c.setupPuzzle(c.puzzle);
+    expect(c.canResetClock).toBeTrue();
+    c.book.challengeId = 8;
+    expect(c.canResetClock).toBeFalse();
+    c.book.challengeId = null;
+    c.daily.date = '20261208';
+    expect(c.canResetClock).toBeFalse();
+    c.ngOnDestroy();
+  });
+});

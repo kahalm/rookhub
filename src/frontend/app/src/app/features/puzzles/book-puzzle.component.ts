@@ -38,7 +38,7 @@ import { AuthService } from '../../core/auth.service';
 import { CourseLanguageService, CourseRef } from '../courses/course-language.service';
 import { labelOr } from '../courses/course-language.util';
 import { loadDailyElapsed, saveDailyElapsed } from './daily-elapsed.util';
-import { loadSolveElapsed, saveSolveElapsed } from './solve-elapsed.util';
+import { clearSolveElapsed, loadSolveElapsed, saveSolveElapsed } from './solve-elapsed.util';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { WorksheetService } from '../worksheets/worksheet.service';
@@ -332,7 +332,15 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   private persistElapsed(): void {
     if (this.isDaily && this.daily.date) { saveDailyElapsed(this.daily.date, this.elapsedSeconds); return; }
     const courseKey = this.course.elapsedKey;
-    if (courseKey) saveSolveElapsed(courseKey, this.elapsedSeconds);
+    if (!courseKey) return;
+    if (this.elapsedSeconds > 0) saveSolveElapsed(courseKey, this.elapsedSeconds);
+    else clearSolveElapsed(courseKey);   // Uhr auf 0 gesetzt: der alte Stand darf nicht wiederkommen
+  }
+
+  protected override get clockLocked(): boolean { return this.modeStrategy.clockLocked; }
+  protected override restartClock(): void {
+    super.restartClock();
+    for (const split of Object.values(this.splits)) split.seconds = 0;
   }
 
   protected override get offPathWarnThreshold(): number { return this.prefs.offPathWarnMoves; }

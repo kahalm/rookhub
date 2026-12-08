@@ -4,6 +4,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ClockResetButtonComponent } from '../../../shared/clock-reset/clock-reset-button.component';
 
 /**
  * Ergebnisfeld des Kalkulations-Modus (Zerlegung Z20): Festlegung, Rechenzeit an der Stellung und der Knopf
@@ -13,7 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 @Component({
   selector: 'app-calc-result-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatTooltipModule, TranslatePipe],
+  imports: [MatButtonModule, MatCardModule, MatIconModule, MatTooltipModule, TranslatePipe, ClockResetButtonComponent],
   templateUrl: './calc-result-card.component.html',
   styleUrls: ['./calc-result-card.component.scss'],
 })
@@ -22,6 +23,9 @@ export class CalcResultCardComponent {
   readonly chosenSan = input<string | null>(null);
   /** Rechenzeit an der Stellung inkl. laufender Sitzung („m:ss"). */
   readonly positionTime = input('');
+  /** Läuft die Uhr? Dann lässt sich die laufende Zeit verwerfen. */
+  readonly timing = input(false);
+  readonly discardTime = output<void>();
   /** Ist die Stellung bewertet? */
   readonly graded = input(false);
   /** Beschriftung des Knopfes: „Ergebnis" bzw. die gewählte Stufe. */

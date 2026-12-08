@@ -204,6 +204,8 @@ public class WoodpeckerChallengeTests : IDisposable
         var id = (await _challenges.OverviewAsync(Ben)).Invites.Single().Id;
         var ben = await _challenges.AcceptAsync(Ben, id, false);
         var anna = await _service.CreateAsync(Anna, false, new CreateWoodpeckerPlanDto { CollectionId = c.Id });   // hängt sich an
+        Assert.True(ben.InChallenge);                                   // die Absenderin nimmt von Anfang an teil
+        Assert.True((await _service.GetAsync(Anna, anna.Id)).InChallenge);
         await SolveAsync(Anna, anna.Id, 3, true, 10);
         await SolveAsync(Ben, ben.Id, 2, false, 4);
         await _service.FinishSetAsync(Ben, ben.Id);
@@ -218,6 +220,7 @@ public class WoodpeckerChallengeTests : IDisposable
         await Assert.ThrowsAsync<NotFoundException>(() => _challenges.GetAsync(Cora, id));
 
         await _challenges.LeaveAsync(Ben, id);
+        Assert.False((await _service.GetAsync(Anna, anna.Id)).InChallenge);
         Assert.Equal("anna", Assert.Single((await _challenges.GetAsync(Anna, id)).Members).Username);
         await Assert.ThrowsAsync<NotFoundException>(() => _challenges.GetAsync(Ben, id));
         Assert.Equal(2, (await _service.GetAsync(Ben, ben.Id)).SetSize);

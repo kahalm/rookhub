@@ -245,6 +245,9 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
     });
   }
 
+  /** Freundes-Challenge: der Absender sieht die Zeit → kein „Uhr auf 0 setzen“. */
+  protected override get clockLocked(): boolean { return this.attemptRecorded || this.revenge.challengeOpen; }
+
   /** P-1: der erste Fehlzug ist der gewertete Fehlversuch (Elo/Statistik sofort). Danach bleibt `attemptRecorded`
    *  bis zum nächsten Puzzle gesetzt — Zurücksetzen, Mausrutscher und „Nochmal“ melden nichts mehr. */
   protected override onFirstWrongMove(): void {

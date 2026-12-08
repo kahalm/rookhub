@@ -152,6 +152,12 @@
                       [attr.aria-label]="trainingActionKey | translate">
                 <mat-icon>{{ timerRunning ? 'stop' : 'play_arrow' }}</mat-icon>
               </button>
+              @if (timerRunning) {
+                <button type="button" class="calc-fs-timer-btn" (mousedown)="$event.preventDefault()" (click)="discardTime()"
+                        [attr.title]="'calc.timer.discard' | translate" [attr.aria-label]="'calc.timer.discard' | translate">
+                  <mat-icon>autorenew</mat-icon>
+                </button>
+              }
             </div>
           </app-puzzle-board>
         </div>
@@ -239,6 +245,7 @@
 
         <!-- Festlegung · Rechenzeit · Ergebnis — Darstellung in CalcResultCardComponent. -->
         <app-calc-result-card [chosenSan]="review.chosenSan" [positionTime]="labels.positionTimeDisplay"
+          [timing]="timerRunning" (discardTime)="discardTime()"
           [graded]="review.grade !== null" [gradeLabel]="labels.gradeButtonLabel"
           [score]="labels.scoreDisplay(labels.positionPoints, maxPointsPerPosition)"
           (openGrade)="openGradeDialog()" (analyze)="analyzeCurrentLine()" [canRoom]="loggedIn" (room)="openRoom()" />

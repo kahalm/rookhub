@@ -25,6 +25,9 @@ export class PuzzleRevengeRound {
 
   constructor(private readonly http: HttpClient) {}
 
+  /** Die Lösezeit dieses Puzzles geht noch an den Herausforderer. */
+  get challengeOpen(): boolean { return this.challengeId != null && !this.challengeResolved; }
+
   /** Beansprucht genau einmal die offene Challenge für diesen (ersten) Versuch; die Meldung folgt erst nach dem
    *  gespeicherten Versuch (fire-and-forget). `null` = nichts zu melden. Sofort beansprucht, damit ein späteres,
    *  fremdes Puzzle derselben Seite die Challenge nicht mit seinem Ergebnis meldet. */

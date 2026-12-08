@@ -216,6 +216,8 @@
               [kindOfSolved]="kindOfSolved"
               (showSolutionClicked)="revealSolution()"
               [elapsedSeconds]="elapsedSeconds"
+              [canResetClock]="canResetClock"
+              (clockResetClicked)="resetClock()"
               [showMouseslip]="!mouseslipUsed && (!onSolutionPath || hasMadeFirstMove)"
               [hasMadeFirstMove]="hasMadeFirstMove"
               [alternativeSolve]="alternativeSolve"
