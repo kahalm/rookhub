@@ -177,6 +177,7 @@ public class SharedLiveViewsTests : IDisposable
         await using (var other = new AppDbContext(_options))
             await new SharedLiveViews(other, _changes).UpdateAsync(created.Token, View("Pinggau-Friedberg", "1.1"), null, created.EditKey, default);
         for (var i = 0; i < 250 && Count(body.Text, "event: snapshot") < 2; i++) await Task.Delay(20);
+        await _src.StreamOpenedAsync(RoundId);                                              // sonst bricht abort evtl. vor dem Stromöffnen ab
         abort.Cancel();
         await run;
         Assert.Equal(2, Count(body.Text, "event: view"));

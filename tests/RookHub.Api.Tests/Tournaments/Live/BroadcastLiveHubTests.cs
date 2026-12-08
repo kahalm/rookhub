@@ -46,7 +46,6 @@ public class BroadcastLiveHubTests
         });
         var a = hub.Subscribe(Round, finished: false, wantsEval: false);
         await Next<LiveSnapshot>(a);
-        await Until(() => src.StreamsOpened == 1);
         await Until(() => src.StreamsOpened >= 2);                        // nichts kam → neu aufgebaut
         await src.StreamOf(Round).Writer.WriteAsync(LivePgn.Game("g1", "A", "B", "1. e4 { [%clk 1:30:00] } 1... c5 { [%clk 1:29:50] }"));
         Assert.Equal(2, (await Next<LiveGameChanged>(a)).Game.Plies);
@@ -269,7 +268,8 @@ public class BroadcastLiveHubTests
         src.StreamOf(Round).Writer.Complete();                             // Neuverbindung → Abgleich mit dem Export
         var snap = await Next<LiveSnapshot>(a);
         Assert.Equal(["W0ALPVpb", "fGU4RMj9"], snap.Games.Select(g => g.Id).Order(StringComparer.Ordinal));
-        Assert.Equal("live", snap.State);
+        // Abgleich und neuer Strom laufen nebeneinander: kommt der Abgleich zuerst, folgt „live“ als eigenes Ereignis.
+        if (snap.State != "live") Assert.Equal("live", (await Next<LiveStateChanged>(a)).State);
         Assert.Equal(2, hub.Peek(Round)!.Count);
         Assert.Null(hub.PeekPgn(Round, "WmuQuGE5"));
     }

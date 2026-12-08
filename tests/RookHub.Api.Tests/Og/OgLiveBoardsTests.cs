@@ -79,8 +79,8 @@ public class OgLiveBoardsTests : IDisposable
     {
         await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
         await using var viewer = hub.Subscribe(RoundId, finished: false, wantsEval: false);
-        for (var i = 0; i < 250 && hub.Peek(RoundId) is not { Count: > 0 }; i++) await Task.Delay(20);
-        var opened = _src.StreamsOpened;
+        await _src.StreamOpenedAsync(RoundId);                                          // danach liegen auch die Partien im Speicher
+        Assert.Single(hub.Peek(RoundId)!);
 
         var page = await Meta(hub).ResolvePageAsync($"/tournaments/{Linked}/live?round=1&team=SK%20Schwaz", Base, default,
             OgIndexHtmlProvider.TurnierSite);
@@ -92,7 +92,8 @@ public class OgLiveBoardsTests : IDisposable
         Assert.Contains("Runde läuft gerade", page.Description);
         Assert.Equal($"{Base}/tournaments/{Linked}/live?round=1&team=SK%20Schwaz", page.CanonicalUrl);
         Assert.Equal($"{Base}/api/og/img/tournament/{Linked}.png", page.ImageUrl);
-        Assert.Equal(opened, _src.StreamsOpened);                                       // die Vorschau öffnet keinen Strom
+        Assert.Equal(1, _src.StreamsOpened);                                            // nur der des Zuschauers, die Vorschau öffnet keinen
+        Assert.Equal((1, 1), (hub.OpenFeeds, hub.Viewers(RoundId)));                    // und meldet sich auch nicht als Zuschauer an
     }
 
     [Fact]

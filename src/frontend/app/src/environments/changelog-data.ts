@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.122.2", date: "2026-12-08", changes: [
+    { en: "Test only: the test for the link preview of the live boards now waits for the opened stream instead of guessing when it is there.",
+      de: "Nur Test: Der Test zur Link-Vorschau der Live-Bretter wartet jetzt auf den geöffneten Strom, statt den Zeitpunkt zu erraten." },
+  ] },
   { version: "1.122.1", date: "2026-12-08", changes: [
     { en: "Boards: the promotion picker and evaluation bars now match the drawn board exactly on every page. With a UI size above 100% the highlighted squares, the promotion picker and the bars of the live boards were far too large.",
       de: "Bretter: Umwandlungs-Auswahl und Bewertungsleisten passen jetzt auf allen Seiten genau zum gezeichneten Brett. Bei einer UI-Größe über 100 % waren Feldrahmen, Umwandlungs-Auswahl und die Leisten der Live-Bretter viel zu groß." },

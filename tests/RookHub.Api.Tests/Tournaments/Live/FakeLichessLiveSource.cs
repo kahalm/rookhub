@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using RookHub.Api.Services.Tournaments.Live;
@@ -39,10 +40,26 @@ internal sealed class FakeLichessLiveSource : ILichessLiveSource
         return Task.FromResult(RoundPgn.GetValueOrDefault(roundId));
     }
 
+    private readonly ConcurrentDictionary<string, TaskCompletionSource> _opened = new();
+    private TaskCompletionSource OpenedOf(string roundId) =>
+        _opened.GetOrAdd(roundId, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
+
+    /// <summary>
+    /// Wartet, bis der Hub den Strom der Runde geöffnet hat (danach zählt <see cref="StreamsOpened"/> ihn mit). Nötig vor jedem
+    /// Vergleich der Stromzahl: Partien und Vollstand kommen aus dem Runden-PGN, der Hub öffnet den Strom erst DANACH —
+    /// <c>Peek</c> oder ein Snapshot sagen also nichts über den Strom (CI-Ausfall 08.12.2026, Tag v1.122.1).
+    /// </summary>
+    public async Task StreamOpenedAsync(string roundId)
+    {
+        try { await OpenedOf(roundId).Task.WaitAsync(TimeSpan.FromSeconds(30)); }
+        catch (TimeoutException) { Assert.Fail($"Der Hub hat den Lichess-Strom der Runde {roundId} nie geöffnet (30 s gewartet)."); }
+    }
+
     public async IAsyncEnumerable<string> StreamRoundAsync(string roundId, [EnumeratorCancellation] CancellationToken ct)
     {
         Interlocked.Increment(ref StreamsOpened);
         lock (StreamedRounds) StreamedRounds.Add(roundId);
+        OpenedOf(roundId).TrySetResult();
         var ch = StreamOf(roundId);
         yield return "";                                                   // verbunden (wie HttpLichessLiveSource)
         try
