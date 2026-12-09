@@ -41,7 +41,7 @@ public class SavedGameService
     private readonly PlayerTitles _titles;
 
     public SavedGameService(AppDbContext db, GameAnalysisService analyses, RepertoireAnalyzeService repertoires,
-        ILogger<SavedGameService>? logger = null, IMemoryCache? cache = null)
+        ILogger<SavedGameService>? logger = null, IMemoryCache? cache = null, ILichessGameHeaders? lichessHeaders = null)
     {
         _db = db;
         var log = logger ?? NullLogger<SavedGameService>.Instance;
@@ -49,7 +49,7 @@ public class SavedGameService
         _sharing = new SavedGameSharing(db, _titles);
         _link = new SavedGameAnalysisLink(db, analyses, repertoires);
         _correction = new SavedGameCorrection(db, this, analyses.InterruptJob);
-        _import = new SavedGameImport(db, this, _link, _correction, log);
+        _import = new SavedGameImport(db, this, _link, _correction, log, lichessHeaders);
         _listing = new SavedGameListing(db, _titles);
     }
 

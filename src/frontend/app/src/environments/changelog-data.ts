@@ -10,6 +10,12 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.132.0", date: "2026-12-09", changes: [
+    { en: "My games: games saved from Lichess's new game address (/game/…) again get the right result, the ratings and clean player names. If the extension sends gaps, RookHub now fetches them from Lichess itself; saving the game again repairs an earlier copy instead of creating a second one.",
+      de: "Meine Partien: Partien, die von der neuen Lichess-Adresse (/game/…) gespeichert werden, bekommen wieder das richtige Ergebnis, die Wertungszahlen und saubere Spielernamen. Schickt die Erweiterung Lücken, holt RookHub sie selbst bei Lichess; erneutes Speichern repariert eine früher gespeicherte Fassung, statt eine zweite anzulegen." },
+    { en: "Administration: repair run for saved Lichess games with an open result, missing ratings or the page title as a name (dry run first).",
+      de: "Verwaltung: Reparaturlauf für gespeicherte Lichess-Partien mit offenem Ergebnis, fehlenden Wertungszahlen oder Seitentitel als Namen (zuerst Probelauf)." },
+  ] },
   { version: "1.131.2", date: "2026-12-08", changes: [
     { en: "Large UI size on phones (125 to 200 %): dialogs scroll as a whole, so Save and Cancel are always reachable. The e-book board, menus and QR codes fit the screen.",
       de: "Große UI-Größe am Handy (125 bis 200 %): Dialoge scrollen als Ganzes, „Speichern“ und „Abbrechen“ sind immer erreichbar. E-Book-Brett, Menüs und QR-Codes passen auf den Bildschirm." },

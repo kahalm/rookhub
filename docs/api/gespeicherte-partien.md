@@ -447,3 +447,25 @@ schon in der Adresse), `lp` (LeagueHub `/partie/{token}`, seit 2026-11-22) wie `
 auch bei abgelaufenem oder widerrufenem Link (normaler Zugriff; `TrainingLessonShares.LessonOfAnyAsync`, nur für diesen Weg), `r` der Besitzer. Alles andere — unbekannter, widerrufener
 oder abgelaufener Link, kein Zugriff, unbekannte Art — ist dasselbe 404 ohne Rumpf, also keine Id an Unberechtigte; Gäste 401.
 Oberfläche: `docs/frontend/routing.md`, Abschnitt „Teilen-Link → volle Seite“.
+
+## Lichess-Partien: Kopfdaten vom Server (1.132.0)
+
+Lichess zeigt Partien seit Dezember 2026 auch unter `/game/{id}[/white|/black]`. RepCheck ≤ 1.75.0 erkannte die Adresse nicht
+und schickte bei „Partie speichern“ keine Id, Ergebnis `*`, keine Wertungen und den Seitentitel als Namen („Rapid Chess • kahalm“,
+Prod-Partie 3120 am 09.12.2026). Seitdem gilt bei `source = lichess` in `SavedGameImport.SaveAsync`:
+
+- Fehlt `externalId`, liest der Server die Partie-Id aus `sourceUrl` (`LichessGameIds.FromUrl`, alte und neue Adresse; Analysebrett,
+  Studie, Übertragung → keine Id, N8-001 bleibt).
+- Namen verlieren den Vorspann bis zum letzten „•“ (`LichessGameIds.CleanName`).
+- Fehlen Ergebnis, eine Wertung oder ein Name, fragt der Server einmal `GET https://lichess.org/game/export/{id}?moves=false`
+  (`ILichessGameHeaders`, 8 s, best effort, ohne Anmeldung). Lichess-Namen ersetzen die gesendeten; Ergebnis, Wertungen,
+  Bedenkzeit und Datum füllen nur Lücken.
+- Dublette auch für eine früher OHNE Id gespeicherte Partie desselben Kontos, deren Link auf dieselbe Partie zeigt — sie wird
+  geheilt und bekommt die Id, statt dass eine zweite entsteht. Heilen ersetzt `*` durch ein Ergebnis; ein Save ohne Ergebnis
+  löscht ein gespeichertes nie.
+
+**Reparatur des Bestands (Admin):** `GET /api/admin/saved-games/lichess-repair?max=200` (Probelauf, fragt Lichess, ändert nichts)
+→ `{ applied, candidates, heal, items[] }`, je Partie `action` `heal`/`unchanged`/`unreachable`/`no-id`/`edited`;
+`POST /api/admin/saved-games/lichess-repair/apply` ergänzt (nicht aus einer Impersonation). Kandidaten: `Source = lichess` mit
+Ergebnis `*`, fehlender Wertung oder „•“ im Namen; neu gebaut wird nur ein PGN aus „Partie speichern“ ohne Kommentare.
+Die Zusammenfassung durch Claude wird dabei NICHT neu erzeugt.

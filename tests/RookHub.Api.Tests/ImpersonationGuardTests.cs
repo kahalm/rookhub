@@ -51,6 +51,8 @@ public class ImpersonationGuardTests
         // Reparatur der Partieanalysen (0.990.0): besitzerübergreifend, nur der Admin selbst.
         { typeof(RookHub.Api.Controllers.Games.AdminGameAnalysisRepairController), nameof(RookHub.Api.Controllers.Games.AdminGameAnalysisRepairController.DryRun) },
         { typeof(RookHub.Api.Controllers.Games.AdminGameAnalysisRepairController), nameof(RookHub.Api.Controllers.Games.AdminGameAnalysisRepairController.Apply) },
+        // Lichess-Partien aus dem Export ergänzen (1.132.0): besitzerübergreifend, nur der Admin selbst.
+        { typeof(RookHub.Api.Controllers.Games.AdminSavedGameLichessRepairController), nameof(RookHub.Api.Controllers.Games.AdminSavedGameLichessRepairController.Apply) },
     };
 
     [Theory]

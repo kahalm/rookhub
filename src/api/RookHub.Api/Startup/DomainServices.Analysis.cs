@@ -106,6 +106,9 @@ public static partial class DomainServicesSetup
     {
         services.AddScoped<GameAnalysisService>();
         services.AddScoped<SavedGameService>();
+        // Kopfdaten einer Lichess-Partie für „Partie speichern“ + Reparaturlauf (1.132.0, Prod-Partie 3120).
+        services.AddScoped<ILichessGameHeaders, HttpLichessGameHeaders>();
+        services.AddScoped<SavedGameLichessRepair>();
         services.AddScoped<ClubGameReferences>();   // Kopien von Vereinspartien → Verweise (0.924.0)
         services.AddScoped<GameAnalysisRepair>();   // Reparatur nach dem Provider-Versatz (0.990.0, Admin)
         services.AddScoped<OwnGameSummaries>();   // Zusammenfassung eigener Partien (0.923.0)

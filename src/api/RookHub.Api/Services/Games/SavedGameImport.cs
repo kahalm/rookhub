@@ -26,10 +26,12 @@ internal sealed class SavedGameImport
     private readonly SavedGameAnalysisLink _link;
     private readonly SavedGameCorrection _correction;
     private readonly ILogger<SavedGameService> _logger;
+    private readonly ILichessGameHeaders? _lichess;
 
     internal SavedGameImport(AppDbContext db, SavedGameService owner, SavedGameAnalysisLink link, SavedGameCorrection correction,
-        ILogger<SavedGameService> logger)
+        ILogger<SavedGameService> logger, ILichessGameHeaders? lichess = null)
     {
+        _lichess = lichess;
         _db = db;
         _owner = owner;
         _link = link;
@@ -62,6 +64,16 @@ internal sealed class SavedGameImport
         var result = dto.Result?.Trim();
         if (result == null || !AllowedResults.Contains(result)) result = "*";
 
+        if (source == "lichess")
+        {
+            // Lichess zeigt Partien seit Dezember 2026 auch unter /game/{id}; RepCheck ≤ 1.73.3 erkannte das nicht und
+            // schickte keine Id, kein Ergebnis, keine Wertungen und den Seitentitel als Namen (Prod-Partie 3120).
+            externalId ??= LichessGameIds.FromUrl(dto.SourceUrl);
+            dto.White = LichessGameIds.CleanName(dto.White);
+            dto.Black = LichessGameIds.CleanName(dto.Black);
+            if (externalId != null) result = await FillFromLichessAsync(externalId, dto, result);
+        }
+
         // Dedup: gleicher User + Source + ExternalId → bestehende Partie. Wenn der neue
         // Save BESSER ist (mehr Züge, erstmals Elo ODER fehlende Spieler/Bedenkzeit/Datum), heilt er den Datensatz in-place
         // (gleiches ShareToken/Id) — so repariert ein Re-Save eine alt gespeicherte,
@@ -74,14 +86,19 @@ internal sealed class SavedGameImport
         if (externalId != null)
         {
             var existing = await _db.SavedGames
-                .FirstOrDefaultAsync(g => g.UserId == userId && g.Source == source && g.ExternalId == externalId);
+                .FirstOrDefaultAsync(g => g.UserId == userId && g.Source == source && g.ExternalId == externalId)
+                ?? await FindLichessWithoutIdAsync(userId, source, externalId);
             if (existing != null)
             {
                 var stored = SanKeys(StoredSans(existing.Pgn));
                 var incoming = SanKeys(moves);
                 if (IsPrefixOf(stored, incoming))
                 {
-                    if (TryHeal(existing, moves, dto, result))
+                    // Ohne Id gespeicherte Lichess-Partie (alte RepCheck-Fassung): die Id nachtragen, damit sie künftig
+                    // als Dublette erkannt wird.
+                    var idAdded = existing.ExternalId == null;
+                    if (idAdded) existing.ExternalId = externalId;
+                    if (TryHeal(existing, moves, dto, result) || idAdded)
                     {
                         // Neue Züge (nicht nur Elo): wie beim Korrigieren gehört, was an der alten Zugfolge hing, nicht
                         // mehr zur Partie — sonst gab „Analysieren" die alte Kurve als „Reused" zurück (N8-002).
@@ -141,6 +158,45 @@ internal sealed class SavedGameImport
                 "Partie speichern: {Source}-Partie {ExternalId} von User {UserId} setzt die gespeicherte Partie {ExistingGameId} nicht fort — als neue Partie {SavedGameId} ohne ExternalId angelegt",
                 source, divergedFrom.ExternalId, userId, divergedFrom.Id, entity.Id);
         return SavedGameService.MapDetail(entity);
+    }
+
+    /// <summary>
+    /// Fehlen dem Save Ergebnis, Wertungen oder saubere Namen, fragt der Server den Lichess-Export (best effort). Lichess
+    /// ist die kanonische Quelle: seine Namen ersetzen die aus dem Seitentitel, Ergebnis und Wertungen füllen nur Lücken.
+    /// Gibt das (evtl. ergänzte) Ergebnis zurück.
+    /// </summary>
+    private async Task<string> FillFromLichessAsync(string gameId, SaveGameInputDto dto, string result)
+    {
+        var missing = result == "*" || !IsPlausibleElo(dto.WhiteElo) || !IsPlausibleElo(dto.BlackElo)
+            || string.IsNullOrWhiteSpace(dto.White) || string.IsNullOrWhiteSpace(dto.Black);
+        if (!missing || _lichess == null) return result;
+        var h = await _lichess.FetchAsync(gameId);
+        if (h == null) return result;
+        return ApplyLichessHeaders(dto, result, h);
+    }
+
+    /// <summary>Lichess-Kopf in einen Save übernehmen (siehe <see cref="FillFromLichessAsync"/>); gibt das Ergebnis zurück.</summary>
+    internal static string ApplyLichessHeaders(SaveGameInputDto dto, string result, LichessGameHeaderInfo h)
+    {
+        if (!string.IsNullOrWhiteSpace(h.White)) dto.White = h.White;
+        if (!string.IsNullOrWhiteSpace(h.Black)) dto.Black = h.Black;
+        if (!IsPlausibleElo(dto.WhiteElo)) dto.WhiteElo = h.WhiteElo;
+        if (!IsPlausibleElo(dto.BlackElo)) dto.BlackElo = h.BlackElo;
+        if (CleanTimeControl(dto.TimeControl) == null) dto.TimeControl = h.TimeControl;
+        dto.PlayedAt ??= h.PlayedAt;
+        return result == "*" && h.Result != null ? h.Result : result;
+    }
+
+    /// <summary>Eine Lichess-Partie desselben Kontos, die OHNE Id gespeichert wurde, deren Link aber auf diese Partie zeigt.</summary>
+    private async Task<SavedGame?> FindLichessWithoutIdAsync(int userId, string source, string gameId)
+    {
+        if (source != "lichess") return null;
+        var candidates = await _db.SavedGames
+            .Where(g => g.UserId == userId && g.Source == source && g.ExternalId == null && g.SourceUrl != null
+                && g.SourceUrl.Contains(gameId))
+            .OrderBy(g => g.Id)
+            .ToListAsync();
+        return candidates.FirstOrDefault(g => LichessGameIds.FromUrl(g.SourceUrl) == gameId);
     }
 
     /// <summary>
@@ -288,7 +344,11 @@ internal sealed class SavedGameImport
         var newHasElo = IsPlausibleElo(dto.WhiteElo) || IsPlausibleElo(dto.BlackElo);
         var oldHasElo = ParseEloHeader(existing.Pgn, "WhiteElo") != null || ParseEloHeader(existing.Pgn, "BlackElo") != null;
         var moreMoves = moves.Count > CountPlies(existing.Pgn);
-        if (!moreMoves && !(newHasElo && !oldHasElo) && !FillsMissing(existing, dto)) return false;
+        // Ein Ergebnis ersetzt „*" (Prod-Partie 3120: als offen gespeichert, Schwarz hatte aufgegeben); ein Save ohne
+        // Ergebnis löscht ein gespeichertes nie.
+        var fillsResult = existing.Result is null or "*" && result != "*";
+        if (result == "*" && existing.Result is { } kept && kept != "*" && AllowedResults.Contains(kept)) result = kept;
+        if (!moreMoves && !(newHasElo && !oldHasElo) && !fillsResult && !FillsMissing(existing, dto)) return false;
 
         // Das PGN wird aus dem NEUEN Save gebaut — was ihm fehlt, kommt aus der gespeicherten Partie, sonst stünde im Kopf
         // „?" bzw. keine Wertung, während die Spalten den alten Wert behalten.
@@ -323,7 +383,10 @@ internal sealed class SavedGameImport
         => (string.IsNullOrWhiteSpace(existing.White) && !string.IsNullOrWhiteSpace(dto.White))
            || (string.IsNullOrWhiteSpace(existing.Black) && !string.IsNullOrWhiteSpace(dto.Black))
            || (existing.TimeControl == null && CleanTimeControl(dto.TimeControl) != null)
-           || (existing.PlayedAt == null && dto.PlayedAt.HasValue);
+           || (existing.PlayedAt == null && dto.PlayedAt.HasValue)
+           // Seitentitel statt Name („Rapid Chess • kahalm", RepCheck ≤ 1.73.3 auf lichess) → ein sauberer Name heilt.
+           || (LichessGameIds.HasTitlePrefix(existing.White) && !string.IsNullOrWhiteSpace(dto.White) && !LichessGameIds.HasTitlePrefix(dto.White))
+           || (LichessGameIds.HasTitlePrefix(existing.Black) && !string.IsNullOrWhiteSpace(dto.Black) && !LichessGameIds.HasTitlePrefix(dto.Black));
 
     private Task<string> GenerateUniqueTokenAsync()
         => ShareTokens.NewUniqueAsync(t => _db.SavedGames.AnyAsync(g => g.ShareToken == t));

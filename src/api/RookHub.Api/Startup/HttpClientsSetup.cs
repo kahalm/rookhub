@@ -54,6 +54,13 @@ public static class HttpClientsSetup
             client.Timeout = Timeout.InfiniteTimeSpan;
             client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
         });
+        // Kopfdaten einer Lichess-Partie für „Partie speichern“ (1.132.0): öffentlicher Export, ohne Anmeldung, ohne persönliche Daten.
+        services.AddHttpClient(RookHub.Api.Services.Games.HttpLichessGameHeaders.ClientName, client =>
+        {
+            client.BaseAddress = new Uri((configuration["Lichess:SiteUrl"] ?? "https://lichess.org").TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(15);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+        });
         // chess.com-Übertragungen der Live-Bretter (1.040.0): die JSON-Endpunkte der Events-Seite; gzip, Zeitgrenze je Abruf
         // in HttpChessComEventsApi (15 s), derselbe User-Agent ohne persönliche Daten.
         services.AddHttpClient(RookHub.Api.Services.Tournaments.Live.HttpChessComEventsApi.ClientName, client =>
