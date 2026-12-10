@@ -3952,7 +3952,8 @@
     "withoutEngine": "بلا محرك",
     "withEngine": "مع المحرك",
     "liveLoadFailed": "تعذّر تحميل المباراة المباشرة.",
-    "nodesProgress": "{{nodes}}/{{goal}} عقدة"
+    "nodesProgress": "{{nodes}}/{{goal}} عقدة",
+    "nodes": "العُقد"
   },
   "stats": {
     "puzzleRating": "التصنيف {{rating}}",

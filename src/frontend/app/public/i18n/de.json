@@ -4315,7 +4315,8 @@
       "result": "Bewertung",
       "failed": "Keine Bewertung"
     },
-    "nodesProgress": "{{nodes}}/{{goal}} Knoten"
+    "nodesProgress": "{{nodes}}/{{goal}} Knoten",
+    "nodes": "Knoten"
   },
   "stats": {
     "puzzleRating": "Wertung {{rating}}",

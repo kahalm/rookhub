@@ -4315,7 +4315,8 @@
       "result": "Evaluation",
       "failed": "No evaluation"
     },
-    "nodesProgress": "{{nodes}}/{{goal}} nodes"
+    "nodesProgress": "{{nodes}}/{{goal}} nodes",
+    "nodes": "Nodes"
   },
   "stats": {
     "puzzleRating": "Rated {{rating}}",

@@ -98,6 +98,7 @@ export class AnalysisEnginePicker {
   /** Verdrahtet die aktuelle Auswahl in den Engine-Service (Transport = HTTP-Proxy) und startet neu. */
   private apply(): void {
     const info = this.list.find(e => e.id === this.selectedId) ?? null;
+    this.host.engine.setNodeGoal(this.host.settings.loadNodes(this.selectedId));
     this.host.engine.setRemoteEngine(info, (id, work) => this.host.externalEngines.analyse(id, work));
     // Wandert die Haupt-Engine auf die, die gerade als Vergleich läuft, muss die Vergleichs-
     // seite ausweichen — sonst rechnen beide Instanzen dasselbe.

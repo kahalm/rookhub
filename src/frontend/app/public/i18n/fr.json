@@ -3952,7 +3952,8 @@
     "withoutEngine": "Sans moteur",
     "withEngine": "Avec moteur",
     "liveLoadFailed": "Impossible de charger la partie en direct.",
-    "nodesProgress": "{{nodes}}/{{goal}} nœuds"
+    "nodesProgress": "{{nodes}}/{{goal}} nœuds",
+    "nodes": "Nœuds"
   },
   "stats": {
     "puzzleRating": "Classement {{rating}}",

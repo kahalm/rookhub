@@ -3952,7 +3952,8 @@
     "withoutEngine": "Sem motor",
     "withEngine": "Com motor",
     "liveLoadFailed": "Não foi possível carregar a partida em direto.",
-    "nodesProgress": "{{nodes}}/{{goal}} nós"
+    "nodesProgress": "{{nodes}}/{{goal}} nós",
+    "nodes": "Nós"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

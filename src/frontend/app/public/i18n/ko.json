@@ -3952,7 +3952,8 @@
     "withoutEngine": "엔진 없이",
     "withEngine": "엔진 사용",
     "liveLoadFailed": "라이브 대국을 불러올 수 없습니다.",
-    "nodesProgress": "{{nodes}}/{{goal}} 노드"
+    "nodesProgress": "{{nodes}}/{{goal}} 노드",
+    "nodes": "노드"
   },
   "stats": {
     "puzzleRating": "레이팅 {{rating}}",

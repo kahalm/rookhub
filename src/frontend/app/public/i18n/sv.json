@@ -3952,7 +3952,8 @@
     "withoutEngine": "Utan motor",
     "withEngine": "Med motor",
     "liveLoadFailed": "Livepartiet kunde inte läsas in.",
-    "nodesProgress": "{{nodes}}/{{goal}} noder"
+    "nodesProgress": "{{nodes}}/{{goal}} noder",
+    "nodes": "Noder"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

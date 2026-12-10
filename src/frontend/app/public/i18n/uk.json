@@ -3952,7 +3952,8 @@
     "withoutEngine": "Без рушія",
     "withEngine": "З рушієм",
     "liveLoadFailed": "Не вдалося завантажити партію наживо.",
-    "nodesProgress": "{{nodes}}/{{goal}} вузлів"
+    "nodesProgress": "{{nodes}}/{{goal}} вузлів",
+    "nodes": "Вузли"
   },
   "stats": {
     "puzzleRating": "Рейтинг {{rating}}",

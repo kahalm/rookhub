@@ -60,6 +60,17 @@ public class EngineStreamProxyTests
         Assert.Equal(1, defaults.Hash);
     }
 
+    [Fact]
+    public void WorkFor_kapptKnotenzielAufDieLiveGrenze_darunterUnveraendert()
+    {
+        var r = Valid(); r.Depth = null; r.Nodes = 2_000_000_000;
+        Assert.Null(EngineStreamProxy.ValidateWork(r));                     // gültig — wird nur gekappt
+        Assert.Equal(10_000_000, EngineStreamProxy.WorkFor(r, Engine(4, 256)).Nodes);
+        r.Nodes = 250_000;
+        Assert.Equal(250_000, EngineStreamProxy.WorkFor(r, Engine(4, 256)).Nodes);
+        Assert.Equal(10_000_000, EngineStreamProxy.MaxLiveNodes);           // = höchste Stufe am Analysebrett (NODE_OPTIONS)
+    }
+
     [Theory]
     [InlineData("abc", "***")]
     [InlineData("lip_1234567890", "**********7890")]

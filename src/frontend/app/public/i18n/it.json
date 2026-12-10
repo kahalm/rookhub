@@ -3952,7 +3952,8 @@
     "withoutEngine": "Senza motore",
     "withEngine": "Con motore",
     "liveLoadFailed": "Impossibile caricare la partita in diretta.",
-    "nodesProgress": "{{nodes}}/{{goal}} nodi"
+    "nodesProgress": "{{nodes}}/{{goal}} nodi",
+    "nodes": "Nodi"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

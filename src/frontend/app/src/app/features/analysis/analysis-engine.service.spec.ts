@@ -293,6 +293,21 @@ describe('AnalysisEngineService external engine (remote)', () => {
     expect(state.running).toBeFalse();
   });
 
+  // 1.134.0: Knotenziel am Analysebrett wählbar, gedeckelt wie am Server (10 Mio.).
+  it('Lc0 uses the chosen node goal, clamped to the server cap', async () => {
+    const eng = new TestEngine();
+    const works: any[] = [];
+    eng.setRemoteEngine({ id: 'rhe_lc0', name: 'Spark Lc0', maxThreads: 2, maxHash: 64 }, (_id, work) => {
+      works.push(work); return new Subject<any>().asObservable();
+    });
+    eng.setNodeGoal(2_000_000);
+    await eng.analyze(FEN);
+    expect(works[0].nodes).toBe(2_000_000);
+    eng.setNodeGoal(50_000_000);
+    expect(eng.nodeGoal).toBe(10_000_000);
+    expect(AnalysisEngineService.MaxRemoteNodes).toBe(10_000_000);
+  });
+
   it('requests up to the cap of the hash a strong engine offers', async () => {
     // Eine Server-Engine meldet gern mehrere GB; frueher wurden davon nur 1024 MB angefordert und
     // tiefe Suchen rechneten unnoetig viel neu. Ueber dem Deckel wird weiterhin geklemmt.

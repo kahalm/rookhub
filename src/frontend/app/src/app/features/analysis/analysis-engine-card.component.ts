@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, LOCALE_ID, Output, inject, input, output } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -10,7 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { defaults as chessgroundDefaults } from 'chessground/state';
-import { EngineDisplayLine } from './engine-lines.util';
+import { EngineDisplayLine, formatNodes } from './engine-lines.util';
 import { RemoteInterruption } from './analysis-engine.service';
 import { ExternalEngineInfo, engineTagKey } from './external-engine.service';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
@@ -48,12 +48,22 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
           <span class="depth" *ngIf="engineOn">@if (nodesLabel(); as n) {{{ n }}} @else {{{ 'analysis.depth' | translate }} {{ depth }}/{{ depthSetting }}} · <span class="search-time" [title]="'analysis.searchTime' | translate">{{ searchTime }}</span></span>
           <span class="he-spacer"></span>
           <span class="num-pair">
-            <mat-form-field appearance="outline" class="num-field" subscriptSizing="dynamic">
-              <mat-label>{{ 'analysis.depth' | translate }}</mat-label>
-              <mat-select [ngModel]="depthSetting" (ngModelChange)="depthChange.emit($event)">
-                @for (d of depthOptions; track d) { <mat-option [value]="d">{{ d }}</mat-option> }
+            @if (nodesSetting(); as ns) {
+            <!-- Lc0 (1.134.0): Knotenziel statt Tiefe — je Engine gemerkt -->
+            <mat-form-field appearance="outline" class="num-field nodes-field" subscriptSizing="dynamic">
+              <mat-label>{{ 'analysis.nodes' | translate }}</mat-label>
+              <mat-select [value]="ns" (selectionChange)="nodesChange.emit($event.value)">
+                @for (n of nodeOptions(); track n) { <mat-option [value]="n">{{ nodesText(n) }}</mat-option> }
               </mat-select>
             </mat-form-field>
+            } @else {
+              <mat-form-field appearance="outline" class="num-field" subscriptSizing="dynamic">
+                <mat-label>{{ 'analysis.depth' | translate }}</mat-label>
+                <mat-select [ngModel]="depthSetting" (ngModelChange)="depthChange.emit($event)">
+                  @for (d of depthOptions; track d) { <mat-option [value]="d">{{ d }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+            }
             <mat-form-field appearance="outline" class="num-field" subscriptSizing="dynamic">
               <mat-label>{{ 'analysis.lines' | translate }}</mat-label>
               <mat-select [ngModel]="linesCount" (ngModelChange)="linesChange.emit($event)">
@@ -243,6 +253,12 @@ export class AnalysisEngineCardComponent {
   /** Lc0 (1.133.1): fertiger Text „123K/500K Knoten“ statt der Tiefe; `null` = Tiefe. */
   readonly nodesLabel = input<string | null>(null);
   readonly compareNodesLabel = input<string | null>(null);
+  /** Lc0 als Haupt-Engine (1.134.0): gewähltes Knotenziel — dann Knoten- statt Tiefen-Auswahl; `null` = Tiefe. */
+  readonly nodesSetting = input<number | null>(null);
+  readonly nodeOptions = input<readonly number[]>([]);
+  readonly nodesChange = output<number>();
+  private readonly locale = inject(LOCALE_ID);
+  nodesText(n: number): string { return formatNodes(n, this.locale); }
   @Input() compareSpeedHint = '';
   @Input() compareFallback = false;
   @Input() compareCrashed = false;

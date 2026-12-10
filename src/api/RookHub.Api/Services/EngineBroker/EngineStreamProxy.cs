@@ -19,6 +19,11 @@ internal static class EngineStreamProxy
     private const long MaxNodes = 5_000_000_000;
     private const int MaxMoves = EngineProtocol.MaxMoves;
 
+    /// <summary>Höchstes Knotenziel einer Live-Analyse (1.134.0: Knoten-Auswahl für Lc0 am Analysebrett, höchste Stufe 10 Mio.).
+    /// Darüber wird still gekappt, nicht abgewiesen — Lc0 auf einer GPU braucht dafür schon Minuten, und ein Strom hält ohnehin
+    /// höchstens <see cref="MaxStreamDuration"/>. Gilt für jede Engine, die über diesen Weg rechnet (auch Lichess-Broker).</summary>
+    internal const long MaxLiveNodes = 10_000_000;
+
     /// <summary>Absolute Obergrenze für EINEN Analyse-Stream. Keines der Work-Limits begrenzt die
     /// Laufzeit (Tiefe 60 rechnet auf echter Hardware Stunden), und der einzige andere Abbruchgrund
     /// wäre der Browser selbst — ohne diese Schranke hielte ein Client Verbindungen beliebig lange.</summary>
@@ -68,7 +73,7 @@ internal static class EngineStreamProxy
     /// <c>chess</c>) — dasselbe für beide Broker.</summary>
     private static EngineWork BuildWork(EngineAnalyseRequest r, int threads, int hash) =>
         new(r.SessionId!, threads, hash, Math.Clamp(r.MultiPv, 1, EngineProtocol.MaxMultiPv), r.InitialFen!, r.Moves ?? [],
-            r.Depth, r.Depth is null ? r.Movetime : null, r.Depth is null && r.Movetime is null ? r.Nodes : null);
+            r.Depth, r.Depth is null ? r.Movetime : null, r.Depth is null && r.Movetime is null && r.Nodes is { } n ? Math.Min(n, MaxLiveNodes) : null);
 
     /// <summary>
     /// Den (erfolgreichen) Broker-Stream als ndjson an den Browser reichen, bis er endet, der Browser abbricht oder

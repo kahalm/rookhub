@@ -3952,7 +3952,8 @@
     "withoutEngine": "Tanpa mesin",
     "withEngine": "Dengan mesin",
     "liveLoadFailed": "Partai langsung tidak dapat dimuat.",
-    "nodesProgress": "{{nodes}}/{{goal}} node"
+    "nodesProgress": "{{nodes}}/{{goal}} node",
+    "nodes": "Node"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

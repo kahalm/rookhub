@@ -3952,7 +3952,8 @@
     "withoutEngine": "Bez silnika",
     "withEngine": "Z silnikiem",
     "liveLoadFailed": "Nie udało się wczytać partii na żywo.",
-    "nodesProgress": "{{nodes}}/{{goal}} węzłów"
+    "nodesProgress": "{{nodes}}/{{goal}} węzłów",
+    "nodes": "Węzły"
   },
   "stats": {
     "puzzleRating": "Ranking {{rating}}",

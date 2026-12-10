@@ -3952,7 +3952,8 @@
     "withoutEngine": "Zonder engine",
     "withEngine": "Met engine",
     "liveLoadFailed": "De livepartij kon niet worden geladen.",
-    "nodesProgress": "{{nodes}}/{{goal}} knopen"
+    "nodesProgress": "{{nodes}}/{{goal}} knopen",
+    "nodes": "Knopen"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

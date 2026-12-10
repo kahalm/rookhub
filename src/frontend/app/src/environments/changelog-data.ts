@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.134.0", date: "2026-12-10", changes: [
+    { en: "Analysis board: with an Lc0 engine you now choose the number of nodes instead of the depth (50K, 100K, 250K, 500K, 1M, 2M, 5M, 10M; default 500K as before). The choice really limits the search, is remembered per engine, and the display “…/N nodes” shows the chosen limit. Stockfish keeps the depth selection. The server caps every live search at 10 million nodes.",
+      de: "Analysebrett: Mit einer Lc0-Engine wählst du jetzt die Knotenzahl statt der Tiefe (50 Tsd., 100 Tsd., 250 Tsd., 500 Tsd., 1 Mio., 2 Mio., 5 Mio., 10 Mio.; Vorgabe wie bisher 500 Tsd.). Die Wahl begrenzt die Suche wirklich, wird je Engine gemerkt, und die Anzeige „…/N Knoten“ zeigt die gewählte Grenze. Stockfish behält die Tiefen-Auswahl. Der Server deckelt jede Live-Suche bei 10 Millionen Knoten." },
+  ] },
   { version: "1.133.2", date: "2026-12-10", changes: [
     { en: "Internal: the node display of the analysis board’s engine card uses signal inputs (code checks were red).",
       de: "Intern: Die Knotenanzeige der Engine-Karte am Analysebrett nutzt Signal-Eingaben (die Code-Prüfung war rot)." },

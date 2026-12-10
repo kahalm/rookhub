@@ -23,6 +23,16 @@ export const ANALYSIS_ENGINE_ON_KEY = 'rookhub_analysis_engine';
 // sonst wählt man 50 und bekommt stillschweigend weniger (Test hält das fest).
 export const DEPTH_OPTIONS = [12, 16, 18, 20, 22, 26, 30, 35, 40, 45, 50];
 
+/** Knotenziel je Lc0-Engine (1.134.0, Wunsch 2026-12-10 „ersetzen durch Knoten-Auswahl“): Lc0 rechnet nach Knoten, seine
+ *  Tiefe sagt wenig. JSON `{ engineId: Knoten }`, je Engine gemerkt. */
+export const ANALYSIS_NODES_KEY = 'rookhub_analysis_nodes';
+/** Wählbare Knotenziele. Obergrenze 10 Mio. setzt auch der Server durch (`EngineStreamProxy.MaxNodes`); Lc0 auf einer GPU
+ *  schafft grob 50–100 Tsd. Knoten/s — 10 Mio. sind ein paar Minuten, länger hält der Strom ohnehin nicht (10 min). */
+export const NODE_OPTIONS = [50_000, 100_000, 250_000, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000];
+/** Vorgabe wie bisher (`AnalysisEngineService.Lc0LiveNodes`; hier als Zahl, damit diese Datei leicht bleibt). */
+export const DEFAULT_NODES = 500_000;
+const NODES_MAX_ENGINES = 20;   // bleibt unter UI_PREF_MAX_VALUE (2000), damit der Wert mit dem Konto wandert
+
 /** Zahl der Engine-Linien, die das Brett anbietet (1–5). */
 export function isLinesCount(n: number): boolean { return n >= 1 && n <= 5; }
 
@@ -50,6 +60,24 @@ export class AnalysisSettings {
   saveEngineOn(on: boolean): void { this.write(ANALYSIS_ENGINE_ON_KEY, on ? '1' : '0'); }
   saveLines(n: number): void { this.write(ANALYSIS_LINES_KEY, String(n)); }
   saveDepth(d: number): void { this.write(ANALYSIS_DEPTH_KEY, String(d)); }
+  /** Knotenziel dieser Engine (Lc0); ohne gemerkten gültigen Wert {@link DEFAULT_NODES}. */
+  loadNodes(engineId: string): number {
+    const n = this.readNodes()[engineId];
+    return typeof n === 'number' && NODE_OPTIONS.includes(n) ? n : DEFAULT_NODES;
+  }
+  saveNodes(engineId: string, nodes: number): void {
+    if (!NODE_OPTIONS.includes(nodes)) return;
+    const rest = Object.entries(this.readNodes()).filter(([k]) => k !== engineId);
+    rest.push([engineId, nodes]);
+    this.write(ANALYSIS_NODES_KEY, JSON.stringify(Object.fromEntries(rest.slice(-NODES_MAX_ENGINES))));
+  }
+  private readNodes(): Record<string, unknown> {
+    try {
+      const raw = JSON.parse(localStorage.getItem(ANALYSIS_NODES_KEY) ?? '{}') as unknown;
+      return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : {};
+    } catch { return {}; }
+  }
+
   /** Zuletzt gewählte Engine ('wasm' oder die Kennung einer externen). */
   saveProvider(id: string): void { this.write(ANALYSIS_PROVIDER_KEY, id); }
   loadProvider(): string | null {

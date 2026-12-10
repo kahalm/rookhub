@@ -3301,7 +3301,8 @@
       "result": "Értékelés",
       "failed": "Nincs értékelés"
     },
-    "nodesProgress": "{{nodes}}/{{goal}} csomópont"
+    "nodesProgress": "{{nodes}}/{{goal}} csomópont",
+    "nodes": "Csomópontok"
   },
   "stats": {
     "puzzleRating": "Értékelés {{rating}}",

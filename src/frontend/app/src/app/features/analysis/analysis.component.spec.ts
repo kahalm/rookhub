@@ -44,6 +44,7 @@ function makeComponent(params: Record<string, string | null>, opts: {
     remoteInterrupted$: new Subject(),  // Abriss-Hinweis der Remote-Suche (seit 0.377.0)
     setMultiPv: jasmine.createSpy('setMultiPv'),
     setDepth: jasmine.createSpy('setDepth'),
+    setNodeGoal: jasmine.createSpy('setNodeGoal'), nodeGoal: 500_000,
     setRemoteEngine: jasmine.createSpy('setRemoteEngine'),
     analyze: jasmine.createSpy('analyze').and.returnValue(Promise.resolve()),
     stop: () => {},
@@ -131,6 +132,7 @@ function makeComponent(params: Record<string, string | null>, opts: {
       linesRequested: 0,
       setMultiPv: jasmine.createSpy('setMultiPv').and.callFake((n: number) => { ce.linesRequested = n; }),
       setDepth: jasmine.createSpy('setDepth').and.callFake((d: number) => { ce.depthLimit = d; }),
+      setNodeGoal: () => {}, nodeGoal: 500_000,
       setRemoteEngine: jasmine.createSpy('setRemoteEngine'),
       analyze: jasmine.createSpy('analyze').and.returnValue(Promise.resolve()),
       stop: () => {},
@@ -1642,7 +1644,7 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
   beforeEach(async () => {
     const engine: any = {
       analysis$: new Subject(), engineFatalError$: new Subject(), remoteFallback$: new Subject(), remoteInterrupted$: new Subject(),
-      setMultiPv: () => {}, setDepth: () => {}, setRemoteEngine: () => {},
+      setMultiPv: () => {}, setDepth: () => {}, setNodeGoal: () => {}, nodeGoal: 500_000, setRemoteEngine: () => {},
       analyze: () => Promise.resolve(), stop: () => {}, destroy: () => {},
     };
     TestBed.overrideComponent(AnalysisComponent, {
@@ -2406,7 +2408,7 @@ describe('AnalysisComponent Maia: schlechte Züge melden + Bewertungsleiste anla
 async function renderAnalysis(params: Record<string, string> = {}, lang?: string, keepBoard = false): Promise<ComponentFixture<AnalysisComponent>> {
   const engine: any = {
     analysis$: new Subject(), engineFatalError$: new Subject(), remoteFallback$: new Subject(), remoteInterrupted$: new Subject(),
-    setMultiPv: () => {}, setDepth: () => {}, setRemoteEngine: () => {},
+    setMultiPv: () => {}, setDepth: () => {}, setNodeGoal: () => {}, nodeGoal: 500_000, setRemoteEngine: () => {},
     analyze: () => Promise.resolve(), stop: () => {}, destroy: () => {},
   };
   TestBed.overrideComponent(AnalysisComponent, {

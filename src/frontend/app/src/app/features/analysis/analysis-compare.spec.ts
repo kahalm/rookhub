@@ -11,6 +11,7 @@ describe('AnalysisCompare', () => {
     const e: any = {
       analysis$: new Subject(), remoteFallback$: new Subject(), engineFatalError$: new Subject(),
       setDepth: jasmine.createSpy('setDepth'), setMultiPv: jasmine.createSpy('setMultiPv'),
+      setNodeGoal: jasmine.createSpy('setNodeGoal'),
       setRemoteEngine: jasmine.createSpy('setRemoteEngine'),
       analyze: jasmine.createSpy('analyze').and.returnValue(Promise.resolve()),
       destroy: jasmine.createSpy('destroy'),
@@ -33,7 +34,7 @@ describe('AnalysisCompare', () => {
       selected: 'wasm',
       mainEngine: { reportEngineEvent: jasmine.createSpy('report') } as any,
       externalEngines: { analyse: jasmine.createSpy('analyse') } as any,
-      depthSetting: () => 22, linesCount: () => 3,
+      depthSetting: () => 22, linesCount: () => 3, nodesFor: () => 500_000,
       engines: () => [{ id: 'eei_a', name: 'PC' } as any],
       choices: () => [{ id: 'wasm', name: 'Browser', tag: null }, { id: 'eei_a', name: 'PC', tag: null }],
       selectedEngineId: () => host.selected, currentFen: () => FEN, canSearch: () => true,

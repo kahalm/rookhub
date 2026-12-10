@@ -123,6 +123,9 @@ export class AnalysisEngineService implements OnDestroy {
 
   /** Knotenziel der Live-Analyse mit Lc0 (0.693.0) — wie die „Tiefe Analyse". */
   static readonly Lc0LiveNodes = 500_000;
+  /** Höchstes Knotenziel (wie `NODE_OPTIONS` und der Server-Deckel `EngineStreamProxy.MaxNodes`). */
+  static readonly MaxRemoteNodes = 10_000_000;
+  private nodeGoalSetting = AnalysisEngineService.Lc0LiveNodes;
   private remoteEngine: RemoteEngine | null = null;
   private remoteTransport?: RemoteAnalyseTransport;
   private remoteSub?: Subscription;
@@ -392,7 +395,7 @@ export class AnalysisEngineService implements OnDestroy {
     // „Tiefe" ist die durchschnittliche Baumtiefe und erreicht die eingestellte Zieltiefe schon nach wenigen tausend
     // Knoten — `go depth 12` war nach ein, zwei Sekunden fertig. Mit dem Knotenziel hört Lc0 auf, wenn das Ziel
     // erreicht ist oder sein Zug feststeht (Smart Pruning) — ein Ende des Streams ist dann immer das Ende der Suche.
-    const nodeGoal = isLc0Engine(engine.name) ? AnalysisEngineService.Lc0LiveNodes : null;
+    const nodeGoal = isLc0Engine(engine.name) ? this.nodeGoalSetting : null;
 
     // Stream zu Ende (complete ODER error), nachdem Daten kamen.
     const ended = (errored: boolean) => {
@@ -503,6 +506,12 @@ export class AnalysisEngineService implements OnDestroy {
    *  {@link MaxRemoteMultiPv} — mehr erlaubt das Protokoll (`work.multiPv`) nicht. */
   static readonly MaxLocalMultiPv = 10;
   static readonly MaxRemoteMultiPv = 5;
+
+  /** Knotenziel für Lc0 (1.134.0, am Analysebrett wählbar, je Engine gemerkt). Wirkt ab der nächsten Suche. */
+  setNodeGoal(n: number): void {
+    this.nodeGoalSetting = Math.max(1_000, Math.min(AnalysisEngineService.MaxRemoteNodes, Math.round(n)));
+  }
+  get nodeGoal(): number { return this.nodeGoalSetting; }
 
   setDepth(d: number): void {
     // Obergrenze 50 — muss mindestens so hoch sein wie der größte Wert in DEPTH_OPTIONS

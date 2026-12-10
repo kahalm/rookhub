@@ -3952,7 +3952,8 @@
     "withoutEngine": "Không có công cụ",
     "withEngine": "Có công cụ",
     "liveLoadFailed": "Không tải được ván đang diễn ra.",
-    "nodesProgress": "{{nodes}}/{{goal}} nút"
+    "nodesProgress": "{{nodes}}/{{goal}} nút",
+    "nodes": "Nút"
   },
   "stats": {
     "puzzleRating": "Xếp hạng {{rating}}",

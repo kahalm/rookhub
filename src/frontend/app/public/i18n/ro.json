@@ -3952,7 +3952,8 @@
     "withoutEngine": "Fără motor",
     "withEngine": "Cu motor",
     "liveLoadFailed": "Partida live nu a putut fi încărcată.",
-    "nodesProgress": "{{nodes}}/{{goal}} noduri"
+    "nodesProgress": "{{nodes}}/{{goal}} noduri",
+    "nodes": "Noduri"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

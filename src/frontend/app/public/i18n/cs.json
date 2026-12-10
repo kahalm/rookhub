@@ -3952,7 +3952,8 @@
     "withoutEngine": "Bez enginu",
     "withEngine": "S enginem",
     "liveLoadFailed": "Živou partii se nepodařilo načíst.",
-    "nodesProgress": "{{nodes}}/{{goal}} uzlů"
+    "nodesProgress": "{{nodes}}/{{goal}} uzlů",
+    "nodes": "Uzly"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

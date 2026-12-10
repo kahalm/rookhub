@@ -3952,7 +3952,8 @@
     "withoutEngine": "बिना इंजन",
     "withEngine": "इंजन के साथ",
     "liveLoadFailed": "लाइव खेल लोड नहीं हो सका।",
-    "nodesProgress": "{{nodes}}/{{goal}} नोड"
+    "nodesProgress": "{{nodes}}/{{goal}} नोड",
+    "nodes": "नोड"
   },
   "stats": {
     "puzzleRating": "रेटिंग {{rating}}",

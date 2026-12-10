@@ -98,9 +98,9 @@
         [remoteFallback]="remoteFallback" [remoteCut]="remoteCut" [showThinking]="showThinking" [thinkingTime]="thinkingTime"
         [slowConfigHint]="slowConfigHint" [displayLines]="displayLines" [mainEngineName]="mainEngineName"
         [compareOn]="compare.on" [compareRunning]="compare.running" [compareEngineId]="compare.engineId"
-        [compareEngineName]="compareEngineName" [compareDepth]="compare.depth" [nodesLabel]="nodesLabel" [compareNodesLabel]="compareNodesLabel" [compareSpeedHint]="compareSpeedHint"
+        [compareEngineName]="compareEngineName" [compareDepth]="compare.depth" [nodesLabel]="nodesLabel" [compareNodesLabel]="compareNodesLabel" [nodesSetting]="nodesSetting" [nodeOptions]="nodeOptions" [compareSpeedHint]="compareSpeedHint"
         [compareFallback]="compare.fallback" [compareCrashed]="compare.crashed" [compareLines]="compare.lines"
-        (engineToggle)="engineOn = $event; onEngineToggle()" (depthChange)="depthSetting = $event; onDepthChange()"
+        (engineToggle)="engineOn = $event; onEngineToggle()" (depthChange)="depthSetting = $event; onDepthChange()" (nodesChange)="onNodesChange($event)"
         (linesChange)="linesCount = $event; onLinesChange()" (engineSelect)="selectedEngineId = $event; onEngineSelect()"
         (compareToggle)="compare.on = !compare.on; compare.onToggle()"
         (compareEngineSelect)="compare.engineId = $event; compare.onEngineSelect()">

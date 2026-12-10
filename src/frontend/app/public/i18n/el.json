@@ -3952,7 +3952,8 @@
     "withoutEngine": "Χωρίς μηχανή",
     "withEngine": "Με μηχανή",
     "liveLoadFailed": "Η ζωντανή παρτίδα δεν φορτώθηκε.",
-    "nodesProgress": "{{nodes}}/{{goal}} κόμβοι"
+    "nodesProgress": "{{nodes}}/{{goal}} κόμβοι",
+    "nodes": "Κόμβοι"
   },
   "stats": {
     "puzzleRating": "Βαθμολογία {{rating}}",

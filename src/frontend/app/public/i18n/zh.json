@@ -3952,7 +3952,8 @@
     "withoutEngine": "不使用引擎",
     "withEngine": "使用引擎",
     "liveLoadFailed": "无法加载直播对局。",
-    "nodesProgress": "{{nodes}}/{{goal}} 节点"
+    "nodesProgress": "{{nodes}}/{{goal}} 节点",
+    "nodes": "节点数"
   },
   "stats": {
     "puzzleRating": "评分 {{rating}}",

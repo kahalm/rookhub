@@ -3952,7 +3952,8 @@
     "withoutEngine": "エンジンなし",
     "withEngine": "エンジンあり",
     "liveLoadFailed": "ライブ対局を読み込めませんでした。",
-    "nodesProgress": "{{nodes}}/{{goal}} ノード"
+    "nodesProgress": "{{nodes}}/{{goal}} ノード",
+    "nodes": "ノード数"
   },
   "stats": {
     "puzzleRating": "レーティング {{rating}}",

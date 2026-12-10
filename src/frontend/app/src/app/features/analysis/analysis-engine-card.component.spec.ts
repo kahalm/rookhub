@@ -86,4 +86,18 @@ describe('AnalysisEngineCardComponent', () => {
     expect(el.querySelector('.eng-label')?.textContent).toContain('123K/500K nodes');
     expect(el.querySelector('.cmp-block .eng-depth')?.textContent).toContain('31');   // Stockfish bleibt bei der Tiefe
   });
+
+  it('Lc0: Knoten-Auswahl statt Tiefen-Auswahl, meldet die Wahl (1.134.0)', async () => {
+    const fixture = await render({ engineOn: true, depthSetting: 22, depthOptions: [12, 22] },
+      { nodesSetting: 500_000, nodeOptions: [100_000, 500_000, 2_000_000] });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.nodes-field')).not.toBeNull();
+    expect(el.querySelectorAll('.num-field').length).toBe(2);          // Knoten + Linien, keine Tiefe
+    const got: number[] = [];
+    fixture.componentInstance.nodesChange.subscribe(n => got.push(n));
+    fixture.componentInstance.nodesChange.emit(2_000_000);
+    expect(got).toEqual([2_000_000]);
+    const sf = await (async () => { TestBed.resetTestingModule(); return render({ engineOn: true, depthSetting: 22, depthOptions: [12, 22] }); })();
+    expect((sf.nativeElement as HTMLElement).querySelector('.nodes-field')).toBeNull();
+  });
 });

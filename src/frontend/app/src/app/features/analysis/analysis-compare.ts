@@ -15,6 +15,8 @@ export interface AnalysisCompareHost {
   readonly externalEngines: ExternalEngineService;
   depthSetting(): number;
   linesCount(): number;
+  /** Gemerktes Knotenziel einer Engine (Lc0, 1.134.0). */
+  nodesFor(engineId: string): number;
   /** Externe Engines im Live-Picker (ohne Hintergrund-Engines). */
   engines(): ExternalEngineInfo[];
   /** Alle wählbaren Engines (Browser + externe). */
@@ -137,6 +139,7 @@ export class AnalysisCompare {
     // duerfen nicht die einzigen sein, die nirgends auftauchen.
     engine.reportEngineEvent = (kind, detail) => this.host.mainEngine.reportEngineEvent?.('compare_' + kind, detail);
     engine.setDepth(this.host.depthSetting());
+    engine.setNodeGoal(this.host.nodesFor(this.engineId));
     engine.setMultiPv(this.host.linesCount());
     const info = engines.find(e => e.id === this.engineId) ?? null;
     engine.setRemoteEngine(info, (id, work) => this.host.externalEngines.analyse(id, work));

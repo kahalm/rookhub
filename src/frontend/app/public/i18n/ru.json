@@ -3952,7 +3952,8 @@
     "withoutEngine": "Без движка",
     "withEngine": "С движком",
     "liveLoadFailed": "Не удалось загрузить партию в прямом эфире.",
-    "nodesProgress": "{{nodes}}/{{goal}} узлов"
+    "nodesProgress": "{{nodes}}/{{goal}} узлов",
+    "nodes": "Узлы"
   },
   "stats": {
     "puzzleRating": "Рейтинг {{rating}}",

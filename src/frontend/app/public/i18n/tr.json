@@ -3952,7 +3952,8 @@
     "withoutEngine": "Motorsuz",
     "withEngine": "Motorla",
     "liveLoadFailed": "Canlı oyun yüklenemedi.",
-    "nodesProgress": "{{nodes}}/{{goal}} düğüm"
+    "nodesProgress": "{{nodes}}/{{goal}} düğüm",
+    "nodes": "Düğüm"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

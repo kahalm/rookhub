@@ -26,7 +26,7 @@ export const SYNCED_UI_PREF_KEYS: readonly string[] = [
   'rookhub_dashboard_layout_v2', 'rookhub_notifications_hidden_categories', 'rookhub_guess_accept',
   'rookhub_guess_comment_lang', 'rookhub_explorer_settings', 'rookhub_rep_train_show_comments',
   'rookhub_rep_train_review_engine', 'rookhub_deviation_threshold', 'rookhub_game_arrow', 'rookhub_game_badges',
-  'rookhub_game_engine_view', 'rookhub_game_lines', 'rookhub_analysis_compare', 'rookhub_analysis_depth',
+  'rookhub_game_engine_view', 'rookhub_game_lines', 'rookhub_analysis_compare', 'rookhub_analysis_depth', 'rookhub_analysis_nodes',
   'rookhub_analysis_lines', 'rookhub_analysis_maia_elo', 'rookhub_analysis_maia_evalbar',
   'rookhub_analysis_maia_warn', 'rh.ebooks.solveStyle', 'rh.ebooks.autoNext', 'rh.repertoire.treeArrows',
   // Turnierseite

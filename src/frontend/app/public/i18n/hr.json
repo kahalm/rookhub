@@ -4315,7 +4315,8 @@
       "result": "Ocjena",
       "failed": "Nema ocjene"
     },
-    "nodesProgress": "{{nodes}}/{{goal}} čvorova"
+    "nodesProgress": "{{nodes}}/{{goal}} čvorova",
+    "nodes": "Čvorovi"
   },
   "stats": {
     "puzzleRating": "Rejting {{rating}}",

@@ -28,7 +28,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { PositionRepertoiresComponent } from '../repertoire/position-repertoires.component';
 import { OpeningExplorerComponent } from './opening-explorer.component';
 import { AuthService } from '../../core/auth.service';
-import { AnalysisSettings, DEPTH_OPTIONS, EVAL_SETTLE_DEPTH } from './analysis-settings';
+import { AnalysisSettings, DEPTH_OPTIONS, EVAL_SETTLE_DEPTH, NODE_OPTIONS } from './analysis-settings';
 import { AnalysisRouteParams, analysisLoadKey, readAnalysisParams, startPlyFromState } from './analysis-route';
 import { PositionMenuComponent } from './position-menu.component';
 import { MarkPositionButtonComponent } from '../../shared/mark-position/mark-position-button.component';
@@ -260,7 +260,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     });
     this.compare = new AnalysisCompare({
       mainEngine: engine, externalEngines,
-      depthSetting: () => this.depthSetting, linesCount: () => this.linesCount,
+      depthSetting: () => this.depthSetting, linesCount: () => this.linesCount, nodesFor: id => this.settings.loadNodes(id),
       engines: () => this.externalEnginesList, choices: () => this.engineChoices,
       selectedEngineId: () => this.selectedEngineId, currentFen: () => this.currentFen,
       canSearch: () => this.engineOn && this.dests.size > 0, changed: () => this.cdr.markForCheck(),
@@ -815,13 +815,24 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   /** Lc0 rechnet nach Knoten (Ziel {@link AnalysisEngineService.Lc0LiveNodes}); seine gemeldete Tiefe sagt wenig — die Karte zeigt
    *  dann „123K/500K Knoten“ statt „Tiefe 15/22“ (1.133.1). `null` = Tiefe zeigen. */
   get nodesLabel(): string | null {
-    return !this.remoteFallback && isLc0Engine(this.mainEngineName) ? this.nodesText(this.nodes) : null;
+    return this.nodesSetting !== null ? this.nodesText(this.nodes, this.engine.nodeGoal) : null;
   }
   get compareNodesLabel(): string | null {
-    return !this.compare.fallback && isLc0Engine(this.compareEngineName) ? this.nodesText(this.compare.nodes) : null;
+    return !this.compare.fallback && isLc0Engine(this.compareEngineName) && this.compare.engine
+      ? this.nodesText(this.compare.nodes, this.compare.engine.nodeGoal) : null;
   }
-  private nodesText(nodes: number): string {
-    return this.t('analysis.nodesProgress', { nodes: formatNodes(nodes, this.locale), goal: formatNodes(AnalysisEngineService.Lc0LiveNodes, this.locale) });
+  /** Lc0 als Haupt-Engine: Knoten-Auswahl statt Tiefen-Auswahl (1.134.0); `null` = Tiefe. */
+  get nodesSetting(): number | null {
+    return !this.remoteFallback && isLc0Engine(this.mainEngineName) ? this.engine.nodeGoal : null;
+  }
+  readonly nodeOptions = NODE_OPTIONS;
+  onNodesChange(n: number): void {
+    this.settings.saveNodes(this.selectedEngineId, n);
+    this.engine.setNodeGoal(n);
+    if (this.dests.size > 0 && (this.engineOn || this.spar.sparringEngineQuiet)) this.runAnalysis(this.engine, this.currentFen);
+  }
+  private nodesText(nodes: number, goal: number): string {
+    return this.t('analysis.nodesProgress', { nodes: formatNodes(nodes, this.locale), goal: formatNodes(goal, this.locale) });
   }
   /** Anzeigename der Haupt-Engine — im Vergleichsmodus muss beschriftet sein, welche welche ist. */
   get mainEngineName(): string { return this.picker.mainName; }

@@ -3952,7 +3952,8 @@
     "withoutEngine": "بدون موتور",
     "withEngine": "با موتور",
     "liveLoadFailed": "بازی زنده بارگذاری نشد.",
-    "nodesProgress": "{{nodes}}/{{goal}} گره"
+    "nodesProgress": "{{nodes}}/{{goal}} گره",
+    "nodes": "گره‌ها"
   },
   "stats": {
     "puzzleRating": "ریتینگ {{rating}}",

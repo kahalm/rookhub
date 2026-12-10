@@ -6,12 +6,12 @@ const ENGINES = [
 ] as any[];
 
 function make(stored: string | null = null, compare: any = { on: false, engine: null, engineId: null, start: jasmine.createSpy('start') }) {
-  const engine: any = { setRemoteEngine: jasmine.createSpy('setRemoteEngine') };
+  const engine: any = { setRemoteEngine: jasmine.createSpy('setRemoteEngine'), setNodeGoal: jasmine.createSpy('setNodeGoal') };
   const externalEngines: any = {
     listEngines: () => of({ engines: ENGINES, backgroundEngineIds: ['eei_bg'] }),
     analyse: jasmine.createSpy('analyse'),
   };
-  const settings: any = { loadProvider: () => stored, saveProvider: jasmine.createSpy('saveProvider') };
+  const settings: any = { loadProvider: () => stored, saveProvider: jasmine.createSpy('saveProvider'), loadNodes: (id: string) => id === 'eei_a' ? 2_000_000 : 500_000 };
   const runMain = jasmine.createSpy('runMain');
   const host: AnalysisEnginePickerHost = {
     engine, externalEngines, settings, compare: () => compare,
@@ -39,6 +39,7 @@ describe('AnalysisEnginePicker', () => {
     picker.load();
     expect(picker.selectedId).toBe('eei_a');
     expect(engine.setRemoteEngine.calls.mostRecent().args[0].id).toBe('eei_a');
+    expect(engine.setNodeGoal).toHaveBeenCalledWith(2_000_000);   // Knotenziel dieser Engine (1.134.0)
     expect(runMain).toHaveBeenCalled();
     expect(picker.mainName).toBe('Stockfish PC');
   });
