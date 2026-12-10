@@ -76,6 +76,19 @@ export function formatElapsed(totalSec: number): string {
  * Zahl mit Tausendertrennung, ohne Nachkommastellen. Locale-abhängig (de: Punkt) mit Fallback,
  * falls die Locale-Daten fehlen — als Template-Getter darf das nie werfen.
  */
+/**
+ * Knotenzahl kurz (1.133.1, Lc0): „12.345“, „1,2 Mio.“ bzw. „12K“, „1.2M“ — Lc0 rechnet nach Knoten, seine gemeldete Tiefe sagt
+ * wenig. `Intl` mit `notation: 'compact'` (Chrome ≥ 77, Boox Chrome 111 ok); ohne → volle Zahl.
+ */
+export function formatNodes(value: number, locale = 'de'): string {
+  const v = Math.max(0, Math.round(value));
+  try {
+    return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+  } catch {
+    return formatCount(v, locale);
+  }
+}
+
 export function formatCount(value: number, locale = 'de'): string {
   const v = Math.round(value);
   try {

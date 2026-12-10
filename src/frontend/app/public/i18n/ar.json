@@ -1677,7 +1677,8 @@
         "connecting": "جارٍ الاتصال …",
         "more": "هناك {{count}} مباريات أخرى جارية للاعبين تتابعهم.",
         "none": "لا أحد ممن تتابعهم يلعب الآن في بث على Lichess."
-      }
+      },
+      "nodes": "{{nodes}} عقدة"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "بلا محرك",
     "withEngine": "مع المحرك",
-    "liveLoadFailed": "تعذّر تحميل المباراة المباشرة."
+    "liveLoadFailed": "تعذّر تحميل المباراة المباشرة.",
+    "nodesProgress": "{{nodes}}/{{goal}} عقدة"
   },
   "stats": {
     "puzzleRating": "التصنيف {{rating}}",

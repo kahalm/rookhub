@@ -72,4 +72,17 @@ describe('AnalysisEngineCardComponent', () => {
     expect(icons.length).toBe(2);
     expect(icons.every(i => i === 'help_outline')).toBeTrue();
   });
+
+  it('Lc0: Knoten statt Tiefe im Kopf und an beiden Engine-Namen (1.133.1)', async () => {
+    const fixture = await render({
+      engineOn: true, depth: 15, depthSetting: 22, nodesLabel: '123K/500K nodes', mainEngineName: 'Spark Lc0',
+      compareOn: true, compareRunning: true, compareEngineName: 'Stockfish PC', compareDepth: 31, compareNodesLabel: null,
+      displayLines: [{ evalText: '+0.33', san: 'e4', positive: true }],
+    });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.engine-head .depth')?.textContent).toContain('123K/500K nodes');
+    expect(el.querySelector('.engine-head .depth')?.textContent).not.toContain('15/22');
+    expect(el.querySelector('.eng-label')?.textContent).toContain('123K/500K nodes');
+    expect(el.querySelector('.cmp-block .eng-depth')?.textContent).toContain('31');   // Stockfish bleibt bei der Tiefe
+  });
 });

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.133.1", date: "2026-12-10", changes: [
+    { en: "Lc0 shows nodes instead of depth: on the live boards and the analysis board, Lc0 engines (e.g. Spark Lc0) now show how many nodes they have searched (e.g. “123K/500K nodes”). Lc0 searches by nodes; the depth it reports says little. Stockfish keeps showing the depth.",
+      de: "Lc0 zeigt Knoten statt Tiefe: Auf den Live-Brettern und am Analysebrett zeigen Lc0-Engines (z. B. Spark Lc0) jetzt, wie viele Knoten sie durchgesehen haben (z. B. „123.456/500.000 Knoten“ bzw. „1,2 Mio. Knoten“). Lc0 rechnet nach Knoten, die gemeldete Tiefe sagt wenig. Stockfish zeigt weiter die Tiefe." },
+  ] },
   { version: "1.133.0", date: "2026-12-10", changes: [
     { en: "Live boards: your engine now travels with the link. If the large board uses one of your own engines (e.g. Lc0), the address gets an engine link; whoever opens it, even without an account, sees the lines of your engine for this game instead of Stockfish in the browser. Positions are calculated on the server on your engine, shared by all viewers, and only positions of this game; you always have priority on your engine.",
       de: "Live-Bretter: Deine Engine reist mit dem Link. Rechnet das große Brett mit einer eigenen Engine (z. B. Lc0), steht ein Engine-Link in der Adresse; wer ihn öffnet, auch ohne Konto, sieht für diese Partie die Linien deiner Engine statt Stockfish im Browser. Gerechnet wird auf dem Server auf deiner Engine, für alle Zuschauer gemeinsam und nur Stellungen dieser Partie; du selbst hast auf deiner Engine immer Vorrang." },

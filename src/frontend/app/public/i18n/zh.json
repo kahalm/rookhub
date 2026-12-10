@@ -1677,7 +1677,8 @@
         "connecting": "正在连接 …",
         "more": "你关注的棋手还有 {{count}} 盘对局正在进行。",
         "none": "你关注的棋手目前都没有在 Lichess 直播中对局。"
-      }
+      },
+      "nodes": "{{nodes}} 节点"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "不使用引擎",
     "withEngine": "使用引擎",
-    "liveLoadFailed": "无法加载直播对局。"
+    "liveLoadFailed": "无法加载直播对局。",
+    "nodesProgress": "{{nodes}}/{{goal}} 节点"
   },
   "stats": {
     "puzzleRating": "评分 {{rating}}",

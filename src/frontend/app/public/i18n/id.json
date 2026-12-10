@@ -1677,7 +1677,8 @@
         "connecting": "menghubungkan …",
         "more": "Masih ada {{count}} partai lain dari pemain yang kamu ikuti.",
         "none": "Tidak ada pemain yang kamu ikuti sedang bermain di siaran Lichess."
-      }
+      },
+      "nodes": "{{nodes}} node"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Tanpa mesin",
     "withEngine": "Dengan mesin",
-    "liveLoadFailed": "Partai langsung tidak dapat dimuat."
+    "liveLoadFailed": "Partai langsung tidak dapat dimuat.",
+    "nodesProgress": "{{nodes}}/{{goal}} node"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

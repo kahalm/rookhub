@@ -38,6 +38,8 @@ export class AnalysisCompare {
   lines: EngineDisplayLine[] = [];
   depth = 0;
   nps = 0;
+  /** Durchgesehene Knoten — bei Lc0 statt der Tiefe angezeigt (1.133.1). */
+  nodes = 0;
   /** True, wenn die VERGLEICHS-Engine auf die Browser-Engine zurückgefallen ist. Ohne diese
    *  Anzeige verglichen zwei Etiketten („RookHub PC") etwas, das in Wahrheit die Browser-Engine
    *  gerechnet hat — ein Vergleich, der genau das Gegenteil von dem zeigt, was draufsteht. */
@@ -90,6 +92,7 @@ export class AnalysisCompare {
     this.lines = [];
     this.depth = 0;
     this.nps = 0;
+    this.nodes = 0;
     this.crashed = false;
   }
 
@@ -137,7 +140,7 @@ export class AnalysisCompare {
     engine.setMultiPv(this.host.linesCount());
     const info = engines.find(e => e.id === this.engineId) ?? null;
     engine.setRemoteEngine(info, (id, work) => this.host.externalEngines.analyse(id, work));
-    this.sub = engine.analysis$.subscribe(st => this.onUpdate(st.fen, st.depth, st.lines, st.nps));
+    this.sub = engine.analysis$.subscribe(st => this.onUpdate(st.fen, st.depth, st.lines, st.nps, st.nodes));
     this.fallbackSub = engine.remoteFallback$.subscribe(f => { this.fallback = f; this.host.changed(); });
     this.errorSub = engine.engineFatalError$.subscribe(e => { this.crashed = e !== null; this.host.changed(); });
     this.engine = engine;
@@ -158,6 +161,7 @@ export class AnalysisCompare {
     this.lines = [];
     this.depth = 0;
     this.nps = 0;
+    this.nodes = 0;
   }
 
   /** Anzeigename der Vergleichs-Engine. Ist sie zurückgefallen, wird die TATSÄCHLICH rechnende
@@ -167,10 +171,11 @@ export class AnalysisCompare {
     return this.host.choices().find(c => c.id === this.engineId)?.name ?? '';
   }
 
-  private onUpdate(fen: string, depth: number, lines: AnalysisLine[], nps: number): void {
+  private onUpdate(fen: string, depth: number, lines: AnalysisLine[], nps: number, nodes = 0): void {
     if (fen !== this.host.currentFen()) return;   // Antwort einer bereits verlassenen Stellung
     this.depth = depth;
     this.nps = nps;
+    this.nodes = nodes;
     // Dieselbe Abbildung wie die Haupt-Engine — eine Nebeneinander-Ansicht, die dieselbe Bewertung links anders
     // einfaerbt als rechts, waere schlimmer als gar kein Vergleich.
     this.lines = toDisplayLines(fen, lines, 12);

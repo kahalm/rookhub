@@ -13,7 +13,7 @@ import { Chess } from 'chess.js';
 import { Color, Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
 import { Subscription, interval } from 'rxjs';
-import { EngineDisplayLine, formatElapsed as formatElapsedUtil, toDisplayLines } from './engine-lines.util';
+import { EngineDisplayLine, formatElapsed as formatElapsedUtil, formatNodes, toDisplayLines } from './engine-lines.util';
 import { speedHintText } from './analysis-engine-choice';
 import { AnalysisEnginePicker } from './analysis-engine-picker';
 import { engineArrows, engineCandidates, evalBar, legalDests, SearchClock, TerminalState, terminalStateOf } from './analysis-readout';
@@ -21,7 +21,7 @@ import { AnalysisBoardComponent } from './analysis-board.component';
 import { AnalysisEngineCardComponent, EngineChoice, arrowBrush } from './analysis-engine-card.component';
 import { PositionSetupComponent } from './position-setup.component';
 import { AnalysisEngineService, AnalysisLine, RemoteInterruption } from './analysis-engine.service';
-import { ExternalEngineService, ExternalEngineInfo } from './external-engine.service';
+import { ExternalEngineService, ExternalEngineInfo, isLc0Engine } from './external-engine.service';
 import { mediaSignal } from '../../shared/layout/wide-media';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -812,6 +812,17 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   /** Anzeigename der Vergleichs-Engine. Ist sie zurückgefallen, wird die TATSÄCHLICH rechnende
    *  Engine genannt — ein Vergleich mit falschem Etikett wäre schlimmer als gar keiner. */
   get compareEngineName(): string { return this.compare.name(this.translate.instant('analysis.engineBrowser')); }
+  /** Lc0 rechnet nach Knoten (Ziel {@link AnalysisEngineService.Lc0LiveNodes}); seine gemeldete Tiefe sagt wenig — die Karte zeigt
+   *  dann „123K/500K Knoten“ statt „Tiefe 15/22“ (1.133.1). `null` = Tiefe zeigen. */
+  get nodesLabel(): string | null {
+    return !this.remoteFallback && isLc0Engine(this.mainEngineName) ? this.nodesText(this.nodes) : null;
+  }
+  get compareNodesLabel(): string | null {
+    return !this.compare.fallback && isLc0Engine(this.compareEngineName) ? this.nodesText(this.compare.nodes) : null;
+  }
+  private nodesText(nodes: number): string {
+    return this.t('analysis.nodesProgress', { nodes: formatNodes(nodes, this.locale), goal: formatNodes(AnalysisEngineService.Lc0LiveNodes, this.locale) });
+  }
   /** Anzeigename der Haupt-Engine — im Vergleichsmodus muss beschriftet sein, welche welche ist. */
   get mainEngineName(): string { return this.picker.mainName; }
 

@@ -1677,7 +1677,8 @@
         "connecting": "se conectează …",
         "more": "Mai sunt în desfășurare {{count}} partide ale jucătorilor urmăriți.",
         "none": "Niciun jucător urmărit nu joacă acum într-o transmisiune Lichess."
-      }
+      },
+      "nodes": "{{nodes}} noduri"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Fără motor",
     "withEngine": "Cu motor",
-    "liveLoadFailed": "Partida live nu a putut fi încărcată."
+    "liveLoadFailed": "Partida live nu a putut fi încărcată.",
+    "nodesProgress": "{{nodes}}/{{goal}} noduri"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

@@ -1825,7 +1825,8 @@
         "atLichess": "Prijenos na Lichessu",
         "more": "Još {{count}} partija ovog kola postoji samo na Lichessu.",
         "notFound": "Ovo kolo Lichess prijenosa nije pronađeno."
-      }
+      },
+      "nodes": "{{nodes}} čvorova"
     }
   },
   "puzzles": {
@@ -4313,7 +4314,8 @@
       "loading": "Računa …",
       "result": "Ocjena",
       "failed": "Nema ocjene"
-    }
+    },
+    "nodesProgress": "{{nodes}}/{{goal}} čvorova"
   },
   "stats": {
     "puzzleRating": "Rejting {{rating}}",

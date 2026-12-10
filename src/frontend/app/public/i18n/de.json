@@ -1825,7 +1825,8 @@
         "atLichess": "Übertragung bei Lichess",
         "more": "{{count}} weitere Partien dieser Runde gibt es nur bei Lichess.",
         "notFound": "Diese Runde einer Lichess-Übertragung wurde nicht gefunden."
-      }
+      },
+      "nodes": "{{nodes}} Knoten"
     }
   },
   "puzzles": {
@@ -4313,7 +4314,8 @@
       "loading": "Rechnet …",
       "result": "Bewertung",
       "failed": "Keine Bewertung"
-    }
+    },
+    "nodesProgress": "{{nodes}}/{{goal}} Knoten"
   },
   "stats": {
     "puzzleRating": "Wertung {{rating}}",

@@ -1677,7 +1677,8 @@
         "connecting": "bağlanıyor …",
         "more": "Takip ettiğin oyuncuların {{count}} oyunu daha sürüyor.",
         "none": "Takip ettiğin oyunculardan hiçbiri şu an bir Lichess yayınında oynamıyor."
-      }
+      },
+      "nodes": "{{nodes}} düğüm"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Motorsuz",
     "withEngine": "Motorla",
-    "liveLoadFailed": "Canlı oyun yüklenemedi."
+    "liveLoadFailed": "Canlı oyun yüklenemedi.",
+    "nodesProgress": "{{nodes}}/{{goal}} düğüm"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

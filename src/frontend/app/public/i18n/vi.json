@@ -1677,7 +1677,8 @@
         "connecting": "đang kết nối …",
         "more": "Còn {{count}} ván khác của kỳ thủ bạn theo dõi đang diễn ra.",
         "none": "Hiện không có kỳ thủ nào bạn theo dõi đang chơi trong buổi phát sóng Lichess."
-      }
+      },
+      "nodes": "{{nodes}} nút"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Không có công cụ",
     "withEngine": "Có công cụ",
-    "liveLoadFailed": "Không tải được ván đang diễn ra."
+    "liveLoadFailed": "Không tải được ván đang diễn ra.",
+    "nodesProgress": "{{nodes}}/{{goal}} nút"
   },
   "stats": {
     "puzzleRating": "Xếp hạng {{rating}}",

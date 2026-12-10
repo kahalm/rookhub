@@ -1677,7 +1677,8 @@
         "connecting": "ansluter …",
         "more": "Ytterligare {{count}} partier av spelare du följer pågår just nu.",
         "none": "Ingen du följer spelar just nu i en Lichess-sändning."
-      }
+      },
+      "nodes": "{{nodes}} noder"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Utan motor",
     "withEngine": "Med motor",
-    "liveLoadFailed": "Livepartiet kunde inte läsas in."
+    "liveLoadFailed": "Livepartiet kunde inte läsas in.",
+    "nodesProgress": "{{nodes}}/{{goal}} noder"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

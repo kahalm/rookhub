@@ -1677,7 +1677,8 @@
         "connecting": "연결 중 …",
         "more": "팔로우하는 선수의 대국이 {{count}}개 더 진행 중입니다.",
         "none": "팔로우하는 선수 중 지금 Lichess 중계에서 두는 사람이 없습니다."
-      }
+      },
+      "nodes": "{{nodes}} 노드"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "엔진 없이",
     "withEngine": "엔진 사용",
-    "liveLoadFailed": "라이브 대국을 불러올 수 없습니다."
+    "liveLoadFailed": "라이브 대국을 불러올 수 없습니다.",
+    "nodesProgress": "{{nodes}}/{{goal}} 노드"
   },
   "stats": {
     "puzzleRating": "레이팅 {{rating}}",

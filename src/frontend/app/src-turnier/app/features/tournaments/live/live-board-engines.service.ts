@@ -50,6 +50,9 @@ export class PinnedBoard {
   readonly status = signal<PinStatus>('off');
   readonly lines = signal<EngineDisplayLine[]>([]);
   readonly depth = signal(0);
+  /** Lc0 (1.133.1): rechnet nach Knoten — die Karte zeigt dann sie statt der (wenig sagenden) Tiefe. */
+  readonly nodes = signal(0);
+  readonly byNodes = signal(false);
   /** Bewertung und bester Zug der AKTUELLEN Stellung; `null`, bis die Engine dafür etwas Brauchbares hat. */
   readonly eval = signal<{ cp: number | null; mate: number | null } | null>(null);
   readonly best = signal<string | null>(null);
@@ -71,7 +74,7 @@ export class PinnedBoard {
   priority = false;
 
   clear(): void {
-    this.lines.set([]); this.depth.set(0); this.eval.set(null); this.best.set(null);
+    this.lines.set([]); this.depth.set(0); this.nodes.set(0); this.eval.set(null); this.best.set(null);
     this.reached = 0; this.spentMs = 0; this.sliceMs = PIN_SLICE_MS;
   }
 }
@@ -348,6 +351,8 @@ export class LiveBoardEnginesService implements OnDestroy {
     board.reached = progress;
     const top = p.lines[0];
     board.depth.set(p.depth);
+    board.nodes.set(p.nodes);
+    board.byNodes.set(lc0);
     board.lines.set(toDisplayLines(board.fen, p.lines, 10));
     if (!lc0 && p.depth < PIN_BAR_MIN_DEPTH && top.scoreType !== 'mate') return;
     board.eval.set(top.scoreType === 'mate' ? { cp: null, mate: top.score } : { cp: top.score, mate: null });

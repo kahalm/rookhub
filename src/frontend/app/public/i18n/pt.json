@@ -1677,7 +1677,8 @@
         "connecting": "a ligar …",
         "more": "Há mais {{count}} partidas em curso de jogadores que segues.",
         "none": "Nenhum dos jogadores que segues está a jogar agora numa transmissão do Lichess."
-      }
+      },
+      "nodes": "{{nodes}} nós"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Sem motor",
     "withEngine": "Com motor",
-    "liveLoadFailed": "Não foi possível carregar a partida em direto."
+    "liveLoadFailed": "Não foi possível carregar a partida em direto.",
+    "nodesProgress": "{{nodes}}/{{goal}} nós"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

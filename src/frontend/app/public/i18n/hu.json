@@ -1524,7 +1524,8 @@
         "atLichess": "Közvetítés a Lichessen",
         "more": "A forduló további {{count}} játszmája csak a Lichessen látható.",
         "notFound": "A Lichess-közvetítés ezen fordulója nem található."
-      }
+      },
+      "nodes": "{{nodes}} csomópont"
     }
   },
   "puzzles": {
@@ -3299,7 +3300,8 @@
       "loading": "Számol …",
       "result": "Értékelés",
       "failed": "Nincs értékelés"
-    }
+    },
+    "nodesProgress": "{{nodes}}/{{goal}} csomópont"
   },
   "stats": {
     "puzzleRating": "Értékelés {{rating}}",

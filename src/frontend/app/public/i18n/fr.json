@@ -1677,7 +1677,8 @@
         "connecting": "connexion …",
         "more": "{{count}} autres parties de joueurs que tu suis sont en cours.",
         "none": "Aucun des joueurs que tu suis ne joue en ce moment dans une retransmission Lichess."
-      }
+      },
+      "nodes": "{{nodes}} nœuds"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Sans moteur",
     "withEngine": "Avec moteur",
-    "liveLoadFailed": "Impossible de charger la partie en direct."
+    "liveLoadFailed": "Impossible de charger la partie en direct.",
+    "nodesProgress": "{{nodes}}/{{goal}} nœuds"
   },
   "stats": {
     "puzzleRating": "Classement {{rating}}",

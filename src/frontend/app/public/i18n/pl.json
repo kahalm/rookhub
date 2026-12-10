@@ -1677,7 +1677,8 @@
         "connecting": "łączenie …",
         "more": "Trwa jeszcze {{count}} partii obserwowanych graczy.",
         "none": "Nikt z obserwowanych graczy nie gra teraz w transmisji Lichess."
-      }
+      },
+      "nodes": "{{nodes}} węzłów"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Bez silnika",
     "withEngine": "Z silnikiem",
-    "liveLoadFailed": "Nie udało się wczytać partii na żywo."
+    "liveLoadFailed": "Nie udało się wczytać partii na żywo.",
+    "nodesProgress": "{{nodes}}/{{goal}} węzłów"
   },
   "stats": {
     "puzzleRating": "Ranking {{rating}}",

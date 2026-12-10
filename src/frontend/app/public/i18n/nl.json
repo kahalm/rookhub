@@ -1677,7 +1677,8 @@
         "connecting": "verbinden …",
         "more": "Er lopen nog {{count}} andere partijen van spelers die je volgt.",
         "none": "Niemand die je volgt speelt nu in een Lichess-uitzending."
-      }
+      },
+      "nodes": "{{nodes}} knopen"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Zonder engine",
     "withEngine": "Met engine",
-    "liveLoadFailed": "De livepartij kon niet worden geladen."
+    "liveLoadFailed": "De livepartij kon niet worden geladen.",
+    "nodesProgress": "{{nodes}}/{{goal}} knopen"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

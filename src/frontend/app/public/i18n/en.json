@@ -1825,7 +1825,8 @@
         "atLichess": "Broadcast on Lichess",
         "more": "{{count}} more games of this round are only on Lichess.",
         "notFound": "This Lichess broadcast round was not found."
-      }
+      },
+      "nodes": "{{nodes}} nodes"
     }
   },
   "puzzles": {
@@ -4313,7 +4314,8 @@
       "loading": "Calculating …",
       "result": "Evaluation",
       "failed": "No evaluation"
-    }
+    },
+    "nodesProgress": "{{nodes}}/{{goal}} nodes"
   },
   "stats": {
     "puzzleRating": "Rated {{rating}}",

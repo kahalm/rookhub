@@ -63,6 +63,7 @@ describe('LiveBoardEnginesService (feste Engine je Brett)', () => {
     tick(400);
     expect(b.eval()).toEqual({ cp: 35, mate: null });
     expect(b.best()).toBe('e7e5');
+    expect(b.byNodes()).toBeFalse();                     // Stockfish: Tiefe
     s.update(b, { id: 'rhe_a', name: 'Server' }, FEN2);
     expect(runs[0].out.observed).toBeFalse();
     expect(runs[1].work.initialFen).toBe(FEN2);
@@ -238,6 +239,8 @@ describe('LiveBoardEnginesService (feste Engine je Brett)', () => {
     tick(400);
     expect(b.lines()[0].san).toBe('1... e5');
     expect(b.eval()).toEqual({ cp: 25, mate: null });   // Lc0 (nach Knoten): auch flach an den Balken
+    expect(b.byNodes()).toBeTrue();                      // Karte zeigt Knoten statt Tiefe (1.133.1)
+    expect(b.nodes()).toBe(40_000);
     expect(runs.length).toBe(0);                         // keine eigene Engine, keine Anmeldung nötig
     s.release(b);
     discardPeriodicTasks();

@@ -1677,7 +1677,8 @@
         "connecting": "接続中 …",
         "more": "フォロー中のプレイヤーの対局がほかに {{count}} 局進行中です。",
         "none": "フォロー中のプレイヤーは現在 Lichess の中継で対局していません。"
-      }
+      },
+      "nodes": "{{nodes}} ノード"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "エンジンなし",
     "withEngine": "エンジンあり",
-    "liveLoadFailed": "ライブ対局を読み込めませんでした。"
+    "liveLoadFailed": "ライブ対局を読み込めませんでした。",
+    "nodesProgress": "{{nodes}}/{{goal}} ノード"
   },
   "stats": {
     "puzzleRating": "レーティング {{rating}}",

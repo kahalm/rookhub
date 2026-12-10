@@ -1,4 +1,4 @@
-import { formatCount, formatElapsed, formatKiloNodes, formatKiloNps, mapBrokerLine, toDisplayLines, uciLineToSan } from './engine-lines.util';
+import { formatCount, formatNodes, formatElapsed, formatKiloNodes, formatKiloNps, mapBrokerLine, toDisplayLines, uciLineToSan } from './engine-lines.util';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -62,5 +62,13 @@ describe('Zahlformate (Kilo-Knoten, Tausenderpunkt, ohne Nachkomma)', () => {
 
   it('unbekannte Locale wirft nicht (Template-Getter)', () => {
     expect(formatCount(1234, 'xx-nonsense')).toMatch(/1.?234/);
+  });
+
+  it('formatNodes: kurz, je Sprache (Lc0-Knoten, 1.133.1)', () => {
+    expect(formatNodes(12_345, 'en')).toBe('12.3K');
+    expect(formatNodes(1_234_567, 'en')).toBe('1.2M');
+    expect(formatNodes(1_234_567, 'de')).toBe('1,2\u00a0Mio.');
+    expect(formatNodes(512, 'de')).toBe('512');
+    expect(formatNodes(-3, 'en')).toBe('0');
   });
 });

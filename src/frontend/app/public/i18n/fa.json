@@ -1677,7 +1677,8 @@
         "connecting": "در حال اتصال …",
         "more": "{{count}} بازی دیگر از بازیکنانی که دنبال می‌کنی در جریان است.",
         "none": "هیچ‌کدام از بازیکنانی که دنبال می‌کنی اکنون در پخش Lichess بازی نمی‌کند."
-      }
+      },
+      "nodes": "{{nodes}} گره"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "بدون موتور",
     "withEngine": "با موتور",
-    "liveLoadFailed": "بازی زنده بارگذاری نشد."
+    "liveLoadFailed": "بازی زنده بارگذاری نشد.",
+    "nodesProgress": "{{nodes}}/{{goal}} گره"
   },
   "stats": {
     "puzzleRating": "ریتینگ {{rating}}",

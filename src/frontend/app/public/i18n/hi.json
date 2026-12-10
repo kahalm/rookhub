@@ -1677,7 +1677,8 @@
         "connecting": "कनेक्ट हो रहा है …",
         "more": "आपके फ़ॉलो किए गए खिलाड़ियों की {{count}} और बाज़ियाँ अभी चल रही हैं।",
         "none": "आपके फ़ॉलो किए गए खिलाड़ियों में से कोई अभी Lichess प्रसारण में नहीं खेल रहा है।"
-      }
+      },
+      "nodes": "{{nodes}} नोड"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "बिना इंजन",
     "withEngine": "इंजन के साथ",
-    "liveLoadFailed": "लाइव खेल लोड नहीं हो सका।"
+    "liveLoadFailed": "लाइव खेल लोड नहीं हो सका।",
+    "nodesProgress": "{{nodes}}/{{goal}} नोड"
   },
   "stats": {
     "puzzleRating": "रेटिंग {{rating}}",

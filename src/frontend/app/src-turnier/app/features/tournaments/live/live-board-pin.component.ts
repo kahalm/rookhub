@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -6,6 +6,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '@rh/core/auth.service';
 import { engineTagKey, isEngineOffline } from '@rh/features/analysis/external-engine.service';
+import { formatNodes } from '@rh/features/analysis/engine-lines.util';
 import { EngineLineComponent } from '@rh/features/games/engine-line.component';
 import { SanPipe } from '@rh/shared/chess/san.pipe';
 import { requireAccount } from '../../../core/require-account';
@@ -29,7 +30,9 @@ const NOTES: readonly PinStatus[] = ['waiting', 'busy', 'offline', 'login', 'fai
     <div class="pin-head">
       @if (pin()) {
         <span class="pin-name" [title]="name() ?? ''">{{ name() ?? ('analysis.engineBrowser' | translate) }}</span>
-        @if (board().depth(); as d) { <span class="pin-depth">{{ 'tournaments.live.depth' | translate:{ depth: d } }}</span> }
+        @if (board().byNodes()) {
+          @if (board().nodes(); as n) { <span class="pin-depth">{{ 'tournaments.live.nodes' | translate:{ nodes: nodesText(n) } }}</span> }
+        } @else if (board().depth(); as d) { <span class="pin-depth">{{ 'tournaments.live.depth' | translate:{ depth: d } }}</span> }
       }
       @if (!readonly()) {<button mat-icon-button type="button" class="pin-btn" [class.on]="!!pin()" [matMenuTriggerFor]="menu" (menuOpened)="engines.loadEngines()"
               [attr.aria-label]="'tournaments.live.pin.choose' | translate" [title]="'tournaments.live.pin.choose' | translate">
@@ -91,6 +94,7 @@ export class LiveBoardPinComponent {
   readonly engines = inject(LiveBoardEnginesService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly locale = inject(LOCALE_ID);
 
   readonly board = input.required<PinnedBoard>();
   readonly pin = input.required<LivePin | null>();
@@ -104,6 +108,8 @@ export class LiveBoardPinComponent {
   readonly slots = computed(() => Array.from({ length: this.small() ? 1 : this.study()?.session.lineSlots() ?? PIN_LINES }, (_, i) => i));
 
   get loggedIn(): boolean { return this.auth.isLoggedIn; }
+
+  nodesText(n: number): string { return formatNodes(n, this.locale); }
 
   /** Kennung der gewählten Engine, wie sie jetzt angemeldet ist. */
   readonly currentId = computed(() => {

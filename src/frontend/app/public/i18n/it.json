@@ -1677,7 +1677,8 @@
         "connecting": "connessione …",
         "more": "Sono in corso altre {{count}} partite di giocatori che segui.",
         "none": "Nessuno dei giocatori che segui sta giocando ora in una diretta Lichess."
-      }
+      },
+      "nodes": "{{nodes}} nodi"
     }
   },
   "puzzles": {
@@ -3950,7 +3951,8 @@
     },
     "withoutEngine": "Senza motore",
     "withEngine": "Con motore",
-    "liveLoadFailed": "Impossibile caricare la partita in diretta."
+    "liveLoadFailed": "Impossibile caricare la partita in diretta.",
+    "nodesProgress": "{{nodes}}/{{goal}} nodi"
   },
   "stats": {
     "puzzleRating": "Rating {{rating}}",

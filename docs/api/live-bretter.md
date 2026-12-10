@@ -209,6 +209,8 @@ ein chess-results-Turnier). Jetzt öffnet `/live/lichess/:roundId` (Turnierseite
 - **Nichts rechnet**, solange der Tab verdeckt ist (`document.hidden`); im Vollbild rechnet nur dieses Brett (`focusOn`). Im Vollbild und
   am großen Brett folgt die feste Engine der Stellung am Brett (Blättern, eigene Züge) mit der dort gewählten Linienzahl; die
   Browser-Engine des Seitenteils ruht so lange — EINE Rechnung je Brett (1.120.0).
+- **Anzeige** (1.133.1): Lc0 rechnet nach Knoten (500 000), seine gemeldete Tiefe (z. B. 15) sagt wenig — die Karte zeigt bei Lc0
+  „123K Knoten“ (`formatNodes`, `Intl` kompakt), bei Stockfish weiter „Tiefe n“. Dasselbe am Analysebrett („123K/500K Knoten“).
 - **Belegt/keine Antwort** (502, 429, 20 s ohne Zeile): Hinweis am Brett, neuer Versuch nach 15 s, verdoppelt bis 2 min — kein stiller
   Wechsel auf den Browser. Offline/abgemeldet: Hinweis, Liste alle 60 s neu. Neue Kennung nach Provider-Neustart → über den Namen.
 - **Gemerkt** je Gerät (`rookhub_live_engines`, `live-pins.ts`, höchstens 60): `g:Runde.Partie`, dazu `f:FIDE-ID`, wenn die Ansicht dem
