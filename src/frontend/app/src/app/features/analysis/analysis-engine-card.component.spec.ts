@@ -5,13 +5,14 @@ import { AnalysisEngineCardComponent, arrowBrush } from './analysis-engine-card.
 
 describe('AnalysisEngineCardComponent', () => {
   // ngModel schreibt den Wert erst asynchron in Schalter und Auswahl — deshalb whenStable vor dem Prüfen.
-  async function render(set: Partial<AnalysisEngineCardComponent>) {
+  async function render(set: Partial<AnalysisEngineCardComponent>, signals: Record<string, unknown> = {}) {
     TestBed.configureTestingModule({
       imports: [AnalysisEngineCardComponent],
       providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
     });
     const fixture = TestBed.createComponent(AnalysisEngineCardComponent);
     Object.assign(fixture.componentInstance, set);
+    for (const [k, v] of Object.entries(signals)) fixture.componentRef.setInput(k, v);
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -75,10 +76,10 @@ describe('AnalysisEngineCardComponent', () => {
 
   it('Lc0: Knoten statt Tiefe im Kopf und an beiden Engine-Namen (1.133.1)', async () => {
     const fixture = await render({
-      engineOn: true, depth: 15, depthSetting: 22, nodesLabel: '123K/500K nodes', mainEngineName: 'Spark Lc0',
-      compareOn: true, compareRunning: true, compareEngineName: 'Stockfish PC', compareDepth: 31, compareNodesLabel: null,
+      engineOn: true, depth: 15, depthSetting: 22, mainEngineName: 'Spark Lc0',
+      compareOn: true, compareRunning: true, compareEngineName: 'Stockfish PC', compareDepth: 31,
       displayLines: [{ evalText: '+0.33', san: 'e4', positive: true }],
-    });
+    }, { nodesLabel: '123K/500K nodes', compareNodesLabel: null });
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.engine-head .depth')?.textContent).toContain('123K/500K nodes');
     expect(el.querySelector('.engine-head .depth')?.textContent).not.toContain('15/22');

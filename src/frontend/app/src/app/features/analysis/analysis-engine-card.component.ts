@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, input } from '@angular/core';
 import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -45,7 +45,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
         <div class="engine-head">
           <!-- Während des Sparrings gesperrt: die Engine verriete Bewertung und Pfeile (Maia-Regel 2). -->
           <mat-slide-toggle [ngModel]="engineOn" (ngModelChange)="engineToggle.emit($event)" [disabled]="sparring">{{ 'analysis.engine' | translate }}</mat-slide-toggle>
-          <span class="depth" *ngIf="engineOn">@if (nodesLabel) {{{ nodesLabel }}} @else {{{ 'analysis.depth' | translate }} {{ depth }}/{{ depthSetting }}} · <span class="search-time" [title]="'analysis.searchTime' | translate">{{ searchTime }}</span></span>
+          <span class="depth" *ngIf="engineOn">@if (nodesLabel(); as n) {{{ n }}} @else {{{ 'analysis.depth' | translate }} {{ depth }}/{{ depthSetting }}} · <span class="search-time" [title]="'analysis.searchTime' | translate">{{ searchTime }}</span></span>
           <span class="he-spacer"></span>
           <span class="num-pair">
             <mat-form-field appearance="outline" class="num-field" subscriptSizing="dynamic">
@@ -115,7 +115,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
           <p class="terminal-state"><mat-icon>flag</mat-icon> {{ terminalText }}</p>
         } @else if (engineOn) {
           @if (compareRunning) {
-            <p class="eng-label">{{ mainEngineName }} <span class="eng-depth">· @if (nodesLabel) {{{ nodesLabel }}} @else {{{ 'analysis.depth' | translate }} {{ depth }}}</span></p>
+            <p class="eng-label">{{ mainEngineName }} <span class="eng-depth">· @if (nodesLabel(); as n) {{{ n }}} @else {{{ 'analysis.depth' | translate }} {{ depth }}}</span></p>
           }
           @if (displayLines.length === 0) {
             <p class="muted">{{ 'analysis.calculating' | translate }}</p>
@@ -133,7 +133,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
           @if (compareRunning) {
             <div class="cmp-block">
               <p class="eng-label">
-                {{ compareEngineName }} <span class="eng-depth">· @if (compareNodesLabel) {{{ compareNodesLabel }}} @else {{{ 'analysis.depth' | translate }} {{ compareDepth }}}</span>
+                {{ compareEngineName }} <span class="eng-depth">· @if (compareNodesLabel(); as n) {{{ n }}} @else {{{ 'analysis.depth' | translate }} {{ compareDepth }}}</span>
                 <!-- UI-Sweep 2026-11-10 (d10-rk-engine-hilfe-info-statt-fragezeichen): Standard-? statt ⓘ. -->
                 <app-help-hint [text]="compareSpeedHint" />
                 @if (compareFallback) {
@@ -241,8 +241,8 @@ export class AnalysisEngineCardComponent {
   @Input() compareEngineName = '';
   @Input() compareDepth = 0;
   /** Lc0 (1.133.1): fertiger Text „123K/500K Knoten“ statt der Tiefe; `null` = Tiefe. */
-  @Input() nodesLabel: string | null = null;
-  @Input() compareNodesLabel: string | null = null;
+  readonly nodesLabel = input<string | null>(null);
+  readonly compareNodesLabel = input<string | null>(null);
   @Input() compareSpeedHint = '';
   @Input() compareFallback = false;
   @Input() compareCrashed = false;

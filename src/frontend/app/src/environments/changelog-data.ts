@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.133.2", date: "2026-12-10", changes: [
+    { en: "Internal: the node display of the analysis board’s engine card uses signal inputs (code checks were red).",
+      de: "Intern: Die Knotenanzeige der Engine-Karte am Analysebrett nutzt Signal-Eingaben (die Code-Prüfung war rot)." },
+  ] },
   { version: "1.133.1", date: "2026-12-10", changes: [
     { en: "Lc0 shows nodes instead of depth: on the live boards and the analysis board, Lc0 engines (e.g. Spark Lc0) now show how many nodes they have searched (e.g. “123K/500K nodes”). Lc0 searches by nodes; the depth it reports says little. Stockfish keeps showing the depth.",
       de: "Lc0 zeigt Knoten statt Tiefe: Auf den Live-Brettern und am Analysebrett zeigen Lc0-Engines (z. B. Spark Lc0) jetzt, wie viele Knoten sie durchgesehen haben (z. B. „123.456/500.000 Knoten“ bzw. „1,2 Mio. Knoten“). Lc0 rechnet nach Knoten, die gemeldete Tiefe sagt wenig. Stockfish zeigt weiter die Tiefe." },
