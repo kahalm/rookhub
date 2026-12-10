@@ -11,10 +11,10 @@ import { SanPipe } from '@rh/shared/chess/san.pipe';
 import { requireAccount } from '../../../core/require-account';
 import { LiveBoardEnginesService, PIN_LINES, PinStatus, PinnedBoard } from './live-board-engines.service';
 import { LiveStudy } from './live-study';
-import { BROWSER_ENGINE, LivePin, LivePinTarget } from './live-pins';
+import { BROWSER_ENGINE, LivePin, LivePinTarget, isSharedPin } from './live-pins';
 
 /** Zustände, die statt der Linien als Satz dastehen (solange es für die Stellung noch keine Linien gibt). */
-const NOTES: readonly PinStatus[] = ['waiting', 'busy', 'offline', 'login', 'failed'];
+const NOTES: readonly PinStatus[] = ['waiting', 'busy', 'offline', 'login', 'failed', 'position', 'expired'];
 
 /**
  * Feste Engine eines Live-Bretts (1.119.0): Knopf mit der Engine-Auswahl und — mit gewählter Engine — Name, Tiefe und die
@@ -123,7 +123,9 @@ export class LiveBoardPinComponent {
     const usage = this.engines.usage();
     const own = this.pin()?.id;
     const others = (id: string) => (usage[id] ?? 0) - (own === id ? 1 : 0) > 0;
+    const link = this.engines.linkOptions()[this.target().gameId];
     return [
+      ...(link && isSharedPin(link) ? [{ id: link.id, name: link.name, tag: 'tournaments.live.pin.fromLink' as string | null, offline: false, shared: false }] : []),
       { id: BROWSER_ENGINE, name: '', tag: null as string | null, offline: false, shared: false },
       ...(this.engines.engines() ?? []).map(e => ({ id: e.id, name: e.name, tag: engineTagKey(e), offline: isEngineOffline(e), shared: others(e.id) })),
     ];

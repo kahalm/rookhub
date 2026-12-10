@@ -1761,7 +1761,10 @@
         "busy": "Engine busy or not responding. Trying again shortly.",
         "offline": "Engine not available (computer off?).",
         "login": "Please sign in to use this engine.",
-        "failed": "The browser engine does not start."
+        "failed": "The browser engine does not start.",
+        "position": "The engine from the link only analyses positions of the game.",
+        "expired": "The engine link has expired.",
+        "fromLink": "from the link"
       },
       "main": {
         "on": "Large board",

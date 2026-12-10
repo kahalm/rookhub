@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.133.0", date: "2026-12-10", changes: [
+    { en: "Live boards: your engine now travels with the link. If the large board uses one of your own engines (e.g. Lc0), the address gets an engine link; whoever opens it, even without an account, sees the lines of your engine for this game instead of Stockfish in the browser. Positions are calculated on the server on your engine, shared by all viewers, and only positions of this game; you always have priority on your engine.",
+      de: "Live-Bretter: Deine Engine reist mit dem Link. Rechnet das große Brett mit einer eigenen Engine (z. B. Lc0), steht ein Engine-Link in der Adresse; wer ihn öffnet, auch ohne Konto, sieht für diese Partie die Linien deiner Engine statt Stockfish im Browser. Gerechnet wird auf dem Server auf deiner Engine, für alle Zuschauer gemeinsam und nur Stellungen dieser Partie; du selbst hast auf deiner Engine immer Vorrang." },
+  ] },
   { version: "1.132.1", date: "2026-12-10", changes: [
     { en: "PGN export without the time per move again: “Download PGN” and “Copy PGN” (game page and games list) and the analysis board (download, save, club database) no longer add the time spent on each move ([%emt]). The clock times ([%clk]) of the game stay, and the move list still shows the time per move.",
       de: "PGN-Export wieder ohne die Zeit je Zug: „PGN herunterladen“ und „PGN kopieren“ (Partieseite und Partienliste) und das Analysebrett (Herunterladen, Speichern, Vereinsdatenbank) schreiben die für jeden Zug verbrauchte Zeit ([%emt]) nicht mehr dazu. Die Uhrzeiten der Partie ([%clk]) bleiben, und die Zugliste zeigt die Zeit je Zug weiterhin an." },

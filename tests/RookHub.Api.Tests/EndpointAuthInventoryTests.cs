@@ -84,6 +84,8 @@ public class EndpointAuthInventoryTests
         "GET /api/live-boards/views/{token}",                        // LiveBoardsController.GetView
         "PUT /api/live-boards/views/{token}",                        // LiveBoardsController.UpdateView (nur Besitzer: Konto oder X-Live-View-Key)
         "GET /api/live-boards/views/{token}/stream",                 // LiveBoardsController.ViewStream (SSE, folgt Änderungen)
+        "GET /api/live-boards/engine-shares/{token}",                // LiveEngineSharesController.Get (Engine im Link, 1.133.0)
+        "POST /api/live-boards/engine-shares/{token}/analyse",       // LiveEngineSharesController.Analyse (nur Stellungen der Partie, eine Suche je Engine)
         "POST /api/analysis-rooms",                                  // AnalysisRoomsController.Create (Gemeinsam analysieren, auch Gäste, 1.079.0)
         "GET /api/analysis-rooms/{token}",                           // AnalysisRoomsController.Get
         "POST /api/analysis-rooms/{token}/ops",                      // AnalysisRoomsController.Op (Bearbeiten nur mit Konto des Erstellers oder X-Analysis-Room-Key)

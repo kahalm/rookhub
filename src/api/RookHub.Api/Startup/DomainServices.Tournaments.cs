@@ -66,6 +66,11 @@ public static partial class DomainServicesSetup
             sp.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(), sp.GetRequiredService<ILogger<ExternalRoundRegistry>>(),
             Math.Clamp(configuration.GetValue<int?>("LiveBoards:MaxExternalRounds") ?? 10, 0, 200),
             sp.GetRequiredService<ChessComLiveSource>()));
+        // Engine im Link (1.133.0): Marke versiegelt (keine Tabelle), Suchen je Engine geteilt, Besitzer hat Vorrang.
+        services.AddSingleton(sp => new LiveEngineShareTokens(sp.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>()));
+        services.AddSingleton(sp => new LiveEngineShareHub(sp.GetRequiredService<IServiceScopeFactory>(),
+            sp.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(), sp.GetRequiredService<RookHub.Api.Services.Engines.EngineActivityTracker>(),
+            sp.GetRequiredService<ILogger<LiveEngineShareHub>>(), sp.GetRequiredService<RookHub.Api.Services.Engines.LiveEngineLane>()));
         services.AddScoped<ILiveTournamentData, CrawlerLiveTournamentData>();
         services.AddScoped<TournamentLiveService>();
         // Geteilte, lebende Ansichten (1.029.0): Änderungen wecken die offenen Ströme im selben Prozess.

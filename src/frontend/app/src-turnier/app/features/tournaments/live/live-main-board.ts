@@ -2,6 +2,7 @@ import { Signal, computed, inject, linkedSignal, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { LiveGame } from './live-boards.models';
+import { ENGINE_PARAM, LiveBoardEnginesService } from './live-board-engines.service';
 
 /** „Großes Brett“ (1.120.0): an/aus und das zuletzt gewählte Hauptbrett, je Gerät. */
 export const LIVE_MAIN_KEY = 'rookhub_live_main';
@@ -20,7 +21,8 @@ function writeLiveMain(p: LiveMainPrefs): void {
 
 /**
  * Ansicht „ein Brett groß, die anderen klein darunter“ (1.120.0, Wunsch 2026-12-07) für jede Live-Seite: hält die Wahl (je Gerät
- * und als `?main=<Partie>` in der Adresse) und reiht das Hauptbrett nach vorn.
+ * und als `?main=<Partie>` in der Adresse) und reiht das Hauptbrett nach vorn. Ein `?engine=<Marke>` (Engine-Link, 1.133.0) gibt sie an
+ * {@link LiveBoardEnginesService.applyShare} weiter; geschrieben wird er vom großen Brett selbst (`LiveBoardCardComponent`).
  *
  * Hauptbrett: das gewählte, wenn es auf der Seite ist, sonst das des verfolgten Spielers, sonst die erste laufende Partie. Es
  * bleibt stehen, auch wenn seine Partie endet — erst eine andere Wahl oder eine andere Runde wechselt es.
@@ -30,6 +32,7 @@ function writeLiveMain(p: LiveMainPrefs): void {
 export class LiveMainBoard<T extends { game: LiveGame | null }> {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly engines = inject(LiveBoardEnginesService);
   private readonly prefs = signal(readLiveMain());
 
   readonly on = computed(() => this.active() && this.prefs().on);
@@ -58,6 +61,9 @@ export class LiveMainBoard<T extends { game: LiveGame | null }> {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(q => {
       const id = q.get('main');
       if (id) this.prefs.set({ on: true, id });   // geteilter Link: gilt hier, ohne die Gerätevorliebe zu ändern
+      // Engine-Link (1.133.0): die Engine des Teilenden für seine Partie — ebenfalls nur hier, nichts wird gemerkt.
+      const engine = q.get(ENGINE_PARAM);
+      if (engine && this.active()) this.engines.applyShare(engine);
     });
   }
 

@@ -1761,7 +1761,10 @@
         "busy": "Engine je zauzet ili ne odgovara. Slijedi novi pokušaj.",
         "offline": "Engine nije dostupan (računalo isključeno?).",
         "login": "Prijavite se za ovaj engine.",
-        "failed": "Engine u pregledniku se ne pokreće."
+        "failed": "Engine u pregledniku se ne pokreće.",
+        "position": "Engine iz poveznice analizira samo pozicije iz partije.",
+        "expired": "Poveznica na engine je istekla.",
+        "fromLink": "iz poveznice"
       },
       "main": {
         "on": "Velika ploča",

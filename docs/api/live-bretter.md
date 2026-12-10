@@ -212,8 +212,39 @@ ein chess-results-Turnier). Jetzt öffnet `/live/lichess/:roundId` (Turnierseite
 - **Belegt/keine Antwort** (502, 429, 20 s ohne Zeile): Hinweis am Brett, neuer Versuch nach 15 s, verdoppelt bis 2 min — kein stiller
   Wechsel auf den Browser. Offline/abgemeldet: Hinweis, Liste alle 60 s neu. Neue Kennung nach Provider-Neustart → über den Namen.
 - **Gemerkt** je Gerät (`rookhub_live_engines`, `live-pins.ts`, höchstens 60): `g:Runde.Partie`, dazu `f:FIDE-ID`, wenn die Ansicht dem
-  Spieler dieses Bretts folgt (`?fide=`, `?player=`, verfolgte Spieler) — so gilt sie auch in seiner nächsten Runde. Nicht in Adresse
-  oder geteilter Ansicht.
+  Spieler dieses Bretts folgt (`?fide=`, `?player=`, verfolgte Spieler) — so gilt sie auch in seiner nächsten Runde. Nicht in der
+  geteilten Ansicht; in die Adresse kommt sie nur als Engine-Link des großen Bretts (1.133.0, nächster Abschnitt).
+
+## Engine im Link (1.133.0, Wunsch 2026-12-10)
+
+„Wenn jemand anders den Link aufmacht, sollte er auch meine Engine sehen“ — und zwar wirklich die Engine des Teilenden (z. B. Lc0
+auf seinem Rechner), auch für Gäste im privaten Fenster; vorher bekamen sie Stockfish im Browser.
+
+- **Adresse**: Hat das große Brett (`?main=<Partie>`) eine eigene externe Engine, legt die Seite einen Engine-Link an und schreibt
+  `?engine=<Marke>` per `replaceUrl` in die Adresse — Kopieren der Adresszeile genügt, z. B.
+  `/live/lichess/S4C6oJ1k?fide=14205483&main=KZhwFyVX&engine=CfDJ8…`. Browser-Stockfish/keine Engine → Parameter heraus. Der
+  Empfänger landet über `main=` auf dem großen Brett; die Partie des Links rechnet mit der Engine des Teilenden (Menü: Eintrag
+  „… · aus dem Link“). Nur in diesem Tab: `rookhub_live_engines` des Empfängers bleibt unberührt, eine eigene Wahl im Menü schlägt
+  den Link. Öffnet der Besitzer seinen eigenen Link (angemeldet), rechnet er direkt auf seiner Engine.
+- **Marke** (`LiveEngineShareTokens`): mit dem DataProtection-Schlüsselbund versiegelt (Besitzer, Engine-Kennung und -Name, Lichess-
+  Runde und -Partie, Ablauf 3 Tage) — keine Tabelle, keine Migration, kein Widerruf (läuft ab).
+- **Endpunkte** (`LiveEngineSharesController`, `api/live-boards/engine-shares`, nginx ungepuffert wie die übrigen Live-Wege):
+
+| Methode | Endpoint | Auth | Zweck |
+|---|---|---|---|
+| POST | `/api/live-boards/engine-shares` `{ roundId, gameId, engineId }` | Konto (`live-view-write`) | Link für die EIGENE Engine anlegen → `{ token, engineName }`; 404 `live_share_engine_not_found`, 400 `live_share_invalid` |
+| GET | `/api/live-boards/engine-shares/{token}` | **AllowAnonymous** (`directory-read`) | `{ roundId, gameId, engineName, mine, engineId (nur mine), expires }`; 404 `live_share_not_found` |
+| POST | `/api/live-boards/engine-shares/{token}/analyse` `{ fen, multiPv }` | **AllowAnonymous** (`directory-read`) | ndjson wie `/api/engine/external/{id}/analyse`. 422 `live_share_position` (Stellung nicht aus der Partie), 429 `live_share_busy`, 503 `live_share_offline` |
+
+- **Lastgrenzen** (`LiveEngineShareHub`, Singleton): gerechnet wird nur eine Stellung der HAUPTLINIE der freigegebenen Partie (PGN
+  wie `/pgn/{round}/{game}`, 10 s gecacht; Vergleich über Brett, Zugrecht, Rochade). Je Engine höchstens EINE geteilte Suche — alle
+  Zuschauer derselben Stellung hängen an ihr, eine andere Stellung bekommt 429 (Browser fragt nach 8 s wieder). Der Besitzer hat
+  Vorrang: rechnet er selbst auf der Engine (`EngineActivityTracker`) oder läuft dort ein Hintergrund-Auftrag, startet nichts;
+  beginnt er während einer geteilten Suche, bricht sie ab. Ziel wie die feste Engine: Lc0 500 000 Knoten, sonst Tiefe 30, höchstens
+  3 min; fertige Ergebnisse 6 h je Engine/Stellung/Linienzahl gecacht (spätere Gäste kosten nichts). Ohne Zuschauer endet die Suche
+  sofort; serverweit höchstens 8 geteilte Suchen. Die Suche zählt als Live-Rechnung des Besitzers (Admin-Seite „Engines“).
+- **Browser** (`LiveBoardEnginesService`): Kennung `share:<Marke>` (nie in `rookhub_live_engines`), eine Suche je Link, zählt nicht
+  gegen die drei eigenen Ströme. Varianten am großen Brett → Hinweis „rechnet nur Stellungen der Partie“, abgelaufen → Hinweis.
 
 ## Großes Brett (1.120.0, Wunsch 2026-12-07)
 

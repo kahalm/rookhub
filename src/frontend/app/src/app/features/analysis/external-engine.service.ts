@@ -140,6 +140,18 @@ export class ExternalEngineService {
    * der Abbruch wandert über den Proxy zum Broker, der Provider stoppt die Engine.
    */
   analyse(engineId: string, work: EngineAnalyseWork): Observable<EngineAnalyseLine> {
+    return this.analyseAt(`/api/engine/external/${encodeURIComponent(engineId)}/analyse`, work);
+  }
+
+  /**
+   * Engine-Link der Live-Bretter (1.133.0): Linien der Engine eines ANDEREN Nutzers, der sie für die Stellungen einer Live-Partie
+   * freigegeben hat (`/api/live-boards/engine-shares/{token}/analyse`, auch ohne Anmeldung). Derselbe ndjson-Strom.
+   */
+  analyseShared(token: string, fen: string, multiPv: number): Observable<EngineAnalyseLine> {
+    return this.analyseAt(`/api/live-boards/engine-shares/${encodeURIComponent(token)}/analyse`, { fen, multiPv });
+  }
+
+  private analyseAt(url: string, body: object): Observable<EngineAnalyseLine> {
     return new Observable<EngineAnalyseLine>(subscriber => {
       // Bereits geparster Präfix von partialText — nur NEUE vollständige Zeilen verarbeiten.
       let parsedUpTo = 0;
@@ -159,7 +171,7 @@ export class ExternalEngineService {
         parsedUpTo = end;
       };
 
-      const sub = this.http.post(`/api/engine/external/${encodeURIComponent(engineId)}/analyse`, work, {
+      const sub = this.http.post(url, body, {
         observe: 'events',
         responseType: 'text',
         reportProgress: true,

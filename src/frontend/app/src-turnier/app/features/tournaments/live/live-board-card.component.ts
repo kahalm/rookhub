@@ -9,6 +9,7 @@ import { localizeSan } from '@rh/shared/chess/keyboard-move.util';
 import { formatSecondsClock } from '@rh/shared/clock-format.util';
 import { exitFullscreen, fullscreenSupported, isFullscreen, onFullscreenChange, requestFullscreen } from '@rh/shared/fullscreen/fullscreen.util';
 import { isBoardHotkey } from '@rh/shared/keyboard.util';
+import { Subscription } from 'rxjs';
 import { LiveBoardEnginesService, PinnedBoard } from './live-board-engines.service';
 import { LiveBoardPinComponent } from './live-board-pin.component';
 import { LiveBoardStudyComponent } from './live-board-study.component';
@@ -320,6 +321,7 @@ export class LiveBoardCardComponent {
   /** Fußzeile der Karte: mit Balken immer (kein Sprung, wenn der erste Wert kommt), sonst nur mit fester Engine. */
   readonly footOn = computed(() => this.evalLine() || (this.pinnable() && (this.showEval() || !!this.pin())));
   private releaseFocus?: () => void;
+  private shareSub?: Subscription;
   /** Wusste das Seitenteil beim letzten Abgleich von einer festen Engine? */
   private studyPinned = false;
 
@@ -457,7 +459,20 @@ export class LiveBoardCardComponent {
       const main = this.main();
       untracked(() => { if (main) this.openStudy(); else if (!this.fs()) this.closeStudy(); });
     });
-    destroyRef.onDestroy(() => { this.leaveFs(); this.closeStudy(); this.engines.release(this.pinned); });
+    // Engine im Link (1.133.0): das große Brett schreibt die Marke seiner Engine in die Adresse — wer sie kopiert und weitergibt,
+    // gibt die Engine für diese Partie mit (auch an Gäste). Browser/keine Engine → Parameter heraus.
+    effect(() => {
+      if (!this.main()) return;
+      const pin = this.pin();
+      const round = this.roundId();
+      const id = this.game().id;
+      untracked(() => {
+        this.shareSub?.unsubscribe();
+        const share = this.engines.shareFor(round, id, pin);
+        if (share !== 'keep') this.shareSub = share.subscribe(t => { if (this.main()) this.engines.publishShare(t); });
+      });
+    });
+    destroyRef.onDestroy(() => { this.shareSub?.unsubscribe(); this.leaveFs(); this.closeStudy(); this.engines.release(this.pinned); });
   }
 
   /** Vollbild-Knopf des Bretts: Karte groß, Zugliste + Engine dazu. */

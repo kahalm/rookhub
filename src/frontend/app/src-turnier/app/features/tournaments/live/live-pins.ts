@@ -4,6 +4,11 @@ export const LIVE_PINS_KEY = 'rookhub_live_engines';
 export const LIVE_PINS_MAX = 60;
 /** Kennung von Stockfish im Browser (wie am Analysebrett). */
 export const BROWSER_ENGINE = 'wasm';
+/** Kennung einer Engine aus einem Engine-Link (1.133.0): `share:<Marke>` — nie gemerkt, gilt nur im Tab. */
+export const SHARED_ENGINE_PREFIX = 'share:';
+
+export function isSharedPin(pin: LivePin): boolean { return pin.id.startsWith(SHARED_ENGINE_PREFIX); }
+export function sharedToken(pin: LivePin): string { return pin.id.slice(SHARED_ENGINE_PREFIX.length); }
 
 /** Gewählte Engine. Der Name ist der Rückfall: ein neu angemeldeter Provider bekommt eine neue Kennung. */
 export interface LivePin { id: string; name: string; }
@@ -22,7 +27,7 @@ export function readPins(): LivePins {
     const raw = JSON.parse(localStorage.getItem(LIVE_PINS_KEY) ?? '{}') as Record<string, Partial<LivePin> | null> | null;
     const out: LivePins = {};
     for (const [k, v] of Object.entries(raw ?? {})) {
-      if (typeof v?.id === 'string' && v.id) out[k] = { id: v.id, name: typeof v.name === 'string' ? v.name : '' };
+      if (typeof v?.id === 'string' && v.id && !v.id.startsWith(SHARED_ENGINE_PREFIX)) out[k] = { id: v.id, name: typeof v.name === 'string' ? v.name : '' };
     }
     return out;
   } catch { return {}; }

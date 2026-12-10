@@ -1761,7 +1761,10 @@
         "busy": "Engine belegt oder keine Antwort. Neuer Versuch folgt.",
         "offline": "Engine nicht verfügbar (Rechner aus?).",
         "login": "Für diese Engine bitte anmelden.",
-        "failed": "Die Browser-Engine startet nicht."
+        "failed": "Die Browser-Engine startet nicht.",
+        "position": "Die Engine aus dem Link rechnet nur Stellungen der Partie.",
+        "expired": "Der Engine-Link ist abgelaufen.",
+        "fromLink": "aus dem Link"
       },
       "main": {
         "on": "Großes Brett",

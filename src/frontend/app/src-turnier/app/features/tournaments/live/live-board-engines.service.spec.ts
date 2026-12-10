@@ -1,10 +1,12 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
 import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { BehaviorSubject, Subject, of } from 'rxjs';
 import { AuthService } from '@rh/core/auth.service';
 import { AnalysisEngineService, AnalysisState } from '@rh/features/analysis/analysis-engine.service';
 import { EngineAnalyseLine, EngineAnalyseWork, ExternalEngineInfo, ExternalEngineService } from '@rh/features/analysis/external-engine.service';
-import { LiveBoardEnginesService, PIN_BUDGET_MS, PIN_RELOAD_MS, PIN_RETRY_MS, PIN_SLICE_MS, PinnedBoard } from './live-board-engines.service';
+import { LiveBoardEnginesService, SHARE_RETRY_MS, PIN_BUDGET_MS, PIN_RELOAD_MS, PIN_RETRY_MS, PIN_SLICE_MS, PinnedBoard } from './live-board-engines.service';
 import { BROWSER_ENGINE, LIVE_PINS_KEY, LIVE_PINS_MAX, LivePins, pinFor, readPins, withPin } from './live-pins';
 
 const FEN1 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
@@ -14,6 +16,7 @@ const eng = (id: string, name = id, online = true): ExternalEngineInfo => ({ id,
 const line = (depth: number, cp = 30, moves = ['e7e5']): EngineAnalyseLine => ({ time: 100, depth, nodes: depth * 1000, pvs: [{ depth, cp, moves }] });
 
 interface Run { id: string; work: EngineAnalyseWork; out: Subject<EngineAnalyseLine>; }
+interface SharedRun { token: string; fen: string; multiPv: number; out: Subject<EngineAnalyseLine>; }
 
 describe('LiveBoardEnginesService (feste Engine je Brett)', () => {
   let runs: Run[];
@@ -22,20 +25,27 @@ describe('LiveBoardEnginesService (feste Engine je Brett)', () => {
   let listCalls: number;
   let hidden: boolean;
   let s: LiveBoardEnginesService;
+  let shared: SharedRun[];
+  let http: HttpTestingController;
   const active = () => runs.filter(r => r.out.observed);
 
   beforeEach(() => {
     localStorage.removeItem(LIVE_PINS_KEY);
-    runs = []; listCalls = 0; loggedIn = true; hidden = false;
+    runs = []; shared = []; listCalls = 0; loggedIn = true; hidden = false;
     list = [eng('rhe_a', 'Server'), eng('rhe_b'), eng('rhe_c'), eng('rhe_d'), eng('rhe_bg')];
     TestBed.configureTestingModule({ providers: [
+      provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: 'x', children: [] }]),
       { provide: AuthService, useValue: { get isLoggedIn() { return loggedIn; } } },
       { provide: ExternalEngineService, useValue: {
         listEngines: () => { listCalls++; return of({ hasCredentials: false, tokenInvalid: false, engines: list, backgroundEngineIds: ['rhe_bg'] }); },
         analyse: (id: string, work: EngineAnalyseWork) => { const out = new Subject<EngineAnalyseLine>(); runs.push({ id, work, out }); return out; },
+        analyseShared: (token: string, fen: string, multiPv: number) => {
+          const out = new Subject<EngineAnalyseLine>(); shared.push({ token, fen, multiPv, out }); return out;
+        },
       } },
     ] });
     s = TestBed.inject(LiveBoardEnginesService);
+    http = TestBed.inject(HttpTestingController);
     s.isHidden = () => hidden;
   });
   afterEach(() => localStorage.removeItem(LIVE_PINS_KEY));
@@ -207,6 +217,103 @@ describe('LiveBoardEnginesService (feste Engine je Brett)', () => {
     s.release(a); s.release(b);
     expect(fake.destroy).toHaveBeenCalledTimes(1);
     discardPeriodicTasks();
+  }));
+
+  // ── Engine im Link (1.133.0) ────────────────────────────────────────────────────────────────────────────────────────
+  const target = { roundId: 'AbCdEfGh', gameId: 'IjKlMnOp', fide: null };
+
+  it('Engine-Link: die Partie rechnet über den Server mit der Engine des Teilenden, ohne die Gerätevorliebe anzufassen', fakeAsync(() => {
+    loggedIn = false;
+    s.applyShare('TOK');
+    http.expectOne('/api/live-boards/engine-shares/TOK').flush({ roundId: 'AbCdEfGh', gameId: 'IjKlMnOp', engineName: 'Lc0', mine: false, engineId: null });
+    const pin = s.pinOf(target)!;
+    expect(pin).toEqual({ id: 'share:TOK', name: 'Lc0' });
+    expect(s.pinOf({ ...target, gameId: 'other123' })).toBeNull();
+    expect(localStorage.getItem(LIVE_PINS_KEY)).toBeNull();
+    const b = new PinnedBoard();
+    s.update(b, pin, FEN1, 3);
+    expect(shared.length).toBe(1);
+    expect(shared[0]).toEqual(jasmine.objectContaining({ token: 'TOK', fen: FEN1, multiPv: 3 }));
+    shared[0].out.next({ time: 1, depth: 9, nodes: 40_000, pvs: [{ cp: 25, moves: ['e7e5'] }] });
+    tick(400);
+    expect(b.lines()[0].san).toBe('1... e5');
+    expect(b.eval()).toEqual({ cp: 25, mate: null });   // Lc0 (nach Knoten): auch flach an den Balken
+    expect(runs.length).toBe(0);                         // keine eigene Engine, keine Anmeldung nötig
+    s.release(b);
+    discardPeriodicTasks();
+  }));
+
+  it('Engine-Link: belegt → bald wieder fragen; Variante (422) → Hinweis bis zur nächsten Stellung', fakeAsync(() => {
+    const b = new PinnedBoard();
+    const pin = { id: 'share:TOK', name: 'Lc0' };
+    s.update(b, pin, FEN1);
+    shared[0].out.error(new HttpErrorResponse({ status: 429 }));
+    expect(b.status()).toBe('busy');
+    tick(SHARE_RETRY_MS);
+    expect(shared.length).toBe(2);
+    shared[1].out.error(new HttpErrorResponse({ status: 422 }));
+    expect(b.status()).toBe('position');
+    tick(60_000);
+    expect(shared.length).toBe(2);
+    s.update(b, pin, FEN2);
+    expect(shared.length).toBe(3);
+    s.release(b);
+    discardPeriodicTasks();
+  }));
+
+  it('Engine-Link: eigene Wahl schlägt den Link, der Link bleibt im Menü; Link-Engine wird nie gemerkt', () => {
+    s.applyShare('TOK');
+    http.expectOne('/api/live-boards/engine-shares/TOK').flush({ roundId: 'AbCdEfGh', gameId: 'IjKlMnOp', engineName: 'Lc0', mine: false, engineId: null });
+    s.setPin(target, { id: BROWSER_ENGINE, name: '' });
+    expect(s.pinOf(target)!.id).toBe(BROWSER_ENGINE);
+    expect(s.linkOptions()['IjKlMnOp'].id).toBe('share:TOK');
+    s.setPin(target, { id: 'share:TOK', name: 'Lc0' });
+    expect(s.pinOf(target)!.id).toBe('share:TOK');
+    expect(readPins()['g:AbCdEfGh.IjKlMnOp'].id).toBe(BROWSER_ENGINE);   // gemerkt bleibt die eigene
+    localStorage.setItem(LIVE_PINS_KEY, JSON.stringify({ x: { id: 'share:TOK', name: 'Lc0' } }));
+    expect(readPins()).toEqual({});
+  });
+
+  it('Engine-Link: der eigene Link rechnet direkt auf der eigenen Engine', () => {
+    s.applyShare('MINE');
+    http.expectOne('/api/live-boards/engine-shares/MINE').flush({ roundId: 'AbCdEfGh', gameId: 'IjKlMnOp', engineName: 'Lc0', mine: true, engineId: 'rhe_a' });
+    expect(s.pinOf(target)).toEqual({ id: 'rhe_a', name: 'Lc0' });
+    let token: string | null = 'x';
+    const r = s.shareFor('AbCdEfGh', 'IjKlMnOp', { id: 'rhe_a', name: 'Lc0' });
+    expect(r).not.toBe('keep');
+    if (r !== 'keep') r.subscribe(t => token = t);
+    expect(token).toBe('MINE');   // keine neue Marke
+  });
+
+  it('Engine-Link anlegen: eigene externe Engine → einmal anlegen; Browser → keiner; Link wird noch gelesen → Adresse bleibt', () => {
+    const got: (string | null)[] = [];
+    const r1 = s.shareFor('AbCdEfGh', 'IjKlMnOp', { id: 'rhe_a', name: 'Lc0' });
+    if (r1 !== 'keep') r1.subscribe(t => got.push(t));
+    const req = http.expectOne('/api/live-boards/engine-shares');
+    expect(req.request.body).toEqual({ roundId: 'AbCdEfGh', gameId: 'IjKlMnOp', engineId: 'rhe_a' });
+    req.flush({ token: 'NEW', engineName: 'Lc0' });
+    const r2 = s.shareFor('AbCdEfGh', 'IjKlMnOp', { id: 'rhe_a', name: 'Lc0' });
+    if (r2 !== 'keep') r2.subscribe(t => got.push(t));
+    http.expectNone('/api/live-boards/engine-shares');
+    const r3 = s.shareFor('AbCdEfGh', 'IjKlMnOp', { id: BROWSER_ENGINE, name: '' });
+    if (r3 !== 'keep') r3.subscribe(t => got.push(t));
+    expect(got).toEqual(['NEW', 'NEW', null]);
+    s.applyShare('PENDING');
+    expect(s.shareFor('AbCdEfGh', 'IjKlMnOp', null)).toBe('keep');
+    http.expectOne('/api/live-boards/engine-shares/PENDING').flush({}, { status: 404, statusText: 'Not Found' });
+    expect(s.shareFor('AbCdEfGh', 'IjKlMnOp', null)).not.toBe('keep');
+  });
+
+  it('Engine-Link in die Adresse: setzen und herausnehmen, übrige Parameter bleiben', fakeAsync(() => {
+    const router = TestBed.inject(Router);
+    void router.navigateByUrl('/x?main=IjKlMnOp');
+    tick();
+    s.publishShare('TOK');
+    tick();
+    expect(router.url).toBe('/x?main=IjKlMnOp&engine=TOK');
+    s.publishShare(null);
+    tick();
+    expect(router.url).toBe('/x?main=IjKlMnOp');
   }));
 });
 

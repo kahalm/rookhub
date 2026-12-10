@@ -1,13 +1,14 @@
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { Chess } from 'chess.js';
-import { Observable, Subscription, map, throttleTime, timeout } from 'rxjs';
+import { Observable, Subscription, catchError, map, of, shareReplay, throttleTime, timeout } from 'rxjs';
 import { AuthService } from '@rh/core/auth.service';
 import { EinkService } from '@rh/core/eink.service';
 import { AnalysisEngineService, AnalysisLine } from '@rh/features/analysis/analysis-engine.service';
 import { EngineDisplayLine, mapBrokerLine, toDisplayLines } from '@rh/features/analysis/engine-lines.util';
 import { ExternalEngineInfo, ExternalEngineService, isEngineOffline, isLc0Engine } from '@rh/features/analysis/external-engine.service';
-import { BROWSER_ENGINE, LivePin, LivePinTarget, LivePins, pinFor, readPins, withPin, writePins } from './live-pins';
+import { BROWSER_ENGINE, LivePin, LivePinTarget, LivePins, SHARED_ENGINE_PREFIX, isSharedPin, pinFor, readPins, sharedToken, withPin, writePins } from './live-pins';
 
 /** Linien je Brett (die Karte ist schmal). */
 export const PIN_LINES = 2;
@@ -27,6 +28,10 @@ export const PIN_RETRY_MS = 15_000;
 const PIN_RETRY_MAX_MS = 120_000;
 /** Engine offline/abgemeldet oder Liste nicht ladbar: so oft wird die Liste neu geholt. */
 export const PIN_RELOAD_MS = 60_000;
+/** Engine-Link belegt (die Engine des Teilenden rechnet anderes): so bald wieder fragen — kostet den Server nichts. */
+export const SHARE_RETRY_MS = 8_000;
+/** Adress-Parameter des Engine-Links (1.133.0). */
+export const ENGINE_PARAM = 'engine';
 /** Darunter wackelt die Bewertung zu stark für den Balken (gilt nicht für Lc0, dessen Tiefe klein bleibt). */
 const PIN_BAR_MIN_DEPTH = 8;
 
@@ -35,7 +40,10 @@ const PIN_BAR_MIN_DEPTH = 8;
  * (neuer Versuch folgt); `offline` = nicht (mehr) in der Liste bzw. Rechner aus; `login` = eigene Engine ohne Anmeldung;
  * `failed` = Stockfish im Browser startet nicht.
  */
-export type PinStatus = 'off' | 'loading' | 'waiting' | 'running' | 'done' | 'busy' | 'offline' | 'login' | 'failed';
+export type PinStatus = 'off' | 'loading' | 'waiting' | 'running' | 'done' | 'busy' | 'offline' | 'login' | 'failed' | 'position' | 'expired';
+
+/** Antwort auf `GET /api/live-boards/engine-shares/{token}`. */
+export interface EngineShareInfo { roundId: string; gameId: string; engineName: string; mine: boolean; engineId: string | null; }
 
 /** Ein Brett mit fester Engine: was die Karte zeigt (Signale) und was der Verteiler sich merkt. */
 export class PinnedBoard {
@@ -84,8 +92,19 @@ export class LiveBoardEnginesService implements OnDestroy {
   private readonly external = inject(ExternalEngineService);
   private readonly auth = inject(AuthService);
   private readonly eink = inject(EinkService);
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
 
   private readonly pins = signal<LivePins>(readPins());
+  /** Engine aus einem geöffneten Link je Partie (1.133.0): gilt nur in diesem Tab, die Gerätevorliebe bleibt unberührt. */
+  private readonly linked = signal<Readonly<Record<string, LivePin>>>({});
+  /** Der Link der Adresse wird noch gelesen — so lange nimmt das große Brett den Parameter nicht heraus. */
+  private pendingShare: string | null = null;
+  /** Engine aus dem Link je Partie — bleibt im Menü wählbar, auch wenn man zwischendurch eine andere nimmt. */
+  readonly linkOptions = signal<Readonly<Record<string, LivePin>>>({});
+  /** Gelesene Links (Marke → was sie freigibt) und eigene angelegte (`Runde.Partie.Engine` → Marke). */
+  private readonly opened = new Map<string, EngineShareInfo>();
+  private readonly created = new Map<string, Observable<string | null>>();
   /** Eigene externe Engines; `null` = noch nicht geladen. */
   readonly engines = signal<ExternalEngineInfo[] | null>(null);
   /** Wie viele Bretter eine Engine gerade gewählt haben (Hinweis im Menü). */
@@ -117,9 +136,63 @@ export class LiveBoardEnginesService implements OnDestroy {
     clearTimeout(this.wake);
   }
 
-  pinOf(target: LivePinTarget): LivePin | null { return pinFor(this.pins(), target); }
+  pinOf(target: LivePinTarget): LivePin | null { return this.linked()[target.gameId] ?? pinFor(this.pins(), target); }
+
+  /**
+   * Engine-Link aus der Adresse (`?engine=<Marke>`) anwenden: die Partie des Links rechnet mit der Engine des Teilenden — über den
+   * Server (auch Gäste) bzw. direkt, wenn der Link der eigene ist. Ungültig/abgelaufen → wie ohne Link.
+   */
+  applyShare(token: string): void {
+    if (!token || this.opened.has(token) || this.pendingShare === token) return;
+    this.pendingShare = token;
+    this.http.get<EngineShareInfo>(`/api/live-boards/engine-shares/${encodeURIComponent(token)}`).subscribe({
+      next: info => {
+        this.opened.set(token, info);
+        const pin: LivePin = info.mine && info.engineId ? { id: info.engineId, name: info.engineName } : { id: SHARED_ENGINE_PREFIX + token, name: info.engineName };
+        this.linked.update(m => ({ ...m, [info.gameId]: pin }));
+        this.linkOptions.update(m => ({ ...m, [info.gameId]: pin }));
+        if (this.pendingShare === token) this.pendingShare = null;
+        if (info.mine) this.loadEngines();
+      },
+      error: () => { if (this.pendingShare === token) this.pendingShare = null; },
+    });
+  }
+
+  /**
+   * Engine-Link fürs große Brett: welche Marke in die Adresse gehört (`null` = keine). Eigene externe Engine → angelegt (einmal je
+   * Partie und Engine); Engine aus einem geöffneten Link → dessen Marke; Browser/keine → keine.
+   */
+  shareFor(roundId: string | null, gameId: string, pin: LivePin | null): Observable<string | null> | 'keep' {
+    if (pin && isSharedPin(pin)) return of(sharedToken(pin));
+    if (!pin || pin.id === BROWSER_ENGINE || !roundId || !this.auth.isLoggedIn) return this.pendingShare ? 'keep' : of(null);
+    for (const [token, info] of this.opened) if (info.mine && info.gameId === gameId && info.engineId === pin.id) return of(token);
+    const key = `${roundId}.${gameId}.${pin.id}`;
+    let made = this.created.get(key);
+    if (!made) {
+      made = this.http.post<{ token: string }>('/api/live-boards/engine-shares', { roundId, gameId, engineId: pin.id }).pipe(
+        map(r => r.token),
+        catchError(() => { this.created.delete(key); return of(null); }),
+        shareReplay(1),
+      );
+      this.created.set(key, made);
+    }
+    return made;
+  }
+
+  /** Marke in die Adresse schreiben bzw. herausnehmen (ohne neuen Verlaufseintrag) — Kopieren der Adresszeile genügt. */
+  publishShare(token: string | null): void {
+    const tree = this.router.parseUrl(this.router.url);
+    if ((tree.queryParams[ENGINE_PARAM] ?? null) === token) return;
+    const params = { ...tree.queryParams };
+    if (token) params[ENGINE_PARAM] = token; else delete params[ENGINE_PARAM];
+    tree.queryParams = params;
+    void this.router.navigateByUrl(tree, { replaceUrl: true });
+  }
 
   setPin(target: LivePinTarget, pin: LivePin | null): void {
+    if (pin && isSharedPin(pin)) { this.linked.update(m => ({ ...m, [target.gameId]: pin })); return; }
+    // Eigene Wahl schlägt den Link (der Link bleibt in der Liste wählbar, gemerkt wird er nie).
+    if (this.linked()[target.gameId]) this.linked.update(m => { const n = { ...m }; delete n[target.gameId]; return n; });
     // Frisch lesen: ein zweiter Tab kann inzwischen andere Bretter belegt haben.
     const stored = readPins();
     const next = withPin(Object.keys(stored).length ? stored : this.pins(), target, pin);
@@ -189,7 +262,7 @@ export class LiveBoardEnginesService implements OnDestroy {
     const waiting: { board: PinnedBoard; engineId: string }[] = [];
     for (const board of [...this.queue]) {
       if (this.focus && board !== this.focus) continue;
-      if (board.status() === 'done' || board.status() === 'failed' || this.running.some(s => s.board === board)) continue;
+      if (['done', 'failed', 'position', 'expired'].includes(board.status()) || this.running.some(s => s.board === board)) continue;
       const target = this.targetOf(board);
       if (typeof target === 'string') {
         board.status.set(target);
@@ -200,7 +273,7 @@ export class LiveBoardEnginesService implements OnDestroy {
         continue;
       }
       if (board.retryAt > now) { board.status.set('busy'); wakeAt = Math.min(wakeAt, board.retryAt); continue; }
-      const engineId = target.engine?.id ?? BROWSER_ENGINE;
+      const engineId = target.engine?.id ?? board.pin!.id;
       if (this.hasRoom(engineId)) this.start(board, target.engine);
       else { board.status.set('waiting'); board.waitSince ||= now; waiting.push({ board, engineId }); }
     }
@@ -229,7 +302,7 @@ export class LiveBoardEnginesService implements OnDestroy {
 
   /** Womit das Brett rechnen kann — oder warum (noch) nicht. */
   private targetOf(board: PinnedBoard): { engine: ExternalEngineInfo | null } | 'login' | 'loading' | 'offline' {
-    if (board.pin!.id === BROWSER_ENGINE) return { engine: null };
+    if (board.pin!.id === BROWSER_ENGINE || isSharedPin(board.pin!)) return { engine: null };
     if (!this.auth.isLoggedIn) return 'login';
     if (this.engines() === null) return 'loading';
     const engine = this.resolve(board.pin!);
@@ -239,17 +312,20 @@ export class LiveBoardEnginesService implements OnDestroy {
   private hasRoom(engineId: string): boolean {
     const same = this.running.filter(s => s.engineId === engineId).length;
     if (engineId === BROWSER_ENGINE) return same < this.browserSlots;
-    return same === 0 && this.running.filter(s => s.engineId !== BROWSER_ENGINE).length < PIN_MAX_REMOTE;
+    // Engine-Link: eine Suche je Link (der Server teilt sie mit allen Zuschauern); zählt nicht gegen die eigenen Ströme.
+    if (engineId.startsWith(SHARED_ENGINE_PREFIX)) return same === 0;
+    return same === 0 && this.running.filter(s => s.engineId !== BROWSER_ENGINE && !s.engineId.startsWith(SHARED_ENGINE_PREFIX)).length < PIN_MAX_REMOTE;
   }
 
   private start(board: PinnedBoard, engine: ExternalEngineInfo | null): void {
     board.status.set('running');
     board.waitSince = 0;
-    const search: Search = { board, engineId: engine?.id ?? BROWSER_ENGINE, startedAt: Date.now(), sub: new Subscription() };
+    const shared = isSharedPin(board.pin!);
+    const search: Search = { board, engineId: engine?.id ?? board.pin!.id, startedAt: Date.now(), sub: new Subscription() };
     this.running.push(search);
     search.budget = setTimeout(() => this.finish(search), Math.max(0, PIN_BUDGET_MS - board.spentMs));
-    const lc0 = isLc0Engine(engine?.name);
-    const source = engine ? this.remote(board, engine, lc0) : this.local(board.fen, board.lineCount);
+    const lc0 = isLc0Engine(engine?.name ?? (shared ? board.pin!.name : null));
+    const source = engine ? this.remote(board, engine, lc0) : shared ? this.sharedRemote(board) : this.local(board.fen, board.lineCount);
     let got = false;
     search.sub.add(source.pipe(
       // Bildtakt: E-Ink soll nicht bei jeder Zeile auffrischen (DESIGN 3.6).
@@ -285,6 +361,15 @@ export class LiveBoardEnginesService implements OnDestroy {
       ...(lc0 ? { nodes: AnalysisEngineService.Lc0LiveNodes } : { depth: PIN_DEPTH_REMOTE }),
       threads: engine.maxThreads, hash: Math.min(engine.maxHash, AnalysisEngineService.MaxRemoteHashMb),
     }).pipe(
+      timeout({ first: PIN_FIRST_LINE_MS }),
+      map(l => ({ depth: l.depth ?? 0, nodes: l.nodes ?? 0, lines: mapBrokerLine(fen, l, lineCount) })),
+    );
+  }
+
+  /** Engine des Teilenden über den Server (Engine-Link): rechnet nur Stellungen der freigegebenen Partie. */
+  private sharedRemote(board: PinnedBoard): Observable<Progress> {
+    const { fen, lineCount } = board;
+    return this.external.analyseShared(sharedToken(board.pin!), fen, lineCount).pipe(
       timeout({ first: PIN_FIRST_LINE_MS }),
       map(l => ({ depth: l.depth ?? 0, nodes: l.nodes ?? 0, lines: mapBrokerLine(fen, l, lineCount) })),
     );
@@ -346,8 +431,14 @@ export class LiveBoardEnginesService implements OnDestroy {
     if (!this.running.includes(s)) return;
     this.end(s);
     const board = s.board;
+    const status = err instanceof HttpErrorResponse ? err.status : 0;
     if (s.engineId === BROWSER_ENGINE) {
       board.status.set('failed');
+    } else if (s.engineId.startsWith(SHARED_ENGINE_PREFIX)) {
+      // 422: Stellung nicht aus der Partie (Variante) · 404: Link abgelaufen — beides wartet auf die nächste Stellung.
+      if (status === 422 || status === 404) { board.status.set(status === 422 ? 'position' : 'expired'); this.pump(); return; }
+      board.status.set(status === 503 ? 'offline' : 'busy');
+      board.retryAt = Date.now() + (status === 503 ? PIN_RELOAD_MS : SHARE_RETRY_MS);
     } else {
       board.status.set('busy');
       board.retryAt = Date.now() + Math.min(PIN_RETRY_MAX_MS, PIN_RETRY_MS * 2 ** board.fails++);

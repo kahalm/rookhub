@@ -1460,7 +1460,10 @@
         "busy": "A motor foglalt vagy nem válaszol. Hamarosan újra próbáljuk.",
         "offline": "A motor nem elérhető (ki van kapcsolva a gép?).",
         "login": "Ehhez a motorhoz jelentkezz be.",
-        "failed": "A böngésző motorja nem indul el."
+        "failed": "A böngésző motorja nem indul el.",
+        "position": "A link motorja csak a játszma állásait elemzi.",
+        "expired": "A motor linkje lejárt.",
+        "fromLink": "a linkből"
       },
       "main": {
         "on": "Nagy tábla",

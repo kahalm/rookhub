@@ -45,3 +45,9 @@ public sealed class UpdateLiveViewRequest
 
 /// <summary>Antwort auf Anlegen/Lesen/Ändern. <c>EditKey</c> nur beim Anlegen (danach nie wieder), <c>CanEdit</c> für diesen Aufrufer.</summary>
 public sealed record LiveViewResponse(string Token, string TournamentId, LiveViewState View, bool CanEdit, string? EditKey = null);
+
+/// <summary><c>POST /api/live-boards/engine-shares</c>: Anlegen eines Engine-Links: Partie der Live-Bretter und die eigene Engine.</summary>
+public sealed record CreateLiveEngineShareRequest(string? RoundId, string? GameId, string? EngineId);
+
+/// <summary><c>POST /api/live-boards/engine-shares/{token}/analyse</c>: Stellung, die ein Gast über den Engine-Link rechnen lassen will.</summary>
+public sealed record LiveEngineShareAnalyseRequest(string? Fen, int? MultiPv);
