@@ -8,7 +8,6 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName } from '../../shared/pgn-export.util';
-import { withMoveTimes } from '../../shared/pgn-viewer/pgn-emt.util';
 import { GameAnalysisService } from '../analysis/game-analysis.service';
 import { GamesService, SavedGameDetail } from './games.service';
 import { GameRoastData, GameRoastDialogComponent, GameRoastResult } from './game-roast-dialog.component';
@@ -47,8 +46,8 @@ export class GameActionsService {
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
 
-  /** Das PGN in die Zwischenablage (so, wie es gespeichert ist — samt Kopfdaten und Kommentaren; dazu die Zeit je Zug
-   *  als `[%emt]` neben den Uhren, 1.082.0 — nur in der Kopie, das gespeicherte PGN bleibt). */
+  /** Das PGN in die Zwischenablage (so, wie es gespeichert ist — samt Kopfdaten und Kommentaren; ohne zusätzliche
+   *  Zeit je Zug `[%emt]`, die 1.082.0 dazuschrieb — seit 1.132.1 wieder entfernt). */
   copyPgn(pgn: string | null | undefined): void {
     if (!pgn) return;
     this.writePgn(pgn);
@@ -58,7 +57,7 @@ export class GameActionsService {
   copyPgnOf(gameId: number): void {
     // Das PGN kommt erst vom Server: nicht ungefragt schreiben, sondern mit Knopf „Kopieren“ anbieten (clipboard.util).
     this.withDetail(gameId, detail => {
-      if (detail.pgn) this.snackbar.offerCopy(withMoveTimes(detail.pgn), this.translate.instant('games.pgnCopied'),
+      if (detail.pgn) this.snackbar.offerCopy(detail.pgn, this.translate.instant('games.pgnCopied'),
         this.translate.instant('common.readyToCopy'));
     });
   }
@@ -239,13 +238,12 @@ export class GameActionsService {
   }
 
   private writePgn(pgn: string | null | undefined): void {
-    void copyText(withMoveTimes(pgn ?? '')).then(ok => ok
+    void copyText(pgn ?? '').then(ok => ok
       ? this.snackbar.copy(this.translate.instant('games.pgnCopied'))
       : this.snackbar.warn(this.translate.instant('games.pgnCopyFailed')));
   }
 
-  private savePgnFile(raw: string, g: Omit<PgnFileSource, 'pgn'>): void {
-    const pgn = withMoveTimes(raw);
+  private savePgnFile(pgn: string, g: Omit<PgnFileSource, 'pgn'>): void {
     const players = [g.white, g.black].filter(n => !!n).join(' ');
     downloadBlob(new Blob([pgn.endsWith('\n') ? pgn : pgn + '\n'], { type: 'application/x-chess-pgn' }),
       pgnFileName(players || 'game', (g.playedAt ?? g.createdAt ?? '').slice(0, 10)));

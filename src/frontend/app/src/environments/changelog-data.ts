@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.132.1", date: "2026-12-10", changes: [
+    { en: "PGN export without the time per move again: “Download PGN” and “Copy PGN” (game page and games list) and the analysis board (download, save, club database) no longer add the time spent on each move ([%emt]). The clock times ([%clk]) of the game stay, and the move list still shows the time per move.",
+      de: "PGN-Export wieder ohne die Zeit je Zug: „PGN herunterladen“ und „PGN kopieren“ (Partieseite und Partienliste) und das Analysebrett (Herunterladen, Speichern, Vereinsdatenbank) schreiben die für jeden Zug verbrauchte Zeit ([%emt]) nicht mehr dazu. Die Uhrzeiten der Partie ([%clk]) bleiben, und die Zugliste zeigt die Zeit je Zug weiterhin an." },
+  ] },
   { version: "1.132.0", date: "2026-12-09", changes: [
     { en: "My games: games saved from Lichess's new game address (/game/…) again get the right result, the ratings and clean player names. If the extension sends gaps, RookHub now fetches them from Lichess itself; saving the game again repairs an earlier copy instead of creating a second one.",
       de: "Meine Partien: Partien, die von der neuen Lichess-Adresse (/game/…) gespeichert werden, bekommen wieder das richtige Ergebnis, die Wertungszahlen und saubere Spielernamen. Schickt die Erweiterung Lücken, holt RookHub sie selbst bei Lichess; erneutes Speichern repariert eine früher gespeicherte Fassung, statt eine zweite anzulegen." },

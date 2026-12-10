@@ -14,8 +14,7 @@ import { GamesService } from '../games/games.service';
 import { AnalysisGameDialogComponent, ClubChoice, GameActionKind, GameDialogData, GameDialogResult } from './analysis-game-dialog.component';
 import { detailsFromHeaders, GameDetails, gameFileName, isStandardStart, NodeShapes, treeToPgn } from './analysis-game-pgn';
 import { AnalysisNode } from './analysis-tree';
-import { GameClockTimes, mainlineClocks, mainlineMoveTimes } from './analysis-clock-times';
-import { withMoveTimes } from '../../shared/pgn-viewer/pgn-emt.util';
+import { GameClockTimes, mainlineClocks } from './analysis-clock-times';
 
 /** Die Vereine des Kontos, `GET /api/league/me`. */
 interface LeagueMe { clubs: ClubChoice[]; current: number | null; }
@@ -114,13 +113,11 @@ export class AnalysisGameActionsComponent {
   }
 
   private pgn(details: GameDetails, mainlineOnly: boolean): string {
-    // Uhren als [%clk] (1.080.0), dazu die Zeit je Zug als [%emt] (1.082.0) — dieselben Werte wie im Zugbaum; Formen des
-    // Analyseraums als [%cal]/[%csl] (1.084.0)
-    const pgn = treeToPgn(this.root(), details, {
+    // Uhren als [%clk] (1.080.0); Formen des Analyseraums als [%cal]/[%csl] (1.084.0). Die verbrauchte Zeit je Zug
+    // ([%emt], 1.082.0) kommt nicht mehr in den Export (1.132.1, Wunsch des Users).
+    return treeToPgn(this.root(), details, {
       mainlineOnly, clocks: mainlineClocks(this.root(), this.clockTimes()), shapes: this.shapes() ?? undefined,
     });
-    const times = mainlineMoveTimes(this.root(), this.clockTimes());
-    return times ? withMoveTimes(pgn, times) : pgn;
   }
 
   private download(details: GameDetails): void {

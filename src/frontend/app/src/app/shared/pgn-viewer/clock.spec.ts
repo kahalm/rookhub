@@ -42,6 +42,15 @@ describe('clock.util', () => {
     const [plain] = parsePgnText('[White "a"]\n[Black "b"]\n\n1. e4 e5 *');
     expect(plain.clocks).toBeUndefined();
   });
+
+  it('mit [%emt] eingelesen: Kommentartext ohne die Auszeichnung, Uhren weiter lesbar', () => {
+    const g = parsePgnText('[TimeControl "180+2"]\n\n1. e4 {[%clk 0:03:00] [%emt 0:00:05] Idee} e5 {[%clk 0:02:58] [%emt 0:00:04]} *')[0];
+    expect(g.comments[0]).toBe('Idee');
+    expect(g.comments[1]).toBeUndefined();
+    expect(g.clocks).toEqual({ 0: 180, 1: 178 });
+    expect(stripClock('[%clk 0:03:00] [%emt 0:00:05] Idee')).toBe('Idee');
+    expect(stripClock('[%emt 0:00:05]')).toBeNull();
+  });
 });
 
 describe('ClockChartComponent', () => {

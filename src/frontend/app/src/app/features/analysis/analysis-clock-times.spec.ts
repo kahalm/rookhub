@@ -1,24 +1,10 @@
-import { clockTimesByNode, gameClockTimes, mainlineMoveTimes } from './analysis-clock-times';
-import { createRoot, fromDto, mainline, parsePgnTree, playSan, toDto } from './analysis-tree';
+import { clockTimesByNode, gameClockTimes } from './analysis-clock-times';
+import { fromDto, mainline, parsePgnTree, toDto } from './analysis-tree';
 
 /** Zeit je Zug der geladenen Partie im Analysebrett (1.078.0). */
 describe('analysis-clock-times', () => {
   const PGN = '[White "a"]\n[Black "b"]\n[TimeControl "180+2"]\n\n'
     + '1. e4 {[%clk 0:03:00]} e5 {[%clk 0:03:00]} 2. Nf3 {[%clk 0:02:55]} (2. Nc3 d6) Nc6 {[%clk 0:02:57]} *';
-
-  it('mainlineMoveTimes: Zeiten je Halbzug der Hauptlinie für [%emt], bis zur ersten Abweichung (1.082.0)', () => {
-    const parsed = parsePgnTree(PGN)!;
-    const main = mainline(parsed.root);
-    const ct = gameClockTimes(PGN, parsed.root, main)!;
-    expect(mainlineMoveTimes(parsed.root, ct)!.map(t => t?.spent)).toEqual([0, 0, 7, 5]);
-    // neue Hauptlinie ab Zug 2: nur e4/e5 behalten ihre Zeit
-    const other = parsePgnTree('1. e4 e5 2. Bc4 *')!;
-    expect(mainlineMoveTimes(other.root, ct)!.map(t => t?.spent)).toEqual([0, 0]);
-    expect(mainlineMoveTimes(other.root, null)).toBeNull();
-    const fresh = createRoot(parsed.root.fen);
-    playSan(fresh, 'd4');
-    expect(mainlineMoveTimes(fresh, ct)).toBeNull();
-  });
 
   it('rechnet die Zeiten der Hauptlinie und hängt sie an die Knoten', () => {
     const parsed = parsePgnTree(PGN)!;

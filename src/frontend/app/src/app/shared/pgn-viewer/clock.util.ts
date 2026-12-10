@@ -6,7 +6,7 @@
 
 const CLK = /\[%clk\s+(\d+):(\d{1,2}):(\d{1,2})(?:\.\d+)?\]/;
 const CLK_ALL = /\[%clk\s+\d+:\d{1,2}:\d{1,2}(?:\.\d+)?\]/g;
-/** Zeit für den Zug (`[%emt]`, ChessBase/Lichess; RookHub schreibt sie seit 1.082.0 beim Export) — gehört wie die Uhr
+/** Zeit für den Zug (`[%emt]`, ChessBase/Lichess; RookHub schrieb sie 1.082.0–1.132.0 beim Export, eingelesene PGN haben sie) — gehört wie die Uhr
  *  nicht in den Kommentartext und wird nach einer Änderung neu gerechnet, also beim Bearbeiten weggelassen. */
 const EMT_ALL = /\[%emt\s+[^\]]*\]/g;
 
