@@ -734,6 +734,62 @@
       }
     }
   },
+  "positionLookup": {
+    "button": {
+      "reps": "In which repertoires?",
+      "games": "In which games?",
+      "books": "In which books?"
+    },
+    "tab": {
+      "reps": "Repertoires",
+      "games": "Games",
+      "books": "Books"
+    },
+    "close": "Close tab “{{name}}”"
+  },
+  "positionGames": {
+    "source": "Source",
+    "sources": {
+      "library": "RookHub collection",
+      "mine": "My games",
+      "lichess": "Lichess",
+      "masters": "Lichess masters"
+    },
+    "minElo": "Elo from",
+    "fromYear": "from year",
+    "any": "all",
+    "hint": {
+      "library": "Master and raw collection of the points game, positions up to move 15, also via other move orders.",
+      "mine": "Your saved games that have already been analysed.",
+      "lichess": "Games from lichess.org with this position (rating bands and time control selectable).",
+      "masters": "Master games of the Lichess database with this position."
+    },
+    "start": "Starting position: every game begins here. Make a move to see which games reach the position.",
+    "loading": "Searching games…",
+    "error": "The games could not be loaded.",
+    "retry": "Try again",
+    "none": "No game with this position found.",
+    "count": "{{count}} games",
+    "countOne": "{{count}} game",
+    "countCapped": "More than {{count}} games",
+    "more": "Show more games",
+    "request": "Request uncomputed games in the points game"
+  },
+  "positionBooks": {
+    "hint": "Books in your e-book library that show this position as a diagram.",
+    "start": "Starting position: it appears in almost every opening book. Make a move to see the books for this position.",
+    "loading": "Searching the library…",
+    "error": "The books could not be loaded.",
+    "none": "No book shows this position as a diagram.",
+    "count": "{{books}} books · {{diagrams}} diagrams",
+    "countOne": "{{books}} book · {{diagrams}} diagrams",
+    "shown": "showing the {{count}} with the most",
+    "hits": "{{count}} diagrams",
+    "hitsOne": "{{count}} diagram",
+    "spot": "p. {{page}}",
+    "spotLabel": "p. {{page}} (no. {{label}})",
+    "moreSpots": "and {{count}} more"
+  },
   "pgnViewer": {
     "gameLabel": "Game",
     "nav": {

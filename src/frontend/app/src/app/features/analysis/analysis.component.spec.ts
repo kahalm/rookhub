@@ -13,7 +13,7 @@ import { DEPTH_OPTIONS } from './analysis-settings';
 import { AnalysisEngineService } from './analysis-engine.service';
 import { AnalysisBoardComponent } from './analysis-board.component';
 import { PositionSetupComponent } from './position-setup.component';
-import { PositionRepertoiresComponent } from '../repertoire/position-repertoires.component';
+import { PositionLookupTabsComponent } from './position-lookup/position-lookup-tabs.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { OpeningExplorerComponent } from './opening-explorer.component';
 import { PositionMenuComponent } from './position-menu.component';
@@ -1648,7 +1648,7 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
       analyze: () => Promise.resolve(), stop: () => {}, destroy: () => {},
     };
     TestBed.overrideComponent(AnalysisComponent, {
-      remove: { imports: [AnalysisBoardComponent, PositionSetupComponent, PositionRepertoiresComponent, HelpHintComponent,
+      remove: { imports: [AnalysisBoardComponent, PositionSetupComponent, PositionLookupTabsComponent, HelpHintComponent,
         OpeningExplorerComponent, PositionMenuComponent, AnalysisMoveTreeComponent, MaiaSparringCardComponent] },
       add: { schemas: [NO_ERRORS_SCHEMA] },
     });
@@ -2412,7 +2412,7 @@ async function renderAnalysis(params: Record<string, string> = {}, lang?: string
     analyze: () => Promise.resolve(), stop: () => {}, destroy: () => {},
   };
   TestBed.overrideComponent(AnalysisComponent, {
-    remove: { imports: [...(keepBoard ? [] : [AnalysisBoardComponent]), PositionSetupComponent, PositionRepertoiresComponent,
+    remove: { imports: [...(keepBoard ? [] : [AnalysisBoardComponent]), PositionSetupComponent, PositionLookupTabsComponent,
       HelpHintComponent, OpeningExplorerComponent, PositionMenuComponent, AnalysisMoveTreeComponent] },
     add: { schemas: [NO_ERRORS_SCHEMA] },
   });

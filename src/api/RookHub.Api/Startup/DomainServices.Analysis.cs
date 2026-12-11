@@ -142,6 +142,8 @@ public static partial class DomainServicesSetup
         services.AddScoped<CommentSetService>();
         services.AddScoped<GuessOpeningTree>();
         services.AddScoped<GuessPositionSearch>();
+        services.AddScoped<RookHub.Api.Services.PositionSearch.PositionGameSearch>();
+        services.AddScoped<RookHub.Api.Services.PositionSearch.PositionBookSearch>();
         services.AddScoped<ExplorerGameLibrary>();
         services.AddScoped<LibraryPositionIndexer>();
         services.AddScoped<CommentTranslationService>();

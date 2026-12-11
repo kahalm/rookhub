@@ -3826,6 +3826,62 @@
       }
     }
   },
+  "positionLookup": {
+    "button": {
+      "reps": "Melyik repertoárokban?",
+      "games": "Melyik játszmákban?",
+      "books": "Melyik könyvekben?"
+    },
+    "tab": {
+      "reps": "Repertoárok",
+      "games": "Játszmák",
+      "books": "Könyvek"
+    },
+    "close": "„{{name}}” fül bezárása"
+  },
+  "positionGames": {
+    "source": "Forrás",
+    "sources": {
+      "library": "RookHub-állomány",
+      "mine": "Saját játszmáim",
+      "lichess": "Lichess",
+      "masters": "Lichess mesterek"
+    },
+    "minElo": "Élő-tól",
+    "fromYear": "évtől",
+    "any": "mind",
+    "hint": {
+      "library": "A pontjáték mester- és nyers állománya, állások a 30. féllépésig, más lépéssorrenden át is.",
+      "mine": "Mentett játszmáid, amelyek már elemezve vannak.",
+      "lichess": "Játszmák a lichess.org-ról ezzel az állással (értékszint és tempó választható).",
+      "masters": "A Lichess-adatbázis mesterjátszmái ezzel az állással."
+    },
+    "start": "Kiinduló állás: itt kezdődik minden játszma. Lépj egyet, és látod, mely játszmák érik el az állást.",
+    "loading": "Játszmák keresése…",
+    "error": "A játszmákat nem sikerült betölteni.",
+    "retry": "Újra",
+    "none": "Nincs játszma ezzel az állással.",
+    "count": "{{count}} játszma",
+    "countOne": "{{count}} játszma",
+    "countCapped": "Több mint {{count}} játszma",
+    "more": "További játszmák",
+    "request": "Kiszámítatlan játszmák kérése a pontjátékban"
+  },
+  "positionBooks": {
+    "hint": "E-könyvtárad könyvei, amelyekben ez az állás diagramként szerepel.",
+    "start": "Kiinduló állás: szinte minden megnyitáskönyvben szerepel. Lépj egyet, és látod a könyveket ehhez az álláshoz.",
+    "loading": "Keresés a könyvtárban…",
+    "error": "A könyveket nem sikerült betölteni.",
+    "none": "Egyik könyv sem mutatja ezt az állást diagramként.",
+    "count": "{{books}} könyv · {{diagrams}} diagram",
+    "countOne": "{{books}} könyv · {{diagrams}} diagram",
+    "shown": "a {{count}} legtöbbet tartalmazó látható",
+    "hits": "{{count}} diagram",
+    "hitsOne": "{{count}} diagram",
+    "spot": "{{page}}. o.",
+    "spotLabel": "{{page}}. o. ({{label}}. sz.)",
+    "moreSpots": "és még {{count}}"
+  },
   "calc": {
     "annotate": "Értékelés",
     "clearAnnotations": "Értékelések eltávolítása",

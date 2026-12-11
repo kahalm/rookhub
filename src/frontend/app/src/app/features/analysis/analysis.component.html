@@ -213,12 +213,12 @@
         </mat-card>
       }
 
-      <!-- „Stellung in meinen Repertoires" gibt es nur eingeloggt; ohne dieses @if stand hier
-           für anonyme Besucher eine leere graue Karte zwischen Zug- und FEN-Karte. -->
+      <!-- Stellungssuche „In welchen Repertoires / Partien / Büchern?" (Reiter, 1.139.0) gibt es nur eingeloggt; ohne
+           dieses @if stand hier für anonyme Besucher eine leere graue Karte zwischen Zug- und FEN-Karte. -->
       @if (auth.isLoggedIn) {
         <mat-card class="reps-card">
           <mat-card-content>
-            <app-position-repertoires [fen]="currentFen" (playMoves)="playRepertoireMoves($event)" />
+            <app-position-lookup-tabs [fen]="currentFen" (playMoves)="playRepertoireMoves($event)" />
           </mat-card-content>
         </mat-card>
       }

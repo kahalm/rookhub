@@ -145,3 +145,19 @@ Grundstellung und zum Zugfolgen-Baum zurueck). `/guess?fen=…[&scope=all]` oeff
 (danach faellt der Parameter aus der Adresse). Auf dem Analysebrett steht im Kopf des Eroeffnungs-Explorers (auch
 zugeklappt) „Zug raten“ mit den beiden Zahlen (`app-guess-position-link`, 400 ms Ruhezeit, je Stellung gemerkt); ohne
 Spielbares, aber mit Treffern im Rohbestand, oeffnet der Sprung gleich mit „Alle“.
+
+## Stellungssuche am Analysebrett: „In welchen Partien?“ / „In welchen Büchern?“ (1.139.0)
+
+Neben „In welchen Repertoires?“ stehen am Analysebrett zwei weitere Knöpfe; jeder öffnet einen Reiter
+(`features/analysis/position-lookup/`, `app-position-lookup-tabs`), jeder Reiter schließt mit ×, gezeichnet (und
+gefragt) wird nur der gewählte. Beide fragen erst nach 350 ms Ruhe (Durchklicken) und bestellen überholte Anfragen ab.
+In der Grundstellung fragen sie gar nicht, sondern sagen, warum (jede Partie, jedes Eröffnungsbuch).
+
+| Methode | Endpoint | Auth | Zweck |
+|---|---|---|---|
+| GET | `/api/position-search/games?fen=&source=library\|mine&minElo=&maxElo=&fromYear=&toYear=&skip=&take=` | Auth | `{ source, total, totalCapped, hasMore, games[{ id, white, black, whiteElo, blackElo, result, event, year, ply, nextSan, path }] }`. `library` = Rohbestand über `LibraryGamePositions` (erste 30 Halbzüge, Zugumstellungen), ohne Aussortierte/Dubletten; Elo-Grenze gilt für BEIDE Spieler, Jahr über `PlayedYear`. Reihenfolge Id absteigend entlang des Primärschlüssels — nach Elo sortiert kostete 1.e4 (60 000 Partien) auf Dev 10,8 s statt 0,19 s. Gezählt bis 10 000 (`totalCapped`). `path` = `/guess/<analyse>` nur für gerechnete, freigegebene Partien, sonst `null` (Panel bietet „in der Punktepartie anfordern“ → `/guess?fen=…&scope=all`). `mine` = eigene `SavedGames` mit Analyse über deren `GameAnalysisPositions` (LIKE „Brett Seite …“ + genauer Vergleich), `path` = `/games/<id>`. Seite ≤ 50. Unbrauchbare FEN → 400 |
+| GET | `/api/position-search/books?fen=` | Auth | `{ totalBooks, totalDiagrams, truncated, books[{ ebookId, title, author, year, hits, diagrams[{ diagramId, page, label }] }] }` — Bücher mit einem erkannten Diagramm dieser Stellung (`EbookDiagrams`, neuer Index `IX_EbookDiagrams_Fen`, Präfix „Brett “, genau verglichen; Zugrecht nur bei `SideKnown`). Nur sichtbare Bücher (`EbookAccess.Visible`, Gruppenfreigaben; `ebooks.manage` alle). Deckel 5 000 Fundstellen, 50 Bücher (meiste Treffer zuerst), 5 Fundstellen je Buch; Links in den Leser `/ebooks/:id?page=&diagram=` |
+
+Lichess und Lichess-Meister fragt der Partien-Reiter über den vorhandenen Explorer (`/api/explorer/games`, Elo-Stufen und
+Tempo wählbar, Links wie im Eröffnungsbuch auf `/explorer/game/lichess/:id` bzw. die lokale Meisterpartie). Vereins-/Liga-
+partien (LeagueHub) haben noch keinen Stellungsindex und fehlen deshalb als Quelle.

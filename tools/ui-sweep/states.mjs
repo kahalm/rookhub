@@ -325,6 +325,12 @@ export const STATES = [
   { of: 'rookhub__analysis', name: 'zuege-vergleichen', auth: LOGGED_IN,
     steps: [{ click: 'app-position-menu button.position-menu-btn' }, { click: '.mat-mdc-menu-panel button.pm-compare' }],
     expect: dlg('app-move-compare-dialog') },
+  // Stellungssuche (1.139.0): nach 1.e4 c5 alle drei Reiter offen, „Partien“ gewählt (Grundstellung erklärt sich nur).
+  { of: 'rookhub__analysis', name: 'stellungssuche-reiter', auth: LOGGED_IN,
+    steps: [{ move: 'e2e4', board: 'app-analysis-board cg-board' }, { move: 'c7c5', board: 'app-analysis-board cg-board' },
+            { click: 'app-position-lookup-tabs .plt-btn >> nth=0' }, { click: 'app-position-lookup-tabs .plt-btn >> nth=2' },
+            { click: 'app-position-lookup-tabs .plt-btn >> nth=1' }, { wait: 1500 }],
+    expect: 'app-position-lookup-tabs app-position-games' },
   { of: 'rookhub__analysis', name: 'markieren-notizen', auth: LOGGED_IN,
     steps: [{ click: 'app-mark-position-button button.mark' }], expect: dlg('app-mark-notes-dialog') },
   { of: 'rookhub__games-analyzed', name: 'tiefe-analyse', auth: LOGGED_IN,

@@ -499,6 +499,13 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   **Zug-Klassen** der Engine-Auswertung stehen als kleines Schild direkt hinter dem Zug (Radius 8 px, 11 px fett,
   Fläche = Klassenfarbe, Schrift Schwarz oder Weiß nach Kontrast) — nur die Notationszeichen `!! ! ?! ? ??` und `✗`,
   nie ★/👍/✓/📖 an jedem Zug; ein- und ausblendbar mit dem Schalter der Brett-Symbole (Partieseite, 0.836.0).
+- **Schließbare Ergebnis-Reiter** (Analysebrett „In welchen Repertoires / Partien / Büchern?“, 1.139.0): oben je Frage ein
+  `mat-stroked-button` mit Symbol; ein Klick öffnet einen Reiter (offen = Knopf leicht hervorgehoben), ein zweiter wählt
+  ihn nur aus. Reiter als `role="tab"`-Knöpfe mit Symbol + Name, daneben ein 32-px-× (`appIconLabel` „Reiter „…“
+  schließen“), gewählter Reiter fett in `--rh-accent` mit getöntem Grund, oben runde Ecken `8px 8px 0 0`. Schließt man den
+  gewählten, rückt der zuletzt geöffnete nach; ohne Reiter verschwindet die Leiste. Nur der gewählte Inhalt wird gezeichnet.
+  Quellen innerhalb eines Reiters als Pillen-Auswahl (`role="radio"`, gewählt gefüllt in `--mat-sys-primary`), Filter
+  darunter, darunter EIN Satz, was die Quelle ist; Grundstellung = erklärender Satz statt Liste.
 - **Große Trefferlisten nie ganz zeichnen** („In welchen Repertoires?“, 1.138.3): der Server liefert je Gruppe nur die
   ersten Einträge plus Gesamtzahl; ab vier Gruppen stehen alle zugeklappt da (Kopfzeile mit Name + Zähler-Pille, darüber
   eine leise Zeile „Zum Ansehen … aufklappen“), darunter je Gruppe ein Textknopf „Weitere … zeigen (20 von 1 678)“, der
@@ -2101,6 +2108,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-11 | 1.139.0 · Analysebrett | Stellungssuche als schließbare Reiter „Repertoires / Partien / Bücher“, Quellen als Pillen, Grundstellung erklärt statt gelistet (5.3) | Partien und Buchdiagramme zur Stellung direkt neben den Repertoires | Wunsch User 11.12. |
 | 2026-12-11 | 1.138.3 · „In welchen Repertoires?“ | Große Trefferlisten: Gruppen ab vier zugeklappt, je Gruppe 20 Einträge + „Weitere … zeigen (x von N)“, Kopf „In allen N Repertoires“ bzw. „N von M“ (5.3) | Grundstellung: 63 089 Linien in 189 Repertoires, Tab hing 16 s | Fehlermeldung User 11.12. |
 | 2026-12-11 | 1.138.0 · Partieseite / Analyse-Aufträge | „Fehleranalyse läuft — x von y Fehlern fertig“ als leise Fortschrittszeile im Kopf des Rückblicks wie „Vertiefung läuft“, an der eigenen Partie mit Textlink „Aufträge ansehen“; `/analysis/jobs?analysis=` ersetzt den Haken durch die Zeile „Nur die Aufträge einer Partie-Analyse.“ + Textknopf „Alle Aufträge“, eigener Leersatz | Man sah nicht, dass die Zugvergleiche der Fehler noch rechnen | Wunsch User 11.12. |
 | 2026-12-11 | 1.137.0 · Explorer-Partieseite / Punktepartie | „Zug raten“/„Zum Raten anfordern“ im Kopf der Partieseite (eine Aktion je Stand), Lichess-Partien in RookHub mit kleinem Lichess-Link; Schalter „Auch auf Lichess suchen“ (Vorgabe aus) mit ehrlichem Hinweis (8.1) | Meisterpartie ließ sich nicht raten; Explorer-Links führten aus RookHub hinaus | Wunsch User 11.12. |

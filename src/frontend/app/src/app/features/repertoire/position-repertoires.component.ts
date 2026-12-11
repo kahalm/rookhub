@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -80,7 +80,9 @@ export function isTimeoutError(err: unknown): boolean {
   template: `
     @if (auth.isLoggedIn) {
       <div class="pos-reps" [class.pr-as-row]="appearance === 'row'">
-        @if (appearance === 'row') {
+        @if (embedded()) {
+          <!-- Im Reiter der Stellungssuche (Analysebrett, 1.139.0): der Reiter ist der Knopf. -->
+        } @else if (appearance === 'row') {
           <!-- Als Zeile (Seitenspalte der Partieseite): gleich wie „Ähnliche Meisterpartien" darunter. -->
           <button type="button" class="pr-toggle pr-row" (click)="toggle()" [disabled]="!fen" [attr.aria-expanded]="open">
             <mat-icon>menu_book</mat-icon>
@@ -245,6 +247,8 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
    * Nur Consumer mit eigenem Brett hören darauf (heute die Analyse) — sonst klappt ein Klick
    * den Knoten nur auf/zu. */
   @Output() playMoves = new EventEmitter<string[]>();
+  /** Im Reiter „In welchen Repertoires?" des Analysebretts (1.139.0): ohne eigenen Knopf, gleich offen. */
+  readonly embedded = input(false);
 
   readonly autoOpenMax = AUTO_OPEN_MAX;
   open = false;
@@ -300,6 +304,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   get blackToMove(): boolean { return !whiteToMove(this.fen); }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (this.embedded() && !this.open && this.fen) { this.open = true; this.load(); return; }
     if (!changes['fen']) return;
     // Der eingegebene Zug hängt an der ANKER-Stellung: „Nd5" ist nach dem Durchklicken ein
     // anderer Zug — oder gar keiner mehr. Also VOR dem Laden neu auflösen.

@@ -80,7 +80,7 @@ describe('PositionRepertoiresComponent', () => {
     };
     const router: any = { navigate: jasmine.createSpy('navigate') };
     const auth: any = { isLoggedIn: true };
-    const c = new PositionRepertoiresComponent(auth, repSvc, router);
+    const c = TestBed.runInInjectionContext(() => new PositionRepertoiresComponent(auth, repSvc, router));
     c.fen = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
     return { c, repSvc, router };
   }
@@ -130,7 +130,7 @@ describe('PositionRepertoiresComponent', () => {
   it('renders nothing / does not load when logged out is handled by template guard', () => {
     // isLoggedIn=false → Template rendert nichts; load() bleibt trotzdem defensiv nutzbar.
     const repSvc: any = { lookupPosition: jasmine.createSpy().and.returnValue(of(result)), getPgnText: jasmine.createSpy() };
-    const c = new PositionRepertoiresComponent({ isLoggedIn: false } as any, repSvc, { navigate: () => {} } as any);
+    const c = TestBed.runInInjectionContext(() => new PositionRepertoiresComponent({ isLoggedIn: false } as any, repSvc, { navigate: () => {} } as any));
     expect(c.auth.isLoggedIn).toBeFalse();
   });
 

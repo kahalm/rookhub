@@ -2872,6 +2872,8 @@ namespace RookHub.Api.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Fen");
+
                     b.HasIndex("GameId");
 
                     b.HasIndex("EbookId", "Page", "Y");

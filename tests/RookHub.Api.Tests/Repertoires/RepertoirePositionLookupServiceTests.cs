@@ -450,6 +450,8 @@ public class RepertoirePositionLookupServiceTests : IDisposable
         const int reps = 30, linesEach = 45;
         var pgn = ManyLinesPgn(linesEach);
         for (int r = 0; r < reps; r++) await AddRepertoireAsync(user, $"Rep {r:D2}", pgn);
+        // 30 Repertoires baut die Anfrage selbst in den Index; unter Last (ganze Suite parallel) reichten 1,5 s nicht.
+        _svc.InlineBudget = TimeSpan.FromMinutes(2);
 
         var res = await _svc.LookupAsync(user, new ChessBoard().ToFen(), CancellationToken.None);
 
@@ -474,6 +476,7 @@ public class RepertoirePositionLookupServiceTests : IDisposable
         var a = await AddRepertoireAsync(user, "A", pgn);
         await AddRepertoireAsync(user, "B", pgn);
         var start = new ChessBoard().ToFen();
+        _svc.InlineBudget = TimeSpan.FromMinutes(2);
 
         var page = await _svc.LookupAsync(user, start, a, 20, 15, CancellationToken.None);
         var rep = Assert.Single(page.Repertoires);
@@ -515,6 +518,7 @@ public class RepertoirePositionLookupServiceTests : IDisposable
         const int reps = 25;
         for (int r = 0; r < reps; r++) await AddRepertoireAsync(user, $"T{r:D2}", pgn);
 
+        _svc.TreeBudget = TimeSpan.FromMinutes(2);   // unter Last darf das Zeitbudget nicht vor dem Knotendeckel greifen
         var res = await _svc.TreeAsync(user, new ChessBoard().ToFen(), 0, CancellationToken.None);
 
         Assert.Equal(reps, res.Repertoires.Count);

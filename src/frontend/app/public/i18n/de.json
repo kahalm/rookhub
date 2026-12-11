@@ -734,6 +734,62 @@
       }
     }
   },
+  "positionLookup": {
+    "button": {
+      "reps": "In welchen Repertoires?",
+      "games": "In welchen Partien?",
+      "books": "In welchen Büchern?"
+    },
+    "tab": {
+      "reps": "Repertoires",
+      "games": "Partien",
+      "books": "Bücher"
+    },
+    "close": "Reiter „{{name}}“ schließen"
+  },
+  "positionGames": {
+    "source": "Quelle",
+    "sources": {
+      "library": "RookHub-Bestand",
+      "mine": "Meine Partien",
+      "lichess": "Lichess",
+      "masters": "Lichess-Meister"
+    },
+    "minElo": "Elo ab",
+    "fromYear": "ab Jahr",
+    "any": "alle",
+    "hint": {
+      "library": "Meister- und Rohbestand der Punktepartie, Stellungen bis zum 30. Halbzug, auch über andere Zugfolgen.",
+      "mine": "Deine gespeicherten Partien, die schon analysiert sind.",
+      "lichess": "Partien von lichess.org mit dieser Stellung (Elo-Stufen und Tempo wählbar).",
+      "masters": "Meisterpartien der Lichess-Datenbank mit dieser Stellung."
+    },
+    "start": "Grundstellung: Hier beginnt jede Partie. Mach einen Zug, dann siehst du, welche Partien diese Stellung erreichen.",
+    "loading": "Suche Partien…",
+    "error": "Die Partien ließen sich nicht laden.",
+    "retry": "Erneut versuchen",
+    "none": "Keine Partie mit dieser Stellung gefunden.",
+    "count": "{{count}} Partien",
+    "countOne": "{{count}} Partie",
+    "countCapped": "Mehr als {{count}} Partien",
+    "more": "Weitere Partien zeigen",
+    "request": "Ungerechnete Partien in der Punktepartie anfordern"
+  },
+  "positionBooks": {
+    "hint": "Bücher deiner E-Book-Bibliothek, in denen diese Stellung als Diagramm steht.",
+    "start": "Grundstellung: Sie steht in fast jedem Eröffnungsbuch. Mach einen Zug, dann siehst du die Bücher zu dieser Stellung.",
+    "loading": "Durchsuche die Bibliothek…",
+    "error": "Die Bücher ließen sich nicht laden.",
+    "none": "Kein Buch zeigt diese Stellung als Diagramm.",
+    "count": "{{books}} Bücher · {{diagrams}} Diagramme",
+    "countOne": "{{books}} Buch · {{diagrams}} Diagramme",
+    "shown": "die {{count}} mit den meisten gezeigt",
+    "hits": "{{count}} Diagramme",
+    "hitsOne": "{{count}} Diagramm",
+    "spot": "S. {{page}}",
+    "spotLabel": "S. {{page}} (Nr. {{label}})",
+    "moreSpots": "und {{count}} weitere"
+  },
   "pgnViewer": {
     "gameLabel": "Partie",
     "nav": {

@@ -734,6 +734,62 @@
       }
     }
   },
+  "positionLookup": {
+    "button": {
+      "reps": "U kojim repertoarima?",
+      "games": "U kojim partijama?",
+      "books": "U kojim knjigama?"
+    },
+    "tab": {
+      "reps": "Repertoari",
+      "games": "Partije",
+      "books": "Knjige"
+    },
+    "close": "Zatvori karticu „{{name}}“"
+  },
+  "positionGames": {
+    "source": "Izvor",
+    "sources": {
+      "library": "RookHub zbirka",
+      "mine": "Moje partije",
+      "lichess": "Lichess",
+      "masters": "Lichess majstori"
+    },
+    "minElo": "Elo od",
+    "fromYear": "od godine",
+    "any": "sve",
+    "hint": {
+      "library": "Majstorska i sirova zbirka igre bodova, pozicije do 30. poteza, i preko drugih redoslijeda.",
+      "mine": "Tvoje spremljene partije koje su već analizirane.",
+      "lichess": "Partije s lichess.org s ovom pozicijom (rejting i tempo po izboru).",
+      "masters": "Majstorske partije iz Lichess baze s ovom pozicijom."
+    },
+    "start": "Početna pozicija: ovdje počinje svaka partija. Odigraj potez da vidiš koje partije dolaze do pozicije.",
+    "loading": "Tražim partije…",
+    "error": "Partije se nisu mogle učitati.",
+    "retry": "Pokušaj ponovno",
+    "none": "Nije pronađena partija s ovom pozicijom.",
+    "count": "{{count}} partija",
+    "countOne": "{{count}} partija",
+    "countCapped": "Više od {{count}} partija",
+    "more": "Prikaži još partija",
+    "request": "Zatraži neizračunate partije u igri bodova"
+  },
+  "positionBooks": {
+    "hint": "Knjige u tvojoj e-knjižnici koje prikazuju ovu poziciju kao dijagram.",
+    "start": "Početna pozicija: nalazi se u gotovo svakoj knjizi o otvaranjima. Odigraj potez da vidiš knjige za ovu poziciju.",
+    "loading": "Pretražujem knjižnicu…",
+    "error": "Knjige se nisu mogle učitati.",
+    "none": "Nijedna knjiga ne prikazuje ovu poziciju kao dijagram.",
+    "count": "{{books}} knjiga · {{diagrams}} dijagrama",
+    "countOne": "{{books}} knjiga · {{diagrams}} dijagrama",
+    "shown": "prikazano {{count}} s najviše",
+    "hits": "{{count}} dijagrama",
+    "hitsOne": "{{count}} dijagram",
+    "spot": "str. {{page}}",
+    "spotLabel": "str. {{page}} (br. {{label}})",
+    "moreSpots": "i još {{count}}"
+  },
   "pgnViewer": {
     "gameLabel": "Partija",
     "nav": {
