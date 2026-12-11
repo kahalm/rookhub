@@ -954,9 +954,12 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   hinter jedem Absatz mit mindestens einem Partiezug (auch im verschmolzenen „Die Partie“) ein kleines Brett, höchstens 280 px
   breit, mittig, ohne Rahmen und ohne Vollbild-Knopf; darunter eine Zeile ◀ · Zug · ▶ · `open_in_full` („Am Brett zeigen“,
   öffnet das Blatt an dieser Stellung). Der Zug steht fett mit Nummer („25…Kd7“), in einer Variante davor leise kursiv
-  „Variante“, bei Halbzug 0 „Ausgangsstellung“. Gezeigt wird die Stellung nach dem ersten Partiezug mit Zugzeichen, sonst nach
-  dem letzten Partiezug des Absatzes; ◀ ▶ blättern durch die ganze Partie. Ein Zug-Klick in diesem Absatz stellt das Brett
-  darunter um (kein Blatt), sonst öffnet er wie bisher das Blatt. Kein Brett direkt vor einem Diagramm, keins direkt hinter
+  „Variante“, bei Halbzug 0 „Ausgangsstellung“. **Brett und Text passen zusammen** (1.138.1): Anker ist der erste Partiezug
+  mit Zugzeichen, sonst der letzte Partiezug des Absatzes; das Brett steht hinter der Besprechung des Ankers (letzte
+  Satzgrenze bzw. Variantenklammer vor dem nächsten Partiezug, sonst die nächste Satzgrenze, sonst Absatzende) — der Absatz
+  wird dort in zwei `p` geteilt — und zeigt IMMER den letzten Partiezug davor (vorher: Brett 5.b3 hinter einem Absatz, der bei
+  7…De7 endete). ◀ ▶ blättern durch die ganze Partie. Ein Zug-Klick in diesem Absatz (beide Hälften) stellt sein Brett
+  um (kein Blatt), sonst öffnet er wie bisher das Blatt. Kein Brett direkt vor einem Diagramm, keins direkt hinter
   einem Diagramm derselben Stellung und keins zweimal hintereinander mit derselben Stellung; Absätze nur mit Varianten, Listen,
   Tabellen und Überschriften bekommen keins. Ab 900 px unverändert.
 - **Zusammenfassung → roter Faden** (1.021.0): der Absatz mit dem roten Faden steht ganz oben im Text, direkt unter dessen Titel
@@ -2398,3 +2401,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-11-25 | 1.012.0 | LeagueHub + Spielervorbereitung, Trainingslinien: Linienzahl als natives Auswahlfeld „Linien“ hinter dem Repertoire-Menü (8.4), „… und n weitere“ mit umrandetem Knopf zur nächsten Stufe | Wie viele Linien man bekommt, war fest 50 | Wunsch User 25.11. |
 | 2026-11-29 | 1.048.0 | LeagueHub, neue Seite Saisonbericht `/bericht` (8.4): Auswahl + Segmentschalter Intern/Öffentlich, Partien mit „Analyse ohne Engine“/„Zusammenfassung“ (fehlende grau als Text), Momente Brett links/Text rechts, Aufgaben als Aufklapper mit Karten | Halbzeit-/Saisonbericht der eigenen Mannschaft in zwei Fassungen | Wunsch User 29.11. |
 | 2026-11-30 | 1.074.0 | Alle Oberflächen, Impersonation-Streifen (5.11): auch auf LeagueHub, ClubHub, KidHub; bei einer Impersonation aus einem Sprung „Zurück zu RookHub“ + „Impersonation hier beenden“ statt „Zurück zu Admin“ | Impersonation reist beim Sprung mit, drüben gibt es keine Admin-Sicherung | Wunsch User 30.11. |
+| 2026-12-11 | 1.138.1 | RookHub, Zusammenfassung → Bretter im Fließtext (8.1): Brett hinter der Besprechung seines Zugs, Absatz dort geteilt, zeigt den letzten Partiezug davor | Brett zeigte Zug 5, Text war schon bei Zug 7 | Fehlermeldung User 11.12. (Partie 3121) |

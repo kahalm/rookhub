@@ -29,7 +29,7 @@ import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import { BoardEval, SummaryEvalIndex, evalAt, summaryEvalIndex } from './summary-evals.util';
 import type { GameEvals } from '../game-review.util';
 import { InlineBoardJump, SummaryInlineBoardComponent } from './summary-inline-board.component';
-import { followsGame, inlineBoardPlan } from './summary-inline-board.util';
+import { InlineBoardLayout, followsGame, inlineBoardLayout } from './summary-inline-board.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import type { LiveMove } from '../live-engine-session';
 import { MarkOrigin } from '../../../shared/mark-position/marked-positions.service';
@@ -152,7 +152,7 @@ interface ResolvedDiagram {
             <article class="summary-text">
               <!-- Roter Faden (Wunsch 2026-11-25): ganz oben — hinter dem Titel des Texts (# Weiß – Schwarz), sonst als Erstes. -->
               @if (!redThreadAfterTitle()) { <ng-container *ngTemplateOutlet="redThreadBox" /> }
-              @for (b of visibleBlocks(); track $index) {
+              @for (b of shownBlocks(); track $index) {
                 @switch (b.kind) {
                   @case ('heading') {
                     @if (b.level === 1) { <h1><ng-container *ngTemplateOutlet="inline; context: { $implicit: b.parts }" /></h1> }
@@ -518,8 +518,16 @@ export class ClubGameSummaryComponent implements OnInit {
   /** Die ganze Partie als Zugfolge (für die Bretter im Text). */
   readonly gameLine = computed(() => { const g = gamePositions(this.positions()); return g[g.length - 1].path; });
   readonly rootFen = computed(() => this.positions().fens[0]);
-  /** Bretter im Text je Block: wo eins steht und mit welcher Stellung es anfängt ({@link inlineBoardPlan}). */
-  private readonly inlinePlan = computed(() => this.narrow() && this.hasBoard() ? inlineBoardPlan(this.visibleBlocks(), this.gameLine()) : new Map<number, InlineBoardJump>());
+  /**
+   * Bretter im Text ({@link inlineBoardLayout}): schmal ggf. geteilte Absätze — das Brett steht dort, wo der Text die gezeigte
+   * Stellung bespricht (Fehler 2026-12-11) —, wo ein Brett steht und welcher Block es steuert. Breit unverändert, ohne Bretter.
+   */
+  private readonly inlineLayout = computed<InlineBoardLayout>(() => this.narrow() && this.hasBoard()
+    ? inlineBoardLayout(this.visibleBlocks(), this.gameLine())
+    : { blocks: this.visibleBlocks(), plan: new Map<number, InlineBoardJump>(), owner: new Map<number, number>() });
+  /** Die Blöcke, wie die Seite sie zeigt (schmal mit geteilten Absätzen). */
+  readonly shownBlocks = computed(() => this.inlineLayout().blocks);
+  private readonly inlinePlan = computed(() => this.inlineLayout().plan);
   /** Klick auf einen Zug im Absatz stellt dessen Brett um (statt das Blatt zu öffnen). */
   private readonly inlineClicked = signal<ReadonlyMap<number, InlineBoardJump>>(new Map());
 
@@ -534,12 +542,13 @@ export class ClubGameSummaryComponent implements OnInit {
     this.showOnBoard(followsGame(j.line, j.at, this.gameLine()) ? { ply: j.at } : { line: [...j.line], at: j.at });
   }
 
-  /** Zug im Text: steht hinter dem Absatz ein Brett, zeigt das ihn; sonst wie bisher Seitenbrett bzw. Blatt. */
+  /** Zug im Text: hat der Absatz ein Brett (hinter ihm oder, geteilt, hinter seiner ersten Hälfte), zeigt das ihn; sonst Seitenbrett bzw. Blatt. */
   private jump(block: number | undefined, line: readonly LiveMove[], at: number, fallback: SummaryJump): void {
-    if (block !== undefined && this.inlinePlan().has(block)) {
+    const board = block === undefined ? undefined : this.inlineLayout().owner.get(block);
+    if (board !== undefined && this.inlinePlan().has(board)) {
       const game = this.gameLine();
       const j: InlineBoardJump = followsGame(line, at, game) ? { line: game, at } : { line, at };
-      this.inlineClicked.update(m => new Map(m).set(block, j));
+      this.inlineClicked.update(m => new Map(m).set(board, j));
       return;
     }
     this.showOnBoard(fallback);

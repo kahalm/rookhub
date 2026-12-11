@@ -384,6 +384,22 @@ und Blatt), derselbe wie auf der Partieseite. Er markiert die Stellung auf dem B
 schon markiert, Klick öffnet Schlagworte + Kommentar. Diagramme mit eigener `fen` (Stellung aus einer Variante) kommen nicht
 aufs Seitenbrett und haben keinen eigenen Knopf. Details: `markierte-stellungen.md`.
 
+## Bretter im Fließtext am Handy (1.045.0, Platz seit 1.138.1)
+
+Unter 900 px setzt die Seite kleine Bretter in den Text (`summary-inline-board.util.ts`, `inlineBoardLayout`; Gestaltung
+DESIGN 8.1 „Zusammenfassung → Bretter im Fließtext“). Je Absatz mit Partiezug (gewöhnlich oder verschmolzen) höchstens eins:
+
+- **Anker** = erster Partiezug mit Zugzeichen, sonst der letzte Partiezug des Absatzes.
+- **Platz** = Ende der Besprechung des Ankers: letzte Satzgrenze (Satzzeichen + Leerraum + Großbuchstabe/Ziffer/Klammer,
+  außerhalb von Klammern) oder Ende einer Variantenklammer vor dem nächsten Partiezug; gibt es dort keine, die nächste
+  Satzgrenze danach; sonst das Absatzende. Der Absatz wird an dieser Stelle in zwei Blöcke geteilt (`shownBlocks`), beide
+  Hälften steuern dasselbe Brett (`owner`).
+- **Stellung** = der letzte Partiezug VOR dem Brett — nie ein Zug, hinter den der Text schon weitergelaufen ist.
+- Fehler bis 1.138.0 (Partie 3121): das Brett zeigte den Anker, stand aber hinter dem ganzen Absatz — 5.b3 / 10.Lb2 /
+  14…Tb8 / 17.g4 hinter Absätzen, die bei 7…De7 / 12…bxc6 / 16…Ld7 / 21.Sxc5 endeten (Versatz je nach Absatzlänge).
+  Test mit diesem Text: `summary-inline-board.spec.ts` + `summary-inline-board.fixture.ts`.
+- Ab 900 px (Seitenbrett neben dem Text) keine Bretter, keine Teilung.
+
 ## „Die Partie“ als ein Text (0.963.0)
 
 Wunsch 2026-11-14: „ich mag nicht einfach die zugliste aufgelistet bekommen sondern es soll die partie mit dem ganzen ersten

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.138.1", date: "2026-12-11", changes: [
+    { en: "Game summary on the phone: the small boards between the paragraphs now stand where the text talks about the position they show. Before, a board showed the first marked move of a paragraph (e.g. after move 5) but only appeared after the whole paragraph, when the text had already reached move 7. Now the paragraph is split right after the discussion of that move, and the board always shows the last game move mentioned before it. Desktop unchanged.",
+      de: "Partie-Zusammenfassung am Handy: Die kleinen Bretter zwischen den Absätzen stehen jetzt dort, wo der Text über ihre Stellung spricht. Vorher zeigte ein Brett den ersten markierten Zug eines Absatzes (etwa nach Zug 5), stand aber erst hinter dem ganzen Absatz, als der Text schon bei Zug 7 war. Jetzt wird der Absatz direkt hinter der Besprechung dieses Zugs geteilt, und das Brett zeigt immer den letzten Partiezug, den der Text davor genannt hat. Desktop unverändert." },
+  ] },
   { version: "1.138.0", date: "2026-12-11", changes: [
     { en: "Game page: after the deeper analysis, the comparisons “best move against the move played” are still computed for each mistake. The review now shows “Mistake analysis running — x of y mistakes done” until they are all finished, and checks again once a minute. On your own game, “Show jobs” opens the analysis jobs filtered to exactly this game (hidden jobs included). When everything is done, the hint disappears and the comparisons and explanations are reloaded.",
       de: "Partieseite: Nach der Vertiefung werden für jeden Fehler noch die Vergleiche „bester Zug gegen Partiezug“ gerechnet. Der Rückblick zeigt jetzt „Fehleranalyse läuft — x von y Fehlern fertig“, bis alle fertig sind, und fragt einmal je Minute nach. An der eigenen Partie öffnet „Aufträge ansehen“ die Analyse-Aufträge gefiltert auf genau diese Partie (versteckte eingeschlossen). Ist alles fertig, verschwindet der Hinweis, und Vergleiche und Erklärungen werden neu geladen." },
