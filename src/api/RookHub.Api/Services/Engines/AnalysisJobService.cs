@@ -85,13 +85,7 @@ public class AnalysisJobService
         // mit ihr traegt der Index (UserId, CreatedAt) auf GameAnalyses, den Semijoin selbst (AnalysisJobId, GameAnalysisId)
         // auf GameAnalysisPositions (A4-016).
         // Vorausanalysen laufender Ligapartien (1.034.0, AnalysisJob.Prep) ebenso: Hintergrundarbeit auf dem Haus-Konto.
-        var jobs = await _db.AnalysisJobs.Where(j => j.UserId == userId && !j.Prep
-                && !_db.GameAnalyses.Any(g => g.UserId == userId
-                    && (g.Origin == GameAnalysisOrigin.Library || g.Origin == GameAnalysisOrigin.Club || g.Origin == GameAnalysisOrigin.League)
-                    && g.Positions.Any(p => p.AnalysisJobId == j.Id))
-                && !_db.MoveComparisonLines.Any(l => l.AnalysisJobId == j.Id)
-                && !_db.TacticCandidates.Any(t => t.AnalysisJobId == j.Id || t.SecondJobId == j.Id))   // Taktik-Ernte (0.657.0, Zweitprüfung 2. Phase)
-            .OrderByDescending(j => j.CreatedAt).ToListAsync(ct);
+        var jobs = await VisibleJobs(userId).OrderByDescending(j => j.CreatedAt).ToListAsync(ct);
         var list = jobs.Select(ToDto).ToList();
         if (!includeHidden) return list;
 
@@ -111,6 +105,36 @@ public class AnalysisJobService
         var refs = await HiddenRefsAsync(userId, hidden, ct);
         return list.Concat(hidden.Select(j => ToDto(j, refs.GetValueOrDefault(j.Id) ?? new AnalysisJobHiddenDto("prep"))))
             .OrderByDescending(j => j.CreatedAt).ToList();
+    }
+
+    /// <summary>Die Aufträge, die die Liste ohne <c>includeHidden</c> zeigt (Begründung in <see cref="ListAsync"/>).</summary>
+    private IQueryable<AnalysisJob> VisibleJobs(int userId) =>
+        _db.AnalysisJobs.Where(j => j.UserId == userId && !j.Prep
+            && !_db.GameAnalyses.Any(g => g.UserId == userId
+                && (g.Origin == GameAnalysisOrigin.Library || g.Origin == GameAnalysisOrigin.Club || g.Origin == GameAnalysisOrigin.League)
+                && g.Positions.Any(p => p.AnalysisJobId == j.Id))
+            && !_db.MoveComparisonLines.Any(l => l.AnalysisJobId == j.Id)
+            && !_db.TacticCandidates.Any(t => t.AnalysisJobId == j.Id || t.SecondJobId == j.Id));   // Taktik-Ernte (0.657.0, Zweitprüfung 2. Phase)
+
+    /// <summary>
+    /// Nur die offenen Aufträge EINER Partie-Analyse (1.138.0, <c>?analysis=</c>, Wunsch 2026-12-11): die Partieseite zeigt
+    /// „Fehleranalyse läuft“ und verlinkt genau hierher — Zugvergleiche der Fehler und Stellungen der Analyse selbst, auch die
+    /// sonst versteckten (gekennzeichnet wie bei <c>includeHidden</c>). Eigene Aufträge des Kontos; gefiltert wird am Server,
+    /// weil die eingeblendeten versteckten auf dem Haus-Konto am Deckel <see cref="MaxHiddenListed"/> abreißen.
+    /// </summary>
+    public async Task<List<AnalysisJobDto>> ListForAnalysisAsync(int userId, int analysisId, CancellationToken ct = default)
+    {
+        var jobs = await _db.AnalysisJobs.Where(j => j.UserId == userId && j.Status != AnalysisJobStatus.Done
+                && (_db.MoveComparisonLines.Any(l => l.AnalysisJobId == j.Id && l.Comparison!.GameAnalysisId == analysisId)
+                    || _db.GameAnalysisPositions.Any(p => p.AnalysisJobId == j.Id && p.GameAnalysisId == analysisId)))
+            .OrderByDescending(j => j.CreatedAt).Take(MaxHiddenListed).ToListAsync(ct);
+        if (jobs.Count == 0) return [];
+        var ids = jobs.Select(j => j.Id).ToList();
+        // Ein normaler Auftrag (Stellung einer selbst angestoßenen Analyse) bleibt unmarkiert — nur Versteckte tragen die Art.
+        var visible = (await VisibleJobs(userId).Where(j => ids.Contains(j.Id)).Select(j => j.Id).ToListAsync(ct)).ToHashSet();
+        var refs = await HiddenRefsAsync(userId, jobs.Where(j => !visible.Contains(j.Id)).ToList(), ct);
+        return jobs.Select(j => visible.Contains(j.Id) ? ToDto(j) : ToDto(j, refs.GetValueOrDefault(j.Id) ?? new AnalysisJobHiddenDto("prep")))
+            .ToList();
     }
 
     /// <summary>Woher ein versteckter Auftrag kommt (Art + Bezug): Zugvergleich, Stellung einer Stapel-Analyse (erster

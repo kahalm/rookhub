@@ -43,4 +43,29 @@ public class GameEvalsStoreTests : IDisposable
         Assert.Equal(5, dto.Refined);   // Halbzug 3 offen, die (vertiefte) Endstellung zählt nicht
         Assert.True(dto.Refining);
     }
+
+    // Fehleranalyse (1.138.0, Wunsch 2026-12-11): die Partieseite zeigt „Fehleranalyse läuft — x von y“, solange Zugvergleiche
+    // der Analyse offen sind. Gescheiterte zählen als erledigt; Vergleiche ohne Halbzug (von Hand) gehören nicht dazu.
+    [Fact]
+    public async Task ReadAsync_MistakeComparisons_CountsByStatus()
+    {
+        var a = new GameAnalysis { Pgn = "x", StartFen = Start, Status = GameAnalysisStatus.Done, PlyCount = 2 };
+        _db.GameAnalyses.Add(a);
+        await _db.SaveChangesAsync();
+        var ply = 0;
+        foreach (var status in new[] { MoveComparisonStatus.Done, MoveComparisonStatus.Done, MoveComparisonStatus.Failed,
+                     MoveComparisonStatus.Waiting, MoveComparisonStatus.Candidates })
+            _db.MoveComparisons.Add(new MoveComparison { GameAnalysisId = a.Id, Ply = ply++, Fen = Start, Status = status, Language = "de" });
+        _db.MoveComparisons.Add(new MoveComparison { GameAnalysisId = a.Id, Ply = null, Fen = Start, Status = MoveComparisonStatus.Waiting, Language = "de" });
+        await _db.SaveChangesAsync();
+
+        var head = new GameEvalsStore.Head(a.Id, a.Status, a.PlyCount, a.TargetDepth, null, null);
+        var dto = await GameEvalsStore.ReadAsync(_db, head, null);
+
+        Assert.Equal((5, 2, 1), (dto.MistakeComparisons, dto.MistakeComparisonsDone, dto.MistakeComparisonsFailed));
+
+        // Läuft die Analyse noch, gibt es keine Vergleiche zu zählen.
+        var running = await GameEvalsStore.ReadAsync(_db, head with { Status = GameAnalysisStatus.Running }, null);
+        Assert.Equal(0, running.MistakeComparisons);
+    }
 }

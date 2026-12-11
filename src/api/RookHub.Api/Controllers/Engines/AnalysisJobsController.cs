@@ -23,10 +23,14 @@ public class AnalysisJobsController : BaseApiController
     public AnalysisJobsController(AnalysisJobService jobs, AnalysisJobLive live) { _jobs = jobs; _live = live; }
 
     /// <summary>Eigene Aufträge. <c>includeHidden=true</c> (1.108.0) blendet zusätzlich die offenen Aufträge ein, die die
-    /// Liste sonst verbirgt (Zugvergleiche, Stapel-Analysen, Taktik-Ernte, Vorausanalysen) — mit <c>hidden</c> als Kennzeichen.</summary>
+    /// Liste sonst verbirgt (Zugvergleiche, Stapel-Analysen, Taktik-Ernte, Vorausanalysen) — mit <c>hidden</c> als Kennzeichen.
+    /// <c>analysis=&lt;GameAnalysisId&gt;</c> (1.138.0) liefert stattdessen nur die offenen Aufträge dieser einen Partie-Analyse
+    /// (Link „Fehleranalyse läuft“ der Partieseite).</summary>
     [HttpGet]
-    public async Task<ActionResult<List<AnalysisJobDto>>> List([FromQuery] bool includeHidden, CancellationToken ct)
-        => Ok(await _jobs.ListAsync(GetUserId(), includeHidden, ct));
+    public async Task<ActionResult<List<AnalysisJobDto>>> List([FromQuery] bool includeHidden, [FromQuery] int? analysis, CancellationToken ct)
+        => Ok(analysis is int id
+            ? await _jobs.ListForAnalysisAsync(GetUserId(), id, ct)
+            : await _jobs.ListAsync(GetUserId(), includeHidden, ct));
 
     /// <summary>Nur der laufende Stand (Tiefe/Tempo/Zeit) der gerade rechnenden Aufträge — ohne Datenbank,
     /// damit die Liste ihn im Sekundentakt holen kann. Literal-Route vor <c>{id:int}</c>.</summary>

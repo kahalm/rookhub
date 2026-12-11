@@ -4306,6 +4306,8 @@
       "arrow": "Nyíl a legjobb lépéshez",
       "badges": "Lépésjelek (tábla és lépéslista)",
       "refining": "Mélyebb elemzés — {{done}} / {{total}} állás",
+      "comparing": "Hibaelemzés folyamatban — {{done}} / {{total}} hiba kész",
+      "comparingJobs": "Feladatok megtekintése",
       "explainFailed": "A magyarázatokat nem sikerült lekérni. Próbáld újra egy pillanat múlva."
     },
     "analyzing": "Elemzés folyamatban: {{pct}}% ({{analyzed}} / {{total}} állás) – a görbe a játszma oldalán jelenik meg",
@@ -4610,6 +4612,9 @@
     },
     "showHidden": "Rejtett feladatok megjelenítése (lépésösszehasonlítások, kötegelt elemzések …)",
     "showHiddenMore": "A lista általában elrejti azokat a feladatokat, amelyek valami máshoz tartoznak: lépésösszehasonlítások, a háttérben elemzett mester-, klub- és ligajátszmák, a taktikagyűjtés és a folyamatban lévő ligajátszmák előelemzése. Bejelölve a nyitott feladataik itt jelennek meg, fajtájukkal jelölve. Motort válthatsz vagy újraindíthatod őket, mint bármely más feladatot; törölni ott lehet őket, ahová tartoznak.",
+    "filteredToGame": "Csak egy játszmaelemzés feladatai.",
+    "showAll": "Összes feladat",
+    "emptyForGame": "Ehhez a játszmához már semmi sem fut.",
     "hiddenNoDelete": "Ez a feladat egy összehasonlításhoz vagy játszmaelemzéshez tartozik. Itt nem törölhető, különben az a sor sikertelennek számítana.",
     "kind": {
       "comparison": "Lépésösszehasonlítás",

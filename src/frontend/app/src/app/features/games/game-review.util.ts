@@ -87,6 +87,12 @@ export interface GameEvals {
   refining?: boolean;
   /** So viele Stellungen sind schon vertieft. */
   refined?: number;
+  /** Fehleranalyse (1.138.0): Zugvergleiche „bester Zug gegen Partiezug“ an der Analyse, je Fehler einer (0 = keine). */
+  mistakeComparisons?: number;
+  /** Davon fertig. */
+  mistakeComparisonsDone?: number;
+  /** Davon gescheitert — zählt als erledigt. */
+  mistakeComparisonsFailed?: number;
   /**
    * Hochgerechnete Restdauer in Minuten, solange die Analyse läuft — der Server rechnet sie aus dem
    * Tempo der jüngsten Stellungen DIESER Partie (`GameEvals.EtaMinutes`). Fehlt, solange es noch kein

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.138.0", date: "2026-12-11", changes: [
+    { en: "Game page: after the deeper analysis, the comparisons “best move against the move played” are still computed for each mistake. The review now shows “Mistake analysis running — x of y mistakes done” until they are all finished, and checks again once a minute. On your own game, “Show jobs” opens the analysis jobs filtered to exactly this game (hidden jobs included). When everything is done, the hint disappears and the comparisons and explanations are reloaded.",
+      de: "Partieseite: Nach der Vertiefung werden für jeden Fehler noch die Vergleiche „bester Zug gegen Partiezug“ gerechnet. Der Rückblick zeigt jetzt „Fehleranalyse läuft — x von y Fehlern fertig“, bis alle fertig sind, und fragt einmal je Minute nach. An der eigenen Partie öffnet „Aufträge ansehen“ die Analyse-Aufträge gefiltert auf genau diese Partie (versteckte eingeschlossen). Ist alles fertig, verschwindet der Hinweis, und Vergleiche und Erklärungen werden neu geladen." },
+  ] },
   { version: "1.137.0", date: "2026-12-11", changes: [
     { en: "Guess the move from master games: the master game page now has “Guess the move” at the top. If the game is already computed, it opens right away; otherwise “Request for guessing” has it computed — even games that were not yet in RookHub’s collection are added automatically (the same moves are recognised, an annotated version is preferred). The status (requested, being computed) is shown.",
       de: "Zug raten bei Meisterpartien: Die Seite einer Meisterpartie hat oben „Zug raten“. Ist die Partie schon gerechnet, geht es sofort los; sonst lässt „Zum Raten anfordern“ sie rechnen — auch Partien, die noch nicht im RookHub-Bestand lagen, werden dabei automatisch übernommen (dieselben Züge werden erkannt, eine kommentierte Fassung hat Vorrang). Der Stand (angefordert, wird gerechnet) wird angezeigt." },

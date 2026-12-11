@@ -3872,6 +3872,8 @@
       "arrow": "Strelica za najbolji potez",
       "badges": "Simboli poteza (ploča i popis poteza)",
       "refining": "Dublja analiza — {{done}} od {{total}} pozicija",
+      "comparing": "Analiza pogrešaka u tijeku — gotovo {{done}} od {{total}} pogrešaka",
+      "comparingJobs": "Prikaži zadatke",
       "explainFailed": "Objašnjenja nije bilo moguće zatražiti. Pokušaj ponovno za trenutak."
     },
     "analyzing": "Analiza u tijeku: {{pct}} % ({{analyzed}} od {{total}} pozicija) – graf je na stranici partije",
@@ -5018,6 +5020,9 @@
     },
     "showHidden": "Prikaži skrivene zadatke (usporedbe poteza, skupne analize …)",
     "showHiddenMore": "Popis inače skriva zadatke koji pripadaju nečemu drugome: usporedbe poteza, majstorske, klupske i ligaške partije analizirane u pozadini, prikupljanje taktika i predanalizu ligaških partija u tijeku. Kad je označeno, ovdje se pojavljuju njihovi otvoreni zadaci, označeni vrstom. Engine možeš promijeniti ili ih ponovno pokrenuti kao svaki drugi zadatak; briši ih ondje gdje pripadaju.",
+    "filteredToGame": "Samo zadaci jedne analize partije.",
+    "showAll": "Svi zadaci",
+    "emptyForGame": "Za ovu partiju više ništa ne radi.",
     "hiddenNoDelete": "Ovaj zadatak pripada usporedbi ili analizi partije. Ovdje se ne može obrisati, inače bi taj redak vrijedio kao neuspio.",
     "kind": {
       "comparison": "Usporedba poteza",

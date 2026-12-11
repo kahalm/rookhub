@@ -303,6 +303,14 @@ public class GameEvalsDto
     public bool Refining { get; set; }
     /// <summary>So viele Stellungen sind schon vertieft (0 ohne zweiten Durchgang).</summary>
     public int Refined { get; set; }
+    /// <summary>Fehleranalyse (1.138.0): so viele Zugvergleiche „bester Zug gegen Partiezug“ hängen an der Analyse
+    /// (<see cref="Services.Engines.ClubMistakeComparisons"/>, je Fehler einer) — 0, solange keine angelegt sind.
+    /// Die Partieseite zeigt „Fehleranalyse läuft — x von y“, solange nicht alle fertig oder gescheitert sind.</summary>
+    public int MistakeComparisons { get; set; }
+    /// <summary>Davon fertig (<see cref="Models.MoveComparisonStatus.Done"/>).</summary>
+    public int MistakeComparisonsDone { get; set; }
+    /// <summary>Davon gescheitert (<see cref="Models.MoveComparisonStatus.Failed"/>) — zählt als erledigt.</summary>
+    public int MistakeComparisonsFailed { get; set; }
 }
 
 /// <summary>Eine gerechnete Stellung — die VOR dem Halbzug <see cref="Ply"/> —, Weiß-Sicht.</summary>

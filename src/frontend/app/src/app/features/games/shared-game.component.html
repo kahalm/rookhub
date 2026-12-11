@@ -403,12 +403,13 @@
             }
           }
           @if (service.currentGame; as g) {
-            <app-game-review class="review-slot" [evalsUrl]="evalsUrl" [withExplanations]="!club" [fens]="g.fens" [moves]="g.moves"
+            <app-game-review class="review-slot" [evalsUrl]="evalsUrl" [withExplanations]="!club" [jobsLink]="own" [fens]="g.fens" [moves]="g.moves"
                              [currentIndex]="service.currentMoveIndex" [engineHidden]="!!training()" [liveEngine]="liveOn()" [offGame]="offGame()" [activeLine]="live()?.activeLine() ?? null" [withAlternatives]="loggedIn" [sharedToken]="publicToken"
                              (arrowsChange)="bestArrows.set($event)" (badgeChange)="moveBadge.set($event)" (moveMarksChange)="moveMarks.set($event)"
                              (moveClicked)="service.goToMove($event)"
                              (lineClicked)="showEngineLine($event)"
                              (statusChange)="reviewStatus.set($event)"
+                             (comparisonsSettled)="loadComparisons()"
                              (mistakesChange)="mistakes.set($event)"
                              (storedChange)="reviewStored.set($event)" />
             @if (!training()) {

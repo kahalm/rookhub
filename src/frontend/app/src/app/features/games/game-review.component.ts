@@ -14,6 +14,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { apiErrorText } from '../../core/api-error';
 import { Observable, Subscription, catchError, interval, map, of, switchMap, timer } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { EvalGraphComponent, EvalGraphMark } from '../../shared/pgn-viewer/eval-graph.component';
 import { formatEta } from '../../shared/eta.util';
 import { BoardArrow } from '../../shared/pgn-viewer/chess-board.component';
@@ -79,7 +80,7 @@ const MATE_GAP_PAWNS = 100;
   selector: 'app-game-review',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, EngineLineComponent, EvalGraphComponent, TranslatePipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, PctPipe],
+  imports: [IconLabelDirective, RouterLink, EngineLineComponent, EvalGraphComponent, TranslatePipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, PctPipe],
   template: `
     @if (status() !== 'none') {
       <section class="review">
@@ -98,6 +99,14 @@ const MATE_GAP_PAWNS = 100;
           } @else if (refining()) {
             <!-- Zweiter Durchgang: die Analyse ist fertig und nutzbar, wird aber Stellung für Stellung genauer. -->
             <span class="progress">{{ 'games.review.refining' | translate: { done: evals()?.refined ?? 0, total: evals()?.total ?? 0 } }}</span>
+          } @else if (comparing(); as c) {
+            <!-- Fehleranalyse (1.138.0): nach der Vertiefung rechnen die Zugvergleiche je Fehler als versteckte Aufträge —
+                 ohne diesen Hinweis sah man nicht, dass noch etwas kommt. Der Link zeigt genau die Aufträge dieser Analyse. -->
+            <span class="progress" role="status">{{ 'games.review.comparing' | translate: c }}
+              @if (jobsLink() && evals()?.analysisId; as id) {
+                · <a class="jobs-link" routerLink="/analysis/jobs" [queryParams]="{ analysis: id }">{{ 'games.review.comparingJobs' | translate }}</a>
+              }
+            </span>
           } @else if (status() === 'failed') {
             <span class="progress failed">{{ 'games.review.failed' | translate }}</span>
           }
@@ -304,6 +313,7 @@ const MATE_GAP_PAWNS = 100;
     .title .chevron { font-size: 20px; width: 20px; height: 20px; opacity: 0.7; }
     .progress { font-size: 0.8rem; color: color-mix(in srgb, currentColor 65%, transparent); }
     .progress.failed { color: var(--rh-error); }
+    .progress .jobs-link { color: inherit; text-decoration: underline; }
     /* Reihenfolge: Überschrift + Schalter in der ersten Zeile, der Engine-Umschalter (und wie weit die zweite Engine
        gerechnet hat) darf darunter umbrechen — nebeneinander passte es in die Seitenspalte nicht (gemeldet 2026-10-10). */
     .toggles { display: inline-flex; margin-left: auto; order: 1; }
@@ -442,6 +452,12 @@ export class GameReviewComponent {
    *  (Vereinspartien in LeagueHub, 0.593.0) — sonst fragte jede Partie ins Leere, und jede Antwort wäre ein 404. */
   withExplanations = input<boolean>(true);
 
+  /** Link „Aufträge ansehen“ hinter „Fehleranalyse läuft“ (1.138.0) — nur an der EIGENEN Partie: die Aufträge gehören
+   *  dem Besitzer der Analyse, ein Betrachter über den Teilen-Link fände in seiner Liste nichts. */
+  jobsLink = input<boolean>(false);
+  /** Die Zugvergleiche der Fehler sind fertig geworden (1.138.0) — die Seite lädt ihre Vergleiche neu. */
+  comparisonsSettled = output<void>();
+
   /** Klick in die Kurve — Halbzug-Index wie `currentMoveIndex`. */
   moveClicked = output<number>();
   /** Angeklickte Engine-Linie auf dem Brett der Seite (Kennung + Zeiger) — ihr Zug wird in der Liste hervorgehoben. */
@@ -489,6 +505,15 @@ export class GameReviewComponent {
   readonly running = computed(() => this.status() === 'pending' || this.status() === 'running');
   readonly refining = computed(() => this.status() === 'done' && !!this.evals()?.refining);
   readonly progress = computed(() => ({ done: this.evals()?.analyzed ?? 0, total: this.evals()?.total ?? 0 }));
+  /** „Fehleranalyse läuft — x von y Fehlern“ (1.138.0): Analyse fertig und vertieft, aber Zugvergleiche offen. Gescheiterte
+   *  zählen als erledigt (sie kommen nicht mehr). `null` = nichts offen. */
+  readonly comparing = computed<{ done: number; total: number } | null>(() => {
+    const e = this.evals();
+    if (!e || this.status() !== 'done' || this.refining()) return null;
+    const total = e.mistakeComparisons ?? 0;
+    const done = (e.mistakeComparisonsDone ?? 0) + (e.mistakeComparisonsFailed ?? 0);
+    return total > 0 && done < total ? { done, total } : null;
+  });
   /** Restdauer als Text („11 min"), solange die Analyse läuft und der Server ein Tempo kennt. */
   readonly eta = computed(() => {
     const minutes = this.evals()?.etaMinutes;
@@ -986,7 +1011,13 @@ export class GameReviewComponent {
   fmt(score: EvalScore): string { return formatEval(score); }
 
   private apply(evals: GameEvals | null): void {
+    const wasComparing = !!this.comparing();
     this.evals.set(evals);
+    if (wasComparing && !this.comparing()) {
+      // Alle Vergleiche da: die Seite holt sie neu, die Erklärungen können jetzt auf ihnen aufbauen.
+      this.comparisonsSettled.emit();
+      if (this.withExplanations()) this.loadExplanations(this.evalsUrl(), this.status() === 'done', this.language(), true);
+    }
     const status = evals?.status ?? 'none';
     if (status !== this.lastStatus) {
       this.lastStatus = status;
@@ -994,10 +1025,11 @@ export class GameReviewComponent {
     }
   }
 
-  /** Nachfragen, solange gerechnet wird: im ersten Durchgang alle 10 s, während der Vertiefung einmal je Minute. */
+  /** Nachfragen, solange gerechnet wird: im ersten Durchgang alle 10 s, während der Vertiefung und der Fehleranalyse
+   *  (Zugvergleiche, 1.138.0) einmal je Minute. */
   private scheduleIfBusy(): void {
     if (this.running()) this.schedule(GameReviewComponent.PollMs);
-    else if (this.refining()) this.schedule(GameReviewComponent.RefinePollMs);
+    else if (this.refining() || this.comparing()) this.schedule(GameReviewComponent.RefinePollMs);
   }
 
   private schedule(ms: number): void {

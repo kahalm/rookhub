@@ -83,10 +83,10 @@ public class AnalysisJobsControllerTests : IDisposable
         SetUser(5, admin: false);
 
         var plain = Assert.IsType<List<AnalysisJobDto>>(Assert.IsType<OkObjectResult>(
-            (await _controller.List(false, CancellationToken.None)).Result).Value);
+            (await _controller.List(false, null, CancellationToken.None)).Result).Value);
         Assert.Empty(plain);
         var all = Assert.IsType<List<AnalysisJobDto>>(Assert.IsType<OkObjectResult>(
-            (await _controller.List(true, CancellationToken.None)).Result).Value);
+            (await _controller.List(true, null, CancellationToken.None)).Result).Value);
         Assert.Equal("prep", Assert.Single(all).Hidden!.Kind);
     }
 }

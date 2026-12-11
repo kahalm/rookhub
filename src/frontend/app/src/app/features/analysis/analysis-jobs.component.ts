@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -59,17 +59,29 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
         </span>
       </div>
       <p class="muted intro">{{ 'analysisJobs.intro' | translate }}</p>
-      <div class="show-hidden">
-        <mat-checkbox [checked]="showHidden" (change)="setShowHidden($event.checked)">
-          {{ 'analysisJobs.showHidden' | translate }}</mat-checkbox>&nbsp;<app-help-hint [text]="'analysisJobs.showHiddenMore' | translate" />
-      </div>
+      @if (analysisFilter !== null) {
+        <!-- Von der Partieseite („Fehleranalyse läuft“, 1.138.0): nur die Aufträge dieser Analyse, versteckte inklusive. -->
+        <div class="show-hidden filter-line">
+          <span>{{ 'analysisJobs.filteredToGame' | translate }}</span>
+          <a mat-button routerLink="/analysis/jobs">{{ 'analysisJobs.showAll' | translate }}</a>
+        </div>
+      } @else {
+        <div class="show-hidden">
+          <mat-checkbox [checked]="showHidden" (change)="setShowHidden($event.checked)">
+            {{ 'analysisJobs.showHidden' | translate }}</mat-checkbox>&nbsp;<app-help-hint [text]="'analysisJobs.showHiddenMore' | translate" />
+        </div>
+      }
 
       @if (loading) {
         <app-loading-spinner />
       } @else if (jobs.length === 0) {
         <mat-card><mat-card-content class="empty-state">
-          <p>{{ 'analysisJobs.empty' | translate }}</p>
-          <p class="muted">{{ 'analysisJobs.emptyHint' | translate }}</p>
+          @if (analysisFilter !== null) {
+            <p>{{ 'analysisJobs.emptyForGame' | translate }}</p>
+          } @else {
+            <p>{{ 'analysisJobs.empty' | translate }}</p>
+            <p class="muted">{{ 'analysisJobs.emptyHint' | translate }}</p>
+          }
         </mat-card-content></mat-card>
       } @else {
         @for (job of jobs; track job.id) {
@@ -188,6 +200,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .intro { margin: 12px 0 1rem; }
     .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
     .show-hidden { display: flex; align-items: center; margin: -4px 0 12px; }
+    .filter-line { gap: 8px; flex-wrap: wrap; }
     .kind { font-size: .72rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
       border: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
     .job-ref { font-size: .8rem; color: color-mix(in srgb, currentColor 65%, transparent); margin-top: 2px; }
@@ -249,6 +262,10 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
   saving = false;
   /** „Versteckte Aufträge einblenden“ (Zugvergleiche, Stapel-Analysen, Taktik-Ernte, Vorausanalysen) — je Gerät gemerkt. */
   showHidden = readRaw(localStore(), SHOW_HIDDEN_JOBS_KEY) === '1';
+  /** `?analysis=<GameAnalysisId>` (1.138.0, Link der Partieseite): nur die Aufträge dieser Analyse; `null` = alle. */
+  analysisFilter: number | null = null;
+  private readonly route = inject(ActivatedRoute);
+  private querySub?: Subscription;
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(ConfirmService);
   readonly depthOptions = JOB_DEPTH_OPTIONS;
@@ -278,7 +295,12 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
               private externalEngines: ExternalEngineService) {}
 
   ngOnInit(): void {
-    this.load();
+    // Der Filter kommt aus der Adresse; „Alle Aufträge“ navigiert ohne ihn auf dieselbe Seite (Komponente bleibt).
+    this.querySub = this.route.queryParamMap.subscribe(q => {
+      const id = Number(q.get('analysis'));
+      this.analysisFilter = Number.isInteger(id) && id > 0 ? id : null;
+      this.load();
+    });
     // Engine-Liste für den Wechsel je Auftrag (stiller Hintergrund-Feed; ohne sie bleibt die Auswahl aus).
     this.externalEngines.listEngines().subscribe({
       next: r => { this.engines = r.engines; this.cdr.markForCheck(); },
@@ -304,11 +326,12 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy(): void { this.pollSub?.unsubscribe(); }
+  ngOnDestroy(): void { this.pollSub?.unsubscribe(); this.querySub?.unsubscribe(); }
 
   load(silent = false): void {
     if (!silent) this.loading = true;
-    this.jobsApi.list(this.showHidden).subscribe({
+    const list$ = this.analysisFilter !== null ? this.jobsApi.listForAnalysis(this.analysisFilter) : this.jobsApi.list(this.showHidden);
+    list$.subscribe({
       next: jobs => { this.jobs = jobs; this.loading = false; this.cdr.markForCheck(); },
       error: () => {
         this.loading = false;

@@ -154,6 +154,45 @@ public class AnalysisJobServiceTests : IDisposable
         Assert.Equal("prep", list.Single(j => j.Id == prep.Id).Hidden!.Kind);
     }
 
+    /// <summary>„Fehleranalyse läuft“ der Partieseite (1.138.0): <c>?analysis=</c> liefert nur die offenen Aufträge DIESER
+    /// Analyse — Zugvergleiche (versteckt, mit Bezug) und Stellungen —, keine fremder Analysen, keine fertigen, keine normalen.</summary>
+    [Fact]
+    public async Task ListForAnalysis_nurOffeneAuftraegeDieserAnalyse_versteckteGekennzeichnet()
+    {
+        var u = await UserWithBackgroundEngineAsync();
+        var own = await _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 20, MultiPv = 1 });
+        async Task<int> Job() => (await _svc.CreateAsync(u, new CreateAnalysisJobRequest { Fen = START, TargetDepth = 30, MultiPv = 3 },
+            remember: false, background: true, batch: true)).Id;
+        var cmpOpen = await Job();
+        var cmpDone = await Job();
+        var cmpOther = await Job();
+        var position = await Job();
+        var analysis = new GameAnalysis { UserId = u, Title = "Eigene", Pgn = "1. e4 *", Origin = GameAnalysisOrigin.SavedGame };
+        analysis.Positions.Add(new GameAnalysisPosition { Ply = 0, Fen = START, GameMoveUci = "e2e4", AnalysisJobId = position });
+        var other = new GameAnalysis { UserId = u, Title = "Andere", Pgn = "1. d4 *", Origin = GameAnalysisOrigin.SavedGame };
+        _db.GameAnalyses.AddRange(analysis, other);
+        await _db.SaveChangesAsync();
+        MoveComparison Cmp(int analysisId, int jobId) => new()
+        {
+            UserId = u, GameAnalysisId = analysisId, Ply = 0, Fen = START, Depth = 30, Language = "de",
+            Status = MoveComparisonStatus.Candidates, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
+            Lines = { new MoveComparisonLine { Kind = MoveComparisonLineKind.Candidate, CandidateUci = "e2e4", Fen = START, AnalysisJobId = jobId } },
+        };
+        _db.MoveComparisons.AddRange(Cmp(analysis.Id, cmpOpen), Cmp(analysis.Id, cmpDone), Cmp(other.Id, cmpOther));
+        await _db.SaveChangesAsync();
+        (await _db.AnalysisJobs.SingleAsync(j => j.Id == cmpDone)).Status = AnalysisJobStatus.Done;
+        await _db.SaveChangesAsync();
+
+        var list = await _svc.ListForAnalysisAsync(u, analysis.Id);
+
+        Assert.Equal(new[] { cmpOpen, position }.OrderBy(x => x), list.Select(j => j.Id).OrderBy(x => x));
+        var c = list.Single(j => j.Id == cmpOpen).Hidden!;
+        Assert.Equal(("comparison", analysis.Id), (c.Kind, c.GameAnalysisId!.Value));
+        Assert.Null(list.Single(j => j.Id == position).Hidden);   // Stellung einer selbst angestoßenen Analyse: normaler Auftrag
+        Assert.DoesNotContain(list, j => j.Id == own.Id);
+        Assert.Empty(await _svc.ListForAnalysisAsync(u + 1, analysis.Id));   // fremdes Konto sieht nichts
+    }
+
     /// <summary>
     /// Die Unterabfrage der Liste sieht nur die Stapel-Analysen des EIGENEN Kontos (Codereview A4-016): die Pumpe
     /// legt deren Auftraege mit <c>analysis.UserId</c> an, und nur so traegt der Index (UserId, CreatedAt) — ohne die

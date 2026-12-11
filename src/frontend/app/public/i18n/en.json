@@ -3872,6 +3872,8 @@
       "arrow": "Best-move arrow",
       "badges": "Move symbols (board and move list)",
       "refining": "Deeper analysis — {{done}} of {{total}} positions",
+      "comparing": "Mistake analysis running — {{done}} of {{total}} mistakes done",
+      "comparingJobs": "Show jobs",
       "explainFailed": "The explanations could not be requested. Please try again in a moment."
     },
     "analyzing": "Analysis running: {{pct}}% ({{analyzed}} of {{total}} positions) – the graph appears on the game page",
@@ -5018,6 +5020,9 @@
     },
     "showHidden": "Show hidden jobs (move comparisons, batch analyses …)",
     "showHiddenMore": "Normally the list hides jobs that belong to something else: move comparisons, master, club and league games analysed in the background, the tactics harvest and pre-analysis of live league games. Ticked, their open jobs appear here, marked with their kind. You can switch their engine or restart them like any other job; delete them where they belong.",
+    "filteredToGame": "Only the jobs of one game analysis.",
+    "showAll": "All jobs",
+    "emptyForGame": "Nothing is running for this game any more.",
     "hiddenNoDelete": "This job belongs to a comparison or game analysis. It cannot be deleted here, or that line would count as failed.",
     "kind": {
       "comparison": "Move comparison",

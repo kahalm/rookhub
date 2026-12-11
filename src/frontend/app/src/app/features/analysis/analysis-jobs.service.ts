@@ -114,6 +114,11 @@ export class AnalysisJobsService {
     return this.http.get<AnalysisJob[]>(includeHidden ? '/api/analysis-jobs?includeHidden=true' : '/api/analysis-jobs');
   }
 
+  /** Nur die offenen Aufträge EINER Partie-Analyse (1.138.0), versteckte eingeschlossen — Link „Fehleranalyse läuft“. */
+  listForAnalysis(analysisId: number): Observable<AnalysisJob[]> {
+    return this.http.get<AnalysisJob[]>(`/api/analysis-jobs?analysis=${analysisId}`);
+  }
+
   /** EIN eigener Auftrag (Ansicht „Brett + aktueller Stand"); 404, wenn es ihn nicht mehr gibt. */
   get(id: number): Observable<AnalysisJob> {
     return this.http.get<AnalysisJob>(`/api/analysis-jobs/${id}`);

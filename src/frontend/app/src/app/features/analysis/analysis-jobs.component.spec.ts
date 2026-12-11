@@ -1,10 +1,10 @@
 import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { AnalysisJobsComponent } from './analysis-jobs.component';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { AuthService } from '../../core/auth.service';
@@ -312,5 +312,56 @@ describe('AnalysisJobsComponent', () => {
     c.remove(c.jobs[2]);
     expect(ask).not.toHaveBeenCalled();
     http.verify();
+  });
+
+  /** Link „Fehleranalyse läuft“ der Partieseite (1.138.0): `?analysis=` lädt nur die Aufträge dieser Analyse, ohne Haken
+   *  und ohne die gemerkte Wahl anzufassen; „Alle Aufträge“ (Adresse ohne Filter) lädt wieder die normale Liste. */
+  it('?analysis= zeigt nur die Aufträge der Partie-Analyse und „Alle Aufträge“ hebt den Filter auf', async () => {
+    const query = new BehaviorSubject(convertToParamMap({ analysis: '49940' }));
+    await TestBed.configureTestingModule({
+      imports: [AnalysisJobsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { queryParamMap: query.asObservable(), snapshot: { queryParamMap: query.value } } }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AnalysisJobsComponent);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/analysis-jobs?analysis=49940').flush([
+      job(7, { status: 'running', hidden: { kind: 'comparison', comparisonId: 6640, gameAnalysisId: 49940, ply: 21 } })]);
+    http.expectOne('/api/engine/external').flush({ hasCredentials: false, tokenInvalid: false, engines: [] });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(c.analysisFilter).toBe(49940);
+    expect(el.querySelector('.show-hidden mat-checkbox')).withContext('kein Haken im Filter').toBeNull();
+    expect(el.querySelector('.filter-line')?.textContent).toContain('analysisJobs.filteredToGame');
+    expect(el.querySelector('.filter-line a')?.getAttribute('href')).toBe('/analysis/jobs');
+    expect(c.jobs.map(j => j.id)).toEqual([7]);
+    expect(localStorage.getItem(SHOW_HIDDEN_JOBS_KEY)).toBeNull();
+
+    query.next(convertToParamMap({}));
+    http.expectOne('/api/analysis-jobs').flush([]);
+    fixture.detectChanges();
+    expect(c.analysisFilter).toBeNull();
+    expect(el.querySelector('.show-hidden mat-checkbox')).not.toBeNull();
+    http.verify();
+  });
+
+  it('?analysis= ohne offene Aufträge sagt, dass für die Partie nichts mehr läuft', async () => {
+    const query = new BehaviorSubject(convertToParamMap({ analysis: '12' }));
+    await TestBed.configureTestingModule({
+      imports: [AnalysisJobsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { queryParamMap: query.asObservable(), snapshot: { queryParamMap: query.value } } }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AnalysisJobsComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/analysis-jobs?analysis=12').flush([]);
+    http.expectOne('/api/engine/external').flush({ hasCredentials: false, tokenInvalid: false, engines: [] });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.empty-state')?.textContent).toContain('analysisJobs.emptyForGame');
   });
 });

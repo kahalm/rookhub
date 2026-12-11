@@ -392,8 +392,9 @@ export class SharedGameComponent implements OnInit, DoCheck {
   }
 
   /** Zugvergleiche zu den Fehlern einer Vereinspartie (0.908.0) — nur angemeldet über RookHub, nicht über den Teilen-Link.
+   *  Auch neu, sobald der Rückblick meldet, dass alle Vergleiche fertig sind (1.138.0, `comparisonsSettled`).
    *  Still bei Fehlern: der Trainer zeigt dann einfach keinen Vergleich. */
-  private loadComparisons(): void {
+  loadComparisons(): void {
     const id = this.clubComparisonGameId ?? this.ownComparisonGameId ?? this.clubShareGameId;
     const load = this.clubLinkToken !== null ? this.games.linkedClubComparisons(this.clubLinkToken)
       : id == null ? null

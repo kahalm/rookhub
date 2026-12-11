@@ -3872,6 +3872,8 @@
       "arrow": "Pfeil für den besten Zug",
       "badges": "Zug-Symbole (Brett und Zugliste)",
       "refining": "Vertiefung läuft — {{done}} von {{total}} Stellungen",
+      "comparing": "Fehleranalyse läuft — {{done}} von {{total}} Fehlern fertig",
+      "comparingJobs": "Aufträge ansehen",
       "explainFailed": "Die Erklärungen konnten nicht angefordert werden. Versuch es gleich noch einmal."
     },
     "analyzing": "Analyse läuft: {{pct}} % ({{analyzed}} von {{total}} Stellungen) – die Kurve steht auf der Partie-Seite",
@@ -5018,6 +5020,9 @@
     },
     "showHidden": "Versteckte Aufträge einblenden (Zugvergleiche, Stapel-Analysen …)",
     "showHiddenMore": "Normalerweise blendet die Liste Aufträge aus, die zu etwas anderem gehören: Zugvergleiche, im Hintergrund analysierte Meister-, Vereins- und Ligapartien, die Taktik-Ernte und die Vorausanalyse laufender Ligapartien. Mit dem Häkchen erscheinen ihre offenen Aufträge hier, mit ihrer Art gekennzeichnet. Engine wechseln und neu starten geht wie bei jedem Auftrag; gelöscht werden sie dort, wo sie hingehören.",
+    "filteredToGame": "Nur die Aufträge einer Partie-Analyse.",
+    "showAll": "Alle Aufträge",
+    "emptyForGame": "Für diese Partie läuft nichts mehr.",
     "hiddenNoDelete": "Dieser Auftrag gehört zu einem Vergleich oder einer Partie-Analyse. Hier lässt er sich nicht löschen, sonst gälte diese Zeile als gescheitert.",
     "kind": {
       "comparison": "Zugvergleich",

@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -37,7 +38,7 @@ describe('GameReviewComponent', () => {
     TestBed.configureTestingModule({
       imports: [GameReviewComponent],
       providers: [
-        provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(),
+        provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([]),
         provideTranslateService({ fallbackLang: 'en' }),
       ],
     });
@@ -420,6 +421,45 @@ describe('GameReviewComponent', () => {
 
     tick(GameReviewComponent.RefinePollMs * 2);
     http.expectNone(url);
+  }));
+
+  // Fehleranalyse (1.138.0, Wunsch 2026-12-11): nach der Vertiefung rechnen die Zugvergleiche je Fehler als versteckte Aufträge.
+  it('Fehleranalyse: „x von y“ mit Link auf genau diese Aufträge, Takt wie die Vertiefung, Meldung sobald alles fertig ist', fakeAsync(() => {
+    const { fixture, http, el } = setup();
+    fixture.componentRef.setInput('jobsLink', true);
+    TestBed.inject(TranslateService).setTranslation('en', { games: { review: {
+      comparing: 'Mistakes {{done}}/{{total}}', comparingJobs: 'Jobs' } } });
+    TestBed.inject(TranslateService).use('en');
+    let settled = 0;
+    fixture.componentInstance.comparisonsSettled.subscribe(() => settled++);
+    flushEvals(http, { ...evals('done'), mistakeComparisons: 10, mistakeComparisonsDone: 2, mistakeComparisonsFailed: 1 });
+    fixture.detectChanges();
+
+    const progress = el.querySelector('.progress')!;
+    expect(progress.textContent).toContain('Mistakes 3/10');   // gescheiterte zählen als erledigt
+    const link = progress.querySelector('a.jobs-link')!;
+    expect(link.textContent).toContain('Jobs');
+    expect(link.getAttribute('href')).toBe('/analysis/jobs?analysis=9');
+
+    tick(GameReviewComponent.PollMs);
+    http.expectNone(url);                                       // nicht im 10-s-Takt
+    tick(GameReviewComponent.RefinePollMs - GameReviewComponent.PollMs);
+    flushEvals(http, { ...evals('done'), mistakeComparisons: 10, mistakeComparisonsDone: 9, mistakeComparisonsFailed: 1 });
+    fixture.detectChanges();
+    expect(el.querySelector('.progress')).toBeNull();
+    expect(settled).toBe(1);
+
+    tick(GameReviewComponent.RefinePollMs * 2);
+    http.expectNone(url);
+  }));
+
+  it('Fehleranalyse ohne Link, wo die Aufträge nicht dem Betrachter gehören (Teilen-Link, Vereinspartie)', fakeAsync(() => {
+    const { fixture, http, el } = setup();
+    flushEvals(http, { ...evals('done'), mistakeComparisons: 4, mistakeComparisonsDone: 0, mistakeComparisonsFailed: 0 });
+    fixture.detectChanges();
+    expect(el.querySelector('.progress')).not.toBeNull();
+    expect(el.querySelector('.progress a')).toBeNull();
+    fixture.destroy();
   }));
 
   it('geschlossen = kein Nachfragen mehr', fakeAsync(() => {

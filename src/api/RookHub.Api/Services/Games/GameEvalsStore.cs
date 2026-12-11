@@ -62,8 +62,22 @@ public static class GameEvalsStore
             book = await bookPlies(fens.Skip(1).ToList());
         }
 
+        // Fehleranalyse (1.138.0, Wunsch 2026-12-11): die Zugvergleiche je Fehler laufen nach der Vertiefung als versteckte
+        // Aufträge — ohne diese Zahlen sah man an der Partie nicht, dass noch gerechnet wird. EINE gruppierte Zählung über den
+        // Index (GameAnalysisId, Ply), nur für eine fertige Analyse (vorher gibt es keine Vergleiche).
+        var comparisons = analysis.Status == GameAnalysisStatus.Done
+            ? await db.MoveComparisons.AsNoTracking()
+                .Where(c => c.GameAnalysisId == analysis.Id && c.Ply != null)
+                .GroupBy(c => c.Status)
+                .Select(g => new { Status = g.Key, Count = g.Count() })
+                .ToListAsync(ct)
+            : [];
+
         return new GameEvalsDto
         {
+            MistakeComparisons = comparisons.Sum(c => c.Count),
+            MistakeComparisonsDone = comparisons.Where(c => c.Status == MoveComparisonStatus.Done).Sum(c => c.Count),
+            MistakeComparisonsFailed = comparisons.Where(c => c.Status == MoveComparisonStatus.Failed).Sum(c => c.Count),
             Status = analysis.Status.ToString().ToLowerInvariant(),
             Analyzed = rows.Count(r => r.Ply < analysis.PlyCount),
             Total = analysis.PlyCount,

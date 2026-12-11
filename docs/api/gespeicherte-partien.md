@@ -331,6 +331,14 @@ flachere), aber mit eigenem Ursprung
   von einem schnellen Durchgang verdrängt, jedes Mal von vorn. `GameEvalsDto`
   meldet `Refining`/`Refined`, der Client fragt dann einmal je Minute nach. Punktepartie und von Hand eingereihte Partien
   bleiben bei einem Durchgang (`RefineDepth` null), Altbestand ebenso.
+* **Fehleranalyse läuft** (1.138.0, Wunsch 2026-12-11): nach der Vertiefung rechnen die Zugvergleiche je Fehler
+  (`ClubMistakeComparisons`, Vereinspartien und eigene Partien mit angeforderter Zusammenfassung) als versteckte Aufträge.
+  `GameEvalsDto.MistakeComparisons`/`MistakeComparisonsDone`/`MistakeComparisonsFailed` zählen die Vergleiche der Analyse
+  (nur bei `done`, eine gruppierte Zählung über den Index `GameAnalysisId, Ply`); der Rückblick zeigt solange
+  „Fehleranalyse läuft — x von y Fehlern fertig“ (gescheiterte zählen als erledigt) und fragt wie bei der Vertiefung einmal
+  je Minute nach. An der EIGENEN Partie (`jobsLink`) verlinkt er auf `/analysis/jobs?analysis=<GameAnalysisId>` (nur die
+  offenen Aufträge dieser Analyse, siehe `docs/api/hintergrund-analyseauftraege.md`). Sind alle erledigt, meldet er
+  `comparisonsSettled`: die Partieseite lädt die Vergleiche, der Rückblick die Erklärungen neu.
 * **Buchzüge** (0.522.0): `GameEvalsDto.BookPlies` = die Halbzüge, deren Stellung DANACH in einem für die Erweiterung
   markierten Repertoire (`UseForExtension`, alle Arten, Zugumstellungen) des AUFRUFERS steht, vor der Abweichung —
   `RepertoireAnalyzeService.BookPliesAsync` (dasselbe gecachte Positions-Set wie die Extension-Abweichungsanalyse).
