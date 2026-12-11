@@ -24,9 +24,16 @@ function setup() {
       })),
     })),
     books: jasmine.createSpy('books').and.returnValue(of({
-      totalBooks: 1, totalDiagrams: 2, truncated: false,
-      books: [{ ebookId: 7, title: 'Sizilianisch', author: 'X', year: 2001, hits: 2,
-        diagrams: [{ diagramId: 70, page: 12, label: '3' }, { diagramId: 71, page: 40, label: null }] }],
+      totalBooks: 2, totalDiagrams: 2, totalGames: 9, truncated: false, gamesIndexPending: 0,
+      books: [
+        { ebookId: 9, title: 'Danish Dynamite', author: 'Y', year: 2003, hits: 0, diagrams: [], gameHits: 7,
+          games: [
+            { gameId: 787, white: 'Linden', black: 'Maczuski', event: null, year: 1863, ply: 6, page: 13, diagramId: 900 },
+            { gameId: 788, white: null, black: 'Verlinsky', event: null, year: null, ply: 6, page: null, diagramId: null },
+          ] },
+        { ebookId: 7, title: 'Sizilianisch', author: 'X', year: 2001, hits: 2,
+          diagrams: [{ diagramId: 70, page: 12, label: '3' }, { diagramId: 71, page: 40, label: null }], gameHits: 2, games: [] },
+      ],
     })),
   };
   const explorer = {
@@ -173,6 +180,37 @@ describe('PositionBooksComponent', () => {
     const links = Array.from(f.nativeElement.querySelectorAll('.pb-spots a')) as HTMLAnchorElement[];
     expect(links.length).toBe(2);
     expect(links[0].getAttribute('href')).toBe('/ebooks/7?page=12&diagram=70');
+  }));
+
+  it('zeigt Buchpartien mit Spielern/Jahr: mit Seite als Sprung, ohne Seite öffnet das Buch; Rest als Zahl', fakeAsync(() => {
+    setup();
+    const f = TestBed.createComponent(PositionBooksComponent);
+    f.componentRef.setInput('fen', AFTER_E4_C5);
+    f.detectChanges();
+    tick(GAMES_DEBOUNCE_MS + 10);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const first = el.querySelector('.pb-list > li') as HTMLElement;
+    expect(first.querySelector('.pb-badge')?.textContent?.trim()).toBe('7');
+    expect((first.querySelector('.pb-title') as HTMLAnchorElement).getAttribute('href')).toBe('/ebooks/9?page=13&diagram=900');
+    const games = Array.from(first.querySelectorAll('.pb-games a')) as HTMLAnchorElement[];
+    expect(games.map(a => a.textContent?.trim())).toEqual(['Linden – Maczuski', '? – Verlinsky']);
+    expect(games[0].getAttribute('href')).toBe('/ebooks/9?page=13&diagram=900');
+    expect(games[1].getAttribute('href')).toBe('/ebooks/9');
+    expect(games[1].getAttribute('title')).toBeTruthy();
+    expect(first.querySelector('.pb-games .pb-more')).not.toBeNull();     // 7 Treffer, 2 gezeigt
+    expect(first.querySelector('.pb-spots')).toBeNull();                  // keine Diagramme
+  }));
+
+  it('sagt, wenn Buchpartien noch eingelesen werden', fakeAsync(() => {
+    const { api } = setup();
+    api.books.and.returnValue(of({ totalBooks: 0, totalDiagrams: 0, totalGames: 0, truncated: false, gamesIndexPending: 12, books: [] }));
+    const f = TestBed.createComponent(PositionBooksComponent);
+    f.componentRef.setInput('fen', AFTER_E4_C5);
+    f.detectChanges();
+    tick(GAMES_DEBOUNCE_MS + 10);
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('.pb-pending')).not.toBeNull();
   }));
 
   it('fragt in der Grundstellung nichts', fakeAsync(() => {

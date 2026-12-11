@@ -146,6 +146,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<RookHub.Api.Services.PositionSearch.PositionBookSearch>();
         services.AddScoped<ExplorerGameLibrary>();
         services.AddScoped<LibraryPositionIndexer>();
+        services.AddScoped<RookHub.Api.Services.Ebooks.EbookGamePositionIndexer>();
         services.AddScoped<CommentTranslationService>();
         services.AddScoped<GuessSessionService>();
         services.AddSingleton<ITextEmbedder>(sp => new OpenAiTextEmbedder(

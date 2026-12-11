@@ -776,19 +776,26 @@
     "request": "Request uncomputed games in the points game"
   },
   "positionBooks": {
-    "hint": "Books in your e-book library that show this position as a diagram.",
+    "hint": "Books in your e-book library that show this position as a diagram or contain a game that passes through it.",
     "start": "Starting position: it appears in almost every opening book. Make a move to see the books for this position.",
     "loading": "Searching the library…",
     "error": "The books could not be loaded.",
-    "none": "No book shows this position as a diagram.",
-    "count": "{{books}} books · {{diagrams}} diagrams",
-    "countOne": "{{books}} book · {{diagrams}} diagrams",
+    "none": "No book shows this position as a diagram or in one of its games.",
+    "count": "{{books}} books · {{diagrams}} diagrams · {{games}} games",
+    "countOne": "{{books}} book · {{diagrams}} diagrams · {{games}} games",
     "shown": "showing the {{count}} with the most",
-    "hits": "{{count}} diagrams",
-    "hitsOne": "{{count}} diagram",
+    "hits": "{{count}} hits",
+    "hitsOne": "{{count}} hit",
     "spot": "p. {{page}}",
     "spotLabel": "p. {{page}} (no. {{label}})",
-    "moreSpots": "and {{count}} more"
+    "moreSpots": "and {{count}} more",
+    "diagrams": "{{count}} diagrams",
+    "diagramsOne": "{{count}} diagram",
+    "games": "{{count}} games",
+    "gamesOne": "{{count}} game",
+    "moreGames": "and {{count}} more games",
+    "gameOpensBook": "Page unknown: opens the book",
+    "pending": "{{count}} book games are still being indexed, so the list may be incomplete."
   },
   "pgnViewer": {
     "gameLabel": "Game",

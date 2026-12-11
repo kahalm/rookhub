@@ -49,13 +49,30 @@ public class LibraryPositionIndexer
     /// Die Stellungen einer Eröffnungszeile (rein, ohne DB). Ein Zug, der auf dem Brett nicht geht, beendet die Zeile
     /// dort — was davor stand, bleibt gültig. Die Grundstellung selbst steht nicht im Index (dort gilt der
     /// Zugfolgen-Baum, der jede Partie mit Zeile zählt).
+    ///
+    /// <para>Mit <paramref name="startFen"/> (Fragment ab Zug N, z. B. Buchpartien <c>EbookGame.StartFen</c>, 1.142.0)
+    /// beginnt die Zeile dort: die Ausgangsstellung selbst steht als Halbzug 0 im Index, danach höchstens
+    /// <see cref="LibraryGameReader.OpeningPlies"/> Halbzüge ab dort. Unbrauchbare Ausgangsstellung = keine Zeilen.</para>
     /// </summary>
-    public static List<Entry> Build(string? openingLine)
+    public static List<Entry> Build(string? openingLine, string? startFen = null)
     {
         var result = new List<Entry>();
-        if (string.IsNullOrWhiteSpace(openingLine)) return result;
-        var tokens = openingLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var board = new ChessBoard();
+        var tokens = (openingLine ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        ChessBoard board;
+        if (string.IsNullOrWhiteSpace(startFen))
+        {
+            if (tokens.Length == 0) return result;
+            board = new ChessBoard();
+        }
+        else
+        {
+            var startKey = GuessPositionKey.Of(startFen);
+            if (startKey == null) return result;
+            try { board = ChessBoard.LoadFromFen(FenListParser.NormalizeFen(startFen.Trim())!); }
+            catch { return result; }
+            var first = tokens.Length > 0 && SafeSan.IsMatch(tokens[0]) ? tokens[0] : null;
+            result.Add(new Entry(GuessPositionKey.HashKey(startKey), 0, first));
+        }
         for (var i = 0; i < tokens.Length && i < LibraryGameReader.OpeningPlies; i++)
         {
             try { if (!board.Move(tokens[i])) break; }

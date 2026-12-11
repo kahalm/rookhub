@@ -776,19 +776,26 @@
     "request": "Zatraži neizračunate partije u igri bodova"
   },
   "positionBooks": {
-    "hint": "Knjige u tvojoj e-knjižnici koje prikazuju ovu poziciju kao dijagram.",
+    "hint": "Knjige u tvojoj e-knjižnici koje prikazuju ovu poziciju kao dijagram ili sadrže partiju koja prolazi kroz nju.",
     "start": "Početna pozicija: nalazi se u gotovo svakoj knjizi o otvaranjima. Odigraj potez da vidiš knjige za ovu poziciju.",
     "loading": "Pretražujem knjižnicu…",
     "error": "Knjige se nisu mogle učitati.",
-    "none": "Nijedna knjiga ne prikazuje ovu poziciju kao dijagram.",
-    "count": "{{books}} knjiga · {{diagrams}} dijagrama",
-    "countOne": "{{books}} knjiga · {{diagrams}} dijagrama",
+    "none": "Nijedna knjiga ne prikazuje ovu poziciju kao dijagram ni u nekoj od svojih partija.",
+    "count": "{{books}} knjiga · {{diagrams}} dijagrama · {{games}} partija",
+    "countOne": "{{books}} knjiga · {{diagrams}} dijagrama · {{games}} partija",
     "shown": "prikazano {{count}} s najviše",
-    "hits": "{{count}} dijagrama",
-    "hitsOne": "{{count}} dijagram",
+    "hits": "{{count}} pogodaka",
+    "hitsOne": "{{count}} pogodak",
     "spot": "str. {{page}}",
     "spotLabel": "str. {{page}} (br. {{label}})",
-    "moreSpots": "i još {{count}}"
+    "moreSpots": "i još {{count}}",
+    "diagrams": "{{count}} dijagrama",
+    "diagramsOne": "{{count}} dijagram",
+    "games": "{{count}} partija",
+    "gamesOne": "{{count}} partija",
+    "moreGames": "i još {{count}} partija",
+    "gameOpensBook": "Stranica nepoznata: otvara knjigu",
+    "pending": "{{count}} partija iz knjiga još se indeksira, popis možda nije potpun."
   },
   "pgnViewer": {
     "gameLabel": "Partija",

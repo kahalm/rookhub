@@ -3137,6 +3137,9 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("PositionsVersion")
+                        .HasColumnType("int");
+
                     b.Property<string>("Result")
                         .HasMaxLength(10)
                         .HasColumnType("varchar(10)");
@@ -3157,7 +3160,32 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("EbookId");
 
+                    b.HasIndex("PositionsVersion");
+
                     b.ToTable("EbookGames");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EbookGamePosition", b =>
+                {
+                    b.Property<long>("KeyHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("EbookGameId")
+                        .HasColumnType("int");
+
+                    b.Property<short>("Ply")
+                        .HasColumnType("smallint");
+
+                    b.Property<int>("EbookId")
+                        .HasColumnType("int");
+
+                    b.HasKey("KeyHash", "EbookGameId", "Ply");
+
+                    b.HasIndex("EbookGameId");
+
+                    b.HasIndex("EbookId");
+
+                    b.ToTable("EbookGamePositions");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.EbookGameScan", b =>

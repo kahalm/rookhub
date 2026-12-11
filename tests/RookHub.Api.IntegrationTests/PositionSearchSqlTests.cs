@@ -1,6 +1,7 @@
 using Chess;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Ebooks;
 using RookHub.Api.Services.Library;
 using RookHub.Api.Services.PositionSearch;
 using Xunit;
@@ -75,6 +76,54 @@ public class PositionSearchSqlTests(PositionSearchSqlFixture fixture)
             var idx = await db.Database.SqlQueryRaw<string>(
                 "SELECT INDEX_NAME AS Value FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'EbookDiagrams' AND INDEX_NAME = 'IX_EbookDiagrams_Fen'").ToListAsync();
             Assert.NotEmpty(idx);
+        }
+    }
+
+    /// <summary>„In welchen Büchern?" über Buchpartien (1.142.0) gegen MariaDB: INSERT IGNORE + ExecuteDelete/Update des
+    /// Indexers, GroupBy mit COUNT(DISTINCT) und die Existenz-Prüfung als Unterabfrage, Aufräumen gelöschter Bücher.</summary>
+    [MySqlFact]
+    public async Task BookGames_IndexAndSearch_WorkOnMariaDb()
+    {
+        int userId, bookId, goneId;
+        await using (var db = fixture.Schema.NewContext())
+        {
+            var user = new AppUser { Username = "pg", PasswordHash = "x" };
+            db.AppUsers.Add(user);
+            await db.SaveChangesAsync();
+            userId = user.Id;
+            var book = new Ebook { Title = "Danish Dynamite", Author = "A", OwnerUserId = user.Id };
+            var gone = new Ebook { Title = "Weg", Author = "B", OwnerUserId = user.Id };
+            db.Ebooks.AddRange(book, gone);
+            await db.SaveChangesAsync();
+            bookId = book.Id; goneId = gone.Id;
+            var g1 = new EbookGame { EbookId = book.Id, White = "Linden", Black = "Maczuski", Date = "1863", Moves = "e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2 Bb4+" };
+            db.EbookGames.AddRange(g1,
+                new EbookGame { EbookId = book.Id, Moves = "c3 e5 d4 exd4 e4 dxc3 Nxc3" },               // Zugumstellung
+                new EbookGame { EbookId = book.Id, Moves = "Kf3", StartFen = "8/8/4k3/8/8/4K3/4P3/8 w - - 0 43" },
+                new EbookGame { EbookId = gone.Id, Moves = "e4 e5 d4 exd4 c3 dxc3" });
+            await db.SaveChangesAsync();
+            db.EbookDiagrams.Add(new EbookDiagram { EbookId = book.Id, Page = 13, Fen = "8/8/8/8/8/8/8/8 w - - 0 1", GameId = g1.Id, GamePly = 4 });
+            await db.SaveChangesAsync();
+            var indexer = new EbookGamePositionIndexer(db);
+            while ((await indexer.IndexBatchAsync()).Games > 0) { }
+            Assert.Equal(0, await indexer.PendingAsync());
+        }
+
+        await using (var db = fixture.Schema.NewContext())
+        {
+            var res = await new PositionBookSearch(db).SearchAsync(userId, false, FenAfter("e4 e5 d4 exd4 c3 dxc3"), default);
+            Assert.Equal(2, res.TotalBooks);
+            var b = res.Books.Single(x => x.EbookId == bookId);
+            Assert.Equal(2, b.GameHits);
+            Assert.Equal(13, b.Games[0].Page);
+            Assert.Equal(1863, b.Games[0].Year);
+            var frag = await new PositionBookSearch(db).SearchAsync(userId, false, "8/8/4k3/8/8/4K3/4P3/8 w - - 0 43", default);
+            Assert.Equal(0, Assert.Single(frag.Books).Games[0].Ply);
+
+            db.Ebooks.Remove(db.Ebooks.Single(x => x.Id == goneId));                    // Partien per Kaskade, Index nicht
+            await db.SaveChangesAsync();
+            Assert.Equal(1, await new EbookGamePositionIndexer(db).PurgeDeletedBooksAsync());
+            Assert.False(await db.EbookGamePositions.AnyAsync(p => p.EbookId == goneId));
         }
     }
 }

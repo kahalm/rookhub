@@ -37,18 +37,36 @@ export interface PositionGamesQuery {
 }
 
 export interface PositionBookDiagram { diagramId: number; page: number; label: string | null; }
+/** Eine Buchpartie durch die Stellung (1.142.0). `page`/`diagramId` = nächstes Diagramm der Partie; `null` = Buch öffnen. */
+export interface PositionBookGame {
+  gameId: number;
+  white: string | null;
+  black: string | null;
+  event: string | null;
+  year: number | null;
+  ply: number;
+  page: number | null;
+  diagramId: number | null;
+}
 export interface PositionBook {
   ebookId: number;
   title: string;
   author: string;
   year: number | null;
+  /** Diagramme mit dieser Stellung. */
   hits: number;
   diagrams: PositionBookDiagram[];
+  /** Buchpartien durch die Stellung (1.142.0) und die ersten davon. */
+  gameHits: number;
+  games: PositionBookGame[];
 }
 export interface PositionBooksResult {
   totalBooks: number;
   totalDiagrams: number;
+  totalGames: number;
   truncated: boolean;
+  /** Buchpartien, die noch auf den Stellungsindex warten. */
+  gamesIndexPending: number;
   books: PositionBook[];
 }
 

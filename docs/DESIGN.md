@@ -511,6 +511,12 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   eine leise Zeile „Zum Ansehen … aufklappen“), darunter je Gruppe ein Textknopf „Weitere … zeigen (20 von 1 678)“, der
   seitenweise nachlädt (Spinner im Knopf). Steht der Treffer in JEDER Gruppe (Grundstellung), sagt der Kopf fett
   „In allen N …“ statt einer Aufzählung, sonst „N von M …“. Grund: 63 000 Zeilen legten den Tab 16 s lahm.
+- **Treffer aus zwei Quellen je Eintrag** („In welchen Büchern?“, 1.142.0: Diagramme + Buchpartien): EINE Zähler-Pille
+  mit der Summe (danach sortiert), darunter eine leise Zeile „2 Diagramme · 74 Partien“ (fehlende Quelle weggelassen),
+  dann je Quelle die ersten fünf: Fundstellen als Linkzeile („S. 12 (Nr. 3)“), Partien als Liste „Weiß – Schwarz“ +
+  Jahr + „· S. 13“, einzeilig mit Auslassung, fehlender Name = „?“, danach „und N weitere Partien“. Ein Treffer ohne
+  Fundstelle ist trotzdem ein Link (auf das Ganze, hier das Buch) mit Tooltip, was passiert. Wird der Index noch
+  aufgebaut, steht darüber leise „N … werden noch eingelesen, die Liste kann unvollständig sein.“
 - `matListItemMeta` nie direkt auf einen Text-Knopf (`mat-flat-button`/`mat-stroked-button`), sondern auf ein
   umschließendes `<div>` — sonst übernimmt der Knopf Schrift, Farbe und Ausrichtung des Listen-Endbereichs
   (Beschriftung winzig und fast unsichtbar, d1-rk-revenge-loesen-knopf-kaputt).
@@ -2108,6 +2114,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-11 | 1.142.0 · „In welchen Büchern?“ | Diagramm- und Partie-Treffer je Buch zusammengeführt: eine Summen-Pille, Zeile „n Diagramme · m Partien“, die ersten fünf Partien mit Spielern/Jahr/Seite, ohne Seite Link aufs Buch mit Tooltip (5.3) | Bücher mit Partien durch die Stellung, aber ohne Diagramm dazu (Danish Dynamite) fehlten | Auftrag User 11.12. |
 | 2026-12-11 | 1.139.0 · Analysebrett | Stellungssuche als schließbare Reiter „Repertoires / Partien / Bücher“, Quellen als Pillen, Grundstellung erklärt statt gelistet (5.3) | Partien und Buchdiagramme zur Stellung direkt neben den Repertoires | Wunsch User 11.12. |
 | 2026-12-11 | 1.138.3 · „In welchen Repertoires?“ | Große Trefferlisten: Gruppen ab vier zugeklappt, je Gruppe 20 Einträge + „Weitere … zeigen (x von N)“, Kopf „In allen N Repertoires“ bzw. „N von M“ (5.3) | Grundstellung: 63 089 Linien in 189 Repertoires, Tab hing 16 s | Fehlermeldung User 11.12. |
 | 2026-12-11 | 1.138.0 · Partieseite / Analyse-Aufträge | „Fehleranalyse läuft — x von y Fehlern fertig“ als leise Fortschrittszeile im Kopf des Rückblicks wie „Vertiefung läuft“, an der eigenen Partie mit Textlink „Aufträge ansehen“; `/analysis/jobs?analysis=` ersetzt den Haken durch die Zeile „Nur die Aufträge einer Partie-Analyse.“ + Textknopf „Alle Aufträge“, eigener Leersatz | Man sah nicht, dass die Zugvergleiche der Fehler noch rechnen | Wunsch User 11.12. |

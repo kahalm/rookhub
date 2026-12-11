@@ -3868,19 +3868,26 @@
     "request": "Kiszámítatlan játszmák kérése a pontjátékban"
   },
   "positionBooks": {
-    "hint": "E-könyvtárad könyvei, amelyekben ez az állás diagramként szerepel.",
+    "hint": "E-könyvtárad könyvei, amelyekben ez az állás diagramként szerepel, vagy egy játszmájuk áthalad rajta.",
     "start": "Kiinduló állás: szinte minden megnyitáskönyvben szerepel. Lépj egyet, és látod a könyveket ehhez az álláshoz.",
     "loading": "Keresés a könyvtárban…",
     "error": "A könyveket nem sikerült betölteni.",
-    "none": "Egyik könyv sem mutatja ezt az állást diagramként.",
-    "count": "{{books}} könyv · {{diagrams}} diagram",
-    "countOne": "{{books}} könyv · {{diagrams}} diagram",
+    "none": "Egyik könyv sem mutatja ezt az állást diagramként vagy valamelyik játszmájában.",
+    "count": "{{books}} könyv · {{diagrams}} diagram · {{games}} játszma",
+    "countOne": "{{books}} könyv · {{diagrams}} diagram · {{games}} játszma",
     "shown": "a {{count}} legtöbbet tartalmazó látható",
-    "hits": "{{count}} diagram",
-    "hitsOne": "{{count}} diagram",
+    "hits": "{{count}} találat",
+    "hitsOne": "{{count}} találat",
     "spot": "{{page}}. o.",
     "spotLabel": "{{page}}. o. ({{label}}. sz.)",
-    "moreSpots": "és még {{count}}"
+    "moreSpots": "és még {{count}}",
+    "diagrams": "{{count}} diagram",
+    "diagramsOne": "{{count}} diagram",
+    "games": "{{count}} játszma",
+    "gamesOne": "{{count}} játszma",
+    "moreGames": "és még {{count}} játszma",
+    "gameOpensBook": "Az oldal ismeretlen: megnyitja a könyvet",
+    "pending": "{{count}} könyvjátszma indexelése még folyamatban, a lista hiányos lehet."
   },
   "calc": {
     "annotate": "Értékelés",

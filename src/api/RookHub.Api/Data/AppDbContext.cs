@@ -143,6 +143,7 @@ public partial class AppDbContext : DbContext
     public DbSet<EbookAnonymousProgress> EbookAnonymousProgresses => Set<EbookAnonymousProgress>();
     public DbSet<EbookDiagram> EbookDiagrams => Set<EbookDiagram>();
     public DbSet<EbookGame> EbookGames => Set<EbookGame>();
+    public DbSet<EbookGamePosition> EbookGamePositions => Set<EbookGamePosition>();
     public DbSet<EbookTree> EbookTrees => Set<EbookTree>();
     public DbSet<EbookGameScan> EbookGameScans => Set<EbookGameScan>();
     public DbSet<EbookCollection> EbookCollections => Set<EbookCollection>();

@@ -2,6 +2,7 @@ using Chess;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Ebooks;
 using RookHub.Api.Services.Library;
 using RookHub.Api.Services.PositionSearch;
 
@@ -199,4 +200,138 @@ public class PositionSearchTests : IDisposable
         Assert.Equal(20, book.Hits);
         Assert.Equal(PositionBookSearch.DiagramsPerBook, book.Diagrams.Count);
     }
+
+    // ── Bücher: Buchpartien (1.142.0) ──────────────────────────────────────
+
+    private async Task<EbookGame> BookGameAsync(int bookId, string moves, string? white = "W", string? date = "1915.01.02",
+        string? startFen = null)
+    {
+        var g = new EbookGame { EbookId = bookId, White = white, Black = "B", Date = date, Moves = moves, StartFen = startFen };
+        _db.EbookGames.Add(g);
+        await _db.SaveChangesAsync();
+        return g;
+    }
+
+    private async Task IndexBookGamesAsync()
+    {
+        var indexer = new EbookGamePositionIndexer(_db);
+        while ((await indexer.IndexBatchAsync()).Games > 0) { }
+    }
+
+    private const string Danish = "rnbqkbnr/pppp1ppp/8/8/4P3/2p5/PP3PPP/RNBQKBNR w KQkq - 0 4";
+
+    [Fact]
+    public async Task Books_gameHits_transpositionsCount_manyGamesRankFirst_pageFromLinkedDiagram()
+    {
+        var danish = await BookAsync("Danish Dynamite", owner: 1);
+        var other = await BookAsync("Diagramme", owner: 1);
+        var hidden = await BookAsync("Fremd", owner: 2);
+        Assert.Equal(Danish, FenAfter("e4 e5 d4 exd4 c3 dxc3"));
+        var g1 = await BookGameAsync(danish.Id, "e4 e5 d4 exd4 c3 dxc3 Bc4 cxb2 Bxb2", white: "Linden", date: "1863");
+        await BookGameAsync(danish.Id, "e4 e5 d4 exd4 c3 dxc3 Nxc3");
+        await BookGameAsync(danish.Id, "c3 e5 d4 exd4 e4 dxc3 Bc4");                  // Zugumstellung
+        await BookGameAsync(danish.Id, "e4 e5 d4 exd4 Qxd4");                       // geht nicht durch
+        await BookGameAsync(hidden.Id, "e4 e5 d4 exd4 c3 dxc3");
+        _db.EbookDiagrams.Add(new EbookDiagram { EbookId = danish.Id, Page = 13, Fen = "x", GameId = g1.Id, GamePly = 9, FontFamily = "f" });
+        _db.EbookDiagrams.Add(new EbookDiagram { EbookId = danish.Id, Page = 11, Fen = "x", GameId = g1.Id, GamePly = 4, FontFamily = "f" });
+        await _db.SaveChangesAsync();
+        await DiagramAsync(other.Id, 5, Danish);
+        await IndexBookGamesAsync();
+
+        var res = await _books.SearchAsync(1, false, Danish, default);
+
+        Assert.Equal(2, res.TotalBooks);
+        Assert.Equal(3, res.TotalGames);
+        Assert.Equal(1, res.TotalDiagrams);
+        Assert.Equal(0, res.GamesIndexPending);
+        var top = res.Books[0];
+        Assert.Equal(danish.Id, top.EbookId);                                        // 3 Partien vor 1 Diagramm
+        Assert.Equal(3, top.GameHits);
+        Assert.Equal(0, top.Hits);
+        Assert.Equal(3, top.Games.Count);
+        var first = top.Games[0];
+        Assert.Equal("Linden", first.White);
+        Assert.Equal(1863, first.Year);
+        Assert.Equal(6, first.Ply);
+        Assert.Equal(11, first.Page);                                                // letztes Diagramm bis zur Stellung
+        Assert.Null(top.Games[1].Page);                                              // ohne Diagramm: Buch öffnen
+        Assert.Equal(other.Id, res.Books[1].EbookId);
+        Assert.Empty(res.Books[1].Games);
+        Assert.DoesNotContain(res.Books, b => b.EbookId == hidden.Id);
+    }
+
+    [Fact]
+    public async Task Books_fragmentWithStartFen_indexedFromThere_includingStart()
+    {
+        var b = await BookAsync("Endspiele", owner: 1);
+        const string start = "8/8/4k3/8/8/4K3/4P3/8 w - - 0 43";
+        await BookGameAsync(b.Id, "Kf3 Kf5 e4+ Ke5 Ke3", startFen: start);
+        await BookGameAsync(b.Id, "Kf3", startFen: "kaputt");                         // unbrauchbar: keine Zeilen, aber erledigt
+        await IndexBookGamesAsync();
+
+        var atStart = await _books.SearchAsync(1, false, start, default);
+        Assert.Equal(0, Assert.Single(atStart.Books).Games[0].Ply);
+        var later = await _books.SearchAsync(1, false, "8/8/8/4k3/4P3/5K2/8/8 w - - 1 46", default);   // nach e4+ Ke5
+        Assert.Equal(4, Assert.Single(later.Books).Games[0].Ply);
+        Assert.Equal(0, await new EbookGamePositionIndexer(_db).PendingAsync());
+    }
+
+    [Fact]
+    public async Task Books_replacedGames_andDeletedBooks_leaveNoHits()
+    {
+        var b = await BookAsync("Neu geschrieben", owner: 1);
+        var old = await BookGameAsync(b.Id, "e4 e5 d4 exd4 c3 dxc3");
+        await IndexBookGamesAsync();
+        Assert.Single((await _books.SearchAsync(1, false, Danish, default)).Books);
+
+        // Ersetzen wie PUT …/games mit Replace: alte Partie weg, neue (geht nicht durch) kommt mit Fassung 0.
+        _db.EbookGames.Remove(old);
+        await _db.SaveChangesAsync();
+        Assert.Empty((await _books.SearchAsync(1, false, Danish, default)).Books);     // Reste unsichtbar
+        await BookGameAsync(b.Id, "d4 d5");
+        Assert.Equal(1, (await _books.SearchAsync(1, false, Danish, default)).GamesIndexPending);
+        await IndexBookGamesAsync();
+        Assert.Empty(_db.EbookGamePositions.Where(p => p.EbookGameId == old.Id));       // vom Worker je Buch weggeräumt
+
+        var gone = await BookAsync("Gelöscht", owner: 1);
+        await BookGameAsync(gone.Id, "e4 e5 d4 exd4 c3 dxc3");
+        await IndexBookGamesAsync();
+        _db.Ebooks.Remove(_db.Ebooks.Single(x => x.Id == gone.Id));
+        await _db.SaveChangesAsync();
+        await EbookGamePositionIndexWorker.RunOnceAsync(new EbookGamePositionIndexer(_db),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, TimeSpan.FromSeconds(5), default);
+        Assert.Empty(_db.EbookGamePositions.Where(p => p.EbookId == gone.Id));
+    }
+
+    [Fact]
+    public async Task Books_manyGames_areCappedPerBook_countStaysExact()
+    {
+        var b = await BookAsync("Sammlung", owner: 1);
+        for (int i = 0; i < 12; i++) await BookGameAsync(b.Id, "e4 e5 d4 exd4 c3 dxc3", white: "S" + i);
+        await IndexBookGamesAsync();
+        var book = Assert.Single((await _books.SearchAsync(1, false, Danish, default)).Books);
+        Assert.Equal(12, book.GameHits);
+        Assert.Equal(PositionBookSearch.GamesPerBook, book.Games.Count);
+        Assert.Equal("S0", book.Games[0].White);                                     // Buchreihenfolge
+    }
+
+    [Fact]
+    public void Build_bookMovesWithCheckSigns_playOn()
+    {
+        // Buchpartien tragen Schach-/Mattzeichen (anders als die Eröffnungszeilen des Rohbestands).
+        var entries = LibraryPositionIndexer.Build("e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#");
+        Assert.Equal(7, entries.Count);
+        Assert.Equal(GuessPositionKey.Hash(FenAfter("e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7")), entries[^1].KeyHash);
+        var frag = LibraryPositionIndexer.Build("Qh1+", "8/8/8/8/8/4K3/7Q/k7 w - - 0 50");      // Ausgangsstellung = Halbzug 0
+        Assert.Equal(new short[] { 0, 1 }, frag.Select(e => e.Ply));
+    }
+
+    [Theory]
+    [InlineData("1960.02.03", 1960)]
+    [InlineData("1892", 1892)]
+    [InlineData("?", null)]
+    [InlineData(null, null)]
+    public void YearOf_readsYearFromSourceDate(string? date, int? year)
+        => Assert.Equal(year, PositionBookSearch.YearOf(date));
 }
+

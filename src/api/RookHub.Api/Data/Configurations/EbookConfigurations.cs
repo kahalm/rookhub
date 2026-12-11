@@ -141,6 +141,21 @@ internal sealed class EbookGameConfiguration : IEntityTypeConfiguration<EbookGam
         e.HasOne(g => g.Ebook).WithMany().HasForeignKey(g => g.EbookId).OnDelete(DeleteBehavior.Cascade);
         e.Property(g => g.Moves).HasColumnType("text");
         e.HasIndex(g => g.EbookId);
+        // Arbeitsliste des Stellungsindex der Buchpartien (EbookGamePositionIndexWorker, 1.142.0).
+        e.HasIndex(g => g.PositionsVersion);
+    }
+}
+
+// Stellungsindex der Buchpartien (1.142.0, „In welchen Büchern?"). Ohne Fremdschlüssel (siehe EbookGamePosition); die Suche
+// liest je Stellung genau einen Bereich des Primärschlüssels.
+internal sealed class EbookGamePositionConfiguration : IEntityTypeConfiguration<EbookGamePosition>
+{
+    public void Configure(EntityTypeBuilder<EbookGamePosition> e)
+    {
+        e.HasKey(p => new { p.KeyHash, p.EbookGameId, p.Ply });
+        // Neu indizieren löscht die Zeilen einer Partie, Aufräumen die eines Buchs.
+        e.HasIndex(p => p.EbookGameId);
+        e.HasIndex(p => p.EbookId);
     }
 }
 

@@ -409,6 +409,31 @@ public class EbookGame
 
     /// <summary>Herkunft (<c>prep:&lt;PrepGameId&gt;</c>, <c>pgn</c> …) — zum Nachvollziehen.</summary>
     [MaxLength(40)] public string? Source { get; set; }
+
+    /// <summary>Fassung des Stellungsindex (<see cref="EbookGamePosition"/>, 1.142.0), mit der diese Partie zuletzt indiziert
+    /// wurde; 0 = noch nie. Neue Partien beginnen bei 0 — gleich, ob sie über die Schnittstelle, die Text-Erkennung oder
+    /// direkt per SQL kommen —, der <c>EbookGamePositionIndexWorker</c> holt sie nach.</summary>
+    public int PositionsVersion { get; set; }
+}
+
+/// <summary>
+/// Eine Zeile des Stellungsindex der Buchpartien (1.142.0): „Partie <see cref="EbookGameId"/> aus Buch <see cref="EbookId"/>
+/// steht nach <see cref="Ply"/> Halbzügen in Stellung <see cref="KeyHash"/>". Grundlage für „In welchen Büchern?" am
+/// Analysebrett jenseits der erkannten Diagramme. Gleicher Schlüssel wie der Rohbestand (<see cref="LibraryGamePosition"/>,
+/// <c>GuessPositionKey</c>), gleicher Zuschnitt (erste 30 Halbzüge, Fragmente ab <see cref="EbookGame.StartFen"/>).
+///
+/// <para>Ohne Fremdschlüssel: gelesen wird immer mit einer Prüfung gegen <see cref="EbookGame"/>, Reste einer ersetzten
+/// Partie sind unsichtbar und werden vom Worker je Buch weggeräumt. <see cref="EbookId"/> steht mit drin, damit
+/// Sichtbarkeit und Zählung je Buch ohne Verbund gehen und ein Buch seine Zeilen in einem Schritt los wird.</para>
+/// </summary>
+public class EbookGamePosition
+{
+    /// <summary>64-Bit-Hash des Stellungsschlüssels (Brett + Zugrecht + Rochade) — <c>GuessPositionKey.HashKey</c>.</summary>
+    public long KeyHash { get; set; }
+    public int EbookGameId { get; set; }
+    /// <summary>Halbzüge ab Partiebeginn bzw. ab <see cref="EbookGame.StartFen"/> (0 = die Ausgangsstellung eines Fragments).</summary>
+    public short Ply { get; set; }
+    public int EbookId { get; set; }
 }
 
 /// <summary>

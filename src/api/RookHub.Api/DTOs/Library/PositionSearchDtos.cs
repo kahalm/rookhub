@@ -32,13 +32,18 @@ public class PositionGameDto
     public string? Path { get; set; }
 }
 
-/// <summary>„In welchen Büchern?": Bücher der E-Book-Bibliothek mit einem Diagramm dieser Stellung.</summary>
+/// <summary>„In welchen Büchern?": Bücher der E-Book-Bibliothek mit einem Diagramm dieser Stellung oder einer Buchpartie
+/// durch sie (1.142.0).</summary>
 public class PositionBooksResultDto
 {
     public int TotalBooks { get; set; }
     public int TotalDiagrams { get; set; }
+    /// <summary>Buchpartien durch die Stellung, über alle sichtbaren Bücher.</summary>
+    public int TotalGames { get; set; }
     /// <summary>Am Deckel der Diagramm-Abfrage aufgehört — die Zahlen sind Mindestwerte.</summary>
     public bool Truncated { get; set; }
+    /// <summary>Buchpartien, die noch auf den Stellungsindex warten (gleich nach dem Deploy bzw. einem neuen Import).</summary>
+    public int GamesIndexPending { get; set; }
     public List<PositionBookDto> Books { get; set; } = new();
 }
 
@@ -52,6 +57,27 @@ public class PositionBookDto
     public int Hits { get; set; }
     /// <summary>Die ersten Fundstellen (nach Seite), höchstens <c>PositionBookSearch.DiagramsPerBook</c>.</summary>
     public List<PositionBookDiagramDto> Diagrams { get; set; } = new();
+    /// <summary>Buchpartien dieses Buchs durch die Stellung (1.142.0).</summary>
+    public int GameHits { get; set; }
+    /// <summary>Die ersten davon (Buchreihenfolge), höchstens <c>PositionBookSearch.GamesPerBook</c>.</summary>
+    public List<PositionBookGameDto> Games { get; set; } = new();
+}
+
+/// <summary>Eine Buchpartie durch die Stellung.</summary>
+public class PositionBookGameDto
+{
+    public int GameId { get; set; }
+    public string? White { get; set; }
+    public string? Black { get; set; }
+    public string? Event { get; set; }
+    public int? Year { get; set; }
+    /// <summary>Halbzug, an dem die Partie die Stellung erreicht (bei Fragmenten ab ihrer Ausgangsstellung).</summary>
+    public int Ply { get; set; }
+    /// <summary>Seite im Buch, falls die Partie an einem erkannten Diagramm hängt (das der Stellung am nächsten liegende);
+    /// <c>null</c> = Fundstelle unbekannt, der Leser öffnet das Buch.</summary>
+    public int? Page { get; set; }
+    /// <summary>Das Diagramm zu <see cref="Page"/> (Sprung im Leser).</summary>
+    public int? DiagramId { get; set; }
 }
 
 public class PositionBookDiagramDto

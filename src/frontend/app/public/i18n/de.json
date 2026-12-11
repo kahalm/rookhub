@@ -776,19 +776,26 @@
     "request": "Ungerechnete Partien in der Punktepartie anfordern"
   },
   "positionBooks": {
-    "hint": "Bücher deiner E-Book-Bibliothek, in denen diese Stellung als Diagramm steht.",
+    "hint": "Bücher deiner E-Book-Bibliothek, in denen diese Stellung als Diagramm steht oder eine Buchpartie durch sie geht.",
     "start": "Grundstellung: Sie steht in fast jedem Eröffnungsbuch. Mach einen Zug, dann siehst du die Bücher zu dieser Stellung.",
     "loading": "Durchsuche die Bibliothek…",
     "error": "Die Bücher ließen sich nicht laden.",
-    "none": "Kein Buch zeigt diese Stellung als Diagramm.",
-    "count": "{{books}} Bücher · {{diagrams}} Diagramme",
-    "countOne": "{{books}} Buch · {{diagrams}} Diagramme",
+    "none": "Kein Buch zeigt diese Stellung als Diagramm oder in einer seiner Partien.",
+    "count": "{{books}} Bücher · {{diagrams}} Diagramme · {{games}} Partien",
+    "countOne": "{{books}} Buch · {{diagrams}} Diagramme · {{games}} Partien",
     "shown": "die {{count}} mit den meisten gezeigt",
-    "hits": "{{count}} Diagramme",
-    "hitsOne": "{{count}} Diagramm",
+    "hits": "{{count}} Treffer",
+    "hitsOne": "{{count}} Treffer",
     "spot": "S. {{page}}",
     "spotLabel": "S. {{page}} (Nr. {{label}})",
-    "moreSpots": "und {{count}} weitere"
+    "moreSpots": "und {{count}} weitere",
+    "diagrams": "{{count}} Diagramme",
+    "diagramsOne": "{{count}} Diagramm",
+    "games": "{{count}} Partien",
+    "gamesOne": "{{count}} Partie",
+    "moreGames": "und {{count}} weitere Partien",
+    "gameOpensBook": "Seite unbekannt: öffnet das Buch",
+    "pending": "{{count}} Buchpartien werden noch eingelesen, die Liste kann unvollständig sein."
   },
   "pgnViewer": {
     "gameLabel": "Partie",
