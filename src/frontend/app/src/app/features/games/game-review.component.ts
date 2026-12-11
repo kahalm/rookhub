@@ -454,9 +454,9 @@ export class GameReviewComponent {
 
   /** Link „Aufträge ansehen“ hinter „Fehleranalyse läuft“ (1.138.0) — nur an der EIGENEN Partie: die Aufträge gehören
    *  dem Besitzer der Analyse, ein Betrachter über den Teilen-Link fände in seiner Liste nichts. */
-  jobsLink = input<boolean>(false);
+  readonly jobsLink = input<boolean>(false);
   /** Die Zugvergleiche der Fehler sind fertig geworden (1.138.0) — die Seite lädt ihre Vergleiche neu. */
-  comparisonsSettled = output<void>();
+  readonly comparisonsSettled = output<void>();
 
   /** Klick in die Kurve — Halbzug-Index wie `currentMoveIndex`. */
   moveClicked = output<number>();

@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.138.2", date: "2026-12-11", changes: [
+    { en: "Internal: two new properties of the game review are marked read-only; the code check was red after 1.138.0.",
+      de: "Intern: Zwei neue Eigenschaften des Partie-Rückblicks sind als unveränderlich markiert; die Code-Prüfung war nach 1.138.0 rot." },
+  ] },
   { version: "1.138.1", date: "2026-12-11", changes: [
     { en: "Game summary on the phone: the small boards between the paragraphs now stand where the text talks about the position they show. Before, a board showed the first marked move of a paragraph (e.g. after move 5) but only appeared after the whole paragraph, when the text had already reached move 7. Now the paragraph is split right after the discussion of that move, and the board always shows the last game move mentioned before it. Desktop unchanged.",
       de: "Partie-Zusammenfassung am Handy: Die kleinen Bretter zwischen den Absätzen stehen jetzt dort, wo der Text über ihre Stellung spricht. Vorher zeigte ein Brett den ersten markierten Zug eines Absatzes (etwa nach Zug 5), stand aber erst hinter dem ganzen Absatz, als der Text schon bei Zug 7 war. Jetzt wird der Absatz direkt hinter der Besprechung dieses Zugs geteilt, und das Brett zeigt immer den letzten Partiezug, den der Text davor genannt hat. Desktop unverändert." },
