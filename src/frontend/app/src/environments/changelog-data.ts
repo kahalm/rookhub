@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.140.1", date: "2026-12-11", changes: [
+    { en: "Internal: the piece-letter vote of the game reader in e-books moved into its own file (no change in behaviour).",
+      de: "Intern: Die Abstimmung über die Figurenzeichen beim Lesen von Partien aus E-Books liegt jetzt in einer eigenen Datei (keine Änderung im Verhalten)." },
+  ] },
   { version: "1.140.0", date: "2026-12-11", changes: [
     { en: "E-books: a diagram now also gets its game when the book continues the game in the middle of a sentence, e.g. under „Dzagurov – Smyslov, Moscow 1935“: „… White finds an interesting idea: 17.Qc1! The point is …“. This only counts when the diagram itself carries exactly this move number and side to move, the number is not in brackets, and no later paragraph starts with the same move (that would be the game, the sentence before it a variation). If the same position stands in a complete game on the neighbouring page, the diagram gets the complete game, not the excerpt. Measured on 202 books: 99 more diagrams with a game, none lost. All books are re-read the next time they are opened.",
       de: "E-Books: Ein Diagramm bekommt seine Partie jetzt auch, wenn das Buch die Partie mitten im Satz fortsetzt, etwa unter „Dzagurov – Smyslov, Moskau 1935“: „… White finds an interesting idea: 17.Qc1! The point is …“. Das gilt nur, wenn das Diagramm selbst genau diese Zugnummer und Seite am Zug trägt, die Zahl nicht in Klammern steht und kein späterer Absatz mit demselben Zug beginnt (der wäre die Partie, der Satz davor eine Variante). Steht dieselbe Stellung in einer ganzen Partie auf der Nachbarseite, bekommt das Diagramm die ganze Partie, nicht den Ausschnitt. Gemessen an 202 Büchern: 99 Diagramme mehr mit Partie, keines verloren. Alle Bücher werden beim nächsten Öffnen neu gelesen." },
