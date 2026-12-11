@@ -16,15 +16,20 @@ const summary = (over: Partial<WorksheetSummary> = {}): WorksheetSummary => ({
 });
 
 describe('WorksheetListComponent', () => {
+  let service: { list: jasmine.Spy; leave: jasmine.Spy };
   function make(list: WorksheetSummary[]): WorksheetListComponent {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
-        { provide: WorksheetService, useValue: { list: () => of(list) } },
+        { provide: WorksheetService, useValue: service = {
+          list: jasmine.createSpy('list').and.returnValue(of(list)),
+          leave: jasmine.createSpy('leave').and.returnValue(of(undefined)),
+        } },
         { provide: Router, useValue: { navigate: jasmine.createSpy('navigate') } },
         { provide: SnackbarService, useValue: { warn: () => {} } },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
         { provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } },
+        { provide: ConfirmService, useValue: { ask: () => of(true) } },
       ],
     });
     const c = TestBed.runInInjectionContext(() => new WorksheetListComponent());
@@ -37,6 +42,19 @@ describe('WorksheetListComponent', () => {
 
     expect(c.clipboard!.id).toBe(9);
     expect(c.named.map(s => s.id)).toEqual([1]);
+  });
+
+  it('„Mit mir geteilt“ steht getrennt von den eigenen Blättern; Verlassen nimmt mich heraus', () => {
+    const c = make([
+      summary({ id: 1 }),
+      summary({ id: 2, isOwner: false, ownerName: 'Trainer' }),
+    ]);
+    expect(c.named.map(s => s.id)).toEqual([1]);
+    expect(c.sharedWithMe.map(s => s.id)).toEqual([2]);
+
+    c.leave(c.sharedWithMe[0]);
+    expect(service.leave).toHaveBeenCalledWith(2);
+    expect(service.list).toHaveBeenCalledTimes(2);   // neu geladen
   });
 
   it('die Filterzeile zeigt jedes vergebene Thema, häufigste zuerst', () => {

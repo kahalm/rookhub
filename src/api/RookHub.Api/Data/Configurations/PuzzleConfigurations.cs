@@ -46,6 +46,25 @@ internal sealed class WorksheetConfiguration : IEntityTypeConfiguration<Workshee
     }
 }
 
+internal sealed class WorksheetCollaboratorConfiguration : IEntityTypeConfiguration<WorksheetCollaborator>
+{
+    public void Configure(EntityTypeBuilder<WorksheetCollaborator> e)
+    {
+        e.HasOne(c => c.Worksheet)
+         .WithMany(w => w.Collaborators)
+         .HasForeignKey(c => c.WorksheetId)
+         .OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(c => c.User)
+         .WithMany()
+         .HasForeignKey(c => c.UserId)
+         .OnDelete(DeleteBehavior.Cascade);
+
+        // Einmal je (Blatt, Nutzer); der Index auf UserId trägt „mit mir geteilt“ in der Übersicht.
+        e.HasIndex(c => new { c.WorksheetId, c.UserId }).IsUnique();
+        e.HasIndex(c => c.UserId);
+    }
+}
+
 internal sealed class WorksheetItemConfiguration : IEntityTypeConfiguration<WorksheetItem>
 {
     public void Configure(EntityTypeBuilder<WorksheetItem> e)

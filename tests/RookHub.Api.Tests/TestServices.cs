@@ -37,6 +37,12 @@ internal static class TestServices
     public static FriendService Friends(AppDbContext db, NotificationService? notifications = null)
         => new(db, notifications ?? Notifications(db));
 
+    public static RookHub.Api.Services.Courses.WorksheetService Worksheets(AppDbContext db)
+    {
+        var notifications = Notifications(db);
+        return new(db, notifications, Friends(db, notifications));
+    }
+
     public static RepertoireAnalyzeService Analyze(AppDbContext db, IMemoryCache? cache = null)
         => new(db, cache ?? Cache());
 

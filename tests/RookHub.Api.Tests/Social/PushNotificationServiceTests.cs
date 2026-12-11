@@ -211,6 +211,7 @@ public class PushNotificationServiceTests : IDisposable
     public void CategoryOf_MatchesFrontendBuckets()
     {
         Assert.Equal("courses", PushNotificationService.CategoryOf("repertoire_shared"));
+        Assert.Equal("courses", PushNotificationService.CategoryOf("worksheet_shared"));
         Assert.Equal("friends", PushNotificationService.CategoryOf("friend_request_accepted"));
         Assert.Equal("puzzles", PushNotificationService.CategoryOf("challenge_received"));
         Assert.Equal("messages", PushNotificationService.CategoryOf("admin_message_received"));

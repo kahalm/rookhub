@@ -24,7 +24,7 @@ public class WorksheetServiceTests : IDisposable
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         _db = new AppDbContext(options);
-        _service = new WorksheetService(_db);
+        _service = TestServices.Worksheets(_db);
     }
 
     public void Dispose() => _db.Dispose();
@@ -578,5 +578,142 @@ public class WorksheetServiceTests : IDisposable
         Assert.True((await _service.GetAsync(user.Id, sheet.Id))!.AllWhiteToMove);
         await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { AllWhiteToMove = false });
         Assert.False((await _service.GetAsync(user.Id, sheet.Id))!.AllWhiteToMove);
+    }
+
+    // ===== Mitbearbeiter (1.144.0) =====
+
+    private async Task<(AppUser Owner, AppUser Helper, WorksheetDto Sheet)> SharedSheetAsync()
+    {
+        var owner = await CreateUserAsync("trainer");
+        var helper = await CreateUserAsync("kollege");
+        await _service.AddItemsAsync(owner.Id, null, Items(Fen1, Fen2));
+        var sheet = await _service.SaveClipboardAsAsync(owner.Id, "Gabeln", null);
+        await _service.UpdateAsync(owner.Id, sheet!.Id, new UpdateWorksheetDto { Description = "nur für mich" });
+        var added = await _service.AddCollaboratorsAsync(owner.Id, sheet.Id, new List<int> { helper.Id });
+        Assert.Equal(1, added!.Shared);
+        return (owner, helper, (await _service.GetAsync(owner.Id, sheet.Id))!);
+    }
+
+    [Fact]
+    public async Task A_collaborator_can_read_extend_reorder_and_edit_the_sheet_without_being_a_friend()
+    {
+        var (owner, helper, sheet) = await SharedSheetAsync();
+
+        var seen = await _service.GetAsync(helper.Id, sheet.Id);
+        Assert.NotNull(seen);
+        Assert.False(seen!.IsOwner);
+        Assert.Equal("trainer", seen.OwnerName);
+        Assert.Null(seen.Description);   // Besitzer-Notiz bleibt privat
+        Assert.Equal(1, seen.CollaboratorCount);
+
+        Assert.NotNull(await _service.AddItemsAsync(helper.Id, sheet.Id, Items("8/8/8/8/8/2k5/8/K7 w - - 0 1")));
+        Assert.NotNull(await _service.UpdateItemAsync(helper.Id, sheet.Id, sheet.Items[0].Id, new UpdateWorksheetItemDto { Heading = "Aufgabe 1" }));
+        Assert.NotNull(await _service.ReorderAsync(helper.Id, sheet.Id, sheet.Items.Select(i => i.Id).Reverse().ToList()));
+        Assert.NotNull(await _service.UpdateAsync(helper.Id, sheet.Id, new UpdateWorksheetDto { Name = "Gabeln II", Description = "überschrieben" }));
+        Assert.True(await _service.DeleteItemAsync(helper.Id, sheet.Id, sheet.Items[1].Id));
+
+        var mine = (await _service.GetAsync(owner.Id, sheet.Id))!;
+        Assert.Equal("Gabeln II", mine.Name);
+        Assert.Equal("nur für mich", mine.Description);   // Mitbearbeiter darf die Notiz nicht ändern
+        Assert.Equal(2, mine.Items.Count);
+    }
+
+    [Fact]
+    public async Task Owner_only_actions_are_forbidden_for_a_collaborator_and_strangers_still_see_nothing()
+    {
+        var (owner, helper, sheet) = await SharedSheetAsync();
+        var stranger = await CreateUserAsync("fremd");
+
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.ForbiddenException>(() => _service.DeleteAsync(helper.Id, sheet.Id));
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.ForbiddenException>(() => _service.ShareAsync(helper.Id, sheet.Id));
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.ForbiddenException>(() => _service.UnshareAsync(helper.Id, sheet.Id));
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.ForbiddenException>(
+            () => _service.AddCollaboratorsAsync(helper.Id, sheet.Id, new List<int> { stranger.Id }));
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.ForbiddenException>(
+            () => _service.RemoveCollaboratorAsync(helper.Id, sheet.Id, owner.Id));
+
+        Assert.Null(await _service.GetAsync(stranger.Id, sheet.Id));
+        Assert.Null(await _service.GetCollaboratorsAsync(stranger.Id, sheet.Id));
+        Assert.Null(await _service.AddCollaboratorsAsync(stranger.Id, sheet.Id, new List<int> { stranger.Id }));
+        Assert.False(await _service.RemoveCollaboratorAsync(stranger.Id, sheet.Id, helper.Id));
+        Assert.Null(await _service.UpdateItemAsync(stranger.Id, sheet.Id, sheet.Items[0].Id, new UpdateWorksheetItemDto { Heading = "x" }));
+        Assert.NotNull(await _service.GetAsync(owner.Id, sheet.Id));
+    }
+
+    [Fact]
+    public async Task Sharing_skips_self_unknown_and_duplicates_and_rings_the_bell_once()
+    {
+        var (owner, helper, sheet) = await SharedSheetAsync();
+
+        var again = await _service.AddCollaboratorsAsync(owner.Id, sheet.Id, new List<int> { helper.Id, owner.Id, 999_999 });
+        Assert.Equal(0, again!.Shared);
+        Assert.Equal(new[] { "duplicate", "not_found", "self" }, again.Skipped.Select(s => s.Reason).OrderBy(r => r));
+
+        var bell = Assert.Single(_db.Notifications.Where(n => n.UserId == helper.Id));
+        Assert.Equal(NotificationType.WorksheetShared, bell.Type);
+        Assert.Equal($"/worksheets/{sheet.Id}", bell.Link);
+        Assert.Contains("Gabeln", bell.DataJson);
+    }
+
+    [Fact]
+    public async Task Shared_sheets_appear_in_the_list_of_the_collaborator_after_his_own()
+    {
+        var (_, helper, sheet) = await SharedSheetAsync();
+        await _service.CreateAsync(helper.Id, "Eigenes", null);
+
+        var list = await _service.ListAsync(helper.Id);
+        var shared = list.Single(w => w.Id == sheet.Id);
+        Assert.False(shared.IsOwner);
+        Assert.Equal("trainer", shared.OwnerName);
+        Assert.Null(shared.Description);
+        Assert.True(list.FindIndex(w => w.Name == "Eigenes") < list.FindIndex(w => w.Id == sheet.Id));
+    }
+
+    [Fact]
+    public async Task A_collaborator_can_leave_and_the_owner_can_remove_him()
+    {
+        var (owner, helper, sheet) = await SharedSheetAsync();
+        Assert.Single((await _service.GetCollaboratorsAsync(helper.Id, sheet.Id))!);
+
+        Assert.True(await _service.RemoveCollaboratorAsync(helper.Id, sheet.Id, helper.Id));
+        Assert.Null(await _service.GetAsync(helper.Id, sheet.Id));
+
+        await _service.AddCollaboratorsAsync(owner.Id, sheet.Id, new List<int> { helper.Id });
+        Assert.True(await _service.RemoveCollaboratorAsync(owner.Id, sheet.Id, helper.Id));
+        Assert.Empty((await _service.GetCollaboratorsAsync(owner.Id, sheet.Id))!);
+    }
+
+    [Fact]
+    public async Task A_stale_base_version_is_rejected_instead_of_silently_overwriting()
+    {
+        var (owner, helper, sheet) = await SharedSheetAsync();
+        var stale = sheet.Version;
+
+        var updated = await _service.UpdateItemAsync(helper.Id, sheet.Id, sheet.Items[0].Id,
+            new UpdateWorksheetItemDto { Text = "vom Kollegen", BaseVersion = stale });
+        Assert.Equal(stale + 1, updated!.SheetVersion);
+
+        var ex = await Assert.ThrowsAsync<RookHub.Api.Exceptions.ConflictException>(() => _service.UpdateItemAsync(owner.Id, sheet.Id,
+            sheet.Items[0].Id, new UpdateWorksheetItemDto { Text = "vom Trainer", BaseVersion = stale }));
+        Assert.Equal(RookHub.Api.Exceptions.ApiErrorCodes.WorksheetConflict, ex.Code);
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.ConflictException>(
+            () => _service.UpdateAsync(owner.Id, sheet.Id, new UpdateWorksheetDto { Name = "x", BaseVersion = stale }));
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.ConflictException>(
+            () => _service.ReorderAsync(owner.Id, sheet.Id, new List<int>(), stale));
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.ConflictException>(() => _service.ClearAsync(owner.Id, sheet.Id, stale));
+
+        var fresh = (await _service.GetAsync(owner.Id, sheet.Id))!;
+        Assert.Equal("vom Kollegen", fresh.Items.Single(i => i.Id == sheet.Items[0].Id).Text);
+        Assert.NotNull(await _service.UpdateAsync(owner.Id, sheet.Id, new UpdateWorksheetDto { Name = "ok", BaseVersion = fresh.Version }));
+    }
+
+    [Fact]
+    public async Task The_clipboard_cannot_get_collaborators()
+    {
+        var owner = await CreateUserAsync("clipowner");
+        var other = await CreateUserAsync("clipother");
+        var clip = await _service.GetOrCreateClipboardAsync(owner.Id);
+        await Assert.ThrowsAsync<RookHub.Api.Exceptions.DomainValidationException>(
+            () => _service.AddCollaboratorsAsync(owner.Id, clip.Id, new List<int> { other.Id }));
     }
 }

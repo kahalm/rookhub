@@ -69,7 +69,7 @@ public class CourseErrorResponseTests : IDisposable
         { ControllerContext = As(userId) };
     }
 
-    private WorksheetController Worksheets(int userId) => new(new WorksheetService(_db)) { ControllerContext = As(userId) };
+    private WorksheetController Worksheets(int userId) => new(TestServices.Worksheets(_db)) { ControllerContext = As(userId) };
 
     private async Task<int> SeedBookAsync(bool isPublic)
     {

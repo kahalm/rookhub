@@ -78,4 +78,7 @@ public static class ApiErrorCodes
     public const string BackgroundListFull = "background_list_full";
     /// <summary>Engine gehört nicht dem genannten Konto bzw. ist nicht registriert (Admin-Reiter „Engines“, 0.951.0).</summary>
     public const string EngineNotFound = "engine_not_found";
+
+    /// <summary>Aufgabenblatt: ein Mitbearbeiter hat dazwischen geändert (Stand passt nicht, 1.144.0).</summary>
+    public const string WorksheetConflict = "worksheet_conflict";
 }

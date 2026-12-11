@@ -26,11 +26,13 @@ describe('WorksheetDetailComponent', () => {
   let params: BehaviorSubject<any>;
   /** Antwort der Rückfrage (ConfirmService) — je Test umstellbar, Vorgabe „ja". */
   let confirmAnswer: boolean;
+  let snackbar: { warn: jasmine.Spy; info: jasmine.Spy };
 
   const paramMap = (id: string) => ({ get: (k: string) => (k === 'id' ? id : null) });
 
   function make(loaded: Worksheet = sheet()): WorksheetDetailComponent {
     confirmAnswer = true;
+    snackbar = { warn: jasmine.createSpy('warn'), info: jasmine.createSpy('info') };
     worksheets = {
       get: jasmine.createSpy('get').and.returnValue(of(loaded)),
       reorder: jasmine.createSpy('reorder').and.callFake((_id: number, ids: number[]) =>
@@ -45,6 +47,8 @@ describe('WorksheetDetailComponent', () => {
       saveClipboardAs: jasmine.createSpy('saveClipboardAs').and.returnValue(of({ ...loaded, id: 9 })),
       share: jasmine.createSpy('share').and.returnValue(of('Ux7f2K')),
       unshare: jasmine.createSpy('unshare').and.returnValue(of(undefined)),
+      leave: jasmine.createSpy('leave').and.returnValue(of(undefined)),
+      collaborators: jasmine.createSpy('collaborators').and.returnValue(of([])),
       shareUrl: (token: string) => `https://rookhub.test/w/${token}`,
     };
     router = { navigate: jasmine.createSpy('navigate') };
@@ -55,7 +59,7 @@ describe('WorksheetDetailComponent', () => {
         { provide: WorksheetService, useValue: worksheets },
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { paramMap: params, snapshot: { paramMap: paramMap('4') } } },
-        { provide: SnackbarService, useValue: { warn: () => {}, info: () => {} } },
+        { provide: SnackbarService, useValue: snackbar },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
         { provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } },
         { provide: ConfirmService, useValue: { ask: () => of(confirmAnswer) } },
@@ -114,7 +118,7 @@ describe('WorksheetDetailComponent', () => {
   it('Ziehen sortiert um und schreibt die neue Reihenfolge weg', () => {
     const c = make();
     c.drop({ previousIndex: 0, currentIndex: 2 } as any);
-    expect(worksheets.reorder).toHaveBeenCalledWith(4, [2, 3, 1]);
+    expect(worksheets.reorder).toHaveBeenCalledWith(4, [2, 3, 1], undefined);   // ohne bekannten Stand: keine Prüfung
   });
 
   it('Ziehen an dieselbe Stelle schreibt nichts', () => {
@@ -126,7 +130,7 @@ describe('WorksheetDetailComponent', () => {
   it('hoch/runter bewegt dasselbe ohne Maus, am Rand passiert nichts', () => {
     const c = make();
     c.move(2, -1);
-    expect(worksheets.reorder).toHaveBeenCalledWith(4, [1, 3, 2]);
+    expect(worksheets.reorder).toHaveBeenCalledWith(4, [1, 3, 2], undefined);
 
     worksheets.reorder.calls.reset();
     c.move(0, -1);
@@ -356,6 +360,51 @@ describe('WorksheetDetailComponent', () => {
     c.addFen();
     expect(worksheets.addItems).toHaveBeenCalledWith(4, [{ fen: '8/8/8/8/8/8/8/8 b - - 0 1', orientation: 'black' }]);
   });
+
+  // ===== Mitbearbeiter + Schutz vor stillem Überschreiben (1.144.0) =====
+
+  it('Texte schicken den Stand mit; zwei schnell verlassene Felder melden sich nicht gegenseitig als Fremdänderung', () => {
+    const c = make(sheet({ version: 7 }));
+    c.saveItem(c.sheet!.items[0]);
+    c.saveItem(c.sheet!.items[1]);
+    expect(worksheets.updateItem.calls.argsFor(0)[2].baseVersion).toBe(7);
+    expect(worksheets.updateItem.calls.argsFor(1)[2].baseVersion).toBe(8);
+    expect(c.sheet!.version).toBe(9);
+  });
+
+  it('Schalter ohne Überschreib-Gefahr zählen den Stand mit, damit der nächste Text nicht abgelehnt wird', () => {
+    const c = make(sheet({ version: 3 }));
+    c.flip(c.sheet!.items[0]);
+    expect(worksheets.updateItem.calls.argsFor(0)[2].baseVersion).toBeUndefined();
+    c.saveItem(c.sheet!.items[0]);
+    expect(worksheets.updateItem.calls.argsFor(1)[2].baseVersion).toBe(4);
+  });
+
+  it('hat ein Mitbearbeiter dazwischen geändert (409), sagt es die Seite und lädt neu', () => {
+    const c = make(sheet({ version: 2 }));
+    worksheets.updateItem.and.returnValue(throwError(() => ({ status: 409, error: { code: 'worksheet_conflict', message: 'x' } })));
+    worksheets.get.calls.reset();
+    c.saveItem(c.sheet!.items[0]);
+    expect(snackbar.warn).toHaveBeenCalledWith('x');   // Rückfall auf message (Übersetzung im Test = Schlüssel)
+    expect(worksheets.get).toHaveBeenCalledWith(4);
+  });
+
+  it('Mitbearbeiter: kein Besitzer, Verlassen nimmt ihn heraus und führt zur Übersicht', () => {
+    const c = make(sheet({ isOwner: false, ownerName: 'Trainer' }));
+    expect(c.isOwner).toBeFalse();
+    c.openCollaborators();   // nur Besitzer — still nichts
+    expect(worksheets.collaborators).not.toHaveBeenCalled();
+    c.leaveSheet();
+    expect(worksheets.leave).toHaveBeenCalledWith(4);
+    expect(router.navigate).toHaveBeenCalledWith(['/worksheets']);
+  });
+
+  it('der Besitzer kann nicht „verlassen“', () => {
+    const c = make();
+    expect(c.isOwner).toBeTrue();
+    c.leaveSheet();
+    expect(worksheets.leave).not.toHaveBeenCalled();
+  });
 });
 
 // d2-rk-ws-detail-lead: Themen- und Teilen-Karte standen vor allen Stellungen (Handy: keine einzige sichtbar). Jetzt EINE
@@ -489,5 +538,41 @@ describe('WorksheetDetailComponent Diagrammgröße', () => {
     const wide = block('@media (min-width: 2400px)');
     expect(wide).toMatch(/\.wd-page[^{]*\{ ?max-width: min\(var\(--page-max-width-wide, 1880px\), 96vw\)/);
     expect(wide).toMatch(/\.wd-board[^{]*\{ ?width: 220px/);
+  });
+});
+
+describe('WorksheetDetailComponent als Mitbearbeiter (1.144.0)', () => {
+  async function render(loaded: Worksheet) {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [WorksheetDetailComponent],
+      providers: [
+        provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: WorksheetService, useValue: { get: () => of(loaded), shareUrl: (t: string) => `https://rookhub.test/w/${t}` } },
+        { provide: ActivatedRoute, useValue: { paramMap: of({ get: (k: string) => (k === 'id' ? '4' : null) }),
+          snapshot: { paramMap: { get: () => '4' } } } },
+        { provide: SnackbarService, useValue: { warn: () => {}, info: () => {} } },
+        { provide: ConfirmService, useValue: { ask: () => of(true) } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(WorksheetDetailComponent);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('Mitbearbeiter sieht den Besitzer, aber weder Notiz noch Teilen-Schalter noch Mitbearbeiter-Knopf', async () => {
+    const el = await render(sheet({ isOwner: false, ownerName: 'Trainer', shareToken: 'Ux7f2K' }));
+    expect(el.querySelector('[data-testid="wd-owner"]')).not.toBeNull();
+    expect(el.querySelector('.wd-description')).toBeNull();
+    expect(el.querySelector('.wd-share-toggle')).toBeNull();
+    expect(el.querySelector('[data-testid="wd-collab"]')).toBeNull();
+    expect(el.querySelector('.wd-copy')).withContext('Link kopieren bleibt').not.toBeNull();
+  });
+
+  it('der Besitzer sieht den Mitbearbeiter-Knopf samt Zahl, keine Besitzer-Zeile', async () => {
+    const el = await render(sheet({ collaboratorCount: 2 }));
+    expect(el.querySelector('[data-testid="wd-owner"]')).toBeNull();
+    expect(el.querySelector('[data-testid="wd-collab"]')).not.toBeNull();
+    expect(el.querySelector('.wd-share-toggle')).not.toBeNull();
   });
 });

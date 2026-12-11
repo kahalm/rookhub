@@ -24,7 +24,7 @@ public class OgWorksheetCardTests
             }).ToList(),
         });
         await db.SaveChangesAsync();
-        return (new OgMetaService(null!, null!, null!, null!, db, NullLogger<OgMetaService>.Instance, worksheets: new WorksheetService(db)), db);
+        return (new OgMetaService(null!, null!, null!, null!, db, NullLogger<OgMetaService>.Instance, worksheets: TestServices.Worksheets(db)), db);
     }
 
     [Theory]

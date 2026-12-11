@@ -71,9 +71,9 @@ public class WorksheetController : BaseApiController
 
     /// <summary>Alle Stellungen eines Blatts entfernen.</summary>
     [HttpDelete("{id:int}/items")]
-    public async Task<ActionResult<WorksheetDto>> Clear(int id)
+    public async Task<ActionResult<WorksheetDto>> Clear(int id, [FromQuery] int? baseVersion = null)
     {
-        var sheet = await _worksheets.ClearAsync(GetUserId(), id);
+        var sheet = await _worksheets.ClearAsync(GetUserId(), id, baseVersion);
         return sheet == null ? SheetNotFound() : Ok(sheet);
     }
 
@@ -87,7 +87,7 @@ public class WorksheetController : BaseApiController
 
     /// <summary>Überschrift/Begleittext/Ausrichtung einer Aufgabe ändern.</summary>
     [HttpPut("{id:int}/items/{itemId:int}")]
-    public async Task<ActionResult<WorksheetItemDto>> UpdateItem(int id, int itemId, [FromBody] UpdateWorksheetItemDto dto)
+    public async Task<ActionResult<WorksheetItemUpdateResultDto>> UpdateItem(int id, int itemId, [FromBody] UpdateWorksheetItemDto dto)
     {
         var item = await _worksheets.UpdateItemAsync(GetUserId(), id, itemId, dto);
         return item == null ? ItemNotFound() : Ok(item);
@@ -125,7 +125,35 @@ public class WorksheetController : BaseApiController
     [HttpPut("{id:int}/order")]
     public async Task<ActionResult<WorksheetDto>> Reorder(int id, [FromBody] ReorderWorksheetDto dto)
     {
-        var sheet = await _worksheets.ReorderAsync(GetUserId(), id, dto.ItemIds ?? new());
+        var sheet = await _worksheets.ReorderAsync(GetUserId(), id, dto.ItemIds ?? new(), dto.BaseVersion);
         return sheet == null ? SheetNotFound() : Ok(sheet);
     }
+
+    // ===== Mitbearbeiter (1.144.0) =====
+
+    /// <summary>Wer das Blatt mitbearbeitet (sichtbar für Besitzer und Mitbearbeiter).</summary>
+    [HttpGet("{id:int}/collaborators")]
+    public async Task<ActionResult<List<WorksheetCollaboratorDto>>> Collaborators(int id)
+    {
+        var list = await _worksheets.GetCollaboratorsAsync(GetUserId(), id);
+        return list == null ? SheetNotFound() : Ok(list);
+    }
+
+    /// <summary>Mitbearbeiter hinzufügen (nur Besitzer; beliebige Nutzer) — jeder neue bekommt eine Glocke.</summary>
+    [HttpPost("{id:int}/collaborators")]
+    public async Task<ActionResult<AddWorksheetCollaboratorsResultDto>> AddCollaborators(int id, [FromBody] AddWorksheetCollaboratorsDto dto)
+    {
+        var result = await _worksheets.AddCollaboratorsAsync(GetUserId(), id, dto.UserIds ?? new());
+        return result == null ? SheetNotFound() : Ok(result);
+    }
+
+    /// <summary>Blatt verlassen: der angemeldete Mitbearbeiter nimmt sich selbst heraus.</summary>
+    [HttpDelete("{id:int}/collaborators/me")]
+    public async Task<IActionResult> Leave(int id)
+        => await _worksheets.RemoveCollaboratorAsync(GetUserId(), id, GetUserId()) ? NoContent() : SheetNotFound();
+
+    /// <summary>Mitbearbeiter entfernen (Besitzer: jeden; Mitbearbeiter: nur sich selbst = Blatt verlassen).</summary>
+    [HttpDelete("{id:int}/collaborators/{userId:int}")]
+    public async Task<IActionResult> RemoveCollaborator(int id, int userId)
+        => await _worksheets.RemoveCollaboratorAsync(GetUserId(), id, userId) ? NoContent() : SheetNotFound();
 }

@@ -94,6 +94,8 @@ public static class NotificationType
     /// <summary>Ein Nutzer hat ein Repertoire mit dem Empfänger geteilt (→ Glocke des Empfängers,
     /// Link „/repertoires"). Daten: username (Teilender), repertoireName.</summary>
     public const string RepertoireShared = "repertoire_shared";
+    /// <summary>Ein Aufgabenblatt wurde zum Mitbearbeiten geteilt (1.144.0); Daten username, sheetName.</summary>
+    public const string WorksheetShared = "worksheet_shared";
     /// <summary>Ein berechtigter Viewer fordert ein Katalog-Item an (→ Glocke des Besitzers,
     /// Link „/catalog"). Daten: username (Anfragender), itemName.</summary>
     public const string CatalogRequestReceived = "catalog_request_received";

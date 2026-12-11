@@ -43,9 +43,14 @@
         <button mat-menu-item (click)="clearSheet()" [disabled]="sheet.items.length === 0">
           <mat-icon>delete_sweep</mat-icon><span>{{ 'worksheets.list.clear' | translate }}</span>
         </button>
-        @if (!sheet.isClipboard) {
+        @if (!sheet.isClipboard && isOwner) {
           <button mat-menu-item class="wd-danger" (click)="deleteSheet()">
             <mat-icon>delete</mat-icon><span>{{ 'common.delete' | translate }}</span>
+          </button>
+        }
+        @if (!isOwner) {
+          <button mat-menu-item class="wd-danger" data-testid="wd-leave" (click)="leaveSheet()">
+            <mat-icon>logout</mat-icon><span>{{ 'worksheets.collab.leave' | translate }}</span>
           </button>
         }
       </mat-menu>
@@ -57,7 +62,14 @@
   } @else if (error || !sheet) {
     <p class="wd-hint">{{ 'worksheets.list.error' | translate }}</p>
   } @else {
-    @if (!sheet.isClipboard) {
+    @if (!isOwner) {
+      <!-- Mit mir geteiltes Blatt (1.144.0): wem es gehört; Verlassen steht im ⋮-Menü. -->
+      <p class="wd-owner" data-testid="wd-owner">
+        <mat-icon>group</mat-icon>
+        {{ 'worksheets.collab.sharedBy' | translate: { name: sheet.ownerName } }}
+      </p>
+    }
+    @if (!sheet.isClipboard && isOwner) {
       <!-- Beschreibung: Notiz NUR für den Besitzer (Herkunft „aus Kurs …, Kapitel …“) — steht weder auf dem
            Ausdruck noch auf der geteilten Seite. Gespeichert beim Verlassen des Felds. -->
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wd-description">
@@ -138,12 +150,20 @@
         </button>
 
         @if (!sheet.isClipboard) {
-          <span class="wd-meta-sep" aria-hidden="true">·</span>
-          <mat-slide-toggle class="wd-share-toggle" [checked]="!!sheet.shareToken"
-                            [matTooltip]="(sheet.shareToken ? 'worksheets.share.toggle' : 'worksheets.share.off') | translate"
-                            (change)="toggleShare($event.checked, $event.source)" [disabled]="busy">
-            {{ 'worksheets.share.short' | translate }}
-          </mat-slide-toggle>
+          @if (isOwner) {
+            <span class="wd-meta-sep" aria-hidden="true">·</span>
+            <!-- Mitbearbeiter (1.144.0): beliebige RookHub-Nutzer dürfen das Blatt mitbearbeiten. -->
+            <button mat-stroked-button class="wd-collab" data-testid="wd-collab" (click)="openCollaborators()">
+              <mat-icon>group_add</mat-icon>
+              <span>{{ 'worksheets.collab.button' | translate: { n: sheet.collaboratorCount ?? 0 } }}</span>
+            </button>
+            <span class="wd-meta-sep" aria-hidden="true">·</span>
+            <mat-slide-toggle class="wd-share-toggle" [checked]="!!sheet.shareToken"
+                              [matTooltip]="(sheet.shareToken ? 'worksheets.share.toggle' : 'worksheets.share.off') | translate"
+                              (change)="toggleShare($event.checked, $event.source)" [disabled]="busy">
+              {{ 'worksheets.share.short' | translate }}
+            </mat-slide-toggle>
+          }
           @if (sheet.shareToken) {
             <button mat-stroked-button class="wd-copy" (click)="copyShareUrl()"
                     [attr.aria-label]="'worksheets.share.copy' | translate" [attr.title]="'worksheets.share.copy' | translate">

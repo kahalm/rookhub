@@ -846,6 +846,13 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   der Bearbeitung, Erklärung hinter `?` (`app-help-hint`). An = Stellungen mit Schwarz am Zug FARBGESPIEGELT (Brett
   senkrecht gespiegelt + Farben getauscht, Lösung mitgespiegelt; `shared/chess/color-mirror.ts`) in Ansicht, Druck und auf
   der Löseseite `/w/…` (dort vom Blatt übernommen, kein eigener Schalter — der Bildschirm zeigt, was auf dem Papier steht).
+- **Aufgabenblatt-Mitbearbeiter** (1.144.0): Besitzer sieht in der Meta-Zeile vor „Teilen“ den Knopf
+  „Mitbearbeiter (n)“ (`mat-stroked-button`, `group_add`), der den gemeinsamen Teilen-Dialog öffnet
+  (`ShareWithFriendsDialogBase`, mit `searchUsers` zusätzlich ein Suchfeld „Alle Nutzer durchsuchen“ unter den Freunden;
+  Gefundene landen angehakt in derselben Auswahl). Mitbearbeiter sehen statt Notiz eine Zeile „Mit dir geteilt von …“
+  (`group`), keinen Teilen-Schalter und keinen Mitbearbeiter-Knopf; „Blatt verlassen“ steht rot als letzter ⋮-Eintrag statt
+  „Löschen“. Übersicht: eigener Abschnitt „Mit mir geteilt“ unter den eigenen Blättern, Karte mit Besitzer-Zeile; eigene
+  Karten mit Mitbearbeitern zeigen „n Mitbearbeiter“. Hat jemand dazwischen geändert: Warn-Snackbar + Neuladen.
 - Tippzonen neben dem Brett: `.board-tap` (kein Markieren, kein Doppeltipp-Zoom); kein Tipp-Aufblinken.
 - Hinweiszeile unter dem Löser: bei `(pointer: coarse)` ≥ 44×44 px.
 - **Formular-Korrektur = EIN Bauteil** (0.816.0): `features/games/sheet-workbench/` (`app-sheet-workbench`) für RookHub
@@ -2118,6 +2125,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-11 | 1.144.0 · Aufgabenblatt | Mitbearbeiter: Knopf „Mitbearbeiter (n)“ in der Meta-Zeile, Teilen-Dialog mit Nutzersuche, Besitzer-Zeile + „Blatt verlassen“ für Mitbearbeiter, Abschnitt „Mit mir geteilt“ (5.12) | Trainer bauen Blätter gemeinsam | Wunsch User 11.12. |
 | 2026-12-11 | 1.143.0 · Aufgabenblatt | Schalter „Alle Stellungen: Weiß am Zug“ unter dem Brett-Thema (Hilfe hinter ?); Farbspiegel in Ansicht, Druck und Löseseite, Löseseite ohne eigenen Schalter (5.12) | Schüler lösen lieber immer aus Weiß-Sicht; reiner Farbtausch ließe die Bauern rückwärts laufen | Wunsch User 11.12. |
 | 2026-12-11 | 1.142.0 · „In welchen Büchern?“ | Diagramm- und Partie-Treffer je Buch zusammengeführt: eine Summen-Pille, Zeile „n Diagramme · m Partien“, die ersten fünf Partien mit Spielern/Jahr/Seite, ohne Seite Link aufs Buch mit Tooltip (5.3) | Bücher mit Partien durch die Stellung, aber ohne Diagramm dazu (Danish Dynamite) fehlten | Auftrag User 11.12. |
 | 2026-12-11 | 1.139.0 · Analysebrett | Stellungssuche als schließbare Reiter „Repertoires / Partien / Bücher“, Quellen als Pillen, Grundstellung erklärt statt gelistet (5.3) | Partien und Buchdiagramme zur Stellung direkt neben den Repertoires | Wunsch User 11.12. |

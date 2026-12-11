@@ -23,6 +23,14 @@ public class WorksheetSummaryDto
     public bool AllWhiteToMove { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    /// <summary>Gehört das Blatt dem Anfragenden? <c>false</c> = mit ihm zum Mitbearbeiten geteilt (1.144.0).</summary>
+    public bool IsOwner { get; set; } = true;
+    /// <summary>Besitzer (Anzeigename, sonst Benutzername) — nur bei geteilten Blättern gesetzt.</summary>
+    public string? OwnerName { get; set; }
+    /// <summary>Anzahl der Mitbearbeiter.</summary>
+    public int CollaboratorCount { get; set; }
+    /// <summary>Änderungsstand; zurückschicken als <c>baseVersion</c>, damit nichts still überschrieben wird.</summary>
+    public int Version { get; set; }
 }
 
 /// <summary>Ein Aufgabenblatt mit seinen Stellungen (Bearbeiten + Drucken).</summary>
@@ -97,6 +105,8 @@ public class AddWorksheetItemsResultDto
     public int Total { get; set; }
     /// <summary>Das Blatt ist voll (Obergrenze erreicht) — der Rest kam NICHT an.</summary>
     public bool Full { get; set; }
+    /// <summary>Stand des Blatts nach dem Senden.</summary>
+    public int Version { get; set; }
 }
 
 /// <summary>Blatt anlegen bzw. die Zwischenablage unter einem Namen sichern.</summary>
@@ -128,6 +138,8 @@ public class UpdateWorksheetDto
     public bool? InfoLinesEnabled { get; set; }
     /// <summary>„Alle Stellungen: Weiß am Zug“ ein-/ausschalten; <c>null</c> = unberührt.</summary>
     public bool? AllWhiteToMove { get; set; }
+    /// <summary>Stand, auf dem der Client gearbeitet hat; abweichend → 409 <c>worksheet_conflict</c>. <c>null</c> = ohne Prüfung.</summary>
+    public int? BaseVersion { get; set; }
 }
 
 /// <summary>Überschrift/Begleittext/Ausrichtung einer Aufgabe ändern (nur gesetzte Felder wirken).</summary>
@@ -140,12 +152,51 @@ public class UpdateWorksheetItemDto
     public string? Orientation { get; set; }
     /// <summary>Aufgabe aus- (<c>true</c>) bzw. einschalten; <c>null</c> = unberührt.</summary>
     public bool? IsDisabled { get; set; }
+    /// <summary>Stand des Blatts, auf dem der Client gearbeitet hat; abweichend → 409. <c>null</c> = ohne Prüfung.</summary>
+    public int? BaseVersion { get; set; }
 }
 
 /// <summary>Neue Reihenfolge: die Item-IDs des Blatts in der gewünschten Abfolge.</summary>
 public class ReorderWorksheetDto
 {
     public List<int> ItemIds { get; set; } = new();
+    /// <summary>Stand des Blatts, auf dem der Client gearbeitet hat; abweichend → 409. <c>null</c> = ohne Prüfung.</summary>
+    public int? BaseVersion { get; set; }
+}
+
+/// <summary>Antwort nach einer Änderung an einer Aufgabe: die Aufgabe und der neue Stand des Blatts.</summary>
+public class WorksheetItemUpdateResultDto : WorksheetItemDto
+{
+    public int SheetVersion { get; set; }
+}
+
+/// <summary>Mitbearbeiter hinzufügen (beliebige RookHub-Nutzer, nicht nur Freunde).</summary>
+public class AddWorksheetCollaboratorsDto
+{
+    [Required, MaxLength(50)]
+    public List<int> UserIds { get; set; } = new();
+}
+
+/// <summary>Ein Mitbearbeiter des Blatts (gleiche Form wie die Empfänger beim Kurs-/Repertoire-Teilen).</summary>
+public class WorksheetCollaboratorDto
+{
+    public int UserId { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string? DisplayName { get; set; }
+    public DateTime SharedAt { get; set; }
+}
+
+/// <summary>Ergebnis des Hinzufügens: wie viele neu, wer übersprungen wurde (self / not_found / duplicate).</summary>
+public class AddWorksheetCollaboratorsResultDto
+{
+    public int Shared { get; set; }
+    public List<WorksheetCollaboratorSkipDto> Skipped { get; set; } = new();
+}
+
+public class WorksheetCollaboratorSkipDto
+{
+    public int UserId { get; set; }
+    public string Reason { get; set; } = string.Empty;
 }
 
 /// <summary>Ein geteiltes Aufgabenblatt, wie es OHNE Anmeldung hinter dem Link steht.</summary>

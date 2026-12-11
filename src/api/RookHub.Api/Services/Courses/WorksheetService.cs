@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
+using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Social;
 using RookHub.Api.DTOs.Courses;
@@ -27,9 +28,19 @@ public class WorksheetService
     /// und die flachen App-Themen.</summary>
     public static readonly string[] AllowedBoardThemes = { "bw", "bwgray", "brown", "blue", "green", "gray", "wood" };
 
-    private readonly AppDbContext _db;
+    /// <summary>Höchstens so viele Mitbearbeiter je Blatt.</summary>
+    public const int MaxCollaborators = 50;
 
-    public WorksheetService(AppDbContext db) => _db = db;
+    private readonly AppDbContext _db;
+    private readonly NotificationService _notifications;
+    private readonly FriendService _friends;
+
+    public WorksheetService(AppDbContext db, NotificationService notifications, FriendService friends)
+    {
+        _db = db;
+        _notifications = notifications;
+        _friends = friends;
+    }
 
     /// <summary>Die eine Zwischenablage des Nutzers; legt sie beim ersten Zugriff an.</summary>
     public async Task<Worksheet> GetOrCreateClipboardAsync(int userId)
@@ -59,15 +70,19 @@ public class WorksheetService
     {
         // Themen kommen als CSV aus der Spalte und werden ERST NACH dem Laden zerlegt — `ParseThemes`
         // ist C# und ließe sich nicht in SQL übersetzen.
-        var raw = await _db.Worksheets
-            .Where(w => w.UserId == userId)
-            .OrderByDescending(w => w.IsClipboard)
+        // Eigene Blätter zuerst (Zwischenablage voran), danach die mit mir zum Mitbearbeiten geteilten (1.144.0).
+        var raw = await Accessible(userId)
+            .OrderByDescending(w => w.UserId == userId)
+            .ThenByDescending(w => w.IsClipboard)
             .ThenByDescending(w => w.UpdatedAt)
             .Select(w => new
             {
-                w.Id, w.Name, w.IsClipboard, w.PerPage, w.BoardTheme, w.Description, w.Themes, w.ShareToken,
-                w.AllWhiteToMove, w.CreatedAt, w.UpdatedAt,
+                w.Id, w.UserId, w.Name, w.IsClipboard, w.PerPage, w.BoardTheme, w.Description, w.Themes, w.ShareToken,
+                w.AllWhiteToMove, w.CreatedAt, w.UpdatedAt, w.Version,
                 ItemCount = w.Items.Count,
+                CollaboratorCount = w.Collaborators.Count,
+                OwnerUsername = w.User.Username,
+                OwnerDisplayName = w.User.Profile != null ? w.User.Profile.DisplayName : null,
             })
             .ToListAsync();
 
@@ -78,13 +93,18 @@ public class WorksheetService
             IsClipboard = w.IsClipboard,
             PerPage = w.PerPage,
             BoardTheme = w.BoardTheme,
-            Description = w.Description,
+            // Die Notiz ist nur für den Besitzer — Mitbearbeiter sehen sie nicht.
+            Description = w.UserId == userId ? w.Description : null,
             ItemCount = w.ItemCount,
             Themes = ParseThemes(w.Themes),
             ShareToken = w.ShareToken,
             AllWhiteToMove = w.AllWhiteToMove,
             CreatedAt = w.CreatedAt,
             UpdatedAt = w.UpdatedAt,
+            IsOwner = w.UserId == userId,
+            OwnerName = w.UserId == userId ? null : (string.IsNullOrWhiteSpace(w.OwnerDisplayName) ? w.OwnerUsername : w.OwnerDisplayName),
+            CollaboratorCount = w.CollaboratorCount,
+            Version = w.Version,
         }).ToList();
 
         // Ohne Zwischenablage wirkt die Übersicht leer, obwohl es sie immer gibt → anlegen und voranstellen.
@@ -100,18 +120,18 @@ public class WorksheetService
         return rows;
     }
 
-    /// <summary>Ein Blatt samt Stellungen; <c>null</c>, wenn es dem Nutzer nicht gehört.</summary>
+    /// <summary>Ein Blatt samt Stellungen; <c>null</c>, wenn es dem Nutzer weder gehört noch mit ihm geteilt ist.</summary>
     public async Task<WorksheetDto?> GetAsync(int userId, int id)
     {
         var sheet = await LoadAsync(userId, id);
-        return sheet == null ? null : ToDto(sheet);
+        return sheet == null ? null : await ToDtoAsync(sheet, userId);
     }
 
     /// <summary>Die Zwischenablage samt Stellungen (legt sie bei Bedarf an).</summary>
     public async Task<WorksheetDto> GetClipboardAsync(int userId)
     {
         var clip = await GetOrCreateClipboardAsync(userId);
-        return await GetAsync(userId, clip.Id) ?? ToDto(clip);
+        return await GetAsync(userId, clip.Id) ?? ToDto(clip, userId);
     }
 
     /// <summary>Leeres benanntes Blatt anlegen — gleich GETEILT (Nutzerwunsch 02.12.2026: Teilen ist
@@ -130,7 +150,7 @@ public class WorksheetService
         };
         _db.Worksheets.Add(sheet);
         await _db.SaveChangesAsync();
-        return ToDto(sheet);
+        return ToDto(sheet, userId);
     }
 
     /// <summary>
@@ -139,7 +159,7 @@ public class WorksheetService
     /// </summary>
     public async Task<WorksheetDto?> SaveClipboardAsAsync(int userId, string name, int? perPage)
     {
-        var clip = await LoadAsync(userId, (await GetOrCreateClipboardAsync(userId)).Id);
+        var clip = await LoadOwnAsync(userId, (await GetOrCreateClipboardAsync(userId)).Id);
         if (clip == null || clip.Items.Count == 0) return null;
 
         var sheet = new Worksheet
@@ -161,7 +181,7 @@ public class WorksheetService
             item.WorksheetId = sheet.Id;
             item.SortOrder = order++;
         }
-        clip.UpdatedAt = DateTime.UtcNow;
+        Touch(clip);
         await _db.SaveChangesAsync();
 
         return await GetAsync(userId, sheet.Id);
@@ -172,30 +192,33 @@ public class WorksheetService
     {
         var sheet = await LoadAsync(userId, id);
         if (sheet == null) return null;
+        CheckBase(sheet, dto.BaseVersion);
 
         if (dto.Name != null && !sheet.IsClipboard) sheet.Name = CleanName(dto.Name);
         if (dto.PerPage.HasValue) sheet.PerPage = NormalizePerPage(dto.PerPage);
         if (dto.Themes != null) sheet.Themes = string.Join(',', NormalizeThemes(dto.Themes));
         if (dto.BoardTheme != null && AllowedBoardThemes.Contains(dto.BoardTheme)) sheet.BoardTheme = dto.BoardTheme;
-        if (dto.Description != null) sheet.Description = CleanDescription(dto.Description);
+        if (dto.Description != null && sheet.UserId == userId) sheet.Description = CleanDescription(dto.Description);
         if (dto.AllWhiteToMove.HasValue) sheet.AllWhiteToMove = dto.AllWhiteToMove.Value;
         if (dto.InfoLinesEnabled.HasValue)
             foreach (var info in sheet.Items.Where(i => i.IsInfoLine)) info.IsDisabled = !dto.InfoLinesEnabled.Value;
-        sheet.UpdatedAt = DateTime.UtcNow;
+        Touch(sheet);
         await _db.SaveChangesAsync();
-        return ToDto(sheet);
+        return await ToDtoAsync(sheet, userId);
     }
 
-    /// <summary>Blatt löschen. Die Zwischenablage wird nur GELEERT (sie gehört zum Nutzer, nicht zum Blatt).</summary>
+    /// <summary>Blatt löschen — nur der Besitzer (ein Mitbearbeiter bekommt 403; er kann das Blatt verlassen).
+    /// Die Zwischenablage wird nur GELEERT (sie gehört zum Nutzer, nicht zum Blatt).</summary>
     public async Task<bool> DeleteAsync(int userId, int id)
     {
         var sheet = await LoadAsync(userId, id);
         if (sheet == null) return false;
+        if (sheet.UserId != userId) throw new ForbiddenException(OwnerOnlyMessage);
 
         if (sheet.IsClipboard)
         {
             _db.WorksheetItems.RemoveRange(sheet.Items);
-            sheet.UpdatedAt = DateTime.UtcNow;
+            Touch(sheet);
         }
         else
         {
@@ -206,16 +229,17 @@ public class WorksheetService
     }
 
     /// <summary>Alle Stellungen eines Blatts entfernen (das Blatt selbst bleibt).</summary>
-    public async Task<WorksheetDto?> ClearAsync(int userId, int id)
+    public async Task<WorksheetDto?> ClearAsync(int userId, int id, int? baseVersion = null)
     {
         var sheet = await LoadAsync(userId, id);
         if (sheet == null) return null;
+        CheckBase(sheet, baseVersion);
 
         _db.WorksheetItems.RemoveRange(sheet.Items);
         sheet.Items.Clear();
-        sheet.UpdatedAt = DateTime.UtcNow;
+        Touch(sheet);
         await _db.SaveChangesAsync();
-        return ToDto(sheet);
+        return await ToDtoAsync(sheet, userId);
     }
 
     /// <summary>
@@ -227,7 +251,7 @@ public class WorksheetService
     {
         var target = worksheetId is null or 0
             ? await GetOrCreateClipboardAsync(userId)
-            : await _db.Worksheets.FirstOrDefaultAsync(w => w.Id == worksheetId && w.UserId == userId);
+            : await Accessible(userId).FirstOrDefaultAsync(w => w.Id == worksheetId);
         if (target == null) return null;
 
         var existing = await _db.WorksheetItems
@@ -273,25 +297,27 @@ public class WorksheetService
             count++;
         }
 
-        target.UpdatedAt = DateTime.UtcNow;
+        Touch(target);
         await _db.SaveChangesAsync();
         result.Total = count;
+        result.Version = target.Version;
         return result;
     }
 
     /// <summary>Überschrift/Begleittext/Ausrichtung einer Aufgabe ändern (nur gesetzte Felder wirken).</summary>
-    public async Task<WorksheetItemDto?> UpdateItemAsync(int userId, int id, int itemId, UpdateWorksheetItemDto dto)
+    public async Task<WorksheetItemUpdateResultDto?> UpdateItemAsync(int userId, int id, int itemId, UpdateWorksheetItemDto dto)
     {
         var item = await FindItemAsync(userId, id, itemId);
         if (item == null) return null;
+        CheckBase(item.Worksheet, dto.BaseVersion);
 
         if (dto.Heading != null) item.Heading = Clean(dto.Heading, 200);
         if (dto.Text != null) item.Text = Clean(dto.Text, 2000);
         if (dto.Orientation != null) item.Orientation = NormalizeOrientation(dto.Orientation);
         if (dto.IsDisabled.HasValue) item.IsDisabled = dto.IsDisabled.Value;
-        item.Worksheet.UpdatedAt = DateTime.UtcNow;
+        Touch(item.Worksheet);
         await _db.SaveChangesAsync();
-        return ToDto(item);
+        return ToUpdateResult(item);
     }
 
     /// <summary>Eine Aufgabe vom Blatt nehmen.</summary>
@@ -301,7 +327,7 @@ public class WorksheetService
         if (item == null) return false;
 
         _db.WorksheetItems.Remove(item);
-        item.Worksheet.UpdatedAt = DateTime.UtcNow;
+        Touch(item.Worksheet);
         await _db.SaveChangesAsync();
         return true;
     }
@@ -311,10 +337,11 @@ public class WorksheetService
     /// werden ignoriert, nicht genannte Aufgaben hängen sich hinten an (eine halbe Liste vom Client
     /// darf keine Stellung verschwinden lassen).
     /// </summary>
-    public async Task<WorksheetDto?> ReorderAsync(int userId, int id, List<int> itemIds)
+    public async Task<WorksheetDto?> ReorderAsync(int userId, int id, List<int> itemIds, int? baseVersion = null)
     {
         var sheet = await LoadAsync(userId, id);
         if (sheet == null) return null;
+        CheckBase(sheet, baseVersion);
 
         var byId = sheet.Items.ToDictionary(i => i.Id);
         var order = 0;
@@ -323,9 +350,9 @@ public class WorksheetService
         foreach (var rest in byId.Values.OrderBy(i => i.SortOrder).ThenBy(i => i.Id))
             rest.SortOrder = order++;
 
-        sheet.UpdatedAt = DateTime.UtcNow;
+        Touch(sheet);
         await _db.SaveChangesAsync();
-        return ToDto(sheet);
+        return await ToDtoAsync(sheet, userId);
     }
 
     // ===== Teilen =====
@@ -337,14 +364,14 @@ public class WorksheetService
     /// </summary>
     public async Task<string?> ShareAsync(int userId, int id)
     {
-        var sheet = await _db.Worksheets.FirstOrDefaultAsync(w => w.Id == id && w.UserId == userId);
+        var sheet = await LoadOwnAsync(userId, id);
         if (sheet == null || sheet.IsClipboard) return null;
 
         if (string.IsNullOrEmpty(sheet.ShareToken))
         {
             sheet.ShareToken = await NewUniqueTokenAsync();
             sheet.SharedAt = DateTime.UtcNow;
-            sheet.UpdatedAt = DateTime.UtcNow;
+            Touch(sheet);
             await _db.SaveChangesAsync();
         }
         return sheet.ShareToken;
@@ -354,12 +381,12 @@ public class WorksheetService
     /// laufen danach ins Leere, und genau dafür ist das Abschalten da.</summary>
     public async Task<bool> UnshareAsync(int userId, int id)
     {
-        var sheet = await _db.Worksheets.FirstOrDefaultAsync(w => w.Id == id && w.UserId == userId);
+        var sheet = await LoadOwnAsync(userId, id);
         if (sheet == null) return false;
 
         sheet.ShareToken = null;
         sheet.SharedAt = null;
-        sheet.UpdatedAt = DateTime.UtcNow;
+        Touch(sheet);
         await _db.SaveChangesAsync();
         return true;
     }
@@ -391,18 +418,136 @@ public class WorksheetService
         };
     }
 
+    // ===== Mitbearbeiter (1.144.0) =====
+
+    /// <summary>Die Mitbearbeiter eines Blatts (sehen dürfen Besitzer und Mitbearbeiter); <c>null</c> = kein Zugriff.</summary>
+    public async Task<List<WorksheetCollaboratorDto>?> GetCollaboratorsAsync(int userId, int id)
+    {
+        if (!await Accessible(userId).AnyAsync(w => w.Id == id)) return null;
+        return await _db.WorksheetCollaborators
+            .Where(c => c.WorksheetId == id)
+            .OrderBy(c => c.AddedAt)
+            .Select(c => new WorksheetCollaboratorDto
+            {
+                UserId = c.UserId,
+                Username = c.User.Username,
+                DisplayName = c.User.Profile != null ? c.User.Profile.DisplayName : null,
+                SharedAt = c.AddedAt,
+            })
+            .ToListAsync();
+    }
+
+    /// <summary>
+    /// Mitbearbeiter hinzufügen — nur der Besitzer, nur benannte Blätter, BELIEBIGE RookHub-Nutzer (nicht nur Freunde:
+    /// ein Trainer teilt mit Kollegen). Idempotent (schon dabei → <c>duplicate</c>, man selbst → <c>self</c>, unbekannt
+    /// oder gelöscht → <c>not_found</c>); jeder neue bekommt eine Glocke mit Link aufs Blatt.
+    /// </summary>
+    public async Task<AddWorksheetCollaboratorsResultDto?> AddCollaboratorsAsync(int userId, int id, List<int> userIds)
+    {
+        var sheet = await LoadOwnAsync(userId, id);
+        if (sheet == null) return null;
+        if (sheet.IsClipboard)
+            throw new DomainValidationException("The clipboard cannot be shared — save it as a worksheet first.");
+        var sheetName = sheet.Name;
+
+        var candidates = userIds.Distinct().ToList();
+        var deleted = (await _db.AppUsers.Where(u => candidates.Contains(u.Id) && u.DeletedAt != null)
+            .Select(u => u.Id).ToListAsync()).ToHashSet();
+        var present = await _db.WorksheetCollaborators.Where(c => c.WorksheetId == id).Select(c => c.UserId).ToListAsync();
+        var fresh = candidates.Count(u => u != userId && !deleted.Contains(u) && !present.Contains(u));
+        if (present.Count + fresh > MaxCollaborators)
+            throw new DomainValidationException($"At most {MaxCollaborators} people can edit a worksheet.");
+
+        var outcome = await ShareServiceBatch.ShareAsync(_db, _friends, userId,
+            candidates.Where(u => !deleted.Contains(u)).ToList(),
+            isAdmin: true,   // „isAdmin“ = auch an Nicht-Freunde: beim Blatt ausdrücklich gewollt (Wunsch 11.12.2026)
+            loadAlreadySharedAsync: async ids => (await _db.WorksheetCollaborators
+                .Where(c => c.WorksheetId == id && ids.Contains(c.UserId))
+                .Select(c => c.UserId).ToListAsync()).ToHashSet(),
+            addShare: uid => _db.WorksheetCollaborators.Add(new WorksheetCollaborator { WorksheetId = id, UserId = uid }),
+            onSharedAsync: async added =>
+            {
+                var owner = await _db.AppUsers.Where(u => u.Id == userId)
+                    .Select(u => new { u.Username, Display = u.Profile != null ? u.Profile.DisplayName : null })
+                    .FirstAsync();
+                await _notifications.CreateManyAsync(added, NotificationType.WorksheetShared, new Dictionary<string, string>
+                {
+                    ["username"] = string.IsNullOrWhiteSpace(owner.Display) ? owner.Username : owner.Display!,
+                    ["sheetName"] = sheetName,
+                }, $"/worksheets/{id}");
+            });
+
+        var result = new AddWorksheetCollaboratorsResultDto
+        {
+            Shared = outcome.Shared,
+            Skipped = outcome.Skipped.Select(s => new WorksheetCollaboratorSkipDto { UserId = s.UserId, Reason = s.Reason }).ToList(),
+        };
+        result.Skipped.AddRange(deleted.Select(d => new WorksheetCollaboratorSkipDto { UserId = d, Reason = "not_found" }));
+        return result;
+    }
+
+    /// <summary>
+    /// Mitbearbeiter entfernen: der Besitzer jeden, ein Mitbearbeiter nur sich selbst („Blatt verlassen“).
+    /// <c>false</c> = Blatt nicht sichtbar; idempotent, wenn der Nutzer gar nicht dabei war.
+    /// </summary>
+    public async Task<bool> RemoveCollaboratorAsync(int userId, int id, int collaboratorUserId)
+    {
+        var sheet = await Accessible(userId).FirstOrDefaultAsync(w => w.Id == id);
+        if (sheet == null) return false;
+        if (sheet.UserId != userId && collaboratorUserId != userId) throw new ForbiddenException(OwnerOnlyMessage);
+
+        var row = await _db.WorksheetCollaborators.FirstOrDefaultAsync(c => c.WorksheetId == id && c.UserId == collaboratorUserId);
+        if (row == null) return true;
+        _db.WorksheetCollaborators.Remove(row);
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    private const string OwnerOnlyMessage = "Only the owner of this worksheet can do that.";
+
     private Task<string> NewUniqueTokenAsync()
         => ShareTokens.NewUniqueAsync(t => _db.Worksheets.AnyAsync(w => w.ShareToken == t));
 
     // ===== intern =====
 
+    /// <summary>Blätter, die der Nutzer sehen und bearbeiten darf: eigene und die mit ihm geteilten (1.144.0).</summary>
+    private IQueryable<Worksheet> Accessible(int userId)
+        => _db.Worksheets.Where(w => w.UserId == userId || w.Collaborators.Any(c => c.UserId == userId));
+
     private Task<Worksheet?> LoadAsync(int userId, int id)
-        => _db.Worksheets.Include(w => w.Items).FirstOrDefaultAsync(w => w.Id == id && w.UserId == userId);
+        => Accessible(userId).Include(w => w.Items).FirstOrDefaultAsync(w => w.Id == id);
+
+    /// <summary>Eigenes Blatt; <c>null</c> = nicht sichtbar (404), Mitbearbeiter → 403 (Besitzer-Aktion).</summary>
+    private async Task<Worksheet?> LoadOwnAsync(int userId, int id)
+    {
+        var sheet = await LoadAsync(userId, id);
+        if (sheet != null && sheet.UserId != userId) throw new ForbiddenException(OwnerOnlyMessage);
+        return sheet;
+    }
 
     private async Task<WorksheetItem?> FindItemAsync(int userId, int id, int itemId)
         => await _db.WorksheetItems
             .Include(i => i.Worksheet)
-            .FirstOrDefaultAsync(i => i.Id == itemId && i.WorksheetId == id && i.Worksheet.UserId == userId);
+            .FirstOrDefaultAsync(i => i.Id == itemId && i.WorksheetId == id
+                && (i.Worksheet.UserId == userId || i.Worksheet.Collaborators.Any(c => c.UserId == userId)));
+
+    /// <summary>Jede Änderung: Zeitstempel und Änderungszähler weiter.</summary>
+    private static void Touch(Worksheet sheet)
+    {
+        sheet.UpdatedAt = DateTime.UtcNow;
+        sheet.Version++;
+    }
+
+    /// <summary>
+    /// Schutz vor stillem Überschreiben: hat der Client einen Stand mitgeschickt und ein Mitbearbeiter inzwischen
+    /// geändert, gilt die Änderung nicht (409 <c>worksheet_conflict</c>; der Client lädt neu).
+    /// </summary>
+    private static void CheckBase(Worksheet sheet, int? baseVersion)
+    {
+        if (baseVersion.HasValue && baseVersion.Value != sheet.Version)
+            throw new ConflictException("Someone else changed this worksheet in the meantime. It has been reloaded — please check and try again.")
+            { Code = ApiErrorCodes.WorksheetConflict };
+    }
 
     private static string Key(string fen, string orientation) => fen + '|' + orientation;
 
@@ -507,14 +652,29 @@ public class WorksheetService
         return parts[1] is "w" or "b";
     }
 
-    private static WorksheetDto ToDto(Worksheet sheet) => new()
+    /// <summary>Blatt-DTO samt Besitzername und Mitbearbeiterzahl (eine kleine Abfrage).</summary>
+    private async Task<WorksheetDto> ToDtoAsync(Worksheet sheet, int userId)
+    {
+        var dto = ToDto(sheet, userId);
+        dto.CollaboratorCount = await _db.WorksheetCollaborators.CountAsync(c => c.WorksheetId == sheet.Id);
+        if (!dto.IsOwner)
+            dto.OwnerName = await _db.AppUsers.Where(u => u.Id == sheet.UserId)
+                .Select(u => u.Profile != null && u.Profile.DisplayName != null && u.Profile.DisplayName != "" ? u.Profile.DisplayName : u.Username)
+                .FirstOrDefaultAsync();
+        return dto;
+    }
+
+    private static WorksheetDto ToDto(Worksheet sheet, int userId) => new()
     {
         Id = sheet.Id,
         Name = sheet.Name,
         IsClipboard = sheet.IsClipboard,
         PerPage = sheet.PerPage,
         BoardTheme = sheet.BoardTheme,
-        Description = sheet.Description,
+        // Die Notiz ist nur für den Besitzer — Mitbearbeiter sehen sie nicht.
+        Description = sheet.UserId == userId ? sheet.Description : null,
+        IsOwner = sheet.UserId == userId,
+        Version = sheet.Version,
         ItemCount = sheet.Items.Count,
         Themes = ParseThemes(sheet.Themes),
         ShareToken = sheet.ShareToken,
@@ -523,6 +683,22 @@ public class WorksheetService
         UpdatedAt = sheet.UpdatedAt,
         Items = sheet.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(ToDto).ToList(),
     };
+
+    private static WorksheetItemUpdateResultDto ToUpdateResult(WorksheetItem item)
+    {
+        var dto = new WorksheetItemUpdateResultDto { SheetVersion = item.Worksheet.Version };
+        Fill(dto, item);
+        return dto;
+    }
+
+    private static void Fill(WorksheetItemDto dto, WorksheetItem item)
+    {
+        var src = ToDto(item);
+        dto.Id = src.Id; dto.SortOrder = src.SortOrder; dto.Fen = src.Fen; dto.Orientation = src.Orientation;
+        dto.Heading = src.Heading; dto.Text = src.Text; dto.SolutionMoves = src.SolutionMoves; dto.SourceThemes = src.SourceThemes;
+        dto.Source = src.Source; dto.SourceId = src.SourceId; dto.BookId = src.BookId; dto.IsInfoLine = src.IsInfoLine;
+        dto.IsDisabled = src.IsDisabled;
+    }
 
     private static WorksheetItemDto ToDto(WorksheetItem item) => new()
     {

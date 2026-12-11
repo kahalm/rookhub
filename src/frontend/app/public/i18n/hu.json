@@ -59,7 +59,8 @@
     "room_not_author": "Ezt a megjegyzést csak a szerzője és a vezető módosíthatja.",
     "room_participant_mismatch": "Ez a résztvevő-azonosító egy másik böngészőhöz tartozik — töltsd újra az oldalt.",
     "room_lines_throttled": "Túl gyakran küldöd a motor változatait.",
-    "room_not_owner": "Ezt csak a szoba tulajdonosa teheti meg."
+    "room_not_owner": "Ezt csak a szoba tulajdonosa teheti meg.",
+    "worksheet_conflict": "Valaki más közben módosította ezt a lapot. Újratöltöttük — ellenőrizd, és próbáld újra."
   },
   "common": {
     "optional": "Nem kötelező",
@@ -3563,7 +3564,8 @@
       "ebook_uploaded_anonymous": "A(z) „{{title}}” e-könyvet bejelentkezés nélkül töltötték fel",
       "ebook_ready": "„{{title}}” feldolgozva — {{diagrams}} diagram felismerve.",
       "woodpecker_challenge_received": "{{username}} Woodpecker-edzésre hív ki",
-      "woodpecker_challenge_accepted": "{{username}} elfogadta a Woodpecker-kihívásodat"
+      "woodpecker_challenge_accepted": "{{username}} elfogadta a Woodpecker-kihívásodat",
+      "worksheet_shared": "{{username}} közös szerkesztésre megosztotta veled a(z) „{{sheetName}}” feladatlapot"
     },
     "markAllRead": "Mind megjelölése olvasottként",
     "filter": {
@@ -4198,6 +4200,31 @@
     "allWhite": {
       "switch": "Minden állás: világos lép",
       "help": "Az olyan állások, ahol sötét lép, színtükrözve jelennek meg: a tábla fentről lefelé tükrözve és a színek felcserélve, így mindenhol világos lép, a gyalogok pedig továbbra is jó irányba haladnak. Érvényes erre a nézetre, a nyomtatásra és a megosztott linkre; a mentett állások változatlanok maradnak."
+    },
+    "collab": {
+      "title": "„{{name}}” közös szerkesztése",
+      "hint": "A társszerkesztők ugyanúgy hozzáadhatnak, rendezhetnek, módosíthatnak és nyomtathatnak állásokat, mint te. Csak te törölheted a lapot, kapcsolhatod a nyilvános linket és kezelheted ezt a listát. A jegyzetedet nem látják.",
+      "sharedWith": "Társszerkesztők",
+      "pickFriends": "Barátok hozzáadása",
+      "noFriends": "Még nincsenek barátaid — lent bármelyik RookHub-felhasználóra rákereshetsz.",
+      "shareButton": "Hozzáadás ({{count}})",
+      "unshareTooltip": "Társszerkesztő eltávolítása",
+      "shared": "{{count}} társszerkesztő hozzáadva.",
+      "sharedOne": "{{count}} társszerkesztő hozzáadva.",
+      "sharedPartial": "{{shared}} hozzáadva, {{skipped}} kihagyva.",
+      "nothingShared": "Senki sem lett hozzáadva (már társszerkesztő vagy nem található).",
+      "unshared": "{{name}} már nem szerkesztheti ezt a lapot.",
+      "failed": "Nem sikerült módosítani a társszerkesztőket.",
+      "loadFailed": "Nem sikerült betölteni a társszerkesztőket.",
+      "searchLabel": "Keresés az összes felhasználó között",
+      "searchPlaceholder": "Felhasználónév vagy megjelenített név",
+      "searchNone": "Nincs találat.",
+      "button": "Társszerkesztők ({{n}})",
+      "count": "{{n}} társszerkesztő",
+      "sharedBy": "Megosztotta veled: {{name}}",
+      "sharedWithMe": "Velem megosztva",
+      "leave": "Lap elhagyása",
+      "leaveConfirm": "Elhagyod a(z) „{{name}}” lapot? Eltűnik a listádról, a tulajdonosnál megmarad."
     }
   },
   "games": {

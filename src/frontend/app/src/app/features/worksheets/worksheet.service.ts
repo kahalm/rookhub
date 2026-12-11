@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { map, Observable, of, tap } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
+import { ShareBatchResult, ShareRecipient } from '../../shared/share-with-friends/share-with-friends-dialog.base';
 
 /** Wählbare Dichten (Diagramme je A4-Seite) — Backend `WorksheetService.AllowedPerPage` muss passen. */
 export const WORKSHEET_PER_PAGE = [1, 2, 4, 6, 8, 9, 12, 16] as const;
@@ -42,6 +43,23 @@ export interface WorksheetSummary {
   allWhiteToMove?: boolean;
   createdAt: string;
   updatedAt: string;
+  /** Gehört das Blatt mir? `false` = mit mir zum Mitbearbeiten geteilt (1.144.0). Fehlt = eigenes. */
+  isOwner?: boolean;
+  /** Besitzer — nur bei geteilten Blättern gesetzt. */
+  ownerName?: string | null;
+  /** Anzahl der Mitbearbeiter. */
+  collaboratorCount?: number;
+  /** Änderungsstand; geht als `baseVersion` mit, damit nichts still überschrieben wird. */
+  version?: number;
+}
+
+/** Fehlercode der API, wenn ein Mitbearbeiter dazwischen geändert hat (409). */
+export const WORKSHEET_CONFLICT = 'worksheet_conflict';
+
+/** Ist das ein „jemand anderes hat inzwischen geändert“-Fehler? */
+export function isWorksheetConflict(err: unknown): boolean {
+  const e = err as { status?: number; error?: { code?: string } } | null;
+  return e?.status === 409 && e.error?.code === WORKSHEET_CONFLICT;
 }
 
 /** Eine Aufgabe des Blatts: die Stellung selbst plus die Worte, die der Ersteller dazu schreibt. */
@@ -110,6 +128,8 @@ export interface AddItemsResult {
   skipped: number;
   total: number;
   full: boolean;
+  /** Stand des Blatts nach dem Senden. */
+  version?: number;
 }
 
 /**
@@ -168,6 +188,8 @@ export class WorksheetService {
     infoLinesEnabled?: boolean;
     /** „Alle Stellungen: Weiß am Zug“ ein-/ausschalten. */
     allWhiteToMove?: boolean;
+    /** Stand, auf dem geändert wurde (abweichend → 409 `worksheet_conflict`). */
+    baseVersion?: number;
   }): Observable<Worksheet> {
     return this.http.put<Worksheet>(`${this.apiUrl}/${id}`, patch).pipe(tap(() => this.invalidateTargets()));
   }
@@ -177,8 +199,9 @@ export class WorksheetService {
   }
 
   /** Alle Stellungen eines Blatts entfernen (das Blatt bleibt). */
-  clear(id: number): Observable<Worksheet> {
-    return this.http.delete<Worksheet>(`${this.apiUrl}/${id}/items`).pipe(tap(() => this.invalidateTargets()));
+  clear(id: number, baseVersion?: number): Observable<Worksheet> {
+    const query = baseVersion === undefined ? '' : `?baseVersion=${baseVersion}`;
+    return this.http.delete<Worksheet>(`${this.apiUrl}/${id}/items${query}`).pipe(tap(() => this.invalidateTargets()));
   }
 
   /** Stellungen anhängen; `worksheetId` `null` = Zwischenablage. */
@@ -187,8 +210,11 @@ export class WorksheetService {
       .pipe(tap(() => this.invalidateTargets()));
   }
 
-  updateItem(id: number, itemId: number, patch: Partial<Pick<WorksheetItem, 'heading' | 'text' | 'orientation' | 'isDisabled'>>): Observable<WorksheetItem> {
-    return this.http.put<WorksheetItem>(`${this.apiUrl}/${id}/items/${itemId}`, patch);
+  updateItem(
+    id: number, itemId: number,
+    patch: Partial<Pick<WorksheetItem, 'heading' | 'text' | 'orientation' | 'isDisabled'>> & { baseVersion?: number },
+  ): Observable<WorksheetItem & { sheetVersion?: number }> {
+    return this.http.put<WorksheetItem & { sheetVersion?: number }>(`${this.apiUrl}/${id}/items/${itemId}`, patch);
   }
 
   removeItem(id: number, itemId: number): Observable<void> {
@@ -217,8 +243,30 @@ export class WorksheetService {
   }
 
   /** Reihenfolge setzen (Item-IDs in Wunsch-Abfolge). */
-  reorder(id: number, itemIds: number[]): Observable<Worksheet> {
-    return this.http.put<Worksheet>(`${this.apiUrl}/${id}/order`, { itemIds });
+  reorder(id: number, itemIds: number[], baseVersion?: number): Observable<Worksheet> {
+    return this.http.put<Worksheet>(`${this.apiUrl}/${id}/order`, baseVersion === undefined ? { itemIds } : { itemIds, baseVersion });
+  }
+
+  // ===== Mitbearbeiter (1.144.0) =====
+
+  collaborators(id: number): Observable<ShareRecipient[]> {
+    return this.http.get<ShareRecipient[]>(`${this.apiUrl}/${id}/collaborators`);
+  }
+
+  /** Beliebige Nutzer als Mitbearbeiter hinzufügen (nur Besitzer). */
+  addCollaborators(id: number, userIds: number[]): Observable<ShareBatchResult> {
+    return this.http.post<ShareBatchResult>(`${this.apiUrl}/${id}/collaborators`, { userIds })
+      .pipe(tap(() => this.invalidateTargets()));
+  }
+
+  /** Als Mitbearbeiter das Blatt verlassen (beim Besitzer bleibt es). */
+  leave(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}/collaborators/me`).pipe(tap(() => this.invalidateTargets()));
+  }
+
+  /** Mitbearbeiter entfernen (Besitzer). */
+  removeCollaborator(id: number, userId: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}/collaborators/${userId}`).pipe(tap(() => this.invalidateTargets()));
   }
 
   /**

@@ -19,6 +19,7 @@ public partial class AppDbContext : DbContext
     public DbSet<FavoritePuzzle> FavoritePuzzles => Set<FavoritePuzzle>();
     public DbSet<Worksheet> Worksheets => Set<Worksheet>();
     public DbSet<WorksheetItem> WorksheetItems => Set<WorksheetItem>();
+    public DbSet<WorksheetCollaborator> WorksheetCollaborators => Set<WorksheetCollaborator>();
     public DbSet<RevengeNotification> RevengeNotifications => Set<RevengeNotification>();
     public DbSet<Repertoire> Repertoires => Set<Repertoire>();
     public DbSet<RepertoireFile> RepertoireFiles => Set<RepertoireFile>();

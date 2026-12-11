@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
-import { WorksheetService } from './worksheet.service';
+import { WorksheetService, isWorksheetConflict } from './worksheet.service';
 
 describe('WorksheetService', () => {
   let svc: WorksheetService;
@@ -122,5 +122,38 @@ describe('WorksheetService', () => {
     expect(req.request.method).toBe('PUT');
     expect(req.request.body.itemIds).toEqual([9, 3, 7]);
     req.flush({});
+  });
+
+  it('Mitbearbeiter: Liste, Hinzufügen, Entfernen, Verlassen (1.144.0)', () => {
+    svc.collaborators(4).subscribe();
+    http.expectOne(r => r.method === 'GET' && r.url === '/api/worksheets/4/collaborators').flush([]);
+    svc.addCollaborators(4, [7, 8]).subscribe();
+    const add = http.expectOne(r => r.method === 'POST' && r.url === '/api/worksheets/4/collaborators');
+    expect(add.request.body).toEqual({ userIds: [7, 8] });
+    add.flush({ shared: 2 });
+    svc.removeCollaborator(4, 7).subscribe();
+    http.expectOne(r => r.method === 'DELETE' && r.url === '/api/worksheets/4/collaborators/7').flush(null);
+    svc.leave(4).subscribe();
+    http.expectOne(r => r.method === 'DELETE' && r.url === '/api/worksheets/4/collaborators/me').flush(null);
+  });
+
+  it('Leeren und Umsortieren schicken den Stand mit, ohne Stand bleibt der Rumpf wie bisher', () => {
+    svc.clear(4, 6).subscribe();
+    http.expectOne(r => r.method === 'DELETE' && r.urlWithParams === '/api/worksheets/4/items?baseVersion=6').flush({});
+    svc.reorder(4, [2, 1], 6).subscribe();
+    const withBase = http.expectOne(r => r.method === 'PUT' && r.url === '/api/worksheets/4/order');
+    expect(withBase.request.body).toEqual({ itemIds: [2, 1], baseVersion: 6 });
+    withBase.flush({});
+    svc.reorder(4, [1, 2]).subscribe();
+    const plain = http.expectOne(r => r.method === 'PUT' && r.url === '/api/worksheets/4/order');
+    expect(plain.request.body).toEqual({ itemIds: [1, 2] });
+    plain.flush({});
+  });
+
+  it('erkennt den Konflikt-Fehler nur an Status 409 UND Code', () => {
+    expect(isWorksheetConflict({ status: 409, error: { code: 'worksheet_conflict' } })).toBeTrue();
+    expect(isWorksheetConflict({ status: 409, error: { code: 'other' } })).toBeFalse();
+    expect(isWorksheetConflict({ status: 500 })).toBeFalse();
+    expect(isWorksheetConflict(null)).toBeFalse();
   });
 });

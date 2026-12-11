@@ -171,7 +171,8 @@
     "room_not_author": "Only the author or the leader can change this comment.",
     "room_participant_mismatch": "This participant belongs to another browser — reload the page.",
     "room_lines_throttled": "Engine lines are being sent too often.",
-    "room_not_owner": "Only the owner of the room can do this."
+    "room_not_owner": "Only the owner of the room can do this.",
+    "worksheet_conflict": "Someone else changed this worksheet in the meantime. It has been reloaded — please check and try again."
   },
   "common": {
     "optional": "Optional",
@@ -266,7 +267,8 @@
       "ebook_uploaded_anonymous": "The e-book “{{title}}” was uploaded without an account",
       "ebook_ready": "“{{title}}” is ready — {{diagrams}} diagrams recognised.",
       "woodpecker_challenge_received": "{{username}} challenges you to a Woodpecker training",
-      "woodpecker_challenge_accepted": "{{username}} accepted your Woodpecker challenge"
+      "woodpecker_challenge_accepted": "{{username}} accepted your Woodpecker challenge",
+      "worksheet_shared": "{{username}} shared the worksheet “{{sheetName}}” with you to edit"
     },
     "chessableDuration": "fetched in {{fetchTime}}, queued {{queueTime}}",
     "viewAll": "View all",
@@ -3764,6 +3766,31 @@
     "allWhite": {
       "switch": "All positions: White to move",
       "help": "Positions with Black to move are shown colour-mirrored: board flipped top to bottom and colours swapped, so White moves everywhere and pawns still run the right way. Applies to this view, the printout and the shared link; the saved positions stay unchanged."
+    },
+    "collab": {
+      "title": "Edit “{{name}}” together",
+      "hint": "Collaborators can add, sort, edit and print positions, just like you. Only you can delete the worksheet, switch the public link and manage this list. Your private note stays hidden from them.",
+      "sharedWith": "Collaborators",
+      "pickFriends": "Add friends",
+      "noFriends": "No friends yet — search for any RookHub user below.",
+      "shareButton": "Add ({{count}})",
+      "unshareTooltip": "Remove collaborator",
+      "shared": "{{count}} collaborators added.",
+      "sharedOne": "{{count}} collaborator added.",
+      "sharedPartial": "Added {{shared}}; {{skipped}} skipped.",
+      "nothingShared": "Nobody added (already a collaborator or not found).",
+      "unshared": "{{name}} can no longer edit this worksheet.",
+      "failed": "Could not change the collaborators.",
+      "loadFailed": "Could not load the collaborators.",
+      "searchLabel": "Search all users",
+      "searchPlaceholder": "Username or display name",
+      "searchNone": "Nobody found.",
+      "button": "Collaborators ({{n}})",
+      "count": "{{n}} collaborators",
+      "sharedBy": "Shared with you by {{name}}",
+      "sharedWithMe": "Shared with me",
+      "leave": "Leave worksheet",
+      "leaveConfirm": "Leave “{{name}}”? It disappears from your list; the owner keeps it."
     }
   },
   "games": {

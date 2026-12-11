@@ -86,58 +86,83 @@
     } @else {
       <div class="wl-list">
         @for (sheet of named; track sheet.id) {
-          <!-- Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört der ersten Aktion (Blatt öffnen); PDF und ⋮ bleiben
-               eigene Ziele. -->
-          <mat-card class="wl-sheet rh-tile">
-            <div class="wl-meta">
-              <span class="wl-name">
-                {{ sheet.name }}
-                @if (sheet.shareToken) {
-                  <mat-icon class="wl-shared" [matTooltip]="'worksheets.share.toggle' | translate"
-                            [attr.aria-label]="'worksheets.share.toggle' | translate">qr_code_2</mat-icon>
-                }
-              </span>
-              <!-- b1-rk-aufgabenblaetter-datum-umbruch: jede Angabe eine ungeteilte Einheit, „ · “ als ::before (DESIGN 5.13) —
-                   sonst brach am Handy das Datum mitten im Wert um („Oct 11,“ / „2026“). -->
-              <span class="wl-sub rh-dots">
-                <span class="wl-part">{{ 'worksheets.count' | translate: { n: sheet.itemCount } }}</span>
-                <span class="wl-part">{{ 'worksheets.perPage.short' | translate: { n: sheet.perPage } }}</span>
-                <span class="wl-part">{{ sheet.updatedAt | date:'mediumDate' }}</span>
-              </span>
-              @if (sheet.description) {
-                <!-- Besitzer-Notiz (Herkunft o. Ä.), nur hier in der eigenen Übersicht. -->
-                <span class="wl-description">{{ sheet.description }}</span>
-              }
-              @if (sheet.themes.length > 0) {
-                <span class="wl-themes">
-                  @for (t of sheet.themes; track t) { <span class="wl-theme">#{{ t }}</span> }
-                </span>
-              }
-            </div>
-            <div class="wl-actions">
-              <a mat-icon-button class="wl-open rh-tile-target" [routerLink]="['/worksheets', sheet.id]"
-                 [appIconLabel]="'worksheets.list.open' | translate">
-                <mat-icon>edit</mat-icon>
-              </a>
-              <a mat-icon-button [routerLink]="['/worksheets', sheet.id, 'print']" [queryParams]="{ print: 1 }"
-                 [appIconLabel]="'worksheets.print' | translate">
-                <mat-icon>picture_as_pdf</mat-icon>
-              </a>
-              <!-- d3-rk-ws-liste-loeschen-direkt-sichtbar: Löschen nicht gleichrangig neben PDF, sondern als letzter
-                   (roter) Eintrag im ⋮-Menü (DESIGN 5.4/5.5). -->
-              <button mat-icon-button class="wl-more" type="button" [matMenuTriggerFor]="sheetMenu"
-                      [appIconLabel]="'common.moreActions' | translate">
-                <mat-icon>more_vert</mat-icon>
-              </button>
-              <mat-menu #sheetMenu="matMenu" xPosition="before">
-                <button mat-menu-item class="delete-item" type="button" (click)="remove(sheet)">
-                  <mat-icon>delete</mat-icon>{{ 'common.delete' | translate }}
-                </button>
-              </mat-menu>
-            </div>
-          </mat-card>
+          <ng-container *ngTemplateOutlet="sheetCard; context: { $implicit: sheet }" />
         }
       </div>
     }
+
+    @if (sharedWithMe.length > 0) {
+      <!-- Mit mir geteilt (1.144.0): Blätter anderer, die ich mitbearbeite — Besitzer auf der Karte, ⋮ = verlassen. -->
+      <div class="wl-section-title" data-testid="wl-shared-title">{{ 'worksheets.collab.sharedWithMe' | translate }}</div>
+      <div class="wl-list">
+        @for (sheet of sharedWithMe; track sheet.id) {
+          <ng-container *ngTemplateOutlet="sheetCard; context: { $implicit: sheet }" />
+        }
+      </div>
+    }
+
+    <ng-template #sheetCard let-sheet>
+      <!-- Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört der ersten Aktion (Blatt öffnen); PDF und ⋮ bleiben
+           eigene Ziele. -->
+      <mat-card class="wl-sheet rh-tile">
+        <div class="wl-meta">
+          <span class="wl-name">
+            {{ sheet.name }}
+            @if (sheet.shareToken) {
+              <mat-icon class="wl-shared" [matTooltip]="'worksheets.share.toggle' | translate"
+                        [attr.aria-label]="'worksheets.share.toggle' | translate">qr_code_2</mat-icon>
+            }
+          </span>
+          <!-- b1-rk-aufgabenblaetter-datum-umbruch: jede Angabe eine ungeteilte Einheit, „ · “ als ::before (DESIGN 5.13) —
+               sonst brach am Handy das Datum mitten im Wert um („Oct 11,“ / „2026“). -->
+          <span class="wl-sub rh-dots">
+            <span class="wl-part">{{ 'worksheets.count' | translate: { n: sheet.itemCount } }}</span>
+            <span class="wl-part">{{ 'worksheets.perPage.short' | translate: { n: sheet.perPage } }}</span>
+            <span class="wl-part">{{ sheet.updatedAt | date:'mediumDate' }}</span>
+          </span>
+          @if (sheet.isOwner === false) {
+            <span class="wl-owner"><mat-icon>group</mat-icon>{{ 'worksheets.collab.sharedBy' | translate: { name: sheet.ownerName } }}</span>
+          } @else if ((sheet.collaboratorCount ?? 0) > 0) {
+            <span class="wl-owner"><mat-icon>group</mat-icon>{{ 'worksheets.collab.count' | translate: { n: sheet.collaboratorCount } }}</span>
+          }
+          @if (sheet.description) {
+            <!-- Besitzer-Notiz (Herkunft o. Ä.), nur hier in der eigenen Übersicht. -->
+            <span class="wl-description">{{ sheet.description }}</span>
+          }
+          @if (sheet.themes.length > 0) {
+            <span class="wl-themes">
+              @for (t of sheet.themes; track t) { <span class="wl-theme">#{{ t }}</span> }
+            </span>
+          }
+        </div>
+        <div class="wl-actions">
+          <a mat-icon-button class="wl-open rh-tile-target" [routerLink]="['/worksheets', sheet.id]"
+             [appIconLabel]="'worksheets.list.open' | translate">
+            <mat-icon>edit</mat-icon>
+          </a>
+          <a mat-icon-button [routerLink]="['/worksheets', sheet.id, 'print']" [queryParams]="{ print: 1 }"
+             [appIconLabel]="'worksheets.print' | translate">
+            <mat-icon>picture_as_pdf</mat-icon>
+          </a>
+          <!-- d3-rk-ws-liste-loeschen-direkt-sichtbar: Löschen nicht gleichrangig neben PDF, sondern als letzter
+               (roter) Eintrag im ⋮-Menü (DESIGN 5.4/5.5). -->
+          <button mat-icon-button class="wl-more" type="button" [matMenuTriggerFor]="sheetMenu"
+                  [appIconLabel]="'common.moreActions' | translate">
+            <mat-icon>more_vert</mat-icon>
+          </button>
+          <mat-menu #sheetMenu="matMenu" xPosition="before">
+            @if (sheet.isOwner === false) {
+              <button mat-menu-item class="delete-item" type="button" (click)="leave(sheet)">
+                <mat-icon>logout</mat-icon>{{ 'worksheets.collab.leave' | translate }}
+              </button>
+            } @else {
+              <button mat-menu-item class="delete-item" type="button" (click)="remove(sheet)">
+                <mat-icon>delete</mat-icon>{{ 'common.delete' | translate }}
+              </button>
+            }
+          </mat-menu>
+        </div>
+      </mat-card>
+    </ng-template>
   }
 </div>

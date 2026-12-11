@@ -77,6 +77,7 @@ describe('notificationCategory', () => {
     expect(notificationCategory('chessable_import_failed')).toBe('courses');
     expect(notificationCategory('chessable_new_course')).toBe('courses');
     expect(notificationCategory('chessable_token_added')).toBe('courses');
+    expect(notificationCategory('worksheet_shared')).toBe('courses');
   });
 
   it('maps friend events to the friends bucket', () => {

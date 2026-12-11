@@ -152,3 +152,15 @@
   .wd-btn-label { display: none; }
   .wd-meta { margin-bottom: 0.5rem; }
 }
+
+// Mit mir geteiltes Blatt (1.144.0): Besitzer-Zeile über den Einstellungen.
+.wd-owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+}

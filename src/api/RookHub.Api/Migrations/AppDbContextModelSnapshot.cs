@@ -10890,6 +10890,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ShareToken")
@@ -10898,6 +10901,33 @@ namespace RookHub.Api.Migrations
                     b.HasIndex("UserId", "IsClipboard");
 
                     b.ToTable("Worksheets");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.WorksheetCollaborator", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorksheetId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("WorksheetId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("WorksheetCollaborators");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.WorksheetItem", b =>
@@ -13557,6 +13587,25 @@ namespace RookHub.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.WorksheetCollaborator", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.Worksheet", "Worksheet")
+                        .WithMany("Collaborators")
+                        .HasForeignKey("WorksheetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("Worksheet");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.WorksheetItem", b =>
                 {
                     b.HasOne("RookHub.Api.Models.Worksheet", "Worksheet")
@@ -13757,6 +13806,8 @@ namespace RookHub.Api.Migrations
 
             modelBuilder.Entity("RookHub.Api.Models.Worksheet", b =>
                 {
+                    b.Navigation("Collaborators");
+
                     b.Navigation("Items");
                 });
 #pragma warning restore 612, 618

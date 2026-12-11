@@ -171,7 +171,8 @@
     "room_not_author": "Diesen Kommentar dürfen nur der Autor und die Leitung ändern.",
     "room_participant_mismatch": "Diese Teilnehmer-Kennung gehört zu einem anderen Browser — lade die Seite neu.",
     "room_lines_throttled": "Engine-Linien werden zu oft geschickt.",
-    "room_not_owner": "Das darf nur der Besitzer des Raums."
+    "room_not_owner": "Das darf nur der Besitzer des Raums.",
+    "worksheet_conflict": "Jemand anderes hat das Blatt inzwischen geändert. Es wurde neu geladen — bitte prüfen und noch einmal versuchen."
   },
   "common": {
     "optional": "Optional",
@@ -266,7 +267,8 @@
       "ebook_uploaded_anonymous": "Ohne Anmeldung wurde das E-Book „{{title}}“ hochgeladen",
       "ebook_ready": "„{{title}}“ ist fertig verarbeitet — {{diagrams}} Diagramme erkannt.",
       "woodpecker_challenge_received": "{{username}} fordert dich zu einem Woodpecker-Training heraus",
-      "woodpecker_challenge_accepted": "{{username}} hat deine Woodpecker-Herausforderung angenommen"
+      "woodpecker_challenge_accepted": "{{username}} hat deine Woodpecker-Herausforderung angenommen",
+      "worksheet_shared": "{{username}} hat das Aufgabenblatt „{{sheetName}}“ zum Mitbearbeiten mit dir geteilt"
     },
     "chessableDuration": "Holzeit {{fetchTime}}, Wartezeit {{queueTime}}",
     "viewAll": "Alle anzeigen",
@@ -3764,6 +3766,31 @@
     "allWhite": {
       "switch": "Alle Stellungen: Weiß am Zug",
       "help": "Stellungen mit Schwarz am Zug werden farbgespiegelt gezeigt: Brett von oben nach unten gespiegelt und Farben getauscht, damit überall Weiß zieht und die Bauern trotzdem richtig laufen. Gilt für diese Ansicht, den Ausdruck und den geteilten Link; die gespeicherten Stellungen bleiben unverändert."
+    },
+    "collab": {
+      "title": "„{{name}}“ gemeinsam bearbeiten",
+      "hint": "Mitbearbeiter dürfen Stellungen hinzufügen, ordnen, ändern und drucken wie du. Nur du kannst das Blatt löschen, den öffentlichen Link schalten und diese Liste pflegen. Deine Notiz sehen sie nicht.",
+      "sharedWith": "Mitbearbeiter",
+      "pickFriends": "Freunde hinzufügen",
+      "noFriends": "Noch keine Freunde — unten nach beliebigen RookHub-Nutzern suchen.",
+      "shareButton": "Hinzufügen ({{count}})",
+      "unshareTooltip": "Mitbearbeiter entfernen",
+      "shared": "{{count}} Mitbearbeiter hinzugefügt.",
+      "sharedOne": "{{count}} Mitbearbeiter hinzugefügt.",
+      "sharedPartial": "{{shared}} hinzugefügt, {{skipped}} übersprungen.",
+      "nothingShared": "Niemand hinzugefügt (schon dabei oder nicht gefunden).",
+      "unshared": "{{name}} kann das Blatt nicht mehr bearbeiten.",
+      "failed": "Mitbearbeiter konnten nicht geändert werden.",
+      "loadFailed": "Mitbearbeiter konnten nicht geladen werden.",
+      "searchLabel": "Alle Nutzer durchsuchen",
+      "searchPlaceholder": "Benutzer- oder Anzeigename",
+      "searchNone": "Niemand gefunden.",
+      "button": "Mitbearbeiter ({{n}})",
+      "count": "{{n}} Mitbearbeiter",
+      "sharedBy": "Mit dir geteilt von {{name}}",
+      "sharedWithMe": "Mit mir geteilt",
+      "leave": "Blatt verlassen",
+      "leaveConfirm": "„{{name}}“ verlassen? Es verschwindet aus deiner Liste; beim Besitzer bleibt es."
     }
   },
   "games": {

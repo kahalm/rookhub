@@ -7,6 +7,7 @@ import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-
 import { TextFieldModule } from '@angular/cdk/text-field';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,13 +18,16 @@ import { MatSlideToggle, MatSlideToggleModule } from '@angular/material/slide-to
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
+import { apiErrorText } from '../../core/api-error';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { FlashcardBoardComponent } from '../courses/flashcards/flashcard-board.component';
 import { QrCodeComponent } from '../../shared/qr-code/qr-code.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import {
-  WORKSHEET_BOARD_THEMES, WORKSHEET_PER_PAGE, Worksheet, WorksheetItem, WorksheetService, worksheetBoardTheme,
+  WORKSHEET_BOARD_THEMES, WORKSHEET_PER_PAGE, Worksheet, WorksheetItem, WorksheetService, isWorksheetConflict,
+  worksheetBoardTheme,
 } from './worksheet.service';
+import { WorksheetCollaboratorsDialogComponent, WorksheetCollaboratorsDialogData } from './worksheet-collaborators-dialog.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
 import { whiteToMoveView } from '../../shared/chess/color-mirror';
@@ -96,6 +100,7 @@ export class WorksheetDetailComponent implements OnInit {
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
   private confirm = inject(ConfirmService);
+  private dialog = inject(MatDialog);
 
   ngOnInit(): void {
     // Die Adresse wechselt auch INNERHALB dieser Komponente: „Als Aufgabenblatt speichern" führt von
@@ -140,6 +145,33 @@ export class WorksheetDetailComponent implements OnInit {
     return this.sheet.isClipboard ? this.translate.instant('worksheets.clipboard') : this.sheet.name;
   }
 
+  /** Eigenes Blatt? Mit mir geteilte (Mitbearbeiter, 1.144.0) dürfen nicht löschen, öffentlich teilen, Notiz sehen. */
+  get isOwner(): boolean { return this.sheet?.isOwner !== false; }
+
+  // ===== Schutz vor stillem Überschreiben (1.144.0) =====
+  //
+  // Jede Änderung zählt `version` am Server um eins hoch. Wer überschreiben würde (Texte, Name, Themen, Reihenfolge,
+  // Leeren), schickt den Stand mit, auf dem er gearbeitet hat; hat ein Mitbearbeiter dazwischen geändert, kommt 409
+  // `worksheet_conflict`, die Seite sagt es und lädt neu. Lokal wird schon beim Absenden hochgezählt, damit zwei
+  // schnell hintereinander verlassene Felder sich nicht gegenseitig als „fremde Änderung“ melden.
+
+  /** Stand für die nächste Änderung reservieren: gibt den mitzuschickenden Stand zurück und zählt lokal weiter. */
+  private claim(): number | undefined {
+    if (!this.sheet || this.sheet.version === undefined) return undefined;
+    return this.sheet.version++;
+  }
+
+  /** Patch samt reserviertem Stand (ohne bekannten Stand bleibt der Rumpf wie bisher). */
+  private withBase<T extends object>(patch: T): T & { baseVersion?: number } {
+    const baseVersion = this.claim();
+    return baseVersion === undefined ? patch : { ...patch, baseVersion };
+  }
+
+  /** Antwort des Servers übernehmen (nie zurück: lokal kann schon weiter reserviert sein). */
+  private settle(version: number | undefined): void {
+    if (this.sheet && version !== undefined) this.sheet.version = Math.max(this.sheet.version ?? 0, version);
+  }
+
   /** Wer ist am Zug? Steht in der FEN — auf dem Blatt (und hier in der Vorschau) die halbe Aufgabe. */
   whiteToMove(item: WorksheetItem): boolean {
     return fenWhiteToMove(this.view(item).fen);
@@ -155,8 +187,10 @@ export class WorksheetDetailComponent implements OnInit {
     if (!this.sheet || !!this.sheet.allWhiteToMove === on) return;
     const before = !!this.sheet.allWhiteToMove;
     this.sheet.allWhiteToMove = on;   // optimistisch
+    this.claim();
     this.worksheets.update(this.sheet.id, { allWhiteToMove: on }).subscribe({
-      error: () => { if (this.sheet) this.sheet.allWhiteToMove = before; this.failed(); this.cdr.markForCheck(); },
+      next: sheet => this.settle(sheet.version),
+      error: err => { if (this.sheet) this.sheet.allWhiteToMove = before; this.failed(err); this.cdr.markForCheck(); },
     });
   }
 
@@ -180,9 +214,9 @@ export class WorksheetDetailComponent implements OnInit {
 
   private persistOrder(): void {
     if (!this.sheet) return;
-    this.worksheets.reorder(this.sheet.id, this.sheet.items.map(i => i.id)).subscribe({
+    this.worksheets.reorder(this.sheet.id, this.sheet.items.map(i => i.id), this.claim()).subscribe({
       next: sheet => { this.sheet = sheet; this.cdr.markForCheck(); },
-      error: () => { this.failed(); this.load(); },
+      error: err => { this.failed(err); this.load(); },
     });
   }
 
@@ -191,8 +225,8 @@ export class WorksheetDetailComponent implements OnInit {
   /** Überschrift/Begleittext sichern, sobald das Feld den Fokus verlässt (kein „Speichern"-Knopf). */
   saveItem(item: WorksheetItem): void {
     if (!this.sheet) return;
-    this.worksheets.updateItem(this.sheet.id, item.id, { heading: item.heading, text: item.text })
-      .subscribe({ error: () => this.failed() });
+    this.worksheets.updateItem(this.sheet.id, item.id, this.withBase({ heading: item.heading, text: item.text }))
+      .subscribe({ next: res => this.settle(res.sheetVersion), error: err => this.failed(err) });
   }
 
   /** Brett drehen — die Aufgabe steht oft für die andere Seite („Schwarz am Zug, was nun?"). */
@@ -201,8 +235,10 @@ export class WorksheetDetailComponent implements OnInit {
     const orientation = item.orientation === 'white' ? 'black' : 'white';
     const before = item.orientation;
     item.orientation = orientation;   // optimistisch
+    this.claim();
     this.worksheets.updateItem(this.sheet.id, item.id, { orientation }).subscribe({
-      error: () => { item.orientation = before; this.failed(); },
+      next: res => this.settle(res.sheetVersion),
+      error: err => { item.orientation = before; this.failed(err); },
     });
   }
 
@@ -212,8 +248,10 @@ export class WorksheetDetailComponent implements OnInit {
     const isDisabled = !item.isDisabled;
     const before = !!item.isDisabled;
     item.isDisabled = isDisabled;   // optimistisch
+    this.claim();
     this.worksheets.updateItem(this.sheet.id, item.id, { isDisabled }).subscribe({
-      error: () => { item.isDisabled = before; this.failed(); },
+      next: res => this.settle(res.sheetVersion),
+      error: err => { item.isDisabled = before; this.failed(err); },
     });
   }
 
@@ -231,14 +269,17 @@ export class WorksheetDetailComponent implements OnInit {
     const info = this.sheet.items.filter(i => i.isInfoLine);
     const before = info.map(i => !!i.isDisabled);
     info.forEach(i => (i.isDisabled = !on));   // optimistisch
+    this.claim();
     this.worksheets.update(this.sheet.id, { infoLinesEnabled: on }).subscribe({
-      error: () => { info.forEach((i, k) => (i.isDisabled = before[k])); this.failed(); },
+      next: sheet => this.settle(sheet.version),
+      error: err => { info.forEach((i, k) => (i.isDisabled = before[k])); this.failed(err); },
     });
   }
 
   removeItem(item: WorksheetItem): void {
     if (!this.sheet) return;
     const sheetId = this.sheet.id;
+    this.claim();
     this.worksheets.removeItem(sheetId, item.id).subscribe({
       next: () => {
         if (!this.sheet) return;
@@ -246,7 +287,7 @@ export class WorksheetDetailComponent implements OnInit {
         this.sheet.itemCount = this.sheet.items.length;
         this.cdr.markForCheck();
       },
-      error: () => this.failed(),
+      error: err => this.failed(err),
     });
   }
 
@@ -273,8 +314,10 @@ export class WorksheetDetailComponent implements OnInit {
     if (!this.sheet || this.sheet.perPage === perPage) return;
     const before = this.sheet.perPage;
     this.sheet.perPage = perPage;   // optimistisch
+    this.claim();
     this.worksheets.update(this.sheet.id, { perPage }).subscribe({
-      error: () => { if (this.sheet) this.sheet.perPage = before; this.failed(); },
+      next: sheet => this.settle(sheet.version),
+      error: err => { if (this.sheet) this.sheet.perPage = before; this.failed(err); },
     });
   }
 
@@ -285,11 +328,12 @@ export class WorksheetDetailComponent implements OnInit {
     const before = this.sheet.description ?? null;
     if (next === (before ?? '')) return;
     this.sheet.description = next || null;   // optimistisch
-    this.worksheets.update(this.sheet.id, { description: next }).subscribe({
-      error: () => {
+    this.worksheets.update(this.sheet.id, this.withBase({ description: next })).subscribe({
+      next: sheet => this.settle(sheet.version),
+      error: err => {
         if (this.sheet) this.sheet.description = before;
         this.descriptionDraft = before ?? '';
-        this.failed();
+        this.failed(err);
       },
     });
   }
@@ -298,8 +342,10 @@ export class WorksheetDetailComponent implements OnInit {
     if (!this.sheet || this.boardTheme === boardTheme) return;
     const before = this.sheet.boardTheme ?? null;
     this.sheet.boardTheme = boardTheme;   // optimistisch
+    this.claim();
     this.worksheets.update(this.sheet.id, { boardTheme }).subscribe({
-      error: () => { if (this.sheet) this.sheet.boardTheme = before; this.failed(); },
+      next: sheet => this.settle(sheet.version),
+      error: err => { if (this.sheet) this.sheet.boardTheme = before; this.failed(err); },
     });
   }
 
@@ -312,9 +358,15 @@ export class WorksheetDetailComponent implements OnInit {
   applyRename(): void {
     const name = this.renameDraft.trim();
     if (!this.sheet || !name) { this.renaming = false; return; }
-    this.worksheets.update(this.sheet.id, { name }).subscribe({
-      next: sheet => { this.sheet = { ...sheet, items: this.sheet?.items ?? [] }; this.renaming = false; this.cdr.markForCheck(); },
-      error: () => { this.renaming = false; this.failed(); },
+    this.worksheets.update(this.sheet.id, this.withBase({ name })).subscribe({
+      next: sheet => {
+        // Nur die Blattfelder übernehmen; Aufgaben und ein lokal schon weiter reservierter Stand bleiben.
+        const version = Math.max(this.sheet?.version ?? 0, sheet.version ?? 0);
+        this.sheet = { ...sheet, items: this.sheet?.items ?? [], version };
+        this.renaming = false;
+        this.cdr.markForCheck();
+      },
+      error: err => { this.renaming = false; this.failed(err); },
     });
   }
 
@@ -333,9 +385,9 @@ export class WorksheetDetailComponent implements OnInit {
     if (!this.sheet || this.sheet.items.length === 0) return;
     this.confirm.ask('worksheets.list.clearConfirm', { n: this.sheet.items.length }).subscribe(ok => {
       if (!ok || !this.sheet) return;
-      this.worksheets.clear(this.sheet.id).subscribe({
+      this.worksheets.clear(this.sheet.id, this.claim()).subscribe({
         next: sheet => { this.sheet = sheet; this.cdr.markForCheck(); },
-        error: () => this.failed(),
+        error: err => this.failed(err),
       });
     });
   }
@@ -397,9 +449,9 @@ export class WorksheetDetailComponent implements OnInit {
     if (!this.sheet) return;
     const before = this.sheet.themes;
     this.sheet.themes = themes;   // optimistisch
-    this.worksheets.update(this.sheet.id, { themes }).subscribe({
-      next: sheet => { if (this.sheet) this.sheet.themes = sheet.themes; this.cdr.markForCheck(); },
-      error: () => { if (this.sheet) this.sheet.themes = before; this.failed(); },
+    this.worksheets.update(this.sheet.id, this.withBase({ themes })).subscribe({
+      next: sheet => { if (this.sheet) this.sheet.themes = sheet.themes; this.settle(sheet.version); this.cdr.markForCheck(); },
+      error: err => { if (this.sheet) this.sheet.themes = before; this.failed(err); },
     });
   }
 
@@ -425,6 +477,7 @@ export class WorksheetDetailComponent implements OnInit {
     const revert = () => { if (toggle) toggle.checked = !share; };
     if (share) {
       this.busy = true;
+      if (!this.sheet.shareToken) this.claim();   // erzeugt der Server ein Token, zählt er den Stand weiter
       this.worksheets.share(this.sheet.id).subscribe({
         next: token => {
           this.busy = false;
@@ -440,6 +493,7 @@ export class WorksheetDetailComponent implements OnInit {
       if (!ok) { revert(); this.cdr.markForCheck(); return; }
       if (!this.sheet) return;
       this.busy = true;
+      this.claim();
       this.worksheets.unshare(this.sheet.id).subscribe({
         next: () => {
           this.busy = false;
@@ -458,8 +512,45 @@ export class WorksheetDetailComponent implements OnInit {
     void copyText(url).then(ok => { if (ok) this.snackbar.copy(this.translate.instant('worksheets.share.copied')); });
   }
 
-  private failed(): void {
-    this.snackbar.warn(this.translate.instant('worksheets.detail.saveError'));
+  // ===== Mitbearbeiter (1.144.0) =====
+
+  /** Dialog „Mitbearbeiter“ (nur Besitzer): Freunde ankreuzen oder beliebige Nutzer suchen. */
+  openCollaborators(): void {
+    if (!this.sheet || this.sheet.isClipboard || !this.isOwner) return;
+    const sheetId = this.sheet.id;
+    this.dialog.open<WorksheetCollaboratorsDialogComponent, WorksheetCollaboratorsDialogData>(
+      WorksheetCollaboratorsDialogComponent, {
+        width: '440px', maxWidth: '95vw',
+        data: { worksheetId: sheetId, worksheetName: this.sheet.name },
+      }).afterClosed().subscribe(() => {
+      // Zähler am Knopf auffrischen (der Dialog kann hinzugefügt UND entfernt haben).
+      this.worksheets.collaborators(sheetId).subscribe({
+        next: list => { if (this.sheet?.id === sheetId) { this.sheet.collaboratorCount = list.length; this.cdr.markForCheck(); } },
+        error: () => { /* nur der Zähler — nächster Seitenaufruf holt ihn */ },
+      });
+    });
+  }
+
+  /** Mitbearbeiter verlässt das Blatt — es verschwindet aus seiner Liste, beim Besitzer bleibt es. */
+  leaveSheet(): void {
+    if (!this.sheet || this.isOwner) return;
+    this.confirm.ask('worksheets.collab.leaveConfirm', { name: this.sheet.name }).subscribe(ok => {
+      if (!ok || !this.sheet) return;
+      this.worksheets.leave(this.sheet.id).subscribe({
+        next: () => this.router.navigate(['/worksheets']),
+        error: err => this.failed(err),
+      });
+    });
+  }
+
+  /** Fehler beim Speichern; hat ein Mitbearbeiter dazwischen geändert (409), sagt das die Meldung und die Seite lädt neu. */
+  private failed(err?: unknown): void {
+    if (isWorksheetConflict(err)) {
+      this.snackbar.warn(apiErrorText(err, this.translate, 'worksheets.detail.saveError'));
+      this.load();
+    } else {
+      this.snackbar.warn(this.translate.instant('worksheets.detail.saveError'));
+    }
     this.cdr.markForCheck();
   }
 }

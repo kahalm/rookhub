@@ -73,7 +73,36 @@ public class Worksheet
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
+    /// <summary>
+    /// Änderungszähler (1.144.0): jede Änderung am Blatt oder an seinen Aufgaben zählt ihn um eins hoch. Wer
+    /// überschreiben würde (Blatt-Felder, Begleittext, Reihenfolge, Leeren), schickt den Stand mit, auf dem er
+    /// gearbeitet hat; passt er nicht, hat ein Mitbearbeiter dazwischen geändert → 409 statt stillem Überschreiben.
+    /// </summary>
+    public int Version { get; set; }
+
     public List<WorksheetItem> Items { get; set; } = new();
+
+    /// <summary>Mitbearbeiter: dürfen das Blatt bearbeiten, erweitern und drucken wie der Besitzer (1.144.0).</summary>
+    public List<WorksheetCollaborator> Collaborators { get; set; } = new();
+}
+
+/// <summary>
+/// Ein Nutzer, mit dem der Besitzer sein Blatt zum MITBEARBEITEN teilt (1.144.0) — anders als der öffentliche Link
+/// (<see cref="Worksheet.ShareToken"/>, nur Lösen) darf er Stellungen hinzufügen, ordnen, entfernen, Texte ändern und
+/// drucken. Löschen des Blatts, der öffentliche Link und die Liste der Mitbearbeiter bleiben beim Besitzer; die
+/// Besitzer-Notiz (<see cref="Worksheet.Description"/>) sieht er nicht.
+/// </summary>
+public class WorksheetCollaborator
+{
+    public int Id { get; set; }
+
+    public int WorksheetId { get; set; }
+    public Worksheet Worksheet { get; set; } = null!;
+
+    public int UserId { get; set; }
+    public AppUser User { get; set; } = null!;
+
+    public DateTime AddedAt { get; set; } = DateTime.UtcNow;
 }
 
 /// <summary>Woher eine Stellung auf dem Blatt stammt — nur Herkunftsvermerk (Rücksprung in den Kurs).</summary>

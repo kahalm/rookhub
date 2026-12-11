@@ -84,7 +84,7 @@ public class PushNotificationService
     public static string CategoryOf(string type) => type switch
     {
         "chessable_import_completed" or "chessable_import_failed" or "chessable_new_course"
-            or "chessable_token_added" or "course_shared" or "repertoire_shared" => "courses",
+            or "chessable_token_added" or "course_shared" or "repertoire_shared" or "worksheet_shared" => "courses",
         "friend_request_received" or "friend_request_accepted" => "friends",
         "challenge_received" or "challenge_resolved" or "revenge_performed"
             or "woodpecker_challenge_received" or "woodpecker_challenge_accepted" => "puzzles",

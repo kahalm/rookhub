@@ -63,7 +63,15 @@ export class WorksheetListComponent implements OnInit {
 
   /** Die benannten Blätter, ggf. auf ein Thema eingedampft. */
   get named(): WorksheetSummary[] {
-    const sheets = this.sheets.filter(s => !s.isClipboard);
+    return this.byTheme(this.sheets.filter(s => !s.isClipboard && s.isOwner !== false));
+  }
+
+  /** „Mit mir geteilt“ (1.144.0): Blätter anderer, die ich mitbearbeite — eigener Abschnitt, Besitzer genannt. */
+  get sharedWithMe(): WorksheetSummary[] {
+    return this.byTheme(this.sheets.filter(s => s.isOwner === false));
+  }
+
+  private byTheme(sheets: WorksheetSummary[]): WorksheetSummary[] {
     if (!this.themeFilter) return sheets;
     return sheets.filter(s => s.themes.some(t => t.toLowerCase() === this.themeFilter!.toLowerCase()));
   }
@@ -143,6 +151,14 @@ export class WorksheetListComponent implements OnInit {
     this.confirm.ask('worksheets.list.deleteConfirm', { name: sheet.name }).subscribe(ok => {
       if (!ok) return;
       this.worksheets.remove(sheet.id).subscribe({ next: () => this.load(), error: () => this.failed() });
+    });
+  }
+
+  /** Mitbearbeiter verlässt ein geteiltes Blatt (beim Besitzer bleibt es). */
+  leave(sheet: WorksheetSummary): void {
+    this.confirm.ask('worksheets.collab.leaveConfirm', { name: sheet.name }).subscribe(ok => {
+      if (!ok) return;
+      this.worksheets.leave(sheet.id).subscribe({ next: () => this.load(), error: () => this.failed() });
     });
   }
 

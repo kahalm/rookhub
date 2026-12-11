@@ -171,7 +171,8 @@
     "room_not_author": "Ovaj komentar smiju mijenjati samo autor i voditelj.",
     "room_participant_mismatch": "Ova oznaka sudionika pripada drugom pregledniku — ponovno učitaj stranicu.",
     "room_lines_throttled": "Linije enginea šalju se prečesto.",
-    "room_not_owner": "To može samo vlasnik sobe."
+    "room_not_owner": "To može samo vlasnik sobe.",
+    "worksheet_conflict": "Netko drugi je u međuvremenu promijenio ovaj list. Ponovno je učitan — provjeri i pokušaj ponovno."
   },
   "common": {
     "optional": "Neobavezno",
@@ -266,7 +267,8 @@
       "ebook_uploaded_anonymous": "E-knjiga »{{title}}« prenesena je bez računa",
       "ebook_ready": "»{{title}}« je obrađeno — prepoznato dijagrama: {{diagrams}}.",
       "woodpecker_challenge_received": "{{username}} te izaziva na Woodpecker trening",
-      "woodpecker_challenge_accepted": "{{username}} je prihvatio/la tvoj Woodpecker izazov"
+      "woodpecker_challenge_accepted": "{{username}} je prihvatio/la tvoj Woodpecker izazov",
+      "worksheet_shared": "{{username}} je s tobom podijelio radni list „{{sheetName}}” za zajedničko uređivanje"
     },
     "chessableDuration": "dohvat {{fetchTime}}, čekanje {{queueTime}}",
     "viewAll": "Prikaži sve",
@@ -3764,6 +3766,31 @@
     "allWhite": {
       "switch": "Sve pozicije: bijeli na potezu",
       "help": "Pozicije u kojima je crni na potezu prikazuju se zrcaljeno po boji: ploča okrenuta odozgo prema dolje i boje zamijenjene, tako da posvuda vuče bijeli, a pješaci i dalje idu u pravom smjeru. Vrijedi za ovaj prikaz, ispis i podijeljenu poveznicu; spremljene pozicije ostaju nepromijenjene."
+    },
+    "collab": {
+      "title": "Zajedno uređujte „{{name}}”",
+      "hint": "Suradnici mogu dodavati, slagati, mijenjati i ispisivati pozicije kao i ti. Samo ti možeš izbrisati list, uključiti javnu poveznicu i uređivati ovaj popis. Tvoju bilješku ne vide.",
+      "sharedWith": "Suradnici",
+      "pickFriends": "Dodaj prijatelje",
+      "noFriends": "Još nemaš prijatelja — dolje potraži bilo kojeg korisnika RookHuba.",
+      "shareButton": "Dodaj ({{count}})",
+      "unshareTooltip": "Ukloni suradnika",
+      "shared": "Dodano suradnika: {{count}}.",
+      "sharedOne": "Dodan {{count}} suradnik.",
+      "sharedPartial": "Dodano {{shared}}, preskočeno {{skipped}}.",
+      "nothingShared": "Nitko nije dodan (već je suradnik ili nije pronađen).",
+      "unshared": "{{name}} više ne može uređivati ovaj list.",
+      "failed": "Suradnike nije bilo moguće promijeniti.",
+      "loadFailed": "Suradnike nije bilo moguće učitati.",
+      "searchLabel": "Pretraži sve korisnike",
+      "searchPlaceholder": "Korisničko ili prikazno ime",
+      "searchNone": "Nitko nije pronađen.",
+      "button": "Suradnici ({{n}})",
+      "count": "Suradnika: {{n}}",
+      "sharedBy": "S tobom podijelio {{name}}",
+      "sharedWithMe": "Podijeljeno sa mnom",
+      "leave": "Napusti list",
+      "leaveConfirm": "Napustiti „{{name}}”? Nestat će s tvog popisa; vlasniku ostaje."
     }
   },
   "games": {

@@ -32,6 +32,10 @@ Karte nie auseinanderlaufen. Gedruckt wird ohne Lösung und ohne Linientitel (de
 | PUT | `/api/worksheets/{id:int}/order` | Reihenfolge `{ itemIds[] }` — unbekannte IDs werden ignoriert, nicht genannte Aufgaben hängen sich hinten an (eine halbe Liste vom Client darf keine Stellung verschwinden lassen) |
 | POST | `/api/worksheets/{id:int}/share` | Öffentlichen Link einschalten (**idempotent** — ein vorhandenes Token bleibt, sonst wären gedruckte QR-Codes tot) → `{ shareToken }`. Die Zwischenablage lässt sich NICHT teilen (404): ihr Inhalt wechselt ständig |
 | DELETE | `/api/worksheets/{id:int}/share` | Link abschalten = Widerruf; ein erneutes Teilen erzeugt ein **neues** Token, gedruckte QR-Codes laufen danach ins Leere |
+| GET | `/api/worksheets/{id:int}/collaborators` | Mitbearbeiter (1.144.0) `[{ userId, username, displayName, sharedAt }]` — sichtbar für Besitzer UND Mitbearbeiter, sonst 404 |
+| POST | `/api/worksheets/{id:int}/collaborators` | Mitbearbeiter hinzufügen `{ userIds[] }` (≤ 50) — **nur Besitzer** (Mitbearbeiter → 403), **beliebige Nutzer** (nicht nur Freunde), Zwischenablage → 400, höchstens `MaxCollaborators` = 50 je Blatt. Antwort `{ shared, skipped[{ userId, reason }] }` mit `self`/`not_found`/`duplicate`; jeder neue bekommt eine Glocke `worksheet_shared` |
+| DELETE | `/api/worksheets/{id:int}/collaborators/me` | Blatt verlassen (der angemeldete Mitbearbeiter) |
+| DELETE | `/api/worksheets/{id:int}/collaborators/{userId:int}` | Mitbearbeiter entfernen — Besitzer jeden, Mitbearbeiter nur sich selbst (sonst 403); idempotent |
 | GET | `/api/worksheets/shared/{token}` | **`[AllowAnonymous]`** — das geteilte Blatt hinter dem Link: Name + Aufgaben (FEN, Ausrichtung, Überschrift, Begleittext, **Lösung**), keine Besitzer-Daten |
 
 **Themen**: ein Blatt trägt bis zu 12 frei wählbare Themen (`Worksheet.Themes`, CSV) — wonach man ein
@@ -52,6 +56,24 @@ nichts wird bewertet. Die Prüf-Logik steht als eigene Klasse `WorksheetTask` in
 `worksheet-solve.component.ts` (ohne Angular/HTTP, damit die Regel einzeln testbar bleibt). **Achtung**:
 wer den Link hat, sieht damit auch die Lösungen des Kurses — das ist die bewusste Entscheidung des
 Teilenden, und Abschalten ist der Widerruf.
+
+**Mitbearbeiter** (1.144.0, Tabelle `WorksheetCollaborators`, Spalte `Worksheets.Version`): der Besitzer teilt ein
+benanntes Blatt mit beliebigen RookHub-Nutzern (Dialog „Mitbearbeiter“ in der Bearbeitung: Freunde ankreuzen oder über
+`/api/friends/search` alle Konten suchen). Mitbearbeiter dürfen alles, was das Blatt formt — lesen, Stellungen
+hinzufügen (auch über „An Aufgabenblatt senden“; das Blatt steht in ihrer Zielliste), ordnen, entfernen, leeren,
+Texte/Name/Themen/Dichte/Brett-Thema ändern, drucken — `WorksheetService.Accessible(userId)` = Besitzer ODER Zeile in
+`WorksheetCollaborators`. **Nur der Besitzer**: Blatt löschen, öffentlichen Link schalten, Mitbearbeiter verwalten
+(alles 403 für Mitbearbeiter, 404 für Fremde) und die Besitzer-Notiz `description` (Mitbearbeitern nie geliefert, ihre
+Änderung wird ignoriert). Die Übersicht liefert eigene Blätter zuerst, danach die geteilten mit `isOwner: false` und
+`ownerName`; jedes Blatt trägt `collaboratorCount` und `version`. Ein Mitbearbeiter kann das Blatt verlassen.
+
+**Schutz vor stillem Überschreiben**: jede Änderung am Blatt oder an einer Aufgabe zählt `Worksheets.Version` um eins
+hoch. `PUT /{id}`, `PUT /{id}/items/{itemId}`, `PUT /{id}/order` (je `baseVersion` im Rumpf) und `DELETE /{id}/items`
+(`?baseVersion=`) prüfen den mitgeschickten Stand; passt er nicht, kommt **409 `worksheet_conflict`** und nichts wird
+geschrieben. Ohne `baseVersion` gibt es keine Prüfung (ältere Clients). Die Bearbeitungsseite schickt den Stand bei allem
+mit, was fremde Arbeit überschreiben könnte (Texte, Name, Notiz, Themen, Reihenfolge, Leeren), zählt bei JEDER Änderung
+schon beim Absenden lokal hoch (zwei schnell verlassene Felder melden sich nicht gegenseitig als Fremdänderung) und lädt
+nach einem 409 mit Hinweis neu. `PUT /{id}/items/{itemId}` antwortet mit `sheetVersion`, `POST /items` mit `version`.
 
 **„Alle Stellungen: Weiß am Zug“** (1.143.0, Spalte `Worksheets.AllWhiteToMove`, `PUT /api/worksheets/{id}` mit
 `allWhiteToMove`, im Übersichts-, Blatt- und geteilten DTO): eine DARSTELLUNG je Blatt. Ist sie an, zeigen Bearbeitung,

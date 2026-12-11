@@ -1,4 +1,5 @@
-import { Directive, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, DestroyRef, Directive, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,10 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
-import { Observable, forkJoin } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, of, switchMap } from 'rxjs';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { FriendsService } from '../../core/friends.service';
-import { Friend } from '../../core/models';
+import { Friend, UserSearchResult } from '../../core/models';
 import { SnackbarService } from '../../core/snackbar.service';
 
 /** Nutzer, mit dem das Objekt bereits geteilt ist (identisch für Kurs- und Repertoire-Freigaben). */
@@ -88,12 +89,36 @@ export const SHARE_DIALOG_TEMPLATE = `
             </div>
           }
         </div>
+
+        <!-- Nutzersuche (nur Dialoge mit searchUsers = true, z. B. Aufgabenblatt-Mitbearbeiter 1.144.0): auch an
+             Nicht-Freunde. Gefundene landen angehakt in derselben Auswahl wie die Freunde. -->
+        @if (searchUsers) {
+          <div class="section">
+            <h3>{{ tk('searchLabel') | translate }}</h3>
+            <input class="user-search" type="search" data-testid="share-user-search" autocomplete="off"
+                   [attr.aria-label]="tk('searchLabel') | translate"
+                   [placeholder]="tk('searchPlaceholder') | translate"
+                   (input)="onSearch($any($event.target).value)">
+            @if (searchResults.length > 0) {
+              <div class="friend-list">
+                @for (u of searchResults; track u.userId) {
+                  <mat-checkbox [checked]="selected.has(u.userId)" (change)="pickFound(u, $event.checked)">
+                    {{ u.displayName || u.username }}
+                    @if (u.displayName) { <span class="uname">{{ '@' + u.username }}</span> }
+                  </mat-checkbox>
+                }
+              </div>
+            } @else if (searchDone) {
+              <p class="empty-state">{{ tk('searchNone') | translate }}</p>
+            }
+          </div>
+        }
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <!-- d9-rk-share-dialog-button-grund: gesperrtes „Teilen (0)“ sagt, was fehlt (DESIGN 5.6, Gestaltung global in
            styles.scss). Ohne Freunde steht schon „noFriends“ im Inhalt — dann kein zweiter Grund. -->
-      @if (!loading && !busy && selected.size === 0 && selectableFriends.length > 0) {
+      @if (!loading && !busy && selected.size === 0 && (selectableFriends.length > 0 || searchUsers)) {
         <span class="why" role="status">{{ 'common.pickFriendFirst' | translate }}</span>
       }
       <button mat-button (click)="dialogRef.close()">{{ 'common.close' | translate }}</button>
@@ -115,6 +140,9 @@ export const SHARE_DIALOG_STYLES = `
     .remove-btn { width: 30px; height: 30px; padding: 3px; }
     .remove-btn mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .friend-list { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+    .user-search { box-sizing: border-box; width: 100%; padding: 8px 10px; margin-bottom: 6px; font: inherit;
+      color: inherit; background: transparent; border: 1px solid var(--mat-sys-outline); border-radius: 6px; }
+    .uname { margin-left: 6px; font-size: 0.82rem; color: var(--mat-sys-on-surface-variant); }
   `;
 
 /**
@@ -131,6 +159,18 @@ export abstract class ShareWithFriendsDialogBase implements OnInit {
   friends: Friend[] = [];
   recipients: ShareRecipient[] = [];
   selected = new Set<number>();
+
+  /** Zusätzlich eine Nutzersuche über alle Konten zeigen (Teilen auch mit Nicht-Freunden). */
+  protected readonly searchUsers: boolean = false;
+  searchResults: UserSearchResult[] = [];
+  /** Es wurde gesucht und nichts gefunden (statt leerer Fläche „niemand gefunden“). */
+  searchDone = false;
+  /** Über die Suche angehakte Nutzer — für die Empfängerliste nach dem Teilen. */
+  private found = new Map<number, UserSearchResult>();
+  private search$ = new Subject<string>();
+  private destroyRef = inject(DestroyRef);
+  /** Ableitungen dürfen OnPush sein: jede asynchrone Antwort markiert die Ansicht (Angular-22-Zeichenfalle). */
+  private cdr = inject(ChangeDetectorRef);
 
   readonly dialogRef = inject<MatDialogRef<unknown>>(MatDialogRef);
   private friendsService = inject(FriendsService);
@@ -152,6 +192,20 @@ export abstract class ShareWithFriendsDialogBase implements OnInit {
   }
 
   ngOnInit(): void {
+    if (this.searchUsers) {
+      this.search$.pipe(
+        debounceTime(250),
+        distinctUntilChanged(),
+        // catchError INNEN: ein Fehler beendet sonst den ganzen Suchstrom (Codereview F5-004).
+        switchMap(q => q.length < 2 ? of(null) : this.friendsService.search(q).pipe(catchError(() => of([])))),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(list => {
+        const shared = new Set(this.recipients.map(r => r.userId));
+        this.searchResults = (list ?? []).filter(u => !shared.has(u.userId));
+        this.searchDone = list !== null && this.searchResults.length === 0;
+        this.cdr.markForCheck();
+      });
+    }
     forkJoin({
       friends: this.friendsService.getFriends(),
       recipients: this.loadRecipients(),
@@ -160,9 +214,11 @@ export abstract class ShareWithFriendsDialogBase implements OnInit {
         this.friends = friends;
         this.recipients = recipients;
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.loading = false;
+        this.cdr.markForCheck();
         this.snackbar.info(this.translate.instant(this.tk('loadFailed')), { action: 'common.ok', duration: 3000 });
         this.dialogRef.close();
       },
@@ -173,6 +229,15 @@ export abstract class ShareWithFriendsDialogBase implements OnInit {
   get selectableFriends(): Friend[] {
     const shared = new Set(this.recipients.map(r => r.userId));
     return this.friends.filter(f => !shared.has(f.userId));
+  }
+
+  onSearch(query: string): void {
+    this.search$.next((query ?? '').trim());
+  }
+
+  pickFound(user: UserSearchResult, checked: boolean): void {
+    if (checked) this.found.set(user.userId, user);
+    this.toggle(user.userId, checked);
   }
 
   toggle(userId: number, checked: boolean): void {
@@ -191,13 +256,18 @@ export abstract class ShareWithFriendsDialogBase implements OnInit {
         // übersprungen hat (Freundschaft inzwischen beendet, Konto weg; Codereview F8-015).
         const known = new Set(this.recipients.map(r => r.userId));
         const skippedIds = new Set((res.skipped ?? []).map(s => s.userId));
-        for (const f of this.friends) {
+        const candidates: { userId: number; username: string; displayName: string | null }[] =
+          [...this.friends, ...[...this.found.values()].filter(u => !this.friends.some(f => f.userId === u.userId))];
+        for (const f of candidates) {
           if (ids.includes(f.userId) && !known.has(f.userId) && !skippedIds.has(f.userId)) {
+            known.add(f.userId);
             this.recipients = [...this.recipients, {
               userId: f.userId, username: f.username, displayName: f.displayName, sharedAt: new Date().toISOString(),
             }];
           }
         }
+        this.searchResults = this.searchResults.filter(u => !known.has(u.userId));
+        this.cdr.markForCheck();
         const skipped = res.skipped?.length ?? 0;
         if (res.shared > 0 && skipped === 0) {
           this.snackbar.success(this.translate.instant(this.tk(res.shared === 1 ? 'sharedOne' : 'shared'), { count: res.shared }));
@@ -209,6 +279,7 @@ export abstract class ShareWithFriendsDialogBase implements OnInit {
       },
       error: err => {
         this.busy = false;
+        this.cdr.markForCheck();
         this.snackbar.info(err?.error?.message || this.translate.instant(this.tk('failed')), { action: 'common.ok', duration: 3000 });
       },
     });
@@ -221,10 +292,12 @@ export abstract class ShareWithFriendsDialogBase implements OnInit {
       next: () => {
         this.busy = false;
         this.recipients = this.recipients.filter(x => x.userId !== r.userId);
+        this.cdr.markForCheck();
         this.snackbar.info(this.translate.instant(this.tk('unshared'), { name: r.displayName || r.username }), { action: 'common.ok', duration: 2500 });
       },
       error: () => {
         this.busy = false;
+        this.cdr.markForCheck();
         this.snackbar.info(this.translate.instant(this.tk('failed')), { action: 'common.ok', duration: 3000 });
       },
     });

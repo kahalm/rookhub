@@ -14,6 +14,10 @@ internal static class TrainingDataEraser
         db.GameMistakeProgresses.RemoveRange(await db.GameMistakeProgresses.Where(m => m.UserId == userId).ToListAsync());
         db.MarkedPositions.RemoveRange(await db.MarkedPositions.Where(m => m.UserId == userId).ToListAsync());
         db.MarkedPositionNoteRevisions.RemoveRange(await db.MarkedPositionNoteRevisions.Where(m => m.UserId == userId).ToListAsync());
+        // Mitbearbeiter (1.144.0): seine Mitgliedschaften an fremden Blättern UND die Mitbearbeiter seiner eigenen Blätter
+        // (InMemory kaskadiert nicht; in MariaDB räumt der FK beides ohnehin ab).
+        db.WorksheetCollaborators.RemoveRange(await db.WorksheetCollaborators
+            .Where(c => c.UserId == userId || c.Worksheet.UserId == userId).ToListAsync());
         db.Worksheets.RemoveRange(await db.Worksheets.Where(w => w.UserId == userId).ToListAsync());
         // Aufgabensammlungen (Woodpecker): der Name ist Freitext. Aufgaben cascaden, Trainings behalten ihren eigenen Satz.
         db.WoodpeckerCollections.RemoveRange(await db.WoodpeckerCollections.Where(c => c.UserId == userId).ToListAsync());
