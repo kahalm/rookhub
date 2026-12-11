@@ -53,10 +53,19 @@ internal sealed class GameAnalysisQueries
     /// <param name="line">Eroeffnungszeile als Filter („e4 e5 Nf3"); leer = alles. Der
     /// Stellungsfilter der Punktepartie-Seite reicht sie durch — gesucht wird ueber ein PRAEFIX,
     /// und das trifft den Index auf <see cref="GameAnalysis.OpeningLine"/>.</param>
+    /// <param name="fen">Stellung als Filter (1.136.0): nur Partien, die durch sie gehen — egal über welche Zugfolge
+    /// (<see cref="GuessPositionSearch"/>). Hat Vorrang vor <paramref name="line"/>; unbrauchbare FEN = 400.</param>
     internal async Task<List<GameAnalysisDto>> ListPublicAsync(CancellationToken ct = default,
-        string? line = null)
+        string? line = null, string? fen = null)
     {
         var query = PublicReady(_db.GameAnalyses.AsNoTracking());
+
+        if (!string.IsNullOrWhiteSpace(fen))
+        {
+            var ids = await new GuessPositionSearch(_db).PlayableIdsAsync(fen, ct);
+            query = query.Where(g => ids.Contains(g.Id));
+            line = null;
+        }
 
         var prefix = GuessOpeningTree.Normalize(line);
         if (prefix.Length > 0)

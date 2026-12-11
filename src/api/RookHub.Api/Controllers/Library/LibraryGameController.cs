@@ -71,9 +71,9 @@ public class LibraryGameController : BaseApiController
     public async Task<ActionResult<LibraryGamePageDto>> Search([FromQuery] string? q, [FromQuery] string? language,
         [FromQuery] int? minCommentedPlies, [FromQuery] int page = 1,
         [FromQuery] int pageSize = LibraryGameService.DefaultPageSize, CancellationToken ct = default,
-        [FromQuery] string? line = null, [FromQuery] bool byPosition = false)
+        [FromQuery] string? line = null, [FromQuery] bool byPosition = false, [FromQuery] string? fen = null)
         => Ok(await _service.SearchAsync(GetUserIdOrNull() ?? 0, q, language, minCommentedPlies,
-                                         page, pageSize, ct, line, byPosition));
+                                         page, pageSize, ct, line, byPosition, fen));
 
     /// <summary>
     /// „Anschauen" (0.567.0): die Partie mit ihren Anmerkungen in <paramref name="lang"/> als PGN — ohne Rechnen. Nur

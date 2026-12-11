@@ -157,6 +157,7 @@ public class EndpointAuthInventoryTests
         // "anonymous-read"- bzw. "anonymous-write"-Rate-Limiter und pruefen die Sitzungskennung.
         "GET /api/game-analyses/public",                             // GameAnalysisController.ListPublic
         "GET /api/guess-tree",                                       // GuessTreeController.Branch
+        "GET /api/guess-tree/count",                                 // GuessTreeController.Count (1.136.0, Zug raten am Analysebrett)
         // Der Stellungsfilter braucht neben dem Baum auch die LISTE des Rohbestands (0.475.5) —
         // Kopfdaten ohne Zuege und ohne Anmerkungen, derselbe Zuschnitt wie der Baum. Das
         // ANFORDERN einer Partie bleibt angemeldet (POST .../request traegt kein AllowAnonymous).

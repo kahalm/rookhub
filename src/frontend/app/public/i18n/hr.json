@@ -5286,7 +5286,20 @@
       "nonePlayable": "Nijedna izračunata partija još ne dolazi do ove pozicije.",
       "moveFailed": "Taj potez nije moguć u ovoj poziciji.",
       "games": "Partije ({{count}})",
-      "anonHint": "Pretraživanje ide i bez računa. Za izračun partije potrebna je prijava jer troši nečije strojno vrijeme."
+      "anonHint": "Pretraživanje ide i bez računa. Za izračun partije potrebna je prijava jer troši nečije strojno vrijeme.",
+      "fenButton": "Postavi poziciju iz FEN-a",
+      "fenApply": "Primijeni",
+      "fenInvalid": "To nije ispravan FEN. Provjeri ploču, tko je na potezu i prava rokade.",
+      "fenPosition": "Pozicija iz FEN-a",
+      "toInitial": "Natrag na početnu poziciju",
+      "fenDepthHint": "Sve partije: pretražuje se prvih 15 poteza svake partije, uključujući transpozicije.",
+      "indexPending": "Još se obrađuje {{count}} partija, brojevi mogu još narasti."
+    },
+    "jump": {
+      "label": "Pogodi potez",
+      "none": "Nijedna partija za pogađanje ne prolazi kroz ovu poziciju.",
+      "playable": "{{count}} za igranje",
+      "library": "{{count}} u zbirci"
     }
   },
   "masterGames": {

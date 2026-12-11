@@ -113,8 +113,9 @@ public class GameAnalysisService
         => _queries.GetHeadUncheckedAsync(id, ct);
 
     /// <inheritdoc cref="GameAnalysisQueries.ListPublicAsync"/>
-    public Task<List<GameAnalysisDto>> ListPublicAsync(CancellationToken ct = default, string? line = null)
-        => _queries.ListPublicAsync(ct, line);
+    public Task<List<GameAnalysisDto>> ListPublicAsync(CancellationToken ct = default, string? line = null,
+        string? fen = null)
+        => _queries.ListPublicAsync(ct, line, fen);
 
     /// <inheritdoc cref="GameAnalysisQueries.SetPublicAsync"/>
     public Task<bool?> SetPublicAsync(int userId, bool isAdmin, int id, bool isPublic, CancellationToken ct = default)

@@ -5286,7 +5286,20 @@
       "nonePlayable": "Noch keine gerechnete Partie erreicht diese Stellung.",
       "moveFailed": "Dieser Zug geht in dieser Stellung nicht.",
       "games": "Partien ({{count}})",
-      "anonHint": "Suchen geht ohne Konto. Eine Partie rechnen zu lassen braucht eine Anmeldung — es verbraucht Rechenzeit, die jemandem gehört."
+      "anonHint": "Suchen geht ohne Konto. Eine Partie rechnen zu lassen braucht eine Anmeldung — es verbraucht Rechenzeit, die jemandem gehört.",
+      "fenButton": "Stellung per FEN setzen",
+      "fenApply": "Übernehmen",
+      "fenInvalid": "Das ist keine gültige FEN. Prüf Brett, Seite am Zug und Rochaderechte.",
+      "fenPosition": "Stellung aus FEN",
+      "toInitial": "Zurück zur Grundstellung",
+      "fenDepthHint": "Alle Partien: gesucht wird in den ersten 15 Zügen jeder Partie, Zugumstellungen eingeschlossen.",
+      "indexPending": "Noch {{count}} Partien werden erfasst, die Zahlen können noch wachsen."
+    },
+    "jump": {
+      "label": "Zug raten",
+      "none": "Keine Partie zum Raten geht durch diese Stellung.",
+      "playable": "{{count}} spielbar",
+      "library": "{{count}} im Bestand"
     }
   },
   "masterGames": {

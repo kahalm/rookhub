@@ -6311,6 +6311,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int?>("PlyCount")
                         .HasColumnType("int");
 
+                    b.Property<int>("PositionsVersion")
+                        .HasColumnType("int");
+
                     b.Property<string>("Result")
                         .HasMaxLength(16)
                         .HasColumnType("varchar(16)");
@@ -6376,6 +6379,8 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("PlayedYear");
 
+                    b.HasIndex("PositionsVersion");
+
                     b.HasIndex("Score");
 
                     b.HasIndex("SourceTitle");
@@ -6387,6 +6392,31 @@ namespace RookHub.Api.Migrations
                     b.HasIndex("Status", "Score");
 
                     b.ToTable("LibraryGames");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.LibraryGamePosition", b =>
+                {
+                    b.Property<long>("KeyHash")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("LibraryGameId")
+                        .HasColumnType("int");
+
+                    b.Property<short>("Ply")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("NextSan")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("NextSan"), "ascii");
+
+                    b.HasKey("KeyHash", "LibraryGameId", "Ply");
+
+                    b.HasIndex("LibraryGameId");
+
+                    b.ToTable("LibraryGamePositions");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.LichessEngineCredential", b =>

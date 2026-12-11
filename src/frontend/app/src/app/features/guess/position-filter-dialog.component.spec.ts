@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
 import { PositionFilterDialogComponent } from './position-filter-dialog.component';
@@ -215,5 +215,99 @@ describe('PositionFilterDialogComponent', () => {
     const liste = http.expectOne(r => r.url === '/api/library-games');
     expect(liste.request.params.get('byPosition')).toBe('true');
     liste.flush({ items: [], total: 2, page: 1, pageSize: 25 });
+  });
+
+  // ── FEN (1.136.0) ──────────────────────────────────────────────────────
+
+  const maroczy = 'r1bqk2r/pp1nppbp/2np2p1/8/2P1P3/2N5/PPN1BPPP/R1BQ1RK1 b kq - 0 9';
+
+  it('FEN einfügen: fragt Baum und Liste nach der STELLUNG, nicht nach der Zugfolge', () => {
+    const c = open();
+    c.toggleFen();
+    c.fenText = maroczy;
+    c.applyFen();
+
+    expect(c.fenMode).toBeTrue();
+    expect(c.fen).toBe(maroczy);
+    const baum = http.expectOne(r => r.url === '/api/guess-tree');
+    expect(baum.request.params.get('fen')).toBe(maroczy);
+    expect(baum.request.params.has('line')).toBeFalse();
+    baum.flush({ line: '', fen: 'k', onlyPlayable: true, total: 2, moves: [{ san: 'Nc5', games: 2 }] });
+    const liste = http.expectOne(r => r.url === '/api/game-analyses/public');
+    expect(liste.request.params.get('fen')).toBe(maroczy);
+    liste.flush([]);
+    expect(c.total).toBe(2);
+
+    // Ein Zug weiter: wieder per FEN, die Stellung NACH dem Zug.
+    c.play({ san: 'Nc5', games: 2 });
+    const weiter = http.expectOne(r => r.url === '/api/guess-tree');
+    expect(weiter.request.params.get('fen')).toContain(' w ');
+    weiter.flush({ line: '', onlyPlayable: true, total: 1, moves: [] });
+    http.expectOne(r => r.url === '/api/game-analyses/public').flush([]);
+    expect(c.lineText).toBe('Nc5');
+
+    // Der Rohbestand bekommt die FEN ebenfalls.
+    c.onlyPlayable = false;
+    c.scopeChanged();
+    http.expectOne(r => r.url === '/api/guess-tree').flush({ line: '', onlyPlayable: false, total: 0, moves: [], indexPending: 3 });
+    const roh = http.expectOne(r => r.url === '/api/library-games');
+    expect(roh.request.params.get('fen')).toContain(' w ');
+    expect(roh.request.params.get('byPosition')).toBe('true');
+    roh.flush({ items: [], total: 0, page: 1, pageSize: 25 });
+    expect(c.indexPending).toBe(3);
+
+    // Zurück zur Grundstellung: wieder der Zugfolgen-Baum.
+    c.clearFen();
+    const grund = http.expectOne(r => r.url === '/api/guess-tree');
+    expect(grund.request.params.has('fen')).toBeFalse();
+    grund.flush({ line: '', onlyPlayable: false, total: 9, moves: [] });
+    http.expectOne(r => r.url === '/api/library-games').flush({ items: [], total: 9, page: 1, pageSize: 25 });
+    expect(c.fenMode).toBeFalse();
+  });
+
+  it('ungültige FEN: freundlicher Satz, keine Abfrage, das Brett bleibt', () => {
+    const fixture = TestBed.createComponent(PositionFilterDialogComponent);
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/guess-tree').flush({ line: '', onlyPlayable: true, total: 0, moves: [] });
+    http.expectOne(r => r.url === '/api/game-analyses/public').flush([]);
+    const c = fixture.componentInstance;
+
+    c.toggleFen();
+    c.fenText = 'r1bqk2r/pp1nppbp b kq';
+    c.applyFen();
+    fixture.detectChanges();
+
+    expect(c.fenError).toBeTrue();
+    expect(c.fenMode).toBeFalse();
+    http.expectNone(r => r.url === '/api/guess-tree');
+    expect((fixture.nativeElement as HTMLElement).querySelector('.fen-error')?.textContent).toContain('guess.tree.fenInvalid');
+  });
+});
+
+/** Der Sprung vom Analysebrett: `/guess?fen=…&scope=all` öffnet den Dialog mit Stellung und Quelle. */
+describe('PositionFilterDialogComponent mit Ausgangsstellung', () => {
+  it('startet an der übergebenen Stellung mit „Alle“', () => {
+    const fen = 'r1bqk2r/pp1nppbp/2np2p1/8/2P1P3/2N5/PPN1BPPP/R1BQ1RK1 b kq - 0 9';
+    TestBed.configureTestingModule({
+      imports: [PositionFilterDialogComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: MatDialogRef, useValue: { close: () => {} } },
+        { provide: MAT_DIALOG_DATA, useValue: { fen, onlyPlayable: false } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PositionFilterDialogComponent);
+    fixture.detectChanges();
+
+    const baum = http.expectOne(r => r.url === '/api/guess-tree');
+    expect(baum.request.params.get('fen')).toBe(fen);
+    expect(baum.request.params.get('onlyPlayable')).toBe('false');
+    baum.flush({ line: '', onlyPlayable: false, total: 1, moves: [] });
+    http.expectOne(r => r.url === '/api/library-games').flush({ items: [], total: 1, page: 1, pageSize: 25 });
+    expect(fixture.componentInstance.fenMode).toBeTrue();
+    http.verify();
+    TestBed.resetTestingModule();
   });
 });

@@ -56,8 +56,8 @@ public class GameAnalysisController : BaseApiController
     [AllowAnonymous]
     [EnableRateLimiting("anonymous-read")]
     public async Task<ActionResult<List<GameAnalysisDto>>> ListPublic(CancellationToken ct,
-        [FromQuery] string? line = null)
-        => Ok(await _service.ListPublicAsync(ct, line));
+        [FromQuery] string? line = null, [FromQuery] string? fen = null)
+        => Ok(await _service.ListPublicAsync(ct, line, fen));
 
     /// <summary>Partie in den kuratierten Bestand aufnehmen bzw. herausnehmen — Besitzer der
     /// Analyse oder Admin. Aendert NICHTS an der Analyse selbst, nur daran, wer sie spielen

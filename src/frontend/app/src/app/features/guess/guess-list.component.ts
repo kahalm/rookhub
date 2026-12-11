@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,6 +20,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { GuessService, GuessSession } from './guess.service';
+import type { PositionFilterDialogData } from './position-filter-dialog.component';
 import { GameAnalysis, GameAnalysisService, GuessUploadStatus } from '../analysis/game-analysis.service';
 import { AuthService } from '../../core/auth.service';
 import { ViewStateService } from '../../core/view-state.service';
@@ -481,6 +482,7 @@ export class GuessListComponent implements OnInit, OnDestroy {
   /** Seite verlassen: eine späte Antwort darf kein neues Nachfassen mehr anlegen (Codereview F3-012). */
   private destroyed = false;
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private dialog = inject(MatDialog);
   private snackbar = inject(SnackbarService);
   private translate = inject(TranslateService);
@@ -673,6 +675,11 @@ export class GuessListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadFilter();
+    // Sprung vom Analysebrett (1.136.0): `/guess?fen=…` öffnet den Stellungsfilter gleich an dieser Stellung,
+    // `&scope=all` mit dem ganzen Rohbestand (wenn es zur Stellung nichts sofort Spielbares gibt).
+    const q = this.route.snapshot.queryParamMap;
+    const fen = q.get('fen');
+    if (fen) this.openPositionFilter(fen, q.get('scope') === 'all' ? false : undefined);
     this.analyses.listPublic().subscribe({
       next: list => { this.curated = list; this.cdr.markForCheck(); },
       error: () => { /* bleibt leer; der Hinweis „noch nichts im Bestand" greift */ },
@@ -827,10 +834,14 @@ export class GuessListComponent implements OnInit, OnDestroy {
    * „Nach Stellung filtern": Brett plus Eroeffnungsbaum. Die Namenssuche daneben beantwortet „ich
    * weiss, wie die Partie heisst" — diese Frage ist die andere, die man vor dem Ueben stellt.
    */
-  openPositionFilter(): void {
+  openPositionFilter(fen?: string, onlyPlayable?: boolean): void {
     import('./position-filter-dialog.component').then(m => {
-      const ref = this.dialog.open(m.PositionFilterDialogComponent, { maxWidth: '96vw' });
+      const data: PositionFilterDialogData = { fen: fen ?? null, onlyPlayable };
+      const ref = this.dialog.open(m.PositionFilterDialogComponent, { maxWidth: '96vw', data });
       ref.afterClosed().subscribe((analysisId?: number) => {
+        // Die Stellung aus der Adresse gilt nur für dieses eine Öffnen — sonst öffnete jedes Neuladen den Dialog erneut.
+        if (fen && !analysisId) this.router.navigate([], { relativeTo: this.route, queryParams: { fen: null, scope: null },
+          queryParamsHandling: 'merge', replaceUrl: true });
         if (analysisId) this.start({ id: analysisId } as GameAnalysis);
         else this.loadOwnGames();
       });

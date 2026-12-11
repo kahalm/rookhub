@@ -247,6 +247,7 @@ public static class LibraryGameReader
         row.PlyCount = stats.PlyCount;
         row.MovesHash = stats.MovesHash;
         row.OpeningLine = StartsFromInitialPosition(row.StartFen) ? Cut(stats.OpeningLine, 200) : null;
+        row.PositionsVersion = 0;   // Zeile neu → Stellungsindex neu (LibraryPositionIndexWorker)
         row.CommentedPlies = stats.CommentedPlies;
         row.FirstCommentedPly = stats.FirstCommentedPly == 0 ? null : stats.FirstCommentedPly;
         row.UpdatedAt = DateTime.UtcNow;

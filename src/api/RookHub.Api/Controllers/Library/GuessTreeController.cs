@@ -21,16 +21,33 @@ namespace RookHub.Api.Controllers.Library;
 public class GuessTreeController : ControllerBase
 {
     private readonly GuessOpeningTree _tree;
+    private readonly GuessPositionSearch _positions;
 
-    public GuessTreeController(GuessOpeningTree tree) => _tree = tree;
+    public GuessTreeController(GuessOpeningTree tree, GuessPositionSearch positions)
+    {
+        _tree = tree;
+        _positions = positions;
+    }
 
     /// <param name="line">Die bisherigen Halbzuege („e4 e5"); leer = Grundstellung.</param>
     /// <param name="onlyPlayable">Nur zaehlen, was schon gerechnet und freigegeben ist. Sonst
     /// zaehlt der ganze Rohbestand — von dort laesst sich eine Partie anfordern.</param>
+    /// <param name="fen">Stellung statt Zugfolge (1.136.0): die Fortsetzungen aus dieser Stellung, Zugumstellungen
+    /// eingeschlossen. Hat Vorrang vor <paramref name="line"/>; unbrauchbare FEN = 400.</param>
     [HttpGet]
     [AllowAnonymous]
     [EnableRateLimiting("anonymous-read")]
     public async Task<ActionResult<OpeningTreeDto>> Branch(CancellationToken ct,
-        [FromQuery] string? line = null, [FromQuery] bool onlyPlayable = true)
-        => Ok(await _tree.BranchAsync(line, onlyPlayable, ct));
+        [FromQuery] string? line = null, [FromQuery] bool onlyPlayable = true, [FromQuery] string? fen = null)
+        => Ok(string.IsNullOrWhiteSpace(fen)
+            ? await _tree.BranchAsync(line, onlyPlayable, ct)
+            : await _positions.BranchAsync(fen, onlyPlayable, ct));
+
+    /// <summary>„Gibt es Partien zum Raten in dieser Stellung?" — beide Quellen in einer Antwort, für den Sprung vom
+    /// Analysebrett (1.136.0). Unbrauchbare FEN = 400.</summary>
+    [HttpGet("count")]
+    [AllowAnonymous]
+    [EnableRateLimiting("anonymous-read")]
+    public async Task<ActionResult<GuessPositionCountDto>> Count([FromQuery] string fen, CancellationToken ct)
+        => Ok(await _positions.CountAsync(fen, ct));
 }

@@ -26,7 +26,8 @@ internal static class OpeningsCommand
             var weg = await raeumen.LibraryGames
                 .Where(g => g.OpeningLine != null && g.StartFen != null
                          && !g.StartFen.StartsWith(GrundstellungBrett))
-                .ExecuteUpdateAsync(s => s.SetProperty(g => g.OpeningLine, (string?)null));
+                .ExecuteUpdateAsync(s => s.SetProperty(g => g.OpeningLine, (string?)null)
+                                          .SetProperty(g => g.PositionsVersion, 0));
             if (weg > 0) Console.WriteLine($"{weg:N0} Eroeffnungszeilen von Partien mit eigener Ausgangsstellung entfernt.");
         }
 
@@ -54,6 +55,7 @@ internal static class OpeningsCommand
                 await db.LibraryGames.Where(g => g.Id == row.Id)
                     .ExecuteUpdateAsync(s => s
                         .SetProperty(g => g.OpeningLine, opening)
+                        .SetProperty(g => g.PositionsVersion, 0)
                         .SetProperty(g => g.FirstCommentedPly, firstComment));
             }
 

@@ -141,6 +141,8 @@ public static partial class DomainServicesSetup
         services.AddScoped<GuessStartPly>();
         services.AddScoped<CommentSetService>();
         services.AddScoped<GuessOpeningTree>();
+        services.AddScoped<GuessPositionSearch>();
+        services.AddScoped<LibraryPositionIndexer>();
         services.AddScoped<CommentTranslationService>();
         services.AddScoped<GuessSessionService>();
         services.AddSingleton<ITextEmbedder>(sp => new OpenAiTextEmbedder(

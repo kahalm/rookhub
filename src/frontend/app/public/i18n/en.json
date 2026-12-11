@@ -5286,7 +5286,20 @@
       "nonePlayable": "No computed game reaches this position yet.",
       "moveFailed": "That move does not work in this position.",
       "games": "Games ({{count}})",
-      "anonHint": "You can browse without an account. Requesting a game to be computed needs a sign-in, because it uses someone's engine time."
+      "anonHint": "You can browse without an account. Requesting a game to be computed needs a sign-in, because it uses someone's engine time.",
+      "fenButton": "Set position from FEN",
+      "fenApply": "Apply",
+      "fenInvalid": "That is not a valid FEN. Check the board, the side to move and the castling rights.",
+      "fenPosition": "Position from FEN",
+      "toInitial": "Back to the starting position",
+      "fenDepthHint": "All games: the first 15 moves of each game are searched, transpositions included.",
+      "indexPending": "Still indexing {{count}} games, the numbers can grow."
+    },
+    "jump": {
+      "label": "Guess the move",
+      "none": "No game to guess goes through this position.",
+      "playable": "{{count}} playable",
+      "library": "{{count}} in the collection"
     }
   },
   "masterGames": {

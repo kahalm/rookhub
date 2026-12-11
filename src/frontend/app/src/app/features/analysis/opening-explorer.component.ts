@@ -15,6 +15,7 @@ import {
   ExplorerSources, RepertoireExplorerService, fitToLocal, formatPercent, readExplorerSettings, saveExplorerSettings,
 } from '../repertoire/repertoire-explorer.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { GuessPositionLinkComponent } from '../guess/guess-position-link.component';
 
 const OPEN_KEY = 'rookhub_analysis_explorer_open';
 /** So lange ruht die Abfrage nach einem Zug — wer mit den Pfeiltasten durch eine Partie läuft,
@@ -52,7 +53,7 @@ function readOpen(): boolean {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconLabelDirective,
     CommonModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule,
-    MatTooltipModule, TranslatePipe, SanPipe,
+    MatTooltipModule, TranslatePipe, SanPipe, GuessPositionLinkComponent,
   ],
   template: `
     <div class="head">
@@ -81,6 +82,9 @@ function readOpen(): boolean {
         }
       }
     </div>
+
+    <!-- „Zug raten“ (1.136.0): Punktepartie-Partien durch diese Stellung — auch bei zugeklapptem Explorer sichtbar. -->
+    <app-guess-position-link [fen]="fen" />
 
     @if (open()) {
       @if (showFilters() && settings().database === 'lichess') {

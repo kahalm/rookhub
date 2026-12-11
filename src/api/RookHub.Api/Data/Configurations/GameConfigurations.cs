@@ -295,6 +295,19 @@ internal sealed class LocalExplorerPositionConfiguration : IEntityTypeConfigurat
     }
 }
 
+// Stellungsindex des Rohbestands (1.136.0, Stellungsfilter der Punktepartie per FEN). Ohne Fremdschlüssel (siehe
+// LibraryGamePosition); die Suche liest je Stellung genau einen Bereich des Primärschlüssels.
+internal sealed class LibraryGamePositionConfiguration : IEntityTypeConfiguration<LibraryGamePosition>
+{
+    public void Configure(EntityTypeBuilder<LibraryGamePosition> e)
+    {
+        e.HasKey(p => new { p.KeyHash, p.LibraryGameId, p.Ply });
+        e.Property(p => p.NextSan).HasMaxLength(10).IsUnicode(false).HasCharSet("ascii");
+        // Neu indizieren löscht die Zeilen einer Partie über diesen Index.
+        e.HasIndex(p => p.LibraryGameId);
+    }
+}
+
 internal sealed class LibraryGameConfiguration : IEntityTypeConfiguration<LibraryGame>
 {
     public void Configure(EntityTypeBuilder<LibraryGame> e)
@@ -320,6 +333,8 @@ internal sealed class LibraryGameConfiguration : IEntityTypeConfiguration<Librar
         // den vollen Tabellenscan, und der laeuft ueber die LONGTEXT-Spalte mit den PGNs:
         // gemessen 22,4 s gegen 0,25 s. Status gehoert deshalb VOR die Zeile.
         e.HasIndex(g => new { g.Status, g.OpeningLine });
+        // Arbeitsliste des Stellungsindex (LibraryPositionIndexWorker): „Fassung ≠ aktuelle, nach Id" — InnoDB hängt die Id an.
+        e.HasIndex(g => g.PositionsVersion);
         // Meisterpartien-Suche (1.038.0): Jahresbereich und ECO-Praefix/-Bereich sind Bereichssuchen auf diesen beiden
         // Spalten; „neueste/aelteste zuerst“ liest PlayedYear sortiert (InnoDB haengt die Id an). Gemessen am echten
         // Bestand (130 572 Zeilen): jede Kombination unter 0,4 s, die meisten unter 20 ms.

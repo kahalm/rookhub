@@ -115,6 +115,8 @@ public class LibraryGameService
     /// <param name="line">Eroeffnungszeile als Filter („e4 e5 Nf3"); leer = alles. Der
     /// Stellungsfilter der Punktepartie-Seite reicht sie durch — eine Praefix-Suche auf dem
     /// Index von <see cref="LibraryGame.OpeningLine"/>.</param>
+    /// <param name="fen">Stellung statt Zugfolge (nur mit <paramref name="byPosition"/>, 1.136.0): Partien, die in
+    /// ihren ersten 30 Halbzuegen durch die Stellung gehen (<see cref="GuessPositionSearch"/>).</param>
     /// <param name="byPosition">Die Anfrage kommt aus dem STELLUNGSFILTER. Dann zaehlen nur Partien
     /// mit Eroeffnungszeile mit: eine Partie mit eigener Ausgangsstellung erreicht keine Stellung des
     /// Baums und darf in seiner Liste nicht auftauchen. Die Namenssuche setzt den Schalter nicht und
@@ -126,7 +128,7 @@ public class LibraryGameService
     /// Ebene tiefer uebereinstimmten.</para></param>
     public async Task<LibraryGamePageDto> SearchAsync(int userId, string? query, string? language,
         int? minCommentedPlies, int page, int pageSize, CancellationToken ct = default,
-        string? line = null, bool byPosition = false)
+        string? line = null, bool byPosition = false, string? fen = null)
     {
         (page, pageSize) = Paging.Normalize(page, pageSize <= 0 ? DefaultPageSize : pageSize, MaxPageSize);
 
@@ -141,7 +143,10 @@ public class LibraryGameService
         {
             rows = rows.Where(g => g.OpeningLine != null);
             var prefix = GuessOpeningTree.Normalize(line);
-            if (prefix.Length > 0)
+            // Eine STELLUNG (1.136.0) statt einer Zugfolge: über den Stellungsindex, Zugumstellungen eingeschlossen.
+            if (!string.IsNullOrWhiteSpace(fen))
+                rows = new GuessPositionSearch(_db).RestrictToPosition(rows, fen);
+            else if (prefix.Length > 0)
             {
                 // Wie im Baum: die Partie, die GENAU hier endet, erreicht die Stellung auch.
                 var mitTrenner = OpeningLines.ContinuationPattern(prefix);

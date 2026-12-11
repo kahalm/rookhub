@@ -901,6 +901,14 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   `--mat-sys-outline`). Keine Linien, kein Bestzug, keine Pfeile; eine andere Stellung blendet sie aus.
 - Analysebrett: Zusatzkarten unter der Zugliste starten zugeklappt — der Eröffnungs-Explorer zeigt nur die Kopfzeile
   (Titel + Aufklapp-Pfeil) und fragt erst aufgeklappt; ein auf dem Gerät gemerkter Zustand gilt weiter (0.760.0).
+- **„Zug raten“ an der Stellung** (1.136.0, `app-guess-position-link`): unter der Kopfzeile des Eröffnungs-Explorers, auch
+  zugeklappt, ein `mat-stroked-button` mit `track_changes` (Symbol der Punktepartie) „Zug raten“ → `/guess?fen=…`, daneben
+  leise (12 px, on-surface-variant, `.rh-dots`) „N spielbar · N im Bestand“. Geht keine Partie durch die Stellung, steht
+  statt des Knopfs ein leiser Satz mit demselben Symbol (kein gesperrter Knopf); in der Grundstellung nichts.
+- **FEN im Stellungsfilter** (1.136.0, Dialog „Nach Stellung filtern“): Symbolknopf `input` in der Knopfzeile unter dem
+  Brett klappt über dem Brett eine Zeile auf — Outline-Feld „FEN“ (Monospace) + `mat-stroked-button` „Übernehmen“;
+  ungültig = Satz in `--rh-error` unter dem Feld (`role="alert"`), kein Snackbar. Mit FEN zeigt die Zugzeile „Stellung aus
+  FEN“, ein zweiter Symbolknopf `restart_alt` führt zur Grundstellung zurück.
 - Analysebrett: Kopfzeile rechts `.header-actions` — „Ohne Engine“/„Mit Engine“ (`mat-stroked-button`, Symbol
   `visibility_off`/`visibility`, `aria-pressed`) vor „Verlauf“; auf dem freien Brett, nicht mit Linien-Baum (dort die
   Karte „Ohne Engine“). Die Adresse führt `?blind=1` mit (0.895.0). Seit 0.898.0 auch mit Linien-Baum (Partie): derselbe Knopf schaltet
@@ -2076,6 +2084,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-11 | 1.136.0 · Analysebrett / Punktepartie | „Zug raten“ im Kopf des Eröffnungs-Explorers (Knopf + leise Zahlen, Leersatz statt gesperrtem Knopf); FEN-Zeile im Stellungsfilter mit Fehlersatz unter dem Feld (8.1) | Von einer Stellung direkt zu Partien zum Raten; FEN einfügen | Wunsch User 11.12. |
 | 2026-12-11 | 1.135.0 · Aufgabenblatt `/w/…` | Löseseite: Umschalter „Farbig“ (Standard, eigene Brett-Einstellung) / „Schwarz-weiß“ bzw. „Wie gedruckt“ je Gerät; „Stellung zurücksetzen“ immer, sobald gezogen; „Tipp“ wie in den Puzzle-Lösern, beim Rechenbrett gesperrt mit Grund (5.12) | Schwarzweiß-Druckbrett am Bildschirm schwer lesbar; Aufgabe neu probieren ohne das Blatt neu zu laden; Hilfe ohne gleich die Lösung zu sehen | Wunsch User 11.12. |
 | 2026-12-08 | 1.129.0 · Löse-Uhr | „Uhr auf 0 setzen“ (`autorenew`) neben jeder hochzählenden Löse-Uhr; nicht bei Zeitlimit und Zeitvergleich mit anderen (Abschnitt Lösezeit) | Zeit verwerfen, in der man nicht da war | Wunsch User 08.12. |
 | 2026-12-08 | 1.128.0 · Woodpecker | Bereich für Einladungen, Herausforderungen und Sammlungen unter den Trainings; Anlegen-Dialog mit Name und „Nur Sammlung speichern“ | Sammlungen teilen und Freunde herausfordern | Wunsch User 08.12. |

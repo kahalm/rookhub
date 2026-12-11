@@ -100,3 +100,48 @@ Platzhalter steht hinten, also trifft es den Index.
 **Das Brett fuehrt der Dialog selbst mit** (chess.js): der Baum liefert nur Zugnamen. Ein Zug, den
 die Stellung nicht hergibt — eine Partie mit abweichender Ausgangsstellung kann so einen liefern —
 verschiebt die Linie deshalb nicht, sondern sagt es.
+
+## Nach STELLUNG statt nach Zugfolge (1.136.0) — FEN-Knopf und Sprung vom Analysebrett
+
+Der Baum oben kennt nur Zugfolgen (`OpeningLine`, Praefix-Suche). Eine Stellung, die ueber eine andere Zugfolge
+entsteht (Zugumstellung), fand er nicht, und eine FEN, die jemand einfuegt oder vom Analysebrett mitbringt, hat gar
+keine Zugfolge. Seit 1.136.0 nehmen alle drei Abfragen zusaetzlich `fen=` (hat Vorrang vor `line`):
+
+| Methode | Endpoint | Auth | Zweck |
+|---|---|---|---|
+| GET | `/api/guess-tree?fen=&onlyPlayable=` | **AllowAnonymous** + RL | Fortsetzungen aus der Stellung, Partien (nicht Fundstellen) gezaehlt; dazu `fen` (Schluessel) und im Rohbestand `indexPending` |
+| GET | `/api/guess-tree/count?fen=` | **AllowAnonymous** + RL | `{ fen, playable, library }` — fuer „Zug raten“ auf dem Analysebrett |
+| GET | `/api/game-analyses/public?fen=` | **AllowAnonymous** + RL | spielbare Partien durch die Stellung |
+| GET | `/api/library-games?fen=&byPosition=true` | wie bisher | Rohbestand durch die Stellung (blaettert, sortiert wie die Namenssuche) |
+
+Eine unbrauchbare FEN antwortet 400 (`DomainValidationException`).
+
+**Schluessel** (`GuessPositionKey`): Brett + Zugrecht + Rochade, OHNE e.p.-Feld und Zaehler — wie `RepertoireReach.Key`
+und `normalizeFen` im Frontend. Zusaetzlich gehaertet fuer fremde Eingabe: die Rochaderechte werden am Brett geprueft
+(König/Turm auf dem Ausgangsfeld) und als „KQkq“ geordnet — ein Editor schreibt gern „KQkq“ ueber jede Stellung —, und
+ohne genau einen König je Seite gilt die FEN als unbrauchbar. Hash: die ersten 8 Byte von SHA-256.
+
+**Zwei Quellen, zwei Wege:**
+
+- **„Nur gerechnete“** sucht in den Stellungszeilen der Analysen (`GameAnalysisPositions`, Index `Fen, Depth`) mit dem
+  Praefix „Brett Zugrecht “ und vergleicht im Speicher genau (die Spalte vergleicht ohne Gross-/Kleinschreibung). Das
+  deckt die GANZE Partie ab, nicht nur die Eroeffnung. Nur freigegebene UND fertig gerechnete Partien (`PublicReady`),
+  wie die Liste darunter.
+- **„Alle“** liest den Stellungsindex des Rohbestands, `LibraryGamePositions` (`KeyHash, LibraryGameId, Ply` als
+  Primaerschluessel, dazu `NextSan` = der Zug danach): je Partie eine Zeile je Stellung der ersten 30 Halbzuege
+  (`OpeningLine` nachgespielt mit Gera.Chess). Gezaehlt wird per `EXISTS`/`COUNT(DISTINCT)` in der Datenbank.
+
+**Gepflegt im Hintergrund** (`LibraryPositionIndexWorker`, alle 20 s, je Takt hoechstens 15 s, pausierbar):
+`LibraryGames.PositionsVersion` ≠ `LibraryPositionIndexer.CurrentVersion` heisst „neu indizieren“ (Index auf der Spalte).
+Neue Partien stehen auf 0; wer `OpeningLine` aendert (`LibraryGameReader.RehashBareResult`, Werkzeug `openings`),
+setzt 0. Regel geaendert → `CurrentVersion` erhoehen, dann baut der Dienst alles neu. Beim ersten Start nach dem Deploy
+ist das der Nachfuell-Lauf ueber ~130 000 Partien; solange er laeuft, nennt der Baum `indexPending`, und der Dialog sagt,
+dass die Zahlen noch wachsen. Migration `LibraryGamePositionIndex` idempotent (`IF NOT EXISTS`), nur leere Tabelle +
+Spalte.
+
+**Oberflaeche:** Im Dialog „Nach Stellung filtern“ setzt der Knopf `input` (unter dem Brett) eine FEN; ungueltige sagt
+eine Zeile unter dem Feld. Mit FEN fragt der Dialog bei jedem Zug per FEN weiter (`restart_alt` fuehrt zur
+Grundstellung und zum Zugfolgen-Baum zurueck). `/guess?fen=…[&scope=all]` oeffnet den Dialog gleich an dieser Stellung
+(danach faellt der Parameter aus der Adresse). Auf dem Analysebrett steht im Kopf des Eroeffnungs-Explorers (auch
+zugeklappt) „Zug raten“ mit den beiden Zahlen (`app-guess-position-link`, 400 ms Ruhezeit, je Stellung gemerkt); ohne
+Spielbares, aber mit Treffern im Rohbestand, oeffnet der Sprung gleich mit „Alle“.

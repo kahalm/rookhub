@@ -1,20 +1,32 @@
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Chess } from 'chess.js';
+import { Chess, DEFAULT_POSITION } from 'chess.js';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { GameAnalysis } from '../analysis/game-analysis.service';
 import { LibraryGame, LibraryService } from './library.service';
 import { OpeningMove, OpeningTreeService } from './opening-tree.service';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { normalizeFen } from '../repertoire/position-filter.util';
+import { completeFen } from './fen-input.util';
+
+/** Was der Aufrufer mitgeben kann (1.136.0): eine Ausgangsstellung — vom Analysebrett über `/guess?fen=` — und die
+ *  Quelle, mit der der Dialog startet. */
+export interface PositionFilterDialogData {
+  fen?: string | null;
+  onlyPlayable?: boolean;
+}
 
 /**
  * „Nach Stellung filtern": das Brett in der Grundstellung, daneben der Eröffnungsbaum. Man klickt
@@ -34,7 +46,8 @@ import { OpeningMove, OpeningTreeService } from './opening-tree.service';
   selector: 'app-position-filter-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatButtonToggleModule,
-    MatIconModule, MatProgressBarModule, RouterLink, TranslatePipe, ChessBoardComponent],
+    MatIconModule, MatProgressBarModule, MatFormFieldModule, MatInputModule, RouterLink, TranslatePipe,
+    ChessBoardComponent, IconLabelDirective],
   template: `
     <h2 mat-dialog-title>{{ 'guess.tree.title' | translate }}</h2>
     <!-- Ein duenner Balken statt zweier Spinner: bis 0.475.2 setzte jeder Klick beide Listen auf
@@ -55,6 +68,22 @@ import { OpeningMove, OpeningTreeService } from './opening-tree.service';
         <p class="muted small hint">{{ 'guess.tree.anonHint' | translate }}</p>
       }
 
+      <!-- FEN einfügen (1.136.0): die Stellung wird über den Stellungsindex gesucht, nicht über die Zugfolge —
+           Zugumstellungen eingeschlossen. Ungültiges sagt die Zeile darunter, das Feld bleibt stehen. -->
+      @if (fenOpen) {
+        <form class="fen-row" (ngSubmit)="applyFen()">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fen-field">
+            <mat-label>FEN</mat-label>
+            <input matInput name="fen" [(ngModel)]="fenText" (ngModelChange)="fenError = false" autocomplete="off"
+                   spellcheck="false" [attr.aria-invalid]="fenError" aria-describedby="pf-fen-error" />
+          </mat-form-field>
+          <button mat-stroked-button type="submit" [disabled]="!fenText.trim()">{{ 'guess.tree.fenApply' | translate }}</button>
+        </form>
+        @if (fenError) {
+          <p id="pf-fen-error" class="fen-error small" role="alert">{{ 'guess.tree.fenInvalid' | translate }}</p>
+        }
+      }
+
       <div class="top">
         <div class="board">
           <app-chess-board [fen]="fen" [lastMove]="lastMove" />
@@ -63,13 +92,26 @@ import { OpeningMove, OpeningTreeService } from './opening-tree.service';
                     [attr.title]="'guess.prevMove' | translate"><mat-icon>undo</mat-icon></button>
             <button mat-icon-button (click)="reset()" [disabled]="!plies.length"
                     [attr.title]="'guess.startPosition' | translate"><mat-icon>first_page</mat-icon></button>
-            <span class="line">{{ lineText || ('guess.tree.startPosition' | translate) }}</span>
+            <button mat-icon-button type="button" class="fen-btn" (click)="toggleFen()" [attr.aria-expanded]="fenOpen"
+                    [appIconLabel]="'guess.tree.fenButton' | translate"><mat-icon>input</mat-icon></button>
+            @if (fenMode) {
+              <button mat-icon-button type="button" (click)="clearFen()"
+                      [appIconLabel]="'guess.tree.toInitial' | translate"><mat-icon>restart_alt</mat-icon></button>
+            }
+            <span class="line">{{ lineText || ((fenMode ? 'guess.tree.fenPosition' : 'guess.tree.startPosition') | translate) }}</span>
           </div>
         </div>
 
         <div class="moves">
           <div class="fade" [class.busy]="loadingTree">
             <p class="muted small">{{ 'guess.tree.total' | translate:{ total } }}</p>
+            @if (fenMode && !onlyPlayable) {
+              <!-- Der Stellungsindex des Rohbestands reicht 30 Halbzüge tief; „Nur gerechnete“ sucht die ganze Partie. -->
+              <p class="muted small">{{ 'guess.tree.fenDepthHint' | translate }}</p>
+              @if (indexPending > 0) {
+                <p class="muted small">{{ 'guess.tree.indexPending' | translate:{ count: (indexPending | number) } }}</p>
+              }
+            }
             @if (!moves.length && !loadingTree) {
               <p class="muted small">{{ 'guess.tree.noMoves' | translate }}</p>
             }
@@ -180,6 +222,10 @@ import { OpeningMove, OpeningTreeService } from './opening-tree.service';
     .ghead .pg { white-space: nowrap; }
     .ghead h3 { margin: 0; font-size: .95rem; font-weight: 600; }
     .hint { margin: 0 0 8px; }
+    .fen-row { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+    .fen-field { flex: 1 1 auto; min-width: 0; }
+    .fen-field input { font-family: monospace; font-size: .85rem; }
+    .fen-error { color: var(--rh-error); margin: 0 0 8px; }
     .row { display: flex; align-items: center; gap: 10px; padding: 6px 0; flex-wrap: wrap; }
     .row + .row { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .who { min-width: 0; }
@@ -205,10 +251,15 @@ export class PositionFilterDialogComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   readonly ref = inject(MatDialogRef<PositionFilterDialogComponent>);
   private auth = inject(AuthService);
+  private data = inject<PositionFilterDialogData | null>(MAT_DIALOG_DATA, { optional: true });
 
   /** So viele Partien je Seite unter dem Baum. Der Rest ist ueber das Blaettern erreichbar —
    * frueher holte die Liste 50 Zeilen ohne jede Anzeige, wie viele es insgesamt sind. */
   private static readonly PageSize = 25;
+
+  /** Ausgangsstellung, wenn der Dialog mit einer FEN läuft (1.136.0) — dann fragt er nach STELLUNG (Stellungsindex,
+   * Zugumstellungen eingeschlossen) statt nach Zugfolge; `null` = Grundstellung und Zugfolgen-Baum wie bisher. */
+  startFen: string | null = null;
 
   /** Das Brett führt der Dialog selbst mit — der Baum liefert nur Zugnamen. */
   private board = new Chess();
@@ -227,11 +278,18 @@ export class PositionFilterDialogComponent implements OnInit {
   loadingTree = true;
   loadingGames = true;
   busy: number | null = null;
+  /** Rohbestand, den der Stellungsindex noch nicht erfasst hat (nur FEN-Abfragen; nach dem Deploy beim Nachfüllen). */
+  indexPending = 0;
+  fenOpen = false;
+  fenText = '';
+  fenError = false;
 
   /** Ohne Konto: suchen ja, anfordern nein — der Dialog sagt es an beiden Stellen. */
   readonly loggedIn = this.auth.isLoggedIn;
 
   get lineText(): string { return this.plies.join(' '); }
+  /** Läuft der Dialog mit eigener Ausgangsstellung? */
+  get fenMode(): boolean { return this.startFen !== null; }
   /** Der Balken oben laeuft, solange irgendetwas nachlaedt — die Listen bleiben derweil stehen. */
   busyAny(): boolean { return this.loadingTree || this.loadingGames; }
   get gameCount(): number { return this.onlyPlayable ? this.playable.length : this.libraryTotal; }
@@ -239,7 +297,44 @@ export class PositionFilterDialogComponent implements OnInit {
     return Math.max(1, Math.ceil(this.libraryTotal / PositionFilterDialogComponent.PageSize));
   }
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    if (this.data?.onlyPlayable !== undefined) this.onlyPlayable = this.data.onlyPlayable;
+    const fen = this.data?.fen ? completeFen(this.data.fen) : null;
+    if (fen) {
+      this.useStart(fen);
+      return;
+    }
+    if (this.data?.fen) { this.fenOpen = true; this.fenText = this.data.fen; this.fenError = true; }
+    this.load();
+  }
+
+  toggleFen(): void {
+    this.fenOpen = !this.fenOpen;
+    this.fenError = false;
+    if (this.fenOpen && !this.fenText) this.fenText = this.fenMode ? this.board.fen() : '';
+  }
+
+  /** „Übernehmen": eine eingefügte FEN wird zur Ausgangsstellung — Ungültiges sagt die Zeile unter dem Feld. */
+  applyFen(): void {
+    const fen = completeFen(this.fenText);
+    if (!fen) { this.fenError = true; this.cdr.markForCheck(); return; }
+    this.fenError = false;
+    this.fenOpen = false;
+    this.useStart(fen);
+  }
+
+  /** Zurück zur Grundstellung und zum Zugfolgen-Baum. */
+  clearFen(): void {
+    this.startFen = null;
+    this.fenText = '';
+    this.reset();
+  }
+
+  /** Ausgangsstellung setzen; die Grundstellung selbst ist kein FEN-Modus (dort zählt der Zugfolgen-Baum alles). */
+  private useStart(fen: string): void {
+    this.startFen = normalizeFen(fen) === normalizeFen(DEFAULT_POSITION) ? null : fen;
+    this.reset();
+  }
 
   /** Anteil an den Partien dieser Stellung — der Balken macht die Verteilung lesbar. */
   share(m: OpeningMove): number {
@@ -266,7 +361,7 @@ export class PositionFilterDialogComponent implements OnInit {
   }
 
   reset(): void {
-    this.board = new Chess();
+    this.board = new Chess(this.startFen ?? DEFAULT_POSITION);
     this.plies = [];
     this.after();
   }
@@ -288,18 +383,24 @@ export class PositionFilterDialogComponent implements OnInit {
     this.load();
   }
 
+  /** Die FEN, nach der gefragt wird — nur im FEN-Modus; sonst gilt die Zugfolge. */
+  private queryFen(): string | null { return this.fenMode ? this.board.fen() : null; }
+
   load(): void {
     const line = this.lineText;
+    const at = this.board.fen();
     this.loadingTree = true;
     this.cdr.markForCheck();
 
-    this.tree.branch(line, this.onlyPlayable).subscribe({
+    this.tree.branch(line, this.onlyPlayable, this.queryFen()).subscribe({
       next: t => {
         // Nur uebernehmen, was zur JETZT angesehenen Stellung gehoert: wer schnell klickt, hat
         // zwei Abfragen unterwegs, und die aeltere darf die neuere nicht ueberschreiben.
-        if (t.line !== this.lineText || t.onlyPlayable !== this.onlyPlayable) return;
+        if (at !== this.board.fen() || t.onlyPlayable !== this.onlyPlayable) return;
+        if (!this.fenMode && t.line !== this.lineText) return;   // Zugfolgen-Baum: der Server nennt seine Zeile
         this.moves = t.moves;
         this.total = t.total;
+        this.indexPending = t.indexPending ?? 0;
         this.loadingTree = false;
         this.cdr.markForCheck();
       },
@@ -311,14 +412,16 @@ export class PositionFilterDialogComponent implements OnInit {
 
   private loadGames(): void {
     const line = this.lineText;
+    const at = this.board.fen();
+    const fen = this.queryFen();
     const scope = this.onlyPlayable;
     this.loadingGames = true;
     this.cdr.markForCheck();
 
     if (scope) {
-      this.tree.playable(line).subscribe({
+      this.tree.playable(line, fen).subscribe({
         next: g => {
-          if (line !== this.lineText || scope !== this.onlyPlayable) return;
+          if (at !== this.board.fen() || scope !== this.onlyPlayable) return;
           this.playable = g; this.loadingGames = false; this.cdr.markForCheck();
         },
         error: () => { this.loadingGames = false; this.cdr.markForCheck(); },
@@ -326,9 +429,9 @@ export class PositionFilterDialogComponent implements OnInit {
       return;
     }
 
-    this.tree.library(line, this.page, PositionFilterDialogComponent.PageSize).subscribe({
+    this.tree.library(line, this.page, PositionFilterDialogComponent.PageSize, fen).subscribe({
       next: p => {
-        if (line !== this.lineText || scope !== this.onlyPlayable) return;
+        if (at !== this.board.fen() || scope !== this.onlyPlayable) return;
         this.library = p.items; this.libraryTotal = p.total;
         this.loadingGames = false; this.cdr.markForCheck();
       },

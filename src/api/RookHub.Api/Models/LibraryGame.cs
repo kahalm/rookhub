@@ -146,6 +146,14 @@ public class LibraryGame
     [MaxLength(200)] public string? OpeningLine { get; set; }
 
     /// <summary>
+    /// Fassung des Stellungsindex (<see cref="LibraryGamePosition"/>), mit der diese Partie zuletzt indiziert wurde;
+    /// <c>0</c> = noch nie bzw. neu zu indizieren. Wer <see cref="OpeningLine"/> ändert, setzt sie auf 0 — der
+    /// Hintergrunddienst (<c>LibraryPositionIndexWorker</c>) holt jede Partie nach, deren Fassung nicht der aktuellen
+    /// (<c>LibraryPositionIndexer.CurrentVersion</c>) entspricht.
+    /// </summary>
+    public int PositionsVersion { get; set; }
+
+    /// <summary>
     /// Spieler, Turnier und Kommentator in EINER kleingeschriebenen Zeichenkette — das Feld, ueber
     /// das die Bestandssuche laeuft. Darauf liegt ein VOLLTEXT-Index.
     ///

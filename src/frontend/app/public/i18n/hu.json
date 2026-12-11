@@ -4878,7 +4878,20 @@
       "nonePlayable": "Még egyetlen kiszámolt játszma sem jut el ebbe az állásba.",
       "moveFailed": "Ez a lépés ebben az állásban nem lehetséges.",
       "games": "Játszmák ({{count}})",
-      "anonHint": "Kereséshez nem kell fiók. Egy játszma kiszámításához be kell jelentkezni, mert valakinek a gépidejét használja."
+      "anonHint": "Kereséshez nem kell fiók. Egy játszma kiszámításához be kell jelentkezni, mert valakinek a gépidejét használja.",
+      "fenButton": "Állás beállítása FEN-ből",
+      "fenApply": "Alkalmaz",
+      "fenInvalid": "Ez nem érvényes FEN. Ellenőrizd a táblát, ki lép és a sáncjogokat.",
+      "fenPosition": "Állás FEN-ből",
+      "toInitial": "Vissza az alapálláshoz",
+      "fenDepthHint": "Minden játszma: minden játszma első 15 lépésében keresünk, lépéscserékkel együtt.",
+      "indexPending": "Még {{count}} játszma feldolgozása folyik, a számok még nőhetnek."
+    },
+    "jump": {
+      "label": "Találd ki a lépést",
+      "none": "Egyetlen kitalálós játszma sem megy át ezen az álláson.",
+      "playable": "{{count}} játszható",
+      "library": "{{count}} az állományban"
     }
   },
   "masterGames": {

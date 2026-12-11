@@ -1,7 +1,7 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -450,5 +450,26 @@ describe('GuessListComponent Zeilenraster', () => {
     expect(css).toContain('.gl-container{max-width:min(var(--page-max-width),96vw);margin:12pxauto16px;');
     expect(css).toMatch(/\.sec-head\{[^}]*margin-bottom:4px/);
     expect(css).toMatch(/\.mat-mdc-tab-body-content\{padding-top:4px/);
+  });
+
+  /** Sprung vom Analysebrett (1.136.0): `/guess?fen=…&scope=all` öffnet den Stellungsfilter an dieser Stellung. */
+  it('öffnet bei ?fen= den Stellungsfilter mit Stellung und Quelle', () => {
+    const fen = 'r1bqk2r/pp1nppbp/2np2p1/8/2P1P3/2N5/PPN1BPPP/R1BQ1RK1 b kq - 0 9';
+    const open = spyOn(GuessListComponent.prototype, 'openPositionFilter');
+    TestBed.configureTestingModule({
+      imports: [GuessListComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: AuthService, useValue: { isLoggedIn: false } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ fen, scope: 'all' }) } } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.createComponent(GuessListComponent).detectChanges();
+
+    expect(open).toHaveBeenCalledOnceWith(fen, false);
+    http.match(() => true).forEach(r => r.flush([]));
+    TestBed.resetTestingModule();
   });
 });
