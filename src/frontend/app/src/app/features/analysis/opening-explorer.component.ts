@@ -16,6 +16,7 @@ import {
 } from '../repertoire/repertoire-explorer.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { GuessPositionLinkComponent } from '../guess/guess-position-link.component';
+import { plyOfFen } from '../explorer/explorer-game.util';
 
 const OPEN_KEY = 'rookhub_analysis_explorer_open';
 /** So lange ruht die Abfrage nach einem Zug — wer mit den Pfeiltasten durch eine Partie läuft,
@@ -176,10 +177,14 @@ function readOpen(): boolean {
                                       <li>
                                         <span class="res">{{ gameResult(g) }}</span>
                                         @if (g.url) {
-                                          <a [href]="g.url" target="_blank" rel="noopener">{{ players(g) }}</a>
+                                          <!-- Lichess-Partie (1.137.0): RookHub-Seite zum Nachspielen und Raten an dieser Stellung;
+                                               das kleine Symbol daneben öffnet sie weiter auf lichess.org. -->
+                                          <a [routerLink]="['/explorer/game/lichess', g.id]" [queryParams]="{ ply: ply }" target="_blank" class="lichess-game">{{ players(g) }}</a>
+                                          <a class="ext" [href]="g.url" target="_blank" rel="noopener"
+                                             [attr.aria-label]="'games.masterGame.onLichess' | translate" [title]="'games.masterGame.onLichess' | translate"><mat-icon>open_in_new</mat-icon></a>
                                         } @else if (g.path) {
                                           <!-- Lokale Meisterpartie (0.980.0): Ansicht „Meisterpartie“ dieser Seite, in neuem Tab wie der Lichess-Link. -->
-                                          <a [routerLink]="g.path" target="_blank" class="master-game">{{ players(g) }}</a>
+                                          <a [routerLink]="g.path" [queryParams]="{ ply: ply }" target="_blank" class="master-game">{{ players(g) }}</a>
                                         } @else {
                                           <span>{{ players(g) }}</span>
                                         }
@@ -256,6 +261,8 @@ function readOpen(): boolean {
     tr.games-row:hover { background: none; }
     ul.games { list-style: none; margin: 0; padding: 2px 0 4px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
     ul.games li { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+    ul.games a.ext { display: inline-flex; align-self: center; color: var(--mat-sys-on-surface-variant); }
+    ul.games a.ext mat-icon { font-size: 14px; width: 14px; height: 14px; }
     .res { font-family: 'Roboto Mono', monospace; min-width: 2.6em; }
     .date { color: color-mix(in srgb, currentColor 55%, transparent); }
     .foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 12px;
@@ -264,6 +271,9 @@ function readOpen(): boolean {
 })
 export class OpeningExplorerComponent implements OnInit, OnChanges, OnDestroy {
   @Input({ required: true }) fen = '';
+  /** Halbzug NACH dem aufgeklappten Zug (die Partieliste gilt der Stellung danach) — dort öffnet die Partieseite
+   *  (`?ply=`, 1.137.0). */
+  get ply(): number { return plyOfFen(this.fen) + 1; }
   /** SAN des angeklickten Zugs — die Analyse spielt ihn aufs Brett. */
   @Output() playMove = new EventEmitter<string>();
 

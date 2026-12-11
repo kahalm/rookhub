@@ -224,7 +224,9 @@ describe('OpeningExplorerComponent', () => {
     expect(items.length).toBe(2);
     expect(items[0].textContent).toContain('1-0');
     expect(items[0].textContent).toContain('Caruana, Fabiano (2818) – Carlsen, Magnus (2882)');
-    expect(items[0].querySelector('a').getAttribute('href')).toBe('https://lichess.org/g1');
+    // 1.137.0: die Partie öffnet in RookHub (Zug raten), an der Stellung nach dem Zug; lichess.org bleibt als Symbol daneben.
+    expect(items[0].querySelector('a').getAttribute('href')).toBe('/explorer/game/lichess/g1?ply=1');
+    expect(items[0].querySelector('a.ext').getAttribute('href')).toBe('https://lichess.org/g1');
     expect(items[1].textContent).toContain('½-½');
     expect(items[1].textContent).toContain('Ding, Liren – Nepo (2790)');
     expect(items[1].querySelector('a')).toBeNull();   // lokale Meisterpartie: kein Link

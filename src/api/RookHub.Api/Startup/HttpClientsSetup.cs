@@ -1,3 +1,4 @@
+using RookHub.Api.Services.Library;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Chessable;
 using RookHub.Api.Services.Engines;
@@ -218,6 +219,12 @@ public static class HttpClientsSetup
         {
             client.BaseAddress = new Uri(LichessExplorerClient.BaseUrl);
             client.Timeout = TimeSpan.FromSeconds(15);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+        });
+        // Partien von lichess.org für die Punktepartie (1.137.0): PGN-Export + Kontosuche, gedrosselt im Client.
+        services.AddHttpClient<LichessGameClient>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(20);
             client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
         });
         // Lokaler Explorer (lila-openingexplorer im Stack): ohne Adresse bleibt BaseAddress leer, und die

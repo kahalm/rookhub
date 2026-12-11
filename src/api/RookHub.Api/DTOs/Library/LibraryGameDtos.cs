@@ -167,3 +167,35 @@ public class SimilarGameDto
     /// <summary>Der Zug der eigenen Partie an derselben Stelle („4.fxe4").</summary>
     public string? GameMove { get; set; }
 }
+
+/// <summary>Eine Explorer-Partie zum Nachspielen und Raten (1.137.0, <c>GET /api/explorer-games/{source}/{id}</c>).</summary>
+public class ExplorerGameDto
+{
+    public string Source { get; set; } = "";
+    public string Id { get; set; } = "";
+    public string Pgn { get; set; } = "";
+    public ExplorerGameGuessDto Guess { get; set; } = new();
+}
+
+/// <summary>Wie weit die Partie als Punktepartie ist: im Rohbestand (<see cref="LibraryGameId"/>) und, wenn schon
+/// angefordert, die Analyse samt Stand (<c>pending</c>/<c>running</c>/<c>done</c>/<c>failed</c>).</summary>
+public class ExplorerGameGuessDto
+{
+    public int? LibraryGameId { get; set; }
+    /// <summary>Die Fassung im Rohbestand trägt Kommentare.</summary>
+    public bool Annotated { get; set; }
+    public int? GameAnalysisId { get; set; }
+    public string? AnalysisStatus { get; set; }
+}
+
+/// <summary>Eine Partie aus der Lichess-Kontosuche (1.137.0).</summary>
+public record LichessUserGameDto(string Id, string White, int? WhiteRating, string Black, int? BlackRating,
+    string? Winner, string? Speed, DateTime? PlayedAt, string? Opening);
+
+/// <summary>Ergebnis der Lichess-Kontosuche: <c>found=false</c> = kein Konto mit diesem Namen.</summary>
+public class LichessUserSearchDto
+{
+    public string User { get; set; } = "";
+    public bool Found { get; set; }
+    public List<LichessUserGameDto> Games { get; set; } = new();
+}

@@ -145,6 +145,8 @@ export const routes: Routes = [
   // Meisterpartie aus dem lokalen Explorer (0.980.0): Linkziel der Beispielpartien in der Partie-Zusammenfassung — ohne Anmeldung,
   // weil die Zusammenfassung auch über Teilen-Links gelesen wird. `?ply=` öffnet die Stellung nach so vielen Halbzügen.
   { path: 'explorer/game/masters/:id', loadComponent: () => import('./features/explorer/master-game.component').then(m => m.MasterGameComponent) },
+  // Partie von lichess.org (1.137.0): Linkziel der Explorer-Partien am Analysebrett und der Lichess-Suche in /guess.
+  { path: 'explorer/game/lichess/:id', loadComponent: () => import('./features/explorer/master-game.component').then(m => m.MasterGameComponent), data: { source: 'lichess' } },
   // Teilen-Links (g, ga, s/…/club-games, cg, tl, r): wer angemeldet ist und dasselbe auf dem normalen Weg sehen darf, landet per
   // shareRedirectGuard (Wunsch 2026-11-22) gleich auf der vollen Seite — Unterseite und Query bleiben, die Adresse wird ersetzt.
   { path: 'g/:token/summary', loadComponent: () => import('./features/games/summary/club-game-summary.component').then(m => m.ClubGameSummaryComponent), data: { mode: 'own-share' }, canActivate: [shareRedirectGuard('g', ['summary'])] },

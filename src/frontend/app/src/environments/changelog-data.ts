@@ -10,6 +10,14 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.137.0", date: "2026-12-11", changes: [
+    { en: "Guess the move from master games: the master game page now has “Guess the move” at the top. If the game is already computed, it opens right away; otherwise “Request for guessing” has it computed — even games that were not yet in RookHub’s collection are added automatically (the same moves are recognised, an annotated version is preferred). The status (requested, being computed) is shown.",
+      de: "Zug raten bei Meisterpartien: Die Seite einer Meisterpartie hat oben „Zug raten“. Ist die Partie schon gerechnet, geht es sofort los; sonst lässt „Zum Raten anfordern“ sie rechnen — auch Partien, die noch nicht im RookHub-Bestand lagen, werden dabei automatisch übernommen (dieselben Züge werden erkannt, eine kommentierte Fassung hat Vorrang). Der Stand (angefordert, wird gerechnet) wird angezeigt." },
+    { en: "Analysis board: games in the opening explorer (ⓘ) now open inside RookHub at the explorer position, with the same “Guess the move” button; a small icon still opens them on Lichess.",
+      de: "Analysebrett: Partien im Eröffnungs-Explorer (ⓘ) öffnen jetzt in RookHub an der Stellung des Explorers, mit demselben „Zug raten“-Knopf; ein kleines Symbol öffnet sie weiterhin auf Lichess." },
+    { en: "Guess the move: new switch “Also search on Lichess” in the name search (off by default). Lichess can only be searched by account name, so it lists the latest games of that account; master games cannot be searched by name there — the hint points to the master game search.",
+      de: "Zug raten: Neuer Schalter „Auch auf Lichess suchen“ in der Namenssuche (Vorgabe aus). Lichess lässt sich nur nach Kontonamen durchsuchen, gezeigt werden also die letzten Partien dieses Kontos; Meisterpartien lassen sich dort nicht nach Namen suchen — der Hinweis führt zur Meisterpartien-Suche." },
+  ] },
   { version: "1.136.1", date: "2026-12-11", changes: [
     { en: "Internal: the remembered board colour of the shared worksheet is registered as a device preference (stays after logging out); the code check was red.",
       de: "Intern: Die gemerkte Brettfarbe des geteilten Aufgabenblatts ist als Vorliebe des Geräts eingetragen (bleibt beim Abmelden); die Code-Prüfung war rot." },

@@ -8,6 +8,7 @@ import { PreferencesService } from '../../core/preferences.service';
 import { AuthService } from '../../core/auth.service';
 import { routes } from '../../app.routes';
 import { MasterGameComponent, masterGameHeaders } from './master-game.component';
+import { plyOfFen } from './explorer-game.util';
 
 const PGN = `[Event "7. Sinquefield Cup 2019"]
 [Site "Saint Louis USA"]
@@ -23,14 +24,15 @@ const PGN = `[Event "7. Sinquefield Cup 2019"]
 
 /** „Meisterpartie“ (0.980.0): Linkziel der Beispielpartien aus dem Explorer, ohne Anmeldung. */
 describe('MasterGameComponent', () => {
-  function render(id: string, query: Record<string, string> = {}) {
+  function render(id: string, query: Record<string, string> = {}, opts: { loggedIn?: boolean; source?: string } = {}) {
     TestBed.configureTestingModule({
       imports: [MasterGameComponent],
       providers: [
         provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         provideHttpClient(), provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id }), queryParamMap: convertToParamMap(query) } } },
-        { provide: AuthService, useValue: { isLoggedIn: false, currentUser: null, currentUser$: { subscribe: () => ({ unsubscribe() { /* leer */ } }) } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id }), queryParamMap: convertToParamMap(query),
+          data: opts.source ? { source: opts.source } : {} } } },
+        { provide: AuthService, useValue: { isLoggedIn: opts.loggedIn ?? false, currentUser: null, currentUser$: { subscribe: () => ({ unsubscribe() { /* leer */ } }) } } },
         { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
       ],
     });
@@ -41,7 +43,7 @@ describe('MasterGameComponent', () => {
 
   it('zeigt Spieler, Elo, Ergebnis und Turnier aus dem PGN und das Brett zum Nachspielen', () => {
     const { fixture, http, el } = render('LZBtv84I');
-    http.expectOne('/api/explorer/master-games/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
+    http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
     fixture.detectChanges();
 
     const head = el.querySelector('.head-card')!.textContent!.replace(/\s+/g, ' ');
@@ -57,7 +59,7 @@ describe('MasterGameComponent', () => {
     const open = (ply: string) => {
       TestBed.resetTestingModule();
       const { fixture, http } = render('LZBtv84I', { ply });
-      http.expectOne('/api/explorer/master-games/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
+      http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
       fixture.detectChanges();
       return fixture.debugElement.children[0].query(d => d.name === 'app-summary-game-board').componentInstance.ply() as number;
     };
@@ -71,7 +73,7 @@ describe('MasterGameComponent', () => {
     for (const status of [404, 400]) {
       TestBed.resetTestingModule();
       const { fixture, http, el } = render('XXXXXXXX');
-      http.expectOne('/api/explorer/master-games/XXXXXXXX').flush({}, { status, statusText: 'x' });
+      http.expectOne('/api/explorer-games/masters/XXXXXXXX').flush({}, { status, statusText: 'x' });
       fixture.detectChanges();
       expect(el.querySelector('.empty-state.not-found p')?.textContent).withContext(String(status)).toContain('games.masterGame.notFound');
       expect(el.querySelector('app-load-error')).toBeNull();
@@ -87,13 +89,13 @@ describe('MasterGameComponent', () => {
 
   it('Explorer nicht erreichbar (503): Ladefehler mit Wiederholen, das erneut fragt', () => {
     const { fixture, http, el } = render('LZBtv84I');
-    http.expectOne('/api/explorer/master-games/LZBtv84I').flush({}, { status: 503, statusText: 'x' });
+    http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({}, { status: 503, statusText: 'x' });
     fixture.detectChanges();
     expect(el.querySelector('app-load-error')).not.toBeNull();
     expect(el.querySelector('.empty-state.not-found')).toBeNull();
 
     fixture.componentInstance.load();
-    http.expectOne('/api/explorer/master-games/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
+    http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
     fixture.detectChanges();
     expect(el.querySelector('app-summary-game-board')).not.toBeNull();
   });
@@ -110,5 +112,62 @@ describe('MasterGameComponent', () => {
     const route = routes.find(r => r.path === 'explorer/game/masters/:id');
     expect(route).toBeDefined();
     expect(route!.canActivate).toBeUndefined();
+  });
+
+  // ── Zug raten (1.137.0) ────────────────────────────────────────────────
+
+  const none = { libraryGameId: null, annotated: false, gameAnalysisId: null, analysisStatus: null };
+
+  it('schon gerechnet: „Zug raten“ führt direkt in die Punktepartie', () => {
+    const { fixture, http, el } = render('LZBtv84I');
+    http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN,
+      guess: { ...none, libraryGameId: 7, gameAnalysisId: 42, analysisStatus: 'done' } });
+    fixture.detectChanges();
+    expect(el.querySelector('a.guess-play')?.getAttribute('href')).toBe('/guess/42');
+    expect(el.querySelector('.guess-request')).toBeNull();
+  });
+
+  it('ohne Anmeldung und nicht gerechnet: Anmelden statt Anfordern', () => {
+    const { fixture, http, el } = render('LZBtv84I');
+    http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN, guess: none });
+    fixture.detectChanges();
+    expect(el.querySelector('a.guess-login')).not.toBeNull();
+    expect(el.querySelector('.guess-request')).toBeNull();
+  });
+
+  it('angemeldet: „Zum Raten anfordern“ fragt den Server und zeigt danach den Stand', () => {
+    const { fixture, http, el } = render('NqQzxGhB', {}, { loggedIn: true, source: 'lichess' });
+    http.expectOne('/api/explorer-games/lichess/NqQzxGhB').flush({ id: 'NqQzxGhB', pgn: PGN, guess: none });
+    fixture.detectChanges();
+    expect(el.querySelector('a.external')?.getAttribute('href')).toBe('https://lichess.org/NqQzxGhB');
+    expect(el.querySelector('.meta')?.textContent).toContain('games.masterGame.lichessTitle');
+
+    (el.querySelector('button.guess-request') as HTMLButtonElement).click();
+    const req = http.expectOne('/api/explorer-games/lichess/NqQzxGhB/request');
+    expect(req.request.method).toBe('POST');
+    req.flush({ analysis: { id: 9, status: 'pending' }, alreadyPlayable: false, libraryGameId: 3 });
+    fixture.detectChanges();
+    expect(el.querySelector('a.guess-list')?.getAttribute('href')).toBe('/guess');
+    expect(el.querySelector('button.guess-request')).toBeNull();
+  });
+
+  it('Lichess-Kennung: auch die zwölfstellige Spieler-Adresse, aber nichts anderes', () => {
+    const { http } = render('NqQzxGhBabcd', {}, { source: 'lichess' });
+    http.expectOne('/api/explorer-games/lichess/NqQzxGhBabcd').flush({ id: 'NqQzxGhB', pgn: PGN });
+    TestBed.resetTestingModule();
+    const bad = render('NqQzxGhBab', {}, { source: 'lichess' });
+    bad.http.expectNone(() => true);
+  });
+
+  it('die Lichess-Route ist ohne Anmeldung erreichbar und trägt ihre Quelle', () => {
+    const route = routes.find(r => r.path === 'explorer/game/lichess/:id');
+    expect(route?.canActivate).toBeUndefined();
+    expect(route?.data?.['source']).toBe('lichess');
+  });
+
+  it('plyOfFen: Zugnummer und Zugrecht', () => {
+    expect(plyOfFen('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')).toBe(0);
+    expect(plyOfFen('r1bqk2r/pp1nppbp/2np2p1/8/2P1P3/2N5/PPN1BPPP/R1BQ1RK1 b kq - 0 9')).toBe(17);
+    expect(plyOfFen('8/8/8 w - -')).toBe(0);
   });
 });

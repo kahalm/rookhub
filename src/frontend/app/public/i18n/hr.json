@@ -4104,7 +4104,14 @@
     "onlyMineEmpty": "Ovdje nema tvojih partija – makni kvačicu „Samo moje partije“ za sve.",
     "masterGame": {
       "title": "Majstorska partija",
-      "notFound": "Ove majstorske partije nema u exploreru."
+      "notFound": "Ove majstorske partije nema u exploreru.",
+      "lichessTitle": "Partija s Lichessa",
+      "guessRunning": "Još se izračunava — već možeš početi.",
+      "guessQueued": "Zatraženo, čeka na engine",
+      "guessFailed": "Izračun ove partije nije uspio.",
+      "guessRequest": "Zatraži za pogađanje",
+      "guessRequestHint": "Engine je izračunava u pozadini; zatim je među tvojim partijama.",
+      "onLichess": "otvori na Lichessu"
     }
   },
   "analysis": {
@@ -5300,6 +5307,16 @@
       "none": "Nijedna partija za pogađanje ne prolazi kroz ovu poziciju.",
       "playable": "{{count}} za igranje",
       "library": "{{count}} u zbirci"
+    },
+    "lichess": {
+      "toggle": "Traži i na Lichessu",
+      "hint": "Na Lichessu se može tražiti samo po imenu računa (točno napisanom); prikazuju se njegove posljednje partije. Majstorske partije se tamo ne mogu tražiti po imenu — za to postoji",
+      "masterSearch": "pretraga majstorskih partija",
+      "invalid": "Ime Lichess računa ima 2–30 slova, znamenki, „_” ili „-”, bez razmaka.",
+      "failed": "Lichess trenutno ne odgovara — pokušaj ponovno za minutu.",
+      "noAccount": "Lichess račun „{{user}}” ne postoji.",
+      "noGames": "Lichess račun „{{user}}” nema partija.",
+      "title": "Posljednje partije Lichess računa „{{user}}”"
     }
   },
   "masterGames": {

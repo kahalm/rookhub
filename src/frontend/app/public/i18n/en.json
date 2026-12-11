@@ -4104,7 +4104,14 @@
     "onlyMineEmpty": "None of your own games here – untick “Only my games” to see all.",
     "masterGame": {
       "title": "Master game",
-      "notFound": "This master game does not exist in the explorer."
+      "notFound": "This master game does not exist in the explorer.",
+      "lichessTitle": "Lichess game",
+      "guessRunning": "Still being computed — you can start already.",
+      "guessQueued": "Requested, waiting for the engine",
+      "guessFailed": "Computing this game failed.",
+      "guessRequest": "Request for guessing",
+      "guessRequestHint": "The engine computes it in the background; it then appears under your games.",
+      "onLichess": "open on Lichess"
     }
   },
   "analysis": {
@@ -5300,6 +5307,16 @@
       "none": "No game to guess goes through this position.",
       "playable": "{{count}} playable",
       "library": "{{count}} in the collection"
+    },
+    "lichess": {
+      "toggle": "Also search on Lichess",
+      "hint": "Lichess can only be searched by account name (exactly as written); it shows that account’s latest games. Master games cannot be searched by name there — use the",
+      "masterSearch": "master game search",
+      "invalid": "A Lichess account name has 2–30 letters, digits, “_” or “-”, no spaces.",
+      "failed": "Lichess is not answering right now — try again in a minute.",
+      "noAccount": "There is no Lichess account “{{user}}”.",
+      "noGames": "The Lichess account “{{user}}” has no games.",
+      "title": "Latest games of the Lichess account “{{user}}”"
     }
   },
   "masterGames": {

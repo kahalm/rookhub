@@ -74,3 +74,35 @@ Fortschrittsbalken, „Spielen" bis zur ersten gerechneten Stellung gesperrt) un
 10 s auf, solange eine offen ist. Vorher standen dort nur Partien mit mindestens einer gerechneten
 Stellung — die gerade eingeworfene waere fuer Minuten spurlos verschwunden und ein zweites Mal
 eingeworfen worden.
+
+## Explorer- und Lichess-Partien zum Raten anfordern (1.137.0)
+
+Wunsch 11.12.: Bacrot–Pujos 2003 stand im Meister-Explorer, aber nicht als Punktepartie (Prod: 130 572 Partien im
+Rohbestand, 28 davon spielbar). Seither hat jede Partieseite des Explorers oben „Zug raten“.
+
+| Methode | Endpoint | Auth | Zweck |
+|---|---|---|---|
+| GET | `/api/explorer-games/{source}/{id}` | **AllowAnonymous** + RL `anonymous-tournament` | PGN + `guess` (Rohbestand-Id, kommentiert?, Analyse-Id + Stand `pending/running/done/failed`); anonym nur freigegebene, fertige Analysen |
+| POST | `/api/explorer-games/{source}/{id}/request` | angemeldet | holen, nötigenfalls in den Rohbestand einlesen, anfordern — Antwort wie `POST /api/library-games/{id}/request` + `libraryGameId` |
+| GET | `/api/explorer-games/lichess-search?user=` | angemeldet, RL `user-search` | letzte 30 Partien eines Lichess-KONTOS (`found=false` = kein Konto) |
+
+`source` = `masters` (lokaler Meister-Explorer, Lumbra-Kennung, 8 Zeichen) oder `lichess` (lichess.org, 8 Zeichen, die
+12-stellige Spieler-Adresse wird gekürzt). Lichess: erst `lichess.org/game/export/{id}`, sonst
+`explorer.lichess.ovh/masters/pgn/{id}` (mit `LichessExplorer:Token`, falls gesetzt) — die Meisterpartien des
+Online-Explorers. `LichessGameClient`: alle Aufrufe hintereinander, ≥ 1 s Abstand, nach 429 eine Minute Pause; PGN einen
+Tag, Kontosuche zehn Minuten im Arbeitsspeicher (`ExplorerGameLibrary`).
+
+**Zuordnung zum Rohbestand über den Zughash** (`LibraryGameReader.Analyse(...).MovesHash`), nicht über die Kennung: die
+Lumbra-/Lichess-Kennung steht in keiner Sammlung, dieselben Züge schon. Unter mehreren Zeilen gewinnt: nicht aussortiert,
+Original statt Dublette (`DuplicateOfId` wird aufgelöst), höchste Eignungsnote — also die kommentierte Fassung, wenn es
+eine gibt. Fehlt die Partie, legt das Anfordern sie an (`SourceFile = explorer:<quelle>`, `ExternalGameId = id`); das
+zweite Anfordern findet sie über den Hash und rechnet nichts doppelt (`LibraryGameService.RequestAsync`).
+
+**Was Lichess NICHT kann** (Suche in `/guess`, Schalter „Auch auf Lichess suchen“, Vorgabe aus): eine Namenssuche über
+Partien gibt es nicht, und der Meister-Explorer sucht nur nach Stellung. Gesucht wird deshalb ein Lichess-Konto mit genau
+diesem Namen; für Meisterpartien verweist der Hinweis auf die Meisterpartien-Suche (`/master-games`, eigener Rohbestand)
+und den Stellungsfilter.
+
+Oberfläche: `/explorer/game/masters/:id` und `/explorer/game/lichess/:id` (dieselbe Komponente, Quelle aus den
+Routendaten, `?ply=`). Am Analysebrett führen die Explorer-Partien (ⓘ) dorthin, an die Stellung nach dem Zug; ein kleines
+`open_in_new` daneben öffnet weiter lichess.org.

@@ -4104,7 +4104,14 @@
     "onlyMineEmpty": "Hier ist keine eigene Partie – ohne Häkchen bei „Nur meine Partien“ siehst du alle.",
     "masterGame": {
       "title": "Meisterpartie",
-      "notFound": "Diese Meisterpartie gibt es im Explorer nicht."
+      "notFound": "Diese Meisterpartie gibt es im Explorer nicht.",
+      "lichessTitle": "Lichess-Partie",
+      "guessRunning": "Wird noch gerechnet — du kannst schon anfangen.",
+      "guessQueued": "Angefordert, wartet auf die Engine",
+      "guessFailed": "Das Rechnen dieser Partie ist fehlgeschlagen.",
+      "guessRequest": "Zum Raten anfordern",
+      "guessRequestHint": "Die Engine rechnet sie im Hintergrund; danach steht sie bei deinen Partien.",
+      "onLichess": "auf Lichess öffnen"
     }
   },
   "analysis": {
@@ -5300,6 +5307,16 @@
       "none": "Keine Partie zum Raten geht durch diese Stellung.",
       "playable": "{{count}} spielbar",
       "library": "{{count}} im Bestand"
+    },
+    "lichess": {
+      "toggle": "Auch auf Lichess suchen",
+      "hint": "Auf Lichess lässt sich nur nach einem Kontonamen suchen (genau geschrieben); gezeigt werden dessen letzte Partien. Meisterpartien lassen sich dort nicht nach Namen suchen — dafür gibt es die",
+      "masterSearch": "Meisterpartien-Suche",
+      "invalid": "Ein Lichess-Kontoname hat 2–30 Buchstaben, Ziffern, „_“ oder „-“, keine Leerzeichen.",
+      "failed": "Lichess antwortet gerade nicht — in einer Minute noch einmal versuchen.",
+      "noAccount": "Ein Lichess-Konto „{{user}}“ gibt es nicht.",
+      "noGames": "Das Lichess-Konto „{{user}}“ hat keine Partien.",
+      "title": "Letzte Partien des Lichess-Kontos „{{user}}“"
     }
   },
   "masterGames": {

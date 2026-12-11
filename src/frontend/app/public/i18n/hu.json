@@ -4538,7 +4538,14 @@
     "onlyMineEmpty": "Itt nincs saját játszmád – a „Csak a saját játszmáim“ jelölését kivéve mindet látod.",
     "masterGame": {
       "title": "Mesterjátszma",
-      "notFound": "Ez a mesterjátszma nincs meg az explorerben."
+      "notFound": "Ez a mesterjátszma nincs meg az explorerben.",
+      "lichessTitle": "Lichess-játszma",
+      "guessRunning": "Még számolás alatt — már elkezdheted.",
+      "guessQueued": "Kérve, a motorra vár",
+      "guessFailed": "A játszma kiszámítása nem sikerült.",
+      "guessRequest": "Kérés kitalálásra",
+      "guessRequestHint": "A motor a háttérben számolja; utána a játszmáid között lesz.",
+      "onLichess": "megnyitás a Lichessen"
     }
   },
   "analysisJobs": {
@@ -4892,6 +4899,16 @@
       "none": "Egyetlen kitalálós játszma sem megy át ezen az álláson.",
       "playable": "{{count}} játszható",
       "library": "{{count}} az állományban"
+    },
+    "lichess": {
+      "toggle": "Keresés a Lichessen is",
+      "hint": "A Lichessen csak fióknévre lehet keresni (pontosan írva); a fiók legutóbbi játszmái jelennek meg. Mesterjátszmákra ott név szerint nem lehet keresni — erre való a",
+      "masterSearch": "mesterjátszma-keresés",
+      "invalid": "A Lichess-fióknév 2–30 betű, számjegy, „_” vagy „-”, szóköz nélkül.",
+      "failed": "A Lichess most nem válaszol — próbáld újra egy perc múlva.",
+      "noAccount": "„{{user}}” nevű Lichess-fiók nincs.",
+      "noGames": "A(z) „{{user}}” Lichess-fióknak nincsenek játszmái.",
+      "title": "A(z) „{{user}}” Lichess-fiók legutóbbi játszmái"
     }
   },
   "masterGames": {

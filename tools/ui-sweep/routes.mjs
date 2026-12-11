@@ -208,7 +208,9 @@ export const ROUTES = [
   // Feste Kennung aus dem Lumbra-Bestand (Caruana – Carlsen, Sinquefield Cup 2019); „XXXXXXXX“ gibt es nicht.
   r('rookhub', '/explorer/game/masters/Hf9GLZwj', 'any', { label: 'master-game', main: MASTER_GAME }),
   r('rookhub', '/explorer/game/masters/XXXXXXXX', 'any', { label: 'master-game-invalid', main: MASTER_GAME,
-    expectedFailures: [/^GET \/api\/explorer\/master-games\/XXXXXXXX → 404$/] }),
+    expectedFailures: [/^GET \/api\/explorer-games\/masters\/XXXXXXXX → 404$/] }),
+  // 1.137.0: Partie von lichess.org mit „Zug raten“ (Linkziel der Explorer-Partien am Analysebrett).
+  r('rookhub', '/explorer/game/lichess/NqQzxGhB', 'any', { label: 'lichess-game', main: MASTER_GAME }),
   r('rookhub', '/cg/{clubGameLinkToken}/summary', 'any', { main: SUMMARY }),
   r('rookhub', '/cg/ungueltig', 'any', { label: 'cg-invalid', main: GAME_BOARD, expectedFailures: [/^GET \/api\/league\/s-club-game\/ungueltig(\/\w+)? → 404$/] }),
   // Die Zusammenfassung holt Partie und Text gemeinsam (forkJoin, club-game-summary.component.ts): kommt die erste 404, bricht

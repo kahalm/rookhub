@@ -905,6 +905,15 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   zugeklappt, ein `mat-stroked-button` mit `track_changes` (Symbol der Punktepartie) „Zug raten“ → `/guess?fen=…`, daneben
   leise (12 px, on-surface-variant, `.rh-dots`) „N spielbar · N im Bestand“. Geht keine Partie durch die Stellung, steht
   statt des Knopfs ein leiser Satz mit demselben Symbol (kein gesperrter Knopf); in der Grundstellung nichts.
+- **„Zug raten“ auf der Partieseite des Explorers** (1.137.0, `/explorer/game/masters|lichess/:id`): im Kopf unter der
+  Metazeile EINE Aktion je Stand — gerechnet: `mat-flat-button` primary „Zug raten“ (`track_changes`) → `/guess/<id>`;
+  angefordert: `mat-stroked-button` mit `hourglass_top` zur Liste; nicht gerechnet: `mat-stroked-button` „Zum Raten
+  anfordern“ + leiser Satz, was danach passiert; abgemeldet: „Zum Anfordern anmelden“. Lichess-Partien rechts davon ein
+  kleiner Link „auf Lichess öffnen“ mit `open_in_new`. Explorer-Partien am Analysebrett öffnen diese Seite; das
+  Lichess-Symbol (`open_in_new`, 14 px) steht daneben.
+- **„Auch auf Lichess suchen“** (1.137.0, `/guess`, nur angemeldet): `mat-slide-toggle` unter der Filterzeile, Vorgabe aus;
+  eingeschaltet zuerst der leise Hinweis, was Lichess kann (nur Kontonamen), mit Link zur Meisterpartien-Suche, darunter
+  die Treffer als einfache Linkliste — getrennt von der eigenen Liste.
 - **FEN im Stellungsfilter** (1.136.0, Dialog „Nach Stellung filtern“): Symbolknopf `input` in der Knopfzeile unter dem
   Brett klappt über dem Brett eine Zeile auf — Outline-Feld „FEN“ (Monospace) + `mat-stroked-button` „Übernehmen“;
   ungültig = Satz in `--rh-error` unter dem Feld (`role="alert"`), kein Snackbar. Mit FEN zeigt die Zugzeile „Stellung aus
@@ -2084,6 +2093,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-11 | 1.137.0 · Explorer-Partieseite / Punktepartie | „Zug raten“/„Zum Raten anfordern“ im Kopf der Partieseite (eine Aktion je Stand), Lichess-Partien in RookHub mit kleinem Lichess-Link; Schalter „Auch auf Lichess suchen“ (Vorgabe aus) mit ehrlichem Hinweis (8.1) | Meisterpartie ließ sich nicht raten; Explorer-Links führten aus RookHub hinaus | Wunsch User 11.12. |
 | 2026-12-11 | 1.136.0 · Analysebrett / Punktepartie | „Zug raten“ im Kopf des Eröffnungs-Explorers (Knopf + leise Zahlen, Leersatz statt gesperrtem Knopf); FEN-Zeile im Stellungsfilter mit Fehlersatz unter dem Feld (8.1) | Von einer Stellung direkt zu Partien zum Raten; FEN einfügen | Wunsch User 11.12. |
 | 2026-12-11 | 1.135.0 · Aufgabenblatt `/w/…` | Löseseite: Umschalter „Farbig“ (Standard, eigene Brett-Einstellung) / „Schwarz-weiß“ bzw. „Wie gedruckt“ je Gerät; „Stellung zurücksetzen“ immer, sobald gezogen; „Tipp“ wie in den Puzzle-Lösern, beim Rechenbrett gesperrt mit Grund (5.12) | Schwarzweiß-Druckbrett am Bildschirm schwer lesbar; Aufgabe neu probieren ohne das Blatt neu zu laden; Hilfe ohne gleich die Lösung zu sehen | Wunsch User 11.12. |
 | 2026-12-08 | 1.129.0 · Löse-Uhr | „Uhr auf 0 setzen“ (`autorenew`) neben jeder hochzählenden Löse-Uhr; nicht bei Zeitlimit und Zeitvergleich mit anderen (Abschnitt Lösezeit) | Zeit verwerfen, in der man nicht da war | Wunsch User 08.12. |

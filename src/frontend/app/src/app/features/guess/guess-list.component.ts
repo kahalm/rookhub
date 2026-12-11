@@ -20,6 +20,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { GuessService, GuessSession } from './guess.service';
+import { GuessLichessSearchComponent } from './guess-lichess-search.component';
 import type { PositionFilterDialogData } from './position-filter-dialog.component';
 import { GameAnalysis, GameAnalysisService, GuessUploadStatus } from '../analysis/game-analysis.service';
 import { AuthService } from '../../core/auth.service';
@@ -50,7 +51,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-guess-list',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule,
+  imports: [GuessLichessSearchComponent, IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule,
     MatTooltipModule, MatButtonToggleModule, MatFormFieldModule, MatInputModule,
     MatProgressBarModule, MatDialogModule, MatTabsModule, MatMenuModule,
     TranslatePipe, LoadingSpinnerComponent, HelpHintComponent],
@@ -191,6 +192,10 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
                 }
               </mat-menu>
             </div>
+            @if (loggedIn) {
+              <!-- 1.137.0: opt-in, sucht ein Lichess-KONTO (Meisterpartien kennt Lichess nur über die Stellung). -->
+              <app-guess-lichess-search [query]="query" />
+            }
             @if (curatedShown.length === 0) {
               <p class="muted">{{ (query ? 'guess.search.none' : 'guess.noCurated') | translate }}</p>
             } @else {
