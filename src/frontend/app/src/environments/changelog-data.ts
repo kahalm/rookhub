@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.136.1", date: "2026-12-11", changes: [
+    { en: "Internal: the remembered board colour of the shared worksheet is registered as a device preference (stays after logging out); the code check was red.",
+      de: "Intern: Die gemerkte Brettfarbe des geteilten Aufgabenblatts ist als Vorliebe des Geräts eingetragen (bleibt beim Abmelden); die Code-Prüfung war rot." },
+  ] },
   { version: "1.136.0", date: "2026-12-11", changes: [
     { en: "Guess the move from any position: on the analysis board the opening explorer now shows “Guess the move” with the number of games that pass through the current position (playable right away and in the collection), even when the explorer is collapsed. One click opens the point game list with the position filter already set to this position.",
       de: "Zug raten aus jeder Stellung: Am Analysebrett zeigt der Eröffnungs-Explorer jetzt „Zug raten“ mit der Zahl der Partien, die durch die aktuelle Stellung gehen (sofort spielbar und im Bestand), auch zugeklappt. Ein Klick öffnet die Punktepartie mit dem Stellungsfilter gleich an dieser Stellung." },

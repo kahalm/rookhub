@@ -95,6 +95,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_piece_set', 'Figurensatz'),
   d('rookhub_ui_scale', 'Größe der Oberfläche'),
   d('rookhub_eink', 'E-Ink-Modus'),
+  d('rookhub_worksheet_solve_look', 'Geteiltes Aufgabenblatt /w/: Brett farbig oder wie gedruckt (1.135.0)'),
   d('rookhub_landing_lang_hint', 'Sprachhinweis der öffentlichen Seiten gewählt/geschlossen (1.097.0)'),
   d('rookhub_courses_hint_off_', 'Kursliste: Hinweis „So kommen deine Kurse hierher“ ausgeblendet, je Konto-Id', true),
   d('rookhub_visualization', 'Visualisierung'),
