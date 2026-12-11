@@ -19,6 +19,8 @@ public class WorksheetSummaryDto
     public List<string> Themes { get; set; } = new();
     /// <summary>Token des öffentlichen Links (<c>/w/{token}</c>); <c>null</c> = nicht geteilt.</summary>
     public string? ShareToken { get; set; }
+    /// <summary>Darstellung „Alle Stellungen: Weiß am Zug“ (Schwarz-am-Zug-Stellungen farbgespiegelt).</summary>
+    public bool AllWhiteToMove { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
@@ -124,6 +126,8 @@ public class UpdateWorksheetDto
     public string? Description { get; set; }
     /// <summary>Alle Info-Linien des Blatts ein- (<c>true</c>) bzw. ausschalten; <c>null</c> = unberührt.</summary>
     public bool? InfoLinesEnabled { get; set; }
+    /// <summary>„Alle Stellungen: Weiß am Zug“ ein-/ausschalten; <c>null</c> = unberührt.</summary>
+    public bool? AllWhiteToMove { get; set; }
 }
 
 /// <summary>Überschrift/Begleittext/Ausrichtung einer Aufgabe ändern (nur gesetzte Felder wirken).</summary>
@@ -150,6 +154,8 @@ public class SharedWorksheetDto
     public string Name { get; set; } = string.Empty;
     /// <summary>Brett-Thema des Blatts (wie auf dem Ausdruck); die Beschreibung bleibt privat.</summary>
     public string? BoardTheme { get; set; }
+    /// <summary>„Alle Stellungen: Weiß am Zug“ — die Löseseite spiegelt Schwarz-am-Zug-Stellungen wie der Ausdruck.</summary>
+    public bool AllWhiteToMove { get; set; }
     public List<SharedWorksheetItemDto> Items { get; set; } = new();
 }
 

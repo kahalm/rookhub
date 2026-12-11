@@ -12,6 +12,7 @@ import { FlashcardBoardComponent } from '../courses/flashcards/flashcard-board.c
 import { QrCodeComponent } from '../../shared/qr-code/qr-code.component';
 import { Worksheet, WorksheetItem, WorksheetService, worksheetBoardTheme } from './worksheet.service';
 import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
+import { whiteToMoveView } from '../../shared/chess/color-mirror';
 
 /** Eine Aufgabe auf dem Papier: Stellung, Nummer und die Worte des Erstellers — nie die Lösung. */
 export interface PrintTask {
@@ -22,6 +23,18 @@ export interface PrintTask {
   whiteToMove: boolean;
   heading: string;
   text: string;
+}
+
+/** Aufgabe → Druckaufgabe (Stellung, Sicht, wer zieht, Worte — nie die Lösung). */
+export function toPrintTask(item: WorksheetItem, no: number): PrintTask {
+  return {
+    no,
+    fen: item.fen,
+    orientation: item.orientation,
+    whiteToMove: fenWhiteToMove(item.fen),
+    heading: item.heading,
+    text: item.text,
+  };
 }
 
 /** Zerlegt die Aufgaben in Seiten; die letzte Seite bleibt bewusst unaufgefüllt. */
@@ -160,24 +173,15 @@ export class WorksheetPrintComponent implements OnInit {
     this.isClipboard = sheet.isClipboard;
     this.shareUrl = sheet.shareToken ? this.worksheets.shareUrl(sheet.shareToken) : '';
     // Ausgeschaltete Aufgaben (Info-Linien starten so) stehen nicht auf dem Papier und zählen nicht für die Seiten.
-    const tasks = sheet.items.filter(i => !i.isDisabled).map((item, index) => this.toTask(item, index + 1));
+    // „Alle Stellungen: Weiß am Zug“: Schwarz-am-Zug-Stellungen farbgespiegelt aufs Papier (gespeichert bleibt das Original).
+    const tasks = sheet.items.filter(i => !i.isDisabled)
+      .map((item, index) => toPrintTask(whiteToMoveView(item, !!sheet.allWhiteToMove), index + 1));
     this.sheets = toSheets(tasks, this.perPage);
     this.taskCount = tasks.length;
     this.loading = false;
     this.cdr.markForCheck();
     // Erst nach dem Rendern drucken; die Figuren sind SVG-Verweise und brauchen einen Moment.
     if (autoPrint && tasks.length > 0) setTimeout(() => this.print(), 500);
-  }
-
-  private toTask(item: WorksheetItem, no: number): PrintTask {
-    return {
-      no,
-      fen: item.fen,
-      orientation: item.orientation,
-      whiteToMove: fenWhiteToMove(item.fen),
-      heading: item.heading,
-      text: item.text,
-    };
   }
 
   /**

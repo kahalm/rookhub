@@ -66,7 +66,7 @@ public class WorksheetService
             .Select(w => new
             {
                 w.Id, w.Name, w.IsClipboard, w.PerPage, w.BoardTheme, w.Description, w.Themes, w.ShareToken,
-                w.CreatedAt, w.UpdatedAt,
+                w.AllWhiteToMove, w.CreatedAt, w.UpdatedAt,
                 ItemCount = w.Items.Count,
             })
             .ToListAsync();
@@ -82,6 +82,7 @@ public class WorksheetService
             ItemCount = w.ItemCount,
             Themes = ParseThemes(w.Themes),
             ShareToken = w.ShareToken,
+            AllWhiteToMove = w.AllWhiteToMove,
             CreatedAt = w.CreatedAt,
             UpdatedAt = w.UpdatedAt,
         }).ToList();
@@ -147,6 +148,7 @@ public class WorksheetService
             Name = CleanName(name),
             PerPage = NormalizePerPage(perPage ?? clip.PerPage),
             BoardTheme = clip.BoardTheme,   // das in der Ablage gewählte Brett wandert mit
+            AllWhiteToMove = clip.AllWhiteToMove,
             ShareToken = await NewUniqueTokenAsync(),   // benannte Blätter sind standardmäßig geteilt
             SharedAt = DateTime.UtcNow,
         };
@@ -176,6 +178,7 @@ public class WorksheetService
         if (dto.Themes != null) sheet.Themes = string.Join(',', NormalizeThemes(dto.Themes));
         if (dto.BoardTheme != null && AllowedBoardThemes.Contains(dto.BoardTheme)) sheet.BoardTheme = dto.BoardTheme;
         if (dto.Description != null) sheet.Description = CleanDescription(dto.Description);
+        if (dto.AllWhiteToMove.HasValue) sheet.AllWhiteToMove = dto.AllWhiteToMove.Value;
         if (dto.InfoLinesEnabled.HasValue)
             foreach (var info in sheet.Items.Where(i => i.IsInfoLine)) info.IsDisabled = !dto.InfoLinesEnabled.Value;
         sheet.UpdatedAt = DateTime.UtcNow;
@@ -375,6 +378,7 @@ public class WorksheetService
         {
             Name = sheet.Name,
             BoardTheme = sheet.BoardTheme,
+            AllWhiteToMove = sheet.AllWhiteToMove,
             // Ausgeschaltete Aufgaben (u. a. Info-Linien) stehen nur in der Bearbeitung, nicht hinter dem Link.
             Items = sheet.Items.Where(i => !i.IsDisabled).OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(i => new SharedWorksheetItemDto
             {
@@ -514,6 +518,7 @@ public class WorksheetService
         ItemCount = sheet.Items.Count,
         Themes = ParseThemes(sheet.Themes),
         ShareToken = sheet.ShareToken,
+        AllWhiteToMove = sheet.AllWhiteToMove,
         CreatedAt = sheet.CreatedAt,
         UpdatedAt = sheet.UpdatedAt,
         Items = sheet.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).Select(ToDto).ToList(),

@@ -26,6 +26,7 @@ import {
 } from './worksheet.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
+import { whiteToMoveView } from '../../shared/chess/color-mirror';
 import { copyText } from '../../shared/clipboard.util';
 
 /**
@@ -141,7 +142,22 @@ export class WorksheetDetailComponent implements OnInit {
 
   /** Wer ist am Zug? Steht in der FEN — auf dem Blatt (und hier in der Vorschau) die halbe Aufgabe. */
   whiteToMove(item: WorksheetItem): boolean {
-    return fenWhiteToMove(item.fen);
+    return fenWhiteToMove(this.view(item).fen);
+  }
+
+  /** Wie die Aufgabe gezeigt wird: bei „Alle Stellungen: Weiß am Zug“ farbgespiegelt, sonst wie gespeichert. */
+  view(item: WorksheetItem): WorksheetItem {
+    return whiteToMoveView(item, !!this.sheet?.allWhiteToMove);
+  }
+
+  /** Schalter „Alle Stellungen: Weiß am Zug“ — nur Darstellung (Ansicht, Druck, Löseseite), die FENs bleiben. */
+  setAllWhiteToMove(on: boolean): void {
+    if (!this.sheet || !!this.sheet.allWhiteToMove === on) return;
+    const before = !!this.sheet.allWhiteToMove;
+    this.sheet.allWhiteToMove = on;   // optimistisch
+    this.worksheets.update(this.sheet.id, { allWhiteToMove: on }).subscribe({
+      error: () => { if (this.sheet) this.sheet.allWhiteToMove = before; this.failed(); this.cdr.markForCheck(); },
+    });
   }
 
   // ===== Reihenfolge =====

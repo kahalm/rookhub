@@ -91,6 +91,14 @@
       </mat-button-toggle-group>
     </div>
 
+    <!-- Nur Darstellung: Stellungen mit Schwarz am Zug farbgespiegelt (Ansicht, Druck, Löseseite); gespeichert bleibt das Original. -->
+    <div class="wd-density wd-white-to-move">
+      <mat-slide-toggle [checked]="!!sheet.allWhiteToMove" (change)="setAllWhiteToMove($event.checked)" data-testid="wd-all-white">
+        {{ 'worksheets.allWhite.switch' | translate }}
+      </mat-slide-toggle>
+      <app-help-hint [text]="'worksheets.allWhite.help' | translate" />
+    </div>
+
     @if (sheet.isClipboard) {
       <!-- Aus dem Sammelkorb wird hier ein Blatt, das man wiederfindet. -->
       <mat-card class="wd-save">
@@ -225,7 +233,8 @@
 
             <!-- Ohne Koordinaten: bei 140–168 px Brett wären a–h/1–8 nur ~5–6 px groß (d5-rk-blattbrett-koordinaten-winzig);
                  auf dem Ausdruck (worksheet-print) bleiben sie. -->
-            <app-flashcard-board class="wd-board" [fen]="item.fen" [orientation]="item.orientation"
+            @let v = view(item);
+            <app-flashcard-board class="wd-board" [fen]="v.fen" [orientation]="v.orientation"
                                  [pieceSet]="pieceSet" [boardTheme]="boardTheme" />
 
             <div class="wd-fields">

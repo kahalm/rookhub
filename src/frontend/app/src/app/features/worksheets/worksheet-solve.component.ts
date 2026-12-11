@@ -15,6 +15,7 @@ import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { HintLadder } from '../puzzles/hint-ladder';
 import { buildStagedHints, classifyMoveFromFen } from '../puzzles/puzzle-hints.util';
+import { whiteToMoveView } from '../../shared/chess/color-mirror';
 import { LineSolver } from '../../shared/chess/line-solver';
 import { SharedWorksheet, SharedWorksheetItem, WorksheetService, worksheetBoardTheme } from './worksheet.service';
 
@@ -214,7 +215,8 @@ export class WorksheetSolveComponent implements OnInit {
     this.worksheets.getShared(token).subscribe({
       next: sheet => {
         this.sheet = sheet;
-        this.tasks = sheet.items.map(i => new WorksheetTask(i));
+        // „Alle Stellungen: Weiß am Zug“ (am Blatt eingestellt, wie der Ausdruck): Stellung, Sicht und Lösung gespiegelt.
+        this.tasks = sheet.items.map(i => new WorksheetTask(whiteToMoveView(i, !!sheet.allWhiteToMove)));
         this.loading = false;
         this.cdr.markForCheck();
       },

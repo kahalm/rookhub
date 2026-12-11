@@ -10847,6 +10847,9 @@ namespace RookHub.Api.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AllWhiteToMove")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("BoardTheme")
                         .HasMaxLength(16)
                         .HasColumnType("varchar(16)");

@@ -4194,6 +4194,10 @@
       "open": "Megnyitás",
       "error": "A feladatlapra küldés nem sikerült.",
       "selection": "Kijelölés feladatlapra"
+    },
+    "allWhite": {
+      "switch": "Minden állás: világos lép",
+      "help": "Az olyan állások, ahol sötét lép, színtükrözve jelennek meg: a tábla fentről lefelé tükrözve és a színek felcserélve, így mindenhol világos lép, a gyalogok pedig továbbra is jó irányba haladnak. Érvényes erre a nézetre, a nyomtatásra és a megosztott linkre; a mentett állások változatlanok maradnak."
     }
   },
   "games": {

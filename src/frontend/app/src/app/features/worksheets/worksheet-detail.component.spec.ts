@@ -72,6 +72,22 @@ describe('WorksheetDetailComponent', () => {
     expect(c.sheet!.items.length).toBe(3);
   });
 
+  it('„Alle Stellungen: Weiß am Zug“: zeigt Schwarz-am-Zug gespiegelt und speichert nur den Schalter', () => {
+    const black = { ...item(1), fen: 'r3k2r/8/8/8/8/8/8/R3K2R b Kk - 0 1', orientation: 'black' as const };
+    const c = make(sheet({ items: [black] }));
+    expect(c.view(c.sheet!.items[0]).fen).toBe(black.fen);
+    expect(c.whiteToMove(c.sheet!.items[0])).toBeFalse();
+
+    c.setAllWhiteToMove(true);
+
+    expect(worksheets.update).toHaveBeenCalledWith(4, { allWhiteToMove: true });
+    const v = c.view(c.sheet!.items[0]);
+    expect(v.fen).toBe('r3k2r/8/8/8/8/8/8/R3K2R w Kk - 0 1');
+    expect(v.orientation).toBe('white');
+    expect(c.whiteToMove(c.sheet!.items[0])).toBeTrue();
+    expect(c.sheet!.items[0].fen).toBe(black.fen);   // Original unverändert
+  });
+
   it('ein Wechsel der Adresse lädt das neue Blatt — die Komponente bleibt dieselbe', () => {
     const c = make();
     expect(worksheets.get).toHaveBeenCalledWith(4);

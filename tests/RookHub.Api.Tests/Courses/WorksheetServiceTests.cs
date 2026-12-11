@@ -555,4 +555,28 @@ public class WorksheetServiceTests : IDisposable
 
         Assert.Equal("bwgray", saved!.BoardTheme);
     }
+
+    [Fact]
+    public async Task All_white_to_move_is_a_display_option_the_stored_fen_stays_and_list_and_shared_page_carry_it()
+    {
+        var user = await CreateUserAsync();
+        var sheet = await _service.CreateAsync(user.Id, "Mittwoch", null);
+        await _service.AddItemsAsync(user.Id, sheet.Id, Items(Fen1));
+        Assert.False(sheet.AllWhiteToMove);
+
+        var on = await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { AllWhiteToMove = true });
+
+        Assert.True(on!.AllWhiteToMove);
+        Assert.Equal(Fen1, on.Items[0].Fen);   // gespiegelt wird nur in der Anzeige
+        Assert.True((await _service.ListAsync(user.Id)).Single(w => w.Id == sheet.Id).AllWhiteToMove);
+        var shared = (await _service.GetSharedAsync(on.ShareToken!))!;
+        Assert.True(shared.AllWhiteToMove);
+        Assert.Equal(Fen1, shared.Items[0].Fen);
+
+        // Eine Änderung ohne den Schalter lässt ihn stehen; ausdrücklich false schaltet ab.
+        await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { PerPage = 4 });
+        Assert.True((await _service.GetAsync(user.Id, sheet.Id))!.AllWhiteToMove);
+        await _service.UpdateAsync(user.Id, sheet.Id, new UpdateWorksheetDto { AllWhiteToMove = false });
+        Assert.False((await _service.GetAsync(user.Id, sheet.Id))!.AllWhiteToMove);
+    }
 }

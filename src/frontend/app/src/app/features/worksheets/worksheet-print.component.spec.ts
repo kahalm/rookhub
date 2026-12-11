@@ -126,6 +126,37 @@ describe('worksheet-print ausgeschaltete Aufgaben', () => {
   });
 });
 
+/** „Alle Stellungen: Weiß am Zug“ (1.143.0): Schwarz-am-Zug-Stellungen farbgespiegelt aufs Papier. */
+describe('worksheet-print Alle Stellungen: Weiß am Zug', () => {
+  it('spiegelt Schwarz-am-Zug-Stellungen samt Sicht, Weiß-am-Zug-Stellungen bleiben', () => {
+    const item = (id: number, fen: string, orientation: 'white' | 'black') => ({
+      id, sortOrder: id, fen, orientation, heading: '', text: '',
+      solutionMoves: '', sourceThemes: '', source: 'Manual' as const, sourceId: null, bookId: null,
+    });
+    const black = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 4 4';
+    const white = '8/8/8/4k3/8/4K3/4P3/8 w - - 0 1';
+    const sheetData = {
+      id: 5, name: 'X', isClipboard: false, perPage: 6, boardTheme: null, itemCount: 2, themes: [], shareToken: null,
+      allWhiteToMove: true, createdAt: '', updatedAt: '', items: [item(1, black, 'black'), item(2, white, 'white')],
+    };
+    TestBed.configureTestingModule({
+      imports: [WorksheetPrintComponent],
+      providers: [
+        provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: WorksheetService, useValue: { get: () => of(sheetData), shareUrl: (t: string) => t } },
+        { provide: SnackbarService, useValue: { warn: () => {}, info: () => {} } },
+      ],
+    });
+    const c = TestBed.createComponent(WorksheetPrintComponent).componentInstance;
+    c.ngOnInit();
+    const [t1, t2] = c.sheets.flat();
+    expect(t1.fen).toBe('rnbqk2r/pppp1ppp/5n2/2b1p3/4P3/2N5/PPPP1PPP/R1BQKBNR w KQkq - 4 4');
+    expect(t1.whiteToMove).toBeTrue();
+    expect(t1.orientation).toBe('white');
+    expect(t2.fen).toBe(white);
+  });
+});
+
 /** Delta-Review 2026-11-09, F1-007: „Teilen einschalten“ scheiterte still — kein QR-Code, keine Erklärung. */
 describe('worksheet-print Teilen einschalten (F1-007)', () => {
   it('Fehlschlag → Warnung, Knopf wieder frei, kein QR-Link', () => {

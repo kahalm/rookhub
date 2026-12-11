@@ -38,6 +38,8 @@ export interface WorksheetSummary {
   themes: string[];
   /** Token des öffentlichen Links (`/w/{token}`); `null` = nicht geteilt. */
   shareToken: string | null;
+  /** „Alle Stellungen: Weiß am Zug“: Schwarz-am-Zug-Stellungen werden farbgespiegelt gezeigt (Original bleibt gespeichert). */
+  allWhiteToMove?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -86,6 +88,8 @@ export interface NewWorksheetItem {
 export interface SharedWorksheet {
   name: string;
   boardTheme?: string | null;
+  /** Wie am Blatt eingestellt: Schwarz-am-Zug-Stellungen farbgespiegelt (wie auf dem Ausdruck). */
+  allWhiteToMove?: boolean;
   items: SharedWorksheetItem[];
 }
 
@@ -162,6 +166,8 @@ export class WorksheetService {
     name?: string; perPage?: number; themes?: string[]; boardTheme?: string; description?: string;
     /** Alle Info-Linien ein-/ausschalten. */
     infoLinesEnabled?: boolean;
+    /** „Alle Stellungen: Weiß am Zug“ ein-/ausschalten. */
+    allWhiteToMove?: boolean;
   }): Observable<Worksheet> {
     return this.http.put<Worksheet>(`${this.apiUrl}/${id}`, patch).pipe(tap(() => this.invalidateTargets()));
   }

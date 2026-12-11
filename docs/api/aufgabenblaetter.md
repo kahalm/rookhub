@@ -53,6 +53,15 @@ nichts wird bewertet. Die Prüf-Logik steht als eigene Klasse `WorksheetTask` in
 wer den Link hat, sieht damit auch die Lösungen des Kurses — das ist die bewusste Entscheidung des
 Teilenden, und Abschalten ist der Widerruf.
 
+**„Alle Stellungen: Weiß am Zug“** (1.143.0, Spalte `Worksheets.AllWhiteToMove`, `PUT /api/worksheets/{id}` mit
+`allWhiteToMove`, im Übersichts-, Blatt- und geteilten DTO): eine DARSTELLUNG je Blatt. Ist sie an, zeigen Bearbeitung,
+Druck und Löseseite jede Stellung mit Schwarz am Zug farbgespiegelt — Reihen 1↔8 getauscht UND Farben getauscht,
+Zugrecht Weiß, Rochaderechte KQ↔kq, e.p.-Feld gespiegelt, Lösungszüge Reihe r → 9 − r, Sicht des Lösenden umgedreht
+(`shared/chess/color-mirror.ts`, `whiteToMoveView`; reine Zeichenkettenarbeit, hält auch illegale Muster-Diagramme aus).
+Hinweise der Löseseite entstehen aus der gespiegelten Lösung. Gespeichert bleiben die Original-FENs; der Server spiegelt
+nichts. Die Löseseite übernimmt den Schalter vom Blatt (kein eigener Schalter für den Betrachter), damit Bildschirm und
+Ausdruck dieselbe Stellung zeigen. Begleittexte („Schwarz am Zug …“) werden nicht umgeschrieben.
+
 Auf der Löseseite (1.135.0) gibt es je Aufgabe „Stellung zurücksetzen“ (Züge weg, andere Aufgaben bleiben, wie im
 Puzzle-Löser zählen die schon geholten Tipps weiter) und „Tipp“ mit denselben drei Stufen wie Puzzle/Endlos/Buch-Puzzle
 (`HintLadder` + `buildStagedHints`: Zugart → Figur → Zug, je erwartetem Zug neu verdeckt). Alle drei Tipps zu einem Zug

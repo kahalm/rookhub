@@ -60,6 +60,13 @@ public class Worksheet
     [MaxLength(32)]
     public string? ShareToken { get; set; }
 
+    /// <summary>
+    /// Darstellung „Alle Stellungen: Weiß am Zug“ (1.143.0): Stellungen mit Schwarz am Zug werden in Ansicht, Druck und
+    /// auf der Löseseite FARBGESPIEGELT gezeigt (Brett senkrecht gespiegelt + Farben getauscht, Lösung mitgespiegelt).
+    /// Gespeichert bleibt die Original-FEN; gespiegelt wird nur im Frontend (<c>shared/chess/color-mirror.ts</c>).
+    /// </summary>
+    public bool AllWhiteToMove { get; set; }
+
     /// <summary>Wann der Link erzeugt wurde (<c>null</c> = nie/nicht mehr geteilt).</summary>
     public DateTime? SharedAt { get; set; }
 

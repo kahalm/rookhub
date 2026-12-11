@@ -3760,6 +3760,10 @@
       "open": "Öffnen",
       "error": "Das Senden ans Aufgabenblatt hat nicht geklappt.",
       "selection": "Auswahl ans Aufgabenblatt"
+    },
+    "allWhite": {
+      "switch": "Alle Stellungen: Weiß am Zug",
+      "help": "Stellungen mit Schwarz am Zug werden farbgespiegelt gezeigt: Brett von oben nach unten gespiegelt und Farben getauscht, damit überall Weiß zieht und die Bauern trotzdem richtig laufen. Gilt für diese Ansicht, den Ausdruck und den geteilten Link; die gespeicherten Stellungen bleiben unverändert."
     }
   },
   "games": {

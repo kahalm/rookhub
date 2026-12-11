@@ -3760,6 +3760,10 @@
       "open": "Otvori",
       "error": "Slanje na radni list nije uspjelo.",
       "selection": "Odabir na radni list"
+    },
+    "allWhite": {
+      "switch": "Sve pozicije: bijeli na potezu",
+      "help": "Pozicije u kojima je crni na potezu prikazuju se zrcaljeno po boji: ploča okrenuta odozgo prema dolje i boje zamijenjene, tako da posvuda vuče bijeli, a pješaci i dalje idu u pravom smjeru. Vrijedi za ovaj prikaz, ispis i podijeljenu poveznicu; spremljene pozicije ostaju nepromijenjene."
     }
   },
   "games": {

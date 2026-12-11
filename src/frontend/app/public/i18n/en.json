@@ -3760,6 +3760,10 @@
       "open": "Open",
       "error": "Sending to the worksheet did not work.",
       "selection": "Selection to a worksheet"
+    },
+    "allWhite": {
+      "switch": "All positions: White to move",
+      "help": "Positions with Black to move are shown colour-mirrored: board flipped top to bottom and colours swapped, so White moves everywhere and pawns still run the right way. Applies to this view, the printout and the shared link; the saved positions stay unchanged."
     }
   },
   "games": {

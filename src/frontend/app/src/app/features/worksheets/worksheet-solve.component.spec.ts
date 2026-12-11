@@ -269,6 +269,19 @@ describe('WorksheetSolveComponent', () => {
     expect(c.solvedCount).toBe(1);
   });
 
+  it('„Alle Stellungen: Weiß am Zug“ am Blatt: Stellung und Lösung gespiegelt, lösbar mit dem gespiegelten Zug', () => {
+    const c = make(sheet({
+      allWhiteToMove: true,
+      items: [item({ fen: 'rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq g3 0 2', orientation: 'black', solutionMoves: 'd8h4' })],
+    }));
+    expect(c.task!.turnColor).toBe('white');
+    expect(c.task!.orientation).toBe('white');
+
+    c.onMove({ orig: 'd1', dest: 'h5' });
+
+    expect(c.task!.state).toBe('solved');
+  });
+
   it('Rechenbrett: keine Tipps', () => {
     const c = make(sheet({ items: [item({ solutionMoves: '' })] }));
     expect(c.hintTexts).toEqual([]);

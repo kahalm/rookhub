@@ -842,6 +842,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Knopfzeile der Löseseite: Zurück · Nochmal versuchen · „Stellung zurücksetzen“ (sobald ein Zug auf dem Brett steht) ·
   „Tipp“ (`tips_and_updates`, `mat-button`, gestufte Tipps wie in den Puzzle-Lösern, Zähler n/3; beim Rechenbrett
   gesperrt mit Grund darunter) · „Lösung zeigen“ · Weiter; aufgedeckte Tipps als nummerierte Liste unter der Knopfzeile.
+- **Aufgabenblatt „Alle Stellungen: Weiß am Zug“** (1.143.0): `mat-slide-toggle` als eigene Zeile unter „Brett-Thema“ in
+  der Bearbeitung, Erklärung hinter `?` (`app-help-hint`). An = Stellungen mit Schwarz am Zug FARBGESPIEGELT (Brett
+  senkrecht gespiegelt + Farben getauscht, Lösung mitgespiegelt; `shared/chess/color-mirror.ts`) in Ansicht, Druck und auf
+  der Löseseite `/w/…` (dort vom Blatt übernommen, kein eigener Schalter — der Bildschirm zeigt, was auf dem Papier steht).
 - Tippzonen neben dem Brett: `.board-tap` (kein Markieren, kein Doppeltipp-Zoom); kein Tipp-Aufblinken.
 - Hinweiszeile unter dem Löser: bei `(pointer: coarse)` ≥ 44×44 px.
 - **Formular-Korrektur = EIN Bauteil** (0.816.0): `features/games/sheet-workbench/` (`app-sheet-workbench`) für RookHub
@@ -2114,6 +2118,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-11 | 1.143.0 · Aufgabenblatt | Schalter „Alle Stellungen: Weiß am Zug“ unter dem Brett-Thema (Hilfe hinter ?); Farbspiegel in Ansicht, Druck und Löseseite, Löseseite ohne eigenen Schalter (5.12) | Schüler lösen lieber immer aus Weiß-Sicht; reiner Farbtausch ließe die Bauern rückwärts laufen | Wunsch User 11.12. |
 | 2026-12-11 | 1.142.0 · „In welchen Büchern?“ | Diagramm- und Partie-Treffer je Buch zusammengeführt: eine Summen-Pille, Zeile „n Diagramme · m Partien“, die ersten fünf Partien mit Spielern/Jahr/Seite, ohne Seite Link aufs Buch mit Tooltip (5.3) | Bücher mit Partien durch die Stellung, aber ohne Diagramm dazu (Danish Dynamite) fehlten | Auftrag User 11.12. |
 | 2026-12-11 | 1.139.0 · Analysebrett | Stellungssuche als schließbare Reiter „Repertoires / Partien / Bücher“, Quellen als Pillen, Grundstellung erklärt statt gelistet (5.3) | Partien und Buchdiagramme zur Stellung direkt neben den Repertoires | Wunsch User 11.12. |
 | 2026-12-11 | 1.138.3 · „In welchen Repertoires?“ | Große Trefferlisten: Gruppen ab vier zugeklappt, je Gruppe 20 Einträge + „Weitere … zeigen (x von N)“, Kopf „In allen N Repertoires“ bzw. „N von M“ (5.3) | Grundstellung: 63 089 Linien in 189 Repertoires, Tab hing 16 s | Fehlermeldung User 11.12. |
