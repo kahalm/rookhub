@@ -53,6 +53,14 @@ nichts wird bewertet. Die Prüf-Logik steht als eigene Klasse `WorksheetTask` in
 wer den Link hat, sieht damit auch die Lösungen des Kurses — das ist die bewusste Entscheidung des
 Teilenden, und Abschalten ist der Widerruf.
 
+Auf der Löseseite (1.135.0) gibt es je Aufgabe „Stellung zurücksetzen“ (Züge weg, andere Aufgaben bleiben, wie im
+Puzzle-Löser zählen die schon geholten Tipps weiter) und „Tipp“ mit denselben drei Stufen wie Puzzle/Endlos/Buch-Puzzle
+(`HintLadder` + `buildStagedHints`: Zugart → Figur → Zug, je erwartetem Zug neu verdeckt). Alle drei Tipps zu einem Zug
+= „Geschafft (mehr oder weniger)“, die Aufgabe zählt dann nicht als „auf Anhieb gelöst“. Ohne Lösung (Rechenbrett) ist
+„Tipp“ gesperrt. Das Brett ist standardmäßig FARBIG (eigene Einstellung „Brett & Figuren“); „Schwarz-weiß“ / „Wie
+gedruckt“ zeigt das Thema des Blatts. Die Wahl liegt je Gerät in `localStorage rookhub_worksheet_solve_look`, es wird
+nichts an den Server geschickt.
+
 Frontend: `/worksheets` (Übersicht), `/worksheets/:id` (Bearbeiten: ziehen, Überschrift/Begleittext,
 FEN von Hand, Teilen-Schalter mit Link + QR), `/worksheets/:id/print?print=1` (Druckansicht, öffnet den
 Druckdialog), `/w/:token` (öffentliche Löseseite). Gesendet wird über

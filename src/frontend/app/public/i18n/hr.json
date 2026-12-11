@@ -3636,7 +3636,13 @@
       "retry": "Pokušaj ponovno",
       "reset": "Vrati poziciju",
       "showSolution": "Pokaži rješenje",
-      "finish": "Gotovo"
+      "finish": "Gotovo",
+      "hintNone": "Nema savjeta: ovaj zadatak nema rješenja.",
+      "lookLabel": "Boja ploče",
+      "lookColor": "U boji",
+      "lookBw": "Crno-bijelo",
+      "lookPrinted": "Kao ispis",
+      "lookPrintedHint": "Ploča kao na ispisanom listu"
     },
     "list": {
       "hint": "Prvo skupi, pa posloži, pa ispiši.",

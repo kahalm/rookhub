@@ -28,6 +28,17 @@
 
 .wsv-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .wsv-spacer { flex: 1 1 auto; }
+/* Gesperrter Tipp-Knopf mit Grund darunter in eigener schmaler Spalte (DESIGN 5.4). */
+.wsv-why-col { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 280px; }
+.wsv-why { font-size: 0.75rem; padding: 0 12px; color: var(--mat-sys-on-surface-variant); }
+.wsv-hint-count { margin-left: 4px; font-size: 0.75rem; color: var(--mat-sys-on-surface-variant); }
+.wsv-hints { margin: 10px 0 0; padding-left: 1.4em; font-size: 0.9rem; }
+
+/* Brettfarbe: kleine Umschaltgruppe rechts über der Aufgabe; grober Zeiger ≥ 44 px (DESIGN 7). */
+.wsv-look { display: flex; justify-content: flex-end; margin-top: 8px; }
+.wsv-look-group { --mat-button-toggle-height: 36px; }
+.wsv-look-group mat-icon { margin-right: 4px; font-size: 18px; width: 18px; height: 18px; vertical-align: -3px; }
+@media (pointer: coarse) { .wsv-look-group { --mat-button-toggle-height: 44px; } }
 
 .wsv-empty, .wsv-done { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px; text-align: center; }
 .wsv-empty mat-icon, .wsv-done mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.6; }

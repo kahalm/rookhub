@@ -4,13 +4,17 @@ import { ActivatedRoute } from '@angular/router';
 import { Chess } from 'chess.js';
 import { Key } from 'chessground/types';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PreferencesService } from '../../core/preferences.service';
+import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
+import { HintLadder } from '../puzzles/hint-ladder';
+import { buildStagedHints, classifyMoveFromFen } from '../puzzles/puzzle-hints.util';
 import { LineSolver } from '../../shared/chess/line-solver';
 import { SharedWorksheet, SharedWorksheetItem, WorksheetService, worksheetBoardTheme } from './worksheet.service';
 
@@ -23,6 +27,17 @@ export function sameText(a: string | null | undefined, b: string | null | undefi
     (s ?? '').trim().replace(/[\s.!:…]+$/u, '').replace(/\s+/g, ' ').toLocaleLowerCase();
   const x = norm(a);
   return x.length > 0 && x === norm(b);
+}
+
+/**
+ * Wie das Brett hinter dem Link aussieht: `color` = die eigene Brett-Einstellung des Betrachters (Brett & Figuren,
+ * Standard Braun), `print` = das Thema des Blatts wie auf dem Ausdruck (meist schwarzweiß). Je Gerät gemerkt.
+ */
+export type WorksheetSolveLook = 'color' | 'print';
+export const WORKSHEET_SOLVE_LOOK_KEY = 'rookhub_worksheet_solve_look';
+/** Gemerkte Wahl lesen; alles Unbekannte (auch nichts) = farbig. */
+export function readWorksheetSolveLook(): WorksheetSolveLook {
+  return readRaw(localStore(), WORKSHEET_SOLVE_LOOK_KEY) === 'print' ? 'print' : 'color';
 }
 
 /** Was gerade an der aktuellen Aufgabe passiert. */
@@ -41,6 +56,8 @@ export class WorksheetTask {
   private readonly solver: LineSolver;
   state: SolveState;
   readonly solution: string[];
+  /** Gestufte Tipps wie in den Puzzle-Lösern (Zugart → Figur → Zug), je erwartetem Zug neu verdeckt. */
+  readonly hints = new HintLadder();
 
   constructor(public readonly item: SharedWorksheetItem) {
     this.solution = (item.solutionMoves || '').split(' ').filter(m => m.length >= 4);
@@ -57,6 +74,20 @@ export class WorksheetTask {
   get turnColor(): 'white' | 'black' { return this.solver.turn === 'w' ? 'white' : 'black'; }
   get finished(): boolean { return this.state === 'solved' || this.state === 'given-up'; }
   get dests(): Map<Key, Key[]> { return this.finished ? new Map() : this.solver.dests(); }
+  /** Steht noch die Ausgangsstellung (kein Zug auf dem Brett)? Dann gibt es nichts zurückzusetzen. */
+  get atStart(): boolean { return this.solver.chess.history().length === 0; }
+
+  /** Der Zug, den die Lösung jetzt vom Lösenden erwartet — `null` ohne Lösung, am Ende oder nicht auflösbar. */
+  get expectedUci(): string | null {
+    if (this.state === 'free' || this.finished || !this.solver.userToMove) return null;
+    return this.solver.expectedUci();
+  }
+
+  /** Die drei Tipp-Stufen zum erwarteten Zug (dieselben Texte wie in Puzzle, Endlos und Buch-Puzzle). */
+  hintTexts(t: (key: string, params?: object) => string): string[] {
+    const uci = this.expectedUci;
+    return uci ? buildStagedHints(classifyMoveFromFen(this.fen, uci), t) : [];
+  }
 
   /**
    * Zug des Lösenden. Richtig = derselbe Zug wie in der Lösung; dann folgt die Gegnerantwort
@@ -71,6 +102,7 @@ export class WorksheetTask {
 
     this.solver.playExpected();
     this.solver.opponentReply();   // der Antwortzug gehört nicht zur Aufgabe
+    this.hints.level = 0;          // Tipps gelten je Zug
     this.state = this.solver.done ? 'solved' : 'solving';
     return true;
   }
@@ -82,8 +114,14 @@ export class WorksheetTask {
     this.state = 'given-up';
   }
 
-  /** Zurück auf die Ausgangsstellung (Rechenbrett oder nach einem Fehlversuch). */
-  reset(): void {
+  /**
+   * Zurück auf die Ausgangsstellung: gezogene Züge weg, neuer Versuch. Wie „Zurücksetzen“ im Puzzle-Löser vergisst das
+   * die aufgedeckten Tipps nicht (`fresh = false`: wer alle drei Tipps geholt hat, löst nicht mehr „auf Anhieb“);
+   * `fresh` (Blatt von vorn) vergisst auch sie.
+   */
+  reset(fresh = false): void {
+    this.hints.level = 0;
+    if (fresh) this.hints.maxLevel = 0;
     if (!this.solver.startFenAccepted) return;   // unbrauchbare FEN: das Ersatzbrett bleibt stehen
     this.solver.reset();
     this.state = this.solution.length === 0 ? 'free' : 'solving';
@@ -105,7 +143,7 @@ export class WorksheetTask {
   selector: 'app-worksheet-solve',
   standalone: true,
   imports: [
-    CommonModule, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule,
+    CommonModule, MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatProgressBarModule,
     MatProgressSpinnerModule, TranslatePipe, PuzzleBoardComponent,
   ],
   templateUrl: './worksheet-solve.component.html',
@@ -125,15 +163,48 @@ export class WorksheetSolveComponent implements OnInit {
   private worksheets = inject(WorksheetService);
   private prefs = inject(PreferencesService);
   private cdr = inject(ChangeDetectorRef);
+  private translate = inject(TranslateService);
+  private readonly tr = (k: string, p?: object) => this.translate.instant(k, p) as string;
+  /** Farbig (eigene Brett-Einstellung, Standard) oder wie gedruckt — Wahl des Betrachters, je Gerät gemerkt. */
+  look: WorksheetSolveLook = readWorksheetSolveLook();
 
   get task(): WorksheetTask | null { return this.tasks[this.current] ?? null; }
   get total(): number { return this.tasks.length; }
   get progress(): number { return this.total === 0 ? 0 : ((this.current + 1) / this.total) * 100; }
   get atEnd(): boolean { return this.total > 0 && this.current >= this.total - 1; }
   get solvedCount(): number { return this.cleanSolves.size; }
-  /** Das Brett-Thema des BLATTS (wie auf dem Ausdruck, Standard schwarzweiß) — nicht das eigene Profil-Thema. */
-  get boardTheme(): string { return this.sheet ? worksheetBoardTheme(this.sheet.boardTheme) : this.prefs.boardTheme; }
-  get pieceSet(): string { return this.prefs.pieceSet; }
+  /** Thema des BLATTS (wie auf dem Ausdruck, Standard schwarzweiß). */
+  get printTheme(): string { return worksheetBoardTheme(this.sheet?.boardTheme); }
+  /** Ist der Ausdruck schwarzweiß? Dann heißt die Wahl „Schwarz-weiß“, sonst „Wie gedruckt“. */
+  get printIsBw(): boolean { return this.printTheme.startsWith('bw'); }
+  /**
+   * Farbig: kein Thema setzen — das Brett folgt der eigenen Einstellung „Brett & Figuren“ (auch ohne Konto, Gerät)
+   * und zeigt deren Knopf. Wie gedruckt: das Thema des Blatts.
+   */
+  get boardTheme(): string | null { return this.look === 'print' ? this.printTheme : null; }
+  get pieceSet(): string | null { return this.look === 'print' ? this.prefs.pieceSet : null; }
+
+  setLook(look: WorksheetSolveLook): void {
+    this.look = look;
+    writeRaw(localStore(), WORKSHEET_SOLVE_LOOK_KEY, look);   // nur Bequemlichkeit — scheitert still
+    this.cdr.markForCheck();
+  }
+
+  /** Tipps zur aktuellen Aufgabe (leer bei Rechenbrett, fertig oder ohne auflösbaren Zug). */
+  get hintTexts(): string[] { return this.task?.hintTexts(this.tr) ?? []; }
+  get shownHints(): string[] { return this.task ? this.task.hints.shown(this.hintTexts) : []; }
+  get canShowMoreHints(): boolean { return !!this.task && this.task.hints.canReveal(this.hintTexts.length); }
+  /** Alle drei Tipps zu einem Zug geholt → wie im Puzzle „Geschafft (mehr oder weniger)“, zählt nicht auf Anhieb. */
+  get kindOf(): boolean { return !!this.task?.hints.failsSolve; }
+
+  /** Nächste Tipp-Stufe aufdecken (Puzzle-Regel: alle drei zu einem Zug = vorgesagt, nicht auf Anhieb). */
+  showNextHint(): void {
+    const task = this.task;
+    if (!task) return;
+    task.hints.reveal(this.hintTexts.length, true);
+    if (task.hints.failsSolve) this.stumbled.add(this.current);
+    this.cdr.markForCheck();
+  }
   readonly sameText = sameText;
   /** Alle Aufgaben abgearbeitet → Schlussbild statt Brett. */
   done = false;
@@ -180,7 +251,7 @@ export class WorksheetSolveComponent implements OnInit {
 
   /** Von vorn — ohne die Seite neu zu laden (Verein: das Blatt geht reihum). */
   restart(): void {
-    this.tasks.forEach(t => t.reset());
+    this.tasks.forEach(t => t.reset(true));
     this.cleanSolves.clear();
     this.stumbled.clear();
     this.current = 0;

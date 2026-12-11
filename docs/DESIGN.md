@@ -812,10 +812,18 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   grober Zeiger 24 px) — er öffnet den Dialog mit derselben Vorschau (2 × 4 Felder) und denselben zwei Auswahlen wie die
   Puzzle-Einstellungen auf /puzzles (`shared/board-look/`, `app-board-look-fields`); Bretter folgen der Wahl sofort.
   Nicht im Brett-Vollbild und nicht im App-Vollbild. Kein Knopf, wo die Seite die Optik selbst regelt: Puzzle-Löser
-  (/puzzles, Endlos, Buch-Puzzles — Zahnrad mit „Optik je Puzzle“), Kalkulation (eigene Einstellungen), Aufgabenblätter,
+  (/puzzles, Endlos, Buch-Puzzles — Zahnrad mit „Optik je Puzzle“), Kalkulation (eigene Einstellungen), Aufgabenblätter
+  (Bearbeiten/Druck; die Löseseite `/w/…` zeigt den Knopf nur bei „Farbig“, s. u.),
   Karteikarten (druckfestes SVG-Brett), KidHub (festes blaues Kinderbrett); ebenso keine Knopfzeile bei Mini-Brettern
   (`fullscreenMode="none"`: Bretter im Fließtext, Saisonbericht-Kacheln) — die folgen der Einstellung trotzdem.
   Neue Bretter setzen KEIN `boardTheme`/`pieceSet`, außer sie haben bewusst eine feste Optik.
+- **Geteiltes Aufgabenblatt `/w/…` — Brettfarbe wählt der Betrachter** (1.135.0): rechts über der Aufgabe eine kleine
+  `mat-button-toggle-group` „Farbig“ (`palette`, Standard) / „Schwarz-weiß“ (`print`; heißt „Wie gedruckt“, wenn das Blatt
+  farbig gedruckt wird), 36 px, grober Zeiger 44 px. Farbig = eigene Einstellung „Brett & Figuren“ samt deren Knopf am Brett,
+  „Schwarz-weiß“ = Thema des Blatts wie auf dem Ausdruck. Je Gerät in `localStorage rookhub_worksheet_solve_look`.
+  Knopfzeile der Löseseite: Zurück · Nochmal versuchen · „Stellung zurücksetzen“ (sobald ein Zug auf dem Brett steht) ·
+  „Tipp“ (`tips_and_updates`, `mat-button`, gestufte Tipps wie in den Puzzle-Lösern, Zähler n/3; beim Rechenbrett
+  gesperrt mit Grund darunter) · „Lösung zeigen“ · Weiter; aufgedeckte Tipps als nummerierte Liste unter der Knopfzeile.
 - Tippzonen neben dem Brett: `.board-tap` (kein Markieren, kein Doppeltipp-Zoom); kein Tipp-Aufblinken.
 - Hinweiszeile unter dem Löser: bei `(pointer: coarse)` ≥ 44×44 px.
 - **Formular-Korrektur = EIN Bauteil** (0.816.0): `features/games/sheet-workbench/` (`app-sheet-workbench`) für RookHub
@@ -2068,6 +2076,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-11 | 1.135.0 · Aufgabenblatt `/w/…` | Löseseite: Umschalter „Farbig“ (Standard, eigene Brett-Einstellung) / „Schwarz-weiß“ bzw. „Wie gedruckt“ je Gerät; „Stellung zurücksetzen“ immer, sobald gezogen; „Tipp“ wie in den Puzzle-Lösern, beim Rechenbrett gesperrt mit Grund (5.12) | Schwarzweiß-Druckbrett am Bildschirm schwer lesbar; Aufgabe neu probieren ohne das Blatt neu zu laden; Hilfe ohne gleich die Lösung zu sehen | Wunsch User 11.12. |
 | 2026-12-08 | 1.129.0 · Löse-Uhr | „Uhr auf 0 setzen“ (`autorenew`) neben jeder hochzählenden Löse-Uhr; nicht bei Zeitlimit und Zeitvergleich mit anderen (Abschnitt Lösezeit) | Zeit verwerfen, in der man nicht da war | Wunsch User 08.12. |
 | 2026-12-08 | 1.128.0 · Woodpecker | Bereich für Einladungen, Herausforderungen und Sammlungen unter den Trainings; Anlegen-Dialog mit Name und „Nur Sammlung speichern“ | Sammlungen teilen und Freunde herausfordern | Wunsch User 08.12. |
 | 2026-12-08 | 1.127.0 · Woodpecker | Recaps: „Recap starten“/„R3 fortsetzen“ am fertigen Training (auch im Archiv), „R3“ im Löser-Kopf, Tabelle im Statistik-Fenster | Fertige Trainings wiederholen, ohne Zyklen zu verändern | Wunsch User 08.12. |

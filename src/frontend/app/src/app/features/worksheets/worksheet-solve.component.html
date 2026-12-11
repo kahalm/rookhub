@@ -28,6 +28,19 @@
     </div>
     <mat-progress-bar mode="determinate" [value]="progress"></mat-progress-bar>
 
+    <!-- Brettfarbe wählt der Betrachter: farbig (eigene Einstellung, Standard) oder wie auf dem Ausdruck. -->
+    <div class="wsv-look">
+      <mat-button-toggle-group class="wsv-look-group" [value]="look" (change)="setLook($event.value)" hideSingleSelectionIndicator
+                               [attr.aria-label]="'worksheets.solve.lookLabel' | translate">
+        <mat-button-toggle value="color" data-testid="wsv-look-color">
+          <mat-icon>palette</mat-icon>{{ 'worksheets.solve.lookColor' | translate }}
+        </mat-button-toggle>
+        <mat-button-toggle value="print" data-testid="wsv-look-print" [attr.title]="'worksheets.solve.lookPrintedHint' | translate">
+          <mat-icon>print</mat-icon>{{ (printIsBw ? 'worksheets.solve.lookBw' : 'worksheets.solve.lookPrinted') | translate }}
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+
     <mat-card class="wsv-task">
       @if (t.item.heading) { <h2 class="wsv-heading">{{ t.item.heading }}</h2> }
       @let turnText = (t.item.orientation === 'white' ? 'common.whiteToMove' : 'common.blackToMove') | translate;
@@ -49,7 +62,7 @@
 
       <div class="wsv-status" [class.wsv-ok]="t.state === 'solved'" [class.wsv-bad]="t.state === 'wrong'">
         @switch (t.state) {
-          @case ('solved') { <mat-icon>check_circle</mat-icon><span>{{ 'worksheets.solve.correct' | translate }}</span> }
+          @case ('solved') { <mat-icon>check_circle</mat-icon><span>{{ (kindOf ? 'solver.status.correctKindOf' : 'worksheets.solve.correct') | translate }}</span> }
           @case ('wrong') { <mat-icon>cancel</mat-icon><span>{{ 'worksheets.solve.wrong' | translate }}</span> }
           @case ('given-up') { <mat-icon>visibility</mat-icon><span>{{ 'worksheets.solve.shown' | translate }}</span> }
           @case ('free') { <mat-icon>calculate</mat-icon><span>{{ 'worksheets.solve.freeBoard' | translate }}</span> }
@@ -67,9 +80,24 @@
             <mat-icon>refresh</mat-icon>{{ 'worksheets.solve.retry' | translate }}
           </button>
         }
-        @if (t.state === 'free' || t.state === 'given-up') {
-          <button mat-stroked-button (click)="resetBoard()">
+        @if (!t.atStart) {
+          <button mat-stroked-button (click)="resetBoard()" data-testid="wsv-reset">
             <mat-icon>restart_alt</mat-icon>{{ 'worksheets.solve.reset' | translate }}
+          </button>
+        }
+        <!-- Tipps wie in Puzzle/Endlos/Buch-Puzzle (HintLadder): Zugart → Figur → Zug. Ohne Lösung (Rechenbrett)
+             gesperrt, der Grund steht darunter (DESIGN 5.4). -->
+        @if (t.state === 'free') {
+          <span class="wsv-why-col">
+            <button mat-button type="button" disabled data-testid="wsv-hint">
+              <mat-icon>tips_and_updates</mat-icon>{{ 'solver.hints.show' | translate }}
+            </button>
+            <span class="wsv-why">{{ 'worksheets.solve.hintNone' | translate }}</span>
+          </span>
+        } @else if (hintTexts.length > 0 && canShowMoreHints) {
+          <button mat-button type="button" (click)="showNextHint()" data-testid="wsv-hint">
+            <mat-icon>tips_and_updates</mat-icon>{{ (t.hints.level === 0 ? 'solver.hints.show' : 'solver.hints.next') | translate }}
+            @if (t.hints.level > 0) { <span class="wsv-hint-count" [attr.title]="'puzzles.hints.shownOf' | translate: { n: t.hints.level, total: hintTexts.length }">{{ t.hints.level }}/{{ hintTexts.length }}</span> }
           </button>
         }
         @if (t.solution.length > 0 && !t.finished) {
@@ -83,6 +111,9 @@
           <mat-icon>chevron_right</mat-icon>
         </button>
       </div>
+      @if (shownHints.length) {
+        <ol class="wsv-hints" data-testid="wsv-hints">@for (h of shownHints; track $index) { <li>{{ h }}</li> }</ol>
+      }
     </mat-card>
   }
 </div>

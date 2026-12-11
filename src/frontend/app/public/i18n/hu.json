@@ -4070,7 +4070,13 @@
       "retry": "Újra",
       "reset": "Állás visszaállítása",
       "showSolution": "Megoldás mutatása",
-      "finish": "Kész"
+      "finish": "Kész",
+      "hintNone": "Nincs tipp: ennek a feladatnak nincs megoldása.",
+      "lookLabel": "Táblaszín",
+      "lookColor": "Színes",
+      "lookBw": "Fekete-fehér",
+      "lookPrinted": "Mint nyomtatva",
+      "lookPrintedHint": "A tábla úgy, ahogy a nyomtatott lapon"
     },
     "list": {
       "hint": "Előbb gyűjts, aztán rendezz, aztán nyomtass.",

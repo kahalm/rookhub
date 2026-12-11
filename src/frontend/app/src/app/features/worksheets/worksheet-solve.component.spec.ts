@@ -1,6 +1,14 @@
+import { ChangeDetectorRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute } from '@angular/router';
+import { TranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
 import { Chess } from 'chess.js';
-import { SharedWorksheetItem } from './worksheet.service';
-import { WorksheetSolveComponent, WorksheetTask, sameText } from './worksheet-solve.component';
+import { PreferencesService } from '../../core/preferences.service';
+import { SharedWorksheet, SharedWorksheetItem, WorksheetService } from './worksheet.service';
+import {
+  WORKSHEET_SOLVE_LOOK_KEY, WorksheetSolveComponent, WorksheetTask, readWorksheetSolveLook, sameText,
+} from './worksheet-solve.component';
 
 /** Aufgabe: Weiß zieht 1.e4, Schwarz antwortet 1…e5, dann 2.Sf3 als zweiter Lösungszug. */
 const item = (over: Partial<SharedWorksheetItem> = {}): SharedWorksheetItem => ({
@@ -93,6 +101,178 @@ describe('WorksheetTask', () => {
   it('eine kaputte FEN macht die Aufgabe nicht kaputt', () => {
     const task = new WorksheetTask(item({ fen: 'unsinn', solutionMoves: '' }));
     expect(task.fen).toBe(new Chess().fen());   // Ersatzbrett statt Absturz
+  });
+});
+
+/** Übersetzer für die Tests: Schlüssel samt Parametern, damit man die Tipp-Stufe UND die Figur/den Zug sieht. */
+const tr = (k: string, p?: object) => (p ? `${k} ${JSON.stringify(p)}` : k);
+
+describe('WorksheetTask Tipps und Zurücksetzen', () => {
+  it('Tipps in drei Stufen zum erwarteten Zug, wie in den Puzzle-Lösern', () => {
+    const task = new WorksheetTask(item());
+
+    const hints = task.hintTexts(tr);
+
+    expect(hints.length).toBe(3);
+    expect(hints[0]).toBe('puzzles.hints.t1Quiet');
+    expect(hints[1]).toContain('puzzles.hints.t2Piece');
+    expect(hints[1]).toContain('puzzles.hints.pieces.pawn');
+    expect(hints[2]).toBe('puzzles.hints.t3Move {"move":"e4"}');
+  });
+
+  it('nach dem richtigen Zug gelten die Tipps dem nächsten Zug und sind wieder verdeckt', () => {
+    const task = new WorksheetTask(item());
+    task.hints.reveal(3, true);
+
+    task.play('e2', 'e4');
+
+    expect(task.hints.level).toBe(0);
+    expect(task.hints.maxLevel).toBe(1);   // zählt fürs ganze Blatt-Rätsel weiter
+    expect(task.hintTexts(tr)[2]).toBe('puzzles.hints.t3Move {"move":"Nf3"}');
+  });
+
+  it('Rechenbrett (ohne Lösung) und fertige Aufgabe haben keine Tipps', () => {
+    const free = new WorksheetTask(item({ solutionMoves: '' }));
+    expect(free.expectedUci).toBeNull();
+    expect(free.hintTexts(tr)).toEqual([]);
+
+    const done = new WorksheetTask(item());
+    done.giveUp();
+    expect(done.hintTexts(tr)).toEqual([]);
+  });
+
+  it('Stellung zurücksetzen: Züge weg, Tipp-Stufe verdeckt, die je geholten Tipps bleiben gezählt', () => {
+    const task = new WorksheetTask(item());
+    expect(task.atStart).toBeTrue();
+    task.play('e2', 'e4');
+    task.hints.reveal(3, true);
+    task.hints.reveal(3, true);
+    expect(task.atStart).toBeFalse();
+
+    task.reset();
+
+    expect(task.atStart).toBeTrue();
+    expect(task.index).toBe(0);
+    expect(task.hints.level).toBe(0);
+    expect(task.hints.maxLevel).toBe(2);
+
+    task.reset(true);   // Blatt von vorn
+    expect(task.hints.maxLevel).toBe(0);
+  });
+
+  it('auch ein Rechenbrett lässt sich zurücksetzen', () => {
+    const task = new WorksheetTask(item({ solutionMoves: '' }));
+    task.play('d2', 'd4');
+    expect(task.atStart).toBeFalse();
+
+    task.reset();
+
+    expect(task.atStart).toBeTrue();
+    expect(task.state).toBe('free');
+  });
+});
+
+describe('WorksheetSolveComponent', () => {
+  const sheet = (over: Partial<SharedWorksheet> = {}): SharedWorksheet => ({
+    name: 'Mittwoch', boardTheme: null,
+    items: [item(), item({ solutionMoves: 'd2d4 d7d5' })],
+    ...over,
+  } as SharedWorksheet);
+
+  function make(loaded: SharedWorksheet = sheet()): WorksheetSolveComponent {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: WorksheetService, useValue: { getShared: () => of(loaded) } },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'tok' } } } },
+        { provide: TranslateService, useValue: { instant: (k: string) => k } },
+        { provide: PreferencesService, useValue: { boardTheme: 'blue', pieceSet: 'merida' } },
+        { provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } },
+      ],
+    });
+    const c = TestBed.runInInjectionContext(() => new WorksheetSolveComponent());
+    c.ngOnInit();
+    return c;
+  }
+
+  beforeEach(() => localStorage.removeItem(WORKSHEET_SOLVE_LOOK_KEY));
+  afterEach(() => localStorage.removeItem(WORKSHEET_SOLVE_LOOK_KEY));
+
+  it('Brett standardmäßig farbig: kein Thema gesetzt, das Brett folgt der eigenen Einstellung', () => {
+    const c = make();
+    expect(c.look).toBe('color');
+    expect(c.boardTheme).toBeNull();
+    expect(c.pieceSet).toBeNull();
+  });
+
+  it('„Schwarz-weiß“ zeigt das Thema des Blatts und wird je Gerät gemerkt', () => {
+    const c = make();
+    expect(c.printIsBw).toBeTrue();   // ohne Thema druckt das Blatt schwarzweiß
+
+    c.setLook('print');
+
+    expect(c.boardTheme).toBe('bw');
+    expect(c.pieceSet).toBe('merida');
+    expect(readWorksheetSolveLook()).toBe('print');
+    expect(make().look).toBe('print');   // nach dem Neuladen
+
+    make().setLook('color');
+    expect(readWorksheetSolveLook()).toBe('color');
+  });
+
+  it('farbig gedrucktes Blatt: die Wahl heißt „Wie gedruckt“ und zeigt dessen Thema', () => {
+    const c = make(sheet({ boardTheme: 'green' }));
+    c.setLook('print');
+    expect(c.printIsBw).toBeFalse();
+    expect(c.boardTheme).toBe('green');
+  });
+
+  it('ein oder zwei Tipps: gelöst zählt weiter auf Anhieb', () => {
+    const c = make();
+    c.showNextHint();
+    c.showNextHint();
+    expect(c.shownHints.length).toBe(2);
+
+    c.onMove({ orig: 'e2', dest: 'e4' });
+    c.onMove({ orig: 'g1', dest: 'f3' });
+
+    expect(c.task!.state).toBe('solved');
+    expect(c.kindOf).toBeFalse();
+    expect(c.solvedCount).toBe(1);
+  });
+
+  it('alle drei Tipps zu einem Zug: wie im Puzzle „mehr oder weniger“, nicht auf Anhieb', () => {
+    const c = make();
+    c.showNextHint(); c.showNextHint(); c.showNextHint();
+    expect(c.canShowMoreHints).toBeFalse();
+
+    c.onMove({ orig: 'e2', dest: 'e4' });
+    c.onMove({ orig: 'g1', dest: 'f3' });
+
+    expect(c.kindOf).toBeTrue();
+    expect(c.solvedCount).toBe(0);
+  });
+
+  it('Stellung zurücksetzen betrifft nur die aktuelle Aufgabe', () => {
+    const c = make();
+    c.onMove({ orig: 'e2', dest: 'e4' });
+    c.next();
+    c.onMove({ orig: 'd2', dest: 'd4' });
+    expect(c.task!.state).toBe('solved');
+    c.prev();
+
+    c.resetBoard();
+
+    expect(c.task!.atStart).toBeTrue();
+    expect(c.task!.state).toBe('solving');
+    expect(c.tasks[1].state).toBe('solved');   // die andere Aufgabe bleibt gelöst
+    expect(c.solvedCount).toBe(1);
+  });
+
+  it('Rechenbrett: keine Tipps', () => {
+    const c = make(sheet({ items: [item({ solutionMoves: '' })] }));
+    expect(c.hintTexts).toEqual([]);
+    expect(c.canShowMoreHints).toBeFalse();
   });
 });
 

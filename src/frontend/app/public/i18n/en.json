@@ -3636,7 +3636,13 @@
       "retry": "Try again",
       "reset": "Reset the position",
       "showSolution": "Show the solution",
-      "finish": "Done"
+      "finish": "Done",
+      "hintNone": "No hint: this task has no solution.",
+      "lookLabel": "Board colour",
+      "lookColor": "Colour",
+      "lookBw": "Black & white",
+      "lookPrinted": "As printed",
+      "lookPrintedHint": "The board as on the printed sheet"
     },
     "list": {
       "hint": "Collect first, then arrange, then print.",

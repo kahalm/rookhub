@@ -3636,7 +3636,13 @@
       "retry": "Nochmal versuchen",
       "reset": "Stellung zurücksetzen",
       "showSolution": "Lösung zeigen",
-      "finish": "Fertig"
+      "finish": "Fertig",
+      "hintNone": "Kein Tipp: Diese Aufgabe hat keine Lösung.",
+      "lookLabel": "Brettfarbe",
+      "lookColor": "Farbig",
+      "lookBw": "Schwarz-weiß",
+      "lookPrinted": "Wie gedruckt",
+      "lookPrintedHint": "Das Brett wie auf dem Ausdruck"
     },
     "list": {
       "hint": "Erst sammeln, dann ordnen, dann drucken.",
