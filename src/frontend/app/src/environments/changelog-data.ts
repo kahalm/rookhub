@@ -10,6 +10,10 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  { version: "1.138.3", date: "2026-12-11", changes: [
+    { en: "„In which repertoires?“ no longer freezes the browser in the starting position. Accounts with many large repertoires contain the starting position in every line (63,089 lines in 189 repertoires); the panel drew all of them at once, and the tab hung for about 16 seconds. Now the search returns the number of lines per repertoire and only the first 20, the head says „In all N repertoires“ (or „N of M repertoires“), from four repertoires on all are collapsed, and „Show more lines“ loads the rest of one repertoire page by page. The tree view of the same panel is limited in total as well. Opening the panel now takes well under a tenth of a second.",
+      de: "„In welchen Repertoires?“ lässt den Browser in der Grundstellung nicht mehr hängen. Bei Konten mit vielen großen Repertoires steht die Grundstellung in jeder Linie (63 089 Linien in 189 Repertoires); das Panel zeichnete alle auf einmal, und der Tab stand rund 16 Sekunden still. Jetzt liefert die Suche je Repertoire die Zahl der Linien und nur die ersten 20, der Kopf sagt „In allen N Repertoires“ (bzw. „N von M Repertoires“), ab vier Repertoires ist alles zugeklappt, und „Weitere Linien zeigen“ holt den Rest eines Repertoires seitenweise nach. Auch die Baumansicht desselben Panels ist insgesamt begrenzt. Das Panel öffnet jetzt in deutlich unter einer Zehntelsekunde." },
+  ] },
   { version: "1.138.2", date: "2026-12-11", changes: [
     { en: "Internal: two new properties of the game review are marked read-only; the code check was red after 1.138.0.",
       de: "Intern: Zwei neue Eigenschaften des Partie-Rückblicks sind als unveränderlich markiert; die Code-Prüfung war nach 1.138.0 rot." },

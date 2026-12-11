@@ -12,6 +12,13 @@ public class PositionLookupRequestDto
 
     [MaxLength(MaxFenLength)]
     public string Fen { get; set; } = string.Empty;
+
+    /// <summary>Optional: nur dieses Repertoire, seine Linien seitenweise (<see cref="Skip"/>/<see cref="Take"/>). Ohne
+    /// kommt die Übersicht über alle Repertoires mit höchstens 20 Linien je Repertoire und der Gesamtzahl.</summary>
+    public int? RepertoireId { get; set; }
+    public int Skip { get; set; }
+    /// <summary>Seitengröße bei <see cref="RepertoireId"/> (höchstens 500); 0 = alle Linien des Repertoires.</summary>
+    public int Take { get; set; }
 }
 
 /// <summary>Antwort: Treffer gruppiert nach Repertoire → Linie (Kapitel/Linienname).</summary>
@@ -21,6 +28,10 @@ public class PositionLookupResultDto
     /// <summary>Lesbare Repertoires, deren Stellungsindex noch aufgebaut wird (neu, geändert, Nachfüll-Lauf nach dem
     /// Deploy) — sie sind in <see cref="Repertoires"/> noch nicht durchsucht. 0 = Ergebnis vollständig.</summary>
     public int PendingRepertoires { get; set; }
+    /// <summary>So viele Repertoires darf der User lesen (mit Index oder ausstehend) — für „in allen N Repertoires".</summary>
+    public int ReadableRepertoires { get; set; }
+    /// <summary>Summe der <see cref="RepertoirePositionMatchDto.LineCount"/> (alle Fundstellen, nicht nur die gelieferten).</summary>
+    public int TotalLines { get; set; }
 }
 
 public class RepertoirePositionMatchDto
@@ -31,6 +42,9 @@ public class RepertoirePositionMatchDto
     public string Kind { get; set; } = string.Empty;
     /// <summary><c>true</c>, wenn dieses Repertoire mit dem User geteilt wurde (nicht sein eigenes).</summary>
     public bool Shared { get; set; }
+    /// <summary>Alle Linien dieses Repertoires mit der Stellung. <see cref="Lines"/> trägt davon nur eine Scheibe
+    /// (Übersicht: die ersten 20; sonst die angefragte Seite).</summary>
+    public int LineCount { get; set; }
     public List<RepertoireLineMatchDto> Lines { get; set; } = new();
 }
 

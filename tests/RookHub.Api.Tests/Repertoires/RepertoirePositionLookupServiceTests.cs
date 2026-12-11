@@ -426,4 +426,104 @@ public class RepertoirePositionLookupServiceTests : IDisposable
         var rep = Assert.Single(res.Repertoires);
         Assert.True(rep.Shared);
     }
+
+    // ─── Last-Fall: Grundstellung in vielen großen Repertoires (1.138.3) ───────────────────────────────
+
+    private const string StartFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
+    /// <summary>PGN mit <paramref name="lines"/> Linien, alle ab der Grundstellung mit eigener <c>[FEN]</c> wie die
+    /// Chessable-Exporte auf Prod (daher stehen dort 63 089 Linien unter der Grundstellung) (unterschiedliche Fortsetzungen).</summary>
+    private static string ManyLinesPgn(int lines)
+    {
+        string[] first = { "e4", "d4", "c4", "Nf3", "g3", "b3" };
+        string[] reply = { "e5", "d5", "c5", "Nf6", "e6", "c6", "g6", "d6" };
+        var sb = new System.Text.StringBuilder();
+        for (int i = 0; i < lines; i++)
+            sb.Append($"[Event \"R\"]\n[White \"Line {i}\"]\n[Black \"Chapter {i % 3}\"]\n[SetUp \"1\"]\n[FEN \"{StartFen}\"]\n\n1. {first[i % first.Length]} {reply[(i / first.Length) % reply.Length]} *\n\n");
+        return sb.ToString();
+    }
+
+    [Fact]
+    public async Task Lookup_StartPositionInManyRepertoires_CapsLinesPerRepertoire_AndCountsAll()
+    {
+        var user = await AddUserAsync("many");
+        const int reps = 30, linesEach = 45;
+        var pgn = ManyLinesPgn(linesEach);
+        for (int r = 0; r < reps; r++) await AddRepertoireAsync(user, $"Rep {r:D2}", pgn);
+
+        var res = await _svc.LookupAsync(user, new ChessBoard().ToFen(), CancellationToken.None);
+
+        Assert.Equal(0, res.PendingRepertoires);
+        Assert.Equal(reps, res.ReadableRepertoires);
+        Assert.Equal(reps, res.Repertoires.Count);
+        Assert.Equal(reps * linesEach, res.TotalLines);
+        Assert.All(res.Repertoires, rep =>
+        {
+            Assert.Equal(linesEach, rep.LineCount);
+            Assert.Equal(RepertoirePositionLookupService.OverviewLinesPerRepertoire, rep.Lines.Count);
+            Assert.Equal(Enumerable.Range(0, RepertoirePositionLookupService.OverviewLinesPerRepertoire), rep.Lines.Select(l => l.GameIndex));
+            Assert.All(rep.Lines, l => Assert.StartsWith("Line ", l.LineName));
+        });
+    }
+
+    [Fact]
+    public async Task Lookup_SingleRepertoire_PagesThroughLines_AndTakeZeroReturnsAll()
+    {
+        var user = await AddUserAsync("pager");
+        var pgn = ManyLinesPgn(45);
+        var a = await AddRepertoireAsync(user, "A", pgn);
+        await AddRepertoireAsync(user, "B", pgn);
+        var start = new ChessBoard().ToFen();
+
+        var page = await _svc.LookupAsync(user, start, a, 20, 15, CancellationToken.None);
+        var rep = Assert.Single(page.Repertoires);
+        Assert.Equal(a, rep.RepertoireId);
+        Assert.Equal(45, rep.LineCount);
+        Assert.Equal(Enumerable.Range(20, 15), rep.Lines.Select(l => l.GameIndex));
+        Assert.Equal("Line 20", rep.Lines[0].LineName);
+
+        var all = await _svc.LookupAsync(user, start, a, 0, 0, CancellationToken.None);
+        Assert.Equal(45, Assert.Single(all.Repertoires).Lines.Count);
+    }
+
+    [Fact]
+    public async Task Lookup_SingleRepertoire_NotReadable_ReturnsNothing()
+    {
+        var me = await AddUserAsync("me2");
+        var other = await AddUserAsync("other2");
+        var foreign = await AddRepertoireAsync(other, "Foreign", SicilianPgn);
+
+        var res = await _svc.LookupAsync(me, FenAfter("e4", "c5", "Nf3"), foreign, 0, 0, CancellationToken.None);
+
+        Assert.Empty(res.Repertoires);
+        Assert.Equal(0, res.ReadableRepertoires);
+    }
+
+    [Fact]
+    public async Task Tree_StartPositionInManyRepertoires_StaysUnderTotalNodeCap()
+    {
+        var user = await AddUserAsync("tree-many");
+        // Je Repertoire viele verschiedene Fortsetzungen → ohne Gesamtdeckel trüge jedes bis zu 1500 Knoten bei.
+        var sb = new System.Text.StringBuilder();
+        string[] w = { "e4", "d4", "c4", "Nf3", "g3", "b3", "f4", "Nc3" };
+        string[] b = { "e5", "d5", "c5", "Nf6", "e6", "c6", "g6", "d6", "b6", "a6" };
+        string[] w2 = { "a3", "h3", "a4", "h4", "Na3", "Nh3" };
+        int i = 0;
+        foreach (var x in w) foreach (var y in b) foreach (var z in w2)
+            sb.Append($"[Event \"R\"]\n[White \"L{i++}\"]\n\n1. {x} {y} 2. {z} *\n\n");
+        var pgn = sb.ToString();   // 8·10·6 = 480 Linien, ~570 Knoten
+        const int reps = 25;
+        for (int r = 0; r < reps; r++) await AddRepertoireAsync(user, $"T{r:D2}", pgn);
+
+        var res = await _svc.TreeAsync(user, new ChessBoard().ToFen(), 0, CancellationToken.None);
+
+        Assert.Equal(reps, res.Repertoires.Count);
+        static int Count(IEnumerable<RookHub.Api.DTOs.Repertoires.PositionTreeNodeDto> n) => n.Sum(x => 1 + Count(x.Children));
+        var total = res.Repertoires.Sum(r => Count(r.Moves));
+        Assert.True(total <= RepertoirePositionLookupService.MaxTreeNodesTotal
+            + reps * RepertoirePositionLookupService.MinTreeNodesPerRepertoire, $"{total} Knoten");
+        Assert.False(res.Repertoires[0].Truncated);                 // die ersten bekommen ihren ganzen Baum
+        Assert.True(res.Repertoires[^1].Truncated);                 // die letzten nur noch den Anfang, mit Hinweis
+        Assert.NotEmpty(res.Repertoires[^1].Moves);
+    }
 }

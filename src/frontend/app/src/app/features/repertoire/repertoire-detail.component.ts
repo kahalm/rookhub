@@ -674,7 +674,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     this.applyFilterResult(res);
     // Varianten kennt nur der Server-Index: dessen Treffer kommen dazu, sobald er antwortet (offline bleibt es beim lokalen)
     this.filterLookup?.unsubscribe();
-    this.filterLookup = this.repertoireService.lookupPosition(fen).subscribe({
+    // Nur DIESES Repertoire, alle Linien (die Übersicht trägt je Repertoire nur die ersten 20)
+    this.filterLookup = this.repertoireService.lookupPosition(fen, { repertoireId: this.id, take: 0 }).subscribe({
       next: server => {
         if (this.filterStack[this.filterStack.length - 1]?.fen !== fen) return;   // überholt
         this.applyFilterResult(mergeServerMatches(res, server, this.id, this.viewerService.games.length));

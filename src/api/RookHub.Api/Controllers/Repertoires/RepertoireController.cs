@@ -56,12 +56,13 @@ public class RepertoireController : BaseApiController
     // ===== Stellungs-Rückwärtssuche: „In welchen Repertoire-Linien kommt diese Stellung vor?" =====
 
     /// <summary>Findet alle eigenen Repertoire-Linien (Repertoire → Kapitel → Linie), in denen die
-    /// gegebene Stellung vorkommt (Zugumstellungen inklusive). Literale Route MUSS vor `{id}` stehen.</summary>
+    /// gegebene Stellung vorkommt (Zugumstellungen inklusive). Ohne <c>repertoireId</c> je Repertoire nur die ersten
+    /// Linien + Gesamtzahl, mit <c>repertoireId</c> seitenweise (<c>skip</c>/<c>take</c>). Literale Route MUSS vor `{id}` stehen.</summary>
     [HttpPost("position-lookup")]
     public async Task<ActionResult<PositionLookupResultDto>> PositionLookup([FromBody] PositionLookupRequestDto dto, CancellationToken ct)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.Fen)) return FenRequired();
-        return Ok(await _positionLookup.LookupAsync(GetUserId(), dto.Fen, ct));
+        return Ok(await _positionLookup.LookupAsync(GetUserId(), dto.Fen, dto.RepertoireId, dto.Skip, dto.Take, ct));
     }
 
     /// <summary>Baummodus derselben Suche: wie geht das Repertoire ab dieser Stellung weiter?

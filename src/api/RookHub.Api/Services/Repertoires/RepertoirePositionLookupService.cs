@@ -47,6 +47,11 @@ public class RepertoirePositionLookupService
 
     /// <summary>Knoten-Obergrenze je Repertoire im Baummodus (danach <c>Truncated</c>).</summary>
     private const int MaxTreeNodes = 1500;
+    /// <summary>Knoten-Obergrenze der ganzen Baum-Antwort. Ab der Grundstellung trägt sonst JEDES Repertoire seine 1500
+    /// Knoten bei (Prod: 189 Repertoires → ~280 000 Knoten, zweistellige MB). Ist sie verbraucht, bekommt jedes weitere
+    /// Repertoire nur noch <see cref="MinTreeNodesPerRepertoire"/> Knoten (die ersten Züge) und <c>Truncated</c>.</summary>
+    public const int MaxTreeNodesTotal = 10_000;
+    public const int MinTreeNodesPerRepertoire = 30;
     public const int DefaultTreeDepth = 12;
     public const int MaxTreeDepth = 30;
 
@@ -69,9 +74,33 @@ public class RepertoirePositionLookupService
     /// </summary>
     private static string NormalizeKey(string fen) => RepertoireReach.Key(fen);
 
-    public async Task<PositionLookupResultDto> LookupAsync(int userId, string fen, CancellationToken ct)
+    /// <summary>Linien je Repertoire in der Übersicht (ohne <c>repertoireId</c>). Die Grundstellung steht bei einem Konto
+    /// mit vielen großen Repertoires in JEDER Linie (Prod 1.137: 63 089 Linien in 189 Repertoires, 7,7 MB JSON) — der
+    /// Browser hing beim Darstellen. Die Übersicht trägt deshalb je Repertoire nur die ersten Linien und die Gesamtzahl
+    /// (<see cref="RepertoirePositionMatchDto.LineCount"/>); weitere holt das Panel seitenweise mit <c>repertoireId</c>.</summary>
+    public const int OverviewLinesPerRepertoire = 20;
+
+    /// <summary>Größte Seite bei der Abfrage EINES Repertoires (<c>repertoireId</c>, <c>take</c>). <c>take = 0</c> heißt
+    /// „alle Linien dieses Repertoires" (Filterbrett der Repertoire-Seite) und ist durch <see cref="MaxLinesSingle"/> gedeckelt.</summary>
+    public const int MaxPage = 500;
+    public const int MaxLinesSingle = 50_000;
+
+    public Task<PositionLookupResultDto> LookupAsync(int userId, string fen, CancellationToken ct)
+        => LookupAsync(userId, fen, null, 0, 0, ct);
+
+    /// <param name="repertoireId">Nur dieses Repertoire (muss lesbar sein), Linien seitenweise ab <paramref name="skip"/>.</param>
+    /// <param name="take">Seitengröße bei <paramref name="repertoireId"/> (1…<see cref="MaxPage"/>; 0 = alle bis
+    /// <see cref="MaxLinesSingle"/>). Ohne <paramref name="repertoireId"/> gilt <see cref="OverviewLinesPerRepertoire"/>.</param>
+    public async Task<PositionLookupResultDto> LookupAsync(int userId, string fen, int? repertoireId, int skip, int take, CancellationToken ct)
     {
-        var reps = await RepertoireAccess.ReadableBy(_db, userId).AsNoTracking()
+        skip = Math.Max(0, skip);
+        int perRep = repertoireId == null
+            ? OverviewLinesPerRepertoire
+            : take <= 0 ? MaxLinesSingle : Math.Min(take, MaxPage);
+        if (repertoireId == null) skip = 0;
+        var readable = RepertoireAccess.ReadableBy(_db, userId).AsNoTracking();
+        if (repertoireId != null) readable = readable.Where(r => r.Id == repertoireId.Value);
+        var reps = await readable
             .Select(r => new
             {
                 r.Id,
@@ -82,7 +111,7 @@ public class RepertoirePositionLookupService
                 Bytes = r.Files.Sum(f => (long?)f.FileSize) ?? 0,
             })
             .ToListAsync(ct);
-        var result = new PositionLookupResultDto();
+        var result = new PositionLookupResultDto { ReadableRepertoires = reps.Count };
         if (reps.Count == 0) return result;
 
         var repIds = reps.Select(r => r.Id).ToList();
@@ -126,38 +155,48 @@ public class RepertoirePositionLookupService
             .ToListAsync(ct);
         if (hits.Count == 0) return result;
 
-        var hitReps = hits.Select(h => h.RepertoireId).Distinct().ToList();
-        var hitGames = hits.Select(h => h.GameIndex).Distinct().ToList();
-        var names = (await _db.RepertoireIndexLines.AsNoTracking()
-                .Where(l => hitReps.Contains(l.RepertoireId) && hitGames.Contains(l.GameIndex))
-                .Select(l => new { l.RepertoireId, l.GameIndex, l.Chapter, l.LineName })
-                .ToListAsync(ct))
-            .ToDictionary(l => (l.RepertoireId, l.GameIndex));
+        // Je Repertoire: Gesamtzahl + die gewünschte Scheibe (nach Linien-Index). Namen nur für diese Scheibe laden —
+        // nicht für Zehntausende Linien, die niemand ansieht.
         var repById = reps.ToDictionary(r => r.Id);
+        var groups = hits
+            .GroupBy(h => h.RepertoireId)
+            .OrderBy(g => repById[g.Key].Name, StringComparer.OrdinalIgnoreCase)
+            .Select(g => (Id: g.Key, Count: g.Count(), Slice: g.OrderBy(h => h.GameIndex).Skip(skip).Take(perRep).ToList()))
+            .ToList();
+        var slice = groups.SelectMany(g => g.Slice).ToList();
+        var sliceReps = slice.Select(h => h.RepertoireId).Distinct().ToList();
+        var sliceGames = slice.Select(h => h.GameIndex).Distinct().ToList();
+        var names = slice.Count == 0
+            ? new Dictionary<(int, int), (string Chapter, string LineName)>()
+            : (await _db.RepertoireIndexLines.AsNoTracking()
+                    .Where(l => sliceReps.Contains(l.RepertoireId) && sliceGames.Contains(l.GameIndex))
+                    .Select(l => new { l.RepertoireId, l.GameIndex, l.Chapter, l.LineName })
+                    .ToListAsync(ct))
+                .ToDictionary(l => (l.RepertoireId, l.GameIndex), l => (l.Chapter, l.LineName));
 
-        foreach (var repGroup in hits
-                     .GroupBy(h => h.RepertoireId)
-                     .OrderBy(g => repById[g.Key].Name, StringComparer.OrdinalIgnoreCase))
+        foreach (var (id, count, lines) in groups)
         {
-            var info = repById[repGroup.Key];
+            var info = repById[id];
             var rep = new RepertoirePositionMatchDto
             {
                 RepertoireId = info.Id,
                 RepertoireName = info.Name,
                 Kind = info.Kind.ToString(),
                 Shared = !info.Owned,
+                LineCount = count,
             };
-            foreach (var hit in repGroup.OrderBy(h => h.GameIndex))
+            foreach (var hit in lines)
             {
-                names.TryGetValue((hit.RepertoireId, hit.GameIndex), out var name);
+                var found = names.TryGetValue((hit.RepertoireId, hit.GameIndex), out var name);
                 rep.Lines.Add(new RepertoireLineMatchDto
                 {
-                    Chapter = name?.Chapter ?? string.Empty,
-                    LineName = name?.LineName ?? string.Empty,
+                    Chapter = found ? name.Chapter : string.Empty,
+                    LineName = found ? name.LineName : string.Empty,
                     GameIndex = hit.GameIndex,
                     Ply = hit.Ply,
                 });
             }
+            result.TotalLines += count;
             result.Repertoires.Add(rep);
         }
         return result;
@@ -179,12 +218,13 @@ public class RepertoirePositionLookupService
         var target = NormalizeKey(fen);
         var result = new PositionTreeResultDto();
         var budget = new ScanBudget(TreeBudget);
+        int nodesLeft = MaxTreeNodesTotal;
 
         foreach (var repGroup in games
                      .GroupBy(g => g.RepertoireId)
                      .OrderBy(g => g.First().RepertoireName, StringComparer.OrdinalIgnoreCase))
         {
-            var builder = new TreeBuilder();
+            var builder = new TreeBuilder(Math.Max(MinTreeNodesPerRepertoire, Math.Min(MaxTreeNodes, nodesLeft)));
             int occurrences = 0;
             foreach (var game in repGroup)
             {
@@ -208,6 +248,7 @@ public class RepertoirePositionLookupService
                 continue;
             }
 
+            nodesLeft -= builder.Nodes;
             var first = repGroup.First();
             result.Repertoires.Add(new RepertoirePositionTreeDto
             {
@@ -309,6 +350,9 @@ public class RepertoirePositionLookupService
         public TreeNode Root { get; } = new();
         public bool Truncated { get; private set; }
         private int _nodes;
+        private readonly int _limit;
+        public TreeBuilder(int limit = MaxTreeNodes) => _limit = limit;
+        public int Nodes => _nodes;
 
         /// <summary>Hängt die Fortsetzung ab <paramref name="startIdx"/> (inkl. der dort abzweigenden
         /// Varianten) unter <paramref name="node"/>. Rein strukturell — die Legalität hat der
@@ -322,7 +366,7 @@ public class RepertoirePositionLookupService
             var child = node.Find(move.San);
             if (child == null)
             {
-                if (_nodes >= MaxTreeNodes) { Truncated = true; return; }
+                if (_nodes >= _limit) { Truncated = true; return; }
                 _nodes++;
                 child = node.Add(move.San);
             }

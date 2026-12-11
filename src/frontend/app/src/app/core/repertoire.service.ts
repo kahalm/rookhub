@@ -40,6 +40,9 @@ export interface RepertoirePositionMatch {
   kind: string;
   /** true = mit dem Nutzer geteiltes (fremdes) Repertoire, nicht sein eigenes. */
   shared: boolean;
+  /** Alle Linien mit der Stellung (1.138.3). `lines` trägt davon nur eine Scheibe: in der Übersicht die ersten 20,
+   * beim Nachladen eine Seite — fehlt das Feld (ältere API), gilt `lines.length`. */
+  lineCount?: number;
   lines: RepertoireLineMatch[];
 }
 
@@ -47,6 +50,10 @@ export interface PositionLookupResult {
   repertoires: RepertoirePositionMatch[];
   /** Lesbare Repertoires, deren Stellungsindex der Server noch aufbaut (1.106.0) — noch nicht durchsucht. */
   pendingRepertoires?: number;
+  /** So viele Repertoires darf der Nutzer lesen — für „in allen N Repertoires". */
+  readableRepertoires?: number;
+  /** Alle Fundstellen über alle Repertoires (nicht nur die gelieferten Linien). */
+  totalLines?: number;
 }
 
 /** Ein Zug im Baummodus; `children` sind die im Repertoire folgenden Antworten. */
@@ -363,8 +370,10 @@ export class RepertoireService {
   }
 
   /** „In welchen eigenen Repertoire-Linien kommt diese Stellung vor?" (Repertoire → Kapitel → Linie). */
-  lookupPosition(fen: string): Observable<PositionLookupResult> {
-    return this.http.post<PositionLookupResult>(`${this.apiUrl}/position-lookup`, { fen });
+  lookupPosition(fen: string, page?: { repertoireId: number; skip?: number; take?: number }): Observable<PositionLookupResult> {
+    // Ohne `page`: Übersicht (je Repertoire die ersten Linien + Gesamtzahl). Mit `page`: nur dieses Repertoire,
+    // Linien ab `skip`, `take` = Seitengröße (0 = alle).
+    return this.http.post<PositionLookupResult>(`${this.apiUrl}/position-lookup`, { fen, ...(page ?? {}) });
   }
 
   /** Baummodus derselben Suche: „wie geht mein Repertoire ab dieser Stellung weiter?"

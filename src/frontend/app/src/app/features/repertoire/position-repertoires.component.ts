@@ -29,6 +29,11 @@ export const LIST_TIMEOUT_MS = 20_000;
 /** Repertoires im Index-Aufbau: so oft und in diesem Abstand fragt die Liste von selbst nach. */
 export const PENDING_POLL_MS = 5_000;
 export const PENDING_POLL_MAX = 12;
+/** Bis zu so vielen Repertoires im Ergebnis ist jedes gleich aufgeklappt; darüber bleiben alle zu (die Grundstellung
+ * steht in JEDEM Repertoire — 189 offene Repertoires mit 63 000 Linien legten den Tab 16 s lahm, 1.138.3). */
+export const AUTO_OPEN_MAX = 3;
+/** Seitengröße beim Nachladen weiterer Linien EINES Repertoires (die Übersicht bringt je Repertoire die ersten 20). */
+export const MORE_LINES_PAGE = 100;
 
 /** Zeitüberschreitung statt Fehler: Client-Timeout, 504 vom nginx-Proxy, 408. */
 export function isTimeoutError(err: unknown): boolean {
@@ -173,14 +178,23 @@ export function isTimeoutError(err: unknown): boolean {
               @if (repertoires.length === 0) {
               <div class="pr-muted">{{ 'positionInReps.none' | translate }}</div>
               } @else {
-              <div class="pr-count">{{ (repertoires.length === 1 ? 'positionInReps.repsCountOne' : 'positionInReps.repsCount') | translate:{ count: repertoires.length } }} · {{ (totalLines === 1 ? 'positionInReps.linesCountOne' : 'positionInReps.linesCount') | translate:{ count: totalLines } }}</div>
+              @if (inAll) {
+                <div class="pr-count pr-all">{{ 'positionInReps.inAll' | translate:{ count: repertoires.length } }} · {{ (totalLines === 1 ? 'positionInReps.linesCountOne' : 'positionInReps.linesCount') | translate:{ count: totalLines } }}</div>
+              } @else if (readableRepertoires > repertoires.length && repertoires.length > 1) {
+                <div class="pr-count">{{ 'positionInReps.repsOfTotal' | translate:{ count: repertoires.length, total: readableRepertoires } }} · {{ (totalLines === 1 ? 'positionInReps.linesCountOne' : 'positionInReps.linesCount') | translate:{ count: totalLines } }}</div>
+              } @else {
+                <div class="pr-count">{{ (repertoires.length === 1 ? 'positionInReps.repsCountOne' : 'positionInReps.repsCount') | translate:{ count: repertoires.length } }} · {{ (totalLines === 1 ? 'positionInReps.linesCountOne' : 'positionInReps.linesCount') | translate:{ count: totalLines } }}</div>
+              }
+              @if (repertoires.length > autoOpenMax) {
+                <div class="pr-muted pr-note">{{ 'positionInReps.collapsedHint' | translate }}</div>
+              }
               @for (rep of repertoires; track rep.repertoireId) {
                 <div class="pr-rep">
                   <button class="pr-rep-head" (click)="toggleRep(rep.repertoireId)">
                     <mat-icon>{{ isRepOpen(rep.repertoireId) ? 'expand_more' : 'chevron_right' }}</mat-icon>
                     <span class="pr-rep-name">{{ rep.repertoireName }}</span>
                     @if (rep.shared) { <span class="pr-shared" [matTooltip]="'positionInReps.sharedHint' | translate"><mat-icon>group</mat-icon>{{ 'positionInReps.sharedBadge' | translate }}</span> }
-                    <span class="pr-badge">{{ rep.lines.length }}</span>
+                    <span class="pr-badge">{{ lineCount(rep) }}</span>
                   </button>
                   @if (isRepOpen(rep.repertoireId)) {
                     @for (ch of chaptersOf(rep); track ch.name) {
@@ -202,6 +216,12 @@ export function isTimeoutError(err: unknown): boolean {
                           </div>
                         }
                       </div>
+                    }
+                    @if (rep.lines.length < lineCount(rep)) {
+                      <button mat-button type="button" class="pr-more" (click)="loadMore(rep)" [disabled]="isLoadingMore(rep.repertoireId)">
+                        @if (isLoadingMore(rep.repertoireId)) { <mat-spinner diameter="14"></mat-spinner> } @else { <mat-icon>expand_more</mat-icon> }
+                        {{ 'positionInReps.moreLines' | translate:{ shown: rep.lines.length, total: lineCount(rep) } }}
+                      </button>
                     }
                   }
                 </div>
@@ -226,6 +246,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
    * den Knoten nur auf/zu. */
   @Output() playMoves = new EventEmitter<string[]>();
 
+  readonly autoOpenMax = AUTO_OPEN_MAX;
   open = false;
   loading = false;
   error = false;
@@ -243,7 +264,11 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   repertoires: RepertoirePositionMatch[] = [];
   trees: RepertoirePositionTree[] = [];
   totalLines = 0;
+  /** Lesbare Repertoires des Nutzers (Server) — für „in allen N Repertoires". */
+  readableRepertoires = 0;
   totalOccurrences = 0;
+  private groups = new Map<number, ChapterGroup[]>();
+  private readonly loadingMore = new Set<number>();
   busyLine: string | null = null;
 
   private openReps = new Set<number>();
@@ -356,7 +381,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
           this.trees = res.repertoires ?? [];
           this.truncated = res.truncated === true;
           this.totalOccurrences = this.trees.reduce((s, r) => s + r.occurrences, 0);
-          this.openReps = new Set(this.trees.map(r => r.repertoireId)); // alle aufgeklappt
+          this.openReps = autoOpen(this.trees.map(r => r.repertoireId));
           this.loading = false;
         },
         error: fail,
@@ -368,8 +393,11 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
       next: (res) => {
         if (myReq !== this.reqId) return; // veraltete Antwort verwerfen
         this.repertoires = res.repertoires ?? [];
-        this.totalLines = this.repertoires.reduce((s, r) => s + r.lines.length, 0);
-        this.openReps = new Set(this.repertoires.map(r => r.repertoireId)); // alle aufgeklappt
+        this.totalLines = res.totalLines ?? this.repertoires.reduce((s, r) => s + lineCountOf(r), 0);
+        this.readableRepertoires = res.readableRepertoires ?? 0;
+        this.groups = new Map(this.repertoires.map(r => [r.repertoireId, chapterGroups(r)]));
+        this.loadingMore.clear();
+        this.openReps = autoOpen(this.repertoires.map(r => r.repertoireId));
         this.pendingRepertoires = res.pendingRepertoires ?? 0;
         this.loading = false;
         // Ein Teil der Repertoires steht noch im Index-Aufbau: dieselbe Stellung nach ein paar Sekunden noch einmal fragen.
@@ -404,7 +432,43 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   }
   isRepOpen(id: number): boolean { return this.openReps.has(id); }
 
-  chaptersOf(rep: RepertoirePositionMatch): ChapterGroup[] { return chapterGroups(rep); }
+  /** Kapitelgruppen je Repertoire — einmal beim Laden berechnet, nicht in jedem CD-Zyklus. */
+  chaptersOf(rep: RepertoirePositionMatch): ChapterGroup[] {
+    let g = this.groups.get(rep.repertoireId);
+    if (!g) { g = chapterGroups(rep); this.groups.set(rep.repertoireId, g); }
+    return g;
+  }
+
+  lineCount(rep: RepertoirePositionMatch): number { return lineCountOf(rep); }
+
+  /** Steht die Stellung in JEDEM lesbaren Repertoire (Grundstellung, sehr frühe Stellungen)? Dann sagt der Kopf
+   * „in allen N Repertoires" statt einer Liste, die man ohnehin nicht liest. */
+  get inAll(): boolean {
+    return this.repertoires.length > 1 && this.pendingRepertoires === 0 && this.repertoires.length >= this.readableRepertoires;
+  }
+
+  isLoadingMore(id: number): boolean { return this.loadingMore.has(id); }
+
+  /** Nächste Seite Linien EINES Repertoires — nur dieses wird neu gezeichnet. */
+  loadMore(rep: RepertoirePositionMatch): void {
+    if (this.loadingMore.has(rep.repertoireId) || rep.lines.length >= lineCountOf(rep)) return;
+    const fen = this.loadedFen;
+    this.loadingMore.add(rep.repertoireId);
+    this.repertoireService.lookupPosition(fen, { repertoireId: rep.repertoireId, skip: rep.lines.length, take: MORE_LINES_PAGE })
+      .pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
+        next: (res) => {
+          this.loadingMore.delete(rep.repertoireId);
+          if (fen !== this.loadedFen) return;   // inzwischen eine andere Stellung
+          const page = res.repertoires?.find(r => r.repertoireId === rep.repertoireId);
+          if (!page) return;
+          const seen = new Set(rep.lines.map(l => l.gameIndex));
+          rep.lines = rep.lines.concat(page.lines.filter(l => !seen.has(l.gameIndex)));
+          if (page.lineCount != null) rep.lineCount = page.lineCount;
+          this.groups.set(rep.repertoireId, chapterGroups(rep));
+        },
+        error: () => { this.loadingMore.delete(rep.repertoireId); },
+      });
+  }
 
   train(rep: RepertoirePositionMatch, line: RepertoireLineMatch): void {
     this.navigateToLine(rep, line, 'train');
@@ -439,4 +503,14 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
       error: () => { this.busyLine = null; },
     });
   }
+}
+
+/** Gesamtzahl der Linien eines Treffers (ältere API ohne `lineCount`: die gelieferten). */
+function lineCountOf(rep: RepertoirePositionMatch): number {
+  return rep.lineCount ?? rep.lines.length;
+}
+
+/** Wenige Repertoires gleich aufgeklappt, viele zu — gezeichnet wird nur, was jemand aufklappt. */
+function autoOpen(ids: number[]): Set<number> {
+  return ids.length <= AUTO_OPEN_MAX ? new Set(ids) : new Set();
 }

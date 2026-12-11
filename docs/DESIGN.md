@@ -499,6 +499,11 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   **Zug-Klassen** der Engine-Auswertung stehen als kleines Schild direkt hinter dem Zug (Radius 8 px, 11 px fett,
   Fläche = Klassenfarbe, Schrift Schwarz oder Weiß nach Kontrast) — nur die Notationszeichen `!! ! ?! ? ??` und `✗`,
   nie ★/👍/✓/📖 an jedem Zug; ein- und ausblendbar mit dem Schalter der Brett-Symbole (Partieseite, 0.836.0).
+- **Große Trefferlisten nie ganz zeichnen** („In welchen Repertoires?“, 1.138.3): der Server liefert je Gruppe nur die
+  ersten Einträge plus Gesamtzahl; ab vier Gruppen stehen alle zugeklappt da (Kopfzeile mit Name + Zähler-Pille, darüber
+  eine leise Zeile „Zum Ansehen … aufklappen“), darunter je Gruppe ein Textknopf „Weitere … zeigen (20 von 1 678)“, der
+  seitenweise nachlädt (Spinner im Knopf). Steht der Treffer in JEDER Gruppe (Grundstellung), sagt der Kopf fett
+  „In allen N …“ statt einer Aufzählung, sonst „N von M …“. Grund: 63 000 Zeilen legten den Tab 16 s lahm.
 - `matListItemMeta` nie direkt auf einen Text-Knopf (`mat-flat-button`/`mat-stroked-button`), sondern auf ein
   umschließendes `<div>` — sonst übernimmt der Knopf Schrift, Farbe und Ausrichtung des Listen-Endbereichs
   (Beschriftung winzig und fast unsichtbar, d1-rk-revenge-loesen-knopf-kaputt).
@@ -2096,6 +2101,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-11 | 1.138.3 · „In welchen Repertoires?“ | Große Trefferlisten: Gruppen ab vier zugeklappt, je Gruppe 20 Einträge + „Weitere … zeigen (x von N)“, Kopf „In allen N Repertoires“ bzw. „N von M“ (5.3) | Grundstellung: 63 089 Linien in 189 Repertoires, Tab hing 16 s | Fehlermeldung User 11.12. |
 | 2026-12-11 | 1.138.0 · Partieseite / Analyse-Aufträge | „Fehleranalyse läuft — x von y Fehlern fertig“ als leise Fortschrittszeile im Kopf des Rückblicks wie „Vertiefung läuft“, an der eigenen Partie mit Textlink „Aufträge ansehen“; `/analysis/jobs?analysis=` ersetzt den Haken durch die Zeile „Nur die Aufträge einer Partie-Analyse.“ + Textknopf „Alle Aufträge“, eigener Leersatz | Man sah nicht, dass die Zugvergleiche der Fehler noch rechnen | Wunsch User 11.12. |
 | 2026-12-11 | 1.137.0 · Explorer-Partieseite / Punktepartie | „Zug raten“/„Zum Raten anfordern“ im Kopf der Partieseite (eine Aktion je Stand), Lichess-Partien in RookHub mit kleinem Lichess-Link; Schalter „Auch auf Lichess suchen“ (Vorgabe aus) mit ehrlichem Hinweis (8.1) | Meisterpartie ließ sich nicht raten; Explorer-Links führten aus RookHub hinaus | Wunsch User 11.12. |
 | 2026-12-11 | 1.136.0 · Analysebrett / Punktepartie | „Zug raten“ im Kopf des Eröffnungs-Explorers (Knopf + leise Zahlen, Leersatz statt gesperrtem Knopf); FEN-Zeile im Stellungsfilter mit Fehlersatz unter dem Feld (8.1) | Von einer Stellung direkt zu Partien zum Raten; FEN einfügen | Wunsch User 11.12. |

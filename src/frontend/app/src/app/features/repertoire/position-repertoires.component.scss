@@ -23,6 +23,10 @@
 .pr-error { color: var(--rh-error); }
 .pr-note { font-size: .8rem; margin-bottom: 6px; }
 .pr-count { font-size: .82rem; color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 6px; }
+.pr-count.pr-all { font-weight: 600; color: inherit; }
+/* „Weitere Linien zeigen (20 von 1 678)“: Textknopf unter den Kapiteln, eingerückt wie sie. */
+.pr-more { margin: 0 0 6px 22px; }
+.pr-more mat-spinner { display: inline-block; margin-right: 6px; vertical-align: middle; }
 .pr-rep { margin-bottom: 4px; }
 .pr-rep-head { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: none; color: inherit; cursor: pointer; padding: 4px 2px; text-align: left; font: inherit; }
 .pr-rep-head:hover { background: color-mix(in srgb, currentColor 7%, transparent); border-radius: 4px; }

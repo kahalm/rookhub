@@ -1,6 +1,12 @@
 import { Observable, of, throwError } from 'rxjs';
 import { fakeAsync, tick } from '@angular/core/testing';
-import { LIST_TIMEOUT_MS, PENDING_POLL_MS, PositionRepertoiresComponent } from './position-repertoires.component';
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
+import { provideRouter } from '@angular/router';
+import { AUTO_OPEN_MAX, LIST_TIMEOUT_MS, MORE_LINES_PAGE, PENDING_POLL_MS, PositionRepertoiresComponent } from './position-repertoires.component';
+import { RepertoireService } from '../../core/repertoire.service';
+import { AuthService } from '../../core/auth.service';
 import { findSection } from './repertoire-line-link';
 import { PositionLookupResult, PositionTreeResult, SimilarPositionsResult } from '../../core/repertoire.service';
 
@@ -618,6 +624,96 @@ describe('PositionRepertoiresComponent', () => {
 
     c.setMode('list');
     expect(c.truncated).toBeFalse();                // die Listen-Sicht kennt kein Zeitbudget
+  });
+});
+
+// 1.138.3: Grundstellung bei einem Konto mit vielen großen Repertoires — der Tab hing 16 s (63 089 Linien, 827 000 Knoten).
+describe('PositionRepertoiresComponent — viele Repertoires (Last-Fall)', () => {
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const REPS = 200, PER_REP = 1500, SHOWN = 20;
+  beforeEach(() => localStorage.removeItem('rookhub_position_reps_mode'));   // Sicht „Liste"
+  function overview(readable = REPS): PositionLookupResult {
+    return {
+      readableRepertoires: readable,
+      totalLines: REPS * PER_REP,
+      repertoires: Array.from({ length: REPS }, (_, r) => ({
+        repertoireId: r + 1, repertoireName: `Rep ${r + 1}`, kind: 'Opening', shared: false, lineCount: PER_REP,
+        lines: Array.from({ length: SHOWN }, (_, i) => ({ chapter: `Ch ${i % 4}`, lineName: `Line ${i}`, gameIndex: i, ply: 0 })),
+      })),
+    };
+  }
+
+  function setup(res: PositionLookupResult) {
+    const repSvc = {
+      lookupPosition: jasmine.createSpy('lookupPosition').and.callFake((_fen: string, page?: { repertoireId: number; skip?: number; take?: number }) => {
+        if (!page) return of(res);
+        const skip = page.skip ?? 0, take = page.take ?? 0;
+        return of({
+          repertoires: [{
+            repertoireId: page.repertoireId, repertoireName: 'x', kind: 'Opening', shared: false, lineCount: PER_REP,
+            lines: Array.from({ length: Math.min(take, PER_REP - skip) }, (_, i) => ({ chapter: 'Ch', lineName: `Line ${skip + i}`, gameIndex: skip + i, ply: 0 })),
+          }],
+        } as PositionLookupResult);
+      }),
+    };
+    TestBed.configureTestingModule({
+      imports: [PositionRepertoiresComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: RepertoireService, useValue: repSvc },
+        { provide: AuthService, useValue: { isLoggedIn: true } }],
+    });
+    const f = TestBed.createComponent(PositionRepertoiresComponent);
+    f.componentInstance.fen = START;
+    f.detectChanges();
+    return { f, c: f.componentInstance, repSvc };
+  }
+
+  it('zeichnet bei 200 Repertoires keine Linien, bis eines aufgeklappt wird — und bleibt schnell', () => {
+    const { f, c } = setup(overview());
+    const t0 = performance.now();
+    c.toggle();
+    f.detectChanges();
+    const ms = performance.now() - t0;
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelectorAll('.pr-rep').length).toBe(REPS);
+    expect(el.querySelectorAll('.pr-line').length).toBe(0);           // alle zu
+    expect(c.totalLines).toBe(REPS * PER_REP);                        // Gesamtzahl vom Server, nicht die gelieferten
+    expect(el.querySelector('.pr-all')?.textContent).toContain('positionInReps.inAll');
+    expect(ms).toBeLessThan(2000);                                    // vorher 16 s
+    expect(el.querySelectorAll('*').length).toBeLessThan(5000);       // vorher 827 000 Knoten
+
+    (el.querySelector('.pr-rep-head') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(el.querySelectorAll('.pr-line').length).toBe(SHOWN);
+    expect(el.querySelector('.pr-more')).not.toBeNull();
+  });
+
+  it('sagt „N von M", wenn nicht jedes lesbare Repertoire die Stellung enthält', () => {
+    const { f, c } = setup(overview(REPS + 3));
+    c.toggle();
+    f.detectChanges();
+    expect(c.inAll).toBeFalse();
+    expect(f.nativeElement.querySelector('.pr-count')?.textContent).toContain('positionInReps.repsOfTotal');
+  });
+
+  it('lädt weitere Linien seitenweise nur für das eine Repertoire', () => {
+    const { f, c, repSvc } = setup(overview());
+    c.toggle();
+    const rep = c.repertoires[0];
+    c.loadMore(rep);
+    expect(repSvc.lookupPosition).toHaveBeenCalledWith(START, { repertoireId: 1, skip: SHOWN, take: MORE_LINES_PAGE });
+    expect(rep.lines.length).toBe(SHOWN + MORE_LINES_PAGE);
+    expect(rep.lines[SHOWN].gameIndex).toBe(SHOWN);
+    expect(c.chaptersOf(rep).reduce((n, g) => n + g.lines.length, 0)).toBe(SHOWN + MORE_LINES_PAGE);
+    f.detectChanges();
+  });
+
+  it('wenige Repertoires bleiben gleich aufgeklappt (wie bisher)', () => {
+    const few = overview();
+    few.repertoires = few.repertoires.slice(0, AUTO_OPEN_MAX);
+    const { c } = setup(few);
+    c.toggle();
+    expect(c.repertoires.every(r => c.isRepOpen(r.repertoireId))).toBeTrue();
   });
 });
 
