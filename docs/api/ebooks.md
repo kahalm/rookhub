@@ -97,6 +97,12 @@ Bücher kommen auch aus anonymen Uploads; ihr Inhalt ist fremder Code bzw. fremd
   Eintrag wird ebenfalls gezählt gelesen (> 64 MB → 404). Bilder: `EbookBoardImage.DecodeGray` liest zuerst den Kopf
   (`SKCodec`): über 120 MP → kein Bild, über 50 MP verkleinert dekodiert (JPEG/WebP) bzw. abgelehnt (PNG); darunter
   unverändert.
+- **PDF-Textebene Seite für Seite** (`EbookPdfPages`, 1.140.0): Diagramm-Erkennung und Partie-Erkennung (`FromPdf`) lesen
+  jede Seite einzeln und öffnen das Dokument alle 5 Seiten neu — PdfPig hält Schriften und Objekte je Dokument fest, ein
+  ClearScan-Scan mit eigenen Schriften je Seite (#6548, 457 Seiten) wuchs sonst um ~70 MB je Seite (externer Worker Exit
+  -9, Server `OutOfMemoryException` in der Schrift „Ringsmall“, Buch `Failed`). Gemessen: alle 4 Seiten neu geöffnet Spitze
+  1,0 GB, alle 10 Seiten 1,7 GB. Wirft eine Seite trotzdem, fehlt nur ihre Textebene (Warnung im Log, die Seite zählt und
+  wird als Scan gerendert); ab 3 solchen Seiten — bei Speichermangel sofort — wird die restliche Textebene übersprungen.
 - **Versuchszähler im Diagramm-Worker** (`EbookDiagramAttempts`): vor der Erkennung eine Marke
   `<Upload-Wurzel>/diagram-attempts/<id>`, nach jedem geordneten Ende (Erfolg, Fehler, Herunterfahren) gelöscht. Nur ein
   harter Absturz (OOM-Kill) lässt sie stehen; nach drei solchen Abbrüchen schließt der Worker das Buch als `Failed` ab,
@@ -742,6 +748,23 @@ Endspiel- und Aufgabenbücher zeigen oft nur einen Partieausschnitt: Diagramm, d
   856 Fragmente in 49 Büchern), Partien 2 813 → 3 668; keine bisherige Verknüpfung verloren oder verschoben. Stichproben
   (≈ 70 Fragmente in 25 Büchern) ohne falsche Stellung; Restfälle: ein Fragment aus einer anderen Partie mit derselben
   Stellung („Ivkov continued 18 Rd2 …“) wird zur Linie ohne Namen. #718 (Bogdanov, Rook Endgames): 0 → 543 Diagramme.
+
+### Fassung 4: Fragmente mitten im Satz (1.140.0)
+
+Erzählende Bücher setzen den Partieverlauf oft in den Satz: unter „Dzagurov – Smyslov, Moscow 1935“ (#846, EPUB) steht
+„… White finds an interesting idea: 17.Qc1! The point is …“ — bis 1.139.0 „keine Partie hinterlegt“.
+
+- **Beginn mitten im Satz** nur, wenn die Diagramm-FEN selbst eine Zugnummer > 1 trägt und Nummer UND Seite am Zug genau
+  passen („17.“ bei `w … 17`, „31…“ bei `b … 31`), die Zahl nicht in einer offenen Klammer und nicht hinter einer Marke
+  („A) 32...b5?“) steht und bis zum nächsten Diagramm kein Absatz mit derselben Nummer und Seite beginnt (der wäre der
+  Partieverlauf, die Prosa davor eine Variante). Ohne Nummer in der FEN („Now 5 Rxh3? g2 …“) bleibt es eine Anmerkung.
+  Sonst gelten alle Regeln der Fassung 3 (alle Züge legal, mindestens 4 Halbzüge, keine Züge zwischen Diagramm und Beginn).
+- **Zuordnung**: Fragmente kommen jetzt NACH den ganzen Partien und der Seiten-Zuordnung dran — steht die Stellung genau in
+  einer ganzen Partie der Nachbarseite, bekommt das Diagramm die ganze Partie, nicht den Ausschnitt.
+- Gemessen an denselben 202 Büchern: verknüpfte Diagramme 8 297 → 8 396 (+99 in 16 Büchern, davon 3 neu verknüpft),
+  Fragmente 856 → 936; keine Verknüpfung verloren; 3 verschoben (zwei auf einen Halbzug > 0 eines früheren Fragments mit
+  genau derselben Stellung, einer — #2879 — vom PDF-Partietext auf ein EPUB-Fragment derselben Partie, weil der EPUB-Text
+  zuerst zuordnet). `EbookGameText.Version` = 4: jedes Buch wird beim nächsten Öffnen der Diagrammliste neu gelesen.
 
 ## Eröffnungsbaum: Modus „Baum“ (0.881.0)
 

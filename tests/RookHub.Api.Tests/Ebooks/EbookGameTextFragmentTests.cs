@@ -152,6 +152,86 @@ public class EbookGameTextFragmentTests
         Assert.Equal("4r3/1p3k1p/p7/6p1/8/8/PP1R2KP/8 b - - 0 32", games[1].StartFen);
     }
 
+    // Terekhov, The Life & Games of Vasily Smyslov I (Prod #846, EPUB), Dzagurov – Smyslov, Moscow 1935: das Fragment beginnt
+    // mitten im Satz („… an interesting idea: 17.Qc1!“); die Diagramm-FEN trägt Zug 17, Weiß am Zug.
+    private const string Dz = "r4rk1/1pp2ppp/1n6/4P3/p2Pp1b1/P7/BPP1NqPP/R2QR2K w - - 0 17";
+
+    private static readonly string[] Dzagurov =
+    [
+        "Dzagurov – Smyslov",
+        "Leninsky House of Pioneers championship",
+        "Moscow 1935",
+        "[D9]",
+        "It seems that Black is more active, but White finds an interesting idea: 17.Qc1! The point is that after 17…Bxe2 18.Qd2 Rad8 19.c3, White wins back the piece and then the e4-pawn too. The game continued:",
+        "17…Rad8 18.c3 c5? A mistake, but it was not easy to maintain the balance. Black should have played 18…e3!, but to play this, one has to see the trick 19.Ng3 Bf3! and taking the bishop leads only to a draw by perpetual check.",
+        "19.Ng3! cxd4 20.Nxe4 (20.Qg5! Be6 21.Nh5 g6 22.Nf6+ Kg7 23.Rxe4 Bxa2 24.Rh4! was winning outright) 20…Qh4 21.Nd6 dxc3 22.Qxc3 Rd7?",
+    ];
+
+    [Fact]
+    public void Games_FragmentMidProse_FenCarriesMoveNumber_StartsThere()
+    {
+        var g = Assert.Single(EbookGameText.Games(Lines(9, Dzagurov), Fens((9, Dz))));
+        Assert.Equal(Dz, g.StartFen);
+        Assert.Equal(("Dzagurov", "Smyslov"), (g.White, g.Black));
+        Assert.False(g.Line);
+        // Die Variante im ersten Absatz (17…Bxe2 18.Qd2 …) und in der Klammer gehört nicht dazu.
+        Assert.Equal(["Qc1", "Rad8", "c3", "c5", "Ng3", "cxd4", "Nxe4", "Qh4", "Nd6", "dxc3", "Qxc3", "Rd7"], g.Sans);
+        Assert.Equal(0, g.Markers[9]);
+        Assert.Equal([new GameTextLink(9, 0, 0, 0)], EbookGameText.Link([g], [(9, 9, Dz)], nearbyPages: false));
+    }
+
+    [Fact]
+    public void Games_FragmentMidProse_BlackToMove()
+    {
+        var items = Lines(8, "[D1]", "Black has an extra pawn, and Steinitz converted it smoothly: 32...Kf6 33 Kf3 h5 34 h4 gxh4! 35 Rd4 Kg5");
+        var g = Assert.Single(EbookGameText.Games(items, Fens((1, "4r3/1p3k1p/p7/6p1/8/8/PP1R2KP/8 b - - 0 32"))));
+        Assert.Equal("4r3/1p3k1p/p7/6p1/8/8/PP1R2KP/8 b - - 0 32", g.StartFen);
+        Assert.Equal(["Kf6", "Kf3", "h5", "h4", "gxh4", "Rd4", "Kg5"], g.Sans);
+        Assert.True(g.Line);
+    }
+
+    [Theory]
+    [InlineData("r4rk1/1pp2ppp/1n6/4P3/p2Pp1b1/P7/BPP1NqPP/R2QR2K w - - 0 1")]    // FEN ohne Zugnummer
+    [InlineData("r4rk1/1pp2ppp/1n6/4P3/p2Pp1b1/P7/BPP1NqPP/R2QR2K w - - 0 18")]   // andere Zugnummer
+    [InlineData("r4rk1/1pp2ppp/1n6/4P3/p2Pp1b1/P7/BPP1NqPP/R2QR2K b - - 0 17")]   // andere Seite am Zug
+    public void Games_FragmentMidProse_FenWithoutMatchingNumber_NoFragment(string fen)
+    {
+        var items = Lines(9, "[D9]", "White finds an interesting idea: 17.Qc1! Rad8 18.c3 c5 19.Ng3 cxd4 and wins.");
+        Assert.Empty(EbookGameText.Games(items, Fens((9, fen))));
+    }
+
+    [Fact]
+    public void Games_FragmentMidProse_InParentheses_NoFragment()
+    {
+        var items = Lines(9, "[D9]", "White to play (17.Qc1! Rad8 18.c3 c5 19.Ng3 cxd4 was stronger) and the game went on.");
+        Assert.Empty(EbookGameText.Games(items, Fens((9, Dz))));
+    }
+
+    [Fact]
+    public void Games_FragmentMidProse_LaterParagraphWithSameNumber_NotTheVariation()
+    {
+        // Prosa nennt erst eine Variante („Instead 17.Qd2 …“), der Partieverlauf steht im nächsten Absatz ab „17.Qc1“: die
+        // Variante wird kein Fragment (der Absatz selbst auch nicht — zwischen Diagramm und ihm stehen schon Züge).
+        var items = Lines(9, "[D9]", "Instead 17.Qd2 Rad8 18.c3 c5 19.Ng3 cxd4 would be bad.", "17.Qc1! Rad8 18.c3 c5 19.Ng3 cxd4");
+        Assert.Empty(EbookGameText.Games(items, Fens((9, Dz))));
+    }
+
+    [Fact]
+    public void Link_DiagramInFullGameOnSamePage_BeatsFragment()
+    {
+        // Prod #3681: die ganze Partie steht auf der Seite (Diagramm ohne Textstelle in ihr), dahinter beginnt am Diagramm ein
+        // Fragment mitten im Satz. Die ganze Partie gewinnt.
+        var full = Assert.Single(EbookGameText.Games(Lines(13, "Linden - Maczuski", "Paris 1863",
+            "1.e4 e5 2.d4 exd4 3.c3 dxc3 4.Bc4 cxb2 5.Bxb2 Bb4+ 6.Nc3 Nf6 7.Nge2 Nxe4? 8.0-0 Nxc3 9.Nxc3 Bxc3 10.Bxc3 Qg5 11.Re1+ Kd8 12.f4 Qxf4 13.Bxg7 Rg8 14.Qg4 Qd6 15.Bf6+ 1–0")));
+        var fen = "rnbk2r1/pppp1pBp/8/8/2B2q2/8/P5PP/R2QR1K1 w - - 0 14";
+        var frag = new DetectedGame { StartFen = fen, Line = true, StartPage = 13, EndPage = 13 };
+        frag.Placements.AddRange(full.Placements.Skip(26));
+        frag.Sans.AddRange(full.Sans.Skip(26));
+        frag.Markers[1] = 0;
+        var links = EbookGameText.Link([full, frag], [(1, 13, fen)]);
+        Assert.Equal([new GameTextLink(1, 0, 26, 0)], links);
+    }
+
     [Fact]
     public void Games_GameFromMoveOne_Unchanged()
     {

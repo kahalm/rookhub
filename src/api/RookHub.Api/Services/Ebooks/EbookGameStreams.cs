@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using RookHub.Api.Models;
-using UglyToad.PdfPig;
 
 namespace RookHub.Api.Services.Ebooks;
 
@@ -68,12 +67,13 @@ public static class EbookGameStreams
     {
         var items = new List<GameTextItem>();
         var byPage = diagrams.Where(d => d.W > 0).GroupBy(d => d.Page).ToDictionary(g => g.Key, g => g.ToList());
-        using var doc = PdfDocument.Open(pdfPath, new ParsingOptions { UseLenientParsing = true, SkipMissingFonts = true });
-        foreach (var page in doc.GetPages())
+        // Seite für Seite, Dokument stückweise neu geöffnet (1.140.0, #6548): begrenzt den Speicher, eine kaputte Schrift kostet
+        // nur die Textebene ihrer Seite.
+        foreach (var tp in EbookPdfPages.Read(pdfPath, null, pdfPath, ct))
         {
-            ct.ThrowIfCancellationRequested();
+            if (tp.Page is not { } page) continue;
             var lines = page.Width > 0 && page.Height > 0
-                ? EbookDiagramExtractor.ToLines(page.Number, page.Width, EbookDiagramExtractor.PageWords(page))
+                ? EbookDiagramExtractor.ToLines(page.Number, page.Width, tp.Words)
                 : [];
             byPage.TryGetValue(page.Number, out var ds);
             Place(items, page.Number, lines, ds, page.Width, page.Height);

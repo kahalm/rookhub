@@ -25,6 +25,7 @@ public class EbookDiagramExtractor
 
     public sealed record Result(List<EbookDiagram> Diagrams, bool FontFound, int Pages, int Solutions = 0);
 
+
     /// <param name="scanPdfPath">PDF für die Scan-Erkennung (die leichte Lesefassung, falls es eine gibt); <c>null</c> = <paramref name="pdfPath"/>.</param>
     /// <remarks>Scan-Bretter mit unplausibler Lesung kommen immer als <see cref="EbookDiagramVisibility.Unread"/> (0.947.0, vorher nur
     /// im Ergänzen-Modus) — siehe <see cref="EbookScanDiagramExtractor.Scan"/>.</remarks>
@@ -35,15 +36,16 @@ public class EbookDiagramExtractor
         var lines = new List<PageLine>();
         // Für die Lösungssuche: je Diagramm Seite, Spalte, Unterkante (Punkte), FEN, Nummer.
         var meta = new List<(int Index, int Page, int Column, double Bottom, string Fen, bool SideKnown, string? Label)>();
-        using var doc = PdfDocument.Open(pdfPath, new ParsingOptions { UseLenientParsing = true, SkipMissingFonts = true });
         var pages = 0;
         var sizes = new Dictionary<int, (double W, double H)>();
         // Bildunterschriften „White/Black to move“ je Seite (0.823.0): Zugrecht für Scan-Bretter ohne Dreieck.
         var captions = new Dictionary<int, List<(char Side, double Xc, double Yc)>>();
-        foreach (var page in doc.GetPages())
+        // Seite für Seite (1.140.0, #6548): eine Seite mit kaputter Schrift kostet nur ihre Textebene, nicht das Buch.
+        foreach (var tp in EbookPdfPages.Read(pdfPath, _logger, $"E-Book {ebookId}", ct))
         {
-            ct.ThrowIfCancellationRequested();
             pages++;
+            if (tp.Page is not { } page) continue;
+            var words = tp.Words;
             var width = page.Width;
             var height = page.Height;
             sizes[page.Number] = (width, height);
@@ -72,7 +74,6 @@ public class EbookDiagramExtractor
                 glyphs.Add(new DiagramGlyph(cx, cy, adv, adv, sq.Value, family.Name));
             }
 
-            var words = PageWords(page);
             lines.AddRange(ToLines(page.Number, width, words));
             captions[page.Number] = ScanCaptionSide.Captions(words);
             if (glyphs.Count < 32) continue;

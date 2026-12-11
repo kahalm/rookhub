@@ -62,8 +62,9 @@ public static class EbookGameText
 {
     /// <summary>Fassung der Erkennung — höher setzen, wenn sich das Ergebnis ändert; gespeicherte Läufe werden dann wiederholt.
     /// 2 (1.111.0): Figurenzeichen je Buch per Abstimmung, Figurinen als Bild, Linien ohne Kopf, neue Kopfformen.
-    /// 3 (1.112.0): Fragmente ab Zug N, angespielt ab dem Diagramm davor.</summary>
-    public const int Version = 3;
+    /// 3 (1.112.0): Fragmente ab Zug N, angespielt ab dem Diagramm davor.
+    /// 4 (1.140.0): Fragmente dürfen mitten im Satz beginnen, wenn die Diagramm-FEN Zugnummer und Seite trägt.</summary>
+    public const int Version = 4;
 
     /// <summary>So viele Felder darf eine Diagrammstellung von der Partiestellung abweichen (Erkennungsfehler im Diagramm).</summary>
     public const int MaxNearSquares = 2;
@@ -198,7 +199,7 @@ public static class EbookGameText
     private sealed record Fragment(int DiagramId, string Fen, int Num, bool Black);
 
     /// <summary>
-    /// „43.Kf2“ bzw. „43…Kf2“ (N &gt; 1) am Zeilenanfang kurz hinter einem Diagramm, ohne Zug dazwischen: das Fragment beginnt an dessen Stellung.
+    /// „43.Kf2“ bzw. „43…Kf2“ (N &gt; 1) am Zeilenanfang (mitten im Satz nur mit passender Zugnummer in der FEN) kurz hinter einem Diagramm, ohne Zug dazwischen: das Fragment beginnt an dessen Stellung.
     /// Wer am Zug ist, sagt die Notation; Zugnummer und Seite der Diagramm-FEN müssen dazu passen, wenn sie eine Nummer trägt.
     /// Geht der erste Zug in der Stellung UND in der gedrehten (Diagramm aus Sicht von Schwarz), ist es unklar → kein Fragment.
     /// </summary>
@@ -206,24 +207,38 @@ public static class EbookGameText
     {
         var k = t[i];
         if (k.Kind != Kind.Num || !int.TryParse(k.Value, out var num) || num < 2) return null;
-        // Nur am Zeilen-/Absatzanfang: mitten im Satz („Now 5 Rxh3? g2 … is winning for Black“) ist es eine Anmerkung, hinter
-        // einer Marke („A) 32...b5?“) eine Variante — keine Partiefortsetzung.
-        if (!k.LineStart) return null;
         var j = i + 1;
         var black = false;
         if (j < t.Count && t[j].Kind == Kind.Dots) { black = true; j++; }
         if (j >= t.Count || t[j].Kind != Kind.San || t[j].Ann == Short) return null;
+        // Hinter einer Marke („A) 32...b5?“) eine Variante — keine Partiefortsetzung.
+        if (i > 0 && t[i - 1].Kind == Kind.Label && t[i - 1].Item == k.Item) return null;
         var diagram = -1;
+        var depth = 0;
         for (var b = i - 1; b >= 0 && k.Item - t[b].Item <= MaxFragmentLeadItems; b--)
         {
             if (t[b].Kind == Kind.Diagram) { diagram = int.Parse(t[b].Value); break; }
             // Dazwischen schon Züge: die Stellung ist eine andere. Wörter, die nur wie OCR-Züge oder Kurzschreibweisen aussehen
             // („has“, „be“), zählen nicht.
             if (t[b].Kind == Kind.Result || t[b].Kind == Kind.San && t[b].Ann is not ("ocr" or Short)) return null;
+            if (t[b].Kind == Kind.Open) depth++;
+            else if (t[b].Kind == Kind.Close) depth--;
         }
         if (diagram < 0 || !fens.TryGetValue(diagram, out var fen)) return null;
         var parts = (fen ?? "").Trim().Split(' ');
-        if (parts.Length >= 6 && int.TryParse(parts[5], out var fm) && fm > 1 && (fm != num || FenFields.WhiteToMove(fen!) == black)) return null;
+        var fm = parts.Length >= 6 && int.TryParse(parts[5], out var f) ? f : 0;
+        if (fm > 1 && (fm != num || FenFields.WhiteToMove(fen!) == black)) return null;
+        // Mitten im Satz (1.140.0, #846 „… finds an interesting idea: 17.Qc1! The point is …“) nur, wenn die Diagramm-FEN
+        // selbst genau diese Zugnummer und Seite trägt, die Zahl nicht in einer Klammer steht und hinter ihr bis zum nächsten
+        // Diagramm kein Absatz mit derselben Nummer beginnt (der wäre die Partiefortsetzung, die Prosa davor eine Variante).
+        // Ohne Nummer in der FEN („Now 5 Rxh3? g2 … is winning for Black“) bleibt es eine Anmerkung.
+        if (!k.LineStart)
+        {
+            if (fm <= 1 || depth > 0) return null;
+            for (var a = j + 1; a < t.Count && t[a].Kind != Kind.Diagram && t[a].Item - k.Item <= MaxFragmentLeadItems; a++)
+                if (t[a].Kind == Kind.Num && t[a].LineStart && t[a].Value == k.Value
+                    && (a + 1 < t.Count && t[a + 1].Kind == Kind.Dots) == black) return null;
+        }
         var expanded = Expand(Placement(fen!));
         if (expanded == null) return null;
         Fragment? hit = null;
@@ -632,16 +647,21 @@ public static class EbookGameText
         var result = new List<GameTextLink>();
         var byId = diagrams.ToDictionary(d => d.Id);
         var done = new HashSet<int>();
-        for (var gi = 0; gi < games.Count; gi++)
+        void Markers(bool fragments)
         {
-            var g = games[gi];
-            foreach (var (id, at) in g.Markers)
+            for (var gi = 0; gi < games.Count; gi++)
             {
-                if (!byId.TryGetValue(id, out var d) || done.Contains(id)) continue;
-                // Eine Linie ohne Kopf nur bei genau der Diagrammstellung.
-                if (Match(g, d.Fen, at) is { } hit && (!g.Line && g.StartFen == null || hit.Squares == 0)) { result.Add(new GameTextLink(id, gi, hit.Ply, hit.Squares)); done.Add(id); }
+                var g = games[gi];
+                if ((g.StartFen != null) != fragments) continue;
+                foreach (var (id, at) in g.Markers)
+                {
+                    if (!byId.TryGetValue(id, out var d) || done.Contains(id)) continue;
+                    // Eine Linie ohne Kopf nur bei genau der Diagrammstellung.
+                    if (Match(g, d.Fen, at) is { } hit && (!g.Line && g.StartFen == null || hit.Squares == 0)) { result.Add(new GameTextLink(id, gi, hit.Ply, hit.Squares)); done.Add(id); }
+                }
             }
         }
+        Markers(fragments: false);
         // Diagramme ohne Textstelle in einer Partie: nur genaue Stellung nach der Eröffnung (ab Halbzug
         // MinNearbyPly — frühe Stellungen teilen sich Partien und Theorie), nur eine Partie auf derselben/der Nachbarseite.
         foreach (var d in nearbyPages ? diagrams : [])
@@ -663,6 +683,9 @@ public static class EbookGameText
             }
             if (hits.Count == 1) { result.Add(new GameTextLink(d.Id, hits[0].Game, hits[0].Ply, 0)); done.Add(d.Id); }
         }
+        // Fragmente ab Zug N zuletzt (1.140.0): steht dieselbe Stellung genau in einer ganzen Partie der Nachbarseite, bekommt
+        // das Diagramm die ganze Partie, nicht den Ausschnitt.
+        Markers(fragments: true);
         return result;
     }
 
