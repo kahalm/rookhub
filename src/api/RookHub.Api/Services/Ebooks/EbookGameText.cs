@@ -63,8 +63,9 @@ public static partial class EbookGameText
     /// <summary>Fassung der Erkennung — höher setzen, wenn sich das Ergebnis ändert; gespeicherte Läufe werden dann wiederholt.
     /// 2 (1.111.0): Figurenzeichen je Buch per Abstimmung, Figurinen als Bild, Linien ohne Kopf, neue Kopfformen.
     /// 3 (1.112.0): Fragmente ab Zug N, angespielt ab dem Diagramm davor.
-    /// 4 (1.140.0): Fragmente dürfen mitten im Satz beginnen, wenn die Diagramm-FEN Zugnummer und Seite trägt.</summary>
-    public const int Version = 4;
+    /// 4 (1.140.0): Fragmente dürfen mitten im Satz beginnen, wenn die Diagramm-FEN Zugnummer und Seite trägt.
+    /// 5 (1.141.0): DjVu-Bücher lesen die OCR-Textebene der DjVu-Datei (<see cref="EbookDjvuText"/>) statt der textlosen Lesefassung.</summary>
+    public const int Version = 5;
 
     /// <summary>So viele Felder darf eine Diagrammstellung von der Partiestellung abweichen (Erkennungsfehler im Diagramm).</summary>
     public const int MaxNearSquares = 2;

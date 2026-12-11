@@ -10,6 +10,8 @@ namespace RookHub.Api.Services.Ebooks;
 /// <item>EPUB: je Absatz ein Stück, ein Diagramm dort, wo sein Bild steht (<see cref="EbookDiagram.ImageRef"/>);</item>
 /// <item>PDF: Zeilen der Textebene (Spalte, dann von oben nach unten), ein Diagramm vor der ersten Zeile seiner Spalte unter
 /// seiner Mitte. Seite = PDF-Seite wie <see cref="EbookDiagram.Page"/>.</item>
+/// <item>DjVu (1.141.0): die OCR-Textebene der Original-DjVu (<see cref="EbookDjvuText"/>) — die Lesefassung als PDF hat keine.
+/// Seite = DjVu-Seite = Seite der Lesefassung.</item>
 /// </list>
 /// </summary>
 public static class EbookGameStreams
@@ -81,12 +83,29 @@ public static class EbookGameStreams
         return items;
     }
 
-    /// <summary>Zeilen einer Seite in Lesereihenfolge, Diagramme davor eingereiht (Spalte; Mitte des Bretts über der Zeile).</summary>
+    /// <summary>DjVu-Textebene (1.141.0) mit den Diagrammen der Lesefassung (<c>W &gt; 0</c>) an ihrer Stelle; Stapel zu
+    /// <see cref="EbookDjvuText.BatchPages"/> Seiten. Ohne Textebene: leere Liste bzw. nur Diagramme.</summary>
+    public static List<GameTextItem> FromDjvu(string djvuPath, IReadOnlyList<EbookDiagram> diagrams, CancellationToken ct)
+    {
+        var items = new List<GameTextItem>();
+        var byPage = diagrams.Where(d => d.W > 0).GroupBy(d => d.Page).ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var page in EbookDjvuText.ReadPages(djvuPath, ct))
+        {
+            ct.ThrowIfCancellationRequested();
+            var lines = EbookDjvuText.Lines(page, out var split);
+            byPage.TryGetValue(page.Number, out var ds);
+            Place(items, page.Number, lines, ds, page.Width, page.Height, split);
+        }
+        return items;
+    }
+
+    /// <summary>Zeilen einer Seite in Lesereihenfolge, Diagramme davor eingereiht (Spalte; Mitte des Bretts über der Zeile).
+    /// <paramref name="split"/>: ab diesem Anteil der Breite (linker Rand des Bretts) steht ein Diagramm in Spalte 1.</summary>
     internal static void Place(List<GameTextItem> items, int page, IReadOnlyList<PageLine> lines, IReadOnlyList<EbookDiagram>? diagrams,
-        double width, double height)
+        double width, double height, double split = 0.48)
     {
         var pending = (diagrams ?? [])
-            .Select(d => (d.Id, Column: d.X >= 0.48 ? 1 : 0, Mid: (d.Y + d.H / 2) * height))
+            .Select(d => (d.Id, Column: d.X >= split ? 1 : 0, Mid: (d.Y + d.H / 2) * height))
             .OrderBy(d => d.Column).ThenBy(d => d.Mid).ToList();
         var k = 0;
         foreach (var l in lines)

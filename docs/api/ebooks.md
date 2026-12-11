@@ -766,6 +766,33 @@ Erzählende Bücher setzen den Partieverlauf oft in den Satz: unter „Dzagurov 
   genau derselben Stellung, einer — #2879 — vom PDF-Partietext auf ein EPUB-Fragment derselben Partie, weil der EPUB-Text
   zuerst zuordnet). `EbookGameText.Version` = 4: jedes Buch wird beim nächsten Öffnen der Diagrammliste neu gelesen.
 
+### Fassung 5: DjVu als Textquelle (1.141.0)
+
+DjVu-Bücher (Prod: 732 nur als DjVu, 658 mit Diagrammen) endeten mit `no-text`: die Lesefassung aus `ddjvu`
+(`EbookDjvuConverter`) ist ein Bild-PDF, die OCR-Textebene steckt nur in der DjVu. Jetzt liest `EbookGameScanService` die
+Original-DjVu (`text:djvu`), wenn das PDF des Buchs fehlt oder abgeleitet ist (ein Original-PDF hat Vorrang).
+
+- `EbookDjvuText.ReadPages`: Seitenzahl `djvused -e n`, Seitengröße aus `djvudump` (INFO-Block je `[Pn]`; Rückfall
+  `djvused "select n; size"`) — der Seitenausdruck von `djvutxt` ist oft nur das Textrechteck, Diagramme liegen aber als
+  Anteil der ganzen Seite vor. Text `djvutxt --page=a-b --detail=word` in Stapeln zu 20 Seiten (Ausgabe ≤ 1 Mio. Zeichen,
+  sonst Seite für Seite; Seite ohne Text = `()`). Werkzeuge aus `djvulibre-bin` (schon im API-Image).
+- **Zeilen neu gebildet** (`EbookDjvuText.Lines`): die OCR liest zweispaltige Notation spaltenweise („34Ne4+ / 35 c6! /
+  … / e5 / Ke6“). Wörter werden über ihre senkrechte Mitte (± halbe mittlere Worthöhe) zu Zeilen zusammengesetzt → „34.
+  Ne4+ Ke6“. Echte Textspalten trennt ein Bundsteg (Streifen zwischen 38 und 62 % der Breite, ≥ 0,75 % breit, höchstens
+  1 % der Wörter kreuzen ihn, je Seite ≥ 15 % der Wörter, Spalten reichen bis ≤ 25 % bzw. ≥ 75 % der Breite); Diagramme
+  rechts davon gehören zu Spalte 1, ohne Bundsteg alle zu Spalte 0 (`EbookGameStreams.Place(…, split)`).
+- **OCR-Züge** (`EbookDjvuText.NormalizeOcr`, nur diese Quelle): angeklebte Nummer („34Ne4+“ → „34. Ne4+“, „ld4“ → „1.
+  d4“, „40-0“ → „4. 0-0“), „X“ → „x“ („RXa2“, „f Xe5“), „l“/„I“ → 1 und „S“ → 5 im Feld („Ral“, „cXbS“), „l0.“ → „10.“,
+  „0-0 -0“ → „0-0-0“, „9 .Bb2“ → „9.Bb2“, „NM7“ → „Nbd7“, „0-4)“ → „0-0)“. Ein Bauernzug ohne Nummer und ohne Schlagen
+  mit kleinem „s“/„l“ bleibt Wort („as“, „el“). Steuerzeichen (`\037` = unlesbare Figurine) fallen weg. Das Nachspielen
+  bleibt Torwächter.
+- Gemessen an 10 DjVu-Büchern (Werkzeug `EbookGameTextRealBooksProbe`, Daten unter
+  `/srv/media/claude-sessions/djvu-gametext/probe/`): vorher alle 0. Jetzt #6547 Smyslov's 125 Selected Games 71/329
+  Diagramme (50 Partien), #1332 Max Euwe's Best Games 347/557 (79 Partien), drei Bücher je 1 Fragment; alle 422
+  Verknüpfungen mit genauer Stellung. Kein Ertrag bei Figurinen-Büchern, deren OCR die Figuren zerlegt („£>c6“, „±xd5“,
+  #1855/#3925), und bei DjVus ohne Textebene (#433, #2112). Restfehler in #6547: verlesene Züge mitten in der Partie
+  („14QXD4“) beenden die Hauptlinie. `EbookGameText.Version` = 5: jedes Buch wird beim nächsten Öffnen neu gelesen.
+
 ## Eröffnungsbaum: Modus „Baum“ (0.881.0)
 
 Für Eröffnungsbücher (z. B. „Danish Dynamite“), die keine Aufgabenbücher sind: die Linien des Buchs als Zugbaum ab der

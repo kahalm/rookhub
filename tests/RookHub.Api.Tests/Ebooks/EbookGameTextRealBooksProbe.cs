@@ -43,11 +43,15 @@ public class EbookGameTextRealBooksProbe
             string? Find(string format) => files.Where(f => f[0] == format && (format != "epub" || f[1] == "0")).OrderBy(f => f[1])
                 .Select(f => Path.Combine(lib, f[2])).FirstOrDefault(File.Exists);
             var epub = Find("epub"); var pdf = Find("pdf");
+            // Wie der Dienst (1.141.0): ist das PDF nur die Lesefassung (abgeleitet, ohne Text), liest die Erkennung die DjVu.
+            var djvu = files.Any(f => f[0] == "pdf" && f[1] == "0") ? null : Find("djvu");
             List<GameTextItem> Cached(string fmt, string path, IReadOnlyList<EbookDiagram> ds)
             {
                 var file = Path.Combine(cache, $"{id}-{fmt}.json");
                 if (File.Exists(file)) return JsonSerializer.Deserialize<List<GameTextItem>>(File.ReadAllText(file))!;
-                var items = fmt == "epub" ? EbookGameStreams.FromEpub(path, ds, CancellationToken.None) : EbookGameStreams.FromPdf(path, ds, CancellationToken.None);
+                var items = fmt == "epub" ? EbookGameStreams.FromEpub(path, ds, CancellationToken.None)
+                    : fmt == "djvu" ? EbookGameStreams.FromDjvu(path, ds, CancellationToken.None)
+                    : EbookGameStreams.FromPdf(path, ds, CancellationToken.None);
                 File.WriteAllText(file, JsonSerializer.Serialize(items));
                 return items;
             }
@@ -58,8 +62,9 @@ public class EbookGameTextRealBooksProbe
             {
                 det = EbookGameScanService.Detect(diagrams,
                     epub == null ? null : ds => { var it = Cached("epub", epub, ds); all.Add(("epub", EbookGameText.Games(it, ds.ToDictionary(d => d.Id, d => d.Fen)))); return it; },
-                    pdf == null ? null : ds => { var it = Cached("pdf", pdf, ds); all.Add(("pdf", EbookGameText.Games(it, ds.ToDictionary(d => d.Id, d => d.Fen)))); return it; },
-                    CancellationToken.None);
+                    djvu != null ? ds => { var it = Cached("djvu", djvu, ds); all.Add(("djvu", EbookGameText.Games(it, ds.ToDictionary(d => d.Id, d => d.Fen)))); return it; }
+                    : pdf == null ? null : ds => { var it = Cached("pdf", pdf, ds); all.Add(("pdf", EbookGameText.Games(it, ds.ToDictionary(d => d.Id, d => d.Fen)))); return it; },
+                    CancellationToken.None, djvu != null ? EbookGameScanService.DjvuSource : EbookGameScanService.PdfSource);
             }
             catch (Exception ex)
             {

@@ -15,7 +15,8 @@ namespace RookHub.Api.Services.Ebooks;
 /// (<see cref="RequestIfStale"/> → <see cref="EbookGameScanQueue"/> → <see cref="EbookGameScanWorker"/>), also auch für
 /// Bücher, die lange vor dieser Fassung eingelesen wurden. Ergebnis als <see cref="EbookGame"/> mit
 /// <see cref="EbookGame.Source"/> <c>text:epub</c>/<c>text:pdf</c>; Bücher mit Partien von außen (<c>prep:</c>, <c>pgn</c>)
-/// bleiben unberührt. Textquelle: das EPUB des Buchs für Diagramme mit Bild darin (sauberer Text), sonst die PDF-Textebene.
+/// bleiben unberührt. Textquelle: das EPUB des Buchs für Diagramme mit Bild darin (sauberer Text), sonst die PDF-Textebene —
+/// bzw. seit 1.141.0 die OCR-Textebene der Original-DjVu (<c>text:djvu</c>), wenn das PDF nur deren Lesefassung ist.
 /// </summary>
 public class EbookGameScanService
 {
@@ -97,9 +98,11 @@ public class EbookGameScanService
         {
             var epubFile = ebook.Files.FirstOrDefault(f => f.Format == "epub" && !f.Derived);
             var pdfFile = ebook.Files.Where(f => f.Format == "pdf").OrderBy(f => f.Derived).FirstOrDefault();
+            // DjVu-Bücher (1.141.0): die Lesefassung aus ddjvu ist ein Bild-PDF ohne Text — die OCR steckt in der DjVu.
+            var djvuFile = pdfFile is null or { Derived: true } ? ebook.Files.FirstOrDefault(f => f.Format == "djvu" && !f.Derived) : null;
             string? Path(EbookFile? f) { if (f == null) return null; var p = _storage.ResolveFile(ebook, f); return File.Exists(p) ? p : null; }
             Detection found;
-            try { found = await Task.Run(() => Detect(diagrams, Path(epubFile), Path(pdfFile), ct), ct); }
+            try { found = await Task.Run(() => Detect(diagrams, Path(epubFile), Path(pdfFile), ct, Path(djvuFile)), ct); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "E-Book {EbookId}: Partie-Erkennung im Text fehlgeschlagen", ebookId);
@@ -168,17 +171,24 @@ public class EbookGameScanService
     public sealed record Detection(List<(DetectedGame Game, string Source)> Games, List<GameTextLink> Links, int TextItems);
 
     /// <summary>
-    /// Kern ohne Datenbank: erst das EPUB (Diagramme mit Bild darin), dann die PDF-Textebene für die übrigen PDF-Diagramme.
+    /// Kern ohne Datenbank: erst das EPUB (Diagramme mit Bild darin), dann die PDF-Textebene für die übrigen PDF-Diagramme —
+    /// mit <paramref name="djvuPath"/> statt der PDF-Textebene die DjVu-Textebene (Quelle <c>text:djvu</c>).
     /// <see cref="GameTextLink.Game"/> zeigt in die gemeinsame Partieliste.
     /// </summary>
-    public static Detection Detect(IReadOnlyList<EbookDiagram> diagrams, string? epubPath, string? pdfPath, CancellationToken ct) =>
+    public static Detection Detect(IReadOnlyList<EbookDiagram> diagrams, string? epubPath, string? pdfPath, CancellationToken ct, string? djvuPath = null) =>
         Detect(diagrams,
             epubPath == null ? null : ds => EbookGameStreams.FromEpub(epubPath, ds, ct),
-            pdfPath == null ? null : ds => EbookGameStreams.FromPdf(pdfPath, ds, ct), ct);
+            djvuPath != null ? ds => EbookGameStreams.FromDjvu(djvuPath, ds, ct)
+            : pdfPath == null ? null : ds => EbookGameStreams.FromPdf(pdfPath, ds, ct), ct,
+            djvuPath != null ? DjvuSource : PdfSource);
 
-    /// <summary>Wie oben, der Text kommt aus <paramref name="epubItems"/>/<paramref name="pdfItems"/> (Messwerkzeug: zwischengespeichert).</summary>
+    public const string PdfSource = "text:pdf";
+    public const string DjvuSource = "text:djvu";
+
+    /// <summary>Wie oben, der Text kommt aus <paramref name="epubItems"/>/<paramref name="pdfItems"/> (Messwerkzeug: zwischengespeichert).
+    /// <paramref name="pageSource"/>: Quelle der Seiten-Partien (<see cref="PdfSource"/> oder <see cref="DjvuSource"/>).</summary>
     public static Detection Detect(IReadOnlyList<EbookDiagram> diagrams, Func<IReadOnlyList<EbookDiagram>, List<GameTextItem>>? epubItems,
-        Func<IReadOnlyList<EbookDiagram>, List<GameTextItem>>? pdfItems, CancellationToken ct)
+        Func<IReadOnlyList<EbookDiagram>, List<GameTextItem>>? pdfItems, CancellationToken ct, string pageSource = PdfSource)
     {
         var games = new List<(DetectedGame, string)>();
         var links = new List<GameTextLink>();
@@ -204,7 +214,7 @@ public class EbookGameScanService
             textItems += items.Count(i => i.Text != null);
             var found = EbookGameText.Games(items, pdfDiagrams.ToDictionary(d => d.Id, d => d.Fen));
             var l = EbookGameText.Link(found, rest.Select(d => (d.Id, d.Page, d.Fen)).ToList());
-            Merge(found, l, "text:pdf");
+            Merge(found, l, pageSource);
         }
         return new Detection(games, links, textItems);
 
