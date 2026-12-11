@@ -56,8 +56,12 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
             var svc = new RepertoirePositionLookupService(new RepertoireLineSource(db, new MemoryCache(new MemoryCacheOptions())), db, indexer);
             var res = await svc.LookupAsync(userId, FenAfter("e4", "c5", "Nf3", "d6"), CancellationToken.None);
             Assert.Equal(0, res.PendingRepertoires);
-            var lines = Assert.Single(res.Repertoires).Lines;
-            Assert.Equal(150, lines.Count);
+            var rep = Assert.Single(res.Repertoires);
+            Assert.Equal(150, rep.LineCount);                 // alle gezählt …
+            var lines = rep.Lines;
+            Assert.Equal(RepertoirePositionLookupService.OverviewLinesPerRepertoire, lines.Count);   // … die Übersicht trägt nur die ersten (1.138.3)
+            var page = await svc.LookupAsync(userId, FenAfter("e4", "c5", "Nf3", "d6"), repId, 140, 50, CancellationToken.None);
+            Assert.Equal(10, Assert.Single(page.Repertoires).Lines.Count);
             Assert.All(lines, l => { Assert.Equal(4, l.Ply); Assert.Equal("Sicilian", l.Chapter); });
             Assert.Equal("L0", lines[0].LineName);
 
