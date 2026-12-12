@@ -20,6 +20,9 @@ namespace RookHub.Api.Services.Engines;
 /// Maschine. Was schon auf ihr wartet, bleibt dort (sie steht in keiner Hintergrund-Liste, also verschieben weder
 /// Umverteilung noch Reihum-Wechsel etwas) und läuft, sobald sie wieder pollt.</item>
 /// <item><b>Live-Analyse</b> hat auf ihr weiter Vorrang: der Worker startet keinen Auftrag, solange sie live rechnet.</item>
+/// <item><b>Seit 1.148.0 nur, wenn jemand wartet</b> (<see cref="WantsForeground"/>): selbst angelegte Vergleiche und solche, auf die
+/// eine Zusammenfassung wartet. Ist die Maschine live belegt oder hat sie schon <see cref="DefaultMaxQueued"/> offene Aufträge
+/// (<see cref="Crowded"/>), nehmen auch sie die Hintergrund-Engines.</item>
 /// </list>
 /// </summary>
 public static class MoveComparisonEngine
@@ -28,6 +31,19 @@ public static class MoveComparisonEngine
     public const string DefaultEngineName = "RookHub Gross";
 
     public sealed record Target(string EngineId, int OwnerUserId);
+
+    public const string MaxQueuedKey = "MoveComparison:GrossMaxQueued";
+    public const int DefaultMaxQueued = 24;
+
+    /// <summary>Gehört ein Vergleich auf „RookHub Gross" (1.148.0)? Selbst angelegt (keine Partie-Analyse, jemand sitzt davor) oder
+    /// eine Zusammenfassung wartet darauf. Nachträge und Massenläufe der Vereinspartien bleiben im Hintergrund.</summary>
+    public static bool WantsForeground(bool fromGameAnalysis, bool summaryWanted) => !fromGameAnalysis || summaryWanted;
+
+    /// <summary>Hat „RookHub Gross" schon mehr offene Aufträge als erlaubt?</summary>
+    public static bool Crowded(int openJobs, int maxQueued) => openJobs >= maxQueued;
+
+    public static int MaxQueuedFrom(IConfiguration? config)
+        => Math.Clamp(config?.GetValue<int?>(MaxQueuedKey) ?? DefaultMaxQueued, 1, 1000);
 
     public static string? NameFrom(IConfiguration? config)
     {

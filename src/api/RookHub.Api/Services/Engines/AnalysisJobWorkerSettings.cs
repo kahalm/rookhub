@@ -66,6 +66,10 @@ internal sealed record AnalysisJobWorkerSettings
     /// 0..60, Vorgabe 6): Mindesttiefe = max(<see cref="SoftCapMinDepth"/>, Ziel − Abstand).</summary>
     public required int SoftCapDepthGap { get; init; }
 
+    /// <summary>Mindesttiefe des Zeitdeckels für die Aufträge eines Zugvergleichs (1.148.0, <c>AnalysisJobs:SoftCapComparisonMinDepth</c>,
+    /// 1..99, Vorgabe 24; nie über der Zieltiefe). Gilt für Vergleiche auf „RookHub Gross" UND im Hintergrund.</summary>
+    public required int SoftCapComparisonMinDepth { get; init; }
+
     internal static AnalysisJobWorkerSettings From(IConfiguration config)
     {
         var step = config.GetValue<long?>("AnalysisJobs:SnapshotStepNodes") ?? 10_000;
@@ -84,6 +88,7 @@ internal sealed record AnalysisJobWorkerSettings
             SoftTimeCap = cap <= 0 ? TimeSpan.Zero : TimeSpan.FromSeconds(Math.Clamp(cap, 60, 86400)),
             SoftCapMinDepth = Math.Clamp(config.GetValue<int?>("AnalysisJobs:SoftCapMinDepth") ?? 14, 1, 99),
             SoftCapDepthGap = Math.Clamp(config.GetValue<int?>("AnalysisJobs:SoftCapDepthGap") ?? 6, 0, 60),
+            SoftCapComparisonMinDepth = Math.Clamp(config.GetValue<int?>("AnalysisJobs:SoftCapComparisonMinDepth") ?? 24, 1, 99),
         };
     }
 }

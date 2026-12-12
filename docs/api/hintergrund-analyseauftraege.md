@@ -116,6 +116,14 @@ Zeitgeber (die explodierende Tiefe schweigt). Der Auftrag gilt dann als fertig (
 Mindesttiefe noch nicht da, rechnet er weiter (der Stillstands-Wächter bleibt die Notbremse). Eine am Deckel fertige
 Vertiefung, die flacher ist als der erste Durchgang, ersetzt ihn nicht (`GameAnalysisIngest.TakeRefinement`).
 
+**Zugvergleiche und Stillstand (1.148.0)**: der Zeitdeckel gilt auch für JEDEN Tiefenauftrag eines Zugvergleichs (erkannt am
+Titel `MoveComparisonService.JobTitle`, ohne Abfrage; Vordergrund auf „RookHub Gross“ wie Hintergrund) mit der Mindesttiefe
+`AnalysisJobs:SoftCapComparisonMinDepth` (Vorgabe 24, nie über dem Ziel). Anlass Auftrag 3823454 (Vereinspartie 738, Tiefe 30):
+stand nach 30 min bei 26, wurde auf einer anderen Engine von vorn begonnen, stand bei 25, dritter Lauf 1 821 s — 1 h 50 der 2 h 35
+der Zusammenfassung. Der Stillstands-Wächter beginnt deshalb nicht mehr blind von vorn (`ClassifyStall` mit erreichter Tiefe):
+erst sichern, dann — Mindesttiefe des Deckels steht → fertig; dieser Lauf kam tiefer als beim Start → pausiert (60 s), KEIN
+Fehlversuch und KEIN Engine-Wechsel (warme Engine); sonst wie bisher.
+
 **Lebendigkeit in der Anzeige (1.147.0)**: `/live` trägt zusätzlich `topDepth` (höchste Tiefe des Laufs),
 `topDepthSeconds` (seit wann sie steht), `heartbeats` (Lebenszeichen des Laufs) und `signalAgeSeconds` (Alter des letzten
 Bytes, aus `StreamTally`); die Admin-Seite „Engines“ dieselben Felder am laufenden Auftrag. Auftragsliste,

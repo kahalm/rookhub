@@ -25,6 +25,7 @@ public class AnalysisJobWorkerSettingsTests
         Assert.Equal(TimeSpan.FromSeconds(300), s.SoftTimeCap);
         Assert.Equal(14, s.SoftCapMinDepth);
         Assert.Equal(6, s.SoftCapDepthGap);
+        Assert.Equal(24, s.SoftCapComparisonMinDepth);
     }
 
     [Theory]

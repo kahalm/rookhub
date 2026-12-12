@@ -157,25 +157,34 @@ public class ClubMistakeComparisonsTests : IDisposable
     }
 
     [Fact]
-    public async Task Tick_RookHubGrossOnline_JobsRunForegroundOnIt_NotAsBatchBackground()
+    public async Task Tick_RookHubGrossOnline_WithoutSummary_StaysBatchBackground()
     {
-        // 1.145.0, Wunsch 2026-12-12: „mach zugvergleich immer auf rookhub groß (nicht hintergrund)".
-        _db.ExternalEngineRegistrations.Add(new ExternalEngineRegistration
-        {
-            Id = "rhe_gross0000001", UserId = House, Name = MoveComparisonEngine.DefaultEngineName, ClientSecret = "s",
-            ProviderSelector = "p", LastSeenAt = DateTime.UtcNow,
-        });
-        (await _db.LichessEngineCredentials.SingleAsync(c => c.UserId == House)).ShareAsHouseEngine = true;
-        await _db.SaveChangesAsync();
-        var svc = new MoveComparisonService(_db, _jobs, new NoLlm(), new MoveComparisonExplainJobs(),
-            new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
-            NullLogger<MoveComparisonService>.Instance, config: new ConfigurationBuilder().Build());
-
+        // 1.148.0 (Umbau von 1.145.0): Nachträge/Massenläufe bleiben Stapel-Hintergrundarbeit, auch wenn „RookHub Gross" an ist.
+        var svc = await GrossOnlineAsync();
         await AnalysisAsync();
         await Club(svc: svc).TickAsync();
 
         var jobs = await _db.AnalysisJobs.ToListAsync();
         Assert.Equal(2, jobs.Count);
+        Assert.All(jobs, j =>
+        {
+            Assert.Equal("eei_bg", j.EngineId);
+            Assert.True(j.Background);
+            Assert.True(j.Batch);
+        });
+    }
+
+    [Fact]
+    public async Task Tick_RookHubGrossOnline_SummaryWaiting_RunsForegroundOnGross()
+    {
+        var svc = await GrossOnlineAsync();
+        await AnalysisAsync();
+        _db.ClubGameSummaries.Add(new ClubGameSummary { ClubGameId = ClubGame, Status = ClubGameSummaryStatus.Requested, RequestedAt = DateTime.UtcNow });
+        await _db.SaveChangesAsync();
+        await Club(svc: svc).TickAsync();
+
+        var jobs = await _db.AnalysisJobs.ToListAsync();
+        Assert.NotEmpty(jobs);
         Assert.All(jobs, j =>
         {
             Assert.Equal("rhe_gross0000001", j.EngineId);
@@ -184,6 +193,153 @@ public class ClubMistakeComparisonsTests : IDisposable
             Assert.Equal(JobPriority.Interactive, j.Priority);
             Assert.Equal(30, j.TargetDepth);
         });
+    }
+
+    [Fact]
+    public async Task Tick_SummaryWaiting_GrossLiveBusy_FallsBackToBackground_NotBatch()
+    {
+        var tracker = new EngineActivityTracker();
+        tracker.Begin(House, "rhe_gross0000001");   // Live-Analyse rechnet auf Gross
+        var svc = await GrossOnlineAsync(tracker: tracker);
+        await AnalysisAsync();
+        _db.ClubGameSummaries.Add(new ClubGameSummary { ClubGameId = ClubGame, Status = ClubGameSummaryStatus.Requested, RequestedAt = DateTime.UtcNow });
+        await _db.SaveChangesAsync();
+        await Club(svc: svc).TickAsync();
+
+        var jobs = await _db.AnalysisJobs.ToListAsync();
+        Assert.NotEmpty(jobs);
+        Assert.All(jobs, j => { Assert.Equal("eei_bg", j.EngineId); Assert.True(j.Background); Assert.False(j.Batch); Assert.Equal(JobPriority.Waiting, j.Priority); });
+    }
+
+    [Fact]
+    public async Task Tick_SummaryWaiting_GrossQueueFull_FallsBackToBackground()
+    {
+        var svc = await GrossOnlineAsync(maxQueued: 2);
+        for (var i = 0; i < 2; i++)
+            _db.AnalysisJobs.Add(new AnalysisJob { UserId = House, Fen = GameMistakeSelectionTests.Fens[0], EngineId = "rhe_gross0000001",
+                TargetDepth = 20, MultiPv = 1, Status = AnalysisJobStatus.Queued });
+        await AnalysisAsync();
+        _db.ClubGameSummaries.Add(new ClubGameSummary { ClubGameId = ClubGame, Status = ClubGameSummaryStatus.Requested, RequestedAt = DateTime.UtcNow });
+        await _db.SaveChangesAsync();
+        await Club(svc: svc).TickAsync();
+
+        var created = await _db.AnalysisJobs.Where(j => j.Title == MoveComparisonService.JobTitle).ToListAsync();
+        Assert.NotEmpty(created);
+        Assert.All(created, j => Assert.Equal("eei_bg", j.EngineId));
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]   // selbst angelegt (keine Partie-Analyse)
+    [InlineData(true, true, true)]     // Zusammenfassung wartet
+    [InlineData(true, false, false)]   // Nachtrag / Massenlauf
+    public void WantsForeground_OnlyWhenSomeoneWaits(bool fromAnalysis, bool wanted, bool expected)
+        => Assert.Equal(expected, MoveComparisonEngine.WantsForeground(fromAnalysis, wanted));
+
+    private async Task<MoveComparisonService> GrossOnlineAsync(EngineActivityTracker? tracker = null, int? maxQueued = null)
+    {
+        _db.ExternalEngineRegistrations.Add(new ExternalEngineRegistration
+        {
+            Id = "rhe_gross0000001", UserId = House, Name = MoveComparisonEngine.DefaultEngineName, ClientSecret = "s",
+            ProviderSelector = "p", LastSeenAt = DateTime.UtcNow,
+        });
+        (await _db.LichessEngineCredentials.SingleAsync(c => c.UserId == House)).ShareAsHouseEngine = true;
+        await _db.SaveChangesAsync();
+        var cfg = new Dictionary<string, string?>();
+        if (maxQueued is int m) cfg[MoveComparisonEngine.MaxQueuedKey] = m.ToString();
+        return new MoveComparisonService(_db, _jobs, new NoLlm(), new MoveComparisonExplainJobs(),
+            new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<MoveComparisonService>.Instance, config: new ConfigurationBuilder().AddInMemoryCollection(cfg).Build(), tracker: tracker);
+    }
+
+    // ── Früher starten (1.148.0) ───────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Analyse im Stand „erster Durchgang fertig, Vertiefung läuft"; <paramref name="refined"/> = vertiefte Halbzüge.</summary>
+    private async Task<GameAnalysis> RefiningAsync(params int[] refined)
+    {
+        var a = await AnalysisAsync();
+        a.RefineDepth = 30;
+        foreach (var p in a.Positions) p.Refined = refined.Contains(p.Ply);
+        await _db.SaveChangesAsync();
+        return a;
+    }
+
+    [Fact]
+    public async Task EnqueueEarly_OnlyMistakesWhoseNeighbourhoodIsRefined_NotPlanned()
+    {
+        var a = await RefiningAsync(1, 2, 3);   // Fehler bei 2 steht fest, Fehler bei 5 noch nicht
+
+        Assert.Equal(1, await ClubMistakeComparisons.EnqueueEarlyAsync(_db, a));
+        var row = await _db.MoveComparisons.SingleAsync();
+        Assert.Equal(2, row.Ply);
+        Assert.Equal(MoveComparisonStatus.Waiting, row.Status);
+        Assert.Null(a.MistakeComparisonsAt);   // die Liste gilt noch nicht als geplant — die Zusammenfassung wartet weiter
+
+        Assert.Equal(0, await ClubMistakeComparisons.EnqueueEarlyAsync(_db, a));   // keine Doppelten
+        Assert.Equal(1, await _db.MoveComparisons.CountAsync());
+    }
+
+    [Fact]
+    public async Task EnqueueEarly_NotBeforeFirstPassOrAfterRefine()
+    {
+        var a = await RefiningAsync(1, 2, 3);
+        a.RefinedAt = DateTime.UtcNow;   // Vertiefung fertig: das endgültige Anlegen ist zuständig
+        Assert.Equal(0, await ClubMistakeComparisons.EnqueueEarlyAsync(_db, a));
+        a.RefinedAt = null; a.Status = GameAnalysisStatus.Running;
+        Assert.Equal(0, await ClubMistakeComparisons.EnqueueEarlyAsync(_db, a));
+        Assert.Empty(_db.MoveComparisons);
+    }
+
+    [Fact]
+    public async Task Enqueue_AfterEarly_AddsTheRest_KeepsEarly_NoDuplicates()
+    {
+        var a = await RefiningAsync(1, 2, 3);
+        await ClubMistakeComparisons.EnqueueEarlyAsync(_db, a);
+        var early = await _db.MoveComparisons.SingleAsync();
+        foreach (var p in a.Positions) p.Refined = true;
+        a.RefinedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(1, await ClubMistakeComparisons.EnqueueAsync(_db, a, jobs: _jobs));
+        var rows = await _db.MoveComparisons.OrderBy(c => c.Ply).ToListAsync();
+        Assert.Equal([2, 5], rows.Select(r => r.Ply!.Value));
+        Assert.Equal(early.Id, rows[0].Id);
+        Assert.NotNull(a.MistakeComparisonsAt);
+    }
+
+    [Fact]
+    public async Task Enqueue_DropsEarlyComparisonNoLongerSelected_WithItsJobs()
+    {
+        var a = await RefiningAsync(1, 2, 3);
+        // Ein früh angelegter Vergleich zu einem Halbzug, der nach der ganzen Vertiefung kein Fehler mehr ist (Halbzug 1),
+        // samt laufendem Auftrag.
+        var job = new AnalysisJob { UserId = House, Fen = GameMistakeSelectionTests.Fens[1], EngineId = "eei_bg", TargetDepth = 30,
+            MultiPv = 3, Status = AnalysisJobStatus.Running, Title = MoveComparisonService.JobTitle };
+        _db.AnalysisJobs.Add(job);
+        await _db.SaveChangesAsync();
+        var stale = new MoveComparison { UserId = House, GameAnalysisId = a.Id, Ply = 1, Fen = GameMistakeSelectionTests.Fens[1], Depth = 30,
+            Language = "de", Status = MoveComparisonStatus.Candidates, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        stale.Lines.Add(new MoveComparisonLine { Kind = MoveComparisonLineKind.Candidate, CandidateUci = "e7e5", Ordinal = 0, Fen = "x", AnalysisJobId = job.Id });
+        stale.Lines.Add(new MoveComparisonLine { Kind = MoveComparisonLineKind.Candidate, CandidateUci = "c7c5", Ordinal = 1, Fen = "y" });
+        _db.MoveComparisons.Add(stale);
+        await _db.SaveChangesAsync();
+        foreach (var p in a.Positions) p.Refined = true;
+        a.RefinedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        await ClubMistakeComparisons.EnqueueAsync(_db, a, jobs: _jobs);
+
+        Assert.Equal([2, 5], (await _db.MoveComparisons.OrderBy(c => c.Ply).ToListAsync()).Select(r => r.Ply!.Value));
+        Assert.False(await _db.AnalysisJobs.AnyAsync(j => j.Id == job.Id));   // kein verwaister Auftrag
+        Assert.False(await _db.MoveComparisonLines.AnyAsync(l => l.MoveComparisonId == stale.Id));
+    }
+
+    [Fact]
+    public void Settled_NeedsPlyAndNeighboursRefined()
+    {
+        var positions = Enumerable.Range(0, 7).Select(i => new GameAnalysisPosition { Ply = i, Refined = i is 1 or 2 or 3 }).ToList();
+        Assert.True(ClubMistakeComparisons.Settled(positions, 2));
+        Assert.False(ClubMistakeComparisons.Settled(positions, 3));   // 4 noch nicht vertieft
+        Assert.False(ClubMistakeComparisons.Settled(positions.Where(p => p.Ply < 3).ToList(), 2));   // ohne Stellung danach
     }
 
     [Fact]

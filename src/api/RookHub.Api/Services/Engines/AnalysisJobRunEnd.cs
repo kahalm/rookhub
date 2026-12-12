@@ -67,10 +67,19 @@ internal sealed record SoftTimeCap(TimeSpan After, int MinDepth)
 
     /// <summary>Gilt der Deckel für diesen Auftrag? Nur Tiefenaufträge im Hintergrund, die eine Partie-Analyse angefordert hat
     /// (erster Durchgang einer Stapel-Analyse — Liga, Verein, Bibliothek — und jede Vertiefung). NICHT: interaktive Aufträge
-    /// („Analysieren", Live, erster Durchgang einer eigenen Partie), Zugvergleiche, Taktik-Ernte, Linien-Studien,
-    /// Knotenaufträge und ausdrücklich angelegte Einzelaufträge — dort gilt die verlangte Tiefe.</summary>
+    /// („Analysieren", Live, erster Durchgang einer eigenen Partie), Taktik-Ernte, Linien-Studien, Knotenaufträge und
+    /// ausdrücklich angelegte Einzelaufträge — dort gilt die verlangte Tiefe. Zugvergleiche: <see cref="AppliesToComparison"/>.</summary>
     internal static bool AppliesTo(bool background, long? targetNodes, bool requestedByGameAnalysis, TimeSpan cap)
         => cap > TimeSpan.Zero && background && targetNodes is null && requestedByGameAnalysis;
+
+    /// <summary>Zugvergleiche (1.148.0): JEDER Tiefenauftrag eines Vergleichs, im Vordergrund auf „RookHub Gross" wie im
+    /// Hintergrund — die Dauer einer Zusammenfassung entscheidet die langsamste Vergleichslinie (Messung 12.12.: Median 77 min,
+    /// p90 243 min, Ausreißer 60–250 min; Auftrag 3823454 stand bei Tiefe 26 von 30, wurde zweimal von vorn begonnen).</summary>
+    internal static bool AppliesToComparison(long? targetNodes, bool comparisonJob, TimeSpan cap)
+        => cap > TimeSpan.Zero && targetNodes is null && comparisonJob;
+
+    /// <summary>Mindesttiefe für einen Vergleichsauftrag: die eingestellte (Vorgabe 24), nie über dem Ziel.</summary>
+    internal static int ComparisonMinDepthFor(int targetDepth, int minDepth) => Math.Min(targetDepth, minDepth);
 
     /// <summary>Jetzt deckeln? Laufzeit erreicht UND die gespeicherte Tiefe reicht.</summary>
     internal bool Due(TimeSpan runTime, int reachedDepth) => runTime >= After && reachedDepth >= MinDepth;
@@ -178,8 +187,26 @@ internal static class AnalysisJobRunEnd
     /// <see cref="AnalysisJob.MaxFruitlessAttempts"/> gescheitert, darunter pausiert (60 s).
     /// </summary>
     internal static RunOutcome ClassifyStall(bool gotData, int fruitlessAttempts, int currentDepth)
+        => ClassifyStall(gotData, fruitlessAttempts, currentDepth, reachedDepth: 0, depthAtStart: 0, softCapMinDepth: null);
+
+    /// <summary>
+    /// Stillstand mit dem, was der Lauf schon erreicht hat (1.148.0) — ein Neustart soll nicht von vorn beginnen, wenn schon
+    /// eine brauchbare Tiefe steht:
+    /// <list type="number">
+    /// <item>Zeitdeckel gilt und die gespeicherte Tiefe ≥ seiner Mindesttiefe → fertig mit der erreichten Tiefe.</item>
+    /// <item>Dieser Lauf kam tiefer als beim Start → pausiert (60 s), Fehlversuche auf 0, KEIN Engine-Wechsel (der Worker
+    /// bleibt auf der warmen Engine): eine langsame tiefe Iteration ist keine hängende Engine.</item>
+    /// <item>Sonst wie bisher (<see cref="ClassifyStall(bool, int, int)"/>).</item>
+    /// </list>
+    /// </summary>
+    internal static RunOutcome ClassifyStall(bool gotData, int fruitlessAttempts, int currentDepth, int reachedDepth, int depthAtStart,
+        int? softCapMinDepth)
     {
         if (!gotData) return RunOutcome.Pause("Engine lieferte keine Daten", TimeSpan.FromMinutes(5));
+        if (softCapMinDepth is { } min && reachedDepth >= min) return RunOutcome.Done();
+        if (reachedDepth > depthAtStart)
+            return RunOutcome.Pause($"Engine rechnete lange an Tiefe {currentDepth} — wird fortgesetzt", TimeSpan.FromSeconds(60),
+                FruitlessChange.Reset);
         var attempts = fruitlessAttempts + 1;
         return attempts >= AnalysisJob.MaxFruitlessAttempts
             ? RunOutcome.Fail($"Engine blieb in {attempts} Läufen stehen", FruitlessChange.Increment)

@@ -195,4 +195,35 @@ public class AnalysisJobRunEndTests
         Assert.False(cap.Due(TimeSpan.FromMinutes(20), reachedDepth: 13));  // Tiefe reicht nicht — weiterrechnen
         Assert.True(cap.Due(TimeSpan.FromMinutes(5), reachedDepth: 14));
     }
+
+    // ── Zugvergleiche + Stillstand mit Fortschritt (1.148.0) ───────────────────────────────────────────────
+
+    [Theory]
+    [InlineData(null, true, 300, true)]
+    [InlineData(50_000L, true, 300, false)]   // Knotenauftrag
+    [InlineData(null, false, 300, false)]     // kein Vergleichsauftrag
+    [InlineData(null, true, 0, false)]        // aus
+    public void SoftTimeCap_AppliesToComparison(long? nodes, bool comparison, int capSeconds, bool expected)
+        => Assert.Equal(expected, SoftTimeCap.AppliesToComparison(nodes, comparison, TimeSpan.FromSeconds(capSeconds)));
+
+    [Theory]
+    [InlineData(30, 24, 24)]
+    [InlineData(22, 24, 22)]   // eigener Vergleich mit Tiefe 22: nie über dem Ziel
+    public void SoftTimeCap_ComparisonMinDepthFor(int target, int min, int expected)
+        => Assert.Equal(expected, SoftTimeCap.ComparisonMinDepthFor(target, min));
+
+    [Fact]
+    public void ClassifyStall_MinDepthReached_IsDone_NotRestartedFromZero()
+        => Assert.Equal("Done|-|-|Reset",
+            Show(AnalysisJobRunEnd.ClassifyStall(true, fruitlessAttempts: 2, currentDepth: 27, reachedDepth: 26, depthAtStart: 0, softCapMinDepth: 24)));
+
+    [Fact]
+    public void ClassifyStall_ProgressInRun_PausesWithoutFruitlessAttempt()
+        => Assert.Equal("Paused|Engine rechnete lange an Tiefe 23 — wird fortgesetzt|60|Reset",
+            Show(AnalysisJobRunEnd.ClassifyStall(true, fruitlessAttempts: 2, currentDepth: 23, reachedDepth: 22, depthAtStart: 0, softCapMinDepth: 24)));
+
+    [Fact]
+    public void ClassifyStall_NoProgress_CountsAsBefore()
+        => Assert.Equal($"Failed|Engine blieb in {Max} Läufen stehen|-|Increment",
+            Show(AnalysisJobRunEnd.ClassifyStall(true, fruitlessAttempts: Max - 1, currentDepth: 23, reachedDepth: 22, depthAtStart: 22, softCapMinDepth: 24)));
 }

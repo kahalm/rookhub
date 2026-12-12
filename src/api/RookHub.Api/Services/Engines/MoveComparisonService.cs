@@ -62,13 +62,22 @@ public sealed class MoveComparisonService
     private readonly MoveComparisonExplainer _explainer;
     /// <summary>Name der Engine, auf der die Aufträge rechnen (<see cref="MoveComparisonEngine"/>), <c>null</c> = Hintergrund wie früher.</summary>
     private readonly string? _engineName;
+    /// <summary>Höchstens so viele offene Aufträge auf „RookHub Gross", dann weichen auch wartende Zusammenfassungen auf die
+    /// Hintergrund-Engines aus (<c>MoveComparison:GrossMaxQueued</c>, Vorgabe <see cref="MoveComparisonEngine.DefaultMaxQueued"/>).</summary>
+    private readonly int _grossMaxQueued;
+    private readonly EngineActivityTracker? _tracker;
+    private readonly LiveEngineLane? _lane;
 
     /// <param name="fable">Begründungen der Vereinspartien ab dem Stichtag über Claude Fable (0.911.0); <c>null</c> = nur lokal.</param>
     public MoveComparisonService(AppDbContext db, AnalysisJobService jobs, IClaudeJsonClient llm,
         MoveComparisonExplainJobs running, IServiceScopeFactory scopes, ILogger<MoveComparisonService> logger,
-        ClubFableExplanations? fable = null, MaiaService? maia = null, IConfiguration? config = null)
+        ClubFableExplanations? fable = null, MaiaService? maia = null, IConfiguration? config = null,
+        EngineActivityTracker? tracker = null, LiveEngineLane? lane = null)
     {
         _engineName = config is null ? null : MoveComparisonEngine.NameFrom(config);
+        _grossMaxQueued = MoveComparisonEngine.MaxQueuedFrom(config);
+        _tracker = tracker;
+        _lane = lane;
         _fable = fable;
         _maia = maia;
         _db = db;
@@ -199,10 +208,19 @@ public sealed class MoveComparisonService
     /// eine Zusammenfassung der Partie darauf, nur Hintergrund, kein Stapel (<see cref="ClubMistakeComparisons.SummaryWantedAsync"/>).</summary>
     /// <para>Seit 1.145.0 rechnet jeder Auftrag eines Zugvergleichs als NORMALER Auftrag auf „RookHub Gross"
     /// (<see cref="MoveComparisonEngine"/>, Wunsch 2026-12-12); nur wenn die gerade aus ist, gilt das Folgende wie bisher.</para>
+    /// <para>Seit 1.148.0 nur noch, was jemand erwartet (<see cref="MoveComparisonEngine.WantsForeground"/>): ein Vergleich, den ein
+    /// Nutzer selbst angelegt hat, oder einer, auf den eine Zusammenfassung wartet. Nachträge und Massenläufe alter Vergleiche
+    /// (02.12.: 329 Vergleiche, rund 3 000 Linien) bleiben Stapel-Hintergrundarbeit. Ist „RookHub Gross" live belegt (Live-Analyse
+    /// oder Live-Bretter) oder hat er schon mehr als <see cref="_grossMaxQueued"/> offene Aufträge, nimmt auch ein erwarteter
+    /// Vergleich die Hintergrund-Engines — sonst verhungerte die Zusammenfassung hinter dem Live-Vorrang.</para>
     private async Task<int> CreateJobAsync(MoveComparison c, string fen, int multiPv, CancellationToken ct, int? depth = null)
     {
         var owner = c.EngineOwnerUserId ?? c.UserId;
-        if (await MoveComparisonEngine.ResolveAsync(_db, _engineName, owner, DateTimeOffset.UtcNow, ct) is { } big)
+        var club = c.GameAnalysisId != null;
+        var wanted = club && await ClubMistakeComparisons.SummaryWantedAsync(_db, c.GameAnalysisId!.Value, ct);
+        if (MoveComparisonEngine.WantsForeground(club, wanted)
+            && await MoveComparisonEngine.ResolveAsync(_db, _engineName, owner, DateTimeOffset.UtcNow, ct) is { } big
+            && !await GrossCrowdedAsync(big.EngineId, ct))
         {
             var fg = await _jobs.CreateAsync(c.UserId, new CreateAnalysisJobRequest
             {
@@ -210,8 +228,6 @@ public sealed class MoveComparisonService
             }, ct, remember: false, engineOwnerUserId: big.OwnerUserId, background: false);
             return fg.Id;
         }
-        var club = c.GameAnalysisId != null;
-        var wanted = club && await ClubMistakeComparisons.SummaryWantedAsync(_db, c.GameAnalysisId!.Value, ct);
         var batch = club && !wanted;
         JobPriority? priority = wanted ? JobPriority.Waiting
             : club ? JobPriorities.ForClub(await _db.GameAnalyses.Where(a => a.Id == c.GameAnalysisId)
@@ -223,6 +239,15 @@ public sealed class MoveComparisonService
         }, ct, remember: false, engineOwnerUserId: c.EngineOwnerUserId ?? c.UserId, background: club, batch: batch,
             priority: priority);
         return job.Id;
+    }
+
+    /// <summary>„RookHub Gross" gerade nicht nehmen (1.148.0): live belegt oder schon zu viele offene Aufträge.</summary>
+    private async Task<bool> GrossCrowdedAsync(string engineId, CancellationToken ct)
+    {
+        if (_tracker?.IsEngineBusy(engineId) == true || _lane?.IsClaimed(engineId) == true) return true;
+        var open = await _db.AnalysisJobs.CountAsync(j => j.EngineId == engineId
+            && (j.Status == AnalysisJobStatus.Queued || j.Status == AnalysisJobStatus.Paused || j.Status == AnalysisJobStatus.Running), ct);
+        return MoveComparisonEngine.Crowded(open, _grossMaxQueued);
     }
 
     /// <summary>

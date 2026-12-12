@@ -23,6 +23,20 @@ Tabellen `MoveComparisons` + `MoveComparisonLines`, Pumpe `MoveComparisonPumpSer
   unten (Hintergrund-Engines) — schon wartende Aufträge bleiben auf ihr (sie steht in keiner Hintergrund-Liste: kein Umverteilen,
   kein Reihum-Wechsel) und laufen, sobald sie wieder pollt. Live-Analyse auf ihr hat weiter Vorrang (Worker wartet). Die Sperrzeiten
   der Haus-Engine gelten für diese Aufträge nicht mehr (sie sind kein Stapel).
+* **Seit 1.148.0 nur, wenn jemand wartet** (Messung 12.12.: 30 Zusammenfassungen, Median 77 min, p90 243 min, die Hälfte davon
+  Zugvergleiche): auf „RookHub Gross“ gehen nur noch selbst angelegte Vergleiche und solche, auf die eine Zusammenfassung wartet
+  (`ClubMistakeComparisons.SummaryWantedAsync`, `MoveComparisonEngine.WantsForeground`). Nachträge und Massenläufe alter Vergleiche
+  bleiben Stapel-Hintergrundarbeit. Ist Gross live belegt (`EngineActivityTracker`, `LiveEngineLane`) oder hat er schon
+  `MoveComparison:GrossMaxQueued` (Vorgabe 24) offene Aufträge, nimmt auch ein erwarteter Vergleich die Hintergrund-Engines
+  (Hintergrund, Stufe `Waiting`, kein Stapel).
+* **Zeitdeckel je Vergleichslinie (1.148.0)**: jeder Tiefenauftrag eines Vergleichs (Titel `Zugvergleich`) endet nach
+  `AnalysisJobs:SoftTimeCapSeconds` (300 s), sobald `AnalysisJobs:SoftCapComparisonMinDepth` (24, nie über dem Ziel) erreicht ist;
+  die Linie übernimmt die erreichte Tiefe. Ein Stillstand mit dieser Tiefe gilt als fertig, einer mit Fortschritt im Lauf pausiert
+  ohne Fehlversuch und ohne Engine-Wechsel (`AnalysisJobRunEnd.ClassifyStall`, siehe `hintergrund-analyseauftraege.md`).
+* **Früher starten (1.148.0)**: die Vergleiche zu den Fehlern einer Partie entstehen schon während der Vertiefung, sobald die
+  Stellungen um den Fehler vertieft sind (`ClubMistakeComparisons.EnqueueEarlyAsync`, aus `GameAnalysisPump.RefineStepAsync`).
+  Das endgültige Ende (`EnqueueAsync`) gleicht ab: fehlende kommen dazu, nicht mehr ausgewählte (oder mit anderem besten Zug)
+  kommen samt Aufträgen weg; erst dann steht `MistakeComparisonsAt`, auf das die Zusammenfassung wartet.
 * **Rückfall — Engine wie die Punktepartie** (`Services/Engines/EngineOwnerResolver.cs`, von `GameAnalysisService` mitbenutzt): eigene
   Hintergrund-Engine, sonst die Haus-Engine; auf der Haus-Engine höchstens `HouseMaxDepth` 24 (eigene bis 30, Vorgabe 22).
   Die Aufträge sind normale (nicht `Background`) — sie verdrängen Vertiefung/Meisterpartien. `remember: false`, und

@@ -154,10 +154,21 @@ internal sealed class GameAnalysisPump
             analysis.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
         }
+        // Vergleiche früher starten (1.148.0): Fehler, deren Stellungen schon vertieft sind, bekommen ihren Vergleich jetzt.
+        if (!refined && changed) await EnqueueEarlyComparisonsAsync(analysis, ct);
         // Die genauere Rechnung kann Bestzug und Klasse verschieben — die Erklärungen werden neu geschrieben.
         if (refined) _reviewTexts?.Schedule(analysis.Id, refined: true);
         if (refined) await NotifyWatchersAsync(analysis, ct);
         return changed;
+    }
+
+    /// <summary>Zugvergleiche der schon vertieften Fehler einreihen (<see cref="ClubMistakeComparisons.EnqueueEarlyAsync"/>). Ein Fehler
+    /// dabei hält die Pumpe nicht an — spätestens das endgültige Ende legt sie an.</summary>
+    private async Task EnqueueEarlyComparisonsAsync(GameAnalysis analysis, CancellationToken ct)
+    {
+        try { await ClubMistakeComparisons.EnqueueEarlyAsync(_db, analysis, ct, logger: _logger); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) { _logger.LogWarning(ex, "GameAnalysis {Id}: frühe Zugvergleiche nicht eingereiht", analysis.Id); }
     }
 
     /// <summary>Glocke „Analyse fertig" an alle, die darauf warten (<see cref="GameAnalysisWatchers"/>) — nur beim
@@ -166,7 +177,7 @@ internal sealed class GameAnalysisPump
     {
         // Dieselbe Stelle: die Zugvergleiche zu den Fehlern einer Vereinspartie einreihen (0.908.0, prüft selbst, ob es eine
         // endgültig fertige Hauptanalyse ist). Ein Fehler dabei hält die Pumpe nicht an — der Nachtrag holt es nach.
-        try { await ClubMistakeComparisons.EnqueueAsync(_db, analysis, ct, logger: _logger); }
+        try { await ClubMistakeComparisons.EnqueueAsync(_db, analysis, ct, logger: _logger, jobs: _jobs); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) { _logger.LogWarning(ex, "GameAnalysis {Id}: Zugvergleiche der Fehler nicht eingereiht", analysis.Id); }
 

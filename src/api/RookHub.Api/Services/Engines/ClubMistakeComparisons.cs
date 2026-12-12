@@ -15,6 +15,8 @@ namespace RookHub.Api.Services.Engines;
 /// <item><b>Was</b>: je Fehler (<see cref="GameMistakeSelection"/>, der Spiegel von „Fehler nachspielen") ein normaler
 /// Zugvergleich (<see cref="MoveComparisonService"/>) „bester Zug gegen Partiezug" mit <see cref="DefaultDepth"/>, Begründung
 /// auf Deutsch (<see cref="Language"/> — LeagueHub ist eine deutschsprachige Oberfläche, die Vereine sind Tiroler).</item>
+/// <item><b>Seit 1.148.0 früher</b>: schon während der Vertiefung je Fehler, dessen Stellungen fertig vertieft sind
+/// (<see cref="EnqueueEarlyAsync"/>); das endgültige Ende gleicht die Liste ab (<see cref="EnqueueAsync"/>).</item>
 /// <item><b>Wann</b>: sobald die HAUPTanalyse der Vereinspartie endgültig fertig ist (<see cref="GameAnalysisWatchers.IsFinal"/>,
 /// Origin Club ohne <see cref="GameAnalysis.EngineId"/> — die Lc0-Zweitanalyse nie). Seit 0.909.0 heißt das: NACH der
 /// Vertiefung auf 30 (<see cref="GameAnalysisDefaults.ClubRefineDepth"/>), die Fehler und besten Züge kommen also aus den
@@ -70,24 +72,106 @@ public sealed class ClubMistakeComparisons
         select g.GameAnalysisId!.Value;
 
     /// <summary>
-    /// Je Fehler der Analyse einen wartenden Vergleich anlegen (mit geladenen <see cref="GameAnalysis.Positions"/>). Doppelt
-    /// aufgerufen legt nichts zweimal an: <see cref="GameAnalysis.MistakeComparisonsAt"/> und je Halbzug höchstens eine Zeile.
-    /// → Zahl der neuen Vergleiche.
+    /// Die endgültige Liste: je Fehler der Analyse einen wartenden Vergleich anlegen (mit geladenen
+    /// <see cref="GameAnalysis.Positions"/>). Doppelt aufgerufen legt nichts zweimal an: <see cref="GameAnalysis.MistakeComparisonsAt"/>
+    /// und je Halbzug höchstens eine Zeile. Seit 1.148.0 können schon während der Vertiefung Vergleiche angelegt sein
+    /// (<see cref="EnqueueEarlyAsync"/>) — was die endgültige Auswahl nicht mehr enthält (oder mit einem anderen besten Zug),
+    /// kommt samt Aufträgen weg; nur mit <see cref="GameAnalysis.MistakeComparisonsAt"/> gilt die Liste als geplant, darauf wartet
+    /// die Zusammenfassung (<c>ClubGameSummaries.ReadinessOfAnalysisAsync</c>). → Zahl der neuen Vergleiche.
     /// </summary>
     public static async Task<int> EnqueueAsync(AppDbContext db, GameAnalysis analysis, CancellationToken ct = default,
-        int depth = DefaultDepth, ILogger? logger = null)
+        int depth = DefaultDepth, ILogger? logger = null, AnalysisJobService? jobs = null)
     {
         if (analysis.MistakeComparisonsAt != null
             || !Applies(analysis, await OwnSummaryAnalyses(db).AnyAsync(id => id == analysis.Id, ct))) return 0;
+        var selected = Selection(analysis);
+        var existing = await db.MoveComparisons.Include(c => c.Lines).Where(c => c.GameAnalysisId == analysis.Id && c.Ply != null)
+            .ToListAsync(ct);
+        var wanted = selected.ToDictionary(m => m.Ply);
+        var known = new HashSet<int>();
+        var dropped = 0;
+        foreach (var c in existing)
+        {
+            if (wanted.TryGetValue(c.Ply!.Value, out var m) && SameMistake(c, m) && known.Add(c.Ply.Value)) continue;
+            await DeleteAsync(db, jobs, c, ct);   // nicht mehr ausgewählt, anderer bester Zug oder doppelt
+            dropped++;
+        }
+        var (added, fromAnalysis, mixed) = AddComparisons(db, analysis, selected.Where(m => !known.Contains(m.Ply)), depth);
+        analysis.MistakeComparisonsAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+        if (added > 0 || dropped > 0)
+            logger?.LogInformation("Zugvergleiche Analyse {Id}: {Count} Fehler neu, davon {FromAnalysis} ganz aus der Analyse, {Mixed} teilweise; "
+                + "{Kept} schon früh angelegt, {Dropped} verworfen", analysis.Id, added, fromAnalysis, mixed, known.Count, dropped);
+        return added;
+    }
+
+    /// <summary>
+    /// Vergleiche früher starten (1.148.0): schon WÄHREND der Vertiefung je Fehler, dessen Stellungen fertig vertieft sind
+    /// (<see cref="Settled"/>: der Halbzug selbst und seine Nachbarn), einen wartenden Vergleich anlegen — statt auf die ganze
+    /// Vertiefung zu warten (Messung 12.12.: die Vergleiche machen die Hälfte der Wartezeit einer Zusammenfassung aus). Die
+    /// Vertiefung rechnet die Stellungen um Fehler ohnehin zuerst (<c>GameAnalysisTurnRules.SuspectPlies</c>). Die Liste gilt
+    /// erst mit <see cref="EnqueueAsync"/> als geplant; sie verwirft, was die endgültige Auswahl nicht mehr enthält.
+    /// → Zahl der neuen Vergleiche.
+    /// </summary>
+    public static async Task<int> EnqueueEarlyAsync(AppDbContext db, GameAnalysis analysis, CancellationToken ct = default,
+        int depth = DefaultDepth, ILogger? logger = null)
+    {
+        if (analysis.MistakeComparisonsAt != null
+            || !AppliesEarly(analysis, await OwnSummaryAnalyses(db).AnyAsync(id => id == analysis.Id, ct))) return 0;
         var known = (await db.MoveComparisons.AsNoTracking().Where(c => c.GameAnalysisId == analysis.Id && c.Ply != null)
             .Select(c => c.Ply!.Value).ToListAsync(ct)).ToHashSet();
-        var now = DateTime.UtcNow;
-        var added = 0;
-        var fromAnalysis = 0;
-        var mixed = 0;
-        foreach (var m in GameMistakeSelection.FromPositions(analysis.Positions, analysis.PlyCount, GameMasterBook.Parse(analysis.MasterBookPlies)))
+        var ready = Selection(analysis).Where(m => !known.Contains(m.Ply) && Settled(analysis.Positions, m.Ply)).ToList();
+        if (ready.Count == 0) return 0;
+        var (added, _, _) = AddComparisons(db, analysis, ready, depth);
+        await db.SaveChangesAsync(ct);
+        if (added > 0)
+            logger?.LogInformation("Zugvergleiche Analyse {Id}: {Count} Fehler schon während der Vertiefung angelegt", analysis.Id, added);
+        return added;
+    }
+
+    /// <summary>Wie <see cref="Applies"/>, aber für die laufende Vertiefung: erster Durchgang fertig, Vertiefung noch offen.</summary>
+    public static bool AppliesEarly(GameAnalysis a, bool ownSummaryWanted = false) =>
+        a.EngineId == null && (ownSummaryWanted || (a.Origin == GameAnalysisOrigin.Club && a.LeagueClubGameId != null))
+        && a.Status == GameAnalysisStatus.Done && a.RefineDepth != null && a.RefinedAt == null;
+
+    /// <summary>Sind die Stellungen um diesen Halbzug fertig vertieft (er selbst und die Nachbarn, soweit es sie gibt)? Erst dann
+    /// stehen Fehlerklasse und bester Zug mit den Zahlen der Vertiefung fest.</summary>
+    internal static bool Settled(IEnumerable<GameAnalysisPosition> positions, int ply)
+    {
+        var near = positions.Where(p => p.Ply >= ply - 1 && p.Ply <= ply + 1).ToList();
+        return near.Any(p => p.Ply == ply) && near.Any(p => p.Ply == ply + 1) && near.All(p => p.Refined);
+    }
+
+    private static List<GameMistakeSelection.Selected> Selection(GameAnalysis analysis) =>
+        GameMistakeSelection.FromPositions(analysis.Positions, analysis.PlyCount, GameMasterBook.Parse(analysis.MasterBookPlies));
+
+    /// <summary>Gilt ein angelegter Vergleich noch für diesen Fehler? Angelegt als [bester Zug, Partiezug].</summary>
+    private static bool SameMistake(MoveComparison c, GameMistakeSelection.Selected m)
+    {
+        var cands = c.Lines.Where(l => l.Kind == MoveComparisonLineKind.Candidate).OrderBy(l => l.Ordinal).Select(l => l.CandidateUci).ToList();
+        return cands.Count >= 2 && string.Equals(cands[0], m.BestUci, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(cands[1], m.PlayedUci, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Einen Vergleich samt offener Aufträge löschen (laufende hält <see cref="AnalysisJobService.DeleteAsync"/> an).</summary>
+    private static async Task DeleteAsync(AppDbContext db, AnalysisJobService? jobs, MoveComparison c, CancellationToken ct)
+    {
+        foreach (var jobId in c.Lines.Where(l => l.AnalysisJobId != null).Select(l => l.AnalysisJobId!.Value).ToList())
         {
-            if (known.Contains(m.Ply)) continue;
+            if (jobs is not null) await jobs.DeleteAsync(c.UserId, jobId, ct);
+            else if (await db.AnalysisJobs.FindAsync([jobId], ct) is { } job) db.AnalysisJobs.Remove(job);
+        }
+        db.MoveComparisonLines.RemoveRange(c.Lines);
+        db.MoveComparisons.Remove(c);
+    }
+
+    private static (int Added, int FromAnalysis, int Mixed) AddComparisons(AppDbContext db, GameAnalysis analysis,
+        IEnumerable<GameMistakeSelection.Selected> mistakes, int depth)
+    {
+        var now = DateTime.UtcNow;
+        int added = 0, fromAnalysis = 0, mixed = 0;
+        foreach (var m in mistakes)
+        {
             var c = new MoveComparison
             {
                 UserId = analysis.UserId, EngineOwnerUserId = analysis.EngineOwnerUserId, GameAnalysisId = analysis.Id, Ply = m.Ply,
@@ -111,12 +195,7 @@ public sealed class ClubMistakeComparisons
             if (c.Source == MoveComparisonSource.Analysis) fromAnalysis++;
             else if (c.Source == MoveComparisonSource.Mixed) mixed++;
         }
-        analysis.MistakeComparisonsAt = now;
-        await db.SaveChangesAsync(ct);
-        if (added > 0)
-            logger?.LogInformation("Zugvergleiche Analyse {Id}: {Count} Fehler, davon {FromAnalysis} ganz aus der Analyse, {Mixed} teilweise",
-                analysis.Id, added, fromAnalysis, mixed);
-        return added;
+        return (added, fromAnalysis, mixed);
     }
 
     /// <summary>„17…Nf8 / e5" — der Halbzug in Worten für den Titel.</summary>

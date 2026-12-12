@@ -352,8 +352,13 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
         {
             ledger.Nodes = stream.CurrentNodes;
             ledger.Nps = stream.CurrentNps;
-            await OnSilenceAsync(db, job, stream);
-            ledger.Outcome = job.Status == AnalysisJobStatus.Failed ? EngineRunOutcome.Failed : EngineRunOutcome.Timeout;
+            await OnSilenceAsync(db, job, stream, softCap);
+            ledger.Outcome = job.Status switch
+            {
+                AnalysisJobStatus.Failed => EngineRunOutcome.Failed,
+                AnalysisJobStatus.Done => EngineRunOutcome.Done,
+                _ => EngineRunOutcome.Timeout,
+            };
             return;
         }
         await stream.FinishAsync();
@@ -389,6 +394,10 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
     /// Partie-Analyse angefordert hat (<see cref="SoftTimeCap.AppliesTo"/>); <c>null</c> = die Zieltiefe gilt.</summary>
     private async Task<SoftTimeCap?> SoftCapOfAsync(AppDbContext db, AnalysisJob job)
     {
+        // Zugvergleich (1.148.0): erkennbar am festen Titel seiner Aufträge (MoveComparisonService.JobTitle) — ohne Abfrage.
+        if (SoftTimeCap.AppliesToComparison(job.TargetNodes, job.Title == MoveComparisonService.JobTitle, _settings.SoftTimeCap))
+            return new SoftTimeCap(_settings.SoftTimeCap,
+                SoftTimeCap.ComparisonMinDepthFor(job.TargetDepth, _settings.SoftCapComparisonMinDepth));
         if (!SoftTimeCap.AppliesTo(job.Background, job.TargetNodes, requestedByGameAnalysis: true, _settings.SoftTimeCap)) return null;
         var jobId = job.Id;
         if (!await db.GameAnalysisPositions.AnyAsync(p => p.AnalysisJobId == jobId, CancellationToken.None)) return null;
@@ -455,8 +464,26 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
     };
 
     /// <summary>Der Stillstands-Wächter hat ausgelöst (<see cref="AnalysisJobRunEnd.ClassifyStall"/>).</summary>
-    private async Task OnSilenceAsync(AppDbContext db, AnalysisJob job, JobStreamRun stream)
+    private async Task OnSilenceAsync(AppDbContext db, AnalysisJob job, JobStreamRun stream, SoftTimeCap? softCap = null)
     {
+        if (stream.GotData)
+        {
+            // Was der Lauf erreicht hat, zuerst sichern (1.148.0): danach entscheidet die erreichte Tiefe, nicht „von vorn".
+            await stream.FinishAsync();
+            var outcome = AnalysisJobRunEnd.ClassifyStall(true, job.FruitlessAttempts, stream.CurrentDepth, job.ReachedDepth,
+                stream.DepthAtStart, softCap?.MinDepth);
+            if (outcome.Kind == RunEndKind.Done || outcome.Fruitless == FruitlessChange.Reset)
+            {
+                _logger.LogWarning(
+                    "AnalysisJob {JobId}: Stillstand bei Tiefe {Depth}/{Target} (gespeichert {Reached}, beim Start {AtStart}) — "
+                    + "{What}, Engine bleibt {EngineId}",
+                    job.Id, stream.CurrentDepth, job.TargetDepth, job.ReachedDepth, stream.DepthAtStart,
+                    outcome.Kind == RunEndKind.Done ? "Mindesttiefe steht, gilt als fertig" : "Fortschritt im Lauf, wird fortgesetzt",
+                    job.EngineId);
+                await AnalysisJobTransitions.ApplyAsync(db, job, outcome);
+                return;
+            }
+        }
         if (!stream.GotData)
         {
             await AnalysisJobTransitions.ApplyAsync(db, job, AnalysisJobRunEnd.ClassifyStall(stream.GotData, job.FruitlessAttempts, stream.CurrentDepth));

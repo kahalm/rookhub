@@ -66,7 +66,8 @@ public static partial class DomainServicesSetup
             sp.GetRequiredService<IClaudeJsonClient>(),
             sp.GetRequiredService<MoveComparisonExplainJobs>(), sp.GetRequiredService<IServiceScopeFactory>(),
             sp.GetRequiredService<ILogger<MoveComparisonService>>(), sp.GetRequiredService<ClubFableExplanations>(),
-            sp.GetRequiredService<MaiaService>(), configuration));   // MoveComparison:EngineName (1.145.0)
+            sp.GetRequiredService<MaiaService>(), configuration,   // MoveComparison:EngineName (1.145.0)
+            sp.GetRequiredService<EngineActivityTracker>(), sp.GetRequiredService<LiveEngineLane>()));   // Live-Belegung von Gross (1.148.0)
         // Fable-Begründungen über das Abo (1.052.0): Warteschlange für den Formular-Watcher (api/admin/club-mistake-explanations).
         services.AddScoped<ClubFableQueue>();
         services.AddScoped<ClubMistakeComparisons>();   // Zugvergleiche zu den Fehlern der Vereinspartien (0.908.0)
