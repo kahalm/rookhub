@@ -96,6 +96,49 @@ describe('SheetWorkbenchComponent', () => {
     expect(el.querySelector('.photo-mark')).toBeNull();
   });
 
+  // 1.146.0 (Wunsch 2026-12-12): zwei Formulare auch im Ausschnitt umschalten — der Zug bleibt, die Wahl gilt beim Blättern.
+  it('schaltet den Ausschnitt zwischen den Formularen um (Knopf und Taste F), der Zug bleibt', async () => {
+    const { f, h, el } = setup();
+    h.s.photoSize.set({ w: 1200, h: 1600 });
+    f.detectChanges();
+    const cropImg = () => el.querySelector('.crop-frame img') as HTMLImageElement | null;
+    expect(cropImg()?.getAttribute('src')).toBe('blob:seite1');
+    const seg = Array.from(el.querySelectorAll('.crop-views button')) as HTMLButtonElement[];
+    expect(seg.length).toBe(2);
+    expect(seg[0].getAttribute('aria-pressed')).toBe('true');
+    const cursor = h.s.cursor();
+
+    seg[1].click();
+    await f.whenStable();
+    await new Promise(r => setTimeout(r));
+    h.ph.setViewSize(1, 1, 1200, 1600);
+    f.detectChanges();
+    expect(h.ph.shownView()).toBe(1);
+    expect(h.s.cursor()).toBe(cursor);
+    // keine Kästen auf dem zweiten Foto: ungefähre Gegend ohne Markierung, mit Hinweis
+    expect(cropImg()?.getAttribute('src')).toBe(h.ph.viewUrl(1, 1)!);
+    expect(el.querySelector('.crop-mark')).toBeNull();
+    expect(el.querySelector('.crop-note')?.textContent).toContain('sheetEdit.viewRough');
+
+    // mit gelesenem Kasten: Markierung im Ausschnitt und im großen Foto
+    h.s.viewBoxes.set({ 1: [null, [200, 100, 260, 140], null] });
+    f.detectChanges();
+    expect(el.querySelector('.crop-mark')).not.toBeNull();
+    expect(el.querySelector('.crop-note')).toBeNull();
+    expect((el.querySelector('.photo-mark') as HTMLElement).style.left).toBe('20%');
+
+    // blättern: die Wahl bleibt
+    h.s.go(0);
+    f.detectChanges();
+    expect(h.ph.shownView()).toBe(1);
+
+    // F (nicht im Eingabefeld) wechselt zurück
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+    f.detectChanges();
+    expect(h.ph.shownView()).toBe(0);
+    expect(cropImg()?.getAttribute('src')).toBe('blob:seite1');
+  });
+
   it('zeigt den gewählten Zug mit „Stimmt so" und den Seiteninhalt der Plätze', () => {
     const { h, el, f } = setup();
     expect(h.s.cursor()).toBe(1);                                         // die unsichere Stelle

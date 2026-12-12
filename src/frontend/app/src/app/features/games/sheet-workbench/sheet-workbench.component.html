@@ -26,10 +26,10 @@
         <div class="photo-scroll" [class.zoom]="zoom()">
           <div class="photo-frame">
             <img [src]="src" [alt]="'sheetEdit.photoAlt' | translate" (load)="onPhotoLoad($event)" />
-            @if (s().mark(); as m) { @if (m.page === ph().shownPage() && ph().shownView() === 0) {
+            @if (photoMark(); as m) {
               <div class="photo-mark" [class.uncertain]="m.uncertain" [style.left.%]="m.left" [style.top.%]="m.top"
                    [style.width.%]="m.width" [style.height.%]="m.height" aria-hidden="true"></div>
-            } }
+            }
           </div>
         </div>
         <p class="photo-zoom"><button type="button" class="btn-link" (click)="zoom.set(!zoom())">{{ (zoom() ? 'sheetEdit.smaller' : 'sheetEdit.bigger') | translate }}</button></p>
@@ -70,14 +70,33 @@
          Bildschirm. -->
     <section class="panel scan-check">
       <div class="cursor-panel" aria-live="polite">
-        @if (ph().photoUrl(); as src) {
-          @if (s().crop(); as c) {
+        @if (ph().photoUrl()) {
+          <!-- 1.146.0 (Wunsch 2026-12-12): zwei Formulare derselben Partie (meist das Exemplar des Gegners) auch im Ausschnitt
+               umschalten — dieselbe Wahl wie über dem großen Foto, sie bleibt beim Blättern stehen; Taste F wechselt. -->
+          @if (ph().viewNumbers().length > 1 && s().entryIndex() !== null) {
+            <div class="crop-bar">
+              <div class="seg crop-views" role="group" [attr.aria-label]="'sheetEdit.photosLabel' | translate"
+                   [title]="'sheetEdit.viewKey' | translate">
+                @for (v of ph().viewNumbers(); track v) {
+                  <button type="button" [attr.aria-pressed]="ph().shownView() === v" aria-keyshortcuts="F"
+                          (click)="ph().showView(v)">{{ 'sheetEdit.photo' | translate: { n: v + 1 } }}</button>
+                }
+              </div>
+              @if (checkCrop(); as c) {
+                @if (c.kind === 'mapped') { <span class="muted small crop-note">{{ 'sheetEdit.viewMapped' | translate }}</span> }
+                @if (c.kind === 'rough') { <span class="muted small crop-note">{{ 'sheetEdit.viewRough' | translate }}</span> }
+              }
+            </div>
+          }
+          @if (checkCrop(); as c) {
             <div class="crop">
-              <div class="crop-frame" [class.uncertain]="c.uncertain" [style.aspect-ratio]="c.view.aspect">
-                <img [src]="ph().pageUrl(c.page) ?? src" [alt]="'sheetEdit.cropAlt' | translate" [style.width.%]="c.view.imgW" [style.height.%]="c.view.imgH"
+              <div class="crop-frame" [class.uncertain]="c.uncertain" [class.rough]="c.kind === 'rough'" [style.aspect-ratio]="c.view.aspect">
+                <img [src]="c.url" [alt]="'sheetEdit.cropAlt' | translate" [style.width.%]="c.view.imgW" [style.height.%]="c.view.imgH"
                      [style.left.%]="c.view.left" [style.top.%]="c.view.top" />
-                <div class="crop-mark" [style.left.%]="c.view.markLeft" [style.top.%]="c.view.markTop"
-                     [style.width.%]="c.view.markW" [style.height.%]="c.view.markH"></div>
+                @if (c.kind !== 'rough') {
+                  <div class="crop-mark" [class.mapped]="c.kind === 'mapped'" [style.left.%]="c.view.markLeft" [style.top.%]="c.view.markTop"
+                       [style.width.%]="c.view.markW" [style.height.%]="c.view.markH"></div>
+                }
               </div>
             </div>
           }

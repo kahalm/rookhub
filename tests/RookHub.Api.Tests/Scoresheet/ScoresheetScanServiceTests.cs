@@ -511,6 +511,28 @@ public class ScoresheetScanServiceTests : IDisposable
         Assert.Empty(await _db.ScoresheetScanViews.ToListAsync());
     }
 
+    /// <summary>1.146.0: die Kästen auf dem zweiten Exemplar reisen mit der Lesung — beim Prüfen UND nach dem Übernehmen.</summary>
+    [Fact]
+    public async Task CreateManual_WithViewBoxes_StatesCarryThem()
+    {
+        var u = await UserAsync();
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Answer(Written))!;
+        json["moves"]![0]!["viewBoxes"] = new System.Text.Json.Nodes.JsonObject { ["1"] = new System.Text.Json.Nodes.JsonArray(100, 200, 160, 230) };
+        var game = new LeagueClubGame { White = "A", Black = "B", Pgn = "1. Nf3 d5 *", MovesHash = "x", Result = "*" };
+        _db.LeagueClubGames.Add(game);
+        await _db.SaveChangesAsync();
+
+        var (scan, reason) = await _service.CreateManualAsync(u.Id, new[]
+        {
+            new ScoresheetUpload(Jpeg(), "image/jpeg", "weiss.jpg", 1), new ScoresheetUpload(Jpeg(), "image/jpeg", "schwarz.jpg", 1),
+        }, json.ToJsonString(), game.Id);
+
+        Assert.Null(reason);
+        var state = (await _service.ClubEditStateAsync(game.Id))!;
+        Assert.Equal(new[] { 100, 200, 160, 230 }, state.ViewBoxes![1][0]);
+        Assert.All(state.ViewBoxes[1].Skip(1), b => Assert.Null(b));
+    }
+
     /// <summary>R2-009: Bilder aus dem Stapel von Verein 1 an eine Vereinspartie von Verein 2 → abgelehnt (vorher still eine
     /// Einlesung von Verein 2 mit den Fotos von Verein 1). Gleicher Verein bzw. ohne Stapel-Verein bleibt wie bisher.</summary>
     [Fact]
@@ -1050,6 +1072,31 @@ public class ScoresheetScanServiceTests : IDisposable
         Assert.Equal(5, two.Count);                              // „Page 1:", Foto, „Page 2:", Foto, Auftrag
         Assert.True(two[0].TryPickText(out var label) && label.Text == "Page 1:");
         Assert.True(two[2].TryPickText(out var label2) && label2.Text == "Page 2:");
+    }
+
+    /// <summary>1.146.0: Kästen auf dem weiteren Foto (Exemplar des Gegners) stehen in 0..1000 je Foto-Nummer; unbrauchbare
+    /// fallen als <c>null</c> weg, ein Foto ganz ohne Kasten erscheint nicht, ohne jeden Kasten bleibt es <c>null</c>.</summary>
+    [Fact]
+    public void NormalizedViewBoxes_PerView_InPromille()
+    {
+        ScoresheetTranscription.Entry E(Dictionary<string, List<int>>? v) => new() { Written = "e4", Box = new() { 1, 1, 9, 9 }, ViewBoxes = v };
+        var t = new ScoresheetTranscription
+        {
+            Moves = new()
+            {
+                E(new() { ["1"] = new() { 120, 300, 180, 330 }, ["2"] = new() { 1, 2, 3 } }),
+                E(null),
+                E(new() { ["1"] = new() { 400, 300, 340, 330 } }),       // Ecken vertauscht → sortiert
+                E(new() { ["1"] = new() { 120, 1700, 180, 1790 } }),     // Pixel statt Promille → weg
+            },
+        };
+        var v = t.NormalizedViewBoxes()!;
+        Assert.Equal(new[] { 1 }, v.Keys);
+        Assert.Equal(new[] { 120, 300, 180, 330 }, v[1][0]);
+        Assert.Null(v[1][1]);
+        Assert.Equal(new[] { 340, 300, 400, 330 }, v[1][2]);
+        Assert.Null(v[1][3]);
+        Assert.Null(new ScoresheetTranscription { Moves = new() { E(null) } }.NormalizedViewBoxes());
     }
 
     /// <summary>Einlesungen von 0.550.0 haben keine Bildmaße: 0..1000 wird übernommen — greift aber ein Kasten über

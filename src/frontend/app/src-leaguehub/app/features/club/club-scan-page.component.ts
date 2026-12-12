@@ -231,7 +231,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
     }
     if (st.scan.status !== 'done') return;
     this.s.loadSheet({ plies: st.plies, unresolved: st.unresolved, unresolvedFrom: st.unresolvedFrom, boxes: st.boxes, written: st.written,
-      pages: st.pages ?? [] });
+      pages: st.pages ?? [], viewBoxes: st.viewBoxes ?? null });
     this.f.fill(st);
     await this.ph.load(st.pageCount ?? 1, page => this.api.photo(this.scanRef, page), () => !this.destroyed && my === this.loadSeq);
   }
@@ -263,7 +263,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
       this.s.loadSheet(sheet);
     } else {
       this.s.loadSheet({ plies: sheet ? alignSheetPlies(sheet.plies, toServer(fromPgn)) : toServer(fromPgn), boxes: sheet?.boxes ?? [],
-        written: sheet?.written ?? [], pages: sheet?.pages ?? [], sheetEnd: sheet?.sheetEnd ?? null });
+        written: sheet?.written ?? [], pages: sheet?.pages ?? [], sheetEnd: sheet?.sheetEnd ?? null, viewBoxes: sheet?.viewBoxes ?? null });
     }
     this.state.set({ scan: { id, status: 'done' } } as unknown as LeagueScanState);
     if (sheet) this.ph.viewCounts.set(sheet.viewCounts ?? []);   // das zweite Exemplar derselben Seite (0.756.0)

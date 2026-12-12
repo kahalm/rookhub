@@ -114,6 +114,25 @@ public sealed class ScoresheetTranscription
         return Moves.Select(m => outOfRange ? null : m.NormalizedBox()).ToList();
     }
 
+    /// <summary>
+    /// Kästen auf den WEITEREN Fotos einer Seite (1.146.0): Foto-Nummer (ab 1) → je Eintrag der Kasten in 0..1000 DIESES
+    /// Fotos, <c>null</c> = keiner. <c>null</c> insgesamt, wenn kein Eintrag einen hat. Die Korrekturseite überträgt
+    /// fehlende Kästen aus den vorhandenen (Ankerpunkte), siehe <c>view-boxes.ts</c>.
+    /// </summary>
+    public Dictionary<int, List<int[]?>>? NormalizedViewBoxes()
+    {
+        var views = Moves.SelectMany(m => m.ViewBoxes?.Keys ?? Enumerable.Empty<string>())
+            .Select(k => int.TryParse(k, out var v) ? v : 0).Where(v => v is >= 1 and <= 9).Distinct().OrderBy(v => v).ToList();
+        var result = new Dictionary<int, List<int[]?>>();
+        foreach (var v in views)
+        {
+            var list = Moves.Select(m => m.ViewBoxes != null && m.ViewBoxes.TryGetValue(v.ToString(System.Globalization.CultureInfo.InvariantCulture), out var b)
+                && b is { Count: 4 } && b.All(x => x >= -30 && x <= 1030) ? Entry.PromilleOf(b.ToArray()) : null).ToList();
+            if (list.Any(b => b != null)) result[v] = list;
+        }
+        return result.Count == 0 ? null : result;
+    }
+
     public sealed class Entry
     {
         public int MoveNumber { get; set; }
@@ -129,6 +148,10 @@ public sealed class ScoresheetTranscription
         public List<int>? Box { get; set; }
         /// <summary>Auf welchem Foto der Eintrag steht (1 = erstes) — nur bei einem Formular über mehrere Fotos.</summary>
         public int? Page { get; set; }
+        /// <summary>Wo der Eintrag auf einem WEITEREN Foto derselben Seite steht (1.146.0, z. B. das Exemplar des Gegners):
+        /// Foto-Nummer als Text („1") → [x0, y0, x1, y1] in 0..1000 des aufrechten Fotos. Optional, auch nur für einige
+        /// Einträge (Ankerpunkte) — die übrigen überträgt die Korrekturseite.</summary>
+        public Dictionary<string, List<int>>? ViewBoxes { get; set; }
         /// <summary>Die neben dem Zug notierte Restzeit, WIE SIE DASTEHT („1:12", „72'"), leer = keine (1.015.0). Gelesen und
         /// geprüft wird sie von <see cref="ScoresheetClock"/>; fehlt bei Einlesungen davor.</summary>
         public string? Clock { get; set; }
@@ -152,6 +175,8 @@ public sealed class ScoresheetTranscription
         /// sonst <c>null</c>. Ein Modell kann Ecken vertauschen oder über den Rand greifen; ein kaputter Kasten soll
         /// die Korrekturseite nicht mit einem leeren Ausschnitt füllen.</summary>
         public int[]? NormalizedBox() => Box is { Count: 4 } ? Promille(Box.ToArray()) : null;
+
+        internal static int[]? PromilleOf(int[] box) => Promille(box);
 
         private static int[]? Promille(int[] box)
         {

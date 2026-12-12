@@ -858,7 +858,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Formular-Korrektur = EIN Bauteil** (0.816.0): `features/games/sheet-workbench/` (`app-sheet-workbench`) für RookHub
   `/games/:id/edit` UND LeagueHub (Formular prüfen, Vereinspartie korrigieren). Aufteilung Foto | Brett | Prüfen + Zugliste
   (≤ 1 100 px Brett | Prüfen, Foto darunter; ≤ 720 px Prüfen, Brett, Züge, Foto eingeklappt); Seite und „Foto 1 / Foto 2“
-  über dem Foto, die Zeile des Zugs im ganzen Foto markiert, Ausschnitt oben im Prüfteil, „Stimmt so“ + rote Links „Partie
+  über dem Foto, die Zeile des Zugs im ganzen Foto markiert, Ausschnitt oben im Prüfteil — bei zwei Fotos derselben Seite
+  steht derselbe Segmentschalter „Foto 1 / Foto 2“ auch über dem Ausschnitt (1.146.0; gemeinsame Wahl mit dem Foto, bleibt beim
+  Blättern, Taste F, Tooltip nennt sie); übertragene Markierung gestrichelt mit leisem Hinweis daneben, ohne Kasten die
+  ungefähre Gegend ohne Markierung und mit Hinweis, „Stimmt so“ + rote Links „Partie
   hier beenden“ (streicht diesen und alle folgenden Züge, Rückfrage mit Zug und Anzahl Halbzüge, Bestätigen-Knopf „n
   Halbzüge löschen“, nicht am ersten Zug) und „Zug löschen“ rechts in der Zeile des Zugs (`.danger-links`), beide bis
   zum Speichern rückgängig (Zeile über dem Zug nennt, was gestrichen wurde); am Ende der Zugliste steht derselbe rote Link
@@ -2125,6 +2128,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-12 | 1.146.0 · Formular-Werkbank | Segmentschalter „Foto 1 / Foto 2“ auch über dem Ausschnitt im Prüfteil (gemeinsame Wahl mit dem großen Foto, bleibt beim Blättern, Taste F); übertragene Markierung gestrichelt + Hinweis, ohne Kasten ungefähre Gegend ohne Markierung (5.12) | Zwei Formulare derselben Partie ließen sich nur im großen Foto wechseln, nicht im vergrößerten Ausschnitt | Wunsch User 12.12. (Formular 153) |
 | 2026-12-11 | 1.144.0 · Aufgabenblatt | Mitbearbeiter: Knopf „Mitbearbeiter (n)“ in der Meta-Zeile, Teilen-Dialog mit Nutzersuche, Besitzer-Zeile + „Blatt verlassen“ für Mitbearbeiter, Abschnitt „Mit mir geteilt“ (5.12) | Trainer bauen Blätter gemeinsam | Wunsch User 11.12. |
 | 2026-12-11 | 1.143.0 · Aufgabenblatt | Schalter „Alle Stellungen: Weiß am Zug“ unter dem Brett-Thema (Hilfe hinter ?); Farbspiegel in Ansicht, Druck und Löseseite, Löseseite ohne eigenen Schalter (5.12) | Schüler lösen lieber immer aus Weiß-Sicht; reiner Farbtausch ließe die Bauern rückwärts laufen | Wunsch User 11.12. |
 | 2026-12-11 | 1.142.0 · „In welchen Büchern?“ | Diagramm- und Partie-Treffer je Buch zusammengeführt: eine Summen-Pille, Zeile „n Diagramme · m Partien“, die ersten fünf Partien mit Spielern/Jahr/Seite, ohne Seite Link aufs Buch mit Tooltip (5.3) | Bücher mit Partien durch die Stellung, aber ohne Diagramm dazu (Danish Dynamite) fehlten | Auftrag User 11.12. |

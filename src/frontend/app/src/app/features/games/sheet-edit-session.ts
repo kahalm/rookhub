@@ -53,6 +53,9 @@ export class SheetEditSession {
   readonly isScoresheet = signal(false);
   /** Je Formular-Eintrag der Kasten auf dem Foto (vom Modell; ältere Einlesungen haben keine). */
   readonly boxes = signal<(number[] | null)[]>([]);
+  /** Kästen auf den WEITEREN Fotos einer Seite (1.146.0): je Foto (ab 1) je Formular-Eintrag, 0..1000 dieses Fotos — meist
+   *  nur ein Teil oder gar keine; den Rest überträgt `viewBoxFor` aus den Ankerpunkten. */
+  readonly viewBoxes = signal<Record<number, (number[] | null)[]>>({});
   readonly sheetEntries = signal<string[]>([]);
   /** Pixelmaße des Fotos (aufrecht, wie der Browser es zeigt) — für das Seitenverhältnis des Ausschnitts. */
   readonly photoSize = signal<{ w: number; h: number } | null>(null);
@@ -167,7 +170,7 @@ export class SheetEditSession {
       uncertain: p ? p.uncertain && !p.confirmed : true };
   });
   /** Der Formular-Eintrag des gewählten Halbzugs; am Ende der Zugliste der erste unaufgelöste. */
-  private readonly entryIndex = computed<number | null>(() => {
+  readonly entryIndex = computed<number | null>(() => {
     const p = this.current();
     const w = p ? p.w : this.unresolved().length ? this.unresolvedFrom() : null;
     return w === null || w === undefined ? null : w;
@@ -201,6 +204,7 @@ export class SheetEditSession {
   loadSheet(state: {
     plies: readonly ScoresheetPly[]; unresolved?: readonly string[]; unresolvedFrom?: number | null; sheetEnd?: number | null;
     boxes?: readonly (number[] | null)[]; written?: readonly string[]; pages?: readonly number[];
+    viewBoxes?: Readonly<Record<number, (number[] | null)[]>> | null;
   }, comments: readonly (string | null)[] = []): void {
     this.isScoresheet.set(true);
     this.beforeRemove.set(null);
@@ -208,6 +212,7 @@ export class SheetEditSession {
     this.sheetEnd.set(state.sheetEnd ?? null);
     this.clipUnresolved(state.unresolved ?? [], state.unresolvedFrom ?? null);
     this.boxes.set([...(state.boxes ?? [])]);
+    this.viewBoxes.set({ ...(state.viewBoxes ?? {}) });
     this.sheetEntries.set([...(state.written ?? [])]);
     this.entryPages.set([...(state.pages ?? [])]);
     this.goToFirstUncertain();

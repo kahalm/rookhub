@@ -272,6 +272,14 @@ Teilen-Link, Admin). Jeder Löschweg der Seiten räumt auch die weiteren Fotos a
 nimmt sie seit 0.756.0 MIT (`ScoresheetScanArchive.View`, 0 = Hauptfoto, eindeutig je Einlesung/Seite/View): „Korrigieren"
 einer Vereinspartie zeigt das zweite Exemplar wieder (`ScoresheetEditStateDto.ViewCounts`, `GET …/games/{id}/sheet/photo?page=&view=`).
 Vorher fielen sie beim Übernehmen weg (Stapel 2, 12.10.: 50 Partien ohne ihr zweites Exemplar übernommen).
+**Kästen auf dem weiteren Foto** (1.146.0, Wunsch 2026-12-12 „würde auch im gezoomten gern hin und herschalten"): je
+Eintrag optional `viewBoxes: { "1": [x0, y0, x1, y1] }` — Foto-Nummer → Kasten in **0..1000** des aufrechten weiteren Fotos
+(nicht Pixel, die Maße der weiteren Fotos stehen nirgends). Ausgeliefert als `ViewBoxes` (Foto → je Eintrag, `null` = keiner)
+in `LeagueScanStateDto` und `ScoresheetEditStateDto` (`ScoresheetTranscription.NormalizedViewBoxes`). Es genügen ein paar gut
+verteilte Anker (≥ 3, nicht alle in einer Zeile/Spalte): die Werkbank überträgt die fehlenden Kästen per affiner Abbildung aus
+den Ankern derselben Seite (`sheet-workbench/view-boxes.ts`, gestrichelte Markierung + Hinweis „übertragen"); ganz ohne
+Kasten zeigt sie die ungefähre Gegend (dieselbe Stelle wie auf dem Hauptfoto, ±3,5 Zeilen) ohne Markierung. Der API-Leser
+(Anthropic) liefert `viewBoxes` bisher nicht; der Skill `/formulare` schreibt sie für das zweite Exemplar.
 **Aufteilung der Fotos berichtigen** (2026-11-10, Vorfall LeagueHub-Formular 113): über einen Teilen-Link kamen zwei Blätter
 als EINE Seite mit „weiterem Foto" an (`ScoresheetScanViews`, View 1) statt als Seite 1 und 2 — und verkehrt herum (Hauptfoto
 = Fortsetzungsblatt mit den Zügen 61–62, das weitere Foto = Züge 1–60). Der Leser setzt Kästen nur aufs HAUPTFOTO je Seite,

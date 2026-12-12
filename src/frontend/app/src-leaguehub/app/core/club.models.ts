@@ -198,6 +198,8 @@ export interface LeagueScanState {
   pages?: number[];
   /** Je Seite (Index = Seite − 1) die Zahl WEITERER Fotos derselben Seite (0.736.0). */
   viewCounts?: number[];
+  /** Kästen auf den weiteren Fotos (1.146.0), wie `ScoresheetEditState.viewBoxes`. */
+  viewBoxes?: Record<number, (number[] | null)[]> | null;
 }
 
 export interface ClubGameRequest {

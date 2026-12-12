@@ -132,6 +132,9 @@ public class ScoresheetEditStateDto
     /// <summary>Je Seite (Index = Seite − 1), wie viele weitere Fotos derselben Seite aufbewahrt sind (0.756.0, nur beim
     /// Korrigieren einer Vereinspartie) — <c>GET …/sheet/photo?page=&amp;view=</c> holt sie.</summary>
     public List<int> ViewCounts { get; set; } = new();
+    /// <summary>Kästen auf den weiteren Fotos (1.146.0): Foto-Nummer (ab 1) → je Formular-Eintrag, 0..1000 dieses Fotos;
+    /// <c>null</c> = keine (<see cref="Services.Scoresheet.ScoresheetTranscription.NormalizedViewBoxes"/>).</summary>
+    public Dictionary<int, List<int[]?>>? ViewBoxes { get; set; }
     /// <summary>Stand je Halbzug der gespeicherten Partie.</summary>
     public List<ScoresheetPly> Plies { get; set; } = new();
     /// <summary>Einträge am Ende ohne legalen Zug.</summary>
@@ -176,6 +179,8 @@ public class LeagueScanStateDto
     /// <summary>Je Seite (Index = Seite − 1), wie viele WEITERE Fotos derselben Seite es gibt (0.736.0) —
     /// <c>GET …/photo?page=&amp;view=</c> holt sie, <c>view</c> ab 1.</summary>
     public List<int> ViewCounts { get; set; } = new();
+    /// <summary>Wie <see cref="ScoresheetEditStateDto.ViewBoxes"/>.</summary>
+    public Dictionary<int, List<int[]?>>? ViewBoxes { get; set; }
     public List<ScoresheetPly> Plies { get; set; } = new();
     public List<string> Unresolved { get; set; } = new();
     public int? UnresolvedFrom { get; set; }

@@ -25,7 +25,11 @@ export class ScanPhotos {
   readonly viewCounts = signal<number[]>([]);
   readonly shownView = signal(0);
   readonly viewNumbers = computed(() => Array.from({ length: 1 + (this.viewCounts()[this.shownPage() - 1] ?? 0) }, (_, i) => i));
+  /** Das zuletzt gewählte Foto (1.146.0): bleibt beim Blättern über Seiten und Züge stehen, solange die Seite so viele hat. */
+  readonly wantedView = signal(0);
   private readonly viewUrls = signal<Record<string, string>>({});
+  /** Pixelmaße der weiteren Fotos (`seite:foto`), sobald geladen — für das Seitenverhältnis des Ausschnitts. */
+  readonly viewSizes = signal<Record<string, { w: number; h: number }>>({});
   private readonly mainUrl = computed(() => this.photoUrls()[this.shownPage() - 1] ?? this.photoUrls()[0] ?? null);
   readonly photoUrl = computed(() => {
     const view = this.shownView();
@@ -36,13 +40,36 @@ export class ScanPhotos {
 
   constructor(private readonly opts: ScanPhotosOptions) {}
 
+  /** Seite wechseln; das gewählte Foto bleibt, wenn die neue Seite es auch hat (sonst das Hauptfoto). */
   showPage(n: number): void {
     this.shownPage.set(n);
+    const v = this.wantedView() <= (this.viewCounts()[n - 1] ?? 0) ? this.wantedView() : 0;
     this.shownView.set(0);
+    if (v > 0) void this.fetchAndShow(v);
   }
 
-  /** Ein weiteres Foto der Seite erst bei Bedarf holen. */
-  async showView(v: number): Promise<void> {
+  /** Ein weiteres Foto der Seite erst bei Bedarf holen; die Wahl gilt auch für die folgenden Züge. */
+  showView(v: number): Promise<void> {
+    this.wantedView.set(v);
+    return this.fetchAndShow(v);
+  }
+
+  /** Zum nächsten Foto der Seite (nach dem letzten wieder das Hauptfoto) — Taste F in der Werkbank. */
+  cycleView(): Promise<void> | null {
+    const n = this.viewNumbers().length;
+    return n > 1 ? this.showView((this.shownView() + 1) % n) : null;
+  }
+
+  /** Adresse eines Fotos (`view` 0 = Hauptfoto), `null` solange nicht geladen. */
+  viewUrl(page: number, view: number): string | null {
+    return view > 0 ? this.viewUrls()[`${page}:${view}`] ?? null : this.pageUrl(page);
+  }
+
+  viewSize(page: number, view: number): { w: number; h: number } | null {
+    return this.viewSizes()[`${page}:${view}`] ?? null;
+  }
+
+  private async fetchAndShow(v: number): Promise<void> {
     this.shownView.set(v);
     const page = this.shownPage();
     const key = `${page}:${v}`;
@@ -52,7 +79,14 @@ export class ScanPhotos {
       if (this.disposed) return;
       const url = URL.createObjectURL(blob);
       this.viewUrls.update(m => ({ ...m, [key]: url }));
+      const img = new Image();
+      img.onload = () => this.setViewSize(page, v, img.naturalWidth, img.naturalHeight);
+      img.src = url;
     } catch { /* dann bleibt das Hauptfoto stehen */ }
+  }
+
+  setViewSize(page: number, view: number, w: number, h: number): void {
+    if (w > 0 && h > 0) this.viewSizes.update(m => ({ ...m, [`${page}:${view}`]: { w, h } }));
   }
 
   /** Die Datei des Hauptfotos einer Seite, sobald geladen. */

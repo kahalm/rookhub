@@ -13,6 +13,17 @@ import { correctionCurve } from './correction-curve';
 import { ScanPhotos } from './scan-photos';
 import { secondsOf, shortClock } from '../../../shared/pgn-viewer/clock.util';
 import { SheetEngineComponent } from './sheet-engine.component';
+import { cropView, CropView } from '../game-edit.util';
+import { frameView, roughBox, viewBoxFor } from './view-boxes';
+
+/** Der Ausschnitt im Prüfteil: aus welchem Foto, und woher die Markierung stammt (1.146.0). */
+export interface CheckCrop {
+  view: CropView;
+  url: string;
+  uncertain: boolean;
+  /** `main` = Hauptfoto, `read` = Kasten des weiteren Fotos gelesen, `mapped` = übertragen, `rough` = ungefähr, ohne Markierung. */
+  kind: 'main' | 'read' | 'mapped' | 'rough';
+}
 
 /**
  * Die Formular-Werkbank (0.816.0, Wunsch 2026-10-21: „die beiden sollten ident sein und nicht doppelt programmiert"): EIN
@@ -67,6 +78,54 @@ export class SheetWorkbenchComponent {
     return correctionCurve(this.evals(), this.savedSans(), s.plies(), s.fens());
   });
 
+  /**
+   * Ausschnitt im Prüfteil — aus dem Foto, das gerade gewählt ist (1.146.0, Wunsch 2026-12-12: zwei Formulare derselben
+   * Partie auch im Ausschnitt umschalten). Das weitere Foto nimmt seinen eigenen Kasten, sonst den übertragenen, sonst die
+   * ungefähre Gegend ohne Markierung. `null` = keiner (kein Kasten, Foto lädt noch).
+   */
+  readonly checkCrop = computed<CheckCrop | null>(() => {
+    const s = this.s(), ph = this.ph();
+    const view = ph.viewNumbers().length > 1 ? ph.shownView() : 0;
+    if (view === 0) {
+      const c = s.crop();
+      const url = c ? ph.pageUrl(c.page) ?? ph.photoUrl() : null;
+      return c && url ? { view: c.view, url, uncertain: c.uncertain, kind: 'main' } : null;
+    }
+    const w = s.entryIndex();
+    if (w === null) return null;
+    const page = s.pageOf(w);
+    if (page !== ph.shownPage()) return null;
+    const url = ph.viewUrl(page, view), size = ph.viewSize(page, view);
+    if (!url || !size) return null;
+    const p = s.current();
+    const uncertain = p ? p.uncertain && !p.confirmed : true;
+    const vb = viewBoxFor(w, s.boxes(), s.viewBoxes()[view], s.entryPages());
+    if (vb) {
+      const v = cropView(vb.box, size.w, size.h);
+      return v ? { view: v, url, uncertain, kind: vb.source } : null;
+    }
+    const rough = roughBox(s.boxes()[w]);
+    const v = rough ? frameView(rough, size.w, size.h) : null;
+    return v ? { view: v, url, uncertain, kind: 'rough' } : null;
+  });
+
+  /** Markierung im großen Foto: auf dem Hauptfoto wie bisher, auf einem weiteren Foto nur mit gelesenem/übertragenem Kasten. */
+  readonly photoMark = computed(() => {
+    const s = this.s(), ph = this.ph();
+    const view = ph.shownView();
+    if (view === 0) {
+      const m = s.mark();
+      return m && m.page === ph.shownPage() ? m : null;
+    }
+    const w = s.entryIndex();
+    if (w === null || s.pageOf(w) !== ph.shownPage()) return null;
+    const vb = viewBoxFor(w, s.boxes(), s.viewBoxes()[view], s.entryPages());
+    if (!vb) return null;
+    const [x0, y0, x1, y1] = vb.box.map(v => v / 10);
+    const p = s.current();
+    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0, page: ph.shownPage(), uncertain: p ? p.uncertain && !p.confirmed : true };
+  });
+
   constructor() {
     effect(() => { this.s().cursor(); untracked(() => this.clockError.set(false)); });
     // Der gewählte Zug steht auf einer anderen Seite des Formulars: dorthin blättern (von Hand blättern bleibt, bis er wechselt).
@@ -83,8 +142,8 @@ export class SheetWorkbenchComponent {
 
   onPhotoLoad(e: Event): void {
     const ph = this.ph();
-    if (ph.shownView() > 0) return;   // die Maße für den Ausschnitt kommen nur vom Hauptfoto
     const img = e.target as HTMLImageElement;
+    if (ph.shownView() > 0) { ph.setViewSize(ph.shownPage(), ph.shownView(), img.naturalWidth, img.naturalHeight); return; }
     if (ph.shownPage() === 1) this.s().onPhotoLoad(e);
     else this.s().setPageSize(ph.shownPage(), img.naturalWidth, img.naturalHeight);
   }
@@ -146,5 +205,7 @@ export class SheetWorkbenchComponent {
     const s = this.s();
     if (e.key === 'ArrowLeft') { s.go(s.cursor() - 1); e.preventDefault(); }
     if (e.key === 'ArrowRight') { s.go(s.cursor() + 1); e.preventDefault(); }
+    // F = anderes Foto derselben Seite (1.146.0) — Ausschnitt und großes Foto wechseln gemeinsam, der Zug bleibt.
+    if ((e.key === 'f' || e.key === 'F') && !e.shiftKey && this.ph().cycleView()) e.preventDefault();
   }
 }

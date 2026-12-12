@@ -107,6 +107,7 @@ internal sealed class LeagueScoresheetScans
         dto.NotationLanguage = stored?.Language ?? scan.NotationLanguage;
         dto.Written = t?.Moves.Select(m => m.Written).ToList() ?? new();
         dto.Boxes = t?.NormalizedBoxes() ?? new();
+        dto.ViewBoxes = t?.NormalizedViewBoxes();
         dto.Pages = t?.EntryPages() ?? new();
         dto.PageCount = Math.Max(1, scan.PageCount);
         dto.Plies = stored?.Plies ?? new();

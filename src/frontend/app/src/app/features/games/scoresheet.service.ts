@@ -93,6 +93,8 @@ export interface ScoresheetEditState {
   pages?: number[];
   /** Je Seite, wie viele weitere Fotos aufbewahrt sind (0.756.0, nur beim Korrigieren einer Vereinspartie). */
   viewCounts?: number[];
+  /** Kästen auf den weiteren Fotos (1.146.0): Foto-Nummer (ab 1) → je Formular-Eintrag, 0..1000 dieses Fotos; fehlt = keine. */
+  viewBoxes?: Record<number, (number[] | null)[]> | null;
   plies: ScoresheetPly[];
   unresolved: string[];
   unresolvedFrom?: number | null;
