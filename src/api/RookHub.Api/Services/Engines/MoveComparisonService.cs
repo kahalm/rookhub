@@ -60,12 +60,15 @@ public sealed class MoveComparisonService
     private readonly ClubFableExplanations? _fable;
     private readonly MaiaService? _maia;
     private readonly MoveComparisonExplainer _explainer;
+    /// <summary>Name der Engine, auf der die Aufträge rechnen (<see cref="MoveComparisonEngine"/>), <c>null</c> = Hintergrund wie früher.</summary>
+    private readonly string? _engineName;
 
     /// <param name="fable">Begründungen der Vereinspartien ab dem Stichtag über Claude Fable (0.911.0); <c>null</c> = nur lokal.</param>
     public MoveComparisonService(AppDbContext db, AnalysisJobService jobs, IClaudeJsonClient llm,
         MoveComparisonExplainJobs running, IServiceScopeFactory scopes, ILogger<MoveComparisonService> logger,
-        ClubFableExplanations? fable = null, MaiaService? maia = null)
+        ClubFableExplanations? fable = null, MaiaService? maia = null, IConfiguration? config = null)
     {
+        _engineName = config is null ? null : MoveComparisonEngine.NameFrom(config);
         _fable = fable;
         _maia = maia;
         _db = db;
@@ -194,8 +197,19 @@ public sealed class MoveComparisonService
     /// als Stapel-Hintergrundarbeit wie die Analyse der Vereinspartien selbst (<see cref="AnalysisJob.Background"/> +
     /// <see cref="AnalysisJob.Batch"/>): nach allem, worauf jemand wartet, und in den Sperrzeiten der Haus-Engine nicht. Wartet
     /// eine Zusammenfassung der Partie darauf, nur Hintergrund, kein Stapel (<see cref="ClubMistakeComparisons.SummaryWantedAsync"/>).</summary>
+    /// <para>Seit 1.145.0 rechnet jeder Auftrag eines Zugvergleichs als NORMALER Auftrag auf „RookHub Gross"
+    /// (<see cref="MoveComparisonEngine"/>, Wunsch 2026-12-12); nur wenn die gerade aus ist, gilt das Folgende wie bisher.</para>
     private async Task<int> CreateJobAsync(MoveComparison c, string fen, int multiPv, CancellationToken ct, int? depth = null)
     {
+        var owner = c.EngineOwnerUserId ?? c.UserId;
+        if (await MoveComparisonEngine.ResolveAsync(_db, _engineName, owner, DateTimeOffset.UtcNow, ct) is { } big)
+        {
+            var fg = await _jobs.CreateAsync(c.UserId, new CreateAnalysisJobRequest
+            {
+                Fen = fen, TargetDepth = depth ?? c.Depth, MultiPv = multiPv, Title = JobTitle, EngineId = big.EngineId,
+            }, ct, remember: false, engineOwnerUserId: big.OwnerUserId, background: false);
+            return fg.Id;
+        }
         var club = c.GameAnalysisId != null;
         var wanted = club && await ClubMistakeComparisons.SummaryWantedAsync(_db, c.GameAnalysisId!.Value, ct);
         var batch = club && !wanted;

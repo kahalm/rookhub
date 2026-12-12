@@ -65,7 +65,7 @@ public class ClubMistakeComparisonsTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private ClubMistakeComparisons Club(int maxActive = 1) => new(_db, _svc, NullLogger<ClubMistakeComparisons>.Instance,
+    private ClubMistakeComparisons Club(int maxActive = 1, MoveComparisonService? svc = null) => new(_db, svc ?? _svc, NullLogger<ClubMistakeComparisons>.Instance,
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ClubMistakeComparisons:MaxActive"] = maxActive.ToString(),
@@ -154,6 +154,36 @@ public class ClubMistakeComparisonsTests : IDisposable
 
         await Club().TickAsync();   // eins läuft schon — der zweite wartet
         Assert.Equal(MoveComparisonStatus.Waiting, (await _db.MoveComparisons.FindAsync(rows[1].Id))!.Status);
+    }
+
+    [Fact]
+    public async Task Tick_RookHubGrossOnline_JobsRunForegroundOnIt_NotAsBatchBackground()
+    {
+        // 1.145.0, Wunsch 2026-12-12: „mach zugvergleich immer auf rookhub groß (nicht hintergrund)".
+        _db.ExternalEngineRegistrations.Add(new ExternalEngineRegistration
+        {
+            Id = "rhe_gross0000001", UserId = House, Name = MoveComparisonEngine.DefaultEngineName, ClientSecret = "s",
+            ProviderSelector = "p", LastSeenAt = DateTime.UtcNow,
+        });
+        (await _db.LichessEngineCredentials.SingleAsync(c => c.UserId == House)).ShareAsHouseEngine = true;
+        await _db.SaveChangesAsync();
+        var svc = new MoveComparisonService(_db, _jobs, new NoLlm(), new MoveComparisonExplainJobs(),
+            new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<MoveComparisonService>.Instance, config: new ConfigurationBuilder().Build());
+
+        await AnalysisAsync();
+        await Club(svc: svc).TickAsync();
+
+        var jobs = await _db.AnalysisJobs.ToListAsync();
+        Assert.Equal(2, jobs.Count);
+        Assert.All(jobs, j =>
+        {
+            Assert.Equal("rhe_gross0000001", j.EngineId);
+            Assert.False(j.Background);
+            Assert.False(j.Batch);
+            Assert.Equal(JobPriority.Interactive, j.Priority);
+            Assert.Equal(30, j.TargetDepth);
+        });
     }
 
     [Fact]

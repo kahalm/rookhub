@@ -15,7 +15,15 @@ Tabellen `MoveComparisons` + `MoveComparisonLines`, Pumpe `MoveComparisonPumpSer
   `RepliesTested` (3) beste Antworten, gespielt nach dem BESTEN: geht die Antwort dort nicht → `Illegal` (ohne Auftrag,
   selbst eine Auskunft), sonst ein Auftrag mit 1 Linie = die eigene Erwiderung und die Bewertung. Matt/Patt auf dem Brett
   braucht keinen Auftrag (`Terminal`).
-* **Engine wie die Punktepartie** (`Services/Engines/EngineOwnerResolver.cs`, von `GameAnalysisService` mitbenutzt): eigene
+* **Engine: immer „RookHub Gross“, nicht Hintergrund** (1.145.0, Wunsch 2026-12-12, `Services/Engines/MoveComparisonEngine.cs`):
+  JEDER Auftrag eines Zugvergleichs (eigene und Vereinspartien) geht als normaler Auftrag (`Background = false`, `Batch = false`,
+  Stufe `Interactive`) auf die direkt angemeldete Engine mit dem Namen aus `MoveComparison:EngineName` (Vorgabe `RookHub Gross`,
+  leer = aus). Gesucht beim Engine-Besitzer des Vergleichs, sonst bei der Haus-Engine (Freigabe muss gelten; `EngineOwnerUserId` =
+  Haus). Ist sie gerade aus (seit `EngineAvailability.OfflineAfter` kein Poll oder Zeitplan zu), gilt beim ANLEGEN die alte Regel
+  unten (Hintergrund-Engines) — schon wartende Aufträge bleiben auf ihr (sie steht in keiner Hintergrund-Liste: kein Umverteilen,
+  kein Reihum-Wechsel) und laufen, sobald sie wieder pollt. Live-Analyse auf ihr hat weiter Vorrang (Worker wartet). Die Sperrzeiten
+  der Haus-Engine gelten für diese Aufträge nicht mehr (sie sind kein Stapel).
+* **Rückfall — Engine wie die Punktepartie** (`Services/Engines/EngineOwnerResolver.cs`, von `GameAnalysisService` mitbenutzt): eigene
   Hintergrund-Engine, sonst die Haus-Engine; auf der Haus-Engine höchstens `HouseMaxDepth` 24 (eigene bis 30, Vorgabe 22).
   Die Aufträge sind normale (nicht `Background`) — sie verdrängen Vertiefung/Meisterpartien. `remember: false`, und
   `AnalysisJobService.ListAsync` blendet Aufträge eines Vergleichs aus (einblendbar mit `includeHidden`, 1.108.0 — dann mit Link zum
