@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
+using RookHub.Api.Services;
 using RookHub.Api.Services.League;
 using Xunit;
 
@@ -130,7 +131,7 @@ public class ClubGameSummariesTests : IDisposable
         var other = await GameAsync(TestClubs.OtherId);
         Assert.Equal("none", (await Svc.GetAsync(TestClubs.Home, id))!.Status);
         Assert.Null(await Svc.GetAsync(TestClubs.Home, other));
-        Assert.Null(await Svc.RequestAsync(TestClubs.Home, other, 7));
+        Assert.Equal(ClubGameSummaries.RequestError.NotFound, (await Svc.RequestAsync(TestClubs.Home, other, 7)).Error);
     }
 
     [Fact]
@@ -138,7 +139,7 @@ public class ClubGameSummariesTests : IDisposable
     {
         var id = await GameAsync();
         await ReadyAsync(id, comparisons: MoveComparisonStatus.Done);
-        Assert.Equal("requested", (await Svc.RequestAsync(TestClubs.Home, id, 7))!.Status);
+        Assert.Equal("requested", (await Svc.RequestAsync(TestClubs.Home, id, 7)).Dto!.Status);
         var job = Assert.Single(await Svc.QueueAsync());
         Assert.Equal((id, TestClubs.HomeId, 7), (job.ClubGameId, job.ClubId, job.RequestedByUserId));
 
@@ -160,7 +161,7 @@ public class ClubGameSummariesTests : IDisposable
         await ReadyAsync(id);
         await Svc.RequestAsync(TestClubs.Home, id, 7);   // seit R4-005 nur mit vorhandener Zeile
         Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.CompleteAsync(id, "alt", null));
-        var again = (await Svc.RequestAsync(TestClubs.Home, id, 7))!;
+        var again = (await Svc.RequestAsync(TestClubs.Home, id, 7)).Dto!;
         Assert.Equal(("requested", "alt"), (again.Status, again.Markdown));
         await Svc.StartAsync(id);
         Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.FailAsync(id, "claude exit 1"));
@@ -212,13 +213,141 @@ public class ClubGameSummariesTests : IDisposable
     }
 
     [Fact]
-    public async Task RequestEndpoint_OnlyForAdmins()
+    public async Task Request_NonAdmin_WithoutAnyText_IsForbidden()
     {
+        // vor 1.150.0 lehnte der Endpunkt jeden Nicht-Admin ab; seither nur, solange es keinen Text zum Übersetzen gibt
         var id = await GameAsync();
-        var c = new RookHub.Api.Controllers.League.LeagueClubOverviewController(null!, null!, null!, null!, null!).As(7);
-        Assert.IsType<Microsoft.AspNetCore.Mvc.ForbidResult>(await c.RequestSummary(id, Svc, default));
+        Assert.Equal(ClubGameSummaries.RequestError.Forbidden, (await Svc.RequestAsync(TestClubs.Home, id, 7, null, isAdmin: false)).Error);
         Assert.Equal("none", (await Svc.GetAsync(TestClubs.Home, id))!.Status);
     }
+
+    // ── Sprachen (1.150.0, Patrik 2026-12-12: „ja, in Sprache des Spielers“) ─────────────────────────────────────
+
+    private async Task<int> DoneGermanAsync()
+    {
+        var id = await GameAsync();
+        await ReadyAsync(id);
+        await Svc.RequestAsync(TestClubs.Home, id, 7);
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.StartAsync(id));
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.CompleteAsync(id, "# Partie\n\nDeutsch", "fable"));
+        return id;
+    }
+
+    [Fact]
+    public async Task Get_OtherLanguage_ShowsGerman_UntilTheTranslationIsThere()
+    {
+        var id = await DoneGermanAsync();
+        var en = (await Svc.GetAsync(TestClubs.Home, id, "en-GB"))!;
+        Assert.Equal(("done", "de", "# Partie\n\nDeutsch"), (en.Status, en.Lang, en.Markdown));
+        Assert.Equal(["de"], en.Languages);
+        Assert.Null(en.Translation);
+
+        // Mitglied (kein Admin) fordert Englisch an: Deutsch bleibt sichtbar, die Übersetzung steht als eigener Stand daneben
+        var (req, err) = await Svc.RequestAsync(TestClubs.Home, id, 8, "en", isAdmin: false);
+        Assert.Equal(ClubGameSummaries.RequestError.None, err);
+        Assert.Equal(("done", "de", "en", "requested"), (req!.Status, req.Lang, req.Translation!.Lang, req.Translation.Status));
+
+        // Warteschlange: Übersetzung aus dem Deutschen, deutsche Zeile unberührt
+        var job = Assert.Single(await Svc.QueueAsync());
+        Assert.Equal((id, "en", "de", 8), (job.ClubGameId, job.Lang, job.SourceLang, job.RequestedByUserId));
+        Assert.Equal("# Partie\n\nDeutsch", await Svc.TextAsync(id, "de"));
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.StartAsync(id, "en"));
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.CompleteAsync(id, "# Game\n\nEnglish", "fable", "en"));
+
+        var after = (await Svc.GetAsync(TestClubs.Home, id, "en"))!;
+        Assert.Equal(("done", "en", "# Game\n\nEnglish", (SummaryTranslationDto?)null), (after.Status, after.Lang, after.Markdown, after.Translation));
+        Assert.Equal(["de", "en"], after.Languages);
+        Assert.Equal("# Partie\n\nDeutsch", (await Svc.GetAsync(TestClubs.Home, id))!.Markdown);   // ohne Angabe: Deutsch
+        Assert.Equal("de", (await Svc.GetAsync(TestClubs.Home, id, "fr"))!.Lang);                     // fehlt: Deutsch zuerst
+    }
+
+    [Fact]
+    public async Task Request_NonAdmin_OnlyWithAnExistingText_AndWithinTheDailyLimit()
+    {
+        var id = await GameAsync();
+        await ReadyAsync(id);
+        Assert.Equal(ClubGameSummaries.RequestError.Forbidden, (await Svc.RequestAsync(TestClubs.Home, id, 8, "en", isAdmin: false)).Error);
+        Assert.Equal(ClubGameSummaries.RequestError.Forbidden, (await Svc.RequestAsync(TestClubs.Home, id, 8, "de", isAdmin: false)).Error);
+        Assert.Equal("none", (await Svc.GetAsync(TestClubs.Home, id))!.Status);
+
+        await Svc.RequestAsync(TestClubs.Home, id, 7);
+        await Svc.StartAsync(id);
+        await Svc.CompleteAsync(id, "Deutsch", null);
+        // vorhandene Sprache neu anfordern: nur der Stand, kein neuer Auftrag
+        var (same, err) = await Svc.RequestAsync(TestClubs.Home, id, 8, "de", isAdmin: false);
+        Assert.Equal((ClubGameSummaries.RequestError.None, "done"), (err, same!.Status));
+        Assert.Empty(await Svc.QueueAsync());
+
+        var svc = new ClubGameSummaries(_db, _clock, new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ClubGameSummaries:DailyTranslationsPerUser"] = "2" }).Build());
+        Assert.Equal(ClubGameSummaries.RequestError.None, (await svc.RequestAsync(TestClubs.Home, id, 8, "en", isAdmin: false)).Error);
+        Assert.Equal(ClubGameSummaries.RequestError.None, (await svc.RequestAsync(TestClubs.Home, id, 8, "en", isAdmin: false)).Error);   // schon unterwegs: kostet nichts
+        Assert.Equal(ClubGameSummaries.RequestError.None, (await svc.RequestAsync(TestClubs.Home, id, 8, "hr", isAdmin: false)).Error);
+        Assert.Equal(ClubGameSummaries.RequestError.QuotaExceeded, (await svc.RequestAsync(TestClubs.Home, id, 8, "fr", isAdmin: false)).Error);
+        Assert.Equal(ClubGameSummaries.RequestError.None, (await svc.RequestAsync(TestClubs.Home, id, 7, "fr")).Error);                      // Admin: frei
+        _clock.Advance(TimeSpan.FromDays(1));
+        Assert.Equal(ClubGameSummaries.RequestError.None, (await svc.RequestAsync(TestClubs.Home, id, 8, "it", isAdmin: false)).Error);
+    }
+
+    [Fact]
+    public async Task Queue_RewriteOfAnExistingText_HasNoSource_AndNewLanguageWaitsForNothing()
+    {
+        var id = await DoneGermanAsync();
+        await Svc.RequestAsync(TestClubs.Home, id, 7, "en");
+        await Svc.StartAsync(id, "en");
+        await Svc.CompleteAsync(id, "English", null, "en");
+        // Admin fordert Englisch NEU an (Text vorhanden) → neu schreiben, nicht übersetzen
+        await Svc.RequestAsync(TestClubs.Home, id, 7, "en");
+        Assert.Null(Assert.Single(await Svc.QueueAsync()).SourceLang);
+
+        // Quelle nur, wenn sie zur aktuellen Zugfolge passt: Partie korrigiert → keine Übersetzung einer veralteten Fassung
+        var g = await _db.LeagueClubGames.FindAsync(id);
+        g!.MovesHash = "h2";
+        await _db.SaveChangesAsync();
+        await Svc.RequestAsync(TestClubs.Home, id, 7, "hr");
+        Assert.All(await Svc.QueueAsync(), j => Assert.Null(j.SourceLang));
+    }
+
+    [Fact]
+    public async Task Complete_MissingLanguage_OnlyWhileAnotherLanguageOfTheGameRuns()
+    {
+        var id = await GameAsync();
+        await ReadyAsync(id);
+        await Svc.RequestAsync(TestClubs.Home, id, 7, "en");
+        // Neufassung auf Englisch: der Watcher schreibt erst deutsch (mit allen Prüfungen) und liefert beides
+        Assert.Equal(ClubGameSummaries.Outcome.NotFound, await Svc.CompleteAsync(id, "Deutsch", null, "de"));   // noch nicht übernommen
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.StartAsync(id, "en"));
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.CompleteAsync(id, "Deutsch", null, "de"));
+        Assert.Equal(ClubGameSummaries.Outcome.Ok, await Svc.CompleteAsync(id, "English", null, "en"));
+        Assert.Equal(["de", "en"], (await Svc.GetAsync(TestClubs.Home, id, "en"))!.Languages);
+        Assert.Equal(ClubGameSummaries.Outcome.NotFound, await Svc.CompleteAsync(id, "Français", null, "fr"));  // nichts läuft mehr
+        Assert.Equal(ClubGameSummaries.Outcome.NotFound, await Svc.StartAsync(id, "fr"));
+    }
+
+    [Fact]
+    public async Task RequestEndpoint_UnknownLanguageIs400()
+    {
+        var id = await GameAsync();
+        var c = new RookHub.Api.Controllers.League.LeagueClubOverviewController(null!, null!, null!, null!, null!).As(8);
+        Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(await c.RequestSummary(id, new("xx"), Svc, default));
+    }
+
+    [Fact]
+    public void Pick_Order_WantedText_ThenGerman_ThenWantedState()
+    {
+        static (string L, bool T, bool O, int D) R(string l, bool t, bool o = false, int d = 0) => (l, t, o, d);
+        (string L, bool T, bool O, int D)? Main(string want, params (string L, bool T, bool O, int D)[] rows) =>
+            RookHub.Api.Services.SummaryLanguages.Pick(rows.Select(r => new Box(r)).ToList(), want, b => b.V.L, b => b.V.T, b => b.V.O,
+                b => DateTime.MinValue.AddDays(b.V.D)).Main?.V;
+        Assert.Equal("en", Main("en", R("de", true), R("en", true))?.L);
+        Assert.Equal("de", Main("fr", R("en", true, d: 9), R("de", true, d: 1))?.L);
+        Assert.Equal("en", Main("fr", R("en", true, d: 9), R("hr", true, d: 1))?.L);   // ohne Deutsch: die jüngste
+        Assert.Equal("fr", Main("fr", R("de", false, o: true), R("fr", false))?.L);
+        Assert.Equal("de", Main("en", R("hr", false), R("de", false, o: true))?.L);
+        Assert.Null(Main("en"));
+    }
+
+    private sealed record Box((string L, bool T, bool O, int D) V);
 
     [Fact]
     public void ElapsedSecondsOf_WartenAbAnforderung_SchreibenAbStart_NieNegativ()

@@ -35,6 +35,8 @@ export interface ProfilePreferences {
   courseLanguages?: Record<string, CourseLanguageChoice> | null;
   /** Anzeige-Vorlieben der Oberflächen (`ui-prefs-sync.ts`): Speicher-Schlüssel → roher Wert. */
   uiPrefs?: Record<string, UiPrefEntry> | null;
+  /** Sprache der Partie-Zusammenfassungen (1.150.0, `SummaryLanguageService`): `null` = wie die Oberfläche; beim PUT `''` = zurücksetzen. */
+  summaryLanguage?: string | null;
 }
 
 /** Aussehen des Bretts (Brett-Design + Figurensatz), gilt für jedes Brett der Oberfläche. */

@@ -40,7 +40,9 @@ public sealed class LeagueShareClubGames(AppDbContext db, LeagueService league, 
         if (await ClubOfLinkedGameAsync(league, fixtures, token, id, ct) is not { } c) return null;
         var g = await ClubGameReader.GamesOf(db, c).AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
         if (g is null) return null;
-        var markdown = await db.ClubGameSummaries.AsNoTracking().Where(s => s.ClubGameId == id).Select(s => s.Markdown).FirstOrDefaultAsync(ct);
+        // Vorschau deutsch, sonst eine vorhandene Fassung (1.150.0: mehrere Sprachen je Partie)
+        var markdown = await db.ClubGameSummaries.AsNoTracking().Where(s => s.ClubGameId == id && s.Markdown != null)
+            .OrderBy(s => s.Lang == SummaryLanguages.Default ? 0 : 1).Select(s => s.Markdown).FirstOrDefaultAsync(ct);
         var thread = SummaryRedThread.Extract(markdown);
         return thread is null || !g.Anonymized ? thread : ClubGameLinks.SafeSummary(thread, g);
     }

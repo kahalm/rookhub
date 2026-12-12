@@ -59,8 +59,10 @@ public sealed class ClubSignalMoveRepair(AppDbContext db, ClubGameCorrectionServ
                 var (game, reason) = await corrections.CorrectClubAsync(club, userId, canManage: true, g.Id, sans.Take(sans.Count - 1).ToList(),
                     plies: null, ct: ct);
                 var summary = false;
-                if (game != null && await db.ClubGameSummaries.AsNoTracking().AnyAsync(s => s.ClubGameId == g.Id, ct))
-                    summary = await summaries.RequestAsync(club, g.Id, userId, ct) != null;
+                // Jede vorhandene Sprache neu (1.150.0): alle Fassungen sprachen über den Signalzug.
+                if (game != null)
+                    foreach (var lang in await db.ClubGameSummaries.AsNoTracking().Where(s => s.ClubGameId == g.Id).Select(s => s.Lang).ToListAsync(ct))
+                        summary |= (await summaries.RequestAsync(club, g.Id, userId, lang, isAdmin: true, ct)).Dto != null;
                 log.LogInformation("Vereinspartie {Id}: Signal-Königszug {Move} entfernt ({Reason}) — {Outcome}", g.Id, found.Label, found.Reason,
                     game != null ? summary ? "Zusammenfassung neu angefordert" : "ohne Zusammenfassung" : $"Korrektur abgelehnt: {reason}");
                 items.Add(new Item(g.Id, g.ClubId, g.White, g.Black, g.Result, game?.Plies ?? g.Plies, found.Label, found.Reason, game != null,

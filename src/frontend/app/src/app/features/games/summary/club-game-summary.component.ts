@@ -10,7 +10,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatDialog } from '@angular/material/dialog';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, Subscription, forkJoin, map } from 'rxjs';
+import { Observable, Subscription, forkJoin, map, switchMap } from 'rxjs';
 import { ChessBoardComponent, BoardArrow } from '../../../shared/pgn-viewer/chess-board.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { PreferencesService } from '../../../core/preferences.service';
@@ -23,6 +23,9 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import { MaximNoteComponent } from '../../../shared/maxims/maxim-note.component';
 import { ClubGameSummary, ClubGameSummaryService, EbookSuggestionInfo, SummarySource, exerciseSolvable } from './club-game-summary.service';
 import { ClubSummaryLinkComponent } from './club-summary-link.component';
+import { SummaryLanguageBarComponent } from './summary-language-bar.component';
+import { SummaryLanguageService } from './summary-language.service';
+import { summaryNotation } from '../explanation-lines';
 import { SummaryGameBoardComponent, SummaryJump } from './summary-game-board.component';
 import { SummaryBoardSheetComponent } from './summary-board-sheet.component';
 import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
@@ -59,7 +62,7 @@ interface ResolvedDiagram {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [GameActionsService],
-  imports: [DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
+  imports: [SummaryLanguageBarComponent, DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
     ChessBoardComponent, LoadErrorComponent, ClubSummaryLinkComponent, SummaryGameBoardComponent, SummaryInlineBoardComponent, SummaryEvalFrameComponent, MaximNoteComponent, SanPipe],
   template: `
     <div class="summary-page" [class.with-board]="hasBoard()">
@@ -138,6 +141,13 @@ interface ResolvedDiagram {
           </div>
           @if (summary()?.stale) {
             <p class="note stale"><mat-icon>info</mat-icon> {{ 'games.summary.stale' | translate }}</p>
+          }
+          <!-- 1.150.0: Text in einer anderen Sprache als der des Lesers → Hinweis + „Auf <Sprache> anfordern“ bzw. Stand der Übersetzung. -->
+          @if (summary(); as s) {
+            @if (want(); as w) {
+              <app-summary-language-bar [summary]="s" [want]="w" [kind]="own ? 'own' : 'club'" [gameId]="gameId"
+                                        [canRequest]="!readOnly && loggedIn" (refresh)="reloadSummary()" />
+            }
           }
           @if (!summary()?.markdown) {
             <!-- UI-Sweep 2026-11-10 (d10-rk-zusammenfassung-karte-ohne-polster): Leerzustand nach DESIGN 5.10 statt Fließtext an der Kante. -->
@@ -482,8 +492,10 @@ export class ClubGameSummaryComponent implements OnInit {
   private readonly router = inject(Router);
   /** Ohne Bücher und ohne deren Überschrift, wenn von der Literatur-Liste nichts übrig bleibt. */
   /** Züge im Text werden klickbar, sobald es das Seitenbrett gibt, das sie zeigen kann. */
-  private readonly mergedSection = computed(() => this.hasBoard() ? mergeGameSection(this.blocks(), this.positions()) : { blocks: this.blocks(), merged: false, hasHeading: false });
-  private readonly linkedBlocks = computed<SummaryBlock[]>(() => this.hasBoard() ? linkSummaryMoves(this.mergedSection().blocks, this.positions()) : this.blocks());
+  /** Figurenbuchstaben des Texts nach seiner Sprache (1.150.0: ungarische Fassung mit K V B F H). */
+  private readonly notation = computed(() => summaryNotation(this.summary()?.lang));
+  private readonly mergedSection = computed(() => this.hasBoard() ? mergeGameSection(this.blocks(), this.positions(), this.notation()) : { blocks: this.blocks(), merged: false, hasHeading: false });
+  private readonly linkedBlocks = computed<SummaryBlock[]>(() => this.hasBoard() ? linkSummaryMoves(this.mergedSection().blocks, this.positions(), this.notation()) : this.blocks());
   /**
    * Mit Brett (= es gibt Züge) steht „Die Partie“ immer da: erzählt der Text sie selbst (Abschnitt „## Die Partie“ mit den
    * Partiezügen, Wunsch 2026-11-14), bleibt es bei ihm; sonst (alte Zusammenfassungen) setzt die Seite die Zugliste aus dem PGN ein.
@@ -578,6 +590,33 @@ export class ClubGameSummaryComponent implements OnInit {
     return typeof elo === 'number' && elo > 0 ? elo : null;
   }
 
+  private readonly languages = inject(SummaryLanguageService);
+  /** Gewünschte Sprache der Zusammenfassung (Profil-Einstellung bzw. Oberfläche), gesetzt beim Laden. */
+  readonly want = signal<string | null>(null);
+
+  /** Die Zusammenfassung in der gewünschten Sprache, über den Weg der Ansicht. */
+  private summaryOf(lang: string): Observable<ClubGameSummary> {
+    if (this.anonToken !== null) return this.summaries.getAnonOwn(this.anonToken, lang);
+    if (this.clubLinkToken !== null) return this.summaries.getLinked(this.clubLinkToken, lang);
+    if (this.gameShareToken !== null) return this.summaries.getSharedOwn(this.gameShareToken, lang);
+    if (this.shareToken !== null) return this.summaries.getShared(this.shareToken, this.gameId, lang);
+    return this.own ? this.summaries.getOwn(this.gameId, lang) : this.summaries.get(this.gameId, lang);
+  }
+
+  /** Nur den Stand der Zusammenfassung neu holen (Sprachzeile: nach dem Anfordern, während die Übersetzung läuft). */
+  reloadSummary(): void {
+    const lang = this.want();
+    if (!lang) return;
+    this.summaryOf(lang).subscribe({
+      next: s => {
+        const before = this.summary();
+        this.summary.set(s);
+        if (s.markdown && s.markdown !== before?.markdown) { this.loadBooks(); this.loadEvals(); }
+      },
+      error: () => { /* Hintergrund-Abfrage: der nächste Lauf versucht es wieder */ },
+    });
+  }
+
   load(): void {
     this.loading.set(true);
     this.failed.set(false);
@@ -587,17 +626,15 @@ export class ClubGameSummaryComponent implements OnInit {
     const ownToken = this.gameShareToken;
     const link = this.clubLinkToken;
     const anon = this.anonToken;
-    const load: Observable<[SharedGame, ClubGameSummary]> = anon !== null
-      ? forkJoin([this.games.getAnonShared(anon), this.summaries.getAnonOwn(anon)])
-      : link !== null
-      ? forkJoin([this.games.linkedClubGame(link), this.summaries.getLinked(link)])
-      : ownToken !== null
-      ? forkJoin([this.games.getShared(ownToken), this.summaries.getSharedOwn(ownToken)])
-      : token !== null
-      ? forkJoin([this.games.sharedClubGame(token, this.gameId), this.summaries.getShared(token, this.gameId)])
-      : this.own
-      ? forkJoin([this.games.get(this.gameId), this.summaries.getOwn(this.gameId)])
-      : forkJoin([this.games.clubGame(this.gameId), this.summaries.get(this.gameId)]);
+    const game$: Observable<SharedGame> = anon !== null ? this.games.getAnonShared(anon)
+      : link !== null ? this.games.linkedClubGame(link)
+      : ownToken !== null ? this.games.getShared(ownToken)
+      : token !== null ? this.games.sharedClubGame(token, this.gameId)
+      : this.own ? this.games.get(this.gameId)
+      : this.games.clubGame(this.gameId);
+    // Sprache zuerst (Profil, je Konto ohnehin einmal geladen; Gäste sofort die Oberfläche), dann Partie + Text.
+    const load: Observable<[SharedGame, ClubGameSummary]> = this.languages.effective().pipe(
+      switchMap(lang => { this.want.set(lang); return forkJoin([game$, this.summaryOf(lang)]); }));
     load.subscribe({
       next: ([g, s]) => {
         this.game.set(g); this.summary.set(s); this.loading.set(false); this.loadBooks(); this.loadEvals();

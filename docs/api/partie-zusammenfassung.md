@@ -33,7 +33,7 @@ mit Vereinspartie 236 (Fable-Erklärungen der Fehler-Vergleiche, 0.908.0).
 | Weg | Recht | Zweck |
 |---|---|---|
 | `GET api/league/club/games/{id}/summary` | `league.view`, Verein der Partie | `{ status: none\|requested\|running\|done\|failed, markdown, doneAt, requestedAt, stale, model, error }` |
-| `POST api/league/club/games/{id}/summary` | Admin (sonst 403) | anfordern / neu anfordern |
+| `POST api/league/club/games/{id}/summary` | Admin (sonst 403); seit 1.150.0 auch Leser für eine weitere Sprache | anfordern / neu anfordern, Rumpf `{ lang }` (siehe „Sprachen“) |
 | `GET api/admin/club-game-summaries` | Admin | offene Aufträge `[{ clubGameId, clubId, requestedAt, requestedByUserId }]` |
 | `POST api/admin/club-game-summaries/{id}/start` | Admin | übernehmen; 409 wenn nicht offen |
 | `PUT api/admin/club-game-summaries/{id}` | Admin | `{ markdown, model }` abliefern (≤ 200 000 Zeichen); auch ohne `start` (Handlauf), aber nur, wenn es die Zeile schon gibt (sonst 404, R4-005) |
@@ -47,6 +47,55 @@ Seit 09.11. gibt es die FERTIGE Zusammenfassung auch über den Teilen-Link (`Lea
 `api/league/s/{token}/club`, Route der App `s/:token/club-games/:id/summary`, `ClubGameSummaryComponent` im
 `shareToken`-Modus): lesend, ohne Anfordern; Warte-Stand, Modell und Fehlertext bleiben den Vereinsmitgliedern vorbehalten.
 Wer den Link hat, liest also den Text der Zusammenfassung.
+
+## Sprachen: Zusammenfassung in der Sprache des Spielers (1.150.0)
+
+Wunsch Patrik 2026-12-12 („ja, in Sprache des Spielers“). Eine Zusammenfassung gibt es je **(Partie, Sprache)**: Spalte
+`Lang` (`varchar(8)`, Vorgabe `de`) an `OwnGameSummaries` und `ClubGameSummaries`, eindeutig je `(SavedGameId, Lang)` bzw.
+`(ClubGameId, Lang)`; Bestand = `de` (Migration `SummaryLanguagePerRow`, idempotent per `ADD COLUMN IF NOT EXISTS`/`CREATE
+UNIQUE INDEX IF NOT EXISTS`). Sprachen = die 25 Oberflächensprachen (`SummaryLanguages`, über `CourseTranslationLanguages`).
+Deutsch bleibt Vorgabe der automatischen Liga-/Übertragungs-Zusammenfassungen und jedes Aufrufs ohne Sprache.
+
+**Gewünschte Sprache** = Profil-Einstellung „Sprache der Partie-Zusammenfassung“ (`summaryLanguage` an `GET/PUT /api/profile`,
+`null` = wie die Oberfläche, siehe `docs/api/profil.md`), sonst die Oberflächensprache; Gäste immer die Oberfläche. Frontend:
+`SummaryLanguageService.effective()`; alle Lese-Wege schicken sie als `?lang=`.
+
+**Welche Fassung gezeigt wird** (`SummaryLanguages.Pick`): Text in der gewünschten Sprache → sonst ein Text in einer anderen
+(Deutsch zuerst, dann die jüngste) → sonst der Stand der gewünschten → sonst ein offener Stand. Die Antwort sagt mit `lang`,
+welche Sprache sie zeigt, `languages` = alle Sprachen mit Text, `translation` = Stand der gewünschten Sprache, solange sie
+unterwegs/gescheitert ist und nicht selbst gezeigt wird (`{ lang, status: requested|running|failed, requestedAt,
+runningSeconds, error }`). Eigene Partie: ein Vereinstext in der gewünschten Sprache schlägt den eigenen in einer anderen.
+Teilen-Links (`/g/`, `/ga/`, `/s/…`, `/cg/`) nehmen `?lang=` genauso (angemeldete Betrachter: ihre Einstellung) und zeigen
+sonst die vorhandene Fassung; anfordern geht dort nie.
+
+**Anfordern in einer Sprache** — Rumpf `{ lang }`:
+- Eigene Partie (`POST api/games/{id}/summary`): wie bisher, Tageskontingent; ohne Text schreibt der Watcher direkt in `lang`.
+- Vereinspartie (`POST api/league/club/games/{id}/summary`): Admins jederzeit. **Jeder, der die Partie lesen darf** (1.150.0),
+  darf eine weitere Sprache anfordern, sobald es einen Text gibt (sonst 403); schon vorhandene/offene Sprache = nur Stand.
+  Deckel je Nutzer und Tag `ClubGameSummaries:DailyTranslationsPerUser` (Vorgabe 3, gezählt über die heute von ihm
+  angeforderten Zeilen ohne `AutoRequestedAt`), darüber 429 `summary_quota`. Unbekannte Sprache 400 `unsupported-language`.
+- Oberfläche: Sprachzeile `SummaryLanguageBarComponent` unter dem Kopf der Zusammenfassung (Hinweis „Diese Zusammenfassung
+  ist auf Deutsch …“ + „Auf <Sprache> anfordern“, Stand mit Uhr, Abfrage alle 15 s, gescheitert = erneut). Bei einer eigenen
+  Partie mit Vereinstext (`source: club`) geht die Anforderung an die Vereinspartie. „Neu schreiben“ schreibt den GEZEIGTEN
+  Text in seiner Sprache neu.
+
+**Watcher** (Admin-API, `?lang=` an `start`, `PUT` und `fail`; ohne = `de`, also rückwärtskompatibel): die Warteschlangen
+tragen `lang` und `sourceLang` — die beste andere Sprache mit fertigem Text zur selben Zugfolge, `null`, wenn neu zu schreiben
+ist (auch beim Neuschreiben einer vorhandenen Sprache). `GET api/admin/{club,own}-game-summaries/{id}/text?lang=` liefert
+`{ lang, markdown }` der Quelle. Übersetzungen warten nicht auf die Hintergrund-Rechnung. `PUT …?lang=de` legt die fehlende
+Sprache an, wenn zur selben Partie ein Auftrag in einer anderen Sprache läuft (Fall B: der Watcher schreibt erst deutsch, dann
+die Übersetzung). Zug-Änderung (`MovesChangedAsync`) und Signalzug-Reparatur fordern jede vorhandene Sprache neu an.
+`~/claude/formulare-bot` (nicht im Repo): `watch.sh` liest Sprache/Quelle aus der Warteschlange (Schlüssel `g<id>-<lang>` in
+`state.tsv`, Deutsch wie bisher `g<id>`), holt die Quelle nach `source.md`, `instructions-summary.md` Abschnitt „Andere
+Sprachen“, Prüfung `bin/check-translation` (`lib/check_translation.py`: Diagramme, Bücher, Merksatz-Zeilen, Züge in Zielnotation,
+Überschriften, roter Faden, kein HTML).
+
+**Notation und Erkennung je Sprache** — Figurenbuchstaben wie die Zuganzeige: de/hr K D T L S, **hu K V B F H** (B = Turm),
+sonst englisch. Die Seite liest einen Text mit `summaryNotation(lang)` (`explanation-lines.ts`, durchgereicht an
+`mergeGameSection`/`linkSummaryMoves`). Die Überschrift des Partie-Abschnitts und der Anfang des roten Fadens stehen je Sprache
+in `SummaryLanguages.GameHeadings`/`RedThreadStarts` (API, erkennt damit den roten Faden), `SUMMARY_GAME_HEADINGS`
+(summary-language.service.ts) und `lib/summary_langs.py` — handgespiegelt, Literal-Tests auf beiden Repo-Seiten. Der Marker
+`> **Merksatz:** <kennung>` bleibt in allen Sprachen wörtlich.
 
 ## Roter Faden ganz oben (1.021.0)
 

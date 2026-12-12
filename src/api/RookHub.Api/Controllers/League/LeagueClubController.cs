@@ -542,14 +542,15 @@ public class LeagueShareClubController : BaseApiController
     /// <c>innerHTML</c> (<c>summary-markdown.util.ts</c>). Ob über Links hochgeladene Partien überhaupt zusammengefasst werden,
     /// ist offen (User).</para></summary>
     [HttpGet("games/{id:int}/summary")]
-    public async Task<IActionResult> GameSummary(string token, int id, [FromServices] LeagueFixtureGames fixtures,
+    public async Task<IActionResult> GameSummary(string token, int id, [FromQuery] string? lang, [FromServices] LeagueFixtureGames fixtures,
         [FromServices] ClubGameSummaries summaries, CancellationToken ct)
     {
-        if (await ClubOfLinkedGameAsync(token, id, fixtures, ct) is not { } club || await summaries.GetAsync(club, id, ct) is not { } s)
+        if (await ClubOfLinkedGameAsync(token, id, fixtures, ct) is not { } club || await summaries.GetAsync(club, id, lang, ct) is not { } s)
             return NotFound();
+        // ?lang= (1.150.0): Sprache des Lesers bevorzugt, sonst die vorhandene Fassung; nur fertige Texte, kein Stand.
         return Ok(s.Markdown is null
             ? new ClubGameSummaryDto("none", null, null, null, false, null, null)
-            : new ClubGameSummaryDto("done", s.Markdown, s.DoneAt, null, s.Stale, null, null));
+            : new ClubGameSummaryDto("done", s.Markdown, s.DoneAt, null, s.Stale, null, null, Lang: s.Lang, Languages: s.Languages));
     }
 
     /// <summary>Empfohlene Übungen derselben Partie (0.960.0), Regel wie <see cref="Game"/>.</summary>

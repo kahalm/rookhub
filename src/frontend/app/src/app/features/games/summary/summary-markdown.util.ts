@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { KnownPosition, explanationParts } from '../explanation-lines';
+import { KnownPosition, MoveNotation, explanationParts } from '../explanation-lines';
 import type { LiveMove } from '../live-engine-session';
 import type { GameTextSegment } from './summary-game-text.util';
 
@@ -276,14 +276,14 @@ export function gamePositions({ fens, lastMoves, sans }: Positions): KnownPositi
  * Züge in Überschriften, Absätzen, Listen, Zitaten, Tabellen, Bildunterschriften und Buch-Begründungen klickbar machen;
  * Unauflösbares bleibt Text.
  */
-export function linkSummaryMoves(blocks: SummaryBlock[], positions: Positions): SummaryBlock[] {
+export function linkSummaryMoves(blocks: SummaryBlock[], positions: Positions, notation: MoveNotation = 'de'): SummaryBlock[] {
   const game = gamePositions(positions);
   const link = (parts: InlinePart[]): InlinePart[] => {
     const known: KnownPosition[] = [];   // je Absatz: „Nach 12.Sd3 kann Schwarz 12...b6“ bezieht sich aufeinander
     return parts.flatMap(p => {
       if (p.code || p.link) return [p];   // ein Linktext bleibt ganz — „Kosakowski – Nie (2025)“ ist keine Zugfolge
       const { text: _, ...style } = p;
-      return explanationParts(p.text, game[0].fen, game, known).map(x => ({ ...style, ...x }));
+      return explanationParts(p.text, game[0].fen, game, known, undefined, notation).map(x => ({ ...style, ...x }));
     });
   };
   return blocks.map(b => {

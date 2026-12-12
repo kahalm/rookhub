@@ -771,7 +771,7 @@ describe('ClubGameSummaryComponent — Teilen-Menü', () => {
     fixture.detectChanges();
     http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/games/anon/weg').flush('', { status: 404, statusText: 'Not Found' });
-    http.match('/api/games/anon/weg/summary');
+    http.match(r => r.url === '/api/games/anon/weg/summary');
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('.empty-state.not-found p')?.textContent).toContain('games.shared.notFound');
   });

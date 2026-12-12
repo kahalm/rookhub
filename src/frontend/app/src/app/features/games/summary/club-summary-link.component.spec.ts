@@ -5,6 +5,10 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../core/auth.service';
 import { ClubSummaryLinkComponent, formatElapsed } from './club-summary-link.component';
+import { HttpRequest } from '@angular/common/http';
+
+/** Anfrage an `url`, gleich mit welchem `?lang=` (1.150.0: die Lese-Wege tragen die Sprache der Zusammenfassung). */
+const byUrl = (url: string) => (r: HttpRequest<unknown>) => r.url === url;
 
 describe('ClubSummaryLinkComponent (0.913.0)', () => {
   function setup(isAdmin: boolean, allowAgain = false) {
@@ -24,7 +28,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('zeigt den Link, sobald es einen Text gibt — ohne Anforder-Knopf für Nicht-Admins', () => {
     const { f, http, el } = setup(false);
-    http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'done', markdown: '# x' });
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'done', markdown: '# x' });
     f.detectChanges();
     expect(el.querySelector('a.summary-link')?.getAttribute('href')).toBe('/club-games/236/summary');
     expect(el.querySelector('.summary-request')).toBeNull();
@@ -32,13 +36,13 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('0.916.0: vorhandener Text — „neu anfordern" nur auf der Zusammenfassungsseite, nicht in der Partie-Kopfzeile', () => {
     const header = setup(true);
-    header.http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'done', markdown: '# x' });
+    header.http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'done', markdown: '# x' });
     header.f.detectChanges();
     expect(header.el.querySelector('a.summary-link')).not.toBeNull();
     expect(header.el.querySelector('.summary-request')).toBeNull();
     TestBed.resetTestingModule();
     const page = setup(true, true);
-    page.http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'done', markdown: '# x' });
+    page.http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'done', markdown: '# x' });
     page.f.detectChanges();
     expect(page.el.querySelector('.summary-request')?.textContent).toContain('games.summary.requestAgain');
   });
@@ -47,13 +51,13 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
   // „Zusammenfassung anfordern“ die Hauptaktion; in der Partie-Kopfzeile bleibt es ein Textknopf.
   it('prominent: ohne Text ein gefüllter Anfordern-Knopf, sonst Textknopf', () => {
     const header = setup(true);
-    header.http.expectOne('/api/league/club/games/236/summary').flush(none);
+    header.http.expectOne(byUrl('/api/league/club/games/236/summary')).flush(none);
     header.f.detectChanges();
     expect(header.el.querySelector('.summary-request')!.classList).not.toContain('mat-mdc-unelevated-button');
     TestBed.resetTestingModule();
     const page = setup(true);
     page.f.componentRef.setInput('prominent', true);
-    page.http.expectOne('/api/league/club/games/236/summary').flush(none);
+    page.http.expectOne(byUrl('/api/league/club/games/236/summary')).flush(none);
     page.f.detectChanges();
     const btn = page.el.querySelector('.summary-request')!;
     expect(btn.classList).toContain('mat-mdc-unelevated-button');
@@ -75,7 +79,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
     f.componentRef.setInput('gameId', 236);
     f.componentRef.setInput('shareToken', 'abc');
     f.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/league/s/abc/club/games/236/summary').flush({ ...none, status: 'none' });
+    TestBed.inject(HttpTestingController).expectOne(byUrl('/api/league/s/abc/club/games/236/summary')).flush({ ...none, status: 'none' });
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('.summary-request')).toBeNull();
@@ -99,13 +103,13 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
       return { f, http: TestBed.inject(HttpTestingController), el: f.nativeElement as HTMLElement };
     }
     const empty = own();
-    empty.http.expectOne('/api/games/shared/a%2Fb/summary').flush({ status: 'none', markdown: null, doneAt: null, stale: false, model: null });
+    empty.http.expectOne(byUrl('/api/games/shared/a%2Fb/summary')).flush({ status: 'none', markdown: null, doneAt: null, stale: false, model: null });
     empty.f.detectChanges();
     expect(empty.el.querySelector('a.summary-link')).toBeNull();
     expect(empty.el.querySelector('.summary-request')).toBeNull();
     TestBed.resetTestingModule();
     const done = own();
-    done.http.expectOne('/api/games/shared/a%2Fb/summary').flush({ status: 'done', markdown: '# x', doneAt: null, stale: false, model: null });
+    done.http.expectOne(byUrl('/api/games/shared/a%2Fb/summary')).flush({ status: 'done', markdown: '# x', doneAt: null, stale: false, model: null });
     done.f.detectChanges();
     expect(done.el.querySelector('a.summary-link')?.getAttribute('href')).toContain('/g/a%2Fb/summary');
     expect(done.el.querySelector('.summary-request')).toBeNull();
@@ -113,11 +117,11 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('Admin: anfordern schickt POST und zeigt danach den Wartestand', () => {
     const { f, http, el } = setup(true);
-    http.expectOne('/api/league/club/games/236/summary').flush(none);
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush(none);
     f.detectChanges();
     expect(el.querySelector('a.summary-link')).toBeNull();
     (el.querySelector('.summary-request') as HTMLButtonElement).click();
-    const req = http.expectOne('/api/league/club/games/236/summary');
+    const req = http.expectOne(byUrl('/api/league/club/games/236/summary'));
     expect(req.request.method).toBe('POST');
     req.flush({ ...none, status: 'requested' });
     f.detectChanges();
@@ -127,7 +131,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('0.914.0: angefordert, Hintergrund noch nicht durch — Hinweis mit Fortschritt statt nur „angefordert"', () => {
     const { f, http, el } = setup(true);
-    http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'requested', readiness: {
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'requested', readiness: {
       ready: false, hasAnalysis: true, analysisDone: true, refining: true, refinedPositions: 56, totalPositions: 62,
       comparisonsPlanned: false, comparisonsDone: 0, comparisonsTotal: 0 } });
     f.detectChanges();
@@ -163,10 +167,10 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('0.923.0: eigene Partie — der Besitzer ohne Adminrechte fordert über die Partie an', () => {
     const { f, http, el } = setupOwn();
-    http.expectOne('/api/games/142/summary').flush({ ...none, quotaLeft: 2, quotaLimit: 2 });
+    http.expectOne(byUrl('/api/games/142/summary')).flush({ ...none, quotaLeft: 2, quotaLimit: 2 });
     f.detectChanges();
     (el.querySelector('.summary-request') as HTMLButtonElement).click();
-    const req = http.expectOne('/api/games/142/summary');
+    const req = http.expectOne(byUrl('/api/games/142/summary'));
     expect(req.request.method).toBe('POST');
     req.flush({ ...none, status: 'requested', quotaLeft: 1, quotaLimit: 2 });
     f.detectChanges();
@@ -175,20 +179,20 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('0.923.0: Kontingent verbraucht — Hinweis statt Knopf, Link führt zur eigenen Seite', () => {
     const { f, http, el } = setupOwn();
-    http.expectOne('/api/games/142/summary').flush({ ...none, quotaLeft: 0, quotaLimit: 2 });
+    http.expectOne(byUrl('/api/games/142/summary')).flush({ ...none, quotaLeft: 0, quotaLimit: 2 });
     f.detectChanges();
     expect(el.querySelector('.summary-request')).toBeNull();
     expect(el.querySelector('.summary-wait')?.textContent).toContain('games.summary.quotaUsed');
     TestBed.resetTestingModule();
     const done = setupOwn();
-    done.http.expectOne('/api/games/142/summary').flush({ ...none, status: 'done', markdown: '# x', quotaLeft: 0, quotaLimit: 2 });
+    done.http.expectOne(byUrl('/api/games/142/summary')).flush({ ...none, status: 'done', markdown: '# x', quotaLeft: 0, quotaLimit: 2 });
     done.f.detectChanges();
     expect(done.el.querySelector('a.summary-link')?.getAttribute('href')).toBe('/games/142/summary');
   });
 
   it('0.954.0: eigene Partie, angeforderte Vereins-Zusammenfassung — Sanduhr + Zähler statt Anfordern', () => {
     const { f, http, el } = setupOwn();
-    http.expectOne('/api/games/142/summary').flush({ ...none, status: 'requested', source: 'club', clubGameId: 38,
+    http.expectOne(byUrl('/api/games/142/summary')).flush({ ...none, status: 'requested', source: 'club', clubGameId: 38,
       runningSeconds: 65, readiness: null, quotaLeft: 2, quotaLimit: 2 });
     f.detectChanges();
     expect(el.querySelector('.summary-request')).toBeNull();
@@ -198,27 +202,27 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('0.954.0: eigene Partie, fertige Vereins-Zusammenfassung — Link zur Vereinspartie; ohne clubGameId zur eigenen Seite', () => {
     const { f, http, el } = setupOwn();
-    http.expectOne('/api/games/142/summary').flush({ ...none, status: 'done', markdown: '# v', source: 'club', clubGameId: 38, quotaLeft: 2, quotaLimit: 2 });
+    http.expectOne(byUrl('/api/games/142/summary')).flush({ ...none, status: 'done', markdown: '# v', source: 'club', clubGameId: 38, quotaLeft: 2, quotaLimit: 2 });
     f.detectChanges();
     expect(el.querySelector('a.summary-link')?.getAttribute('href')).toBe('/club-games/38/summary');
     expect(el.querySelector('.summary-request')).toBeNull();
     TestBed.resetTestingModule();
     const e7 = setupOwn();
-    e7.http.expectOne('/api/games/142/summary').flush({ ...none, status: 'done', markdown: '# v', source: 'club', clubGameId: null, quotaLeft: 2, quotaLimit: 2 });
+    e7.http.expectOne(byUrl('/api/games/142/summary')).flush({ ...none, status: 'done', markdown: '# v', source: 'club', clubGameId: null, quotaLeft: 2, quotaLimit: 2 });
     e7.f.detectChanges();
     expect(e7.el.querySelector('a.summary-link')?.getAttribute('href')).toBe('/games/142/summary');
   });
 
   it('zeigt beim Schreiben, wie lange es schon läuft', () => {
     const { f, http, el } = setup(true);
-    http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'running', runningSeconds: 125 });
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'running', runningSeconds: 125 });
     f.detectChanges();
     expect(el.querySelector('.summary-timer')?.textContent).toBe('2:05');
   });
 
   it('angefordert: Zähler auch dann, Neu-Anfordern mit vorhandenem Text eingeschlossen', () => {
     const { f, http, el } = setup(true, true);
-    http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'requested', markdown: '# x', runningSeconds: 65 });
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'requested', markdown: '# x', runningSeconds: 65 });
     f.detectChanges();
     expect(el.querySelector('.summary-wait')?.textContent).toContain('games.summary.requested');
     expect(el.querySelector('.summary-timer')?.textContent).toBe('1:05');
@@ -226,7 +230,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('angefordert, Hintergrund rechnet noch: Zähler neben „requested“, vor dem (i)', () => {
     const { f, http, el } = setup(true);
-    http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'requested', runningSeconds: 7, readiness: {
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'requested', runningSeconds: 7, readiness: {
       ready: false, hasAnalysis: true, analysisDone: false, refining: false, refinedPositions: 0, totalPositions: 62,
       comparisonsPlanned: false, comparisonsDone: 0, comparisonsTotal: 0 } });
     f.detectChanges();
@@ -243,17 +247,17 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
       const url = '/api/league/club/games/236/summary';
       const computing = { ...readinessDone, ready: false, comparisonsDone: 10 };
       const { f, http, el } = setup(true);
-      http.expectOne(url).flush({ ...none, status: 'requested', runningSeconds: 2095, readiness: computing });
+      http.expectOne(byUrl(url)).flush({ ...none, status: 'requested', runningSeconds: 2095, readiness: computing });
       jasmine.clock().tick(5000);
       f.detectChanges();
       expect(el.querySelector('.summary-timer')?.textContent).toBe('35:00');
       jasmine.clock().tick(5000);
-      http.expectOne(url).flush({ ...none, status: 'requested', runningSeconds: null, readiness: readinessDone });
+      http.expectOne(byUrl(url)).flush({ ...none, status: 'requested', runningSeconds: null, readiness: readinessDone });
       f.detectChanges();
       expect(el.querySelector('.summary-wait')?.textContent).toContain('games.summary.queued');
       expect(el.querySelector('.summary-timer')).toBeNull();
       jasmine.clock().tick(10000);
-      http.expectOne(url).flush({ ...none, status: 'running', runningSeconds: 2, readiness: readinessDone });
+      http.expectOne(byUrl(url)).flush({ ...none, status: 'running', runningSeconds: 2, readiness: readinessDone });
       f.detectChanges();
       expect(el.querySelector('.summary-timer')?.textContent).toBe('0:02');
       jasmine.clock().tick(3000);
@@ -263,13 +267,13 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
     it('angefordert: zählt je Sekunde und sieht alle 10 s nach', () => {
       const { f, http, el } = setup(true);
-      http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'requested', runningSeconds: 5 });
+      http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'requested', runningSeconds: 5 });
       jasmine.clock().tick(9000);
       f.detectChanges();
       expect(el.querySelector('.summary-timer')?.textContent).toBe('0:14');
       http.expectNone('/api/league/club/games/236/summary');
       jasmine.clock().tick(1000);
-      http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'running', runningSeconds: 1 });
+      http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'running', runningSeconds: 1 });
       f.detectChanges();
       expect(el.querySelector('.summary-timer')?.textContent).toBe('0:01'); // Wechsel aufs Schreiben: gewollt von vorn
     });
@@ -280,7 +284,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('Rechnung durch, noch nicht abgeholt: „in der Warteschlange“, kein Zähler — auch auf der Detailseite', () => {
     const { f, http, el } = setup(true, true);
-    http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'requested', markdown: '# x', runningSeconds: null, readiness: readinessDone });
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'requested', markdown: '# x', runningSeconds: null, readiness: readinessDone });
     f.detectChanges();
     expect(el.querySelector('.summary-wait')?.textContent).toContain('games.summary.queued');
     expect(el.querySelector('.summary-timer')).toBeNull();
@@ -289,7 +293,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('beim Schreiben immer „wird geschrieben“, auch wenn die Bereitschaft wieder kippt', () => {
     const { f, http, el } = setup(true);
-    http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'running', runningSeconds: 4,
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'running', runningSeconds: 4,
       readiness: { ...readinessDone, ready: false, comparisonsDone: 10 } });
     f.detectChanges();
     expect(el.querySelector('.summary-wait')?.textContent).toContain('games.summary.running');
@@ -299,7 +303,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('ohne Zeitangabe des Servers oder fertig: kein Zähler', () => {
     const { f, http, el } = setup(true);
-    http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'requested' });
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'requested' });
     f.detectChanges();
     expect(el.querySelector('.summary-timer')).toBeNull();
     f.componentInstance.state.set({ ...none, status: 'done', markdown: '# x', runningSeconds: 40 } as never);
@@ -315,7 +319,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
 
   it('0.914.0: bereit — wieder der normale Wartevermerk', () => {
     const { f, http, el } = setup(true);
-    http.expectOne('/api/league/club/games/236/summary').flush({ ...none, status: 'running', readiness: {
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'running', readiness: {
       ready: true, hasAnalysis: true, analysisDone: true, refining: false, refinedPositions: 62, totalPositions: 62,
       comparisonsPlanned: true, comparisonsDone: 11, comparisonsTotal: 11 } });
     f.detectChanges();
@@ -331,7 +335,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
     const f = TestBed.createComponent(ClubSummaryLinkComponent);
     f.componentRef.setInput('clubLinkToken', 'tok');
     f.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/league/s-club-game/tok/summary').flush({ ...none, status: 'done', markdown: '# x' });
+    TestBed.inject(HttpTestingController).expectOne(byUrl('/api/league/s-club-game/tok/summary')).flush({ ...none, status: 'done', markdown: '# x' });
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('a.summary-link')?.getAttribute('href')).toBe('/cg/tok/summary');

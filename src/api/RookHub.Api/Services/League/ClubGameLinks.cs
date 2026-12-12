@@ -95,16 +95,16 @@ public sealed class ClubGameLinks(AppDbContext db, LeagueClubService club, ClubG
     }
 
     /// <summary>Fertige Zusammenfassung, nur lesend: ohne Text <c>none</c>; Warte-Stand, Modell und Fehler bleiben Vereinsmitgliedern
-    /// vorbehalten. <c>null</c> = ungültiger Link.</summary>
-    public async Task<ClubGameSummaryDto?> SummaryAsync(string token, CancellationToken ct)
+    /// vorbehalten. <c>null</c> = ungültiger Link. <paramref name="lang"/> (1.150.0) = Sprache des Lesers, sonst die vorhandene Fassung.</summary>
+    public async Task<ClubGameSummaryDto?> SummaryAsync(string token, CancellationToken ct, string? lang = null)
     {
         if (await OpenAsync(token, ct) is not var (g, c)) return null;
-        var s = await summaries.GetAsync(c, g.Id, ct);
+        var s = await summaries.GetAsync(c, g.Id, lang, ct);
         if (s?.Markdown is null) return new ClubGameSummaryDto("none", null, null, null, false, null, null);
         var text = g.Anonymized ? SafeSummary(s.Markdown, g) : s.Markdown;
         return text is null
             ? new ClubGameSummaryDto("none", null, null, null, false, null, null)
-            : new ClubGameSummaryDto("done", text, s.DoneAt, null, s.Stale, null, null);
+            : new ClubGameSummaryDto("done", text, s.DoneAt, null, s.Stale, null, null, Lang: s.Lang, Languages: s.Languages);
     }
 
     private static readonly Regex PairingMention = new(@"[\s,·–-]*\b(?:Runde|Round|Rd\.?|Brett|Board)\s*\d+\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

@@ -907,6 +907,11 @@
       "title": "Analizza partita",
       "ask": "Chiedi ogni volta",
       "hint": "Cosa fa “Analizza partita” — chiedere, sempre con o sempre senza motore. Vale su tutti i tuoi dispositivi."
+    },
+    "summaryLanguage": {
+      "title": "Lingua dei riassunti di partita",
+      "sameAsUi": "Come l'interfaccia",
+      "hint": "I riassunti di partita di Claude vengono mostrati e richiesti in questa lingua. Se un riassunto esiste solo in un'altra lingua, puoi richiederne la traduzione."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Allena le tattiche",
         "trainHint": "Aggiunge gli esercizi di questa partita come capitolo del tuo corso «Tattiche personali» e lo apre.",
         "trainFailed": "Impossibile aprire il corso."
+      },
+      "lang": {
+        "shownIn": "Questo riassunto è in {{shown}}: la versione in {{lang}} non c'è ancora.",
+        "pending": "Versione in {{lang}} richiesta: apparirà qui appena pronta.",
+        "running": "La versione in {{lang}} è in scrittura …",
+        "failed": "Impossibile creare la versione in {{lang}}. Mostrato: {{shown}}.",
+        "request": "Richiedi in {{lang}}",
+        "requestedToast": "Versione in {{lang}} richiesta."
       }
     },
     "onlyMine": "Solo le mie partite",

@@ -1017,6 +1017,11 @@
       "title": "Partie analysieren",
       "ask": "Jedes Mal fragen",
       "hint": "Was „Partie analysieren“ tut — fragen, immer mit oder immer ohne Engine. Gilt auf allen deinen Geräten."
+    },
+    "summaryLanguage": {
+      "title": "Sprache der Partie-Zusammenfassung",
+      "sameAsUi": "Wie Oberflächensprache",
+      "hint": "Partie-Zusammenfassungen von Claude werden in dieser Sprache gezeigt und angefordert. Gibt es eine Zusammenfassung nur in einer anderen Sprache, kannst du eine Übersetzung anfordern."
     }
   },
   "legal": {
@@ -4199,7 +4204,15 @@
       "shareAnon": "Anonym teilen",
       "anonCopied": "Anonymer Link kopiert – der Empfänger sieht keine Spielernamen.",
       "anonNoText": "Anonymer Link erstellt – aber der Text nennt einen Namen, der sich nicht sicher entfernen lässt. Der Link zeigt deshalb nur die Partie ohne Namen, keine Zusammenfassung.",
-      "shareFailed": "Der Link konnte nicht erstellt werden."
+      "shareFailed": "Der Link konnte nicht erstellt werden.",
+      "lang": {
+        "shownIn": "Diese Zusammenfassung ist auf {{shown}} – die Fassung auf {{lang}} gibt es noch nicht.",
+        "pending": "Fassung auf {{lang}} angefordert – sie erscheint hier, sobald sie fertig ist.",
+        "running": "Die Fassung auf {{lang}} wird geschrieben …",
+        "failed": "Die Fassung auf {{lang}} konnte nicht erstellt werden. Gezeigt: {{shown}}.",
+        "request": "Auf {{lang}} anfordern",
+        "requestedToast": "Fassung auf {{lang}} angefordert."
+      }
     },
     "onlyMine": "Nur meine Partien",
     "onlyMineEmpty": "Hier ist keine eigene Partie – ohne Häkchen bei „Nur meine Partien“ siehst du alle.",

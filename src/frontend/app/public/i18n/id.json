@@ -907,6 +907,11 @@
       "title": "Analisis partai",
       "ask": "Tanya setiap kali",
       "hint": "Apa yang dilakukan “Analisis partai” — bertanya, selalu dengan atau selalu tanpa mesin. Berlaku di semua perangkat Anda."
+    },
+    "summaryLanguage": {
+      "title": "Bahasa ringkasan partai",
+      "sameAsUi": "Sama dengan antarmuka",
+      "hint": "Ringkasan partai dari Claude ditampilkan dan diminta dalam bahasa ini. Jika ringkasan hanya ada dalam bahasa lain, kamu bisa meminta terjemahan."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Latih taktik",
         "trainHint": "Menambahkan soal dari partai ini sebagai bab di kursus “Taktik pribadi” Anda dan membukanya.",
         "trainFailed": "Kursus tidak dapat dibuka."
+      },
+      "lang": {
+        "shownIn": "Ringkasan ini dalam bahasa {{shown}} – versi bahasa {{lang}} belum ada.",
+        "pending": "Versi bahasa {{lang}} diminta – akan muncul di sini setelah siap.",
+        "running": "Versi bahasa {{lang}} sedang ditulis …",
+        "failed": "Versi bahasa {{lang}} tidak dapat dibuat. Ditampilkan: {{shown}}.",
+        "request": "Minta dalam bahasa {{lang}}",
+        "requestedToast": "Versi bahasa {{lang}} diminta."
       }
     },
     "onlyMine": "Hanya permainan saya",

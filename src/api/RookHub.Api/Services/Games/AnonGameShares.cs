@@ -54,18 +54,20 @@ public sealed class AnonGameShares(AppDbContext db)
     }
 
     /// <summary>Fertiger Text ohne Namen; ohne Text — oder wenn ein Name darin stehen bliebe — <c>none</c>. <c>null</c> = ungültiger Link.</summary>
-    public async Task<SharedOwnGameSummaryDto?> SummaryAsync(string token, CancellationToken ct = default) =>
-        await OpenAsync(token, ct) is { } g ? await SummaryOfAsync(g, ct) : null;
+    /// <paramref name="lang"/> (1.150.0) = Sprache des Betrachters, sonst die vorhandene Fassung.
+    public async Task<SharedOwnGameSummaryDto?> SummaryAsync(string token, CancellationToken ct = default, string? lang = null) =>
+        await OpenAsync(token, ct) is { } g ? await SummaryOfAsync(g, ct, lang) : null;
 
     private static readonly SharedOwnGameSummaryDto None = new("none", null, null, false, null);
 
-    private async Task<SharedOwnGameSummaryDto> SummaryOfAsync(SavedGame g, CancellationToken ct)
+    private async Task<SharedOwnGameSummaryDto> SummaryOfAsync(SavedGame g, CancellationToken ct, string? lang = null)
     {
-        var s = await db.OwnGameSummaries.AsNoTracking().FirstOrDefaultAsync(x => x.SavedGameId == g.Id, ct);
+        var s = await OwnGameSummaries.TextRowAsync(db, g.Id, lang, ct);
         if (s?.Markdown is null) return None;
-        var text = SafeSummary(s.Markdown, await NamesAsync(g, ct), german: IsGerman(s.Markdown, g.ReviewLanguage));
+        // Platzhalter nach der Sprache des Texts (1.150.0 bekannt je Fassung): deutsch „Weiß/Schwarz“, sonst „White/Black“.
+        var text = SafeSummary(s.Markdown, await NamesAsync(g, ct), german: s.Lang == SummaryLanguages.Default);
         return text is null ? None
-            : new SharedOwnGameSummaryDto("done", text, s.DoneAt, s.MovesHash != null && s.MovesHash != OwnGameSummaries.MovesHashOf(g.Pgn), s.Model);
+            : new SharedOwnGameSummaryDto("done", text, s.DoneAt, s.MovesHash != null && s.MovesHash != OwnGameSummaries.MovesHashOf(g.Pgn), s.Model, s.Lang);
     }
 
     /// <summary>Alle Namen, die im Text nicht stehen dürfen: beide Seiten (Spalten UND PGN-Kopf), der Besitzer (Konto- und
@@ -86,11 +88,6 @@ public sealed class AnonGameShares(AppDbContext db)
                 new[] { owner, p?.FirstName, p?.LastName, p?.DisplayName, p?.ChessComUsername, p?.LichessUsername, p?.DiscordUsername,
                         club?.White, club?.Black, Header("WhiteTeam"), Header("BlackTeam") });
     }
-
-    /// <summary>Platzhalter deutsch oder englisch: nach der Sprache der Partie, sonst nach dem Text selbst.</summary>
-    private static bool IsGerman(string markdown, string? lang) =>
-        lang is not null ? lang.StartsWith("de", StringComparison.OrdinalIgnoreCase)
-            : markdown.Contains("Weiß", StringComparison.Ordinal) || markdown.Contains("Schwarz", StringComparison.Ordinal);
 
     private static readonly Regex PairingMention = new(@"[\s,·–-]*\b(?:Runde|Round|Rd\.?|Brett|Board)\s*\d+\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex HeadingLine = new(@"^#{1,6}[ \t].*$", RegexOptions.Multiline | RegexOptions.CultureInvariant);

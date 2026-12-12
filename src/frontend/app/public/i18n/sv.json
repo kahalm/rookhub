@@ -907,6 +907,11 @@
       "title": "Analysera parti",
       "ask": "Fråga varje gång",
       "hint": "Vad ”Analysera parti” gör — fråga, alltid med eller alltid utan motor. Gäller på alla dina enheter."
+    },
+    "summaryLanguage": {
+      "title": "Språk för partisammanfattningar",
+      "sameAsUi": "Samma som gränssnittet",
+      "hint": "Claudes partisammanfattningar visas och begärs på det här språket. Finns en sammanfattning bara på ett annat språk kan du begära en översättning."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Träna taktik",
         "trainHint": "Lägger till partiets uppgifter som ett kapitel i din kurs ”Personliga taktiker” och öppnar det.",
         "trainFailed": "Kursen kunde inte öppnas."
+      },
+      "lang": {
+        "shownIn": "Den här sammanfattningen är på {{shown}} – versionen på {{lang}} finns inte än.",
+        "pending": "Version på {{lang}} begärd – den visas här när den är klar.",
+        "running": "Versionen på {{lang}} skrivs …",
+        "failed": "Versionen på {{lang}} kunde inte skapas. Visas: {{shown}}.",
+        "request": "Begär på {{lang}}",
+        "requestedToast": "Version på {{lang}} begärd."
       }
     },
     "onlyMine": "Bara mina partier",

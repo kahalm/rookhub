@@ -64,7 +64,7 @@ public class ClubGameLinksTests : IDisposable
         var token = await Links().CreateAsync(TestClubs.Home, g.Id, default);
         var c = new ClubGameLinkController(Links());
         Assert.IsType<NotFoundResult>(await c.Get("nix", default));
-        Assert.IsType<NotFoundResult>(await c.Summary("", default));
+        Assert.IsType<NotFoundResult>(await c.Summary("", null, default));
         Assert.IsType<NotFoundResult>(await c.Comparisons("nix", default));
         Assert.IsType<OkObjectResult>(await c.Get(token!, default));
         Assert.Null(await Links().ReadAsync(token!.ToUpperInvariant() + "x", default));

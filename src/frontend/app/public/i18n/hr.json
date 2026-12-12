@@ -1017,6 +1017,11 @@
       "title": "Analiziraj partiju",
       "ask": "Pitaj svaki put",
       "hint": "Što radi „Analiziraj partiju“ — pitaj, uvijek s engineom ili uvijek bez. Vrijedi na svim tvojim uređajima."
+    },
+    "summaryLanguage": {
+      "title": "Jezik sažetka partije",
+      "sameAsUi": "Kao jezik sučelja",
+      "hint": "Sažeci partija koje piše Claude prikazuju se i traže na ovom jeziku. Ako sažetak postoji samo na drugom jeziku, možeš zatražiti prijevod."
     }
   },
   "legal": {
@@ -4199,7 +4204,15 @@
       "shareAnon": "Podijeli anonimno",
       "anonCopied": "Anonimna poveznica kopirana – primatelj ne vidi imena igrača.",
       "anonNoText": "Anonimna poveznica je izrađena – ali tekst spominje ime koje se ne može sigurno ukloniti. Poveznica zato prikazuje samo partiju bez imena, bez sažetka.",
-      "shareFailed": "Poveznicu nije bilo moguće izraditi."
+      "shareFailed": "Poveznicu nije bilo moguće izraditi.",
+      "lang": {
+        "shownIn": "Ovaj sažetak je na jeziku: {{shown}} – verzija na jeziku {{lang}} još ne postoji.",
+        "pending": "Zatražena verzija na jeziku {{lang}} – pojavit će se ovdje kad bude gotova.",
+        "running": "Verzija na jeziku {{lang}} se piše …",
+        "failed": "Verzija na jeziku {{lang}} nije se mogla izraditi. Prikazano: {{shown}}.",
+        "request": "Zatraži na jeziku: {{lang}}",
+        "requestedToast": "Zatražena verzija na jeziku {{lang}}."
+      }
     },
     "onlyMine": "Samo moje partije",
     "onlyMineEmpty": "Ovdje nema tvojih partija – makni kvačicu „Samo moje partije“ za sve.",

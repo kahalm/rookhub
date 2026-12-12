@@ -907,6 +907,11 @@
       "title": "Analizuj partię",
       "ask": "Pytaj za każdym razem",
       "hint": "Co robi „Analizuj partię” — pyta, zawsze z silnikiem lub zawsze bez. Obowiązuje na wszystkich twoich urządzeniach."
+    },
+    "summaryLanguage": {
+      "title": "Język podsumowań partii",
+      "sameAsUi": "Jak język interfejsu",
+      "hint": "Podsumowania partii od Claude są wyświetlane i zamawiane w tym języku. Jeśli podsumowanie istnieje tylko w innym języku, możesz zamówić tłumaczenie."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Trenuj taktyki",
         "trainHint": "Dodaje zadania z tej partii jako rozdział do twojego kursu „Taktyki osobiste” i otwiera go.",
         "trainFailed": "Nie udało się otworzyć kursu."
+      },
+      "lang": {
+        "shownIn": "To podsumowanie jest w języku: {{shown}} – wersji w języku {{lang}} jeszcze nie ma.",
+        "pending": "Zamówiono wersję w języku {{lang}} – pojawi się tutaj, gdy będzie gotowa.",
+        "running": "Wersja w języku {{lang}} jest pisana …",
+        "failed": "Nie udało się utworzyć wersji w języku {{lang}}. Wyświetlono: {{shown}}.",
+        "request": "Zamów w języku: {{lang}}",
+        "requestedToast": "Zamówiono wersję w języku {{lang}}."
       }
     },
     "onlyMine": "Tylko moje partie",

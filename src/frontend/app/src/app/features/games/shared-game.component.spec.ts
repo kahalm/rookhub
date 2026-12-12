@@ -187,7 +187,9 @@ describe('SharedGameComponent', () => {
     fixture.detectChanges();
     http.expectOne('/api/games/shared/tok').flush(sharedGame('white'));
     fixture.detectChanges();
-    http.expectOne('/api/games/shared/tok/summary').flush({ status: 'done', markdown: '# x', doneAt: null, stale: false, model: null });
+    // 1.150.0: die Sprache der Zusammenfassung kommt aus dem Profil (angemeldet) — erst danach fragt der Link nach dem Text.
+    http.match('/api/profile').forEach(r => r.flush({ summaryLanguage: 'de' }));
+    http.expectOne(r => r.url === '/api/games/shared/tok/summary' && r.params.get('lang') === 'de').flush({ status: 'done', markdown: '# x', doneAt: null, stale: false, model: null });
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('a.summary-link')?.getAttribute('href')).toBe('/g/tok/summary');

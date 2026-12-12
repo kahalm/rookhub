@@ -907,6 +907,11 @@
       "title": "Analyser la partie",
       "ask": "Demander à chaque fois",
       "hint": "Ce que fait « Analyser la partie » — demander, toujours avec ou toujours sans moteur. S'applique sur tous vos appareils."
+    },
+    "summaryLanguage": {
+      "title": "Langue des résumés de partie",
+      "sameAsUi": "Comme l'interface",
+      "hint": "Les résumés de partie de Claude sont affichés et demandés dans cette langue. Si un résumé n'existe que dans une autre langue, tu peux demander une traduction."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "S’entraîner aux tactiques",
         "trainHint": "Ajoute les exercices de cette partie comme chapitre de ton cours « Tactiques personnelles » et l’ouvre.",
         "trainFailed": "Impossible d’ouvrir le cours."
+      },
+      "lang": {
+        "shownIn": "Ce résumé est en {{shown}} – la version en {{lang}} n'existe pas encore.",
+        "pending": "Version en {{lang}} demandée – elle apparaîtra ici dès qu'elle sera prête.",
+        "running": "La version en {{lang}} est en cours de rédaction …",
+        "failed": "La version en {{lang}} n'a pas pu être créée. Affiché : {{shown}}.",
+        "request": "Demander en {{lang}}",
+        "requestedToast": "Version en {{lang}} demandée."
       }
     },
     "onlyMine": "Seulement mes parties",

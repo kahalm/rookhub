@@ -51,6 +51,11 @@ public class UserProfile
 
     public int? BookStockfishDepth { get; set; }
 
+    /// <summary>Sprache der Partie-Zusammenfassungen (1.150.0): <c>null</c> = wie die Oberflächensprache, sonst eine der 25
+    /// Oberflächensprachen (<c>Services/SummaryLanguages.cs</c>). Bestimmt Anzeige, Anfordern und Teilen-Links für angemeldete Leser.</summary>
+    [MaxLength(8)]
+    public string? SummaryLanguage { get; set; }
+
     /// <summary>Spielweise je Puzzle-Bereich (Bereich → {mode, at}) als JSON, über alle Geräte (1.015.1). Vorher nur im
     /// localStorage des Geräts — der wurde beim Abmelden geräumt, und die Frage kam wieder. Lesen/Zusammenführen:
     /// <see cref="Services.Accounts.ProfileChoiceMaps"/>.</summary>

@@ -1017,6 +1017,11 @@
       "title": "Analyse game",
       "ask": "Ask every time",
       "hint": "What “Analyse game” does — ask, always with or always without engine. Applies on all your devices."
+    },
+    "summaryLanguage": {
+      "title": "Language of game summaries",
+      "sameAsUi": "Same as interface",
+      "hint": "Game summaries by Claude are shown and requested in this language. If a summary only exists in another language, you can request a translation."
     }
   },
   "legal": {
@@ -4199,7 +4204,15 @@
       "shareAnon": "Share anonymously",
       "anonCopied": "Anonymous link copied – the recipient sees no player names.",
       "anonNoText": "Anonymous link created – but the text mentions a name that cannot be removed safely. The link therefore shows only the game without names, no summary.",
-      "shareFailed": "The link could not be created."
+      "shareFailed": "The link could not be created.",
+      "lang": {
+        "shownIn": "This summary is in {{shown}} – the {{lang}} version is not there yet.",
+        "pending": "Version in {{lang}} requested – it appears here once it is ready.",
+        "running": "The version in {{lang}} is being written …",
+        "failed": "The version in {{lang}} could not be created. Shown: {{shown}}.",
+        "request": "Request in {{lang}}",
+        "requestedToast": "Version in {{lang}} requested."
+      }
     },
     "onlyMine": "Only my games",
     "onlyMineEmpty": "None of your own games here – untick “Only my games” to see all.",

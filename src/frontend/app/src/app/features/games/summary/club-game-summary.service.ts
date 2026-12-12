@@ -30,6 +30,21 @@ export interface ClubGameSummary {
   /** Eigene Partie: heute noch mögliche Anforderungen; `null` = unbegrenzt (Admin). */
   quotaLeft?: number | null;
   quotaLimit?: number;
+  /** Sprache des gezeigten Texts bzw. Stands (1.150.0); fehlt bei älteren Servern (dann Deutsch). */
+  lang?: string | null;
+  /** Alle Sprachen mit fertigem Text. */
+  languages?: string[] | null;
+  /** Die Fassung in der gewünschten Sprache, solange sie unterwegs (oder gescheitert) ist und nicht selbst gezeigt wird. */
+  translation?: SummaryTranslation | null;
+}
+
+/** Stand einer Fassung in einer weiteren Sprache (1.150.0). */
+export interface SummaryTranslation {
+  lang: string;
+  status: 'requested' | 'running' | 'failed';
+  requestedAt: string | null;
+  runningSeconds?: number | null;
+  error?: string | null;
 }
 
 export interface ClubGameSummaryReadiness {
@@ -134,44 +149,52 @@ export class ClubGameSummaryService {
     return this.http.post<PersonalTacticsChapter>('/api/courses/personal-tactics/from-game', { ...src, lang });
   }
 
-  get(gameId: number): Observable<ClubGameSummary> {
-    return this.http.get<ClubGameSummary>(`/api/league/club/games/${gameId}/summary`);
+  /** Alle Lese-Wege nehmen seit 1.150.0 `lang` = gewünschte Sprache (`SummaryLanguageService.effective`); fehlt die Fassung,
+   *  liefert der Server die vorhandene (Feld `lang` sagt, welche). */
+  get(gameId: number, lang?: string | null): Observable<ClubGameSummary> {
+    return this.http.get<ClubGameSummary>(`/api/league/club/games/${gameId}/summary`, langParams(lang));
   }
 
   /** Vereinspartie über den Teilen-Link, nur lesend (Wunsch 2026-11-09): nur der fertige Text. */
-  getShared(token: string, gameId: number): Observable<ClubGameSummary> {
-    return this.http.get<ClubGameSummary>(`/api/league/s/${encodeURIComponent(token)}/club/games/${gameId}/summary`);
+  getShared(token: string, gameId: number, lang?: string | null): Observable<ClubGameSummary> {
+    return this.http.get<ClubGameSummary>(`/api/league/s/${encodeURIComponent(token)}/club/games/${gameId}/summary`, langParams(lang));
   }
 
   /** Vereinspartie über ihren eigenen Link `/cg/{token}`, nur lesend: nur der fertige Text. */
-  getLinked(token: string): Observable<ClubGameSummary> {
-    return this.http.get<ClubGameSummary>(`/api/league/s-club-game/${encodeURIComponent(token)}/summary`);
+  getLinked(token: string, lang?: string | null): Observable<ClubGameSummary> {
+    return this.http.get<ClubGameSummary>(`/api/league/s-club-game/${encodeURIComponent(token)}/summary`, langParams(lang));
   }
 
   /** Eigene Partie über ihren Teilen-Link `/g/{token}`, nur lesend (Wunsch 2026-11-09): nur der fertige Text. */
-  getSharedOwn(token: string): Observable<ClubGameSummary> {
-    return this.http.get<Pick<ClubGameSummary, 'status' | 'markdown' | 'redThread' | 'doneAt' | 'stale' | 'model'>>(`/api/games/shared/${encodeURIComponent(token)}/summary`)
+  getSharedOwn(token: string, lang?: string | null): Observable<ClubGameSummary> {
+    return this.http.get<Pick<ClubGameSummary, 'status' | 'markdown' | 'redThread' | 'doneAt' | 'stale' | 'model' | 'lang'>>(`/api/games/shared/${encodeURIComponent(token)}/summary`, langParams(lang))
       .pipe(map(s => ({ ...s, requestedAt: null, error: null })));
   }
 
   /** Eigene Partie über den ANONYMEN Link `/ga/{token}/summary`: der fertige Text ohne Spielernamen (der Server ersetzt bzw. sperrt). */
-  getAnonOwn(token: string): Observable<ClubGameSummary> {
-    return this.http.get<Pick<ClubGameSummary, 'status' | 'markdown' | 'redThread' | 'doneAt' | 'stale' | 'model'>>(`/api/games/anon/${encodeURIComponent(token)}/summary`)
+  getAnonOwn(token: string, lang?: string | null): Observable<ClubGameSummary> {
+    return this.http.get<Pick<ClubGameSummary, 'status' | 'markdown' | 'redThread' | 'doneAt' | 'stale' | 'model' | 'lang'>>(`/api/games/anon/${encodeURIComponent(token)}/summary`, langParams(lang))
       .pipe(map(s => ({ ...s, requestedAt: null, error: null })));
   }
 
   /** Eigene Partie (0.923.0, `GET /api/games/{id}/summary`). */
-  getOwn(savedGameId: number): Observable<ClubGameSummary> {
-    return this.http.get<ClubGameSummary>(`/api/games/${savedGameId}/summary`);
+  getOwn(savedGameId: number, lang?: string | null): Observable<ClubGameSummary> {
+    return this.http.get<ClubGameSummary>(`/api/games/${savedGameId}/summary`, langParams(lang));
   }
 
-  /** Eigene Partie anfordern — Kontingent je Tag, Server 429 wenn verbraucht. */
+  /** Eigene Partie anfordern, `lang` = Sprache der Zusammenfassung (1.150.0) — Kontingent je Tag, Server 429 wenn verbraucht. */
   requestOwn(savedGameId: number, lang: string): Observable<ClubGameSummary> {
     return this.http.post<ClubGameSummary>(`/api/games/${savedGameId}/summary`, { lang });
   }
 
-  /** Anfordern bzw. neu anfordern — nur Admins (Server: 403 sonst). */
-  request(gameId: number): Observable<ClubGameSummary> {
-    return this.http.post<ClubGameSummary>(`/api/league/club/games/${gameId}/summary`, {});
+  /** Anfordern bzw. neu anfordern in `lang`. Admins jederzeit; andere (1.150.0) eine weitere Sprache, sobald es einen Text gibt
+   *  (Server: 403 sonst, 429 Tagesdeckel). */
+  request(gameId: number, lang?: string | null): Observable<ClubGameSummary> {
+    return this.http.post<ClubGameSummary>(`/api/league/club/games/${gameId}/summary`, lang ? { lang } : {});
   }
+}
+
+/** `?lang=` nur, wenn eine Sprache gewünscht ist (ältere Aufrufe ohne bleiben bei der Vorgabe des Servers: Deutsch). */
+function langParams(lang?: string | null): { params?: { lang: string } } {
+  return lang ? { params: { lang } } : {};
 }

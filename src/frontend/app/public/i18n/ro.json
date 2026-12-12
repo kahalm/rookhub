@@ -907,6 +907,11 @@
       "title": "Analizează partida",
       "ask": "Întreabă de fiecare dată",
       "hint": "Ce face „Analizează partida” — întreabă, mereu cu motor sau mereu fără. Se aplică pe toate dispozitivele tale."
+    },
+    "summaryLanguage": {
+      "title": "Limba rezumatelor de partidă",
+      "sameAsUi": "La fel ca interfața",
+      "hint": "Rezumatele de partidă scrise de Claude sunt afișate și solicitate în această limbă. Dacă un rezumat există doar în altă limbă, poți solicita o traducere."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Antrenează tactici",
         "trainHint": "Adaugă exercițiile acestei partide ca un capitol în cursul tău „Tactici personale” și îl deschide.",
         "trainFailed": "Cursul nu a putut fi deschis."
+      },
+      "lang": {
+        "shownIn": "Acest rezumat este în {{shown}} – versiunea în {{lang}} nu există încă.",
+        "pending": "Versiune în {{lang}} solicitată – va apărea aici când e gata.",
+        "running": "Versiunea în {{lang}} se scrie …",
+        "failed": "Versiunea în {{lang}} nu a putut fi creată. Afișat: {{shown}}.",
+        "request": "Solicită în {{lang}}",
+        "requestedToast": "Versiune în {{lang}} solicitată."
       }
     },
     "onlyMine": "Doar partidele mele",

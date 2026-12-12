@@ -28,7 +28,7 @@ public class AnonGameSharesTests : IDisposable
         _db.SaveChanges();
         if (markdown is not null)
         {
-            _db.OwnGameSummaries.Add(new OwnGameSummary { SavedGameId = g.Id, UserId = user, Status = ClubGameSummaryStatus.Done, Markdown = markdown,
+            _db.OwnGameSummaries.Add(new OwnGameSummary { SavedGameId = g.Id, UserId = user, Status = ClubGameSummaryStatus.Done, Markdown = markdown, Lang = lang ?? "de",   // 1.150.0: Sprache je Fassung
                 DoneAt = new DateTime(2026, 11, 15, 10, 0, 0, DateTimeKind.Utc), Model = "m", RequestedAt = DateTime.UtcNow, Error = "intern" });
             _db.SaveChanges();
         }
@@ -94,7 +94,7 @@ public class AnonGameSharesTests : IDisposable
         Assert.Equal("done", dto!.Status);
         Assert.Equal("# Weiß – Schwarz (1-0)\n\nSpanisch, 2 Züge (Weiß Elo 2061).\n\n## Die Partie\n\n1.e4 e5 Weiß steht gut, der Bauer e4 auch.", dto.Markdown);
         Assert.Equal("m", dto.Model);
-        Assert.Equal(new[] { "DoneAt", "Markdown", "Model", "RedThread", "Stale", "Status" },   // RedThread: aus Markdown (1.021.0)
+        Assert.Equal(new[] { "DoneAt", "Lang", "Markdown", "Model", "RedThread", "Stale", "Status" },   // RedThread: aus Markdown (1.021.0), Lang 1.150.0
             typeof(SharedOwnGameSummaryDto).GetProperties().Select(p => p.Name).Order().ToArray());
     }
 

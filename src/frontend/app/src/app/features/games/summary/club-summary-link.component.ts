@@ -8,6 +8,8 @@ import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { apiErrorText } from '../../../core/api-error';
 import { ClubGameSummary, ClubGameSummaryReadiness, ClubGameSummaryService } from './club-game-summary.service';
+import { SummaryLanguageService } from './summary-language.service';
+import { switchMap } from 'rxjs';
 
 /**
  * Kopfzeile der Vereinspartie (0.913.0): „Zusammenfassung" führt zur eigenen Seite, sobald es eine gibt. Ein Admin kann
@@ -117,6 +119,9 @@ export class ClubSummaryLinkComponent implements OnInit {
   private auth = inject(AuthService);
   private snackbar = inject(SnackbarService);
   private translate = inject(TranslateService);
+  private languages = inject(SummaryLanguageService);
+  /** Gewünschte Sprache der Zusammenfassung (1.150.0; Profil-Einstellung, sonst Oberfläche). */
+  private want: string | null = null;
 
   readonly isAdmin = this.auth.isAdmin;
   readonly canRequest = computed(() => this.shareToken() === null && this.gameShareToken() === null && this.clubLinkToken() === null && (this.kind() === 'own' || this.isAdmin));
@@ -166,10 +171,13 @@ export class ClubSummaryLinkComponent implements OnInit {
     const token = this.shareToken();
     const own = this.gameShareToken();
     const link = this.clubLinkToken();
-    (link !== null ? this.service.getLinked(link)
-      : own !== null ? this.service.getSharedOwn(own)
-      : token !== null ? this.service.getShared(token, this.gameId())
-      : this.kind() === 'own' ? this.service.getOwn(this.gameId()) : this.service.get(this.gameId())).subscribe({ next: s => { this.sinceLoad.set(0); this.state.set(s); }, error: () => this.state.set(null) });
+    this.languages.effective().pipe(switchMap(lang => {
+      this.want = lang;
+      return link !== null ? this.service.getLinked(link, lang)
+        : own !== null ? this.service.getSharedOwn(own, lang)
+        : token !== null ? this.service.getShared(token, this.gameId(), lang)
+        : this.kind() === 'own' ? this.service.getOwn(this.gameId(), lang) : this.service.get(this.gameId(), lang);
+    })).subscribe({ next: s => { this.sinceLoad.set(0); this.state.set(s); }, error: () => this.state.set(null) });
   }
 
   /** „Vertiefung 56/62 · Fehler-Vergleiche 0/11" — was noch fehlt, knapp. */
@@ -192,9 +200,13 @@ export class ClubSummaryLinkComponent implements OnInit {
 
   request(): void {
     this.busy.set(true);
+    // 1.150.0: „Neu anfordern“ schreibt den GEZEIGTEN Text neu (seine Sprache); ohne Text: eigene Partie in der Sprache des Lesers,
+    // Vereinspartie wie bisher Deutsch (Vorgabe des Servers). Eine weitere Sprache fordert die Sprachzeile an.
+    const shown = this.state();
+    const lang = shown?.markdown ? (shown.lang ?? 'de') : this.kind() === 'own' ? (this.want ?? this.translate.getCurrentLang() ?? 'de') : null;
     (this.kind() === 'own'
-      ? this.service.requestOwn(this.gameId(), this.translate.getCurrentLang() || 'de')
-      : this.service.request(this.gameId())).subscribe({
+      ? this.service.requestOwn(this.gameId(), lang || 'de')
+      : this.service.request(this.gameId(), lang)).subscribe({
       next: s => {
         this.sinceLoad.set(0);
         this.state.set(s);

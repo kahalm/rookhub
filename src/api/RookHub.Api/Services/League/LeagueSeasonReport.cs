@@ -183,6 +183,7 @@ public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts 
         var ids = used.Values.Select(u => u.Game.Id).Distinct().ToList();
         var pgns = await db.LeagueClubGames.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Pgn, ct);
         var summaries = await db.ClubGameSummaries.AsNoTracking().Where(s => ids.Contains(s.ClubGameId))
+            .OrderBy(s => s.Lang == SummaryLanguages.Default ? 0 : 1)   // je Partie zuerst die deutsche Fassung (1.150.0)
             .Select(s => new { s.ClubGameId, s.Status, Has = s.Markdown != null && s.Markdown != "" }).ToListAsync(ct);
         var analyses = (await db.GameAnalyses.AsNoTracking()
                 .Where(a => a.LeagueClubGameId != null && ids.Contains(a.LeagueClubGameId.Value) && a.Origin == GameAnalysisOrigin.Club && a.EngineId == null)

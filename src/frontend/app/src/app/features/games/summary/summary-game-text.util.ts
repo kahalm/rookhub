@@ -1,4 +1,5 @@
-import { readSequence } from '../explanation-lines';
+import { MoveNotation, readSequence } from '../explanation-lines';
+import { SUMMARY_GAME_HEADINGS } from './summary-language.service';
 import type { LiveMove } from '../live-engine-session';
 import { SummaryBlock, SummaryLink, InlinePart, gamePositions, positionsOf } from './summary-markdown.util';
 
@@ -33,8 +34,10 @@ export interface GameTextPart {
 /** Ein Lauf des Absatzes: gewöhnlicher Text mit Partiezügen oder eine Klammer mit Variantenzügen. */
 export interface GameTextSegment { variation: boolean; parts: GameTextPart[]; }
 
-/** Überschrift des verschmolzenen Abschnitts (der Watcher schreibt Deutsch; Englisch für Handläufe). */
-const GAME_HEADING = /^(die\s+partie|partieverlauf|the\s+game)\b/i;
+/** Überschrift des verschmolzenen Abschnitts: die bisherigen deutschen/englischen Formen (auch als Anfang) und seit 1.150.0 die
+ *  Überschrift jeder Sprache ({@link SUMMARY_GAME_HEADINGS}) als Ganzes. */
+const GAME_HEADING = new RegExp('^(?:(?:die\\s+partie|partieverlauf|the\\s+game)\\b|(?:'
+  + Object.values(SUMMARY_GAME_HEADINGS).map(h => h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')).join('|') + ')\\s*$)', 'i');
 const START = /(^|[\s(„"'])(\d{1,3})(\.{3}|…|\.)\s?/g;
 /** Ab diesem Anteil der Partiezüge gilt der Abschnitt als verschmolzen — sonst bleibt alles wie bei alten Texten. */
 const MIN_COVERAGE = 0.5;
@@ -60,7 +63,7 @@ class GameTextReader {
   readonly plies = new Set<number>();
   private readonly game: Known[];
 
-  constructor(positions: ReturnType<typeof positionsOf>) {
+  constructor(positions: ReturnType<typeof positionsOf>, private readonly notation: MoveNotation = 'de') {
     this.game = gamePositions(positions).map((g, i) => ({ ...g, gamePly: i }));
   }
 
@@ -101,7 +104,7 @@ class GameTextReader {
       if (onGame) bases.push(onGame);
       let hit: { from: Known; seq: ReturnType<typeof readSequence> } | null = null;
       for (const from of bases) {
-        const seq = readSequence(text, pos, from.fen);
+        const seq = readSequence(text, pos, from.fen, this.notation);
         if (seq.moves.length) { hit = { from, seq }; break; }
       }
       if (!hit) continue;
@@ -166,13 +169,13 @@ function segments(flat: GameTextPart[]): GameTextSegment[] {
  * mindestens die Hälfte der Partiezüge — nur dann entfällt die von der Seite eingesetzte Zugliste. Ohne den Abschnitt
  * (alte Zusammenfassungen) kommen die Blöcke unverändert zurück.
  */
-export function mergeGameSection(blocks: SummaryBlock[], positions: ReturnType<typeof positionsOf>): { blocks: SummaryBlock[]; merged: boolean; hasHeading: boolean } {
+export function mergeGameSection(blocks: SummaryBlock[], positions: ReturnType<typeof positionsOf>, notation: MoveNotation = 'de'): { blocks: SummaryBlock[]; merged: boolean; hasHeading: boolean } {
   const total = positions.sans.length;
   const at = gameHeadingIndex(blocks);
   if (at < 0 || !total) return { blocks, merged: false, hasHeading: at >= 0 };
   let end = at + 1;
   while (end < blocks.length && !(blocks[end].kind === 'heading' && (blocks[end] as { level: number }).level <= 2)) end++;
-  const reader = new GameTextReader(positions);
+  const reader = new GameTextReader(positions, notation);
   const section = blocks.slice(at + 1, end).map((b): SummaryBlock => b.kind === 'paragraph' ? { kind: 'gameText', segments: reader.paragraph(b.parts) } : b);
   if (reader.plies.size < total * MIN_COVERAGE) return { blocks, merged: false, hasHeading: true };
   // Ergebnis hinter den letzten Partiezug; steht der nicht im Text, zeigt die Seite keins (die Kopfzeile nennt es ohnehin).

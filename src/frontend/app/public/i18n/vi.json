@@ -907,6 +907,11 @@
       "title": "Phân tích ván cờ",
       "ask": "Luôn hỏi",
       "hint": "“Phân tích ván cờ” làm gì — hỏi, luôn dùng hoặc luôn không dùng công cụ. Áp dụng trên mọi thiết bị của bạn."
+    },
+    "summaryLanguage": {
+      "title": "Ngôn ngữ tóm tắt ván cờ",
+      "sameAsUi": "Giống ngôn ngữ giao diện",
+      "hint": "Các bản tóm tắt ván cờ của Claude được hiển thị và yêu cầu bằng ngôn ngữ này. Nếu bản tóm tắt chỉ có ở ngôn ngữ khác, bạn có thể yêu cầu bản dịch."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Luyện chiến thuật",
         "trainHint": "Thêm các bài tập của ván này thành một chương trong khóa học “Chiến thuật cá nhân” của bạn và mở nó.",
         "trainFailed": "Không thể mở khóa học."
+      },
+      "lang": {
+        "shownIn": "Bản tóm tắt này bằng {{shown}} – chưa có bản {{lang}}.",
+        "pending": "Đã yêu cầu bản {{lang}} – bản này sẽ hiện ở đây khi xong.",
+        "running": "Đang viết bản {{lang}} …",
+        "failed": "Không tạo được bản {{lang}}. Đang hiển thị: {{shown}}.",
+        "request": "Yêu cầu bản {{lang}}",
+        "requestedToast": "Đã yêu cầu bản {{lang}}."
       }
     },
     "onlyMine": "Chỉ ván của tôi",

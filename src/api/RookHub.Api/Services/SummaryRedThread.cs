@@ -16,12 +16,19 @@ namespace RookHub.Api.Services;
 /// </summary>
 public static class SummaryRedThread
 {
-    /// <summary>Hauptabschnitte, deren letzter Absatz der rote Faden sein darf.</summary>
-    private static readonly Regex GameSection = new(@"^##\s+(?:Die\s+Partie|Partieverlauf|Zusammenfassung|The\s+game|Summary)\s*$",
+    /// <summary>Hauptabschnitte, deren letzter Absatz der rote Faden sein darf.
+    /// 1.150.0: dazu die Überschrift jeder Sprache (<see cref="SummaryLanguages.GameHeadings"/>).</summary>
+    private static readonly Regex GameSection = new(@"^##\s+(?:Die\s+Partie|Partieverlauf|Zusammenfassung|The\s+game|Summary|"
+        + string.Join('|', SummaryLanguages.GameHeadings.Values.Select(h => Regex.Escape(h).Replace(@"\ ", @"\s+"))) + @")\s*$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>Anfang eines übersetzten roten Fadens (1.150.0, <see cref="SummaryLanguages.RedThreadStarts"/>), am Absatzanfang, auch fett.</summary>
+    private static readonly Regex TranslatedStart = new(@"^(?:\*\*)?(?:"
+        + string.Join('|', SummaryLanguages.RedThreadStarts.Values.SelectMany(x => x).OrderByDescending(x => x.Length).Select(Regex.Escape)) + ")",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>Ein Partiezug mit Zugnummer, deutsch oder englisch: <c>12.Sd3</c>, <c>12. Sd3</c>, <c>12...b6</c>, <c>12…b6</c>, <c>9.O-O</c>.</summary>
-    private static readonly Regex NumberedMove = new(@"\b\d{1,3}\s*(?:\.\.\.|…|\.)\s*(?:O-O(?:-O)?|0-0(?:-0)?|[KDTLSQRBN]?[a-h]?[1-8]?x?[a-h][1-8])",
+    private static readonly Regex NumberedMove = new(@"\b\d{1,3}\s*(?:\.\.\.|…|\.)\s*(?:O-O(?:-O)?|0-0(?:-0)?|[KDTLSQRBNVFH]?[a-h]?[1-8]?x?[a-h][1-8])",
         RegexOptions.CultureInvariant);
 
     /// <summary>Der rote Faden im Satz: „rote(r/n) Faden/Fäden", „Fäden ziehen sich …", „Drei Motive ziehen sich durch die Partie",
@@ -37,7 +44,7 @@ public static class SummaryRedThread
     private static readonly Regex NotParagraph = new(@"^(?:[-*+]\s|\d+[.)]\s|>|\||(?:-{3,}|\*{3,}|_{3,})$)", RegexOptions.CultureInvariant);
 
     /// <summary>Satzende für den „ersten Satz" (Doppelpunkt zählt nicht: „Der rote Faden: …").</summary>
-    private static readonly Regex SentenceEnd = new(@"[.!?](?:\s|$)", RegexOptions.CultureInvariant);
+    private static readonly Regex SentenceEnd = new(@"[.!?](?:\s|$)|[。！？]", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Der Absatz mit dem roten Faden, Zeile für Zeile wie im Markdown (jede Zeile ohne Leerraum an den Enden, mit <c>\n</c>
@@ -109,7 +116,7 @@ public static class SummaryRedThread
         if (NumberedMove.IsMatch(text)) return false;
         var end = SentenceEnd.Match(text);
         var first = end.Success ? text[..end.Index] : text;
-        return Phrase.IsMatch(first) && !Ordinal.IsMatch(first);
+        return (Phrase.IsMatch(first) || TranslatedStart.IsMatch(text)) && !Ordinal.IsMatch(first);
     }
 
     /// <summary>

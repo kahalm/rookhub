@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RookHub.Api.Authorization;
 using RookHub.Api.Models;
+using RookHub.Api.Services;
 using RookHub.Api.Services.Games;
 using RookHub.Api.DTOs.Games;
 using RookHub.Api.Services.League;
@@ -95,11 +96,12 @@ public class LeagueClubOverviewController(LeagueClubResolver clubs, LeagueClubOv
             await club.ClubOfGameAsync(id, ct));
 
     /// <summary>Zusammenfassung der Vereinspartie (0.913.0, <see cref="ClubGameSummaries"/>) → <c>{ status, markdown, doneAt,
-    /// requestedAt, stale, model, error }</c>, <c>status</c> = <c>none</c> ohne Anforderung; 404 unbekannt oder fremd.</summary>
+    /// requestedAt, stale, model, error, lang, languages, translation }</c>, <c>status</c> = <c>none</c> ohne Anforderung; 404 unbekannt
+    /// oder fremd. <c>?lang=</c> (1.150.0) = gewünschte Sprache; fehlt die Fassung, kommt die beste andere (<c>lang</c> sagt, welche).</summary>
     [HttpGet("games/{id:int}/summary")]
     [HasPermission(Permissions.LeagueView)]
-    public async Task<IActionResult> Summary(int id, [FromServices] ClubGameSummaries summaries, CancellationToken ct) =>
-        await WithClubAsync(ct, async c => await summaries.GetAsync(c, id, ct) is { } dto ? Ok(dto) : NotFound(),
+    public async Task<IActionResult> Summary(int id, [FromQuery] string? lang, [FromServices] ClubGameSummaries summaries, CancellationToken ct) =>
+        await WithClubAsync(ct, async c => await summaries.GetAsync(c, id, lang, ct) is { } dto ? Ok(dto) : NotFound(),
             await club.ClubOfGameAsync(id, ct));
 
     /// <summary>Empfohlene Übungen zur Vereinspartie (0.960.0, <see cref="RookHub.Api.Services.Puzzles.GameExercises"/>) → <c>{ groups }</c>;
@@ -108,18 +110,34 @@ public class LeagueClubOverviewController(LeagueClubResolver clubs, LeagueClubOv
     [HasPermission(Permissions.LeagueView)]
     public async Task<IActionResult> SummaryExercises(int id, [FromServices] ClubGameSummaries summaries,
         [FromServices] RookHub.Api.Services.Puzzles.GameExercises exercises, CancellationToken ct) =>
-        await WithClubAsync(ct, async c => await summaries.GetAsync(c, id, ct) is null ? NotFound() : Ok(await exercises.ForClubGameAsync(id, ct, await EbookViewerAsync())),
+        await WithClubAsync(ct, async c => await summaries.GetAsync(c, id, null, ct) is null ? NotFound() : Ok(await exercises.ForClubGameAsync(id, ct, await EbookViewerAsync())),
             await club.ClubOfGameAsync(id, ct));
 
-    /// <summary>Zusammenfassung anfordern bzw. neu anfordern — nur Admins (Wunsch 2026-11-08: „auf Wunsch vom Admin");
-    /// geschrieben wird vom Watcher. → wie <c>GET …/summary</c>; 403 kein Admin, 404 unbekannt oder fremd.</summary>
+    public sealed record SummaryRequestBody(string? Lang);
+
+    /// <summary>Zusammenfassung anfordern bzw. neu anfordern, Body <c>{ lang }</c> (ohne: Deutsch). Admins jederzeit (Wunsch
+    /// 2026-11-08: „auf Wunsch vom Admin"); wer die Partie lesen darf, seit 1.150.0 eine Fassung in einer weiteren Sprache, sobald es
+    /// einen Text gibt (<see cref="ClubGameSummaries.RequestAsync"/>). Geschrieben wird vom Watcher. → wie <c>GET …/summary</c> in
+    /// dieser Sprache; 400 <c>unsupported-language</c>, 403 kein Admin und (noch) kein Text, 404 unbekannt oder fremd,
+    /// 429 <c>summary_quota</c> Tagesdeckel.</summary>
     [HttpPost("games/{id:int}/summary")]
     [HasPermission(Permissions.LeagueView)]
-    public async Task<IActionResult> RequestSummary(int id, [FromServices] ClubGameSummaries summaries, CancellationToken ct)
+    public async Task<IActionResult> RequestSummary(int id, [FromBody] SummaryRequestBody? body, [FromServices] ClubGameSummaries summaries, CancellationToken ct)
     {
-        if (!IsAdmin) return Forbid();
-        return await WithClubAsync(ct, async c => await summaries.RequestAsync(c, id, GetUserId(), ct) is { } dto ? Ok(dto) : NotFound(),
-            await club.ClubOfGameAsync(id, ct));
+        if (!string.IsNullOrWhiteSpace(body?.Lang) && SummaryLanguages.Normalize(body.Lang) is null)
+            return BadRequest(new { message = "Unsupported language.", code = "unsupported-language" });
+        return await WithClubAsync(ct, async c =>
+        {
+            var (dto, error) = await summaries.RequestAsync(c, id, GetUserId(), body?.Lang, IsAdmin, ct);
+            return error switch
+            {
+                ClubGameSummaries.RequestError.None => Ok(dto),
+                ClubGameSummaries.RequestError.Forbidden => Forbid(),
+                ClubGameSummaries.RequestError.QuotaExceeded => StatusCode(StatusCodes.Status429TooManyRequests,
+                    new { message = "Daily summary quota used up.", code = RookHub.Api.Exceptions.ApiErrorCodes.SummaryQuota }),
+                _ => NotFound(),
+            };
+        }, await club.ClubOfGameAsync(id, ct));
     }
 
     /// <summary>Teilen-Link der Vereinspartie (<see cref="ClubGameLinks"/>) → <c>{ token }</c>, <c>null</c> = nicht geteilt; 404 unbekannt oder fremd.

@@ -159,4 +159,41 @@ public class SummaryRedThreadTests
         Assert.StartsWith("Der rote Faden ist das Läuferpaar. Schwarz", plain);
         Assert.DoesNotContain(" …", plain);
     }
+
+    // ── Übersetzte Fassungen (1.150.0) ──────────────────────────────────────────────────────────────────────
+
+    [Theory]
+    [InlineData("## La partie", "Le fil rouge est la paire de fous. Les Noirs l'ont obtenue tôt et ont joué pour elle.")]
+    [InlineData("## Partija", "Crvena nit je par lovaca. Crni ga je dobio rano.")]
+    [InlineData("## A játszma", "A vezérfonal a futópár. Sötét korán megszerezte.")]
+    [InlineData("## Партия", "**Красная нить** — пара слонов. Чёрные получили её рано.")]
+    [InlineData("## 对局", "主线是双象。黑方很早就得到了它。")]
+    public void Extract_TranslatedHeadingAndStart(string heading, string thread)
+    {
+        var md = $"# W – S (1-0)\n\n{heading}\n\nText mit 1.e4 e5 2.Nf3 Nc6.\n\n{thread}\n\n## Key positions\n\nMehr.";
+        Assert.Equal(thread, SummaryRedThread.Extract(md));
+    }
+
+    [Fact]
+    public void Extract_TranslatedStart_WithANumberedMove_IsNoHit()
+    {
+        Assert.Null(SummaryRedThread.Extract("## La partie\n\nLe fil rouge est 12.Fd3 et rien d'autre."));
+        Assert.Null(SummaryRedThread.Extract("## A játszma\n\nA vezérfonal 12.Vd3 volt. Más nem."));   // ungarische Buchstaben
+    }
+
+    /// <summary>Handgespiegelt mit <c>SUMMARY_GAME_HEADINGS</c> (summary-languages.ts) und lib/summary_langs.py des Watchers.</summary>
+    [Fact]
+    public void GameHeadings_LiteralTable()
+    {
+        Assert.Equal(new Dictionary<string, string>
+        {
+            ["de"] = "Die Partie", ["en"] = "The game", ["hr"] = "Partija", ["es"] = "La partida", ["fr"] = "La partie",
+            ["it"] = "La partita", ["pt"] = "A partida", ["nl"] = "De partij", ["sv"] = "Partiet", ["pl"] = "Partia", ["cs"] = "Partie",
+            ["ro"] = "Partida", ["hu"] = "A játszma", ["el"] = "Η παρτίδα", ["tr"] = "Oyun", ["ru"] = "Партия", ["uk"] = "Партія",
+            ["ar"] = "المباراة", ["fa"] = "بازی", ["hi"] = "खेल", ["id"] = "Partai", ["vi"] = "Ván đấu", ["zh"] = "对局", ["ja"] = "対局",
+            ["ko"] = "대국",
+        }, SummaryLanguages.GameHeadings);
+        Assert.Equal(RookHub.Api.Services.Courses.CourseTranslationLanguages.Supported.Order(), SummaryLanguages.GameHeadings.Keys.Order());
+        Assert.Equal(SummaryLanguages.GameHeadings.Keys.Order(), SummaryLanguages.RedThreadStarts.Keys.Order());
+    }
 }

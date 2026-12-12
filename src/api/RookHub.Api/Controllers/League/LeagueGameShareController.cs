@@ -37,7 +37,8 @@ public class ClubGameLinkController(ClubGameLinks links) : BaseApiController
     public async Task<IActionResult> Comparisons(string token, CancellationToken ct) => await links.ComparisonsAsync(token, ct) is { } c ? Ok(c) : NotFound();
 
     [HttpGet("summary")]
-    public async Task<IActionResult> Summary(string token, CancellationToken ct) => await links.SummaryAsync(token, ct) is { } s ? Ok(s) : NotFound();
+    public async Task<IActionResult> Summary(string token, [FromQuery] string? lang, CancellationToken ct) =>
+        await links.SummaryAsync(token, ct, lang) is { } s ? Ok(s) : NotFound();
 
     /// <summary>Empfohlene Übungen derselben Partie (0.960.0).</summary>
     [HttpGet("summary/exercises")]

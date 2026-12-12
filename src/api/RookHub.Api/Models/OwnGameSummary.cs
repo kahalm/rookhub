@@ -2,13 +2,16 @@ namespace RookHub.Api.Models;
 
 /// <summary>
 /// Zusammenfassung einer EIGENEN gespeicherten Partie durch Claude (0.923.0, <see cref="Services.Games.OwnGameSummaries"/>):
-/// der Besitzer fordert sie an, nur er sieht sie. Eine Zeile je Partie; dieselben Zustände wie <see cref="ClubGameSummary"/>.
+/// der Besitzer fordert sie an, nur er sieht sie. Eine Zeile je Partie UND Sprache (1.150.0, <see cref="Lang"/>); dieselben Zustände wie
+/// <see cref="ClubGameSummary"/>.
 /// </summary>
 public class OwnGameSummary
 {
     public int Id { get; set; }
     public int SavedGameId { get; set; }
     public int UserId { get; set; }
+    /// <summary>Sprache des Texts (1.150.0, <c>Services/SummaryLanguages.cs</c>); Bestand und Vorgabe <c>de</c>.</summary>
+    public string Lang { get; set; } = "de";
     public ClubGameSummaryStatus Status { get; set; }
     public string? Markdown { get; set; }
     /// <summary>Zug-Schlüssel beim Abliefern — weicht er später ab, wurde die Partie seither korrigiert.</summary>

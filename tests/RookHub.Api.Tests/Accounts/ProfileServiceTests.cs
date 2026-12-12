@@ -588,6 +588,18 @@ public class ProfileServiceTests : IDisposable
         Assert.Equal(24, result3.BookStockfishDepth);
     }
 
+    /// <summary>1.150.0: „Sprache der Partie-Zusammenfassung“ — null = wie die Oberfläche (Standard), "" setzt zurück, unbekannt → 400.</summary>
+    [Fact]
+    public async Task UpdateProfile_SummaryLanguage_SetResetUnchangedAndRejected()
+    {
+        var userId = await CreateUserAsync();
+        Assert.Null((await _profileService.UpdateProfileAsync(userId, new UpdateProfileDto { FirstName = "A" })).SummaryLanguage);
+        Assert.Equal("hr", (await _profileService.UpdateProfileAsync(userId, new UpdateProfileDto { SummaryLanguage = "HR" })).SummaryLanguage);
+        Assert.Equal("hr", (await _profileService.UpdateProfileAsync(userId, new UpdateProfileDto { BoardTheme = "blue" })).SummaryLanguage);
+        await Assert.ThrowsAsync<ArgumentException>(() => _profileService.UpdateProfileAsync(userId, new UpdateProfileDto { SummaryLanguage = "xx" }));
+        Assert.Null((await _profileService.UpdateProfileAsync(userId, new UpdateProfileDto { SummaryLanguage = "" })).SummaryLanguage);
+    }
+
     [Fact]
     public async Task UpdateProfile_PreferenceOnly_DoesNotTriggerAutoSubscription()
     {

@@ -87,14 +87,32 @@ export function sanLine(fen: string, sans: readonly string[]): LiveMove[] {
   return out;
 }
 
-/** Ein Wort als Zug in `fen` (englische oder deutsche/kroatische Figurenbuchstaben) — `null` = kein legaler Zug. */
-function moveOf(fen: string, word: string): LiveMove | null {
+/**
+ * Figurenbuchstaben, mit denen ein Text gelesen wird (1.150.0, Partie-Zusammenfassung je Sprache): `de` = englische UND
+ * deutsche/kroatische (bisher immer), `hu` = ungarische (K V B F H — B ist dort der Turm). Andere Sprachen schreiben die Züge
+ * englisch ({@link summaryNotation}).
+ */
+export type MoveNotation = 'de' | 'hu';
+
+/** Notation eines Texts in der Sprache `lang` — dieselbe Regel wie die Anzeige der Züge (`localizeSan`): nur Ungarisch weicht ab. */
+export function summaryNotation(lang: string | null | undefined): MoveNotation {
+  return (lang ?? '').split('-')[0].toLowerCase() === 'hu' ? 'hu' : 'de';
+}
+
+const SAN_WORD: Record<MoveNotation, RegExp> = {
+  de: /^(?:[KQRBNDTLS]?[a-h]?[1-8]?[x:]?[a-h][1-8](?:=?[QRBNDTLS])?|O-O(?:-O)?|0-0(?:-0)?)[+#]?$/,
+  hu: /^(?:[KVBFHQRN]?[a-h]?[1-8]?[x:]?[a-h][1-8](?:=?[VBFHQRN])?|O-O(?:-O)?|0-0(?:-0)?)[+#]?$/,
+};
+// Gelesen wird mit `parseKeyboardMove(…, notation)`: dieselbe Buchstabentafel wie Tastatur-Eingabe und Anzeige.
+
+/** Ein Wort als Zug in `fen` (Figurenbuchstaben nach `notation`) — `null` = kein legaler Zug. */
+function moveOf(fen: string, word: string, notation: MoveNotation = 'de'): LiveMove | null {
   const raw = word.replace(/[.!?]+$/, '');
-  if (!/^(?:[KQRBNDTLS]?[a-h]?[1-8]?[x:]?[a-h][1-8](?:=?[QRBNDTLS])?|O-O(?:-O)?|0-0(?:-0)?)[+#]?$/.test(raw)) return null;
-  const key = fen + '|' + raw;
+  if (!SAN_WORD[notation].test(raw)) return null;
+  const key = fen + '|' + notation + '|' + raw;
   const memo = moveMemo.get(key);
   if (memo !== undefined) return memo;
-  const k = parseKeyboardMove(fen, raw.replace(/0/g, 'O'), 'de');
+  const k = parseKeyboardMove(fen, raw.replace(/0/g, 'O'), notation);
   const m = k && !k.needsPromotion ? legalMoveByCoords(fen, k.orig, k.dest, k.promotion) : null;
   const move = m ? liveMove(m) : null;
   if (moveMemo.size >= MOVE_MEMO_MAX) moveMemo.clear();
@@ -106,7 +124,7 @@ export interface ParsedSequence { moves: { text: string; gap: string; move: Live
 type Parsed = ParsedSequence;
 
 /** Ab `pos` (direkt an einer Zugnummer) so viele Züge wie legal lesen, beginnend in `fen`. */
-export function readSequence(text: string, pos: number, fen: string): Parsed {
+export function readSequence(text: string, pos: number, fen: string, notation: MoveNotation = 'de'): Parsed {
   const moves: Parsed['moves'] = [];
   let i = pos;
   let cur = fen;
@@ -118,7 +136,7 @@ export function readSequence(text: string, pos: number, fen: string): Parsed {
     const tok = TOKEN.exec(text.slice(j));
     if (!tok) break;
     const word = tok[0];
-    const move = moveOf(cur, word);
+    const move = moveOf(cur, word, notation);
     if (!move) break;
     const shown = word.replace(/\.+$/, '');   // der Satzpunkt nach dem letzten Zug bleibt Text
     moves.push({ text: text.slice(i, j) + shown, gap, move });
@@ -131,7 +149,7 @@ export function readSequence(text: string, pos: number, fen: string): Parsed {
     i += gap.length;
     const peekMarker = MARKER.exec(text.slice(i));
     const peekTok = TOKEN.exec(text.slice(i + (peekMarker?.[0].length ?? 0)));
-    if (!peekTok || !moveOf(cur, peekTok[0])) { i -= gap.length; break; }
+    if (!peekTok || !moveOf(cur, peekTok[0], notation)) { i -= gap.length; break; }
   }
   return { moves, end: i };
 }
@@ -154,6 +172,7 @@ export function readSequence(text: string, pos: number, fen: string): Parsed {
  */
 export function explanationParts(
   text: string, rootFen: string, game?: readonly Known[], shared?: Known[], candidates?: readonly (readonly LiveMove[])[],
+  notation: MoveNotation = 'de',
 ): ExplanationPart[] {
   const parts: ExplanationPart[] = [];
   const known: Known[] = shared ?? [{ fen: rootFen, path: [] }];
@@ -191,7 +210,7 @@ export function explanationParts(
     const gap = (number - 1) * 2 + (black ? 1 : 0) - plyOf(cand.fen);
     if (gap < 0 || gap > MAX_BRIDGE) return null;
     if (gap === 0) {
-      const seq = readSequence(text, pos, cand.fen);
+      const seq = readSequence(text, pos, cand.fen, notation);
       return seq.moves.length ? { from: cand, seq } : null;
     }
     for (const mv of options(cand.fen)) {
@@ -216,12 +235,12 @@ export function explanationParts(
     if (game && newest && !onGame(newest)) best = tryFrom(newest, pos, number, black);
     const index = game?.findIndex(c => matches(c, number, black)) ?? -1;
     if (!best && game && index >= 0 && index + 1 < game.length) {
-      const seq = readSequence(text, pos, game[index].fen);
+      const seq = readSequence(text, pos, game[index].fen, notation);
       if (seq.moves[0]?.move.san === game[index + 1].path[index].san) best = { from: game[index], seq };
     }
     for (let k = known.length - 1; k >= 0 && !best; k--) best = tryFrom(known[k], pos, number, black);
     if (!best && game && index >= 0) {
-      const seq = readSequence(text, pos, game[index].fen);
+      const seq = readSequence(text, pos, game[index].fen, notation);
       if (seq.moves.length) best = { from: game[index], seq };
     }
     if (!best) continue;

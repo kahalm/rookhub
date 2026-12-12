@@ -1000,6 +1000,16 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Polster 10/16 px (≤ 600 px 8/12), Schrift 1,05 rem, Zeilenhöhe 1,6, höchstens 75ch. Keine eigene Überschrift und kein Symbol —
   der Text beginnt selbst mit „Der rote Faden …“; die Bedeutung trägt Lage und Leiste, nicht die Farbe (E-Ink: dunkle Akzentleiste `#17386b` auf kaum getönter Fläche). Fett im
   Absatz bleibt fett. Ohne roten Faden keine Box, kein Platzhalter.
+- **Zusammenfassung → Sprachzeile** (1.150.0): steht der Text in einer anderen Sprache als der gewünschten (Profil „Sprache der
+  Partie-Zusammenfassung“, sonst Oberfläche), unter dem Kopf (nach dem Hinweis „veraltet“) eine leise Zeile: Symbol `translate`
+  18 px, Text in on-surface-variant 0,875 rem („Diese Zusammenfassung ist auf Deutsch – die Fassung auf Englisch gibt es noch
+  nicht.“), rechts daneben bzw. darunter umbrechend der umrandete Knopf „Auf Englisch anfordern“ (`mat-stroked-button`, kein
+  Hauptknopf — der Text ist ja lesbar). Unterwegs statt des Knopfs „wird geschrieben …“ mit Uhr (`tabular-nums`); gescheitert:
+  Satz + Knopf wieder da; Kontingent aus: der Satz „Tageskontingent verbraucht“. Sprachnamen über `Intl.DisplayNames` in der
+  Oberflächensprache. Gleiche Sprache oder ohne Text: keine Zeile. Über Teilen-Links nur der Hinweis, nie ein Knopf.
+- **Profil → Sprache der Partie-Zusammenfassung** (1.150.0): eigener Abschnitt nach „Partie analysieren“ — `h4` in Akzentfarbe,
+  Auswahlfeld (outline, ≤ 320 px) mit „Wie Oberflächensprache“ zuerst, dann die 25 Sprachen in Eigenbezeichnung (wie das
+  Sprachmenü), darunter ein Hinweissatz (13 px, on-surface-variant). Speichert sofort, ohne Knopf.
 - **Zusammenfassung → ⋮ im Kopf** (0.984.0): hinter „Zur Partie“ und „Neu schreiben“ ein ⋮ (5.5) mit „Zur Partie“ (`sports_esports`),
   „Link teilen“ (`share`), bei eigenen Partien „Anonym teilen“ (`visibility_off`) und zuletzt „Teilen-Link widerrufen“ (`link_off`).
   Nur angemeldet auf der eigenen Seite bzw. der Vereinspartie und nur mit fertigem Text; über einen Link geöffnet gibt es kein ⋮.
@@ -2132,6 +2142,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-12 | 1.150.0 · Zusammenfassung + Profil | Sprachzeile unter dem Kopf der Zusammenfassung (Hinweis + umrandeter Knopf „Auf <Sprache> anfordern“, Stand mit Uhr) und Profilabschnitt „Sprache der Partie-Zusammenfassung“ (Auswahl, „Wie Oberflächensprache“ zuerst) (8.1) | Zusammenfassungen gab es nur auf Deutsch | Wunsch User 12.12. |
 | 2026-12-12 | 1.146.0 · Formular-Werkbank | Segmentschalter „Foto 1 / Foto 2“ auch über dem Ausschnitt im Prüfteil (gemeinsame Wahl mit dem großen Foto, bleibt beim Blättern, Taste F); übertragene Markierung gestrichelt + Hinweis, ohne Kasten ungefähre Gegend ohne Markierung (5.12) | Zwei Formulare derselben Partie ließen sich nur im großen Foto wechseln, nicht im vergrößerten Ausschnitt | Wunsch User 12.12. (Formular 153) |
 | 2026-12-11 | 1.144.0 · Aufgabenblatt | Mitbearbeiter: Knopf „Mitbearbeiter (n)“ in der Meta-Zeile, Teilen-Dialog mit Nutzersuche, Besitzer-Zeile + „Blatt verlassen“ für Mitbearbeiter, Abschnitt „Mit mir geteilt“ (5.12) | Trainer bauen Blätter gemeinsam | Wunsch User 11.12. |
 | 2026-12-11 | 1.143.0 · Aufgabenblatt | Schalter „Alle Stellungen: Weiß am Zug“ unter dem Brett-Thema (Hilfe hinter ?); Farbspiegel in Ansicht, Druck und Löseseite, Löseseite ohne eigenen Schalter (5.12) | Schüler lösen lieber immer aus Weiß-Sicht; reiner Farbtausch ließe die Bauern rückwärts laufen | Wunsch User 11.12. |

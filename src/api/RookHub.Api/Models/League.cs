@@ -665,6 +665,9 @@ public class ClubGameSummary
 {
     public int Id { get; set; }
     public int ClubGameId { get; set; }
+    /// <summary>Sprache des Texts (1.150.0, <c>Services/SummaryLanguages.cs</c>): eine Zeile je Partie UND Sprache. Automatische
+    /// Zusammenfassungen und der Bestand sind <c>de</c>; weitere Sprachen fordern Leser an (Übersetzung durch den Watcher).</summary>
+    public string Lang { get; set; } = "de";
     public ClubGameSummaryStatus Status { get; set; }
     /// <summary>Der Text (Markdown mit <c>```diagram</c>-Blöcken, siehe docs/api/partie-zusammenfassung.md); <c>null</c> bis
     /// zur ersten fertigen Fassung.</summary>

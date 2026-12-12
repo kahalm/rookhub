@@ -277,7 +277,8 @@ internal sealed class OwnGameSummaryConfiguration : IEntityTypeConfiguration<Own
 {
     public void Configure(EntityTypeBuilder<OwnGameSummary> e)
     {
-        e.HasIndex(s => s.SavedGameId).IsUnique();
+        e.HasIndex(s => new { s.SavedGameId, s.Lang }).IsUnique();   // eine Fassung je Sprache (1.150.0)
+        e.Property(s => s.Lang).HasMaxLength(8).HasDefaultValue("de");
         e.HasIndex(s => s.Status);
         e.Property(s => s.Markdown).HasColumnType("LONGTEXT");
         e.Property(s => s.MovesHash).HasMaxLength(64);
@@ -295,7 +296,8 @@ internal sealed class ClubGameSummaryConfiguration : IEntityTypeConfiguration<Cl
 {
     public void Configure(EntityTypeBuilder<ClubGameSummary> e)
     {
-        e.HasIndex(s => s.ClubGameId).IsUnique();
+        e.HasIndex(s => new { s.ClubGameId, s.Lang }).IsUnique();   // eine Fassung je Sprache (1.150.0)
+        e.Property(s => s.Lang).HasMaxLength(8).HasDefaultValue("de");
         e.HasIndex(s => s.Status);
         e.HasIndex(s => s.AutoRequestedAt);   // Tagesdeckel der automatischen Anforderungen (ClubGameAutoSummary)
         e.Property(s => s.Markdown).HasColumnType("LONGTEXT");

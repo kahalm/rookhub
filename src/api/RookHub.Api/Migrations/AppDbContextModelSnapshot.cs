@@ -1688,6 +1688,13 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<string>("Lang")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("de");
+
                     b.Property<string>("Markdown")
                         .HasColumnType("LONGTEXT");
 
@@ -1715,10 +1722,10 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("AutoRequestedAt");
 
-                    b.HasIndex("ClubGameId")
-                        .IsUnique();
-
                     b.HasIndex("Status");
+
+                    b.HasIndex("ClubGameId", "Lang")
+                        .IsUnique();
 
                     b.ToTable("ClubGameSummaries");
                 });
@@ -7042,6 +7049,13 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<string>("Lang")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("de");
+
                     b.Property<string>("Markdown")
                         .HasColumnType("LONGTEXT");
 
@@ -7070,10 +7084,10 @@ namespace RookHub.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SavedGameId")
-                        .IsUnique();
-
                     b.HasIndex("Status");
+
+                    b.HasIndex("SavedGameId", "Lang")
+                        .IsUnique();
 
                     b.ToTable("OwnGameSummaries");
                 });
@@ -10130,6 +10144,10 @@ namespace RookHub.Api.Migrations
 
                     b.Property<int?>("StockfishDepth")
                         .HasColumnType("int");
+
+                    b.Property<string>("SummaryLanguage")
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)");
 
                     b.Property<string>("UiPrefsJson")
                         .HasColumnType("longtext");

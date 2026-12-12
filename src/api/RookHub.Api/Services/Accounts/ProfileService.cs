@@ -128,6 +128,10 @@ public class ProfileService
         if (dto.StockfishDepth != null) profile.StockfishDepth = Math.Clamp(dto.StockfishDepth.Value, 1, 24);
         if (dto.PuzzleDifficulty != null) profile.PuzzleDifficulty = dto.PuzzleDifficulty;
         if (dto.BookStockfishDepth != null) profile.BookStockfishDepth = Math.Clamp(dto.BookStockfishDepth.Value, 1, 24);
+        // Sprache der Zusammenfassungen (1.150.0): "" = wie die Oberfläche; eine unbekannte Sprache wird abgelehnt (→ 400).
+        if (dto.SummaryLanguage != null)
+            profile.SummaryLanguage = dto.SummaryLanguage.Trim().Length == 0 ? null
+                : SummaryLanguages.Normalize(dto.SummaryLanguage) ?? throw new ArgumentException("Unsupported summary language.");
         // Spielweise / Kurs-Sprache: je Schlüssel zusammenführen statt ersetzen (wirft ArgumentException → 400).
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         if (dto.SolveModes != null)
@@ -394,6 +398,7 @@ public class ProfileService
         StockfishDepth = user.Profile?.StockfishDepth,
         PuzzleDifficulty = user.Profile?.PuzzleDifficulty,
         BookStockfishDepth = user.Profile?.BookStockfishDepth,
+        SummaryLanguage = user.Profile?.SummaryLanguage,
         SolveModes = ProfileChoiceMaps.Read<SolveModeEntryDto>(user.Profile?.SolveModesJson),
         CourseLanguages = ProfileChoiceMaps.Read<CourseLanguageEntryDto>(user.Profile?.CourseLanguagesJson),
         UiPrefs = ProfileChoiceMaps.Read<UiPrefEntryDto>(user.Profile?.UiPrefsJson)

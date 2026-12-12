@@ -907,6 +907,11 @@
       "title": "Partij analyseren",
       "ask": "Elke keer vragen",
       "hint": "Wat \"Partij analyseren\" doet — vragen, altijd met of altijd zonder engine. Geldt op al je apparaten."
+    },
+    "summaryLanguage": {
+      "title": "Taal van partijsamenvattingen",
+      "sameAsUi": "Zelfde als interface",
+      "hint": "Partijsamenvattingen van Claude worden in deze taal getoond en aangevraagd. Bestaat een samenvatting alleen in een andere taal, dan kun je een vertaling aanvragen."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Tactieken trainen",
         "trainHint": "Voegt de opgaven van deze partij als hoofdstuk toe aan je cursus ‘Persoonlijke tactieken’ en opent het.",
         "trainFailed": "De cursus kon niet worden geopend."
+      },
+      "lang": {
+        "shownIn": "Deze samenvatting is in het {{shown}} – de versie in het {{lang}} is er nog niet.",
+        "pending": "Versie in het {{lang}} aangevraagd – die verschijnt hier zodra ze klaar is.",
+        "running": "De versie in het {{lang}} wordt geschreven …",
+        "failed": "De versie in het {{lang}} kon niet worden gemaakt. Getoond: {{shown}}.",
+        "request": "Aanvragen in het {{lang}}",
+        "requestedToast": "Versie in het {{lang}} aangevraagd."
       }
     },
     "onlyMine": "Alleen mijn partijen",

@@ -907,6 +907,11 @@
       "title": "Analyzovat partii",
       "ask": "Pokaždé se zeptat",
       "hint": "Co dělá „Analyzovat partii“ — zeptá se, vždy s enginem nebo vždy bez. Platí na všech vašich zařízeních."
+    },
+    "summaryLanguage": {
+      "title": "Jazyk shrnutí partie",
+      "sameAsUi": "Stejně jako rozhraní",
+      "hint": "Shrnutí partií od Clauda se zobrazují a vyžadují v tomto jazyce. Pokud shrnutí existuje jen v jiném jazyce, můžeš si vyžádat překlad."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Trénovat taktiky",
         "trainHint": "Přidá úlohy této partie jako kapitolu do tvého kurzu „Osobní taktiky“ a otevře ji.",
         "trainFailed": "Kurz se nepodařilo otevřít."
+      },
+      "lang": {
+        "shownIn": "Toto shrnutí je v jazyce: {{shown}} – verze v jazyce {{lang}} zatím není.",
+        "pending": "Verze v jazyce {{lang}} vyžádána – objeví se zde, až bude hotová.",
+        "running": "Verze v jazyce {{lang}} se píše …",
+        "failed": "Verzi v jazyce {{lang}} se nepodařilo vytvořit. Zobrazeno: {{shown}}.",
+        "request": "Vyžádat v jazyce: {{lang}}",
+        "requestedToast": "Verze v jazyce {{lang}} vyžádána."
       }
     },
     "onlyMine": "Jen moje partie",

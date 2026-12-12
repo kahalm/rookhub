@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
+using RookHub.Api.Services;
 using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Games;
 using RookHub.Api.Services.League;
@@ -303,8 +304,8 @@ public class OwnGameSummariesTests : IDisposable
         _db.OwnGameSummaries.Add(new OwnGameSummary { SavedGameId = g.Id, UserId = 7, Status = ClubGameSummaryStatus.Done, Markdown = "# Text", DoneAt = done, Model = "m", RequestedAt = done, Error = "intern" });
         _db.SaveChanges();
         var dto = await Svc().GetSharedAsync("tok-done");
-        Assert.Equal(new SharedOwnGameSummaryDto("done", "# Text", done, false, "m"), dto);
-        Assert.Equal(new[] { "DoneAt", "Markdown", "Model", "RedThread", "Stale", "Status" },   // RedThread: aus Markdown (1.021.0)
+        Assert.Equal(new SharedOwnGameSummaryDto("done", "# Text", done, false, "m", "de"), dto);
+        Assert.Equal(new[] { "DoneAt", "Lang", "Markdown", "Model", "RedThread", "Stale", "Status" },   // RedThread: aus Markdown (1.021.0), Lang 1.150.0
             typeof(SharedOwnGameSummaryDto).GetProperties().Select(p => p.Name).Order().ToArray());
     }
 
@@ -340,5 +341,96 @@ public class OwnGameSummariesTests : IDisposable
         _db.ClubGameSummaries.Add(new ClubGameSummary { ClubGameId = 239, Status = ClubGameSummaryStatus.Done, Markdown = "# Verein", RequestedAt = DateTime.UtcNow });
         _db.SaveChanges();
         Assert.Equal("none", (await Svc().GetSharedAsync("tok-club"))!.Status);
+    }
+
+    // ── Sprachen (1.150.0) ──────────────────────────────────────────────────────────────────────────────────
+
+    private OwnGameSummary Row(SavedGame g, string lang, ClubGameSummaryStatus status, string? markdown = null, DateTime? requested = null)
+    {
+        var r = new OwnGameSummary { SavedGameId = g.Id, UserId = g.UserId, Lang = lang, Status = status, Markdown = markdown,
+            MovesHash = markdown is null ? null : OwnGameSummaries.MovesHashOf(Pgn), RequestedAt = requested ?? DateTime.UtcNow,
+            DoneAt = markdown is null ? null : DateTime.UtcNow };
+        _db.OwnGameSummaries.Add(r);
+        _db.SaveChanges();
+        return r;
+    }
+
+    [Fact]
+    public async Task Get_JeSprache_UebersetzungUnterwegs_ZeigtDeutsch()
+    {
+        var g = Game(analysis: Analysis(comparisons: DateTime.UtcNow).Id);
+        Row(g, "de", ClubGameSummaryStatus.Done, "# Deutsch");
+        Row(g, "en", ClubGameSummaryStatus.Requested);
+        var dto = (await Svc().GetAsync(7, g.Id, false, default, "en"))!;
+        Assert.Equal(("done", "de", "# Deutsch", "own"), (dto.Status, dto.Lang, dto.Markdown, dto.Source));
+        Assert.Equal(("en", "requested"), (dto.Translation!.Lang, dto.Translation.Status));
+        Assert.Equal(["de"], dto.Languages);
+
+        // Watcher: Übersetzung aus dem Deutschen, ohne auf die Rechnung zu warten
+        var job = Assert.Single(await Svc().QueueAsync());
+        Assert.Equal(("en", "de"), (job.Lang, job.SourceLang));
+        Assert.Equal("# Deutsch", await Svc().TextAsync(g.Id, "de"));
+        Assert.Equal(OwnGameSummaries.Outcome.Ok, await Svc().StartAsync(g.Id, "en"));
+        Assert.Equal(OwnGameSummaries.Outcome.Conflict, await Svc().CompleteAsync(g.Id, "# English", null));   // ohne Sprache: Deutsch, läuft nicht
+        Assert.Equal(OwnGameSummaries.Outcome.Ok, await Svc().CompleteAsync(g.Id, "# English", null, "en"));
+        var en = (await Svc().GetAsync(7, g.Id, false, default, "en"))!;
+        Assert.Equal(("en", "# English", (SummaryTranslationDto?)null), (en.Lang, en.Markdown, en.Translation));
+        Assert.Equal(["de", "en"], en.Languages);
+        Assert.Equal("# Deutsch", (await Svc().GetAsync(7, g.Id, false))!.Markdown);
+    }
+
+    [Fact]
+    public async Task Get_VereinstextInMeinerSprache_schlaegtEigenenInAndererSprache()
+    {
+        var club = new LeagueClubGame { ClubId = 1, White = "A", Black = "B", Result = "1-0", Pgn = Pgn, MovesHash = OwnGameSummaries.MovesHashOf(Pgn) };
+        _db.LeagueClubGames.Add(club);
+        _db.SaveChanges();
+        var g = Game(club: club.Id);
+        Row(g, "de", ClubGameSummaryStatus.Done, "# Eigen deutsch");
+        _db.ClubGameSummaries.Add(new ClubGameSummary { ClubGameId = club.Id, Lang = "en", Status = ClubGameSummaryStatus.Done, Markdown = "# Club English", RequestedAt = DateTime.UtcNow });
+        _db.SaveChanges();
+        var en = (await Svc().GetAsync(7, g.Id, false, default, "en"))!;
+        Assert.Equal(("club", "en", "# Club English"), (en.Source, en.Lang, en.Markdown));
+        var de = (await Svc().GetAsync(7, g.Id, false, default, "de"))!;
+        Assert.Equal(("own", "de"), (de.Source, de.Lang));
+    }
+
+    [Fact]
+    public async Task Shared_SpracheDesBetrachters_sonstDeutsch()
+    {
+        var g = Shared("tok-lang");
+        Row(g, "de", ClubGameSummaryStatus.Done, "# Deutsch");
+        Row(g, "hr", ClubGameSummaryStatus.Done, "# Hrvatski");
+        Row(g, "en", ClubGameSummaryStatus.Requested);
+        Assert.Equal(("hr", "# Hrvatski"), ((await Svc().GetSharedAsync("tok-lang", default, "hr"))!.Lang, (await Svc().GetSharedAsync("tok-lang", default, "hr"))!.Markdown));
+        Assert.Equal("de", (await Svc().GetSharedAsync("tok-lang", default, "en"))!.Lang);
+        Assert.Equal("de", (await Svc().GetSharedAsync("tok-lang"))!.Lang);
+    }
+
+    [Fact]
+    public async Task ZuegeGeaendert_jedeOffeneSpracheBrichtAb_jeBuchungZurueck()
+    {
+        var g = Game(analysis: Analysis().Id);
+        Row(g, "de", ClubGameSummaryStatus.Requested);
+        Row(g, "en", ClubGameSummaryStatus.Running);
+        Row(g, "hr", ClubGameSummaryStatus.Done, "# Hrvatski");
+        _db.OwnGameSummaryRequests.AddRange(new OwnGameSummaryRequest { UserId = 7, SavedGameId = g.Id, At = DateTime.UtcNow },
+            new OwnGameSummaryRequest { UserId = 7, SavedGameId = g.Id, At = DateTime.UtcNow });
+        _db.SaveChanges();
+        await SavedGameCorrection.MovesChangedAsync(_db, g, default);
+        await _db.SaveChangesAsync();
+        Assert.Equal(2, _db.OwnGameSummaries.Count(s => s.Status == ClubGameSummaryStatus.Failed && s.Error == OwnGameSummaries.MovesChangedError));
+        Assert.Empty(_db.OwnGameSummaryRequests);
+    }
+
+    [Fact]
+    public async Task Complete_fehlendeSprache_nurNebenLaufendemAuftrag()
+    {
+        var g = Game(analysis: Analysis(comparisons: DateTime.UtcNow).Id);
+        Row(g, "en", ClubGameSummaryStatus.Running);
+        Assert.Equal(OwnGameSummaries.Outcome.Ok, await Svc().CompleteAsync(g.Id, "# Deutsch", null, "de"));
+        Assert.Equal(OwnGameSummaries.Outcome.Ok, await Svc().CompleteAsync(g.Id, "# English", null, "en"));
+        Assert.Equal(OwnGameSummaries.Outcome.NotFound, await Svc().CompleteAsync(g.Id, "# Français", null, "fr"));
+        Assert.Equal(["de", "en"], (await Svc().GetAsync(7, g.Id, false))!.Languages);
     }
 }

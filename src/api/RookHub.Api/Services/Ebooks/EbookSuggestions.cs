@@ -144,7 +144,8 @@ public sealed class EbookSuggestions(AppDbContext db)
         if (game.StartsWith('o') && int.TryParse(game[1..], out var own))
             return await db.SavedGames.AsNoTracking().Where(g => g.Id == own).Select(g => (int?)g.UserId).FirstOrDefaultAsync(ct);
         return int.TryParse(game, out var club)
-            ? await db.ClubGameSummaries.AsNoTracking().Where(s => s.ClubGameId == club).Select(s => s.RequestedByUserId).FirstOrDefaultAsync(ct)
+            ? await db.ClubGameSummaries.AsNoTracking().Where(s => s.ClubGameId == club).OrderByDescending(s => s.RequestedAt)
+                .Select(s => s.RequestedByUserId).FirstOrDefaultAsync(ct)
             : null;
     }
 }

@@ -907,6 +907,11 @@
       "title": "Analizar partida",
       "ask": "Preguntar siempre",
       "hint": "Qué hace “Analizar partida”: preguntar, siempre con o siempre sin motor. Se aplica en todos tus dispositivos."
+    },
+    "summaryLanguage": {
+      "title": "Idioma de los resúmenes de partida",
+      "sameAsUi": "Igual que la interfaz",
+      "hint": "Los resúmenes de partida de Claude se muestran y solicitan en este idioma. Si un resumen solo existe en otro idioma, puedes solicitar una traducción."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Entrenar tácticas",
         "trainHint": "Añade los ejercicios de esta partida como capítulo de tu curso «Tácticas personales» y lo abre.",
         "trainFailed": "No se pudo abrir el curso."
+      },
+      "lang": {
+        "shownIn": "Este resumen está en {{shown}}: la versión en {{lang}} aún no existe.",
+        "pending": "Versión en {{lang}} solicitada: aparecerá aquí cuando esté lista.",
+        "running": "Se está escribiendo la versión en {{lang}} …",
+        "failed": "No se pudo crear la versión en {{lang}}. Se muestra: {{shown}}.",
+        "request": "Solicitar en {{lang}}",
+        "requestedToast": "Versión en {{lang}} solicitada."
       }
     },
     "onlyMine": "Solo mis partidas",

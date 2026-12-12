@@ -648,6 +648,11 @@
       "title": "Játszma elemzése",
       "ask": "Mindig kérdezzen",
       "hint": "Mit tegyen a „Játszma elemzése“ — kérdezzen, mindig motorral vagy mindig motor nélkül. Minden eszközödön érvényes."
+    },
+    "summaryLanguage": {
+      "title": "A játszma-összefoglaló nyelve",
+      "sameAsUi": "Mint a felület nyelve",
+      "hint": "Claude játszma-összefoglalói ezen a nyelven jelennek meg és ezen a nyelven kérhetők. Ha egy összefoglaló csak más nyelven létezik, fordítást kérhetsz."
     }
   },
   "legal": {
@@ -4633,7 +4638,15 @@
       "shareAnon": "Megosztás névtelenül",
       "anonCopied": "Névtelen link másolva – a címzett nem látja a játékosok nevét.",
       "anonNoText": "A névtelen link elkészült – de a szöveg olyan nevet említ, amelyet nem lehet biztonságosan eltávolítani. A link ezért csak a játszmát mutatja nevek nélkül, összefoglaló nélkül.",
-      "shareFailed": "A linket nem sikerült létrehozni."
+      "shareFailed": "A linket nem sikerült létrehozni.",
+      "lang": {
+        "shownIn": "Ez az összefoglaló ezen a nyelven készült: {{shown}} – a(z) {{lang}} változat még nincs meg.",
+        "pending": "A(z) {{lang}} változat kérve – itt jelenik meg, amint elkészül.",
+        "running": "A(z) {{lang}} változat készül …",
+        "failed": "A(z) {{lang}} változatot nem sikerült elkészíteni. Látható: {{shown}}.",
+        "request": "Kérés ezen a nyelven: {{lang}}",
+        "requestedToast": "A(z) {{lang}} változat kérve."
+      }
     },
     "onlyMine": "Csak a saját játszmáim",
     "onlyMineEmpty": "Itt nincs saját játszmád – a „Csak a saját játszmáim“ jelölését kivéve mindet látod.",

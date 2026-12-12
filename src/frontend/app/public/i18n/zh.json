@@ -907,6 +907,11 @@
       "title": "分析对局",
       "ask": "每次询问",
       "hint": "“分析对局”的行为 — 询问、始终使用引擎或始终不用引擎。适用于你的所有设备。"
+    },
+    "summaryLanguage": {
+      "title": "对局总结的语言",
+      "sameAsUi": "与界面相同",
+      "hint": "Claude 撰写的对局总结将以此语言显示和请求。如果总结只有其他语言版本，你可以请求翻译。"
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "训练战术",
         "trainHint": "将本局的练习作为一章加入你的课程“个人战术”并打开。",
         "trainFailed": "无法打开课程。"
+      },
+      "lang": {
+        "shownIn": "此总结为{{shown}}版本——尚无{{lang}}版本。",
+        "pending": "已请求{{lang}}版本——完成后将显示在这里。",
+        "running": "正在撰写{{lang}}版本……",
+        "failed": "无法创建{{lang}}版本。当前显示：{{shown}}。",
+        "request": "请求{{lang}}版本",
+        "requestedToast": "已请求{{lang}}版本。"
       }
     },
     "onlyMine": "仅我的对局",

@@ -25,6 +25,12 @@ Anfrage, ungültige Schlüssel/Werte → 400, `at` in der Zukunft (> 1 Tag) wird
 `CourseLanguageService` führen beim Laden des Profils zusammen (Profil gewinnt, jüngerer gewinnt, Gerätestand einmal
 hochladen) und warten vor dem Dialog bzw. vor dem Laden einer Kursseite (`courseLanguageReadyGuard`) auf das Profil.
 
+**Sprache der Partie-Zusammenfassung** (1.150.0): `summaryLanguage` an `GET/PUT /api/profile` — Kürzel einer der 25
+Oberflächensprachen oder `null` (= wie die Oberfläche, Vorgabe); im PUT `""` setzt zurück, ein fehlendes Feld lässt sie stehen,
+unbekannte Sprache → 400. Spalte `UserProfiles.SummaryLanguage`. Bestimmt, in welcher Sprache Zusammenfassungen gezeigt,
+angefordert und über Teilen-Links gelesen werden (`docs/api/partie-zusammenfassung.md`, „Sprachen“). Profilkarte
+`features/profile/summary-language-card.component.ts`.
+
 **Anzeige-Vorlieben im Profil** (1.018.0): `uiPrefs` an `GET/PUT /api/profile` = `{ "<Speicher-Schlüssel>": { v: "<roher
 localStorage-Wert>", at } }`, nur Schlüssel aus der Whitelist `Services/Accounts/UiPrefKeys.cs` (handgespiegelt von
 `SYNCED_UI_PREF_KEYS` in `core/ui-prefs-sync.ts`, beide Seiten mit Literal-Test), Wert ≤ 2 000 Zeichen, sonst 400;

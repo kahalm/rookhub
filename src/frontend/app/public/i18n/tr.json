@@ -907,6 +907,11 @@
       "title": "Oyunu analiz et",
       "ask": "Her seferinde sor",
       "hint": "“Oyunu analiz et”in ne yapacağı — sor, her zaman motorlu veya her zaman motorsuz. Tüm cihazlarınızda geçerlidir."
+    },
+    "summaryLanguage": {
+      "title": "Oyun özetlerinin dili",
+      "sameAsUi": "Arayüz diliyle aynı",
+      "hint": "Claude'un oyun özetleri bu dilde gösterilir ve istenir. Bir özet yalnızca başka bir dilde varsa çeviri isteyebilirsin."
     }
   },
   "legal": {
@@ -3752,6 +3757,14 @@
         "train": "Taktik çalış",
         "trainHint": "Bu oyunun bulmacalarını “Kişisel taktikler” kursuna bir bölüm olarak ekler ve açar.",
         "trainFailed": "Kurs açılamadı."
+      },
+      "lang": {
+        "shownIn": "Bu özetin dili: {{shown}} – {{lang}} sürümü henüz yok.",
+        "pending": "{{lang}} sürümü istendi – hazır olunca burada görünür.",
+        "running": "{{lang}} sürümü yazılıyor …",
+        "failed": "{{lang}} sürümü oluşturulamadı. Gösterilen: {{shown}}.",
+        "request": "İste: {{lang}}",
+        "requestedToast": "{{lang}} sürümü istendi."
       }
     },
     "onlyMine": "Yalnızca oyunlarım",

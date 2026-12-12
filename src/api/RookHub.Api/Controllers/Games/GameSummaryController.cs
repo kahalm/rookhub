@@ -12,17 +12,18 @@ namespace RookHub.Api.Controllers.Games;
 [Authorize]
 public class GameSummaryController(OwnGameSummaries summaries) : BaseApiController
 {
-    /// <summary>Stand → <c>{ status, markdown, doneAt, requestedAt, stale, model, error, readiness, source, quotaLeft, quotaLimit }</c>; 404 unbekannt/fremd.</summary>
+    /// <summary>Stand → <c>{ status, markdown, doneAt, requestedAt, stale, model, error, readiness, source, quotaLeft, quotaLimit, lang,
+    /// languages, translation }</c>; 404 unbekannt/fremd. <c>?lang=</c> (1.150.0) = gewünschte Sprache, sonst die beste vorhandene.</summary>
     [HttpGet("{id:int}/summary")]
-    public async Task<IActionResult> Get(int id, CancellationToken ct) =>
-        await summaries.GetAsync(GetUserId(), id, IsAdmin, ct) is { } dto ? Ok(dto) : NotFound();
+    public async Task<IActionResult> Get(int id, [FromQuery] string? lang, CancellationToken ct) =>
+        await summaries.GetAsync(GetUserId(), id, IsAdmin, ct, lang) is { } dto ? Ok(dto) : NotFound();
 
     /// <summary>Teilen-Link <c>/g/{token}</c>, ohne Anmeldung, nur lesend → <c>{ status: done|none, markdown, doneAt, stale, model }</c>; 404 unbekannter Link.
     /// Kein eigener Rate-Limiter: derselbe globale je IP wie die übrigen <c>shared/{token}</c>-Endpunkte.</summary>
     [HttpGet("shared/{token}/summary")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetShared(string token, CancellationToken ct) =>
-        await summaries.GetSharedAsync(token, ct) is { } dto ? Ok(dto) : NotFound();
+    public async Task<IActionResult> GetShared(string token, [FromQuery] string? lang, CancellationToken ct) =>
+        await summaries.GetSharedAsync(token, ct, lang) is { } dto ? Ok(dto) : NotFound();
 
     /// <summary>„Anonym teilen" der Zusammenfassung (<see cref="AnonGameShares"/>): legt das Token bei Bedarf an →
     /// <c>{ token, summaryAvailable }</c>; 404 unbekannt/fremd. Widerruf über <c>DELETE api/games/{id}/share</c> (beide Links).</summary>
@@ -40,8 +41,8 @@ public class GameSummaryController(OwnGameSummaries summaries) : BaseApiControll
     /// <summary>Text hinter dem anonymen Link, ohne Spielernamen → <c>{ status: done|none, markdown, doneAt, stale, model }</c>; 404 unbekannter Link.</summary>
     [HttpGet("anon/{token}/summary")]
     [AllowAnonymous]
-    public async Task<IActionResult> GetAnonSummary(string token, [FromServices] AnonGameShares anon, CancellationToken ct) =>
-        await anon.SummaryAsync(token, ct) is { } dto ? Ok(dto) : NotFound();
+    public async Task<IActionResult> GetAnonSummary(string token, [FromQuery] string? lang, [FromServices] AnonGameShares anon, CancellationToken ct) =>
+        await anon.SummaryAsync(token, ct, lang) is { } dto ? Ok(dto) : NotFound();
 
     /// <summary>Bewertungen hinter dem anonymen Link (1.055.0): Balken und Zahl an den Brettern der Zusammenfassung. Dieselbe Form
     /// wie <c>shared/{token}/evals</c>, aber ohne <c>analysisId</c> und Buchzüge — Züge und Zahlen, keine Namen; 404 unbekannter Link.</summary>
@@ -63,7 +64,7 @@ public class GameSummaryController(OwnGameSummaries summaries) : BaseApiControll
 
     public sealed record RequestBody(string? Lang);
 
-    /// <summary>Anfordern → Stand; 404 unbekannt/fremd, 429 <c>code summary_quota</c> Tageskontingent verbraucht,
+    /// <summary>Anfordern, Body <c>{ lang }</c> = Sprache der Zusammenfassung (1.150.0; ohne: Deutsch) → Stand in dieser Sprache; 404 unbekannt/fremd, 429 <c>code summary_quota</c> Tageskontingent verbraucht,
     /// 409 <c>summary_analysis_unavailable</c>, 400 <c>summary_unsupported_start</c>.</summary>
     [HttpPost("{id:int}/summary")]
     public async Task<IActionResult> Request(int id, [FromBody] RequestBody? body, CancellationToken ct)
