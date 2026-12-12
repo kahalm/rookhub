@@ -38,12 +38,43 @@ internal sealed record RunOutcome(RunEndKind Kind, string? Error = null, TimeSpa
 /// <param name="ForeignOutput">Eine Zeile gehörte zu einer ANDEREN Stellung (Provider-Versatz, <see cref="JobStreamRun.ForeignReason"/>).</param>
 /// <param name="ForeignRunsOfJob">Fremde Läufe dieses Auftrags bisher (dieser mitgezählt, <see cref="EngineBroker.EngineSessionEpochs.ReportForeignRun"/>).</param>
 /// <param name="ForeignEnginesOfJob">Verschiedene Engines, auf denen dieser Auftrag fremde Ausgabe bekam.</param>
+/// <param name="SoftCapped">Der Worker hat den Lauf am Zeitdeckel selbst beendet (<see cref="SoftTimeCap"/>, 1.147.0).</param>
+/// <param name="SoftCapMinDepth">Mindesttiefe, ab der der Zeitdeckel als fertig gilt (<see cref="SoftTimeCap.MinDepth"/>).</param>
 internal readonly record struct RunFacts(
     long? TargetNodes, int TargetDepth, int ReachedDepth, int DepthAtStart,
     bool NodeGoalReached, long CurrentNodes, bool EngineFinished, long? PreviousNodes,
     bool DirectEngine, bool CancelledByUs, bool LiveOnEngine, bool GotData,
     TimeSpan RunTime, TimeSpan FruitlessMinRuntime, int FruitlessAttempts, bool ForeignOutput = false,
-    int ForeignRunsOfJob = 0, int ForeignEnginesOfJob = 0);
+    int ForeignRunsOfJob = 0, int ForeignEnginesOfJob = 0, bool SoftCapped = false, int SoftCapMinDepth = 0);
+
+/// <summary>
+/// Zeitdeckel je Stellung für Partie-Analysen im Hintergrund (1.147.0). Anlass Prod-Auftrag 3823998 (Ligapartie, Tiefe 20,
+/// fünf Linien): Stockfishs Tiefe 15 explodierte (916 Mio. Knoten, Seltiefe 65) und brauchte 1 321 s, 16–20 kamen danach
+/// sofort. Dauert eine Tiefe länger als der Stillstands-Wächter (30 min), wird der Auftrag pausiert, neu gestartet und nach
+/// drei Runden als gescheitert verbucht — die Partie-Analyse stand so bis zu anderthalb Stunden auf ihrem letzten Halbzug.
+/// Das Provider-Protokoll trägt nur EIN Limit je Auftrag (Tiefe ODER Zeit ODER Knoten), deshalb deckelt der Worker selbst:
+/// nach <see cref="After"/> Laufzeit und mit mindestens <see cref="MinDepth"/> gespeicherter Tiefe beendet er den Stream
+/// und der Auftrag gilt mit der erreichten Tiefe als fertig.
+/// </summary>
+/// <param name="After">Laufzeit dieses Laufs, ab der gedeckelt wird (<c>AnalysisJobs:SoftTimeCapSeconds</c>).</param>
+/// <param name="MinDepth">Erst ab dieser gespeicherten Tiefe (<see cref="MinDepthFor"/>).</param>
+internal sealed record SoftTimeCap(TimeSpan After, int MinDepth)
+{
+    /// <summary>Mindesttiefe für eine Zieltiefe: max(<paramref name="floor"/>, Ziel − <paramref name="gap"/>), nie über dem
+    /// Ziel (Vorgabe: max(14, Ziel − 6)).</summary>
+    internal static int MinDepthFor(int targetDepth, int floor, int gap)
+        => Math.Min(targetDepth, Math.Max(floor, targetDepth - gap));
+
+    /// <summary>Gilt der Deckel für diesen Auftrag? Nur Tiefenaufträge im Hintergrund, die eine Partie-Analyse angefordert hat
+    /// (erster Durchgang einer Stapel-Analyse — Liga, Verein, Bibliothek — und jede Vertiefung). NICHT: interaktive Aufträge
+    /// („Analysieren", Live, erster Durchgang einer eigenen Partie), Zugvergleiche, Taktik-Ernte, Linien-Studien,
+    /// Knotenaufträge und ausdrücklich angelegte Einzelaufträge — dort gilt die verlangte Tiefe.</summary>
+    internal static bool AppliesTo(bool background, long? targetNodes, bool requestedByGameAnalysis, TimeSpan cap)
+        => cap > TimeSpan.Zero && background && targetNodes is null && requestedByGameAnalysis;
+
+    /// <summary>Jetzt deckeln? Laufzeit erreicht UND die gespeicherte Tiefe reicht.</summary>
+    internal bool Due(TimeSpan runTime, int reachedDepth) => runTime >= After && reachedDepth >= MinDepth;
+}
 
 /// <summary>
 /// Die Statusentscheidung des Auftrags-Workers als reine Funktionen (Zerlegung Z11): wie ein beendeter Stream
@@ -88,20 +119,26 @@ internal static class AnalysisJobRunEnd
            && AnalysisJobStream.EngineEndedOwnSearch(f.DirectEngine, f.EngineFinished, f.CancelledByUs,
                f.LiveOnEngine, f.PreviousNodes, f.CurrentNodes);
 
+    /// <summary>Am Zeitdeckel beendet (<see cref="SoftTimeCap"/>) und die gespeicherte Tiefe reicht — gilt als fertig.</summary>
+    internal static bool SoftCapMet(in RunFacts f)
+        => f.SoftCapped && f.TargetNodes is null && f.ReachedDepth >= f.SoftCapMinDepth;
+
     /// <summary>Ziel erreicht? Knotenauftrag: Ziel gesehen, Engine hat selbst beendet, oder der Stream endete (nicht
-    /// durch uns) knapp darunter. Tiefenauftrag: gespeicherte Tiefe ≥ Zieltiefe.</summary>
+    /// durch uns) knapp darunter. Tiefenauftrag: gespeicherte Tiefe ≥ Zieltiefe, oder am Zeitdeckel mit der Mindesttiefe
+    /// beendet (<see cref="SoftCapMet"/>).</summary>
     internal static bool GoalMet(in RunFacts f)
         => !f.ForeignOutput && (f.TargetNodes is { } goalNodes
             ? f.NodeGoalReached || EndedOwnSearch(f)
               || (!f.CancelledByUs && f.GotData && AnalysisJobStream.NodeGoalMet(goalNodes, f.CurrentNodes, streamEnded: true))
-            : f.ReachedDepth >= f.TargetDepth);
+            : f.ReachedDepth >= f.TargetDepth || SoftCapMet(f));
 
     /// <summary>
     /// Wie ein beendeter Stream den Auftrag stellt — in dieser Reihenfolge:
     /// <list type="number">
     /// <item>Fremde Ausgabe (Provider-Versatz) → pausiert (10 s), Meldung, KEIN Fehlversuch und NIE fertig — auch wenn die
     /// fremde Suche die Zieltiefe erreicht hatte (<see cref="ForeignRun"/>). Der Lauf ist schon verworfen.</item>
-    /// <item>Ziel erreicht → fertig, Fehlversuche auf 0.</item>
+    /// <item>Ziel erreicht → fertig, Fehlversuche auf 0. Dazu zählt der Zeitdeckel (<see cref="SoftCapMet"/>): der Worker hat
+    /// den Lauf selbst beendet, die Mindesttiefe stand — fertig mit der erreichten Tiefe.</item>
     /// <item>Von uns abgebrochen (Live hatte Vorrang / gelöscht / Shutdown) → pausiert, ohne Meldung, kein Fehlversuch.</item>
     /// <item>Tiefer als beim Start → pausiert (30 s), Fehlversuche auf 0: es ging voran, einfach weiter.</item>
     /// <item>Live rechnet auf derselben Engine → pausiert (30 s), ohne Meldung, kein Fehlversuch: teilen sich Live und

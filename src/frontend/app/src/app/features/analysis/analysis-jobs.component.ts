@@ -27,6 +27,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
+import { JobLivenessHint, livenessHint } from './job-liveness.util';
 
 /** Gerät-lokal gemerkt: „Versteckte Aufträge einblenden“ (1.108.0). */
 export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
@@ -115,6 +116,12 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                   @if (speedOf(job); as sp) { · {{ sp }} }
                   @if (evalOf(job); as ev) { · <span class="eval" [class.neg]="!ev.positive">{{ ev.evalText }}</span> }
                 </div>
+                @if (job.status === 'running' && livenessOf(job); as lv) {
+                  <div class="job-liveness" data-testid="job-liveness"><mat-icon aria-hidden="true">hourglass_top</mat-icon>
+                    {{ 'analysisJobs.stillAt' | translate:{ depth: lv.depth, minutes: lv.minutes } }}
+                    @if (lv.signalSeconds != null) { · {{ 'analysisJobs.signal' | translate:{ seconds: lv.signalSeconds } }} }
+                  </div>
+                }
                 @if (job.lastError) { <div class="job-error"><mat-icon>error_outline</mat-icon> {{ job.lastError }}</div> }
               </div>
               <button mat-icon-button (click)="$event.stopPropagation(); openInBoard(job)"
@@ -221,6 +228,8 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .job-meta { font-size: .85rem; color: color-mix(in srgb, currentColor 65%, transparent); margin-top: 2px; }
     .job-error { display: flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--rh-warn); margin-top: 2px; }
     .job-error mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    .job-liveness { display: flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--mat-sys-on-surface-variant); margin-top: 2px; }
+    .job-liveness mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .status { font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; text-transform: uppercase;
       background: color-mix(in srgb, currentColor 12%, transparent); }
     .status.running { background: color-mix(in srgb, var(--rh-success) 18%, transparent); color: var(--rh-success); }
@@ -379,6 +388,10 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
   }
 
   /** Tiefe, an der die Engine GERADE rechnet (0 = rechnet nicht/noch keine Zeile). */
+  livenessOf(job: AnalysisJob): JobLivenessHint | null {
+    return livenessHint(this.liveById.get(job.id), job.targetDepth);
+  }
+
   depthNowOf(job: AnalysisJob): number {
     return this.liveById.get(job.id)?.depth || job.currentDepth || 0;
   }

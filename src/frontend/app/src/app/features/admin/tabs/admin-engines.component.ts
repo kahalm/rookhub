@@ -14,6 +14,7 @@ import { LoadErrorComponent } from '../../../shared/load-error/load-error.compon
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { formatCount, formatElapsed, formatKiloNps } from '../../analysis/engine-lines.util';
+import { JobLivenessHint, livenessHint } from '../../analysis/job-liveness.util';
 
 /** Durchsatz eines Fensters (`EngineThroughputWindowDto`). */
 export interface EngineThroughputWindow {
@@ -33,6 +34,8 @@ export interface EngineCurrentJob {
   background: boolean; batch: boolean; targetDepth: number; targetNodes: number | null; multiPv: number;
   reachedDepth: number; depth: number; nps: number; nodes: number; seconds: number; runningSince: string | null;
   gameAnalysisId: number | null; ply: number | null; gameTitle: string | null;
+  /** Lebendigkeit (1.147.0, `livenessHint`). */
+  topDepth?: number; topDepthSeconds?: number; heartbeats?: number; signalAgeSeconds?: number | null;
 }
 
 export interface EngineBrokerCounters {
@@ -376,6 +379,9 @@ export class AdminEnginesComponent implements OnInit {
   knps(k: number | null): string { return k == null ? '–' : formatCount(k, this.locale) + ' kN/s'; }
 
   duration(sec: number | null): string { return sec == null ? '–' : formatElapsed(sec); }
+
+  /** „rechnet seit X min an Tiefe N · Lebenszeichen vor Y s“ (1.147.0) — statt einer eingefrorenen Tiefe. */
+  liveness(j: EngineCurrentJob): JobLivenessHint | null { return livenessHint(j, j.targetDepth); }
 
   /** Rechenzeit als Anteil der Fensterlänge („Auslastung"), ohne Nachkommastelle. */
   busyShare(w: EngineThroughputWindow, key: string): number {

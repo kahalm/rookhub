@@ -131,6 +131,22 @@ describe('AnalysisJobsComponent', () => {
     expect(c.speedOf(c.jobs[0])).toBe('20 kN/s');
   });
 
+  it('zeigt „rechnet seit X min an Tiefe N“ samt Lebenszeichen, wenn eine Tiefe lange dauert (1.147.0)', async () => {
+    const { fixture, c, http } = await make();
+    http.expectOne('/api/analysis-jobs').flush([job(1, { status: 'running', targetDepth: 20, reachedDepth: 14, currentDepth: 14 })]);
+    http.expectOne('/api/engine/external').flush({ hasCredentials: false, tokenInvalid: false, engines: [] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="job-liveness"]')).toBeNull();   // ohne Live-Stand nichts
+
+    (c as any).liveById = new Map([[1, { id: 1, depth: 14, nps: 0, seconds: 900, topDepth: 14, topDepthSeconds: 725, heartbeats: 48, signalAgeSeconds: 4 }]]);
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(c.livenessOf(c.jobs[0])).toEqual({ depth: 15, minutes: 12, signalSeconds: 4 });
+    const row = fixture.nativeElement.querySelector('[data-testid="job-liveness"]') as HTMLElement;
+    expect(row.textContent).toContain('analysisJobs.stillAt');
+    expect(row.textContent).toContain('analysisJobs.signal');
+  });
+
   it('polls the live values every second and keeps the clock ticking between two answers', fakeAsync(() => {
     TestBed.configureTestingModule({
       imports: [AnalysisJobsComponent],

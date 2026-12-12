@@ -34,6 +34,9 @@ internal sealed class JobStreamRun
     private readonly TimeSpan _stallTimeout;
     /// <summary>Knotenauftrag: Zwischenstände je Schwelle mitschreiben — dieselben Zeilen, keine Mehrrechnung.</summary>
     private readonly NodeStepRecorder? _recorder;
+    /// <summary>Zeitdeckel dieses Laufs (<see cref="Engines.SoftTimeCap"/>); <c>null</c> = die Zieltiefe gilt.</summary>
+    private readonly SoftTimeCap? _softCap;
+    private int _softCapped;   // 0/1, gesetzt aus Zeile ODER Zeitgeber (Interlocked)
     private DateTime _lastPersist;
     private string? _pendingLine;
     private int _pendingDepth;
@@ -59,10 +62,16 @@ internal sealed class JobStreamRun
     internal StreamTally Tally { get; } = new();
     /// <summary>Warum eine Zeile nicht zur Stellung des Auftrags gehörte (Provider-Versatz); <c>null</c> = alles passte.</summary>
     internal string? ForeignReason { get; private set; }
+    /// <summary>Der Lauf wurde am Zeitdeckel beendet (<see cref="Engines.SoftTimeCap"/>).</summary>
+    internal bool SoftCapped => Volatile.Read(ref _softCapped) == 1;
+    /// <summary>Mindesttiefe des Zeitdeckels (0 = kein Deckel).</summary>
+    internal int SoftCapMinDepth => _softCap?.MinDepth ?? 0;
 
     internal JobStreamRun(AppDbContext db, AnalysisJob job, string engineId, AnalysisJobLive live, ILogger logger,
-        long snapshotStep, TimeSpan persistInterval, TimeSpan firstLineTimeout, TimeSpan stallTimeout)
+        long snapshotStep, TimeSpan persistInterval, TimeSpan firstLineTimeout, TimeSpan stallTimeout,
+        SoftTimeCap? softCap = null)
     {
+        _softCap = softCap;
         _db = db;
         _job = job;
         _engineId = engineId;
@@ -77,7 +86,7 @@ internal sealed class JobStreamRun
         try { _legal = ChessBoard.LoadFromFen(job.Fen).Moves(generateSan: false); }
         catch { _legal = null; }
         // Anzeige-Stand ohne Datenbank: die Zeit läuft ab HIER, auch wenn die Engine noch schweigt.
-        _live.Start(job.Id, job.UserId, job.SecondsSpent, RunStart);
+        _live.Start(job.Id, job.UserId, job.SecondsSpent, RunStart, Tally);
         _lastPersist = RunStart;
         // Knotenauftrag: die Suche beginnt bei Tiefe 1 von vorn, ein Rest-Stand aus einem früheren Lauf
         // (andere Zählung, kalte Hashtabelle) würde sonst alle flacheren Zeilen verwerfen.
@@ -102,6 +111,11 @@ internal sealed class JobStreamRun
     {
         using var silence = new CancellationTokenSource(_firstLineTimeout);
         using var streamCts = CancellationTokenSource.CreateLinkedTokenSource(ct, silence.Token);
+        // Zeitdeckel: auch prüfen, wenn gar keine Zeile kommt — genau dann rechnet die Engine an einer explodierenden Tiefe.
+        // Als letztes angelegt, also als erstes entsorgt (vor streamCts).
+        using var capTimer = _softCap is { } cap
+            ? new Timer(_ => CheckSoftCap(streamCts), null, cap.After, TimeSpan.FromSeconds(5))
+            : null;
         try
         {
             await AnalysisJobStream.ConsumeAsync(ndjson!, (line, depth) => OnLineAsync(line, depth, silence, streamCts),
@@ -111,6 +125,10 @@ internal sealed class JobStreamRun
         {
             return StreamEnd.Foreign;
         }
+        catch (OperationCanceledException) when (SoftCapped && !ct.IsCancellationRequested)
+        {
+            return StreamEnd.Ended;
+        }
         catch (OperationCanceledException) when (silence.IsCancellationRequested && !ct.IsCancellationRequested)
         {
             return StreamEnd.Silent;
@@ -119,6 +137,10 @@ internal sealed class JobStreamRun
         catch (IOException) when (ForeignReason is not null)
         {
             return StreamEnd.Foreign;
+        }
+        catch (IOException) when (SoftCapped)
+        {
+            return StreamEnd.Ended;   // wir haben selbst abgebrochen
         }
         catch (IOException ex)
         {
@@ -175,6 +197,7 @@ internal sealed class JobStreamRun
             // Ziel/Linien können sich unterdessen geändert haben (Service in eigenem Scope).
             await _db.Entry(job).ReloadAsync(CancellationToken.None);
         }
+        CheckSoftCap(streamCts);
         // Knotenauftrag: Selbst-Abbruch, sobald das Ziel da ist — die Zeile steht oben schon als
         // pendingLine und wird nach dem Stream gesichert. (Die Engine bekommt `nodes` mit und endet
         // meist selbst; das hier ist der Riegel für eine, die das Limit überzieht.)
@@ -187,6 +210,18 @@ internal sealed class JobStreamRun
         // Limit mitgeschickt und beendet den Stream selbst. Bräche der Worker schon bei der
         // ERSTEN Zeile der Zieltiefe ab, trüge nur die Hauptvariante diese Tiefe — die Linien
         // 2..K blieben eine Iteration flacher (jede pv hat ihre eigene Tiefe).
+    }
+
+    /// <summary>Zeitdeckel prüfen (aus der Zeile und vom Zeitgeber): Laufzeit erreicht und gespeicherte Tiefe reicht →
+    /// Stream selbst beenden, genau einmal. Der Zeitgeber kann nach dem Ende des Laufs noch feuern — dann ist die Quelle
+    /// schon entsorgt, das wird geschluckt.</summary>
+    private void CheckSoftCap(CancellationTokenSource streamCts)
+    {
+        if (_softCap is not { } cap || ForeignReason is not null || SoftCapped) return;
+        if (!cap.Due(DateTime.UtcNow - RunStart, _job.ReachedDepth)) return;
+        if (Interlocked.Exchange(ref _softCapped, 1) == 1) return;
+        try { streamCts.Cancel(); }
+        catch (ObjectDisposedException) { /* Lauf schon zu Ende */ }
     }
 
     /// <summary>Nach dem Stream: Ende protokollieren, Zwischenstände abschließen, den letzten Stand sichern und den
@@ -240,7 +275,7 @@ internal sealed class JobStreamRun
         DirectEngine: _engineId.StartsWith(ExternalEngineRegistration.IdPrefix, StringComparison.Ordinal),
         CancelledByUs: cancelledByUs, LiveOnEngine: liveOnEngine, GotData: GotData,
         RunTime: DateTime.UtcNow - RunStart, fruitlessMinRuntime, _job.FruitlessAttempts,
-        ForeignOutput: ForeignReason is not null);
+        ForeignOutput: ForeignReason is not null, SoftCapped: SoftCapped, SoftCapMinDepth: SoftCapMinDepth);
 
     /// <summary>Sekunden auf eine Stelle, „—" wenn es den Messwert nicht gibt (nie eine Zeile gesehen).</summary>
     private static string Fmt(double? seconds) => seconds is { } v ? v.ToString("F1") : "—";

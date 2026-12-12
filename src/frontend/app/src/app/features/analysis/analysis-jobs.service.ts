@@ -66,6 +66,12 @@ export interface AnalysisJobLive {
   seconds: number;
   /** Knoten der zuletzt empfangenen Zeile (0.686.0). */
   nodes?: number;
+  /** Lebendigkeit (1.147.0, `livenessHint`): höchste Tiefe dieses Laufs, seit wann sie steht, Lebenszeichen, Alter des
+   *  letzten Bytes. */
+  topDepth?: number;
+  topDepthSeconds?: number;
+  heartbeats?: number;
+  signalAgeSeconds?: number | null;
 }
 
 /** „Tiefe Analyse" (0.686.0): Stockfish bis Tiefe 40, Lc0 bis 500 000 Knoten. */

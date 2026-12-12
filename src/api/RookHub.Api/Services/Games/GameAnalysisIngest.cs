@@ -75,7 +75,8 @@ internal sealed class GameAnalysisIngest
         // Auftrag endgueltig, bleibt das erste stehen (eine schwaechere Bewertung ist besser als keine).
         if (job.Status == AnalysisJobStatus.Done)
         {
-            var refined = BrokerCandidates.Parse(job.ResultJson, pos.Fen);
+            // Am Zeitdeckel fertig (SoftTimeCap, 1.147.0) kann die Vertiefung flacher sein als der erste Durchgang — dann bleibt er.
+            var refined = job.TargetNodes != null || job.ReachedDepth >= pos.Depth ? BrokerCandidates.Parse(job.ResultJson, pos.Fen) : null;
             if (refined is { Count: > 0 })
             {
                 pos.CandidatesJson = BrokerCandidates.ToJson(refined);

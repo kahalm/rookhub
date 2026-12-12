@@ -53,9 +53,23 @@ internal sealed record AnalysisJobWorkerSettings
     /// <summary>Schrittweite der Zwischenstände einer Knotenanalyse (<c>AnalysisJobs:SnapshotStepNodes</c>, Vorgabe 10 000, 0 = aus).</summary>
     public required long SnapshotStep { get; init; }
 
+    /// <summary>Zeitdeckel je Stellung für Partie-Analysen im Hintergrund (<see cref="Engines.SoftTimeCap"/>, 1.147.0): nach so
+    /// viel Laufzeit beendet der Worker den Lauf selbst, sobald die Mindesttiefe steht. Muss unter <see cref="StallTimeout"/>
+    /// liegen, sonst greift erst der Wächter (und der zählt als Fehlversuch).
+    /// <para>Konfiguration: <c>AnalysisJobs:SoftTimeCapSeconds</c> (0 = aus, sonst 60..86400, Vorgabe 300).</para></summary>
+    public required TimeSpan SoftTimeCap { get; init; }
+
+    /// <summary>Untergrenze der Mindesttiefe des Zeitdeckels (<c>AnalysisJobs:SoftCapMinDepth</c>, 1..99, Vorgabe 14).</summary>
+    public required int SoftCapMinDepth { get; init; }
+
+    /// <summary>Höchstens so viele Tiefen unter dem Ziel darf der Zeitdeckel bleiben (<c>AnalysisJobs:SoftCapDepthGap</c>,
+    /// 0..60, Vorgabe 6): Mindesttiefe = max(<see cref="SoftCapMinDepth"/>, Ziel − Abstand).</summary>
+    public required int SoftCapDepthGap { get; init; }
+
     internal static AnalysisJobWorkerSettings From(IConfiguration config)
     {
         var step = config.GetValue<long?>("AnalysisJobs:SnapshotStepNodes") ?? 10_000;
+        var cap = config.GetValue<int?>("AnalysisJobs:SoftTimeCapSeconds") ?? 300;
         return new AnalysisJobWorkerSettings
         {
             Tick = TimeSpan.FromSeconds(Math.Clamp(config.GetValue<int?>("AnalysisJobs:TickSeconds") ?? 5, 1, 60)),
@@ -67,6 +81,9 @@ internal sealed record AnalysisJobWorkerSettings
             FruitlessMinRuntime = TimeSpan.FromSeconds(Math.Clamp(config.GetValue<int?>("AnalysisJobs:FruitlessMinRuntimeSeconds") ?? 60, 5, 3600)),
             ExplicitOnly = ExplicitOnlyEngines.From(config),
             SnapshotStep = step <= 0 ? 0 : Math.Clamp(step, 1_000, 1_000_000),
+            SoftTimeCap = cap <= 0 ? TimeSpan.Zero : TimeSpan.FromSeconds(Math.Clamp(cap, 60, 86400)),
+            SoftCapMinDepth = Math.Clamp(config.GetValue<int?>("AnalysisJobs:SoftCapMinDepth") ?? 14, 1, 99),
+            SoftCapDepthGap = Math.Clamp(config.GetValue<int?>("AnalysisJobs:SoftCapDepthGap") ?? 6, 0, 60),
         };
     }
 }

@@ -149,7 +149,11 @@ public record EngineOverviewCurrentJobDto(
     DateTime? RunningSince,
     int? GameAnalysisId,
     int? Ply,
-    string? GameTitle);
+    string? GameTitle,
+    int TopDepth = 0,
+    int TopDepthSeconds = 0,
+    int Heartbeats = 0,
+    int? SignalAgeSeconds = null);
 
 /// <summary>Zähler des eigenen Brokers je Engine seit dem API-Start (nur <c>rhe_</c>): <c>ProviderTimeouts</c> und
 /// <c>QueueFull</c> sind die 503 an den Anfragenden.</summary>

@@ -163,4 +163,37 @@ public class AnalysisJobLiveTests
 
         Assert.Equal((0, 0L), live.Summary(5));
     }
+
+    [Fact]
+    public void ForUser_ReportsLiveness_TopDepthAgeAndHeartbeats()
+    {
+        var live = new AnalysisJobLive();
+        var tally = new StreamTally();
+        live.Start(1, userId: 5, secondsBase: 0, startedUtc: Start, tally);
+        live.Update(1, depth: 14, nps: 1_000_000, nowUtc: Start.AddSeconds(30));
+        live.Update(1, depth: 13, nps: 1_000_000, nowUtc: Start.AddSeconds(31));   // flachere Linie verschiebt nichts
+        tally.Note("", Start.AddSeconds(600));
+        tally.Note("{\"keepalive\":true}", Start.AddSeconds(615));
+
+        var row = Assert.Single(live.ForUser(5, Start.AddSeconds(630)));
+        Assert.Equal(14, row.TopDepth);
+        Assert.Equal(600, row.TopDepthSeconds);
+        Assert.Equal(2, row.Heartbeats);
+        Assert.Equal(15, row.SignalAgeSeconds);
+
+        var snap = live.Snapshot(Start.AddSeconds(630))[1].Liveness!;
+        Assert.Equal(new AnalysisJobLiveness(14, 600, 2, 15), snap);
+    }
+
+    [Fact]
+    public void ForUser_WithoutTally_HasNoSignal()
+    {
+        var live = new AnalysisJobLive();
+        live.Start(1, userId: 5, secondsBase: 0, startedUtc: Start);
+        var row = Assert.Single(live.ForUser(5, Start.AddSeconds(90)));
+        Assert.Equal(0, row.TopDepth);
+        Assert.Equal(90, row.TopDepthSeconds);   // ohne Zeile: seit Laufbeginn
+        Assert.Equal(0, row.Heartbeats);
+        Assert.Null(row.SignalAgeSeconds);
+    }
 }

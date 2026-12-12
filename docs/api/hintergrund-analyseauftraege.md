@@ -102,6 +102,26 @@ Provider alle 15 s geschickt, vom Broker durchgereicht). `StreamTally.IsKeepaliv
 Lebenszeichen; es traegt keine Tiefe und stellt den Waechter deshalb nicht neu. Die
 Wiederholungs-Regel bleibt stehen: auf fremden Rechnern laeuft der alte Provider weiter.
 
+**Zeitdeckel je Stellung (1.147.0, `SoftTimeCap`)**: Prod-Auftrag 3823998 (Ligapartie, Tiefe 20, fünf Linien, zwei
+Threads) brauchte 1 321 s — Stockfishs Tiefe 15 explodierte (916 Mio. Knoten, Seltiefe 65), 16–20 kamen danach sofort.
+Der Stillstands-Wächter griff zu Recht nicht, aber eine Tiefe über 30 min hätte den Auftrag pausiert, neu gestartet und
+nach drei Runden scheitern lassen; die Partie-Analyse stand so bis zu 1,5 h auf ihrem letzten Halbzug. Das
+Provider-Protokoll trägt nur EIN Limit je Auftrag (`WorkSanitizer`), deshalb deckelt der Worker selbst: Tiefenaufträge im
+Hintergrund, die eine Partie-Analyse angefordert hat (erster Durchgang der Stapel — Liga, Verein, Bibliothek — und jede
+Vertiefung; NICHT interaktiv/live, Zugvergleiche, Taktik-Ernte, Linien, Knotenaufträge, Einzelaufträge), werden nach
+`AnalysisJobs:SoftTimeCapSeconds` (0 = aus, sonst 60..86400, Vorgabe 300) Laufzeit beendet, sobald die gespeicherte
+Tiefe mindestens max(`SoftCapMinDepth` 14, Ziel − `SoftCapDepthGap` 6) beträgt. Geprüft bei jeder Zeile UND alle 5 s per
+Zeitgeber (die explodierende Tiefe schweigt). Der Auftrag gilt dann als fertig (`AnalysisJobRunEnd.SoftCapMet`, Teil von
+`GoalMet`), Log „Zeitdeckel — nach … s bei Tiefe x/y selbst beendet“; die Stellung trägt die erreichte Tiefe. Ist die
+Mindesttiefe noch nicht da, rechnet er weiter (der Stillstands-Wächter bleibt die Notbremse). Eine am Deckel fertige
+Vertiefung, die flacher ist als der erste Durchgang, ersetzt ihn nicht (`GameAnalysisIngest.TakeRefinement`).
+
+**Lebendigkeit in der Anzeige (1.147.0)**: `/live` trägt zusätzlich `topDepth` (höchste Tiefe des Laufs),
+`topDepthSeconds` (seit wann sie steht), `heartbeats` (Lebenszeichen des Laufs) und `signalAgeSeconds` (Alter des letzten
+Bytes, aus `StreamTally`); die Admin-Seite „Engines“ dieselben Felder am laufenden Auftrag. Auftragsliste,
+Auftragsfenster und Admin-Seite zeigen ab 60 s an einer Tiefe „rechnet seit X min an Tiefe N · Lebenszeichen vor Y s“
+statt einer eingefrorenen Tiefe (`job-liveness.util.ts`).
+
 Unerwartete Ausnahmen setzen den Auftrag in einem EIGENEN Scope auf `Paused` zurueck (sonst stuende er bis zum
 naechsten API-Start auf `Running` und wuerde nie wieder aufgegriffen). `TryCancel` faengt `ObjectDisposedException`
 — zwischen Dictionary-Griff und `Cancel()` kann der Lauf selbst geendet haben, und der Wurf lief bis in den
@@ -136,7 +156,7 @@ Nachkommastellen) — vorher sprang die Einheit je nach Tempo zwischen N/s, kN/s
 
 | Methode | Endpoint | Zweck |
 |---------|----------|-------|
-| GET | `/api/analysis-jobs/live` | NUR der laufende Stand der gerade rechnenden Aufträge (`{ id, depth, nps, seconds }`) — aus dem Arbeitsspeicher, ohne DB; die Auftragsliste holt ihn im Sekundentakt (Literal-Route vor `{id:int}`) |
+| GET | `/api/analysis-jobs/live` | NUR der laufende Stand der gerade rechnenden Aufträge (`{ id, depth, nps, seconds, nodes, topDepth, topDepthSeconds, heartbeats, signalAgeSeconds }`) — aus dem Arbeitsspeicher, ohne DB; die Auftragsliste holt ihn im Sekundentakt (Literal-Route vor `{id:int}`) |
 | GET | `/api/analysis-jobs/{id}` | EIN eigener Auftrag (gleiche Form wie in der Liste; 404 fremd/unbekannt) — für „Brett + aktueller Stand" auf den gemerkten Stellungen (0.599.0) |
 | GET | `/api/analysis-jobs[?includeHidden=true \| ?analysis=<GameAnalysisId>]` | Eigene Aufträge (neueste zuerst) inkl. Status (`queued/running/paused/done/failed`), `reachedDepth`, `resultJson`, `secondsSpent`, `lastError`, `houseEngine` (rechnet auf fremder Rechenzeit — Tiefe/Linien/Engine nur für Admins änderbar) |
 | POST | `/api/analysis-jobs` | Anlegen `{ fen, targetDepth (1–60), multiPv (1–5), engineId?, title? }` — `engineId` fehlend = Hintergrund-Engine aus dem Profil (keine → 400); ein GENANNTES `engineId` muss eine Engine des Engine-Besitzers sein (Hintergrund-Liste, eigene `rhe_`-Registrierung oder Lichess-Engine des Tokens), sonst 400 — erst danach verdrängt der Auftrag einen Hintergrund-Lauf auf dieser Engine (Codereview 2026-09-29, A4-003; ist Lichess gerade nicht erreichbar, wird angelegt, aber nichts verdrängt); FEN muss legal sein; max. 150 offene je User (`MaxOpenJobsPerUser`; Admins ohne Grenze, entscheidend ist `IsAdmin` des Auftrags-Besitzers — auch bei Aufträgen, die Hintergrunddienste auf sein Konto einreihen, 2026-11-10) |

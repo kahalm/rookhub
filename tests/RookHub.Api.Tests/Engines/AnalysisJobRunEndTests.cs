@@ -69,6 +69,17 @@ public class AnalysisJobRunEndTests
             $"Paused|{AnalysisJobRunEnd.ForeignOutputError}|10|Keep"),
         ["fremde Ausgabe, 3 Läufe auf 3 Engines"] = (Depth(reached: 20) with { ForeignOutput = true, ForeignRunsOfJob = 3, ForeignEnginesOfJob = 3 },
             $"Paused|{AnalysisJobRunEnd.ForeignOutputError}|10|Keep"),
+        // Zeitdeckel (1.147.0, Prod-Auftrag 3823998): der Worker hat selbst beendet — fertig ab der Mindesttiefe
+        ["Zeitdeckel mit Mindesttiefe"] = (Depth(reached: 14, cancelled: false, runtimeSec: 300) with { SoftCapped = true, SoftCapMinDepth = 14 },
+            "Done|-|-|Reset"),
+        ["Zeitdeckel über der Mindesttiefe"] = (Depth(reached: 17, runtimeSec: 400) with { SoftCapped = true, SoftCapMinDepth = 14 },
+            "Done|-|-|Reset"),
+        ["Zeitdeckel, Tiefe reicht nicht (Rückfall)"] = (Depth(reached: 13, atStart: 13, runtimeSec: 300) with { SoftCapped = true, SoftCapMinDepth = 14 },
+            "Paused|Stream vorzeitig beendet — wird fortgesetzt|30|Keep"),
+        ["Zeitdeckel, aber fremde Ausgabe"] = (Depth(reached: 15) with { SoftCapped = true, SoftCapMinDepth = 14, ForeignOutput = true },
+            $"Paused|{AnalysisJobRunEnd.ForeignOutputError}|10|Keep"),
+        ["ohne Zeitdeckel bleibt Tiefe 14 offen"] = (Depth(reached: 14, atStart: 14, runtimeSec: 300) with { SoftCapMinDepth = 14 },
+            "Paused|Stream vorzeitig beendet — wird fortgesetzt|30|Keep"),
         ["fremde Ausgabe, Knotenziel gesehen"] = (Nodes(50_000, 50_000, goalReached: true, bestMove: true) with { ForeignOutput = true },
             $"Paused|{AnalysisJobRunEnd.ForeignOutputError}|10|Keep"),
     };
@@ -149,4 +160,39 @@ public class AnalysisJobRunEndTests
 
     [Fact]
     public void MaxFruitlessAttempts_istDreiWieInDerTabelle() => Assert.Equal(3, Max);
+
+    [Fact]
+    public void SoftCapMet_nurTiefenauftraegeMitMindesttiefe()
+    {
+        Assert.True(AnalysisJobRunEnd.SoftCapMet(Depth(reached: 15) with { SoftCapped = true, SoftCapMinDepth = 14 }));
+        Assert.False(AnalysisJobRunEnd.SoftCapMet(Depth(reached: 15) with { SoftCapMinDepth = 14 }));
+        Assert.False(AnalysisJobRunEnd.SoftCapMet(Depth(reached: 13) with { SoftCapped = true, SoftCapMinDepth = 14 }));
+        Assert.False(AnalysisJobRunEnd.SoftCapMet(Nodes(100_000, 40_000) with { SoftCapped = true, SoftCapMinDepth = 1 }));
+    }
+
+    [Theory]
+    [InlineData(20, 14)]   // max(14, 20 − 6)
+    [InlineData(30, 24)]   // Vertiefung: max(14, 30 − 6)
+    [InlineData(16, 14)]
+    [InlineData(12, 12)]   // nie über dem Ziel
+    public void SoftTimeCap_MinDepthFor_vorgaben(int target, int expected)
+        => Assert.Equal(expected, SoftTimeCap.MinDepthFor(target, floor: 14, gap: 6));
+
+    [Theory]
+    [InlineData(true, null, true, 300, true)]      // Partie-Analyse im Hintergrund (Stapel/Vertiefung)
+    [InlineData(false, null, true, 300, false)]    // interaktiv (erster Durchgang eigener Partie, „Analysieren")
+    [InlineData(true, 50_000L, true, 300, false)]  // Knotenauftrag (Lc0)
+    [InlineData(true, null, false, 300, false)]    // Zugvergleich, Taktik-Ernte, Linien — keine Partie-Analyse
+    [InlineData(true, null, true, 0, false)]       // abgeschaltet
+    public void SoftTimeCap_AppliesTo(bool background, long? targetNodes, bool byGameAnalysis, int capSeconds, bool expected)
+        => Assert.Equal(expected, SoftTimeCap.AppliesTo(background, targetNodes, byGameAnalysis, TimeSpan.FromSeconds(capSeconds)));
+
+    [Fact]
+    public void SoftTimeCap_Due_brauchtZeitUndTiefe()
+    {
+        var cap = new SoftTimeCap(TimeSpan.FromMinutes(5), MinDepth: 14);
+        Assert.False(cap.Due(TimeSpan.FromMinutes(4), reachedDepth: 18));   // zu früh
+        Assert.False(cap.Due(TimeSpan.FromMinutes(20), reachedDepth: 13));  // Tiefe reicht nicht — weiterrechnen
+        Assert.True(cap.Due(TimeSpan.FromMinutes(5), reachedDepth: 14));
+    }
 }

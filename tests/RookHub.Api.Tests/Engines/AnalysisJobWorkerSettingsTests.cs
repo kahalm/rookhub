@@ -22,7 +22,18 @@ public class AnalysisJobWorkerSettingsTests
         Assert.Equal(TimeSpan.FromSeconds(60), s.FruitlessMinRuntime);
         Assert.Equal(10_000, s.SnapshotStep);
         Assert.Empty(s.ExplicitOnly);
+        Assert.Equal(TimeSpan.FromSeconds(300), s.SoftTimeCap);
+        Assert.Equal(14, s.SoftCapMinDepth);
+        Assert.Equal(6, s.SoftCapDepthGap);
     }
+
+    [Theory]
+    [InlineData("0", 0)]
+    [InlineData("-5", 0)]
+    [InlineData("10", 60)]
+    [InlineData("900", 900)]
+    public void From_SoftTimeCap_OffOrClamped(string value, int expectedSeconds)
+        => Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), From(new() { ["AnalysisJobs:SoftTimeCapSeconds"] = value }).SoftTimeCap);
 
     [Fact]
     public void From_OutOfRange_IsClamped()

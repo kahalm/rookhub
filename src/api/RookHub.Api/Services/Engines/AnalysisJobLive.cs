@@ -5,8 +5,18 @@ using RookHub.Api.DTOs.Engines;
 namespace RookHub.Api.Services.Engines;
 
 /// <summary>Stand eines laufenden Auftrags für die Admin-Übersicht: Tiefe/Tempo/Knoten der letzten Zeile, verbuchte
-/// Sekunden samt laufendem Lauf, Beginn dieses Laufs.</summary>
-public sealed record AnalysisJobLiveRun(int UserId, int Depth, int Nps, long Nodes, int Seconds, DateTime StartedUtc);
+/// Sekunden samt laufendem Lauf, Beginn dieses Laufs; dazu die Lebendigkeit (<see cref="AnalysisJobLiveness"/>).</summary>
+public sealed record AnalysisJobLiveRun(int UserId, int Depth, int Nps, long Nodes, int Seconds, DateTime StartedUtc,
+    AnalysisJobLiveness? Liveness = null);
+
+/// <summary>Lebendigkeit eines laufenden Auftrags (1.147.0): rechnet die Engine an einer schweren Tiefe, kommt minutenlang
+/// keine neue Zeile — die Anzeige stand dann eingefroren auf „Tiefe 14", obwohl der Provider alle 15 s ein Lebenszeichen
+/// schickte. Daraus wird „rechnet seit 12 min an Tiefe 15 · Lebenszeichen vor 4 s".</summary>
+/// <param name="TopDepth">Höchste Tiefe dieses Laufs.</param>
+/// <param name="TopDepthSeconds">Seit so vielen Sekunden steht <paramref name="TopDepth"/> (ohne Zeile: seit Laufbeginn).</param>
+/// <param name="Heartbeats">Lebenszeichen dieses Laufs (Leerzeilen, keepalive, zeichengleiche Wiederholungen).</param>
+/// <param name="SignalAgeSeconds">Sekunden seit dem letzten Byte überhaupt (Daten oder Lebenszeichen); <c>null</c> = noch keins.</param>
+public sealed record AnalysisJobLiveness(int TopDepth, int TopDepthSeconds, int Heartbeats, int? SignalAgeSeconds);
 
 /// <summary>Laufender Stand der gerade rechnenden Analyseaufträge — NUR im Arbeitsspeicher.
 ///
@@ -29,6 +39,9 @@ public sealed class AnalysisJobLive
         public int Depth;
         public int Nps;
         public long Nodes;
+        public int TopDepth;
+        public DateTime TopDepthSinceUtc;
+        public StreamTally? Tally { get; init; }
     }
 
     private readonly ConcurrentDictionary<int, Run> _runs = new();   // key = JobId
@@ -44,10 +57,15 @@ public sealed class AnalysisJobLive
     public const int PeakHours = 24;
 
     /// <summary><paramref name="secondsBase"/> = bereits verbuchte Rechenzeit BEIM START dieses Laufs;
-    /// die laufende Sekunde kommt aus der Wanduhr dazu.</summary>
-    public void Start(int jobId, int userId, int secondsBase, DateTime startedUtc)
+    /// die laufende Sekunde kommt aus der Wanduhr dazu. <paramref name="tally"/> = Zählung des Streams, aus der die
+    /// Lebenszeichen gelesen werden (<see cref="AnalysisJobLiveness"/>).</summary>
+    public void Start(int jobId, int userId, int secondsBase, DateTime startedUtc, StreamTally? tally = null)
     {
-        _runs[jobId] = new Run { UserId = userId, SecondsBase = Math.Max(0, secondsBase), StartedUtc = startedUtc };
+        _runs[jobId] = new Run
+        {
+            UserId = userId, SecondsBase = Math.Max(0, secondsBase), StartedUtc = startedUtc,
+            TopDepthSinceUtc = startedUtc, Tally = tally,
+        };
         RecordPeak(userId, startedUtc);
     }
 
@@ -58,6 +76,7 @@ public sealed class AnalysisJobLive
     {
         if (!_runs.TryGetValue(jobId, out var r)) return;
         if (depth > 0) r.Depth = depth;
+        if (depth > r.TopDepth) { r.TopDepth = depth; r.TopDepthSinceUtc = nowUtc ?? DateTime.UtcNow; }
         if (nodes > 0) r.Nodes = nodes;
         if (nps > 0)
         {
@@ -109,12 +128,12 @@ public sealed class AnalysisJobLive
     /// <summary>Alle gerade rechnenden Läufe (Admin-Seite „Engines"): Auftrag → Stand.</summary>
     public IReadOnlyDictionary<int, AnalysisJobLiveRun> Snapshot(DateTime nowUtc)
         => _runs.ToDictionary(kv => kv.Key, kv => new AnalysisJobLiveRun(kv.Value.UserId, kv.Value.Depth, kv.Value.Nps,
-            kv.Value.Nodes, SecondsOf(kv.Value, nowUtc), kv.Value.StartedUtc));
+            kv.Value.Nodes, SecondsOf(kv.Value, nowUtc), kv.Value.StartedUtc, LivenessOf(kv.Value, nowUtc)));
 
     /// <summary>Laufende Aufträge dieses Nutzers mit ihrem aktuellen Stand.</summary>
     public List<AnalysisJobLiveDto> ForUser(int userId, DateTime nowUtc)
         => _runs.Where(kv => kv.Value.UserId == userId)
-                .Select(kv => new AnalysisJobLiveDto(kv.Key, kv.Value.Depth, kv.Value.Nps, SecondsOf(kv.Value, nowUtc), kv.Value.Nodes))
+                .Select(kv => ToDto(kv.Key, kv.Value, nowUtc))
                 .OrderBy(d => d.Id)
                 .ToList();
 
@@ -131,6 +150,20 @@ public sealed class AnalysisJobLive
             nps += r.Nps;
         }
         return (runs, nps);
+    }
+
+    private static AnalysisJobLiveDto ToDto(int jobId, Run r, DateTime nowUtc)
+    {
+        var l = LivenessOf(r, nowUtc);
+        return new AnalysisJobLiveDto(jobId, r.Depth, r.Nps, SecondsOf(r, nowUtc), r.Nodes,
+            l.TopDepth, l.TopDepthSeconds, l.Heartbeats, l.SignalAgeSeconds);
+    }
+
+    private static AnalysisJobLiveness LivenessOf(Run r, DateTime nowUtc)
+    {
+        var last = r.Tally?.LastAnyUtc;
+        return new AnalysisJobLiveness(r.TopDepth, (int)Math.Max(0, (nowUtc - r.TopDepthSinceUtc).TotalSeconds),
+            r.Tally?.Heartbeats ?? 0, last is { } t ? (int)Math.Max(0, (nowUtc - t).TotalSeconds) : null);
     }
 
     private static int SecondsOf(Run r, DateTime nowUtc)

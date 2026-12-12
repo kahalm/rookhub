@@ -339,8 +339,9 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
     private async Task StreamAndClassifyAsync(AppDbContext db, AnalysisJob job, Running run, EngineRef engine,
         EngineAnalysisSession upstream, CancellationToken ct, RunLedger ledger)
     {
+        var softCap = await SoftCapOfAsync(db, job);
         var stream = new JobStreamRun(db, job, run.EngineId, _live, _logger, _settings.SnapshotStep, _settings.PersistInterval,
-            _settings.FirstLineTimeout, _settings.StallTimeout);
+            _settings.FirstLineTimeout, _settings.StallTimeout, softCap);
         var end = await stream.ConsumeAsync(upstream.Ndjson, ct);
         if (end == StreamEnd.Foreign)
         {
@@ -374,8 +375,25 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
         else if (outcome.Kind != RunEndKind.Paused) _epochs.ForgetJob(job.Id);
         ledger.Outcome = OutcomeOf(outcome);
         if (outcome.Kind == RunEndKind.Done) ledger.DoneJobSeconds = job.SecondsSpent;
-        if (outcome.Kind == RunEndKind.Done)
+        if (outcome.Kind == RunEndKind.Done && stream.SoftCapped && job.ReachedDepth < job.TargetDepth)
+            _logger.LogInformation(
+                "AnalysisJob {JobId}: Zeitdeckel — nach {RunSeconds:F0} s bei Tiefe {Depth}/{Target} selbst beendet (Mindesttiefe "
+                + "{MinDepth}, rechnete an Tiefe {CurrentDepth}, {Nodes} Knoten), gilt als fertig",
+                job.Id, facts.RunTime.TotalSeconds, job.ReachedDepth, job.TargetDepth, stream.SoftCapMinDepth, stream.CurrentDepth,
+                stream.CurrentNodes);
+        else if (outcome.Kind == RunEndKind.Done)
             _logger.LogInformation("AnalysisJob {JobId}: fertig bei Tiefe {Depth} ({Nodes} Knoten)", job.Id, job.ReachedDepth, stream.CurrentNodes);
+    }
+
+    /// <summary>Zeitdeckel dieses Laufs (<see cref="SoftTimeCap"/>) — nur für Tiefenaufträge im Hintergrund, die eine
+    /// Partie-Analyse angefordert hat (<see cref="SoftTimeCap.AppliesTo"/>); <c>null</c> = die Zieltiefe gilt.</summary>
+    private async Task<SoftTimeCap?> SoftCapOfAsync(AppDbContext db, AnalysisJob job)
+    {
+        if (!SoftTimeCap.AppliesTo(job.Background, job.TargetNodes, requestedByGameAnalysis: true, _settings.SoftTimeCap)) return null;
+        var jobId = job.Id;
+        if (!await db.GameAnalysisPositions.AnyAsync(p => p.AnalysisJobId == jobId, CancellationToken.None)) return null;
+        return new SoftTimeCap(_settings.SoftTimeCap,
+            SoftTimeCap.MinDepthFor(job.TargetDepth, _settings.SoftCapMinDepth, _settings.SoftCapDepthGap));
     }
 
     /// <summary>

@@ -3610,7 +3610,8 @@
         "waitingElsewhere": "jobs wait on other engines (redistributed shortly)"
       },
       "scheduleOpen": "Schedule: slot {{slot}} of {{total}}, now {{percent}}% — running",
-      "scheduleClosed": "Schedule: slot {{slot}} of {{total}}, now {{percent}}% — off"
+      "scheduleClosed": "Schedule: slot {{slot}} of {{total}}, now {{percent}}% — off",
+      "heartbeats": "{{count}} heartbeats"
     }
   },
   "favorites": {
@@ -5105,6 +5106,8 @@
     "restarted": "Job queued again.",
     "nodes": "Positions searched: {{nodes}}",
     "runningAt": "at depth {{depth}}",
+    "stillAt": "working on depth {{depth}} for {{minutes}} min",
+    "signal": "last sign of life {{seconds}} s ago",
     "toGames": "Game analyses",
     "view": {
       "keepsRunning": "The job keeps running in the background — this window doesn’t start an engine and updates by itself.",

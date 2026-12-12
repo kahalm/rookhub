@@ -1526,6 +1526,31 @@ public class GameAnalysisServiceTests : IDisposable
         Assert.NotNull((await _db.GameAnalyses.AsNoTracking().FirstAsync(g => g.Id == a)).RefinedAt);
     }
 
+    /// <summary>Zeitdeckel im Worker (1.147.0): eine Vertiefung kann FERTIG sein, aber flacher als der erste Durchgang — dann
+    /// bleibt der erste stehen (eine schwächere Bewertung ersetzt keine stärkere), die Stellung gilt trotzdem als vertieft.</summary>
+    [Fact]
+    public async Task Vertiefung_amZeitdeckelFertig_flacherAlsDerErsteDurchgang_dasErsteErgebnisBleibt()
+    {
+        var user = await CreateUserWithEnginesAsync(16);
+        var a = await SavedGameFirstPassDoneAsync(user, Game);
+        await _svc.PumpOneAsync(a);
+        _db.ChangeTracker.Clear();
+
+        var (slow, ply) = await RefineAllButOneAsync(a, reached: 18, seconds: 300, cp: 123);
+        var job = await _db.AnalysisJobs.FirstAsync(j => j.Id == slow.Id);
+        job.Status = AnalysisJobStatus.Done;
+        await _db.SaveChangesAsync();
+        var before = await _db.GameAnalysisPositions.AsNoTracking().FirstAsync(p => p.GameAnalysisId == a && p.Ply == ply);
+        await _svc.PumpOneAsync(a);
+        _db.ChangeTracker.Clear();
+
+        var pos = await _db.GameAnalysisPositions.AsNoTracking().FirstAsync(p => p.GameAnalysisId == a && p.Ply == ply);
+        Assert.True(pos.Refined);
+        Assert.Equal(20, pos.Depth);
+        Assert.Equal(before.CandidatesJson, pos.CandidatesJson);
+        Assert.False(await _db.AnalysisJobs.AnyAsync(j => j.Id == slow.Id));
+    }
+
     [Fact]
     public async Task Punktepartie_bleibtBeiEinemDurchgang()
     {

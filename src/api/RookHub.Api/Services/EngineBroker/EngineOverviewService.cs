@@ -233,7 +233,9 @@ public sealed class EngineOverviewService(
                     lr?.Seconds ?? job.SecondsSpent,
                     lr?.StartedUtc ?? job.LastRunAt,
                     pos?.GameAnalysisId, pos?.Ply,
-                    pos is not null && games.TryGetValue(pos.GameAnalysisId, out var gt) ? gt : null);
+                    pos is not null && games.TryGetValue(pos.GameAnalysisId, out var gt) ? gt : null,
+                    lr?.Liveness?.TopDepth ?? 0, lr?.Liveness?.TopDepthSeconds ?? 0, lr?.Liveness?.Heartbeats ?? 0,
+                    lr?.Liveness?.SignalAgeSeconds);
             }
             var liveCount = liveStreams.TryGetValue(id, out var lc) ? lc : 0;
             var state = current is not null ? "working"

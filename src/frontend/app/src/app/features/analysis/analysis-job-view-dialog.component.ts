@@ -15,6 +15,7 @@ import { AnalysisJob, AnalysisJobLive, AnalysisJobsService } from './analysis-jo
 import { EngineDisplayLine, formatElapsed, formatKiloNodes, formatKiloNps, mapBrokerLine, toDisplayLines } from './engine-lines.util';
 import type { EngineAnalyseLine } from './external-engine.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { livenessHint } from './job-liveness.util';
 
 export interface AnalysisJobViewData {
   jobId: number;
@@ -63,6 +64,12 @@ const JOB_REFRESH_TICKS = 5;
                 @if (speed(); as sp) { <span><span class="muted">{{ 'analysisJobs.view.speed' | translate }}</span> {{ sp }}</span> }
                 <span>{{ 'analysisJobs.lines' | translate:{ count: j.multiPv } }}</span>
               </div>
+              @if (liveness(); as lv) {
+                <p class="muted small" data-testid="job-liveness">
+                  {{ 'analysisJobs.stillAt' | translate:{ depth: lv.depth, minutes: lv.minutes } }}
+                  @if (lv.signalSeconds != null) { · {{ 'analysisJobs.signal' | translate:{ seconds: lv.signalSeconds } }} }
+                </p>
+              }
               @if (statusHint(); as h) { <p class="muted small">{{ h | translate }}</p> }
               @if (j.lastError && j.status !== 'done') {
                 <p class="error"><mat-icon>error_outline</mat-icon> {{ j.lastError }}</p>
@@ -165,6 +172,9 @@ export class AnalysisJobViewDialogComponent implements OnInit {
     .map((l, i) => ({ from: l.pvUci[0].slice(0, 2), to: l.pvUci[0].slice(2, 4), brush: i === 0 ? 'green' : 'paleBlue' })));
 
   readonly depthNow = computed(() => this.live()?.depth || this.job()?.currentDepth || 0);
+
+  /** „rechnet seit X min an Tiefe N“ — nur solange der Auftrag rechnet und eine Tiefe lange dauert (1.147.0). */
+  readonly liveness = computed(() => this.job()?.status === 'running' ? livenessHint(this.live(), this.job()?.targetDepth ?? 0) : null);
 
   readonly elapsed = computed(() => formatElapsed(this.live()?.seconds ?? this.job()?.secondsSpent ?? 0));
 

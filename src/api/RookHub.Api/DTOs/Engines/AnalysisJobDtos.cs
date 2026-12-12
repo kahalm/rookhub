@@ -44,7 +44,11 @@ public record AnalysisJobHiddenDto(string Kind, int? ComparisonId = null, int? G
 /// <summary>Laufender Stand EINES rechnenden Auftrags (Arbeitsspeicher, sekündlich abfragbar) —
 /// bewusst winzig, weil die Auftragsliste ihn im Sekundentakt holt.</summary>
 /// <summary><c>Nodes</c> = Knoten der zuletzt empfangenen Zeile (0.686.0, Fortschritt der Knotenaufträge).</summary>
-public record AnalysisJobLiveDto(int Id, int Depth, int Nps, int Seconds, long Nodes = 0);
+/// <remarks>Lebendigkeit (1.147.0, siehe <c>AnalysisJobLiveness</c>): <c>TopDepth</c> = höchste Tiefe dieses
+/// Laufs, <c>TopDepthSeconds</c> = seit wann sie steht, <c>Heartbeats</c> = Lebenszeichen des Laufs, <c>SignalAgeSeconds</c> =
+/// Sekunden seit dem letzten Byte (null = noch keins).</remarks>
+public record AnalysisJobLiveDto(int Id, int Depth, int Nps, int Seconds, long Nodes = 0,
+    int TopDepth = 0, int TopDepthSeconds = 0, int Heartbeats = 0, int? SignalAgeSeconds = null);
 
 public class SetBackgroundEngineRequest
 {

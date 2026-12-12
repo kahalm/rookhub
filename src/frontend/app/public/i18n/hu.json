@@ -3085,7 +3085,8 @@
         "waitingElsewhere": "feladatok más motorokon várnak (hamarosan átosztva)"
       },
       "scheduleOpen": "Ütemterv: {{slot}}. hely / {{total}}, most {{percent}}% — fut",
-      "scheduleClosed": "Ütemterv: {{slot}}. hely / {{total}}, most {{percent}}% — ki"
+      "scheduleClosed": "Ütemterv: {{slot}}. hely / {{total}}, most {{percent}}% — ki",
+      "heartbeats": "{{count}} életjel"
     }
   },
   "analysis": {
@@ -4670,6 +4671,8 @@
     "restarted": "A megbízás újra sorba állt.",
     "nodes": "Átvizsgált állások: {{nodes}}",
     "runningAt": "{{depth}} mélységnél számol",
+    "stillAt": "{{minutes}} perce számol a(z) {{depth}}. mélységen",
+    "signal": "utolsó életjel {{seconds}} mp-e",
     "toGames": "Játszmaelemzések",
     "title": "Elemzési feladatok",
     "toAnalysis": "Az elemzőtáblához",

@@ -296,6 +296,13 @@
                 <span>{{ 'admin.engines.elapsed' | translate:{ time: duration(j.seconds) } }}</span>
                 @if (j.runningSince) { <span>{{ 'admin.engines.runningSince' | translate:{ when: (j.runningSince | date:'mediumTime') } }}</span> }
               </div>
+              @if (!j.targetNodes && liveness(j); as lv) {
+                <div class="rh-dots" data-testid="engine-liveness">
+                  <span>{{ 'analysisJobs.stillAt' | translate:{ depth: lv.depth, minutes: lv.minutes } }}</span>
+                  @if (lv.signalSeconds != null) { <span>{{ 'analysisJobs.signal' | translate:{ seconds: lv.signalSeconds } }}</span> }
+                  @if (j.heartbeats) { <span>{{ 'admin.engines.heartbeats' | translate:{ count: j.heartbeats } }}</span> }
+                </div>
+              }
             </div>
           } @else if (e.liveStreams > 0) {
             <p class="line"><mat-icon aria-hidden="true" class="li">visibility</mat-icon>{{ 'admin.engines.liveStreams' | translate:{ count: e.liveStreams } }}</p>

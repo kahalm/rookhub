@@ -3610,7 +3610,8 @@
         "waitingElsewhere": "Aufträge warten auf anderen Engines (werden gleich umverteilt)"
       },
       "scheduleOpen": "Zeitplan: Platz {{slot}} von {{total}}, jetzt {{percent}} % — läuft",
-      "scheduleClosed": "Zeitplan: Platz {{slot}} von {{total}}, jetzt {{percent}} % — aus"
+      "scheduleClosed": "Zeitplan: Platz {{slot}} von {{total}}, jetzt {{percent}} % — aus",
+      "heartbeats": "{{count}} Lebenszeichen"
     }
   },
   "favorites": {
@@ -5105,6 +5106,8 @@
     "restarted": "Auftrag wieder eingereiht.",
     "nodes": "Durchsuchte Stellungen: {{nodes}}",
     "runningAt": "rechnet bei {{depth}}",
+    "stillAt": "rechnet seit {{minutes}} min an Tiefe {{depth}}",
+    "signal": "Lebenszeichen vor {{seconds}} s",
     "toGames": "Partie-Analysen",
     "view": {
       "keepsRunning": "Der Auftrag läuft im Hintergrund weiter — dieses Fenster startet keine Engine und frischt sich selbst auf.",

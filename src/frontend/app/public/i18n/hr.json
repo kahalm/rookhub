@@ -3610,7 +3610,8 @@
         "waitingElsewhere": "poslovi čekaju na drugim engineima (uskoro se preraspodjeljuju)"
       },
       "scheduleOpen": "Raspored: mjesto {{slot}} od {{total}}, sada {{percent}} % — radi",
-      "scheduleClosed": "Raspored: mjesto {{slot}} od {{total}}, sada {{percent}} % — isključen"
+      "scheduleClosed": "Raspored: mjesto {{slot}} od {{total}}, sada {{percent}} % — isključen",
+      "heartbeats": "{{count}} znakova života"
     }
   },
   "favorites": {
@@ -5105,6 +5106,8 @@
     "restarted": "Zadatak je ponovno u redu.",
     "nodes": "Pretražene pozicije: {{nodes}}",
     "runningAt": "računa na {{depth}}",
+    "stillAt": "računa dubinu {{depth}} već {{minutes}} min",
+    "signal": "zadnji znak života prije {{seconds}} s",
     "toGames": "Analize partija",
     "view": {
       "keepsRunning": "Zadatak se nastavlja u pozadini — ovaj prozor ne pokreće engine i sam se osvježava.",
