@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { StandingsTableComponent } from './standings-table.component';
 import { provideTestClub } from '../core/club-context.testing';
 import type { Standings } from '../core/league.models';
-import { barHeights, distTitle, forecastLabel, hasForecast, sortByForecast } from '../core/standings-format';
+import { barHeights, distTitle, forecastLabel, hasForecast, placePct, sortByForecast } from '../core/standings-format';
 
 const OPEN: Standings = {
   after: 5, final: false, runs: 20000,
@@ -29,6 +29,14 @@ describe('Endplatz-Prognose: Formate', () => {
     expect(distTitle(OPEN.rows[0].fc!)).toBe('1.: 62 % · 2.: 30 % · 3.: 8 %');
     expect(barHeights([0.5, 0.25, 0])).toEqual([100, 50, 0]);
     expect(barHeights([0, 0])).toEqual([0, 0]);
+  });
+
+  it('Prozent je Platz: 0 bleibt „0 %“, winzige Anteile „< 1 %“, fast sicher „> 99 %“', () => {
+    expect(placePct(0)).toBe('0\u00a0%');
+    expect(placePct(0.004)).toBe('<\u00a01\u00a0%');
+    expect(placePct(0.18)).toBe('18\u00a0%');
+    expect(placePct(0.996)).toBe('>\u00a099\u00a0%');
+    expect(placePct(1)).toBe('100\u00a0%');
   });
 
   it('nach der letzten Runde keine Prognose mehr', () => {
@@ -121,6 +129,60 @@ describe('StandingsTableComponent', () => {
     btn.click();
     fixture.detectChanges();
     expect(el.querySelectorAll('.fc-col').length).toBe(0);
+  });
+
+  it('Säule antippen zeigt die Wahrscheinlichkeit dieses Platzes darunter und rahmt sie ein (Knöpfe, vorlesbar)', () => {
+    const el = render(OPEN);
+    (el.querySelector('tbody tr:nth-child(1) .fc-btn') as HTMLButtonElement).click();   // Testdorf 1: 62/30/8/0
+    fixture.detectChanges();
+    const cols = Array.from(el.querySelectorAll<HTMLButtonElement>('.fc-col'));
+    expect(cols.every(c => c.tagName === 'BUTTON' && c.type === 'button')).toBeTrue();
+    expect(cols.map(c => c.getAttribute('aria-label')?.replace(/\u00a0/g, ' '))).toEqual(['1. Platz: 62 %', '2. Platz: 30 %', '3. Platz: 8 %', '4. Platz: 0 %']);
+    const pick = () => el.querySelector('.fc-pick')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(pick()).toContain('Säule antippen');
+    cols[1].click();
+    fixture.detectChanges();
+    expect(pick()).toBe('2. Platz: 30 %');
+    expect(cols[1].classList).toContain('on');
+    expect(cols[1].getAttribute('aria-pressed')).toBe('true');
+    expect(cols[0].getAttribute('aria-pressed')).toBe('false');
+    cols[3].click();
+    fixture.detectChanges();
+    expect(pick()).toBe('4. Platz: 0 %');
+    expect(cols[1].classList).not.toContain('on');
+  });
+
+  it('Maus über einer Säule zeigt deren Wert, beim Verlassen wieder die angetippte; Tastaturfokus wählt aus', () => {
+    const el = render(OPEN);
+    (el.querySelector('tbody tr:nth-child(1) .fc-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const cols = Array.from(el.querySelectorAll<HTMLButtonElement>('.fc-col'));
+    const pick = () => el.querySelector('.fc-pick')?.textContent?.replace(/\s+/g, ' ').trim();
+    cols[0].focus();
+    fixture.detectChanges();
+    expect(pick()).toBe('1. Platz: 62 %');
+    cols[2].dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+    fixture.detectChanges();
+    expect(pick()).toBe('3. Platz: 8 %');
+    expect(cols[2].classList).toContain('on');
+    el.querySelector('.fc-dist')!.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+    fixture.detectChanges();
+    expect(pick()).toBe('1. Platz: 62 %');
+    cols[3].dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'touch' }));   // Finger: kein Hover
+    fixture.detectChanges();
+    expect(pick()).toBe('1. Platz: 62 %');
+  });
+
+  it('andere Mannschaft aufklappen beginnt ohne Auswahl', () => {
+    const el = render(OPEN);
+    (el.querySelector('tbody tr:nth-child(1) .fc-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (el.querySelectorAll<HTMLButtonElement>('.fc-col')[1]).click();
+    fixture.detectChanges();
+    (el.querySelector('tbody tr.fc-row + tr .fc-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.fc-pick')?.textContent).toContain('Säule antippen');
+    expect(el.querySelector('.fc-col.on')).toBeNull();
   });
 
   it('(i) erklärt Modell und Backtest', () => {

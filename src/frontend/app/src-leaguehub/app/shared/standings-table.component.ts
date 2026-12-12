@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { tn, pct } from '../core/league-format';
 import { points } from '../core/lineups';
 import type { StandingForecast, Standings } from '../core/league.models';
-import { barHeights, dec1, distTitle, forecastLabel, hasForecast, sortByForecast } from '../core/standings-format';
+import { barHeights, dec1, distTitle, forecastLabel, hasForecast, placePct, sortByForecast } from '../core/standings-format';
 import { ClubContextService, ownsTeam } from '../core/club-context.service';
 
 /** Backtest (1.062.0, Prod-Abzug 2026-11-30, alle abgeschlossenen Ligen früherer Saisonen): mittlere Abweichung des Ø-Platzes
@@ -15,6 +15,8 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
  * Balken auf (wahrscheinlichster Platz in `--red`, übrige `--bar`); der Titel nennt die Prozente auch beim Überfahren.
  * Nach der letzten Runde (alles entschieden) fällt die Spalte weg. Mit Prognose sortiert nach Ø Endplatz, dann erwarteten
  * Brettpunkten, dann jetzigem Platz (Wunsch 2026-11-30); „Pl.“ zeigt weiter den jetzigen Platz.
+ * Die Säulen sind Knöpfe (1.149.0): Antippen/Klicken, Tastaturfokus oder Überfahren mit der Maus zeigt in der Zeile unter den
+ * Säulen „4. Platz: 18 %“ und rahmt die Säule ein — am Handy und auf E-Ink gibt es kein Hover, dort trägt das Antippen.
  */
 @Component({
   selector: 'lh-standings',
@@ -25,7 +27,7 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
     <section class="panel lh-standings" [attr.aria-label]="'Tabelle' + (st.after ? ' nach Runde ' + st.after : '')">
       <h2 class="st-head">Tabelle@if (st.after) {<span class="muted"> nach Runde {{ st.after }}</span>}</h2>
       @if (forecast()) {
-        <p class="info-inline st-note">„Prognose“: geschätzter Endplatz am Saisonende — Bereich und Ø, antippen für die
+        <p class="info-inline st-note">„Prognose“: geschätzter Endplatz am Saisonende — Bereich und Ø, danach sortiert; antippen für die
           <span class="info-tail">Verteilung<button type="button" class="chk-btn" [attr.aria-expanded]="info()" aria-controls="st-info"
             aria-label="Wie die Endplatz-Prognose zustande kommt" title="Wie die Endplatz-Prognose zustande kommt"
             (click)="info.set(!info())">i</button></span></p>
@@ -74,15 +76,20 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
               @if (open() === r.team && r.fc; as fc) {
                 <tr class="fc-row" [id]="'st-dist-' + i">
                   <td colspan="6">
-                    <div class="fc-dist" role="list" [attr.aria-label]="'Endplatz ' + tn(r.team)">
+                    <div class="fc-dist" role="group" [attr.aria-label]="'Endplatz ' + tn(r.team)" (pointerleave)="hover.set(null)">
                       @for (h of heights(fc); track $index) {
-                        <div class="fc-col" role="listitem" [attr.aria-label]="($index + 1) + '. Platz: ' + pct(fc.dist[$index])"
-                             [title]="($index + 1) + '.: ' + pct(fc.dist[$index])">
+                        <button type="button" class="fc-col" [class.on]="shown() === $index" [attr.aria-pressed]="pick() === $index"
+                                [attr.aria-label]="placeText(fc, $index)" (click)="pick.set($index)" (focus)="pick.set($index)"
+                                (pointerenter)="$event.pointerType === 'mouse' && hover.set($index)">
                           <span class="fc-bar"><span class="fc-fill" [class.mode]="$index + 1 === fc.mode" [style.height.%]="h"></span></span>
                           <span class="fc-pl">{{ $index + 1 }}</span>
-                        </div>
+                        </button>
                       }
                     </div>
+                    <p class="fc-pick" aria-live="polite">
+                      @if (shown() !== null) { <b>{{ placeText(fc, shown()!) }}</b> }
+                      @else { <span class="muted">Säule antippen: Wahrscheinlichkeit für diesen Platz</span> }
+                    </p>
                     <p class="muted fc-meta">Am wahrscheinlichsten {{ fc.mode }}. ({{ pct(fc.dist[fc.mode - 1]) }}) · Ø {{ dec1(fc.exp) }} ·
                       am Ende Ø {{ dec1(fc.mp) }} MP, {{ dec1(fc.bp) }} BP</p>
                   </td>
@@ -107,11 +114,16 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
     .fc-btn { min-height: 44px; display: inline-flex; align-items: center; font-variant-numeric: tabular-nums; }
     .fc-row td { padding-top: 2px; }
     .fc-dist { display: flex; gap: 3px; align-items: flex-end; max-width: 520px; }
-    .fc-col { flex: 1 1 0; min-width: 0; display: grid; justify-items: stretch; gap: 2px; }
-    .fc-bar { display: flex; align-items: flex-end; height: 56px; background: var(--track); border-radius: 3px; overflow: hidden; }
+    .fc-col { flex: 1 1 0; min-width: 0; display: grid; justify-items: stretch; gap: 2px; margin: 0; padding: 2px 0 0;
+              border: 0; background: none; color: inherit; font: inherit; cursor: pointer; border-radius: 4px; }
+    .fc-bar { box-sizing: border-box; display: flex; align-items: flex-end; height: 56px; background: var(--track); border-radius: 3px; overflow: hidden; }
     .fc-fill { display: block; width: 100%; background: var(--bar); }
     .fc-fill.mode { background: var(--red); }
     .fc-pl { font-size: 12px; text-align: center; color: var(--muted); }
+    /* gewählte/überfahrene Säule: Rahmen in Textfarbe (trägt auch auf E-Ink, ohne Farbe), Platzzahl fett */
+    .fc-col.on .fc-bar { outline: 2px solid var(--ink); outline-offset: 1px; }
+    .fc-col.on .fc-pl { color: var(--ink); font-weight: 700; }
+    .fc-pick { margin: 6px 0 0; min-height: 1.5em; font-size: 15px; }
     .fc-meta { margin: 6px 0 0; font-size: 14px; }
     @media (max-width: 640px) {
       .hide-s { display: none; }
@@ -126,6 +138,10 @@ export class StandingsTableComponent {
   readonly rows = computed(() => (this.forecast() ? sortByForecast(this.standings().rows) : this.standings().rows));
   /** Aufgeklappte Verteilung (Mannschaft) — höchstens eine. */
   readonly open = signal<string | null>(null);
+  /** Angetippte/fokussierte Säule (Index) der offenen Verteilung; `hover` nur mit Maus, hat beim Überfahren Vorrang. */
+  readonly pick = signal<number | null>(null);
+  readonly hover = signal<number | null>(null);
+  readonly shown = computed(() => this.hover() ?? this.pick());
   readonly info = signal(false);
   readonly backtest = BACKTEST;
   readonly runs = computed(() => this.standings().runs.toLocaleString('de-DE'));
@@ -145,5 +161,12 @@ export class StandingsTableComponent {
 
   toggle(team: string): void {
     this.open.set(this.open() === team ? null : team);
+    this.pick.set(null);
+    this.hover.set(null);
+  }
+
+  /** „4. Platz: 18 %“ — Vorlesetext der Säule und Anzeige darunter. */
+  placeText(fc: StandingForecast, i: number): string {
+    return `${i + 1}. Platz: ${placePct(fc.dist[i] ?? 0)}`;
   }
 }

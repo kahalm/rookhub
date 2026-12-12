@@ -35,3 +35,13 @@ export function sortByForecast<T extends StandingRow>(rows: readonly T[]): T[] {
     return fa.exp - fb.exp || fb.bp - fa.bp || a.r.rank - b.r.rank || a.i - b.i;
   }).map(x => x.r);
 }
+
+/** Wahrscheinlichkeit EINES Platzes für die angetippte Säule (1.149.0): wie `pct`, aber nie irreführend gerundet —
+ *  0 → „0 %“, unter einem halben Prozent „< 1 %“, knapp unter sicher „> 99 %“ (geschützte Leerzeichen). */
+export function placePct(p: number): string {
+  if (!(p > 0)) return '0 %';
+  const r = Math.round(p * 100);
+  if (r < 1) return '< 1 %';
+  if (r >= 100 && p < 1) return '> 99 %';
+  return `${r} %`;
+}
