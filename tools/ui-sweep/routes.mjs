@@ -180,6 +180,7 @@ export const ROUTES = [
     expectedFailures: [/^GET \/api\/prep\/player\/\d+\/deviations(\?.*)? → 403$/] }),
   r('rookhub', '/games', 'user', { main: ['.games-page .row.game', '.games-page mat-card.empty-state', '.games-page .center'] }),
   r('rookhub', '/games/mistakes', 'user', { main: ['.page .board-wrap app-chess-board', '.page button.start', '.page .empty-state', '.page > p.hint'] }),
+  r('rookhub', '/share-image', 'user', { main: ['.share-page .notice', '.share-page .ways'] }),
   r('rookhub', '/games/scoresheet', 'user', { main: ['.sheet-page mat-card.upload', '.sheet-page mat-card.notice', '.sheet-page .center'] }),
   r('rookhub', '/games/{gameId}', 'user', { main: GAME_BOARD, expectedFailures: [/^GET \/api\/games\/\d+\/mistakes → 404$/] }),
   r('rookhub', '/games/{gameId}/edit', 'user', { main: ['.edit-page .board-card app-chess-board', '.edit-page mat-card.empty-state', '.edit-page .center'] }),

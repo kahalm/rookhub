@@ -948,6 +948,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Finger). Zu prüfende Felder auf beiden Seiten gestrichelt umrandet, das gewählte durchgezogen (`square.ps-check`,
   `.ps-selected`; Rahmen statt Fläche, E-Ink schwarz); darüber die Felder als Knöpfe, beim gewählten der Grund, die
   anderen Möglichkeiten als Figurenknöpfe und „Stimmt“. Linien auf dem Foto immer mit dunklem Saum, denn der Grund ist beliebig.
+- **Auswahl nach „Teilen → RookHub“** (`/share-image`, 1.153.0): Frage als Titel, Vorschau des Bilds, darunter zwei gleichrangige
+  Karten (je Titel, ein Satz, gefüllter Knopf) — keine ist vorausgewählt, denn die App weiß nicht, was auf dem Foto ist. Mehrere
+  Bilder: Auswahl per Rahmen UND Radio-Symbol, gilt nur für die Stellung. Gesperrter Weg nennt den Grund unter dem Knopf.
 - Analysebrett: Zusatzkarten unter der Zugliste starten zugeklappt — der Eröffnungs-Explorer zeigt nur die Kopfzeile
   (Titel + Aufklapp-Pfeil) und fragt erst aufgeklappt; ein auf dem Gerät gemerkter Zustand gilt weiter (0.760.0).
 - **„Zug raten“ an der Stellung** (1.136.0, `app-guess-position-link`): unter der Kopfzeile des Eröffnungs-Explorers, auch
@@ -2162,6 +2165,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-13 | 1.153.0 · RookHub | Auswahlseite nach „Teilen → RookHub“: „Stellung analysieren“ / „Partieformular einlesen“ als zwei gleichrangige Karten (5.12) | Geteilte Bilder sind seit 1.152.0 nicht mehr immer Formulare | Wunsch User 13.12. |
 | 2026-12-13 | 1.152.0 · Analysebrett | „Stellung aus Bild“: Dialog Foto → Ecken (Lupe, Gitter, „Drehen“) → Prüfen (Foto und Stellung nebeneinander, beide zoombar, fragliche Felder gestrichelt) (5.12) | Stellung eines echten Bretts ohne Aufbauen von Hand übernehmen | Wunsch User 13.12. |
 | 2026-12-13 | 1.151.0 · Admin „Diagramm-Meldungen“ + E-Book-Leser | Liste „Korrigierte Stellungen“ mit Vorher/Nachher-Brettern, „Geprüft“ und „Zurücksetzen“ (5.4); „Stellung korrigieren“ im ⋮ für jeden Angemeldeten | Jeder darf korrigieren, die Verwaltung prüft nach | Wunsch User 13.12. |
 | 2026-12-13 | 1.150.4 · Kurse im App-Vollbild | Hochkant ab 900 px einspaltig mit Brett über die volle Breite; Durchblättern quer: Brett über die Höhe, Züge/Kommentar/Liste rechts (4.5) | Boox 960 × 1280: Brett 566–640 px neben den Infos, untere Hälfte leer | Nutzermeldung 13.12. |

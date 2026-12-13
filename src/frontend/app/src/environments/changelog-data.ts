@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.153.0', date: '2026-12-13', changes: [
+      {
+        en: 'Sharing a picture with RookHub (Android: “Share” in the gallery or camera app) now first asks what it shows: “Analyse position” opens “Position from picture” on the analysis board with the shared picture, “Read a scoresheet” works as before. No new app version needed.',
+        de: 'Ein Bild mit RookHub teilen (Android: „Teilen“ in Galerie oder Kamera-App) fragt jetzt zuerst, was darauf ist: „Stellung analysieren“ öffnet „Stellung aus Bild“ am Analysebrett mit dem geteilten Bild, „Partieformular einlesen“ geht wie bisher. Es braucht keine neue App-Version.',
+      },
+    ],
+  },
+  {
     version: '1.152.0', date: '2026-12-13', changes: [
       {
         en: 'Analysis board: “Position from picture” (next to “Set up position”, when logged in). Photograph a real board or choose a picture, tap the four corners of the board, and Claude (Anthropic, USA) reads the position. Photo and position then stand side by side, both can be enlarged, tapping a square marks it on both sides, and doubtful squares are outlined with the other possibilities. Please check every position: slanted photos and hidden pieces still cause mistakes, and not all of them are marked. Only the cut-out of the board leaves your device and it is not stored. Up to 20 pictures per day; all accounts share a monthly budget.',

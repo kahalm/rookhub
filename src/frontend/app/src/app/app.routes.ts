@@ -92,6 +92,8 @@ export const routes: Routes = [
   { path: 'prep', loadComponent: () => import('./features/prep/prep-search.component').then(m => m.PrepSearchComponent), canActivate: [authGuard, permissionGuard('prep.view')] },
   { path: 'prep/:id', loadComponent: () => import('./features/prep/prep-player.component').then(m => m.PrepPlayerComponent), canActivate: [authGuard, permissionGuard('prep.view')] },
   { path: 'games', loadComponent: () => import('./features/games/games-list.component').then(m => m.GamesListComponent), canActivate: [authGuard, menuGuard('games')] },
+  // Ziel von „Teilen → RookHub“ (1.153.0): geteiltes Bild — Stellung analysieren oder Partieformular einlesen?
+  { path: 'share-image', loadComponent: () => import('./features/share-image/share-image.component').then(m => m.ShareImageComponent), canActivate: [authGuard] },
   // Partieformular einlesen (0.529.0) — Literal VOR games/:id, sonst wäre „scoresheet" eine Partie-Id.
   // Fehler aus Liga/Saison nachspielen (0.748.0) — Literal VOR games/:id.
   { path: 'games/mistakes', loadComponent: () => import('./features/games/mistakes-collection.component').then(m => m.MistakesCollectionComponent), canActivate: [authGuard, menuGuard('games')] },

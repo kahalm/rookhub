@@ -7,7 +7,7 @@ using SkiaSharp;
 namespace RookHub.Api.Tests.Scoresheet;
 
 /// <summary>„Teilen → RookHub“ (0.883.0): geteilte Fotos landen kurz in der Ablage, der Browser geht per 303 auf die
-/// Einlese-Seite, die Seite holt die Fotos angemeldet ab.</summary>
+/// Auswahlseite, die Seite holt die Fotos angemeldet ab.</summary>
 public class ScoresheetShareTests
 {
     /// <summary>Ein echtes kleines Bild (<paramref name="size"/> × <paramref name="size"/> px; PNG für „image/png“, sonst JPEG) —
@@ -44,15 +44,15 @@ public class ScoresheetShareTests
     }
 
     [Fact]
-    public async Task Share_StoresPhotos_AndRedirectsToUploadPageWithToken()
+    public async Task Share_StoresPhotos_AndRedirectsToChoicePageWithToken()
     {
         var inbox = new ScoresheetShareInbox();
         var c = Controller(inbox);
 
         var loc = Location(c, await c.Share([Photo(), Photo("image/png", 50, "p2.png")]));
 
-        Assert.StartsWith("/games/scoresheet?share=", loc);
-        var token = loc["/games/scoresheet?share=".Length..];
+        Assert.StartsWith("/share-image?share=", loc);
+        var token = loc["/share-image?share=".Length..];
         Assert.Equal(32, token.Length);
         var pages = inbox.Get(token);
         Assert.NotNull(pages);
@@ -75,14 +75,14 @@ public class ScoresheetShareTests
     [InlineData(4, "image/jpeg", "tooManyPages")]
     [InlineData(1, "image/heic", "unsupportedImage")]
     [InlineData(1, "application/pdf", "unsupportedImage")]
-    public async Task Share_RejectsBadInput_WithReasonOnTheUploadPage(int count, string type, string reason)
+    public async Task Share_RejectsBadInput_WithReasonOnTheChoicePage(int count, string type, string reason)
     {
         var inbox = new ScoresheetShareInbox();
         var c = Controller(inbox);
 
         var loc = Location(c, await c.Share(Enumerable.Range(0, count).Select(_ => Photo(type)).ToList()));
 
-        Assert.Equal($"/games/scoresheet?shareError={reason}", loc);
+        Assert.Equal($"/share-image?shareError={reason}", loc);
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class ScoresheetShareTests
         var inbox = new ScoresheetShareInbox();
         var c = Controller(inbox);
         var junk = Enumerable.Range(0, 100).Select(i => (byte)i).ToArray();
-        Assert.Equal("/games/scoresheet?shareError=unsupportedImage", Location(c, await c.Share([File(junk, "image/jpeg", "x.jpg")])));
+        Assert.Equal("/share-image?shareError=unsupportedImage", Location(c, await c.Share([File(junk, "image/jpeg", "x.jpg")])));
     }
 
     [Fact]
@@ -137,10 +137,10 @@ public class ScoresheetShareTests
         c.ControllerContext.HttpContext.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.7");
         var tokens = new List<string>();
         for (var i = 0; i < ScoresheetShareInbox.MaxEntriesPerIp; i++)
-            tokens.Add(Location(c, await c.Share([Photo()]))["/games/scoresheet?share=".Length..]);
-        Assert.Equal("/games/scoresheet?shareError=busy", Location(c, await c.Share([Photo()])));
+            tokens.Add(Location(c, await c.Share([Photo()]))["/share-image?share=".Length..]);
+        Assert.Equal("/share-image?shareError=busy", Location(c, await c.Share([Photo()])));
         c.Remove(tokens[0]);   // abgeholt → wieder Platz
-        Assert.StartsWith("/games/scoresheet?share=", Location(c, await c.Share([Photo()])));
+        Assert.StartsWith("/share-image?share=", Location(c, await c.Share([Photo()])));
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public class ScoresheetShareTests
         for (var i = 0; i < ScoresheetShareInbox.MaxEntries; i++) inbox.Put([new ScoresheetUpload([1], "image/jpeg", null)]);
         var c = Controller(inbox);
 
-        Assert.Equal("/games/scoresheet?shareError=busy", Location(c, await c.Share([Photo()])));
+        Assert.Equal("/share-image?shareError=busy", Location(c, await c.Share([Photo()])));
     }
 
     private sealed class ManualClock(DateTimeOffset now) : TimeProvider

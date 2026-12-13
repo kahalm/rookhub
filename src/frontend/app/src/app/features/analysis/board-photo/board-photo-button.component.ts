@@ -1,10 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../core/auth.service';
+import { SnackbarService } from '../../../core/snackbar.service';
+import { ScoresheetService } from '../../games/scoresheet.service';
 import { BoardPhotoService } from './board-photo.service';
 import type { BoardPhotoDialogData } from './board-photo-dialog.component';
 
@@ -29,6 +33,11 @@ export class BoardPhotoButtonComponent implements OnInit {
   private readonly service = inject(BoardPhotoService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly shared = inject(ScoresheetService);
+  private readonly snackbar = inject(SnackbarService);
+  private readonly translate = inject(TranslateService);
 
   /** Die übernommene Stellung (volle FEN). */
   readonly apply = output<string>();
@@ -39,6 +48,23 @@ export class BoardPhotoButtonComponent implements OnInit {
     this.service.status().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: s => this.available.set(s.available),
       error: () => { /* ohne Auskunft kein Knopf */ },
+    });
+    this.takeShared();
+  }
+
+  /** „Teilen → RookHub“ → „Stellung analysieren“ (1.153.0): `?sharePhoto=<schlüssel>&i=<bild>` holt das geteilte Bild und
+   *  öffnet den Dialog gleich bei den Ecken. Die Ablage am Server wird erst geräumt, wenn das Bild hier ist. */
+  private takeShared(): void {
+    const q = this.route.snapshot.queryParamMap, token = q.get('sharePhoto');
+    if (!token) return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { sharePhoto: null, i: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.shared.sharedPhoto(token, Math.max(0, Math.trunc(Number(q.get('i')) || 0))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: file => {
+        void this.open(file);
+        this.shared.sharedDone(token).subscribe({ error: () => { /* läuft ohnehin ab */ } });
+      },
+      error: (e: unknown) => this.snackbar.warn(this.translate.instant(
+        e instanceof HttpErrorResponse && e.status === 404 ? 'scoresheet.shareExpired' : 'scoresheet.shareLoadFailed')),
     });
   }
 

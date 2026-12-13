@@ -25,6 +25,13 @@ Absagen `{ reason }`: 400 `noFile`, `tooLarge`, `unsupportedImage`, `invalidCorn
    wird gemeldet, nie still korrigiert. Zugrecht und Rochade zeigt kein Foto: das Zugrecht wählt der Benutzer.
 4. Nachbessern im `PositionSetupComponent`, „Übernehmen“ lädt die Stellung ins Analysebrett.
 
+## Aus einer anderen App teilen (1.153.0)
+
+„Teilen → RookHub“ (Android, Web Share Target) führt auf die Auswahlseite `/share-image`; „Stellung analysieren“ öffnet
+`/analysis?sharePhoto=<schlüssel>&i=<bild>`, und der Dialog beginnt mit dem geteilten Bild bei den Ecken. Das GANZE geteilte Bild
+liegt dabei bis zu 15 Minuten im Arbeitsspeicher des Servers (`ScoresheetShareInbox`, sonst kommt es nicht in den Browser); an
+Anthropic geht auch dann nur der Ausschnitt. Ablauf, Absagegründe: [partieformular-einlesen.md](partieformular-einlesen.md).
+
 ## Genauigkeit (Testsatz 13.12.2026)
 
 Sechs schräge Wettkampffotos (1 200 × 1 600), Referenz vor dem ersten Modellaufruf von Hand gelesen; Felder, die auch der

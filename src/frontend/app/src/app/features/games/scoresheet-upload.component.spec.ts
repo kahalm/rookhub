@@ -366,7 +366,7 @@ describe('ScoresheetUploadComponent — Einlesung löschen', () => {
   });
 });
 
-// „Teilen → RookHub“ (0.883.0): Android leitet nach dem Teilen mit ?share=<schlüssel> bzw. ?shareError=<grund> hierher.
+// „Teilen → RookHub“ (0.883.0): die Auswahlseite (features/share-image) leitet mit ?share=<schlüssel> hierher.
 describe('ScoresheetUploadComponent – geteilte Fotos', () => {
   async function open(url: string) {
     await TestBed.configureTestingModule({
@@ -404,13 +404,5 @@ describe('ScoresheetUploadComponent – geteilte Fotos', () => {
     http.expectOne('/api/scoresheets/share/old').flush(null, { status: 404, statusText: 'Not Found' });
     expect(c.error()).toBe('scoresheet.shareExpired');
     expect(c.pages().length).toBe(0);
-  });
-
-  it('vom Server abgelehntes Teilen zeigt den Grund', async () => {
-    const { c, http, harness } = await open('/games/scoresheet?shareError=unsupportedImage');
-    await harness.fixture.whenStable();
-    http.expectNone(r => r.url.startsWith('/api/scoresheets/share'));
-    expect(c.error()).toBe('scoresheet.shareFailed');
-    expect(TestBed.inject(Router).url).toBe('/games/scoresheet');
   });
 });

@@ -424,9 +424,14 @@ liegt unter `/api/scoresheets`, also gilt die 64-MB-location von nginx, und der 
   `ScoresheetShareInbox` (Singleton, nur im Speicher, 15 min, höchstens 50 Einträge / 200 MB, je Anschluss
   (`IpBucket.Key`) höchstens 3 gleichzeitig; der Bildkopf wird wie beim Einlesen geprüft, `ScoresheetImage.CanDecode`,
   R3-005) unter einem
-  128-Bit-Zufallsschlüssel und antwortet **303** auf `/games/scoresheet?share=<schlüssel>` — bei Absage
+  128-Bit-Zufallsschlüssel und antwortet **303** auf die Auswahlseite `/share-image?share=<schlüssel>` — bei Absage
   `?shareError=<grund>` (`noFile`, `tooManyPages`, `tooLarge`, `unsupportedImage`, `busy`), damit der Nutzer eine Seite
   sieht und keinen JSON-Fehler.
+* **Auswahlseite (1.153.0, `features/share-image/`, angemeldet):** „Stellung analysieren“ →
+  `/analysis?sharePhoto=<schlüssel>&i=<bild>` (öffnet [Stellung aus Bild](stellung-aus-bild.md) gleich bei den Ecken; bei mehreren
+  Bildern wählt man eines) oder „Partieformular einlesen“ → `/games/scoresheet?share=<schlüssel>` (alle Bilder; fehlt ohne
+  Menürecht `scoresheet`). Die Seite selbst räumt nichts: gelöscht wird, sobald das Ziel die Bilder übernommen hat. Die Adresse
+  des POST bleibt `/api/scoresheets/share` — installierte Apps tragen sie in ihrem Manifest, es braucht keine neue APK.
 * **Abholen (angemeldet):** `GET /api/scoresheets/share/{token}` → `{ count }`, `GET …/{token}/{index}` → Bilddaten,
   `DELETE …/{token}` räumt. Die Einlese-Seite legt die Fotos als Seiten in die Auswahl und nimmt den Parameter aus der
   Adresse; gelesen wird erst auf Knopfdruck (Sprache/eigene Seite stehen noch zur Wahl). Ohne Anmeldung führt der

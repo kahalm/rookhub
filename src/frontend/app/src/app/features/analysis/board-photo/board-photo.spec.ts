@@ -3,8 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
+import { SnackbarService } from '../../../core/snackbar.service';
 import { BoardHomography, Corners, cropPlan } from '../../../shared/chess/board-homography';
 import { BoardPhotoButtonComponent } from './board-photo-button.component';
 import { BoardPhotoCornersComponent } from './board-photo-corners.component';
@@ -260,7 +263,7 @@ describe('BoardPhotoButtonComponent', () => {
     dialog.open.and.returnValue({ afterClosed: () => of('8/8/8/8/8/8/8/8 w - - 0 1') } as never);
     TestBed.configureTestingModule({
       imports: [BoardPhotoButtonComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService(),
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService(), provideRouter([]),
         { provide: AuthService, useValue: { isLoggedIn: loggedIn } }, { provide: MatDialog, useValue: dialog }],
     });
     const f = TestBed.createComponent(BoardPhotoButtonComponent);
@@ -287,6 +290,43 @@ describe('BoardPhotoButtonComponent', () => {
     expect(dialog.open).toHaveBeenCalled();
     expect(dialog.open.calls.mostRecent().args[1]!.disableClose).toBeTrue();
     expect(fen).toContain(' w ');
+  });
+});
+
+describe('BoardPhotoButtonComponent – geteiltes Bild (?sharePhoto=)', () => {
+  async function open(url: string) {
+    const dialog = jasmine.createSpyObj<MatDialog>('dialog', ['open']);
+    dialog.open.and.returnValue({ afterClosed: () => of(undefined) } as never);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService(),
+        provideRouter([{ path: 'analysis', component: BoardPhotoButtonComponent }]),
+        { provide: AuthService, useValue: { isLoggedIn: true } }, { provide: MatDialog, useValue: dialog }],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    await harness.fixture.whenStable();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/board-photo/status').flush(STATUS);
+    return { dialog, http };
+  }
+
+  it('holt das gewählte Bild, räumt erst danach die Ablage und öffnet den Dialog damit', async () => {
+    const { dialog, http } = await open('/analysis?sharePhoto=abc&i=1&fen=x');
+    http.expectNone({ method: 'DELETE', url: '/api/scoresheets/share/abc' });
+    http.expectOne('/api/scoresheets/share/abc/1').flush(new Blob([new Uint8Array([1])], { type: 'image/jpeg' }));
+    http.expectOne({ method: 'DELETE', url: '/api/scoresheets/share/abc' }).flush(null);
+    await settle();
+    expect(dialog.open).toHaveBeenCalledTimes(1);
+    expect((dialog.open.calls.mostRecent().args[1]!.data as { photo: File }).photo.type).toBe('image/jpeg');
+    expect(TestBed.inject(Router).url).toBe('/analysis?fen=x');
+  });
+
+  it('abgelaufen: Hinweis statt Dialog', async () => {
+    const { dialog, http } = await open('/analysis?sharePhoto=old&i=0');
+    const warn = spyOn(TestBed.inject(SnackbarService), 'warn');
+    http.expectOne('/api/scoresheets/share/old/0').flush(new Blob(), { status: 404, statusText: 'x' });
+    expect(warn).toHaveBeenCalledWith('scoresheet.shareExpired');
+    expect(dialog.open).not.toHaveBeenCalled();
   });
 });
 

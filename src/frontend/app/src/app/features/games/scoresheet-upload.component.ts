@@ -316,30 +316,24 @@ export class ScoresheetUploadComponent implements OnInit, OnDestroy {
     this.takeShared();
   }
 
-  /** „Teilen → RookHub“ (0.883.0): Android hat Fotos an den Server geschickt und leitet mit `?share=<schlüssel>` hierher
-   *  (bzw. `?shareError=<grund>`). Die Fotos kommen in die Auswahl, als hätte man sie gewählt; Lesen startet man selbst
-   *  (Sprache und Seite stehen ja noch zur Wahl). Danach verschwinden die Parameter aus der Adresse. */
+  /** „Teilen → RookHub“ (0.883.0): Android hat Fotos an den Server geschickt, die Auswahlseite (`features/share-image/`,
+   *  1.153.0) leitet mit `?share=<schlüssel>` hierher. Die Fotos kommen in die Auswahl, als hätte man sie gewählt; Lesen startet man selbst
+   *  (Sprache und Seite stehen ja noch zur Wahl). Danach verschwindet der Parameter aus der Adresse. */
   private takeShared(): void {
     const q = this.route.snapshot.queryParamMap;
     const token = q.get('share');
-    const failed = q.get('shareError');
-    if (!token && !failed) return;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { share: null, shareError: null },
-      queryParamsHandling: 'merge', replaceUrl: true });
-    if (failed) {
-      this.error.set(this.translate.instant('scoresheet.shareFailed', { reason: this.translate.instant('scoresheet.error.' + failed) }));
-      return;
-    }
-    this.service.sharedInfo(token!).pipe(
+    if (!token) return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { share: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.service.sharedInfo(token).pipe(
       switchMap(info => info.count > 0
-        ? forkJoin(Array.from({ length: Math.min(info.count, MAX_PAGES) }, (_, i) => this.service.sharedPhoto(token!, i)))
+        ? forkJoin(Array.from({ length: Math.min(info.count, MAX_PAGES) }, (_, i) => this.service.sharedPhoto(token, i)))
         : EMPTY),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: files => {
         this.clearPages();
         this.pages.set(files.map(file => ({ file, url: URL.createObjectURL(file) })));
-        this.service.sharedDone(token!).subscribe({ error: () => { /* läuft ohnehin ab */ } });
+        this.service.sharedDone(token).subscribe({ error: () => { /* läuft ohnehin ab */ } });
       },
       error: (err: unknown) => this.error.set(this.translate.instant(
         err instanceof HttpErrorResponse && err.status === 404 ? 'scoresheet.shareExpired' : 'scoresheet.shareLoadFailed')),
