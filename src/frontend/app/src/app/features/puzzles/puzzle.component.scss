@@ -1,3 +1,5 @@
+@use 'fs-portrait' as fs;
+
     .puzzle-page { padding: 1rem; max-width: min(var(--page-max-width), 96vw); margin: 0 auto; }
     .puzzle-layout { display: flex; gap: 1.5rem; align-items: flex-start; }
     .practice-banner {
@@ -215,6 +217,8 @@
         .board-hint-slot--side { display: block; }
       }
     }
+    /* App-Vollbild hochkant: einspaltig mit großem Brett (1.153.2). */
+    @include fs.portrait-with-stats('.puzzle-page', '.puzzle-layout');
 
 /* Breitbild-Stufe ≥ 2400 px (DESIGN 4.1; a1-rk-puzzle-brett-ultrawide): wie Buch-/Kurs-Löser. */
 @media (min-width: 2400px) {

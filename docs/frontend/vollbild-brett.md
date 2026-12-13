@@ -40,4 +40,6 @@ rendert das Template die andere Anordnung als der Stil. Test: `features/courses/
 mit der ganzen Bildschirmbreite (nachgestellt mit Chromium 111 und 151). Ein Boox mit 200 % hat also normal 480 px, im
 Vollbild 960 px — es wechselt dabei in die breiten Layouts.
 
-Standard-Puzzle, Endlos und Repertoire-Trainer haben hochkant noch die alte Anordnung.
+Seit 1.153.2 gilt dasselbe für Standard-Puzzle, Endlos (`features/puzzles/_fs-portrait.scss`, gemeinsam mit dem
+Buch-/Kurs-Löser) und den Repertoire-Trainer. Sie brauchen kein TypeScript-Gegenstück: ihr Template ist in beiden
+Anordnungen gleich. Test: `features/puzzles/app-fullscreen-portrait.spec.ts`.

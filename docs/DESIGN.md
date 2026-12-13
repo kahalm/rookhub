@@ -304,7 +304,7 @@ und „ragt raus“ automatisch.
   projizierte Elemente tragen `data-fs-only`.
   **App-Vollbild ab 900 px:** quer Brett an der Fensterhöhe, Infos daneben; **hochkant einspaltig** — Brett über die
   volle Breite (mindestens 14 rem bleiben darunter frei), Infos darunter, oben 42 px für die beiden Vollbild-Knöpfe
-  (1.150.4, Kurs-Löser, Durchblättern, Kalkulation).
+  (1.150.4 Kurs-Löser, Durchblättern, Kalkulation; 1.153.2 Standard-Puzzle, Endlos, Repertoire-Trainer).
 - **Angedockte Kopfleiste** (`body.nav-docked`, alle Breiten, 0.785.x): Seiten mit eigener Werkzeugleiste (E-Book-Leser)
   bekommen EINE Leiste — die Kopfleiste liegt 48 px hoch oben rechts darauf (Regeln in `navbar.component`, Breite als
   `--rh-nav-w`); Vorbild ist der Kalkulations-Modus.
@@ -2169,6 +2169,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-13 | 1.153.2 · Puzzle, Endlos, Repertoire-Trainer im App-Vollbild | Hochkant ab 900 px einspaltig mit Brett über die volle Breite; Status und Statistik bzw. Verlauf und Aufgabe darunter nebeneinander (4.5) | Boox 960 × 1280: Brett 598–640 px, untere Hälfte leer | Nutzerauftrag 13.12. |
 | 2026-12-13 | 1.153.1 · alle Oberflächen | Abgeschwächte Schrift mischt aus `--rh-ink` statt `currentColor` (470 Stellen, Aussehen unverändert) | Chrome/WebView 111–118 zeigte diese Schrift gar nicht | Nutzerauftrag 13.12. |
 | 2026-12-13 | 1.153.0 · RookHub | Auswahlseite nach „Teilen → RookHub“: „Stellung analysieren“ / „Partieformular einlesen“ als zwei gleichrangige Karten (5.12) | Geteilte Bilder sind seit 1.152.0 nicht mehr immer Formulare | Wunsch User 13.12. |
 | 2026-12-13 | 1.152.0 · Analysebrett | „Stellung aus Bild“: Dialog Foto → Ecken (Lupe, Gitter, „Drehen“) → Prüfen (Foto und Stellung nebeneinander, beide zoombar, fragliche Felder gestrichelt) (5.12) | Stellung eines echten Bretts ohne Aufbauen von Hand übernehmen | Wunsch User 13.12. |

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.153.2', date: '2026-12-13', changes: [
+      {
+        en: 'Full screen in portrait (tablets and large e-readers): puzzles, endless mode and the repertoire trainer now show the board across the full width, with everything else below – as courses already do.',
+        de: 'Vollbild hochkant (Tablets und große E-Reader): Puzzles, Endlos-Modus und Repertoire-Trainer zeigen das Brett jetzt über die volle Breite, alles Weitere darunter – wie schon bei den Kursen.',
+      },
+    ],
+  },
+  {
     version: '1.153.1', date: '2026-12-13', changes: [
       {
         en: 'E-readers with an older Chrome (Boox and others): subtitles, notes, counters and other muted text were invisible on every page – they are readable again. Nothing changes in current browsers.',

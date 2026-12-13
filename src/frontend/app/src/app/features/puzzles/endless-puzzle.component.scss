@@ -1,3 +1,5 @@
+@use 'fs-portrait' as fs;
+
     .endless-page { padding: 1rem; max-width: min(var(--page-max-width), 96vw); margin: 0 auto; }
 
     .history-loading { display: flex; justify-content: center; padding: 4rem 0; }
@@ -142,6 +144,8 @@
         .board-hint-slot--side { display: block; }
       }
     }
+    /* App-Vollbild hochkant: einspaltig mit großem Brett (1.153.2). */
+    @include fs.portrait-with-stats('.endless-page', '.play-screen');
 
 /* Breitbild-Stufe ≥ 2400 px (DESIGN 4.1; a1-rk-puzzle-brett-ultrawide): nur das Spielbrett (Start- und
    Verlaufsansicht bleiben in ihrer Breite). */

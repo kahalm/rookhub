@@ -1,3 +1,5 @@
+@use 'fs-portrait' as fs;
+
     .puzzle-page { padding: 1rem; max-width: min(var(--page-max-width), 96vw); margin: 0 auto; }
     .puzzle-layout { display: flex; gap: 1.5rem; align-items: flex-start; }
     /* UI-Sweep 2026-11-10 (d10-rk-woodpecker-nicht-gefunden-mit-brett): Leerzustand schmal und mittig über der Falz. */
@@ -90,23 +92,8 @@
       }
     }
 
-    /* App-Vollbild HOCHKANT (Boox Tab X C 960 × 1280, Nutzermeldung 2026-12-13): nebeneinander blieb das Brett bei
-       640 px und die untere Hälfte leer. Deshalb einspaltig — Brett über die volle Breite, Infos darunter (mindestens
-       14rem bleiben für sie frei). Oben Platz für die beiden Vollbild-Knöpfe, sonst lägen sie auf dem Eckfeld.
-       Gegenstück in TS: `singleColumnSignal()`. */
-    @media (min-width: 900px) and (orientation: portrait) {
-      :host-context(.app-fullscreen) {
-        .puzzle-page { padding-top: 42px; }
-        .puzzle-layout { flex-direction: column; gap: 0.75rem; }
-        .board-section { width: min(100%, calc(100vh - 42px - 14rem)); align-self: center; }
-        /* Kontext- und Status-Karte nebeneinander: „Überspringen“/„Aufgeben“ bleiben ohne Scrollen erreichbar. */
-        .info-section { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.75rem; }
-        .board-hint-slot--board { display: block; }
-        .board-hint-slot--side { display: none; }
-        .hint-list--board { display: block; }
-        .hint-list--side { display: none; }
-      }
-    }
+    /* App-Vollbild hochkant: einspaltig mit großem Brett. Gegenstück in TS: `singleColumnSignal()`. */
+    @include fs.portrait('.puzzle-page', '.puzzle-layout');
 
 /* Vollbild-Tipp-Texte im schwarzen Balken (b-4): sichtbar nur im Brett-Vollbild (globale
    [data-fs-only]-Regel schaltet display), positioniert im freien Balken — quer rechts, hoch oben. */
