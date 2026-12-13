@@ -2,7 +2,7 @@
 """Postet neue Changelog-Einträge aus changelog.ts in den Discord-Changelog-Channel.
 
 Läuft im GitHub-Actions-Workflow ``changelog-discord.yml`` nach jedem Push auf
-master, der changelog.ts ändert. Ermittelt aus dem Push-Diff (``BEFORE..AFTER``)
+master, der changelog.ts ändert. Vergleicht den Stand vor dem Push (``BEFORE``) mit dem ausgecheckten und findet
 die NEU hinzugekommenen Versions-Einträge und postet jeden einzeln (älteste
 zuerst, englischer Text) als „silent message" (keine Push-Benachrichtigung).
 
@@ -12,7 +12,7 @@ Crawler-/piratechess-/log-watcher-/RepCheck-Änderungen stehen ebenfalls hier.
 Bewusst nur Stdlib. Fehlt das Secret ``DISCORD_CHANGELOG_WEBHOOK``, beendet
 sich das Script mit Exit 0 (Workflow bleibt grün, bis das Secret gesetzt ist).
 
-ENV: WEBHOOK, BEFORE, AFTER, REPO_LABEL (Default "RookHub"), SINCE_VERSION
+ENV: WEBHOOK, BEFORE, REPO_LABEL (Default "RookHub"), SINCE_VERSION
 (optional; per workflow_dispatch — postet alle Einträge von dieser Version bis
 zum neuesten, chronologisch — zum Nachreichen nach einem Ausfall).
 """
@@ -31,9 +31,13 @@ import urllib.request
 # fand `parse_entries` nichts, `main()` stieg mit Exit 0 aus — und der Workflow blieb grün,
 # während rund 32 Versionen unangekündigt liefen. Deshalb unten auch Exit 1 bei „keine Einträge".
 CHANGELOG = 'src/frontend/app/src/environments/changelog-data.ts'
+# Beide Anführungszeichen und beliebige Umbrüche: seit 1.150.1 stehen Einträge auch als `{⏎ version: '…'` in der Datei.
+# Der alte Ausdruck (nur "…", alles in einer Diff-Zeile) fand sie nicht, und der Lauf blieb grün.
 _ENTRY_RE = re.compile(
-    r'\{\s*version:\s*"(?P<version>[^"]+)",\s*date:\s*"(?P<date>[^"]+)"')
-_EN_RE = re.compile(r'\ben:\s*"(?P<en>(?:[^"\\]|\\.)*)"')
+    r'\{\s*version:\s*(["\'])(?P<version>[^"\']+)\1,\s*date:\s*(["\'])(?P<date>[^"\']+)\3')
+_EN_RE = re.compile(r'\ben:\s*(?P<q>["\'`])(?P<en>(?:(?!(?P=q))[^\\]|\\.)*)(?P=q)', re.S)
+# Zum Gegenzählen: jede `version:`-Zeile muss einen Eintrag ergeben, sonst ist das Format wieder gewandert.
+_VERSION_LINE_RE = re.compile(r'^\s*(?:\{\s*)?version:\s*\S', re.M)
 _DISCORD_LIMIT = 2000
 _TRUNCATE_AT = 1900
 # SUPPRESS_NOTIFICATIONS ("silent message"): kein Push/Desktop-Ping.
@@ -48,18 +52,17 @@ def parse_entries(text: str) -> dict[str, tuple[str, list[str]]]:
         start = m.end()
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         block = text[start:end]
-        en_texts = [d.group('en').replace('\\"', '"') for d in _EN_RE.finditer(block)]
+        en_texts = [re.sub(r'\\(["\'`\\])', r'\1', d.group('en')) for d in _EN_RE.finditer(block)]
         entries[m.group('version')] = (m.group('date'), en_texts)
     return entries
 
 
-def added_versions(diff_text: str) -> list[str]:
-    """Im Push-Diff NEU hinzugefügte Versions-Einträge, älteste zuerst."""
-    versions = [m.group('version')
-                for line in diff_text.splitlines()
-                if line.startswith('+')
-                and (m := _ENTRY_RE.search(line[1:]))]
-    return list(reversed(versions))  # Datei ist neueste-zuerst → chronologisch drehen
+def added_versions(before_text: str, after_text: str) -> list[str]:
+    """Versionen, die es im alten Stand noch nicht gab, älteste zuerst (Datei ist neueste-zuerst).
+
+    Vergleicht die beiden Dateistände statt der Diff-Zeilen — unabhängig davon, wie ein Eintrag umbrochen ist."""
+    old = parse_entries(before_text)
+    return [v for v in reversed(list(parse_entries(after_text))) if v not in old]
 
 
 def build_message(label: str, version: str, date: str, en_texts: list[str]) -> str:
@@ -113,15 +116,21 @@ def main() -> int:
 
     label = os.environ.get('REPO_LABEL', 'RookHub')
     before = os.environ.get('BEFORE', '')
-    after = os.environ.get('AFTER', 'HEAD')
 
     with open(CHANGELOG, encoding='utf-8') as f:
-        entries = parse_entries(f.read())
+        text = f.read()
+    entries = parse_entries(text)
     if not entries:
         # Kein leerer Changelog, sondern ein kaputter Pfad/Parser: laut scheitern, statt grün zu
         # bleiben (genau daran blieb der Ausfall nach dem Changelog-Split ein halbes Jahr unbemerkt).
         print(f'FEHLER: keine Changelog-Einträge in {CHANGELOG} gefunden — Pfad/Format geändert?',
               file=sys.stderr)
+        return 1
+    expected, found = len(_VERSION_LINE_RE.findall(text)), len(_ENTRY_RE.findall(text))  # nicht len(entries): doppelte Versionen
+    if expected != found or not all(texts for _, texts in entries.values()):
+        bad = [v for v, (_, texts) in entries.items() if not texts]
+        print(f'FEHLER: {expected} version-Zeilen, aber {found} Einträge gelesen; ohne en-Text: {bad[:5]} '
+              '— Format geändert?', file=sys.stderr)
         return 1
 
     # Backfill (workflow_dispatch mit since_version): alle Eintraege von dieser
@@ -145,13 +154,13 @@ def main() -> int:
     have_before = bool(before) and not set(before) <= {'0'}
     if have_before and not since:
         try:
-            diff = subprocess.run(
-                ['git', 'diff', f'{before}..{after}', '--', CHANGELOG],
-                capture_output=True, text=True, check=True).stdout
-            versions = [v for v in added_versions(diff) if v in entries]
+            old_text = subprocess.run(
+                ['git', 'show', f'{before}:{CHANGELOG}'],
+                capture_output=True, text=True, encoding='utf-8', check=True).stdout
+            versions = added_versions(old_text, text)
             diff_evaluated = True
         except subprocess.CalledProcessError as e:
-            print(f'git diff fehlgeschlagen ({e}) — Fallback auf neuesten Eintrag.')
+            print(f'git show fehlgeschlagen ({e}) — Fallback auf neuesten Eintrag.')
     if not versions:
         if diff_evaluated:
             print('Kein NEUER Changelog-Eintrag im Diff — nichts zu posten.')

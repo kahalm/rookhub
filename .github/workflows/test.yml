@@ -291,6 +291,7 @@ jobs:
       - run: python3 scripts/tests/test_prep_import.py
       - run: python3 scripts/tests/test_diagram_worker.py
       - run: bash scripts/tests/test_release_notes.sh
+      - run: python3 scripts/tests/test_changelog_discord.py
 
   build-frontend:
     needs: changes

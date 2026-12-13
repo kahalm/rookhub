@@ -42,7 +42,6 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.DISCORD_CHANGELOG_WEBHOOK }}
           BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
           REPO_LABEL: RookHub
           SINCE_VERSION: ${{ github.event.inputs.since_version }}
         run: python3 .github/scripts/changelog_discord.py
