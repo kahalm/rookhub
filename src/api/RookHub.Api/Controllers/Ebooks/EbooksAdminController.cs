@@ -77,8 +77,8 @@ public class EbooksAdminController : BaseApiController
     /// (höchstens 2000) → Ergebnis je Eintrag (<c>ok</c>/<c>invalid</c>/<c>notfound</c>/<c>unchanged</c>) + neu eingereihte Bücher.
     /// Wie „Stellung korrigieren“, aber Zugrecht aus dem Auftrag und Buch NICHT kuratiert.</summary>
     [HttpPost("diagrams/positions")]
-    public async Task<ActionResult<EbookBulkPositionsResultDto>> BulkCorrectPositions([FromBody] EbookBulkPositionsDto dto, CancellationToken ct)
-        => Ok(await _service.BulkCorrectDiagramPositionsAsync(GetUserId(), dto, ct));
+    public async Task<ActionResult<EbookBulkPositionsResultDto>> BulkCorrectPositions([FromBody] EbookBulkPositionsDto dto, [FromServices] EbookPositionCorrector corrector, CancellationToken ct)
+        => Ok(await corrector.BulkCorrectDiagramPositionsAsync(GetUserId(), dto, ct));
 
     /// <summary>Gedruckte Buchlösungen setzen (<see cref="EbookSolutionImport"/>): <c>{ items: [{ diagramId, uci, text?, page?, fen? }],
     /// reason?, dryRun? }</c> (höchstens 2000) → Ergebnis je Eintrag (<c>ok</c>/<c>invalid</c>/<c>notfound</c>/<c>unchanged</c>).</summary>

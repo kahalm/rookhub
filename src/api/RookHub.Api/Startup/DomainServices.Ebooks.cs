@@ -14,6 +14,7 @@ public static partial class DomainServicesSetup
         // Bremse je Anschluss + Glocken-Takt für anonyme Uploads (R3-002): Zustand im Prozess, darum Singleton.
         services.AddSingleton<RookHub.Api.Services.Ebooks.EbookAnonymousUploadGuard>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookService>();
+        services.AddScoped<RookHub.Api.Services.Ebooks.EbookPositionCorrector>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookSuggestions>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookCourseBuilder>();
         services.AddScoped<RookHub.Api.Services.Ebooks.EbookCollectionService>();

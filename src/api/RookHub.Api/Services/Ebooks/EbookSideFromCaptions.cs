@@ -34,7 +34,7 @@ public static class EbookSideFromCaptions
             if (parts.Length > 1 && parts[1][0] == side) continue;
             parts[1] = side.ToString();
             d.Fen = string.Join(' ', parts);
-            EbookService.ResetSolutionForNewPosition(d);
+            EbookPositionCorrector.ResetSolutionForNewPosition(d);
             changed++;
         }
         await db.SaveChangesAsync(ct);

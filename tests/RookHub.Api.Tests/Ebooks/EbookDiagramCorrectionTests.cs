@@ -31,7 +31,7 @@ public class EbookDiagramCorrectionTests : IDisposable
     {
         var (owner, book, d) = await SetupAsync();
 
-        var dto = await _kit.Service.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id, "4k3/8/8/8/8/8/4P3/4K3 b");
+        var dto = await _kit.Corrector.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id, "4k3/8/8/8/8/8/4P3/4K3 b");
 
         Assert.Equal("4k3/8/8/8/8/8/4P3/4K3 b - - 0 1", dto.Fen);
         var saved = await _kit.Db.EbookDiagrams.SingleAsync();
@@ -53,7 +53,7 @@ public class EbookDiagramCorrectionTests : IDisposable
             Fen = OldFen, Page = 3, SolutionUci = "a1a2", SolutionSan = "Ka2", SolutionSource = "engine",
             SolutionCheck = EbookSolutionCheck.Engine, EngineEval = 0,
         });
-        await _kit.Service.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id, "8/8/8/8/8/8/8/K5k1 w - - 0 1");
+        await _kit.Corrector.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id, "8/8/8/8/8/8/8/K5k1 w - - 0 1");
         var saved = await _kit.Db.EbookDiagrams.SingleAsync();
         Assert.Null(saved.SolutionUci);
         Assert.Null(saved.SolutionSource);
@@ -71,12 +71,12 @@ public class EbookDiagramCorrectionTests : IDisposable
         await _kit.Db.SaveChangesAsync();
 
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            _kit.Service.CorrectDiagramPositionAsync(reader.Id, false, book.Id, d.Id, "4k3/8/8/8/8/8/8/4K3 w - - 0 1"));
+            _kit.Corrector.CorrectDiagramPositionAsync(reader.Id, false, book.Id, d.Id, "4k3/8/8/8/8/8/8/4K3 w - - 0 1"));
         Assert.Empty(_kit.Db.EbookDiagramCorrections);
         Assert.Equal(OldFen, (await _kit.Db.EbookDiagrams.SingleAsync()).Fen);
 
         // ebooks.manage darf alles.
-        await _kit.Service.CorrectDiagramPositionAsync(reader.Id, true, book.Id, d.Id, "4k3/8/8/8/8/8/8/4K3 w - - 0 1");
+        await _kit.Corrector.CorrectDiagramPositionAsync(reader.Id, true, book.Id, d.Id, "4k3/8/8/8/8/8/8/4K3 w - - 0 1");
         Assert.Single(_kit.Db.EbookDiagramCorrections);
     }
 
@@ -89,7 +89,7 @@ public class EbookDiagramCorrectionTests : IDisposable
     public async Task InvalidFen_IsRejected_NothingRecorded(string fen)
     {
         var (owner, book, d) = await SetupAsync();
-        await Assert.ThrowsAsync<DomainValidationException>(() => _kit.Service.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id, fen));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _kit.Corrector.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id, fen));
         Assert.Empty(_kit.Db.EbookDiagramCorrections);
         Assert.False((await _kit.Db.Ebooks.SingleAsync()).DiagramsCurated);
     }
@@ -98,8 +98,8 @@ public class EbookDiagramCorrectionTests : IDisposable
     public async Task UnknownDiagram_404_AndCorrectionsGoWithTheBook()
     {
         var (owner, book, d) = await SetupAsync();
-        await Assert.ThrowsAsync<NotFoundException>(() => _kit.Service.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id + 99, OldFen));
-        await _kit.Service.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id, "8/8/8/8/8/8/8/K5k1 w - - 0 1");
+        await Assert.ThrowsAsync<NotFoundException>(() => _kit.Corrector.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id + 99, OldFen));
+        await _kit.Corrector.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id, "8/8/8/8/8/8/8/K5k1 w - - 0 1");
         await _kit.Service.DeleteAsync(owner.Id, false, book.Id);
         Assert.Empty(_kit.Db.EbookDiagramCorrections);
     }

@@ -149,7 +149,7 @@ public class EbookSolutionImportTests : IDisposable
         Assert.Equal(("a1a8", true), (a.SolutionUci, a.SolutionFixed));
 
         a.Fen = "4k3/8/8/8/8/8/4PP2/R3K3 w - - 0 1";
-        EbookService.ResetSolutionForNewPosition(a);
+        EbookPositionCorrector.ResetSolutionForNewPosition(a);
         Assert.False(a.SolutionFixed);
         Assert.Equal(("a1a8 e8d7 a8a7", "book"), (a.SolutionUci, a.SolutionSource));
     }

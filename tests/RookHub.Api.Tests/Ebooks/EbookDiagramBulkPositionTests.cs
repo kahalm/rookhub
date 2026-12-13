@@ -36,7 +36,7 @@ public class EbookDiagramBulkPositionTests : IDisposable
     public async Task Bulk_Corrects_SideFromRequest_NotCurated_BookQueuedOnce_ReasonLogged()
     {
         var (admin, book, a, b) = await SetupAsync();
-        var r = await _kit.Service.BulkCorrectDiagramPositionsAsync(admin.Id, new EbookBulkPositionsDto
+        var r = await _kit.Corrector.BulkCorrectDiagramPositionsAsync(admin.Id, new EbookBulkPositionsDto
         {
             Reason = "bulk-rotation-180",
             Items =
@@ -70,7 +70,7 @@ public class EbookDiagramBulkPositionTests : IDisposable
     public async Task PerItemStatus_InvalidNotFoundUnchangedDuplicate()
     {
         var (admin, book, a, b) = await SetupAsync();
-        var r = await _kit.Service.BulkCorrectDiagramPositionsAsync(admin.Id, new EbookBulkPositionsDto
+        var r = await _kit.Corrector.BulkCorrectDiagramPositionsAsync(admin.Id, new EbookBulkPositionsDto
         {
             Items =
             {
@@ -94,7 +94,7 @@ public class EbookDiagramBulkPositionTests : IDisposable
     public async Task DryRun_ReportsButSavesNothing()
     {
         var (admin, book, a, _) = await SetupAsync();
-        var r = await _kit.Service.BulkCorrectDiagramPositionsAsync(admin.Id, new EbookBulkPositionsDto
+        var r = await _kit.Corrector.BulkCorrectDiagramPositionsAsync(admin.Id, new EbookBulkPositionsDto
         {
             DryRun = true, Reason = "bulk-rotation-180",
             Items = { new() { DiagramId = a.Id, Fen = Fixed, SideKnown = false } },
@@ -116,6 +116,6 @@ public class EbookDiagramBulkPositionTests : IDisposable
     {
         var dto = new EbookBulkPositionsDto();
         for (var i = 0; i <= EbookBulkPositionsDto.MaxItems; i++) dto.Items.Add(new() { DiagramId = i, Fen = Fixed });
-        await Assert.ThrowsAsync<DomainValidationException>(() => _kit.Service.BulkCorrectDiagramPositionsAsync(1, dto));
+        await Assert.ThrowsAsync<DomainValidationException>(() => _kit.Corrector.BulkCorrectDiagramPositionsAsync(1, dto));
     }
 }

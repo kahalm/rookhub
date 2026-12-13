@@ -16,6 +16,7 @@ public sealed class EbookTestKit : IDisposable
     public EbookOptions Options { get; }
     public EbookStorage Storage { get; }
     public EbookService Service { get; }
+    public EbookPositionCorrector Corrector { get; }
 
     public EbookTestKit(bool withLibrary = true, long? quota = null, long? maxFile = null)
     {
@@ -30,6 +31,7 @@ public sealed class EbookTestKit : IDisposable
         if (maxFile != null) Options.MaxFileBytes = maxFile.Value;
         Storage = new EbookStorage(Microsoft.Extensions.Options.Options.Create(Options), NullLogger<EbookStorage>.Instance);
         Service = new EbookService(Db, Storage, NullLogger<EbookService>.Instance, Microsoft.Extensions.Options.Options.Create(Options));
+        Corrector = new EbookPositionCorrector(Db, Service);
     }
 
     public async Task<AppUser> UserAsync(string name, bool admin = false)

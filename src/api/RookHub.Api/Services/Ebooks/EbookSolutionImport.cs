@@ -63,7 +63,7 @@ public static class EbookSolutionImport
         result.RequeuedBooks = books.ToList();
         if (dto.DryRun || books.Count == 0) return result;
         foreach (var ebook in await db.Ebooks.Where(b => books.Contains(b.Id)).ToListAsync(ct))
-            EbookService.QueueSolutionCheck(ebook);
+            EbookPositionCorrector.QueueSolutionCheck(ebook);
         await db.SaveChangesAsync(ct);
         return result;
     }

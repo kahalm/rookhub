@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.150.5', date: '2026-12-13', changes: [
+      {
+        en: 'Internal: correcting diagram positions in e-books lives in its own service; nothing changes in use.',
+        de: 'Intern: Das Korrigieren von Diagrammstellungen in E-Books liegt in einem eigenen Dienst; an der Bedienung ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.150.4', date: '2026-12-13', changes: [
       {
         en: 'Courses in full screen (whole app) on large tablets and e-readers: in portrait the board now takes the full width with everything else below it, instead of a small board next to the info column and an empty lower half. Applies to solving, browsing and calculation. When browsing in landscape, the board fills the height and moves, comment and line list sit beside it.',

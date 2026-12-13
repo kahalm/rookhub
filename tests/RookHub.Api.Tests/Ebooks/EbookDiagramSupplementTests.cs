@@ -173,7 +173,7 @@ public class EbookDiagramSupplementTests : IDisposable
         Assert.Null((await _kit.Db.CourseLineEbookRefs.SingleAsync()).EbookDiagramId);
 
         // Korrigiert → gelesen und sichtbar.
-        var dto = await _kit.Service.CorrectDiagramPositionAsync(owner, true, book.Id, 990502, "4k3/8/8/8/8/8/4P3/4K3 b");
+        var dto = await _kit.Corrector.CorrectDiagramPositionAsync(owner, true, book.Id, 990502, "4k3/8/8/8/8/8/4P3/4K3 b");
         Assert.Equal(990502, dto.Id);
         Assert.Equal("hand", (await _kit.Db.EbookDiagrams.SingleAsync(d => d.Id == 990502)).FontFamily);
         Assert.Equal(2, (await _kit.Service.GetDiagramsAsync(owner, true, book.Id)).Items.Count);
