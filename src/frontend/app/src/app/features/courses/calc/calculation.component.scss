@@ -355,6 +355,25 @@
   }
 }
 
+/* App-Vollbild HOCHKANT (Boox Tab X C 960 × 1280, Nutzermeldung 2026-12-13): neben der Seitenspalte blieb das Brett bei
+   590 px und die untere Hälfte leer. Deshalb einspaltig — Befehlszeile oben (rechts daneben liegen die beiden
+   Vollbild-Knöpfe), Brett über die volle Breite, Arbeitsfläche darunter; die Seite rollt als Ganzes. Die Leiste neben dem
+   Brett fällt weg, ihr Einstellungs-Knopf steht wie am Handy in der Befehlszeile; ihr Vollbild-Knopf liegt im
+   App-Vollbild ohnehin fest oben rechts. */
+@media (min-width: 900px) and (orientation: portrait) {
+  :host-context(.app-fullscreen) {
+    .calc-page { padding-bottom: 0; }
+    .calc-bar:not(.calc-bar--side) { display: flex; padding-right: 84px; }
+    .calc-bar--side { display: none; }
+    .calc-settings-bar { display: inline-flex; }
+    .calc-layout { grid-template-columns: minmax(0, 1fr); }
+    .calc-board-col { width: min(100%, calc(100vh - 4rem - 14rem)); justify-self: center; }
+    .calc-rail { height: 0; padding: 0; margin-top: -0.5rem; }
+    .calc-rail-btn { display: none; }
+    .calc-side-col { max-height: none; overflow: visible; padding-bottom: 0; }
+  }
+}
+
 /* Werkzeug-Knöpfe in der Kopfzeile der Linienliste: „a" (Anmerkungen) und „?" (Tastenkürzel).
    Eingeschaltet färben sie sich, damit man sieht, warum unten etwas steht. */
 .calc-tool-on { color: var(--mat-sys-primary, #1565c0); }

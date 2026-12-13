@@ -27,3 +27,17 @@ abschaltbar mit `[look]="false"`. Der Knopf öffnet `BoardLookDialogComponent` (
 nach einer Änderung sofort neu. `app-chess-board`/`app-puzzle-board`: ohne `boardTheme`/`pieceSet` folgen sie der
 Einstellung und zeigen den Knopf; mit gesetzter Optik (Puzzle-Löser mit „Optik je Puzzle“, KidHub, Aufgabenblatt)
 weder noch. Ausnahmen und Begründung: `docs/DESIGN.md` 5.12.
+
+## App-Vollbild der Kurs-Seiten: quer daneben, hochkant darunter (1.150.4)
+
+Gilt für Kurs-/Buch-Löser, Durchblättern (`course-browse`) und Kalkulation, ab 900 px Breite (darunter sind sie ohnehin
+einspaltig). Quer steht das Brett an der Fensterhöhe, alles Weitere daneben; hochkant über die volle Breite, alles
+Weitere darunter. Stil: `@media (min-width: 900px) and (orientation: portrait)` + `:host-context(.app-fullscreen)`;
+TypeScript: `singleColumnSignal()` (`shared/fullscreen/single-column.ts`). Beide Bedingungen gemeinsam ändern, sonst
+rendert das Template die andere Anordnung als der Stil. Test: `features/courses/course-app-fullscreen.spec.ts`.
+
+**Die UI-Größe (DESIGN 3.7) wirkt auf dem Touch-Weg im Vollbild nicht:** Chromium ignoriert dort den Meta-Viewport und rechnet
+mit der ganzen Bildschirmbreite (nachgestellt mit Chromium 111 und 151). Ein Boox mit 200 % hat also normal 480 px, im
+Vollbild 960 px — es wechselt dabei in die breiten Layouts.
+
+Standard-Puzzle, Endlos und Repertoire-Trainer haben hochkant noch die alte Anordnung.

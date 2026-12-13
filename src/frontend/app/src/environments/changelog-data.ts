@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.150.4', date: '2026-12-13', changes: [
+      {
+        en: 'Courses in full screen (whole app) on large tablets and e-readers: in portrait the board now takes the full width with everything else below it, instead of a small board next to the info column and an empty lower half. Applies to solving, browsing and calculation. When browsing in landscape, the board fills the height and moves, comment and line list sit beside it.',
+        de: 'Kurse im Vollbild (ganze App) auf großen Tablets und E-Readern: Hochkant nimmt das Brett jetzt die volle Breite ein und alles Weitere steht darunter, statt eines kleinen Bretts neben der Info-Spalte und einer leeren unteren Hälfte. Gilt fürs Lösen, Durchblättern und Kalkulieren. Beim Durchblättern im Querformat füllt das Brett die Höhe, Züge, Kommentar und Linienliste stehen daneben.',
+      },
+    ],
+  },
+  {
     version: '1.150.2', date: '2026-12-13', changes: [
       {
         en: 'Course and book puzzles on narrow screens (phone, e-reader in portrait): “Next puzzle” now also sits right below the comment under the board when the puzzle was not solved or you gave up.',

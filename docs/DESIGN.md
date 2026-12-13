@@ -298,6 +298,9 @@ und „ragt raus“ automatisch.
 
 - **Vollbild-Brett / App-Vollbild:** `shared/fullscreen/` (Details `src/frontend/CLAUDE.md`). Ins Vollbild
   projizierte Elemente tragen `data-fs-only`.
+  **App-Vollbild ab 900 px:** quer Brett an der Fensterhöhe, Infos daneben; **hochkant einspaltig** — Brett über die
+  volle Breite (mindestens 14 rem bleiben darunter frei), Infos darunter, oben 42 px für die beiden Vollbild-Knöpfe
+  (1.150.4, Kurs-Löser, Durchblättern, Kalkulation).
 - **Angedockte Kopfleiste** (`body.nav-docked`, alle Breiten, 0.785.x): Seiten mit eigener Werkzeugleiste (E-Book-Leser)
   bekommen EINE Leiste — die Kopfleiste liegt 48 px hoch oben rechts darauf (Regeln in `navbar.component`, Breite als
   `--rh-nav-w`); Vorbild ist der Kalkulations-Modus.
@@ -2145,6 +2148,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-13 | 1.150.4 · Kurse im App-Vollbild | Hochkant ab 900 px einspaltig mit Brett über die volle Breite; Durchblättern quer: Brett über die Höhe, Züge/Kommentar/Liste rechts (4.5) | Boox 960 × 1280: Brett 566–640 px neben den Infos, untere Hälfte leer | Nutzermeldung 13.12. |
 | 2026-12-13 | 1.150.2 · Buch-/Kurs-/Woodpecker-Löser | Einspaltig „Nächstes Puzzle“ auch nach „nicht gelöst“/„Aufgeben“ hinter dem Kommentar (5.12) | Gleiche Stelle bei jedem Ergebnis | Wunsch User 13.12. |
 | 2026-12-13 | 1.150.1 · Buch-/Kurs-/Woodpecker-Löser | Einspaltig nach dem Lösen „Nächstes Puzzle“ hinter dem Kommentar statt in der Status-Karte (5.12) | Am E-Reader hochkant lag der Knopf unter der Falz | Wunsch User 13.12. |
 | 2026-12-12 | 1.150.0 · Zusammenfassung + Profil | Sprachzeile unter dem Kopf der Zusammenfassung (Hinweis + umrandeter Knopf „Auf <Sprache> anfordern“, Stand mit Uhr) und Profilabschnitt „Sprache der Partie-Zusammenfassung“ (Auswahl, „Wie Oberflächensprache“ zuerst) (8.1) | Zusammenfassungen gab es nur auf Deutsch | Wunsch User 12.12. |

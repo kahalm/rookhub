@@ -37,7 +37,7 @@ import { labelOr } from './course-language.util';
 import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-picker.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
-import { mediaSignal } from '../../shared/layout/wide-media';
+import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 
 /** Eine Gruppe von Linien unter einem Kapitel (name=null → „ohne Kapitel"). Die Gruppierung selbst
  *  liegt in `shared/lines/chapter-groups.util` — sie teilt sich diese Ansicht mit der
@@ -217,6 +217,9 @@ interface ChapterGroup {
                 />
               </div>
 
+              <!-- Alles zum Brett in EINER Hülle: sie hat normal keinen eigenen Kasten (display: contents), im
+                   App-Vollbild quer wird daraus die Spalte neben dem Brett. -->
+              <div class="board-side">
               <div class="controls">
                 <button mat-icon-button (click)="first()" [disabled]="plyIndex === 0"
                         [appIconLabel]="'courses.browse.first' | translate"><mat-icon>first_page</mat-icon></button>
@@ -279,6 +282,7 @@ interface ChapterGroup {
                 <button mat-stroked-button (click)="nextLine()" [disabled]="selectedIndex >= lines.length - 1">
                   {{ 'courses.browse.nextLine' | translate }}<mat-icon>chevron_right</mat-icon>
                 </button>
+              </div>
               </div>
             } @else {
               <p class="select-hint">{{ 'courses.browse.selectHint' | translate }}</p>
@@ -374,6 +378,7 @@ interface ChapterGroup {
        Untergrenze 560 px schob „Vorige/Nächste Linie“ am Laptop (1366 × 768) unter die Falz — jetzt 400 px, sodass
        das Brett dort der Höhe folgt (≈ 468 px). */
     .board-wrap { width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
+    .board-side { display: contents; }
     .controls { display: flex; align-items: center; gap: 6px; }
     /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
     @media (max-width: 319.98px) { .controls { flex-wrap: wrap; justify-content: center; } }
@@ -433,6 +438,36 @@ interface ChapterGroup {
       /* Der Titel bleibt einzeilig mit „…". */
       .head-text h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     }
+    /* App-Vollbild ab 900 px (Nutzermeldung 2026-12-13, Boox Tab X C): das Brett so groß, wie es die Fläche zulässt —
+       vorher blieb es neben der Linienliste bei 566 px (hochkant) bzw. 659 px (quer), und darunter war alles leer.
+       Quer: Brett links über die Höhe, rechts Steuerung, Züge, Kommentar und darunter die Liste. 370 px für die rechte
+       Spalte: die Steuerleiste misst 336 px. Rechts oben Platz für die beiden Vollbild-Knöpfe. */
+    @media (min-width: 900px) and (orientation: landscape) {
+      :host-context(.app-fullscreen) {
+        .browse-container { max-width: none; margin: 0; padding: 0.5rem; }
+        .browse-body { display: grid; gap: 0.5rem 0.75rem; align-items: start; height: calc(100vh - 1rem);
+          grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+        .board-pane { display: contents; }
+        .board-wrap { grid-column: 1; grid-row: 1 / span 2; max-width: none; width: min(calc(100vh - 1rem), calc(100vw - 370px)); }
+        .board-side { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 12px;
+          max-height: calc(100vh - 1rem - 240px); overflow-y: auto; padding-top: 38px; }
+        .select-hint { grid-column: 2; grid-row: 1; }
+        .line-list { grid-column: 2; grid-row: 2; max-height: 100%; box-sizing: border-box; }
+        .move-strip, .comment-card, .browse-why { max-width: none; }
+      }
+    }
+    /* Hochkant: einspaltig wie unter 900 px — Brett über die volle Breite, Steuerung und Liste darunter. */
+    @media (min-width: 900px) and (orientation: portrait) {
+      :host-context(.app-fullscreen) {
+        .browse-container { max-width: none; margin: 0; padding: 42px 0.5rem 0.5rem; }
+        .browse-body { flex-direction: column; }
+        .board-pane { order: -1; align-self: stretch; }
+        .board-wrap { max-width: min(100%, calc(100vh - 42px - 14rem)); }
+        .move-strip, .comment-card, .browse-why { max-width: min(100%, calc(100vh - 42px - 14rem)); }
+        .line-list { flex: none; width: 100%; box-sizing: border-box; max-height: none; overflow: visible; }
+        .chapter-head { position: sticky; top: 0; z-index: 1; background: var(--mat-sys-surface); }
+      }
+    }
     .fc-menu-btn { display: none; }
     /* UI-Sweep z1 (z1-rk-browse-titel): am Handy darf der Kurstitel zwei Zeilen haben (sonst blieb nur „100 Endspiele, die …"),
        der Flashcards-Knopf wird zum Symbolknopf. */
@@ -469,7 +504,7 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   groups: ChapterGroup[] = [];
 
   /** Einspaltig (bis 899.98 px) werden die Kapitel zu Aufklappern (Falz-Runde 16.10.). */
-  readonly foldChapters = mediaSignal('(max-width: 899.98px)');
+  readonly foldChapters = singleColumnSignal();
   /** Ausdrücklich auf-/zugeklappte Kapitel (Schlüssel); `null` = noch nichts getippt → offen ist das Kapitel der Auswahl. */
   private openChapters: Set<string | null> | null = null;
 

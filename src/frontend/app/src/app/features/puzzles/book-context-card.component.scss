@@ -82,6 +82,11 @@
   .context-card .ctx-text > .wp-progress { order: 1; }
   .context-card .ctx-text > .wp-chip-row { margin-top: 0.5rem; }
 }
+/* Ebenso einspaltig: App-Vollbild hochkant (siehe book-puzzle.component.scss). */
+@media (min-width: 900px) and (orientation: portrait) {
+  :host-context(.app-fullscreen) .context-card .ctx-text > .wp-progress { order: 1; }
+  :host-context(.app-fullscreen) .context-card .ctx-text > .wp-chip-row { margin-top: 0.5rem; }
+}
 
 /* d12-rk-frist-ueberschritten-noch-0-tage: überschrittene Frist in Warnfarbe wie in der Woodpecker-Übersicht. */
 .wp-overdue { color: var(--rh-warn); font-weight: 600; }
