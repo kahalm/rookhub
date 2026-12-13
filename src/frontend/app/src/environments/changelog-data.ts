@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.153.3', date: '2026-12-14', changes: [
+      {
+        en: 'Android app 1.2.0: share pictures from the gallery, WhatsApp and other apps straight to RookHub, then choose “Analyse position” or “Read scoresheet”. Anyone with the older app sees a hint to install the new one.',
+        de: 'Android-App 1.2.0: Bilder aus Galerie, WhatsApp und anderen Apps direkt mit RookHub teilen und dann „Stellung analysieren“ oder „Partieformular einlesen“ wählen. Wer noch die ältere App hat, bekommt einen Hinweis auf die neue.',
+      },
+    ],
+  },
+  {
     version: '1.153.2', date: '2026-12-13', changes: [
       {
         en: 'Full screen in portrait (tablets and large e-readers): puzzles, endless mode and the repertoire trainer now show the board across the full width, with everything else below – as courses already do.',
