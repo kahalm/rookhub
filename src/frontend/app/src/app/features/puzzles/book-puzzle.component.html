@@ -8,11 +8,12 @@
           <button mat-flat-button color="primary" type="button" (click)="woodpecker.backToOverview()">{{ 'woodpecker.toOverview' | translate }}</button>
         </div>
       } @else {
-      <!-- „Nächstes Puzzle“ einspaltig hinter dem Kommentar (Wunsch 2026-12-13, Boox): sobald die Aufgabe als gelöst gilt
-           („Gelöst“, „Geschafft (mehr oder weniger)“ oder Rest nach dem „✔“). Dann fehlt er in der Status-Karte — nie zwei. -->
+      <!-- „Nächstes Puzzle“ einspaltig hinter dem Kommentar (Wunsch 2026-12-13, Boox): nach dem Lösen, im Rest nach
+           dem „✔“ und ebenso nach „nicht gelöst“/„Aufgeben“. Dann fehlt er in der Status-Karte — nie zwei. Ein geteiltes
+           Einzel-Puzzle hat ihn wie in der Karte nur nach dem Scheitern. -->
       @let restOpen = restPhase && isSolving;
-      @let nextUnderBoard = singleColumn() && !singlePuzzle
-        && (restOpen || ((!reviewMode || solutionReview) && (state === 'SOLVED' || (state === 'FAILED' && kindOfSolved && !gaveUp))));
+      @let nextUnderBoard = singleColumn()
+        && ((restOpen && !singlePuzzle) || ((!reviewMode || solutionReview) && (state === 'FAILED' || (state === 'SOLVED' && !singlePuzzle))));
       <div class="puzzle-layout">
 
         <!-- Brett-Spalte -->

@@ -26,7 +26,7 @@
     /* Kommentar direkt unter dem Brett (einspaltig, Wunsch 2026-12-01): Abstand zur Unter-Brett-Leiste bzw. zum Brett
        im 8-px-Raster; ohne Kommentar bleibt der leere Platzhalter ohne Höhe. */
     .comment-slot--board:not(:empty) { margin-top: 0.5rem; }
-    /* „Nächstes Puzzle“ nach dem Lösen (einspaltig, Wunsch 2026-12-13): hinter dem Kommentar, vor der Kontext-Karte. */
+    /* „Nächstes Puzzle“ nach dem Ergebnis (einspaltig, Wunsch 2026-12-13): hinter dem Kommentar, vor der Kontext-Karte. */
     .next-slot--board { display: flex; justify-content: center; margin-top: 0.5rem; }
     @media (pointer: coarse) { .next-slot--board button { min-height: 44px; } }
     @media (min-width: 900px) {

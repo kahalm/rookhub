@@ -251,8 +251,8 @@ describe('BookPuzzleComponent Kommentar direkt unter dem Brett (einspaltig)', ()
   });
 });
 
-// Wunsch 2026-12-13 (Boox hochkant): einspaltig lag „Nächstes Puzzle“ in der Status-Karte unter der Falz. Nach dem Lösen
-// steht er jetzt direkt hinter dem Kommentar, vor der Kontext-Karte — und dann nicht noch einmal in der Status-Karte.
+// Wunsch 2026-12-13 (Boox hochkant): einspaltig lag „Nächstes Puzzle“ in der Status-Karte unter der Falz. Nach dem Ergebnis
+// (gelöst wie nicht gelöst) steht er jetzt direkt hinter dem Kommentar, vor der Kontext-Karte — und dann nicht noch einmal in der Status-Karte.
 describe('BookPuzzleComponent „Nächstes Puzzle“ hinter dem Kommentar (einspaltig)', () => {
   beforeEach(() => spyOn(BookPuzzleComponent.prototype, 'ngOnInit'));
   afterEach(() => TestBed.resetTestingModule());
@@ -269,7 +269,6 @@ describe('BookPuzzleComponent „Nächstes Puzzle“ hinter dem Kommentar (einsp
   const slot = (el: Element) => el.querySelector('[data-testid="next-under-board"]');
   const status = (el: Element) => el.querySelector('app-puzzle-status-card') as any;
   const follows = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-  const kindOf = (c: any) => { c.state = 'FAILED'; Object.defineProperty(c, 'kindOfSolved', { value: true }); };
 
   it('gelöst: genau ein Knopf, hinter dem Kommentar und vor der Kontext-Karte; die Status-Karte zeigt ihn nicht', () => {
     const el = solver(true);
@@ -289,13 +288,27 @@ describe('BookPuzzleComponent „Nächstes Puzzle“ hinter dem Kommentar (einsp
     expect(nextButtons(slot(el)!).length).toBe(1);
   });
 
-  it('„Geschafft (mehr oder weniger)“ zählt als gelöst und geht über failedNext weiter', () => {
-    const el = solver(true, kindOf);
-    expect(status(el).showFailedNext).toBeFalse();
-    const next = spyOn(comp, 'failedNext');
-    nextButtons(slot(el)!)[0].click();
-    expect(next).toHaveBeenCalledTimes(1);
-  });
+  for (const [name, extra] of [
+    ['nicht gelöst', () => {}],
+    ['aufgegeben', (c: any) => { c.gaveUp = true; }],
+    ['„Geschafft (mehr oder weniger)“', (c: any) => { Object.defineProperty(c, 'kindOfSolved', { value: true }); }],
+    ['Matt nach Fehlzug, Lösung noch verdeckt', (c: any) => { c.solutionHidden = true; c.reviewMode = false; c.solutionReview = false; }],
+    ['geteiltes Einzel-Puzzle nicht gelöst', (c: any) => { c.singlePuzzle = true; }],
+    ['nicht gelöst, ohne Kommentar', (c: any) => { c.puzzle.comment = null; }],
+  ] as [string, (c: any) => void][]) {
+    it(`${name}: Knopf an derselben Stelle, nicht in der Status-Karte, weiter über failedNext`, () => {
+      const el = solver(true, c => { c.state = 'FAILED'; extra(c); });
+      expect(nextButtons(el).length).toBe(1);
+      expect(slot(el)!.closest('.board-section')).not.toBeNull();
+      expect(follows(slot(el)!, el.querySelector('app-book-context-card')!)).toBeTrue();
+      const comment = el.querySelector('app-book-comment-block');
+      if (comment) expect(follows(comment, slot(el)!)).toBeTrue();
+      expect(status(el).showFailedNext).toBeFalse();
+      const next = spyOn(comp, 'failedNext');
+      nextButtons(slot(el)!)[0].click();
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+  }
 
   it('Rest nach dem „✔“: der Knopf steht schon hier und überspringt den Rest', () => {
     const el = solver(true, c => { c.state = 'AWAITING_USER_MOVE'; c.reviewMode = false; c.restPhase = true; });
@@ -307,9 +320,9 @@ describe('BookPuzzleComponent „Nächstes Puzzle“ hinter dem Kommentar (einsp
 
   for (const [name, narrow, extra] of [
     ['vor dem Lösen', true, (c: any) => { c.state = 'AWAITING_USER_MOVE'; c.reviewMode = false; }],
-    ['nicht gelöst', true, (c: any) => { c.state = 'FAILED'; }],
     ['ganze Partie angesehen', true, (c: any) => { c.solutionReview = false; }],
     ['ab 900 px', false, () => {}],
+    ['ab 900 px nicht gelöst', false, (c: any) => { c.state = 'FAILED'; }],
   ] as const) {
     it(`${name}: unter dem Brett kein Knopf, die Status-Karte unverändert`, () => {
       const el = solver(narrow, extra);
@@ -319,7 +332,7 @@ describe('BookPuzzleComponent „Nächstes Puzzle“ hinter dem Kommentar (einsp
     });
   }
 
-  it('geteiltes Einzel-Puzzle: nirgends ein Weiter-Knopf', () => {
+  it('geteiltes Einzel-Puzzle gelöst: nirgends ein Weiter-Knopf', () => {
     const el = solver(true, c => { c.singlePuzzle = true; });
     expect(slot(el)).toBeNull();
     expect(status(el).showNext).toBeFalse();

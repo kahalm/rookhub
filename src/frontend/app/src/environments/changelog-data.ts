@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.150.2', date: '2026-12-13', changes: [
+      {
+        en: 'Course and book puzzles on narrow screens (phone, e-reader in portrait): “Next puzzle” now also sits right below the comment under the board when the puzzle was not solved or you gave up.',
+        de: 'Kurs- und Buch-Puzzles auf schmalen Bildschirmen (Handy, E-Reader hochkant): „Nächstes Puzzle“ steht jetzt auch nach „nicht gelöst“ und nach dem Aufgeben direkt hinter dem Kommentar unter dem Brett.',
+      },
+    ],
+  },
+  {
     version: '1.150.1', date: '2026-12-13', changes: [
       {
         en: 'Course and book puzzles on narrow screens (phone, e-reader in portrait): once solved, “Next puzzle” now sits right below the comment under the board, so you no longer have to scroll down to the result card.',
