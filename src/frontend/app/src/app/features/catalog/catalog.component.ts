@@ -191,10 +191,10 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
        an der Kartenkante. 16 px Polster wie überall; oben übernimmt der h2-Abstand. */
     .catalog > mat-card { padding: 0 16px 16px; }
     h2 { margin: 16px 0 8px; }
-    .hint { color: color-mix(in srgb, currentColor 60%, transparent); margin: 0 0 8px; }
-    .empty { color: color-mix(in srgb, currentColor 60%, transparent); font-style: italic; }
+    .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0 0 8px; }
+    .empty { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; }
     .catalog-empty { padding: 0 0 4px; }
-    .catalog-empty-text { margin: 0 0 12px; max-width: 75ch; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .catalog-empty-text { margin: 0 0 12px; max-width: 75ch; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     h3 { margin: 12px 0 6px; font-size: 1rem; }
     .granted-users { display: block; margin-bottom: 8px; }
     .chip-sub { opacity: .65; margin-left: 4px; }
@@ -204,7 +204,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
     .search-row { display: flex; align-items: center; gap: 12px; padding: 4px 10px;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; }
     .search-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 8px; align-items: baseline; }
-    .search-text .sub { color: color-mix(in srgb, currentColor 60%, transparent); font-size: .85rem; }
+    .search-text .sub { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .85rem; }
     .search-text .ids { flex-basis: 100%; }
     .granted-mark { color: var(--mat-sys-primary, #2e7d32); margin: 0 8px; }
     .grant-selects { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
@@ -215,15 +215,15 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
     .admin-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
       padding: 12px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .admin-toggle:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; border-radius: 4px; }
-    .admin-summary { color: color-mix(in srgb, currentColor 60%, transparent); margin-left: 4px; }
-    .muted-line { margin: 4px 0 8px; color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.9rem; }
+    .admin-summary { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-left: 4px; }
+    .muted-line { margin: 4px 0 8px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.9rem; }
     .req-list, .item-list { display: flex; flex-direction: column; gap: 6px; }
     .req-row, .item-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; }
     .req-text { flex: 1; min-width: 0; }
     .item-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .item-owner { color: color-mix(in srgb, currentColor 55%, transparent); font-size: 0.85rem; }
-    .type-icon { color: color-mix(in srgb, currentColor 55%, transparent); }
+    .item-owner { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.85rem; }
+    .type-icon { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     mat-chip mat-icon { font-size: 16px; width: 16px; height: 16px; }
   `],
 })

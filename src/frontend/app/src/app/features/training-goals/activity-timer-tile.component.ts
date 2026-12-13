@@ -93,14 +93,14 @@ export function activityKindIcon(kind: ManualActivityKind): string {
   `,
   styles: [`
     :host { display: block; padding: 0.25rem 0; }
-    .hint { color: color-mix(in srgb, currentColor 65%, transparent); font-size: 0.88rem; margin: 0 0 0.5rem; }
+    .hint { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-size: 0.88rem; margin: 0 0 0.5rem; }
     .presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
     .preset-chip { min-width: 0; padding: 0 12px; }
     .preset-chip mat-icon { font-size: 18px; width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
     .run-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
     .running { display: flex; flex-direction: column; gap: 0.6rem; }
     .run-head { display: flex; align-items: center; gap: 0.4rem; }
-    .run-kind-icon { color: color-mix(in srgb, currentColor 65%, transparent); }
+    .run-kind-icon { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .run-label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .run-duration { font-size: 1.7rem; font-variant-numeric: tabular-nums; font-weight: 600;
       letter-spacing: 0.02em; color: var(--mat-sys-primary); }

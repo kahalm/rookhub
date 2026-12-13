@@ -150,7 +150,7 @@ import {
     .cl-line--chosen .cl-move { font-weight: 600; }
     .cl-star {
       border: none; background: none; padding: 0 2px; cursor: pointer;
-      color: color-mix(in srgb, currentColor 45%, transparent); line-height: 1;
+      color: color-mix(in srgb, var(--rh-ink) 45%, transparent); line-height: 1;
     }
     .cl-star:hover { color: #f9a825; }
     .cl-star--on { color: #f9a825; }
@@ -161,14 +161,14 @@ import {
       font-size: 1em; font-family: inherit; padding: 1px 3px; border-radius: 4px;
     }
     .cl-move:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-    .cl-move--shared { color: color-mix(in srgb, currentColor 40%, transparent); }
+    .cl-move--shared { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .cl-move--cursor {
       background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font-weight: 600;
     }
     .cl-num { margin-right: 2px; opacity: 0.65; font-variant-numeric: tabular-nums; }
     .cl-glyph { font-weight: 700; }
     .cl-eval { margin-left: 2px; }
-    .cl-inline-comment { font-size: 0.85em; font-style: italic; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .cl-inline-comment { font-size: 0.85em; font-style: italic; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     /* Die beiden Knöpfe gehören zur ERSTEN Zugzeile, nicht zur ganzen (ggf. mehrzeiligen) Linie:
        oben ausrichten und so hoch wie eine Textzeile halten, sonst hängen sie sichtbar tiefer als
        die Züge, neben denen sie stehen. */

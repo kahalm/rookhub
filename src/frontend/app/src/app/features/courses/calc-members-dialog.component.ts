@@ -100,7 +100,7 @@ export interface CalcMembersDialogData { bookId: number; }
     .member .name { flex: 1 1 auto; font-weight: 500; }
     .seen { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; white-space: nowrap; color: var(--rh-success); cursor: default; }
     .seen mat-icon { font-size: 15px; width: 15px; height: 15px; }
-    .seen--none { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .seen--none { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
   `],
 })
 export class CalcMembersDialogComponent {

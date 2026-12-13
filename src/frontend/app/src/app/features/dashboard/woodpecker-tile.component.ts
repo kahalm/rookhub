@@ -133,7 +133,7 @@ import { woodpeckerCycleStats, woodpeckerDailyGoal, woodpeckerSchedule } from '.
     .wp-deadline.over { color: var(--rh-warn); }
     /* Tagesziel: eigene Zeile, leise wie die Frist; der erreichte Zustand färbt sich im Baustein selbst. */
     .wp-daily, .wp-schedule { margin: 0; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
-    .wp-empty { color: color-mix(in srgb, currentColor 55%, transparent); font-style: italic; margin: 0; font-size: 0.9rem; }
+    .wp-empty { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-style: italic; margin: 0; font-size: 0.9rem; }
     mat-card-actions { margin-top: auto; flex-wrap: wrap; gap: 8px; }
     mat-card-actions > a, mat-card-actions > button { min-width: 0; white-space: nowrap; }
     .wp-spin { display: inline-block; margin-right: 8px; vertical-align: middle; }

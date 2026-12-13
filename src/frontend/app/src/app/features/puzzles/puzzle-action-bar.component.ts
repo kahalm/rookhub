@@ -110,7 +110,7 @@ import { CourseTranslateMenuComponent } from '../courses/course-translate-menu.c
     }
     .pab-level {
       font-size: 0.85em;
-      color: color-mix(in srgb, currentColor 60%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
       white-space: nowrap;
     }
     .pab-actions { display: inline-flex; align-items: center; flex: none; margin-left: auto; }

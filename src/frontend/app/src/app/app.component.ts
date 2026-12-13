@@ -176,11 +176,11 @@ import { APK_VERSION } from '../environments/changelog';
     .changelog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .changelog-header h3 { margin: 0; color: inherit; }
     .changelog-header button {
-      background: none; border: none; color: color-mix(in srgb, currentColor 47%, transparent); font-size: 1.5rem; cursor: pointer;
+      background: none; border: none; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-size: 1.5rem; cursor: pointer;
     }
     .changelog-header button:hover { color: inherit; }
     .changelog-entry { margin-bottom: 12px; }
-    .changelog-date { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.85rem; margin-left: 8px; }
+    .changelog-date { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.85rem; margin-left: 8px; }
     .changelog-entry ul { margin: 4px 0 0 20px; padding: 0; }
     .changelog-entry li { font-size: 0.85rem; margin-bottom: 2px; }
     /* Jeder Eintrag ist ein Link direkt in den Modus — der Schnellstart erscheint nach der

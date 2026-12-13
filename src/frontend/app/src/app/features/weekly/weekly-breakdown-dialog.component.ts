@@ -89,15 +89,15 @@ export interface WeeklyBreakdownDialogData {
     .bd-scroll { overflow-x: auto; }
     .bd-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 420px; }
     .bd-table th, .bd-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); white-space: nowrap; }
-    .bd-table th { color: color-mix(in srgb, currentColor 50%, transparent); font-weight: 600; font-size: 0.78rem; }
+    .bd-table th { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-weight: 600; font-size: 0.78rem; }
     .bd-num { text-align: right; width: 3.5em; }
     .bd-res { text-align: center; width: 3em; }
     .bd-title { white-space: normal; min-width: 8em; }
-    .bd-zero { color: color-mix(in srgb, currentColor 35%, transparent); }
+    .bd-zero { color: color-mix(in srgb, var(--rh-ink) 35%, transparent); }
     .bd-ok { color: var(--rh-success); font-size: 20px; height: 20px; width: 20px; }
     .bd-fail { color: var(--rh-error); font-size: 20px; height: 20px; width: 20px; }
     .bd-sum td { border-top: 2px solid color-mix(in srgb, currentColor 20%, transparent); font-weight: 600; }
-    .bd-empty { color: color-mix(in srgb, currentColor 55%, transparent); font-style: italic; padding: 8px 0; }
+    .bd-empty { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-style: italic; padding: 8px 0; }
   `]
 })
 export class WeeklyBreakdownDialogComponent implements OnInit {

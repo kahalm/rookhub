@@ -139,7 +139,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
   styles: [`
     .remembered-page { max-width: 1100px; margin: 0 auto; padding: 16px; }
     .header h1 { margin: 0 0 4px; }
-    .header .hint { color: color-mix(in srgb, currentColor 60%, transparent); margin: 0 0 16px; }
+    .header .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0 0 16px; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
     .empty-state .setup-repcheck mat-icon { font-size: 18px; width: 18px; height: 18px; opacity: 1; }
@@ -153,7 +153,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
       border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); position: sticky; top: 0; z-index: 2; }
     .select-bar.active { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
     .sel-count { font-weight: 600; }
-    .sel-hint { font-size: .85rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .sel-hint { font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .board { width: 100%; }
     .board app-chess-board { display: block; width: 100%; }
     .meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
@@ -162,8 +162,8 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
     .course a:hover, .course .link:hover { text-decoration: underline; }
     .course .link { font: inherit; font-weight: 500; color: var(--rh-accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
     .course .ext { font-size: 14px; width: 14px; height: 14px; }
-    .date { font-size: 0.8rem; color: color-mix(in srgb, currentColor 60%, transparent); }
-    .fen { font-family: monospace; font-size: 0.72rem; color: color-mix(in srgb, currentColor 55%, transparent);
+    .date { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .fen { font-family: monospace; font-size: 0.72rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .analysis { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.8rem; margin-top: 2px;
       color: inherit; text-decoration: none; font-family: inherit; background: none; border: 0; padding: 0;

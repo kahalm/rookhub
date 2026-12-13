@@ -95,7 +95,7 @@ function writeScanEngineChoice(c: ScanEngineChoice): void {
   styles: [`
     :host { display: block; width: 100%;
       --se-ink: var(--ink, currentColor); --se-line: var(--line, color-mix(in srgb, currentColor 25%, transparent));
-      --se-surface: var(--surface, var(--mat-sys-surface-container, transparent)); --se-muted: var(--muted, color-mix(in srgb, currentColor 60%, transparent));
+      --se-surface: var(--surface, var(--mat-sys-surface-container, transparent)); --se-muted: var(--muted, color-mix(in srgb, var(--rh-ink) 60%, transparent));
       --se-warn: var(--warn, var(--rh-warn)); }
     .se-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .se-toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; min-height: 44px; cursor: pointer; }

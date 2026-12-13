@@ -377,28 +377,28 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     @media (max-width: 480px) {
       .tg-tabs ::ng-deep .mdc-tab { padding: 0 10px; min-width: 0; }
     }
-    .intro { color: color-mix(in srgb, currentColor 60%, transparent); margin-top: -8px; }
+    .intro { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-top: -8px; }
     mat-card { margin-bottom: 16px; }
-    .muted { color: color-mix(in srgb, currentColor 47%, transparent); font-style: italic; }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
     .small { font-size: .8rem; }
     .today-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
     .day-star { font-size: 44px; width: 44px; height: 44px; }
     .day-star.st-full { color: #f5b301; }
     .day-star.st-partial { color: #fb8c00; }
-    .day-star.st-none { color: color-mix(in srgb, currentColor 25%, transparent); }
+    .day-star.st-none { color: color-mix(in srgb, var(--rh-ink) 25%, transparent); }
     .today-label { font-size: 1.1rem; font-weight: 600; }
-    .week-line { color: color-mix(in srgb, currentColor 60%, transparent); font-size: .9rem; }
+    .week-line { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .9rem; }
     .cats { display: flex; flex-direction: column; gap: 12px; }
     .cat-row { display: flex; align-items: center; gap: 8px; font-size: .9rem; margin-bottom: 4px; }
-    .cat-row mat-icon { color: color-mix(in srgb, currentColor 25%, transparent); }
+    .cat-row mat-icon { color: color-mix(in srgb, var(--rh-ink) 25%, transparent); }
     .cat-row mat-icon.met { color: var(--rh-success); }
     .cat-name { flex: 1; }
     .cat-weekly { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); padding-top: 10px; }
-    .weekly-tag { color: color-mix(in srgb, currentColor 47%, transparent); font-size: .75rem; font-style: italic; }
+    .weekly-tag { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-size: .75rem; font-style: italic; }
     /* Abstand + Trenner fest im Markup: Angular entfernt Leerraum zwischen Interpolation und @if, und „Spielennoch offen“
        stand zusammengeklebt da (UI-Sweep 2026-10-11, Nachprüfung Runde 3 — ohne Fund-ID). */
     .weekly-sep { display: inline-block; margin: 0 .4em; font-style: normal; }
-    .cat-val { color: color-mix(in srgb, currentColor 65%, transparent); font-variant-numeric: tabular-nums; }
+    .cat-val { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-variant-numeric: tabular-nums; }
     .sync-btn { margin-top: 12px; }
     .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px 28px; margin-top: 16px; }
     .breakdowns.period { margin-top: 16px; }
@@ -408,15 +408,15 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .pb-nav { display: flex; align-items: center; gap: 4px; }
     .pb-label { font-size: .9rem; font-weight: 600; min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
     .pb-empty { margin-top: 14px; }
-    .bd-title { font-size: .8rem; font-weight: 600; color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .03em; }
+    .bd-title { font-size: .8rem; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .03em; }
     .bd-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; margin-bottom: 5px; }
     .bd-label { flex: 0 0 32%; }
     .bd-bar { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
     .bd-fill { display: block; height: 100%; border-radius: 4px; }
     .bd-fill.src { background: #1976d2; }
     .bd-fill.thm { background: #6a1b9a; }
-    .bd-val { flex: 0 0 auto; color: color-mix(in srgb, currentColor 65%, transparent); font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
-    .source-hint { display: flex; align-items: center; gap: 6px; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .bd-val { flex: 0 0 auto; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
+    .source-hint { display: flex; align-items: center; gap: 6px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .inline { font-size: 18px; width: 18px; height: 18px; }
     /* 200px statt 160px: bei 160px passten auf dem Handy zwei Spalten à ~177px nebeneinander und
        das längste Label („Spielen (Partien/Woche)") wurde am Feldrand abgeschnitten. */
@@ -440,7 +440,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .hm-cell.manual { box-shadow: inset 0 0 0 1.5px #1976d2; }
     .sw.manual { box-shadow: inset 0 0 0 1.5px #1976d2; }
     .legend { display: flex; gap: 16px; margin-top: 8px; flex-wrap: wrap; }
-    .legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
     .sw.gl0 { background: color-mix(in srgb, currentColor 10%, transparent); } .sw.gl2 { background: #fdd835; } .sw.gl4 { background: #f5b301; }
     .history-wrap { overflow-x: auto; --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
@@ -455,14 +455,14 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     table.history tbody tr { border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     table.history td { font-variant-numeric: tabular-nums; }
     table.history td.strong { font-weight: 600; }
-    table.history .unit { color: color-mix(in srgb, currentColor 50%, transparent); font-size: .8em; }
+    table.history .unit { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-size: .8em; }
     .history-cards { display: none; list-style: none; margin: 0; padding: 0; }
     .hc { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .hc-head { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
     .hc-head .strong { font-weight: 600; }
-    .hc-parts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: .85rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .hc-parts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .hc-part { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .history-cards .unit { color: color-mix(in srgb, currentColor 50%, transparent); font-size: .8em; }
+    .history-cards .unit { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-size: .8em; }
     @media (max-width: 599.98px) {
       .history-wrap { display: none; }
       .history-cards { display: block; }

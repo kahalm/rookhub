@@ -290,7 +290,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     :host { display: contents; }
     .shared-badge {
       display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem;
-      color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 6px;
+      color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 6px;
     }
     .shared-badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
     .linked-badge {
@@ -327,19 +327,19 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     /* d12-rk-kurskarte-stale-badge-am-rand: der Titel wächst nicht über seinen Text hinaus — die (!)-Markierung steht
        8 px hinter dem Titel wie an der Repertoire-Karte, nicht am Kartenrand. Die ganze Karte bleibt über rh-tile-target klickbar. */
     .title-row .card-title { flex: 0 1 auto; min-width: 0; }
-    .origin-line { font-size: 0.75rem; color: color-mix(in srgb, currentColor 55%, transparent); margin-bottom: 2px;
+    .origin-line { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); margin-bottom: 2px;
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .card-meta {
       display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
-      font-size: 0.8rem; color: color-mix(in srgb, currentColor 55%, transparent);
+      font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
       margin-bottom: 8px;
     }
     .meta-sep { opacity: 0.5; }
     .calc-points { font-variant-numeric: tabular-nums; font-weight: 600; }
     .progress-row { display: flex; align-items: center; gap: 8px; }
-    .empty-note { margin: 4px 0 0; font-size: 0.85rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .empty-note { margin: 4px 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .progress-row mat-progress-bar { flex: 1; --mdc-linear-progress-track-height: 5px; --mdc-linear-progress-active-indicator-height: 5px; border-radius: 3px; }
-    .progress-label { font-variant-numeric: tabular-nums; font-size: 0.78rem; color: color-mix(in srgb, currentColor 55%, transparent); white-space: nowrap; min-width: 46px; text-align: right; }
+    .progress-label { font-variant-numeric: tabular-nums; font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); white-space: nowrap; min-width: 46px; text-align: right; }
     .done-hint { display: flex; align-items: center; gap: 4px; color: var(--rh-success); font-size: 0.82rem; font-weight: 500; margin: 6px 0 0; }
     .done-hint mat-icon { font-size: 16px; width: 16px; height: 16px; }
 
@@ -381,12 +381,12 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     .chapter-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.82rem; }
     .chapter-progress { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .chapter-bar { width: 70px; --mdc-linear-progress-track-height: 4px; --mdc-linear-progress-active-indicator-height: 4px; }
-    .chapter-label { font-variant-numeric: tabular-nums; font-size: 0.75rem; color: color-mix(in srgb, currentColor 55%, transparent); white-space: nowrap; min-width: 36px; }
-    .chapter-info-count { font-size: 0.7rem; color: color-mix(in srgb, currentColor 40%, transparent); font-style: italic; }
+    .chapter-label { font-variant-numeric: tabular-nums; font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); white-space: nowrap; min-width: 36px; }
+    .chapter-info-count { font-size: 0.7rem; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); font-style: italic; }
     .chapter-btns { display: flex; flex-shrink: 0; }
     .chapter-btns .mat-mdc-icon-button { width: 30px; height: 30px; padding: 4px; }
     .chapter-btns mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .chapter-empty { color: color-mix(in srgb, currentColor 55%, transparent); font-style: italic; font-size: 0.82rem; margin: 4px 0 0; }
+    .chapter-empty { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-style: italic; font-size: 0.82rem; margin: 4px 0 0; }
   `],
 })
 export class CourseCardComponent {

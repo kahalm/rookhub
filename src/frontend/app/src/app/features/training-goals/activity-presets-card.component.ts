@@ -40,13 +40,13 @@ import { activityKindIcon } from './activity-timer-tile.component';
     .preset-form .actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
     .preset-list { list-style: none; padding: 0; margin: 12px 0 0; }
     .preset-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
-    .preset-list .p-icon { color: color-mix(in srgb, currentColor 55%, transparent); }
+    .preset-list .p-icon { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .preset-list .p-label { font-weight: 600; }
-    .preset-list .p-kind { font-size: .8rem; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .preset-list .p-kind { font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .preset-list .p-theme {
       font-size: .72rem; padding: 2px 8px; border-radius: 999px;
       background: color-mix(in srgb, currentColor 10%, transparent);
-      color: color-mix(in srgb, currentColor 75%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 75%, transparent);
     }
     .preset-list .p-actions { display: flex; gap: 2px; margin-left: auto; }
   `],

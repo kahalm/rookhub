@@ -2,13 +2,13 @@
  * Hinweistext im Dialog im Ton von mat-hint (DESIGN 5.6, d7-rk-dialog-hint-kontrast / d8-rk-dialog-hinweis-kontrast):
  * im Dialog ist currentColor schon on-surface-variant — `color-mix(currentColor 60 %)` davon lag bei ≈ 3:1. Damals wurde
  * nur ein Dialog umgestellt, die Kopien blieben. Diese Wache meldet jede `.hint`/`.hint-small`/`.empty`-Regel in einer
- * Dialog-Datei, die die Textfarbe aus einem Anteil von currentColor mischt.
+ * Dialog-Datei, die die Textfarbe aus einem Anteil von currentColor bzw. `--rh-ink` mischt.
  *
  * Die Quelltexte liefert karma.conf.js aus (files, included: false); gelesen werden sie per fetch.
  */
 type Served = { __karma__?: { files?: Record<string, unknown> } };
 
-const PALE_HINT = /\.(hint|hint-small|empty)\s*\{[^}]*color:\s*color-mix\(in srgb,\s*currentColor \d+%/g;
+const PALE_HINT = /\.(hint|hint-small|empty)\s*\{[^}]*color:\s*color-mix\(in srgb,\s*(?:currentColor|var\(--rh-ink\)) \d+%/g;
 
 export function paleDialogHints(source: string): string[] {
   return [...source.matchAll(PALE_HINT)].map(m => `.${m[1]}`);
@@ -16,8 +16,8 @@ export function paleDialogHints(source: string): string[] {
 
 describe('Dialog-Hinweistext (DESIGN 5.6)', () => {
   it('erkennt den abgeblassten Hinweis und lässt on-surface-variant durch', () => {
-    expect(paleDialogHints(`.hint { margin: 0; color: color-mix(in srgb, currentColor 65%, transparent); }`)).toEqual(['.hint']);
-    expect(paleDialogHints(`.hint { color: var(--mat-sys-on-surface-variant); } .seen { color: color-mix(in srgb, currentColor 60%, transparent); }`))
+    expect(paleDialogHints(`.hint { margin: 0; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }`)).toEqual(['.hint']);
+    expect(paleDialogHints(`.hint { color: var(--mat-sys-on-surface-variant); } .seen { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }`))
       .toEqual([]);
   });
 

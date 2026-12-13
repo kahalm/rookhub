@@ -120,9 +120,9 @@ const ACTION_KEYS = SOLVER_ACTION_KEYS;
     .timer-icon { font-size: 20px; width: 20px; height: 20px; opacity: .7; }
     .ytp-eval { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95em; flex-wrap: wrap; justify-content: center; }
     .ytp-eval-item { display: flex; gap: 0.25rem; align-items: center; }
-    .ytp-eval-label { color: color-mix(in srgb, currentColor 55%, transparent); font-size: 0.85em; }
+    .ytp-eval-label { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.85em; }
     .ytp-eval-val { font-weight: 600; }
-    .ytp-eval-arrow { color: color-mix(in srgb, currentColor 40%, transparent); }
+    .ytp-eval-arrow { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .ytp-actions { display: flex; gap: 0.25rem; flex-wrap: wrap; justify-content: center; margin-top: 0.25rem; }
   `],
 })

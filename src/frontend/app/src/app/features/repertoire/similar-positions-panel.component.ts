@@ -39,7 +39,7 @@ import { SimilarPositionsComponent, SimilarRepertoireOption } from './similar-po
   `,
   styles: [`
     :host { display: block; }
-    .pr-muted { color: color-mix(in srgb, currentColor 55%, transparent); font-style: italic; display: flex; align-items: center; gap: 8px; }
+    .pr-muted { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-style: italic; display: flex; align-items: center; gap: 8px; }
     .pr-note { font-size: .8rem; margin-bottom: 6px; }
   `],
 })

@@ -287,14 +287,14 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     .info-toggle mat-icon { font-size: 20px; width: 20px; height: 20px; }
     .info-panel { margin: 0 0 0.75rem; padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; max-width: 75ch;
       background: color-mix(in srgb, currentColor 7%, transparent);
-      color: color-mix(in srgb, currentColor 80%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 80%, transparent); }
     .info-panel p { margin: 0 0 6px; }
     .info-panel p:last-child { margin-bottom: 0; }
     .info-panel a { color: inherit; text-decoration: underline; cursor: pointer; }
     .offline-banner { display: flex; align-items: center; gap: 8px; margin: 0 0 1rem;
                       padding: 10px 12px; border-radius: 8px; font-size: 0.9rem;
                       background: color-mix(in srgb, currentColor 7%, transparent);
-                      color: color-mix(in srgb, currentColor 80%, transparent); }
+                      color: color-mix(in srgb, var(--rh-ink) 80%, transparent); }
     .offline-banner mat-icon { flex: 0 0 auto; opacity: 0.7; }
     .offline-toggle { margin-left: auto; }
     /* Rotes Icon fuer den Loeschen-Eintrag im Aktionen-Menue (wie course-card). */
@@ -302,7 +302,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     .repertoire-section { margin-bottom: 1.75rem; }
     .repertoire-section .section-title { display: flex; align-items: center; gap: 6px; margin: 0.25rem 0 0.15rem; font-size: 1.05rem; font-weight: 600; }
     .repertoire-section .section-icon { color: var(--mat-sys-primary); }
-    .repertoire-section .section-hint { margin: 0 0 0.65rem; color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.88rem; }
+    .repertoire-section .section-hint { margin: 0 0 0.65rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.88rem; }
     /* Kartenraster: .overview-grid (src/_overview.scss) — dieselben Spalten wie /courses, ab 2 400 px 360-px-Spalten
        (d12-rk-uebersichten-kartenraster; vorher 1 rem Abstand und 420 px, Kurse 12 px und 290 px). */
     /* UI-Sweep 2026-10-11 (r2-rg-rep-cards): gleich hohe Karten, Aktionszeile unten bündig, Titel einzeilig. */

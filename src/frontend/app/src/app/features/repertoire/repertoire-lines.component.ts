@@ -236,7 +236,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
       font: inherit; color: inherit; }
     .chapter-toggle:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
     .chapter-name { font-weight: 600; flex: 1; }
-    .chapter-count { color: color-mix(in srgb, currentColor 55%, transparent); font-size: 12px;
+    .chapter-count { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 12px;
       padding: 2px 8px; border-radius: 999px;
       background: color-mix(in srgb, currentColor 10%, transparent); }
     .chapter-color { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px;
@@ -266,12 +266,12 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     .sr-add mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .sr-add:hover:not(:disabled)::before { background: color-mix(in srgb, currentColor 8%, transparent); }
     .sr-add:disabled { cursor: default; opacity: .5; }
-    .line-opening { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 12px; margin-top: 2px; }
+    .line-opening { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 12px; margin-top: 2px; }
     .line-summary { font-family: 'Roboto Mono', monospace; font-size: 12px;
-      color: color-mix(in srgb, currentColor 47%, transparent); margin-top: 4px;
+      color: color-mix(in srgb, var(--rh-ink) 47%, transparent); margin-top: 4px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sr-badge { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
-      background: color-mix(in srgb, currentColor 12%, transparent); color: color-mix(in srgb, currentColor 65%, transparent); }
+      background: color-mix(in srgb, currentColor 12%, transparent); color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .sr-badge.due { background: color-mix(in srgb, var(--rh-success) 18%, transparent); color: var(--rh-success); }
     .sr-badge.scheduled { background: color-mix(in srgb, var(--rh-info) 15%, transparent); color: var(--rh-info); }
     .sr-badge.paused { background: color-mix(in srgb, var(--rh-warn) 18%, transparent); color: var(--rh-warn); }
@@ -284,7 +284,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     .players { font-weight: 500; }
     .result { color: var(--rh-accent); font-weight: 600; }
     .move-list-wrap { flex: 1; overflow: hidden; }
-    .empty-state { color: color-mix(in srgb, currentColor 47%, transparent); }
+    .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
   `],
 })
 export class RepertoireLinesComponent implements OnInit, OnChanges {

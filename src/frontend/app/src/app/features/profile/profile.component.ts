@@ -183,16 +183,16 @@ interface Profile {
     .title { color: var(--rh-warn); }
     .elo { color: var(--rh-success); }
     .country { color: var(--rh-accent); font-size: 12px; }
-    .id { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 12px; }
+    .id { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 12px; }
     .select-icon { color: var(--rh-accent); margin-left: auto; }
-    .no-results { color: color-mix(in srgb, currentColor 70%, transparent); font-style: italic; text-align: center; padding: 1rem 0; }
+    .no-results { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-style: italic; text-align: center; padding: 1rem 0; }
     .discord-divider { margin: 1.25rem 0 1rem; }
     .discord-section h4 { margin: 0 0 0.5rem; color: var(--rh-accent); }
     .discord-linked { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .discord-icon { color: #5865F2; }
     .discord-name { font-weight: 500; }
     .discord-linked button { margin-left: auto; }
-    .discord-hint { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.85rem; margin: 0; }
+    .discord-hint { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; margin: 0; }
     .load-failed { margin: 1rem 0 0.75rem; }
     @media (max-width: 768px) {
       .profile-container { padding: 0.75rem; }

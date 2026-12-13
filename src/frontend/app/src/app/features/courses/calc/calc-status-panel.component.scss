@@ -55,7 +55,7 @@
 .calc-hint {
   margin: 0;
   font-size: 0.82rem;
-  color: color-mix(in srgb, currentColor 50%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 50%, transparent);
 }
 
 /* Fußzeile: Bearbeitungs- und Speicherstand. Auskunft, keine Bedienung — deshalb ruhig, klein
@@ -67,7 +67,7 @@
   flex-wrap: wrap;
   margin: 0;
   font-size: 0.78rem;
-  color: color-mix(in srgb, currentColor 55%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
 }
 
 .calc-done {

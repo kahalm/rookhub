@@ -203,16 +203,16 @@ export function translationReasonText(err: HttpErrorResponse, fallbackKey: strin
     :host { display: block; }
     .tr-head { display: flex; align-items: center; gap: 6px; }
     .tr-title { font-weight: 600; }
-    .tr-source { margin: 4px 0 6px; color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.9rem; }
+    .tr-source { margin: 4px 0 6px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.9rem; }
     .tr-list { list-style: none; margin: 0 0 6px; padding: 0; }
     .tr-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 0; font-size: 0.9rem; }
     .tr-job-lang { font-weight: 500; }
-    .tr-mine { font-size: 0.78rem; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .tr-mine { font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .tr-job--failed .tr-job-status { color: var(--mat-sys-error, #b3261e); }
     .tr-withdraw { min-width: 0; }
     .tr-request { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 4px; }
     .tr-request-btn mat-icon { margin-right: 4px; }
-    .tr-hint { margin: 0; font-size: 0.85rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .tr-hint { margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
   `],
 })
 export class CourseTranslationsComponent {

@@ -63,7 +63,7 @@ module.exports = function (config) {
     // Quelltexte aller Projekte ausliefern, aber NICHT einbinden: i18n-usage.spec.ts liest sie über
     // window.__karma__.files + fetch und findet so Sprachschlüssel, die kein Code mehr holt (Codereview F8-011).
     files: [
-      { pattern: 'src*/**/*.@(ts|html)', included: false, served: true, watched: false, nocache: true },
+      { pattern: 'src*/**/*.@(ts|html|scss)', included: false, served: true, watched: false, nocache: true },
     ],
     browsers: ['ChromeHeadlessNoSandbox'],
     customLaunchers: {

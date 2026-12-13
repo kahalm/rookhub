@@ -112,8 +112,8 @@ interface CategoryDef {
     .lb-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0.75rem 0.4rem 0.25rem; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 6px; }
     .lb-row:last-child { border-bottom: none; }
     .lb-row.lb-me { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); font-weight: 600; }
-    .lb-gap { text-align: center; color: color-mix(in srgb, currentColor 45%, transparent); letter-spacing: 0.2em; padding: 0.1rem 0; user-select: none; }
-    .lb-rank { flex: 0 0 2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .lb-gap { text-align: center; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); letter-spacing: 0.2em; padding: 0.1rem 0; user-select: none; }
+    .lb-rank { flex: 0 0 2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .lb-rank.lb-medal { font-size: 1.2em; }
     .lb-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb-count { flex: 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -182,7 +182,7 @@ import { copyText } from '../../shared/clipboard.util';
   `,
   styles: [`
     .engine-section h4 { margin: 0 0 0.25rem; color: var(--rh-accent); }
-    .engine-hint { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.85rem; margin: 0 0 0.5rem; }
+    .engine-hint { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; margin: 0 0 0.5rem; }
     .engine-hint a { color: var(--rh-accent); }
     .engine-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
     .token-field { width: 320px; max-width: 100%; }
@@ -193,19 +193,19 @@ import { copyText } from '../../shared/clipboard.util';
     }
     .setup-toggle { margin: 0 0 4px -12px; }
     .direct-setup { margin-bottom: 0.25rem; }
-    .masked { color: color-mix(in srgb, currentColor 80%, transparent); font-size: 0.9rem; }
+    .masked { color: color-mix(in srgb, var(--rh-ink) 80%, transparent); font-size: 0.9rem; }
     .masked code { background: color-mix(in srgb, currentColor 8%, transparent); padding: 1px 6px; border-radius: 4px; }
     .engine-warn { display: flex; align-items: center; gap: 6px; color: var(--rh-error); font-size: 0.85rem; margin: 4px 0 0; }
     .engine-warn mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .engine-list-title { color: color-mix(in srgb, currentColor 80%, transparent); font-size: 0.9rem; margin: 4px 0 2px; }
-    .engine-list { margin: 0; padding-left: 20px; color: color-mix(in srgb, currentColor 80%, transparent); font-size: 0.9rem; }
+    .engine-list-title { color: color-mix(in srgb, var(--rh-ink) 80%, transparent); font-size: 0.9rem; margin: 4px 0 2px; }
+    .engine-list { margin: 0; padding-left: 20px; color: color-mix(in srgb, var(--rh-ink) 80%, transparent); font-size: 0.9rem; }
     .engine-section h5 { margin: 0.75rem 0 0.25rem; color: inherit; font-size: 0.95rem; font-weight: 500; }
     .direct-list { list-style: none; padding-left: 0; }
     .direct-list li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mat-sys-outline); flex: 0 0 10px; }
     .dot.on { background: var(--rh-success); }
-    .state { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.8rem; }
-    .seen { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.8rem; }
+    .state { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.8rem; }
+    .seen { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.8rem; }
     .offline-toggle { margin: 0 0 4px -12px; }
     .bg-check { margin-left: auto; }
     .del { margin-left: 0; }

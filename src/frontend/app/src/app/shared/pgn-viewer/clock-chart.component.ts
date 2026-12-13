@@ -56,7 +56,7 @@ interface ClockPoint { ply: number; seconds: number; left: number; top: number; 
     .clock-chart { margin: 8px 0 0; }
     .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 12px; margin-bottom: 4px; }
     .title { font-weight: 600; }
-    .legend { display: inline-flex; align-items: center; gap: 4px; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .legend { display: inline-flex; align-items: center; gap: 4px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .key { display: inline-block; width: 18px; height: 0; margin-left: 6px; vertical-align: middle; }
     .key.white { border-top: 2px solid var(--rh-accent); }
     .key.black { border-top: 2px dashed currentColor; }
@@ -71,7 +71,7 @@ interface ClockPoint { ply: number; seconds: number; left: number; top: number; 
     .line.white { stroke: var(--rh-accent); }
     .line.black { stroke: currentColor; stroke-dasharray: 5 4; }
     .cursor { stroke: color-mix(in srgb, currentColor 45%, transparent); stroke-width: 1; }
-    .axis { position: absolute; left: 4px; font-size: 10px; color: color-mix(in srgb, currentColor 60%, transparent); pointer-events: none; }
+    .axis { position: absolute; left: 4px; font-size: 10px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); pointer-events: none; }
     .axis.top { top: 2px; }
     /* Trefferfläche größer als der Punkt (Tooltip per title) */
     .dot { position: absolute; width: 14px; height: 14px; transform: translate(-50%, -50%); }

@@ -230,7 +230,7 @@ export interface PositionFilterDialogData {
     .row + .row { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .who { min-width: 0; }
     .spacer { flex: 1 1 auto; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; }
     /* Handy: das Brett ist die Beigabe, der Baum der Inhalt. Mit 300 px Brett blieben auf einem
        400-px-Geraet genau zwei Zuege sichtbar. */

@@ -336,20 +336,20 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
   styles: [`
     .logo { cursor: pointer; font-weight: bold; font-size: 1.3em; color: inherit; text-decoration: none; }
     .spacer { flex: 1 1 auto; }
-    .menu-version { margin-left: 4px; font-size: 0.85em; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .menu-version { margin-left: 4px; font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .theme-eink-note {
       display: flex; align-items: flex-start; gap: 16px; padding: 12px 16px; max-width: 280px;
       font-size: 0.875rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant);
     }
     .theme-eink-note mat-icon { flex: none; }
-    .lang-menu-label { padding: 8px 16px 4px; font-size: 0.75rem; color: color-mix(in srgb, currentColor 47%, transparent); text-transform: uppercase; }
+    .lang-menu-label { padding: 8px 16px 4px; font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); text-transform: uppercase; }
     /* F8-009: Trennlinie vor den Teilübersetzungen. */
     .lang-menu-label.lang-partial { margin-top: 4px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
     .notif-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 4px 16px; }
-    .notif-header-title { font-size: 0.75rem; font-weight: 600; color: color-mix(in srgb, currentColor 47%, transparent); text-transform: uppercase; }
+    .notif-header-title { font-size: 0.75rem; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); text-transform: uppercase; }
     .notif-mark-all { width: 32px; height: 32px; line-height: 32px; padding: 0; }
     .notif-mark-all mat-icon { font-size: 19px; width: 19px; height: 19px; }
-    .notif-empty { padding: 8px 16px 12px; font-size: 0.9rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .notif-empty { padding: 8px 16px 12px; font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .notif-item .notif-text { white-space: normal; line-height: 1.25; }
     .notif-item.notif-unseen { font-weight: 600; }
     .notif-item.notif-unseen mat-icon { color: var(--mat-sys-primary); }

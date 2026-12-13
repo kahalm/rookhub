@@ -93,14 +93,14 @@ import { EngineLineComponent, EngineLinePick } from './engine-line.component';
     .head { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
     .engine-icon { font-size: 18px; width: 18px; height: 18px; color: #42a5f5; }
     .engine { font-weight: 600; }
-    .depth, .nodes { color: color-mix(in srgb, currentColor 65%, transparent); font-variant-numeric: tabular-nums; }
+    .depth, .nodes { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-variant-numeric: tabular-nums; }
     .fallback { color: var(--rh-warn); font-size: 0.8rem; }
     .spacer { flex: 1 1 auto; }
     .close { --mat-icon-button-state-layer-size: 30px; width: 30px; height: 30px; padding: 3px; }
     .close mat-icon { font-size: 20px; width: 20px; height: 20px; }
     .variation { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; }
     .variation-san { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
-    .hint { font-size: 0.8rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .hint { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; }
     .lines li { display: flex; gap: 8px; align-items: baseline; min-width: 0; padding: 1px 4px; }
     .line-eval {

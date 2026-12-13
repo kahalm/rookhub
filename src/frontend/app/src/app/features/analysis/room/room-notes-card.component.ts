@@ -107,7 +107,7 @@ export const ROOM_COMMENT_MAX = 500;
     .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .85rem; min-height: 32px; }
     .meta .spacer { flex: 1; }
     .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-    .when { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .when { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .text { margin: 2px 0 0 16px; overflow-wrap: anywhere; white-space: pre-wrap; }
     .small { --mdc-icon-button-state-layer-size: 32px; width: 32px; height: 32px; padding: 4px; }
     .write { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }

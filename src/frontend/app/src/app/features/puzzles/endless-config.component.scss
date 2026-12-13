@@ -10,7 +10,7 @@
 .config-fields { display: grid; grid-template-columns: 1fr; gap: 0.5rem 1rem; margin-top: 1rem; }
 .config-fields .worst-tags-row { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.25rem; margin-top: 8px; } /* z2-rk-endless-schwaechste-eng: eigener Block, nicht Anhängsel des Themenfelds */
 .config-fields .worst-tags-hint { font-size: 0.8rem; opacity: 0.65; }
-.threshold-explain { font-size: 0.8em; color: color-mix(in srgb, currentColor 50%, transparent); margin: 0 0 0.5rem; }
+.threshold-explain { font-size: 0.8em; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); margin: 0 0 0.5rem; }
 .threshold-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
 .threshold-field-wrap { position: relative; }
 .auto-hint {
@@ -24,7 +24,7 @@
 .curve-points { display: flex; flex-direction: column; gap: 0.25rem; }
 .fasttrack-phase { display: flex; justify-content: space-between; font-size: 0.85em; }
 .phase-label { font-weight: 500; }
-.phase-detail { color: color-mix(in srgb, currentColor 60%, transparent); font-variant-numeric: tabular-nums; }
+.phase-detail { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-variant-numeric: tabular-nums; }
 .level-preview { margin-bottom: 1rem; }
 /* Aufklapper für die Feineinstellungen — gleiche Optik wie der Kapitel-Aufklapper der Kurs-Karte. */
 /* Aufklapper links, Zahnrad rechts — eine Zeile mit gemeinsamer Trennlinie. */
@@ -35,7 +35,7 @@
 .adv-toggle {
   display: flex; align-items: center; gap: 6px; flex: 1 1 auto; min-width: 0;
   padding: 8px 4px; background: none; border: none;
-  color: color-mix(in srgb, currentColor 70%, transparent); font: inherit; font-size: 0.9em;
+  color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font: inherit; font-size: 0.9em;
   cursor: pointer; text-align: left;
 }
 .adv-toggle:hover { color: inherit; }
@@ -46,7 +46,7 @@
 .theme-presets { margin-bottom: 0.6rem; }
 .theme-presets-label {
   display: block; font-size: 0.8em; margin-bottom: 0.35rem;
-  color: color-mix(in srgb, currentColor 65%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 65%, transparent);
 }
 .theme-presets-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .theme-preset-chip {
@@ -64,7 +64,7 @@
   display: flex; align-items: center; gap: 0.5rem; justify-content: center;
   color: #ff9800; font-weight: 500; margin-bottom: 1rem;
 }
-.session-count { text-align: center; font-size: 0.85em; color: color-mix(in srgb, currentColor 65%, transparent); margin: 0 0 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex-wrap: wrap; }
+.session-count { text-align: center; font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin: 0 0 1rem; display: flex; align-items: center; justify-content: center; gap: 0.5rem; flex-wrap: wrap; }
 /* a1-rk-endless-verlauf-link-klein: Tippfläche des mat-button (≥ 40 px + Touch-Ziel 48 px) statt 28 px, lesbare Größe. */
 .history-link { font-size: 0.9rem; padding: 0 8px; }
 .history-link mat-icon { font-size: 16px; width: 16px; height: 16px; margin-right: 2px; }
@@ -79,7 +79,7 @@
 }
 .resume-info {
   display: flex; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.75rem;
-  font-size: 0.9em; color: color-mix(in srgb, currentColor 70%, transparent);
+  font-size: 0.9em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
 }
 /* d5-rk-lauf-icon-gequetscht-mobile: bricht der Text am Handy um, schrumpfte das Symbol mit (halb so breit wie
    hoch) — es behält seine Breite und steht an der ersten Zeile. */
@@ -90,7 +90,7 @@
 .heart { font-size: 28px; width: 28px; height: 28px; }
 .heart.full { color: #f44336; }
 .config-lives { align-items: center; flex-wrap: wrap; }
-.config-lives-label { margin-left: 0.5rem; font-size: 0.85rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+.config-lives-label { margin-left: 0.5rem; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 /* Reihenfolge wie im Original: die Handy-Regel steht VOR dem Grundblock von .themes-row (dessen
    align-items: flex-start gewinnt also auch am Handy). */
@@ -139,6 +139,6 @@
 .share-run { flex: 0 0 auto; }
 .shared-settings-note {
   display: flex; align-items: center; gap: 6px; margin: 0 0 0.75rem;
-  font-size: 0.9em; color: color-mix(in srgb, currentColor 75%, transparent);
+  font-size: 0.9em; color: color-mix(in srgb, var(--rh-ink) 75%, transparent);
   mat-icon { font-size: 18px; width: 18px; height: 18px; flex: 0 0 auto; }
 }

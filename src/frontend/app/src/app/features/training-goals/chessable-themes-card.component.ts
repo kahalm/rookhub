@@ -33,19 +33,19 @@ import { formatDuration } from './duration.util';
     :host { display: block; margin-bottom: 16px; }
     /* Kein negativer Rand: in der Karte (direkt unter mat-card-title) kollidierte der Text sonst
        mit der Überschrift — die -8px stammen aus dem Seiten-Kontext unter einer h1. */
-    .intro { color: color-mix(in srgb, currentColor 60%, transparent); margin-top: 0; }
+    .intro { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-top: 0; }
     .small { font-size: .8rem; }
-    .muted { color: color-mix(in srgb, currentColor 47%, transparent); font-style: italic; }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
     .filter-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0; font-size: .9rem; cursor: pointer; }
     .course-list { list-style: none; padding: 0; margin: 8px 0 0; }
     .course-list li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .course-list .c-main { flex: 1; min-width: 160px; display: flex; flex-direction: column; }
     .course-list .c-name { font-weight: 600; overflow-wrap: anywhere; }
-    .course-list .c-id { font-size: .72rem; color: color-mix(in srgb, currentColor 50%, transparent); }
+    .course-list .c-id { font-size: .72rem; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
     .course-list .c-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .course-list .c-time .unit { color: color-mix(in srgb, currentColor 50%, transparent); font-size: .8em; }
-    .course-list .c-lines { color: color-mix(in srgb, currentColor 60%, transparent); font-size: .85em; }
-    .course-list .c-auto { font-size: .75rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .course-list .c-time .unit { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-size: .8em; }
+    .course-list .c-lines { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .85em; }
+    .course-list .c-auto { font-size: .75rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .course-list .c-unassigned { font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--rh-warn) 18%, transparent); color: var(--rh-warn); }
     .course-list .c-theme { width: 190px; }
     .course-list .c-theme mat-form-field { margin-bottom: -1.25em; }

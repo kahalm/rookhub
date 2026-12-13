@@ -65,7 +65,7 @@
   .side-a, .side-b { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-width: 440px; }
 }
 .back-btn { width: 100%; margin-bottom: 8px; }
-.muted { color: color-mix(in srgb, currentColor 47%, transparent); font-style: italic; margin: 8px 0 0; }
+.muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; margin: 8px 0 0; }
 .controls { display: flex; align-items: center; gap: 2px; }
 /* b1-w-analyse-verlauf-klebt: den Abstand zum Brett trägt der Kopf selbst — am h1 wirkte er bei zentrierter Ausrichtung
    nur halb, und ohne Vollbild-Knopf (Safari/iOS) klebte „Verlauf" 4 px über dem Brett. */

@@ -237,7 +237,7 @@
 .calc-keys {
   margin: 0.4rem 0 0;
   font-size: 0.78rem;
-  color: color-mix(in srgb, currentColor 50%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 50%, transparent);
 }
 
 /* Zusatzangaben in der Sprungliste (Wahl · Zeit · Stufe/Punkte) */
@@ -265,7 +265,7 @@
 .calc-timer-icon { font-size: 18px; width: 18px; height: 18px; }
 
 /* Läuft das Training? Ohne Start misst NICHTS — der Unterschied muss ins Auge fallen. */
-.calc-timer { color: color-mix(in srgb, currentColor 50%, transparent); }
+.calc-timer { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
 .calc-timer--running { color: var(--rh-success); }
 
 /* Vollbild-Variante: schwebt im schwarzen Balken neben dem Brett (Sichtbarkeit steuert die

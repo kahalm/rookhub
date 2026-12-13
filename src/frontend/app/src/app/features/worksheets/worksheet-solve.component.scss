@@ -4,11 +4,11 @@
 
 .wsv-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
 .wsv-sheet { font-weight: 600; overflow-wrap: anywhere; }
-.wsv-counter { margin-left: auto; font-size: 0.85rem; color: color-mix(in srgb, currentColor 60%, transparent); white-space: nowrap; }
+.wsv-counter { margin-left: auto; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); white-space: nowrap; }
 
 .wsv-task { margin-top: 10px; padding: 12px; }
 .wsv-heading { margin: 0 0 2px; font-size: 1.05rem; overflow-wrap: anywhere; }
-.wsv-turn { margin: 0 0 8px; font-size: 0.85rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+.wsv-turn { margin: 0 0 8px; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 /* Feste Breite statt nur max-width: mat-card ist ein Flex-Container, und die Auto-Ränder ließen das Brett dort auf
    seine Inhaltsbreite schrumpfen (16 px). So füllt es die Karte (quadratisch, chessground setzt die Höhe = Breite). */
 /* Höhe mitgedacht (d2-rk-wsolve-buttons): am Laptop (768 px) passen Brett, Statuszeile und „Lösung zeigen"/„Weiter" unter die
@@ -22,7 +22,7 @@
 }
 .wsv-text { margin: 10px 0 0; font-size: 0.95rem; line-height: 1.4; overflow-wrap: anywhere; }
 
-.wsv-status { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.9rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+.wsv-status { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 .wsv-status.wsv-ok { color: var(--rh-success); }
 .wsv-status.wsv-bad { color: var(--mat-sys-error, #b3261e); }
 

@@ -238,7 +238,7 @@ import { TILE_TOOLTIP_DELAY_MS } from '@rh/shared/icon-label/icon-label.directiv
       align-items: flex-start;
       gap: 0.35rem;
       font-size: 0.85rem;
-      color: color-mix(in srgb, currentColor 75%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 75%, transparent);
     }
     .tc-line > mat-icon { flex: 0 0 auto; margin-top: 2px; }
 

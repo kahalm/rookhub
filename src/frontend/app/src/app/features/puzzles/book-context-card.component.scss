@@ -23,7 +23,7 @@
 /* steht in .ctx-text (fluchtet mit dem Titel, b1-rk-loeser-tags-link-versatz) */
 .context-card .ctx-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 4px; }
 .context-card .ctx-progress { margin-top: 0.6rem; }
-.context-card .ctx-stats { font-size: 0.85em; color: color-mix(in srgb, currentColor 55%, transparent); margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.context-card .ctx-stats { font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); margin: 8px 0 0; font-variant-numeric: tabular-nums; }
 /* Wochenpost: Umschaltknopf unter der Fortschrittszeile mit Luft (a1-rk-wochenpost-fortschritt-klebt, Raster 8 px). */
 .context-card .ctx-progress .ctx-mode-btn { margin-top: 8px; }
 .context-card .ctx-done { display: flex; align-items: center; gap: 4px; color: var(--rh-success); font-weight: 600; margin: 0.5rem 0 0; }
@@ -32,7 +32,7 @@
 
 /* Puzzle-Metadaten */
 .meta-title { font-weight: bold; font-size: 1.05em; margin: 0; }
-.meta-chapter { color: color-mix(in srgb, currentColor 70%, transparent); margin: 0; font-size: 0.95em; }
+.meta-chapter { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); margin: 0; font-size: 0.95em; }
 /* Theme-Rolle statt 45 % der Textfarbe (UX-008: 3,3:1 hell, 4,46:1 dunkel auf der Karte). */
 .source-game { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82em; margin-left: 8px; mat-icon { font-size: 14px; width: 14px; height: 14px; } }
 .book-name { font-size: 0.82em; color: var(--mat-sys-on-surface-variant); }
@@ -58,7 +58,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px;
-  color: color-mix(in srgb, currentColor 70%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
 }
 
 /* Woodpecker-Kopf (Zyklus · Satz · Resttage): bricht um, ein Eintrag nie mitten im Text (DESIGN 5.13). */

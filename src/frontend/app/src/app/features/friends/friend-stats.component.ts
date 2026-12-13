@@ -192,12 +192,12 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
        70-%-Namensspalte einen anderen Ton als in den Wertespalten, an der Spaltengrenze entstand eine Naht (DESIGN 3.1). */
     .compare-table tr { border-bottom: 1px solid var(--mat-sys-outline-variant); }
     .compare-table th, .compare-table td { padding: 0.6rem 0.5rem; text-align: right; }
-    .compare-table th { font-size: 0.8rem; font-weight: 600; color: color-mix(in srgb, currentColor 60%, transparent); }
-    .compare-table th:first-child, .compare-table td.metric { text-align: left; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .compare-table th { font-size: 0.8rem; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .compare-table th:first-child, .compare-table td.metric { text-align: left; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .you-col { color: var(--mat-sys-primary) !important; }
     td.win { font-weight: 700; color: var(--mat-sys-primary); }
     td.win::after { content: ' ▲'; font-size: 0.7em; }
-    .sub { font-size: 0.75rem; color: color-mix(in srgb, currentColor 45%, transparent); }
+    .sub { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
     @media (max-width: 768px) {
       .fs-container { padding: 0.75rem; }
       .compare-table th, .compare-table td { padding: 0.5rem 0.35rem; }

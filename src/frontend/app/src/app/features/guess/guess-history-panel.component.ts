@@ -88,13 +88,13 @@ export interface GuessNote { move: string; text: string; language?: string | nul
     .omoves { margin-top: 4px; max-height: 52vh; overflow-y: auto; }
     .orow { display: grid; grid-template-columns: 34px 96px 96px; gap: 4px; align-items: baseline;
             padding: 1px 2px; }
-    .orow .no { color: color-mix(in srgb, currentColor 55%, transparent); font-size: .8rem;
+    .orow .no { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: .8rem;
                 text-align: right; font-variant-numeric: tabular-nums; }
     .orow .mv { text-align: left; background: none; border: 0; color: inherit; font: inherit;
                 padding: 1px 6px; border-radius: 3px; cursor: pointer; }
     .orow .mv:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
     .orow .mv.on { background: color-mix(in srgb, currentColor 22%, transparent); font-weight: 600; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     /* Kommentierte Zuege tragen einen Punkt — Farbe allein traegt die Auskunft nicht. */
     .mv.noted { font-weight: 600; }
     .mv.noted::after { content: '\\2022'; margin-left: 2px; color: var(--mat-sys-primary); }

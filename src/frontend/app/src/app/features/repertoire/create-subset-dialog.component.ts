@@ -88,17 +88,17 @@ export interface CreateSubsetDialogResult {
   styles: [`
     .name-field { width: 100%; margin-top: 4px; }
     .pick-bar { display: flex; align-items: center; gap: 4px; margin: -8px 0 4px; }
-    .pick-bar .count { font-size: 13px; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .pick-bar .count { font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .spacer { flex: 1; }
     @media (max-width: 299.98px) { .pick-bar { flex-wrap: wrap; margin-top: 0; } .pick-bar .count { flex: 1 0 100%; } .lines { padding-left: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .chapters { max-height: min(60vh, 520px); overflow-y: auto; }
     .chapter-row { display: flex; align-items: center; gap: 2px; }
     .chapter-name { font-weight: 500; }
-    .chapter-count { margin-left: auto; padding-left: 8px; font-size: 12px; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .chapter-count { margin-left: auto; padding-left: 8px; font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .lines { display: flex; flex-direction: column; padding-left: 48px; }
     .line .line-title { display: block; }
     .line .line-summary { display: block; font-family: 'Roboto Mono', monospace; font-size: 12px;
-      color: color-mix(in srgb, currentColor 60%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52ch; }
+      color: color-mix(in srgb, var(--rh-ink) 60%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52ch; }
   `],
 })
 export class CreateSubsetDialogComponent {

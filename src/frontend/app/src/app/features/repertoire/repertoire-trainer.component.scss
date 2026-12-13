@@ -41,8 +41,8 @@
     .chapter-chip mat-icon { font-size: 14px; width: 14px; height: 14px; }
     .offline-chip { background: color-mix(in srgb, var(--rh-warn) 22%, transparent); }
     .comments-on { color: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
-    .freq-notice { margin: -4px 0 8px; font-size: .85rem; color: color-mix(in srgb, currentColor 70%, transparent); }
-    .freq-progress { font-size: .85rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .freq-notice { margin: -4px 0 8px; font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .freq-progress { font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .counts .freq { display: inline-flex; align-items: center; gap: 2px; }
     .counts .freq mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .center, .msg { text-align: center; padding: 32px; }
@@ -136,7 +136,7 @@
     .tap-hint { font-size: 12px; opacity: .7; margin: 0; }
     .repeat-due { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--mat-sys-primary, #1565c0); }
     .repeat-due mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .hint { color: color-mix(in srgb, currentColor 60%, transparent); display: flex; align-items: center; gap: 6px; }
+    .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); display: flex; align-items: center; gap: 6px; }
     .wrong-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
     .eval-info { font-size: 13px; opacity: .85; margin: 0 0 8px; }
     /* 0.886.0: wie oft schon falsch, Tipp/Überspringen, Chessable-Link */

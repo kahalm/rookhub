@@ -279,7 +279,7 @@ interface EndlessHistoryResponse {
     .empty-state { text-align: center; padding: 3rem 1rem; }
     /* UI-Sweep a1 (a1-rk-endless-verlauf-leer-kontrast): der Satz erklärt die ganze Seite → Sekundärtext-Token
        (≥ 4,5:1 hell und dunkel); das Symbol ist Schmuck und darf leiser bleiben, aber sichtbar. */
-    .empty-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, currentColor 45%, transparent); }
+    .empty-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
     .empty-state p { color: var(--mat-sys-on-surface-variant); margin: 1rem 0; }
     /* a1-rk-endless-verlauf-tabelle-datum: Zellen einzeilig, eine zu breite Tabelle scrollt in ihrem Kasten (4.4). */
     .desktop-only { overflow-x: auto; }
@@ -292,7 +292,7 @@ interface EndlessHistoryResponse {
     /* UI-Sweep z2 (z2-rk-endless-verlauf-filter): 12 px Luft unter dem Kartenkopf, statt am Titel zu kleben. */
     .toolbar { display: flex; align-items: center; gap: 1rem; margin: 12px 0 16px; flex-wrap: wrap; }
     .bulk-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-    .selection-count { font-size: 0.875rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .selection-count { font-size: 0.875rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .archived-row { opacity: 0.5; }
     .clickable-row { cursor: pointer; }
     .session-card.clickable-row:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 2px; }
@@ -314,13 +314,13 @@ interface EndlessHistoryResponse {
       border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
     }
     .timed-chip mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .archived-icon { font-size: 16px; width: 16px; height: 16px; color: color-mix(in srgb, currentColor 40%, transparent); }
+    .archived-icon { font-size: 16px; width: 16px; height: 16px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .session-card-stats {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; text-align: center;
     }
     .session-stat-value { font-weight: 600; font-size: 0.95rem; display: block; }
     /* a1-rk-endless-verlauf-handykarte: Beschriftung lesbar (0,75 rem, 65 %), nicht 0,7 rem in 50 %. */
-    .session-stat-label { font-size: 0.75rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .session-stat-label { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .session-mistakes {
       display: flex; align-items: center; gap: 0.25rem; margin-top: 0.4rem;
       font-size: 0.8rem; color: var(--rh-error);

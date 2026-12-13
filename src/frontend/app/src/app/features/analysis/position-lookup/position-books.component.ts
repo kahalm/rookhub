@@ -82,22 +82,22 @@ import { GAMES_DEBOUNCE_MS } from './position-games.component';
   `,
   styles: [`
     :host { display: block; }
-    .pb-hint { font-size: .78rem; color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 6px; }
-    .pb-muted { color: color-mix(in srgb, currentColor 60%, transparent); display: flex; align-items: center; gap: 8px; font-size: .88rem; }
+    .pb-hint { font-size: .78rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 6px; }
+    .pb-muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); display: flex; align-items: center; gap: 8px; font-size: .88rem; }
     .pb-error { color: var(--rh-error); }
-    .pb-count { font-size: .82rem; color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 4px; }
+    .pb-count { font-size: .82rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 4px; }
     .pb-list { list-style: none; margin: 0; padding: 0; }
     .pb-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 5px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .pb-title { font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
     .pb-badge { font-size: .72rem; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); border-radius: 10px; padding: 1px 7px; }
-    .pb-author { font-size: .78rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .pb-author { font-size: .78rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .pb-spots { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: .8rem; }
-    .pb-more { color: color-mix(in srgb, currentColor 60%, transparent); }
-    .pb-kinds { flex-basis: 100%; font-size: .78rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .pb-more { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .pb-kinds { flex-basis: 100%; font-size: .78rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .pb-pending { margin-bottom: 4px; }
     .pb-list .pb-games { flex-basis: 100%; list-style: none; margin: 0; padding: 0; font-size: .8rem; }
     .pb-list .pb-games li { display: block; padding: 1px 0; border: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .pb-meta { margin-left: 6px; color: color-mix(in srgb, currentColor 60%, transparent); font-variant-numeric: tabular-nums; }
+    .pb-meta { margin-left: 6px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-variant-numeric: tabular-nums; }
   `],
 })
 export class PositionBooksComponent {

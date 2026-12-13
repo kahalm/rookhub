@@ -98,7 +98,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
     .header { margin-bottom: 16px; }
     .header h1 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
     .title-heart { color: #e91e63; }
-    .hint { color: color-mix(in srgb, currentColor 60%, transparent); margin: 0; font-size: 0.9rem; }
+    .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0; font-size: 0.9rem; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
     .empty-state mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
@@ -114,10 +114,10 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
     .meta { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
     .line1 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
     .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40ch; }
-    .rating { font-size: 0.85rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .rating { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .themes { display: flex; gap: 4px; flex-wrap: wrap; }
     .chip { font-size: 0.72rem; padding: 1px 7px; border-radius: 10px; text-transform: capitalize; background: color-mix(in srgb, currentColor 10%, transparent); }
-    .date { font-size: 0.78rem; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .date { font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .actions { display: flex; flex-shrink: 0; }
     @media (max-width: 599.98px) {
       .fav { flex-direction: column; align-items: stretch; }

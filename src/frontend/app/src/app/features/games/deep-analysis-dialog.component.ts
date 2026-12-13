@@ -99,7 +99,7 @@ class DeepSide {
     /* UI-Sweep 2026-11-10 (d10-rk-tiefe-analyse-lc0-orange-kontrast): Token statt #ff9800 — Orange hatte hell nur ~2:1. */
     .side.lc0 .name { color: var(--rh-hint); }
     .side.lc0 { --mdc-linear-progress-active-indicator-color: var(--rh-hint); --mat-progress-bar-active-indicator-color: var(--rh-hint); }
-    .state { font-variant-numeric: tabular-nums; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .state { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .label { font-size: .72rem; font-weight: 600; opacity: .7; margin-top: 4px; }
     .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: .82rem; }
     .lines li { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
@@ -107,7 +107,7 @@ class DeepSide {
       font-variant-numeric: tabular-nums; background: #403e3b; color: #fff; }
     .line-eval.white { background: #fff; color: #262421; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
     .line-san { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .78rem; }
     .hint { font-size: .78rem; margin: 2px 0; }
     .error { color: var(--rh-error); font-size: .8rem; }

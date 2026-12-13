@@ -7,8 +7,8 @@
 .wd-title { margin: 0; font-size: 1.3rem; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 .wd-rename { flex: 1 1 200px; }
 .wd-spacer { flex: 1 1 auto; }
-.wd-count { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.9rem; }
-.wd-hint { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.9rem; margin: 0 0 0.5rem; }
+.wd-count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.9rem; }
+.wd-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.9rem; margin: 0 0 0.5rem; }
 .wd-center { display: flex; justify-content: center; padding: 40px; }
 .wd-danger { color: var(--mat-sys-error, #b3261e); }
 /* Drucken ohne Aufgaben ergibt ein leeres Blatt — der Link bleibt, wirkt aber ausgegraut. */
@@ -16,7 +16,7 @@
 
 .wd-description { width: 100%; margin: 0.5rem 0 0.75rem; }
 .wd-density { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; flex-wrap: wrap; }
-.wd-density-label { font-size: 0.9rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+.wd-density-label { font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 /* Brett-Thema: kleines 2×2-Feldmuster vor dem Namen. */
 .wd-swatch {
   display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px;
@@ -46,12 +46,12 @@
    `column` — ohne die Angabe stapelt die Aufgabe am PC untereinander, mit meterweise leerem
    Platz rechts daneben (gemeldet 2026-09-28). Gilt genauso für `.wl-sheet` in der Übersicht. */
 .wd-item { display: flex; flex-direction: row; align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: 10px 12px; }
-.wd-grip { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: grab; color: color-mix(in srgb, currentColor 55%, transparent); }
+.wd-grip { display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: grab; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
 .wd-no { font-weight: 700; font-size: 0.9rem; }
 /* a1-rk-ws-detail-bretter-klein: die Stellung ist die Hauptsache — 168 px statt 132 px. */
 .wd-board { width: 168px; flex: 0 0 auto; }
 .wd-fields { display: flex; flex-direction: column; gap: 8px; flex: 1 1 320px; min-width: 0; }
-.wd-turn { font-size: 0.8rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+.wd-turn { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .wd-field { width: 100%; }
 /* Die Knöpfe liegen rechts außen und laufen in EINER Zeile — eine Spalte aus fünf Icon-Knöpfen
    wäre höher als Brett und Felder zusammen. */
@@ -122,13 +122,13 @@
 /* Themen + Teilen als EINE Zeile vor den Stellungen (d2-rk-ws-detail-lead). */
 .wd-meta { margin: 0 0 0.75rem; }
 .wd-meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
-.wd-meta-label { font-size: 0.9rem; color: color-mix(in srgb, currentColor 70%, transparent); }
-.wd-meta-sep { color: color-mix(in srgb, currentColor 45%, transparent); }
+.wd-meta-label { font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+.wd-meta-sep { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
 .wd-theme-toggle { min-height: 32px; }
 .wd-meta .wd-themes, .wd-meta .wd-share { margin: 0.5rem 0; }
 
 /* Themen: gesetzte Chips zum Wegklicken, Vorschläge zum Anklicken. */
-.wd-theme-label { font-size: 0.9rem; color: color-mix(in srgb, currentColor 70%, transparent); margin-bottom: 0.4rem; }
+.wd-theme-label { font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); margin-bottom: 0.4rem; }
 .wd-theme-label--sub { margin-top: 0.75rem; }
 .wd-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .wd-chip {

@@ -60,7 +60,7 @@ describe('RepertoireEditComponent Gestaltung (a1)', () => {
   it('Ablage-Rand aus der Textfarbe (≥ 50 %), kein fester Grauwert; Symbol 60 %', () => {
     expect(css).not.toContain('#ccc');
     expect(css).toMatch(/\.upload-area[^{]*\{ ?border: 2px dashed color-mix\(in srgb, currentColor 50%, transparent\)/);
-    expect(css).toMatch(/\.upload-area[^{]* mat-icon[^{]*\{[^}]*currentColor 60%/);
+    expect(css).toMatch(/\.upload-area[^{]* mat-icon[^{]*\{[^}]*var\(--(?:%NS%)?rh-ink\) 60%/);
   });
 
   it('ab 900 px Ablage und Dateiliste nebeneinander', () => {

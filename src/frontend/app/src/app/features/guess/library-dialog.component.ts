@@ -181,7 +181,7 @@ import { LibraryGame, LibraryQuery, LibrarySemanticHit, LibraryService } from '.
     .meta { white-space: normal; }
     .spacer { flex: 1 1 auto; }
     .pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; }
     .modes { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     .mode.on { background: color-mix(in srgb, var(--mat-sys-primary) 16%, transparent); font-weight: 600; }

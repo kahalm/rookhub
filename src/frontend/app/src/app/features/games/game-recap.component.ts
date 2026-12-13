@@ -54,7 +54,7 @@ const RECAP_RETRY_MS = 15_000;
       width: 0; min-width: 100%; box-sizing: border-box; margin: 0 0 14px; padding: 10px 14px;
       display: flex; gap: 10px; align-items: flex-start; border-radius: 10px;
       background: color-mix(in srgb, var(--rh-accent) 7%, transparent);
-      font-size: 0.92rem; line-height: 1.5; color: color-mix(in srgb, currentColor 85%, transparent);
+      font-size: 0.92rem; line-height: 1.5; color: color-mix(in srgb, var(--rh-ink) 85%, transparent);
     }
     .recap.roast { background: color-mix(in srgb, #e64a19 9%, transparent); white-space: pre-wrap; }
     .roast-icon { flex: 0 0 auto; font-size: 18px; line-height: 1.3; }

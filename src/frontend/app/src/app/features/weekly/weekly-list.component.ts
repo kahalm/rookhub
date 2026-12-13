@@ -237,16 +237,16 @@ interface WeeklyPostRow extends WeeklyPost {
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .header h1 { margin: 0; }
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
-    .intro { color: color-mix(in srgb, currentColor 60%, transparent); margin: 8px 0 16px; }
+    .intro { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 8px 0 16px; }
     .upload-card { margin-bottom: 20px; }
     .upload-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
     .f-title { flex: 1; min-width: 180px; }
-    .upload-hint { color: color-mix(in srgb, currentColor 47%, transparent); font-size: 0.8rem; margin: 4px 0 0; }
+    .upload-hint { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-size: 0.8rem; margin: 4px 0 0; }
     .or-chapter { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
-    .or-sep { color: color-mix(in srgb, currentColor 55%, transparent); font-size: 0.85rem; }
-    .sched-preview { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.85rem; margin: 0; }
+    .or-sep { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.85rem; }
+    .sched-preview { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; margin: 0; }
     .f-desc { flex: 1; min-width: 200px; }
-    .wp-desc { color: color-mix(in srgb, currentColor 78%, transparent); font-size: 0.9rem; white-space: pre-wrap; }
+    .wp-desc { color: color-mix(in srgb, var(--rh-ink) 78%, transparent); font-size: 0.9rem; white-space: pre-wrap; }
 
     /* Karten-Liste (responsiv statt fester Tabelle) */
     .wp-list { display: flex; flex-direction: column; gap: 8px; }
@@ -259,16 +259,16 @@ interface WeeklyPostRow extends WeeklyPost {
     .wp-title { font-weight: 600; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; }
     .wp-edit { display: flex; flex-direction: column; gap: 8px; }
     .wp-edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
-    .wp-sched { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.85rem; }
+    .wp-sched { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; }
     .wp-actions { display: flex; align-items: center; flex-shrink: 0; }
 
     @media (max-width: 299.98px) { .wp-actions { flex-wrap: wrap; max-width: 100%; } .wp-play { flex: none; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .wp-prog { font-variant-numeric: tabular-nums; }
     .wp-solved { color: var(--rh-success); font-weight: 600; }
     .wp-failed { color: var(--rh-error); font-weight: 600; }
-    .wp-slash { color: color-mix(in srgb, currentColor 40%, transparent); margin: 0 4px; }
-    .wp-pct { color: color-mix(in srgb, currentColor 65%, transparent); margin-left: 6px; }
-    .wp-time { color: color-mix(in srgb, currentColor 65%, transparent); margin-left: 6px; }
+    .wp-slash { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); margin: 0 4px; }
+    .wp-pct { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin-left: 6px; }
+    .wp-time { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin-left: 6px; }
 
     .lb { padding: 12px 0 4px; }
     .lb-scroll { overflow-x: auto; }
@@ -276,15 +276,15 @@ interface WeeklyPostRow extends WeeklyPost {
     .lb-info { width: 2.5em; text-align: center; }
     .lb-info button { width: 32px; height: 32px; line-height: 32px; }
     .lb-table th, .lb-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
-    .lb-table th { color: color-mix(in srgb, currentColor 47%, transparent); font-weight: 600; font-size: 0.8rem; }
-    .lb-rank { width: 2.5em; color: color-mix(in srgb, currentColor 40%, transparent); }
+    .lb-table th { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-weight: 600; font-size: 0.8rem; }
+    .lb-rank { width: 2.5em; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     /* Lange Usernamen umbrechen, statt die Zeile zu verbreitern und die (i)-Spalte aus dem Bildschirm zu schieben */
     .lb-player { word-break: break-word; overflow-wrap: anywhere; }
     .lb-acc, .lb-time { white-space: nowrap; }
     .lb-acc { text-align: right; }
-    .lb-time { text-align: right; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .lb-time { text-align: right; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .lb-done { font-size: 16px; height: 16px; width: 16px; vertical-align: text-bottom; color: #f9a825; margin-left: 4px; }
-    .lb-empty { color: color-mix(in srgb, currentColor 47%, transparent); font-style: italic; padding: 8px 0; display: inline-block; }
+    .lb-empty { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; padding: 8px 0; display: inline-block; }
 
     @media (max-width: 599.98px) {
       .weekly-container { margin: 16px auto; }

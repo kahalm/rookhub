@@ -11,9 +11,9 @@
 .gameover-card { max-width: 500px; width: 100%; text-align: center; }
 .gameover-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin: 1.5rem 0; }
 .gameover-stat { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
-.gameover-stat mat-icon { color: color-mix(in srgb, currentColor 50%, transparent); }
+.gameover-stat mat-icon { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
 .go-value { font-size: 1.5em; font-weight: bold; }
-.go-label { font-size: 0.85em; color: color-mix(in srgb, currentColor 60%, transparent); }
+.go-label { font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .mistake-ratings {
   display: flex; align-items: center; gap: 0.5rem; justify-content: center;
   color: var(--rh-error); font-size: 0.9em; margin-bottom: 1rem;
@@ -28,7 +28,7 @@
 .stockfish-text { font-size: 1.3em; font-weight: bold; color: var(--rh-accent); margin: 0; }
 
 .puzzle-review { margin: 1rem 0; text-align: left; }
-.review-title { margin: 0 0 0.5rem; font-size: 0.95em; color: color-mix(in srgb, currentColor 60%, transparent); }
+.review-title { margin: 0 0 0.5rem; font-size: 0.95em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .review-hint { margin: 0 0 0.5rem; font-size: 0.85em; color: var(--mat-sys-on-surface-variant); }
 .review-list {
   max-height: 360px; overflow-y: auto; border: 1px solid color-mix(in srgb, currentColor 8%, transparent);
@@ -41,7 +41,7 @@
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .review-item:not(:last-child) { border-bottom: 1px solid color-mix(in srgb, currentColor 6%, transparent); }
 .review-failed { background: color-mix(in srgb, var(--rh-error) 8%, transparent); }
-.review-number { font-weight: 500; min-width: 32px; color: color-mix(in srgb, currentColor 60%, transparent); }
+.review-number { font-weight: 500; min-width: 32px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .review-main { flex: 1; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 0.5rem; }
 .review-rating { font-weight: bold; }
 .review-tag {

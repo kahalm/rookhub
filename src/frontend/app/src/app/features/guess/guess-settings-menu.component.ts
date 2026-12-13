@@ -41,7 +41,7 @@ import { GuessAccept } from './guess.service';
     .set-box { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; max-width: 300px; }
     .set-head { margin: 0; font-weight: 600; }
     .set-hint { margin: 2px 0 0; line-height: 1.4; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; }
   `],
 })

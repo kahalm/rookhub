@@ -30,7 +30,7 @@
 .cal-weekday {
   text-align: center;
   font-size: 0.8rem;
-  color: color-mix(in srgb, currentColor 60%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
 }
 
 .cal-cell {
@@ -53,7 +53,7 @@
 
 .cal-daynum {
   font-size: 0.78rem;
-  color: color-mix(in srgb, currentColor 65%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 65%, transparent);
 }
 
 .cal-entry {
@@ -82,7 +82,7 @@
   font: inherit;
   font-size: 0.7rem;
   text-align: left;
-  color: color-mix(in srgb, currentColor 60%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
   padding: 1px 4px;
   border: 0;
   border-radius: 4px;
@@ -130,7 +130,7 @@
   font-weight: 500;
   font-size: 0.85rem;
   margin-bottom: 4px;
-  color: color-mix(in srgb, currentColor 75%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 75%, transparent);
 }
 
 .agenda-entry {
@@ -159,7 +159,7 @@
 
 .agenda-place {
   font-size: 0.8rem;
-  color: color-mix(in srgb, currentColor 60%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
 }
 
 // „+n weitere" ist fuers Raster dimensioniert (0.7rem, 1px Polster) — in der Agenda auf 360px
@@ -170,7 +170,7 @@
   font-size: 0.85rem;
 }
 
-.muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+.muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 .mobile-only { display: none; }
 

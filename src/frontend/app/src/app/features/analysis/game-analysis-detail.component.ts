@@ -186,10 +186,10 @@ import { PctPipe } from '../../shared/format/pct';
     .move:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
     .move.current { border-color: var(--rh-accent); background: color-mix(in srgb, var(--rh-accent) 12%, transparent); }
     .move.pending .ev { opacity: .5; }
-    .no { color: color-mix(in srgb, currentColor 65%, transparent); font-size: .8rem; text-align: right; }
+    .no { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-size: .8rem; text-align: right; }
     .san { font-weight: 600; white-space: nowrap; }
     .ev { min-width: 5ch; padding-left: 8px; text-align: right; font-size: .8rem; white-space: nowrap;
-          color: color-mix(in srgb, currentColor 70%, transparent); }
+          color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     /* Einspaltig (Liste unter dem Brett) läuft die Zugliste mit der Seite — kein Kasten im Kasten.
        d5-rk-analyse-zugliste-karte-schmaler-als-brett: untereinander so breit wie das Brett (beide höchstens 520 px),
        die Karte endete sonst ~40 px vor dem Brettrand. */
@@ -209,7 +209,7 @@ import { PctPipe } from '../../shared/format/pct';
       .moves-col { flex: 1 1 420px; max-width: none; }
       .moves { max-height: calc(100vh - 260px); }
     }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; }
     .conv { margin-top: 16px; }
     .conv h2 { margin: 0 0 4px; font-size: 1.1rem; }

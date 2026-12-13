@@ -53,7 +53,7 @@ import { PasswordToggleComponent } from '../../shared/password-toggle/password-t
   styles: [`
     mat-form-field { width: 100%; }
     .danger-section h4 { margin: 0 0 0.25rem; color: var(--rh-error); }
-    .danger-hint { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.85rem; margin: 0 0 0.5rem; }
+    .danger-hint { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; margin: 0 0 0.5rem; }
     .danger-warn { color: var(--rh-error); font-size: 0.9rem; }
     /* d12-rk-profil-konto-loeschen-schmal: der Block nutzt die Kartenbreite (Text höchstens 75ch), nur das Feld bleibt
        so schmal wie sein Inhalt (DESIGN 5.8); die Knopfzeile fluchtet links wie die übrigen Profil-Aktionen. */

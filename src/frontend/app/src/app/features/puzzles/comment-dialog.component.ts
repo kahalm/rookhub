@@ -58,11 +58,11 @@ export interface CommentDialogData {
     .cd-head { display: flex; align-items: flex-start; gap: 0.5rem; padding: 1rem 0.75rem 0.25rem 1.5rem; }
     .cd-titles { flex: 1; min-width: 0; }
     .cd-title { margin: 0; font-size: 1.25rem; font-weight: 600; }
-    .cd-sub { margin: 0.15rem 0 0; font-size: 0.85rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .cd-sub { margin: 0.15rem 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .cd-body { max-width: 68ch; }
     .cd-body p { margin: 0 0 0.9rem; font-size: 1rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; }
     .cd-body p.cmt-heading { font-weight: 700; margin-bottom: 0.3rem; }
-    .cd-hint { flex: 1; font-size: 0.8rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .cd-hint { flex: 1; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .cmt-move {
       font: inherit; font-weight: 600; cursor: pointer; color: var(--mat-sys-primary, #1565c0);
       background: color-mix(in srgb, currentColor 10%, transparent);

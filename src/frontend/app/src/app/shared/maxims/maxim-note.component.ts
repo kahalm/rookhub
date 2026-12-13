@@ -48,15 +48,15 @@ import { ChessMaxim, ChessMaximSource, ChessMaximsService, localizeMaxim, reader
     .maxim { margin: 6px 0 2px; font-size: 0.88rem; line-height: 1.45; font-style: italic; }
     .label { font-style: normal; font-weight: 600; }
     .info { all: unset; cursor: pointer; display: inline-flex; vertical-align: middle; margin-left: 2px; border-radius: 50%;
-      color: color-mix(in srgb, currentColor 65%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .info mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .info:hover, .info:focus-visible, .info.open { color: var(--rh-accent, currentColor); }
     .sources { margin: 2px 0 4px; padding-left: 18px; font-size: 0.8rem; line-height: 1.4; }
     .sources li { margin: 3px 0; }
     .sources li.all { list-style: none; margin-left: -18px; }
     .sources a { color: inherit; }
-    .where { color: color-mix(in srgb, currentColor 65%, transparent); }
-    q { display: block; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .where { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    q { display: block; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
   `],
 })
 export class MaximNoteComponent {

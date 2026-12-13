@@ -254,7 +254,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
     .st-running, .st-pending { color: var(--rh-accent); }
     .ga-foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .err { color: var(--rh-error); }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; }
   `],
 })

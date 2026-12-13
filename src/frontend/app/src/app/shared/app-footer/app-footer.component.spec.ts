@@ -181,8 +181,8 @@ describe('AppFooterComponent', () => {
 
     it('wird beim Hover nicht blasser (kein 65-%-Mischwert auf dem schon gedaempften Ton)', () => {
       const css = ((AppFooterComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n');
-      expect(css).toMatch(/\.app-footer[^{]*\{[^}]*currentColor 60%/);
-      expect(css).not.toMatch(/:hover[^{]*\{[^}]*currentColor 65%/);
+      expect(css).toMatch(/\.app-footer[^{]*\{[^}]*var\(--(?:%NS%)?rh-ink\) 60%/);
+      expect(css).not.toMatch(/:hover[^{]*\{[^}]*var\(--(?:%NS%)?rh-ink\) 65%/);
     });
   });
 

@@ -153,15 +153,15 @@ const LONG_PRESS_SLOP_PX = 10;
     :host { display: block; }
     .tree { max-height: 420px; overflow-y: auto; border-radius: 4px; font-variant-numeric: tabular-nums; }
     .row { display: grid; grid-template-columns: 2.6em 1fr 1fr; align-items: stretch; }
-    .no { color: color-mix(in srgb, currentColor 45%, transparent); font-size: .85rem; padding: 4px 6px; text-align: center;
+    .no { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); font-size: .85rem; padding: 4px 6px; text-align: center;
       background: color-mix(in srgb, currentColor 5%, transparent); }
     .cell { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 4px 8px; min-width: 0;
       font-family: 'Courier New', monospace; }
-    .cell.gap { color: color-mix(in srgb, currentColor 40%, transparent); }
+    .cell.gap { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .move, .vmove { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
       touch-action: manipulation; }
     .move:hover, .vmove:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
-    .move.active, .vmove.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+    .move.active, .vmove.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); --rh-ink: var(--mat-sys-on-primary); }
     /* b1-rk-zugbaum-bewertung-aktiv-dunkel: die Bewertung im gewählten Zug folgt der Schrift der Markierung (on-primary),
        statt fest weiß — dunkel ist die Markierung hellblau, dort war Weiß kaum lesbar (≈ 1,6:1). */
     .move.active .ev { color: color-mix(in srgb, var(--mat-sys-on-primary) 85%, transparent); }
@@ -174,16 +174,16 @@ const LONG_PRESS_SLOP_PX = 10;
     .vev { font-weight: 400; font-size: 0.85em; opacity: 0.7; font-variant-numeric: tabular-nums; }
     .cmt-icon { font-size: 14px; width: 14px; height: 14px; opacity: 0.7; vertical-align: -2px; }
     .clk { margin-left: auto; font-size: .72rem; font-family: Roboto, sans-serif; white-space: nowrap;
-      color: color-mix(in srgb, currentColor 62%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 62%, transparent); }
     .ev + .clk { margin-left: 0; }
-    .ev { font-size: .78rem; color: color-mix(in srgb, currentColor 55%, transparent); white-space: nowrap; }
+    .ev { font-size: .78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); white-space: nowrap; }
     .star { color: #f9a825; font-size: .75rem; margin-left: 2px; }
     .vars { padding: 4px 8px 6px 10px; border-left: 2px solid color-mix(in srgb, currentColor 18%, transparent);
       background: color-mix(in srgb, currentColor 4%, transparent); font-size: .88rem; }
     .var-line { line-height: 1.8; }
     .var-line + .var-line { border-top: 1px dashed color-mix(in srgb, currentColor 12%, transparent); }
     .vmove { font-family: 'Courier New', monospace; padding: 1px 3px; border-radius: 3px; margin-right: .2em; }
-    .paren { color: color-mix(in srgb, currentColor 45%, transparent); margin-right: .2em; }
+    .paren { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); margin-right: .2em; }
     .ctx-anchor { position: fixed; width: 0; height: 0; pointer-events: none; }
     .move:focus-visible, .vmove:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     /* Kommentar am Hauptzug: sichtbar nur als Symbol, für Vorleser als Text (F2-012). */
@@ -197,10 +197,10 @@ const LONG_PRESS_SLOP_PX = 10;
     :host-context(html.eink) .mk { background: white !important; color: black; border: 2px solid black; line-height: 16px; }
     @media (pointer: coarse) { .mk { min-width: 28px; height: 28px; line-height: 26px; border-radius: 14px; } }
     .root-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 4px 8px; font-size: .85rem; }
-    .root-label { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .root-label { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .row-cmt { padding: 2px 8px 4px 2.9em; font-size: .85rem; font-style: italic; overflow-wrap: anywhere; }
     .row-cmt-move { font-style: normal; font-weight: 600; font-family: 'Courier New', monospace; }
-    .row-cmt-text { color: color-mix(in srgb, currentColor 75%, transparent); overflow-wrap: anywhere; }
+    .row-cmt-text { color: color-mix(in srgb, var(--rh-ink) 75%, transparent); overflow-wrap: anywhere; }
   `],
 })
 export class AnalysisMoveTreeComponent implements OnChanges, AfterViewChecked, OnDestroy {

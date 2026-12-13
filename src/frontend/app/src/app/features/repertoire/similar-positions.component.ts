@@ -175,8 +175,8 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
     .sp-filters { border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); padding-bottom: 6px; margin-bottom: 6px; }
     .sp-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 4px; }
     .sp-reps { max-height: 96px; overflow: auto; }
-    .sp-label { font-size: .74rem; color: color-mix(in srgb, currentColor 60%, transparent); margin-right: 2px; }
-    .sp-hint { font-size: .74rem; color: color-mix(in srgb, currentColor 55%, transparent); margin: 0 0 6px; }
+    .sp-label { font-size: .74rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-right: 2px; }
+    .sp-hint { font-size: .74rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); margin: 0 0 6px; }
     .sp-chip { display: inline-flex; align-items: center; gap: 3px; max-width: 190px; font: inherit; font-size: .76rem; line-height: 1.4;
       border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: none; color: inherit;
       border-radius: 12px; padding: 1px 8px; cursor: pointer; }
@@ -185,15 +185,15 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
     .sp-chip mat-icon { font-size: 14px; width: 14px; height: 14px; }
     .sp-rep-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sp-link { font: inherit; font-size: .74rem; background: none; border: none; padding: 0 4px; color: var(--rh-accent); cursor: pointer; }
-    .sp-muted { color: color-mix(in srgb, currentColor 55%, transparent); font-style: italic; }
-    .sp-count { font-size: .82rem; color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 6px; }
+    .sp-muted { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-style: italic; }
+    .sp-count { font-size: .82rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 6px; }
     .sp-match { display: flex; align-items: flex-start; gap: 8px; width: 100%; text-align: left; font: inherit;
       background: none; border: none; border-radius: 6px; padding: 5px 4px; cursor: pointer; }
     .sp-match:hover { background: color-mix(in srgb, currentColor 7%, transparent); }
     .sp-scores { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; min-width: 44px; }
     .sp-score { font-size: 1.35rem; font-weight: 700; line-height: 1.15; color: var(--rh-accent); }
     .sp-score-hi { color: var(--rh-success); }
-    .sp-score-base { font-size: .64rem; line-height: 1.2; color: color-mix(in srgb, currentColor 55%, transparent); font-variant-numeric: tabular-nums; }
+    .sp-score-base { font-size: .64rem; line-height: 1.2; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-variant-numeric: tabular-nums; }
     .sp-move-input { font: inherit; font-size: .78rem; width: 82px; padding: 1px 6px; border-radius: 10px; background: none; color: inherit;
       border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
     .sp-move-input:focus { outline: none; border-color: var(--rh-accent); }
@@ -201,17 +201,17 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
     .sp-move-ok { font-size: .76rem; font-weight: 600; color: var(--rh-accent); }
     .sp-move-error { font-size: .74rem; color: var(--rh-error); margin: 0 0 6px; }
     .sp-movehit { display: block; font-size: .78rem; font-weight: 600; color: var(--rh-success); margin-top: 2px; }
-    .sp-movehit-weak { font-weight: 500; color: color-mix(in srgb, var(--rh-success) 75%, currentColor); }
+    .sp-movehit-weak { font-weight: 500; color: color-mix(in srgb, var(--rh-success) 75%, var(--rh-ink)); }
     .sp-body { flex: 1; min-width: 0; }
     .sp-where { display: flex; align-items: center; gap: 4px; min-width: 0; }
     .sp-rep { font-weight: 600; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sp-mirror { flex: 0 0 auto; font-size: .78rem; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 8px; padding: 0 5px; }
-    .sp-sub { font-size: .78rem; color: color-mix(in srgb, currentColor 62%, transparent); }
+    .sp-sub { font-size: .78rem; color: color-mix(in srgb, var(--rh-ink) 62%, transparent); }
     .sp-chapter, .sp-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sp-move { flex: 0 0 auto; }
     .sp-dot { flex: 0 0 auto; }
     .sp-parts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px 10px; margin-top: 3px; }
-    .sp-part { display: flex; align-items: center; gap: 4px; font-size: .7rem; color: color-mix(in srgb, currentColor 62%, transparent); }
+    .sp-part { display: flex; align-items: center; gap: 4px; font-size: .7rem; color: color-mix(in srgb, var(--rh-ink) 62%, transparent); }
     .sp-part-name { flex: 0 0 auto; min-width: 52px; }
     .sp-bar { flex: 1; min-width: 24px; height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; }
     .sp-bar i { display: block; height: 100%; background: var(--rh-accent); }

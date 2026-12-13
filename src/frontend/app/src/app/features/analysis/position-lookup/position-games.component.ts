@@ -134,14 +134,14 @@ interface GameRow {
     .pg-chip { font: inherit; font-size: .82rem; color: inherit; background: none; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); border-radius: 14px; padding: 3px 10px; cursor: pointer; min-height: 30px; }
     .pg-chip.small { font-size: .75rem; padding: 1px 8px; min-height: 26px; }
     .pg-chip.on { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); border-color: transparent; }
-    .pg-hint { font-size: .78rem; color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 6px; }
-    .pg-muted { color: color-mix(in srgb, currentColor 60%, transparent); display: flex; align-items: center; gap: 8px; font-size: .88rem; }
+    .pg-hint { font-size: .78rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 6px; }
+    .pg-muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); display: flex; align-items: center; gap: 8px; font-size: .88rem; }
     .pg-error { color: var(--rh-error); }
-    .pg-count { font-size: .82rem; color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 4px; }
+    .pg-count { font-size: .82rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 4px; }
     .pg-list { list-style: none; margin: 0; padding: 0; }
     .pg-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .pg-players { font-size: .88rem; overflow-wrap: anywhere; }
-    .pg-meta { font-size: .76rem; color: color-mix(in srgb, currentColor 60%, transparent); flex-basis: 100%; }
+    .pg-meta { font-size: .76rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); flex-basis: 100%; }
     .pg-ext mat-icon { font-size: 14px; width: 14px; height: 14px; vertical-align: middle; }
     .pg-more, .pg-guess { margin-top: 4px; }
   `],

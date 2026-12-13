@@ -230,8 +230,8 @@ export class ShowTokenDialogComponent implements OnDestroy {
   `,
   styles: [`
     .tokens-section h4 { margin: 0 0 0.25rem; color: var(--rh-accent); }
-    .tokens-empty { color: color-mix(in srgb, currentColor 60%, transparent); font-size: .85rem; margin: 0 0 .5rem; text-align: left; }
-    .tokens-hint { color: color-mix(in srgb, currentColor 70%, transparent); font-size: 0.85rem; margin: 0 0 0.5rem; }
+    .tokens-empty { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .85rem; margin: 0 0 .5rem; text-align: left; }
+    .tokens-hint { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; margin: 0 0 0.5rem; }
     .tokens-create { margin-top: 0.25rem; }
     .tokens-scroll { overflow-x: auto; }
     .tokens-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 0.9rem; }

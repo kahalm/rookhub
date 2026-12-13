@@ -39,6 +39,20 @@ html.dark-theme {
   --rh-hint: #ffb74d;
 }
 
+// Grundton fuer abgeschwaechte Schrift (1.151.x): `color: color-mix(in srgb, var(--rh-ink) 60%, transparent)`.
+//
+// NIE `color: color-mix(… var(--rh-ink) …)`: Chrome/WebView 111–118 rechnet var(--rh-ink) dort (nur in `color`, nicht in
+// background/border/fill/outline …) als durchsichtig — die Schrift ist unsichtbar (Boox Tab X C, 2026-12-13). `--rh-ink`
+// IST var(--rh-ink) (unregistriert, wird erst am Einsatzort eingesetzt), neue Browser rechnen also exakt wie zuvor. Die
+// aelteren bekommen die Textfarbe der Seite (CanvasText folgt color-scheme, wie die body-Schrift). Relative Farben
+// kamen mit Chrome 119, derselben Version, die den Fehler behebt — daran erkennt @supports die Betroffenen.
+// Flaechen mit EIGENER Schriftfarbe, auf denen abgeschwaechte Schrift steht (aktiver Zug in der Zugliste), setzen
+// `--rh-ink` neben `color` auf denselben Wert. Wache: `app/ink-token.spec.ts`.
+html { --rh-ink: currentColor; }
+@supports not (color: rgb(from red r g b)) {
+  html { --rh-ink: CanvasText; }
+}
+
 // Brett- und Druckfarben (Aufgabenblatt, 1.088): FESTE Werte in beiden Modi — ein Brett-Thema sieht in hell und
 // dunkel gleich aus, und Papier bleibt weiß. Nicht für Text auf der Seite gedacht (dafür die Tokens oben).
 html {

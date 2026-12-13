@@ -70,7 +70,7 @@ import { ScoresheetService } from '../games/scoresheet.service';
     .share-page { max-width: 760px; margin: 0 auto; padding: 16px; }
     h1 { margin: 0 0 12px; text-wrap: balance; }
     h2 { margin: 0; font-size: 1.1rem; }
-    .hint { color: color-mix(in srgb, currentColor 60%, transparent); font-size: .9rem; margin: 4px 0 12px; }
+    .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .9rem; margin: 4px 0 12px; }
     .notice { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 16px; }
     .notice p { margin: 0; }
     .center { display: flex; justify-content: center; padding: 48px; }

@@ -247,15 +247,15 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
       font-size: 0.75rem; line-height: 1.4; text-align: center;
       background: color-mix(in srgb, currentColor 14%, transparent);
     }
-    .chess-identities { font-size: 0.75rem; color: color-mix(in srgb, currentColor 40%, transparent); }
-    .section-title { margin: 1rem 1rem 0; font-size: 0.95rem; color: color-mix(in srgb, currentColor 65%, transparent); }
-    .themes { font-size: 0.8rem; color: color-mix(in srgb, currentColor 50%, transparent); }
+    .chess-identities { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
+    .section-title { margin: 1rem 1rem 0; font-size: 0.95rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    .themes { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
     .theme + .theme::before { content: ', '; }
     .item-action { display: flex; align-items: center; height: 100%; }
-    .status { font-size: 0.8rem; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .status { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .status.solved { color: var(--rh-success); }
     .status.failed { color: var(--rh-error); }
-    .when { font-size: 0.72rem; color: color-mix(in srgb, currentColor 40%, transparent); }
+    .when { font-size: 0.72rem; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .unseen { background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); border-radius: 6px; }
     @media (max-width: 768px) {
       .friends-container { padding: 0.75rem; }

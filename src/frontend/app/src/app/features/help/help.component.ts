@@ -147,7 +147,7 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
     .help-container { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
     .help-header { text-align: center; margin-bottom: 1rem; }
     .help-header h1 { margin: 0 0 0.25rem; }
-    .subtitle { color: color-mix(in srgb, currentColor 60%, transparent); margin: 0; }
+    .subtitle { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0; }
 
     .help-toc { margin-bottom: 1rem; }
     .help-toc summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 8px;
@@ -156,8 +156,8 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
     .help-toc summary::-webkit-details-marker { display: none; }
     .help-toc summary:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .help-toc h2 { font-size: 1rem; text-transform: uppercase; letter-spacing: 0.05em; margin: 0;
-                   color: color-mix(in srgb, currentColor 70%, transparent); }
-    .toc-count { flex: 1; color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.9rem; }
+                   color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .toc-count { flex: 1; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.9rem; }
     .toc-count::before { content: '· ' / ''; }
     .chev { transition: transform .15s; }
     details[open] > summary .chev, .help-section.open .sec-toggle .chev { transform: rotate(180deg); }
@@ -177,14 +177,14 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
     .sec-toggle { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 44px; padding: 0;
                   border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .sec-name { flex: 1; min-width: 0; }
-    .sec-toggle .chev { color: color-mix(in srgb, currentColor 55%, transparent); }
+    .sec-toggle .chev { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .help-section:not(.open) mat-card-content { padding-bottom: 4px; }
     /* Lange Adressen (Linktext) duerfen umbrechen — sonst machte EINE URL die ganze Seite am Handy
        breiter als den Bildschirm (Codereview UX-013: 222 px seitlicher Ueberlauf). Absatz hoechstens 68ch ≈ 75 Zeichen
        je Zeile (d2-rk-help-line; vorher 105–115). */
     mat-card-content p { line-height: 1.55; margin: 0 0 0.75rem; overflow-wrap: anywhere; max-width: 68ch; }
     .teaser { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
-              cursor: pointer; color: color-mix(in srgb, currentColor 65%, transparent); }
+              cursor: pointer; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     mat-card-content p.teaser { max-width: none; }
     @media (max-width: 599.98px) { .teaser { -webkit-line-clamp: 2; } }
 
@@ -192,7 +192,7 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
     .back-top { display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
                 min-height: 44px; padding: 0 12px 0 8px; margin: 0 0 0 -8px;
                 border: 0; border-radius: 6px; background: none; font: inherit;
-                font-size: 0.8rem; color: color-mix(in srgb, currentColor 55%, transparent); }
+                font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .back-top:hover { color: inherit; background: color-mix(in srgb, currentColor 10%, transparent); }
     .back-top mat-icon { font-size: 1rem; width: 1rem; height: 1rem; }
 

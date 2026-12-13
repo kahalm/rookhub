@@ -168,7 +168,7 @@ export function loginRetryAfterSeconds(err: any): number {
        Beruehrziel 45px hoch (15px Padding, mindestens 44px – UX-017) fuer den Daumen; das negative Margin haelt die
        Layouthoehe bei 15px, damit sich nichts verschiebt (die Karte endet 16px hoeher, es gibt keine Ueberlappung). */
     .legal-links a { color: var(--mat-sys-primary); display: inline-block; padding: 15px 4px; margin: -15px 0; }
-    .legal-links span { color: color-mix(in srgb, currentColor 53%, transparent); margin: 0 6px; }
+    .legal-links span { color: color-mix(in srgb, var(--rh-ink) 53%, transparent); margin: 0 6px; }
     .legal-links.footer-always { display: none; }
     @media (min-width: 769px) { .legal-links.footer-wide { display: none; } }
     mat-card { width: 400px; max-width: 90vw; }

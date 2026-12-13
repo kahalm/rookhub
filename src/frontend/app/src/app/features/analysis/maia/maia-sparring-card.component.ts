@@ -178,13 +178,13 @@ type CardPhase = 'rest' | 'confirm' | 'loading' | 'error';
     .maia-line { margin: 8px 0 0; font-size: .9rem; overflow-wrap: anywhere; }
     .maia-error { color: var(--rh-error); }
     .maia-thinking { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: .85rem;
-      color: color-mix(in srgb, currentColor 70%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .maia-actions { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-top: 4px; }
     .maia-buttons { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     mat-progress-bar { margin-top: 10px; }
     .maia-analyze { max-width: 100%; }
     .maia-analyze-spinner { display: inline-block; margin-right: 8px; vertical-align: middle; }
-    .maia-analyze-hint { font-size: .85rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .maia-analyze-hint { font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .maia-options { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: .85rem; }
     .maia-options mat-slide-toggle { max-width: 100%; }
     .maia-warning { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-top: 8px; padding: 6px 8px;

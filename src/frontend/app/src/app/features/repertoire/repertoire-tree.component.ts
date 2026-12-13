@@ -90,7 +90,7 @@ import { canonSan } from './repertoire-tree-arrows.util';
       font-weight: 500;
     }
     .crumb:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
-    .crumb-sep { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, currentColor 40%, transparent); }
+    .crumb-sep { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .tree-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px; }
     .back-btn { align-self: flex-start; }
     .children-list { flex: 1; overflow-y: auto; }
@@ -112,11 +112,11 @@ import { canonSan } from './repertoire-tree-arrows.util';
     .child-pop { margin-left: auto; margin-right: 12px; font-size: 13px; font-variant-numeric: tabular-nums;
       color: var(--mat-sys-primary); }
     .pop-bar { height: 3px; }
-    .pop-source { padding: 4px 12px; font-size: 11px; color: color-mix(in srgb, currentColor 55%, transparent);
+    .pop-source { padding: 4px 12px; font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
       border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .pop-source.note { color: var(--mat-sys-error, #b00020); }
-    .child-count { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 13px; }
-    .empty-state { color: color-mix(in srgb, currentColor 47%, transparent); }
+    .child-count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 13px; }
+    .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
   `]
 })
 export class RepertoireTreeComponent {

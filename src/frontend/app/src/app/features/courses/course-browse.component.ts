@@ -303,9 +303,9 @@ interface ChapterGroup {
     .line-pick { margin: 0; cursor: pointer; accent-color: var(--mat-sys-primary); }
     .head-text { min-width: 0; }
     .head-text h1 { margin: 0; font-size: 1.25rem; }
-    .sub { margin: 2px 0 0; color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.85rem; }
+    .sub { margin: 2px 0 0; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.85rem; }
     .dot { margin: 0 6px; opacity: 0.5; }
-    .empty-state, .select-hint { color: color-mix(in srgb, currentColor 60%, transparent); font-style: italic; }
+    .empty-state, .select-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; }
     .select-hint { padding: 16px 0; }
 
     .browse-body { display: flex; gap: 16px; align-items: flex-start; }
@@ -317,7 +317,7 @@ interface ChapterGroup {
     }
     .chapter-head {
       font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
-      color: color-mix(in srgb, currentColor 55%, transparent); padding: 10px 8px 4px;
+      color: color-mix(in srgb, var(--rh-ink) 55%, transparent); padding: 10px 8px 4px;
     }
     .chapter-toggle {
       display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; text-align: left; cursor: pointer;
@@ -343,7 +343,7 @@ interface ChapterGroup {
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .status-icon mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .status-icon.status-solved mat-icon { color: var(--rh-success); }
-    .status-icon.status-failed mat-icon { color: color-mix(in srgb, var(--rh-error) 80%, currentColor); }
+    .status-icon.status-failed mat-icon { color: color-mix(in srgb, var(--rh-error) 80%, var(--rh-ink)); }
     .line-idx { font-variant-numeric: tabular-nums; opacity: 0.55; min-width: 22px; text-align: right; }
     .line-label { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical;
       -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; line-height: 1.3; }
@@ -408,7 +408,7 @@ interface ChapterGroup {
     .cmt-move:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
     .cmt-variation-bar {
       display: flex; align-items: center; gap: 8px; margin-top: 6px;
-      font-size: 0.85em; color: color-mix(in srgb, currentColor 70%, transparent);
+      font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
     }
     .line-nav { display: flex; gap: 8px; }
     @media (max-width: 299.98px) { .line-nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */

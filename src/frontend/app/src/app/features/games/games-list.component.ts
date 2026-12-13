@@ -400,7 +400,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
     /* ⓘ mit dem Erklärsatz nur in niedrigen Fenstern (Block unten), sonst steht der Satz darunter. */
     .hint-i { display: none; }
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
-    .hint { color: color-mix(in srgb, currentColor 60%, transparent); margin: 0 0 16px; font-size: 0.9rem; text-wrap: pretty; }
+    .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0 0 16px; font-size: 0.9rem; text-wrap: pretty; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
     .empty-state > mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
@@ -408,10 +408,10 @@ export type AnalysisState = 'none' | 'running' | 'done';
     .only-mine { display: block; }
     /* Turnier unter den Namen (0.954.0): eine Zeile, gekürzt; der volle Name im Tooltip. */
     .event { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem;
-      line-height: 1.35; color: color-mix(in srgb, currentColor 60%, transparent); }
+      line-height: 1.35; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     /* Zusammenfassungs-Platz so breit wie ein Icon-Knopf — die Knöpfe stehen in jeder Zeile an derselben Stelle. */
     .summary-wait, .summary-none { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; }
-    .summary-wait { color: color-mix(in srgb, currentColor 65%, transparent); cursor: default; }
+    .summary-wait { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); cursor: default; }
     .kind-tabs { margin: 0 0 4px; }
     .kind-tab { min-width: 0; padding: 0 16px; }
     .kind-empty { padding: 24px 0; text-align: center; color: var(--mat-sys-on-surface-variant); }
@@ -448,7 +448,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
     .classifiers { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
     .chip.tag { background: color-mix(in srgb, var(--rh-info, #1976d2) 14%, transparent); }
     .chip { font-size: 0.72rem; line-height: 1; padding: 3px 7px; border-radius: 10px;
-      background: color-mix(in srgb, currentColor 10%, transparent); color: color-mix(in srgb, currentColor 75%, transparent); }
+      background: color-mix(in srgb, currentColor 10%, transparent); color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
 
     /* Eine Zeile = ein Raster; die Kopfzeile benutzt dasselbe, damit die Spalten stehen. */
     .table { display: flex; flex-direction: column; }
@@ -465,7 +465,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
     }
     .head-row {
       font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em;
-      color: color-mix(in srgb, currentColor 55%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
       border-bottom-width: 2px; padding-bottom: 4px;
     }
     /* Notnagel fuer laengere Sprachen: lieber abschneiden als in die Nachbarspalte laufen. */
@@ -475,13 +475,13 @@ export type AnalysisState = 'none' | 'running' | 'done';
 
     .kind { display: flex; align-items: center; gap: 4px; min-width: 0; }
     .src { flex-shrink: 0; opacity: 0.7; }
-    .tc { font-size: 0.8rem; white-space: nowrap; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .tc { font-size: 0.8rem; white-space: nowrap; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 
     .players { display: flex; flex-direction: column; min-width: 0; color: inherit; text-decoration: none; }
     .players:hover .name { text-decoration: underline; }
     .p { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.45; }
     .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .elo { font-size: 0.8rem; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .elo { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     /* FIDE-Titel vor dem Namen (1.009.0, DESIGN 5.13): klein, fett, Akzentfarbe. */
     .ptitle { font-weight: 700; font-size: 0.85em; letter-spacing: 0.03em; color: var(--rh-accent); }
     /* Farbmarke wie in chess.coms Zeile — ein Rahmen, damit Weiss auf hellem Grund sichtbar bleibt. */
@@ -490,7 +490,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
     .dot.black { background: #333; }
 
     .score { display: flex; flex-direction: column; text-align: center; font-variant-numeric: tabular-nums; }
-    .score span { line-height: 1.45; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .score span { line-height: 1.45; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .score .win { color: inherit; font-weight: 700; }
 
     .acc-cell { display: flex; align-items: center; justify-content: center; }
@@ -500,13 +500,13 @@ export type AnalysisState = 'none' | 'running' | 'done';
     @media (max-width: 768px) and (max-height: 720px) {
       .no-engine { margin: 4px 0; font-size: .8125rem; }
     }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: 0.82rem; }
-    .no-analysis { color: color-mix(in srgb, currentColor 45%, transparent); }
+    .no-analysis { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
     .accuracy {
       display: flex; flex-direction: column; text-align: right; white-space: nowrap;
       font-size: 0.85rem; font-variant-numeric: tabular-nums;
-      color: color-mix(in srgb, currentColor 80%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 80%, transparent);
     }
     .accuracy span { line-height: 1.45; }
     .accuracy .sep, .moves-label { display: none; }
@@ -515,13 +515,13 @@ export type AnalysisState = 'none' | 'running' | 'done';
       display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
       font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--rh-accent); cursor: default;
     }
-    .moves { font-variant-numeric: tabular-nums; color: color-mix(in srgb, currentColor 70%, transparent); }
-    .date { font-size: 0.85rem; white-space: nowrap; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .moves { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .date { font-size: 0.85rem; white-space: nowrap; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .actions { display: flex; align-items: center; justify-content: flex-end; }
 
     /* Fusszeile der Zeile, an den Spielernamen ausgerichtet (chess.com setzt dort die Eroeffnung hin). */
     .foot { grid-column: 2 / -1; font-size: 0.8rem; }
-    .mistakes { white-space: nowrap; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .mistakes { white-space: nowrap; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .mistakes { display: inline-flex; align-items: center; gap: 3px; }
     /* Grün wie die Zug-Klasse „best“ (MOVE_CLASS_COLORS) — das Häkchen sagt „erledigt“, der graue Text daneben bleibt ruhig. */
     .mistakes-icon { font-size: 15px; width: 15px; height: 15px; color: #96bc4b; }
@@ -549,7 +549,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
       .actions { order: 9; margin-left: auto; }
       /* Die Fussnote ganz nach hinten, sonst draengt sie die Knoepfe in eine eigene leere Zeile. */
       .foot { order: 10; flex-basis: 100%; }
-      .moves, .date, .foot { font-size: 0.8rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+      .moves, .date, .foot { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     }
     @media (min-width: 2400px) {
       .games-page { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }

@@ -205,12 +205,12 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .header h1 { margin: 0; }
     /* a1-rk-jobs-kopf-handy: 12 px Luft zu den Kopfknöpfen (am Handy klebte der Satz an der Knopfzeile). */
     .intro { margin: 12px 0 1rem; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .show-hidden { display: flex; align-items: center; margin: -4px 0 12px; }
     .filter-line { gap: 8px; flex-wrap: wrap; }
     .kind { font-size: .72rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
       border: 1px solid color-mix(in srgb, currentColor 35%, transparent); }
-    .job-ref { font-size: .8rem; color: color-mix(in srgb, currentColor 65%, transparent); margin-top: 2px; }
+    .job-ref { font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin-top: 2px; }
     .job-ref a { color: var(--mat-sys-primary); }
     .no-delete { flex: 0 0 auto; width: 40px; }
     .hidden-hint { margin: 8px 0 0; }
@@ -225,7 +225,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .chevron { flex: 0 0 auto; }
     .job-main { flex: 1; min-width: 0; }
     .job-title { display: flex; align-items: center; gap: 8px; font-weight: 500; }
-    .job-meta { font-size: .85rem; color: color-mix(in srgb, currentColor 65%, transparent); margin-top: 2px; }
+    .job-meta { font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin-top: 2px; }
     .job-error { display: flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--rh-warn); margin-top: 2px; }
     .job-error mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .job-liveness { display: flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--mat-sys-on-surface-variant); margin-top: 2px; }

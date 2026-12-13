@@ -108,7 +108,7 @@ const JOB_REFRESH_TICKS = 5;
     .detail { flex: 1; min-width: 240px; }
     .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 500; }
     .stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; margin: 6px 0; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; }
     .keeps { display: flex; align-items: center; gap: 4px; }
     .keeps mat-icon, .error mat-icon { font-size: 16px; width: 16px; height: 16px; flex: 0 0 auto; }

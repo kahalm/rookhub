@@ -472,7 +472,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     mat-card:not(.chart-card) > mat-card-header + mat-card-content { padding-top: 8px; }
     .stat { text-align: center; padding: 8px; }
     .stat .val { font-size: 1.6rem; font-weight: 700; color: var(--rh-accent); }
-    .stat .lbl { font-size: .8rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .stat .lbl { font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     /* d4-rk-stats-mobile-level-select-crowds-chart: Lücke zwischen Titel und Level-Feld, Abstand zur Diagrammfläche; am
        Handy bricht das Feld unter den Titel (DESIGN 5.1). */
     .chart-card mat-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -481,20 +481,20 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     @media (max-width: 599.98px) {
       .chart-card .level-field { width: 100%; }
     }
-    .level-hint { font-size: .85rem; color: color-mix(in srgb, currentColor 60%, transparent); margin: 8px 0 0; }
+    .level-hint { font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 8px 0 0; }
     .level-link { background: none; border: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline;
       color: var(--mat-sys-primary, #1976d2); }
     .chart { display: flex; gap: 6px; height: 180px; }
-    .y-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: .7rem; color: color-mix(in srgb, currentColor 47%, transparent); }
+    .y-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: .7rem; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
     .svg { flex: 1; height: 180px; background: color-mix(in srgb, currentColor 6%, transparent); border-radius: 4px; }
-    .x-axis { display: flex; justify-content: space-between; font-size: .7rem; color: color-mix(in srgb, currentColor 47%, transparent); margin-top: 2px; }
+    .x-axis { display: flex; justify-content: space-between; font-size: .7rem; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); margin-top: 2px; }
     .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 8px; }
-    .legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .legend-swatch { width: 16px; height: 4px; display: inline-block; overflow: visible; }
-    .muted { color: color-mix(in srgb, currentColor 47%, transparent); font-style: italic; }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
     .perlevel { display: flex; flex-wrap: wrap; gap: 12px; }
     .pl { display: flex; flex-direction: column; align-items: center; padding: 6px 12px; background: color-mix(in srgb, currentColor 6%, transparent); border-radius: 6px; }
-    .pl-lvl { font-size: .75rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .pl-lvl { font-size: .75rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .pl-elo { font-size: 1.1rem; font-weight: 600; }
     .full-width { width: 100%; }
     .recent-scroll { overflow-x: auto; }
@@ -505,10 +505,10 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     .ri-main { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; min-width: 0; }
     .ri-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .task-cell { max-width: 22rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ri-sub { font-size: .75rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .ri-sub { font-size: .75rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .ri-res { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; font-weight: 600; }
     .ri-res mat-icon { font-size: 20px; width: 20px; height: 20px; }
-    .ri-res mat-icon.ri-go { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--mat-sys-on-surface, currentColor) 45%, transparent); }
+    .ri-res mat-icon.ri-go { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--mat-sys-on-surface, var(--rh-ink)) 45%, transparent); }
     @media (max-width: 599.98px) {
       .recent-scroll { display: none; }
       .recent-list { display: block; }
@@ -524,7 +524,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     .theme-bar { flex: 1; height: 12px; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 6px; overflow: hidden; }
     .theme-fill { height: 100%; background: var(--rh-accent); }
     .theme-fill.warn { background: var(--rh-error); }
-    .theme-val { width: 120px; flex: 0 0 auto; text-align: right; color: color-mix(in srgb, currentColor 65%, transparent); font-variant-numeric: tabular-nums; }
+    .theme-val { width: 120px; flex: 0 0 auto; text-align: right; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-variant-numeric: tabular-nums; }
     /* UI-Sweep z1 (z1-rk-stats-themenbalken): Handy-Breiten NACH den Grundregeln — gleiche Spezifität, die spätere gewinnt
        (vorher standen sie davor und wirkten nie; der Balken blieb ~44 px schmal). */
     @media (max-width: 599.98px) {
@@ -550,7 +550,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     .band-lbl, .band-cnt { white-space: nowrap; }
     .band-bar { width: 60%; flex: 1; display: flex; align-items: flex-end; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 3px; }
     .band-fill { width: 100%; background: #43a047; border-radius: 3px; min-height: 2px; }
-    .band-lbl { font-size: .65rem; color: color-mix(in srgb, currentColor 47%, transparent); }
+    .band-lbl { font-size: .65rem; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
     .band-cnt { font-size: .75rem; font-weight: 600; }
     .heatmap { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
     .hm-col { display: flex; flex-direction: column; gap: 3px; }

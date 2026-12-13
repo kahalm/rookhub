@@ -19,7 +19,7 @@ describe('Endlos-Abstände (UI-Sweep z2)', () => {
 
   it('Sitzungszähler lesbar, Verlauf-Link mit voller Tippfläche (a1-rk-endless-verlauf-link-klein)', () => {
     const s = css(EndlessConfigComponent);
-    expect(s).toMatch(/\.session-count[^{]*\{[^}]*color: color-mix\(in srgb, currentColor 65%, transparent\)/);
+    expect(s).toMatch(/\.session-count[^{]*\{[^}]*color: color-mix\(in srgb, var\(--(?:%NS%)?rh-ink\) 65%, transparent\)/);
     const link = /\.history-link[^{ ]*\s?\{([^}]*)\}/.exec(s)![1];
     expect(link).toContain('font-size: 0.9rem');
     expect(link).not.toContain('min-height');

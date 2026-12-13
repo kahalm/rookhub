@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.153.1', date: '2026-12-13', changes: [
+      {
+        en: 'E-readers with an older Chrome (Boox and others): subtitles, notes, counters and other muted text were invisible on every page – they are readable again. Nothing changes in current browsers.',
+        de: 'E-Reader mit älterem Chrome (Boox u. a.): Untertitel, Hinweise, Zähler und andere abgeschwächte Schrift war auf allen Seiten unsichtbar – jetzt ist sie wieder zu lesen. In aktuellen Browsern ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.153.0', date: '2026-12-13', changes: [
       {
         en: 'Sharing a picture with RookHub (Android: “Share” in the gallery or camera app) now first asks what it shows: “Analyse position” opens “Position from picture” on the analysis board with the shared picture, “Read a scoresheet” works as before. No new app version needed.',

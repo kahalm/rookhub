@@ -58,7 +58,7 @@ export interface PromptData {
   `,
   styles: [`
     .prompt-body { display: flex; flex-direction: column; padding-top: 0.5rem; min-width: min(320px, 78vw); }
-    .prompt-hint { margin: 0 0 0.75rem; font-size: 0.85rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .prompt-hint { margin: 0 0 0.75rem; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .prompt-field { width: 100%; }
   `],
 })

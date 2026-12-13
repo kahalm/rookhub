@@ -109,7 +109,7 @@ import { AuthService } from '../../core/auth.service';
     .header { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
     .title { font-weight: 600; font-size: 1.1rem; }
     /* a1-rk-geteilte-linie-datum-handy: Datum bricht nie um, Trenner „ · “ als ::before des Datums (DESIGN 5.13). */
-    .meta { display: flex; flex-wrap: wrap; row-gap: 2px; min-width: 0; font-size: 0.85rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .meta { display: flex; flex-wrap: wrap; row-gap: 2px; min-width: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .rep { font-weight: 500; }
     .date { white-space: nowrap; }
     .rep + .date::before { content: '·'; margin: 0 6px; }
@@ -117,7 +117,7 @@ import { AuthService } from '../../core/auth.service';
     .line-picker { display: flex; align-items: center; gap: 4px; margin-top: 4px; min-width: 0; }
     .line-select { flex: 1 1 auto; min-width: 0; max-width: 420px; padding: 6px 8px; border-radius: 4px; font: inherit;
       border: 1px solid color-mix(in srgb, currentColor 20%, transparent); background: var(--mat-sys-surface-container); color: inherit; }
-    .line-count { white-space: nowrap; font-size: 0.85rem; color: color-mix(in srgb, currentColor 60%, transparent); margin-left: 4px; }
+    .line-count { white-space: nowrap; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-left: 4px; }
     .body { display: flex; gap: 16px; align-items: flex-start; }
     .board-section { width: var(--board-size); display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
     .board-wrap { position: relative; width: var(--board-size); }

@@ -129,7 +129,7 @@
   .pos-info { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 0; }
   .pos-copy { margin-left: -12px; }
   .pos-fen { font-size: 0.75rem; max-width: 100%;
-    summary { cursor: pointer; color: color-mix(in srgb, currentColor 65%, transparent); }
+    summary { cursor: pointer; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     code { font-size: 0.75rem; }
   }
 }

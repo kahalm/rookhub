@@ -68,7 +68,7 @@ const LOSING: ReadonlySet<TablebaseCategory> = new Set(['loss']);
     .win { color: var(--rh-success); background: color-mix(in srgb, var(--rh-success) 18%, transparent); }
     .loss { color: var(--rh-error); background: color-mix(in srgb, var(--rh-error) 16%, transparent); }
     .draw { color: inherit; background: color-mix(in srgb, currentColor 10%, transparent); }
-    .dist, .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .dist, .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .moves { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .move { display: inline-flex; align-items: baseline; gap: 6px; border: 0; border-radius: 6px; padding: 3px 8px; cursor: pointer;
       font: inherit; font-size: .82rem; }

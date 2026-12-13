@@ -68,7 +68,7 @@ export function languageNameInUi(code: string | null | undefined, uiLang: string
     .clp-btn mat-icon { margin-right: 4px; }
     .clp-caret { margin: 0 -4px 0 0 !important; }
     .clp-current { max-width: 12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .clp-sub { color: color-mix(in srgb, currentColor 55%, transparent); }
+    .clp-sub { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .clp-active { font-weight: 600; }
   `],
 })
@@ -130,7 +130,7 @@ export class CourseLangPickerComponent {
     :host { display: inline-block; }
     .mn {
       font: inherit; font-size: 0.78em; font-style: italic; background: none; border: 0; padding: 0;
-      color: color-mix(in srgb, currentColor 60%, transparent); cursor: pointer;
+      color: color-mix(in srgb, var(--rh-ink) 60%, transparent); cursor: pointer;
       display: inline-flex; align-items: center; gap: 3px;
     }
     button.mn:hover { text-decoration: underline; }

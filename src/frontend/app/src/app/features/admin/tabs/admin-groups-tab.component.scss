@@ -1,14 +1,14 @@
 /* Gruppen-Tab der Admin-Seite (aus admin.component.scss, Zerlegung Z30). */
 .tab-content { padding: 16px 0; }
 .full-width { width: 100%; }
-.empty-hint { color: color-mix(in srgb, currentColor 60%, transparent); font-style: italic; padding: 16px 0; }
+.empty-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; padding: 16px 0; }
 
 .group-create { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
 .group-name-field { min-width: 220px; }
 .group-desc-field { flex: 1; min-width: 220px; }
 .group-layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .group-table { flex: 1; min-width: 320px; }
-.group-desc { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.8rem; }
+.group-desc { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.8rem; }
 .selected-group { background: rgba(25,118,210,0.15); }
 .member-panel { flex: 1; min-width: 300px; }
 .member-add { margin-bottom: 12px; }

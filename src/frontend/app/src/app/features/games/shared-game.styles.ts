@@ -43,7 +43,7 @@ export const SHARED_GAME_STYLES = `
     .players strong { font-weight: 600; overflow-wrap: break-word; }
     /* a1-rk-elo-verwaist: Name und Elo brechen nur gemeinsam um, „(Elo 1689)" nie in sich (DESIGN 5.13). */
     .players .pl { display: inline-block; max-width: 100%; }
-    .players .elo { font-weight: 400; font-size: 0.8em; white-space: nowrap; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .players .elo { font-weight: 400; font-size: 0.8em; white-space: nowrap; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     /* FIDE-Titel vor dem Namen (1.009.0, DESIGN 5.13): klein, fett, Akzentfarbe — wie in der Partienliste. */
     .players .ptitle { font-size: 0.85em; letter-spacing: 0.03em; color: var(--rh-accent); }
     .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.82rem; }
@@ -52,7 +52,7 @@ export const SHARED_GAME_STYLES = `
       white-space: nowrap;
       padding: 1px 8px; border-radius: 999px;
       background: color-mix(in srgb, currentColor 7%, transparent);
-      color: color-mix(in srgb, currentColor 75%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 75%, transparent);
     }
     .meta > .result { background: color-mix(in srgb, var(--rh-accent) 16%, transparent); color: var(--rh-accent); font-weight: 600; }
     .header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
@@ -75,7 +75,7 @@ export const SHARED_GAME_STYLES = `
     .analyze-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 220px; max-width: 280px; }
     @media (max-width: 299.98px) { .analyze-wrap { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .analyze-no-engine { margin: 0; text-align: right; font-size: 12px; width: 0; min-width: 100%; text-wrap: balance;
-      color: color-mix(in srgb, currentColor 60%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     /* a1-rk-partie-kopf-tablet: zwischen Handy und PC stehen die Knöpfe in einer eigenen Zeile unter dem Titel — als
        dritte Rasterspalte fraßen sie fast die ganze Breite, der Titel brach Wort für Wort. */
     @media (min-width: 769px) and (max-width: 1279.98px) {

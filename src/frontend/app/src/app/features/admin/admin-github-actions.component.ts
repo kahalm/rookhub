@@ -144,13 +144,13 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
     .ci { padding: 4px 2px 16px; }
     .ci-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .ci-head h3 { margin: 0; font-size: 1.05rem; }
-    .ci-sub { color: color-mix(in srgb, currentColor 55%, transparent); font-size: 0.82rem; }
+    .ci-sub { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.82rem; }
     /* Prominente ETA für laufende Builds (Countdown aus dem Mittel der letzten Läufe). */
     .ci-eta { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 14px;
       background: #1565c0; color: #fff; font-size: 0.82rem; font-weight: 600; }
     .ci-eta mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .ci-eta-repo { font-weight: 700; }
-    .ci-hint { display: flex; align-items: center; gap: 8px; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .ci-hint { display: flex; align-items: center; gap: 8px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .repo-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
     .repo-card { border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; padding: 10px 12px; }
     .repo-title { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; }
@@ -164,7 +164,7 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
     .watch-btn.watching { opacity: 1; color: var(--rh-accent); }   /* aktiv = blau (baut/schnell-poll) */
     @keyframes watch-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
     .watch-btn.watching mat-icon { animation: watch-pulse 1.4s ease-in-out infinite; }
-    .empty { color: color-mix(in srgb, currentColor 50%, transparent); font-style: italic; font-size: 0.82rem; margin: 2px 0; }
+    .empty { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-style: italic; font-size: 0.82rem; margin: 2px 0; }
     .run { display: flex; align-items: center; gap: 10px; padding: 5px 4px; border-radius: 6px; text-decoration: none; color: inherit; }
     .run:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
     /* Deployter Build zusätzlich mit GELBEM Zeilen-Hintergrund markiert (nicht nur das Icon-Badge). */
@@ -185,7 +185,7 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
     .run-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
     .run-title { flex: 0 1 auto; min-width: 0; font-size: 0.86rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .run-head .run-live-tag { flex-shrink: 0; margin-left: 0; }
-    .run-meta { font-size: 0.74rem; color: color-mix(in srgb, currentColor 55%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .run-meta { font-size: 0.74rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .run-ref { font-family: monospace; }
     .run-ref.is-tag { color: #6a1b9a; font-weight: 600; }
     .ref-icon { font-size: 12px; width: 12px; height: 12px; vertical-align: -1px; opacity: 0.6; }

@@ -141,7 +141,7 @@ import { TournamentDatePipe } from '../../core/tournament-date';
 
     .row-name { font-weight: 500; overflow-wrap: anywhere; }
     .row-date { font-size: 0.85rem; white-space: nowrap; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
   `],
 })
 export class TournamentListComponent implements OnInit {

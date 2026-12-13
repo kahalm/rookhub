@@ -56,7 +56,7 @@ export { REPCHECK_CHROME_URL, REPCHECK_FIREFOX_URL };
     .note-text h1 { font-size: 1.35rem; margin: 0 0 0.5rem; }
     .note-text p { margin: 0 0 1rem; line-height: 1.5; }
     .store-links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .why { color: color-mix(in srgb, currentColor 75%, transparent); max-width: 75ch; }
+    .why { color: color-mix(in srgb, var(--rh-ink) 75%, transparent); max-width: 75ch; }
     .more-toggle { font: inherit; font-weight: 500; color: var(--mat-sys-primary); background: none; border: 0;
       padding: 6px 4px; margin: -6px 0; cursor: pointer; white-space: nowrap; text-decoration: underline;
       text-underline-offset: 2px; }

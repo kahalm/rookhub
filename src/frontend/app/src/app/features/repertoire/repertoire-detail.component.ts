@@ -282,7 +282,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
   `,
   styles: [`
     .parse-progress { display: flex; align-items: center; gap: 6px; font-size: .85rem; margin-bottom: 8px;
-      color: color-mix(in srgb, currentColor 65%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .parse-progress mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .detail-container { padding: 1rem; max-width: min(var(--page-max-width), 96vw); margin: 0 auto; }
     .detail-header {
@@ -296,7 +296,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
     .back-btn { flex: none; margin-left: -8px; }
     .header-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
     .header-info h2 { margin: 0; }
-    .subtitle { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 14px; }
+    .subtitle { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 14px; }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 
     /* UI-Sweep z1 (z1-rk-rep-brett-gross): das Brett wächst mit der Fensterhöhe (400–640 px) statt fest 400 px. */
@@ -322,7 +322,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
     .nav-buttons { display: flex; gap: 4px; }
     .cmt-variation-bar {
       display: flex; align-items: center; gap: 8px; margin-top: 6px;
-      font-size: 0.85em; color: color-mix(in srgb, currentColor 70%, transparent);
+      font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
     }
     /* Im Brett-Vollbild links oben im schwarzen Balken, Gegenstück zum Vollbild-Knopf rechts oben (fixed löst gegen das
        Vollbild-Element auf); 44-px-Tippziel. */
@@ -334,13 +334,13 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
     .tree-fs-back:disabled { opacity: 0.35; color: #fff; }
     .tree-board-bar { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 400px; flex-wrap: wrap; }
     .tree-arrows-toggle.on { border-color: currentColor; }
-    .tree-board-hint { font-size: 12px; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .tree-board-hint { font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .filter-bar { display: flex; align-items: center; gap: 4px; width: 100%; max-width: var(--board-size, 400px); min-height: 40px; }
     .filter-moves { flex: 1; font-family: 'Roboto Mono', monospace; font-size: 13px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .filter-hint { flex: 1; text-align: center; font-size: 12px;
-      color: color-mix(in srgb, currentColor 55%, transparent); }
-    .filter-count { font-size: 12px; color: color-mix(in srgb, currentColor 65%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
+    .filter-count { font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     /* a1-rk-linienliste-scrollkasten: mindestens so hoch wie Brett + Hinweiszeile (vorher fest 440 px, am Laptop
        kürzer als das 468-px-Brett); am hohen Bildschirm wächst das Panel mit, statt die halbe Seite leer zu lassen. */
     .side-panel {

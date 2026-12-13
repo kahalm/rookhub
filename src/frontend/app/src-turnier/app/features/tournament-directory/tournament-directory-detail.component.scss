@@ -96,7 +96,7 @@ span.group-link { color: inherit; }
   position: absolute;
   right: 100%;
   margin-right: 5px;
-  color: color-mix(in srgb, currentColor 50%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 50%, transparent);
 }
 
 .sources {
@@ -110,7 +110,7 @@ span.group-link { color: inherit; }
 
 .source-note { margin-left: 4px; }
 /* Zwei Quellen derselben Seite (chess-results + Ankuendigungskalender) standen sonst als „chess-results chess-results …“ da. */
-.source + .source::before { content: '·'; margin-right: 12px; color: color-mix(in srgb, currentColor 50%, transparent); }
+.source + .source::before { content: '·'; margin-right: 12px; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
 
 /* Die gefuellte Marke in der Akzentfarbe sagt „gemerkt", der Text daneben, was ein Klick tut. */
 .detail-actions .on { color: var(--mat-sys-primary); }

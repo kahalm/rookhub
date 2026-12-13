@@ -125,14 +125,14 @@ const HIDDEN_STORAGE_KEY = 'rookhub_notifications_hidden_categories';
     .notif-container { max-width: 760px; margin: 24px auto; padding: 0 16px; }
     .push-card { margin-top: 16px; }
     .push-note { display: flex; align-items: center; gap: 6px; margin: 16px 0 0; font-size: 0.85rem;
-      color: color-mix(in srgb, currentColor 60%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .push-note mat-icon { font-size: 18px; width: 18px; height: 18px; flex: 0 0 auto; }
     .push-head { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px; }
-    .push-hint { font-size: 0.85rem; color: color-mix(in srgb, currentColor 65%, transparent); margin: 0 0 10px; }
+    .push-hint { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin: 0 0 10px; }
     .push-hint.push-denied { color: var(--rh-error); }
     .push-cats { display: flex; flex-wrap: wrap; gap: 8px 20px; }
     .filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; }
-    .filter-label { font-size: 0.85rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .filter-label { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .filter-chip { cursor: pointer; user-select: none; }
     .filter-chip.chip-off { opacity: 0.45; text-decoration: line-through; }
     .filter-reset { min-width: 0; padding: 0 8px; font-size: 0.8rem; }
@@ -145,12 +145,12 @@ const HIDDEN_STORAGE_KEY = 'rookhub_notifications_hidden_categories';
     .row.clickable:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
     .row.unseen { font-weight: 600; }
     .row.unseen .row-icon { color: var(--mat-sys-primary); }
-    .row-icon { color: color-mix(in srgb, currentColor 45%, transparent); flex: 0 0 auto; }
+    .row-icon { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); flex: 0 0 auto; }
     .row-text { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
     @media (max-width: 299.98px) { .row { flex-wrap: wrap; } .row-text { flex: 1 1 calc(100% - 40px); } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
-    .row-date { flex: 0 0 auto; font-size: 0.78rem; color: color-mix(in srgb, currentColor 55%, transparent); white-space: nowrap; }
+    .row-date { flex: 0 0 auto; font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); white-space: nowrap; }
     .more { display: flex; justify-content: center; margin: 16px 0 4px; }
-    .count { text-align: center; font-size: 0.8rem; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .count { text-align: center; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
   `]
 })
 export class NotificationsComponent implements OnInit {

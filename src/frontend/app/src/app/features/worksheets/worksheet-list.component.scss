@@ -4,13 +4,13 @@
   .wl-page { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
 }
 .wl-head h1 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
-.wl-hint { color: color-mix(in srgb, currentColor 60%, transparent); margin: 0 0 16px; font-size: 0.9rem; }
+.wl-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0 0 16px; font-size: 0.9rem; }
 .wl-center { display: flex; justify-content: center; padding: 40px; }
 
 .wl-clip { margin-bottom: 1rem; }
 .wl-clip-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .wl-clip-title { font-weight: 600; }
-.wl-count { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.9rem; }
+.wl-count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.9rem; }
 .wl-spacer { flex: 1 1 auto; }
 
 /* Namensfeld + die beiden Wege daraus: sichern (mit Inhalt) oder leeres Blatt anlegen. */
@@ -25,7 +25,7 @@
 .wl-name { font-weight: 600; overflow-wrap: anywhere; display: flex; align-items: center; gap: 6px; }
 /* Geteilte Blätter tragen den QR-Hinweis — man sieht auf einen Blick, was draußen ist. */
 .wl-shared { font-size: 18px; width: 18px; height: 18px; opacity: 0.65; }
-.wl-sub { font-size: 0.8rem; color: color-mix(in srgb, currentColor 55%, transparent); }
+.wl-sub { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
 /* b1-rk-aufgabenblaetter-datum-umbruch: Angaben umbrechen nur zwischen den Teilen (Flex-Umbruch, Angular entfernt den
    Leerraum zwischen den Spans). d3-rk-ws-liste-meta-punkt-zeilenanfang: der Trenner „·" sitzt absolut mitten in der Lücke
    (nimmt keinen Platz, Muster ClubHub `.kid-meta`, DESIGN 5.13). Steht ein Teil nach dem Umbruch am Zeilenanfang, liegt
@@ -56,10 +56,10 @@
 .wl-chip--on { background: color-mix(in srgb, currentColor 16%, transparent); font-weight: 600; }
 .wl-description {
   display: block; font-size: 0.8rem; font-style: italic; overflow-wrap: anywhere;
-  color: color-mix(in srgb, currentColor 65%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 65%, transparent);
 }
 .wl-themes { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 2px; }
-.wl-theme { font-size: 0.78rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+.wl-theme { font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): das erste Blatt begann bei 47 % der Höhe —
    Seitenrand oben, Hinweis, Zwischenablage-Karte und Abschnittstitel mit 8 px statt 16 px Abstand. */

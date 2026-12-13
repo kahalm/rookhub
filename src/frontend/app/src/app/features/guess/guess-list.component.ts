@@ -429,7 +429,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
     .spacer { flex: 1 1 auto; }
     .pts { font-variant-numeric: tabular-nums; }
     .chip { font-size: .72rem; padding: 2px 8px; border-radius: 10px; border: 1px solid currentColor;
-            color: color-mix(in srgb, currentColor 65%, transparent); }
+            color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .run { margin-bottom: 8px; }
     /* Abgeschlossene Durchläufe am Inhaltsrand der Liste (die Liste sitzt ohne Rahmen 16 px eingerückt im Reiter). */
     h2.sec, .run:not(.resume) { margin-left: 16px; margin-right: 16px; }
@@ -474,7 +474,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
     @media (min-width: 600px) {
       .annotated-option { display: none; }
     }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; }
   `],
 })

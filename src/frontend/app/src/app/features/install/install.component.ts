@@ -117,7 +117,7 @@ export const APK_DOWNLOAD_URL =
     .install-container { max-width: 680px; margin: 0 auto; padding: 1rem; }
     .install-header { text-align: center; margin-bottom: 1rem; }
     .install-header h1 { margin: 0 0 0.25rem; }
-    .subtitle { color: color-mix(in srgb, currentColor 60%, transparent); margin: 0; }
+    .subtitle { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0; }
     .install-section { margin-bottom: 1rem; }
     mat-card-title { display: flex; align-items: center; }
     .sec-icon { margin-right: 8px; }
@@ -125,7 +125,7 @@ export const APK_DOWNLOAD_URL =
     .steps li { margin-bottom: 0.5rem; }
     .ios-title { font-weight: 500; margin-bottom: 0.5rem; }
     .unavailable, .installed { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; }
-    .unavailable { color: color-mix(in srgb, currentColor 55%, transparent); }
+    .unavailable { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     /* Ohne das staucht der Flex-Zeilenumbruch das Symbol zu einem halben „i“ bzw. am Handy zu „(“ (UX-052). */
     .unavailable mat-icon, .installed mat-icon, .recommended mat-icon { flex-shrink: 0; }
     .installed { color: var(--rh-success); }

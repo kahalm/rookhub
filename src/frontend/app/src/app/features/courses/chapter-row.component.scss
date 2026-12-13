@@ -5,7 +5,7 @@
 .empty {
   margin: 0.4rem 0;
   font-style: italic;
-  color: color-mix(in srgb, currentColor 45%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 45%, transparent);
 }
 
 .chapter-row {
@@ -35,12 +35,12 @@
 
 .chapter-name--none {
   font-style: italic;
-  color: color-mix(in srgb, currentColor 60%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
 }
 
 .chapter-counts {
   font-size: 0.8rem;
-  color: color-mix(in srgb, currentColor 60%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
   white-space: nowrap;
 }
 

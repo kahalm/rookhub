@@ -6,7 +6,7 @@
 .vo-page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; container-type: inline-size; }
 .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .header h1 { margin: 0; }
-.intro { margin: 4px 0 16px; color: color-mix(in srgb, currentColor 60%, transparent); }
+.intro { margin: 4px 0 16px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 .vo-filters, .vo-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .vo-filters { padding-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
@@ -20,7 +20,7 @@
 .vo-kpis { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 16px; }
 .vo-kpi { display: flex; flex-direction: column; }
 .vo-kpi dd { margin: 0; font-size: 1.75rem; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
-.vo-kpi dt { font-size: 0.85rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+.vo-kpi dt { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 .vo-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
 @container (min-width: 860px) { .vo-split { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); } }
@@ -64,9 +64,9 @@
 .vo-tip.vo-tip-left { transform: translate(calc(-100% - 12px), -130%); }
 
 .vo-under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-top: 8px; }
-.vo-status { margin: 0; min-height: 1.5em; font-size: 0.9rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+.vo-status { margin: 0; min-height: 1.5em; font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .vo-status strong { color: var(--mat-sys-on-surface); font-weight: 600; }
-.vo-scale { display: flex; align-items: center; gap: 4px; font-size: 0.8rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+.vo-scale { display: flex; align-items: center; gap: 4px; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .vo-scale i { display: block; width: 24px; height: 10px; border-radius: 2px; background: var(--vo-fill); }
 .vo-scale span:first-child { margin-right: 4px; }
 .vo-scale span:last-child { margin-left: 4px; }
@@ -77,27 +77,27 @@
 .vo-table th, .vo-table td { padding: 6px 4px; text-align: left; font-weight: 400; vertical-align: top; }
 .vo-table thead th {
   font-size: 0.8rem;
-  color: color-mix(in srgb, currentColor 60%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
   border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
 }
 .vo-table tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
 .vo-table .vo-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; width: 5.5em; }
-.vo-table .vo-rank { width: 2.2em; color: color-mix(in srgb, currentColor 60%, transparent); }
+.vo-table .vo-rank { width: 2.2em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .vo-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vo-bar { display: block; height: 6px; margin-top: 4px; border-radius: 3px; background: color-mix(in srgb, currentColor 8%, transparent); }
 .vo-bar i { display: block; height: 100%; border-radius: 3px; background: var(--mat-sys-primary); }
 .vo-row-sel > * { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
 .vo-row-sel .vo-name { font-weight: 600; }
-.vo-rest th, .vo-rest td { color: color-mix(in srgb, currentColor 60%, transparent); }
+.vo-rest th, .vo-rest td { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .vo-more { margin-top: 4px; }
-.vo-none { margin: 0; color: color-mix(in srgb, currentColor 60%, transparent); }
+.vo-none { margin: 0; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 .vo-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 .vo-empty .empty-state { text-align: center; padding: 2rem 1rem; }
 .vo-empty .empty-state > mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
 
-.vo-foot { margin: 24px 0 0; font-size: 0.8rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+.vo-foot { margin: 24px 0 0; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .vo-foot a { color: inherit; }
 
 // ── E-Ink (DESIGN 3.6): Helligkeitstreppe statt Blautönen (Weiß → 22 % → 36 % → 58 % → 80 % → Schwarz), Grenzen als

@@ -150,7 +150,7 @@ import { PctPipe } from '@rh/shared/format/pct';
   styles: [`
     /* F8-009: Zwischentitel der Teilübersetzungen im Sprachmenü (wie RookHubs Navbar). */
     .lang-menu-label { padding: 12px 16px 4px; margin-top: 4px; font-size: 0.75rem; text-transform: uppercase;
-      color: color-mix(in srgb, currentColor 47%, transparent); border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 47%, transparent); border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
     .tb { gap: 4px; }
     .brand { font-weight: 600; text-decoration: none; color: inherit; margin-right: 8px; }
     .links { display: flex; gap: 2px; }

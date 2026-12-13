@@ -37,7 +37,7 @@ html.rh-landing-skip .rh-landing-static { visibility: hidden; }
 .rh-landing-logo { width: 88px; height: 88px; border-radius: 20px; }
 .rh-landing-lead {
   max-width: 40rem; margin: 0 auto 20px; font-size: 1.1rem;
-  color: color-mix(in srgb, currentColor 80%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 80%, transparent);
 }
 .rh-landing-cta { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .rh-landing-btn {
@@ -56,7 +56,7 @@ html.rh-landing-skip .rh-landing-static { visibility: hidden; }
 }
 .rh-landing-try, .rh-landing-lang {
   margin: 8px 0 0; font-size: 0.95rem;
-  color: color-mix(in srgb, currentColor 72%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 72%, transparent);
 
   a { display: inline-block; padding-block: 10px; }
 }
@@ -72,13 +72,13 @@ html.rh-landing-skip .rh-landing-static { visibility: hidden; }
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
 
   h3 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
-  p { margin: 0; color: color-mix(in srgb, currentColor 80%, transparent); }
+  p { margin: 0; color: color-mix(in srgb, var(--rh-ink) 80%, transparent); }
 }
 .rh-landing-card-link { margin-top: auto; padding-block: 10px 0; font-weight: 500; }
 
 .rh-landing-foot {
   text-align: center; margin: 0; padding: 16px; font-size: 0.85rem;
-  color: color-mix(in srgb, currentColor 72%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 72%, transparent);
 
   a { color: inherit; display: inline-block; padding-block: 12px; }
 }
@@ -112,12 +112,12 @@ html.rh-landing-skip .rh-landing-static { visibility: hidden; }
   }
   figcaption {
     margin-top: 6px; font-size: 0.9rem;
-    color: color-mix(in srgb, currentColor 72%, transparent);
+    color: color-mix(in srgb, var(--rh-ink) 72%, transparent);
   }
 }
 .rh-feature-faq {
   h3 { font-size: 1.05rem; margin: 16px 0 4px; }
-  p { color: color-mix(in srgb, currentColor 85%, transparent); }
+  p { color: color-mix(in srgb, var(--rh-ink) 85%, transparent); }
 }
 .rh-feature-cta {
   margin-top: 28px; padding: 16px; border-radius: 12px; text-align: center;

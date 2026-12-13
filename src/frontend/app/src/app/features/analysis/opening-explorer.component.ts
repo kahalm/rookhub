@@ -232,9 +232,9 @@ function readOpen(): boolean {
       border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: transparent; color: inherit; }
     .chip.on { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary, #fff); border-color: transparent; }
     .bar-slot { height: 4px; margin: 6px 0 2px; }
-    .note { font-size: 13px; margin: 6px 0; color: color-mix(in srgb, currentColor 75%, transparent); }
+    .note { font-size: 13px; margin: 6px 0; color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
     table.moves { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th { text-align: left; font-weight: 500; font-size: 11px; color: color-mix(in srgb, currentColor 60%, transparent); padding: 2px 4px; }
+    th { text-align: left; font-weight: 500; font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); padding: 2px 4px; }
     td { padding: 3px 4px; border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     tbody tr { cursor: pointer; }
     tbody tr:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
@@ -242,7 +242,7 @@ function readOpen(): boolean {
     /* UI-Sweep 2026-10-11 (r2-rg-explorer-cols): feste, rechtsbündige Spalten mit Abstand. */
     .share-col { width: 3.6em; padding-left: 8px; }
     .count-col { width: 4.6em; padding-left: 10px; }
-    .count { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .san { width: 1%; white-space: nowrap; }
     .san-btn { font: inherit; font-weight: 600; font-family: 'Roboto Mono', monospace; background: none; border: 0;
       padding: 0; color: inherit; cursor: pointer; }
@@ -255,7 +255,7 @@ function readOpen(): boolean {
     .wdl .b { background: #303030; color: #eee; }
     .info-head, .info { width: 1%; padding: 0; }
     .info-btn { width: 28px; height: 28px; padding: 2px; --mdc-icon-button-state-layer-size: 28px; }
-    .info-btn mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .info-btn mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .info-btn.on mat-icon { color: var(--mat-sys-primary); }
     tr.games-row { cursor: default; }
     tr.games-row:hover { background: none; }
@@ -264,9 +264,9 @@ function readOpen(): boolean {
     ul.games a.ext { display: inline-flex; align-self: center; color: var(--mat-sys-on-surface-variant); }
     ul.games a.ext mat-icon { font-size: 14px; width: 14px; height: 14px; }
     .res { font-family: 'Roboto Mono', monospace; min-width: 2.6em; }
-    .date { color: color-mix(in srgb, currentColor 55%, transparent); }
+    .date { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 12px;
-      color: color-mix(in srgb, currentColor 60%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
   `],
 })
 export class OpeningExplorerComponent implements OnInit, OnChanges, OnDestroy {

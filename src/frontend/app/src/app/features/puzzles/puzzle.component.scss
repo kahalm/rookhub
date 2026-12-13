@@ -29,10 +29,10 @@
     .play-actions { display: flex; gap: 0.25rem; flex-wrap: wrap; justify-content: center; margin-top: 0.25rem; }
     .eval-compare { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95em; }
     .eval-item { display: flex; align-items: center; gap: 0.25rem; }
-    .eval-label { font-size: 0.8em; color: color-mix(in srgb, currentColor 50%, transparent); }
+    .eval-label { font-size: 0.8em; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
     .eval-value { font-weight: bold; font-variant-numeric: tabular-nums; }
-    .eval-arrow { color: color-mix(in srgb, currentColor 40%, transparent); }
-    .alt-hint { font-size: 0.85em; color: color-mix(in srgb, currentColor 60%, transparent); margin: 0; text-align: center; }
+    .eval-arrow { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
+    .alt-hint { font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0; text-align: center; }
     .elo-change { font-size: 1.2em; font-weight: bold; }
     .elo-up { color: var(--rh-success); }
     .elo-down { color: var(--rh-error); }
@@ -47,7 +47,7 @@
     .stats-grid { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem 0.5rem; margin-top: 8px; text-align: center; }
     .stat { flex: 1 0 auto; min-width: 0; }
     .stat-value { font-size: 1.3em; font-weight: bold; display: block; }
-    .stat-label { display: block; font-size: 0.8em; color: color-mix(in srgb, currentColor 60%, transparent); white-space: nowrap; }
+    .stat-label { display: block; font-size: 0.8em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); white-space: nowrap; }
     @container (max-width: 329.98px) {
       .stats-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .stat-label { overflow: hidden; text-overflow: ellipsis; }
@@ -66,7 +66,7 @@
       &.selected { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); border-color: var(--mat-sys-primary); }
       &:not(.selected):hover { background: color-mix(in srgb, currentColor 6%, transparent); }
     }
-    .viz-level-desc { font-size: 0.8em; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .viz-level-desc { font-size: 0.8em; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .viz-arrow-toggle {
       display: flex; align-items: center; gap: 0.4rem; margin-top: 0.4rem;
       font-size: 0.85em; cursor: pointer; user-select: none;
@@ -74,7 +74,7 @@
     .filter-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
     .solved-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
     .theme-filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.85em; }
-    .theme-filter-bar mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .theme-filter-bar mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .theme-chip { padding: 2px 8px; border-radius: 10px; text-transform: capitalize; background: color-mix(in srgb, currentColor 10%, transparent); transition: background 0.2s, color 0.2s; }
     .theme-chip.matched { background: #2e7d32; color: #fff; font-weight: 600; }
     .status-card { position: relative; }
@@ -90,7 +90,7 @@
 
     /* Hinweiszeile unter dem Brett: Grundregel `.board-hint` global in styles.scss (d4-rk-hint-chip-schriftgroesse-buchmodus). */
     .board-hint-countdown { color: var(--rh-warn); font-weight: 500; }
-    .board-hint-tomove { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 500; color: color-mix(in srgb, currentColor 85%, transparent); }
+    .board-hint-tomove { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 500; color: color-mix(in srgb, var(--rh-ink) 85%, transparent); }
     .tomove-dot {
       width: 0.8em; height: 0.8em; border-radius: 50%; flex: 0 0 auto;
       background: #fff; border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
@@ -176,7 +176,7 @@
     }
     .revenge-done-card .trophy { font-size: 2.8rem; line-height: 1; margin-bottom: 0.5rem; }
     .revenge-done-card h2 { margin: 0.25rem 0 0.5rem; font-size: 1.6rem; }
-    .revenge-done-card .summary { margin: 0 0 1.25rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .revenge-done-card .summary { margin: 0 0 1.25rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     @keyframes revenge-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
     .fireworks {

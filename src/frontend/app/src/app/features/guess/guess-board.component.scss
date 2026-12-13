@@ -36,17 +36,17 @@ h3 { margin: 0 0 8px; font-size: 1rem; }
 /* Farbe nach Güte — dieselbe Ordnung wie die Punkte. */
 .g-clearlyBetter .pts, .g-better .pts, .g-onlyMove .pts, .g-gameMove .pts { color: var(--rh-success); }
 .g-similar .pts { color: #558b2f; }
-.g-worse .pts, .g-skipped .pts { color: color-mix(in srgb, currentColor 60%, transparent); }
+.g-worse .pts, .g-skipped .pts { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .g-muchWorse .pts { color: var(--rh-error); }
 /* Der Rückblick kann lang sein — er scrollt IN SICH, nicht die Seite. */
 .review { display: flex; flex-direction: column; gap: 2px; max-height: 50vh; overflow-y: auto; }
 .rev-row { display: grid; grid-template-columns: 44px 1fr 1fr 44px 22px; gap: 8px; align-items: baseline;
            padding: 2px 4px; border-radius: 3px; }
-.rev-row .no { color: color-mix(in srgb, currentColor 55%, transparent); font-size: .8rem; }
+.rev-row .no { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: .8rem; }
 .rev-row .game { font-weight: 600; }
-.rev-row .yours { color: color-mix(in srgb, currentColor 75%, transparent); }
+.rev-row .yours { color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
 .rev-row .pts { text-align: right; font-variant-numeric: tabular-nums; }
-.muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+.muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .small { font-size: .8rem; }
 .head-actions { display: flex; align-items: center; gap: 6px; }
 /* a1-rk-guess-brett-ultrawide: Breitbild-Stufe (DESIGN 4.1) — Seite breiter, Brett bis zur Fensterhöhe statt 820 px;

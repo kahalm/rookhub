@@ -113,10 +113,10 @@ const LOAD_CONCURRENCY = 4;
     .page { max-width: 720px; margin: 0 auto; padding: 12px 16px 32px; }
     .header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
     .header h1 { margin: 0; font-size: 1.4rem; }
-    .hint, .count, .empty-state, .source { color: color-mix(in srgb, currentColor 75%, transparent); }
+    .hint, .count, .empty-state, .source { color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
     .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 8px; }
     .filter-field { min-width: 200px; }
-    .disabled-reason { margin: 6px 0 0; font-size: 0.85rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .disabled-reason { margin: 6px 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .start-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0 0; }
     .start-row .count, .start-row .loading { margin: 0; }
     .hint { margin: 16px 0 0; font-size: .9rem; }

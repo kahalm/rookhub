@@ -311,7 +311,7 @@ const MATE_GAP_PAWNS = 100;
       color: inherit; font: inherit; font-weight: 600; font-size: 0.9rem; cursor: pointer;
     }
     .title .chevron { font-size: 20px; width: 20px; height: 20px; opacity: 0.7; }
-    .progress { font-size: 0.8rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .progress { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .progress.failed { color: var(--rh-error); }
     .progress .jobs-link { color: inherit; text-decoration: underline; }
     /* Reihenfolge: Überschrift + Schalter in der ersten Zeile, der Engine-Umschalter (und wie weit die zweite Engine
@@ -337,7 +337,7 @@ const MATE_GAP_PAWNS = 100;
     .line-eval.white { background: #fff; color: #262421; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2); }
     .line-san { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .current { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; }
-    .current .why { color: color-mix(in srgb, currentColor 70%, transparent); }
+    .current .why { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .explain { margin: 2px 0 0; font-size: 0.88rem; line-height: 1.35; }
     /* Klickbare Züge der Erklärung — wie .mv im Zugvergleich (DESIGN 8.1, 0.916.0); der Zug auf dem Brett fett mit Fläche. */
     .explain .mv { all: unset; cursor: pointer; font-weight: 500; color: var(--rh-accent, inherit); border-radius: 3px;
@@ -346,7 +346,7 @@ const MATE_GAP_PAWNS = 100;
     .explain .mv:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
     .explain .mv.on { font-weight: 700; text-decoration: none; background: color-mix(in srgb, var(--rh-accent, currentColor) 18%, transparent); }
     :host-context(.eink) .explain .mv.on { background: none; box-shadow: inset 0 0 0 2px currentColor; }
-    .explain-master { margin: 2px 0 0; font-size: 0.8rem; line-height: 1.35; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .explain-master { margin: 2px 0 0; font-size: 0.8rem; line-height: 1.35; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .explain-master summary { cursor: pointer; }
     .explain-master q { display: block; margin: 4px 0 0 1.2em; font-style: italic; }
     .explain-btn { align-self: flex-start; }
@@ -356,7 +356,7 @@ const MATE_GAP_PAWNS = 100;
       padding: 1px 8px; border-radius: 10px; color: #fff; font-weight: 600; white-space: nowrap;
       text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
     }
-    .current .evals { font-variant-numeric: tabular-nums; color: color-mix(in srgb, currentColor 75%, transparent); }
+    .current .evals { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
     /* Eigenes overflow-x: auf einem schmalen Handy darf die Tabelle nicht die ganze Seite verbreitern. */
     .table-wrap { overflow-x: auto; }
     /* Muss ohne Scrollbalken neben das Brett passen — auch mit der Lc0-Spalte (gemeldet 2026-10-07 am Laptop): knappe
@@ -395,7 +395,7 @@ const MATE_GAP_PAWNS = 100;
     .summary .count-jump:hover, .summary .count-jump:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent); }
     /* b1-rk-auswertung-hell-kontrast: Nullen leiser als die Zahlen, aber lesbar (55 % statt 35 %, DESIGN 3.1) — der
        Unterschied bleibt über die fehlende Unterstreichung der anklickbaren Zähler. */
-    .summary .count.zero { color: color-mix(in srgb, currentColor 55%, transparent); }
+    .summary .count.zero { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .sym {
       display: inline-block; min-width: 18px; padding: 0 2px; border-radius: 9px; box-sizing: border-box;
       color: #fff; font-weight: 700; font-size: 0.7rem; line-height: 18px; cursor: default;

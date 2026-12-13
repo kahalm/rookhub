@@ -14,7 +14,7 @@
 }
 .ctx-comment mat-icon {
   flex-shrink: 0; font-size: 20px; width: 20px; height: 20px;
-  color: color-mix(in srgb, currentColor 45%, transparent); margin-top: 1px;
+  color: color-mix(in srgb, var(--rh-ink) 45%, transparent); margin-top: 1px;
 }
 /* Kommentar-Absätze gestapelt (mehrere Zug-Kommentare untereinander). Der Wrapper ist das
    Flex-Kind neben dem Icon; lange Texte umbrechen (min-width:0). Seit 0.693.4 OHNE Höhengrenze: der ganze
@@ -69,10 +69,10 @@
 .ctx-comment .cmt-move:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 .cmt-variation-bar {
   display: flex; align-items: center; gap: 8px; margin-top: 6px;
-  font-size: 0.85em; color: color-mix(in srgb, currentColor 70%, transparent);
+  font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
 }
 
-.ctx-offline-lang { margin: 0.2rem 0 0; font-size: 0.8rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+.ctx-offline-lang { margin: 0.2rem 0 0; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 
 /* Breitbild-Stufe ≥ 2400 px: Kurs-Kommentar in der breiten Seitenspalte — größere Schrift passend zum Brett,
    Zeile ≤ ~70 Zeichen (DESIGN 4.6 Regel 4, b1-rk-loeser-kommentar-zeilenlaenge-ultrawide). */

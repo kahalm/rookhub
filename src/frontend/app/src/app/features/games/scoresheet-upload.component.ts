@@ -228,7 +228,7 @@ export const MAX_PAGES = 3;
     .sheet-page { max-width: 760px; margin: 0 auto; padding: 16px; }
     .header { display: flex; align-items: center; gap: 4px; }
     .header h1 { margin: 0; text-wrap: balance; }
-    .hint { color: color-mix(in srgb, currentColor 60%, transparent); margin: 4px 0 16px; font-size: 0.9rem; }
+    .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 4px 0 16px; font-size: 0.9rem; }
     .center { display: flex; justify-content: center; padding: 32px; }
     .notice { display: flex; align-items: center; gap: 12px; padding: 16px; }
     .load-card { padding: 0 16px; }
@@ -241,18 +241,18 @@ export const MAX_PAGES = 3;
     .pages.multi .page { flex: 1 1 0; max-width: 240px; }
     .pages.multi .preview { max-height: 220px; }
     .page figcaption { display: flex; align-items: center; gap: 4px; font-size: 0.85rem; }
-    .more { margin: 0; font-size: 0.85rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .more { margin: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .lang { width: 100%; max-width: 360px; }
     .pieces { opacity: 0.6; font-size: 0.85em; }
     .side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .side-label { font-size: 0.9rem; }
     .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .actions .need-photo { flex-basis: 100%; }
-    .quota { font-size: 0.85rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .quota { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .error { color: var(--mat-sys-error, #c62828); margin: 0; }
     .progress { margin-top: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
     .running, .done { display: flex; align-items: center; gap: 12px; }
-    .facts { font-size: 0.85rem; display: flex; flex-wrap: wrap; gap: 8px; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .facts { font-size: 0.85rem; display: flex; flex-wrap: wrap; gap: 8px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .ok { color: var(--rh-success); }
     .bad { color: var(--mat-sys-error, #c62828); }
     .warn { color: var(--rh-warn); }
@@ -260,7 +260,7 @@ export const MAX_PAGES = 3;
     .recent { display: flex; flex-direction: column; }
     .row { display: grid; grid-template-columns: 28px 120px minmax(0, 1fr) 40px 40px; align-items: center; gap: 8px;
       padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
-    .when { font-size: 0.8rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .when { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .state { opacity: 0.8; }
     @media (max-width: 520px) { .row { grid-template-columns: 28px minmax(0, 1fr) 40px 40px; } .when { display: none; } }

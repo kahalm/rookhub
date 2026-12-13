@@ -105,14 +105,14 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
     .similar > :not(summary) { margin-left: 12px; margin-right: 12px; }
     .similar[open] { padding-bottom: 6px; }
     .center { display: flex; justify-content: center; padding: 8px; }
-    .muted { font-size: 0.82rem; color: color-mix(in srgb, currentColor 65%, transparent); margin: 6px 0; }
+    .muted { font-size: 0.82rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin: 6px 0; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0;
            border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .who { display: flex; flex-direction: column; min-width: 0; font-size: 0.86rem; }
-    .meta, .branch { font-size: 0.78rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .meta, .branch { font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .actions { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
     .computing { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; white-space: nowrap;
-                 color: color-mix(in srgb, currentColor 70%, transparent); padding: 0 6px; }
+                 color: color-mix(in srgb, var(--rh-ink) 70%, transparent); padding: 0 6px; }
   `],
 })
 export class SimilarGamesComponent {

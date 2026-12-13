@@ -18,7 +18,7 @@
 
     /* Hinweiszeile unter dem Brett: Grundregel `.board-hint` global in styles.scss (d4-rk-hint-chip-schriftgroesse-buchmodus). */
     .board-hint-countdown { color: var(--rh-warn); font-weight: 500; }
-    .board-hint-tomove { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 500; color: color-mix(in srgb, currentColor 85%, transparent); }
+    .board-hint-tomove { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 500; color: color-mix(in srgb, var(--rh-ink) 85%, transparent); }
     .tomove-dot {
       width: 0.8em; height: 0.8em; border-radius: 50%; flex: 0 0 auto;
       background: #fff; border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
@@ -80,28 +80,28 @@
       display: inline-flex; align-items: center; gap: 4px;
       font-weight: 500; font-size: 0.95em;
     }
-    .qs-pill mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .qs-pill mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .qs-hearts { display: inline-flex; gap: 2px; margin-left: auto; }
     .theme-filter-bar {
       display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
       margin-top: 6px; font-size: 0.85em;
     }
-    .theme-filter-bar mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .theme-filter-bar mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .theme-chip {
       padding: 2px 8px; border-radius: 10px; text-transform: capitalize;
       background: color-mix(in srgb, currentColor 10%, transparent);
       transition: background 0.2s, color 0.2s;
     }
     .theme-chip.matched { background: #2e7d32; color: #fff; font-weight: 600; }
-    .heart-sm { font-size: 20px; width: 20px; height: 20px; color: color-mix(in srgb, currentColor 25%, transparent); }
+    .heart-sm { font-size: 20px; width: 20px; height: 20px; color: color-mix(in srgb, var(--rh-ink) 25%, transparent); }
     .heart-sm.full { color: #f44336; }
     /* d3-rk-endless-doppelte-kennzahlen: nur noch Gelöst + Sitzung → zwei Spalten. */
     .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; text-align: center; }
     .stat-value { font-size: 1.3em; font-weight: bold; display: block; }
-    .stat-label { font-size: 0.8em; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .stat-label { font-size: 0.8em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .depth-control {
       display: flex; align-items: center; justify-content: center; gap: 0.4rem;
-      margin-top: 0.5rem; font-size: 0.85em; color: color-mix(in srgb, currentColor 60%, transparent);
+      margin-top: 0.5rem; font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
     }
     .depth-label { white-space: nowrap; }
     .depth-control input[type="range"] { width: 100px; cursor: pointer; }

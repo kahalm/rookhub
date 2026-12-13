@@ -62,7 +62,7 @@ import { PreferencesService } from '../../../core/preferences.service';
   `,
   styles: [`
     .cs-label { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
-                color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 6px; }
+                color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 6px; }
     .cs-label--spaced { margin-top: 16px; }
     .cs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .cs-chip {

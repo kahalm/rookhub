@@ -111,11 +111,11 @@ function afterFen(fen: string, uci: string): string | null {
   `,
   styles: [`
     :host { display: block; }
-    .pending { margin: 4px 0 0; font-size: 0.85rem; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .pending { margin: 4px 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .cmp { margin-top: 8px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
     .head { font-size: 0.8rem; font-weight: 600; margin-bottom: 2px; }
     .row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
-    .label { min-width: 6.5em; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .label { min-width: 6.5em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .san, .line, .ev { font-family: 'Roboto Mono', monospace; }
     .spacer { flex: 1 1 auto; }
     .ev { font-weight: 600; color: var(--rh-success); }
@@ -123,7 +123,7 @@ function afterFen(fen: string, uci: string): string | null {
     .best { font-size: 0.7rem; font-weight: 700; padding: 1px 8px; border-radius: 999px;
       background: color-mix(in srgb, var(--rh-success) 18%, transparent); color: var(--rh-success); }
     .line { font-size: 0.78rem; padding: 0 0 4px 6.5em; overflow-wrap: anywhere;
-      color: color-mix(in srgb, currentColor 65%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .expl { margin: 6px 0 2px; font-size: 0.88rem; line-height: 1.45; }
     .mv { all: unset; cursor: pointer; font-weight: 500; color: var(--rh-accent, inherit); border-radius: 3px;
       text-decoration: underline dotted; text-underline-offset: 2px; }

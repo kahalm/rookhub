@@ -141,7 +141,7 @@ export interface MoveListMark {
     }
     .move-number {
       display: flex; align-items: center; justify-content: center;
-      color: color-mix(in srgb, currentColor 45%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 45%, transparent);
       background: color-mix(in srgb, currentColor 4%, transparent);
       font-size: 12px;
       user-select: none;
@@ -159,7 +159,7 @@ export interface MoveListMark {
     .move:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     /* Sichtbarer Fokus (F8-018) in der Schriftfarbe — auf dem farbigen aktiven Zug also hell. */
     .move:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-    .move.active { background: var(--rh-accent); color: var(--mat-sys-on-primary, #fff); }
+    .move.active { background: var(--rh-accent); color: var(--mat-sys-on-primary, #fff); --rh-ink: var(--mat-sys-on-primary, #fff); }
     .move-empty { display: block; }
     /* Zug-Klasse aus der Engine-Auswertung (0.836.0): kleines farbiges Schild hinter dem Zug, die Schrift schwarz oder
        weiß je nach Schildfarbe (markText) — lesbar auf hellem, dunklem und dem farbigen aktiven Grund. */
@@ -170,7 +170,7 @@ export interface MoveListMark {
     /* Zeit für den Zug (1.015.0 Restzeit, seit 1.078.0 verbrauchte Zeit): rechts im Zug, klein, in der Schriftfarbe abgeschwächt (auf dem aktiven Zug hell). */
     .clk {
       float: right; margin-left: 6px; font-size: 11px; font-weight: 400; line-height: 21px;
-      color: color-mix(in srgb, currentColor 62%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 62%, transparent);
     }
     .comment-intro { padding: 6px; }
     .cmt-move {
@@ -206,12 +206,12 @@ export interface MoveListMark {
     .var-move.active { background: var(--rh-accent); color: var(--mat-sys-on-primary); text-decoration: none; }
     .var-cmt {
       font-style: italic; margin: 0 4px;
-      color: var(--mat-sys-on-surface-variant, color-mix(in srgb, currentColor 70%, transparent));
+      color: var(--mat-sys-on-surface-variant, color-mix(in srgb, var(--rh-ink) 70%, transparent));
     }
     .comment-row {
       padding: 4px 10px 6px 50px;
       border-bottom: 1px solid color-mix(in srgb, currentColor 6%, transparent);
-      color: color-mix(in srgb, currentColor 60%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
       font-style: italic;
       font-size: 12px;
       font-family: 'Roboto', sans-serif;

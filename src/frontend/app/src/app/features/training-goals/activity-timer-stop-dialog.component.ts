@@ -106,7 +106,7 @@ export interface StopDialogResult {
     .hint-small { margin: -2px 0 0; color: var(--mat-sys-on-surface-variant); font-size: 0.78rem; }
     /* Start (Datum + Uhrzeit), Dauer, Ende (Datum + Uhrzeit) untereinander; Luft für die schwebenden Beschriftungen. */
     .fields { display: flex; flex-direction: column; gap: 12px; }
-    .unit { color: color-mix(in srgb, currentColor 55%, transparent); font-size: 0.85rem; }
+    .unit { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.85rem; }
     mat-form-field { width: 100%; }
   `]
 })

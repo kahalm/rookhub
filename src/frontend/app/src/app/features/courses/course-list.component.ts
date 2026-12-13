@@ -176,13 +176,13 @@ export interface CourseSection {
     /* a1-rk-kurse-tablet-kopf (DESIGN 5.1): zwischen 600 und 1023 px Titel links, Knöpfe rechts in Zeile 1, die Suche
        in voller Breite darunter (wie am Handy) — Regel in src/_overview.scss. */
     /* Leerzustand nach docs/DESIGN.md 5.10: globale .empty-state (zentriert, Polster) + leise Schrift. */
-    .empty-state { color: color-mix(in srgb, currentColor 60%, transparent); font-style: italic; }
+    .empty-state { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; }
 
     .course-section { margin-bottom: 28px; }
     .offline-banner { display: flex; align-items: center; gap: 8px; margin: 0 0 1rem;
                       padding: 10px 12px; border-radius: 8px; font-size: 0.9rem;
                       background: color-mix(in srgb, currentColor 7%, transparent);
-                      color: color-mix(in srgb, currentColor 80%, transparent); }
+                      color: color-mix(in srgb, var(--rh-ink) 80%, transparent); }
     .offline-banner mat-icon { flex: 0 0 auto; opacity: 0.7; }
     /* UI-Sweep z1: die Unterzeile je Abschnitt steht im ⓘ des Abschnittskopfs. */
     .section-head { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; }

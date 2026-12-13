@@ -66,14 +66,14 @@ import { downloadBlob } from '../../shared/download.util';
       transition: border-color 0.2s;
     }
     .upload-area:hover, .upload-area.dragover { border-color: var(--mat-sys-primary); }
-    .upload-area mat-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .upload-area mat-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .files h3 { margin-top: 0; }
     /* a1-rk-repertoire-edit-breite: ab 900 px Ablage links, Dateiliste rechts — beide in der Kopfbreite. */
     @media (min-width: 900px) {
       .edit-container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
       .upload-area { margin: 0; }
     }
-    .empty-state { color: color-mix(in srgb, currentColor 47%, transparent); }
+    .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
   `]
 })
 export class RepertoireEditComponent {

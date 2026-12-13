@@ -100,11 +100,11 @@ const KNOWN_REASONS = new Set(['too-many-open', 'no-engine', 'too-many-jobs', 'i
   `,
   styles: [`
     .hint { margin: 0 0 8px; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; margin: 2px 0; }
     .warn { display: flex; align-items: center; gap: 6px; color: var(--rh-warn); font-size: .85rem; }
     .warn mat-icon { font-size: 18px; width: 18px; height: 18px; flex: 0 0 auto; }
-    .group-label { font-size: .78rem; font-weight: 600; margin: 12px 0 6px; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .group-label { font-size: .78rem; font-weight: 600; margin: 12px 0 6px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .moves { display: flex; flex-wrap: wrap; gap: 6px; }
     .mv { font: inherit; font-family: 'Roboto Mono', monospace; font-size: .85rem; padding: 3px 9px; border-radius: 999px;
       border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: transparent; color: inherit; cursor: pointer;

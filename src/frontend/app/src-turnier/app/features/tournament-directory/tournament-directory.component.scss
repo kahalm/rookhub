@@ -177,7 +177,7 @@
   font-size: 0.85rem;
 }
 
-.muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+.muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 @media (max-width: 768px) {
   /* Seitenpolster 16 px wie ueberall (DESIGN 3.2, b1-t-seitenpolster-handy-8px; vorher 8 px). */

@@ -38,7 +38,7 @@ describe('Profil-Karten: Kontrast im hellen Design (a1-rk-profile-hell-blass)', 
 
   it('Hinweise mischen die Textfarbe (≥ 55 % Deckkraft)', () => {
     const pick = (cmp: Type<unknown>, cls: string) => {
-      const m = css(cmp).match(new RegExp(`\\.${cls}[^{]*\\{[^}]*color:\\s*color-mix\\(in srgb,\\s*currentColor\\s*(\\d+)%`));
+      const m = css(cmp).match(new RegExp(`\\.${cls}[^{]*\\{[^}]*color:\\s*color-mix\\(in srgb,\\s*var\\(--rh-ink\\)\\s*(\\d+)%`));
       return m ? Number(m[1]) : NaN;
     };
     expect(pick(EngineCardComponent, 'engine-hint')).toBeGreaterThanOrEqual(55);

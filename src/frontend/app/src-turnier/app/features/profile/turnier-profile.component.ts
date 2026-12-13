@@ -152,7 +152,7 @@ interface TurnierProfile {
     }
     .pw-link ::ng-deep .rh-link:hover { background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent); }
     .delete-link.mat-mdc-button { color: var(--rh-error); }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
   `],
 })
 export class TurnierProfileComponent implements OnInit {

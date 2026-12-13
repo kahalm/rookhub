@@ -39,23 +39,23 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
        das mat-card-margin der Elternseite ist kapselungsbedingt wirkungslos, wodurch
        die letzten drei Karten der Trainingsziele stumpf aneinanderstießen (0px Abstand). */
     :host { display: block; margin-bottom: 16px; }
-    .muted { color: color-mix(in srgb, currentColor 47%, transparent); font-style: italic; }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
     .small { font-size: .8rem; }
     .actions { display: flex; gap: 8px; margin-top: 8px; }
     .manual-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 8px 0; }
     .manual-fields .note-field { grid-column: 1 / -1; }
     .manual-list { list-style: none; padding: 0; margin: 12px 0 0; }
     .manual-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); font-size: .9rem; }
-    .manual-list .m-date { font-variant-numeric: tabular-nums; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .manual-list .m-date { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .manual-list .m-kind { font-weight: 600; }
     .manual-list .m-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .manual-list .m-amount .unit { color: color-mix(in srgb, currentColor 50%, transparent); font-size: .8em; }
-    .manual-list .m-note { flex: 1; color: color-mix(in srgb, currentColor 60%, transparent); overflow-wrap: anywhere; }
+    .manual-list .m-amount .unit { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-size: .8em; }
+    .manual-list .m-note { flex: 1; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); overflow-wrap: anywhere; }
     .manual-list .m-actions { display: flex; gap: 2px; margin-left: auto; }
     .manual-list .m-theme {
       font-size: .72rem; padding: 2px 8px; border-radius: 999px;
       background: color-mix(in srgb, currentColor 10%, transparent);
-      color: color-mix(in srgb, currentColor 75%, transparent);
+      color: color-mix(in srgb, var(--rh-ink) 75%, transparent);
     }
   `],
 })

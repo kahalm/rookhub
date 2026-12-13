@@ -176,7 +176,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
   styles: [`
     :host { display: block; }
     .engine-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .depth { font-size: .8rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .depth { font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .search-time { font-variant-numeric: tabular-nums; }
     .he-spacer { flex: 1 1 auto; }
     /* Tiefe + Linien als Paar (Nacharbeit UX-048): fehlt der Platz, rücken beide gemeinsam in die nächste Zeile, statt
@@ -194,19 +194,19 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
     .cmp-pick { margin-top: 8px; }
     .cmp-block { margin-top: 10px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
     .eng-label { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; margin: 6px 0 2px;
-      color: color-mix(in srgb, currentColor 75%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
     .cmp-err { display: flex; align-items: center; gap: 6px; color: var(--rh-error); font-size: .85rem; margin: 6px 0 0; }
     .cmp-err mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .cmp-warn { font-size: 16px; width: 16px; height: 16px; color: var(--rh-warn); }
-    .eng-depth { font-weight: 400; color: color-mix(in srgb, currentColor 55%, transparent); }
+    .eng-depth { font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .terminal-state { display: flex; align-items: center; gap: 6px; font-weight: 600; margin: 8px 0 0; }
     .terminal-state mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .remote-fallback mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .remote-cut, .thinking { display: flex; align-items: center; gap: 6px; font-size: .85rem; margin: 6px 0 0;
-      color: color-mix(in srgb, currentColor 65%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .remote-cut.final { color: var(--rh-warn); }
     .remote-cut mat-icon, .thinking mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .muted { color: color-mix(in srgb, currentColor 47%, transparent); font-style: italic; margin: 8px 0 0; }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; margin: 8px 0 0; }
     .lines { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
     .line-row { display: flex; gap: 8px; font-size: .9rem; }
     /* d5-rk-analyse-pfeile-nur-farbe (DESIGN 3.6): die Marke trägt die Nummer der Linie — derselbe Text steht als

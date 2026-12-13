@@ -33,7 +33,7 @@ html, body { height: 100%; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 /* Die Seite malt ihre Flaeche selbst (UX-055): vorher kam das Dunkel nur aus `color-scheme: dark` (Leinwand
    #121212). axe wertet die Leinwand nicht aus und rechnete gegen Weiss — Messfehler zuhauf, echte Verstoesse
-   blieben unsichtbar. Die Textfarbe bleibt bewusst die des Browsers: die vielen `color-mix(currentColor …)`-Toene
+   blieben unsichtbar. Die Textfarbe bleibt bewusst die des Browsers: die vielen `color-mix(var(--rh-ink) …)`-Toene
    der Komponenten rechnen von ihr aus und wuerden mit on-surface im Dunkelmodus blasser. LeagueHub/ClubHub setzen
    ihren eigenen body-Hintergrund danach, KidHub malt seine Huelle selbst. */
 body { background-color: var(--mat-sys-surface); }
@@ -528,7 +528,7 @@ body.rd-reader-mode app-footer { display: none; }
    0.88em (Puzzle-Modi konsistent, DESIGN 5.12). Feste rem-Größe, damit der umgebende Container nicht mitskaliert. */
 .board-hint {
   margin-top: 0.5rem; padding: 0.35rem 0.5rem;
-  font-size: 0.875rem; color: color-mix(in srgb, currentColor 60%, transparent);
+  font-size: 0.875rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
 }
 
@@ -545,7 +545,7 @@ body.rd-reader-mode app-footer { display: none; }
 .empty-state {
   text-align: center;
   padding: 2rem 1rem;
-  color: color-mix(in srgb, currentColor 60%, transparent);
+  color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
 }
 .empty-state > p { margin: 0.5rem 0; }
 .empty-state > mat-icon { display: block; margin: 0 auto 0.5rem; }

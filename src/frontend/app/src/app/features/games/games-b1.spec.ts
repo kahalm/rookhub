@@ -125,7 +125,7 @@ describe('UI-Sweep b1 — Auswertung (GameReviewComponent)', () => {
   it('b1-rk-auswertung-hell-kontrast: aktive Schalter in --rh-success, Nullen mit 55 %', () => {
     expect(all).toMatch(/\.toggle\.on \{ ?opacity: 1; color: var\(--rh-success\)/);
     expect(all).not.toContain('#81b64c');
-    expect(all).toMatch(/\.summary \.count\.zero \{ ?color: color-mix\(in srgb, currentColor 55%, transparent\)/);
+    expect(all).toMatch(/\.summary \.count\.zero \{ ?color: color-mix\(in srgb, var\(--rh-ink\) 55%, transparent\)/);
   });
 });
 

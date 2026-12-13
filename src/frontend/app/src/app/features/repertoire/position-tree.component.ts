@@ -77,10 +77,10 @@ import { PositionTreeNode } from '../../core/repertoire.service';
     .pt-caret mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .pt-move { font: inherit; font-variant-numeric: tabular-nums; background: none; border: none; color: inherit; cursor: pointer; padding: 1px 4px; border-radius: 4px; white-space: nowrap; }
     .pt-move:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-    .pt-no { color: color-mix(in srgb, currentColor 50%, transparent); margin-right: 3px; }
+    .pt-no { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); margin-right: 3px; }
     .pt-count { font-size: .68rem; background: color-mix(in srgb, currentColor 14%, transparent); border-radius: 9px; padding: 0 6px; flex: 0 0 auto; }
-    .pt-end { font-size: 14px; width: 14px; height: 14px; color: color-mix(in srgb, currentColor 45%, transparent); }
-    .pt-line { font-size: .74rem; color: color-mix(in srgb, currentColor 58%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .pt-end { font-size: 14px; width: 14px; height: 14px; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
+    .pt-line { font-size: .74rem; color: color-mix(in srgb, var(--rh-ink) 58%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .pt-actions { display: inline-flex; flex: 0 0 auto; }
     .pt-icon { width: 24px; height: 24px; padding: 0; border: none; background: none; color: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .pt-icon:hover { background: color-mix(in srgb, currentColor 12%, transparent); border-radius: 4px; }

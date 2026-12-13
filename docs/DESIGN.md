@@ -76,7 +76,7 @@ html.dark-theme { color-scheme: dark; @include mat.theme((color: (theme-type: da
   `rookhub_theme` (gilt dadurch über RookHub, Turnierseite, LeagueHub und ClubHub hinweg). KidHub injiziert den
   Dienst nicht und bleibt hell.
 - **Flächen:** `body { background-color: var(--mat-sys-surface) }` (`styles.scss`, UX-055). Die Textfarbe bleibt
-  die des Browsers, weil die vielen `color-mix(currentColor …)`-Töne davon ausgehen.
+  die des Browsers, weil die vielen `color-mix(var(--rh-ink) …)`-Töne davon ausgehen.
 - **Material-Rollen** direkt nutzen, wo es sie gibt: `--mat-sys-primary`, `--mat-sys-on-primary`,
   `--mat-sys-error`, `--mat-sys-surface`, `--mat-sys-surface-container-*`, `--mat-sys-on-surface(-variant)`,
   `--mat-sys-outline(-variant)` (214 Verwendungen in `src/`, 68 in `src-turnier/`).
@@ -96,7 +96,10 @@ Rahmen), je Modus ≥ 4,5:1 auf Seite, Karte und Dialog, geprüft in `src/app/co
 
 - **Getönte Flächen** nie mit dem Token direkt, sondern gemischt:
   `background: color-mix(in srgb, var(--rh-success) 18%, transparent)`.
-- **Sekundärtext:** `color: color-mix(in srgb, currentColor 60%, transparent)` (häufigster Wert, 147×).
+- **Sekundärtext:** `color: color-mix(in srgb, var(--rh-ink) 60%, transparent)` (häufigster Wert). `--rh-ink` ist
+  currentColor; **nie `currentColor` selbst in eine gemischte `color`** — Chrome/WebView 111–118 (Boox) zeigt die Schrift
+  dann gar nicht. Nur `color` ist betroffen, Flächen/Rahmen/`fill`/`outline` bleiben bei `currentColor`. Eine Fläche mit
+  eigener Schriftfarbe setzt `--rh-ink` mit. Wache: `app/ink-token.spec.ts`.
   Regel ab jetzt: **nicht unter 55 %** für lesbaren Text (60 % ergibt auf Weiß ≈ 5,7:1, 47 % nur ≈ 3,6:1).
   Trennlinien/Rahmen: `currentColor` 8–14 %.
 - **Brettfarben** (Brettthemen, Koordinaten in `styles.scss`) sind feste Werte und von der Token-Regel
@@ -2166,6 +2169,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-13 | 1.153.1 · alle Oberflächen | Abgeschwächte Schrift mischt aus `--rh-ink` statt `currentColor` (470 Stellen, Aussehen unverändert) | Chrome/WebView 111–118 zeigte diese Schrift gar nicht | Nutzerauftrag 13.12. |
 | 2026-12-13 | 1.153.0 · RookHub | Auswahlseite nach „Teilen → RookHub“: „Stellung analysieren“ / „Partieformular einlesen“ als zwei gleichrangige Karten (5.12) | Geteilte Bilder sind seit 1.152.0 nicht mehr immer Formulare | Wunsch User 13.12. |
 | 2026-12-13 | 1.152.0 · Analysebrett | „Stellung aus Bild“: Dialog Foto → Ecken (Lupe, Gitter, „Drehen“) → Prüfen (Foto und Stellung nebeneinander, beide zoombar, fragliche Felder gestrichelt) (5.12) | Stellung eines echten Bretts ohne Aufbauen von Hand übernehmen | Wunsch User 13.12. |
 | 2026-12-13 | 1.151.0 · Admin „Diagramm-Meldungen“ + E-Book-Leser | Liste „Korrigierte Stellungen“ mit Vorher/Nachher-Brettern, „Geprüft“ und „Zurücksetzen“ (5.4); „Stellung korrigieren“ im ⋮ für jeden Angemeldeten | Jeder darf korrigieren, die Verwaltung prüft nach | Wunsch User 13.12. |

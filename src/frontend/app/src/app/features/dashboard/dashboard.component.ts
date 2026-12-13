@@ -272,7 +272,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     .header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     .header-actions { display: flex; gap: 0.5rem; }
     .header-actions button mat-icon { margin-right: 0.25rem; }
-    .edit-hint { color: color-mix(in srgb, currentColor 60%, transparent); margin: 0.25rem 0 0.5rem; }
+    .edit-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0.25rem 0 0.5rem; }
     .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1rem; margin: 1rem 0; }
     /* b1-rk-dash-raster-angepinnte-kurse: ab 2400 px feste 5 Spuren — die volle Zeile der Kurs-Kachel hielt sonst alle
        auto-fit-Spuren offen (6 schmale Spalten statt 5, Zeilen endeten halb). Steht HINTER der Grundregel (gleiche
@@ -336,14 +336,14 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     .tournament-link:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
     /* Angepinnte-Kurse-Kachel: je Kurs Titel + Fortschrittsbalken + zwei Start-Buttons. */
     .pinned-courses { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 0.25rem; }
-    .pinned-empty { color: color-mix(in srgb, currentColor 55%, transparent); font-style: italic; margin: 0; font-size: 0.9rem; }
+    .pinned-empty { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-style: italic; margin: 0; font-size: 0.9rem; }
     .pinned-course { display: flex; flex-direction: column; gap: 0.5rem; }
     .pinned-course + .pinned-course { border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); padding-top: 0.75rem; }
     .pc-header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
     .pc-name { font-weight: 600; font-size: 0.92rem; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; }
     .pc-name:hover, .pc-name:focus-visible { text-decoration: underline; }
-    .pc-prog { font-variant-numeric: tabular-nums; font-size: 0.8rem; color: color-mix(in srgb, currentColor 60%, transparent); white-space: nowrap; display: inline-flex; align-items: center; gap: 0.25rem; }
-    .pc-prog-done { color: color-mix(in srgb, #f9a825 85%, currentColor); font-weight: 600; }
+    .pc-prog { font-variant-numeric: tabular-nums; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); white-space: nowrap; display: inline-flex; align-items: center; gap: 0.25rem; }
+    .pc-prog-done { color: color-mix(in srgb, #f9a825 85%, var(--rh-ink)); font-weight: 600; }
     .pc-done-icon { font-size: 16px; width: 16px; height: 16px; }
     .pc-bar { border-radius: 999px; overflow: hidden; height: 6px; }
     .pc-bar ::ng-deep .mdc-linear-progress__buffer { border-radius: 999px; }

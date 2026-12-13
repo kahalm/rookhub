@@ -75,13 +75,13 @@ export type CalcGradeDialogResult = CalcGrade | null;
     </mat-dialog-actions>
   `,
   styles: [`
-    .cg-intro { margin: 0 0 10px; font-size: .88rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .cg-intro { margin: 0 0 10px; font-size: .88rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .cg-choice {
       display: flex; align-items: center; gap: 6px; margin: 0 0 12px;
       font-size: .9rem; font-weight: 600; color: #f57f17;
     }
     .cg-choice mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .cg-choice--none { color: color-mix(in srgb, currentColor 55%, transparent); font-weight: 400; }
+    .cg-choice--none { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-weight: 400; }
     .cg-option {
       display: flex; align-items: center; gap: 10px; width: 100%;
       padding: 10px 12px; margin-bottom: 6px;

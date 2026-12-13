@@ -108,7 +108,7 @@ import { FooterPresenceService } from './footer-presence';
   `,
   styles: [`
     /* 60 % statt 47 % (a1-t-fuss-kontrast): 47 % ergab hell 3,6:1 bei 12-px-Schrift, 60 % ≈ 5,7:1 (DESIGN 3.1/7). */
-    .app-footer { text-align: center; padding: 8px; color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.75rem; }
+    .app-footer { text-align: center; padding: 8px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.75rem; }
     .legal-group { display: contents; }
     /* Am Handy ausblenden ist RookHubs Vorgabe (das Menue traegt Hilfe/Changelog mit Version/
        Feedback/Discord selbst, UX-053). Die Turnierseite hat keinen solchen Ersatz und schaltet es per Input ab —
@@ -138,7 +138,7 @@ import { FooterPresenceService } from './footer-presence';
     .version-link { cursor: pointer; }
     /* Hover voll deckend statt 65 % des schon gedaempften Tons — sonst waere Hover blasser als Ruhe (a1-t-fuss-kontrast). */
     .version-link:hover { color: var(--mat-sys-on-surface); text-decoration: underline; }
-    .footer-sep { margin: 0 6px; color: color-mix(in srgb, currentColor 40%, transparent); }
+    .footer-sep { margin: 0 6px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     /* Markenfarben je Modus abgestimmt (UX-055), jeweils mindestens 4,5:1 auf der Seite: Discord-Blau #5865F2
        hatte im Dunkeln 4,07:1, Ko-fi #ff5e5b im Hellen 3,0:1. Hell dunkler, dunkel heller getoent. */
     .discord-link {
@@ -182,11 +182,11 @@ import { FooterPresenceService } from './footer-presence';
     .changelog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .changelog-header h3 { margin: 0; color: inherit; }
     .changelog-header button {
-      background: none; border: none; color: color-mix(in srgb, currentColor 47%, transparent); font-size: 1.5rem; cursor: pointer;
+      background: none; border: none; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-size: 1.5rem; cursor: pointer;
     }
     .changelog-header button:hover { color: inherit; }
     .changelog-entry { margin-bottom: 12px; }
-    .changelog-date { color: color-mix(in srgb, currentColor 60%, transparent); font-size: 0.85rem; margin-left: 8px; }
+    .changelog-date { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.85rem; margin-left: 8px; }
     .changelog-entry ul { margin: 4px 0 0 20px; padding: 0; }
     .changelog-entry li { font-size: 0.85rem; margin-bottom: 2px; }
     .changelog-more {

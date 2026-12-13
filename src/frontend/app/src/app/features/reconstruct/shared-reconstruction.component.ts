@@ -224,13 +224,13 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
     .viewer { padding: 16px; }
     .header { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
     .header h1 { margin: 0; font-size: 1.3rem; }
-    .meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.85rem; color: color-mix(in srgb, currentColor 60%, transparent); }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .result { color: var(--rh-accent); font-weight: 600; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
     .chip { font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, currentColor 10%, transparent); }
     .chip.ok { background: color-mix(in srgb, var(--rh-success) 18%, transparent); }
     .chip.warn { background: color-mix(in srgb, var(--rh-warn) 22%, transparent); }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: 0.85rem; }
     .body { display: flex; gap: 16px; align-items: stretch; }
     .board-section { width: var(--board-size); display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -251,7 +251,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
     .move:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .move.current { background: color-mix(in srgb, var(--rh-accent) 28%, transparent); font-weight: 600; }
     .move.unsure { font-style: italic; opacity: 0.85; }
-    .move .no { color: color-mix(in srgb, currentColor 55%, transparent); margin-right: 2px; }
+    .move .no { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); margin-right: 2px; }
     .gap-row, .pos-row { display: flex; align-items: center; gap: 6px; margin: 6px 0; line-height: 1.4; }
     .gap-row { padding: 6px 8px; border: 1px dashed color-mix(in srgb, currentColor 35%, transparent); border-radius: 8px; }
     .pos-row { cursor: pointer; padding: 2px 4px; border-radius: 4px; }

@@ -223,7 +223,7 @@ const POLL_MS = 3_000;
     .status { margin: .5rem 0; display: flex; gap: 6px; flex-wrap: wrap; }
     .status.failed { color: var(--rh-error); }
     .perspective { margin: 0; }
-    .muted { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; }
     .body { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 16px; align-items: start; margin-top: 10px; }
     .board-col app-chess-board { display: block; width: 100%; }

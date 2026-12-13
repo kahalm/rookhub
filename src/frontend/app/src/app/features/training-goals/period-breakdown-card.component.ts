@@ -30,25 +30,25 @@ import { formatDuration } from './duration.util';
     .pb-periods { font-size: .8rem; }
     .pb-nav { display: flex; align-items: center; gap: 4px; }
     .pb-label { font-size: .9rem; font-weight: 600; min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
-    .pb-all .pb-label { min-width: 0; font-weight: 500; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .pb-all .pb-label { min-width: 0; font-weight: 500; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     /* d12: am Handy stehen Pfeile und Datum bündig mit dem Karteninhalt statt eingerückt unter dem Umschalter. */
     @media (max-width: 599.98px) {
       .pb-nav { width: 100%; justify-content: space-between; }
       .pb-nav.pb-all { justify-content: flex-start; }
     }
     .pb-empty { margin-top: 14px; }
-    .muted { color: color-mix(in srgb, currentColor 55%, transparent); }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .small { font-size: .85rem; }
     .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px 28px; }
     .breakdowns.period { margin-top: 16px; }
-    .bd-title { font-size: .8rem; font-weight: 600; color: color-mix(in srgb, currentColor 60%, transparent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .03em; }
+    .bd-title { font-size: .8rem; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .03em; }
     .bd-row { display: flex; align-items: center; gap: 8px; font-size: .85rem; margin-bottom: 5px; }
     .bd-label { flex: 0 0 32%; }
     .bd-bar { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
     .bd-fill { display: block; height: 100%; border-radius: 4px; }
     .bd-fill.src { background: #1976d2; }
     .bd-fill.thm { background: #6a1b9a; }
-    .bd-val { flex: 0 0 auto; color: color-mix(in srgb, currentColor 65%, transparent); font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
+    .bd-val { flex: 0 0 auto; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
   `],
 })
 export class PeriodBreakdownCardComponent implements OnChanges {

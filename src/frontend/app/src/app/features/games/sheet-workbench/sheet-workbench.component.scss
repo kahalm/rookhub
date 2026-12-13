@@ -8,7 +8,7 @@
   --sw-paper: var(--paper, var(--mat-sys-surface, #fff));
   --sw-surface: var(--surface, var(--mat-sys-surface-container-low, transparent));
   --sw-line: var(--line, color-mix(in srgb, currentColor 22%, transparent));
-  --sw-muted: var(--muted, color-mix(in srgb, currentColor 62%, transparent));
+  --sw-muted: var(--muted, color-mix(in srgb, var(--rh-ink) 62%, transparent));
   --sw-track: var(--track, color-mix(in srgb, currentColor 8%, transparent));
   --sw-warn: var(--warn, var(--rh-warn));
   --sw-ok: var(--ok, var(--rh-success));

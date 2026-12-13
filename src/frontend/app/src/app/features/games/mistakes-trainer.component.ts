@@ -171,11 +171,11 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
     .game { display: inline-block; margin-top: 2px; font-size: 0.8rem; color: inherit; opacity: 0.75; }
     .dismiss { opacity: 0.75; }
     .head .mark { margin-left: auto; }
-    .evals { font-variant-numeric: tabular-nums; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .evals { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .prompt { margin: 6px 0 0; }
     .prompt.right { color: var(--rh-success); font-weight: 500; }
     .prompt.wrong { color: var(--rh-error); }
-    .cost { margin: 2px 0 0; font-size: 0.85rem; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .cost { margin: 2px 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .eval-view { display: block; }
     .empty-state, .summary { margin: 8px 0; }
     .actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }

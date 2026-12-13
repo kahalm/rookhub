@@ -176,7 +176,7 @@ export interface PgnViewerData {
       font-size: 14px;
     }
     .result { color: var(--rh-accent); font-weight: 500; }
-    .event, .date { color: color-mix(in srgb, currentColor 60%, transparent); }
+    .event, .date { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
     .viewer-body {
       display: flex;

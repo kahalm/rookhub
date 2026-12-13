@@ -154,12 +154,12 @@ export interface HoleBoardView {
     .spacer { flex: 1; }
     .summary-row { flex-wrap: nowrap; gap: 2px; }
     .summary { flex: 1 1 auto; min-width: 0; font-size: 12px; line-height: 1.4;
-      color: color-mix(in srgb, currentColor 75%, transparent); }
+      color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
     .summary .part { white-space: nowrap; }
     .progress { padding: 6px 8px; font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
-    .note { margin: 4px 8px; font-size: 12px; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .note { margin: 4px 8px; font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .note.warn { color: var(--mat-sys-error, #b00020); }
-    .intro { margin: 12px 8px; font-size: 13px; color: color-mix(in srgb, currentColor 70%, transparent); }
+    .intro { margin: 12px 8px; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .list-head { padding: 4px 8px; font-size: 12px; font-weight: 500; }
     .list { flex: 1; overflow-y: auto; min-height: 0; }
     .hole { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
@@ -170,10 +170,10 @@ export interface HoleBoardView {
     .hole-main { display: flex; align-items: baseline; gap: 8px; }
     .move { font-weight: 600; font-family: 'Roboto Mono', monospace; }
     .share { font-size: 13px; }
-    .freq { font-size: 12px; margin-left: auto; color: color-mix(in srgb, currentColor 65%, transparent); }
+    .freq { font-size: 12px; margin-left: auto; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .hole-path { font-family: 'Roboto Mono', monospace; font-size: 12px; white-space: nowrap; overflow: hidden;
-      text-overflow: ellipsis; color: color-mix(in srgb, currentColor 75%, transparent); }
-    .hole-meta { font-size: 11px; color: color-mix(in srgb, currentColor 60%, transparent); }
+      text-overflow: ellipsis; color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
+    .hole-meta { font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
   `],
 })
 export class RepertoireHolesComponent implements OnInit, OnChanges, OnDestroy {
