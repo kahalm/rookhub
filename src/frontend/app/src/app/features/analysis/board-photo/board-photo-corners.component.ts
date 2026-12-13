@@ -54,21 +54,21 @@ const GRAB = 32;
       cursor: crosshair; user-select: none; -webkit-user-select: none;
       background: color-mix(in srgb, currentColor 10%, transparent); }
     line { vector-effect: non-scaling-stroke; }
-    .bc-line-back { stroke: #000; stroke-width: 3; opacity: .55; }
-    .bc-line { stroke: #fff; stroke-width: 1.25; }
-    .bc-corner circle { fill: rgba(0, 0, 0, .35); stroke: #fff; stroke-width: 2.5; vector-effect: non-scaling-stroke; cursor: grab; }
-    .bc-corner.a1 circle { stroke: #ffb300; stroke-width: 4; }
-    .bc-corner .bc-dot { fill: #fff; stroke: none; }
+    .bc-line-back { stroke: var(--rh-photo-edge); stroke-width: 3; opacity: .55; }
+    .bc-line { stroke: var(--rh-photo-line); stroke-width: 1.25; }
+    .bc-corner circle { fill: rgba(0, 0, 0, .35); stroke: var(--rh-photo-line); stroke-width: 2.5; vector-effect: non-scaling-stroke; cursor: grab; }
+    .bc-corner.a1 circle { stroke: var(--rh-photo-check); stroke-width: 4; }
+    .bc-corner .bc-dot { fill: var(--rh-photo-line); stroke: none; }
     .bc-corner:focus { outline: none; }
     .bc-corner:focus-visible circle { stroke-width: 6; }
-    .bc-label { fill: #fff; stroke: #000; stroke-width: 4px; paint-order: stroke; vector-effect: non-scaling-stroke; font-weight: 700;
+    .bc-label { fill: var(--rh-photo-line); stroke: var(--rh-photo-edge); stroke-width: 4px; paint-order: stroke; vector-effect: non-scaling-stroke; font-weight: 700;
       text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-    .bc-loupe { position: absolute; top: 4px; left: 4px; width: 132px; height: 132px; border-radius: 50%; background: #808080;
-      border: 3px solid #fff; box-shadow: 0 0 0 2px #000; pointer-events: none; }
+    .bc-loupe { position: absolute; top: 4px; left: 4px; width: 132px; height: 132px; border-radius: 50%; background: var(--rh-photo-blank);
+      border: 3px solid var(--rh-photo-line); box-shadow: 0 0 0 2px var(--rh-photo-edge); pointer-events: none; }
     .bc-loupe.right { left: auto; right: 4px; }
     .bc-cross-back, .bc-cross { fill: none; vector-effect: non-scaling-stroke; }
-    .bc-cross-back { stroke: #000; stroke-width: 3; }
-    .bc-cross { stroke: #fff; stroke-width: 1; }
+    .bc-cross-back { stroke: var(--rh-photo-edge); stroke-width: 3; }
+    .bc-cross { stroke: var(--rh-photo-line); stroke-width: 1; }
   `],
 })
 export class BoardPhotoCornersComponent {

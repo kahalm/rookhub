@@ -167,10 +167,10 @@ const KNOWN_ERRORS = [...LIMITS, 'unsupportedImage', 'invalidCorners', 'tooLarge
     .bp-both > :first-child { position: sticky; top: 0; }
     .bp-photo { display: block; width: 100%; height: auto; cursor: pointer; }
     polygon { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-    .bp-q-back { stroke: #000; stroke-width: 4; opacity: .6; }
-    .bp-q { stroke: #ffb300; stroke-width: 2; stroke-dasharray: 5 3; }
-    .bp-sel-back { stroke: #000; stroke-width: 7; }
-    .bp-sel { stroke: #4fc3f7; stroke-width: 4; }
+    .bp-q-back { stroke: var(--rh-photo-edge); stroke-width: 4; opacity: .6; }
+    .bp-q { stroke: var(--rh-photo-check); stroke-width: 2; stroke-dasharray: 5 3; }
+    .bp-sel-back { stroke: var(--rh-photo-edge); stroke-width: 7; }
+    .bp-sel { stroke: var(--rh-photo-selected); stroke-width: 4; }
     .bp-below .hint { margin: 0; }
     .bp-actions { flex-wrap: wrap; }
     @media (max-width: 719px) { .bp-both { grid-template-columns: minmax(0, 1fr); } .bp-both > :first-child { position: static; } }

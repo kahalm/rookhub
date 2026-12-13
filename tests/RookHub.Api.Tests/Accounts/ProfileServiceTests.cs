@@ -296,6 +296,20 @@ public class ProfileServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task DeleteAccount_DetachesBoardPhotoReads_KeepsTheBilling()
+    {
+        var id = await CreateUserWithPasswordAsync("photogone", "secret123");
+        _db.BoardPhotoReads.Add(new Models.BoardPhotoRead { UserId = id, CreatedAt = DateTime.UtcNow, CostMicroUsd = 60_000, Model = "m" });
+        await _db.SaveChangesAsync();
+
+        await _profileService.DeleteAccountAsync(id, "secret123");
+
+        var read = await _db.BoardPhotoReads.AsNoTracking().SingleAsync();
+        Assert.Null(read.UserId);
+        Assert.Equal(60_000, read.CostMicroUsd);
+    }
+
+    [Fact]
     public async Task DeleteAccount_LeavesTheDiscordReleaseNote()
     {
         // A1-011: Die Kontolöschung macht die Discord-ID frei. Der Vermerk geht im selben Save wie die

@@ -92,6 +92,7 @@ Rahmen), je Modus ≥ 4,5:1 auf Seite, Karte und Dialog, geprüft in `src/app/co
 | `--rh-warn` | #bf360c | #ffb74d | Warnung, unsicher |
 | `--rh-info` | #1565c0 | #90caf9 | Information |
 | `--rh-hint` | #8a5300 | #ffb74d | „mit Hilfe/Tipp“ (Glühbirne im Kursfortschritt) — hell Bernstein-Braun, klar weg vom Fehler-Rot (`--rh-warn` hell #bf360c lag im Ton fast auf `--rh-error`); E-Ink #4d4d4d (0.808.x, d4) |
+| `--rh-photo-line`/`-edge`/`-blank`/`-check`/`-selected`, `--rh-square-check`/`-selected` | fest | = hell | Zeichnung über Foto bzw. Brett in „Stellung aus Bild“ (5.12), nicht für Text |
 
 - **Getönte Flächen** nie mit dem Token direkt, sondern gemischt:
   `background: color-mix(in srgb, var(--rh-success) 18%, transparent)`.

@@ -45,6 +45,11 @@ html {
   --rh-print-ink: #000;
   --rh-print-paper: #fff;
   --rh-print-rule: #bbb;
+  // Zeichnung ÜBER einem Foto („Stellung aus Bild“): helle Linie mit dunkler Kontur, unabhängig vom Modus.
+  --rh-photo-line: #fff; --rh-photo-edge: #000; --rh-photo-blank: #808080;
+  --rh-photo-check: #ffb300; --rh-photo-selected: #4fc3f7;
+  // Dieselben zwei Markierungen auf dem Brett (heller Feldgrund → dunklere Töne); E-Ink: Tinte.
+  --rh-square-check: #b35c00; --rh-square-selected: #01579b;
   --rh-board-brown-l: #f0d9b5; --rh-board-brown-d: #b58863;
   --rh-board-blue-l: #d4e3ed; --rh-board-blue-d: #5882a1;
   --rh-board-green-l: #eeeed2; --rh-board-green-d: #769656;

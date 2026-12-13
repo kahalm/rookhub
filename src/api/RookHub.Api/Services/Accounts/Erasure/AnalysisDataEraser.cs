@@ -27,6 +27,9 @@ internal static class AnalysisDataEraser
         var studies = await db.LineStudies.Include(s => s.Positions).Where(s => s.UserId == userId).ToListAsync();
         db.LineStudyPositions.RemoveRange(studies.SelectMany(s => s.Positions));
         db.LineStudies.RemoveRange(studies);
+        // „Stellung aus Bild“ (1.152.0): die Abrechnungszeile bleibt, verliert aber den Konto-Bezug — das SetNull am FK
+        // feuert nicht, weil die Nutzerzeile nur anonymisiert wird.
+        foreach (var read in await db.BoardPhotoReads.Where(r => r.UserId == userId).ToListAsync()) read.UserId = null;
         // Zugvergleiche (0.602.0): die Zeilen cascaden am Kopf; ihre Aufträge stehen in AnalysisJobs und gehen oben mit.
         // Unter InMemory cascadet nichts — die Zeilen deshalb ausdrücklich.
         var comparisons = await db.MoveComparisons.Include(c => c.Lines).Where(c => c.UserId == userId).ToListAsync();

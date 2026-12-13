@@ -37,7 +37,7 @@ je DELETE), ohne große Spalten zu laden.
 | Admin-/Direktnachrichten (gelesen) | 365 Tage; ungelesene bleiben | Aufräumlauf | `Retention:MessagesDays` (365) |
 | Formular-Einlesungen, gescheitert | Foto + Lesung nach 30 Tagen geleert (Zeile bleibt fürs Kontingent) | Aufräumlauf | `Retention:ScoresheetFailedDays` (30) |
 | Formular-Einlesungen, übernommen (RookHub) | Foto bleibt bei der Partie; geht mit der Partie, dem Konto oder per `DELETE /api/scoresheets/{id}` | — | — |
-| „Stellung aus Bild“ (`BoardPhotoReads`: Konto, Zeitpunkt, Tokens, Kosten) — das Bild selbst liegt nur während der Anfrage im Arbeitsspeicher | bis zur Kontolöschung, danach ohne Konto-Bezug (Abrechnung) | `SetNull` am Konto | — |
+| „Stellung aus Bild“ (`BoardPhotoReads`: Konto, Zeitpunkt, Tokens, Kosten) — das Bild selbst liegt nur während der Anfrage im Arbeitsspeicher | bis zur Kontolöschung, danach ohne Konto-Bezug (Abrechnung) | `AnalysisDataEraser` leert `UserId` | — |
 | Formular-Archiv der Liga-Einlesungen (`ScoresheetScanArchives`) | 365 Tage | Aufräumlauf (und beim Abschluss einer Liga-Einlesung) | fest (`ScoresheetScanService.ArchiveRetention`) |
 | Gemeinsame Anmeldung (`SharedSessionService`) | 30 Tage | Ablauf beim Prüfen | fest |
 | Discord-Verknüpfungs-Token | 30 Tage | Ablauf beim Prüfen | `Discord:LinkTokenMaxAgeDays` (30) |

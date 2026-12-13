@@ -141,9 +141,9 @@ html:root .tomove-dot.black { background: #000; border: 2px solid color-mix(in s
 /* Board theme overrides — 2x2 checkerboard SVG tiled 4x4 = 8x8 board */
 // Stellungs-Editor mit markierten Feldern („Stellung aus Bild“): zu prüfen = gestrichelt, ausgewählt = durchgezogen. Rahmen
 // statt Fläche, damit die Figur darauf lesbar bleibt und E-Ink ohne Farbe auskommt. Feste Werte wie alle Brettfarben (DESIGN 3.1).
-cg-board square.ps-check { outline: 3px dashed #b35c00; outline-offset: -3px; }
-cg-board square.ps-selected { outline: 4px solid #01579b; outline-offset: -4px; }
-html.eink cg-board square.ps-check, html.eink cg-board square.ps-selected { outline-color: #000; }
+cg-board square.ps-check { outline: 3px dashed var(--rh-square-check); outline-offset: -3px; }
+cg-board square.ps-selected { outline: 4px solid var(--rh-square-selected); outline-offset: -4px; }
+html.eink cg-board square.ps-check, html.eink cg-board square.ps-selected { outline-color: var(--rh-print-ink); }
 
 .board-theme-blue cg-board {
   background-color: #d4e3ed;
