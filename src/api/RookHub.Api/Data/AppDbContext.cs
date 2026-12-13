@@ -227,6 +227,8 @@ public partial class AppDbContext : DbContext
     public DbSet<CiBuildReport> CiBuildReports => Set<CiBuildReport>();
     public DbSet<SavedGame> SavedGames => Set<SavedGame>();
     public DbSet<ScoresheetScan> ScoresheetScans => Set<ScoresheetScan>();
+    public DbSet<BoardPhotoRead> BoardPhotoReads => Set<BoardPhotoRead>();
+    public DbSet<BoardPhotoMonth> BoardPhotoMonths => Set<BoardPhotoMonth>();
     public DbSet<ScoresheetScanArchive> ScoresheetScanArchives => Set<ScoresheetScanArchive>();
     public DbSet<TacticCandidate> TacticCandidates => Set<TacticCandidate>();
     public DbSet<ScoresheetScanPage> ScoresheetScanPages => Set<ScoresheetScanPage>();

@@ -233,6 +233,7 @@
           <div class="io-actions">
             <button mat-stroked-button (click)="loadFen()"><mat-icon>input</mat-icon> {{ 'analysis.loadFen' | translate }}</button>
             <button mat-stroked-button (click)="startEditing()"><mat-icon>grid_view</mat-icon> {{ 'analysis.setup.button' | translate }}</button>
+            <app-board-photo-button (apply)="onSetupApply($event)" />
           </div>
           <mat-form-field appearance="outline" class="full">
             <mat-label>{{ 'analysis.pgn' | translate }}</mat-label>

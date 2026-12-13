@@ -171,6 +171,11 @@ services:
       # ApiKey2 schaltet den Text-Client NICHT ein.
       Anthropic__ApiKey2: ${ANTHROPIC_API_KEY_2:-}
       Anthropic__TextApiKey2: ${ANTHROPIC_TEXT_API_KEY_2:-}
+      # „Stellung aus Bild“ am Analysebrett (1.152.0) über Anthropic__ApiKey: an/aus, EIN Monatslimit in Dollar über alle
+      # Konten (leer = 50), Bilder je Konto und Tag (leer = 20, Admins ausgenommen). Vom Formular-Budget unabhängig.
+      BoardPhoto__Enabled: ${BOARD_PHOTO_ENABLED:-}
+      BoardPhoto__MonthlyLimitUsd: ${BOARD_PHOTO_MONTHLY_USD:-}
+      BoardPhoto__DailyPerUser: ${BOARD_PHOTO_DAILY:-}
       # Begründungen der Fehler-Vergleiche der Vereinspartien ab FableFrom über Claude Fable (0.911.0); Schlüssel leer =
       # Anthropic__ApiKey. Dev standardmäßig aus (kostet je Aufruf).
       ClubMistakeComparisons__ExplainWithAnthropic: ${CLUB_MISTAKE_EXPLAIN_WITH_ANTHROPIC:-false}

@@ -690,7 +690,7 @@
     "privacy": {
       "title": "Adatvédelmi nyilatkozat",
       "link": "Adatvédelmi nyilatkozat",
-      "updated": "Utoljára frissítve: 2026. november 15.",
+      "updated": "Utoljára frissítve: 2026. december 13.",
       "tocTitle": "Tartalom",
       "intro": "A RookHub egy sakk-edzőplatform (feladványok, végtelen mód, tanfolyamok, repertoárok). Ez a nyilatkozat elmagyarázza, hogyan kezeljük a személyes adatokat a GDPR alapján.",
       "introLeagueHub": "A LeagueHub (a RookHub része) összeállítás-előrejelzéseket készít csapatmérkőzésekhez, és vezeti a résztvevő klubok játszmaadatbázisát. A fiók ugyanaz, mint a RookHubon. Ez a nyilatkozat a személyes adatok GDPR szerinti kezeléséről tájékoztat.",
@@ -757,10 +757,11 @@
       "thirdLogging": "Elasticsearch/Kibana: saját üzemeltetésű naplózás/monitorozás az infrastruktúránkon.",
       "thirdPush": "A böngészőgyártók push-szolgáltatásai: csak ha bekapcsolod a push-értesítéseket — részletek a „Push-értesítések” részben.",
       "thirdHosting": "Tárhely: saját szerver-infrastruktúrán működik TLS fordított proxy-val.",
-      "thirdAnthropic": "Anthropic PBC (USA): a Claude nevű MI-modelljével olvassa be a játszmalapok fényképeit, egy adminisztrátor kérésére összefoglalókat ír klubjátszmákról, és megírja az újabb klubjátszmák hiba-összehasonlításainak indoklásait — részletek az „MI-szolgáltatások” részben.",
+      "thirdAnthropic": "Anthropic PBC (USA): a Claude nevű MI-modelljével olvassa be a játszmalapok fényképeit és a lefényképezett táblák kivágásait, egy adminisztrátor kérésére összefoglalókat ír klubjátszmákról, és megírja az újabb klubjátszmák hiba-összehasonlításainak indoklásait — részletek az „MI-szolgáltatások” részben.",
       "thirdTextLlm": "Nyelvimodell-szerver (NVIDIA DGX Spark, Ausztria): játszma-összefoglalókat, hibamagyarázatokat, roastokat és tanfolyam-fordításokat készít, és feldolgozza a „Kérdezd a kommentárokat” kérdéseit; a szervert e weboldal üzemeltetője maga működteti, az adatok nem kerülnek harmadik félhez — részletek az „MI-szolgáltatások” részben.",
       "aiTitle": "MI-szolgáltatások",
       "aiScoresheet": "Játszmalap beolvasása (a RookHubban a „Játszmalap beolvasása” menüpontban, a LeagueHubban a klubjátszmáknál — ott bejelentkezés nélkül is, megosztási linken keresztül): a fényképet beolvasásra továbbítjuk az egyesült államokbeli Anthropic PBC-nek, amelynek Claude nevű MI-modellje leírja a lépéseket és a fejléc adatait. Ez harmadik országba történő adattovábbítás. Az olvasás az üzemeltető egyik Claude-fiókján keresztül történik; hogy az Anthropic tárolja-e és meddig az adatokat, illetve felhasználja-e őket modelljei fejlesztésére, az e fiók feltételeitől és adatvédelmi beállításaitól függ. Az Anthropickal nincs adatfeldolgozási szerződés. A jogalap számodra a szerződés teljesítése (GDPR 6. cikk (1) b) pont), a játszmalapon szereplő más személyek esetében pedig a lejátszott játszmák rögzítéséhez fűződő jogos érdek (GDPR 6. cikk (1) f) pont). Nálunk a fénykép a RookHubban a játszmánál marad, amíg nem törlöd (ha a beolvasás nem sikerült, 30 napig). A LeagueHubban eltávolítjuk a beolvasásból, amint azt átveszik vagy elvetik; addig a klub adminisztrátorai is látják a beolvasást a fényképpel együtt. Ezután a fényképet a felismerés által kiolvasott adatokkal és az átvett játszmával együtt 365 napig megőrizzük a beolvasás javítása érdekében (jogos érdek, GDPR 6. cikk (1) f) pont) — az üzemeltetők, valamint a játszma utólagos javításához a feltöltő és a klub adminisztrátorai látják; ezután automatikusan töröljük, a fiókoddal együtt azonnal. A fiókkal nyitva hagyott beolvasás megőrzi a fényképet, amíg nem törlöd a beolvasást vagy a fiókodat; a fiók nélküli (megosztási linken keresztüli), soha át nem vett beolvasást 14 nap után kiürítjük. Fénykép nélkül a beolvasáskor semmi sem kerül az Anthropichoz.",
+      "aiBoardPhoto": "Állás képről (elemzőtábla, csak bejelentkezve): a fényképeden megjelölöd a tábla négy sarkát; a készüléked kivágja a táblát a figuráknak hagyott peremmel, körülötte mindent szürkére fest, és csak ezt a kivágást küldi el. A szerverünk továbbítja az egyesült államokbeli Anthropic PBC-nek, amelynek Claude nevű MI-modellje kiolvassa az állást (harmadik országba történő adattovábbítás; ugyanaz a Claude-fiók és ugyanazok a feltételek, mint a játszmalapoknál, adatfeldolgozási szerződés nélkül). Nálunk a kivágás csak az olvasás idejére van a memóriában, nem tároljuk; csak azt jegyezzük fel, hogy a fiókod képet olvastatott be, mikor és mennyibe került (napi határ és havi keret). Kérjük, ügyelj arra, hogy a kivágáson ne látszódjanak személyek. A jogalap a szerződés teljesítése (GDPR 6. cikk (1) b) pont).",
       "aiClubGames": "Klubjátszmák a LeagueHubban: egy adminisztrátor a klubadatbázis egy játszmájához összefoglalót kérhet. Ezt a Claude (Anthropic PBC, USA) írja; ehhez beolvassa a játszmát a játékosok nevével és Élő-pontszámával, az értékeléseket és a hiba-összehasonlításokat. Ezenfelül a Claude a 2026. november 6-án vagy később játszott klubjátszmáknál megírja az automatikus hiba-összehasonlítások indoklásait; ehhez csak az adott pillanat állása, lépései és értékelései kerülnek az Anthropichoz, nevek nem. Ez harmadik országba történő adattovábbítás. Mindkettő az üzemeltető Anthropicnál vezetett fiókján keresztül történik; hogy az Anthropic tárolja-e és meddig az adatokat, illetve felhasználja-e őket modelljei fejlesztésére, az e fiók feltételeitől és adatvédelmi beállításaitól függ. Az Anthropickal nincs adatfeldolgozási szerződés. A jogalap a klub játszmáinak edzési célú kiértékeléséhez fűződő jogos érdek (GDPR 6. cikk (1) f) pont). Az összefoglaló és az indoklások a játszmánál maradnak, és vele együtt törlődnek.",
       "aiLocal": "Az imént említett klubjátszmákon kívül a játszmák összefoglalása, a hibák magyarázata és a „Roast my game” nem az Anthropicon keresztül működik, hanem egy különálló, ausztriai nyelvimodell-szerveren (NVIDIA DGX Spark), amelyet e weboldal üzemeltetője maga működtet. Ehhez a játszma adatait titkosítva továbbítjuk oda, az összefoglalásnál és a roastnál a játékosok nevét és Élő-pontszámát is. Az adatok eközben nem kerülnek harmadik félhez. Ugyanezen a szerveren fut a „Kérdezd a kommentárokat” (a kérdésed szövege) és a tanfolyam-fordítás is; a fordítások csak a tanfolyam szövegeit érintik (kommentárok, változatcímek, fejezetnevek), rád vonatkozó adatokat nem.",
       "botTitle": "Discord bot",
@@ -3331,7 +3332,65 @@
       "failed": "Nincs értékelés"
     },
     "nodesProgress": "{{nodes}}/{{goal}} csomópont",
-    "nodes": "Csomópontok"
+    "nodes": "Csomópontok",
+    "boardPhoto": {
+      "title": "Állás képről",
+      "pickHint": "Fényképezz le egy valódi táblát, vagy válassz róla képet. Ezután megérinted a négy sarkot, és Claude kiolvassa az állást – utána neked kell ellenőrizned.",
+      "privacy": "Csak a táblát tartalmazó kivágás kerül beolvasásra az Anthropichoz (USA), körülötte előbb mindent szürkére festünk. A RookHub nem tárolja a képet.",
+      "cornersTitle": "Fénykép a tábla sarkaival",
+      "cornersHint": "Érintsd meg a 64 mező négy sarkát (nem a fakeretét), tetszőleges sorrendben – {{n}} a 4-ből. Tartsd rajta az ujjad: a nagyító mutatja, hol van a sarok.",
+      "checkHint": "Illik a rács a mezőkre, és az a1 (narancssárga) ott van, ahol világos bal oldali bástyája kezd? A sarkok elhúzhatók, az „Elforgatás” egy sarokkal arrébb teszi az a1-et.",
+      "badCorners": "Ez a négy pont nem alkot táblát. Mozdítsd el a sarkokat, vagy kezdd elölről.",
+      "small": "A mezők kicsik ezen a képen – számíts hibákra. A közelebbről készült fénykép jobban olvasható.",
+      "tooSmall": "A tábla túl kicsi ezen a képen a beolvasáshoz. Fényképezd le közelebbről.",
+      "a1Light": "Az a1 most világos mezőn van. A helyesen lerakott táblán sötét – az „Elforgatás” kijavítja.",
+      "resetCorners": "Elölről",
+      "rotate": "Elforgatás",
+      "read": "Állás beolvasása",
+      "reading": "Claude olvassa az állást. Ez körülbelül 10 másodperc.",
+      "resultHint": "Hasonlítsd össze a fényképet és az állást: egy mező megérintése mindkét oldalon kijelöli. Javítani a tábla fölötti és alatti figurákkal tudsz.",
+      "toCheck": "Ellenőrizendő ({{n}}):",
+      "fine": "Helyes",
+      "emptySquare": "Üres",
+      "photo": "Fénykép",
+      "position": "Állás",
+      "sideHint": "A fényképről nem látszik, ki lép – válaszd ki a tábla alatt.",
+      "backToCorners": "Sarkok",
+      "zoomIn": "Nagyítás",
+      "zoomOut": "Kicsinyítés",
+      "zoomReset": "Illesztés",
+      "reason": {
+        "outside": "a képen kívül van",
+        "hidden": "lehet, hogy takarásban van",
+        "disagree": "a két olvasat eltér",
+        "unsure": "nehezen kivehető",
+        "edge": "a mező határán áll",
+        "duplicate": "két figura ezen a mezőn"
+      },
+      "warning": {
+        "noWhiteKing": "Nincs meg a világos király.",
+        "noBlackKing": "Nincs meg a sötét király.",
+        "manyWhiteKings": "Több világos király: {{squares}}.",
+        "manyBlackKings": "Több sötét király: {{squares}}.",
+        "pawnOnBackRank": "Itt nem állhat gyalog: {{squares}}.",
+        "manyWhitePawns": "Nyolcnál több világos gyalog.",
+        "manyBlackPawns": "Nyolcnál több sötét gyalog.",
+        "manyWhitePieces": "16-nál több világos figura.",
+        "manyBlackPieces": "16-nál több sötét figura.",
+        "offBoard": "Egy figurát a tábla mellett olvastunk, ezért kimaradt – jók a sarkok?",
+        "empty": "Nem található figura. Jók a sarkok?"
+      },
+      "error": {
+        "monthlyBudget": "A képek beolvasására szánt, minden fiók által közösen használt havi keret elfogyott. A következő hónap 1-jétől újra működik.",
+        "dailyLimit": "Ma már {{limit}} képet olvastál be – ez a napi határ. Holnap újra megy.",
+        "notAvailable": "A képek beolvasása jelenleg ki van kapcsolva.",
+        "unsupportedImage": "Ez a kép nem nyitható meg. JPEG, PNG és WebP működik.",
+        "tooLarge": "A kép túl nagy.",
+        "invalidCorners": "Ezek a sarkok nem alkotnak táblát. Állítsd be őket újra.",
+        "refused": "Claude elutasította a kép beolvasását.",
+        "failed": "A beolvasás nem sikerült. Próbáld újra."
+      }
+    }
   },
   "stats": {
     "puzzleRating": "Értékelés {{rating}}",
@@ -5851,7 +5910,8 @@
         "t": "Játszmák és játszmalapok",
         "p": [
           "A ☰ → Elemzés és gyűjtemény → Játszmák alatt vannak a játszmáid: a RepCheck-bővítménnyel a chess.comon vagy a lichessen mentve, a „PGN feltöltése” gombbal átvéve vagy egy játszmalap fotójáról beolvasva. A „Játszma elemzése” a háttérben számolja ki – utána a tábla alatt megjelenik az értékelési görbe pontossággal és lépésosztályokkal. A játszmát linkkel meg is oszthatod, vagy PGN-ként letöltheted.",
-          "„Játszmalap beolvasása”: fényképezd le a játszmalapodat; egy MI-modell (Claude, az amerikai Anthropic cégtől) kiolvassa a lépéseket, a RookHub minden lépést ellenőriz a táblán, és a játszmát a játszmáid közé menti. A bizonytalan lépéseket az „Ellenőrzés és javítás” alatt javíthatod. A napi beolvasások száma korlátozott."
+          "„Játszmalap beolvasása”: fényképezd le a játszmalapodat; egy MI-modell (Claude, az amerikai Anthropic cégtől) kiolvassa a lépéseket, a RookHub minden lépést ellenőriz a táblán, és a játszmát a játszmáid közé menti. A bizonytalan lépéseket az „Ellenőrzés és javítás” alatt javíthatod. A napi beolvasások száma korlátozott.",
+          "„Állás képről” az elemzőtáblán (a „Állás felépítése” mellett, bejelentkezve): fényképezz le egy valódi táblát, érintsd meg a négy sarkát, és Claude (Anthropic, USA) kiolvassa az állást. A fénykép és az állás ezután egymás mellett látható, a kérdéses mezők meg vannak jelölve. A napi képek száma korlátozott, és minden fiók közös havi kereten osztozik."
         ]
       },
       "masterGames": {

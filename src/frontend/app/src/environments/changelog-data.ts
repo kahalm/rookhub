@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.152.0', date: '2026-12-13', changes: [
+      {
+        en: 'Analysis board: “Position from picture” (next to “Set up position”, when logged in). Photograph a real board or choose a picture, tap the four corners of the board, and Claude (Anthropic, USA) reads the position. Photo and position then stand side by side, both can be enlarged, tapping a square marks it on both sides, and doubtful squares are outlined with the other possibilities. Please check every position: slanted photos and hidden pieces still cause mistakes, and not all of them are marked. Only the cut-out of the board leaves your device and it is not stored. Up to 20 pictures per day; all accounts share a monthly budget.',
+        de: 'Analysebrett: „Stellung aus Bild“ (neben „Stellung aufbauen“, angemeldet). Fotografiere ein echtes Brett oder wähle ein Bild, tippe die vier Brettecken an, und Claude (Anthropic, USA) liest die Stellung. Foto und Stellung stehen danach nebeneinander, beides lässt sich vergrößern, ein Tipp auf ein Feld markiert es auf beiden Seiten, und fragliche Felder sind samt den anderen Möglichkeiten umrandet. Bitte jede Stellung prüfen: Schräge Fotos und verdeckte Figuren führen weiterhin zu Fehlern, und nicht jeder ist markiert. Nur der Ausschnitt mit dem Brett verlässt dein Gerät, und er wird nicht gespeichert. Bis zu 20 Bilder am Tag; alle Konten teilen sich ein Monatsbudget.',
+      },
+    ],
+  },
+  {
     version: '1.151.0', date: '2026-12-13', changes: [
       {
         en: 'E-books: every signed-in reader can now fix a wrong diagram position (board menu ⋮ → “Correct position”); the correction applies to everyone right away. Admins see who corrected what under Admin → “Diagram reports”, can tick it off as reviewed and reset it.',

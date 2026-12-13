@@ -3,6 +3,7 @@ using RookHub.Api.Services;
 using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Games;
 using RookHub.Api.Services.Library;
+using RookHub.Api.Services.BoardPhoto;
 using RookHub.Api.Services.Scoresheet;
 
 namespace RookHub.Api.Startup;
@@ -166,5 +167,10 @@ public static partial class DomainServicesSetup
         services.AddSingleton<IScoresheetEngine, StockfishScoresheetEngine>();
         services.AddSingleton<ScoresheetScanSignal>();
         services.AddSingleton<ScoresheetShareInbox>();
+        // „Stellung aus Bild“ am Analysebrett: eigener Aufruf, eigenes Budget (BoardPhoto:*).
+        services.AddSingleton(new BoardPhotoOptions(configuration));
+        services.AddSingleton<IBoardPhotoVisionClient, ClaudeBoardPhotoVisionClient>();
+        services.AddScoped<BoardPhotoBudget>();
+        services.AddScoped<BoardPhotoService>();
     }
 }

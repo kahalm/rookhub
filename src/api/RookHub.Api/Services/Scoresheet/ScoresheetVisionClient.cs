@@ -171,52 +171,8 @@ public class ClaudeScoresheetVisionClient : IScoresheetVisionClient
     private async Task<ScoresheetVisionResult> StreamAsync(Anthropic.AnthropicClient client, MessageCreateParams parameters,
         CancellationToken ct)
     {
-        var text = new System.Text.StringBuilder();
-        string? stop = null;
-        int input = 0, output = 0;
-        try
-        {
-            await foreach (var ev in client.Messages.CreateStreaming(parameters, ct))
-            {
-                if (ev.TryPickContentBlockDelta(out var block) && block.Delta.TryPickText(out var delta))
-                    text.Append(delta.Text);
-                else if (ev.TryPickStart(out var start))
-                    input = (int)start.Message.Usage.InputTokens;
-                else if (ev.TryPickDelta(out var messageDelta))
-                {
-                    // Die Ausgabe-Tokens kommen kumuliert mit dem letzten Delta (inklusive Nachdenken).
-                    output = (int)messageDelta.Usage.OutputTokens;
-                    // Vergleich über die Gleichheit mit der API-Zeichenkette, NICHT über ToString(): das lieferte
-                    // am 10er-Testsatz für ein abgeschnittenes Ende nicht „max_tokens" — die Einlesung meldete
-                    // „failed" statt „truncated", und dieselbe Lücke hätte eine Ablehnung verschluckt.
-                    if (messageDelta.Delta.StopReason is { } reason)
-                        stop = reason == "refusal" ? "refusal" : reason == "max_tokens" ? "max_tokens" : "end";
-                }
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException && text.Length == 0 && input == 0
-            && AnthropicKeyRing.IsBillingError(ex))
-        {
-            throw; // nichts verbraucht: der Ring versucht den nächsten Schlüssel
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // Abgebrochen mitten im Strom: was bis dahin gemeldet wurde, ist verbraucht und wird verbucht.
-            _logger.LogWarning(ex, "Formular-Lesung via Claude abgebrochen.");
-            return new(null, "failed", input, output);
-        }
-        if (stop == "refusal")
-        {
-            _logger.LogWarning("Formular-Lesung abgelehnt (refusal).");
-            return new(null, "refused", input, output);
-        }
-        if (stop == "max_tokens")
-        {
-            _logger.LogWarning("Formular-Lesung am Token-Deckel abgeschnitten.");
-            return new(null, "truncated", input, output);
-        }
-        var json = text.ToString();
-        return string.IsNullOrWhiteSpace(json) ? new(null, "failed", input, output) : new(json, null, input, output);
+        var r = await AnthropicStreaming.CollectAsync(client, parameters, "Formular-Lesung", _logger, ct);
+        return new(r.Text, r.Error, r.InputTokens, r.OutputTokens);
     }
 
     /// <summary>Die Fotos in Seitenreihenfolge, dann der Auftrag. Bei mehreren Seiten steht vor jedem Foto „Page n:"

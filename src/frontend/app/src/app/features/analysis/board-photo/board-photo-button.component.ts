@@ -1,0 +1,56 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslatePipe } from '@ngx-translate/core';
+import { AuthService } from '../../../core/auth.service';
+import { BoardPhotoService } from './board-photo.service';
+import type { BoardPhotoDialogData } from './board-photo-dialog.component';
+
+/**
+ * „Stellung aus Bild“ neben „Stellung aufbauen“. Nur für Angemeldete und nur, wenn der Server es anbietet; ein erreichtes
+ * Limit versteckt den Knopf NICHT — der Dialog sagt, woran es liegt. Den Dialog lädt erst der Klick.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-board-photo-button',
+  standalone: true,
+  imports: [MatButtonModule, MatIconModule, TranslatePipe],
+  template: `
+    @if (available()) {
+      <button mat-stroked-button type="button" (click)="open()"><mat-icon>photo_camera</mat-icon> {{ 'analysis.boardPhoto.title' | translate }}</button>
+    }
+  `,
+  styles: [`:host { display: contents; }`],
+})
+export class BoardPhotoButtonComponent implements OnInit {
+  private readonly auth = inject(AuthService);
+  private readonly service = inject(BoardPhotoService);
+  private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
+
+  /** Die übernommene Stellung (volle FEN). */
+  readonly apply = output<string>();
+  readonly available = signal(false);
+
+  ngOnInit(): void {
+    if (!this.auth.isLoggedIn) return;
+    this.service.status().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: s => this.available.set(s.available),
+      error: () => { /* ohne Auskunft kein Knopf */ },
+    });
+  }
+
+  async open(photo?: Blob): Promise<void> {
+    const { BoardPhotoDialogComponent } = await import('./board-photo-dialog.component');
+    if (this.destroyRef.destroyed) return;
+    const phone = window.matchMedia('(max-width: 719px)').matches;
+    this.dialog.open<unknown, BoardPhotoDialogData, string>(BoardPhotoDialogComponent, {
+      data: { photo }, autoFocus: 'dialog',
+      // Nicht durch einen Klick daneben schließen: die Lesung kostet und wäre weg.
+      disableClose: true,
+      ...(phone ? { width: '100vw', maxWidth: '100vw', height: '100dvh', maxHeight: '100dvh' } : { width: '1080px', maxWidth: '94vw' }),
+    }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(fen => { if (fen) this.apply.emit(fen); });
+  }
+}

@@ -19,6 +19,7 @@ import { AnalysisEnginePicker } from './analysis-engine-picker';
 import { engineArrows, engineCandidates, evalBar, legalDests, SearchClock, TerminalState, terminalStateOf } from './analysis-readout';
 import { AnalysisBoardComponent } from './analysis-board.component';
 import { AnalysisEngineCardComponent, EngineChoice, arrowBrush } from './analysis-engine-card.component';
+import { BoardPhotoButtonComponent } from './board-photo/board-photo-button.component';
 import { PositionSetupComponent } from './position-setup.component';
 import { AnalysisEngineService, AnalysisLine, RemoteInterruption } from './analysis-engine.service';
 import { ExternalEngineService, ExternalEngineInfo, isLc0Engine } from './external-engine.service';
@@ -84,7 +85,7 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     PositionLookupTabsComponent, OpeningExplorerComponent, PositionMenuComponent, MarkPositionButtonComponent, AnalysisMoveTreeComponent,
     IconLabelDirective, MaiaSparringCardComponent, TablebasePanelComponent, LineStudyCardComponent,
     CalcAnnotateCardComponent, AnalysisGameActionsComponent, LoadErrorComponent, HelpHintComponent, EvalPeekComponent,
-    StartRoomButtonComponent
+    StartRoomButtonComponent, BoardPhotoButtonComponent
   ],
   templateUrl: './analysis.component.html',
   styleUrl: './analysis.component.scss',

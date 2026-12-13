@@ -177,6 +177,11 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
    *  in `mat-dialog-actions` (bleibt sichtbar, während der Inhalt scrollt) und ruft {@link applyPosition} selbst. */
   readonly hideActions = input(false);
 
+  /** Hervorgehobene Felder (Feld → CSS-Klassen, „Stellung aus Bild“): Klassen stehen in `styles.scss` (`square.ps-…`). */
+  readonly marks = input<ReadonlyMap<string, string>>(new Map());
+
+  /** Angetipptes Feld — auch wenn kein Stempel gewählt ist. */
+  @Output() squareTap = new EventEmitter<string>();
   /** Volle, validierte FEN. */
   @Output() apply = new EventEmitter<string>();
   @Output() cancel = new EventEmitter<void>();
@@ -202,7 +207,10 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
    * Angular behält die Instanz, weil sich nur die Eingabe ändert, nicht der Zweig der Vorlage.</p>
    */
   ngOnChanges(changes: SimpleChanges): void {
-    if (!this.ground || !changes['initialFen'] || changes['initialFen'].firstChange) return;
+    if (!this.ground) return;
+    if (changes['marks']) this.drawMarks();
+    if (changes['orientation'] && !changes['orientation'].firstChange) this.ground.set({ orientation: this.orientation });
+    if (!changes['initialFen'] || changes['initialFen'].firstChange) return;
     this.side = sideToMove(this.initialFen);
     this.error = '';
     this.ground.set({ fen: this.initialFen });
@@ -223,9 +231,10 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
       drawable: { enabled: false },
       events: {
         // Antippen eines Feldes setzt/löscht den aktiven Stempel (kein Zug: selectable aus).
-        select: (key: Key) => this.stamp(key),
+        select: (key: Key) => { this.stamp(key); this.squareTap.emit(key); },
       },
     });
+    this.drawMarks();
     this.offFreshBounds = refreshBoundsOnPointerDown(this.boardEl.nativeElement, () => this.ground);
     requestAnimationFrame(() => this.ground?.redrawAll());
   }
@@ -239,6 +248,20 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
   ngOnDestroy(): void {
     this.offFreshBounds?.();
     this.ground?.destroy();
+  }
+
+  private drawMarks(): void {
+    this.ground?.set({ highlight: { custom: new Map(this.marks()) as Map<Key, string> } });
+  }
+
+  /** Figurenteil der FEN, wie das Brett gerade steht. */
+  placement(): string { return this.ground?.getFen().split(' ')[0] ?? this.initialFen.split(' ')[0]; }
+
+  /** Feld setzen: FEN-Buchstabe oder `.` für leer. */
+  put(square: string, letter: string): void {
+    const role = ROLES.find(r => ROLE_LETTER[r] === letter.toUpperCase());
+    const piece = role ? { role, color: letter === letter.toUpperCase() ? 'white' as const : 'black' as const } : undefined;
+    this.ground?.setPieces(new Map<Key, Piece | undefined>([[square as Key, piece]]));
   }
 
   private stamp(key: Key): void {

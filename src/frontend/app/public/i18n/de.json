@@ -1059,7 +1059,7 @@
     "privacy": {
       "title": "Datenschutzerklärung",
       "link": "Datenschutzerklärung",
-      "updated": "Stand: 15. November 2026",
+      "updated": "Stand: 13. Dezember 2026",
       "tocTitle": "Inhalt",
       "intro": "RookHub ist eine Schach-Trainingsplattform (Puzzles, Endlosmodus, Kurse, Repertoires). Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
       "introLeagueHub": "LeagueHub (Teil von RookHub) erstellt Aufstellungs-Prognosen für Mannschaftskämpfe und führt die Partiedatenbank teilnehmender Vereine. Das Konto ist dasselbe wie bei RookHub. Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
@@ -1126,10 +1126,11 @@
       "thirdLogging": "Elasticsearch/Kibana: selbst gehostetes Logging/Monitoring auf unserer Infrastruktur.",
       "thirdPush": "Push-Dienste der Browser-Hersteller: nur wenn du Push-Benachrichtigungen einschaltest — Einzelheiten unter „Push-Benachrichtigungen“.",
       "thirdHosting": "Hosting: Betrieb auf eigener Server-Infrastruktur mit TLS-Reverse-Proxy.",
-      "thirdAnthropic": "Anthropic PBC (USA): liest Fotos von Partieformularen mit seinem KI-Modell Claude, schreibt auf Anforderung eines Admins Zusammenfassungen von Vereinspartien und die Begründungen der Fehler-Vergleiche neuerer Vereinspartien — Einzelheiten unter „KI-Dienste“.",
+      "thirdAnthropic": "Anthropic PBC (USA): liest Fotos von Partieformularen und Ausschnitte fotografierter Bretter mit seinem KI-Modell Claude, schreibt auf Anforderung eines Admins Zusammenfassungen von Vereinspartien und die Begründungen der Fehler-Vergleiche neuerer Vereinspartien — Einzelheiten unter „KI-Dienste“.",
       "thirdTextLlm": "Sprachmodell-Server (NVIDIA DGX Spark, Österreich): erstellt Partie-Nacherzählungen, Erklärungen zu Fehlern, Roasts und Kurs-Übersetzungen und verarbeitet Fragen bei „Frag die Kommentare“; der Server wird vom Betreiber dieser Website selbst betrieben, die Daten gehen an keinen Dritten — Einzelheiten unter „KI-Dienste“.",
       "aiTitle": "KI-Dienste",
       "aiScoresheet": "Partieformular einlesen (in RookHub über „Partieformular einlesen“, in LeagueHub bei den Vereinspartien — dort auch ohne Anmeldung über einen Teilen-Link): Das Foto wird zum Lesen an Anthropic PBC in den USA übertragen, dessen KI-Modell Claude die Züge und Kopfdaten abschreibt. Das ist eine Übermittlung in ein Drittland. Gelesen wird über ein Claude-Konto des Betreibers; ob und wie lange Anthropic die Daten speichert und ob es sie zum Verbessern seiner Modelle verwendet, richtet sich nach den Bedingungen und Datenschutz-Einstellungen dieses Kontos. Mit Anthropic besteht kein Vertrag zur Auftragsverarbeitung. Rechtsgrundlage ist für dich die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO), für andere Personen auf dem Formular das berechtigte Interesse, gespielte Partien zu erfassen (Art. 6 Abs. 1 lit. f DSGVO). Bei uns bleibt das Foto in RookHub bei der Partie, bis du sie löschst (ist das Einlesen gescheitert, 30 Tage). In LeagueHub verschwindet es aus der Einlesung, sobald sie übernommen oder verworfen wird; bis dahin sehen auch die Verwalter des Vereins die Einlesung samt Foto. Danach bewahren wir das Foto zusammen mit dem, was die Erkennung gelesen hat, und der übernommenen Partie 365 Tage auf, um das Einlesen zu verbessern (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO) — sehen können es die Betreiber und, zum Nachkorrigieren der Partie, wer sie hochgeladen hat und die Verwalter des Vereins; danach wird es automatisch gelöscht, mit deinem Konto sofort. Eine liegengelassene Einlesung mit Konto behält das Foto, bis du sie oder dein Konto löschst; eine nie übernommene Einlesung ohne Konto (Teilen-Link) leeren wir nach 14 Tagen. Ohne Foto wird beim Einlesen nichts an Anthropic übertragen.",
+      "aiBoardPhoto": "Stellung aus Bild (Analysebrett, nur angemeldet): Du markierst auf deinem Foto die vier Ecken des Bretts; dein Gerät schneidet das Brett samt Rand für die Figuren aus, übermalt alles rundherum grau und sendet nur diesen Ausschnitt. Unser Server gibt ihn an Anthropic PBC in den USA weiter, dessen KI-Modell Claude die Stellung liest (Übermittlung in ein Drittland; dasselbe Claude-Konto und dieselben Bedingungen wie bei den Partieformularen, kein Vertrag zur Auftragsverarbeitung). Bei uns liegt der Ausschnitt nur während des Lesens im Arbeitsspeicher und wird nicht gespeichert; wir halten nur fest, dass dein Konto ein Bild lesen ließ, wann und was es gekostet hat (Tagesgrenze und Monatsbudget). Achte bitte darauf, dass im Ausschnitt keine Personen zu sehen sind. Rechtsgrundlage ist die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO).",
       "aiClubGames": "Vereinspartien in LeagueHub: Ein Admin kann für eine Partie der Vereins-Datenbank eine Zusammenfassung anfordern. Sie schreibt Claude (Anthropic PBC, USA); dafür liest es die Partie mit den Namen der Spieler und ihren Elo-Zahlen, die Bewertungen und die Fehler-Vergleiche. Außerdem schreibt Claude für Vereinspartien, die ab dem 6. November 2026 gespielt wurden, die Begründungen der automatischen Fehler-Vergleiche; dafür gehen nur Stellung, Züge und Bewertungen der jeweiligen Stelle an Anthropic, keine Namen. Das ist eine Übermittlung in ein Drittland. Beides läuft über ein Konto des Betreibers bei Anthropic; ob und wie lange Anthropic die Daten speichert und ob es sie zum Verbessern seiner Modelle verwendet, richtet sich nach den Bedingungen und Datenschutz-Einstellungen dieses Kontos. Mit Anthropic besteht kein Vertrag zur Auftragsverarbeitung. Rechtsgrundlage ist das berechtigte Interesse, die Partien des Vereins für das Training auszuwerten (Art. 6 Abs. 1 lit. f DSGVO). Zusammenfassung und Begründungen bleiben bei der Partie und werden mit ihr gelöscht.",
       "aiLocal": "Abgesehen von den eben genannten Vereinspartien laufen Partie-Nacherzählungen, Erklärungen zu Fehlern und „Roast my game“ nicht über Anthropic, sondern auf einem gesonderten Sprachmodell-Server (NVIDIA DGX Spark) in Österreich, den der Betreiber dieser Website selbst betreibt. Dafür werden die Angaben zur Partie verschlüsselt dorthin übertragen, bei Nacherzählung und Roast auch die Namen der Spieler mit ihren Elo-Zahlen. Die Daten gehen dabei an keinen Dritten. Über denselben Server laufen „Frag die Kommentare“ (der Text deiner Frage) und Kurs-Übersetzungen; Übersetzungen betreffen nur Kurstexte (Kommentare, Linien-Titel, Kapitelnamen), keine Angaben zu deiner Person.",
       "botTitle": "Discord-Bot",
@@ -4465,7 +4466,65 @@
       "failed": "Keine Bewertung"
     },
     "nodesProgress": "{{nodes}}/{{goal}} Knoten",
-    "nodes": "Knoten"
+    "nodes": "Knoten",
+    "boardPhoto": {
+      "title": "Stellung aus Bild",
+      "pickHint": "Fotografiere ein echtes Brett oder wähle ein Bild davon. Danach tippst du die vier Ecken an, und Claude liest die Stellung – prüfen musst du sie anschließend selbst.",
+      "privacy": "Nur der Ausschnitt mit dem Brett geht zum Lesen an Anthropic (USA), alles rundherum wird vorher grau übermalt. RookHub speichert das Bild nicht.",
+      "cornersTitle": "Foto mit den Brettecken",
+      "cornersHint": "Tippe die vier Ecken der 64 Felder an (nicht die des Holzrahmens), Reihenfolge egal – {{n}} von 4. Finger liegen lassen: Die Lupe zeigt, wo die Ecke sitzt.",
+      "checkHint": "Passt das Gitter auf die Felder, und liegt a1 (orange) dort, wo der linke Turm von Weiß beginnt? Ecken lassen sich verschieben, „Drehen“ setzt a1 eine Ecke weiter.",
+      "badCorners": "Diese vier Punkte ergeben kein Brett. Verschiebe die Ecken oder beginne von vorn.",
+      "small": "Die Felder sind auf diesem Bild klein – rechne mit Fehlern. Ein Foto aus der Nähe liest sich besser.",
+      "tooSmall": "Das Brett ist auf diesem Bild zu klein zum Lesen. Fotografiere es aus der Nähe.",
+      "a1Light": "a1 liegt gerade auf einem hellen Feld. Auf einem richtig liegenden Brett ist es dunkel – „Drehen“ behebt das.",
+      "resetCorners": "Von vorn",
+      "rotate": "Drehen",
+      "read": "Stellung lesen",
+      "reading": "Claude liest die Stellung. Das dauert etwa 10 Sekunden.",
+      "resultHint": "Vergleiche Foto und Stellung: Ein Tipp auf ein Feld markiert es auf beiden Seiten. Nachbessern mit den Figuren über und unter dem Brett.",
+      "toCheck": "Zu prüfen ({{n}}):",
+      "fine": "Stimmt",
+      "emptySquare": "Leer",
+      "photo": "Foto",
+      "position": "Stellung",
+      "sideHint": "Wer am Zug ist, zeigt das Foto nicht – wähle es unter dem Brett.",
+      "backToCorners": "Ecken",
+      "zoomIn": "Vergrößern",
+      "zoomOut": "Verkleinern",
+      "zoomReset": "Einpassen",
+      "reason": {
+        "outside": "liegt außerhalb des Bilds",
+        "hidden": "könnte verdeckt sein",
+        "disagree": "zwei Lesungen widersprechen sich",
+        "unsure": "schlecht zu erkennen",
+        "edge": "steht auf der Feldgrenze",
+        "duplicate": "zwei Figuren auf diesem Feld"
+      },
+      "warning": {
+        "noWhiteKing": "Kein weißer König gefunden.",
+        "noBlackKing": "Kein schwarzer König gefunden.",
+        "manyWhiteKings": "Mehr als ein weißer König: {{squares}}.",
+        "manyBlackKings": "Mehr als ein schwarzer König: {{squares}}.",
+        "pawnOnBackRank": "Hier kann kein Bauer stehen: {{squares}}.",
+        "manyWhitePawns": "Mehr als acht weiße Bauern.",
+        "manyBlackPawns": "Mehr als acht schwarze Bauern.",
+        "manyWhitePieces": "Mehr als 16 weiße Figuren.",
+        "manyBlackPieces": "Mehr als 16 schwarze Figuren.",
+        "offBoard": "Eine Figur wurde neben dem Brett gelesen und weggelassen – passen die Ecken?",
+        "empty": "Keine Figuren gefunden. Passen die Ecken?"
+      },
+      "error": {
+        "monthlyBudget": "Das Monatsbudget fürs Lesen von Bildern, das sich alle Konten teilen, ist aufgebraucht. Ab dem 1. des nächsten Monats geht es wieder.",
+        "dailyLimit": "Du hast heute {{limit}} Bilder gelesen – das ist die Tagesgrenze. Morgen geht es wieder.",
+        "notAvailable": "Das Lesen von Bildern ist gerade abgeschaltet.",
+        "unsupportedImage": "Dieses Bild lässt sich nicht öffnen. JPEG, PNG und WebP gehen.",
+        "tooLarge": "Das Bild ist zu groß.",
+        "invalidCorners": "Diese Ecken ergeben kein Brett. Bitte setze sie neu.",
+        "refused": "Claude hat das Lesen dieses Bilds abgelehnt.",
+        "failed": "Das Lesen ist fehlgeschlagen. Bitte versuche es noch einmal."
+      }
+    }
   },
   "stats": {
     "puzzleRating": "Wertung {{rating}}",
@@ -4855,7 +4914,8 @@
         "t": "Partien & Partieformulare",
         "p": [
           "Unter ☰ → Analyse & Sammlung → Partien liegen deine Partien: mit der RepCheck-Erweiterung auf chess.com oder lichess gespeichert, per „PGN hochladen“ übernommen oder von einem Partieformular-Foto eingelesen. „Partie analysieren“ rechnet sie im Hintergrund – danach steht unter dem Brett die Bewertungskurve mit Genauigkeit und Zug-Klassen. Teilen per Link und PGN-Download gibt es auch.",
-          "„Partieformular einlesen“: Fotografiere dein Partieformular; ein KI-Modell (Claude von Anthropic, USA) liest die Züge, RookHub prüft jeden Zug am Brett und legt die Partie in deinen Partien ab. Unsichere Züge korrigierst du über „Prüfen und korrigieren“. Die Zahl der Einlesungen pro Tag ist begrenzt."
+          "„Partieformular einlesen“: Fotografiere dein Partieformular; ein KI-Modell (Claude von Anthropic, USA) liest die Züge, RookHub prüft jeden Zug am Brett und legt die Partie in deinen Partien ab. Unsichere Züge korrigierst du über „Prüfen und korrigieren“. Die Zahl der Einlesungen pro Tag ist begrenzt.",
+          "„Stellung aus Bild“ am Analysebrett (neben „Stellung aufbauen“, angemeldet): Fotografiere ein echtes Brett, tippe seine vier Ecken an, und Claude (Anthropic, USA) liest die Stellung. Foto und Stellung stehen danach nebeneinander, fragliche Felder sind markiert. Die Zahl der Bilder pro Tag ist begrenzt, und alle Konten teilen sich ein Monatsbudget."
         ]
       },
       "masterGames": {

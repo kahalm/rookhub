@@ -1059,7 +1059,7 @@
     "privacy": {
       "title": "Privacy Policy",
       "link": "Privacy policy",
-      "updated": "Last updated: 15 November 2026",
+      "updated": "Last updated: 13 December 2026",
       "tocTitle": "Contents",
       "intro": "RookHub is a chess training platform (puzzles, endless mode, courses, repertoires). This policy explains how personal data is processed under the GDPR.",
       "introLeagueHub": "LeagueHub (part of RookHub) prepares lineup forecasts for team matches and keeps the game database of participating clubs. The account is the same as on RookHub. This statement explains how personal data is processed under the GDPR.",
@@ -1126,10 +1126,11 @@
       "thirdLogging": "Elasticsearch/Kibana: self-hosted logging/monitoring on our infrastructure.",
       "thirdPush": "Push services of the browser vendors: only if you turn on push notifications — details under “Push notifications”.",
       "thirdHosting": "Hosting: operated on our own server infrastructure with a TLS reverse proxy.",
-      "thirdAnthropic": "Anthropic PBC (USA): reads scoresheet photos with its AI model Claude and, at an admin’s request, writes summaries of club games and the explanations of the mistake comparisons of recent club games — details under “AI services”.",
+      "thirdAnthropic": "Anthropic PBC (USA): reads scoresheet photos and cut-outs of photographed boards with its AI model Claude and, at an admin’s request, writes summaries of club games and the explanations of the mistake comparisons of recent club games — details under “AI services”.",
       "thirdTextLlm": "Language-model server (NVIDIA DGX Spark, Austria): writes game recaps, explanations of mistakes, roasts and course translations and processes questions for “Ask the comments”; the server is run by the operator of this website, the data is not passed to any third party — details under “AI services”.",
       "aiTitle": "AI services",
       "aiScoresheet": "Reading a scoresheet (in RookHub via “Read a scoresheet”, in LeagueHub for club games — there also without logging in via a share link): the photo is sent to Anthropic PBC in the USA, whose AI model Claude transcribes the moves and header data. This is a transfer to a third country. Reading runs through a Claude account of the operator; whether and how long Anthropic stores the data and whether it uses it to improve its models depends on the terms and privacy settings of that account. There is no data processing agreement with Anthropic. The legal basis is performance of a contract for you (Art. 6(1)(b) GDPR) and, for other people on the scoresheet, the legitimate interest in recording games played (Art. 6(1)(f) GDPR). On our side, in RookHub the photo stays with the game until you delete it (if reading failed, for 30 days). In LeagueHub it is removed from the reading as soon as the reading is accepted or discarded; until then the club’s administrators can also see the reading including the photo. After that we keep the photo together with what the recognition read and the accepted game for 365 days to improve the reading (legitimate interest, Art. 6(1)(f) GDPR) — it can be seen by the operators and, for correcting the game later, by whoever uploaded it and the club's administrators; it is then deleted automatically, and immediately with your account. A reading left open with an account keeps the photo until you delete it or your account; a reading without an account (share link) that is never accepted is cleared after 14 days. Without a photo, nothing is sent to Anthropic when reading.",
+      "aiBoardPhoto": "Position from picture (analysis board, only when logged in): you mark the four corners of the board on your photo; your device cuts out the board with a margin for the pieces, paints everything around it grey and sends only this cut-out. Our server passes it on to Anthropic PBC in the USA, whose AI model Claude reads the position (transfer to a third country; the same Claude account and the same terms as for scoresheets, no data processing agreement). On our side the cut-out exists only in memory while it is being read and is not stored; we only record that your account had a picture read, when, and what it cost (daily limit and monthly budget). Please make sure that no people can be seen in the cut-out. The legal basis is performance of a contract (Art. 6(1)(b) GDPR).",
       "aiClubGames": "Club games in LeagueHub: an admin can request a summary for a game in the club database. It is written by Claude (Anthropic PBC, USA); for this it reads the game with the players’ names and ratings, the evaluations and the mistake comparisons. Claude also writes the explanations of the automatic mistake comparisons for club games played on or after 6 November 2026; for these only the position, moves and evaluations of the moment in question are sent to Anthropic, no names. This is a transfer to a third country. Both run through an account of the operator with Anthropic; whether and how long Anthropic stores the data and whether it uses it to improve its models depends on the terms and privacy settings of that account. There is no data processing agreement with Anthropic. The legal basis is the legitimate interest in analysing the club’s games for training (Art. 6(1)(f) GDPR). The summary and explanations stay with the game and are deleted with it.",
       "aiLocal": "Apart from the club games just mentioned, game recaps, explanations of mistakes and “Roast my game” do not run via Anthropic, but on a separate language-model server (NVIDIA DGX Spark) in Austria run by the operator of this website. The game data is sent there over an encrypted connection, for recaps and roasts including the players’ names and ratings. The data is not passed to any third party. “Ask the comments” (the text of your question) and course translations run on the same server; translations only involve course texts (comments, line titles, chapter names), no information about you.",
       "botTitle": "Discord bot",
@@ -4465,7 +4466,65 @@
       "failed": "No evaluation"
     },
     "nodesProgress": "{{nodes}}/{{goal}} nodes",
-    "nodes": "Nodes"
+    "nodes": "Nodes",
+    "boardPhoto": {
+      "title": "Position from picture",
+      "pickHint": "Photograph a real board or choose a picture of it. You then tap the four corners and Claude reads the position – it needs checking afterwards.",
+      "privacy": "Only the cut-out of the board goes to Anthropic (USA) to be read, everything around it is greyed out first. RookHub does not store the picture.",
+      "cornersTitle": "Photo with the board corners",
+      "cornersHint": "Tap the four corners of the 64 squares (not of the wooden frame), in any order – {{n}} of 4. Hold your finger down to place the corner under the magnifier.",
+      "checkHint": "Does the grid fit the squares, and is a1 (orange) where White’s left rook starts? Drag corners to adjust, “Rotate” moves a1 on by one corner.",
+      "badCorners": "These four points do not form a board. Move the corners or start again.",
+      "small": "The squares are small in this picture – expect mistakes. A photo from closer up reads better.",
+      "tooSmall": "The board is too small in this picture to read. Take the photo from closer up.",
+      "a1Light": "a1 currently lies on a light square. On a correctly placed board it is dark – “Rotate” fixes this.",
+      "resetCorners": "Start again",
+      "rotate": "Rotate",
+      "read": "Read position",
+      "reading": "Claude is reading the position. This takes about 10 seconds.",
+      "resultHint": "Compare the photo and the position: tapping a square marks it on both sides. Correct with the pieces above and below the board.",
+      "toCheck": "To check ({{n}}):",
+      "fine": "Correct",
+      "emptySquare": "Empty",
+      "photo": "Photo",
+      "position": "Position",
+      "sideHint": "The photo does not show whose turn it is – choose it under the board.",
+      "backToCorners": "Corners",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomReset": "Fit",
+      "reason": {
+        "outside": "outside the picture",
+        "hidden": "may be hidden",
+        "disagree": "two readings differ",
+        "unsure": "hard to make out",
+        "edge": "stands on the edge of the square",
+        "duplicate": "two pieces on this square"
+      },
+      "warning": {
+        "noWhiteKing": "No white king found.",
+        "noBlackKing": "No black king found.",
+        "manyWhiteKings": "More than one white king: {{squares}}.",
+        "manyBlackKings": "More than one black king: {{squares}}.",
+        "pawnOnBackRank": "A pawn cannot stand here: {{squares}}.",
+        "manyWhitePawns": "More than eight white pawns.",
+        "manyBlackPawns": "More than eight black pawns.",
+        "manyWhitePieces": "More than 16 white pieces.",
+        "manyBlackPieces": "More than 16 black pieces.",
+        "offBoard": "A piece was read beside the board and left out – do the corners fit?",
+        "empty": "No pieces found. Do the corners fit?"
+      },
+      "error": {
+        "monthlyBudget": "The monthly budget for reading pictures, shared by all accounts, is used up. It works again from the 1st of next month.",
+        "dailyLimit": "You have read {{limit}} pictures today – that is the daily limit. Try again tomorrow.",
+        "notAvailable": "Reading pictures is switched off at the moment.",
+        "unsupportedImage": "This picture cannot be opened. JPEG, PNG and WebP work.",
+        "tooLarge": "The picture is too large.",
+        "invalidCorners": "These corners do not form a board. Please set them again.",
+        "refused": "Claude refused to read this picture.",
+        "failed": "Reading failed. Please try again."
+      }
+    }
   },
   "stats": {
     "puzzleRating": "Rated {{rating}}",
@@ -4855,7 +4914,8 @@
         "t": "Games & scoresheets",
         "p": [
           "Your games are under ☰ → Analysis & collection → Games – saved with the RepCheck extension on Chess.com or Lichess, added via “Upload PGN” or read from a scoresheet photo. “Analyse game” computes it in the background – afterwards the evaluation curve with accuracy and move classes appears under the board. You can also share a game via link or download its PGN.",
-          "“Read a scoresheet”: take a photo of your scoresheet; an AI model (Claude by Anthropic, USA) reads the moves, RookHub checks every move on the board and stores the game in your games. You fix uncertain moves via “Review and correct”. The number of scans per day is limited."
+          "“Read a scoresheet”: take a photo of your scoresheet; an AI model (Claude by Anthropic, USA) reads the moves, RookHub checks every move on the board and stores the game in your games. You fix uncertain moves via “Review and correct”. The number of scans per day is limited.",
+          "“Position from picture” on the analysis board (next to “Set up position”, when logged in): photograph a real board, tap its four corners, and Claude (Anthropic, USA) reads the position. Photo and position then stand side by side; squares to check are marked. The number of pictures per day is limited, and all accounts share a monthly budget."
         ]
       },
       "masterGames": {

@@ -938,6 +938,16 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   unter den Zugliste-Knöpfen; während der Suche Ladekreis + „Rechnet …“ (E-Ink: stehender Ring), danach statt des Knopfs
   die Zahl (600, `tabular-nums`) und eine quere Leiste 120 × 10 px (Farben wie die Leiste des Analysebretts, Rahmen
   `--mat-sys-outline`). Keine Linien, kein Bestzug, keine Pfeile; eine andere Stellung blendet sie aus.
+- **„Stellung aus Bild“** (Analysebrett, 1.152.0, `features/analysis/board-photo/`): umrandeter Knopf `photo_camera` direkt hinter
+  „Stellung aufbauen“, nur angemeldet und nur, wenn der Server es anbietet (ein erreichtes Limit versteckt ihn nicht, der
+  Dialog nennt den Grund). Ein Dialog (1080 px, Handy ganzes Fenster, `disableClose`, weil die Lesung Geld kostet) mit drei
+  Schritten; je Schritt ein Satz oben, Aktionen in der Knopfleiste. **Ecken:** ganzes Foto mit Rand (auch abgeschnittene Ecken
+  sind setzbar), vier Tipps in beliebiger Reihenfolge, runde Lupe in der Gegenecke, solange der Finger liegt; danach Gitter über
+  den Feldern, Zoom aufs Brett, a1 mit dickem orangem Ring UND Beschriftung, „Weiß“ neben der 1. Reihe, „Drehen“.
+  **Ergebnis:** Foto | Stellung nebeneinander, unter 720 px untereinander, beide in `app-zoom-pane` (Knöpfe, Mausrad, zwei
+  Finger). Zu prüfende Felder auf beiden Seiten gestrichelt umrandet, das gewählte durchgezogen (`square.ps-check`,
+  `.ps-selected`; Rahmen statt Fläche, E-Ink schwarz); darüber die Felder als Knöpfe, beim gewählten der Grund, die
+  anderen Möglichkeiten als Figurenknöpfe und „Stimmt“. Linien auf dem Foto immer mit dunklem Saum, denn der Grund ist beliebig.
 - Analysebrett: Zusatzkarten unter der Zugliste starten zugeklappt — der Eröffnungs-Explorer zeigt nur die Kopfzeile
   (Titel + Aufklapp-Pfeil) und fragt erst aufgeklappt; ein auf dem Gerät gemerkter Zustand gilt weiter (0.760.0).
 - **„Zug raten“ an der Stellung** (1.136.0, `app-guess-position-link`): unter der Kopfzeile des Eröffnungs-Explorers, auch
@@ -2152,6 +2162,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-13 | 1.152.0 · Analysebrett | „Stellung aus Bild“: Dialog Foto → Ecken (Lupe, Gitter, „Drehen“) → Prüfen (Foto und Stellung nebeneinander, beide zoombar, fragliche Felder gestrichelt) (5.12) | Stellung eines echten Bretts ohne Aufbauen von Hand übernehmen | Wunsch User 13.12. |
 | 2026-12-13 | 1.151.0 · Admin „Diagramm-Meldungen“ + E-Book-Leser | Liste „Korrigierte Stellungen“ mit Vorher/Nachher-Brettern, „Geprüft“ und „Zurücksetzen“ (5.4); „Stellung korrigieren“ im ⋮ für jeden Angemeldeten | Jeder darf korrigieren, die Verwaltung prüft nach | Wunsch User 13.12. |
 | 2026-12-13 | 1.150.4 · Kurse im App-Vollbild | Hochkant ab 900 px einspaltig mit Brett über die volle Breite; Durchblättern quer: Brett über die Höhe, Züge/Kommentar/Liste rechts (4.5) | Boox 960 × 1280: Brett 566–640 px neben den Infos, untere Hälfte leer | Nutzermeldung 13.12. |
 | 2026-12-13 | 1.150.2 · Buch-/Kurs-/Woodpecker-Löser | Einspaltig „Nächstes Puzzle“ auch nach „nicht gelöst“/„Aufgeben“ hinter dem Kommentar (5.12) | Gleiche Stelle bei jedem Ergebnis | Wunsch User 13.12. |

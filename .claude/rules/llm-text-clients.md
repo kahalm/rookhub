@@ -34,6 +34,11 @@ paths:
   **Seit 1.052.0 ohne Schlüssel:** `ClubMistakeComparisons:FableVia=external` (Code-Vorgabe) — die API legt Aufträge an
   (`ClubFableRequests`), der Formular-Watcher beantwortet sie über das Abo (Schiene `explain`); `api` = der alte Weg über
   den Konto-Schlüssel.
+  **Ausnahme seit 1.152.0 (Nutzer 2026-12-13, ausdrücklich):** „Stellung aus Bild“ am Analysebrett
+  (`ClaudeBoardPhotoVisionClient`) nutzt den Konto-Schlüssel — NUR dieser eine Aufruf, NUR Brettausschnitte, nur für
+  Angemeldete, mit EIGENER Kostenbremse (`BoardPhotoBudget`: ein Monatslimit über alle Konten, Vorgabe 50 $, und 20 Bilder je
+  Konto und Tag; vom `ScoresheetBudget` völlig getrennt) und Schalter `BoardPhoto:Enabled`. Kein Präzedenzfall für weitere
+  Aufrufe. Doku `docs/api/stellung-aus-bild.md`.
   **Seit 0.533.3 gibt es fuer Tipps und Uebersetzung einen dritten Weg: eigene Hardware.** `TextLlm:BaseUrl`
   (Compose `TEXT_LLM_BASE_URL`, OpenAI-kompatibel bis `/v1`, z. B. vLLM auf dem DGX Spark) + `TextLlm:ApiKey`
   (`TEXT_LLM_API_KEY`) + `TextLlm:Model` (`TEXT_LLM_MODEL`, leer = erstes Modell unter `/models` — auf dem Spark
