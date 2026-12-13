@@ -1,0 +1,65 @@
+name: Deploy (Arcane-Webhook)
+
+# Rollt fertige Images aus: nach einem gruenen master-Lauf von docker.yml auf Dev (automatisch), nach einem
+# gruenen Tag-Lauf vX.Y.Z auf Prod (erst nach Freigabe im Environment `production`). Ausgeloest wird ein
+# Arcane-Webhook; von aussen ist ueber deploy.oberschmid.homes NUR `POST /api/webhooks/trigger/<token>` erreichbar.
+#
+# Warum ein EIGENER Workflow und kein letzter Job in docker.yml: ein Job, der auf eine Freigabe wartet, haelt den
+# ganzen Lauf offen — und damit die Concurrency-Gruppe `docker-tag`. Jeder weitere Tag haette bis zum Klick gewartet.
+# Und warum nicht der Push-Webhook von GitHub: der feuert, bevor es die Images gibt.
+#
+# `workflow_run` nimmt immer die Fassung dieser Datei auf master und feuert erst, wenn docker.yml FERTIG ist.
+on:
+  workflow_run:
+    workflows: ['Build & Push Docker Images']
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  dev:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.head_branch == 'master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    # Der Webhook zieht immer das aktuelle `:dev` — von mehreren wartenden Laeufen reicht der letzte.
+    concurrency:
+      group: deploy-dev
+      cancel-in-progress: false
+    steps:
+      - name: Dev aktualisieren
+        env:
+          WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_DEV }}
+        # Nur der Status kommt ins (oeffentliche) Log, nie Adresse oder Antwort.
+        run: |
+          test -n "$WEBHOOK_URL" || { echo "::error::Secret DEPLOY_WEBHOOK_DEV fehlt"; exit 1; }
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 600 -X POST "$WEBHOOK_URL") || true
+          echo "Webhook Dev: HTTP $code"
+          [[ "$code" == 2* ]]
+
+  prod:
+    if: >-
+      ${{ github.event.workflow_run.conclusion == 'success'
+          && startsWith(github.event.workflow_run.head_branch, 'v')
+          && contains(github.event.workflow_run.head_branch, '.') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: {}
+    environment: production
+    # Ein neuer Tag bricht eine noch wartende Freigabe ab: `:latest` zeigt dann ohnehin auf den neueren Stand,
+    # und es bleibt nur EIN Knopf uebrig.
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: true
+    steps:
+      - name: Prod aktualisieren
+        env:
+          WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_PROD }}
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          test -n "$WEBHOOK_URL" || { echo "::error::Secret DEPLOY_WEBHOOK_PROD fehlt"; exit 1; }
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 600 -X POST "$WEBHOOK_URL") || true
+          echo "Webhook Prod ($TAG): HTTP $code"
+          [[ "$code" == 2* ]]
