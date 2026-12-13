@@ -250,3 +250,78 @@ describe('BookPuzzleComponent Kommentar direkt unter dem Brett (einspaltig)', ()
     expect(el.querySelector('[data-testid="comment-under-board"]')!.children.length).toBe(0);
   });
 });
+
+// Wunsch 2026-12-13 (Boox hochkant): einspaltig lag „Nächstes Puzzle“ in der Status-Karte unter der Falz. Nach dem Lösen
+// steht er jetzt direkt hinter dem Kommentar, vor der Kontext-Karte — und dann nicht noch einmal in der Status-Karte.
+describe('BookPuzzleComponent „Nächstes Puzzle“ hinter dem Kommentar (einspaltig)', () => {
+  beforeEach(() => spyOn(BookPuzzleComponent.prototype, 'ngOnInit'));
+  afterEach(() => TestBed.resetTestingModule());
+
+  let comp: any;
+  const solver = (narrow: boolean, extra: (c: any) => void = () => {}) => render(c => {
+    comp = c;
+    c.singleColumn = signal(narrow);
+    c.inCourse = true; c.course.bookId = 7;
+    c.puzzle = { id: 42, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b', startPly: -1, comment: 'This pin decides the game.' };
+    c.state = 'SOLVED'; c.reviewMode = true; c.solutionReview = true;
+    extra(c);
+  });
+  const slot = (el: Element) => el.querySelector('[data-testid="next-under-board"]');
+  const status = (el: Element) => el.querySelector('app-puzzle-status-card') as any;
+  const follows = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const kindOf = (c: any) => { c.state = 'FAILED'; Object.defineProperty(c, 'kindOfSolved', { value: true }); };
+
+  it('gelöst: genau ein Knopf, hinter dem Kommentar und vor der Kontext-Karte; die Status-Karte zeigt ihn nicht', () => {
+    const el = solver(true);
+    expect(nextButtons(el).length).toBe(1);
+    expect(follows(el.querySelector('app-book-comment-block')!, slot(el)!)).toBeTrue();
+    expect(follows(slot(el)!, el.querySelector('app-book-context-card')!)).toBeTrue();
+    expect(status(el).showNext).toBeFalse();
+    const next = spyOn(comp, 'solvedAutoNextPublic');
+    nextButtons(el)[0].click();
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('gelöst ohne Kommentar: Knopf an derselben Stelle', () => {
+    const el = solver(true, c => { c.puzzle.comment = null; });
+    expect(el.querySelector('app-book-comment-block')).toBeNull();
+    expect(slot(el)!.closest('.board-section')).not.toBeNull();
+    expect(nextButtons(slot(el)!).length).toBe(1);
+  });
+
+  it('„Geschafft (mehr oder weniger)“ zählt als gelöst und geht über failedNext weiter', () => {
+    const el = solver(true, kindOf);
+    expect(status(el).showFailedNext).toBeFalse();
+    const next = spyOn(comp, 'failedNext');
+    nextButtons(slot(el)!)[0].click();
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('Rest nach dem „✔“: der Knopf steht schon hier und überspringt den Rest', () => {
+    const el = solver(true, c => { c.state = 'AWAITING_USER_MOVE'; c.reviewMode = false; c.restPhase = true; });
+    expect(status(el).showNext).toBeFalse();
+    const next = spyOn(comp, 'restNext');
+    nextButtons(slot(el)!)[0].click();
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  for (const [name, narrow, extra] of [
+    ['vor dem Lösen', true, (c: any) => { c.state = 'AWAITING_USER_MOVE'; c.reviewMode = false; }],
+    ['nicht gelöst', true, (c: any) => { c.state = 'FAILED'; }],
+    ['ganze Partie angesehen', true, (c: any) => { c.solutionReview = false; }],
+    ['ab 900 px', false, () => {}],
+  ] as const) {
+    it(`${name}: unter dem Brett kein Knopf, die Status-Karte unverändert`, () => {
+      const el = solver(narrow, extra);
+      expect(slot(el)).toBeNull();
+      expect(status(el).showNext).toBeTrue();
+      expect(status(el).showFailedNext).toBeTrue();
+    });
+  }
+
+  it('geteiltes Einzel-Puzzle: nirgends ein Weiter-Knopf', () => {
+    const el = solver(true, c => { c.singlePuzzle = true; });
+    expect(slot(el)).toBeNull();
+    expect(status(el).showNext).toBeFalse();
+  });
+});

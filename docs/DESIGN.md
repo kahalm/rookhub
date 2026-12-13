@@ -1041,7 +1041,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   wächst in den freien Platz (ganz sichtbar), Kontext- und Status-Karte behalten ihre Höhe; erst wenn er dann nicht
   hineinpasst, scrollt er im Kasten und „Im Fenster lesen“ erscheint (`BookCommentFit`, mindestens ~5 Zeilen, dann
   darf die Spalte höher werden). Die feste ~5-Zeilen-Kürzung gilt nur einspaltig. **Einspaltig (< 900 px, 1.075.1):**
-  Kommentar direkt unter dem Brett (unter der Am-Zug-Leiste), vor der Kontext-Karte.
+  Kommentar direkt unter dem Brett (unter der Am-Zug-Leiste), vor der Kontext-Karte. Sobald die Aufgabe als gelöst gilt
+  (auch „Geschafft (mehr oder weniger)“ und der Rest nach dem „✔“), folgt dort mittig „Nächstes Puzzle“ (Touch ≥ 44 px),
+  mit oder ohne Kommentar — die Status-Karte zeigt ihn dann nicht (1.150.1). Nach „nicht gelöst“ bleibt er in der Karte.
 - **„Warum diese Aufgabe:“** (1.001.0, persönliche Taktik-Kurse): `app-line-why` als leise Zeile in der Textspalte der Kontext-Karte
   unter Titel/Kapitel/„Zur Partie“ (0,85 rem, on-surface-variant, nur das Etikett halbfett, umbricht statt abzuschneiden), in
   „Linien durchsehen“ über dem Kommentar in Kommentarbreite. Ohne Vermerk keine Zeile, kein Platzhalter. Kein Kasten, kein Symbol —
@@ -1055,7 +1057,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   drei Spalten (3 + 2) (b1); leise Knöpfe („Überspringen“, „Tipps melden“) über `--mat-sys-on-surface-variant`, Rahmen
   `--mat-sys-outline`, nie über Deckkraft (a1, b1). Aufgedeckte Tipp-Texte stehen ab 900 px in der Seitenspalte unter
   der Status-Karte, darunter unter dem Brett (b1).
-  „Nächstes Puzzle“ nach Lösen/Aufgeben steht nur in der Status-Card, die Kontext-Card behält nur Tages-/Buch-Navigation;
+  „Nächstes Puzzle“ nach Lösen/Aufgeben steht nur in der Status-Card (Buch-Löser einspaltig nach dem Lösen: stattdessen
+  hinter dem Kommentar, s. o.), die Kontext-Card behält nur Tages-/Buch-Navigation;
   Abzeichen und „Tags anzeigen“ stehen in der Textspalte neben dem Zurück-Pfeil (b1).
 - **Rest der Buchlinie nach dem „✔“** (1.113.0, Buch-Löser): die Status-Karte zeigt statt der Lösen-Knöpfe `check_circle`
   + „Gelöst“, die stehende Lösezeit, EINEN leisen Satz („Schon gewertet …“) und zwei Textknöpfe: „Rest zeigen“
@@ -2142,6 +2145,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-13 | 1.150.1 · Buch-/Kurs-/Woodpecker-Löser | Einspaltig nach dem Lösen „Nächstes Puzzle“ hinter dem Kommentar statt in der Status-Karte (5.12) | Am E-Reader hochkant lag der Knopf unter der Falz | Wunsch User 13.12. |
 | 2026-12-12 | 1.150.0 · Zusammenfassung + Profil | Sprachzeile unter dem Kopf der Zusammenfassung (Hinweis + umrandeter Knopf „Auf <Sprache> anfordern“, Stand mit Uhr) und Profilabschnitt „Sprache der Partie-Zusammenfassung“ (Auswahl, „Wie Oberflächensprache“ zuerst) (8.1) | Zusammenfassungen gab es nur auf Deutsch | Wunsch User 12.12. |
 | 2026-12-12 | 1.146.0 · Formular-Werkbank | Segmentschalter „Foto 1 / Foto 2“ auch über dem Ausschnitt im Prüfteil (gemeinsame Wahl mit dem großen Foto, bleibt beim Blättern, Taste F); übertragene Markierung gestrichelt + Hinweis, ohne Kasten ungefähre Gegend ohne Markierung (5.12) | Zwei Formulare derselben Partie ließen sich nur im großen Foto wechseln, nicht im vergrößerten Ausschnitt | Wunsch User 12.12. (Formular 153) |
 | 2026-12-11 | 1.144.0 · Aufgabenblatt | Mitbearbeiter: Knopf „Mitbearbeiter (n)“ in der Meta-Zeile, Teilen-Dialog mit Nutzersuche, Besitzer-Zeile + „Blatt verlassen“ für Mitbearbeiter, Abschnitt „Mit mir geteilt“ (5.12) | Trainer bauen Blätter gemeinsam | Wunsch User 11.12. |

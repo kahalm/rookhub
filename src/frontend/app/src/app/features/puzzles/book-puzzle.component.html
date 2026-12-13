@@ -8,6 +8,11 @@
           <button mat-flat-button color="primary" type="button" (click)="woodpecker.backToOverview()">{{ 'woodpecker.toOverview' | translate }}</button>
         </div>
       } @else {
+      <!-- „Nächstes Puzzle“ einspaltig hinter dem Kommentar (Wunsch 2026-12-13, Boox): sobald die Aufgabe als gelöst gilt
+           („Gelöst“, „Geschafft (mehr oder weniger)“ oder Rest nach dem „✔“). Dann fehlt er in der Status-Karte — nie zwei. -->
+      @let restOpen = restPhase && isSolving;
+      @let nextUnderBoard = singleColumn() && !singlePuzzle
+        && (restOpen || ((!reviewMode || solutionReview) && (state === 'SOLVED' || (state === 'FAILED' && kindOfSolved && !gaveUp))));
       <div class="puzzle-layout">
 
         <!-- Brett-Spalte -->
@@ -103,6 +108,19 @@
             }
           </ng-template>
           @if (singleColumn()) { <div class="comment-slot--board" data-testid="comment-under-board"><ng-container [ngTemplateOutlet]="commentTpl" /></div> }
+          @if (nextUnderBoard) {
+            <div class="next-slot--board" data-testid="next-under-board">
+              @if (restOpen) {
+                <button mat-button type="button" (click)="restNext()">
+                  <mat-icon>skip_next</mat-icon> {{ 'solver.actions.nextPuzzle' | translate }}
+                </button>
+              } @else {
+                <button mat-flat-button color="primary" type="button" (click)="state === 'SOLVED' ? solvedAutoNextPublic() : failedNext()">
+                  {{ 'solver.actions.nextPuzzle' | translate }}@if (solvedCountdown > 0) { ({{ solvedCountdown }})}
+                </button>
+              }
+            </div>
+          }
           <!-- b1-rk-puzzle-tipptext-unter-falz: Tipp-Text ab 900 px in der Seitenspalte unter der Status-Karte. -->
           @if ((shownHints.length || canReturnToLine) && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {
             <!-- d12-rk-zurueck-zur-loesung-doppelt: Zustandszeile, Liste UND Knopf im selben Behälter, den die Breitenregel
@@ -197,7 +215,7 @@
               [gaveUp]="gaveUp"
               [solutionHidden]="solutionHidden"
               [kindOfSolved]="kindOfSolved"
-              [rest]="restPhase && isSolving"
+              [rest]="restOpen"
               (skipRestClicked)="showRest()"
               (restNextClicked)="restNext()"
               (showSolutionClicked)="revealSolution()"
@@ -209,7 +227,8 @@
               [hasMadeFirstMove]="hasMadeFirstMove"
               [alternativeSolve]="alternativeSolve"
               [solvedCountdown]="solvedCountdown"
-              [showNext]="!singlePuzzle"
+              [showNext]="!singlePuzzle && !nextUnderBoard"
+              [showFailedNext]="!nextUnderBoard"
               [reviewIndex]="reviewIndex"
               [reviewTotal]="reviewTotal"
               [fullGameReview]="reviewMode && !solutionReview"

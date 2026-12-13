@@ -10,6 +10,14 @@
 import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.150.1', date: '2026-12-13', changes: [
+      {
+        en: 'Course and book puzzles on narrow screens (phone, e-reader in portrait): once solved, “Next puzzle” now sits right below the comment under the board, so you no longer have to scroll down to the result card.',
+        de: 'Kurs- und Buch-Puzzles auf schmalen Bildschirmen (Handy, E-Reader hochkant): Nach dem Lösen steht „Nächstes Puzzle“ jetzt direkt hinter dem Kommentar unter dem Brett, ohne dass man zur Ergebniskarte hinunterscrollen muss.',
+      },
+    ],
+  },
   { version: "1.150.0", date: "2026-12-12", changes: [
     { en: "Game summaries by Claude in the reader’s language: a summary now exists per language. If the text is in another language than yours, a line above it says so and offers „Request in <language>“ — Claude then translates the existing text (same moves, diagrams, books and maxims, moves in the notation of that language; Hungarian with K V B F H). Every reader of a club game may request their language once a text exists (up to 3 per day; admins unlimited); your own games are written directly in your language. New profile setting „Language of game summaries“ (default „Same as interface“) decides which language is shown, requested and used on share links when you are signed in. German stays the default for the automatic league and broadcast summaries.",
       de: "Partie-Zusammenfassungen von Claude in der Sprache des Lesers: Eine Zusammenfassung gibt es jetzt je Sprache. Steht der Text in einer anderen Sprache als deiner, sagt das eine Zeile darüber und bietet „Auf <Sprache> anfordern“ an — Claude übersetzt dann den vorhandenen Text (gleiche Züge, Diagramme, Bücher und Merksätze, Züge in der Notation dieser Sprache, Ungarisch mit K V B F H). Bei Vereinspartien darf jeder Leser seine Sprache anfordern, sobald es einen Text gibt (bis zu 3 am Tag; Admins unbegrenzt); eigene Partien werden gleich in deiner Sprache geschrieben. Neue Profileinstellung „Sprache der Partie-Zusammenfassung“ (Vorgabe „Wie Oberflächensprache“) bestimmt, welche Sprache gezeigt, angefordert und angemeldet über Teilen-Links gelesen wird. Deutsch bleibt Vorgabe der automatischen Liga- und Übertragungs-Zusammenfassungen." },

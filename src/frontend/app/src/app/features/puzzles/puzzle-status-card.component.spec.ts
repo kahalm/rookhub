@@ -42,6 +42,19 @@ describe('PuzzleStatusCardComponent', () => {
     expect(el.querySelector('.psc-show-solution')).toBeNull();
   });
 
+  it('showFailedNext aus: kein „Nächstes Puzzle“ nach dem Scheitern, „Nochmal“ bleibt (Knopf steht unter dem Brett)', async () => {
+    const fixture = await setup();
+    fixture.componentRef.setInput('mode', 'book');
+    fixture.componentRef.setInput('state', 'FAILED');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('solver.actions.nextPuzzle');
+    fixture.componentRef.setInput('showFailedNext', false);
+    fixture.detectChanges();
+    expect(el.textContent).not.toContain('solver.actions.nextPuzzle');
+    expect(el.textContent).toContain('common.retry');
+  });
+
   it('ERROR (unspielbare Zugfolge): Meldung statt „Watch the opponent\'s move…“, Überspringen nur mit showSkip (TODO 2026-09-13)', async () => {
     const fixture = await setup();
     fixture.componentRef.setInput('mode', 'book');

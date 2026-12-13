@@ -312,9 +312,11 @@ const CK = {
                       {{ (isFavorite ? 'favorites.loved' : 'favorites.love') | translate }}
                     </button>
                   }
-                  <button mat-flat-button color="primary" (click)="failedNextClicked.emit()">
-                    {{ ck.failedNext | translate }}
-                  </button>
+                  @if (showFailedNext()) {
+                    <button mat-flat-button color="primary" (click)="failedNextClicked.emit()">
+                      {{ ck.failedNext | translate }}
+                    </button>
+                  }
                 </div>
               </div>
             }
@@ -375,6 +377,8 @@ export class PuzzleStatusCardComponent {
   @Input() solvedCountdown = 0;
   /** „Weiter"-Knopf im Gelöst-Zustand zeigen. Aus für direkt geteilte Einzel-Puzzles (stehen bleiben). */
   @Input() showNext = true;
+  /** „Weiter“-Knopf im Gescheitert-Zustand zeigen. Aus, wenn er schon unter dem Brett steht (Buch-Löser, einspaltig). */
+  readonly showFailedNext = input(true);
   @Input() reviewIndex = 0;
   @Input() reviewTotal = 0;
   /** Buch-Modus: Ganze-Partie-Review (statt State-Switch). */
