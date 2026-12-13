@@ -274,7 +274,9 @@ public sealed class BookExercises(AppDbContext db)
         var reports = (await db.EbookDiagramReports.AsNoTracking().Where(r => ids.Contains(r.DiagramId)).Select(r => new { r.DiagramId, r.CreatedAt }).ToListAsync(ct))
             .GroupBy(r => r.DiagramId).ToDictionary(g => g.Key, g => g.Max(r => r.CreatedAt));
         var fixedAt = reports.Count == 0 ? new Dictionary<int, DateTime>()
-            : (await db.EbookDiagramCorrections.AsNoTracking().Where(c => ids.Contains(c.DiagramId)).Select(c => new { c.DiagramId, c.CreatedAt }).ToListAsync(ct))
+            : (await db.EbookDiagramCorrections.AsNoTracking()
+                // Eine zurückgesetzte Korrektur erledigt die Meldung nicht — das Diagramm zeigt wieder die gemeldete Stellung.
+                .Where(c => ids.Contains(c.DiagramId) && c.RevertedAt == null && c.Reason != EbookDiagramCorrection.RevertReason).Select(c => new { c.DiagramId, c.CreatedAt }).ToListAsync(ct))
                 .GroupBy(c => c.DiagramId).ToDictionary(g => g.Key, g => g.Max(c => c.CreatedAt));
         var bookIds = rows.Select(r => r.EbookId).Distinct().ToList();
         var books = await db.Ebooks.AsNoTracking().Where(b => bookIds.Contains(b.Id))

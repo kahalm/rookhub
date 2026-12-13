@@ -1047,6 +1047,7 @@
       "removedLeague": "LeagueHub: otvoreni nacrti uvoza klupske baze, i napola dovršeni.",
       "keptTitle": "Što ostaje anonimno",
       "kept": "Agregirana statistika rješavanja/igre (npr. riješene zagonetke) zadržava se u anonimnom obliku koji se ne može povezati s tobom.",
+      "keptEbooks": "Pozicije koje si ispravio u e-knjigama ostaju ispravljene za sve čitatelje. Nakon toga se više ne pohranjuje tko ih je ispravio.",
       "keptLeagueTitle": "Što ostaje u LeagueHubu",
       "keptLeague": "Klupske partije koje si učitao/la ostaju u klupskoj bazi – pripadaju ligi. Nakon toga se više ne sprema tko ih je učitao i više ih ne možeš sam/a izbrisati. Ako to želiš, izbriši ih prije pod „Vereinspartien“ (klupske partije).",
       "leagueGamesLink": "Na klupske partije",
@@ -3425,7 +3426,7 @@
       "confirmPause": "Zaustaviti svih {{count}} pozadinskih usluga koje se mogu pauzirati (analiza, prikupljanje, pregledi …)? Pauza ostaje i nakon ponovnog pokretanja, dok je ovdje ne ukloniš."
     },
     "diagrams": {
-      "intro": "Dijagrami iz knjiga koje su prijavili čitatelji ili pregled knjige: pogrešne pozicije i neizrezani dijagrami. Poveznica otvara čitač na toj stranici.",
+      "intro": "Dijagrami iz knjiga koje su čitatelji ispravili ili prijavili ili koje je otkrio pregled knjige: ispravljene pozicije, pogrešne pozicije i neizrezani dijagrami. Poveznica otvara čitač na toj stranici.",
       "book": "Knjiga",
       "allBooks": "Sve knjige",
       "wrongTitle": "Pogrešne pozicije",
@@ -3453,6 +3454,27 @@
         "bl": "dolje lijevo",
         "bc": "dolje sredina",
         "br": "dolje desno"
+      },
+      "corrections": {
+        "title": "Ispravljene pozicije",
+        "open": "Otvoreno",
+        "all": "Sve",
+        "emptyOpen": "Nema otvorenih ispravaka.",
+        "empty": "Još nema ispravaka.",
+        "before": "Prije:",
+        "after": "Poslije:",
+        "sideUnknown": "(strana na potezu bila je nepoznata)",
+        "deletedUser": "Izbrisan račun",
+        "isRevert": "Vraćeno s ovog popisa",
+        "bulk": "Skupni ispravak",
+        "revertedMark": "vraćeno {{when}}",
+        "reviewedMark": "provjereno {{when}}",
+        "autoMark": "bez provjere (ispravio administrator ili vlasnik knjige)",
+        "review": "Provjereno",
+        "revert": "Vrati",
+        "revertConfirm": "Vratiti staru poziciju u knjizi „{{book}}“, stranica {{page}}? To odmah vrijedi za sve čitatelje.",
+        "reverted": "Stara pozicija je vraćena.",
+        "stale": "Dijagram sada prikazuje drugu poziciju pa se ovaj ispravak više ne može vratiti."
       }
     },
     "engines": {
@@ -4875,7 +4897,8 @@
         "t": "E-knjige",
         "p": [
           "Knjižnica e-knjiga sadrži šahovske knjige kao PDF, EPUB, DJVU i stripovske arhive. PDF-ovi se otvaraju izravno u pregledniku: listaj stranice, zumiraj i nastavi gdje si stao – stranica se pamti za svaku knjigu. Ostale formate preuzimaš.",
-          "Svatko tko je prijavljen može prenijeti knjigu i odlučiti tko je vidi: samo ti, jedna od tvojih grupa ili svi prijavljeni. Tko je prenio (i administratori) može urediti naslov, autora, godinu i oznake, kasnije promijeniti vidljivost ili izbrisati knjigu."
+          "Svatko tko je prijavljen može prenijeti knjigu i odlučiti tko je vidi: samo ti, jedna od tvojih grupa ili svi prijavljeni. Tko je prenio (i administratori) može urediti naslov, autora, godinu i oznake, kasnije promijeniti vidljivost ili izbrisati knjigu.",
+          "Ako dijagram prikazuje pogrešnu poziciju, može je ispraviti svaki prijavljeni čitatelj: izbornik ploče ⋮ → „Ispravi poziciju“. Ispravak odmah vrijedi za sve; administratori vide tko ga je napravio i mogu ga poništiti."
         ]
       },
       "woodpecker": {
@@ -6874,7 +6897,7 @@
       "maiaStrength": "Jačina Maie",
       "correct": "Ispravi poziciju",
       "correctTitle": "Ispravi poziciju",
-      "correctHint": "Postavi, pomakni ili ukloni figure i odaberi stranu na potezu. Ispravak se sprema i pomaže poboljšati prepoznavanje dijagrama.",
+      "correctHint": "Postavi, pomakni ili ukloni figure i odaberi stranu na potezu. Ispravak odmah vrijedi za sve čitatelje; administratori vide tko ga je napravio. Pomaže i poboljšati prepoznavanje dijagrama.",
       "correctSaved": "Pozicija ispravljena.",
       "correctFailed": "Poziciju nije bilo moguće spremiti.",
       "calcHelp": "Linije ostaju spremljene na ovom uređaju. Liniju možeš provjeriti na ploči za analizu ili uključiti engine.",

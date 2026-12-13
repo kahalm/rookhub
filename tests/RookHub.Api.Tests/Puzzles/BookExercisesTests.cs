@@ -304,6 +304,13 @@ public class BookExercisesTests : IDisposable
         Assert.DoesNotContain(301, before);   // gemeldet
         Assert.DoesNotContain(302, before);   // fraglich: gar nicht berechnet
 
+        // Eine zurückgesetzte Korrektur samt ihrer Zurücksetzen-Zeile erledigt die Meldung nicht.
+        _db.EbookDiagramCorrections.AddRange(
+            new EbookDiagramCorrection { EbookId = 3, DiagramId = 301, OldFen = QueenPawn, NewFen = QueenKnight, CreatedAt = new DateTime(2026, 11, 2), RevertedAt = new DateTime(2026, 11, 3) },
+            new EbookDiagramCorrection { EbookId = 3, DiagramId = 301, OldFen = QueenKnight, NewFen = QueenPawn, CreatedAt = new DateTime(2026, 11, 3), Reason = EbookDiagramCorrection.RevertReason });
+        await _db.SaveChangesAsync();
+        Assert.DoesNotContain(301, Ids((await Service().ForOwnGameAsync(1, 7, default, viewer))!));
+
         _db.EbookDiagramCorrections.Add(new EbookDiagramCorrection { EbookId = 3, DiagramId = 301, Page = 10, OldFen = QueenPawn, NewFen = QueenPawn, CreatedAt = new DateTime(2026, 11, 2) });
         var d101 = await _db.EbookDiagrams.FirstAsync(d => d.Id == 101);
         d101.Fen = QueenKnight;               // korrigiert, Signatur noch alt → übersprungen bis zum nächsten Lauf

@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AdminDiagramCorrectionsComponent } from './admin-diagram-corrections.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 
 /** Gemeldete falsche Stellung (`GET /api/admin/ebooks/diagram-reports`). */
@@ -28,20 +29,18 @@ export function positionKey(x: number, y: number): string {
 }
 
 /**
- * Admin-Tab „Diagramm-Meldungen“ (0.945.0): falsche Stellungen und fehlende Diagramme der E-Book-Bibliothek in zwei Listen,
- * je Zeile ein Link in den Leser auf die Seite. Filter nach Buch (über beide Listen).
+ * Admin-Tab „Diagramm-Meldungen“ (0.945.0): korrigierte Stellungen zum Nachprüfen (1.151.0, eigene Komponente), falsche Stellungen
+ * und fehlende Diagramme der E-Book-Bibliothek, je Zeile ein Link in den Leser auf die Seite. Filter nach Buch (über alle Listen).
  */
 @Component({
   selector: 'app-admin-diagram-reports',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, MatFormFieldModule, MatSelectModule, TranslatePipe, LoadErrorComponent],
+  imports: [DatePipe, RouterLink, MatFormFieldModule, MatSelectModule, TranslatePipe, LoadErrorComponent, AdminDiagramCorrectionsComponent],
   template: `
     <div class="diag">
       <p class="intro">{{ 'admin.diagrams.intro' | translate }}</p>
-      @if (error()) {
-        <app-load-error (retry)="load()" />
-      } @else if (reports() && missed()) {
+      @if (books().length) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="book-filter">
           <mat-label>{{ 'admin.diagrams.book' | translate }}</mat-label>
           <mat-select [value]="bookId()" (selectionChange)="bookId.set($event.value)">
@@ -51,7 +50,13 @@ export function positionKey(x: number, y: number): string {
             }
           </mat-select>
         </mat-form-field>
+      }
 
+      <app-admin-diagram-corrections [bookId]="bookId()" (booksLoaded)="addCorrectionBooks($event)" />
+
+      @if (error()) {
+        <app-load-error (retry)="load()" />
+      } @else if (reports() && missed()) {
         <h3>{{ 'admin.diagrams.wrongTitle' | translate }} ({{ shownReports().length }})</h3>
         @if (!shownReports().length) {
           <p class="empty-state">{{ 'admin.diagrams.empty' | translate }}</p>
@@ -146,11 +151,13 @@ export class AdminDiagramReportsComponent implements OnInit {
 
   /** Alle Bücher, die in einer der Listen vorkommen, nach Titel. */
   readonly books = computed(() => {
-    const map = new Map<number, string>();
+    const map = new Map<number, string>(this.correctionBooks());
     for (const r of this.reports() ?? []) map.set(r.ebookId, r.ebookTitle);
     for (const m of this.missed() ?? []) map.set(m.ebookId, m.ebookTitle);
     return [...map].map(([id, title]) => ({ id, title })).sort((a, b) => a.title.localeCompare(b.title));
   });
+  /** Bücher der bisher geladenen Korrektur-Seiten (die Liste kommt seitenweise vom Server). */
+  private readonly correctionBooks = signal<ReadonlyMap<number, string>>(new Map());
   readonly shownReports = computed(() => this.only(this.reports() ?? []));
   readonly shownMissed = computed(() => this.only(this.missed() ?? []));
 
@@ -170,6 +177,10 @@ export class AdminDiagramReportsComponent implements OnInit {
     } catch {
       this.error.set(true);
     }
+  }
+
+  addCorrectionBooks(books: { id: number; title: string }[]): void {
+    this.correctionBooks.update(old => new Map([...old, ...books.map(b => [b.id, b.title] as const)]));
   }
 
   pos(m: EbookMissedDiagramRow): string {

@@ -678,6 +678,7 @@
       "removedLeague": "LeagueHub: a klubadatbázis nyitott importvázlatai, a félkészek is.",
       "keptTitle": "Mi marad meg anonim formában",
       "kept": "Az összesített megoldási/játékstatisztikák (pl. megoldott feladványok) anonimizált formában megmaradnak, amelyek nem visszavezethetők rád.",
+      "keptEbooks": "Az e-könyvekben általad javított állások minden olvasó számára javítva maradnak. Azt, hogy ki javította őket, ezután már nem tároljuk.",
       "keptLeagueTitle": "Mi marad a LeagueHubban",
       "keptLeague": "Az általad feltöltött klubjátszmák a klubadatbázisban maradnak – a ligához tartoznak. Ezután már nem tároljuk, ki töltötte fel őket, és te sem törölheted őket. Ha ezt szeretnéd, töröld őket előtte a „Vereinspartien” (klubjátszmák) alatt.",
       "leagueGamesLink": "A klubjátszmákhoz",
@@ -2900,7 +2901,7 @@
       "confirmPause": "Leállítod mind a(z) {{count}} szüneteltethető háttérszolgáltatást (elemzés, gyűjtés, átfésülések …)? A szünet újraindítás után is megmarad, amíg itt fel nem oldod."
     },
     "diagrams": {
-      "intro": "Olvasók vagy könyvátnézés által bejelentett könyvdiagramok: hibás állások és ki nem vágott diagramok. A hivatkozás az olvasót azon az oldalon nyitja meg.",
+      "intro": "Könyvdiagramok, amelyeket olvasók javítottak vagy jelentettek, vagy könyvátnézés talált: javított állások, hibás állások és ki nem vágott diagramok. A hivatkozás az olvasót azon az oldalon nyitja meg.",
       "book": "Könyv",
       "allBooks": "Összes könyv",
       "wrongTitle": "Hibás állások",
@@ -2928,6 +2929,27 @@
         "bl": "bal alul",
         "bc": "középen alul",
         "br": "jobb alul"
+      },
+      "corrections": {
+        "title": "Javított állások",
+        "open": "Nyitott",
+        "all": "Összes",
+        "emptyOpen": "Nincs nyitott javítás.",
+        "empty": "Még nincs javítás.",
+        "before": "Előtte:",
+        "after": "Utána:",
+        "sideUnknown": "(nem volt ismert, ki lép)",
+        "deletedUser": "Törölt fiók",
+        "isRevert": "Visszaállítva erről a listáról",
+        "bulk": "Tömeges javítás",
+        "revertedMark": "visszaállítva {{when}}",
+        "reviewedMark": "ellenőrizve {{when}}",
+        "autoMark": "ellenőrzés nélkül (adminisztrátor vagy a könyv tulajdonosa javította)",
+        "review": "Ellenőrizve",
+        "revert": "Visszaállítás",
+        "revertConfirm": "Visszaállítod a régi állást itt: „{{book}}”, {{page}}. oldal? Ez azonnal minden olvasóra érvényes.",
+        "reverted": "A régi állás visszaállítva.",
+        "stale": "A diagram már másik állást mutat, ez a javítás nem állítható vissza."
       }
     },
     "engines": {
@@ -5871,7 +5893,8 @@
         "t": "E-könyvek",
         "p": [
           "Az e-könyvtár sakk-könyveket gyűjt PDF, EPUB, DJVU és képregény-archívum formában. A PDF-ek közvetlenül a böngészőben nyílnak meg: lapozz, nagyíts, és folytasd ott, ahol abbahagytad – az oldalt könyvenként megjegyezzük. A többi formátumot letöltheted.",
-          "Bárki, aki be van jelentkezve, feltölthet könyvet, és eldöntheti, ki látja: csak te, az egyik csoportod vagy minden bejelentkezett. A feltöltő (és az adminisztrátorok) szerkesztheti a címet, szerzőt, évet és címkéket, később módosíthatja a láthatóságot vagy törölheti a könyvet."
+          "Bárki, aki be van jelentkezve, feltölthet könyvet, és eldöntheti, ki látja: csak te, az egyik csoportod vagy minden bejelentkezett. A feltöltő (és az adminisztrátorok) szerkesztheti a címet, szerzőt, évet és címkéket, később módosíthatja a láthatóságot vagy törölheti a könyvet.",
+          "Ha egy diagram hibás állást mutat, bármely bejelentkezett olvasó javíthatja: táblamenü ⋮ → „Állás javítása”. A javítás azonnal mindenkire érvényes; az adminisztrátorok látják, ki végezte, és visszavonhatják."
         ]
       },
       "woodpecker": {
@@ -6874,7 +6897,7 @@
       "maiaStrength": "Maia erőssége",
       "correct": "Állás javítása",
       "correctTitle": "Állás javítása",
-      "correctHint": "Helyezz el, mozgass vagy távolíts el bábukat, és válaszd ki, ki lép. A javítás mentésre kerül, és segít javítani a diagramfelismerést.",
+      "correctHint": "Helyezz el, mozgass vagy távolíts el bábukat, és válaszd ki, ki lép. A javítás azonnal minden olvasóra érvényes; az adminisztrátorok látják, ki végezte. A diagramfelismerés javítását is segíti.",
       "correctSaved": "Állás javítva.",
       "correctFailed": "Az állást nem sikerült menteni.",
       "calcHelp": "A vonalak ezen az eszközön maradnak. Egy vonalat ellenőrizhetsz az elemzőtáblán, vagy bekapcsolhatod a motort.",

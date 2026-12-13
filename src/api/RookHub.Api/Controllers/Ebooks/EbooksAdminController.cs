@@ -68,6 +68,26 @@ public class EbooksAdminController : BaseApiController
     public async Task<ActionResult<List<EbookMissedDiagramAdminDto>>> MissedDiagrams([FromQuery] int? ebookId, CancellationToken ct, [FromQuery] int limit = 500)
         => Ok(await _service.ListMissedDiagramsAsync(ebookId, limit, ct));
 
+    /// <summary>Prüfliste „Korrigierte Stellungen“ (1.151.0): wer hat wann welche Stellung korrigiert, neueste zuerst, seitenweise.
+    /// <c>status</c> <c>open</c> (Vorgabe) oder <c>all</c>; <c>ebookId</c> filtert.</summary>
+    [HttpGet("diagram-corrections")]
+    public async Task<ActionResult<EbookDiagramCorrectionListDto>> DiagramCorrections([FromServices] EbookPositionCorrector corrector, CancellationToken ct,
+        [FromQuery] string status = "open", [FromQuery] int? ebookId = null, [FromQuery] int page = 1, [FromQuery] int pageSize = 10)
+        => Ok(await corrector.ListAsync(status == "all", ebookId, page, pageSize, ct));
+
+    /// <summary>Korrektur als geprüft abhaken <c>{ reviewed: true }</c> bzw. wieder öffnen → die Zeile; unbekannt → 404.</summary>
+    [HttpPut("diagram-corrections/{correctionId:int}/reviewed")]
+    public async Task<ActionResult<EbookDiagramCorrectionDto>> ReviewDiagramCorrection(int correctionId, [FromBody] EbookCorrectionReviewedDto dto,
+        [FromServices] EbookPositionCorrector corrector, CancellationToken ct)
+        => Ok(await corrector.SetReviewedAsync(GetUserId(), correctionId, dto.Reviewed, ct));
+
+    /// <summary>Korrektur zurücksetzen: das Diagramm zeigt wieder die alte Stellung → die Zeile. Zeigt es inzwischen eine andere
+    /// Stellung als die dieser Korrektur → 409; unbekannt → 404.</summary>
+    [HttpPost("diagram-corrections/{correctionId:int}/revert")]
+    public async Task<ActionResult<EbookDiagramCorrectionDto>> RevertDiagramCorrection(int correctionId,
+        [FromServices] EbookPositionCorrector corrector, CancellationToken ct)
+        => Ok(await corrector.RevertAsync(GetUserId(), correctionId, ct));
+
     /// <summary>Diagramm-Erkennung aller PDF-Bücher neu anstoßen (nach neuen Font-Belegungen) → <c>{ queued }</c>.</summary>
     [HttpPost("diagrams/rescan")]
     public async Task<IActionResult> RescanDiagrams(CancellationToken ct)

@@ -513,6 +513,48 @@ public class EbookDiagramPositionDto
     [System.ComponentModel.DataAnnotations.Required, MaxLength(100)] public string Fen { get; set; } = string.Empty;
 }
 
+/// <summary>Eine Stellungskorrektur in der Prüfliste (<c>GET /api/admin/ebooks/diagram-corrections</c>, 1.151.0) — nur für Verwalter.</summary>
+public class EbookDiagramCorrectionDto
+{
+    public int Id { get; set; }
+    public int EbookId { get; set; }
+    public string EbookTitle { get; set; } = string.Empty;
+    public int DiagramId { get; set; }
+    /// <summary>Gibt es das Diagramm noch (nach einer Neuerkennung evtl. nicht)?</summary>
+    public bool DiagramExists { get; set; }
+    public int Page { get; set; }
+    public string OldFen { get; set; } = string.Empty;
+    public string NewFen { get; set; } = string.Empty;
+    /// <summary>War das Zugrecht vorher bekannt? <c>null</c> = nicht festgehalten (vor 1.151.0).</summary>
+    public bool? OldSideKnown { get; set; }
+    /// <summary>Wer korrigiert hat; <c>null</c> = Konto gelöscht.</summary>
+    public string? Username { get; set; }
+    /// <summary><c>null</c> = Hand-Korrektur, <c>revert</c> = Zurücksetzen, sonst Kennung der Massenkorrektur.</summary>
+    public string? Reason { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    /// <summary>Wer geprüft hat; <c>null</c> bei gesetztem <see cref="ReviewedAt"/> = von selbst geprüft.</summary>
+    public string? ReviewedBy { get; set; }
+    public DateTime? RevertedAt { get; set; }
+    /// <summary>„Zurücksetzen“ möglich: das Diagramm zeigt noch die Stellung dieser Korrektur.</summary>
+    public bool CanRevert { get; set; }
+}
+
+public class EbookDiagramCorrectionListDto
+{
+    public List<EbookDiagramCorrectionDto> Items { get; set; } = new();
+    public int Total { get; set; }
+    /// <summary>Offene Korrekturen (mit demselben Buchfilter).</summary>
+    public int Open { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+}
+
+public class EbookCorrectionReviewedDto
+{
+    public bool Reviewed { get; set; } = true;
+}
+
 /// <summary>Massenkorrektur von Diagrammstellungen (<c>POST /api/admin/ebooks/diagrams/positions</c>, 1.041.0).</summary>
 public class EbookBulkPositionsDto
 {

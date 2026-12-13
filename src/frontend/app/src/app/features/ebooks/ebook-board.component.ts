@@ -104,7 +104,7 @@ export class EbookBoardComponent implements OnChanges {
   @Input() reportable = false;
   /** Melden/Zurücknehmen angeklickt — der Leser schickt es ab (Zustand kommt über `diagram.reportedByMe`). */
   @Output() report = new EventEmitter<void>();
-  /** „Stellung korrigieren“ im ⋮ (0.798.0) — nur wer das Buch verwalten darf. */
+  /** „Stellung korrigieren“ im ⋮ (0.798.0) — nur mit Konto (seit 1.151.0 jeder Leser, vorher nur Verwalter des Buchs). */
   @Input() correctable = false;
   /** „Stellung korrigieren“ angeklickt — der Leser öffnet den Editor und speichert; die neue Stellung kommt über `diagram`. */
   @Output() correct = new EventEmitter<void>();

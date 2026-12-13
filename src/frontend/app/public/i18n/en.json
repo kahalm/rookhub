@@ -1047,6 +1047,7 @@
       "removedLeague": "LeagueHub: open import drafts of the club database, including half-finished ones.",
       "keptTitle": "What is kept anonymously",
       "kept": "Aggregated solving/play statistics (e.g. solved puzzles) are retained in anonymised form that cannot be traced back to you.",
+      "keptEbooks": "Positions you corrected in e-books stay corrected for all readers. Who corrected them is no longer stored afterwards.",
       "keptLeagueTitle": "What stays in LeagueHub",
       "keptLeague": "Club games you uploaded stay in the club database – they belong to the league. Afterwards it is no longer stored who uploaded them, and you can no longer delete them yourself. If you want that, delete them beforehand under “Vereinspartien” (club games).",
       "leagueGamesLink": "Go to club games",
@@ -3425,7 +3426,7 @@
       "confirmPause": "Pause all {{count}} pausable background services (analysis, harvesting, sweeps …)? The pause survives restarts until you lift it here."
     },
     "diagrams": {
-      "intro": "Book diagrams readers or a book review reported: wrong positions and diagrams that were not cut out. The link opens the reader on that page.",
+      "intro": "Book diagrams readers corrected or reported, or that a book review found: corrected positions, wrong positions and diagrams that were not cut out. The link opens the reader on that page.",
       "book": "Book",
       "allBooks": "All books",
       "wrongTitle": "Wrong positions",
@@ -3453,6 +3454,27 @@
         "bl": "bottom left",
         "bc": "bottom centre",
         "br": "bottom right"
+      },
+      "corrections": {
+        "title": "Corrected positions",
+        "open": "Open",
+        "all": "All",
+        "emptyOpen": "No open corrections.",
+        "empty": "No corrections yet.",
+        "before": "Before:",
+        "after": "After:",
+        "sideUnknown": "(side to move was unknown)",
+        "deletedUser": "Deleted account",
+        "isRevert": "Reset from this list",
+        "bulk": "Bulk correction",
+        "revertedMark": "reset {{when}}",
+        "reviewedMark": "reviewed {{when}}",
+        "autoMark": "not up for review (by an admin or the book’s owner)",
+        "review": "Reviewed",
+        "revert": "Reset",
+        "revertConfirm": "Restore the old position in “{{book}}”, page {{page}}? This applies to all readers right away.",
+        "reverted": "Old position restored.",
+        "stale": "The diagram now shows a different position, so this correction can no longer be reset."
       }
     },
     "engines": {
@@ -4875,7 +4897,8 @@
         "t": "E-books",
         "p": [
           "The e-book library holds chess books as PDF, EPUB, DJVU and comic archives. PDFs open right in the browser: scroll through the pages, zoom, and jump back to where you stopped – the page you were on is remembered per book. Other formats are downloaded.",
-          "Anyone signed in can upload a book and decide who sees it: only you, one of your groups, or all signed-in users. The uploader (and admins) can edit title, author, year and tags, change the visibility later or delete the book."
+          "Anyone signed in can upload a book and decide who sees it: only you, one of your groups, or all signed-in users. The uploader (and admins) can edit title, author, year and tags, change the visibility later or delete the book.",
+          "If a diagram shows the wrong position, any signed-in reader can fix it: board menu ⋮ → “Correct position”. The correction applies to everyone right away; admins see who made it and can undo it."
         ]
       },
       "woodpecker": {
@@ -6874,7 +6897,7 @@
       "maiaStrength": "Maia strength",
       "correct": "Correct position",
       "correctTitle": "Correct position",
-      "correctHint": "Place, move or remove pieces and set the side to move. The correction is saved and helps improve diagram recognition.",
+      "correctHint": "Place, move or remove pieces and set the side to move. The correction applies to all readers right away; admins can see who made it. It also helps improve diagram recognition.",
       "correctSaved": "Position corrected.",
       "correctFailed": "The position could not be saved.",
       "calcHelp": "The lines are kept on this device. Check a line in the analysis board or switch on the engine.",

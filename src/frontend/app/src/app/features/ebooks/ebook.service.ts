@@ -468,7 +468,7 @@ export class EbookService {
     return this.http.post<void>(`/api/ebooks/${id}/missed-diagram`, body);
   }
 
-  /** „Stellung korrigieren“ (0.798.0, nur Verwalter des Buchs): neue FEN → das aktualisierte Diagramm. */
+  /** „Stellung korrigieren“ (0.798.0, nur angemeldet): neue FEN → das aktualisierte Diagramm. */
   correctDiagramPosition(ebookId: number, diagramId: number, fen: string): Observable<EbookDiagram> {
     return this.http.put<EbookDiagram>(`/api/ebooks/${ebookId}/diagrams/${diagramId}/position`, { fen });
   }

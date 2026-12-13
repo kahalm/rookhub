@@ -174,6 +174,23 @@ public class ProfileServiceTests : IDisposable
         Assert.Equal(declared, steps.OrderBy(n => n, StringComparer.Ordinal).ToList());
     }
 
+    /// <summary>Stellungskorrekturen gelten für alle Leser weiter: die Zeile bleibt prüf- und zurücksetzbar, nur ohne Person (1.151.0).</summary>
+    [Fact]
+    public async Task DeleteAccount_AnonymizesDiagramCorrections_KeepsTheRows()
+    {
+        var id = await CreateUserWithPasswordAsync("gone", "secret123");
+        var other = await CreateUserWithPasswordAsync("alice", "x");
+        _db.EbookDiagramCorrections.AddRange(
+            new Models.EbookDiagramCorrection { EbookId = 1, DiagramId = 1, UserId = id, OldFen = "a", NewFen = "b", CreatedAt = new DateTime(2026, 12, 1) },
+            new Models.EbookDiagramCorrection { EbookId = 1, DiagramId = 2, UserId = other, ReviewedByUserId = id, OldFen = "a", NewFen = "b", CreatedAt = new DateTime(2026, 12, 2) });
+        await _db.SaveChangesAsync();
+
+        await _profileService.DeleteAccountAsync(id, "secret123");
+
+        var rows = await _db.EbookDiagramCorrections.AsNoTracking().OrderBy(c => c.CreatedAt).ToListAsync();
+        Assert.Equal(new (int?, int?)[] { (null, null), (other, null) }, rows.Select(c => (c.UserId, c.ReviewedByUserId)).ToArray());
+    }
+
     [Fact]
     public async Task DeleteAccount_RemovesTrainingLessonsWithChildrenAndProgress_KeepsOtherUsersLessons()
     {

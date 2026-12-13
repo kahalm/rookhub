@@ -1047,6 +1047,7 @@
       "removedLeague": "LeagueHub: offene Import-Entwürfe der Vereins-Datenbank, auch halb fertige.",
       "keptTitle": "Was anonym erhalten bleibt",
       "kept": "Aggregierte Lösungs-⁠/Spielstatistiken (z. B. gelöste Puzzles) bleiben in anonymisierter, nicht auf dich rückführbarer Form erhalten.",
+      "keptEbooks": "Stellungen, die du in E-Books korrigiert hast, bleiben für alle Leser korrigiert. Gespeichert wird danach nicht mehr, von wem die Korrektur stammt.",
       "keptLeagueTitle": "Was in LeagueHub bleibt",
       "keptLeague": "Vereinspartien, die du hochgeladen hast, bleiben in der Vereins-Datenbank – sie gehören zur Liga. Gespeichert wird danach nicht mehr, wer sie hochgeladen hat, und du kannst sie nicht mehr selbst löschen. Möchtest du das, lösche sie vorher unter „Vereinspartien“.",
       "leagueGamesLink": "Zu den Vereinspartien",
@@ -3425,7 +3426,7 @@
       "confirmPause": "Alle {{count}} pausierbaren Hintergrunddienste anhalten (Analyse, Ernte, Sweeps …)? Die Pause bleibt auch über Neustarts bestehen, bis du sie hier aufhebst."
     },
     "diagrams": {
-      "intro": "Von Lesern oder einer Buchdurchsicht gemeldete Buchdiagramme: falsche Stellungen und nicht ausgeschnittene Diagramme. Der Link öffnet den Leser auf der Seite.",
+      "intro": "Buchdiagramme, die Leser korrigiert oder gemeldet haben oder die bei einer Buchdurchsicht auffielen: korrigierte Stellungen, falsche Stellungen und nicht ausgeschnittene Diagramme. Der Link öffnet den Leser auf der Seite.",
       "book": "Buch",
       "allBooks": "Alle Bücher",
       "wrongTitle": "Falsche Stellungen",
@@ -3453,6 +3454,27 @@
         "bl": "unten links",
         "bc": "unten Mitte",
         "br": "unten rechts"
+      },
+      "corrections": {
+        "title": "Korrigierte Stellungen",
+        "open": "Offen",
+        "all": "Alle",
+        "emptyOpen": "Keine offenen Korrekturen.",
+        "empty": "Noch keine Korrekturen.",
+        "before": "Vorher:",
+        "after": "Nachher:",
+        "sideUnknown": "(Zugrecht war unbekannt)",
+        "deletedUser": "Gelöschtes Konto",
+        "isRevert": "Über diese Liste zurückgesetzt",
+        "bulk": "Sammelkorrektur",
+        "revertedMark": "zurückgesetzt {{when}}",
+        "reviewedMark": "geprüft {{when}}",
+        "autoMark": "ohne Prüfung (von einem Admin oder dem Besitzer des Buchs)",
+        "review": "Geprüft",
+        "revert": "Zurücksetzen",
+        "revertConfirm": "In „{{book}}“, Seite {{page}}, die alte Stellung wiederherstellen? Das gilt sofort für alle Leser.",
+        "reverted": "Alte Stellung wiederhergestellt.",
+        "stale": "Das Diagramm zeigt inzwischen eine andere Stellung, diese Korrektur lässt sich nicht mehr zurücksetzen."
       }
     },
     "engines": {
@@ -4875,7 +4897,8 @@
         "t": "E-Books",
         "p": [
           "Die E-Book-Bibliothek sammelt Schachbücher als PDF, EPUB, DJVU und Comic-Archive. PDFs öffnen sich direkt im Browser: durch die Seiten scrollen, zoomen und dort weiterlesen, wo du aufgehört hast – die Seite wird je Buch gemerkt. Andere Formate lädst du herunter.",
-          "Jeder Angemeldete kann ein Buch hochladen und bestimmen, wer es sieht: nur du, eine deiner Gruppen oder alle Angemeldeten. Wer hochgeladen hat (und Admins), kann Titel, Autor, Jahr und Schlagwörter bearbeiten, die Sichtbarkeit später ändern oder das Buch löschen."
+          "Jeder Angemeldete kann ein Buch hochladen und bestimmen, wer es sieht: nur du, eine deiner Gruppen oder alle Angemeldeten. Wer hochgeladen hat (und Admins), kann Titel, Autor, Jahr und Schlagwörter bearbeiten, die Sichtbarkeit später ändern oder das Buch löschen.",
+          "Zeigt ein Diagramm die falsche Stellung, kann sie jeder angemeldete Leser berichtigen: Brett-Menü ⋮ → „Stellung korrigieren“. Die Korrektur gilt sofort für alle; Admins sehen, von wem sie stammt, und können sie zurücknehmen."
         ]
       },
       "woodpecker": {
@@ -6874,7 +6897,7 @@
       "maiaStrength": "Maia-Stärke",
       "correct": "Stellung korrigieren",
       "correctTitle": "Stellung korrigieren",
-      "correctHint": "Figuren setzen, verschieben oder entfernen und die Seite am Zug wählen. Die Korrektur wird gespeichert und hilft, die Diagramm-Erkennung zu verbessern.",
+      "correctHint": "Figuren setzen, verschieben oder entfernen und die Seite am Zug wählen. Die Korrektur gilt sofort für alle Leser; Admins sehen, von wem sie stammt. Sie hilft auch, die Diagramm-Erkennung zu verbessern.",
       "correctSaved": "Stellung korrigiert.",
       "correctFailed": "Die Stellung konnte nicht gespeichert werden.",
       "calcHelp": "Die Linien bleiben auf diesem Gerät gespeichert. Eine Linie kannst du im Analysebrett prüfen oder die Engine zuschalten.",

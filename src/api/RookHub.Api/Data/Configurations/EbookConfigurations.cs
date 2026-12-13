@@ -230,6 +230,8 @@ internal sealed class EbookDiagramCorrectionConfiguration : IEntityTypeConfigura
     {
         e.HasIndex(c => new { c.EbookId, c.CreatedAt });
         e.HasIndex(c => c.FontFamily);
+        // Prüfliste (1.151.0): offene zuerst gefiltert, neueste zuerst.
+        e.HasIndex(c => new { c.ReviewedAt, c.CreatedAt });
         e.HasOne(c => c.Ebook).WithMany().HasForeignKey(c => c.EbookId).OnDelete(DeleteBehavior.Cascade);
     }
 }

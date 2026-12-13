@@ -1057,16 +1057,41 @@ EPUB (wie `EbookDiagram.ImageRef`, bei Text `null`), `EpubChapter` = Spine-href 
 
 ## „Stellung korrigieren“ (0.798.0)
 
-⋮ des Bretts → „Stellung korrigieren“ (nur, wer das Buch verwalten darf: Besitzer bzw. `ebooks.manage`; sonst ausgeblendet)
+⋮ des Bretts → „Stellung korrigieren“ (seit 1.151.0 **jeder Angemeldete, der das Buch lesen darf**; ohne Konto ausgeblendet)
 öffnet den Stellungs-Editor des Analysebretts (`PositionSetupComponent`, `requireLegal=false`) im Dialog
 `ebook-position-dialog`: Figuren setzen/verschieben/entfernen, Weiß/Schwarz am Zug. `PUT /api/ebooks/{id}/diagrams/{diagramId}/position`
 `{ fen }` prüft die FEN (8 Reihen à 8 Felder, genau ein König je Farbe, Zugrecht w/b; Rest ergänzt), setzt `EbookDiagram.Fen`
 und `SideKnown = true` und antwortet mit dem aktualisierten Diagramm (das Brett zeigt es sofort). Dabei:
 - **Immer** eine Zeile in `EbookDiagramCorrections` (EbookId, DiagramId, UserId, Page, OldFen, NewFen, FontFamily und
-  Confidence des Diagramms zu dem Zeitpunkt, CreatedAt) — Material, um die Erkennung an diesen Fällen zu verbessern.
+  Confidence des Diagramms zu dem Zeitpunkt, OldSideKnown, CreatedAt) — Material, um die Erkennung an diesen Fällen zu
+  verbessern, und Grundlage der Prüfliste.
 - Buch wird `DiagramsCurated = true` (kein Rescan überschreibt Hand-Korrekturen) und `SolutionCheckState = Pending`.
 - Lösung: Buchlösung wird ab der neuen Stellung neu nachgespielt (nicht spielbar → keine Linie, Text bleibt), eine
   Engine-Lösung verfällt; `SolutionCheck = Unchecked`, Stockfish rechnet beim nächsten Prüflauf neu.
+
+**Rechte (1.151.0, Nutzerentscheidung 13.12.2026 „jeder sollte korrigieren dürfen, vermerk wer es korrigiert hat“):** die
+Korrektur gilt sofort für alle Leser. Anonym → 401, Buch nicht sichtbar → 404, ungelesene Diagramme (`unread`) für
+Nicht-Verwalter → 404, Drossel `user-flag` (10/min je Konto, wie das Melden von Puzzles). Speichert ein Leser unverändert
+(gleiche FEN, Zugrecht schon bekannt), passiert nichts; bei einem Verwalter bleibt das die Bestätigung „stimmt“, die offene
+Meldungen erledigt. Geöffnet ist NUR dieser Einzel-Endpunkt — Sammel-Endpunkt, Lösungen und Buchverwaltung bleiben wie bisher. Der Name
+des Korrigierenden steht nur in der Prüfliste, nie in den Diagramm-Antworten.
+
+**Prüfliste „Korrigierte Stellungen“** (Admin-Tab „Diagramm-Meldungen“, `/admin?tab=diagrams`, `AdminDiagramCorrectionsComponent`,
+`ebooks.manage`; Dienst `EbookPositionCorrector`):
+
+| Methode | Route | Beschreibung |
+|---|---|---|
+| GET | `/api/admin/ebooks/diagram-corrections?status=open\|all&ebookId=&page=&pageSize=` | neueste zuerst, `pageSize` 1–100 (Vorgabe 10) → `{ items, total, open, page, pageSize }`; je Zeile Buch, Seite, `oldFen`/`newFen`, `oldSideKnown`, `username` (`null` = Konto gelöscht), `reason`, `createdAt`, `reviewedAt`, `reviewedBy` (`null` = von selbst), `revertedAt`, `diagramExists`, `canRevert` |
+| PUT | `…/{id}/reviewed` | `{ reviewed }` abhaken bzw. wieder öffnen → die Zeile |
+| POST | `…/{id}/revert` | „Zurücksetzen“: alte FEN + `OldSideKnown` + Font-Familie zurück, Lösung wie bei jeder Korrektur neu bestimmt, Prüflauf eingereiht; eigene Protokollzeile mit `Reason = revert`, die Korrektur bekommt `RevertedAt` und gilt als geprüft. Zeigt das Diagramm nicht mehr die Stellung dieser Korrektur → 409 |
+
+- Offen sind nur Korrekturen von Lesern. Korrekturen von Verwaltern des Buchs (Besitzer, `ebooks.manage`), Sammelkorrekturen
+  und der Bestand vor 1.151.0 (Migration `EbookCorrectionReview`) tragen `ReviewedAt` von Anfang an; unter „Alle“ stehen sie mit.
+- Altzeilen kennen `OldSideKnown` nicht: Zurücksetzen setzt das Zugrecht dann auf „unbekannt“.
+- Das Buch bleibt nach dem Zurücksetzen kuratiert. Eine von Hand gesetzte Buchlösung (`SolutionFixed`) stellt das Zurücksetzen
+  nicht wieder her — sie wird wie bei jeder neuen Stellung aus dem Lösungstext neu gelesen (alter Wert: `EbookSolutionCorrections`).
+- Eine zurückgesetzte Korrektur erledigt keine „Diagramm falsch“-Meldung (`BookExercises`).
+- Kontolöschung: die Zeile bleibt, `UserId`/`ReviewedByUserId` werden `null` (`EbookDataEraser`).
 
 ## Mehrere Formate eines Buchs: EPUB bevorzugt, ein Diagrammsatz (0.793.0)
 

@@ -201,9 +201,11 @@ public class EbooksController : BaseApiController
         return NoContent();
     }
 
-    /// <summary>„Stellung korrigieren“ (0.798.0): neue FEN eines Diagramms (nur Verwalter des Buchs) → das aktualisierte Diagramm.
-    /// Wird immer als Korrektur mitgeschrieben; das Buch gilt danach als kuratiert.</summary>
+    /// <summary>„Stellung korrigieren“ (0.798.0): neue FEN eines Diagramms → das aktualisierte Diagramm. Seit 1.151.0 für jeden
+    /// Angemeldeten, der das Buch lesen darf (anonym 401, Buch unsichtbar 404). Wird immer als Korrektur mit Nutzer mitgeschrieben und
+    /// steht, wenn sie nicht von einem Verwalter stammt, in der Prüfliste; das Buch gilt danach als kuratiert.</summary>
     [HttpPut("{id:int}/diagrams/{diagramId:int}/position")]
+    [EnableRateLimiting("user-flag")]
     public async Task<ActionResult<EbookDiagramDto>> CorrectDiagramPosition(int id, int diagramId, [FromBody] EbookDiagramPositionDto dto, [FromServices] EbookPositionCorrector corrector, CancellationToken ct)
         => Ok(await corrector.CorrectDiagramPositionAsync(GetUserId(), await ManageAllAsync(), id, diagramId, dto.Fen, ct));
 

@@ -576,14 +576,20 @@ public class EbookMissedDiagram
 /// Von Hand korrigierte Diagrammstellung (0.798.0, „Stellung korrigieren“ im ⋮ des Bretts). Jede Korrektur wird hier
 /// mitgeschrieben — alte und neue FEN samt Font und Sicherheit der Erkennung zu diesem Zeitpunkt —, damit sich die
 /// Erkennung später an diesen Fällen verbessern lässt. Hängt nur lose an <see cref="DiagramId"/> (kein FK, wie die Meldungen).
+/// Seit 1.151.0 darf jeder Angemeldete mit Zugang zum Buch korrigieren; die Verwalter prüfen das über
+/// <see cref="ReviewedAt"/> nach (Admin-Tab „Diagramm-Meldungen“).
 /// </summary>
 public class EbookDiagramCorrection
 {
+    /// <summary><see cref="Reason"/> der Zeile, die ein „Zurücksetzen“ in der Prüfliste schreibt.</summary>
+    public const string RevertReason = "revert";
+
     public int Id { get; set; }
     public int EbookId { get; set; }
     public Ebook Ebook { get; set; } = null!;
     public int DiagramId { get; set; }
-    public int UserId { get; set; }
+    /// <summary>Wer korrigiert hat (nur für Verwalter sichtbar); <c>null</c> = Konto gelöscht, die Korrektur bleibt nachvollziehbar.</summary>
+    public int? UserId { get; set; }
     public int Page { get; set; }
     [Required, MaxLength(100)]
     public string OldFen { get; set; } = string.Empty;
@@ -592,9 +598,18 @@ public class EbookDiagramCorrection
     [MaxLength(60)]
     public string? FontFamily { get; set; }
     public float? Confidence { get; set; }
-    /// <summary>Herkunft einer Massenkorrektur (1.041.0, z. B. <c>bulk-rotation-180</c>); <c>null</c> = Hand-Korrektur im Editor.</summary>
+    /// <summary>Herkunft einer Massenkorrektur (1.041.0, z. B. <c>bulk-rotation-180</c>) oder <see cref="RevertReason"/>;
+    /// <c>null</c> = Hand-Korrektur im Editor.</summary>
     [MaxLength(40)]
     public string? Reason { get; set; }
+    /// <summary>War das Zugrecht VOR der Korrektur bekannt? Fürs Zurücksetzen; <c>null</c> = Zeile von vor 1.151.0.</summary>
+    public bool? OldSideKnown { get; set; }
+    /// <summary>Geprüft am; <c>null</c> = offen. Korrekturen von Verwaltern und Massenkorrekturen gelten sofort als geprüft.</summary>
+    public DateTime? ReviewedAt { get; set; }
+    /// <summary>Wer geprüft hat; <c>null</c> bei <see cref="ReviewedAt"/> ≠ null = von selbst (Verwalter, Massenkorrektur, Altbestand).</summary>
+    public int? ReviewedByUserId { get; set; }
+    /// <summary>Über die Prüfliste zurückgesetzt am (dazu gehört eine eigene Zeile mit <see cref="RevertReason"/>).</summary>
+    public DateTime? RevertedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

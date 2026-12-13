@@ -44,7 +44,12 @@ describe('AdminDiagramReportsComponent', () => {
 
   afterEach(() => http.verify());
 
+  const correctionsUrl = (r: { url: string }) => r.url === '/api/admin/ebooks/diagram-corrections';
+  const flushCorrections = (items: { ebookId: number; ebookTitle: string }[] = []) =>
+    http.expectOne(correctionsUrl).flush({ items, total: items.length, open: items.length, page: 1, pageSize: 10 });
+
   async function answer(reports: EbookDiagramReportRow[], rows: EbookMissedDiagramRow[]): Promise<HTMLElement> {
+    flushCorrections();
     http.expectOne('/api/admin/ebooks/diagram-reports').flush(reports);
     http.expectOne('/api/admin/ebooks/missed-diagrams').flush(rows);
     await fixture.whenStable();
@@ -65,13 +70,16 @@ describe('AdminDiagramReportsComponent', () => {
     expect(link.getAttribute('href')).toBe('/ebooks/8?page=34');
   });
 
-  it('filters both lists by book', async () => {
+  it('filters all lists by book', async () => {
     await answer([report(1, 7, 'Silman', null)], [missed(2, 8, 'Nunn', null, null), missed(3, 7, 'Silman', null, null)]);
     const cmp = fixture.debugElement.children[0].componentInstance as AdminDiagramReportsComponent;
     expect(cmp.books().map(b => b.title)).toEqual(['Nunn', 'Silman']);
 
     cmp.bookId.set(8);
     await fixture.whenStable();
+    const req = http.expectOne(correctionsUrl);   // die Korrekturen filtert der Server
+    expect(req.request.params.get('ebookId')).toBe('8');
+    req.flush({ items: [], total: 0, open: 0, page: 1, pageSize: 10 });
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('table.reports tbody tr').length).toBe(0);
     expect(el.querySelectorAll('table.missed tbody tr').length).toBe(1);
@@ -85,6 +93,7 @@ describe('AdminDiagramReportsComponent', () => {
   });
 
   it('shows the load error instead of an empty state when a list fails', async () => {
+    flushCorrections();
     http.expectOne('/api/admin/ebooks/diagram-reports').flush([]);
     http.expectOne('/api/admin/ebooks/missed-diagrams').flush('x', { status: 500, statusText: 'err' });
     await new Promise(r => setTimeout(r));

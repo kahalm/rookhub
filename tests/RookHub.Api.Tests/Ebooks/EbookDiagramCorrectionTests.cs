@@ -61,23 +61,68 @@ public class EbookDiagramCorrectionTests : IDisposable
         Assert.Null(saved.EngineEval);
     }
 
+    private const string NewFen = "4k3/8/8/8/8/8/8/4K3 w - - 0 1";
+
+    private async Task<AppUser> ReaderAsync(Ebook book, string name = "reader")
+    {
+        var reader = await _kit.UserAsync(name);
+        var group = await _kit.GroupAsync("g-" + name, memberIds: reader.Id);
+        _kit.Db.EbookGroupAccesses.Add(new EbookGroupAccess { EbookId = book.Id, GroupId = group.Id });
+        await _kit.Db.SaveChangesAsync();
+        return reader;
+    }
+
     [Fact]
-    public async Task OtherReader_MayNotCorrect_EvenIfVisible()
+    public async Task Reader_WithAccess_Corrects_AppliesForEveryone_AndWaitsForReview()
     {
         var (owner, book, d) = await SetupAsync();
-        var reader = await _kit.UserAsync("reader");
+        var reader = await ReaderAsync(book);
+
+        await _kit.Corrector.CorrectDiagramPositionAsync(reader.Id, false, book.Id, d.Id, NewFen);
+
+        Assert.Equal(NewFen, (await _kit.Service.GetDiagramsAsync(owner.Id, false, book.Id)).Items.Single().Fen);
+        var c = await _kit.Db.EbookDiagramCorrections.SingleAsync();
+        Assert.Equal((reader.Id, (DateTime?)null, (bool?)false), (c.UserId, c.ReviewedAt, c.OldSideKnown));
+        Assert.True((await _kit.Db.Ebooks.SingleAsync()).DiagramsCurated);
+        // Andere Leser erfahren den Namen nicht.
+        var json = System.Text.Json.JsonSerializer.Serialize(await _kit.Service.GetDiagramsAsync(owner.Id, false, book.Id));
+        Assert.DoesNotContain("reader", json);
+
+        // Unverändert noch einmal gespeichert: keine zweite Zeile.
+        await _kit.Corrector.CorrectDiagramPositionAsync(reader.Id, false, book.Id, d.Id, NewFen);
+        Assert.Single(_kit.Db.EbookDiagramCorrections);
+    }
+
+    [Fact]
+    public async Task OwnerAndAdmin_CountAsReviewed()
+    {
+        var (owner, book, d) = await SetupAsync();
+        var admin = await _kit.UserAsync("admin");
+        await _kit.Corrector.CorrectDiagramPositionAsync(owner.Id, false, book.Id, d.Id, NewFen);
+        await _kit.Corrector.CorrectDiagramPositionAsync(admin.Id, true, book.Id, d.Id, OldFen);
+        Assert.All(await _kit.Db.EbookDiagramCorrections.ToListAsync(), c => Assert.NotNull(c.ReviewedAt));
+        Assert.Equal(0, (await _kit.Corrector.ListAsync(false, null, 1, 10)).Total);
+        Assert.Equal(2, (await _kit.Corrector.ListAsync(true, null, 1, 10)).Total);
+    }
+
+    [Fact]
+    public async Task WithoutAccess_404_Anonymous_403_UnreadDiagramOnlyForManagers()
+    {
+        var (_, book, d) = await SetupAsync();
+        var stranger = await _kit.UserAsync("stranger");
+        await Assert.ThrowsAsync<NotFoundException>(() => _kit.Corrector.CorrectDiagramPositionAsync(stranger.Id, false, book.Id, d.Id, NewFen));
+
         var everyone = await _kit.GroupAsync("Everyone", everyone: true);
         _kit.Db.EbookGroupAccesses.Add(new EbookGroupAccess { EbookId = book.Id, GroupId = everyone.Id });
         await _kit.Db.SaveChangesAsync();
+        await Assert.ThrowsAsync<ForbiddenException>(() => _kit.Corrector.CorrectDiagramPositionAsync(
+            EbookCaller.Anonymous("0123456789abcdef0123456789abcdef"), false, book.Id, d.Id, NewFen));
 
-        await Assert.ThrowsAsync<ForbiddenException>(() =>
-            _kit.Corrector.CorrectDiagramPositionAsync(reader.Id, false, book.Id, d.Id, "4k3/8/8/8/8/8/8/4K3 w - - 0 1"));
+        d.FontFamily = EbookDiagramVisibility.Unread;
+        await _kit.Db.SaveChangesAsync();
+        await Assert.ThrowsAsync<NotFoundException>(() => _kit.Corrector.CorrectDiagramPositionAsync(stranger.Id, false, book.Id, d.Id, NewFen));
         Assert.Empty(_kit.Db.EbookDiagramCorrections);
         Assert.Equal(OldFen, (await _kit.Db.EbookDiagrams.SingleAsync()).Fen);
-
-        // ebooks.manage darf alles.
-        await _kit.Corrector.CorrectDiagramPositionAsync(reader.Id, true, book.Id, d.Id, "4k3/8/8/8/8/8/8/4K3 w - - 0 1");
-        Assert.Single(_kit.Db.EbookDiagramCorrections);
     }
 
     [Theory]

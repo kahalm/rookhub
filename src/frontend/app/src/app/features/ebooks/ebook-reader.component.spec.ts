@@ -187,7 +187,7 @@ describe('EbookReaderComponent', () => {
   });
 
   it('„Stellung korrigieren“: Editor-FEN wird gespeichert, Liste und Brett zeigen sofort die neue Stellung; Abbrechen speichert nichts', async () => {
-    const b = book();
+    const b = book({ canManage: false, isOwner: false });   // seit 1.151.0 darf jeder angemeldete Leser
     const fixture = await make(b);
     const c = fixture.componentInstance;
     const d = { id: 5, page: 3, x: 0, y: 0, w: 0.2, h: 0.2, fen: '8/8/8/8/8/8/8/K6k w - - 0 1', label: null, caption: null, sideKnown: false,
@@ -195,9 +195,13 @@ describe('EbookReaderComponent', () => {
     c.diagrams.set([d]);
     c.picked.set(d);
     const answers: (string | undefined)[] = [undefined, '4k3/8/8/8/8/8/8/4K3 b - - 0 1'];
+    const loggedIn = spyOnProperty(c, 'loggedIn', 'get').and.returnValue(false);
     const dialog = TestBed.inject(MatDialog);
     spyOn(dialog, 'open').and.callFake(() => ({ afterClosed: () => of(answers.shift()) }) as never);
     service.correctDiagramPosition.and.returnValue(of({ ...d, fen: '4k3/8/8/8/8/8/8/4K3 b - - 0 1', sideKnown: true, reportedByMe: false, reportCount: 0 }));
+    c.correctPosition(d);                          // ohne Konto: nicht einmal der Editor
+    expect(dialog.open).not.toHaveBeenCalled();
+    loggedIn.and.returnValue(true);
     c.correctPosition(d);
     expect(service.correctDiagramPosition).not.toHaveBeenCalled();
     c.correctPosition(d);
@@ -206,6 +210,18 @@ describe('EbookReaderComponent', () => {
     expect(c.picked()!.reportedByMe).toBeTrue();   // eigene Meldung bleibt
     expect(c.diagrams()[0].sideKnown).toBeTrue();
   });
+
+  for (const signedIn of [true, false]) {
+    it(`⋮ „Stellung korrigieren“ für einen Leser ohne Verwaltungsrecht: ${signedIn ? 'mit' : 'ohne'} Konto ${signedIn ? 'an' : 'aus'}geboten (1.151.0)`, async () => {
+      const fixture = await make(book({ canManage: false, isOwner: false, diagramState: 'done', diagramCount: 3 }));
+      const c = fixture.componentInstance;
+      Object.defineProperty(c, 'loggedIn', { get: () => signedIn });
+      c.pick(11);
+      fixture.detectChanges();
+      const board = fixture.debugElement.query(By.directive(EbookBoardComponent)).componentInstance as EbookBoardComponent;
+      expect(board.correctable).toBe(signedIn);
+    });
+  }
 
   it('Sprung aus den Merksätzen (0.919.3): ?page=&fmt=pdf öffnet das PDF auf der Seite, ?pct= das EPUB an der Stelle', async () => {
     const files = [

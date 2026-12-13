@@ -771,10 +771,10 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
       });
   }
 
-  /** „Stellung korrigieren“ (0.798.0, ⋮ des Bretts, nur Verwalter): Editor öffnen, speichern, das Brett zeigt sofort die neue Stellung. */
+  /** „Stellung korrigieren“ (0.798.0, ⋮ des Bretts; seit 1.151.0 jeder Angemeldete): Editor öffnen, speichern, das Brett zeigt sofort die neue Stellung. */
   correctPosition(d: EbookDiagram): void {
     const ebook = this.ebook;
-    if (!ebook?.canManage) return;
+    if (!ebook || !this.loggedIn) return;
     const data: EbookPositionDialogData = { fen: d.fen, flipped: !whiteToMove(d.fen) };
     this.dialog.open(EbookPositionDialogComponent, { data, width: '32rem', maxWidth: '94vw', autoFocus: 'dialog' }).afterClosed().subscribe((fen: string | undefined) => {
       if (!fen) return;

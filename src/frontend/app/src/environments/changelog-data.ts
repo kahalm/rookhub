@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.151.0', date: '2026-12-13', changes: [
+      {
+        en: 'E-books: every signed-in reader can now fix a wrong diagram position (board menu ⋮ → “Correct position”); the correction applies to everyone right away. Admins see who corrected what under Admin → “Diagram reports”, can tick it off as reviewed and reset it.',
+        de: 'E-Books: Jeder angemeldete Leser kann jetzt eine falsche Diagrammstellung berichtigen (Brett-Menü ⋮ → „Stellung korrigieren“); die Korrektur gilt sofort für alle. Admins sehen unter Admin → „Diagramm-Meldungen“, wer was korrigiert hat, können es als geprüft abhaken und zurücksetzen.',
+      },
+    ],
+  },
+  {
     version: '1.150.5', date: '2026-12-13', changes: [
       {
         en: 'Internal: correcting diagram positions in e-books lives in its own service; nothing changes in use.',

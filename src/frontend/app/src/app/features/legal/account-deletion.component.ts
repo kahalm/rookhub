@@ -72,6 +72,7 @@ import { LEGAL_PAGE_STYLES } from './legal-page.styles';
 
           <h2>{{ 'legal.accountDeletion.keptTitle' | translate }}</h2>
           <p>{{ 'legal.accountDeletion.kept' | translate }}</p>
+          <p>{{ 'legal.accountDeletion.keptEbooks' | translate }}</p>
           @if (league) {
             <!-- LeagueHub: hochgeladene Vereinspartien bleiben (mit Namen, also nicht „anonym"), ohne Vermerk des
                  Hochladenden — selbst loeschen geht danach nicht mehr (CanDelete: Verwalter oder der Hochladende). -->

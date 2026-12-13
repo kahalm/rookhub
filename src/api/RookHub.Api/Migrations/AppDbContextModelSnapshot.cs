@@ -2947,6 +2947,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
+                    b.Property<bool?>("OldSideKnown")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("Page")
                         .HasColumnType("int");
 
@@ -2954,7 +2957,16 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("varchar(40)");
 
-                    b.Property<int>("UserId")
+                    b.Property<DateTime?>("RevertedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ReviewedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -2962,6 +2974,8 @@ namespace RookHub.Api.Migrations
                     b.HasIndex("FontFamily");
 
                     b.HasIndex("EbookId", "CreatedAt");
+
+                    b.HasIndex("ReviewedAt", "CreatedAt");
 
                     b.ToTable("EbookDiagramCorrections");
                 });

@@ -563,6 +563,10 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - **Erledigt markieren** (Admin „Uploads“, 0.903.0): `mat-stroked-button` „Erledigt“ (`task_alt`) ohne Rückfrage, weil
   umkehrbar; die Zeile wird gedämpft (alles außer den Knöpfen, `opacity .55`) mit leisem Vermerk „✓ erledigt …“, der Knopf
   heißt dann „Wieder öffnen“ (`undo`). Erledigtes bleibt in der Liste — Löschen ist der eigene, endgültige Schritt.
+- **Änderungen nachprüfen** (Admin „Diagramm-Meldungen“ → „Korrigierte Stellungen“, 1.151.0): Vorher/Nachher als zwei Mini-Bretter
+  (≤ 200 px, beide mit Weiß unten) mit Zugrecht und Kopierknopf, daneben Buch-Link, Seite, wer und wann; Knöpfe „Geprüft“ (wie „Erledigt
+  markieren“) und „Zurücksetzen“ (`restore`, mit Rückfrage, weil es für alle Leser gilt; fehlt, wenn nicht mehr möglich).
+  Umschalter „Offen (n)“ / „Alle“ als `mat-button-toggle-group`, Vorgabe offen; Zeilen brechen am Handy um statt Tabelle.
 - **Zuordnung je Konto umschalten** (Admin „Engines“, 0.950.0): je Konto eine Zeile mit dem Zustand als Satz + Symbol
   („In der Hintergrund-Liste von X“ / „Nicht in der Hintergrund-Liste von X (nur live)“) und daneben ein
   `mat-stroked-button`, dessen Beschriftung Handlung UND Konto nennt („Aus Hintergrund-Liste von X nehmen“ / „In
@@ -2148,6 +2152,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-13 | 1.151.0 · Admin „Diagramm-Meldungen“ + E-Book-Leser | Liste „Korrigierte Stellungen“ mit Vorher/Nachher-Brettern, „Geprüft“ und „Zurücksetzen“ (5.4); „Stellung korrigieren“ im ⋮ für jeden Angemeldeten | Jeder darf korrigieren, die Verwaltung prüft nach | Wunsch User 13.12. |
 | 2026-12-13 | 1.150.4 · Kurse im App-Vollbild | Hochkant ab 900 px einspaltig mit Brett über die volle Breite; Durchblättern quer: Brett über die Höhe, Züge/Kommentar/Liste rechts (4.5) | Boox 960 × 1280: Brett 566–640 px neben den Infos, untere Hälfte leer | Nutzermeldung 13.12. |
 | 2026-12-13 | 1.150.2 · Buch-/Kurs-/Woodpecker-Löser | Einspaltig „Nächstes Puzzle“ auch nach „nicht gelöst“/„Aufgeben“ hinter dem Kommentar (5.12) | Gleiche Stelle bei jedem Ergebnis | Wunsch User 13.12. |
 | 2026-12-13 | 1.150.1 · Buch-/Kurs-/Woodpecker-Löser | Einspaltig nach dem Lösen „Nächstes Puzzle“ hinter dem Kommentar statt in der Status-Karte (5.12) | Am E-Reader hochkant lag der Knopf unter der Falz | Wunsch User 13.12. |
