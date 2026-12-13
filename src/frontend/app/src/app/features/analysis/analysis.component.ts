@@ -60,7 +60,8 @@ import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { TablebasePanelComponent, TablebaseVerdict } from './tablebase-panel.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { fullscreenSupported } from '../../shared/fullscreen/fullscreen.util';
-import { NextMoveChoice, nextMoveKey, openNextMoveChoice, siblingLine } from './next-move-choice';
+import { NextMoveChoice } from './next-move-choice';
+import { analysisHotkey } from './analysis-hotkeys';
 import { GamesService } from '../games/games.service';
 import { AnalyzeGameService } from '../games/analyze-game.service';
 import { AnalysisGameActionsComponent } from './analysis-game-actions.component';
@@ -574,7 +575,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   prev(): void { this.goTo(this.ply - 1); }
   next(): void { this.goTo(this.ply + 1); }
 
-  /** Offene Zugwahl beim Blättern ({@link openNextMoveChoice}, 0.857.0) — `null` = zu. */
+  /** Offene Zugwahl beim Blättern ({@link analysisHotkey}, 0.857.0) — `null` = zu. */
   nextChoice: NextMoveChoice | null = null;
 
   /** „12.Nf3" bzw. „12...Nf6" in der Zugwahl. */
@@ -588,29 +589,19 @@ export class AnalysisComponent implements OnInit, OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (!isBoardHotkey(e)) return;
-    if (this.nextChoice) {
-      const r = nextMoveKey(this.nextChoice, e.key);
-      if (r.kind !== 'ignore') e.preventDefault();
-      if (r.kind === 'select') { this.nextChoice = r.choice; return; }
-      if (r.kind === 'pick') { this.pickNext(r.node); return; }
-      if (r.kind === 'close') { this.nextChoice = null; return; }
+    const k = isBoardHotkey(e) ? analysisHotkey(e, this.nextChoice, this.currentNode, !this.study) : null;
+    if (!k) return;
+    e.preventDefault();
+    switch (k.kind) {
+      case 'choice': this.nextChoice = k.choice; break;
+      case 'pick': this.pickNext(k.node); break;
+      case 'node': this.goToNode(k.node); break;
+      case 'prev': this.prev(); break;
+      case 'next': this.next(); break;
+      case 'first': this.goTo(0); break;
+      case 'last': this.goTo(this.line.length); break;
+      case 'star': this.toggleStar(); break;
     }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); this.prev(); }
-    else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      // Mehrere Fortsetzungen: erst fragen, wohin (Wunsch 2026-10-27), statt still der Linie zu folgen.
-      const choice = openNextMoveChoice(this.currentNode);
-      if (choice) this.nextChoice = choice; else this.next();
-    }
-    else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      // Nachbarlinie (0.858.0); ohne Verzweigung bleibt die Taste der Seite (scrollen).
-      const target = siblingLine(this.currentNode, e.key === 'ArrowUp' ? -1 : 1);
-      if (target) { e.preventDefault(); this.goToNode(target); }
-    }
-    else if (e.key === 'Home') { e.preventDefault(); this.goTo(0); }
-    else if (e.key === 'End') { e.preventDefault(); this.goTo(this.line.length); }
-    else if ((e.key === 's' || e.key === 'S') && !e.ctrlKey && !e.metaKey && !e.altKey && !this.study) { e.preventDefault(); this.toggleStar(); }
   }
 
   // ---- User move ----
