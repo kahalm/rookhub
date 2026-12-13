@@ -64,10 +64,10 @@
   `CiWorkflowTests.DockerWorkflow_SerializesRunsPerRefType` hält es fest.
   **Ausrollen per Webhook** (`deploy.yml`): startet per `workflow_run` nach einem GRÜNEN Lauf von `docker.yml` und ruft einen
   Arcane-Webhook auf (Secrets `DEPLOY_WEBHOOK_DEV`/`DEPLOY_WEBHOOK_PROD`, jeweils die ganze Adresse). master → Dev sofort,
-  Tag `vX.Y.Z` → Prod erst nach Freigabe im Environment `production` (GitHub → Actions → Lauf → „Review deployments“).
-  Eigener Workflow, weil ein wartender Job in `docker.yml` die Gruppe `docker-tag` und damit jeden weiteren Tag anhielte.
+  Tag `vX.Y.Z` → Prod sofort, ohne Freigabe: **ein Tag geht nach dem Build live**, nicht erst nachts.
+  Eigener Workflow, damit ein hängender Webhook weder die Gruppe `docker-tag` aufhält noch den Build rot färbt.
   Von außen erreichbar ist nur `POST https://deploy.oberschmid.homes/api/webhooks/trigger/<token>` (NPM, alles andere 404).
-  Watchtower rollt `:latest`/`:dev` unabhängig davon weiter um 02:00 aus — auch ohne Freigabe.
+  Watchtower rollt `:latest`/`:dev` unabhängig davon weiter um 02:00 aus (Sicherheitsnetz).
   **Form aller Workflows** (Codereview I1-018, `CiWorkflowTests` hält sie fest): oben `permissions: {}`, Rechte nur je
   Job; jede Action per Commit-SHA mit Versionskommentar, eine Action = ein SHA in allen Dateien (beim Anheben alle
   gemeinsam); `node-version` = Major aus `src/frontend/Dockerfile`.

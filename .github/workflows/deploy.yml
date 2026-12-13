@@ -1,11 +1,10 @@
 name: Deploy (Arcane-Webhook)
 
-# Rollt fertige Images aus: nach einem gruenen master-Lauf von docker.yml auf Dev (automatisch), nach einem
-# gruenen Tag-Lauf vX.Y.Z auf Prod (erst nach Freigabe im Environment `production`). Ausgeloest wird ein
-# Arcane-Webhook; von aussen ist ueber deploy.oberschmid.homes NUR `POST /api/webhooks/trigger/<token>` erreichbar.
+# Rollt fertige Images automatisch aus: nach einem gruenen master-Lauf von docker.yml auf Dev, nach einem gruenen
+# Tag-Lauf vX.Y.Z auf Prod — ohne Freigabe, ein Tag geht also SOFORT live. Ausgeloest wird ein Arcane-Webhook; von aussen ist ueber deploy.oberschmid.homes NUR `POST /api/webhooks/trigger/<token>` erreichbar.
 #
-# Warum ein EIGENER Workflow und kein letzter Job in docker.yml: ein Job, der auf eine Freigabe wartet, haelt den
-# ganzen Lauf offen — und damit die Concurrency-Gruppe `docker-tag`. Jeder weitere Tag haette bis zum Klick gewartet.
+# Warum ein EIGENER Workflow und kein letzter Job in docker.yml: ein haengender oder roter Webhook hielte sonst die
+# Concurrency-Gruppe `docker-tag` auf bzw. faerbte einen gelungenen Build rot.
 # Und warum nicht der Push-Webhook von GitHub: der feuert, bevor es die Images gibt.
 #
 # `workflow_run` nimmt immer die Fassung dieser Datei auf master und feuert erst, wenn docker.yml FERTIG ist.
@@ -47,12 +46,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions: {}
-    environment: production
-    # Ein neuer Tag bricht eine noch wartende Freigabe ab: `:latest` zeigt dann ohnehin auf den neueren Stand,
-    # und es bleibt nur EIN Knopf uebrig.
+    # Nie ein laufendes Ausrollen abbrechen; von mehreren wartenden reicht der letzte (`:latest` ist dann der neueste).
     concurrency:
       group: deploy-prod
-      cancel-in-progress: true
+      cancel-in-progress: false
     steps:
       - name: Prod aktualisieren
         env:
