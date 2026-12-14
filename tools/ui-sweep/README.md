@@ -16,6 +16,7 @@ UI_SWEEP_PORT=18400 ./sweep.sh --local …        # zweiter --local-Lauf paralle
 ./sweep.sh --fast --viewport mobile,tablet,laptop,wide # jede Seite einmal laden, Breiten durch Umstellen (schneller, ohne Touch)
 ./sweep.sh --compare 20261010_2215_stufe1     # gegen einen bestimmten Lauf vergleichen (Vorgabe: der vorige)
 ./sweep.sh --no-strips                        # ohne „Gescrollt"-Streifen (schneller; Falz-Messung + Erster Blick bleiben)
+./sweep.sh --live-data                        # ohne feste Testdaten (echte Uhr, echter Zufall) — siehe „Feste Testdaten“
 ./sweep.sh --list                             # Katalog + aufgelöste Adressen, kein Browser
 ./sweep.sh --help
 ```
@@ -81,6 +82,48 @@ wenige Pixel kürzer ohne Touch-Emulation).
 
 `--fast` ist für den schnellen Überblick gedacht; für die Abnahme eines Umbaus (Touch, Handy-Emulation) ohne `--fast`.
 
+## Feste Testdaten (`stable.mjs`, `fixtures/`, seit 14.12.2026)
+
+Gleicher Code soll gleiche Bilder geben. Festgehalten ist nur, was nachweislich schwankte (zwei Läufe hintereinander bzw.
+Läufe an verschiedenen Tagen); alles andere kommt wie bisher vom Server:
+
+| Quelle | Wie festgehalten |
+|--------|------------------|
+| Uhr im Browser („heute“, „vor 3 Tagen“, Kalender ab heute) | `Date` beginnt bei jedem Laden bei der Stichzeit (`fixtures/stable.json` → `now`) und läuft normal weiter |
+| Zufall im Browser (Sternenjagd, Karten mischen) | `Math.random` mit fester Folge (`seed`) |
+| Browser-Stockfish (Linien, Pfeile, Bewertung) | dieselbe echte Engine, aber `go … nodes N` statt Zeit/Tiefe allein (`engineNodes`); Knoten/s und Zeit aus der Knotenzahl; der Sweep wartet auf ihr Ende |
+| Zufallspuzzle, Endlos-Vorrat (RookHub, KidHub) | `fixtures/puzzles.json` (Lichess-Puzzles, CC0), das nächstliegende zur verlangten Wertung |
+| Kurs „Zufällig“ | `fixtures/course-next.json` (erfundene Linie) |
+| Turnierkalender (Liste, Karte, Monat, Eintrag; nur ungefiltert) | `fixtures/tournaments.json` (erfundene Turniere) |
+| Spuren des Sweeps selbst („zuletzt gelernt“, letzte Reihenfolge) und „Stand“-Zeiten des Servers | Zeitstempel nach der Stichzeit werden auf sie gesetzt, Reihenfolge fest |
+| Leseposition der E-Books | Leser öffnet am Anfang (`progress: null`) |
+| Lösezeit neben dem Brett | Anzeige beim Foto auf 0 gehalten (`holdStopwatches`) |
+| Gastkennung im Analyseraum | feste Kennung im Gerätespeicher (`storage`) |
+
+**Der Server wird immer wirklich gefragt.** Nur eine 200-Antwort wird ersetzt, und die Konserve liegt ÜBER der echten
+Antwort: jeder andere Status geht unverändert an Seite und Bericht; fehlt ein Feld der Konserve in der echten Antwort oder
+hat es einen anderen Typ, bekommt die Seite die echte Antwort und der Bericht den Befund „Konserve veraltet“
+(`fixture-stale`) — dann hat sich das Antwortformat geändert: Konserve in `fixtures/` nachziehen. `api-calls.json` nennt bei
+ersetzten Antworten die Regel (`fixed`). Neue Regel: `RULES` in `stable.mjs`, mit `why`; keine Namen, Tokens oder
+Buchtexte in `fixtures/`.
+
+**Nicht mehr zu sehen** sind dadurch Fehler, die am INHALT dieser Antworten hängen (ein kaputtes Zufallspuzzle, ein falsches
+Datum im echten Turnierkalender, überlange echte Turniernamen) und alles, was nur an einem anderen Tag auffällt.
+Dafür ab und zu ein Lauf mit **`--live-data`** (Ordner `…_livedata`, wird nur mit seinesgleichen verglichen).
+
+**Erneuern** (z. B. halbjährlich, oder wenn die Stichzeit zu weit zurückliegt — Testdaten, die nach ihr entstanden sind,
+gelten als „gerade eben“):
+
+1. `fixtures/stable.json`: `now` auf den heutigen Tag, 08:00 UTC; `engineNodes` nur ändern, wenn die Linien zu flach sind.
+2. Puzzles nur bei geändertem Format: `POST /api/puzzles/random-batch` mit Fenstern von 600 bis 2800, Antwort nach
+   `fixtures/puzzles.json` (eine Zeile je Puzzle, nach Wertung sortiert).
+3. `node --test`, dann ein Lauf — er ist einmalig überall dort „verändert“, wo ein Datum steht, und ab da die neue Basis.
+
+Gegen Zufall beim Fotografieren selbst (gilt auch mit `--live-data`): nach jedem Bedienschritt zählt die Netzruhe neu,
+Bilder mit `loading="lazy"` im Bild werden fertig geladen, und eine Kurzmeldung, die beim Laden aufging, darf ablaufen
+(`pictureReady`, höchstens 8 s). Wechselt während des Ladens das Netz des Rechners (`ERR_NETWORK_CHANGED`, z. B. weil ein
+Docker-Netz neu entsteht), wird die Seite einmal neu aufgenommen.
+
 ## Vorgabe-Lauf und Vollständiger Lauf
 
 Die **Vorgabe** (`./sweep.sh` ohne Achsen-Optionen) ist der tägliche Blick: Handy + Laptop + breit (seit der
@@ -126,6 +169,7 @@ Sprach-Achse, damit der Vergleich mit älteren Läufen weiter greift.
   statt Text“ dieser Befund — das Bild ist zu früh, nicht die App kaputt (Fehlbefund 29.10.2026: 4 von 2 232 Seiten
   unter Last leer mit `nav.help`, `legal.privacy.link` … in der Fußzeile). Steht die Seite und nur die Hülle zeigt nach
   10 s Schlüssel, bleibt es ein echter i18n-Befund. `shellWaitMs` im Bericht = so lange wurde gewartet (ab 300 ms).
+- **Konserve veraltet** (`fixture-stale`) — das Antwortformat passt nicht mehr zu den festen Testdaten, siehe dort.
 - **Konsole / Anfrage** — Konsolenfehler, Ausnahmen, API-Antworten ab 400, abgebrochene Anfragen.
   **Erwartete Fehlantworten** je Route (`expectedFailures` in `routes.mjs`, RegExps auf die Berichtszeile
   `GET /api/… → 404`) zählen nicht: z. B. der Turnierkalender fragt mit `GET /api/tournaments/{chessResultsId}`, ob ein
@@ -183,6 +227,7 @@ Die Prüfungen ersetzen das Hinsehen nicht — Gestaltung („wirkt das gut?") s
   Kind-Routen (`children`/`loadChildren`) oder weitere `*.routes.ts` lassen den Test scheitern, bis der Abgleich sie
   versteht; und jeder `?tab=`-Reiter aus dem Quelltext (`TAB_PAGES`: Admin, Trainingsziele, Freunde, Turnier) braucht eine
   Zeile mit genau diesem `tab` oder einen Zustand, der ihn anklickt.
+- **`stable.mjs`** + `fixtures/` halten schwankende Daten fest („Feste Testdaten“ oben).
 - **`seed.mjs`** sucht die Parameter über die API des Kontos `claude-dev` und legt fehlende an (eine Partie, ein
   Aufgabenblatt mit Teilen-Link, eine Rekonstruktion, eine geteilte Repertoire-Linie, für das normale
   Konto einen eigenen Kalkulationskurs „Kalkulation (ui-sweep)", eine offene LeagueHub-Einlesung — alle mit „ui-sweep" im Namen, beim nächsten Lauf
@@ -222,7 +267,7 @@ Die Prüfungen ersetzen das Hinsehen nicht — Gestaltung („wirkt das gut?") s
 - **LeagueHub-Einlesungen**: Dev liest Formulare nicht selbst (`Scoresheet:Reader=external`, der Watcher schaut nur auf
   Prod) — ein hochgeladenes Testbild (`ui-sweep-formular.png`, ein gezeichnetes Blatt) bleibt „wartet aufs Einlesen"
   stehen, ohne Schlüssel. Je Konto eine (`scanId`, wird wiedergefunden), dazu eine anonyme über den Teilen-Link
-  (`shareScanKey`, gemerkt in `runs/params-dev.json`). Die Seite zeigt eine laufende Uhr — sie ist bei jedem Vergleich „verändert".
+  (`shareScanKey`, gemerkt in `runs/params-dev.json`). Die Seite zeigt eine laufende Uhr.
   Ohne Konto sind je Adresse höchstens drei offen (`tooManyOpen`), und auf Dev bleibt jede offen: eine neue legt der Seed
   nur an, wenn die Nachfrage (`…/scans/lookup`) sicher „gibt es nicht mehr“ sagt; meldet das Hochladen `tooManyOpen`,
   verwirft das Admin-Konto die Sweep-eigenen anonymen Einlesungen des Vereins (`ui-sweep-formular.png` über den
@@ -313,8 +358,8 @@ Emoji-Schrift zeigte das lokale Chromium Medaillen und Sterne als leere Kästche
 ## Vergleich
 
 Je Bild ein Pixel-Vergleich (`pixelmatch`) mit dem vorigen Lauf derselben Art (dev/prod, lokal/deployt).
-Unter 0,05 % abweichende Pixel gilt als gleich. Seiten mit Zufallsinhalt (Endlos-Puzzle, Kalender „ab heute",
-Benachrichtigungen) ändern sich auch ohne Umbau — das ist kein Fehler.
+Unter 0,05 % abweichende Pixel gilt als gleich. Zufalls- und Zeitinhalte sind festgehalten („Feste Testdaten“);
+was sich auf Dev wirklich ändert (Analysen, CI-Läufe, neue Testdaten), ist weiterhin „verändert“.
 
 ## Gleichartige Seiten (`similar-pages.mjs`)
 

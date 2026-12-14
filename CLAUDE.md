@@ -288,7 +288,7 @@ nicht kippen dürfen: (1) Die API drosselt je Adresse (Prod 300/min, bis 1.036.0
 `RateLimiting__PermitScale` in der Dev-compose) — das Werkzeug bremst sich selbst (`--rate`, Vorgabe Dev 1600/min + 8 Browser, Prod 70/min + 2) und beantwortet wiederkehrende Rahmen-Anfragen (Menü, Rechte, Zähler …) je Konto aus einem Zwischenspeicher (`--no-cache` schaltet ab; ~⅔ weniger Serveranfragen). Volllauf Dev (3 Rollen) ~9 min, jetzt durch Seitenaufbau begrenzt, nicht mehr durch die API; `--fast` = Seite einmal laden, alle Breiten darauf,
 schaltet die Offline-Vorräte der App ab und pausiert nach einem 429 eine Minute; ein Bild mit gebremsten Anfragen trägt
 `toolDelayMs` und zeigt evtl. einen Ladezustand, der NICHT von der App kommt. (2) Testdaten legt `seed.mjs` für `claude-dev`
-an, `seed-user.mjs` für das normale Konto; Rollen `--auth anon,user,admin` (Standard) sowie `empty`/`trainer` (alles mit „ui-sweep" im Namen, wird wiedergefunden). Neue Route → in `routes.mjs` eintragen und einem Bereich zuordnen. Design-Durchsicht gegen `docs/DESIGN.md`: Skill `/ui-design-check`.
+an, `seed-user.mjs` für das normale Konto; Rollen `--auth anon,user,admin` (Standard) sowie `empty`/`trainer` (alles mit „ui-sweep" im Namen, wird wiedergefunden). Schwankende Daten (Uhr, Zufall, Zufallspuzzle, Turnierkalender, Browser-Engine) hält `stable.mjs` mit `fixtures/` fest; `--live-data` schaltet das ab, „Konserve veraltet“ im Bericht = Antwortformat geändert. Neue Route → in `routes.mjs` eintragen und einem Bereich zuordnen. Design-Durchsicht gegen `docs/DESIGN.md`: Skill `/ui-design-check`.
 
 ## Offene Aufgaben
 

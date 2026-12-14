@@ -15,11 +15,12 @@ import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import { APPS, AREAS, ROUTES, areaOf, routeId, isExpectedFailure } from './routes.mjs';
 import { login, resolveParams, resolveClubParams, ensureTrainer } from './seed.mjs';
-import { pageChecks, foldTop, foldScroll, foldFindings, waitShellReady, FOLD, FOLD_KINDS } from './checks.mjs';
+import { pageChecks, pictureReady, networkChanged, foldTop, foldScroll, foldFindings, waitShellReady, FOLD, FOLD_KINDS } from './checks.mjs';
 import { writeIndex, foldSummary } from './report.mjs';
 import { boardChecks, BOARD_TOLERANCE_PX } from './board-checks.mjs';
 import { withStates, runSteps, writeDecision, stubBody, mockFor, mockBody } from './states.mjs';
 import { themeSetup, storageFor } from './themes.mjs';
+import { STABLE, stableBrowser, ruleFor, applyRule, holdStopwatches, StaleFixture } from './stable.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
@@ -80,6 +81,7 @@ const CACHEABLE = [
 // auf Netzruhe warten — aber kürzer, weil keine Navigation mehr kommt.
 const RESIZE_WAIT_MS = 400;
 const RESIZE_SETTLE_MAX_MS = 15000;
+const ENGINE_SETTLE_MAX_MS = 25000;  // Browser-Engine mit festem Knotenziel (stable.mjs): so lange höchstens auf ihr Ende warten
 const STEP_SETTLE_MAX_MS = 8000;    // nach jedem Bedienschritt (states.mjs) höchstens so lange auf Netzruhe warten
 // Wie lange eine Anfrage in der Bremse warten darf, bevor das Bild als „vom Werkzeug verzögert" gilt.
 const DELAY_FLAG_MS = 3000;
@@ -114,6 +116,8 @@ const HELP = `UI-Sweep — Screenshots aller Seiten + automatische Prüfung + Ve
   --no-strips            keine „Gescrollt"-Streifen (schneller); Ganzseite + „Erster Blick" + Falz-Messung bleiben
   --no-cache             Antworten nicht zwischenspeichern (sonst: wiederkehrende GETs wie Profil, Menü, Zähler je
                          Konto + Sprache einmal holen, danach aus dem Speicher — zählen nicht gegen --rate)
+  --live-data            ohne feste Testdaten (stable.mjs): echte Uhr, echter Zufall, Puzzles und Zeitstempel wie vom Server
+                         geliefert, Browser-Engine ohne Knotenziel — solche Bilder ändern sich von Lauf zu Lauf
   --list                 Katalog mit aufgelösten Adressen zeigen, keinen Browser starten
   --no-states            ohne die Zustände aus states.mjs (Menüs, Dialoge, Reiter … nach einer Bedienung)
   --states-only          NUR die Zustände (ohne die bloßen Seiten)
@@ -156,6 +160,7 @@ function parseArgs(argv) {
       case '--fast': o.fast = true; break;
       case '--no-strips': o.noStrips = true; break;
       case '--no-cache': o.noCache = true; break;
+      case '--live-data': o.liveData = true; break;
       case '--list': o.list = true; break;
       case '--no-states': o.states = 'none'; break;
       case '--states-only': o.states = 'only'; break;
@@ -356,6 +361,9 @@ async function main() {
     fs.writeFileSync(cachePath, JSON.stringify({ ...previousParams, ...params }, null, 2));
   }
 
+  // Tagespuzzle der Stichzeit statt des heutigen (stable.mjs) — passend zur Uhr im Browser.
+  if (!opts.liveData && params.today) params.today = STABLE.now.slice(0, 10).replaceAll('-', '');
+
   // Konto-eigene Parameter (Partie, Repertoire …) kommen je Rolle aus deren eigenen Daten, der Rest ist geteilt.
   // `noData` = ein konto-eigener Parameter fehlt bei einem Konto, das absichtlich keine Daten hat (empty/trainer).
   const fill = (url, auth) => {
@@ -412,7 +420,7 @@ async function main() {
   }
 
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '_').slice(0, 13);
-  const runName = `${stamp}${opts.env === 'prod' ? '_prod' : ''}${opts.local ? '_local' : ''}${opts.fast ? '_fast' : ''}${opts.browser === 'chromium' ? '' : '_' + opts.browser}${opts.name ? '_' + opts.name : ''}`;
+  const runName = `${stamp}${opts.env === 'prod' ? '_prod' : ''}${opts.local ? '_local' : ''}${opts.fast ? '_fast' : ''}${opts.liveData ? '_livedata' : ''}${opts.browser === 'chromium' ? '' : '_' + opts.browser}${opts.name ? '_' + opts.name : ''}`;
   const runDir = path.join(RUNS, runName);
   fs.mkdirSync(path.join(runDir, 'shots'), { recursive: true });
 
@@ -457,9 +465,15 @@ async function main() {
 
   // Wartet, bis seit QUIET_MS keine Anfrage mehr läuft — Poller (Glocke, Analyse) halten das Netz nie ganz still,
   // deshalb höchstens maxMs.
+  // Mit festen Testdaten zusätzlich, bis die Browser-Engine ihr Knotenziel erreicht hat (sonst zeigte das Bild einen
+  // zufälligen Zwischenstand).
   const settle = async (page, net, maxMs) => {
     const t0 = Date.now();
     while (Date.now() - t0 < maxMs && !(net.inflight === 0 && Date.now() - net.lastActivity > QUIET_MS)) await page.waitForTimeout(150);
+    if (opts.liveData) return;
+    const busy = () => page.evaluate(() => window.__sweepEngineBusy ?? 0).catch(() => 0);
+    const t1 = Date.now();
+    for (let quiet = 0; quiet < 2 && Date.now() - t1 < ENGINE_SETTLE_MAX_MS; await page.waitForTimeout(150)) quiet = await busy() ? 0 : quiet + 1;
   };
 
   // Eine Arbeitseinheit = eine Seite (Route × Konto × Design × Sprache) mit ihren Breiten `job.viewports`.
@@ -475,6 +489,8 @@ async function main() {
       locale: BROWSER_LOCALE[job.lang] ?? job.lang, timezoneId: 'Europe/Vienna', ignoreHTTPSErrors: true,
     });
     let toolDelayMs = 0; const apiCalls = []; let cacheHits = 0;
+    const usedPuzzles = new Set(); const stale = new Set();   // feste Testdaten dieser Seite (stable.mjs)
+    if (!opts.liveData) await ctx.addInitScript(stableBrowser, { ...STABLE, now: Date.parse(STABLE.now) });
     const userJson = sessions[job.auth] ? JSON.stringify(sessions[job.auth]) : null;
     await ctx.addInitScript(([user, theme, lang, seedSolveMode, extra]) => {
       try {
@@ -562,6 +578,24 @@ async function main() {
       if (key) { const p = new Promise(r => { settleEntry = r; }); apiCache.set(key, p); }
       const waited = await apiSlot();
       if (waited > DELAY_FLAG_MS) toolDelayMs = Math.max(toolDelayMs, waited);
+      // Feste Testdaten (stable.mjs): der Server wird gefragt, nur eine 200-Antwort in bekannter Form wird ersetzt.
+      const rule = opts.liveData ? null : ruleFor(req.method(), reqUrl);
+      if (!key && rule) {
+        try {
+          const res = await route.fetch({ timeout: 60000 });
+          if (res.status() !== 200) return await route.fulfill({ response: res });
+          let body;
+          try {
+            body = applyRule(rule, await res.text(), { url: reqUrl, postData: req.postData(), used: usedPuzzles });
+          } catch (e) {
+            if (!(e instanceof StaleFixture)) throw e;
+            stale.add(`${rule.name}: ${e.message}`);
+            return await route.fulfill({ response: res });
+          }
+          const headers = Object.fromEntries(Object.entries(res.headers()).filter(([h]) => !DROP_HEADERS.has(h.toLowerCase())));
+          return await route.fulfill({ status: 200, headers: { ...headers, 'x-ui-sweep': `fixed:${rule.name}` }, body });
+        } catch { return route.abort('failed').catch(() => {}); }
+      }
       if (!key) return route.continue();
       try {
         const res = await route.fetch({ timeout: 60000 });
@@ -610,7 +644,8 @@ async function main() {
       }
       const mark = res.headers()['x-ui-sweep'];
       if (mark !== 'stub' && mark !== 'mock') apiLog.push({ id: job.id, auth: job.auth, lang: job.lang, viewport: job.viewports.join(','),
-        method: res.request().method(), url: shortUrl(res.url()), status: res.status(), cached: mark === 'cache' });
+        method: res.request().method(), url: shortUrl(res.url()), status: res.status(), cached: mark === 'cache',
+        ...(mark?.startsWith('fixed:') ? { fixed: mark.slice(6) } : {}) });
     });
 
     const records = [];
@@ -632,11 +667,14 @@ async function main() {
     // Zustand (states.mjs): Schritte ausführen, dann prüfen, ob er erreicht ist. Die Aufnahme gibt es in jedem Fall.
     let stepError = null; let stateMissed = false;
     if (!loadError && job.route.steps) {
-      stepError = await runSteps(page, job.steps ?? job.route.steps, () => settle(page, net, STEP_SETTLE_MAX_MS));
+      // Ruhe ab dem Schritt zählen: eine Anfrage, die erst nach einer Tippverzögerung oder beim Aufbau eines Reiters kommt,
+      // verpasste das Foto sonst (Elo-Filter der E-Books, Reiter „Kalender“ der Turnierseite, 14.12.2026).
+      stepError = await runSteps(page, job.steps ?? job.route.steps, () => { net.lastActivity = Date.now(); return settle(page, net, STEP_SETTLE_MAX_MS); });
       if (!stepError && job.route.expect) {
         stateMissed = !(await page.locator(job.route.expect).first().isVisible().catch(() => false));
       }
     }
+    if (!loadError) await page.evaluate(pictureReady, { maxY: MAX_SHOT_HEIGHT, snackbars: !opts.liveData && !job.route.steps }).catch(() => {});
     for (const [i, viewport] of job.viewports.entries()) {
       const vp = VIEWPORTS[viewport];
       const record = { area: areaOf(job.route), id: job.id, app: job.route.app, path: job.route.url, url: job.url, auth: job.auth, viewport, theme: job.theme, lang: job.lang };
@@ -665,6 +703,7 @@ async function main() {
           record.findings.push({ kind: 'not-ready', detail: shell.detail });
         }
         if (shell?.waitedMs > 300) record.shellWaitMs = shell.waitedMs;
+        for (const detail of stale) record.findings.push({ kind: 'fixture-stale', detail });
         if (stepError) record.findings.push({ kind: 'state-step', detail: stepError });
         else if (stateMissed) record.findings.push({ kind: 'state-missed', detail: `nach den Schritten nicht sichtbar: ${job.route.expect}` });
         // Erster Blick (DESIGN.md 4.6): Messung oben, bevor irgendetwas gescrollt wird.
@@ -675,6 +714,7 @@ async function main() {
         // Auch mit --fast dieselben Namen: Vergleich mit normalen Läufen greift.
         const stem = `shots/${job.id}__${job.auth}__${viewport}__${job.theme}${opts.uiScale !== 100 ? '__s' + opts.uiScale : ''}${job.lang === 'de' ? '' : '__' + job.lang}`;
         const file = `${stem}.png`;
+        if (!opts.liveData) await page.evaluate(holdStopwatches).catch(() => {});
         await page.screenshot({ path: path.join(runDir, file), fullPage: true, clip: { x: 0, y: 0, width: vp.width, height: Math.min(h, MAX_SHOT_HEIGHT) } });
         record.file = file;
         record.truncated = h > MAX_SHOT_HEIGHT;
@@ -740,6 +780,13 @@ async function main() {
       queue.push({ ...job, retried: true });
       return;
     }
+    // Netzwechsel auf diesem Rechner (ein Docker-Netz kam oder ging): der Browser bricht alle laufenden Ladevorgänge ab —
+    // leere Seite oder Ersatzschrift, kein Fehler der App. Einmal neu aufnehmen.
+    if (!job.retried && networkChanged(records)) {
+      process.stdout.write(`\nNetzwechsel bei ${job.id} — Seite wird neu aufgenommen\n`);
+      queue.push({ ...job, retried: true });
+      return;
+    }
     for (const record of records) {
       shots.push(record);
       done++;
@@ -797,7 +844,7 @@ async function main() {
     || a.auth.localeCompare(b.auth) || a.viewport.localeCompare(b.viewport) || a.theme.localeCompare(b.theme) || (a.lang ?? '').localeCompare(b.lang ?? ''));
   const report = {
     run: runName, env: opts.env, local: !!opts.local, fast: !!opts.fast, rate: opts.rate, concurrency: opts.concurrency,
-    cache: !opts.noCache, apiCalls: shots.reduce((n, s) => n + (s.apiCalls ?? 0), 0), cacheHits: shots.reduce((n, s) => n + (s.cacheHits ?? 0), 0),
+    cache: !opts.noCache, stable: opts.liveData ? null : STABLE, apiCalls: shots.reduce((n, s) => n + (s.apiCalls ?? 0), 0), cacheHits: shots.reduce((n, s) => n + (s.cacheHits ?? 0), 0),
     pauses429, startedAt: new Date(started).toISOString(),
     seconds: Math.round((Date.now() - started) / 1000), matrix: { viewport: opts.viewport, theme: opts.theme, lang: opts.lang, auth: opts.auth, uiScale: opts.uiScale },
     comparedWith: compareName, params: resolveLog, unresolved, noDataSkipped, shots,
@@ -827,8 +874,8 @@ const stripQuery = u => u.replace(/[?#].*$/, '').replace(/\/$/, '');
 
 function previousRun(current) {
   if (!fs.existsSync(RUNS)) return null;
-  // Nur Läufe derselben Art (dev/prod, lokal/deployt) — sonst vergliche man Äpfel mit Birnen.
-  const kind = d => `${d.includes('_prod') ? 'prod' : 'dev'}${d.includes('_local') ? '-local' : ''}`;
+  // Nur Läufe derselben Art (dev/prod, lokal/deployt, feste/lebende Daten) — sonst vergliche man Äpfel mit Birnen.
+  const kind = d => `${d.includes('_prod') ? 'prod' : 'dev'}${d.includes('_local') ? '-local' : ''}${d.includes('_livedata') ? '-livedata' : ''}`;
   // Ein normaler Lauf vergleicht nicht gegen einen --fast-Lauf (ohne Touch, Layout-Reste) — umgekehrt schon.
   const runs = fs.readdirSync(RUNS).filter(d => d !== current && kind(d) === kind(current)
     && (current.includes('_fast') || !d.includes('_fast'))

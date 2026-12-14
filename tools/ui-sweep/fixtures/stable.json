@@ -1,0 +1,10 @@
+{
+  "now": "2026-12-14T08:00:00Z",
+  "seed": 20261214,
+  "engineNodes": 250000,
+  "engineNps": 500000,
+  "storage": {
+    "rookhub_analysis_room_pid": "uiSweepViewer01",
+    "rookhub_analysis_room_secret": "uiSweepViewer01NurFuerTestdaten0"
+  }
+}

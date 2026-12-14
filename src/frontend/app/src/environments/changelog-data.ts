@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.155.1', date: '2026-12-14', changes: [
+      {
+        en: 'Internal: the automatic screenshot check now uses fixed test data, so it only reports pages whose design has really changed.',
+        de: 'Intern: Die automatische Bildprüfung aller Seiten arbeitet mit festen Testdaten und meldet nur noch Seiten, deren Gestaltung sich wirklich geändert hat.',
+      },
+    ],
+  },
+  {
     version: '1.155.0', date: '2026-12-14', changes: [
       {
         en: 'Live boards on phones and large-type e-readers: “All matches” now lists the matches as headings with the score. The first one is open, the others open with a tap, and your choice stays while the games update.',

@@ -49,6 +49,23 @@ export async function waitShellReady(probe, { maxMs = 10000, intervalMs = 200, s
   return { ready: false, loading, waitedMs: now() - t0, detail: `nach ${Math.round((now() - t0) / 1000)} s noch nicht fertig geladen: ${why}` };
 }
 
+/** Hat ein Netzwechsel des Rechners das Laden dieser Seite abgebrochen? (Konsole und Anfragen aller Breiten) */
+export const networkChanged = records => records.some(r => [...(r.console ?? []), ...(r.failedRequests ?? []), r.error ?? ''].some(t => t.includes('ERR_NETWORK_CHANGED')));
+
+/**
+ * Läuft im Browser, vor dem Foto: Bilder mit loading="lazy" im fotografierten Bereich fertig laden (sonst fehlen je nach Last
+ * andere Buchumschläge) und — nur an bloßen Seiten — eine Kurzmeldung (Snackbar) ablaufen lassen, die beim Laden aufging:
+ * ob sie beim Foto noch steht, war Zufall. Was stehen bleibt, kommt nach der Frist aufs Bild.
+ */
+export async function pictureReady({ maxY = 4000, snackbars = false, maxMs = 8000 } = {}) {
+  const until = Date.now() + maxMs;
+  const open = () => [...document.images].some(i => !i.complete && i.getClientRects().length && i.getBoundingClientRect().top < maxY)
+    || (snackbars && !!document.querySelector('mat-snack-bar-container'));
+  for (const i of document.images) if (!i.complete && i.loading === 'lazy' && i.getBoundingClientRect().top < maxY) i.loading = 'eager';
+  while (open() && Date.now() < until) await new Promise(r => setTimeout(r, 100));
+  await Promise.all([...document.images].filter(i => i.complete && i.getBoundingClientRect().top < maxY).map(i => i.decode().catch(() => {})));
+}
+
 /** Befund-Arten der Falz-Prüfung mit Klartext (report.mjs, fold-summary.json). */
 export const FOLD_KINDS = {
   'fold-main-missing': 'Hauptsache nicht gefunden',

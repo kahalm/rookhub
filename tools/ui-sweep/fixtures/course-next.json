@@ -1,0 +1,22 @@
+{
+  "puzzle": {
+    "round": "001.001",
+    "fen": "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1",
+    "moves": "d1d8",
+    "startPly": -1,
+    "title": "Grundreihenmatt",
+    "chapter": "Testkapitel (ui-sweep)",
+    "comment": "Der schwarze König hat kein Luftloch — ein Zug auf der Grundreihe genügt.",
+    "moveComments": null,
+    "moveShapes": null,
+    "altMoves": null,
+    "isInfoOnly": false,
+    "sourceGame": null,
+    "why": null,
+    "titleLabel": null,
+    "chapterLabel": null
+  },
+  "solvedCount": 0,
+  "chapter": { "solvedCount": 0, "total": 20, "progressPercent": 0, "attemptedCount": 0 },
+  "chapterName": "Testkapitel (ui-sweep)"
+}

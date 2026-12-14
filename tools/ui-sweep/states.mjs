@@ -50,6 +50,8 @@ const menuItem = icon => `.mat-mdc-menu-panel button.mat-mdc-menu-item:has(mat-i
 // Spielweise-Dialog (Trainings-/Einfachmodus): sweep.mjs belegt die Wahl vor; falls ein Bereich trotzdem fragt
 // (eigene Wahl je Kurs/Wochenpost), vor den eigentlichen Schritten wegklicken (Einfachmodus: schreibt nur localStorage).
 const EASY = { clickIf: '.solve-mode-panel .sm-choices > .sm-choice:nth-child(2)' };
+/** Nach dem Aufgeben spielt die Lösung mit 0,9 s je Zug ab — bis zur Endstellung warten, sonst zeigt das Bild irgendeinen Zug. */
+const SOLUTION_PLAYED = { wait: 7000 };
 /** Aus der Grundstellung bis zur offenen Umwandlung (hxg8) — Eckspalte, dort ist ein Versatz am größten. */
 const promotionMoves = board => ['h2h4', 'g7g5', 'h4g5', 'h7h6', 'g5h6', 'b8c6', 'h6h7', 'c6b8', 'h7g8'].map(move => ({ move, board }));
 const PROMOTION_PGN = '[White "A"]\n[Black "B"]\n[Result "*"]\n\n1. h4 g5 2. hxg5 h6 3. gxh6 Nc6 4. h7 Nb8 *';
@@ -145,9 +147,9 @@ export const STATES = [
     // (.hint-list--side) — je Breite ist genau eine Liste sichtbar.
     steps: [EASY, { click: '.board-hint-slot--board button.board-hint-tip' }], expect: 'ol.hint-list li:visible' },
   { of: 'rookhub__puzzles-puzzleId', name: 'aufgegeben',
-    steps: [EASY, { click: 'app-puzzle-status-card .ytp-actions button[color="warn"]' }], expect: 'app-puzzle-status-card .psc-failed' },
+    steps: [EASY, { click: 'app-puzzle-status-card .ytp-actions button[color="warn"]' }, SOLUTION_PLAYED], expect: 'app-puzzle-status-card .psc-failed' },
   { of: 'rookhub__courses-bookId-sequential', name: 'aufgegeben',
-    steps: [EASY, { click: 'app-puzzle-status-card .ytp-actions button[color="warn"]' }], expect: 'app-puzzle-status-card .psc-failed' },
+    steps: [EASY, { click: 'app-puzzle-status-card .ytp-actions button[color="warn"]' }, SOLUTION_PLAYED], expect: 'app-puzzle-status-card .psc-failed' },
   { of: 'rookhub__courses-bookId-sequential', name: 'uebersprungen',
     steps: [EASY, { click: 'app-puzzle-status-card button.ytp-skip' }], expect: 'app-puzzle-status-card .psc-card' },
   // Konten mit offenem Lauf (user aus seed-user.mjs) sehen statt „Starten" den Fortsetzen-Kasten (b1-rk-endless-fortsetzen-kasten).
@@ -309,7 +311,7 @@ export const STATES = [
   { of: 'rookhub__ebooks-partien', name: 'baum',
     steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=0' },
       { waitFor: '.rd-panel app-ebook-board' }, { click: '.rd-panel .eb-modes .eb-mode:has(mat-icon:text-is("park"))' },
-      { waitFor: '.rd-panel app-ebook-tree-panel .etp-nav' },
+      { waitFor: '.rd-panel app-ebook-tree-panel .etp-nav' }, { wait: 1000 },
       { click: '.rd-panel app-ebook-tree-panel button.etp-forward' }, { click: '.rd-panel app-ebook-tree-panel button.etp-forward' }],
     expect: '.rd-panel .eb-modes .eb-mode--on:has(mat-icon:text-is("park"))' },
   { of: 'rookhub__ebooks-ebookId', name: 'menue', auth: ['admin'], steps: [{ click: '.rd-toolbar > button[mat-icon-button]' }], expect: MENU },
@@ -462,7 +464,9 @@ export const STATES = [
     steps: [{ click: 'app-tournament-tables .mat-mdc-tab-labels > [role="tab"]:nth-child(2)' }, { click: 'app-tournament-tables .team-link:visible' }],
     expect: dlg('app-team-players-dialog') },
   { of: 'turnier__tournaments-calendar', name: 'kalender-karte',
-    steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:last-child' }, { click: 'app-tournament-calendar :is(.cal-entry, .agenda-entry):visible' }],
+    steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:last-child' }, { click: 'app-tournament-calendar :is(.cal-entry, .agenda-entry):visible' },
+      // Zeiger vom Knopf weg, der zufällig unter ihm aufging — sonst steht mal ein Tooltip im Bild, mal nicht.
+      { hover: `${DIALOG} app-tournament-card-dialog mat-dialog-actions` }],
     expect: `${DIALOG} app-tournament-card-dialog app-tournament-card` },
   // Handy/niedrige Fenster: je Begegnung ein Aufklapper, hier die zweite dazu offen; breit gibt es die Köpfe nicht (ein Raster).
   { of: 'turnier__live-runde', name: 'zweite-begegnung', steps: [{ clickIf: 'button.ms-head >> nth=1' }], expect: '.board-grid app-live-board-card' },

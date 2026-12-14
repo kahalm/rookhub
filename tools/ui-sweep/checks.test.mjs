@@ -1,7 +1,7 @@
 // node --test tools/ui-sweep  — Warten vor dem Foto (waitShellReady): bereit, Ablauf mit „noch geladen“, echte Schlüssel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { waitShellReady } from './checks.mjs';
+import { networkChanged, waitShellReady } from './checks.mjs';
 
 /** Gestellte Uhr + Probe: liefert der Reihe nach die Zustände aus `seq` (der letzte bleibt stehen). */
 function fake(seq) {
@@ -50,4 +50,11 @@ test('Probe wirft (Navigation) → weiter versuchen, am Ende loading', async () 
     { maxMs: 400, intervalMs: 200, sleep: async ms => { t += ms; }, now: () => t });
   assert.equal(r.loading, true);
   assert.match(r.detail, /nicht prüfbar/);
+});
+
+test('networkChanged: nur der Netzwechsel des Rechners löst eine neue Aufnahme aus, kein Serverfehler', () => {
+  assert.equal(networkChanged([{ console: [], failedRequests: ['GET /chunk-A.js — net::ERR_NETWORK_CHANGED'] }]), true);
+  assert.equal(networkChanged([{ console: ['Failed to load resource: net::ERR_NETWORK_CHANGED'] }]), true);
+  assert.equal(networkChanged([{ error: 'page.goto: net::ERR_NETWORK_CHANGED at https://example.test/' }]), true);
+  assert.equal(networkChanged([{ console: ['500 (Internal Server Error)'], failedRequests: ['GET /api/x → 500', 'GET /api/y — net::ERR_ABORTED'] }]), false);
 });
