@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.155.3', date: '2026-12-14', changes: [
+      {
+        en: 'Android app: anyone with an older version now sees a hint to install app 1.2.1, which fixes sharing pictures with RookHub.',
+        de: 'Android-App: Wer noch eine ältere Version hat, bekommt den Hinweis auf App 1.2.1. Sie behebt das Teilen von Bildern mit RookHub.',
+      },
+    ],
+  },
+  {
     version: '1.155.2', date: '2026-12-14', changes: [
       {
         en: 'Android app 1.2.1: sharing a picture with RookHub now opens the choice “Analyse position” or “Read scoresheet”. Version 1.2.0 only opened the start page.',
