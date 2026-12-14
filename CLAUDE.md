@@ -150,7 +150,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 - Meisterpartien-Suche (`/master-games`, offen, Züge mit Konto, 1.038.0) — Spieler/Turnier/Jahr/Ergebnis/ECO über den Rohbestand → `docs/api/meisterpartien-suche.md`
 - Stellungsfilter (`/api/guess-tree`) — der Eroeffnungsbaum der Punktepartie; dazu „In welchen Partien/Büchern?“ am Analysebrett (`/api/position-search`) → `docs/api/stellungsfilter.md`
 - Anmerkungen in mehreren Sprachen (`CommentSets`) → `docs/api/anmerkungen-in-mehreren-sprachen.md`
-- Stellung aus Bild (Foto eines echten Bretts → Analysebrett, auth, 1.152.0) → `docs/api/stellung-aus-bild.md`
+- Stellung aus Bild (Foto eines echten Bretts → Analysebrett, Brettsuche im Browser, auth, 1.152.0) → `docs/api/stellung-aus-bild.md`
 - Partieformular einlesen (auth, 0.529.0) → `docs/api/partieformular-einlesen.md`
 - Partie-Zusammenfassung durch Claude (Admin fordert an, Watcher schreibt, 0.913.0; je Sprache, Leser fordern ihre an, 1.150.0) → `docs/api/partie-zusammenfassung.md`
 - Partie rekonstruieren (auth) → `docs/api/partie-rekonstruieren.md`

@@ -12,7 +12,8 @@ import { BoardHomography, Corners, cropPlan } from '../../../shared/chess/board-
 import { BoardPhotoButtonComponent } from './board-photo-button.component';
 import { BoardPhotoCornersComponent } from './board-photo-corners.component';
 import { BoardPhotoDialogComponent } from './board-photo-dialog.component';
-import { WorkPhoto, a1IsLight, cutOut, openPhoto } from './board-photo-image';
+import { WorkPhoto, a1IsLight, cutOut, grayOf, openPhoto, orderOnPhoto } from './board-photo-image';
+import { BoardSearchService } from './board-search.service';
 import { ZoomPaneComponent } from './zoom-pane.component';
 
 /** Ein gezeichnetes Brett, a1 (dunkel) unten links bei 100/500, Felder 50 px; außerhalb knallrot. */
@@ -59,6 +60,16 @@ describe('Stellung aus Bild: Bild', () => {
     URL.revokeObjectURL(photo.url);
   });
 
+  it('ordnet vier Punkte mit a1 auf einem dunklen Feld und gibt das Foto verkleinert in Grau her', () => {
+    const c = drawn();
+    expect(orderOnPhoto([CORNERS[2], CORNERS[0], CORNERS[3], CORNERS[1]], c)).toEqual(CORNERS);
+    const g = grayOf(c, 500)!;
+    expect([g.width, g.height, g.data.length]).toEqual([500, 400, 200_000]);
+    expect(Math.abs(g.data[10 * 500 + 10] - 76)).withContext('Rot').toBeLessThan(3);
+    expect(Math.abs(g.data[240 * 500 + 62] - 51)).withContext('a1 dunkel').toBeLessThan(4);
+    expect(grayOf(c, 1600)!.width).withContext('nie vergrößern').toBe(1000);
+  });
+
   it('wirft bei einer Datei, die kein Bild ist', async () => {
     await expectAsync(openPhoto(new Blob(['x'], { type: 'image/heic' }))).toBeRejected();
   });
@@ -99,6 +110,19 @@ describe('BoardPhotoCornersComponent', () => {
     expect(c.points().length).withContext('fünfter Tipp setzt nichts').toBe(4);
   });
 
+  it('vier Ecken von außen (Vorschlag): Gitter da und aufs Brett gezoomt; „Von vorn“ zeigt wieder das ganze Foto', async () => {
+    const { f, c, el } = await create();
+    const whole = c.viewBox();
+    c.points.set([...CORNERS]);
+    f.detectChanges();
+    expect(el.querySelectorAll('.bc-line').length).toBe(18);
+    expect(c.viewBox()).not.toBe(whole);
+    c.reset();
+    f.detectChanges();
+    expect(c.viewBox()).toBe(whole);
+    expect(el.querySelectorAll('.bc-line').length).toBe(0);
+  });
+
   it('verschiebt eine Ecke mit Lupe, ohne die Zuordnung neu zu würfeln; auch außerhalb des Bilds', async () => {
     const { f, c, tap, fire, el } = await create();
     for (const p of CORNERS) tap(p.x, p.y);
@@ -127,13 +151,17 @@ describe('BoardPhotoCornersComponent', () => {
 describe('BoardPhotoDialogComponent', () => {
   let http: HttpTestingController;
   let ref: jasmine.SpyObj<MatDialogRef<unknown>>;
+  /** Ergebnis der Brettsuche; Vorgabe: nicht sicher gefunden. */
+  let find: (c: HTMLCanvasElement, abort: AbortSignal) => Promise<Corners | null>;
+  beforeEach(() => (find = async () => null));
 
   async function create(photo?: Blob, status: Partial<typeof STATUS> = {}) {
     ref = jasmine.createSpyObj('ref', ['close', 'afterOpened'], { _containerInstance: {} });
     await TestBed.configureTestingModule({
       imports: [BoardPhotoDialogComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService(),
-        { provide: MAT_DIALOG_DATA, useValue: { photo } }, { provide: MatDialogRef, useValue: ref }],
+        { provide: MAT_DIALOG_DATA, useValue: { photo } }, { provide: MatDialogRef, useValue: ref },
+        { provide: BoardSearchService, useValue: { find: (c: HTMLCanvasElement, a: AbortSignal) => find(c, a) } }],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
     const f = TestBed.createComponent(BoardPhotoDialogComponent);
@@ -179,6 +207,69 @@ describe('BoardPhotoDialogComponent', () => {
     expect([c.small(), c.tooSmall()]).toEqual([true, false]);
     c.points.set([{ x: 100, y: 200 }, { x: 100, y: 100 }, { x: 200, y: 100 }, { x: 200, y: 200 }]);   // 12 px
     expect([c.tooSmall(), c.canRead()]).toEqual([true, false]);
+  });
+
+  it('legt das gefundene Gitter gleich darüber, liest aber erst auf Knopfdruck; „Von vorn“ löscht es und sucht nicht erneut', async () => {
+    let calls = 0;
+    find = async () => { calls++; return [...CORNERS]; };
+    const { f, c, el } = await create(await asBlob(drawn()));
+    expect(c.points()).toEqual([...CORNERS]);
+    expect(el.querySelectorAll('.bc-line').length).toBe(18);
+    expect(el.querySelector('.bp-hint')!.textContent).toContain('analysis.boardPhoto.foundHint');
+    expect((el.querySelector('.bp-read') as HTMLButtonElement).disabled).toBeFalse();
+    http.expectNone('/api/board-photo');
+    c.rotate();
+    f.detectChanges();
+    expect(c.points()[0]).withContext('Drehen wie bisher').not.toEqual(CORNERS[0]);
+    (el.querySelector('.bp-reset') as HTMLButtonElement).click();
+    f.detectChanges();
+    await settle();
+    f.detectChanges();
+    expect(c.points()).toEqual([]);
+    expect(el.querySelector('.bp-hint')!.textContent).toContain('analysis.boardPhoto.cornersHint');
+    expect(el.querySelector('.bp-none')).withContext('es wurde ja gefunden').toBeNull();
+    c.points.set([...CORNERS]);
+    f.detectChanges();
+    expect(el.querySelector('.bp-hint')!.textContent).withContext('selbst gesetzt').toContain('analysis.boardPhoto.checkHint');
+    expect(calls).toBe(1);
+  });
+
+  it('nicht sicher gefunden (oder Suche gescheitert): antippen wie bisher, mit Hinweis', async () => {
+    for (const f1 of [async () => null, async () => { throw new Error('x'); }]) {
+      find = f1;
+      const { c, el } = await create(await asBlob(drawn()));
+      expect(c.points()).toEqual([]);
+      expect(el.querySelector('.bp-none')!.textContent).toContain('analysis.boardPhoto.notFound');
+      expect(el.querySelector('.bp-hint')!.textContent).toContain('analysis.boardPhoto.cornersHint');
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('wer während der Suche selbst tippt, hat Vorrang: abgebrochen, das späte Ergebnis zählt nicht', async () => {
+    let finish!: (c: Corners | null) => void, abort!: AbortSignal;
+    find = (_, a) => { abort = a; return new Promise(r => (finish = r)); };
+    const { f, c, el } = await create(await asBlob(drawn()));
+    expect(el.querySelector('.bp-hint')!.textContent).toContain('analysis.boardPhoto.searching');
+    expect(el.querySelector('.bp-hint mat-spinner')).not.toBeNull();
+    c.points.set([{ x: 5, y: 5 }]);
+    f.detectChanges();
+    expect(abort.aborted).toBeTrue();
+    c.cornersView()!.reset();
+    f.detectChanges();
+    finish([...CORNERS]);
+    await settle();
+    f.detectChanges();
+    expect(c.points()).toEqual([]);
+    expect(c.search()).toBe('idle');
+  });
+
+  it('Schließen bricht die Suche ab', async () => {
+    let abort!: AbortSignal;
+    find = (_, a) => { abort = a; return new Promise(() => { /* läuft */ }); };
+    const { f } = await create(await asBlob(drawn()));
+    expect(abort.aborted).toBeFalse();
+    f.destroy();
+    expect(abort.aborted).toBeTrue();
   });
 
   it('sendet nur den Ausschnitt mit den Ecken darin und zeigt das Ergebnis mit Markierungen', async () => {
@@ -242,6 +333,21 @@ describe('BoardPhotoDialogComponent', () => {
     expect(c.step()).toBe('corners');
     expect(c.canRead()).toBeFalse();
     expect(el.textContent).toContain('analysis.boardPhoto.error.monthlyBudget');
+  });
+});
+
+describe('BoardSearchService (echter Worker)', () => {
+  it('findet das gezeichnete Brett in Fotokoordinaten, a1 dunkel; abgebrochen: null', async () => {
+    const s = TestBed.inject(BoardSearchService), photo = document.createElement('canvas');
+    photo.width = 3000; photo.height = 2400;   // größer als das Suchbild
+    photo.getContext('2d')!.drawImage(drawn(), 0, 0, 3000, 2400);
+    const found = await s.find(photo, new AbortController().signal);
+    expect(found).not.toBeNull();
+    found!.forEach((p, i) => expect(Math.hypot(p.x - CORNERS[i].x * 3, p.y - CORNERS[i].y * 3)).withContext(`Ecke ${i}`).toBeLessThan(6));
+    const abort = new AbortController(), late = s.find(photo, abort.signal);
+    abort.abort();
+    expect(await late).toBeNull();
+    expect(await s.find(document.createElement('canvas'), new AbortController().signal)).toBeNull();
   });
 });
 

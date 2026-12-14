@@ -1,7 +1,7 @@
 # Stellung aus Bild (Analysebrett, auth, 1.152.0)
 
 Foto eines echten Bretts → Stellung im Stellungs-Editor. Frontend: `features/analysis/board-photo/` (Oberfläche:
-`docs/DESIGN.md` 5.12), Geometrie `shared/chess/board-homography.ts`. Backend: `Services/BoardPhoto/`.
+`docs/DESIGN.md` 5.12), Geometrie `shared/chess/board-homography.ts`, Brettsuche `shared/chess/board-finder.ts`. Backend: `Services/BoardPhoto/`.
 
 | Methode | Route | Zweck |
 |---|---|---|
@@ -13,7 +13,8 @@ Absagen `{ reason }`: 400 `noFile`, `tooLarge`, `unsupportedImage`, `invalidCorn
 
 ## Ablauf
 
-1. **Im Browser:** Foto öffnen (EXIF-Drehung verrechnet), vier Ecken antippen, Gitter prüfen. `cropPlan` schneidet die
+1. **Im Browser:** Foto öffnen (EXIF-Drehung verrechnet), die App schlägt die vier Ecken vor (siehe „Brettsuche“, sonst
+   antippen), Gitter prüfen, „Stellung lesen“ drücken. `cropPlan` schneidet die
    Spielfläche mit 0,55 Feldern Rand und 1,9 Feldkanten Luft über jeder Ecke (Figurenhöhe) aus; alles außerhalb dieses
    Umrisses wird grau. Nur dieser Ausschnitt (≤ 2 200 px, JPEG) verlässt das Gerät. Kleinste Feldkante < 20 px: Warnung, im
    Mittel < 15 px: gesperrt. Liegt a1 auf einem hellen Feld, wird einmal von selbst um 90° gedreht bzw. gewarnt.
@@ -24,6 +25,42 @@ Absagen `{ reason }`: 400 `noFile`, `tooLarge`, `unsupportedImage`, `invalidCorn
    Bild). `warnings`: fehlende/mehrfache Könige, Bauern auf Grundreihen, zu viele Bauern/Figuren, Figur neben dem Brett. Es
    wird gemeldet, nie still korrigiert. Zugrecht und Rochade zeigt kein Foto: das Zugrecht wählt der Benutzer.
 4. Nachbessern im `PositionSetupComponent`, „Übernehmen“ lädt die Stellung ins Analysebrett.
+
+## Brettsuche (1.156.0)
+
+`BoardSearchService` rechnet das Foto auf ein Graubild mit höchstens 1 600 px herunter und gibt es an einen Worker
+(`board-finder.worker.ts`). Alles bleibt auf dem Gerät, kein Modell, keine Bibliothek, keine Kosten. Verfahren (`board-finder.ts`):
+
+1. Kreuzungspunkte, an denen vier Felder zusammenstoßen (hell/dunkel/hell/dunkel im Kreis), auf drei Bildgrößen.
+2. Von vier passenden Kreuzungen aus wächst ein Netz; die Homographie sagt voraus, wo die nächste liegt.
+3. Welche 8 × 8 Felder das Brett sind, entscheidet der Farbwechsel an den Feldgrenzen. Der Rahmen wechselt nicht, deshalb
+   liegen die Ecken auf den 64 Feldern und nicht auf dem Holzrand.
+4. `isSure`: genug Grenzen mit Wechsel, klarer Vorsprung vor der um ein Feld verschobenen Lage, mindestens 70 % des Bretts im
+   Bild, eine Form, die eine Kamera so sehen kann. Sonst **kein** Vorschlag. Ist das größte Brett unsicher, wird auch das kleine
+   dahinter nicht vorgeschlagen.
+
+Danach ordnet `orderOnPhoto` die Ecken wie beim Antippen (a1 auf ein dunkles Feld). Auf welcher Seite Weiß sitzt, weiß die Suche
+nicht: von den zwei möglichen Lagen kann die falsche dastehen, dann hilft zweimal „Drehen“. Abgebrochen wird beim ersten eigenen
+Tipp, beim Schließen und nach 20 s.
+
+**Messung (14.12.2026)**, Schwellen vorher an anderen Fotos eingestellt und dann eingefroren; gerechnet in Chromium 111 mit genau
+diesem Code („brauchbar“ = alle Ecken höchstens 0,25 Felder daneben):
+
+| Messfotos | Anzahl | brauchbar | unsicher (kein Vorschlag) | falsch vorgeschlagen |
+|---|---|---|---|---|
+| Eigene Wettkampffotos (Personen, Flaschen, Arme im Bild; Brett ≥ 30 % der langen Seite) | 124 | 103 (83 %) | 21 (17 %) | 0 |
+| ChessReD2K, Teil „test“, Zufallsauswahl (drei Handys, Brett meist ganz im Bild) | 150 | 145 (97 %) | 5 (3 %) | 0 |
+
+Beim zweiten Satz stehen die Ecken in den Annotationen: Abweichung im Median 0,05, höchstens 0,13 Felder. Die eigenen Fotos haben keine
+Referenz-Ecken, dort wurde jedes vorgeschlagene Gitter am Bild angesehen. 0 von 248 heißt nicht „nie“: mit 95 % Sicherheit
+liegt der Anteil falscher Vorschläge unter gut 1 %. Von den sechs Testfotos unten bekommen fünf ein Gitter, Foto 5 nicht (Flasche und
+Arm vor dem Brett). Bretter, die klein im Hintergrund stehen oder stark angeschnitten sind, bleiben meist „unsicher“.
+
+Rechenzeit am PC unter Last: Median 0,2–0,5 s, 95 % unter 0,9 s, höchstens 1,9 s. Auf Handy und Boox **nicht gemessen**, ein Mehrfaches
+ist zu erwarten; die Oberfläche bleibt dabei bedienbar.
+
+ChessReD2K: Masouris/van Gemert, 4TU.ResearchData, DOI 10.4121/99b5c721-280b-450b-b058-b2900b69a90f, **CC BY-NC-SA 4.0**. Nur
+zum Messen benutzt, nichts davon liegt im Repo oder steckt im Code. Messwerkzeug: `/srv/media/claude-sessions/stellung-aus-bild/ecken/`.
 
 ## Aus einer anderen App teilen (1.153.0)
 

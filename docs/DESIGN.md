@@ -966,6 +966,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Schritten; je Schritt ein Satz oben, Aktionen in der Knopfleiste. **Ecken:** ganzes Foto mit Rand (auch abgeschnittene Ecken
   sind setzbar), vier Tipps in beliebiger Reihenfolge, runde Lupe in der Gegenecke, solange der Finger liegt; danach Gitter über
   den Feldern, Zoom aufs Brett, a1 mit dickem orangem Ring UND Beschriftung, „Weiß“ neben der 1. Reihe, „Drehen“.
+  **Vorschlag** (1.156.0): Nach dem Öffnen sucht die App das Brett selbst (Ladekreis + Satz oben, das Foto bleibt bedienbar; wer
+  tippt, bricht die Suche ab) und zeigt dasselbe Gitter samt Zoom; der Satz oben sagt, dass es ein Vorschlag ist. Gelesen wird
+  nie von selbst. „Von vorn“ löscht den Vorschlag, ohne neu zu suchen. Unsicher: kein Gitter, sondern **„Das Brett war nicht
+  sicher zu erkennen.“** vor dem gewohnten Antipp-Satz.
   **Ergebnis:** Foto | Stellung nebeneinander, unter 720 px untereinander, beide in `app-zoom-pane` (Knöpfe, Mausrad, zwei
   Finger). Zu prüfende Felder auf beiden Seiten gestrichelt umrandet, das gewählte durchgezogen (`square.ps-check`,
   `.ps-selected`; Rahmen statt Fläche, E-Ink schwarz); darüber die Felder als Knöpfe, beim gewählten der Grund, die
@@ -2239,6 +2243,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-14 | 1.156.0 · Analysebrett | „Stellung aus Bild“: Die App schlägt das Gitter selbst vor, gelesen wird weiter nur auf Knopfdruck; unsicher → antippen wie bisher mit Hinweis (5.12) | Vier Ecken antippen war der mühsamste Schritt; ein falsches Gitter wäre schlimmer als keines | Wunsch User 14.12. |
 | 2026-12-14 | 1.155.0 · Turnierseite (d13) | Live-Bretter „Alle Begegnungen“ am Handy und in niedrigen Fenstern je Begegnung aufklappbar, nur die erste offen; Kartenpins im E-Ink-Modus als Muster, Legende dort offen unter der Karte (3.6, 8.2) | Seite über 20 Bildschirme lang; Farben am Boox nicht unterscheidbar | Entscheidung Patrik 14.12. (d13-t-live-runde-seite-zu-lang, d13-t-kartenpins-eink-nur-farbe) |
 | 2026-12-14 | 1.155.0 · Konto, Analyse, Korrektur (d13) | Überall „Konto anlegen“/„Create account“ und „Log in“ (6); „Engine ausschalten“ in „Deine Linien mit Engine“ entfällt, zurück über „Ohne Engine“ (5.12); „Uhr nach dem Zug“ schmal hinter „Uhr …“, leeres Kommentarfeld einzeilig (5.12) | Zwei Namen für dasselbe, zwei Knöpfe für dasselbe, Brett begann am Handy unter 40 % | Entscheidung Patrik 14.12. (d13-rk-konto-anlegen-registrieren-zwei-namen, d13-rk-analyse-engine-aus-doppelt, d13-l-korrigieren-uhrfeld-vorlauf-handy) |
 | 2026-12-14 | 1.154.0 · RookHub Admin (d13) | Tabellen Bücher, Engines und Diagramm-Meldungen mit `rh-scroll-hint-x` und klebender, deckender erster Spalte (4.4); „Falsche Stellungen“ als Brett mit Zugrecht und Kopierknopf statt FEN (5.12); Tagespuzzle mit Buchtitel (2.7); Einleitungen ein Satz, Rest hinter dem ? (4.6); gesperrtes „Anlegen“ nennt den Grund (5.4); CI-Zeile beginnt mit Zweig, Startzeit, Dauer (5.3) | Nicht zu sehen, dass rechts Spalten fehlen; Rohdaten sagen nicht, was falsch ist; fünf Zeilen vor der Hauptsache | UI-Sweep d13: d13-rk-admin-* |

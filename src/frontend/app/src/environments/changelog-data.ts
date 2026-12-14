@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.156.0', date: '2026-12-14', changes: [
+      {
+        en: 'Position from picture: the app now looks for the board itself and lays the grid over the squares. You check it, move corners or rotate, and then press “Read position”. If the board cannot be recognised with certainty, you tap the four corners as before. The search runs on your device, the photo is not sent anywhere for it.',
+        de: 'Stellung aus Bild: Die App sucht das Brett jetzt selbst und legt das Gitter über die Felder. Du prüfst es, verschiebst Ecken oder drehst und tippst dann auf „Stellung lesen“. Ist das Brett nicht sicher zu erkennen, tippst du die vier Ecken wie bisher an. Die Suche läuft auf deinem Gerät, das Foto wird dafür nirgends hingeschickt.',
+      },
+    ],
+  },
+  {
     version: '1.155.3', date: '2026-12-14', changes: [
       {
         en: 'Android app: anyone with an older version now sees a hint to install app 1.2.1, which fixes sharing pictures with RookHub.',

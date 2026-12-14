@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -13,6 +13,7 @@ import {
 import { BoardPhotoCornersComponent } from './board-photo-corners.component';
 import { WorkPhoto, a1IsLight, cutOut, openPhoto } from './board-photo-image';
 import { BoardPhotoResult, BoardPhotoService, BoardPhotoStatus } from './board-photo.service';
+import { BoardSearchService } from './board-search.service';
 import { ZoomPaneComponent } from './zoom-pane.component';
 
 export interface BoardPhotoDialogData {
@@ -31,7 +32,7 @@ const LIMITS = ['monthlyBudget', 'dailyLimit', 'notAvailable'];
 const KNOWN_ERRORS = [...LIMITS, 'unsupportedImage', 'invalidCorners', 'tooLarge', 'refused', 'failed'];
 
 /**
- * „Stellung aus Bild“ (Analysebrett): Foto → vier Ecken antippen → Claude liest den Brettausschnitt → Foto und erkannte
+ * „Stellung aus Bild“ (Analysebrett): Foto → die App schlägt die vier Ecken vor (sonst antippen) → Claude liest den Brettausschnitt → Foto und erkannte
  * Stellung nebeneinander prüfen und im Stellungs-Editor nachbessern → übernehmen. Schließt mit der vollen FEN.
  */
 @Component({
@@ -63,7 +64,16 @@ const KNOWN_ERRORS = [...LIMITS, 'unsupportedImage', 'invalidCorners', 'tooLarge
           <p class="hint">{{ 'analysis.boardPhoto.privacy' | translate }}</p>
         }
         @case ('corners') {
-          <p class="hint">{{ (points().length < 4 ? 'analysis.boardPhoto.cornersHint' : 'analysis.boardPhoto.checkHint') | translate: { n: points().length } }}</p>
+          <div class="hint bp-hint" role="status">
+            @if (points().length === 4) {
+              {{ (search() === 'found' ? 'analysis.boardPhoto.foundHint' : 'analysis.boardPhoto.checkHint') | translate }}
+            } @else if (search() === 'running') {
+              <mat-spinner diameter="20" /> <span>{{ 'analysis.boardPhoto.searching' | translate }}</span>
+            } @else {
+              <span>@if (search() === 'none') { <strong class="bp-none">{{ 'analysis.boardPhoto.notFound' | translate }}</strong> }
+                {{ 'analysis.boardPhoto.cornersHint' | translate: { n: points().length } }}</span>
+            }
+          </div>
           <app-board-photo-corners [photo]="photo()!" [(points)]="points" />
           @if (points().length === 4) {
             @if (!homography()) { <p class="bp-warn">{{ 'analysis.boardPhoto.badCorners' | translate }}</p> }
@@ -151,6 +161,8 @@ const KNOWN_ERRORS = [...LIMITS, 'unsupportedImage', 'invalidCorners', 'tooLarge
   styles: [`
     .bp-content { max-height: calc(100dvh - 9rem); }
     .hint { margin: 0 0 8px; color: var(--mat-sys-on-surface-variant); font-size: .9rem; }
+    .bp-hint { display: flex; align-items: center; gap: 8px; min-height: 2.8em; }
+    .bp-hint mat-spinner { flex: none; }
     app-board-photo-corners { display: block; margin-bottom: 8px; }
     .bp-pick, .bp-open, .bp-field, .bp-below { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
     .bp-warn, .bp-error { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; }
@@ -180,6 +192,7 @@ export class BoardPhotoDialogComponent {
   readonly ref = inject<MatDialogRef<BoardPhotoDialogComponent, string>>(MatDialogRef);
   private readonly data = inject<BoardPhotoDialogData | null>(MAT_DIALOG_DATA, { optional: true });
   private readonly service = inject(BoardPhotoService);
+  private readonly finder = inject(BoardSearchService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly setup = viewChild(PositionSetupComponent);
@@ -197,6 +210,9 @@ export class BoardPhotoDialogComponent {
 
   readonly photo = signal<WorkPhoto | null>(null);
   readonly points = signal<Pt[]>([]);
+  /** Brettsuche: `none` = nicht sicher gefunden; `idle` = keine (mehr), der Benutzer setzt die Ecken selbst. */
+  readonly search = signal<'idle' | 'running' | 'found' | 'none'>('idle');
+  private searchAbort: AbortController | null = null;
   readonly homography = computed(() => this.points().length === 4 ? BoardHomography.from(this.points() as Corners) : null);
   private readonly sizes = computed(() => { const h = this.homography(); return h ? squareSizes(h) : null; });
   readonly small = computed(() => (this.sizes()?.min ?? Infinity) < SMALL_SQUARE);
@@ -225,7 +241,14 @@ export class BoardPhotoDialogComponent {
   constructor() {
     this.refreshStatus();
     if (this.data?.photo) void this.openFile(this.data.photo);
+    // Wer selbst tippt, hat Vorrang: Suche aus, ihr Ergebnis käme nur dazwischen. „Von vorn“ verwirft auch den Vorschlag.
+    effect(() => {
+      const n = this.points().length, s = this.search();
+      if (n && s === 'running') this.stopSearch();
+      else if (!n && s === 'found') this.search.set('idle');
+    });
     this.destroyRef.onDestroy(() => {
+      this.searchAbort?.abort();
       for (const url of [this.photo()?.url, this.crop()?.url]) if (url) URL.revokeObjectURL(url);
     });
   }
@@ -250,12 +273,26 @@ export class BoardPhotoDialogComponent {
       this.photo.set(photo);
       this.points.set([]);
       this.step.set('corners');
+      void this.suggest(photo);
     } catch {
       this.error.set('unsupportedImage');
     } finally {
       this.opening.set(false);
     }
   }
+
+  /** Das Gitter vorschlagen. Gelesen wird erst auf Knopfdruck. */
+  private async suggest(photo: WorkPhoto): Promise<void> {
+    this.stopSearch();
+    const abort = this.searchAbort = new AbortController();
+    this.search.set('running');
+    const found = await this.finder.find(photo.canvas, abort.signal).catch(() => null);
+    if (abort.signal.aborted || this.points().length) return;
+    if (found) this.points.set(found);
+    this.search.set(found ? 'found' : 'none');
+  }
+
+  private stopSearch(): void { this.searchAbort?.abort(); this.search.set('idle'); }
 
   rotate(): void { this.points.update(p => rotateCorners(p as Corners)); }
 

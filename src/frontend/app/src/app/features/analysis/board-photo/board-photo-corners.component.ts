@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, input, model, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, input, model, signal, untracked, viewChild } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BoardHomography, CORNER_NAMES, Corners, Pt, orderCorners, rotateCorners } from '../../../shared/chess/board-homography';
-import { WorkPhoto, a1IsLight } from './board-photo-image';
+import { BoardHomography, CORNER_NAMES, Corners, Pt } from '../../../shared/chess/board-homography';
+import { WorkPhoto, orderOnPhoto } from './board-photo-image';
 
 /** So nah (CSS-px) an einer Ecke greift man sie, statt eine neue zu setzen. */
 const GRAB = 32;
@@ -9,7 +9,7 @@ const GRAB = 32;
 /**
  * Die vier Brettecken auf dem Foto antippen und zurechtschieben. Reihenfolge beliebig: nach der vierten werden sie geordnet,
  * das Gitter erscheint mit a1/a8/h8/h1 und der Seite von Weiß. Um das Foto liegt ein Rand, damit auch eine abgeschnittene
- * Ecke gesetzt werden kann. Solange der Finger liegt, zeigt eine Lupe die Stelle darunter.
+ * Ecke gesetzt werden kann. Kommen alle vier von außen (Vorschlag der Brettsuche), liegt das Gitter sofort darüber. Solange der Finger liegt, zeigt eine Lupe die Stelle darunter.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -120,7 +120,9 @@ export class BoardPhotoCornersComponent {
   });
 
   constructor() {
-    afterNextRender(() => { if (this.points().length === 4) this.zoomToBoard(); else this.measure(); });
+    afterNextRender(() => { if (!this.ordered()) this.measure(); });
+    // Alle vier Ecken da und kein Finger liegt: aufs Brett zoomen — nach dem Loslassen, beim Zurückkommen, beim Vorschlag
+    effect(() => { if (this.ordered() && this.active() === null) untracked(() => this.zoomToBoard()); });
   }
 
   /** Griffgröße an die angezeigte Fotogröße anpassen (auch nach dem Drehen des Geräts). */
@@ -170,7 +172,6 @@ export class BoardPhotoCornersComponent {
     if (this.active() === null) return;
     this.active.set(null);
     if (this.fourthJustSet) this.order();
-    if (this.points().length === 4) this.zoomToBoard();
   }
 
   private zoomToBoard(): void {
@@ -186,10 +187,7 @@ export class BoardPhotoCornersComponent {
    *  nächste Verschieben eine Drehung von Hand zurück). */
   private order(): void {
     this.fourthJustSet = false;
-    let c = orderCorners(this.points());
-    const h = BoardHomography.from(c);
-    if (h && a1IsLight(this.photo().canvas, h)) c = rotateCorners(c);
-    this.points.set(c);
+    this.points.set(orderOnPhoto(this.points(), this.photo().canvas));
   }
 
   /** Von vorn: alle Ecken weg. */
@@ -209,7 +207,7 @@ export class BoardPhotoCornersComponent {
   }
 
   private put(i: number, p: Pt): void {
-    const { width, height } = this.photo(), d = this.pad();
+    const { width, height } = this.photo(), d = this.pad() * 2;   // weiter als der gezeigte Rand: ein Vorschlag darf auch dort liegen
     const q = { x: Math.min(width + d, Math.max(-d, p.x)), y: Math.min(height + d, Math.max(-d, p.y)) };
     this.points.update(list => list.map((old, k) => k === i ? q : old));
   }
