@@ -239,6 +239,19 @@ public class ExternalBoardsTests : IDisposable
         Assert.Contains("live_ext_game_not_found", System.Text.Json.JsonSerializer.Serialize(nf.Value));
     }
 
+    // d13-t-live-lichess-429-als-nicht-gefunden: ein Runden-Link bei gedrosseltem Lichess ist „gerade ausgelastet“, nicht „nicht gefunden“.
+    [Fact]
+    public async Task External_LichessBusy_503()
+    {
+        await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
+        _src.TourOfRoundRateLimited = true;
+        var busy = Assert.IsType<ObjectResult>(await Controller().External(WmLink, Registry(), hub));
+        Assert.Equal(503, busy.StatusCode);
+        Assert.Contains("live_lichess_busy", System.Text.Json.JsonSerializer.Serialize(busy.Value));
+        _src.TourOfRoundRateLimited = false;
+        Assert.IsType<OkObjectResult>(await Controller().External(WmLink, Registry(), hub));
+    }
+
     // ── PGN für „Analysieren“ (1.026.0) ─────────────────────────────────────────────────────────────────────────────
 
     [Fact]

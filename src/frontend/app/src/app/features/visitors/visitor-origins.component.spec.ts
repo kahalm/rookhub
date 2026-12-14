@@ -304,6 +304,38 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
     bySurface.flush({ ...admin, days: 30, surface: 'leaguehub' });
   });
 
+  it('Admin am Handy: Filter zugeklappt hinter „Filter ▾“ mit Zahl, abweichende Werte als Chips daneben (DESIGN 4.6 Nr. 7)', async () => {
+    const c = await open('/visitors?days=30&surface=leaguehub', origins({ admin: true, days: 30, surface: 'leaguehub', hits: 10 }));
+    const toggle = el.querySelector('.vo-filter-toggle') as HTMLButtonElement;
+    const panel = el.querySelector('#vo-filters') as HTMLElement;
+    expect(toggle.getAttribute('aria-controls')).toBe('vo-filters');
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.querySelector('.vo-filter-count')!.textContent).toBe('2');
+    const active = () => Array.from(el.querySelectorAll('.vo-active mat-chip')).map(x => x.textContent!.trim());
+    expect(active()).toEqual(['visitors.surface.leaguehub', 'visitors.filter.days']);
+
+    toggle.click();
+    harness.detectChanges();
+    expect(c.filtersOpen()).toBeTrue();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.classList).toContain('vo-filters--open');
+    expect(active()).toEqual([]);
+
+    // Ab 600 px (Karma 1 400 px) steht die Leiste immer offen, der Knopf fehlt.
+    toggle.click();
+    harness.detectChanges();
+    expect(getComputedStyle(panel).display).toBe('flex');
+    expect(getComputedStyle(el.querySelector('.vo-filterbar')!).display).toBe('none');
+    const styles = Array.from(document.querySelectorAll('style')).map(s => s.textContent ?? '').join('\n').replace(/\[_ng[^\]]*\]/g, '').replace(/\s+/g, ' ');
+    expect(styles).toMatch(/\.vo-filters:not\(\.vo-filters--open\) \{ ?display: none/);
+  });
+
+  it('Admin ohne Filter: keine Zahl und keine Chips am Knopf', async () => {
+    await open('/visitors', origins({ admin: true, hits: 10 }));
+    expect(el.querySelector('.vo-filter-count')).toBeNull();
+    expect(el.querySelector('.vo-active')).toBeNull();
+  });
+
   it('Admin: der Kontinent-Wechsel lädt nichts nach', async () => {
     await open('/visitors?days=7', origins({ admin: true, days: 7, hits: 10 }));
     (el.querySelectorAll('.vo-views mat-chip-option button')[1] as HTMLElement).click();

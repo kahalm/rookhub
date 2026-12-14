@@ -169,10 +169,13 @@ export class MasterGameComponent implements OnInit {
     const h = masterGameHeaders(this.game()?.pgn ?? '');
     const result = h['Result'] === '1/2-1/2' ? '½–½' : (h['Result'] ?? '').replace('-', '–');
     const year = /^\d{4}/.exec(h['Date'] ?? '')?.[0] ?? '';
+    // Lichess trägt als Ort die Adresse der Partie ein (und im Turniernamen die des Turniers) — keine rohen Adressen
+    // zeigen, „auf Lichess öffnen“ steht daneben (d13-rk-lichess-partie-rohe-url).
+    const plain = (v?: string) => (v ?? '').replace(/https?:\/\/\S+/g, '').trim();
     return {
       white: h['White'] ?? '', black: h['Black'] ?? '', whiteElo: h['WhiteElo'] ?? '', blackElo: h['BlackElo'] ?? '',
       result: result === '*' ? '' : result,
-      meta: [h['Event'], h['Site'], year].filter(Boolean).join(' · '),
+      meta: [plain(h['Event']), plain(h['Site']), year].filter(Boolean).join(' · '),
     };
   });
 

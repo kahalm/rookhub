@@ -100,8 +100,9 @@ export type WoodpeckerDialogData =
         }
         @if (kind() === 'fixed') {
           <mat-form-field appearance="outline" class="search set-name" subscriptSizing="dynamic">
-            <mat-label>{{ 'woodpecker.share.nameOptional' | translate }}</mat-label>
+            <mat-label>{{ 'woodpecker.share.name' | translate }}</mat-label>
             <input matInput maxlength="200" [value]="name()" (input)="name.set($any($event.target).value)" />
+            <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
           </mat-form-field>
         }
         @if (kind() === 'collect') {

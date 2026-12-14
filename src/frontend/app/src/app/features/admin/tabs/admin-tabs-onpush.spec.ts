@@ -86,6 +86,10 @@ describe('Admin-Reiter unter der OnPush-Admin-Seite (Direktlink, UI-Sweep 10.11.
     await f.whenStable();
     expect(spinner(f)).toBeNull();
     expect(text(f)).toContain('Meine Testrolle');
+    // d13: gesperrtes „Rolle anlegen“ nennt den Grund, die Rechte haben eine Überschrift
+    const create = (f.nativeElement as HTMLElement).querySelector('.create-role')!;
+    expect(create.querySelector('.why')!.textContent).toContain('admin.roles.needKeyName');
+    expect(create.querySelector('.perm-grid')!.getAttribute('aria-labelledby')).toBe(create.querySelector('h4')!.id);
   });
 
   it('Tagespuzzle: Ladekreis verschwindet auch bei 404 (kein Puzzle für den Tag)', async () => {
@@ -96,11 +100,26 @@ describe('Admin-Reiter unter der OnPush-Admin-Seite (Direktlink, UI-Sweep 10.11.
     expect(spinner(f)).toBeNull();
   });
 
+  it('Tagespuzzle: Buchtitel statt Dateiname, keine LineId-Zeile (d13)', async () => {
+    const f = await open(DailyHost);
+    http.expectOne(r => r.url.startsWith('/api/book-puzzles/daily/')).flush({
+      id: 42, lineId: '1001_Exercises_firstkey.pgn#7', bookFileName: '1001_Exercises_firstkey.pgn', bookTitle: '1001 Chess Exercises',
+      title: null, difficulty: null, bookRating: null,
+    });
+    await f.whenStable();
+    const card = (f.nativeElement as HTMLElement).querySelector('.daily-card')!;
+    expect(card.textContent).toContain('1001 Chess Exercises');
+    expect(card.textContent).not.toContain('.pgn');
+    expect(card.textContent).not.toContain('LineId');
+    expect(card.querySelector('[title="1001_Exercises_firstkey.pgn#7"]')!.textContent).toBe('#42');
+  });
+
   it('Kurse holen: Leerzustand erscheint nach der Antwort', async () => {
     const f = await open(ChessableHost);
     expect(text(f)).not.toContain('admin.courseDl.noUsers');
     http.expectOne('/api/chessable/admin/credentialed-users').flush([]);
     await f.whenStable();
     expect(text(f)).toContain('admin.courseDl.noUsers');
+    expect((f.nativeElement as HTMLElement).querySelector('p.hint app-help-hint')).not.toBeNull();   // ein Satz, Rest hinter dem ?
   });
 });

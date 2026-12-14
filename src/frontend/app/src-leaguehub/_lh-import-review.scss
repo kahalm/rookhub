@@ -5,7 +5,13 @@
 .review-table tr.off td { color: var(--muted); }
 .review-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
 .review-table td.event { min-width: 8rem; max-width: 15rem; overflow-wrap: anywhere; color: var(--muted); }
-.review-table select.pairing-pick { display: block; margin-top: .25rem; max-width: 15rem; font-size: .8rem; color: var(--muted); }
+/* d13-l-ligapaarung-auswahl-abgeschnitten: Auswahlfeld in LeagueHub-Form (DESIGN 8.4) statt grauem Browser-Feld, die Zelle breit
+   genug für „2026/27 · 1. Klasse · Runde 2 · Brett 3“ samt Pfeil. */
+.review-table td.event:has(.pairing-pick) { min-width: 18rem; max-width: 20rem; }
+.review-table select.pairing-pick { display: block; width: 100%; max-width: 100%; box-sizing: border-box; margin-top: .25rem;
+  font: 500 13px/1.2 var(--body); color: var(--muted); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 8px; }
+.review-table select.pairing-pick:hover { border-color: var(--muted); }
 .review-table select.pairing-pick.set { color: var(--ink); font-weight: 600; }
 .side-btn {
   display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; text-align: left; font: inherit; color: inherit;
@@ -59,6 +65,12 @@
   .review-table td.nr::before { content: "#"; color: var(--muted); font-weight: 400; }
   .review-table td.yr { grid-area: yr; color: var(--muted); }
   .review-table td.event { grid-area: ev; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* d13: mit Auswahl der Ligapaarung bekommt das Turnier eine eigene Zeile — neben Nr./Jahr/Ergebnis schnitt die Zelle das Feld
+     samt Pfeil ab. */
+  .review-table tr:not(.edit-row):has(.pairing-pick) {
+    grid-template-areas: "chk nr yr . res" "ev ev ev ev ev" "w w w w w" "b b b b b" "st st st st st"; }
+  .review-table tr:not(.edit-row) > td.event:has(.pairing-pick) { min-width: 0; max-width: none; white-space: normal; overflow: visible; }
+  .review-table select.pairing-pick { min-height: 44px; }
   .review-table td.res { grid-area: res; font-weight: 600; }
   .review-table td.side.white { grid-area: w; }
   .review-table td.side.black { grid-area: b; }

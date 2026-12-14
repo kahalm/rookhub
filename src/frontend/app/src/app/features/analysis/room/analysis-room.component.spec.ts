@@ -173,7 +173,21 @@ describe('AnalysisRoomComponent', () => {
     await setup({ guestName: 'Ben' });
     http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush({ code: 'room_not_found' }, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('mat-card.gone-card')).not.toBeNull();
+    // d13-rk-raum-ungueltig-sperrkarte: die gemeinsame „Link ungültig“-Karte mit Weg zum Brett UND zur Startseite
+    const card = (fixture.nativeElement as HTMLElement).querySelector('app-share-unavailable.gone-card')!;
+    expect(card.textContent).toContain('analysisRoom.notFound');
+    expect(Array.from(card.querySelectorAll('a')).map(a => a.getAttribute('href'))).toEqual(['/analysis', '/']);
+    expect(fixture.nativeElement.querySelectorAll('h1').length).toBe(1);
+  });
+
+  it('Gast ohne Namen: Statuszeile nur „Du schaust zu“, kein Trennpunkt im Text (d13-rk-raum-verwaister-trennpunkt)', async () => {
+    await setup();
+    load(dto({ canEdit: false }));
+    fixture.detectChanges();
+    const meta = (fixture.nativeElement as HTMLElement).querySelector('.room-meta')!;
+    expect(meta.classList).toContain('rh-dots');
+    expect(meta.children.length).toBe(1);
+    expect(meta.textContent!.trim()).toBe('analysisRoom.viewer');
   });
 
   // ── Phase 2 ───────────────────────────────────────────────────────────────────────────────────────────────────────

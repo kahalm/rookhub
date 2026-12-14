@@ -46,7 +46,7 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
         <h1 class="ll-title">{{ p.tourName }}</h1>
         <div class="ll-head">
           @if (p.rounds.length > 1) {
-            <mat-form-field class="ll-round" subscriptSizing="dynamic">
+            <mat-form-field appearance="outline" class="ll-round" subscriptSizing="dynamic">
               <mat-label>{{ 'tournaments.live.lichess.round' | translate }}</mat-label>
               <mat-select [value]="p.roundId" (selectionChange)="goRound($event.value)">
                 @for (r of p.rounds; track r.id) {
@@ -103,9 +103,16 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
           <p class="ll-muted ll-empty"><mat-icon aria-hidden="true">live_tv</mat-icon>{{ 'tournaments.live.noGames' | translate }}</p>
         }
       } @else if (notFound()) {
+        <!-- d13-t-live-lichess-429-als-nicht-gefunden: Titel und EIN Weg weiter (der Turnierkalender ist öffentlich) -->
+        <h1 class="ll-title">{{ 'tournaments.live.lichess.title' | translate }}</h1>
         <p class="ll-muted ll-empty"><mat-icon aria-hidden="true">live_tv</mat-icon>{{ 'tournaments.live.lichess.notFound' | translate }}</p>
+        <a mat-stroked-button class="ll-calendar" routerLink="/tournaments/calendar">{{ 'tournamentDirectory.title' | translate }}</a>
       } @else if (loadError()) {
-        <app-load-error [error]="loadError()" (retry)="reload()" />
+        @if (lichessBusy()) {
+          <app-load-error messageKey="apiErrors.live_lichess_busy" (retry)="reload()" />
+        } @else {
+          <app-load-error [error]="loadError()" (retry)="reload()" />
+        }
       } @else {
         <app-loading-spinner />
       }
@@ -135,6 +142,7 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
     .ll-more { margin: 8px 0 0; }
     .ll-error { margin: 0 0 8px; color: var(--rh-error, var(--mat-sys-error)); font-size: 0.85rem; }
     .ll-empty { display: flex; align-items: center; gap: 8px; margin: 16px 0; }
+    .ll-empty mat-icon { flex: none; }
   `],
 })
 export class LichessLiveComponent {
@@ -198,6 +206,10 @@ export class LichessLiveComponent {
     const p = this.page();
     return p?.rounds.find(r => r.ongoing && r.id !== p.roundId) ?? null;
   });
+
+  /** Lichess drosselt (503 mit Kennung): das sagen, statt „Prüfe die Verbindung“ — das Nachfragen läuft weiter. */
+  protected readonly lichessBusy = computed(() =>
+    (this.loadError() as { error?: { code?: string } } | null)?.error?.code === 'live_lichess_busy');
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(q => {

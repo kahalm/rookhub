@@ -479,11 +479,11 @@ describe('CourseListComponent Sektion „Eigene Kurse"', () => {
     fixture.detectChanges();
 
     const sections = Array.from(fixture.nativeElement.querySelectorAll('section.course-section') as NodeListOf<HTMLElement>);
-    expect(sections.map(s => s.querySelector('.section-head h2')!.textContent!.trim())).toEqual([
+    expect(sections.map(s => s.querySelector('.overview-section-head h2')!.textContent!.trim())).toEqual([
       'courses.sectionInProgress', 'courses.sectionSharedWithMe', 'courses.sectionPublic', 'courses.sectionOwn',
     ]);
     expect(sections.map(s => s.querySelectorAll('.course-grid app-course-card').length)).toEqual([1, 1, 1, 2]);
-    expect(sections.every(s => !!s.querySelector('.section-head app-help-hint'))).toBeTrue();
+    expect(sections.every(s => !!s.querySelector('.overview-section-head app-help-hint'))).toBeTrue();
   });
 
   it('blendet leere Abschnitte ganz aus (Charakterisierung F3-023)', async () => {
@@ -580,7 +580,7 @@ describe('CourseListComponent Vorlauf', () => {
     const { fixture } = await setup();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.section-hint')).toBeNull();
-    expect(el.querySelector('.section-head app-help-hint')).not.toBeNull();
+    expect(el.querySelector('.overview-section-head app-help-hint')).not.toBeNull();
     fixture.nativeElement.remove();
   });
 

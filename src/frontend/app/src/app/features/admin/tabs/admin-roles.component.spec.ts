@@ -49,6 +49,17 @@ describe('AdminRolesComponent', () => {
     expect(c.canCreate).toBeFalse();
   });
 
+  it('createBlockedKey nennt den Grund: leer, ungültiger Schlüssel, frei (d13)', () => {
+    const { c } = make();
+    expect(c.createBlockedKey).toBe('admin.roles.needKeyName');
+    c.newKey = 'x';                                   // ein Zeichen reicht nicht
+    expect(c.createBlockedKey).toBe('admin.roles.badKey');
+    c.newKey = 'trainer';
+    expect(c.createBlockedKey).toBe('admin.roles.needKeyName');
+    c.newName = 'Trainer';
+    expect(c.createBlockedKey).toBeNull();
+  });
+
   it('isAdminRole / assignableRoles excludes the admin role', () => {
     const { c } = make();
     c.roles = [role({ id: 1, key: 'admin', isSystem: true }), role({ id: 2, key: 'trainer' })];

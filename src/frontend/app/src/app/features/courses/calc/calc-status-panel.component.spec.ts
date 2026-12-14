@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { CalcStatusPanelComponent } from './calc-status-panel.component';
+import { textContrast } from '../../../testing/contrast';
 
 describe('CalcStatusPanelComponent', () => {
   async function render(inputs: Record<string, unknown>) {
@@ -49,5 +50,14 @@ describe('CalcStatusPanelComponent', () => {
     (notes[0].querySelector('.calc-note-close') as HTMLButtonElement).click();
     (notes[1].querySelector('.calc-note-close') as HTMLButtonElement).click();
     expect(log).toEqual(['notice', 'warning']);
+  });
+
+  it('Fußzeile: Speicherstand und Fortschritt in derselben, nicht doppelt abgeschwächten Farbe (d13)', async () => {
+    const { el } = await render({ doneCount: 0, positionCount: 6 });
+    const hint = getComputedStyle(el.querySelector('.calc-foot .calc-hint')!);
+    const done = getComputedStyle(el.querySelector('.calc-foot .calc-done')!);
+    expect(hint.color).toBe(done.color);
+    expect(done.opacity).toBe('1');
+    expect(textContrast(el.querySelector('.calc-foot .calc-hint')!)).toBeGreaterThanOrEqual(4.5);
   });
 });

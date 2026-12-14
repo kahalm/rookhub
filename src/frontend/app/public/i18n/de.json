@@ -1813,6 +1813,7 @@
         "engine": "RookHub-Engine"
       },
       "depth": "Tiefe {{depth}}",
+      "options": "Einstellungen",
       "addBoard": "Brett hinzufügen",
       "addTitle": "Bretter hinzufügen",
       "addSameRound": "Aus dieser Runde",
@@ -1900,6 +1901,7 @@
         "toOngoing": "Zur laufenden Runde ({{round}})",
         "atLichess": "Übertragung bei Lichess",
         "more": "{{count}} weitere Partien dieser Runde gibt es nur bei Lichess.",
+        "title": "Lichess-Übertragung",
         "notFound": "Diese Runde einer Lichess-Übertragung wurde nicht gefunden."
       },
       "nodes": "{{nodes}} Knoten"
@@ -2281,6 +2283,7 @@
       "noCandidates": "Keine weiteren Kurse zum Verknüpfen.",
       "pick": "Mit Kurs verknüpfen",
       "linkButton": "Verknüpfen",
+      "needCourse": "Erst einen Kurs wählen.",
       "linked": "Kurse verknüpft.",
       "unlinked": "Verknüpfung gelöst.",
       "failed": "Verknüpfen fehlgeschlagen.",
@@ -2727,9 +2730,9 @@
       "startRating": "Start-Rating",
       "stockfishDepth": "Stockfish-Tiefe",
       "stockfishDepthHint": "1 (schwach) – 24 (stark)",
-      "themes": "Themen (optional)",
+      "themes": "Themen",
       "themesPlaceholder": "z.B. fork pin (eines genügt)",
-      "themesHint": "Themen suchen & wählen — ein Puzzle braucht nur eines davon.",
+      "themesHint": "Optional — ein Puzzle braucht nur eines der Themen.",
       "clearThemes": "Alle löschen",
       "thresholdExplain": "Ratings, bei denen du typischerweise Leben verlierst. Anpassen, um leichtere Puzzles schneller oder langsamer zu überspringen.",
       "firstThreshold": "1. Schwellenwert",
@@ -3209,7 +3212,8 @@
       "removeIncludeConfirm": "„{{included}}“ aus „{{group}}“ entfernen? Ihre Mitglieder zählen dort dann nicht mehr."
     },
     "daily": {
-      "intro": "Tagespuzzle für ein Datum neu generieren. Der Link bleibt gleich — nur das dahinterliegende Puzzle wechselt. Das bisher zugeordnete Puzzle wird ausgemustert und nie wieder als Tages-, Zufalls- oder Blindpuzzle gezogen.",
+      "intro": "Das Tagespuzzle eines Datums ansehen oder austauschen.",
+      "introHelp": "Der Link bleibt gleich. Das bisherige Puzzle wird nie wieder als Tages-, Zufalls- oder Blindpuzzle gezogen.",
       "dateLabel": "Datum",
       "reload": "Neu laden",
       "puzzleId": "Puzzle-ID",
@@ -3298,7 +3302,8 @@
     },
     "courseDl": {
       "title": "Kurse von Usern herunterladen",
-      "intro": "Hol dir einen Chessable-Kurs, den ein User besitzt, als Repertoire in dein eigenes Konto — über dessen hinterlegten Chessable-Zugang. Gelistet werden nur User, die einen Chessable-Bearer gespeichert haben.",
+      "intro": "Übernimm einen Chessable-Kurs eines Users als Repertoire oder Buch in dein Konto.",
+      "introHelp": "Der Kurs wird über den Chessable-Zugang dieses Users geladen. In der Liste stehen nur User, die einen Zugang hinterlegt haben.",
       "selectUser": "User",
       "showExpired": "Auch abgelaufene anzeigen",
       "refresh": "Liste aktualisieren",
@@ -3331,6 +3336,9 @@
       "confirmDelete": "Rolle „{{name}}“ löschen? Nutzer verlieren sie.",
       "nameLabel": "Name",
       "keyLabel": "Schlüssel",
+      "permsTitle": "Rechte",
+      "needKeyName": "Erst Schlüssel und Namen eingeben.",
+      "badKey": "Schlüssel: mindestens zwei Zeichen aus Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich, am Anfang ein Buchstabe.",
       "keyHint": "kleingeschrieben, z. B. trainer (später nicht änderbar)",
       "createTitle": "Rolle anlegen",
       "createBtn": "Rolle anlegen",
@@ -3427,7 +3435,8 @@
       "confirmPause": "Alle {{count}} pausierbaren Hintergrunddienste anhalten (Analyse, Ernte, Sweeps …)? Die Pause bleibt auch über Neustarts bestehen, bis du sie hier aufhebst."
     },
     "diagrams": {
-      "intro": "Buchdiagramme, die Leser korrigiert oder gemeldet haben oder die bei einer Buchdurchsicht auffielen: korrigierte Stellungen, falsche Stellungen und nicht ausgeschnittene Diagramme. Der Link öffnet den Leser auf der Seite.",
+      "intro": "Korrigierte und gemeldete Buchdiagramme zum Nachprüfen.",
+      "introHelp": "Die Meldungen kommen von Lesern oder aus einer Buchdurchsicht. Der Link öffnet das Buch auf der Seite.",
       "book": "Buch",
       "allBooks": "Alle Bücher",
       "wrongTitle": "Falsche Stellungen",
@@ -3662,6 +3671,7 @@
   },
   "worksheets": {
     "title": "Aufgabenblätter",
+    "settings": "Blatt-Einstellungen",
     "clipboard": "Zwischenablage",
     "clipboardEmpty": "Noch nichts gesammelt. Wähle in einem Kurs, an einem Kapitel oder nach einem gelösten Puzzle „An Aufgabenblatt senden“ — hier landet es.",
     "count": "{{n}} Stellungen",
@@ -5806,9 +5816,10 @@
       "message": "Was ist falsch?",
       "learnTitle": "Zwei Fragen, die über dieses eine Turnier hinaus helfen",
       "namePattern": "Wie heißen solche Turniere in deiner Region?",
-      "namePatternHint": "Ein regionaler Name hilft, jede künftige Ausgabe richtig einzuordnen.",
+      "namePatternLabel": "Regionaler Name",
       "namePatternMore": "Alter und Publikum werden aus dem Turniernamen gelesen, und diese Namen sind regional — in Tirol heißt das Nachwuchsturnier „Schachrallye“. Wer so eine Kennung einmal nennt, sorgt dafür, dass jede künftige Ausgabe dieser Reihe richtig eingeordnet wird.",
       "sourceLink": "Eine Seite, auf der man das besser sieht",
+      "sourceLinkLabel": "Link",
       "thanks": "Danke — die Meldung ist angekommen, und wir können darauf antworten.",
       "sendError": "Die Meldung konnte nicht gesendet werden. Bitte noch einmal versuchen."
     },
@@ -6355,6 +6366,8 @@
   },
   "shareImage": {
     "title": "Was soll mit dem Bild geschehen?",
+    "noImageTitle": "Kein Bild übernommen",
+    "noFile": "Es ist kein Foto angekommen – bitte noch einmal teilen.",
     "imageAlt": "Bild {{n}}",
     "pickOne": "Mehrere Bilder geteilt: Für die Stellung zählt das gewählte, das Partieformular nimmt alle als Seiten.",
     "analyse": "Stellung analysieren",
@@ -6966,7 +6979,8 @@
       "maiaStrength": "Maia-Stärke",
       "correct": "Stellung korrigieren",
       "correctTitle": "Stellung korrigieren",
-      "correctHint": "Figuren setzen, verschieben oder entfernen und die Seite am Zug wählen. Die Korrektur gilt sofort für alle Leser; Admins sehen, von wem sie stammt. Sie hilft auch, die Diagramm-Erkennung zu verbessern.",
+      "correctHint": "Die Korrektur gilt sofort für alle Leser.",
+      "correctHelp": "Figuren setzen, verschieben oder entfernen und die Seite am Zug wählen. Admins sehen, von wem die Korrektur stammt. Sie hilft auch, die Diagramm-Erkennung zu verbessern.",
       "correctSaved": "Stellung korrigiert.",
       "correctFailed": "Die Stellung konnte nicht gespeichert werden.",
       "calcHelp": "Die Linien bleiben auf diesem Gerät gespeichert. Eine Linie kannst du im Analysebrett prüfen oder die Engine zuschalten.",
@@ -7621,7 +7635,6 @@
       "challengeName": "Name der Herausforderung",
       "challengeNameHint": "Das sehen alle Eingeladenen.",
       "name": "Name der Sammlung",
-      "nameOptional": "Name der Sammlung (optional)",
       "rename": "Sammlung umbenennen",
       "inviteHint": "Wer annimmt, kann alle Aufgaben dieser Sammlung im Woodpecker lösen, auch ohne den Kurs. Der Kurs selbst und seine übrigen Aufgaben bleiben für ihn zu. Ihr seht voneinander Fortschritt, Quote und Zeit je Zyklus.",
       "noFriends": "Du hast noch keine Freunde auf RookHub.",

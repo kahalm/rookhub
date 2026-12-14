@@ -43,3 +43,8 @@ Vollbild 960 px — es wechselt dabei in die breiten Layouts.
 Seit 1.153.2 gilt dasselbe für Standard-Puzzle, Endlos (`features/puzzles/_fs-portrait.scss`, gemeinsam mit dem
 Buch-/Kurs-Löser) und den Repertoire-Trainer. Sie brauchen kein TypeScript-Gegenstück: ihr Template ist in beiden
 Anordnungen gleich. Test: `features/puzzles/app-fullscreen-portrait.spec.ts`.
+
+**Repertoire-Trainer quer:** das Brett ist `min(100vh − 16 px, 100vw − 360 px)` breit, `.play` bricht nicht um
+(`flex-wrap: nowrap`). Die Spalte will 340 px, dazu 20 px Abstand und 16 px Seitenpolster = 376 px; mit Umbruch rutschte sie
+überall dort unter das Brett, wo die Breite begrenzt (Boox quer 1280 × 960). Jetzt gibt sie nach (324 px, Mindestbreite
+300 px). Test: `repertoire-trainer.component.bar-layout.spec.ts`.

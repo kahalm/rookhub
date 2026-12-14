@@ -268,6 +268,7 @@ describe('LeagueHubAppComponent Kopf (UI-Sweep 2026-10-10)', () => {
     expect(await at('/konten')).toEqual(Array(6).fill('mid'));
     expect(await at('/uebertragungen')).toEqual(Array(6).fill('mid'));   // z1-l-uebertragungen-breite
     expect(await at('/s/abc123')).toEqual(Array(6).fill('mid'));
+    expect(await at('/partie/abc')).toEqual(Array(6).fill('mid'));   // d13-l-geteilte-partie-brett-klein
     expect(await at('/verein/partie/12/korrigieren')).toEqual(Array(6).fill('wide'));
     expect(await at('/verein/formular/7')).toEqual(Array(6).fill('wide'));
     expect(await at('/vereine')).toEqual(Array(6).fill('mid'));      // z3-l-reiter-springen
@@ -299,6 +300,9 @@ describe('LeagueHubAppComponent Kopf (UI-Sweep 2026-10-10)', () => {
     try {
       expect(getComputedStyle(page).maxWidth).toBe('748px');
       expect(getComputedStyle(page).display).toBe('block');
+      // d13-l-ligapaarung-auswahl-abgeschnitten: die Importübersicht ist eine Tabelle und nutzt die Seitenbreite
+      page.appendChild(document.createElement('lh-club-import-review'));
+      expect(getComputedStyle(page).maxWidth).toBe('1440px');
     } finally { main.remove(); }
   });
 

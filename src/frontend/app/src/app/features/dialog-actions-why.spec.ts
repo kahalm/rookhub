@@ -30,6 +30,24 @@ import { CalcEditionDialogComponent } from './courses/calc-edition-dialog.compon
 })
 class WhyDialogHostComponent {}
 
+/** Wie „Neues Woodpecker-Training“ mit festem Satz: drei Knöpfe hinter dem Grund (d13-rk-woodpecker-dialog-grund-gequetscht). */
+@Component({
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [MatDialogModule, MatButtonModule],
+  template: `
+    <h2 mat-dialog-title>Neues Woodpecker-Training</h2>
+    <mat-dialog-content>Inhalt</mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <span class="why" role="status">Wähle mindestens einen Kurs oder ein Kapitel.</span>
+      <button mat-button>Abbrechen</button>
+      <button mat-button disabled>Nur Sammlung speichern</button>
+      <button mat-flat-button color="primary" disabled>Training starten</button>
+    </mat-dialog-actions>
+  `,
+})
+class WhyThreeButtonsHostComponent {}
+
 const top = (sel: string) => (document.querySelector(`.cdk-overlay-container ${sel}`) as HTMLElement).getBoundingClientRect().top;
 
 describe('Dialog-Knopfleiste mit Grund (styles.scss, DESIGN 5.6)', () => {
@@ -88,5 +106,16 @@ describe('Dialog-Knopfleiste mit Grund (styles.scss, DESIGN 5.6)', () => {
     const tops = buttons.map(b => b.getBoundingClientRect().top);
     expect(new Set(tops).size).toBe(1);
     expect(why.getBoundingClientRect().bottom).toBeLessThanOrEqual(tops[0] + 1);
+  });
+
+  it('drei Knöpfe hinter dem Grund (560 px): Grund in eigener Zeile darüber, Knöpfe in einer Zeile (d13)', async () => {
+    await open(WhyThreeButtonsHostComponent, { width: '560px' });
+    const why = document.querySelector('.cdk-overlay-container mat-dialog-actions .why') as HTMLElement;
+    const buttons = Array.from(document.querySelectorAll<HTMLElement>('.cdk-overlay-container mat-dialog-actions button'));
+    expect(buttons.length).toBe(3);
+    const tops = buttons.map(b => b.getBoundingClientRect().top);
+    expect(new Set(tops).size).toBe(1);
+    expect(why.getBoundingClientRect().bottom).toBeLessThanOrEqual(tops[0] + 1);
+    expect(why.getBoundingClientRect().width).toBeGreaterThan(300);
   });
 });

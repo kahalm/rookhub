@@ -243,6 +243,14 @@ describe('AdminBooksTabComponent – Darstellung', () => {
     expect(el.querySelectorAll('tr.mat-mdc-row').length).toBe(1);
     expect(el.querySelector('.book-name')!.textContent).toContain('Endgame');
     expect(el.querySelector('.book-filters')).not.toBeNull();
+    // d13-rk-admin-buecher-tabelle-abgeschnitten: Weiterscroll-Schatten, Buchname klebt auf deckender Fläche, Stift daneben
+    expect(el.querySelector('.table-responsive')!.classList).toContain('rh-scroll-hint-x');
+    const cell = el.querySelector('td.mat-column-displayName')!;
+    expect(getComputedStyle(cell).position).toBe('sticky');
+    expect(getComputedStyle(cell).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(el.querySelector('table.books-table')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(cell.querySelector('.book-head > .book-rename-btn')).not.toBeNull();
+    expect(el.querySelector('td.mat-column-kind .kind-select')).not.toBeNull();
   });
 });
 

@@ -3,11 +3,17 @@ import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
-import { TranslatePipe } from '@ngx-translate/core';
-import { AdminDiagramCorrectionsComponent } from './admin-diagram-corrections.component';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { SnackbarService } from '../../../core/snackbar.service';
+import { AdminDiagramCorrectionsComponent, copyDiagramFen, sideToMoveKey } from './admin-diagram-corrections.component';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
+import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.component';
 
 /** Gemeldete falsche Stellung (`GET /api/admin/ebooks/diagram-reports`). */
 export interface EbookDiagramReportRow {
@@ -36,10 +42,11 @@ export function positionKey(x: number, y: number): string {
   selector: 'app-admin-diagram-reports',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, RouterLink, MatFormFieldModule, MatSelectModule, TranslatePipe, LoadErrorComponent, AdminDiagramCorrectionsComponent],
+  imports: [DatePipe, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, TranslatePipe, HelpHintComponent,
+    IconLabelDirective, LoadErrorComponent, ChessBoardComponent, AdminDiagramCorrectionsComponent],
   template: `
     <div class="diag">
-      <p class="intro">{{ 'admin.diagrams.intro' | translate }}</p>
+      <p class="intro">{{ 'admin.diagrams.intro' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.diagrams.introHelp' | translate" /></span></p>
       @if (books().length) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="book-filter">
           <mat-label>{{ 'admin.diagrams.book' | translate }}</mat-label>
@@ -61,10 +68,10 @@ export function positionKey(x: number, y: number): string {
         @if (!shownReports().length) {
           <p class="empty-state">{{ 'admin.diagrams.empty' | translate }}</p>
         } @else {
-          <div class="scroll"><table class="tbl reports">
+          <div class="scroll rh-scroll-hint-x"><table class="tbl reports">
             <thead><tr>
               <th>{{ 'admin.diagrams.book' | translate }}</th><th class="num">{{ 'admin.diagrams.page' | translate }}</th>
-              <th>FEN</th><th>{{ 'admin.diagrams.note' | translate }}</th><th>{{ 'admin.diagrams.who' | translate }}</th>
+              <th>{{ 'analysis.boardPhoto.position' | translate }}</th><th>{{ 'admin.diagrams.note' | translate }}</th><th>{{ 'admin.diagrams.who' | translate }}</th>
               <th>{{ 'admin.diagrams.when' | translate }}</th>
             </tr></thead>
             <tbody>
@@ -73,7 +80,19 @@ export function positionKey(x: number, y: number): string {
                   <td class="book"><a [routerLink]="['/ebooks', r.ebookId]" [queryParams]="{ page: r.page }">{{ r.ebookTitle }}</a>
                     @if (!r.diagramExists) { <div class="muted gone-note">{{ 'admin.diagrams.gone' | translate }}</div> }</td>
                   <td class="num">{{ r.page }}</td>
-                  <td class="fen">{{ r.fen }}@if (r.fontFamily) { <span class="muted"> · {{ r.fontFamily }}</span> }</td>
+                  <!-- d13-rk-admin-diagramme-rohe-fen: FEN nie roh (DESIGN 5.12), Brett wie bei „Korrigierte Stellungen“ -->
+                  <td class="position">
+                    <figure>
+                      @defer (on viewport) {
+                        <app-chess-board [fen]="r.fen" fullscreenMode="none" />
+                      } @placeholder {
+                        <div class="board-ph"></div>
+                      }
+                      <figcaption>{{ side(r.fen) | translate }}
+                        <button mat-icon-button type="button" (click)="copy(r.fen)" [appIconLabel]="'ebooks.reader.copyFen' | translate"><mat-icon>content_copy</mat-icon></button>
+                        @if (r.fontFamily) { <div class="font">{{ r.fontFamily }}</div> }</figcaption>
+                    </figure>
+                  </td>
                   <td class="note">{{ r.note }}</td>
                   <td>{{ r.username }}</td>
                   <td class="when">{{ r.createdAt | date:'short' }}</td>
@@ -87,7 +106,7 @@ export function positionKey(x: number, y: number): string {
         @if (!shownMissed().length) {
           <p class="empty-state">{{ 'admin.diagrams.empty' | translate }}</p>
         } @else {
-          <div class="scroll"><table class="tbl missed">
+          <div class="scroll rh-scroll-hint-x"><table class="tbl missed">
             <thead><tr>
               <th>{{ 'admin.diagrams.book' | translate }}</th><th class="num">{{ 'admin.diagrams.page' | translate }}</th>
               <th>{{ 'admin.diagrams.place' | translate }}</th><th>{{ 'admin.diagrams.answer' | translate }}</th>
@@ -123,25 +142,38 @@ export function positionKey(x: number, y: number): string {
   `,
   styles: [`
     .diag { padding: 16px 0; }
-    .intro { color: var(--mat-sys-on-surface-variant); }
+    .intro { color: var(--mat-sys-on-surface-variant); max-width: 75ch; }
     .book-filter { min-width: 260px; max-width: 100%; margin-bottom: 8px; }
     h3 { margin: 16px 0 8px; }
     .scroll { overflow-x: auto; }
     /* Mindestbreite: am Handy scrollt der Wrapper waagerecht, statt sechs/sieben Spalten in 390 px zu pressen */
     .tbl { width: 100%; min-width: 760px; border-collapse: collapse; }
+    .tbl.reports { min-width: 640px; }
     .tbl .book { min-width: 16ch; }
+    /* Erste Spalte bleibt beim Querscrollen stehen (DESIGN 4.4, d13-rk-admin-tabellen-ohne-scrollhinweis) */
+    .tbl th:first-child, .tbl td:first-child { position: sticky; left: 0; z-index: 1; background: var(--rh-scroll-bg, var(--mat-sys-surface)); }
+    @media (max-width: 599.98px) {
+      .tbl .book { min-width: 0; max-width: min(150px, 45vw); overflow-wrap: break-word; }
+    }
     .tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(128,128,128,.25); vertical-align: top; }
     .tbl .num { text-align: right; white-space: nowrap; }
     .note { max-width: 40ch; overflow-wrap: anywhere; }
-    .fen { font-family: monospace; font-size: .85em; overflow-wrap: anywhere; min-width: 24ch; max-width: 36ch; }
+    /* isolation: die Figuren des Bretts haben eigene z-index-Werte und lägen sonst über der klebenden Spalte */
+    figure { margin: 0; width: 140px; isolation: isolate; }
+    .board-ph { width: 140px; height: 140px; background: color-mix(in srgb, currentColor 8%, transparent); }
+    figcaption { font-size: .85em; color: var(--mat-sys-on-surface-variant); }
+    .font { overflow-wrap: anywhere; }
     .when, .place { white-space: nowrap; }
     .muted { opacity: .7; }
-    /* Verwaiste Meldung bzw. Antwort „nein“: gedämpft, aber lesbar */
-    tr.gone td { opacity: .6; }
+    /* Verwaiste Meldung bzw. Antwort „nein“: gedämpft, aber lesbar. In der klebenden Spalte nur der Inhalt, sonst
+       schiene der Text dahinter durch. */
+    tr.gone td:not(:first-child), tr.gone td:first-child > * { opacity: .6; }
   `],
 })
 export class AdminDiagramReportsComponent implements OnInit {
   private readonly http = inject(HttpClient);
+  private readonly snack = inject(SnackbarService);
+  private readonly translate = inject(TranslateService);
 
   readonly reports = signal<EbookDiagramReportRow[] | null>(null);
   readonly missed = signal<EbookMissedDiagramRow[] | null>(null);
@@ -181,6 +213,12 @@ export class AdminDiagramReportsComponent implements OnInit {
 
   addCorrectionBooks(books: { id: number; title: string }[]): void {
     this.correctionBooks.update(old => new Map([...old, ...books.map(b => [b.id, b.title] as const)]));
+  }
+
+  readonly side = sideToMoveKey;
+
+  copy(fen: string): void {
+    copyDiagramFen(fen, this.snack, this.translate);
   }
 
   pos(m: EbookMissedDiagramRow): string {

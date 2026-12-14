@@ -3,9 +3,10 @@ import { Meta, Title } from '@angular/platform-browser';
 import {
   ActivatedRoute, PartialMatchRouteSnapshot, Route, Router, UrlSegment, convertToParamMap, provideRouter,
 } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
 import {
-  FEATURE_CTA, FEATURE_IMAGES, FEATURE_PAGES, FEATURE_SLUGS, FeatureLang, FeatureSlug, featureFaqJsonLd, featurePath,
+  FEATURE_APP_PATH, FEATURE_COMMON, FEATURE_CTA, FEATURE_IMAGES, FEATURE_PAGES, FEATURE_SLUGS, FeatureLang, FeatureSlug, featureFaqJsonLd, featurePath,
   featureWordCount, isFeatureSlug, renderFeatureBody,
 } from './feature-pages';
 import { FeaturePageComponent, featureSlugMatch } from './feature-page.component';
@@ -14,12 +15,16 @@ import { APP_TITLE } from './landing.component';
 const LANGS: readonly FeatureLang[] = ['en', 'de'];
 
 describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
-  function mount(lang: FeatureLang, slug: FeatureSlug) {
+  let user$: BehaviorSubject<unknown>;
+
+  function mount(lang: FeatureLang, slug: FeatureSlug, user: unknown = null) {
+    user$ = new BehaviorSubject<unknown>(user);
     const params = convertToParamMap({ slug });
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot: { data: { lang }, paramMap: params }, paramMap: of(params) } },
+        { provide: AuthService, useValue: { currentUser$: user$ } },
       ],
     });
     const fixture = TestBed.createComponent(FeaturePageComponent);
@@ -40,6 +45,35 @@ describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
         expect(host.querySelector('h1')!.textContent).toBe(FEATURE_PAGES[lang][slug].heading);
       }
     }
+  });
+
+  it('Angemeldete sehen am Ende genau einen Knopf zur Funktion, keine Konto-Aufforderung', () => {
+    for (const lang of LANGS) {
+      for (const slug of FEATURE_SLUGS) {
+        TestBed.resetTestingModule();
+        const host = mount(lang, slug, { userId: 1, token: 't' }).nativeElement as HTMLElement;
+        const ctx = `${lang}/${slug}`;
+        expect(host.querySelector('a[href="/register"], a[href="/login"]')).withContext(ctx).toBeNull();
+        const buttons = [...host.querySelectorAll<HTMLAnchorElement>('.rh-feature-cta a')];
+        expect(buttons.length).withContext(ctx).toBe(1);
+        expect(host.querySelector('.rh-feature-cta p')).withContext(ctx).toBeNull();
+        const [href, label] = slug === 'live-boards'
+          ? ['https://tournament.oberschmid.homes', FEATURE_COMMON[lang].tournament]
+          : [FEATURE_APP_PATH[slug], FEATURE_COMMON[lang].open[slug]];
+        expect(buttons[0].getAttribute('href')).withContext(ctx).toBe(href);
+        expect(buttons[0].textContent).withContext(ctx).toBe(label);
+      }
+    }
+  });
+
+  it('wechselt auf den Weg zur Funktion, sobald die Anmeldung nach dem Start fertig wird', () => {
+    const fixture = mount('de', 'woodpecker');
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('a[href="/register"]')).not.toBeNull();
+    user$.next({ userId: 1, token: 't' });
+    fixture.detectChanges();
+    expect(host.querySelector('a[href="/register"]')).toBeNull();
+    expect(host.querySelector('.rh-feature-cta a')!.getAttribute('href')).toBe('/woodpecker');
   });
 
   it('setzt Titel und Beschreibung und gibt den App-Titel beim Verlassen zurück', () => {

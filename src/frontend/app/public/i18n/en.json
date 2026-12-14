@@ -1813,6 +1813,7 @@
         "engine": "RookHub engine"
       },
       "depth": "depth {{depth}}",
+      "options": "Settings",
       "addBoard": "Add board",
       "addTitle": "Add boards",
       "addSameRound": "From this round",
@@ -1900,6 +1901,7 @@
         "toOngoing": "To the live round ({{round}})",
         "atLichess": "Broadcast on Lichess",
         "more": "{{count}} more games of this round are only on Lichess.",
+        "title": "Lichess broadcast",
         "notFound": "This Lichess broadcast round was not found."
       },
       "nodes": "{{nodes}} nodes"
@@ -2281,6 +2283,7 @@
       "noCandidates": "No other courses to link with.",
       "pick": "Link with course",
       "linkButton": "Link",
+      "needCourse": "Choose a course first.",
       "linked": "Courses linked.",
       "unlinked": "Link removed.",
       "failed": "Linking failed.",
@@ -2727,9 +2730,9 @@
       "startRating": "Start rating",
       "stockfishDepth": "Stockfish depth",
       "stockfishDepthHint": "1 (weak) – 24 (strong)",
-      "themes": "Themes (optional)",
+      "themes": "Themes",
       "themesPlaceholder": "e.g. fork pin (any of them)",
-      "themesHint": "Search and pick themes — a puzzle just needs one of them.",
+      "themesHint": "Optional — a puzzle just needs one of the themes.",
       "clearThemes": "Clear all",
       "thresholdExplain": "Ratings where you typically lose lives. Adjust to skip easier puzzles faster or slower.",
       "firstThreshold": "1st threshold",
@@ -3209,7 +3212,8 @@
       "removeIncludeConfirm": "Remove “{{included}}” from “{{group}}”? Its members then no longer count there."
     },
     "daily": {
-      "intro": "Regenerate the daily puzzle for a date. The link stays the same — only the puzzle behind it changes. The previously assigned puzzle is retired and will never be drawn again for daily, random or blind puzzles.",
+      "intro": "View or replace the daily puzzle of a date.",
+      "introHelp": "The link stays the same. The previous puzzle will never be drawn again as a daily, random or blind puzzle.",
       "dateLabel": "Date",
       "reload": "Reload",
       "puzzleId": "Puzzle ID",
@@ -3298,7 +3302,8 @@
     },
     "courseDl": {
       "title": "Download courses from users",
-      "intro": "Pull a Chessable course that a user owns into your own account as a repertoire — using their stored Chessable access. Only users who saved a Chessable bearer are listed.",
+      "intro": "Copy a user's Chessable course into your account as a repertoire or book.",
+      "introHelp": "The course is loaded with that user's Chessable access. Only users who have saved their access are listed.",
       "selectUser": "User",
       "showExpired": "Also show expired",
       "refresh": "Refresh list",
@@ -3331,6 +3336,9 @@
       "confirmDelete": "Delete role “{{name}}”? Users lose it.",
       "nameLabel": "Name",
       "keyLabel": "Key",
+      "permsTitle": "Permissions",
+      "needKeyName": "Enter a key and a name first.",
+      "badKey": "Key: at least two characters — lowercase letters, digits, dot, hyphen or underscore, starting with a letter.",
       "keyHint": "lowercase, e.g. trainer (cannot be changed later)",
       "createTitle": "Create role",
       "createBtn": "Create role",
@@ -3427,7 +3435,8 @@
       "confirmPause": "Pause all {{count}} pausable background services (analysis, harvesting, sweeps …)? The pause survives restarts until you lift it here."
     },
     "diagrams": {
-      "intro": "Book diagrams readers corrected or reported, or that a book review found: corrected positions, wrong positions and diagrams that were not cut out. The link opens the reader on that page.",
+      "intro": "Corrected and reported book diagrams to check.",
+      "introHelp": "The reports come from readers or from a book review. The link opens the book on that page.",
       "book": "Book",
       "allBooks": "All books",
       "wrongTitle": "Wrong positions",
@@ -3662,6 +3671,7 @@
   },
   "worksheets": {
     "title": "Worksheets",
+    "settings": "Sheet settings",
     "clipboard": "Clipboard",
     "clipboardEmpty": "Nothing collected yet. Pick “Send to worksheet” in a course, on a chapter or after solving a puzzle — this is where it lands.",
     "count": "{{n}} positions",
@@ -5806,9 +5816,10 @@
       "message": "What is wrong?",
       "learnTitle": "Two questions that help beyond this one tournament",
       "namePattern": "What are tournaments like this called in your region?",
-      "namePatternHint": "A regional name helps classify every future edition correctly.",
+      "namePatternLabel": "Regional name",
       "namePatternMore": "Age and audience are read from the tournament name, and those names are local — in Tyrol, for example, the youth event is called “Schachrallye” (chess rally). Name such a pattern once and every future edition of that series is classified correctly.",
       "sourceLink": "A page where this is easier to see",
+      "sourceLinkLabel": "Link",
       "thanks": "Thank you — the report has arrived and we can reply to it.",
       "sendError": "The report could not be sent. Please try again."
     },
@@ -6355,6 +6366,8 @@
   },
   "shareImage": {
     "title": "What would you like to do with the picture?",
+    "noImageTitle": "No picture received",
+    "noFile": "No photo arrived – please share it again.",
     "imageAlt": "Picture {{n}}",
     "pickOne": "Several pictures shared: the selected one is used for the position, the scoresheet takes all of them as pages.",
     "analyse": "Analyse position",
@@ -6966,7 +6979,8 @@
       "maiaStrength": "Maia strength",
       "correct": "Correct position",
       "correctTitle": "Correct position",
-      "correctHint": "Place, move or remove pieces and set the side to move. The correction applies to all readers right away; admins can see who made it. It also helps improve diagram recognition.",
+      "correctHint": "The correction applies to all readers right away.",
+      "correctHelp": "Place, move or remove pieces and set the side to move. Admins can see who made the correction. It also helps improve diagram recognition.",
       "correctSaved": "Position corrected.",
       "correctFailed": "The position could not be saved.",
       "calcHelp": "The lines are kept on this device. Check a line in the analysis board or switch on the engine.",
@@ -7621,7 +7635,6 @@
       "challengeName": "Challenge name",
       "challengeNameHint": "Everyone you invite sees this.",
       "name": "Collection name",
-      "nameOptional": "Collection name (optional)",
       "rename": "Rename collection",
       "inviteHint": "Whoever accepts can solve all puzzles of this collection in Woodpecker, even without the course. The course itself and its other puzzles stay closed to them. You see each other’s progress, success rate and time per cycle.",
       "noFriends": "You have no friends on RookHub yet.",

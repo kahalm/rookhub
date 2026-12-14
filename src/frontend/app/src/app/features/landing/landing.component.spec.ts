@@ -117,6 +117,26 @@ describe('landing-content', () => {
     }
   });
 
+  it('„Ohne Konto ausprobieren“: Trennpunkte über .rh-dots, kein Text-Punkt im Markup (DESIGN.md 5.13)', () => {
+    for (const lang of LANDING_LANGS) {
+      const box = document.createElement('div');
+      box.innerHTML = renderLandingBody(lang);
+      const row = box.querySelector('.rh-landing-try')!;
+      expect(row.textContent).withContext(lang).not.toContain('·');
+      expect(row.querySelectorAll('.rh-dots > span > a').length).withContext(lang).toBe(LANDING[lang].tryLinks.length);
+    }
+  });
+
+  it('„Ohne Konto ausprobieren“: der Trennpunkt steht auf der Höhe des Linktexts, nicht darüber', () => {
+    const box = document.createElement('div');
+    box.innerHTML = renderLandingBody('de');
+    document.body.append(box);
+    try {
+      const item = box.querySelector('.rh-landing-try .rh-dots > span + span')!;
+      expect(getComputedStyle(item, '::before').top).toBe(getComputedStyle(item.querySelector('a')!).paddingTop);
+    } finally { box.remove(); }
+  });
+
   it('englische Texte britisch und in Satzschreibung der Knöpfe (DESIGN.md 6)', () => {
     const en = JSON.stringify(LANDING.en);
     expect(en).not.toMatch(/analyz/i);

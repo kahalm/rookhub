@@ -225,7 +225,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
     </div>
   `,
   styles: [`
-    .page { max-width: var(--page-max-width); margin: 0 auto; padding: 16px; box-sizing: border-box; }
+    .page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; }
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .title { display: flex; align-items: center; gap: 4px; min-width: 0; }
     .header h1 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; }
@@ -283,7 +283,13 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
     .game-actions > * { min-height: 44px; }
     @media (min-width: 900px) {
       .layout { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); align-items: start; }
-      .seg-list { max-height: calc(100vh - 180px); overflow-y: auto; padding-right: 4px; }
+      .seg-list { max-height: calc(100vh - 180px); overflow-y: auto; padding-right: 4px;
+        /* Weiterscroll-Schatten ohne Skript wie .side-panel--fit im Repertoire (DESIGN 5.3): nur sichtbar, solange unten noch
+           etwas kommt (d13-rk-stellungsliste-ohne-scrollhinweis). Die Einträge haben keine eigene Fläche. */
+        background:
+          linear-gradient(to bottom, transparent, var(--mat-sys-surface) 70%) center bottom / 100% 32px no-repeat local,
+          radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent)
+            center bottom / 100% 14px no-repeat scroll; }
     }
   `],
 })

@@ -108,6 +108,9 @@ body {
 .lede:not(.anon) { display: none; }
 /* „Partien hinzufügen" steht seit z3-l-reiter-springen in der mittleren Breite (Kopf springt nicht) — das Formular bleibt schmal. */
 main.wrap.mid > lh-club-add-page { display: block; max-width: 748px; }
+/* d13-l-ligapaarung-auswahl-abgeschnitten: die Übersicht vor dem Import ist eine achtspaltige Tabelle — sie nutzt die Seitenbreite
+   (ab 2400 px höchstens 1 440 px wie die Vereinspartien). */
+main.wrap.mid > lh-club-add-page:has(lh-club-import-review) { max-width: 1440px; }
 @media (min-width: 641px) { .top { padding: 20px 0 14px; } }
 
 /* Auswahl */
@@ -754,13 +757,30 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .cta .cta-head h2 { margin: 0; font-size: 20px; }
 .cta .cta-info { margin: 0 0 10px; font-size: 15px; }
 .cta-actions { flex-wrap: nowrap; }
-.share-stand { display: block; margin-top: -10px; }
+.share-stand { display: block; margin: 12px 0 0; }   /* seit d13 hinter der Begegnung */
 /* Geteilte Partie: die Zeile folgt direkt auf die Knopfleiste von lh-game-replay — kein negativer Abstand, sonst liefen
    die Brettknöpfe durch „Nur zum Ansehen …" (UI-Sweep 2026-11-30, d12-l-partie-link-steuerung-ueberlappt-hinweis). */
 .share-stand.game-stand { margin: 12px 0 14px; }
 @media (max-width: 640px) {
-  .cta .cta-head h2 { font-size: 18px; }
+  .cta .cta-head { gap: 6px; }
+  .cta .cta-head h2 { font-size: 17px; }   /* d13: „In der Runde gespielt? Partien hochladen“ in einer Zeile (390 px) */
   .share-stand .desk-only { display: none; }
+}
+/* d13-l-teilen-link-vorlauf-zu-hoch: ab 641 px stehen die Knöpfe neben dem Titel statt darunter; der aufgeklappte Erklärtext
+   bekommt eine eigene Zeile unter beiden. */
+@media (min-width: 641px) {
+  .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; }
+  .cta .cta-head { margin: 0; }
+  .cta .cta-info { order: 3; flex: 1 1 100%; margin: 0; }
+  .cta-actions { margin-left: auto; }
+}
+/* d13-l-hochladen-vorlauf-handy: Hochladen über den Teilen-Link — „←“ vor der Überschrift statt eigener Rücklink-Zeile. Bis
+   720 px wie auf der Korrekturseite, dort blendet _lh-scoresheet.scss .back-lbl aus. Das Tippziel (44 px) bringt den Abstand mit. */
+@media (max-width: 720px) {
+  .club-intro .add-head:has(.back-link) { display: flex; align-items: center; margin-bottom: 4px; }
+  .club-intro .add-head p, .club-intro .add-head:has(.back-link) h2 { margin: 0; }
+  .club-intro .add-head .back-link { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding: 0;
+    font-size: 22px; line-height: 1; text-decoration: none; }
 }
 
 // Übersicht vor dem PGN-Import → _lh-import-review.scss (an dieser Stelle, Reihenfolge zählt)

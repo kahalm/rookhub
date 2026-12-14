@@ -95,8 +95,25 @@
 
 .create-fields {
   display: flex;
+  align-items: flex-start;
   gap: 1rem;
   flex-wrap: wrap;
+  margin-bottom: 12px;   /* der Hinweis unter „Schlüssel“ bricht um (DESIGN 5.8: dynamic + ≥ 8 px) */
+}
+
+.create-fields mat-form-field { flex: 0 1 260px; }
+
+@media (max-width: 599.98px) {
+  .create-fields mat-form-field { flex: 1 1 100%; min-width: 0; }
+}
+
+.create-role h4 { margin: 0; }
+
+/* Grund des gesperrten Knopfs (DESIGN 5.4) */
+.why {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .user-search {

@@ -122,7 +122,9 @@ export const BACKGROUND_JOBS_URL = '/api/admin/background-jobs/pause';
     .chip { font-size: .72rem; padding: 1px 7px; border-radius: 999px;
       background: color-mix(in srgb, currentColor 10%, transparent); white-space: nowrap; }
     .chip.always { color: var(--rh-info); }
-    .tick { color: var(--mat-sys-on-surface-variant); font-size: .9em; white-space: nowrap; }
+    .tick { color: var(--mat-sys-on-surface-variant); font-size: .9em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    /* Feste Spalte, sonst springt die Pille davor mit der Länge des Zeitstempels (d13-rk-admin-jobs-pillen-springen) */
+    @media (min-width: 600px) { .tick { flex: none; min-width: 15rem; } }
     .empty-state { text-align: center; padding: 2rem 1rem; }
   `],
 })

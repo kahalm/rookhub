@@ -24,4 +24,43 @@ describe('LinkCourseDialogComponent', () => {
     const fixture = TestBed.createComponent(LinkCourseDialogComponent);
     expect(fixture.componentInstance).toBeTruthy();
   });
+
+  describe('Grund des gesperrten Knopfs (d13-rk-kurs-verknuepfen-gesperrt-ohne-grund)', () => {
+    function render(candidates: { bookId: number; displayName: string }[]) {
+      TestBed.configureTestingModule({
+        imports: [LinkCourseDialogComponent],
+        providers: [
+          provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+          provideTranslateService({ fallbackLang: 'en' }),
+          { provide: MatDialogRef, useValue: { close: () => {} } },
+          { provide: MAT_DIALOG_DATA, useValue: { bookId: 1, displayName: 'A', currentLinkedBookId: null, currentLinkedName: null, candidates } },
+        ],
+      });
+      const fixture = TestBed.createComponent(LinkCourseDialogComponent);
+      return { fixture, el: fixture.nativeElement as HTMLElement };
+    }
+
+    it('ohne Auswahl genannt', () => {
+      const { fixture, el } = render([{ bookId: 2, displayName: 'B' }]);
+      fixture.detectChanges();
+      expect(el.querySelector('mat-dialog-actions > .why[role="status"]')!.textContent).toContain('courses.link.needCourse');
+      expect((el.querySelector('.link-btn') as HTMLButtonElement).disabled).toBeTrue();
+    });
+
+    it('mit Auswahl weg, Knopf frei', () => {
+      const { fixture, el } = render([{ bookId: 2, displayName: 'B' }]);
+      fixture.componentInstance.selected = 2;
+      fixture.detectChanges();
+      expect(el.querySelector('.why')).toBeNull();
+      expect((el.querySelector('.link-btn') as HTMLButtonElement).disabled).toBeFalse();
+    });
+
+    it('ohne Kandidaten steht der Grund im Inhalt: weder Knopf noch zweiter Grund', () => {
+      const { fixture, el } = render([]);
+      fixture.detectChanges();
+      expect(el.querySelector('.empty')).not.toBeNull();
+      expect(el.querySelector('.link-btn')).toBeNull();
+      expect(el.querySelector('.why')).toBeNull();
+    });
+  });
 });

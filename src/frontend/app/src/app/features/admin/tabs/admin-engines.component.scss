@@ -32,6 +32,12 @@
 .eng-table th, .eng-table td { padding: 6px 8px; text-align: left; white-space: nowrap;
   border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .eng-table th { font-weight: 500; }
+/* Erste Spalte bleibt beim Querscrollen stehen (DESIGN 4.4, d13-rk-admin-tabellen-ohne-scrollhinweis) */
+.eng-table th:first-child, .eng-table td:first-child { position: sticky; left: 0; z-index: 1;
+  background: var(--rh-scroll-bg, var(--mat-sys-surface)); }
+@media (max-width: 599.98px) {
+  .eng-table th:first-child, .eng-table td:first-child { max-width: min(150px, 45vw); white-space: normal; overflow-wrap: break-word; }
+}
 .eng-table .n { text-align: right; font-variant-numeric: tabular-nums; }
 
 .list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
@@ -47,8 +53,10 @@
 .chip { font-size: .72rem; padding: 1px 7px; border-radius: 999px;
   background: color-mix(in srgb, currentColor 10%, transparent); white-space: nowrap; }
 .chip.warn { background: color-mix(in srgb, var(--mat-sys-error) 22%, transparent); }
-.line { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
-.li { font-size: 18px; width: 18px; height: 18px; flex: none; }
+/* Symbol links, Text bricht daneben in sich um — nie das Symbol allein in einer Zeile (d13-rk-admin-engines-symbol-eigene-zeile) */
+.line { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0; }
+.line > :not(.li) { flex: 1 1 auto; min-width: 0; }
+.li { font-size: 18px; width: 18px; height: 18px; flex: none; margin-top: 1px; }
 .current { margin: 8px 0; padding: 8px 10px; border-radius: 8px;
   border: 1px solid var(--mat-sys-outline-variant);
   background: color-mix(in srgb, var(--rh-success) 8%, transparent); }

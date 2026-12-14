@@ -109,6 +109,54 @@ describe('SeasonReportPageComponent', () => {
     expect(scroll).toHaveBeenCalled();
   });
 
+  // UI-Sweep 2026-12-13 (d13-l-bericht-kopf-handy-zu-hoch): am Handy Auswahl als eine Zeile mit „Ändern ▾“
+  it('Auswahlzeile nennt Saison, Liga, Runde (und Mannschaft bei mehreren); „Ändern ▾“ klappt die Felder auf', async () => {
+    const el = await create();
+    const sum = () => el.querySelector('.pick-bar .pick-sum')?.textContent?.replace(/\u00a0/g, ' ').trim();
+    expect(sum()).toBe('2026/27 · 1. Bundesliga · nach Runde 2 von 11');
+    const area = el.querySelector('.pick-area')!, change = el.querySelector('.pick-change') as HTMLButtonElement;
+    expect(area.classList).not.toContain('open');
+    expect(change.getAttribute('aria-expanded')).toBe('false');
+    expect(change.getAttribute('aria-controls')).toBe(area.id);
+    change.click();
+    await fixture.whenStable();
+    expect(area.classList).toContain('open');
+    expect(change.getAttribute('aria-expanded')).toBe('true');
+    expect(area.querySelectorAll('.sr-pick select').length).toBe(2);   // Liga, Stand nach
+  });
+
+  it('Auswahlzeile mit Mannschaft, wenn der Verein mehrere hat', async () => {
+    const el = await create(report(), { ...OPTIONS, leagues: [{ ...OPTIONS.leagues[0], teams: ['SK Testdorf', 'SK Testdorf 2'] }] });
+    expect(el.querySelector('.pick-sum')?.textContent).toContain('SK Testdorf');
+  });
+
+  it('Vorlauf am Handy (390 × 844): Titel + Fassung, Auswahl und Sprungchips höchstens 200 px, auch öffentlich', async () => {
+    const el = await create();
+    const measure = async (): Promise<number> => {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'width:390px;height:844px';
+      document.body.appendChild(frame);
+      const doc = frame.contentDocument!;
+      const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style')).map(n =>
+        n instanceof HTMLLinkElement ? `<link rel="stylesheet" href="${n.href}">` : `<style>${n.textContent}</style>`).join('');
+      const loaded = new Promise(r => frame.addEventListener('load', r, { once: true }));
+      doc.open();
+      doc.write(`<!doctype html><html><head>${styles}</head><body><main class="wrap">${el.outerHTML}</main></body></html>`);
+      doc.close();
+      await loaded;
+      const main = doc.querySelector('main')!;
+      const top = main.getBoundingClientRect().top;
+      const h = main.querySelector('section.panel')!.getBoundingClientRect().top - top;
+      frame.remove();
+      return h;
+    };
+    expect(await measure()).toBeLessThanOrEqual(200);                 // Kopf + Reiter ≈ 135 px, Grenze 338 px
+    (Array.from(el.querySelectorAll('.sr-edition button')).find(b => b.textContent?.includes('Öffentlich')) as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el.querySelector('.sr-sub')?.textContent).toContain('Entwurf, nur für Vereinsmitglieder sichtbar');
+    expect(await measure()).toBeLessThanOrEqual(200);
+  });
+
   it('jede Partie: Analyse ohne Engine mit PGN, Zusammenfassung nur wenn fertig — sonst ausgegraut', async () => {
     const el = await create();
     const boards = el.querySelectorAll('.sr-board');

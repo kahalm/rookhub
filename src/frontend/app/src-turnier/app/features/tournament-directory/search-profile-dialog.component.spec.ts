@@ -49,6 +49,26 @@ describe('SearchProfileDialogComponent', () => {
     return { ...(body as Omit<SearchProfile, 'id'>), id };
   }
 
+  // UI-Sweep 2026-12-14 (d13-t-suchprofil-dialog-scrollt-waagrecht)
+  for (const width of [458, 356]) {
+    it(`Umkreis-Regler ragt nicht über die Felder hinaus, kein waagrechtes Scrollen (${width} px)`, async () => {
+      await setup();
+      const el = fixture.nativeElement as HTMLElement;
+      el.style.cssText = `display: block; width: ${width}px`;
+      document.body.appendChild(el);
+      try {
+        await fixture.whenStable();
+        const content = el.querySelector('mat-dialog-content') as HTMLElement;
+        content.style.padding = '20px 24px';   // bringt sonst der Dialog-Container mit (hier ohne Dialog gerendert)
+        expect(content.scrollWidth).toBeLessThanOrEqual(content.clientWidth);
+        const slider = el.querySelector('.radius mat-slider')!.getBoundingClientRect();
+        const field = el.querySelector('mat-form-field')!.getBoundingClientRect();
+        expect(slider.width).toBeGreaterThan(100);
+        expect(slider.right).toBeLessThanOrEqual(field.right);
+      } finally { el.remove(); }
+    });
+  }
+
   it('verweigert das Speichern ohne Namen', async () => {
     await setup();
     component.lat = 47.8;

@@ -125,6 +125,9 @@ describe('WoodpeckerCreateDialogComponent: Art des Trainings', () => {
     c.setKind('fixed');
     f.detectChanges();
     expect(el.querySelector('.courses')).toBeNull();
+    // d13: „Optional“ als Hinweis unter dem Feld statt im Label (DESIGN 5.6).
+    expect(el.querySelector('.set-name mat-label')!.textContent).toContain('woodpecker.share.name');
+    expect(el.querySelector('.set-name mat-hint')!.textContent).toContain('common.optional');
     expect(c.canSave()).toBeFalse();
     const boxes = () => el.querySelectorAll<HTMLInputElement>('app-woodpecker-source-picker .course input');
     boxes()[0].click();

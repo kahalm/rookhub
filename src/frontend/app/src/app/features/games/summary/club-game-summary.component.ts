@@ -13,6 +13,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subscription, forkJoin, map, switchMap } from 'rxjs';
 import { ChessBoardComponent, BoardArrow } from '../../../shared/pgn-viewer/chess-board.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { ShareUnavailableComponent } from '../../../shared/share-unavailable/share-unavailable.component';
 import { PreferencesService } from '../../../core/preferences.service';
 import { GamesService, SharedGame } from '../games.service';
 import { GameActionsService } from '../game-actions.service';
@@ -63,7 +64,7 @@ interface ResolvedDiagram {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [GameActionsService],
   imports: [SummaryLanguageBarComponent, DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
-    ChessBoardComponent, LoadErrorComponent, ClubSummaryLinkComponent, SummaryGameBoardComponent, SummaryInlineBoardComponent, SummaryEvalFrameComponent, MaximNoteComponent, SanPipe],
+    ChessBoardComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, SummaryGameBoardComponent, SummaryInlineBoardComponent, SummaryEvalFrameComponent, MaximNoteComponent, SanPipe],
   template: `
     <div class="summary-page" [class.with-board]="hasBoard()">
       @if (loading()) {
@@ -73,19 +74,12 @@ interface ResolvedDiagram {
              Partieseite selbst (shared-game, a1-rk-vereinspartie-fehler-sackgasse); andere Fehler bleiben unten. -->
         <!-- UI-Sweep 2026-11-10 (d10-rk-zusammenfassung-ladefehler-sackgasse): 403 = Sperrkarte mit Grund und Weg zur Startseite
              statt „Wiederholen“, das bei fehlendem Vereinszugang nie hilft (DESIGN 2 Grundsatz 10, 5.11). -->
-        <mat-card class="empty-state not-found" [class.gate]="locked()">
-          <mat-icon>{{ locked() ? 'lock' : 'link_off' }}</mat-icon>
-          <p>{{ notFoundKey() | translate }}</p>
-          <div class="gate-actions">
-            @if (locked()) {
-              <a mat-flat-button color="primary" routerLink="/" class="to-home">{{ 'app.notFound.home' | translate }}</a>
-            } @else if (own) {
-              <a mat-stroked-button routerLink="/games" class="to-games">{{ 'games.toMyGames' | translate }}</a>
-            } @else {
-              <a mat-stroked-button routerLink="/" class="to-home">{{ 'app.notFound.home' | translate }}</a>
-            }
-          </div>
-        </mat-card>
+        <!-- d13-rk-zusammenfassung-sperrkarte-eigene-form: die gemeinsame Karte (40-px-Symbol, umrandete Knöpfe, DESIGN 5.10). -->
+        <app-share-unavailable [icon]="locked() ? 'lock' : 'link_off'" [textKey]="notFoundKey()" [showHome]="locked() || !own">
+          @if (!locked() && own) {
+            <a mat-stroked-button routerLink="/games" class="to-games">{{ 'games.toMyGames' | translate }}</a>
+          }
+        </app-share-unavailable>
       } @else if (failed()) {
         <mat-card class="load-card"><app-load-error [messageKey]="'games.loadError'" (retry)="load()" /></mat-card>
       } @else if (game(); as g) {
@@ -332,7 +326,6 @@ interface ResolvedDiagram {
     .summary-card, .load-card { padding: 16px; }
     .back { margin-left: -8px; }
     @media (max-width: 599.98px) { .summary-card, .load-card { padding: 12px; } }
-    .gate-actions { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
     .head-main { display: flex; flex-direction: column; flex: 1 1 240px; min-width: 0; }
     .players { font-size: 1.1rem; }

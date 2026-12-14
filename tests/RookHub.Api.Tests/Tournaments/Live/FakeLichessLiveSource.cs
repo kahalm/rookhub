@@ -81,10 +81,13 @@ internal sealed class FakeLichessLiveSource : ILichessLiveSource
     public int TourOfRoundCalls;
     /// <summary>Lichess drosselt (429) die Runden-Abrufe <c>/api/broadcast/-/-/{roundId}</c>.</summary>
     public bool TourOfRoundRateLimited { get; set; }
+    /// <summary>Anderer Fehler beim Runden-Abruf (Netz, Zeitüberschreitung).</summary>
+    public Exception? TourOfRoundError { get; set; }
     public Task<string?> GetTourOfRoundAsync(string roundId, CancellationToken ct)
     {
         Interlocked.Increment(ref TourOfRoundCalls);
         if (TourOfRoundRateLimited) throw new LichessRateLimitedException();
+        if (TourOfRoundError is { } error) throw error;
         return Task.FromResult(ToursOfRound.GetValueOrDefault(roundId));
     }
     public int TopCalls;

@@ -129,6 +129,25 @@ describe('AdminEnginesComponent', () => {
     expect(q('pause-link')!.getAttribute('href')).toBe('/admin?tab=jobs');
   });
 
+  it('d13: alle drei Tabellen mit Weiterscroll-Schatten und stehender erster Spalte', async () => {
+    await loaded();
+    for (const id of ['queue-table', 'throughput-table', 'tokens-table']) {
+      const table = q(id)!;
+      expect(table.parentElement!.classList).withContext(id).toContain('rh-scroll-hint-x');
+      expect(getComputedStyle(table.querySelector('tbody tr > :first-child')!).position).withContext(id).toBe('sticky');
+    }
+  });
+
+  it('d13: langer Text bricht neben dem Symbol um, das Symbol steht nie allein in einer Zeile', async () => {
+    await loaded();
+    const line = q('quiet-hours') as HTMLElement;
+    line.style.width = '200px';
+    const icon = line.querySelector('.li')!.getBoundingClientRect();
+    const text = line.querySelector('span')!.getBoundingClientRect();
+    expect(text.left).toBeGreaterThanOrEqual(icon.right);
+    expect(text.top).toBeLessThan(icon.bottom);
+  });
+
   it('blendet Offline-Engines per Knopf ein', async () => {
     await loaded();
     (q('toggle-offline') as HTMLButtonElement).click();

@@ -65,6 +65,18 @@ export function groupByLesson(notes: readonly TrainingNotebookNote[], category: 
   return groups.sort((a, b) => b.date.localeCompare(a.date) || a.lessonId - b.lessonId);
 }
 
+/** Die ersten `limit` Notizen über die Stundengruppen hinweg; leere Gruppen entfallen. */
+export function limitGroups(groups: readonly LessonGroup[], limit: number): LessonGroup[] {
+  const out: LessonGroup[] = [];
+  let left = limit;
+  for (const g of groups) {
+    if (left <= 0) break;
+    out.push(g.notes.length <= left ? g : { ...g, notes: g.notes.slice(0, left) });
+    left -= g.notes.length;
+  }
+  return out;
+}
+
 /** Ausschnitt um die Notizzeit: 5 s davor bis 60 s danach, nie über das Ende der Stunde. */
 export function clipRange(n: Pick<TrainingNotebookNote, 'startSec' | 'lessonDurationSec'>): { start: number; end: number } | null {
   if (n.startSec == null) return null;

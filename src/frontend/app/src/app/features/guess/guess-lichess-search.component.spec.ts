@@ -45,6 +45,20 @@ describe('GuessLichessSearchComponent', () => {
     expect(el.querySelector('.games a')?.getAttribute('href')).toBe('/explorer/game/lichess/NqQzxGhB');
   }));
 
+  // d13-rk-vorlauf-boox-uebersichten: im niedrigen Fenster erst mit Suchtext (nur per CSS, der Schalter bleibt im DOM).
+  it('gilt ohne Suchtext als leer, mit Suchtext oder eingeschaltet nicht', () => {
+    const idle = (q: string, on = false) => {
+      TestBed.resetTestingModule();
+      const fixture = mount(q);
+      fixture.componentInstance.on.set(on);
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.lichess-search').classList.contains('idle');
+    };
+    expect(idle('  ')).toBeTrue();
+    expect(idle('Anna')).toBeFalse();
+    expect(idle('', true)).toBeFalse();
+  });
+
   it('ein Name mit Leerzeichen ist kein Kontoname: Hinweis, keine Anfrage', fakeAsync(() => {
     const fixture = mount('Bacrot Etienne');
     fixture.componentInstance.on.set(true);

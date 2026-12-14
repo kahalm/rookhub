@@ -24,6 +24,7 @@ import { fullscreenSupported } from '../../../shared/fullscreen/fullscreen.util'
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { ShareUnavailableComponent } from '../../../shared/share-unavailable/share-unavailable.component';
 import { AnalysisBoardComponent } from '../analysis-board.component';
 import { AnalysisEngineCardComponent, arrowBrush } from '../analysis-engine-card.component';
 import { AnalysisEngineService, AnalysisLine } from '../analysis-engine.service';
@@ -96,7 +97,7 @@ function flatNodes(root: AnalysisNode): AnalysisNode[] {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatSlideToggleModule, TranslatePipe, IconLabelDirective, HelpHintComponent, LoadErrorComponent, AnalysisBoardComponent,
+    MatSlideToggleModule, TranslatePipe, IconLabelDirective, HelpHintComponent, LoadErrorComponent, ShareUnavailableComponent, AnalysisBoardComponent,
     AnalysisEngineCardComponent, AnalysisMoveTreeComponent, AnalysisGameActionsComponent, EvalPeekComponent,
     RoomNotesCardComponent, RoomEngineCardComponent,
   ],

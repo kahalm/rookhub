@@ -236,6 +236,10 @@ html.eink cg-board square.check {
   background: transparent !important;
   box-shadow: inset 0 0 0 3px #000, inset 0 0 0 6px #fff, inset 0 0 0 9px #000 !important;
 }
+// d13-rk-eink-brett-auflagen-blau: Auflagen von app-board-marks schwarz statt blau mit Teil-Deckkraft. Aktuelle Figur
+// gestrichelt (leiser als der durchgezogene Rahmen von letztem Zug/Auswahl), vorgemerkter Zug gepunktet statt getönt.
+html.eink .current-piece-overlay { border: 3px dashed black; opacity: 1; }
+html.eink .viz-premove-overlay { background: transparent; border: 4px dotted black; box-sizing: border-box; opacity: 1; }
 // Pfeile/Kreise kräftig: volle Deckkraft statt 0,6.
 html.eink .cg-wrap .cg-shapes,
 html.eink .cg-wrap .cg-shapes g,

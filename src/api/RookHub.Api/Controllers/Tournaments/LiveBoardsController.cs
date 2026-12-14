@@ -43,7 +43,8 @@ public class LiveBoardsController : BaseApiController
     /// <summary>
     /// „Brett hinzufügen“ aus einer FREMDEN Übertragung (1.025.0): Lichess-Link (Partie, Runde oder Turnier) → Runde und ihre
     /// Partien zur Auswahl. 400 <c>live_invalid_url</c> (kein lichess.org/broadcast-Link mit gültigen Kennungen), 404
-    /// <c>live_broadcast_not_found</c> / <c>live_ext_game_not_found</c>. Literal-Route vor <c>{id}</c>.
+    /// <c>live_broadcast_not_found</c> / <c>live_ext_game_not_found</c>, 503 <c>live_lichess_busy</c> (Lichess drosselt oder antwortet
+    /// nicht — nie als „nicht gefunden“). Literal-Route vor <c>{id}</c>.
     /// </summary>
     [HttpGet("external")]
     [AllowAnonymous]
@@ -54,7 +55,7 @@ public class LiveBoardsController : BaseApiController
         string? reason;
         try { (view, reason) = await ext.LookupAsync(url, hub, RequestCt); }
         catch (ChessComUnavailableException) { return ChessComUnavailable(); }
-        catch (LichessRateLimitedException) { return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Lichess is busy.", code = "live_lichess_busy" }); }
+        catch (Exception e) when (ExternalRoundRegistry.IsSourceBusy(e, RequestCt)) { return LichessBusy(); }
         return reason switch
         {
             null => Ok(view),
@@ -68,7 +69,8 @@ public class LiveBoardsController : BaseApiController
     /// Seite „Lichess-Übertragung live“ (1.068.0, <c>/live/lichess/{roundId}</c> der Turnierseite, verlinkt aus dem Turnierverlauf):
     /// Turnier, Runden und Partien einer Lichess-Runde — ohne chess-results-Turnier. Gestreamt wird danach über
     /// <see cref="ExternalBoardsStream"/> (EIN Lichess-Strom je Runde für alle). Ohne Anmeldung; gecacht in
-    /// <see cref="ExternalRoundRegistry.RoundPageAsync"/>. 400 bei ungültiger Kennung, 404 <c>live_broadcast_not_found</c>.
+    /// <see cref="ExternalRoundRegistry.RoundPageAsync"/>. 400 bei ungültiger Kennung, 404 <c>live_broadcast_not_found</c>
+    /// nur, wenn Lichess die Runde wirklich nicht kennt; drosselt Lichess oder antwortet es nicht: 503 <c>live_lichess_busy</c>.
     /// </summary>
     [HttpGet("lichess/{roundId}")]
     [AllowAnonymous]
@@ -78,7 +80,7 @@ public class LiveBoardsController : BaseApiController
         if (!LichessBroadcasts.IsId(roundId)) return BadRequest(new { message = "Invalid round.", code = "live_invalid_url" });
         LichessRoundPage? page;
         try { page = await ext.RoundPageAsync(roundId, hub, RequestCt); }
-        catch (LichessRateLimitedException) { return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Lichess is busy.", code = "live_lichess_busy" }); }
+        catch (Exception e) when (ExternalRoundRegistry.IsSourceBusy(e, RequestCt)) { return LichessBusy(); }
         return page is null ? NotFound(new { message = "Broadcast not found.", code = "live_broadcast_not_found" }) : Ok(page);
     }
 
@@ -136,6 +138,10 @@ public class LiveBoardsController : BaseApiController
             foreach (var l in leases) l.Dispose();
         }
     }
+
+    /// <summary>503 <c>live_lichess_busy</c>: Lichess drosselt (429), antwortet nicht oder unlesbar.</summary>
+    private ObjectResult LichessBusy() =>
+        StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Lichess is busy.", code = "live_lichess_busy" });
 
     /// <summary>503 <c>live_chesscom_unavailable</c>: chess.com drosselt, sperrt oder antwortet nicht (1.040.0).</summary>
     private ObjectResult ChessComUnavailable() =>

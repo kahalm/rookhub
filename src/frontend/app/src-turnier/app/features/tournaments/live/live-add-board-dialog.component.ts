@@ -10,7 +10,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { apiErrorText } from '@rh/core/api-error';
 import { ExternalRoundView } from './live-boards.models';
 import { LiveBoardsService } from './live-boards.service';
-import { extRoundOf, LIVE_MAX_ADDED, LIVE_MAX_EXT, LIVE_MAX_EXT_ROUNDS, parseBroadcastLink, samePlayer } from './live-boards.util';
+import { extRoundOf, LIVE_MAX_ADDED, LIVE_MAX_EXT, LIVE_MAX_EXT_ROUNDS, parseBroadcastLink, resultLabel, samePlayer } from './live-boards.util';
 
 /** Ein Brett der eigenen Runde zur Auswahl: `key` wie in `?add=`. */
 export interface AddBoardRow { key: string; board: number; white: string; black: string; match: string | null; }
@@ -37,7 +37,8 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
   imports: [MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ 'tournaments.live.addTitle' | translate }}</h2>
-    <mat-dialog-content>
+    <!-- d13-t-live-dialog-scroll-ohne-hinweis: Weiterscroll-Schatten (DESIGN 5.6) -->
+    <mat-dialog-content class="rh-scroll-hint">
       @if (data.rows.length > 0) {
         <h3 class="ab-head">{{ 'tournaments.live.addSameRound' | translate }}</h3>
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="ab-field">
@@ -45,7 +46,7 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
           <mat-icon matPrefix aria-hidden="true">search</mat-icon>
           <input matInput type="search" [value]="query()" (input)="query.set($any($event.target).value)" autocomplete="off" />
         </mat-form-field>
-        <ul class="ab-list" role="list">
+        <ul class="ab-list ab-scroll" role="list">
           @for (r of shownRows(); track r.key) {
             <li>
               <button type="button" class="ab-row" [class.on]="added().includes(r.key)" [attr.aria-pressed]="added().includes(r.key)"
@@ -90,7 +91,7 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
                 <mat-icon class="ab-check" aria-hidden="true">{{ ext().includes(rv.roundId + '.' + g.id) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
                 <span class="ab-text">
                   <span class="ab-players">{{ g.white }} – {{ g.black }}</span>
-                  @if (g.result !== '*') { <span class="ab-meta">{{ g.result }}</span> }
+                  @if (g.result !== '*') { <span class="ab-meta">{{ resultLabel(g.result) }}</span> }
                 </span>
               </button>
             </li>
@@ -111,19 +112,28 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
     .ab-head { margin: 8px 0; font-size: 1rem; font-weight: 500; }
     .ab-head:first-child { margin-top: 0; }
     .ab-field { width: 100%; }
-    .ab-list { list-style: none; margin: 4px 0 12px; padding: 0; max-height: 40vh; overflow-y: auto; }
+    .ab-list { list-style: none; margin: 4px 0 12px; padding: 0; }
+    /* „Aus dieser Runde“ (bis 30 Zeilen) scrollt für sich, sonst läge das Link-Feld weit unten — niedrig genug, dass es im Bild bleibt,
+       mit demselben Weiterscroll-Schatten wie der Dialog. Die Liste der geladenen Runde scrollt mit dem Dialog. */
+    .ab-scroll { max-height: min(40vh, 15rem); overflow-y: auto;
+      background:
+        linear-gradient(to bottom, transparent, var(--mat-dialog-container-color, var(--mat-sys-surface)) 70%) center bottom / 100% 32px no-repeat local,
+        radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent)
+          center bottom / 100% 14px no-repeat scroll; }
     .ab-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 8px;
       background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .ab-row:hover:not([disabled]) { background: color-mix(in srgb, currentColor 6%, transparent); }
     .ab-row[disabled] { cursor: default; opacity: 0.5; }
     .ab-row.on .ab-check { color: var(--rh-accent); }
-    .ab-text { display: flex; flex-direction: column; min-width: 0; }
+    .ab-check { flex: none; }
+    .ab-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
     .ab-players { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ab-meta, .ab-muted { font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
     .ab-muted { padding: 4px 8px; }
-    .ab-link { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-    .ab-link .ab-field { flex: 1 1 280px; width: auto; min-width: 0; }
-    .ab-link button { margin-top: 8px; }
+    .ab-link { display: flex; flex-wrap: nowrap; gap: 8px; align-items: flex-start; }
+    .ab-link .ab-field { flex: 1 1 0; width: auto; min-width: 0; }
+    .ab-link button { flex: none; margin-top: 8px; }
+    @media (max-width: 299.98px) { .ab-link { flex-wrap: wrap; } .ab-link .ab-field { flex-basis: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .ab-round { margin: 12px 0 0; font-weight: 500; overflow-wrap: anywhere; }
     .ab-error { margin: 4px 0 0; color: var(--rh-error); font-size: 0.875rem; }
     .ab-result { scroll-margin-bottom: 8px; }
@@ -139,6 +149,7 @@ export class LiveAddBoardDialogComponent {
 
   readonly maxAdded = LIVE_MAX_ADDED;
   readonly maxExt = LIVE_MAX_EXT;
+  readonly resultLabel = resultLabel;
   readonly query = signal('');
   readonly added = signal<string[]>([...this.data.added]);
   readonly ext = signal<string[]>([...this.data.ext]);

@@ -1,16 +1,17 @@
 <div class="tab-content">
   <div class="group-create">
-    <mat-form-field appearance="outline" class="group-name-field">
+    <mat-form-field appearance="outline" class="group-name-field" subscriptSizing="dynamic">
       <mat-label>{{ 'admin.groups.newGroup' | translate }}</mat-label>
       <input matInput [(ngModel)]="newGroupName" (keyup.enter)="createGroup()" [placeholder]="'admin.groups.namePlaceholder' | translate">
     </mat-form-field>
-    <mat-form-field appearance="outline" class="group-desc-field">
+    <mat-form-field appearance="outline" class="group-desc-field" subscriptSizing="dynamic">
       <mat-label>{{ 'admin.groups.descriptionOptional' | translate }}</mat-label>
       <input matInput [(ngModel)]="newGroupDescription" (keyup.enter)="createGroup()">
     </mat-form-field>
     <button mat-flat-button color="primary" (click)="createGroup()" [disabled]="!newGroupName().trim()">
       <mat-icon>add</mat-icon> {{ 'admin.groups.create' | translate }}
     </button>
+    @if (!newGroupName().trim()) { <span class="why" role="status">{{ 'ebooks.collection.needName' | translate }}</span> }
   </div>
 
   @if (groupsLoading()) {

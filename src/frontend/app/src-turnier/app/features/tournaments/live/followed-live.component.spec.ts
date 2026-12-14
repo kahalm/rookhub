@@ -107,6 +107,9 @@ describe('FollowedLiveComponent', () => {
     http.expectOne('/api/live-boards/followed').flush({ games: [], more: 0 });
     tick();
     expect(el().querySelector('.fl-empty')?.textContent).toContain('tournaments.live.followed.none');
+    const track = el().querySelector<HTMLAnchorElement>('a.fl-track')!;
+    expect(track.getAttribute('href')).toBe('/tournaments/history');
+    expect(track.textContent).toContain('turnier.history.track.add');
     fixture.destroy();
     discardPeriodicTasks();
   }));

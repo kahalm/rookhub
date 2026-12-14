@@ -77,4 +77,17 @@ describe('BookCommentBlockComponent (Zerlegung Z18)', () => {
       expect(getComputedStyle(text).overflowY).toBe('auto');
     } finally { el.remove(); }
   });
+
+  it('gekürzter Kommentar zeigt den Weiterscroll-Schatten (ein- und zweispaltig), ein kurzer nicht (d13)', () => {
+    for (const inputs of [{ long: true }, { long: false, fit: true }]) {
+      const { el } = make({ hasLines: true, blocks: [[{ text: 'lang' }]], ...inputs });
+      const s = getComputedStyle(el.querySelector('.ctx-comment-text')!);
+      expect(s.backgroundImage).toContain('radial-gradient');
+      expect(s.backgroundAttachment).toBe('local, scroll');
+      expect(s.maskImage).toBe('none');
+      TestBed.resetTestingModule();
+    }
+    const { el } = make({ hasLines: true, blocks: [[{ text: 'kurz' }]] });
+    expect(getComputedStyle(el.querySelector('.ctx-comment-text')!).backgroundImage).toBe('none');
+  });
 });

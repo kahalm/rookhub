@@ -84,6 +84,32 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
     });
   }
 
+  for (const [name, url] of sources) {
+    it(`${name}: Container beginnt 16 px unter der Kopfleiste, Titel und Abschnittskopf ohne eigene Maße`, async () => {
+      const src = await read(url);
+      const css = src.slice(src.indexOf('styles: ['));
+      expect(css).toMatch(/\.(courses|repertoire)-container \{[^}]*padding: 16px;/);
+      expect(css).toMatch(/\.(courses|repertoire)-container \{[^}]*margin: 0 auto;/);
+      expect(css).toMatch(/\.(courses|repertoire)-container \{ padding-top: 8px; \}/);
+      expect(css).not.toMatch(/\bh[12] \{/);
+      const t = template(src);
+      expect(t).toContain('class="overview-section-head"');
+      expect(t).not.toContain('section-hint');
+    });
+  }
+
+  for (const [name, url] of cardSources) {
+    it(`${name}: Unterzeile und Hauptaktion über die gemeinsamen Klassen, Kartensymbole ohne eigene Größe`, async () => {
+      const src = await read(url);
+      const t = template(src);
+      expect(t).toMatch(/class="[^"]*\boverview-card-meta\b/);
+      expect(t).toMatch(/mat-flat-button color="primary" class="[^"]*\boverview-card-primary\b/);
+      const css = src.slice(src.indexOf('styles: ['));
+      expect(css).not.toMatch(/\.(util-actions|rep-actions|offline-toggle)[^{]*(mat-icon|icon-button)[^{]*\{/);
+      expect(css).not.toMatch(/\.offline-toggle \{[^}]*(width|height|font-size)/);
+    });
+  }
+
   function globalRules(): CSSRule[] {
     const out: CSSRule[] = [];
     for (const sheet of Array.from(document.styleSheets)) {
@@ -119,5 +145,29 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
       expect(parseFloat(cs.fontSize)).toBeCloseTo(rootPx, 0);
       expect(cs.fontWeight).toBe('600');
     } finally { host.remove(); }
+  });
+
+  it('Unterzeile der Karte: 0,8 rem und leiser als der Titel; Hauptaktion 32 px hoch', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<div class="mat-mdc-card"><div class="overview-card-title">T</div>'
+      + '<div class="mat-mdc-card-subtitle overview-card-meta">1 Datei</div>'
+      + '<a class="mat-mdc-unelevated-button overview-card-primary" style="display:inline-flex">Öffnen</a></div>';
+    document.body.appendChild(host);
+    try {
+      const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const meta = getComputedStyle(host.querySelector('.overview-card-meta')!);
+      expect(parseFloat(meta.fontSize)).toBeCloseTo(rootPx * 0.8, 0);
+      expect(meta.fontWeight).toBe('400');
+      expect(meta.color).not.toBe(getComputedStyle(host.querySelector('.overview-card-title')!).color);
+      expect(getComputedStyle(host.querySelector('.overview-card-primary')!).height).toBe('32px');
+    } finally { host.remove(); }
+  });
+
+  it('Titel am Handy 1,6 rem, im niedrigen Fenster 1,5 rem — für beide Seiten aus .overview-head', () => {
+    const text = globalRules().map(r => r.cssText.replace(/\s+/g, ' '));
+    const phone = text.findIndex(t => /@media \(max-width: 599\.98px\).*\.overview-head h1 \{[^}]*font-size: 1\.6rem/.test(t));
+    const low = text.findIndex(t => /@media \(max-width: 768px\) and \(max-height: 720px\).*\.overview-head h1 \{[^}]*font-size: 1\.5rem/.test(t));
+    expect(phone).toBeGreaterThan(-1);
+    expect(low).withContext('hinter der Handy-Regel').toBeGreaterThan(phone);
   });
 });

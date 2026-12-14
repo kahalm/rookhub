@@ -66,7 +66,7 @@ const KID_STARS = ['kid-stars-play cg-board', 'app-puzzle-board', 'p.info'];
 const SUMMARY = ['.summary-page .summary-card', '.summary-page .load-card', '.summary-page .empty-state', '.summary-page .center'];
 // Ungültiger Teilen-Link der Zusammenfassung: der „gibt es nicht“-Zustand OHNE Wiederholen (UI-Sweep 10.11.2026) — nicht
 // die Lade-Fehlerkarte; steht dort „Wiederholen“, ist die Seite rückfällig.
-const SUMMARY_INVALID = ['.summary-page .empty-state.not-found'];
+const SUMMARY_INVALID = ['.summary-page app-share-unavailable'];
 // Admin-Reiter (`/admin?tab=<key>`, Schlüssel aus admin-tabs.ts): Hauptsache = erstes Kind der Reiter-Komponente.
 const ADMIN_TAB = comp => [`.admin-container app-${comp} > *`, `.admin-container app-${comp}`, '.admin-container mat-tab-group'];
 const ADMIN_TABS = { books: 'admin-books-tab', daily: 'admin-daily-puzzle', puzzles: 'admin-puzzle-tags', groups: 'admin-groups-tab',
@@ -76,9 +76,9 @@ const ADMIN_TABS = { books: 'admin-books-tab', daily: 'admin-daily-puzzle', puzz
 // Reiter der Trainingsziele (`?tab=`, TABS in training-goals.component.ts): der Inhalt des AKTIVEN Reiters.
 const TG_TAB = ['.tg-tabs .mat-mdc-tab-body-active .tab-body > *', '.tg-container app-load-error', '.tg-container app-loading-spinner'];
 // Live-Bretter der Turnierseite: das Raster, sonst Hinweis (nicht verknüpft / Ansicht weg), Fehler, „keine Partien“.
-const LIVE_BOARDS = ['.board-grid app-live-board-card', 'section.live-hint', 'app-load-error', 'p.muted'];
+const LIVE_BOARDS = ['.board-grid app-live-board-card', 'section.live-hint', 'app-share-unavailable', 'app-load-error', 'p.muted'];
 // Fertig, sobald der erste Schnappschuss des Stroms gezeichnet ist (oder ein Hinweis/Fehler steht).
-const LIVE_READY = ':is(.board-grid app-live-board-card, section.live-hint, app-load-error, .live-page p.muted)';
+const LIVE_READY = ':is(.board-grid app-live-board-card, section.live-hint, app-share-unavailable, app-load-error, .live-page p.muted)';
 const COURSE_BROWSE = ['.browse-container .board-pane app-puzzle-board', '.browse-container .line-list .line-row', '.browse-container .empty-state', '.browse-container app-loading-spinner'];
 
 export const ROUTES = [
@@ -162,11 +162,11 @@ export const ROUTES = [
   // „Ohne Engine analysieren“ (0.855.0/0.895.0): eigene Linien, keine Bewertung — so öffnet `?blind=1` von jeder Partieseite.
   r('rookhub', '/analysis?blind=1&moves=e2e4,e7e5,g1f3,b8c6,f1b5', 'any', { label: 'analysis-ohne-engine', main: ['.board-wrap app-analysis-board', '.board-col app-position-setup.editor-full'] }),
   // „Gemeinsam analysieren“ (1.079.0): Raum über den Link (auch ohne Konto); ungültig → „gibt es nicht (mehr)“-Karte.
-  r('rookhub', '/analysis/room/{analysisRoomToken}', 'any', { label: 'analysis-room', main: ['.board-wrap app-analysis-board', 'mat-card.gone-card'] }),
+  r('rookhub', '/analysis/room/{analysisRoomToken}', 'any', { label: 'analysis-room', main: ['.board-wrap app-analysis-board', '.gone-card'] }),
   // „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume; Raum eröffnen mit Namensfeld.
   r('rookhub', '/analysis/rooms', 'user', { main: ['ul.room-list > li', '.rooms-page .empty'] }),
   r('rookhub', '/analysis/room/new', 'any', { label: 'analysis-room-new', main: ['mat-card.name-card'] }),
-  r('rookhub', '/analysis/room/ungueltig1', 'any', { label: 'analysis-room-invalid', main: ['mat-card.gone-card'],
+  r('rookhub', '/analysis/room/ungueltig1', 'any', { label: 'analysis-room-invalid', main: ['.gone-card'],
     expectedFailures: [/^GET \/api\/analysis-rooms\/ungueltig1 → 404$/] }),
   r('rookhub', '/analysis/games', 'user', { main: ['mat-card.ga', '.ga-container .empty-state', '.new-card'] }),
   r('rookhub', '/analysis/games/{analysisId}', 'user', { main: ['.board-col app-chess-board', '.gad-container mat-card'] }),
@@ -237,7 +237,7 @@ export const ROUTES = [
   // Besucher-Herkunft: normale Konten ohne Filterleiste, Admins mit — beide Rollen laufen über auth 'user'.
   r('rookhub', '/visitors', 'user', { main: ['.vo-page .vo-map svg', '.vo-page .vo-empty', '.vo-page app-load-error', '.vo-page app-loading-spinner'] }),
   r('rookhub', '/visitors?continent=eu', 'user', { label: 'visitors-europa', main: ['.vo-page .vo-map svg', '.vo-page .vo-empty', '.vo-page app-load-error', '.vo-page app-loading-spinner'] }),
-  r('rookhub', '/leaderboards', 'user', { main: ['.lb-page .lb-row', '.lb-page .lb-card .empty-state', '.lb-page .lb-error', '.lb-page app-loading-spinner'] }),
+  r('rookhub', '/leaderboards', 'user', { main: ['.lb-page .lb-row', '.lb-page .lb-card .empty-state', '.lb-page .lb-empty-all', '.lb-page .lb-error', '.lb-page app-loading-spinner'] }),
   r('rookhub', '/training-goals', 'user', { main: ['.tg-container .tg-tabs .tab-body mat-card', '.tg-container app-load-error', '.tg-container app-loading-spinner'] }),
   // Die übrigen Reiter über `?tab=` (Verlauf, Protokoll, Chessable) — je eine eigene Ansicht, sonst nie fotografiert.
   ...['history', 'log', 'chessable'].map(tab =>
@@ -260,11 +260,11 @@ export const ROUTES = [
   r('rookhub', '/tl/ungueltig', 'any', { label: 'tl-invalid', main: ['app-share-unavailable'], expectedFailures: [
     /^GET \/api\/share-links\/target\?kind=(r|tl)&token=ungueltig → 404$/,
     /^GET \/api\/training-videos\/shared\/ungueltig → 404$/, /^GET \/api\/training-videos\/shared\/ungueltig — net::ERR_ABORTED$/] }),
-  r('rookhub', '/woodpecker/{woodpeckerPlanId}/solve', 'user', { main: ['.solver app-puzzle-board', '.page mat-card.done', '.page app-load-error'], expectedFailures: [/^GET \/api\/woodpecker\/\d+\/next → 404$/] }),
+  r('rookhub', '/woodpecker/{woodpeckerPlanId}/solve', 'user', { main: [...PUZZLE_BOARD, '.puzzle-page .empty-state', 'mat-card.done', 'app-load-error'], expectedFailures: [/^GET \/api\/woodpecker\/\d+\/next → 404$/] }),
   // Recap (1.127.0): ein Konto mit fertigem Training gibt es im Sweep nicht — die unbekannte Runde zeigt den Fehlerzustand des Lösers.
-  r('rookhub', '/woodpecker/{woodpeckerPlanId}/recap/0', 'user', { label: 'woodpecker-recap-unbekannt', main: ['.solver app-puzzle-board', '.page mat-card.done', '.page app-load-error'],
+  r('rookhub', '/woodpecker/{woodpeckerPlanId}/recap/0', 'user', { label: 'woodpecker-recap-unbekannt', main: [...PUZZLE_BOARD, '.puzzle-page .empty-state', 'mat-card.done', 'app-load-error'],
     expectedFailures: [/^GET \/api\/woodpecker\/\d+\/recaps\/0\/next → 404$/] }),
-  r('rookhub', '/catalog', 'user', { main: ['.catalog .item-list .item-row', '.catalog mat-card:not(.admin-card) .empty-state', '.catalog mat-card:not(.admin-card) app-load-error', '.catalog mat-card:not(.admin-card) p.empty'] }),
+  r('rookhub', '/catalog', 'user', { main: ['.catalog .item-list .item-row', '.catalog .catalog-empty', '.catalog mat-card:not(.admin-card) .empty-state', '.catalog mat-card:not(.admin-card) app-load-error', '.catalog mat-card:not(.admin-card) p.empty'] }),
   r('rookhub', '/courses/{bookId}', 'user', { main: ['.detail-page .head-card .actions button', '.detail-page .head-card', '.detail-page .center', '.detail-page > mat-card'] }),
   r('rookhub', '/courses/{bookId}/browse', 'user', { main: COURSE_BROWSE }),
   r('rookhub', '/courses/{bookId}/flashcards', 'user', { main: ['.fc-study .fc-study-card', '.fc-sheets:not(.fc-sheets--screen-hidden) .fc-card', '.fc-page .fc-center'] }),
@@ -324,7 +324,7 @@ export const ROUTES = [
   // Lichess-Übertragung live ohne chess-results-Turnier (1.068.0, aus dem Turnierverlauf): WM 2026, Partie 6 (Gukesh–Sindarov).
   r('turnier', '/live/lichess/b0ACq4LF?fide=14205483', 'any', { label: 'live-lichess', main: ['app-live-board-card', '.ll-wait', 'p.ll-empty', 'app-load-error'] }),
   // „gibt es nicht mehr“ (live-boards.component.ts loadView: 404 → viewMissing).
-  r('turnier', '/live/ungueltig', 'any', { label: 'live-geteilt-invalid', main: ['section.live-hint'],
+  r('turnier', '/live/ungueltig', 'any', { label: 'live-geteilt-invalid', main: ['app-share-unavailable'],
     expectedFailures: [/^GET \/api\/live-boards\/views\/ungueltig → 404$/] }),
   r('turnier', '/t/{tournamentId}', 'any', { main: ['app-tournament-tables tr.mat-mdc-row', 'app-tournament-tables .player-card', 'app-tournament-tables p.empty-state', '.detail-container mat-card'] }),
   r('turnier', '/tournaments', 'user', { main: ['.rows mat-card.row', 'mat-card.card.empty-state', 'mat-card.card.failed'] }),

@@ -5,6 +5,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { TrainingVideosListComponent, displayFen, looksLikeFen, pickPart, sortPositionHits } from './training-videos-list.component';
 import { TrainingLessonListItem, TrainingSearchHit, TrainingVideosService } from './training-videos.service';
+import { atWindowWidth } from '../../testing/window-width';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable, recordNavigation } from '../../testing/tile-hit';
 
 function hit(p: Partial<TrainingSearchHit>): TrainingSearchHit {
@@ -137,5 +138,43 @@ describe('TrainingVideosListComponent', () => {
     await fixture.whenStable();
     expect(el.querySelectorAll('.lesson').length).toBe(2);
     expect(el.querySelector('.lesson .part-label')!.textContent).toContain('trainingVideos.part.general');
+  });
+
+  // d13-rk-trainerstunden-liste-vorlauf: am Handy begann die erste Stunde erst bei 57 % der Höhe.
+  it('Einleitung im ? am Titel; am Handy Symbolknöpfe in Titel- und Suchzeile, der Name bleibt', async () => {
+    let el: HTMLElement = (await render({ list: () => of([item(1, 'private')]) })).nativeElement;
+    expect(el.querySelector('.intro')).toBeNull();
+    expect(el.querySelector('h1 app-help-hint button')!.getAttribute('aria-label')).toBe('trainingVideos.intro');
+    const find = () => ['.tv-notebook', '.tv-questions', '.tv-search', '.tv-setup'].map(s => el.querySelector<HTMLElement>(s)!);
+    let buttons = find();
+    const names = ['trainingVideos.notebook.open', 'trainingVideos.questionSet', 'common.search', 'trainingVideos.search.setup'];
+    // breit: sichtbarer Text, kein doppelter Name
+    expect(buttons.map(b => b.querySelector('.btn-text')!.textContent)).toEqual(names);
+    expect(buttons.every(b => !b.hasAttribute('aria-label'))).toBeTrue();
+
+    TestBed.resetTestingModule();
+    const real = window.matchMedia.bind(window);
+    spyOn(window, 'matchMedia').and.callFake(q => {
+      const mql = real(q);
+      return q === '(max-width: 599.98px)' ? new Proxy(mql, { get: (t, k) => {
+        const v = k === 'matches' ? true : Reflect.get(t, k, t);
+        return typeof v === 'function' ? v.bind(t) : v;
+      } }) : mql;
+    });
+    el = (await render({ list: () => of([item(1, 'private')]) })).nativeElement;
+    buttons = find();
+    expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual(names);
+    el.style.display = 'block';
+    for (const w of [390, 320]) {
+      el.style.width = `${w}px`;
+      atWindowWidth(w, () => {
+        const r = buttons.map(b => b.getBoundingClientRect());
+        for (const b of r) expect([Math.round(b.width), Math.round(b.height)]).withContext(`${w} px`).toEqual([44, 44]);
+        const title = el.querySelector('h1')!.getBoundingClientRect(), field = el.querySelector('.q-field')!.getBoundingClientRect();
+        expect(r[0].top).withContext('neben dem Titel').toBeLessThan(title.bottom);
+        expect(r[3].top).withContext('neben dem Suchfeld').toBeLessThan(field.bottom);
+        expect(r[3].right).toBeLessThanOrEqual(el.getBoundingClientRect().right);
+      });
+    }
   });
 });

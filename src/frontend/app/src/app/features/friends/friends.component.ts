@@ -38,7 +38,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
       <h1>{{ 'friends.title' | translate }}</h1>
 
       <mat-card class="search-card">
-        <mat-form-field appearance="outline" class="search-field">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
           <mat-label>{{ 'friends.searchUsers' | translate }}</mat-label>
           <input matInput [(ngModel)]="searchQuery" (keyup.enter)="search()">
         </mat-form-field>
@@ -238,8 +238,10 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
     .friends-container { padding: 16px; max-width: 800px; margin: 0 auto; }
     .friends-container > h1 { margin: 0 0 12px; }
     /* mat-card ist von Haus aus eine Spalte — ausdrücklich Zeile, sonst schrumpft das Feld auf Inhaltsbreite. */
-    .search-card { display: flex; flex-direction: row; align-items: center; gap: 1rem; padding: 1rem; margin-bottom: 1rem; }
-    .search-field { flex: 1; min-width: 0; margin-bottom: -1.25em; }
+    .search-card { display: flex; flex-direction: row; align-items: center; gap: 1rem; padding: 8px 12px; margin-bottom: 8px; }
+    .search-field { flex: 1; min-width: 0; }
+    /* Das Polster der Leerzeile reicht; der Absatzrand käme obendrauf (Vorlauf, DESIGN 4.6). */
+    .friends-tabs .empty-state { margin: 0; }
     .search-card button { flex: none; }
     .friends-tabs ::ng-deep .mdc-tab { min-width: 0; padding: 0 8px; }
     .tab-count {
@@ -248,7 +250,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
       background: color-mix(in srgb, currentColor 14%, transparent);
     }
     .chess-identities { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
-    .section-title { margin: 1rem 1rem 0; font-size: 0.95rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    .section-title { margin: 8px 1rem 0; font-size: 0.95rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .themes { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
     .theme + .theme::before { content: ', '; }
     .item-action { display: flex; align-items: center; height: 100%; }
@@ -260,6 +262,11 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
     @media (max-width: 768px) {
       .friends-container { padding: 0.75rem; }
       h1 { font-size: 1.4rem; }
+    }
+    /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6). */
+    @media (max-width: 768px) and (max-height: 720px) {
+      .friends-container { padding-top: 8px; }
+      .friends-container > h1 { margin-bottom: 8px; }
     }
   `]
 })

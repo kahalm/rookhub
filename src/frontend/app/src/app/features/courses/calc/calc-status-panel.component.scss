@@ -55,11 +55,12 @@
 .calc-hint {
   margin: 0;
   font-size: 0.82rem;
-  color: color-mix(in srgb, var(--rh-ink) 50%, transparent);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 /* Fußzeile: Bearbeitungs- und Speicherstand. Auskunft, keine Bedienung — deshalb ruhig, klein
-   und ganz unten. */
+   und ganz unten. Fester Ton statt Anteilen der Textfarbe: verschachtelt multiplizierten sie sich bis auf 2:1
+   (d13-rk-kalk-fusszeile-kontrast). */
 .calc-foot {
   display: flex;
   align-items: center;
@@ -67,12 +68,11 @@
   flex-wrap: wrap;
   margin: 0;
   font-size: 0.78rem;
-  color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .calc-done {
   font-size: 0.8rem;
-  opacity: 0.75;
 }
 
 /* ===== Kapitelende ===== */

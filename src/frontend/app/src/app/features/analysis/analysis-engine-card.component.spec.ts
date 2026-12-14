@@ -100,4 +100,14 @@ describe('AnalysisEngineCardComponent', () => {
     const sf = await (async () => { TestBed.resetTestingModule(); return render({ engineOn: true, depthSetting: 22, depthOptions: [12, 22] }); })();
     expect((sf.nativeElement as HTMLElement).querySelector('.nodes-field')).toBeNull();
   });
+
+  // d13-rk-raum-verwaister-trennpunkt: der Analyseraum übergibt keine Suchzeit — dort stand „Tiefe 14/22 ·“.
+  it('Trennpunkt und Suchzeit nur mit Wert', async () => {
+    const without = await render({ engineOn: true, depth: 14, depthSetting: 22 });
+    const text = (f: typeof without) => (f.nativeElement as HTMLElement).querySelector('.engine-head .depth')!.textContent!.trim();
+    expect(text(without)).toMatch(/14\/22$/);
+    TestBed.resetTestingModule();
+    const withTime = await render({ engineOn: true, depth: 14, depthSetting: 22, searchTime: '0:12' });
+    expect(text(withTime)).toMatch(/14\/22 · 0:12$/);
+  });
 });

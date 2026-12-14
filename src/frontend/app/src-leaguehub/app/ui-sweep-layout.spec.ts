@@ -405,10 +405,83 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
   it('Teilen-Link am Handy: Aufforderung höchstens 160 px, Knöpfe nebeneinander', async () => {
     const doc = await render(390, `<main class="wrap"><section class="cta" id="cta"><div class="cta-head"><h2>In der Runde gespielt? Partien hochladen</h2>
       <button class="chk-btn">i</button></div><div class="cta-actions"><a class="btn-pri" id="a1">Formular fotografieren</a><a class="btn-sec" id="a2">PGN</a></div></section>
+      <article class="fixture" id="fx"></article>
       <p class="stand share-stand" id="st">Nur zum Ansehen<span class="desk-only"> · Stand der Daten: 27.09.2026 21:00</span> · <span class="desk-only">Link </span>gültig bis 14.11.2026</p></main>`);
-    expect(box(doc, 'cta').height).toBeLessThanOrEqual(160);
+    expect(box(doc, 'cta').height).toBeLessThanOrEqual(130);
+    expect(box(doc, 'st').top).toBeGreaterThanOrEqual(box(doc, 'fx').bottom + 8);   // d13: hinter der Begegnung, kein negativer Abstand
     expect(box(doc, 'a2').top).toBe(box(doc, 'a1').top);
     expect(box(doc, 'st').height).toBeLessThan(30);
+  });
+
+  // d13-l-teilen-link-vorlauf-zu-hoch: ab 641 px stehen die Knöpfe neben dem Titel (Karte ≤ 70 px), der Erklärtext darunter
+  it('Teilen-Link breit: Aufforderung in einer Zeile, aufgeklappter Erklärtext darunter', async () => {
+    const doc = await render(1366, `<main class="wrap mid"><section class="cta" id="cta"><div class="cta-head" id="hd"><h2>In der Runde gespielt? Partien hochladen</h2>
+      <button class="chk-btn">i</button></div><p class="cta-info" id="info">Ein Foto genügt.</p>
+      <div class="cta-actions" id="act"><a class="btn-pri">Formular fotografieren</a><a class="btn-sec">PGN</a></div></section></main>`);
+    const mid = (id: string) => (box(doc, id).top + box(doc, id).bottom) / 2;
+    expect(Math.abs(mid('act') - mid('hd'))).toBeLessThan(2);
+    expect(box(doc, 'act').left).toBeGreaterThan(box(doc, 'hd').right);
+    expect(box(doc, 'info').top).toBeGreaterThanOrEqual(box(doc, 'act').bottom);
+    doc.getElementById('info')!.remove();
+    expect(box(doc, 'cta').height).toBeLessThanOrEqual(70);
+  });
+
+  // d13-l-hochladen-vorlauf-handy: „←“ vor „Partien hinzufügen“, das Ziel bleibt für Vorleser im Text
+  it('Hochladen über den Teilen-Link: am Handy Rücklink und Überschrift in einer Zeile, breit untereinander', async () => {
+    const body = `<main class="wrap"><section class="club-intro" id="ci"><div class="add-head"><p><a class="back-link" id="bl">← <span class="back-lbl" id="lbl">Zur Begegnung</span></a></p>
+      <h2 id="h">Partien hinzufügen</h2></div></section></main>`;
+    const phone = await render(390, body);
+    expect(box(phone, 'bl').height).toBeGreaterThanOrEqual(44);
+    expect(box(phone, 'bl').width).toBeGreaterThanOrEqual(44);
+    expect(box(phone, 'h').left).toBeGreaterThanOrEqual(box(phone, 'bl').right - 1);
+    expect(box(phone, 'h').top).toBeLessThan(box(phone, 'bl').bottom);
+    expect(box(phone, 'ci').height).toBeLessThanOrEqual(60);
+    expect(box(phone, 'lbl').width).toBeLessThanOrEqual(1);
+    expect(phone.getElementById('bl')!.textContent).toContain('Zur Begegnung');
+    frame!.remove();
+    const desk = await render(1000, body);
+    expect(box(desk, 'h').top).toBeGreaterThan(box(desk, 'bl').bottom);
+    expect(box(desk, 'lbl').width).toBeGreaterThan(50);
+  });
+
+  // d13-l-ligapaarung-auswahl-abgeschnitten: das Auswahlfeld stieß an „Weiß“ und war am Handy samt Pfeil abgeschnitten
+  it('Importübersicht: Auswahl der Ligapaarung endet innerhalb der Zelle, am Handy in eigener Zeile', async () => {
+    const body = (w: number) => `<div class="review-scroll" style="width:${w}px"><table class="rtable review-table"><tbody><tr id="tr"><td class="chk"><input type="checkbox"></td>
+      <td class="num nr">1</td><td class="num yr" id="yr">2026</td><td class="small event" id="ev">Landesliga<select class="pairing-pick" id="sel">
+      <option>2026/27 · 1. Klasse · Runde 2 · Brett 3 — Binder, Moriz – Hengl, Philip</option></select></td><td class="side white" id="w">Schwaz</td>
+      <td class="side black">Hengl, Philip</td><td class="num res" id="res">1-0</td><td class="st">wird importiert</td></tr></tbody></table></div>`;
+    const desk = await render(1366, body(1200));
+    expect(box(desk, 'sel').width).toBeGreaterThanOrEqual(270);
+    expect(box(desk, 'sel').right).toBeLessThanOrEqual(box(desk, 'ev').right - 4);
+    expect(style(desk, 'sel').borderRadius).toBe('6px');
+    frame!.remove();
+    const phone = await render(390, body(340));
+    expect(box(phone, 'sel').right).toBeLessThanOrEqual(box(phone, 'tr').right);
+    expect(box(phone, 'sel').width).toBeGreaterThan(300);
+    expect(box(phone, 'sel').height).toBeGreaterThanOrEqual(44);
+    expect(box(phone, 'ev').top).toBeGreaterThanOrEqual(box(phone, 'yr').bottom);
+    expect(box(phone, 'res').top).toBeLessThan(box(phone, 'ev').top);
+    expect(box(phone, 'w').top).toBeGreaterThanOrEqual(box(phone, 'ev').bottom);
+  });
+
+  // d13-l-geteilte-partie-brett-klein: auf /partie/{token} wächst das Brett mit der Fensterhöhe; Listen behalten 320 px
+  it('Geteilte Partie: Brett nach Fensterhöhe (≥ 320 px), in Listen weiter 320 px, am Handy unverändert', async () => {
+    const replay = (id: string) => `<div class="replay-body"><div class="replay-board" id="${id}" style="height:40px"></div><div class="replay-moves"></div></div>`;
+    const body = `<main class="wrap mid"><lh-shared-game-page><article class="fixture">${replay('shared')}</article></lh-shared-game-page>${replay('list')}</main>`;
+    const desk = await render(1920, body);
+    frame!.style.height = '1080px';
+    expect(box(desk, 'shared').width).toBeGreaterThanOrEqual(600);
+    expect(box(desk, 'list').width).toBe(320);
+    frame!.style.width = '1366px';
+    frame!.style.height = '768px';
+    const board = Math.round(box(desk, 'shared').width);            // 768 − 300 = 468: Brett samt Knopfleiste über der Falz …
+    expect(board).toBeLessThanOrEqual(468);
+    expect(board).toBeGreaterThanOrEqual(455);                     // … mit Bildlaufleiste im Testfenster begrenzen die 55 % ein paar px früher
+    frame!.style.height = '500px';
+    expect(Math.round(box(desk, 'shared').width)).toBe(320);
+    frame!.remove();
+    const phone = await render(390, body);
+    expect(box(phone, 'shared').width).toBeLessThanOrEqual(340);
   });
 
   // u1-l-fuss-schwebt: auf kurzen Seiten hing die Fußzeile mitten im Bild — jetzt unten am Fenster (wie ClubHub)

@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { setEinkActive } from './eink';
 import { FlashcardBoardComponent } from '../features/courses/flashcards/flashcard-board.component';
-import { contrast, parseColor } from '../testing/contrast';
+import { BoardMarksComponent } from '../features/puzzles/board-marks.component';
+import { contrast, mountWithComponentStyles, parseColor } from '../testing/contrast';
 
 /**
  * Globale E-Ink-Regeln (`src/_eink.scss`, am Ende von styles.scss geladen) — gemessen an berechneten Stilen mit der
@@ -318,5 +319,21 @@ describe('_eink.scss (E-Ink-Modus)', () => {
     expect(cs.backgroundImage).toBe('none');
     expect(cs.boxShadow).toContain('inset');
     expect(cs.boxShadow.match(/inset/g)!.length).toBe(3);
+  });
+
+  it('d13-rk-eink-brett-auflagen-blau: aktuelle Figur gestrichelt, vorgemerkter Zug gepunktet — schwarz, volle Deckkraft', () => {
+    cleanup.push(mountWithComponentStyles(BoardMarksComponent,
+      '<div class="current-piece-overlay"></div><div class="viz-premove-overlay"></div>'));
+    setEinkActive(true);
+    const current = getComputedStyle(document.querySelector('.current-piece-overlay')!);
+    expect(current.borderTopStyle).toBe('dashed');
+    expect(current.borderTopWidth).toBe('3px');
+    expect(current.borderTopColor).toBe('rgb(0, 0, 0)');
+    expect(current.opacity).toBe('1');
+    const premove = getComputedStyle(document.querySelector('.viz-premove-overlay')!);
+    expect(premove.borderTopStyle).toBe('dotted');
+    expect(premove.borderTopColor).toBe('rgb(0, 0, 0)');
+    expect(premove.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(premove.opacity).toBe('1');
   });
 });

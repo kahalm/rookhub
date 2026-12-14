@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
+import { MatCard } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
@@ -317,6 +318,13 @@ describe('WoodpeckerTileComponent (Dashboard-Kachel)', () => {
       await late;
       expect(open).toHaveBeenCalledTimes(2);   // Dashboard verlassen, während der Code lädt
     });
+  });
+
+  it('gefüllter Knopf beginnt an derselben Kante wie der Name des Trainings (d13-rk-woodpecker-kachel-knopf-versatz)', () => {
+    const { el } = render(plan('solving', [cycle(1, { attempted: 3 })]));
+    TestBed.createComponent(MatCard);   // lädt Materials Kartenstile (Seitenpolster), auf dem Dashboard bringt sie die Kachel mit
+    const left = (sel: string) => el.querySelector(sel)!.getBoundingClientRect().left;
+    expect(left('.wp-primary')).toBeCloseTo(left('.wp-name'), 0);
   });
 
   it('kein laufendes Training: ein Satz und „Neues Training“ zur Übersicht', () => {

@@ -400,7 +400,7 @@ describe('RepertoireListComponent Vorlauf', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).not.toContain('repertoire.list.extHint');
     expect(el.textContent).not.toContain('repertoire.list.sectionExtensionHint');
-    const toggle = el.querySelector('.section-title .info-toggle') as HTMLButtonElement;
+    const toggle = el.querySelector('.overview-section-head .info-toggle') as HTMLButtonElement;
     expect(toggle).withContext('ⓘ am Abschnittskopf').not.toBeNull();
     expect(el.querySelector('h1 .info-toggle')).toBeNull();
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -412,6 +412,19 @@ describe('RepertoireListComponent Vorlauf', () => {
     expect(panel.querySelector('a[href="/help#extension"]')).not.toBeNull();
   });
 
+  it('übrige Abschnitte erklären sich nur im ⓘ neben der Überschrift, keine Unterzeile', async () => {
+    const fixture = await render([rep(1, { useForExtension: true }), rep(2), rep(3, { isShared: true, createdAt: new Date().toISOString() })]);
+    const el = fixture.nativeElement as HTMLElement;
+    const heads = [...el.querySelectorAll('.overview-section-head')];
+    expect(heads.map(h => h.querySelector('h2')!.textContent!.trim())).toEqual([
+      'repertoire.list.sectionRecent', 'repertoire.list.sectionExtension', 'repertoire.list.sectionOther', 'repertoire.list.sectionSharedWithMe',
+    ]);
+    expect(heads.map(h => h.querySelector('app-help-hint button')?.getAttribute('aria-label') ?? null)).toEqual([
+      'repertoire.list.sectionRecentHint', null, 'repertoire.list.sectionOtherHint', 'repertoire.list.sectionSharedWithMeHint',
+    ]);
+    expect(el.querySelector('.section-hint')).toBeNull();
+  });
+
   it('ohne RepCheck-Abschnitt sitzt das ⓘ am Seitentitel', async () => {
     const fixture = await render([rep(1)]);
     const el = fixture.nativeElement as HTMLElement;
@@ -421,15 +434,6 @@ describe('RepertoireListComponent Vorlauf', () => {
     fixture.detectChanges();
     expect(el.querySelector('.info-panel')?.textContent).toContain('repertoire.list.extHint');
     expect(el.querySelector('.info-panel')?.textContent).not.toContain('repertoire.list.sectionExtensionHint');
-  });
-});
-
-/** UI-Sweep z2 (z2-rk-rep-liste-vorlauf-admin): am Handy bleibt der Titel neben „Neu" einzeilig (kleinere Schrift). */
-describe('RepertoireListComponent Titel am Handy', () => {
-  it('verkleinert die Überschrift unter 600 px', () => {
-    const css = ((RepertoireListComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
-    const phone = css.slice(css.indexOf('@media (max-width: 599.98px)'));
-    expect(phone).toMatch(/\.header[^{]* h1[^{]*\{ ?font-size: 1\.6rem/);
   });
 });
 

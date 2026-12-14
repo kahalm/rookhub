@@ -130,12 +130,12 @@ describe('live-attention', () => {
     });
   });
 
-  it('Texte: Bewertung wie im Balken, Kappe als Matt, Remis als ½-½', () => {
+  it('Texte: Bewertung wie im Balken, Kappe als Matt, Ergebnis wie an der Karte (½–½)', () => {
     expect(pawnsText(1.4)).toBe('+1.4');
     expect(pawnsText(-0.3)).toBe('−0.3');
     expect(pawnsText(0)).toBe('0.0');
     expect(pawnsText(10)).toBe('#');
-    expect(resultShort('1/2-1/2')).toBe('½-½');
-    expect(resultShort('0-1')).toBe('0-1');
+    expect(resultShort('1/2-1/2')).toBe('½–½');
+    expect(resultShort('0-1')).toBe('0–1');
   });
 });

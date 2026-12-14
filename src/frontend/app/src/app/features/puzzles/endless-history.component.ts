@@ -135,7 +135,7 @@ interface EndlessHistoryResponse {
               </div>
             } @else {
               <!-- Desktop table -->
-              <div class="desktop-only">
+              <div class="desktop-only rh-scroll-hint-x">
                 <table mat-table [dataSource]="sessions" class="history-table">
                   <ng-container matColumnDef="select">
                     <th mat-header-cell *matHeaderCellDef>
@@ -282,8 +282,10 @@ interface EndlessHistoryResponse {
     .empty-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
     .empty-state p { color: var(--mat-sys-on-surface-variant); margin: 1rem 0; }
     /* a1-rk-endless-verlauf-tabelle-datum: Zellen einzeilig, eine zu breite Tabelle scrollt in ihrem Kasten (4.4). */
-    .desktop-only { overflow-x: auto; }
-    .history-table { width: 100%; }
+    /* d13-rk-endless-verlauf-scrollhinweis: Weiterscroll-Schatten (rh-scroll-hint-x) in Kartenfarbe; die Tabelle ohne
+       eigenen Grund, sonst verdeckt sie ihn. */
+    .desktop-only { overflow-x: auto; --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
+    .history-table { width: 100%; --mat-table-background-color: transparent; }
     .history-table th, .history-table td { white-space: nowrap; }
     .back-link { margin-top: 1rem; }
     th.mat-mdc-header-cell { font-weight: 600; }

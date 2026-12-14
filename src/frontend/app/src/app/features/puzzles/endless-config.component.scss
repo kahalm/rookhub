@@ -10,7 +10,9 @@
 .config-fields { display: grid; grid-template-columns: 1fr; gap: 0.5rem 1rem; margin-top: 1rem; }
 .config-fields .worst-tags-row { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 0.25rem; margin-top: 8px; } /* z2-rk-endless-schwaechste-eng: eigener Block, nicht Anhängsel des Themenfelds */
 .config-fields .worst-tags-hint { font-size: 0.8rem; opacity: 0.65; }
-.threshold-explain { font-size: 0.8em; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); margin: 0 0 0.5rem; }
+.threshold-explain { font-size: 0.8em; color: var(--mat-sys-on-surface-variant); margin: 0 0 0.5rem; }
+/* d13-rk-endless-schwellen-hinweis-klebt: die schwebende Beschriftung der Felder darunter ragt über den Rahmen (5.8). */
+.level-preview > .threshold-explain { margin-bottom: 20px; }
 .threshold-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
 .threshold-field-wrap { position: relative; }
 .auto-hint {

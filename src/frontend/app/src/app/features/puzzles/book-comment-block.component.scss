@@ -44,6 +44,17 @@
   max-height: var(--rh-comment-max, none); overflow-y: auto; overscroll-behavior: contain;
   padding-right: 4px; scrollbar-width: thin;
 }
+/* d13-rk-buchkommentar-ohne-weiterscroll-schatten: Weiterscroll-Schatten wie .rh-scroll-hint (styles.scss) — die
+   Deckfläche (local) liegt HINTER dem Text und verdeckt den Schatten (scroll) erst am Textende; ohne Überlauf zeigt sich
+   nichts. Deckfarbe = Fläche des Kastens (.ctx-comment, 6 % über der Seite). */
+.ctx-comment-long .ctx-comment-text,
+.ctx-comment-fit .ctx-comment-text {
+  --rh-scroll-bg: color-mix(in srgb, currentColor 6%, var(--mat-sys-surface));
+  background:
+    linear-gradient(to bottom, transparent, var(--rh-scroll-bg) 70%) center bottom / 100% 32px no-repeat local,
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent)
+      center bottom / 100% 14px no-repeat scroll;
+}
 .ctx-comment .ctx-comment-expand {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 4px;
   font: inherit; font-size: 0.85em; font-weight: 600; cursor: pointer;

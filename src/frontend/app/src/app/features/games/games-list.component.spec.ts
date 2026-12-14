@@ -310,6 +310,35 @@ describe('GamesListComponent', () => {
     expect(el.querySelector('.filters-toggle')!.getAttribute('aria-expanded')).toBe('true');
   });
 
+  // d13-rk-gespeicherte-partien-vorlauf (Karma-Fenster 1400 px): Suche, „Nur meine Partien“ und die Filterfelder in EINER Zeile.
+  it('d13: am Laptop stehen Suche, Häkchen und Filterfelder in einer Zeile; „nur offene Fehler“ wird am Handy zum Chip', async () => {
+    const { fixture } = await setupMitPartien([
+      { ...partie(1, { total: 3, solved: 1, open: 2 }), classifier1: 'Liga A', classifier2: '2025' },
+      { ...partie(2), classifier1: 'Liga B', classifier2: '2026' },
+    ]);
+    const el = fixture.nativeElement as HTMLElement;
+    const mid = (sel: string) => { const r = el.querySelector(sel)!.getBoundingClientRect(); return r.top + r.height / 2; };
+    const line = mid('.controls .games-search');
+    for (const sel of ['.only-mine', '.only-open', 'mat-form-field:has(.filter1)', 'mat-form-field:has(.filter2)']) {
+      expect(Math.abs(mid('.controls ' + sel) - line)).withContext(sel).toBeLessThan(6);
+    }
+    expect(getComputedStyle(el.querySelector('p.hint')!).display).toBe('none');
+    const c = fixture.componentInstance;
+    c.onlyOpen = true;
+    expect(c.activeFilters().map(f => f.which)).toEqual(['onlyOpen']);
+    c.clearFilter('onlyOpen');
+    expect(c.onlyOpen).toBeFalse();
+  });
+
+  it('d13: die Kopfknöpfe tragen ihren vollen Namen im aria-label/title (niedrige Fenster zeigen nur das Symbol)', async () => {
+    const { fixture } = await setupMitPartien([partie(1)]);
+    const el = fixture.nativeElement as HTMLElement;
+    for (const [sel, key] of [['.pgn-upload', 'games.pgnUpload.button'], ['.mistakes-collection', 'games.mistakes.collection.button']]) {
+      expect(el.querySelector(sel)!.getAttribute('aria-label')).toBe(key);
+      expect(el.querySelector(sel)!.getAttribute('title')).toBe(key);
+    }
+  });
+
   // a1-rk-games-native-auswahl: dieselben Filter wie auf /games/mistakes als mat-select (DESIGN 5.8), kein natives <select>.
   it('zeigt die Klassifizierer- und Tag-Filter als Material-Auswahl mit sichtbarem „Alle“', async () => {
     const { fixture } = await setupMitPartien([
@@ -338,7 +367,7 @@ describe('GamesListComponent', () => {
     expect(upload).toHaveBeenCalled();
   });
 
-  // d5-rk-games-erster-blick-vorlauf: das ⓘ am Titel trägt den Erklärsatz (sichtbar nur in niedrigen Fenstern) — nur bei
+  // d5-rk-games-erster-blick-vorlauf: das ⓘ am Titel trägt den Erklärsatz (seit d13 auf jeder Breite) — nur bei
   // gefüllter Liste; im Leerzustand bleibt der Satz stehen und es gibt kein ⓘ.
   it('gefüllt: ⓘ am Titel mit dem Erklärsatz, der Satz darunter ist als „has-games“ markiert', async () => {
     const { fixture } = await setupMitPartien([partie(1)]);
@@ -679,7 +708,7 @@ describe('GamesListComponent Layout', () => {
   const desk = css.slice(0, css.indexOf('@media (max-width: 600px)'));
   it('klappt die Filter am Handy zu und zeigt dort Kurztexte in den Kopfknöpfen', () => {
     expect(desk).toMatch(/\.filters-bar \{ ?display: none/);
-    expect(phone).toMatch(/\.filters-bar \{ ?display: flex/);
+    expect(phone).toMatch(/\.filters-bar \{ ?display: contents/);
     expect(phone).toMatch(/\.classifier-filters:not\(\.open\) \{ ?display: none/);
     expect(phone).toMatch(/\.label-long \{ ?display: none/);
     expect(phone).toMatch(/\.label-short \{ ?display: inline/);
@@ -694,8 +723,19 @@ describe('GamesListComponent Layout', () => {
 
   // a1-rk-games-handy-filter-abstand: 12 px zwischen „Filter ▾“ bzw. offenen Filtern und der ersten Partie; Einleitung ohne Waisenwort.
   it('lässt am Handy 12 px Luft unter der Filterzeile und bricht die Einleitung ausgewogen um', () => {
-    expect(phone).toMatch(/\.filters-bar \{[^}]*margin: 8px 0 12px/);
-    expect(phone).toMatch(/\.classifier-filters\.open \{ ?margin: 0 0 12px/);
+    expect(phone).toMatch(/\.controls \{[^}]*margin: 4px 0 12px/);
     expect(desk).toMatch(/\.hint \{[^}]*text-wrap: pretty/);
+  });
+
+  // d13-rk-gespeicherte-partien-vorlauf: EINE Leiste statt drei Zeilen, Erklärsatz auf jeder Breite im ⓘ, Engine-Zeile am
+  // Handy unter der Liste.
+  it('d13: Erklärsatz im ⓘ auf allen Breiten, Filter ab 900 px in der Suchzeile, Engine-Zeile am Handy unter der Liste', () => {
+    expect(desk).toMatch(/\.hint\.has-games \{ ?display: none/);
+    expect(desk).toMatch(/\.hint-i \{ ?display: inline-flex/);
+    expect(desk).toMatch(/@media \(min-width: 900px\) \{ ?\.classifier-filters \{ ?display: contents/);
+    expect(phone).toMatch(/\.games-search \{ ?flex: 1 1 160px; max-width: none; order: -2/);
+    // „Filter ▾“ neben der Suche: die Chips passen neben das Häkchen, kein eigener Streifen (sonst 43 % Vorlauf).
+    expect(phone).toMatch(/\.filters-toggle \{ ?margin-left: auto; order: -1/);
+    expect(phone).toMatch(/\.list-panel > \.no-engine \{ ?order: 1/);
   });
 });

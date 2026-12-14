@@ -1,6 +1,7 @@
 import { ClubSummaryLinkComponent } from './games/summary/club-summary-link.component';
 import { Type } from '@angular/core';
 import { GamesListComponent } from './games/games-list.component';
+import { MasterGamesComponent } from './master-games/master-games.component';
 import { SharedGameComponent } from './games/shared-game.component';
 import { GameRecapComponent } from './games/game-recap.component';
 import { WorksheetListComponent } from './worksheets/worksheet-list.component';
@@ -8,6 +9,10 @@ import { WorksheetDetailComponent } from './worksheets/worksheet-detail.componen
 import { EbookListComponent } from './ebooks/ebook-list.component';
 import { GuessListComponent } from './guess/guess-list.component';
 import { ReconstructListComponent } from './reconstruct/reconstruct-list.component';
+import { ReprocessBannerComponent } from '../shared/reprocess-banner/reprocess-banner.component';
+import { FriendsComponent } from './friends/friends.component';
+import { GuessLichessSearchComponent } from './guess/guess-lichess-search.component';
+import { RepertoireListComponent } from './repertoire/repertoire-list.component';
 import { CourseListComponent } from './courses/course-list.component';
 import { CourseDetailComponent } from './courses/course-detail.component';
 import { FlashcardsComponent } from './courses/flashcards/flashcards.component';
@@ -110,21 +115,30 @@ describe('Niedrige Fenster (Boox 200 %): gemeinsame Regel in styles.scss', () =>
 });
 
 describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
-  it('Gespeicherte Partien: oben 8 px, Hinweis und Filterzeile knapper', () => {
+  it('Gespeicherte Partien: oben 8 px, Hinweis und Filterleiste knapper, Kopfknöpfe nur als Symbol (d13)', () => {
     const b = lowBlocks(GamesListComponent);
     expect(b).toMatch(/\.games-page \{ ?padding-top: 8px/);
     expect(b).toMatch(/\.hint \{ ?margin-bottom: 8px/);
-    expect(b).toMatch(/\.filters-bar \{ ?margin: 4px 0 8px/);
+    expect(b).toMatch(/\.controls \{ ?gap: 4px 8px; margin-bottom: 8px/);
+    expect(b).toMatch(/\.pgn-upload, \.mistakes-collection \{ ?min-width: 44px/);
+    expect(b).toMatch(/\.label-long, \.label-short \{ ?display: none/);
+    expect(lowAfterBase(GamesListComponent, '.controls')).toBeTrue();
     expect(lowAfterBase(GamesListComponent, '.hint')).toBeTrue();
   });
 
-  it('d5-rk-games-erster-blick-vorlauf: Erklärsatz ins ⓘ am Titel (nur gefüllte Liste), Engine-Zeile knapper', () => {
+  // Erklärsatz im ⓘ am Titel gilt seit d13 auf jeder Breite (games-list.component.spec.ts).
+  it('d5-rk-games-erster-blick-vorlauf: Engine-Zeile knapper', () => {
     const b = lowBlocks(GamesListComponent);
-    expect(b).toMatch(/\.hint\.has-games \{ ?display: none/);
-    expect(b).toMatch(/\.hint-i \{ ?display: inline-flex/);
     expect(b).toMatch(/\.no-engine \{ ?margin: 4px 0; font-size: 0?\.8125rem/);
-    expect(lowAfterBase(GamesListComponent, '.hint-i')).toBeTrue();
     expect(lowAfterBase(GamesListComponent, '.no-engine')).toBeTrue();
+  });
+
+  it('d13-rk-meisterpartien-filter-vorlauf: oben 8 px, Einleitungssatz im ? am Titel', () => {
+    const b = lowBlocks(MasterGamesComponent);
+    expect(b).toMatch(/\.mg-page \{ ?padding-top: 8px/);
+    expect(b).toMatch(/\.intro \{ ?display: none/);
+    expect(b).toMatch(/\.title-hint \{ ?display: inline-flex/);
+    expect(lowAfterBase(MasterGamesComponent, '.intro')).toBeTrue();
   });
 
   it('d12-rk-partie-boox-zusammenfassung-vorlauf-boox: Zusammenfassungs-Status nur Sanduhr + Uhr + ⓘ, Text sichtbar verborgen', () => {
@@ -174,11 +188,29 @@ describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
     expect(b).toMatch(/\.new-card \{ ?margin: 0\.5rem 0/);
   });
 
-  it('Kurse: oben 8 statt 24 px, Kopf/Abschnittskopf knapper', () => {
-    const b = lowBlocks(CourseListComponent);
-    expect(b).toMatch(/\.courses-container \{ ?margin-top: 8px/);
-    // Kopfabstand seit d12 aus der gemeinsamen Regel .overview-head (src/_overview.scss, gleiche Abfrage).
-    expect(lowAfterBase(CourseListComponent, '.section-head')).toBeTrue();
+  it('Kurse und Repertoires: oben 8 statt 16 px (Kopf/Abschnittskopf knapper in src/_overview.scss)', () => {
+    expect(lowBlocks(CourseListComponent)).toMatch(/\.courses-container \{ ?padding-top: 8px/);
+    expect(lowBlocks(RepertoireListComponent)).toMatch(/\.repertoire-container \{ ?padding-top: 8px/);
+    expect(lowAfterBase(CourseListComponent, '.courses-container')).toBeTrue();
+    expect(lowAfterBase(RepertoireListComponent, '.repertoire-container')).toBeTrue();
+  });
+
+  it('Aktualisieren-Banner: Knopf als 44-px-Symbolknopf in der Satzzeile, Text nur für Vorleser', () => {
+    const b = lowBlocks(ReprocessBannerComponent);
+    expect(b).toMatch(/\.rb-lead \{ ?flex: 1 1 0/);
+    expect(b).toMatch(/\.rb-btn \{ ?min-width: 44px; width: 44px; min-height: 44px; height: 44px/);
+    expect(b).toMatch(/\.rb-btn-label \{ ?position: absolute; width: 1px; height: 1px/);
+    expect(lowAfterBase(ReprocessBannerComponent, '.reprocess-banner')).toBeTrue();
+    expect(css(ReprocessBannerComponent).lastIndexOf(LOW)).toBeGreaterThan(css(ReprocessBannerComponent).indexOf('.rb-btn { order: 3'));
+  });
+
+  it('Freunde und Punktepartie: Abstände vor der Liste 0–8 px', () => {
+    const f = lowBlocks(FriendsComponent);
+    expect(f).toMatch(/\.friends-container \{ ?padding-top: 8px/);
+    expect(f).toMatch(/\.friends-container > h1 \{ ?margin-bottom: 8px/);
+    expect(css(FriendsComponent).lastIndexOf(LOW)).toBeGreaterThan(css(FriendsComponent).indexOf('@media (max-width: 768px) {'));
+    expect(lowBlocks(GuessLichessSearchComponent)).toMatch(/\.lichess-search \{ ?margin-top: 0/);
+    expect(lowAfterBase(GuessLichessSearchComponent, '.lichess-search')).toBeTrue();
   });
 
   it('Kursseite: „Zurück“ als ← vor dem Titel (Beschriftung aus), Titel 1,125 rem', () => {

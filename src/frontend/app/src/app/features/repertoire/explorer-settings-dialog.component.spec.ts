@@ -95,6 +95,19 @@ describe('ExplorerSettingsDialogComponent', () => {
     expect(el.querySelectorAll('mat-chip-option').length).toBe(6);
   });
 
+  it('das ? zur lokalen Quelle hängt an der Beschriftung „Quelle“, nicht als eigenes Element der Zeile', () => {
+    const fixture = make({ settings: { ...LICHESS, source: 'local' }, sources: WITH_LOCAL });
+    const row = (fixture.nativeElement as HTMLElement).querySelector('.row:has(.source)')!;
+    const hint = row.querySelector('app-help-hint')!;
+    expect(hint.closest('.row-label')).not.toBeNull();
+    expect(getComputedStyle(row.querySelector('.row-label')!).whiteSpace).toContain('nowrap');
+    expect(row.querySelector(':scope > app-help-hint')).toBeNull();
+
+    fixture.componentInstance.setSource('online');
+    fixture.detectChanges();
+    expect(row.querySelector('app-help-hint')).toBeNull();
+  });
+
   it('ohne lokalen Explorer keine Quellenwahl', () => {
     const el: HTMLElement = make({ settings: LICHESS, sources: null }).nativeElement;
     expect(el.querySelector('mat-button-toggle-group.source')).toBeNull();

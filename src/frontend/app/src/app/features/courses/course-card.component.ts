@@ -67,7 +67,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
               <mat-icon>link</mat-icon>{{ course.linkedDisplayName }}
             </a>
           }
-          <div class="card-meta">
+          <div class="card-meta overview-card-meta">
             @if (!isEmptyQuiz) {
               <span>{{ (course.puzzleCount === 1 ? 'courses.puzzleCountOne' : 'courses.puzzleCount') | translate:{ count: course.puzzleCount } }}</span>
             }
@@ -113,22 +113,22 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
             <div class="primary-actions">
               @if (isEmptyQuiz) {
                 @if (hasInfoLines) {
-                  <button mat-flat-button color="primary" [routerLink]="['/courses', course.bookId, 'browse']">
+                  <button mat-flat-button color="primary" class="overview-card-primary" [routerLink]="['/courses', course.bookId, 'browse']">
                     <mat-icon>auto_stories</mat-icon>{{ 'courses.emptyCourse.browseGames' | translate }}
                   </button>
                 } @else if (canManageThemes) {
-                  <button mat-flat-button color="primary" [routerLink]="['/courses', course.bookId]">
+                  <button mat-flat-button color="primary" class="overview-card-primary" [routerLink]="['/courses', course.bookId]">
                     <mat-icon>playlist_add</mat-icon>{{ 'courses.emptyCourse.addLines' | translate }}
                   </button>
                 }
               } @else if (course.isCalculation) {
                 <!-- Kalkulationsbuch: reine Stellungen ohne Lösung → nur der Kalkulations-Modus. -->
-                <button mat-flat-button color="primary"
+                <button mat-flat-button color="primary" class="overview-card-primary"
                         [routerLink]="['/courses', course.bookId, 'calc']" [disabled]="course.puzzleCount === 0">
                   <mat-icon>calculate</mat-icon>{{ 'courses.calculate' | translate }}
                 </button>
               } @else {
-                <button mat-flat-button color="primary"
+                <button mat-flat-button color="primary" class="overview-card-primary"
                         [routerLink]="['/courses', course.bookId, 'sequential']" [disabled]="course.puzzleCount === 0">
                   <mat-icon>format_list_numbered</mat-icon>{{ 'courses.sequential' | translate }}
                 </button>
@@ -330,8 +330,8 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     .origin-line { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); margin-bottom: 2px;
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .card-meta {
+      /* Schrift und Farbe aus .overview-card-meta (src/_overview.scss) — wie an der Repertoire-Karte. */
       display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
-      font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
       margin-bottom: 8px;
     }
     .meta-sep { opacity: 0.5; }
@@ -360,9 +360,14 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     .primary-actions button { font-size: 0.82rem; height: 32px; line-height: 32px; padding: 0 10px; }
     .primary-actions mat-icon { font-size: 16px; width: 16px; height: 16px; margin-right: 4px; vertical-align: middle; }
     @media (max-width: 299.98px) { .action-row, .primary-actions { flex-wrap: wrap; } .primary-actions { flex-basis: 100%; } .primary-actions button { flex: 1 1 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
-    .util-actions { display: flex; align-items: center; flex-shrink: 0; }
-    .util-actions .mat-mdc-icon-button { width: 32px; height: 32px; padding: 4px; }
-    .util-actions mat-icon { font-size: 18px; }
+    /* Kartensymbole in Materials Maß (40/24 px) wie an der Repertoire-Karte (DESIGN 8.1); die Ränder halten die
+       Aktionszeile 32 px hoch und setzen ⋮ an dieselbe Kante wie dort. */
+    .util-actions { display: flex; align-items: center; flex-shrink: 0; margin: -4px -8px -4px 0; }
+    /* Schmale Karte (Handy unter 380 px; 2 bzw. 3 Spalten gerade über der Mindestbreite von 300 px): zwei Knöpfe und zwei
+       Symbolknöpfe passen nur ohne die Symbole in den Knöpfen. */
+    @media (max-width: 379.98px), (min-width: 648px) and (max-width: 719.98px), (min-width: 964px) and (max-width: 1069.98px) {
+      .primary-actions mat-icon { display: none; }
+    }
 
     /* Aktionsmenü: aktive Aktion (angepinnt / verknüpft) in Primärfarbe, Löschen rot. */
     .active-item mat-icon { color: var(--mat-sys-primary); }

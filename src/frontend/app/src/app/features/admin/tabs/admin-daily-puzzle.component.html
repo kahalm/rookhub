@@ -1,5 +1,5 @@
 <div class="tab-content">
-  <p class="daily-intro">{{ 'admin.daily.intro' | translate }}</p>
+  <p class="daily-intro">{{ 'admin.daily.intro' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.daily.introHelp' | translate" /></span></p>
 
   <div class="daily-controls">
     <!-- b1-rk-edit-datum-us-format: Datum in der App-Sprache statt im Browserformat (DESIGN 5.13). -->
@@ -15,12 +15,11 @@
   } @else if (dailyPuzzle) {
     <mat-card class="daily-card">
       <mat-card-content>
-        <div class="daily-row"><span class="daily-key">{{ 'admin.daily.puzzleId' | translate }}</span><span>#{{ dailyPuzzle.id }}</span></div>
-        <div class="daily-row"><span class="daily-key">{{ 'admin.daily.book' | translate }}</span><span>{{ dailyPuzzle.bookFileName }}</span></div>
+        <div class="daily-row"><span class="daily-key">{{ 'admin.daily.puzzleId' | translate }}</span><span [title]="dailyPuzzle.lineId">#{{ dailyPuzzle.id }}</span></div>
+        <div class="daily-row"><span class="daily-key">{{ 'admin.daily.book' | translate }}</span><span>{{ bookName(dailyPuzzle) }}</span></div>
         @if (dailyPuzzle.title) {
           <div class="daily-row"><span class="daily-key">{{ 'admin.daily.puzzleTitle' | translate }}</span><span>{{ dailyPuzzle.title }}</span></div>
         }
-        <div class="daily-row"><span class="daily-key">LineId</span><span class="daily-lineid">{{ dailyPuzzle.lineId }}</span></div>
       </mat-card-content>
       <mat-card-actions>
         <button mat-raised-button color="warn" (click)="regenerateDailyPuzzle()" [disabled]="dailyRegenerating">

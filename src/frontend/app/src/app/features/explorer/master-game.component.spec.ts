@@ -151,6 +151,23 @@ describe('MasterGameComponent', () => {
     expect(el.querySelector('button.guess-request')).toBeNull();
   });
 
+  // d13-rk-lichess-partie-rohe-url: Site ist bei Lichess immer die Adresse der Partie.
+  it('Metazeile ohne rohe Adressen, ein echter Ort bleibt', () => {
+    const lichess = render('NqQzxGhB', {}, { source: 'lichess' });
+    lichess.http.expectOne('/api/explorer-games/lichess/NqQzxGhB').flush({ id: 'NqQzxGhB', pgn: PGN
+      .replace(/\[Event "[^"]*"\]/, '[Event "Rated Blitz tournament https://lichess.org/tournament/abc"]')
+      .replace(/\[Site "[^"]*"\]/, '[Site "https://lichess.org/game/NqQzxGhB"]') });
+    lichess.fixture.detectChanges();
+    const meta = lichess.el.querySelector('.meta')!.textContent!;
+    expect(meta).toContain('Rated Blitz tournament · 2019');
+    expect(meta).not.toContain('http');
+    TestBed.resetTestingModule();
+    const master = render('LZBtv84I');
+    master.http.expectOne('/api/explorer-games/masters/LZBtv84I').flush({ id: 'LZBtv84I', pgn: PGN });
+    master.fixture.detectChanges();
+    expect(master.el.querySelector('.meta')!.textContent).toContain('Saint Louis USA');
+  });
+
   it('Lichess-Kennung: auch die zwölfstellige Spieler-Adresse, aber nichts anderes', () => {
     const { http } = render('NqQzxGhBabcd', {}, { source: 'lichess' });
     http.expectOne('/api/explorer-games/lichess/NqQzxGhBabcd').flush({ id: 'NqQzxGhB', pgn: PGN });

@@ -104,7 +104,7 @@ JWT-Schlüssel lässt alle Besucher als neue erscheinen), `Retention:VisitorDays
   Länder** — wer aus zwei Ländern desselben Kontinents kam, zählt dort zweimal (bewusste Entscheidung; nur die
   Welt-Zahl ist serverseitig eindeutig). Zuordnung fest im Erzeugerskript: Russland → Europa, Türkei/Kasachstan/
   Kaukasus → Asien, Zypern → Europa, Mittelamerika/Karibik → Nordamerika.
-- Admin-Filter in der URL: `?days=30&surface=leaguehub`.
+- Admin-Filter in der URL: `?days=30&surface=leaguehub`; unter 600 px zugeklappt hinter „Filter ▾“ (Zahl + Chips der gesetzten Werte).
 - Ländernamen über `Intl.DisplayNames` in der Oberflächensprache, Zahlen über `Intl.NumberFormat`.
 
 Tests: `tests/RookHub.Api.Tests/Accounts/VisitorOriginTests.cs`, `…/Accounts/VisitorNetworkClassifierTests.cs`,

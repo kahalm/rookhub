@@ -105,6 +105,7 @@ describe('WorksheetDetailComponent', () => {
   it('beim Blattwechsel bleiben keine Entwürfe des vorigen stehen', () => {
     const c = make(sheet({ isClipboard: true, name: '' }));
     c.saveName = 'Mittwoch';
+    c.settingsOpen.set(true);
     c.newFen = '8/8/8/8/8/8/8/8 w - - 0 1';
     c.newTheme = 'fork';
 
@@ -113,6 +114,7 @@ describe('WorksheetDetailComponent', () => {
     expect(c.saveName).toBe('');
     expect(c.newFen).toBe('');
     expect(c.newTheme).toBe('');
+    expect(c.settingsOpen()).toBeFalse();
   });
 
   it('Ziehen sortiert um und schreibt die neue Reihenfolge weg', () => {
@@ -471,6 +473,53 @@ describe('WorksheetDetailComponent Themen + Teilen als eine Zeile', () => {
       expect(b.querySelector('mat-icon')).withContext(sel).not.toBeNull();
       expect(b.querySelector('.wd-btn-label')?.textContent?.trim()).withContext(sel).toBe(b.getAttribute('aria-label')!);
     }
+  });
+
+  // d13-rk-ws-editor-einstellungen-vor-stellungen
+  it('d13: Blatt-Einstellungen sind beim Öffnen zu, daneben die Kurzfassung; ein Tipp zeigt alle vier Felder', async () => {
+    const fixture = await render(sheet({ allWhiteToMove: true }));
+    const el = fixture.nativeElement as HTMLElement;
+    const fields = ['.wd-description', '.wd-density', '.wd-board-theme', '.wd-white-to-move'];
+    for (const f of fields) expect(el.querySelector(f)).withContext(f + ' zu').toBeNull();
+    expect(Array.from(el.querySelectorAll('.wd-sum')).map(x => x.textContent!.trim()))
+      .toEqual(['worksheets.perPage.short', 'worksheets.boardTheme.bw', 'common.whiteToMove']);
+    const toggle = el.querySelector('.wd-settings-toggle') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    for (const f of fields) expect(el.querySelector('#wd-settings ' + f)).withContext(f + ' offen').not.toBeNull();
+  });
+
+  // d13-rk-ws-brett-auswahl-abgeschnitten: Material schneidet die Gruppe mit overflow: hidden ab — sie muss umbrechen.
+  it('d13: bei 390 px liegt jedes Segment der Einstellungen innerhalb seiner Gruppe', async () => {
+    const fixture = await render(sheet());
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.display = 'block';
+    el.style.width = '390px';
+    fixture.componentInstance.settingsOpen.set(true);
+    fixture.detectChanges();
+    const groups = el.querySelectorAll('.wd-density mat-button-toggle-group');
+    expect(groups.length).toBe(2);
+    for (const g of Array.from(groups)) {
+      const box = g.getBoundingClientRect();
+      for (const t of Array.from(g.querySelectorAll('mat-button-toggle'))) {
+        const r = t.getBoundingClientRect();
+        expect(r.right).withContext(t.textContent!.trim()).toBeLessThanOrEqual(box.right + 0.5);
+        expect(r.bottom).withContext(t.textContent!.trim()).toBeLessThanOrEqual(box.bottom + 0.5);
+      }
+    }
+  });
+
+  // d13-rk-ws-meta-trennpunkt-zeilenende: Trennpunkt nur aus .rh-dots, QR-Knopf und ? in einer Hülle.
+  it('d13: Meta-Zeile besteht aus drei Gruppen ohne eigenes „·“-Element', async () => {
+    const fixture = await render(sheet({ shareToken: 'Ux7f2K' }));
+    const row = (fixture.nativeElement as HTMLElement).querySelector('.wd-meta-row')!;
+    expect(row.classList).toContain('rh-dots');
+    expect(Array.from(row.children).every(c => c.classList.contains('wd-meta-group'))).toBeTrue();
+    expect(row.children.length).toBe(3);
+    expect(row.textContent).not.toContain('·');
+    expect(row.querySelector('.wd-qr-group > .wd-qr-toggle + app-help-hint')).not.toBeNull();
   });
 
   it('d5-rk-blattbrett-koordinaten-winzig: Vorschaubretter im Editor ohne (winzige) Koordinaten', async () => {

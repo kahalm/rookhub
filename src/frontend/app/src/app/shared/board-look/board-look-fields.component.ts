@@ -72,7 +72,7 @@ import { BOARD_THEMES, PIECE_SETS, boardThemeColors, knownPieceSet } from './boa
       border-bottom: 1px solid rgba(128,128,128,0.12);
     }
     .blf-label { font-size: 14px; flex: 1; }
-    .blf-select { width: 140px; flex-shrink: 0; }
+    .blf-select { width: min(176px, 57%); flex-shrink: 0; }   /* = .psd-select der Puzzle-Einstellungen, damit die Felder fluchten */
     @media (max-width: 299.98px) { .blf-row { flex-wrap: wrap; gap: 8px; } .blf-label { flex: 1 0 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
   `],
 })

@@ -122,3 +122,47 @@ describe('RepertoireTrainerComponent Kopfleiste bei 600–768 px', () => {
     expect(Math.round(order.top - mode.bottom)).toBe(8);
   });
 });
+
+/**
+ * App-Vollbild quer ab 900 px: die Seitenspalte steht NEBEN dem Brett. Gemessen am Boox quer (1280 × 960) rutschte sie
+ * darunter — für sie waren 360 px reserviert, mit Abstand und Seitenpolster brauchte sie 376 px. Muster wie oben (iframe).
+ */
+describe('RepertoireTrainerComponent App-Vollbild quer', () => {
+  let frame: HTMLIFrameElement | undefined;
+  afterEach(() => { frame?.remove(); frame = undefined; });
+
+  async function render(width: number, height: number): Promise<{ board: DOMRect; side: DOMRect; overflow: number }> {
+    frame = document.createElement('iframe');
+    frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
+    document.body.appendChild(frame);
+    const css = ((RepertoireTrainerComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
+      .replace(/%COMP%/g, 'rt').replace(/%NS%/g, '');
+    const doc = frame.contentDocument!;
+    const loaded = new Promise(r => frame!.addEventListener('load', r, { once: true }));
+    doc.open();
+    doc.write(`<!doctype html><html><head><style>
+        :root { --page-max-width: 1240px; } body { margin: 0; } app-puzzle-board { display: block; aspect-ratio: 1; }
+        ${css}
+      </style></head><body class="app-fullscreen"><div _nghost-rt><div class="trainer"><div class="play">
+        <app-puzzle-board></app-puzzle-board><div class="side">${'<p>Text der Seitenspalte, der umbrechen darf.</p>'.repeat(4)}</div>
+      </div></div></div></body></html>`);
+    doc.close();
+    await loaded;
+    doc.querySelectorAll('[_nghost-rt] *').forEach(e => e.setAttribute('_ngcontent-rt', ''));
+    return { board: doc.querySelector('app-puzzle-board')!.getBoundingClientRect(), side: doc.querySelector('.side')!.getBoundingClientRect(),
+      overflow: doc.documentElement.scrollWidth - doc.documentElement.clientWidth };
+  }
+
+  // Brettbreite = min(Höhe − 16, Breite − 360), unverändert gegenüber 1.153.2
+  for (const [w, h, size] of [[1280, 960, 920], [1024, 768, 664], [1366, 768, 752], [1920, 1080, 1064]]) {
+    it(`${w} × ${h}: Spalte neben dem ${size}-px-Brett, mindestens 300 px breit, ganz im Schirm`, async () => {
+      const { board, side, overflow } = await render(w, h);
+      expect(Math.round(board.width)).toBe(size);
+      expect(side.top).toBeLessThan(board.top + 1);
+      expect(side.left).toBeGreaterThanOrEqual(board.right);
+      expect(side.width).toBeGreaterThanOrEqual(300);
+      expect(side.right).toBeLessThanOrEqual(w);
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});

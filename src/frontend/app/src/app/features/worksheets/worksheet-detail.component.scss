@@ -1,3 +1,10 @@
+/* Drucken und Link kopieren nur als Symbolknopf (Name im aria-label/title) — Handy und niedrige Fenster. */
+@mixin icon-only-buttons {
+  .wd-print, .wd-copy { min-width: 44px; padding: 0 10px; }
+  .wd-print mat-icon, .wd-copy mat-icon { margin: 0; }
+  .wd-btn-label { display: none; }
+}
+
 /* Wie die übrigen Inhaltsseiten (CLAUDE.md, UI-Dichte): breiter Schirm = breite Seite. Mit den
    900px von vorher standen Überschrift und Begleittext auch am PC untereinander, während rechts
    ein Drittel der Karte leer blieb. */
@@ -14,8 +21,27 @@
 /* Drucken ohne Aufgaben ergibt ein leeres Blatt — der Link bleibt, wirkt aber ausgegraut. */
 .wd-disabled { pointer-events: none; opacity: 0.5; }
 
+/* „Blatt-Einstellungen ▾“ mit einzeiliger Kurzfassung (d13-rk-ws-editor-einstellungen-vor-stellungen). Jede Angabe hat
+   eine innere Hülle fürs „…“ — am Kind selbst schnitte `overflow: hidden` den Trennpunkt davor weg. */
+.wd-settings-row { display: flex; align-items: center; gap: 12px; margin: 8px 0; }
+.wd-settings-toggle { flex: none; max-width: 100%; }
+.wd-settings-summary { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+.wd-settings-summary > :first-child { flex: none; }
+.wd-sum { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-settings { margin: 0 0 12px; }
+
 .wd-description { width: 100%; margin: 0.5rem 0 0.75rem; }
 .wd-density { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; flex-wrap: wrap; }
+/* d13-rk-ws-brett-auswahl-abgeschnitten: die sieben Brett-Themen (~815 px) brechen um, statt rechts abgeschnitten zu werden.
+   Umgebrochene Segmente füllen ihre Zeile, der Schatten zieht die Linie zwischen den Zeilen; unter 1200 px Radius 12 px
+   statt Pille, damit die Rundung nicht in die Ecken der zweiten Zeile schneidet. */
+.wd-density mat-button-toggle-group { flex-wrap: wrap; max-width: 100%; }
+.wd-density mat-button-toggle { flex: 1 0 auto; max-width: 100%; }
+/* Das gewählte Segment bleibt ausgenommen: sein Innenrahmen im E-Ink-Modus ist selbst ein box-shadow (_eink.scss). */
+.wd-density mat-button-toggle:not(.mat-button-toggle-checked) { box-shadow: 0 -1px 0 color-mix(in srgb, currentColor 30%, transparent); }
+@media (max-width: 1199.98px) {
+  .wd-density mat-button-toggle-group { border-radius: 12px; }
+}
 .wd-density-label { font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 /* Brett-Thema: kleines 2×2-Feldmuster vor dem Namen. */
 .wd-swatch {
@@ -121,9 +147,11 @@
 
 /* Themen + Teilen als EINE Zeile vor den Stellungen (d2-rk-ws-detail-lead). */
 .wd-meta { margin: 0 0 0.75rem; }
-.wd-meta-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+/* Trennpunkte und Spaltenabstand aus .rh-dots (styles.scss). */
+.wd-meta-row { align-items: center; row-gap: 6px; }
+.wd-meta-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
+.wd-qr-group { display: inline-flex; align-items: center; gap: 4px; }
 .wd-meta-label { font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
-.wd-meta-sep { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
 .wd-theme-toggle { min-height: 32px; }
 .wd-meta .wd-themes, .wd-meta .wd-share { margin: 0.5rem 0; }
 
@@ -142,15 +170,22 @@
 .wd-chip-x { border: none; background: none; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 0 0 2px; }
 .wd-theme-add { margin-top: 0.75rem; }
 
+/* d13: am Handy passen Titel, Zähler, Drucken und ⋮ so in EINE Zeile, ebenso Teilen, Kopieren und QR-Code. */
+@media (max-width: 599.98px) {
+  @include icon-only-buttons;
+  .wd-settings-row { margin: 4px 0; }
+}
+
 /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): die erste Stellung begann bei 54 % der Höhe.
    „Drucken / als PDF speichern“ und „Link kopieren“ als Symbolknöpfe (Name im aria-label/title) — Drucken rückt in die
    Titelzeile, „QR-Code“ in die Themen-/Teilen-Zeile; Seitenrand oben 8 px. */
 @media (max-width: 768px) and (max-height: 720px) {
   .wd-page { padding-top: 8px; }
-  .wd-print, .wd-copy { min-width: 44px; padding: 0 10px; }
-  .wd-print mat-icon, .wd-copy mat-icon { margin: 0; }
-  .wd-btn-label { display: none; }
-  .wd-meta { margin-bottom: 0.5rem; }
+  @include icon-only-buttons;
+  .wd-settings-row { margin: 4px 0; }
+  .wd-meta-row { row-gap: 4px; }
+  .wd-meta { margin-bottom: 4px; }
+  .wd-warn { margin-top: 4px; }
 }
 
 // Mit mir geteiltes Blatt (1.144.0): Besitzer-Zeile über den Einstellungen.

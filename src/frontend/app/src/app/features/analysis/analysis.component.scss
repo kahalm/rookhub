@@ -1,8 +1,11 @@
 /* App-Vollbild (Host-Klasse auf app-root): Seitentitel weg — das Brett bekommt den Platz. */
 :host-context(.app-fullscreen) h1 { display: none; }
-/* Partie-Titel im Kopf (Wunsch 2026-11-28): einzeilig mit „…", voller Text im Tooltip; die Knöpfe brechen am Handy darunter. */
+/* Partie-Titel im Kopf (Wunsch 2026-11-28): die Knöpfe brechen am Handy darunter. Umbruch auf höchstens zwei Zeilen statt
+   einzeilig mit „…“ — am Touch-Gerät gibt es den Tooltip nicht (d13-rk-analyse-partietitel-gekappt). */
 .title-block { flex: 1 1 16rem; min-width: 0; }
-.game-title, .game-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-title, .game-meta { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+@media (max-width: 1199.98px) { .game-title { font-size: 1.375rem; line-height: 1.25; } }
 .game-meta { margin: 2px 0 0; font-size: .875rem; color: var(--mat-sys-on-surface-variant); }
 :host-context(.app-fullscreen) .game-meta { display: none; }
 .analysis-page { max-width: min(var(--page-max-width), 96vw); margin: 16px auto; padding: 0 12px; }
@@ -93,6 +96,9 @@
 .controls .tree-help { margin: 0 4px; }
 .io-card .full { width: 100%; }
 .io-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+/* „PGN laden“ und die Partie-Aktionen in einer Zeile, sonst Umbruch mit 8 px (d13-rk-analyse-pgn-knoepfe-ohne-abstand);
+   die Aktionen bringen ihren unteren Abstand selbst mit. */
+.io-actions app-analysis-game-actions { flex: 0 1 auto; min-width: 0; margin-bottom: -8px; }
 .board-tap { display: none; }
 @media (max-width: 768px) {
   .board-col { width: 100%; min-width: 0; position: relative; }

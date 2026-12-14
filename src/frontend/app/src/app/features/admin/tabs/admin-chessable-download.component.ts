@@ -13,6 +13,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { timer, Subscription } from 'rxjs';
 import { SnackbarService } from '../../../core/snackbar.service';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { LatestRequest } from '../../../shared/latest-request.util';
@@ -33,7 +34,7 @@ import { apiErrorText } from '../../../core/api-error';
   imports: [
     CommonModule, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatSelectModule,
     MatCheckboxModule, MatTooltipModule, IconLabelDirective, MatSlideToggleModule, MatProgressSpinnerModule, TranslatePipe,
-    LoadingSpinnerComponent, LoadErrorComponent,
+    HelpHintComponent, LoadingSpinnerComponent, LoadErrorComponent,
   ],
   templateUrl: './admin-chessable-download.component.html',
   styleUrl: './admin-chessable-download.component.scss',

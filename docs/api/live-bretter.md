@@ -182,8 +182,8 @@ Profil) wirkte bis dahin nur auf chess-results-Turniere.
 Die WM 2026 Gukesh–Sindarov steht nicht auf chess-results, also gab es dafür keine Live-Bretter (`/tournaments/:id/live` braucht
 ein chess-results-Turnier). Jetzt öffnet `/live/lichess/:roundId` (Turnierseite, ohne Anmeldung) eine Lichess-Runde direkt:
 
-- **Server**: `GET /api/live-boards/lichess/{roundId}` → `ExternalRoundRegistry.RoundPageAsync`: Runde über `ResolveAsync`
-  (5 min gecacht), Rundenliste über den Turnier-Abruf (laufend 5 min, ganz fertig 6 h gecacht, Schlüssel `live-lichess-tour:`),
+- **Server**: `GET /api/live-boards/lichess/{roundId}` → `ExternalRoundRegistry.RoundPageAsync`: Runde über `FetchRoundAsync`
+  (5 min gecacht; drosselt Lichess oder antwortet es nicht, 503 `live_lichess_busy` statt 404 — die Seite fragt weiter nach), Rundenliste über den Turnier-Abruf (laufend 5 min, ganz fertig 6 h gecacht, Schlüssel `live-lichess-tour:`),
   Partien wie „Brett hinzufügen“ (Hub, sonst Runden-PGN 60 s). Nur Lichess-Kennungen (acht Zeichen), keine chess.com-Runden.
 - **Strom**: dieselbe Leitung wie die Live-Bretter verfolgter Spieler, `GET /api/live-boards/external/stream?extra=roundId.gameId,…`
   (höchstens 12 Bretter, EIN Lichess-Strom je Runde für alle Zuschauer, Grenzen von `ExternalRoundRegistry`).

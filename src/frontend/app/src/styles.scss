@@ -106,6 +106,8 @@ html:root .tomove-dot.black { background: #000; border: 2px solid color-mix(in s
   opacity: 1;
 }
 @media (min-width: 900px) { .cg-wrap coords { font-size: 12px; } }
+/* Mini-Bretter unter 200 px (Klasse aus app-chess-board): keine Koordinaten, DESIGN 5.12 (d13-rk-minibrett-koordinaten). */
+.cg-wrap.cg-mini coords { display: none; }
 .cg-wrap coords.files { text-transform: none; }
 .cg-wrap coords.ranks {
   top: 0 !important;
@@ -343,6 +345,10 @@ html .mat-mdc-dialog-actions > .why {
 }
 html .mat-mdc-dialog-actions > .why ~ .mat-mdc-button-base { flex: none; }
 html .mat-mdc-dialog-actions > .mat-mdc-button-base ~ .why { order: -1; flex-basis: 100%; max-width: none; margin-right: 0; }
+/* d13-rk-woodpecker-dialog-grund-gequetscht: ab drei Knöpfen dahinter bliebe dem Grund nur eine Wortspalte. */
+html .mat-mdc-dialog-actions > .why:has(~ .mat-mdc-button-base ~ .mat-mdc-button-base ~ .mat-mdc-button-base) {
+  flex-basis: 100%; max-width: none; margin-right: 0;
+}
 @media (max-width: 479.98px) {
   html .mat-mdc-dialog-actions > .why { flex-basis: 100%; max-width: none; margin-right: 0; }
 }

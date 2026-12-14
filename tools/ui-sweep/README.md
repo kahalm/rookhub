@@ -271,6 +271,8 @@ das Werkzeug passende GETs selbst — `{ path, body }` fest, `{ path, patch }` a
 „Update läuft – noch N von M“ (`repertoires--update-laeuft`, `courses--update-laeuft`: Status mit `running`), die
 (!)-Markierung „braucht neuen Import“ (`…--veraltet`: erste Karte der Liste gestellt) und die Zusammenfassung mit Text
 an der analysierten Partie (`games-analyzed-summary--mit-text`, Bewertungsleisten aus der echten Analyse).
+Mit `method: 'POST'` (nur mit festem `body`) auch eine schreibende Anfrage, deren Antwort die Seite auswertet
+(`games-analyzed--tiefe-analyse`); die Ligatabelle mit Endplatz-Prognose kommt gestellt, solange die Dev-Ansichten keine haben.
 Buch-Löser (1.056.0/1.056.1) an der festen Aufgabe `puzzles-book-matt` („Mate in 2“, seed.mjs `bookPuzzleMateId` über die
 FEN): abseits, aber auf Gewinn → Tipp + „Zurück zur Lösung“ (`--abseits-gewinn`, wartet auf den Browser-Stockfish) und
 anderer Mattzug (`--auch-matt`). Woodpecker nutzt denselben Löser, seine nächste Aufgabe ist aber nicht planbar — kein
@@ -319,7 +321,8 @@ Benachrichtigungen) ändern sich auch ohne Umbau — das ist kein Fehler.
 Der Pixel-Vergleich sieht nur EINE Seite vorher/nachher — dass zwei gleichartige Seiten auseinanderlaufen (30.11.2026:
 Aktualisieren-Banner und Karten-Symbole von `/courses` anders als bei `/repertoires`), fällt dort nie auf.
 `similar-pages.mjs` listet deshalb Gruppen von Katalog-Ids samt Prüfpunkten (Banner, Karten-Symbole, Aktionsknöpfe,
-Kopfzeile); der Design-Check (Skill `ui-design-check`, Stufe 3b) legt je Gruppe die Aufnahmen derselben Breite, Rolle
+Kopfzeile, Abschnittsköpfe, Unterzeile der Karte; Gruppe `uebersichten-seitenkopf`: nur der Seitenkopf, Vorbild `model`,
+`onlyRole` = Seite gibt es nur in dieser Rolle); der Design-Check (Skill `ui-design-check`, Stufe 3b) legt je Gruppe die Aufnahmen derselben Breite, Rolle
 und Thema nebeneinander und vergleicht genau diese Punkte — in JEDEM Lauf, auch ohne Pixel-Änderung. Regel dahinter:
 `docs/DESIGN.md` 8.1 „Gleichartige Übersichten“; im Code wacht `src/frontend/app/src/app/features/overview-consistency.spec.ts`.
 `node --test similar-pages.test.mjs` prüft, dass jede Id im Katalog steht.

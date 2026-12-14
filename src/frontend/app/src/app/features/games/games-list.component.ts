@@ -56,6 +56,9 @@ export function summaryLabelKey(s: SavedGameSummaryState): string {
   return s.status === 'done' ? 'games.summary.open' : s.status === 'running' ? 'games.summary.running' : 'games.summary.requested';
 }
 
+/** Filter, die am Handy hinter „Filter ▾“ liegen und gesetzt als Chip erscheinen. */
+type GameFilterKey = 'filter1' | 'filter2' | 'filterTag' | 'onlyOpen';
+
 /** Was die Liste zu einer Partie zeigt: Knopf (keine/gescheiterte Analyse), Prozent (läuft) oder nichts (fertig). */
 export type AnalysisState = 'none' | 'running' | 'done';
 
@@ -75,23 +78,25 @@ export type AnalysisState = 'none' | 'running' | 'done';
       <div class="page-head">
         <!-- Seitenkopf nach DESIGN 5.1: Titel links, Aktionen gruppiert rechts (d2-rk-games-kopfaktionen). -->
         <div class="header">
-          <!-- d5-rk-games-erster-blick-vorlauf: in niedrigen Fenstern (Boox 200 %) steht der Erklärsatz im ⓘ am Titel
-               (DESIGN 4.6 „Erklärsatz im ⓘ am Titel“) — nur bei gefüllter Liste; im Leerzustand bleibt er sichtbar
-               (er nennt den RepCheck-Weg). -->
+          <!-- d13-rk-gespeicherte-partien-vorlauf: der Erklärsatz steht auf jeder Breite im ⓘ am Titel (DESIGN 4.6) — nur
+               bei gefüllter Liste; im Leerzustand bleibt er sichtbar (er nennt den RepCheck-Weg). -->
           <h1>{{ 'games.title' | translate }}@if (hasGames()) { <app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" />}</h1>
           <div class="header-actions">
             <!-- d3-rk-games-leer-pgn-doppelt: im Leerzustand steht die eine Aktion in der Leerkarte (DESIGN 5.10). -->
             @if (loading || hasGames()) {
-              <button mat-stroked-button class="pgn-upload" (click)="uploadPgn()">
+              <button mat-stroked-button class="pgn-upload" (click)="uploadPgn()"
+                      [attr.aria-label]="'games.pgnUpload.button' | translate" [attr.title]="'games.pgnUpload.button' | translate">
                 <mat-icon>upload_file</mat-icon>
-                <!-- Am Handy Kurztext, damit beide Kopfknöpfe in eine Zeile passen (v1-rk-games-mobile-fold-lead-filters-open). -->
+                <!-- Am Handy Kurztext, damit beide Kopfknöpfe in eine Zeile passen (v1-rk-games-mobile-fold-lead-filters-open);
+                     in niedrigen Fenstern nur das Symbol. Der volle Name steht immer im aria-label/title. -->
                 <span class="label-long">{{ 'games.pgnUpload.button' | translate }}</span>
                 <span class="label-short" aria-hidden="true">{{ 'games.pgnUpload.short' | translate }}</span>
               </button>
             }
             <!-- Fehler mehrerer Partien am Stück (0.748.0) — übernimmt die gewählte Liga/Saison. -->
             @if (hasGames()) {
-              <a mat-stroked-button class="mistakes-collection" routerLink="/games/mistakes" [queryParams]="collectionParams()">
+              <a mat-stroked-button class="mistakes-collection" routerLink="/games/mistakes" [queryParams]="collectionParams()"
+                 [attr.aria-label]="'games.mistakes.collection.button' | translate" [attr.title]="'games.mistakes.collection.button' | translate">
                 <mat-icon>replay</mat-icon>
                 <span class="label-long">{{ 'games.mistakes.collection.button' | translate }}</span>
                 <span class="label-short" aria-hidden="true">{{ 'games.mistakes.collection.short' | translate }}</span>
@@ -99,7 +104,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
             }
           </div>
         </div>
-        <p class="hint" [class.has-games]="hasGames()">{{ 'games.hint' | translate }}</p>
+        <p class="hint" [class.has-games]="loading || hasGames()">{{ 'games.hint' | translate }}</p>
         <!-- Laschen (Wunsch 10.11.2026): Alle / Online / Am Brett, serverseitig gefiltert (kind=), die Wahl steht in der
              Adresse (?kind=, „Alle“ ohne Parameter) — Zurück und Teilen-Link treffen dieselbe Lasche. Zahlen = ganzes Konto. -->
         @if (hasGames()) {
@@ -110,8 +115,11 @@ export type AnalysisState = 'none' | 'running' | 'done';
             }
           </nav>
         }
-        <!-- Freitextsuche: der Server sucht über ALLE Partien des Kontos, nicht nur über die geladenen 200. -->
+        <!-- EINE umbrechende Leiste aus Suche, „Nur meine Partien“ und Filtern (d13-rk-gespeicherte-partien-vorlauf): ab
+             900 px alles in einer Zeile, am Handy Suche und „Filter ▾“, darunter Häkchen und gesetzte Filter. -->
         @if (hasGames()) {
+        <div class="controls">
+          <!-- Freitextsuche: der Server sucht über ALLE Partien des Kontos, nicht nur über die geladenen 200. -->
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="games-search">
             <mat-label>{{ 'games.search.label' | translate }}</mat-label>
             <mat-icon matPrefix aria-hidden="true">search</mat-icon>
@@ -125,29 +133,19 @@ export type AnalysisState = 'none' | 'running' | 'done';
               </button>
             }
           </mat-form-field>
-        }
         <!-- „Nur meine Partien“ (0.954.0, Wunsch 10.11.2026): blendet hochgeladene Vereinspartien aus, in denen man nicht selbst
              spielt. Serverseitig (mine=true, Regel in docs/api/gespeicherte-partien.md), Zustand in der Adresse (?mine=1),
              gilt in allen Laschen, die Zahlen der Laschen folgen ihm. -->
-        @if (hasGames()) {
           <mat-checkbox class="only-mine" [checked]="mine()" (change)="setMine($event.checked)">
             {{ 'games.onlyMine' | translate }}
           </mat-checkbox>
-        }
-        <!-- „Wo liegt noch Arbeit?" — der Filter zeigt nur Partien mit offenen Fehlern. Er erscheint erst,
-             wenn es überhaupt welche gibt, sonst stünde ein Schalter da, der nichts tut. -->
-        @if (withOpenMistakes() > 0) {
-          <mat-checkbox class="only-open" [(ngModel)]="onlyOpen" name="onlyOpen">
-            {{ 'games.mistakes.onlyOpen' | translate: { count: withOpenMistakes() } }}
-          </mat-checkbox>
-        }
         <!-- Zwei Klassifizierer (0.661.0): Online-Partien Seite + Modus, Ligapartien Liga + Jahrgang. Ein Filter je
              Klassifizierer, erst wenn es überhaupt Werte gibt — sonst stünde ein Schalter da, der nichts tut. -->
-        @if (firstOptions().length > 0 || secondOptions().length > 0 || tagOptions().length > 0) {
+        @if (firstOptions().length > 0 || secondOptions().length > 0 || tagOptions().length > 0 || withOpenMistakes() > 0) {
           <!-- Am Handy (≤ 600 px) liegen die Filter hinter „Filter ▾" (zu als Vorgabe); gesetzte Filter stehen als Chips
                mit ✕ daneben (v1-rk-games-mobile-fold-lead-filters-open, DESIGN 4.6 Regel 7). Am PC immer offen. -->
           <div class="filters-bar">
-            <button type="button" mat-stroked-button class="filters-toggle" [attr.aria-expanded]="filtersOpen()"
+            <button type="button" mat-stroked-button class="filters-toggle" [attr.aria-expanded]="filtersOpen()" aria-controls="games-filters"
                     (click)="filtersOpen.set(!filtersOpen())">
               {{ 'games.filtersToggle' | translate }} {{ filtersOpen() ? '▴' : '▾' }}
             </button>
@@ -161,7 +159,14 @@ export type AnalysisState = 'none' | 'running' | 'done';
             }
           </div>
           <!-- a1-rk-games-native-auswahl: Filter als Material-Felder wie auf /games/mistakes (DESIGN 5.8), nicht nativ. -->
-          <div class="classifier-filters" [class.open]="filtersOpen()">
+          <div class="classifier-filters" id="games-filters" [class.open]="filtersOpen()">
+            <!-- „Wo liegt noch Arbeit?" — der Filter zeigt nur Partien mit offenen Fehlern. Er erscheint erst, wenn es
+                 überhaupt welche gibt, sonst stünde ein Schalter da, der nichts tut. -->
+            @if (withOpenMistakes() > 0) {
+              <mat-checkbox class="only-open" [(ngModel)]="onlyOpen" name="onlyOpen">
+                {{ 'games.mistakes.onlyOpen' | translate: { count: withOpenMistakes() } }}
+              </mat-checkbox>
+            }
             @if (firstOptions().length > 0) {
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filter-field">
                 <mat-label>{{ 'games.classifier.first' | translate }}</mat-label>
@@ -193,9 +198,11 @@ export type AnalysisState = 'none' | 'running' | 'done';
             }
           </div>
         }
+        </div>
+        }
       </div>
 
-      <mat-tab-nav-panel #kindPanel>
+      <mat-tab-nav-panel #kindPanel class="list-panel">
       @if (loading) {
         <div class="center"><mat-spinner diameter="40"></mat-spinner></div>
       } @else if (activeQuery && searchFailed) {
@@ -395,17 +402,16 @@ export type AnalysisState = 'none' | 'running' | 'done';
   styles: [`
     /* a1-rk-games-ultrawide-schmal: Tabellenseite in der gemeinsamen Seitenbreite, ab 2400 px breiter (DESIGN 4.1). */
     .games-page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; }
-    .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 4px; }
     .header h1 { margin: 0; }
-    /* ⓘ mit dem Erklärsatz nur in niedrigen Fenstern (Block unten), sonst steht der Satz darunter. */
-    .hint-i { display: none; }
+    /* Bei gefüllter Liste steht der Erklärsatz im ⓘ am Titel (d13-rk-gespeicherte-partien-vorlauf, vorher nur Boox 200 %). */
+    .hint-i { display: inline-flex; }
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0 0 16px; font-size: 0.9rem; text-wrap: pretty; }
+    .hint.has-games { display: none; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
     .empty-state > mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
-    .only-open, .only-mine { margin-top: 4px; }
-    .only-mine { display: block; }
     /* Turnier unter den Namen (0.954.0): eine Zeile, gekürzt; der volle Name im Tooltip. */
     .event { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem;
       line-height: 1.35; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
@@ -416,22 +422,37 @@ export type AnalysisState = 'none' | 'running' | 'done';
     .kind-tab { min-width: 0; padding: 0 16px; }
     .kind-empty { padding: 24px 0; text-align: center; color: var(--mat-sys-on-surface-variant); }
     @media (max-width: 599.98px) { .kind-tab { padding: 0 10px; } }
-    .games-search { display: block; width: 100%; max-width: 640px; margin-top: 8px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
+    .games-search { flex: 1 1 260px; min-width: 0; max-width: 420px; }
+    .only-mine, .only-open { flex: none; max-width: 100%; }
     .no-hits { padding: 24px 0; text-align: center; color: var(--mat-sys-on-surface-variant); }
     .no-hits p { margin: 0 0 12px; overflow-wrap: anywhere; }
     .search-truncated { margin: 8px 0; font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
-    .classifier-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px; }
-    .filter-field { width: 200px; max-width: 100%; }
+    .classifier-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex: 1 1 100%; }
+    .filter-field { flex: 1 1 160px; min-width: 0; max-width: 200px; }
+    /* Ab 900 px stehen die Felder einzeln in der Leiste neben der Suche. */
+    @media (min-width: 900px) { .classifier-filters { display: contents; } }
     .filters-bar { display: none; }
     .label-short { display: none; }
     @media (max-width: 600px) {
+      .games-page { padding-top: 8px; }
       /* a1-rk-games-handy-filter-abstand: 12 px Luft zur ersten Partie (DESIGN 3.2), nicht 8 px wie im Zeilenraster. */
-      .filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 12px; }
+      .controls { gap: 8px; margin: 4px 0 12px; }
+      /* Suche und „Filter ▾“ in einer Zeile, darunter Häkchen und die Chips der gesetzten Filter — so bleibt die erste
+         Partie auch mit Filter über 40 % der Höhe. Die Hülle zählt fürs Umbrechen nicht. */
+      .games-search { flex: 1 1 160px; max-width: none; order: -2; }
+      .filters-bar { display: contents; }
+      .filters-toggle { margin-left: auto; order: -1; }
       .classifier-filters:not(.open) { display: none; }
-      .classifier-filters.open { margin: 0 0 12px; }
-      .filter-field { width: auto; flex: 1 1 100%; }
-      .filter-chip { font: inherit; font-size: 0.8rem; color: inherit; cursor: pointer; min-height: 32px; padding: 2px 10px;
-        border: 0; border-radius: 16px; background: color-mix(in srgb, currentColor 10%, transparent); }
+      .filter-field { flex: 1 1 100%; max-width: none; }
+      .filter-chip { font: inherit; font-size: 0.8rem; color: inherit; cursor: pointer; min-height: 32px; max-width: 100%;
+        padding: 2px 10px; overflow-wrap: anywhere; border: 0; border-radius: 16px; background: color-mix(in srgb, currentColor 10%, transparent); }
+      /* DESIGN 4.6 Nr. 6: der Hinweis „keine Engine frei“ steht am Handy unter der Liste. */
+      .list-panel { display: flex; flex-direction: column; }
+      .list-panel > .no-engine { order: 1; }
+    }
+    /* d13: auch am Tablet Kurztexte — mit dem ⓘ am Titel passten die langen Kopfknöpfe bei 820 px nicht mehr in dessen Zeile. */
+    @media (max-width: 899.98px) {
       .label-long { display: none; }
       .label-short { display: inline; }
     }
@@ -440,10 +461,11 @@ export type AnalysisState = 'none' | 'running' | 'done';
     @media (max-width: 768px) and (max-height: 720px) {
       .games-page { padding-top: 8px; }
       .hint { margin-bottom: 8px; }
-      .filters-bar { margin: 4px 0 8px; }
-      /* d5-rk-games-erster-blick-vorlauf: erste Partie bei 44 % — Erklärsatz ins ⓘ am Titel, Engine-Zeile knapper. */
-      .hint.has-games { display: none; }
-      .hint-i { display: inline-flex; }
+      .controls { gap: 4px 8px; margin-bottom: 8px; }
+      /* d13: die beiden Kopfknöpfe als Symbolknöpfe neben dem Titel (Name im aria-label/title). */
+      .pgn-upload, .mistakes-collection { min-width: 44px; padding: 0 10px; }
+      .pgn-upload mat-icon, .mistakes-collection mat-icon { margin: 0; }
+      .label-long, .label-short { display: none; }
     }
     .classifiers { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
     .chip.tag { background: color-mix(in srgb, var(--rh-info, #1976d2) 14%, transparent); }
@@ -494,7 +516,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
     .score .win { color: inherit; font-weight: 700; }
 
     .acc-cell { display: flex; align-items: center; justify-content: center; }
-    .no-engine { display: flex; align-items: center; gap: 8px; margin: 12px 0 8px; font-size: 0.875rem;
+    .no-engine { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 0.875rem;
       color: var(--mat-sys-on-surface-variant); }
     .no-engine mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
     @media (max-width: 768px) and (max-height: 720px) {
@@ -675,16 +697,19 @@ export class GamesListComponent implements OnInit {
   readonly filtersOpen = signal(false);
 
   /** Gesetzte Filter als Chips neben „Filter ▾" (Handy, zugeklappt). */
-  activeFilters(): { which: 'filter1' | 'filter2' | 'filterTag'; label: string }[] {
+  activeFilters(): { which: GameFilterKey; label: string }[] {
     const label = (v: string) => v === NO_CLASSIFIER ? this.translate.instant('games.classifier.none') : v;
-    const out: { which: 'filter1' | 'filter2' | 'filterTag'; label: string }[] = [];
+    const out: { which: GameFilterKey; label: string }[] = [];
+    if (this.onlyOpen) out.push({ which: 'onlyOpen', label: this.translate.instant('games.mistakes.onlyOpen', { count: this.withOpenMistakes() }) });
     if (this.filter1) out.push({ which: 'filter1', label: label(this.filter1) });
     if (this.filter2) out.push({ which: 'filter2', label: label(this.filter2) });
     if (this.filterTag) out.push({ which: 'filterTag', label: this.filterTag });
     return out;
   }
 
-  clearFilter(which: 'filter1' | 'filter2' | 'filterTag'): void { this[which] = ''; }
+  clearFilter(which: GameFilterKey): void {
+    if (which === 'onlyOpen') this.onlyOpen = false; else this[which] = '';
+  }
 
   /** Die gewählten Klassifizierer als Adresse für „Fehler nachspielen (Liga/Saison)". */
   collectionParams(): Record<string, string | null> {

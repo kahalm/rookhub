@@ -116,19 +116,20 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
                     <!-- d12-rk-ci-live-abzeichen-abgeschnitten: das „live“-Abzeichen steht NEBEN dem gekürzten Titel und
                          erklärt so immer die gelbe Zeile (vorher fiel es hinter die Ellipse). -->
                     <span class="run-head">
-                      <span class="run-title">{{ run.title || run.name }}</span>
+                      <span class="run-title" [title]="run.title || run.name">{{ run.title || run.name }}</span>
                       @for (tag of liveTags(run, repo); track tag) {
                         <span class="run-live-tag" [matTooltip]="liveTooltip(tag) | translate">
                           <mat-icon>fiber_manual_record</mat-icon>{{ liveLabel(tag) | translate }}
                         </span>
                       }
                     </span>
-                    <span class="run-meta">
+                    <!-- d13-rk-admin-ci-startzeit-abgeschnitten: Wichtiges zuerst, die Ellipse trifft nur Nr./Workflow/Auslöser;
+                         der volle Text mit Beschriftungen steht im Tooltip. -->
+                    <span class="run-meta" title="{{ refLabel(run) }} · {{ 'admin.ci.started' | translate }} {{ run.createdAt | date:'short' }} · {{ 'admin.ci.duration' | translate }} {{ durationLabel(run) }} · #{{ run.runNumber }} · {{ run.name }}{{ run.actor ? ' · ' + run.actor : '' }}">
                       <mat-icon class="ref-icon">{{ run.isTag ? 'sell' : 'call_split' }}</mat-icon>
                       <span class="run-ref" [class.is-tag]="run.isTag">{{ refLabel(run) }}</span>
-                      · {{ run.name }} · #{{ run.runNumber }}
-                      · {{ 'admin.ci.started' | translate }} {{ run.createdAt | date:'short' }}
-                      · {{ 'admin.ci.duration' | translate }} {{ durationLabel(run) }}
+                      · {{ run.createdAt | date:'short' }} · {{ durationLabel(run) }} · #{{ run.runNumber }}
+                      @if (run.title && run.title !== run.name) { · {{ run.name }} }
                       @if (run.actor) { · {{ run.actor }} }
                     </span>
                   </span>

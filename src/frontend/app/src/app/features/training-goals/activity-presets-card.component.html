@@ -39,6 +39,7 @@
         @if (editingPresetId) {
           <button mat-button (click)="cancelPresetEdit()" [disabled]="savingPreset">{{ 'common.cancel' | translate }}</button>
         }
+        @if (!presetEdit.label.trim()) { <span class="why" role="status">{{ 'repertoire.dialog.needName' | translate }}</span> }
       </div>
     </div>
 

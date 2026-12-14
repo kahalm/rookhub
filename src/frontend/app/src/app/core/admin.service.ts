@@ -158,6 +158,7 @@ export interface DailyPuzzleInfo {
   id: number;
   lineId: string;
   bookFileName: string;
+  bookTitle?: string;
   title: string | null;
   difficulty: string | null;
   bookRating: number | null;

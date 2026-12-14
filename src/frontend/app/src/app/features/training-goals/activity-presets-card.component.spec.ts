@@ -47,7 +47,7 @@ describe('ActivityPresetsCardComponent', () => {
     expect(c.savingPreset).toBeFalse();
   });
 
-  it('d12: Erklärsatz hinter dem ? statt als fetter Untertitel', async () => {
+  async function render() {
     const { TestBed } = await import('@angular/core/testing');
     const { provideTranslateService } = await import('@ngx-translate/core');
     const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
@@ -65,7 +65,25 @@ describe('ActivityPresetsCardComponent', () => {
     });
     const fixture = TestBed.createComponent(ActivityPresetsCardComponent);
     fixture.detectChanges();
+    return fixture;
+  }
+
+  it('gesperrtes „Vorlage anlegen“ nennt den Grund, bis ein Name dasteht', async () => {
+    const fixture = await render();
     const el = fixture.nativeElement as HTMLElement;
+    const add = el.querySelector('.actions button') as HTMLButtonElement;
+    expect(add.disabled).toBeTrue();
+    expect(el.querySelector('.actions .why')!.textContent).toBe('repertoire.dialog.needName');
+    const name = el.querySelector('.preset-label-field input') as HTMLInputElement;
+    name.value = 'Buch lesen';
+    name.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(add.disabled).toBeFalse();
+    expect(el.querySelector('.actions .why')).toBeNull();
+  });
+
+  it('d12: Erklärsatz hinter dem ? statt als fetter Untertitel', async () => {
+    const el = (await render()).nativeElement as HTMLElement;
     expect(el.querySelector('mat-card-subtitle')).toBeNull();
     expect(el.querySelector('mat-card-title app-help-hint')).not.toBeNull();
   });

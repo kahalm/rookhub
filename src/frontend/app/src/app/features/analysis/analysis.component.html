@@ -239,10 +239,12 @@
             <mat-label>{{ 'analysis.pgn' | translate }}</mat-label>
             <textarea matInput rows="3" [(ngModel)]="pgnInput"></textarea>
           </mat-form-field>
-          <button mat-stroked-button (click)="loadPgn()"><mat-icon>upload</mat-icon> {{ 'analysis.loadPgn' | translate }}</button>
-          @if (!clubEntry) {
-            <app-analysis-game-actions [root]="root" [version]="treeVersion" [headers]="pgnHeaders" [clubEntry]="clubEntry" [clubId]="clubEntryId" [clockTimes]="gameClocks" />
-          }
+          <div class="io-actions pgn-actions">
+            <button mat-stroked-button (click)="loadPgn()"><mat-icon>upload</mat-icon> {{ 'analysis.loadPgn' | translate }}</button>
+            @if (!clubEntry) {
+              <app-analysis-game-actions [root]="root" [version]="treeVersion" [headers]="pgnHeaders" [clubEntry]="clubEntry" [clubId]="clubEntryId" [clockTimes]="gameClocks" />
+            }
+          </div>
         </mat-card-content>
       </mat-card>
       }

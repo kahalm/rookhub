@@ -420,6 +420,16 @@ describe('WoodpeckerStatsPanelComponent (0.957.0, Übersicht 2026-11-18)', () =>
     el.remove();
   });
 
+  it('Übersicht in Lesegröße: Werte so groß wie die Tageszeile, „Bisher“ halbfett, frühere Zyklen leise (d13)', () => {
+    make(plan(73));
+    expectStats().flush(stats2());
+    fixture.detectChanges();
+    const style = (sel: string) => getComputedStyle(el.querySelector(sel)!);
+    expect(style('.wps-overview td').fontSize).toBe(style('.wps-ov-day').fontSize);
+    expect(style('.wps-overview thead th:nth-child(2)').fontWeight).toBe('600');
+    expect(style('.wps-overview thead th:nth-child(3)').fontWeight).toBe('400');
+  });
+
   // Wunsch 30.11.: während eines Redeploys stand hier „Could not load … (HTTP 502)“.
   describe('Server startet neu (Deploy)', () => {
     const restart = () => TestBed.inject(ServerRestartService) as TestServerRestartService;

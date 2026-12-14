@@ -135,6 +135,8 @@ import { woodpeckerCycleStats, woodpeckerDailyGoal, woodpeckerSchedule } from '.
     .wp-daily, .wp-schedule { margin: 0; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
     .wp-empty { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-style: italic; margin: 0; font-size: 0.9rem; }
     mat-card-actions { margin-top: auto; flex-wrap: wrap; gap: 8px; }
+    /* d13-rk-woodpecker-kachel-knopf-versatz: gefüllter Knopf bündig mit dem Text; Textknöpfe behalten Materials 8 px. */
+    mat-card-actions:has(> .wp-primary) { padding-inline: 16px; }
     mat-card-actions > a, mat-card-actions > button { min-width: 0; white-space: nowrap; }
     .wp-spin { display: inline-block; margin-right: 8px; vertical-align: middle; }
   `],

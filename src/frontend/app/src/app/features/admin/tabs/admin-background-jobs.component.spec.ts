@@ -63,6 +63,8 @@ describe('AdminBackgroundJobsComponent', () => {
     expect(rows[0].textContent).toContain('admin.jobs.lastTick');
     expect(rows[1].textContent).toContain('admin.jobs.notPausable');
     expect(rows[1].textContent).toContain('admin.jobs.noTick');
+    // d13: feste Breite der Zeitspalte, damit die Pille davor nicht mit dem Zeitstempel springt
+    expect(parseFloat(getComputedStyle(rows[0].querySelector('.tick')!).minWidth)).toBeGreaterThan(150);
   });
 
   it('pausiert über den Schalter (PUT) und zeigt danach seit wann und wer', async () => {

@@ -10,16 +10,17 @@
         }
       </h1>
       @if (loaded) {
-        <p class="room-meta" role="status">
-          @if (state.title) { {{ 'analysisRoom.title' | translate }} · }
+        <!-- Trennpunkte nur zwischen vorhandenen Angaben (rh-dots, DESIGN 5.13): ein Gast ohne Namen hat noch keinen Verbindungsstatus. -->
+        <p class="room-meta rh-dots" role="status">
+          @if (state.title) { <span>{{ 'analysisRoom.title' | translate }}</span> }
           @if (connection === 'live') {
-            <mat-icon class="conn live" aria-hidden="true">wifi</mat-icon> {{ 'analysisRoom.connection.live' | translate }}
+            <span><mat-icon class="conn live" aria-hidden="true">wifi</mat-icon> {{ 'analysisRoom.connection.live' | translate }}</span>
           } @else if (connection === 'offline') {
-            <mat-icon class="conn" aria-hidden="true">wifi_off</mat-icon> {{ 'analysisRoom.connection.offline' | translate }}
+            <span><mat-icon class="conn" aria-hidden="true">wifi_off</mat-icon> {{ 'analysisRoom.connection.offline' | translate }}</span>
           } @else if (joined) {
-            <mat-icon class="conn" aria-hidden="true">sync</mat-icon> {{ 'analysisRoom.connection.reconnecting' | translate }}
+            <span><mat-icon class="conn" aria-hidden="true">sync</mat-icon> {{ 'analysisRoom.connection.reconnecting' | translate }}</span>
           }
-          @if (!state.canEdit) { · {{ 'analysisRoom.viewer' | translate }} }
+          @if (!state.canEdit) { <span>{{ 'analysisRoom.viewer' | translate }}</span> }
         </p>
       }
     </div>
@@ -43,10 +44,9 @@
   </div>
 
   @if (notFound) {
-    <mat-card class="gone-card"><mat-card-content>
-      <p>{{ 'analysisRoom.notFound' | translate }}</p>
+    <app-share-unavailable class="gone-card" textKey="analysisRoom.notFound">
       <a mat-stroked-button routerLink="/analysis"><mat-icon>arrow_back</mat-icon> {{ 'analysisRoom.toBoard' | translate }}</a>
-    </mat-card-content></mat-card>
+    </app-share-unavailable>
   } @else if (loadError) {
     <app-load-error [error]="loadError" (retry)="load()" />
   } @else if (loaded) {

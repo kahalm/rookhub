@@ -23,6 +23,16 @@ export interface EbookDiagramCorrectionRow {
   createdAt: string; reviewedAt: string | null; reviewedBy: string | null; revertedAt: string | null; canRevert: boolean;
 }
 
+/** i18n-Schlüssel für das Zugrecht einer FEN (auch für die gemeldeten Stellungen im selben Tab). */
+export function sideToMoveKey(fen: string): string {
+  return fen.split(' ')[1] === 'b' ? 'common.blackToMove' : 'common.whiteToMove';
+}
+
+/** FEN kopieren; ohne Zwischenablage steht sie zum Markieren in der Meldung. */
+export function copyDiagramFen(fen: string, snack: SnackbarService, translate: TranslateService): void {
+  void copyText(fen).then(ok => ok ? snack.copy(translate.instant('ebooks.reader.fenCopied')) : snack.warn(fen, { duration: 0 }));
+}
+
 interface CorrectionPage { items: EbookDiagramCorrectionRow[]; total: number; open: number; page: number; pageSize: number; }
 
 /**
@@ -169,12 +179,10 @@ export class AdminDiagramCorrectionsComponent {
     });
   }
 
-  side(fen: string): string {
-    return fen.split(' ')[1] === 'b' ? 'common.blackToMove' : 'common.whiteToMove';
-  }
+  readonly side = sideToMoveKey;
 
   copy(fen: string): void {
-    void copyText(fen).then(ok => ok ? this.snack.copy(this.translate.instant('ebooks.reader.fenCopied')) : this.snack.warn(fen, { duration: 0 }));
+    copyDiagramFen(fen, this.snack, this.translate);
   }
 
   /** Abhaken bzw. wieder öffnen — ohne Rückfrage, es lässt sich zurücknehmen. */

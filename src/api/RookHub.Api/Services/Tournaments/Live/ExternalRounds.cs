@@ -104,8 +104,20 @@ public sealed partial class ExternalRoundRegistry
     public static bool IsGameIdFor(string roundId, string? gameId) =>
         ChessComEvents.IsChessCom(roundId) ? ChessComEvents.IsGameId(gameId) : LichessBroadcasts.IsId(gameId);
 
-    /// <summary>Kennt Lichess diese Runde? <c>null</c> = nein (oder Lichess gerade nicht erreichbar — dann ungecacht).</summary>
+    /// <summary>Kennt Lichess diese Runde? <c>null</c> = nein (oder Lichess gerade nicht erreichbar — dann ungecacht). Für Strom und
+    /// PGN; wer „unbekannt“ und „gerade nicht erreichbar“ unterscheiden muss, nimmt <see cref="FetchRoundAsync"/>.</summary>
     public async Task<ExternalRoundInfo?> ResolveAsync(string roundId, CancellationToken ct)
+    {
+        try { return await FetchRoundAsync(roundId, ct); }
+        catch (Exception e) when (IsSourceBusy(e, ct)) { return null; }
+    }
+
+    /// <summary>
+    /// Wie <see cref="ResolveAsync"/>, reicht Fehler der Quelle (<see cref="IsSourceBusy"/>) aber durch: <c>null</c> heißt hier
+    /// immer „kennt Lichess nicht“. Ein 429 stand sonst als „Runde nicht gefunden“ da, obwohl es sie gibt
+    /// (UI-Sweep 2026-12-13, d13-t-live-lichess-429-als-nicht-gefunden).
+    /// </summary>
+    private async Task<ExternalRoundInfo?> FetchRoundAsync(string roundId, CancellationToken ct)
     {
         if (!IsRoundId(roundId)) return null;
         var key = "live-ext-round:" + roundId;
@@ -117,14 +129,20 @@ public sealed partial class ExternalRoundRegistry
             if (json is not null && LichessBroadcasts.ParseTourDetail(json) is { } d && d.Rounds.FirstOrDefault(r => r.Id == roundId) is { } round)
                 info = Info(d, round);
         }
-        catch (Exception e) when (e is LichessRateLimitedException or HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception e) when (IsSourceBusy(e, ct))
         {
             _logger.LogInformation("Live-Bretter: fremde Runde {Round} nicht gelesen ({Error})", roundId, e.Message);
-            return null;
+            throw;
         }
         _cache.Set(key, info, info is null ? MissTtl : HitTtl);
         return info;
     }
+
+    /// <summary>Vorübergehender Fehler der Quelle: gedrosselt (429), Netz/5xx, unlesbare Antwort oder Zeitüberschreitung — nicht,
+    /// wenn der Aufrufer selbst abgebrochen hat.</summary>
+    public static bool IsSourceBusy(Exception e, CancellationToken ct) =>
+        e is LichessRateLimitedException or HttpRequestException or JsonException
+        || e is OperationCanceledException && !ct.IsCancellationRequested;
 
     private static ExternalRoundInfo Info(LichessBroadcasts.TourDetail d, LichessBroadcasts.Round r) =>
         new(r.Id, r.Name, d.Tour.Id, d.Tour.Name, RoundUrl(r.Id), r.Ongoing, r.Finished);
@@ -141,7 +159,7 @@ public sealed partial class ExternalRoundRegistry
 
     /// <summary>
     /// Link aus dem Dialog → Runde + ihre Partien. Turnier-Link → die laufende Runde (sonst die zuletzt begonnene/fertige).
-    /// Reason: <c>invalidUrl</c>, <c>notFound</c>, <c>gameNotFound</c>.
+    /// Reason: <c>invalidUrl</c>, <c>notFound</c>, <c>gameNotFound</c>. Wirft, wenn Lichess gerade nicht antwortet (<see cref="IsSourceBusy"/>).
     /// </summary>
     public async Task<(ExternalRoundView? View, string? Reason)> LookupAsync(string? url, BroadcastLiveHub hub, CancellationToken ct)
     {
@@ -156,7 +174,7 @@ public sealed partial class ExternalRoundRegistry
             info = Info(d, r);
             _cache.Set("live-ext-round:" + r.Id, info, HitTtl);
         }
-        else info = await ResolveAsync(ids.RoundId!, ct);
+        else info = await FetchRoundAsync(ids.RoundId!, ct);
         if (info is null) return (null, "notFound");
         var games = await GamesAsync(info.RoundId, hub, ct);
         if (ids.GameId is { } g && games.Count > 0 && games.All(x => x.Id != g)) return (null, "gameNotFound");
@@ -167,13 +185,13 @@ public sealed partial class ExternalRoundRegistry
 
     /// <summary>
     /// Seite „Lichess-Übertragung live“ (1.068.0, aus dem Turnierverlauf): eine Lichess-Runde mit ihrem Turnier, allen Runden (für
-    /// die Rundenwahl) und den Partien. Die Runde über <see cref="ResolveAsync"/> (5 min gecacht), die Rundenliste über den
+    /// die Rundenwahl) und den Partien. Die Runde über <see cref="FetchRoundAsync"/> (5 min gecacht), die Rundenliste über den
     /// Turnier-Abruf (laufend <see cref="HitTtl"/>, fertig 6 h gecacht), die Partien wie in „Brett hinzufügen“ (Hub, sonst Runden-PGN
-    /// 60 s). Nur Lichess-Runden; <c>null</c> = unbekannt. Wirft <see cref="LichessRateLimitedException"/> aus dem Turnier-Abruf.
+    /// 60 s). Nur Lichess-Runden; <c>null</c> = unbekannt. Wirft, wenn Lichess gerade nicht antwortet (<see cref="IsSourceBusy"/>).
     /// </summary>
     public async Task<LichessRoundPage?> RoundPageAsync(string roundId, BroadcastLiveHub hub, CancellationToken ct)
     {
-        if (!LichessBroadcasts.IsId(roundId) || await ResolveAsync(roundId, ct) is not { } info) return null;
+        if (!LichessBroadcasts.IsId(roundId) || await FetchRoundAsync(roundId, ct) is not { } info) return null;
         var key = "live-lichess-tour:" + info.TourId;
         if (!_cache.TryGetValue(key, out IReadOnlyList<LichessBroadcasts.Round>? rounds) || rounds is null)
         {

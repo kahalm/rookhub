@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, CanMatchFn, Router, UrlSegment } from '@angular/router';
 import { map } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
 import { FEATURE_PAGES, FeatureSlug, featurePath, isFeatureSlug, renderFeatureBody } from './feature-pages';
 import { LangHintComponent } from './lang-hint.component';
 import { APP_TITLE, followInternalLink, landingLangOf } from './landing.component';
@@ -17,7 +18,7 @@ export const featureSlugMatch: CanMatchFn = (_route, segments: UrlSegment[]) =>
 /**
  * Öffentliche Detailseite einer Funktion (1.097.0): dasselbe Markup, das `scripts/prerender-landing.mjs` in
  * `feature-<slug>.html` / `feature-de-<slug>.html` vorrendert (Quelle `feature-pages.ts`). Ohne Guard — auch
- * Angemeldete dürfen sie lesen. Eager geroutet wie die Startseite (kein Weiß-Blitz über der vorgerenderten Seite).
+ * Angemeldete dürfen sie lesen (dann endet sie mit dem Weg zur Funktion statt der Konto-Aufforderung). Eager geroutet wie die Startseite (kein Weiß-Blitz über der vorgerenderten Seite).
  */
 @Component({
   selector: 'app-feature-page',
@@ -32,12 +33,14 @@ export class FeaturePageComponent implements OnDestroy {
   private readonly meta = inject(Meta);
   private readonly route = inject(ActivatedRoute);
 
+  private readonly user = toSignal(inject(AuthService).currentUser$, { initialValue: null });
+
   readonly lang = landingLangOf(this.route.snapshot.data);
   readonly slug = toSignal(
     this.route.paramMap.pipe(map(p => p.get('slug') as FeatureSlug)),
     { initialValue: this.route.snapshot.paramMap.get('slug') as FeatureSlug },
   );
-  readonly html = computed(() => renderFeatureBody(this.lang, this.slug()));
+  readonly html = computed(() => renderFeatureBody(this.lang, this.slug(), !!this.user()));
   readonly otherHref = computed(() => featurePath(this.lang === 'de' ? 'en' : 'de', this.slug()));
 
   constructor() {

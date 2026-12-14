@@ -23,7 +23,7 @@
 
     @if (sheet) {
       <span class="wd-count">{{ 'worksheets.count' | translate: { n: sheet.items.length } }}</span>
-      <!-- Niedrige Fenster (Boox 200 %): nur das Symbol, damit Titel, Zähler und Knopf in EINER Zeile stehen; der Name
+      <!-- Handy und niedrige Fenster (Boox 200 %): nur das Symbol, damit Titel, Zähler und Knopf in EINER Zeile stehen; der Name
            bleibt im aria-label/title (DESIGN 4.6 „Niedrige Fenster“). -->
       <a mat-flat-button color="primary" class="wd-print" [routerLink]="['/worksheets', sheet.id, 'print']"
          [queryParams]="{ print: 1 }" [class.wd-disabled]="sheet.items.length === 0"
@@ -69,47 +69,62 @@
         {{ 'worksheets.collab.sharedBy' | translate: { name: sheet.ownerName } }}
       </p>
     }
-    @if (!sheet.isClipboard && isOwner) {
-      <!-- Beschreibung: Notiz NUR für den Besitzer (Herkunft „aus Kurs …, Kapitel …“) — steht weder auf dem
-           Ausdruck noch auf der geteilten Seite. Gespeichert beim Verlassen des Felds. -->
-      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wd-description">
-        <mat-label>{{ 'worksheets.description.label' | translate }}</mat-label>
-        <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="1" cdkAutosizeMaxRows="6" maxlength="2000"
-                  [(ngModel)]="descriptionDraft" (blur)="saveDescription()"
-                  [placeholder]="'worksheets.description.placeholder' | translate"></textarea>
-        <mat-hint>{{ 'worksheets.description.hint' | translate }}</mat-hint>
-      </mat-form-field>
+    <!-- Beschreibung, Dichte, Brett und „Weiß am Zug“ hinter EINER Knopfzeile, auf jeder Breite zugeklappt
+         (d13-rk-ws-editor-einstellungen-vor-stellungen, DESIGN 4.6 Nr. 7); daneben steht, was gilt. -->
+    <div class="wd-settings-row">
+      <button mat-stroked-button type="button" class="wd-settings-toggle" (click)="settingsOpen.set(!settingsOpen())"
+              [attr.aria-expanded]="settingsOpen()" [attr.aria-controls]="settingsOpen() ? 'wd-settings' : null">
+        {{ 'worksheets.settings' | translate }} {{ settingsOpen() ? '▴' : '▾' }}
+      </button>
+      <span class="wd-settings-summary rh-dots">
+        <span><span class="wd-sum">{{ 'worksheets.perPage.short' | translate: { n: sheet.perPage } }}</span></span>
+        <span><span class="wd-sum">{{ boardThemeLabelKey(boardTheme) | translate }}</span></span>
+        @if (sheet.allWhiteToMove) { <span><span class="wd-sum">{{ 'common.whiteToMove' | translate }}</span></span> }
+      </span>
+    </div>
+    @if (settingsOpen()) {
+    <div class="wd-settings" id="wd-settings">
+      @if (!sheet.isClipboard && isOwner) {
+        <!-- Beschreibung: Notiz NUR für den Besitzer (Herkunft „aus Kurs …, Kapitel …“) — steht weder auf dem
+             Ausdruck noch auf der geteilten Seite. Gespeichert beim Verlassen des Felds. -->
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wd-description">
+          <mat-label>{{ 'worksheets.description.label' | translate }}</mat-label>
+          <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="1" cdkAutosizeMaxRows="6" maxlength="2000"
+                    [(ngModel)]="descriptionDraft" (blur)="saveDescription()"
+                    [placeholder]="'worksheets.description.placeholder' | translate"></textarea>
+          <mat-hint>{{ 'worksheets.description.hint' | translate }}</mat-hint>
+        </mat-form-field>
+      }
+      <!-- Dichte des Ausdrucks: bestimmt, wie viel Platz jede Aufgabe für ihren Begleittext hat. -->
+      <div class="wd-density">
+        <span class="wd-density-label">{{ 'worksheets.perPage.label' | translate }}</span>
+        <mat-button-toggle-group [value]="sheet.perPage" (change)="setPerPage($event.value)" hideSingleSelectionIndicator>
+          @for (n of perPageChoices; track n) {
+            <mat-button-toggle [value]="n">{{ 'worksheets.perPage.option' | translate: { n: n } }}</mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+      </div>
+      <!-- Brett-Thema für Druck und geteiltes Blatt; Standard ist die Schwarzweiß-Schraffur für den Laserdrucker. -->
+      <div class="wd-density wd-board-theme">
+        <span class="wd-density-label">{{ 'worksheets.boardTheme.label' | translate }}</span>
+        <mat-button-toggle-group [value]="boardTheme" (change)="setBoardTheme($event.value)" hideSingleSelectionIndicator>
+          @for (t of boardThemeChoices; track t) {
+            <mat-button-toggle [value]="t" [attr.data-theme]="t">
+              <span class="wd-swatch" [class]="'wd-swatch wd-swatch--' + t" aria-hidden="true"></span>
+              {{ boardThemeLabelKey(t) | translate }}
+            </mat-button-toggle>
+          }
+        </mat-button-toggle-group>
+      </div>
+      <!-- Nur Darstellung: Stellungen mit Schwarz am Zug farbgespiegelt (Ansicht, Druck, Löseseite); gespeichert bleibt das Original. -->
+      <div class="wd-density wd-white-to-move">
+        <mat-slide-toggle [checked]="!!sheet.allWhiteToMove" (change)="setAllWhiteToMove($event.checked)" data-testid="wd-all-white">
+          {{ 'worksheets.allWhite.switch' | translate }}
+        </mat-slide-toggle>
+        <app-help-hint [text]="'worksheets.allWhite.help' | translate" />
+      </div>
+    </div>
     }
-
-    <!-- Dichte des Ausdrucks: bestimmt, wie viel Platz jede Aufgabe für ihren Begleittext hat. -->
-    <div class="wd-density">
-      <span class="wd-density-label">{{ 'worksheets.perPage.label' | translate }}</span>
-      <mat-button-toggle-group [value]="sheet.perPage" (change)="setPerPage($event.value)" hideSingleSelectionIndicator>
-        @for (n of perPageChoices; track n) {
-          <mat-button-toggle [value]="n">{{ 'worksheets.perPage.option' | translate: { n: n } }}</mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-    </div>
-    <!-- Brett-Thema für Druck und geteiltes Blatt; Standard ist die Schwarzweiß-Schraffur für den Laserdrucker. -->
-    <div class="wd-density wd-board-theme">
-      <span class="wd-density-label">{{ 'worksheets.boardTheme.label' | translate }}</span>
-      <mat-button-toggle-group [value]="boardTheme" (change)="setBoardTheme($event.value)" hideSingleSelectionIndicator>
-        @for (t of boardThemeChoices; track t) {
-          <mat-button-toggle [value]="t" [attr.data-theme]="t">
-            <span class="wd-swatch" [class]="'wd-swatch wd-swatch--' + t" aria-hidden="true"></span>
-            {{ boardThemeLabelKey(t) | translate }}
-          </mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-    </div>
-
-    <!-- Nur Darstellung: Stellungen mit Schwarz am Zug farbgespiegelt (Ansicht, Druck, Löseseite); gespeichert bleibt das Original. -->
-    <div class="wd-density wd-white-to-move">
-      <mat-slide-toggle [checked]="!!sheet.allWhiteToMove" (change)="setAllWhiteToMove($event.checked)" data-testid="wd-all-white">
-        {{ 'worksheets.allWhite.switch' | translate }}
-      </mat-slide-toggle>
-      <app-help-hint [text]="'worksheets.allWhite.help' | translate" />
-    </div>
 
     @if (sheet.isClipboard) {
       <!-- Aus dem Sammelkorb wird hier ein Blatt, das man wiederfindet. -->
@@ -135,46 +150,57 @@
          Themen: wonach man dieses Blatt in einem Jahr wiederfindet. Teilen: EIN Link fürs ganze Blatt, auf dem Ausdruck als
          QR-Code; die Zwischenablage bleibt außen vor — ihr Inhalt wechselt, ein Link darauf zeigte morgen etwas anderes. -->
     <div class="wd-meta">
-      <div class="wd-meta-row">
-        <span class="wd-meta-label">{{ 'worksheets.themes.short' | translate }}</span>
-        @for (t of themes; track t) {
-          <span class="wd-chip wd-chip--set">
-            {{ t }}
-            <button type="button" class="wd-chip-x" (click)="removeTheme(t)"
-                    [attr.aria-label]="'worksheets.themes.remove' | translate">×</button>
-          </span>
-        }
-        <button type="button" class="wd-chip wd-chip--add wd-theme-toggle" (click)="themesOpen.set(!themesOpen())"
-                [attr.aria-expanded]="themesOpen()">
-          + {{ 'worksheets.themes.addShort' | translate }}
-        </button>
+      <!-- Drei Gruppen mit Trennpunkt aus .rh-dots: der Punkt steht nie allein am Zeilenende (DESIGN 5.13,
+           d13-rk-ws-meta-trennpunkt-zeilenende). -->
+      <div class="wd-meta-row rh-dots">
+        <div class="wd-meta-group">
+          <span class="wd-meta-label">{{ 'worksheets.themes.short' | translate }}</span>
+          @for (t of themes; track t) {
+            <span class="wd-chip wd-chip--set">
+              {{ t }}
+              <button type="button" class="wd-chip-x" (click)="removeTheme(t)"
+                      [attr.aria-label]="'worksheets.themes.remove' | translate">×</button>
+            </span>
+          }
+          <button type="button" class="wd-chip wd-chip--add wd-theme-toggle" (click)="themesOpen.set(!themesOpen())"
+                  [attr.aria-expanded]="themesOpen()">
+            + {{ 'worksheets.themes.addShort' | translate }}
+          </button>
+        </div>
 
-        @if (!sheet.isClipboard) {
-          @if (isOwner) {
-            <span class="wd-meta-sep" aria-hidden="true">·</span>
-            <!-- Mitbearbeiter (1.144.0): beliebige RookHub-Nutzer dürfen das Blatt mitbearbeiten. -->
+        @if (!sheet.isClipboard && isOwner) {
+          <!-- Mitbearbeiter (1.144.0): beliebige RookHub-Nutzer dürfen das Blatt mitbearbeiten. -->
+          <div class="wd-meta-group">
             <button mat-stroked-button class="wd-collab" data-testid="wd-collab" (click)="openCollaborators()">
               <mat-icon>group_add</mat-icon>
               <span>{{ 'worksheets.collab.button' | translate: { n: sheet.collaboratorCount ?? 0 } }}</span>
             </button>
-            <span class="wd-meta-sep" aria-hidden="true">·</span>
-            <mat-slide-toggle class="wd-share-toggle" [checked]="!!sheet.shareToken"
-                              [matTooltip]="(sheet.shareToken ? 'worksheets.share.toggle' : 'worksheets.share.off') | translate"
-                              (change)="toggleShare($event.checked, $event.source)" [disabled]="busy">
-              {{ 'worksheets.share.short' | translate }}
-            </mat-slide-toggle>
-          }
-          @if (sheet.shareToken) {
-            <button mat-stroked-button class="wd-copy" (click)="copyShareUrl()"
-                    [attr.aria-label]="'worksheets.share.copy' | translate" [attr.title]="'worksheets.share.copy' | translate">
-              <mat-icon>content_copy</mat-icon><span class="wd-btn-label">{{ 'worksheets.share.copy' | translate }}</span>
-            </button>
-            <button mat-button class="wd-qr-toggle" (click)="qrOpen.set(!qrOpen())" [attr.aria-expanded]="qrOpen()">
-              {{ 'worksheets.share.qr' | translate }}<mat-icon iconPositionEnd>{{ qrOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
-            </button>
-            <!-- d6-rk-blatt-qr-karte-fliesstext: Erklärung (ohne Anmeldung, Fußzeile, Lösungen) hinter dem ?. -->
-            <app-help-hint class="wd-share-help" [text]="'worksheets.share.hint' | translate" />
-          }
+          </div>
+        }
+        @if (!sheet.isClipboard && (isOwner || sheet.shareToken)) {
+          <div class="wd-meta-group">
+            @if (isOwner) {
+              <mat-slide-toggle class="wd-share-toggle" [checked]="!!sheet.shareToken"
+                                [matTooltip]="(sheet.shareToken ? 'worksheets.share.toggle' : 'worksheets.share.off') | translate"
+                                (change)="toggleShare($event.checked, $event.source)" [disabled]="busy">
+                {{ 'worksheets.share.short' | translate }}
+              </mat-slide-toggle>
+            }
+            @if (sheet.shareToken) {
+              <button mat-stroked-button class="wd-copy" (click)="copyShareUrl()"
+                      [attr.aria-label]="'worksheets.share.copy' | translate" [attr.title]="'worksheets.share.copy' | translate">
+                <mat-icon>content_copy</mat-icon><span class="wd-btn-label">{{ 'worksheets.share.copy' | translate }}</span>
+              </button>
+              <!-- QR-Knopf und ? brechen nie auseinander. -->
+              <span class="wd-qr-group">
+                <button mat-button class="wd-qr-toggle" (click)="qrOpen.set(!qrOpen())" [attr.aria-expanded]="qrOpen()">
+                  {{ 'worksheets.share.qr' | translate }}<mat-icon iconPositionEnd>{{ qrOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
+                <!-- d6-rk-blatt-qr-karte-fliesstext: Erklärung (ohne Anmeldung, Fußzeile, Lösungen) hinter dem ?. -->
+                <app-help-hint class="wd-share-help" [text]="'worksheets.share.hint' | translate" />
+              </span>
+            }
+          </div>
         }
       </div>
 

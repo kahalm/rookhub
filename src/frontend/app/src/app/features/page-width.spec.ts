@@ -21,6 +21,10 @@ import { ReconstructListComponent } from './reconstruct/reconstruct-list.compone
 import { ReconstructDetailComponent } from './reconstruct/reconstruct-detail.component';
 import { WoodpeckerListComponent } from './woodpecker/woodpecker-list.component';
 import { EbookListComponent } from './ebooks/ebook-list.component';
+import { TrainingVideosListComponent } from './training-videos/training-videos-list.component';
+import { TrainingLessonComponent } from './training-videos/training-lesson.component';
+import { TrainingNotebookComponent } from './training-videos/training-notebook.component';
+import { TrainingDrillComponent } from './training-videos/training-drill.component';
 
 /**
  * Codereview W5 F3-017: „EINE Seitenbreite für alle Inhaltsseiten" (styles.scss, --page-max-width) — in Kursen,
@@ -42,6 +46,10 @@ const PAGES: [string, Type<unknown>, string][] = [
   ['Gespeicherte Partien', GamesListComponent, 'games-page'],
   // a1-rk-endless-verlauf-ultrawide: vorher fest 900 px.
   ['Endlos-Verlauf', EndlessHistoryComponent, 'history-container'],
+  ['Trainerstunden', TrainingVideosListComponent, 'page'],
+  ['Trainerstunde', TrainingLessonComponent, 'page'],
+  ['Trainerstunden-Notizbuch', TrainingNotebookComponent, 'page'],
+  ['Trainerstunde nachspielen', TrainingDrillComponent, 'page'],
 ];
 
 /** Der erste Regelblock, dessen Selektor genau mit `.<cls>` beginnt (gekapselt: `.cls[_ngcontent-%COMP%]`). */
@@ -60,6 +68,12 @@ describe('Seitenbreite der Inhaltsseiten (--page-max-width)', () => {
       expect(rule!.replace(/\s/g, '')).toContain('max-width:min(var(--page-max-width),96vw)');
     });
   }
+
+  it('Trainerstunden: das Polster liegt außerhalb der Seitenbreite (kein border-box, sonst 32 px schmaler)', () => {
+    for (const cmp of [TrainingVideosListComponent, TrainingLessonComponent, TrainingNotebookComponent, TrainingDrillComponent]) {
+      expect(containerRule(cmp, 'page')).not.toContain('border-box');
+    }
+  });
 
   it('Repertoireliste: derselbe 16-px-Rand wie die übrigen Listen (nicht 2rem)', () => {
     expect(containerRule(RepertoireListComponent, 'repertoire-container')!.replace(/\s/g, '')).toContain('padding:16px');
@@ -100,6 +114,7 @@ const WIDE_PAGES: [string, Type<unknown>, string][] = [
   ['Woodpecker', WoodpeckerListComponent, 'page'],
   // c1-eb-ultrawide-not-wide: E-Book-Bibliothek (Regal = Kartenraster).
   ['E-Book-Bibliothek', EbookListComponent, 'eb-page'],
+  ['Trainerstunden', TrainingVideosListComponent, 'page'],
 ];
 /** Kompiliertes CSS ohne Leerraum und ohne %NS%-Platzhalter. */
 function compactCss(cmp: Type<unknown>): string {

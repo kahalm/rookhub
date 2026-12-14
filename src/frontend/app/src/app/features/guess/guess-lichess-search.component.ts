@@ -36,7 +36,7 @@ export const LICHESS_USER = /^[A-Za-z0-9_-]{2,30}$/;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, DatePipe, MatSlideToggleModule, MatProgressBarModule, MatIconModule, TranslatePipe],
   template: `
-    <div class="lichess-search">
+    <div class="lichess-search" [class.idle]="!on() && !query().trim()">
       <mat-slide-toggle class="toggle" [checked]="on()" (change)="on.set($event.checked)">
         {{ 'guess.lichess.toggle' | translate }}
       </mat-slide-toggle>
@@ -73,6 +73,12 @@ export const LICHESS_USER = /^[A-Za-z0-9_-]{2,30}$/;
   styles: [`
     .lichess-search { margin-top: 8px; }
     .hint { margin: 4px 0 8px; }
+    /* Niedrige Fenster (DESIGN 4.6): weniger Vorlauf vor der Liste. */
+    @media (max-width: 768px) and (max-height: 720px) {
+      .lichess-search { margin-top: 0; }
+      /* d13-rk-vorlauf-boox-uebersichten: ohne Suchtext hat der Schalter nichts zu tun — er kommt mit dem ersten Buchstaben. */
+      .lichess-search.idle { display: none; }
+    }
     .muted { color: var(--mat-sys-on-surface-variant); }
     .small { font-size: 0.8125rem; }
     .error { color: var(--rh-error); }

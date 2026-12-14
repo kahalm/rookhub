@@ -85,6 +85,18 @@ export const FEATURE_CTA: Readonly<Record<FeatureSlug, FeatureCta>> = {
   'live-boards': { kind: 'tournament' },
 };
 
+/**
+ * Weg zur Funktion in der App — der EINE Hauptknopf für Angemeldete (statt „Konto anlegen“ / „Anmelden“). Die
+ * Live-Bretter liegen auf der Turnierseite und behalten ihren Knopf dorthin.
+ */
+export const FEATURE_APP_PATH: Readonly<Record<Exclude<FeatureSlug, 'live-boards'>, string>> = {
+  'woodpecker': '/woodpecker',
+  'worksheets': '/worksheets',
+  'repertoire-training': '/repertoires',
+  'game-analysis': '/games',
+  'endless-puzzles': '/puzzles/endless',
+};
+
 export interface FeatureFaq {
   readonly q: string;
   readonly a: string;
@@ -122,6 +134,8 @@ export interface FeatureCommonTexts {
   readonly register: string;
   readonly login: string;
   readonly tournament: string;
+  /** Hauptknopf für Angemeldete je Funktion (`FEATURE_APP_PATH`). */
+  readonly open: Readonly<Record<keyof typeof FEATURE_APP_PATH, string>>;
   readonly more: string;
   readonly otherLang: string;
 }
@@ -143,6 +157,13 @@ export const FEATURE_COMMON: Readonly<Record<FeatureLang, FeatureCommonTexts>> =
     register: 'Create account',
     login: 'Log in',
     tournament: 'Open the tournament site',
+    open: {
+      'woodpecker': 'Open Woodpecker training',
+      'worksheets': 'Open worksheets',
+      'repertoire-training': 'Open repertoires',
+      'game-analysis': 'Open my games',
+      'endless-puzzles': 'Open endless mode',
+    },
     more: 'More features',
     otherLang: 'Deutsche Fassung',
   },
@@ -162,6 +183,13 @@ export const FEATURE_COMMON: Readonly<Record<FeatureLang, FeatureCommonTexts>> =
     register: 'Konto anlegen',
     login: 'Anmelden',
     tournament: 'Zur Turnierseite',
+    open: {
+      'woodpecker': 'Woodpecker-Training öffnen',
+      'worksheets': 'Aufgabenblätter öffnen',
+      'repertoire-training': 'Repertoires öffnen',
+      'game-analysis': 'Meine Partien öffnen',
+      'endless-puzzles': 'Endlos-Modus öffnen',
+    },
     more: 'Weitere Funktionen',
     otherLang: 'English version',
   },
@@ -845,10 +873,16 @@ function figure(img: FeatureImage, alt: string): string {
     + `<figcaption>${esc(alt)}</figcaption></figure>`;
 }
 
-function ctaButtons(lang: FeatureLang, cta: FeatureCta): string {
+function ctaButtons(lang: FeatureLang, slug: FeatureSlug, signedIn: boolean): string {
   const c = FEATURE_COMMON[lang];
+  const cta = FEATURE_CTA[slug];
   const btn = (href: string, label: string, primary: boolean): string =>
     `<a class="rh-landing-btn${primary ? ' rh-landing-btn-primary' : ''}" href="${esc(href)}">${esc(label)}</a>`;
+  if (signedIn) {
+    return slug === 'live-boards'
+      ? btn(TOURNAMENT_SITE_URL, c.tournament, true)
+      : btn(FEATURE_APP_PATH[slug], c.open[slug], true);
+  }
   if (cta.kind === 'try') return btn(cta.href, c.tryLabel, true) + btn('/register', c.register, false);
   if (cta.kind === 'tournament') return btn(TOURNAMENT_SITE_URL, c.tournament, true) + btn('/register', c.register, false);
   return btn('/register', c.register, true) + btn('/login', c.login, false);
@@ -857,9 +891,10 @@ function ctaButtons(lang: FeatureLang, cta: FeatureCta): string {
 /**
  * Inhalt einer Detailseite — in der App per `[innerHTML]` und vorgerendert in `<app-root>` derselbe Text. Nur
  * Elemente/Attribute, die Angulars Sanitizer stehen lässt (kein `id`, kein `loading`, keine `data-*`); interne Links
- * sind normale `href`s, die `FeaturePageComponent` an den Router gibt.
+ * sind normale `href`s, die `FeaturePageComponent` an den Router gibt. `signedIn` (nur in der App): Abschluss mit genau
+ * einem Knopf zur Funktion, ohne Konto-Aufforderung; vorgerendert wird immer die Gastfassung (Vorgabe `false`).
  */
-export function renderFeatureBody(lang: FeatureLang, slug: FeatureSlug): string {
+export function renderFeatureBody(lang: FeatureLang, slug: FeatureSlug, signedIn = false): string {
   const t = FEATURE_PAGES[lang][slug];
   const c = FEATURE_COMMON[lang];
   const other: FeatureLang = lang === 'de' ? 'en' : 'de';
@@ -882,8 +917,9 @@ export function renderFeatureBody(lang: FeatureLang, slug: FeatureSlug): string 
     + `<h2>${esc(c.faq)}</h2>`
     + `<div class="rh-feature-faq">${t.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}</div>`
     + '<section class="rh-feature-cta">'
-    + `<h2>${esc(c.ctaHeading)}</h2><p>${esc(c.ctaText[FEATURE_CTA[slug].kind])}</p>`
-    + `<div class="rh-landing-cta">${ctaButtons(lang, FEATURE_CTA[slug])}</div>`
+    + `<h2>${esc(c.ctaHeading)}</h2>`
+    + (signedIn ? '' : `<p>${esc(c.ctaText[FEATURE_CTA[slug].kind])}</p>`)
+    + `<div class="rh-landing-cta">${ctaButtons(lang, slug, signedIn)}</div>`
     + '</section>'
     + '</article>'
     + `<nav class="rh-feature-more" aria-label="${esc(c.more)}"><h2>${esc(c.more)}</h2><ul>${more}</ul></nav>`

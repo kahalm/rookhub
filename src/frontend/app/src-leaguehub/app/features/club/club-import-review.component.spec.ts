@@ -84,6 +84,12 @@ describe('ClubImportReviewComponent', () => {
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
   });
 
+  // d11-l-partien-gelesen-einzahl
+  it('eine einzelne Partie steht in der Einzahl', () => {
+    const el = create({ truncated: false, games: [PREVIEW.games[0]] });
+    expect(el.querySelector('.review-head')!.textContent!.replace(/\s+/g, ' ')).toContain('1 Partie gelesen — 1 wird importiert');
+  });
+
   it('am Handy (390 px) je Partie untereinander statt links-rechts scrollen', () => {
     const el = create();
     el.style.display = 'block';

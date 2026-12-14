@@ -1444,6 +1444,7 @@
         "engine": "RookHub-motor"
       },
       "depth": "mélység: {{depth}}",
+      "options": "Beállítások",
       "addBoard": "Tábla hozzáadása",
       "addTitle": "Táblák hozzáadása",
       "addSameRound": "Ebből a fordulóból",
@@ -1531,6 +1532,7 @@
         "toOngoing": "Az aktuális fordulóhoz ({{round}})",
         "atLichess": "Közvetítés a Lichessen",
         "more": "A forduló további {{count}} játszmája csak a Lichessen látható.",
+        "title": "Lichess-közvetítés",
         "notFound": "A Lichess-közvetítés ezen fordulója nem található."
       },
       "nodes": "{{nodes}} csomópont"
@@ -1887,6 +1889,7 @@
       "noCandidates": "Nincs más tanfolyam az összekapcsoláshoz.",
       "pick": "Összekapcsolás tanfolyammal",
       "linkButton": "Összekapcsolás",
+      "needCourse": "Előbb válassz egy tanfolyamot.",
       "linked": "Tanfolyamok összekapcsolva.",
       "unlinked": "Kapcsolat megszüntetve.",
       "failed": "Az összekapcsolás nem sikerült.",
@@ -2193,9 +2196,9 @@
       "startRating": "Kezdő értékelés",
       "stockfishDepth": "Stockfish mélység",
       "stockfishDepthHint": "1 (gyenge) – 24 (erős)",
-      "themes": "Témák (opcionális)",
+      "themes": "Témák",
       "themesPlaceholder": "pl. villa szeg",
-      "themesHint": "Témák keresése és kiválasztása — a feladványhoz egy is elég.",
+      "themesHint": "Nem kötelező — a feladványhoz a témák közül egy is elég.",
       "thresholdExplain": "Értékelések, ahol általában életet veszítesz. Módosítsd, hogy gyorsabban vagy lassabban ugorj át a könnyebb feladványokon.",
       "firstThreshold": "1. küszöb",
       "secondThreshold": "2. küszöb",
@@ -2660,7 +2663,8 @@
       "removeIncludeConfirm": "Eltávolítod „{{included}}” csoportot innen: „{{group}}”? A tagjai ott többé nem számítanak."
     },
     "daily": {
-      "intro": "Regenerate the daily puzzle for a date. The link stays the same — only the puzzle behind it changes. The previously assigned puzzle is retired and will never be drawn again for daily, random or blind puzzles.",
+      "intro": "Egy adott nap napi feladványának megtekintése vagy cseréje.",
+      "introHelp": "A hivatkozás ugyanaz marad. Az eddigi feladvány többé nem kerül elő napi, véletlen vagy vakfeladványként.",
       "dateLabel": "Date",
       "reload": "Reload",
       "puzzleId": "Puzzle ID",
@@ -2773,7 +2777,8 @@
     },
     "courseDl": {
       "title": "Tanfolyamok letöltése felhasználóktól",
-      "intro": "Húzz át egy Chessable-tanfolyamot, amely egy felhasználó tulajdona, repertoárként a saját fiókodba — az ő tárolt Chessable-hozzáférésén keresztül. Csak azok a felhasználók szerepelnek a listán, akik mentettek Chessable-bearert.",
+      "intro": "Vedd át egy felhasználó Chessable-tanfolyamát repertoárként vagy könyvként a saját fiókodba.",
+      "introHelp": "A tanfolyam a felhasználó Chessable-hozzáférésével töltődik be. Csak azok szerepelnek a listán, akik mentették a hozzáférésüket.",
       "selectUser": "Felhasználó",
       "showExpired": "A lejártak megjelenítése is",
       "refresh": "Lista frissítése",
@@ -2806,6 +2811,9 @@
       "confirmDelete": "Törlöd a(z) „{{name}}” szerepkört? A felhasználók elveszítik.",
       "nameLabel": "Név",
       "keyLabel": "Kulcs",
+      "permsTitle": "Jogosultságok",
+      "needKeyName": "Előbb add meg a kulcsot és a nevet.",
+      "badKey": "Kulcs: legalább két karakter kisbetűkből, számjegyekből, pontból, kötőjelből és aláhúzásból, az elején betűvel.",
       "keyHint": "kisbetűvel, pl. trainer (később nem módosítható)",
       "createTitle": "Szerepkör létrehozása",
       "createBtn": "Szerepkör létrehozása",
@@ -2902,7 +2910,8 @@
       "confirmPause": "Leállítod mind a(z) {{count}} szüneteltethető háttérszolgáltatást (elemzés, gyűjtés, átfésülések …)? A szünet újraindítás után is megmarad, amíg itt fel nem oldod."
     },
     "diagrams": {
-      "intro": "Könyvdiagramok, amelyeket olvasók javítottak vagy jelentettek, vagy könyvátnézés talált: javított állások, hibás állások és ki nem vágott diagramok. A hivatkozás az olvasót azon az oldalon nyitja meg.",
+      "intro": "Javított és jelentett könyvdiagramok ellenőrzésre.",
+      "introHelp": "A jelentések olvasóktól vagy könyvátnézésből származnak. A hivatkozás a könyvet azon az oldalon nyitja meg.",
       "book": "Könyv",
       "allBooks": "Összes könyv",
       "wrongTitle": "Hibás állások",
@@ -4154,6 +4163,7 @@
   },
   "worksheets": {
     "title": "Feladatlapok",
+    "settings": "A lap beállításai",
     "clipboard": "Vágólap",
     "clipboardEmpty": "Még nincs összegyűjtve semmi. Válaszd a „Küldés feladatlapra“ pontot egy tanfolyamnál, egy fejezetnél vagy egy megoldott feladvány után — ide kerül.",
     "count": "{{n}} állás",
@@ -5396,9 +5406,10 @@
       "message": "Mi a hiba?",
       "learnTitle": "Két kérdés, amely ezen az egy versenyen túl is segít",
       "namePattern": "Hogyan hívják az ilyen versenyeket a te vidékeden?",
-      "namePatternHint": "Egy helyi név segít, hogy minden jövőbeli kiírás jó helyre kerüljön.",
+      "namePatternLabel": "Helyi név",
       "namePatternMore": "A kort és a közönséget a verseny nevéből olvassuk ki, és ezek a nevek helyiek — Tirolban az utánpótlásversenyt „Schachrallye”-nak hívják. Aki egyszer megnevez egy ilyen jelölést, azzal eléri, hogy a sorozat minden jövőbeli kiírása jó helyre kerüljön.",
       "sourceLink": "Egy oldal, amelyen ez jobban látszik",
+      "sourceLinkLabel": "Link",
       "thanks": "Köszönjük — a jelzés megérkezett, és tudunk rá válaszolni.",
       "sendError": "A jelzést nem sikerült elküldeni. Próbáld meg még egyszer."
     },
@@ -6355,6 +6366,8 @@
   },
   "shareImage": {
     "title": "Mi legyen a képpel?",
+    "noImageTitle": "Nem érkezett kép",
+    "noFile": "Nem érkezett fotó – kérjük, oszd meg újra.",
     "imageAlt": "{{n}}. kép",
     "pickOne": "Több képet osztottál meg: az álláshoz a kiválasztott számít, a játszmalap mindegyiket oldalként használja.",
     "analyse": "Állás elemzése",
@@ -6966,7 +6979,8 @@
       "maiaStrength": "Maia erőssége",
       "correct": "Állás javítása",
       "correctTitle": "Állás javítása",
-      "correctHint": "Helyezz el, mozgass vagy távolíts el bábukat, és válaszd ki, ki lép. A javítás azonnal minden olvasóra érvényes; az adminisztrátorok látják, ki végezte. A diagramfelismerés javítását is segíti.",
+      "correctHint": "A javítás azonnal minden olvasóra érvényes.",
+      "correctHelp": "Helyezz el, mozgass vagy távolíts el bábukat, és válaszd ki, ki lép. Az adminisztrátorok látják, ki végezte a javítást. A diagramfelismerés javítását is segíti.",
       "correctSaved": "Állás javítva.",
       "correctFailed": "Az állást nem sikerült menteni.",
       "calcHelp": "A vonalak ezen az eszközön maradnak. Egy vonalat ellenőrizhetsz az elemzőtáblán, vagy bekapcsolhatod a motort.",
@@ -7621,7 +7635,6 @@
       "challengeName": "A kihívás neve",
       "challengeNameHint": "Ezt minden meghívott látja.",
       "name": "A gyűjtemény neve",
-      "nameOptional": "A gyűjtemény neve (nem kötelező)",
       "rename": "Gyűjtemény átnevezése",
       "inviteHint": "Aki elfogadja, a Woodpeckerben a gyűjtemény minden feladatát megoldhatja, a kurzus nélkül is. Maga a kurzus és a többi feladata zárva marad előtte. Látjátok egymás haladását, arányát és idejét ciklusonként.",
       "noFriends": "Még nincs barátod a RookHubon.",

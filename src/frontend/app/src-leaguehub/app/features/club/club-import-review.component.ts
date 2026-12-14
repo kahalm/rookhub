@@ -23,7 +23,7 @@ interface Editing { index: number; side: SideKey; text: string }
   imports: [PlayerSearchComponent],
   template: `
     <div class="review-head">
-      <p><b>{{ review.counts().total }} Partien gelesen</b> — {{ review.counts().take }} werden importiert,
+      <p><b>{{ review.counts().total }} {{ review.counts().total === 1 ? 'Partie' : 'Partien' }} gelesen</b> — {{ review.counts().take }} {{ review.counts().take === 1 ? 'wird' : 'werden' }} importiert,
         {{ review.counts().skip }} nicht@if (review.counts().unknown) {, bei {{ review.counts().unknown }} ist ein Spieler nicht (eindeutig) erkannt}.</p>
       @if (review.counts().optional) {
         <p class="small muted">{{ review.counts().optional }} ohne Gegner aus der Liga (nur in der Megabase) — nicht vorgewählt, anhaken nimmt sie trotzdem auf.</p>

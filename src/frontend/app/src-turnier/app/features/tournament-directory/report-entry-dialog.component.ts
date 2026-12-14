@@ -65,17 +65,19 @@ export interface ReportEntryDialogData {
         <app-help-hint [text]="'tournamentDirectory.report.namePatternMore' | translate" />
       </h3>
 
-      <p class="learn-hint">{{ 'tournamentDirectory.report.namePatternHint' | translate }}</p>
+      <!-- d13-t-melden-dialog-feldbeschriftung-abgeschnitten: die Frage als Text (bricht um), am Feld ein kurzer Name -->
+      <p class="learn-hint">{{ 'tournamentDirectory.report.namePattern' | translate }}</p>
 
       <mat-form-field appearance="outline" class="full">
-        <mat-label>{{ 'tournamentDirectory.report.namePattern' | translate }}</mat-label>
+        <mat-label>{{ 'tournamentDirectory.report.namePatternLabel' | translate }}</mat-label>
         <input matInput [(ngModel)]="namePattern" />
       </mat-form-field>
 
-      <mat-form-field appearance="outline" class="full">
+      <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
         <mat-icon matPrefix>link</mat-icon>
-        <mat-label>{{ 'tournamentDirectory.report.sourceLink' | translate }}</mat-label>
+        <mat-label>{{ 'tournamentDirectory.report.sourceLinkLabel' | translate }}</mat-label>
         <input matInput type="url" inputmode="url" placeholder="https://" [(ngModel)]="sourceLink" />
+        <mat-hint>{{ 'tournamentDirectory.report.sourceLink' | translate }}</mat-hint>
       </mat-form-field>
 
       @if (failed()) {

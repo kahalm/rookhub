@@ -49,7 +49,8 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
         <button type="button" class="mp-nav" (click)="go(1)" [disabled]="index() >= items().length - 1" aria-label="Nächste Stellung">›</button>
       } @else { <span class="mp-nav-slot" aria-hidden="true"></span> }
     </div>
-    <mat-dialog-content>
+    <!-- d13-l-plus-fenster-kein-weiterscroll-hinweis: Weiterscroll-Schatten (DESIGN 5.6), der Bearbeiten-Teil ist höher als 65vh -->
+    <mat-dialog-content class="rh-scroll-hint">
       @if (current()?.game?.subtitle; as sub) { <div class="mp-sub">{{ sub }}</div> }
       @if (loading()) {
         <p class="mp-msg">Lädt …</p>
@@ -68,15 +69,16 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
         }
         @if (saveError()) { <p class="mp-msg err" role="alert">{{ saveError() }}</p> }
         @if (saved()) { <p class="mp-msg ok" role="status">Gespeichert.</p> }
-        <!-- d9-l-plus-fenster-speichern-abstand: ein gesperrtes „Speichern“ nennt seinen Grund (DESIGN 2, Grundsatz 8) -->
-        @if (editing() && !dirty() && !busy() && !saved()) {
-          <p class="mp-why" id="mp-why">Zum Speichern erst eine Klassifizierung oder Bemerkung ändern.</p>
-        }
       } @else {
         <p class="mp-msg">Keine interessanten Stellungen.</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions class="mp-actions">
+      <!-- d9-l-plus-fenster-speichern-abstand: ein gesperrtes „Speichern“ nennt seinen Grund (DESIGN 2, Grundsatz 8);
+           d13-l-plus-fenster-speichern-grund-ausser-sicht: hier statt am Ende des scrollenden Inhalts, dort stand er nie im Bild -->
+      @if (current() && editing() && !dirty() && !busy() && !saved()) {
+        <p class="mp-why" id="mp-why">Zum Speichern erst eine Klassifizierung oder Bemerkung ändern.</p>
+      }
       @if (current(); as it) { <button type="button" class="btn-link" (click)="show(it)">In der Partie zeigen</button> }
       <span class="spacer"></span>
       <button type="button" class="btn-link" mat-dialog-close>Schließen</button>
@@ -106,7 +108,7 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
     .spacer { flex: 1; }
     /* d9: Material gibt den Abstand nur mat-buttons — „Schließen“ klebte am Rahmen von „Speichern“ (DESIGN 3.2: 8 px) */
     .mp-actions { gap: 8px; flex-wrap: wrap; }
-    .mp-why { margin: 8px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .mp-why { flex: 1 0 100%; margin: 0; font-size: 0.85rem; color: var(--muted); text-align: right; }
   `],
 })
 export class MarkedPositionsDialogComponent {

@@ -60,6 +60,10 @@ html.rh-landing-skip .rh-landing-static { visibility: hidden; }
 
   a { display: inline-block; padding-block: 10px; }
 }
+// Trennpunkte über `.rh-dots` (DESIGN 5.13); inline-flex, damit die Links nicht über die ganze Breite wachsen.
+.rh-landing-try .rh-dots { display: inline-flex; max-width: 100%; vertical-align: baseline; }
+// Die Links haben 10 px Polster oben (Tippziel) — der Trennpunkt beginnt auf derselben Höhe wie ihr Text.
+.rh-landing-try .rh-dots > * + *::before { top: 10px; }
 
 .rh-landing-features h2 { font-size: 1.5rem; margin: 16px 0 12px; }
 .rh-landing-grid {

@@ -202,6 +202,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     const size = hostWidth || 400;
     el.style.width = `${size}px`;
     el.style.height = `${size}px`;
+    this.markMini(el, size);
 
     // WICHTIG: NICHT mit viewOnly:true initialisieren — Chessground bindet die
     // Maus-/Touch-Listener (inkl. Rechtsklick-Zeichnen) nur beim Init und
@@ -275,12 +276,19 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.appliedWidth = w;
     el.style.width = `${w}px`;
     el.style.height = `${w}px`;
+    this.markMini(el, w);
     if (container) {
       container.style.width = `${w}px`;
       container.style.height = `${w}px`;
     }
     this.ground?.redrawAll();
     this.flushPendingArrows(true);
+  }
+
+  /** Mini-Brett (unter 200 px): ohne Koordinaten (`.cg-mini`, styles.scss) — auf 11–20 px breiten Feldern liegen sie
+   *  unter bzw. über den Figuren (d13-rk-minibrett-koordinaten). Im Brett-Vollbild wird neu gemessen, dort sind sie da. */
+  private markMini(el: HTMLElement, width: number): void {
+    el.classList.toggle('cg-mini', width < 200);
   }
 
   /** Zurückgehaltene Pfeile setzen, sobald das Brett eine Breite hat (vorher frisch messen lassen). */

@@ -35,7 +35,9 @@
 .suggestions button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
 
 .radius { display: flex; flex-direction: column; }
-.radius mat-slider { width: 100%; }
+/* width: auto — Material gibt dem Regler 2 × 8 px Außenabstand; mit 100 % war er 16 px breiter als die Felder und der Dialog scrollte
+   waagrecht (d13-t-suchprofil-dialog-scrollt-waagrecht). Die Flex-Spalte streckt ihn auf Feldbreite. */
+.radius mat-slider { width: auto; }
 
 .ok { color: var(--mat-sys-primary); }
 

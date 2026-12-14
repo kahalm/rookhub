@@ -115,6 +115,13 @@ const KNOWN_REASONS = new Set(['too-many-open', 'no-engine', 'too-many-jobs', 'i
     .ev { font-size: .72rem; opacity: .8; }
     .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
     .depth { width: 120px; }
+    /* Touch (d13-rk-zuege-vergleichen-chips-tippziel-klein, wie shared/mark-position): sichtbar 36 px, Trefferfläche 44 px.
+       ::after misst ab der Innenkante, daher 5 px = 1 px Rahmen + 4 px. */
+    @media (pointer: coarse) {
+      .moves { gap: 8px; }
+      .mv { position: relative; min-height: 36px; min-width: 44px; justify-content: center; }
+      .mv::after { content: ''; position: absolute; inset: -5px -1px; }
+    }
   `],
 })
 export class MoveCompareDialogComponent implements OnInit {

@@ -118,7 +118,7 @@ export interface CourseSection {
         @for (s of sections; track s.titleKey) {
           @if (s.items.length > 0) {
             <section class="course-section">
-              <div class="section-head">
+              <div class="overview-section-head">
                 <h2>{{ s.titleKey | translate }}</h2>
                 <app-help-hint icon="info_outline" [text]="s.hintKey | translate" />
               </div>
@@ -155,7 +155,7 @@ export interface CourseSection {
 
   `,
   styles: [`
-    .courses-container { max-width: min(var(--page-max-width), 96vw); margin: 24px auto; padding: 0 16px; }
+    .courses-container { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; }
     /* UI-Sweep 2026-10-11 (Nachprüfung Runde 3): am Handy standen Titel und zwei Knöpfe gedrängt nebeneinander (Knöpfe übereinander) — die Knöpfe
        rücken in eine eigene Zeile unter den Titel. */
     /* UI-Sweep z1 (z1-rk-courses-banner-vorlauf): am Handy bleiben die Knöpfe als Symbolknöpfe in der Titelzeile,
@@ -184,15 +184,12 @@ export interface CourseSection {
                       background: color-mix(in srgb, currentColor 7%, transparent);
                       color: color-mix(in srgb, var(--rh-ink) 80%, transparent); }
     .offline-banner mat-icon { flex: 0 0 auto; opacity: 0.7; }
-    /* UI-Sweep z1: die Unterzeile je Abschnitt steht im ⓘ des Abschnittskopfs. */
-    .section-head { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; }
-    .course-section h2 { font-size: 1.05rem; font-weight: 600; margin: 0; letter-spacing: .01em; }
+    /* UI-Sweep z1: die Unterzeile je Abschnitt steht im ⓘ des Abschnittskopfs (.overview-section-head, src/_overview.scss). */
     /* Kartenraster: .overview-grid (src/_overview.scss) — dieselben Spalten wie /repertoires (d12-rk-uebersichten-kartenraster). */
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): der erste Kurs begann bei 47 % der Höhe —
-       oben 8 statt 24 px, Kopf und Abschnittskopf mit 4–8 px statt 10–16 px Abstand. */
+       oben 8 statt 16 px wie bei den Repertoires; Kopf und Abschnittskopf knapper in src/_overview.scss. */
     @media (max-width: 768px) and (max-height: 720px) {
-      .courses-container { margin-top: 8px; }
-      .section-head { margin-bottom: 6px; }
+      .courses-container { padding-top: 8px; }
     }
     @media (min-width: 2400px) {
       .courses-container { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }

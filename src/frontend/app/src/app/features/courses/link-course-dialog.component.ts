@@ -61,10 +61,17 @@ export interface LinkCourseDialogData {
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <!-- d13-rk-kurs-verknuepfen-gesperrt-ohne-grund: Grund links in der Knopfleiste (DESIGN 5.6). -->
+      @if (data.candidates.length > 0 && !selected && !busy) {
+        <span class="why" role="status">{{ 'courses.link.needCourse' | translate }}</span>
+      }
       <button mat-button (click)="dialogRef.close(changed)">{{ 'common.close' | translate }}</button>
-      <button mat-flat-button color="primary" [disabled]="!selected || busy" (click)="link()">
-        {{ 'courses.link.linkButton' | translate }}
-      </button>
+      <!-- Ohne Kandidaten nennt schon der Inhalt den Grund — kein Knopf, der nie gehen kann. -->
+      @if (data.candidates.length > 0) {
+        <button mat-flat-button color="primary" class="link-btn" [disabled]="!selected || busy" (click)="link()">
+          {{ 'courses.link.linkButton' | translate }}
+        </button>
+      }
     </mat-dialog-actions>
   `,
   styles: [`

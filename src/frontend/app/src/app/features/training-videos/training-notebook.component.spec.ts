@@ -49,6 +49,7 @@ describe('TrainingNotebookComponent', () => {
     expect(el.querySelectorAll('.theme').length).toBe(1);
     expect(el.querySelector('.theme-text')!.textContent).toContain('Gegen das Läuferpaar');
     expect(el.querySelector('.opening app-chess-board')).not.toBeNull();
+    expect(el.querySelector('.opening .to-move')!.textContent).toContain('common.whiteToMove');   // d13-rk-minibrett-koordinaten
     expect(el.querySelector('.rep-moves')!.textContent).toContain('Nd2');
     expect(el.querySelector('.rep-moves')!.textContent).toContain('Nc3');
     expect(el.querySelector('.nb-open-board')!.getAttribute('href')).toContain('/analysis?fen=');
@@ -63,6 +64,38 @@ describe('TrainingNotebookComponent', () => {
     // erster Reiter = Eröffnung; Partie-Link der Lehrpartie führt zur Stunde an der Notizzeit
     const link = el.querySelector('.all .nb-game')!.getAttribute('href')!;
     expect(link).toBe('/training-videos/1?t=600');
+  });
+
+  // d13-rk-notizbuch-zu-lang: zuerst 6 Themen und 15 Notizen je Kategorie, der Rest auf Zuruf.
+  it('lange Listen gekürzt; „Alle n zeigen“ öffnet, Kategorie-, Filter- und Suchwechsel kürzen wieder', async () => {
+    const note = (id: number, category: string) => nbNote({ id, lessonId: id % 2 ? 1 : 2, date: id % 2 ? '2025-05-20' : '2026-08-18', category, text: 'N' + id, hasVideo: false });
+    const notes = [...Array.from({ length: 20 }, (_, i) => note(i + 1, 'plan')), ...Array.from({ length: 16 }, (_, i) => note(i + 101, 'endspiel'))];
+    const themes = Array.from({ length: 8 }, (_, i) => ({ lessons: 2, noteId: i + 1, category: 'plan', noteIds: [i + 1] }));
+    const fixture = await render({ notebook: () => of({ ...notebook(), notes, themes, openings: [] }) });
+    const el: HTMLElement = fixture.nativeElement;
+    const cmp = fixture.componentInstance;
+    const count = (sel: string) => el.querySelectorAll(sel).length;
+    const click = async (sel: string) => { (el.querySelector(sel) as HTMLButtonElement).click(); await fixture.whenStable(); };
+
+    expect(count('.theme')).toBe(6);
+    await click('.nb-more-themes');
+    expect(count('.theme')).toBe(8);
+    expect(el.querySelector('.nb-more-themes')).toBeNull();
+
+    expect(count('.all .note')).toBe(15);
+    expect(cmp.tabs().map(t => t.count)).toEqual([20, 16]);   // die Reiter nennen die volle Zahl
+    await click('.nb-more-notes');
+    expect(count('.all .note')).toBe(20);
+    expect(el.querySelector('.nb-more-notes')).toBeNull();
+
+    cmp.category.set('endspiel');
+    await fixture.whenStable();
+    expect(count('.all .note')).toBe(15);
+    await click('.nb-more-notes');
+    expect(count('.all .note')).toBe(16);
+    cmp.search.set({ q: 'x', ids: new Set(notes.map(n => n.id)), truncated: false, error: null });
+    await fixture.whenStable();
+    expect(count('.all .note')).toBe(15);
   });
 
   it('„▶ anhören“ klappt den Ausschnitt-Player auf, Rohzitat separat; ohne Video kein Knopf', async () => {

@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Chess } from 'chess.js';
-import { Observable, map, of } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, take } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { apiErrorText } from '../../../core/api-error';
 import { GamesService } from '../../games/games.service';
@@ -133,7 +133,14 @@ export class RoomStartPageComponent implements OnInit {
 
   prepare(): void {
     this.loadFailed.set(null);
-    this.load().subscribe({
+    // FALLE Kaltstart (d13-rk-raum-neu-roher-schluessel, wie core/blocked-notice.ts): Turnierseite und ClubHub öffnen diese
+    // Adresse in einem neuen Tab. `instant()` lieferte vor der Sprachdatei den rohen Schlüssel als Raumnamen — `get()`
+    // wartet auf die laufende Datei, danach stimmen Name, Datum und Fehlertexte. Scheitert sie, geht es ohne weiter.
+    this.translate.get('analysisRoom.defaultTitle').pipe(
+      take(1),
+      catchError(() => of(null)),
+      switchMap(() => this.load()),
+    ).subscribe({
       next: seed => {
         if (!seed) { this.loadFailed.set(this.translate.instant('analysis.liveLoadFailed')); return; }
         const fromQuery = (this.route.snapshot.queryParamMap.get('title') ?? '').trim().slice(0, 120);

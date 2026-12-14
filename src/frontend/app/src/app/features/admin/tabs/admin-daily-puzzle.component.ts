@@ -9,9 +9,11 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { IsoDateFieldComponent } from '../../../shared/date-field/iso-date-field.component';
 import { AdminService, DailyPuzzleInfo } from '../../../core/admin.service';
+import { bookDisplayName } from '../../puzzles/book-title.util';
 import { apiErrorText } from '../../../core/api-error';
 
 /**
@@ -24,7 +26,7 @@ import { apiErrorText } from '../../../core/api-error';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, TranslatePipe, LoadingSpinnerComponent, IsoDateFieldComponent,
+    MatFormFieldModule, MatInputModule, TranslatePipe, HelpHintComponent, LoadingSpinnerComponent, IsoDateFieldComponent,
   ],
   templateUrl: './admin-daily-puzzle.component.html',
   styleUrl: './admin-daily-puzzle.component.scss',
@@ -33,6 +35,8 @@ export class AdminDailyPuzzleComponent implements OnInit {
   readonly today = new Date().toISOString().slice(0, 10);
   dailyDate = new Date().toISOString().slice(0, 10);
   dailyPuzzle: DailyPuzzleInfo | null = null;
+  /** Buchtitel statt Dateiname (DESIGN 2.7); die LineId steht als Tooltip an der Puzzle-ID. */
+  readonly bookName = bookDisplayName;
   dailyLoading = false;
   dailyRegenerating = false;
   /** Admin-Seite OnPush + Angular 22: nach HTTP selbst markieren, sonst bleibt der Ladekreis stehen (UI-Sweep 10.11.2026). */

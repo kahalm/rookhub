@@ -14,6 +14,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, catchError, map, of, switchMap } from 'rxjs';
 import { formatSecondsClock } from '../../shared/clock-format.util';
 import { ClampMoreDirective } from '../../shared/clamp-more/clamp-more.directive';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { mediaSignal } from '../../shared/layout/wide-media';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
@@ -78,21 +81,24 @@ interface SearchState {
   selector: 'app-training-videos-list',
   standalone: true,
   imports: [DatePipe, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatProgressBarModule, TranslatePipe, ClampMoreDirective, LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe],
+    MatProgressBarModule, TranslatePipe, ClampMoreDirective, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe],
   template: `
     <div class="page">
       <div class="header">
-        <h1>{{ 'trainingVideos.title' | translate }}</h1>
+        <!-- d13-rk-trainerstunden-liste-vorlauf: Einleitung im ? am Titel; am Handy stehen alle Nebenknöpfe als Symbol
+             in der Titel- bzw. Suchzeile (Name dann im aria-label/Tooltip, DESIGN 4.6). -->
+        <h1>{{ 'trainingVideos.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'trainingVideos.intro' | translate" /></span></h1>
         <div class="header-actions">
-          <a mat-stroked-button routerLink="/training-videos/notebook" class="tv-notebook">
-            <mat-icon>menu_book</mat-icon>{{ 'trainingVideos.notebook.open' | translate }}
+          <a mat-stroked-button routerLink="/training-videos/notebook" class="tv-notebook compact"
+             [appIconLabel]="narrow() ? ('trainingVideos.notebook.open' | translate) : ''">
+            <mat-icon>menu_book</mat-icon><span class="btn-text">{{ 'trainingVideos.notebook.open' | translate }}</span>
           </a>
-          <a mat-stroked-button routerLink="/training-videos/questions" class="tv-questions">
-            <mat-icon>quiz</mat-icon>{{ 'trainingVideos.questionSet' | translate }}
+          <a mat-stroked-button routerLink="/training-videos/questions" class="tv-questions compact"
+             [appIconLabel]="narrow() ? ('trainingVideos.questionSet' | translate) : ''">
+            <mat-icon>quiz</mat-icon><span class="btn-text">{{ 'trainingVideos.questionSet' | translate }}</span>
           </a>
         </div>
       </div>
-      <p class="intro">{{ 'trainingVideos.intro' | translate }}</p>
 
       <section class="search" [attr.aria-label]="'trainingVideos.search.title' | translate">
         <form class="search-row" (submit)="$event.preventDefault(); submit()">
@@ -101,11 +107,13 @@ interface SearchState {
             <input matInput name="q" [value]="query()" (input)="query.set($any($event.target).value)" autocomplete="off" />
             @if (hint(); as h) { <mat-hint>{{ h | translate }}</mat-hint> }
           </mat-form-field>
-          <button mat-flat-button color="primary" type="submit" class="tv-search">
-            <mat-icon>search</mat-icon>{{ 'common.search' | translate }}
+          <button mat-flat-button color="primary" type="submit" class="tv-search compact"
+                  [appIconLabel]="narrow() ? ('common.search' | translate) : ''">
+            <mat-icon>search</mat-icon><span class="btn-text">{{ 'common.search' | translate }}</span>
           </button>
-          <button mat-stroked-button type="button" class="tv-setup" (click)="openSetup()">
-            <mat-icon>grid_on</mat-icon>{{ 'trainingVideos.search.setup' | translate }}
+          <button mat-stroked-button type="button" class="tv-setup compact" (click)="openSetup()"
+                  [appIconLabel]="narrow() ? ('trainingVideos.search.setup' | translate) : ''">
+            <mat-icon>grid_on</mat-icon><span class="btn-text">{{ 'trainingVideos.search.setup' | translate }}</span>
           </button>
         </form>
 
@@ -226,12 +234,13 @@ interface SearchState {
     </div>
   `,
   styles: [`
-    .page { max-width: var(--page-max-width); margin: 0 auto; padding: 16px; box-sizing: border-box; }
+    .page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; }
+    /* Breitbild-Stufe wie die übrigen Kartenraster (DESIGN 4.1). */
+    @media (min-width: 2400px) { .page { max-width: min(var(--page-max-width-wide, 1880px), 96vw); } }
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .header h1 { margin: 0; }
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
-    .intro { margin: 8px 0 16px; }
-    .search { margin-bottom: 24px; }
+    .search { margin: 8px 0 24px; }
     .search-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
     .q-field { flex: 1 1 260px; min-width: 0; }
     .search-row button { min-height: 44px; margin-top: 6px; }
@@ -263,6 +272,20 @@ interface SearchState {
     .games li { min-width: 0; overflow-wrap: anywhere; }
     .chip { font-size: .72rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); white-space: nowrap; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 4px; }
+    /* Handy: Titel + zwei Symbolknöpfe in einer Zeile, Suchfeld + zwei Symbolknöpfe in der nächsten (erst unter ~270 px
+       Breite, also bei großer UI-Größe, brechen die Knöpfe um). Grenze wie das Signal narrow. */
+    @media (max-width: 599.98px) {
+      .header { gap: 8px; }
+      .header h1 { flex: 1 1 10rem; min-width: 0; font-size: 1.5rem; overflow-wrap: anywhere; }
+      .header-actions { flex: none; }
+      .q-field { flex: 1 1 8rem; }
+      .search { margin-bottom: 12px; }
+      .page .compact { width: 44px; min-width: 44px; height: 44px; padding: 0; }
+      .page .compact > mat-icon { margin: 0; }
+      .compact .btn-text { display: none; }
+    }
+    /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): die erste Stunde beginnt unter 40 % der Höhe. */
+    @media (max-width: 768px) and (max-height: 720px) { .page { padding-top: 8px; } }
   `],
 })
 export class TrainingVideosListComponent implements OnInit {
@@ -273,6 +296,8 @@ export class TrainingVideosListComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Handy: Nebenknöpfe nur als Symbol — dann trägt `appIconLabel` den Namen. Dieselbe Grenze wie im Stil. */
+  readonly narrow = mediaSignal('(max-width: 599.98px)');
   readonly lessons = signal<TrainingLessonListItem[]>([]);
   readonly loading = signal(true);
   readonly loadFailed = signal(false);

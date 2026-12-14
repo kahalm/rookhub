@@ -37,7 +37,9 @@ import { activityKindIcon } from './activity-timer-tile.component';
        die letzten drei Karten der Trainingsziele stumpf aneinanderstießen (0px Abstand). */
     :host { display: block; margin-bottom: 16px; }
     .preset-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: start; }
-    .preset-form .actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+    .preset-form .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+    /* Grund des gesperrten Knopfs: eigene Zeile darunter. */
+    .why { flex: 1 0 100%; font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); }
     .preset-list { list-style: none; padding: 0; margin: 12px 0 0; }
     .preset-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .preset-list .p-icon { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }

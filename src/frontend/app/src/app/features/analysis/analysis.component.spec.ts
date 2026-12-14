@@ -2505,6 +2505,22 @@ describe('AnalysisComponent Partie-Titel im Kopf', () => {
     expect(h1.getAttribute('title')).toBe('Gukesh D – Carlsen, Magnus');
     expect(h1.classList).toContain('game-title');
     expect((fixture.nativeElement.querySelector('.game-meta') as HTMLElement).textContent).toContain('Tata Steel');
+    // d13-rk-analyse-partietitel-gekappt: Umbruch auf zwei Zeilen statt „…“ in einer (am Touch fehlt der Tooltip)
+    for (const sel of ['.game-title', '.game-meta']) {
+      const style = getComputedStyle(fixture.nativeElement.querySelector(sel) as HTMLElement);
+      expect(style.whiteSpace).withContext(sel).toBe('normal');
+      expect(style.getPropertyValue('-webkit-line-clamp')).withContext(sel).toBe('2');
+    }
+    fixture.destroy();
+  });
+
+  // d13-rk-analyse-pgn-knoepfe-ohne-abstand: „PGN laden“ stand lose über den Partie-Aktionen und klebte an ihnen (0 px).
+  it('Vorlage: „PGN laden“ und die Partie-Aktionen teilen sich eine Zeile bzw. haben beim Umbruch 8 px Abstand', async () => {
+    const fixture = await renderAnalysis({});
+    const row = fixture.nativeElement.querySelector('.io-card .pgn-actions') as HTMLElement;
+    const load = row.querySelector(':scope > button')!.getBoundingClientRect();
+    const next = row.querySelector(':scope > app-analysis-game-actions button')!.getBoundingClientRect();
+    expect(Math.max(next.left - load.right, next.top - load.bottom)).toBeGreaterThanOrEqual(7.5);
     fixture.destroy();
   });
 
@@ -2647,7 +2663,7 @@ describe('AnalysisComponent Seitenleiste: Beschriftungen passen (UX-048)', () =>
 
   it('die FEN-Karte zeigt nur „FEN laden" und „Stellung aufbauen" — Kopieren bleibt im ⋮-Menü', async () => {
     const fixture = await renderAnalysis();
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('.io-actions button')) as HTMLElement[];
+    const buttons = Array.from(fixture.nativeElement.querySelectorAll('.io-actions:not(.pgn-actions) button')) as HTMLElement[];
     expect(buttons.map(b => b.querySelector('.mdc-button__label')!.textContent!.trim()))
       .toEqual(['analysis.loadFen', 'analysis.setup.button']);
     fixture.destroy();

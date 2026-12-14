@@ -11,6 +11,38 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.154.0', date: '2026-12-14', changes: [
+      {
+        en: 'Less scrolling before you get to the point: on phones and large-type e-readers, saved games, master games, worksheets, training lessons, duels, live boards and the LeagueHub season report start much higher. Filters and settings are folded behind one button; active filters stay visible as chips.',
+        de: 'Schneller am Ziel: Auf dem Handy und auf E-Readern mit großer Schrift beginnen Gespeicherte Partien, Meisterpartien, Aufgabenblätter, Trainerstunden, Duelle, Live-Bretter und der Saisonbericht in LeagueHub deutlich weiter oben. Filter und Einstellungen liegen hinter einem Knopf, gesetzte Filter bleiben als Chips sichtbar.',
+      },
+      {
+        en: 'Repertoire trainer in full screen: on landscape tablets and e-readers the buttons and comments are now next to the board again instead of below it.',
+        de: 'Repertoire-Trainer im Vollbild: Auf quer gehaltenen Tablets und E-Readern stehen Knöpfe und Kommentare wieder neben dem Brett statt darunter.',
+      },
+      {
+        en: 'Live boards: the source of a board has its own line, results read “½–½” or “1–0” everywhere, device options are behind “Settings”, and an invalid shared link shows a way on. If Lichess is overloaded, the page says so and keeps trying.',
+        de: 'Live-Bretter: Die Herkunft eines Bretts hat eine eigene Zeile, Ergebnisse heißen überall „½–½“ oder „1–0“, die Geräte-Schalter liegen hinter „Einstellungen“, und ein ungültiger Link zeigt einen Weg weiter. Ist Lichess überlastet, steht das da und die Seite versucht es weiter.',
+      },
+      {
+        en: 'LeagueHub: the board of a shared game uses the space on large screens, the league pairing list in the import overview is no longer cut off, and the “+” window says why “Save” is disabled.',
+        de: 'LeagueHub: Das Brett einer geteilten Partie nutzt den Platz auf großen Bildschirmen, die Ligapaarung in der Import-Übersicht wird nicht mehr abgeschnitten, und das „+“-Fenster sagt, warum „Speichern“ gesperrt ist.',
+      },
+      {
+        en: 'Clearer everywhere: disabled buttons name the reason, cut-off tables and lists show that they scroll, small boards no longer print coordinates over the pieces, and long numbers are grouped (130,544).',
+        de: 'Überall klarer: Gesperrte Knöpfe nennen den Grund, abgeschnittene Tabellen und Listen zeigen, dass es weitergeht, kleine Bretter drucken keine Koordinaten mehr über die Figuren, und große Zahlen sind gegliedert (130.544).',
+      },
+      {
+        en: 'E-ink mode: the goals tracker, training-time bars and the frame around the current piece use black, white and grey instead of faint colours.',
+        de: 'E-Ink-Modus: Ziele-Tracker, Trainingszeit-Balken und der Rahmen um die aktuelle Figur in Schwarz, Weiß und Grau statt in blassen Farben.',
+      },
+      {
+        en: 'Admin: wide tables keep the first column in view, reported diagrams show both positions as boards, and the daily puzzle shows the book title.',
+        de: 'Admin: Breite Tabellen halten die erste Spalte fest, gemeldete Diagramme zeigen die Stellungen als Brett, und das Tagespuzzle nennt den Buchtitel.',
+      },
+    ],
+  },
+  {
     version: '1.153.4', date: '2026-12-14', changes: [
       {
         en: 'Under the hood: stylesheets of the live boards and of LeagueHub split into smaller files. Nothing changes for you.',

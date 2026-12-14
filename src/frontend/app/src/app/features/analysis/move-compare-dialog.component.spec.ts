@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MoveCompareDialogComponent, legalMoves } from './move-compare-dialog.component';
+import { coarseRuleFor } from '../../testing/coarse-pointer-rules';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -123,6 +124,20 @@ describe('MoveCompareDialogComponent', () => {
     expect(chips.some(t => t.includes('Sf3'))).toBeTrue();
     expect(chips.some(t => t.includes('Nf3'))).toBeFalse();
     expect(chips.some(t => t.includes('Sc3'))).toBeTrue();
+  });
+
+  // d13-rk-zuege-vergleichen-chips-tippziel-klein: die Zug-Pillen waren am Touch-Gerät nur 28 px hoch.
+  it('move chips: coarse pointer gets at least 36 px height, 44 px hit area and rows that do not overlap', () => {
+    make();
+    const chip = coarseRuleFor('.mv')!;
+    expect(chip).withContext('rule for .mv under (pointer: coarse)').toBeDefined();
+    const minH = parseFloat(chip.style.minHeight);
+    expect(minH).toBeGreaterThanOrEqual(36);
+    expect(parseFloat(chip.style.minWidth)).toBeGreaterThanOrEqual(44);
+    const hit = coarseRuleFor('.mv', '::after')!;
+    const grow = -parseFloat(hit.style.top) - 1;   // abzüglich 1 px Rahmen
+    expect(minH + 2 * grow).toBeGreaterThanOrEqual(44);
+    expect(parseFloat(coarseRuleFor('.moves')!.style.gap)).toBeGreaterThanOrEqual(2 * grow);
   });
 
   it('with an engine shows neither the note nor a reason', () => {

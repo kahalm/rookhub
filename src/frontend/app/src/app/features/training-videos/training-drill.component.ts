@@ -159,7 +159,7 @@ const WRONG_MOVE_SHOW_MS = 700;
     </div>
   `,
   styles: [`
-    .page { max-width: var(--page-max-width); margin: 0 auto; padding: 16px; box-sizing: border-box; }
+    .page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; }
     .header { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
     .title { display: flex; align-items: center; gap: 4px; min-width: 0; }
     .header h1 { margin: 0; font-size: 1.4rem; }

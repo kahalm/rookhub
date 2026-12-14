@@ -20,7 +20,8 @@ import { ClubContextService } from './core/club-context.service';
  *  und „Vereine" (z3-l-reiter-springen): sonst sprangen Wortmarke und Reiter beim Wechsel um ~230 px; das Formular von
  *  „Partien hinzufügen" bleibt per leaguehub.scss linksbündig schmal, die Vereine-Tabelle nutzt die Breite. */
 // d12-l-nav-umbruch-einzelwort: auch Übersicht und Saisonbericht (Reiter seit 1.04x) — sonst sprang der Kopf beim Wechsel dorthin.
-const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragungen|bericht|s\/[^/?#]+)?(?:[?#]|$)/;
+// d13-l-geteilte-partie-brett-klein: auch die geteilte Partie (/partie/{token}) — Brett und Zugliste nebeneinander brauchen die Breite.
+const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragungen|bericht|s\/[^/?#]+|partie\/[^/?#]+)?(?:[?#]|$)/;
 
 /**
  * Hülle von LeagueHub: Wortmarke, rechts Anmelden bzw. Name + Abmelden, unten Version und Datenschutz.
@@ -163,7 +164,8 @@ export class LeagueHubAppComponent implements OnInit {
     const left = on.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
     const right = left + on.offsetWidth, pad = 28;
     if (left < bar.scrollLeft) bar.scrollLeft = Math.max(0, left - pad);
-    else if (right > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = right - bar.clientWidth + pad;
+    // d13-l-aktiver-reiter-in-der-maske: die letzten 28 px blendet die Maske aus — dort gilt der Reiter noch nicht als sichtbar.
+    else if (right > bar.scrollLeft + bar.clientWidth - pad) bar.scrollLeft = right - bar.clientWidth + pad;
   }
 
   /** Verein wechseln: gemerkt, dann die Seite neu — nichts vom alten Verein (Listen, Entwürfe, Formulare) bleibt stehen. */

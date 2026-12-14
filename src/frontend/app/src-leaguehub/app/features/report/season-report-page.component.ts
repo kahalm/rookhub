@@ -48,6 +48,14 @@ const KIND_PUBLIC: Record<string, string> = {
         <h1>Saisonbericht</h1>
         @if (options(); as o) {
           @if (o.leagues.length) {
+            <!-- d13-l-bericht-kopf-handy-zu-hoch: am Handy EINE Zeile mit der Wahl + „Ändern ▾“ wie auf der Prognoseseite
+                 (.pick-bar/.pick-area in leaguehub.scss); breit bleibt alles offen. -->
+            <div class="pick-bar">
+              <span class="pick-sum">{{ pickSummary() }}</span>
+              <button type="button" class="btn-sec pick-change" [attr.aria-expanded]="pickOpen()" aria-controls="sr-pick"
+                      (click)="pickOpen.set(!pickOpen())">{{ pickOpen() ? 'Fertig ▴' : 'Ändern ▾' }}</button>
+            </div>
+            <div class="pick-area" id="sr-pick" [class.open]="pickOpen()">
             <div class="pick sr-pick">
               <label>Liga und Saison
                 <select [value]="tnr() ?? ''" (change)="pickLeague($any($event.target).value)">
@@ -71,6 +79,7 @@ const KIND_PUBLIC: Record<string, string> = {
                 }
               }
             </div>
+            </div>
           }
         }
         <div class="seg sr-edition" role="group" aria-label="Fassung">
@@ -84,8 +93,9 @@ const KIND_PUBLIC: Record<string, string> = {
       } @else if (options()?.leagues?.length === 0) {
         <p class="muted">Noch keine Liga mit einer Mannschaft des Vereins.</p>
       } @else if (report(); as r) {
-        <p class="sr-sub">{{ tn(r.team) }} · {{ r.league }} {{ r.season }} · nach Runde {{ r.played }} von {{ r.rounds }}
-          @if (edition() === 'public') { <span class="muted">· öffentliche Fassung (Entwurf, nur für Vereinsmitglieder sichtbar)</span> }</p>
+        <!-- Am Handy steht die Wahl schon in der Auswahlzeile, die Fassung im Schalter — übrig bleibt der Satz zum Entwurf (d13). -->
+        <p class="sr-sub" [class.pub]="edition() === 'public'"><span class="sr-wide">{{ tn(r.team) }} · {{ r.league }} {{ r.season }} · nach Runde {{ r.played }} von {{ r.rounds }}</span>
+          @if (edition() === 'public') { <span class="muted"><span class="sr-wide">· öffentliche Fassung (</span>Entwurf, nur für Vereinsmitglieder sichtbar<span class="sr-wide">)</span></span> }</p>
         <!-- UI-Sweep 2026-11-30 (d12-l-bericht-zu-lang-en): 16 Bildschirme ohne Gliederung — Sprungleiste zu jedem Abschnitt
              (Knöpfe statt href="#…": das würde gegen die base-URL zur Startseite navigieren). -->
         <nav class="sr-jump" aria-label="Zum Abschnitt springen">
@@ -338,7 +348,8 @@ const KIND_PUBLIC: Record<string, string> = {
     :host { display: block; container-type: inline-size; }
     .sr-head { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 16px; margin-bottom: 8px; }
     .sr-head h1 { margin: 0 auto 0 0; }
-    .sr-pick { grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); margin: 0; flex: 1 1 420px; min-width: 0; }
+    .sr-head > .pick-area { flex: 1 1 420px; min-width: 0; }
+    .sr-pick { grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); margin: 0; }
     .sr-edition button { min-height: 44px; padding: 0 14px; }
     .sr-sub { margin: 0 0 12px; }
     /* d12-l-bericht-zu-lang-en: Sprungleiste wie lh-round-lineups (.lu-jump) */
@@ -396,9 +407,28 @@ const KIND_PUBLIC: Record<string, string> = {
     @container (max-width: 640px) {
       .hide-s { display: none; }
       .sr-moment { grid-template-columns: minmax(0, 1fr); }
-      .sr-pick { flex-basis: 100%; }
       /* d12-l-bericht-auswahl-abgeschnitten-en: der Liganame braucht die ganze Zeile, „Mannschaft“ und „Stand nach“ teilen die nächste */
       .sr-pick > label:first-child { grid-column: 1 / -1; }
+    }
+    /* d13-l-bericht-kopf-handy-zu-hoch (561 px = 66 % von 844): Titel + Fassung, Auswahlzeile, Sprungchips — je eine Zeile. Grenze
+       wie .pick-bar in leaguehub.scss (Fensterbreite, nicht Container). */
+    @media (max-width: 640px) {
+      .sr-head { align-items: center; gap: 8px; }
+      .sr-head h1 { font-size: 28px; line-height: 1.2; }
+      .sr-edition { order: 1; }
+      .sr-edition button { padding: 0 10px; }   /* Titel + Schalter auch bei 360 px in einer Zeile */
+      .sr-head > .pick-bar { order: 2; flex: 1 1 100%; margin: 0; }
+      .sr-head > .pick-bar .pick-sum { white-space: normal; line-height: 1.2; }   /* zwei Zeilen sind nicht höher als der Knopf */
+      .sr-head > .pick-area { order: 3; flex-basis: 100%; }
+      .sr-head > .pick-area:not(.open) { display: none; }
+      .sr-wide, .sr-sub:not(.pub) { display: none; }
+      .sr-sub { margin: 0 0 6px; font-size: 14px; }
+      /* eine wischbare Zeile mit Maske rechts wie die Reiter; 5 px Innenabstand für den Fokusrahmen der Chips */
+      .sr-jump { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -5px -5px 7px; padding: 5px 28px 5px 5px;
+        -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+        mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
+      .sr-jump::-webkit-scrollbar { display: none; }
+      .sr-chip { flex: none; }
     }
   `],
 })
@@ -442,6 +472,15 @@ export class SeasonReportPageComponent implements OnInit {
     return own.length ? own : r.moments;
   });
   readonly shownUpTo = computed(() => this.report()?.played ?? null);
+  /** Auswahl am Handy aufgeklappt (d13) — breit ohne Wirkung. */
+  readonly pickOpen = signal(false);
+  /** Zeile der zugeklappten Auswahl: „2026/27 · Landesliga · nach Runde 2 von 9“, bei mehreren Mannschaften mit deren Namen. */
+  readonly pickSummary = computed(() => {
+    const l = this.options()?.leagues.find(x => x.tnr === this.tnr());
+    const r = this.report(), team = this.team();
+    return [l?.season, l?.name, this.teams().length > 1 && team ? tn(team) : null,
+      r ? `nach Runde\u00a0${r.played} von\u00a0${r.rounds}` : null].filter(Boolean).join(' · ');
+  });
   readonly roundsUpTo = computed(() => {
     const max = Math.max(this.report()?.played ?? 0, ...((this.report()?.matches ?? []).filter(m => m.ownPoints != null).map(m => m.round)));
     return Array.from({ length: max }, (_, i) => i + 1);

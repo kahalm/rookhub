@@ -556,6 +556,20 @@ describe('ChessBoardComponent Brett-Einstellung', () => {
     expect((fixture.nativeElement.querySelector('.cg-square') as HTMLElement).classList).toContain('board-theme-blue');
   });
 
+  // d13-rk-minibrett-koordinaten: auf 20 px breiten Feldern sind die Koordinaten nicht lesbar.
+  it('unter 200 px Breite ohne Koordinaten, darüber mit', async () => {
+    const fixture = await render({ fullscreenMode: 'none' });
+    const host = fixture.nativeElement as HTMLElement;
+    const resize = (px: number) => { host.style.width = `${px}px`; (fixture.componentInstance as unknown as { fitToHost(): void }).fitToHost(); };
+    const shown = () => Array.from(host.querySelectorAll('coords')).map(c => getComputedStyle(c).display !== 'none');
+    resize(160);
+    expect(host.querySelector('.cg-square')!.classList).toContain('cg-mini');
+    expect(shown()).toEqual([false, false]);
+    resize(320);
+    expect(host.querySelector('.cg-square')!.classList).not.toContain('cg-mini');
+    expect(shown()).toEqual([true, true]);
+  });
+
   it('ohne Knopfzeile (fullscreenMode none, Mini-Bretter) auch kein Einstellungs-Knopf', async () => {
     const fixture = await render({ fullscreenMode: 'none' });
     expect(fixture.nativeElement.querySelector('[data-testid="board-look-btn"]')).toBeNull();

@@ -48,6 +48,10 @@ import { formatDuration } from './duration.util';
     .bd-fill { display: block; height: 100%; border-radius: 4px; }
     .bd-fill.src { background: #1976d2; }
     .bd-fill.thm { background: #6a1b9a; }
+    /* E-Ink (DESIGN 3.6): Balken als Graustufe auf weißer, umrandeter Bahn. */
+    :host-context(html.eink) .bd-bar { background: white; outline: 1px solid black; }
+    :host-context(html.eink) .bd-fill.src,
+    :host-context(html.eink) .bd-fill.thm { background: var(--mat-sys-on-surface-variant); }
     .bd-val { flex: 0 0 auto; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
   `],
 })

@@ -8,8 +8,11 @@
   }
 } @else {
   <section class="club-intro">
-    @if (share) { <p><a class="back-link" [routerLink]="['/s', share]">← Zur Begegnung</a></p> }
-    <h2>Partien hinzufügen</h2>
+    <!-- d13-l-hochladen-vorlauf-handy: am Handy „←“ und Überschrift in EINER Zeile (Ziel im Text für Vorleser, DESIGN 4.6). -->
+    <div class="add-head">
+      @if (share) { <p><a class="back-link" [routerLink]="['/s', share]">← <span class="back-lbl">Zur Begegnung</span></a></p> }
+      <h2>Partien hinzufügen</h2>
+    </div>
     <!-- UI-Sweep 2026-10-11 (d2-l-hinzufuegen-anon-text): eine Zeile + (i) statt drei Zeilen über Umschalter und Dateiauswahl. -->
     <!-- d3-l-info-icon-allein-handy: letztes Wort + ⓘ umbrechen nur gemeinsam (.info-tail), sonst hing das ⓘ am Handy
          allein in Zeile 2. -->

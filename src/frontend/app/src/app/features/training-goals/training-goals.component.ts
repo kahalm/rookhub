@@ -415,6 +415,10 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .bd-fill { display: block; height: 100%; border-radius: 4px; }
     .bd-fill.src { background: #1976d2; }
     .bd-fill.thm { background: #6a1b9a; }
+    /* E-Ink (DESIGN 3.6): Balken als Graustufe auf weißer, umrandeter Bahn. */
+    :host-context(html.eink) .bd-bar { background: white; outline: 1px solid black; }
+    :host-context(html.eink) .bd-fill.src,
+    :host-context(html.eink) .bd-fill.thm { background: var(--mat-sys-on-surface-variant); }
     .bd-val { flex: 0 0 auto; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-variant-numeric: tabular-nums; min-width: 56px; text-align: right; }
     .source-hint { display: flex; align-items: center; gap: 6px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .inline { font-size: 18px; width: 18px; height: 18px; }
@@ -443,6 +447,19 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .sw { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
     .sw.gl0 { background: color-mix(in srgb, currentColor 10%, transparent); } .sw.gl2 { background: #fdd835; } .sw.gl4 { background: #f5b301; }
+    /* E-Ink (DESIGN 3.6, wie das Aktivitäts-Raster in /stats): Helligkeitsstufen mit Rahmen statt Gelbtönen; „manuell“ als
+       weiß-schwarzer Doppelrahmen innen, auf jeder Stufe zu erkennen. */
+    :host-context(html.eink) .hm-cell,
+    :host-context(html.eink) .sw { border: 1px solid black; box-sizing: border-box; background: white; }
+    :host-context(html.eink) .hm-cell.gl-1 { border-color: transparent; background: transparent; }
+    :host-context(html.eink) .hm-cell.gl0,
+    :host-context(html.eink) .sw.gl0 { background: white; }
+    :host-context(html.eink) .hm-cell.gl2,
+    :host-context(html.eink) .sw.gl2 { background: rgb(163 163 163); }
+    :host-context(html.eink) .hm-cell.gl4,
+    :host-context(html.eink) .sw.gl4 { background: black; }
+    :host-context(html.eink) .hm-cell.manual,
+    :host-context(html.eink) .sw.manual { box-shadow: inset 0 0 0 2px white, inset 0 0 0 4px black; }
     .history-wrap { overflow-x: auto; --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
     table.history th.th-date, table.history td.td-date { position: sticky; left: 0; z-index: 1; background: var(--rh-scroll-bg); }
     .history-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 2rem 1rem; }

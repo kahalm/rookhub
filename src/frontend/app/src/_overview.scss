@@ -18,10 +18,20 @@
 }
 @media (max-width: 599.98px) {
   .overview-head .header-actions { flex-wrap: nowrap; }
+  // Titel einzeilig neben den Knöpfen (brach sonst zweizeilig um).
+  .overview-head h1 { font-size: 1.6rem; line-height: 1.2; }
 }
 // Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): weniger Vorlauf.
 @media (max-width: 768px) and (max-height: 720px) {
   .overview-head { margin-bottom: 8px; }
+  .overview-head h1 { font-size: 1.5rem; }
+}
+
+// Abschnittskopf: (Symbol) Überschrift ⓘ — die Erklärung steht im ⓘ, nie als Zeile darunter.
+.overview-section-head { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; }
+.overview-section-head h2 { margin: 0; font-size: 1.05rem; font-weight: 600; letter-spacing: .01em; }
+@media (max-width: 768px) and (max-height: 720px) {
+  .overview-section-head { margin-bottom: 6px; }
 }
 
 // Kartenraster: dieselbe Spaltenzahl in jeder Breite; Breitbild-Stufe ab 2 400 px (DESIGN 4.1) mit EINER Regel.
@@ -33,3 +43,10 @@
 // Kartentitel: gleiche Schrift an beiden Karten. Mit `.mat-mdc-card` davor, weil Materials Titelregel
 // (`.mat-mdc-card-title`, title-large) als Komponentenstil NACH styles.scss geladen wird und sonst gewinnt.
 .mat-mdc-card .overview-card-title { font-size: 1rem; font-weight: 600; line-height: 1.35; letter-spacing: normal; }
+// Unterzeile der Karte (Umfang, Sichtbarkeit): klar leiser als der Titel.
+.mat-mdc-card .overview-card-meta {
+  font-size: 0.8rem; font-weight: 400; line-height: 1.35; letter-spacing: normal;
+  color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
+}
+// Hauptaktion der Karte (gefüllter Knopf, DESIGN 5.2): gleiche Höhe und Schrift an beiden Karten.
+.mat-mdc-card .overview-card-primary { height: 32px; padding: 0 10px; font-size: 0.82rem; line-height: 32px; }

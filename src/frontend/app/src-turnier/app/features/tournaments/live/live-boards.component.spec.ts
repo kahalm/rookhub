@@ -8,6 +8,7 @@ import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '@rh/core/auth.service';
 import { SnackbarService } from '@rh/core/snackbar.service';
 import { LiveBoardsComponent, samePlayer } from './live-boards.component';
+import { useRealTranslations } from '@rh/testing/real-translations';
 import { EVENT_SOURCE_FACTORY } from './live-boards.service';
 import { FakeEventSource } from './fake-event-source';
 import { LiveGame, LiveStatus } from './live-boards.models';
@@ -260,7 +261,7 @@ describe('LiveBoardsComponent', () => {
         const es = await connected();
         hidden = true;
         es.emit('game', { ...withEval(20, 11), eval: null, result: '0-1', finished: true });
-        expect(document.title).toBe(TAB_MARK + '0-1 tournaments.live.boardN');
+        expect(document.title).toBe(TAB_MARK + '0–1 tournaments.live.boardN');
         expect(link.getAttribute('href')).toBe(DOT_FAVICON);
         expect(card('b2').className).not.toContain('lb-flash');
         hidden = false;
@@ -297,7 +298,7 @@ describe('LiveBoardsComponent', () => {
       hidden = true;
       es.emit('game', { ...withEval(20, 12), eval: null, result: '1/2-1/2', finished: true });
       expect(FakeNote.shown.length).toBe(2);
-      expect(FakeNote.shown[1].options.body).toBe('Schmider, Niklas – Vaibhav, Suri ½-½');
+      expect(FakeNote.shown[1].options.body).toBe('Schmider, Niklas – Vaibhav, Suri ½–½');
       expect(FakeNote.shown[1].options.tag).toBe('rh-live-b2');
       const focus = spyOn(window, 'focus');
       const scroll = spyOn(Element.prototype, 'scrollIntoView');
@@ -533,8 +534,14 @@ describe('LiveBoardsComponent', () => {
     await setup({}, { token: TOKEN });
     http.expectOne(`/api/live-boards/views/${TOKEN}`).flush({}, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
-    expect(el().textContent).toContain('tournaments.live.viewNotFound');
+    expect(el().querySelector('app-share-unavailable')!.textContent).toContain('tournaments.live.viewNotFound');
     expect(FakeEventSource.all.length).toBe(0);
+    // d13-t-live-ungueltig-teilen-sackgasse: nichts zu teilen, EIN Weg weiter, Zurück zum öffentlichen Kalender
+    expect(el().querySelector('.live-share')).toBeNull();
+    expect(el().querySelector('app-share-unavailable a.to-home')!.getAttribute('href')).toBe('/');
+    const back = el().querySelector('a.live-back')!;
+    expect(back.getAttribute('href')).toBe('/tournaments/calendar');
+    expect(back.getAttribute('aria-label')).toBe('tournamentDirectory.title');
   });
 
   it('Link teilen am Handy: Teilen-Blatt des Systems', async () => {
@@ -741,9 +748,9 @@ describe('LiveBoardsComponent', () => {
     expect(grids[0].querySelectorAll('app-live-board-card').length).toBe(5);
     expect(el().querySelectorAll('app-live-board-card').length).toBe(5);
     expect(el().querySelectorAll('section').length).toBe(0);
-    const captions = [...el().querySelectorAll('.lb-caption')].map(c => c.textContent!.trim());
-    expect(captions).toEqual(['· Pinggau-Friedberg – SK Schwaz', '· Pinggau-Friedberg – SK Schwaz', '· SK Absam – SK Wörgl',
-      '· SK Absam – SK Wörgl', '· FIDE World Championship 2026 · Game 3']);
+    const captions = [...el().querySelectorAll('.lb-sub')].map(c => c.textContent!.trim());
+    expect(captions).toEqual(['Pinggau-Friedberg – SK Schwaz', 'Pinggau-Friedberg – SK Schwaz', 'SK Absam – SK Wörgl',
+      'SK Absam – SK Wörgl', 'FIDE World Championship 2026 · Game 3']);
     expect(el().querySelectorAll('.sources .match-head').length).toBe(2);         // Stand je Begegnung bleibt als Zeile
   });
 
@@ -784,6 +791,27 @@ describe('LiveBoardsComponent', () => {
     // zwei Reihen (8 Bretter) passen unter Navbar, Kopf und Werkzeugzeile in ein 1080er-Fenster (~950 px Inhalt). Seit 1.035.2
     // steht die Elo in eigener Zeile unter dem Namen (Wunsch 27.11.) — je Karte rund 26 px mehr, Grenze daher 775 statt 760.
     expect(2 * r.cardHeight + 12).toBeLessThan(775);
+  });
+
+  // UI-Sweep 2026-12-14 (d13-t-live-kopf-zusatz-unlesbar): die Zusatzzeile kostet rund 13 px je Karte, zwei Reihen passen weiter
+  it('Bretterwand mit Zusatz (fremdes Brett dabei): alle Karten gleich hoch, zwei Reihen unter 1080', async () => {
+    await setup({ ext: 'fnmEB1kH.RD8sbYw1' });
+    const host = el();
+    host.style.cssText = 'display: block; width: 1920px';
+    document.body.appendChild(host);
+    http.expectOne('/api/live-boards/1404438').flush(STATUS);
+    await fixture.whenStable();
+    FakeEventSource.last().emit('snapshot', eightBoards());
+    FakeEventSource.last().emit('ext-snapshot', { round: 'fnmEB1kH', tourName: 'FIDE World Championship 2026', roundName: 'Game 3',
+      url: 'https://lichess.org/broadcast/-/-/fnmEB1kH', state: 'live', games: [game('RD8sbYw1', 'Gukesh D', 'Carlsen, Magnus')] });
+    await fixture.whenStable();
+    const cards = [...host.querySelectorAll('app-live-board-card')] as HTMLElement[];
+    expect(cards.length).toBe(9);
+    expect(host.querySelectorAll('.lb-sub').length).toBe(9);
+    const tops = cards.slice(0, 7).map(c => c.querySelector('.lb-boardrow')!.getBoundingClientRect().top);
+    for (const t of tops) expect(Math.abs(t - tops[0])).toBeLessThan(1);
+    expect(2 * cards[0].getBoundingClientRect().height + 12).toBeLessThan(802);
+    host.remove();
   });
 
   it('Bretterwand: 1280 px vier bis fünf Spalten (mit/ohne Scrollleiste), Handy 390 px eine Spalte ohne Seiten-Scroll', async () => {
@@ -874,6 +902,70 @@ describe('LiveBoardsComponent', () => {
     for (const r of rows) expect(getComputedStyle(r).textOverflow).not.toBe('ellipsis');
     expect(host.querySelector('.live-head .live-source')).toBeNull();           // der Turnier-Link steht jetzt in der Liste
     host.remove();
+  });
+
+  // UI-Sweep 2026-12-14 (d13-t-live-vorlauf-zu-hoch)
+  it('Schalter erst nach „Einstellungen“, Übertragungen mit Anzahl hinter einem Schalter', async () => {
+    await setup({ round: '1' });
+    document.body.appendChild(el());                                             // Fenster 1400 px: unter der Grenze „alles in einer Zeile“
+    http.expectOne('/api/live-boards/1404438').flush(STATUS);
+    await fixture.whenStable();
+    FakeEventSource.last().emit('snapshot', TWO_MATCHES);
+    await fixture.whenStable();
+    const best = () => (el().querySelector('.live-best') as HTMLElement).getBoundingClientRect().height;
+    const btn = el().querySelector('.live-opts-toggle') as HTMLButtonElement;
+    expect(btn.getAttribute('aria-label')).toBe('tournaments.live.options');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(best()).toBe(0);
+    btn.click();
+    await fixture.whenStable();
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(best()).toBeGreaterThan(0);
+    const src = el().querySelector('.sources-toggle') as HTMLButtonElement;
+    expect(src.textContent).toContain('tournaments.live.sources (3)');            // Turnier + zwei Begegnungen
+    expect(src.getAttribute('aria-expanded')).toBe('false');
+    src.click();
+    await fixture.whenStable();
+    expect(src.getAttribute('aria-expanded')).toBe('true');
+    expect(el().querySelector('.sources')!.classList).toContain('open');
+    el().remove();
+  });
+
+  /** Ansicht in einem Fenster der gewünschten Größe (Medienabfragen gelten dem Fenster, nicht dem Host): Abstand bis zum Raster. */
+  async function leadAt(width: number, height: number): Promise<{ lead: number; sources: boolean; tools: number[] }> {
+    const frame = document.createElement('iframe');
+    frame.style.cssText = `width:${width}px;height:${height}px`;
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument!;
+    const styles = [...document.querySelectorAll('link[rel="stylesheet"], style')].map(n =>
+      n instanceof HTMLLinkElement ? `<link rel="stylesheet" href="${n.href}">` : `<style>${n.textContent}</style>`).join('');
+    const loaded = new Promise(r => frame.addEventListener('load', r, { once: true }));
+    doc.open();
+    doc.write(`<!doctype html><html><head>${styles}</head><body style="margin:0"><main>${el().outerHTML}</main></body></html>`);
+    doc.close();
+    await loaded;
+    const top = (sel: string) => doc.querySelector(sel)!.getBoundingClientRect().top;
+    const out = { lead: top('.board-grid') - top('main'), sources: doc.querySelector('.sources')!.getBoundingClientRect().height > 0,
+      tools: ['.live-add', '.live-main', '.live-opts-toggle', '.live-state'].map(s => { const r = doc.querySelector(s)!.getBoundingClientRect(); return r.top + r.height / 2; }) };
+    frame.remove();
+    return out;
+  }
+
+  it('Vorlauf höchstens 40 %: Handy und Boox mit geteilter Ansicht, Laptop mit ganzer Runde', async () => {
+    await openView(viewOf({ team: null }));
+    await useRealTranslations('de');
+    FakeEventSource.last().emit('snapshot', { ...TWO_MATCHES, layout: { ...TWO_MATCHES.layout,
+      matches: [...TWO_MATCHES.layout.matches, ...[3, 4, 5, 6].map(n => ({ ...TWO_MATCHES.layout.matches[0], matchNumber: n, boards: [] }))] } });
+    await fixture.whenStable();
+    const phone = await leadAt(390, 844);
+    expect(phone.lead).toBeLessThanOrEqual(338 - 56);                            // Kopfleiste 56 px
+    expect(phone.sources).toBeFalse();
+    for (const t of phone.tools) expect(Math.abs(t - phone.tools[0])).withContext('eine Zeile').toBeLessThan(8);
+    const boox = await leadAt(480, 640);
+    expect(boox.lead).toBeLessThanOrEqual(256 - 48);                             // Kopfleiste 48 px
+    const laptop = await leadAt(1366, 768);
+    expect(laptop.lead).toBeLessThanOrEqual(307 - 64);                           // Kopfleiste 64 px
+    expect(laptop.sources).toBeTrue();
   });
 
   // Wunsch 2026-11-28: „wenn ein Spiel fertig ist, dann wandert es ans Ende mit dem Ergebnis als großes Overlay“.
@@ -967,6 +1059,13 @@ describe('LiveBoardsComponent', () => {
     expect(fixture.componentInstance.allBoards().map(b => b.game.id)).toEqual(['b2', 'b1']);
     expect(anim).not.toHaveBeenCalled();
     host.remove();
+  });
+
+  // Zwei volle Kartenreihen bei 1920 × 1080: die Begegnungen stehen dort in drei statt zwei Spalten.
+  it('großer Bildschirm: Begegnungen dreispaltig über dem Raster', () => {
+    const css = ((LiveBoardsComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join(' ')
+      .replace(/\[_ngcontent-%COMP%\]/g, '').replace(/\s+/g, ' ');
+    expect(css).toMatch(/@media \(min-width: 1600px\) \{ ?\.sources\.two-cols \{ ?grid-template-columns: repeat\(3, minmax\(0, max-content\)\)/);
   });
 
   it('samePlayer: Reihenfolge, Komma und Akzente egal', () => {

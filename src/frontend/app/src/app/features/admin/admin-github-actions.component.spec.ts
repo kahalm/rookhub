@@ -80,6 +80,29 @@ describe('AdminGithubActionsComponent.isRunningBuild', () => {
     expect(comp.isRunningBuild(makeRun({ headSha: 'crawlersha', ref: 'master' }), stack(null, null))).toBe(false);
   });
 
+  it('d13: zweite Zeile beginnt mit Zweig, Startzeit, Dauer; voller Text im Tooltip, Workflow nicht doppelt', () => {
+    const f = TestBed.createComponent(AdminGithubActionsComponent);
+    const started = '2026-07-01T10:00:00Z';
+    const run = (over: Partial<CiRun>) => makeRun({ name: 'Build', ref: 'master', runNumber: 77, actor: 'kahalm',
+      createdAt: started, updatedAt: '2026-07-01T10:01:05Z', ...over });
+    f.componentInstance.overview = { configured: true, fetchedAt: '', repos: [
+      { repo: 'x', error: null, runs: [run({ id: 1, title: 'fix: etwas' }), run({ id: 2, title: '' })] }] };
+    f.componentInstance.loading = false;
+    f.detectChanges();
+    httpMock.match(() => true);
+    const metas = Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.run-meta'));
+    const flat = metas.map(m => m.textContent!.replace(/\s+/g, ' '));
+    expect(flat[0].indexOf('master')).toBeLessThan(flat[0].indexOf('1m 5s'));
+    expect(flat[0].indexOf('1m 5s')).toBeLessThan(flat[0].indexOf('#77'));
+    expect(flat[0].indexOf('#77')).toBeLessThan(flat[0].indexOf('Build'));
+    expect(flat[0]).not.toContain('admin.ci.started');
+    expect(flat[1]).not.toContain('Build');           // dort ist der Workflow schon der Titel
+    expect(metas[0].title).toContain('admin.ci.started');
+    expect(metas[0].title).toContain('kahalm');
+    expect((f.nativeElement as HTMLElement).querySelector<HTMLElement>('.run-title')!.title).toBe('fix: etwas');
+    f.destroy();
+  });
+
   /**
    * Codereview I1-017: für rookhub laufen API und Frontend aus VERSCHIEDENEN Läufen, sobald ein Push nur eine Seite
    * berührt. Markiert war allein der Frontend-Lauf — ein neues (oder ausgebliebenes) API-Image war unsichtbar.

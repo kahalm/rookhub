@@ -297,4 +297,34 @@ describe('EndlessConfigComponent', () => {
         timeIncrementSeconds: 5, timeIncrementMode: 'delay', timeCreditSeconds: 9 })).toBe('1:29');
     });
   });
+
+  describe('Design-Runde d13', () => {
+    afterEach(() => TestBed.resetTestingModule());
+
+    it('Schwellen-Erklärung hält ≥ 12 px Abstand zur schwebenden Beschriftung darunter, Farbe on-surface-variant', async () => {
+      const { c, fixture, el, fasttrack } = create({}, true);
+      fasttrack.phase1Step = 50;
+      fasttrack.avgFirst = 1200;
+      c.showAdvanced.set(true);
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text = el.querySelector('.level-preview > .threshold-explain') as HTMLElement;
+      const label = el.querySelector('.threshold-fields .mdc-floating-label') as HTMLElement;
+      expect(label.getBoundingClientRect().top - text.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(12);
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--mat-sys-on-surface-variant)';
+      text.parentElement!.appendChild(probe);
+      expect(getComputedStyle(text).color).toBe(getComputedStyle(probe).color);
+    });
+
+    it('„Optional“ steht im Hinweis des Themenfelds, nicht in der Beschriftung (5.6)', async () => {
+      for (const lang of ['de', 'en']) {
+        const t = await (await fetch(`/i18n/${lang}.json`)).json();
+        expect(t.endless.config.themes).withContext(lang).not.toContain('(');
+        expect(t.endless.config.themesHint).withContext(lang).toMatch(/^Optional/);
+      }
+    });
+  });
 });

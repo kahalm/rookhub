@@ -56,6 +56,7 @@
               </button>
               <button mat-button [disabled]="savingRole" (click)="cancelEdit()">{{ 'common.cancel' | translate }}</button>
             </div>
+            @if (!editName.trim()) { <p class="why" role="status">{{ 'repertoire.dialog.needName' | translate }}</p> }
           } @else {
             <!-- Anzeige -->
             @if (isAdminRole(role)) {
@@ -78,17 +79,18 @@
     <div class="create-role">
       <h3>{{ 'admin.roles.createTitle' | translate }}</h3>
       <div class="create-fields">
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'admin.roles.keyLabel' | translate }}</mat-label>
           <input matInput [(ngModel)]="newKey" maxlength="50" placeholder="trainer" />
           <mat-hint>{{ 'admin.roles.keyHint' | translate }}</mat-hint>
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'admin.roles.nameLabel' | translate }}</mat-label>
           <input matInput [(ngModel)]="newName" maxlength="100" />
         </mat-form-field>
       </div>
-      <div class="perm-grid">
+      <h4 id="new-role-perms">{{ 'admin.roles.permsTitle' | translate }}</h4>
+      <div class="perm-grid" role="group" aria-labelledby="new-role-perms">
         @for (p of allPermissions; track p) {
           <mat-checkbox [checked]="newPerms.has(p)" (change)="toggleNewPerm(p)">
             {{ permKey(p) | translate }}
@@ -98,6 +100,7 @@
       <button mat-flat-button color="primary" [disabled]="!canCreate || creating" (click)="createRole()">
         <mat-icon>add</mat-icon> {{ 'admin.roles.createBtn' | translate }}
       </button>
+      @if (createBlockedKey; as why) { <p class="why" role="status">{{ why | translate }}</p> }
     </div>
 
     <!-- Rollen einer Gruppe zuweisen (0.589.0): alle Mitglieder haben sie, live -->

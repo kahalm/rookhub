@@ -85,11 +85,32 @@ describe('AdminDiagramReportsComponent', () => {
     expect(el.querySelectorAll('table.missed tbody tr').length).toBe(1);
   });
 
-  it('puts the „diagram gone“ note under the book title, not into the FEN cell (d12)', async () => {
+  it('puts the „diagram gone“ note under the book title, not into the position cell (d12)', async () => {
     const el = await answer([{ ...report(1, 7, 'Silman', null), diagramExists: false }], []);
     const row = el.querySelector('table.reports tbody tr') as HTMLElement;
     expect(row.querySelector('td.book .gone-note')).not.toBeNull();
-    expect(row.querySelector('td.fen .gone-note')).toBeNull();
+    expect(row.querySelector('td.position .gone-note')).toBeNull();
+  });
+
+  it('d13: both tables scroll with the hint, the reported position is a board (side to move, copy button), never raw FEN', async () => {
+    const el = await answer([report(1, 7, 'Silman', null)], [missed(2, 8, 'Nunn', null, null)]);
+    expect(el.querySelectorAll('.scroll.rh-scroll-hint-x > table.tbl').length).toBe(2);
+    expect(getComputedStyle(el.querySelector('table.reports td.book')!).position).toBe('sticky');
+    expect(getComputedStyle(el.querySelector('table.missed td.book')!).position).toBe('sticky');
+    const cell = el.querySelector('table.reports td.position') as HTMLElement;
+    expect(cell.querySelector('app-chess-board, .board-ph')).not.toBeNull();
+    expect(cell.querySelector('figcaption')!.textContent).toContain('common.whiteToMove');
+    expect(cell.querySelector('figcaption button')).not.toBeNull();
+    expect(cell.textContent).not.toContain('8/8/8/8');
+    expect(el.querySelector('p.intro app-help-hint')).not.toBeNull();
+  });
+
+  it('d13: a gone row fades the content of the sticky cell, not the cell itself (text behind would shine through)', async () => {
+    const el = await answer([{ ...report(1, 7, 'Silman', null), diagramExists: false }], []);
+    const row = el.querySelector('table.reports tbody tr')!;
+    expect(getComputedStyle(row.querySelector('td.book')!).opacity).toBe('1');
+    expect(getComputedStyle(row.querySelector('td.book a')!).opacity).toBe('0.6');
+    expect(getComputedStyle(row.querySelector('td.position')!).opacity).toBe('0.6');
   });
 
   it('shows the load error instead of an empty state when a list fails', async () => {

@@ -68,7 +68,7 @@ export const REPROCESS_POLL_MS = 3000;
             <!-- UI-Sweep 2026-10-11 (d1-rk-update-all-icon-misaligned): Symbol und Text je in eigenem Zweig mit EINER Wurzel —
                  mit beidem in einem Zweig landete das Symbol nicht im Icon-Platz des Knopfs und saß 8 px zu hoch. -->
             @if (working) { <mat-spinner diameter="16" class="rb-spin"></mat-spinner> } @else { <mat-icon>refresh</mat-icon> }
-            {{ working ? ('reprocess.working' | translate) : ('reprocess.update' | translate: { count: allCount }) }}
+            <span class="rb-btn-label">{{ working ? ('reprocess.working' | translate) : ('reprocess.update' | translate: { count: allCount }) }}</span>
           </button>
         }
       </div>
@@ -100,6 +100,17 @@ export const REPROCESS_POLL_MS = 3000;
       .rb-text { display: contents; }
       .rb-lead { flex: 1 1 calc(100% - 40px); min-width: 0; padding: 8px 0; line-height: 1.35; }
       .rb-btn { order: 3; margin-left: auto; min-height: 36px; height: 36px; }
+    }
+    /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): der Knopf steht als Symbolknopf in der Satzzeile statt in einer
+       eigenen — die Zahl nennt der Satz, der Text bleibt für Vorleser. Ein hineingereichter zweiter Satz folgt darunter. */
+    @media (max-width: 768px) and (max-height: 720px) {
+      .reprocess-banner { margin-bottom: 8px; }
+      .rb-icon, .rb-lead, .rb-btn { order: -1; }
+      .rb-lead { flex: 1 1 0; }
+      .rb-btn { min-width: 44px; width: 44px; min-height: 44px; height: 44px; padding: 0; }
+      .rb-btn mat-icon { margin: 0; font-size: 24px; width: 24px; height: 24px; }
+      .rb-btn .rb-spin { margin: 0; }
+      .rb-btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     }
   `]
 })

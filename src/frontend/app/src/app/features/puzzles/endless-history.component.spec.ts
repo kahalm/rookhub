@@ -191,4 +191,15 @@ describe('EndlessHistoryComponent Fehlerpfade (F1-004)', () => {
     http.expectOne('/api/endless/archive').flush('x', { status: 500, statusText: 'err' });
     expect(snackbar.warn).toHaveBeenCalledWith('endless.history.archiveFailed');
   });
+
+  it('d13: breite Tabelle mit Weiterscroll-Schatten, Tabelle ohne eigenen Grund', async () => {
+    const { fixture, http, el } = await setup();
+    const row = { id: 4, timestamp: 0, totalSolved: 1, maxRating: 900, durationSeconds: 5, configJson: '{}', mistakeAtRatings: '', isArchived: false };
+    http.expectOne(r => r.url === '/api/endless/history').flush(page([row]));
+    fixture.detectChanges();
+    const box = el.querySelector('.desktop-only') as HTMLElement;
+    expect(box.classList).toContain('rh-scroll-hint-x');
+    expect(getComputedStyle(box).backgroundImage).toContain('radial-gradient');
+    expect(getComputedStyle(box.querySelector('table')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
 });

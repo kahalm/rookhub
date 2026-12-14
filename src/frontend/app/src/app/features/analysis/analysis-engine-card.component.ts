@@ -45,7 +45,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
         <div class="engine-head">
           <!-- Während des Sparrings gesperrt: die Engine verriete Bewertung und Pfeile (Maia-Regel 2). -->
           <mat-slide-toggle [ngModel]="engineOn" (ngModelChange)="engineToggle.emit($event)" [disabled]="sparring">{{ 'analysis.engine' | translate }}</mat-slide-toggle>
-          <span class="depth" *ngIf="engineOn">@if (nodesLabel(); as n) {{{ n }}} @else {{{ 'analysis.depth' | translate }} {{ depth }}/{{ depthSetting }}} · <span class="search-time" [title]="'analysis.searchTime' | translate">{{ searchTime }}</span></span>
+          <span class="depth" *ngIf="engineOn">@if (nodesLabel(); as n) {{{ n }}} @else {{{ 'analysis.depth' | translate }} {{ depth }}/{{ depthSetting }}}@if (searchTime) { · <span class="search-time" [title]="'analysis.searchTime' | translate">{{ searchTime }}</span>}</span>
           <span class="he-spacer"></span>
           <span class="num-pair">
             @if (nodesSetting(); as ns) {

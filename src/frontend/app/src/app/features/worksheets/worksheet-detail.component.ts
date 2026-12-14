@@ -71,6 +71,8 @@ export class WorksheetDetailComponent implements OnInit {
   newTheme = '';
   /** Themen-Eingabe + Vorschläge aufgeklappt (d2-rk-ws-detail-lead). */
   readonly themesOpen = signal(false);
+  /** Blatt-Einstellungen (Beschreibung, Dichte, Brett, „Weiß am Zug“) aufgeklappt — Vorgabe zu (d13). */
+  readonly settingsOpen = signal(false);
   /** QR-Code + Erklärtext zum Teilen aufgeklappt. */
   readonly qrOpen = signal(false);
   renaming = false;
@@ -117,6 +119,7 @@ export class WorksheetDetailComponent implements OnInit {
   /** Beim Blattwechsel darf nichts vom vorigen stehen bleiben — Name, Thema, FEN, Umbenennen. */
   private resetDrafts(): void {
     this.sheet = null;
+    this.settingsOpen.set(false);
     this.saveName = '';
     this.newTheme = '';
     this.newFen = '';

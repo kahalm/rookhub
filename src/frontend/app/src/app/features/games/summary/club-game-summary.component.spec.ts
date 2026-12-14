@@ -46,26 +46,26 @@ describe('ClubGameSummaryComponent — ungültiger Link', () => {
 
   it('Vereinspartie-Link /cg/:token: 404 → „Link gibt es nicht“ ohne Wiederholen', () => {
     const el = render('club-link', { token: 'kaputt' }, 404);
-    expect(el.querySelector('.empty-state.not-found p')?.textContent).toContain('games.shared.notFound');
+    expect(el.querySelector('app-share-unavailable p')?.textContent).toContain('games.shared.notFound');
     expect(el.querySelector('app-load-error')).toBeNull();
     expect(el.querySelector('.gate-actions a.to-home')?.getAttribute('href')).toBe('/');
   });
 
   it('Teilen-Link /s/:token/club-games/:id: 404 → derselbe Zustand', () => {
     const el = render('club-share', { token: 'kaputt', id: '5' }, 404);
-    expect(el.querySelector('.empty-state.not-found')).not.toBeNull();
+    expect(el.querySelector('app-share-unavailable')).not.toBeNull();
     expect(el.querySelector('app-load-error')).toBeNull();
   });
 
   it('eigene Partie /games/:id: 404 → „Partie gibt es nicht“ mit Weg zu „Meine Partien“', () => {
     const el = render('own', { id: '5' }, 404);
-    expect(el.querySelector('.empty-state.not-found p')?.textContent).toContain('games.notFound');
+    expect(el.querySelector('app-share-unavailable p')?.textContent).toContain('games.notFound');
     expect(el.querySelector('.gate-actions a.to-games')?.getAttribute('href')).toBe('/games');
   });
 
   it('Serverfehler (500) behält „Wiederholen“', () => {
     const el = render('club-link', { token: 'x' }, 500);
-    expect(el.querySelector('.empty-state.not-found')).toBeNull();
+    expect(el.querySelector('app-share-unavailable')).toBeNull();
     expect(el.querySelector('app-load-error')).not.toBeNull();
   });
 
@@ -281,7 +281,9 @@ describe('ClubGameSummaryComponent — Design-Runde d10', () => {
     expect(el.querySelector('.empty-state p')?.textContent).toContain('games.clubNoAccess');
     const home = el.querySelector('.gate-actions a.to-home')!;
     expect(home.getAttribute('href')).toBe('/');
-    expect(home.classList).toContain('mat-mdc-unelevated-button');
+    // d13-rk-zusammenfassung-sperrkarte-eigene-form: gemeinsame Karte — umrandeter Knopf, 40-px-Symbol wie auf der Partieseite.
+    expect(home.classList).toContain('mat-mdc-outlined-button');
+    expect(getComputedStyle(el.querySelector('app-share-unavailable mat-icon')!).width).toBe('40px');
     f.nativeElement.remove();
   });
 
@@ -773,7 +775,7 @@ describe('ClubGameSummaryComponent — Teilen-Menü', () => {
     http.expectOne('/api/games/anon/weg').flush('', { status: 404, statusText: 'Not Found' });
     http.match(r => r.url === '/api/games/anon/weg/summary');
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.empty-state.not-found p')?.textContent).toContain('games.shared.notFound');
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-share-unavailable p')?.textContent).toContain('games.shared.notFound');
   });
 });
 

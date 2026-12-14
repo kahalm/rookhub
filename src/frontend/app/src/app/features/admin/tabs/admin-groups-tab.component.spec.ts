@@ -353,6 +353,11 @@ describe('AdminGroupsTabComponent – Darstellung', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('tr.mat-mdc-row').length).toBe(1);
     expect(el.querySelector('.member-panel')).toBeNull();
+    // d13: gesperrtes „Anlegen“ nennt den Grund; mit Namen ist er weg
+    expect(el.querySelector('.group-create .why')!.textContent).toContain('ebooks.collection.needName');
+    fixture.componentInstance.newGroupName.set('Jugend');
+    fixture.detectChanges();
+    expect(el.querySelector('.group-create .why')).toBeNull();
 
     fixture.componentInstance.selectGroup(fixture.componentInstance.groups()[0]);
     fixture.detectChanges();

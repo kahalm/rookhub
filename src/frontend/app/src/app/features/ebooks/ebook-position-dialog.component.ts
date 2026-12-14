@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PositionSetupComponent } from '../analysis/position-setup.component';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 
 export interface EbookPositionDialogData { fen: string; flipped?: boolean; }
 
@@ -17,7 +18,7 @@ export interface EbookPositionDialogData { fen: string; flipped?: boolean; }
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-ebook-position-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe, PositionSetupComponent],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe, PositionSetupComponent, HelpHintComponent],
   // Knöpfe in mat-dialog-actions und das Brett an der Fensterhöhe bemessen (d7-rk-stellung-korrigieren-dialog-abgeschnitten):
   // vorher lagen Hinweis, Brett UND „Übernehmen“/„Abbrechen“ im auf 65vh begrenzten, scrollenden mat-dialog-content und das
   // Brett war nur in der Breite begrenzt — bei 1920×1080 fehlten die Knöpfe, am Laptop war das Brett oben angeschnitten.
@@ -27,7 +28,8 @@ export interface EbookPositionDialogData { fen: string; flipped?: boolean; }
   template: `
     <h2 mat-dialog-title>{{ 'ebooks.board.correctTitle' | translate }}</h2>
     <mat-dialog-content class="pos-content">
-      <p class="hint">{{ 'ebooks.board.correctHint' | translate }}</p>
+      <!-- d13-rk-stellung-korrigieren-drei-saetze: der folgenreiche Satz sichtbar, die Anleitung hinter ? (DESIGN 2 Nr. 2). -->
+      <p class="hint">{{ 'ebooks.board.correctHint' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'ebooks.board.correctHelp' | translate" /></span></p>
       <app-position-setup [initialFen]="data.fen" [orientation]="data.flipped ? 'black' : 'white'" [requireLegal]="false"
                           [hideActions]="true" (apply)="ref.close($event)" (cancel)="ref.close()" />
     </mat-dialog-content>
@@ -39,7 +41,7 @@ export interface EbookPositionDialogData { fen: string; flipped?: boolean; }
     </mat-dialog-actions>
   `,
   styles: [`
-    .hint { margin: 0 0 8px; opacity: .8; }
+    .hint { margin: 0 0 8px; color: var(--mat-sys-on-surface-variant); }
     .pos-content { max-height: calc(100vh - 9rem); }
     app-position-setup { display: block; width: 100%;
       --ps-board-size: min(100%, 26rem, max(13rem, calc((95vh - 17rem) * .75))); }

@@ -2,7 +2,16 @@
 .tab-content { padding: 16px 0; }
 .full-width { width: 100%; }
 .table-responsive { overflow-x: auto; }
-.books-table { min-width: 880px; }
+/* d13-rk-admin-buecher-tabelle-abgeschnitten (DESIGN 4.4): zwölf Spalten passen nie ganz. Der Weiterscroll-Schatten liegt
+   auf dem Wrapper, die Tabelle muss dafür durchsichtig sein; der Buchname bleibt beim Querscrollen stehen. Die übrigen
+   Zellen sind eigene Stapelebenen, sonst zeichneten sich Schalter und Auswahlfelder über die klebende Spalte. */
+.books-table { min-width: 880px; background: transparent; }
+.books-table .mat-column-displayName { min-width: 240px; background: var(--mat-sys-surface); }
+.books-table .mat-mdc-cell:not(.mat-column-displayName) { isolation: isolate; }
+.books-table .mat-column-elo { white-space: nowrap; }
+@media (max-width: 599.98px) {
+  .books-table .mat-column-displayName { min-width: min(176px, 45vw); max-width: min(176px, 45vw); padding: 0 8px; }
+}
 
 .book-upload {
   display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px;
@@ -13,6 +22,7 @@
 .slug-input { width: 92px; margin-top: 4px; display: block; font: inherit; padding: 2px 4px; }
 .elo-sep { margin: 0 2px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
 .groups-select { min-width: 150px; max-width: 220px; font-size: 0.85rem; }
+.kind-select { width: 150px; min-width: 0; }
 
 /* Books-Tab: Suchfeld + Umbenennen */
 .book-search { width: 100%; max-width: 420px; margin-bottom: 0.75rem; }
@@ -68,9 +78,11 @@
     .bf-sep { margin: 0 4px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
   }
 }
-.book-name { vertical-align: middle; }
+/* Name + Stift in einer Zeile: der Name bricht in sich um, der Stift rutscht nie darunter. */
+.book-head { display: flex; align-items: center; }
+.book-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 /* Besitzer privater Bücher (N9-010); fremde hervorgehoben, damit kein Fehlklick die falsche Kopie freigibt. */
 .book-owner { display: block; font-size: 0.75rem; opacity: 0.7; }
 .book-owner.foreign { opacity: 1; font-weight: 600; color: var(--mat-sys-error, #b3261e); }
-.book-rename-btn { width: 30px; height: 30px; line-height: 30px; margin-left: 4px; }
+.book-rename-btn { flex: none; width: 30px; height: 30px; line-height: 30px; margin-left: 4px; }
 .book-rename-btn mat-icon { font-size: 17px; width: 17px; height: 17px; opacity: 0.6; }

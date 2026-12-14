@@ -10,6 +10,8 @@ test('Gleichartige Seiten: jede Id steht im Katalog, jede Gruppe hat ≥ 2 Seite
     assert.ok(g.routes.length >= 2, `${g.id}: weniger als zwei Seiten`);
     assert.ok(g.compare.length > 0, `${g.id}: keine Prüfpunkte`);
     for (const r of g.routes) assert.ok(ids.has(r), `${g.id}: ${r} fehlt in routes.mjs`);
+    if (g.model) assert.ok(g.routes.includes(g.model), `${g.id}: Vorbild ${g.model} gehört nicht zur Gruppe`);
+    for (const r of Object.keys(g.onlyRole ?? {})) assert.ok(g.routes.includes(r), `${g.id}: onlyRole ${r} gehört nicht zur Gruppe`);
   }
 });
 
@@ -18,4 +20,14 @@ test('Übersichten Kurse/Repertoires: Banner und (!)-Markierung stehen in den Pr
   assert.ok(g);
   assert.ok(g.compare.some(c => c.includes('app-reprocess-banner')));
   assert.ok(g.compare.some(c => c.includes('app-stale-badge')));
+  assert.ok(g.compare.some(c => c.startsWith('Abschnittsköpfe')));
+  assert.ok(g.compare.some(c => c.startsWith('Unterzeile der Karte')));
+});
+
+test('Seitenkopf der Übersichten: Kurse als Vorbild, Trainerstunden nur als Admin', () => {
+  const g = SIMILAR_PAGES.find(x => x.id === 'uebersichten-seitenkopf');
+  assert.ok(g);
+  assert.equal(g.model, 'rookhub__courses');
+  assert.deepEqual(g.onlyRole, { 'rookhub__training-videos': 'admin' });
+  assert.equal(g.compare.length, 5);
 });

@@ -144,6 +144,32 @@ describe('LiveAddBoardDialogComponent', () => {
     http.expectNone(() => true);
   });
 
+  // UI-Sweep 2026-12-14 (d13-t-live-dialog-kaestchen-abgeschnitten / -scroll-ohne-hinweis / -ergebnis-roh)
+  it('320 px: Kästchen bleibt 24 px, Schatten am Dialog, „Laden“ neben dem Feld, Ergebnis als ½–½, geladene Runde ohne eigene Höhe', async () => {
+    await setup({ rows: [{ key: '2.1', board: 1, white: 'Langername-Doppelname, Maximilian', black: 'Gastspielerin, Alexandra-Katharina', match: 'Schachklub Absam – SK Wörgl' }], added: [], ext: [] });
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.cssText = 'display: block; width: 320px';
+    document.body.appendChild(el);
+    try {
+      const c = fixture.componentInstance;
+      expect(el.querySelector('mat-dialog-content')!.classList).toContain('rh-scroll-hint');
+      c.link.set('https://lichess.org/broadcast/fide-world-chess-championship-2026/game-3/fnmEB1kH/RD8sbYw1');
+      c.lookup();
+      http.expectOne(r => r.url === '/api/live-boards/external').flush({ ...WM, games: [{ ...WM.games[0], result: '1/2-1/2' }] });
+      await fixture.whenStable();
+      const boxes = [...el.querySelectorAll('.ab-check')].map(b => b.getBoundingClientRect().width);
+      expect(boxes.length).toBe(2);
+      for (const w of boxes) expect(w).toBeGreaterThanOrEqual(24);
+      const field = el.querySelector('.ab-link .ab-field')!.getBoundingClientRect();
+      const load = el.querySelector('.ab-load')!.getBoundingClientRect();
+      expect(load.left).toBeGreaterThanOrEqual(field.right);
+      expect(load.top).toBeLessThan(field.bottom);
+      expect(el.querySelector('.ab-result .ab-meta')!.textContent).toBe('½–½');
+      expect(getComputedStyle(el.querySelector('.ab-result .ab-list')!).maxHeight).toBe('none');
+      expect(parseFloat(getComputedStyle(el.querySelector('.ab-scroll')!).maxHeight)).toBeLessThanOrEqual(240);
+    } finally { el.remove(); }
+  });
+
   it('Grenze: höchstens 4 fremde Runden', async () => {
     await setup({ rows: [], added: [], ext: ['Round001.Game0001', 'Round002.Game0001', 'Round003.Game0001', 'Round004.Game0001'] });
     const c = fixture.componentInstance;

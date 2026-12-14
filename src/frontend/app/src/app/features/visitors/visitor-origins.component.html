@@ -6,7 +6,23 @@
 
   @if (admin()) {
     <!-- Nur Admins: Oberfläche und Zeitraum. Der Server verwirft diese Parameter für jedes andere Konto. -->
-    <div class="vo-filters">
+    <!-- Am Handy zugeklappt (DESIGN 4.6 Nr. 7), wie in der E-Book-Bibliothek: „Filter ▾“ mit Zahl, aktive Werte als Chips daneben. -->
+    <div class="vo-filterbar">
+      <button mat-stroked-button type="button" class="vo-filter-toggle" aria-controls="vo-filters"
+              [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
+        <mat-icon>tune</mat-icon>
+        {{ 'ebooks.filter.toggle' | translate }}
+        @if (activeFilterCount() > 0) { <span class="vo-filter-count">{{ activeFilterCount() }}</span> }
+        <mat-icon iconPositionEnd>{{ filtersOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+      </button>
+      @if (!filtersOpen() && activeFilterCount() > 0) {
+        <mat-chip-set class="vo-active">
+          @if (surface(); as s) { <mat-chip>{{ 'visitors.surface.' + s | translate }}</mat-chip> }
+          @if (days(); as d) { <mat-chip>{{ 'visitors.filter.days' | translate: { count: d } }}</mat-chip> }
+        </mat-chip-set>
+      }
+    </div>
+    <div class="vo-filters" id="vo-filters" [class.vo-filters--open]="filtersOpen()">
       <mat-chip-listbox class="vo-chips" required [value]="surface() ?? ''" (change)="setSurface($event.value)"
                         [attr.aria-label]="'visitors.filter.surfaceLabel' | translate">
         <mat-chip-option value="">{{ 'visitors.filter.allSurfaces' | translate }}</mat-chip-option>

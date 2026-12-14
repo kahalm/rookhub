@@ -142,8 +142,14 @@ export class AdminRolesComponent implements OnInit {
     if (this.newPerms.has(p)) this.newPerms.delete(p); else this.newPerms.add(p);
   }
 
-  get canCreate(): boolean {
-    return /^[a-z][a-z0-9._-]{1,49}$/.test(this.newKey.trim().toLowerCase()) && this.newName.trim().length > 0;
+  get canCreate(): boolean { return this.createBlockedKey === null; }
+
+  /** i18n-Schlüssel des Grunds, warum „Rolle anlegen“ gesperrt ist (DESIGN 5.4), `null` = frei. Ein ausgefüllter, aber
+   *  ungültiger Schlüssel wird zuerst genannt — die Regeln errät sonst niemand. */
+  get createBlockedKey(): string | null {
+    const key = this.newKey.trim().toLowerCase();
+    if (key && !/^[a-z][a-z0-9._-]{1,49}$/.test(key)) return 'admin.roles.badKey';
+    return key && this.newName.trim() ? null : 'admin.roles.needKeyName';
   }
 
   createRole(): void {

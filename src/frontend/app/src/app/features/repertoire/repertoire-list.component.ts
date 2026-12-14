@@ -26,6 +26,7 @@ import { RepertoireTrainingService } from './repertoire-training.service';
 import { saveRepertoireOffline, hasRepertoireOffline, removeRepertoireOffline, cachedRepertoires } from './repertoire-offline.util';
 import { downloadBlob } from '../../shared/download.util';
 import { repertoireDownloadPgn } from '../../shared/pgn-export.util';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 
@@ -50,7 +51,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-list',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent, StaleBadgeComponent],
+  imports: [IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent, StaleBadgeComponent, HelpHintComponent],
   template: `
     <div class="repertoire-container">
       <!-- UI-Sweep 2026-10-11 (d2-rk-rep-list-lead): RepCheck-Tipp und Abschnittserklärung liegen hinter EINEM ⓘ
@@ -116,11 +117,11 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
           <!-- Ganz oben (Wunsch 2026-11-07): was in den letzten 7 Tagen trainiert oder angelegt wurde, jüngstes zuerst.
                Die Karten stehen zusätzlich in ihrem eigentlichen Bereich weiter unten. -->
           <section class="repertoire-section recent-section">
-            <h2 class="section-title">
+            <div class="overview-section-head">
               <mat-icon class="section-icon">history</mat-icon>
-              {{ 'repertoire.list.sectionRecent' | translate }}
-            </h2>
-            <p class="section-hint">{{ 'repertoire.list.sectionRecentHint' | translate }}</p>
+              <h2>{{ 'repertoire.list.sectionRecent' | translate }}</h2>
+              <app-help-hint icon="info_outline" [text]="'repertoire.list.sectionRecentHint' | translate" />
+            </div>
             <div class="repertoire-grid overview-grid">
               @for (rep of recentRepertoires; track rep.id) {
                 <ng-container *ngTemplateOutlet="repCard; context: { $implicit: rep }"></ng-container>
@@ -130,11 +131,12 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
         }
         @if (extensionRepertoires.length > 0) {
           <section class="repertoire-section">
-            <h2 class="section-title">
+            <!-- Dieses ⓘ klappt auf statt nur zu erklären: im Kasten steht ein Link zur Hilfe. -->
+            <div class="overview-section-head">
               <mat-icon class="section-icon">extension</mat-icon>
-              {{ 'repertoire.list.sectionExtension' | translate }}
+              <h2>{{ 'repertoire.list.sectionExtension' | translate }}</h2>
               <ng-container [ngTemplateOutlet]="infoToggle" />
-            </h2>
+            </div>
             @if (infoOpen) { <ng-container [ngTemplateOutlet]="infoPanel" /> }
             <div class="repertoire-grid overview-grid">
               @for (rep of extensionRepertoires; track rep.id) {
@@ -147,8 +149,10 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
         @if (otherRepertoires.length > 0) {
           <section class="repertoire-section">
             @if (extensionRepertoires.length > 0) {
-              <h2 class="section-title">{{ 'repertoire.list.sectionOther' | translate }}</h2>
-              <p class="section-hint">{{ 'repertoire.list.sectionOtherHint' | translate }}</p>
+              <div class="overview-section-head">
+                <h2>{{ 'repertoire.list.sectionOther' | translate }}</h2>
+                <app-help-hint icon="info_outline" [text]="'repertoire.list.sectionOtherHint' | translate" />
+              </div>
             }
             <div class="repertoire-grid overview-grid">
               @for (rep of otherRepertoires; track rep.id) {
@@ -160,11 +164,11 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
 
         @if (sharedRepertoires.length > 0) {
           <section class="repertoire-section">
-            <h2 class="section-title">
+            <div class="overview-section-head">
               <mat-icon class="section-icon">group</mat-icon>
-              {{ 'repertoire.list.sectionSharedWithMe' | translate }}
-            </h2>
-            <p class="section-hint">{{ 'repertoire.list.sectionSharedWithMeHint' | translate }}</p>
+              <h2>{{ 'repertoire.list.sectionSharedWithMe' | translate }}</h2>
+              <app-help-hint icon="info_outline" [text]="'repertoire.list.sectionSharedWithMeHint' | translate" />
+            </div>
             <div class="repertoire-grid overview-grid">
               @for (rep of sharedRepertoires; track rep.id) {
                 <ng-container *ngTemplateOutlet="repCard; context: { $implicit: rep }"></ng-container>
@@ -198,7 +202,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
               <app-stale-badge section="repertoires" />
             }
           </mat-card-title>
-          <mat-card-subtitle>
+          <mat-card-subtitle class="overview-card-meta">
             @let kind = kindOf(rep);
             @if (kind !== Kind.None) {
               <span class="kind-chip" [class.kind-opening]="kind === Kind.Opening" [class.kind-middlegame]="kind === Kind.Middlegame" [class.kind-endgame]="kind === Kind.Endgame">{{ kindLabel(kind) | translate }}</span>
@@ -218,11 +222,11 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
         <mat-card-actions class="rep-actions">
           @if (offlineList) {
             <!-- Offline-Fallback: nur das Training funktioniert (aus dem Offline-Cache). -->
-            <a mat-button color="primary" class="rh-tile-target" [routerLink]="['/repertoires', rep.id, 'train']">
+            <a mat-flat-button color="primary" class="overview-card-primary rh-tile-target" [routerLink]="['/repertoires', rep.id, 'train']">
               <mat-icon>fitness_center</mat-icon> {{ 'repertoireTrainer.train' | translate }}
             </a>
           } @else {
-            <a mat-button class="rep-open rh-tile-target" [routerLink]="['/repertoires', rep.id]">{{ 'repertoire.list.open' | translate }}</a>
+            <a mat-flat-button color="primary" class="rep-open overview-card-primary rh-tile-target" [routerLink]="['/repertoires', rep.id]">{{ 'repertoire.list.open' | translate }}</a>
             <button mat-icon-button class="offline-toggle" [disabled]="savingOffline === rep.id"
                     (click)="toggleOffline(rep)"
                     [appIconLabel]="(isOffline(rep) ? 'repertoire.list.offlineRemoveTooltip' : 'repertoire.list.offlineSaveTooltip') | translate">
@@ -277,14 +281,18 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     @media (max-width: 599.98px) {
       .new-long { display: none; }
       .new-short { display: inline; }
-      /* UI-Sweep z2 (z2-rk-rep-liste-vorlauf-admin): Titel einzeilig neben „Neu" (brach sonst zweizeilig um). */
-      .header h1 { font-size: 1.6rem; line-height: 1.2; }
     }
-    .info-toggle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+    /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): oben 8 px wie bei den Kursen. */
+    @media (max-width: 768px) and (max-height: 720px) {
+      .repertoire-container { padding-top: 8px; }
+    }
+    /* Maße wie app-help-hint (22 px, Symbol 18 px, auf Touch 34 px Trefferfläche). */
+    .info-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px;
       padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.6; cursor: pointer;
       font-size: 1rem; font-weight: 400; }
     .info-toggle:hover, .info-toggle:focus-visible, .info-toggle[aria-expanded="true"] { opacity: 1; }
-    .info-toggle mat-icon { font-size: 20px; width: 20px; height: 20px; }
+    .info-toggle mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    @media (pointer: coarse) { .info-toggle::after { content: ''; position: absolute; inset: -6px; } }
     .info-panel { margin: 0 0 0.75rem; padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; max-width: 75ch;
       background: color-mix(in srgb, currentColor 7%, transparent);
       color: color-mix(in srgb, var(--rh-ink) 80%, transparent); }
@@ -300,14 +308,14 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     /* Rotes Icon fuer den Loeschen-Eintrag im Aktionen-Menue (wie course-card). */
     .delete-item mat-icon { color: var(--rh-error); }
     .repertoire-section { margin-bottom: 1.75rem; }
-    .repertoire-section .section-title { display: flex; align-items: center; gap: 6px; margin: 0.25rem 0 0.15rem; font-size: 1.05rem; font-weight: 600; }
+    /* Abschnittskopf: .overview-section-head (src/_overview.scss), derselbe wie auf /courses. */
     .repertoire-section .section-icon { color: var(--mat-sys-primary); }
-    .repertoire-section .section-hint { margin: 0 0 0.65rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.88rem; }
     /* Kartenraster: .overview-grid (src/_overview.scss) — dieselben Spalten wie /courses, ab 2 400 px 360-px-Spalten
        (d12-rk-uebersichten-kartenraster; vorher 1 rem Abstand und 420 px, Kurse 12 px und 290 px). */
     /* UI-Sweep 2026-10-11 (r2-rg-rep-cards): gleich hohe Karten, Aktionszeile unten bündig, Titel einzeilig. */
     .rep-card { height: 100%; }
-    .rep-actions { margin-top: auto; }
+    /* 16 px links: der Knopf fluchtet mit dem Kartentitel. */
+    .rep-actions { margin-top: auto; padding-left: 16px; }
     .rep-card mat-card-header { min-width: 0; }
     .rep-card ::ng-deep .mat-mdc-card-header-text { min-width: 0; flex: 1 1 auto; }
     .rep-title { display: flex; align-items: center; min-width: 0; }

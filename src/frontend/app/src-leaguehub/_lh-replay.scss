@@ -4,6 +4,16 @@
 .replay-head .muted { margin-left: 6px; }
 .replay-body { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 599.98px) { .replay-body { grid-template-columns: minmax(0, 1fr); } .replay-board { max-width: 340px; } }
+/* d13-l-geteilte-partie-brett-klein: auf /partie/{token} ist das Brett die Hauptsache — so groß, wie Karte und Fensterhöhe
+   erlauben (Kopf, Paarung und Knopfleiste ≈ 300 px), nie kleiner als die 320 px der Listen. */
+@media (min-width: 600px) {
+  lh-shared-game-page .replay-body { grid-template-columns: minmax(0, max(320px, min(640px, 55%, calc(100vh - 300px)))) minmax(0, 1fr); }
+  lh-shared-game-page .replay-moves { max-height: max(360px, min(640px, calc(100vh - 300px))); }
+}
+@media (min-width: 2400px) {
+  lh-shared-game-page .replay-body { grid-template-columns: minmax(0, max(320px, min(960px, 55%, calc(100vh - 300px)))) minmax(0, 1fr); }
+  lh-shared-game-page .replay-moves { max-height: max(360px, min(960px, calc(100vh - 300px))); }
+}
 .replay-nav { display: flex; gap: 6px; margin-top: 8px; }
 .replay-nav button { flex: 1; min-height: 40px; font-size: 16px; }
 .replay-moves { max-height: 360px; overflow-y: auto; }

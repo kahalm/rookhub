@@ -19,6 +19,8 @@ import { partnerSiteUrl } from '@rh/core/partner-site';
 import { IconLabelDirective } from '@rh/shared/icon-label/icon-label.directive';
 import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spinner.component';
 import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
+import { HelpHintComponent } from '@rh/shared/help-hint/help-hint.component';
+import { ShareUnavailableComponent } from '@rh/shared/share-unavailable/share-unavailable.component';
 import { requireAccount } from '../../../core/require-account';
 import { LocalScorePipe } from '../tournament-table.util';
 import { LiveBoardCardComponent } from './live-board-card.component';
@@ -66,28 +68,34 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, MatButtonModule, MatIconModule, MatSelectModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule,
-    MatTooltipModule, TranslatePipe, IconLabelDirective, LoadingSpinnerComponent, LoadErrorComponent, LiveBoardCardComponent, LocalScorePipe],
+    MatTooltipModule, TranslatePipe, IconLabelDirective, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent,
+    ShareUnavailableComponent, LiveBoardCardComponent, LocalScorePipe],
   template: `
     <div class="live-page">
       <div class="live-head">
-        <a mat-icon-button [routerLink]="['/tournaments', id]" [appIconLabel]="'tournaments.live.back' | translate">
+        <!-- Geteilter Link ohne (noch) bekanntes Turnier: zurück zum öffentlichen Turnierkalender -->
+        <a mat-icon-button class="live-back" [routerLink]="id ? ['/tournaments', id] : ['/tournaments/calendar']"
+           [appIconLabel]="(id ? 'tournaments.live.back' : 'tournamentDirectory.title') | translate">
           <mat-icon>arrow_back</mat-icon>
         </a>
         <div class="live-head-text">
           <h1 class="live-title">{{ 'tournaments.live.title' | translate }}</h1>
+          @if (viewToken() && boardsShown()) {
+            <!-- Handy/niedriges Fenster: der Hinweis der geteilten Ansicht steht hinter dem ? statt als dreizeiliger Absatz -->
+            <app-help-hint class="view-hint" [text]="viewNote() | translate" />
+          }
         </div>
         <!-- Teilen (Wunsch 2026-11-26): der Link trägt die ganze Ansicht (Runde, Mannschaft/Spieler, Balken) und läuft ohne Konto -->
+        @if (boardsShown()) {
         <button mat-stroked-button type="button" class="live-share" (click)="share()"
                 [attr.aria-label]="'tournaments.live.share' | translate">
           <mat-icon>share</mat-icon><span class="live-share-label">{{ 'tournaments.live.share' | translate }}</span>
         </button>
+        }
       </div>
 
       @if (viewMissing()) {
-        <section class="live-hint" role="note">
-          <mat-icon aria-hidden="true">link_off</mat-icon>
-          <div class="live-hint-body"><p>{{ 'tournaments.live.viewNotFound' | translate }}</p></div>
-        </section>
+        <app-share-unavailable textKey="tournaments.live.viewNotFound" />
       } @else if (loading()) {
         <app-loading-spinner />
       } @else if (loadFailed()) {
@@ -138,14 +146,23 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
             </mat-form-field>
           }
           <!-- Weitere Bretter (1.025.0): aus dieser Runde (nur mit Mannschafts-/Spielerfilter) oder aus einer anderen Übertragung -->
-          <button mat-stroked-button type="button" class="live-add" (click)="openAdd()">
-            <mat-icon>add</mat-icon>{{ 'tournaments.live.addBoard' | translate }}
+          <button mat-stroked-button type="button" class="live-add tool-icon" (click)="openAdd()" [attr.aria-label]="'tournaments.live.addBoard' | translate">
+            <mat-icon>add</mat-icon><span class="tool-label">{{ 'tournaments.live.addBoard' | translate }}</span>
           </button>
           @if (allBoards().length > 0) {
           <button mat-stroked-button type="button" class="live-main" (click)="main.toggle()">
             <mat-icon>{{ main.on() ? 'grid_view' : 'featured_video' }}</mat-icon>{{ (main.on() ? 'tournaments.live.main.off' : 'tournaments.live.main.on') | translate }}
           </button>
           }
+          <!-- d13-t-live-vorlauf-zu-hoch: die Geräte-Schalter hinter EINEM Knopf; sehr breit (alles in einer Zeile) immer offen, per CSS -->
+          <button mat-stroked-button type="button" class="live-opts-toggle tool-icon" (click)="optsOpen.set(!optsOpen())" [attr.aria-expanded]="optsOpen()"
+                  aria-controls="live-opts" [attr.aria-label]="'tournaments.live.options' | translate">
+            <mat-icon>tune</mat-icon><span class="tool-label">{{ 'tournaments.live.options' | translate }}</span>
+          </button>
+          <span class="live-state" [class.is-live]="state() === 'live'" role="status">
+            <mat-icon aria-hidden="true">{{ stateIcon() }}</mat-icon>{{ ('tournaments.live.state.' + state()) | translate }}
+          </span>
+          <div class="live-opts" id="live-opts" [class.open]="optsOpen()">
           <mat-slide-toggle [checked]="evalOn()" (change)="setEval($event.checked)">{{ 'tournaments.live.engineBar' | translate }}</mat-slide-toggle>
           <!-- Besten Zug zeigen (1.030.0): je Gerät, nicht in Adresse/geteilter Ansicht; braucht den Balken (die Bewertung liefert den Zug) -->
           <mat-slide-toggle class="live-best" [checked]="bestOn()" [disabled]="!evalOn()" (change)="setBest($event.checked)">{{ 'tournaments.live.bestMove' | translate }}</mat-slide-toggle>
@@ -161,15 +178,13 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
             <mat-slide-toggle class="live-notify" [checked]="notifyOn()" (change)="setNotify($event.checked, $event.source)"
                               [matTooltip]="'tournaments.live.notifyTip' | translate">{{ 'tournaments.live.notify' | translate }}</mat-slide-toggle>
           }
-          <span class="live-state" [class.is-live]="state() === 'live'" role="status">
-            <mat-icon aria-hidden="true">{{ stateIcon() }}</mat-icon>{{ ('tournaments.live.state.' + state()) | translate }}
-          </span>
+          </div>
         </div>
         @if (viewToken()) {
           <!-- Geteilte Ansicht (1.029.0): Besitzer weiß, dass alle mitsehen; Zuschauer, dass eine Änderung seine eigene Ansicht wird -->
           <p class="view-note" role="note">
             <mat-icon aria-hidden="true">{{ canEdit() ? 'group' : 'visibility' }}</mat-icon>
-            {{ (canEdit() ? 'tournaments.live.sharedOwner' : 'tournaments.live.sharedViewer') | translate }}
+            {{ viewNote() | translate }}
           </p>
         }
         @if (player(); as p) {
@@ -185,10 +200,15 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
           <!-- Übertragungen gesammelt (Wunsch 2026-11-26 „sammel alle Links … und schreib die untereinander“): je Zeile eine
                Quelle — das eigene Turnier, je Begegnung Stand + Ø-Elo (Link zur Lichess-Runde), je fremde Runde „Turnier · Runde“.
                Kleine Schrift, Umbruch statt „…“; die Herkunft steht zusätzlich an jeder Karte. -->
-          <ul class="sources" [attr.aria-label]="'tournaments.live.sources' | translate">
+          <!-- Handy/niedriges Fenster: zugeklappt hinter „Übertragungen (n)“ (sonst bis zu 13 Zeilen vor dem ersten Brett) -->
+          <button type="button" class="sources-toggle" (click)="sourcesOpen.set(!sourcesOpen())" [attr.aria-expanded]="sourcesOpen()" aria-controls="live-sources">
+            <mat-icon aria-hidden="true">{{ sourcesOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>{{ 'tournaments.live.sources' | translate }} ({{ sourceCount() }})
+            @if (sourceError(); as err) { <mat-icon class="src-warn" role="img" aria-hidden="false" [attr.aria-label]="err" [title]="err">error_outline</mat-icon> }
+          </button>
+          <ul class="sources" id="live-sources" [class.open]="sourcesOpen()" [class.two-cols]="matches().length > 3" [attr.aria-label]="'tournaments.live.sources' | translate">
             <li class="sources-label" aria-hidden="true">{{ 'tournaments.live.sources' | translate }}</li>
             @if (status()?.tourName; as name) {
-              <li><a class="live-source" [href]="status()!.url" target="_blank" rel="noopener noreferrer">{{ name }} · {{ sourceHost() }}<mat-icon class="inline-icon" aria-hidden="true">open_in_new</mat-icon></a></li>
+              <li class="tour-line"><a class="live-source" [href]="status()!.url" target="_blank" rel="noopener noreferrer">{{ name }} · {{ sourceHost() }}<mat-icon class="inline-icon" aria-hidden="true">open_in_new</mat-icon></a></li>
             }
             @for (m of matches(); track m.match.matchNumber) {
               <li>
@@ -234,7 +254,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
                 <app-live-board-card [attr.data-key]="b.key" [game]="b.game" [board]="b.board" [flipped]="b.flipped !== turnedIds().has(b.game.id)"
                                      [turned]="turnedIds().has(b.game.id)" (turn)="toggleTurn(b.game.id)" [showEval]="evalOn()" [showBest]="bestOn()"
                                      [analysisUrl]="analysisUrl(b.roundId ?? null, b.game.id)" [roundId]="b.roundId ?? null"
-                                     [caption]="b.caption ?? (b.captionKey ? (b.captionKey | translate) : null)"
+                                     [caption]="b.caption ?? (b.captionKey ? (b.captionKey | translate) : null)" [reserveSub]="hasCaption()"
                                      [main]="main.id() === b.game.id" [compact]="!!main.id() && main.id() !== b.game.id" (pick)="main.pick(b.game.id)" 
                                      [followFide]="followFide(b.game)" [removable]="!!b.removeKind" (remove)="removeBoard(b)"
                                      [receivedAt]="received()[b.game.id] ?? 0" [now]="now()"
@@ -311,6 +331,13 @@ export class LiveBoardsComponent implements OnInit {
   private savePending = false;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   readonly linking = signal(false);
+  /** Geräte-Schalter (Balken, bester Zug, Vibrieren …) aufgeklappt; ab 1840 px stehen sie immer da (CSS). */
+  readonly optsOpen = signal(false);
+  /** „Übertragungen (n)“ am Handy aufgeklappt; breiter steht die Liste immer da (CSS). */
+  readonly sourcesOpen = signal(false);
+  /** Bretter-Ansicht statt Hinweis/Fehler/„nicht verknüpft“ — nur dann gibt es etwas zu teilen. */
+  readonly boardsShown = computed(() => !this.viewMissing() && !this.loadFailed() && !!this.status()?.linked);
+  readonly viewNote = computed(() => this.canEdit() ? 'tournaments.live.sharedOwner' : 'tournaments.live.sharedViewer');
 
   private streamSub: Subscription | null = null;
   private streamKey = '';
@@ -492,6 +519,12 @@ export class LiveBoardsComponent implements OnInit {
     }
     return finishedLast(out, b => b.game.finished, b => b.group ?? '');
   });
+
+  /** Irgendein Brett trägt einen Zusatz (Begegnung/Turnier) → alle Karten halten die Zeile frei, die Bretter stehen auf einer Höhe. */
+  readonly hasCaption = computed(() => this.allBoards().some(b => !!(b.caption || b.captionKey)));
+  /** Zeilen der Liste „Übertragungen“ und der erste Fehler einer fremden Runde (am zugeklappten Schalter sichtbar). */
+  readonly sourceCount = computed(() => (this.status()?.tourName ? 1 : 0) + this.matches().length + this.extRounds().length);
+  readonly sourceError = computed(() => this.extRounds().find(x => x.error)?.error ?? null);
 
   /** Ein Brett groß, die anderen klein darunter (1.120.0) — je Gerät, nicht Teil der geteilten Ansicht. */
   readonly main = new LiveMainBoard(this.allBoards, g => !!this.followFide(g));

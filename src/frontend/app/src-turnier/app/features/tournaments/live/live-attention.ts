@@ -1,4 +1,5 @@
 import { LiveAlert } from './live-vibrate';
+import { resultLabel } from './live-boards.util';
 
 /**
  * Aufblitzen und Benachrichtigung der Live-Bretter (1.042.0, Wunsch 2026-11-28: „am PC flashen statt vibrieren“, dazu eine
@@ -152,9 +153,9 @@ export function pawnsText(v: number): string {
   return v > 0.05 ? `+${p}` : v < -0.05 ? `−${p}` : '0.0';
 }
 
-/** Ergebnis kurz für Titel/Benachrichtigung („1-0“, „½-½“). */
+/** Ergebnis für Titel/Benachrichtigung („1–0“, „½–½“) — dieselbe Form wie an der Karte. */
 export function resultShort(result: string): string {
-  return result === '1/2-1/2' ? '½-½' : result;
+  return resultLabel(result);
 }
 
 /** CSS-Klasse der Karte je Meldung. */

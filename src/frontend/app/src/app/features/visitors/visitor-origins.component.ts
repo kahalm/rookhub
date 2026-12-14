@@ -87,6 +87,10 @@ export class VisitorOriginsComponent {
     return (VISITOR_SURFACES as readonly string[]).includes(raw) ? raw : null;
   });
 
+  /** Filterleiste am Handy aufgeklappt? Ab 600 px steht sie immer offen (CSS). */
+  readonly filtersOpen = signal(false);
+  readonly activeFilterCount = computed(() => (this.surface() ? 1 : 0) + (this.days() ? 1 : 0));
+
   readonly data = signal<VisitorOrigins | null>(null);
   readonly loading = signal(true);
   readonly error = signal<unknown>(null);

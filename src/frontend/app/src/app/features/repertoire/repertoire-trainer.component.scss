@@ -178,6 +178,10 @@
 @media (min-width: 900px) {
   :host-context(.app-fullscreen) {
     .trainer { max-width: none; padding: 0.5rem; }
+    /* Nie umbrechen: für die Spalte sind 360 px reserviert, mit 340 px Basis + 20 px Abstand + 16 px Seitenpolster
+       brauchte sie 376 px — am Boox quer (1280 × 960) rutschte sie unter das Brett und damit aus dem Schirm. Jetzt gibt
+       sie die 16 px ab (324 px, Mindestbreite 300), das Brett bleibt gleich groß. */
+    .play { flex-wrap: nowrap; }
     app-puzzle-board {
       flex: 0 0 auto;
       width: min(calc(100vh - 1rem), calc(100vw - 360px));

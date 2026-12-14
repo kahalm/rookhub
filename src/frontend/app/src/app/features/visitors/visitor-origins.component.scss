@@ -10,11 +10,16 @@
 
 .vo-filters, .vo-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .vo-filters { padding-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.vo-filterbar { display: none; }
+.vo-filter-count { margin-left: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vo-back { flex: none; }
 // Handy: Tippziele 44 px (DESIGN 2, Grundsatz 5).
 @media (max-width: 599.98px) {
   .vo-chips { --mat-chip-container-height: 44px; }
   .vo-back { min-height: 44px; }
+  .vo-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .vo-filter-toggle { flex: none; min-height: 44px; }
+  .vo-filters:not(.vo-filters--open) { display: none; }
 }
 
 .vo-kpis { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 16px; }

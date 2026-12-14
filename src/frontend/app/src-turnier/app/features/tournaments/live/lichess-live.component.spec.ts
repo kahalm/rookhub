@@ -105,8 +105,28 @@ describe('LichessLiveComponent (Lichess-Übertragung live, 1.068.0)', () => {
     http.expectOne('/api/live-boards/lichess/UnKnOwN1').flush({ message: 'x' }, { status: 404, statusText: 'Not Found' });
     tick();
     expect(el().querySelector('p.ll-empty')?.textContent).toContain('tournaments.live.lichess.notFound');
+    expect(el().querySelector('h1')?.textContent).toContain('tournaments.live.lichess.title');
+    expect(el().querySelector('a.ll-calendar')?.getAttribute('href')).toBe('/tournaments/calendar');
     tick(LICHESS_PAGE_POLL_MS);
     http.expectNone('/api/live-boards/lichess/UnKnOwN1');
+    fixture.destroy();
+    discardPeriodicTasks();
+  }));
+
+  it('Lichess bremst (503) → Fehler mit „Erneut versuchen“, kein „nicht gefunden“; das Nachfragen läuft weiter', fakeAsync(async () => {
+    await setup();
+    tick();
+    http.expectOne('/api/live-boards/lichess/b0ACq4LF')
+      .flush({ message: 'busy', code: 'live_lichess_busy' }, { status: 503, statusText: 'Service Unavailable' });
+    tick();
+    expect(el().querySelector('app-load-error')).not.toBeNull();
+    expect(el().querySelector('app-load-error')?.textContent).toContain('apiErrors.live_lichess_busy');
+    expect(el().querySelector('p.ll-empty')).toBeNull();
+    tick(LICHESS_PAGE_POLL_MS);
+    http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(PAGE);
+    tick();
+    expect(el().querySelector('app-load-error')).toBeNull();
+    expect(el().querySelector('h1')?.textContent).toContain('FIDE World Chess Championship 2026');
     fixture.destroy();
     discardPeriodicTasks();
   }));

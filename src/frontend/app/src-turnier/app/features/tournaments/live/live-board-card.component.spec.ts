@@ -271,6 +271,38 @@ describe('LiveBoardCardComponent', () => {
     host.remove();
   });
 
+  // UI-Sweep 2026-12-14 (d13-t-live-kopf-zusatz-unlesbar)
+  it('Zusatz in eigener Zeile über die ganze Karte, leer gleich hoch; am großen/kleinen Brett im Kopf mit Trenner', async () => {
+    await TestBed.configureTestingModule({
+      imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(LiveBoardCardComponent);
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.width = '260px';
+    document.body.appendChild(host);
+    fixture.componentRef.setInput('game', GAME);
+    fixture.componentRef.setInput('board', 1);
+    fixture.detectChanges();
+    expect(host.querySelector('.lb-sub')).toBeNull();                     // ohne Zusatz im Raster keine Zeile
+    fixture.componentRef.setInput('reserveSub', true);
+    fixture.detectChanges();
+    const empty = host.querySelector('.lb-sub')!.getBoundingClientRect().height;
+    expect(empty).toBeGreaterThan(8);
+    fixture.componentRef.setInput('caption', 'SK Absam – SK Wörgl');
+    fixture.detectChanges();
+    const sub = host.querySelector('.lb-sub') as HTMLElement;
+    expect(sub.textContent).toBe('SK Absam – SK Wörgl');
+    expect(sub.title).toBe('SK Absam – SK Wörgl');
+    expect(sub.scrollWidth).withContext('passt ungekürzt').toBeLessThanOrEqual(sub.clientWidth);
+    expect(Math.abs(sub.getBoundingClientRect().height - empty)).toBeLessThan(0.5);
+    expect(host.querySelector('.lb-caption')).toBeNull();
+    fixture.componentRef.setInput('compact', true);
+    fixture.detectChanges();
+    expect(host.querySelector('.lb-sub')).toBeNull();
+    expect(host.querySelector('.lb-caption')!.textContent).toBe('\u00a0· SK Absam – SK Wörgl');
+    host.remove();
+  });
+
   it('Balken genau so hoch wie das gezeichnete Brett, Mitte = Mitte des Bretts (0.0 zwischen 4. und 5. Reihe)', async () => {
     await TestBed.configureTestingModule({
       imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],

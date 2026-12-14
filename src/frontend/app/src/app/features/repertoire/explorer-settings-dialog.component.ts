@@ -53,15 +53,13 @@ export function openExplorerSettingsDialog(dialog: MatDialog, data: ExplorerSett
     <mat-dialog-content class="rh-scroll-hint">
       @if (data.sources?.local) {
         <div class="row">
-          <span class="row-label">{{ 'repertoire.holes.source' | translate }}</span>
+          <!-- Das ? gehört zur Beschriftung und hängt an ihr (DESIGN 5.11) — am Handy rutschte es sonst allein in die nächste Zeile. -->
+          <span class="row-label">{{ 'repertoire.holes.source' | translate }}@if (source() === 'local') {<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'repertoire.holes.localHint' | translate" /></span>}</span>
           <mat-button-toggle-group class="source" [value]="source()" (change)="setSource($event.value)" hideSingleSelectionIndicator="true"
                                    [attr.aria-label]="'repertoire.holes.source' | translate">
             <mat-button-toggle value="online">{{ 'repertoire.holes.sourceOnline' | translate }}</mat-button-toggle>
             <mat-button-toggle value="local">{{ 'repertoire.holes.sourceLocal' | translate }}</mat-button-toggle>
           </mat-button-toggle-group>
-          @if (source() === 'local') {
-            <app-help-hint [text]="'repertoire.holes.localHint' | translate" />
-          }
         </div>
       }
       <div class="row">
@@ -130,7 +128,7 @@ export function openExplorerSettingsDialog(dialog: MatDialog, data: ExplorerSett
   `,
   styles: [`
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    .row-label { font-size: 13px; min-width: 72px; color: var(--mat-sys-on-surface-variant); }
+    .row-label { font-size: 13px; min-width: 72px; white-space: nowrap; color: var(--mat-sys-on-surface-variant); }
     .elo { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
     .elo mat-form-field { flex: 1 1 0; min-width: 0; }
     .dash { color: var(--mat-sys-on-surface-variant); }

@@ -145,13 +145,29 @@ describe('ReportEntryDialogComponent', () => {
         .tournamentDirectory.report;
     for (const lang of ['de', 'en', 'hr', 'hu']) {
       const r = await load(lang);
-      for (const key of ['lead', 'namePatternHint']) {
+      for (const key of ['lead', 'namePattern']) {
         const sentences = (r[key] as string).split(/[.!?](\s|$)/).filter(x => x && x.trim());
         expect(sentences.length).withContext(`${lang}.${key}: ein Satz`).toBe(1);
       }
-      for (const key of ['lead', 'leadMore', 'namePatternHint', 'namePatternMore']) {
+      for (const key of ['lead', 'leadMore', 'namePattern', 'namePatternMore']) {
         expect(r[key]).withContext(`${lang}.${key}`).not.toContain('"');
       }
+      // d13-t-melden-dialog-feldbeschriftung-abgeschnitten: Feldnamen kurz genug für das Handy
+      for (const key of ['message', 'namePatternLabel', 'sourceLinkLabel']) {
+        expect((r[key] as string).length).withContext(`${lang}.${key}`).toBeLessThanOrEqual(24);
+      }
     }
+  });
+
+  // UI-Sweep 2026-12-14 (d13-t-melden-dialog-feldbeschriftung-abgeschnitten)
+  it('Fragen stehen als umbrechender Text, die Felder tragen kurze Namen (d13)', () => {
+    setup();
+    const fixture = TestBed.createComponent(ReportEntryDialogComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const labels = [...el.querySelectorAll('mat-label')].map(l => l.textContent!.trim());
+    expect(labels).toEqual(['message', 'namePatternLabel', 'sourceLinkLabel'].map(k => 'tournamentDirectory.report.' + k));
+    expect(el.querySelector('.learn-hint')!.textContent).toContain('tournamentDirectory.report.namePattern');
+    expect(el.querySelector('mat-hint')!.textContent).toContain('tournamentDirectory.report.sourceLink');
   });
 });

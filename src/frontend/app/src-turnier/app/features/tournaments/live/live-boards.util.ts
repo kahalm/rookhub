@@ -23,6 +23,11 @@ export function writeLiveEval(on: boolean): void {
   try { localStorage.setItem(LIVE_EVAL_KEY, on ? '1' : '0'); } catch { /* gesperrter Speicher: gilt dann nur bis zum Neuladen */ }
 }
 
+/** Ergebnis zur Anzeige: „½–½“, „1–0“ mit Halbgeviertstrich — EINE Form für Karte, Auswahl-Dialog, Tab-Titel und Benachrichtigung. */
+export function resultLabel(result: string): string {
+  return result === '1/2-1/2' ? '½–½' : result.replace('-', '–');
+}
+
 /**
  * Weißanteil des Balkens in Prozent (0–100), dieselbe Kurve wie Lichess (Gewinnwahrscheinlichkeit aus Centipawns).
  * Matt → 100 bzw. 0; keine Bewertung → `null` (Balken leer).

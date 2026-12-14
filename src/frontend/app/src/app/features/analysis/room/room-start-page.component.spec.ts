@@ -2,7 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateLoader, TranslateService, TranslationObject, provideTranslateService } from '@ngx-translate/core';
+import { Subject } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { RoomStartPageComponent, seedFromPgn } from './room-start-page.component';
 import { ROOM_KEYS_KEY } from './analysis-room.service';
@@ -74,4 +75,28 @@ describe('RoomStartPageComponent (/analysis/room/new)', () => {
     expect(nav).not.toHaveBeenCalled();
     expect((fixture.nativeElement as HTMLElement).querySelector('[role=alert]')).not.toBeNull();
   });
+
+  // d13-rk-raum-neu-roher-schluessel: Kaltstart in einem neuen Tab — die Sprachdatei ist noch unterwegs.
+  for (const arrives of [true, false]) {
+    it(`Kaltstart: Namensfeld erst nach der Sprachdatei${arrives ? ', nie der rohe Schlüssel' : ' — auch wenn sie ausfällt'}`, async () => {
+      const file = new Subject<TranslationObject>();
+      await TestBed.configureTestingModule({
+        imports: [RoomStartPageComponent],
+        providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+          provideTranslateService({ loader: { provide: TranslateLoader, useValue: { getTranslation: () => file } } }),
+          { provide: AuthService, useValue: { isLoggedIn: true } },
+          { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } }],
+      }).compileComponents();
+      TestBed.inject(TranslateService).use('en').subscribe({ error: () => undefined });
+      const fixture = TestBed.createComponent(RoomStartPageComponent);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.name-card')).toBeNull();
+      expect(el.querySelector('.busy')).not.toBeNull();
+      if (arrives) { file.next({ analysisRoom: { defaultTitle: 'Analysis {{date}}' } }); file.complete(); } else file.error(new Error('weg'));
+      fixture.detectChanges();
+      expect(el.querySelector('.name-card')).not.toBeNull();
+      if (arrives) expect(fixture.componentInstance.title).toMatch(/^Analysis \d/);
+    });
+  }
 });

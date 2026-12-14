@@ -346,4 +346,31 @@ public class PlayerBroadcastTests : IDisposable
         Assert.IsType<BadRequestObjectResult>(await c.LichessRound("bad", reg, hub));
         Assert.IsType<NotFoundObjectResult>(await c.LichessRound("UnKnOwN1", reg, hub));
     }
+
+    // UI-Sweep 2026-12-13 (d13-t-live-lichess-429-als-nicht-gefunden): die Runde gibt es, Lichess drosselte nur — die Seite meldete
+    // „nicht gefunden“ und fragte nie wieder nach.
+    [Theory]
+    [InlineData("429")]
+    [InlineData("502")]
+    [InlineData("timeout")]
+    public async Task LichessRound_LichessBusy_503_NotCached(string kind)
+    {
+        Exception error = kind switch
+        {
+            "429" => new LichessRateLimitedException(),
+            "502" => new HttpRequestException("502"),
+            _ => new TaskCanceledException("timeout"),
+        };
+        _src.ToursOfRound[WmRound] = $$"""{"round":{"id":"{{WmRound}}","name":"Game 6","ongoing":true},"tour":{"id":"{{WmTour}}","name":"WM"},"games":[]}""";
+        _src.TourOfRoundError = error;
+        var reg = new ExternalRoundRegistry(_src, _cache, NullLogger<ExternalRoundRegistry>.Instance);
+        await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
+        var c = new LiveBoardsController(null!);
+        var busy = Assert.IsType<ObjectResult>(await c.LichessRound(WmRound, reg, hub));
+        Assert.Equal(503, busy.StatusCode);
+        Assert.Contains("live_lichess_busy", System.Text.Json.JsonSerializer.Serialize(busy.Value));
+        Assert.Null(await reg.ResolveAsync(WmRound, default));              // Strom und PGN: weiter still „gerade nicht“
+        _src.TourOfRoundError = null;
+        Assert.IsType<OkObjectResult>(await c.LichessRound(WmRound, reg, hub));
+    }
 }

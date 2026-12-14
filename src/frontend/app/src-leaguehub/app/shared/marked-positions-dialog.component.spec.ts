@@ -78,6 +78,10 @@ describe('MarkedPositionsDialogComponent', () => {
     expect(save.disabled).toBeTrue();
     expect(save.classList).toContain('btn-pri');
     expect(el.querySelector('#mp-why')?.textContent).toContain('erst eine Klassifizierung oder Bemerkung ändern');
+    // d13: der Grund steht in der Knopfleiste (scrollt nicht mit), der Inhalt trägt den Weiterscroll-Schatten
+    expect(el.querySelector('.mp-actions > .mp-why')).not.toBeNull();
+    expect(el.querySelector('mat-dialog-content .mp-why')).toBeNull();
+    expect(el.querySelector('mat-dialog-content')!.classList).toContain('rh-scroll-hint');
     expect(save.getAttribute('aria-describedby')).toBe('mp-why');
     expect(getComputedStyle(el.querySelector('.mp-actions')!).columnGap).toBe('8px');
     expect(getComputedStyle(save).cursor).not.toBe('progress');

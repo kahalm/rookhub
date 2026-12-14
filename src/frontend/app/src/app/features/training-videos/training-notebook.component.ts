@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, linkedSignal, signal } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
@@ -22,7 +22,7 @@ import { whiteToMove } from '../../shared/chess/fen-side';
 import { LineKeyResolver } from '../repertoire/repertoire-line-link';
 import { TrainingClipPlayerComponent } from './training-clip-player.component';
 import {
-  NotebookKindFilter, categoryTabs, clipRange, filterNotes, groupByLesson, noteGameLink, notebookGameKey, normalizeCategory,
+  NotebookKindFilter, categoryTabs, clipRange, filterNotes, groupByLesson, limitGroups, noteGameLink, notebookGameKey, normalizeCategory,
 } from './training-notebook.util';
 import {
   TrainingNotebook, TrainingNotebookNote, TrainingNotebookOpening, TrainingNotebookRepertoireHit, TrainingVideosService,
@@ -32,6 +32,9 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
 
 /** So viele Eröffnungsstellungen stehen zuerst da (jede mit eigenem Brett); der Rest auf Zuruf. */
 const OPENINGS_FIRST = 6;
+/** Dasselbe für „Sagt er immer wieder“ und je Kategorie in „Alle Notizen“ (d13-rk-notizbuch-zu-lang: 15 Bildschirme am Handy). */
+const THEMES_FIRST = 6;
+const NOTES_FIRST = 15;
 
 interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: boolean; error: string | null; }
 
@@ -70,7 +73,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
           <section class="block themes" aria-labelledby="nb-themes">
             <h2 id="nb-themes">{{ 'trainingVideos.notebook.themes' | translate }}</h2>
             <ul class="theme-list">
-              @for (t of themes(); track t.noteId) {
+              @for (t of visibleThemes(); track t.noteId) {
                 <li class="theme">
                   <div class="rh-dots theme-meta">
                     <span class="count">{{ 'trainingVideos.notebook.themeLessons' | translate: { count: t.lessons } }}</span>
@@ -92,6 +95,11 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
                 </li>
               }
             </ul>
+            @if (themes().length > visibleThemes().length) {
+              <button mat-stroked-button type="button" class="nb-more nb-more-themes" (click)="allThemes.set(true)">
+                {{ 'trainingVideos.notebook.moreOpenings' | translate: { count: themes().length } }}
+              </button>
+            }
           </section>
         }
 
@@ -103,7 +111,9 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
               @for (o of visibleOpenings(); track o.opening.noteId) {
                 <li class="opening">
                   @if (o.opening.fen) {
-                    <div class="mini-board"><app-chess-board [fen]="o.opening.fen" [flipped]="!whiteMoves(o.opening.fen)" /></div>
+                    <div class="mini-board"><app-chess-board [fen]="o.opening.fen" [flipped]="!whiteMoves(o.opening.fen)" />
+                      <!-- Das Brett ist zur Seite am Zug gedreht und trägt so klein keine Koordinaten (DESIGN 5.12). -->
+                      <p class="to-move">{{ (whiteMoves(o.opening.fen) ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</p></div>
                   }
                   <div class="opening-body">
                     <ng-container [ngTemplateOutlet]="noteTpl" [ngTemplateOutletContext]="{ $implicit: o.note, withDate: true }" />
@@ -143,7 +153,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
               }
             </ul>
             @if (openings().length > visibleOpenings().length) {
-              <button mat-stroked-button type="button" class="nb-more-openings" (click)="allOpenings.set(true)">
+              <button mat-stroked-button type="button" class="nb-more nb-more-openings" (click)="allOpenings.set(true)">
                 {{ 'trainingVideos.notebook.moreOpenings' | translate: { count: openings().length } }}
               </button>
             }
@@ -200,7 +210,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
                 </mat-chip-option>
               }
             </mat-chip-listbox>
-            @for (g of groups(); track g.lessonId) {
+            @for (g of visibleGroups(); track g.lessonId) {
               <div class="lesson-group">
                 <h3><a [routerLink]="['/training-videos', g.lessonId]">{{ g.date | date: 'mediumDate' }}</a></h3>
                 <ul class="notes">
@@ -209,6 +219,11 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
                   }
                 </ul>
               </div>
+            }
+            @if (noteCount() > notesFirst && !allNotes()) {
+              <button mat-stroked-button type="button" class="nb-more nb-more-notes" (click)="allNotes.set(true)">
+                {{ 'trainingVideos.notebook.moreOpenings' | translate: { count: noteCount() } }}
+              </button>
             }
           }
         </section>
@@ -246,7 +261,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
     </ng-template>
   `,
   styles: [`
-    .page { max-width: var(--page-max-width); margin: 0 auto; padding: 16px; box-sizing: border-box; }
+    .page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; }
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .title { display: flex; align-items: center; gap: 4px; min-width: 0; }
     .header h1 { margin: 0; }
@@ -275,10 +290,11 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
     app-training-clip-player { display: block; margin: 4px 0 8px; }
     .opening { display: flex; gap: 12px; flex-wrap: wrap; padding-bottom: 0; }
     .mini-board { width: 160px; flex: none; padding-bottom: 8px; }
+    .to-move { margin: 4px 0 0; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .opening-body { flex: 1 1 260px; min-width: 0; }
     .rep-line { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
     .rep-icon { font-size: 18px; width: 18px; height: 18px; }
-    .nb-more-openings { margin-top: 8px; min-height: 44px; }
+    .nb-more { margin-top: 8px; min-height: 44px; }
     .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
     .q-field { flex: 1 1 240px; min-width: 0; }
     .filters .nb-search { min-height: 44px; margin-top: 6px; }
@@ -314,6 +330,7 @@ export class TrainingNotebookComponent implements OnInit {
   readonly openQuote = signal<number | null>(null);
   readonly openTheme = signal<number | null>(null);
   readonly allOpenings = signal(false);
+  readonly allThemes = signal(false);
   readonly busy = signal<number | null>(null);
 
   private readonly searches = new Subject<string>();
@@ -326,6 +343,8 @@ export class TrainingNotebookComponent implements OnInit {
       .map(t => ({ ...t, note: byId.get(t.noteId), notes: t.noteIds.map(id => byId.get(id)).filter((n): n is TrainingNotebookNote => !!n) }))
       .filter((t): t is typeof t & { note: TrainingNotebookNote } => !!t.note);
   });
+
+  readonly visibleThemes = computed(() => this.allThemes() ? this.themes() : this.themes().slice(0, THEMES_FIRST));
 
   readonly openings = computed(() => {
     const byId = this.byId();
@@ -363,6 +382,14 @@ export class TrainingNotebookComponent implements OnInit {
     const c = this.activeCategory();
     return c ? groupByLesson(this.filtered(), c) : [];
   });
+  readonly notesFirst = NOTES_FIRST;
+  /** Alle Notizen der Kategorie zeigen? Wechsel von Kategorie, Filter oder Suche setzt zurück auf die ersten. */
+  readonly allNotes = linkedSignal<unknown, boolean>({
+    source: () => [this.activeCategory(), this.kind(), this.game(), this.search()],
+    computation: () => false,
+  });
+  readonly noteCount = computed(() => this.groups().reduce((n, g) => n + g.notes.length, 0));
+  readonly visibleGroups = computed(() => this.allNotes() ? this.groups() : limitGroups(this.groups(), NOTES_FIRST));
 
   ngOnInit(): void {
     this.load();

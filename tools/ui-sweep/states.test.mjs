@@ -134,7 +134,7 @@ test('Lese-POSTs gehen zum Server (kein Echo): same-game liefert sonst ein Objek
   assert.equal(writeDecision(st, 'POST', '/api/game-analyses/123/rerun'), 'stub');
 });
 
-test('gestellte Lese-Antworten (mock): nur GET, nur der passende Pfad, fest oder geänderte echte Antwort', async () => {
+test('gestellte Lese-Antworten (mock): nur GET, nur der passende Pfad, fest oder geänderte echte Antwort; mit method auch POST', async () => {
   const { mockFor, mockBody } = await import('./states.mjs');
   const derived = withStates(ROUTES, routeId);
   const run = derived.find(d => routeId(d) === 'rookhub__repertoires--update-laeuft');
@@ -144,6 +144,13 @@ test('gestellte Lese-Antworten (mock): nur GET, nur der passende Pfad, fest oder
   assert.equal(mockFor(run, 'POST', '/api/repertoires/reprocess/status'), null, 'nur GET');
   assert.equal(mockFor(run, 'GET', '/api/repertoires'), null, 'anderer Pfad geht zum Server');
   assert.equal(mockFor({ steps: [{ wait: 1 }] }, 'GET', '/api/repertoires/reprocess/status'), null, 'ohne mock nie');
+  const deep = derived.find(d => routeId(d) === 'rookhub__games-analyzed--tiefe-analyse');
+  assert.equal(JSON.parse(mockBody(mockFor(deep, 'POST', '/api/deep-analysis'))).stockfishDepth, 40, 'sonst zeigte der Dialog „{{target}}“');
+  assert.equal(mockFor(deep, 'GET', '/api/deep-analysis'), null, 'nur die genannte Methode');
+  const league = derived.find(d => routeId(d) === 'leaguehub__start--verteilung-offen');
+  const fill = mockFor(league, 'GET', '/api/league/1479344');
+  assert.equal(JSON.parse(mockBody(fill, '{"tnr":1}')).standings.rows.length, 4);
+  assert.equal(JSON.parse(mockBody(fill, '{"standings":{"rows":[]}}')).standings.rows.length, 0, 'echte Tabelle gewinnt');
   const stale = derived.find(d => routeId(d) === 'rookhub__repertoires--veraltet');
   const pm = mockFor(stale, 'GET', '/api/repertoires');
   assert.deepEqual(JSON.parse(mockBody(pm, '[{"id":1,"needsReimport":false},{"id":2,"needsReimport":false}]')),
@@ -152,5 +159,6 @@ test('gestellte Lese-Antworten (mock): nur GET, nur der passende Pfad, fest oder
   for (const d of derived) for (const x of d.mock) {
     assert.ok(x.path instanceof RegExp, routeId(d));
     assert.ok(('body' in x) !== ('patch' in x), `${routeId(d)}: body ODER patch`);
+    assert.ok(!x.method || 'body' in x, `${routeId(d)}: schreibend nur mit festem body`);
   }
 });

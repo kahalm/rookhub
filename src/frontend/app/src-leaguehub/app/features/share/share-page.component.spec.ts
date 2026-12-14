@@ -154,6 +154,9 @@ describe('SharePageComponent', () => {
     f.detectChanges();
     expect(cta.querySelector('.cta-info')?.textContent).toContain('ohne Anmeldung');
     expect(el.querySelector('.share-stand')?.textContent).toContain('Nur zum Ansehen');
+    // d13-l-teilen-link-vorlauf-zu-hoch: die Zeile steht hinter der Begegnung, direkt vor der Quellenangabe
+    expect(el.querySelector('lh-fixture')!.compareDocumentPosition(el.querySelector('.share-stand')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(el.querySelector('.share-stand')!.nextElementSibling?.classList).toContain('foot-note');
     const links = Array.from(cta.querySelectorAll('a')).map(a => a.getAttribute('href'));
     expect(links).toEqual(['/s/TOKEN123/hochladen?art=formular', '/s/TOKEN123/hochladen']);
     expect(TestBed.inject(Title).getTitle()).toBe('Schwaz – Runde 2 | LeagueHub');

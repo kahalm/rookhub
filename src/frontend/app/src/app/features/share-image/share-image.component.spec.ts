@@ -26,6 +26,7 @@ describe('ShareImageComponent („Teilen → RookHub“)', () => {
     const c = await harness.navigateByUrl(url, ShareImageComponent);
     return { harness, c, http: TestBed.inject(HttpTestingController), el: harness.routeNativeElement as HTMLElement, router: TestBed.inject(Router) };
   }
+  const exits = (el: HTMLElement) => Array.from(el.querySelectorAll('.exits a')).map(a => a.getAttribute('href'));
   const status = { available: true, blocked: null as string | null, dailyLimit: 20, usedToday: 0, unlimited: false };
   async function ready(count: number, st: Partial<typeof status> = {}, menu?: string[]) {
     const x = await open('/share-image?share=tok', menu);
@@ -80,10 +81,36 @@ describe('ShareImageComponent („Teilen → RookHub“)', () => {
     x.http.expectOne('/api/scoresheets/share/old').flush(null, { status: 404, statusText: 'x' });
     x.harness.detectChanges();
     expect(x.el.textContent).toContain('scoresheet.shareExpired');
+    // d13-rk-share-image-fehler-ohne-ausweg: eigener Titel und Wege weiter.
+    expect(x.el.querySelector('h1')!.textContent).toContain('shareImage.noImageTitle');
+    expect(exits(x.el)).toEqual(['/games/scoresheet', '/analysis', '/']);
     TestBed.resetTestingModule();
     const y = await open('/share-image?shareError=tooLarge');
     y.http.expectNone(() => true);
     expect(y.c.problem()).toEqual({ key: 'scoresheet.shareFailed', reason: 'tooLarge' });
+    y.harness.detectChanges();
+    expect(exits(y.el)).toEqual(['/games/scoresheet', '/analysis', '/']);
+  });
+
+  it('d13: ohne Schlüssel bzw. ohne Foto ein eigener Satz; ohne Menürechte bleibt „Zur Startseite“', async () => {
+    const x = await open('/share-image', []);
+    x.http.expectNone(() => true);
+    x.harness.detectChanges();
+    expect(x.c.problem()).toEqual({ key: 'shareImage.noFile' });
+    expect(x.el.textContent).not.toContain('scoresheet.error.noFile');
+    expect(exits(x.el)).toEqual(['/']);
+    TestBed.resetTestingModule();
+    expect((await open('/share-image?shareError=noFile')).c.problem()).toEqual({ key: 'shareImage.noFile' });
+  });
+
+  it('d13-rk-share-image-fehlersymbol-gequetscht: das Symbol behält 24 px, auch wenn der Satz umbricht', async () => {
+    const { el, harness } = await open('/share-image');
+    harness.detectChanges();
+    el.style.width = '200px';
+    el.style.display = 'block';
+    const icon = el.querySelector('.notice > mat-icon')!;
+    expect(getComputedStyle(icon).flexShrink).toBe('0');
+    expect(icon.getBoundingClientRect().width).toBeCloseTo(24, 0);
   });
 
   it('Gäste: Anmeldung mit Rücksprung samt Schlüssel', async () => {

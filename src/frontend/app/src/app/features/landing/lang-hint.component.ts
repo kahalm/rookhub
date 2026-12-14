@@ -44,8 +44,10 @@ function browserLanguages(): readonly string[] {
   template: `
     @if (visible()) {
       <div class="rh-lang-hint" role="region" [attr.aria-label]="t().label" [attr.lang]="target()">
-        <span class="rh-lang-hint-text">{{ t().text }}</span>
-        <a class="rh-lang-hint-link" [href]="href()" [attr.hreflang]="target()" (click)="choose($event)">{{ t().link }}</a>
+        <span class="rh-lang-hint-body">
+          <span class="rh-lang-hint-text">{{ t().text }}</span>
+          <a class="rh-lang-hint-link" [href]="href()" [attr.hreflang]="target()" (click)="choose($event)">{{ t().link }}</a>
+        </span>
         <button mat-icon-button type="button" class="rh-lang-hint-close" [attr.aria-label]="t().close"
                 (click)="dismiss()"><mat-icon>close</mat-icon></button>
       </div>
@@ -53,18 +55,24 @@ function browserLanguages(): readonly string[] {
   `,
   styles: [`
     .rh-lang-hint {
-      display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px;
+      display: flex; align-items: center; gap: 4px 12px;
       max-width: min(var(--page-max-width, 1240px), 96vw); margin: 8px auto 0; padding: 4px 4px 4px 16px;
       box-sizing: border-box; border-radius: 12px;
       background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
       border: 1px solid color-mix(in srgb, var(--mat-sys-primary) 30%, transparent);
     }
+    /* Nur Satz und Link brechen um; das × bleibt immer rechts in derselben Zeile. */
+    .rh-lang-hint-body { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; flex: 1 1 0; min-width: 0; }
     .rh-lang-hint-text { flex: 0 1 auto; }
     .rh-lang-hint-link {
       display: inline-flex; align-items: center; min-height: 44px;
       color: var(--mat-sys-primary); font-weight: 500;
     }
-    .rh-lang-hint-close { margin-left: auto; }
+    .rh-lang-hint-close { flex: none; }
+    /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): eine Zeile. */
+    @media (max-width: 768px) and (max-height: 720px) {
+      .rh-lang-hint { font-size: .875rem; margin-top: 4px; padding: 0 0 0 12px; }
+    }
   `],
 })
 export class LangHintComponent {

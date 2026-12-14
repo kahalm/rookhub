@@ -20,7 +20,8 @@ describe('EbookPositionDialogComponent (Layout)', () => {
       common: { cancel: 'Abbrechen', whiteToMove: 'Weiß am Zug', blackToMove: 'Schwarz am Zug', moreActions: 'Weitere Aktionen' },
       analysis: { flip: 'Brett drehen', setup: { apply: 'Übernehmen', erase: 'Radierer', clear: 'Brett leeren', startpos: 'Grundstellung' } },
       ebooks: { board: { correctTitle: 'Stellung korrigieren',
-        correctHint: 'Figuren setzen, verschieben oder entfernen und die Seite am Zug wählen. Die Korrektur wird gespeichert und hilft, die Diagramm-Erkennung zu verbessern.' } },
+        correctHint: 'Die Korrektur gilt sofort für alle Leser.',
+        correctHelp: 'Figuren setzen, verschieben oder entfernen und die Seite am Zug wählen.' } },
     });
     t.use('de');
   });
@@ -69,5 +70,14 @@ describe('EbookPositionDialogComponent (Layout)', () => {
     TestBed.tick();
     await new Promise(r => setTimeout(r, 30));
     expect(result).toBe('4k3/8/8/8/8/8/8/4K3 w - - 0 1');
+  });
+
+  it('ein Satz sichtbar, die Anleitung hinter dem ?-Symbol (d13-rk-stellung-korrigieren-drei-saetze)', async () => {
+    await open();
+    const hint = document.querySelector('.cdk-overlay-container .hint') as HTMLElement;
+    expect(hint.textContent).toContain('gilt sofort für alle Leser');
+    expect(hint.textContent).not.toContain('Figuren setzen');
+    expect(hint.querySelector('.rh-nowrap app-help-hint button')!.getAttribute('aria-label')).toContain('Figuren setzen');
+    expect(getComputedStyle(hint).opacity).toBe('1');
   });
 });

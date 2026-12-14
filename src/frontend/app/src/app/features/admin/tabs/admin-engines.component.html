@@ -99,7 +99,7 @@
         @if (!d.queue.byKind.length) {
           <p class="empty-state" data-testid="queue-empty">{{ 'admin.engines.queueEmpty' | translate }}</p>
         } @else {
-          <div class="table-scroll">
+          <div class="table-scroll rh-scroll-hint-x">
             <table class="eng-table" data-testid="queue-table">
               <thead>
                 <tr>
@@ -133,7 +133,7 @@
         <mat-card-title>{{ 'admin.engines.throughputTitle' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.engines.throughputHelp' | translate:{ minutes: d.bucketMinutes }" /></span></mat-card-title>
       </mat-card-header>
       <mat-card-content>
-        <div class="table-scroll">
+        <div class="table-scroll rh-scroll-hint-x">
           <table class="eng-table wide" data-testid="throughput-table">
             <thead>
               <tr>
@@ -360,7 +360,7 @@
         @if (!d.tokens.length) {
           <p class="empty-state" data-testid="tokens-empty">{{ 'admin.engines.tokensEmpty' | translate }}</p>
         } @else {
-          <div class="table-scroll">
+          <div class="table-scroll rh-scroll-hint-x">
             <table class="eng-table wide" data-testid="tokens-table">
               <thead>
                 <tr>

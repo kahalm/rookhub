@@ -96,6 +96,30 @@ describe('PuzzleSettingsDialogComponent', () => {
       expect(random.querySelector('.psd-mode-hint')!.textContent).toContain('puzzles.settings.modeHint');
     });
 
+    it('d13: „Optik je Puzzle“ zeigt jeden der drei Werte ungekürzt (360-px-Dialog)', async () => {
+      await document.fonts.load('16px Roboto');
+      for (const themeMode of ['fixed', 'random', 'crazy'] as const) {
+        TestBed.resetTestingModule();
+        const { fixture, el } = render({ themeMode });
+        const translate = TestBed.inject(TranslateService);
+        translate.setTranslation('de', { puzzles: { settings: { mode: 'Optik je Puzzle', modeFixed: 'Wie oben eingestellt',
+          modeRandom: 'Zufällig wechseln', modeCrazy: 'Verrückt (Anarchie)' } } });
+        translate.use('de');
+        el.style.cssText = 'display:block;width:360px';
+        fixture.detectChanges();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const select = el.querySelector<HTMLElement>('.psd-select')!;
+        const text = select.querySelector<HTMLElement>('.mat-mdc-select-value-text')!;
+        expect(text.textContent!.trim()).withContext(themeMode).not.toBe('');
+        expect(text.getBoundingClientRect().width).withContext(themeMode)
+          .toBeLessThanOrEqual(select.querySelector<HTMLElement>('.mat-mdc-select-value')!.getBoundingClientRect().width + 0.5);
+        // Fluchtet mit „Figuren“/„Brett-Design“ darüber.
+        expect(select.getBoundingClientRect().left).withContext(themeMode)
+          .toBeCloseTo(el.querySelector('.blf-select')!.getBoundingClientRect().left, 0);
+      }
+    });
+
     it('Inhalt trägt den Weiterscroll-Schatten (d7-rk-einstellungen-dialog-scroll-ohne-hinweis)', () => {
       const { el } = render();
       const content = el.querySelector<HTMLElement>('mat-dialog-content')!;

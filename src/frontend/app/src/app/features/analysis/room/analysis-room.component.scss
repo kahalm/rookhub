@@ -5,7 +5,8 @@
 .title-block h1 { margin: 0; }
 .room-title { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .rename-btn { flex: none; }
-.room-meta { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.room-meta { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); }
+.room-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 .room-meta .conn { font-size: 18px; width: 18px; height: 18px; }
 .room-meta .conn.live { color: var(--rh-success); }
 .header-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

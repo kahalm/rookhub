@@ -67,7 +67,7 @@ aktive Links mit Ablauf, „Kopieren“ und „Widerrufen“ (Rückfrage). Admin
   Kopf der Liste. Oben „Sagt er immer wieder“ (Themen vom Server, stellvertretende Notiz + „in n Stunden“, aufklappbar
   zu allen Stellen), dann „Eröffnungsempfehlungen“ (Mini-Brett 160 px, zur Seite am Zug gedreht; Repertoire-Zeile „Im
   Repertoire „X“: Sd2, Sc3“ bzw. „kommt nicht vor“, ohne eigenes Repertoire gar keine Zeile; „Im Repertoire öffnen“ über
-  `LineKeyResolver` wie „In welchen Repertoires?“, „Im Analysebrett öffnen“ = `/analysis?fen=`; erst 6, Rest auf Zuruf),
+  `LineKeyResolver` wie „In welchen Repertoires?“, „Im Analysebrett öffnen“ = `/analysis?fen=`; erst 6, Rest auf Zuruf — ebenso 6 Themen und 15 Notizen je Kategorie, `limitGroups`),
   dann „Alle Notizen“: Suchfeld (vorhandene Volltextsuche `search/text`, gefiltert auf die `noteId` der Notiz-Treffer),
   Auswahl Art (eigene/Lehrpartie/Übung) und Partie (stundenübergreifend: dieselbe RookHub-Partie bzw. dieselben Namen),
   Kategorien als `mat-chip-listbox` mit Anzahl (feste Reihenfolge, nur belegte; ein Filter, der den gewählten Reiter

@@ -175,7 +175,9 @@ RookHub und der Turnierseite (beide laden `src/styles.scss` und starten über `a
   #333 statt doppelt abgeblasst. Diagramme mit Stufen (Aktivitäts-Raster in /stats) als Helligkeitstreppe Weiß →
   #a3a3a3 → #6b6b6b → #333 → Schwarz mit 1-px-Rahmen je Zelle statt Farbtönen; Kurvenlinien schwarz, Fläche weiß mit
   Rahmen; mehrere Kurven (Elo „Level: Alle“) schwarz mit je eigener Strichart, die Legende zeigt dasselbe Muster;
-  Balken/Säulen #333 auf weißer, schwarz umrandeter Bahn, „schwach“ zusätzlich schraffiert (d4). Gewählte End-Segmente
+  Balken/Säulen #333 auf weißer, schwarz umrandeter Bahn, „schwach“ zusätzlich schraffiert (d4). Ebenso der Ziele-Tracker
+  in /training-goals (d13): keins Weiß, teilweise #a3a3a3, erreicht Schwarz, je Zelle 1-px-Rahmen; „manuell“ als
+  weiß-schwarzer Doppelrahmen innen, auch in der Legende; Trainingszeit-Balken #333. Gewählte End-Segmente
   einer Umschaltergruppe übernehmen die Rundung der Gruppe — der 3-px-Innenrahmen folgt der Pille (d4). **Gesperrte
   Knöpfe** bleiben lesbar: Beschriftung #333 statt Material-Grau 38 %, Rahmenknopf mit **gestricheltem** 2-px-Rahmen —
   „gesperrt“ zeigt die Strichart, nicht ein Grauton (d12). Eigene Overlays wie Changelog/Schnellstart
@@ -185,6 +187,7 @@ RookHub und der Turnierseite (beide laden `src/styles.scss` und starten über `a
   dunkle #a3a3a3 **ohne Feldkanten** (das Kachelmuster ist 2 × 2 Felder groß — Kanten wurden am Kachelrand halbiert,
   jede zweite Linie war dicker); letzter Zug / Auswahl als Innenrahmen statt Farbfläche; **Schach** als scharfer
   Doppelrahmen (3 px schwarz · 3 px weiß · 3 px schwarz, d12 — der weiche Verlauf rasterte zu einem grauen Fleck);
+  **aktuelle Figur** (Ein-Klick) 3 px schwarz gestrichelt, **vorgemerkter Zug** 4 px schwarz gepunktet statt Blauton (d13);
   Zielpunkte schwarz; Pfeile
   volle Deckkraft; Koordinaten schwarz mit weißem Hof. Gilt auch fürs SVG-Brett `app-flashcard-board` (Lernkarten,
   Aufgabenblatt, Rekonstruktion: Felder per Klasse `fb-l`/`fb-d`, 2-px-Rahmen). **Nachbild-Löscher:** bei einer ganz anderen Stellung (> 4
@@ -248,7 +251,7 @@ Turnierseite (`applyUiScaleEarly()` in beiden `main.ts`, vor dem ersten Bild).
   und ausschließlich innerhalb `@media (min-width: 2400px)`: `max-width: min(var(--page-max-width-wide, 1880px), 96vw)`.
   Bisher: Dashboard (5 Kachelspalten), Kurse (6 Spalten), Linien durchsehen (Brett bis Fensterhöhe), Repertoires, Aufgabenblätter, Punktepartie-Liste, Admin,
   Statistik (zweispaltig), Turnier-Verlauf, Gespeicherte Partien, Punktepartie-Brett, Spielervorbereitung (Statistik-Blöcke
-  nebeneinander), geteilte Linie `/l` und Rekonstruktion `/r` (Brett bis Fensterhöhe, ≤ 1 080 px), Puzzle-Löser (Standard, Endlos-Spielbrett, Buch/Kurs/Tagespuzzle/Wochenpost: Brett bis Fensterhöhe, daneben ≥ 360 px Seitenspalte), Rekonstruktion (Liste + Bearbeiten: Brett-Editor bis 900 px, Brett bis Fensterhöhe), Woodpecker (Kartenraster; Löser wie die Puzzle-Löser), E-Book-Bibliothek (Regal; der Leser deckelt „Breite füllen“ auf 1 400 px, Brett-Leiste bis zur Fensterhöhe, höchstens 46vw — eigene Breite per Ziehgriff gewinnt). Listen in der breiten Seite dürfen die Zeile nicht auseinanderziehen: Zahlenspalten wachsen mit, schmale Zeilen laufen zweispaltig (Punktepartie-Liste), Datum/Gegner auf Inhaltsbreite (b1). Sperr-/Fehlerkarten einer breiten Seite bleiben bei `--page-max-width`. **Lese- und Formularseiten bleiben** bei `--page-max-width` bzw. ihrer
+  nebeneinander), geteilte Linie `/l` und Rekonstruktion `/r` (Brett bis Fensterhöhe, ≤ 1 080 px), Puzzle-Löser (Standard, Endlos-Spielbrett, Buch/Kurs/Tagespuzzle/Wochenpost: Brett bis Fensterhöhe, daneben ≥ 360 px Seitenspalte), Rekonstruktion (Liste + Bearbeiten: Brett-Editor bis 900 px, Brett bis Fensterhöhe), Woodpecker (Kartenraster; Löser wie die Puzzle-Löser), Trainerstunden-Liste (d13), E-Book-Bibliothek (Regal; der Leser deckelt „Breite füllen“ auf 1 400 px, Brett-Leiste bis zur Fensterhöhe, höchstens 46vw — eigene Breite per Ziehgriff gewinnt). Listen in der breiten Seite dürfen die Zeile nicht auseinanderziehen: Zahlenspalten wachsen mit, schmale Zeilen laufen zweispaltig (Punktepartie-Liste), Datum/Gegner auf Inhaltsbreite (b1). Sperr-/Fehlerkarten einer breiten Seite bleiben bei `--page-max-width`. **Lese- und Formularseiten bleiben** bei `--page-max-width` bzw. ihrer
   schmaleren Breite. Unter 2400 px ändert sich dadurch nichts (Laptop/Handy/1920 pixelgleich). Bretter wachsen dort
   höchstens bis zur Fensterhöhe (`min(…, calc(100vh - Kopf/Leisten))`). Die Kopfleiste (RookHub + Turnier) bleibt
   randlos, ihr Inhalt rückt ab 2400 px auf die Inhaltskante **der jeweiligen Seite** (Logo-Kante = Inhalt-Kante + 16 px, ☰ ebenso
@@ -294,7 +297,9 @@ Breite Inhalte bekommen ein **eigenes** `overflow-x: auto` (Tabellen: `min-width
 scrollt; Streifen: `flex: 1 0 <Mindestbreite>`). Der scrollende Wrapper zeigt, dass rechts noch etwas kommt:
 `rh-scroll-hint-x` (global in `styles.scss`, Weiterscroll-Schatten wie `rh-scroll-hint`, um 90° gedreht; `--rh-scroll-bg`
 = Fläche des Behälters), die erste Spalte (Datum, Name) bleibt `position: sticky; left: 0` stehen (Trainingsziele →
-Verlauf, d12). Begründung und Test-Muster (`scrollWidth <= clientWidth` bei
+Verlauf, d12; nicht, wo sie das meiste verdecken würde: Endlos-Verlauf, Datum samt Zeit-Abzeichen ≈ 280 px, d13). Die klebende Zelle ist deckend
+(gedämpfte Zeilen: `opacity` auf ihren Inhalt, nicht auf die Zelle), am Handy höchstens `min(176px, 45vw)` breit; eine `mat-table` wird dafür
+durchsichtig, Zellen mit Brett oder Schaltern bekommen `isolation: isolate` (Admin Bücher, Engines, Diagramm-Meldungen, d13). Begründung und Test-Muster (`scrollWidth <= clientWidth` bei
 390 px) in `src/frontend/CLAUDE.md` → „Kein horizontaler Seiten-Scroll“. Der UI-Sweep prüft „Seite zu breit“
 und „ragt raus“ automatisch.
 
@@ -379,11 +384,12 @@ hochkant, Tablet und Laptop greifen nicht).
 - **Je Seite nur, wo das nicht reicht**, in derselben Abfrage und NACH der Grundregel: Seitenrand oben und Abstände vor
   der Hauptsache 4–8 px (Gespeicherte Partien, Aufgabenblätter, Punktepartie, Rekonstruktion, Kurse, Turnier-Kopf);
   Nebenknöpfe mit langem Namen als Symbolknopf, der Name bleibt im `aria-label`/`title` (Aufgabenblatt: „Drucken / als
-  PDF speichern“ in die Titelzeile, „Link kopieren“; Kursseite: „Zurück“ als „←“ vor dem Titel); Banner/„Kurz erzählt“
+  PDF speichern“ in die Titelzeile, „Link kopieren“, seit d13 auch am Handy; Gespeicherte Partien: beide Kopfknöpfe; Kursseite: „Zurück“ als „←“ vor dem Titel); Banner/„Kurz erzählt“
   in 0,875 rem mit 6 px Polster (E-Books ohne Anmeldung, Partieseite); Turnier-Kopf Titel 1,125 rem, Sortierknopf so hoch
   wie das 40-px-Suchfeld; Lernkarte richtet sich nach der Fensterhöhe (`min(92vw, 100vh − 230px)`), damit sie ganz über
   die Falz passt; Repertoire-Brett (Baum/Lochfinder) `min(100%, max(300px, 100vh − 300px))` — Höhenabzüge ohne
-  Untergrenze ergaben dort 160 px (d4). Partieseite: der Zusammenfassungs-Status zeigt nur Sanduhr, Uhr und ⓘ, der Text
+  Untergrenze ergaben dort 160 px (d4). Aktualisieren-Banner: der Knopf wird zum 44-px-Symbolknopf in der Satzzeile (die Zahl
+  steht im Satz, der Name bleibt für Vorleser; d13). Partieseite: der Zusammenfassungs-Status zeigt nur Sanduhr, Uhr und ⓘ, der Text
   „Zusammenfassung angefordert“ ist sichtbar verborgen (bleibt für Vorleser; d12).
 - Prüfung: UI-Sweep `--viewport boox --theme eink --ui-scale 200`; Regeltexte in `features/low-window-fold.spec.ts`
   (samt Wirkung im 480 × 640-iframe), Turnier-Kopf in `tournament-detail.component.spec.ts`/`tournament-tables…spec.ts`.
@@ -660,8 +666,8 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   Kind von `mat-dialog-actions`) — Pflichtfeld mit `required` (Sternchen). Die Gestaltung kommt **global aus `styles.scss`**
   (`.mat-mdc-dialog-actions > .why`, keine Kopien je Dialog): ≤ 280 px, 0,85 rem, on-surface-variant; der **Grund schrumpft**
   (`flex: 1 1 0; min-width: 0`) und bricht in sich um, die Knöpfe (`flex: none`) bleiben zusammen in einer Zeile — nie der
-  Hauptknopf allein in Zeile 2 (d8-rk-dialog-aktionen-umbruch). Steht ein Knopf **vor** dem Grund (Löschen links) oder ist
-  das Fenster < 480 px, bekommt der Grund eine eigene Zeile über den Knöpfen. Kein `.spacer` vor dem Grund.
+  Hauptknopf allein in Zeile 2 (d8-rk-dialog-aktionen-umbruch). Steht ein Knopf **vor** dem Grund (Löschen links),
+  folgen **drei oder mehr Knöpfe** (d13) oder ist das Fenster < 480 px, bekommt der Grund eine eigene Zeile über den Knöpfen. Kein `.spacer` vor dem Grund.
 - **Titel** immer `<h2 mat-dialog-title>` in Standardschrift; ✕ nur bei Dialogen ohne Knopfzeile (Kopfzeile mit ✕:
   Inhalt darunter oben ohne Polster wie beim schlichten Titel, mit Formfeld 8 px — global in `styles.scss`).
 - Ein scrollender Dialoginhalt bekommt den Weiterscroll-Schatten (`rh-scroll-hint`, global in `styles.scss`:
@@ -749,7 +755,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 | Knopf arbeitet | `mat-spinner diameter="16"` im Knopf | Knopf gesperrt, Text „läuft …“ |
 | Laden gescheitert | `app-load-error` (`shared/load-error/`) | `cloud_off` + Meldung + „Erneut versuchen“, `role="alert"`, **an der Stelle des Leerzustands** |
 | Server startet neu (Deploy: 502/503/504/Abbruch) | `app-load-error` (wartend, `ServerRestartService`) | `update` + „Update wird eingespielt – der Server startet neu.“ + Nachsatz „lädt gleich automatisch neu“, unbestimmter `mat-progress-bar`, `role="status"`, **kein Knopf**; lädt von selbst neu; antwortet auch `version.json` nicht (Host weg) sofort normaler Ladefehler bzw. „Server nicht erreichbar“ (1.069.0); nach 2 min ohne Rückkehr ebenso |
-| Ungültiger Teilen-Link (`/l/`, `/r/`, `/tl/…`, `/tl/…/drill`) | `app-share-unavailable` (`shared/share-unavailable/`) | Karte: `link_off` (40 px), optional Titel (`h1`), **ein Satz**, Knopfreihe mit Weg zurück (eigene Ziele per Inhalt vor „Zur Startseite“, z. B. „Meine Repertoires“ für Angemeldete); 4xx = dieser Zustand **ohne** „Erneut versuchen“, Netz/5xx = `app-load-error`; am Handy behält die Karte 16 px Seitenrand (randlos nur der Betrachter: `.shared-page:has(> .viewer)`), d12 |
+| Ungültiger Teilen-Link (`/l/`, `/r/`, `/tl/…`, `/tl/…/drill`, `/analysis/room/…`, Turnierseite `/live/<token>`) und Zusammenfassung ohne Zugang/Link (`/g/`, `/ga/`, `/cg/`, `/s/…/summary`, `/club-games/:id/summary`, `/games/:id/summary`; gesperrt mit `lock`, d13) | `app-share-unavailable` (`shared/share-unavailable/`) | Karte: `link_off` (40 px), optional Titel (`h1`), **ein Satz**, Knopfreihe mit Weg zurück (eigene Ziele per Inhalt vor „Zur Startseite“, z. B. „Meine Repertoires“ für Angemeldete); 4xx = dieser Zustand **ohne** „Erneut versuchen“, Netz/5xx = `app-load-error`; am Handy behält die Karte 16 px Seitenrand (randlos nur der Betrachter: `.shared-page:has(> .viewer)`), d12 |
 | Leer | (kein geteilter Baustein) | zentriert, optional Symbol, **ein Satz**, höchstens **eine** Aktion |
 
 - **Wartezeit auf den Formular-Leser** (0.817.0): zwei Schritte mit Uhr statt einer Zeile — „Wartet auf den Leser“ (Uhr ab
@@ -830,7 +836,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - Koordinaten global 11 px (≥ 900 px: 12 px), halbfett, Ränge links oben, Linien unten rechts, Farbe je Feld
   (UX-060, `styles.scss`); KidHub ≈ 2,2 % der Brettbreite (`KID_COORDS`). Lesbar heißt ≥ 4,5:1 zum eigenen Feld:
   im Thema brown ist auch das dunkle Feld (#c0ae91) zu hell für helle Schrift — dort dunkle Schrift mit hellem Hof
-  auf beiden Feldfarben (a1-rk-brett-koordinaten-dunkle-felder).
+  auf beiden Feldfarben (a1-rk-brett-koordinaten-dunkle-felder). **Bretter unter 200 px Breite ohne Koordinaten**
+  (`.cg-mini`, setzt `app-chess-board` selbst); ist so ein Brett gedreht, steht „Weiß/Schwarz am Zug“ darunter
+  (d13-rk-minibrett-koordinaten).
 - Brettthemen (`board-theme-*`) und Figurensätze (`piece-set-*`) nur über `styles.scss`.
 - **Auflagen decken das gezeichnete Brett** (1.122.1): Rahmen, Umwandlungs-Auswahl und Schleier liegen auf ≤ 1 px genau auf
   Brett bzw. Feld, Bewertungsleisten daneben haben dessen Ober- und Unterkante — bei jeder Breite und UI-Größe. Auflagen
@@ -853,8 +861,14 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Knopfzeile der Löseseite: Zurück · Nochmal versuchen · „Stellung zurücksetzen“ (sobald ein Zug auf dem Brett steht) ·
   „Tipp“ (`tips_and_updates`, `mat-button`, gestufte Tipps wie in den Puzzle-Lösern, Zähler n/3; beim Rechenbrett
   gesperrt mit Grund darunter) · „Lösung zeigen“ · Weiter; aufgedeckte Tipps als nummerierte Liste unter der Knopfzeile.
+- **Aufgabenblatt-Einstellungen** (d13): Beschreibung, Diagramme je Seite, Brett und „Weiß am Zug“ liegen in der
+  Bearbeitung auf jeder Breite zugeklappt hinter EINEM Knopf „Blatt-Einstellungen ▾“; daneben einzeilig mit „…“, was gilt
+  (`.rh-dots`: „6 je Seite · Schwarzweiß (Schraffur)“, bei eingeschaltetem Schalter „· Weiß am Zug“). Neue Einstellungen
+  des Blatts kommen dort hinein, nicht als weitere Zeile vor die Stellungen. Die Brett-Auswahl bricht um (Segmente füllen
+  ihre Zeile, Radius 12 px unter 1200 px), statt abgeschnitten zu werden (4.4). Meta-Zeile = drei `.rh-dots`-Gruppen
+  (Themen, Mitbearbeiter, Teilen); QR-Knopf und ? brechen nie auseinander.
 - **Aufgabenblatt „Alle Stellungen: Weiß am Zug“** (1.143.0): `mat-slide-toggle` als eigene Zeile unter „Brett-Thema“ in
-  der Bearbeitung, Erklärung hinter `?` (`app-help-hint`). An = Stellungen mit Schwarz am Zug FARBGESPIEGELT (Brett
+  den Blatt-Einstellungen, Erklärung hinter `?` (`app-help-hint`). An = Stellungen mit Schwarz am Zug FARBGESPIEGELT (Brett
   senkrecht gespiegelt + Farben getauscht, Lösung mitgespiegelt; `shared/chess/color-mirror.ts`) in Ansicht, Druck und auf
   der Löseseite `/w/…` (dort vom Blatt übernommen, kein eigener Schalter — der Bildschirm zeigt, was auf dem Papier steht).
 - **Aufgabenblatt-Mitbearbeiter** (1.144.0): Besitzer sieht in der Meta-Zeile vor „Teilen“ den Knopf
@@ -955,6 +969,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Auswahl nach „Teilen → RookHub“** (`/share-image`, 1.153.0): Frage als Titel, Vorschau des Bilds, darunter zwei gleichrangige
   Karten (je Titel, ein Satz, gefüllter Knopf) — keine ist vorausgewählt, denn die App weiß nicht, was auf dem Foto ist. Mehrere
   Bilder: Auswahl per Rahmen UND Radio-Symbol, gilt nur für die Stellung. Gesperrter Weg nennt den Grund unter dem Knopf.
+  Ohne Bild (nicht angekommen, abgelaufen, abgelehnt; d13): Titel „Kein Bild übernommen“, Karte mit Symbol und Grund, darunter
+  umrandete Knöpfe „Partieformular einlesen“ und „Zum Analysebrett“ (je nur mit Menürecht) und „Zur Startseite“.
 - Analysebrett: Zusatzkarten unter der Zugliste starten zugeklappt — der Eröffnungs-Explorer zeigt nur die Kopfzeile
   (Titel + Aufklapp-Pfeil) und fragt erst aufgeklappt; ein auf dem Gerät gemerkter Zustand gilt weiter (0.760.0).
 - **„Zug raten“ an der Stellung** (1.136.0, `app-guess-position-link`): unter der Kopfzeile des Eröffnungs-Explorers, auch
@@ -967,7 +983,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   anfordern“ + leiser Satz, was danach passiert; abgemeldet: „Zum Anfordern anmelden“. Lichess-Partien rechts davon ein
   kleiner Link „auf Lichess öffnen“ mit `open_in_new`. Explorer-Partien am Analysebrett öffnen diese Seite; das
   Lichess-Symbol (`open_in_new`, 14 px) steht daneben.
-- **„Auch auf Lichess suchen“** (1.137.0, `/guess`, nur angemeldet): `mat-slide-toggle` unter der Filterzeile, Vorgabe aus;
+- **„Auch auf Lichess suchen“** (1.137.0, `/guess`, nur angemeldet): `mat-slide-toggle` unter der Filterzeile, Vorgabe aus, im niedrigen Fenster erst mit Suchtext sichtbar (d13);
   eingeschaltet zuerst der leise Hinweis, was Lichess kann (nur Kontonamen), mit Link zur Meisterpartien-Suche, darunter
   die Treffer als einfache Linkliste — getrennt von der eigenen Liste.
 - **FEN im Stellungsfilter** (1.136.0, Dialog „Nach Stellung filtern“): Symbolknopf `input` in der Knopfzeile unter dem
@@ -979,6 +995,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Karte „Ohne Engine“). Die Adresse führt `?blind=1` mit (0.895.0). Seit 0.898.0 auch mit Linien-Baum (Partie): derselbe Knopf schaltet
   den Modus, die Leiste „Ohne Engine“ bleibt (Fortschritt, Zähler). Kam man von einer Partieseite (`?game=`), führt
   „Mit Engine“ dorthin zurück; die Partieseite trägt das Gegenstück „Ohne Engine“ (0.900.0).
+  Partietitel und Unterzeile links davon brechen auf höchstens zwei Zeilen um (nie einzeilig mit „…“, am Touch fehlt der
+  Tooltip), der Titel unter 1200 px in 1,375 rem (d13-rk-analyse-partietitel-gekappt).
 - **Vorzug im Trainingsmodus** (1.059.0, `PuzzleBoardComponent`, Viz-Brett mit `premovable`): ein Zug, der während der
   Gegnerantwort angetippt/gezogen wird, tönt Start- und Zielfeld flächig in `--rh-info` (Deckkraft 0,45, wie chessgrounds
   Premove-Feld) und wird gespielt, sobald der Löser am Zug ist; Antippen, Rechtsklick oder Escape heben ihn auf.
@@ -1060,7 +1078,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   (ganzes Buch + Kapitel) liegt hinter einem ⓘ neben der Sprachwahl (zu beim Öffnen); „Überspringen“ steht neben
   „Aufgeben“; die Spielweise wechselt man nur im ⋮ (der Wochenpost behält seinen Knopf). Lange Kommentare sind auf
   ~5 Zeilen gekürzt und scrollen dort (ganzer Text zusätzlich im Dialog), damit die Bedienung über der Falz bleibt
-  und die Züge der unteren Zeilen anklickbar sind (0.881.2).
+  und die Züge der unteren Zeilen anklickbar sind (0.881.2). Solange unten noch Text kommt, zeigt der Kasten (ein- und
+  zweispaltig) den Weiterscroll-Schatten wie `rh-scroll-hint`; er verschwindet am Textende, kein Verlauf über dem Text (d13).
   **Zweispaltig (ab 900 px, 2026-12-01):** die Seitenspalte darf so hoch werden wie die Brett-Spalte — der Kommentar
   wächst in den freien Platz (ganz sichtbar), Kontext- und Status-Karte behalten ihre Höhe; erst wenn er dann nicht
   hineinpasst, scrollt er im Kasten und „Im Fenster lesen“ erscheint (`BookCommentFit`, mindestens ~5 Zeilen, dann
@@ -1244,6 +1263,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   `{{ (n === 1 ? 'reconstruct.gapsOne' : 'reconstruct.gaps') | translate:{ count: n } }}` (14 Paare in
   `public/i18n/de.json`). Ist: 16 Texte noch mit Klammerform („Linie(n)“, „Repertoire(s)“). **Regel ab jetzt:**
   keine Klammerform; beim Anfassen auf das Schlüsselpaar umstellen.
+- **Zahlen über 999** mit Tausendertrenner in der App-Sprache (RookHub, d13): `formatCount` (`shared/format/count.ts`) —
+  de „130.544“, en „130,544“; nie die rohe Zahl in den Text geben.
 - **Datum/Uhrzeit** in der App-Sprache (Locale-Daten für `en/de/hr/hu` registriert, `core/locale-data.ts`):
   deutsch „16.07.2026, 21:00“; Zeiträume „… – …“ (Halbgeviertstrich, r2-t-date-format); ClubHub TT.MM.JJJJ.
   **Datumsfelder** nie als `<input type="date">` (formatiert nach der Browsersprache: „10/10/2026“ in der deutschen
@@ -1382,7 +1403,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   `src/_overview.scss`: `.overview-head` = Titel ⓘ | Suche | Knöpfe (ab 1 024 px eine Zeile, darunter die Suche als
   eigene volle Zeile), danach das Banner, dann die Liste; `.overview-grid` = 16 px Abstand, Spalten
   `minmax(300px, 1fr)`, ab 2 400 px `minmax(360px, 1fr)`; `.overview-card-title` = 1 rem, 600, Zeilenhöhe 1,35 (ab 2 400 px
-  zweizeilig vor „…“); Offline-Schalter als **Kartensymbol** neben ⋮ (nicht im Menü); der Titel wächst nicht über
+  zweizeilig vor „…“); Seitenrand oben 16 px, `h1` am Handy 1,6 rem, im niedrigen Fenster 8 px bzw. 1,5 rem (d13);
+  `.overview-section-head` = (Symbol) `h2` 1,05 rem/600 ⓘ, 10 px vor den Karten — die Erklärung eines Abschnitts steht im ⓘ,
+  nie als Zeile darunter (d13); `.overview-card-meta` = Unterzeile der Karte, 0,8 rem, 400, 60 % der Textfarbe (d13);
+  `.overview-card-primary` = gefüllte Hauptaktion, 32 px hoch, 0,82 rem, bündig mit dem Titel (d13); Kartensymbole immer in
+  Materials Maß 40/24 px, keine eigene Größe je Karte (d13). Offline-Schalter als **Kartensymbol** neben ⋮ (nicht im Menü); der Titel wächst nicht über
   seinen Text, das (!) steht 8 px dahinter. Kein Kopieren und kein Eigenbau je Seite; abweichende Sonderfälle
   stehen als Satz an der Karte, nicht als zweite Zeile im Banner. Wache: `features/overview-consistency.spec.ts`;
   der Design-Check vergleicht beide Seiten nebeneinander (Skill `ui-design-check`, Prüfpunkt „Konsistenz
@@ -1393,6 +1418,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Trainerstunden** `/training-videos` (0.986.0, privat, Menüpunkt Admin-Stufe; Doku `docs/frontend/trainerstunden.md`):
   Über der Liste ein Umschalter (`mat-button-toggle-group`, ≥ 44 px) „Private Partien (n)“ / „Allgemeine Partien (n)“
   mit einem Satz darunter, was die Gruppe enthält (0.988.0); leere Gruppe = eigener Leersatz, nie gesperrt.
+  Einleitung nur im ? am Titel; unter 600 px stehen „Notizbuch“/„Fragen-Satz“ als Symbolknöpfe (44 px, Name im
+  `aria-label`) in der Titelzeile, „Suchen“/„Brett aufbauen“ ebenso neben dem Suchfeld (d13-rk-trainerstunden-liste-vorlauf).
   Liste als gleich hohe Karten (5.2) — Datum `mediumDate` als Titel mit „· Teil“ in normaler Stärke, Meta `.rh-dots` (Dauer h:mm:ss `tabular-nums`,
   „18 Stellungen“, „ohne Video“), Zusammenfassung über `appClampMore` auf 3 Zeilen, Partien „Weiß – Schwarz“ + Art als
   `.chip`; genau eine Primäraktion „Ansehen“, daneben „Nachspielen“ umrandet. Suche über der Liste: EIN Feld „Wort oder
@@ -1409,7 +1436,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   das Brett (≤ 420 px) mit der Stellung des gewählten bzw. gerade laufenden Segments, darunter Zug/Kommentar/Zitat;
   die Segmentliste als Knöpfe (Zeit, Zug über `| san`, Schlagwörter als `.chip`, Kommentar), gewählt = 2-px-Akzentrahmen
   + Fläche + `aria-current` (E-Ink: Innenrahmen + fett, nie nur Farbe). Ab 900 px zwei Spalten (Video/Brett | Liste),
-  die Liste scrollt dort in ihrem Kasten und folgt dem Video nur in sich (nie die Seite, 5.3); darunter einspaltig.
+  die Liste scrollt dort in ihrem Kasten (Weiterscroll-Schatten unten, d13) und folgt dem Video nur in sich (nie die Seite, 5.3); darunter einspaltig.
   Ohne Video ein Satz statt des Players. **Sprecher** (Wunsch 2026-11-17, nur wenn Sprecherwechsel da sind): direkt
   unter dem Video eine 8-px-Leiste (Touch 12 px, Klick springt, `aria-hidden`) mit den Beiträgen in zwei Tönen —
   Akzent voll / Akzent 35 % (in Graustufen unterscheidbar); darunter links die Legende (Farbfeld + Name, der gerade
@@ -1440,6 +1467,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Art-`.chip`), Textknöpfe „▶ anhören“ (≥ 44 px, wird zu „Schließen“) und „Rohzitat“ — beide klappen nur unter IHRER
   Notiz auf (Ausschnitt-Player wie im Nachspielen, startet sofort; Zitat als `<blockquote>` mit 3-px-Kante, `<q>` setzt
   die Anführungszeichen der Sprache). Keine Primäraktion auf der Seite (reines Nachschlagen).
+  Lange Listen gekürzt (d13-rk-notizbuch-zu-lang): zuerst 6 Themen, 6 Eröffnungen, 15 Notizen je Kategorie, darunter „Alle
+  n zeigen“ umrandet; ein Wechsel von Kategorie, Filter oder Suche kürzt die Notizen wieder, die Reiter nennen die volle Zahl.
 - „RookHub weltweit“ `/visitors` (0.982.0, anfangs „Besucher-Herkunft“): Seitenkopf + ein Satz; Kennzahlen als Zahlenreihe (`dl`, Zahl 1.75rem
   halbfett `tabular-nums`, Beschriftung darunter 0.85rem/60 %) — die Hauptzahl heißt „Eindeutige Benutzer“, ohne
   Zeitraum-Zusatz. **Flächenkarte in fünf Stufen** aus dem Akzent: `color-mix(--mat-sys-primary 30/46/62/80/100 %,
@@ -1448,7 +1477,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Balken unter dem Namen), am Mauszeiger und nach Antippen in der Zeile unter der Karte (`aria-live`); Skala
   „wenige … viele“ unter der Karte. Karte `role="img"` mit `aria-label` — sie ist Zeiger-Ergänzung, die Bedienung per
   Tastatur läuft über die Chips und die Tabelle. Kontinent-Wahl und Admin-Filter als `mat-chip-listbox` (einfach,
-  `required`), Zustand in der URL (`?continent=`, Admin `?days=&surface=`); in der Kontinent-Ansicht zusätzlich ein
+  `required`), Zustand in der URL (`?continent=`, Admin `?days=&surface=`); die Admin-Filter unter 600 px zugeklappt hinter
+  „Filter ▾“ mit Zahl, abweichende Werte als Chips daneben (4.6 Nr. 7, d13); in der Kontinent-Ansicht zusätzlich ein
   Knopf „Zurück zur Welt“ vor den Chips, Länder anderer Kontinente blass (5 %). Karte neben Rangliste per
   **Containerabfrage** ab 860 px Seitenbreite (4.3), darunter untereinander; Kartenhöhe ≤ min(70vh, 560 px). Die
   Filterleiste sieht nur der Admin (der Server verwirft die Parameter anderer Konten). Leer: eine Leerkarte mit einem
@@ -1456,9 +1486,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Flächen-Tokens, Ländergrenzen als Linien, Auswahl gestrichelt umrandet, Balken dunkel auf umrandeter Bahn.
 - Partienliste `/games` (0.949.0): Laschen „Alle | Online | Am Brett“ als `mat-tab-nav-bar` mit `mat-tab-link` (die
   Lasche ist ein Filter derselben Liste, kein eigener Inhalt — deshalb Links mit `?kind=`, nicht `mat-tab-group`), Zahl
-  des ganzen Kontos in Klammern hinter dem Namen, zwischen Erklärsatz und Suchfeld; nur sichtbar, wenn das Konto
+  des ganzen Kontos in Klammern hinter dem Namen, zwischen Seitenkopf und Suchfeld; nur sichtbar, wenn das Konto
   Partien hat. Leere Lasche: ein Satz mit dem Weg dorthin (`.kind-empty`), nicht die Leerkarte des Kontos (5.10).
-  Seit 0.954.0: „Nur meine Partien“ als `mat-checkbox` unter dem Suchfeld (gilt in allen Laschen, `?mine=1`); je Zeile
+  Vorlauf (d13): Erklärsatz bei gefüllter Liste auf jeder Breite im ⓘ am Titel (leer: sichtbar); Suche, „Nur meine Partien“
+  und Filter in EINER umbrechenden Leiste — ab 900 px in einer Zeile, am Handy Suche + „Filter ▾“, darunter Häkchen und Chips der
+  gesetzten Filter, „Nur Partien mit offenen Fehlern“ dort mit im Filterfeld (gesetzt als Chip). Der Hinweis „keine Engine
+  frei“ steht am Handy unter der Liste. Kopfknöpfe unter 900 px mit Kurztext, in niedrigen Fenstern nur als Symbol.
+  Seit 0.954.0: „Nur meine Partien“ als `mat-checkbox` (gilt in allen Laschen, `?mine=1`; am Handy nie im Filterfeld); je Zeile
   Zusammenfassungs-Symbol vor ▶ (fertig `article` als Icon-Link, angefordert/beim Schreiben `hourglass_top` ohne Knopf,
   sonst leerer 40-px-Platz — die Knöpfe springen nicht), Turnier als gedämpfte dritte Zeile unter den Namen, einzeilig mit
   „…“ und vollem Namen im Tooltip.
@@ -1703,19 +1737,21 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   ohne Einzug), dann die Begründung als normaler Text und ein Textknopf „Ganzen Vergleich öffnen“ (`compare_arrows`) auf
   die Vergleichsseite (`?clubGame=` → Rücklink „Zur Partie“, keine „Früheren Vergleiche“, keine „geht nicht“-Zeilen).
   Läuft der Vergleich noch: EINE leise Zeile, kein Ladebalken; keiner da oder gescheitert: nichts (kein Leerzustand).
-- Meisterpartien-Suche `/master-games` (1.038.0): Seitenkopf nach 5.1 („Filter zurücksetzen“ als Textknopf nur bei
-  gesetztem Filter), ein Satz + ?. Filter als Raster `repeat(auto-fit, minmax(180px, 1fr))`, Freitext über die ganze
-  Breite, „Jahr von/bis“ als Paar in EINER Zelle; die Eröffnungsliste schreibt den ECO-Bereich ins ECO-Feld (ein
+- Meisterpartien-Suche `/master-games` (1.038.0): Seitenkopf nach 5.1, ein Satz + ? (am Handy und in
+  niedrigen Fenstern steht der Satz im ? am Titel). Eine Zeile aus Freitext, „Filter (n) ▾“ und — ab 600 px — Sortierung;
+  die übrigen Felder auf jeder Breite zugeklappt (d13, wie E-Books), gesetzte Filter dann als Chips mit ✕, am Ende der
+  Chipzeile „Filter zurücksetzen“ (unter 600 px nur das Symbol). Offenes Raster ab 600 px mit festen Spalten, jede Zeile
+  bündig (6 Spalten; ab 1200 px 12), „Jahr von/bis“ als Paar in EINER Zelle; die Eröffnungsliste schreibt den ECO-Bereich ins ECO-Feld (ein
   eigener Code steht dann als „ECO-Code …“ in der Liste). Treffer als Zeilen (`li.rh-tile`, Hauptziel = Knopf über
   Namen + Meta-Zeile, ≥ 44 px): „Weiß – Schwarz“ einzeilig mit „…“, Ergebnis als Pille, darunter „Turnier Jahr · ECO ·
-  kommentiert von … · Quelle: …“ (nur gesetzte Angaben). Ohne Anmeldung eine leise Zeile mit Schloss + „Anmelden“ über
+  kommentiert von … · Quelle: …“ (nur gesetzte Angaben). Ohne Anmeldung ein leiser Satz mit Schloss + „Anmelden“ als Link im Satzfluss über
   der Liste (der Klick auf eine Zeile führt zur Anmeldung). Nicht berücksichtigte Wörter und der Blätter-Deckel als
   leise Hinweiszeile, Blättern über `mat-paginator` ohne Seitengröße.
 
 - **Öffentliche Startseite** (`/` Englisch, `/de` Deutsch seit 1.097.0, vorher `/` Deutsch und `/en`; `features/landing/`):
   zusammen mit den Detailseiten (unten) die einzigen für Suchmaschinen offenen Seiten. Gäste sehen sie auf „/“, Angemeldete landen wie bisher auf dem Dashboard (`landingGuard`). Aufbau: Kopf
   mitten (Turm-Symbol 88 px, `h1` mit „RookHub – …“, ein Satz Einleitung, **eine** Primäraktion „Konto anlegen“ + sekundär
-  „Anmelden“, darunter „Ohne Konto ausprobieren:“ mit Links in offene Bereiche und der Link zur anderen Sprachfassung),
+  „Anmelden“, darunter „Ohne Konto ausprobieren:“ mit Links in offene Bereiche (Trennpunkte über `.rh-dots`, 5.13) und der Link zur anderen Sprachfassung),
   dann ein Kartenraster `auto-fill, minmax(260px, 1fr)` mit je **einem Satz** pro Funktion (keine ganze Kachel klickbar —
   Inhaltskarten, höchstens ein Textlink wie „Zur Turnierseite“). Breite `--page-max-width`. **Sonderregeln, weil die Seite
   vorgerendert wird** (`scripts/prerender-landing.mjs`, dasselbe Markup in der App per `[innerHTML]`): Texte stehen in
@@ -1730,14 +1766,16 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Absätze „was es ist“, erstes Bildschirmfoto, `h2` „So funktioniert es“ als nummerierte Liste, weitere Fotos, `h2`
   „Für wen?“, `h2` „Häufige Fragen“ (Frage als `h3`, Antwort als Absatz, nicht zugeklappt), am Ende ein umrandeter
   Abschlusskasten mit genau EINER Primäraktion (Pille wie im Kopf der Startseite: „Ohne Konto ausprobieren“ nur, wo es
-  ohne Konto geht, sonst „Konto anlegen“; Live-Bretter „Zur Turnierseite“) und einer sekundären, darunter „Weitere
+  ohne Konto geht, sonst „Konto anlegen“; Live-Bretter „Zur Turnierseite“) und einer sekundären. **Angemeldete** (d13) sehen
+  dort genau einen Knopf zur Funktion („Woodpecker-Training öffnen“ …), keine Konto-Aufforderung. Darunter „Weitere
   Funktionen“ als Linkzeile und der Link zur anderen Sprache. Fotos in voller Spaltenbreite, Radius 12, Rahmen
   `currentColor` 14 %, Bildunterschrift 0,9rem gedämpft, `width`/`height` gesetzt (kein Springen). Fotos zeigen nur
   Demo-Daten (keine Nutzernamen, keine Kopfleiste mit Konto, keine Verlagsbücher).
 - **Sprachhinweis** (1.097.0, `lang-hint.component.ts`): statt automatischer Umleitung eine schmale Leiste über Start-
   und Detailseite, wenn die erste Browsersprache nicht zur Seite passt — Fläche `primary` 10 %, Rahmen `primary` 30 %,
   Radius 12, Satz + Textlink (≥ 44 px) + Symbolknopf `close` rechts (48 px, `aria-label`). Text in der Zielsprache
-  (`lang`), `role="region"`. Nur per JavaScript, nie im vorgerenderten HTML; einmal gewählt oder geschlossen, kommt er
+  (`lang`), `role="region"`. Nur der Link bricht unter den Satz um, nie das ×; im niedrigen Fenster 0,875 rem in einer Zeile
+  (d13). Nur per JavaScript, nie im vorgerenderten HTML; einmal gewählt oder geschlossen, kommt er
   auf diesem Gerät nicht wieder.
 
 ### 8.2 Turnierseite (`src-turnier/`)
@@ -1819,28 +1857,37 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Lichess-Übertragung live** (`/live/lichess/:roundId`, 1.068.0): Breite und Raster wie die Live-Bretter; `h1` = Turnier, darunter
   eine Zeile Rundenwahl (`mat-select`, ≤ 16 rem) · roter Punkt „Live“ · Schalter „Engine-Balken“ · Rahmenknopf „Zur laufenden
   Runde“ (`live_tv`, nur wenn eine andere Runde läuft); darunter der Akzent-Link „Übertragung bei Lichess“ wie „Übertragungen“.
+  Unbekannte Runde (404): `h1` „Lichess-Übertragung“, leiser Hinweis, Rahmenknopf „Turnierkalender“; bremst Lichess (503) → `app-load-error`,
+  die Seite fragt weiter nach (d13).
 - **Live: Spieler, denen du folgst** (1.066.0, `followed-live.component.ts`): Abschnitt oben im Kalender (unter dem Seitenkopf, vor
   der Filterleiste), nur angemeldet und nur mit Treffern — sonst steht dort nichts. Kopfzeile: `h2` (1,15 rem, 500) mit Symbol
   `live_tv` in `--rh-success`, Schalter „Engine-Balken“ (Gerätevorliebe der Live-Bretter) und Rahmenknopf „Große Ansicht“
-  (`open_in_full`) zur eigenen Seite `/live/followed` (Breite wie die Live-Bretter, `h1`, ohne Treffer leiser Hinweis mit `live_tv`).
+  (`open_in_full`) zur eigenen Seite `/live/followed` (Breite wie die Live-Bretter, `h1`, ohne Treffer leiser Hinweis mit `live_tv` und
+  Rahmenknopf „Spieler verfolgen“, `person_add`, zum Turnierverlauf, d13).
   Darunter je Runde ein Akzent-Link „Turnier · Runde“ mit `open_in_new` (0,85 rem, wie „Übertragungen“), dann dasselbe Raster und
   dieselbe Brettkarte wie die Live-Bretter (fertige hinten, verfolgte Person unten); vor dem ersten Stand eine gestrichelte
   Platzhalterkarte „Weiß – Schwarz“ + „Turnier · Runde · verbinde …“. Mehr als 12 Treffer: leise Zeile „Gerade laufen noch n …“.
 - **Live-Bretter** (1.014.0, `/tournaments/:id/live`, `features/tournaments/live/`): Seite als **Bretterwand** bis 1880 px
   breit (seit 1.028.0, Ausnahme von `--page-max-width`: die Seite ist zum Zuschauen, nicht zum Lesen), Kopf mit Zurück-Pfeil, Titel und Quelle („Name · lichess.org“ mit `open_in_new`), darunter
-  EINE umbrechende Werkzeugzeile: Runde (`mat-select`, laufende mit „· läuft“), Mannschaft (nur Mannschaftsturnier),
-  Schalter „Engine-Balken“, daneben „Besten Zug zeigen“ (1.030.0, je Gerät, ohne Balken gesperrt) und „Vibrieren“ (1.035.0, je Gerät, Standard aus, Erklärung als Tooltip; fehlt ganz, wo der Browser nicht vibrieren kann — iOS), „Aufblitzen“ und „Benachrichtigung“ (1.042.0, ebenso; „Benachrichtigung“ fehlt ohne Notification API; Blitz der Karte: Ergebnis `--rh-accent`, Sprung `--rh-warn`, 3 × 0,6 s Rahmen 3 px + 16 % Fläche, ohne Bewegung/E-Ink ruhiger Rahmen 3 s; im Hintergrund Tab-Titel „● …“ im Wechsel + Favicon mit Punkt), Zustand als Symbol + Text (live in `--rh-success`, sonst on-surface-variant — nie nur Farbe).
+  EINE umbrechende Werkzeugzeile: Runde (`mat-select`, laufende mit „· läuft“), Mannschaft (nur Mannschaftsturnier), „Brett hinzufügen“,
+  „Großes Brett“, „Einstellungen“ und der Zustand. **Die Geräte-Schalter liegen hinter dem Rahmenknopf „Einstellungen“** (`tune`,
+  `aria-expanded`, Standard zu, eigene Zeile darunter; ab 1840 px ohne Knopf immer offen in derselben Zeile; d13). **Handy (< 600 px) und
+  niedrige Fenster** (≤ 768 × 720 px): Runde (8 rem) und Mannschaft in einer Zeile, darunter „+“ und `tune` nur als Symbol (44 px), „Großes
+  Brett“ und Zustand; „Übertragungen (n)“ zugeklappt (`expand_more`, Fehler einer Runde als `error_outline` in `--rh-error`), der Hinweis
+  der geteilten Ansicht hinter dem ? am Titel — Vorlauf ≤ 40 % (4.6). Schalter: „Engine-Balken“, daneben „Besten Zug zeigen“ (1.030.0, je Gerät, ohne Balken gesperrt) und „Vibrieren“ (1.035.0, je Gerät, Standard aus, Erklärung als Tooltip; fehlt ganz, wo der Browser nicht vibrieren kann — iOS), „Aufblitzen“ und „Benachrichtigung“ (1.042.0, ebenso; „Benachrichtigung“ fehlt ohne Notification API; Blitz der Karte: Ergebnis `--rh-accent`, Sprung `--rh-warn`, 3 × 0,6 s Rahmen 3 px + 16 % Fläche, ohne Bewegung/E-Ink ruhiger Rahmen 3 s; im Hintergrund Tab-Titel „● …“ im Wechsel + Favicon mit Punkt), Zustand als Symbol + Text (live in `--rh-success`, sonst on-surface-variant — nie nur Farbe).
   **Alle Bretter in EINEM Raster** (1.028.0, Wunsch 2026-11-26 „in einer Wurscht, damit ich 8 auf einmal sehe“):
   Begegnung(en) bzw. Runde, hinzugefügte, fremde und weitere übertragene Partien ohne Abschnittsgrenzen, Raster
   `auto-fill, minmax(min(100%, 240px), 1fr)`, Abstand 12 px — 1920 px: 7 Spalten (Brett ≈ 216 px, zwei Reihen ≈ 700 px),
-  1280 px: 4–5, Handy 390 px: 1 (ab ~520 px zwei). Die Herkunft steht als Zusatz „· …“ neben „Brett n“: bei mehreren
+  1280 px: 4–5, Handy 390 px: 1 (ab ~520 px zwei). Die Herkunft steht als Zusatz in eigener leiser Zeile unter dem
+  Kartenkopf (`.lb-sub`, 0,75 rem, Zeilenhöhe 1,1, einzeilig mit „…“, voller Text als Tooltip; trägt ein Brett im Raster einen, halten alle
+  Karten die Zeile frei — die Bretter stehen auf einer Höhe; im Vollbild, am großen und am kleinen Brett „· …“ neben „Brett n“; d13): bei mehreren
   Begegnungen „Heim – Gast“, hinzugefügte ihre Begegnung (sonst „Hinzugefügte Bretter“), fremde „Turnier · Runde“, übrige
   „Weitere übertragene Partien“. Darüber seit 1.032.0 die Liste **„Übertragungen“** (`ul.sources`, 0,85 rem, eine Quelle je Zeile,
   untereinander, Umbruch statt „…“, kleine Beschriftung 0,75 rem on-surface-variant): das eigene Turnier „Name · lichess.org“
   (Akzent-Link mit `open_in_new`, vorher im Seitenkopf), je Begegnung „Heim Ø 2315  2,5 : 3,5  Gast Ø 2290“ (Stand fett, Link zur
   Lichess-Runde, Unterstreichen beim Überfahren) und je fremde Runde „Turnier · Runde“ als Akzent-Link (dort auch „Warte auf …“ bzw.
-  der Fehler mit „Brett entfernen“). Je Brett eine umrandete Karte (Radius 8)
-  mit „Brett n“ (behält mind. 3,5 em, der Zusatz kürzt mit „…“, voller Text als Tooltip; Kopf-Abstand 4 px), rechts die **Zugnummer** „Zug 34“ (`tabular-nums`, laufend `floor(plies/2)+1`, fertig der letzte Zug;
+  der Fehler mit „Brett entfernen“); ab 900 px mehr als drei Begegnungen in zwei Spalten (d13). Je Brett eine umrandete Karte (Radius 8)
+  mit „Brett n“ (behält mind. 3,5 em; Kopf-Abstand 4 px), rechts die **Zugnummer** „Zug 34“ (`tabular-nums`, laufend `floor(plies/2)+1`, fertig der letzte Zug;
   Tooltip „Weiß/Schwarz am Zug“ bzw. „Letzter Zug der Partie“) und Ergebnis-Chip oben, Spielerzeile oben (Gegenseite) und unten (eigene Seite): Titel in `--rh-accent`,
   Name mit „…“, die Elo seit 1.035.2 in eigener Zeile darunter (0,75 rem, Zeilenhöhe 1,1, on-surface-variant, nie gekürzt — acht Bretter bleiben bei 1920 × 1080 zwei Reihen), Uhr `tabular-nums` senkrecht mittig — die Seite am Zug fett mit Akzentrahmen (E-Ink: Rahmen schwarz). Das Brett ist
   `app-chess-board` (5.12) ohne eigene Bedienung; Engine-Balken 10 px links am Brett, Weißanteil weiß auf dunkel, ohne
@@ -1874,12 +1921,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   den kurzen, lebenden Link `/live/<token>` (die Seite wechselt beim ersten Teilen dorthin); auf `/live/…` steht unter der
   Werkzeugzeile eine leise Hinweiszeile (0,85 rem, on-surface-variant, Symbol 18 px): Besitzer `group` „Geteilte Ansicht —
   Änderungen sehen alle mit dem Link.“, Zuschauer `visibility` „… Änderst du etwas, wird daraus deine eigene Ansicht.“ Unbekannter
-  Link: leiser Hinweis (5.11) mit `link_off`.
+  Link: `app-share-unavailable` (5.10), ohne „Link teilen“, der Zurück-Pfeil führt zum Turnierkalender (d13). „Link teilen“ steht nur, wenn
+  Bretter da sind (verknüpft, geladen).
   **Brett hinzufügen** (1.025.0): Rahmenknopf `add` + „Brett hinzufügen“ in der Werkzeugzeile (immer, auch für Gäste) → Auswahl-
   Dialog 560 px (5.6, `autoFocus: 'dialog'`): Abschnitt „Aus dieser Runde“ (nur mit Mannschafts-/Spielerfilter) mit Suchfeld und
   Zeilen ≥ 44 px (☑/☐ in `--rh-accent`, Spieler „Weiß – Schwarz“, darunter leise „Brett n · Begegnung“), Abschnitt „Aus einer
   anderen Lichess-Übertragung“ mit Link-Feld + Rahmenknopf „Laden“, Fehler als Zeile in `--rh-error`; „Abbrechen“ / „Fertig“
-  (gefüllt). Hinzugefügte Bretter: seit 1.028.0 im selben Raster hinter den gefilterten Brettern (vorher eigener Abschnitt), dieselbe Karte mit Zusatz „· Begegnung“ neben „Brett n“ und einem ✕ (`close`,
+  (gefüllt). Weiterscroll-Schatten am Dialog und an der Liste „Aus dieser Runde“ (≤ 15 rem, nur sie scrollt für sich); „Laden“ immer neben dem
+  Feld; Ergebnis überall in einer Form („½–½“, „1–0“, `resultLabel`, auch Tab-Titel und Benachrichtigung; d13). Hinzugefügte Bretter: seit 1.028.0 im selben Raster hinter den gefilterten Brettern (vorher eigener Abschnitt), dieselbe Karte mit der Begegnung als Zusatzzeile und einem ✕ (`close`,
   40 px, `aria-label` „Brett entfernen“) rechts im Kartenkopf. Seit 1.031.0 an jeder Karte davor „Brett drehen“ (`swap_vert`,
   40 px, `aria-pressed`), Reihenfolge Drehen | Analyse | ✕; bei 240 px Karte passen alle drei ohne Abschneiden. Elo-Schnitt der Begegnung: „Ø 2315“ leise (0,8 rem,
   `tabular-nums`) hinter dem Mannschaftsnamen (seit 1.028.0 in derselben Zeile), Tooltip „Schnitt über n Bretter“.
@@ -1970,7 +2019,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (aktiv `border-bottom: var(--ink)`), **brechen in keiner Breite um** — eine Zeile, waagrecht scrollend mit Maske rechts
   (seit d12 auch über 640 px; acht Admin-Reiter brauchen ≈ 815 px), aktiver Reiter sichtbar; am Handy je 44 px hoch, ein
   Konto-Knopf mit Menü (l-nav-mobile, d12-l-nav-umbruch-einzelwort). Alle Reiter-Seiten (auch Übersicht, Saisonbericht) in
-  derselben Breite (`.wrap.mid`).
+  derselben Breite (`.wrap.mid`), auch die geteilte Partie `/partie/…`. Liegt der aktive Reiter unter der Maske, rückt er heraus (d13).
 - Elo neben einem Namen: Abstand per CSS (`margin-left: .3em` an der Elo-Klasse), nie per Leerzeichen vor einem `@if` —
   Angular entfernt es („Chiara2071“, d12-l-bericht-elo-klebt-am-namen).
 - Flächen `.panel`, `.gate`, `.empty`, `.fixture`: `var(--surface)`, 1 px `--line`, Radius 10. Aufforderung
@@ -1992,7 +2041,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Häkchen ohne eigene Regel 18 px mit `accent-color: var(--ink)` (Grundregel in `:where()`, Spezifität 0), nie Browserblau.
 - Gesperrte Knöpfe `.btn-pri`/`.btn-sec` mit festen Farben (`--muted` auf `--track` bzw. `--line`-Rahmen), nicht per Deckkraft;
   Zeiger `not-allowed`, `progress` nur mit `aria-busy="true"`. Ein gesperrtes „Speichern“ nennt den Grund darüber
-  („+“-Fenster: „Zum Speichern erst eine Klassifizierung oder Bemerkung ändern.“), Aktionszeile mit 8 px Abstand (d9).
+  („+“-Fenster: „Zum Speichern erst eine Klassifizierung oder Bemerkung ändern.“, eigene rechtsbündige Zeile IN der Knopfleiste, damit er
+  nicht wegscrollt, d13), Aktionszeile mit 8 px Abstand (d9).
 - Wer mehrere Konto-Vorschläge hat (`.sugg-group.multi`), steht als umrahmte Fläche mit „N Konten“ im Kopf, Knöpfe auf einer Höhe.
 - ⋮-Menüs: **jedes** `mat-menu` in LeagueHub trägt `class="lh-menu"` (Fläche `--surface`, 1 px `--line`, Radius 8, Barlow; auch
   Brett-⋮ der Prognose und Kontomenü, d8), „Löschen“ zuletzt mit `.delete-item` in `--red`. Dialoge öffnen mit
@@ -2026,9 +2076,15 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Partieformular hochladen (Hinzufügen-Seite, Art „Partieformular“, 0.943.0): jede Zeile eines weiteren Fotos heißt „Seite N“
   oder „weiteres Foto von Seite N“ und trägt den Umschalter `.seg.page-kind` „Neue Seite | Dieselbe Seite“ (`aria-pressed`;
   was über 3 Seiten bzw. 4 Fotos je Seite ginge, ist gesperrt — Schrift `--muted`, nicht per Deckkraft) und „↑“ (eine Stelle
-  nach vorn). Mehrere Fotos aus der Galerie werden zunächst je Foto die nächste Seite.
+  nach vorn). Mehrere Fotos aus der Galerie werden zunächst je Foto die nächste Seite. Rücklink zur Begegnung und `h2` bis 720 px in einer
+  Zeile („←“, Name per Text für Vorleser, d13).
+- Import-Übersicht (`lh-club-import-review`, d13): bis 1 440 px breit; Auswahl der Ligapaarung `.pairing-pick` wie `.pick select`, 18–20 rem,
+  am Handy eigene Zeile in voller Breite (44 px). Einzahl ausschreiben („1 Partie gelesen — 1 wird importiert“).
+- Teilen-Seite `/s/…` (d13): Begegnung und Hauptaktion zuerst, der Stand des Links (`.share-stand`) steht vor der Fußnote; `.cta` ab 641 px
+  einzeilig. Geteilte Partie: Brett 320–640 px nach Fensterhöhe (`100vh - 300px`), ab 2400 px bis 960 px — Knopfleiste bleibt im Bild.
 - Saisonbericht `/bericht` (1.048.0): Kopf mit Auswahl `.pick` (Liga · Saison, Mannschaft nur bei mehreren, „Stand nach Runde N“) und
-  Segmentschalter „Intern | Öffentlich“ (`.seg`, 44 px hoch); jeder Abschnitt ein `.panel`. Partien je Brett: Farbquadrat, „eigener –
+  Segmentschalter „Intern | Öffentlich“ (`.seg`, 44 px hoch); am Handy (≤ 640 px) Titel und Schalter in einer Zeile, die Auswahl zugeklappt
+  hinter einer Zeile „2026/27 · Liga · nach Runde n von m“ mit „Ändern“, Sprungchips einzeilig wischbar (d13); jeder Abschnitt ein `.panel`. Partien je Brett: Farbquadrat, „eigener –
   Gegner“, Ergebnis aus eigener Sicht, darunter die Textknöpfe „Analyse ohne Engine“ und „Zusammenfassung“ (je ≥ 44 px) — ohne fertige
   Zusammenfassung steht dort grauer Text „Zusammenfassung noch nicht da“/„… angefordert“, kein gesperrter Knopf. Schlüsselmomente:
   Brett ≤ 280 px links, Text rechts, am Handy untereinander. Trainingsaufgaben je Spieler als Aufklapper (▸ in `--red`, wie die
@@ -2169,6 +2225,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-14 | 1.154.0 · RookHub Admin (d13) | Tabellen Bücher, Engines und Diagramm-Meldungen mit `rh-scroll-hint-x` und klebender, deckender erster Spalte (4.4); „Falsche Stellungen“ als Brett mit Zugrecht und Kopierknopf statt FEN (5.12); Tagespuzzle mit Buchtitel (2.7); Einleitungen ein Satz, Rest hinter dem ? (4.6); gesperrtes „Anlegen“ nennt den Grund (5.4); CI-Zeile beginnt mit Zweig, Startzeit, Dauer (5.3) | Nicht zu sehen, dass rechts Spalten fehlen; Rohdaten sagen nicht, was falsch ist; fünf Zeilen vor der Hauptsache | UI-Sweep d13: d13-rk-admin-* |
+| 2026-12-14 | 1.154.0 · RookHub Analyse, Trainerstunden, Repertoire-Trainer (d13) | Bretter unter 200 px ohne Koordinaten, gedreht mit „am Zug“ darunter (5.12); Partietitel zweizeilig statt „…“; PGN-Knöpfe in einer Zeile; ungültiger Raumlink über `app-share-unavailable` (5.10); Trainerstunden: Symbolknöpfe in der Titelzeile, lange Notizbuch-Listen gekürzt mit „Alle n zeigen“ (8.1); Repertoire-Trainer im Vollbild quer immer zweispaltig (4.5) | Koordinaten lagen unter den Figuren; erste Stunde am Handy erst bei 57 %; Notizbuch 15 Bildschirme lang; Spalte rutschte bei 1280 × 960 unter das Brett | UI-Sweep d13: d13-rk-minibrett-koordinaten, -analyse-*, -trainerstunden-liste-vorlauf, -notizbuch-zu-lang, -raum-*; Nutzerauftrag 14.12. |
+| 2026-12-14 | 1.154.0 · RookHub Partien, Meisterpartien, Aufgabenblätter (d13) | Meisterpartien: Filter auf jeder Breite zu, mit Chips; Suche, Filter, Sortierung in einer Zeile, bündiges Raster; Zahlen über 999 mit Tausendertrenner (5.13). Gespeicherte Partien: EINE Leiste, am Handy Suche + „Filter ▾“, darunter Häkchen + Chips; Erklärsatz im ⓘ. Aufgabenblatt: „Blatt-Einstellungen ▾“ mit Kurzfassung. Teilen-Seite und Zusammenfassung: Fehlerzustand mit Wegen weiter (5.10) | Vorlauf 43–58 % vor dem ersten Treffer; Sackgassen | UI-Sweep d13: d13-rk-meisterpartien-*, -gespeicherte-partien-vorlauf, -ws-*, -share-image-*, -zusammenfassung-sperrkarte-eigene-form |
+| 2026-12-14 | 1.154.0 · RookHub Löser, Dialoge, E-Ink (d13) | Grund eines gesperrten Knopfs ab drei Knöpfen in eigener Zeile (5.6); „Optional“ als Hinweis statt im Label; Weiterscroll-Schatten am Buchkommentar (5.12) und Endlos-Verlauf, dort ohne klebende Spalte (4.4); E-Ink: aktuelle Figur schwarz gestrichelt, vorgemerkter Zug gepunktet (3.6); Punktepartie: „Auch auf Lichess suchen“ im niedrigen Fenster erst mit Suchtext (4.6) | Grund in 13-px-Spalte, abgeschnittener Text ohne Hinweis, blaue Auflagen in Graustufen kaum sichtbar, Vorlauf 44 % am Boox | UI-Sweep d13: d13-rk-woodpecker-*, -endless-*, -kurs-verknuepfen-*, -stellung-korrigieren-*, -buchkommentar-*, -eink-brett-auflagen-blau, -vorlauf-boox-uebersichten |
+| 2026-12-14 | 1.154.0 · Turnierseite (d13) | Live-Bretter: Geräte-Schalter hinter „Einstellungen“ (ab 1840 px offen), am Handy und in niedrigen Fenstern zwei Werkzeugzeilen, „Übertragungen (n)“ zugeklappt, Herkunft in eigener Zeile unter dem Kartenkopf, Ergebnis überall „½–½“/„1–0“ (8.2); ungültiger Live-Link über `app-share-unavailable`, Lichess-Drossel als Ladefehler; Dialoge mit Weiterscroll-Schatten und kurzen Feldnamen | Vorlauf 62–89 %, Herkunft unlesbar, toter Link ließ sich weiterteilen | UI-Sweep d13: d13-t-* |
+| 2026-12-14 | 1.154.0 · LeagueHub (d13) | Saisonbericht am Handy mit einzeiligem Kopf und zugeklappter Auswahl; Teilen-Seite mit dem Stand am Ende; geteilte Partie mit Brett nach Fensterhöhe; Import-Übersicht bis 1440 px mit breiter Ligapaarungs-Auswahl; Grund im „+“-Fenster in der Knopfleiste; aktiver Reiter nie unter der Maske (8.4) | Kopf 67 % der Höhe, Brett auf jeder Breite 320 px, Grund außer Sicht | UI-Sweep d13: d13-l-* |
+| 2026-12-14 | 1.154.0 · RookHub Start, Konto, Ziele, Übersichten (d13) | Funktionsseiten enden für Angemeldete mit EINEM Knopf zur Funktion (8.1); Übersichten: gemeinsamer Abschnittskopf mit ⓘ, Unterzeile, Hauptaktion und Symbolmaß der Karte, gleicher Seitenrand (8.1); Trainerstunden so breit wie die übrigen Seiten, ab 2 400 px Breitbild (4.1); `/visitors`-Filter am Handy zugeklappt (8.1); Ziele-Tracker in E-Ink-Stufen (3.6); Aktualisieren-Banner im niedrigen Fenster mit Symbolknopf (4.6) | Konto-Aufforderung trotz Anmeldung, Kurse/Repertoires sprangen beim Wechsel, Vorlauf über 40 %, Gelb-/Blautöne im E-Ink-Modus | UI-Sweep d13 (20261213_2337_design-voll, 20261214_0200_design-boox): d13-rk-feature-cta-angemeldet, d13-rk-uebersichten-*, d13-rk-kurskarte-*, d13-rk-repertoire-karte-*, d13-rk-trainerstunden-seite-32px-schmaler, d13-rk-visitors-filter-handy-zuklappen, d13-rk-eink-ziele-tracker-farbe, d13-rk-vorlauf-boox-uebersichten, d13-rk-freunde-duelle-vorlauf |
 | 2026-12-13 | 1.153.2 · Puzzle, Endlos, Repertoire-Trainer im App-Vollbild | Hochkant ab 900 px einspaltig mit Brett über die volle Breite; Status und Statistik bzw. Verlauf und Aufgabe darunter nebeneinander (4.5) | Boox 960 × 1280: Brett 598–640 px, untere Hälfte leer | Nutzerauftrag 13.12. |
 | 2026-12-13 | 1.153.1 · alle Oberflächen | Abgeschwächte Schrift mischt aus `--rh-ink` statt `currentColor` (470 Stellen, Aussehen unverändert) | Chrome/WebView 111–118 zeigte diese Schrift gar nicht | Nutzerauftrag 13.12. |
 | 2026-12-13 | 1.153.0 · RookHub | Auswahlseite nach „Teilen → RookHub“: „Stellung analysieren“ / „Partieformular einlesen“ als zwei gleichrangige Karten (5.12) | Geteilte Bilder sind seit 1.152.0 nicht mehr immer Formulare | Wunsch User 13.12. |

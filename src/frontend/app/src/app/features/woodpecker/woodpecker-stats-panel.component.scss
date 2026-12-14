@@ -7,12 +7,13 @@
    Zeilenbeschriftung und frühere Zyklen leise. Bleibt eine Tabelle (Spalte je Zyklus) im eigenen Scrollkasten. */
 .wps-top { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px;
   border-bottom: 1px solid var(--mat-sys-outline-variant); }
-.wps-overview { font-size: 1rem; color: var(--mat-sys-on-surface); }
-.wps-overview th, .wps-overview td { padding: 3px 16px 3px 0; }
-.wps-overview thead th { font-size: .85rem; font-weight: normal; color: var(--mat-sys-on-surface-variant); }
-.wps-overview tbody th { color: var(--mat-sys-on-surface-variant); }
-.wps-overview .wps-ov-now { font-weight: 600; }
-.wps-overview thead th:nth-child(2) { font-weight: 600; color: var(--mat-sys-on-surface); }
+/* Mit .wps-table davor: die allgemeinen Tabellenregeln weiter unten gewannen sonst (d13-rk-woodpecker-statistik-uebersicht-klein). */
+.wps-table.wps-overview { font-size: 1rem; color: var(--mat-sys-on-surface); }
+.wps-table.wps-overview th, .wps-table.wps-overview td { padding: 3px 16px 3px 0; }
+.wps-table.wps-overview thead th { font-size: .85rem; font-weight: normal; color: var(--mat-sys-on-surface-variant); }
+.wps-table.wps-overview tbody th { color: var(--mat-sys-on-surface-variant); }
+.wps-table.wps-overview .wps-ov-now { font-weight: 600; }
+.wps-table.wps-overview thead th:nth-child(2) { font-weight: 600; color: var(--mat-sys-on-surface); }
 .wps-ov-day { font-size: 1rem; color: var(--mat-sys-on-surface-variant); margin-top: 4px; }
 .wps-ov-day strong { font-weight: 600; color: var(--mat-sys-on-surface); }
 /* Tagesziel (0.993.0, geteilter Baustein): in Textfarbe wie die Übersicht darüber; die Herleitung klein dahinter,

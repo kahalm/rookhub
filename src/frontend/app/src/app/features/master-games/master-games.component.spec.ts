@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatDialog } from '@angular/material/dialog';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth.service';
 import { LibraryGame, MasterGamePage } from '../guess/library.service';
 import { MASTER_SEARCH_DEBOUNCE_MS, MasterGamesComponent } from './master-games.component';
@@ -73,18 +73,81 @@ describe('MasterGamesComponent (1.038.0)', () => {
     expect(f.componentInstance.openingKey()).toBe('ruyLopez');
   });
 
-  // Design-Check d12: Jahrespaar und Sortierung bekommen je zwei Rasterspalten (Karma-Fenster ≥ 600 px).
-  it('d12: Jahresfelder und Sortierung nicht auf eine 180-px-Zelle gequetscht', async () => {
+  const toggle = (el: HTMLElement) => el.querySelector('.filters-toggle') as HTMLButtonElement;
+
+  // d13-rk-meisterpartien-filter-vorlauf: Vorgabe zu, Suche + „Filter ▾“ + Sortierung in einer Zeile.
+  it('d13: Filter sind zugeklappt; Suche, „Filter ▾“ und Sortierung stehen in einer Zeile', async () => {
+    const f = await create(true);
+    http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([GAME]));
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.filters')).toBeNull();
+    expect(el.querySelector('.chip-row')).toBeNull();
+    expect(toggle(el).getAttribute('aria-expanded')).toBe('false');
+    const mid = (sel: string) => { const r = el.querySelector(sel)!.getBoundingClientRect(); return r.top + r.height / 2; };
+    expect(Math.abs(mid('.search-row .search') - mid('.filters-toggle'))).toBeLessThan(4);
+    expect(Math.abs(mid('.search-row .search') - mid('.search-row .sort'))).toBeLessThan(4);
+    toggle(el).click();
+    await f.whenStable();
+    expect(toggle(el).getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('#mg-filters input[name=player]')).not.toBeNull();
+  });
+
+  it('d13: gesetzte Filter stehen zugeklappt als Chips; ✕ nimmt genau einen zurück, „Filter zurücksetzen“ alle', async () => {
+    const f = await create(true, { player: 'Carlsen', result: 'white', yearFrom: '1990', yearTo: '2000', eco: 'B90' });
+    const isSearch = (r: { url: string }) => r.url === '/api/library-games/search';
+    http.expectOne(isSearch).flush(PAGE([GAME]));
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    const labels = () => Array.from(el.querySelectorAll('.filter-chip .chip-label')).map(x => x.textContent!.trim());
+    expect(labels()).toEqual(['masterGames.player: Carlsen', '1990–2000', 'masterGames.resultWhite', 'masterGames.openingCustom']);
+    expect(toggle(el).textContent).toContain('(4)');
+    (el.querySelectorAll('.filter-chip')[1] as HTMLButtonElement).click();
+    const years = http.expectOne(isSearch);
+    expect(years.request.params.has('yearFrom')).toBeFalse();
+    expect(years.request.params.get('player')).toBe('Carlsen');
+    years.flush(PAGE([GAME]));
+    await f.whenStable();
+    expect(labels().length).toBe(3);
+    (el.querySelector('.reset') as HTMLButtonElement).click();
+    const all = http.expectOne(isSearch);
+    expect(all.request.params.has('player')).toBeFalse();
+    all.flush(PAGE([GAME]));
+    await f.whenStable();
+    expect(el.querySelector('.chip-row')).toBeNull();
+  });
+
+  // Design-Check d12 (Jahrespaar nicht gequetscht) + d13-rk-meisterpartien-filterraster-tablet (keine leeren Zellen).
+  it('d12/d13: offenes Raster schließt jede Zeile bündig, Jahresfelder ≥ 150 px', async () => {
     const f = await create(true);
     http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([]));
     await f.whenStable();
     const el = f.nativeElement as HTMLElement;
-    const year = el.querySelector('.years mat-form-field') as HTMLElement;
-    const sort = el.querySelector('mat-form-field.sort') as HTMLElement;
-    const cell = (el.querySelector('.filters > mat-form-field:not(.wide):not(.sort)') as HTMLElement).getBoundingClientRect().width;
-    expect(window.innerWidth).toBeGreaterThanOrEqual(600);
-    expect(year.getBoundingClientRect().width).toBeGreaterThanOrEqual(150);
-    expect(sort.getBoundingClientRect().width).toBeGreaterThan(cell * 1.5);
+    toggle(el).click();
+    await f.whenStable();
+    expect(window.innerWidth).toBeGreaterThanOrEqual(1200);
+    const grid = el.querySelector('.filters')!.getBoundingClientRect();
+    const rows = new Map<number, number>();
+    for (const c of Array.from(el.querySelectorAll('.filters > *'))) {
+      const r = c.getBoundingClientRect();
+      rows.set(Math.round(r.top), Math.max(rows.get(Math.round(r.top)) ?? 0, r.right));
+    }
+    expect(rows.size).toBe(2);
+    for (const right of rows.values()) expect(Math.abs(right - grid.right)).toBeLessThan(1.5);
+    expect(el.querySelector('.years mat-form-field')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(150);
+    const css = ((MasterGamesComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join(' ').replace(/\s+/g, ' ');
+    expect(css).withContext('Tablet: 6 Spalten').toMatch(/@media \(min-width: 600px\) \{[^@]*repeat\(6, ?minmax\(0, ?1fr\)\)/);
+  });
+
+  // d13-rk-meisterpartien-trefferzahl-trenner
+  it('d13: Trefferzahl mit Tausendertrenner in der Sprache der Oberfläche', async () => {
+    const f = await create(true);
+    http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([GAME]));
+    const t = TestBed.inject(TranslateService);
+    t.use('en');
+    expect(f.componentInstance.num(130544)).toBe('130,544');
+    t.use('de');
+    expect(f.componentInstance.num(130544)).toBe('130.544');
   });
 
   it('Getipptes wartet auf die Pause, ein neuer Filter geht auf Seite 1', fakeAsync(() => {
@@ -151,6 +214,9 @@ describe('MasterGamesComponent (1.038.0)', () => {
     const nav = spyOn(router, 'navigate').and.resolveTo(true);
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('.login-note')?.textContent).toContain('masterGames.loginToView');
+    // d13-rk-meisterpartien-anmeldehinweis-umbruch: ein Fließtext, „Anmelden“ als Link im Satz.
+    expect(getComputedStyle(el.querySelector('.login-note')!).display).toBe('block');
+    expect(getComputedStyle(el.querySelector('.login-note .login')!).textDecorationLine).toContain('underline');
     (el.querySelector('.game-main') as HTMLButtonElement).click();
     expect(nav).toHaveBeenCalledWith(['/login'], jasmine.objectContaining({ queryParams: jasmine.any(Object) }));
     http.expectNone(r => r.url.endsWith('/view'));

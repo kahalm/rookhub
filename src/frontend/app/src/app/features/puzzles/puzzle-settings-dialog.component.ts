@@ -198,7 +198,9 @@ export interface PuzzleSettingsDialogResult {
     @media (max-width: 299.98px) { .psd-row { flex-wrap: wrap; gap: 8px; } .psd-label { flex: 1 0 100%; } }
     /* UI-Sweep 2026-11-10 (d10-rk-puzzle-einstellungen-unterzeile-blass): Hinweisfarbe per Token statt Deckkraft (4,5:1). */
     .psd-sublabel { display: block; font-size: 12px; margin-top: 2px; color: var(--mat-sys-on-surface-variant); }
-    .psd-select { width: 140px; flex-shrink: 0; }
+    /* d13-rk-puzzle-einstellungen-optik-gekuerzt: 140 px kürzten „Wie oben eingestellt“; gleiche Breite wie .blf-select
+       (board-look-fields), damit die Felder fluchten. Der Anteil lässt der Beschriftung bei großer UI-Schrift Platz. */
+    .psd-select { width: min(176px, 57%); flex-shrink: 0; }
     .psd-toggle-row { gap: 16px; }
     /* UI-Sweep 2026-11-10 (d10-rk-puzzle-einstellungen-zahlenfeld-klein): Tippziel 44 px, 16 px Schrift gegen iOS-Zoom. */
     .psd-number-input {

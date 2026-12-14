@@ -288,7 +288,10 @@ function startLocalServers(apps) {
         const up = https.request({ host: api.host, path: req.url, method: req.method, headers: { ...req.headers, host: api.host } }, r => {
           res.writeHead(r.statusCode, r.headers); r.pipe(res);
         });
-        up.on('error', e => { res.writeHead(502); res.end(String(e)); });
+        up.on('error', e => { if (!res.headersSent) res.writeHead(502); res.end(String(e)); });
+        // Schließt die Seite einen offenen Strom (Live-Bretter), muss er auch zur API hin enden — sonst belegt jeder einen
+        // der 6 Plätze je Adresse, bis der Lauf endet, und alle weiteren Live-Seiten bekommen 429.
+        res.on('close', () => up.destroy());
         req.pipe(up); return;
       }
       let file = path.join(root, decodeURIComponent(req.url.split('?')[0]));

@@ -1,5 +1,5 @@
 .tab-content { padding: 16px 0; }
-.hint { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin: 0 0 12px; }
+.hint { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin: 0 0 12px; max-width: 75ch; }
 .empty { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; padding: 8px 0; }
 
 .dl-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }

@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { setEinkActive } from '../../core/eink';
 import { TrainingGoalsComponent } from './training-goals.component';
+import { PeriodBreakdownCardComponent } from './period-breakdown-card.component';
 
 describe('TrainingGoalsComponent', () => {
   it('creates (template AOT-compiles + DI resolves)', async () => {
@@ -230,5 +232,47 @@ describe('TrainingGoalsComponent d12', () => {
       bySource: { randomPuzzleSeconds: 1860, courseBookSeconds: 1740, chessableSeconds: 0, woodpeckerSeconds: 0 },
     } as any);
     expect(parts.map(p => p.key)).toEqual(['trainingGoals.source.randomPuzzle', 'trainingGoals.source.courseBook']);
+  });
+});
+
+/** Design-Check d13 (DESIGN 3.6): Ziele-Tracker und Balken im E-Ink-Modus in Helligkeitsstufen statt Gelb/Blau/Violett. */
+describe('TrainingGoalsComponent E-Ink (d13)', () => {
+  afterEach(() => setEinkActive(false));
+
+  it('Verlauf: Stufen Weiß → Grau → Schwarz mit Rahmen, „manuell“ als Doppelrahmen, auch in der Legende; Balken grau', async () => {
+    await TestBed.configureTestingModule({
+      imports: [TrainingGoalsComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ tab: 'history' }) } } },
+        provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(TrainingGoalsComponent);
+    const comp = fixture.componentInstance;
+    spyOn(comp, 'reload');
+    comp.loading = false;
+    comp.tracker = [[0, 2, 4].map(level => ({ date: 'd' + level, status: 'none' as const, level, manual: level === 4 }))];
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const cells = Array.from(el.querySelectorAll('.hm-cell'));
+    expect(cells.length).toBe(3);
+    const bg = (e: Element) => getComputedStyle(e).backgroundColor;
+    expect(bg(cells[2])).withContext('ohne Modus gelb').toBe('rgb(245, 179, 1)');
+
+    setEinkActive(true);
+    expect(cells.map(bg)).toEqual(['rgb(255, 255, 255)', 'rgb(163, 163, 163)', 'rgb(0, 0, 0)']);
+    for (const c of cells) expect(getComputedStyle(c).borderTopColor).toBe('rgb(0, 0, 0)');
+    expect(getComputedStyle(cells[2]).boxShadow).toMatch(/rgb\(255, 255, 255\).*rgb\(0, 0, 0\)/);
+    expect(Array.from(el.querySelectorAll('.legend .sw')).map(bg))
+      .toEqual(['rgb(0, 0, 0)', 'rgb(163, 163, 163)', 'rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
+
+    for (const cmp of [TrainingGoalsComponent, PeriodBreakdownCardComponent]) {
+      const css = ((cmp as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n').replace(/\s+/g, ' ');
+      expect(css).toMatch(/html\.eink[^{]*\.bd-bar[^{]*\{ ?background: white; outline: 1px solid black/);
+      expect(css).toMatch(/html\.eink[^{]*\.bd-fill\.thm[^{]*\{ ?background: var\(--[^)]*mat-sys-on-surface-variant\)/);
+    }
   });
 });

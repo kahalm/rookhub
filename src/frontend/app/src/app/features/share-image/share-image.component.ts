@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
@@ -24,13 +24,21 @@ import { ScoresheetService } from '../games/scoresheet.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-share-image',
   standalone: true,
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe],
+  imports: [MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule, RouterLink, TranslatePipe],
   template: `
     <div class="share-page">
-      <h1>{{ 'shareImage.title' | translate }}</h1>
+      <h1>{{ (problem() ? 'shareImage.noImageTitle' : 'shareImage.title') | translate }}</h1>
       @if (problem(); as p) {
-        <mat-card class="notice" role="alert"><mat-icon>error_outline</mat-icon>
-          <p>{{ p.key | translate: { reason: (p.reason ? ('scoresheet.error.' + p.reason | translate) : '') } }}</p></mat-card>
+        <!-- d13-rk-share-image-fehler-ohne-ausweg: Grund UND Wege weiter (DESIGN 2 Nr. 10, 4.6 Nr. 8). -->
+        <mat-card class="notice"><mat-icon aria-hidden="true">error_outline</mat-icon>
+          <div class="notice-body">
+            <p role="alert">{{ p.key | translate: { reason: (p.reason ? ('scoresheet.error.' + p.reason | translate) : '') } }}</p>
+            <div class="exits">
+              @if (exits().sheet) { <a mat-stroked-button class="to-sheet" routerLink="/games/scoresheet">{{ 'scoresheet.title' | translate }}</a> }
+              @if (exits().analysis) { <a mat-stroked-button class="to-analysis" routerLink="/analysis">{{ 'analysisJobs.toAnalysis' | translate }}</a> }
+              <a mat-stroked-button class="to-home" routerLink="/">{{ 'app.notFound.home' | translate }}</a>
+            </div>
+          </div></mat-card>
       } @else if (images().length) {
         @if (images().length > 1) { <p class="hint">{{ 'shareImage.pickOne' | translate }}</p> }
         <div class="images" [class.multi]="images().length > 1">
@@ -71,8 +79,11 @@ import { ScoresheetService } from '../games/scoresheet.service';
     h1 { margin: 0 0 12px; text-wrap: balance; }
     h2 { margin: 0; font-size: 1.1rem; }
     .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .9rem; margin: 4px 0 12px; }
-    .notice { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 16px; }
-    .notice p { margin: 0; }
+    .notice { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; padding: 16px; }
+    .notice > mat-icon { flex: none; }
+    .notice-body { flex: 1 1 auto; min-width: 0; }
+    .notice p { margin: 0; min-width: 0; line-height: 24px; }
+    .exits { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     .center { display: flex; justify-content: center; padding: 48px; }
     .images { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
     .images img { display: block; max-width: 100%; max-height: min(42vh, 420px); object-fit: contain; border-radius: 4px; margin-inline: auto; }
@@ -99,6 +110,8 @@ export class ShareImageComponent implements OnInit, OnDestroy {
   readonly selected = signal(0);
   /** Warum es nicht weitergeht: i18n-Schlüssel, dazu ggf. der Absagegrund des Servers. */
   readonly problem = signal<{ key: string; reason?: string } | null>(null);
+  /** Wege aus dem Fehlerzustand — erst nach der Auskunft über die Menürechte, „Zur Startseite“ steht immer. */
+  readonly exits = signal({ sheet: false, analysis: false });
   readonly scoresheetAllowed = signal(false);
   readonly dailyLimit = signal(0);
   private readonly blocked = signal<string | null>(null);
@@ -111,7 +124,8 @@ export class ShareImageComponent implements OnInit, OnDestroy {
     this.token = q.get('share') ?? '';
     const failed = q.get('shareError');
     if (failed || !this.token) {
-      this.problem.set({ key: 'scoresheet.shareFailed', reason: failed ?? 'noFile' });
+      // Ohne Foto nicht „Bitte zuerst ein Foto wählen“ (Text des Formular-Uploads) — hier kann man keines wählen.
+      this.fail(!failed || failed === 'noFile' ? { key: 'shareImage.noFile' } : { key: 'scoresheet.shareFailed', reason: failed });
       return;
     }
     forkJoin({
@@ -119,8 +133,7 @@ export class ShareImageComponent implements OnInit, OnDestroy {
         forkJoin(Array.from({ length: Math.min(info.count, MAX_PAGES) }, (_, i) => this.sheets.sharedPhoto(this.token, i))))),
       // Ohne Auskunft nicht sperren: der Dialog selbst sagt es dann.
       status: this.boardPhoto.status().pipe(catchError(() => of(null))),
-      sheet: this.menu.check('scoresheet').pipe(catchError(() => of(true))),
-      analysis: this.menu.check('analysis').pipe(catchError(() => of(true))),
+      ...this.rights(),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => {
         this.scoresheetAllowed.set(r.sheet);
@@ -129,10 +142,22 @@ export class ShareImageComponent implements OnInit, OnDestroy {
         this.blocked.set(!r.status ? null : r.status.available ? r.status.blocked : 'notAvailable');
         this.images.set(r.images.map(f => URL.createObjectURL(f)));
       },
-      error: (e: unknown) => this.problem.set({
+      error: (e: unknown) => this.fail({
         key: e instanceof HttpErrorResponse && e.status === 404 ? 'scoresheet.shareExpired' : 'scoresheet.shareLoadFailed',
       }),
     });
+  }
+
+  private rights() {
+    return {
+      sheet: this.menu.check('scoresheet').pipe(catchError(() => of(true))),
+      analysis: this.menu.check('analysis').pipe(catchError(() => of(true))),
+    };
+  }
+
+  private fail(problem: { key: string; reason?: string }): void {
+    this.problem.set(problem);
+    forkJoin(this.rights()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(r => this.exits.set(r));
   }
 
   ngOnDestroy(): void { this.images().forEach(u => URL.revokeObjectURL(u)); }

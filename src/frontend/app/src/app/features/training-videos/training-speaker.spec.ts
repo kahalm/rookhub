@@ -80,4 +80,12 @@ describe('TrainingLessonComponent — Nächster Sprecher', () => {
     const fixture = await render(lesson({ speakerTurns: [] }));
     expect(fixture.nativeElement.querySelector('.tv-speakers')).toBeNull();
   });
+
+  // d13-rk-stellungsliste-ohne-scrollhinweis: ab 900 px endet die Liste im eigenen Kasten — der Schatten sagt, dass es weitergeht.
+  it('Stellungsliste ab 900 px mit Weiterscroll-Schatten (mitlaufende Abdeckung + fester Schatten)', () => {
+    const css = (TrainingLessonComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n').replace(/\s+/g, ' ');
+    const rule = /\.seg-list[^{}]*\{[^{}]*overflow-y: ?auto[^{}]*\}/.exec(css)?.[0] ?? '';
+    expect(rule).toMatch(/linear-gradient\(.*local/);
+    expect(rule).toMatch(/radial-gradient\(.*scroll/);
+  });
 });

@@ -66,7 +66,7 @@ interface FollowedBoard {
         <div class="fl-grid" [class.has-main]="main.id()">
           @for (b of main.boards(); track b.key) {
             @if (b.game; as g) {
-              <app-live-board-card [game]="g" [board]="b.board" [caption]="b.caption"
+              <app-live-board-card [game]="g" [board]="b.board" [caption]="b.caption" [reserveSub]="true"
                                    [flipped]="b.info.followedIsBlack !== turnedIds().has(g.id)" [turned]="turnedIds().has(g.id)" (turn)="toggleTurn(g.id)"
                                    [showEval]="evalOn()" [showBest]="evalOn() && bestOn()" [roundId]="b.info.roundId"
                                    [analysisUrl]="analysisUrl(b.info.roundId, g.id)"
@@ -86,6 +86,8 @@ interface FollowedBoard {
       </section>
     } @else if (page() && loaded()) {
       <p class="fl-muted fl-empty"><mat-icon aria-hidden="true">live_tv</mat-icon>{{ 'tournaments.live.followed.none' | translate }}</p>
+      <!-- d13-t-live-verfolgt-leer-ohne-weg: verfolgen geht im Turnierverlauf — genau eine Aktion (DESIGN 5.10) -->
+      <a mat-stroked-button class="fl-track" routerLink="/tournaments/history"><mat-icon>person_add</mat-icon>{{ 'turnier.history.track.add' | translate }}</a>
     }
   `,
   styles: [`
@@ -110,6 +112,7 @@ interface FollowedBoard {
     .fl-muted { color: var(--mat-sys-on-surface-variant); font-size: 0.85rem; }
     .fl-more { margin: 8px 0 0; }
     .fl-empty { display: flex; align-items: center; gap: 8px; margin: 16px 0; }
+    .fl-empty mat-icon { flex: none; }
   `],
 })
 export class FollowedLiveComponent {

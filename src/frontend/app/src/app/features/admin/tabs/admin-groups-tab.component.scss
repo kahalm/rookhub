@@ -6,6 +6,11 @@
 .group-create { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
 .group-name-field { min-width: 220px; }
 .group-desc-field { flex: 1; min-width: 220px; }
+/* Grund des gesperrten Knopfs in eigener Zeile darunter (DESIGN 5.4) */
+.group-create .why { flex: 1 1 100%; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
+@media (max-width: 599.98px) {
+  .group-name-field, .group-desc-field { flex: 1 1 100%; min-width: 0; }
+}
 .group-layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .group-table { flex: 1; min-width: 320px; }
 .group-desc { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.8rem; }

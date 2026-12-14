@@ -18,7 +18,7 @@ import { LiveStudy, readLiveFsPrefs } from './live-study';
 import { chessTitle } from '../tournament-table.util';
 import { LiveEval, LiveGame, LivePlayer } from './live-boards.models';
 import { LiveAlert } from './live-vibrate';
-import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumber, shownClock, whiteShare } from './live-boards.util';
+import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumber, resultLabel, shownClock, whiteShare } from './live-boards.util';
 
 /**
  * Ein Brett der Live-Ansicht: oben die Gegenseite, unten die eigene Seite (Name, Titel, Elo, Uhr), dazwischen das
@@ -49,7 +49,7 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
                 [attr.aria-label]="'tournaments.live.main.pick' | translate:{ white: game().white.name, black: game().black.name }"></button>
       }
       <div class="lb-top">
-        <span class="lb-board" [title]="caption() ?? ''">{{ 'tournaments.live.boardN' | translate:{ board: board() } }}@if (caption(); as c) { <span class="lb-caption">· {{ c }}</span> }</span>
+        <span class="lb-board" [title]="caption() ?? ''">{{ 'tournaments.live.boardN' | translate:{ board: board() } }}@if (!subRow() && caption(); as c) { <span class="lb-caption">&nbsp;· {{ c }}</span> }</span>
         @if (!game().finished && moveNo(); as n) {
           <!-- Zuganzahl (Wunsch 2026-11-26): laufend der Zug, der gerade gespielt wird, fertig der letzte -->
           <span class="lb-move" [title]="(game().finished ? 'tournaments.live.moveTipEnd' : (game().whiteToMove ? 'common.whiteToMove' : 'common.blackToMove')) | translate">{{ 'tournaments.live.moveN' | translate:{ move: n } }}</span>
@@ -96,6 +96,11 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
           </button>
         }
       </div>
+      @if (subRow() && (caption() || reserveSub())) {
+        <!-- d13-t-live-kopf-zusatz-unlesbar: Begegnung/Turnier in eigener leiser Zeile (im Kopf blieb neben den Knöpfen nur „Brett 1· …“);
+             leer, aber gleich hoch, sobald ein anderes Brett im Raster einen Zusatz hat (reserveSub) — die Bretter einer Reihe stehen auf einer Höhe. -->
+        <div class="lb-sub" [title]="caption() ?? ''">{{ caption() }}</div>
+      }
       <div class="lb-player lb-ptop" [class.to-move]="toMove(flipped())">
         <!-- Elo in eigener Zeile unter dem Namen (Wunsch 2026-11-27): lange Namen kürzen mit „…“, die Elo bleibt sichtbar -->
         <span class="lb-who">
@@ -176,6 +181,8 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
       color: var(--mat-sys-on-surface-variant); }
     .lb-board { font-weight: 500; min-width: 3.5em; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb-caption { font-weight: 400; }
+    .lb-sub { box-sizing: border-box; height: 1.1em; margin-top: -4px; font-size: 0.75rem; line-height: 1.1; color: var(--mat-sys-on-surface-variant);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb-move { flex: 0 0 auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
     /* Klein im Kopf der Karte, Tippziel bleibt 40 px (die Karte ist kein Formular) */
     .lb-icon { flex: 0 0 auto; width: 40px; height: 40px; padding: 8px; margin: -8px -4px -8px 0; }
@@ -286,8 +293,10 @@ export class LiveBoardCardComponent {
   /** Wann die Partie zuletzt kam und „jetzt" — für die laufende Uhr der Seite am Zug. */
   readonly receivedAt = input(0);
   readonly now = input(0);
-  /** Kleine Zusatzzeile neben „Brett n“ (hinzugefügte Bretter: Begegnung bzw. Turnier). */
+  /** Zusatz (hinzugefügte Bretter: Begegnung bzw. Turnier): eigene Zeile unter dem Kopf; Vollbild, großes und kleines Brett neben „Brett n“. */
   readonly caption = input<string | null>(null);
+  /** Zusatzzeile auch ohne Zusatz freihalten (ein anderes Brett im selben Raster hat einen). */
+  readonly reserveSub = input(false);
   /** Zeigt ein ✕ zum Herausnehmen (hinzugefügte Bretter). */
   readonly removable = input(false);
   /** Link aufs Analysebrett (RookHub, neuer Tab); `null` = kein Knopf (z. B. ohne Partnerseite auf localhost). */
@@ -310,6 +319,8 @@ export class LiveBoardCardComponent {
   readonly main = input(false);
   readonly compact = input(false);
   readonly pick = output<void>();
+  /** Normale Karte: der Zusatz steht in eigener Zeile (Vollbild/großes Brett: Platz im Kopf; kleines Brett: niedrig halten). */
+  readonly subRow = computed(() => !this.fs() && !this.main() && !this.compact());
 
   private readonly engines = inject(LiveBoardEnginesService);
   /** Feste Engine dieses Bretts (1.119.0): Wahl (je Gerät) und Rechenstand. */
@@ -419,7 +430,7 @@ export class LiveBoardCardComponent {
     const ev = this.game().eval;
     return { best: evalText(ev), second: evalText(ev ? { ...ev, cp: ev.secondCp ?? null, mate: ev.secondMate ?? null } : null) };
   });
-  readonly resultText = computed(() => this.game().result === '1/2-1/2' ? '½–½' : this.game().result.replace('-', '–'));
+  readonly resultText = computed(() => resultLabel(this.game().result));
 
   /** Lage des gezeichneten Bretts (cg-board) in der Brettzeile — Balkenhöhe und -versatz. */
   readonly boardBox = signal<{ top: number; height: number } | null>(null);

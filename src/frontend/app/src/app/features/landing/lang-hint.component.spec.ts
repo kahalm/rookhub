@@ -61,6 +61,21 @@ describe('Sprachhinweis (1.097.0)', () => {
       expect(bar.querySelector('button')!.getAttribute('aria-label')).toBe('Hinweis schließen');
     });
 
+    it('das × bricht nie allein um: nur Satz und Link dürfen umbrechen', () => {
+      const bar = mount().nativeElement.querySelector('.rh-lang-hint') as HTMLElement;
+      const body = bar.querySelector('.rh-lang-hint-body') as HTMLElement;
+      const close = bar.querySelector('button') as HTMLElement;
+      expect(body.querySelector('.rh-lang-hint-text')).not.toBeNull();
+      expect(body.querySelector('a')).not.toBeNull();
+      expect(getComputedStyle(bar).flexWrap).toBe('nowrap');
+      for (const width of [480, 390, 320]) {
+        bar.style.width = `${width}px`;
+        expect(close.getBoundingClientRect().top).withContext(`${width}`).toBeLessThan(body.getBoundingClientRect().bottom);
+        expect(close.getBoundingClientRect().left).withContext(`${width}`)
+          .toBeGreaterThanOrEqual(body.getBoundingClientRect().right);
+      }
+    });
+
     it('Schließen blendet aus und merkt es sich', () => {
       const fixture = mount();
       (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();

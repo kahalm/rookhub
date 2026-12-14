@@ -34,7 +34,8 @@
 //   mock   — gestellte LESE-Antworten (nur GET, nur in diesem Zustand), für Zustände, die Dev-Daten nicht hergeben (ein
 //            laufender Aktualisieren-Lauf …): [{ path: RegExp auf den Pfad, body }] antwortet mit `body` als JSON, ohne
 //            den Server; [{ path, patch: json => json }] holt die echte Antwort und gibt die geänderte Kopie weiter
-//            (Antwort ≠ 200 bleibt unverändert). Gestellte Antworten tragen `x-ui-sweep: mock`.
+//            (Antwort ≠ 200 bleibt unverändert). Gestellte Antworten tragen `x-ui-sweep: mock`. Mit `method: 'POST'` + `body`
+//            auch eine schreibende Anfrage, deren Antwort die Seite auswertet (sonst käme nur der gesendete Körper zurück).
 //   main   — Hauptsache für die Falz-Prüfung (Vorgabe: keine; Zustände sind von der Falz-Prüfung ausgenommen).
 //
 // Ein Schritt, der scheitert (Selektor fehlt), bricht die Schritte ab; die Aufnahme zeigt den Stand bis dahin.
@@ -54,6 +55,8 @@ const promotionMoves = board => ['h2h4', 'g7g5', 'h4g5', 'h7h6', 'g5h6', 'b8c6',
 const PROMOTION_PGN = '[White "A"]\n[Black "B"]\n[Result "*"]\n\n1. h4 g5 2. hxg5 h6 3. gxh6 Nc6 4. h7 Nb8 *';
 /** Buchaufgabe mit Umwandlung am Zug (gestellte Antwort). */
 const promotionPuzzle = p => ({ ...p, fen: 'k7/7P/8/8/8/8/8/K7 w - - 0 1', moves: 'h7h8q' });
+/** Gemerkte Spielweise aus dem Profil nehmen (seit 1.015.1 im Konto): sonst fragt der Dialog angemeldet nie wieder. */
+const NO_SOLVE_MODES = [{ path: /^\/api\/profile$/, patch: p => ({ ...p, solveModes: {} }) }];
 const SOLVE_MODE = '.cdk-overlay-pane.solve-mode-panel mat-dialog-container .sm-choices';
 const LOGGED_IN = ['user', 'admin'];
 // LeagueHub: nur Konten mit Vereinszugang (die anderen sehen die Sperrseite); ClubHub: Admin + Trainer der Gruppe.
@@ -85,6 +88,26 @@ caption: Nach **11. gxf3** — die g-Linie ist offen.
 Der Durchbruch 18. f5 Qd2 19. fxg6 fxg6 20. Bxg6 entscheidet: nach 22. Qxg5+ hxg5 23. Bxc6 hat Weiß zwei Bauern mehr.
 `;
 
+/** Antwort von POST /api/deep-analysis (DeepAnalysisDto): zwei fertige Aufträge, damit der Dialog nicht weiter abfragt. */
+const deepJob = (id, engineId, targetDepth, resultJson) => ({ id, fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+  title: null, engineId, targetDepth, multiPv: 3, status: 'done', reachedDepth: targetDepth, resultJson: JSON.stringify(resultJson),
+  secondsSpent: 90, lastError: null, createdAt: '2026-12-01T10:00:00Z', updatedAt: '2026-12-01T10:02:00Z', lastRunAt: null,
+  finishedAt: '2026-12-01T10:02:00Z' });
+const DEEP_ANALYSIS = { stockfishDepth: 40, lc0Nodes: 500000,
+  stockfish: deepJob(1, 'sf', 40, { depth: 40, pvs: [{ moves: ['e7e5', 'g1f3', 'b8c6'], cp: 28 }, { moves: ['c7c5', 'g1f3'], cp: 34 }] }),
+  lc0: deepJob(2, 'lc0', 20, { depth: 20, nodes: 500000, pvs: [{ moves: ['e7e5', 'g1f3'], cp: 25 }, { moves: ['e7e6', 'd2d4'], cp: 31 }] }) };
+
+/** Ligatabelle mit offener Saison (LeagueStandingsView) für Ansichten, die noch keine `standings` tragen. */
+const fcRow = (team, rank, mp, bp, dist, exp, lo, hi) => ({ team, rank, played: 5, won: 5 - rank, drawn: 1, lost: rank - 1, mp, bp,
+  fc: { dist, exp, mode: rank, lo, hi, mp: mp * 1.8, bp: bp * 1.8 } });
+const STANDINGS = { after: 5, final: false, runs: 20000, model: { adv: 21.7, a: -0.13, b: 0.29, c: -1.39, games: 16701 }, rows: [
+  fcRow('Testdorf 1', 1, 9, 26.5, [0.62, 0.3, 0.08, 0], 1.46, 1, 2), fcRow('Testdorf 2', 2, 6, 21, [0.2, 0.4, 0.3, 0.1], 2.3, 1, 3),
+  fcRow('Musterstadt', 3, 3, 17, [0.1, 0.2, 0.4, 0.3], 2.9, 2, 4), fcRow('Beispielheim', 4, 1, 15.5, [0.08, 0.1, 0.22, 0.6], 3.34, 3, 4)] };
+const LEAGUE_STANDINGS = [
+  { path: /^\/api\/league\/\d+$/, patch: l => ({ ...l, standings: l.standings ?? STANDINGS }) },
+  { path: /^\/api\/league\/club\/overview$/, patch: o => ({ ...o, leagues: o.leagues.map(l => ({ ...l, standings: l.standings ?? STANDINGS })) }) },
+];
+
 export const STATES = [
   // ---------------------------------------------------------------- RookHub: Kopfleiste
   { of: 'rookhub__dashboard', name: 'menue', steps: [{ click: 'mat-toolbar button.msg-mail' }], expect: MENU },
@@ -111,7 +134,8 @@ export const STATES = [
     expect: 'mat-dialog-container .confirm-text' },
 
   // ---------------------------------------------------------------- RookHub: Puzzles + Kurse
-  { of: 'rookhub__puzzles-puzzleId', name: 'spielweise', fresh: true, steps: [{ waitFor: SOLVE_MODE }], expect: SOLVE_MODE },
+  { of: 'rookhub__puzzles-puzzleId', name: 'spielweise', fresh: true, mock: NO_SOLVE_MODES,
+    steps: [{ waitFor: SOLVE_MODE }], expect: SOLVE_MODE },
   { of: 'rookhub__puzzles-puzzleId', name: 'tipp',
     // Der Tipp-Text steht seit b1 NEBEN dem Slot: unter dem Brett (.hint-list--board) bzw. ab 900 px in der Seitenspalte
     // (.hint-list--side) — je Breite ist genau eine Liste sichtbar.
@@ -147,8 +171,8 @@ export const STATES = [
   // einem Zug, getippte Figur im Trainingsmodus, offene Umwandlung auf allen drei chessground-Brettern.
   { of: 'rookhub__puzzles-book-matt', name: 'auflage-ein-klick',
     steps: [EASY, { move: 'f3e1', board: 'app-puzzle-board cg-board' }, { waitFor: '.current-piece-overlay' }], expect: '.current-piece-overlay' },
-  { of: 'rookhub__puzzles-book-matt', name: 'auflage-training', fresh: true,
-    steps: [{ clickIf: '.solve-mode-panel .sm-choices > .sm-choice:nth-child(1)' }, { move: 'f3', board: 'app-puzzle-board cg-board' }],
+  { of: 'rookhub__puzzles-book-matt', name: 'auflage-training', fresh: true, mock: NO_SOLVE_MODES,
+    steps: [{ click: '.solve-mode-panel .sm-choices > .sm-choice:nth-child(1)' }, { move: 'f3', board: 'app-puzzle-board cg-board' }],
     expect: '.viz-select-overlay' },
   { of: 'rookhub__puzzles-book-matt', name: 'auflage-umwandlung', mock: [{ path: /^\/api\/book-puzzles\/\d+$/, patch: promotionPuzzle }],
     steps: [EASY, { move: 'h7h8', board: 'app-puzzle-board cg-board' }, { waitFor: '.promotion-choices' }], expect: 'app-puzzle-board .promotion-choices' },
@@ -209,6 +233,10 @@ export const STATES = [
     expect: '.profile-form mat-form-field.mat-form-field-invalid' },
   { of: 'rookhub__worksheets-worksheetId', name: 'qr', auth: LOGGED_IN,
     steps: [{ click: '.wd-meta button.wd-qr-toggle' }], expect: 'mat-card.wd-share app-qr-code' },
+  // d13: Beschreibung, Dichte, Brett und „Weiß am Zug“ liegen zugeklappt hinter „Blatt-Einstellungen ▾“.
+  { of: 'rookhub__worksheets-worksheetId', name: 'einstellungen', auth: LOGGED_IN,
+    steps: [{ click: '.wd-settings-row button.wd-settings-toggle' }], expect: '#wd-settings .wd-board-theme mat-button-toggle-group' },
+  { of: 'rookhub__master-games', name: 'filter', steps: [{ click: '.mg-page button.filters-toggle' }], expect: '#mg-filters input[name="player"]' },
   { of: 'rookhub__worksheets-worksheetId', name: 'menue', auth: LOGGED_IN,
     steps: [{ click: '.wd-toolbar button.mat-mdc-menu-trigger' }], expect: MENU },
 
@@ -221,7 +249,8 @@ export const STATES = [
   // 0.822.0: Elo-Spanne statt „Mit Diagrammen“ — ab 1800 filtern. Seit 0.877.0 steht sie auf jeder Breite in der
   // Filter-Komponente hinter „Filter ▾“ (erst aufklappen). Geprüft wird das ausgefüllte Feld.
   { of: 'rookhub__ebooks', name: 'elo-filter',
-    steps: [{ clickIf: '.eb-filters button.eb-filter-toggle' }, { fill: '.eb-elo input >> nth=0', text: '1800' }],
+    steps: [{ clickIf: '.eb-filters button.eb-filter-toggle' }, { fill: '.eb-elo input >> nth=0', text: '1800' },
+      { wait: 1200 }],   // 400 ms Verzögerung + Neuladen, sonst steht im Bild einmal die alte, einmal die neue Liste
     expect: '.eb-elo input.ng-dirty' },
   // Filter-Komponente (0.877.0 ff.): „Filter ▾“ mit Zähler aufklappen (Schlagwörter, Sprache mit Intl-Namen und
   // „Unbekannt“, „Übersetzung: Englisch“, Elo-Spanne). Filter setzen schreibt nur Adresse + Sitzungsspeicher (saveState)
@@ -334,6 +363,7 @@ export const STATES = [
   { of: 'rookhub__analysis', name: 'markieren-notizen', auth: LOGGED_IN,
     steps: [{ click: 'app-mark-position-button button.mark' }], expect: dlg('app-mark-notes-dialog') },
   { of: 'rookhub__games-analyzed', name: 'tiefe-analyse', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/deep-analysis$/, method: 'POST', body: DEEP_ANALYSIS }],
     steps: [{ click: 'app-position-menu.nav-menu button.position-menu-btn' }, { click: '.mat-mdc-menu-panel button.pm-deep' }],
     expect: dlg('app-deep-analysis-dialog') },
   { of: 'rookhub__analysis-games', name: 'knoten', auth: ['admin'],
@@ -369,7 +399,7 @@ export const STATES = [
     steps: [{ click: 'app-course-card .util-actions button.mat-mdc-menu-trigger' }, { click: menuItem('sell') }],
     expect: dlg('app-course-themes-dialog') },
   { of: 'rookhub__courses-bookId', name: 'kapitel-anlegen', auth: ['admin'],
-    steps: [{ click: '.chapters-card .section-head button' }], expect: dlg('app-add-lines-dialog') },
+    steps: [{ click: '.chapters-card .section-head button:has(mat-icon:text-is("add"))' }], expect: dlg('app-add-lines-dialog') },
   { of: 'rookhub__courses-bookId', name: 'wochenpost', auth: ['admin'],
     steps: [{ click: 'app-chapter-row .chapter-actions button.mat-mdc-menu-trigger' }, { click: '.mat-mdc-menu-panel button.weekly-from-chapter' }],
     expect: dlg('app-weekly-from-chapter-dialog') },
@@ -452,7 +482,8 @@ export const STATES = [
   // „Besten Zug zeigen“ ist seit dem Standard „an“ (readOnByDefault) schon in der Grundaufnahme an — der Zustand zeigt die
   // Bretter OHNE Pfeil (vorher erwartete er „an“ und lief nach dem Klick ins Leere, Nachprüfung d12).
   { of: 'turnier__live-mannschaft', name: 'bester-zug',
-    steps: [{ click: 'mat-slide-toggle.live-best button[role="switch"]' }, { wait: 1500 }],
+    // Die Schalter liegen seit d13 hinter „Einstellungen“ (ab 1840 px Breite stehen sie offen, der Knopf fehlt dort).
+    steps: [{ clickIf: '.live-toolbar button.live-opts-toggle' }, { click: 'mat-slide-toggle.live-best button[role="switch"]' }, { wait: 1500 }],
     expect: 'mat-slide-toggle.live-best button[aria-checked="false"]' },
   { of: 'turnier__live-mannschaft', name: 'brett-drehen',
     steps: [{ click: '.board-grid app-live-board-card button.lb-turn' }],
@@ -531,12 +562,12 @@ export const STATES = [
   { of: 'leaguehub__start-gespielt', name: 'brettmenue', auth: LEAGUE,
     steps: [{ click: 'lh-fixture td.pg button.more-btn >> nth=0' }], expect: MENU },
   // Endplatz-Prognose (1.062.0): Antippen der Spalte „Prognose“ klappt die Verteilung je Platz auf; (i) erklärt Modell + Backtest.
-  // Nur, solange die Liga der Dev-Daten offene Runden hat (nach der letzten Runde fehlt die Spalte).
-  { of: 'leaguehub__start', name: 'verteilung-offen', auth: LEAGUE,
+  // Die Ansichten auf Dev sind vor der Funktion gerechnet (kein `standings`) — dann eine gestellte Tabelle.
+  { of: 'leaguehub__start', name: 'verteilung-offen', auth: LEAGUE, mock: LEAGUE_STANDINGS,
     steps: [{ click: 'lh-standings .fc-btn >> nth=0' }], expect: 'lh-standings .fc-dist' },
-  { of: 'leaguehub__start', name: 'endplatz-info', auth: LEAGUE,
+  { of: 'leaguehub__start', name: 'endplatz-info', auth: LEAGUE, mock: LEAGUE_STANDINGS,
     steps: [{ click: 'lh-standings button.chk-btn' }], expect: 'lh-standings .info-panel' },
-  { of: 'leaguehub__verein-uebersicht', name: 'verteilung-offen', auth: LEAGUE,
+  { of: 'leaguehub__verein-uebersicht', name: 'verteilung-offen', auth: LEAGUE, mock: LEAGUE_STANDINGS,
     steps: [{ click: 'lh-standings .fc-btn >> nth=0' }], expect: 'lh-standings .fc-dist' },
   { of: 'leaguehub__start', name: 'kader', auth: LEAGUE,
     steps: [{ click: 'lh-fixture details.roster > summary' }], expect: 'lh-fixture details.roster[open] .rtable' },
@@ -580,11 +611,10 @@ export function stubBody(postData) {
   return '{}';
 }
 
-/** Gestellte Lese-Antwort eines Zustands (`mock`) für diese Anfrage, sonst `null`. Nur GET — Schreibendes regelt
- *  {@link writeDecision}. */
+/** Gestellte Antwort eines Zustands (`mock`) für diese Anfrage, sonst `null`. Ohne `method` nur GET — Schreibendes regelt
+ *  sonst {@link writeDecision}. */
 export function mockFor(route, method, pathname) {
-  if (method !== 'GET' || !route.mock?.length) return null;
-  return route.mock.find(m => m.path.test(pathname)) ?? null;
+  return route.mock?.find(m => (m.method ?? 'GET') === method && m.path.test(pathname)) ?? null;
 }
 
 /** Körper der gestellten Antwort: fester `body` oder die mit `patch` geänderte echte Antwort (`realText`, JSON). */

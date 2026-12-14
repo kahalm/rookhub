@@ -209,7 +209,9 @@ export function otherLang(lang: LandingLang): LandingLang {
 export function renderLandingBody(lang: LandingLang): string {
   const t = LANDING[lang];
   const other = otherLang(lang);
-  const tryLinks = t.tryLinks.map(l => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(' · ');
+  // Trennpunkte per `.rh-dots` (styles.scss, DESIGN 5.13): nie einer am Zeilenanfang oder -ende.
+  const tryLinks = '<span class="rh-dots rh-dots--center">'
+    + t.tryLinks.map(l => `<span><a href="${esc(l.href)}">${esc(l.label)}</a></span>`).join('') + '</span>';
   const cards = t.features.map(f => {
     const link = f.link
       ? `<a class="rh-landing-card-link" href="${esc(f.link.href)}">${esc(f.link.label)}</a>`

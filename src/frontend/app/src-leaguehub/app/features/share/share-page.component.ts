@@ -69,13 +69,12 @@ import { AuthService } from '@rh/core/auth.service';
         </div>
       </section>
       @if ((d.rounds ?? []).length > 1) {
-        <label class="share-round">Runde
+        <label class="share-round"><span class="share-round-lbl">Runde</span>
           <select (change)="pickRound(+$any($event.target).value)" aria-label="Runde wählen">
             @for (r of d.rounds; track r.round) { <option [value]="r.round" [selected]="r.round === d.round">{{ roundText(r) }}</option> }
           </select>
         </label>
       }
-      <p class="stand share-stand">Nur zum Ansehen<span class="desk-only"> · Stand der Daten: {{ d.generated }}</span> · <span class="desk-only">Link </span>gültig bis {{ until(d.expires) }}</p>
       @for (t of [token()]; track t) {
       <lh-fixture [leagueName]="d.league" [round]="d.round" [team]="d.team" [fixture]="d.fixture" [shareToken]="t" [sources]="sources()" />
       <!-- 0.838.0: alle Aufstellungen der Runde auch über den Link — derselbe Textknopf wie auf der Ligaseite, nur lesen. -->
@@ -90,6 +89,8 @@ import { AuthService } from '@rh/core/auth.service';
         <div id="round-lineups"><lh-round-lineups [shareToken]="t" [shareTeam]="d.team" [coveredFides]="covered()" /></div>
       }
       }
+      <!-- d13-l-teilen-link-vorlauf-zu-hoch: hinter der Begegnung statt darüber — kostete oben ~30 px. -->
+      <p class="stand share-stand">Nur zum Ansehen<span class="desk-only"> · Stand der Daten: {{ d.generated }}</span> · <span class="desk-only">Link </span>gültig bis {{ until(d.expires) }}</p>
       <div class="foot-note">
         <p>Quelle: Paarungen und Meldelisten von chess-results.com bzw. dem Ligamanager des Bayerischen Schachbunds; Partien aus Lumbra's
           GigaBase, der ChessBase-Megabase, der Partiedatenbank von chess-results.com und den Vereinspartien{{ d.club ? ' von ' + d.club.name : '' }}.</p>
@@ -106,6 +107,8 @@ import { AuthService } from '@rh/core/auth.service';
       font: 600 14px/1.2 var(--cond); color: var(--muted); }
     .share-round select { font: 500 16px/1.2 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line);
       border-radius: 6px; padding: 10px; min-height: 44px; min-width: 0; max-width: 100%; }
+    /* d13-l-teilen-link-vorlauf-zu-hoch: jeder Eintrag beginnt mit „Runde n“, das Feld hat sein aria-label — am Handy entfällt das Wort darüber. */
+    @media (max-width: 640px) { .share-round-lbl { display: none; } }
     .share-lineups { margin: 14px 0 6px; }
     .share-lineups .btn-link { display: inline-flex; align-items: center; gap: 6px; }
   `],

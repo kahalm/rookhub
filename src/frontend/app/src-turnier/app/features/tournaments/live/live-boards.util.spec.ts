@@ -1,4 +1,4 @@
-import { BroadcastLink, LIVE_MAX_ADDED, analysisLinkTarget, broadcastHost, broadcastRoundUrl, extRoundOf, finishedLast, flipDeltas, isLiveGameIdFor, isLiveRoundId, LIVE_MAX_EXT, evalText, joinParam, lastMovePair, parseAddParam, parseBroadcastLink, parseExtParam, liveBestMove, liveMoveNumber, shownClock, whiteShare } from './live-boards.util';
+import { BroadcastLink, LIVE_MAX_ADDED, analysisLinkTarget, broadcastHost, broadcastRoundUrl, extRoundOf, finishedLast, flipDeltas, isLiveGameIdFor, isLiveRoundId, LIVE_MAX_EXT, evalText, joinParam, lastMovePair, parseAddParam, parseBroadcastLink, parseExtParam, resultLabel, liveBestMove, liveMoveNumber, shownClock, whiteShare } from './live-boards.util';
 import { LiveGame } from './live-boards.models';
 
 describe('live-boards.util', () => {
@@ -7,6 +7,13 @@ describe('live-boards.util', () => {
     expect(whiteShare({ cp: 300, mate: null, source: 'cloud', depth: null })!).toBeGreaterThan(70);
     expect(whiteShare({ cp: null, mate: -2, source: 'cloud', depth: null })).toBe(0);
     expect(whiteShare(null)).toBeNull();
+  });
+
+  it('resultLabel: eine Form für alle Stellen („½–½“, „1–0“), offen bleibt „*“', () => {
+    expect(resultLabel('1/2-1/2')).toBe('½–½');
+    expect(resultLabel('1-0')).toBe('1–0');
+    expect(resultLabel('0-1')).toBe('0–1');
+    expect(resultLabel('*')).toBe('*');
   });
 
   it('evalText', () => {
