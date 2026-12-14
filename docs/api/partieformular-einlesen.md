@@ -437,5 +437,6 @@ liegt unter `/api/scoresheets`, also gilt die 64-MB-location von nginx, und der 
   Adresse; gelesen wird erst auf Knopfdruck (Sprache/eigene Seite stehen noch zur Wahl). Ohne Anmeldung führt der
   authGuard über `/login?returnUrl=…` zurück — der Schlüssel überlebt das, solange die 15 Minuten reichen.
 * **Android-App:** Als Web-App (Chrome/WebAPK) wirkt das neue Manifest nach Chromes Manifest-Abgleich. Die TWA-APK
-  braucht `shareTarget` in `twa/twa-manifest*.json` (seit App 1.2.0 / versionCode 3) und damit einen neuen
+  braucht `shareTarget` in `twa/twa-manifest*.json` (seit App 1.2.0 / versionCode 3; `action` als VOLLE Adresse — mit relativem
+  Pfad öffnet Chrome nur die Startseite, behoben in 1.2.1 / versionCode 4) und damit einen neuen
   APK-Build + Release; danach `APK_VERSION` heben.

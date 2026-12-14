@@ -17,11 +17,11 @@
   "startUrl": "/",
   "iconUrl": "https://rookhub-dev.oberschmid.homes/icons/icon-512.png",
   "maskableIconUrl": "https://rookhub-dev.oberschmid.homes/icons/icon-512-maskable.png",
-  "appVersionName": "1.2.0-dev",
-  "appVersionCode": 3,
+  "appVersionName": "1.2.1-dev",
+  "appVersionCode": 4,
   "shortcuts": [],
   "shareTarget": {
-    "action": "/api/scoresheets/share",
+    "action": "https://rookhub-dev.oberschmid.homes/api/scoresheets/share",
     "method": "POST",
     "enctype": "multipart/form-data",
     "params": { "files": [{ "name": "file", "accept": ["image/*"] }] }
@@ -38,7 +38,7 @@
     "path": "./android.keystore",
     "alias": "rookhub"
   },
-  "appVersion": "1.2.0-dev",
+  "appVersion": "1.2.1-dev",
   "fingerprints": [],
   "additionalTrustedOrigins": ["turnier-dev.oberschmid.homes"],
   "retainedBundles": [],

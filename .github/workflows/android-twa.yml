@@ -119,6 +119,10 @@ jobs:
             echo "Using prod manifest (rookhub.oberschmid.homes)"
           fi
           cat twa-manifest.json | head -20
+          # Teilen-Ziel: Chrome verlangt die VOLLE Adresse. Mit "/api/…" steht RookHub zwar im Teilen-Menü, öffnet aber nur
+          # die Startseite (App 1.2.0). Bubblewrap ergänzt den Host nur bei `init` aus dem Web-Manifest, nicht bei `update`.
+          jq -e '.host as $h | .shareTarget.action | startswith("https://" + $h + "/")' twa-manifest.json >/dev/null \
+            || { echo "::error::shareTarget.action in twa-manifest.json muss mit https://<host>/ beginnen."; exit 1; }
           # Der sign-Job hat keinen Checkout; er bekommt den Schluessel-Alias von hier.
           echo "key_alias=$(jq -r '.signingKey.alias' twa-manifest.json)" >> "$GITHUB_OUTPUT"
 

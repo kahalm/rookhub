@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.155.2', date: '2026-12-14', changes: [
+      {
+        en: 'Android app 1.2.1: sharing a picture with RookHub now opens the choice “Analyse position” or “Read scoresheet”. Version 1.2.0 only opened the start page.',
+        de: 'Android-App 1.2.1: Wer ein Bild mit RookHub teilt, kommt jetzt zur Auswahl „Stellung analysieren“ oder „Partieformular einlesen“. Version 1.2.0 öffnete nur die Startseite.',
+      },
+    ],
+  },
+  {
     version: '1.155.1', date: '2026-12-14', changes: [
       {
         en: 'Internal: the automatic screenshot check now uses fixed test data, so it only reports pages whose design has really changed.',
