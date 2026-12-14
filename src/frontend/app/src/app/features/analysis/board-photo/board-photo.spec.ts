@@ -33,6 +33,14 @@ function drawn(): HTMLCanvasElement {
 const asBlob = (c: HTMLCanvasElement) => new Promise<Blob>(r => c.toBlob(b => r(b!), 'image/png'));
 const STATUS = { available: true, blocked: null as string | null, dailyLimit: 20, usedToday: 0, unlimited: false };
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 25)); };
+/** Foto öffnen und zuschneiden (JPEG kodieren) dauert auf einer vollen CI länger als jede feste Pause: auf das Ereignis warten. */
+async function until<T>(what: string, get: () => T | null | undefined | false): Promise<T> {
+  for (const end = performance.now() + 4000; performance.now() < end; await new Promise(r => setTimeout(r, 10))) {
+    const v = get();
+    if (v) return v;
+  }
+  throw new Error(`nicht eingetreten: ${what}`);
+}
 
 describe('Stellung aus Bild: Bild', () => {
   it('erkennt ein um 90° verdrehtes Brett an den Feldfarben', () => {
@@ -167,17 +175,19 @@ describe('BoardPhotoDialogComponent', () => {
     const f = TestBed.createComponent(BoardPhotoDialogComponent);
     f.detectChanges();
     http.expectOne('/api/board-photo/status').flush({ ...STATUS, ...status });
+    if (photo) await until('Foto offen', () => f.componentInstance.step() === 'corners');
     await settle();
     f.detectChanges();
     return { f, c: f.componentInstance, el: f.nativeElement as HTMLElement };
   }
+  /** Die Lese-Anfrage; sie geht erst nach dem Zuschneiden hinaus. */
+  const readRequest = () => until('Lese-Anfrage', () => http.match('/api/board-photo')[0]);
   async function atResult() {
     const x = await create(await asBlob(drawn()));
     x.c.points.set([...CORNERS]);
     x.f.detectChanges();
     void x.c.read();
-    await settle();
-    const req = http.expectOne('/api/board-photo');
+    const req = await readRequest();
     req.flush({
       placement: '4k3/8/8/8/8/3P4/8/4K3', warnings: [{ code: 'offBoard', squares: [] }],
       uncertain: [{ square: 'd3', reason: 'disagree', alternatives: ['B'] }, { square: 'h1', reason: 'outside', alternatives: [] }],
@@ -326,8 +336,7 @@ describe('BoardPhotoDialogComponent', () => {
     const { f, c, el } = await create(await asBlob(drawn()));
     c.points.set([...CORNERS]);
     void c.read();
-    await settle();
-    http.expectOne('/api/board-photo').flush({ reason: 'monthlyBudget' }, { status: 409, statusText: 'x' });
+    (await readRequest()).flush({ reason: 'monthlyBudget' }, { status: 409, statusText: 'x' });
     http.expectOne('/api/board-photo/status').flush({ ...STATUS, blocked: 'monthlyBudget' });
     f.detectChanges();
     expect(c.step()).toBe('corners');
