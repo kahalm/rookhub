@@ -246,59 +246,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
       }
     </div>
   `,
-  styles: [`
-    /* Bretterwand (Wunsch 2026-11-26): breiter als die Lese-Seiten — bei 1920 px sieben Karten nebeneinander, acht
-       Bretter samt zweiter Reihe ohne Scrollen; ab 2400 px nicht noch breiter (das Raster nimmt dann mehr Spalten). */
-    .live-page { max-width: 1880px; margin: 0 auto; padding: 8px 16px 24px; box-sizing: border-box; }
-    .live-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .live-head-text { min-width: 0; flex: 1 1 auto; }
-    @media (max-width: 299.98px) { .live-head { flex-wrap: wrap; } .live-head-text { flex: 1 1 100px; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
-    .live-share { flex: 0 0 auto; }
-    /* Handy: nur das Symbol, damit der Titel Platz behält (Name bleibt per aria-label) */
-    @media (max-width: 479px) { .live-share { min-width: 48px; padding: 0 12px; } .live-share .live-share-label { display: none; } .live-share mat-icon { margin: 0; } }
-    .live-title { margin: 0; font-size: 1.4rem; font-weight: 500; }
-    .live-source { display: inline-flex; align-items: center; gap: 2px; font-size: 0.9rem; color: var(--rh-accent);
-      overflow-wrap: anywhere; }
-    .inline-icon { font-size: 16px; width: 16px; height: 16px; }
-    .live-hint { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 8px;
-      border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
-    .live-hint > mat-icon { color: var(--mat-sys-on-surface-variant); flex: 0 0 auto; }
-    .live-hint-body { flex: 1 1 auto; min-width: 0; }
-    @media (max-width: 299.98px) { .live-hint { flex-wrap: wrap; } .live-hint-body { flex-basis: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
-    .live-hint p { margin: 0 0 12px; }
-    .link-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-    .link-field { flex: 1 1 280px; min-width: 0; }
-    .link-form button { margin-top: 8px; }
-    .live-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
-    .round-field { width: 12rem; }
-    .team-field { flex: 0 1 18rem; min-width: 10rem; }
-    .live-state { display: inline-flex; align-items: center; gap: 4px; color: var(--mat-sys-on-surface-variant); font-size: 0.9rem; }
-    .live-state mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .live-state.is-live { color: var(--rh-success); font-weight: 500; }
-    .view-note { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
-    .view-note mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .filter-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; }
-    /* Kompakte Kopfzeilen über dem Raster: je Begegnung eine Zeile „Heim Ø  2,5 : 3,5  Gast Ø“, umbrechend nebeneinander */
-    /* Übertragungen: eine Quelle je Zeile, 0,85 rem, Umbruch statt „…“ (auch am Handy) */
-    .sources { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.85rem;
-      overflow-wrap: anywhere; }
-    .sources-label { font-size: 0.75rem; color: var(--mat-sys-on-surface-variant); }
-    .sources .live-source { font-size: inherit; }
-    .match-head { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; font-weight: 500;
-      color: inherit; text-decoration: none; }
-    a.match-head[href]:hover .mh-team { text-decoration: underline; }
-    .mh-team { min-width: 0; overflow-wrap: anywhere; }
-    .mh-score { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    /* Karten ≥ 240 px (Brett ≈ 216 px): 1920 px → 7 Spalten, 1280 px → 4, unter ~520 px eine; min(100%, …) verhindert
-       Seiten-Scroll auf ganz schmalen Geräten. */
-    .board-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
-    .board-grid.has-main { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
-    .muted { color: var(--mat-sys-on-surface-variant); }
-    .mh-elo { margin-left: 0.4em; font-size: 0.8rem; font-weight: 400; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
-    .live-add mat-icon { margin-right: 4px; }
-    .ext-link { display: inline-flex; align-items: center; gap: 2px; color: var(--rh-accent); overflow-wrap: anywhere; }
-    .ext-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; }
-  `],
+  styleUrl: './live-boards.component.scss',
 })
 export class LiveBoardsComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);

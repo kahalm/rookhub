@@ -1,0 +1,72 @@
+/* Übersicht vor dem PGN-Import */
+.review-head { display: grid; gap: 8px; margin-bottom: 10px; }
+.review-head p { margin: 0; }
+.review-table td { vertical-align: top; }
+.review-table tr.off td { color: var(--muted); }
+.review-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
+.review-table td.event { min-width: 8rem; max-width: 15rem; overflow-wrap: anywhere; color: var(--muted); }
+.review-table select.pairing-pick { display: block; margin-top: .25rem; max-width: 15rem; font-size: .8rem; color: var(--muted); }
+.review-table select.pairing-pick.set { color: var(--ink); font-weight: 600; }
+.side-btn {
+  display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; text-align: left; font: inherit; color: inherit;
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.side-btn:hover span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.side-btn:disabled { cursor: default; }
+.side-btn .anon { font-style: italic; }
+.badge { font-size: 12px; line-height: 1.4; padding: 0 7px; border-radius: 10px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.badge:empty { display: none; }
+.badge.ok { color: var(--ok); border-color: currentColor; }
+.badge.warn { color: var(--warn); border-color: currentColor; }
+.raw { display: block; }
+.ok-text { color: var(--ok); }
+.edit-row td { background: var(--paper); }
+.side-edit { display: grid; gap: 8px; padding: 6px 2px; }
+.side-edit p { margin: 0; }
+/* Bearbeiten-Feld der Vereinsliste (0.679.1): Felder oben bündig statt mittig, „Speichern“ und „Abbrechen“ mit Abstand,
+   die Ligapartie in voller Breite in einer eigenen Zeile. */
+.side-edit .field-row { align-items: flex-start; }
+.side-edit .field-row > .field.wide { flex-basis: 100%; }
+.side-edit .field .anon { font: italic 400 15px/1.4 var(--body); color: var(--muted); padding-top: 6px; }
+.side-edit .actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.cands-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* „Meintest du …" direkt in der Zeile (0.596.0): klein genug, dass die Tabelle nicht aufbläht, groß genug für den Daumen. */
+.quick-pick { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 3px; }
+.btn-chip {
+  font: 500 13px/1.2 var(--body); color: var(--ink); background: transparent; cursor: pointer;
+  border: 1px dashed var(--ink); border-radius: 999px; padding: 3px 10px; min-height: 28px;
+}
+.btn-chip:hover, .btn-chip:focus-visible { background: var(--ink); color: var(--paper); border-style: solid; }
+.anon-inline, .replace-row { display: inline-flex; gap: 6px; align-items: center; font: 400 14px/1.3 var(--body); color: var(--ink); }
+.anon-inline input, .replace-row input { width: 16px; height: 16px; accent-color: var(--ink); }
+.replace-row { margin-top: 2px; }
+
+/* Importübersicht am Handy (0.578.1, gemeldet 2026-09-28: „mobil blöd, links-rechts scrollen"): jede Partie als Karte —
+   oben Häkchen, Nr., Jahr, Turnier, Ergebnis; darunter Weiß, Schwarz und der Status, jede Zeile über die ganze Breite.
+   Container- statt Media-Query: es zählt die Breite, die die Übersicht wirklich hat (und der Test kann sie setzen). */
+.review-scroll { container-type: inline-size; }
+@container (max-width: 640px) {
+  .review-table, .review-table tbody { display: block; }
+  .review-table thead { display: none; }
+  .review-table tr:not(.edit-row) {
+    display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) auto; column-gap: 8px; row-gap: 4px;
+    grid-template-areas: "chk nr yr ev res" "w w w w w" "b b b b b" "st st st st st";
+    align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line);
+  }
+  .review-table tr:not(.edit-row) > td { display: block; padding: 0; border-bottom: 0; min-width: 0; max-width: none; }
+  .review-table td.chk { grid-area: chk; }
+  .review-table td.nr { grid-area: nr; font-weight: 600; }
+  .review-table td.nr::before { content: "#"; color: var(--muted); font-weight: 400; }
+  .review-table td.yr { grid-area: yr; color: var(--muted); }
+  .review-table td.event { grid-area: ev; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .review-table td.res { grid-area: res; font-weight: 600; }
+  .review-table td.side.white { grid-area: w; }
+  .review-table td.side.black { grid-area: b; }
+  .review-table tr:not(.edit-row) > td.side { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); align-items: baseline; }
+  .review-table td.side::before { content: attr(data-label); color: var(--muted); font-size: 13px; }
+  .review-table td.side > .raw, .review-table td.side > .quick-pick { grid-column: 2; }
+  .review-table td.st { grid-area: st; }
+  .review-table .side-btn { text-align: left; }
+  .review-table input[type=checkbox] { width: 22px; height: 22px; }
+  .review-table tr.edit-row, .review-table tr.edit-row > td { display: block; }
+}

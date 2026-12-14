@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.153.4', date: '2026-12-14', changes: [
+      {
+        en: 'Under the hood: stylesheets of the live boards and of LeagueHub split into smaller files. Nothing changes for you.',
+        de: 'Unter der Haube: Stildateien der Live-Bretter und von LeagueHub aufgeteilt. Für dich ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.153.3', date: '2026-12-14', changes: [
       {
         en: 'Android app 1.2.0: share pictures from the gallery, WhatsApp and other apps straight to RookHub, then choose “Analyse position” or “Read scoresheet”. Anyone with the older app sees a hint to install the new one.',
