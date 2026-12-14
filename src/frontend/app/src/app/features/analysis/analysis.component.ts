@@ -484,7 +484,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     else this.engineOn = this.engineOnBeforeBlind;
   }
 
-  /** „Engine ausschalten" (0.859.0): wieder wie ohne Engine — keine Leiste, keine Engine, keine Bewertungen. */
+  /** „Ohne Engine" im Kopf nach dem Aufdecken: wieder wie ohne Engine — keine Leiste, keine Engine, keine Bewertungen. */
   hideStudyEngine(): void {
     if (!this.studyEngineHidden) this.engineOnBeforeBlind = this.engineOn;
     this.studyEngineHidden = true;

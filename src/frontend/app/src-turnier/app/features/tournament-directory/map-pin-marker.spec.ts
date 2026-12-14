@@ -169,4 +169,25 @@ describe('MapPinMarker', () => {
         .toBeLessThanOrEqual(2 * radius);
     }
   });
+
+  // d13-t-kartenpins-eink-nur-farbe: mit Muster zeichnet der Pin selbst statt über Leaflets Füllung.
+  it('zeichnet mit `pattern` das E-Ink-Muster, und die Ausdehnung deckt Ring und Oval', () => {
+    const marker = new MapPinMarker([47.8, 13.04], { radius: 9, count: 3, pattern: 'hatch', marked: true, vague: true, weight: 10 });
+    marker.addTo(map);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const self = marker as any;
+    const real = self._renderer;
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    const text = spyOn(ctx, 'fillText').and.callThrough();
+    const clip = spyOn(ctx, 'clip').and.callThrough();
+    const fillStroke = jasmine.createSpy('_fillStroke');
+    self._renderer = { _drawing: true, _ctx: ctx, _fillStroke: fillStroke, _bounds: { intersects: () => true } };
+    self._updatePath();
+    self._renderer = real;
+    expect(fillStroke).not.toHaveBeenCalled();
+    expect(clip).toHaveBeenCalled();
+    expect(text.calls.mostRecent().args[0]).toBe('3');
+    expect(self._pxBounds.max.y - self._point.y).toBeGreaterThanOrEqual(9 * 0.4 + 1);
+    expect(self._point.y - self._pxBounds.min.y).toBeGreaterThanOrEqual(MapPinMarker.heightAbove(9) + 4);
+  });
 });

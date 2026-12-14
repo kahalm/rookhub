@@ -1,6 +1,7 @@
 import type { PathOptions } from 'leaflet';
-import type { MapPinMarker } from './map-pin-marker';
+import type { MapPinMarker, MapPinMarkerOptions } from './map-pin-marker';
 import { DirectoryEntry, DirectoryVenue, isPlaceholderLocation } from './tournament-directory.model';
+import { EINK_WEIGHT, EINK_WEIGHT_MARKED } from './pin-eink';
 import { MIXED, PinCategory } from './pin-palette';
 
 /*
@@ -85,8 +86,18 @@ export function placeName(name: string | null | undefined): string {
   return name && !isPlaceholderLocation(name) ? name : '';
 }
 
-export function groupStyle(group: PinGroup): PathOptions {
-  return pinStyle(group.category, hasSubscribed(group), isVague(group));
+export function groupStyle(group: PinGroup, eink = false): MapPinMarkerOptions {
+  const subscribed = hasSubscribed(group);
+  if (eink) return einkPinStyle(group.category, subscribed, isVague(group));
+  return pinStyle(group.category, subscribed, isVague(group));
+}
+
+/**
+ * Derselbe Punkt im E-Ink-Modus: das Muster traegt die Klasse, ein zweiter Ring „gemerkt", ein Oval um die Spitze „nur
+ * ungefaehr". `weight` zeichnet hier nichts, sagt Leaflet aber, wie weit der Pin ueber seinen Umriss hinausreicht.
+ */
+export function einkPinStyle(category: PinCategory, subscribed: boolean, vague: boolean): MapPinMarkerOptions {
+  return { pattern: category.pattern, marked: subscribed, vague, weight: subscribed ? EINK_WEIGHT_MARKED : EINK_WEIGHT };
 }
 
 /**

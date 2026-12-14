@@ -3967,7 +3967,6 @@
       "titleRevealed": "Tus líneas con motor",
       "hint": "Juega tus propias líneas: no se evalúa nada en pantalla. Cuando termines, activa el motor para ver cada línea evaluada y comparada con la mejor jugada.",
       "reveal": "Activar motor",
-      "hide": "Desactivar motor",
       "progressShort": "{{done}}/{{total}} analizadas",
       "bestShort": "{{best}}/{{rated}} mejores"
     },

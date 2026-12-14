@@ -3967,7 +3967,6 @@
       "titleRevealed": "你的变化线（含引擎）",
       "hint": "走你自己的变化线——屏幕上不显示任何评估。完成后打开引擎，即可看到每条变化线的评估以及与最佳着法的比较。",
       "reveal": "打开引擎",
-      "hide": "关闭引擎",
       "progressShort": "已分析 {{done}}/{{total}}",
       "bestShort": "{{best}}/{{rated}} 为最佳"
     },

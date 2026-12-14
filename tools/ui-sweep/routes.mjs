@@ -183,7 +183,7 @@ export const ROUTES = [
   r('rookhub', '/share-image', 'user', { main: ['.share-page .notice', '.share-page .ways'] }),
   r('rookhub', '/games/scoresheet', 'user', { main: ['.sheet-page mat-card.upload', '.sheet-page mat-card.notice', '.sheet-page .center'] }),
   r('rookhub', '/games/{gameId}', 'user', { main: GAME_BOARD, expectedFailures: [/^GET \/api\/games\/\d+\/mistakes → 404$/] }),
-  r('rookhub', '/games/{gameId}/edit', 'user', { main: ['.edit-page .board-card app-chess-board', '.edit-page mat-card.empty-state', '.edit-page .center'] }),
+  r('rookhub', '/games/{gameId}/edit', 'user', { main: ['.edit-page .scan-board app-chess-board', '.edit-page mat-card.empty-state', '.edit-page .center'] }),
   r('rookhub', '/games/{analyzedGameId}', 'user', { label: 'games-analyzed', main: GAME_BOARD, expectedFailures: [/^GET \/api\/games\/\d+\/mistakes → 404$/] }),
   r('rookhub', '/club-games/{clubGameId}', 'user', { main: GAME_BOARD, expectedFailures: [/^GET \/api\/league\/club\/games\/\d+ → 403$/] }),
   // Zusammenfassung einer Vereinspartie (0.913.0): Text mit Diagrammen, ohne Anforderung der Leersatz

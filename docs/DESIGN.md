@@ -183,6 +183,8 @@ RookHub und der Turnierseite (beide laden `src/styles.scss` und starten über `a
   „gesperrt“ zeigt die Strichart, nicht ein Grauton (d12). Eigene Overlays wie Changelog/Schnellstart
   (`.changelog-content`) sehen aus wie Dialoge: weiß, 2-px-Rahmen schwarz (d12). **Design-Wahl** (☰-Menü der Gäste, Untermenü System/Hell/Dunkel) ist im Modus wirkungslos — das Menü zeigt
   statt ihrer den Hinweis „bleibt immer hell“ (wie die Profilkarte).
+- **Kartenpins** der Turnierkarte zeigen statt Farben **Muster** (8.2 „Karten-Pins“); die Legende mit denselben Mustern ist dort anfangs
+  offen und steht unter der Karte statt darüber (1.155.0). Weitere Farb-Einteilungen ebenso: Muster statt Grautöne, Legende sichtbar.
 - **Brett:** keine Zuganimation (`boardAnimation()` aus `eink.ts` in allen drei Brett-Komponenten); helle Felder weiß,
   dunkle #a3a3a3 **ohne Feldkanten** (das Kachelmuster ist 2 × 2 Felder groß — Kanten wurden am Kachelrand halbiert,
   jede zweite Linie war dicker); letzter Zug / Auswahl als Innenrahmen statt Farbfläche; **Schach** als scharfer
@@ -896,7 +898,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   zweite Fassung der Korrektur bauen. **Uhr nach dem Zug** (1.015.0): unter der Zeile des Zugs ein kurzes Textfeld
   (`.clock-row`, natives Feld, 6,5 em, Rahmen `--sw-line`, ungültig `--sw-red`) mit Hinweis rechts („Restzeit, z. B. 1:12
   oder 72'“), bei unlesbarer Eingabe ersetzt die Fehlerzeile den Hinweis; in der Zugliste steht die Zeit klein unter dem
-  Zug (`.ply .clk`, 11 px, `--sw-muted`).
+  Zug (`.ply .clk`, 11 px, `--sw-muted`). **Schmal** (Werkbank ≤ 720 px) steht das Feld hinter dem leisen Textknopf „Uhr …“ in der Zeile
+  des Zugs (`.clock-toggle`, `aria-expanded`), solange kein Zug eine Uhrzeit hat **und** kein Foto da ist — sonst bleibt es offen (1.155.0).
+  Das leere Kommentarfeld auf `/games/:id/edit` ist dort eine Zeile hoch und wächst mit dem Text. Vorlauf bis zum Brett ≤ 40 % (4.6).
 - **Gemeinsam analysieren** (1.079.0, `/analysis/room/:token`): Kopfknopf „Gemeinsam analysieren“ (`mat-stroked-button`,
   `groups`) im Analysebrett neben „Ohne Engine“; Teilen-Dialog mit Umschaltgruppe „Mitmachen | Nur zusehen“, ein Satz
   darunter, QR-Code, Linkfeld + „Kopieren“ (nach dem Anlegen „Raum öffnen“ als Hauptknopf, Kopieren sekundär). Raumseite
@@ -994,7 +998,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   `visibility_off`/`visibility`, `aria-pressed`) vor „Verlauf“; auf dem freien Brett, nicht mit Linien-Baum (dort die
   Karte „Ohne Engine“). Die Adresse führt `?blind=1` mit (0.895.0). Seit 0.898.0 auch mit Linien-Baum (Partie): derselbe Knopf schaltet
   den Modus, die Leiste „Ohne Engine“ bleibt (Fortschritt, Zähler). Kam man von einer Partieseite (`?game=`), führt
-  „Mit Engine“ dorthin zurück; die Partieseite trägt das Gegenstück „Ohne Engine“ (0.900.0).
+  „Mit Engine“ dorthin zurück; die Partieseite trägt das Gegenstück „Ohne Engine“ (0.900.0). Die Karte „Deine Linien mit Engine“ hat
+  nur „Engine einschalten“ zum Aufdecken; zurück führt allein „Ohne Engine“ im Kopf — ein Weg je Richtung (1.155.0).
   Partietitel und Unterzeile links davon brechen auf höchstens zwei Zeilen um (nie einzeilig mit „…“, am Touch fehlt der
   Tooltip), der Titel unter 1200 px in 1,375 rem (d13-rk-analyse-partietitel-gekappt).
 - **Vorzug im Trainingsmodus** (1.059.0, `PuzzleBoardComponent`, Viz-Brett mit `premovable`): ein Zug, der während der
@@ -1363,7 +1368,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   chess-results-„various“ heißt „verschiedene Spielorte“ (kursiv, r2-t-various), keine internen Dateinamen
   (r2-rp-sourcefile).
 - **Glossar (eine Form je Begriff):** „Schlagwörter“ (nie „Schlagworte“; d7-rk-schlagworte-schlagwoerter-uneinheitlich,
-  `ebook-edit-dialog.component.spec`); „Lc0“ mit großem L (d7-rk-lc0-dialog-info-icon-abgeschnitten).
+  `ebook-edit-dialog.component.spec`); „Anmelden“ / „Konto anlegen“, englisch „Log in“ / „Create account“ (nie „Registrieren“, „Register“
+  oder „Login“ als Beschriftung; d13-rk-konto-anlegen-registrieren-zwei-namen); „Lc0“ mit großem L (d7-rk-lc0-dialog-info-icon-abgeschnitten).
 
 ---
 
@@ -1576,7 +1582,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   unverändert, Gast ohne die Text-Links Puzzles/Analyse); die Leser-Leiste ist 48 px hoch und hält rechts die gemessene
   Breite der Kopfleiste frei (`--rh-nav-w`), am Handy in ihrer Titelzeile. Unter 1100 px stehen „Inhalt“ und Schrift/Zoom im ⋮
   des Lesers (oben, `.rd-more-narrow`), der Titel behält ab 600 px `min(11rem, 28vw)`, Gäste sehen angedockt nur „Anmelden“
-  („Registrieren“ im ☰; d9). Lade-/Fehlerzustände behalten die normale
+  („Konto anlegen“ im ☰; d9). Lade-/Fehlerzustände behalten die normale
   Kopfleiste. Andere Seiten mit eigener Werkzeugleiste dürfen `nav-docked` genauso nutzen.
   Brett-Leiste (`app-ebook-board`, 0.777.0, kompakt 0.785.x): **eine** Zeile über dem Brett — fünf Modi als Symbolknöpfe
   (Name + Erklärung als Tooltip/`aria-label`, gewählter Modus in Primärfarbe getönt, `aria-pressed`): Ansehen, Ziehen,
@@ -1795,7 +1801,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Ziel; solange ein Turnier geöffnet wird, ist die Zeile gesperrt).
 - **Karten-Pins** (`pin-palette.ts`, `map-pin-marker.ts`, Leaflet): eingefärbt nach **genau einem** Merkmal
   (Bedenkzeit | Turnierart | Nachwuchs | Geschlecht), Rand je Füllung von Hand, Zahl auf hellen Füllungen dunkel
-  (`darkLabel`).
+  (`darkLabel`). **E-Ink** (`pin-eink.ts`, 1.155.0): Schwarz/Weiß-Muster statt Farben — voll, offen (weiß mit dickem Rand), schraffiert,
+  gepunktet (gemischt), hellgrau mit gestricheltem Rand (nicht eingeordnet); die Zahl steht auf weißem Feld, gemerkt = Doppelring,
+  nur ungefähr verortet = Oval um die Spitze. Köpfe etwas größer (Radius 9). Die Legende zeichnet dieselben Pins, ist anfangs offen und steht
+  in Reihen unter der Karte; Karte (dort ≤ 42 % der Höhe) und Legende passen am Boox (960 × 1280, 200 %) in den ersten Bildschirm.
 - Gleichnamiges Turnier am selben Tag: eigene Karte mit Hinweis (r2-t-dup-cards). Titel nur echte (GM, IM …).
 - Geteilter Turnier-Link: dieselbe Knopfreihe wie die Detailseite — Merken (primär), Beobachten, Volle Ansicht,
   Teilen (r2-t-public-actions).
@@ -1882,7 +1891,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Kartenkopf (`.lb-sub`, 0,75 rem, Zeilenhöhe 1,1, einzeilig mit „…“, voller Text als Tooltip; trägt ein Brett im Raster einen, halten alle
   Karten die Zeile frei — die Bretter stehen auf einer Höhe; im Vollbild, am großen und am kleinen Brett „· …“ neben „Brett n“; d13): bei mehreren
   Begegnungen „Heim – Gast“, hinzugefügte ihre Begegnung (sonst „Hinzugefügte Bretter“), fremde „Turnier · Runde“, übrige
-  „Weitere übertragene Partien“. Darüber seit 1.032.0 die Liste **„Übertragungen“** (`ul.sources`, 0,85 rem, eine Quelle je Zeile,
+  „Weitere übertragene Partien“. **Ausnahme Handy und niedrige Fenster** (dieselbe Grenze wie die zwei Werkzeugzeilen, 1.155.0): bei mehreren
+  Begegnungen je Begegnung ein Aufklapper (`h2 > button.ms-head`, `aria-expanded`, Pfeil links, Heim/Gast mit Ø und Stand fett, ≥ 44 px),
+  nur die erste offen, hinzugefügte und fremde Bretter danach offen; die Wahl gilt je Runde und übersteht jede Live-Aktualisierung,
+  eine zugeklappte Begegnung blitzt am Kopf. Die Begegnungszeilen unter „Übertragungen“ entfallen, der Link folgt nach den Brettern. „Großes
+  Brett“ bleibt ein Raster. Darüber seit 1.032.0 die Liste **„Übertragungen“** (`ul.sources`, 0,85 rem, eine Quelle je Zeile,
   untereinander, Umbruch statt „…“, kleine Beschriftung 0,75 rem on-surface-variant): das eigene Turnier „Name · lichess.org“
   (Akzent-Link mit `open_in_new`, vorher im Seitenkopf), je Begegnung „Heim Ø 2315  2,5 : 3,5  Gast Ø 2290“ (Stand fett, Link zur
   Lichess-Runde, Unterstreichen beim Überfahren) und je fremde Runde „Turnier · Runde“ als Akzent-Link (dort auch „Warte auf …“ bzw.
@@ -1994,7 +2007,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   hält die Markierungen zurück und setzt sie nach jedem Neuaufbau mit frischen Maßen wieder (d6-k-sternenjagd-sterne-fehlen).
   Kurs-Fortschrittsbalken über die Textspalte (≤ 520 px), Spur
   `rgba(120,60,0,.22)`, Füllung `#b45f06`, angefangen ≥ 8 px. Anmeldemasken: Feldunterzeile nur mit Hinweis 14 px Luft,
-  ohne Hinweis 8 px flach. Registrieren: genau ein Hinweis „Für Eltern“, der Zweck des Kontos steht hinter dem ?
+  ohne Hinweis 8 px flach. Kopf für Gäste am Handy: Logo, „Anmelden“, „Konto anlegen“ in EINER Zeile, unter 380 px nur das Bild
+  ohne Schriftzug (1.155.0). Konto anlegen: genau ein Hinweis „Für Eltern“, der Zweck des Kontos steht hinter dem ?
   (keine zweite Einleitung aus `AUTH_INTRO.register`, d6-k-register-doppelter-hinweis).
   Tablet (600–899 px): Startkacheln 2 × 2, eine allein übrige nimmt die ganze Zeile. Kurs-Zähler ist die `.kid-counter`-Pille.
 - Sprachwahl als Pille mit 🌐 über einem nativen `select`; Anmeldemasken mit „← Start“ über der Karte;
@@ -2225,6 +2239,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-14 | 1.155.0 · Turnierseite (d13) | Live-Bretter „Alle Begegnungen“ am Handy und in niedrigen Fenstern je Begegnung aufklappbar, nur die erste offen; Kartenpins im E-Ink-Modus als Muster, Legende dort offen unter der Karte (3.6, 8.2) | Seite über 20 Bildschirme lang; Farben am Boox nicht unterscheidbar | Entscheidung Patrik 14.12. (d13-t-live-runde-seite-zu-lang, d13-t-kartenpins-eink-nur-farbe) |
+| 2026-12-14 | 1.155.0 · Konto, Analyse, Korrektur (d13) | Überall „Konto anlegen“/„Create account“ und „Log in“ (6); „Engine ausschalten“ in „Deine Linien mit Engine“ entfällt, zurück über „Ohne Engine“ (5.12); „Uhr nach dem Zug“ schmal hinter „Uhr …“, leeres Kommentarfeld einzeilig (5.12) | Zwei Namen für dasselbe, zwei Knöpfe für dasselbe, Brett begann am Handy unter 40 % | Entscheidung Patrik 14.12. (d13-rk-konto-anlegen-registrieren-zwei-namen, d13-rk-analyse-engine-aus-doppelt, d13-l-korrigieren-uhrfeld-vorlauf-handy) |
 | 2026-12-14 | 1.154.0 · RookHub Admin (d13) | Tabellen Bücher, Engines und Diagramm-Meldungen mit `rh-scroll-hint-x` und klebender, deckender erster Spalte (4.4); „Falsche Stellungen“ als Brett mit Zugrecht und Kopierknopf statt FEN (5.12); Tagespuzzle mit Buchtitel (2.7); Einleitungen ein Satz, Rest hinter dem ? (4.6); gesperrtes „Anlegen“ nennt den Grund (5.4); CI-Zeile beginnt mit Zweig, Startzeit, Dauer (5.3) | Nicht zu sehen, dass rechts Spalten fehlen; Rohdaten sagen nicht, was falsch ist; fünf Zeilen vor der Hauptsache | UI-Sweep d13: d13-rk-admin-* |
 | 2026-12-14 | 1.154.0 · RookHub Analyse, Trainerstunden, Repertoire-Trainer (d13) | Bretter unter 200 px ohne Koordinaten, gedreht mit „am Zug“ darunter (5.12); Partietitel zweizeilig statt „…“; PGN-Knöpfe in einer Zeile; ungültiger Raumlink über `app-share-unavailable` (5.10); Trainerstunden: Symbolknöpfe in der Titelzeile, lange Notizbuch-Listen gekürzt mit „Alle n zeigen“ (8.1); Repertoire-Trainer im Vollbild quer immer zweispaltig (4.5) | Koordinaten lagen unter den Figuren; erste Stunde am Handy erst bei 57 %; Notizbuch 15 Bildschirme lang; Spalte rutschte bei 1280 × 960 unter das Brett | UI-Sweep d13: d13-rk-minibrett-koordinaten, -analyse-*, -trainerstunden-liste-vorlauf, -notizbuch-zu-lang, -raum-*; Nutzerauftrag 14.12. |
 | 2026-12-14 | 1.154.0 · RookHub Partien, Meisterpartien, Aufgabenblätter (d13) | Meisterpartien: Filter auf jeder Breite zu, mit Chips; Suche, Filter, Sortierung in einer Zeile, bündiges Raster; Zahlen über 999 mit Tausendertrenner (5.13). Gespeicherte Partien: EINE Leiste, am Handy Suche + „Filter ▾“, darunter Häkchen + Chips; Erklärsatz im ⓘ. Aufgabenblatt: „Blatt-Einstellungen ▾“ mit Kurzfassung. Teilen-Seite und Zusammenfassung: Fehlerzustand mit Wegen weiter (5.10) | Vorlauf 43–58 % vor dem ersten Treffer; Sackgassen | UI-Sweep d13: d13-rk-meisterpartien-*, -gespeicherte-partien-vorlauf, -ws-*, -share-image-*, -zusammenfassung-sperrkarte-eigene-form |

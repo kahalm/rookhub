@@ -3967,7 +3967,6 @@
       "titleRevealed": "Biến của bạn với công cụ",
       "hint": "Chơi các biến của riêng bạn — không có gì được đánh giá trên màn hình. Khi xong, bật công cụ để xem mọi biến được đánh giá và so sánh với nước tốt nhất.",
       "reveal": "Bật công cụ",
-      "hide": "Tắt công cụ",
       "progressShort": "Đã phân tích {{done}}/{{total}}",
       "bestShort": "{{best}}/{{rated}} tốt nhất"
     },

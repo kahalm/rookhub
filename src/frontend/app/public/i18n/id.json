@@ -3967,7 +3967,6 @@
       "titleRevealed": "Lini Anda dengan mesin",
       "hint": "Mainkan lini Anda sendiri — tidak ada yang dievaluasi di layar. Setelah selesai, nyalakan mesin untuk melihat setiap lini dievaluasi dan dibandingkan dengan langkah terbaik.",
       "reveal": "Nyalakan mesin",
-      "hide": "Matikan mesin",
       "progressShort": "{{done}}/{{total}} dianalisis",
       "bestShort": "{{best}}/{{rated}} terbaik"
     },

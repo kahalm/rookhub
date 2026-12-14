@@ -11,6 +11,26 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.155.0', date: '2026-12-14', changes: [
+      {
+        en: 'Live boards on phones and large-type e-readers: “All matches” now lists the matches as headings with the score. The first one is open, the others open with a tap, and your choice stays while the games update.',
+        de: 'Live-Bretter auf dem Handy und auf E-Readern mit großer Schrift: „Alle Begegnungen“ zeigt die Begegnungen als Überschriften mit Stand. Die erste ist offen, die anderen öffnen sich mit einem Tipp, und deine Wahl bleibt, während die Partien weiterlaufen.',
+      },
+      {
+        en: 'Tournament map in e-ink mode: pins now use patterns instead of colours, and the legend with the same patterns is open below the map.',
+        de: 'Turnierkarte im E-Ink-Modus: Die Kartenpins tragen Muster statt Farben, und die Legende mit denselben Mustern steht offen unter der Karte.',
+      },
+      {
+        en: 'Correcting a game on the phone: the board starts higher. The clock field is behind “Clock …” as long as the game has no times and no photo, and the empty comment field is one line high.',
+        de: 'Partie korrigieren am Handy: Das Brett beginnt weiter oben. Das Uhrfeld liegt hinter „Uhr …“, solange die Partie keine Uhrzeiten und kein Foto hat, und das leere Kommentarfeld ist nur eine Zeile hoch.',
+      },
+      {
+        en: 'One name for one thing: it now says “Create account” and “Log in” everywhere. On the analysis board, “Switch engine off” next to your lines is gone; “Without engine” at the top does the same.',
+        de: 'Ein Name für eine Sache: Überall heißt es jetzt „Konto anlegen“ und „Anmelden“. Am Analysebrett entfällt „Engine ausschalten“ bei deinen Linien, dafür gibt es oben „Ohne Engine“.',
+      },
+    ],
+  },
+  {
     version: '1.154.0', date: '2026-12-14', changes: [
       {
         en: 'Less scrolling before you get to the point: on phones and large-type e-readers, saved games, master games, worksheets, training lessons, duels, live boards and the LeagueHub season report start much higher. Filters and settings are folded behind one button; active filters stay visible as chips.',

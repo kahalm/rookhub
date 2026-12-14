@@ -396,7 +396,7 @@ trotzdem in den Zug geschrieben („Sf3 81'“), trennt `ScoresheetTranscription
   und Korrigieren (`ClubPgnText.PgnOf(…, clocks)`), behalten sie beim Neuschreiben von Namen/Ergebnis/Jahr und beim
   Teilen-Link mit „Schwaz“, tragen sie in die Kopien („Meine Partien“) und übernehmen sie aus importierten PGN-Dateien.
   Eine reine Uhr-Korrektur schreibt nur das PGN neu (keine neue Analyse).
-- **Korrektur**: Feld „Uhr nach dem Zug“ in der Werkbank; RookHub schreibt die Uhr beim Speichern selbst in den Kommentar
+- **Korrektur**: Feld „Uhr nach dem Zug“ in der Werkbank (schmal hinter „Uhr …“, solange keine Uhrzeit und kein Foto da ist, 1.155.0); RookHub schreibt die Uhr beim Speichern selbst in den Kommentar
   (`commentsForSave`/`commentWithClock`), LeagueHub schickt sie im Stand je Halbzug mit.
 - **Anzeige**: Zugliste der Partieseite zeigt die Restzeit am Zug, ab vier Uhrenständen die Karte „Zeitverbrauch“.
 - **Werkzeug**: `dotnet run --project tools/ScoresheetBench -- --single <foto> --lang de --out <dir>` liest EIN Foto (ohne

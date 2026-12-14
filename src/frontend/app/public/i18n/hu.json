@@ -3319,7 +3319,6 @@
       "titleRevealed": "A változataid motorral",
       "hint": "Játszd a saját változataidat — a képernyőn semmi sincs értékelve. Ha végeztél, kapcsold be a motort: minden változatot értékelve és a legjobb lépéssel összevetve látsz.",
       "reveal": "Motor bekapcsolása",
-      "hide": "Motor kikapcsolása",
       "progressShort": "{{done}}/{{total}} elemezve",
       "bestShort": "{{best}}/{{rated}} legjobb",
       "loadFailed": "Az ehhez a játszmához mentett változataidat nem sikerült betölteni. A sikeres újrapróbálkozásig semmi sem kerül mentésre.",
@@ -7750,6 +7749,7 @@
       "sinceDaysHoursOne": "1 nap {{hours}} órája"
     },
     "clock": "Óra a lépés után",
+    "clockToggle": "Óra …",
     "clockHint": "Hátralévő idő, pl. 1:12 vagy 72' — üres = nincs",
     "clockInvalid": "Nem időpont — pl. 1:12, 72' vagy 0:05:30"
   },

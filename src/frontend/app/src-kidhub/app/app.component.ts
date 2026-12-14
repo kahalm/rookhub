@@ -189,6 +189,10 @@ export function isHomeUrl(url: string): boolean {
     .logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--kid-title);
             font-size: 1.35rem; font-weight: 900; }
     .mark { width: 40px; height: 40px; }
+    /* Gast am Handy: „Anmelden" + „Konto anlegen" brauchen den Platz — Pillen enger, und wo der Schriftzug nicht mehr
+       danebenpasst, bleibt nur das Bild (der Name steht gleich darunter als Überschrift, am Link als aria-label). */
+    @media (max-width: 479.98px) { .acct { padding-inline: 10px; font-size: .9rem; } }
+    @media (max-width: 379.98px) { .top:has(.acct + .acct) .logo span { display: none; } }
     main { flex: 1; }
     .foot { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: center;
             padding: 14px; font-size: .85rem; opacity: .75; }

@@ -3967,7 +3967,6 @@
       "titleRevealed": "Le tue linee con il motore",
       "hint": "Gioca le tue linee — sullo schermo non viene valutato nulla. Quando hai finito, attiva il motore per vedere ogni linea valutata e confrontata con la mossa migliore.",
       "reveal": "Attiva motore",
-      "hide": "Disattiva motore",
       "progressShort": "{{done}}/{{total}} analizzate",
       "bestShort": "{{best}}/{{rated}} migliori"
     },

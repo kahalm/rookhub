@@ -79,7 +79,7 @@
           <app-load-error class="line-study-load-error" messageKey="analysis.lineStudy.loadFailed" [error]="s.loadError" (retry)="s.open()" />
         }
         <app-line-study-card [revealed]="s.revealed" [hidden]="studyEngineHidden" [analyzed]="s.analyzed" [total]="s.total"
-                             [comparison]="s.comparison" (reveal)="studyEngineHidden && toggleNoEngine(true)" (hide)="!studyEngineHidden && toggleNoEngine(true)" />
+                             [comparison]="s.comparison" (reveal)="studyEngineHidden && toggleNoEngine(true)" />
       }
       @if (engineCrashed) {
         <mat-card style="background:var(--mat-sys-error);color:var(--mat-sys-on-error);">

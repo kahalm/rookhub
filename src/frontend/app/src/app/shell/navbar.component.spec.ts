@@ -573,10 +573,10 @@ describe('NavbarComponent Anmelden/Registrieren behalten das Ziel (UX-020)', () 
     return { login: link('/login'), register: link('/register'), el: fixture.nativeElement as HTMLElement };
   }
 
-  /** Codereview W5 UX-052: auf den Auth-Seiten standen „Anmelden“/„Registrieren“ doppelt (Kopfzeile + Karte) — auf
+  /** Codereview W5 UX-052: auf den Auth-Seiten standen „Anmelden“/„Konto anlegen“ doppelt (Kopfzeile + Karte) — auf
    *  /register zwei gleiche Knöpfe, von denen der obere scheinbar nichts tat —, dazu ein nutzloses Vollbild-Symbol.
    *  Die Karte trägt die Links samt Ziel selbst (login/register.component). */
-  it('auf den Auth-Seiten: keine Kopie von „Anmelden“/„Registrieren“ und kein Vollbild in der Kopfzeile', async () => {
+  it('auf den Auth-Seiten: keine Kopie von „Anmelden“/„Konto anlegen“ und kein Vollbild in der Kopfzeile', async () => {
     for (const url of ['/login?returnUrl=%2Ffriends%2F7%2Frevenge&authRequired=1', '/register', '/forgot-password', '/reset-password?token=x']) {
       const { register, login, el } = await renderAt(url);
       expect(register).withContext(url).toBeUndefined();
@@ -586,15 +586,15 @@ describe('NavbarComponent Anmelden/Registrieren behalten das Ziel (UX-020)', () 
     }
   });
 
-  it('auf offenen Seiten: „Registrieren“ ist die (gefüllte) Primäraktion der Leiste', async () => {
+  it('auf offenen Seiten: „Konto anlegen“ ist die (gefüllte) Primäraktion der Leiste', async () => {
     const { el } = await renderAt('/puzzles');
     expect(el.querySelector('mat-toolbar [routerLink="/register"]')!.classList).toContain('mat-primary');
     expect(el.querySelector('mat-toolbar button[aria-label="nav.fullscreen"]')).not.toBeNull();
   });
 
-  /** UI-Review header-anon-mobile: unter 480px nur „Anmelden“ + ☰ in der Leiste — „Registrieren“ und Vollbild stehen
+  /** UI-Review header-anon-mobile: unter 480px nur „Anmelden“ + ☰ in der Leiste — „Konto anlegen“ und Vollbild stehen
    *  dann im ☰ (.anon-narrow; breiter per CSS aus), in der Leiste tragen sie .anon-wide (schmal per CSS aus). */
-  it('Gast am Handy: „Registrieren“ und Vollbild auch im ☰-Menü, in der Leiste nur breit', async () => {
+  it('Gast am Handy: „Konto anlegen“ und Vollbild auch im ☰-Menü, in der Leiste nur breit', async () => {
     const { el } = await renderAt('/puzzles');
     expect(el.querySelector('mat-toolbar a[routerLink="/register"]')!.classList).toContain('anon-wide');
     expect(el.querySelector('mat-toolbar button[aria-label="nav.fullscreen"]')!.classList).toContain('anon-wide');
@@ -606,8 +606,8 @@ describe('NavbarComponent Anmelden/Registrieren behalten das Ziel (UX-020)', () 
     expect(narrow[1].textContent).toContain('nav.fullscreen');
   });
 
-  // b1-rk-navbar-gast-menue-mitte: das ☰ stand zwischen „Anmelden“ und „Registrieren“. Jetzt: Anmelden · Registrieren · ☰.
-  it('Gast: „Registrieren“ steht direkt hinter „Anmelden“, das ☰ ganz am Ende', async () => {
+  // b1-rk-navbar-gast-menue-mitte: das ☰ stand zwischen „Anmelden“ und „Konto anlegen“. Jetzt: Anmelden · Registrieren · ☰.
+  it('Gast: „Konto anlegen“ steht direkt hinter „Anmelden“, das ☰ ganz am Ende', async () => {
     const { el } = await renderAt('/puzzles');
     const login = el.querySelector('mat-toolbar a[routerLink="/login"]')!;
     const register = el.querySelector('mat-toolbar a[routerLink="/register"]')!;
@@ -635,8 +635,8 @@ describe('NavbarComponent Anmelden/Registrieren behalten das Ziel (UX-020)', () 
     expect(texts.findIndex(t => t.includes('nav.support'))).toBeLessThan(texts.findIndex(t => t.includes('nav.language')));
   });
 
-  // d9-rk-reader-titel-abgeschnitten: angedockt (E-Book-Leser) unter 1100 px nur „Anmelden“ in der Leiste, „Registrieren“ im ☰.
-  it('Gast angedockt unter 1100 px: „Registrieren“ wandert ins ☰', async () => {
+  // d9-rk-reader-titel-abgeschnitten: angedockt (E-Book-Leser) unter 1100 px nur „Anmelden“ in der Leiste, „Konto anlegen“ im ☰.
+  it('Gast angedockt unter 1100 px: „Konto anlegen“ wandert ins ☰', async () => {
     const { el } = await renderAt('/puzzles');
     const register = el.querySelector<HTMLElement>('mat-toolbar a[routerLink="/register"]')!;
     expect(register.classList).toContain('nav-register');

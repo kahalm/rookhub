@@ -16,7 +16,7 @@ function entry(over: Partial<DirectoryEntry> = {}): DirectoryEntry {
   };
 }
 
-const RAPID: PinCategory = { key: 'Rapid', fill: '#009e73', stroke: '#00664a', label: 'x' };
+const RAPID: PinCategory = { key: 'Rapid', fill: '#009e73', stroke: '#00664a', pattern: 'open', label: 'x' };
 
 describe('map-pin-groups', () => {
   it('bündelt bei EXAKT gleicher Koordinate auf fünf Nachkommastellen', () => {
@@ -109,6 +109,7 @@ describe('map-pin-groups', () => {
     const [group] = groupByPoint([entry({ geoSource: 'Region', subscribed: true })]);
     group.category = RAPID;
 
+    expect(groupStyle(group, true)).toEqual(jasmine.objectContaining({ pattern: RAPID.pattern, marked: true, vague: true }));
     expect(groupStyle(group)).toEqual(pinStyle(RAPID, true, true));
   });
 });

@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { MIXED, PIN_COLOUR_SCHEMES, PinColourBy, legendOf } from './pin-palette';
+import { EinkService } from '@rh/core/eink.service';
+import { LEGEND_PIN, einkPinImage } from './pin-eink';
+import { MIXED, PIN_COLOUR_SCHEMES, PinColourBy, PinPattern, legendOf } from './pin-palette';
 
 /**
  * Das Kartenzubehoer der Turnierkarte: Auswahl „Einfaerben nach" und die aufklappbare Legende.
@@ -37,26 +39,31 @@ import { MIXED, PIN_COLOUR_SCHEMES, PinColourBy, legendOf } from './pin-palette'
     <ul class="legend">
       @for (category of legend(); track category.key) {
         <li>
-          <i [style.background]="category.fill" [style.border-color]="category.stroke"></i>
+          @if (eink) { <img [src]="pins[category.pattern]" alt="" [width]="pinSize.width" [height]="pinSize.height" /> }
+          @else { <i [style.background]="category.fill" [style.border-color]="category.stroke"></i> }
           {{ category.label | translate }}
         </li>
       }
       @if (mixed()) {
         <li>
-          <i [style.background]="mixedCategory.fill" [style.border-color]="mixedCategory.stroke"></i>
+          @if (eink) { <img [src]="pins[mixedCategory.pattern]" alt="" [width]="pinSize.width" [height]="pinSize.height" /> }
+          @else { <i [style.background]="mixedCategory.fill" [style.border-color]="mixedCategory.stroke"></i> }
           {{ mixedCategory.label | translate }}
         </li>
       }
       <li>
-        <i class="marked"></i> {{ 'tournamentDirectory.map.legend.bookmarked' | translate }}
+        @if (eink) { <img [src]="pins.marked" alt="" [width]="pinSize.width" [height]="pinSize.height" /> } @else { <i class="marked"></i> }
+        {{ 'tournamentDirectory.map.legend.bookmarked' | translate }}
       </li>
       <li>
-        <i class="vague"></i> {{ 'tournamentDirectory.map.legend.approximate' | translate }}
+        @if (eink) { <img [src]="pins.vague" alt="" [width]="pinSize.width" [height]="pinSize.height" /> } @else { <i class="vague"></i> }
+        {{ 'tournamentDirectory.map.legend.approximate' | translate }}
       </li>
     </ul>
     }
   `,
   styleUrls: ['./map-legend.component.scss'],
+  host: { '[class.eink]': 'eink' },
 })
 export class MapLegendComponent {
   /** Das gewaehlte Merkmal; die Legende zeigt seine Klassen in dieser Reihenfolge. */
@@ -69,6 +76,15 @@ export class MapLegendComponent {
   /** Der Betrachter hat ein anderes Merkmal gewaehlt. */
   readonly colourPicked = output<PinColourBy>();
 
+  /** E-Ink-Modus: die Legende zeigt dieselben gezeichneten Pins wie die Karte (`pin-eink`). */
+  protected readonly eink = inject(EinkService).enabled();
+  protected readonly pinSize = LEGEND_PIN;
+  protected readonly pins = this.eink ? {
+    solid: einkPinImage({ pattern: 'solid' }), open: einkPinImage({ pattern: 'open' }), hatch: einkPinImage({ pattern: 'hatch' }),
+    dots: einkPinImage({ pattern: 'dots' }), unknown: einkPinImage({ pattern: 'unknown' }),
+    marked: einkPinImage({ pattern: 'open', marked: true }), vague: einkPinImage({ pattern: 'open', vague: true }),
+  } : {} as Record<PinPattern | 'marked' | 'vague', string>;
+
   readonly schemes = PIN_COLOUR_SCHEMES;
   readonly mixedCategory = MIXED;
   readonly legend = computed(() => legendOf(this.colourBy()));
@@ -76,9 +92,10 @@ export class MapLegendComponent {
   /**
    * Ist die Legende aufgeklappt? Zugeklappt als Vorgabe: sie erklaert eine Bildsprache, die man
    * EINMAL nachliest — dauerhaft aufgeklappt verdeckt sie auf einem Handy ein Viertel der Karte,
-   * also genau das, wofuer man sie aufgeschlagen hat.
+   * also genau das, wofuer man sie aufgeschlagen hat. Im E-Ink-Modus offen: Muster statt Farben
+   * erklaeren sich nicht von selbst.
    */
-  readonly legendOpen = signal(false);
+  readonly legendOpen = signal(this.eink);
 
   toggleLegend(): void {
     this.legendOpen.update(open => !open);

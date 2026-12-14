@@ -3967,7 +3967,6 @@
       "titleRevealed": "Motorla varyantlarınız",
       "hint": "Kendi varyantlarınızı oynayın — ekranda hiçbir şey değerlendirilmez. Bitirdiğinizde, her varyantın değerlendirilip en iyi hamleyle karşılaştırıldığını görmek için motoru açın.",
       "reveal": "Motoru aç",
-      "hide": "Motoru kapat",
       "progressShort": "{{done}}/{{total}} analiz edildi",
       "bestShort": "{{best}}/{{rated}} en iyi"
     },

@@ -9,9 +9,8 @@ import { MOVE_CLASS_COLORS } from '../games/game-review.util';
 /**
  * Leiste „Ohne Engine" am Analysebrett (0.855.0, seit 0.855.1 eine Zeile): solange die Engine aus ist, der Fortschritt der
  * Hintergrundrechnung und „Engine einschalten"; danach die Zähler des Vergleichs — das Urteil je Zug (?!, ?, ??) samt Bewertung
- * steht seit 0.860.1 in der Zugliste, nicht mehr als Liste hier. Seit 0.859.0 (Wunsch 2026-10-27: „es soll einen Knopf geben, wo ich die Engine wieder
- * wegschalte") schaltet „Engine ausschalten" sie nach dem Aufdecken wieder weg (nur auf dieser Seite, `hidden`), „Engine
- * einschalten" holt sie zurück.
+ * steht seit 0.860.1 in der Zugliste, nicht mehr als Liste hier. Wieder wegschalten geht nur noch über „Ohne Engine" im Kopf
+ * (`hidden`; der zweite Knopf hier tat dasselbe, d13-rk-analyse-engine-aus-doppelt), „Engine einschalten" holt sie zurück.
  */
 @Component({
   selector: 'app-line-study-card',
@@ -42,10 +41,6 @@ import { MOVE_CLASS_COLORS } from '../games/game-review.util';
           <button mat-stroked-button type="button" class="reveal" (click)="reveal.emit()">
             <mat-icon>visibility</mat-icon> {{ 'analysis.lineStudy.reveal' | translate }}
           </button>
-        } @else {
-          <button mat-stroked-button type="button" class="reveal hide" (click)="hide.emit()">
-            <mat-icon>visibility_off</mat-icon> {{ 'analysis.lineStudy.hide' | translate }}
-          </button>
         }
       </div>
     </div>
@@ -65,7 +60,7 @@ import { MOVE_CLASS_COLORS } from '../games/game-review.util';
 })
 export class LineStudyCardComponent {
   readonly revealed = input(false);
-  /** Nach dem Aufdecken wieder weggeschaltet (0.859.0). */
+  /** Nach dem Aufdecken wieder weggeschaltet („Ohne Engine“ im Kopf). */
   readonly hidden = input(false);
   /** Engine sichtbar: aufgedeckt und nicht weggeschaltet. */
   readonly on = computed(() => this.revealed() && !this.hidden());
@@ -73,7 +68,6 @@ export class LineStudyCardComponent {
   readonly total = input(0);
   readonly comparison = input<LineComparison | null>(null);
   readonly reveal = output<void>();
-  readonly hide = output<void>();
 
   color(cls: string): string { return MOVE_CLASS_COLORS[cls as keyof typeof MOVE_CLASS_COLORS]; }
 }

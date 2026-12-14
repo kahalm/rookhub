@@ -67,7 +67,8 @@ Wunsch 2026-10-27 mit Screenshot: „die Auflistung oben bringt gar nichts — b
 schreiben“. Die Leiste zeigt nach dem Aufdecken nur noch die Zähler („84/135 beste · ?! 7 · ? 7 · ?? 16“); das Urteil über
 jeden eigenen Zug ab Ungenauigkeit steht als farbiges ?!/?/?? direkt am Zug in der Zugliste (`AnalysisNode.verdict`, gesetzt von
 `LineStudySession.applyEvals`, Tooltip „→ besserer Zug“), die Bewertung steht jetzt auch in Varianten hinter dem Zug. Mit
-„Engine ausschalten“ (0.859.0) blendet die Zugliste beides wieder aus (`hideEngine`).
+„Engine ausschalten“ (0.859.0) blendet die Zugliste beides wieder aus (`hideEngine`). Seit 1.155.0 gibt es diesen Knopf nicht mehr;
+zurück führt „Ohne Engine“ im Kopf.
 
 ## Nachtrag 0.895.0 — freies Brett ohne Engine, oben umschaltbar
 

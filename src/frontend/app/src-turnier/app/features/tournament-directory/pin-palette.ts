@@ -20,6 +20,12 @@ export type PinColourBy = 'speed' | 'kind' | 'youth' | 'gender';
 /** Die angebotenen Merkmale in der Reihenfolge der Auswahl. */
 export const PIN_COLOUR_SCHEMES: PinColourBy[] = ['speed', 'kind', 'youth', 'gender'];
 
+/**
+ * Muster einer Klasse im E-Ink-Modus (DESIGN 3.6): in Graustufen liegen die Farben der Tafel praktisch gleichauf (Grau
+ * 127–147), dort traegt allein das Muster die Klasse. `dots` ist „gemischt", `unknown` „nicht eingeordnet".
+ */
+export type PinPattern = 'solid' | 'open' | 'hatch' | 'dots' | 'unknown';
+
 /** Eine Klasse des gewaehlten Merkmals: Farbe, Rand und der Schluessel ihrer Beschriftung. */
 export interface PinCategory {
   /** Der Wert des Merkmals; `mixed` ist der Sonderfall eines gebuendelten Punktes. */
@@ -28,6 +34,8 @@ export interface PinCategory {
   fill: string;
   /** Rand des Pins — je Fuellung von Hand gewaehlt statt gerechnet, damit er sicher traegt. */
   stroke: string;
+  /** Muster statt Farbe im E-Ink-Modus, je Merkmal eindeutig. */
+  pattern: PinPattern;
   /** i18n-Schluessel der Beschriftung in der Legende. */
   label: string;
   /**
@@ -43,7 +51,7 @@ export interface PinCategory {
  * und vier Turnierschach, waere jede der beiden Farben dort eine Falschaussage.
  */
 export const MIXED: PinCategory = {
-  key: 'mixed', fill: '#79808a', stroke: '#3c4043',
+  key: 'mixed', fill: '#79808a', stroke: '#3c4043', pattern: 'dots',
   label: 'tournamentDirectory.map.legend.mixed',
 };
 
@@ -51,14 +59,15 @@ export const MIXED: PinCategory = {
  * Die Farbtafel. Gewaehlt nach Okabe-Ito (blau / gruen / orange / violett / hellblau): diese
  * Toene bleiben auch bei den haeufigen Farbsehschwaechen unterscheidbar. Grau heisst durchgehend
  * „nicht eingeordnet" und ist bewusst der einzige unbunte Ton — es soll nicht wie eine Klasse
- * aussehen.
+ * aussehen. Das Muster (`pattern`) ersetzt die Farbe im E-Ink-Modus.
  */
-const Blue = { fill: '#4285f4', stroke: '#1a56c4' };
-const Green = { fill: '#00a37a', stroke: '#00654c' };
-const Orange = { fill: '#e8710a', stroke: '#a04b00' };
-const Purple = { fill: '#cc79a7', stroke: '#8f4f74' };
-const SkyBlue = { fill: '#56b4e9', stroke: '#1f78a8' };
-const Grey = { fill: '#c8ccd0', stroke: '#9aa0a6', darkLabel: true };
+type PinLook = Pick<PinCategory, 'fill' | 'stroke' | 'pattern' | 'darkLabel'>;
+const Blue: PinLook = { fill: '#4285f4', stroke: '#1a56c4', pattern: 'solid' };
+const Green: PinLook = { fill: '#00a37a', stroke: '#00654c', pattern: 'open' };
+const Orange: PinLook = { fill: '#e8710a', stroke: '#a04b00', pattern: 'hatch' };
+const Purple: PinLook = { fill: '#cc79a7', stroke: '#8f4f74', pattern: 'hatch' };
+const SkyBlue: PinLook = { fill: '#56b4e9', stroke: '#1f78a8', pattern: 'open' };
+const Grey: PinLook = { fill: '#c8ccd0', stroke: '#9aa0a6', pattern: 'unknown', darkLabel: true };
 
 const SCHEMES: Record<PinColourBy, PinCategory[]> = {
   speed: [

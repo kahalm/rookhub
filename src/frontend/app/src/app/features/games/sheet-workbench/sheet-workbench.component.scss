@@ -62,15 +62,15 @@
 // fehlender Seitenteil keine leere Zeile mit Abstand hinterlässt. Das Brett ohne Kartenrahmen: so breit wie der Inhalt
 // (Bildschirm minus Seitenrand) und nie höher als der sichtbare Bereich unter dem Kopf.
 @container (max-width: 720px) {
-  .scan-layout, .scan-layout.with-photo { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; grid-template-rows: none; gap: 10px; }
+  .scan-layout, .scan-layout.with-photo { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; grid-template-rows: none; gap: 8px; }
   .scan-check, .scan-board, .scan-side, .scan-moves, .scan-photo { grid-area: auto; }
   .scan-check { order: 1; }
   .scan-board { order: 2; }
   .scan-side { order: 3; }
   .scan-moves { order: 4; }
   .scan-photo { order: 5; }
-  .scan-check { padding: 10px 12px; }
-  .scan-board { padding: 4px 0 6px; border: 0; background: transparent; }
+  .scan-check { padding: 7px 12px; }
+  .scan-board { padding: 0 0 6px; border: 0; background: transparent; }
   .scan-check .option { padding: 6px 10px; }
   .scan-check .crop-frame { max-width: none; }
 }
@@ -134,6 +134,12 @@
 .chip.bad { color: var(--sw-red); }
 // Restzeit nach dem Zug (1.015.0): ein kurzes Feld in der Zeile unter dem Zug, Hinweis bzw. Fehler daneben.
 .clock-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0; }
+// Ohne jede Uhrzeit und ohne Foto: schmal (Prüfteil über dem Brett) hinter „Uhr …“ in der Zugzeile, breit wie immer offen.
+.clock-toggle { display: none; }
+@container (max-width: 720px) {
+  .clock-toggle { display: inline-block; }
+  .clock-row.folded { display: none; }
+}
 .clock-input {
   width: 6.5em; font: 500 16px/1.2 var(--sw-body); color: var(--sw-ink); background: var(--sw-paper);
   border: 1.5px solid var(--sw-line); border-radius: 6px; padding: 6px 8px;

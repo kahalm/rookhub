@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MapLegendComponent } from './map-legend.component';
-import { PinColourBy } from './pin-palette';
+import { PinColourBy, legendOf } from './pin-palette';
+import { einkPinImage } from './pin-eink';
+import { isEinkActive, setEinkActive } from '@rh/core/eink';
 
 describe('MapLegendComponent', () => {
   let fixture: ComponentFixture<MapLegendComponent>;
@@ -77,5 +79,25 @@ describe('MapLegendComponent', () => {
     const select = host.querySelector<HTMLSelectElement>('.colour-by select')!;
     expect(select.value).toBe('gender');
     expect(select.selectedOptions[0].value).toBe('gender');
+  });
+
+  // d13-t-kartenpins-eink-nur-farbe: Muster statt Farben, Legende gleich offen und mit denselben gezeichneten Pins.
+  it('E-Ink: anfangs offen, je Zeile der gezeichnete Pin der Karte statt eines Farbpunkts', () => {
+    const before = isEinkActive();
+    setEinkActive(true);
+    try {
+      fixture = TestBed.createComponent(MapLegendComponent);
+      host = fixture.nativeElement;
+      fixture.componentRef.setInput('mixed', true);
+      fixture.detectChanges();
+      expect(host.querySelector('.legend-toggle')!.getAttribute('aria-expanded')).toBe('true');
+      expect(host.querySelector('.legend i')).toBeNull();
+      const images = [...host.querySelectorAll<HTMLImageElement>('.legend img')].map(i => i.getAttribute('src')!);
+      expect(images.length).toBe(legendOf('speed').length + 3);
+      expect(new Set(images).size).withContext('jede Zeile ein eigenes Bild').toBe(images.length);
+      legendOf('speed').forEach((c, i) => expect(images[i]).toBe(einkPinImage({ pattern: c.pattern })));
+      open();
+      expect(host.querySelector('.legend')).toBeNull();
+    } finally { setEinkActive(before); }
   });
 });

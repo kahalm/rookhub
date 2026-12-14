@@ -117,6 +117,11 @@
             }
             @if (p.confirmed) { <span class="chip ok">{{ 'sheetEdit.confirmed' | translate }}</span> }
             @if (p.illegal) { <span class="chip bad">{{ 'sheetEdit.illegal' | translate }}</span> }
+            @if (clockFoldable() && !p.illegal) {
+              <!-- d13-l-korrigieren-uhrfeld-vorlauf-handy: nur in der schmalen Anordnung zu sehen (CSS), klappt die Uhrzeile darunter auf -->
+              <button type="button" class="btn-link clock-toggle" [attr.aria-expanded]="clockOpen()" aria-controls="sheet-clock-row"
+                      (click)="clockOpen.set(!clockOpen())">{{ 'sheetEdit.clockToggle' | translate }}</button>
+            }
             <!-- z1-l-korrigieren-handy: „Stimmt so" und „Zug löschen" in der Zeile des Zugs. „Zug löschen" abgesetzt als roter Link
                  ganz rechts (UX-070) — „Stimmt so" ist die häufigste Aktion, ein Fehlgriff daneben nahm den Zug heraus. -->
             <span class="where-actions">
@@ -136,7 +141,7 @@
           </p>
           @if (!p.illegal) {
             <!-- Restzeit nach dem Zug (1.015.0): beim Einlesen die notierte, hier zu korrigieren; leer = keine. -->
-            <p class="clock-row">
+            <p class="clock-row" id="sheet-clock-row" [class.folded]="clockFoldable() && !clockOpen()">
               <label class="small" for="sheet-clock">{{ 'sheetEdit.clock' | translate }}</label>
               <input id="sheet-clock" type="text" class="clock-input" autocomplete="off" maxlength="12" placeholder="1:12"
                      [value]="clockText(p.clock)" [attr.aria-invalid]="clockError()" [attr.aria-describedby]="'sheet-clock-hint'"

@@ -180,7 +180,7 @@ export function loginRetryAfterSeconds(err: any): number {
                   background: rgba(211, 47, 47, 0.08); border: 1px solid rgba(211, 47, 47, 0.35); }
     .form-error p { margin: 0 0 8px; }
     .form-error p:last-child { margin-bottom: 0; }
-    /* Handy: 'Noch kein Konto? Registrieren' und 'Passwort vergessen?' passen nicht nebeneinander und brachen
+    /* Handy: 'Neu hier? Konto anlegen' und 'Passwort vergessen?' passen nicht nebeneinander und brachen
        innerhalb des 40px-Buttons zweizeilig um (bei grosser Systemschrift lief der Text aus dem Kasten). */
     @media (max-width: 768px) { mat-card-actions { flex-wrap: wrap; } }
   `]

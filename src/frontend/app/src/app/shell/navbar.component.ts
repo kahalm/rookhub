@@ -238,14 +238,14 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         @if (can('puzzles')) { <a mat-button class="nav-anon" routerLink="/puzzles">{{ 'nav.puzzles' | translate }}</a> }
         @if (can('analysis')) { <a mat-button class="nav-anon" routerLink="/analysis">{{ 'nav.analysis' | translate }}</a> }
         <!-- Auf den Anmelde-/Passwortseiten kein Vollbild (nutzt dort nichts) und unten keine Kopie der Karten-Links
-             „Anmelden"/„Registrieren" — auf /register standen sonst zwei gleiche Knoepfe (Codereview W5 UX-052). -->
+             „Anmelden"/„Konto anlegen" — auf /register standen sonst zwei gleiche Knoepfe (Codereview W5 UX-052). -->
         @if (fsSupported && !onAuthPage) {
           <button mat-icon-button class="anon-wide" (click)="toggleAppFullscreen()"
                   [appIconLabel]="fsLabel">
             <mat-icon>{{ fsActive ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
           </button>
         }
-        <!-- Unter 480px nur „Anmelden" (kompakt, gefuellt) und ☰ in der Leiste; „Registrieren" und Vollbild stehen dann
+        <!-- Unter 480px nur „Anmelden" (kompakt, gefuellt) und ☰ in der Leiste; „Konto anlegen" und Vollbild stehen dann
              im ☰-Menue (.anon-narrow) — vier Ziele drängten sich sonst ohne Abstand bis an den Rand. -->
         @if (!onAuthPage) {
           <a mat-button class="nav-login" routerLink="/login" [queryParams]="authQuery">{{ 'nav.login' | translate }}</a>
@@ -377,7 +377,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
          sonst läuft die Toolbar über die Viewport-Breite und die ganze Seite scrollt horizontal. */
       .nav-anon { display: none; }
     }
-    /* Gast-Leiste am Handy: „Registrieren" und Vollbild wandern ins ☰ (dort .anon-narrow, breiter ausgeblendet),
+    /* Gast-Leiste am Handy: „Konto anlegen" und Vollbild wandern ins ☰ (dort .anon-narrow, breiter ausgeblendet),
        „Anmelden" wird der eine gefuellte Knopf — Tippziele 44px, 8px Abstand, Rand zum Bildschirm. */
     /* b1-rk-nav-konto-untermenue-handy: am Handy passt ein Untermenü weder links noch rechts neben das ☰-Menü — die CDK
        schob es an x = 0 und es schnitt die Symbole des Hauptmenüs an. Unter 600 px liegt es deckungsgleich über dem
@@ -444,7 +444,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
     :host-context(body.nav-docked) .spacer,
     :host-context(body.nav-docked) .nav-anon { display: none; }
     /* d9-rk-reader-titel-abgeschnitten: angedockt (E-Book-Leser) unter 1100 px steht für Gäste nur „Anmelden“ in der Leiste,
-       „Registrieren“ im ☰ wie unter 480 px — die Kopfleiste nahm dem Buchtitel am Tablet sonst ≈ 110 px. */
+       „Konto anlegen“ im ☰ wie unter 480 px — die Kopfleiste nahm dem Buchtitel am Tablet sonst ≈ 110 px. */
     @media (max-width: 1099.98px) {
       :host-context(body.nav-docked) .nav-register { display: none; }
       ::ng-deep body.nav-docked .nav-main-menu .anon-narrow.nav-register-item { display: flex; }
@@ -484,9 +484,9 @@ export class NavbarComponent implements OnInit {
   /** Impressum im ☰-Menue (neben dem Datenschutz) — nur, wo LEGAL_SITE eins vorsieht (UX-017). */
   readonly imprint = inject(LEGAL_SITE).imprint;
 
-  /** „Anmelden“/„Registrieren“ fuehren hierher zurueck — auf der Maske selbst zu deren Ziel (UX-020). */
+  /** „Anmelden“/„Konto anlegen“ fuehren hierher zurueck — auf der Maske selbst zu deren Ziel (UX-020). */
   get authQuery(): { returnUrl?: string } { return authLinkQuery(this.router.url); }
-  /** Auf den Auth-Seiten blendet die Gast-Leiste Vollbild und „Anmelden“/„Registrieren“ aus (UX-052). */
+  /** Auf den Auth-Seiten blendet die Gast-Leiste Vollbild und „Anmelden“/„Konto anlegen“ aus (UX-052). */
   get onAuthPage(): boolean { return isAuthPage(this.router.url); }
 
   @Output() changelogClick = new EventEmitter<void>();

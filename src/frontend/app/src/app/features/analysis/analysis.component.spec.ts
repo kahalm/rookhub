@@ -417,7 +417,7 @@ describe('AnalysisComponent Nachbarlinie mit ↑/↓', () => {
 
 // 0.859.0, Wunsch 2026-10-27: „es soll einen Knopf geben, wo ich die Engine wieder wegschalte"
 describe('AnalysisComponent ohne Engine: wieder wegschalten', () => {
-  it('nach dem Aufdecken schaltet „Engine ausschalten" zurück in den Blindmodus, „einschalten" ohne neue Anfrage zurück', () => {
+  it('nach dem Aufdecken schaltet „Ohne Engine" zurück in den Blindmodus, „einschalten" ohne neue Anfrage zurück', () => {
     const c = makeComponent({ fen: START, moves: 'e2e4' });
     c.ngOnInit();
     const reveal = jasmine.createSpy('reveal');

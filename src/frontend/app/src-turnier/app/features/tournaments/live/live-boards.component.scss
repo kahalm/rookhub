@@ -64,8 +64,19 @@ a.match-head[href]:hover .mh-team { text-decoration: underline; }
    Seiten-Scroll auf ganz schmalen Geräten. */
 .board-grid { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
 .board-grid.has-main { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 8px; }
+/* Je Begegnung ein Aufklapper (nur Handy/niedrige Fenster, live-match-sections.ts): Kopf in voller Breite, Stand wie in der Liste */
+.match-sec { border-top: 1px solid var(--mat-sys-outline-variant); }
+.match-sec .board-grid { padding-bottom: 12px; }
+.ms-h { margin: 0; font: inherit; }
+.ms-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 6px 4px; border: 0; background: none; color: inherit;
+  font: inherit; text-align: start; cursor: pointer; box-sizing: border-box; }
+.ms-head mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
+.ms-head:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: -2px; border-radius: 4px; }
+.ms-empty { padding-left: 36px; cursor: default; color: var(--mat-sys-on-surface-variant); }
+.ms-flash-result { box-shadow: inset 0 0 0 3px var(--rh-accent); }
+.ms-flash-swing { box-shadow: inset 0 0 0 3px var(--rh-warn); }
 .muted { color: var(--mat-sys-on-surface-variant); }
-.mh-elo { margin-left: 0.4em; font-size: 0.8rem; font-weight: 400; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
+.mh-elo { margin-left: 0.4em; white-space: nowrap; font-size: 0.8rem; font-weight: 400; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
 .ext-link { display: inline-flex; align-items: center; gap: 2px; color: var(--rh-accent); overflow-wrap: anywhere; }
 .ext-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; }
 /* Vorlauf (DESIGN 4.6, höchstens 40 % der Höhe): am Handy und in niedrigen Fenstern Runde + Mannschaft in einer Zeile, darunter

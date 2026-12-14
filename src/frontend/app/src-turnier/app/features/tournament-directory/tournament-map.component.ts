@@ -5,6 +5,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import * as L from 'leaflet';
+import { EinkService } from '@rh/core/eink.service';
 import { MapPinMarker, pinRadiusFor } from './map-pin-marker';
 import { DirectoryEntry, DirectoryIgnoredChange } from './tournament-directory.model';
 import { MapGestureHint, wireMapGestures } from './map-gestures';
@@ -35,6 +36,8 @@ export interface MapView {
  * ueber seinem Ort steht, sagt `MapPinMarker.heightAbove`.
  */
 const PinRadius = 7;
+/** Im E-Ink-Modus groesser: ein Muster braucht Flaeche, sonst bleibt davon nur Grau. */
+const EinkPinRadius = 9;
 
 /**
  * Leaflet-Karte mit den Turnier-Pins. Wie bei den Schachbrett-Komponenten besitzt die Komponente
@@ -76,7 +79,7 @@ const PinRadius = 7;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, MapLegendComponent],
   template: `
-    <div class="map-wrap" #wrapEl>
+    <div class="map-wrap" [class.eink]="eink" #wrapEl>
       <div class="map-host" #mapEl [style.height]="height"></div>
 
       <!-- Nur ein Fingerzeig, keine Meldung: er erscheint bei jedem Scrollen ueber der Karte und
@@ -98,6 +101,8 @@ const PinRadius = 7;
 })
 export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   private readonly translate = inject(TranslateService);
+  /** E-Ink-Modus: Muster statt Farben, etwas groessere Pins (DESIGN 3.6); umgestellt wird er auf einer anderen Seite. */
+  protected readonly eink = inject(EinkService).enabled();
   /**
    * Fuer das Popup: Leaflet haelt seinen Inhalt in einem EIGENEN Container ausserhalb dieses
    * Templates, die Kurzansicht muss dort also von Hand erzeugt und wieder abgeraeumt werden.
@@ -323,14 +328,14 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
       if (group.category === MIXED && count > 1) mixed = true;
       // Der Kopf waechst mit der Stellenzahl (siehe pinRadiusFor) — damit waechst auch, wie hoch
       // der Pin ueber seinem Ort steht, und Popup und Hinweis muessen das mitmachen.
-      const radius = pinRadiusFor(PinRadius, count);
+      const radius = pinRadiusFor(this.eink ? EinkPinRadius : PinRadius, count);
       const above = MapPinMarker.heightAbove(radius);
 
       const marker = new MapPinMarker([group.lat, group.lon], {
         radius,
         count,
         labelColor: group.category.darkLabel ? '#202124' : '#fff',
-        ...groupStyle(group),
+        ...groupStyle(group, this.eink),
       });
       group.marker = marker;
 
@@ -377,7 +382,7 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
     // Der Stil gehoert dem BUENDEL, nicht dem einzelnen Turnier: an dem Punkt haengen womoeglich
     // weitere, und „gemerkt" gilt fuer den Punkt, sobald EINES davon gemerkt ist.
     for (const group of this.groupsByEntry.get(entry.id) ?? [])
-      group.marker?.setStyle(groupStyle(group));
+      group.marker?.setStyle(groupStyle(group, this.eink));
   }
 
   /** Schluessel des Umkreises — `null` ohne Mittelpunkt. Dieselbe Form in `MapView.centre`. */
@@ -399,12 +404,12 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
       // Flaeche kam kein Mouseover mehr bei den Punkten an.
       L.circle(centre, {
         radius: this.centre.radiusKm * 1000,
-        color: '#1a73e8',
-        weight: 1,
-        fillOpacity: 0.06,
+        color: this.eink ? '#000' : '#1a73e8',
+        weight: this.eink ? 2 : 1,
+        fillOpacity: this.eink ? 0 : 0.06,
         interactive: false,
       }).addTo(this.radiusLayer);
-      L.circleMarker(centre, { radius: 4, color: '#1a73e8', fillOpacity: 1, interactive: false })
+      L.circleMarker(centre, { radius: 4, color: this.eink ? '#000' : '#1a73e8', fillOpacity: 1, interactive: false })
         .addTo(this.radiusLayer);
     }
 

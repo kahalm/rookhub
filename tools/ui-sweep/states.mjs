@@ -125,6 +125,10 @@ export const STATES = [
   { of: 'rookhub__puzzles', name: 'menue-gast', auth: ['anon'], steps: [EASY, { click: 'mat-toolbar button.anon-menu' }], expect: MENU },
 
   // ---------------------------------------------------------------- RookHub: Partien
+  // „Uhr nach dem Zug“ steht schmal (≤ 720 px) ohne Uhrzeiten und ohne Foto hinter „Uhr …“; breit ist das Feld immer da.
+  { of: 'rookhub__games-gameId-edit', name: 'uhr-offen', steps: [{ clickIf: '.scan-check button.clock-toggle' }], expect: '.scan-check .clock-input' },
+  { of: 'leaguehub__verein-partie-clubGameId-korrigieren', name: 'uhr-offen', auth: ['admin'],
+    steps: [{ clickIf: '.scan-check button.clock-toggle' }], expect: '.scan-check .clock-input' },
   { of: 'rookhub__games-gameId', name: 'menue', steps: [{ click: '.shared-page .header button.game-menu' }], expect: MENU },
   { of: 'rookhub__games', name: 'zeilenmenue', auth: LOGGED_IN,
     steps: [{ click: '.games-page .row.game .actions button.mat-mdc-menu-trigger' }], expect: MENU },
@@ -460,6 +464,8 @@ export const STATES = [
   { of: 'turnier__tournaments-calendar', name: 'kalender-karte',
     steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:last-child' }, { click: 'app-tournament-calendar :is(.cal-entry, .agenda-entry):visible' }],
     expect: `${DIALOG} app-tournament-card-dialog app-tournament-card` },
+  // Handy/niedrige Fenster: je Begegnung ein Aufklapper, hier die zweite dazu offen; breit gibt es die Köpfe nicht (ein Raster).
+  { of: 'turnier__live-runde', name: 'zweite-begegnung', steps: [{ clickIf: 'button.ms-head >> nth=1' }], expect: '.board-grid app-live-board-card' },
   // Die Reiter Karte (Leaflet + OSM-Kacheln) und Kalender selbst — bisher nur als Durchgang zur Kalender-Karte im Bild.
   { of: 'turnier__tournaments-calendar', name: 'karte',
     steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:nth-child(2)' }, { waitFor: 'app-tournament-map' }], expect: 'app-tournament-map' },

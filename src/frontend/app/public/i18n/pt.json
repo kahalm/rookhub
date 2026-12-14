@@ -3967,7 +3967,6 @@
       "titleRevealed": "As suas linhas com motor",
       "hint": "Jogue as suas próprias linhas — nada é avaliado no ecrã. Quando terminar, ligue o motor para ver cada linha avaliada e comparada com o melhor lance.",
       "reveal": "Ligar motor",
-      "hide": "Desligar motor",
       "progressShort": "{{done}}/{{total}} analisadas",
       "bestShort": "{{best}}/{{rated}} melhores"
     },

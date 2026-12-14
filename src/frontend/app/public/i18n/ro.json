@@ -3967,7 +3967,6 @@
       "titleRevealed": "Variantele tale cu motor",
       "hint": "Joacă-ți propriile variante — nimic nu este evaluat pe ecran. Când termini, pornește motorul ca să vezi fiecare variantă evaluată și comparată cu cea mai bună mutare.",
       "reveal": "Pornește motorul",
-      "hide": "Oprește motorul",
       "progressShort": "{{done}}/{{total}} analizate",
       "bestShort": "{{best}}/{{rated}} cele mai bune"
     },

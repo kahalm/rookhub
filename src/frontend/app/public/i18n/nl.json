@@ -3967,7 +3967,6 @@
       "titleRevealed": "Je lijnen met engine",
       "hint": "Speel je eigen lijnen — er wordt niets op het scherm geëvalueerd. Als je klaar bent, zet je de engine aan om elke lijn geëvalueerd en vergeleken met de beste zet te zien.",
       "reveal": "Engine aanzetten",
-      "hide": "Engine uitzetten",
       "progressShort": "{{done}}/{{total}} geanalyseerd",
       "bestShort": "{{best}}/{{rated}} beste"
     },

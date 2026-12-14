@@ -59,3 +59,11 @@
    dunklen Ring bzw. die Abschwaechung. */
 .legend i.marked { background: transparent; border-color: #202124; }
 .legend i.vague { background: color-mix(in srgb, currentColor 25%, transparent); }
+
+/* E-Ink: die Pins selbst statt Farbpunkten (pin-eink.ts). */
+.legend img { flex: none; display: block; }
+/* … und in Reihen nebeneinander: dort steht das Zubehoer unter der Karte (tournament-map.component.scss). */
+:host(.eink) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+:host(.eink) .colour-by { flex-direction: row; align-items: center; gap: 8px; }
+:host(.eink) .legend-toggle { margin: 0; min-height: 36px; padding: 6px 0; }
+:host(.eink) .legend { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0; }

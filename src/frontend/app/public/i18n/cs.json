@@ -3967,7 +3967,6 @@
       "titleRevealed": "Vaše varianty s enginem",
       "hint": "Hrajte vlastní varianty — na obrazovce se nic nehodnotí. Až budete hotovi, zapněte engine a uvidíte každou variantu ohodnocenou a porovnanou s nejlepším tahem.",
       "reveal": "Zapnout engine",
-      "hide": "Vypnout engine",
       "progressShort": "{{done}}/{{total}} analyzováno",
       "bestShort": "{{best}}/{{rated}} nejlepší"
     },

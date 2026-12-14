@@ -3967,7 +3967,6 @@
       "titleRevealed": "Twoje warianty z silnikiem",
       "hint": "Graj własne warianty — nic nie jest oceniane na ekranie. Gdy skończysz, włącz silnik, aby zobaczyć ocenę każdego wariantu i porównanie z najlepszym ruchem.",
       "reveal": "Włącz silnik",
-      "hide": "Wyłącz silnik",
       "progressShort": "{{done}}/{{total}} przeanalizowane",
       "bestShort": "{{best}}/{{rated}} najlepsze"
     },

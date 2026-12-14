@@ -6,7 +6,7 @@ test.describe('Auth', () => {
   test('login page shows form', async ({ page }) => {
     await page.goto('/login');
     await expect(page.locator('mat-card')).toBeVisible();
-    await expect(page.locator('mat-card').getByRole('button', { name: /login|anmelden/i })).toBeVisible();
+    await expect(page.locator('mat-card').getByRole('button', { name: /log in|anmelden/i })).toBeVisible();
   });
 
   test('login with valid credentials redirects to dashboard', async ({ page, testUser }) => {
@@ -17,7 +17,7 @@ test.describe('Auth', () => {
     await inputs.first().fill(testUser.username);
     await inputs.nth(1).fill(testUser.password);
 
-    await form.getByRole('button', { name: /login|anmelden/i }).click();
+    await form.getByRole('button', { name: /log in|anmelden/i }).click();
     await page.waitForURL('**/dashboard', { timeout: 10_000 });
     await expect(page).toHaveURL(/\/dashboard/);
   });
@@ -30,7 +30,7 @@ test.describe('Auth', () => {
     await inputs.first().fill('nonexistent_user_xyz');
     await inputs.nth(1).fill('WrongPass1!');
 
-    await form.getByRole('button', { name: /login|anmelden/i }).click();
+    await form.getByRole('button', { name: /log in|anmelden/i }).click();
 
     // Meldung im Formular (role=alert) statt Snackbar (UX-019); beim falschen Passwort mit dem Weg „Passwort vergessen?“.
     const alert = form.getByRole('alert');
@@ -48,7 +48,7 @@ test.describe('Auth', () => {
     await inputs.nth(1).fill(user.email);
     await inputs.nth(2).fill(user.password);
 
-    await form.getByRole('button', { name: /register|registrieren/i }).click();
+    await form.getByRole('button', { name: /create account|konto anlegen/i }).click();
     await page.waitForURL('**/dashboard**', { timeout: 10_000 });
     await expect(page).toHaveURL(/\/dashboard/);
   });
@@ -62,7 +62,7 @@ test.describe('Auth', () => {
     await inputs.nth(1).fill('duplicate@test.local');
     await inputs.nth(2).fill('Test1234!');
 
-    await form.getByRole('button', { name: /register|registrieren/i }).click();
+    await form.getByRole('button', { name: /create account|konto anlegen/i }).click();
 
     // Meldung im Formular (role=alert) statt Snackbar (8fc16963); beim vergebenen Namen mit dem Weg zur Anmeldung.
     const alert = form.getByRole('alert');

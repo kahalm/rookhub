@@ -3967,7 +3967,6 @@
       "titleRevealed": "Vos lignes avec moteur",
       "hint": "Jouez vos propres lignes — rien n'est évalué à l'écran. Quand vous avez terminé, activez le moteur pour voir chaque ligne évaluée et comparée au meilleur coup.",
       "reveal": "Activer le moteur",
-      "hide": "Désactiver le moteur",
       "progressShort": "{{done}}/{{total}} analysées",
       "bestShort": "{{best}}/{{rated}} meilleurs"
     },

@@ -36,6 +36,7 @@ import { IsoDateFieldComponent } from '../../shared/date-field/iso-date-field.co
 import { ScanPhotos } from './sheet-workbench/scan-photos';
 import { SheetWorkbenchComponent } from './sheet-workbench/sheet-workbench.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { mediaSignal } from '../../shared/layout/wide-media';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 
 /**
@@ -161,7 +162,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
           <!-- Kommentar zum Zug — nur RookHub („Meine Partien"). -->
           <mat-form-field sheetPlyExtra appearance="outline" subscriptSizing="dynamic" class="comment">
             <mat-label>{{ 'games.edit.comment' | translate }}</mat-label>
-            <textarea matInput rows="2" maxlength="2000" [ngModel]="current()?.comment ?? ''" (ngModelChange)="setComment($event)"></textarea>
+            <textarea matInput cdkTextareaAutosize [cdkAutosizeMinRows]="narrow() ? 1 : 2" cdkAutosizeMaxRows="8" maxlength="2000" [ngModel]="current()?.comment ?? ''" (ngModelChange)="setComment($event)"></textarea>
           </mat-form-field>
         </app-sheet-workbench>
       }
@@ -203,6 +204,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
         padding: 4px 2px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
       .headers-toggle .ht-names { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .headers-toggle .ht-result { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .headers:not(.open) { padding-block: 2px; }
       .headers:not(.open) > :not(.headers-toggle) { display: none; }
     }
     @media (max-width: 768px) { .class-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .class-row .tags-input { grid-column: 1 / -1; } }
@@ -247,6 +249,8 @@ export class GameEditComponent implements OnInit, OnDestroy, LeaveConfirm {
   readonly paraSep = '\n\n';
   readonly flipped = signal(false);
   /** Die Formular-Fotos (Seiten) — dieselbe Verwaltung wie in LeagueHub (Formular-Werkbank, 0.816.0). */
+  /** Schmal steht das Kommentarfeld über dem Brett: leer eine Zeile, es wächst mit dem Text. */
+  protected readonly narrow = mediaSignal('(max-width: 768px)');
   readonly ph = new ScanPhotos({
     fetchView: () => Promise.reject(new Error('RookHub hat keine weiteren Fotos je Seite')),
     setPageSize: (page, w, h) => this.session.setPageSize(page, w, h),

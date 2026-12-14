@@ -3967,7 +3967,6 @@
       "titleRevealed": "Dina linjer med motor",
       "hint": "Spela dina egna linjer — inget värderas på skärmen. När du är klar slår du på motorn för att se varje linje värderad och jämförd med det bästa draget.",
       "reveal": "Slå på motorn",
-      "hide": "Stäng av motorn",
       "progressShort": "{{done}}/{{total}} analyserade",
       "bestShort": "{{best}}/{{rated}} bäst"
     },

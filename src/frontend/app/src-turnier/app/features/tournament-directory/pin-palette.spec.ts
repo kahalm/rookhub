@@ -52,6 +52,14 @@ describe('pin-palette', () => {
     expect(categoryOf('speed', 'Armageddon')).toBe(MIXED);
   });
 
+  // d13-t-kartenpins-eink-nur-farbe: in Graustufen liegen die Farben gleichauf, dort muss das Muster reichen.
+  it('gibt jeder Klasse ein eigenes Muster, „gemischt" keines davon', () => {
+    for (const scheme of ['speed', 'kind', 'youth', 'gender'] as const) {
+      const patterns = [...legendOf(scheme), MIXED].map(c => c.pattern);
+      expect(new Set(patterns).size).withContext(`${scheme}: doppeltes Muster`).toBe(patterns.length);
+    }
+  });
+
   it('gibt jeder Klasse eine eigene Farbe', () => {
     for (const scheme of ['speed', 'kind', 'youth', 'gender'] as const) {
       const fills = legendOf(scheme).map(c => c.fill);

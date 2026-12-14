@@ -4454,7 +4454,6 @@
       "titleRevealed": "Tvoje varijante s engineom",
       "hint": "Igraj vlastite varijante — ništa se ne ocjenjuje na zaslonu. Kad završiš, uključi engine i vidjet ćeš svaku varijantu ocijenjenu i uspoređenu s najboljim potezom.",
       "reveal": "Uključi engine",
-      "hide": "Isključi engine",
       "progressShort": "{{done}}/{{total}} analizirano",
       "bestShort": "{{best}}/{{rated}} najboljih",
       "loadFailed": "Tvoje spremljene varijante za ovu partiju nije bilo moguće učitati. Ništa se ne sprema dok ponovni pokušaj ne uspije.",
@@ -7750,6 +7749,7 @@
       "sinceDaysHoursOne": "već 1 dan {{hours}} h"
     },
     "clock": "Sat nakon poteza",
+    "clockToggle": "Sat …",
     "clockHint": "Preostalo vrijeme, npr. 1:12 ili 72' — prazno = nema",
     "clockInvalid": "Nije vrijeme — npr. 1:12, 72' ili 0:05:30"
   },

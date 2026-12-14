@@ -155,8 +155,8 @@ Kinderseite" unter REST API.
   localStorage (`rh-kids-progress-v1`, `KidsProgressStore`): Sterne je Stufe (0–1 Fehler = 3, 2–4 = 2, sonst 1 —
   Tipps zählen als Fehler), der laufende Durchgang (Aufgabe + Fehler), gelöste Kurs-Linien. Stufe n ist offen,
   sobald n−1 geschafft ist.
-- **Anmelden/Registrieren** (0.561.0, Wunsch 2026-09-27 „auf der ersten Seite rechts oben"): NUR auf der Startseite
-  rechts oben (`isHomeUrl`, mitten in einer Stufe lenkt ein Konto-Knopf ab) — abgemeldet „Anmelden" + „Registrieren",
+- **Anmelden/Konto anlegen** (0.561.0, Wunsch 2026-09-27 „auf der ersten Seite rechts oben"): NUR auf der Startseite
+  rechts oben (`isHomeUrl`, mitten in einer Stufe lenkt ein Konto-Knopf ab) — abgemeldet „Anmelden" + „Konto anlegen" (bis 1.154 „Registrieren"),
   angemeldet der Name + „Abmelden" (führt zurück auf `/`, nicht auf die Maske). Die Masken sind RookHubs eigene
   (`/login`, `/register`, `/forgot-password`, `/reset-password` über `@rh/features/auth`, `guestGuard`), mit
   `authInterceptor`; beim Start tauscht `HandoffService.consumeIncoming()` das geteilte Cookie gegen eine eigene
@@ -355,7 +355,8 @@ zusammenpassen: die gezeichnete Form (`_updatePath`), der Trefferbereich (`_cont
 UEBER dem Anker plus zulaufender Schwanz; der geerbte Kreis um den Anker laege zur Haelfte unter
 dem Pin im Leeren) und die Ausdehnung fuers Neuzeichnen (`_updateBounds` — sonst schneidet der
 Renderer die oberen zwei Drittel weg). Popup- und Tooltip-Offsets kommen aus
-`MapPinMarker.heightAbove`.
+`MapPinMarker.heightAbove`. Im E-Ink-Modus zeichnet `pin-eink.ts` Muster statt Farben (1.155.0); die Legende nutzt dieselbe
+Zeichenroutine (`einkPinImage`), damit Karte und Legende nicht auseinanderlaufen.
 
 **Karte gekappt?** (Codereview 2026-09-29, F6-006): `/api/tournament-directory/map` antwortet `{ items, truncated }`;
 bei `truncated` steht unter der Karte ein Hinweis (`tournamentDirectory.mapTruncated`). Der Service liest die alte

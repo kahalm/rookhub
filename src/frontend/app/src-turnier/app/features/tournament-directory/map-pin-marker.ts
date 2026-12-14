@@ -1,4 +1,6 @@
 import * as L from 'leaflet';
+import { HEAD_DISTANCE, drawEinkPin, pinPath } from './pin-eink';
+import { PinPattern } from './pin-palette';
 
 /**
  * Die Form eines Karten-Pins: unten spitz, oben rund — die Spitze sitzt GENAU auf dem Ort.
@@ -17,16 +19,6 @@ import * as L from 'leaflet';
  * Karte werden die oberen zwei Drittel des Pins abgeschnitten.</p>
  */
 
-/** Abstand Spitze → Kopfmitte, in Kopfradien. */
-const HeadDistance = 1.55;
-
-/**
- * Wo die Tangente von der Spitze den Kopfkreis beruehrt, als Winkel. Ergibt sich aus
- * <c>HeadDistance</c>: `acos(r / d)` — genau dort geht der runde Kopf in die Flanke des
- * Schwanzes ueber, ohne Knick.
- */
-const TangentAngle = Math.acos(1 / HeadDistance);
-
 /** Was diese Marke zusaetzlich zum Kreis kennt. */
 export interface MapPinMarkerOptions extends L.CircleMarkerOptions {
   /**
@@ -41,6 +33,11 @@ export interface MapPinMarkerOptions extends L.CircleMarkerOptions {
    * (grau = „nicht eingeordnet") muss sie dunkel sein, sonst steht die Anzahl unlesbar da.
    */
   labelColor?: string;
+  /** E-Ink-Modus: Muster statt Farbe (siehe `pin-eink`); fehlt es, gilt die Farbtafel. */
+  pattern?: PinPattern;
+  /** Nur im E-Ink-Modus gelesen: gemerkt (Doppelring) bzw. nur ungefaehr verortet (Oval um die Spitze). */
+  marked?: boolean;
+  vague?: boolean;
 }
 
 export class MapPinMarker extends L.CircleMarker {
@@ -56,7 +53,8 @@ export class MapPinMarker extends L.CircleMarker {
     const count = options.count ?? 1;
     this.label = count > 1 ? countLabel(count) : '';
     this.labelFont = this.label
-      ? `bold ${labelSize(options.radius ?? 10, this.label)}px system-ui, sans-serif`
+      // E-Ink: die Zahl steht auf einem weissen Feld IM Muster — etwas kleiner, damit ringsum Muster bleibt.
+      ? `bold ${labelSize((options.radius ?? 10) * (options.pattern ? 0.8 : 1), this.label)}px system-ui, sans-serif`
       : '';
     this.labelColor = options.labelColor ?? '#fff';
   }
@@ -65,8 +63,7 @@ export class MapPinMarker extends L.CircleMarker {
   // veroeffentlichten Typen, TypeScript sieht also keine Basis-Deklaration zum Ueberschreiben.
   // Zur Laufzeit ruft der Renderer genau diese auf.
   /**
-   * Der Pfad: von der rechten Beruehrung ueber den Kopf herum zur linken, dann auf die Spitze
-   * und zu. Ein Bogen ueber `Math.PI - TangentAngle` hinaus statt eines vollen Kreises — sonst
+   * Der Pfad (`pinPath`): ein Bogen ueber `Math.PI - TangentAngle` hinaus statt eines vollen Kreises — sonst
    * lieferte der geschlossene Kopf zwei sich ueberlappende Flaechen und der Rand liefe mitten
    * durch den Pin.
    */
@@ -79,10 +76,12 @@ export class MapPinMarker extends L.CircleMarker {
     const point = self._point;
     const r = Math.max(Math.round(self._radius), 1);
 
-    ctx.beginPath();
-    ctx.arc(point.x, point.y - r * HeadDistance, r, TangentAngle, Math.PI - TangentAngle, true);
-    ctx.lineTo(point.x, point.y);
-    ctx.closePath();
+    const { pattern, marked, vague } = this.options as MapPinMarkerOptions;
+    if (pattern) {
+      drawEinkPin(ctx, point.x, point.y, r, { pattern, marked, vague, label: this.label, font: this.labelFont });
+      return;
+    }
+    pinPath(ctx, point.x, point.y, r);
     renderer._fillStroke(ctx, this);
 
     if (!this.label) return;
@@ -93,7 +92,7 @@ export class MapPinMarker extends L.CircleMarker {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = this.labelFont;
-    ctx.fillText(this.label, point.x, point.y - r * HeadDistance);
+    ctx.fillText(this.label, point.x, point.y - r * HEAD_DISTANCE);
     ctx.restore();
   }
 
@@ -106,7 +105,7 @@ export class MapPinMarker extends L.CircleMarker {
     const self = this as unknown as PathInternals;
     const r = self._radius;
     const tolerance = self._clickTolerance();
-    const tailLength = r * HeadDistance;
+    const tailLength = r * HEAD_DISTANCE;
     const head = L.point(self._point.x, self._point.y - tailLength);
 
     if (p.distanceTo(head) <= r + tolerance) return true;
@@ -128,13 +127,14 @@ export class MapPinMarker extends L.CircleMarker {
     const r = self._radius;
     const w = self._clickTolerance();
     self._pxBounds = new L.Bounds(
-      self._point.subtract(L.point(r + w, r * HeadDistance + r + w)),
-      self._point.add(L.point(r + w, w)));
+      self._point.subtract(L.point(r + w, r * HEAD_DISTANCE + r + w)),
+      // Das Oval einer ungefaehren Lage reicht unter die Spitze (nur E-Ink).
+      self._point.add(L.point(r + w, w + ((this.options as MapPinMarkerOptions).vague ? r * 0.4 : 0))));
   }
 
   /** Wie hoch der Pin ueber seinem Ort steht — fuer die Ausrichtung von Popup und Hinweis. */
   static heightAbove(radius: number): number {
-    return Math.round(radius * (HeadDistance + 1));
+    return Math.round(radius * (HEAD_DISTANCE + 1));
   }
 }
 

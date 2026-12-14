@@ -236,4 +236,52 @@ describe('SheetWorkbenchComponent', () => {
     expect(h.s.unresolved()).toEqual(['Sc6', '?']);
     expect(h.s.sheetEnd()).toBeNull();
   });
+
+  // d13-l-korrigieren-uhrfeld-vorlauf-handy: ohne Uhrzeiten und ohne Foto steht die Uhrzeile schmal hinter „Uhr …".
+  describe('Uhr nach dem Zug, schmale Anordnung', () => {
+    const row = (el: HTMLElement) => getComputedStyle(el.querySelector('.clock-row')!).display;
+    const toggle = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.clock-toggle');
+    function narrow(width = 390) {
+      const r = setup();
+      r.el.style.display = 'block';
+      r.el.style.width = width + 'px';
+      r.h.ph.photoUrls.set([]);
+      r.f.detectChanges();
+      return r;
+    }
+
+    it('hinter dem Knopf, offen auch beim Blättern', () => {
+      const { f, h, el } = narrow();
+      expect(row(el)).toBe('none');
+      expect(toggle(el)!.getAttribute('aria-expanded')).toBe('false');
+      toggle(el)!.click();
+      f.detectChanges();
+      expect(row(el)).toBe('flex');
+      expect(toggle(el)!.getAttribute('aria-expanded')).toBe('true');
+      h.s.go(0);
+      f.detectChanges();
+      expect(row(el)).toBe('flex');
+    });
+
+    it('breit bleibt die Zeile offen, ohne Knopf', () => {
+      const { el } = narrow(900);
+      expect(row(el)).toBe('flex');
+      expect(getComputedStyle(toggle(el)!).display).toBe('none');
+    });
+
+    it('mit einer Uhrzeit oder mit Foto keine Klappe', () => {
+      const { f, h, el } = narrow();
+      h.s.setClock('1:12');
+      f.detectChanges();
+      expect(toggle(el)).toBeNull();
+      expect(row(el)).toBe('flex');
+      h.s.setClock('');
+      f.detectChanges();
+      expect(toggle(el)).not.toBeNull();
+      h.ph.photoUrls.set(['blob:seite1']);
+      f.detectChanges();
+      expect(toggle(el)).toBeNull();
+      expect(row(el)).toBe('flex');
+    });
+  });
 });

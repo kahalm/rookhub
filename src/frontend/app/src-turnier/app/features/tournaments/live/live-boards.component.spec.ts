@@ -13,6 +13,8 @@ import { EVENT_SOURCE_FACTORY } from './live-boards.service';
 import { FakeEventSource } from './fake-event-source';
 import { LiveGame, LiveStatus } from './live-boards.models';
 import { LIVE_BEST_KEY, LIVE_EVAL_KEY, LIVE_TURNED_KEY, LIVE_LOST_GRACE_MS, LIVE_VIEW_KEYS, LIVE_VIEW_SAVE_MS, readViewKey, writeViewKey } from './live-boards.util';
+import { LIVE_MAIN_KEY } from './live-main-board';
+import { LIVE_NARROW_QUERY } from './live-match-sections';
 import { MatDialog } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { LiveBoardCardComponent } from './live-board-card.component';
@@ -989,6 +991,123 @@ describe('LiveBoardsComponent', () => {
     expect(order()).toEqual(['b2', 'b1', 'c2', 'c1', 'RD8sbYw1']);
     // Die gespeicherte Auswahl bleibt unberührt (nur Darstellung)
     expect(c.matches()[0].boards.map(b => b.game.id)).toEqual(['b1', 'b2']);
+  });
+
+  // d13-t-live-runde-seite-zu-lang: am Handy und in niedrigen Fenstern je Begegnung ein Aufklapper, am PC das eine Raster.
+  describe('Alle Begegnungen schmal: Aufklapper', () => {
+    const THREE = {
+      state: 'live', round: 1,
+      games: [1, 2, 3].flatMap(m => [game(`m${m}a`, `W${m}`, `S${m}`), game(`m${m}b`, `X${m}`, `Y${m}`)]).concat(game('frei', 'Ohne', 'Begegnung')),
+      layout: {
+        team: true, boards: [], unassigned: ['frei'],
+        matches: [1, 2, 3, 4].map(m => ({
+          matchNumber: m, home: `Heim ${m}`, away: `Gast ${m}`, homeScore: null, awayScore: null, liveHome: 0, liveAway: 0,
+          boards: m === 4 ? [] : ['a', 'b'].map((x, i) => ({ board: i + 1, white: 'W', black: 'S', result: '*', gameId: `m${m}${x}`, homeIsWhite: true })),
+        })),
+      },
+    };
+    let narrow: boolean;
+    beforeEach(() => {
+      narrow = true;
+      const real = window.matchMedia.bind(window);
+      spyOn(window, 'matchMedia').and.callFake(q => q === LIVE_NARROW_QUERY
+        ? { matches: narrow, media: q, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList : real(q));
+    });
+    async function live(params: Record<string, string> = {}): Promise<FakeEventSource> {
+      await setup({ round: '1', ...params });
+      http.expectOne('/api/live-boards/1404438').flush({ ...STATUS, rounds: [STATUS.rounds[0], { ...STATUS.rounds[0], round: 2, lichessRoundId: 'L3MX2oE4' }] });
+      await fixture.whenStable();
+      const es = FakeEventSource.last();
+      es.emit('snapshot', THREE);
+      await fixture.whenStable();
+      return es;
+    }
+    const heads = () => [...el().querySelectorAll<HTMLButtonElement>('button.ms-head')];
+    const open = () => heads().map(h => h.getAttribute('aria-expanded') === 'true');
+    const shown = () => [...el().querySelectorAll('app-live-board-card')].map(c => c.getAttribute('data-game'));
+
+    it('nur die erste offen, Kopf mit Stand; ohne Bretter eine ruhige Zeile; keine doppelten Zeilen in „Übertragungen"', async () => {
+      await live();
+      expect(open()).toEqual([true, false, false, false]);   // drei Begegnungen + übrige Partien
+      expect(shown()).toEqual(['m1a', 'm1b']);
+      expect(heads()[0].textContent!.replace(/\s+/g, ' ')).toContain('Heim 1 0 : 0 Gast 1');
+      expect(el().querySelector('.ms-empty')!.textContent).toContain('Heim 4');
+      expect(el().querySelectorAll('.sources .match-head').length).toBe(0);
+      expect(fixture.componentInstance.sourceCount()).toBe(1);
+      expect(el().querySelector('.lb-sub')).withContext('Begegnung steht im Kopf, nicht noch je Karte').toBeNull();
+    });
+
+    it('die Wahl übersteht Züge, Ergebnisse, neue Paarungsdaten und Wiederverbinden; eine andere Runde beginnt neu', async () => {
+      const es = await live();
+      heads()[0].click();
+      heads()[1].click();
+      await fixture.whenStable();
+      expect(open()).toEqual([false, true, false, false]);
+      es.emit('game', game('m2a', 'W2', 'S2', '1-0'));
+      await fixture.whenStable();
+      expect(shown()).withContext('fertige hinten').toEqual(['m2b', 'm2a']);
+      const matches = [...THREE.layout.matches].reverse();
+      es.emit('layout', { ...THREE.layout, matches });
+      await fixture.whenStable();
+      expect(open()).toEqual([false, true, false, false]);
+      es.emit('snapshot', THREE);
+      await fixture.whenStable();
+      expect(open()).toEqual([false, true, false, false]);
+      query.next(convertToParamMap({ round: '2' }));
+      await fixture.whenStable();
+      FakeEventSource.last().emit('snapshot', { ...THREE, round: 2 });
+      await fixture.whenStable();
+      expect(open()).toEqual([true, false, false, false]);
+    });
+
+    it('treffen die Bretter der ersten Begegnung später ein, bleibt die offene offen', async () => {
+      await setup({ round: '1' });
+      http.expectOne('/api/live-boards/1404438').flush(STATUS);
+      await fixture.whenStable();
+      FakeEventSource.last().emit('snapshot', { ...THREE, games: THREE.games.slice(2) });
+      await fixture.whenStable();
+      expect(shown()).toEqual(['m2a', 'm2b']);
+      FakeEventSource.last().emit('game', THREE.games[0]);
+      await fixture.whenStable();
+      expect(open()).toEqual([false, true, false, false]);
+    });
+
+    it('Klick auf eine Benachrichtigung klappt die Begegnung auf; Blitz in einer zugeklappten steht am Kopf', async () => {
+      await live();
+      fixture.componentInstance.showBoard('m3b', 'swing');
+      await fixture.whenStable();
+      expect(open()).toEqual([true, false, true, false]);
+      heads()[2].click();
+      await fixture.whenStable();
+      expect(heads()[2].classList).toContain('ms-flash-swing');
+    });
+
+    it('eine Mannschaft gewählt, „Großes Brett" oder breites Fenster: das eine Raster', async () => {
+      await live({ team: 'Heim 2' });
+      expect(heads().length).toBe(0);
+      expect(shown()).toEqual(['m2a', 'm2b']);
+      query.next(convertToParamMap({ round: '1' }));
+      await fixture.whenStable();
+      FakeEventSource.last().emit('snapshot', THREE);
+      await fixture.whenStable();
+      expect(heads().length).toBe(4);
+      // Nur am Zustand geprüft: gezeichnet startete das große Brett eine Browser-Engine.
+      const c = fixture.componentInstance;
+      c.main.toggle();
+      expect(c.sections.on()).toBeFalse();
+      c.main.toggle();
+      expect(c.sections.on()).toBeTrue();
+      localStorage.removeItem(LIVE_MAIN_KEY);
+    });
+
+    it('am PC unverändert ein Raster ohne Abschnitte', async () => {
+      narrow = false;
+      await live();
+      expect(heads().length).toBe(0);
+      expect(el().querySelectorAll('.board-grid').length).toBe(1);
+      expect(shown().length).toBe(7);
+      expect(el().querySelectorAll('.sources .match-head').length).toBe(4);
+    });
   });
 
   it('Ergebnis-Schleier: fertiges Brett abgedunkelt mit großem Ergebnis, laufendes ohne; Klicks gehen durch', async () => {

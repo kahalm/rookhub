@@ -52,6 +52,13 @@
   line-height: 1.35;
 }
 
+/* E-Ink (DESIGN 8.2): die Legende ist dort anfangs offen — ueber der Karte verdeckte sie am Boox die Haelfte. Deshalb UNTER der
+   Karte, die am kleinen Schirm dafuer etwas niedriger wird: beides bleibt im ersten Bildschirm. */
+.eink .map-chrome { position: static; max-width: none; margin-top: 4px; padding: 4px 8px; box-shadow: none; }
+@media (max-width: 768px) {
+  .eink .map-host { max-height: 42vh; max-height: 42svh; }
+}
+
 /* Leaflet haengt den Popup-Inhalt in einen EIGENEN Container ausserhalb dieses Templates —
    die View-Encapsulation erreicht ihn nicht. Deshalb ::ng-deep, auf den Host beschraenkt. */
 :host ::ng-deep .tm-popup { display: flex; flex-direction: column; gap: 4px; }

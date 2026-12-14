@@ -151,6 +151,11 @@ export class SheetWorkbenchComponent {
   /** Eine eingegebene Restzeit ließ sich nicht lesen (bleibt bis zur nächsten Eingabe oder zum nächsten Zug stehen). */
   readonly clockError = signal(false);
 
+  /** Keine einzige Uhrzeit und kein Foto, von dem eine abzuschreiben wäre: schmal steht die Uhrzeile hinter „Uhr …". */
+  readonly clockFoldable = computed(() => !this.ph().photoUrl() && !this.s().plies().some(p => !!p.clock));
+  /** „Uhr …" aufgeklappt — bleibt beim Blättern offen. */
+  readonly clockOpen = signal(false);
+
   /** Restzeit eines Halbzugs in Kurzform („1:12"), leer = keine. */
   clockText(clock: string | null | undefined): string {
     const s = secondsOf(clock);

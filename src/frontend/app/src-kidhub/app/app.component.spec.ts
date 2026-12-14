@@ -218,6 +218,40 @@ describe('KidHubAppComponent', () => {
     }
   });
 
+  /** „Konto anlegen" ist länger als „Registrieren": der Kopf bleibt einzeilig, kein Knopf liegt auf dem Schriftzug. */
+  it('Gast am Handy: Kopf einzeilig, Knöpfe neben dem Logo (320, 360, 390 px)', async () => {
+    const f = TestBed.createComponent(KidHubAppComponent);
+    await TestBed.inject(Router).navigateByUrl('/');
+    f.detectChanges();
+    const el = (f.nativeElement as HTMLElement).cloneNode(true) as HTMLElement;
+    const accts = el.querySelectorAll('.acct');
+    accts[0].textContent = 'Anmelden';
+    accts[1].textContent = 'Konto anlegen';
+    el.querySelector('.logo span')!.textContent = 'KidHub';
+    const css = Array.from(document.styleSheets).map(sheet => {
+      try { return Array.from(sheet.cssRules).map(r => r.cssText).join('\n'); } catch { return ''; }
+    }).join('\n');
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position: fixed; left: -500px; top: 0; height: 844px; border: 0;';
+    document.body.appendChild(frame);
+    try {
+      const doc = frame.contentDocument!;
+      doc.open();
+      doc.write(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0">${el.outerHTML}</body></html>`);
+      doc.close();
+      for (const w of [320, 360, 390]) {
+        frame.style.width = `${w}px`;
+        const q = (s: string) => doc.querySelector(s)!.getBoundingClientRect();
+        expect(q('header.top').height).withContext(`${w}: eine Zeile`).toBeLessThanOrEqual(70);
+        expect(q('.acct + .acct').right).withContext(`${w}: nichts ragt hinaus`).toBeLessThanOrEqual(w);
+        // 390 px hängt an der Schriftbreite (Karma hat die Web-Schrift nicht) — im Bild geprüft, in allen Sprachen.
+        if (w < 380) expect(q('.acct').left).withContext(`${w}: Knopf neben dem Logo`).toBeGreaterThanOrEqual(q('.logo').right);
+      }
+    } finally {
+      frame.remove();
+    }
+  });
+
   it('in einer Stufe gibt es keinen Konto-Knopf', async () => {
     const f = TestBed.createComponent(KidHubAppComponent);
     await TestBed.inject(Router).navigateByUrl('/levels');

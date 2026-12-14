@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, afterRenderEffect, computed, inject, signal, untracked, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, afterRenderEffect, computed, inject, signal, untracked, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -28,6 +29,7 @@ import { LiveBoardSlot, LiveGame, LiveMatchSlot, LiveRoundLayout, LiveState, Liv
 import { LiveBoardsService } from './live-boards.service';
 import { LiveMainBoard } from './live-main-board';
 import { LiveCardFlip } from './live-card-flip';
+import { LiveMatchSection, LiveMatchSections, matchGroup } from './live-match-sections';
 import { broadcastHost, broadcastRoundUrl, finishedLast, isLiveGameIdFor, isLiveRoundId, LIVE_LOST_GRACE_MS, LIVE_VIEW_SAVE_MS, joinParam, parseAddParam, parseExtParam, points, readLiveBest, readTurned, readLiveEval, readViewKey, samePlayer, scoreText, writeLiveEval,
   writeLiveBest, writeTurned, writeViewKey } from './live-boards.util';
 import { LiveAlertEvent, LiveAlertTracker, VIBRATE_CONFIRM, VIBRATE_RESULT, VIBRATE_SWING, canVibrate, readLiveVibrate, vibrate,
@@ -58,7 +60,8 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
 
 /**
  * Live-Bretter `/tournaments/:id/live` (1.014.0): die Partien einer Runde aus der verknüpften Lichess-Übertragung,
- * live über Server-Sent Events, alle Bretter in EINEM Raster (seit 1.028.0). Mannschaftsturnier: je Begegnung die Bretter (mit `?team=` nur die Begegnung dieser
+ * live über Server-Sent Events, alle Bretter in EINEM Raster (seit 1.028.0; am Handy und in niedrigen Fenstern mehrere Begegnungen
+ * als Aufklapper, {@link LiveMatchSections}). Mannschaftsturnier: je Begegnung die Bretter (mit `?team=` nur die Begegnung dieser
  * Mannschaft, Bretter aus ihrer Sicht), oben der Mannschaftsstand. Einzelturnier: alle Bretter der Runde, mit
  * `?player=` nur das Brett dieses Spielers. Runde über `?round=`. Ohne Verknüpfung ein leiser Hinweis und — mit Konto —
  * das Feld zum Verknüpfen.
@@ -67,7 +70,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
   selector: 'app-live-boards',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatSelectModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule,
+  imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatSelectModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule,
     MatTooltipModule, TranslatePipe, IconLabelDirective, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent,
     ShareUnavailableComponent, LiveBoardCardComponent, LocalScorePipe],
   template: `
@@ -197,48 +200,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
         @if (!layout()) {
           <app-loading-spinner />
         } @else {
-          <!-- Übertragungen gesammelt (Wunsch 2026-11-26 „sammel alle Links … und schreib die untereinander“): je Zeile eine
-               Quelle — das eigene Turnier, je Begegnung Stand + Ø-Elo (Link zur Lichess-Runde), je fremde Runde „Turnier · Runde“.
-               Kleine Schrift, Umbruch statt „…“; die Herkunft steht zusätzlich an jeder Karte. -->
-          <!-- Handy/niedriges Fenster: zugeklappt hinter „Übertragungen (n)“ (sonst bis zu 13 Zeilen vor dem ersten Brett) -->
-          <button type="button" class="sources-toggle" (click)="sourcesOpen.set(!sourcesOpen())" [attr.aria-expanded]="sourcesOpen()" aria-controls="live-sources">
-            <mat-icon aria-hidden="true">{{ sourcesOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>{{ 'tournaments.live.sources' | translate }} ({{ sourceCount() }})
-            @if (sourceError(); as err) { <mat-icon class="src-warn" role="img" aria-hidden="false" [attr.aria-label]="err" [title]="err">error_outline</mat-icon> }
-          </button>
-          <ul class="sources" id="live-sources" [class.open]="sourcesOpen()" [class.two-cols]="matches().length > 3" [attr.aria-label]="'tournaments.live.sources' | translate">
-            <li class="sources-label" aria-hidden="true">{{ 'tournaments.live.sources' | translate }}</li>
-            @if (status()?.tourName; as name) {
-              <li class="tour-line"><a class="live-source" [href]="status()!.url" target="_blank" rel="noopener noreferrer">{{ name }} · {{ sourceHost() }}<mat-icon class="inline-icon" aria-hidden="true">open_in_new</mat-icon></a></li>
-            }
-            @for (m of matches(); track m.match.matchNumber) {
-              <li>
-                <a class="match-head" [attr.href]="ownRoundUrl()" target="_blank" rel="noopener noreferrer">
-                  <span class="mh-team">{{ m.home }}@if (m.match.homeElo; as e) {
-                    <span class="mh-elo" [matTooltip]="'tournaments.live.eloAvgTip' | translate:{ count: m.match.homeEloBoards }">Ø {{ e }}</span>
-                  }</span>
-                  <span class="mh-score">
-                    @if (m.boards.length > 0 || m.match.homeScore !== null) {
-                      {{ scoreOf(m, true) | localScore }} : {{ scoreOf(m, false) | localScore }}
-                    } @else { – }
-                  </span>
-                  <span class="mh-team away">{{ m.away }}@if (m.match.awayElo; as e) {
-                    <span class="mh-elo" [matTooltip]="'tournaments.live.eloAvgTip' | translate:{ count: m.match.awayEloBoards }">Ø {{ e }}</span>
-                  }</span>
-                </a>
-              </li>
-            }
-            @for (x of extRounds(); track x.roundId) {
-              <li class="ext-line">
-                <a class="ext-link" [href]="x.url || roundUrl(x.roundId)" target="_blank" rel="noopener noreferrer">{{ x.title ?? ('tournaments.live.extLoading' | translate) }} · {{ roundHost(x.roundId) }}<mat-icon class="inline-icon" aria-hidden="true">open_in_new</mat-icon></a>
-                @if (x.error) {
-                  <span class="muted">{{ x.error }}</span>
-                  <button mat-button type="button" (click)="removeExtRound(x.roundId)">{{ 'tournaments.live.removeBoard' | translate }}</button>
-                } @else if (x.pending.length > 0) {
-                  <span class="muted">{{ 'tournaments.live.extPending' | translate:{ count: x.pending.length } }}</span>
-                }
-              </li>
-            }
-          </ul>
+          @if (!sourcesLast()) { <ng-container [ngTemplateOutlet]="sourceList" /> }
           @if (layout()!.team && matches().length === 1 && matches()[0].boards.length === 0) {
             <p class="muted">{{ 'tournaments.live.noBoards' | translate }}</p>
           } @else if (ownCount() === 0) {
@@ -247,24 +209,107 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
           @if (!layout()!.team && missing() > 0 && !player()) {
             <p class="muted">{{ 'tournaments.live.notBroadcast' | translate:{ count: missing() } }}</p>
           }
-          @if (allBoards().length > 0) {
+          @if (sections.on()) {
+            <!-- Handy/niedriges Fenster: je Begegnung ein Aufklapper mit Stand (d13-t-live-runde-seite-zu-lang) -->
+            @for (sec of sections.list(); track sec.key) {
+              <section class="match-sec">
+                @if (sec.boards.length > 0) {
+                  <h2 class="ms-h"><button type="button" class="ms-head" [class.ms-flash-result]="closedFlash(sec) === 'result'" [class.ms-flash-swing]="closedFlash(sec) === 'swing'"
+                          [attr.aria-expanded]="sec.open" [attr.aria-controls]="'live-sec-' + sec.key" (click)="sections.toggle(sec.key)">
+                    <mat-icon aria-hidden="true">{{ sec.open ? 'expand_less' : 'expand_more' }}</mat-icon>
+                    <span class="match-head">
+                      @if (sec.match; as m) { <ng-container [ngTemplateOutlet]="matchLine" [ngTemplateOutletContext]="{ $implicit: m }" /> }
+                      @else { {{ 'tournaments.live.otherGames' | translate }} ({{ sec.boards.length }}) }
+                    </span>
+                  </button></h2>
+                } @else if (sec.match; as m) {
+                  <h2 class="ms-h ms-head ms-empty"><span class="match-head"><ng-container [ngTemplateOutlet]="matchLine" [ngTemplateOutletContext]="{ $implicit: m }" /></span></h2>
+                }
+                @if (sec.open) {
+                  <div class="board-grid" [id]="'live-sec-' + sec.key">
+                    @for (b of sec.boards; track b.key) { <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: b, sub: false }" /> }
+                  </div>
+                }
+              </section>
+            }
+            @if (sections.extra().length > 0) {
+              <div class="board-grid">
+                @for (b of sections.extra(); track b.key) { <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: b, sub: true }" /> }
+              </div>
+            }
+            @if (sourcesLast()) { <ng-container [ngTemplateOutlet]="sourceList" /> }
+          } @else if (allBoards().length > 0) {
             <!-- EIN Raster für alle Bretter: Mannschaft/Runde, hinzugefügte, fremde, weitere — keine Abschnittsgrenzen -->
             <div class="board-grid" [class.has-main]="main.id()" #grid>
-              @for (b of main.boards(); track b.key) {
-                <app-live-board-card [attr.data-key]="b.key" [game]="b.game" [board]="b.board" [flipped]="b.flipped !== turnedIds().has(b.game.id)"
-                                     [turned]="turnedIds().has(b.game.id)" (turn)="toggleTurn(b.game.id)" [showEval]="evalOn()" [showBest]="bestOn()"
-                                     [analysisUrl]="analysisUrl(b.roundId ?? null, b.game.id)" [roundId]="b.roundId ?? null"
-                                     [caption]="b.caption ?? (b.captionKey ? (b.captionKey | translate) : null)" [reserveSub]="hasCaption()"
-                                     [main]="main.id() === b.game.id" [compact]="!!main.id() && main.id() !== b.game.id" (pick)="main.pick(b.game.id)" 
-                                     [followFide]="followFide(b.game)" [removable]="!!b.removeKind" (remove)="removeBoard(b)"
-                                     [receivedAt]="received()[b.game.id] ?? 0" [now]="now()"
-                                     [flash]="flashes()[b.game.id] ?? null" [attr.data-game]="b.game.id" />
-              }
+              @for (b of main.boards(); track b.key) { <ng-container [ngTemplateOutlet]="card" [ngTemplateOutletContext]="{ $implicit: b, sub: true }" /> }
             </div>
           }
         }
       }
     </div>
+    <ng-template #sourceList>
+      <!-- Übertragungen gesammelt (Wunsch 2026-11-26 „sammel alle Links … und schreib die untereinander“): je Zeile eine
+           Quelle — das eigene Turnier, je Begegnung Stand + Ø-Elo (Link zur Lichess-Runde), je fremde Runde „Turnier · Runde“.
+           Kleine Schrift, Umbruch statt „…“; die Herkunft steht zusätzlich an jeder Karte. -->
+      <!-- Handy/niedriges Fenster: zugeklappt hinter „Übertragungen (n)“ (sonst bis zu 13 Zeilen vor dem ersten Brett) -->
+      @if (sourceCount() > 0) {
+      <button type="button" class="sources-toggle" (click)="sourcesOpen.set(!sourcesOpen())" [attr.aria-expanded]="sourcesOpen()" aria-controls="live-sources">
+        <mat-icon aria-hidden="true">{{ sourcesOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>{{ 'tournaments.live.sources' | translate }} ({{ sourceCount() }})
+        @if (sourceError(); as err) { <mat-icon class="src-warn" role="img" aria-hidden="false" [attr.aria-label]="err" [title]="err">error_outline</mat-icon> }
+      </button>
+      }
+      <ul class="sources" id="live-sources" [class.open]="sourcesOpen()" [class.two-cols]="matches().length > 3" [attr.aria-label]="'tournaments.live.sources' | translate">
+        <li class="sources-label" aria-hidden="true">{{ 'tournaments.live.sources' | translate }}</li>
+        @if (status()?.tourName; as name) {
+          <li class="tour-line"><a class="live-source" [href]="status()!.url" target="_blank" rel="noopener noreferrer">{{ name }} · {{ sourceHost() }}<mat-icon class="inline-icon" aria-hidden="true">open_in_new</mat-icon></a></li>
+        }
+        @if (!sections.on()) {
+        @for (m of matches(); track m.match.matchNumber) {
+          <li>
+            <a class="match-head" [attr.href]="ownRoundUrl()" target="_blank" rel="noopener noreferrer">
+              <ng-container [ngTemplateOutlet]="matchLine" [ngTemplateOutletContext]="{ $implicit: m }" />
+            </a>
+          </li>
+        }
+        }
+        @for (x of extRounds(); track x.roundId) {
+          <li class="ext-line">
+            <a class="ext-link" [href]="x.url || roundUrl(x.roundId)" target="_blank" rel="noopener noreferrer">{{ x.title ?? ('tournaments.live.extLoading' | translate) }} · {{ roundHost(x.roundId) }}<mat-icon class="inline-icon" aria-hidden="true">open_in_new</mat-icon></a>
+            @if (x.error) {
+              <span class="muted">{{ x.error }}</span>
+              <button mat-button type="button" (click)="removeExtRound(x.roundId)">{{ 'tournaments.live.removeBoard' | translate }}</button>
+            } @else if (x.pending.length > 0) {
+              <span class="muted">{{ 'tournaments.live.extPending' | translate:{ count: x.pending.length } }}</span>
+            }
+          </li>
+        }
+      </ul>
+    </ng-template>
+    <!-- Eine Begegnung: „Heim Ø 2315  2,5 : 3,5  Gast Ø 2290“ (Übertragungsliste und Aufklapper) -->
+    <ng-template #matchLine let-m>
+        <span class="mh-team">{{ m.home }}@if (m.match.homeElo; as e) {
+          <span class="mh-elo" [matTooltip]="'tournaments.live.eloAvgTip' | translate:{ count: m.match.homeEloBoards }">Ø {{ e }}</span>
+        }</span>
+        <span class="mh-score">
+          @if (m.boards.length > 0 || m.match.homeScore !== null) {
+            {{ scoreOf(m, true) | localScore }} : {{ scoreOf(m, false) | localScore }}
+          } @else { – }
+        </span>
+        <span class="mh-team away">{{ m.away }}@if (m.match.awayElo; as e) {
+          <span class="mh-elo" [matTooltip]="'tournaments.live.eloAvgTip' | translate:{ count: m.match.awayEloBoards }">Ø {{ e }}</span>
+        }</span>
+    </ng-template>
+    <!-- Eine Karte; sub = mit Herkunftszeile (im Abschnitt einer Begegnung steht sie schon im Kopf) -->
+    <ng-template #card let-b let-sub="sub">
+        <app-live-board-card [attr.data-key]="b.key" [game]="b.game" [board]="b.board" [flipped]="b.flipped !== turnedIds().has(b.game.id)"
+                             [turned]="turnedIds().has(b.game.id)" (turn)="toggleTurn(b.game.id)" [showEval]="evalOn()" [showBest]="bestOn()"
+                             [analysisUrl]="analysisUrl(b.roundId ?? null, b.game.id)" [roundId]="b.roundId ?? null"
+                             [caption]="sub ? (b.caption ?? (b.captionKey ? (b.captionKey | translate) : null)) : null" [reserveSub]="sub && hasCaption()"
+                             [main]="main.id() === b.game.id" [compact]="!!main.id() && main.id() !== b.game.id" (pick)="main.pick(b.game.id)" 
+                             [followFide]="followFide(b.game)" [removable]="!!b.removeKind" (remove)="removeBoard(b)"
+                             [receivedAt]="received()[b.game.id] ?? 0" [now]="now()"
+                             [flash]="flashes()[b.game.id] ?? null" [attr.data-game]="b.game.id" />
+    </ng-template>
   `,
   styleUrl: './live-boards.component.scss',
 })
@@ -279,6 +324,7 @@ export class LiveBoardsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   id = '';
   readonly loading = signal(true);
@@ -506,8 +552,8 @@ export class LiveBoardsComponent implements OnInit {
     const matches = this.matches();
     const many = matches.length > 1;
     const out: ShownBoard[] = [];
-    matches.forEach((m, i) => {
-      for (const b of m.boards) out.push({ ...b, roundId: own, caption: many ? `${m.home} – ${m.away}` : null, group: many ? 'm' + i : undefined });
+    matches.forEach(m => {
+      for (const b of m.boards) out.push({ ...b, roundId: own, caption: many ? `${m.home} – ${m.away}` : null, group: many ? matchGroup(m.match.matchNumber) : undefined });
     });
     for (const b of this.singleBoards()) out.push({ ...b, roundId: own });
     for (const b of this.addedBoards()) out.push({ ...b, roundId: own, removeKind: 'add', captionKey: b.caption ? undefined : 'tournaments.live.added' });
@@ -523,11 +569,23 @@ export class LiveBoardsComponent implements OnInit {
   /** Irgendein Brett trägt einen Zusatz (Begegnung/Turnier) → alle Karten halten die Zeile frei, die Bretter stehen auf einer Höhe. */
   readonly hasCaption = computed(() => this.allBoards().some(b => !!(b.caption || b.captionKey)));
   /** Zeilen der Liste „Übertragungen“ und der erste Fehler einer fremden Runde (am zugeklappten Schalter sichtbar). */
-  readonly sourceCount = computed(() => (this.status()?.tourName ? 1 : 0) + this.matches().length + this.extRounds().length);
+  readonly sourceCount = computed(() => (this.status()?.tourName ? 1 : 0) + (this.sections.on() ? 0 : this.matches().length) + this.extRounds().length);
+  /** Mit Aufklappern steht jede Begegnung samt Stand im Kopf; bleibt nur der Link zur eigenen Übertragung, folgt er nach den Brettern. */
+  readonly sourcesLast = computed(() => this.sections.on() && this.extRounds().length === 0);
   readonly sourceError = computed(() => this.extRounds().find(x => x.error)?.error ?? null);
 
   /** Ein Brett groß, die anderen klein darunter (1.120.0) — je Gerät, nicht Teil der geteilten Ansicht. */
   readonly main = new LiveMainBoard(this.allBoards, g => !!this.followFide(g));
+
+  /** Handy/niedriges Fenster, mehrere Begegnungen: Aufklapper je Begegnung statt des einen Rasters. */
+  readonly sections = new LiveMatchSections<ShownMatch, ShownBoard>(this.round, this.matches, this.allBoards, () => this.main.on());
+
+  /** Aufblitzen eines Bretts in einer zugeklappten Begegnung: ihr Kopf bekommt den Rahmen. */
+  closedFlash(sec: LiveMatchSection<ShownMatch, ShownBoard>): 'result' | 'swing' | null {
+    if (sec.open) return null;
+    const f = this.flashes();
+    return sec.boards.map(b => f[b.game.id]).find(k => !!k) ?? null;
+  }
 
   private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
   private readonly flip = new LiveCardFlip();
@@ -798,9 +856,12 @@ export class LiveBoardsComponent implements OnInit {
 
   /** Klick auf die Benachrichtigung: zum Brett scrollen und es hervorheben (auch ohne „Aufblitzen“). */
   showBoard(gameId: string, kind: 'result' | 'swing'): void {
-    const el = this.host.nativeElement.querySelector(`[data-game="${CSS.escape(gameId)}"]`);
-    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || this.eink.enabled();
-    el?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    const scroll = () => {
+      const el = this.host.nativeElement.querySelector(`[data-game="${CSS.escape(gameId)}"]`);
+      const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || this.eink.enabled();
+      el?.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' });
+    };
+    if (this.sections.reveal(gameId)) afterNextRender(scroll, { injector: this.injector }); else scroll();
     this.flashBoard(gameId, kind);
   }
 
