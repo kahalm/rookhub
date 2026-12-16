@@ -690,7 +690,7 @@
     "privacy": {
       "title": "Adatvédelmi nyilatkozat",
       "link": "Adatvédelmi nyilatkozat",
-      "updated": "Utoljára frissítve: 2026. december 13.",
+      "updated": "Utoljára frissítve: 2026. december 16.",
       "tocTitle": "Tartalom",
       "intro": "A RookHub egy sakk-edzőplatform (feladványok, végtelen mód, tanfolyamok, repertoárok). Ez a nyilatkozat elmagyarázza, hogyan kezeljük a személyes adatokat a GDPR alapján.",
       "introLeagueHub": "A LeagueHub (a RookHub része) összeállítás-előrejelzéseket készít csapatmérkőzésekhez, és vezeti a résztvevő klubok játszmaadatbázisát. A fiók ugyanaz, mint a RookHubon. Ez a nyilatkozat a személyes adatok GDPR szerinti kezeléséről tájékoztat.",
@@ -876,7 +876,8 @@
       "back": "Vissza a bejelentkezéshez",
       "introTurnier": "A RookHub versenyoldala a chess-results.com nyilvános versenyadatait és az általad megjelölt versenyeket mutatja. Ugyanazt a fiókot használja, mint a RookHub.",
       "dataVisitorCountry": "Látogatók származása: a „RookHub világszerte” térképhez az IP-címből meghatározzuk az országot, helyben, a saját szerverünkön, a DB-IP országlistájával (IP Geolocation by DB-IP, CC BY 4.0). Naponta csak egy számlálót tárolunk álnevesített azonosítóval, az országgal és a lekérések számával; az IP-címet nem tároljuk. A bejelentkezett fiókok ebből csak azt látják, hány felhasználó érkezett melyik országból.",
-      "kidVisitorCountry": "Megszámoljuk, mely országokból jönnek a látogatók. Az internetcímedet ehhez nem tároljuk."
+      "kidVisitorCountry": "Megszámoljuk, mely országokból jönnek a látogatók. Az internetcímedet ehhez nem tároljuk.",
+      "dataRct": "Real Chess Training: ha ott összekapcsoltad a RookHub-fiókodat, a Real Chess Training (ugyanaz az üzemeltető) naponta közli velünk, hány másodpercet számoltál, a fiókod számával együtt. Ezt edzésidőként számoljuk. Állásokat, lépéseket és értékeléseket nem továbbít. Ha megszünteted a kapcsolatot, semmi sem adódik hozzá többé."
     },
     "impressum": {
       "title": "Impresszum",
@@ -3511,7 +3512,8 @@
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
       "boardGame": "Táblás játszmák",
-      "lesson": "Edzői órák"
+      "lesson": "Edzői órák",
+      "rct": "Real Chess Training"
     },
     "undatedGame": "Egy táblás játszma még nem számít edzésidőnek, mert hiányzik a dátuma:",
     "undatedGames": "{{count}} táblás játszma még nem számít edzésidőnek, mert hiányzik a dátumuk:",
@@ -8373,7 +8375,8 @@
         "woodpecker": "Woodpecker",
         "board": "Táblás játszmák",
         "offline": "Offline edzés",
-        "lessons": "Edzői órák"
+        "lessons": "Edzői órák",
+        "rct": "Real Chess Training"
       },
       "days": {
         "title": "Edzésnapok",

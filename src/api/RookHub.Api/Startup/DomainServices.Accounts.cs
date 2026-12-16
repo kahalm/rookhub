@@ -17,6 +17,7 @@ public static partial class DomainServicesSetup
         // Anmeldung bei RCT mit dem RookHub-Konto: Codes im Speicher, daher Singleton.
         services.AddSingleton<RctConnectCodeStore>();
         services.AddScoped<RctConnectService>();
+        services.AddScoped<RctTrainingService>();
         services.AddScoped<ViewStateService>();
         services.AddScoped<ProfileService>();
         services.AddScoped<ApiTokenService>();

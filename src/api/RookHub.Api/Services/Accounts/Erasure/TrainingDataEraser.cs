@@ -48,6 +48,7 @@ internal static class TrainingDataEraser
         var (db, userId) = (ctx.Db, ctx.UserId);
         // Jahresrückblicke: öffentlicher Link, eigene Angaben und Kontonamen der Schachseiten.
         db.YearReviews.RemoveRange(await db.YearReviews.Where(x => x.UserId == userId).ToListAsync());
+        db.RctTrainingDays.RemoveRange(await db.RctTrainingDays.Where(x => x.UserId == userId).ToListAsync());
         // Eigene Aktivitäts-Vorlagen und laufende Timer: Freitext-Bezeichnungen = PII.
         db.ActivityPresets.RemoveRange(await db.ActivityPresets.Where(x => x.UserId == userId).ToListAsync());
         db.ActivityTimers.RemoveRange(await db.ActivityTimers.Where(x => x.UserId == userId).ToListAsync());

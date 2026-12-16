@@ -7863,6 +7863,34 @@ namespace RookHub.Api.Migrations
                     b.ToTable("PuzzleTags");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.RctTrainingDay", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Seconds")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Day")
+                        .IsUnique();
+
+                    b.ToTable("RctTrainingDays");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.RememberedPosition", b =>
                 {
                     b.Property<int>("Id")
@@ -12923,6 +12951,17 @@ namespace RookHub.Api.Migrations
                     b.Navigation("Puzzle");
 
                     b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.RctTrainingDay", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.RememberedPosition", b =>

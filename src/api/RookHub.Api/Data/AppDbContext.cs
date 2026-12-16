@@ -166,6 +166,7 @@ public partial class AppDbContext : DbContext
     public DbSet<PlayTimeDaily> PlayTimeDailies => Set<PlayTimeDaily>();
     public DbSet<PlayTimeSync> PlayTimeSyncs => Set<PlayTimeSync>();
     public DbSet<YearReview> YearReviews => Set<YearReview>();
+    public DbSet<RctTrainingDay> RctTrainingDays => Set<RctTrainingDay>();
     public DbSet<ChessableCredential> ChessableCredentials => Set<ChessableCredential>();
     public DbSet<LichessEngineCredential> LichessEngineCredentials => Set<LichessEngineCredential>();
     public DbSet<ExternalEngineRegistration> ExternalEngineRegistrations => Set<ExternalEngineRegistration>();

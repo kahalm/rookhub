@@ -134,6 +134,7 @@ import { PRIVACY_PERIODS, privacyPeriodKey } from './privacy-periods';
             <li>{{ 'legal.privacy.dataAccount' | translate }}</li>
             <li>{{ 'legal.privacy.dataProfile' | translate }}</li>
             <li>{{ 'legal.privacy.dataUsage' | translate }}</li>
+            <li>{{ 'legal.privacy.dataRct' | translate }}</li>
             <li>{{ 'legal.privacy.dataTechnical' | translate }}</li>
             <li>{{ 'legal.privacy.dataIpCountry' | translate }}</li>
             <li>{{ 'legal.privacy.dataVisitorCountry' | translate }}</li>

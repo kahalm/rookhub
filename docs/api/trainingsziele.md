@@ -74,3 +74,9 @@ Stunde: Quelle `lessonSeconds`, Thema „Sonstiges“, überall wie die Partien 
 - Privater und allgemeiner Teil derselben Aufnahme zählen einmal (je Datum und je Videodatei).
 - Steht am selben Tag ein Eintrag „Coaching“ von Hand, zählt nur das Größere von beiden. Andere Einträge bleiben.
 - Deckel 6 h je Aufnahme.
+
+## Real Chess Training (1.161.0)
+
+Die aktive Rechenzeit verbundener Konten bei RCT: Quelle `rctSeconds`, Thema Taktik (wie ein Kalkulationsbuch ohne eigene Themen), am
+UTC-Tag der Buchung, überall wie die übrigen Quellen (`RctProgress`). Deckel 10 h je Tag. Die Tabelle im Verlauf zeigt die Spalte
+nur, wenn dort Zeit angefallen ist. Meldung der Tage: `docs/api/rct-anmeldung.md`.

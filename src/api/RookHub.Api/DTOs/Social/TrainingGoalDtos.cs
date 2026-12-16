@@ -184,6 +184,8 @@ public class SourceBreakdownDto
     public int BoardGameSeconds { get; set; }
     /// <summary>Trainerstunden: Dauer der eigenen Aufnahmen am Tag der Stunde.</summary>
     public int LessonSeconds { get; set; }
+    /// <summary>Aktive Rechenzeit in „Real Chess Training“ (verbundenes Konto).</summary>
+    public int RctSeconds { get; set; }
 }
 
 /// <summary>Aufschlüsselung von Trainingssekunden nach <b>Thema</b> (Phase/Taktik, best-effort;

@@ -39,6 +39,8 @@ public sealed class YearReviewTimeDto
     public long BoardGameSeconds { get; set; }
     /// <summary>Trainerstunden (Dauer der eigenen Aufnahmen).</summary>
     public long LessonSeconds { get; set; }
+    /// <summary>Aktive Rechenzeit in „Real Chess Training“.</summary>
+    public long RctSeconds { get; set; }
     public long OfflineSeconds { get; set; }
     public bool ChessableOwn { get; set; }
     public bool OfflineOwn { get; set; }

@@ -185,7 +185,7 @@ public class RctConnectServiceTests : IDisposable
     public void IsValidRequest_State(string state, bool ok) =>
         Assert.Equal(ok, RctConnectService.IsValidRequest(state, RctConnectCodeStore.ChallengeFor(Verifier)));
 
-    private RctConnectController Controller(RctConnectService svc) => new(svc)
+    private RctConnectController Controller(RctConnectService svc) => new(svc, new RctTrainingService(_db, svc))
     {
         ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
     };

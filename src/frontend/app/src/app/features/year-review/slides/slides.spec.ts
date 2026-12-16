@@ -52,10 +52,11 @@ describe('Jahresrückblick: Folien', () => {
   it('Partien am Brett stehen als eigene Zeile der Trainingszeit', () => {
     const r = sampleReview();
     expect(texts(build(r)[1]).join('|')).not.toContain('board');
-    r.time = { ...r.time, boardGameSeconds: 89_000, lessonSeconds: 95_000, totalSeconds: r.time.totalSeconds + 184_000 };
+    r.time = { ...r.time, boardGameSeconds: 89_000, lessonSeconds: 95_000, rctSeconds: 7_200, totalSeconds: r.time.totalSeconds + 191_200 };
     const t = texts(build(r)[1]);
     expect(t).toContain('board');
     expect(t).toContain('lessons');
+    expect(t).toContain('rct');
     expect(t.indexOf('board')).toBeLessThan(t.indexOf('puzzles'));
   });
 

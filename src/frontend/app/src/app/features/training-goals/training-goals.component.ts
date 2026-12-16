@@ -298,6 +298,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                               <th>{{ 'trainingGoals.source.woodpecker' | translate }}</th>
                               <th>{{ 'trainingGoals.source.boardGame' | translate }}</th>
                               <th>{{ 'trainingGoals.source.lesson' | translate }}</th>
+                              @if (hasRct) { <th>{{ 'trainingGoals.source.rct' | translate }}</th> }
                               <th>{{ 'trainingGoals.cat.play' | translate }}</th>
                             </tr>
                           </thead>
@@ -312,6 +313,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                                 <td>{{ durValue(d.bySource.woodpeckerSeconds) }} <span class="unit">{{ durUnit(d.bySource.woodpeckerSeconds) | translate }}</span></td>
                                 <td>{{ durValue(d.bySource.boardGameSeconds) }} <span class="unit">{{ durUnit(d.bySource.boardGameSeconds) | translate }}</span></td>
                                 <td>{{ durValue(d.bySource.lessonSeconds) }} <span class="unit">{{ durUnit(d.bySource.lessonSeconds) | translate }}</span></td>
+                                @if (hasRct) { <td>{{ durValue(d.bySource.rctSeconds) }} <span class="unit">{{ durUnit(d.bySource.rctSeconds) | translate }}</span></td> }
                                 <td>{{ d.playGames }} <span class="unit">{{ 'trainingGoals.games' | translate }}</span></td>
                               </tr>
                             }
@@ -474,7 +476,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     table.history { width: 100%; border-collapse: collapse; font-size: .9rem; }
     table.history th, table.history td { text-align: right; padding: 6px 10px; white-space: nowrap; }
     table.history th.th-date, table.history td.td-date { text-align: left; font-variant-numeric: tabular-nums; }
-    table.history thead th { font-weight: 600; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+    table.history thead th { white-space: normal; vertical-align: bottom; font-weight: 600; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
     table.history tbody tr { border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     table.history td { font-variant-numeric: tabular-nums; }
     table.history td.strong { font-weight: 600; }
@@ -503,6 +505,8 @@ export class TrainingGoalsComponent implements OnInit {
   tracker: GoalCell[][] = [];
   /** Tage mit Aktivität, neueste zuerst — für die Tageshistory-Tabelle. */
   historyDays: TrackerDay[] = [];
+  /** Die Spalte „Real Chess Training“ gibt es nur, wenn dort Zeit angefallen ist (verbundene Konten sind die Ausnahme). */
+  hasRct = false;
   edit: TrainingGoalInput = { dailyMinutes: 0, playGames: 0, weeklyDaysTarget: 0 };
 
   // Aufschlüsselung von heute (Heute-Karte), vorgerechnet fürs Template.
@@ -562,6 +566,7 @@ export class TrainingGoalsComponent implements OnInit {
       ['trainingGoals.source.woodpecker', b.woodpeckerSeconds],
       ['trainingGoals.source.boardGame', b.boardGameSeconds],
       ['trainingGoals.source.lesson', b.lessonSeconds],
+      ['trainingGoals.source.rct', b.rctSeconds],
     ] as [string, number][]).filter(([, sec]) => sec > 0).map(([key, seconds]) => ({ key, seconds }));
   }
 
@@ -595,6 +600,7 @@ export class TrainingGoalsComponent implements OnInit {
         this.series = series.days;
         this.tracker = tracker.days.length ? buildGoalTracker(tracker.days, new Date(), weeks) : [];
         this.historyDays = orderHistory(tracker.days); // neueste zuerst
+        this.hasRct = tracker.days.some(d => d.bySource.rctSeconds > 0);
         this.manualList = manual;
         this.loading = false;
       },

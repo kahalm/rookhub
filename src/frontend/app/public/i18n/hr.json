@@ -1059,7 +1059,7 @@
     "privacy": {
       "title": "Pravila o privatnosti",
       "link": "Pravila o privatnosti",
-      "updated": "Zadnja izmjena: 13. prosinca 2026.",
+      "updated": "Zadnja izmjena: 16. prosinca 2026.",
       "tocTitle": "Sadržaj",
       "intro": "RookHub je platforma za šahovsku obuku (zagonetke, beskonačni način, tečajevi, repertoari). Ova pravila objašnjavaju kako se osobni podaci obrađuju prema GDPR-u.",
       "introLeagueHub": "LeagueHub (dio RookHuba) izrađuje prognoze postava za ekipne mečeve i vodi bazu partija klubova sudionika. Račun je isti kao na RookHubu. Ova izjava objašnjava obradu osobnih podataka prema GDPR-u.",
@@ -1245,7 +1245,8 @@
       "back": "Natrag na prijavu",
       "introTurnier": "Turnirska stranica RookHuba prikazuje javne podatke o turnirima s chess-results.com i turnire koje si spremio. Koristi isti račun kao RookHub.",
       "dataVisitorCountry": "Podrijetlo posjetitelja: za kartu „RookHub diljem svijeta“ iz IP adrese određujemo zemlju, lokalno na našem poslužitelju pomoću popisa zemalja DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Po danu spremamo samo brojač s pseudonimnom oznakom, zemljom i brojem poziva; IP adresa se ne sprema. Prijavljeni računi iz toga vide samo koliko je korisnika došlo iz koje zemlje.",
-      "kidVisitorCountry": "Brojimo iz kojih zemalja dolaze posjetitelji. Tvoju internetsku adresu pritom ne spremamo."
+      "kidVisitorCountry": "Brojimo iz kojih zemalja dolaze posjetitelji. Tvoju internetsku adresu pritom ne spremamo.",
+      "dataRct": "Real Chess Training: ako si ondje povezao/la svoj RookHub račun, Real Chess Training (istog operatora) javlja nam koliko si sekundi dnevno računao/la, zajedno s brojem tvog računa. To brojimo kao vrijeme treninga. Pozicije, potezi i ocjene ne prenose se. Kad prekineš vezu između računa, više se ništa ne dodaje."
     },
     "impressum": {
       "title": "Impresum",
@@ -4735,7 +4736,8 @@
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
       "boardGame": "Partije za pločom",
-      "lesson": "Sati s trenerom"
+      "lesson": "Sati s trenerom",
+      "rct": "Real Chess Training"
     },
     "undatedGame": "Jedna partija za pločom još se ne računa kao vrijeme treninga jer joj nedostaje datum:",
     "undatedGames": "Partije za pločom koje se još ne računaju kao vrijeme treninga jer im nedostaje datum ({{count}}):",
@@ -8373,7 +8375,8 @@
         "woodpecker": "Woodpecker",
         "board": "Partije za pločom",
         "offline": "Offline trening",
-        "lessons": "Sati s trenerom"
+        "lessons": "Sati s trenerom",
+        "rct": "Real Chess Training"
       },
       "days": {
         "title": "Dani treninga",

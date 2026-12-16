@@ -102,4 +102,27 @@ public class BoardGameTimeSqlTests(BoardGameTimeFixture fixture) : IAsyncLifetim
         var commands = _db.GetService<IMigrationsSqlGenerator>().Generate(migrations.CreateMigration(type, _db.Database.ProviderName!).UpOperations);
         foreach (var c in commands) await _db.Database.ExecuteSqlRawAsync(c.CommandText);
     }
+
+    [MySqlFact]
+    public async Task RctDays_AreStoredOncePerDay_AndTheMigrationRunsTwice()
+    {
+        var user = new AppUser { Username = "rct", Email = "rct@t.local", PasswordHash = "x", IsAdmin = true };
+        _db.AppUsers.Add(user);
+        await _db.SaveChangesAsync();
+        var config = new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
+        var service = new RookHub.Api.Services.Accounts.RctTrainingService(_db, new RookHub.Api.Services.Accounts.RctConnectService(_db,
+            new RookHub.Api.Services.Accounts.RctConnectCodeStore(TimeProvider.System), config,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<RookHub.Api.Services.Accounts.RctConnectService>.Instance));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        foreach (var seconds in new[] { 600, 600, 900, 700 })
+            Assert.Empty((await service.StoreAsync([new(user.Id, today, seconds)], default)).IgnoredUsers);
+        Assert.Equal(900, (await _db.RctTrainingDays.AsNoTracking().SingleAsync()).Seconds);
+        Assert.Equal(900, (await new TrainingGoalService(_db).GetTrackerAsync(user.Id, 1)).BreakdownBySource.RctSeconds);
+
+        var migrations = _db.GetService<IMigrationsAssembly>();
+        var type = migrations.Migrations.Single(m => m.Key.EndsWith("_RctTrainingDays")).Value;
+        foreach (var c in _db.GetService<IMigrationsSqlGenerator>().Generate(migrations.CreateMigration(type, _db.Database.ProviderName!).UpOperations))
+            await _db.Database.ExecuteSqlRawAsync(c.CommandText);
+        Assert.Equal(1, await _db.RctTrainingDays.CountAsync());
+    }
 }

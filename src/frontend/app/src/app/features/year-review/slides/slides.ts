@@ -125,6 +125,7 @@ class SlidePainter {
       { label: this.t('time.woodpecker'), seconds: t.woodpeckerSeconds },
       { label: this.t('time.board'), seconds: t.boardGameSeconds },
       { label: this.t('time.lessons'), seconds: t.lessonSeconds },
+      { label: this.t('time.rct'), seconds: t.rctSeconds },
       { label: this.t('time.offline') + this.star(t.offlineOwn), seconds: t.offlineSeconds },
     ].filter(s => s.seconds >= 60).sort((a, b) => b.seconds - a.seconds);
   };

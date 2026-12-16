@@ -229,10 +229,48 @@ describe('TrainingGoalsComponent d12', () => {
     const comp = new TrainingGoalsComponent({} as any, {} as any, { instant: (k: string) => k } as any, {} as any, {} as any);
     const parts = comp.historyParts({
       date: '2026-11-30', status: 'full', totalSeconds: 3600, playGames: 2,
-      bySource: { randomPuzzleSeconds: 1860, courseBookSeconds: 1740, chessableSeconds: 0, woodpeckerSeconds: 0, boardGameSeconds: 0, lessonSeconds: 0 },
+      bySource: { randomPuzzleSeconds: 1860, courseBookSeconds: 1740, chessableSeconds: 0, woodpeckerSeconds: 0, boardGameSeconds: 0, lessonSeconds: 0, rctSeconds: 0 },
     } as any);
     expect(parts.map(p => p.key)).toEqual(['trainingGoals.source.randomPuzzle', 'trainingGoals.source.courseBook']);
   });
+});
+
+/** 1.161.0: Zeit aus Real Chess Training haben nur verbundene Konten — ohne sie keine leere Spalte. */
+describe('TrainingGoalsComponent Spalte „Real Chess Training“', () => {
+  for (const seconds of [0, 1200]) {
+    it(seconds ? 'steht da, sobald dort Zeit anfiel' : 'fehlt ohne Zeit', async () => {
+      await TestBed.configureTestingModule({
+        imports: [TrainingGoalsComponent],
+        providers: [
+          provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideRouter([]),
+          { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ tab: 'history' }) } } },
+          provideTranslateService({ fallbackLang: 'en' }),
+        ],
+      }).compileComponents();
+      const fixture = TestBed.createComponent(TrainingGoalsComponent);
+      const http = TestBed.inject(HttpTestingController);
+      fixture.detectChanges();
+      const goal = { dailyMinutes: 0, playGames: 0, weeklyDaysTarget: 0, source: 'none' };
+      const bySource = { randomPuzzleSeconds: 60, courseBookSeconds: 0, chessableSeconds: 0, woodpeckerSeconds: 0, boardGameSeconds: 0, lessonSeconds: 0, rctSeconds: seconds };
+      const days = [{ date: '2026-12-16', status: 'none', totalSeconds: 60 + seconds, playGames: 0, bySource, byTheme: {}, hasManual: false }];
+      const answer = (url: string, body: object) => http.expectOne(r => r.method === 'GET' && r.url === url).flush(body);
+      answer('/api/training-goals', goal);
+      answer('/api/training-goals/today', { goal, daily: {}, play: {}, bySource, byTheme: {}, status: 'none', weekDaysMet: 0, weeklyDaysTarget: 0 });
+      answer('/api/training-goals/tracker', { goal, breakdownBySource: bySource, breakdownByTheme: {}, days });
+      answer('/api/training-goals/daily-series', { days });
+      http.match(r => r.url.startsWith('/api/training-goals/manual')).forEach(r => r.flush([]));
+      expect(fixture.componentInstance.hasRct).toBe(seconds > 0);
+      fixture.componentRef.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const heads = Array.from(fixture.nativeElement.querySelectorAll('table.history th')) as HTMLElement[];
+      const cells = fixture.nativeElement.querySelectorAll('table.history tbody td');
+      expect(heads.length).toBe(seconds ? 10 : 9);
+      expect(cells.length).toBe(heads.length);
+      expect(heads.some(h => h.textContent!.includes('trainingGoals.source.rct'))).toBe(seconds > 0);
+    });
+  }
 });
 
 /** Design-Check d13 (DESIGN 3.6): Ziele-Tracker und Balken im E-Ink-Modus in Helligkeitsstufen statt Gelb/Blau/Violett. */

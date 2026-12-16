@@ -16,7 +16,7 @@ internal sealed class YearReviewTraining
 {
     public const int TopCourses = 5;
 
-    public long Puzzle, Course, Woodpecker, Chessable, BoardGame, Lesson, Offline;
+    public long Puzzle, Course, Woodpecker, Chessable, BoardGame, Lesson, Rct, Offline;
     /// <summary>Klassische Partien am Brett im Jahr — aus derselben Liste wie ihre Zeit.</summary>
     public int LeagueGames, TournamentGames;
     public int ChessableMoves;
@@ -58,7 +58,7 @@ internal sealed class YearReviewTraining
         await ChessableProgress.AddAsync(db, userId, from, measured);
         await WoodpeckerProgress.AddAsync(db, userId, from, measured);
 
-        // Partien am Brett, Trainerstunden und Eingetragenes tragen nur ein Datum: zählt zu Summe und Tag, nicht zur Tagesstunde, und wird nicht umgerechnet.
+        // Partien am Brett, Trainerstunden, RCT-Tagessummen und Eingetragenes tragen nur ein Datum: zählt zu Summe und Tag, nicht zur Tagesstunde, und wird nicht umgerechnet.
         var dated = new TrainingDays((when, seconds, source) =>
         {
             var day = DateOnly.FromDateTime(when);
@@ -66,12 +66,14 @@ internal sealed class YearReviewTraining
             AddDay(day, seconds);
             if (source == TrainingSource.BoardGame) BoardGame += seconds;
             else if (source == TrainingSource.Lesson) Lesson += seconds;
+            else if (source == TrainingSource.Rct) Rct += seconds;
             else Offline += seconds;
         });
         var games = await BoardGameTimes.LoadAsync(db, userId, period.FirstDay);
         BoardGameProgress.Merge(games, period.FirstDay, dated);
         LeagueGames = games.Count(g => g.Kind == OfficialBoardGame.League && g.Date is { } d && period.Contains(d));
         TournamentGames = games.Count(g => g.Kind == OfficialBoardGame.Single && g.Date is { } d && period.Contains(d));
+        await RctProgress.AddAsync(db, userId, from, dated);
         await LessonProgress.AddWithManualAsync(db, userId, from, dated);
     }
 

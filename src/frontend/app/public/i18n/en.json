@@ -1059,7 +1059,7 @@
     "privacy": {
       "title": "Privacy Policy",
       "link": "Privacy policy",
-      "updated": "Last updated: 13 December 2026",
+      "updated": "Last updated: 16 December 2026",
       "tocTitle": "Contents",
       "intro": "RookHub is a chess training platform (puzzles, endless mode, courses, repertoires). This policy explains how personal data is processed under the GDPR.",
       "introLeagueHub": "LeagueHub (part of RookHub) prepares lineup forecasts for team matches and keeps the game database of participating clubs. The account is the same as on RookHub. This statement explains how personal data is processed under the GDPR.",
@@ -1245,7 +1245,8 @@
       "back": "Back to login",
       "introTurnier": "The tournament site of RookHub shows public tournament data from chess-results.com and the tournaments you bookmark. It uses the same account as RookHub.",
       "dataVisitorCountry": "Visitor origins: for the map “RookHub worldwide” we determine the country from the IP address, locally on our server with the country list of DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Per day we store only a counter with a pseudonymous identifier, the country and the number of page requests; the IP address is not stored. Signed-in accounts only see how many users came from which country.",
-      "kidVisitorCountry": "We count which countries visitors come from. Your internet address is not stored for this."
+      "kidVisitorCountry": "We count which countries visitors come from. Your internet address is not stored for this.",
+      "dataRct": "Real Chess Training: if you have connected your RookHub account there, Real Chess Training (run by the same operator) tells us how many seconds you spent calculating each day, together with the number of your account. We count this as training time. Positions, moves and ratings are not transferred. Once you disconnect the accounts, nothing more is added."
     },
     "impressum": {
       "title": "Imprint",
@@ -4735,7 +4736,8 @@
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
       "boardGame": "Over-the-board games",
-      "lesson": "Coaching sessions"
+      "lesson": "Coaching sessions",
+      "rct": "Real Chess Training"
     },
     "undatedGame": "One over-the-board game doesn't count as training time yet because its date is missing:",
     "undatedGames": "{{count}} over-the-board games don't count as training time yet because their date is missing:",
@@ -8373,7 +8375,8 @@
         "woodpecker": "Woodpecker",
         "board": "Over-the-board games",
         "offline": "Offline training",
-        "lessons": "Coaching sessions"
+        "lessons": "Coaching sessions",
+        "rct": "Real Chess Training"
       },
       "days": {
         "title": "Training days",

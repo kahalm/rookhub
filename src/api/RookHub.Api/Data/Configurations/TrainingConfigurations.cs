@@ -112,3 +112,12 @@ internal sealed class YearReviewConfiguration : IEntityTypeConfiguration<YearRev
         e.Property(r => r.ExternalJson).HasColumnType("longtext");
     }
 }
+
+internal sealed class RctTrainingDayConfiguration : IEntityTypeConfiguration<RctTrainingDay>
+{
+    public void Configure(EntityTypeBuilder<RctTrainingDay> e)
+    {
+        e.HasOne(d => d.User).WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(d => new { d.UserId, d.Day }).IsUnique();
+    }
+}

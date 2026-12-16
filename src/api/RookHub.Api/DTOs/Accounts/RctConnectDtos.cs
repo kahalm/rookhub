@@ -49,3 +49,17 @@ public class RctConnectAccessDto
 {
     public bool Allowed { get; set; }
 }
+
+/// <summary>RCT-API → RookHub: Rechenzeit als TAGESSUMMEN (kein Zuwachs) — dieselbe Meldung zweimal ändert nichts.</summary>
+public class RctTrainingRequest
+{
+    [Required] public List<RctTrainingEntry> Days { get; set; } = [];
+}
+
+/// <param name="UserId">RookHub-Konto.</param>
+/// <param name="Day">UTC-Tag, an dem RCT die Zeit gebucht hat.</param>
+public record RctTrainingEntry(int UserId, DateOnly Day, int Seconds);
+
+/// <summary>Konten, deren Tage RookHub nicht übernommen hat (unbekannt, gelöscht, gesperrt, ohne Recht — ohne Unterschied).
+/// RCT behält diese Tage und meldet sie später wieder.</summary>
+public record RctTrainingResultDto(List<int> IgnoredUsers);

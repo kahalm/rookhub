@@ -1059,7 +1059,7 @@
     "privacy": {
       "title": "Datenschutzerklärung",
       "link": "Datenschutzerklärung",
-      "updated": "Stand: 13. Dezember 2026",
+      "updated": "Stand: 16. Dezember 2026",
       "tocTitle": "Inhalt",
       "intro": "RookHub ist eine Schach-Trainingsplattform (Puzzles, Endlosmodus, Kurse, Repertoires). Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
       "introLeagueHub": "LeagueHub (Teil von RookHub) erstellt Aufstellungs-Prognosen für Mannschaftskämpfe und führt die Partiedatenbank teilnehmender Vereine. Das Konto ist dasselbe wie bei RookHub. Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
@@ -1245,7 +1245,8 @@
       "back": "Zurück zur Anmeldung",
       "introTurnier": "Die Turnierseite von RookHub zeigt öffentliche Turnierdaten aus chess-results.com und deine gemerkten Turniere. Sie nutzt dasselbe Konto wie RookHub.",
       "dataVisitorCountry": "Besucher-Herkunft: Für die Karte „RookHub weltweit“ bestimmen wir aus der IP-Adresse das Land, lokal auf unserem Server mit der Länderliste von DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Gespeichert wird je Tag nur ein Zähler mit einer pseudonymen Kennung, dem Land und der Zahl der Aufrufe; die IP-Adresse wird nicht gespeichert. Angemeldete Konten sehen daraus nur, wie viele Benutzer aus welchem Land kamen.",
-      "kidVisitorCountry": "Wir zählen, aus welchen Ländern die Besucher kommen. Deine Internet-Adresse speichern wir dabei nicht."
+      "kidVisitorCountry": "Wir zählen, aus welchen Ländern die Besucher kommen. Deine Internet-Adresse speichern wir dabei nicht.",
+      "dataRct": "Real Chess Training: Hast du dein RookHub-Konto dort verbunden, meldet uns Real Chess Training (vom selben Betreiber) je Tag, wie viele Sekunden du gerechnet hast, zusammen mit der Nummer deines Kontos. Daraus entsteht deine Trainingszeit. Stellungen, Züge und Bewertungen werden nicht übertragen. Trennst du die Konten, kommt nichts mehr dazu."
     },
     "impressum": {
       "title": "Impressum",
@@ -4735,7 +4736,8 @@
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
       "boardGame": "Partien am Brett",
-      "lesson": "Trainerstunden"
+      "lesson": "Trainerstunden",
+      "rct": "Real Chess Training"
     },
     "undatedGame": "Eine Partie am Brett zählt noch nicht als Trainingszeit, weil ihr Datum fehlt:",
     "undatedGames": "{{count}} Partien am Brett zählen noch nicht als Trainingszeit, weil ihr Datum fehlt:",
@@ -8373,7 +8375,8 @@
         "woodpecker": "Woodpecker",
         "board": "Partien am Brett",
         "offline": "Offline-Training",
-        "lessons": "Trainerstunden"
+        "lessons": "Trainerstunden",
+        "rct": "Real Chess Training"
       },
       "days": {
         "title": "Trainingstage",

@@ -30,6 +30,7 @@ export interface YearReviewTime {
   chessableSeconds: number;
   boardGameSeconds: number;
   lessonSeconds: number;
+  rctSeconds: number;
   offlineSeconds: number;
   chessableOwn: boolean;
   offlineOwn: boolean;

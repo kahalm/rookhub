@@ -228,6 +228,7 @@ public class EndpointAuthInventoryTests
         "POST /api/auth/rh-session/end",                             // AuthController.EndSharedSession (Abmelden loescht nur ein Cookie — dafuer angemeldet sein zu muessen waere die verkehrte Antwort)
         "POST /api/rct-connect/exchange",                            // RctConnectController.Exchange (nur die RCT-API: gemeinsames Geheimnis im Header + Einmal-Code + PKCE)
         "POST /api/rct-connect/access",                              // RctConnectController.Access (nur die RCT-API: gemeinsames Geheimnis im Header; Antwort ist allein ja/nein)
+        "POST /api/rct-connect/training",                            // RctConnectController.Training (nur die RCT-API: gemeinsames Geheimnis im Header; Tagessummen, Antwort nennt nur abgewiesene Konten)
         "POST /api/auth/login",                                      // AuthController.Login
         "POST /api/auth/register",                                   // AuthController.Register
         "POST /api/auth/reset-password",                             // AuthController.ResetPassword

@@ -142,8 +142,8 @@ public sealed class YearReviewService
         return new YearReviewTimeDto
         {
             PuzzleSeconds = t.Puzzle, CourseSeconds = t.Course, WoodpeckerSeconds = t.Woodpecker,
-            ChessableSeconds = chessable, BoardGameSeconds = t.BoardGame, LessonSeconds = t.Lesson, OfflineSeconds = offline,
-            TotalSeconds = t.Puzzle + t.Course + t.Woodpecker + chessable + t.BoardGame + t.Lesson + offline,
+            ChessableSeconds = chessable, BoardGameSeconds = t.BoardGame, LessonSeconds = t.Lesson, RctSeconds = t.Rct, OfflineSeconds = offline,
+            TotalSeconds = t.Puzzle + t.Course + t.Woodpecker + chessable + t.BoardGame + t.Lesson + t.Rct + offline,
             ChessableOwn = row?.ChessableMinutes != null,
             OfflineOwn = row?.ExtraOfflineMinutes > 0,
             ChessableMoves = row?.ChessableMoves ?? t.ChessableMoves,

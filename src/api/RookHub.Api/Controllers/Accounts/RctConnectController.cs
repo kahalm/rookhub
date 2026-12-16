@@ -10,12 +10,12 @@ namespace RookHub.Api.Controllers.Accounts;
 
 /// <summary>
 /// Anmeldung bei „Real Chess Training" mit dem RookHub-Konto (siehe <see cref="RctConnectService"/>). Zwei Seiten:
-/// <c>GET</c>/<c>code</c> ruft die RookHub-Oberfläche mit der Sitzung des Nutzers, <c>exchange</c>/<c>access</c> nur die
+/// <c>GET</c>/<c>code</c> ruft die RookHub-Oberfläche mit der Sitzung des Nutzers, <c>exchange</c>/<c>access</c>/<c>training</c> nur die
 /// RCT-API mit dem gemeinsamen Geheimnis. Ohne Konfiguration gibt es die Endpunkte nicht (404).
 /// </summary>
 [ApiController]
 [Route("api/rct-connect")]
-public class RctConnectController(RctConnectService service) : BaseApiController
+public class RctConnectController(RctConnectService service, RctTrainingService training) : BaseApiController
 {
     public const string SecretHeader = "X-Rct-Secret";
 
@@ -62,5 +62,19 @@ public class RctConnectController(RctConnectService service) : BaseApiController
         if (!service.Enabled) return NotFound();
         if (!service.IsValidSecret(secret)) return Unauthorized();
         return Ok(new RctConnectAccessDto { Allowed = await service.IsAllowedAsync(req.UserId, ct) });
+    }
+
+    /// <summary>Rechenzeit aus RCT als Tagessummen. Ungültige Meldung: 400, nichts wird gespeichert.</summary>
+    [HttpPost("training")]
+    [AllowAnonymous]
+    [RequestSizeLimit(64 * 1024)]
+    [EnableRateLimiting(RateLimitPartitions.RctTrainingPolicy)]
+    public async Task<ActionResult<RctTrainingResultDto>> Training(
+        RctTrainingRequest req, [FromHeader(Name = SecretHeader)] string? secret, CancellationToken ct)
+    {
+        if (!service.Enabled) return NotFound();
+        if (!service.IsValidSecret(secret)) return Unauthorized();
+        if (!training.IsValid(req.Days)) return BadRequest(new { reason = "invalidDays" });
+        return Ok(await training.StoreAsync(req.Days, ct));
     }
 }

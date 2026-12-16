@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.161.0', date: '2026-12-16', changes: [
+      {
+        en: 'If you have connected your account in Real Chess Training, the time you spend calculating there now counts as training time here too: in your daily goal, your history and your year in review. Only time from now on counts, and only the seconds per day are transferred.',
+        de: 'Hast du dein Konto in Real Chess Training verbunden, zählt deine Rechenzeit von dort jetzt auch hier als Trainingszeit: im Tagesziel, im Verlauf und im Jahresrückblick. Es zählt nur Zeit ab jetzt, und übertragen werden nur die Sekunden je Tag.',
+      },
+    ],
+  },
+  {
     version: '1.160.0', date: '2026-12-16', changes: [
       {
         en: 'All your own classical over-the-board games now count as training time, not just the ones from a scoresheet. League and tournament games you haven’t saved count with 4 hours on the day of the round. Online games, byes and forfeits never count. If nothing shows that an imported game was classical, you can enter its duration on the game page.',

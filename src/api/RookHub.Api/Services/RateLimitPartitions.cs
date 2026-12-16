@@ -75,6 +75,10 @@ public static class RateLimitPartitions
     /// alle fünf Minuten eine Rechteabfrage — 240 reicht für über 1000 gleichzeitig aktive.</summary>
     public const int RctConnectPermitPerMinute = 240;
 
+    /// <summary>Trainingszeit aus RCT: ein Hintergrunddienst meldet alle paar Minuten in Stapeln.</summary>
+    public const string RctTrainingPolicy = "rct-training";
+    public const int RctTrainingPermitPerMinute = 30;
+
     /// <summary>Policy-Name der nutzer-ausgeloesten Crawler-Auftraege (Crawl, Spieler-Details, Vereine nachtragen,
     /// Runden-Monitor einschalten).</summary>
     public const string CrawlerRequestPolicy = "user-crawl";
@@ -251,6 +255,9 @@ public static class RateLimitPartitions
     /// <summary>Anmeldung bei RCT: Code holen je Konto, einlösen und Rechteabfrage (nur die RCT-API) je Adresse.</summary>
     public static RateLimitPartition<string> RctConnect(HttpContext ctx, int scale) =>
         FixedWindow(UserOrIp(ctx), RctConnectPermitPerMinute * scale);
+
+    public static RateLimitPartition<string> RctTraining(HttpContext ctx, int scale) =>
+        FixedWindow("rct-training:" + ClientIp(ctx), RctTrainingPermitPerMinute * scale);
 
     public static RateLimitPartition<string> UserSocial(HttpContext ctx, int scale) =>
         FixedWindow(UserOrIp(ctx), UserSocialPermitPerMinute * scale);

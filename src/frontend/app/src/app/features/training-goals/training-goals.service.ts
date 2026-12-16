@@ -33,6 +33,8 @@ export interface SourceBreakdown {
   boardGameSeconds: number;
   /** Trainerstunden: Dauer der eigenen Aufnahmen am Tag der Stunde. */
   lessonSeconds: number;
+  /** Aktive Rechenzeit in „Real Chess Training“ (verbundenes Konto). */
+  rctSeconds: number;
 }
 
 /** Aufschlüsselung von Trainingssekunden nach Thema (Rest → otherSeconds). */
@@ -52,6 +54,7 @@ export const SOURCE_KEYS: { key: keyof SourceBreakdown; label: string }[] = [
   { key: 'woodpeckerSeconds', label: 'woodpecker' },
   { key: 'boardGameSeconds', label: 'boardGame' },
   { key: 'lessonSeconds', label: 'lesson' },
+  { key: 'rctSeconds', label: 'rct' },
 ];
 
 /** Schlüssel der Themen-Aufschlüsselung (für Template-Iteration mit i18n). */

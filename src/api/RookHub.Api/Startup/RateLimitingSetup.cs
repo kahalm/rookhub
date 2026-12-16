@@ -59,6 +59,8 @@ public static class RateLimitingSetup
             RookHub.Api.Services.RateLimitPartitions.AuthHandoff(ctx, permitScale));
         options.AddPolicy("rct-connect", ctx =>
             RookHub.Api.Services.RateLimitPartitions.RctConnect(ctx, permitScale));
+        options.AddPolicy("rct-training", ctx =>
+            RookHub.Api.Services.RateLimitPartitions.RctTraining(ctx, permitScale));
         // Offene Endpunkte nach ZWECK getrennt (vorher teilten sich 21 davon „anonymous-puzzle", 30/min je IP — eine
         // Schulklasse hinter einer NAT-Adresse sah in KidHub ab dem 16. Kind 429). Schlüssel und Deckel in
         // RateLimitPartitions: Kinderseite je IP mit hohem Deckel und ohne den globalen Topf; anonyme Stände und
