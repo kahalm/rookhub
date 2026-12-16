@@ -29,6 +29,8 @@ export interface SourceBreakdown {
   chessableSeconds: number;
   /** Woodpecker-Training (eigene Versuche; aus Kursen übernommene Zyklus-1-Versuche zählen unter courseBookSeconds). */
   woodpeckerSeconds: number;
+  /** Partien am Brett: eigene klassische Partien aus Partieformularen (Uhr oder pauschal 4 h). */
+  boardGameSeconds: number;
 }
 
 /** Aufschlüsselung von Trainingssekunden nach Thema (Rest → otherSeconds). */
@@ -46,6 +48,7 @@ export const SOURCE_KEYS: { key: keyof SourceBreakdown; label: string }[] = [
   { key: 'courseBookSeconds', label: 'courseBook' },
   { key: 'chessableSeconds', label: 'chessable' },
   { key: 'woodpeckerSeconds', label: 'woodpecker' },
+  { key: 'boardGameSeconds', label: 'boardGame' },
 ];
 
 /** Schlüssel der Themen-Aufschlüsselung (für Template-Iteration mit i18n). */

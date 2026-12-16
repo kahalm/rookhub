@@ -4,7 +4,7 @@ import { OwnYearReview, YearReview } from './year-review.models';
 export function sampleReview(over: Partial<YearReview> = {}): YearReview {
   return {
     year: 2026, name: 'Magda Muster', running: true, from: '2026-01-01', through: '2026-06-30',
-    time: { totalSeconds: 40000, puzzleSeconds: 20000, courseSeconds: 10000, woodpeckerSeconds: 0, chessableSeconds: 4000, offlineSeconds: 6000,
+    time: { totalSeconds: 40000, puzzleSeconds: 20000, courseSeconds: 10000, woodpeckerSeconds: 0, chessableSeconds: 4000, boardGameSeconds: 0, offlineSeconds: 6000,
       chessableOwn: false, offlineOwn: true, chessableMoves: 0, chessableMovesOwn: false },
     days: [{ date: '2026-03-01', level: 1 }, { date: '2026-03-02', level: 5 }],
     streak: { days: 2, from: '2026-03-01', to: '2026-03-02', own: false },

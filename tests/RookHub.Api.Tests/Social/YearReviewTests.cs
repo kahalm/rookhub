@@ -160,6 +160,22 @@ public class YearReviewTests : IDisposable
     }
 
     [Fact]
+    public async Task BoardGamesFromScoresheets_AreTheirOwnSource_OnTheDayOfTheGame_WithoutAnHour()
+    {
+        var u = await UserAsync();
+        _db.SavedGames.Add(new SavedGame { UserId = u.Id, Source = "scoresheet", OwnerSide = "white", White = "Ackermann", Black = "Berger", Pgn = "1. e4 e5 *", PlayedAt = Utc(12, 31, 0, 0, Year - 1), ShareToken = "bg1" });
+        _db.SavedGames.Add(new SavedGame { UserId = u.Id, Source = "scoresheet", OwnerSide = "white", White = "Ackermann", Black = "Huber", Pgn = "1. d4 d5 *", PlayedAt = Utc(5, 10, 0), ShareToken = "bg2" });
+        await _db.SaveChangesAsync();
+
+        var r = (await Service().GetOwnAsync(u.Id, Year)).Review;
+
+        Assert.Equal((14400L, 14400L, 0L), (r.Time.BoardGameSeconds, r.Time.TotalSeconds, r.Time.OfflineSeconds));
+        Assert.Equal(new DateOnly(Year, 5, 10), Assert.Single(r.Days).Date);
+        Assert.All(r.HourMinutes, m => Assert.Equal(0, m));
+        Assert.Equal((0, 0), (r.Games.League, r.Games.Tournament));   // nur Zeit, keine Partienzahl
+    }
+
+    [Fact]
     public async Task OwnNumbers_ChessableReplaces_OfflineAdds_StreakCreatesNoDays()
     {
         var u = await UserAsync();

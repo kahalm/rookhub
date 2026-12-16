@@ -137,7 +137,7 @@ public class TrainingGoalService
         return dto;
     }
 
-    private static string DailySeriesKey(int userId) => $"tg_daily_series_{userId}";
+    internal static string DailySeriesKey(int userId) => $"tg_daily_series_{userId}";
 
     /// <summary>Verwirft die gecachte Tagesreihe nach einer Änderung des Users in diesem Dienst.
     /// Die Seite lädt danach Tracker (frisch) und Tagesreihe gemeinsam neu — ohne das zeigte die

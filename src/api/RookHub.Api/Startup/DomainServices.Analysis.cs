@@ -108,6 +108,7 @@ public static partial class DomainServicesSetup
     {
         services.AddScoped<GameAnalysisService>();
         services.AddScoped<SavedGameService>();
+        services.AddScoped<BoardGameTimeService>();
         // Kopfdaten einer Lichess-Partie für „Partie speichern“ + Reparaturlauf (1.132.0, Prod-Partie 3120).
         services.AddScoped<ILichessGameHeaders, HttpLichessGameHeaders>();
         services.AddScoped<SavedGameLichessRepair>();

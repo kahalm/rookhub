@@ -16,7 +16,7 @@ Rückblick je Nutzer und Jahr als elf Folien zum Blättern, als Bilder und über
 
 ## Zählregeln
 
-- **Trainingszeit**: dieselben Quellen wie die Trainingsziele (Puzzles, Kurse, Woodpecker, Chessable) plus von Hand
+- **Trainingszeit**: dieselben Quellen wie die Trainingsziele (Puzzles, Kurse, Woodpecker, Chessable, Partien am Brett aus Partieformularen) plus von Hand
   eingetragenes Training (offline, Trainer) als eigener Posten. Tage mit Training sind nur echte Tage; je Tag geht nur eine
   Stufe 1–5 hinaus, keine Minuten.
 - **Tagesstunde**: Ortszeit des Browsers (über `refresh`), sonst `Europe/Vienna`. Von Hand Eingetragenes hat keine Uhrzeit.

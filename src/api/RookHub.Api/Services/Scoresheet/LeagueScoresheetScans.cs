@@ -208,6 +208,10 @@ internal sealed class LeagueScoresheetScans
             LeagueClubGameId = finalPgn != null ? clubGameId : null,
             Model = s.Model, NotationLanguage = s.NotationLanguage, ArchivedAt = now, ExpiresAt = now + ScoresheetScanService.ArchiveRetention,
         });
+        // Kopien in „Meine Partien“ merken sich die Herkunft über die Frist des Archivs hinaus (1.159.0).
+        if (finalPgn != null && clubGameId is int clubId)
+            foreach (var copy in await _db.SavedGames.Where(g => g.LeagueClubGameId == clubId && !g.FromScoresheet).ToListAsync())
+                copy.FromScoresheet = true;
         var pages = await _db.ScoresheetScanPages.AsNoTracking().Where(p => p.ScoresheetScanId == scanId)
             .Select(p => new { p.Page, p.Photo, p.ContentType }).ToListAsync();
         foreach (var p in pages)

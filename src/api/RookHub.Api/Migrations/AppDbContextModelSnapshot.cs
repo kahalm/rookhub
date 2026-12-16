@@ -8385,6 +8385,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("varchar(120)");
 
+                    b.Property<bool>("FromScoresheet")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int?>("GameAnalysisId")
                         .HasColumnType("int");
 
@@ -8437,6 +8440,9 @@ namespace RookHub.Api.Migrations
                     b.Property<string>("TimeControl")
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
+
+                    b.Property<int?>("TrainingMinutes")
+                        .HasColumnType("int");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");

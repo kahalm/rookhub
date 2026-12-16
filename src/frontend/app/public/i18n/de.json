@@ -4260,6 +4260,42 @@
       "guessRequest": "Zum Raten anfordern",
       "guessRequestHint": "Die Engine rechnet sie im Hintergrund; danach steht sie bei deinen Partien.",
       "onLichess": "auf Lichess öffnen"
+    },
+    "boardTime": {
+      "title": "Trainingszeit dieser Partie",
+      "counts": "Training: {{h}} h {{m}} min",
+      "origin": {
+        "clock": "von der Uhr",
+        "flat": "pauschal",
+        "own": "von dir gesetzt"
+      },
+      "off": {
+        "noDate": "Keine Trainingszeit: Datum fehlt",
+        "future": "Keine Trainingszeit: Datum liegt in der Zukunft",
+        "notOwn": "Keine Trainingszeit: deine Seite ist unbekannt",
+        "notClassical": "Keine Trainingszeit: keine klassische Partie",
+        "duplicate": "Keine Trainingszeit: schon gezählt",
+        "excluded": "Zählt nicht als Trainingszeit"
+      },
+      "info": {
+        "clock": "Berechnet aus den Uhrzeiten auf dem Formular: die verbrauchte Zeit beider Spieler zusammen.",
+        "flat": "Die Uhrzeiten auf dem Formular reichen nicht für eine genaue Dauer, deshalb zählen 4 Stunden.",
+        "own": "Diese Dauer hast du selbst gesetzt.",
+        "noDate": "Trainingszeit gehört zum Tag der Partie. Trag das Datum nach, dann zählt sie.",
+        "future": "Das Datum der Partie liegt in der Zukunft. Prüf es, dann zählt sie an ihrem Tag.",
+        "notOwn": "Nur eigene Partien zählen. Hast du diese gespielt, leg unter „Partie korrigieren“ deine Seite fest.",
+        "notClassical": "Von selbst zählen nur klassische Partien. Du kannst trotzdem eine Dauer eintragen.",
+        "duplicate": "Du hast diese Partie zweimal. Der andere Eintrag zählt.",
+        "excluded": "Du zählst diese Partie nicht mit. Trag eine Dauer ein, dann zählt sie wieder."
+      },
+      "addDate": "Datum ändern",
+      "setSide": "Meine Seite festlegen",
+      "openOther": "Anderen Eintrag öffnen",
+      "hours": "Stunden",
+      "minutes": "Minuten",
+      "auto": "Automatisch berechnen",
+      "exclude": "Nicht mitzählen",
+      "saveError": "Die Trainingszeit ließ sich nicht speichern. Bitte versuch es noch einmal."
     }
   },
   "analysis": {
@@ -4695,8 +4731,11 @@
       "randomPuzzle": "Puzzles",
       "courseBook": "Kurse / Bücher",
       "chessable": "Chessable",
-      "woodpecker": "Woodpecker"
+      "woodpecker": "Woodpecker",
+      "boardGame": "Partien am Brett"
     },
+    "undatedGame": "Eine Partie am Brett zählt noch nicht als Trainingszeit, weil ihr Datum fehlt:",
+    "undatedGames": "{{count}} Partien am Brett zählen noch nicht als Trainingszeit, weil ihr Datum fehlt:",
     "chessable": {
       "title": "Chessable-Kurse",
       "intro": "Deine Chessable-Trainingszeit pro Kurs. Ordne einem Kurs ein Thema zu, damit seine Zeit richtig gezählt wird — praktisch, wenn ein Kurs keinem RookHub-Repertoire zugeordnet werden kann.",
@@ -8329,6 +8368,7 @@
         "puzzles": "Aufgaben",
         "courses": "Kurse",
         "woodpecker": "Woodpecker",
+        "board": "Partien am Brett",
         "offline": "Offline und Trainer"
       },
       "days": {

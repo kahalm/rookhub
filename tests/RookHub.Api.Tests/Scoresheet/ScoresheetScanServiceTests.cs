@@ -1782,7 +1782,13 @@ public class ScoresheetScanServiceTests : IDisposable
         _db.ScoresheetScanArchives.Add(new ScoresheetScanArchive { ScoresheetScanId = old.Id, Page = 1, ExpiresAt = DateTime.UtcNow.AddDays(-1) });
         await _db.SaveChangesAsync();
 
+        // eine schon vorhandene eigene Kopie der Vereinspartie merkt sich, dass es ein Formular gibt (Trainingszeit, 1.159.0)
+        var ownCopy = new SavedGame { UserId = u.Id, Source = "pgn", Pgn = "1. Nf3 d5 0-1", LeagueClubGameId = 42, ShareToken = "cc42" };
+        _db.SavedGames.Add(ownCopy);
+        await _db.SaveChangesAsync();
+
         Assert.True(await _service.CloseLeagueScanAsync(As(u.Id), scan.Id, "[White \"Didi\"]\n\n1. Nf3 d5 0-1", clubGameId: 42));
+        Assert.True((await _db.SavedGames.AsNoTracking().SingleAsync(g => g.Id == ownCopy.Id)).FromScoresheet);
         Assert.Null(await _service.LeagueScanPhotoAsync(As(u.Id), scan.Id));
         Assert.Null(await _service.LeagueScanStateAsync(As(u.Id), scan.Id));
         Assert.Empty(await _service.LeagueScansAsync(u.Id));

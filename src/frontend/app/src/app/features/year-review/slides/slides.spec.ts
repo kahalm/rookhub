@@ -49,6 +49,15 @@ describe('Jahresrückblick: Folien', () => {
     expect(by('days')).not.toContain('ownEntry');
   });
 
+  it('Partien am Brett stehen als eigene Zeile der Trainingszeit', () => {
+    const r = sampleReview();
+    expect(texts(build(r)[1]).join('|')).not.toContain('board');
+    r.time = { ...r.time, boardGameSeconds: 89_000, totalSeconds: r.time.totalSeconds + 89_000 };
+    const t = texts(build(r)[1]);
+    expect(t).toContain('board');
+    expect(t.indexOf('board')).toBeLessThan(t.indexOf('puzzles'));
+  });
+
   it('abgeschalteter Gegnername steht nirgends, Titel und Wertung bleiben', () => {
     const r = sampleReview();
     expect(texts(build(r).at(-1)!).join('|')).toContain('FM Bert Beispiel');

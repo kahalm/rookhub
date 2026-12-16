@@ -4260,6 +4260,42 @@
       "guessRequest": "Request for guessing",
       "guessRequestHint": "The engine computes it in the background; it then appears under your games.",
       "onLichess": "open on Lichess"
+    },
+    "boardTime": {
+      "title": "Training time of this game",
+      "counts": "Training: {{h}} h {{m}} min",
+      "origin": {
+        "clock": "from the clock",
+        "flat": "flat rate",
+        "own": "set by you"
+      },
+      "off": {
+        "noDate": "No training time: date missing",
+        "future": "No training time: date in the future",
+        "notOwn": "No training time: your side is unknown",
+        "notClassical": "No training time: not a classical game",
+        "duplicate": "No training time: already counted",
+        "excluded": "Not counted as training time"
+      },
+      "info": {
+        "clock": "Calculated from the clock times on the scoresheet: the time used by both players together.",
+        "flat": "The clock times on the scoresheet aren't enough for an exact duration, so 4 hours count.",
+        "own": "You set this duration yourself.",
+        "noDate": "Training time belongs to the day of the game. Add the date and the game counts.",
+        "future": "The date of the game is in the future. Check it and the game counts from that day.",
+        "notOwn": "Only your own games count. If you played this one, set your side under “Correct game”.",
+        "notClassical": "Only classical games count on their own. You can still enter a duration.",
+        "duplicate": "You have this game twice. The other entry counts.",
+        "excluded": "You chose not to count this game. Enter a duration and it counts again."
+      },
+      "addDate": "Edit date",
+      "setSide": "Set my side",
+      "openOther": "Open the other entry",
+      "hours": "Hours",
+      "minutes": "Minutes",
+      "auto": "Calculate automatically",
+      "exclude": "Don't count",
+      "saveError": "The training time couldn't be saved. Please try again."
     }
   },
   "analysis": {
@@ -4695,8 +4731,11 @@
       "randomPuzzle": "Puzzles",
       "courseBook": "Courses / books",
       "chessable": "Chessable",
-      "woodpecker": "Woodpecker"
+      "woodpecker": "Woodpecker",
+      "boardGame": "Over-the-board games"
     },
+    "undatedGame": "One over-the-board game doesn't count as training time yet because its date is missing:",
+    "undatedGames": "{{count}} over-the-board games don't count as training time yet because their date is missing:",
     "chessable": {
       "title": "Chessable courses",
       "intro": "Your Chessable training time per course. Assign a theme to a course so its time is counted correctly — useful when a course can't be matched to a RookHub repertoire.",
@@ -8329,6 +8368,7 @@
         "puzzles": "Puzzles",
         "courses": "Courses",
         "woodpecker": "Woodpecker",
+        "board": "Over-the-board games",
         "offline": "Offline and coach"
       },
       "days": {

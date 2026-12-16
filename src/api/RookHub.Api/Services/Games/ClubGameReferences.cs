@@ -81,6 +81,7 @@ public sealed class ClubGameReferences(AppDbContext db, GameAnalysisService anal
 
             var old = g.GameAnalysisId;
             g.LeagueClubGameId = clubId;
+            g.FromScoresheet |= await SavedGameAnalysisLink.IsFromSheetAsync(db, clubId, ct);
             g.GameAnalysisId = main.Id;
             await db.SaveChangesAsync(ct);
             if (old is int oldId && oldId != main.Id && await DeletableAsync(oldId, g.UserId, ct)

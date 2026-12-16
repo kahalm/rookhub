@@ -321,6 +321,7 @@ internal sealed class SavedGameImport
                 // verbunden bleiben, damit eine Korrektur der Vereinspartie hier ankommt.
                 GameAnalysisId = startFen is null || IsStandardStart(startFen) ? await _link.ClubAnalysisForMovesAsync(sans, userId, ct) : null,
                 LeagueClubGameId = clubGameId,
+                FromScoresheet = await SavedGameAnalysisLink.IsFromSheetAsync(_db, clubGameId, ct),
                 Classifier1 = clubClass1,   // Liga + Jahrgang aus der Vereinspartie (0.666.0)
                 Classifier2 = clubClass2,
             };

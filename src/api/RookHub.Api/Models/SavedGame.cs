@@ -131,5 +131,14 @@ public class SavedGame
     /// (<see cref="Services.Games.GameTags"/>). <c>null</c> = keine.</summary>
     public string? Tags { get; set; }
 
+    /// <summary>Die Kopie einer Vereinspartie, die aus einem Partieformular stammt (1.159.0). Das Formular-Archiv läuft nach einem Jahr ab
+    /// — ohne die Marke fiele die Partie dann aus der Trainingszeit (<see cref="Services.Games.BoardGameTimes"/>). Bei
+    /// <c>Source = scoresheet</c> steht die Herkunft schon in der Quelle.</summary>
+    public bool FromScoresheet { get; set; }
+
+    /// <summary>Trainingszeit dieser Partie am Brett in Minuten, vom Besitzer gesetzt: <c>null</c> = automatisch (Uhr oder pauschal),
+    /// 0 = nicht mitzählen.</summary>
+    public int? TrainingMinutes { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

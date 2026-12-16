@@ -1,0 +1,70 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using RookHub.Api.Data;
+using RookHub.Api.Models;
+using RookHub.Api.Services.Games;
+using RookHub.Api.Services.Social;
+using Xunit;
+
+namespace RookHub.Api.IntegrationTests;
+
+public sealed class BoardGameTimeFixture() : MariaDbClassFixture("bgt", withApp: false);
+
+/// <summary>Partien am Brett als Trainingszeit gegen echtes MariaDB: Auswahlabfrage, eigene Angabe und die Migration (Nachtrag der
+/// Herkunft, zweimal ausführbar).</summary>
+public class BoardGameTimeSqlTests(BoardGameTimeFixture fixture) : IAsyncLifetime, IClassFixture<BoardGameTimeFixture>
+{
+    private AppDbContext _db = null!;
+
+    public async Task InitializeAsync()
+    {
+        await fixture.ResetAsync();
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseMySql(fixture.Schema.ConnectionString, DbServerVersion.Current).Options);
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_db is not null) await _db.DisposeAsync();
+    }
+
+    [MySqlFact]
+    public async Task OwnGames_FromSheetAndClubCopy_CountOnTheirDay_AndTheMigrationKeepsTheOrigin()
+    {
+        var day = DateTime.UtcNow.Date.AddDays(-3);
+        var user = new AppUser
+        {
+            Username = "bgt", Email = "bgt@t.local", PasswordHash = "x",
+            Profile = new UserProfile { FirstName = "Anna", LastName = "Ackermann", FideId = "1234567" },
+        };
+        _db.AppUsers.Add(user);
+        _db.LeagueClubs.Add(new LeagueClub { Id = 1, Name = "SK Testdorf", TeamPrefix = "Testdorf", AnonName = "Testdorf" });
+        var club = new LeagueClubGame { ClubId = 1, White = "Verein", WhiteRealFide = "1234567", Black = "Berger", MovesHash = "bgt1", LeagueTnr = 990011, LeagueRound = 2 };
+        _db.LeagueClubGames.Add(club);
+        _db.LeagueRounds.Add(new LeagueRound { Tnr = 990011, Round = 2, Date = DateOnly.FromDateTime(day) });
+        _db.TournamentTimeControls.Add(new TournamentTimeControl { ChessResultsId = "990011", TimeControlText = "90 min + 30 sec", Speed = TournamentSpeed.Standard });
+        _db.PlayerTournamentResults.Add(new PlayerTournamentResult { PlayerKey = "fide:1234567", ChessResultsId = "990012", TournamentName = "T", EndDate = DateOnly.FromDateTime(day) });
+        await _db.SaveChangesAsync();
+        var scan = new ScoresheetScan { UserId = user.Id };
+        _db.ScoresheetScans.Add(scan);
+        await _db.SaveChangesAsync();
+        _db.ScoresheetScanArchives.Add(new ScoresheetScanArchive { ScoresheetScanId = scan.Id, Page = 1, LeagueClubGameId = club.Id, ArchivedAt = day, ExpiresAt = day.AddYears(1) });
+        var copy = new SavedGame { UserId = user.Id, Source = "pgn", White = "Ackermann", Black = "Berger", Pgn = "1. e4 e5 *", LeagueClubGameId = club.Id, ShareToken = "bgt1" };
+        var sheet = new SavedGame { UserId = user.Id, Source = "scoresheet", White = "Huber", Black = "Ackermann", OwnerSide = "black", Pgn = "1. d4 d5 *", PlayedAt = day, ShareToken = "bgt2" };
+        _db.SavedGames.AddRange(copy, sheet);
+        await _db.SaveChangesAsync();
+
+        var service = new BoardGameTimeService(_db);
+        Assert.Equal(2 * 14400, (await service.ListAsync(user.Id)).Sum(g => g.Seconds));
+        Assert.Equal(300 * 60, (await service.SetAsync(user.Id, sheet.Id, 300))!.Seconds);
+        Assert.Equal(14400 + 300 * 60, (await new TrainingGoalService(_db).GetTrackerAsync(user.Id, 4)).BreakdownBySource.BoardGameSeconds);
+
+        // Migration ein zweites Mal: Spalten da, Herkunft der Kopie nachgetragen.
+        var migrations = _db.GetService<IMigrationsAssembly>();
+        var type = migrations.Migrations.Single(m => m.Key.EndsWith("_BoardGameTrainingTime")).Value;
+        var commands = _db.GetService<IMigrationsSqlGenerator>().Generate(migrations.CreateMigration(type, _db.Database.ProviderName!).UpOperations);
+        foreach (var c in commands) await _db.Database.ExecuteSqlRawAsync(c.CommandText);
+        Assert.Equal([(copy.Id, true), (sheet.Id, false)],
+            (await _db.SavedGames.AsNoTracking().OrderBy(g => g.Id).Select(g => new { g.Id, g.FromScoresheet }).ToListAsync()).Select(g => (g.Id, g.FromScoresheet)));
+    }
+}

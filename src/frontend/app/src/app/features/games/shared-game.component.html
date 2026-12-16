@@ -43,6 +43,7 @@
             } @else {
               <span class="date">{{ (game.playedAt || game.createdAt) | date:'mediumDate' }}</span>
             }
+            @if (own && !club && gameId) { <app-board-game-time [gameId]="gameId" /> }
           </span>
         </div>
         <!-- Am PC in die Kopfzeile: als eigene Zeile unter Brett und Zugliste war der Knopf so breit wie

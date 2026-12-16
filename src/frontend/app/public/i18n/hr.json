@@ -4260,6 +4260,42 @@
       "guessRequest": "Zatraži za pogađanje",
       "guessRequestHint": "Engine je izračunava u pozadini; zatim je među tvojim partijama.",
       "onLichess": "otvori na Lichessu"
+    },
+    "boardTime": {
+      "title": "Vrijeme treninga ove partije",
+      "counts": "Trening: {{h}} h {{m}} min",
+      "origin": {
+        "clock": "prema satu",
+        "flat": "paušalno",
+        "own": "tvoj unos"
+      },
+      "off": {
+        "noDate": "Bez vremena treninga: nedostaje datum",
+        "future": "Bez vremena treninga: datum je u budućnosti",
+        "notOwn": "Bez vremena treninga: tvoja strana nije poznata",
+        "notClassical": "Bez vremena treninga: nije klasična partija",
+        "duplicate": "Bez vremena treninga: već je uračunata",
+        "excluded": "Ne računa se kao vrijeme treninga"
+      },
+      "info": {
+        "clock": "Izračunato iz vremena na satu upisanih u formular: ukupno utrošeno vrijeme oba igrača.",
+        "flat": "Vremena upisana u formular nisu dovoljna za točno trajanje, pa se računaju 4 sata.",
+        "own": "Ovo si trajanje unio sam.",
+        "noDate": "Vrijeme treninga pripada danu partije. Dodaj datum i partija će se računati.",
+        "future": "Datum partije je u budućnosti. Provjeri ga i partija će se računati na taj dan.",
+        "notOwn": "Računaju se samo tvoje partije. Ako si igrao ovu, odredi svoju stranu pod „Ispravi partiju”.",
+        "notClassical": "Automatski se računaju samo klasične partije. Ipak možeš unijeti trajanje.",
+        "duplicate": "Ovu partiju imaš dvaput. Računa se drugi unos.",
+        "excluded": "Ovu partiju ne računaš. Unesi trajanje i opet će se računati."
+      },
+      "addDate": "Promijeni datum",
+      "setSide": "Odredi moju stranu",
+      "openOther": "Otvori drugi unos",
+      "hours": "Sati",
+      "minutes": "Minute",
+      "auto": "Izračunaj automatski",
+      "exclude": "Ne računaj",
+      "saveError": "Vrijeme treninga nije spremljeno. Pokušaj ponovno."
     }
   },
   "analysis": {
@@ -4695,8 +4731,11 @@
       "randomPuzzle": "Zagonetke",
       "courseBook": "Tečajevi / knjige",
       "chessable": "Chessable",
-      "woodpecker": "Woodpecker"
+      "woodpecker": "Woodpecker",
+      "boardGame": "Partije za pločom"
     },
+    "undatedGame": "Jedna partija za pločom još se ne računa kao vrijeme treninga jer joj nedostaje datum:",
+    "undatedGames": "Partije za pločom koje se još ne računaju kao vrijeme treninga jer im nedostaje datum ({{count}}):",
     "chessable": {
       "title": "Chessable tečajevi",
       "intro": "Tvoje Chessable vrijeme treniranja po tečaju. Dodijeli tečaju temu kako bi se njegovo vrijeme ispravno brojilo — korisno kada se tečaj ne može povezati s RookHub repertoarom.",
@@ -8329,6 +8368,7 @@
         "puzzles": "Zadaci",
         "courses": "Tečajevi",
         "woodpecker": "Woodpecker",
+        "board": "Partije za pločom",
         "offline": "Offline i trener"
       },
       "days": {

@@ -52,6 +52,7 @@ import { gameSourceLabel } from './game-source';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { MenuService } from '../../core/menu.service';
 import { TrainerCommentsComponent } from './trainer-comments.component';
+import { BoardGameTimeComponent } from './board-game-time.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { EngineLinePick } from './engine-line.component';
 import { numberedMoves } from './engine-line.util';
@@ -76,7 +77,7 @@ const TAP_MAX_MS = 500;
     CommonModule, RouterLink, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule, MatTooltipModule,
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,
-    SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe,
+    SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe, BoardGameTimeComponent,
   ],
   providers: [PgnViewerService, GameActionsService],
   templateUrl: './shared-game.component.html',

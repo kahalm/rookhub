@@ -89,8 +89,8 @@ public class YearReviewSqlTests(YearReviewFixture fixture) : IAsyncLifetime, ICl
     public async Task Migration_RunsTwice()
     {
         await _db.Database.ExecuteSqlRawAsync("DELETE FROM __EFMigrationsHistory WHERE MigrationId LIKE '%\\_YearReviews'");
-        var pending = Assert.Single(await _db.Database.GetPendingMigrationsAsync());
-        await _db.GetService<IMigrator>().MigrateAsync(pending);
+        Assert.Single(await _db.Database.GetPendingMigrationsAsync());
+        await _db.Database.MigrateAsync();   // ohne Ziel: ein Ziel nähme jüngere Migrationen zurück
         Assert.Empty(await _db.Database.GetPendingMigrationsAsync());
     }
 }

@@ -22,3 +22,34 @@ Spielen-Tracking: `PlayTimeService` (typed HttpClient) holt Lichess exakt (creat
 | PUT | `/api/training-goals/manual/{id}` | Auth | Eigene manuelle Aktivität ändern (404 wenn nicht vorhanden/nicht eigene) |
 | DELETE | `/api/training-goals/manual/{id}` | Auth | Eigene manuelle Aktivität löschen (404 wenn nicht vorhanden/nicht eigene) |
 | POST | `/api/training-goals/timer/start?replace=` | Auth | Offline-Timer starten (`{ presetId }` oder `{ label, kind, theme? }`). Läuft schon einer: ohne `replace=true` 409 `{ message, timer }` mit dem laufenden Timer (F5-008; vorher wurde er still verworfen), mit `replace=true` ersetzt — ohne Eintrag. Die Dashboard-Kachel schickt `replace` nur nach der Rückfrage „Es läuft bereits ein Timer …“ und zeigt bei 409 den laufenden Timer; ein Poll-Fehler behält den letzten Zustand. |
+
+## Partien am Brett (1.159.0)
+
+Eigene klassische Partien aus einem eingelesenen Partieformular zählen als Trainingszeit: eigene Quelle `boardGameSeconds`
+(Thema „Sonstiges“), am Tag der PARTIE (nicht des Hochladens), in Tagesziel, Verlauf, Tagesstatus, Serie und
+Jahresrückblick. Gerechnet wird bei jedem Abruf aus `SavedGames` (`BoardGameTimes`), es gibt keine zweite Ablage — löschen,
+korrigieren und neu einlesen wirken von selbst, Altes zählt rückwirkend. Die PARTIENZAHL (Spielen-Ziel, `playGames`,
+Brettpartien im Jahresrückblick) bleibt unberührt.
+
+- **Welche Partien**: `Source = scoresheet`, `FromScoresheet` (Kopie einer Vereinspartie, die von einem Formular stammt) oder
+  eine Vereinspartie mit Archivzeile. Nur `SavedGames` des Nutzers: ein Stapel in LeagueHub zählt nicht beim Hochladenden.
+- **Eigene**: Seite über `SavedGameOwnership` (festgelegte Seite, FIDE-Id, Vor- und Nachname). Sonst `notOwn`.
+- **Tag**: `PlayedAt`, sonst Spieltag der zugeordneten Ligarunde. Ohne Datum `noDate`, in der Zukunft `future`.
+- **Klassisch** = Grundzeit + 60 × Inkrement über 60 Minuten. Die Bedenkzeit kommt der Reihe nach aus der Partie, dem Turnier
+  (`TournamentTimeControls`, Liga-Nummer oder chess-results-Link), einem eigenen Turnier, das an dem Tag lief, zuletzt dem
+  Turniernamen („Blitz“, „Rapid“, „Schnell…“ = nicht klassisch). Ist nichts bekannt, gilt die Partie als klassisch: ein
+  Formular schreibt man nur dort. Sonst `notClassical`.
+- **Doppelte**: gleiche Vereinspartie, gleiche erste 24 Halbzüge (bei nicht widersprechendem Datum) oder gleicher Tag, gleiche
+  Seite und gleicher Gegner zählen einmal (`duplicate` + `duplicateOf`). Vorrang: eigene Angabe, Uhr, Formular, älterer Eintrag.
+- **Dauer aus der Uhr** (`BoardGameDuration`): verbrauchte Zeit beider Seiten = Grundzeit + Inkremente + Zugabe nach der
+  Zeitkontrolle − letzte notierte Restzeit, auf Minuten gerundet. Brauchbar nur, wenn die Bedenkzeit bekannt ist und je Seite
+  mindestens 5 Zeiten stehen, die letzte höchstens 5 Züge vor Schluss, die verbrauchte Zeit nie zurückgeht (3 min Toleranz)
+  und um die Zeitkontrolle keine Lücke über 5 Züge klafft. Züge nach der letzten Notiz zählen nicht mit.
+- **Sonst pauschal 4 Stunden.**
+- **Eigene Angabe** (`SavedGames.TrainingMinutes`): 1–720 Minuten schlägt alles (auch bei nicht klassisch oder doppelt),
+  0 = nicht mitzählen, `null` = automatisch. Nur Datum und eigene Seite bleiben Pflicht.
+- **Deckel** 12 h je Partie (`PerBoardGameCapSeconds`); die Deckel der anderen Quellen gelten hier nicht und bleiben, wie sie waren.
+- **Nicht erkennbar**: hat jemand dieselbe Partie zusätzlich von Hand als Training in Minuten eingetragen, zählen beide.
+  „Partie am Brett“ von Hand (`OtbGame`) trägt nur die Zahl, keine Zeit.
+
+Endpunkte: `docs/api/gespeicherte-partien.md`. Der Verlauf der Trainingsziele nennt Partien ohne Datum mit Link zum Nachtragen.

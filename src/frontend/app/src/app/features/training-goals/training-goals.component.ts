@@ -22,6 +22,7 @@ import { ManualActivitiesCardComponent } from './manual-activities-card.componen
 import { ActivityPresetsCardComponent } from './activity-presets-card.component';
 import { ChessableThemesCardComponent } from './chessable-themes-card.component';
 import { PeriodBreakdownCardComponent } from './period-breakdown-card.component';
+import { UndatedBoardGamesComponent } from './undated-board-games.component';
 import { formatDuration } from './duration.util';
 import { clampGoal } from './goal.util';
 import { BreakRow, breakdownRows } from './breakdown.util';
@@ -104,7 +105,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     MatFormFieldModule, MatInputModule, MatProgressBarModule, MatTooltipModule, MatTabsModule,
     TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent,
     ManualActivitiesCardComponent, ActivityPresetsCardComponent, ChessableThemesCardComponent,
-    PeriodBreakdownCardComponent,
+    PeriodBreakdownCardComponent, UndatedBoardGamesComponent,
   ],
   template: `
     <div class="tg-container">
@@ -273,6 +274,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     
                       <!-- Umschaltbare Perioden-Aufschlüsselung: eigene, selbst rechnende Karte -->
                       <app-period-breakdown-card [series]="series" />
+                      <app-undated-board-games />
                     </mat-card-content>
                   </mat-card>
                 }
@@ -294,6 +296,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                               <th>{{ 'trainingGoals.source.courseBook' | translate }}</th>
                               <th>{{ 'trainingGoals.source.chessable' | translate }}</th>
                               <th>{{ 'trainingGoals.source.woodpecker' | translate }}</th>
+                              <th>{{ 'trainingGoals.source.boardGame' | translate }}</th>
                               <th>{{ 'trainingGoals.cat.play' | translate }}</th>
                             </tr>
                           </thead>
@@ -306,6 +309,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                                 <td>{{ durValue(d.bySource.courseBookSeconds) }} <span class="unit">{{ durUnit(d.bySource.courseBookSeconds) | translate }}</span></td>
                                 <td>{{ durValue(d.bySource.chessableSeconds) }} <span class="unit">{{ durUnit(d.bySource.chessableSeconds) | translate }}</span></td>
                                 <td>{{ durValue(d.bySource.woodpeckerSeconds) }} <span class="unit">{{ durUnit(d.bySource.woodpeckerSeconds) | translate }}</span></td>
+                                <td>{{ durValue(d.bySource.boardGameSeconds) }} <span class="unit">{{ durUnit(d.bySource.boardGameSeconds) | translate }}</span></td>
                                 <td>{{ d.playGames }} <span class="unit">{{ 'trainingGoals.games' | translate }}</span></td>
                               </tr>
                             }
@@ -554,6 +558,7 @@ export class TrainingGoalsComponent implements OnInit {
       ['trainingGoals.source.courseBook', b.courseBookSeconds],
       ['trainingGoals.source.chessable', b.chessableSeconds],
       ['trainingGoals.source.woodpecker', b.woodpeckerSeconds],
+      ['trainingGoals.source.boardGame', b.boardGameSeconds],
     ] as [string, number][]).filter(([, sec]) => sec > 0).map(([key, seconds]) => ({ key, seconds }));
   }
 

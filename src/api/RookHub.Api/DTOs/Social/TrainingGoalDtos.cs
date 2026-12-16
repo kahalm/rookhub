@@ -180,6 +180,8 @@ public class SourceBreakdownDto
     /// <summary>Woodpecker-Training (eigene Versuche; aus Kurs-Versuchen übernommene Zyklus-1-Versuche zählen unter
     /// <see cref="CourseBookSeconds"/>, nicht doppelt).</summary>
     public int WoodpeckerSeconds { get; set; }
+    /// <summary>Partien am Brett: eigene klassische Partien aus Partieformularen (Uhr oder pauschal 4 h).</summary>
+    public int BoardGameSeconds { get; set; }
 }
 
 /// <summary>Aufschlüsselung von Trainingssekunden nach <b>Thema</b> (Phase/Taktik, best-effort;

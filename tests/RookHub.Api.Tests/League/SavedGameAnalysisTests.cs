@@ -151,8 +151,12 @@ public class SavedGameAnalysisTests : IDisposable
         var tracked = await _db.SavedGames.SingleAsync(g => g.Id == copy.Id);   // RowAsync liefert Abgetrenntes
         tracked.LeagueClubGameId = null; tracked.Classifier1 = "Eigene Liga"; tracked.Classifier2 = null;
         await _db.SaveChangesAsync();
+        Assert.False(tracked.FromScoresheet);
+        _db.ScoresheetScanArchives.Add(new ScoresheetScanArchive { ScoresheetScanId = 5, Page = 1, LeagueClubGameId = club.Id, ExpiresAt = DateTime.UtcNow.AddDays(1) });
+        await _db.SaveChangesAsync();
         await _svc.LinkClubCopiesAsync();
         var healed = await RowAsync(res.Ids[0]);
+        Assert.True(healed.FromScoresheet);   // die Vereinspartie kam vom Formular (Trainingszeit, 1.159.0)
         Assert.Equal(("Eigene Liga", "2025/26"), (healed.Classifier1, healed.Classifier2));
     }
 

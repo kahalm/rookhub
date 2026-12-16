@@ -16,6 +16,7 @@ internal static class TrainingAggregation
         await CourseProgress.AddAsync(db, userId, windowStartUtc, days);
         await ChessableProgress.AddAsync(db, userId, windowStartUtc, days);
         await WoodpeckerProgress.AddAsync(db, userId, windowStartUtc, days);
+        await BoardGameProgress.AddAsync(db, userId, windowStartUtc, days);
         await PlayProgress.AddAsync(db, userId, windowStartUtc, days);
         await ManualProgress.AddAsync(db, userId, windowStartUtc, days);
         return days.Days;

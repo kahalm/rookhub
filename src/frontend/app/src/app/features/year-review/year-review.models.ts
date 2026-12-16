@@ -28,6 +28,7 @@ export interface YearReviewTime {
   courseSeconds: number;
   woodpeckerSeconds: number;
   chessableSeconds: number;
+  boardGameSeconds: number;
   offlineSeconds: number;
   chessableOwn: boolean;
   offlineOwn: boolean;

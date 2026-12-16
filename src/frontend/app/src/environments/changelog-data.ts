@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.159.0', date: '2026-12-16', changes: [
+      {
+        en: 'Your own classical games from a scoresheet now count as training time, on the day you played them. The duration comes from the clock times you wrote down; if they aren’t enough, 4 hours count. They appear as “Over-the-board games” in your training goals and your year in review, including games you scanned earlier.',
+        de: 'Eigene klassische Partien vom Partieformular zählen jetzt als Trainingszeit, und zwar am Tag der Partie. Die Dauer kommt aus den notierten Uhrzeiten; reichen die nicht, zählen 4 Stunden. Sie stehen als „Partien am Brett“ in den Trainingszielen und im Jahresrückblick, auch schon früher eingelesene.',
+      },
+      {
+        en: 'The game page shows how much time counts and where it comes from. Tap it to change the duration or leave the game out. If the date is missing, the game doesn’t count yet, and your training goals list it with a link to add the date.',
+        de: 'Auf der Partieseite steht, wie viel Zeit zählt und woher sie kommt. Ein Tipp darauf ändert die Dauer oder lässt die Partie weg. Fehlt das Datum, zählt sie noch nicht; die Trainingsziele nennen sie dann mit einem Link zum Nachtragen.',
+      },
+    ],
+  },
+  {
     version: '1.158.0', date: '2026-12-16', changes: [
       {
         en: 'Your chess year in review: up to eleven slides with your training time, training days, longest streak, solved puzzles, ratings, courses, games and your best win. Open it from the statistics page, in December and January also from the dashboard.',

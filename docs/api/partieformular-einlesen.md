@@ -403,6 +403,9 @@ trotzdem in den Zug geschrieben („Sf3 81'“), trennt `ScoresheetTranscription
   Soll-Partie) und schreibt `answer.json`, `clocks.tsv` (notiert/gelesen/behalten je Halbzug) und `game.pgn`;
   `--answer <answer.json>` löst eine gespeicherte Antwort kostenlos neu auf.
 
+**Trainingszeit** (1.159.0): aus den Restzeiten der eigenen klassischen Partie wird ihre Dauer, sonst gelten 4 Stunden —
+`docs/api/trainingsziele.md`, Abschnitt „Partien am Brett“.
+
 ## Fristen der Fotos (A6-016, 2026-10-25)
 
 Der tägliche Aufräumlauf (`AnonymousDataRetentionService` → `ScoresheetPhotoRetention`) leert — wie `DELETE` — Foto(s) und

@@ -270,6 +270,10 @@ internal sealed class SavedGameAnalysisLink
         return copies.Count;
     }
 
+    /// <summary>Stammt die Vereinspartie aus einem eingelesenen Partieformular (Archiv noch da)?</summary>
+    internal static async Task<bool> IsFromSheetAsync(AppDbContext db, int? clubGameId, CancellationToken ct = default) =>
+        clubGameId is int id && await db.ScoresheetScanArchives.AnyAsync(a => a.LeagueClubGameId == id, ct);
+
     /// <summary>
     /// Kopien von Vereinspartien von vor 0.660.0 nachträglich verbinden: gleiche Züge ab der Grundstellung (über den
     /// Dubletten-Schlüssel der Vereins-Datenbank). Höchstens <paramref name="take"/> Kopien je Lauf. → Zahl der verbundenen.
@@ -296,6 +300,7 @@ internal sealed class SavedGameAnalysisLink
             var (clubId, _) = sources.FirstOrDefault(x => mine.Contains(x.ClubId));
             if (clubId == 0) continue;
             g.LeagueClubGameId = clubId;
+            g.FromScoresheet |= await IsFromSheetAsync(_db, clubId, ct);
             // Liga + Jahrgang nachtragen, soweit der Nutzer nichts eingetragen hat (0.666.0).
             var (c1, c2) = await ClubClassifiersAsync(clubId, ct);
             g.Classifier1 ??= c1;
