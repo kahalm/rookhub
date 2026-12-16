@@ -63,9 +63,14 @@ public class TournamentHistoryService
     ///
     /// <para>1 = Punkte/Platz/Performance/Elo-Aenderung. 2 = zusaetzlich die gespielten Partien
     /// (2026-09-07). 3 = zusaetzlich nationale Wertung und Geburtsjahr (2026-11-28, fuer den
-    /// Elo-Rechner im Turnierverlauf).</para>
+    /// Elo-Rechner im Turnierverlauf). 4 = die gespielten Partien ohne spielfreie Runden („not paired")
+    /// und kampflose Partien (2026-12-16, Jahresrueckblick).</para>
     /// </summary>
-    public const int CurrentCardVersion = 3;
+    public const int CurrentCardVersion = 4;
+
+    /// <summary>Fassung, mit der eine Karte vermerkt wird, deren Crawler noch nach der alten Regel zaehlt
+    /// (<see cref="CrawlerPlayerCard.GamesRule"/>) — sie bleibt faellig, hoechstens einmal je <see cref="UpcomingCardTtl"/>.</summary>
+    internal const int CardVersionOldGamesRule = 3;
 
     /// <summary>
     /// Fassung des Bedenkzeit-Abrufs. Erhoehen, wenn sich am Weg oder am Parser etwas aendert —
@@ -762,7 +767,9 @@ public class TournamentHistoryService
 
         if (end < today)
             return result.CardFetchedAt is null
-                || result.CardVersion < CurrentCardVersion
+                || result.CardVersion < CardVersionOldGamesRule
+                || (result.CardVersion < CurrentCardVersion
+                    && (now ?? DateTime.UtcNow) - result.CardFetchedAt.Value >= UpcomingCardTtl)
                 || DateOnly.FromDateTime(result.CardFetchedAt.Value) <= end;
 
         if (result.CardFetchedAt is null) return true;
@@ -831,7 +838,7 @@ public class TournamentHistoryService
         // Auch ein LEERES Ergebnis wird vermerkt — sonst wird dieselbe Seite bei jedem Aufruf
         // erneut geholt. „Keine Werte" heisst hier: das Turnier wurde noch nicht gespielt.
         result.CardFetchedAt = DateTime.UtcNow;
-        result.CardVersion = CurrentCardVersion;
+        result.CardVersion = card is null or { GamesRule: >= 2 } ? CurrentCardVersion : CardVersionOldGamesRule;
         result.UpdatedAt = DateTime.UtcNow;
 
         if (card is { HasResult: true })
@@ -896,7 +903,7 @@ public class TournamentHistoryService
     internal sealed record CrawlerPlayerCard(
         decimal? Points, int? Rank, int? PerformanceRating, decimal? RatingChange,
         int? RatingInternational, int? GamesPlayed, bool HasResult,
-        int? RatingNational = null, int? YearOfBirth = null);
+        int? RatingNational = null, int? YearOfBirth = null, int GamesRule = 1);
 
     private static DateOnly? ParseDate(string? text)
     {

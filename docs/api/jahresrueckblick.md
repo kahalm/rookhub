@@ -1,0 +1,50 @@
+# Jahresrückblick (`/api/year-review`, 1.158.0)
+
+Rückblick je Nutzer und Jahr als elf Folien zum Blättern, als Bilder und über einen öffentlichen Link. Oberfläche:
+`docs/frontend/jahresrueckblick.md`. Code: `Services/Social/YearReviews/`, `Controllers/Social/YearReviewController.cs`.
+
+## Endpunkte
+
+| Methode | Route | Auth | Zweck |
+|---|---|---|---|
+| GET | `/api/year-review/{year}` | ja | `OwnYearReviewDto`: Rückblick, Einstellungen, `shareToken`, `firstYear`, `externalPending/-Failed/-Missing`. Ohne Nebenwirkung. 404 = Jahr vor der Anmeldung (bzw. vor dem ersten von Hand eingetragenen Training) oder in der Zukunft |
+| POST | `/api/year-review/{year}/refresh` | ja | `{timeZone}` merken und fällige Abrufe anfordern → `{pending}` |
+| PUT | `/api/year-review/{year}/settings` | ja | eigene Angaben, Partie und Titel des besten Siegs, `hideOpponent` |
+| GET | `/api/year-review/{year}/wins` | ja | eigene Siege des Jahres, stärkster Gegner zuerst |
+| PUT | `/api/year-review/{year}/share` | ja (nicht als anderer Nutzer) | `{enabled}` → `{token}`; Ausschalten löscht den Token sofort, erneutes Einschalten gibt einen neuen |
+| GET | `/api/year-review/shared/{token}` | nein | nur `YearReviewDto` (was auf den Folien steht), `no-store`, `noindex`; 404 = unbekannt oder ausgeschaltet |
+
+## Zählregeln
+
+- **Trainingszeit**: dieselben Quellen wie die Trainingsziele (Puzzles, Kurse, Woodpecker, Chessable) plus von Hand
+  eingetragenes Training (offline, Trainer) als eigener Posten. Tage mit Training sind nur echte Tage; je Tag geht nur eine
+  Stufe 1–5 hinaus, keine Minuten.
+- **Tagesstunde**: Ortszeit des Browsers (über `refresh`), sonst `Europe/Vienna`. Von Hand Eingetragenes hat keine Uhrzeit.
+- **Gelöste Aufgaben** mit Endlos, **Quote** ohne (Endlos speichert nur die gelösten).
+- **Wertungen**: FIDE Standard, chess.com Rapid, Lichess Rapid; keine Puzzle-Wertung.
+- **Online** = gewertete Rapid-Partien des ganzen Jahres. **Am Brett** = nur klassisch, nur im Kalenderjahr: Liga je
+  gespielter Partie, Turniere über die Spielerkarte von chess-results. Spielfreie Runden und kampflose Partien zählen
+  nicht. Turniere über den Jahreswechsel zählen anteilig nach den Rundendaten, sonst gar nicht.
+- **Nur Karten ab Fassung 4** (`TournamentHistoryService.CurrentCardVersion`) zählen: bis dahin zählte der Crawler spielfreie
+  Runden mit. Er meldet die neue Regel mit `gamesRule: 2`; ältere Karten holt der Abruf des Rückblicks nach (höchstens 20 je
+  Lauf). Bis dahin fehlen diese Partien eher, als dass zu viele dastehen.
+- **Bester Sieg** = höchste Gegnerwertung unter den gespeicherten Partien, in denen der Nutzer als Spieler erkannt wird.
+  Titel aus der Partie oder den Meldelisten der Liga; Nutzer können Partie und Titel selbst setzen.
+- **Eigene Angaben** (je Nutzer und Jahr): Offline-Stunden kommen dazu; Chessable-Stunden, -Züge und die längste Serie
+  ersetzen den erfassten Wert (die Serie nur, wenn sie länger ist). Sie sind mit `…Own` gekennzeichnet und erzeugen nie Trainingstage.
+
+## Abrufe von außen
+
+`YearReviewExternalWorker` holt Wertungsverlauf und Partienzahl bei chess.com und Lichess (nur Kontoname) und FIDE (nur
+FIDE-Id) und legt sie in `YearReviews.ExternalJson` ab. Laufendes Jahr: nach 24 h erneut, Fehlschlag nach 1 h; ein abgeschlossenes
+Jahr nach einem Abruf im Folgejahr nie wieder. Nur `refresh` fordert an; `GET` und der öffentliche Link lösen nichts aus.
+
+## Öffentlicher Link
+
+Aus, bis der Nutzer ihn einschaltet. `hideOpponent` nimmt den Gegnernamen serverseitig aus Link, Vorschau und Bildern; Titel und
+Wertung bleiben. Link-Vorschau: Art `year` (`docs/api/link-vorschau.md`). Konto löschen räumt die Zeilen mit (`TrainingDataEraser`).
+
+## Tests
+
+`YearReviewTests` (Zählregeln, Link an/aus, fremde Daten, Abrufe), `YearReviewSqlTests` (MariaDB, Migration zweimal),
+`TournamentHistoryLinkFieldsTests` (Kartenfassung), Crawler `PlayerHistoryParserTests` (spielfreie und kampflose Runden).

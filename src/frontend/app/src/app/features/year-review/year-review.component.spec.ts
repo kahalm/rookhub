@@ -1,0 +1,178 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { SharedYearReviewComponent } from './shared-year-review.component';
+import { SlideDeckComponent } from './slides/slide-deck.component';
+import { YearReviewOwnDialogComponent } from './year-review-own-dialog.component';
+import { YearReviewComponent } from './year-review.component';
+import { defaultReviewYear, reviewSeasonYear } from './year-review.service';
+import { emptyReview, sampleOwn, sampleReview } from './year-review.testing';
+
+describe('Jahresrückblick: Seiten', () => {
+  let http: HttpTestingController;
+  let confirmed: boolean;
+  const close = jasmine.createSpy('close');
+
+  function setup(params: Record<string, string>) {
+    confirmed = true;
+    close.calls.reset();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap(params)) } },
+        { provide: ConfirmService, useValue: { ask: () => of(confirmed) } },
+        { provide: MAT_DIALOG_DATA, useValue: sampleOwn() }, { provide: MatDialogRef, useValue: { close } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  }
+  async function own(data = sampleOwn()): Promise<ComponentFixture<YearReviewComponent>> {
+    setup({ year: '2026' });
+    if (!jasmine.isSpy(document.fonts.load)) spyOn(document.fonts, 'load').and.resolveTo([]);   // Karma liefert die Schriftdateien nicht aus
+    const f = TestBed.createComponent(YearReviewComponent);
+    f.autoDetectChanges();
+    const refresh = http.expectOne('/api/year-review/2026/refresh');
+    expect(refresh.request.body.timeZone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    refresh.flush({ pending: false });
+    http.expectOne('/api/year-review/2026').flush(data);
+    for (let i = 0; i < 40 && data.review.days.length && !f.nativeElement.querySelector('app-slide-deck'); i++) await new Promise(r => setTimeout(r, 50));
+    await f.whenStable();
+    return f;
+  }
+  const toggle = (f: ComponentFixture<unknown>, cls: string) => (f.nativeElement.querySelector(`.${cls} button`) as HTMLButtonElement).click();
+
+  afterEach(() => http.verify());
+
+  it('Jahresvorgabe: laufendes Jahr, im Januar das vorige; Dashboard nur Dezember und Januar', () => {
+    setup({});
+    expect(defaultReviewYear(new Date(2026, 5, 1))).toBe(2026);
+    expect(defaultReviewYear(new Date(2027, 0, 31))).toBe(2026);
+    expect(reviewSeasonYear(new Date(2026, 10, 30))).toBeNull();
+    expect(reviewSeasonYear(new Date(2026, 11, 1))).toBe(2026);
+    expect(reviewSeasonYear(new Date(2027, 0, 31))).toBe(2026);
+    expect(reviewSeasonYear(new Date(2027, 1, 1))).toBeNull();
+  });
+
+  it('zeigt Folien und Bilder; Pfeiltasten blättern', async () => {
+    const f = await own();
+    expect(f.nativeElement.querySelectorAll('app-slide-deck .slide').length).toBe(11);
+    expect(f.nativeElement.querySelectorAll('app-slide-gallery figure').length).toBe(11);
+    const deck: SlideDeckComponent = f.debugElement.query(By.directive(SlideDeckComponent)).componentInstance;
+    const go = spyOn(deck, 'go');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    expect(go).toHaveBeenCalledWith(1);
+  });
+
+  it('ohne Daten: leerer Zustand mit Wegen weiter, kein Teilen', async () => {
+    const f = await own(sampleOwn({ review: emptyReview() }));
+    expect(f.nativeElement.querySelector('.empty')).not.toBeNull();
+    expect(f.nativeElement.querySelector('a[href="/puzzles"]')).not.toBeNull();
+    expect(f.nativeElement.querySelector('.link-toggle')).toBeNull();
+  });
+
+  it('Link einschalten zeigt ihn, Ausschalten nimmt ihn weg', async () => {
+    const f = await own();
+    expect(f.nativeElement.querySelector('.link')).toBeNull();
+    toggle(f, 'link-toggle');
+    const on = http.expectOne('/api/year-review/2026/share');
+    expect(on.request.body).toEqual({ enabled: true });
+    on.flush({ token: 'abc' });
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('.link a').href).toBe(location.origin + '/year/abc');
+    toggle(f, 'link-toggle');
+    http.expectOne(r => r.body?.enabled === false).flush({ token: null });
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('.link')).toBeNull();
+  });
+
+  it('Ausschalten abgelehnt: Link bleibt, Schalter bleibt an, keine Anfrage', async () => {
+    const f = await own(sampleOwn({ shareToken: 'abc' }));
+    confirmed = false;
+    toggle(f, 'link-toggle');
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('.link')).not.toBeNull();
+    expect(f.nativeElement.querySelector('.link-toggle button').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('Gegnername abschalten speichert nur dieses Feld anders', async () => {
+    const data = sampleOwn();
+    data.settings.chessableMinutes = 90;
+    const f = await own(data);
+    toggle(f, 'name-toggle');
+    const put = http.expectOne({ method: 'PUT', url: '/api/year-review/2026/settings' });
+    expect(put.request.body).toEqual({ ...data.settings, hideOpponent: true });
+    put.flush(data);
+  });
+
+  it('unbekanntes Jahr ist kein Ladefehler', async () => {
+    setup({ year: '1999' });
+    const f = TestBed.createComponent(YearReviewComponent);
+    f.autoDetectChanges();
+    http.expectOne('/api/year-review/1999/refresh').flush(null, { status: 404, statusText: 'x' });
+    http.expectOne('/api/year-review/1999').flush(null, { status: 404, statusText: 'x' });
+    await f.whenStable();
+    expect(f.componentInstance.unknownYear()).toBeTrue();
+    expect(f.nativeElement.querySelector('app-load-error')).toBeNull();
+  });
+
+  it('öffentliche Seite: ausgeschalteter Link zeigt den Hinweis, Serverfehler den Ladefehler', async () => {
+    setup({ token: 'weg' });
+    const f = TestBed.createComponent(SharedYearReviewComponent);
+    f.autoDetectChanges();
+    http.expectOne('/api/year-review/shared/weg').flush(null, { status: 404, statusText: 'x' });
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('app-share-unavailable')).not.toBeNull();
+    f.componentInstance.load();
+    http.expectOne('/api/year-review/shared/weg').flush(null, { status: 500, statusText: 'x' });
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('app-share-unavailable')).toBeNull();
+    expect(f.componentInstance.failed()).toBeTrue();
+    f.componentInstance.load();
+    http.expectOne('/api/year-review/shared/weg').flush(sampleReview());
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('app-slide-show')).not.toBeNull();
+    expect(f.nativeElement.querySelector('mat-slide-toggle')).toBeNull();
+  });
+
+  describe('eigene Angaben', () => {
+    function dialog() {
+      setup({});
+      const f = TestBed.createComponent(YearReviewOwnDialogComponent);
+      http.expectOne('/api/year-review/2026/wins').flush([{ id: 7, opponent: 'B', opponentTitle: null, opponentRating: 2000, date: null, event: null }]);
+      return f.componentInstance;
+    }
+
+    it('rechnet Stunden in Minuten; ein Titel ohne gewählte Partie gehört zur automatischen', () => {
+      const c = dialog();
+      c.offline.set(1.5);
+      c.title.set('GM');
+      c.save();
+      const put = http.expectOne('/api/year-review/2026/settings');
+      expect(put.request.body.extraOfflineMinutes).toBe(90);
+      expect(put.request.body.chessableMinutes).toBeNull();
+      expect([put.request.body.bestWinGameId, put.request.body.bestWinTitle]).toEqual([7, 'GM']);
+      const saved = sampleOwn();
+      put.flush(saved);
+      expect(close).toHaveBeenCalledWith(saved);
+    });
+
+    it('halbe oder verkehrte Serie und negative Zahlen gehen nicht zum Server', () => {
+      const c = dialog();
+      c.streakFrom.set(new Date(2026, 2, 5));
+      c.save();
+      expect(c.problem()).toBe('yearReview.own.badStreak');
+      c.streakTo.set(new Date(2026, 2, 1));
+      expect(c.problem()).toBe('yearReview.own.badStreak');
+      c.streakTo.set(new Date(2026, 2, 9));
+      expect(c.problem()).toBeNull();
+      c.offline.set(-1);
+      expect(c.problem()).toBe('yearReview.own.badNumber');
+    });
+  });
+});

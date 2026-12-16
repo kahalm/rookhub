@@ -52,7 +52,9 @@ internal static class TrainingCaps
 /// Sammelt die Tages-Eimer je UTC-Kalendertag (<c>DateOnly.FromDateTime(when.Date)</c> — der gespeicherte Wert
 /// wird NICHT umgerechnet, egal welche <see cref="DateTimeKind"/> er trägt). Reine Zusammenführung, keine Abfrage.
 /// </summary>
-internal sealed class TrainingDays
+/// <param name="onTime">Zuhörer für jede GEDECKELTE Zeit-Scheibe mit ihrem Zeitpunkt. Der Jahresrückblick braucht Ortszeit und
+/// Tagesstunde, die in den UTC-Tages-Eimern verloren gehen — so rechnet er mit denselben Deckeln statt mit einer Kopie.</param>
+internal sealed class TrainingDays(Action<DateTime, int, TrainingSource>? onTime = null)
 {
     private readonly Dictionary<DateOnly, DayBuckets> _days = new();
 
@@ -72,6 +74,7 @@ internal sealed class TrainingDays
         d.Total += s;
         d.Source[(int)src] += s;
         d.Theme[(int)thm] += s;
+        onTime?.Invoke(when, s, src);
     }
 
     /// <summary>Kurs-Versuchszeit (Quelle courseBook): erst einmal gegen Inflation deckeln, dann gleichmäßig

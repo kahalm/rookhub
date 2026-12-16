@@ -158,6 +158,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 - Client-Diagnostik (offen) → `docs/api/client-diagnostik.md`
 - Bestenlisten (auth) → `docs/api/bestenlisten.md`
 - Trainingsziele (auth) → `docs/api/trainingsziele.md`
+- Jahresrückblick (auth + öffentlicher Link `/year/{token}`, 1.158.0) → `docs/api/jahresrueckblick.md`
 
 ## Projektstruktur
 

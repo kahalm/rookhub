@@ -40,6 +40,10 @@ public static partial class DomainServicesSetup
         services.AddScoped<AdminMessageService>();
         services.AddScoped<FriendService>();
         services.AddScoped<TrainingGoalService>();
+        // Jahresrückblick: Zählung, eigene Siege, Abruf von außen (Hintergrunddienst YearReviewExternalWorker).
+        services.AddScoped<RookHub.Api.Services.Social.YearReviews.YearReviewService>();
+        services.AddScoped<RookHub.Api.Services.Social.YearReviews.YearReviewWins>();
+        services.AddScoped<RookHub.Api.Services.Social.YearReviews.YearReviewExternal>();
         services.AddScoped<BotStatsService>();
     }
 }

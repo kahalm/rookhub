@@ -8248,5 +8248,144 @@
     "invalid": "Dieser Link ist unvollständig. Beginne noch einmal bei Real Chess Training.",
     "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
     "back": "Zurück zu Real Chess Training"
+  },
+  "yearReview": {
+    "title": "Jahresrückblick",
+    "year": "Jahr",
+    "slidesLabel": "Folien",
+    "sharedTitle": "Das Jahr {{year}} von {{name}}",
+    "noYear": "Für {{year}} gibt es keinen Rückblick.",
+    "toCurrent": "Zum aktuellen",
+    "entry": {
+      "title": "Dein Jahr {{year}}",
+      "text": "Training, Wertungen und Partien als Folien zum Teilen"
+    },
+    "empty": {
+      "text": "Für {{year}} ist noch nichts aufgezeichnet. Die Folien füllen sich mit gelösten Aufgaben, Kurslinien, von Hand eingetragenem Training und Partien.",
+      "puzzles": "Aufgaben lösen",
+      "courses": "Zu den Kursen"
+    },
+    "external": {
+      "pending": "Wertungen und Partien werden gerade geholt. Sie erscheinen hier von selbst.",
+      "failed": "Noch keine Antwort von {{sources}}. Später wird es erneut versucht.",
+      "missing": "Nicht verknüpft: {{sources}}. Trage es ein, um diese Wertungen und Partien zu sehen.",
+      "toProfile": "Profil öffnen"
+    },
+    "images": {
+      "title": "Bilder zum Teilen",
+      "format": "Bildformat",
+      "story": "Story",
+      "post": "Quadrat",
+      "share": "Bild teilen",
+      "save": "Bild speichern",
+      "tapAgain": "Das Bild ist fertig. Tippe noch einmal auf „Bild teilen“.",
+      "failed": "Das Bild konnte nicht erstellt werden."
+    },
+    "link": {
+      "title": "Öffentlicher Link",
+      "text": "Wer den Link hat, sieht genau diese Folien, ohne Anmeldung. Du kannst ihn jederzeit ausschalten.",
+      "toggle": "Öffentlicher Link an",
+      "copy": "Link kopieren",
+      "copied": "Link kopiert",
+      "showOpponent": "Name des Gegners beim besten Sieg zeigen",
+      "off": "Ausschalten",
+      "offConfirm": "Link ausschalten? Er funktioniert sofort nicht mehr. Beim erneuten Einschalten entsteht ein neuer.",
+      "unavailable": "Dieser Rückblick wird nicht mehr geteilt."
+    },
+    "own": {
+      "title": "Eigene Angaben",
+      "intro": "Ergänze, was RookHub nicht wissen kann. Eigene Angaben sind auf den Folien mit * gekennzeichnet.",
+      "training": "Training",
+      "offlineHours": "Stunden neben RookHub",
+      "offlineHint": "Kommt zur Trainingszeit dazu, z. B. Trainer, Bücher",
+      "chessableHours": "Chessable-Stunden",
+      "chessableMoves": "Auf Chessable gelernte Züge",
+      "replaceHint": "Ersetzt den erfassten Wert",
+      "streak": "Längste Serie auf Chessable",
+      "streakHint": "Zählt, wenn sie länger ist als die erfasste.",
+      "streakFrom": "Erster Tag",
+      "streakTo": "Letzter Tag",
+      "game": "Partie",
+      "gameAuto": "Automatisch: stärkster Gegner",
+      "opponentTitle": "Titel des Gegners",
+      "titleAuto": "Aus der Partie",
+      "noWins": "In den gespeicherten Partien dieses Jahres ist kein Sieg unter deinem Namen.",
+      "saveFailed": "Speichern hat nicht geklappt. Bitte versuche es erneut.",
+      "badNumber": "Bitte gib gültige Zahlen ein.",
+      "badStreak": "Die Serie braucht einen ersten und einen letzten Tag in diesem Jahr."
+    },
+    "slides": {
+      "cover": "Das Jahr {{year}} von {{name}}",
+      "coverNoName": "Mein Jahr {{year}}",
+      "ownEntry": "* eigene Angabe",
+      "durationHm": "{{h}} h {{m}} min",
+      "durationH": "{{h}} h",
+      "durationM": "{{m}} min",
+      "time": {
+        "title": "Trainingszeit",
+        "sub": "{{time}} Training.",
+        "hoursUnit": "Stunden Training",
+        "minutesUnit": "Minuten Training",
+        "puzzles": "Aufgaben",
+        "courses": "Kurse",
+        "woodpecker": "Woodpecker",
+        "offline": "Offline und Trainer"
+      },
+      "days": {
+        "title": "Trainingstage",
+        "unit": "von {{total}} Tagen",
+        "sub": "Eine Wabe je Tag: grün für kurze, rot für die längsten Tage."
+      },
+      "streak": {
+        "title": "Längste Serie",
+        "unit": "Tage in Folge",
+        "range": "{{from}} bis {{to}}",
+        "colors": "Je Monat eine neue Farbe."
+      },
+      "solved": {
+        "title": "Gelöste Aufgaben",
+        "sub": "{{percent}} richtig gelöst."
+      },
+      "hours": {
+        "title": "Tageszeit",
+        "unit": "ist die stärkste Stunde",
+        "sub": "Trainingszeit nach Tagesstunde."
+      },
+      "ratings": {
+        "title": "Wertungen {{year}}",
+        "chessCom": "chess.com Rapid",
+        "lichess": "Lichess Rapid",
+        "peak": "Höchstwert {{value}}",
+        "fide": "FIDE Standard"
+      },
+      "courses": {
+        "title": "Meistgeübte Kurse"
+      },
+      "games": {
+        "title": "Partien {{year}}",
+        "unitBoth": "Partien online und am Brett",
+        "unitOnline": "gewertete Rapid-Partien online",
+        "unitBoard": "Partien am Brett",
+        "board": "Am Brett"
+      },
+      "overview": {
+        "title": "{{year}} insgesamt",
+        "streak": "Tage in Folge",
+        "moves": "Chessable-Züge",
+        "accuracy": "Richtig gelöst"
+      },
+      "glance": {
+        "title": "{{year}} auf einen Blick",
+        "hours": "Stunden Training",
+        "board": "klassische Partien",
+        "online": "Partien online",
+        "bestWin": "Bester Sieg",
+        "beatenWith": "geschlagen mit {{rating}}",
+        "moves": "{{count}} Züge",
+        "move": "{{count}} Zug",
+        "boardOne": "klassische Partie",
+        "onlineOne": "Partie online"
+      }
+    }
   }
 }

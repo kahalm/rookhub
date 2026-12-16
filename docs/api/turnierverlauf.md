@@ -151,7 +151,10 @@ Parser-Reparatur (tnr1438343: null gespeicherte von neun abrufbaren Terminen).
 
 **Die PARTIENZAHL kommt von der Spielerkarte** (`GamesPlayed`), nicht aus der Rundenzahl: in einer
 Liga wird ein Spieler an einem TEIL der Termine aufgestellt, die Trefferliste meldet trotzdem alle
-elf Runden. Gezaehlt werden die Kartenzeilen MIT Gegner — ein Freilos ist keine Partie.
+elf Runden. Gezaehlt werden nur gespielte Partien: Kartenzeilen mit Gegner und Ergebnis 1, ½ oder 0. Freilos, „not paired“ und
+kampflos („- 1K“, „- ½“) sind keine. Bis 1.157.0 zaehlte der Crawler spielfreie Runden mit; seitdem meldet er
+`gamesRule: 2`, und nur damit bekommt eine Karte die Fassung 4 (`CurrentCardVersion`). Aeltere Karten werden beim
+naechsten Durchlauf neu geholt, solange der Crawler die alte Regel meldet hoechstens alle 20 h.
 
 **Links nach draussen und Elo-Rechner** (2026-11-28). Der Verlauf traegt dafuer vier Felder mehr:
 

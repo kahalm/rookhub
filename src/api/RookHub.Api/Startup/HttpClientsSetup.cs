@@ -47,6 +47,14 @@ public static class HttpClientsSetup
             client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub-LeagueHub/1.0 (+https://rookhub.oberschmid.homes)");
         }).AddHttpMessageHandler(sp => new RookHub.Api.Services.League.LeagueRateGateHandler(
             sp.GetRequiredService<RookHub.Api.Services.League.LeagueRateGate>(), lichessHost));
+        // Jahresrückblick: gewertete Rapid-Partien (chess.com, Lichess) und FIDE-Verlauf eines Kontos, nur auf Anforderung im
+        // Hintergrund; dieselbe Pause nach einem 429 wie der LeagueHub. User-Agent ohne Adresse und ohne persönliche Daten.
+        services.AddHttpClient(RookHub.Api.Services.Social.YearReviews.YearReviewExternal.ClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromMinutes(5);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (year-review)");
+        }).AddHttpMessageHandler(sp => new RookHub.Api.Services.League.LeagueRateGateHandler(
+            sp.GetRequiredService<RookHub.Api.Services.League.LeagueRateGate>(), lichessHost));
         // Live-Bretter der Turnierseite (1.014.0): Lichess-Übertragungen + Strom einer Runde. Kein Gesamt-Timeout (der Strom
         // bleibt stundenlang offen); die Einzelabrufe setzen ihren eigenen (HttpLichessLiveSource). User-Agent wie der übrige
         // Lichess-Code, ohne persönliche Daten.

@@ -14,6 +14,9 @@ Figuren-Sets und Brett-Texturen stammen aus dem Lichess-Projekt **lila**
 | rhosgfx | RhosGFX | CC0 1.0 (Public Domain) |
 | cburnett (Default, via `chessground`) | Colin M.L. Burnett | GPLv2+ |
 
+Umgefärbt auch in den Folien des Jahresrückblicks (`features/year-review/slides/slide-pieces.ts`): Figuren aus cburnett,
+Springer aus merida. Schriften dort (Barlow Condensed, Noto Serif JP): OFL 1.1, `public-app/assets/year-review/fonts/OFL.txt`.
+
 Bewusst NICHT verwendet: Sets mit CC BY-NC-SA (nicht-kommerziell), z. B. alpha,
 california, dubrovny, maestro, staunty, horsey — falls RookHub später kommerziell wird.
 

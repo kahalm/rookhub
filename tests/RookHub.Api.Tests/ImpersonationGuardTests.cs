@@ -48,6 +48,8 @@ public class ImpersonationGuardTests
         { typeof(RookHub.Api.Controllers.Puzzles.EndlessController), nameof(RookHub.Api.Controllers.Puzzles.EndlessController.RecordSession) },
         { typeof(RookHub.Api.Controllers.Puzzles.EndlessController), nameof(RookHub.Api.Controllers.Puzzles.EndlessController.BulkImportSessions) },
         { typeof(RookHub.Api.Controllers.Puzzles.EndlessController), nameof(RookHub.Api.Controllers.Puzzles.EndlessController.ClaimSession) },
+        // Jahresrückblick öffentlich machen: das entscheidet nur der Nutzer selbst.
+        { typeof(YearReviewController), nameof(YearReviewController.Share) },
         // Kein Einstieg aus einem Einstieg (R1-005).
         { typeof(AdminController), nameof(AdminController.Impersonate) },
         // Reparatur der Partieanalysen (0.990.0): besitzerübergreifend, nur der Admin selbst.

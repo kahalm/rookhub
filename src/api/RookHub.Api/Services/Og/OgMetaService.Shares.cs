@@ -19,6 +19,8 @@ namespace RookHub.Api.Services.Og;
 /// <item><c>/s/{token}/club-games/{id}</c> (+ <c>/summary</c>) — Vereinspartie über den Liga-Link (<c>scgame</c>, Kennung
 /// <c>{token}~{id}</c>), gelesen über <see cref="League.LeagueShareClubGames"/>: anonymisiert nur der Anonymisierungs-Name.</item>
 /// <item><c>/ga/{token}/summary</c> — anonyme Zusammenfassung (<c>ganon</c>): allgemeine Karte OHNE Spieler, Elo, Ereignis, Datum.</item>
+/// <item><c>/year/{token}</c> — Jahresrückblick (<c>year</c>), nur solange der Nutzer den Link eingeschaltet hat; der Name des
+/// Gegners fehlt, wenn er ihn abgeschaltet hat.</item>
 /// <item><c>/explorer/game/masters/{id}</c> — Meisterpartie (<c>master</c>), veröffentlichte Turnierpartie mit Namen.</item>
 /// <item><c>/{slug}</c>, <c>/{slug}/{kapitel}</c> — öffentlicher Kurs (<c>course</c>, Kennung <c>{slug}</c> bzw.
 /// <c>{slug}~{kapitel base64url}</c>). Nur wenn der nginx die Anfrage als Kurs-Kandidat markiert (<see cref="ParseCoursePath"/>).</item>
@@ -33,6 +35,7 @@ public partial class OgMetaService
     internal const string AnonSummaryKind = "ganon";
     internal const string MasterGameKind = "master";
     internal const string CourseKind = "course";
+    internal const string YearReviewKind = "year";
 
     /// <summary>Kennungs-Trenner für zusammengesetzte Ids (Token + Partie, Slug + Kapitel). Base64url und Slugs kennen kein „~".</summary>
     private const char IdSeparator = '~';
@@ -42,6 +45,7 @@ public partial class OgMetaService
     /// <summary>Die neuen RookHub-Teilen-Routen; <c>null</c> = keine davon (der Aufrufer prüft dann seine übrigen Fälle).</summary>
     private static (string Kind, string Id)? ParseShareRoute(string[] segments) => segments switch
     {
+        ["year", var t] when IsToken(t) => (YearReviewKind, t),
         ["tl", var t] when IsToken(t) => (LessonKind, t),
         ["tl", var t, "drill"] when IsToken(t) => (LessonDrillKind, t),
         ["ga", var t, "summary"] when IsToken(t) => (AnonSummaryKind, t),
@@ -142,6 +146,13 @@ public partial class OgMetaService
     {
         switch (kind)
         {
+            case YearReviewKind:
+            {
+                if (_yearReviews is null || await _yearReviews.GetSharedAsync(id, ct) is not { } y) return null;
+                var card = YearReviewCard(y);
+                return new OgPage($"{y.Name} · {card.Kicker}", string.Join(" · ", card.Lines.DefaultIfEmpty("A year of chess training on RookHub")),
+                    $"{img}?c={CardVersion}", canonical, "article");
+            }
             case LessonKind:
             case LessonDrillKind:
             {
@@ -200,6 +211,13 @@ public partial class OgMetaService
     {
         switch (kind)
         {
+            case YearReviewKind:
+            {
+                if (_yearReviews is null || await _yearReviews.GetSharedAsync(id, ct) is not { } y) return null;
+                var card = YearReviewCard(y);
+                // Abschaltbar, und im laufenden Jahr ändern sich die Zahlen.
+                return new OgBoard(card.Boards[0].Fen, card.Boards[0].Flip, Card: card, MaxAge: EditableMaxAge);
+            }
             case LessonKind:
             case LessonDrillKind:
             {
@@ -238,6 +256,28 @@ public partial class OgMetaService
             }
         }
         return null;
+    }
+
+    // ---- /year/{token} ------------------------------------------------------------------------------------------------------
+
+    /// <summary>Karte des Jahresrückblicks: Schlussstellung des besten Siegs und die Eckzahlen.</summary>
+    internal static OgCard YearReviewCard(DTOs.Social.YearReviewDto y)
+    {
+        static string Of(long n, string one, string many) => $"{n.ToString("N0", CultureInfo.InvariantCulture)} {(n == 1 ? one : many)}";
+        var lines = new List<string>();
+        if (y.Time.TotalSeconds >= 3600) lines.Add($"{Of(y.Time.TotalSeconds / 3600, "hour", "hours")} of training");
+        if (y.Days.Count > 0) lines.Add(Of(y.Days.Count, "training day", "training days"));
+        if (y.Solved.Total > 0) lines.Add($"{Of(y.Solved.Total, "puzzle", "puzzles")} solved");
+        if (y.Games.League + y.Games.Tournament is > 0 and var otb) lines.Add($"{Of(otb, "game", "games")} over the board");
+        if (y.BestWin is { } w)
+            lines.Add("Best win: " + PlayerTitles.WithTitle(w.OpponentTitle, w.Opponent ?? "opponent") + (w.OpponentRating is { } r ? $" ({r})" : ""));
+        return new OgCard
+        {
+            Boards = [new OgDiagram(y.BestWin?.Fen ?? StartFen, y.BestWin is { OwnWhite: false }, y.BestWin?.LastMove)],
+            Kicker = $"Chess year {y.Year}",
+            Title = y.Name,
+            Lines = lines,
+        };
     }
 
     // ---- /ga/{token}/summary ----------------------------------------------------------------------------------------------

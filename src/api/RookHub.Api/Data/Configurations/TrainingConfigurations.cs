@@ -96,3 +96,19 @@ internal sealed class PlayTimeSyncConfiguration : IEntityTypeConfiguration<PlayT
         e.HasIndex(p => new { p.UserId, p.Platform }).IsUnique();
     }
 }
+
+internal sealed class YearReviewConfiguration : IEntityTypeConfiguration<YearReview>
+{
+    public void Configure(EntityTypeBuilder<YearReview> e)
+    {
+        e.HasOne(r => r.User)
+         .WithMany()
+         .HasForeignKey(r => r.UserId)
+         .OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(r => new { r.UserId, r.Year }).IsUnique();
+        e.HasIndex(r => r.ShareToken).IsUnique();
+        // Warteschlange des Hintergrundabrufs (älteste Anforderung zuerst).
+        e.HasIndex(r => r.ExternalRequestedAt);
+        e.Property(r => r.ExternalJson).HasColumnType("longtext");
+    }
+}

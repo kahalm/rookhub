@@ -26,6 +26,8 @@
 | `/analysis` | AnalysisComponent (seit 0.603.0 angemeldet mit Verlauf der letzten 20 Analysen und Stern-Markierungen, `?history=<id>` öffnet einen Eintrag) | nein (öffentlich; Stockfish-MultiPV-Analyse — lokal per WASM, eingeloggt wahlweise über eine externe Engine — direkt bei RookHub angemeldet oder über das eigene Lichess-Konto, siehe „Externe Engine" im Haupt-CLAUDE.md) |
 | `/install` | InstallComponent | nein (öffentlich; APK-Download + PWA-Install, plattformabhängig via `PwaInstallService`) |
 | `/stats` | StatsComponent | ja (Puzzle-Elo-Kurve + Stats; `GET /api/puzzles/elo-history`) |
+| `/year-review`, `/year-review/:year` | YearReviewComponent | ja (Jahresrückblick, `jahresrueckblick.md`) |
+| `/year/:token` | SharedYearReviewComponent | nein (öffentlicher Link, 404 = ausgeschaltet) |
 | `/training-goals` | TrainingGoalsComponent | `authGuard` (Tagesziele setzen, Heute-Fortschritt + Ziele-Heatmap; `/api/training-goals/*`) |
 | `/weekly/:weeklyId` | BookPuzzleComponent (Wochenpost-Modus) | kein Guard (öffentlich lesbar; noch nicht fällige Posts liefert die API nur mit `weeklyposts.manage`) |
 | `/ebooks` | EbookListComponent (E-Book-Bibliothek, 0.764.0: Suche, Schlagwort-Chips, Sortierung, Karten mit Titelbild und Lesestand; Hochladen für jeden Angemeldeten, Sichtbarkeit je Buch über Gruppen) | `authGuard` + `menuGuard('ebooks')` |

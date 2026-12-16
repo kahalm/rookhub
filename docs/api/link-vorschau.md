@@ -12,7 +12,7 @@ passende info-vorschaubilder, glaub da fehlt noch einiges."
 
 | Teil | Datei | Aufgabe |
 |---|---|---|
-| OG-Weiche | `src/frontend/nginx.conf` (`location ~ ^/(g\|cg\|t\|puzzles\|tournaments/calendar\|l\|r\|w\|weekly\|s\|partie\|tl\|ga\|explorer/game/masters)(/\|$)\|^/analysis$`) | teilbare Pfade → `/api/og/render`, Header `X-Original-URI` + `X-Og-Site`; Fehler/429 → normale `index.html` |
+| OG-Weiche | `src/frontend/nginx.conf` (`location ~ ^/(g\|cg\|t\|puzzles\|tournaments/calendar\|l\|r\|w\|weekly\|s\|partie\|tl\|ga\|year\|explorer/game/masters)(/\|$)\|^/analysis$`) | teilbare Pfade → `/api/og/render`, Header `X-Original-URI` + `X-Og-Site`; Fehler/429 → normale `index.html` |
 | Kurs-Weiche | `nginx.conf`: `map $rookhub_og_bot` (Vorschau-Abrufer per User-Agent) + `map $rookhub_og_course` + `location = /__og_course` (intern) | Kurs-Kurz-URLs `/{slug}[/{kapitel}]` haben keinen Präfix: NUR Vorschau-Abrufer auf RookHub gehen an den Renderer, mit `X-Og-Route: course` (seit 2026-11-22) |
 | Site-Schlüssel | `map $host $rookhub_og_site` | `""` RookHub · `turnier` Turnierseite · `leaguehub` LeagueHub (seit 2026-11-09) · `none` KidHub/ClubHub (eigene Shell, keine Vorschau, F8-012) |
 | Shell | `Services/Og/OgIndexHtmlProvider.cs` | holt je Site die index.html des RICHTIGEN Containers (60 s Cache); LeagueHub: `Frontend:LeagueHubInternalUrl` → `http://leaguehub:8080` → `rookhub-leaguehub` → `rookhub-leaguehub-dev` |
@@ -45,6 +45,7 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 | `/l/{token}` | Repertoire-Linie/Kapitel (läuft ab) | keine | Karte: Endstellung der Linie, Titel, Repertoire, Zuglänge (`line`) |
 | `/r/{token}` | rekonstruierte Partie | keine | Karte: zuletzt bekannte Stellung, Spieler, „n plies known · g gaps" (`recon`) |
 | `/w/{token}` | Aufgabenblatt zum Lösen (Link liefert auch Lösungen!) | keine | Raster aus ≤ 6 Mini-Diagrammen, Name, Anzahl — ohne Text/Lösung (`worksheet`) |
+| `/year/{token}` | Jahresrückblick, solange der Nutzer den Link eingeschaltet hat (1.158.0) | — | Karte „Chess year 2026“: Schlussstellung des besten Siegs, Name, Trainingszeit, Tage, Partien; Gegnername nur, wenn er nicht abgeschaltet ist (`year`) |
 | `/puzzles/{id}` | Lichess-Puzzle (auch Puzzle-Challenges verlinken hierher) | Titel „Schachpuzzle #id", Bild = Stellung VOR dem Setup-Zug aus Sicht des GEGNERS | Löser-Sicht nach dem Setup-Zug mit Zugmarke, „White/Black to move", Rating, Themen (`puzzle`) |
 | `/puzzles/book/{id}` (`?single=1`) | Buch-/Kurs-Puzzle | Buchtitel, Bild wie oben (falsch bei `startPly ≥ 0`) | Löser-Sicht (`startPly` wie `setupSolver`), Buchtitel, Buch-Rating (`book`) |
 | `/puzzles/daily/{yyyyMMdd\|today}` | Tagespuzzle | Bild unter `daily/today.png` eine Woche „immutable" → am nächsten Tag falsch | Adresse trägt das Datum; `today` 1 h (`daily`) |

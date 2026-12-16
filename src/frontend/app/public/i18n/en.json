@@ -8248,5 +8248,144 @@
     "invalid": "This link is incomplete. Start again from Real Chess Training.",
     "failed": "That did not work. Please try again.",
     "back": "Back to Real Chess Training"
+  },
+  "yearReview": {
+    "title": "Year in review",
+    "year": "Year",
+    "slidesLabel": "Slides",
+    "sharedTitle": "{{name}}: {{year}} in review",
+    "noYear": "There is no review for {{year}}.",
+    "toCurrent": "Go to the current one",
+    "entry": {
+      "title": "Your year {{year}}",
+      "text": "Training, ratings and games on slides to share"
+    },
+    "empty": {
+      "text": "Nothing has been recorded for {{year}} yet. The slides fill up with solved puzzles, course lines, manually added training and games.",
+      "puzzles": "Solve puzzles",
+      "courses": "Go to courses"
+    },
+    "external": {
+      "pending": "Ratings and games are being fetched. They will appear here on their own.",
+      "failed": "No answer from {{sources}} yet. It will be tried again later.",
+      "missing": "Not linked: {{sources}}. Add it to see those ratings and games.",
+      "toProfile": "Open profile"
+    },
+    "images": {
+      "title": "Images to share",
+      "format": "Image format",
+      "story": "Story",
+      "post": "Square",
+      "share": "Share image",
+      "save": "Save image",
+      "tapAgain": "The image is ready. Tap “Share image” again.",
+      "failed": "The image could not be created."
+    },
+    "link": {
+      "title": "Public link",
+      "text": "Anyone with the link sees exactly these slides, without signing in. You can switch it off at any time.",
+      "toggle": "Public link on",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "showOpponent": "Show the opponent’s name for the best win",
+      "off": "Switch off",
+      "offConfirm": "Switch off the link? It stops working immediately. Switching it on again creates a new one.",
+      "unavailable": "This review is no longer shared."
+    },
+    "own": {
+      "title": "Own entries",
+      "intro": "Add what RookHub cannot know. Own entries are marked with * on the slides.",
+      "training": "Training",
+      "offlineHours": "Extra hours away from RookHub",
+      "offlineHint": "Added to the training time, e.g. coaching, books",
+      "chessableHours": "Chessable hours",
+      "chessableMoves": "Chessable moves learned",
+      "replaceHint": "Replaces the recorded value",
+      "streak": "Longest streak on Chessable",
+      "streakHint": "Counts if it is longer than the recorded one.",
+      "streakFrom": "First day",
+      "streakTo": "Last day",
+      "game": "Game",
+      "gameAuto": "Automatic: highest-rated opponent",
+      "opponentTitle": "Opponent’s title",
+      "titleAuto": "From the game",
+      "noWins": "No win with your name in the saved games of this year.",
+      "saveFailed": "Could not save. Please try again.",
+      "badNumber": "Please enter valid numbers.",
+      "badStreak": "The streak needs a first and a last day within this year."
+    },
+    "slides": {
+      "cover": "{{name}}’s {{year}}",
+      "coverNoName": "My year {{year}}",
+      "ownEntry": "* own entry",
+      "durationHm": "{{h}} h {{m}} min",
+      "durationH": "{{h}} h",
+      "durationM": "{{m}} min",
+      "time": {
+        "title": "Training time",
+        "sub": "{{time}} of training.",
+        "hoursUnit": "hours of training",
+        "minutesUnit": "minutes of training",
+        "puzzles": "Puzzles",
+        "courses": "Courses",
+        "woodpecker": "Woodpecker",
+        "offline": "Offline and coach"
+      },
+      "days": {
+        "title": "Training days",
+        "unit": "of {{total}} days",
+        "sub": "One cell per day: green for short, red for the longest days."
+      },
+      "streak": {
+        "title": "Longest streak",
+        "unit": "days in a row",
+        "range": "{{from}} to {{to}}",
+        "colors": "A new colour for each month."
+      },
+      "solved": {
+        "title": "Solved puzzles",
+        "sub": "{{percent}} solved correctly."
+      },
+      "hours": {
+        "title": "Time of day",
+        "unit": "is the peak hour",
+        "sub": "Training time by hour of the day."
+      },
+      "ratings": {
+        "title": "Ratings {{year}}",
+        "chessCom": "chess.com Rapid",
+        "lichess": "Lichess Rapid",
+        "peak": "peak {{value}}",
+        "fide": "FIDE Standard"
+      },
+      "courses": {
+        "title": "Most trained courses"
+      },
+      "games": {
+        "title": "Games {{year}}",
+        "unitBoth": "games online and over the board",
+        "unitOnline": "rated rapid games online",
+        "unitBoard": "games over the board",
+        "board": "Over the board"
+      },
+      "overview": {
+        "title": "{{year}} overall",
+        "streak": "Days in a row",
+        "moves": "Chessable moves",
+        "accuracy": "Solved correctly"
+      },
+      "glance": {
+        "title": "{{year}} at a glance",
+        "hours": "hours of training",
+        "board": "classical games",
+        "online": "games online",
+        "bestWin": "Best win",
+        "beatenWith": "beaten with {{rating}}",
+        "moves": "{{count}} moves",
+        "move": "{{count}} move",
+        "boardOne": "classical game",
+        "onlineOne": "game online"
+      }
+    }
   }
 }

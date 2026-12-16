@@ -1,0 +1,69 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { scan } from 'rxjs/operators';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { MatIconModule } from '@angular/material/icon';
+import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
+import { YearReview } from '../year-review.models';
+import { SlideDeckComponent } from './slide-deck.component';
+import { canvasMeasure } from './slide-draw';
+import { loadSlideFonts } from './slide-fonts';
+import { SlideGalleryComponent } from './slide-gallery.component';
+import { buildSlides, slideIds } from './slides';
+
+/** Folien eines Rückblicks samt Bildern — für die eigene Seite und den öffentlichen Link. */
+@Component({
+  selector: 'app-slide-show',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe, MatIconModule, LoadingSpinnerComponent, SlideDeckComponent, SlideGalleryComponent],
+  template: `
+    @if (empty()) {
+      <div class="empty">
+        <mat-icon>calendar_month</mat-icon>
+        <p>{{ 'yearReview.empty.text' | translate: { year: review().year } }}</p>
+        <ng-content select="[empty]" />
+      </div>
+    } @else if (!fontsReady()) {
+      <app-loading-spinner />
+    } @else {
+      <app-slide-deck [slides]="slides()" />
+      <ng-content />
+      <app-slide-gallery [slides]="slides()" [year]="review().year" />
+    }
+  `,
+  styles: [`
+    .empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 48px 16px; }
+    .empty mat-icon { font-size: 48px; width: 48px; height: 48px; opacity: 0.6; }
+    .empty p { margin: 0; max-width: 52ch; }
+  `],
+})
+export class SlideShowComponent {
+  readonly review = input.required<YearReview>();
+
+  private readonly translate = inject(TranslateService);
+  /** Zählt mit, wenn eine Sprachdatei nachgeladen ist. */
+  private readonly texts = toSignal(this.translate.onTranslationRefresh.pipe(scan(n => n + 1, 0)));
+  private readonly measure = canvasMeasure();
+  readonly fontsReady = signal(false);
+  readonly empty = computed(() => slideIds(this.review()).length === 0);
+  readonly slides = computed(() => {
+    const lang = this.translate.currentLang() || 'en';
+    this.texts();
+    return buildSlides({
+      review: this.review(), lang, measure: this.measure, host: location.host,
+      t: (key, params) => this.translate.instant(key, params),
+    });
+  });
+
+  constructor() {
+    // Erst mit geladener Schrift messen: sonst stimmten Umbruch und Größen nicht.
+    effect(onCleanup => {
+      const r = this.review();
+      const sample = [r.name, ...r.courses.map(c => c.name), r.bestWin?.opponent, r.bestWin?.event].join('') + 'äőšİ…';
+      let alive = true;
+      void loadSlideFonts(sample).then(() => { if (alive) this.fontsReady.set(true); });
+      onCleanup(() => { alive = false; });
+    });
+  }
+}

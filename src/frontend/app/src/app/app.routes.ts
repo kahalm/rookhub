@@ -170,6 +170,10 @@ export const routes: Routes = [
   // den Link ja gerade, um jemanden auf die offenen Stellen schauen zu lassen.
   { path: 'r/:token', loadComponent: () => import('./features/reconstruct/shared-reconstruction.component').then(m => m.SharedReconstructionComponent), canActivate: [shareRedirectGuard('r')] },
   // Geteiltes Aufgabenblatt: OHNE Anmeldung durchspielbar — das ist der Sinn des QR-Codes auf dem Ausdruck.
+  // Jahresrückblick: eigene Seite (Vorgabe laufendes Jahr, im Januar das vorige) und öffentlicher Link.
+  { path: 'year-review', loadComponent: () => import('./features/year-review/year-review.component').then(m => m.YearReviewComponent), canActivate: [authGuard] },
+  { path: 'year-review/:year', loadComponent: () => import('./features/year-review/year-review.component').then(m => m.YearReviewComponent), canActivate: [authGuard] },
+  { path: 'year/:token', loadComponent: () => import('./features/year-review/shared-year-review.component').then(m => m.SharedYearReviewComponent) },
   { path: 'w/:token', loadComponent: () => import('./features/worksheets/worksheet-solve.component').then(m => m.WorksheetSolveComponent) },
   { path: 'help', loadComponent: () => import('./features/help/help.component').then(m => m.HelpComponent), canActivate: [menuGuard('help')] },
   { path: 'install', loadComponent: () => import('./features/install/install.component').then(m => m.InstallComponent), canActivate: [menuGuard('install')] },

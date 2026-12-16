@@ -167,6 +167,7 @@ public class BookAdminService
         "de", // deutsche Startseite /de (1.096.0)
         "features", // Detailseiten /features/<slug> (1.096.0; /features/x träfe sonst die Kapitel-Kurz-URL)
         "connect", // Anmeldung bei RCT: /connect/rct
+        "year", "year-review", // Jahresrückblick: öffentlicher Link /year/<token>, eigene Seite /year-review
     };
 
     /// <summary>Normalisiert + validiert den öffentlichen Kurz-Alias und setzt ihn (Leerstring = entfernen).

@@ -1,0 +1,126 @@
+import { YearReview } from '../year-review.models';
+import { emptyReview, sampleReview } from '../year-review.testing';
+import { SLIDE_SIZE, SlideFormat, TextFit, canvasMeasure, esc } from './slide-draw';
+import { shareImage, slidePng } from './slide-export';
+import { embedFonts, fontsOf } from './slide-fonts';
+import { Slide, buildSlides, opponentLabel, slideIds } from './slides';
+
+const FORMATS: SlideFormat[] = ['wide', 'post', 'story'];
+const build = (review: YearReview): Slide[] => buildSlides({
+  review, lang: 'de', host: 'example.org', measure: canvasMeasure(), t: (key, p) => key.split('.').pop() + (p ? ' ' + Object.values(p).join(' ') : ''),
+});
+const parse = (svg: string) => new DOMParser().parseFromString(svg, 'image/svg+xml');
+const texts = (s: Slide, f: SlideFormat = 'post') => Array.from(parse(s.svg(f)).querySelectorAll('text')).map(t => t.textContent);
+
+describe('Jahresrückblick: Folien', () => {
+  it('volle Daten: alle elf Folien, in jedem Format gültiges SVG in der richtigen Größe', () => {
+    const slides = build(sampleReview());
+    expect(slides.map(s => s.id)).toEqual(['title', 'time', 'days', 'streak', 'solved', 'hours', 'ratings', 'courses', 'games', 'overview', 'glance']);
+    for (const s of slides) for (const f of FORMATS) {
+      const svg = s.svg(f), doc = parse(svg);
+      expect(doc.querySelector('parsererror')).withContext(s.id + f).toBeNull();
+      expect(doc.documentElement.getAttribute('viewBox')).toBe(`0 0 ${SLIDE_SIZE[f].join(' ')}`);
+      expect(svg).not.toMatch(/NaN|undefined|Infinity|foreignObject/);
+    }
+  });
+
+  it('Folien ohne Daten entfallen; ganz ohne Daten gibt es keine', () => {
+    expect(slideIds(emptyReview())).toEqual([]);
+    expect(slideIds({ ...emptyReview(), courses: [{ name: 'A', seconds: 60 }] })).toEqual(['title', 'courses']);
+    expect(slideIds({ ...emptyReview(), bestWin: sampleReview().bestWin })).toEqual(['title', 'glance']);
+  });
+
+  it('Nutzertexte bleiben Text: kein eingeschleustes Element, kein Ausbruch aus Attributen', () => {
+    const evil = '</text><image href="x" onerror="alert(1)"/><script>1</script>"\'&' + String.fromCharCode(0);
+    const r = sampleReview({ name: evil, courses: [{ name: evil, seconds: 60 }] });
+    r.bestWin = { ...r.bestWin!, opponent: evil, opponentTitle: evil, event: evil, fen: evil, lastMove: evil };
+    for (const s of build(r)) for (const f of FORMATS) {
+      const doc = parse(s.svg(f));
+      expect(doc.querySelector('parsererror, image, script')).withContext(s.id + f).toBeNull();
+      expect(Array.from(doc.querySelectorAll('*')).some(e => e.hasAttribute('onerror'))).toBeFalse();
+    }
+    expect(esc('a' + String.fromCharCode(0xd800) + 'b')).toBe('ab');
+  });
+
+  it('eigene Angaben tragen einen Stern und den Hinweis in der Fußzeile, andere Folien nicht', () => {
+    const slides = build(sampleReview()), by = (id: string) => texts(slides.find(s => s.id === id)!).join('|');
+    expect(by('time')).toContain('offline *');
+    expect(by('time')).toContain('ownEntry');
+    expect(by('days')).not.toContain('ownEntry');
+  });
+
+  it('abgeschalteter Gegnername steht nirgends, Titel und Wertung bleiben', () => {
+    const r = sampleReview();
+    expect(texts(build(r).at(-1)!).join('|')).toContain('FM Bert Beispiel');
+    r.bestWin = { ...r.bestWin!, opponent: null };
+    const t = texts(build(r).at(-1)!).join('|');
+    expect(t).not.toContain('Beispiel');
+    expect(t).toContain('FM');
+    expect(t).toContain('2301');
+    expect(opponentLabel({ opponent: 'Solo', opponentTitle: null })).toBe('Solo');
+  });
+
+  it('Waben: eine je Tag des Jahres, auch im Schaltjahr', () => {
+    const cells = (year: number) => parse(build(sampleReview({ year, from: year + '-01-01', through: year + '-06-30', days: [{ date: year + '-03-01', level: 3 }] }))
+      .find(s => s.id === 'days')!.svg('post')).querySelectorAll('polygon').length;
+    expect(cells(2026)).toBe(365);
+    expect(cells(2028)).toBe(366);
+  });
+
+  it('Brett steht aus der eigenen Sicht, Zielfeld markiert', () => {
+    const frame = (ownWhite: boolean) => {
+      const r = sampleReview();
+      r.bestWin = { ...r.bestWin!, ownWhite };
+      return parse(build(r).at(-1)!.svg('post')).querySelector('rect[fill="none"][stroke="#5ee59b"]')!;
+    };
+    // d1: mit Weiß unten (vierte Linie von links), mit Schwarz oben (fünfte).
+    expect(Number(frame(true).getAttribute('y'))).toBeGreaterThan(Number(frame(false).getAttribute('y')));
+    expect(Number(frame(true).getAttribute('x'))).toBeLessThan(Number(frame(false).getAttribute('x')));
+  });
+
+  it('Textanpassung: verkleinert erst, kürzt dann, bricht ausgeglichen um', () => {
+    const fit = new TextFit((t, size) => t.length * size);
+    expect(fit.fit('abcd', 400, { size: 100 })).toEqual({ value: 'abcd', size: 100 });
+    expect(fit.fit('abcde', 400, { size: 100 })).toEqual({ value: 'abcde', size: 80 });
+    expect(fit.fit('abcdefghij', 400, { size: 100 }).value).toBe('abcd…');
+    expect(fit.wrap('aa bb cc dd', 80, { size: 10 })).toEqual(['aa bb', 'cc dd']);
+    expect(fit.wrap('aaaa bbbb cccc dddd', 60, { size: 10 })[1].endsWith('…')).toBeTrue();
+  });
+});
+
+describe('Jahresrückblick: Bilder', () => {
+  beforeEach(() => spyOn(window, 'fetch').and.callFake(() => Promise.resolve(new Response(new Blob(['font'])))));
+
+  it('bettet genau die benötigten Schriften als data-URI ein', async () => {
+    const svg = build(sampleReview({ name: 'Ilić' })).find(s => s.id === 'time')!.svg('story');
+    const files = fontsOf(svg).map(f => f.file);
+    expect(files).toContain('barlow-condensed-latin-700-normal.woff2');
+    expect(files).toContain('barlow-condensed-latin-ext-600-normal.woff2');   // ć
+    expect(files).toContain('noto-serif-jp-slides-900-normal.woff2');
+    expect(files.some(f => f.includes('vietnamese'))).toBeFalse();
+    const out = await embedFonts(svg);
+    expect(out.match(/@font-face/g)!.length).toBe(files.length);
+    expect(out).toContain('url(data:font/woff2;base64,');
+    expect(out).not.toContain('/assets/');
+  });
+
+  it('PNG in Originalgröße: Story 1080 × 1920, Post 1080 × 1080', async () => {
+    const slide = build(sampleReview())[0];
+    for (const f of ['story', 'post'] as const) {
+      const blob = await slidePng(slide.svg(f), f);
+      expect(blob.type).toBe('image/png');
+      const bmp = await createImageBitmap(blob);
+      expect([bmp.width, bmp.height]).toEqual([...SLIDE_SIZE[f]]);
+    }
+  });
+
+  it('Teilen: Datei geht ans Gerät; Abbruch, abgelaufenes Antippen und Fehler werden unterschieden', async () => {
+    const nav = (e?: string) => ({ share: jasmine.createSpy().and.callFake(() => e ? Promise.reject(new DOMException('x', e)) : Promise.resolve()) });
+    const ok = nav(), blob = new Blob(['x'], { type: 'image/png' });
+    expect(await shareImage(blob, 'a.png', 'T', ok as unknown as Navigator)).toBe('shared');
+    expect(ok.share.calls.mostRecent().args[0].files[0].name).toBe('a.png');
+    expect(await shareImage(blob, 'a.png', 'T', nav('AbortError') as unknown as Navigator)).toBe('aborted');
+    expect(await shareImage(blob, 'a.png', 'T', nav('NotAllowedError') as unknown as Navigator)).toBe('retry');
+    expect(await shareImage(blob, 'a.png', 'T', nav('DataError') as unknown as Navigator)).toBe('failed');
+  });
+});

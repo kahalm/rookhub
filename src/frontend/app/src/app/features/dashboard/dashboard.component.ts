@@ -29,6 +29,8 @@ import { formatPct } from '../../shared/format/pct';
 import { activeWoodpeckerPlan, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { WoodpeckerTileComponent } from './woodpecker-tile.component';
 import { HandoffService } from '../../core/handoff.service';
+import { YearReviewEntryComponent } from '../year-review/year-review-entry.component';
+import { reviewSeasonYear } from '../year-review/year-review.service';
 
 /** Zwischenstand samt Woodpecker-Plan: der Typ bleibt hier, weil `core/` nichts aus `features/` importiert (F8-013);
  *  der Cache speichert das Objekt als JSON, Felder kommen unverändert zurück. Fehlt das Feld (älterer Snapshot) = unbekannt. */
@@ -96,7 +98,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
   imports: [
     CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
     MatListModule, MatProgressBarModule, IconLabelDirective, DragDropModule, TranslatePipe,
-    ActivityTimerTileComponent, WoodpeckerTileComponent,
+    ActivityTimerTileComponent, WoodpeckerTileComponent, YearReviewEntryComponent,
   ],
   template: `
     <div class="dashboard">
@@ -121,6 +123,8 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
       @if (editing) {
         <p class="edit-hint">{{ 'dashboard.edit.hint' | translate }}</p>
       }
+
+      @if (reviewYear && !editing) { <app-year-review-entry [year]="reviewYear" /> }
 
       <div class="dashboard-grid" [class.grid-editing]="editing"
            cdkDropList cdkDropListOrientation="mixed" [cdkDropListDisabled]="!editing" (cdkDropListDropped)="drop($event)">
@@ -364,6 +368,8 @@ export class DashboardComponent implements OnInit {
   private woodpecker = inject(WoodpeckerService);
   private handoff = inject(HandoffService);
 
+  /** Jahresrückblick: Einstieg nur im Dezember und Januar, sonst `null`. */
+  readonly reviewYear = reviewSeasonYear();
   repertoireCount = 0;
   courseCount = 0;
   /** Vom Nutzer angepinnte Kurse (Schnellstart-Kachel). */

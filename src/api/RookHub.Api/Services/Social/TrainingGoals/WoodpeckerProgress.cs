@@ -35,14 +35,18 @@ internal static class WoodpeckerProgress
             .Where(a => a.AttemptedAt >= windowStartUtc && a.Recap!.Plan!.UserId == userId)
             .Select(a => new Row(a.AttemptedAt, a.TimeSeconds, 0, a.BookPuzzleId)).ToListAsync());
 
-        // Nur die Kurs-Versuche, die tatsächlich als Zyklus-1-Versuch dieses Kontos übernommen wurden.
+        return new Rows(attempts, await LoadImportedKeysAsync(db, userId, windowStartUtc));
+    }
+
+    /// <summary>Nur die Kurs-Versuche, die tatsächlich als Zyklus-1-Versuch dieses Kontos übernommen wurden.</summary>
+    public static async Task<HashSet<(int BookPuzzleId, DateTime At)>> LoadImportedKeysAsync(AppDbContext db, int userId, DateTime windowStartUtc)
+    {
         var imported = await db.CourseAttempts.AsNoTracking()
             .Where(c => c.UserId == userId && c.AttemptedAt >= windowStartUtc)
             .Where(c => db.WoodpeckerAttempts.Any(w => w.Cycle == 1 && w.BookPuzzleId == c.BookPuzzleId
                 && w.AttemptedAt == c.AttemptedAt && w.Plan!.UserId == userId))
             .Select(c => new { c.BookPuzzleId, c.AttemptedAt }).ToListAsync();
-
-        return new Rows(attempts, imported.Select(c => (c.BookPuzzleId, c.AttemptedAt)).ToHashSet());
+        return imported.Select(c => (c.BookPuzzleId, c.AttemptedAt)).ToHashSet();
     }
 
     public static void Merge(Rows rows, TrainingDays days)

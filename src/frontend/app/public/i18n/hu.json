@@ -8248,5 +8248,144 @@
     "invalid": "Ez a link hiányos. Kezdd újra a Real Chess Trainingben.",
     "failed": "Ez nem sikerült. Próbáld újra.",
     "back": "Vissza a Real Chess Traininghez"
+  },
+  "yearReview": {
+    "title": "Éves visszatekintő",
+    "year": "Év",
+    "slidesLabel": "Diák",
+    "sharedTitle": "{{name}}: {{year}} visszatekintő",
+    "noYear": "Nincs visszatekintő erre az évre: {{year}}.",
+    "toCurrent": "Ugrás az aktuálisra",
+    "entry": {
+      "title": "A te {{year}}. éved",
+      "text": "Edzés, értékszámok és játszmák megosztható diákon"
+    },
+    "empty": {
+      "text": "{{year}}: még nincs rögzített adat. A diák megoldott feladatokkal, kurzusvonalakkal, kézzel felvett edzéssel és játszmákkal telnek meg.",
+      "puzzles": "Feladatok megoldása",
+      "courses": "Ugrás a kurzusokhoz"
+    },
+    "external": {
+      "pending": "Az értékszámok és játszmák lekérése folyik. Maguktól megjelennek itt.",
+      "failed": "Még nincs válasz innen: {{sources}}. Később újra próbáljuk.",
+      "missing": "Nincs összekapcsolva: {{sources}}. Add meg, hogy lásd ezeket az értékszámokat és játszmákat.",
+      "toProfile": "Profil megnyitása"
+    },
+    "images": {
+      "title": "Megosztható képek",
+      "format": "Képformátum",
+      "story": "Story",
+      "post": "Négyzet",
+      "share": "Kép megosztása",
+      "save": "Kép mentése",
+      "tapAgain": "A kép elkészült. Koppints újra a „Kép megosztása” gombra.",
+      "failed": "A képet nem sikerült elkészíteni."
+    },
+    "link": {
+      "title": "Nyilvános hivatkozás",
+      "text": "Akinek megvan a hivatkozás, bejelentkezés nélkül pontosan ezeket a diákat látja. Bármikor kikapcsolhatod.",
+      "toggle": "Nyilvános hivatkozás bekapcsolva",
+      "copy": "Hivatkozás másolása",
+      "copied": "Hivatkozás másolva",
+      "showOpponent": "Az ellenfél nevének megjelenítése a legjobb győzelemnél",
+      "off": "Kikapcsolás",
+      "offConfirm": "Kikapcsolod a hivatkozást? Azonnal megszűnik. Újbóli bekapcsoláskor új készül.",
+      "unavailable": "Ezt a visszatekintőt már nem osztják meg."
+    },
+    "own": {
+      "title": "Saját adatok",
+      "intro": "Egészítsd ki azzal, amit a RookHub nem tudhat. A saját adatokat * jelöli a diákon.",
+      "training": "Edzés",
+      "offlineHours": "Órák a RookHubon kívül",
+      "offlineHint": "Hozzáadódik az edzésidőhöz, pl. edző, könyvek",
+      "chessableHours": "Chessable-órák",
+      "chessableMoves": "Chessable-n tanult lépések",
+      "replaceHint": "A rögzített érték helyébe lép",
+      "streak": "Leghosszabb sorozat a Chessable-n",
+      "streakHint": "Akkor számít, ha hosszabb a rögzítettnél.",
+      "streakFrom": "Első nap",
+      "streakTo": "Utolsó nap",
+      "game": "Játszma",
+      "gameAuto": "Automatikus: legerősebb ellenfél",
+      "opponentTitle": "Az ellenfél címe",
+      "titleAuto": "A játszmából",
+      "noWins": "Az idei mentett játszmák között nincs győzelem a te neveden.",
+      "saveFailed": "A mentés nem sikerült. Próbáld újra.",
+      "badNumber": "Érvényes számokat adj meg.",
+      "badStreak": "A sorozathoz első és utolsó nap kell ezen az éven belül."
+    },
+    "slides": {
+      "cover": "{{name}} {{year}}. éve",
+      "coverNoName": "Az én {{year}}. évem",
+      "ownEntry": "* saját adat",
+      "durationHm": "{{h}} ó {{m}} p",
+      "durationH": "{{h}} ó",
+      "durationM": "{{m}} p",
+      "time": {
+        "title": "Edzésidő",
+        "sub": "{{time}} edzés.",
+        "hoursUnit": "óra edzés",
+        "minutesUnit": "perc edzés",
+        "puzzles": "Feladatok",
+        "courses": "Kurzusok",
+        "woodpecker": "Woodpecker",
+        "offline": "Offline és edző"
+      },
+      "days": {
+        "title": "Edzésnapok",
+        "unit": "nap a(z) {{total}} napból",
+        "sub": "Naponta egy cella: zöld a rövid, piros a leghosszabb nap."
+      },
+      "streak": {
+        "title": "Leghosszabb sorozat",
+        "unit": "nap egymás után",
+        "range": "{{from}} – {{to}}",
+        "colors": "Minden hónap új szín."
+      },
+      "solved": {
+        "title": "Megoldott feladatok",
+        "sub": "{{percent}} helyesen megoldva."
+      },
+      "hours": {
+        "title": "Napszak",
+        "unit": "a legerősebb óra",
+        "sub": "Edzésidő a nap órái szerint."
+      },
+      "ratings": {
+        "title": "Értékszámok {{year}}",
+        "chessCom": "chess.com Rapid",
+        "lichess": "Lichess Rapid",
+        "peak": "csúcs {{value}}",
+        "fide": "FIDE Standard"
+      },
+      "courses": {
+        "title": "Legtöbbet gyakorolt kurzusok"
+      },
+      "games": {
+        "title": "Játszmák {{year}}",
+        "unitBoth": "játszma online és táblánál",
+        "unitOnline": "értékelt rapid játszma online",
+        "unitBoard": "játszma táblánál",
+        "board": "Táblánál"
+      },
+      "overview": {
+        "title": "{{year}} összesen",
+        "streak": "Nap egymás után",
+        "moves": "Chessable-lépések",
+        "accuracy": "Helyesen megoldva"
+      },
+      "glance": {
+        "title": "{{year}} egy pillantásra",
+        "hours": "óra edzés",
+        "board": "klasszikus játszma",
+        "online": "játszma online",
+        "bestWin": "Legjobb győzelem",
+        "beatenWith": "saját értékszám: {{rating}}",
+        "moves": "{{count}} lépés",
+        "move": "{{count}} lépés",
+        "boardOne": "klasszikus játszma",
+        "onlineOne": "játszma online"
+      }
+    }
   }
 }

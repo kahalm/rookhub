@@ -11083,6 +11083,81 @@ namespace RookHub.Api.Migrations
                     b.ToTable("WorksheetItems");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.YearReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("BestWinGameId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BestWinTitle")
+                        .HasMaxLength(5)
+                        .HasColumnType("varchar(5)");
+
+                    b.Property<int?>("ChessableMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ChessableMoves")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("ChessableStreakFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("ChessableStreakTo")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("ExternalFetchedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("ExternalJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("ExternalRequestedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ExtraOfflineMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("HideOpponent")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("ShareToken")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("TimeZone")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalRequestedAt");
+
+                    b.HasIndex("ShareToken")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "Year")
+                        .IsUnique();
+
+                    b.ToTable("YearReviews");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.ActivityPreset", b =>
                 {
                     b.HasOne("RookHub.Api.Models.AppUser", "User")
@@ -13709,6 +13784,17 @@ namespace RookHub.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Worksheet");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.YearReview", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.AppUser", b =>

@@ -56,6 +56,7 @@ public partial class OgMetaService
     private readonly Engines.LocalExplorerClient? _explorer;
     private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache? _memory;
     private readonly OwnGameSummaries? _ownSummaries;
+    private readonly Social.YearReviews.YearReviewService? _yearReviews;
 
     private const string StartFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -68,8 +69,9 @@ public partial class OgMetaService
         TrainingVideos.TrainingLessonShares? lessonShares = null, TrainingVideos.TrainingVideoService? lessons = null,
         Engines.LocalExplorerClient? explorer = null, Microsoft.Extensions.Caching.Memory.IMemoryCache? memory = null,
         OwnGameSummaries? ownSummaries = null, TournamentLiveService? live = null, ILiveTournamentData? liveData = null,
-        BroadcastLiveHub? liveHub = null)
+        BroadcastLiveHub? liveHub = null, Social.YearReviews.YearReviewService? yearReviews = null)
     {
+        _yearReviews = yearReviews;
         _live = live;
         _liveData = liveData;
         _liveHub = liveHub;
@@ -264,6 +266,7 @@ public partial class OgMetaService
                 }
                 case ClubGameKind:
                     return await ResolveClubGamePageAsync(id, path, baseUrl, img, canonical, ct);
+                case YearReviewKind:
                 case LessonKind:
                 case LessonDrillKind:
                 case LeagueClubGameKind:
@@ -346,6 +349,7 @@ public partial class OgMetaService
                 case ClubGameKind:
                 case ClubTrainKind:
                     return await ResolveClubGameBoardAsync(kind, id, ct);
+                case YearReviewKind:
                 case LessonKind:
                 case LessonDrillKind:
                 case LeagueClubGameKind:

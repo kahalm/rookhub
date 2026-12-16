@@ -171,7 +171,7 @@ public class TournamentHistoryLinkFieldsTests : IDisposable
         _crawler.History = Rows;
         _crawler.Card = """
             {"points":1.5,"rank":56,"performanceRating":1740,"ratingChange":-51.6,
-             "ratingInternational":1923,"ratingNational":1958,"yearOfBirth":1982,"hasResult":true}
+             "ratingInternational":1923,"ratingNational":1958,"yearOfBirth":1982,"gamesRule":2,"hasResult":true}
             """;
         await CreateService().GetAsync([userId]);
 
@@ -201,11 +201,29 @@ public class TournamentHistoryLinkFieldsTests : IDisposable
         Assert.Null((await _db.PlayerTournamentResults.SingleAsync()).BirthYear);
     }
 
-    /// <summary>Karten der Fassung 2 kennen die nationale Wertung nicht — sie werden einmal neu geholt.</summary>
+    /// <summary>Karten vor Fassung 4 zählen spielfreie Runden als Partien — sie werden einmal neu geholt.</summary>
     [Fact]
-    public void CardVersion_IsThree()
+    public void CardVersion_IsFour()
     {
-        Assert.Equal(3, TournamentHistoryService.CurrentCardVersion);
+        Assert.Equal(4, TournamentHistoryService.CurrentCardVersion);
+    }
+
+    /// <summary>Antwortet noch ein Crawler mit der alten Zählregel, bleibt die Karte fällig — aber erst wieder am nächsten Tag.</summary>
+    [Fact]
+    public async Task FetchCardAsync_CrawlerWithOldGamesRule_KeepsTheCardDue_ButNotAtOnce()
+    {
+        var userId = await CreateUserAsync("1693034");
+        _crawler.History = Rows;
+        _crawler.Card = """{"points":1,"gamesPlayed":5,"hasResult":true}""";
+        await CreateService().GetAsync([userId]);
+
+        await CreateService().FetchCardAsync("fide:1693034", "1107064", 44);
+
+        var stored = await _db.PlayerTournamentResults.SingleAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Assert.Equal(TournamentHistoryService.CurrentCardVersion - 1, stored.CardVersion);
+        Assert.False(TournamentHistoryService.NeedsCard(stored, today));
+        Assert.True(TournamentHistoryService.NeedsCard(stored, today, DateTime.UtcNow.AddHours(21)));
     }
 
     private sealed class FakeCrawler : HttpMessageHandler

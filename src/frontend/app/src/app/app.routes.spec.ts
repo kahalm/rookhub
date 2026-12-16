@@ -57,6 +57,12 @@ describe('app.routes', () => {
     expect(await matchedPath('/repertoires/12')).toBe('repertoires/:id');
   });
 
+  it('Jahresrückblick: eigene Seite mit und ohne Jahr, öffentlicher Link — keine davon fällt in die Slug-Routen', async () => {
+    expect(await matchedPath('/year-review')).toBe('year-review');
+    expect(await matchedPath('/year-review/2026')).toBe('year-review/:year');
+    expect(await matchedPath('/year/abc')).toBe('year/:token');
+  });
+
   it('faengt die umgezogenen Turnier-Adressen ab, statt sie in die Slug-Route laufen zu lassen', async () => {
     // Turniere sind eine eigene Seite (turnier.oberschmid.homes). Die Routen hier ERSATZLOS zu
     // streichen war ein Fehler: alte Lesezeichen, geteilte /t/{id}-Links und die Dashboard-Liste

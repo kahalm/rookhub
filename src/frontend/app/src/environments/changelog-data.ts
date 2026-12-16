@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.158.0', date: '2026-12-16', changes: [
+      {
+        en: 'Your chess year in review: up to eleven slides with your training time, training days, longest streak, solved puzzles, ratings, courses, games and your best win. Open it from the statistics page, in December and January also from the dashboard.',
+        de: 'Dein Schachjahr im Rückblick: bis zu elf Folien mit Trainingszeit, Trainingstagen, längster Serie, gelösten Aufgaben, Wertungen, Kursen, Partien und deinem besten Sieg. Zu öffnen über die Statistik, im Dezember und Jänner auch über das Dashboard.',
+      },
+      {
+        en: 'Share your year: save or share any slide as a picture (story or square), or switch on a public link. The link is off until you turn it on, you can switch it off at any time and hide the opponent’s name.',
+        de: 'Dein Jahr teilen: jede Folie als Bild speichern oder teilen (Story oder quadratisch) oder einen öffentlichen Link einschalten. Der Link ist aus, bis du ihn einschaltest, du kannst ihn jederzeit abschalten und den Namen des Gegners ausblenden.',
+      },
+      {
+        en: 'Tournament history: rounds without an opponent and forfeited games no longer count as played games.',
+        de: 'Turnierverlauf: Spielfreie Runden und kampflose Partien zählen nicht mehr als gespielte Partien.',
+      },
+    ],
+  },
+  {
     version: '1.157.0', date: '2026-12-16', changes: [
       {
         en: 'Sign in to Real Chess Training with your RookHub account: anyone with the new permission can sign in there without a separate password and open the course chapters. Admins grant it under Admin → Roles.',

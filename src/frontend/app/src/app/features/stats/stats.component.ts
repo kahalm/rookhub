@@ -20,6 +20,8 @@ import { LatestRequest } from '../../shared/latest-request.util';
 import { PctPipe } from '../../shared/format/pct';
 import { PuzzleThemePipe } from '../puzzles/puzzle-theme.pipe';
 import { heatmapWeeksFor } from '../../shared/heatmap.util';
+import { YearReviewEntryComponent } from '../year-review/year-review-entry.component';
+import { defaultReviewYear } from '../year-review/year-review.service';
 import { layoutViewport } from '../../core/ui-scale';
 
 export interface Curve { poly: string; path: string; minElo: number; maxElo: number; w: number; h: number; first: string; last: string; }
@@ -187,11 +189,12 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
   standalone: true,
   imports: [
     CommonModule, FormsModule, RouterModule, MatCardModule, MatIconModule,
-    MatFormFieldModule, MatSelectModule, MatButtonModule, MatButtonToggleModule, MatTableModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, PuzzleThemePipe, PctPipe
+    MatFormFieldModule, MatSelectModule, MatButtonModule, MatButtonToggleModule, MatTableModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, PuzzleThemePipe, PctPipe, YearReviewEntryComponent
   ],
   template: `
     <div class="stats-container">
       <h1>{{ 'stats.title' | translate }}</h1>
+      <app-year-review-entry [year]="reviewYear" />
 
       <mat-button-toggle-group class="mode-toggle" [(ngModel)]="mode" (change)="onModeChange()" aria-label="Modus">
         <mat-button-toggle value="standard">{{ 'stats.modeStandard' | translate }}</mat-button-toggle>
@@ -620,6 +623,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
 export class StatsComponent implements OnInit {
   /** Umschalter: Standard-Puzzle-Statistik vs. Kurs-Puzzle-Statistik (kein Elo bei Kursen). */
   mode: 'standard' | 'course' = 'standard';
+  readonly reviewYear = defaultReviewYear();
 
   loading = true;
   /** Laden gescheitert — sonst zeigten die Karten Nullen und „–" wie bei einem neuen Konto. */

@@ -721,7 +721,7 @@ public class TournamentHistoryServiceTests : IDisposable
     {
         var userId = await CreateUserAsync();
         _handler.History = TeamRow;
-        _handler.Card = """{"points":3,"rank":34,"performanceRating":2013,"gamesPlayed":7,"hasResult":true}""";
+        _handler.Card = """{"points":3,"rank":34,"performanceRating":2013,"gamesPlayed":7,"gamesRule":2,"hasResult":true}""";
         await CreateService().GetAsync([userId]);
 
         var stored = await _db.PlayerTournamentResults.SingleAsync();

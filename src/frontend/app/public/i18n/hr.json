@@ -8248,5 +8248,144 @@
     "invalid": "Ova poveznica nije potpuna. Počni ponovno na Real Chess Trainingu.",
     "failed": "Nije uspjelo. Pokušaj ponovno.",
     "back": "Natrag na Real Chess Training"
+  },
+  "yearReview": {
+    "title": "Godišnji pregled",
+    "year": "Godina",
+    "slidesLabel": "Slajdovi",
+    "sharedTitle": "{{name}}: pregled godine {{year}}.",
+    "noYear": "Za {{year}}. nema pregleda.",
+    "toCurrent": "Idi na trenutačni",
+    "entry": {
+      "title": "Tvoja {{year}}. godina",
+      "text": "Trening, rejtinzi i partije na slajdovima za dijeljenje"
+    },
+    "empty": {
+      "text": "Za {{year}}. još ništa nije zabilježeno. Slajdovi se pune riješenim zadacima, linijama tečajeva, ručno unesenim treningom i partijama.",
+      "puzzles": "Rješavaj zadatke",
+      "courses": "Na tečajeve"
+    },
+    "external": {
+      "pending": "Rejtinzi i partije se dohvaćaju. Pojavit će se ovdje sami.",
+      "failed": "Još nema odgovora: {{sources}}. Pokušat će se ponovno kasnije.",
+      "missing": "Nije povezano: {{sources}}. Dodaj račun da vidiš te rejtinge i partije.",
+      "toProfile": "Otvori profil"
+    },
+    "images": {
+      "title": "Slike za dijeljenje",
+      "format": "Format slike",
+      "story": "Story",
+      "post": "Kvadrat",
+      "share": "Podijeli sliku",
+      "save": "Spremi sliku",
+      "tapAgain": "Slika je spremna. Ponovno dodirni „Podijeli sliku“.",
+      "failed": "Sliku nije bilo moguće izraditi."
+    },
+    "link": {
+      "title": "Javna poveznica",
+      "text": "Tko ima poveznicu, vidi točno ove slajdove, bez prijave. Možeš je isključiti u svakom trenutku.",
+      "toggle": "Javna poveznica uključena",
+      "copy": "Kopiraj poveznicu",
+      "copied": "Poveznica kopirana",
+      "showOpponent": "Prikaži ime protivnika kod najbolje pobjede",
+      "off": "Isključi",
+      "offConfirm": "Isključiti poveznicu? Odmah prestaje raditi. Ponovnim uključivanjem nastaje nova.",
+      "unavailable": "Ovaj se pregled više ne dijeli."
+    },
+    "own": {
+      "title": "Vlastiti unosi",
+      "intro": "Dodaj ono što RookHub ne može znati. Vlastiti unosi na slajdovima su označeni s *.",
+      "training": "Trening",
+      "offlineHours": "Dodatni sati izvan RookHuba",
+      "offlineHint": "Dodaje se vremenu treninga, npr. trener, knjige",
+      "chessableHours": "Sati na Chessableu",
+      "chessableMoves": "Potezi naučeni na Chessableu",
+      "replaceHint": "Zamjenjuje zabilježenu vrijednost",
+      "streak": "Najduži niz na Chessableu",
+      "streakHint": "Računa se ako je duži od zabilježenog.",
+      "streakFrom": "Prvi dan",
+      "streakTo": "Zadnji dan",
+      "game": "Partija",
+      "gameAuto": "Automatski: najjači protivnik",
+      "opponentTitle": "Titula protivnika",
+      "titleAuto": "Iz partije",
+      "noWins": "Među spremljenim partijama ove godine nema pobjede pod tvojim imenom.",
+      "saveFailed": "Spremanje nije uspjelo. Pokušaj ponovno.",
+      "badNumber": "Unesi ispravne brojeve.",
+      "badStreak": "Niz treba prvi i zadnji dan unutar ove godine."
+    },
+    "slides": {
+      "cover": "{{name}} i {{year}}. godina",
+      "coverNoName": "Moja {{year}}. godina",
+      "ownEntry": "* vlastiti unos",
+      "durationHm": "{{h}} h {{m}} min",
+      "durationH": "{{h}} h",
+      "durationM": "{{m}} min",
+      "time": {
+        "title": "Vrijeme treninga",
+        "sub": "{{time}} treninga.",
+        "hoursUnit": "sati treninga",
+        "minutesUnit": "minuta treninga",
+        "puzzles": "Zadaci",
+        "courses": "Tečajevi",
+        "woodpecker": "Woodpecker",
+        "offline": "Offline i trener"
+      },
+      "days": {
+        "title": "Dani treninga",
+        "unit": "od {{total}} dana",
+        "sub": "Jedna ćelija po danu: zelena za kratke, crvena za najduže dane."
+      },
+      "streak": {
+        "title": "Najduži niz",
+        "unit": "dana zaredom",
+        "range": "{{from}} – {{to}}",
+        "colors": "Nova boja za svaki mjesec."
+      },
+      "solved": {
+        "title": "Riješeni zadaci",
+        "sub": "{{percent}} točno riješeno."
+      },
+      "hours": {
+        "title": "Doba dana",
+        "unit": "je najjači sat",
+        "sub": "Vrijeme treninga po satu u danu."
+      },
+      "ratings": {
+        "title": "Rejtinzi {{year}}.",
+        "chessCom": "chess.com Rapid",
+        "lichess": "Lichess Rapid",
+        "peak": "najviše {{value}}",
+        "fide": "FIDE Standard"
+      },
+      "courses": {
+        "title": "Najviše vježbani tečajevi"
+      },
+      "games": {
+        "title": "Partije {{year}}.",
+        "unitBoth": "partije online i za pločom",
+        "unitOnline": "rejting-partije (rapid) online",
+        "unitBoard": "partije za pločom",
+        "board": "Za pločom"
+      },
+      "overview": {
+        "title": "{{year}}. ukupno",
+        "streak": "Dana zaredom",
+        "moves": "Potezi na Chessableu",
+        "accuracy": "Točno riješeno"
+      },
+      "glance": {
+        "title": "{{year}}. na prvi pogled",
+        "hours": "sati treninga",
+        "board": "klasične partije",
+        "online": "partije online",
+        "bestWin": "Najbolja pobjeda",
+        "beatenWith": "uz vlastiti rejting {{rating}}",
+        "moves": "{{count}} poteza",
+        "move": "{{count}} potez",
+        "boardOne": "klasična partija",
+        "onlineOne": "partija online"
+      }
+    }
   }
 }
