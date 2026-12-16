@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: trenér — děti vlastních skupin (kontakty, docházka, pokrok)",
         "prep_view": "Příprava na soupeře: hledat libovolného hráče v databázi partií (Megabase, Lumbra)",
         "prep_manage": "Příprava na soupeře: importovat databázi partií",
-        "ebooks_manage": "Knihovna e-knih: importovat serverovou knihovnu, spravovat každou e-knihu"
+        "ebooks_manage": "Knihovna e-knih: importovat serverovou knihovnu, spravovat každou e-knihu",
+        "rct_access": "Real Chess Training: přihlásit se tam účtem RookHub a otevřít kapitoly kurzu"
       },
       "groupTitle": "Přiřadit role skupině",
       "groupHint": "Každý člen skupiny má tyto role — kdo se připojí, má práva hned, kdo odejde, ztratí je. Role admina a „Všichni“ zde nejsou k dispozici.",
@@ -6993,5 +6994,16 @@
     "title": "Šachovnice a figury",
     "open": "Vybrat šachovnici a figury",
     "hint": "Platí pro každou šachovnici na tomto zařízení i ve tvém účtu."
+  },
+  "connectRct": {
+    "title": "Přihlásit se do Real Chess Training",
+    "asUser": "Přihlásíš se tam jako {{name}}. Předá se jen tvé uživatelské jméno a číslo účtu, nikdy heslo.",
+    "continue": "Pokračovat",
+    "notAllowed": "Účet {{name}} nemá přístup k Real Chess Training. Povolit ho může správce RookHubu.",
+    "impersonating": "Není možné, dokud jsi přihlášen jako jiný uživatel.",
+    "unavailable": "Přihlášení do Real Chess Training přes RookHub zde není nastaveno.",
+    "invalid": "Tento odkaz je neúplný. Začni znovu v Real Chess Training.",
+    "failed": "Nepodařilo se. Zkus to prosím znovu.",
+    "back": "Zpět do Real Chess Training"
   }
 }

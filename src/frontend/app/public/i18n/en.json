@@ -3371,7 +3371,8 @@
         "club_trainer": "ClubHub: trainer — children of the own groups (contacts, attendance, progress)",
         "prep_view": "Player prep: search any player in the game database (Megabase, Lumbra)",
         "prep_manage": "Player prep: import the game database",
-        "ebooks_manage": "E-book library: import the server library, manage every e-book"
+        "ebooks_manage": "E-book library: import the server library, manage every e-book",
+        "rct_access": "Real Chess Training: sign in there with the RookHub account and open the course chapters"
       },
       "groupTitle": "Assign roles to a group",
       "groupHint": "Every member of the group has these roles — whoever joins has the rights at once, whoever leaves loses them. The admin role and “Everyone” are not available here.",
@@ -8236,5 +8237,16 @@
     "title": "Board & pieces",
     "open": "Choose board and pieces",
     "hint": "Applies to every board on this device and in your account."
+  },
+  "connectRct": {
+    "title": "Sign in to Real Chess Training",
+    "asUser": "You sign in there as {{name}}. Only your username and account number are passed on, never your password.",
+    "continue": "Continue",
+    "notAllowed": "The account {{name}} has no access to Real Chess Training. A RookHub admin can enable it.",
+    "impersonating": "Not possible while you are signed in as another user.",
+    "unavailable": "Signing in to Real Chess Training with RookHub is not set up here.",
+    "invalid": "This link is incomplete. Start again from Real Chess Training.",
+    "failed": "That did not work. Please try again.",
+    "back": "Back to Real Chess Training"
   }
 }

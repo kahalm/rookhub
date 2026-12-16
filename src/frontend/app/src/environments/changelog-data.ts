@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.157.0', date: '2026-12-16', changes: [
+      {
+        en: 'Sign in to Real Chess Training with your RookHub account: anyone with the new permission can sign in there without a separate password and open the course chapters. Admins grant it under Admin → Roles.',
+        de: 'Mit dem RookHub-Konto bei Real Chess Training anmelden: Wer das neue Recht hat, meldet sich dort ohne eigenes Passwort an und sieht die Kurskapitel. Admins vergeben es unter Admin → Rollen.',
+      },
+    ],
+  },
+  {
     version: '1.156.0', date: '2026-12-14', changes: [
       {
         en: 'Position from picture: the app now looks for the board itself and lays the grid over the squares. You check it, move corners or rotate, and then press “Read position”. If the board cannot be recognised with certainty, you tap the four corners as before. The search runs on your device, the photo is not sent anywhere for it.',

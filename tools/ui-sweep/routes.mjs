@@ -181,6 +181,8 @@ export const ROUTES = [
   r('rookhub', '/games', 'user', { main: ['.games-page .row.game', '.games-page mat-card.empty-state', '.games-page .center'] }),
   r('rookhub', '/games/mistakes', 'user', { main: ['.page .board-wrap app-chess-board', '.page button.start', '.page .empty-state', '.page > p.hint'] }),
   r('rookhub', '/share-image', 'user', { main: ['.share-page .notice', '.share-page .ways'] }),
+  // Anmeldung bei RCT: ohne Konfiguration bzw. Recht die Hinweiskarte, sonst die Bestätigung
+  r('rookhub', '/connect/rct?state=ui-sweep-state-0000&challenge=0000000000000000000000000000000000000000000', 'user', { label: 'connect-rct', main: ['.connect-page .confirm', '.connect-page .notice'] }),
   r('rookhub', '/games/scoresheet', 'user', { main: ['.sheet-page mat-card.upload', '.sheet-page mat-card.notice', '.sheet-page .center'] }),
   r('rookhub', '/games/{gameId}', 'user', { main: GAME_BOARD, expectedFailures: [/^GET \/api\/games\/\d+\/mistakes → 404$/] }),
   r('rookhub', '/games/{gameId}/edit', 'user', { main: ['.edit-page .scan-board app-chess-board', '.edit-page mat-card.empty-state', '.edit-page .center'] }),

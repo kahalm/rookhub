@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: istruttore — bambini dei propri gruppi (contatti, presenze, progressi)",
         "prep_view": "Preparazione avversari: cercare qualsiasi giocatore nel database partite (Megabase, Lumbra)",
         "prep_manage": "Preparazione avversari: importare il database partite",
-        "ebooks_manage": "Biblioteca e-book: importare la biblioteca del server, gestire ogni e-book"
+        "ebooks_manage": "Biblioteca e-book: importare la biblioteca del server, gestire ogni e-book",
+        "rct_access": "Real Chess Training: accedere lì con l’account RookHub e aprire i capitoli del corso"
       },
       "groupTitle": "Assegna ruoli a un gruppo",
       "groupHint": "Ogni membro del gruppo ha questi ruoli — chi entra ottiene subito i diritti, chi esce li perde. Il ruolo admin e “Tutti” non sono disponibili qui.",
@@ -6993,5 +6994,16 @@
     "title": "Scacchiera e pezzi",
     "open": "Scegli scacchiera e pezzi",
     "hint": "Vale per ogni scacchiera su questo dispositivo e nel tuo account."
+  },
+  "connectRct": {
+    "title": "Accedi a Real Chess Training",
+    "asUser": "Lì accedi come {{name}}. Vengono trasmessi solo il tuo nome utente e il numero dell’account, mai la password.",
+    "continue": "Continua",
+    "notAllowed": "L’account {{name}} non ha accesso a Real Chess Training. Un admin di RookHub può attivarlo.",
+    "impersonating": "Non è possibile mentre sei entrato come un altro utente.",
+    "unavailable": "L’accesso a Real Chess Training con RookHub non è configurato qui.",
+    "invalid": "Questo link è incompleto. Ricomincia da Real Chess Training.",
+    "failed": "Non ha funzionato. Riprova.",
+    "back": "Torna a Real Chess Training"
   }
 }

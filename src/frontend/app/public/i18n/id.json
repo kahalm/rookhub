@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: pelatih — anak-anak di grup sendiri (kontak, kehadiran, kemajuan)",
         "prep_view": "Persiapan pemain: cari pemain mana pun di basis data partai (Megabase, Lumbra)",
         "prep_manage": "Persiapan pemain: impor basis data partai",
-        "ebooks_manage": "Perpustakaan e-book: impor perpustakaan server, kelola setiap e-book"
+        "ebooks_manage": "Perpustakaan e-book: impor perpustakaan server, kelola setiap e-book",
+        "rct_access": "Real Chess Training: masuk di sana dengan akun RookHub dan membuka bab kursus"
       },
       "groupTitle": "Tetapkan peran ke grup",
       "groupHint": "Setiap anggota grup memiliki peran ini — yang bergabung langsung mendapat haknya, yang keluar kehilangannya. Peran admin dan “Semua orang” tidak tersedia di sini.",
@@ -6993,5 +6994,16 @@
     "title": "Papan & bidak",
     "open": "Pilih papan dan bidak",
     "hint": "Berlaku untuk setiap papan di perangkat ini dan di akunmu."
+  },
+  "connectRct": {
+    "title": "Masuk ke Real Chess Training",
+    "asUser": "Kamu masuk di sana sebagai {{name}}. Hanya nama pengguna dan nomor akunmu yang diteruskan, kata sandi tidak pernah.",
+    "continue": "Lanjutkan",
+    "notAllowed": "Akun {{name}} tidak punya akses ke Real Chess Training. Admin RookHub dapat mengaktifkannya.",
+    "impersonating": "Tidak bisa selama kamu masuk sebagai pengguna lain.",
+    "unavailable": "Masuk ke Real Chess Training dengan RookHub belum diatur di sini.",
+    "invalid": "Tautan ini tidak lengkap. Mulai lagi dari Real Chess Training.",
+    "failed": "Tidak berhasil. Silakan coba lagi.",
+    "back": "Kembali ke Real Chess Training"
   }
 }

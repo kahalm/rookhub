@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub：教练——自己群组的儿童（联系方式、出勤、进度）",
         "prep_view": "棋手备战：在对局数据库（Megabase、Lumbra）中搜索任意棋手",
         "prep_manage": "棋手备战：导入对局数据库",
-        "ebooks_manage": "电子书库：导入服务器书库，管理所有电子书"
+        "ebooks_manage": "电子书库：导入服务器书库，管理所有电子书",
+        "rct_access": "Real Chess Training：用 RookHub 账号登录并打开课程章节"
       },
       "groupTitle": "为群组分配角色",
       "groupHint": "群组的每个成员都拥有这些角色——加入者立即获得权限，离开者失去权限。admin 角色和“所有人”在此不可用。",
@@ -6993,5 +6994,16 @@
     "title": "棋盘和棋子",
     "open": "选择棋盘和棋子",
     "hint": "适用于此设备和你账户中的所有棋盘。"
+  },
+  "connectRct": {
+    "title": "登录 Real Chess Training",
+    "asUser": "你将以 {{name}} 的身份登录。只会传递你的用户名和账号编号，绝不会传递密码。",
+    "continue": "继续",
+    "notAllowed": "账号 {{name}} 无权访问 Real Chess Training。RookHub 管理员可以开通。",
+    "impersonating": "以其他用户身份登录时无法使用。",
+    "unavailable": "此处尚未设置通过 RookHub 登录 Real Chess Training。",
+    "invalid": "此链接不完整。请从 Real Chess Training 重新开始。",
+    "failed": "未成功，请重试。",
+    "back": "返回 Real Chess Training"
   }
 }

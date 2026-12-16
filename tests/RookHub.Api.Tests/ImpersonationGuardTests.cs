@@ -37,6 +37,8 @@ public class ImpersonationGuardTests
         { typeof(ProfileController), nameof(ProfileController.LinkDiscord) },
         { typeof(ProfileController), nameof(ProfileController.UnlinkDiscord) },
         { typeof(ProfileController), nameof(ProfileController.DeleteAccount) },
+        // Eine RCT-Anmeldung überlebt die Impersonation um Wochen.
+        { typeof(RctConnectController), nameof(RctConnectController.Code) },
         { typeof(ClubController), nameof(ClubController.Redeem) },
         { typeof(ClubController), nameof(ClubController.SelfUnlink) },
         { typeof(NotificationController), nameof(NotificationController.PushSubscribe) },

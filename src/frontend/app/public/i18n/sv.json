@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: tränare — barnen i de egna grupperna (kontakter, närvaro, framsteg)",
         "prep_view": "Spelarförberedelse: sök vilken spelare som helst i partidatabasen (Megabase, Lumbra)",
         "prep_manage": "Spelarförberedelse: importera partidatabasen",
-        "ebooks_manage": "E-boksbibliotek: importera serverbiblioteket, hantera alla e-böcker"
+        "ebooks_manage": "E-boksbibliotek: importera serverbiblioteket, hantera alla e-böcker",
+        "rct_access": "Real Chess Training: logga in där med RookHub-kontot och öppna kursens kapitel"
       },
       "groupTitle": "Tilldela roller till en grupp",
       "groupHint": "Varje medlem i gruppen har dessa roller — den som går med får rättigheterna direkt, den som lämnar förlorar dem. Rollen admin och ”Alla” är inte tillgängliga här.",
@@ -6993,5 +6994,16 @@
     "title": "Bräde och pjäser",
     "open": "Välj bräde och pjäser",
     "hint": "Gäller för varje bräde på den här enheten och i ditt konto."
+  },
+  "connectRct": {
+    "title": "Logga in på Real Chess Training",
+    "asUser": "Du loggar in där som {{name}}. Bara ditt användarnamn och kontonummer skickas vidare, aldrig ditt lösenord.",
+    "continue": "Fortsätt",
+    "notAllowed": "Kontot {{name}} har inte åtkomst till Real Chess Training. En RookHub-administratör kan aktivera den.",
+    "impersonating": "Går inte medan du är inloggad som en annan användare.",
+    "unavailable": "Inloggning på Real Chess Training med RookHub är inte konfigurerad här.",
+    "invalid": "Länken är ofullständig. Börja om från Real Chess Training.",
+    "failed": "Det gick inte. Försök igen.",
+    "back": "Tillbaka till Real Chess Training"
   }
 }

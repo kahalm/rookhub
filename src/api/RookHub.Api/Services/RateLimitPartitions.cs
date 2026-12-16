@@ -69,6 +69,12 @@ public static class RateLimitPartitions
     /// <summary>Die übrigen offenen Endpunkte (Client-Log, Bot-Statistik, Token-Test, Bestandssuche, Extension-Senke).</summary>
     public const int AnonymousMiscPermitPerMinute = 30;
 
+    /// <summary>Policy-Name der Anmeldung bei RCT mit dem RookHub-Konto (<c>api/rct-connect</c>).</summary>
+    public const string RctConnectPolicy = "rct-connect";
+    /// <summary>Alle RCT-Nutzer kommen über EINE Adresse (die RCT-API): je Anmeldung ein Aufruf, dazu je aktivem Nutzer
+    /// alle fünf Minuten eine Rechteabfrage — 240 reicht für über 1000 gleichzeitig aktive.</summary>
+    public const int RctConnectPermitPerMinute = 240;
+
     /// <summary>Policy-Name der nutzer-ausgeloesten Crawler-Auftraege (Crawl, Spieler-Details, Vereine nachtragen,
     /// Runden-Monitor einschalten).</summary>
     public const string CrawlerRequestPolicy = "user-crawl";
@@ -241,6 +247,10 @@ public static class RateLimitPartitions
     /// <summary>Anmelde-Übergabe: Code holen je Konto, Code einlösen (ohne Anmeldung) je Adresse.</summary>
     public static RateLimitPartition<string> AuthHandoff(HttpContext ctx, int scale) =>
         FixedWindow(UserOrIp(ctx), AuthHandoffPermitPerMinute * scale);
+
+    /// <summary>Anmeldung bei RCT: Code holen je Konto, einlösen und Rechteabfrage (nur die RCT-API) je Adresse.</summary>
+    public static RateLimitPartition<string> RctConnect(HttpContext ctx, int scale) =>
+        FixedWindow(UserOrIp(ctx), RctConnectPermitPerMinute * scale);
 
     public static RateLimitPartition<string> UserSocial(HttpContext ctx, int scale) =>
         FixedWindow(UserOrIp(ctx), UserSocialPermitPerMinute * scale);

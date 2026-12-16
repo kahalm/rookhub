@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: treinador — crianças dos próprios grupos (contactos, presenças, progresso)",
         "prep_view": "Preparação de jogadores: procurar qualquer jogador na base de dados de partidas (Megabase, Lumbra)",
         "prep_manage": "Preparação de jogadores: importar a base de dados de partidas",
-        "ebooks_manage": "Biblioteca de e-books: importar a biblioteca do servidor, gerir todos os e-books"
+        "ebooks_manage": "Biblioteca de e-books: importar a biblioteca do servidor, gerir todos os e-books",
+        "rct_access": "Real Chess Training: iniciar sessão lá com a conta RookHub e abrir os capítulos do curso"
       },
       "groupTitle": "Atribuir funções a um grupo",
       "groupHint": "Todos os membros do grupo têm estas funções — quem entra recebe os direitos de imediato, quem sai perde-os. A função admin e “Todos” não estão disponíveis aqui.",
@@ -6993,5 +6994,16 @@
     "title": "Tabuleiro e peças",
     "open": "Escolher tabuleiro e peças",
     "hint": "Vale para todos os tabuleiros neste dispositivo e na tua conta."
+  },
+  "connectRct": {
+    "title": "Iniciar sessão no Real Chess Training",
+    "asUser": "Inicias sessão lá como {{name}}. Só são transmitidos o teu nome de utilizador e o número da conta, nunca a palavra-passe.",
+    "continue": "Continuar",
+    "notAllowed": "A conta {{name}} não tem acesso ao Real Chess Training. Um administrador do RookHub pode ativá-lo.",
+    "impersonating": "Não é possível enquanto estiveres como outro utilizador.",
+    "unavailable": "O início de sessão no Real Chess Training com o RookHub não está configurado aqui.",
+    "invalid": "Esta ligação está incompleta. Começa de novo no Real Chess Training.",
+    "failed": "Não funcionou. Tenta novamente.",
+    "back": "Voltar ao Real Chess Training"
   }
 }

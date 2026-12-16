@@ -83,6 +83,7 @@ public class BookPublicSlugTests : IDisposable
     [InlineData("admin")]     // reserviert
     [InlineData("en")]        // englische Startseite /en (1.095.0)
     [InlineData("de")]        // deutsche Startseite /de (1.096.0)
+    [InlineData("connect")]   // Anmeldung bei RCT /connect/rct
     [InlineData("features")]  // Detailseiten /features/<slug> (1.096.0)
     public async Task Update_ReservedSlug_Throws(string slug)
     {

@@ -3371,7 +3371,8 @@
         "club_trainer": "ClubHub: Trainer — Kinder der eigenen Gruppen (Kontakte, Anwesenheit, Lernstand)",
         "prep_view": "Spielervorbereitung: jeden Spieler im Partiebestand suchen (Megabase, Lumbra)",
         "prep_manage": "Spielervorbereitung: Partiebestand einspielen",
-        "ebooks_manage": "E-Book-Bibliothek: Bibliothek vom Server einlesen, jedes E-Book verwalten"
+        "ebooks_manage": "E-Book-Bibliothek: Bibliothek vom Server einlesen, jedes E-Book verwalten",
+        "rct_access": "Real Chess Training: dort mit dem RookHub-Konto anmelden und die Kurskapitel öffnen"
       },
       "groupTitle": "Rollen einer Gruppe zuweisen",
       "groupHint": "Jedes Mitglied der Gruppe hat diese Rollen — wer dazukommt, hat die Rechte sofort, wer geht, verliert sie. Die Admin-Rolle und „Everyone“ gibt es hier nicht.",
@@ -8236,5 +8237,16 @@
     "title": "Brett & Figuren",
     "open": "Brett und Figuren einstellen",
     "hint": "Gilt für jedes Brett – auf diesem Gerät und in deinem Konto."
+  },
+  "connectRct": {
+    "title": "Bei Real Chess Training anmelden",
+    "asUser": "Du meldest dich dort als {{name}} an. Übergeben werden nur dein Benutzername und deine Kontonummer, nie dein Passwort.",
+    "continue": "Weiter",
+    "notAllowed": "Das Konto {{name}} hat keinen Zugang zu Real Chess Training. Ein RookHub-Admin kann ihn freischalten.",
+    "impersonating": "Nicht möglich, solange du als anderer Nutzer eingestiegen bist.",
+    "unavailable": "Die Anmeldung bei Real Chess Training mit RookHub ist hier nicht eingerichtet.",
+    "invalid": "Dieser Link ist unvollständig. Beginne noch einmal bei Real Chess Training.",
+    "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    "back": "Zurück zu Real Chess Training"
   }
 }

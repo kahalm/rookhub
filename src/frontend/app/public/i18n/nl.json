@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: trainer — kinderen van de eigen groepen (contacten, aanwezigheid, voortgang)",
         "prep_view": "Spelersvoorbereiding: elke speler zoeken in de partijdatabase (Megabase, Lumbra)",
         "prep_manage": "Spelersvoorbereiding: de partijdatabase importeren",
-        "ebooks_manage": "E-bookbibliotheek: de serverbibliotheek importeren, elk e-book beheren"
+        "ebooks_manage": "E-bookbibliotheek: de serverbibliotheek importeren, elk e-book beheren",
+        "rct_access": "Real Chess Training: daar inloggen met het RookHub-account en de cursushoofdstukken openen"
       },
       "groupTitle": "Rollen toewijzen aan een groep",
       "groupHint": "Elk lid van de groep heeft deze rollen — wie erbij komt heeft meteen de rechten, wie vertrekt verliest ze. De rol admin en \"Iedereen\" zijn hier niet beschikbaar.",
@@ -6993,5 +6994,16 @@
     "title": "Bord en stukken",
     "open": "Bord en stukken kiezen",
     "hint": "Geldt voor elk bord op dit apparaat en in je account."
+  },
+  "connectRct": {
+    "title": "Inloggen bij Real Chess Training",
+    "asUser": "Je logt daar in als {{name}}. Alleen je gebruikersnaam en accountnummer worden doorgegeven, nooit je wachtwoord.",
+    "continue": "Doorgaan",
+    "notAllowed": "Het account {{name}} heeft geen toegang tot Real Chess Training. Een RookHub-beheerder kan die inschakelen.",
+    "impersonating": "Niet mogelijk zolang je als een andere gebruiker bent ingelogd.",
+    "unavailable": "Inloggen bij Real Chess Training met RookHub is hier niet ingesteld.",
+    "invalid": "Deze link is onvolledig. Begin opnieuw bij Real Chess Training.",
+    "failed": "Dat is niet gelukt. Probeer het opnieuw.",
+    "back": "Terug naar Real Chess Training"
   }
 }

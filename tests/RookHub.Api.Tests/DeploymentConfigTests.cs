@@ -95,6 +95,9 @@ public class DeploymentConfigTests
         Assert.Contains("Anthropic__TextApiKey2: ${ANTHROPIC_TEXT_API_KEY_2:-}", text);
         // Kurs-Übersetzung automatisch (0.548.0): leer = aus — nur Prod setzt de,en; ohne die Zeile ginge es nie an.
         Assert.Contains("CourseTranslation__AutoLanguages: ${COURSE_TRANSLATION_AUTO_LANGUAGES:-}", text);
+        // Anmeldung bei RCT mit dem RookHub-Konto — optional, leer = aus.
+        Assert.Contains("Rct__BaseUrl: ${RCT_BASE_URL:-}", text);
+        Assert.Contains("Rct__SharedSecret: ${RCT_SHARED_SECRET:-}", text);
         // „Frag die Kommentare" (0.536.0): Embedding-Modell — optional, leer = Suche aus.
         Assert.Contains("Embedding__BaseUrl: ${EMBEDDING_BASE_URL:-}", text);
         Assert.Contains("Embedding__ApiKey: ${EMBEDDING_API_KEY:-}", text);

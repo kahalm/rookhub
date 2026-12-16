@@ -2846,7 +2846,8 @@
         "club_trainer": "ClubHub: edző — a saját csoportok gyerekei (elérhetőségek, jelenlét, fejlődés)",
         "prep_view": "Felkészülés játékos ellen: bármely játékos keresése a játszmaadatbázisban (Megabase, Lumbra)",
         "prep_manage": "Felkészülés játékos ellen: játszmaadatbázis importálása",
-        "ebooks_manage": "E-könyvtár: a szerver könyvtárának beolvasása, minden e-könyv kezelése"
+        "ebooks_manage": "E-könyvtár: a szerver könyvtárának beolvasása, minden e-könyv kezelése",
+        "rct_access": "Real Chess Training: bejelentkezés ott a RookHub-fiókkal és a tanfolyam fejezeteinek megnyitása"
       },
       "groupTitle": "Szerepkörök hozzárendelése egy csoporthoz",
       "groupHint": "A csoport minden tagja megkapja ezeket a szerepköröket — aki csatlakozik, azonnal megkapja a jogokat, aki kilép, elveszíti őket. Az admin szerepkör és az „Everyone” itt nem érhető el.",
@@ -8236,5 +8237,16 @@
     "title": "Tábla és figurák",
     "open": "Tábla és figurák kiválasztása",
     "hint": "Minden táblára érvényes ezen az eszközön és a fiókodban."
+  },
+  "connectRct": {
+    "title": "Bejelentkezés a Real Chess Trainingbe",
+    "asUser": "Ott {{name}} néven jelentkezel be. Csak a felhasználóneved és a fiókszámod kerül átadásra, a jelszavad soha.",
+    "continue": "Tovább",
+    "notAllowed": "A(z) {{name}} fióknak nincs hozzáférése a Real Chess Traininghez. Egy RookHub-adminisztrátor engedélyezheti.",
+    "impersonating": "Nem lehetséges, amíg más felhasználóként vagy bejelentkezve.",
+    "unavailable": "A Real Chess Training RookHub-bejelentkezése itt nincs beállítva.",
+    "invalid": "Ez a link hiányos. Kezdd újra a Real Chess Trainingben.",
+    "failed": "Ez nem sikerült. Próbáld újra.",
+    "back": "Vissza a Real Chess Traininghez"
   }
 }

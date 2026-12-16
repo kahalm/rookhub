@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: antrenor — copiii propriilor grupe (contacte, prezență, progres)",
         "prep_view": "Pregătire pentru adversar: caută orice jucător în baza de partide (Megabase, Lumbra)",
         "prep_manage": "Pregătire pentru adversar: importă baza de partide",
-        "ebooks_manage": "Biblioteca de e-books: importă biblioteca serverului, gestionează fiecare e-book"
+        "ebooks_manage": "Biblioteca de e-books: importă biblioteca serverului, gestionează fiecare e-book",
+        "rct_access": "Real Chess Training: autentificare acolo cu contul RookHub și deschiderea capitolelor cursului"
       },
       "groupTitle": "Atribuie roluri unui grup",
       "groupHint": "Fiecare membru al grupului are aceste roluri — cine intră are drepturile imediat, cine pleacă le pierde. Rolul de admin și „Toată lumea” nu sunt disponibile aici.",
@@ -6993,5 +6994,16 @@
     "title": "Tablă și piese",
     "open": "Alege tabla și piesele",
     "hint": "Se aplică fiecărei table pe acest dispozitiv și în contul tău."
+  },
+  "connectRct": {
+    "title": "Autentificare la Real Chess Training",
+    "asUser": "Te autentifici acolo ca {{name}}. Se transmit doar numele de utilizator și numărul contului, niciodată parola.",
+    "continue": "Continuă",
+    "notAllowed": "Contul {{name}} nu are acces la Real Chess Training. Un administrator RookHub îl poate activa.",
+    "impersonating": "Nu este posibil cât timp ești intrat ca alt utilizator.",
+    "unavailable": "Autentificarea la Real Chess Training cu RookHub nu este configurată aici.",
+    "invalid": "Acest link este incomplet. Începe din nou de la Real Chess Training.",
+    "failed": "Nu a funcționat. Încearcă din nou.",
+    "back": "Înapoi la Real Chess Training"
   }
 }

@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: trener — dzieci z własnych grup (kontakty, obecność, postępy)",
         "prep_view": "Przygotowanie do przeciwnika: wyszukiwanie dowolnego gracza w bazie partii (Megabase, Lumbra)",
         "prep_manage": "Przygotowanie do przeciwnika: import bazy partii",
-        "ebooks_manage": "Biblioteka e-booków: import biblioteki serwera, zarządzanie każdym e-bookiem"
+        "ebooks_manage": "Biblioteka e-booków: import biblioteki serwera, zarządzanie każdym e-bookiem",
+        "rct_access": "Real Chess Training: logowanie tam kontem RookHub i otwieranie rozdziałów kursu"
       },
       "groupTitle": "Przypisz role grupie",
       "groupHint": "Każdy członek grupy ma te role — kto dołącza, od razu ma uprawnienia, kto odchodzi, traci je. Rola admina i „Wszyscy” nie są tu dostępne.",
@@ -6993,5 +6994,16 @@
     "title": "Szachownica i bierki",
     "open": "Wybierz szachownicę i bierki",
     "hint": "Dotyczy każdej szachownicy na tym urządzeniu i na Twoim koncie."
+  },
+  "connectRct": {
+    "title": "Zaloguj się do Real Chess Training",
+    "asUser": "Zalogujesz się tam jako {{name}}. Przekazujemy tylko nazwę użytkownika i numer konta, nigdy hasło.",
+    "continue": "Dalej",
+    "notAllowed": "Konto {{name}} nie ma dostępu do Real Chess Training. Może go włączyć administrator RookHub.",
+    "impersonating": "Niemożliwe, dopóki działasz jako inny użytkownik.",
+    "unavailable": "Logowanie do Real Chess Training przez RookHub nie jest tu skonfigurowane.",
+    "invalid": "Ten link jest niekompletny. Zacznij ponownie w Real Chess Training.",
+    "failed": "Nie udało się. Spróbuj ponownie.",
+    "back": "Wróć do Real Chess Training"
   }
 }

@@ -979,6 +979,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Bilder: Auswahl per Rahmen UND Radio-Symbol, gilt nur für die Stellung. Gesperrter Weg nennt den Grund unter dem Knopf.
   Ohne Bild (nicht angekommen, abgelaufen, abgelehnt; d13): Titel „Kein Bild übernommen“, Karte mit Symbol und Grund, darunter
   umrandete Knöpfe „Partieformular einlesen“ und „Zum Analysebrett“ (je nur mit Menürecht) und „Zur Startseite“.
+- **Anmeldung bei Real Chess Training** (`/connect/rct`): schmale Seite (520 px), Titel, EIN Satz mit dem Kontonamen und dem, was
+  übergeben wird, darunter „Weiter“ (gefüllt) und „Abbrechen“ (Text). Ohne Recht, während einer Impersonation oder bei einem
+  unvollständigen Link: Karte mit Symbol und Grund, darunter umrandet „Zurück zu Real Chess Training“.
 - Analysebrett: Zusatzkarten unter der Zugliste starten zugeklappt — der Eröffnungs-Explorer zeigt nur die Kopfzeile
   (Titel + Aufklapp-Pfeil) und fragt erst aufgeklappt; ein auf dem Gerät gemerkter Zustand gilt weiter (0.760.0).
 - **„Zug raten“ an der Stellung** (1.136.0, `app-guess-position-link`): unter der Kopfzeile des Eröffnungs-Explorers, auch
@@ -2575,3 +2578,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-11-29 | 1.048.0 | LeagueHub, neue Seite Saisonbericht `/bericht` (8.4): Auswahl + Segmentschalter Intern/Öffentlich, Partien mit „Analyse ohne Engine“/„Zusammenfassung“ (fehlende grau als Text), Momente Brett links/Text rechts, Aufgaben als Aufklapper mit Karten | Halbzeit-/Saisonbericht der eigenen Mannschaft in zwei Fassungen | Wunsch User 29.11. |
 | 2026-11-30 | 1.074.0 | Alle Oberflächen, Impersonation-Streifen (5.11): auch auf LeagueHub, ClubHub, KidHub; bei einer Impersonation aus einem Sprung „Zurück zu RookHub“ + „Impersonation hier beenden“ statt „Zurück zu Admin“ | Impersonation reist beim Sprung mit, drüben gibt es keine Admin-Sicherung | Wunsch User 30.11. |
 | 2026-12-11 | 1.138.1 | RookHub, Zusammenfassung → Bretter im Fließtext (8.1): Brett hinter der Besprechung seines Zugs, Absatz dort geteilt, zeigt den letzten Partiezug davor | Brett zeigte Zug 5, Text war schon bei Zug 7 | Fehlermeldung User 11.12. (Partie 3121) |
+| 2026-12-16 | 1.157.0 | RookHub, neue Seite `/connect/rct` (8.1): ein Satz mit Kontonamen, „Weiter“ + „Abbrechen“; Hindernisse als Karte mit „Zurück zu Real Chess Training“ | Anmeldung bei RCT mit dem RookHub-Konto | Wunsch User 16.12. |

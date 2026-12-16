@@ -84,6 +84,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 ### Endpunkte und Features je Bereich (`docs/api/`)
 
 - Auth (offen, kein JWT nötig) → `docs/api/auth.md`
+- Anmeldung bei Real Chess Training mit dem RookHub-Konto (Recht `rct.access`) → `docs/api/rct-anmeldung.md`
 - Profil (auth) → `docs/api/profil.md`
 - Freunde (auth) → `docs/api/freunde.md`
 - Puzzle-Challenges (auth) — „schick dieses Puzzle an Freunde" → `docs/api/puzzle-challenges.md`

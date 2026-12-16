@@ -82,6 +82,7 @@ public class AuthRateLimitTests
         Assert.Contains("auth-permissions", used);
         Assert.Contains("auth-session", used);
         Assert.Contains(RateLimitPartitions.AuthHandoffPolicy, used);
+        Assert.Contains(RateLimitPartitions.RctConnectPolicy, used);
         Assert.Empty(used.Except(registered));
     }
 

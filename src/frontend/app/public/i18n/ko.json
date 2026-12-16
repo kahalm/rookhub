@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: 트레이너. 자기 그룹의 어린이(연락처, 출석, 진행 상황)",
         "prep_view": "상대 준비: 대국 데이터베이스(Megabase, Lumbra)에서 아무 선수나 검색",
         "prep_manage": "상대 준비: 대국 데이터베이스 가져오기",
-        "ebooks_manage": "전자책 라이브러리: 서버 라이브러리를 가져오고 모든 전자책 관리"
+        "ebooks_manage": "전자책 라이브러리: 서버 라이브러리를 가져오고 모든 전자책 관리",
+        "rct_access": "Real Chess Training: RookHub 계정으로 로그인하고 코스 챕터 열기"
       },
       "groupTitle": "그룹에 역할 할당",
       "groupHint": "그룹의 모든 회원이 이 역할을 가집니다. 가입하면 즉시 권한을 얻고, 나가면 잃습니다. admin 역할과 \"모두\"는 여기서 사용할 수 없습니다.",
@@ -6993,5 +6994,16 @@
     "title": "보드와 기물",
     "open": "보드와 기물 선택",
     "hint": "이 기기와 계정의 모든 보드에 적용됩니다."
+  },
+  "connectRct": {
+    "title": "Real Chess Training에 로그인",
+    "asUser": "{{name}}(으)로 로그인합니다. 사용자 이름과 계정 번호만 전달되며 비밀번호는 전달되지 않습니다.",
+    "continue": "계속",
+    "notAllowed": "{{name}} 계정에는 Real Chess Training 접근 권한이 없습니다. RookHub 관리자가 허용할 수 있습니다.",
+    "impersonating": "다른 사용자로 로그인한 동안에는 할 수 없습니다.",
+    "unavailable": "RookHub를 통한 Real Chess Training 로그인이 여기에 설정되어 있지 않습니다.",
+    "invalid": "링크가 불완전합니다. Real Chess Training에서 다시 시작하세요.",
+    "failed": "실패했습니다. 다시 시도하세요.",
+    "back": "Real Chess Training으로 돌아가기"
   }
 }

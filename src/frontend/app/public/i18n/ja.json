@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: トレーナー。自分のグループの子ども（連絡先、出席、進捗）",
         "prep_view": "対戦準備: 対局データベース（Megabase、Lumbra）で任意のプレイヤーを検索",
         "prep_manage": "対戦準備: 対局データベースをインポート",
-        "ebooks_manage": "電子書籍ライブラリ: サーバーのライブラリをインポートし、すべての電子書籍を管理"
+        "ebooks_manage": "電子書籍ライブラリ: サーバーのライブラリをインポートし、すべての電子書籍を管理",
+        "rct_access": "Real Chess Training: RookHubアカウントでログインし、コースの章を開く"
       },
       "groupTitle": "グループにロールを割り当て",
       "groupHint": "グループの全メンバーがこれらのロールを持ちます。参加した人はすぐに権限を得て、抜けた人は失います。admin ロールと「全員」はここでは使えません。",
@@ -6993,5 +6994,16 @@
     "title": "盤と駒",
     "open": "盤と駒を選ぶ",
     "hint": "この端末とアカウントのすべての盤に適用されます。"
+  },
+  "connectRct": {
+    "title": "Real Chess Trainingにログイン",
+    "asUser": "{{name}}としてログインします。渡されるのはユーザー名とアカウント番号だけで、パスワードは渡されません。",
+    "continue": "続ける",
+    "notAllowed": "アカウント{{name}}にはReal Chess Trainingへのアクセス権がありません。RookHubの管理者が有効にできます。",
+    "impersonating": "別のユーザーとしてログインしている間は利用できません。",
+    "unavailable": "RookHubでのReal Chess Trainingへのログインは、ここでは設定されていません。",
+    "invalid": "このリンクは不完全です。Real Chess Trainingからやり直してください。",
+    "failed": "うまくいきませんでした。もう一度お試しください。",
+    "back": "Real Chess Trainingに戻る"
   }
 }

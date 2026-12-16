@@ -196,6 +196,9 @@ services:
       # Optional – leer lassen schaltet das jeweilige Feature still ab.
       Discord__LinkSecret: ${DISCORD_LINK_SECRET:-}
       App__BaseUrl: ${APP_BASE_URL:-}
+      # Anmeldung bei Real Chess Training mit dem RookHub-Konto (Recht rct.access). Leer = aus.
+      Rct__BaseUrl: ${RCT_BASE_URL:-}
+      Rct__SharedSecret: ${RCT_SHARED_SECRET:-}
       Email__SmtpHost: ${EMAIL_SMTP_HOST:-}
       Email__SmtpPort: ${EMAIL_SMTP_PORT:-587}
       Email__SmtpUser: ${EMAIL_SMTP_USER:-}

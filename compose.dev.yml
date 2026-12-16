@@ -130,6 +130,9 @@ services:
       SchachBot__StatsSecret: ${SCHACH_BOT_STATS_SECRET:-}
       # Basis-URL des Frontends fuer Links in E-Mails (z.B. Passwort-Reset).
       App__BaseUrl: ${APP_BASE_URL:-http://localhost:8085}
+      # Anmeldung bei Real Chess Training mit dem RookHub-Konto (Recht rct.access). Leer = aus.
+      Rct__BaseUrl: ${RCT_BASE_URL:-}
+      Rct__SharedSecret: ${RCT_SHARED_SECRET:-}
       # Eigene Domain der Turnierseite — og:url geteilter Turnier-Links (/t/{id}).
       App__TurnierBaseUrl: ${TURNIER_BASE_URL:-}
       # Eigene Domains von KidHub und LeagueHub — Ziel des Passwort-Reset-Links, wenn dort „Passwort vergessen"

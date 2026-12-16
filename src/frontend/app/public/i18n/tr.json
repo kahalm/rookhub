@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: antrenör — kendi gruplarındaki çocuklar (iletişim, katılım, ilerleme)",
         "prep_view": "Oyuncu hazırlığı: oyun veritabanında herhangi bir oyuncuyu ara (Megabase, Lumbra)",
         "prep_manage": "Oyuncu hazırlığı: oyun veritabanını içe aktar",
-        "ebooks_manage": "E-kitap kütüphanesi: sunucu kütüphanesini içe aktar, tüm e-kitapları yönet"
+        "ebooks_manage": "E-kitap kütüphanesi: sunucu kütüphanesini içe aktar, tüm e-kitapları yönet",
+        "rct_access": "Real Chess Training: orada RookHub hesabıyla oturum açma ve kurs bölümlerini açma"
       },
       "groupTitle": "Gruba rol ata",
       "groupHint": "Grubun her üyesi bu rollere sahiptir — katılan hakları hemen alır, ayrılan kaybeder. Admin rolü ve “Herkes” burada kullanılamaz.",
@@ -6993,5 +6994,16 @@
     "title": "Tahta ve taşlar",
     "open": "Tahta ve taşları seç",
     "hint": "Bu cihazdaki ve hesabındaki tüm tahtalar için geçerlidir."
+  },
+  "connectRct": {
+    "title": "Real Chess Training’de oturum aç",
+    "asUser": "Orada {{name}} olarak oturum açarsın. Yalnızca kullanıcı adın ve hesap numaran iletilir, parolan asla.",
+    "continue": "Devam",
+    "notAllowed": "{{name}} hesabının Real Chess Training erişimi yok. Bir RookHub yöneticisi açabilir.",
+    "impersonating": "Başka bir kullanıcı olarak giriş yapmışken mümkün değil.",
+    "unavailable": "RookHub ile Real Chess Training oturumu burada ayarlanmamış.",
+    "invalid": "Bu bağlantı eksik. Real Chess Training’den yeniden başla.",
+    "failed": "Olmadı. Lütfen tekrar dene.",
+    "back": "Real Chess Training’e dön"
   }
 }

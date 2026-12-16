@@ -3371,7 +3371,8 @@
         "club_trainer": "ClubHub: trener — djeca vlastitih grupa (kontakti, prisutnost, napredak)",
         "prep_view": "Priprema protiv igrača: pretraži bilo kojeg igrača u bazi partija (Megabase, Lumbra)",
         "prep_manage": "Priprema protiv igrača: uvoz baze partija",
-        "ebooks_manage": "Knjižnica e-knjiga: uvoz knjižnice s poslužitelja, upravljanje svim e-knjigama"
+        "ebooks_manage": "Knjižnica e-knjiga: uvoz knjižnice s poslužitelja, upravljanje svim e-knjigama",
+        "rct_access": "Real Chess Training: ondje se prijaviti RookHub računom i otvoriti poglavlja tečaja"
       },
       "groupTitle": "Dodijeli uloge grupi",
       "groupHint": "Svaki član grupe ima ove uloge — tko se pridruži, odmah dobiva prava, tko ode, gubi ih. Administratorska uloga i „Everyone” ovdje nisu dostupni.",
@@ -8236,5 +8237,16 @@
     "title": "Ploča i figure",
     "open": "Odaberi ploču i figure",
     "hint": "Vrijedi za svaku ploču na ovom uređaju i u tvom računu."
+  },
+  "connectRct": {
+    "title": "Prijava na Real Chess Training",
+    "asUser": "Ondje se prijavljuješ kao {{name}}. Prosljeđuju se samo tvoje korisničko ime i broj računa, nikada lozinka.",
+    "continue": "Nastavi",
+    "notAllowed": "Račun {{name}} nema pristup Real Chess Trainingu. Može ga omogućiti RookHub administrator.",
+    "impersonating": "Nije moguće dok si prijavljen kao drugi korisnik.",
+    "unavailable": "Prijava na Real Chess Training putem RookHuba ovdje nije postavljena.",
+    "invalid": "Ova poveznica nije potpuna. Počni ponovno na Real Chess Trainingu.",
+    "failed": "Nije uspjelo. Pokušaj ponovno.",
+    "back": "Natrag na Real Chess Training"
   }
 }

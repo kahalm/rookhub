@@ -166,6 +166,7 @@ public class BookAdminService
         "en", // alte englische Startseite /en (1.095.0), seit 1.096.0 301 auf / — bleibt reserviert
         "de", // deutsche Startseite /de (1.096.0)
         "features", // Detailseiten /features/<slug> (1.096.0; /features/x träfe sonst die Kapitel-Kurz-URL)
+        "connect", // Anmeldung bei RCT: /connect/rct
     };
 
     /// <summary>Normalisiert + validiert den öffentlichen Kurz-Alias und setzt ihn (Leerstring = entfernen).

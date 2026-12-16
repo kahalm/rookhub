@@ -94,6 +94,8 @@ export const routes: Routes = [
   { path: 'games', loadComponent: () => import('./features/games/games-list.component').then(m => m.GamesListComponent), canActivate: [authGuard, menuGuard('games')] },
   // Ziel von „Teilen → RookHub“ (1.153.0): geteiltes Bild — Stellung analysieren oder Partieformular einlesen?
   { path: 'share-image', loadComponent: () => import('./features/share-image/share-image.component').then(m => m.ShareImageComponent), canActivate: [authGuard] },
+  // Anmeldung bei Real Chess Training mit dem RookHub-Konto: RCT schickt den Browser hierher (docs/api/rct-anmeldung.md).
+  { path: 'connect/rct', loadComponent: () => import('./features/connect/connect-rct.component').then(m => m.ConnectRctComponent), canActivate: [authGuard] },
   // Partieformular einlesen (0.529.0) — Literal VOR games/:id, sonst wäre „scoresheet" eine Partie-Id.
   // Fehler aus Liga/Saison nachspielen (0.748.0) — Literal VOR games/:id.
   { path: 'games/mistakes', loadComponent: () => import('./features/games/mistakes-collection.component').then(m => m.MistakesCollectionComponent), canActivate: [authGuard, menuGuard('games')] },

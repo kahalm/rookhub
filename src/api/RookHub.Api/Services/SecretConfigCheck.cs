@@ -40,6 +40,7 @@ public static class SecretConfigCheck
     {
         ["Discord:LinkSecret"] = "Discord-Verknüpfung (POST /api/profile/discord/link) bleibt aus",
         ["SchachBot:StatsSecret"] = "Bot-Statistik (/api/bot/player-progress), der signierte Bot-Heartbeat (/api/bot/heartbeat) und die Bot-Signatur der Ergebnis-GETs bleiben aus",
+        ["Rct:SharedSecret"] = "Anmeldung bei Real Chess Training mit dem RookHub-Konto (/api/rct-connect) bleibt aus",
     };
 
     /// <summary>Nur mitgeschickte Schlüssel: Config-Schlüssel → Gegenstelle, die den Platzhalter annimmt.</summary>

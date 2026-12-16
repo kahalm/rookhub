@@ -3006,7 +3006,8 @@
         "club_trainer": "ClubHub: huấn luyện viên — trẻ trong nhóm của mình (liên hệ, điểm danh, tiến độ)",
         "prep_view": "Chuẩn bị kỳ thủ: tìm bất kỳ kỳ thủ nào trong cơ sở dữ liệu ván cờ (Megabase, Lumbra)",
         "prep_manage": "Chuẩn bị kỳ thủ: nhập cơ sở dữ liệu ván cờ",
-        "ebooks_manage": "Thư viện sách điện tử: nhập thư viện máy chủ, quản lý mọi sách điện tử"
+        "ebooks_manage": "Thư viện sách điện tử: nhập thư viện máy chủ, quản lý mọi sách điện tử",
+        "rct_access": "Real Chess Training: đăng nhập ở đó bằng tài khoản RookHub và mở các chương khóa học"
       },
       "groupTitle": "Gán vai trò cho nhóm",
       "groupHint": "Mọi thành viên của nhóm đều có các vai trò này — ai gia nhập sẽ có quyền ngay, ai rời đi sẽ mất. Vai trò admin và “Mọi người” không có ở đây.",
@@ -6993,5 +6994,16 @@
     "title": "Bàn cờ & quân cờ",
     "open": "Chọn bàn cờ và quân cờ",
     "hint": "Áp dụng cho mọi bàn cờ trên thiết bị này và trong tài khoản của bạn."
+  },
+  "connectRct": {
+    "title": "Đăng nhập Real Chess Training",
+    "asUser": "Bạn đăng nhập ở đó với tên {{name}}. Chỉ tên người dùng và số tài khoản được chuyển đi, không bao giờ có mật khẩu.",
+    "continue": "Tiếp tục",
+    "notAllowed": "Tài khoản {{name}} không có quyền vào Real Chess Training. Quản trị viên RookHub có thể bật quyền này.",
+    "impersonating": "Không thể thực hiện khi bạn đang đăng nhập với tư cách người dùng khác.",
+    "unavailable": "Đăng nhập Real Chess Training bằng RookHub chưa được thiết lập ở đây.",
+    "invalid": "Liên kết này không đầy đủ. Hãy bắt đầu lại từ Real Chess Training.",
+    "failed": "Không thành công. Vui lòng thử lại.",
+    "back": "Quay lại Real Chess Training"
   }
 }

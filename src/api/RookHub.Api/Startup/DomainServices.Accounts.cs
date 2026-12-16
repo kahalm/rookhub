@@ -14,6 +14,9 @@ public static partial class DomainServicesSetup
         services.AddScoped<PasswordResetService>();
         services.AddScoped<AuthHandoffService>();
         services.AddScoped<SharedSessionService>();
+        // Anmeldung bei RCT mit dem RookHub-Konto: Codes im Speicher, daher Singleton.
+        services.AddSingleton<RctConnectCodeStore>();
+        services.AddScoped<RctConnectService>();
         services.AddScoped<ViewStateService>();
         services.AddScoped<ProfileService>();
         services.AddScoped<ApiTokenService>();

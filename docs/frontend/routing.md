@@ -7,6 +7,7 @@
 |-------|-----------|------|
 | `/login` | LoginComponent | nein |
 | `/register` | RegisterComponent | nein |
+| `/connect/rct` | ConnectRctComponent (Anmeldung bei Real Chess Training bestätigen, `docs/api/rct-anmeldung.md`) | `authGuard` (das Recht `rct.access` prüft die API, die Seite erklärt es) |
 | `/dashboard` | DashboardComponent | ja |
 | `/profile` | ProfileComponent | ja |
 | `/friends` | FriendsComponent | ja |

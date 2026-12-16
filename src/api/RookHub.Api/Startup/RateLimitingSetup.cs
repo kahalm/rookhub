@@ -57,6 +57,8 @@ public static class RateLimitingSetup
         // Hub-Wechsel kostete dort zwei der zehn Login-Versuche (Prod 27.11.2026). Begründung in RateLimitPartitions.
         options.AddPolicy("auth-handoff", ctx =>
             RookHub.Api.Services.RateLimitPartitions.AuthHandoff(ctx, permitScale));
+        options.AddPolicy("rct-connect", ctx =>
+            RookHub.Api.Services.RateLimitPartitions.RctConnect(ctx, permitScale));
         // Offene Endpunkte nach ZWECK getrennt (vorher teilten sich 21 davon „anonymous-puzzle", 30/min je IP — eine
         // Schulklasse hinter einer NAT-Adresse sah in KidHub ab dem 16. Kind 429). Schlüssel und Deckel in
         // RateLimitPartitions: Kinderseite je IP mit hohem Deckel und ohne den globalen Topf; anonyme Stände und

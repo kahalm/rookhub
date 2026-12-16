@@ -73,6 +73,9 @@ public static class Permissions
     /// <summary>E-Book-Bibliothek: die Bibliothek vom Server einlesen und JEDES E-Book bearbeiten/freigeben/löschen
     /// (2026-10-13). Hochladen und das eigene Buch verwalten darf jeder Angemeldete — dafür braucht es kein Recht.</summary>
     public const string EbooksManage = "ebooks.manage";
+    /// <summary>Anmeldung bei „Real Chess Training" (RCT) mit dem RookHub-Konto und dort die Kurskapitel. In keiner Rolle
+    /// vorbelegt außer „admin"; Admin oder Tester wird in RCT dadurch niemand.</summary>
+    public const string RctAccess = "rct.access";
 
     /// <summary>
     /// Nur das Admin-Flag erfüllt es (R1-004): bewusst NICHT in <see cref="All"/> — keine Rolle kann es vergeben
@@ -88,6 +91,6 @@ public static class Permissions
         UsersManage, BooksManage, PuzzlesManage, DailyManage, WeeklyPostsManage,
         GroupsManage, MessagesAdmin, ChessableAdmin, CiView, MenuManage, CatalogManage,
         TournamentsManage, RolesManage, LeagueView, LeagueManage, LeagueContribute,
-        ClubManage, ClubTrainer, PrepView, PrepManage, EbooksManage,
+        ClubManage, ClubTrainer, PrepView, PrepManage, EbooksManage, RctAccess,
     };
 }
