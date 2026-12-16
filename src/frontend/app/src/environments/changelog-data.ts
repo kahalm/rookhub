@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.162.1', date: '2026-12-16', changes: [
+      {
+        en: 'If chess.com is slow to answer, fetching this year’s games no longer stops for half an hour.',
+        de: 'Antwortet chess.com langsam, unterbricht das den Abruf der Partien dieses Jahres nicht mehr für eine halbe Stunde.',
+      },
+    ],
+  },
+  {
     version: '1.162.0', date: '2026-12-16', changes: [
       {
         en: 'The time you spend playing now counts as training time, split into blitz, rapid and classical: in your daily goal, your history and your year in review. Blitz includes bullet, classical includes your over-the-board games. If a Lichess or chess.com name is in your profile, your online games since 1 January are added automatically, correspondence games excepted. You can switch this off in the training goals.',

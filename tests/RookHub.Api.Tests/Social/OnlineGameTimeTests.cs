@@ -178,6 +178,23 @@ public class OnlineGameTimeTests : IDisposable
     }
 
     [Fact]
+    public async Task ChessComTimeout_IsAskedOnceMore()
+    {
+        var user = await UserAsync(chessCom: "test");
+        var timeouts = 1;
+        _answer = url => timeouts-- > 0 ? throw new TaskCanceledException("Timeout", new TimeoutException()) : CcYear(url);
+        await Sync(user);
+        var state = await State(PlayTimeService.ChessCom);
+        Assert.NotNull(state.TimeBackfilledAt);
+        Assert.Null(state.TimeError);
+        Assert.Equal(1800, (await Rows()).Sum(g => g.Seconds));
+
+        timeouts = 2;
+        await Sync(user);
+        Assert.NotNull((await State(PlayTimeService.ChessCom)).TimeError);
+    }
+
+    [Fact]
     public async Task AnswerWithFewerGames_DoesNotReplaceTheStoredDay_MoreGamesDo()
     {
         var user = await UserAsync(lichess: "test");

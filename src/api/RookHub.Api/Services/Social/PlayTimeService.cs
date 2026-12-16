@@ -265,7 +265,7 @@ public partial class PlayTimeService
         var url = $"https://api.chess.com/pub/player/{user}/games/{year}/{month:D2}";
         foreach (var kept in new[] { _lastArchive, _previousArchive })
             if (kept is { } k && k.Url == url && DateTime.UtcNow - k.At < TimeSpan.FromMinutes(1)) return k.Body;
-        using var resp = await _http.GetAsync(url, ct);
+        using var resp = await GetPatientlyAsync(url, ct);
         string? body = null;
         if (resp.StatusCode != HttpStatusCode.NotFound)
         {
@@ -274,6 +274,14 @@ public partial class PlayTimeService
         }
         (_previousArchive, _lastArchive) = (_lastArchive, (url, body, DateTime.UtcNow));
         return body;
+    }
+
+    /// <summary>chess.com antwortet auf ein lange nicht gefragtes Archiv manchmal erst nach der Wartezeit (Dev 16.12.2026: 20 s, danach
+    /// 0,1 s): einmal gleich noch einmal fragen, statt das Nachholen abzubrechen.</summary>
+    private async Task<HttpResponseMessage> GetPatientlyAsync(string url, CancellationToken ct)
+    {
+        try { return await _http.GetAsync(url, ct); }
+        catch (TaskCanceledException ex) when (ex.InnerException is TimeoutException && !ct.IsCancellationRequested) { return await _http.GetAsync(url, ct); }
     }
 
     /// <summary>Parst ein chess.com-Monatsarchiv zur Anzahl Rapid-Partien je UTC-Tag (Datum aus PGN-Header

@@ -81,7 +81,8 @@ Trainingstage, Serie, Jahresrückblick. Gespeist aus Online-Partien, Handeinträ
   Liefert die Plattform weniger Partien als gespeichert, bleibt der gespeicherte Stand.
 - **Nachholen** (`PlayTimeService.GameTimes.cs`): beim ersten Lauf das laufende Jahr ab 1. Jänner, für jedes Konto mit verknüpftem
   Namen, auch ohne Spielen-Ziel. Monat für Monat bzw. Seite für Seite (150 Partien) mit Pause; der Fortschritt steht nach jedem Stück in
-  `PlayTimeSyncs.TimeNext`. Der Hintergrunddienst prüft alle 10 min, was offen ist; nach einem Fehler frühestens 30 min später weiter,
+  `PlayTimeSyncs.TimeNext`. Der Hintergrunddienst prüft alle 10 min, was offen ist; nach einem Fehler frühestens 30 min später weiter (eine Zeitüberschreitung
+  bei chess.com fragt er sofort einmal nach),
   nach „zu viele Anfragen“ pausiert die Plattform für den ganzen Lauf. Danach liest jeder Lauf nur das Ende neu (chess.com Vormonat und
   laufender Monat, Lichess ab gestern), ebenso der Knopf „Spielzeit aktualisieren“.
 - **Fertig** ist das Nachholen, wenn `PlayTimeSyncs.TimeBackfilledAt` gesetzt ist (eine Zeile je Plattform; `TimeFrom` = ab wann
