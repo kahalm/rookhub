@@ -7399,6 +7399,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("varchar(10)");
 
+                    b.Property<string>("GamesJson")
+                        .HasColumnType("text");
+
                     b.Property<int?>("GamesPlayed")
                         .HasColumnType("int");
 

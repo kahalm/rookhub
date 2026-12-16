@@ -170,6 +170,7 @@ internal sealed class PlayerTournamentResultConfiguration : IEntityTypeConfigura
         // dieselbe, und ein Freund soll denselben Zwischenspeicher benutzen.
         e.HasIndex(r => new { r.PlayerKey, r.ChessResultsId }).IsUnique();
         e.HasIndex(r => new { r.PlayerKey, r.EndDate });
+        e.Property(r => r.GamesJson).HasColumnType("text");
         e.Property(r => r.Points).HasPrecision(5, 2);
         e.Property(r => r.RatingChange).HasPrecision(6, 2);
     }

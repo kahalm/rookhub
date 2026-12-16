@@ -197,11 +197,45 @@ public class BoardGameTimeTests : IDisposable
     }
 
     [Fact]
-    public async Task PlainPgnImportOrOnlineGame_IsNotAScoresheet()
+    public async Task OnlineGames_NeverCount_AndCannotBeEntered()
     {
-        Game(source: "pgn");
-        Game(source: "lichess");
+        Game(source: "lichess", tc: "5400+30", ev: "Stadtopen 2026");
+        Game(source: "chess.com", tc: "5400+30");
+        var g = Game(source: "pgn", ev: "Rated classical game", site: "https://lichess.org/abcdefgh");
         Assert.Empty(await Load());
+        Assert.Null(await Service().SetAsync(User, g.Id, 60));
+    }
+
+    /// <summary>Unbekannte Bedenkzeit genügt bei einem PGN-Import nicht: es braucht einen Turnier- oder Ligabezug.</summary>
+    [Theory]
+    [InlineData("?", null, null, null, "unproven")]
+    [InlineData("Freundschaftsspiel", null, null, null, "unproven")]
+    [InlineData("Simultan Stadtopen 2026", null, null, null, "unproven")]
+    [InlineData("Stadtopen Blitz 2026", null, null, null, "notClassical")]
+    [InlineData("Freundschaftsspiel", null, "5400+30", null, null)]                                      // klassische Bedenkzeit an der Partie
+    [InlineData("Freundschaftsspiel", null, "900+10", null, "notClassical")]
+    [InlineData("Stadtopen 2026", null, null, null, null)]                                                // Turniername
+    [InlineData("TMM 1", null, null, null, null)]                                                         // Mannschaftsbewerb
+    [InlineData("A-Gruppe", "https://chess-results.com/tnr990061.aspx", null, null, null)]                // Turniernummer
+    [InlineData("A-Gruppe", "https://chess-results.com/tnr990061.aspx", null, "Rapid", "notClassical")]
+    public async Task PgnImport_NeedsProof(string ev, string? site, string? tc, string? speed, string? reason)
+    {
+        if (speed != null) Tournament(990061, "15 min", Enum.Parse<TournamentSpeed>(speed));
+        var g = Game(source: "pgn", ev: ev, site: site, tc: tc);
+        Assert.Equal(reason, (await Only()).Reason);
+        Assert.Equal(reason is null ? 14400 : 0, (await Only()).Seconds);
+        Assert.Equal(reason is null, (await Only()).Kind != null);
+        Assert.Equal(90 * 60, (await Service().SetAsync(User, g.Id, 90))!.Seconds);   // von Hand geht es immer
+    }
+
+    [Fact]
+    public async Task PgnImport_OnADayOfAnOwnClassicalTournament_IsProven_ButNotDuringAWholeLeagueSeason()
+    {
+        Game(source: "pgn", ev: "Runde 3");
+        Tournament(990062, "90 min + 30 sec per move", TournamentSpeed.Standard, Day.AddDays(-100), Day.AddDays(60));
+        Assert.Equal("unproven", (await Only()).Reason);
+        Tournament(990063, "90 min + 30 sec per move", TournamentSpeed.Standard, Day.AddDays(-1), Day.AddDays(3));
+        Assert.Null((await Only()).Reason);
     }
 
     [Fact]
@@ -239,7 +273,7 @@ public class BoardGameTimeTests : IDisposable
 
         _db.ScoresheetScanArchives.RemoveRange(_db.ScoresheetScanArchives);
         await _db.SaveChangesAsync();
-        Assert.Empty(await Load());
+        Assert.Equal("unproven", (await Only()).Reason);
         g.FromScoresheet = true;
         await _db.SaveChangesAsync();
         Assert.Null((await Only()).Reason);

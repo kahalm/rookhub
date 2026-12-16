@@ -50,7 +50,7 @@ describe('Partien am Brett als Trainingszeit', () => {
       expect(f.nativeElement.textContent).toContain('games.boardTime.off.noDate');
     });
 
-    it('zeigt ohne Formular nichts', async () => {
+    it('zeigt bei Online- und fremden Partien nichts', async () => {
       expect((await mount(null)).nativeElement.querySelector('button')).toBeNull();
     });
 
@@ -70,6 +70,16 @@ describe('Partien am Brett als Trainingszeit', () => {
       f.detectChanges();
       return f;
     };
+
+    it('eine Partie ohne Beleg lässt sich von Hand eintragen, „Nicht mitzählen“ fehlt dort', () => {
+      const f = mount(time({ seconds: 0, autoSeconds: 14400, reason: 'unproven' }));
+      expect(f.nativeElement.textContent).toContain('games.boardTime.info.unproven');
+      expect(f.nativeElement.querySelector('.exclude')).toBeNull();
+      f.nativeElement.querySelector('.save').click();
+      const req = http.expectOne('/api/games/7/board-time');
+      expect(req.request.body).toEqual({ minutes: 240 });
+      req.flush(time());
+    });
 
     it('speichert Stunden und Minuten als Minuten', () => {
       const f = mount(time());

@@ -35,8 +35,10 @@ public sealed class YearReviewTimeDto
     public long CourseSeconds { get; set; }
     public long WoodpeckerSeconds { get; set; }
     public long ChessableSeconds { get; set; }
-    /// <summary>Partien am Brett (eigene klassische Partien aus Partieformularen).</summary>
+    /// <summary>Partien am Brett (eigene klassische Partien).</summary>
     public long BoardGameSeconds { get; set; }
+    /// <summary>Trainerstunden (Dauer der eigenen Aufnahmen).</summary>
+    public long LessonSeconds { get; set; }
     public long OfflineSeconds { get; set; }
     public bool ChessableOwn { get; set; }
     public bool OfflineOwn { get; set; }

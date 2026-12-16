@@ -42,7 +42,7 @@ const MAX_MINUTES = 720;
           @if (data.origin === 'own') {
             <button mat-button class="auto" [disabled]="saving()" (click)="save(null)">{{ 'games.boardTime.auto' | translate }}</button>
           }
-          @if (data.reason !== 'excluded') {
+          @if (data.reason !== 'excluded' && data.reason !== 'unproven') {
             <button mat-button class="exclude" [disabled]="saving()" (click)="save(0)">{{ 'games.boardTime.exclude' | translate }}</button>
           }
         </div>
@@ -69,7 +69,7 @@ export class BoardGameTimeDialogComponent {
   private translate = inject(TranslateService);
 
   /** Ohne Datum, fremd oder doppelt hilft eine eigene Dauer nicht — da führt der Knopf zur Ursache. */
-  readonly editable = this.data.reason === null || this.data.reason === 'excluded' || this.data.reason === 'notClassical';
+  readonly editable = this.data.reason === null || ['excluded', 'notClassical', 'unproven'].includes(this.data.reason);
   private readonly start = Math.round((this.data.seconds || this.data.autoSeconds) / 60);
   readonly hours = signal<number | null>(Math.floor(this.start / 60));
   readonly minutes = signal<number | null>(this.start % 60);
@@ -83,7 +83,7 @@ export class BoardGameTimeDialogComponent {
   save(minutes: number | null): void {
     if (this.saving()) return;
     this.saving.set(true);
-    this.service.set(this.data.gameId, minutes).subscribe({
+    this.service.set(this.data.gameId!, minutes).subscribe({
       next: t => this.ref.close(t),
       error: () => { this.saving.set(false); this.snackbar.warn(this.translate.instant('games.boardTime.saveError')); },
     });

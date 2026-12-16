@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.160.0', date: '2026-12-16', changes: [
+      {
+        en: 'All your own classical over-the-board games now count as training time, not just the ones from a scoresheet. League and tournament games you haven’t saved count with 4 hours on the day of the round. Online games, byes and forfeits never count. If nothing shows that an imported game was classical, you can enter its duration on the game page.',
+        de: 'Alle eigenen klassischen Partien am Brett zählen jetzt als Trainingszeit, nicht nur die vom Partieformular. Liga- und Turnierpartien, die du nicht gespeichert hast, zählen mit 4 Stunden am Tag der Runde. Online-Partien, spielfreie und kampflose Runden zählen nie. Ist bei einer importierten Partie nicht erkennbar, dass sie klassisch war, trägst du die Dauer auf der Partieseite ein.',
+      },
+      {
+        en: 'Your recorded training lessons count as training time on the day of the lesson. If you also entered coaching by hand for that day, only the longer of the two counts.',
+        de: 'Deine aufgezeichneten Trainerstunden zählen als Trainingszeit am Tag der Stunde. Hast du für den Tag auch Coaching von Hand eingetragen, zählt nur das Längere von beiden.',
+      },
+    ],
+  },
+  {
     version: '1.159.0', date: '2026-12-16', changes: [
       {
         en: 'Your own classical games from a scoresheet now count as training time, on the day you played them. The duration comes from the clock times you wrote down; if they aren’t enough, 4 hours count. They appear as “Over-the-board games” in your training goals and your year in review, including games you scanned earlier.',

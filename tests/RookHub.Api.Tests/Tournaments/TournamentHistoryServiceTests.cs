@@ -721,7 +721,7 @@ public class TournamentHistoryServiceTests : IDisposable
     {
         var userId = await CreateUserAsync();
         _handler.History = TeamRow;
-        _handler.Card = """{"points":3,"rank":34,"performanceRating":2013,"gamesPlayed":7,"gamesRule":2,"hasResult":true}""";
+        _handler.Card = """{"points":3,"rank":34,"performanceRating":2013,"gamesPlayed":7,"gamesRule":2,"games":[],"hasResult":true}""";
         await CreateService().GetAsync([userId]);
 
         var stored = await _db.PlayerTournamentResults.SingleAsync();
@@ -734,6 +734,43 @@ public class TournamentHistoryServiceTests : IDisposable
         var after = await _db.PlayerTournamentResults.SingleAsync();
         Assert.Equal(7, after.GamesPlayed);
         Assert.Equal(TournamentHistoryService.CurrentCardVersion, after.CardVersion);
+    }
+
+    /// <summary>Die Partien der Karte bekommen den Tag ihrer Runde; ist der Plan nicht erreichbar, bleibt die Karte faellig.</summary>
+    [Fact]
+    public async Task FetchCardAsync_StoresTheGamesWithTheDayOfTheirRound()
+    {
+        var userId = await CreateUserAsync();
+        _handler.History = TeamRow;
+        _handler.Card = """{"points":1.5,"gamesPlayed":2,"gamesRule":2,"games":[{"round":1,"opponentName":"Muster Max","color":"w","result":0.5},{"round":3,"opponentName":"Beispiel Bea","color":"b","result":1}],"hasResult":true}""";
+        _handler.RoundsStatus = HttpStatusCode.BadGateway;
+        await CreateService().GetAsync([userId]);
+        async Task<PlayerTournamentResult> FetchAsync()
+        {
+            (await _db.PlayerTournamentResults.SingleAsync()).CardFetchedAt = DateTime.UtcNow.AddDays(-1);
+            await _db.SaveChangesAsync();
+            await CreateService().FetchCardAsync("fide:1693034", "1206267", 73);
+            return await _db.PlayerTournamentResults.SingleAsync();
+        }
+
+        Assert.Equal(TournamentHistoryService.CardVersionOldGamesRule, (await FetchAsync()).CardVersion);
+
+        _handler.RoundsStatus = HttpStatusCode.OK;
+        var row = await FetchAsync();
+        Assert.Equal(TournamentHistoryService.CurrentCardVersion, row.CardVersion);
+        Assert.Equal([new(1, "Muster Max", "w", 0.5m, new(2026, 5, 22)), new(3, "Beispiel Bea", "b", 1, new(2026, 5, 24))], PlayerTournamentGame.Parse(row.GamesJson));
+    }
+
+    /// <summary>Ein Crawler, der die Partien noch nicht einzeln liefert, macht die Karte nicht fertig.</summary>
+    [Fact]
+    public async Task FetchCardAsync_CrawlerWithoutSingleGames_StaysDue()
+    {
+        var userId = await CreateUserAsync();
+        _handler.History = TeamRow;
+        _handler.Card = """{"points":3,"gamesPlayed":7,"gamesRule":2,"hasResult":true}""";
+        await CreateService().GetAsync([userId]);
+        await CreateService().FetchCardAsync("fide:1693034", "1206267", 73);
+        Assert.Equal(TournamentHistoryService.CardVersionOldGamesRule, (await _db.PlayerTournamentResults.SingleAsync()).CardVersion);
     }
 
     /// <summary>Die Klasse reist mit dem Verlauf mit — die Ansicht trennt danach ihre Auswertung.</summary>
@@ -946,6 +983,8 @@ public class TournamentHistoryServiceTests : IDisposable
         /// <summary>Welche Turniere beim Crawler schon stehen (<c>GET /api/tournaments/{id}</c> → 200).</summary>
         public HashSet<string> Crawled { get; } = [];
         public int TournamentLookups { get; private set; }
+        public HttpStatusCode RoundsStatus { get; set; } = HttpStatusCode.OK;
+        public string Rounds { get; set; } = """[{"round":1,"date":"2026-05-22","time":"19.00"},{"round":2,"date":"2026-05-23"},{"round":3,"date":"2026-05-24"}]""";
         /// <summary>Die angeforderten Turnier-Abrufe (<c>POST /api/crawl</c>), in Reihenfolge.</summary>
         public List<string> CrawlRequests { get; } = [];
 
@@ -976,6 +1015,7 @@ public class TournamentHistoryServiceTests : IDisposable
                 CardCalls++;
                 return Reply(CardStatus, Card);
             }
+            if (url.Contains("tournament-search/rounds", StringComparison.Ordinal)) return Reply(RoundsStatus, Rounds);
             if (url.Contains("tournament-info", StringComparison.Ordinal))
             {
                 InfoCalls++;

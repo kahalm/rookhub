@@ -18,7 +18,7 @@ internal static class TrainingAggregation
         await WoodpeckerProgress.AddAsync(db, userId, windowStartUtc, days);
         await BoardGameProgress.AddAsync(db, userId, windowStartUtc, days);
         await PlayProgress.AddAsync(db, userId, windowStartUtc, days);
-        await ManualProgress.AddAsync(db, userId, windowStartUtc, days);
+        await LessonProgress.AddWithManualAsync(db, userId, windowStartUtc, days);
         return days.Days;
     }
 }

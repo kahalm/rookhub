@@ -4,12 +4,15 @@ using RookHub.Api.Services.Games;
 
 namespace RookHub.Api.Services.Social.TrainingGoals;
 
-/// <summary>Eigene klassische Partien aus Partieformularen (<see cref="BoardGameTimes"/>): Zeit am Tag der PARTIE, ohne Uhrzeit.
+/// <summary>Eigene klassische Partien am Brett (<see cref="BoardGameTimes"/>): Zeit am Tag der PARTIE, ohne Uhrzeit.
 /// Die Partienzahl (<see cref="DayBuckets.PlayGames"/>) bleibt unberührt.</summary>
 internal static class BoardGameProgress
 {
     public static async Task AddAsync(AppDbContext db, int userId, DateTime windowStartUtc, TrainingDays days)
-        => Merge(await BoardGameTimes.LoadAsync(db, userId), DateOnly.FromDateTime(windowStartUtc.Date), days);
+    {
+        var from = DateOnly.FromDateTime(windowStartUtc.Date);
+        Merge(await BoardGameTimes.LoadAsync(db, userId, from), from, days);
+    }
 
     public static void Merge(IEnumerable<BoardGameTimeDto> games, DateOnly from, TrainingDays days)
     {

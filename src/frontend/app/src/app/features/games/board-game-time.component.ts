@@ -7,7 +7,7 @@ import { catchError, of } from 'rxjs';
 import { BoardGameTime, BoardGameTimeService } from './board-game-time.service';
 import { BoardGameTimeDialogComponent } from './board-game-time-dialog.component';
 
-/** „2 h 54 min Training · von der Uhr“ in der Kopfzeile der eigenen Partie; ein Klick erklärt und ändert. Ohne Formular nichts. */
+/** „2 h 54 min Training · von der Uhr“ in der Kopfzeile der eigenen Partie; ein Klick erklärt und ändert. Online und fremd: nichts. */
 @Component({
   selector: 'app-board-game-time',
   standalone: true,

@@ -172,7 +172,7 @@ public class YearReviewTests : IDisposable
         Assert.Equal((14400L, 14400L, 0L), (r.Time.BoardGameSeconds, r.Time.TotalSeconds, r.Time.OfflineSeconds));
         Assert.Equal(new DateOnly(Year, 5, 10), Assert.Single(r.Days).Date);
         Assert.All(r.HourMinutes, m => Assert.Equal(0, m));
-        Assert.Equal((0, 0), (r.Games.League, r.Games.Tournament));   // nur Zeit, keine Partienzahl
+        Assert.Equal((0, 1), (r.Games.League, r.Games.Tournament));   // Zahl und Zeit aus derselben Liste
     }
 
     [Fact]
@@ -249,6 +249,7 @@ public class YearReviewTests : IDisposable
     private void Tournament(string id, string name, DateOnly end, int? games, TournamentSpeed speed = TournamentSpeed.Standard, int rounds = 5)
     {
         _db.PlayerTournamentResults.Add(new PlayerTournamentResult { PlayerKey = $"fide:{Fide}", ChessResultsId = id, TournamentName = name, EndDate = end, GamesPlayed = games, Rounds = rounds,
+            GamesJson = games is null ? null : PlayerTournamentGame.ToJson(Enumerable.Range(1, games.Value).Select(n => new PlayerTournamentGame(n, $"Gegner{(char)('a' + n)} X", "w", 1, end.AddDays(1 - n)))),
             Snr = 7, CardFetchedAt = end.ToDateTime(default).AddDays(1), CardVersion = TournamentHistoryService.CurrentCardVersion });
         _db.TournamentTimeControls.Add(new TournamentTimeControl { ChessResultsId = id, Speed = speed });
     }
@@ -296,20 +297,29 @@ public class YearReviewTests : IDisposable
         Tournament("22", "Blitz", new(Year, 5, 3), 9, TournamentSpeed.Blitz);
         Tournament("23", "Nie gespielt", new(Year, 5, 4), null);
         Tournament("24", "Vorjahr", new(Year - 1, 12, 30), 5);
-        Tournament("25", "Bundesliga 2", new(Year, 3, 4), 4);                              // Mannschaftsbewerb, Beginn unbekannt
         Assert.Equal((0, 5), Games(await ReviewAsync(u.Id)));
     }
 
     [Fact]
-    public void BoardGames_AcrossNewYear_CountsRoundsOfTheYear()
+    public async Task BoardGames_AcrossNewYear_CountsRoundsOfTheYear()
     {
-        DateOnly[] rounds = [new(Year - 1, 12, 28), new(Year - 1, 12, 29), new(Year, 1, 2), new(Year, 1, 3)];
-        var end = new DateOnly(Year, 1, 3);
-        Assert.Equal(2, YearReviewBoardGames.GamesInYear("Weihnachtsopen", rounds[0], end, 4, 4, rounds, Year));
-        Assert.Equal(2, YearReviewBoardGames.GamesInYear("Weihnachtsopen", rounds[0], end, 4, 4, rounds, Year - 1));
-        Assert.Equal(0, YearReviewBoardGames.GamesInYear("Weihnachtsopen", rounds[0], end, 4, 4, [], Year));   // Beginn im Vorjahr, Runden unbekannt
-        Assert.Equal(0, YearReviewBoardGames.GamesInYear("Weihnachtsopen", null, end, 9, 9, [], Year));        // neun Runden in drei Tagen: nein
-        Assert.Equal(5, YearReviewBoardGames.GamesInYear("Dreikönigsopen", null, new(Year, 1, 6), 5, 5, [], Year));
+        var u = await UserAsync();
+        Tournament("30", "Weihnachtsopen", new(Year, 1, 2), 5);      // 29.12. bis 2.1.
+        var r = await ReviewAsync(u.Id);
+        Assert.Equal((0, 2), Games(r));
+        Assert.Equal(2 * 14400, r.Time.BoardGameSeconds);
+    }
+
+    [Fact]
+    public async Task Lessons_AreTheirOwnSource_AndReplaceCoachingOfTheSameDay()
+    {
+        var u = await UserAsync();
+        _db.TrainingLessons.Add(new TrainingLesson { UserId = u.Id, Date = new(Year, 6, 23), VideoFile = "a.mp4", DurationSec = 3721 });
+        _db.ManualActivities.Add(new ManualActivity { UserId = u.Id, Date = new(Year, 6, 23), Kind = ManualActivityKind.Coaching, Amount = 60 });
+        _db.ManualActivities.Add(new ManualActivity { UserId = u.Id, Date = new(Year, 7, 27), Kind = ManualActivityKind.OfflineStudy, Amount = 75 });
+        var r = await ReviewAsync(u.Id);
+        Assert.Equal((3721L, 4500L, 8221L), (r.Time.LessonSeconds, r.Time.OfflineSeconds, r.Time.TotalSeconds));
+        Assert.Equal(2, r.Days.Count);
     }
 
     private static (int, int) Games(YearReviewDto r) => (r.Games.League, r.Games.Tournament);

@@ -4275,18 +4275,20 @@
         "notOwn": "Keine Trainingszeit: deine Seite ist unbekannt",
         "notClassical": "Keine Trainingszeit: keine klassische Partie",
         "duplicate": "Keine Trainingszeit: schon gezählt",
-        "excluded": "Zählt nicht als Trainingszeit"
+        "excluded": "Zählt nicht als Trainingszeit",
+        "unproven": "Keine Trainingszeit: Bedenkzeit unbekannt"
       },
       "info": {
-        "clock": "Berechnet aus den Uhrzeiten auf dem Formular: die verbrauchte Zeit beider Spieler zusammen.",
-        "flat": "Die Uhrzeiten auf dem Formular reichen nicht für eine genaue Dauer, deshalb zählen 4 Stunden.",
+        "clock": "Berechnet aus den notierten Uhrzeiten: die verbrauchte Zeit beider Spieler zusammen.",
+        "flat": "Für eine genaue Dauer fehlen die Uhrzeiten, deshalb zählen 4 Stunden.",
         "own": "Diese Dauer hast du selbst gesetzt.",
         "noDate": "Trainingszeit gehört zum Tag der Partie. Trag das Datum nach, dann zählt sie.",
         "future": "Das Datum der Partie liegt in der Zukunft. Prüf es, dann zählt sie an ihrem Tag.",
         "notOwn": "Nur eigene Partien zählen. Hast du diese gespielt, leg unter „Partie korrigieren“ deine Seite fest.",
         "notClassical": "Von selbst zählen nur klassische Partien. Du kannst trotzdem eine Dauer eintragen.",
         "duplicate": "Du hast diese Partie zweimal. Der andere Eintrag zählt.",
-        "excluded": "Du zählst diese Partie nicht mit. Trag eine Dauer ein, dann zählt sie wieder."
+        "excluded": "Du zählst diese Partie nicht mit. Trag eine Dauer ein, dann zählt sie wieder.",
+        "unproven": "Nichts an dieser Partie belegt, dass sie eine klassische Turnier- oder Ligapartie war. War sie eine, trag die Dauer ein, dann zählt sie."
       },
       "addDate": "Datum ändern",
       "setSide": "Meine Seite festlegen",
@@ -4732,7 +4734,8 @@
       "courseBook": "Kurse / Bücher",
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
-      "boardGame": "Partien am Brett"
+      "boardGame": "Partien am Brett",
+      "lesson": "Trainerstunden"
     },
     "undatedGame": "Eine Partie am Brett zählt noch nicht als Trainingszeit, weil ihr Datum fehlt:",
     "undatedGames": "{{count}} Partien am Brett zählen noch nicht als Trainingszeit, weil ihr Datum fehlt:",
@@ -8336,7 +8339,7 @@
       "intro": "Ergänze, was RookHub nicht wissen kann. Eigene Angaben sind auf den Folien mit * gekennzeichnet.",
       "training": "Training",
       "offlineHours": "Stunden neben RookHub",
-      "offlineHint": "Kommt zur Trainingszeit dazu, z. B. Trainer, Bücher",
+      "offlineHint": "Kommt zur Trainingszeit dazu, z. B. Bücher. Partien am Brett und Trainerstunden zählen schon mit.",
       "chessableHours": "Chessable-Stunden",
       "chessableMoves": "Auf Chessable gelernte Züge",
       "replaceHint": "Ersetzt den erfassten Wert",
@@ -8369,7 +8372,8 @@
         "courses": "Kurse",
         "woodpecker": "Woodpecker",
         "board": "Partien am Brett",
-        "offline": "Offline und Trainer"
+        "offline": "Offline-Training",
+        "lessons": "Trainerstunden"
       },
       "days": {
         "title": "Trainingstage",

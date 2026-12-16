@@ -64,12 +64,13 @@ public class TournamentHistoryService
     /// <para>1 = Punkte/Platz/Performance/Elo-Aenderung. 2 = zusaetzlich die gespielten Partien
     /// (2026-09-07). 3 = zusaetzlich nationale Wertung und Geburtsjahr (2026-11-28, fuer den
     /// Elo-Rechner im Turnierverlauf). 4 = die gespielten Partien ohne spielfreie Runden („not paired")
-    /// und kampflose Partien (2026-12-16, Jahresrueckblick).</para>
+    /// und kampflose Partien (2026-12-16, Jahresrueckblick). 5 = diese Partien einzeln mit Rundentag
+    /// (2026-12-16, Partien am Brett als Trainingszeit).</para>
     /// </summary>
-    public const int CurrentCardVersion = 4;
+    public const int CurrentCardVersion = 5;
 
     /// <summary>Fassung, mit der eine Karte vermerkt wird, deren Crawler noch nach der alten Regel zaehlt
-    /// (<see cref="CrawlerPlayerCard.GamesRule"/>) — sie bleibt faellig, hoechstens einmal je <see cref="UpcomingCardTtl"/>.</summary>
+    /// (<see cref="CrawlerPlayerCard.GamesRule"/>), die Partien nicht einzeln liefert oder deren Rundenplan gerade nicht erreichbar war — sie bleibt faellig, hoechstens einmal je <see cref="UpcomingCardTtl"/>.</summary>
     internal const int CardVersionOldGamesRule = 3;
 
     /// <summary>
@@ -838,7 +839,14 @@ public class TournamentHistoryService
         // Auch ein LEERES Ergebnis wird vermerkt — sonst wird dieselbe Seite bei jedem Aufruf
         // erneut geholt. „Keine Werte" heisst hier: das Turnier wurde noch nicht gespielt.
         result.CardFetchedAt = DateTime.UtcNow;
-        result.CardVersion = card is null or { GamesRule: >= 2 } ? CurrentCardVersion : CardVersionOldGamesRule;
+        var complete = card is null || (card.GamesRule >= 2 && (card.Games != null || card.GamesPlayed is not > 0));
+        if (card is { HasResult: true, GamesRule: >= 2, Games.Count: > 0 })
+        {
+            var (games, planned) = await WithDatesAsync(result, card.Games, ct);
+            result.GamesJson = PlayerTournamentGame.ToJson(games);
+            complete &= planned;
+        }
+        result.CardVersion = complete ? CurrentCardVersion : CardVersionOldGamesRule;
         result.UpdatedAt = DateTime.UtcNow;
 
         if (card is { HasResult: true })
@@ -861,6 +869,50 @@ public class TournamentHistoryService
         }
         await _db.SaveChangesAsync(ct);
     }
+
+    /// <summary>
+    /// Die Partien der Karte mit dem Tag ihrer Runde: schon bekannt → Turnierverzeichnis (Rundenplan bzw. eintaegiges Turnier) →
+    /// Rundenplan des Turniers beim Crawler. Wo der Tag niemanden braucht (Blitz, Schnellschach, Liga mit eigenen Rundendaten), wird
+    /// nicht geholt. <c>Planned = false</c>: der Plan war nicht erreichbar, die Karte bleibt faellig.
+    /// </summary>
+    private async Task<(List<PlayerTournamentGame> Games, bool Planned)> WithDatesAsync(
+        PlayerTournamentResult result, List<CrawlerCardGame> games, CancellationToken ct)
+    {
+        var id = result.ChessResultsId;
+        var dates = PlayerTournamentGame.Parse(result.GamesJson).Where(g => g.Date != null)
+            .GroupBy(g => g.Round).ToDictionary(g => g.Key, g => g.First().Date!.Value);
+        List<PlayerTournamentGame> Dated() => games.Select(g => new PlayerTournamentGame(g.Round, g.OpponentName ?? string.Empty,
+            g.Color, g.Result, dates.TryGetValue(g.Round, out var d) ? d : null)).ToList();
+        bool Complete() => games.All(g => dates.ContainsKey(g.Round));
+
+        if (Complete()) return (Dated(), true);
+        if (await _db.TournamentTimeControls.AnyAsync(t => t.ChessResultsId == id
+                && (t.Speed == TournamentSpeed.Blitz || t.Speed == TournamentSpeed.Rapid), ct)
+            || (int.TryParse(id, out var tnr) && await _db.LeagueTournaments.AnyAsync(l => l.Tnr == tnr, ct)))
+            return (Dated(), true);
+
+        var entry = await _db.TournamentDirectoryEntries.AsNoTracking().Where(e => e.ChessResultsId == id)
+            .Select(e => new { e.StartDate, e.EndDate, Rounds = e.RoundDates.Select(r => new { r.Number, r.Date }).ToList() }).FirstOrDefaultAsync(ct);
+        foreach (var r in entry?.Rounds ?? []) dates.TryAdd(r.Number, r.Date);
+        if (entry is { StartDate: { } day } && entry.EndDate == day) foreach (var g in games) dates.TryAdd(g.Round, day);
+        if (Complete()) return (Dated(), true);
+        try
+        {
+            foreach (var r in await _httpClientFactory.GetCrawlerJsonAsync<List<CrawlerPlanRound>>(
+                         $"/api/tournament-search/rounds?id={Uri.EscapeDataString(id)}", ct) ?? [])
+                dates[r.Round] = r.Date;
+            return (Dated(), true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            _log.LogWarning(ex, "Rundenplan {Id} zur Spielerkarte nicht erreichbar", id);
+            return (Dated(), false);
+        }
+    }
+
+    internal sealed record CrawlerCardGame(int Round, string? OpponentName, string? Color, decimal? Result);
+
+    private sealed record CrawlerPlanRound(int Round, DateOnly Date);
 
     // ----- Crawler ----------------------------------------------------------
 
@@ -903,7 +955,7 @@ public class TournamentHistoryService
     internal sealed record CrawlerPlayerCard(
         decimal? Points, int? Rank, int? PerformanceRating, decimal? RatingChange,
         int? RatingInternational, int? GamesPlayed, bool HasResult,
-        int? RatingNational = null, int? YearOfBirth = null, int GamesRule = 1);
+        int? RatingNational = null, int? YearOfBirth = null, int GamesRule = 1, List<CrawlerCardGame>? Games = null);
 
     private static DateOnly? ParseDate(string? text)
     {

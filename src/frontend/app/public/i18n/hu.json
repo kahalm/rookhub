@@ -3510,7 +3510,8 @@
       "courseBook": "Courses / books",
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
-      "boardGame": "Táblás játszmák"
+      "boardGame": "Táblás játszmák",
+      "lesson": "Edzői órák"
     },
     "undatedGame": "Egy táblás játszma még nem számít edzésidőnek, mert hiányzik a dátuma:",
     "undatedGames": "{{count}} táblás játszma még nem számít edzésidőnek, mert hiányzik a dátumuk:",
@@ -4772,18 +4773,20 @@
         "notOwn": "Nincs edzésidő: nem ismert, melyik oldallal játszottál",
         "notClassical": "Nincs edzésidő: nem klasszikus játszma",
         "duplicate": "Nincs edzésidő: már számoltuk",
-        "excluded": "Nem számít edzésidőnek"
+        "excluded": "Nem számít edzésidőnek",
+        "unproven": "Nincs edzésidő: ismeretlen a gondolkodási idő"
       },
       "info": {
-        "clock": "A játszmalapon szereplő óraállásokból számolva: a két játékos által együtt felhasznált idő.",
-        "flat": "A játszmalap óraállásai nem elegendők a pontos időtartamhoz, ezért 4 óra számít.",
+        "clock": "A feljegyzett óraállásokból számolva: a két játékos által együtt felhasznált idő.",
+        "flat": "Nincs elég óraállás a pontos időtartamhoz, ezért 4 óra számít.",
         "own": "Ezt az időtartamot te adtad meg.",
         "noDate": "Az edzésidő a játszma napjához tartozik. Add meg a dátumot, és a játszma számítani fog.",
         "future": "A játszma dátuma a jövőben van. Ellenőrizd, és a játszma azon a napon fog számítani.",
         "notOwn": "Csak a saját játszmáid számítanak. Ha ezt te játszottad, add meg az oldaladat a játszma javításánál.",
         "notClassical": "Maguktól csak a klasszikus játszmák számítanak. Ettől még megadhatsz egy időtartamot.",
         "duplicate": "Ez a játszma kétszer szerepel nálad. A másik bejegyzés számít.",
-        "excluded": "Ezt a játszmát nem számítod bele. Adj meg egy időtartamot, és újra számítani fog."
+        "excluded": "Ezt a játszmát nem számítod bele. Adj meg egy időtartamot, és újra számítani fog.",
+        "unproven": "Semmi sem mutatja, hogy ez klasszikus verseny- vagy bajnoki játszma volt. Ha az volt, add meg az időtartamot, és számítani fog."
       },
       "addDate": "Dátum módosítása",
       "setSide": "Oldalam megadása",
@@ -8336,7 +8339,7 @@
       "intro": "Egészítsd ki azzal, amit a RookHub nem tudhat. A saját adatokat * jelöli a diákon.",
       "training": "Edzés",
       "offlineHours": "Órák a RookHubon kívül",
-      "offlineHint": "Hozzáadódik az edzésidőhöz, pl. edző, könyvek",
+      "offlineHint": "Hozzáadódik az edzésidőhöz, pl. könyvek. A táblás játszmák és az edzői órák már beleszámítanak.",
       "chessableHours": "Chessable-órák",
       "chessableMoves": "Chessable-n tanult lépések",
       "replaceHint": "A rögzített érték helyébe lép",
@@ -8369,7 +8372,8 @@
         "courses": "Kurzusok",
         "woodpecker": "Woodpecker",
         "board": "Táblás játszmák",
-        "offline": "Offline és edző"
+        "offline": "Offline edzés",
+        "lessons": "Edzői órák"
       },
       "days": {
         "title": "Edzésnapok",

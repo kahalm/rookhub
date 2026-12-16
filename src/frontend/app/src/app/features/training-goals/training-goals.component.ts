@@ -297,6 +297,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                               <th>{{ 'trainingGoals.source.chessable' | translate }}</th>
                               <th>{{ 'trainingGoals.source.woodpecker' | translate }}</th>
                               <th>{{ 'trainingGoals.source.boardGame' | translate }}</th>
+                              <th>{{ 'trainingGoals.source.lesson' | translate }}</th>
                               <th>{{ 'trainingGoals.cat.play' | translate }}</th>
                             </tr>
                           </thead>
@@ -310,6 +311,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                                 <td>{{ durValue(d.bySource.chessableSeconds) }} <span class="unit">{{ durUnit(d.bySource.chessableSeconds) | translate }}</span></td>
                                 <td>{{ durValue(d.bySource.woodpeckerSeconds) }} <span class="unit">{{ durUnit(d.bySource.woodpeckerSeconds) | translate }}</span></td>
                                 <td>{{ durValue(d.bySource.boardGameSeconds) }} <span class="unit">{{ durUnit(d.bySource.boardGameSeconds) | translate }}</span></td>
+                                <td>{{ durValue(d.bySource.lessonSeconds) }} <span class="unit">{{ durUnit(d.bySource.lessonSeconds) | translate }}</span></td>
                                 <td>{{ d.playGames }} <span class="unit">{{ 'trainingGoals.games' | translate }}</span></td>
                               </tr>
                             }
@@ -559,6 +561,7 @@ export class TrainingGoalsComponent implements OnInit {
       ['trainingGoals.source.chessable', b.chessableSeconds],
       ['trainingGoals.source.woodpecker', b.woodpeckerSeconds],
       ['trainingGoals.source.boardGame', b.boardGameSeconds],
+      ['trainingGoals.source.lesson', b.lessonSeconds],
     ] as [string, number][]).filter(([, sec]) => sec > 0).map(([key, seconds]) => ({ key, seconds }));
   }
 

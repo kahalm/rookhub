@@ -1797,7 +1797,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (`lang`), `role="region"`. Nur der Link bricht unter den Satz um, nie das ×; im niedrigen Fenster 0,875 rem in einer Zeile
   (d13). Nur per JavaScript, nie im vorgerenderten HTML; einmal gewählt oder geschlossen, kommt er
   auf diesem Gerät nicht wieder.
-- **Partie → Trainingszeit** (1.159.0): nur bei eigenen Partien aus einem Formular, als Textknopf in der Kopfzeile (Uhr-Symbol,
+- **Partie → Trainingszeit** (1.159.0): bei eigenen Partien am Brett, nicht bei Online-Partien, als Textknopf in der Kopfzeile (Uhr-Symbol,
   gepunktet unterstrichen): Dauer und Herkunft („von der Uhr“, „pauschal“, „von dir gesetzt“) oder der Grund, warum sie nicht
   zählt. Klick öffnet einen Dialog (420 px): ein Satz Erklärung, Stunden und Minuten, „Nicht mitzählen“; fehlt Datum oder
   Seite, steht dort der Link zum Korrigieren statt der Felder. Trainingsziele → Verlauf nennt Partien ohne Datum als kurze
@@ -2592,4 +2592,5 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-11 | 1.138.1 | RookHub, Zusammenfassung → Bretter im Fließtext (8.1): Brett hinter der Besprechung seines Zugs, Absatz dort geteilt, zeigt den letzten Partiezug davor | Brett zeigte Zug 5, Text war schon bei Zug 7 | Fehlermeldung User 11.12. (Partie 3121) |
 | 2026-12-16 | 1.157.0 | RookHub, neue Seite `/connect/rct` (8.1): ein Satz mit Kontonamen, „Weiter“ + „Abbrechen“; Hindernisse als Karte mit „Zurück zu Real Chess Training“ | Anmeldung bei RCT mit dem RookHub-Konto | Wunsch User 16.12. |
 | 2026-12-16 | 1.158.0 | RookHub, neue Seiten Jahresrückblick `/year-review` und `/year/:token` (8.1): Folien mit eigener Optik (schwarz, feste Farben, eigene Schriften), Rest der Seite nach Standard | Bilder zum Teilen sollen unabhängig vom Thema gleich aussehen; abgenommenes Mockup | Wunsch User 16.12. |
+| 2026-12-16 | 1.160.0 | RookHub, Partieseite (8.1): der Textknopf „Training: …“ steht jetzt bei jeder eigenen Brettpartie, nicht nur bei Formularen, auch mit „Bedenkzeit unbekannt“; Trainingsziele → Verlauf und Jahresrückblick mit Quelle „Trainerstunden“ | Alle klassischen Partien und die Trainerstunden zählen als Trainingszeit | Wunsch User 16.12. |
 | 2026-12-16 | 1.159.0 | RookHub, Partieseite (8.1): Textknopf „Training: 2 h 54 min · von der Uhr“ in der Kopfzeile + Dialog zum Ändern; Trainingsziele → Verlauf mit Quelle „Partien am Brett“ und Liste der Partien ohne Datum | Klassische Partien vom Formular zählen als Trainingszeit, die Dauer muss prüfbar und änderbar sein | Wunsch User 16.12. |

@@ -12,9 +12,6 @@ internal static class ManualProgress
 {
     public sealed record Row(DateOnly Date, ManualActivityKind Kind, int Amount, ChessableTheme? Theme);
 
-    public static async Task AddAsync(AppDbContext db, int userId, DateTime windowStartUtc, TrainingDays days)
-        => Merge(await LoadAsync(db, userId, windowStartUtc), days);
-
     public static Task<List<Row>> LoadAsync(AppDbContext db, int userId, DateTime windowStartUtc)
     {
         var windowStartDate = DateOnly.FromDateTime(windowStartUtc.Date);

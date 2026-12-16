@@ -229,7 +229,7 @@ describe('TrainingGoalsComponent d12', () => {
     const comp = new TrainingGoalsComponent({} as any, {} as any, { instant: (k: string) => k } as any, {} as any, {} as any);
     const parts = comp.historyParts({
       date: '2026-11-30', status: 'full', totalSeconds: 3600, playGames: 2,
-      bySource: { randomPuzzleSeconds: 1860, courseBookSeconds: 1740, chessableSeconds: 0, woodpeckerSeconds: 0, boardGameSeconds: 0 },
+      bySource: { randomPuzzleSeconds: 1860, courseBookSeconds: 1740, chessableSeconds: 0, woodpeckerSeconds: 0, boardGameSeconds: 0, lessonSeconds: 0 },
     } as any);
     expect(parts.map(p => p.key)).toEqual(['trainingGoals.source.randomPuzzle', 'trainingGoals.source.courseBook']);
   });

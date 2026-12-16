@@ -16,17 +16,16 @@ Rückblick je Nutzer und Jahr als elf Folien zum Blättern, als Bilder und über
 
 ## Zählregeln
 
-- **Trainingszeit**: dieselben Quellen wie die Trainingsziele (Puzzles, Kurse, Woodpecker, Chessable, Partien am Brett aus Partieformularen) plus von Hand
-  eingetragenes Training (offline, Trainer) als eigener Posten. Tage mit Training sind nur echte Tage; je Tag geht nur eine
+- **Trainingszeit**: dieselben Quellen wie die Trainingsziele (Puzzles, Kurse, Woodpecker, Chessable, Partien am Brett, Trainerstunden) plus von Hand
+  eingetragenes Training als eigener Posten. Tage mit Training sind nur echte Tage; je Tag geht nur eine
   Stufe 1–5 hinaus, keine Minuten.
 - **Tagesstunde**: Ortszeit des Browsers (über `refresh`), sonst `Europe/Vienna`. Von Hand Eingetragenes hat keine Uhrzeit.
 - **Gelöste Aufgaben** mit Endlos, **Quote** ohne (Endlos speichert nur die gelösten).
 - **Wertungen**: FIDE Standard, chess.com Rapid, Lichess Rapid; keine Puzzle-Wertung.
-- **Online** = gewertete Rapid-Partien des ganzen Jahres. **Am Brett** = nur klassisch, nur im Kalenderjahr: Liga je
-  gespielter Partie, Turniere über die Spielerkarte von chess-results. Spielfreie Runden und kampflose Partien zählen
-  nicht. Turniere über den Jahreswechsel zählen anteilig nach den Rundendaten, sonst gar nicht.
-- **Nur Karten ab Fassung 4** (`TournamentHistoryService.CurrentCardVersion`) zählen: bis dahin zählte der Crawler spielfreie
-  Runden mit. Er meldet die neue Regel mit `gamesRule: 2`; ältere Karten holt der Abruf des Rückblicks nach (höchstens 20 je
+- **Online** = gewertete Rapid-Partien des ganzen Jahres. **Am Brett** = nur klassisch, nur im Kalenderjahr: dieselbe
+  Liste, aus der auch ihre Trainingszeit kommt (`docs/api/trainingsziele.md`, Abschnitt „Partien am Brett“), getrennt nach Liga
+  und Turnier. Spielfreie Runden und kampflose Partien zählen nicht; jede Partie zählt in dem Jahr, in dem ihr Tag liegt.
+- **Nur Karten ab Fassung 5** (`TournamentHistoryService.CurrentCardVersion`) tragen die Partien einzeln mit Rundentag; ältere holt der Abruf des Rückblicks nach (höchstens 20 je
   Lauf). Bis dahin fehlen diese Partien eher, als dass zu viele dastehen.
 - **Bester Sieg** = höchste Gegnerwertung unter den gespeicherten Partien, in denen der Nutzer als Spieler erkannt wird.
   Titel aus der Partie oder den Meldelisten der Liga; Nutzer können Partie und Titel selbst setzen.

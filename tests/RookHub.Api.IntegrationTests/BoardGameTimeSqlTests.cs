@@ -67,4 +67,39 @@ public class BoardGameTimeSqlTests(BoardGameTimeFixture fixture) : IAsyncLifetim
         Assert.Equal([(copy.Id, true), (sheet.Id, false)],
             (await _db.SavedGames.AsNoTracking().OrderBy(g => g.Id).Select(g => new { g.Id, g.FromScoresheet }).ToListAsync()).Select(g => (g.Id, g.FromScoresheet)));
     }
+
+    [MySqlFact]
+    public async Task PlayedRounds_AndLessons_CountOnTheirDay_AndTheMigrationRunsTwice()
+    {
+        var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-5);
+        var user = new AppUser
+        {
+            Username = "bgr", Email = "bgr@t.local", PasswordHash = "x",
+            Profile = new UserProfile { FirstName = "Anna", LastName = "Ackermann", FideId = "1234567" },
+        };
+        _db.AppUsers.Add(user);
+        _db.LeagueTournaments.Add(new LeagueTournament { Tnr = 990021, Name = "TMM Landesliga" });
+        _db.LeagueRounds.Add(new LeagueRound { Tnr = 990021, Round = 2, Date = day });
+        _db.LeagueGames.Add(new LeagueGame { Tnr = 990021, Round = 2, HomePlayer = "Ackermann, Anna", AwayPlayer = "Berger, Bernd", HomeFide = "1234567", HomeColor = "w", HomeScore = 1, AwayScore = 0, Result = "1 - 0" });
+        _db.TournamentTimeControls.Add(new TournamentTimeControl { ChessResultsId = "990022", Speed = TournamentSpeed.Standard });
+        _db.PlayerTournamentResults.Add(new PlayerTournamentResult
+        {
+            PlayerKey = "fide:1234567", ChessResultsId = "990022", TournamentName = "Stadtmeisterschaft", EndDate = day.AddDays(2), CardVersion = RookHub.Api.Services.Tournaments.TournamentHistoryService.CurrentCardVersion,
+            GamesJson = PlayerTournamentGame.ToJson([new(1, "Ölmüller Ödön", "w", 0.5m, day.AddDays(1)), new(2, "Huber Hans", "b", 1, day.AddDays(2))]),
+        });
+        await _db.SaveChangesAsync();
+        _db.SavedGames.Add(new SavedGame { UserId = user.Id, Source = "pgn", White = "Huber, Hans", Black = "Ackermann, Anna", Result = "0-1", Pgn = "[Event \"Stadtmeisterschaft\"]\n\n1. e4 e5 0-1", ShareToken = "bgr1" });
+        _db.TrainingLessons.Add(new TrainingLesson { UserId = user.Id, Date = day, VideoFile = "a.mp4", DurationSec = 3700 });
+        _db.TrainingLessons.Add(new TrainingLesson { UserId = user.Id, Date = day, VideoFile = "a.mp4", DurationSec = 3700, Part = TrainingLessonParts.General });
+        await _db.SaveChangesAsync();
+
+        Assert.Equal([day.AddDays(2), day.AddDays(1), day], (await new BoardGameTimeService(_db).ListAsync(user.Id)).Select(g => g.Date!.Value));
+        var tracker = await new TrainingGoalService(_db).GetTrackerAsync(user.Id, 4);
+        Assert.Equal((3 * 14400, 3700), (tracker.BreakdownBySource.BoardGameSeconds, tracker.BreakdownBySource.LessonSeconds));
+
+        var migrations = _db.GetService<IMigrationsAssembly>();
+        var type = migrations.Migrations.Single(m => m.Key.EndsWith("_BoardGameRounds")).Value;
+        var commands = _db.GetService<IMigrationsSqlGenerator>().Generate(migrations.CreateMigration(type, _db.Database.ProviderName!).UpOperations);
+        foreach (var c in commands) await _db.Database.ExecuteSqlRawAsync(c.CommandText);
+    }
 }

@@ -99,7 +99,6 @@ public sealed class YearReviewService
         var user = await _db.AppUsers.AsNoTracking().Where(u => u.Id == userId).Select(u => new { u.Username, u.CreatedAt }).FirstAsync(ct);
         var profile = await ProfileAsync(userId, ct);
         var training = await YearReviewTraining.LoadAsync(_db, userId, period, ct);
-        var (league, tournament) = await YearReviewBoardGames.CountAsync(_db, profile, period, ct);
         var best = await _wins.BestAsync(await _wins.ListAsync(userId, period, ct), row, ct);
 
         var joined = DateOnly.FromDateTime(period.Local(user.CreatedAt));
@@ -129,7 +128,7 @@ public sealed class YearReviewService
             Games = new YearReviewGamesDto
             {
                 ChessCom = Of(YearReviewExternal.ChessComSource)?.Games, Lichess = Of(YearReviewExternal.LichessSource)?.Games,
-                League = league, Tournament = tournament,
+                League = training.LeagueGames, Tournament = training.TournamentGames,
             },
             BestWin = best,
         };
@@ -143,8 +142,8 @@ public sealed class YearReviewService
         return new YearReviewTimeDto
         {
             PuzzleSeconds = t.Puzzle, CourseSeconds = t.Course, WoodpeckerSeconds = t.Woodpecker,
-            ChessableSeconds = chessable, BoardGameSeconds = t.BoardGame, OfflineSeconds = offline,
-            TotalSeconds = t.Puzzle + t.Course + t.Woodpecker + chessable + t.BoardGame + offline,
+            ChessableSeconds = chessable, BoardGameSeconds = t.BoardGame, LessonSeconds = t.Lesson, OfflineSeconds = offline,
+            TotalSeconds = t.Puzzle + t.Course + t.Woodpecker + chessable + t.BoardGame + t.Lesson + offline,
             ChessableOwn = row?.ChessableMinutes != null,
             OfflineOwn = row?.ExtraOfflineMinutes > 0,
             ChessableMoves = row?.ChessableMoves ?? t.ChessableMoves,

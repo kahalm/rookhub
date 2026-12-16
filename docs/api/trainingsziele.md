@@ -23,33 +23,54 @@ Spielen-Tracking: `PlayTimeService` (typed HttpClient) holt Lichess exakt (creat
 | DELETE | `/api/training-goals/manual/{id}` | Auth | Eigene manuelle Aktivität löschen (404 wenn nicht vorhanden/nicht eigene) |
 | POST | `/api/training-goals/timer/start?replace=` | Auth | Offline-Timer starten (`{ presetId }` oder `{ label, kind, theme? }`). Läuft schon einer: ohne `replace=true` 409 `{ message, timer }` mit dem laufenden Timer (F5-008; vorher wurde er still verworfen), mit `replace=true` ersetzt — ohne Eintrag. Die Dashboard-Kachel schickt `replace` nur nach der Rückfrage „Es läuft bereits ein Timer …“ und zeigt bei 409 den laufenden Timer; ein Poll-Fehler behält den letzten Zustand. |
 
-## Partien am Brett (1.159.0)
+## Partien am Brett (1.159.0, alle Quellen seit 1.160.0)
 
-Eigene klassische Partien aus einem eingelesenen Partieformular zählen als Trainingszeit: eigene Quelle `boardGameSeconds`
-(Thema „Sonstiges“), am Tag der PARTIE (nicht des Hochladens), in Tagesziel, Verlauf, Tagesstatus, Serie und
-Jahresrückblick. Gerechnet wird bei jedem Abruf aus `SavedGames` (`BoardGameTimes`), es gibt keine zweite Ablage — löschen,
-korrigieren und neu einlesen wirken von selbst, Altes zählt rückwirkend. Die PARTIENZAHL (Spielen-Ziel, `playGames`,
-Brettpartien im Jahresrückblick) bleibt unberührt.
+Alle eigenen klassischen Brettpartien zählen als Trainingszeit: eigene Quelle `boardGameSeconds` (Thema „Sonstiges“), am Tag der
+PARTIE, in Tagesziel, Verlauf, Tagesstatus, Serie und Jahresrückblick. Gerechnet wird bei jedem Abruf (`BoardGameTimes`), es gibt
+keine zweite Ablage — löschen, korrigieren und neu einlesen wirken von selbst, Altes zählt rückwirkend. Dieselbe Liste liefert die
+PARTIENZAHL „Am Brett“ des Jahresrückblicks (`kind`: `league`/`tournament`). Das Spielen-Ziel (`playGames`) bleibt unberührt.
 
-- **Welche Partien**: `Source = scoresheet`, `FromScoresheet` (Kopie einer Vereinspartie, die von einem Formular stammt) oder
-  eine Vereinspartie mit Archivzeile. Nur `SavedGames` des Nutzers: ein Stapel in LeagueHub zählt nicht beim Hochladenden.
+- **Gespeicherte Partien** (`SavedGames` des Nutzers), gleich aus welcher Quelle — nie Online: nicht chess.com/lichess, kein
+  PGN-Import mit Online-Kopf (`SavedGameKinds`). Ein Stapel in LeagueHub zählt nicht beim Hochladenden.
+- **Gespielte Runden ohne gespeicherte Partie** (`OfficialBoardGames`): Ligapartien mit der FIDE-Id des Profils (`LeagueGames`) und die
+  Partien der Spielerkarte (`PlayerTournamentResults.GamesJson`) von Turnieren mit Bedenkzeitklasse Standard, pauschal am Rundentag.
+  Spielfrei und kampflos nie. Ohne bekannten Rundentag weder Zeit noch Zahl. Ein Turnier, das als Liga geführt wird, nur über die Liga.
 - **Eigene**: Seite über `SavedGameOwnership` (festgelegte Seite, FIDE-Id, Vor- und Nachname). Sonst `notOwn`.
-- **Tag**: `PlayedAt`, sonst Spieltag der zugeordneten Ligarunde. Ohne Datum `noDate`, in der Zukunft `future`.
 - **Klassisch** = Grundzeit + 60 × Inkrement über 60 Minuten. Die Bedenkzeit kommt der Reihe nach aus der Partie, dem Turnier
-  (`TournamentTimeControls`, Liga-Nummer oder chess-results-Link), einem eigenen Turnier, das an dem Tag lief, zuletzt dem
-  Turniernamen („Blitz“, „Rapid“, „Schnell…“ = nicht klassisch). Ist nichts bekannt, gilt die Partie als klassisch: ein
-  Formular schreibt man nur dort. Sonst `notClassical`.
-- **Doppelte**: gleiche Vereinspartie, gleiche erste 24 Halbzüge (bei nicht widersprechendem Datum) oder gleicher Tag, gleiche
-  Seite und gleicher Gegner zählen einmal (`duplicate` + `duplicateOf`). Vorrang: eigene Angabe, Uhr, Formular, älterer Eintrag.
+  (`TournamentTimeControls`, Liga-Nummer oder chess-results-Link), dem Turniernamen („Blitz“, „Rapid“, „Schnell…“ = nicht
+  klassisch), einem eigenen Turnier, das an dem Tag lief. Sonst `notClassical`.
+- **Beleg**: unbekannte Bedenkzeit genügt nur beim Partieformular und bei einer zugeordneten Runde. Jede andere Partie muss am Brett
+  gespielt sein (Vereinspartie oder PGN-Kopf nach der Regel der Lasche „Am Brett“) UND eines davon haben: klassische Bedenkzeit an
+  Partie oder Turnier, chess-results-Nummer, zugeordnete Ligarunde, Name eines Turniers oder Mannschaftsbewerbs, eigenes klassisches
+  Turnier (bis 10 Tage) an diesem Tag. Sonst `unproven`; die Dauer lässt sich von Hand eintragen, dann zählt sie. Simultan ist kein Beleg.
+- **Zuordnung zur Runde**: Gegner (Nachname, ein Lesefehler erlaubt) und Farbe müssen passen. Mit Datum: gleiches Turnier (auch
+  verlegt) oder höchstens 3 Tage Abstand. Die gespeicherte Partie hat Vorrang, die Runde zählt dann nicht noch einmal.
+- **Tag**: `PlayedAt`, sonst Spieltag der zugeordneten Vereinspartie, sonst die EINE Runde, bei der Gegner, Farbe, Ergebnis und
+  Turniername (gemeinsames Wort oder Abkürzung wie „SSM 26“, Jahr darf nicht widersprechen) passen. Die Partie selbst wird nicht
+  geändert. Nicht eindeutig: `noDate`; in der Zukunft `future`.
+- **Doppelte**: gleiche Vereinspartie, gleiche Runde, gleiche erste 24 Halbzüge (bei nicht widersprechendem Datum) oder gleicher Tag,
+  gleiche Seite und gleicher Gegner zählen einmal (`duplicate` + `duplicateOf`). Vorrang: eigene Angabe, Uhr, Formular, älterer Eintrag.
 - **Dauer aus der Uhr** (`BoardGameDuration`): verbrauchte Zeit beider Seiten = Grundzeit + Inkremente + Zugabe nach der
   Zeitkontrolle − letzte notierte Restzeit, auf Minuten gerundet. Brauchbar nur, wenn die Bedenkzeit bekannt ist und je Seite
   mindestens 5 Zeiten stehen, die letzte höchstens 5 Züge vor Schluss, die verbrauchte Zeit nie zurückgeht (3 min Toleranz)
   und um die Zeitkontrolle keine Lücke über 5 Züge klafft. Züge nach der letzten Notiz zählen nicht mit.
 - **Sonst pauschal 4 Stunden.**
 - **Eigene Angabe** (`SavedGames.TrainingMinutes`): 1–720 Minuten schlägt alles (auch bei nicht klassisch oder doppelt),
-  0 = nicht mitzählen, `null` = automatisch. Nur Datum und eigene Seite bleiben Pflicht.
+  0 = nicht mitzählen (die Partie bleibt in der Partienzahl), `null` = automatisch. Nur Datum und eigene Seite bleiben Pflicht.
 - **Deckel** 12 h je Partie (`PerBoardGameCapSeconds`); die Deckel der anderen Quellen gelten hier nicht und bleiben, wie sie waren.
 - **Nicht erkennbar**: hat jemand dieselbe Partie zusätzlich von Hand als Training in Minuten eingetragen, zählen beide.
   „Partie am Brett“ von Hand (`OtbGame`) trägt nur die Zahl, keine Zeit.
 
 Endpunkte: `docs/api/gespeicherte-partien.md`. Der Verlauf der Trainingsziele nennt Partien ohne Datum mit Link zum Nachtragen.
+
+Die Partien der Spielerkarte brauchen einen Crawler, der `games` liefert, und Kartenfassung 5 (`docs/api/turnierverlauf.md`).
+
+## Trainerstunden (1.160.0)
+
+Die Dauer der eigenen aufgezeichneten Trainerstunden (`TrainingLessons.DurationSec`, `docs/api/trainingsvideos.md`) zählt am Datum der
+Stunde: Quelle `lessonSeconds`, Thema „Sonstiges“, überall wie die Partien am Brett (`LessonProgress`, bei jedem Abruf gerechnet).
+
+- Nur Stunden des eigenen Kontos, auch bei einem Admin. Ohne Dauer zählt eine Stunde nicht. Gemeint ist die Stunde, nicht das Ansehen.
+- Privater und allgemeiner Teil derselben Aufnahme zählen einmal (je Datum und je Videodatei).
+- Steht am selben Tag ein Eintrag „Coaching“ von Hand, zählt nur das Größere von beiden. Andere Einträge bleiben.
+- Deckel 6 h je Aufnahme.

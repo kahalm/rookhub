@@ -113,6 +113,7 @@ internal static class TrainingDayProjection
         ChessableSeconds = s[(int)TrainingSource.Chessable],
         WoodpeckerSeconds = s[(int)TrainingSource.Woodpecker],
         BoardGameSeconds = s[(int)TrainingSource.BoardGame],
+        LessonSeconds = s[(int)TrainingSource.Lesson],
     };
 
     private static ThemeBreakdownDto ThemeDto(int[] t) => new()

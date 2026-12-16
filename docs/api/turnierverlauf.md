@@ -128,7 +128,7 @@ Eintrag genau EINMAL nach.
 
 | Datenart | Fassung | Erhoehen, wenn sich aendert |
 |---|---|---|
-| Spielerkarte | `TournamentHistoryService.CurrentCardVersion` (3 seit 2026-11-28: nationale Wertung + Geburtsjahr) | die Karten-Felder oder ihr Parser |
+| Spielerkarte | `TournamentHistoryService.CurrentCardVersion` (5 seit 2026-12-16: Partien einzeln mit Rundentag) | die Karten-Felder oder ihr Parser |
 | Bedenkzeit | `TournamentHistoryService.CurrentTimeControlVersion` | der Weg zu den Turnierdetails oder ihr Parser |
 | Rundenplan | `TournamentRoundPlanService.CurrentVersion` | `FindTableByHeaders` / `ParseRoundPlanAsync` |
 | Spielort ueber Vereinsnamen | `VenueDisambiguationService.CurrentVersion` | die Aufloesungs-Regel |
@@ -153,8 +153,11 @@ Parser-Reparatur (tnr1438343: null gespeicherte von neun abrufbaren Terminen).
 Liga wird ein Spieler an einem TEIL der Termine aufgestellt, die Trefferliste meldet trotzdem alle
 elf Runden. Gezaehlt werden nur gespielte Partien: Kartenzeilen mit Gegner und Ergebnis 1, ½ oder 0. Freilos, „not paired“ und
 kampflos („- 1K“, „- ½“) sind keine. Bis 1.157.0 zaehlte der Crawler spielfreie Runden mit; seitdem meldet er
-`gamesRule: 2`, und nur damit bekommt eine Karte die Fassung 4 (`CurrentCardVersion`). Aeltere Karten werden beim
-naechsten Durchlauf neu geholt, solange der Crawler die alte Regel meldet hoechstens alle 20 h.
+`gamesRule: 2`, und seit 1.160.0 `games` (Runde, Gegner, Farbe, Punkte
+je Partie). RookHub legt sie mit dem Tag der Runde in `GamesJson` ab: aus dem Turnierverzeichnis, sonst einmal ueber
+`/api/tournament-search/rounds`, nicht bei Blitz/Schnellschach und Ligen mit eigenen Rundendaten. Nur mit beidem bekommt eine
+Karte die Fassung 5 (`CurrentCardVersion`). Aeltere Karten werden beim
+naechsten Durchlauf neu geholt, solange der Crawler das nicht liefert hoechstens alle 20 h.
 
 **Links nach draussen und Elo-Rechner** (2026-11-28). Der Verlauf traegt dafuer vier Felder mehr:
 

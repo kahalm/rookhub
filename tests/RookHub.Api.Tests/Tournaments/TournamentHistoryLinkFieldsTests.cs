@@ -201,11 +201,11 @@ public class TournamentHistoryLinkFieldsTests : IDisposable
         Assert.Null((await _db.PlayerTournamentResults.SingleAsync()).BirthYear);
     }
 
-    /// <summary>Karten vor Fassung 4 zählen spielfreie Runden als Partien — sie werden einmal neu geholt.</summary>
+    /// <summary>Karten vor Fassung 5 tragen die Partien nicht einzeln (bis 3 zählen sie auch spielfreie Runden) — sie werden einmal neu geholt.</summary>
     [Fact]
-    public void CardVersion_IsFour()
+    public void CardVersion_IsFive()
     {
-        Assert.Equal(4, TournamentHistoryService.CurrentCardVersion);
+        Assert.Equal(5, TournamentHistoryService.CurrentCardVersion);
     }
 
     /// <summary>Antwortet noch ein Crawler mit der alten Zählregel, bleibt die Karte fällig — aber erst wieder am nächsten Tag.</summary>
@@ -221,7 +221,7 @@ public class TournamentHistoryLinkFieldsTests : IDisposable
 
         var stored = await _db.PlayerTournamentResults.SingleAsync();
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        Assert.Equal(TournamentHistoryService.CurrentCardVersion - 1, stored.CardVersion);
+        Assert.Equal(TournamentHistoryService.CardVersionOldGamesRule, stored.CardVersion);
         Assert.False(TournamentHistoryService.NeedsCard(stored, today));
         Assert.True(TournamentHistoryService.NeedsCard(stored, today, DateTime.UtcNow.AddHours(21)));
     }

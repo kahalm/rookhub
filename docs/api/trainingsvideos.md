@@ -154,6 +154,8 @@ Base64URL (43 Zeichen, `SecretTokens.NewRaw`), **im Klartext** gespeichert wie b
   Trenner gegen den Video-Ordner. `Cache-Control: private, max-age=300`, `X-Robots-Tag: noindex`.
 - Re-Import: behaltene Einträge behalten ihre Links; ein wegfallender Eintrag nimmt sie mit, die Kontolöschung ebenso.
 
+Die Dauer der eigenen Stunden zählt als Trainingszeit (1.160.0): `docs/api/trainingsziele.md`, Abschnitt „Trainerstunden“.
+
 ## Trainer-Notizbuch (0.987.0, `TrainingNotebookService`)
 
 `GET notebook` → `{ notes[], themes[], openings[], hasRepertoire, repertoireTruncated }`, sichtbar wie alles hier (eigene

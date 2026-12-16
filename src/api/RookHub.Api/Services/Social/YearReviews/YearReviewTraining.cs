@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Social;
+using RookHub.Api.Services.Games;
 using RookHub.Api.Services.Puzzles;
 using RookHub.Api.Services.Social.TrainingGoals;
 
@@ -15,7 +16,9 @@ internal sealed class YearReviewTraining
 {
     public const int TopCourses = 5;
 
-    public long Puzzle, Course, Woodpecker, Chessable, BoardGame, Offline;
+    public long Puzzle, Course, Woodpecker, Chessable, BoardGame, Lesson, Offline;
+    /// <summary>Klassische Partien am Brett im Jahr — aus derselben Liste wie ihre Zeit.</summary>
+    public int LeagueGames, TournamentGames;
     public int ChessableMoves;
     public readonly SortedDictionary<DateOnly, int> DaySeconds = new();
     public readonly long[] HourSeconds = new long[24];
@@ -55,17 +58,21 @@ internal sealed class YearReviewTraining
         await ChessableProgress.AddAsync(db, userId, from, measured);
         await WoodpeckerProgress.AddAsync(db, userId, from, measured);
 
-        // Partien am Brett und Eingetragenes tragen nur ein Datum: zählt zu Summe und Tag, nicht zur Tagesstunde, und wird nicht umgerechnet.
+        // Partien am Brett, Trainerstunden und Eingetragenes tragen nur ein Datum: zählt zu Summe und Tag, nicht zur Tagesstunde, und wird nicht umgerechnet.
         var dated = new TrainingDays((when, seconds, source) =>
         {
             var day = DateOnly.FromDateTime(when);
             if (!period.Contains(day)) return;
             AddDay(day, seconds);
             if (source == TrainingSource.BoardGame) BoardGame += seconds;
+            else if (source == TrainingSource.Lesson) Lesson += seconds;
             else Offline += seconds;
         });
-        await BoardGameProgress.AddAsync(db, userId, from, dated);
-        await ManualProgress.AddAsync(db, userId, from, dated);
+        var games = await BoardGameTimes.LoadAsync(db, userId, period.FirstDay);
+        BoardGameProgress.Merge(games, period.FirstDay, dated);
+        LeagueGames = games.Count(g => g.Kind == OfficialBoardGame.League && g.Date is { } d && period.Contains(d));
+        TournamentGames = games.Count(g => g.Kind == OfficialBoardGame.Single && g.Date is { } d && period.Contains(d));
+        await LessonProgress.AddWithManualAsync(db, userId, from, dated);
     }
 
     private void AddDay(DateOnly day, int seconds) => DaySeconds[day] = DaySeconds.GetValueOrDefault(day) + seconds;

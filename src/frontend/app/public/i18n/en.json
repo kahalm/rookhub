@@ -4275,18 +4275,20 @@
         "notOwn": "No training time: your side is unknown",
         "notClassical": "No training time: not a classical game",
         "duplicate": "No training time: already counted",
-        "excluded": "Not counted as training time"
+        "excluded": "Not counted as training time",
+        "unproven": "No training time: time control unknown"
       },
       "info": {
-        "clock": "Calculated from the clock times on the scoresheet: the time used by both players together.",
-        "flat": "The clock times on the scoresheet aren't enough for an exact duration, so 4 hours count.",
+        "clock": "Calculated from the recorded clock times: the time used by both players together.",
+        "flat": "There aren't enough clock times for an exact duration, so 4 hours count.",
         "own": "You set this duration yourself.",
         "noDate": "Training time belongs to the day of the game. Add the date and the game counts.",
         "future": "The date of the game is in the future. Check it and the game counts from that day.",
         "notOwn": "Only your own games count. If you played this one, set your side under “Correct game”.",
         "notClassical": "Only classical games count on their own. You can still enter a duration.",
         "duplicate": "You have this game twice. The other entry counts.",
-        "excluded": "You chose not to count this game. Enter a duration and it counts again."
+        "excluded": "You chose not to count this game. Enter a duration and it counts again.",
+        "unproven": "Nothing about this game shows that it was a classical tournament or league game. If it was, enter the duration and it counts."
       },
       "addDate": "Edit date",
       "setSide": "Set my side",
@@ -4732,7 +4734,8 @@
       "courseBook": "Courses / books",
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
-      "boardGame": "Over-the-board games"
+      "boardGame": "Over-the-board games",
+      "lesson": "Coaching sessions"
     },
     "undatedGame": "One over-the-board game doesn't count as training time yet because its date is missing:",
     "undatedGames": "{{count}} over-the-board games don't count as training time yet because their date is missing:",
@@ -8336,7 +8339,7 @@
       "intro": "Add what RookHub cannot know. Own entries are marked with * on the slides.",
       "training": "Training",
       "offlineHours": "Extra hours away from RookHub",
-      "offlineHint": "Added to the training time, e.g. coaching, books",
+      "offlineHint": "Added to the training time, e.g. books. Over-the-board games and coaching sessions already count.",
       "chessableHours": "Chessable hours",
       "chessableMoves": "Chessable moves learned",
       "replaceHint": "Replaces the recorded value",
@@ -8369,7 +8372,8 @@
         "courses": "Courses",
         "woodpecker": "Woodpecker",
         "board": "Over-the-board games",
-        "offline": "Offline and coach"
+        "offline": "Offline training",
+        "lessons": "Coaching sessions"
       },
       "days": {
         "title": "Training days",

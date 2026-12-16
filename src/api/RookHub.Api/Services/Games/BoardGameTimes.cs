@@ -7,9 +7,10 @@ using RookHub.Api.Services.Tournaments;
 namespace RookHub.Api.Services.Games;
 
 /// <summary>
-/// Eigene klassische Partien aus einem Partieformular als Trainingszeit (1.159.0). Es gibt keine gespeicherte Summe: gerechnet wird
-/// bei jedem Lesen aus „Meine Partien“ — Korrektur, Datum nachtragen, Neueinlesung und Löschen wirken damit von selbst, und schon
-/// eingelesene Formulare zählen rückwirkend. Regeln in <c>docs/api/trainingsziele.md</c>, Abschnitt „Partien am Brett“.
+/// Die eigenen klassischen Partien am Brett: Trainingszeit (1.159.0, seit 1.160.0 unabhängig von der Quelle) und Partienzahl des
+/// Jahresrückblicks kommen aus DIESER einen Liste. Sie besteht aus den gespeicherten Partien (<c>SavedGames</c>, nie Online) und den
+/// gespielten Runden aus Liga und Einzelturnier ohne gespeicherte Partie (<see cref="OfficialBoardGames"/>). Es gibt keine gespeicherte
+/// Summe: gerechnet wird bei jedem Lesen. Regeln in <c>docs/api/trainingsziele.md</c>, Abschnitt „Partien am Brett“.
 /// </summary>
 internal static class BoardGameTimes
 {
@@ -17,15 +18,20 @@ internal static class BoardGameTimes
     internal const int SamePlies = 24;
 
     internal sealed record Candidate(int Id, string Source, string? White, string? Black, DateOnly? Date, string? OwnerSide,
-        string? TimeControl, int? ClubGameId, int? Tnr, int? Minutes, SavedGameOwnership.Row Owner);
+        string? TimeControl, int? ClubGameId, int? Tnr, int? Round, int? Minutes, bool FromForm, string? Result, SavedGameOwnership.Row Owner);
 
-    /// <summary>Alle Partien aus Formularen, die den Nutzer angehen — auch die, die nicht zählen (mit Grund).</summary>
-    public static async Task<List<BoardGameTimeDto>> LoadAsync(AppDbContext db, int userId, CancellationToken ct = default)
+    /// <summary>Alle Brettpartien, die den Nutzer angehen — auch die, die nicht zählen (mit Grund).</summary>
+    /// <param name="from">Was sicher davor liegt, fehlt im Ergebnis; undatierte Partien bleiben.</param>
+    public static async Task<List<BoardGameTimeDto>> LoadAsync(AppDbContext db, int userId, DateOnly? from = null, CancellationToken ct = default)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1);   // Zeitzonen: „heute“ darf schon morgen sein
-        var candidates = await CandidatesAsync(db, userId, ct);
-        if (candidates.Count == 0) return [];
+        var earliest = from?.AddDays(-OfficialBoardGames.DaysApart);    // eine Partie darf vor ihrem Rundentag liegen
+        var candidates = (await CandidatesAsync(db, userId, ct)).Where(c => c.Date is null || earliest is null || c.Date >= earliest).ToList();
         var me = await SavedGameOwnership.MeAsync(db, userId, ct);
+        var profile = await db.UserProfiles.AsNoTracking().Where(p => p.UserId == userId).Select(p => new { p.LastName, p.FirstName, p.FideId, p.ChessResultsId })
+            .FirstOrDefaultAsync(ct);
+        var key = TournamentHistoryService.IdentityOf(profile?.LastName, profile?.FirstName, profile?.FideId, profile?.ChessResultsId)?.Key;
+        var official = await OfficialBoardGames.LoadAsync(db, me.FideId, key, ct);
         var result = new List<BoardGameTimeDto>();
         var own = new List<Candidate>();
         foreach (var c in candidates)
@@ -34,41 +40,54 @@ internal static class BoardGameTimes
             // Fremde Vereinspartien gehen den Nutzer hier nichts an; ein selbst eingelesenes Formular ohne Seite bekommt den Hinweis.
             else if (c.Source == SavedGameService.ScoresheetSource) result.Add(Dto(c, "notOwn"));
         }
-        if (own.Count == 0) return result;
 
         var ids = own.Select(c => c.Id).ToList();
-        var pgns = await db.SavedGames.AsNoTracking().Where(g => ids.Contains(g.Id)).Select(g => new { g.Id, g.Pgn })
+        var pgns = ids.Count == 0 ? [] : await db.SavedGames.AsNoTracking().Where(g => ids.Contains(g.Id)).Select(g => new { g.Id, g.Pgn })
             .ToDictionaryAsync(g => g.Id, g => g.Pgn, ct);
-        var games = own.Select(c => Read(c, pgns.GetValueOrDefault(c.Id) ?? string.Empty, me)).ToList();
-        var controls = await Controls.LoadAsync(db, me, games.Select(g => g.Tnr).OfType<int>().ToList(), ct);
+        var games = own.Where(c => !IsOnline(c, pgns.GetValueOrDefault(c.Id))).Select(c => Read(c, pgns.GetValueOrDefault(c.Id) ?? string.Empty, me)).ToList();
+        var controls = await BoardGameControls.LoadAsync(db, key, games.Select(g => g.Tnr).OfType<int>().Concat(official.Select(o => o.Tnr)), ct);
 
         var counted = new List<(Game Game, BoardGameTimeDto Dto)>();
         // Von zwei Fassungen derselben Partie gewinnt: eigene Angabe, dann Uhr, dann das eingelesene Formular, dann die ältere.
-        var rated = games.Select(g => (Game: g, Dto: Rate(g, controls, today)))
+        var rated = games.Select(g =>
+            {
+                // Blitz und Schnellschach gehören zu keiner Runde, auch wenn am selben Tag derselbe Gegner am Brett saß.
+                var match = controls.Of(g, null).Classical ? OfficialBoardGames.Match(g, official) : null;
+                var placed = g with { Official = match, C = g.C with { Date = g.C.Date ?? match?.Date } };
+                return (Game: placed, Dto: Rate(placed, controls, today));
+            })
             .OrderByDescending(x => x.Game.C.Minutes != null).ThenBy(x => x.Dto.Reason != null)
             .ThenByDescending(x => x.Dto.Origin == "clock").ThenByDescending(x => x.Game.C.Source == SavedGameService.ScoresheetSource)
-            .ThenBy(x => x.Game.C.Id);
+            .ThenBy(x => x.Game.C.Id).ToList();
         foreach (var x in rated)
         {
             if (counted.FirstOrDefault(y => SameGame(x.Game, y.Game)) is { Dto: { } first })
-                (x.Dto.Reason, x.Dto.DuplicateOf, x.Dto.Seconds) = ("duplicate", first.GameId, 0);
+                (x.Dto.Reason, x.Dto.DuplicateOf, x.Dto.Seconds, x.Dto.Kind) = ("duplicate", first.GameId, 0, null);
             else if (x.Dto.Reason is null or "excluded") counted.Add(x);
             result.Add(x.Dto);
         }
+        var taken = rated.Where(x => x.Dto.Reason is null or "excluded" or "duplicate").Select(x => x.Game.Official).OfType<OfficialBoardGame>().ToHashSet();
+        result.AddRange(official.Where(o => o.Date <= today && (from is null || o.Date >= from) && !taken.Contains(o)).Select(o => Dto(o, profile?.LastName, profile?.FirstName)));
         return result.OrderByDescending(d => d.Date).ThenByDescending(d => d.GameId).ToList();
     }
+
+    /// <summary>Ein PGN-Import, dessen Kopf eine Online-Partie nennt — sie zählt hier nie, auch nicht von Hand.</summary>
+    private static bool IsOnline(Candidate c, string? pgn) =>
+        c.ClubGameId is null && !c.FromForm && System.Text.RegularExpressions.Regex.IsMatch(pgn ?? string.Empty, SavedGameKinds.OnlineHeadPattern)
+            && !SavedGameKinds.IsOtbHeadPattern(pgn ?? string.Empty);
 
     private static async Task<List<Candidate>> CandidatesAsync(AppDbContext db, int userId, CancellationToken ct)
     {
         var rows = await (
             from g in db.SavedGames.AsNoTracking()
-            where g.UserId == userId && (g.Source == SavedGameService.ScoresheetSource || g.FromScoresheet
-                || (g.LeagueClubGameId != null && db.ScoresheetScanArchives.Any(a => a.LeagueClubGameId == g.LeagueClubGameId)))
+            where g.UserId == userId && !SavedGameKinds.OnlineSources.Contains(g.Source)
             join c in db.LeagueClubGames on g.LeagueClubGameId equals c.Id into cs
             from c in cs.DefaultIfEmpty()
             select new
             {
-                g.Id, g.Source, g.White, g.Black, g.PlayedAt, g.OwnerSide, g.TimeControl, g.LeagueClubGameId, g.TrainingMinutes,
+                g.Id, g.Source, g.White, g.Black, g.PlayedAt, g.OwnerSide, g.TimeControl, g.LeagueClubGameId, g.TrainingMinutes, g.Result,
+                FromForm = g.Source == SavedGameService.ScoresheetSource || g.FromScoresheet
+                    || (g.LeagueClubGameId != null && db.ScoresheetScanArchives.Any(a => a.LeagueClubGameId == g.LeagueClubGameId)),
                 Tnr = c == null ? null : c.LeagueTnr, Round = c == null ? null : c.LeagueRound,
                 Provisional = c != null && c.LeaguePairingProvisional, PlayedOn = c == null ? null : c.PlayedOn,
                 WF = c == null ? null : c.WhiteFide, WR = c == null ? null : c.WhiteRealFide,
@@ -81,11 +100,12 @@ internal static class BoardGameTimes
         return rows.Select(r => new Candidate(r.Id, r.Source, r.White, r.Black,
             r.PlayedAt is { } at ? DateOnly.FromDateTime(at)
                 : r.PlayedOn ?? (r is { Tnr: { } t, Round: { } n, Provisional: false } ? rounds.GetValueOrDefault((t, n)) : null),
-            r.OwnerSide, r.TimeControl, r.LeagueClubGameId, r.Tnr, r.TrainingMinutes,
+            r.OwnerSide, r.TimeControl, r.LeagueClubGameId, r.Provisional ? null : r.Tnr, r.Provisional ? null : r.Round, r.TrainingMinutes, r.FromForm, r.Result,
             new SavedGameOwnership.Row(r.OwnerSide, r.White, r.Black, r.WF, r.WR, r.BF, r.BR))).ToList();
     }
 
-    internal sealed record Game(Candidate C, IReadOnlyList<string> Sans, IReadOnlyList<int?> Clocks, string? Event, int? Tnr, string? Side);
+    internal sealed record Game(Candidate C, IReadOnlyList<string> Sans, IReadOnlyList<int?> Clocks, string? Event, int? Tnr, string? Side,
+        double? Points, bool AtBoard, OfficialBoardGame? Official = null);
 
     private static Game Read(Candidate c, string pgn, SavedGameOwnership.Me me)
     {
@@ -93,8 +113,13 @@ internal static class BoardGameTimes
         string? H(string key) => headers != null && headers.TryGetValue(key, out var v) ? v : null;
         var sans = PgnParser.ExtractMainlineSans(moveText ?? string.Empty).Select(s => s.TrimEnd('+', '#', '!', '?')).ToList();
         var site = H("Site") is { } s ? System.Text.RegularExpressions.Regex.Match(s, @"chess-results\.com/tnr(\d{1,9})\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase) : null;
+        var side = SideOf(c, me);
+        double? white = (c.Result ?? H("Result"))?.Trim() switch { "1-0" => 1, "0-1" => 0, "1/2-1/2" => 0.5, _ => null };
+        // Am Brett: Formular, Vereinspartie oder ein PGN-Import, dessen Kopf danach aussieht (wie die Lasche „Am Brett“).
+        var atBoard = c.FromForm || c.ClubGameId != null
+            || (c.Source == SavedGameService.ImportSource && SavedGameKinds.IsOtbHeadPattern(pgn));
         return new Game(c, sans, PgnClock.Aligned(moveText, sans.Count) ?? [], H("Event"),
-            c.Tnr ?? (site is { Success: true } ? int.Parse(site.Groups[1].Value) : null), SideOf(c, me));
+            c.Tnr ?? (site is { Success: true } ? int.Parse(site.Groups[1].Value) : null), side, side == "black" ? 1 - white : white, atBoard);
     }
 
     private static string? SideOf(Candidate c, SavedGameOwnership.Me me)
@@ -105,9 +130,22 @@ internal static class BoardGameTimes
         return white == black ? null : white ? "white" : "black";
     }
 
-    private static BoardGameTimeDto Rate(Game g, Controls controls, DateOnly today)
+    /// <summary>
+    /// Ist belegt, dass es eine klassische Partie am Brett war? Formular oder gespielte Runde genügen. Sonst muss sie am Brett gespielt
+    /// sein UND eine klassische Bedenkzeit (Partie, Turnier, eigenes Turnier an diesem Tag) oder einen Turnier- bzw. Ligabezug haben
+    /// (chess-results-Nummer, zugeordnete Ligarunde, Name eines Turniers oder Mannschaftsbewerbs). Eine Simultanpartie ist keiner.
+    /// </summary>
+    private static bool Proven(Game g, BoardGameControls.Verdict v) =>
+        g.C.FromForm || g.Official != null || (g.AtBoard && (v.Known || g.Tnr != null || (g.Event is { } name
+            && !name.Contains("simul", StringComparison.OrdinalIgnoreCase)
+            && (OfficialBoardGames.TeamEventRe().IsMatch(name) || name.Split(' ').Any(w => w.EndsWith("open", StringComparison.OrdinalIgnoreCase))
+                || System.Text.RegularExpressions.Regex.IsMatch($"[Event \"{name.Replace('"', '\'')}\"]", SavedGameKinds.TournamentEventPattern)))));
+
+    private static BoardGameTimeDto Rate(Game g, BoardGameControls controls, DateOnly today)
     {
-        var (tc, classical) = controls.Of(g);
+        var verdict = controls.Of(g, g.Official?.Tnr);
+        var (tc, classical) = (verdict.Control, verdict.Classical);
+        var proven = Proven(g, verdict);
         var clock = BoardGameDuration.FromClocks(g.Clocks, tc);
         var dto = Dto(g.C, null);
         (dto.AutoSeconds, dto.AutoOrigin) = (clock ?? BoardGameDuration.FlatSeconds, clock != null ? "clock" : "flat");
@@ -115,11 +153,27 @@ internal static class BoardGameTimes
         dto.Reason = g.C.Minutes == 0 ? "excluded"
             : g.Side is null ? "notOwn"
             : !classical && g.C.Minutes is null ? "notClassical"
+            : !proven && g.C.Minutes is null ? "unproven"
             : g.C.Date is null ? "noDate"
             : g.C.Date > today ? "future"
             : null;
         if (dto.Reason != null) dto.Seconds = 0;
+        // In die Partienzahl gehört sie auch dann, wenn nur ihre ZEIT abgewählt ist.
+        if (g.Side != null && classical && (proven || g.C.Minutes > 0) && g.C.Date <= today)
+            dto.Kind = g.Official?.Kind ?? (g.C.Tnr != null || OfficialBoardGames.TeamEventRe().IsMatch(g.Event ?? string.Empty)
+                ? OfficialBoardGame.League : OfficialBoardGame.Single);
         return dto;
+    }
+
+    /// <summary>Eine Runde ohne gespeicherte Partie: pauschal am Rundentag.</summary>
+    private static BoardGameTimeDto Dto(OfficialBoardGame o, string? last, string? first)
+    {
+        var me = string.Join(", ", new[] { last, first }.Where(n => !string.IsNullOrWhiteSpace(n)));
+        return new()
+        {
+            White = o.Side == "black" ? o.Opponent : me, Black = o.Side == "black" ? me : o.Opponent, Date = o.Date, Kind = o.Kind,
+            Seconds = BoardGameDuration.FlatSeconds, AutoSeconds = BoardGameDuration.FlatSeconds,
+        };
     }
 
     private static BoardGameTimeDto Dto(Candidate c, string? reason) => new()
@@ -129,22 +183,23 @@ internal static class BoardGameTimes
 
     /// <summary>
     /// Dieselbe Partie in zwei Einträgen (zweites Foto, Vereinskopie neben dem eigenen Formular, gekürzte Fassung)? Gleiche
-    /// Vereinspartie; gleiche Züge (eine Fassung darf früher enden) an nicht verschiedenen Tagen; oder gleicher Tag, gleiche eigene
+    /// Vereinspartie; dieselbe gespielte Runde; gleiche Züge (eine Fassung darf früher enden) an nicht verschiedenen Tagen; oder gleicher Tag, gleiche eigene
     /// Seite und derselbe Gegner.
     /// </summary>
     internal static bool SameGame(Game a, Game b)
     {
         if (a.C.ClubGameId != null && a.C.ClubGameId == b.C.ClubGameId) return true;
+        if (a.Official != null && a.Official == b.Official) return true;
         if (a.C.Date != null && b.C.Date != null && a.C.Date != b.C.Date) return false;
         var common = Math.Min(a.Sans.Count, b.Sans.Count);
         if (common >= SamePlies && a.Sans.Take(SamePlies).SequenceEqual(b.Sans.Take(SamePlies))) return true;
         return a.C.Date != null && a.C.Date == b.C.Date && a.Side != null && a.Side == b.Side && SameName(Opponent(a), Opponent(b));
     }
 
-    private static string? Opponent(Game g) => g.Side == "white" ? g.C.Black : g.C.White;
+    internal static string? Opponent(Game g) => g.Side == "white" ? g.C.Black : g.C.White;
 
     /// <summary>Der Nachname (erstes Wort vor dem Komma, sonst eines der Wörter) stimmt überein, ein Lesefehler erlaubt.</summary>
-    private static bool SameName(string? a, string? b)
+    internal static bool SameName(string? a, string? b)
     {
         static List<string> Words(string? name)
         {
@@ -153,65 +208,5 @@ internal static class BoardGameTimes
         }
         var other = Words(b);
         return Words(a).Any(w => other.Any(o => o == w || (w.Length >= 6 && SavedGameOwnership.OneEditApart(w, o))));
-    }
-
-    /// <summary>
-    /// Bedenkzeit und „klassisch?“ einer Partie. Reihenfolge: Bedenkzeit an der Partie → Turnier (zugeordnete Liga bzw.
-    /// chess-results-Nummer in <c>[Site]</c>) → die eigenen Turniere, die an diesem Tag liefen, wenn sie sich einig sind →
-    /// Turniername (Blitz/Schnellschach). Ist danach nichts bekannt, gilt sie als klassisch: ein Formular schreibt man nur dort.
-    /// </summary>
-    internal sealed class Controls
-    {
-        private sealed record Known(BoardTimeControl? Control, TournamentSpeed Speed);
-        private readonly Dictionary<string, Known> _byTournament = new();
-        private readonly List<(DateOnly From, DateOnly To, string Id)> _mine = [];
-
-        public static async Task<Controls> LoadAsync(AppDbContext db, SavedGameOwnership.Me me, List<int> tnrs, CancellationToken ct)
-        {
-            var r = new Controls();
-            var ids = tnrs.Select(t => t.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToHashSet();
-            if (me.FideId != null)
-            {
-                var key = "fide:" + me.FideId;
-                var mine = await db.PlayerTournamentResults.AsNoTracking().Where(p => p.PlayerKey == key && p.EndDate != null)
-                    .Select(p => new { p.ChessResultsId, p.EndDate }).ToListAsync(ct);
-                var mineIds = mine.Select(m => m.ChessResultsId).ToList();
-                var starts = (await db.TournamentDirectoryEntries.AsNoTracking()
-                        .Where(e => e.ChessResultsId != null && mineIds.Contains(e.ChessResultsId) && e.StartDate != null)
-                        .Select(e => new { e.ChessResultsId, e.StartDate }).ToListAsync(ct))
-                    .GroupBy(e => e.ChessResultsId!).ToDictionary(e => e.Key, e => e.Min(x => x.StartDate!.Value));
-                // Ohne bekannten Beginn ist nur der Schlusstag sicher.
-                r._mine.AddRange(mine.Select(m => (starts.GetValueOrDefault(m.ChessResultsId, m.EndDate!.Value), m.EndDate!.Value, m.ChessResultsId)));
-                ids.UnionWith(mineIds);
-            }
-            var wanted = ids.ToList();
-            foreach (var t in await db.TournamentTimeControls.AsNoTracking().Where(t => wanted.Contains(t.ChessResultsId))
-                         .Select(t => new { t.ChessResultsId, t.TimeControlText, t.Speed }).ToListAsync(ct))
-                r._byTournament[t.ChessResultsId] = new(BoardTimeControl.ParseText(t.TimeControlText), t.Speed);
-            return r;
-        }
-
-        public (BoardTimeControl? Control, bool Classical) Of(Game g)
-        {
-            if (BoardTimeControl.ParsePgn(g.C.TimeControl) is { } own) return (own, own.IsClassical);
-            if (g.Tnr is { } tnr && _byTournament.GetValueOrDefault(tnr.ToString(System.Globalization.CultureInfo.InvariantCulture)) is { } t
-                && (t.Speed != TournamentSpeed.Unknown || t.Control != null))
-                return (t.Control, Classical(t));
-            if (g.Event is { } name && System.Text.RegularExpressions.Regex.IsMatch(name, @"blitz|bullet|rapid|schnell|aktivschach",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return (null, false);
-            if (g.Tnr is null && g.C.Date is { } day)
-            {
-                var running = _mine.Where(m => m.From <= day && day <= m.To).Select(m => _byTournament.GetValueOrDefault(m.Id)).ToList();
-                if (running.Count > 0 && running.All(k => k is not null && (k.Speed != TournamentSpeed.Unknown || k.Control != null)))
-                {
-                    var same = running.Select(k => k!.Control).Distinct().ToList();
-                    if (running.All(k => !Classical(k!))) return (null, false);
-                    if (same.Count == 1 && running.All(k => Classical(k!))) return (same[0], true);
-                }
-            }
-            return (null, true);
-        }
-
-        private static bool Classical(Known k) => k.Speed == TournamentSpeed.Unknown ? k.Control!.IsClassical : k.Speed == TournamentSpeed.Standard;
     }
 }

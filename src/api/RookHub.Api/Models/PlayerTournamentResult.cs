@@ -96,6 +96,10 @@ public class PlayerTournamentResult
     /// </summary>
     public int? GamesPlayed { get; set; }
 
+    /// <summary>Dieselben Partien einzeln (<see cref="PlayerTournamentGame"/> als JSON) samt Rundentag — fuer die Partien am Brett in
+    /// Trainingszeit und Jahresrueckblick. <c>null</c> = Karte einer aelteren Fassung oder keine Partie.</summary>
+    public string? GamesJson { get; set; }
+
     /// <summary>
     /// Wann die Spielerkarte geholt wurde. <c>null</c> = noch nicht versucht; gesetzt bleibt es
     /// auch dann, wenn die Karte keine Werte hatte (kuenftiges Turnier) — sonst wuerde dieselbe
@@ -113,6 +117,20 @@ public class PlayerTournamentResult
     public int CardVersion { get; set; }
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Eine gespielte Partie der Spielerkarte. <see cref="Color"/> („w" | „b") und <see cref="Result"/> (1 / 0,5 / 0) aus Sicht des
+/// Spielers der Karte; <see cref="Date"/> aus dem Rundenplan, <c>null</c> = kein Termin bekannt.</summary>
+public sealed record PlayerTournamentGame(int Round, string Opponent, string? Color, decimal? Result, DateOnly? Date)
+{
+    public static List<PlayerTournamentGame> Parse(string? json)
+    {
+        if (string.IsNullOrEmpty(json)) return [];
+        try { return System.Text.Json.JsonSerializer.Deserialize<List<PlayerTournamentGame>>(json) ?? []; }
+        catch (System.Text.Json.JsonException) { return []; }
+    }
+
+    public static string ToJson(IEnumerable<PlayerTournamentGame> games) => System.Text.Json.JsonSerializer.Serialize(games);
 }
 
 /// <summary>
