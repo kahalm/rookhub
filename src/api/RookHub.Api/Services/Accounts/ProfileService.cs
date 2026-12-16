@@ -199,11 +199,17 @@ public class ProfileService
         if (string.Equals((oldName ?? "").Trim(), (newName ?? "").Trim(), StringComparison.OrdinalIgnoreCase)) return;
         _db.PlayTimeDailies.RemoveRange(
             await _db.PlayTimeDailies.Where(p => p.UserId == userId && p.Platform == platform).ToListAsync());
+        _db.OnlineGameTimes.RemoveRange(
+            await _db.OnlineGameTimes.Where(g => g.UserId == userId && g.Platform == platform).ToListAsync());
         var sync = await _db.PlayTimeSyncs.FirstOrDefaultAsync(s => s.UserId == userId && s.Platform == platform);
         if (sync != null)
         {
             sync.LastGameTimestamp = 0;
             sync.LastError = null;
+            // Spielzeit: ohne Konto beginnt das Nachholen für den neuen Namen von vorn.
+            sync.TimeAccount = null;
+            sync.TimeBackfilledAt = null;
+            sync.TimeError = null;
         }
     }
 

@@ -112,7 +112,9 @@ internal static class TrainingDayProjection
         CourseBookSeconds = s[(int)TrainingSource.CourseBook],
         ChessableSeconds = s[(int)TrainingSource.Chessable],
         WoodpeckerSeconds = s[(int)TrainingSource.Woodpecker],
-        BoardGameSeconds = s[(int)TrainingSource.BoardGame],
+        BlitzSeconds = s[(int)TrainingSource.Blitz],
+        RapidSeconds = s[(int)TrainingSource.Rapid],
+        ClassicalSeconds = s[(int)TrainingSource.Classical],
         LessonSeconds = s[(int)TrainingSource.Lesson],
         RctSeconds = s[(int)TrainingSource.Rct],
     };

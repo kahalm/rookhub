@@ -82,13 +82,19 @@ public class TrainingGoalInputDto
     [Range(0, 7)] public int WeeklyDaysTarget { get; set; }
 }
 
+/// <summary>„Online-Partien als Trainingszeit zählen“. <see cref="Linked"/>: ein Lichess- oder chess.com-Name steht im Profil;
+/// <see cref="Loading"/>: das laufende Jahr wird dafür noch geholt.</summary>
+public sealed record OnlineGameSettingsDto(bool Count, bool Linked, bool Loading);
+
+public sealed record OnlineGameSettingsInputDto(bool Count);
+
 /// <summary>Eine manuell eingetragene Offline-Aktivität (selbst gemeldet, korrigierbar).</summary>
 public class ManualActivityDto
 {
     public int Id { get; set; }
     /// <summary>UTC-Datum als yyyy-MM-dd.</summary>
     public string Date { get; set; } = string.Empty;
-    /// <summary>"OtbGame" | "OfflinePuzzle" | "OfflineStudy" | "Coaching".</summary>
+    /// <summary>"OtbGame" | "OfflinePuzzle" | "OfflineStudy" | "Coaching" | "Blitz" | "Rapid" | "Classical".</summary>
     public ManualActivityKind Kind { get; set; }
     /// <summary>Bei OtbGame = Anzahl Partien; sonst = Minuten.</summary>
     public int Amount { get; set; }
@@ -115,7 +121,7 @@ public class ActivityPresetDto
 {
     public int Id { get; set; }
     [Required] [MaxLength(100)] public string Label { get; set; } = string.Empty;
-    /// <summary>Nur Minuten-Arten sind sinnvoll (OfflinePuzzle/OfflineStudy/Coaching). OtbGame wird abgelehnt.</summary>
+    /// <summary>Nur Minuten-Arten (alles außer OtbGame).</summary>
     public ManualActivityKind Kind { get; set; }
     /// <summary>Optionales Thema; wird beim Timer-Start übernommen und beim Stop in den Eintrag geschrieben.</summary>
     public ChessableTheme? Theme { get; set; }
@@ -180,8 +186,12 @@ public class SourceBreakdownDto
     /// <summary>Woodpecker-Training (eigene Versuche; aus Kurs-Versuchen übernommene Zyklus-1-Versuche zählen unter
     /// <see cref="CourseBookSeconds"/>, nicht doppelt).</summary>
     public int WoodpeckerSeconds { get; set; }
-    /// <summary>Partien am Brett: eigene klassische Partien (Uhr oder pauschal 4 h).</summary>
-    public int BoardGameSeconds { get; set; }
+    /// <summary>Gespieltes Blitz: Online-Blitz und Bullet + von Hand.</summary>
+    public int BlitzSeconds { get; set; }
+    /// <summary>Gespieltes Schnellschach: Online-Rapid + von Hand.</summary>
+    public int RapidSeconds { get; set; }
+    /// <summary>Klassisch gespielt: eigene Partien am Brett (Uhr oder pauschal 4 h), Online-Klassisch + von Hand.</summary>
+    public int ClassicalSeconds { get; set; }
     /// <summary>Trainerstunden: Dauer der eigenen Aufnahmen am Tag der Stunde.</summary>
     public int LessonSeconds { get; set; }
     /// <summary>Aktive Rechenzeit in „Real Chess Training“ (verbundenes Konto).</summary>

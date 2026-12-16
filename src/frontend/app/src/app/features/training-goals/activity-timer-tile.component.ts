@@ -23,6 +23,9 @@ export function activityKindIcon(kind: ManualActivityKind): string {
     case 'OfflinePuzzle': return 'extension';
     case 'OfflineStudy': return 'menu_book';
     case 'Coaching': return 'school';
+    case 'Blitz': return 'bolt';
+    case 'Rapid': return 'timer';
+    case 'Classical': return 'hourglass_bottom';
     default: return 'schedule';
   }
 }

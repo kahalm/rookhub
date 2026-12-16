@@ -123,7 +123,8 @@ class SlidePainter {
       { label: this.t('time.puzzles'), seconds: t.puzzleSeconds }, { label: this.t('time.courses'), seconds: t.courseSeconds },
       { label: 'Chessable' + this.star(t.chessableOwn), seconds: t.chessableSeconds },
       { label: this.t('time.woodpecker'), seconds: t.woodpeckerSeconds },
-      { label: this.t('time.board'), seconds: t.boardGameSeconds },
+      { label: this.t('time.blitz'), seconds: t.blitzSeconds }, { label: this.t('time.rapid'), seconds: t.rapidSeconds },
+      { label: this.t('time.classical'), seconds: t.classicalSeconds },
       { label: this.t('time.lessons'), seconds: t.lessonSeconds },
       { label: this.t('time.rct'), seconds: t.rctSeconds },
       { label: this.t('time.offline') + this.star(t.offlineOwn), seconds: t.offlineSeconds },
@@ -286,20 +287,34 @@ class SlidePainter {
   }
 
   private clock(b: Box): string {
-    const total = this.r.time.totalSeconds;
-    const ph = Math.min(b.h * (b.h < 760 ? 0.43 : 0.5), 400);
+    const total = this.r.time.totalSeconds, src = this.sources(), many = src.length > 6;
+    const ph = Math.min(b.h * (b.h < 760 ? 0.43 : 0.5) * (many ? 0.8 : 1), 400);
     let out = `<rect x="${b.x + 4}" y="${n1(b.y + 4)}" width="${b.w - 8}" height="${n1(ph)}" fill="none" stroke="${C.red}" stroke-width="8"/>` + rect(b.x + 4, b.y + 4, b.w - 8, 26, C.red);
     const str = String(Math.floor(total / 3600)).padStart(3, ' ') + ':' + String(Math.floor(total % 3600 / 60)).padStart(2, '0');
-    const gw = (b.w - 110) / ((str.length - 1) * 1.18 + 0.35), gh = ph - 120, y0 = b.y + 64;
-    let x = b.x + 44;
+    const gh = ph - (many ? 80 : 120), y0 = b.y + (many ? 50 : 64), units = (str.length - 1) * 1.18 + 0.35;
+    const gw = Math.min((b.w - 110) / units, many ? gh * 0.62 : Infinity);
+    let x = b.x + 44 + (b.w - 110 - gw * units) / 2;
     for (const ch of str) {
       if (ch === ':') {
-        for (const at of [0.3, 0.7]) out += `<circle cx="${n1(x + gw * 0.14 + gh * (1 - at) * 0.07)}" cy="${n1(y0 + gh * at)}" r="15" fill="${C.red}"/>`;
+        for (const at of [0.3, 0.7]) out += `<circle cx="${n1(x + gw * 0.14 + gh * (1 - at) * 0.07)}" cy="${n1(y0 + gh * at)}" r="${n1(Math.min(15, gw * 0.15))}" fill="${C.red}"/>`;
         x += gw * 0.38;
       } else { out += digit(x, y0, gw, gh, ch); x += gw * 1.18; }
     }
-    const src = this.sources(), top = b.y + ph + 40, rh = Math.min((b.y + b.h - top) / Math.max(src.length, 3), 170), max = src[0]?.seconds ?? 1;
-    const size = Math.min(42, rh * 0.56), bar = Math.min(rh * 0.26, 34), cells = 48;
+    const top = b.y + ph + 40, rh = Math.min((b.y + b.h - top) / Math.max(src.length, 3), 170), max = src[0]?.seconds ?? 1;
+    const cells = 48;
+    if (many) {
+      // Viele Quellen: Name, Balken und Zeit in einer Zeile, sonst würde die Schrift auf den Bildern zu klein.
+      const size = Math.min(40, rh * 0.74), bar = Math.min(rh * 0.42, 26), values = src.map(s => this.short(s.seconds));
+      const labelWidth = Math.min(b.w * 0.4, Math.max(...src.map(s => this.f.width(s.label, { size })))), valueWidth = Math.max(...values.map(v => this.f.width(v, { size, weight: 700 })));
+      const bx = b.x + labelWidth + 24, bw = b.w - labelWidth - valueWidth - 48;
+      src.forEach((s, i) => {
+        const y = top + (i + 0.5) * rh, base = y + size * 0.36;
+        out += this.f.draw(b.x, base, s.label, labelWidth + 2, { size }) + text(b.x + b.w, base, values[i], { size, weight: 700, color: C.orange, anchor: 'end' }) + rect(bx, y - bar / 2, bw, bar, C.track);
+        for (let q = 0; q < cells; q++) if (q / cells < s.seconds / max) out += rect(bx + q * bw / cells, y - bar / 2, bw / cells - 3, bar, C.orange);
+      });
+      return out;
+    }
+    const size = Math.min(42, rh * 0.56), bar = Math.min(rh * 0.26, 34);
     src.forEach((s, i) => {
       const y = top + i * rh, value = this.short(s.seconds), valueWidth = this.f.width(value, { size, weight: 700 });
       out += this.f.draw(b.x, y + rh * 0.44, s.label, b.w - valueWidth - 30, { size }) + text(b.x + b.w, y + rh * 0.44, value, { size, weight: 700, color: C.orange, anchor: 'end' })

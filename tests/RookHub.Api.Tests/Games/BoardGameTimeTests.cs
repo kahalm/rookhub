@@ -358,8 +358,8 @@ public class BoardGameTimeTests : IDisposable
 
         await Service().SetAsync(User, g.Id, 400);   // verwirft die gemerkte Tagesreihe
         var d = Assert.Single((await goals.GetDailySeriesAsync(User)).Days);
-        Assert.Equal((day.ToString("yyyy-MM-dd"), 24000, 24000, 0, false), (d.Date, d.TotalSeconds, d.BySource.BoardGameSeconds, d.PlayGames, d.HasManual));
-        Assert.Equal(24000, (await goals.GetTrackerAsync(User, 4)).BreakdownBySource.BoardGameSeconds);
+        Assert.Equal((day.ToString("yyyy-MM-dd"), 24000, 24000, 0, false), (d.Date, d.TotalSeconds, d.BySource.ClassicalSeconds, d.PlayGames, d.HasManual));
+        Assert.Equal(24000, (await goals.GetTrackerAsync(User, 4)).BreakdownBySource.ClassicalSeconds);
         Assert.Equal(24000, d.ByTheme.OtherSeconds);
     }
 

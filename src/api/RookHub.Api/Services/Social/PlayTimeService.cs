@@ -20,9 +20,11 @@ namespace RookHub.Api.Services.Social;
 /// zählen nicht. Tageszuordnung: Lichess über <c>createdAt</c>, chess.com über den PGN-Header UTCDate
 /// (Fallback: <c>end_time</c>).
 ///
+/// Die gespielte ZEIT (Blitz/Schnellschach/Klassisch, Trainingsziele) läuft getrennt davon: <c>PlayTimeService.GameTimes.cs</c>.
+///
 /// Konfiguration (appsettings/env): <c>PlayTime:FirstSyncLookbackDays</c> (Default 30).
 /// </summary>
-public class PlayTimeService
+public partial class PlayTimeService
 {
     public const string Lichess = "lichess";
     public const string ChessCom = "chesscom";
@@ -60,6 +62,7 @@ public class PlayTimeService
 
     private async Task<TimeSpan?> SyncAsync(int userId, TimeSpan? cooldown, CancellationToken ct)
     {
+        _lastArchive = _previousArchive = null;
         var profile = await _db.UserProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, ct);
         if (profile == null) return null;
 
@@ -81,6 +84,8 @@ public class PlayTimeService
                 continue;
             }
             await SyncPlatformAsync(userId, platform, username.Trim(), ct);
+            // Das Nachholen eines ganzen Jahres gehört in den Hintergrund, nicht in eine Anfrage.
+            if (cooldown is not null) await SyncGameTimesAsync(userId, platform, GameTimeScope.Finished, ct);
             fetched = true;
         }
         return fetched ? null : wait;
@@ -243,15 +248,32 @@ public class PlayTimeService
         long newCursor = cursor;
         foreach (var (y, m) in months)
         {
-            using var resp = await _http.GetAsync($"https://api.chess.com/pub/player/{user}/games/{y}/{m:D2}", ct);
-            if (resp.StatusCode == HttpStatusCode.NotFound) continue; // kein Archiv für den Monat
-            resp.EnsureSuccessStatusCode();
-            var body = await resp.Content.ReadAsStringAsync(ct);
+            if (await ChessComArchiveAsync(user, y, m, ct) is not { } body) continue; // kein Archiv für den Monat
             var (md, mc) = ParseChessCom(body, cursor);
             foreach (var kv in md) perDay[kv.Key] = (perDay.TryGetValue(kv.Key, out var v) ? v : 0) + kv.Value;
             if (mc > newCursor) newCursor = mc;
         }
         return (perDay, newCursor);
+    }
+
+    private (string Url, string? Body, DateTime At)? _lastArchive, _previousArchive;
+
+    /// <summary>Ein Monatsarchiv; <c>null</c> = 404. Die letzten zwei bleiben kurz liegen: Partienzahl und Spielzeit lesen
+    /// im selben Lauf dieselben beiden Monate.</summary>
+    private async Task<string?> ChessComArchiveAsync(string user, int year, int month, CancellationToken ct)
+    {
+        var url = $"https://api.chess.com/pub/player/{user}/games/{year}/{month:D2}";
+        foreach (var kept in new[] { _lastArchive, _previousArchive })
+            if (kept is { } k && k.Url == url && DateTime.UtcNow - k.At < TimeSpan.FromMinutes(1)) return k.Body;
+        using var resp = await _http.GetAsync(url, ct);
+        string? body = null;
+        if (resp.StatusCode != HttpStatusCode.NotFound)
+        {
+            resp.EnsureSuccessStatusCode();
+            body = await resp.Content.ReadAsStringAsync(ct);
+        }
+        (_previousArchive, _lastArchive) = (_lastArchive, (url, body, DateTime.UtcNow));
+        return body;
     }
 
     /// <summary>Parst ein chess.com-Monatsarchiv zur Anzahl Rapid-Partien je UTC-Tag (Datum aus PGN-Header

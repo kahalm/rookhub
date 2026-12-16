@@ -6,6 +6,9 @@ export const MANUAL_KINDS: { kind: ManualActivityKind; minutes: boolean }[] = [
   { kind: 'OfflinePuzzle', minutes: true },
   { kind: 'OfflineStudy', minutes: true },
   { kind: 'Coaching', minutes: true },
+  { kind: 'Blitz', minutes: true },
+  { kind: 'Rapid', minutes: true },
+  { kind: 'Classical', minutes: true },
 ];
 
 /** Wird die Art in Minuten gemessen (sonst Anzahl Partien)? */

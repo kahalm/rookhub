@@ -49,6 +49,9 @@ internal static class TrainingDataEraser
         // Jahresrückblicke: öffentlicher Link, eigene Angaben und Kontonamen der Schachseiten.
         db.YearReviews.RemoveRange(await db.YearReviews.Where(x => x.UserId == userId).ToListAsync());
         db.RctTrainingDays.RemoveRange(await db.RctTrainingDays.Where(x => x.UserId == userId).ToListAsync());
+        // Spielzeit auf Lichess/chess.com; der Abruf-Stand nennt das dortige Konto.
+        db.OnlineGameTimes.RemoveRange(await db.OnlineGameTimes.Where(x => x.UserId == userId).ToListAsync());
+        db.PlayTimeSyncs.RemoveRange(await db.PlayTimeSyncs.Where(x => x.UserId == userId).ToListAsync());
         // Eigene Aktivitäts-Vorlagen und laufende Timer: Freitext-Bezeichnungen = PII.
         db.ActivityPresets.RemoveRange(await db.ActivityPresets.Where(x => x.UserId == userId).ToListAsync());
         db.ActivityTimers.RemoveRange(await db.ActivityTimers.Where(x => x.UserId == userId).ToListAsync());

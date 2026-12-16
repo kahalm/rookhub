@@ -40,6 +40,14 @@ internal static class ManualProgress
                     days.AddTime(m.Date.ToDateTime(TimeOnly.MinValue), m.Amount * 60, TrainingCaps.ManualMinutesCapSeconds,
                         TrainingSource.CourseBook, m.Theme.HasValue ? TrainingThemes.FromChessable(m.Theme.Value) : TrainingTheme.Other);
                     break;
+                // Gespielte Zeit in Minuten; die Partienzahl (OtbGame) bleibt davon getrennt.
+                case ManualActivityKind.Blitz:
+                case ManualActivityKind.Rapid:
+                case ManualActivityKind.Classical:
+                    days.AddTime(m.Date.ToDateTime(TimeOnly.MinValue), m.Amount * 60, TrainingCaps.ManualMinutesCapSeconds,
+                        m.Kind switch { ManualActivityKind.Blitz => TrainingSource.Blitz, ManualActivityKind.Rapid => TrainingSource.Rapid, _ => TrainingSource.Classical },
+                        m.Theme.HasValue ? TrainingThemes.FromChessable(m.Theme.Value) : TrainingTheme.Other);
+                    break;
             }
         }
     }

@@ -169,7 +169,7 @@ public class YearReviewTests : IDisposable
 
         var r = (await Service().GetOwnAsync(u.Id, Year)).Review;
 
-        Assert.Equal((14400L, 14400L, 0L), (r.Time.BoardGameSeconds, r.Time.TotalSeconds, r.Time.OfflineSeconds));
+        Assert.Equal((14400L, 14400L, 0L), (r.Time.ClassicalSeconds, r.Time.TotalSeconds, r.Time.OfflineSeconds));
         Assert.Equal(new DateOnly(Year, 5, 10), Assert.Single(r.Days).Date);
         Assert.All(r.HourMinutes, m => Assert.Equal(0, m));
         Assert.Equal((0, 1), (r.Games.League, r.Games.Tournament));   // Zahl und Zeit aus derselben Liste
@@ -307,7 +307,23 @@ public class YearReviewTests : IDisposable
         Tournament("30", "Weihnachtsopen", new(Year, 1, 2), 5);      // 29.12. bis 2.1.
         var r = await ReviewAsync(u.Id);
         Assert.Equal((0, 2), Games(r));
-        Assert.Equal(2 * 14400, r.Time.BoardGameSeconds);
+        Assert.Equal(2 * 14400, r.Time.ClassicalSeconds);
+    }
+
+    [Fact]
+    public async Task PlayedTime_OnlineAndByHand_IsThreeSources_NotOffline_WithoutAnHour()
+    {
+        var u = await UserAsync();
+        foreach (var (speed, seconds) in new[] { (GameSpeed.Blitz, 600), (GameSpeed.Rapid, 1200), (GameSpeed.Classical, 3600) })
+            _db.OnlineGameTimes.Add(new OnlineGameTime { UserId = u.Id, Platform = "lichess", Batch = new(Year, 6, 1), Day = new(Year, 6, 1), Speed = speed, Seconds = seconds, Games = 1 });
+        _db.ManualActivities.Add(new ManualActivity { UserId = u.Id, Date = new(Year, 6, 2), Kind = ManualActivityKind.Blitz, Amount = 96 });
+        var r = await ReviewAsync(u.Id);
+        Assert.Equal((600 + 5760L, 1200L, 3600L, 0L), (r.Time.BlitzSeconds, r.Time.RapidSeconds, r.Time.ClassicalSeconds, r.Time.OfflineSeconds));
+        Assert.Equal(11160, r.Time.TotalSeconds);
+        Assert.All(r.HourMinutes, m => Assert.Equal(0, m));
+
+        (await _db.UserProfiles.SingleAsync(p => p.UserId == u.Id)).CountOnlineGames = false;   // Schalter: nur die Partien online
+        Assert.Equal(5760, (await ReviewAsync(u.Id)).Time.TotalSeconds);
     }
 
     [Fact]

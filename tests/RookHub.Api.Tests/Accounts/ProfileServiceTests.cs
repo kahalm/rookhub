@@ -57,7 +57,6 @@ public class ProfileServiceTests : IDisposable
         ["WeeklyPostAttempts"] = "anonyme Löse-Statistik",
         ["ChessableActivities"] = "anonymes Zeit-Log (Chessable-Kategorie)",
         ["PlayTimeDailies"] = "anonyme Partienzählung",
-        ["PlayTimeSyncs"] = "nur Cursor/Zeitstempel, keine PII",
         ["UserGroups"] = "Gruppenzugehörigkeit trägt keine PII und stirbt mit der Gruppe",
         ["UserTrainingGoals"] = "Zielwerte (Zahlen), keine PII",
         ["EndlessProgresses"] = "Konfiguration/Highscore ohne PII",
@@ -484,6 +483,10 @@ public class ProfileServiceTests : IDisposable
         _db.PlayTimeDailies.AddRange(
             new Models.PlayTimeDaily { UserId = userId, Platform = PlayTimeService.Lichess, Date = day, Games = 3 },
             new Models.PlayTimeDaily { UserId = userId, Platform = PlayTimeService.ChessCom, Date = day, Games = 2 });
+        _db.OnlineGameTimes.AddRange(
+            new Models.OnlineGameTime { UserId = userId, Platform = PlayTimeService.Lichess, Batch = day, Day = day, Seconds = 60, Games = 1 },
+            new Models.OnlineGameTime { UserId = userId, Platform = PlayTimeService.ChessCom, Batch = day, Day = day, Seconds = 60, Games = 1 });
+        foreach (var s in _db.PlayTimeSyncs.Local) (s.TimeAccount, s.TimeBackfilledAt) = ("magnus_fan", syncedAt);
         await _db.SaveChangesAsync();
         Task<Models.PlayTimeSync> Sync(string platform) => _db.PlayTimeSyncs.SingleAsync(s => s.UserId == userId && s.Platform == platform);
 
@@ -501,6 +504,10 @@ public class ProfileServiceTests : IDisposable
         Assert.Equal(Cursor, (await Sync(PlayTimeService.ChessCom)).LastGameTimestamp);
         var left = Assert.Single(await _db.PlayTimeDailies.Where(p => p.UserId == userId).ToListAsync());
         Assert.Equal(PlayTimeService.ChessCom, left.Platform);
+        // Spielzeit ebenso: Zeiten des alten Namens weg, das Nachholen beginnt von vorn.
+        Assert.Equal((null, null), (lichess.TimeAccount, lichess.TimeBackfilledAt));
+        Assert.Equal(PlayTimeService.ChessCom, Assert.Single(await _db.OnlineGameTimes.Where(p => p.UserId == userId).ToListAsync()).Platform);
+        Assert.Equal(syncedAt, (await Sync(PlayTimeService.ChessCom)).TimeBackfilledAt);
     }
 
     [Fact]

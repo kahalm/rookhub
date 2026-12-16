@@ -1122,7 +1122,7 @@
       "thirdDiscord": "Discord: only on voluntary account linking (Discord ID/name) for display in the RookHub Discord bot.",
       "thirdChessresults": "chess-results.com: tournament data is fetched server-side when you set a ChessResults ID or load tournaments.",
       "thirdChesstools": "api.chesstools.org: when you search for a player in the FIDE rating list (for example in your profile or for the tournament history), our server sends the name you entered (last name, first name) to this service and receives matching entries of the FIDE list. Your IP address and your account are not transmitted.",
-      "thirdChesssites": "Chess.com / Lichess: if you store a username for these platforms in your profile, our server queries their public game APIs automatically — in the background every 6 hours by default while a weekly “games” goal is active for you, and whenever you trigger a manual sync in the training goals. Your username on that platform is transmitted to it; Chess.com is operated by a US provider (transfer to a third country). We only store the number of your rapid/classical games per day and the time of the most recently fetched game — no game moves. Removing the username in your profile stops these queries.",
+      "thirdChesssites": "Chess.com / Lichess: if you store a username for these platforms in your profile, our server queries their public game APIs automatically — in the background every 6 hours by default, and whenever you trigger a manual sync in the training goals. Your username on that platform is transmitted to it; Chess.com is operated by a US provider (transfer to a third country). Per day we only store the number of your games and the time you played in blitz, rapid and classical, the latter from 1 January of the current year, plus the time of the most recently fetched game — no game moves. Whether that time counts as training is up to you in the training goals. Removing the username in your profile stops these queries.",
       "thirdLogging": "Elasticsearch/Kibana: self-hosted logging/monitoring on our infrastructure.",
       "thirdPush": "Push services of the browser vendors: only if you turn on push notifications — details under “Push notifications”.",
       "thirdHosting": "Hosting: operated on our own server infrastructure with a TLS reverse proxy.",
@@ -4637,13 +4637,19 @@
         "OtbGame": "OTB game (rapid/classical)",
         "OfflinePuzzle": "Offline puzzle training",
         "OfflineStudy": "Offline study",
-        "Coaching": "Lesson / coaching"
+        "Coaching": "Lesson / coaching",
+        "Blitz": "Blitz played (incl. bullet)",
+        "Rapid": "Rapid played",
+        "Classical": "Classical game played (time)"
       },
       "kindsShort": {
         "OtbGame": "OTB game",
         "OfflinePuzzle": "Puzzles",
         "OfflineStudy": "Study",
-        "Coaching": "Lesson"
+        "Coaching": "Lesson",
+        "Blitz": "Blitz",
+        "Rapid": "Rapid",
+        "Classical": "Classical"
       }
     },
     "presets": {
@@ -4721,12 +4727,17 @@
       "play": "Playing"
     },
     "syncPlay": "Update playing time",
+    "onlineGames": {
+      "label": "Count online games as training time",
+      "hint": "Blitz, rapid and classical games on Lichess and chess.com, no correspondence games. Applies to past days too.",
+      "loading": "This year’s games are still being fetched."
+    },
     "syncDone": "Playing time updated.",
     "syncCooldown": "Playing time was just updated — try again in {{minutes}} min.",
     "history": "Daily history",
     "dateCol": "Date",
     "dailyGoal": "Training time",
-    "dailyHint": "Set one daily training-time goal — puzzles, courses, Woodpecker and Chessable all count toward it together.",
+    "dailyHint": "Set one daily training-time goal — puzzles, courses, Woodpecker, Chessable and the games you play all count toward it together.",
     "total": "Total",
     "breakdownBySource": "By source",
     "breakdownByTheme": "By theme",
@@ -4735,7 +4746,9 @@
       "courseBook": "Courses / books",
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
-      "boardGame": "Over-the-board games",
+      "blitz": "Blitz",
+      "rapid": "Rapid",
+      "classical": "Classical",
       "lesson": "Coaching sessions",
       "rct": "Real Chess Training"
     },
@@ -8373,7 +8386,9 @@
         "puzzles": "Puzzles",
         "courses": "Courses",
         "woodpecker": "Woodpecker",
-        "board": "Over-the-board games",
+        "blitz": "Blitz",
+        "rapid": "Rapid",
+        "classical": "Classical",
         "offline": "Offline training",
         "lessons": "Coaching sessions",
         "rct": "Real Chess Training"

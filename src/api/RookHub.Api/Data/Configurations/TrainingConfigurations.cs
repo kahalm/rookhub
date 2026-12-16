@@ -97,6 +97,16 @@ internal sealed class PlayTimeSyncConfiguration : IEntityTypeConfiguration<PlayT
     }
 }
 
+internal sealed class OnlineGameTimeConfiguration : IEntityTypeConfiguration<OnlineGameTime>
+{
+    public void Configure(EntityTypeBuilder<OnlineGameTime> e)
+    {
+        e.HasOne(g => g.User).WithMany().HasForeignKey(g => g.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(g => new { g.UserId, g.Platform, g.Batch, g.Day, g.Speed }).IsUnique();
+        e.HasIndex(g => new { g.UserId, g.Day });
+    }
+}
+
 internal sealed class YearReviewConfiguration : IEntityTypeConfiguration<YearReview>
 {
     public void Configure(EntityTypeBuilder<YearReview> e)

@@ -1010,7 +1010,6 @@
       "thirdDiscord": "Discord：仅在自愿关联账户时使用（Discord ID/用户名），用于在 RookHub Discord 机器人中显示。",
       "thirdChessresults": "chess-results.com：当你设置 ChessResults ID 或加载比赛时，比赛数据将在服务器端获取。",
       "thirdChesstools": "api.chesstools.org：当你在 FIDE 等级分列表中搜索棋手时（例如在个人资料中或为比赛记录），我们的服务器会将你输入的姓名（姓、名）发送给该服务，并接收 FIDE 列表中匹配的条目。不会传输你的 IP 地址和账户。",
-      "thirdChesssites": "Chess.com / Lichess：如果你在个人资料中保存了这些平台的用户名，我们的服务器会自动查询其公开对局 API — 当你有每周“对局”目标时，默认每 6 小时在后台查询一次，以及每当你在训练目标中手动同步时。你在该平台上的用户名会被传输给它；chess.com 由美国提供商运营（向第三国传输）。我们只保存你每天的快速棋/慢棋对局数量以及最近获取对局的时间 — 不保存着法。在个人资料中删除用户名即可停止这些查询。",
       "thirdLogging": "Elasticsearch/Kibana：自托管的日志/监控系统，运行在我们自己的基础设施上。",
       "thirdPush": "浏览器厂商的推送服务：仅在你开启推送通知时 — 详见“推送通知”。",
       "thirdHosting": "托管：运行在我们自己的服务器基础设施上，使用 TLS 反向代理。",

@@ -22,6 +22,7 @@ import { ManualActivitiesCardComponent } from './manual-activities-card.componen
 import { ActivityPresetsCardComponent } from './activity-presets-card.component';
 import { ChessableThemesCardComponent } from './chessable-themes-card.component';
 import { PeriodBreakdownCardComponent } from './period-breakdown-card.component';
+import { OnlineGamesToggleComponent } from './online-games-toggle.component';
 import { UndatedBoardGamesComponent } from './undated-board-games.component';
 import { formatDuration } from './duration.util';
 import { clampGoal } from './goal.util';
@@ -105,7 +106,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     MatFormFieldModule, MatInputModule, MatProgressBarModule, MatTooltipModule, MatTabsModule,
     TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent,
     ManualActivitiesCardComponent, ActivityPresetsCardComponent, ChessableThemesCardComponent,
-    PeriodBreakdownCardComponent, UndatedBoardGamesComponent,
+    PeriodBreakdownCardComponent, UndatedBoardGamesComponent, OnlineGamesToggleComponent,
   ],
   template: `
     <div class="tg-container">
@@ -242,6 +243,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                         <button mat-button (click)="resetOverride()" [disabled]="saving">{{ 'trainingGoals.resetOverride' | translate }}</button>
                       }
                     </div>
+                    <app-online-games-toggle (changed)="reload()" />
                   </mat-card-content>
                 </mat-card>
               </div>
@@ -292,13 +294,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                             <tr>
                               <th class="th-date">{{ 'trainingGoals.dateCol' | translate }}</th>
                               <th>{{ 'trainingGoals.total' | translate }}</th>
-                              <th>{{ 'trainingGoals.source.randomPuzzle' | translate }}</th>
-                              <th>{{ 'trainingGoals.source.courseBook' | translate }}</th>
-                              <th>{{ 'trainingGoals.source.chessable' | translate }}</th>
-                              <th>{{ 'trainingGoals.source.woodpecker' | translate }}</th>
-                              <th>{{ 'trainingGoals.source.boardGame' | translate }}</th>
-                              <th>{{ 'trainingGoals.source.lesson' | translate }}</th>
-                              @if (hasRct) { <th>{{ 'trainingGoals.source.rct' | translate }}</th> }
+                              @for (c of historyColumns; track c.key) { <th>{{ ('trainingGoals.source.' + c.label) | translate }}</th> }
                               <th>{{ 'trainingGoals.cat.play' | translate }}</th>
                             </tr>
                           </thead>
@@ -307,13 +303,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
                               <tr>
                                 <td class="td-date">{{ d.date }}</td>
                                 <td class="strong">{{ durValue(d.totalSeconds) }} <span class="unit">{{ durUnit(d.totalSeconds) | translate }}</span></td>
-                                <td>{{ durValue(d.bySource.randomPuzzleSeconds) }} <span class="unit">{{ durUnit(d.bySource.randomPuzzleSeconds) | translate }}</span></td>
-                                <td>{{ durValue(d.bySource.courseBookSeconds) }} <span class="unit">{{ durUnit(d.bySource.courseBookSeconds) | translate }}</span></td>
-                                <td>{{ durValue(d.bySource.chessableSeconds) }} <span class="unit">{{ durUnit(d.bySource.chessableSeconds) | translate }}</span></td>
-                                <td>{{ durValue(d.bySource.woodpeckerSeconds) }} <span class="unit">{{ durUnit(d.bySource.woodpeckerSeconds) | translate }}</span></td>
-                                <td>{{ durValue(d.bySource.boardGameSeconds) }} <span class="unit">{{ durUnit(d.bySource.boardGameSeconds) | translate }}</span></td>
-                                <td>{{ durValue(d.bySource.lessonSeconds) }} <span class="unit">{{ durUnit(d.bySource.lessonSeconds) | translate }}</span></td>
-                                @if (hasRct) { <td>{{ durValue(d.bySource.rctSeconds) }} <span class="unit">{{ durUnit(d.bySource.rctSeconds) | translate }}</span></td> }
+                                @for (c of historyColumns; track c.key) { <td>{{ durValue(d.bySource[c.key]) }} <span class="unit">{{ durUnit(d.bySource[c.key]) | translate }}</span></td> }
                                 <td>{{ d.playGames }} <span class="unit">{{ 'trainingGoals.games' | translate }}</span></td>
                               </tr>
                             }
@@ -505,8 +495,8 @@ export class TrainingGoalsComponent implements OnInit {
   tracker: GoalCell[][] = [];
   /** Tage mit Aktivität, neueste zuerst — für die Tageshistory-Tabelle. */
   historyDays: TrackerDay[] = [];
-  /** Die Spalte „Real Chess Training“ gibt es nur, wenn dort Zeit angefallen ist (verbundene Konten sind die Ausnahme). */
-  hasRct = false;
+  /** Spalten der Tageshistory: nur Quellen mit Zeit im Zeitraum — alle neun passen nicht in die Karte. */
+  historyColumns: typeof SOURCE_KEYS = [];
   edit: TrainingGoalInput = { dailyMinutes: 0, playGames: 0, weeklyDaysTarget: 0 };
 
   // Aufschlüsselung von heute (Heute-Karte), vorgerechnet fürs Template.
@@ -558,16 +548,7 @@ export class TrainingGoalsComponent implements OnInit {
   /** Gestufte Dauer-Anzeige: Zahlteil (Min < 2 h, Std < 48 h, sonst Tage). */
   /** Quellen eines Tages mit Zeit > 0 für die Handy-Kartenliste (d12). */
   historyParts(d: TrackerDay): { key: string; seconds: number }[] {
-    const b = d.bySource;
-    return ([
-      ['trainingGoals.source.randomPuzzle', b.randomPuzzleSeconds],
-      ['trainingGoals.source.courseBook', b.courseBookSeconds],
-      ['trainingGoals.source.chessable', b.chessableSeconds],
-      ['trainingGoals.source.woodpecker', b.woodpeckerSeconds],
-      ['trainingGoals.source.boardGame', b.boardGameSeconds],
-      ['trainingGoals.source.lesson', b.lessonSeconds],
-      ['trainingGoals.source.rct', b.rctSeconds],
-    ] as [string, number][]).filter(([, sec]) => sec > 0).map(([key, seconds]) => ({ key, seconds }));
+    return SOURCE_KEYS.filter(s => d.bySource[s.key] > 0).map(s => ({ key: 'trainingGoals.source.' + s.label, seconds: d.bySource[s.key] }));
   }
 
   durValue(seconds: number): string {
@@ -600,7 +581,7 @@ export class TrainingGoalsComponent implements OnInit {
         this.series = series.days;
         this.tracker = tracker.days.length ? buildGoalTracker(tracker.days, new Date(), weeks) : [];
         this.historyDays = orderHistory(tracker.days); // neueste zuerst
-        this.hasRct = tracker.days.some(d => d.bySource.rctSeconds > 0);
+        this.historyColumns = SOURCE_KEYS.filter(s => tracker.days.some(d => d.bySource[s.key] > 0));
         this.manualList = manual;
         this.loading = false;
       },

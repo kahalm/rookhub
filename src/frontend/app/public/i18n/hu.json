@@ -753,7 +753,7 @@
       "thirdDiscord": "Discord: csak önkéntes fiókkapcsoláskor (Discord azonosító/név) a RookHub Discord botban való megjelenítéshez.",
       "thirdChessresults": "chess-results.com: versenyadatok szerveroldali lekérése, ha megadsz egy ChessResults azonosítót vagy betöltesz versenyeket.",
       "thirdChesstools": "api.chesstools.org: ha játékost keresel a FIDE-értékszámlistán (például a profilodban vagy a versenytörténethez), a szerverünk elküldi a megadott nevet (vezetéknév, keresztnév) ennek a szolgáltatásnak, és visszakapja a FIDE-lista megfelelő bejegyzéseit. Az IP-címedet és a fiókodat ilyenkor nem továbbítjuk.",
-      "thirdChesssites": "Chess.com / Lichess: ha a profilodban megadod az ottani felhasználóneved, szerverünk automatikusan lekérdezi e platformok nyilvános játszma-interfészeit — a háttérben alapértelmezés szerint 6 óránként, amíg számodra aktív egy heti „játszmák” cél, valamint amikor az edzéscéloknál kézzel szinkronizálsz. Ennek során az ottani felhasználónevedet továbbítjuk az adott platformnak; a chess.com-ot egy egyesült államokbeli szolgáltató üzemelteti (harmadik országba történő továbbítás). Csak a naponkénti rapid/klasszikus játszmáid számát és a legutóbb lekért játszma időpontját tároljuk — játszmalépéseket nem. Ha törlöd a felhasználónevet a profilodból, a lekérdezés megszűnik.",
+      "thirdChesssites": "Chess.com / Lichess: ha a profilodban megadod az ottani felhasználóneved, szerverünk automatikusan lekérdezi e platformok nyilvános játszma-interfészeit — a háttérben alapértelmezés szerint 6 óránként, valamint amikor az edzéscéloknál kézzel szinkronizálsz. Ennek során az ottani felhasználónevedet továbbítjuk az adott platformnak; a chess.com-ot egy egyesült államokbeli szolgáltató üzemelteti (harmadik országba történő továbbítás). Naponta csak a játszmáid számát és a villám-, rapid- és klasszikus játékidődet tároljuk, utóbbit a folyó év január 1-jétől, valamint a legutóbb lekért játszma időpontját — játszmalépéseket nem. Azt, hogy ez az idő edzésnek számít-e, az edzéscéloknál állíthatod be. Ha törlöd a felhasználónevet a profilodból, a lekérdezés megszűnik.",
       "thirdLogging": "Elasticsearch/Kibana: saját üzemeltetésű naplózás/monitorozás az infrastruktúránkon.",
       "thirdPush": "A böngészőgyártók push-szolgáltatásai: csak ha bekapcsolod a push-értesítéseket — részletek a „Push-értesítések” részben.",
       "thirdHosting": "Tárhely: saját szerver-infrastruktúrán működik TLS fordított proxy-val.",
@@ -3458,13 +3458,19 @@
         "OtbGame": "OTB game (rapid/classical)",
         "OfflinePuzzle": "Offline puzzle training",
         "OfflineStudy": "Offline study",
-        "Coaching": "Lesson / coaching"
+        "Coaching": "Lesson / coaching",
+        "Blitz": "Villámjátszma (bullet is)",
+        "Rapid": "Rapidjátszma",
+        "Classical": "Klasszikus játszma (idő)"
       },
       "kindsShort": {
         "OtbGame": "OTB játszma",
         "OfflinePuzzle": "Feladványok",
         "OfflineStudy": "Tanulás",
-        "Coaching": "Edzés"
+        "Coaching": "Edzés",
+        "Blitz": "Villám",
+        "Rapid": "Rapid",
+        "Classical": "Klasszikus"
       }
     },
     "title": "Edzéscélok",
@@ -3497,12 +3503,17 @@
       "play": "Játék"
     },
     "syncPlay": "Játékidő frissítése",
+    "onlineGames": {
+      "label": "Az online játszmák számítsanak edzésidőnek",
+      "hint": "Villám-, rapid- és klasszikus játszmák a Lichessről és a chess.comról, levelezési játszmák nélkül. A korábbi napokra is érvényes.",
+      "loading": "Az idei játszmák lekérése még folyamatban van."
+    },
     "syncDone": "Játékidő frissítve.",
     "syncCooldown": "A játékidő épp most frissült — próbáld újra {{minutes}} perc múlva.",
     "history": "Daily history",
     "dateCol": "Date",
     "dailyGoal": "Edzésidő",
-    "dailyHint": "Egyetlen napi edzésidő-célt állíts be – a feladványok, a tanfolyamok, a Woodpecker és a Chessable együtt számítanak bele.",
+    "dailyHint": "Egyetlen napi edzésidő-célt állíts be – a feladványok, a tanfolyamok, a Woodpecker, a Chessable és a lejátszott játszmák együtt számítanak bele.",
     "total": "Total",
     "breakdownBySource": "By source",
     "breakdownByTheme": "By theme",
@@ -3511,7 +3522,9 @@
       "courseBook": "Courses / books",
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
-      "boardGame": "Táblás játszmák",
+      "blitz": "Villám",
+      "rapid": "Rapid",
+      "classical": "Klasszikus",
       "lesson": "Edzői órák",
       "rct": "Real Chess Training"
     },
@@ -8373,7 +8386,9 @@
         "puzzles": "Feladatok",
         "courses": "Kurzusok",
         "woodpecker": "Woodpecker",
-        "board": "Táblás játszmák",
+        "blitz": "Villám",
+        "rapid": "Rapid",
+        "classical": "Klasszikus",
         "offline": "Offline edzés",
         "lessons": "Edzői órák",
         "rct": "Real Chess Training"

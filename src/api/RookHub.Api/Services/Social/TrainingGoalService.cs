@@ -67,6 +67,11 @@ public class TrainingGoalService
     /// <summary>Entfernt den persönlichen Override → der User fällt auf die Gruppen-Vorlage (falls vorhanden) zurück.</summary>
     public Task<TrainingGoalDto> DeletePersonalGoalAsync(int userId) => _goals.DeletePersonalGoalAsync(userId);
 
+    /// <summary>„Online-Partien als Trainingszeit zählen“ (je Konto, Vorgabe an).</summary>
+    public Task<OnlineGameSettingsDto> GetOnlineGamesAsync(int userId) => _goals.GetOnlineGamesAsync(userId);
+
+    public Task<OnlineGameSettingsDto> SetOnlineGamesAsync(int userId, bool count) => _goals.SetOnlineGamesAsync(userId, count);
+
     public Task<TrainingGoalDto> GetGroupGoalAsync(int groupId) => _goals.GetGroupGoalAsync(groupId);
 
     public Task<TrainingGoalDto> SetGroupGoalAsync(int groupId, TrainingGoalInputDto dto) => _goals.SetGroupGoalAsync(groupId, dto);

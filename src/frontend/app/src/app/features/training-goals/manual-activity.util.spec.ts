@@ -8,8 +8,8 @@ describe('manual-activity.util', () => {
     expect(isMinutesKind('Coaching')).toBeTrue();
   });
 
-  it('MANUAL_KINDS covers all four kinds and its minutes flag matches isMinutesKind', () => {
-    expect(MANUAL_KINDS.map(k => k.kind)).toEqual(['OtbGame', 'OfflinePuzzle', 'OfflineStudy', 'Coaching']);
+  it('MANUAL_KINDS covers all seven kinds and its minutes flag matches isMinutesKind', () => {
+    expect(MANUAL_KINDS.map(k => k.kind)).toEqual(['OtbGame', 'OfflinePuzzle', 'OfflineStudy', 'Coaching', 'Blitz', 'Rapid', 'Classical']);
     for (const { kind, minutes } of MANUAL_KINDS) {
       expect(minutes).toBe(isMinutesKind(kind));
     }

@@ -164,6 +164,7 @@ public partial class AppDbContext : DbContext
     public DbSet<GroupTrainingGoal> GroupTrainingGoals => Set<GroupTrainingGoal>();
     public DbSet<UserTrainingGoal> UserTrainingGoals => Set<UserTrainingGoal>();
     public DbSet<PlayTimeDaily> PlayTimeDailies => Set<PlayTimeDaily>();
+    public DbSet<OnlineGameTime> OnlineGameTimes => Set<OnlineGameTime>();
     public DbSet<PlayTimeSync> PlayTimeSyncs => Set<PlayTimeSync>();
     public DbSet<YearReview> YearReviews => Set<YearReview>();
     public DbSet<RctTrainingDay> RctTrainingDays => Set<RctTrainingDay>();

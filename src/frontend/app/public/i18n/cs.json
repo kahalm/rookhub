@@ -1010,7 +1010,6 @@
       "thirdDiscord": "Discord: pouze při dobrovolném propojení účtu (Discord ID/jméno) pro zobrazení v RookHub Discord botu.",
       "thirdChessresults": "chess-results.com: turnajová data jsou načítána na straně serveru, pokud nastavíte ChessResults ID nebo načítáte turnaje.",
       "thirdChesstools": "api.chesstools.org: když hledáte hráče na ratingové listině FIDE (např. v profilu nebo pro turnajovou historii), náš server pošle této službě zadané jméno (příjmení, jméno) a obdrží odpovídající záznamy z listiny FIDE. Vaše IP adresa ani účet se nepředávají.",
-      "thirdChesssites": "Chess.com / Lichess: pokud v profilu uložíte uživatelské jméno pro tyto platformy, náš server automaticky dotazuje jejich veřejná API partií — ve výchozím stavu na pozadí každých 6 hodin, dokud máte aktivní týdenní cíl „partie“, a pokaždé, když v tréninkových cílech spustíte ruční synchronizaci. Vaše uživatelské jméno na dané platformě se jí předává; chess.com provozuje poskytovatel z USA (předání do třetí země). Ukládáme jen počet vašich partií rapid/klasických za den a čas naposledy stažené partie — žádné tahy. Odstranění uživatelského jména z profilu tyto dotazy ukončí.",
       "thirdLogging": "Elasticsearch/Kibana: vlastní hostování protokolů/monitoringu na naší infrastruktuře.",
       "thirdPush": "Push služby výrobců prohlížečů: jen pokud zapnete push oznámení — podrobnosti v „Push oznámení“.",
       "thirdHosting": "Hosting: provozováno na vlastní serverové infrastruktuře s TLS reverzním proxy.",

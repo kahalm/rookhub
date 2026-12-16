@@ -73,7 +73,7 @@ describe('ManualActivitiesCardComponent Art-Feld (d12-rk-offline-aktivitaet-art-
     for (const lang of ['de', 'en', 'hr', 'hu']) {
       const res = await fetch(`/i18n/${lang}.json`).then(r => r.ok ? r : fetch(`/base/i18n/${lang}.json`));
       const m = (await res.json()).trainingGoals.manual as { kinds: Record<string, string>; kindsShort: Record<string, string> };
-      for (const k of ['OtbGame', 'OfflinePuzzle', 'OfflineStudy', 'Coaching']) {
+      for (const k of ['OtbGame', 'OfflinePuzzle', 'OfflineStudy', 'Coaching', 'Blitz', 'Rapid', 'Classical']) {
         expect(m.kindsShort[k]).withContext(`${lang}.${k}`).toBeTruthy();
         expect(m.kindsShort[k].length).withContext(`${lang}.${k}`).toBeLessThanOrEqual(m.kinds[k].length);
         expect(m.kindsShort[k].length).withContext(`${lang}.${k} kurz`).toBeLessThanOrEqual(16);

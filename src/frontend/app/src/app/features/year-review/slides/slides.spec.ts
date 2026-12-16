@@ -49,15 +49,25 @@ describe('Jahresrückblick: Folien', () => {
     expect(by('days')).not.toContain('ownEntry');
   });
 
-  it('Partien am Brett stehen als eigene Zeile der Trainingszeit', () => {
+  it('Blitz, Schnellschach und Klassisch stehen als eigene Zeilen der Trainingszeit', () => {
     const r = sampleReview();
-    expect(texts(build(r)[1]).join('|')).not.toContain('board');
-    r.time = { ...r.time, boardGameSeconds: 89_000, lessonSeconds: 95_000, rctSeconds: 7_200, totalSeconds: r.time.totalSeconds + 191_200 };
+    expect(texts(build(r)[1]).join('|')).not.toMatch(/blitz|rapid|classical/);
+    r.time = { ...r.time, blitzSeconds: 50_000, rapidSeconds: 9_000, classicalSeconds: 89_000, lessonSeconds: 95_000, rctSeconds: 7_200, totalSeconds: r.time.totalSeconds + 250_200 };
     const t = texts(build(r)[1]);
-    expect(t).toContain('board');
-    expect(t).toContain('lessons');
-    expect(t).toContain('rct');
-    expect(t.indexOf('board')).toBeLessThan(t.indexOf('puzzles'));
+    for (const s of ['blitz', 'rapid', 'classical', 'lessons', 'rct']) expect(t).toContain(s);
+    expect(t.indexOf('classical')).toBeLessThan(t.indexOf('puzzles'));
+  });
+
+  it('zehn Quellen bleiben auf jedem Bild lesbar', () => {
+    const r = sampleReview();
+    r.time = { ...r.time, woodpeckerSeconds: 9_000, blitzSeconds: 50_000, rapidSeconds: 9_000, classicalSeconds: 89_000, lessonSeconds: 95_000, rctSeconds: 7_200 };
+    const slide = build(r)[1];
+    for (const format of ['wide', 'post', 'story'] as const) {
+      const svg = new DOMParser().parseFromString(slide.svg(format), 'image/svg+xml');
+      const rows = [...svg.querySelectorAll('text')].filter(t => ['blitz', 'rapid', 'classical', 'woodpecker', 'rct', 'lessons'].includes(t.textContent!));
+      expect(rows.length).withContext(format).toBe(6);
+      for (const t of rows) expect(+t.getAttribute('font-size')!).withContext(format).toBeGreaterThan(26);
+    }
   });
 
   it('abgeschalteter Gegnername steht nirgends, Titel und Wertung bleiben', () => {

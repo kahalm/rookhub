@@ -1,7 +1,7 @@
 namespace RookHub.Api.Services.Social.TrainingGoals;
 
 /// <summary>Aufzeichnungs-Quelle einer Zeit-Scheibe (Index in <see cref="DayBuckets.Source"/>).</summary>
-internal enum TrainingSource { RandomPuzzle = 0, CourseBook = 1, Chessable = 2, Woodpecker = 3, BoardGame = 4, Lesson = 5, Rct = 6 }
+internal enum TrainingSource { RandomPuzzle = 0, CourseBook = 1, Chessable = 2, Woodpecker = 3, Classical = 4, Lesson = 5, Rct = 6, Blitz = 7, Rapid = 8 }
 
 /// <summary>Thema einer Zeit-Scheibe (Index in <see cref="DayBuckets.Theme"/>).</summary>
 internal enum TrainingTheme { Opening = 0, Middlegame = 1, Endgame = 2, Tactics = 3, Other = 4 }
@@ -32,6 +32,8 @@ internal static class TrainingCaps
     public const int PerSessionCapSeconds = 14400; // 4 h
     /// <summary>Obergrenze je Partie am Brett (12 h = höchste eigene Angabe) — kürzt keine echte Partie.</summary>
     public const int PerBoardGameCapSeconds = 12 * 3600;
+    /// <summary>Online gespielte Zeit je Tag, Plattform und Kategorie: mehr als ein Tag hat der Tag nicht (je Partie deckelt schon der Abruf).</summary>
+    public const int OnlineGameDayCapSeconds = 24 * 3600;
     /// <summary>Obergrenze einer aufgezeichneten Trainerstunde.</summary>
     public const int PerLessonCapSeconds = 6 * 3600;
     /// <summary>Rechenzeit in „Real Chess Training“ je Tag: was darüber liegt, ist ein vergessener Tab.</summary>

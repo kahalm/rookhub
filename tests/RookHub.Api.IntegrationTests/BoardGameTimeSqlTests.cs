@@ -57,7 +57,7 @@ public class BoardGameTimeSqlTests(BoardGameTimeFixture fixture) : IAsyncLifetim
         var service = new BoardGameTimeService(_db);
         Assert.Equal(2 * 14400, (await service.ListAsync(user.Id)).Sum(g => g.Seconds));
         Assert.Equal(300 * 60, (await service.SetAsync(user.Id, sheet.Id, 300))!.Seconds);
-        Assert.Equal(14400 + 300 * 60, (await new TrainingGoalService(_db).GetTrackerAsync(user.Id, 4)).BreakdownBySource.BoardGameSeconds);
+        Assert.Equal(14400 + 300 * 60, (await new TrainingGoalService(_db).GetTrackerAsync(user.Id, 4)).BreakdownBySource.ClassicalSeconds);
 
         // Migration ein zweites Mal: Spalten da, Herkunft der Kopie nachgetragen.
         var migrations = _db.GetService<IMigrationsAssembly>();
@@ -95,7 +95,7 @@ public class BoardGameTimeSqlTests(BoardGameTimeFixture fixture) : IAsyncLifetim
 
         Assert.Equal([day.AddDays(2), day.AddDays(1), day], (await new BoardGameTimeService(_db).ListAsync(user.Id)).Select(g => g.Date!.Value));
         var tracker = await new TrainingGoalService(_db).GetTrackerAsync(user.Id, 4);
-        Assert.Equal((3 * 14400, 3700), (tracker.BreakdownBySource.BoardGameSeconds, tracker.BreakdownBySource.LessonSeconds));
+        Assert.Equal((3 * 14400, 3700), (tracker.BreakdownBySource.ClassicalSeconds, tracker.BreakdownBySource.LessonSeconds));
 
         var migrations = _db.GetService<IMigrationsAssembly>();
         var type = migrations.Migrations.Single(m => m.Key.EndsWith("_BoardGameRounds")).Value;

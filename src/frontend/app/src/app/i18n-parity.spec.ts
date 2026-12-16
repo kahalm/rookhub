@@ -374,7 +374,7 @@ describe('i18n Sprachdateien', () => {
       'legal.privacy.push': 'bd17bd0f', 'legal.privacy.thirdTitle': '0883fee4',
       'legal.privacy.thirdIntro': '66056906', 'legal.privacy.thirdDiscord': 'd11a95bf',
       'legal.privacy.thirdChessresults': 'c7a5e460', 'legal.privacy.thirdChesstools': 'ff419e7e',
-      'legal.privacy.thirdChesssites': '4b700680', 'legal.privacy.thirdLogging': '1c02fd53',
+      'legal.privacy.thirdChesssites': '37f5c90a', 'legal.privacy.thirdLogging': '1c02fd53',
       'legal.privacy.thirdPush': 'cc6bd48f', 'legal.privacy.thirdHosting': '6325d96e',
       'legal.privacy.thirdTextLlm': '2f09a2f3',
       'legal.privacy.aiTitle': 'e8a69c8d',

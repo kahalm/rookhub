@@ -1010,7 +1010,6 @@
       "thirdDiscord": "Discord: chỉ khi liên kết tài khoản tự nguyện (ID Discord/tên) để hiển thị trong bot Discord của RookHub.",
       "thirdChessresults": "chess-results.com: dữ liệu giải đấu được lấy phía máy chủ khi bạn đặt ID ChessResults hoặc tải giải đấu.",
       "thirdChesstools": "api.chesstools.org: khi bạn tìm một kỳ thủ trong danh sách xếp hạng FIDE (ví dụ trong hồ sơ hoặc cho lịch sử giải đấu), máy chủ gửi tên bạn nhập (họ, tên) tới dịch vụ này và nhận các mục phù hợp của danh sách FIDE. Địa chỉ IP và tài khoản của bạn không được gửi.",
-      "thirdChesssites": "Chess.com / Lichess: nếu bạn lưu tên người dùng của các nền tảng này trong hồ sơ, máy chủ sẽ tự động truy vấn API ván cờ công khai của chúng — mặc định chạy nền mỗi 6 giờ khi bạn có mục tiêu “ván cờ” hàng tuần đang hoạt động, và mỗi khi bạn tự đồng bộ trong mục tiêu luyện tập. Tên người dùng của bạn trên nền tảng đó được gửi tới nó; chess.com do một nhà cung cấp Hoa Kỳ vận hành (chuyển dữ liệu sang nước thứ ba). Chúng tôi chỉ lưu số ván rapid/cờ chậm mỗi ngày và thời điểm của ván lấy gần nhất — không lưu nước đi. Xóa tên người dùng trong hồ sơ sẽ dừng các truy vấn này.",
       "thirdLogging": "Elasticsearch/Kibana: ghi nhật ký/giám sát tự lưu trữ trên cơ sở hạ tầng của chúng tôi.",
       "thirdPush": "Dịch vụ đẩy của các hãng trình duyệt: chỉ khi bạn bật thông báo đẩy — chi tiết ở “Thông báo đẩy”.",
       "thirdHosting": "Lưu trữ: vận hành trên cơ sở hạ tầng máy chủ riêng với proxy ngược TLS.",

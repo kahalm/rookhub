@@ -214,8 +214,8 @@ public class BoardGameRoundsTests : IDisposable
             D(10, 4), D(10, 24), D(11, 6), D(11, 8), D(11, 13), D(11, 20), D(11, 27), D(11, 28), D(12, 4)], counted.Select(g => g.Date!.Value).Order());
 
         var review = (await new YearReviewService(_db, new YearReviewWins(_db), null, new Clock()).GetOwnAsync(User, 2026)).Review;
-        Assert.Equal((11, 12, 23 * 14400L), (review.Games.League, review.Games.Tournament, review.Time.BoardGameSeconds));
-        Assert.Equal(23 * 14400, (await new TrainingGoalService(_db).GetDailySeriesAsync(User)).Days.Sum(d => d.BySource.BoardGameSeconds));
+        Assert.Equal((11, 12, 23 * 14400L), (review.Games.League, review.Games.Tournament, review.Time.ClassicalSeconds));
+        Assert.Equal(23 * 14400, (await new TrainingGoalService(_db).GetDailySeriesAsync(User)).Days.Sum(d => d.BySource.ClassicalSeconds));
     }
 
     private sealed class Clock : TimeProvider

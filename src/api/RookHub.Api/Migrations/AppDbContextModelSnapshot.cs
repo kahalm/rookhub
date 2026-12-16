@@ -7100,6 +7100,47 @@ namespace RookHub.Api.Migrations
                     b.ToTable("NotificationPushSettings");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.OnlineGameTime", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("Batch")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("Day")
+                        .HasColumnType("date");
+
+                    b.Property<int>("Games")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<int>("Seconds")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Speed")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Day");
+
+                    b.HasIndex("UserId", "Platform", "Batch", "Day", "Speed")
+                        .IsUnique();
+
+                    b.ToTable("OnlineGameTimes");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.OwnGameSummary", b =>
                 {
                     b.Property<int>("Id")
@@ -7272,6 +7313,26 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("varchar(16)");
+
+                    b.Property<string>("TimeAccount")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<DateTime?>("TimeBackfilledAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("TimeCheckedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("TimeError")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<DateOnly?>("TimeFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("TimeNext")
+                        .HasColumnType("date");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -10203,6 +10264,9 @@ namespace RookHub.Api.Migrations
                     b.Property<DateTime?>("ChessableDisclaimerAcceptedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<bool>("CountOnlineGames")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("CourseLanguagesJson")
                         .HasColumnType("longtext");
 
@@ -12843,6 +12907,17 @@ namespace RookHub.Api.Migrations
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.NotificationPushSetting", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.OnlineGameTime", b =>
                 {
                     b.HasOne("RookHub.Api.Models.AppUser", "User")
                         .WithMany()

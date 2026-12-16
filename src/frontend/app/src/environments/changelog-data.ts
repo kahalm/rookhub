@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.162.0', date: '2026-12-16', changes: [
+      {
+        en: 'The time you spend playing now counts as training time, split into blitz, rapid and classical: in your daily goal, your history and your year in review. Blitz includes bullet, classical includes your over-the-board games. If a Lichess or chess.com name is in your profile, your online games since 1 January are added automatically, correspondence games excepted. You can switch this off in the training goals.',
+        de: 'Deine Spielzeit zählt jetzt als Trainingszeit, getrennt nach Blitz, Schnellschach und Klassisch: im Tagesziel, im Verlauf und im Jahresrückblick. Zu Blitz gehört auch Bullet, zu Klassisch gehören deine Partien am Brett. Steht ein Lichess- oder chess.com-Name in deinem Profil, kommen deine Online-Partien seit 1. Jänner von selbst dazu, außer Fernpartien. In den Trainingszielen kannst du das abschalten.',
+      },
+      {
+        en: 'Blitz, rapid and classical games can also be logged by hand in minutes and timed with the dashboard timer.',
+        de: 'Blitz, Schnellschach und klassische Partien lassen sich auch von Hand in Minuten eintragen und mit dem Timer im Dashboard stoppen.',
+      },
+      {
+        en: 'The history in the training goals only shows the sources you actually used, so the table fits on the page.',
+        de: 'Der Verlauf in den Trainingszielen zeigt nur noch Quellen, in denen Zeit angefallen ist, damit die Tabelle auf die Seite passt.',
+      },
+    ],
+  },
+  {
     version: '1.161.0', date: '2026-12-16', changes: [
       {
         en: 'If you have connected your account in Real Chess Training, the time you spend calculating there now counts as training time here too: in your daily goal, your history and your year in review. Only time from now on counts, and only the seconds per day are transferred.',

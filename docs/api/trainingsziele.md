@@ -4,9 +4,9 @@
 
 Tagesziele Puzzles/Buch-Kurs/**Chessable** (in Minuten) + wöchentliches Spielen-Ziel (Anzahl Rapid-/Classical-Partien pro ISO-Woche) + Wochenziel (volle Tage); effektives Ziel = persönlicher Override > zuletzt aktualisierte Gruppen-Vorlage > keins. Tracker aggregiert je UTC-Tag die verbrachte Zeit (Pro-Einzelpuzzle-Clamp 1800 s, Chessable-Häppchen-Clamp 3600 s) für Puzzles/Buch/Chessable + die Partienzahl für Spielen und markiert Tage none/partial/full (**Tagesstatus aus Puzzles + Buch + Chessable** — Spielen ist ein Wochenziel). Kategorien-Quellen: Puzzles = PuzzleAttempt + EndlessSession + BookPuzzleAttempt; Buch/Kurs = **alle CourseAttempts** (Quelle courseBook, `CourseProgress`; `Book.Kind` spielt keine Rolle; Thema aus den Buch-Themen-Tags `Book.Themes`, bei mehreren Tags gleichmäßig aufgeteilt, leer = Taktik; **jeder** Kurs-Versuch zählt, nicht nur die Erstlösung); **Chessable = ChessableActivity** (aktive Trainingszeit, von der RepCheck-Extension via `POST /api/extension/training-activity` gemeldet). **Woodpecker = WoodpeckerAttempt** (eigene Quelle `woodpecker`/`WoodpeckerSeconds` seit 1.008.0, `WoodpeckerProgress`): fest Taktik, Deckel 1800 s je Versuch; ein Zyklus-1-Versuch, den `WoodpeckerService.ImportCourseAttemptsAsync` aus einem Kurs-Versuch übernommen hat (gleiches Konto, gleiche Aufgabe, gleiches `AttemptedAt`), zählt NICHT noch einmal — seine Zeit steckt schon in courseBook. Logik hinter der Fassade `TrainingGoalService` (Oberfläche für Controller, Bot-Statistik, ClubHub, Spielzeit-Abgleich, Extension) in `Services/Social/TrainingGoals/` (Codereview N9-008): `TrainingGoalStore` (Ziel-Auflösung + Vorlagen), `ChessableActivityLog`, `ManualActivityLog`, `ActivityTimerStore` (Vorlagen + Timer); je Quelle eine Abfrage + reine Zusammenführung (`PuzzleProgress`, `CourseProgress`, `ChessableProgress`, `WoodpeckerProgress`, `PlayProgress`, `ManualProgress`, gebündelt in `TrainingAggregation`, Deckel in `TrainingCaps`), reine Projektion auf Tracker/Tagesreihe/Heute samt Wochenanfang Montag in `TrainingDayProjection`; Admin-Vorlage je Gruppe siehe Gruppen-Tabelle.
 
-**Manuelle Offline-Aktivitäten** (selbst gemeldet, korrigierbar): `ManualActivities` (`/api/training-goals/manual` GET/POST/PUT/DELETE) speist **dieselben bestehenden Kategorien** — kein neues Ziel-Feld. Mapping je `ManualActivityKind`: **OtbGame** → Spielen (+Amount Partien/Tag, Cap 50), **OfflinePuzzle** → Puzzles (Amount Min), **OfflineStudy** + **Coaching** → Buch/Kurs (Amount Min); Minuten-Arten via `PerSessionCapSeconds` (4 h) gedeckelt. Tage mit ≥1 manuellem Eintrag liefern `TrackerDayDto.HasManual=true` (Tracker-Marker „manuell").
+**Manuelle Offline-Aktivitäten** (selbst gemeldet, korrigierbar): `ManualActivities` (`/api/training-goals/manual` GET/POST/PUT/DELETE) speist **dieselben bestehenden Kategorien** — kein neues Ziel-Feld. Mapping je `ManualActivityKind`: **OtbGame** → Spielen (+Amount Partien/Tag, Cap 50), **OfflinePuzzle** → Puzzles (Amount Min), **OfflineStudy** + **Coaching** → Buch/Kurs (Amount Min), **Blitz**/**Rapid**/**Classical** (4/5/6 in der Datenbank, 1.162.0) → Spielzeit-Quelle der Kategorie (Amount Min, zählt nicht in „Spielen“); Minuten-Arten via `PerSessionCapSeconds` (4 h) gedeckelt. Tage mit ≥1 manuellem Eintrag liefern `TrackerDayDto.HasManual=true` (Tracker-Marker „manuell").
 
-Spielen-Tracking: `PlayTimeService` (typed HttpClient) holt Lichess exakt (createdAt/lastMoveAt) + chess.com Best-Effort (PGN-Header UTCDate/UTCTime↔EndDate/EndTime) öffentlich ohne Login; `PlayTimeSyncService` (BackgroundService, `PlayTime:IntervalHours`=6) + manueller `/sync-play`-Button. Gezählt: Lichess `speed` rapid+classical, chess.com `time_class` rapid (keine eigene classical-Live-Klasse); Bullet/Blitz/Korrespondenz zählen nicht.
+Spielen-Tracking: `PlayTimeService` (typed HttpClient) holt Lichess exakt (createdAt/lastMoveAt) + chess.com Best-Effort (PGN-Header UTCDate/UTCTime↔EndDate/EndTime) öffentlich ohne Login; `PlayTimeSyncService` (BackgroundService, `PlayTime:IntervalHours`=6) + manueller `/sync-play`-Button. Die gespielte ZEIT ist davon getrennt, siehe „Spielzeit“ unten. Gezählt: Lichess `speed` rapid+classical, chess.com `time_class` rapid (keine eigene classical-Live-Klasse); Bullet/Blitz/Korrespondenz zählen nicht.
 
 | Methode | Endpoint | Auth | Zweck |
 |---------|----------|------|-------|
@@ -17,15 +17,17 @@ Spielen-Tracking: `PlayTimeService` (typed HttpClient) holt Lichess exakt (creat
 | GET | `/api/training-goals/tracker?weeks=27` | Auth | Tagesreihe (nur Tage mit Aktivität) für die Tracker-Heatmap; je Tag auch PlayGames (informativ) |
 | GET | `/api/training-goals/daily-series` | Auth | Vollständige Tagesreihe (ganze Historie, **ungedeckelt** durch das 53-Wochen-Fenster), je Tag bySource+byTheme — Basis für die client-seitig umschaltbare Perioden-Aufschlüsselung (Tag/Woche/Monat/Jahr/Gesamt mit Durchschalten) |
 | POST | `/api/training-goals/sync-play` | Auth | Gespielte Rapid-/Classical-Partien (Lichess/chess.com) des eigenen Users sofort synchronisieren. Je Plattform höchstens alle 5 min (`PlayTimeService.ManualSyncCooldown`; sonst `synced: false` + `retryAfterSeconds`), dazu Rate-Limit `sync-play` (3/min je Konto) gegen parallele Anfragen; der Hintergrund-Sync ist ausgenommen (Codereview F5-002) |
+| GET | `/api/training-goals/online-games` | Auth | Schalter „Online-Partien als Trainingszeit zählen“: `{ count, linked, loading }` (`linked` = Name im Profil, `loading` = das laufende Jahr wird noch geholt) |
+| PUT | `/api/training-goals/online-games` | Auth | `{ count }` setzen; wirkt auch auf vergangene Tage |
 | GET | `/api/training-goals/manual?take=200` | Auth | Eigene manuell eingetragene Offline-Aktivitäten (neueste zuerst) |
-| POST | `/api/training-goals/manual` | Auth | Manuelle Offline-Aktivität anlegen `{ date (yyyy-MM-dd, nicht Zukunft), kind, amount, note? }` — `kind` ∈ OtbGame/OfflinePuzzle/OfflineStudy/Coaching; `amount` = Partienzahl (OtbGame, 1–50) bzw. Minuten (sonst, 1–600), serverseitig geklemmt. 400 bei ungültigem/Zukunfts-Datum |
+| POST | `/api/training-goals/manual` | Auth | Manuelle Offline-Aktivität anlegen `{ date (yyyy-MM-dd, nicht Zukunft), kind, amount, note? }` — `kind` ∈ OtbGame/OfflinePuzzle/OfflineStudy/Coaching/Blitz/Rapid/Classical; `amount` = Partienzahl (OtbGame, 1–50) bzw. Minuten (sonst, 1–600), serverseitig geklemmt. 400 bei ungültigem/Zukunfts-Datum |
 | PUT | `/api/training-goals/manual/{id}` | Auth | Eigene manuelle Aktivität ändern (404 wenn nicht vorhanden/nicht eigene) |
 | DELETE | `/api/training-goals/manual/{id}` | Auth | Eigene manuelle Aktivität löschen (404 wenn nicht vorhanden/nicht eigene) |
 | POST | `/api/training-goals/timer/start?replace=` | Auth | Offline-Timer starten (`{ presetId }` oder `{ label, kind, theme? }`). Läuft schon einer: ohne `replace=true` 409 `{ message, timer }` mit dem laufenden Timer (F5-008; vorher wurde er still verworfen), mit `replace=true` ersetzt — ohne Eintrag. Die Dashboard-Kachel schickt `replace` nur nach der Rückfrage „Es läuft bereits ein Timer …“ und zeigt bei 409 den laufenden Timer; ein Poll-Fehler behält den letzten Zustand. |
 
 ## Partien am Brett (1.159.0, alle Quellen seit 1.160.0)
 
-Alle eigenen klassischen Brettpartien zählen als Trainingszeit: eigene Quelle `boardGameSeconds` (Thema „Sonstiges“), am Tag der
+Alle eigenen klassischen Brettpartien zählen als Trainingszeit: Quelle `classicalSeconds` („Klassisch“, bis 1.161.0 eigene Quelle „Partien am Brett“; Thema „Sonstiges“), am Tag der
 PARTIE, in Tagesziel, Verlauf, Tagesstatus, Serie und Jahresrückblick. Gerechnet wird bei jedem Abruf (`BoardGameTimes`), es gibt
 keine zweite Ablage — löschen, korrigieren und neu einlesen wirken von selbst, Altes zählt rückwirkend. Dieselbe Liste liefert die
 PARTIENZAHL „Am Brett“ des Jahresrückblicks (`kind`: `league`/`tournament`). Das Spielen-Ziel (`playGames`) bleibt unberührt.
@@ -64,6 +66,30 @@ PARTIENZAHL „Am Brett“ des Jahresrückblicks (`kind`: `league`/`tournament`)
 Endpunkte: `docs/api/gespeicherte-partien.md`. Der Verlauf der Trainingsziele nennt Partien ohne Datum mit Link zum Nachtragen.
 
 Die Partien der Spielerkarte brauchen einen Crawler, der `games` liefert, und Kartenfassung 5 (`docs/api/turnierverlauf.md`).
+
+## Spielzeit: Blitz, Schnellschach, Klassisch (1.162.0)
+
+Drei Quellen (`blitzSeconds`, `rapidSeconds`, `classicalSeconds`, Thema „Sonstiges“), überall wie die anderen: Tagesziel, Verlauf,
+Trainingstage, Serie, Jahresrückblick. Gespeist aus Online-Partien, Handeinträgen und bei Klassisch den Partien am Brett (oben).
+
+- **Kategorie** nennt die Plattform: Blitz = Blitz, Bullet, UltraBullet; Schnellschach = Rapid; Klassisch = Lichess `classical`
+  (chess.com hat keine eigene Klasse). Gewertet und ungewertet, auch Varianten. Fernpartien nie.
+- **Dauer** = Partiebeginn bis Partieende: chess.com `UTCDate/UTCTime` bis `EndDate/EndTime` (sonst `end_time`), Lichess `createdAt`
+  bis `lastMoveAt`. Fehlende, leere oder negative Dauer zählt nicht, höchstens 4 h je Partie. Tag = UTC-Tag des Beginns.
+- **Ablage** `OnlineGameTimes`: Sekunden und Partien je Konto, Plattform, Tag und Kategorie. Geschrieben wird die Summe einer
+  Abruf-Einheit (`Batch`: chess.com Monatsarchiv, Lichess Tag), nie ein Zuwachs — ein wiederholter Abruf zählt nichts doppelt.
+  Liefert die Plattform weniger Partien als gespeichert, bleibt der gespeicherte Stand.
+- **Nachholen** (`PlayTimeService.GameTimes.cs`): beim ersten Lauf das laufende Jahr ab 1. Jänner, für jedes Konto mit verknüpftem
+  Namen, auch ohne Spielen-Ziel. Monat für Monat bzw. Seite für Seite (150 Partien) mit Pause; der Fortschritt steht nach jedem Stück in
+  `PlayTimeSyncs.TimeNext`. Der Hintergrunddienst prüft alle 10 min, was offen ist; nach einem Fehler frühestens 30 min später weiter,
+  nach „zu viele Anfragen“ pausiert die Plattform für den ganzen Lauf. Danach liest jeder Lauf nur das Ende neu (chess.com Vormonat und
+  laufender Monat, Lichess ab gestern), ebenso der Knopf „Spielzeit aktualisieren“.
+- **Fertig** ist das Nachholen, wenn `PlayTimeSyncs.TimeBackfilledAt` gesetzt ist (eine Zeile je Plattform; `TimeFrom` = ab wann
+  erfasst, `TimeAccount` = für welchen Namen, `TimeError` = letzter Fehler). Ein anderer Benutzername im Profil beginnt von vorn.
+- **Schalter** „Online-Partien als Trainingszeit zählen“ (`UserProfiles.CountOnlineGames`, Vorgabe an): gilt nur für Online-Partien
+  und wirkt beim Rechnen, also auch rückwirkend; geholt wird trotzdem.
+- Das Wochenziel „Spielen“ und die Partienzahlen sind davon unberührt.
+- **Nicht erkennbar**: eine online gespielte Partie, die zusätzlich von Hand eingetragen ist, zählt doppelt. Gelöscht wird nichts von selbst.
 
 ## Trainerstunden (1.160.0)
 

@@ -29,8 +29,11 @@ export interface SourceBreakdown {
   chessableSeconds: number;
   /** Woodpecker-Training (eigene Versuche; aus Kursen übernommene Zyklus-1-Versuche zählen unter courseBookSeconds). */
   woodpeckerSeconds: number;
-  /** Partien am Brett: eigene klassische Partien (Uhr oder pauschal 4 h). */
-  boardGameSeconds: number;
+  /** Gespieltes Blitz (online auch Bullet) und Schnellschach, von Hand eingetragen oder online. */
+  blitzSeconds: number;
+  rapidSeconds: number;
+  /** Klassisch gespielt: eigene Partien am Brett (Uhr oder pauschal 4 h), online, von Hand. */
+  classicalSeconds: number;
   /** Trainerstunden: Dauer der eigenen Aufnahmen am Tag der Stunde. */
   lessonSeconds: number;
   /** Aktive Rechenzeit in „Real Chess Training“ (verbundenes Konto). */
@@ -52,7 +55,9 @@ export const SOURCE_KEYS: { key: keyof SourceBreakdown; label: string }[] = [
   { key: 'courseBookSeconds', label: 'courseBook' },
   { key: 'chessableSeconds', label: 'chessable' },
   { key: 'woodpeckerSeconds', label: 'woodpecker' },
-  { key: 'boardGameSeconds', label: 'boardGame' },
+  { key: 'blitzSeconds', label: 'blitz' },
+  { key: 'rapidSeconds', label: 'rapid' },
+  { key: 'classicalSeconds', label: 'classical' },
   { key: 'lessonSeconds', label: 'lesson' },
   { key: 'rctSeconds', label: 'rct' },
 ];
@@ -80,7 +85,16 @@ export interface TrackerDay {
 }
 
 /** Art einer manuell eingetragenen Offline-Aktivität (mappt je auf eine bestehende Kategorie). */
-export type ManualActivityKind = 'OtbGame' | 'OfflinePuzzle' | 'OfflineStudy' | 'Coaching';
+export type ManualActivityKind = 'OtbGame' | 'OfflinePuzzle' | 'OfflineStudy' | 'Coaching' | 'Blitz' | 'Rapid' | 'Classical';
+
+/** „Online-Partien als Trainingszeit zählen“. */
+export interface OnlineGameSettings {
+  count: boolean;
+  /** Ein Lichess- oder chess.com-Name steht im Profil. */
+  linked: boolean;
+  /** Die Partien des laufenden Jahres werden noch geholt. */
+  loading: boolean;
+}
 
 export interface ManualActivity {
   id: number;
@@ -208,6 +222,14 @@ export class TrainingGoalService {
     return this.http.post<{ synced: boolean; retryAfterSeconds?: number }>('/api/training-goals/sync-play', {});
   }
 
+  getOnlineGames(): Observable<OnlineGameSettings> {
+    return this.http.get<OnlineGameSettings>('/api/training-goals/online-games');
+  }
+
+  setOnlineGames(count: boolean): Observable<OnlineGameSettings> {
+    return this.http.put<OnlineGameSettings>('/api/training-goals/online-games', { count });
+  }
+
   /** Eigene manuell eingetragene Offline-Aktivitäten (neueste zuerst). */
   listManual(): Observable<ManualActivity[]> {
     return this.http.get<ManualActivity[]>('/api/training-goals/manual');
@@ -292,7 +314,7 @@ export class TrainingGoalService {
 export interface ActivityPreset {
   id: number;
   label: string;
-  /** Nur Minuten-Arten (OfflinePuzzle/OfflineStudy/Coaching) sind gültig. */
+  /** Nur Minuten-Arten (alle außer OtbGame) sind gültig. */
   kind: ManualActivityKind;
   theme?: ActivityTheme | null;
 }
@@ -304,7 +326,7 @@ export interface ActivityPresetInput {
 }
 
 /** Kind-Werte, die als Timer-Vorlage gültig sind (im Frontend + Backend übereinstimmend). */
-export const TIMER_KINDS: ManualActivityKind[] = ['OfflinePuzzle', 'OfflineStudy', 'Coaching'];
+export const TIMER_KINDS: ManualActivityKind[] = ['OfflinePuzzle', 'OfflineStudy', 'Coaching', 'Blitz', 'Rapid', 'Classical'];
 
 /** Aktuell laufender Offline-Trainings-Timer. */
 export interface ActivityTimer {

@@ -42,6 +42,15 @@ public class TrainingGoalController : BaseApiController
     public async Task<ActionResult<TrainingGoalDto>> DeleteOverride()
         => Ok(await _service.DeletePersonalGoalAsync(GetUserId()));
 
+    /// <summary>„Online-Partien als Trainingszeit zählen“: Schalter, ob ein Konto verknüpft ist und ob das Jahr noch geholt wird.</summary>
+    [HttpGet("online-games")]
+    public async Task<ActionResult<OnlineGameSettingsDto>> GetOnlineGames() => Ok(await _service.GetOnlineGamesAsync(GetUserId()));
+
+    /// <summary>Schalter setzen; wirkt auch auf vergangene Tage.</summary>
+    [HttpPut("online-games")]
+    public async Task<ActionResult<OnlineGameSettingsDto>> SetOnlineGames([FromBody] OnlineGameSettingsInputDto dto)
+        => Ok(await _service.SetOnlineGamesAsync(GetUserId(), dto.Count));
+
     /// <summary>Heutiger Fortschritt je Kategorie + Wochenstand.</summary>
     [HttpGet("today")]
     public async Task<ActionResult<TodayProgressDto>> Today()

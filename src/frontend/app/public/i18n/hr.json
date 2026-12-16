@@ -1122,7 +1122,7 @@
       "thirdDiscord": "Discord: samo pri dobrovoljnom povezivanju računa (Discord ID/ime) za prikaz u RookHub Discord botu.",
       "thirdChessresults": "chess-results.com: podaci o turnirima dohvaćaju se na strani poslužitelja kada postaviš ChessResults ID ili učitaš turnire.",
       "thirdChesstools": "api.chesstools.org: kad tražiš igrača na FIDE rejting listi (npr. u profilu ili za turnirsku povijest), naš poslužitelj šalje uneseno ime (prezime, ime) toj usluzi i dobiva odgovarajuće unose s FIDE liste. Tvoja IP adresa i tvoj račun pritom se ne prenose.",
-      "thirdChesssites": "Chess.com / Lichess: ako u profilu spremiš korisničko ime za te platforme, naš poslužitelj automatski šalje upite njihovim javnim sučeljima za partije — u pozadini prema zadanim postavkama svakih 6 sati dok je za tebe aktivan tjedni cilj „partije“, te pri ručnoj sinkronizaciji u ciljevima treninga. Pritom se tvoje korisničko ime na toj platformi prenosi njoj; chess.com vodi pružatelj iz SAD-a (prijenos u treću zemlju). Pohranjujemo samo broj tvojih rapid/klasičnih partija po danu i vrijeme zadnje dohvaćene partije — nikakve poteze partija. Ukloniš li korisničko ime u profilu, dohvat izostaje.",
+      "thirdChesssites": "Chess.com / Lichess: ako u profilu spremiš korisničko ime za te platforme, naš poslužitelj automatski šalje upite njihovim javnim sučeljima za partije — u pozadini prema zadanim postavkama svakih 6 sati te pri ručnoj sinkronizaciji u ciljevima treninga. Pritom se tvoje korisničko ime na toj platformi prenosi njoj; chess.com vodi pružatelj iz SAD-a (prijenos u treću zemlju). Po danu pohranjujemo samo broj tvojih partija i vrijeme igranja u blitzu, rapidu i klasičnom šahu, potonje od 1. siječnja tekuće godine, te vrijeme zadnje dohvaćene partije — nikakve poteze partija. Broji li se to vrijeme kao trening, određuješ u ciljevima treninga. Ukloniš li korisničko ime u profilu, dohvat izostaje.",
       "thirdLogging": "Elasticsearch/Kibana: vlastito hostano evidentiranje/nadzor na našoj infrastrukturi.",
       "thirdPush": "Push usluge proizvođača preglednika: samo ako uključiš push obavijesti — pojedinosti pod „Push obavijesti“.",
       "thirdHosting": "Hosting: rad na vlastitoj serverskoj infrastrukturi s TLS reverznim proxyjem.",
@@ -4637,13 +4637,19 @@
         "OtbGame": "OTB partija (rapid/classical)",
         "OfflinePuzzle": "Offline trening zadataka",
         "OfflineStudy": "Offline proučavanje",
-        "Coaching": "Sat s trenerom / lekcija"
+        "Coaching": "Sat s trenerom / lekcija",
+        "Blitz": "Odigran blitz (i bullet)",
+        "Rapid": "Odigran rapid",
+        "Classical": "Odigrana klasična partija (vrijeme)"
       },
       "kindsShort": {
         "OtbGame": "OTB partija",
         "OfflinePuzzle": "Zadaci",
         "OfflineStudy": "Proučavanje",
-        "Coaching": "Sat s trenerom"
+        "Coaching": "Sat s trenerom",
+        "Blitz": "Blitz",
+        "Rapid": "Rapid",
+        "Classical": "Klasični šah"
       }
     },
     "presets": {
@@ -4721,12 +4727,17 @@
       "play": "Igranje"
     },
     "syncPlay": "Ažuriraj vrijeme igranja",
+    "onlineGames": {
+      "label": "Ubroji online partije u vrijeme treninga",
+      "hint": "Blitz, rapid i klasične partije s Lichessa i chess.coma, bez dopisnih partija. Vrijedi i za prošle dane.",
+      "loading": "Partije ove godine još se dohvaćaju."
+    },
     "syncDone": "Vrijeme igranja ažurirano.",
     "syncCooldown": "Vrijeme igranja je upravo ažurirano — pokušaj ponovno za {{minutes}} min.",
     "history": "Dnevna povijest",
     "dateCol": "Datum",
     "dailyGoal": "Vrijeme treninga",
-    "dailyHint": "Jedan dnevni cilj vremena treninga — zagonetke, tečajevi, Woodpecker i Chessable zajedno se zbrajaju.",
+    "dailyHint": "Jedan dnevni cilj vremena treninga — zagonetke, tečajevi, Woodpecker, Chessable i odigrane partije zajedno se zbrajaju.",
     "total": "Ukupno",
     "breakdownBySource": "Po izvoru",
     "breakdownByTheme": "Po temi",
@@ -4735,7 +4746,9 @@
       "courseBook": "Tečajevi / knjige",
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
-      "boardGame": "Partije za pločom",
+      "blitz": "Blitz",
+      "rapid": "Rapid",
+      "classical": "Klasični šah",
       "lesson": "Sati s trenerom",
       "rct": "Real Chess Training"
     },
@@ -8373,7 +8386,9 @@
         "puzzles": "Zadaci",
         "courses": "Tečajevi",
         "woodpecker": "Woodpecker",
-        "board": "Partije za pločom",
+        "blitz": "Blitz",
+        "rapid": "Rapid",
+        "classical": "Klasični šah",
         "offline": "Offline trening",
         "lessons": "Sati s trenerom",
         "rct": "Real Chess Training"

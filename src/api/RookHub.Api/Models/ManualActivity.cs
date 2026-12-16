@@ -16,6 +16,12 @@ public enum ManualActivityKind
     OfflineStudy = 2,
     /// <summary>Trainerstunde/Lektion (Coaching, Vereinstraining, Video/Stream) → Kategorie „Buch/Kurs" (Amount = Minuten).</summary>
     Coaching = 3,
+    /// <summary>Gespieltes Blitz → Quelle „Blitz“ (Amount = Minuten).</summary>
+    Blitz = 4,
+    /// <summary>Gespieltes Schnellschach → Quelle „Schnellschach“ (Amount = Minuten).</summary>
+    Rapid = 5,
+    /// <summary>Gespielte klassische Partie → Quelle „Klassisch“ (Amount = Minuten). Eine Partie, die RookHub schon kennt, zählt dann doppelt.</summary>
+    Classical = 6,
 }
 
 /// <summary>

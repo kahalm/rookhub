@@ -68,6 +68,10 @@ public class UserProfile
     /// {v: roher Speicherwert, at}) als JSON — vorher nur im localStorage, beim Abmelden bzw. Gerätewechsel verloren (1.018.0).</summary>
     public string? UiPrefsJson { get; set; }
 
+    /// <summary>Online-Partien (Lichess/chess.com) als Trainingszeit zählen. Gerechnet wird beim Abruf, der Schalter wirkt also auch
+    /// rückwirkend; erfasst werden die Zeiten in jedem Fall.</summary>
+    public bool CountOnlineGames { get; set; } = true;
+
     /// <summary>Zeitpunkt der Bestätigung des Chessable-Haftungsausschlusses (null = noch nicht bestätigt).</summary>
     public DateTime? ChessableDisclaimerAcceptedAt { get; set; }
 }

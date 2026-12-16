@@ -4,9 +4,10 @@ using RookHub.Api.Data;
 namespace RookHub.Api.Services.Social;
 
 /// <summary>
-/// Periodischer Poller, der für alle User mit verknüpftem Lichess-/chess.com-Konto und einem
-/// effektiven Spielen-Ziel (&gt; 0 Partien/Woche) die gespielten Rapid-/Classical-Partien zählt
-/// (siehe <see cref="PlayTimeService"/>). Läuft je User höchstens einmal pro Intervall und
+/// Periodischer Poller für alle User mit verknüpftem Lichess-/chess.com-Konto: gespielte Zeit je Kategorie (Trainingsziele),
+/// und bei einem effektiven Spielen-Ziel (&gt; 0 Partien/Woche) die Zahl der Rapid-/Classical-Partien
+/// (siehe <see cref="PlayTimeService"/>). Dazwischen holt er alle <see cref="PendingCheck"/> das Jahr für neu verknüpfte
+/// und abgebrochene Konten nach. Läuft je User höchstens einmal pro Intervall und
 /// sequentiell (rate-limit-schonend gegenüber den öffentlichen APIs).
 ///
 /// Konfiguration: <c>PlayTime:IntervalHours</c> (Default 6).
@@ -45,8 +46,32 @@ public class PlayTimeSyncService : BackgroundService, IBackgroundJobInfo
             if (await Pause.SkipAndWaitAsync(_scopeFactory, PauseGate.Recheck, stoppingToken)) continue;
             await RunOnceAsync(stoppingToken);
             Pause.MarkTick();
-            try { await Task.Delay(_interval, stoppingToken); }
-            catch (TaskCanceledException) { return; }
+            var next = DateTime.UtcNow + _interval;
+            while (DateTime.UtcNow < next)
+            {
+                try { await Task.Delay(PendingCheck < _interval ? PendingCheck : _interval, stoppingToken); }
+                catch (TaskCanceledException) { return; }
+                if (await Pause.SkipAndWaitAsync(_scopeFactory, PauseGate.Recheck, stoppingToken)) continue;
+                await RunPendingAsync(stoppingToken);
+            }
+        }
+    }
+
+    internal static readonly TimeSpan PendingCheck = TimeSpan.FromMinutes(10);
+
+    /// <summary>Nur Konten, deren Nachholen der Spielzeit noch offen ist.</summary>
+    internal async Task RunPendingAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var playTime = scope.ServiceProvider.GetRequiredService<PlayTimeService>();
+            foreach (var userId in await playTime.PendingGameTimeUsersAsync(ct))
+                await playTime.SyncGameTimesAsync(userId, GameTimeScope.Pending, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogError(ex, "PlayTimeSyncService: Nachholen fehlgeschlagen.");
         }
     }
 
@@ -59,8 +84,7 @@ public class PlayTimeSyncService : BackgroundService, IBackgroundJobInfo
             var goals = scope.ServiceProvider.GetRequiredService<TrainingGoalService>();
             var playTime = scope.ServiceProvider.GetRequiredService<PlayTimeService>();
 
-            // Kandidaten: User mit verknüpftem Konto. Der Nutzerkreis (Coach + Schüler) ist klein,
-            // daher pro Kandidat das effektive Ziel auflösen und nur bei Spielen-Ziel > 0 syncen.
+            // Kandidaten: User mit verknüpftem Konto. Die Partienzahl braucht nur, wer ein Spielen-Ziel hat; die Zeit zählt immer.
             var linkedUserIds = await db.UserProfiles
                 .Where(p => (p.LichessUsername != null && p.LichessUsername != "")
                          || (p.ChessComUsername != null && p.ChessComUsername != ""))
@@ -72,8 +96,8 @@ public class PlayTimeSyncService : BackgroundService, IBackgroundJobInfo
             {
                 if (ct.IsCancellationRequested) break;
                 var goal = await goals.GetEffectiveGoalAsync(userId);
-                if (goal.PlayGames <= 0) continue;
-                await playTime.SyncUserAsync(userId, ct);
+                if (goal.PlayGames > 0) await playTime.SyncUserAsync(userId, ct);
+                await playTime.SyncGameTimesAsync(userId, GameTimeScope.All, ct);
                 synced++;
             }
             if (synced > 0)

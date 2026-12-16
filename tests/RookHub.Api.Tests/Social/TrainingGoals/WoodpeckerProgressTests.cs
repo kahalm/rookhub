@@ -60,12 +60,12 @@ public class WoodpeckerProgressTests : IDisposable
     }
 
     [Fact]
-    public void SourceBreakdownDto_FieldsAreTheSevenSources()
+    public void SourceBreakdownDto_FieldsAreTheNineSources()
     {
         // Spiegel im Frontend: SOURCE_KEYS (training-goals.service.ts), Gegenstück-Test in training-goals.spec.ts.
-        Assert.Equal(["RandomPuzzleSeconds", "CourseBookSeconds", "ChessableSeconds", "WoodpeckerSeconds", "BoardGameSeconds", "LessonSeconds", "RctSeconds"],
+        Assert.Equal(["RandomPuzzleSeconds", "CourseBookSeconds", "ChessableSeconds", "WoodpeckerSeconds", "BlitzSeconds", "RapidSeconds", "ClassicalSeconds", "LessonSeconds", "RctSeconds"],
             typeof(SourceBreakdownDto).GetProperties().Select(p => p.Name));
-        Assert.Equal(7, TrainingBuckets.SourceCount);
+        Assert.Equal(9, TrainingBuckets.SourceCount);
     }
 
     // ----- Abfrage + Dienst (InMemory) -----

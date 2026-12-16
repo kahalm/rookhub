@@ -1122,7 +1122,7 @@
       "thirdDiscord": "Discord: nur bei freiwilliger Konto-Verknüpfung (Discord-ID/-Name) zur Anzeige im RookHub-Discord-Bot.",
       "thirdChessresults": "chess-results.com: serverseitiger Abruf von Turnierdaten, wenn du eine ChessResults-ID hinterlegst oder Turniere abrufst.",
       "thirdChesstools": "api.chesstools.org: Suchst du einen Spieler in der FIDE-Wertungsliste (etwa im Profil oder für den Turnierverlauf), schickt unser Server den eingegebenen Namen (Nachname, Vorname) an diesen Dienst und bekommt passende Einträge der FIDE-Liste zurück. Deine IP-Adresse und dein Konto werden dabei nicht übertragen.",
-      "thirdChesssites": "Chess.com / Lichess: Hinterlegst du im Profil einen dortigen Benutzernamen, ruft unser Server die öffentlichen Partie-Schnittstellen dieser Plattformen automatisch ab — im Hintergrund standardmäßig alle 6 Stunden, solange für dich ein Wochenziel „Partien“ aktiv ist, sowie bei manuellem Synchronisieren in den Trainingszielen. Dabei wird dein dortiger Benutzername an die jeweilige Plattform übertragen; chess.com wird von einem US-Anbieter betrieben (Übermittlung in ein Drittland). Gespeichert werden nur die Anzahl deiner Rapid-⁠/Klassisch-Partien je Tag sowie der Zeitpunkt der zuletzt abgerufenen Partie — keine Partiezüge. Entfernst du den Benutzernamen im Profil, unterbleibt der Abruf.",
+      "thirdChesssites": "Chess.com / Lichess: Hinterlegst du im Profil einen dortigen Benutzernamen, ruft unser Server die öffentlichen Partie-Schnittstellen dieser Plattformen automatisch ab — im Hintergrund standardmäßig alle 6 Stunden sowie bei manuellem Synchronisieren in den Trainingszielen. Dabei wird dein dortiger Benutzername an die jeweilige Plattform übertragen; chess.com wird von einem US-Anbieter betrieben (Übermittlung in ein Drittland). Gespeichert werden je Tag nur die Anzahl deiner Partien und die Spielzeit in Blitz, Schnellschach und Klassisch, für die Spielzeit ab 1. Jänner des laufenden Jahres, sowie der Zeitpunkt der zuletzt abgerufenen Partie — keine Partiezüge. Ob die Spielzeit als Trainingszeit zählt, stellst du in den Trainingszielen ein. Entfernst du den Benutzernamen im Profil, unterbleibt der Abruf.",
       "thirdLogging": "Elasticsearch/Kibana: selbst gehostetes Logging/Monitoring auf unserer Infrastruktur.",
       "thirdPush": "Push-Dienste der Browser-Hersteller: nur wenn du Push-Benachrichtigungen einschaltest — Einzelheiten unter „Push-Benachrichtigungen“.",
       "thirdHosting": "Hosting: Betrieb auf eigener Server-Infrastruktur mit TLS-Reverse-Proxy.",
@@ -4637,13 +4637,19 @@
         "OtbGame": "OTB-Partie (Rapid/Classical)",
         "OfflinePuzzle": "Offline-Puzzletraining",
         "OfflineStudy": "Offline-Studium",
-        "Coaching": "Trainerstunde / Lektion"
+        "Coaching": "Trainerstunde / Lektion",
+        "Blitz": "Blitz gespielt (auch Bullet)",
+        "Rapid": "Schnellschach gespielt",
+        "Classical": "Klassische Partie gespielt (Zeit)"
       },
       "kindsShort": {
         "OtbGame": "OTB-Partie",
         "OfflinePuzzle": "Puzzles",
         "OfflineStudy": "Studium",
-        "Coaching": "Trainerstunde"
+        "Coaching": "Trainerstunde",
+        "Blitz": "Blitz",
+        "Rapid": "Schnellschach",
+        "Classical": "Klassisch"
       }
     },
     "presets": {
@@ -4721,12 +4727,17 @@
       "play": "Spielen"
     },
     "syncPlay": "Spielzeit aktualisieren",
+    "onlineGames": {
+      "label": "Online-Partien als Trainingszeit zählen",
+      "hint": "Blitz, Schnellschach und klassische Partien von Lichess und chess.com, ohne Fernpartien. Gilt auch für vergangene Tage.",
+      "loading": "Die Partien dieses Jahres werden noch geholt."
+    },
     "syncDone": "Spielzeit aktualisiert.",
     "syncCooldown": "Die Spielzeit wurde gerade erst aktualisiert — versuch es in {{minutes}} min wieder.",
     "history": "Verlauf nach Tagen",
     "dateCol": "Datum",
     "dailyGoal": "Trainingszeit",
-    "dailyHint": "Lege ein einziges tägliches Trainingszeit-Ziel fest — Puzzles, Kurse, Woodpecker und Chessable werden gemeinsam darauf angerechnet.",
+    "dailyHint": "Lege ein einziges tägliches Trainingszeit-Ziel fest — Puzzles, Kurse, Woodpecker, Chessable und gespielte Partien werden gemeinsam darauf angerechnet.",
     "total": "Gesamt",
     "breakdownBySource": "Nach Quelle",
     "breakdownByTheme": "Nach Thema",
@@ -4735,7 +4746,9 @@
       "courseBook": "Kurse / Bücher",
       "chessable": "Chessable",
       "woodpecker": "Woodpecker",
-      "boardGame": "Partien am Brett",
+      "blitz": "Blitz",
+      "rapid": "Schnellschach",
+      "classical": "Klassisch",
       "lesson": "Trainerstunden",
       "rct": "Real Chess Training"
     },
@@ -8373,7 +8386,9 @@
         "puzzles": "Aufgaben",
         "courses": "Kurse",
         "woodpecker": "Woodpecker",
-        "board": "Partien am Brett",
+        "blitz": "Blitz",
+        "rapid": "Schnellschach",
+        "classical": "Klassisch",
         "offline": "Offline-Training",
         "lessons": "Trainerstunden",
         "rct": "Real Chess Training"

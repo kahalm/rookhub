@@ -1010,7 +1010,6 @@
       "thirdDiscord": "Discord: yalnızca gönüllü hesap bağlama sırasında (Discord ID/adı) RookHub Discord botunda görüntülenmek için.",
       "thirdChessresults": "chess-results.com: ChessResults ID ayarladığınızda veya turnuvaları yüklediğinizde turnuva verileri sunucu tarafında çekilir.",
       "thirdChesstools": "api.chesstools.org: FIDE rating listesinde bir oyuncu aradığınızda (örneğin profilinizde veya turnuva geçmişi için) sunucumuz girdiğiniz adı (soyad, ad) bu hizmete gönderir ve FIDE listesinin eşleşen girişlerini alır. IP adresiniz ve hesabınız aktarılmaz.",
-      "thirdChesssites": "Chess.com / Lichess: profilinizde bu platformlar için bir kullanıcı adı saklarsanız sunucumuz herkese açık oyun API'lerini otomatik olarak sorgular — sizin için haftalık bir “oyunlar” hedefi etkinken varsayılan olarak arka planda 6 saatte bir ve antrenman hedeflerinde elle eşitleme başlattığınızda. O platformdaki kullanıcı adınız ona aktarılır; chess.com bir ABD sağlayıcısı tarafından işletilir (üçüncü ülkeye aktarım). Yalnızca günlük rapid/klasik oyun sayınızı ve en son getirilen oyunun zamanını saklarız — oyun hamlelerini saklamayız. Profilinizden kullanıcı adını kaldırmak bu sorguları durdurur.",
       "thirdLogging": "Elasticsearch/Kibana: altyapımızda kendi barındırdığımız günlük kaydı/izleme.",
       "thirdPush": "Tarayıcı üreticilerinin push hizmetleri: yalnızca anlık bildirimleri açarsanız — ayrıntılar “Anlık bildirimler” altında.",
       "thirdHosting": "Barındırma: TLS ters proxy ile kendi sunucu altyapımızda çalıştırılır.",

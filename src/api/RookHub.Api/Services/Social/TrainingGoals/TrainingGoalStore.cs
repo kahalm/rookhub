@@ -76,6 +76,28 @@ internal sealed class TrainingGoalStore
         return await GetEffectiveGoalAsync(userId);
     }
 
+    // ----- Online-Partien als Trainingszeit --------------------------------
+
+    public async Task<OnlineGameSettingsDto> GetOnlineGamesAsync(int userId)
+    {
+        var p = await _db.UserProfiles.AsNoTracking().Where(p => p.UserId == userId)
+            .Select(p => new { p.CountOnlineGames, p.LichessUsername, p.ChessComUsername }).FirstOrDefaultAsync();
+        var done = await _db.PlayTimeSyncs.AsNoTracking().Where(s => s.UserId == userId && s.TimeBackfilledAt != null).Select(s => s.Platform).ToListAsync();
+        bool lichess = !string.IsNullOrWhiteSpace(p?.LichessUsername), chessCom = !string.IsNullOrWhiteSpace(p?.ChessComUsername);
+        return new(p?.CountOnlineGames ?? true, lichess || chessCom,
+            (lichess && !done.Contains(PlayTimeService.Lichess)) || (chessCom && !done.Contains(PlayTimeService.ChessCom)));
+    }
+
+    public async Task<OnlineGameSettingsDto> SetOnlineGamesAsync(int userId, bool count)
+    {
+        var profile = await _db.UserProfiles.FirstOrDefaultAsync(p => p.UserId == userId);
+        if (profile == null) _db.UserProfiles.Add(profile = new UserProfile { UserId = userId });
+        profile.CountOnlineGames = count;
+        await _db.SaveChangesAsync();
+        InvalidateDailySeries(userId);
+        return await GetOnlineGamesAsync(userId);
+    }
+
     // ----- Gruppen-Vorlage (Admin) -----------------------------------------
 
     public async Task<TrainingGoalDto> GetGroupGoalAsync(int groupId)

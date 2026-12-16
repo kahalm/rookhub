@@ -26,4 +26,24 @@ public class PlayTimeSync
     /// <summary>Letzter Fehlertext (null = ok) — für Diagnose ohne separates Logging.</summary>
     [MaxLength(500)]
     public string? LastError { get; set; }
+
+    // ── Spielzeit (OnlineGameTime), unabhängig von der Partienzählung oben ──
+
+    /// <summary>Benutzername, zu dem die gespeicherten Zeiten gehören. Weicht er vom Profil ab, wird neu aufgebaut.</summary>
+    [MaxLength(50)]
+    public string? TimeAccount { get; set; }
+
+    /// <summary>Ab diesem Tag sind die Zeiten erfasst (1. Jänner des Jahres, in dem das Nachholen begann).</summary>
+    public DateOnly? TimeFrom { get; set; }
+
+    /// <summary>Hier setzt der nächste Abruf an (Tag bzw. Monatserster); steht während des Nachholens nach jeder Teilstrecke neu.</summary>
+    public DateOnly? TimeNext { get; set; }
+
+    /// <summary>Nachholen fertig (UTC); <c>null</c> = läuft noch oder steht aus.</summary>
+    public DateTime? TimeBackfilledAt { get; set; }
+
+    public DateTime? TimeCheckedAt { get; set; }
+
+    [MaxLength(500)]
+    public string? TimeError { get; set; }
 }

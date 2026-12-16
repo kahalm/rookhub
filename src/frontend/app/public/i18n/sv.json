@@ -1010,7 +1010,6 @@
       "thirdDiscord": "Discord: endast vid frivillig kontolänkning (Discord ID/namn) för visning i RookHub Discord-boten.",
       "thirdChessresults": "chess-results.com: turneringsdata hämtas server-sidan när du anger ett ChessResults ID eller laddar turneringar.",
       "thirdChesstools": "api.chesstools.org: när du söker efter en spelare i FIDE:s ratinglista (till exempel i din profil eller för turneringshistoriken) skickar vår server namnet du angett (efternamn, förnamn) till den här tjänsten och tar emot matchande poster ur FIDE-listan. Din IP-adress och ditt konto överförs inte.",
-      "thirdChesssites": "Chess.com / Lichess: om du sparar ett användarnamn för dessa plattformar i din profil frågar vår server automatiskt deras offentliga parti-API:er — i bakgrunden var 6:e timme som standard medan ett veckomål ”partier” är aktivt för dig, och varje gång du startar en manuell synkning i träningsmålen. Ditt användarnamn på plattformen överförs till den; chess.com drivs av en amerikansk leverantör (överföring till tredjeland). Vi sparar bara antalet snabb-/långpartier per dag och tidpunkten för det senast hämtade partiet — inga drag. Tar du bort användarnamnet i din profil upphör dessa förfrågningar.",
       "thirdLogging": "Elasticsearch/Kibana: självhostad loggning/övervakning på vår infrastruktur.",
       "thirdPush": "Webbläsartillverkarnas pushtjänster: bara om du slår på pushaviseringar — detaljer under ”Pushaviseringar”.",
       "thirdHosting": "Hosting: drivs på vår egen serverinfrastruktur med en TLS-omvänd proxy.",

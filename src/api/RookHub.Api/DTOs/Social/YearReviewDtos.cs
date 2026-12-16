@@ -35,8 +35,10 @@ public sealed class YearReviewTimeDto
     public long CourseSeconds { get; set; }
     public long WoodpeckerSeconds { get; set; }
     public long ChessableSeconds { get; set; }
-    /// <summary>Partien am Brett (eigene klassische Partien).</summary>
-    public long BoardGameSeconds { get; set; }
+    /// <summary>Gespielte Zeit, online und von Hand; Klassisch samt den eigenen Partien am Brett.</summary>
+    public long BlitzSeconds { get; set; }
+    public long RapidSeconds { get; set; }
+    public long ClassicalSeconds { get; set; }
     /// <summary>Trainerstunden (Dauer der eigenen Aufnahmen).</summary>
     public long LessonSeconds { get; set; }
     /// <summary>Aktive Rechenzeit in „Real Chess Training“.</summary>

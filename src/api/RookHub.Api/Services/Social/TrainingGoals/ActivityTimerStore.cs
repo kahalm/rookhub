@@ -30,13 +30,7 @@ internal sealed class ActivityTimerStore
     // und die Vorlage bleibt für den nächsten Start bestehen. Vorlagen dürfen nur Minuten-Arten
     // tragen (OtbGame ist als getakteter Timer nicht sinnvoll — dafür bleibt der bestehende Manual-Add).
 
-    private static bool IsTimerKind(ManualActivityKind kind) => kind switch
-    {
-        ManualActivityKind.OfflinePuzzle => true,
-        ManualActivityKind.OfflineStudy => true,
-        ManualActivityKind.Coaching => true,
-        _ => false,
-    };
+    private static bool IsTimerKind(ManualActivityKind kind) => kind != ManualActivityKind.OtbGame && Enum.IsDefined(kind);
 
     public async Task<List<ActivityPresetDto>> ListPresetsAsync(int userId)
         => await _db.ActivityPresets.AsNoTracking()

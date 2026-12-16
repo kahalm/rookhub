@@ -1010,7 +1010,6 @@
       "thirdDiscord": "Discord: RookHub Discord 봇에서 표시를 위한 자발적 계정 연결(Discord ID/이름)에 한합니다.",
       "thirdChessresults": "chess-results.com: ChessResults ID를 설정하거나 대회를 불러올 때 서버 측에서 대회 데이터를 가져옵니다.",
       "thirdChesstools": "api.chesstools.org: FIDE 레이팅 목록에서 선수를 검색하면(예: 프로필이나 대회 기록에서) 서버가 입력한 이름(성, 이름)을 이 서비스로 보내고 FIDE 목록의 일치 항목을 받습니다. IP 주소와 계정은 전송되지 않습니다.",
-      "thirdChesssites": "Chess.com / Lichess: 프로필에 이 플랫폼의 사용자 이름을 저장하면 서버가 공개 게임 API를 자동으로 조회합니다 — 주간 \"게임\" 목표가 활성화되어 있는 동안 기본적으로 6시간마다 백그라운드에서, 그리고 훈련 목표에서 수동 동기화를 할 때마다. 해당 플랫폼의 사용자 이름이 그곳으로 전송됩니다. chess.com은 미국 업체가 운영합니다(제3국 이전). 하루당 래피드/클래식 게임 수와 마지막으로 가져온 게임의 시간만 저장하며 수는 저장하지 않습니다. 프로필에서 사용자 이름을 삭제하면 조회가 중지됩니다.",
       "thirdLogging": "Elasticsearch/Kibana: 자체 인프라에서 자체 호스팅하는 로깅/모니터링.",
       "thirdPush": "브라우저 업체의 푸시 서비스: 푸시 알림을 켠 경우에만 — 자세한 내용은 \"푸시 알림\".",
       "thirdHosting": "호스팅: TLS 리버스 프록시를 갖춘 자체 서버 인프라에서 운영됩니다.",
