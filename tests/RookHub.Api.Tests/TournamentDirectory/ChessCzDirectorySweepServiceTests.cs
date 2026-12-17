@@ -342,6 +342,145 @@ public class ChessCzDirectorySweepServiceTests : IDisposable
         Assert.Equal("https://www.chess.cz/akce/turnovsky-granat-5/", source.Url);
     }
 
+    /// <summary>Genau ein Zeichen mehr, als die Spalte haelt — der Fall vom 2026-12-17 auf Prod.</summary>
+    private static readonly string LongSlug = "mistrovstvi-cr-".PadRight(59, 'x') + "-1";
+
+    /// <summary>Die Grenze: 60 Zeichen bleiben lesbar, ab 61 gilt der Kurzwert — nie abgeschnitten.</summary>
+    [Fact]
+    public void SourceKeyOf_KeepsWhatFitsAndShortensTheRest()
+    {
+        Assert.Equal(61, LongSlug.Length);
+        Assert.Equal(LongSlug[..60], ChessCzDirectorySweepService.SourceKeyOf(LongSlug[..60]));
+
+        var key = ChessCzDirectorySweepService.SourceKeyOf(LongSlug);
+        Assert.Equal(ChessCzDirectorySweepService.PublicIdOf(LongSlug), key);
+        // Die beiden Slugs unterscheiden sich erst im 61. Zeichen.
+        Assert.NotEqual(key, ChessCzDirectorySweepService.SourceKeyOf(LongSlug[..60] + "2"));
+    }
+
+    /// <summary>
+    /// Ein ueberlanger Slug bricht den Lauf nicht mehr ab, und die naechsten Naechte erkennen den
+    /// Eintrag wieder: keine Dublette, kein zweiter Vermerk, kein Fehlschlag, keine Absage.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_SlugLongerThanTheColumn_IsNotedAndRecognisedAgain()
+    {
+        var json = $"[{Row("Dlouhý turnaj", LongSlug, Soon)},{Row("Turnovský Granát", "turnovsky-granat-5", Soon)}]";
+        Assert.Equal(2, (await CreateService(json).RunAsync()).Added);
+
+        for (var night = 0; night < 2; night++)
+        {
+            _db.ChangeTracker.Clear();
+            var again = await CreateService(json).RunAsync();
+            Assert.Equal(0, again.Added);
+            Assert.Equal(0, again.Retired);
+        }
+
+        _db.ChangeTracker.Clear();
+        var entries = _db.TournamentDirectoryEntries.Include(e => e.Sources).ToList();
+        Assert.Equal(2, entries.Count);
+        Assert.All(entries, e => { Assert.Null(e.RemovedAt); Assert.Equal(0, e.MissedSweeps); });
+        var source = Assert.Single(entries.Single(e => e.Name == "Dlouhý turnaj").Sources);
+        Assert.Equal(ChessCzDirectorySweepService.PublicIdOf(LongSlug), source.ExternalId);
+        Assert.Equal($"https://www.chess.cz/akce/{LongSlug}/", source.Url);
+    }
+
+    /// <summary>
+    /// Derselbe Slug an einem chess-results-Eintrag, gefunden ueber Termin und NAMEN: der Abgleich
+    /// muss den eigenen Vermerk als den eigenen erkennen (<c>HasOtherNoteOfSameKind</c>) — sonst
+    /// entstuende in der zweiten Nacht ein eigener Eintrag daneben.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_LongSlugOnAMatchedEntry_StaysMatched()
+    {
+        _db.TournamentDirectoryEntries.Add(new TournamentDirectoryEntry
+        {
+            PublicId = "1500001", ChessResultsId = "1500001", Name = "Turnovský Granát",
+            Federation = "CZE", StartDate = Soon, EndDate = Soon, LocationText = "Turnov",
+        });
+        await _db.SaveChangesAsync();
+        var json = $"[{Row("Turnovský Granát", LongSlug, Soon)}]";
+
+        for (var night = 0; night < 2; night++)
+        {
+            _db.ChangeTracker.Clear();
+            var result = await CreateService(json).RunAsync();
+            Assert.Equal(1, result.Matched);
+            Assert.Equal(0, result.Added);
+        }
+
+        Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Single(_db.TournamentDirectorySources.ToList());
+    }
+
+    /// <summary>
+    /// Der abgebrochene Lauf speicherte im <c>finally</c> den schon angelegten Eintrag OHNE Vermerk.
+    /// Der naechste Lauf holt den Vermerk nach, statt ein zweites Turnier anzulegen.
+    /// </summary>
+    [Fact]
+    public async Task RunAsync_EntryLeftWithoutANoteByTheAbortedRun_GetsItsNote()
+    {
+        _db.TournamentDirectoryEntries.Add(new TournamentDirectoryEntry
+        {
+            PublicId = ChessCzDirectorySweepService.PublicIdOf(LongSlug), Name = "Dlouhý turnaj",
+            Federation = "CZE", StartDate = Soon, EndDate = Soon,
+        });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        var result = await CreateService($"[{Row("Dlouhý turnaj", LongSlug, Soon)}]").RunAsync();
+
+        Assert.Equal(0, result.Added);
+        Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Single(_db.TournamentDirectorySources.ToList());
+    }
+
+    /// <summary>Ein Bestandsvermerk mit rohem, kurzem Slug gilt weiter — er wird aufgefrischt, nicht verdoppelt.</summary>
+    [Fact]
+    public async Task RunAsync_ExistingNoteWithAShortSlug_IsStillFound()
+    {
+        const string slug = "turnovsky-granat-5";
+        var before = DateTime.UtcNow.AddDays(-1);
+        var entry = new TournamentDirectoryEntry
+        {
+            PublicId = ChessCzDirectorySweepService.PublicIdOf(slug), Name = "Turnovský Granát",
+            Federation = "CZE", StartDate = Soon, EndDate = Soon, MissedSweeps = 1, LastMissAt = before,
+        };
+        entry.Sources.Add(new TournamentDirectorySource
+        {
+            Kind = DirectorySourceKind.CzechChessFederation, ExternalId = slug,
+            FirstSeenAt = before, LastSeenAt = before,
+        });
+        _db.TournamentDirectoryEntries.Add(entry);
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        var result = await CreateService($"[{Row("Turnovský Granát", slug, Soon)}]").RunAsync();
+
+        Assert.Equal(0, result.Added);
+        Assert.Equal(0, result.Retired);
+        var found = Assert.Single(_db.TournamentDirectoryEntries.Include(e => e.Sources).ToList());
+        Assert.Equal(0, found.MissedSweeps);
+        var source = Assert.Single(found.Sources);
+        Assert.Equal(slug, source.ExternalId);
+        Assert.True(source.LastSeenAt > before);
+    }
+
+    /// <summary>Lange Serien- und Runden-Slugs waren nie betroffen: der Serienschluessel ist ein Hash.</summary>
+    [Fact]
+    public async Task RunAsync_LongSeriesName_IsNotedOnceAndNotRetired()
+    {
+        var json = $"[{Rounds(3, chessResultsId: null, series: new string('s', 90))}]";
+        await CreateService(json).RunAsync();
+        _db.ChangeTracker.Clear();
+        var second = await CreateService(json).RunAsync();
+
+        Assert.Equal(0, second.Added);
+        Assert.Equal(0, second.Retired);
+        Assert.True(Assert.Single(_db.TournamentDirectorySources.ToList()).ExternalId.Length
+                    <= ExternalDirectorySource.MaxExternalIdLength);
+    }
+
     [Fact]
     public async Task RunAsync_CrawlerFailure_Throws() =>
         await Assert.ThrowsAsync<RookHub.Api.Exceptions.CrawlerRequestException>(

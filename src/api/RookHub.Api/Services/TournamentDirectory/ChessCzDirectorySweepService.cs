@@ -34,9 +34,10 @@ namespace RookHub.Api.Services.TournamentDirectory;
 ///
 /// <para><b>Die Kennung dieser Quelle ist ein Wort, keine Nummer.</b> Im Markup steht nirgends
 /// eine Id; die Identitaet ist der Adressbestandteil der Detailseite („turnovsky-granat-5"), und
-/// der wird bis zu 57 Zeichen lang. <see cref="TournamentDirectoryEntry.PublicId"/> fasst 24 —
-/// gespeichert wird deshalb ein KURZWERT daraus, und der lesbare Slug steht vollstaendig im
-/// Herkunftsvermerk.</para>
+/// der wird ueber 60 Zeichen lang. <see cref="TournamentDirectoryEntry.PublicId"/> fasst 24 —
+/// gespeichert wird deshalb ein KURZWERT daraus. Im Herkunftsvermerk steht der lesbare Slug,
+/// solange er in die Spalte passt, sonst derselbe Kurzwert (<see cref="SourceKeyOf"/>); die
+/// Adresse mit dem vollen Slug steht in jedem Fall daneben.</para>
 /// </summary>
 public class ChessCzDirectorySweepService
 {
@@ -121,7 +122,8 @@ public class ChessCzDirectorySweepService
         // ist eine andere Frage. Stand das Eintragen erst hinter den Pruefungen, galt eine
         // Zeile mit unlesbarem Termin als verschwunden und war nach zwei Laeufen abgesagt —
         // und ein geaendertes Datumsformat trifft nicht eine Zeile, sondern alle.
-        counts.Delivered.Add(row.EventId);
+        var sourceKey = SourceKeyOf(row.EventId);
+        counts.Delivered.Add(sourceKey);
         if (row.Start is not { } start || row.Name.Length == 0) return;
 
         counts.Processed++;
@@ -142,7 +144,7 @@ public class ChessCzDirectorySweepService
         var match = await ExternalDirectorySource.FindByChessResultsIdAsync(_db, row.ChessResultsId, ct)
                     ?? await ExternalDirectorySource.FindMatchAsync(_db, row.Federation, start, row.Name,
                         new ExternalDirectorySource.MatchHint(
-                            DirectorySourceKind.CzechChessFederation, row.EventId, row.Place), ct);
+                            DirectorySourceKind.CzechChessFederation, sourceKey, row.Place), ct);
 
         if (match is not null)
         {
@@ -150,7 +152,7 @@ public class ChessCzDirectorySweepService
             // Index) — chess.cz fuehrt ihn, also gilt er wieder.
             ExternalDirectorySource.Revive(match, now);
             await ExternalDirectorySource.NoteSourceAsync(_db, match,
-                DirectorySourceKind.CzechChessFederation, row.EventId, row.Url, now, ct);
+                DirectorySourceKind.CzechChessFederation, sourceKey, row.Url, now, ct);
             counts.Matched++;
 
             if (ExternalDirectorySource.RetireIfSuperseded(own, match, now))
@@ -192,9 +194,9 @@ public class ChessCzDirectorySweepService
         own.RemovedAt = null;
         ExternalDirectorySource.ApplyClassification(own);
         ApplyYouthMark(own, row.Youth);
-        counts.Delivered.Add(row.EventId);
+        counts.Delivered.Add(sourceKey);
         await ExternalDirectorySource.NoteSourceAsync(_db, own,
-            DirectorySourceKind.CzechChessFederation, row.EventId, row.Url, now, ct);
+            DirectorySourceKind.CzechChessFederation, sourceKey, row.Url, now, ct);
 
         // Ein von Hand gesetzter Standort bleibt stehen (wie im ExternalSweepRunner, Entscheidung 2026-10-25).
         if (location is { Length: > 0 } && (locationChanged || own.Lat is null) && own.GeoSource != GeoSource.Manual)
@@ -332,12 +334,26 @@ public class ChessCzDirectorySweepService
     }
 
     /// <summary>
-    /// Aus dem bis zu 57 Zeichen langen Slug einen Schluessel machen, der in die 24 Zeichen von
+    /// Aus dem langen Slug einen Schluessel machen, der in die 24 Zeichen von
     /// <see cref="TournamentDirectoryEntry.PublicId"/> passt. Gekuerzt wird NICHT: „1-ligy-1-kolo"
     /// und „1-ligy-10-kolo" unterscheiden sich am Ende, und zwei Turniere zu einem zu machen ist
     /// der teuerste Fehler, den diese Stelle machen kann.
     /// </summary>
     internal static string PublicIdOf(string slug) => "cz" + ShortHash(slug);
+
+    /// <summary>
+    /// Die Kennung im HERKUNFTSVERMERK: der Slug selbst, solange er in die Spalte passt, sonst der
+    /// Kurzwert. Vermerk, Abgleich (<c>MatchHint</c>) und die Liste der gelieferten Kennungen
+    /// muessen ALLE diesen Schluessel nehmen — mit zwei Fassungen faende
+    /// <see cref="ExternalDirectorySource.RetireVanishedAsync"/> den Eintrag nicht wieder und
+    /// sagte ihn nach zwei Naechten ab.
+    ///
+    /// <para><b>Kurze Slugs bleiben roh</b>, damit die bestehenden Vermerke ohne Umstellung gueltig
+    /// sind; fuer ueberlange kann es keinen Altbestand geben, die Spalte nahm sie nie an. Ab
+    /// 2026-12-17 brach ein Slug mit 61 Zeichen den ganzen Lauf ab.</para>
+    /// </summary>
+    internal static string SourceKeyOf(string slug) =>
+        slug.Length > ExternalDirectorySource.MaxExternalIdLength ? PublicIdOf(slug) : slug;
 
     /// <summary>
     /// Der Herkunftsvermerk einer Meisterschaft — sie hat keinen eigenen Slug.

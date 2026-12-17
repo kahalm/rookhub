@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.164.1', date: '2026-12-17', changes: [
+      {
+        en: 'Tournament calendar: the nightly import from the Czech federation (chess.cz) no longer stops when a tournament has a very long web address. New Czech tournaments and league dates arrive again.',
+        de: 'Turnierkalender: Der nächtliche Abruf beim tschechischen Verband (chess.cz) bricht nicht mehr ab, wenn ein Turnier eine sehr lange Webadresse hat. Neue tschechische Turniere und Ligatermine kommen wieder an.',
+      },
+    ],
+  },
+  {
     version: '1.164.0', date: '2026-12-17', changes: [
       {
         en: 'Year in review: the title slide has a new look with a glowing neon knight, in the slideshow and in the pictures to share. A small one also appears on the preview card of shared links.',
