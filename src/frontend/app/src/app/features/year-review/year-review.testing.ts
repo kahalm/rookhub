@@ -5,9 +5,9 @@ export function sampleReview(over: Partial<YearReview> = {}): YearReview {
   return {
     year: 2026, name: 'Magda Muster', running: true, from: '2026-01-01', through: '2026-06-30',
     time: { totalSeconds: 40000, puzzleSeconds: 20000, courseSeconds: 10000, woodpeckerSeconds: 0, chessableSeconds: 4000, blitzSeconds: 0, rapidSeconds: 0, classicalSeconds: 0, lessonSeconds: 0, rctSeconds: 0, offlineSeconds: 6000,
-      chessableOwn: false, offlineOwn: true, chessableMoves: 0, chessableMovesOwn: false },
+      chessableMoves: 0 },
     days: [{ date: '2026-03-01', level: 1 }, { date: '2026-03-02', level: 5 }],
-    streak: { days: 2, from: '2026-03-01', to: '2026-03-02', own: false },
+    streak: { days: 2, from: '2026-03-01', to: '2026-03-02' },
     solved: { total: 120, months: [0, 0, 100, 20, 0, 0, 0, 0, 0, 0, 0, 0], accuracy: 71.6 },
     hourMinutes: Array.from({ length: 24 }, (_, i) => i === 20 ? 90 : 0),
     ratings: [{ source: 'fide', current: 1812, peak: 1830, peakDate: '2026-02-01', points: [{ date: '2026-01-01', value: 1830 }, { date: '2026-04-01', value: 1812 }] }],
@@ -22,7 +22,7 @@ export function sampleReview(over: Partial<YearReview> = {}): YearReview {
 export function emptyReview(): YearReview {
   const r = sampleReview({ days: [], streak: null, solved: { total: 0, months: Array(12).fill(0), accuracy: null }, hourMinutes: Array(24).fill(0),
     ratings: [], courses: [], games: { chessCom: null, lichess: null, league: 0, tournament: 0 }, bestWin: null });
-  return { ...r, time: { ...r.time, totalSeconds: 0, puzzleSeconds: 0, courseSeconds: 0, chessableSeconds: 0, offlineSeconds: 0, offlineOwn: false } };
+  return { ...r, time: { ...r.time, totalSeconds: 0, puzzleSeconds: 0, courseSeconds: 0, chessableSeconds: 0, offlineSeconds: 0 } };
 }
 
 export function sampleOwn(over: Partial<OwnYearReview> = {}): OwnYearReview {

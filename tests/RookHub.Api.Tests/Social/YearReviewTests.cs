@@ -191,8 +191,7 @@ public class YearReviewTests : IDisposable
 
         var t = own.Review.Time;
         Assert.Equal((36000, 90 * 60, 36000 + 90 * 60, 900), (t.ChessableSeconds, t.OfflineSeconds, t.TotalSeconds, t.ChessableMoves));
-        Assert.True(t is { ChessableOwn: true, OfflineOwn: true, ChessableMovesOwn: true });
-        Assert.Equal(new YearReviewStreakDto(30, new(Year, 1, 1), new(Year, 1, 30), true), own.Review.Streak);
+        Assert.Equal(new YearReviewStreakDto(30, new(Year, 1, 1), new(Year, 1, 30)), own.Review.Streak);
         Assert.Single(own.Review.Days);
     }
 
@@ -211,7 +210,7 @@ public class YearReviewTests : IDisposable
     {
         DateOnly D(int m, int d) => new(Year, m, d);
         Assert.Null(YearReviewTraining.LongestStreak([]));
-        Assert.Equal(new YearReviewStreakDto(2, D(1, 31), D(2, 1), false),
+        Assert.Equal(new YearReviewStreakDto(2, D(1, 31), D(2, 1)),
             YearReviewTraining.LongestStreak([D(5, 2), D(1, 31), D(2, 1), D(5, 1), D(3, 1)]));
     }
 

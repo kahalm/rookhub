@@ -27,7 +27,7 @@ public sealed class YearReviewDto
     public YearReviewWinDto? BestWin { get; set; }
 }
 
-/// <summary>Trainingszeit in Sekunden. <see cref="ChessableOwn"/>/<see cref="OfflineOwn"/>: enthält eine eigene Angabe.</summary>
+/// <summary>Trainingszeit in Sekunden, einschließlich der eigenen Angaben.</summary>
 public sealed class YearReviewTimeDto
 {
     public long TotalSeconds { get; set; }
@@ -44,16 +44,13 @@ public sealed class YearReviewTimeDto
     /// <summary>Aktive Rechenzeit in „Real Chess Training“.</summary>
     public long RctSeconds { get; set; }
     public long OfflineSeconds { get; set; }
-    public bool ChessableOwn { get; set; }
-    public bool OfflineOwn { get; set; }
     public int ChessableMoves { get; set; }
-    public bool ChessableMovesOwn { get; set; }
 }
 
 /// <summary>Stufe 1 (unter 30 min) bis 5 (über 3,5 h).</summary>
 public sealed record YearReviewDayDto(DateOnly Date, int Level);
 
-public sealed record YearReviewStreakDto(int Days, DateOnly From, DateOnly To, bool Own);
+public sealed record YearReviewStreakDto(int Days, DateOnly From, DateOnly To);
 
 /// <summary><see cref="Accuracy"/> in Prozent, ohne Endlos (dort ist nur die Zahl der gelösten Aufgaben gespeichert).</summary>
 public sealed class YearReviewSolvedDto

@@ -110,7 +110,6 @@ class SlidePainter {
   private short(seconds: number): string {
     return seconds >= 3600 ? this.t('durationH', { h: this.hours(seconds) }) : this.t('durationM', { m: Math.floor(seconds / 60) });
   }
-  private star(own: boolean): string { return own ? ' *' : ''; }
 
   private titleOf(id: SlideId): string {
     return id === 'title' ? this.coverText() : this.t(id + '.title', { year: this.r.year });
@@ -121,13 +120,13 @@ class SlidePainter {
     const t = this.r.time;
     return [
       { label: this.t('time.puzzles'), seconds: t.puzzleSeconds }, { label: this.t('time.courses'), seconds: t.courseSeconds },
-      { label: 'Chessable' + this.star(t.chessableOwn), seconds: t.chessableSeconds },
+      { label: 'Chessable', seconds: t.chessableSeconds },
       { label: this.t('time.woodpecker'), seconds: t.woodpeckerSeconds },
       { label: this.t('time.blitz'), seconds: t.blitzSeconds }, { label: this.t('time.rapid'), seconds: t.rapidSeconds },
       { label: this.t('time.classical'), seconds: t.classicalSeconds },
       { label: this.t('time.lessons'), seconds: t.lessonSeconds },
       { label: this.t('time.rct'), seconds: t.rctSeconds },
-      { label: this.t('time.offline') + this.star(t.offlineOwn), seconds: t.offlineSeconds },
+      { label: this.t('time.offline'), seconds: t.offlineSeconds },
     ].filter(s => s.seconds >= 60).sort((a, b) => b.seconds - a.seconds);
   };
 
@@ -157,12 +156,6 @@ class SlidePainter {
     return { id, title, description, svg: format => this.frame(id, format, title, description) };
   }
 
-  private usesOwnEntry(id: SlideId): boolean {
-    const t = this.r.time;
-    const time = t.chessableOwn || t.offlineOwn, streak = !!this.r.streak?.own;
-    return id === 'time' || id === 'glance' ? time : id === 'streak' ? streak : id === 'overview' ? time || streak || t.chessableMovesOwn : false;
-  }
-
   private frame(id: SlideId, format: SlideFormat, title: string, description: string): string {
     const [w, h] = SLIDE_SIZE[format], pad = PAD[format];
     const inner = w - 2 * pad.x, footY = h - pad.bottom - 8;
@@ -177,8 +170,7 @@ class SlidePainter {
     const kanji: TextOptions = { size: 46, color: C.orange, weight: 900, family: 'kanji', squeeze: 0.8, anchor: 'end' };
     const head = this.f.draw(pad.x, pad.top + 51, title, inner - this.f.width(KANJI_TITLE[id], kanji) - 40, { size: 62, color: C.orange, weight: 700 }, 40)
       + text(w - pad.x, pad.top + 56, KANJI_TITLE[id], kanji) + rect(pad.x, pad.top + 78, inner, 4, C.orange);
-    const left = [this.r.name, this.usesOwnEntry(id) ? this.t('ownEntry') : ''].filter(Boolean).join('   ');
-    const foot = this.f.draw(pad.x, footY, left, inner - this.f.width(hostFit.value, { ...hostOptions, size: hostFit.size }) - 40,
+    const foot = this.f.draw(pad.x, footY, this.r.name, inner - this.f.width(hostFit.value, { ...hostOptions, size: hostFit.size }) - 40,
       { size: 32, color: C.grey }, 24) + host;
     const top = pad.top + 110;
     const body = this.body(id, format, { x: pad.x, y: top, w: inner, h: footY - 32 - 26 - top });
@@ -191,7 +183,7 @@ class SlidePainter {
       case 'time': return this.time(format, box);
       case 'days': return this.withNumber(format, box, this.num(r.days.length), this.t('days.unit', { total: daysInYear(r.year) }), C.green,
         this.t('days.sub'), b => this.hexDays(b));
-      case 'streak': return this.withNumber(format, box, this.num(r.streak!.days) + this.star(r.streak!.own), this.t('streak.unit'), C.orange, this.streakSub(),
+      case 'streak': return this.withNumber(format, box, this.num(r.streak!.days), this.t('streak.unit'), C.orange, this.streakSub(),
         b => this.chevrons(b));
       case 'solved': return this.withNumber(format, box, this.num(r.solved.total), '', C.green, this.accuracySub(), b => this.solvedColumns(b));
       case 'hours': return this.withNumber(format, box, this.peakHour() + ':00', this.t('hours.unit'), C.orange, this.t('hours.sub'), b => this.hourColumns(b, format));
@@ -510,17 +502,17 @@ class SlidePainter {
   }
 
   private tiles(): { value: string; label: string; color: string }[] {
-    const r = this.r, t = r.time, g = gamesOf(r), timeOwn = t.chessableOwn || t.offlineOwn;
+    const r = this.r, t = r.time, g = gamesOf(r);
     const rating = r.ratings[0];
     const tiles: { value: string; label: string; color: string }[] = [];
     const add = (show: unknown, value: string, label: string, color: string) => { if (show) tiles.push({ value, label, color }); };
-    add(t.totalSeconds >= 60, this.short(t.totalSeconds) + this.star(timeOwn), this.t('time.title'), C.red);
+    add(t.totalSeconds >= 60, this.short(t.totalSeconds), this.t('time.title'), C.red);
     add(r.days.length, this.num(r.days.length), this.t('days.title'), C.green);
-    add((r.streak?.days ?? 0) >= 2, this.num(r.streak?.days ?? 0) + this.star(!!r.streak?.own), this.t('overview.streak'), C.orange);
+    add((r.streak?.days ?? 0) >= 2, this.num(r.streak?.days ?? 0), this.t('overview.streak'), C.orange);
     add(r.solved.total, this.num(r.solved.total), this.t('solved.title'), C.green);
     if (rating) add(true, String(rating.current), this.ratingName(rating.source), C.orange);
     add(g.total, this.num(g.total), this.t('games.title', { year: r.year }), C.cream);
-    add(t.chessableMoves, this.num(t.chessableMoves) + this.star(t.chessableMovesOwn), this.t('overview.moves'), C.blue);
+    add(t.chessableMoves, this.num(t.chessableMoves), this.t('overview.moves'), C.blue);
     if (r.solved.accuracy != null) add(true, formatPct(r.solved.accuracy, this.ctx.lang), this.t('overview.accuracy'), C.green);
     return tiles;
   }
@@ -540,7 +532,7 @@ class SlidePainter {
 
   private glanceStats(): { value: string; label: string; color: string }[] {
     const r = this.r, g = gamesOf(r), t = r.time, out: { value: string; label: string; color: string }[] = [];
-    if (t.totalSeconds >= 7200) out.push({ value: this.hours(t.totalSeconds) + this.star(t.chessableOwn || t.offlineOwn), label: this.t('glance.hours'), color: C.red });
+    if (t.totalSeconds >= 7200) out.push({ value: this.hours(t.totalSeconds), label: this.t('glance.hours'), color: C.red });
     if (g.board) out.push({ value: this.num(g.board), label: this.t(g.board === 1 ? 'glance.boardOne' : 'glance.board'), color: C.green });
     if (g.online) out.push({ value: this.num(g.online), label: this.t(g.online === 1 ? 'glance.onlineOne' : 'glance.online'), color: C.orange });
     return out;

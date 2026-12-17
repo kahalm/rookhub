@@ -177,7 +177,7 @@ internal sealed class YearReviewTraining
             if (length > 0 && day == last.AddDays(1)) length++;
             else { start = day; length = 1; }
             last = day;
-            if (best is null || length > best.Days) best = new YearReviewStreakDto(length, start, day, false);
+            if (best is null || length > best.Days) best = new YearReviewStreakDto(length, start, day);
         }
         return best;
     }

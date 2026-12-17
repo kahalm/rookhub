@@ -8351,7 +8351,7 @@
     },
     "own": {
       "title": "Eigene Angaben",
-      "intro": "Ergänze, was RookHub nicht wissen kann. Eigene Angaben sind auf den Folien mit * gekennzeichnet.",
+      "intro": "Ergänze, was RookHub nicht wissen kann.",
       "training": "Training",
       "offlineHours": "Stunden neben RookHub",
       "offlineHint": "Kommt zur Trainingszeit dazu, z. B. Bücher. Partien am Brett und Trainerstunden zählen schon mit.",
@@ -8374,7 +8374,6 @@
     "slides": {
       "cover": "Das Jahr {{year}} von {{name}}",
       "coverNoName": "Mein Jahr {{year}}",
-      "ownEntry": "* eigene Angabe",
       "durationHm": "{{h}} h {{m}} min",
       "durationH": "{{h}} h",
       "durationM": "{{m}} min",

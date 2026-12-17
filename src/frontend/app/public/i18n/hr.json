@@ -8351,7 +8351,7 @@
     },
     "own": {
       "title": "Vlastiti unosi",
-      "intro": "Dodaj ono što RookHub ne može znati. Vlastiti unosi na slajdovima su označeni s *.",
+      "intro": "Dodaj ono što RookHub ne može znati.",
       "training": "Trening",
       "offlineHours": "Dodatni sati izvan RookHuba",
       "offlineHint": "Dodaje se vremenu treninga, npr. knjige. Partije za pločom i sati s trenerom već se računaju.",
@@ -8374,7 +8374,6 @@
     "slides": {
       "cover": "{{name}} i {{year}}. godina",
       "coverNoName": "Moja {{year}}. godina",
-      "ownEntry": "* vlastiti unos",
       "durationHm": "{{h}} h {{m}} min",
       "durationH": "{{h}} h",
       "durationM": "{{m}} min",

@@ -8351,7 +8351,7 @@
     },
     "own": {
       "title": "Own entries",
-      "intro": "Add what RookHub cannot know. Own entries are marked with * on the slides.",
+      "intro": "Add what RookHub cannot know.",
       "training": "Training",
       "offlineHours": "Extra hours away from RookHub",
       "offlineHint": "Added to the training time, e.g. books. Over-the-board games and coaching sessions already count.",
@@ -8374,7 +8374,6 @@
     "slides": {
       "cover": "{{name}}’s {{year}}",
       "coverNoName": "My year {{year}}",
-      "ownEntry": "* own entry",
       "durationHm": "{{h}} h {{m}} min",
       "durationH": "{{h}} h",
       "durationM": "{{m}} min",

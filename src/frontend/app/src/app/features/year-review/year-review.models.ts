@@ -12,7 +12,7 @@ export interface YearReview {
   time: YearReviewTime;
   /** Nur Tage mit Training, Stufe 1 (unter 30 min) bis 5 (über 3,5 h). */
   days: { date: string; level: number }[];
-  streak: { days: number; from: string; to: string; own: boolean } | null;
+  streak: { days: number; from: string; to: string } | null;
   solved: { total: number; months: number[]; accuracy: number | null };
   /** Minuten je Tagesstunde, Ortszeit. */
   hourMinutes: number[];
@@ -34,10 +34,7 @@ export interface YearReviewTime {
   lessonSeconds: number;
   rctSeconds: number;
   offlineSeconds: number;
-  chessableOwn: boolean;
-  offlineOwn: boolean;
   chessableMoves: number;
-  chessableMovesOwn: boolean;
 }
 
 export interface YearReviewRating {

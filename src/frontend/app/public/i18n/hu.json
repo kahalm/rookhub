@@ -8351,7 +8351,7 @@
     },
     "own": {
       "title": "Saját adatok",
-      "intro": "Egészítsd ki azzal, amit a RookHub nem tudhat. A saját adatokat * jelöli a diákon.",
+      "intro": "Egészítsd ki azzal, amit a RookHub nem tudhat.",
       "training": "Edzés",
       "offlineHours": "Órák a RookHubon kívül",
       "offlineHint": "Hozzáadódik az edzésidőhöz, pl. könyvek. A táblás játszmák és az edzői órák már beleszámítanak.",
@@ -8374,7 +8374,6 @@
     "slides": {
       "cover": "{{name}} {{year}}. éve",
       "coverNoName": "Az én {{year}}. évem",
-      "ownEntry": "* saját adat",
       "durationHm": "{{h}} ó {{m}} p",
       "durationH": "{{h}} ó",
       "durationM": "{{m}} p",

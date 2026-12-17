@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.162.2', date: '2026-12-17', changes: [
+      {
+        en: 'Year in review: values you entered yourself no longer carry an asterisk or a note on the slides, in the pictures and behind the public link. You can still see and change them under “Own entries”.',
+        de: 'Jahresrückblick: Selbst eingetragene Werte tragen auf den Folien, in den Bildern und hinter dem öffentlichen Link kein Sternchen und keinen Hinweis mehr. Sehen und ändern kannst du sie weiter unter „Eigene Angaben“.',
+      },
+    ],
+  },
+  {
     version: '1.162.1', date: '2026-12-16', changes: [
       {
         en: 'If chess.com is slow to answer, fetching this year’s games no longer stops for half an hour.',

@@ -30,7 +30,8 @@ Rückblick je Nutzer und Jahr als elf Folien zum Blättern, als Bilder und über
 - **Bester Sieg** = höchste Gegnerwertung unter den gespeicherten Partien, in denen der Nutzer als Spieler erkannt wird.
   Titel aus der Partie oder den Meldelisten der Liga; Nutzer können Partie und Titel selbst setzen.
 - **Eigene Angaben** (je Nutzer und Jahr): Offline-Stunden kommen dazu; Chessable-Stunden, -Züge und die längste Serie
-  ersetzen den erfassten Wert (die Serie nur, wenn sie länger ist). Sie sind mit `…Own` gekennzeichnet und erzeugen nie Trainingstage.
+  ersetzen den erfassten Wert (die Serie nur, wenn sie länger ist). Sie erzeugen nie Trainingstage. Die Antwort verrät nicht, welche
+  Werte von Hand stammen (seit 1.162.2); das steht nur in `settings`.
 
 ## Abrufe von außen
 

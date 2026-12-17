@@ -144,10 +144,7 @@ public sealed class YearReviewService
             PuzzleSeconds = t.Puzzle, CourseSeconds = t.Course, WoodpeckerSeconds = t.Woodpecker,
             ChessableSeconds = chessable, BlitzSeconds = t.Blitz, RapidSeconds = t.Rapid, ClassicalSeconds = t.Classical, LessonSeconds = t.Lesson, RctSeconds = t.Rct, OfflineSeconds = offline,
             TotalSeconds = t.Puzzle + t.Course + t.Woodpecker + chessable + t.Blitz + t.Rapid + t.Classical + t.Lesson + t.Rct + offline,
-            ChessableOwn = row?.ChessableMinutes != null,
-            OfflineOwn = row?.ExtraOfflineMinutes > 0,
             ChessableMoves = row?.ChessableMoves ?? t.ChessableMoves,
-            ChessableMovesOwn = row?.ChessableMoves != null,
         };
     }
 
@@ -157,7 +154,7 @@ public sealed class YearReviewService
         var recorded = YearReviewTraining.LongestStreak(t.DaySeconds.Keys);
         if (row is not { ChessableStreakFrom: { } a, ChessableStreakTo: { } b } || b < a) return recorded;
         var days = b.DayNumber - a.DayNumber + 1;
-        return days > (recorded?.Days ?? 0) ? new YearReviewStreakDto(days, a, b, true) : recorded;
+        return days > (recorded?.Days ?? 0) ? new YearReviewStreakDto(days, a, b) : recorded;
     }
 
     private static YearReviewRatingDto? RatingOf(string source, YearReviewSource? s)

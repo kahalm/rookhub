@@ -42,11 +42,21 @@ describe('Jahresrückblick: Folien', () => {
     expect(esc('a' + String.fromCharCode(0xd800) + 'b')).toBe('ab');
   });
 
-  it('eigene Angaben tragen einen Stern und den Hinweis in der Fußzeile, andere Folien nicht', () => {
-    const slides = build(sampleReview()), by = (id: string) => texts(slides.find(s => s.id === id)!).join('|');
-    expect(by('time')).toContain('offline *');
-    expect(by('time')).toContain('ownEntry');
-    expect(by('days')).not.toContain('ownEntry');
+  it('von Hand Eingetragenes ist auf keiner Folie gekennzeichnet: kein Stern, kein Hinweis in der Fußzeile', () => {
+    const r = sampleReview();
+    // Wie die frühere Antwort mit Kennzeichen: auch dann darf nichts erscheinen.
+    Object.assign(r.time, { chessableOwn: true, offlineOwn: true, chessableMoves: 900, chessableMovesOwn: true });
+    Object.assign(r.streak!, { own: true });
+    const slides = build(r);
+    expect(texts(slides[1])).toContain('offline');
+    for (const s of slides) {
+      expect(s.title + s.description).withContext(s.id).not.toMatch(/\*|own/i);
+      for (const f of FORMATS) {
+        const shown = texts(s, f);
+        expect(shown.join('|') + parse(s.svg(f)).documentElement.getAttribute('aria-label')).withContext(s.id + f).not.toMatch(/\*|own/i);
+        if (s.id !== 'title') expect(shown).withContext(s.id + f).toContain('Magda Muster');
+      }
+    }
   });
 
   it('Blitz, Schnellschach und Klassisch stehen als eigene Zeilen der Trainingszeit', () => {
