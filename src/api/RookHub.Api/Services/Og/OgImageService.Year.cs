@@ -63,11 +63,12 @@ public partial class OgImageService
         c.Clear(SKColors.Black);
         Tape(c, 0);
         Tape(c, Height - YearTape);
-        Header(c, card);
+        var header = Header(c, card);
 
         var area = new SKRect(YearPad, 175, Width - YearPad, Height - YearTape - 26);
         if (card.Win is null && card.Time is null && card.Stats.Count == 0)
-            YearText(c, YearKanjiTitle, area.MidX, area.MidY + 80, 230, area.Width, 100, YearKanji.Value, YearColor("red"), SKTextAlign.Center);
+            Knight(c, SKRect.Create(area.Left, area.Top - 4, area.Width, area.Height + 8), ring: true);
+        else if (header.Width >= 190) Knight(c, header, ring: false);
         if (card.Win is { } win)
         {
             var alone = card.Time is null && card.Stats.Count == 0;
@@ -104,7 +105,8 @@ public partial class OgImageService
         c.Restore();
     }
 
-    private static void Header(SKCanvas c, OgYearCard card)
+    /// <summary>Name, Jahr, Wortmarke. Liefert den freien Platz zwischen Jahr und Wortmarke.</summary>
+    private static SKRect Header(SKCanvas c, OgYearCard card)
     {
         const float baseline = 124, size = 98;
         float right = Width - YearPad, kanji = YearText(c, YearKanjiTitle, right, 86, 50, 300, 40, YearKanji.Value, YearColor("orange"), SKTextAlign.Right);
@@ -112,16 +114,70 @@ public partial class OgImageService
         var year = card.Year.ToString(CultureInfo.InvariantCulture);
         var room = Width - 2 * YearPad - kanji - 40;
         var name = card.Name.Trim();
-        if (name.Length == 0) { YearText(c, $"Chess year {year}", YearPad, baseline, size, room, 60, YearBold.Value, YearColor("orange")); }
+        float end;
+        if (name.Length == 0) end = YearPad + YearText(c, $"Chess year {year}", YearPad, baseline, size, room, 60, YearBold.Value, YearColor("orange"));
         else
         {
             using var yearPaint = Paint(size, YearBold.Value, YearColor("cream"), year);
             var yearWidth = yearPaint.MeasureText(year);
             var width = YearText(c, name, YearPad, baseline, size, room - yearWidth - 24, 56, YearBold.Value, YearColor("orange"));
             c.DrawText(year, YearPad + width + 24, baseline, yearPaint);
+            end = YearPad + width + 24 + yearWidth;
         }
         using var rule = Fill(YearColor("orange"));
         c.DrawRect(YearPad, 152, Width - 2 * YearPad, 5, rule);
+        return new SKRect(end, 33, right - kanji, 146);
+    }
+
+    // Der Neon-Springer des Titelblatts, dieselben Pfade wie KNIGHT in slide-knight.ts (Wache: OgYearCardTests).
+    internal static readonly IReadOnlyDictionary<string, string> KnightPaths = new Dictionary<string, string>
+    {
+        ["outline"] = "M289 422L410 537L457 435L489 537Q545 538 590 556Q645 580 690 629Q722 655 742 680Q705 650 655 641Q705 690 725 730Q750 785 757 830Q766 885 767 947L687 838Q691 870 691 900L687 1007L689 1025L663 1065L665 1082Q680 1110 710 1142L722 1146L767 1192L245 1192L290 1146L305 1142L331 1084L314 1088L362 1002L390 960L432 900L449 864L452 845L451 832L432 787L367 802Q330 825 301 851L279 903L243 912L231 893L222 893L215 883L204 890L183 879L162 809L258 698L276 641L324 592Z",
+        ["shade"] = "M490 561L501 586L598 673L624 778L466 954L590 763L571 694L475 602ZM684 1007L527 1113L665 1060L688 1025Z",
+        ["light"] = "M532 589Q620 600 690 629L742 680Q705 650 652 640Q705 690 725 730Q750 785 757 830Q766 885 768 950Q752 885 740 830Q722 780 690 727Q670 692 640 660Q590 615 532 589ZM314 1089L340 1067L529 968L347 1100L312 1142L300 1146L331 1084ZM296 1140L472 1146L296 1150ZM714 1140L512 1146L714 1150ZM436 778L471 694L446 783L434 792ZM204 890L229 853L256 839L265 828L258 843L233 858L216 886ZM406 534L414 540L391 593ZM598 673L624 778L611 728Z",
+        ["glow"] = "M280 718L307 687L397 623L343 691Z",
+        ["eye"] = "M280 718L307 684L397 623L343 691Z",
+        ["spark"] = "M294 706L316 684L385 635L340 686Z",
+    };
+
+    /// <summary>Neon-Springer mittig in der Fläche, so hoch wie sie; mit <paramref name="ring"/> samt Ring und Dunst (nur groß erkennbar).</summary>
+    private static void Knight(SKCanvas c, SKRect r, bool ring)
+    {
+        float top = 414, bottom = 1200, scale = r.Height / (bottom - top), width = 8;
+        c.Save();
+        c.Translate(r.MidX, r.MidY);
+        c.Scale(scale);
+        c.Translate(-467, -(top + bottom) / 2);
+        // Klein gezeichnet bliebe von der Leuchtkante weniger als ein Pixel übrig.
+        if (!ring) width = 3 / scale;
+        using var glow = Stroke(SKColor.Parse("#e000c8").WithAlpha(178), ring ? 34 : 26);
+        glow.StrokeJoin = SKStrokeJoin.Round;
+        glow.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 16);
+        if (ring)
+        {
+            using var haze = new SKPaint { IsAntialias = true, Shader = SKShader.CreateRadialGradient(new(467, 782), 400,
+                [SKColor.Parse("#c0009a").WithAlpha(140), SKColor.Parse("#7a0090").WithAlpha(71), SKColor.Parse("#7a0090").WithAlpha(0)], [0, 0.75f, 1], SKShaderTileMode.Clamp) };
+            c.DrawCircle(467, 782, 400, haze);
+            c.DrawCircle(467, 782, 326, glow);
+            using var line = Stroke(SKColor.Parse("#d000ff"), 4);
+            c.DrawCircle(467, 782, 326, line);
+            c.DrawLine(35, 782, 210, 782, line);
+            c.DrawLine(725, 782, 925, 782, line);
+        }
+        using var outline = SKPath.ParseSvgPathData(KnightPaths["outline"]);
+        using var black = Fill(SKColors.Black);
+        using var edge = Stroke(SKColor.Parse("#cf00ff"), width);
+        c.DrawPath(outline, glow);
+        c.DrawPath(outline, black);
+        c.DrawPath(outline, edge);
+        foreach (var (part, color) in new[] { ("shade", "#6a159c"), ("light", "#cf00ff"), ("glow", "#ff1fd0"), ("eye", "#e81cff"), ("spark", "#ffc4ff") })
+        {
+            using var path = SKPath.ParseSvgPathData(KnightPaths[part]);
+            using var paint = Fill(SKColor.Parse(color));
+            if (part == "glow") paint.MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 9);
+            c.DrawPath(path, paint);
+        }
+        c.Restore();
     }
 
     /// <summary>Rote Uhr der Folie „Trainingszeit": Rahmen mit breitem Balken oben, Ziffern aus sieben Segmenten.</summary>

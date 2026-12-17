@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.164.0', date: '2026-12-17', changes: [
+      {
+        en: 'Year in review: the title slide has a new look with a glowing neon knight, in the slideshow and in the pictures to share. A small one also appears on the preview card of shared links.',
+        de: 'Jahresrückblick: Die Titelfolie hat ein neues Gesicht mit einem leuchtenden Neon-Springer, in der Slideshow und in den Bildern zum Teilen. Klein steht er auch auf der Vorschaukarte geteilter Links.',
+      },
+    ],
+  },
+  {
     version: '1.163.0', date: '2026-12-17', changes: [
       {
         en: 'Year in review: shared links now show their own preview card in messengers and social media, in the look of the slides, with your training hours, training days, games and best win.',

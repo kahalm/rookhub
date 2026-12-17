@@ -82,7 +82,10 @@ public class OgYearCardTests
         Assert.True(Count(b, "orange", new(60, 40, 1140, 160)) > 500);
         for (var y = 30; y < 600; y++) for (var x = 0; x < 55; x++) Assert.Equal(SKColors.Black, b.GetPixel(x, y));
         for (var y = 30; y < 600; y++) for (var x = 1145; x < 1200; x++) Assert.Equal(SKColors.Black, b.GetPixel(x, y));
-        if (name == "leer") { Assert.True(Count(b, "red", new(60, 200, 1140, 590)) > 5000); return; }   // große Schriftzeichen, keine Kästchen
+        // Springer: klein neben dem Jahr, wenn dort Platz ist; groß, wenn die Karte sonst leer wäre. Er steht nie auf einer Zahl.
+        Assert.Equal(name is "langer-name" or "kyrillisch" or "leer", Knight(b, new(60, 30, 1140, 150)) == 0);
+        if (name == "leer") { Assert.True(Knight(b, new(60, 180, 1140, 590)) > 2000); return; }
+        Assert.Equal(0, Knight(b, new(60, 160, 1140, 600)));
         // Keine Lücke: in jedem Drittel der Fläche unter dem Kopf steht etwas.
         foreach (var left in new[] { 60, 420, 780 })
         {
@@ -90,6 +93,13 @@ public class OgYearCardTests
             for (var y = 175; y < 595; y += 3) for (var x = left; x < left + 360; x += 3) if (b.GetPixel(x, y) != SKColors.Black) used++;
             Assert.True(used > 500, $"{name}: leer ab {left}");
         }
+    }
+
+    private static int Knight(SKBitmap b, SKRectI area)
+    {
+        var n = 0;
+        for (var y = area.Top; y < area.Bottom; y++) for (var x = area.Left; x < area.Right; x++) if (b.GetPixel(x, y) == SKColor.Parse("#cf00ff")) n++;
+        return n;
     }
 
     [Fact]
@@ -100,12 +110,14 @@ public class OgYearCardTests
     }
 
     [Fact]
-    public void Colors_MatchTheSlides()
+    public void ColorsAndKnight_MatchTheSlides()
     {
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "compose.dev.yml"))) dir = Path.GetDirectoryName(dir);
         var ts = File.ReadAllText(Path.Combine(dir!, "src/frontend/app/src/app/features/year-review/slides/slide-draw.ts"));
         foreach (var (name, hex) in OgImageService.YearColors) Assert.Matches(new Regex($@"\b{name}: '{hex}'"), ts);
+        var knight = File.ReadAllText(Path.Combine(dir!, "src/frontend/app/src/app/features/year-review/slides/slide-knight.ts"));
+        foreach (var (name, path) in OgImageService.KnightPaths) Assert.Contains($"{name}: '{path}'", knight);
     }
 
     [Fact]
@@ -125,7 +137,7 @@ public class OgYearCardTests
         Assert.Equal($"magda · Chess year {year}", page.Title);
         Assert.Equal("2 hours of training", page.Description);
         Assert.Equal($"magda · Chess year {year}: 2 hours of training", page.ImageAlt);
-        Assert.Matches(@"\.png\?c=3&v=[0-9a-f]{10}$", page.ImageUrl);
+        Assert.Matches(@"\.png\?c=4&v=[0-9a-f]{10}$", page.ImageUrl);
         var html = OgController.Inject("<head></head>", page);
         Assert.Contains("og:image:alt", html);
         Assert.DoesNotContain("og:image:alt", OgController.Inject("<head></head>", page with { ImageAlt = null }));

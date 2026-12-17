@@ -3,6 +3,7 @@ import { emptyReview, sampleReview } from '../year-review.testing';
 import { SLIDE_SIZE, SlideFormat, TextFit, canvasMeasure, esc } from './slide-draw';
 import { shareImage, slidePng } from './slide-export';
 import { embedFonts, fontsOf } from './slide-fonts';
+import { KNIGHT, knightAreas, placeKnight } from './slide-knight';
 import { Slide, buildSlides, opponentLabel, slideIds } from './slides';
 
 const FORMATS: SlideFormat[] = ['wide', 'post', 'story'];
@@ -28,6 +29,37 @@ describe('Jahresrückblick: Folien', () => {
     expect(slideIds(emptyReview())).toEqual([]);
     expect(slideIds({ ...emptyReview(), courses: [{ name: 'A', seconds: 60 }] })).toEqual(['title', 'courses']);
     expect(slideIds({ ...emptyReview(), bestWin: sampleReview().bestWin })).toEqual(['title', 'glance']);
+  });
+
+  it('Titelblatt: Neon-Springer in jedem Format, frei von Titel, Name und Adresse, auch bei langen Namen', () => {
+    for (const name of ['kahalm', '', 'Maximiliane Schwarzenberger-Hohenlohe von Musterstadt', 'Schwarzenberger_Hohenlohe_Musterstadt_1234567890']) for (const f of FORMATS) {
+      const box = document.createElement('div');
+      document.body.append(box);
+      box.innerHTML = build(sampleReview({ name }))[0].svg(f);
+      const svg = box.querySelector('svg')!, knight = svg.querySelector('g.knight')!, where = name + ' ' + f;
+      expect(knight.querySelector(`path[d="${KNIGHT.outline}"]`)).withContext(where).not.toBeNull();
+      const [, x, y, scale] = /translate\((\S+) (\S+)\) scale\((\S+)\)/.exec(knight.getAttribute('transform')!)!.map(Number);
+      expect(scale).withContext(where).toBeGreaterThan(0.4);
+      const own = svg.getBoundingClientRect();
+      for (const [l, t, r, b] of knightAreas({ x, y, scale })) for (const e of Array.from(svg.querySelectorAll('text'))) {
+        // Die Textbox enthält Luft über und unter den Buchstaben: waagrecht genau, senkrecht der Kern.
+        const q = e.getBoundingClientRect(), air = q.height * 0.25;
+        const over = r > q.left - own.left && l < q.right - own.left && b > q.top - own.top + air && t < q.bottom - own.top - air;
+        expect(over).withContext(where + ' ' + e.textContent).toBeFalse();
+      }
+      box.remove();
+    }
+  });
+
+  it('Springer weicht Text aus und wird erst dann kleiner; Kennungen im SVG sind je Zeichnung eigene', () => {
+    const ideal = { x: 500, y: 500, scale: 1 };
+    expect(placeKnight(ideal, [0, 0, 1000, 1000], [])).toEqual(ideal);
+    expect(placeKnight(ideal, [0, 0, 1000, 1000], [[0, 600, 1000, 1000]]).scale).toBeLessThan(0.8);
+    const title = build(sampleReview())[0], both = title.svg('post') + title.svg('post');
+    const ids = [...both.matchAll(/ id="(yr-knight-[^"]+)"/g)].map(m => m[1]);
+    expect(ids.length).toBe(6);
+    expect(new Set(ids).size).toBe(6);
+    for (const [, used] of both.matchAll(/url\(#(yr-knight-[^)]+)\)/g)) expect(ids).toContain(used);
   });
 
   it('Nutzertexte bleiben Text: kein eingeschleustes Element, kein Ausbruch aus Attributen', () => {

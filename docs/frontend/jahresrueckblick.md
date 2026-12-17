@@ -18,6 +18,13 @@ Zahlen und Regeln: `docs/api/jahresrueckblick.md`.
 Schriften liegen in `public-app/assets/year-review/fonts/` (OFL, Lizenz daneben), bewusst nicht unter `/fonts/**`: der Service Worker
 lädt die vorab. Die japanische Datei enthält nur die Zeichen der Überschriften; neue Zeichen = Teilmenge neu bauen.
 
+## Titelblatt (1.164.0)
+
+`slides/slide-knight.ts`: Neon-Springer vor Ring und Fadenkreuz, dahinter ein schwaches dunkles Wabenraster, das nur am Springer ins Violette geht.
+Titel, Name und Adresse bleiben Text. `placeKnight` sucht die größte Stelle, an der er nichts davon berührt: erst rückt er, dann wird er kleiner.
+Das Leuchten ist `feGaussianBlur`; Filter und Verlauf bekommen je Zeichnung eine eigene Kennung, weil mehrere Folien auf einer Seite stehen.
+Dieselben Pfade zeichnet die Link-Vorschaukarte (`OgImageService.Year.cs`, Wache `OgYearCardTests`).
+
 ## Format beim Blättern (1.163.0)
 
 Auf dem öffentlichen Link und auf der eigenen Seite gewinnt das Format, dessen Folie in der Bühne mehr Fläche füllt (`bestFormat`), nicht

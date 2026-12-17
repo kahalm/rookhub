@@ -263,8 +263,8 @@ public partial class OgMetaService
 
     // ---- /year/{token} ------------------------------------------------------------------------------------------------------
 
-    /// <summary>Stand der Gestaltung NUR dieser Karte (<c>?c=</c>); 3 = eigene Karte im Stil der Folien (1.163.0).</summary>
-    internal const string YearCardVersion = "3";
+    /// <summary>Stand der Gestaltung NUR dieser Karte (<c>?c=</c>); 3 = eigene Karte im Stil der Folien (1.163.0), 4 = mit Neon-Springer (1.164.0).</summary>
+    internal const string YearCardVersion = "4";
 
     /// <summary>Karte des Jahresrückblicks im Stil der Folien. Teile ohne Daten fehlen; der Name des Gegners nur, wenn er nicht abgeschaltet ist.</summary>
     internal static OgYearCard YearReviewCard(DTOs.Social.YearReviewDto y)

@@ -1,7 +1,8 @@
 import { formatPct, pctLocale } from '../../../shared/format/pct';
 import { YearReview, YearReviewWin } from '../year-review.models';
 import { C, Measure, SLIDE_SIZE, SlideFormat, TextFit, TextOptions, esc, hexagon, n1, polygon, rect, text } from './slide-draw';
-import { KNIGHT, PIECES } from './slide-pieces';
+import { Area, drawKnight, knightGrid, placeKnight } from './slide-knight';
+import { PIECES } from './slide-pieces';
 
 export type SlideId = 'title' | 'time' | 'days' | 'streak' | 'solved' | 'hours' | 'ratings' | 'courses' | 'games' | 'overview' | 'glance';
 
@@ -165,7 +166,7 @@ class SlidePainter {
     const hostFit = this.f.fit(this.ctx.host, inner * 0.55, hostOptions, 24);
     const host = text(w - pad.x, footY, hostFit.value, { ...hostOptions, size: hostFit.size });
     const tapes = format === 'story' ? hazard(id, w, 0) + hazard(id, w, h - 56) : '';
-    if (id === 'title') return open + rect(0, 0, w, h, C.black) + this.cover(format, w, h) + tapes + host + '</svg>';
+    if (id === 'title') return open + rect(0, 0, w, h, C.black) + this.cover(format, w, h, this.f.width(hostFit.value, { ...hostOptions, size: hostFit.size })) + tapes + host + '</svg>';
 
     const kanji: TextOptions = { size: 46, color: C.orange, weight: 900, family: 'kanji', squeeze: 0.8, anchor: 'end' };
     const head = this.f.draw(pad.x, pad.top + 51, title, inner - this.f.width(KANJI_TITLE[id], kanji) - 40, { size: 62, color: C.orange, weight: 700 }, 40)
@@ -237,21 +238,9 @@ class SlidePainter {
 
   // ── Folien ────────────────────────────────────────────────────────────────────────────────────
 
-  private cover(format: SlideFormat, w: number, h: number): string {
-    const r = 34, dx = r * 1.732, dy = r * 1.5, side = Math.min(w, h);
-    const cx = format === 'wide' ? w * 0.74 : format === 'post' ? w * 0.66 : w / 2;
-    const cy = h * (format === 'wide' ? 0.5 : format === 'post' ? 0.4 : 0.46);
-    let out = '';
-    for (let j = -1; j * dy < h + r; j++) for (let i = -1; i * dx < w + dx; i++) {
-      const x = i * dx + (j % 2 ? dx / 2 : 0), y = j * dy, d = Math.hypot(x - cx, y - cy) / (side * 0.62);
-      const c = d < 0.36 ? C.red : d < 0.62 ? C.orange : d < 0.85 ? '#1f8f6a' : '#23407c';
-      out += polygon(hexagon(x, y, r - 2), c, `fill-opacity="${Math.max(0, 0.42 - d * 0.42).toFixed(2)}" stroke="${c}" stroke-opacity="${Math.max(0.14, 0.95 - d * 0.8).toFixed(2)}" stroke-width="2"`);
-    }
-    const k = side * (format === 'wide' ? 0.86 : format === 'post' ? 0.66 : 0.92) / 50;
-    out += `<g transform="translate(${n1(cx - 25 * k)} ${n1(cy - 25.5 * k)}) scale(${k.toFixed(3)})" fill-rule="evenodd" stroke="${C.orange}" stroke-width="${(7 / k).toFixed(3)}" stroke-linejoin="round">`
-      + `<path d="${KNIGHT[0]}" fill="${C.black}"/><path d="${KNIGHT[1]}" fill="${C.black}" stroke-width="${(4 / k).toFixed(3)}"/></g>`;
+  private cover(format: SlideFormat, w: number, h: number, host: number): string {
     const pad = PAD[format], top = format === 'story' ? 190 : 150;
-    out += text(pad.x, pad.top + top * 0.88, KANJI_TITLE.title, { size: top, weight: 900, family: 'kanji', squeeze: 0.72 });
+    const kanji: TextOptions = { size: top, weight: 900, family: 'kanji', squeeze: 0.72 };
     const base = format === 'story' ? 150 : format === 'wide' ? 124 : 118;
     const max = format === 'wide' ? w * 0.5 : w - 2 * pad.x;
     let size = base, lines: string[] = [];
@@ -261,7 +250,17 @@ class SlidePainter {
     }
     size = Math.max(size, 64);
     const last = h - pad.bottom - 82;
-    return out + lines.map((l, i) => text(pad.x, last - (lines.length - 1 - i) * size * 0.98, l, { size, weight: 900, family: 'serif', squeeze: 0.74 })).join('');
+    const serif: TextOptions = { size, weight: 900, family: 'serif', squeeze: 0.74 };
+    const title = lines.map((l, i) => ({ l, y: last - (lines.length - 1 - i) * size * 0.98 }));
+    const side = Math.min(w, h), edge = format === 'story' ? 64 : 28;
+    const knight = placeKnight(format === 'wide' ? { x: w * 0.73, y: h * 0.455, scale: 0.85 } : { x: w * (format === 'post' ? 0.655 : 0.5), y: h * (format === 'post' ? 0.45 : 0.447), scale: side * (format === 'post' ? 0.76 : 0.93) / 1000 },
+      [28, edge, w - 28, h - edge], [
+        [pad.x, pad.top - top * 0.02, pad.x + this.f.width(KANJI_TITLE.title, kanji), pad.top + top],
+        ...title.map(({ l, y }): Area => [pad.x, y - size * 0.8, pad.x + this.f.width(l, serif), y + size * 0.24]),
+        [w - pad.x - host, h - pad.bottom - 40, w - pad.x, h - pad.bottom + 2],
+      ]);
+    return knightGrid(w, h, knight) + drawKnight(knight) + text(pad.x, pad.top + top * 0.88, KANJI_TITLE.title, kanji)
+      + title.map(({ l, y }) => text(pad.x, y, l, serif)).join('');
   }
 
   private time(format: SlideFormat, box: Box): string {
