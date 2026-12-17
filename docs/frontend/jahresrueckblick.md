@@ -6,8 +6,8 @@ Zahlen und Regeln: `docs/api/jahresrueckblick.md`.
 
 ## Folien = eine SVG-Zeichenkette
 
-`slides/slides.ts` zeichnet jede Folie als reines SVG in drei Formaten: `wide` 1600 × 900 (Blättern ab 700 px), `post`
-1080 × 1080 (Blättern darunter, Bild), `story` 1080 × 1920 (Bild). Anzeige und PNG nehmen dieselbe Zeichenkette, deshalb:
+`slides/slides.ts` zeichnet jede Folie als reines SVG in drei Formaten: `wide` 1600 × 900, `post` 1080 × 1080,
+`story` 1080 × 1920 (beide auch als Bild). Anzeige und PNG nehmen dieselbe Zeichenkette, deshalb:
 
 - kein `foreignObject`, kein CSS für Maße; `.yr-graphic` markiert nur den Teil, der sich beim Aufschlagen aufbaut.
 - **Jeder fremde Text geht durch `text()`/`esc()`** (`slide-draw.ts`): die Seite setzt das SVG per `bypassSecurityTrustHtml` ein.
@@ -18,11 +18,18 @@ Zahlen und Regeln: `docs/api/jahresrueckblick.md`.
 Schriften liegen in `public-app/assets/year-review/fonts/` (OFL, Lizenz daneben), bewusst nicht unter `/fonts/**`: der Service Worker
 lädt die vorab. Die japanische Datei enthält nur die Zeichen der Überschriften; neue Zeichen = Teilmenge neu bauen.
 
+## Format beim Blättern (1.163.0)
+
+Auf dem öffentlichen Link und auf der eigenen Seite gewinnt das Format, dessen Folie in der Bühne mehr Fläche füllt (`bestFormat`), nicht
+Gerät oder feste Breite. Bühne auf der eigenen Seite: Breite der Spalte × Fensterhöhe abzüglich Kopf und Knöpfe (`AROUND`). Ändert sich die
+Größe (Fenster ziehen, Gerät drehen), wird ohne Neuladen umgeschaltet und die Folie bleibt stehen; ein anderes Format muss dafür 8 % mehr
+Fläche füllen (`MARGIN`), sonst flackert es an der Grenze. „Bilder zum Teilen“ bleiben davon unberührt.
+
 ## Öffentlicher Link
 
 `SharedYearReviewComponent` zeigt `<app-slide-show only>`: keine Bilder, keine Überschrift (nur für Vorleseprogramme). Die Klasse
 `slide-stage-mode` am `body` macht die Seite genau fensterhoch (`styles.scss`), `SlideDeckComponent` mit `stage` füllt den Rest als
-schwarze Bühne. `bestFormat` wählt das Format nach der Fläche, am Handy hochkant also `story`. Kein automatisches Weiterblättern.
+schwarze Bühne. Kein automatisches Weiterblättern.
 Was als `[end]` hineingegeben ist, erscheint nur auf der letzten Folie („Konto anlegen“ für Gäste). Ohne Daten: normaler Leerzustand.
 
 ## Bilder

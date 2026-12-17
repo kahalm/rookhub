@@ -150,8 +150,12 @@ public partial class OgMetaService
             {
                 if (_yearReviews is null || await _yearReviews.GetSharedAsync(id, ct) is not { } y) return null;
                 var card = YearReviewCard(y);
-                return new OgPage($"{y.Name} · {card.Kicker}", string.Join(" · ", card.Lines.DefaultIfEmpty("A year of chess training on RookHub")),
-                    $"{img}?c={CardVersion}", canonical, "article");
+                var title = string.IsNullOrWhiteSpace(y.Name) ? $"Chess year {y.Year}" : $"{y.Name} · Chess year {y.Year}";
+                var text = YearReviewText(card, " · ");
+                // Andere Werte = andere Adresse: Messenger merken sich das Bild nach der Adresse.
+                return new OgPage(title, text.Length > 0 ? text : "A year of chess training on RookHub",
+                    $"{img}?c={YearCardVersion}&v={card.Fingerprint()}", canonical, "article",
+                    ImageAlt: text.Length > 0 ? $"{title}: {YearReviewText(card, ", ")}" : title);
             }
             case LessonKind:
             case LessonDrillKind:
@@ -214,9 +218,8 @@ public partial class OgMetaService
             case YearReviewKind:
             {
                 if (_yearReviews is null || await _yearReviews.GetSharedAsync(id, ct) is not { } y) return null;
-                var card = YearReviewCard(y);
                 // Abschaltbar, und im laufenden Jahr ändern sich die Zahlen.
-                return new OgBoard(card.Boards[0].Fen, card.Boards[0].Flip, Card: card, MaxAge: EditableMaxAge);
+                return new OgBoard(StartFen, false, MaxAge: EditableMaxAge, Year: YearReviewCard(y));
             }
             case LessonKind:
             case LessonDrillKind:
@@ -260,24 +263,38 @@ public partial class OgMetaService
 
     // ---- /year/{token} ------------------------------------------------------------------------------------------------------
 
-    /// <summary>Karte des Jahresrückblicks: Schlussstellung des besten Siegs und die Eckzahlen.</summary>
-    internal static OgCard YearReviewCard(DTOs.Social.YearReviewDto y)
+    /// <summary>Stand der Gestaltung NUR dieser Karte (<c>?c=</c>); 3 = eigene Karte im Stil der Folien (1.163.0).</summary>
+    internal const string YearCardVersion = "3";
+
+    /// <summary>Karte des Jahresrückblicks im Stil der Folien. Teile ohne Daten fehlen; der Name des Gegners nur, wenn er nicht abgeschaltet ist.</summary>
+    internal static OgYearCard YearReviewCard(DTOs.Social.YearReviewDto y)
     {
-        static string Of(long n, string one, string many) => $"{n.ToString("N0", CultureInfo.InvariantCulture)} {(n == 1 ? one : many)}";
-        var lines = new List<string>();
-        if (y.Time.TotalSeconds >= 3600) lines.Add($"{Of(y.Time.TotalSeconds / 3600, "hour", "hours")} of training");
-        if (y.Days.Count > 0) lines.Add(Of(y.Days.Count, "training day", "training days"));
-        if (y.Solved.Total > 0) lines.Add($"{Of(y.Solved.Total, "puzzle", "puzzles")} solved");
-        if (y.Games.League + y.Games.Tournament is > 0 and var otb) lines.Add($"{Of(otb, "game", "games")} over the board");
-        if (y.BestWin is { } w)
-            lines.Add("Best win: " + PlayerTitles.WithTitle(w.OpponentTitle, w.Opponent ?? "opponent") + (w.OpponentRating is { } r ? $" ({r})" : ""));
-        return new OgCard
+        static OgYearStat Of(long n, string one, string many) => new(n.ToString("N0", CultureInfo.InvariantCulture), n == 1 ? one : many);
+        long hours = y.Time.TotalSeconds / 3600, minutes = y.Time.TotalSeconds / 60;
+        int board = y.Games.League + y.Games.Tournament, online = (y.Games.ChessCom ?? 0) + (y.Games.Lichess ?? 0);
+        var stats = new List<OgYearStat>();
+        if (y.Days.Count > 0) stats.Add(Of(y.Days.Count, "training day", "training days"));
+        if (board > 0) stats.Add(Of(board, "over-the-board game", "over-the-board games"));
+        if (online > 0) stats.Add(Of(online, "online game", "online games"));
+        return new OgYearCard
         {
-            Boards = [new OgDiagram(y.BestWin?.Fen ?? StartFen, y.BestWin is { OwnWhite: false }, y.BestWin?.LastMove)],
-            Kicker = $"Chess year {y.Year}",
-            Title = y.Name,
-            Lines = lines,
+            Name = y.Name,
+            Year = y.Year,
+            // Die Uhr kennt nur Ziffern: kein Tausendertrennzeichen.
+            Time = hours > 0 ? new(hours.ToString(CultureInfo.InvariantCulture), hours == 1 ? "hour of training" : "hours of training")
+                : minutes > 0 ? new(minutes.ToString(CultureInfo.InvariantCulture), minutes == 1 ? "minute of training" : "minutes of training") : null,
+            Stats = stats,
+            Win = y.BestWin is { } w && (w.Opponent ?? w.OpponentTitle ?? w.OpponentRating?.ToString(CultureInfo.InvariantCulture)) is not null
+                ? (PlayerTitles.WithTitle(w.OpponentTitle, w.Opponent ?? "opponent"), w.OpponentRating) : null,
         };
+    }
+
+    /// <summary>Die Werte der Karte als Text, für Beschreibung und Bildbeschreibung.</summary>
+    private static string YearReviewText(OgYearCard c, string separator)
+    {
+        var parts = new[] { c.Time }.Concat(c.Stats).OfType<OgYearStat>().Select(s => $"{s.Value} {s.Label}").ToList();
+        if (c.Win is { } w) parts.Add($"best win: {w.Name}{(w.Rating is { } r ? $" ({r})" : "")}");
+        return string.Join(separator, parts);
     }
 
     // ---- /ga/{token}/summary ----------------------------------------------------------------------------------------------

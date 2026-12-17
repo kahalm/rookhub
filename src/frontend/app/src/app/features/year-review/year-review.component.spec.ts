@@ -189,6 +189,36 @@ describe('Jahresrückblick: Seiten', () => {
     expect(bestFormat(374, 680)).toBe('story');
     expect(bestFormat(752, 860)).toBe('post');
     expect(bestFormat(700, 280)).toBe('wide');
+    // Nahe der Grenze bleibt, was gerade zu sehen ist; erst deutlich daneben wird gewechselt.
+    expect([bestFormat(760, 560), bestFormat(760, 560, 'wide'), bestFormat(760, 560, 'post')]).toEqual(['wide', 'wide', 'post']);
+    expect(bestFormat(760, 400, 'post')).toBe('wide');
+  });
+
+  for (const stage of [true, false]) it(`Größe geändert (${stage ? 'Bühne' : 'eigene Seite'}): das Format wechselt, die Folie bleibt`, async () => {
+    setup({});
+    const f = TestBed.createComponent(SlideDeckComponent), host: HTMLElement = f.nativeElement;
+    const slides = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, title: id, description: id, svg: (x: string) => `<svg viewBox="0 0 1 1"><text>${id}-${x}</text></svg>` }));
+    f.componentRef.setInput('slides', slides);
+    f.componentRef.setInput('stage', stage);
+    const size = async (w: number, h: number) => {
+      host.style.width = w + 'px';
+      if (stage) host.style.height = h + 'px';
+      for (let i = 0; i < 6; i++) await new Promise(r => setTimeout(r, 50));
+      await f.whenStable();
+    };
+    f.autoDetectChanges();
+    await size(1200, 700);
+    expect(f.componentInstance.format()).toBe('wide');
+    f.componentInstance.track().nativeElement.scrollTo({ left: 3 * f.componentInstance.track().nativeElement.clientWidth, behavior: 'instant' });
+    await size(1200, 700);
+    for (const [w, h, format] of [[360, 700, 'story'], [1200, 700, 'wide'], [700, 800, 'post'], [360, 700, 'story']] as const) {
+      await size(w, h);
+      const t = f.componentInstance.track().nativeElement;
+      expect(f.componentInstance.format()).withContext(`${w}x${h}`).toBe(format);
+      expect(f.componentInstance.index()).withContext(`${w}x${h}`).toBe(3);
+      expect(Math.abs(t.scrollLeft - 3 * t.clientWidth)).toBeLessThan(2);
+      expect(host.querySelectorAll('.slide')[3].textContent).toBe('d-' + format);
+    }
   });
 
   describe('eigene Angaben', () => {

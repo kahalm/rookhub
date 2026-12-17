@@ -19,14 +19,15 @@ using RookHub.Api.DTOs.Games;
 namespace RookHub.Api.Services.Og;
 
 /// <summary>Auflösung einer öffentlichen Route zu Open-Graph-Metadaten + der zu rendernden Brett-FEN.</summary>
-public record OgPage(string Title, string Description, string ImageUrl, string CanonicalUrl, string Type = "website", string SiteName = "RookHub");
+public record OgPage(string Title, string Description, string ImageUrl, string CanonicalUrl, string Type = "website", string SiteName = "RookHub",
+    string? ImageAlt = null);
 
 /// <summary>Die für das Brett-Bild aufgelöste Stellung (FEN + Perspektive), bei einer analysierten Partie dazu die
 /// Bewertungskurve (<see cref="OgMetaService.CurveOf"/>).</summary>
 /// <para>Mit <paramref name="Card"/> rendert der Controller eine Karte mit Text (<see cref="OgImageService.RenderCard"/>);
 /// <paramref name="MaxAge"/> = wie lange das Bild gecacht werden darf (<c>null</c> = eine Woche, unveränderlich).</para>
 public record OgBoard(string Fen, bool Flip, IReadOnlyList<double?>? Curve = null, OgImageService.TrainCard? Train = null,
-    OgCard? Card = null, TimeSpan? MaxAge = null);
+    OgCard? Card = null, TimeSpan? MaxAge = null, OgYearCard? Year = null);
 
 /// <summary>
 /// Liest aus einer öffentlichen SPA-Route (<c>/g/{token}</c>, <c>/puzzles/*</c>, <c>/t/{id}</c>) die Daten

@@ -69,7 +69,8 @@ public class OgController : ControllerBase
         var board = await _meta.ResolveBoardAsync(kind, id, ct);
         if (board is null) return NotFound();
 
-        var png = board.Card is { } card ? _images.RenderCard(card) : _images.RenderBoard(board.Fen, board.Flip, board.Curve, board.Train);
+        var png = board.Year is { } year ? _images.RenderYear(year)
+            : board.Card is { } card ? _images.RenderCard(card) : _images.RenderBoard(board.Fen, board.Flip, board.Curve, board.Train);
         Response.Headers.CacheControl = CacheControlFor(board.MaxAge);
         return File(png, "image/png");
     }
@@ -131,6 +132,11 @@ public class OgController : ControllerBase
         sb.Append("<meta property=\"og:image\" content=\"").Append(Esc(page.ImageUrl)).Append("\">\n");
         sb.Append("<meta property=\"og:image:width\" content=\"1200\">\n");
         sb.Append("<meta property=\"og:image:height\" content=\"630\">\n");
+        if (page.ImageAlt is { Length: > 0 } alt)
+        {
+            sb.Append("<meta property=\"og:image:alt\" content=\"").Append(Esc(alt)).Append("\">\n");
+            sb.Append("<meta name=\"twitter:image:alt\" content=\"").Append(Esc(alt)).Append("\">\n");
+        }
         sb.Append("<meta property=\"og:url\" content=\"").Append(Esc(page.CanonicalUrl)).Append("\">\n");
         sb.Append("<meta name=\"twitter:card\" content=\"summary_large_image\">\n");
         sb.Append("<meta name=\"twitter:title\" content=\"").Append(Esc(page.Title)).Append("\">\n");

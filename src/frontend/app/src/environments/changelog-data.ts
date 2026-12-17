@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.163.0', date: '2026-12-17', changes: [
+      {
+        en: 'Year in review: shared links now show their own preview card in messengers and social media, in the look of the slides, with your training hours, training days, games and best win.',
+        de: 'Jahresrückblick: Geteilte Links zeigen in Messengern und sozialen Medien jetzt eine eigene Vorschaukarte im Stil der Folien, mit Trainingsstunden, Trainingstagen, Partien und bestem Sieg.',
+      },
+      {
+        en: 'Year in review: the slideshow switches to the format that fits best when you resize the window or turn your phone, including upright slides. You stay on the same slide.',
+        de: 'Jahresrückblick: Die Slideshow wechselt auf das passendste Format, wenn du das Fenster änderst oder das Handy drehst, auch auf hochkante Folien. Du bleibst dabei auf derselben Folie.',
+      },
+    ],
+  },
+  {
     version: '1.162.3', date: '2026-12-17', changes: [
       {
         en: 'Year in review: the public link now opens straight into the slideshow, filling the whole page on phone and desktop. Move on with swipe, arrow keys, the dots or “Next”. The pictures to share stay on your own page.',

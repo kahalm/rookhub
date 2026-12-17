@@ -1431,16 +1431,18 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Jahresrückblick** `/year-review`, `/year/:token` (1.158.0, Doku `docs/frontend/jahresrueckblick.md`): **Ausnahme** von 3.1/3.2 nur für die
   Folien selbst — schwarzer Grund, feste Farben (Orange `#f58a1f`, Rot, Grün, Blau, Creme), Barlow Condensed, Noto Serif mit
   japanischen Überschriften als Zierde, in hell und dunkel gleich. Alles drumherum (Kopf, Knöpfe, Dialog, Link) ist normales RookHub.
-  Segmentleiste (24 px Trefferfläche), Wischen, Pfeiltasten, Zurück/Weiter mit „n / 11“; unter 700 px quadratische, sonst 16:9-Folien.
+  Segmentleiste (24 px Trefferfläche), Wischen, Pfeiltasten, Zurück/Weiter mit „n / 11“. Format (16:9, quadratisch, hochkant) = das, das die Bühne
+  am besten füllt; beim Ändern der Größe wird umgeschaltet, die Folie bleibt (1.163.0).
   Aufbau-Bewegung nur an der Grafik, 0,9 s, nie bei `prefers-reduced-motion` oder E-Ink. Folien ohne Daten entfallen; eigene
   Angaben werden dort nicht gekennzeichnet (1.162.2), erkennbar sind sie nur im Dialog „Eigene Angaben“.
   Einstieg: Link-Karte auf `/stats` immer, auf dem Dashboard nur Dezember und Januar.
   Ausschalten des Links fragt nach (der alte Link ist danach tot).
   **Öffentlicher Link** (1.162.3): nur die Folien als schwarze Bühne zwischen Kopf- und Fußzeile, genau fensterhoch, ohne Seiten-Scroll,
   ohne „Bilder zum Teilen“. Startet auf der ersten Folie, blättert nur von Hand: Punkte unten in der Mitte (aktiver Punkt breit,
-  44 px hoch), ab 800 px „Zurück“/„Weiter“ rechts unten und Pfeile am Rand, darunter Pfeile neben den Punkten. Das Format
-  (16:9, quadratisch, hochkant) ist das, das die Bühne am besten füllt. Nach der letzten Folie kommt nichts; Gäste sehen dort
+  44 px hoch), ab 800 px „Zurück“/„Weiter“ rechts unten und Pfeile am Rand, darunter Pfeile neben den Punkten. Nach der letzten Folie kommt nichts; Gäste sehen dort
   „Konto anlegen“.
+  **Link-Vorschau** (1.163.0): eigene Karte 1200 × 630 im Stil der Folien statt Brett und Textzeilen, Trainingsstunden als rote Uhr, höchstens
+  fünf Angaben, kleinste Schrift 40 px, 60 px Rand; was fehlt, entfällt ohne Lücke.
 - **Trainerstunden** `/training-videos` (0.986.0, privat, Menüpunkt Admin-Stufe; Doku `docs/frontend/trainerstunden.md`):
   Über der Liste ein Umschalter (`mat-button-toggle-group`, ≥ 44 px) „Private Partien (n)“ / „Allgemeine Partien (n)“
   mit einem Satz darunter, was die Gruppe enthält (0.988.0); leere Gruppe = eigener Leersatz, nie gesperrt.
@@ -2598,6 +2600,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-11 | 1.138.1 | RookHub, Zusammenfassung → Bretter im Fließtext (8.1): Brett hinter der Besprechung seines Zugs, Absatz dort geteilt, zeigt den letzten Partiezug davor | Brett zeigte Zug 5, Text war schon bei Zug 7 | Fehlermeldung User 11.12. (Partie 3121) |
 | 2026-12-16 | 1.157.0 | RookHub, neue Seite `/connect/rct` (8.1): ein Satz mit Kontonamen, „Weiter“ + „Abbrechen“; Hindernisse als Karte mit „Zurück zu Real Chess Training“ | Anmeldung bei RCT mit dem RookHub-Konto | Wunsch User 16.12. |
 | 2026-12-16 | 1.158.0 | RookHub, neue Seiten Jahresrückblick `/year-review` und `/year/:token` (8.1): Folien mit eigener Optik (schwarz, feste Farben, eigene Schriften), Rest der Seite nach Standard | Bilder zum Teilen sollen unabhängig vom Thema gleich aussehen; abgenommenes Mockup | Wunsch User 16.12. |
+| 2026-12-17 | 1.163.0 | Jahresrückblick (8.1): Link-Vorschau als eigene Karte im Stil der Folien; Slideshow wechselt beim Ändern der Größe auf das passendste Format, auch hochkant auf der eigenen Seite | Die Vorschau zeigte ein Schachbrett und Kleingedrucktes; hochkant blieb viel Platz leer | Wunsch User 17.12. |
 | 2026-12-17 | 1.162.3 | RookHub, öffentlicher Jahresrückblick `/year/:token` (8.1): nur noch die Folien als fensterhohe Bühne mit Punkten, Pfeilen und „Zurück“/„Weiter“; „Bilder zum Teilen“ nur auf der eigenen Seite | Wer den Link öffnet, soll direkt in der Slideshow landen; Ablauf nach dem Vorbild des Chessable-Rückblicks | Wunsch User 17.12. |
 | 2026-12-17 | 1.162.2 | RookHub, Jahresrückblick (8.1): kein „*“ und kein Hinweis „eigene Angabe“ mehr auf Folien, Bildern und öffentlichem Link | Die Kennzeichnung stört in der Übersicht; was von Hand stammt, steht im Dialog | Wunsch User 17.12. |
 | 2026-12-16 | 1.162.0 | RookHub, Trainingsziele → Verlauf: die Tabelle zeigt nur Quellen mit Zeit im Zeitraum; „Partien am Brett“ geht in „Klassisch“ auf, neu Blitz und Schnellschach (auch Jahresrückblick). „Ziele festlegen“: Schalter „Online-Partien als Trainingszeit zählen“ unter den Feldern, nur bei verknüpftem Namen, speichert sofort. Folie „Trainingszeit“: ab sieben Quellen Name, Balken und Zeit in einer Zeile, schmalere Uhr | Neun Quellen passen nicht in die Karte; Spielzeit nach Bedenkzeit getrennt | Wunsch User 16.12. |

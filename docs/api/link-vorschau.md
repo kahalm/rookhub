@@ -45,7 +45,7 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 | `/l/{token}` | Repertoire-Linie/Kapitel (läuft ab) | keine | Karte: Endstellung der Linie, Titel, Repertoire, Zuglänge (`line`) |
 | `/r/{token}` | rekonstruierte Partie | keine | Karte: zuletzt bekannte Stellung, Spieler, „n plies known · g gaps" (`recon`) |
 | `/w/{token}` | Aufgabenblatt zum Lösen (Link liefert auch Lösungen!) | keine | Raster aus ≤ 6 Mini-Diagrammen, Name, Anzahl — ohne Text/Lösung (`worksheet`) |
-| `/year/{token}` | Jahresrückblick, solange der Nutzer den Link eingeschaltet hat (1.158.0) | — | Karte „Chess year 2026“: Schlussstellung des besten Siegs, Name, Trainingszeit, Tage, Partien; Gegnername nur, wenn er nicht abgeschaltet ist (`year`) |
+| `/year/{token}` | Jahresrückblick, solange der Nutzer den Link eingeschaltet hat (1.158.0) | — | Eigene Karte im Stil der Folien (`year`, ohne Brett, 1.163.0, unten „Rückblick-Karte“); Gegnername nur, wenn er nicht abgeschaltet ist |
 | `/puzzles/{id}` | Lichess-Puzzle (auch Puzzle-Challenges verlinken hierher) | Titel „Schachpuzzle #id", Bild = Stellung VOR dem Setup-Zug aus Sicht des GEGNERS | Löser-Sicht nach dem Setup-Zug mit Zugmarke, „White/Black to move", Rating, Themen (`puzzle`) |
 | `/puzzles/book/{id}` (`?single=1`) | Buch-/Kurs-Puzzle | Buchtitel, Bild wie oben (falsch bei `startPly ≥ 0`) | Löser-Sicht (`startPly` wie `setupSolver`), Buchtitel, Buch-Rating (`book`) |
 | `/puzzles/daily/{yyyyMMdd\|today}` | Tagespuzzle | Bild unter `daily/today.png` eine Woche „immutable" → am nächsten Tag falsch | Adresse trägt das Datum; `today` 1 h (`daily`) |
@@ -125,10 +125,17 @@ und nur für Angemeldete. Der Vorschau-Abrufer bekommt vom nginx bzw. `/api/og/r
 - **LeagueHub**: Farben des dunklen LeagueHub-Themas (DESIGN 8.4: `--paper #0f141b`, `--surface #161d26`, `--ink #e6ebf1`,
   `--muted #97a5b5`, `--red #ff4d63`), roter Balken links wie `.cta`, Wortmarke „LeagueHub".
 - Schrift: eingebettete DejaVu Sans (Bold/Regular) — Roboto/Barlow liegen nur als woff2 im Frontend; der Server braucht TTF.
+  Ausnahme Rückblick-Karte: Barlow Condensed und die Kanji-Teilmenge als TTF unter `Assets/fonts/` (OFL, Lizenz daneben).
 - Aufbau (`OgCard`): Diagramm links (560 px), rechts Kicker (Art der Seite, Akzent, 28 px) → Titel (≤ 2 Zeilen, 50 px) →
   Spieler mit Farbscheibe (38 px) → Ergebnis (42 px, `½–½`) → „White/Black to move"-Pille → Zeilen (28 px) → Kurve.
   Kleinste Schrift 18 px (= 9 px bei halber Breite nur im Notfall beim Schrumpfen), sonst ≥ 24 px. Lange Texte schrumpfen,
   dann „…". Fehlt jedes Feld, entsteht trotzdem ein Bild (leere Markenfläche statt 500).
+- **Rückblick-Karte** (`OgImageService.Year.cs`, `OgYearCard`, 1.163.0): schwarz, Farben/Schriften/Warnband/rote Uhr wie die Folien
+  (`docs/frontend/jahresrueckblick.md`). Name und Jahr, Trainingsstunden als Uhr (unter einer Stunde Minuten), Trainingstage, Partien am
+  Brett (Liga + Turnier), Online-Partien, „Best win“ mit Titel und Wertung. Fehlende Teile entfallen, der Rest füllt die Fläche. Weil
+  Messenger sie oft nur 300–500 px breit zeigen: kleinste Schrift 40 px, 60 px Rand. Adresse `?c=3&v=<Kennung des Inhalts>`: eigener
+  Zähler `YearCardVersion`, und andere Werte ergeben eine andere Adresse. Einzige Seite mit `og:image:alt` (`OgPage.ImageAlt`).
+  Zeichen, die Barlow fehlen (Kyrillisch), zeichnet DejaVu.
 - Sprache: RookHub-Karten **englisch** (wie die Trainingskarte, Wunsch 2026-10-21 „mach das default englisch": die Vorschau
   sieht jeder, gleich welche Sprache); die neuen Titel/Beschreibungen ebenfalls. Bestehende deutsche Beschreibung der
   Partie (`… · Partie auf RookHub nachspielen`) unverändert. LeagueHub deutsch (Seite ist deutsch).
@@ -152,7 +159,7 @@ liefert der Link mit, sie kommen trotzdem nicht aufs Bild).
 |---|---|---|
 | Partie, markierte Stellung, Puzzle, Buch-Puzzle, Tagespuzzle mit Datum, Stellung | `public, max-age=604800, immutable` | Inhalt fest je Adresse; neue Kurve → `?v=`, neue Gestaltung → `?c=` (`OgMetaService.CardVersion`) |
 | Repertoire-Linie, Ligapartie, Vereinspartie `/cg/` (Partie- und Trainingskarte), anonyme Zusammenfassung `/ga/`, öffentlicher Kurs, Wochenpost, Tagespuzzle `today` | `public, max-age=3600` | Link läuft ab/wird widerrufen bzw. Inhalt wechselt |
-| Rekonstruktion, Aufgabenblatt, Liga-Begegnung, Vereinspartie über den Liga-Link, Trainerstunde `/tl/` | `public, max-age=600` | bearbeitbar/neu gerechnet, widerrufbar |
+| Rekonstruktion, Aufgabenblatt, Liga-Begegnung, Vereinspartie über den Liga-Link, Trainerstunde `/tl/`, Jahresrückblick `/year/` | `public, max-age=600` | bearbeitbar/neu gerechnet, widerrufbar |
 | Meisterpartie | `public, max-age=604800, immutable` | veröffentlichte Partie, fest je Kennung |
 
 Die angereicherte `index.html` selbst: `no-cache, must-revalidate` aus der nginx-map (Pfade `r|w|s|partie`, seit 2026-11-22 `cg`, `tl`, `ga`, `explorer` und `/__og_course` dort ergänzt).
@@ -171,7 +178,7 @@ Die angereicherte `index.html` selbst: `no-cache, must-revalidate` aus der nginx
 `tests/RookHub.Api.Tests/Og/`: `OgTests` (Bestand), `OgCardTests` (Rendering 1200×630, leere/kaputte Daten, Partie/Stellung
 nach ply, Linie/Rekonstruktion inkl. abgelaufen/unbekannt, Cache-Header), `OgPuzzleCardTests` (Löser-Sicht, Themen,
 `/analysis?fen=`, Wochenpost nur veröffentlicht), `OgWorksheetCardTests` (Raster, kein Text/Lösung, Widerruf),
-`OgRedThreadTests` (roter Faden als Beschreibung), `OgClubGameTests` (`/cg/` Partie/Training, Anonymisierung: kein Klarname/FIDE/Event, Widerruf), `OgShareLinkTests` (`/tl/` + drill gültig/abgelaufen/widerrufen,
+`OgYearCardTests` (Rückblick-Karte: Inhalt, Weglassen, Rand, Adresse folgt den Werten, Farben = Folien), `OgRedThreadTests` (roter Faden als Beschreibung), `OgClubGameTests` (`/cg/` Partie/Training, Anonymisierung: kein Klarname/FIDE/Event, Widerruf), `OgShareLinkTests` (`/tl/` + drill gültig/abgelaufen/widerrufen,
 `/s/…/club-games/{id}` anonymisiert/abgelaufen/fremde Partie, `/ga/` ohne Namen + Widerruf, Meisterpartie, Kurs nur mit Markierung + nicht öffentlich), `OgLiveBoardsTests` (Live-Bretter: Titel je team/player/ohne, Stand nur aus dem Speicher, keine Suche/kein Strom, Escaping), `OgLeagueCardTests` (Pfade je Site, Begegnung offen/gespielt/leer, anonymisierte Partie, abgelaufene Links, Basis-URL,
 Escaping, Entfernen der Shell-Tags). nginx-Map und -Location: `DeploymentConfigTests.OgPreview_*` (Kurs-Weiche: `OgPreview_CourseSlugs_OnlyForPreviewBotsOnRookHub`).
 Bilder ansehen: `OG_DUMP_DIR=/tmp/og dotnet test --filter "FullyQualifiedName~Og"` schreibt einige PNGs.

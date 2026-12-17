@@ -9,13 +9,17 @@ import { isBoardHotkey } from '../../../shared/keyboard.util';
 import { C, SLIDE_SIZE, SlideFormat } from './slide-draw';
 import { Slide } from './slides';
 
-/** Unter dieser Breite zeigt das Blättern das quadratische Format, darüber das breite. */
-const NARROW = 700;
+/** Höhe von Kopfleiste, Segmenten und Knöpfen auf der eigenen Seite; der Rest des Fensters gehört der Folie. */
+const AROUND = 140;
+const MIN_HEIGHT = 320;
+/** So viel mehr Fläche muss ein anderes Format füllen, bevor umgeschaltet wird: kein Flackern beim Ziehen am Fenster. */
+const MARGIN = 1.08;
 
-/** Das Format, das eine Fläche am besten ausfüllt. */
-export function bestFormat(width: number, height: number): SlideFormat {
+/** Das Format, das eine Fläche am besten ausfüllt; das gezeigte (`current`) bleibt, solange ein anderes nicht deutlich besser passt. */
+export function bestFormat(width: number, height: number, current?: SlideFormat): SlideFormat {
   const area = (f: SlideFormat) => { const [w, h] = SLIDE_SIZE[f], s = Math.min(width / w, height / h); return s * s * w * h; };
-  return (['wide', 'post', 'story'] as const).reduce((best, f) => area(f) > area(best) ? f : best);
+  const best = (['wide', 'post', 'story'] as const).reduce((a, f) => area(f) > area(a) ? f : a);
+  return current && area(best) < area(current) * MARGIN ? current : best;
 }
 
 /**
@@ -36,7 +40,7 @@ export function bestFormat(width: number, height: number): SlideFormat {
       }
     </div>
     <div class="track" #track dir="ltr" tabindex="0" role="group" [attr.aria-label]="'yearReview.slidesLabel' | translate" (scroll)="onScroll()"
-         [style.aspect-ratio]="stage() ? null : format() === 'wide' ? '16 / 9' : '1'">
+         [style.height.px]="height()">
       @for (html of rendered(); track $index) {
         <div class="slide" [class.play]="animate() && $index === index()" [attr.inert]="$index === index() ? null : ''" [innerHTML]="html"></div>
       }
@@ -134,28 +138,40 @@ export class SlideDeckComponent {
 
   readonly index = signal(0);
   readonly format = signal<SlideFormat>('wide');
+  /** Höhe der Folie auf der eigenen Seite; auf der Bühne bestimmt sie der Rahmen. */
+  readonly height = signal<number | null>(null);
+  /** Breite, für die die Scroll-Stellung gilt. */
+  private fitted = 0;
   private readonly eink = inject(EinkService);
   readonly animate = computed(() => !this.eink.enabled());
   private readonly sanitizer = inject(DomSanitizer);
   /** Vertrauen ist hier richtig: das SVG entsteht in `slides.ts`, jeder fremde Text geht dort durch `esc`. */
   readonly rendered = computed(() => this.slides().map(s => this.sanitizer.bypassSecurityTrustHtml(s.svg(this.format()))));
-  private readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
+  readonly track = viewChild.required<ElementRef<HTMLElement>>('track');
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, destroy = inject(DestroyRef);
     afterNextRender(() => {
       const fit = () => {
-        const t = this.track().nativeElement;
-        if (host.clientWidth) this.format.set(this.stage() ? bestFormat(t.clientWidth, t.clientHeight) : host.clientWidth < NARROW ? 'post' : 'wide');
+        const t = this.track().nativeElement, w = t.clientWidth;
+        if (!w) return;
+        // clientHeight des Dokuments statt innerHeight: die ein- und ausfahrende Adressleiste am Handy ändert es nicht.
+        const room = this.stage() ? t.clientHeight : Math.max(MIN_HEIGHT, document.documentElement.clientHeight - AROUND);
+        const format = bestFormat(w, room, this.fitted ? this.format() : undefined), [sw, sh] = SLIDE_SIZE[format];
+        this.format.set(format);
+        this.height.set(this.stage() ? null : Math.round(Math.min(room, w * sh / sw)));
         const tall = Math.min(t.clientHeight, t.clientWidth * 16 / 9);
         this.endBottom.set(this.format() === 'story' ? Math.round((t.clientHeight - tall) / 2 + tall * 0.04) : 8);
-        // Beim Drehen des Geräts auf derselben Folie bleiben.
+        // Beim Drehen des Geräts oder Ziehen am Fenster auf derselben Folie bleiben.
+        this.fitted = w;
         t.scrollLeft = this.index() * t.clientWidth;
       };
       fit();
       const observer = new ResizeObserver(fit);
       observer.observe(host);
-      destroy.onDestroy(() => observer.disconnect());
+      // Auf der eigenen Seite ändert eine andere Fensterhöhe die Maße des Elements nicht.
+      window.addEventListener('resize', fit);
+      destroy.onDestroy(() => { observer.disconnect(); window.removeEventListener('resize', fit); });
     });
     effect(() => {
       const last = this.slides().length - 1;
@@ -172,7 +188,8 @@ export class SlideDeckComponent {
 
   onScroll(): void {
     const t = this.track().nativeElement;
-    if (t.clientWidth) this.index.set(Math.min(this.slides().length - 1, Math.max(0, Math.round(t.scrollLeft / t.clientWidth))));
+    // Breite gerade geändert, noch nicht nachgestellt: die alte Scroll-Stellung zeigte eine andere Folie an.
+    if (t.clientWidth && t.clientWidth === this.fitted) this.index.set(Math.min(this.slides().length - 1, Math.max(0, Math.round(t.scrollLeft / t.clientWidth))));
   }
 
   onKey(e: KeyboardEvent): void {

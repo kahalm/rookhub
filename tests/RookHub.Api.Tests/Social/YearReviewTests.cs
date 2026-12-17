@@ -453,9 +453,8 @@ public class YearReviewTests : IDisposable
         await s.SaveSettingsAsync(u.Id, Year, new YearReviewSettingsDto { HideOpponent = true });
         var token = await s.SetSharedAsync(u.Id, Year, true);
         var card = OgMetaService.YearReviewCard((await s.GetSharedAsync(token!))!);
-        Assert.Equal("Chess year 2025", card.Kicker);
-        Assert.DoesNotContain(card.Lines, l => l.Contains("Gruber"));
-        Assert.Contains("Best win: opponent (2300)", card.Lines);
+        Assert.Equal(2025, card.Year);
+        Assert.Equal(("opponent", 2300), card.Win);
 
         var og = new OgMetaService(null!, null!, null!, null!, _db, new TestLogger<OgMetaService>(), yearReviews: s);
         Assert.NotNull(await og.ResolveBoardAsync("year", token!));

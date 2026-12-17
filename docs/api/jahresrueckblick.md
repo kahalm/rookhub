@@ -42,7 +42,7 @@ Jahr nach einem Abruf im Folgejahr nie wieder. Nur `refresh` fordert an; `GET` u
 ## Öffentlicher Link
 
 Aus, bis der Nutzer ihn einschaltet. `hideOpponent` nimmt den Gegnernamen serverseitig aus Link, Vorschau und Bildern; Titel und
-Wertung bleiben. Link-Vorschau: Art `year` (`docs/api/link-vorschau.md`). Konto löschen räumt die Zeilen mit (`TrainingDataEraser`).
+Wertung bleiben. Link-Vorschau: Art `year`, eigene Karte (`docs/api/link-vorschau.md`). Konto löschen räumt die Zeilen mit (`TrainingDataEraser`).
 
 ## Tests
 
