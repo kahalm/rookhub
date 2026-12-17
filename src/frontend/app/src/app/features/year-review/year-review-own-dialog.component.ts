@@ -33,17 +33,17 @@ const TITLES = ['GM', 'IM', 'FM', 'CM', 'NM', 'WGM', 'WIM', 'WFM', 'WCM'] as con
       <p class="hint">{{ 'yearReview.own.intro' | translate }}</p>
       <h3>{{ 'yearReview.own.training' | translate }}</h3>
       <div class="fields">
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="wide">
           <mat-label>{{ 'yearReview.own.offlineHours' | translate }}</mat-label>
           <input matInput type="number" min="0" max="8784" step="any" inputmode="decimal" name="offline" [ngModel]="offline()" (ngModelChange)="offline.set($event)" />
           <mat-hint>{{ 'yearReview.own.offlineHint' | translate }}</mat-hint>
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'yearReview.own.chessableHours' | translate }}</mat-label>
           <input matInput type="number" min="0" max="8784" step="any" inputmode="decimal" name="chessable" [ngModel]="chessable()" (ngModelChange)="chessable.set($event)" />
           <mat-hint>{{ 'yearReview.own.replaceHint' | translate }}</mat-hint>
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'yearReview.own.chessableMoves' | translate }}</mat-label>
           <input matInput type="number" min="0" max="10000000" step="1" inputmode="numeric" name="moves" [ngModel]="moves()" (ngModelChange)="moves.set($event)" />
           <mat-hint>{{ 'yearReview.own.replaceHint' | translate }}</mat-hint>
@@ -69,7 +69,8 @@ const TITLES = ['GM', 'IM', 'FM', 'CM', 'NM', 'WGM', 'WIM', 'WFM', 'WCM'] as con
           <div class="fields">
             <mat-form-field appearance="outline" class="wide">
               <mat-label>{{ 'yearReview.own.game' | translate }}</mat-label>
-              <mat-select name="game" [value]="game()" (valueChange)="pick($event)">
+              <mat-select name="game" [value]="game()" (valueChange)="pick($event)" #gameSelect>
+                <mat-select-trigger><span class="chosen">{{ gameSelect.triggerValue }}</span></mat-select-trigger>
                 <mat-option [value]="null">{{ 'yearReview.own.gameAuto' | translate }}</mat-option>
                 @for (w of list; track w.id) {
                   <mat-option [value]="w.id">{{ label(w) }}@if (w.opponentRating) { ({{ w.opponentRating }})}@if (w.date) {, {{ w.date | date: 'mediumDate' : undefined : locale }}}</mat-option>
@@ -99,7 +100,10 @@ const TITLES = ['GM', 'IM', 'FM', 'CM', 'NM', 'WGM', 'WIM', 'WFM', 'WCM'] as con
     h3 { margin: 20px 0 8px; font-size: 1rem; font-weight: 600; }
     .hint { margin: 0 0 12px; color: var(--mat-sys-on-surface-variant); }
     .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px 16px; }
+    /* Hinweise unter den Feldern dürfen mehrzeilig sein: subscriptSizing=dynamic, sonst liegen sie auf dem nächsten Feld. */
     .wide { grid-column: 1 / -1; }
+    /* Gewählte Partie: langer Gegnername bricht um, statt mit „…“ zu enden. */
+    .chosen { display: block; white-space: normal; overflow-wrap: anywhere; }
     .error { color: var(--rh-danger, var(--mat-sys-error)); margin: 12px 0 0; }
   `],
 })

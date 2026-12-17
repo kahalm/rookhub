@@ -8369,7 +8369,7 @@
       "title": "Own entries",
       "intro": "Add what RookHub cannot know.",
       "training": "Training",
-      "offlineHours": "Extra hours away from RookHub",
+      "offlineHours": "Hours away from RookHub",
       "offlineHint": "Added to the training time, e.g. books. Over-the-board games and coaching sessions already count.",
       "chessableHours": "Chessable hours",
       "chessableMoves": "Chessable moves learned",

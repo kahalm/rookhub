@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.167.2', date: '2026-12-17', changes: [
+      {
+        en: 'Year in review, own entries: labels and hints no longer overlap or get cut off, and a long game title wraps.',
+        de: 'Jahresrückblick, eigene Angaben: Beschriftungen und Hinweise überdecken sich nicht mehr und werden nicht mehr abgeschnitten, eine lange Partie bricht um.',
+      },
+    ],
+  },
+  {
     version: '1.167.1', date: '2026-12-17', changes: [
       {
         en: 'Page not found: if your browser is still running an older version, the page now offers the update right away, also on a slow connection. “Update” now always leads to the new version.',

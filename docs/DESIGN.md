@@ -658,6 +658,8 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   Beschriftung des nächsten Felds — global in `styles.scss` (`.mat-mdc-dialog-content .mat-mdc-form-field:has(.mat-mdc-form-field-hint)`),
   Wache `dialog-field-spacing.spec` (≥ 12 px Hinweis → nächstes Label). Ein Grund steht **einmal**: nennt ihn die Knopfleiste
   (`.why`), kein zweiter `mat-hint` am Feld (d9-rk-dialog-hinweis-eng, d9-rk-weekly-dialog-hinweis-abstand).
+- **Mehrzeiliger Hinweis** (ab 1.167.2): `subscriptSizing="dynamic"` am Feld — sonst hält Material nur eine Zeile frei, und der Rest liegt auf dem
+  nächsten Feld (Jahresrückblick „Eigene Angaben“). Feld mit langem Hinweis über die ganze Breite.
 - **„Optional“ nicht ins Label**, sondern als Hinweis unter das Feld (ein Pflichtfeld trägt das Sternchen); bei
   `app-date-time-fields` über `hint` — ein langes Label stieß sonst ans Kalender-Symbol (d9-rk-datepicker-label-eng).
 - **Kein Dialog als Sackgasse:** fehlt eine Voraussetzung, die die App selbst schaffen kann (Roast ohne Analyse), bietet der
@@ -2607,6 +2609,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-11 | 1.138.1 | RookHub, Zusammenfassung → Bretter im Fließtext (8.1): Brett hinter der Besprechung seines Zugs, Absatz dort geteilt, zeigt den letzten Partiezug davor | Brett zeigte Zug 5, Text war schon bei Zug 7 | Fehlermeldung User 11.12. (Partie 3121) |
 | 2026-12-16 | 1.157.0 | RookHub, neue Seite `/connect/rct` (8.1): ein Satz mit Kontonamen, „Weiter“ + „Abbrechen“; Hindernisse als Karte mit „Zurück zu Real Chess Training“ | Anmeldung bei RCT mit dem RookHub-Konto | Wunsch User 16.12. |
 | 2026-12-16 | 1.158.0 | RookHub, neue Seiten Jahresrückblick `/year-review` und `/year/:token` (8.1): Folien mit eigener Optik (schwarz, feste Farben, eigene Schriften), Rest der Seite nach Standard | Bilder zum Teilen sollen unabhängig vom Thema gleich aussehen; abgenommenes Mockup | Wunsch User 16.12. |
+| 2026-12-17 | 1.167.2 | Dialoge (5.6): mehrzeiliger Feldhinweis mit `subscriptSizing="dynamic"`; „Eigene Angaben“: gewählte Partie bricht um | Hinweis lag auf dem nächsten Feld, lange Partie endete mit „…“ | Fehlermeldung User 17.12. |
 | 2026-12-17 | 1.167.1 | „Seite nicht gefunden“ (5.10): Update-Angebot sofort; nach „Aktualisieren“ Satz + Balken, bei Fehlschlag Meldung in Fehlerfarbe | Angebot kam bei langsamem Netz nie, der Knopf führte zur alten Fassung | Fehlermeldung User 17.12. |
 | 2026-12-17 | 1.167.0 | Jahresrückblick (8.1): „Teilen“ immer sichtbar, Rückfall Zwischenablage/Speichern; Auswahl-Chips für die Folien im GIF | Am PC gab es nur „Speichern“; nicht jede Folie soll ins GIF | Wunsch User 17.12. |
 | 2026-12-17 | 1.166.0 | Jahresrückblick (8.1): Eintrag „Alle Folien als GIF“ über den Bildern zum Teilen | Ein Bild, das alle Folien selbst durchblättert | Wunsch User 17.12. |
