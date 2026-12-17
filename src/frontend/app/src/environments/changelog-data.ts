@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.167.0', date: '2026-12-17', changes: [
+      {
+        en: 'Year in review: every picture and the GIF now always have a share button. Where the browser has no share menu, the picture is copied so you can paste it, and the GIF is saved.',
+        de: 'Jahresrückblick: Jedes Bild und das GIF haben jetzt immer einen Teilen-Knopf. Gibt es im Browser kein Teilen-Menü, wird das Bild zum Einfügen kopiert und das GIF gespeichert.',
+      },
+      {
+        en: 'Year in review: choose which slides go into the GIF.',
+        de: 'Jahresrückblick: Du wählst, welche Folien ins GIF kommen.',
+      },
+    ],
+  },
+  {
     version: '1.166.0', date: '2026-12-17', changes: [
       {
         en: 'Year in review: above the pictures to share there is now a GIF that shows all slides one after another, over and over. Upright or square, to share or save.',

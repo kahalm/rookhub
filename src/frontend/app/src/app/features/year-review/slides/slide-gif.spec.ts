@@ -31,7 +31,7 @@ describe('Jahresrückblick: GIF', () => {
   it('alle Folien in Reihenfolge, endlos, Titelblatt kürzer, Breite 720 in beiden Formaten', async () => {
     for (const [format, height] of [['story', 1280], ['post', 720]] as const) {
       const done: number[] = [];
-      const gif = await slidesGif(['#f00', '#0f0', '#00f'].map(c => plain(format, c)), format, new AbortController().signal, n => done.push(n));
+      const gif = await slidesGif(['#f00', '#0f0', '#00f'].map((c, i) => ({ svg: plain(format, c), title: !i })), format, new AbortController().signal, n => done.push(n));
       expect(gif.type).toBe('image/gif');
       expect(await gif.slice(0, 6).text()).toBe('GIF89a');
       const { frames, loops } = await read(gif);
@@ -43,9 +43,14 @@ describe('Jahresrückblick: GIF', () => {
     }
   });
 
+  it('eine einzige Folie, nicht das Titelblatt: volle Standzeit', async () => {
+    const { frames } = await read(await slidesGif([{ svg: plain('post', '#f00'), title: false }], 'post', new AbortController().signal, () => undefined));
+    expect(frames.map(x => x.ms)).toEqual([SLIDE_MS]);
+  });
+
   it('Abbruch: wirft und liefert nichts', async () => {
     const run = new AbortController(), done: number[] = [];
-    const gif = slidesGif([plain('post', '#f00'), plain('post', '#0f0')], 'post', run.signal, n => { done.push(n); run.abort(); });
+    const gif = slidesGif(['#f00', '#0f0'].map(c => ({ svg: plain('post', c), title: false })), 'post', run.signal, n => { done.push(n); run.abort(); });
     await expectAsync(gif).toBeRejected();
     expect(done).toEqual([1]);
   });

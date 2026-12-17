@@ -8,6 +8,7 @@
  * - Aufruf SYNCHRON im Klick-Handler: vor `copyText` kein `await`, kein `setTimeout`, kein Netzaufruf. Wo der Link erst
  *   vom Server kommt, bietet {@link offerCopy} (bzw. `SnackbarService.offerCopy`) einen eigenen Kopier-Knopf an, statt
  *   nach der Antwort ungefragt zu schreiben;
+ * - einzige Ausnahme vom reinen Text ist {@link copyImage}: ein fertiges PNG, auf ausdrückliches „Bild teilen“;
  * - der Text ist immer ein fertig berechneter String (URL, FEN, PGN …), nie DOM-Inhalt (`textContent`, Auswahl).
  *
  * `true`, wenn geschrieben; `false`, wenn die Zwischenablage fehlt (unsicherer Kontext) oder der Browser ablehnt — der
@@ -22,6 +23,20 @@ export function copyText(text: string, nav: { clipboard?: Pick<Clipboard, 'write
   } catch {
     return Promise.resolve(false);
   }
+}
+
+/**
+ * Bild in die Zwischenablage (nur PNG, anderes nehmen die Browser nicht an). Synchron im Klick rufen und das Bild als Versprechen
+ * übergeben: so zählt das Antippen noch, auch wenn das Zeichnen dauert. `false` = geht hier nicht, nichts liegt in der Zwischenablage.
+ */
+export async function copyImage(png: Promise<Blob>, nav: { clipboard?: Pick<Clipboard, 'write'> } = navigator): Promise<boolean> {
+  png.catch(() => undefined);   // der Aufrufer meldet es; ohne Zwischenablage hörte sonst niemand zu
+  const clip = nav.clipboard;
+  if (typeof clip?.write !== 'function' || typeof ClipboardItem === 'undefined') return false;
+  try {
+    await clip.write([new ClipboardItem({ 'image/png': png })]);
+    return true;
+  } catch { return false; }
 }
 
 /** Ergebnis von {@link shareOrCopy}. */

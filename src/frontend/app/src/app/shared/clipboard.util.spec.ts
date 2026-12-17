@@ -1,4 +1,4 @@
-import { copyText, shareOrCopy } from './clipboard.util';
+import { copyImage, copyText, shareOrCopy } from './clipboard.util';
 
 type Served = { __karma__?: { files?: Record<string, unknown> } };
 
@@ -57,5 +57,26 @@ describe('clipboard.util (Defender-Fehlalarm 03.12.2026)', () => {
       if (bad.test(text)) hits.push(url.replace('/base/', ''));
     }));
     expect(hits).withContext('Zwischenablage nur über copyText/shareOrCopy (shared/clipboard.util.ts)').toEqual([]);
+  });
+});
+
+describe('copyImage', () => {
+  const png = () => Promise.resolve(new Blob(['x'], { type: 'image/png' }));
+
+  it('schreibt sofort im Aufruf, auch wenn das Bild noch entsteht', async () => {
+    const write = jasmine.createSpy('write').and.callFake(async (items: ClipboardItem[]) => { await items[0].getType('image/png'); });
+    let ready!: (b: Blob) => void;
+    const done = copyImage(new Promise<Blob>(r => { ready = r; }), { clipboard: { write } });
+    expect(write).toHaveBeenCalledTimes(1);
+    ready(await png());
+    expect(await done).toBeTrue();
+  });
+
+  it('false ohne Zwischenablage, bei Ablehnung und wenn das Bild scheitert', async () => {
+    expect(await copyImage(png(), {})).toBeFalse();
+    expect(await copyImage(png(), { clipboard: { write: () => Promise.reject(new Error('x')) } })).toBeFalse();
+    const write = async (items: ClipboardItem[]) => { await items[0].getType('image/png'); };
+    expect(await copyImage(Promise.reject(new Error('x')), { clipboard: { write } })).toBeFalse();
+    expect(await copyImage(Promise.reject(new Error('x')), {})).toBeFalse();
   });
 });

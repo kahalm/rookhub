@@ -45,18 +45,23 @@ Was als `[end]` hineingegeben ist, erscheint nur auf der letzten Folie („Konto
 
 `slide-export.ts`: `embedAssets` legt die nötigen Schriftdateien und das Einhorn als data-URI ins SVG (ein Bild darf nichts nachladen; `slidePng` wartet, bis das
 Einhorn wirklich gezeichnet ist, und scheitert sonst), dann
-Bild → Zeichenfläche → PNG. „Bild teilen“ nur, wo der Browser Dateien teilen kann (https); sonst nur Speichern. Dauert das
+Bild → Zeichenfläche → PNG.
+
+**Teilen** (1.167.0): der Knopf ist immer da, bei jedem Bild und beim GIF. Nimmt das Gerät Dateien dieser Art (eigene Prüfung je PNG und GIF), öffnet sich sein
+Teilen-Menü; ein Abbruch dort bleibt folgenlos. Sonst geht das Bild als PNG in die Zwischenablage (`copyImage` in `shared/clipboard.util.ts`, im Antippen angestoßen, das Bild
+kommt als Versprechen nach). Geht auch das nicht, und beim GIF immer (Browser nehmen dort kein `image/gif`), wird die Datei gespeichert und das gesagt. Dauert das
 Zeichnen länger, als der Browser dem Antippen zurechnet (`NotAllowedError`), bittet eine Snackbar um ein zweites Antippen, das Bild liegt dann bereit.
 
 ## GIF zum Teilen (1.166.0)
 
-Über den Bildern: alle Folien der Reihe nach in einer Datei, endlos, 720 × 1280 bzw. 720 × 720, Titelblatt 2 s, sonst 3 s. Entsteht im Browser aus denselben
+Über den Bildern: die gewählten Folien der Reihe nach in einer Datei, endlos, 720 × 1280 bzw. 720 × 720, Titelblatt 2 s, sonst 3 s. Entsteht im Browser aus denselben
 SVG (`drawSlide`, gemeinsam mit dem PNG), erst auf Antippen und dann erst nachgeladen (`slide-gif.ts`); Farben und Kodierung rechnet `slide-gif.worker.ts`.
 
 - `gif-encoder.ts` ist ein eigener kleiner Encoder statt einer Bibliothek: je Folie eine eigene Palette mit 256 Farben, im Dunkeln feiner gestuft. Kein Dithering
   (die Folien sind flächig, es sähe nur körnig aus) und harte Wechsel (ein Übergangsbild kostet so viel wie eine Folie). Ein volles Jahr: 0,7 MB (Story), 0,5 MB (Post).
 - `SlideGalleryComponent.svgs` vergleicht nach **Inhalt**: solange die Seite auf Wertungen wartet, kommen alle 4 s neue, gleiche Folien, der Lauf geht dann weiter.
   Ändern sich Folien, Sprache oder Format wirklich, bricht er ab, und ein fertiges GIF gilt nur für die Folien, aus denen es ist.
-- „GIF teilen“ nur, wo das Gerät GIF-Dateien annimmt (eigene Prüfung, nicht die der PNG).
+- **Auswahl** (1.167.0): ein Chip je Folie, alle an. Gemerkt sind die ABGEWÄHLTEN nach Folien-Id (`off`), deshalb gilt sie für beide Formate und jede Sprache, und neue Folien
+  sind an; sie lebt nur, solange die Seite offen ist. Eine andere Auswahl macht das GIF ungültig wie andere Folien. Ohne Folie sind die Knöpfe aus.
 
 Texte in en/de/hr/hu (`yearReview.*`), übrige Sprachen englisch; die japanischen Überschriften sind Zierde und bleiben überall gleich.
