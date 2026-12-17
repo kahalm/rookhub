@@ -2,8 +2,8 @@ import { YearReview } from '../year-review.models';
 import { emptyReview, sampleReview } from '../year-review.testing';
 import { SLIDE_SIZE, SlideFormat, TextFit, canvasMeasure, esc } from './slide-draw';
 import { shareImage, slidePng } from './slide-export';
-import { embedFonts, fontsOf } from './slide-fonts';
-import { KNIGHT, knightAreas, placeKnight } from './slide-knight';
+import { assetCache, embedAssets, fontsOf } from './slide-fonts';
+import { UNICORN, placeUnicorn, unicornAreas, unicornCore } from './slide-unicorn';
 import { Slide, buildSlides, opponentLabel, slideIds } from './slides';
 
 const FORMATS: SlideFormat[] = ['wide', 'post', 'story'];
@@ -31,35 +31,35 @@ describe('Jahresrückblick: Folien', () => {
     expect(slideIds({ ...emptyReview(), bestWin: sampleReview().bestWin })).toEqual(['title', 'glance']);
   });
 
-  it('Titelblatt: Neon-Springer in jedem Format, frei von Titel, Name und Adresse, auch bei langen Namen', () => {
-    for (const name of ['kahalm', '', 'Maximiliane Schwarzenberger-Hohenlohe von Musterstadt', 'Schwarzenberger_Hohenlohe_Musterstadt_1234567890']) for (const f of FORMATS) {
+  it('Titelblatt: Einhorn in jedem Format, samt Horn ganz auf der Folie, frei von Titel, Name und Adresse, auch bei langen Texten', () => {
+    const names = ['kahalm', '', 'Maximiliane Schwarzenberger-Hohenlohe von Musterstadt', 'Schwarzenberger_Hohenlohe_Musterstadt_1234567890'];
+    for (const name of names) for (const [cover, host] of [['Das Jahr 2026 von', 'rookhub.example.org'], ['Chess year in review for', 'a-very-long-host-name.for-a-rookhub.example.org']]) for (const f of FORMATS) {
+      const slide = buildSlides({ review: sampleReview({ name }), lang: 'de', host, measure: canvasMeasure(), t: () => `${cover} ${name}` })[0];
       const box = document.createElement('div');
       document.body.append(box);
-      box.innerHTML = build(sampleReview({ name }))[0].svg(f);
-      const svg = box.querySelector('svg')!, knight = svg.querySelector('g.knight')!, where = name + ' ' + f;
-      expect(knight.querySelector(`path[d="${KNIGHT.outline}"]`)).withContext(where).not.toBeNull();
-      const [, x, y, scale] = /translate\((\S+) (\S+)\) scale\((\S+)\)/.exec(knight.getAttribute('transform')!)!.map(Number);
-      expect(scale).withContext(where).toBeGreaterThan(0.4);
-      const own = svg.getBoundingClientRect();
-      for (const [l, t, r, b] of knightAreas({ x, y, scale })) for (const e of Array.from(svg.querySelectorAll('text'))) {
-        // Die Textbox enthält Luft über und unter den Buchstaben: waagrecht genau, senkrecht der Kern.
-        const q = e.getBoundingClientRect(), air = q.height * 0.25;
-        const over = r > q.left - own.left && l < q.right - own.left && b > q.top - own.top + air && t < q.bottom - own.top - air;
-        expect(over).withContext(where + ' ' + e.textContent).toBeFalse();
+      box.innerHTML = slide.svg(f);
+      const svg = box.querySelector('svg')!, where = [name, cover, f].join(' '), own = svg.getBoundingClientRect();
+      const [x, y, width] = ['x', 'y', 'width'].map(a => Number(svg.querySelector('image')!.getAttribute(a)));
+      expect(width / UNICORN.width).withContext(where).toBeGreaterThan(0.4);
+      for (const [l, t, r, b] of unicornAreas({ x, y, scale: width / UNICORN.width })) {
+        expect(l >= 0 && t >= 0 && r <= SLIDE_SIZE[f][0] && b <= SLIDE_SIZE[f][1]).withContext(where).toBeTrue();
+        for (const e of Array.from(svg.querySelectorAll('text'))) {
+          // Die Textbox enthält Luft über und unter den Buchstaben: waagrecht genau, senkrecht der Kern.
+          const q = e.getBoundingClientRect(), air = q.height * 0.25;
+          const over = r > q.left - own.left && l < q.right - own.left && b > q.top - own.top + air && t < q.bottom - own.top - air;
+          expect(over).withContext(where + ' ' + e.textContent).toBeFalse();
+        }
       }
       box.remove();
     }
   });
 
-  it('Springer weicht Text aus und wird erst dann kleiner; Kennungen im SVG sind je Zeichnung eigene', () => {
-    const ideal = { x: 500, y: 500, scale: 1 };
-    expect(placeKnight(ideal, [0, 0, 1000, 1000], [])).toEqual(ideal);
-    expect(placeKnight(ideal, [0, 0, 1000, 1000], [[0, 600, 1000, 1000]]).scale).toBeLessThan(0.8);
-    const title = build(sampleReview())[0], both = title.svg('post') + title.svg('post');
-    const ids = [...both.matchAll(/ id="(yr-knight-[^"]+)"/g)].map(m => m[1]);
-    expect(ids.length).toBe(6);
-    expect(new Set(ids).size).toBe(6);
-    for (const [, used] of both.matchAll(/url\(#(yr-knight-[^)]+)\)/g)) expect(ids).toContain(used);
+  it('Einhorn weicht Text aus und wird erst dann kleiner; nur die Titelfolie lädt das Bild', () => {
+    const ideal = { x: 0, y: 0, scale: 1 }, all = [0, 0, 1024, 1536] as const;
+    expect(placeUnicorn(ideal, all, [])).toEqual(ideal);
+    expect(placeUnicorn(ideal, all, [[0, 1250, 300, 1400]])).toEqual(ideal);
+    expect(placeUnicorn(ideal, all, [[0, 900, 1024, 1536]]).scale).toBeLessThan(0.9);
+    for (const s of build(sampleReview())) for (const f of FORMATS) expect(s.svg(f).includes(UNICORN.file)).withContext(s.id).toBe(s.id === 'title');
   });
 
   it('Nutzertexte bleiben Text: kein eingeschleustes Element, kein Ausbruch aus Attributen', () => {
@@ -68,7 +68,8 @@ describe('Jahresrückblick: Folien', () => {
     r.bestWin = { ...r.bestWin!, opponent: evil, opponentTitle: evil, event: evil, fen: evil, lastMove: evil };
     for (const s of build(r)) for (const f of FORMATS) {
       const doc = parse(s.svg(f));
-      expect(doc.querySelector('parsererror, image, script')).withContext(s.id + f).toBeNull();
+      expect(doc.querySelector('parsererror, script')).withContext(s.id + f).toBeNull();
+      expect(Array.from(doc.querySelectorAll('image')).every(e => e.getAttribute('href') === UNICORN.file)).withContext(s.id + f).toBeTrue();
       expect(Array.from(doc.querySelectorAll('*')).some(e => e.hasAttribute('onerror'))).toBeFalse();
     }
     expect(esc('a' + String.fromCharCode(0xd800) + 'b')).toBe('ab');
@@ -152,7 +153,30 @@ describe('Jahresrückblick: Folien', () => {
 });
 
 describe('Jahresrückblick: Bilder', () => {
-  beforeEach(() => spyOn(window, 'fetch').and.callFake(() => Promise.resolve(new Response(new Blob(['font'])))));
+  let webp = true;
+  /** Statt der Datei ein rotes Bild in denselben Maßen, statt der Schriften Füllmaterial. */
+  const red = () => new Promise<Blob>(resolve => {
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [UNICORN.width, UNICORN.height];
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#f00';
+    ctx.fillRect(0, 0, c.width, c.height);
+    c.toBlob(b => resolve(b!), 'image/webp');
+  });
+  beforeEach(() => {
+    webp = true;
+    assetCache.clear();
+    spyOn(window, 'fetch').and.callFake(async url => String(url).endsWith('.webp')
+      ? webp ? new Response(await red()) : new Response('', { status: 404 }) : new Response(new Blob(['font'])));
+  });
+
+  it('ohne Einhorn kein Bild: die Datei fehlt, das Speichern meldet den Fehler und klappt beim nächsten Mal', async () => {
+    const svg = build(sampleReview())[0].svg('post');
+    webp = false;
+    await expectAsync(slidePng(svg, 'post')).toBeRejected();
+    webp = true;
+    expect((await slidePng(svg, 'post')).type).toBe('image/png');
+  });
 
   it('bettet genau die benötigten Schriften als data-URI ein', async () => {
     const svg = build(sampleReview({ name: 'Ilić' })).find(s => s.id === 'time')!.svg('story');
@@ -161,7 +185,7 @@ describe('Jahresrückblick: Bilder', () => {
     expect(files).toContain('barlow-condensed-latin-ext-600-normal.woff2');   // ć
     expect(files).toContain('noto-serif-jp-slides-900-normal.woff2');
     expect(files.some(f => f.includes('vietnamese'))).toBeFalse();
-    const out = await embedFonts(svg);
+    const out = await embedAssets(svg);
     expect(out.match(/@font-face/g)!.length).toBe(files.length);
     expect(out).toContain('url(data:font/woff2;base64,');
     expect(out).not.toContain('/assets/');
@@ -174,6 +198,9 @@ describe('Jahresrückblick: Bilder', () => {
       expect(blob.type).toBe('image/png');
       const bmp = await createImageBitmap(blob);
       expect([bmp.width, bmp.height]).toEqual([...SLIDE_SIZE[f]]);
+      const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d')!, [x, y] = unicornCore(slide.svg(f))!;
+      ctx.drawImage(bmp, 0, 0);
+      expect(ctx.getImageData(x, y, 1, 1).data[0]).withContext(f + ': Einhorn eingebettet').toBeGreaterThan(200);
     }
   });
 

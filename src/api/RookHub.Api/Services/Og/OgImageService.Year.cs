@@ -129,7 +129,7 @@ public partial class OgImageService
         return new SKRect(end, 33, right - kanji, 146);
     }
 
-    // Der Neon-Springer des Titelblatts, dieselben Pfade wie KNIGHT in slide-knight.ts (Wache: OgYearCardTests).
+    // Der Neon-Springer, nachgezeichnet nach der Vorlage des Betreibers; auf der Titelfolie steht seit 1.165.0 das Einhorn.
     internal static readonly IReadOnlyDictionary<string, string> KnightPaths = new Dictionary<string, string>
     {
         ["outline"] = "M289 422L410 537L457 435L489 537Q545 538 590 556Q645 580 690 629Q722 655 742 680Q705 650 655 641Q705 690 725 730Q750 785 757 830Q766 885 767 947L687 838Q691 870 691 900L687 1007L689 1025L663 1065L665 1082Q680 1110 710 1142L722 1146L767 1192L245 1192L290 1146L305 1142L331 1084L314 1088L362 1002L390 960L432 900L449 864L452 845L451 832L432 787L367 802Q330 825 301 851L279 903L243 912L231 893L222 893L215 883L204 890L183 879L162 809L258 698L276 641L324 592Z",

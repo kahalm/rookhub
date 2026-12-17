@@ -1,10 +1,14 @@
 import { SLIDE_SIZE, SlideFormat } from './slide-draw';
-import { embedFonts } from './slide-fonts';
+import { embedAssets } from './slide-fonts';
+import { unicornCore } from './slide-unicorn';
 
-/** Folie als PNG in Originalgröße (Story 1080 × 1920, Post 1080 × 1080), Schriften eingebettet. */
+/** So oft wird nachgesehen, ob das Einhorn gezeichnet ist (je 100 ms). */
+const TRIES = 30;
+
+/** Folie als PNG in Originalgröße (Story 1080 × 1920, Post 1080 × 1080), Schriften und Einhorn eingebettet. Fehlt das Einhorn, scheitert es, statt ein Bild ohne es zu liefern. */
 export async function slidePng(svg: string, format: SlideFormat): Promise<Blob> {
   const [width, height] = SLIDE_SIZE[format];
-  const url = URL.createObjectURL(new Blob([await embedFonts(svg)], { type: 'image/svg+xml;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([await embedAssets(svg)], { type: 'image/svg+xml;charset=utf-8' }));
   try {
     const img = new Image();
     img.src = url;
@@ -17,6 +21,13 @@ export async function slidePng(svg: string, format: SlideFormat): Promise<Blob> 
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('no 2d context');
     ctx.drawImage(img, 0, 0, width, height);
+    // Ein Bild IM Bild kann nach decode() noch fehlen: neu zeichnen, bis sein heller Kern da ist.
+    const core = unicornCore(svg);
+    for (let i = 0; core && !ctx.getImageData(core[0], core[1], 1, 1).data.slice(0, 3).some(v => v > 100); i++) {
+      if (i === TRIES) throw new Error('unicorn missing');
+      await new Promise(resolve => setTimeout(resolve, 100));
+      ctx.drawImage(img, 0, 0, width, height);
+    }
     return await new Promise<Blob>((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('toBlob')), 'image/png'));
   } finally {
     URL.revokeObjectURL(url);

@@ -69,6 +69,16 @@ describe('Jahresrückblick: Seiten', () => {
     expect(go).toHaveBeenCalledWith(1);
   });
 
+  it('fehlt das Einhorn, verschwindet das Symbol für kaputte Bilder; Titel und Name bleiben', async () => {
+    const f = await own();
+    for (const part of ['app-slide-deck', 'app-slide-gallery']) {
+      const image: SVGImageElement = f.nativeElement.querySelector(part + ' image.unicorn');
+      image.dispatchEvent(new Event('error'));
+      expect(getComputedStyle(image).display).withContext(part).toBe('none');
+      expect(image.closest('svg')!.querySelectorAll('text').length).withContext(part).toBeGreaterThan(2);
+    }
+  });
+
   it('ohne Daten: leerer Zustand mit Wegen weiter, kein Teilen', async () => {
     const f = await own(sampleOwn({ review: emptyReview() }));
     expect(f.nativeElement.querySelector('.empty')).not.toBeNull();

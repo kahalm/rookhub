@@ -1,8 +1,8 @@
 import { formatPct, pctLocale } from '../../../shared/format/pct';
 import { YearReview, YearReviewWin } from '../year-review.models';
 import { C, Measure, SLIDE_SIZE, SlideFormat, TextFit, TextOptions, esc, hexagon, n1, polygon, rect, text } from './slide-draw';
-import { Area, drawKnight, knightGrid, placeKnight } from './slide-knight';
 import { PIECES } from './slide-pieces';
+import { Area, UNICORN_SPOT, drawUnicorn, placeUnicorn, unicornGrid } from './slide-unicorn';
 
 export type SlideId = 'title' | 'time' | 'days' | 'streak' | 'solved' | 'hours' | 'ratings' | 'courses' | 'games' | 'overview' | 'glance';
 
@@ -252,14 +252,13 @@ class SlidePainter {
     const last = h - pad.bottom - 82;
     const serif: TextOptions = { size, weight: 900, family: 'serif', squeeze: 0.74 };
     const title = lines.map((l, i) => ({ l, y: last - (lines.length - 1 - i) * size * 0.98 }));
-    const side = Math.min(w, h), edge = format === 'story' ? 64 : 28;
-    const knight = placeKnight(format === 'wide' ? { x: w * 0.73, y: h * 0.455, scale: 0.85 } : { x: w * (format === 'post' ? 0.655 : 0.5), y: h * (format === 'post' ? 0.45 : 0.447), scale: side * (format === 'post' ? 0.76 : 0.93) / 1000 },
-      [28, edge, w - 28, h - edge], [
+    const edge = format === 'story' ? 62 : 6;
+    const spot = placeUnicorn(UNICORN_SPOT[format], [6, edge, w - 6, h - edge], [
         [pad.x, pad.top - top * 0.02, pad.x + this.f.width(KANJI_TITLE.title, kanji), pad.top + top],
         ...title.map(({ l, y }): Area => [pad.x, y - size * 0.8, pad.x + this.f.width(l, serif), y + size * 0.24]),
         [w - pad.x - host, h - pad.bottom - 40, w - pad.x, h - pad.bottom + 2],
       ]);
-    return knightGrid(w, h, knight) + drawKnight(knight) + text(pad.x, pad.top + top * 0.88, KANJI_TITLE.title, kanji)
+    return unicornGrid(w, h, spot) + drawUnicorn(spot) + text(pad.x, pad.top + top * 0.88, KANJI_TITLE.title, kanji)
       + title.map(({ l, y }) => text(pad.x, y, l, serif)).join('');
   }
 

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.165.0', date: '2026-12-17', changes: [
+      {
+        en: 'Year in review: an armoured unicorn now stands on the title slide, in the slideshow and in the pictures to share.',
+        de: 'Jahresrückblick: Auf der Titelfolie steht jetzt ein gepanzertes Einhorn, in der Slideshow und in den Bildern zum Teilen.',
+      },
+    ],
+  },
+  {
     version: '1.164.1', date: '2026-12-17', changes: [
       {
         en: 'Tournament calendar: the nightly import from the Czech federation (chess.cz) no longer stops when a tournament has a very long web address. New Czech tournaments and league dates arrive again.',

@@ -1,4 +1,5 @@
 import { KANJI, SANS, SERIF } from './slide-draw';
+import { UNICORN } from './slide-unicorn';
 
 /** Schriften der Folien, selbst ausgeliefert (Lizenz: OFL.txt daneben). */
 const DIR = '/assets/year-review/fonts/';
@@ -43,28 +44,33 @@ export function fontsOf(svg: string): SlideFont[] {
   return [...used];
 }
 
-const cache = new Map<string, Promise<string>>();
-function dataUri(file: string): Promise<string> {
-  let uri = cache.get(file);
+/** Schon geholte Dateien; ausgeführt nur für die Tests. */
+export const assetCache = new Map<string, Promise<string>>();
+/** Datei als data-URI; der Typ steht fest, weil nicht jeder Server woff2 und webp richtig meldet. */
+function dataUri(path: string, type: string): Promise<string> {
+  let uri = assetCache.get(path);
   if (!uri) {
-    uri = fetch(DIR + file).then(r => {
-      if (!r.ok) throw new Error(`font ${file}: ${r.status}`);
+    uri = fetch(path).then(r => {
+      if (!r.ok) throw new Error(`${path}: ${r.status}`);
       return r.blob();
     }).then(blob => new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*/, 'data:font/woff2;base64'));
+      reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*/, `data:${type};base64`));
       reader.onerror = () => reject(reader.error);
       reader.readAsDataURL(blob);
     }));
-    uri.catch(() => cache.delete(file));
-    cache.set(file, uri);
+    uri.catch(() => assetCache.delete(path));
+    assetCache.set(path, uri);
   }
   return uri;
 }
 
-/** SVG mit eingebetteten Schriften: ein Bild darf nichts nachladen, sonst käme die Ersatzschrift. */
-export async function embedFonts(svg: string): Promise<string> {
-  const css = await Promise.all(fontsOf(svg).map(async f =>
-    `@font-face{font-family:'${f.family}';font-weight:${f.weight};src:url(${await dataUri(f.file)}) format('woff2');unicode-range:${f.range}}`));
-  return svg.replace('>', `><style>${css.join('')}</style>`);
+/** SVG mit eingebetteten Schriften und eingebettetem Einhorn: ein Bild darf nichts nachladen, sonst käme die Ersatzschrift und das Einhorn fehlte. */
+export async function embedAssets(svg: string): Promise<string> {
+  const [unicorn, ...css] = await Promise.all([
+    svg.includes(`href="${UNICORN.file}"`) ? dataUri(UNICORN.file, 'image/webp') : '',
+    ...fontsOf(svg).map(async f =>
+      `@font-face{font-family:'${f.family}';font-weight:${f.weight};src:url(${await dataUri(DIR + f.file, 'font/woff2')}) format('woff2');unicode-range:${f.range}}`),
+  ]);
+  return svg.replace(`href="${UNICORN.file}"`, () => `href="${unicorn}"`).replace('>', () => `><style>${css.join('')}</style>`);
 }

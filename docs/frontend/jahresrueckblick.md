@@ -18,12 +18,14 @@ Zahlen und Regeln: `docs/api/jahresrueckblick.md`.
 Schriften liegen in `public-app/assets/year-review/fonts/` (OFL, Lizenz daneben), bewusst nicht unter `/fonts/**`: der Service Worker
 lädt die vorab. Die japanische Datei enthält nur die Zeichen der Überschriften; neue Zeichen = Teilmenge neu bauen.
 
-## Titelblatt (1.164.0)
+## Titelblatt (1.165.0)
 
-`slides/slide-knight.ts`: Neon-Springer vor Ring und Fadenkreuz, dahinter ein schwaches dunkles Wabenraster, das nur am Springer ins Violette geht.
-Titel, Name und Adresse bleiben Text. `placeKnight` sucht die größte Stelle, an der er nichts davon berührt: erst rückt er, dann wird er kleiner.
-Das Leuchten ist `feGaussianBlur`; Filter und Verlauf bekommen je Zeichnung eine eigene Kennung, weil mehrere Folien auf einer Seite stehen.
-Dieselben Pfade zeichnet die Link-Vorschaukarte (`OgImageService.Year.cs`, Wache `OgYearCardTests`).
+`slides/slide-unicorn.ts`: das EVA-Einhorn, ein fertiges Bild mit weich ausgeblendeten Rändern (`public-app/assets/year-review/unicorn.webp`, 178 KB,
+eigene Datei, nicht im Vorrat des Service Workers: geladen erst mit der Titelfolie). Davor und daneben ein schwaches dunkles Wabenraster, im Bildbereich
+ausgespart. Titel, Name und Adresse bleiben Text. `placeUnicorn` sucht die größte Stelle, an der die Figur samt Horn (`BODY`) ganz auf der Folie liegt und
+keinen Text berührt: erst rückt sie, dann wird sie kleiner. Die Maße stehen fest im SVG, beim Nachladen springt nichts; fehlt das Bild, blendet
+`SlideShowComponent` es aus (sonst zeigte der Browser sein Symbol für kaputte Bilder darüber) und der Text bleibt.
+Der kleine Neon-Springer auf der Link-Vorschaukarte (`OgImageService.Year.cs`) ist davon unabhängig.
 
 ## Format beim Blättern (1.163.0)
 
@@ -41,7 +43,8 @@ Was als `[end]` hineingegeben ist, erscheint nur auf der letzten Folie („Konto
 
 ## Bilder
 
-`slide-export.ts`: `embedFonts` legt die nötigen Schriftdateien als data-URI ins SVG (ein Bild darf nichts nachladen), dann
+`slide-export.ts`: `embedAssets` legt die nötigen Schriftdateien und das Einhorn als data-URI ins SVG (ein Bild darf nichts nachladen; `slidePng` wartet, bis das
+Einhorn wirklich gezeichnet ist, und scheitert sonst), dann
 Bild → Zeichenfläche → PNG. „Bild teilen“ nur, wo der Browser Dateien teilen kann (https); sonst nur Speichern. Dauert das
 Zeichnen länger, als der Browser dem Antippen zurechnet (`NotAllowedError`), bittet eine Snackbar um ein zweites Antippen, das Bild liegt dann bereit.
 

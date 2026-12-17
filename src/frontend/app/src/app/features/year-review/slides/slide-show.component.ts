@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, booleanAttribute, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { scan } from 'rxjs/operators';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -61,6 +61,10 @@ export class SlideShowComponent {
   });
 
   constructor() {
+    // Fehlt das Einhorn, zeigte der Browser sein Symbol für kaputte Bilder in voller Größe über dem Titel. `error` steigt nicht auf: abfangen.
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.addEventListener('error', e => {
+      if (e.target instanceof SVGImageElement) e.target.style.display = 'none';
+    }, true);
     // Erst mit geladener Schrift messen: sonst stimmten Umbruch und Größen nicht.
     effect(onCleanup => {
       const r = this.review();

@@ -135,8 +135,7 @@ und nur für Angemeldete. Der Vorschau-Abrufer bekommt vom nginx bzw. `/api/og/r
   Brett (Liga + Turnier), Online-Partien, „Best win“ mit Titel und Wertung. Fehlende Teile entfallen, der Rest füllt die Fläche. Weil
   Messenger sie oft nur 300–500 px breit zeigen: kleinste Schrift 40 px, 60 px Rand. Adresse `?c=4&v=<Kennung des Inhalts>`: eigener
   Zähler `YearCardVersion`, und andere Werte ergeben eine andere Adresse. Einzige Seite mit `og:image:alt` (`OgPage.ImageAlt`).
-  Der Neon-Springer
-  des Titelblatts steht klein zwischen Jahr und Wortmarke, wenn dort ≥ 190 px frei sind, sonst gar nicht; groß nur auf einer Karte ganz ohne
+  Der Neon-Springer steht klein zwischen Jahr und Wortmarke, wenn dort ≥ 190 px frei sind, sonst gar nicht; groß nur auf einer Karte ganz ohne
   Werte (1.164.0). Zeichen, die Barlow fehlen (Kyrillisch), zeichnet DejaVu.
 - Sprache: RookHub-Karten **englisch** (wie die Trainingskarte, Wunsch 2026-10-21 „mach das default englisch": die Vorschau
   sieht jeder, gleich welche Sprache); die neuen Titel/Beschreibungen ebenfalls. Bestehende deutsche Beschreibung der

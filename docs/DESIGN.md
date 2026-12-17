@@ -1441,8 +1441,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   ohne „Bilder zum Teilen“. Startet auf der ersten Folie, blättert nur von Hand: Punkte unten in der Mitte (aktiver Punkt breit,
   44 px hoch), ab 800 px „Zurück“/„Weiter“ rechts unten und Pfeile am Rand, darunter Pfeile neben den Punkten. Nach der letzten Folie kommt nichts; Gäste sehen dort
   „Konto anlegen“.
-  **Titelblatt** (1.164.0): Neon-Springer (schwarz, Leuchtkante `#cf00ff`) vor Ring und Fadenkreuz, Waben nur als schwaches dunkles Raster. Violett
-  gibt es nur dort und auf der Vorschaukarte. Er überdeckt nie Titel, Name oder Adresse. App-Symbol und Logo von RookHub bleiben davon getrennt.
+  **Titelblatt** (1.165.0): EVA-Einhorn als Bild, groß am rechten Rand, daneben ein schwaches dunkles Wabenraster. Violett gibt es nur dort und am
+  kleinen Neon-Springer der Vorschaukarte. Es überdeckt samt Horn nie Titel, Name oder Adresse und wird nie angeschnitten. App-Symbol und Logo von RookHub bleiben davon getrennt.
   **Link-Vorschau** (1.163.0): eigene Karte 1200 × 630 im Stil der Folien statt Brett und Textzeilen, Trainingsstunden als rote Uhr, höchstens
   fünf Angaben, kleinste Schrift 40 px, 60 px Rand; was fehlt, entfällt ohne Lücke.
 - **Trainerstunden** `/training-videos` (0.986.0, privat, Menüpunkt Admin-Stufe; Doku `docs/frontend/trainerstunden.md`):
@@ -2602,6 +2602,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-11 | 1.138.1 | RookHub, Zusammenfassung → Bretter im Fließtext (8.1): Brett hinter der Besprechung seines Zugs, Absatz dort geteilt, zeigt den letzten Partiezug davor | Brett zeigte Zug 5, Text war schon bei Zug 7 | Fehlermeldung User 11.12. (Partie 3121) |
 | 2026-12-16 | 1.157.0 | RookHub, neue Seite `/connect/rct` (8.1): ein Satz mit Kontonamen, „Weiter“ + „Abbrechen“; Hindernisse als Karte mit „Zurück zu Real Chess Training“ | Anmeldung bei RCT mit dem RookHub-Konto | Wunsch User 16.12. |
 | 2026-12-16 | 1.158.0 | RookHub, neue Seiten Jahresrückblick `/year-review` und `/year/:token` (8.1): Folien mit eigener Optik (schwarz, feste Farben, eigene Schriften), Rest der Seite nach Standard | Bilder zum Teilen sollen unabhängig vom Thema gleich aussehen; abgenommenes Mockup | Wunsch User 16.12. |
+| 2026-12-17 | 1.165.0 | Jahresrückblick (8.1): Titelblatt mit dem EVA-Einhorn statt des Neon-Springers; auf der Link-Vorschau bleibt der kleine Springer | Vorlage des Users | Wunsch User 17.12. |
 | 2026-12-17 | 1.164.0 | Jahresrückblick (8.1): Titelblatt mit violettem Neon-Springer statt orangem Springer im Wabenkreis, klein auch auf der Link-Vorschau | Vorlage des Users | Wunsch User 17.12. |
 | 2026-12-17 | 1.163.0 | Jahresrückblick (8.1): Link-Vorschau als eigene Karte im Stil der Folien; Slideshow wechselt beim Ändern der Größe auf das passendste Format, auch hochkant auf der eigenen Seite | Die Vorschau zeigte ein Schachbrett und Kleingedrucktes; hochkant blieb viel Platz leer | Wunsch User 17.12. |
 | 2026-12-17 | 1.162.3 | RookHub, öffentlicher Jahresrückblick `/year/:token` (8.1): nur noch die Folien als fensterhohe Bühne mit Punkten, Pfeilen und „Zurück“/„Weiter“; „Bilder zum Teilen“ nur auf der eigenen Seite | Wer den Link öffnet, soll direkt in der Slideshow landen; Ablauf nach dem Vorbild des Chessable-Rückblicks | Wunsch User 17.12. |

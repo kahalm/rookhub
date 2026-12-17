@@ -110,14 +110,12 @@ public class OgYearCardTests
     }
 
     [Fact]
-    public void ColorsAndKnight_MatchTheSlides()
+    public void Colors_MatchTheSlides()
     {
         var dir = AppContext.BaseDirectory;
         while (dir is not null && !File.Exists(Path.Combine(dir, "compose.dev.yml"))) dir = Path.GetDirectoryName(dir);
         var ts = File.ReadAllText(Path.Combine(dir!, "src/frontend/app/src/app/features/year-review/slides/slide-draw.ts"));
         foreach (var (name, hex) in OgImageService.YearColors) Assert.Matches(new Regex($@"\b{name}: '{hex}'"), ts);
-        var knight = File.ReadAllText(Path.Combine(dir!, "src/frontend/app/src/app/features/year-review/slides/slide-knight.ts"));
-        foreach (var (name, path) in OgImageService.KnightPaths) Assert.Contains($"{name}: '{path}'", knight);
     }
 
     [Fact]
