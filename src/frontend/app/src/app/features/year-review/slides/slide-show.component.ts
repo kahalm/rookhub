@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { scan } from 'rxjs/operators';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -11,12 +11,13 @@ import { loadSlideFonts } from './slide-fonts';
 import { SlideGalleryComponent } from './slide-gallery.component';
 import { buildSlides, slideIds } from './slides';
 
-/** Folien eines Rückblicks samt Bildern — für die eigene Seite und den öffentlichen Link. */
+/** Folien eines Rückblicks: auf der eigenen Seite samt Bildern zum Teilen, beim öffentlichen Link (`only`) nur die Folien als Bühne. */
 @Component({
   selector: 'app-slide-show',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, MatIconModule, LoadingSpinnerComponent, SlideDeckComponent, SlideGalleryComponent],
+  host: { '[class.only]': 'only() && !empty()' },
   template: `
     @if (empty()) {
       <div class="empty">
@@ -27,12 +28,13 @@ import { buildSlides, slideIds } from './slides';
     } @else if (!fontsReady()) {
       <app-loading-spinner />
     } @else {
-      <app-slide-deck [slides]="slides()" />
+      <app-slide-deck [slides]="slides()" [stage]="only()"><ng-content select="[end]" ngProjectAs="[end]" /></app-slide-deck>
       <ng-content />
-      <app-slide-gallery [slides]="slides()" [year]="review().year" />
+      @if (!only()) { <app-slide-gallery [slides]="slides()" [year]="review().year" /> }
     }
   `,
   styles: [`
+    :host(.only) { display: block; height: 100%; }
     .empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 48px 16px; }
     .empty mat-icon { font-size: 48px; width: 48px; height: 48px; opacity: 0.6; }
     .empty p { margin: 0; max-width: 52ch; }
@@ -40,6 +42,8 @@ import { buildSlides, slideIds } from './slides';
 })
 export class SlideShowComponent {
   readonly review = input.required<YearReview>();
+  /** Nur die Folien, in voller Höhe, ohne Bilder zum Teilen. */
+  readonly only = input(false, { transform: booleanAttribute });
 
   private readonly translate = inject(TranslateService);
   /** Zählt mit, wenn eine Sprachdatei nachgeladen ist. */

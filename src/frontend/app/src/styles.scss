@@ -390,6 +390,15 @@ html .mat-mdc-dialog-actions > .why:has(~ .mat-mdc-button-base ~ .mat-mdc-button
    eigenem Scrollkasten — die Fußzeile darunter ließ die ganze Seite um 33 px mitscrollen. Die Klasse setzt der Leser. */
 body.rd-reader-mode app-footer { display: none; }
 
+/* Öffentlicher Jahresrückblick (`/year/:token`): Kopfleiste, Bühne und Fußzeile füllen zusammen genau das Fenster. Die Klasse
+   setzt die Seite. Quer am Handy zählt jeder Pixel, dort weicht die Fußzeile. */
+body.slide-stage-mode {
+  app-root { height: 100vh; height: 100dvh; }
+  main { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+  app-shared-year-review { flex: 1 1 0; min-height: 0; }
+  @media (max-height: 500px) { app-footer { display: none; } }
+}
+
 /* UI-Welle 3: EINE Seitenbreite für alle Inhaltsseiten (statt page-individueller 1400px/96vw-
    Werte). Seiten binden ihren Container an var(--page-max-width) — zentriert, ruhige Ränder
    statt randloser Fläche mit toter Info-Spalte (gemessen 1440x900). */

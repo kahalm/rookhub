@@ -18,6 +18,13 @@ Zahlen und Regeln: `docs/api/jahresrueckblick.md`.
 Schriften liegen in `public-app/assets/year-review/fonts/` (OFL, Lizenz daneben), bewusst nicht unter `/fonts/**`: der Service Worker
 lädt die vorab. Die japanische Datei enthält nur die Zeichen der Überschriften; neue Zeichen = Teilmenge neu bauen.
 
+## Öffentlicher Link
+
+`SharedYearReviewComponent` zeigt `<app-slide-show only>`: keine Bilder, keine Überschrift (nur für Vorleseprogramme). Die Klasse
+`slide-stage-mode` am `body` macht die Seite genau fensterhoch (`styles.scss`), `SlideDeckComponent` mit `stage` füllt den Rest als
+schwarze Bühne. `bestFormat` wählt das Format nach der Fläche, am Handy hochkant also `story`. Kein automatisches Weiterblättern.
+Was als `[end]` hineingegeben ist, erscheint nur auf der letzten Folie („Konto anlegen“ für Gäste). Ohne Daten: normaler Leerzustand.
+
 ## Bilder
 
 `slide-export.ts`: `embedFonts` legt die nötigen Schriftdateien als data-URI ins SVG (ein Bild darf nichts nachladen), dann

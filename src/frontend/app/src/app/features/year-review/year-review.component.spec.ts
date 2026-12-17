@@ -8,7 +8,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { SharedYearReviewComponent } from './shared-year-review.component';
-import { SlideDeckComponent } from './slides/slide-deck.component';
+import { SlideDeckComponent, bestFormat } from './slides/slide-deck.component';
 import { YearReviewOwnDialogComponent } from './year-review-own-dialog.component';
 import { YearReviewComponent } from './year-review.component';
 import { defaultReviewYear, reviewSeasonYear } from './year-review.service';
@@ -138,6 +138,57 @@ describe('Jahresrückblick: Seiten', () => {
     await f.whenStable();
     expect(f.nativeElement.querySelector('app-slide-show')).not.toBeNull();
     expect(f.nativeElement.querySelector('mat-slide-toggle')).toBeNull();
+  });
+
+  async function shared(): Promise<ComponentFixture<SharedYearReviewComponent>> {
+    setup({ token: 'abc' });
+    if (!jasmine.isSpy(document.fonts.load)) spyOn(document.fonts, 'load').and.resolveTo([]);
+    const f = TestBed.createComponent(SharedYearReviewComponent);
+    f.autoDetectChanges();
+    http.expectOne('/api/year-review/shared/abc').flush(sampleReview());
+    for (let i = 0; i < 40 && !f.nativeElement.querySelector('app-slide-deck'); i++) await new Promise(r => setTimeout(r, 50));
+    await f.whenStable();
+    return f;
+  }
+
+  it('öffentliche Seite: nur die Folien ab der ersten, keine Bilder zum Teilen, kein Werkzeug des Besitzers', async () => {
+    const f = await shared(), el: HTMLElement = f.nativeElement;
+    expect(el.querySelectorAll('app-slide-deck .slide').length).toBe(11);
+    expect(el.querySelector('.count')!.textContent).toContain('1 / 11');
+    expect(el.querySelector('app-slide-gallery, figure, h2, .share, .edit, mat-slide-toggle')).toBeNull();
+    expect(document.body.classList).toContain('slide-stage-mode');
+    f.destroy();
+    expect(document.body.classList).not.toContain('slide-stage-mode');
+  });
+
+  it('öffentliche Seite: auf der letzten Folie endet das Blättern, Gäste sehen dort „Konto anlegen“', async () => {
+    const f = await shared(), el: HTMLElement = f.nativeElement;
+    const deck: SlideDeckComponent = f.debugElement.query(By.directive(SlideDeckComponent)).componentInstance;
+    const join = el.querySelector<HTMLElement>('a[href="/register"]')!, next = el.querySelector<HTMLButtonElement>('.step.on')!;
+    expect(getComputedStyle(join).visibility).toBe('hidden');
+    expect(next.disabled).toBeFalse();
+    deck.index.set(10);
+    await f.whenStable();
+    expect(getComputedStyle(join).visibility).toBe('visible');
+    expect(next.disabled).toBeTrue();
+  });
+
+  it('öffentliche Seite ohne Daten: Leerzustand im normalen Rahmen', async () => {
+    setup({ token: 'abc' });
+    const f = TestBed.createComponent(SharedYearReviewComponent);
+    f.autoDetectChanges();
+    http.expectOne('/api/year-review/shared/abc').flush(emptyReview());
+    await f.whenStable();
+    expect(f.nativeElement.querySelector('.empty')).not.toBeNull();
+    expect(document.body.classList).not.toContain('slide-stage-mode');
+  });
+
+  it('das Format der Bühne folgt der Fläche', () => {
+    setup({});
+    expect(bestFormat(1264, 730)).toBe('wide');
+    expect(bestFormat(374, 680)).toBe('story');
+    expect(bestFormat(752, 860)).toBe('post');
+    expect(bestFormat(700, 280)).toBe('wide');
   });
 
   describe('eigene Angaben', () => {

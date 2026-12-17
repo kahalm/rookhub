@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.162.3', date: '2026-12-17', changes: [
+      {
+        en: 'Year in review: the public link now opens straight into the slideshow, filling the whole page on phone and desktop. Move on with swipe, arrow keys, the dots or “Next”. The pictures to share stay on your own page.',
+        de: 'Jahresrückblick: Der öffentliche Link startet jetzt direkt mit der Slideshow und füllt die ganze Seite, am Handy und am Desktop. Weiter geht es mit Wischen, Pfeiltasten, den Punkten oder „Weiter“. Die Bilder zum Teilen bleiben auf deiner eigenen Seite.',
+      },
+    ],
+  },
+  {
     version: '1.162.2', date: '2026-12-17', changes: [
       {
         en: 'Year in review: values you entered yourself no longer carry an asterisk or a note on the slides, in the pictures and behind the public link. You can still see and change them under “Own entries”.',
