@@ -8336,7 +8336,15 @@
       "share": "Podijeli sliku",
       "save": "Spremi sliku",
       "tapAgain": "Slika je spremna. Ponovno dodirni „Podijeli sliku“.",
-      "failed": "Sliku nije bilo moguće izraditi."
+      "failed": "Sliku nije bilo moguće izraditi.",
+      "gif": {
+        "title": "Svi slajdovi kao GIF",
+        "text": "Pokretna slika koja redom prikazuje sve slajdove i kreće ispočetka.",
+        "progress": "Izrada GIF-a: {{done}} od {{total}} slajdova",
+        "share": "Podijeli GIF",
+        "save": "Spremi GIF",
+        "tapAgain": "GIF je spreman. Ponovno dodirni „Podijeli GIF“."
+      }
     },
     "link": {
       "title": "Javna poveznica",

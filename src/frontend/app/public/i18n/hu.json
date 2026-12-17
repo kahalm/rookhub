@@ -8336,7 +8336,15 @@
       "share": "Kép megosztása",
       "save": "Kép mentése",
       "tapAgain": "A kép elkészült. Koppints újra a „Kép megosztása” gombra.",
-      "failed": "A képet nem sikerült elkészíteni."
+      "failed": "A képet nem sikerült elkészíteni.",
+      "gif": {
+        "title": "Minden dia GIF-ként",
+        "text": "Mozgókép, amely sorban megmutatja az összes diát, majd elölről kezdi.",
+        "progress": "Készül a GIF: {{done}} / {{total}} dia",
+        "share": "GIF megosztása",
+        "save": "GIF mentése",
+        "tapAgain": "Elkészült a GIF. Koppints újra a „GIF megosztása” gombra."
+      }
     },
     "link": {
       "title": "Nyilvános hivatkozás",

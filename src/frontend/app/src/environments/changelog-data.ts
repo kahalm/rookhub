@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.166.0', date: '2026-12-17', changes: [
+      {
+        en: 'Year in review: above the pictures to share there is now a GIF that shows all slides one after another, over and over. Upright or square, to share or save.',
+        de: 'Jahresrückblick: Über den Bildern zum Teilen gibt es jetzt ein GIF, das alle Folien von selbst der Reihe nach zeigt und von vorn beginnt. Hochkant oder quadratisch, zum Teilen oder Speichern.',
+      },
+    ],
+  },
+  {
     version: '1.165.0', date: '2026-12-17', changes: [
       {
         en: 'Year in review: an armoured unicorn now stands on the title slide, in the slideshow and in the pictures to share.',

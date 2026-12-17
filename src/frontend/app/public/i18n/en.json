@@ -8336,7 +8336,15 @@
       "share": "Share image",
       "save": "Save image",
       "tapAgain": "The image is ready. Tap “Share image” again.",
-      "failed": "The image could not be created."
+      "failed": "The image could not be created.",
+      "gif": {
+        "title": "All slides as a GIF",
+        "text": "One moving picture that shows every slide in turn, over and over.",
+        "progress": "Creating the GIF: {{done}} of {{total}} slides",
+        "share": "Share GIF",
+        "save": "Save GIF",
+        "tapAgain": "The GIF is ready. Tap “Share GIF” again."
+      }
     },
     "link": {
       "title": "Public link",
