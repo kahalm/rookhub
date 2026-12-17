@@ -6,41 +6,52 @@ Hinweis „Neue Version verfügbar“ mit „Neu laden“, Telemetrie bei gesche
 `SwUpdate` wird OPTIONAL injiziert — LeagueHub und ClubHub registrieren keinen Service Worker, nutzen aber die geteilte
 Nicht-gefunden-Seite.
 
-## Nicht-gefunden-Seite: erst einmal neu laden, dann Hinweis (0.940.0 + U1)
+## Nicht-gefunden-Seite: sofort Update anbieten, von selbst neu laden (0.940.0 + U1, umgebaut 1.167.1)
 
 Eine alte, im Service Worker gehaltene Fassung kennt neue Routen nicht (Beispiele `/games/:id/summary` aus 0.913.0,
 `/g/:token/summary` auf 0.932.1) und landet auf „Seite nicht gefunden“, obwohl es die Seite am Server gibt.
-`shared/not-found/not-found.component.ts` (RookHub `'**'`, Kurz-URL-Auflöser, LeagueHub `'**'`) zeigt deshalb zuerst
-den Ladekreis (`mat-spinner`, `aria-label` = `common.loading`) und geht zwei Stufen durch:
+`shared/not-found/not-found.component.ts` (RookHub `'**'`, Kurz-URL-Auflöser, LeagueHub `'**'`) zeigt den Ladekreis
+(`mat-spinner`, `aria-label` = `common.loading`) und startet zwei Prüfungen **nebeneinander**:
 
-1. **Automatisch, einmal** (`core/stale-route-reload.service.ts`, 0.940.0): Nur mit aktivem Service Worker und solange
-   die Adresse in diesem Tab noch nicht gesperrt ist (`canTry()`, Sperrliste im `sessionStorage` unter
-   `rookhub_stale_route_reload`): `checkForUpdate()`, Sperre setzen, `activateUpdate()`; liefert das `true`, wird
-   dieselbe Adresse neu geladen und die Seite bleibt beim Ladekreis. Sonst wird die Sperre wieder gelöst. Zeitgrenze
-   4 s (`STALE_ROUTE_CHECK_TIMEOUT_MS`; bis 0.947 10 s). Ohne steuernden Service Worker (`navigator.serviceWorker.controller`)
-   wird gar nicht erst geprüft — `checkForUpdate()` löst sich dann nie auf (UI-Sweep 2026-11-10, d10-rk-404-ladekreis-haengt-ohne-sw-steuerung).
-   `AppUpdateService.checkNow()` deckelt den Aufruf zusätzlich mit `SW_CHECK_TIMEOUT_MS` = 3 s, die Nicht-gefunden-Seite
-   insgesamt mit `NOT_FOUND_CHECK_CAP_MS` = 6 s; danach zeigt sie die Meldung ohne Versionshinweis.
-2. **Fallback-Hinweis** (U1) — nur wenn Stufe 1 NICHT neu lädt (kein Service Worker, Adresse schon einmal neu geladen,
-   nichts zu aktivieren, Zeitgrenze, Fehler): `AppUpdateService.checkNow()`:
-   - `SwUpdate.checkForUpdate()`, wenn ein Service Worker läuft;
-   - immer zusätzlich `fetchServerVersion()` (`core/app-version-check.ts`): `GET /assets/version.json?ngsw-bypass=1`
-     mit `cache: 'no-store'` (die von `scripts/changelog-json.mjs` neben dem Changelog erzeugte Datei `{ version }` —
-     wenige Byte statt des 2-MB-Changelogs, Gegenlesung GF-R2; `ngsw-bypass`, damit nicht der SW den alten Stand
-     liefert), Version gegen `APP_VERSION` per `isNewerVersion` (dreiteilig numerisch). Zeitlimit 5 s; jeder Fehler
-     (offline, 404, SPA-Rückfall statt JSON) zählt als „nichts“.
+- **Server** (`AppUpdateService.checkServer()`): `fetchServerVersion()` (`core/app-version-check.ts`) holt
+  `/assets/version.json?ngsw-bypass=1` mit `cache: 'no-store'` (von `scripts/changelog-json.mjs` erzeugt, `{ version }`) und
+  vergleicht mit `APP_VERSION` (`isNewerVersion`). Neuer → sofort „Neue Version verfügbar (x.y.z). …“ mit „Aktualisieren“.
+  Zeitlimit 5 s; jeder Fehler (offline, 404, SPA-Rückfall) zählt als „nichts“.
+- **Service Worker, einmal automatisch** (`core/stale-route-reload.service.ts`): nur mit steuerndem Service Worker und
+  solange die Adresse in diesem Tab nicht gesperrt ist (`canTry()`, Sperrliste `rookhub_stale_route_reload` im
+  `sessionStorage`): `checkForUpdate()`, Sperre setzen, `activateUpdate()`; liefert das `true`, wird dieselbe Adresse neu
+  geladen. Nach 4 s (`STALE_ROUTE_CHECK_TIMEOUT_MS`) wartet die Seite nicht mehr darauf, der Versuch läuft aber weiter und
+  lädt auch später noch neu, solange die Seite offen ist. Ist die Adresse gesperrt, fragt `checkServiceWorker()` nur, ob es
+  eine Fassung gibt (Hinweis ohne Nummer).
 
-   Neuere Fassung → „Neue Version verfügbar (x.y.z). Diese Seite gibt es vielleicht erst dort.“ (meldet nur der SW eine,
-   ohne Klammer) mit dem Hauptknopf „Aktualisieren“ (`activateAndReload`: mit SW `activateUpdate()` und
-   `location.replace(<dieselbe Adresse>)`, ohne SW ein einfaches `document.location.reload()`); sonst und bei Fehlern
-   die normale Meldung. Während Stufe 2 läuft, steht weiter derselbe Ladekreis (kein eigener Text mehr, früher
-   `app.notFound.checking`).
+Melden beide nichts, spätestens nach `NOT_FOUND_CHECK_CAP_MS` = 6 s, steht die normale Meldung; ein späteres Ergebnis
+schaltet sie noch auf das Angebot um. Nach dem Verlassen der Seite geschieht nichts mehr.
 
-Ohne Service Worker (LeagueHub): `SwUpdate` ist in beiden Diensten optional injiziert, Stufe 1 entfällt (`canTry()` ist
-`false`), Stufe 2 läuft. Spec `src-leaguehub/app/not-found-ohne-service-worker.spec.ts` erzeugt die Seite ohne
-`SwUpdate`-Anbieter.
+**Warum nebeneinander:** `checkForUpdate()` antwortet erst, wenn der Service Worker die neue Fassung KOMPLETT geladen hat.
+Bis 1.167.0 kam die Server-Version erst nach Neuladen (4 s) und `checkForUpdate` (3 s) dran, die 6 s waren vorher um: Bei
+langsamem Netz kam das Angebot nie. Nachgestellt mit echtem Service Worker in Chromium (alte Fassung im Cache, neue am Server).
 
-`version.json` wird in die Projekte `app` und `leaguehub` kopiert (angular.json; `changelog.json` nur nach `app`), Stufe 2
+### „Aktualisieren“ (`updateAndReload`)
+
+Liegt die neue Fassung noch nicht bereit, tut `activateUpdate()` nichts, und ein Neuladen bekommt vom Service Worker wieder
+die alte Fassung (nachgestellt: dieselbe Meldung nach jedem Klick). Deshalb:
+
+1. `activateUpdate()` (höchstens 3 s); umgestellt → neu laden.
+2. Sonst höchstens 15 s (`UPDATE_INSTALL_WAIT_MS`) auf die Installation warten, mit „Neue Version wird geladen …“ und Balken.
+3. Sonst **einmal am Service Worker vorbei** (`core/sw-bypass.ts`): dieselbe Adresse mit `?ngsw-bypass=1` kommt vom Server.
+   Der Parameter verschwindet beim Start wieder aus der Adresse; die Sprachdateien holt dieser Tab ebenfalls vorbei
+   (`LOADED_PAST_SW` in `app.config.ts`), weil ihr Name keinen Hash trägt. Wird der Service Worker später fertig, stellt
+   `start()` den Tab still um, ohne „Neue Version verfügbar“ zu melden. Bewusst kein Abmelden des Service Workers: das
+   kostete die Push-Anmeldung und die Offline-Fähigkeit.
+4. Server nicht erreichbar → nichts laden, Meldung `app.notFound.updateFailed`, Knopf wieder frei.
+
+Keine Schleife: von selbst lädt nur der gesperrte Versuch oben, sonst nur ein Klick, je Klick höchstens einmal.
+`activateAndReload()` (ohne Warten) bleibt für das Neuladen nach einem Server-Neustart (siehe unten).
+
+Ohne Service Worker (LeagueHub): `SwUpdate` ist in beiden Diensten optional injiziert, `canTry()` ist `false`, es zählt nur
+die Server-Version, „Aktualisieren“ ist ein einfacher Reload. Spec `src-leaguehub/app/not-found-ohne-service-worker.spec.ts`.
+
+`version.json` wird in die Projekte `app` und `leaguehub` kopiert (angular.json; `changelog.json` nur nach `app`), die Server-Prüfung
 greift also auch in LeagueHub. Grenzen: Turnierseite, KidHub und ClubHub haben
 keine Nicht-gefunden-Seite (`'**'` leitet auf die Startseite um).
 

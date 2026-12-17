@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.167.1', date: '2026-12-17', changes: [
+      {
+        en: 'Page not found: if your browser is still running an older version, the page now offers the update right away, also on a slow connection. “Update” now always leads to the new version.',
+        de: 'Seite nicht gefunden: Läuft im Browser noch eine ältere Version, bietet die Seite das Update jetzt sofort an, auch bei langsamer Verbindung. „Aktualisieren“ führt nun immer zur neuen Version.',
+      },
+    ],
+  },
+  {
     version: '1.167.0', date: '2026-12-17', changes: [
       {
         en: 'Year in review: every picture and the GIF now always have a share button. Where the browser has no share menu, the picture is copied so you can paste it, and the GIF is saved.',

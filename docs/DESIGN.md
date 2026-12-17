@@ -776,6 +776,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Fließtext (`margin: 0; padding: 8px 0 4px`) — sonst steht ein Satz zentriert in ≈ 90 px Leere oben und unten
   (Analysebrett „Letzte Analysen“, d8-rk-verlauf-leerzustand-luftig).
 - Ein Ladekreis, der nach dem Laden stehen bleibt, ist ein Fehler (UI-Sweep-Prüfung „lädt noch“).
+- **„Seite nicht gefunden“ auf alter Fassung** (1.167.1): Das Update-Angebot steht, sobald der Server eine neuere Version meldet.
+  Nach „Aktualisieren“ bleibt die Seite stehen: Knopf gesperrt, Satz „Neue Version wird geladen …“ mit unbestimmtem Balken.
 - **Neustart-Warten nur einmal sagen** (1.063.0): zeigt die App-Hülle den Hinweis oben (RookHub,
   `app-server-restart-banner`, getönt `--rh-info` wie Aktualisierungs-Banner 5.11; das Verbindungs-Banner „Server
   nicht erreichbar“ tritt solange zurück), tragen die wartenden Karten nur den Balken. Ohne solchen Hinweis
@@ -2605,6 +2607,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-11 | 1.138.1 | RookHub, Zusammenfassung → Bretter im Fließtext (8.1): Brett hinter der Besprechung seines Zugs, Absatz dort geteilt, zeigt den letzten Partiezug davor | Brett zeigte Zug 5, Text war schon bei Zug 7 | Fehlermeldung User 11.12. (Partie 3121) |
 | 2026-12-16 | 1.157.0 | RookHub, neue Seite `/connect/rct` (8.1): ein Satz mit Kontonamen, „Weiter“ + „Abbrechen“; Hindernisse als Karte mit „Zurück zu Real Chess Training“ | Anmeldung bei RCT mit dem RookHub-Konto | Wunsch User 16.12. |
 | 2026-12-16 | 1.158.0 | RookHub, neue Seiten Jahresrückblick `/year-review` und `/year/:token` (8.1): Folien mit eigener Optik (schwarz, feste Farben, eigene Schriften), Rest der Seite nach Standard | Bilder zum Teilen sollen unabhängig vom Thema gleich aussehen; abgenommenes Mockup | Wunsch User 16.12. |
+| 2026-12-17 | 1.167.1 | „Seite nicht gefunden“ (5.10): Update-Angebot sofort; nach „Aktualisieren“ Satz + Balken, bei Fehlschlag Meldung in Fehlerfarbe | Angebot kam bei langsamem Netz nie, der Knopf führte zur alten Fassung | Fehlermeldung User 17.12. |
 | 2026-12-17 | 1.167.0 | Jahresrückblick (8.1): „Teilen“ immer sichtbar, Rückfall Zwischenablage/Speichern; Auswahl-Chips für die Folien im GIF | Am PC gab es nur „Speichern“; nicht jede Folie soll ins GIF | Wunsch User 17.12. |
 | 2026-12-17 | 1.166.0 | Jahresrückblick (8.1): Eintrag „Alle Folien als GIF“ über den Bildern zum Teilen | Ein Bild, das alle Folien selbst durchblättert | Wunsch User 17.12. |
 | 2026-12-17 | 1.165.0 | Jahresrückblick (8.1): Titelblatt mit dem EVA-Einhorn statt des Neon-Springers; auf der Link-Vorschau bleibt der kleine Springer | Vorlage des Users | Wunsch User 17.12. |

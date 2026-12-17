@@ -189,7 +189,9 @@
       "home": "Ugrás a kezdőlapra",
       "updateText": "Új verzió érhető el ({{version}}). Lehet, hogy ez az oldal csak ott létezik.",
       "updateTextPlain": "Új verzió érhető el. Lehet, hogy ez az oldal csak ott létezik.",
-      "update": "Frissítés"
+      "update": "Frissítés",
+      "updating": "Az új verzió betöltése … Utána az oldal magától újratöltődik.",
+      "updateFailed": "Az új verziót nem sikerült betölteni. Ellenőrizd a kapcsolatot, és próbáld újra."
     },
     "updateAvailable": "Új verzió érhető el.",
     "reload": "Újratöltés",

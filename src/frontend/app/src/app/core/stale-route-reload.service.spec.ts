@@ -123,7 +123,7 @@ describe('StaleRouteReloadService', () => {
     expect(reload).not.toHaveBeenCalled();
   }));
 
-  it('Zeitgrenze: eine hängende Suche gibt die Seite frei, später passiert nichts mehr', fakeAsync(() => {
+  it('Zeitgrenze: eine langsame Suche gibt die Seite frei und lädt später doch noch einmal neu (1.167.1)', fakeAsync(() => {
     const service = setup();
     let finishCheck!: (found: boolean) => void;
     check.and.returnValue(new Promise<boolean>(resolve => (finishCheck = resolve)));
@@ -135,6 +135,21 @@ describe('StaleRouteReloadService', () => {
     tick(1);
     expect(result).toBeFalse();
 
+    finishCheck(true);
+    flushMicrotasks();
+    expect(activate).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(service.canTry()).withContext('Sperre steht: keine Schleife').toBeFalse();
+  }));
+
+  it('nach der Zeitgrenze verlassen: die späte Antwort löst nichts mehr aus', fakeAsync(() => {
+    const service = setup();
+    let finishCheck!: (found: boolean) => void;
+    check.and.returnValue(new Promise<boolean>(resolve => (finishCheck = resolve)));
+    let left = false;
+    void service.reloadIfNewer(() => left);
+    tick(STALE_ROUTE_CHECK_TIMEOUT_MS);
+    left = true;
     finishCheck(true);
     flushMicrotasks();
     expect(activate).not.toHaveBeenCalled();

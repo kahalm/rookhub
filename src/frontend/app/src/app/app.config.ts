@@ -7,6 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
+import { LOADED_PAST_SW } from './core/sw-bypass';
 import { provideChunkReload } from './core/chunk-reload';
 import { provideRhHttpClient } from './core/http-chain';
 import { provideTouchSubmenuGuard } from './core/touch-submenu-guard';
@@ -46,7 +47,8 @@ export const appConfig: ApplicationConfig = {
     // i18n (ngx-translate): JSON aus public/i18n/*.json, Fallback Englisch.
     provideTranslateService({
       fallbackLang: 'en',
-      loader: provideTranslateHttpLoader({ prefix: '/i18n/', suffix: '.json' })
+      // Am Service Worker vorbei geladen: er hält noch die Texte der alten Fassung (core/sw-bypass.ts).
+      loader: provideTranslateHttpLoader({ prefix: '/i18n/', suffix: LOADED_PAST_SW ? '.json?ngsw-bypass=1' : '.json' })
     }),
     // UI-Sweep 2026-10-11 (r2-rk-paginator-en): Blätterleiste (mat-paginator) übersetzt statt Material-Englisch.
     { provide: MatPaginatorIntl, useClass: TranslatedPaginatorIntl },

@@ -4,11 +4,12 @@ import {
   SwUpdate, VersionInstallationFailedEvent, VersionReadyEvent,
 } from '@angular/service-worker';
 import { TranslateService } from '@ngx-translate/core';
-import { filter, interval } from 'rxjs';
+import { filter, interval, take } from 'rxjs';
 import { ClientLogService } from './client-log.service';
 import { SnackbarService } from './snackbar.service';
 import { APP_VERSION } from '../../environments/changelog';
 import { fetchServerVersion, isNewerVersion } from './app-version-check';
+import { LOADED_PAST_SW, withSwBypass } from './sw-bypass';
 
 /**
  * „Es gibt eine neue Fassung" — der Umgang mit dem Service Worker, fuer BEIDE Oberflaechen.
@@ -30,19 +31,22 @@ import { fetchServerVersion, isNewerVersion } from './app-version-check';
  *       Worker prueft von sich aus nur beim (Neu-)Start.</li>
  * </ol>
  */
-/** Ergebnis von {@link AppUpdateService.checkNow}: gibt es eine neuere Fassung, und wenn bekannt, welche. */
+/** Ergebnis von {@link AppUpdateService.checkServer}: gibt es eine neuere Fassung, und wenn bekannt, welche. */
 export interface AppUpdateCheck {
   available: boolean;
   version: string | null;
 }
 
-/** Höchstens so lange wartet {@link AppUpdateService.checkNow} auf den Service Worker. */
-export const SW_CHECK_TIMEOUT_MS = 3000;
+/** So lange darf das Umstellen auf eine bereitliegende Fassung dauern (ohne steuernden Service Worker antwortet niemand). */
+export const SW_ACTIVATE_TIMEOUT_MS = 3000;
+
+/** So lange wartet „Aktualisieren“ darauf, dass der Service Worker die neue Fassung fertig lädt. */
+export const UPDATE_INSTALL_WAIT_MS = 15_000;
 
 @Injectable({ providedIn: 'root' })
 export class AppUpdateService {
   // Optional: LeagueHub (und ClubHub) registrieren keinen Service Worker, nutzen aber die geteilte Nicht-gefunden-Seite,
-  // die checkNow() ruft (U1). Ohne Anbieter ist der Dienst dort einfach „ohne Service Worker“.
+  // die checkServer() ruft (U1). Ohne Anbieter ist der Dienst dort einfach „ohne Service Worker“.
   private readonly swUpdate = inject(SwUpdate, { optional: true });
   private readonly clientLog = inject(ClientLogService);
   private readonly snackbar = inject(SnackbarService);
@@ -71,7 +75,10 @@ export class AppUpdateService {
     swUpdate.versionUpdates
       .pipe(filter((e): e is VersionReadyEvent => e.type === 'VERSION_READY'),
             takeUntilDestroyed(destroyRef))
-      .subscribe(() => {
+      .subscribe(async () => {
+        // Dieser Tab kam schon vom Server (sw-bypass.ts) und läuft auf der Fassung, die der Service Worker eben erst
+        // fertig geladen hat: nur still umstellen, kein zweites „neue Version verfügbar“.
+        if (this.loadedPastSw && !(await this.checkServer()).available) { void this.activate(swUpdate); return; }
         // duration 0: der Hinweis bleibt stehen, bis jemand ihn wegklickt oder neu laedt — ein
         // nach drei Sekunden verschwundener Hinweis ist derselbe wie keiner.
         const ref = this.snackbar.show(
@@ -145,38 +152,90 @@ export class AppUpdateService {
 
   /**
    * SOFORT nachsehen, ob der Server eine neuere Fassung hat (U1: die Nicht-gefunden-Seite — eine alte, im Service Worker
-   * gehaltene Fassung kennt neue Routen nicht; die 15-Minuten-Prüfung käme zu spät). Erst `SwUpdate.checkForUpdate()`,
-   * dann (auch ohne Service Worker) die Version des Server-Changelogs gegen {@link APP_VERSION}. Fehler → „nichts“.
+   * gehaltene Fassung kennt neue Routen nicht; die 15-Minuten-Prüfung käme zu spät). Fragt nur `version.json` und nie den
+   * Service Worker: der meldet eine neue Fassung erst, wenn er sie KOMPLETT geladen hat (1.167.1).
    */
-  async checkNow(): Promise<AppUpdateCheck> {
-    let swFound = false;
-    // UI-Sweep 2026-11-10 (d10-rk-404-ladekreis-haengt-ohne-sw-steuerung): ohne steuernden Service Worker (Erstbesuch,
-    // Strg+Umschalt+R, SW blockiert) löst checkForUpdate nie auf — dann gar nicht fragen, sonst höchstens 3 s warten.
-    if (this.swUpdate?.isEnabled && this.swControlsTab()) {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const timeout = new Promise<boolean>(resolve => { timer = setTimeout(() => resolve(false), SW_CHECK_TIMEOUT_MS); });
-      try { swFound = await Promise.race([this.swUpdate.checkForUpdate(), timeout]); }
-      catch { /* offline / SW nicht bereit */ }
-      finally { clearTimeout(timer); }
-    }
+  async checkServer(): Promise<AppUpdateCheck> {
     const server = await this.serverVersion();
-    if (server && isNewerVersion(server, this.currentVersion)) return { available: true, version: server };
-    return { available: swFound, version: null };
+    return server && isNewerVersion(server, this.currentVersion)
+      ? { available: true, version: server } : { available: false, version: null };
   }
 
-  /** „Aktualisieren“ (U1): bereitliegende Fassung aktivieren und dieselbe Adresse frisch laden — ohne Service Worker
-   *  ein harter Reload. */
+  /** Findet der Service Worker eine neue Fassung? Dauert so lange wie deren Download; lehnt nie ab. */
+  async checkServiceWorker(): Promise<AppUpdateCheck> {
+    let available = false;
+    // UI-Sweep 2026-11-10 (d10-rk-404-ladekreis-haengt-ohne-sw-steuerung): ohne steuernden Service Worker (Erstbesuch,
+    // Strg+Umschalt+R, SW blockiert) löst checkForUpdate nie auf — dann gar nicht fragen.
+    if (this.swUpdate?.isEnabled && this.swControlsTab()) {
+      try { available = await this.swUpdate.checkForUpdate(); } catch { /* offline / SW nicht bereit */ }
+    }
+    return { available, version: null };
+  }
+
+  /** Bereitliegende Fassung aktivieren und dieselbe Adresse frisch laden, ohne zu warten — ohne Service Worker ein
+   *  harter Reload. Für das Neuladen von selbst nach einem Server-Neustart; der Knopf nimmt {@link updateAndReload}. */
   async activateAndReload(): Promise<void> {
     if (this.swUpdate?.isEnabled) {
-      try { await this.swUpdate.activateUpdate(); } catch { /* nichts bereit → der Reload holt sie */ }
+      await this.activate(this.swUpdate);
       this.replaceLocation(document.location.href);
       return;
     }
     this.reloadApp();
   }
 
+  /**
+   * „Aktualisieren“ (1.167.1): führt wirklich auf die neue Fassung. Liegt sie noch nicht bereit, tut `activateUpdate`
+   * nichts, und ein Neuladen lieferte wieder die alte. Deshalb höchstens {@link UPDATE_INSTALL_WAIT_MS} auf die
+   * Installation warten, danach die Seite einmal am Service Worker vorbei vom Server holen (`sw-bypass.ts`).
+   * Lädt nur auf Klick und je Klick höchstens einmal neu, kann also keine Schleife bilden.
+   *
+   * @param cancelled Die Seite ist inzwischen verlassen: dann nicht mehr neu laden.
+   * @returns `false`, wenn der Server nicht erreichbar ist und nichts geladen wurde.
+   */
+  async updateAndReload(cancelled: () => boolean = () => false): Promise<boolean> {
+    const sw = this.swUpdate;
+    if (!sw?.isEnabled) { this.reloadApp(); return true; }
+
+    if (this.swControlsTab()) {
+      let ready = await this.activate(sw);
+      if (!ready && !cancelled()) {
+        await this.installed(sw);
+        ready = !cancelled() && await this.activate(sw);
+      }
+      if (cancelled()) return true;
+      if (ready) { this.reloadApp(); return true; }
+    }
+
+    const server = await this.serverVersion();
+    if (cancelled()) return true;
+    if (!server) return false;
+    if (isNewerVersion(server, this.currentVersion)) this.replaceLocation(withSwBypass(document.location.href));
+    else this.reloadApp();
+    return true;
+  }
+
+  /** `true`, wenn der Tab auf eine bereitliegende Fassung umgestellt wurde. Wartet höchstens 3 s, lehnt nie ab. */
+  private activate(sw: SwUpdate): Promise<boolean> {
+    return this.within(sw.activateUpdate(), SW_ACTIVATE_TIMEOUT_MS);
+  }
+
+  /** Wartet begrenzt, bis der Service Worker eine Fassung fertig geladen hat (eigene Suche oder eine schon laufende). */
+  private installed(sw: SwUpdate): Promise<boolean> {
+    const ready = new Promise<boolean>(resolve => {
+      sw.versionUpdates.pipe(filter(e => e.type === 'VERSION_READY'), take(1)).subscribe(() => resolve(true));
+    });
+    return this.within(Promise.race([sw.checkForUpdate(), ready]), UPDATE_INSTALL_WAIT_MS);
+  }
+
+  private within(work: Promise<boolean>, ms: number): Promise<boolean> {
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<boolean>(resolve => { timeout = setTimeout(() => resolve(false), ms); });
+    return Promise.race([work, limit]).catch(() => false).finally(() => clearTimeout(timeout));
+  }
+
   /** Eigene Fassung — als Feld, damit Tests sie festlegen können. */
   protected currentVersion = APP_VERSION;
+  protected loadedPastSw = LOADED_PAST_SW;
 
   /** In Methoden gekapselt, damit Tests Netz und Navigation abfangen können. */
   protected serverVersion(): Promise<string | null> { return fetchServerVersion(); }

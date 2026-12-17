@@ -7,7 +7,7 @@ import { SwUpdate } from '@angular/service-worker';
  */
 export const STALE_ROUTE_RELOAD_KEY = 'rookhub_stale_route_reload';
 
-/** So lange darf die Suche dauern, bevor die normale Nicht-gefunden-Seite erscheint. */
+/** So lange wartet die Nicht-gefunden-Seite auf die Suche; diese läuft danach im Hintergrund weiter (1.167.1). */
 // UI-Sweep 2026-11-10 (d10-rk-404-ladekreis-haengt-ohne-sw-steuerung): 10 s Ladekreis vor der Meldung waren zu lang.
 export const STALE_ROUTE_CHECK_TIMEOUT_MS = 4_000;
 
@@ -41,20 +41,22 @@ export class StaleRouteReloadService {
   }
 
   /**
-   * Sucht nach einer neueren Fassung und lädt, falls der Tab darauf umgestellt wurde, neu.
+   * Sucht nach einer neueren Fassung und lädt, falls der Tab darauf umgestellt wurde, neu. `checkForUpdate` antwortet erst,
+   * wenn die Fassung KOMPLETT geladen ist; bei langsamem Netz also lange nach der Zeitgrenze. Auch dann wird noch neu
+   * geladen, solange die Seite offen ist (1.167.1).
    *
    * @param cancelled Die Seite ist inzwischen verlassen: dann nichts mehr auslösen.
-   * @returns `true`, wenn neu geladen wird (die Seite bleibt dann beim Ladekreis). Lehnt nie ab.
+   * @returns `true`, wenn neu geladen wird (die Seite bleibt dann beim Ladekreis); `false` auch bei Ablauf der Zeitgrenze.
+   *   Lehnt nie ab.
    */
   reloadIfNewer(cancelled: () => boolean = () => false): Promise<boolean> {
     if (!this.canTry()) return Promise.resolve(false);
 
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let expired = false;
     const timeout = new Promise<boolean>(resolve => {
-      timer = setTimeout(() => { expired = true; resolve(false); }, STALE_ROUTE_CHECK_TIMEOUT_MS);
+      timer = setTimeout(() => resolve(false), STALE_ROUTE_CHECK_TIMEOUT_MS);
     });
-    const attempt = this.attempt(() => expired || cancelled());
+    const attempt = this.attempt(cancelled);
     return Promise.race([attempt, timeout]).finally(() => clearTimeout(timer));
   }
 

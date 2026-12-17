@@ -424,7 +424,9 @@
       "home": "Zur Startseite",
       "updateText": "Neue Version verfügbar ({{version}}). Diese Seite gibt es vielleicht erst dort.",
       "updateTextPlain": "Eine neue Version ist verfügbar. Diese Seite gibt es vielleicht erst dort.",
-      "update": "Aktualisieren"
+      "update": "Aktualisieren",
+      "updating": "Neue Version wird geladen … Danach lädt die Seite von selbst neu.",
+      "updateFailed": "Die neue Version konnte nicht geladen werden. Prüfe deine Verbindung und versuche es noch einmal."
     },
     "updateAvailable": "Eine neue Version ist verfügbar.",
     "offlineQueueFull": "Der Offline-Speicher ist voll — neue Ergebnisse können nicht mehr für die spätere Übertragung gemerkt werden.",

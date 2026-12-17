@@ -101,7 +101,7 @@ describe('PublicSlugComponent', () => {
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => (k === 'slug' ? 'profil' : null) } } } },
         { provide: CourseService, useValue: { resolvePublicSlug: () => answer(404) } },
         // Die Nicht-gefunden-Seite prüft zuerst die Server-Version (U1, Ladekreis) — hier ohne Fund, damit der Text steht.
-        { provide: AppUpdateService, useValue: { checkNow: () => Promise.resolve({ available: false, version: null }) } },
+        { provide: AppUpdateService, useValue: { checkServer: () => Promise.resolve({ available: false, version: null }), checkServiceWorker: () => Promise.resolve({ available: false, version: null }) } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(PublicSlugComponent);

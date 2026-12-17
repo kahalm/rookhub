@@ -424,7 +424,9 @@
       "home": "Go to the start page",
       "updateText": "A new version is available ({{version}}). This page may only exist there.",
       "updateTextPlain": "A new version is available. This page may only exist there.",
-      "update": "Update"
+      "update": "Update",
+      "updating": "Loading the new version … The page then reloads by itself.",
+      "updateFailed": "The new version could not be loaded. Check your connection and try again."
     },
     "updateAvailable": "A new version is available.",
     "offlineQueueFull": "Offline storage is full — new results can no longer be saved for later upload.",
