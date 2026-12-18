@@ -301,6 +301,8 @@ export interface CourseTranslationLanguage {
   linesTranslated: number;
   /** Linien mit übersetzbarem Text. */
   linesTotal: number;
+  /** Linien, deren Übersetzung zu oft gescheitert ist und nicht mehr versucht wird (der Leser sieht das Original). */
+  linesUntranslatable?: number;
 }
 
 export type CourseTranslationStatus = 'queued' | 'running' | 'done' | 'failed' | 'cancelled';

@@ -2550,6 +2550,41 @@ namespace RookHub.Api.Migrations
                     b.ToTable("CourseShares");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.CourseTranslationFailure", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookPuzzleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)");
+
+                    b.Property<DateTime>("LastFailedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("SourceHash")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookPuzzleId", "Language")
+                        .IsUnique();
+
+                    b.ToTable("CourseTranslationFailures");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.CourseTranslationJob", b =>
                 {
                     b.Property<int>("Id")
@@ -12014,6 +12049,17 @@ namespace RookHub.Api.Migrations
                     b.Navigation("Owner");
 
                     b.Navigation("Recipient");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.CourseTranslationFailure", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.BookPuzzle", "BookPuzzle")
+                        .WithMany()
+                        .HasForeignKey("BookPuzzleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BookPuzzle");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.CourseTranslationJob", b =>

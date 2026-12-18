@@ -280,4 +280,16 @@ describe('CourseTranslationsComponent', () => {
     expect(requestableLanguages(o, langs).map(l => l.code)).toEqual(['de', 'it']);
     expect(requestableLanguages(null, langs)).toEqual([]);
   });
+
+  it('requestableLanguages: aufgegebene Linien zählen als erledigt', () => {
+    const langs = [{ code: 'de', label: 'Deutsch' }, { code: 'it', label: 'Italiano' }];
+    const o = overview({
+      sourceLanguage: 'en',
+      languages: [
+        { language: 'de', linesTranslated: 1878, linesTotal: 1881, linesUntranslatable: 3 },
+        { language: 'it', linesTranslated: 1878, linesTotal: 1881, linesUntranslatable: 2 },
+      ],
+    });
+    expect(requestableLanguages(o, langs).map(l => l.code)).toEqual(['it']);
+  });
 });

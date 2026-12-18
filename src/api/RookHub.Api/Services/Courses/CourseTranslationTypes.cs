@@ -21,6 +21,9 @@ public enum LineTranslationStatus
     NotConfigured,
     /// <summary>Zielsprache = Quellsprache des Kurses.</summary>
     SameLanguage,
+    /// <summary>Mit dieser Vorlage schon <see cref="CourseTranslationFailures.GiveUpAfter"/>-mal gescheitert — wird nicht
+    /// mehr versucht, bis sich die Vorlage aendert (<see cref="Models.CourseTranslationFailure"/>).</summary>
+    Untranslatable,
 }
 
 /// <param name="Kept">Stellen, deren Uebersetzung aktuell war.</param>

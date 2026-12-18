@@ -150,6 +150,9 @@ public class CourseTranslationJobService
             .GroupBy(s => s.Language)
             .Select(g => new { Language = g.Key, Count = g.Count() })
             .ToListAsync(ct);
+        var untranslatable = await UntranslatableByLanguageAsync(bookId, ct);
+        foreach (var lang in untranslatable.Keys.Where(l => perLanguage.All(p => p.Language != l)).ToList())
+            perLanguage.Add(new { Language = lang, Count = 0 });
 
         var open = await _db.CourseTranslationJobs.AsNoTracking()
             .Where(j => j.BookId == bookId
@@ -175,6 +178,7 @@ public class CourseTranslationJobService
                 .Select(l => new CourseTranslationLanguageDto
                 {
                     Language = l.Language, LinesTranslated = l.Count, LinesTotal = linesTotal,
+                    LinesUntranslatable = untranslatable.GetValueOrDefault(l.Language),
                 })
                 .ToList(),
             Jobs = open
@@ -209,8 +213,19 @@ public class CourseTranslationJobService
             QuietUntil = _quiet?.QuietUntil(),
             Available = IsAvailable,
             AutoLanguages = AutoLanguages.ToList(),
+            Untranslatable = await UntranslatableByLanguageAsync(null, ct),
         };
     }
+
+    /// <summary>Aufgegebene Linien (<see cref="CourseTranslationFailures"/>) je Sprache — eines Kurses oder aller.
+    /// Gezaehlt nach dem Vermerk; ob die Vorlage seither geaendert wurde, entscheidet erst der naechste Lauf.</summary>
+    private async Task<Dictionary<string, int>> UntranslatableByLanguageAsync(int? bookId, CancellationToken ct)
+        => await _db.CourseTranslationFailures.AsNoTracking()
+            .Where(f => f.Failures >= CourseTranslationFailures.GiveUpAfter
+                        && (bookId == null || f.BookPuzzle!.BookId == bookId))
+            .GroupBy(f => f.Language)
+            .Select(g => new { Language = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.Language, g => g.Count, ct);
 
     private async Task<List<AdminCourseTranslationJobDto>> AdminRows(IQueryable<CourseTranslationJob> query,
         IReadOnlyDictionary<int, int> positions, CancellationToken ct)
@@ -506,7 +521,12 @@ public class CourseTranslationJobService
                 .Where(b => _db.BookPuzzles.Any(bp => bp.BookId == b.Id
                     && ((bp.Comment != null && bp.Comment != "") || (bp.MoveComments != null && bp.MoveComments != "")
                         || (bp.Title != null && bp.Title != "") || (bp.Chapter != null && bp.Chapter != ""))
-                    && !_db.CommentSets.Any(s => s.BookPuzzleId == bp.Id && s.Language == lang)))
+                    && !_db.CommentSets.Any(s => s.BookPuzzleId == bp.Id && s.Language == lang)
+                    // Aufgegebene Linien (zu oft gescheitert) holen den Kurs nicht wieder — grob wie der Rest der
+                    // Vorauswahl: ob die Vorlage seither geaendert wurde, prueft der Lauf (eine Aenderung reiht ihn ohnehin
+                    // ueber NotifyCourseChangedAsync ein).
+                    && !_db.CourseTranslationFailures.Any(f => f.BookPuzzleId == bp.Id && f.Language == lang
+                        && f.Failures >= CourseTranslationFailures.GiveUpAfter)))
                 .Select(b => new
                 {
                     b.Id,

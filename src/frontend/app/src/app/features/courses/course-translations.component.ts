@@ -65,7 +65,9 @@ export function requestableLanguages(
 ): { code: string; label: string }[] {
   if (!o) return [];
   const done = new Set((o.languages ?? [])
-    .filter(l => l.linesTotal > 0 && l.linesTranslated >= l.linesTotal).map(l => l.language));
+    // Aufgegebene Linien (zu oft gescheitert) zählen als erledigt — ein neuer Auftrag fände dort nichts mehr zu tun.
+    .filter(l => l.linesTotal > 0 && l.linesTranslated + (l.linesUntranslatable ?? 0) >= l.linesTotal)
+    .map(l => l.language));
   const open = new Set((o.jobs ?? []).filter(isOpenJob).map(j => j.language));
   return languages
     .filter(l => l.code !== o.sourceLanguage && !done.has(l.code) && !open.has(l.code))

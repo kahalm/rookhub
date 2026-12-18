@@ -182,6 +182,14 @@ public class CourseTranslationService
         if (work.Open.Count == 0 && work.Orphans.Count == 0)
             return new LineTranslationResult(LineTranslationStatus.NothingToDo, Kept: kept);
 
+        // Schon zu oft mit DIESER Vorlage gescheitert? Dann nicht noch einmal (CourseTranslationFailure) — der Leser
+        // sieht den Originaltext. Eine geaenderte Vorlage hat einen anderen Fingerabdruck und gilt wieder als offen.
+        var lineHash = CourseTranslationFailures.LineHash(work.Slots);
+        var failure = await _db.CourseTranslationFailures
+            .FirstOrDefaultAsync(f => f.BookPuzzleId == lineId && f.Language == target, ct);
+        if (CourseTranslationFailures.GivesUp(failure, lineHash))
+            return new LineTranslationResult(LineTranslationStatus.Untranslatable, Kept: kept);
+
         // Schritt 2: nachschlagen — Kapitel-Woerterbuch, Besitz in Phase 1, Wiederverwendung per Fingerabdruck.
         var assigned = new Dictionary<int, string>();
         var open = work.Open;
@@ -197,7 +205,11 @@ public class CourseTranslationService
         {
             if (!_translator.IsAvailable) return new LineTranslationResult(LineTranslationStatus.NotConfigured);
             var modelCount = await TranslateGroupsAsync(toModel, source, target, lineId, assigned, ct);
-            if (modelCount is null) return new LineTranslationResult(LineTranslationStatus.Failed);
+            if (modelCount is null)
+            {
+                await RecordFailureAsync(lineId, target, lineHash, ct);
+                return new LineTranslationResult(LineTranslationStatus.Failed);
+            }
             translated = modelCount.Value;
         }
 
@@ -213,8 +225,26 @@ public class CourseTranslationService
         // Schritt 4: schreiben.
         if (!await WriteLineAsync(work, lineId, target, source, assigned, translated, ct))
             return new LineTranslationResult(LineTranslationStatus.Failed);
+        if (failure is not null)
+        {
+            // Gelungen: der Vermerk frueherer Fehlschlaege ist erledigt.
+            _db.CourseTranslationFailures.Remove(failure);
+            await _db.SaveChangesAsync(ct);
+        }
         return new LineTranslationResult(LineTranslationStatus.Written, kept, reused, translated, work.Orphans.Count,
             pending, deferred);
+    }
+
+    /// <summary>Einen Fehlschlag des Modells vermerken (<see cref="CourseTranslationFailures"/>) — nicht, wenn das Modell
+    /// nur nicht erreichbar war oder der Lauf abgebrochen wird: das sagt nichts ueber die Linie.</summary>
+    private async Task RecordFailureAsync(int lineId, string target, string lineHash, CancellationToken ct)
+    {
+        if (_translator.IsUnreachable || ct.IsCancellationRequested) return;
+        var failures = await CourseTranslationFailures.RecordAsync(_db, lineId, target, lineHash, ct);
+        if (failures == CourseTranslationFailures.GiveUpAfter)
+            _logger.LogWarning(
+                "Kurs-Linie {Id} nach {Lang}: {Failures}-mal gescheitert — gilt bis zu einer Aenderung der Vorlage als nicht uebersetzbar.",
+                lineId, target, failures);
     }
 
     /// <summary>Eine Linie im Uebersetzungs-Kern: ihre Quell-Stellen, der vorhandene Satz in der Zielsprache
@@ -627,6 +657,7 @@ public class CourseTranslationService
             .InReadingOrder()
             .Select(bp => new { bp.Id, bp.Title, bp.Chapter, bp.Comment, bp.MoveComments })
             .ToListAsync(ct);
+        var givenUp = await CourseTranslationFailures.GivenUpAsync(_db, bookId, target, ct);
         var have = (await _db.CommentTexts.AsNoTracking()
                 .Where(t => t.CommentSet!.Language == target && t.CommentSet.BookPuzzle!.BookId == bookId)
                 .Select(t => new { LineId = t.CommentSet!.BookPuzzleId!.Value, t.Ply, t.SourceHash })
@@ -639,6 +670,9 @@ public class CourseTranslationService
         foreach (var line in lines)
         {
             var slots = SourceSlots(line.Title, line.Chapter, line.Comment, line.MoveComments);
+            // Aufgegeben (zu oft gescheitert, Vorlage unveraendert)? Nicht mehr offen.
+            if (givenUp.TryGetValue(line.Id, out var gaveUpAt) && gaveUpAt == CourseTranslationFailures.LineHash(slots))
+                continue;
             have.TryGetValue(line.Id, out var mine);
             bool Fresh(CourseLineSlot s) => mine is not null && mine.TryGetValue(s.Slot, out var h) && h == s.Hash;
             var stale = slots.Values.Where(s => !Fresh(s)).ToList();

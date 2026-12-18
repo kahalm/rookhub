@@ -134,8 +134,11 @@ public sealed class CommentTranslator
                 // 308 von 57 079 Bibliothekstexten mitten im Zitat abgeschnitten gespeichert (Linie 54177 scheiterte
                 // dreimal an derselben Stelle). Bei Partien fiel das nur auf, wenn die Laenge litt. Geprueft wird
                 // deshalb JEDER Eintrag: offenes Zitat im Ergebnis, das die Vorlage nicht hat = Fehlschlag.
+                // Die Gegenprobe an der Vorlage zaehlt AUCH gerade Anfuehrungszeichen (' und ") und ‘…’: beginnt ein Zitat
+                // in einem Zugkommentar und endet erst in einem spaeteren, setzt das Modell zu Recht ein offenes » — das
+                // hielt die alte Gegenprobe (nur typografische Zeichen) fuer den Abschneide-Fehler (Dez. 2026: 48 Linien).
                 var cut = parsed.FindIndex(p => sourceByKey.TryGetValue(p.Ply, out var src)
-                                                && EndsInsideQuote(p.Text) && !EndsInsideQuote(src));
+                                                && EndsInsideQuote(p.Text) && !SourceHasOpenQuote(src));
                 if (cut >= 0)
                 {
                     if (!last) continue;
@@ -193,7 +196,9 @@ public sealed class CommentTranslator
         if (subject != TranslationSubject.CourseChapters && CommentLanguage.MarkersOf(to).Length > 0)
         {
             var geprueft = translated.Where(t => Counts(t.Key)).Select(t => t.Value);
-            var erkannt = CommentLanguage.Detect(string.Join(" ", geprueft));
+            // Ohne Schachnotation und erst ab ein paar echten Woertern: die deutschen Figurenbuchstaben („De2", „Le7")
+            // lasen sich sonst als Funktionswoerter anderer Sprachen (CommentLanguage.DetectProse).
+            var erkannt = CommentLanguage.DetectProse(string.Join(" ", geprueft));
             if (erkannt is not null && !string.Equals(erkannt.Split(',')[0], to, StringComparison.Ordinal))
             {
                 LogWrongLanguage(subject, subjectId, to, erkannt);
@@ -292,6 +297,54 @@ public sealed class CommentTranslator
             if (open >= 0 && text.IndexOfAny(['”', '"'], open + 1) < 0) return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Laesst die VORLAGE selbst ein Zitat offen (oder schliesst eines, das vorher begann)? Dann darf es die Uebersetzung
+    /// auch — das Zitat laeuft ueber mehrere Zugkommentare. Neben <see cref="EndsInsideQuote"/> zaehlt das gerade
+    /// Zeichen " (ungerade Zahl = eines offen), typografische “…” ohne Gegenstueck und einfache ' ‘ ’ — die aber nur als
+    /// Anfuehrungszeichen, nicht als Apostroph: zwischen zwei Buchstaben („don't", „Dvoretsky’s") und ein „s'" ohne
+    /// offenes Zitat („players'") zaehlen nicht.
+    /// </summary>
+    internal static bool SourceHasOpenQuote(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        if (EndsInsideQuote(text)) return true;
+        if (text.Count(c => c == '"') % 2 == 1) return true;
+        var hasLow = text.Contains('„');
+        // „…“ (deutsch): „ oeffnet, “ oder ” schliesst; sonst “ oeffnet und ” schliesst.
+        var opens = hasLow ? text.Count(c => c == '„') : text.Count(c => c == '“');
+        var closes = hasLow ? text.Count(c => c is '“' or '”') : text.Count(c => c == '”');
+        if (opens != closes) return true;
+        return SingleQuotesUnbalanced(text);
+    }
+
+    /// <summary>Einfache Anfuehrungszeichen (' ‘ ’) nach ihrer Stellung: vor einem Wort oeffnend, nach einem Wort oder
+    /// Satzzeichen schliessend, zwischen zwei Buchstaben ein Apostroph. Unausgeglichen = ein offenes oder ein
+    /// schliessendes ohne Gegenstueck.</summary>
+    private static bool SingleQuotesUnbalanced(string text)
+    {
+        var open = 0;
+        var strayClose = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c is not ('\'' or '‘' or '’')) continue;
+            var before = i > 0 ? text[i - 1] : ' ';
+            var after = i + 1 < text.Length ? text[i + 1] : ' ';
+            var wordBefore = char.IsLetterOrDigit(before);
+            var wordAfter = char.IsLetterOrDigit(after);
+            if (wordBefore && wordAfter) continue;                      // don't, Dvoretsky’s, I'll
+            var gapBefore = char.IsWhiteSpace(before) || before is '(' or '[' or ':' or '—' or '–' or '"' or '“' or '„' or '«' or '»';
+            if (gapBefore)
+            {
+                if (wordAfter || char.IsPunctuation(after)) open++;    // 'Black plays …
+                continue;                                                // allein stehend
+            }
+            if (open > 0) open--;
+            else if (before is not ('s' or 'S')) strayClose++;           // players' = Apostroph
+        }
+        return open > 0 || strayClose > 0;
     }
 
     private void LogWrongLanguage(TranslationSubject subject, int? id, string to, string detected)

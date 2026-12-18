@@ -69,6 +69,29 @@ public static class PieceLetters
         return PromotionRegex(source).Replace(text, m => Letter(m.Value));
     }
 
+    /// <summary>Alle Figurenbuchstaben aller Sprachen oben — fuer <see cref="StripNotation"/>, das nicht weiss, in welcher
+    /// Sprache ein Zug geschrieben ist.</summary>
+    private static readonly string AnyLetters =
+        new(Alphabets.Values.SelectMany(a => a).Distinct().OrderBy(c => c).ToArray());
+
+    /// <summary>Ein Zug in irgendeiner Schreibweise: Figurenbuchstabe einer der Sprachen oder Figurine, Linie/Reihe zur
+    /// Unterscheidung, Schlagzeichen, Zielfeld, Umwandlung, Schach/Matt; dazu Bauernzuege, Rochaden und Zugnummern.</summary>
+    private static readonly Regex NotationRegex = new(
+        $@"(?<![\p{{L}}\p{{N}}])(?:\d+\s*(?:\.\.\.|…|\.)\s*)?(?:(?:[{AnyLetters}♔♕♖♗♘♙♚♛♜♝♞♟][a-h]?[1-8]?[x:]?[a-h][1-8]|[a-h][x:][a-h][1-8]|[a-h][1-8])(?:=?[{AnyLetters}])?|[O0]-[O0](?:-[O0])?)[+#]?(?![\p{{L}}\p{{N}}])"
+        + @"|(?<![\p{L}\p{N}])\d+\s*(?:\.\.\.|…|\.)",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Der Text ohne Schachnotation — Zuege in den Figurenbuchstaben JEDER Sprache oben (auch Figurinen), Bauernzuege,
+    /// Rochaden und Zugnummern werden zu Leerzeichen. Fuer die Sprachpruefung (<c>CommentLanguage.DetectProse</c>):
+    /// nach der Umstellung auf deutsche Buchstaben liest sich „De2" sonst als niederlaendisch/ungarisch/tuerkisch „de",
+    /// „Da5" als tuerkisch „da", „Le7" als franzoesisch „le", „Se5" als tschechisch „se" — bei einer Linie mit vielen
+    /// Zuegen und wenig Text gewannen diese Treffer, und eine richtige deutsche Uebersetzung wurde verworfen (Dez. 2026:
+    /// 322 von 433 dauerhaft offenen Kurs-Linien). Prosa bleibt: ein Treffer braucht ein Zielfeld.
+    /// </summary>
+    public static string StripNotation(string text)
+        => string.IsNullOrEmpty(text) ? text : NotationRegex.Replace(text, " ");
+
     private static Regex MoveRegex(string letters) => Cached(MoveCache, letters,
         $@"(?<![\p{{L}}\p{{N}}])(?<p>[{letters}])(?<rest>[a-h]?[1-8]?x?[a-h][1-8])(?![\p{{L}}\p{{N}}])");
 

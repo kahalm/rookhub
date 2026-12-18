@@ -22,9 +22,14 @@ public static class CourseTranslationCleanup
     /// <summary>Kurs-Saetze (und unter InMemory ihre Texte) der Linien <paramref name="lineIds"/> zum Loeschen
     /// markieren — als Unterabfrage (Buch loeschen: „alle Linien des Buchs", Linie/Kapitel: „diese Ids").</summary>
     public static async Task RemoveForLinesAsync(AppDbContext db, IQueryable<int> lineIds, CancellationToken ct = default)
-        => await RemoveAsync(db, await db.CommentSets
+    {
+        await RemoveAsync(db, await db.CommentSets
             .Where(s => s.BookPuzzleId != null && lineIds.Contains(s.BookPuzzleId.Value))
             .ToListAsync(ct), ct);
+        // Die Vermerke gescheiterter Uebersetzungen (CourseTranslationFailure) — kleine Zeilen, ausdruecklich wie die Saetze.
+        db.CourseTranslationFailures.RemoveRange(await db.CourseTranslationFailures
+            .Where(f => lineIds.Contains(f.BookPuzzleId)).ToListAsync(ct));
+    }
 
     private static async Task RemoveAsync(AppDbContext db, List<Models.CommentSet> sets, CancellationToken ct)
     {

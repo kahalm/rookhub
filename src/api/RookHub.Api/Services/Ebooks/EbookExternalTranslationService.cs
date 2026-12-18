@@ -250,14 +250,14 @@ public class EbookExternalTranslationService
             return ("placeholders", "Every marker <tN>, </tN>, <tN/> of the source must appear exactly once, pairs opening before closing.");
         if (blocks != null && blocks.TryGetValue(source, out var list) && list.Any(b => EbookTextSegmenter.Apply(b, target) == null))
             return ("nesting", "The markers are nested differently than in the source (a pair <tN>…</tN> must not cross another).");
-        if (CommentTranslator.EndsInsideQuote(target) && !CommentTranslator.EndsInsideQuote(source))
+        if (CommentTranslator.EndsInsideQuote(target) && !CommentTranslator.SourceHasOpenQuote(source))
             return ("open_quote", "The translation ends inside an open quotation.");
         if (source.Length >= CommentTranslator.MinProseCharsForLengthCheck && target.Length < source.Length * CommentTranslator.MinLengthShare)
             return ("too_short", $"The translation has {target.Length * 100 / source.Length} % of the source length — text is missing.");
         var plain = Placeholder.Replace(target, " ");
         if (plain.Length >= CommentTranslator.MinProseCharsForLengthCheck && CommentLanguage.MarkersOf(language).Length > 0)
         {
-            var detected = CommentLanguage.Detect(plain);
+            var detected = CommentLanguage.DetectProse(plain);
             if (detected != null && !string.Equals(detected.Split(',')[0], language, StringComparison.Ordinal))
                 return ("wrong_language", $"The translation reads as {detected}, not {language}.");
         }

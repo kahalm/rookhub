@@ -187,6 +187,7 @@ public partial class AppDbContext : DbContext
     public DbSet<CommentSet> CommentSets => Set<CommentSet>();
     public DbSet<CommentText> CommentTexts => Set<CommentText>();
     public DbSet<CourseTranslationJob> CourseTranslationJobs => Set<CourseTranslationJob>();
+    public DbSet<CourseTranslationFailure> CourseTranslationFailures => Set<CourseTranslationFailure>();
     public DbSet<GameAnalysis> GameAnalyses => Set<GameAnalysis>();
     public DbSet<GameAnalysisPosition> GameAnalysisPositions => Set<GameAnalysisPosition>();
     public DbSet<GameAnalysisWatcher> GameAnalysisWatchers => Set<GameAnalysisWatcher>();

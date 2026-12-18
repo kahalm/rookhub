@@ -51,6 +51,22 @@ internal sealed class CourseTranslationJobConfiguration : IEntityTypeConfigurati
     }
 }
 
+internal sealed class CourseTranslationFailureConfiguration : IEntityTypeConfiguration<CourseTranslationFailure>
+{
+    public void Configure(EntityTypeBuilder<CourseTranslationFailure> e)
+    {
+        e.Property(f => f.Language).HasMaxLength(8).IsRequired();
+        e.Property(f => f.SourceHash).HasMaxLength(16).IsRequired();
+        // Je Linie und Sprache EIN Vermerk.
+        e.HasIndex(f => new { f.BookPuzzleId, f.Language }).IsUnique();
+        // Cascade wie bei den Saetzen der Linie (CommentSetConfiguration): mit der Linie geht ihr Vermerk.
+        e.HasOne(f => f.BookPuzzle)
+         .WithMany()
+         .HasForeignKey(f => f.BookPuzzleId)
+         .OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class BookSourceConfiguration : IEntityTypeConfiguration<BookSource>
 {
     public void Configure(EntityTypeBuilder<BookSource> e)

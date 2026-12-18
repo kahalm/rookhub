@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.167.3', date: '2026-12-18', changes: [
+      {
+        en: 'Course translation: lines with many moves and little text are no longer rejected because German piece letters such as “De2” or “Le7” looked like words of another language.',
+        de: 'Kurs-Übersetzung: Linien mit vielen Zügen und wenig Text werden nicht mehr verworfen, weil deutsche Figurenbuchstaben wie „De2“ oder „Le7“ wie Wörter einer anderen Sprache aussahen.',
+      },
+      {
+        en: 'Course translation: a quotation that starts in one move comment and ends in a later one is now accepted.',
+        de: 'Kurs-Übersetzung: Ein Zitat, das in einem Zugkommentar beginnt und erst in einem späteren endet, wird jetzt angenommen.',
+      },
+      {
+        en: 'Course translation: a line that fails three times with the same text is no longer retried until its text changes; readers see the original there.',
+        de: 'Kurs-Übersetzung: Eine Linie, die dreimal mit demselben Text scheitert, wird nicht mehr erneut versucht, bis sich ihr Text ändert; Leser sehen dort das Original.',
+      },
+    ],
+  },
+  {
     version: '1.167.2', date: '2026-12-17', changes: [
       {
         en: 'Year in review, own entries: labels and hints no longer overlap or get cut off, and a long game title wraps.',

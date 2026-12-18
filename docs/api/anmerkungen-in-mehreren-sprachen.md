@@ -119,6 +119,20 @@ Regeln, die dabei nicht kippen duerfen:
   darf offen sein: Chessable trennt Saetze auch mitten im Zitat auf zwei Zuege auf). Weil das Modell streut (an 54177
   ging einer von zwei Versuchen glatt), bekommt eine Fuhre mit abgeschnittenem Zitat oder fehlenden Eintraegen EINEN
   zweiten Versuch (`MaxAttemptsPerChunk` = 2); ein abgebrochener Aufruf, zu wenig Text und die falsche Sprache nicht.
+  **Gegenprobe an der Vorlage (Dez. 2026, `CommentTranslator.SourceHasOpenQuote`):** „die Vorlage hat das Zitat offen"
+  zaehlt seither auch gerade Zeichen — ein `"` in ungerader Zahl, typografische “…”/‘…’ ohne Gegenstueck und einfache
+  `'` nach ihrer Stellung (vor einem Wort oeffnend, nach Wort/Satzzeichen schliessend; zwischen zwei Buchstaben wie
+  „don't“, „Dvoretsky’s“ und ein „s'“ ohne offenes Zitat sind Apostrophe). Vorher kannte sie nur typografische Zeichen:
+  ein Zitat, das in einem Zugkommentar mit `'` begann und erst in einem spaeteren endete, liess 48 Kurs-Linien dauerhaft
+  scheitern, obwohl das Modell das offene » richtig setzte. Gilt auch fuer die externe Buch-Uebersetzung
+  (`EbookExternalTranslationService.Check`).
+* **Sprachpruefung ohne Schachnotation (Dez. 2026, `CommentLanguage.DetectProse`, Partien, Kurse, Buecher):** geprueft
+  wird der Text erst, nachdem `PieceLetters.StripNotation` Zuege in den Figurenbuchstaben ALLER bekannten Sprachen
+  (auch Figurinen), Bauernzuege, Rochaden und Zugnummern entfernt hat, und nur ab `MinProseWords` (12) echten Woertern.
+  Anlass: `PieceLetters.Convert` stellt vorher auf deutsche Buchstaben um, und `Words` trennt an Ziffern — „De2" wurde
+  „de" (nl/hu/tr), „Da5" „da" (tr), „Le7" „le" (fr), „Se5" „se" (cs). Bei Linien mit vielen Zuegen und wenig Text
+  gewannen diese Treffer: 322 von 433 dauerhaft offenen Kurs-Linien waren richtige deutsche Uebersetzungen, verworfen
+  als „liest sich als tr/hu,nl/cs/fr". Echte Fremdsprache (das Modell laesst Englisch stehen) faellt weiter durch.
 
 * **Deutsch duzt den Leser** (0.565.1, `CommentTranslator.AddressNote`, Wunsch 2026-09-27): ohne Vorgabe siezte Qwen fast
   immer („Beachten Sie …", „Finden Sie den Weg") — an acht Prod-Kurslinien 22-mal „Sie" gegen einmal „du"; mit der Zeile
@@ -225,6 +239,21 @@ Bibliothekszeile und Analyse, eindeutig `(BookPuzzleId, Language)`, Cascade). Wa
   wartet `UnreachablePoll` (5 min) statt sofort den nächsten zu nehmen. Anlass 30.09.2026: zehn Minuten „Connection
   refused" — Auftrag 53 verbuchte 252 von 264 Linien als gescheitert, galt als fertig, und die Sperrfrist hielt den Kurs
   sieben Tage halb übersetzt.
+* **Aufgegebene Linien (Dez. 2026, `CourseTranslationFailure`, `CourseTranslationFailures.GiveUpAfter` = 3):** jeder
+  Fehlschlag einer Linie durch das Modell bzw. die Pruefungen (nicht: Modell nicht erreichbar, Abbruch, Datenbankfehler)
+  wird je (Linie, Sprache) mit dem Fingerabdruck der GANZEN Linie (`LineHash`, ueber alle Stellen) gezaehlt. Ab drei
+  Fehlschlaegen mit unveraendertem Fingerabdruck geht die Linie nicht mehr ans Modell: `TranslateLineCoreAsync` liefert
+  `Untranslatable`, `OpenWorkAsync` zaehlt sie nicht als offen, und die Vorauswahl der Automatik nimmt einen Kurs ihretwegen
+  nicht mehr auf. Es gibt dann keinen Satz — der Leser sieht den Originaltext, keinen Fehler. Bewusst KEIN Satz mit dem
+  Quelltext: der wuerde per Fingerabdruck in andere Linien kopiert und sich als Uebersetzung ausgeben. Aendert sich die
+  Vorlage, passt der Fingerabdruck nicht mehr, die Linie ist wieder offen und der naechste Fehlschlag zaehlt von 1; eine
+  gelungene Uebersetzung loescht den Vermerk, Linie/Kurs loeschen raeumt ihn ab (`CourseTranslationCleanup`, in MariaDB
+  zusaetzlich Cascade). Grenze: die Vorauswahl der Automatik prueft den Fingerabdruck nicht (SQL) — eine geaenderte
+  aufgegebene Linie holt ihren Kurs ueber das Nachziehen (`NotifyCourseChangedAsync`, nur Sprachen mit Saetzen) oder einen
+  angeforderten Auftrag. Anlass: E-Book-Kauderwelsch, Literaturlisten und Spielerverzeichnisse (33–35 000 Zeichen)
+  scheiterten immer gleich und holten ihren Kurs alle sieben Tage zurueck. Zu sehen: `languages[].linesUntranslatable`
+  in `GET /api/courses/{id}/translations` (die Oberflaeche zaehlt sie beim „vollstaendig" mit) und `untranslatable` je
+  Sprache in `GET /api/admin/course-translations`.
 * **Nachziehen** (`EnqueueRefreshAsync`/`NotifyCourseChangedAsync`): aendert sich ein Kurs mit Uebersetzungen — der
   Import-Kern `PgnImportService.ImportIntoBookAsync` (Aktualisieren, Neu-Aufbereiten, Cache-Weg, angehaengte Linien,
   auch nur geaenderte Etiketten), `CourseAuthoringService` (Kapitel umbenennen, Linien einfuegen) —, bekommt jede

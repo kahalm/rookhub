@@ -87,6 +87,24 @@ public static class CommentLanguage
         return result;
     }
 
+    /// <summary>So viele echte Woerter (zwei Buchstaben und mehr, ohne Schachnotation) braucht
+    /// <see cref="DetectProse"/>, um ueberhaupt etwas zu sagen.</summary>
+    public const int MinProseWords = 12;
+
+    /// <summary>
+    /// Wie <see cref="Detect"/>, aber fuer die PRUEFUNG einer Uebersetzung: erst die Schachnotation weg
+    /// (<see cref="PieceLetters.StripNotation"/>, Figurenbuchstaben aller Sprachen), dann nur, wenn mindestens
+    /// <see cref="MinProseWords"/> echte Woerter uebrig sind. Ohne das las sich eine deutsche Linie wie
+    /// „22.De2 Da5 23.Le7 Se5 …“ als tuerkisch/ungarisch/franzoesisch/tschechisch („de", „da", „le", „se").
+    /// </summary>
+    public static string? DetectProse(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var prose = PieceLetters.StripNotation(text);
+        if (Words(prose).Count(w => w.Length >= 2) < MinProseWords) return null;
+        return Detect(prose);
+    }
+
     /// <summary>
     /// Die Treffer der Funktionswoerter je Sprache, meiste zuerst (bei Gleichstand nach Kuerzel) — die Rohzahlen hinter
     /// <see cref="Detect"/>. Gebraucht vom Nachzug zweisprachiger Partien (<c>CommentSetService.ResplitLibraryAsync</c>):

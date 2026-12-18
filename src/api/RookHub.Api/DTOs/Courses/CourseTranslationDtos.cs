@@ -40,6 +40,10 @@ public class CourseTranslationLanguageDto
 
     /// <summary>Linien mit uebersetzbarem Text.</summary>
     public int LinesTotal { get; set; }
+
+    /// <summary>Linien, deren Uebersetzung zu oft gescheitert ist und nicht mehr versucht wird, bis sich ihr Text aendert
+    /// (der Leser sieht dort den Originaltext).</summary>
+    public int LinesUntranslatable { get; set; }
 }
 
 public class CourseTranslationJobDto
@@ -104,6 +108,8 @@ public class AdminCourseTranslationsDto
     public bool Available { get; set; }
     /// <summary>Sprachen der Automatik (<c>CourseTranslation:AutoLanguages</c>) — leer = aus.</summary>
     public List<string> AutoLanguages { get; set; } = new();
+    /// <summary>Aufgegebene Kurs-Linien je Zielsprache (zu oft gescheitert, nicht mehr versucht, bis sich ihr Text aendert).</summary>
+    public Dictionary<string, int> Untranslatable { get; set; } = new();
 }
 
 public class AdminCourseTranslationJobDto : CourseTranslationJobDto
