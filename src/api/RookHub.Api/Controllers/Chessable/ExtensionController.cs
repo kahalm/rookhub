@@ -275,7 +275,13 @@ public partial class ExtensionController : BaseApiController
 
     /// <summary>Methoden einer Quellseite, zu denen RepCheck eine unerwartete Antwort melden darf (Literalliste, Test spiegelt sie).</summary>
     internal static readonly HashSet<string> ExternalUnexpectedEndpoints =
-        new(StringComparer.Ordinal) { "GetCourseLearningSession", "GetCourseTrainingForLearning" };
+        new(StringComparer.Ordinal)
+        {
+            // chess.com-Kurse (RepCheck lib/chesscom-course.js RPC_METHODS)
+            "GetCourseLearningSession", "GetCourseTrainingForLearning",
+            // old.chessly.com (RepCheck lib/chessly-course.js ENDPOINTS, 1.170.0)
+            "ChesslyLicenses", "ChesslyCourse", "ChesslyLesson",
+        };
 
     /// <summary>
     /// RepCheck hat beim „Kurs holen" auf chess.com eine unerwartete Antwort bekommen (Sperre, Cloudflare-Prüfseite, fremdes

@@ -155,6 +155,7 @@ public class ChessableResponseAlertService
     {
         "chesscom" => $"https://www.chess.com/courses/learn/{courseId}",
         "chessiverse" => $"https://chessiverse.com/courses/{courseId}",
+        "chessly" => $"https://old.chessly.com/dashboard/courses/{courseId}",
         _ => courseId,
     };
 

@@ -142,7 +142,7 @@ public class ExternalCourseImportServiceTests : IDisposable
     [Fact]
     public void Sources_ListIsLiteral()
     {
-        Assert.Equal(new[] { "chesscom", "chessiverse" }, ExternalCourseImportService.Sources.OrderBy(s => s).ToArray());
+        Assert.Equal(new[] { "chesscom", "chessiverse", "chessly" }, ExternalCourseImportService.Sources.OrderBy(s => s).ToArray());
     }
 
     // chess.com-Kurse (RepCheck 1.77.0): Quelle chesscom, Kurs-Id = Slug aus /courses/learn/<slug>/…
@@ -192,9 +192,48 @@ public class ExternalCourseImportServiceTests : IDisposable
     [Fact]
     public void ExternalUnexpectedEndpoints_ListIsLiteral()
     {
-        // Spiegel in RepCheck: extension/lib/chesscom-course.js (RPC_METHODS) — nur gemeinsam ändern.
-        Assert.Equal(new[] { "GetCourseLearningSession", "GetCourseTrainingForLearning" },
+        // Spiegel in RepCheck: extension/lib/chesscom-course.js (RPC_METHODS) und lib/chessly-course.js (ENDPOINTS) — nur gemeinsam ändern.
+        Assert.Equal(new[] { "ChesslyCourse", "ChesslyLesson", "ChesslyLicenses", "GetCourseLearningSession", "GetCourseTrainingForLearning" },
             RookHub.Api.Controllers.Chessable.ExtensionController.ExternalUnexpectedEndpoints.OrderBy(s => s).ToArray());
+    }
+
+    // old.chessly.com (RepCheck 1.78.0): Quelle chessly, Kurs-Id = Kurs-UUID, eine Partie je Linie, Art aus dem Kurs.
+    private const string ChesslyCourseId = "f79c9680-3816-490e-aace-85e7bacea964";
+    private const string ChesslyPgn = "[Event \"Endgame Masterclass\"]\n[White \"Study 1\"]\n[Black \"Chapter 2: Knight Endgames\"]\n[Result \"*\"]\n"
+        + "[ChesslyLessonId \"b7109042-1e4e-40f9-90c3-c73828339e61\"]\n[SetUp \"1\"]\n[FEN \"4Rk2/8/3n2p1/5p2/6N1/5K1P/5PP1/8 b - - 1 1\"]\n\n"
+        + "{ [%csl Rf8] Welcome } 1... Kxe8 { Nepo was a pawn up. } 2. Ne5 { [%cal Ge5g6] Attacking the weakness. } *\n";
+
+    [Theory]
+    [InlineData("endgame", RepertoireKind.Endgame)]
+    [InlineData("Middlegame", RepertoireKind.Middlegame)]
+    [InlineData(null, RepertoireKind.Opening)]
+    [InlineData("quiz", RepertoireKind.Opening)]
+    public async Task Import_Chessly_CreatesRepertoireOfGivenKind(string? kind, RepertoireKind expected)
+    {
+        var userId = await CreateUserAsync();
+        var res = await _service.ImportAsync(userId, new ExternalCourseImportInputDto
+            { Source = "chessly", CourseId = ChesslyCourseId, CourseName = "Endgame Masterclass", Kind = kind, Pgn = ChesslyPgn });
+
+        Assert.True(res.Created);
+        var rep = await _db.Repertoires.SingleAsync();
+        Assert.Equal(expected, rep.Kind);
+        var file = await _db.RepertoireFiles.SingleAsync();
+        Assert.Equal("chessly-" + ChesslyCourseId + ".pgn", file.FileName);
+        Assert.True((await _service.GetAsync(userId, "chessly", ChesslyCourseId)).Found);
+    }
+
+    [Fact]
+    public async Task Import_Chessly_Again_KeepsKindOfExistingRepertoire()
+    {
+        var userId = await CreateUserAsync();
+        await _service.ImportAsync(userId, new ExternalCourseImportInputDto
+            { Source = "chessly", CourseId = ChesslyCourseId, CourseName = "Endgame Masterclass", Kind = "endgame", Pgn = ChesslyPgn });
+        var res = await _service.ImportAsync(userId, new ExternalCourseImportInputDto
+            { Source = "chessly", CourseId = ChesslyCourseId, Kind = "opening", Pgn = ChesslyPgn + "\n[Event \"Endgame Masterclass\"]\n[Result \"*\"]\n\n1. e4 *\n" });
+
+        Assert.False(res.Created);
+        Assert.Equal(2, res.Games);
+        Assert.Equal(RepertoireKind.Endgame, (await _db.Repertoires.SingleAsync()).Kind);
     }
 
     [Theory]

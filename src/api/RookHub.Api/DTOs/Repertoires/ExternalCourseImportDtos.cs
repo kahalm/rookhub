@@ -10,6 +10,9 @@ public class ExternalCourseImportInputDto
     public string Source { get; set; } = string.Empty;
     public string CourseId { get; set; } = string.Empty;
     public string? CourseName { get; set; }
+    /// <summary>Art des Repertoires beim ersten Holen: <c>opening</c> (Standard), <c>middlegame</c>, <c>endgame</c> (1.170.0, Chessly).</summary>
+    [System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public string? Kind { get; set; }
     public string Pgn { get; set; } = string.Empty;
 }
 
@@ -39,7 +42,7 @@ public class ExternalCourseStoredDto
 
 /// <summary>
 /// RepCheck hat beim „Kurs holen" auf einer anderen Lernseite (chess.com-Kurse) eine unerwartete Antwort bekommen und den
-/// Abruf gestoppt (RepCheck ≥ 1.77.0) — Gegenstück zu ChessableUnexpectedResponseInputDto. Endpunkt = Name der
+/// Abruf gestoppt (RepCheck ≥ 1.77.0, old.chessly.com ≥ 1.79.0) — Gegenstück zu ChessableUnexpectedResponseInputDto. Endpunkt = Name der
 /// Methode auf der Quellseite (feste Liste im Controller).
 /// </summary>
 public class ExternalCourseUnexpectedResponseInputDto

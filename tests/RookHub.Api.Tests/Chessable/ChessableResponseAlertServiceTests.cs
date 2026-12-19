@@ -270,4 +270,10 @@ public class ChessableResponseAlertServiceTests : IDisposable
         var msg = Assert.Single(_db.AdminMessages);
         Assert.StartsWith(ChessableResponseAlertService.ExternalBanMessagePrefix, msg.Body);
     }
+
+    [Theory]
+    [InlineData("chessly", "f79c9680-3816-490e-aace-85e7bacea964", "https://old.chessly.com/dashboard/courses/f79c9680-3816-490e-aace-85e7bacea964")]
+    [InlineData("chesscom", "kurs-1", "https://www.chess.com/courses/learn/kurs-1")]
+    public void ExternalCourseUrl_PerSource(string source, string courseId, string expected)
+        => Assert.Equal(expected, ChessableResponseAlertService.ExternalCourseUrl(source, courseId));
 }

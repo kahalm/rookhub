@@ -8,7 +8,7 @@ using RookHub.Api.Models;
 namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
-/// Kurs einer anderen Lernseite (chessiverse.com, chess.com-Kurse) als Repertoire ablegen. RepCheck holt das PGN im Browser des
+/// Kurs einer anderen Lernseite (chessiverse.com, chess.com-Kurse, old.chessly.com) als Repertoire ablegen. RepCheck holt das PGN im Browser des
 /// Nutzers und schickt es fertig; der Server prüft es wie jeden PGN-Upload (<see cref="RepertoireService.UploadFileAsync"/>).
 /// Identität eines Kurses ist die Datei <c><source>-<courseId>.pgn</c> in einem Repertoire des Nutzers: das erste Holen legt
 /// ein Repertoire (Art Eröffnung) an, jedes weitere ersetzt genau diese Datei — gleicher Inhalt = nichts geschrieben.
@@ -17,7 +17,7 @@ namespace RookHub.Api.Services.Repertoires;
 public partial class ExternalCourseImportService
 {
     /// <summary>Erlaubte Quellen (klein geschrieben). Neue Quelle = hier eintragen + Test.</summary>
-    public static readonly IReadOnlySet<string> Sources = new HashSet<string>(StringComparer.Ordinal) { "chessiverse", "chesscom" };
+    public static readonly IReadOnlySet<string> Sources = new HashSet<string>(StringComparer.Ordinal) { "chessiverse", "chesscom", "chessly" };
 
     private readonly AppDbContext _db;
     private readonly RepertoireService _repertoires;
@@ -71,6 +71,18 @@ public partial class ExternalCourseImportService
         };
     }
 
+    /// <summary>
+    /// Art des neu angelegten Repertoires (RookHub 1.170.0, RepCheck „Kurs holen" auf old.chessly.com: Endspiel-/Mittelspielkurse):
+    /// <c>middlegame</c>/<c>endgame</c>, sonst — auch leer oder unbekannt — Eröffnung. Gilt nur beim ersten Holen; ein bestehendes
+    /// Repertoire behält seine Art.
+    /// </summary>
+    public static RepertoireKind KindFor(string? kind) => (kind ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "middlegame" => RepertoireKind.Middlegame,
+        "endgame" => RepertoireKind.Endgame,
+        _ => RepertoireKind.Opening,
+    };
+
     public async Task<ExternalCourseImportResultDto> ImportAsync(int userId, ExternalCourseImportInputDto dto)
     {
         var (source, courseId) = Validate(dto.Source, dto.CourseId);
@@ -93,7 +105,7 @@ public partial class ExternalCourseImportService
         {
             var name = (dto.CourseName ?? string.Empty).Trim();
             if (name.Length == 0) name = courseId;
-            var created = await _repertoires.CreateFromPgnAsync(userId, name, fileName, pgn, RepertoireKind.Opening);
+            var created = await _repertoires.CreateFromPgnAsync(userId, name, fileName, pgn, KindFor(dto.Kind));
             return new ExternalCourseImportResultDto { RepertoireId = created.Id, Name = created.Name, Created = true, Games = games };
         }
 

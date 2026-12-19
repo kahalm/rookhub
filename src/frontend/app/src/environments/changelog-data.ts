@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.170.0', date: '2026-12-19', changes: [
+      {
+        en: 'RepCheck can now fetch your purchased courses from old.chessly.com and save them as a repertoire: one game per line with the author’s comments, hints and arrows, model games in their own chapter; endgame and middlegame courses become endgame or middlegame repertoires. Fetching again only adds lessons that are new.',
+        de: 'RepCheck kann jetzt deine gekauften Kurse von old.chessly.com holen und als Repertoire ablegen: eine Partie je Linie mit den Kommentaren, Hinweisen und Pfeilen des Autors, Musterpartien in einem eigenen Kapitel; Endspiel- und Mittelspielkurse werden Endspiel- bzw. Mittelspiel-Repertoires. Erneutes Holen ergänzt nur neue Lektionen.',
+      },
+    ],
+  },
+  {
     version: '1.169.0', date: '2026-12-19', changes: [
       {
         en: 'RepCheck can now fetch chess.com courses in your browser and save them as an opening repertoire (one game per variation, with the author’s comments); fetching again only adds variations that are new.',
