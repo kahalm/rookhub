@@ -1,0 +1,385 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace RookHub.Api.Services.Repertoires;
+
+/// <summary>
+/// „PGN herunterladen – als Baum" (1.171.0, RepCheck): führt die Linien eines Kurses (eine Partie je Linie, wie RookHub sie
+/// speichert) zu EINEM Zugbaum zusammen — gleiche Züge an gleicher Stelle verschmelzen, Varianten in der Reihenfolge ihres
+/// ersten Auftretens, die erste Linie wird Hauptvariante.
+///
+/// <para><b>Entscheidungen:</b></para>
+/// <list type="bullet">
+/// <item><b>Ein Baum je Startstellung für den ganzen Kurs, nicht je Kapitel</b>: Kapitel eines Eröffnungskurses teilen sich den
+/// Stamm (1.e4 c6 2.d4 d5 …); je Kapitel ein Baum wiederholte ihn in jeder Partie, und der Nutzer will gerade den einen
+/// großen Überblick. Linien mit eigener <c>[FEN]</c> (Endspiel-/Mittelspielkurse, Chessable-Linien ab Stellung) bekommen je
+/// Startstellung einen eigenen Baum mit <c>[SetUp]</c>/<c>[FEN]</c>.</item>
+/// <item><b>Musterpartien werden nicht eingemischt</b>, sondern unverändert hinten angehängt: es sind echte Partien mit
+/// Ergebnis und Spielern; im Baum würden sie zu Seitenvarianten, die niemand als Repertoire spielen will, und ihre
+/// Kopfzeilen gingen verloren. Erkannt an „Model Game(s)“/„Musterpartie“ in White/Black oder einer <c>ModelWhite</c>-Kopfzeile
+/// (chessiverse, old.chessly).</item>
+/// <item><b>Kommentare/NAGs bleiben</b>: NAGs (auch !, ?, !? …) als Vereinigung; Textkommentare nur, wenn noch nicht
+/// (gleich oder enthalten) vorhanden; <c>[%cal]</c>/<c>[%csl]</c> als Vereinigung ihrer Einträge in EINEM Befehl, andere
+/// <c>[%…]</c>-Befehle einmal je Wortlaut.</item>
+/// <item><b>Zugumstellungen bleiben getrennte Äste</b>: zusammengeführt wird nach Zugfolge, nicht nach Stellung — ein
+/// PGN-Baum kann eine Stellung nicht an zwei Stellen „teilen“, und ein Mischen nach Stellung verlöre die Zugfolge der Linie.</item>
+/// </list>
+/// </summary>
+public static partial class PgnTreeMerger
+{
+    private sealed class Node
+    {
+        public string San = "";
+        public readonly List<int> Nags = new();
+        public readonly Annotations Pre = new();
+        public readonly Annotations Post = new();
+        public readonly List<Node> Children = new();
+
+        public Node Child(string san)
+        {
+            foreach (var c in Children)
+                if (c.San == san) return c;
+            var n = new Node { San = san };
+            Children.Add(n);
+            return n;
+        }
+    }
+
+    /// <summary>Kommentare eines Knotens: Texte ohne Doppel, Pfeile/Felder vereinigt, übrige Befehle einmal je Wortlaut.</summary>
+    private sealed class Annotations
+    {
+        public readonly List<string> Texts = new();
+        public readonly List<string> Commands = new();
+        public readonly Dictionary<string, List<string>> Shapes = new(StringComparer.Ordinal);   // cal/csl → Einträge
+
+        public bool IsEmpty => Texts.Count == 0 && Commands.Count == 0 && Shapes.Count == 0;
+
+        public void Add(string comment)
+        {
+            var rest = CommandPattern().Replace(comment, m =>
+            {
+                var name = m.Groups[1].Value;
+                var arg = m.Groups[2].Value.Trim();
+                if (name is "cal" or "csl")
+                {
+                    if (!Shapes.TryGetValue(name, out var list)) Shapes[name] = list = new List<string>();
+                    foreach (var item in arg.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        if (!list.Contains(item)) list.Add(item);
+                }
+                else
+                {
+                    var cmd = $"[%{name} {arg}]";
+                    if (!Commands.Contains(cmd)) Commands.Add(cmd);
+                }
+                return " ";
+            });
+            var text = Whitespace().Replace(rest, " ").Trim();
+            if (text.Length == 0) return;
+            if (Texts.Any(t => t.Contains(text, StringComparison.Ordinal))) return;
+            Texts.RemoveAll(t => text.Contains(t, StringComparison.Ordinal));   // neuer Text enthält einen alten → nur der neue
+            Texts.Add(text);
+        }
+
+        public string Render()
+        {
+            var parts = new List<string>();
+            foreach (var (name, items) in Shapes) parts.Add($"[%{name} {string.Join(",", items)}]");
+            parts.AddRange(Commands);
+            parts.AddRange(Texts);
+            return string.Join(" ", parts).Replace("}", ")");
+        }
+    }
+
+    [GeneratedRegex(@"\[%(\w+)\s*([^\]]*)\]")]
+    private static partial Regex CommandPattern();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
+
+    [GeneratedRegex(@"^\[(\w+)\s+""((?:[^""\\]|\\.)*)""\s*\]\s*$")]
+    private static partial Regex TagLine();
+
+    [GeneratedRegex(@"^\d+\.+$")]
+    private static partial Regex MoveNumber();
+
+    [GeneratedRegex(@"^(\d+)\.+(.*)$")]
+    private static partial Regex MoveNumberPrefix();
+
+    private static readonly Dictionary<string, int> SuffixNags = new(StringComparer.Ordinal)
+    {
+        ["!"] = 1, ["?"] = 2, ["!!"] = 3, ["??"] = 4, ["!?"] = 5, ["?!"] = 6,
+    };
+
+    /// <summary>Eine Partie: Kopfzeilen (Reihenfolge wie im Original) + Zugtext.</summary>
+    internal sealed record Game(List<KeyValuePair<string, string>> Headers, string MoveText)
+    {
+        public string? Header(string name) => Headers.FirstOrDefault(h => h.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
+    }
+
+    /// <summary>PGN-Text in Partien zerlegen: eine Kopfzeile nach Zugtext beginnt die nächste Partie.</summary>
+    internal static List<Game> SplitGames(string pgn)
+    {
+        var games = new List<Game>();
+        var headers = new List<KeyValuePair<string, string>>();
+        var moves = new StringBuilder();
+        void Flush()
+        {
+            if (headers.Count > 0 || moves.ToString().Trim().Length > 0)
+                games.Add(new Game(headers, moves.ToString()));
+            headers = new List<KeyValuePair<string, string>>();
+            moves.Clear();
+        }
+        foreach (var raw in (pgn ?? string.Empty).Replace("\r\n", "\n").Split('\n'))
+        {
+            var line = raw.TrimEnd();
+            var tag = TagLine().Match(line.Trim());
+            if (tag.Success)
+            {
+                if (moves.ToString().Trim().Length > 0) Flush();
+                headers.Add(new(tag.Groups[1].Value, tag.Groups[2].Value.Replace("\\\"", "\"").Replace("\\\\", "\\")));
+                continue;
+            }
+            if (line.StartsWith('%')) continue;
+            moves.Append(line).Append('\n');
+        }
+        Flush();
+        return games.Where(g => g.MoveText.Trim().Length > 0 || g.Headers.Count > 0).ToList();
+    }
+
+    /// <summary>Ist die Partie eine Musterpartie (wird nicht in den Baum gemischt)?</summary>
+    internal static bool IsModelGame(Game g)
+    {
+        static bool Marks(string? v) => v is not null
+            && (v.Contains("model game", StringComparison.OrdinalIgnoreCase) || v.Contains("musterpartie", StringComparison.OrdinalIgnoreCase));
+        return Marks(g.Header("White")) || Marks(g.Header("Black")) || !string.IsNullOrEmpty(g.Header("ModelWhite"));
+    }
+
+    /// <summary>Schlüssel der Startstellung: leer = Grundstellung, sonst die ersten vier FEN-Felder.</summary>
+    internal static string StartKey(Game g)
+    {
+        var fen = g.Header("FEN");
+        if (string.IsNullOrWhiteSpace(fen)) return "";
+        var key = string.Join(' ', fen.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(4));
+        return key == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -" ? "" : key;
+    }
+
+    /// <summary>Linien-PGN → Baum-PGN (siehe Klassenbeschreibung). <paramref name="courseName"/> wird [Event] der Bäume.</summary>
+    public static string ToTree(string pgn, string? courseName)
+    {
+        var games = SplitGames(pgn);
+        var trees = new List<(string Key, string? Fen, Node Root, int Lines)>();
+        var models = new List<Game>();
+        foreach (var g in games)
+        {
+            if (IsModelGame(g)) { models.Add(g); continue; }
+            var key = StartKey(g);
+            var idx = trees.FindIndex(t => t.Key == key);
+            if (idx < 0) { trees.Add((key, key.Length == 0 ? null : g.Header("FEN")!.Trim(), new Node(), 0)); idx = trees.Count - 1; }
+            MergeInto(trees[idx].Root, g.MoveText);
+            trees[idx] = trees[idx] with { Lines = trees[idx].Lines + 1 };
+        }
+
+        var sb = new StringBuilder();
+        var name = string.IsNullOrWhiteSpace(courseName) ? "Course" : courseName!.Trim();
+        var n = 0;
+        foreach (var (_, fen, root, lines) in trees)
+        {
+            n++;
+            sb.Append(PgnWriter.Tag("Event", name));
+            sb.Append(PgnWriter.Tag("Site", "?"));
+            sb.Append(PgnWriter.Tag("White", trees.Count > 1 ? $"{name} ({n})" : name));
+            sb.Append(PgnWriter.Tag("Black", $"{lines} lines"));
+            sb.Append(PgnWriter.Tag("Result", "*"));
+            if (fen is not null) { sb.Append(PgnWriter.Tag("SetUp", "1")); sb.Append(PgnWriter.Tag("FEN", fen)); }
+            sb.Append('\n');
+            sb.Append(Wrap(RenderTree(root, fen))).Append(" *\n\n");
+        }
+        foreach (var m in models)
+        {
+            foreach (var (k, v) in m.Headers) sb.Append(PgnWriter.Tag(k, v));
+            sb.Append('\n').Append(m.MoveText.Trim()).Append("\n\n");
+        }
+        return sb.ToString().TrimEnd() + "\n";
+    }
+
+    /// <summary>Zugtext einer Partie (mit Varianten) in den Baum einfädeln: vorhandene Züge werden wiederverwendet.</summary>
+    private static void MergeInto(Node root, string moveText)
+    {
+        var parent = root;          // Knoten VOR dem nächsten Zug
+        Node? last = null;          // zuletzt gelesener Zug
+        var stack = new Stack<(Node Parent, Node? Last, Node? LastParent)>();
+        Node? lastParent = null;    // Eltern von last (für den Variantenbeginn)
+        var pending = new List<string>();   // Kommentar vor dem nächsten Zug
+
+        foreach (var (kind, value) in Tokens(moveText))
+        {
+            switch (kind)
+            {
+                case 'c':
+                    if (last is null) pending.Add(value);
+                    else last.Post.Add(value);
+                    break;
+                case 'n':
+                    if (last is not null && int.TryParse(value, out var nag) && !last.Nags.Contains(nag)) last.Nags.Add(nag);
+                    break;
+                case '(':
+                    stack.Push((parent, last, lastParent));
+                    if (lastParent is not null) { parent = lastParent; }
+                    last = null;
+                    break;
+                case ')':
+                    if (stack.Count > 0) (parent, last, lastParent) = stack.Pop();
+                    pending.Clear();
+                    break;
+                case 'm':
+                {
+                    var (san, suffixNag) = SplitSuffix(value);
+                    if (san.Length == 0) break;
+                    var node = parent.Child(san);
+                    if (suffixNag is int sn && !node.Nags.Contains(sn)) node.Nags.Add(sn);
+                    if (pending.Count > 0)
+                    {
+                        // Kommentar vor dem ERSTEN Zug der Partie gehört an die Wurzel (Partie-Einleitung).
+                        var target = parent == root && stack.Count == 0 ? root.Pre : node.Pre;
+                        foreach (var c in pending) target.Add(c);
+                        pending.Clear();
+                    }
+                    lastParent = parent;
+                    last = node;
+                    parent = node;
+                    break;
+                }
+            }
+        }
+        if (pending.Count > 0) foreach (var c in pending) root.Post.Add(c);
+    }
+
+    private static (string San, int? Nag) SplitSuffix(string token)
+    {
+        var i = token.Length;
+        while (i > 0 && token[i - 1] is '!' or '?') i--;
+        var suffix = token[i..];
+        return (token[..i], suffix.Length > 0 && SuffixNags.TryGetValue(suffix, out var nag) ? nag : null);
+    }
+
+    /// <summary>Token des Zugtexts: c = Kommentar, n = NAG, m = Zug, ( ) = Variante. Zugnummern und Ergebnis fallen weg.</summary>
+    private static IEnumerable<(char Kind, string Value)> Tokens(string text)
+    {
+        var i = 0;
+        while (i < text.Length)
+        {
+            var ch = text[i];
+            if (char.IsWhiteSpace(ch)) { i++; continue; }
+            if (ch == '{')
+            {
+                var end = text.IndexOf('}', i + 1);
+                if (end < 0) end = text.Length;
+                yield return ('c', text[(i + 1)..end]);
+                i = end + 1;
+                continue;
+            }
+            if (ch == ';')
+            {
+                var end = text.IndexOf('\n', i);
+                if (end < 0) end = text.Length;
+                yield return ('c', text[(i + 1)..end]);
+                i = end;
+                continue;
+            }
+            if (ch is '(' or ')') { yield return (ch, ch.ToString()); i++; continue; }
+            if (ch == '$')
+            {
+                var j = i + 1;
+                while (j < text.Length && char.IsDigit(text[j])) j++;
+                yield return ('n', text[(i + 1)..j]);
+                i = j;
+                continue;
+            }
+            var k = i;
+            while (k < text.Length && !char.IsWhiteSpace(text[k]) && text[k] is not ('{' or '(' or ')' or ';' or '$')) k++;
+            var word = text[i..k];
+            i = k;
+            if (word is "*" or "1-0" or "0-1" or "1/2-1/2") continue;
+            if (MoveNumber().IsMatch(word)) continue;
+            var pref = MoveNumberPrefix().Match(word);
+            if (pref.Success) word = pref.Groups[2].Value;   // „12.Nf3“ ohne Leerzeichen
+            if (word.Length > 0) yield return ('m', word);
+        }
+    }
+
+    /// <summary>Baum als Zugtext: Hauptzug, dann seine Geschwister als Varianten, dann weiter auf der Hauptlinie.</summary>
+    private static string RenderTree(Node root, string? fen)
+    {
+        var (ply0, _) = StartPly(fen);
+        var sb = new StringBuilder();
+        if (!root.Pre.IsEmpty) sb.Append('{').Append(root.Pre.Render()).Append("} ");
+        RenderLine(sb, root, ply0, forceNumber: true);
+        if (!root.Post.IsEmpty) sb.Append(" {").Append(root.Post.Render()).Append('}');
+        return sb.ToString().Trim();
+    }
+
+    /// <summary>Halbzug-Zähler der Startstellung: 0 = Weiß im 1. Zug; ungerade = Schwarz am Zug.</summary>
+    private static (int Ply, bool BlackToMove) StartPly(string? fen)
+    {
+        if (string.IsNullOrWhiteSpace(fen)) return (0, false);
+        var parts = fen.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var black = parts.Length > 1 && parts[1] == "b";
+        var full = parts.Length > 5 && int.TryParse(parts[5], out var f) && f > 0 ? f : 1;
+        return ((full - 1) * 2 + (black ? 1 : 0), black);
+    }
+
+    private static void RenderLine(StringBuilder sb, Node parent, int ply, bool forceNumber)
+    {
+        var node = parent;
+        while (node.Children.Count > 0)
+        {
+            var main = node.Children[0];
+            AppendMove(sb, main, ply, forceNumber);
+            forceNumber = !main.Post.IsEmpty;   // nach einem Kommentar braucht ein schwarzer Zug wieder seine Nummer
+            for (var v = 1; v < node.Children.Count; v++)
+            {
+                sb.Append(" (");
+                var alt = node.Children[v];
+                AppendMove(sb, alt, ply, true);
+                RenderLine(sb, alt, ply + 1, false);
+                sb.Append(')');
+                forceNumber = true;
+            }
+            node = main;
+            ply++;
+        }
+    }
+
+    private static void AppendMove(StringBuilder sb, Node n, int ply, bool forceNumber)
+    {
+        if (sb.Length > 0 && sb[^1] != '(') sb.Append(' ');
+        if (!n.Pre.IsEmpty)
+        {
+            sb.Append('{').Append(n.Pre.Render()).Append("} ");
+            forceNumber = true;
+        }
+        var moveNo = ply / 2 + 1;
+        if (ply % 2 == 0) sb.Append(moveNo).Append(". ");
+        else if (forceNumber) sb.Append(moveNo).Append("... ");
+        sb.Append(n.San);
+        foreach (var nag in n.Nags) sb.Append(" $").Append(nag);
+        if (!n.Post.IsEmpty) sb.Append(" {").Append(n.Post.Render()).Append('}');
+    }
+
+    /// <summary>Zeilen auf etwa 80 Zeichen umbrechen (nur an Leerzeichen außerhalb von Kommentaren).</summary>
+    private static string Wrap(string text)
+    {
+        var sb = new StringBuilder();
+        var col = 0;
+        var depth = 0;
+        foreach (var ch in text)
+        {
+            if (ch == '{') depth++;
+            else if (ch == '}') depth = Math.Max(0, depth - 1);
+            if (ch == ' ' && depth == 0 && col >= 80) { sb.Append('\n'); col = 0; continue; }
+            sb.Append(ch);
+            col++;
+        }
+        return sb.ToString();
+    }
+}

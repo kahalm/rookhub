@@ -230,7 +230,8 @@ public class AuthService
         var passwordOk = BCrypt.Net.BCrypt.Verify(dto.Password, hash);
         // Gelöschte/anonymisierte Accounts können sich nicht mehr einloggen (gleiche Antwort wie
         // ein falsches Passwort, damit der Zustand nicht ableitbar ist).
-        if (user == null || !passwordOk || user.DeletedAt != null)
+        // Gastprofile (RepCheck, 1.171.0) haben kein Passwort zum Anmelden — ihr Hash ist Zufall; trotzdem ausdrücklich gesperrt.
+        if (user == null || !passwordOk || user.DeletedAt != null || user.IsGuest)
         {
             // Gezählt ist der Versuch schon (BeginLoginAttempt) — ein Fehlschlag lässt ihn stehen.
             throw new UnauthorizedAccessException("Invalid username or password.");

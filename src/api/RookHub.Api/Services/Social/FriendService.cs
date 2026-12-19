@@ -274,7 +274,7 @@ public class FriendService
         // produziert nichts als Zufalls-Rauschen.
         return await _db.AppUsers
             .Include(u => u.Profile)
-            .Where(u => u.Id != currentUserId && u.DeletedAt == null &&
+            .Where(u => u.Id != currentUserId && u.DeletedAt == null && !u.IsGuest &&
                        (u.Username.Contains(q) ||
                         (u.Profile != null && (
                             (u.Profile.DisplayName != null && u.Profile.DisplayName.Contains(q)) ||

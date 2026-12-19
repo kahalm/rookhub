@@ -197,6 +197,7 @@ public partial class ExtensionController : BaseApiController
     /// vergibt ein ShareToken. Dedup über (User, Source, ExternalId). Sichtbar im Bereich „Partien".
     /// </summary>
     [HttpPost("games")]
+    [RequireRealAccount]   // Gastprofil: gespeicherte Partien bekommen einen Teilen-Link (1.171.0)
     public async Task<ActionResult<SavedGameDetailDto>> SaveGame([FromBody] SaveGameInputDto dto, CancellationToken ct = default)
     {
         if (dto == null) return BadRequest(new { message = "Body required." });
@@ -227,6 +228,7 @@ public partial class ExtensionController : BaseApiController
     /// illegalem oder zu langem Zug und zu großem PGN; der Rumpf ist auf 64 KB gedeckelt (600 Züge sind ~6 KB).
     /// </summary>
     [HttpPost("share-line")]
+    [RequireRealAccount]
     [RequestSizeLimit(ShareLineRequestLimit)]
     public async Task<ActionResult<ShareLineResultDto>> ShareLine([FromBody] ShareExtensionLineInputDto dto, CancellationToken ct)
     {
@@ -309,6 +311,7 @@ public partial class ExtensionController : BaseApiController
     /// dort dann ein Haekchen statt des Sende-Knopfs — und, wenn eine Analyse laeuft, deren Fortschritt.
     /// </summary>
     [HttpPost("games/known")]
+    [RequireRealAccount]
     public async Task<ActionResult<List<KnownGameDto>>> KnownGames([FromBody] KnownGamesInputDto dto, CancellationToken ct)
     {
         if (dto == null) return BadRequest(new { message = "Body required." });
@@ -324,6 +327,7 @@ public partial class ExtensionController : BaseApiController
     /// weil das API-Token der Erweiterung nur die Extension-Flaeche erreicht (<c>PatScopeFenceMiddleware</c>).
     /// </summary>
     [HttpPost("games/{id:int}/analyze")]
+    [RequireRealAccount]
     public async Task<ActionResult<GameAnalyzeResultDto>> AnalyzeSavedGame(int id, CancellationToken ct)
     {
         var result = await _savedGameService.AnalyzeAsync(GetUserId(), id, ct);

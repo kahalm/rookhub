@@ -5,7 +5,7 @@
 
 | Tabelle | Zweck | Wichtige Felder / Constraints |
 |---------|-------|-------------------------------|
-| AppUsers | Auth | Username (unique), Email (unique, **nullable**), PasswordHash, CreatedAt |
+| AppUsers | Auth | Username (unique), Email (unique, **nullable**), PasswordHash, CreatedAt; IsGuest (1.171.0, Gastprofil der RepCheck-Erweiterung, `gast-…`, kein Passwort-Login), GuestMergedIntoUserId/GuestMergedAt (am Gast: in welches Konto übernommen; Zeile bleibt stehen, kein Aufräumen) |
 | UserProfiles | Schach-Identität | UserId (1:1 zu AppUser), FideId, ChessResultsId, ChessComUsername, LichessUsername, DisplayName, DiscordId (unique, nullable) + DiscordUsername; Vorlieben BoardTheme, PieceSet, StockfishDepth, PuzzleDifficulty, BookStockfishDepth; SolveModesJson + CourseLanguagesJson (gemerkte Wahlen je Bereich/Kurs als JSON, `ProfileChoiceMaps`, 1.015.1); UiPrefsJson (Anzeige-Vorlieben, Whitelist `UiPrefKeys`, 1.018.0) |
 | DiscordLinkReleases | Freigewordene Discord-IDs (Codereview A1-011): Bot-Link-Tokens, die bis zum Freiwerden ausgestellt wurden, löst nur das bisherige Konto ein (`DiscordLinkService`). Geschrieben beim Trennen, ID-Wechsel und bei der Kontolöschung im selben Save; abgelaufen nach `ReleasedAt + Discord:LinkTokenMaxAgeDays`, dann beim nächsten Freiwerden abgeräumt | DiscordId (PK, ≤32), UserId? (FK AppUsers **SetNull** — der Vermerk muss ein gelöschtes Konto überleben; null = Tokens gelten für niemanden), ReleasedAt (UTC); Index (ReleasedAt), (UserId). Bleibt bei der Kontolöschung absichtlich stehen |
 | Friendships | Freundesliste | RequesterId, AddresseeId (unique pair), Status (Pending/Accepted/Declined) |

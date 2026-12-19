@@ -26,6 +26,9 @@ public class ApiTokenAuthenticationHandler : AuthenticationHandler<ApiTokenAuthe
     /// <c>DELETE /api/extension/token/self</c> genau DIESEN Token widerrufen kann, ohne dass der
     /// Client eine Id mitschickt (ein Extension-Token soll nur sich selbst widerrufen können).</summary>
     public const string TokenIdClaim = "api_token_id";
+    /// <summary>Gesetzt (Wert „1"), wenn der Token einem Gastprofil gehört (<see cref="Models.AppUser.IsGuest"/>, 1.171.0) —
+    /// <see cref="Authorization.RequireRealAccountAttribute"/> lehnt solche Anfragen ohne DB-Abfrage ab.</summary>
+    public const string GuestClaim = "rh_guest";
     private readonly ApiTokenService _tokens;
     private readonly Data.AppDbContext _db;
 
@@ -59,7 +62,7 @@ public class ApiTokenAuthenticationHandler : AuthenticationHandler<ApiTokenAuthe
         // Ein gelöschtes/anonymisiertes Konto darf seine API-Tokens nicht weiterverwenden.
         var owner = await _db.AppUsers
             .Where(u => u.Id == token.UserId)
-            .Select(u => new { u.Username, u.DeletedAt, u.LockedUntil })
+            .Select(u => new { u.Username, u.DeletedAt, u.LockedUntil, u.IsGuest })
             .FirstOrDefaultAsync();
         if (owner == null || owner.DeletedAt != null)
             return AuthenticateResult.Fail("API token owner is deleted.");
@@ -75,6 +78,7 @@ public class ApiTokenAuthenticationHandler : AuthenticationHandler<ApiTokenAuthe
             new("scope", token.Scope),
             new(TokenIdClaim, token.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
         };
+        if (owner.IsGuest) claims.Add(new Claim(GuestClaim, "1"));
         var identity = new ClaimsIdentity(claims, SchemeName);
         var principal = new ClaimsPrincipal(identity);
         var ticket = new AuthenticationTicket(principal, SchemeName);

@@ -21,6 +21,8 @@ public static partial class DomainServicesSetup
         services.AddScoped<ViewStateService>();
         services.AddScoped<ProfileService>();
         services.AddScoped<ApiTokenService>();
+        // Gastprofile der RepCheck-Erweiterung (1.171.0): anlegen + ins echte Konto übernehmen.
+        services.AddScoped<GuestAccountService>();
         services.AddScoped<AdminService>();
         services.AddScoped<RoleAdminService>();
         // Rechte live (eigene Rollen + Gruppenrollen, 60 s gespeichert) — [HasPermission] und GET /api/auth/permissions (0.589.0).

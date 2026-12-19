@@ -39,6 +39,19 @@ public class AppUser
 
     /// <summary>Sperrende einer unbefristeten Sperre: ein fester Wert sicher im Bereich von DATETIME(6) (bewusst nicht
     /// <see cref="DateTime.MaxValue"/> mit seinen sieben Nachkommastellen).</summary>
+    /// <summary>Anonymes Gastprofil der RepCheck-Erweiterung (1.171.0, <c>POST /api/extension/guest</c>): ohne Passwort-Login,
+    /// ohne E-Mail, nur über sein Extension-Token erreichbar; nicht in Suche/Ranglisten, nichts teilbar
+    /// (<see cref="Authorization.RequireRealAccountAttribute"/>). Bewusst OHNE automatisches Aufräumen und ohne eigene Kontingente
+    /// (Vorgabe des Users 19.12.2026).</summary>
+    public bool IsGuest { get; set; }
+
+    /// <summary>Gastprofil, dessen Daten in dieses echte Konto übernommen wurden (<c>POST /api/extension/guest/merge</c>);
+    /// gesetzt am GAST. Danach hat der Gast keine Tokens mehr; die Zeile selbst bleibt (kein Aufräumen).</summary>
+    public int? GuestMergedIntoUserId { get; set; }
+
+    /// <summary>Zeitpunkt der Übernahme (UTC), siehe <see cref="GuestMergedIntoUserId"/>.</summary>
+    public DateTime? GuestMergedAt { get; set; }
+
     public static readonly DateTime LockedIndefinitely = new(9999, 12, 31, 0, 0, 0, DateTimeKind.Utc);
 
     /// <summary>Läuft zum Zeitpunkt <paramref name="nowUtc"/> eine Sperre?</summary>

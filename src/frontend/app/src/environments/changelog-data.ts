@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.171.0', date: '2026-12-19', changes: [
+      {
+        en: 'RepCheck works without a RookHub account: after a one-time consent it imports courses into an anonymous guest profile. Connecting your account later moves everything into it. New in RepCheck: download every imported course as lines (one game per line) or as one big move tree, for guests and connected users.',
+        de: 'RepCheck geht auch ohne RookHub-Konto: nach einer einmaligen Zustimmung landen Kurse in einem anonymen Gastprofil. Verbindest du später dein Konto, zieht alles dorthin um. Neu in RepCheck: jeden importierten Kurs als Linien (eine Partie je Linie) oder als einen großen Zugbaum herunterladen, für Gäste und verbundene Nutzer.',
+      },
+    ],
+  },
+  {
     version: '1.170.0', date: '2026-12-19', changes: [
       {
         en: 'RepCheck can now fetch your purchased courses from old.chessly.com and save them as a repertoire: one game per line with the author’s comments, hints and arrows, model games in their own chapter; endgame and middlegame courses become endgame or middlegame repertoires. Fetching again only adds lessons that are new.',

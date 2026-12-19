@@ -685,4 +685,13 @@ public class AuthServiceTests : IDisposable
         Assert.NotEqual(stampBefore, after.SecurityStamp);
         Assert.False(await _db.UserApiTokens.AnyAsync(t => t.UserId == user.Id));
     }
+
+    [Fact]
+    public async Task LoginAsync_GuestProfile_IsRejectedEvenWithMatchingPassword()
+    {
+        _db.AppUsers.Add(new RookHub.Api.Models.AppUser { Username = "gast-0011223344", PasswordHash = PasswordHashing.Hash("password123"), IsGuest = true });
+        await _db.SaveChangesAsync();
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _authService.LoginAsync(new LoginDto { Username = "gast-0011223344", Password = "password123" }));
+    }
 }

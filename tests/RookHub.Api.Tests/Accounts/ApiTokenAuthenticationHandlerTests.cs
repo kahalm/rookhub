@@ -122,4 +122,19 @@ public class ApiTokenAuthenticationHandlerTests : IDisposable
 
         Assert.Equal(id.ToString(), res.Principal!.FindFirstValue(ApiTokenAuthenticationHandler.TokenIdClaim));
     }
+
+    [Fact]
+    public async Task GuestOwner_GetsGuestClaim_RealOwnerDoesNot()
+    {
+        var (userId, raw) = await MintToken();
+        var real = await Authenticate($"Bearer {raw}");
+        Assert.False(real.Principal!.HasClaim(ApiTokenAuthenticationHandler.GuestClaim, "1"));
+
+        var user = await _db.AppUsers.FirstAsync(u => u.Id == userId);
+        user.IsGuest = true;
+        await _db.SaveChangesAsync();
+        var guest = await Authenticate($"Bearer {raw}");
+        Assert.True(guest.Succeeded);
+        Assert.True(guest.Principal!.HasClaim(ApiTokenAuthenticationHandler.GuestClaim, "1"));
+    }
 }

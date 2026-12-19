@@ -32,6 +32,11 @@ public class BookSourceIncludeGuardTests
         // EbookCourseBuilder.SyncAsync („Als Kurs anlegen“ erneut, 1.100.0): EIN Kurs. Aus dem gespeicherten PGN stammt die
         // Zuordnung Runde → Diagramm des letzten Laufs, und genau dieser Text wird durch das neue PGN ersetzt.
         ["Services/Ebooks/EbookCourseBuilder.cs"] = 1,
+        // GuestAccountService.MergeChessableBooksAsync (1.171.0): Übernahme eines Gastprofils — das Roh-PGN der (wenigen)
+        // Chessable-Kursbücher DIESES Gasts läuft durch den Live-Anhänge-Weg ins Kursbuch des Kontos.
+        ["Services/Accounts/GuestAccountService.cs"] = 1,
+        // ExtensionGuestController.ChessablePgnAsync (1.171.0): „PGN herunterladen" in RepCheck — EIN Kursbuch, AsNoTracking.
+        ["Controllers/Chessable/ExtensionGuestController.cs"] = 1,
     };
 
     /// <summary>Direkter Zugriff auf <c>_db.BookSources</c> (außerhalb des DbSets selbst).</summary>

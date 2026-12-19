@@ -49,6 +49,9 @@ public class RepertoireService
         _positionLookup?.Invalidate(userId);
     }
 
+    /// <summary>Wie <see cref="InvalidateCaches"/>, für Dienste außerhalb (Übernahme eines Gastprofils, 1.171.0).</summary>
+    public void InvalidateUserCaches(int userId) => InvalidateCaches(userId);
+
     /// <summary>Stellungssuche-Cache aller Empfänger eines geteilten Repertoires invalidieren — deren
     /// Index enthält dieses Repertoire ebenfalls (Extension-Analyse nutzt nur eigene, daher hier nicht).
     /// <paramref name="recipientIds"/> wird bei Lösch-Operationen VOR dem Entfernen der Shares übergeben.</summary>

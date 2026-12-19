@@ -1,0 +1,286 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using RookHub.Api.Data;
+using RookHub.Api.DTOs.Repertoires;
+using RookHub.Api.Models;
+using RookHub.Api.Services;
+using RookHub.Api.Services.Accounts;
+using RookHub.Api.Services.Chessable;
+using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Repertoires;
+using RookHub.Api.Services.Social;
+
+namespace RookHub.Api.Tests.Accounts;
+
+/// <summary>Gastprofile der RepCheck-Erweiterung (1.171.0): anlegen, Token-Scope, Übernahme ins Konto, Kollisionen.</summary>
+public class GuestAccountServiceTests : IDisposable
+{
+    private readonly AppDbContext _db;
+    private readonly ApiTokenService _tokens;
+    private readonly ChessableImportService _chessable;
+    private readonly ExternalCourseImportService _external;
+    private readonly GuestAccountService _sut;
+
+    internal const string ChessableLine =
+        "[Event \"Test Book\"]\n[Round \"002.001\"]\n[White \"Line\"]\n[Result \"*\"]\n[ChessableOid \"{OID}\"]\n"
+        + "[SetUp \"1\"]\n[FEN \"rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2\"]\n\n"
+        + "{ [%tqu \"En\",\"Finde den Zug\"] Pointe. } 2.Nf3 Nc6 3. Bb5 $1 a6 *\n";
+
+    internal static string Line(string oid, string round = "002.001", string moves = "2.Nf3 Nc6 3. Bb5 $1 a6") =>
+        ChessableLine.Replace("{OID}", oid).Replace("002.001", round).Replace("2.Nf3 Nc6 3. Bb5 $1 a6", moves);
+
+    private const string CoursePgn = "[Event \"Kurs\"]\n[White \"A\"]\n[Black \"B\"]\n[Result \"*\"]\n\n1. e4 e5 2. Nf3 *\n";
+    private const string CoursePgnNew = "[Event \"Kurs\"]\n[White \"A\"]\n[Black \"B\"]\n[Result \"*\"]\n\n1. e4 e5 2. Nf3 Nc6 *\n";
+
+    public GuestAccountServiceTests()
+    {
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        _tokens = new ApiTokenService(_db, NullLogger<ApiTokenService>.Instance);
+        var repertoires = TestServices.Repertoire(_db);
+        var encryption = new EncryptionService(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Encryption:Key"] = "TestEncryptionKey32CharsLong!!!!" }).Build());
+        var proxy = new ChessableProxyService(new HttpClient(new Unreachable()) { BaseAddress = new Uri("http://pc:8080") });
+        var queue = new NoOpBackgroundTaskQueue();
+        _chessable = new ChessableImportService(_db, encryption, proxy, repertoires, new PgnImportService(_db), queue,
+            new NotificationService(_db), new ChessableBearerBreaker(_db, queue, NullLogger<ChessableBearerBreaker>.Instance),
+            new ChessableRateLimiter(_db, new ConfigurationBuilder().Build()), NullLogger<ChessableImportService>.Instance);
+        _external = new ExternalCourseImportService(_db, repertoires);
+        _sut = new GuestAccountService(_db, _tokens, _chessable, _external, repertoires, NullLogger<GuestAccountService>.Instance);
+    }
+
+    private sealed class Unreachable : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            => throw new HttpRequestException("Connection refused");
+    }
+
+    public void Dispose() => _db.Dispose();
+
+    private async Task<AppUser> RealUserAsync(string name = "echt")
+    {
+        var u = new AppUser { Username = name, PasswordHash = "h" };
+        _db.AppUsers.Add(u);
+        await _db.SaveChangesAsync();
+        return u;
+    }
+
+    [Fact]
+    public async Task CreateAsync_GuestWithExtensionToken()
+    {
+        var created = await _sut.CreateAsync("Firefox");
+
+        Assert.True(created.Guest);
+        Assert.StartsWith(GuestAccountService.UsernamePrefix, created.Username);
+        Assert.StartsWith(ApiTokenService.Prefix, created.Token);
+        var token = await _tokens.FindValidAsync(created.Token);
+        Assert.NotNull(token);
+        Assert.Equal(ApiTokenService.DefaultScope, token!.Scope);
+        Assert.Equal(created.TokenId, token.Id);
+        Assert.Equal("RepCheck-Gast (Firefox)", token.Name);
+        var user = await _db.AppUsers.Include(u => u.Profile).FirstAsync(u => u.Id == token.UserId);
+        Assert.True(user.IsGuest);
+        Assert.Null(user.Email);
+        Assert.NotNull(user.Profile);
+    }
+
+    [Fact]
+    public async Task CreateAsync_TwoGuests_DifferentNames_NoLimitPerGuest()
+    {
+        var a = await _sut.CreateAsync(null);
+        var b = await _sut.CreateAsync("<script>");
+        Assert.NotEqual(a.Username, b.Username);
+        Assert.Equal("RepCheck-Gast (Browser)", (await _tokens.FindValidAsync(b.Token))!.Name);
+    }
+
+    [Fact]
+    public async Task Merge_MovesRepertoiresAndRows_RevokesGuestTokens()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync("Chrome");
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        await _external.ImportAsync(guestId, new ExternalCourseImportInputDto { Source = "chessiverse", CourseId = "london", CourseName = "London", Pgn = CoursePgn });
+        _db.RememberedPositions.Add(new RememberedPosition { UserId = guestId, Fen = "8/8/8/8/8/8/8/K6k w - - 0 1" });
+        _db.ChessableReviewLines.Add(new ChessableReviewLine { UserId = guestId, Bid = "1", Oid = "5", Json = "{}" });
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.True(result.Merged);
+        Assert.Equal(guest.Username, result.GuestUsername);
+        Assert.Equal(1, result.RepertoiresMoved);
+        Assert.Equal(2, result.RowsMoved);
+        var rep = await _db.Repertoires.SingleAsync();
+        Assert.Equal(target.Id, rep.UserId);
+        Assert.Equal("London", rep.Name);
+        Assert.Equal(target.Id, (await _db.RememberedPositions.SingleAsync()).UserId);
+        Assert.Null(await _tokens.FindValidAsync(guest.Token));
+        var g = await _db.AppUsers.FirstAsync(u => u.Id == guestId);
+        Assert.Equal(target.Id, g.GuestMergedIntoUserId);
+        Assert.NotNull(g.GuestMergedAt);
+
+        // Zweite Übernahme: Token ist widerrufen.
+        var again = await Assert.ThrowsAsync<GuestMergeException>(() => _sut.MergeAsync(target.Id, guest.Token));
+        Assert.Equal(GuestAccountService.ErrGuestTokenInvalid, again.Code);
+    }
+
+    [Fact]
+    public async Task Merge_SameExternalCourse_NewerGuestVersionWins()
+    {
+        var target = await RealUserAsync();
+        await _external.ImportAsync(target.Id, new ExternalCourseImportInputDto { Source = "chesscom", CourseId = "kurs", CourseName = "Kurs", Pgn = CoursePgn });
+        var guest = await _sut.CreateAsync(null);
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        await _external.ImportAsync(guestId, new ExternalCourseImportInputDto { Source = "chesscom", CourseId = "kurs", CourseName = "Kurs", Pgn = CoursePgnNew });
+        var gf = await _db.RepertoireFiles.Where(f => f.Repertoire.UserId == guestId).SingleAsync();
+        gf.UploadedAt = DateTime.UtcNow.AddMinutes(5);
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.Equal(1, result.RepertoiresMerged);
+        Assert.Equal(0, result.RepertoiresMoved);
+        Assert.Single(await _db.Repertoires.Where(r => r.UserId == target.Id).ToListAsync());
+        var stored = await _external.GetAsync(target.Id, "chesscom", "kurs");
+        Assert.Equal(CoursePgnNew, stored.Pgn);
+        // Die Gast-Kopie bleibt liegen (kein Aufräumen).
+        Assert.Single(await _db.Repertoires.Where(r => r.UserId == guestId).ToListAsync());
+    }
+
+    [Fact]
+    public async Task Merge_SameExternalCourse_OlderGuestVersionLeavesAccountAlone()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync(null);
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        await _external.ImportAsync(guestId, new ExternalCourseImportInputDto { Source = "chesscom", CourseId = "kurs", Pgn = CoursePgnNew });
+        await _external.ImportAsync(target.Id, new ExternalCourseImportInputDto { Source = "chesscom", CourseId = "kurs", Pgn = CoursePgn });
+        var tf = await _db.RepertoireFiles.Where(f => f.Repertoire.UserId == target.Id).SingleAsync();
+        tf.UploadedAt = DateTime.UtcNow.AddMinutes(5);
+        await _db.SaveChangesAsync();
+
+        await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.Equal(CoursePgn, (await _external.GetAsync(target.Id, "chesscom", "kurs")).Pgn);
+    }
+
+    [Fact]
+    public async Task Merge_NameTaken_RenamesMovedRepertoire()
+    {
+        var target = await RealUserAsync();
+        await _external.ImportAsync(target.Id, new ExternalCourseImportInputDto { Source = "chessly", CourseId = "a", CourseName = "Caro-Kann", Pgn = CoursePgn });
+        var guest = await _sut.CreateAsync(null);
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        await _external.ImportAsync(guestId, new ExternalCourseImportInputDto { Source = "chessly", CourseId = "b", CourseName = "Caro-Kann", Pgn = CoursePgn });
+
+        await _sut.MergeAsync(target.Id, guest.Token);
+
+        var names = await _db.Repertoires.Where(r => r.UserId == target.Id).Select(r => r.Name).OrderBy(n => n).ToListAsync();
+        Assert.Equal(new[] { "Caro-Kann", "Caro-Kann (Gast)" }, names);
+    }
+
+    [Fact]
+    public async Task Merge_SameChessableRepertoire_AppendsLinesIntoAccount()
+    {
+        var target = await RealUserAsync();
+        await _chessable.AppendLiveAsync(target.Id, "4711", Line("100"), "Kurs", "repertoire");
+        var guest = await _sut.CreateAsync(null);
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        await _chessable.AppendLiveAsync(guestId, "4711", Line("100") + "\n" + Line("101", "002.002", "2.Nc3 Nf6 3. f4 d5"), "Kurs", "repertoire");
+
+        var result = await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.Equal(1, result.RepertoiresMerged);
+        var rep = await _db.Repertoires.Include(r => r.Files).SingleAsync(r => r.UserId == target.Id);
+        var text = string.Concat(rep.Files.Select(f => f.PgnContent));
+        Assert.Contains("\"101\"", text);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "ChessableOid \"100\""));
+    }
+
+    [Fact]
+    public async Task Merge_ChessableBook_LandsInAccountBook()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync(null);
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        await _chessable.AppendLiveAsync(guestId, "4711", Line("100"), "Mein Kurs", "book");
+        Assert.True(await _db.Books.AnyAsync(b => b.FileName == $"chessable-u{guestId}-4711.pgn"));
+
+        var result = await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.Equal(1, result.CoursesMerged);
+        var book = await _db.Books.SingleAsync(b => b.FileName == $"chessable-u{target.Id}-4711.pgn");
+        Assert.Equal(target.Id, book.OwnerUserId);
+        Assert.True(await _db.BookPuzzles.AnyAsync(p => p.BookId == book.Id));
+    }
+
+    [Fact]
+    public async Task Merge_ReviewLineCollision_KeepsAccountRow()
+    {
+        var target = await RealUserAsync();
+        _db.ChessableReviewLines.Add(new ChessableReviewLine { UserId = target.Id, Bid = "1", Oid = "5", Json = "{\"own\":1}" });
+        var guest = await _sut.CreateAsync(null);
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        _db.ChessableReviewLines.Add(new ChessableReviewLine { UserId = guestId, Bid = "1", Oid = "5", Json = "{}" });
+        _db.ChessableReviewLines.Add(new ChessableReviewLine { UserId = guestId, Bid = "1", Oid = "6", Json = "{}" });
+        await _db.SaveChangesAsync();
+
+        await _sut.MergeAsync(target.Id, guest.Token);
+
+        var mine = await _db.ChessableReviewLines.Where(r => r.UserId == target.Id).OrderBy(r => r.Oid).ToListAsync();
+        Assert.Equal(new[] { "5", "6" }, mine.Select(r => r.Oid));
+        Assert.Equal("{\"own\":1}", mine[0].Json);
+    }
+
+    [Fact]
+    public async Task Merge_CallerIsGuest_Refused()
+    {
+        var a = await _sut.CreateAsync(null);
+        var b = await _sut.CreateAsync(null);
+        var callerId = (await _tokens.FindValidAsync(a.Token))!.UserId;
+        var ex = await Assert.ThrowsAsync<GuestMergeException>(() => _sut.MergeAsync(callerId, b.Token));
+        Assert.Equal(GuestAccountService.ErrCallerIsGuest, ex.Code);
+    }
+
+    [Fact]
+    public async Task Merge_TokenOfRealAccount_IsNotAGuestToken()
+    {
+        var target = await RealUserAsync();
+        var other = await RealUserAsync("anderer");
+        var otherToken = await _tokens.CreateAsync(other.Id, "RepCheck", "extension", null);
+        var ex = await Assert.ThrowsAsync<GuestMergeException>(() => _sut.MergeAsync(target.Id, otherToken.RawToken));
+        Assert.Equal(GuestAccountService.ErrGuestTokenInvalid, ex.Code);
+        Assert.NotNull(await _tokens.FindValidAsync(otherToken.RawToken));
+        await Assert.ThrowsAsync<GuestMergeException>(() => _sut.MergeAsync(target.Id, null));
+    }
+
+    [Theory]
+    [InlineData("chessiverse-london.pgn", "chessiverse", "london")]
+    [InlineData("chessly-0f3a-b2.pgn", "chessly", "0f3a-b2")]
+    [InlineData("chessable-4711.pgn", null, null)]
+    [InlineData("upload.pgn", null, null)]
+    public void ExternalCourseOf_ParsesCourseImportFiles(string file, string? source, string? id)
+    {
+        var parsed = GuestAccountService.ExternalCourseOf(file);
+        Assert.Equal(source, parsed?.Source);
+        Assert.Equal(id, parsed?.CourseId);
+    }
+
+    [Fact]
+    public void FreeName_AddsGuestSuffix()
+    {
+        Assert.Equal("X", GuestAccountService.FreeName("X", new[] { "Y" }));
+        Assert.Equal("X (Gast)", GuestAccountService.FreeName("X", new[] { "x" }));
+        Assert.Equal("X (Gast 2)", GuestAccountService.FreeName("X", new[] { "X", "X (Gast)" }));
+        Assert.True(GuestAccountService.FreeName(new string('a', 200), new[] { new string('a', 200) }).Length <= 200);
+    }
+
+    [Fact]
+    public async Task UserSearch_DoesNotListGuests()
+    {
+        var real = await RealUserAsync("gastwirt");
+        await _sut.CreateAsync(null);
+        var hits = await TestServices.Friends(_db).SearchUsersAsync("gast", 0);
+        Assert.Equal(new[] { real.Id }, hits.Select(h => h.UserId));
+    }
+}

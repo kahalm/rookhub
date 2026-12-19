@@ -1,0 +1,281 @@
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Data;
+using RookHub.Api.DTOs.Accounts;
+using RookHub.Api.DTOs.Repertoires;
+using RookHub.Api.Exceptions;
+using RookHub.Api.Models;
+using RookHub.Api.Services.Chessable;
+using RookHub.Api.Services.Repertoires;
+
+namespace RookHub.Api.Services.Accounts;
+
+/// <summary>Fehler beim Übernehmen eines Gastprofils; <see cref="Code"/> geht als <c>code</c> an RepCheck.</summary>
+public sealed class GuestMergeException(string code, string message) : Exception(message)
+{
+    public string Code { get; } = code;
+}
+
+/// <summary>
+/// Gastprofile der RepCheck-Erweiterung (1.171.0): RepCheck legt ohne RookHub-Konto ein anonymes Profil samt
+/// Extension-Token an und importiert darüber Kurse wie ein verbundenes Konto. Verbindet der Nutzer später ein echtes
+/// Konto, zieht <see cref="MergeAsync"/> alles hinüber und widerruft die Gast-Tokens.
+///
+/// <para><b>Vorgabe des Users (19.12.2026): kein automatisches Aufräumen und keine Limits/Kontingente für Gäste.</b>
+/// Es gibt deshalb weder einen Aufräumlauf noch einen Deckel je Gast; es gelten nur die allgemeinen Schranken
+/// (Rate-Limit <c>auth</c> je Adresse beim Anlegen, Größen-/Drossel-Grenzen der Endpunkte, Token-Laufzeit).</para>
+/// </summary>
+public partial class GuestAccountService
+{
+    public const string UsernamePrefix = "gast-";
+    public const string ErrGuestTokenInvalid = "guest_token_invalid";
+    public const string ErrCallerIsGuest = "guest_account";
+    /// <summary>Anhang an einen umgezogenen Repertoire-Namen, der im Konto schon vergeben ist.</summary>
+    public const string RenameSuffix = " (Gast)";
+
+    private readonly AppDbContext _db;
+    private readonly ApiTokenService _tokens;
+    private readonly ChessableImportService _chessable;
+    private readonly ExternalCourseImportService _externalCourses;
+    private readonly RepertoireService _repertoires;
+    private readonly ILogger<GuestAccountService> _logger;
+
+    public GuestAccountService(AppDbContext db, ApiTokenService tokens, ChessableImportService chessable,
+        ExternalCourseImportService externalCourses, RepertoireService repertoires, ILogger<GuestAccountService> logger)
+    {
+        _db = db;
+        _tokens = tokens;
+        _chessable = chessable;
+        _externalCourses = externalCourses;
+        _repertoires = repertoires;
+        _logger = logger;
+    }
+
+    [GeneratedRegex(@"^chessable-u(\d+)-(\d{1,12})\.pgn$")]
+    private static partial Regex ChessableBookFile();
+
+    [GeneratedRegex(@"^chessable-(\d{1,12})\.pgn$")]
+    private static partial Regex ChessableRepertoireFile();
+
+    /// <summary>Normierter Browsername für den Token-Namen (nie Freitext vom Client).</summary>
+    internal static string ClientLabel(string? client) => (client ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "chrome" => "Chrome",
+        "firefox" => "Firefox",
+        "edge" => "Edge",
+        _ => "Browser",
+    };
+
+    /// <summary>Legt ein Gastprofil (ohne Passwort-Login, ohne E-Mail) und ein Extension-Token dafür an.</summary>
+    public async Task<GuestCreatedDto> CreateAsync(string? client, CancellationToken ct = default)
+    {
+        AppUser? user = null;
+        for (var attempt = 0; attempt < 5 && user is null; attempt++)
+        {
+            var name = UsernamePrefix + Convert.ToHexString(RandomNumberGenerator.GetBytes(5)).ToLowerInvariant();
+            if (await _db.AppUsers.AnyAsync(u => u.Username == name, ct)) continue;
+            user = new AppUser
+            {
+                Username = name,
+                // Zufälliges, nie herausgegebenes Passwort: der Hash ist nur Pflichtfeld. Die Anmeldung sperrt Gäste zusätzlich.
+                PasswordHash = PasswordHashing.Hash(SecretTokens.NewRaw(32)),
+                IsGuest = true,
+                Profile = new UserProfile(),
+            };
+        }
+        if (user is null) throw new InvalidOperationException("Could not allocate a guest name.");
+
+        _db.AppUsers.Add(user);
+        await _db.SaveChangesAsync(ct);
+        var token = await _tokens.CreateAsync(user.Id, $"RepCheck-Gast ({ClientLabel(client)})", ApiTokenService.DefaultScope, null);
+
+        using (Serilog.Context.LogContext.PushProperty("LogTags", "auth,extension"))
+            _logger.LogInformation("GuestAccount: created guest {UserId} {UserName}", user.Id, user.Username);
+
+        return new GuestCreatedDto
+        {
+            Token = token.RawToken,
+            TokenId = token.Id,
+            Username = user.Username,
+            Guest = true,
+            ExpiresAt = token.ExpiresAt,
+        };
+    }
+
+    /// <summary>
+    /// Übernimmt das Gastprofil hinter <paramref name="guestRawToken"/> in das echte Konto <paramref name="targetUserId"/>:
+    /// <list type="bullet">
+    /// <item>Repertoires ziehen als Ganzes um (Name im Konto vergeben → Anhang „ (Gast)").</item>
+    /// <item>Kollision gleicher Kurs: Kurs einer anderen Lernseite (Datei <c>&lt;quelle&gt;-&lt;kurs&gt;.pgn</c>) → der NEUERE Stand
+    /// gewinnt; Chessable-Repertoire (bid) → Linien werden ans Repertoire des Kontos angehängt (dedupliziert wie der Live-Import).</item>
+    /// <item>Chessable-Kursbücher (<c>chessable-u{gast}-{bid}.pgn</c>) → ihre Quelle läuft durch denselben Anhänge-Weg ins Buch
+    /// <c>chessable-u{konto}-{bid}.pgn</c> (legt es an, wenn es fehlt; vorhandene Linien bleiben).</item>
+    /// <item>Import-Verlauf, Trainingszeit, gemerkte Stellungen, Sitzungszüge ziehen um; getReview-Linien und schwierige Züge nur,
+    /// wenn das Konto für dieselbe Linie noch nichts hat.</item>
+    /// </list>
+    /// Danach werden alle Tokens des Gasts widerrufen und die Übernahme am Gast vermerkt. Was zusammengeführt statt umgezogen
+    /// wurde, bleibt als Kopie am Gast liegen (kein Löschen, kein Aufräumen).
+    /// </summary>
+    public async Task<GuestMergeResultDto> MergeAsync(int targetUserId, string? guestRawToken, CancellationToken ct = default)
+    {
+        var target = await _db.AppUsers.FirstOrDefaultAsync(u => u.Id == targetUserId, ct)
+            ?? throw new GuestMergeException(ErrGuestTokenInvalid, "Account not found.");
+        if (target.IsGuest)
+            throw new GuestMergeException(ErrCallerIsGuest, "Only a real account can take over a guest profile.");
+
+        var token = await _tokens.FindValidAsync(guestRawToken ?? string.Empty, ct);
+        var guest = token is null ? null : await _db.AppUsers.FirstOrDefaultAsync(u => u.Id == token.UserId, ct);
+        if (token is null || token.Scope != ApiTokenService.DefaultScope || guest is null || !guest.IsGuest
+            || guest.DeletedAt is not null || guest.GuestMergedIntoUserId is not null || guest.Id == target.Id)
+            throw new GuestMergeException(ErrGuestTokenInvalid, "Unknown, expired or already merged guest token.");
+
+        var result = new GuestMergeResultDto { GuestUsername = guest.Username };
+        await MergeRepertoiresAsync(guest.Id, target.Id, result, ct);
+        await MergeChessableBooksAsync(guest.Id, target.Id, result, ct);
+        result.RowsMoved = await MoveRowsAsync(guest.Id, target.Id, ct);
+
+        var guestTokens = await _db.UserApiTokens.Where(t => t.UserId == guest.Id).ToListAsync(ct);
+        _db.UserApiTokens.RemoveRange(guestTokens);
+        guest.GuestMergedIntoUserId = target.Id;
+        guest.GuestMergedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        _repertoires.InvalidateUserCaches(target.Id);
+
+        result.Merged = true;
+        using (Serilog.Context.LogContext.PushProperty("LogTags", "auth,extension"))
+            _logger.LogInformation(
+                "GuestAccount: merged guest {GuestId} {GuestName} into user {UserId}: {Moved} repertoires moved, {Merged} merged, {Courses} courses, {Rows} rows",
+                guest.Id, guest.Username, target.Id, result.RepertoiresMoved, result.RepertoiresMerged, result.CoursesMerged, result.RowsMoved);
+        return result;
+    }
+
+    /// <summary>Quelle/Kurs-Id aus einem Kursdateinamen eines <c>course-import</c> (<c>&lt;quelle&gt;-&lt;kurs&gt;.pgn</c>), sonst <c>null</c>.</summary>
+    internal static (string Source, string CourseId)? ExternalCourseOf(string fileName)
+    {
+        if (!fileName.EndsWith(".pgn", StringComparison.Ordinal)) return null;
+        var dash = fileName.IndexOf('-');
+        if (dash <= 0) return null;
+        var source = fileName[..dash];
+        if (!ExternalCourseImportService.Sources.Contains(source)) return null;
+        try { return ExternalCourseImportService.Validate(source, fileName[(dash + 1)..^4]); }
+        catch (DomainValidationException) { return null; }
+    }
+
+    private async Task MergeRepertoiresAsync(int guestId, int targetId, GuestMergeResultDto result, CancellationToken ct)
+    {
+        var guestReps = await _db.Repertoires.Include(r => r.Files).Where(r => r.UserId == guestId).OrderBy(r => r.Id).ToListAsync(ct);
+        foreach (var rep in guestReps)
+        {
+            if (await TryMergeExternalCourseAsync(rep, targetId, ct) || await TryMergeChessableRepertoireAsync(rep, targetId, ct))
+            {
+                result.RepertoiresMerged++;
+                continue;
+            }
+            var names = await _db.Repertoires.Where(r => r.UserId == targetId).Select(r => r.Name).ToListAsync(ct);
+            rep.Name = FreeName(rep.Name, names);
+            rep.UserId = targetId;
+            rep.UpdatedAt = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+            result.RepertoiresMoved++;
+        }
+    }
+
+    /// <summary>Name, der im Konto noch frei ist: unverändert, sonst „ (Gast)", dann „ (Gast 2)" …</summary>
+    internal static string FreeName(string name, IReadOnlyCollection<string> taken)
+    {
+        bool Taken(string n) => taken.Any(t => string.Equals(t, n, StringComparison.OrdinalIgnoreCase));
+        if (!Taken(name)) return name;
+        for (var i = 1; ; i++)
+        {
+            var suffix = i == 1 ? RenameSuffix : $" (Gast {i})";
+            var basis = name.Length + suffix.Length > 200 ? name[..(200 - suffix.Length)] : name;
+            if (!Taken(basis + suffix)) return basis + suffix;
+        }
+    }
+
+    /// <summary>Kurs einer anderen Lernseite, den das Konto schon hat: der neuere Stand gewinnt. <c>true</c> = erledigt (nicht umziehen).</summary>
+    private async Task<bool> TryMergeExternalCourseAsync(Repertoire rep, int targetId, CancellationToken ct)
+    {
+        var handled = false;
+        foreach (var file in rep.Files.OrderBy(f => f.Id))
+        {
+            if (ExternalCourseOf(file.FileName) is not { } course) continue;
+            var theirs = await _db.RepertoireFiles
+                .Where(f => f.FileName == file.FileName && f.Repertoire.UserId == targetId)
+                .OrderByDescending(f => f.Id)
+                .Select(f => new { f.UploadedAt, f.PgnContent })
+                .FirstOrDefaultAsync(ct);
+            if (theirs is null) continue;   // Konto kennt den Kurs nicht → Repertoire zieht als Ganzes um
+            handled = true;
+            if (file.UploadedAt <= theirs.UploadedAt || theirs.PgnContent == file.PgnContent) continue;
+            await _externalCourses.ImportAsync(targetId, new ExternalCourseImportInputDto
+            {
+                Source = course.Source, CourseId = course.CourseId, CourseName = rep.Name, Pgn = file.PgnContent ?? string.Empty,
+            });
+        }
+        return handled;
+    }
+
+    /// <summary>Chessable-Repertoire eines Kurses, den das Konto schon als Repertoire hat: Linien anhängen. <c>true</c> = erledigt.</summary>
+    private async Task<bool> TryMergeChessableRepertoireAsync(Repertoire rep, int targetId, CancellationToken ct)
+    {
+        var bid = rep.ChessableCourseId;
+        if (string.IsNullOrEmpty(bid))
+            bid = rep.Files.Select(f => ChessableRepertoireFile().Match(f.FileName)).FirstOrDefault(m => m.Success)?.Groups[1].Value;
+        if (string.IsNullOrEmpty(bid)) return false;
+        var fileName = ChessableImportTargets.RepertoireFileName(bid);
+        var hasTarget = await _db.Repertoires.AnyAsync(r => r.UserId == targetId
+            && (r.ChessableCourseId == bid || r.Files.Any(f => f.FileName == fileName)), ct);
+        if (!hasTarget) return false;
+        foreach (var file in rep.Files.OrderBy(f => f.Id))
+        {
+            if (string.IsNullOrWhiteSpace(file.PgnContent)) continue;
+            await _chessable.AppendLiveAsync(targetId, bid, RepertoirePgnCleanup.WithoutHidden(file.PgnContent), rep.Name, "repertoire", ct);
+        }
+        return true;
+    }
+
+    private async Task MergeChessableBooksAsync(int guestId, int targetId, GuestMergeResultDto result, CancellationToken ct)
+    {
+        var prefix = $"chessable-u{guestId}-";
+        var books = await _db.Books.Include(b => b.Source)
+            .Where(b => b.OwnerUserId == guestId && b.FileName.StartsWith(prefix))
+            .OrderBy(b => b.Id).ToListAsync(ct);
+        foreach (var book in books)
+        {
+            var m = ChessableBookFile().Match(book.FileName);
+            var pgn = book.Source?.SourcePgn;
+            if (!m.Success || m.Groups[1].Value != guestId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                || string.IsNullOrWhiteSpace(pgn)) continue;
+            await _chessable.AppendLiveAsync(targetId, m.Groups[2].Value, pgn, book.DisplayName, "book", ct);
+            result.CoursesMerged++;
+        }
+    }
+
+    private async Task<int> MoveRowsAsync(int guestId, int targetId, CancellationToken ct)
+    {
+        var moved = 0;
+        foreach (var i in await _db.ChessableImports.Where(i => i.UserId == guestId && i.Status != ChessableImportStatus.Running).ToListAsync(ct))
+        { i.UserId = targetId; moved++; }
+        foreach (var a in await _db.ChessableActivities.Where(a => a.UserId == guestId).ToListAsync(ct))
+        { a.UserId = targetId; moved++; }
+        foreach (var p in await _db.RememberedPositions.Where(p => p.UserId == guestId).ToListAsync(ct))
+        { p.UserId = targetId; moved++; }
+        foreach (var s in await _db.ChessableSessionMoves.Where(s => s.UserId == guestId).ToListAsync(ct))
+        { s.UserId = targetId; moved++; }
+
+        var ownReview = (await _db.ChessableReviewLines.Where(r => r.UserId == targetId).Select(r => new { r.Bid, r.Oid }).ToListAsync(ct))
+            .Select(r => r.Bid + ":" + r.Oid).ToHashSet(StringComparer.Ordinal);
+        foreach (var r in await _db.ChessableReviewLines.Where(r => r.UserId == guestId).ToListAsync(ct))
+            if (ownReview.Add(r.Bid + ":" + r.Oid)) { r.UserId = targetId; moved++; }
+
+        var ownProblems = (await _db.ChessableProblemMoves.Where(r => r.UserId == targetId).Select(r => new { r.Bid, r.Oid }).ToListAsync(ct))
+            .Select(r => r.Bid + ":" + r.Oid).ToHashSet(StringComparer.Ordinal);
+        foreach (var r in await _db.ChessableProblemMoves.Where(r => r.UserId == guestId).ToListAsync(ct))
+            if (ownProblems.Add(r.Bid + ":" + r.Oid)) { r.UserId = targetId; moved++; }
+
+        await _db.SaveChangesAsync(ct);
+        return moved;
+    }
+}

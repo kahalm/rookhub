@@ -463,7 +463,16 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 
+                    b.Property<DateTime?>("GuestMergedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("GuestMergedIntoUserId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsAdmin")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsGuest")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<DateTime?>("LockedUntil")

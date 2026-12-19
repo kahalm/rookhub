@@ -243,6 +243,7 @@ public class EndpointAuthInventoryTests
         "DELETE /api/guess-sessions/anonymous/{id:int}",             // GuessSessionAnonymousController.Delete
         "POST /api/endless/sessions/bulk/anonymous",                 // EndlessController.BulkImportAnonymousSessions
         "POST /api/extension/chessable/review-lines/anon",           // ExtensionController.ChessableReviewLinesAnon (uid-based, token-less)
+        "POST /api/extension/guest",                                 // ExtensionGuestController.CreateGuest (RepCheck-Gastprofil, Drossel auth je Adresse, 1.171.0)
         "POST /api/external-engine/work",                            // ExternalEngineController.Acquire (Long-Poll des Engine-Providers; das providerSecret IST der Nachweis, unbekannt = 204)
         "POST /api/external-engine/work/{id}",                       // ExternalEngineController.Submit (Upload; die Kennung des abgeholten Auftrags IST der Nachweis)
         "POST /api/puzzles/random-batch",                            // PuzzleController.GetRandomBatch
