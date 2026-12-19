@@ -265,6 +265,40 @@ public partial class ExtensionController : BaseApiController
     internal const long CourseImportRequestLimit = 12 * 1024 * 1024;
 
     /// <summary>
+    /// Gespeicherter Stand eines Kurses aus &lt;c&gt;course-import&lt;/c&gt; (RepCheck ≥ 1.77.0, „Kurs holen" auf chess.com): die zuletzt
+    /// geschickte Kursdatei, damit die Erweiterung schon importierte Varianten überspringt. Nichts da → &lt;c&gt;found: false&lt;/c&gt;.
+    /// </summary>
+    [HttpGet("course-import")]
+    public async Task<ActionResult<ExternalCourseStoredDto>> GetExternalCourse(
+        [FromQuery] string? source, [FromQuery] string? courseId, [FromServices] ExternalCourseImportService import)
+        => Ok(await import.GetAsync(GetUserId(), source, courseId));
+
+    /// <summary>Methoden einer Quellseite, zu denen RepCheck eine unerwartete Antwort melden darf (Literalliste, Test spiegelt sie).</summary>
+    internal static readonly HashSet<string> ExternalUnexpectedEndpoints =
+        new(StringComparer.Ordinal) { "GetCourseLearningSession", "GetCourseTrainingForLearning" };
+
+    /// <summary>
+    /// RepCheck hat beim „Kurs holen" auf chess.com eine unerwartete Antwort bekommen (Sperre, Cloudflare-Prüfseite, fremdes
+    /// Format) und den Abruf gestoppt — Gegenstück zu &lt;c&gt;chessable/unexpected-response&lt;/c&gt;: Log + Admin-Nachricht mit
+    /// derselben Entprellung (&lt;see cref="ChessableResponseAlertService.ReportExternalAsync"/&gt;).
+    /// </summary>
+    [HttpPost("course-import/unexpected-response")]
+    [EnableRateLimiting("user-message")]
+    public async Task<IActionResult> ExternalCourseUnexpectedResponse([FromBody] ExternalCourseUnexpectedResponseInputDto dto,
+        [FromServices] ChessableResponseAlertService alerts, CancellationToken ct)
+    {
+        if (dto is null) return BadRequest(new { message = "Body required." });
+        var (source, courseId) = ExternalCourseImportService.Validate(dto.Source, dto.CourseId);
+        if (!ExternalUnexpectedEndpoints.Contains(dto.Endpoint ?? ""))
+            return BadRequest(new { message = "Unknown endpoint." });
+        if (dto.VariationId != null && !Guid.TryParse(dto.VariationId, out _))
+            return BadRequest(new { message = "Invalid variation id." });
+        dto.Source = source;
+        dto.CourseId = courseId;
+        return Ok(await alerts.ReportExternalAsync(GetUserId(), dto, ct));
+    }
+
+    /// <summary>
     /// Welche Partien der Uebersicht (chess.com/lichess) liegen schon bei RookHub? Die Erweiterung zeigt
     /// dort dann ein Haekchen statt des Sende-Knopfs — und, wenn eine Analyse laeuft, deren Fortschritt.
     /// </summary>

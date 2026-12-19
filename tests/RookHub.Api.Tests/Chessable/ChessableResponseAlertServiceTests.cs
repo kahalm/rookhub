@@ -222,4 +222,52 @@ public class ChessableResponseAlertServiceTests : IDisposable
         Assert.Equal(2, _db.AdminMessages.Count());
         Assert.Equal(3, _log.Events.Count);
     }
+
+    // chess.com-Kurse (RepCheck 1.77.0): eigener Weg, gleiche Entprellung.
+    private static RookHub.Api.DTOs.Repertoires.ExternalCourseUnexpectedResponseInputDto External(string? message = null,
+        string? snippet = null, int status = 200, string reason = "shape", string course = "stop-suffering-against-1-d4-360906") => new()
+    {
+        Source = "chesscom",
+        CourseId = course,
+        CourseName = "Stop Suffering Against 1.d4",
+        Endpoint = "GetCourseTrainingForLearning",
+        VariationId = "ca7ecdc5-b6e0-447c-8b3c-252a67af295c",
+        Status = status,
+        Reason = reason,
+        Message = message,
+        Snippet = snippet,
+        ExtensionVersion = "1.77.0",
+    };
+
+    [Fact]
+    public async Task ReportExternal_NotBanned_SendsMessageOncePerCourseAndHour()
+    {
+        var r1 = await _service.ReportExternalAsync(7, External(snippet: "{\"foo\":1}"));
+        var r2 = await _service.ReportExternalAsync(7, External(snippet: "{\"foo\":2}"));
+        var r3 = await _service.ReportExternalAsync(7, External(snippet: "{}", course: "anderer-kurs-1"));
+
+        Assert.False(r1.Banned);
+        Assert.True(r2.AdminNotified);
+        Assert.Equal(2, _db.AdminMessages.Count());
+        var msg = _db.AdminMessages.OrderBy(m => m.Id).First();
+        Assert.StartsWith(ChessableResponseAlertService.ExternalUnexpectedMessagePrefix, msg.Body);
+        Assert.Contains("(Kurs chesscom:stop-suffering-against-1-d4-360906)", msg.Body);
+        Assert.Contains("https://www.chess.com/courses/learn/stop-suffering-against-1-d4-360906", msg.Body);
+        Assert.Contains("GetCourseTrainingForLearning Variante ca7ecdc5-b6e0-447c-8b3c-252a67af295c, HTTP 200, Grund shape", msg.Body);
+        Assert.All(_log.Events, e => Assert.StartsWith("ExternalCourseUnexpectedResponse", e.Message));
+    }
+
+    [Theory]
+    [InlineData("Your account is suspended", null, "error")]
+    [InlineData(null, "<html>Just a moment...</html>", "challenge")]   // Cloudflare-Prüfseite zählt als Sperre
+    public async Task ReportExternal_BannedOrChallenge_SendsBanMessageOncePerDay(string? message, string? snippet, string reason)
+    {
+        var r1 = await _service.ReportExternalAsync(7, External(message, snippet, 403, reason));
+        var r2 = await _service.ReportExternalAsync(7, External(message, snippet, 403, reason, "anderer-kurs-1"));
+
+        Assert.True(r1.Banned);
+        Assert.True(r2.Banned);
+        var msg = Assert.Single(_db.AdminMessages);
+        Assert.StartsWith(ChessableResponseAlertService.ExternalBanMessagePrefix, msg.Body);
+    }
 }

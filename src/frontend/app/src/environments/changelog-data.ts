@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.169.0', date: '2026-12-19', changes: [
+      {
+        en: 'RepCheck can now fetch chess.com courses in your browser and save them as an opening repertoire (one game per variation, with the author’s comments); fetching again only adds variations that are new.',
+        de: 'RepCheck kann jetzt chess.com-Kurse im Browser holen und als Eröffnungsrepertoire ablegen (eine Partie je Variante, mit den Kommentaren des Autors); erneutes Holen ergänzt nur neue Varianten.',
+      },
+    ],
+  },
+  {
     version: '1.168.0', date: '2026-12-19', changes: [
       {
         en: 'RepCheck can now fetch a course from chessiverse.com in your browser and save it as an opening repertoire; fetching it again replaces the course file in the same repertoire.',

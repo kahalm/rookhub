@@ -8,7 +8,7 @@ using RookHub.Api.Models;
 namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
-/// Kurs einer anderen Lernseite (bisher nur chessiverse.com) als Repertoire ablegen. RepCheck holt das PGN im Browser des
+/// Kurs einer anderen Lernseite (chessiverse.com, chess.com-Kurse) als Repertoire ablegen. RepCheck holt das PGN im Browser des
 /// Nutzers und schickt es fertig; der Server prüft es wie jeden PGN-Upload (<see cref="RepertoireService.UploadFileAsync"/>).
 /// Identität eines Kurses ist die Datei <c><source>-<courseId>.pgn</c> in einem Repertoire des Nutzers: das erste Holen legt
 /// ein Repertoire (Art Eröffnung) an, jedes weitere ersetzt genau diese Datei — gleicher Inhalt = nichts geschrieben.
@@ -17,7 +17,7 @@ namespace RookHub.Api.Services.Repertoires;
 public partial class ExternalCourseImportService
 {
     /// <summary>Erlaubte Quellen (klein geschrieben). Neue Quelle = hier eintragen + Test.</summary>
-    public static readonly IReadOnlySet<string> Sources = new HashSet<string>(StringComparer.Ordinal) { "chessiverse" };
+    public static readonly IReadOnlySet<string> Sources = new HashSet<string>(StringComparer.Ordinal) { "chessiverse", "chesscom" };
 
     private readonly AppDbContext _db;
     private readonly RepertoireService _repertoires;
@@ -37,14 +37,43 @@ public partial class ExternalCourseImportService
     /// <summary>Dateiname, unter dem der Kurs im Repertoire liegt — zugleich seine Identität beim erneuten Holen.</summary>
     public static string FileNameFor(string source, string courseId) => $"{source}-{courseId}.pgn";
 
+    /// <summary>Quelle und Kurs-Id prüfen und normalisieren (Quelle klein, Id getrimmt); ungültig → DomainValidationException.</summary>
+    public static (string Source, string CourseId) Validate(string? source, string? courseId)
+    {
+        var s = (source ?? string.Empty).Trim().ToLowerInvariant();
+        if (!Sources.Contains(s))
+            throw new DomainValidationException("Unknown source.");
+        var id = (courseId ?? string.Empty).Trim();
+        if (!CourseIdPattern().IsMatch(id))
+            throw new DomainValidationException("Invalid course id.");
+        return (s, id);
+    }
+
+    /// <summary>
+    /// Gespeicherter Stand eines Kurses (RepCheck ≥ 1.77.0, „Kurs holen" auf chess.com): die zuletzt geschickte Kursdatei,
+    /// damit die Erweiterung schon importierte Varianten überspringt und neue an den alten Stand anhängt. Nichts da →
+    /// &lt;c&gt;Found = false&lt;/c&gt;.
+    /// </summary>
+    public async Task<ExternalCourseStoredDto> GetAsync(int userId, string? sourceIn, string? courseIdIn)
+    {
+        var (source, courseId) = Validate(sourceIn, courseIdIn);
+        var fileName = UploadFileName.Sanitize(FileNameFor(source, courseId));
+        var row = await _db.RepertoireFiles
+            .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId)
+            .OrderByDescending(f => f.Id)
+            .Select(f => new { f.RepertoireId, f.PgnContent, RepName = f.Repertoire.Name })
+            .FirstOrDefaultAsync();
+        if (row is null) return new ExternalCourseStoredDto();
+        return new ExternalCourseStoredDto
+        {
+            Found = true, RepertoireId = row.RepertoireId, Name = row.RepName, Pgn = row.PgnContent,
+            Games = Math.Max(1, EventTag().Matches(row.PgnContent ?? string.Empty).Count),
+        };
+    }
+
     public async Task<ExternalCourseImportResultDto> ImportAsync(int userId, ExternalCourseImportInputDto dto)
     {
-        var source = (dto.Source ?? string.Empty).Trim().ToLowerInvariant();
-        if (!Sources.Contains(source))
-            throw new DomainValidationException("Unknown source.");
-        var courseId = (dto.CourseId ?? string.Empty).Trim();
-        if (!CourseIdPattern().IsMatch(courseId))
-            throw new DomainValidationException("Invalid course id.");
+        var (source, courseId) = Validate(dto.Source, dto.CourseId);
         var pgn = dto.Pgn ?? string.Empty;
         if (string.IsNullOrWhiteSpace(pgn) || !RepertoireService.LooksLikePgn(pgn))
             throw new DomainValidationException("The content does not look like a valid PGN.");

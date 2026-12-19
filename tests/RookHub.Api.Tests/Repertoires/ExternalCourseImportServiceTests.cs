@@ -142,6 +142,69 @@ public class ExternalCourseImportServiceTests : IDisposable
     [Fact]
     public void Sources_ListIsLiteral()
     {
-        Assert.Equal(new[] { "chessiverse" }, ExternalCourseImportService.Sources.OrderBy(s => s).ToArray());
+        Assert.Equal(new[] { "chesscom", "chessiverse" }, ExternalCourseImportService.Sources.OrderBy(s => s).ToArray());
+    }
+
+    // chess.com-Kurse (RepCheck 1.77.0): Quelle chesscom, Kurs-Id = Slug aus /courses/learn/<slug>/…
+    private const string ChesscomPgn = "[Event \"Stop Suffering Against 1.d4\"]\n[ChesscomVariationId \"ca7ecdc5-b6e0-447c-8b3c-252a67af295c\"]\n[Result \"*\"]\n\n1. d4 d5 { Klassisch. } 2. c4 dxc4 *\n";
+
+    [Fact]
+    public async Task Import_Chesscom_UsesOwnFileName()
+    {
+        var userId = await CreateUserAsync();
+        var res = await _service.ImportAsync(userId, new ExternalCourseImportInputDto
+            { Source = "chesscom", CourseId = "stop-suffering-against-1-d4-360906", CourseName = "Stop Suffering Against 1.d4", Pgn = ChesscomPgn });
+
+        Assert.True(res.Created);
+        var file = await _db.RepertoireFiles.SingleAsync();
+        Assert.Equal("chesscom-stop-suffering-against-1-d4-360906.pgn", file.FileName);
+        Assert.Equal(ChesscomPgn, file.PgnContent);
+    }
+
+    [Fact]
+    public async Task Get_NothingStored_NotFound()
+    {
+        var userId = await CreateUserAsync();
+        var res = await _service.GetAsync(userId, "chesscom", "stop-suffering-against-1-d4-360906");
+        Assert.False(res.Found);
+        Assert.Null(res.Pgn);
+    }
+
+    [Fact]
+    public async Task Get_AfterImport_ReturnsStoredFile_OnlyForOwner()
+    {
+        var a = await CreateUserAsync("a");
+        var b = await CreateUserAsync("b");
+        var imported = await _service.ImportAsync(a, new ExternalCourseImportInputDto
+            { Source = "chesscom", CourseId = "stop-suffering-against-1-d4-360906", CourseName = "Stop Suffering", Pgn = ChesscomPgn });
+
+        var res = await _service.GetAsync(a, "ChessCom", " stop-suffering-against-1-d4-360906 ");
+        Assert.True(res.Found);
+        Assert.Equal(imported.RepertoireId, res.RepertoireId);
+        Assert.Equal("Stop Suffering", res.Name);
+        Assert.Equal(ChesscomPgn, res.Pgn);
+        Assert.Equal(1, res.Games);
+
+        Assert.False((await _service.GetAsync(b, "chesscom", "stop-suffering-against-1-d4-360906")).Found);
+        Assert.False((await _service.GetAsync(a, "chessiverse", "stop-suffering-against-1-d4-360906")).Found);
+    }
+
+    [Fact]
+    public void ExternalUnexpectedEndpoints_ListIsLiteral()
+    {
+        // Spiegel in RepCheck: extension/lib/chesscom-course.js (RPC_METHODS) — nur gemeinsam ändern.
+        Assert.Equal(new[] { "GetCourseLearningSession", "GetCourseTrainingForLearning" },
+            RookHub.Api.Controllers.Chessable.ExtensionController.ExternalUnexpectedEndpoints.OrderBy(s => s).ToArray());
+    }
+
+    [Theory]
+    [InlineData("chessable", "x", "Unknown source.")]
+    [InlineData("chesscom", "../x", "Invalid course id.")]
+    [InlineData(null, "x", "Unknown source.")]
+    public async Task Get_InvalidInput_Throws(string? source, string courseId, string message)
+    {
+        var userId = await CreateUserAsync();
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() => _service.GetAsync(userId, source, courseId));
+        Assert.Equal(message, ex.Message);
     }
 }

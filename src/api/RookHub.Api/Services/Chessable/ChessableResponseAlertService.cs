@@ -106,6 +106,83 @@ public class ChessableResponseAlertService
         return new ChessableUnexpectedResponseResultDto(true, true);
     }
 
+    /// <summary>Erste Zeile jeder automatischen Sperr-Nachricht zu einer anderen Lernseite (chess.com-Kurse).</summary>
+    public const string ExternalBanMessagePrefix = "[RepCheck] Sperre bei Kurs-Seite gemeldet";
+
+    /// <summary>Erste Zeile jeder sonstigen automatischen Nachricht zu einer anderen Lernseite.</summary>
+    public const string ExternalUnexpectedMessagePrefix = "[RepCheck] Unerwartete Antwort einer Kurs-Seite";
+
+    /// <summary>
+    /// Wie &lt;see cref="ReportAsync"/&gt;, aber für „Kurs holen" auf einer anderen Lernseite (RepCheck ≥ 1.77.0, bisher chess.com-Kurse,
+    /// Quelle &lt;c&gt;chesscom&lt;/c&gt;): Warnung im Log (&lt;c&gt;ExternalCourseUnexpectedResponse&lt;/c&gt;) und Admin-Nachricht — eine Sperre
+    /// (dieselbe Wortliste, dazu eine Cloudflare-Prüfseite: Grund &lt;c&gt;challenge&lt;/c&gt;) höchstens einmal je Nutzer in
+    /// &lt;see cref="BanMessageCooldown"/&gt;, sonst höchstens einmal je Nutzer und Kurs in &lt;see cref="UnexpectedMessageCooldown"/&gt;.
+    /// Quelle und Kurs-Id prüft der Controller.
+    /// </summary>
+    public async Task<ChessableUnexpectedResponseResultDto> ReportExternalAsync(
+        int userId, DTOs.Repertoires.ExternalCourseUnexpectedResponseInputDto dto, CancellationToken ct = default)
+    {
+        var banned = LooksBanned(dto.Message, dto.Snippet) || string.Equals(dto.Reason, "challenge", StringComparison.Ordinal);
+
+        using (LogContext.PushProperty("LogTags", "extension,crawl," + dto.Source))
+            _logger.LogWarning(
+                "ExternalCourseUnexpectedResponse: user {UserId}, {Source} course {CourseId}, {Endpoint} variation {VariationId}, " +
+                "HTTP {Status}, reason {Reason}, banned {Banned}, RepCheck {ExtensionVersion}: {SourceMessage} | {Snippet}",
+                userId, dto.Source, dto.CourseId, dto.Endpoint, dto.VariationId, dto.Status, dto.Reason, banned,
+                dto.ExtensionVersion, dto.Message, dto.Snippet);
+
+        if (!banned)
+        {
+            var seit = DateTime.UtcNow - UnexpectedMessageCooldown;
+            var marke = $"(Kurs {dto.Source}:{dto.CourseId})";
+            var schonGemeldet = await _db.AdminMessages.AnyAsync(m => m.UserId == userId && !m.FromAdmin
+                && m.CreatedAt >= seit && m.Body.StartsWith(ExternalUnexpectedMessagePrefix) && m.Body.Contains(marke), ct);
+            if (!schonGemeldet)
+                await _messages.SendFromUserAsync(userId, BuildExternalMessage(dto, banned: false));
+            return new ChessableUnexpectedResponseResultDto(false, true);
+        }
+
+        var since = DateTime.UtcNow - BanMessageCooldown;
+        var alreadySent = await _db.AdminMessages.AnyAsync(m => m.UserId == userId && !m.FromAdmin
+            && m.CreatedAt >= since && m.Body.StartsWith(ExternalBanMessagePrefix), ct);
+        if (!alreadySent)
+            await _messages.SendFromUserAsync(userId, BuildExternalMessage(dto, banned: true));
+        return new ChessableUnexpectedResponseResultDto(true, true);
+    }
+
+    /// <summary>Adresse des Kurses auf der Quellseite (für die Admin-Nachricht).</summary>
+    internal static string ExternalCourseUrl(string source, string courseId) => source switch
+    {
+        "chesscom" => $"https://www.chess.com/courses/learn/{courseId}",
+        "chessiverse" => $"https://chessiverse.com/courses/{courseId}",
+        _ => courseId,
+    };
+
+    internal static string BuildExternalMessage(DTOs.Repertoires.ExternalCourseUnexpectedResponseInputDto dto, bool banned)
+    {
+        var course = string.IsNullOrWhiteSpace(dto.CourseName) ? "?" : dto.CourseName.Trim();
+        var lines = new List<string>
+        {
+            banned ? ExternalBanMessagePrefix : ExternalUnexpectedMessagePrefix,
+            banned
+                ? "RepCheck hat beim „Kurs holen“ eine Antwort bekommen, die nach einer Sperre oder Prüfseite aussieht, und den Abruf gestoppt."
+                : "RepCheck hat beim „Kurs holen“ eine Antwort bekommen, die nicht die erwartete Form hat, und den Abruf "
+                  + "gestoppt. Bitte prüfen, ob dahinter eine Anti-Crawling-Maßnahme steckt; der Nutzer wartet auf das Okay.",
+            "",
+            $"Kurs: {course} (Kurs {dto.Source}:{dto.CourseId}) — {ExternalCourseUrl(dto.Source, dto.CourseId)}",
+            $"Abruf: {dto.Endpoint}" + (dto.VariationId != null ? $" Variante {dto.VariationId}" : "")
+                + $", HTTP {dto.Status?.ToString() ?? "?"}" + (string.IsNullOrWhiteSpace(dto.Reason) ? "" : $", Grund {dto.Reason}"),
+        };
+        if (!string.IsNullOrWhiteSpace(dto.Message))
+            lines.Add($"Antwort meldet: „{dto.Message.Trim()}“");
+        if (!string.IsNullOrWhiteSpace(dto.Snippet))
+            lines.Add("Antwort (Ausschnitt): " + (dto.Snippet.Length > MessageSnippetChars
+                ? dto.Snippet[..MessageSnippetChars] + " …"
+                : dto.Snippet));
+        lines.Add($"RepCheck {dto.ExtensionVersion ?? "?"}, {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC");
+        return string.Join("\n", lines);
+    }
+
     /// <summary>Erste Zeile jeder automatischen Nachricht zu einem abgebrochenen „Kurs holen“ (Fehler ohne Chessable-Anteil).</summary>
     public const string CrawlErrorMessagePrefix = "[RepCheck] Kurs holen abgebrochen";
 

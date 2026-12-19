@@ -2,7 +2,7 @@ namespace RookHub.Api.DTOs.Repertoires;
 
 /// <summary>
 /// Kurs einer anderen Lernseite als fertiges PGN (RepCheck, „Kurs holen" auf chessiverse.com) — wird als Repertoire
-/// abgelegt. <see cref="Source"/> ist eine feste Liste (<c>chessiverse</c>), <see cref="CourseId"/> die Kennung des Kurses auf
+/// abgelegt. <see cref="Source"/> ist eine feste Liste (<c>chessiverse</c>, <c>chesscom</c>), <see cref="CourseId"/> die Kennung des Kurses auf
 /// der Quellseite (dort der shortName aus der URL); beide zusammen bestimmen die Datei, die ein erneutes Holen ersetzt.
 /// </summary>
 public class ExternalCourseImportInputDto
@@ -24,4 +24,45 @@ public class ExternalCourseImportResultDto
     public bool Unchanged { get; set; }
     /// <summary>Partien (Kapitel) im gesendeten PGN.</summary>
     public int Games { get; set; }
+}
+
+/// <summary>Gespeicherter Stand eines Kurses (GET /api/extension/course-import): die Kursdatei, wie sie zuletzt kam.</summary>
+public class ExternalCourseStoredDto
+{
+    public bool Found { get; set; }
+    public int? RepertoireId { get; set; }
+    public string? Name { get; set; }
+    public string? Pgn { get; set; }
+    /// <summary>Partien (Varianten/Kapitel) in der Datei.</summary>
+    public int Games { get; set; }
+}
+
+/// <summary>
+/// RepCheck hat beim „Kurs holen" auf einer anderen Lernseite (chess.com-Kurse) eine unerwartete Antwort bekommen und den
+/// Abruf gestoppt (RepCheck ≥ 1.77.0) — Gegenstück zu ChessableUnexpectedResponseInputDto. Endpunkt = Name der
+/// Methode auf der Quellseite (feste Liste im Controller).
+/// </summary>
+public class ExternalCourseUnexpectedResponseInputDto
+{
+    [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public string Source { get; set; } = string.Empty;
+    [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(100)]
+    public string CourseId { get; set; } = string.Empty;
+    [System.ComponentModel.DataAnnotations.MaxLength(300)]
+    public string? CourseName { get; set; }
+    [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(40)]
+    public string Endpoint { get; set; } = string.Empty;
+    [System.ComponentModel.DataAnnotations.MaxLength(40)]
+    public string? VariationId { get; set; }
+    public int? Status { get; set; }
+    /// <summary>http, json, error, shape oder challenge (Cloudflare-Prüfseite).</summary>
+    [System.ComponentModel.DataAnnotations.MaxLength(10)]
+    public string? Reason { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(300)]
+    public string? Message { get; set; }
+    /// <summary>Anfang der Antwort — RepCheck entfernt vorher E-Mail- und IP-Adressen.</summary>
+    [System.ComponentModel.DataAnnotations.MaxLength(2000)]
+    public string? Snippet { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public string? ExtensionVersion { get; set; }
 }
