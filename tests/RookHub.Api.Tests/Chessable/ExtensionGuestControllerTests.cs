@@ -47,7 +47,7 @@ public class ExtensionGuestControllerTests : IDisposable
         _chessable = new ChessableImportService(_db, encryption, proxy, repertoires, new PgnImportService(_db), queue,
             new NotificationService(_db), new ChessableBearerBreaker(_db, queue, NullLogger<ChessableBearerBreaker>.Instance),
             new ChessableRateLimiter(_db, new ConfigurationBuilder().Build()), NullLogger<ChessableImportService>.Instance);
-        _external = new ExternalCourseImportService(_db, repertoires);
+        _external = new ExternalCourseImportService(_db, repertoires, new PgnImportService(_db));
         _guests = new GuestAccountService(_db, _tokens, _chessable, _external, repertoires, NullLogger<GuestAccountService>.Instance);
         _controller = new ExtensionGuestController(_guests, _db, _external);
     }
@@ -132,6 +132,27 @@ public class ExtensionGuestControllerTests : IDisposable
         Assert.Equal("application/x-chess-pgn", file.ContentType);
         Assert.Equal("London_System-_Basics.pgn", file.FileDownloadName);
         Assert.Equal(CoursePgn, System.Text.Encoding.UTF8.GetString(file.FileContents));
+    }
+
+    [Fact]
+    public async Task CoursePgn_ExternalCourseAsCourse_LinesAndTree()
+    {
+        var (id, _) = await GuestAsync();
+        var pgn = RookHub.Api.Tests.Repertoires.ExternalCourseImportCourseTargetTests.Pgn3Games;
+        await _external.ImportAsync(id, RookHub.Api.Tests.Repertoires.ExternalCourseImportCourseTargetTests.Input(pgn));
+        SetUser(id, guest: true);
+
+        var lines = Assert.IsType<FileContentResult>(await _controller.CoursePgn("chessly", "fd553528-dcac-4f4f-a735-774502af7612", default));
+        Assert.Equal("Tactics_Masterclass.pgn", lines.FileDownloadName);
+        Assert.Equal(pgn, System.Text.Encoding.UTF8.GetString(lines.FileContents));
+
+        var tree = Assert.IsType<FileContentResult>(await _controller.CoursePgn("chessly", "fd553528-dcac-4f4f-a735-774502af7612", default, "tree"));
+        Assert.Equal("Tactics_Masterclass_tree.pgn", tree.FileDownloadName);
+        var text = System.Text.Encoding.UTF8.GetString(tree.FileContents);
+        Assert.Contains("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", text);
+        Assert.Contains("Rd8#", text);
+        Assert.Contains("Bb5", text);
+        Assert.Contains("Nc3", text);
     }
 
     [Fact]

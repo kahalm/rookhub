@@ -4,6 +4,7 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Courses;
 using RookHub.Api.Services.Repertoires;
 
 namespace RookHub.Api.Tests.Repertoires;
@@ -22,7 +23,7 @@ public class ExternalCourseImportServiceTests : IDisposable
     {
         _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         _repertoires = TestServices.Repertoire(_db, new MemoryCache(new MemoryCacheOptions()));
-        _service = new ExternalCourseImportService(_db, _repertoires);
+        _service = new ExternalCourseImportService(_db, _repertoires, new PgnImportService(_db));
     }
 
     public void Dispose() => _db.Dispose();

@@ -133,6 +133,7 @@ public partial class GuestAccountService
         var result = new GuestMergeResultDto { GuestUsername = guest.Username };
         await MergeRepertoiresAsync(guest.Id, target.Id, result, ct);
         await MergeChessableBooksAsync(guest.Id, target.Id, result, ct);
+        await MergeExternalCourseBooksAsync(guest.Id, target.Id, result, ct);
         result.RowsMoved = await MoveRowsAsync(guest.Id, target.Id, ct);
 
         var guestTokens = await _db.UserApiTokens.Where(t => t.UserId == guest.Id).ToListAsync(ct);
@@ -249,6 +250,52 @@ public partial class GuestAccountService
             if (!m.Success || m.Groups[1].Value != guestId.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 || string.IsNullOrWhiteSpace(pgn)) continue;
             await _chessable.AppendLiveAsync(targetId, m.Groups[2].Value, pgn, book.DisplayName, "book", ct);
+            result.CoursesMerged++;
+        }
+    }
+
+    /// <summary>Quelle/Kurs-Id aus dem internen Dateinamen eines KURSES aus <c>course-import</c> (Ziel <c>course</c>,
+    /// <c>&lt;quelle&gt;-u{nutzer}-&lt;kurs&gt;.pgn</c>) dieses Nutzers, sonst <c>null</c>.</summary>
+    internal static (string Source, string CourseId)? ExternalCourseBookOf(string fileName, int userId)
+    {
+        var dash = fileName.IndexOf('-');
+        if (dash <= 0 || !fileName.EndsWith(".pgn", StringComparison.Ordinal)) return null;
+        var source = fileName[..dash];
+        var marker = $"-u{userId.ToString(System.Globalization.CultureInfo.InvariantCulture)}-";
+        if (!ExternalCourseImportService.Sources.Contains(source) || string.CompareOrdinal(fileName, dash, marker, 0, marker.Length) != 0)
+            return null;
+        var start = dash + marker.Length;
+        if (start >= fileName.Length - 4) return null;
+        try { return ExternalCourseImportService.Validate(source, fileName[start..^4]); }
+        catch (DomainValidationException) { return null; }
+    }
+
+    /// <summary>
+    /// Kurse aus <c>course-import</c> mit Ziel <c>course</c> (1.173.0, Chessly-Taktik/Mittelspiel/Endspiel): ihr gespeichertes PGN läuft
+    /// durch denselben Import ins Konto (legt den Kurs dort an bzw. aktualisiert ihn). Hat das Konto denselben Kurs schon in einem
+    /// jüngeren Stand, bleibt der. Der Gast-Kurs bleibt als Kopie liegen (kein Löschen).
+    /// </summary>
+    private async Task MergeExternalCourseBooksAsync(int guestId, int targetId, GuestMergeResultDto result, CancellationToken ct)
+    {
+        var marker = $"-u{guestId.ToString(System.Globalization.CultureInfo.InvariantCulture)}-";
+        var candidates = await _db.Books.Where(b => b.OwnerUserId == guestId && b.FileName.Contains(marker))
+            .OrderBy(b => b.Id).Select(b => new { b.Id, b.FileName, b.DisplayName, b.Themes, b.UpdatedAt }).ToListAsync(ct);
+        foreach (var c in candidates)
+        {
+            if (ExternalCourseBookOf(c.FileName, guestId) is not { } course) continue;
+            var targetFile = ExternalCourseImportService.CourseFileNameFor(course.Source, targetId, course.CourseId);
+            var theirs = await _db.Books.Where(b => b.FileName == targetFile && b.OwnerUserId == targetId)
+                .Select(b => (DateTime?)b.UpdatedAt).FirstOrDefaultAsync(ct);
+            if (theirs is not null && theirs >= c.UpdatedAt) continue;
+            // Roh-PGN EINES Kurses dieses Gasts — genau dieser Text wird ins Konto importiert.
+            var book = await _db.Books.AsNoTracking().Include(b => b.Source).FirstAsync(b => b.Id == c.Id, ct);
+            var pgn = book.Source?.SourcePgn;
+            if (string.IsNullOrWhiteSpace(pgn)) continue;
+            await _externalCourses.ImportAsync(targetId, new ExternalCourseImportInputDto
+            {
+                Source = course.Source, CourseId = course.CourseId, CourseName = c.DisplayName, Kind = c.Themes,
+                Target = ExternalCourseImportService.TargetCourse, Pgn = pgn,
+            }, ct);
             result.CoursesMerged++;
         }
     }

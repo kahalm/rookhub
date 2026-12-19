@@ -4,6 +4,7 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Courses;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -13,20 +14,61 @@ namespace RookHub.Api.Services.Repertoires;
 /// Identität eines Kurses ist die Datei <c><source>-<courseId>.pgn</c> in einem Repertoire des Nutzers: das erste Holen legt
 /// ein Repertoire (Art Eröffnung) an, jedes weitere ersetzt genau diese Datei — gleicher Inhalt = nichts geschrieben.
 /// Kein Schema nötig, keine Migration.
+/// <para><b>Ziel Kurs</b> (1.173.0, <c>target: "course"</c>, Chessly-Taktik-/Mittelspiel-/Endspielkurse): statt eines Repertoires
+/// entsteht ein persönlicher RookHub-Kurs (<see cref="Book"/> mit <c>OwnerUserId</c>, privat) über DENSELBEN Import wie das
+/// Chessable-Kursbuch und der PGN-Upload (<see cref="PgnImportService.ImportFileAsync"/>). Identität ist der interne Dateiname
+/// <c>&lt;source&gt;-u&lt;userId&gt;-&lt;courseId&gt;.pgn</c> (<see cref="CourseFileNameFor"/>, wie <c>chessable-u{userId}-{bid}.pgn</c>); das
+/// gesendete PGN liegt unverändert als Quelle des Kurses (<c>BookSource.SourcePgn</c>), sein SHA-256 in
+/// <see cref="Book.SourceContentHash"/> — gleicher Hash = nichts geschrieben. Auch hier keine Migration.</para>
 /// </summary>
 public partial class ExternalCourseImportService
 {
     /// <summary>Erlaubte Quellen (klein geschrieben). Neue Quelle = hier eintragen + Test.</summary>
     public static readonly IReadOnlySet<string> Sources = new HashSet<string>(StringComparer.Ordinal) { "chessiverse", "chesscom", "chessly" };
 
+    /// <summary>Ziele (klein geschrieben); leer = Repertoire.</summary>
+    public const string TargetRepertoire = "repertoire";
+    public const string TargetCourse = "course";
+
     private readonly AppDbContext _db;
     private readonly RepertoireService _repertoires;
+    private readonly PgnImportService _pgnImport;
 
-    public ExternalCourseImportService(AppDbContext db, RepertoireService repertoires)
+    public ExternalCourseImportService(AppDbContext db, RepertoireService repertoires, PgnImportService pgnImport)
     {
         _db = db;
         _repertoires = repertoires;
+        _pgnImport = pgnImport;
     }
+
+    /// <summary>Interner Dateiname des KURSES (Ziel <c>course</c>) — je Nutzer eindeutig, zugleich seine Identität beim erneuten Holen.</summary>
+    public static string CourseFileNameFor(string source, int userId, string courseId) => $"{source}-u{userId}-{courseId}.pgn";
+
+    /// <summary>Ziel prüfen: leer/<c>repertoire</c> → Repertoire, <c>course</c> → Kurs, sonst DomainValidationException.</summary>
+    public static string NormalizeTarget(string? target)
+    {
+        var t = (target ?? string.Empty).Trim().ToLowerInvariant();
+        if (t.Length == 0 || t == TargetRepertoire) return TargetRepertoire;
+        if (t == TargetCourse) return TargetCourse;
+        throw new DomainValidationException("Unknown target. Allowed: repertoire, course.");
+    }
+
+    /// <summary>
+    /// Thema des Kurses aus der Art der Quelle (Trainingsziel-Themen, <see cref="Book.Themes"/>): <c>tactics</c>/<c>middlegame</c>/
+    /// <c>endgame</c>/<c>opening</c>, sonst <c>null</c> (Vorgabe Taktik). Die Buchart ist immer Studienbuch wie jeder persönliche Kurs —
+    /// so bleiben die Kapitelnamen ganz (ein Puzzle-Buch kürzte „Chapter 1: Forks" auf „Chapter 1").
+    /// </summary>
+    public static string? CourseThemeFor(string? kind) => (kind ?? string.Empty).Trim().ToLowerInvariant() switch
+    {
+        "tactics" => "tactics",
+        "middlegame" => "middlegame",
+        "endgame" => "endgame",
+        "opening" => "opening",
+        _ => null,
+    };
+
+    internal static string ContentHash(string pgn)
+        => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(pgn))).ToLowerInvariant();
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")]
     private static partial Regex CourseIdPattern();
@@ -52,7 +94,7 @@ public partial class ExternalCourseImportService
     /// <summary>
     /// Gespeicherter Stand eines Kurses (RepCheck ≥ 1.77.0, „Kurs holen" auf chess.com): die zuletzt geschickte Kursdatei,
     /// damit die Erweiterung schon importierte Varianten überspringt und neue an den alten Stand anhängt. Nichts da →
-    /// &lt;c&gt;Found = false&lt;/c&gt;.
+    /// <c>Found = false</c>.
     /// </summary>
     public async Task<ExternalCourseStoredDto> GetAsync(int userId, string? sourceIn, string? courseIdIn)
     {
@@ -61,12 +103,29 @@ public partial class ExternalCourseImportService
         var row = await _db.RepertoireFiles
             .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId)
             .OrderByDescending(f => f.Id)
-            .Select(f => new { f.RepertoireId, f.PgnContent, RepName = f.Repertoire.Name })
+            .Select(f => new { f.RepertoireId, f.PgnContent, f.UploadedAt, RepName = f.Repertoire.Name })
             .FirstOrDefaultAsync();
+        var courseFile = CourseFileNameFor(source, userId, courseId);
+        var course = await _db.Books
+            .Where(b => b.FileName == courseFile && b.OwnerUserId == userId)
+            .Select(b => new { b.Id, b.DisplayName, b.UpdatedAt })
+            .FirstOrDefaultAsync();
+        // Beides da (erst als Repertoire, später als Kurs geholt): der jüngere Stand gilt.
+        if (course is not null && (row is null || course.UpdatedAt >= row.UploadedAt))
+        {
+            // Roh-PGN EINES Kurses per Projektion (kein Include in Listen) — genau dieser Text ist die Antwort.
+            var text = await _db.BookSources.Where(s => s.Id == course.Id).Select(s => s.SourcePgn).FirstOrDefaultAsync();
+            if (!string.IsNullOrEmpty(text))
+                return new ExternalCourseStoredDto
+                {
+                    Found = true, Target = TargetCourse, CourseId = course.Id, Name = course.DisplayName, Pgn = text,
+                    Games = Math.Max(1, EventTag().Matches(text).Count),
+                };
+        }
         if (row is null) return new ExternalCourseStoredDto();
         return new ExternalCourseStoredDto
         {
-            Found = true, RepertoireId = row.RepertoireId, Name = row.RepName, Pgn = row.PgnContent,
+            Found = true, Target = TargetRepertoire, RepertoireId = row.RepertoireId, Name = row.RepName, Pgn = row.PgnContent,
             Games = Math.Max(1, EventTag().Matches(row.PgnContent ?? string.Empty).Count),
         };
     }
@@ -83,18 +142,21 @@ public partial class ExternalCourseImportService
         _ => RepertoireKind.Opening,
     };
 
-    public async Task<ExternalCourseImportResultDto> ImportAsync(int userId, ExternalCourseImportInputDto dto)
+    public async Task<ExternalCourseImportResultDto> ImportAsync(int userId, ExternalCourseImportInputDto dto, CancellationToken ct = default)
     {
         var (source, courseId) = Validate(dto.Source, dto.CourseId);
+        var target = NormalizeTarget(dto.Target);
         var pgn = dto.Pgn ?? string.Empty;
         if (string.IsNullOrWhiteSpace(pgn) || !RepertoireService.LooksLikePgn(pgn))
             throw new DomainValidationException("The content does not look like a valid PGN.");
         if (pgn.Length > RepertoireService.MaxFileSize)
             throw new DomainValidationException($"File content exceeds maximum of {RepertoireService.MaxFileSize / 1024 / 1024} MB.");
 
-        var fileName = UploadFileName.Sanitize(FileNameFor(source, courseId));
         var games = Math.Max(1, EventTag().Matches(pgn).Count);
+        if (target == TargetCourse)
+            return await ImportAsCourseAsync(userId, source, courseId, dto, pgn, games, ct);
 
+        var fileName = UploadFileName.Sanitize(FileNameFor(source, courseId));
         var existing = await _db.RepertoireFiles
             .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId)
             .OrderByDescending(f => f.Id)
@@ -117,5 +179,71 @@ public partial class ExternalCourseImportService
             await _repertoires.UploadFileAsync(existing.RepertoireId, userId, fileName, stream);
         await _repertoires.DeleteFileAsync(existing.RepertoireId, existing.Id, userId);
         return new ExternalCourseImportResultDto { RepertoireId = existing.RepertoireId, Name = existing.RepName, Games = games };
+    }
+
+    /// <summary>
+    /// Ziel <c>course</c>: persönlicher Kurs des Nutzers, angelegt bzw. aktualisiert über <see cref="PgnImportService.ImportFileAsync"/>
+    /// (derselbe Weg wie Chessable-Kursbuch und PGN-Upload). Linien werden über ihre Rundennummer wiedererkannt (LineId
+    /// <c>&lt;datei&gt;:&lt;round&gt;</c>): neue kommen dazu, vorhandene behalten Zeile und Fortschritt; Linien fehlen im neuen PGN → sie
+    /// bleiben (RepCheck schickt immer den zusammengeführten Stand). Gleicher Hash wie zuletzt → <c>Unchanged</c>, nichts geschrieben.
+    /// </summary>
+    private async Task<ExternalCourseImportResultDto> ImportAsCourseAsync(int userId, string source, string courseId,
+        ExternalCourseImportInputDto dto, string pgn, int games, CancellationToken ct)
+    {
+        var fileName = CourseFileNameFor(source, userId, courseId);
+        var hash = ContentHash(pgn);
+        var book = await _db.Books.FirstOrDefaultAsync(b => b.FileName == fileName && b.OwnerUserId == userId, ct);
+        if (book is not null && book.SourceContentHash == hash)
+            return new ExternalCourseImportResultDto
+            {
+                Target = TargetCourse, CourseId = book.Id, Name = book.DisplayName, Unchanged = true, Games = games,
+                Lines = await _db.BookPuzzles.CountAsync(bp => bp.BookId == book.Id && !bp.IsInfoOnly, ct), Invalid = 0,
+            };
+
+        var created = book is null;
+        if (book is null)
+        {
+            var name = (dto.CourseName ?? string.Empty).Trim();
+            if (name.Length == 0) name = courseId;
+            var now = DateTime.UtcNow;
+            // Vor dem Import anlegen, damit Art/Besitzer schon beim Einlesen gelten (Kapitelnamen eines Studienbuchs bleiben ganz,
+            // die Tipp-Deckelung kennt den Besitzer). Privat: sichtbar nur für den Besitzer (und Admins), wie ein Chessable-Kursbuch.
+            book = new Book
+            {
+                FileName = fileName,
+                OwnerUserId = userId,
+                DisplayName = name.Length > 200 ? name[..200] : name,
+                Kind = BookKind.Study,
+                Themes = CourseThemeFor(dto.Kind),
+                Tags = source,
+                CreatedAt = now,
+                UpdatedAt = now,
+                Source = new BookSource(),
+            };
+            _db.Books.Add(book);
+            await _db.SaveChangesAsync(ct);
+        }
+
+        // Eigener Kurs: Linien aus der Grundstellung sind spielbarer Inhalt (wie beim PGN-Upload, CourseCreationService).
+        var res = await _pgnImport.ImportFileAsync(fileName, pgn, ct, playFromStartPosition: true, ownerUserId: userId);
+        var lines = await _db.BookPuzzles.CountAsync(bp => bp.BookId == book.Id && !bp.IsInfoOnly, ct);
+        if (created && lines == 0)
+        {
+            // Nichts Spielbares → kein leerer Kurs (wie CourseCreationService.UploadPersonalCourseAsync).
+            await BookPuzzleDependents.RemoveForLinesAsync(_db, _db.BookPuzzles.Where(bp => bp.BookId == book.Id).Select(bp => bp.Id), ct);
+            _db.BookPuzzles.RemoveRange(_db.BookPuzzles.Where(bp => bp.BookId == book.Id));
+            _db.Books.Remove(book);
+            await _db.SaveChangesAsync(ct);
+            throw new DomainValidationException("No playable lines found in the PGN.") { Code = ApiErrorCodes.CourseNoLines };
+        }
+
+        book.SourceContentHash = hash;
+        book.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return new ExternalCourseImportResultDto
+        {
+            Target = TargetCourse, CourseId = book.Id, Name = book.DisplayName, Created = created, Games = games,
+            Lines = lines, Invalid = res.Invalid,
+        };
     }
 }

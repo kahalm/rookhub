@@ -74,6 +74,12 @@ public class PgnImportService
     /// </summary>
     public const int MaxMainlinePlies = 1000;
 
+    /// <summary>Kopfzeile, an der eine Chessly-Linie aus RepCheck erkannt wird (siehe <see cref="ParsePgn"/>).</summary>
+    public const string ChesslyLessonHeader = "ChesslyLessonId";
+
+    /// <summary>FEN der Grundstellung — Startstellung einer Chessly-Linie ohne eigenes [FEN].</summary>
+    public const string StartPositionFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
     /// <summary>
     /// Parst einen PGN-Text in eine Liste von Puzzles. Reine Funktion (kein DB-Zugriff).
     /// Ungültige/unparsebare Einträge werden übersprungen und in <see cref="ParseResult.Invalid"/>
@@ -110,6 +116,9 @@ public class PgnImportService
         foreach (var (headers, moveText) in PgnParser.SplitGames(pgnText))
         {
             var fen = headers.GetValueOrDefault("FEN", "").Trim();
+            // Chessly-Linie (RepCheck, Kopfzeile [ChesslyLessonId]) ohne [FEN]: sie beginnt in der Grundstellung — der
+            // Kurs-Import (Ziel „Kurs", 1.173.0) schickt dann kein SetUp/FEN mit. Andere Quellen bleiben bei „kein FEN = ungültig".
+            if (fen.Length == 0 && headers.ContainsKey(ChesslyLessonHeader)) fen = StartPositionFen;
             var round = headers.GetValueOrDefault("Round", "").Trim();
             // Info-Linie aus einem RookHub-Download: dort fällt [%info] weg, stattdessen steht
             // „Info | " vor dem White-Header (PgnParser.ForDownload). Präfix abnehmen → der Titel ist

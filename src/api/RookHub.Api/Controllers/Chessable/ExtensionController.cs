@@ -249,18 +249,19 @@ public partial class ExtensionController : BaseApiController
 
     /// <summary>
     /// Kurs einer anderen Lernseite als Repertoire (RepCheck „Kurs holen" auf chessiverse.com): <c>{ source, courseId,
-    /// courseName?, pgn }</c>. Das erste Holen legt ein Repertoire an, jedes weitere ersetzt die Datei dieses Kurses
-    /// (<see cref="ExternalCourseImportService"/>). Unbekannte Quelle, ungültige Kurs-Id oder kein PGN → 400. Der Dienst kommt
+    /// courseName?, kind?, target?, pgn }</c>. Das erste Holen legt ein Repertoire an, jedes weitere ersetzt die Datei dieses Kurses
+    /// (<see cref="ExternalCourseImportService"/>); mit <c>target: "course"</c> (1.173.0) entsteht statt dessen ein persönlicher
+    /// RookHub-Kurs, den jedes weitere Holen aktualisiert. Unbekannte Quelle/Ziel, ungültige Kurs-Id oder kein PGN → 400. Der Dienst kommt
     /// per <c>[FromServices]</c>, damit der Konstruktor nicht wächst.
     /// </summary>
     [HttpPost("course-import")]
     [RequestSizeLimit(CourseImportRequestLimit)]
     [EnableRateLimiting("extension-sink")]
     public async Task<ActionResult<ExternalCourseImportResultDto>> ImportExternalCourse(
-        [FromBody] ExternalCourseImportInputDto dto, [FromServices] ExternalCourseImportService import)
+        [FromBody] ExternalCourseImportInputDto dto, [FromServices] ExternalCourseImportService import, CancellationToken ct)
     {
         if (dto == null) return BadRequest(new { message = "Body required." });
-        return Ok(await import.ImportAsync(GetUserId(), dto));
+        return Ok(await import.ImportAsync(GetUserId(), dto, ct));
     }
 
     /// <summary>Rumpf-Deckel von course-import: eine PGN-Datei darf 10 MB haben (<see cref="RepertoireService.MaxFileSize"/>), JSON-Hülle dazu.</summary>

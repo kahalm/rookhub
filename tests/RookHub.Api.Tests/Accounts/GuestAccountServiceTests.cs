@@ -45,7 +45,7 @@ public class GuestAccountServiceTests : IDisposable
         _chessable = new ChessableImportService(_db, encryption, proxy, repertoires, new PgnImportService(_db), queue,
             new NotificationService(_db), new ChessableBearerBreaker(_db, queue, NullLogger<ChessableBearerBreaker>.Instance),
             new ChessableRateLimiter(_db, new ConfigurationBuilder().Build()), NullLogger<ChessableImportService>.Instance);
-        _external = new ExternalCourseImportService(_db, repertoires);
+        _external = new ExternalCourseImportService(_db, repertoires, new PgnImportService(_db));
         _sut = new GuestAccountService(_db, _tokens, _chessable, _external, repertoires, NullLogger<GuestAccountService>.Instance);
     }
 
@@ -122,6 +122,43 @@ public class GuestAccountServiceTests : IDisposable
         // Zweite Übernahme: Token ist widerrufen.
         var again = await Assert.ThrowsAsync<GuestMergeException>(() => _sut.MergeAsync(target.Id, guest.Token));
         Assert.Equal(GuestAccountService.ErrGuestTokenInvalid, again.Code);
+    }
+
+    [Fact]
+    public async Task Merge_ExternalCourseAsCourse_ImportedIntoAccount()
+    {
+        // course-import mit Ziel „course" (1.173.0): der Kurs des Gasts kommt als Kurs ins Konto.
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync("Chrome");
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        var pgn = RookHub.Api.Tests.Repertoires.ExternalCourseImportCourseTargetTests.Pgn3Games;
+        await _external.ImportAsync(guestId, RookHub.Api.Tests.Repertoires.ExternalCourseImportCourseTargetTests.Input(pgn, "endgame"));
+
+        var result = await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.Equal(1, result.CoursesMerged);
+        Assert.Equal(0, result.RepertoiresMoved);
+        var mine = await _external.GetAsync(target.Id, "chessly", "fd553528-dcac-4f4f-a735-774502af7612");
+        Assert.True(mine.Found);
+        Assert.Equal("course", mine.Target);
+        Assert.Equal(pgn, mine.Pgn);
+        var book = await _db.Books.SingleAsync(b => b.OwnerUserId == target.Id);
+        Assert.Equal("endgame", book.Themes);
+        Assert.Equal("Tactics Masterclass", book.DisplayName);
+        Assert.Equal(3, await _db.BookPuzzles.CountAsync(p => p.BookId == book.Id));
+    }
+
+    [Theory]
+    [InlineData("chessly-u42-fd553528-dcac-4f4f-a735-774502af7612.pgn", 42, "chessly", "fd553528-dcac-4f4f-a735-774502af7612")]
+    [InlineData("chessly-u42-abc.pgn", 43, null, null)]
+    [InlineData("chessable-u42-123.pgn", 42, null, null)]
+    [InlineData("user-u42-abc.pgn", 42, null, null)]
+    [InlineData("chessly-u42-.pgn", 42, null, null)]
+    public void ExternalCourseBookOf_ParsesOwnCourseFileNames(string fileName, int userId, string? source, string? courseId)
+    {
+        var res = GuestAccountService.ExternalCourseBookOf(fileName, userId);
+        Assert.Equal(source, res?.Source);
+        Assert.Equal(courseId, res?.CourseId);
     }
 
     [Fact]

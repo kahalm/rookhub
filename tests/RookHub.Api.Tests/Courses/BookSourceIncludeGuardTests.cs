@@ -34,7 +34,9 @@ public class BookSourceIncludeGuardTests
         ["Services/Ebooks/EbookCourseBuilder.cs"] = 1,
         // GuestAccountService.MergeChessableBooksAsync (1.171.0): Übernahme eines Gastprofils — das Roh-PGN der (wenigen)
         // Chessable-Kursbücher DIESES Gasts läuft durch den Live-Anhänge-Weg ins Kursbuch des Kontos.
-        ["Services/Accounts/GuestAccountService.cs"] = 1,
+        // + MergeExternalCourseBooksAsync (1.173.0): EIN Kurs aus course-import (Ziel „course") dieses Gasts, sein PGN geht durch den
+        // course-import ins Konto.
+        ["Services/Accounts/GuestAccountService.cs"] = 2,
         // ExtensionGuestController.ChessablePgnAsync (1.171.0): „PGN herunterladen" in RepCheck — EIN Kursbuch, AsNoTracking.
         ["Controllers/Chessable/ExtensionGuestController.cs"] = 1,
     };
@@ -47,6 +49,9 @@ public class BookSourceIncludeGuardTests
         // ImportFileAsync (Teil-/Lücken-Import): Leer-Prüfung per Projektion auf einen bool (lädt keinen Text) und
         // Stub anhängen, um ein noch leeres Roh-PGN erstmalig zu setzen (UPDATE der einen Spalte).
         ["Services/Courses/PgnImportService.cs"] = 2,
+        // ExternalCourseImportService.GetAsync (1.173.0): GET course-import / course-pgn für einen Kurs aus course-import — Projektion
+        // auf den Text EINES Kurses, genau der ist die Antwort.
+        ["Services/Repertoires/ExternalCourseImportService.cs"] = 1,
     };
 
     // .Include(b => b.Source) / .ThenInclude(x => x.Source!) — Lambda-Form, auch mit Klammern um den Parameter.

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.173.0', date: '2026-12-19', changes: [
+      {
+        en: 'RepCheck can now fetch the non-opening courses from chessly.com (tactics, middlegame, endgame — e.g. “Tactics Masterclass”) straight into a private RookHub course instead of a repertoire: one task per line, chapters as on chessly. Fetching again updates the same course; unchanged content writes nothing.',
+        de: 'RepCheck holt die Nicht-Eröffnungskurse von chessly.com (Taktik, Mittelspiel, Endspiel — z. B. „Tactics Masterclass“) jetzt direkt in einen privaten RookHub-Kurs statt in ein Repertoire: eine Aufgabe je Linie, Kapitel wie bei chessly. Erneutes Holen aktualisiert denselben Kurs; gleicher Inhalt schreibt nichts.',
+      },
+    ],
+  },
+  {
     version: '1.172.1', date: '2026-12-19', changes: [
       {
         en: 'Internal: the move-tree download reads the side to move through the shared helper (fixes the red build of 1.171.0); “not imported yet” now carries the code not_imported so RepCheck can tell it apart from an outdated RookHub.',

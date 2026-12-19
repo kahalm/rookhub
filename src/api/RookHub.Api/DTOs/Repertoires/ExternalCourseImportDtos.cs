@@ -13,13 +13,27 @@ public class ExternalCourseImportInputDto
     /// <summary>Art des Repertoires beim ersten Holen: <c>opening</c> (Standard), <c>middlegame</c>, <c>endgame</c> (1.170.0, Chessly).</summary>
     [System.ComponentModel.DataAnnotations.MaxLength(20)]
     public string? Kind { get; set; }
+    /// <summary>
+    /// Wohin der Kurs kommt (1.173.0): <c>repertoire</c> (Standard, auch leer) oder <c>course</c> = persönlicher RookHub-Kurs
+    /// (Kapitel aus [Black], eine Aufgabe je Partie; Chessly-Taktik-/Mittelspiel-/Endspielkurse). Anderes → 400.
+    /// </summary>
+    [System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public string? Target { get; set; }
     public string Pgn { get; set; } = string.Empty;
 }
 
-/// <summary>Ergebnis: in welchem Repertoire der Kurs liegt, ob es neu ist und ob sich etwas geändert hat.</summary>
+/// <summary>
+/// Ergebnis: wo der Kurs liegt (Repertoire ODER Kurs, je nach <see cref="Target"/>), ob er neu ist und ob sich etwas geändert hat.
+/// Ziel <c>course</c>: <see cref="RepertoireId"/> ist <c>null</c>, <see cref="CourseId"/> die Id des RookHub-Kurses (<c>/courses/{id}</c>).
+/// Ziel <c>repertoire</c>: umgekehrt.
+/// </summary>
 public class ExternalCourseImportResultDto
 {
-    public int RepertoireId { get; set; }
+    /// <summary><c>repertoire</c> oder <c>course</c> (1.173.0).</summary>
+    public string Target { get; set; } = "repertoire";
+    public int? RepertoireId { get; set; }
+    /// <summary>Id des RookHub-Kurses (Buch) bei Ziel <c>course</c>, sonst <c>null</c>.</summary>
+    public int? CourseId { get; set; }
     public string Name { get; set; } = string.Empty;
     /// <summary>Repertoire wurde neu angelegt (erstes Holen dieses Kurses).</summary>
     public bool Created { get; set; }
@@ -27,13 +41,22 @@ public class ExternalCourseImportResultDto
     public bool Unchanged { get; set; }
     /// <summary>Partien (Kapitel) im gesendeten PGN.</summary>
     public int Games { get; set; }
+    /// <summary>Ziel <c>course</c>: Aufgaben (ohne Info-Linien) im Kurs nach dem Import; sonst <c>null</c>.</summary>
+    public int? Lines { get; set; }
+    /// <summary>Ziel <c>course</c>: Partien, die der Import verworfen hat (keine spielbare Hauptlinie, kein [Round] …); sonst <c>null</c>.</summary>
+    public int? Invalid { get; set; }
 }
 
 /// <summary>Gespeicherter Stand eines Kurses (GET /api/extension/course-import): die Kursdatei, wie sie zuletzt kam.</summary>
 public class ExternalCourseStoredDto
 {
     public bool Found { get; set; }
+    /// <summary>Wo der gefundene Stand liegt: <c>repertoire</c> oder <c>course</c> (1.173.0); <c>null</c> wenn nichts da.
+    /// Gibt es beides, gilt der jüngere.</summary>
+    public string? Target { get; set; }
     public int? RepertoireId { get; set; }
+    /// <summary>Id des RookHub-Kurses bei <see cref="Target"/> <c>course</c>.</summary>
+    public int? CourseId { get; set; }
     public string? Name { get; set; }
     public string? Pgn { get; set; }
     /// <summary>Partien (Varianten/Kapitel) in der Datei.</summary>
