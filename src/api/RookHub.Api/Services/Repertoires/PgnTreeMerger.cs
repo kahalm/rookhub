@@ -324,7 +324,7 @@ public static partial class PgnTreeMerger
     {
         if (string.IsNullOrWhiteSpace(fen)) return (0, false);
         var parts = fen.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var black = parts.Length > 1 && parts[1] == "b";
+        var black = !FenFields.WhiteToMove(fen);
         var full = parts.Length > 5 && int.TryParse(parts[5], out var f) && f > 0 ? f : 1;
         return ((full - 1) * 2 + (black ? 1 : 0), black);
     }

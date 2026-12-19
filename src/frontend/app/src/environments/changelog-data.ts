@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.172.1', date: '2026-12-19', changes: [
+      {
+        en: 'Internal: the move-tree download reads the side to move through the shared helper (fixes the red build of 1.171.0); “not imported yet” now carries the code not_imported so RepCheck can tell it apart from an outdated RookHub.',
+        de: 'Intern: der Zugbaum-Download liest die Seite am Zug über die gemeinsame Hilfsfunktion (behebt den roten Build von 1.171.0); „noch nicht importiert“ trägt jetzt den Code not_imported, damit RepCheck es von einem zu alten RookHub unterscheiden kann.',
+      },
+    ],
+  },
+  {
     version: '1.172.0', date: '2026-12-19', changes: [
       {
         en: 'Repertoires and courses can now be downloaded in two ways: “Download as lines” (one game per line, as stored) or “Download as tree” (all lines merged into one move tree with variations).',

@@ -116,7 +116,7 @@ public partial class ExtensionGuestController : BaseApiController
                 return BadRequest(new { message = ex.Message });
             }
         }
-        if (string.IsNullOrWhiteSpace(pgn)) return NotFound(new { found = false });
+        if (string.IsNullOrWhiteSpace(pgn)) return NotFound(new { found = false, code = "not_imported", message = "Course not imported yet." });
         if (fmt == "tree")
             return File(Encoding.UTF8.GetBytes(PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), name)), "application/x-chess-pgn", DownloadName(name + " tree"));
         return File(Encoding.UTF8.GetBytes(pgn), "application/x-chess-pgn", DownloadName(name));

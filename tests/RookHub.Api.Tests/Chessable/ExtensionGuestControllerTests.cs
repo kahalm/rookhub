@@ -171,7 +171,9 @@ public class ExtensionGuestControllerTests : IDisposable
     {
         var id = await RealAsync();
         SetUser(id);
-        Assert.IsType<NotFoundObjectResult>(await _controller.CoursePgn("chessable", "999", default));
+        var missing = Assert.IsType<NotFoundObjectResult>(await _controller.CoursePgn("chessable", "999", default));
+        // „nicht importiert“ ist am Code erkennbar — ein nackter 404 heißt für RepCheck „RookHub zu alt“.
+        Assert.Contains("not_imported", System.Text.Json.JsonSerializer.Serialize(missing.Value));
         Assert.IsType<NotFoundObjectResult>(await _controller.CoursePgn("chesscom", "kurs", default));
         Assert.IsType<BadRequestObjectResult>(await _controller.CoursePgn("chessable", "abc", default));
         Assert.IsType<BadRequestObjectResult>(await _controller.CoursePgn("lichess", "x", default));
