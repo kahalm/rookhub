@@ -12,7 +12,7 @@
 | POST | `/api/repertoires/{id}/files` | PGN hochladen (multipart, max 10 MB) |
 | GET | `/api/repertoires/{id}/files/{fileId}` | PGN herunterladen |
 | DELETE | `/api/repertoires/{id}/files/{fileId}` | Datei löschen |
-| GET | `/api/repertoires/{id}/pgn` | Alle PGNs kombiniert |
+| GET | `/api/repertoires/{id}/pgn` | Alle PGNs kombiniert; `?format=tree` (1.172.0) = ohne interne Marker zu einem Zugbaum je Startstellung zusammengeführt (`PgnTreeMerger`, „Als Baum herunterladen“), ungültiges Format 400 |
 | POST | `/api/repertoires/{id}/convert-to-course` | „Repertoire → Kurs umwandeln": legt aus dem kombinierten Repertoire-PGN einen persönlichen Kurs an (`CourseRepertoireConversionService.ConvertRepertoireToCourseAsync` → `CourseService.UploadPersonalCourseAsync`). Nur bei Puzzle-PGN im Chessable-Stil (FEN + Trainingsmarker); reines Eröffnungs-Repertoire → 400, leeres Repertoire → 400 mit `code = "repertoire_empty"`. Nur der Besitzer (verschiebt/löscht das Original) |
 | POST | `/api/repertoires/{id}/share` | „Repertoire mit ausgewählten Personen teilen" (Batch) `{ recipientUserIds[] }` — nur der Besitzer; Empfänger müssen befreundet sein (Admin an alle). Antwort `{ shared, skipped[] }` (Gründe `self`/`not_found`/`not_friends`/`duplicate`); Notification `repertoire_shared`. Empfänger sehen/öffnen/downloaden/trainieren es (eigener SR-Fortschritt), können es NICHT bearbeiten/löschen/weiterteilen. 403 wenn nicht Besitzer |
 | GET | `/api/repertoires/{id}/shares` | Mit welchen Nutzern ist dieses eigene Repertoire geteilt (für den Teilen-Dialog); 403 wenn nicht Besitzer |

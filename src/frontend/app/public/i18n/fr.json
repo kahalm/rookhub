@@ -1985,7 +1985,6 @@
     "pinned": "« {{name}} » épinglé à votre tableau de bord",
     "unpinned": "« {{name}} » désépinglé",
     "pinFailed": "Impossible de mettre à jour l'épinglage",
-    "downloadPgnTooltip": "Télécharger en PGN",
     "downloadFailed": "Le téléchargement du PGN a échoué.",
     "resetConfirm": "Réinitialiser la progression de « {{name}} » ?",
     "loadFailed": "Impossible de charger les cours",

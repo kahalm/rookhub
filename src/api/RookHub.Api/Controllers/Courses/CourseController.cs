@@ -147,12 +147,18 @@ public class CourseController : BaseApiController
         return Ok(await _service.GetLineStatusAsync(GetUserId(), bookId, IsAdmin));
     }
 
-    /// <summary>Lädt das Buch als PGN herunter (ein Spiel je Linie).</summary>
+    /// <summary>Lädt das Buch als PGN herunter: <c>format=lines</c> (Standard) ein Spiel je Linie, <c>format=tree</c>
+    /// (1.172.0) alle Linien als ein Zugbaum je Startstellung (<see cref="PgnTreeMerger"/>, Datei <c>…_tree.pgn</c>).</summary>
     [HttpGet("{bookId}/pgn")]
-    public async Task<IActionResult> DownloadPgn(int bookId)
+    public async Task<IActionResult> DownloadPgn(int bookId, [FromQuery] string? format = null)
     {
+        var fmt = string.IsNullOrWhiteSpace(format) ? "lines" : format.Trim().ToLowerInvariant();
+        if (fmt is not ("lines" or "tree")) return BadRequest(new { message = "Invalid format. Allowed: lines, tree." });
         var (pgn, fileName) = await _pgnExport.GetBookPgnAsync(GetUserId(), bookId, IsAdmin);
-        return PgnDownload(pgn, fileName);
+        if (fmt == "lines") return PgnDownload(pgn, fileName);
+        var baseName = Path.GetFileNameWithoutExtension(fileName);
+        var tree = PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null);
+        return File(System.Text.Encoding.UTF8.GetBytes(tree), "application/x-chess-pgn", baseName + "_tree.pgn");
     }
 
     /// <summary>Lädt EIN Kapitel als PGN herunter (<c>chapter</c> leer = „ohne Kapitel").</summary>

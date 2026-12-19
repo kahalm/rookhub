@@ -1985,7 +1985,6 @@
     "pinned": "«{{name}}» закреплён на вашем дашборде",
     "unpinned": "«{{name}}» откреплён",
     "pinFailed": "Не удалось обновить закрепление",
-    "downloadPgnTooltip": "Скачать в PGN",
     "downloadFailed": "Не удалось скачать PGN.",
     "resetConfirm": "Сбросить прогресс для «{{name}}»?",
     "loadFailed": "Не удалось загрузить курсы",

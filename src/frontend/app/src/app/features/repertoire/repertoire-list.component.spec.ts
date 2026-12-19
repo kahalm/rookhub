@@ -275,11 +275,12 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     fixture.detectChanges();
 
     const labels = menuItemLabels();
-    expect(labels.length).toBe(6);
+    expect(labels.length).toBe(7);
     // Einstellung vor Export (DESIGN 5.5): „Reihenfolge im Training“ zuerst, Löschen zuletzt
     expect(labels[0]).toContain('repertoire.trainOrder.title');
-    expect(labels[5]).toContain('common.delete');
-    expect(labels.join(' ')).toContain('common.downloadPgn');
+    expect(labels[6]).toContain('common.delete');
+    expect(labels.join(' ')).toContain('common.downloadLines');
+    expect(labels.join(' ')).toContain('common.downloadTree');
     expect(labels.join(' ')).toContain('repertoire.list.convertToCourse');
     expect(labels.join(' ')).toContain('repertoire.share.action');
     expect(labels.join(' ')).toContain('common.edit');
@@ -309,17 +310,18 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('noDescription');
   });
 
-  it('geteilte Karte: im Menü nur die eigene Trainings-Reihenfolge und der PGN-Download — keine Besitzer-Aktionen', async () => {
+  it('geteilte Karte: im Menü nur die eigene Trainings-Reihenfolge und die beiden PGN-Downloads — keine Besitzer-Aktionen', async () => {
     const fixture = await render([rep(2, { isShared: true, sharedByUsername: 'noel' })]);
     const trigger = fixture.debugElement.query(By.directive(MatMenuTrigger));
     (trigger.nativeElement as HTMLElement).click();
     fixture.detectChanges();
 
     const labels = menuItemLabels();
-    expect(labels.length).toBe(2);
+    expect(labels.length).toBe(3);
     // auch wer ein fremdes Repertoire trainiert, stellt SEINE Reihenfolge ein (je Nutzer und Repertoire)
     expect(labels[0]).toContain('repertoire.trainOrder.title');
-    expect(labels[1]).toContain('common.downloadPgn');
+    expect(labels[1]).toContain('common.downloadLines');
+    expect(labels[2]).toContain('common.downloadTree');
   });
 
   it('„Reihenfolge im Training“ öffnet den geteilten Dialog für genau dieses Repertoire (mit Namen)', async () => {
@@ -360,6 +362,25 @@ describe('RepertoireListComponent PGN-Download', () => {
 
     expect((click.calls.mostRecent().object as HTMLAnchorElement).download).toBe('Franz_sisch_Rep.pgn');
     expect(await saved!.text()).toBe('[Event "R"]\n\n1. e4 e6 {[%cal Gd7d5]Französisch} 2. d4 *\n');
+  });
+
+  it('„Als Baum herunterladen“ holt format=tree und speichert …_tree.pgn', async () => {
+    let saved: Blob | undefined;
+    spyOn(URL, 'createObjectURL').and.callFake((b: Blob | MediaSource) => { saved = b as Blob; return 'blob:test'; });
+    spyOn(URL, 'revokeObjectURL');
+    const click = spyOn(HTMLAnchorElement.prototype, 'click');
+    const asked: string[] = [];
+    const repertoireService = {
+      getPgnText: (_id: number, format: string) => { asked.push(format); return of('[Event "R"]\n\n1. e4 e5 (1... c5) *\n'); },
+    } as any;
+    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any,
+      { info: () => undefined } as any, { instant: (k: string) => k } as any, {} as any);
+
+    comp.downloadPgn({ id: 3, name: 'Mein Rep' } as any, 'tree');
+
+    expect(asked).toEqual(['tree']);
+    expect((click.calls.mostRecent().object as HTMLAnchorElement).download).toBe('Mein_Rep_tree.pgn');
+    expect(await saved!.text()).toContain('(1... c5)');
   });
 
   it('meldet einen fehlgeschlagenen Download', () => {
@@ -538,7 +559,7 @@ describe('RepertoireListComponent: ganze Karte klickbar', () => {
     const { fixture, card, went, training } = await render(() => of([rep(1)]));
     clickCenter(card.querySelector('[aria-haspopup="menu"]')!);
     fixture.detectChanges();
-    expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('Menü offen').toBe(6);
+    expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('Menü offen').toBe(7);
     // Auch der Menüpunkt „Reihenfolge im Training“ (0.996.0) ist ein Nebenelement: er liegt (im Overlay) über der Karte und
     // öffnet seinen Dialog, nicht das Repertoire.
     const openTrainOrder = spyOn(fixture.componentInstance, 'openTrainOrder');

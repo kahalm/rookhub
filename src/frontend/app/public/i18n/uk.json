@@ -1985,7 +1985,6 @@
     "pinned": "«{{name}}» закріплено на вашій панелі",
     "unpinned": "«{{name}}» відкріплено",
     "pinFailed": "Не вдалося оновити закріплення",
-    "downloadPgnTooltip": "Завантажити як PGN",
     "downloadFailed": "Не вдалося завантажити PGN.",
     "resetConfirm": "Скинути прогрес для «{{name}}»?",
     "loadFailed": "Не вдалося завантажити курси",

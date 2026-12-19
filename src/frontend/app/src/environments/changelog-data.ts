@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.172.0', date: '2026-12-19', changes: [
+      {
+        en: 'Repertoires and courses can now be downloaded in two ways: “Download as lines” (one game per line, as stored) or “Download as tree” (all lines merged into one move tree with variations).',
+        de: 'Repertoires und Kurse lassen sich jetzt auf zwei Arten herunterladen: „Als Linien herunterladen“ (eine Partie je Linie, wie gespeichert) oder „Als Baum herunterladen“ (alle Linien zu einem Zugbaum mit Varianten zusammengeführt).',
+      },
+    ],
+  },
+  {
     version: '1.171.0', date: '2026-12-19', changes: [
       {
         en: 'RepCheck works without a RookHub account: after a one-time consent it imports courses into an anonymous guest profile. Connecting your account later moves everything into it. New in RepCheck: download every imported course as lines (one game per line) or as one big move tree, for guests and connected users.',

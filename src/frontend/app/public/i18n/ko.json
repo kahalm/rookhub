@@ -1985,7 +1985,6 @@
     "pinned": "\"{{name}}\"을(를) 대시보드에 고정했습니다",
     "unpinned": "\"{{name}}\" 고정 해제됨",
     "pinFailed": "고정을 업데이트할 수 없습니다",
-    "downloadPgnTooltip": "PGN으로 다운로드",
     "downloadFailed": "PGN 다운로드에 실패했습니다.",
     "resetConfirm": "\"{{name}}\"의 진행 상황을 초기화할까요?",
     "loadFailed": "코스 로드 실패",

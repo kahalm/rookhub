@@ -180,7 +180,8 @@ public static partial class PgnTreeMerger
         }
 
         var sb = new StringBuilder();
-        var name = string.IsNullOrWhiteSpace(courseName) ? "Course" : courseName!.Trim();
+        var name = !string.IsNullOrWhiteSpace(courseName) ? courseName!.Trim()
+            : games.Select(g => g.Header("Event")).FirstOrDefault(e => !string.IsNullOrWhiteSpace(e) && e != "?")?.Trim() ?? "Course";
         var n = 0;
         foreach (var (_, fen, root, lines) in trees)
         {

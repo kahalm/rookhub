@@ -1985,7 +1985,6 @@
     "pinned": "„{{name}}“ připnut na nástěnku",
     "unpinned": "„{{name}}“ odepnut",
     "pinFailed": "Připnutí se nepodařilo aktualizovat",
-    "downloadPgnTooltip": "Stáhnout jako PGN",
     "downloadFailed": "Stažení PGN se nezdařilo.",
     "resetConfirm": "Resetovat postup pro \"{{name}}\"?",
     "loadFailed": "Načtení kurzů se nezdařilo",

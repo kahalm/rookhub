@@ -1985,7 +1985,6 @@
     "pinned": "“{{name}}” आपके डैशबोर्ड पर पिन किया गया",
     "unpinned": "“{{name}}” अनपिन किया गया",
     "pinFailed": "पिन अपडेट नहीं हो सका",
-    "downloadPgnTooltip": "PGN के रूप में डाउनलोड करें",
     "downloadFailed": "PGN डाउनलोड विफल।",
     "resetConfirm": "\"{{name}}\" की प्रगति रीसेट करें?",
     "loadFailed": "पाठ्यक्रम लोड नहीं हो सके",

@@ -1985,7 +1985,6 @@
     "pinned": "Το «{{name}}» καρφιτσώθηκε στο dashboard σας",
     "unpinned": "Το «{{name}}» ξεκαρφιτσώθηκε",
     "pinFailed": "Δεν ήταν δυνατή η ενημέρωση του καρφιτσώματος",
-    "downloadPgnTooltip": "Λήψη ως PGN",
     "downloadFailed": "Η λήψη PGN απέτυχε.",
     "resetConfirm": "Επαναφορά προόδου για «{{name}}»;",
     "loadFailed": "Αδύνατη φόρτωση μαθημάτων",

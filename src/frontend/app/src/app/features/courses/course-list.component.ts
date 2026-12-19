@@ -137,7 +137,7 @@ export interface CourseSection {
                     [chapters]="chaptersByBook[c.bookId]"
                     (pinToggle)="togglePin(c)"
                     (offlineToggle)="toggleOffline(c)"
-                    (pgnDownload)="downloadPgn(c)"
+                    (pgnDownload)="downloadPgn(c, $event)"
                     (progressReset)="reset(c)"
                     (convertRepertoire)="convertToRepertoire(c)"
                     (linkEdit)="openLinkDialog(c)"
@@ -625,13 +625,13 @@ export class CourseListComponent implements OnInit {
     });
   }
 
-  downloadPgn(course: CourseListItem): void {
+  downloadPgn(course: CourseListItem, format: 'lines' | 'tree' = 'lines'): void {
     this.downloadingPgn = course.bookId;
-    this.courseService.downloadPgn(course.bookId).subscribe({
+    this.courseService.downloadPgn(course.bookId, format).subscribe({
       next: blob => {
         this.downloadingPgn = null;
         const safe = (course.displayName || 'course').replace(/[^A-Za-z0-9]+/g, '_');
-        downloadBlob(blob, `${safe}.pgn`);
+        downloadBlob(blob, format === 'tree' ? `${safe}_tree.pgn` : `${safe}.pgn`);
       },
       error: () => {
         this.downloadingPgn = null;

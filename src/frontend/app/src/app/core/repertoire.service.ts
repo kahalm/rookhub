@@ -365,8 +365,10 @@ export class RepertoireService {
   }
 
   /** Kombinierter PGN-Text (zum Anzeigen, nicht als Blob-Download). */
-  getPgnText(id: number): Observable<string> {
-    return this.http.get(`${this.apiUrl}/${id}/pgn`, { responseType: 'text' });
+  getPgnText(id: number, format: 'lines' | 'tree' = 'lines'): Observable<string> {
+    // format=tree (1.172.0): alle Linien als EIN Zugbaum je Startstellung, serverseitig zusammengeführt.
+    const query = format === 'tree' ? '?format=tree' : '';
+    return this.http.get(`${this.apiUrl}/${id}/pgn${query}`, { responseType: 'text' });
   }
 
   /** „In welchen eigenen Repertoire-Linien kommt diese Stellung vor?" (Repertoire → Kapitel → Linie). */

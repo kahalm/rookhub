@@ -1985,7 +1985,6 @@
     "pinned": "“{{name}}” disematkan ke dasbor Anda",
     "unpinned": "Sematan “{{name}}” dilepas",
     "pinFailed": "Sematan tidak dapat diperbarui",
-    "downloadPgnTooltip": "Unduh sebagai PGN",
     "downloadFailed": "Unduhan PGN gagal.",
     "resetConfirm": "Reset progres untuk \"{{name}}\"?",
     "loadFailed": "Gagal memuat kursus",

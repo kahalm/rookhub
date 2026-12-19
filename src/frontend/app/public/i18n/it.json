@@ -1985,7 +1985,6 @@
     "pinned": "“{{name}}” fissato sulla tua dashboard",
     "unpinned": "“{{name}}” tolto dalla dashboard",
     "pinFailed": "Impossibile aggiornare il fissaggio",
-    "downloadPgnTooltip": "Scarica come PGN",
     "downloadFailed": "Download del PGN non riuscito.",
     "resetConfirm": "Azzerare il progresso di \"{{name}}\"?",
     "loadFailed": "Impossibile caricare i corsi",

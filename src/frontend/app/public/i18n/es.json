@@ -1985,7 +1985,6 @@
     "pinned": "“{{name}}” anclado a tu panel",
     "unpinned": "“{{name}}” desanclado",
     "pinFailed": "No se pudo actualizar el anclaje",
-    "downloadPgnTooltip": "Descargar como PGN",
     "downloadFailed": "Error al descargar el PGN.",
     "resetConfirm": "¿Restablecer el progreso de \"{{name}}\"?",
     "loadFailed": "No se pudieron cargar los cursos",

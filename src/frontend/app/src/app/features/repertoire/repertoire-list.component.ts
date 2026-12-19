@@ -242,9 +242,14 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                 <mat-icon>sort</mat-icon>
                 <span>{{ 'repertoire.trainOrder.title' | translate }}</span>
               </button>
-              <button mat-menu-item (click)="downloadPgn(rep)">
+              <!-- Zwei Downloads (1.172.0): wie gespeichert (eine Partie je Linie) oder als ein Zugbaum. -->
+              <button mat-menu-item class="download-lines" (click)="downloadPgn(rep, 'lines')">
                 <mat-icon>download</mat-icon>
-                <span>{{ 'common.downloadPgn' | translate }}</span>
+                <span>{{ 'common.downloadLines' | translate }}</span>
+              </button>
+              <button mat-menu-item class="download-tree" (click)="downloadPgn(rep, 'tree')">
+                <mat-icon>account_tree</mat-icon>
+                <span>{{ 'common.downloadTree' | translate }}</span>
               </button>
               @if (!rep.isShared) {
                 <button mat-menu-item [disabled]="converting === rep.id" (click)="convertToCourse(rep)">
@@ -532,13 +537,14 @@ export class RepertoireListComponent implements OnInit {
     });
   }
 
-  downloadPgn(rep: Repertoire): void {
+  downloadPgn(rep: Repertoire, format: 'lines' | 'tree' = 'lines'): void {
     // Derselbe Endpunkt beliefert Viewer und Trainer (die brauchen [%alt]) — die internen Marker werden
-    // deshalb erst hier, beim Speichern, entfernt.
-    this.repertoireService.getPgnText(rep.id).subscribe({
+    // deshalb erst hier, beim Speichern, entfernt. Der Baum kommt fertig zusammengeführt vom Server.
+    this.repertoireService.getPgnText(rep.id, format).subscribe({
       next: pgn => {
         const safe = (rep.name || 'repertoire').replace(/[^A-Za-z0-9]+/g, '_');
-        downloadBlob(new Blob([repertoireDownloadPgn(pgn)], { type: 'application/x-chess-pgn' }), `${safe}.pgn`);
+        const name = format === 'tree' ? `${safe}_tree.pgn` : `${safe}.pgn`;
+        downloadBlob(new Blob([repertoireDownloadPgn(pgn)], { type: 'application/x-chess-pgn' }), name);
       },
       error: () => this.snackbar.info(this.translate.instant('common.downloadFailed'))
     });

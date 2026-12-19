@@ -7,6 +7,7 @@ using RookHub.Api.Authorization;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Accounts;
 using RookHub.Api.Exceptions;
+using RookHub.Api.Services;
 using RookHub.Api.Services.Accounts;
 using RookHub.Api.Services.Chessable;
 using RookHub.Api.Services.Courses;
@@ -117,7 +118,7 @@ public partial class ExtensionGuestController : BaseApiController
         }
         if (string.IsNullOrWhiteSpace(pgn)) return NotFound(new { found = false });
         if (fmt == "tree")
-            return File(Encoding.UTF8.GetBytes(PgnTreeMerger.ToTree(pgn, name)), "application/x-chess-pgn", DownloadName(name + " tree"));
+            return File(Encoding.UTF8.GetBytes(PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), name)), "application/x-chess-pgn", DownloadName(name + " tree"));
         return File(Encoding.UTF8.GetBytes(pgn), "application/x-chess-pgn", DownloadName(name));
     }
 

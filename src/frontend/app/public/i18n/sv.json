@@ -1985,7 +1985,6 @@
     "pinned": "”{{name}}” fäst på din översikt",
     "unpinned": "”{{name}}” lossad",
     "pinFailed": "Kunde inte uppdatera fästningen",
-    "downloadPgnTooltip": "Ladda ner som PGN",
     "downloadFailed": "PGN-nedladdningen misslyckades.",
     "resetConfirm": "Återställ framsteg för \"{{name}}\"?",
     "loadFailed": "Kunde inte läsa in kurser",

@@ -1985,7 +1985,6 @@
     "pinned": "“{{name}}” fixado no seu painel",
     "unpinned": "“{{name}}” desafixado",
     "pinFailed": "Não foi possível atualizar a fixação",
-    "downloadPgnTooltip": "Descarregar como PGN",
     "downloadFailed": "A transferência do PGN falhou.",
     "resetConfirm": "Repor progresso de \"{{name}}\"?",
     "loadFailed": "Não foi possível carregar os cursos",

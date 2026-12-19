@@ -1985,7 +1985,6 @@
     "pinned": "«{{name}}» به داشبورد شما سنجاق شد",
     "unpinned": "سنجاق «{{name}}» برداشته شد",
     "pinFailed": "به‌روزرسانی سنجاق ممکن نشد",
-    "downloadPgnTooltip": "دانلود به‌صورت PGN",
     "downloadFailed": "دانلود PGN ناموفق بود.",
     "resetConfirm": "پیشرفت «{{name}}» بازنشانی شود؟",
     "loadFailed": "بارگذاری دوره‌ها ناموفق بود",

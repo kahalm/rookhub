@@ -1985,7 +1985,6 @@
     "pinned": "Đã ghim “{{name}}” lên bảng điều khiển",
     "unpinned": "Đã bỏ ghim “{{name}}”",
     "pinFailed": "Không thể cập nhật ghim",
-    "downloadPgnTooltip": "Tải dưới dạng PGN",
     "downloadFailed": "Tải PGN thất bại.",
     "resetConfirm": "Đặt lại tiến trình cho \"{{name}}\"?",
     "loadFailed": "Không thể tải khóa học",

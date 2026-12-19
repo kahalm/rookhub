@@ -193,13 +193,15 @@ describe('CourseCardComponent Kalkulationsbuch', () => {
     // Beide holen das Roh-PGN aller Wochen (samt Lösung) — der Server sperrt sie dort (404).
     const text = await menuText(true);
     expect(text).toContain('courses.detail.open');            // Menü ist wirklich offen
-    expect(text).not.toContain('courses.downloadPgnTooltip');
+    expect(text).not.toContain('common.downloadLines');
+    expect(text).not.toContain('common.downloadTree');
     expect(text).not.toContain('courses.convertToRepertoireTooltip');
   });
 
   it('normale Kurse behalten PGN-Download und Umwandeln', async () => {
     const text = await menuText(false);
-    expect(text).toContain('courses.downloadPgnTooltip');
+    expect(text).toContain('common.downloadLines');
+    expect(text).toContain('common.downloadTree');
     expect(text).toContain('courses.convertToRepertoireTooltip');
   });
 });

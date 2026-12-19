@@ -1985,7 +1985,6 @@
     "pinned": "ثُبّتت «{{name}}» في لوحة التحكم",
     "unpinned": "أُلغي تثبيت «{{name}}»",
     "pinFailed": "تعذّر تحديث التثبيت",
-    "downloadPgnTooltip": "تنزيل بصيغة PGN",
     "downloadFailed": "فشل تنزيل PGN.",
     "resetConfirm": "إعادة تعيين التقدم لـ \"{{name}}\"؟",
     "loadFailed": "تعذّر تحميل الدورات",

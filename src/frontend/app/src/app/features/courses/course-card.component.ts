@@ -176,10 +176,15 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
                 <!-- PGN-Download und „In Repertoire umwandeln" liefern das Roh-PGN aller Wochen (bei
                      Kalkulationsbüchern samt Lösung) — der Server sperrt beides dort (404). -->
                 @if (!course.isCalculation) {
-                  <button mat-menu-item
-                          [disabled]="course.puzzleCount === 0 || downloadingPgn" (click)="pgnDownload.emit()">
+                  <button mat-menu-item class="download-lines"
+                          [disabled]="course.puzzleCount === 0 || downloadingPgn" (click)="pgnDownload.emit('lines')">
                     <mat-icon>download</mat-icon>
-                    <span>{{ 'courses.downloadPgnTooltip' | translate }}</span>
+                    <span>{{ 'common.downloadLines' | translate }}</span>
+                  </button>
+                  <button mat-menu-item class="download-tree"
+                          [disabled]="course.puzzleCount === 0 || downloadingPgn" (click)="pgnDownload.emit('tree')">
+                    <mat-icon>account_tree</mat-icon>
+                    <span>{{ 'common.downloadTree' | translate }}</span>
                   </button>
                 }
                 <button mat-menu-item
@@ -423,7 +428,8 @@ export class CourseCardComponent {
 
   @Output() pinToggle = new EventEmitter<void>();
   @Output() offlineToggle = new EventEmitter<void>();
-  @Output() pgnDownload = new EventEmitter<void>();
+  /** „Als Linien“ bzw. „Als Baum herunterladen“ (1.172.0). */
+  @Output() pgnDownload = new EventEmitter<'lines' | 'tree'>();
   @Output() progressReset = new EventEmitter<void>();
   @Output() convertRepertoire = new EventEmitter<void>();
   @Output() linkEdit = new EventEmitter<void>();

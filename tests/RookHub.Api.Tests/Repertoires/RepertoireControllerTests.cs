@@ -413,6 +413,24 @@ public class RepertoireControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task GetCombinedPgn_FormatTree_ReturnsOneTree()
+    {
+        var user = await CreateUserAsync();
+        var rep = await CreateRepertoireAsync(user.Id);
+        _db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn",
+            PgnContent = "[Event \"Rep\"]\n\n1. e4 e5 2. Nf3 *\n\n[Event \"Rep\"]\n\n1. e4 c5 *\n", FileSize = 60 });
+        await _db.SaveChangesAsync();
+        SetUser(user.Id);
+
+        var lines = Assert.IsType<ContentResult>(await _controller.GetCombinedPgn(rep.Id));
+        Assert.Contains("1. e4 c5", lines.Content);
+        var tree = Assert.IsType<ContentResult>(await _controller.GetCombinedPgn(rep.Id, "tree"));
+        Assert.Contains("1. e4 e5 (1... c5) 2. Nf3 *", tree.Content);
+        Assert.Contains("[Event \"Rep\"]", tree.Content);
+        Assert.IsType<BadRequestObjectResult>(await _controller.GetCombinedPgn(rep.Id, "zip"));
+    }
+
+    [Fact]
     public async Task GetCombinedPgn_ReturnsNotFound_WhenMissing()
     {
         var user = await CreateUserAsync();

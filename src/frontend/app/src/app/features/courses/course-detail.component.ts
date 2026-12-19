@@ -530,10 +530,11 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     }));
   }
 
-  downloadPgn(): void {
+  downloadPgn(format: 'lines' | 'tree' = 'lines'): void {
     if (!this.detail) return;
-    const name = this.detail.fileName || `course-${this.bookId}.pgn`;
-    this.subs.add(this.courses.downloadPgn(this.bookId).subscribe({
+    const file = this.detail.fileName || `course-${this.bookId}.pgn`;
+    const name = format === 'tree' ? file.replace(/\.pgn$/i, '') + '_tree.pgn' : file;
+    this.subs.add(this.courses.downloadPgn(this.bookId, format).subscribe({
       next: blob => downloadBlob(blob, name),
       error: () => this.fail('courses.downloadFailed'),
     }));

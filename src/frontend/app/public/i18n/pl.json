@@ -1985,7 +1985,6 @@
     "pinned": "„{{name}}” przypięty do pulpitu",
     "unpinned": "„{{name}}” odpięty",
     "pinFailed": "Nie udało się zaktualizować przypięcia",
-    "downloadPgnTooltip": "Pobierz jako PGN",
     "downloadFailed": "Pobieranie PGN nie powiodło się.",
     "resetConfirm": "Zresetować postęp dla „{{name}}”?",
     "loadFailed": "Nie udało się załadować kursów",

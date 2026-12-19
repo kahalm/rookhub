@@ -1985,7 +1985,6 @@
     "pinned": "„{{name}}” fixat pe panou",
     "unpinned": "„{{name}}” desprins",
     "pinFailed": "Fixarea nu a putut fi actualizată",
-    "downloadPgnTooltip": "Descarcă ca PGN",
     "downloadFailed": "Descărcarea PGN a eșuat.",
     "resetConfirm": "Resetezi progresul pentru „{{name}}“?",
     "loadFailed": "Cursurile nu au putut fi încărcate",

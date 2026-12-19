@@ -132,9 +132,10 @@ export class CourseApi {
     return this.http.get<CourseLineEbookRef[]>(`/api/courses/${bookId}/ebook-refs`);
   }
 
-  /** Lädt das Buch als PGN (ein Spiel je Linie). */
-  downloadPgn(bookId: number): Observable<Blob> {
-    return this.http.get(`/api/courses/${bookId}/pgn`, { responseType: 'blob' });
+  /** Lädt das Buch als PGN: `lines` = ein Spiel je Linie, `tree` = alle Linien als ein Zugbaum (1.172.0). */
+  downloadPgn(bookId: number, format: 'lines' | 'tree' = 'lines'): Observable<Blob> {
+    const query = format === 'tree' ? '?format=tree' : '';
+    return this.http.get(`/api/courses/${bookId}/pgn${query}`, { responseType: 'blob' });
   }
 
   /** Lädt EIN Kapitel als PGN (`chapter` null = „ohne Kapitel"); Varianten und Kommentare bleiben erhalten. */

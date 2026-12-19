@@ -992,6 +992,28 @@ public class CourseControllerTests : IDisposable
         var (raw, _) = await new CoursePgnExportService(_db).GetBookPgnAsync(UserId, book.Id, isAdmin: true);
         Assert.Contains("[%alt c5 e5]", raw);
     }
+
+    [Fact]
+    public async Task DownloadPgn_FormatTree_MergesLines_WithoutInternalMarkers()
+    {
+        var source = "[Event \"K\"]\n[Round \"001.001\"]\n[Black \"Kap\"]\n\n1. e4 e6 {[%alt c5]Französisch} 2. d4 *\n\n"
+                   + "[Event \"K\"]\n[Round \"001.002\"]\n[Black \"Kap\"]\n\n1. e4 c6 2. d4 *\n";
+        var book = new Book { FileName = "baum.pgn", DisplayName = "Baum", OwnerUserId = UserId, Source = new BookSource { SourcePgn = source },
+            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow };
+        _db.Books.Add(book);
+        await _db.SaveChangesAsync();
+        _db.BookPuzzles.Add(new BookPuzzle { LineId = "baum.pgn:001.001", BookId = book.Id, BookFileName = "baum.pgn",
+            Round = "001.001", Chapter = "Kap", Fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", Moves = "e2e4 e7e6 d2d4" });
+        await _db.SaveChangesAsync();
+
+        var file = Assert.IsType<FileContentResult>(await _controller.DownloadPgn(book.Id, "tree"));
+        var text = System.Text.Encoding.UTF8.GetString(file.FileContents);
+        Assert.EndsWith("_tree.pgn", file.FileDownloadName);
+        Assert.Contains("1. e4 e6 (1... c6 2. d4) 2. d4 *", text.Replace("\n", " ").Replace("{Französisch} ", ""));
+        Assert.DoesNotContain("[%alt", text);
+        Assert.IsType<BadRequestObjectResult>(await _controller.DownloadPgn(book.Id, "zip"));
+    }
+
     [Fact]
     public async Task Create_WithOpeningRepertoirePgn_SaysUploadItAsRepertoire_AndCreatesNoBook()
     {

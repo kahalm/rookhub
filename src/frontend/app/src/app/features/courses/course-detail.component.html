@@ -181,9 +181,13 @@
             }
             <!-- Kalkulationsbuch: kein PGN-Download (Server-Sperre, alle Wochen samt Lösung). -->
             @if (!d.isCalculation) {
-              <button mat-menu-item (click)="downloadPgn()" [disabled]="d.totalLines === 0">
+              <button mat-menu-item class="download-lines" (click)="downloadPgn('lines')" [disabled]="d.totalLines === 0">
                 <mat-icon>download</mat-icon>
-                <span>{{ 'common.downloadPgn' | translate }}</span>
+                <span>{{ 'common.downloadLines' | translate }}</span>
+              </button>
+              <button mat-menu-item class="download-tree" (click)="downloadPgn('tree')" [disabled]="d.totalLines === 0">
+                <mat-icon>account_tree</mat-icon>
+                <span>{{ 'common.downloadTree' | translate }}</span>
               </button>
             }
             <!-- Kurs als E-Book (EPUB, Kindle): nur Besitzer/Admin, keine Kalkulationsbücher (Server prüft dasselbe). -->

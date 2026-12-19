@@ -1985,7 +1985,6 @@
     "pinned": "\"{{name}}\" panelinize sabitlendi",
     "unpinned": "\"{{name}}\" sabitlemesi kaldırıldı",
     "pinFailed": "Sabitleme güncellenemedi",
-    "downloadPgnTooltip": "PGN olarak indir",
     "downloadFailed": "PGN indirme başarısız oldu.",
     "resetConfirm": "\"{{name}}\" için ilerleme sıfırlansın mı?",
     "loadFailed": "Kurslar yüklenemedi",

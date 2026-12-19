@@ -1985,7 +1985,6 @@
     "pinned": "\"{{name}}\" vastgezet op je dashboard",
     "unpinned": "\"{{name}}\" losgemaakt",
     "pinFailed": "Kon het vastzetten niet bijwerken",
-    "downloadPgnTooltip": "Als PGN downloaden",
     "downloadFailed": "PGN-download mislukt.",
     "resetConfirm": "Voortgang resetten voor \"{{name}}\"?",
     "loadFailed": "Cursussen laden mislukt",

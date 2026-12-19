@@ -1985,7 +1985,6 @@
     "pinned": "「{{name}}」をダッシュボードにピン留めしました",
     "unpinned": "「{{name}}」のピン留めを外しました",
     "pinFailed": "ピン留めを更新できませんでした",
-    "downloadPgnTooltip": "PGN でダウンロード",
     "downloadFailed": "PGN のダウンロードに失敗しました。",
     "resetConfirm": "「{{name}}」の進捗をリセットしますか？",
     "loadFailed": "コースの読み込みに失敗しました",

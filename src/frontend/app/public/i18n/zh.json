@@ -1985,7 +1985,6 @@
     "pinned": "已将“{{name}}”置顶到你的仪表板",
     "unpinned": "已取消置顶“{{name}}”",
     "pinFailed": "无法更新置顶",
-    "downloadPgnTooltip": "下载为 PGN",
     "downloadFailed": "PGN 下载失败。",
     "resetConfirm": "重置「{{name}}」的进度？",
     "loadFailed": "加载课程失败",

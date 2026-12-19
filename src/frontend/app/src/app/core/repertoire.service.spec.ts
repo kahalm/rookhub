@@ -70,6 +70,13 @@ describe('RepertoireService', () => {
     expect(httpMock.expectOne('/api/repertoires/5').request.method).toBe('GET');
   });
 
+  it('getPgnText asks for the merged tree with format=tree', () => {
+    service.getPgnText(5, 'tree').subscribe();
+    const req = httpMock.expectOne('/api/repertoires/5/pgn?format=tree');
+    expect(req.request.responseType).toBe('text');
+    req.flush('1. e4 *');
+  });
+
   it('getPgnText requests the pgn route as text', () => {
     service.getPgnText(5).subscribe();
     const req = httpMock.expectOne('/api/repertoires/5/pgn');
