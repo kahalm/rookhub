@@ -246,6 +246,25 @@ public partial class ExtensionController : BaseApiController
     internal const long ShareLineRequestLimit = 64 * 1024;
 
     /// <summary>
+    /// Kurs einer anderen Lernseite als Repertoire (RepCheck „Kurs holen" auf chessiverse.com): <c>{ source, courseId,
+    /// courseName?, pgn }</c>. Das erste Holen legt ein Repertoire an, jedes weitere ersetzt die Datei dieses Kurses
+    /// (<see cref="ExternalCourseImportService"/>). Unbekannte Quelle, ungültige Kurs-Id oder kein PGN → 400. Der Dienst kommt
+    /// per <c>[FromServices]</c>, damit der Konstruktor nicht wächst.
+    /// </summary>
+    [HttpPost("course-import")]
+    [RequestSizeLimit(CourseImportRequestLimit)]
+    [EnableRateLimiting("extension-sink")]
+    public async Task<ActionResult<ExternalCourseImportResultDto>> ImportExternalCourse(
+        [FromBody] ExternalCourseImportInputDto dto, [FromServices] ExternalCourseImportService import)
+    {
+        if (dto == null) return BadRequest(new { message = "Body required." });
+        return Ok(await import.ImportAsync(GetUserId(), dto));
+    }
+
+    /// <summary>Rumpf-Deckel von course-import: eine PGN-Datei darf 10 MB haben (<see cref="RepertoireService.MaxFileSize"/>), JSON-Hülle dazu.</summary>
+    internal const long CourseImportRequestLimit = 12 * 1024 * 1024;
+
+    /// <summary>
     /// Welche Partien der Uebersicht (chess.com/lichess) liegen schon bei RookHub? Die Erweiterung zeigt
     /// dort dann ein Haekchen statt des Sende-Knopfs — und, wenn eine Analyse laeuft, deren Fortschritt.
     /// </summary>

@@ -80,6 +80,8 @@ public static partial class DomainServicesSetup
     private static void AddRepertoireServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<RepertoireService>();
+        // Kurs einer anderen Lernseite (chessiverse.com) als Repertoire, von RepCheck geschickt (POST /api/extension/course-import).
+        services.AddScoped<ExternalCourseImportService>();
         services.AddScoped<RepertoireTrainingService>();
         services.AddScoped<RepertoireAnalyzeService>();
         // Eigener Cache der Positions-Sets MIT Größengrenze (Size = Stellungen; Codereview N8-005) — der allgemeine

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.168.0', date: '2026-12-19', changes: [
+      {
+        en: 'RepCheck can now fetch a course from chessiverse.com in your browser and save it as an opening repertoire; fetching it again replaces the course file in the same repertoire.',
+        de: 'RepCheck kann jetzt einen Kurs von chessiverse.com im Browser holen und als Eröffnungsrepertoire ablegen; erneutes Holen ersetzt die Kursdatei im selben Repertoire.',
+      },
+    ],
+  },
+  {
     version: '1.167.3', date: '2026-12-18', changes: [
       {
         en: 'Course translation: lines with many moves and little text are no longer rejected because German piece letters such as “De2” or “Le7” looked like words of another language.',
