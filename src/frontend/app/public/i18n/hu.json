@@ -187,7 +187,8 @@
     "visitors": "RookHub világszerte",
     "leagueHub": "LeagueHub",
     "trainingVideos": "Edzői órák",
-    "analysisRooms": "Elemzőszobáim"
+    "analysisRooms": "Elemzőszobáim",
+    "myVideos": "Videóim"
   },
   "app": {
     "changelogTitle": "Változásnapló",
@@ -8487,6 +8488,38 @@
         "boardOne": "klasszikus játszma",
         "onlineOne": "játszma online"
       }
+    }
+  },
+  "userVideos": {
+    "title": "Videóim",
+    "intro": "A megvásárolt kurzusleckék videói, a RepCheckkel privátan mentve. Csak te látod őket.",
+    "empty": "Még nincs mentett videó.",
+    "emptyHint": "Videókat a RepCheckkel adhatsz hozzá: nyiss meg egy leckét a chessly.com vagy a chessable.com oldalon, és kattints a „Save video” gombra.",
+    "summary": "{{count}} videó · {{size}}",
+    "summaryOne": "1 videó · {{size}}",
+    "notConfigured": "Ezen a szerveren még nincs beállítva videótárhely.",
+    "notFound": "Ez a videó már nem létezik.",
+    "noChapter": "Fejezet nélkül",
+    "noCourse": "Kurzus nélkül",
+    "lesson": "{{no}}. lecke",
+    "untitled": "Cím nélküli videó",
+    "subtitles": "Felirat",
+    "closePlayer": "Videó bezárása",
+    "deleteLabel": "Videó törlése: {{title}}",
+    "deleteConfirm": "Törlöd a(z) „{{title}}” videót? Ez nem vonható vissza.",
+    "deleted": "Videó törölve.",
+    "deleteFailed": "A videót nem sikerült törölni.",
+    "player": {
+      "markers": "Szakaszok",
+      "transcript": "Átirat",
+      "showTranscript": "Átirat megjelenítése",
+      "hideTranscript": "Átirat elrejtése",
+      "failed": "A videót nem sikerült lejátszani."
+    },
+    "panel": {
+      "course": "Videók ehhez a kurzushoz",
+      "repertoire": "Videók ehhez a repertoárhoz",
+      "all": "Összes videóm"
     }
   }
 }

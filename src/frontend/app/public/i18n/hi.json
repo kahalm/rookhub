@@ -372,7 +372,8 @@
     "maxims": "अंगूठे के नियम",
     "visitors": "दुनिया भर में RookHub",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "कोच के सत्र"
+    "trainingVideos": "कोच के सत्र",
+    "myVideos": "मेरे वीडियो"
   },
   "app": {
     "changelogTitle": "चेंजलॉग",
@@ -7014,5 +7015,37 @@
     "invalid": "यह लिंक अधूरा है। Real Chess Training से फिर शुरू करें।",
     "failed": "यह काम नहीं किया। कृपया फिर से कोशिश करें।",
     "back": "Real Chess Training पर वापस"
+  },
+  "userVideos": {
+    "title": "मेरे वीडियो",
+    "intro": "आपके खरीदे गए कोर्स पाठों के वीडियो, RepCheck से निजी रूप से सहेजे गए। इन्हें केवल आप देख सकते हैं।",
+    "empty": "अभी तक कोई वीडियो सहेजा नहीं गया।",
+    "emptyHint": "वीडियो RepCheck से जुड़ते हैं: chessly.com या chessable.com पर कोई पाठ खोलें और “Save video” पर क्लिक करें।",
+    "summary": "{{count}} वीडियो · {{size}}",
+    "summaryOne": "1 वीडियो · {{size}}",
+    "notConfigured": "इस सर्वर पर अभी वीडियो संग्रहण सेट नहीं है।",
+    "notFound": "यह वीडियो अब मौजूद नहीं है।",
+    "noChapter": "बिना अध्याय",
+    "noCourse": "बिना कोर्स",
+    "lesson": "पाठ {{no}}",
+    "untitled": "बिना शीर्षक का वीडियो",
+    "subtitles": "उपशीर्षक",
+    "closePlayer": "वीडियो बंद करें",
+    "deleteLabel": "वीडियो हटाएँ: {{title}}",
+    "deleteConfirm": "वीडियो “{{title}}” हटाएँ? इसे पूर्ववत नहीं किया जा सकता।",
+    "deleted": "वीडियो हटा दिया गया।",
+    "deleteFailed": "वीडियो हटाया नहीं जा सका।",
+    "player": {
+      "markers": "खंड",
+      "transcript": "प्रतिलेख",
+      "showTranscript": "प्रतिलेख दिखाएँ",
+      "hideTranscript": "प्रतिलेख छिपाएँ",
+      "failed": "वीडियो चलाया नहीं जा सका।"
+    },
+    "panel": {
+      "course": "इस कोर्स के वीडियो",
+      "repertoire": "इस रेपर्टरी के वीडियो",
+      "all": "मेरे सभी वीडियो"
+    }
   }
 }

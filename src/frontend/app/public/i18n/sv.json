@@ -372,7 +372,8 @@
     "maxims": "Tumregler",
     "visitors": "RookHub i världen",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Tränarlektioner"
+    "trainingVideos": "Tränarlektioner",
+    "myVideos": "Mina videor"
   },
   "app": {
     "changelogTitle": "Ändringslogg",
@@ -7014,5 +7015,37 @@
     "invalid": "Länken är ofullständig. Börja om från Real Chess Training.",
     "failed": "Det gick inte. Försök igen.",
     "back": "Tillbaka till Real Chess Training"
+  },
+  "userVideos": {
+    "title": "Mina videor",
+    "intro": "Videor från lektionerna i kurser du har köpt, sparade privat med RepCheck. Bara du kan se dem.",
+    "empty": "Inga videor sparade ännu.",
+    "emptyHint": "Videor lägger du till med RepCheck: öppna en lektion på chessly.com eller chessable.com och klicka på ”Save video”.",
+    "summary": "{{count}} videor · {{size}}",
+    "summaryOne": "1 video · {{size}}",
+    "notConfigured": "Ingen videolagring är konfigurerad på den här servern ännu.",
+    "notFound": "Den här videon finns inte längre.",
+    "noChapter": "Utan kapitel",
+    "noCourse": "Utan kurs",
+    "lesson": "Lektion {{no}}",
+    "untitled": "Video utan titel",
+    "subtitles": "Undertexter",
+    "closePlayer": "Stäng video",
+    "deleteLabel": "Radera video: {{title}}",
+    "deleteConfirm": "Radera videon ”{{title}}”? Det går inte att ångra.",
+    "deleted": "Videon har raderats.",
+    "deleteFailed": "Videon kunde inte raderas.",
+    "player": {
+      "markers": "Avsnitt",
+      "transcript": "Transkription",
+      "showTranscript": "Visa transkription",
+      "hideTranscript": "Dölj transkription",
+      "failed": "Videon kunde inte spelas upp."
+    },
+    "panel": {
+      "course": "Videor till den här kursen",
+      "repertoire": "Videor till den här repertoaren",
+      "all": "Alla mina videor"
+    }
   }
 }

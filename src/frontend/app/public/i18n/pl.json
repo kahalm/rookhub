@@ -372,7 +372,8 @@
     "maxims": "Zasady praktyczne",
     "visitors": "RookHub na świecie",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Lekcje z trenerem"
+    "trainingVideos": "Lekcje z trenerem",
+    "myVideos": "Moje filmy"
   },
   "app": {
     "changelogTitle": "Lista zmian",
@@ -7014,5 +7015,37 @@
     "invalid": "Ten link jest niekompletny. Zacznij ponownie w Real Chess Training.",
     "failed": "Nie udało się. Spróbuj ponownie.",
     "back": "Wróć do Real Chess Training"
+  },
+  "userVideos": {
+    "title": "Moje filmy",
+    "intro": "Filmy z lekcji kupionych kursów, zapisane prywatnie za pomocą RepCheck. Widzisz je tylko ty.",
+    "empty": "Nie zapisano jeszcze żadnych filmów.",
+    "emptyHint": "Filmy dodajesz przez RepCheck: otwórz lekcję na chessly.com lub chessable.com i kliknij „Save video”.",
+    "summary": "Filmy: {{count}} · {{size}}",
+    "summaryOne": "1 film · {{size}}",
+    "notConfigured": "Na tym serwerze nie skonfigurowano jeszcze miejsca na filmy.",
+    "notFound": "Ten film już nie istnieje.",
+    "noChapter": "Bez rozdziału",
+    "noCourse": "Bez kursu",
+    "lesson": "Lekcja {{no}}",
+    "untitled": "Film bez tytułu",
+    "subtitles": "Napisy",
+    "closePlayer": "Zamknij film",
+    "deleteLabel": "Usuń film: {{title}}",
+    "deleteConfirm": "Usunąć film „{{title}}”? Tej operacji nie można cofnąć.",
+    "deleted": "Film usunięty.",
+    "deleteFailed": "Nie udało się usunąć filmu.",
+    "player": {
+      "markers": "Sekcje",
+      "transcript": "Transkrypcja",
+      "showTranscript": "Pokaż transkrypcję",
+      "hideTranscript": "Ukryj transkrypcję",
+      "failed": "Nie udało się odtworzyć filmu."
+    },
+    "panel": {
+      "course": "Filmy do tego kursu",
+      "repertoire": "Filmy do tego repertuaru",
+      "all": "Wszystkie moje filmy"
+    }
   }
 }

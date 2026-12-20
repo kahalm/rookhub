@@ -372,7 +372,8 @@
     "maxims": "Практичні правила",
     "visitors": "RookHub у світі",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Заняття з тренером"
+    "trainingVideos": "Заняття з тренером",
+    "myVideos": "Мої відео"
   },
   "app": {
     "changelogTitle": "Список змін",
@@ -7014,5 +7015,37 @@
     "invalid": "Посилання неповне. Почни знову в Real Chess Training.",
     "failed": "Не вийшло. Спробуй ще раз.",
     "back": "Назад до Real Chess Training"
+  },
+  "userVideos": {
+    "title": "Мої відео",
+    "intro": "Відео уроків придбаних курсів, збережені приватно через RepCheck. Бачиш їх лише ти.",
+    "empty": "Збережених відео поки немає.",
+    "emptyHint": "Відео додаються через RepCheck: відкрий урок на chessly.com або chessable.com і натисни «Save video».",
+    "summary": "Відео: {{count}} · {{size}}",
+    "summaryOne": "1 відео · {{size}}",
+    "notConfigured": "На цьому сервері ще не налаштовано сховище для відео.",
+    "notFound": "Цього відео більше немає.",
+    "noChapter": "Без розділу",
+    "noCourse": "Без курсу",
+    "lesson": "Урок {{no}}",
+    "untitled": "Відео без назви",
+    "subtitles": "Субтитри",
+    "closePlayer": "Закрити відео",
+    "deleteLabel": "Видалити відео: {{title}}",
+    "deleteConfirm": "Видалити відео «{{title}}»? Цю дію не можна скасувати.",
+    "deleted": "Відео видалено.",
+    "deleteFailed": "Не вдалося видалити відео.",
+    "player": {
+      "markers": "Частини",
+      "transcript": "Розшифровка",
+      "showTranscript": "Показати розшифровку",
+      "hideTranscript": "Сховати розшифровку",
+      "failed": "Не вдалося відтворити відео."
+    },
+    "panel": {
+      "course": "Відео до цього курсу",
+      "repertoire": "Відео до цього репертуару",
+      "all": "Усі мої відео"
+    }
   }
 }

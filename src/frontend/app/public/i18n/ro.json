@@ -372,7 +372,8 @@
     "maxims": "Reguli practice",
     "visitors": "RookHub în lume",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Ore cu antrenorul"
+    "trainingVideos": "Ore cu antrenorul",
+    "myVideos": "Videoclipurile mele"
   },
   "app": {
     "changelogTitle": "Jurnal de modificări",
@@ -7014,5 +7015,37 @@
     "invalid": "Acest link este incomplet. Începe din nou de la Real Chess Training.",
     "failed": "Nu a funcționat. Încearcă din nou.",
     "back": "Înapoi la Real Chess Training"
+  },
+  "userVideos": {
+    "title": "Videoclipurile mele",
+    "intro": "Videoclipurile lecțiilor din cursurile cumpărate, salvate privat cu RepCheck. Doar tu le poți vedea.",
+    "empty": "Încă nu ai salvat niciun videoclip.",
+    "emptyHint": "Videoclipurile se adaugă cu RepCheck: deschide o lecție pe chessly.com sau chessable.com și apasă „Save video”.",
+    "summary": "{{count}} videoclipuri · {{size}}",
+    "summaryOne": "1 videoclip · {{size}}",
+    "notConfigured": "Pe acest server nu este încă configurat un spațiu de stocare pentru videoclipuri.",
+    "notFound": "Acest videoclip nu mai există.",
+    "noChapter": "Fără capitol",
+    "noCourse": "Fără curs",
+    "lesson": "Lecția {{no}}",
+    "untitled": "Videoclip fără titlu",
+    "subtitles": "Subtitrări",
+    "closePlayer": "Închide videoclipul",
+    "deleteLabel": "Șterge videoclipul: {{title}}",
+    "deleteConfirm": "Ștergi videoclipul „{{title}}”? Acțiunea nu poate fi anulată.",
+    "deleted": "Videoclip șters.",
+    "deleteFailed": "Videoclipul nu a putut fi șters.",
+    "player": {
+      "markers": "Secțiuni",
+      "transcript": "Transcriere",
+      "showTranscript": "Arată transcrierea",
+      "hideTranscript": "Ascunde transcrierea",
+      "failed": "Videoclipul nu a putut fi redat."
+    },
+    "panel": {
+      "course": "Videoclipuri pentru acest curs",
+      "repertoire": "Videoclipuri pentru acest repertoriu",
+      "all": "Toate videoclipurile mele"
+    }
   }
 }

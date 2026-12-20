@@ -408,7 +408,8 @@
     "visitors": "RookHub weltweit",
     "leagueHub": "LeagueHub",
     "trainingVideos": "Trainerstunden",
-    "analysisRooms": "Meine Analyseräume"
+    "analysisRooms": "Meine Analyseräume",
+    "myVideos": "Meine Videos"
   },
   "app": {
     "changelogTitle": "Changelog",
@@ -8487,6 +8488,38 @@
         "boardOne": "klassische Partie",
         "onlineOne": "Partie online"
       }
+    }
+  },
+  "userVideos": {
+    "title": "Meine Videos",
+    "intro": "Videos deiner gekauften Kurs-Lektionen, privat gesichert mit RepCheck. Nur du siehst sie.",
+    "empty": "Noch keine Videos gesichert.",
+    "emptyHint": "Videos kommen über RepCheck dazu: Öffne eine Lektion auf chessly.com oder chessable.com und klicke auf „Video sichern“.",
+    "summary": "{{count}} Videos · {{size}}",
+    "summaryOne": "1 Video · {{size}}",
+    "notConfigured": "Auf diesem Server ist noch kein Speicherort für Videos eingerichtet.",
+    "notFound": "Dieses Video gibt es nicht mehr.",
+    "noChapter": "Ohne Kapitel",
+    "noCourse": "Ohne Kurs",
+    "lesson": "Lektion {{no}}",
+    "untitled": "Video ohne Titel",
+    "subtitles": "Untertitel",
+    "closePlayer": "Video schließen",
+    "deleteLabel": "Video löschen: {{title}}",
+    "deleteConfirm": "Das Video „{{title}}“ löschen? Das lässt sich nicht rückgängig machen.",
+    "deleted": "Video gelöscht.",
+    "deleteFailed": "Das Video konnte nicht gelöscht werden.",
+    "player": {
+      "markers": "Abschnitte",
+      "transcript": "Transkript",
+      "showTranscript": "Transkript zeigen",
+      "hideTranscript": "Transkript ausblenden",
+      "failed": "Das Video konnte nicht abgespielt werden."
+    },
+    "panel": {
+      "course": "Videos zu diesem Kurs",
+      "repertoire": "Videos zu diesem Repertoire",
+      "all": "Alle meine Videos"
     }
   }
 }

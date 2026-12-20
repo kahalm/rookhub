@@ -372,7 +372,8 @@
     "maxims": "Kinh nghiệm thực hành",
     "visitors": "RookHub trên thế giới",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Buổi học với huấn luyện viên"
+    "trainingVideos": "Buổi học với huấn luyện viên",
+    "myVideos": "Video của tôi"
   },
   "app": {
     "changelogTitle": "Nhật ký thay đổi",
@@ -7014,5 +7015,37 @@
     "invalid": "Liên kết này không đầy đủ. Hãy bắt đầu lại từ Real Chess Training.",
     "failed": "Không thành công. Vui lòng thử lại.",
     "back": "Quay lại Real Chess Training"
+  },
+  "userVideos": {
+    "title": "Video của tôi",
+    "intro": "Video các bài học trong khóa học bạn đã mua, được lưu riêng tư bằng RepCheck. Chỉ bạn mới xem được.",
+    "empty": "Chưa có video nào được lưu.",
+    "emptyHint": "Video được thêm bằng RepCheck: mở một bài học trên chessly.com hoặc chessable.com rồi nhấn “Save video”.",
+    "summary": "{{count}} video · {{size}}",
+    "summaryOne": "1 video · {{size}}",
+    "notConfigured": "Máy chủ này chưa được thiết lập nơi lưu trữ video.",
+    "notFound": "Video này không còn tồn tại.",
+    "noChapter": "Không có chương",
+    "noCourse": "Không có khóa học",
+    "lesson": "Bài {{no}}",
+    "untitled": "Video không có tiêu đề",
+    "subtitles": "Phụ đề",
+    "closePlayer": "Đóng video",
+    "deleteLabel": "Xóa video: {{title}}",
+    "deleteConfirm": "Xóa video “{{title}}”? Không thể hoàn tác.",
+    "deleted": "Đã xóa video.",
+    "deleteFailed": "Không thể xóa video.",
+    "player": {
+      "markers": "Các phần",
+      "transcript": "Bản ghi lời",
+      "showTranscript": "Hiện bản ghi lời",
+      "hideTranscript": "Ẩn bản ghi lời",
+      "failed": "Không thể phát video."
+    },
+    "panel": {
+      "course": "Video cho khóa học này",
+      "repertoire": "Video cho bộ khai cuộc này",
+      "all": "Tất cả video của tôi"
+    }
   }
 }

@@ -372,7 +372,8 @@
     "maxims": "قواعد عامة",
     "visitors": "RookHub حول العالم",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "حصص المدرب"
+    "trainingVideos": "حصص المدرب",
+    "myVideos": "مقاطع الفيديو الخاصة بي"
   },
   "app": {
     "changelogTitle": "سجل التغييرات",
@@ -7014,5 +7015,37 @@
     "invalid": "هذا الرابط غير مكتمل. ابدأ من جديد من Real Chess Training.",
     "failed": "لم ينجح ذلك. يُرجى المحاولة مرة أخرى.",
     "back": "العودة إلى Real Chess Training"
+  },
+  "userVideos": {
+    "title": "مقاطع الفيديو الخاصة بي",
+    "intro": "مقاطع فيديو دروس الدورات التي اشتريتها، محفوظة بشكل خاص عبر RepCheck. أنت فقط من يراها.",
+    "empty": "لم تُحفظ أي مقاطع فيديو بعد.",
+    "emptyHint": "تُضاف مقاطع الفيديو عبر RepCheck: افتح درسًا على chessly.com أو chessable.com وانقر على «Save video».",
+    "summary": "{{count}} مقطع فيديو · {{size}}",
+    "summaryOne": "مقطع فيديو واحد · {{size}}",
+    "notConfigured": "لم يُعدّ مكان تخزين لمقاطع الفيديو على هذا الخادم بعد.",
+    "notFound": "هذا الفيديو لم يعد موجودًا.",
+    "noChapter": "بدون فصل",
+    "noCourse": "بدون دورة",
+    "lesson": "الدرس {{no}}",
+    "untitled": "فيديو بلا عنوان",
+    "subtitles": "الترجمة",
+    "closePlayer": "إغلاق الفيديو",
+    "deleteLabel": "حذف الفيديو: {{title}}",
+    "deleteConfirm": "هل تريد حذف الفيديو «{{title}}»؟ لا يمكن التراجع عن ذلك.",
+    "deleted": "تم حذف الفيديو.",
+    "deleteFailed": "تعذّر حذف الفيديو.",
+    "player": {
+      "markers": "الأقسام",
+      "transcript": "النص المكتوب",
+      "showTranscript": "إظهار النص المكتوب",
+      "hideTranscript": "إخفاء النص المكتوب",
+      "failed": "تعذّر تشغيل الفيديو."
+    },
+    "panel": {
+      "course": "مقاطع فيديو لهذه الدورة",
+      "repertoire": "مقاطع فيديو لهذا الريبرتوار",
+      "all": "كل مقاطع الفيديو الخاصة بي"
+    }
   }
 }

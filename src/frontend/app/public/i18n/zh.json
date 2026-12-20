@@ -372,7 +372,8 @@
     "maxims": "经验法则",
     "visitors": "RookHub 遍布全球",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "教练课"
+    "trainingVideos": "教练课",
+    "myVideos": "我的视频"
   },
   "app": {
     "changelogTitle": "更新日志",
@@ -7014,5 +7015,37 @@
     "invalid": "此链接不完整。请从 Real Chess Training 重新开始。",
     "failed": "未成功，请重试。",
     "back": "返回 Real Chess Training"
+  },
+  "userVideos": {
+    "title": "我的视频",
+    "intro": "你购买的课程课时视频，已通过 RepCheck 私密保存。只有你能看到。",
+    "empty": "还没有保存任何视频。",
+    "emptyHint": "视频通过 RepCheck 添加：在 chessly.com 或 chessable.com 打开一节课，然后点击“Save video”。",
+    "summary": "{{count}} 个视频 · {{size}}",
+    "summaryOne": "1 个视频 · {{size}}",
+    "notConfigured": "此服务器尚未设置视频存储位置。",
+    "notFound": "此视频已不存在。",
+    "noChapter": "无章节",
+    "noCourse": "无课程",
+    "lesson": "第 {{no}} 课",
+    "untitled": "无标题视频",
+    "subtitles": "字幕",
+    "closePlayer": "关闭视频",
+    "deleteLabel": "删除视频：{{title}}",
+    "deleteConfirm": "删除视频“{{title}}”？此操作无法撤销。",
+    "deleted": "视频已删除。",
+    "deleteFailed": "无法删除视频。",
+    "player": {
+      "markers": "段落",
+      "transcript": "文字稿",
+      "showTranscript": "显示文字稿",
+      "hideTranscript": "隐藏文字稿",
+      "failed": "无法播放视频。"
+    },
+    "panel": {
+      "course": "本课程的视频",
+      "repertoire": "本开局库的视频",
+      "all": "我的全部视频"
+    }
   }
 }

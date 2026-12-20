@@ -408,7 +408,8 @@
     "visitors": "RookHub diljem svijeta",
     "leagueHub": "LeagueHub",
     "trainingVideos": "Satovi s trenerom",
-    "analysisRooms": "Moje sobe za analizu"
+    "analysisRooms": "Moje sobe za analizu",
+    "myVideos": "Moji videozapisi"
   },
   "app": {
     "changelogTitle": "Dnevnik promjena",
@@ -8487,6 +8488,38 @@
         "boardOne": "klasična partija",
         "onlineOne": "partija online"
       }
+    }
+  },
+  "userVideos": {
+    "title": "Moji videozapisi",
+    "intro": "Videozapisi kupljenih lekcija tečajeva, privatno spremljeni pomoću RepChecka. Vidiš ih samo ti.",
+    "empty": "Još nema spremljenih videozapisa.",
+    "emptyHint": "Videozapisi se dodaju pomoću RepChecka: otvori lekciju na chessly.com ili chessable.com i klikni „Save video“.",
+    "summary": "Videozapisa: {{count}} · {{size}}",
+    "summaryOne": "1 videozapis · {{size}}",
+    "notConfigured": "Na ovom poslužitelju još nije postavljeno spremište za videozapise.",
+    "notFound": "Ovaj videozapis više ne postoji.",
+    "noChapter": "Bez poglavlja",
+    "noCourse": "Bez tečaja",
+    "lesson": "Lekcija {{no}}",
+    "untitled": "Videozapis bez naslova",
+    "subtitles": "Titlovi",
+    "closePlayer": "Zatvori videozapis",
+    "deleteLabel": "Izbriši videozapis: {{title}}",
+    "deleteConfirm": "Izbrisati videozapis „{{title}}“? To se ne može poništiti.",
+    "deleted": "Videozapis je izbrisan.",
+    "deleteFailed": "Videozapis nije moguće izbrisati.",
+    "player": {
+      "markers": "Odjeljci",
+      "transcript": "Transkript",
+      "showTranscript": "Prikaži transkript",
+      "hideTranscript": "Sakrij transkript",
+      "failed": "Videozapis nije moguće reproducirati."
+    },
+    "panel": {
+      "course": "Videozapisi za ovaj tečaj",
+      "repertoire": "Videozapisi za ovaj repertoar",
+      "all": "Svi moji videozapisi"
     }
   }
 }

@@ -3,7 +3,7 @@ import { Component, EventEmitter, Output, OnInit, DestroyRef, ElementRef, NgZone
 import { SnackbarService } from '../core/snackbar.service';
 import { apiErrorText } from '../core/api-error';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { of, switchMap, catchError, merge, map, timer } from 'rxjs';
+import { of, switchMap, catchError, merge, map, timer, distinctUntilChanged } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -17,6 +17,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../core/auth.service';
 import { CourseService } from '../features/courses/course.service';
 import { CatalogService } from '../features/catalog/catalog.service';
+import { UserVideosService } from '../features/user-videos/user-videos.service';
 import { MenuService } from '../core/menu.service';
 import { InAppNotificationService, AppNotification } from '../core/in-app-notification.service';
 import { MessageService } from '../core/message.service';
@@ -162,6 +163,9 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           }
           @if (can('woodpecker')) { <button mat-menu-item routerLink="/woodpecker">{{ 'nav.woodpecker' | translate }}</button> }
           @if (can('training-videos')) { <button mat-menu-item routerLink="/training-videos">{{ 'nav.trainingVideos' | translate }}</button> }
+          <!-- „Meine Videos“ (Video-Archiv, 1.180.0): nur angemeldet und wenn es eigene Videos gibt, kein eigener Menüpunkt in
+               der MenuRegistry (die Videos kommen über RepCheck, die Seite ist privat je Konto). -->
+          @if (hasMyVideos) { <button mat-menu-item routerLink="/my-videos">{{ 'nav.myVideos' | translate }}</button> }
           @if (can('weekly')) { <button mat-menu-item routerLink="/weekly">{{ 'nav.weekly' | translate }}</button> }
           @if (can('training-goals')) { <button mat-menu-item routerLink="/training-goals">{{ 'nav.trainingGoals' | translate }}</button> }
           @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires">{{ 'nav.repertoires' | translate }}</button> }
@@ -495,6 +499,9 @@ export class NavbarComponent implements OnInit {
   /** Kurse-Menü sichtbar: Admin (sofort) oder Nicht-Admin mit mind. einem freigegebenen Kurs. */
   showCourses = false;
   showCatalog = false;
+  /** „Meine Videos“ (Video-Archiv): angemeldet und mindestens ein eigenes Video (`/api/user-videos/summary`). */
+  hasMyVideos = false;
+  private readonly userVideos = inject(UserVideosService);
 
   /** Admin-konfigurierte Sichtbarkeit der Menüeinträge (Snapshot für synchrones Binding). */
   visible = new Set<string>();
@@ -505,7 +512,8 @@ export class NavbarComponent implements OnInit {
   get anyTraining(): boolean {
     return this.can('puzzles') || this.can('weekly') || this.can('training-goals')
       || this.can('repertoires') || this.can('guess') || this.can('favorites')
-      || this.can('worksheets') || this.can('woodpecker') || this.can('training-videos') || (this.showCourses && this.can('courses'));
+      || this.can('worksheets') || this.can('woodpecker') || this.can('training-videos') || (this.showCourses && this.can('courses'))
+      || this.hasMyVideos;
   }
   get anyLibrary(): boolean {
     return this.can('analysis') || this.can('games') || this.can('scoresheet') || this.can('reconstruct') || this.can('remembered')
@@ -609,6 +617,11 @@ export class NavbarComponent implements OnInit {
         : of(false)),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(show => this.showCatalog = show);
+
+    // „Meine Videos“: Zähler einmal je Anmeldung laden (Fehler still — der Eintrag bleibt dann weg); Löschen zählt mit.
+    this.userVideos.count$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(c => this.hasMyVideos = (c ?? 0) > 0);
+    this.auth.currentUser$.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => { if (this.auth.isLoggedIn) this.userVideos.refreshCount(); else this.userVideos.resetCount(); });
 
     // Glocken-Badge: ungelesene In-App-Benachrichtigungen. Zähler-Strom binden, bei Login/Logout
     // sofort aktualisieren und im Hintergrund alle 60 s nachziehen (zeigt „Neues" ohne Reload).

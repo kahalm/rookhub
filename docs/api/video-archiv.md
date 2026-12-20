@@ -58,6 +58,15 @@ Zeile, Upload-Spuren gelöscht. Doppelt (eindeutiger Index UserId+Source+VimeoId
 | GET | `{id}/subtitles?lang=&t=` | WebVTT für `<track>` |
 | DELETE | `{id}` | Zeile + Dateien |
 
+## Oberfläche (1.180.0, `features/user-videos/`)
+
+- `/my-videos` „Meine Videos“ (`authGuard`, `?v=<id>` öffnet ein Video, `/my-videos/:id` leitet dorthin um): Liste nach
+  Quelle → Kurs → Kapitel, Player oben (`<video>` + `<track>` der Hauptspur, Ausweis `?t=`, Sprungmarken, Transkript),
+  Löschen mit Rückfrage. Gestaltung: DESIGN 8.1.
+- Menü: Trainings-Menü, nur wenn `summary.count > 0` (einmal je Anmeldung geladen).
+- Panel „Videos zu diesem Kurs“ in Kurs-Detailseite (`for-course`) und Repertoire-Detailseite (`for-repertoire`) — nur
+  mit Videos, Ladefehler still.
+
 ## Bereits auf dem Server geladene Videos übernehmen
 
 `tools/user-videos/import.py` liest die `index.json` der Server-Sicherungen (`/srv/media/claude-sessions/chessly-videos`,

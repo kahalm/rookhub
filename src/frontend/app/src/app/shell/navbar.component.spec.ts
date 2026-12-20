@@ -4,13 +4,14 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { Router, RouterLink, provideRouter } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { NAV_DOCKED_CLASS, NAV_WIDTH_VAR, NavbarComponent } from './navbar.component';
 import { AuthService } from '../core/auth.service';
 import { CourseService } from '../features/courses/course.service';
 import { CatalogService } from '../features/catalog/catalog.service';
+import { UserVideosService } from '../features/user-videos/user-videos.service';
 import { MenuService } from '../core/menu.service';
 import { InAppNotificationService } from '../core/in-app-notification.service';
 import { MessageService } from '../core/message.service';
@@ -24,9 +25,17 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { DISCORD_INVITE_URL, FEEDBACK_URL, KOFI_URL } from '../core/community';
 import { environment } from '../../environments/environment';
 
+/** Video-Archiv-Zähler ohne Netz (HttpClient ist in Angular 22 im Root vorhanden — ohne Stub ginge eine echte Anfrage raus). */
+const USER_VIDEOS_STUB = { provide: UserVideosService, useValue: { count$: of(0), refreshCount: () => {}, resetCount: () => {} } };
+
 describe('NavbarComponent', () => {
   // Über TestBed in einem Injection-Context bauen: NavbarComponent nutzt
   // inject(DestroyRef) als Field-Initializer, ein nacktes `new` würde NG0203 werfen.
+  let userVideos: { count$: BehaviorSubject<number | null>; refreshCount: jasmine.Spy; resetCount: jasmine.Spy };
+  beforeEach(() => {
+    userVideos = { count$: new BehaviorSubject<number | null>(null), refreshCount: jasmine.createSpy('refreshCount'), resetCount: jasmine.createSpy('resetCount') };
+  });
+
   function build(notifMock?: Partial<InAppNotificationService>): NavbarComponent {
     const notif = { unseenCount$: of(0), refreshCount: () => {}, reset: () => {}, list: () => of([]), markAllSeen: () => of(null), ...notifMock };
     TestBed.configureTestingModule({
@@ -42,6 +51,7 @@ describe('NavbarComponent', () => {
         { provide: TranslateService, useValue: { instant: (k: string) => k } },
         { provide: Router, useValue: { navigateByUrl: () => {} } },
         { provide: HandoffService, useValue: { jump: () => Promise.resolve(), partnerUrl: null } },
+        { provide: UserVideosService, useValue: userVideos },
       ],
     });
     return TestBed.runInInjectionContext(() => new NavbarComponent(
@@ -62,6 +72,28 @@ describe('NavbarComponent', () => {
 
   it('baut ohne Fehler (App-Installation verlinkt jetzt auf /install statt Dialog)', () => {
     expect(build()).toBeTruthy();
+  });
+
+  // Video-Archiv: „Meine Videos“ nur mit eigenen Videos; der Eintrag hält allein das Trainings-Menü offen.
+  it('„Meine Videos“: Abgemeldet kein Zähler, erst ein Video zeigt den Eintrag und das Trainings-Menü', () => {
+    const nav = build();
+    nav.ngOnInit();
+    expect(userVideos.resetCount).toHaveBeenCalled();
+    expect(userVideos.refreshCount).not.toHaveBeenCalled();
+    expect(nav.hasMyVideos).toBeFalse();
+    expect(nav.anyTraining).toBeFalse();
+    userVideos.count$.next(2);
+    expect(nav.hasMyVideos).toBeTrue();
+    expect(nav.anyTraining).toBeTrue();
+    userVideos.count$.next(0);
+    expect(nav.hasMyVideos).toBeFalse();
+  });
+
+  it('„Meine Videos“: angemeldet lädt die Navbar den Zähler einmal', () => {
+    TestBed.overrideProvider(AuthService, { useValue: { currentUser$: of({ userId: 5 }), isAdmin: false, isLoggedIn: true } });
+    const nav = build();
+    nav.ngOnInit();
+    expect(userVideos.refreshCount).toHaveBeenCalledTimes(1);
   });
 
   it('onBellOpened lädt NUR die ungelesenen, markiert aber NICHT automatisch als gelesen', () => {
@@ -147,6 +179,7 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
           has: (p: string) => (opts.perms ?? []).includes(p),
         } },
         { provide: CourseService, useValue: { checkAccess: () => of({ hasAccess: false }), accessChanged$: of(undefined) } },
+        USER_VIDEOS_STUB,
         { provide: CatalogService, useValue: { access: () => of({ hasAccess: false }) } },
         { provide: MenuService, useValue: { visible$: of(new Set<string>(opts.keys ?? [])) } },
         { provide: InAppNotificationService, useValue: { unseenCount$: of(0), refreshCount: () => {}, reset: () => {}, list: () => of([]), markAllSeen: () => of(null) } },
@@ -499,6 +532,7 @@ describe('NavbarComponent App-Vollbild', () => {
       providers: [
         { provide: AuthService, useValue: { currentUser$: of(null), isAdmin: false } },
         { provide: CourseService, useValue: { checkAccess: () => of({ hasAccess: false }), accessChanged$: of(undefined) } },
+        USER_VIDEOS_STUB,
         { provide: CatalogService, useValue: { access: () => of({ hasAccess: false }) } },
         { provide: MenuService, useValue: { visible$: of(new Set<string>()) } },
         { provide: InAppNotificationService, useValue: { unseenCount$: of(0), refreshCount: () => {}, reset: () => {}, list: () => of([]), markAllSeen: () => of(null) } },
@@ -556,6 +590,7 @@ describe('NavbarComponent Anmelden/Registrieren behalten das Ziel (UX-020)', () 
         provideTranslateService({ fallbackLang: 'en' }),
         { provide: AuthService, useValue: { currentUser$: of(null), isLoggedIn: false, isAdmin: false, logout: () => {} } },
         { provide: CourseService, useValue: { checkAccess: () => of({ hasAccess: false }), accessChanged$: of(undefined) } },
+        USER_VIDEOS_STUB,
         { provide: CatalogService, useValue: { access: () => of({ hasAccess: false }) } },
         { provide: MenuService, useValue: { visible$: of(new Set<string>()) } },
         { provide: InAppNotificationService, useValue: { unseenCount$: of(0), refreshCount: () => {}, reset: () => {}, list: () => of([]), markAllSeen: () => of(null) } },
@@ -690,6 +725,7 @@ describe('NavbarComponent angedockt (body.nav-docked)', () => {
           currentUser$: of(loggedIn ? { username: 'u' } : null), isLoggedIn: loggedIn, isAdmin: false, logout: () => {}, has: () => false,
         } },
         { provide: CourseService, useValue: { checkAccess: () => of({ hasAccess: false }), accessChanged$: of(undefined) } },
+        USER_VIDEOS_STUB,
         { provide: CatalogService, useValue: { access: () => of({ hasAccess: false }) } },
         { provide: MenuService, useValue: { visible$: of(new Set<string>(['puzzles', 'analysis'])) } },
         { provide: InAppNotificationService, useValue: { unseenCount$: of(unseen), refreshCount: () => {}, reset: () => {}, list: () => of([]), markAllSeen: () => of(null) } },

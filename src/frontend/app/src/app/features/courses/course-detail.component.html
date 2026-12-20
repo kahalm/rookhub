@@ -311,6 +311,9 @@
       </mat-card-content>
     </mat-card>
 
+    <!-- ===== Video-Archiv: eigene gesicherte Videos zu diesem Kurs (erscheint nur, wenn es welche gibt) ===== -->
+    <app-user-videos-panel kind="course" [refId]="bookId" />
+
     <!-- ===== Übersetzungen (Kurs-Kommentare mehrsprachig) ===== -->
     <app-course-translations class="translations-box" [bookId]="bookId"
                              (languagesChanged)="onLanguagesChanged()" />

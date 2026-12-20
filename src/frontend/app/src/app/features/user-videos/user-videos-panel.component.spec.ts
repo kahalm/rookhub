@@ -1,0 +1,72 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { UserVideosPanelComponent } from './user-videos-panel.component';
+import { uvItem } from './user-videos.testing';
+
+@Component({
+  standalone: true,
+  imports: [UserVideosPanelComponent],
+  template: '<app-user-videos-panel [kind]="kind()" [refId]="refId()" />',
+})
+class HostComponent {
+  readonly kind = signal<'course' | 'repertoire'>('course');
+  readonly refId = signal(12);
+}
+
+describe('UserVideosPanelComponent', () => {
+  let http: HttpTestingController;
+
+  async function make(kind: 'course' | 'repertoire' = 'course') {
+    await TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.kind.set(kind);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  afterEach(() => http.match(() => true));
+
+  it('zeigt nichts, wenn es zum Kurs keine Videos gibt (und nichts bei Ladefehler)', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos/for-course/12').flush([]);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.uv-panel')).toBeNull();
+    fixture.componentInstance.refId.set(13);
+    await fixture.whenStable();
+    http.expectOne('/api/user-videos/for-course/13').flush({}, { status: 500, statusText: 'x' });
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.uv-panel')).toBeNull();
+  });
+
+  it('Repertoire: kompakte Liste nach Kapitel, Klick klappt den Player auf', async () => {
+    const fixture = await make('repertoire');
+    http.expectOne('/api/user-videos/for-repertoire/12').flush([
+      uvItem({ id: 1, chapterNo: 1, chapterTitle: 'A', lessonTitle: 'Eins', durationSec: 61 }),
+      uvItem({ id: 2, chapterNo: 2, chapterTitle: 'B', lessonTitle: 'Zwei' }),
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.uv-panel-title')?.textContent).toContain('userVideos.panel.repertoire');
+    expect([...el.querySelectorAll('.uv-chapter')].map(h => h.textContent?.trim())).toEqual(['1. A', '2. B']);
+    const rows = [...el.querySelectorAll<HTMLButtonElement>('button.uv-lesson')];
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('1:01');
+    expect(rows[0].getAttribute('aria-expanded')).toBe('false');
+    rows[0].click();
+    await fixture.whenStable();
+    expect(rows[0].getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('app-user-video-player')).not.toBeNull();
+    http.expectOne('/api/user-videos/1');
+  });
+});

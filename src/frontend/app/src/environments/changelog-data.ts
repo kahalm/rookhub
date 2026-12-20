@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.180.0', date: '2026-12-20', changes: [
+      {
+        en: 'New page „My videos“ (in the Training menu as soon as you have saved videos): watch the lesson videos you saved with RepCheck, with subtitles, jump marks and the transcript next to the video. Courses and repertoires imported from chessly or Chessable show their saved videos right on their page. Only you can see your videos.',
+        de: 'Neue Seite „Meine Videos“ (im Trainings-Menü, sobald du Videos gesichert hast): die mit RepCheck gesicherten Lektionsvideos ansehen, mit Untertiteln, Sprungmarken und dem Transkript neben dem Video. Aus chessly oder Chessable übernommene Kurse und Repertoires zeigen ihre gesicherten Videos direkt auf ihrer Seite. Deine Videos siehst nur du.',
+      },
+    ],
+  },
+  {
     version: '1.179.0', date: '2026-12-20', changes: [
       {
         en: 'RepCheck for new users and guests: courses fetched with RepCheck (Chessable, chess.com courses, chessiverse, Chessly) can now be used for the repertoire check right away — RepCheck sends its new setting „Use new repertoires for the check automatically“ (on by default) and RookHub switches a newly created opening repertoire on. When there is no repertoire to check against, RookHub now says so, and RepCheck can list your repertoires and switch each one on for the check. Guest profiles may now do everything a connected account can (save games, analyse them, share lines); connecting an account later takes these games, analyses and shared lines over as well.',

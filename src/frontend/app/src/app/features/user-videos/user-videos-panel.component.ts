@@ -1,0 +1,136 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatIconModule } from '@angular/material/icon';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { Subscription } from 'rxjs';
+import { UserVideoPlayerComponent } from './user-video-player.component';
+import { UserVideoListItem, UserVideosService } from './user-videos.service';
+import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './user-videos.util';
+
+/**
+ * „Videos zu diesem Kurs/Repertoire“ (Video-Archiv): eigene gesicherte Videos, die zum RookHub-Kurs bzw. Repertoire
+ * gehören — kompakt nach Kapitel/Lektion, ein Klick klappt den Player im Panel auf. Ohne Videos (oder wenn das Laden
+ * scheitert: Nebeninfo der Seite, kein eigener Fehlerzustand) erscheint gar nichts.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-user-videos-panel',
+  standalone: true,
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, UserVideoPlayerComponent],
+  template: `
+    @if (videos().length > 0) {
+      <mat-card class="uv-panel">
+        <mat-card-content>
+          <div class="uv-panel-head">
+            <h2 class="uv-panel-title">
+              {{ (kind() === 'course' ? 'userVideos.panel.course' : 'userVideos.panel.repertoire') | translate }}
+              <span class="uv-count">{{ videos().length }}</span>
+            </h2>
+            <a mat-button routerLink="/my-videos" class="uv-all">{{ 'userVideos.panel.all' | translate }}</a>
+          </div>
+          @if (openId(); as id) {
+            <div class="uv-panel-player">
+              <div class="uv-panel-player-head">
+                <strong class="uv-panel-player-title">{{ openTitle() }}</strong>
+                <button mat-button type="button" class="uv-panel-close" (click)="openId.set(null)">
+                  <mat-icon>close</mat-icon>{{ 'userVideos.closePlayer' | translate }}
+                </button>
+              </div>
+              <app-user-video-player [videoId]="id" />
+            </div>
+          }
+          @for (ch of chapters(); track ch.key) {
+            @if (chapters().length > 1 || ch.key !== '') {
+              <h3 class="uv-chapter">{{ chapterHeading(ch) || ('userVideos.noChapter' | translate) }}</h3>
+            }
+            <ul class="uv-lessons">
+              @for (v of ch.videos; track v.id) {
+                <li>
+                  <button type="button" class="uv-lesson" (click)="toggle(v.id)"
+                          [attr.aria-expanded]="openId() === v.id" [class.open]="openId() === v.id">
+                    <mat-icon aria-hidden="true">{{ openId() === v.id ? 'play_circle' : 'smart_display' }}</mat-icon>
+                    <span class="uv-lesson-name">{{ label(v) }}</span>
+                    @if (duration(v.durationSec); as d) { <span class="uv-lesson-time">{{ d }}</span> }
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
+  `,
+  styles: [`
+    :host { display: block; }
+    .uv-panel { margin-top: 1rem; }
+    .uv-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .uv-panel-title { margin: 0; font-size: 1.125rem; display: flex; align-items: center; gap: 8px; }
+    .uv-count {
+      font-size: .75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
+      background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent);
+    }
+    .uv-panel-player { margin: 8px 0 12px; }
+    .uv-panel-player-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; }
+    .uv-panel-player-title { min-width: 0; overflow-wrap: anywhere; }
+    .uv-chapter { margin: 10px 0 2px; font-size: .9rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
+    .uv-lessons { list-style: none; margin: 0; padding: 0; }
+    .uv-lesson {
+      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 8px; text-align: start;
+      border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer;
+    }
+    .uv-lesson mat-icon { flex: none; color: var(--mat-sys-primary); }
+    .uv-lesson:hover { background: var(--rh-tile-hover, color-mix(in srgb, currentcolor 6%, transparent)); }
+    .uv-lesson:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+    .uv-lesson.open { font-weight: 600; background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); }
+    .uv-lesson-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    .uv-lesson-time { flex: none; font-size: .8rem; font-variant-numeric: tabular-nums; color: var(--mat-sys-on-surface-variant); }
+  `],
+})
+export class UserVideosPanelComponent {
+  private readonly svc = inject(UserVideosService);
+  private readonly translate = inject(TranslateService);
+
+  /** Kurs (RookHub-Buch) oder Repertoire. */
+  readonly kind = input.required<'course' | 'repertoire'>();
+  /** `bookId` bzw. Repertoire-Id. */
+  readonly refId = input.required<number>();
+
+  readonly videos = signal<UserVideoListItem[]>([]);
+  readonly openId = signal<number | null>(null);
+  readonly chapters = computed(() => groupByChapter(this.videos()));
+  readonly openTitle = computed(() => {
+    const v = this.videos().find(x => x.id === this.openId());
+    return v ? this.label(v) : '';
+  });
+  readonly chapterHeading = chapterHeading;
+
+  private sub: Subscription | null = null;
+
+  constructor() {
+    effect(onCleanup => {
+      const kind = this.kind(), id = this.refId();
+      untracked(() => {
+        this.videos.set([]);
+        this.openId.set(null);
+        if (!Number.isInteger(id) || id <= 0) return;
+        const req = kind === 'course' ? this.svc.forCourse(id) : this.svc.forRepertoire(id);
+        // Nebeninfo: scheitert das Laden, bleibt das Panel einfach weg (die Seite selbst funktioniert).
+        this.sub = req.subscribe({ next: list => this.videos.set(list ?? []), error: () => { /* still, siehe oben */ } });
+      });
+      onCleanup(() => this.sub?.unsubscribe());
+    });
+  }
+
+  toggle(id: number): void {
+    this.openId.set(this.openId() === id ? null : id);
+  }
+
+  label(v: UserVideoListItem): string {
+    return lessonTitle(v)
+      ?? (v.lessonNo != null ? this.translate.instant('userVideos.lesson', { no: v.lessonNo }) : this.translate.instant('userVideos.untitled'));
+  }
+
+  duration(sec: number | null): string { return formatDuration(sec); }
+}

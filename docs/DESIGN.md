@@ -1814,6 +1814,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (`lang`), `role="region"`. Nur der Link bricht unter den Satz um, nie das ×; im niedrigen Fenster 0,875 rem in einer Zeile
   (d13). Nur per JavaScript, nie im vorgerenderten HTML; einmal gewählt oder geschlossen, kommt er
   auf diesem Gerät nicht wieder.
+- **Video-Archiv „Meine Videos“** (1.180.0, `features/user-videos/`): Player-Karte über der Liste; ab 760 px
+  Containerbreite stehen Sprungmarken und Transkript als Seitenspalte rechts neben dem Video, darunter sonst. Transkript
+  zugeklappt (`aria-expanded`), laufende Marke hervorgehoben (`aria-current`), kein Autoplay. Liste nach Quelle → Kurs →
+  Kapitel, Zeilen als `rh-tile` mit eigenem Löschknopf (Rückfrage). Das Panel „Videos zu diesem Kurs“ auf Kurs- und
+  Repertoire-Seite erscheint nur, wenn es Videos gibt, und bleibt bei einem Ladefehler still weg (Nebeninfo). Der
+  Menüeintrag im Trainings-Menü erscheint nur, wenn das Konto Videos hat (kein MenuRegistry-Eintrag).
 - **Partie → Trainingszeit** (1.159.0): bei eigenen Partien am Brett, nicht bei Online-Partien, als Textknopf in der Kopfzeile (Uhr-Symbol,
   gepunktet unterstrichen): Dauer und Herkunft („von der Uhr“, „pauschal“, „von dir gesetzt“) oder der Grund, warum sie nicht
   zählt. Klick öffnet einen Dialog (420 px): ein Satz Erklärung, Stunden und Minuten, „Nicht mitzählen“; fehlt Datum oder
@@ -2275,6 +2281,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-20 | 1.180.0 | RookHub „Meine Videos“ (Video-Archiv): Player mit Seitenspalte ab 760 px (Marken + zugeklapptes Transkript), Liste Quelle → Kurs → Kapitel als `rh-tile`; Kurs-/Repertoire-Panel nur mit Videos und still bei Fehlern; Menüeintrag nur bei vorhandenen Videos (8.1) | Privates Archiv einzelner Nutzer — wer keine Videos hat, soll davon nichts sehen | Auftrag 20.12. (Video-Archiv) |
 | 2026-12-20 | 1.176.0 | RookHub Buch-/Kurs-Löser, Quiz-Linien (Chessly): statt der Status-Karte eine Quiz-Karte (umrandet wie die Info-Karte, Kopf mit `quiz`-Symbol), Frage mit Zeilenumbrüchen, Antworten als volle Breite `mat-stroked-button` untereinander (gemischt), nach der Antwort richtige mit Häkchen in `--rh-success`, gewählte falsche mit ✗ in `--rh-error`, Erklärung darunter, „Nächstes Puzzle“ als Primärknopf; Felderfrage: Felder direkt auf dem Brett antippen (Rahmen + Tönung `--rh-info`), „Prüfen“ + „Leeren“; Lösung grün, falsch gewählte rot eingekreist; Brett nur lesend, Kommentarblock ausgeblendet (Frage steht in der Karte) | Chessly fragt so; Auswahl ist schneller als ein Zug, und die Erklärung gehört zur gewählten Antwort | Auftrag 20.12. (Kurs 721) |
 | 2026-12-20 | 1.175.0 | RookHub, „Als Baum herunterladen“ (Repertoire-Liste, Kursliste, Kursdetail): vor dem Laden ein Auswahlfenster wie „Partie analysieren“ (zwei Options-Karten „Ganzer Kurs/Ganzes Repertoire als ein Baum“ · „Je Kapitel ein Baum“, Abbrechen lädt nichts), `shared/tree-scope-dialog`; Datei der Kapitel-Fassung `…_chapters_tree.pgn` | Beide Faltungen sind sinnvoll, die Wahl hängt am Zweck; ein dritter Menüeintrag hätte das Menü verlängert | User-Wunsch 20.12. |
 | 2026-12-20 | 1.174.0 | RookHub, Repertoire → Dateien bearbeiten: unter der Ablage ein `mat-slide-toggle` „Varianten in einzelne Linien aufteilen“ (Standard aus, nicht gemerkt) mit Hinweiszeile 0,85 rem / 70 %; Ablage + Schalter bilden zusammen die linke Spalte des Zweispalters | Option gehört zur Aktion „Hochladen“, sichtbar bevor man ablegt; ein Dialog nach dem Ablegen hielte Drag & Drop auf | User-Wunsch 20.12. |

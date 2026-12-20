@@ -408,7 +408,8 @@
     "visitors": "RookHub worldwide",
     "leagueHub": "LeagueHub",
     "trainingVideos": "Coaching sessions",
-    "analysisRooms": "My analysis rooms"
+    "analysisRooms": "My analysis rooms",
+    "myVideos": "My videos"
   },
   "app": {
     "changelogTitle": "Changelog",
@@ -8487,6 +8488,38 @@
         "boardOne": "classical game",
         "onlineOne": "game online"
       }
+    }
+  },
+  "userVideos": {
+    "title": "My videos",
+    "intro": "Videos of the course lessons you bought, saved privately with RepCheck. Only you can see them.",
+    "empty": "No videos saved yet.",
+    "emptyHint": "Videos are added with RepCheck: open a lesson on chessly.com or chessable.com and click “Save video”.",
+    "summary": "{{count}} videos · {{size}}",
+    "summaryOne": "1 video · {{size}}",
+    "notConfigured": "Video storage is not set up on this server yet.",
+    "notFound": "This video no longer exists.",
+    "noChapter": "Without chapter",
+    "noCourse": "Without course",
+    "lesson": "Lesson {{no}}",
+    "untitled": "Untitled video",
+    "subtitles": "Subtitles",
+    "closePlayer": "Close video",
+    "deleteLabel": "Delete video: {{title}}",
+    "deleteConfirm": "Delete the video “{{title}}”? This cannot be undone.",
+    "deleted": "Video deleted.",
+    "deleteFailed": "The video could not be deleted.",
+    "player": {
+      "markers": "Sections",
+      "transcript": "Transcript",
+      "showTranscript": "Show transcript",
+      "hideTranscript": "Hide transcript",
+      "failed": "The video could not be played."
+    },
+    "panel": {
+      "course": "Videos for this course",
+      "repertoire": "Videos for this repertoire",
+      "all": "All my videos"
     }
   }
 }

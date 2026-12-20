@@ -372,7 +372,8 @@
     "maxims": "경험 법칙",
     "visitors": "전 세계의 RookHub",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "코치 수업"
+    "trainingVideos": "코치 수업",
+    "myVideos": "내 동영상"
   },
   "app": {
     "changelogTitle": "변경 이력",
@@ -7014,5 +7015,37 @@
     "invalid": "링크가 불완전합니다. Real Chess Training에서 다시 시작하세요.",
     "failed": "실패했습니다. 다시 시도하세요.",
     "back": "Real Chess Training으로 돌아가기"
+  },
+  "userVideos": {
+    "title": "내 동영상",
+    "intro": "구매한 강좌 레슨의 동영상을 RepCheck로 비공개 저장한 것입니다. 나만 볼 수 있습니다.",
+    "empty": "아직 저장된 동영상이 없습니다.",
+    "emptyHint": "동영상은 RepCheck로 추가합니다: chessly.com 또는 chessable.com에서 레슨을 열고 “Save video”를 클릭하세요.",
+    "summary": "동영상 {{count}}개 · {{size}}",
+    "summaryOne": "동영상 1개 · {{size}}",
+    "notConfigured": "이 서버에는 아직 동영상 저장 공간이 설정되지 않았습니다.",
+    "notFound": "이 동영상은 더 이상 존재하지 않습니다.",
+    "noChapter": "장 없음",
+    "noCourse": "강좌 없음",
+    "lesson": "레슨 {{no}}",
+    "untitled": "제목 없는 동영상",
+    "subtitles": "자막",
+    "closePlayer": "동영상 닫기",
+    "deleteLabel": "동영상 삭제: {{title}}",
+    "deleteConfirm": "“{{title}}” 동영상을 삭제할까요? 되돌릴 수 없습니다.",
+    "deleted": "동영상을 삭제했습니다.",
+    "deleteFailed": "동영상을 삭제하지 못했습니다.",
+    "player": {
+      "markers": "구간",
+      "transcript": "스크립트",
+      "showTranscript": "스크립트 보기",
+      "hideTranscript": "스크립트 숨기기",
+      "failed": "동영상을 재생하지 못했습니다."
+    },
+    "panel": {
+      "course": "이 강좌의 동영상",
+      "repertoire": "이 레퍼토리의 동영상",
+      "all": "내 동영상 전체"
+    }
   }
 }

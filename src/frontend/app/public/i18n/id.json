@@ -372,7 +372,8 @@
     "maxims": "Kaidah praktis",
     "visitors": "RookHub di seluruh dunia",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Sesi pelatih"
+    "trainingVideos": "Sesi pelatih",
+    "myVideos": "Video saya"
   },
   "app": {
     "changelogTitle": "Catatan Perubahan",
@@ -7014,5 +7015,37 @@
     "invalid": "Tautan ini tidak lengkap. Mulai lagi dari Real Chess Training.",
     "failed": "Tidak berhasil. Silakan coba lagi.",
     "back": "Kembali ke Real Chess Training"
+  },
+  "userVideos": {
+    "title": "Video saya",
+    "intro": "Video pelajaran kursus yang kamu beli, disimpan secara pribadi dengan RepCheck. Hanya kamu yang bisa melihatnya.",
+    "empty": "Belum ada video yang disimpan.",
+    "emptyHint": "Video ditambahkan lewat RepCheck: buka pelajaran di chessly.com atau chessable.com lalu klik “Save video”.",
+    "summary": "{{count}} video · {{size}}",
+    "summaryOne": "1 video · {{size}}",
+    "notConfigured": "Penyimpanan video belum diatur di server ini.",
+    "notFound": "Video ini sudah tidak ada.",
+    "noChapter": "Tanpa bab",
+    "noCourse": "Tanpa kursus",
+    "lesson": "Pelajaran {{no}}",
+    "untitled": "Video tanpa judul",
+    "subtitles": "Subtitel",
+    "closePlayer": "Tutup video",
+    "deleteLabel": "Hapus video: {{title}}",
+    "deleteConfirm": "Hapus video “{{title}}”? Tindakan ini tidak dapat dibatalkan.",
+    "deleted": "Video dihapus.",
+    "deleteFailed": "Video tidak dapat dihapus.",
+    "player": {
+      "markers": "Bagian",
+      "transcript": "Transkrip",
+      "showTranscript": "Tampilkan transkrip",
+      "hideTranscript": "Sembunyikan transkrip",
+      "failed": "Video tidak dapat diputar."
+    },
+    "panel": {
+      "course": "Video untuk kursus ini",
+      "repertoire": "Video untuk repertoar ini",
+      "all": "Semua video saya"
+    }
   }
 }

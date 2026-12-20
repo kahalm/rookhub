@@ -372,7 +372,8 @@
     "maxims": "قواعد سرانگشتی",
     "visitors": "RookHub در جهان",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "جلسه‌های مربی"
+    "trainingVideos": "جلسه‌های مربی",
+    "myVideos": "ویدیوهای من"
   },
   "app": {
     "changelogTitle": "تغییرات",
@@ -7014,5 +7015,37 @@
     "invalid": "این پیوند کامل نیست. دوباره از Real Chess Training شروع کن.",
     "failed": "انجام نشد. لطفاً دوباره تلاش کن.",
     "back": "بازگشت به Real Chess Training"
+  },
+  "userVideos": {
+    "title": "ویدیوهای من",
+    "intro": "ویدیوهای درس‌های دوره‌هایی که خریده‌ای، به‌صورت خصوصی با RepCheck ذخیره شده‌اند. فقط خودت آن‌ها را می‌بینی.",
+    "empty": "هنوز ویدیویی ذخیره نشده است.",
+    "emptyHint": "ویدیوها با RepCheck اضافه می‌شوند: یک درس را در chessly.com یا chessable.com باز کن و روی «Save video» بزن.",
+    "summary": "{{count}} ویدیو · {{size}}",
+    "summaryOne": "۱ ویدیو · {{size}}",
+    "notConfigured": "هنوز محل ذخیره‌سازی ویدیو روی این سرور تنظیم نشده است.",
+    "notFound": "این ویدیو دیگر وجود ندارد.",
+    "noChapter": "بدون فصل",
+    "noCourse": "بدون دوره",
+    "lesson": "درس {{no}}",
+    "untitled": "ویدیوی بدون عنوان",
+    "subtitles": "زیرنویس",
+    "closePlayer": "بستن ویدیو",
+    "deleteLabel": "حذف ویدیو: {{title}}",
+    "deleteConfirm": "ویدیوی «{{title}}» حذف شود؟ این کار برگشت‌پذیر نیست.",
+    "deleted": "ویدیو حذف شد.",
+    "deleteFailed": "حذف ویدیو ممکن نشد.",
+    "player": {
+      "markers": "بخش‌ها",
+      "transcript": "متن گفتار",
+      "showTranscript": "نمایش متن گفتار",
+      "hideTranscript": "پنهان کردن متن گفتار",
+      "failed": "پخش ویدیو ممکن نشد."
+    },
+    "panel": {
+      "course": "ویدیوهای این دوره",
+      "repertoire": "ویدیوهای این رپرتوار",
+      "all": "همهٔ ویدیوهای من"
+    }
   }
 }

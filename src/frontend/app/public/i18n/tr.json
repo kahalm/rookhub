@@ -372,7 +372,8 @@
     "maxims": "Pratik kurallar",
     "visitors": "Dünyada RookHub",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Antrenör dersleri"
+    "trainingVideos": "Antrenör dersleri",
+    "myVideos": "Videolarım"
   },
   "app": {
     "changelogTitle": "Değişiklikler",
@@ -7014,5 +7015,37 @@
     "invalid": "Bu bağlantı eksik. Real Chess Training’den yeniden başla.",
     "failed": "Olmadı. Lütfen tekrar dene.",
     "back": "Real Chess Training’e dön"
+  },
+  "userVideos": {
+    "title": "Videolarım",
+    "intro": "Satın aldığın kurs derslerinin videoları, RepCheck ile gizli olarak kaydedildi. Onları yalnızca sen görebilirsin.",
+    "empty": "Henüz kayıtlı video yok.",
+    "emptyHint": "Videolar RepCheck ile eklenir: chessly.com veya chessable.com’da bir ders aç ve “Save video”ya tıkla.",
+    "summary": "{{count}} video · {{size}}",
+    "summaryOne": "1 video · {{size}}",
+    "notConfigured": "Bu sunucuda henüz video depolama alanı ayarlanmadı.",
+    "notFound": "Bu video artık mevcut değil.",
+    "noChapter": "Bölümsüz",
+    "noCourse": "Kurssuz",
+    "lesson": "Ders {{no}}",
+    "untitled": "Başlıksız video",
+    "subtitles": "Altyazılar",
+    "closePlayer": "Videoyu kapat",
+    "deleteLabel": "Videoyu sil: {{title}}",
+    "deleteConfirm": "“{{title}}” videosu silinsin mi? Bu işlem geri alınamaz.",
+    "deleted": "Video silindi.",
+    "deleteFailed": "Video silinemedi.",
+    "player": {
+      "markers": "Kısımlar",
+      "transcript": "Döküm",
+      "showTranscript": "Dökümü göster",
+      "hideTranscript": "Dökümü gizle",
+      "failed": "Video oynatılamadı."
+    },
+    "panel": {
+      "course": "Bu kursun videoları",
+      "repertoire": "Bu repertuvarın videoları",
+      "all": "Tüm videolarım"
+    }
   }
 }

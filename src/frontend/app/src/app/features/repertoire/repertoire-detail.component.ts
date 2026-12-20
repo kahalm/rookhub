@@ -40,6 +40,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { turnColorOf } from '../../shared/pgn-viewer/board-moves.util';
 import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
 import { RepertoireShareTarget, lineShareTarget, treeShareTarget } from './share/repertoire-share.util';
+import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.component';
 
 type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
@@ -54,7 +55,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule,
     TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
     RepertoireLinesComponent, RepertoireTreeComponent, RepertoireEditComponent, RepertoireHolesComponent,
-    RepertoireShareButtonComponent,
+    RepertoireShareButtonComponent, UserVideosPanelComponent,
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
@@ -277,6 +278,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
             </div>
           </div>
         }
+        <app-user-videos-panel kind="repertoire" [refId]="id" />
       </div>
     }
   `,

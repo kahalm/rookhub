@@ -372,7 +372,8 @@
     "maxims": "Praktická pravidla",
     "visitors": "RookHub ve světě",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Lekce s trenérem"
+    "trainingVideos": "Lekce s trenérem",
+    "myVideos": "Moje videa"
   },
   "app": {
     "changelogTitle": "Seznam změn",
@@ -7014,5 +7015,37 @@
     "invalid": "Tento odkaz je neúplný. Začni znovu v Real Chess Training.",
     "failed": "Nepodařilo se. Zkus to prosím znovu.",
     "back": "Zpět do Real Chess Training"
+  },
+  "userVideos": {
+    "title": "Moje videa",
+    "intro": "Videa zakoupených lekcí kurzů, soukromě uložená pomocí RepChecku. Vidíš je jen ty.",
+    "empty": "Zatím nemáš uložená žádná videa.",
+    "emptyHint": "Videa přidáš pomocí RepChecku: otevři lekci na chessly.com nebo chessable.com a klikni na „Save video“.",
+    "summary": "Videa: {{count}} · {{size}}",
+    "summaryOne": "1 video · {{size}}",
+    "notConfigured": "Na tomto serveru zatím není nastaveno úložiště videí.",
+    "notFound": "Toto video už neexistuje.",
+    "noChapter": "Bez kapitoly",
+    "noCourse": "Bez kurzu",
+    "lesson": "Lekce {{no}}",
+    "untitled": "Video bez názvu",
+    "subtitles": "Titulky",
+    "closePlayer": "Zavřít video",
+    "deleteLabel": "Smazat video: {{title}}",
+    "deleteConfirm": "Smazat video „{{title}}“? Tuto akci nelze vrátit.",
+    "deleted": "Video smazáno.",
+    "deleteFailed": "Video se nepodařilo smazat.",
+    "player": {
+      "markers": "Oddíly",
+      "transcript": "Přepis",
+      "showTranscript": "Zobrazit přepis",
+      "hideTranscript": "Skrýt přepis",
+      "failed": "Video se nepodařilo přehrát."
+    },
+    "panel": {
+      "course": "Videa k tomuto kurzu",
+      "repertoire": "Videa k tomuto repertoáru",
+      "all": "Všechna moje videa"
+    }
   }
 }

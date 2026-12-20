@@ -39,6 +39,7 @@ import { courseTagList } from './course-detail-text.util';
 import { setThemeKeys } from './course-themes.util';
 import { ClampMoreDirective } from '../../shared/clamp-more/clamp-more.directive';
 import { ChapterRowComponent } from './chapter-row.component';
+import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.component';
 import { copyText } from '../../shared/clipboard.util';
 import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-scope-dialog.component';
 
@@ -60,6 +61,7 @@ import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-sco
     MatMenuModule, MatProgressBarModule, MatProgressSpinnerModule, MatSlideToggleModule,
     MatTooltipModule, IconLabelDirective, MatDialogModule, TranslatePipe, SendToWorksheetComponent,
     CourseLangPickerComponent, CourseTranslationsComponent, ClampMoreDirective, ChapterRowComponent,
+    UserVideosPanelComponent,
   ],
   templateUrl: './course-detail.component.html',
   styleUrls: ['./course-detail.component.scss'],

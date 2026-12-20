@@ -372,7 +372,8 @@
     "maxims": "経験則",
     "visitors": "世界のRookHub",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "コーチのレッスン"
+    "trainingVideos": "コーチのレッスン",
+    "myVideos": "マイ動画"
   },
   "app": {
     "changelogTitle": "変更履歴",
@@ -7014,5 +7015,37 @@
     "invalid": "このリンクは不完全です。Real Chess Trainingからやり直してください。",
     "failed": "うまくいきませんでした。もう一度お試しください。",
     "back": "Real Chess Trainingに戻る"
+  },
+  "userVideos": {
+    "title": "マイ動画",
+    "intro": "購入したコースのレッスン動画を RepCheck で非公開に保存したものです。あなただけが見られます。",
+    "empty": "保存された動画はまだありません。",
+    "emptyHint": "動画は RepCheck で追加します：chessly.com または chessable.com でレッスンを開き、「Save video」をクリックしてください。",
+    "summary": "動画 {{count}} 本 · {{size}}",
+    "summaryOne": "動画 1 本 · {{size}}",
+    "notConfigured": "このサーバーにはまだ動画の保存先が設定されていません。",
+    "notFound": "この動画はもう存在しません。",
+    "noChapter": "章なし",
+    "noCourse": "コースなし",
+    "lesson": "レッスン {{no}}",
+    "untitled": "無題の動画",
+    "subtitles": "字幕",
+    "closePlayer": "動画を閉じる",
+    "deleteLabel": "動画を削除：{{title}}",
+    "deleteConfirm": "動画「{{title}}」を削除しますか？元に戻せません。",
+    "deleted": "動画を削除しました。",
+    "deleteFailed": "動画を削除できませんでした。",
+    "player": {
+      "markers": "セクション",
+      "transcript": "文字起こし",
+      "showTranscript": "文字起こしを表示",
+      "hideTranscript": "文字起こしを隠す",
+      "failed": "動画を再生できませんでした。"
+    },
+    "panel": {
+      "course": "このコースの動画",
+      "repertoire": "このレパートリーの動画",
+      "all": "すべてのマイ動画"
+    }
   }
 }

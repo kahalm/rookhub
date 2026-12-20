@@ -372,7 +372,8 @@
     "maxims": "Reglas prácticas",
     "visitors": "RookHub en el mundo",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Clases con el entrenador"
+    "trainingVideos": "Clases con el entrenador",
+    "myVideos": "Mis vídeos"
   },
   "app": {
     "changelogTitle": "Registro de cambios",
@@ -7014,5 +7015,37 @@
     "invalid": "Este enlace está incompleto. Empieza de nuevo desde Real Chess Training.",
     "failed": "No ha funcionado. Inténtalo de nuevo.",
     "back": "Volver a Real Chess Training"
+  },
+  "userVideos": {
+    "title": "Mis vídeos",
+    "intro": "Vídeos de las lecciones de los cursos que compraste, guardados de forma privada con RepCheck. Solo tú puedes verlos.",
+    "empty": "Aún no has guardado ningún vídeo.",
+    "emptyHint": "Los vídeos se añaden con RepCheck: abre una lección en chessly.com o chessable.com y pulsa «Save video».",
+    "summary": "{{count}} vídeos · {{size}}",
+    "summaryOne": "1 vídeo · {{size}}",
+    "notConfigured": "Este servidor todavía no tiene configurado un almacenamiento para vídeos.",
+    "notFound": "Este vídeo ya no existe.",
+    "noChapter": "Sin capítulo",
+    "noCourse": "Sin curso",
+    "lesson": "Lección {{no}}",
+    "untitled": "Vídeo sin título",
+    "subtitles": "Subtítulos",
+    "closePlayer": "Cerrar vídeo",
+    "deleteLabel": "Eliminar vídeo: {{title}}",
+    "deleteConfirm": "¿Eliminar el vídeo «{{title}}»? No se puede deshacer.",
+    "deleted": "Vídeo eliminado.",
+    "deleteFailed": "No se pudo eliminar el vídeo.",
+    "player": {
+      "markers": "Secciones",
+      "transcript": "Transcripción",
+      "showTranscript": "Mostrar transcripción",
+      "hideTranscript": "Ocultar transcripción",
+      "failed": "No se pudo reproducir el vídeo."
+    },
+    "panel": {
+      "course": "Vídeos de este curso",
+      "repertoire": "Vídeos de este repertorio",
+      "all": "Todos mis vídeos"
+    }
   }
 }

@@ -372,7 +372,8 @@
     "maxims": "Règles empiriques",
     "visitors": "RookHub dans le monde",
     "leagueHub": "LeagueHub",
-    "trainingVideos": "Séances avec l’entraîneur"
+    "trainingVideos": "Séances avec l’entraîneur",
+    "myVideos": "Mes vidéos"
   },
   "app": {
     "changelogTitle": "Journal des modifications",
@@ -7014,5 +7015,37 @@
     "invalid": "Ce lien est incomplet. Recommence depuis Real Chess Training.",
     "failed": "Cela n’a pas fonctionné. Réessaie.",
     "back": "Retour à Real Chess Training"
+  },
+  "userVideos": {
+    "title": "Mes vidéos",
+    "intro": "Les vidéos des leçons des cours que tu as achetés, enregistrées en privé avec RepCheck. Toi seul peux les voir.",
+    "empty": "Aucune vidéo enregistrée pour l’instant.",
+    "emptyHint": "Les vidéos s’ajoutent avec RepCheck : ouvre une leçon sur chessly.com ou chessable.com et clique sur «Save video».",
+    "summary": "{{count}} vidéos · {{size}}",
+    "summaryOne": "1 vidéo · {{size}}",
+    "notConfigured": "Aucun stockage vidéo n’est encore configuré sur ce serveur.",
+    "notFound": "Cette vidéo n’existe plus.",
+    "noChapter": "Sans chapitre",
+    "noCourse": "Sans cours",
+    "lesson": "Leçon {{no}}",
+    "untitled": "Vidéo sans titre",
+    "subtitles": "Sous-titres",
+    "closePlayer": "Fermer la vidéo",
+    "deleteLabel": "Supprimer la vidéo : {{title}}",
+    "deleteConfirm": "Supprimer la vidéo «{{title}}» ? Cette action est irréversible.",
+    "deleted": "Vidéo supprimée.",
+    "deleteFailed": "Impossible de supprimer la vidéo.",
+    "player": {
+      "markers": "Sections",
+      "transcript": "Transcription",
+      "showTranscript": "Afficher la transcription",
+      "hideTranscript": "Masquer la transcription",
+      "failed": "Impossible de lire la vidéo."
+    },
+    "panel": {
+      "course": "Vidéos de ce cours",
+      "repertoire": "Vidéos de ce répertoire",
+      "all": "Toutes mes vidéos"
+    }
   }
 }
