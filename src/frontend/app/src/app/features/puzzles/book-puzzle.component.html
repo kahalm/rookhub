@@ -37,6 +37,8 @@
             [vizOpponentArrow]="vizOpponentLastMove"
             [vizOpponentArrowBrush]="themeMode === 'crazy' ? 'green' : 'red'"
             [reviewShapes]="(!variationPreview && reviewMode) ? reviewShapes : []"
+            [squarePick]="state === 'QUIZ' && quizCtl.pickSquares" [squarePickSelected]="quizCtl.picked"
+            [squarePickDisabled]="quizCtl.answered" (squarePicked)="onQuizSquare($event)"
             (moveMade)="onMoveMade($event)">
             <!-- Vollbild: kompakte Icon-Leiste im schwarzen Balken (Tipp/Zuruecksetzen/
                  Mausrutscher/Aufgeben). Im Vollbild rendert der Browser nur diesen Teilbaum,
@@ -99,7 +101,8 @@
                schiebt-aktionen). Gerendert wird er genau einmal: einspaltig (< 900 px) direkt unter dem Brett samt
                Unter-Brett-Leiste, sonst in der Info-Spalte hinter der Kontext-Karte. -->
           <ng-template #commentTpl>
-            @if (puzzle && (comments.lines.length || course.offlineLangStale)) {
+            <!-- Quiz: die Frage steht in der Quiz-Karte (der Kommentar des Vorspiels wäre dieselbe Frage noch einmal). -->
+            @if (puzzle && state !== 'QUIZ' && (comments.lines.length || course.offlineLangStale)) {
               <app-book-comment-block [hasLines]="comments.lines.length > 0" [blocks]="comments.blocks" [long]="singleColumn() ? comments.isLong : commentFit.overflowing()" [fit]="!singleColumn()"
                 [previewing]="!!variationPreview" [previewThreat]="!!variationPreview?.threat" [machineNote]="lang.enabled && !!puzzle.commentMachine"
                 [machineClickable]="!!(courseLang.source(langRef) || puzzle.commentLanguages?.[0])"
@@ -203,6 +206,12 @@
                 </div>
               </mat-card-content>
             </mat-card>
+          } @else if (state === 'QUIZ' && quizCtl.quiz) {
+            <!-- Auswahl-/Felderfrage (Chessly-Quiz, 1.176.0): Antwort wählen bzw. Felder anklicken, Rückmeldung, weiter. -->
+            <app-book-quiz-card [quiz]="quizCtl.quiz" [order]="quizCtl.order" [chosen]="quizCtl.chosen"
+              [answered]="quizCtl.answered" [picked]="quizCtl.picked" [squaresOk]="quizCtl.squaresOk" [showNext]="!singlePuzzle"
+              (optionPicked)="onQuizOption($event)" (squaresChecked)="onQuizCheck()" (squaresCleared)="quizCtl.clear()"
+              (next)="failedNext()" />
           } @else if (puzzle || state === 'LOADING') {
             <app-puzzle-status-card
               mode="book"

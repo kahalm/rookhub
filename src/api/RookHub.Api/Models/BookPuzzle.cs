@@ -112,6 +112,13 @@ public class BookPuzzle
     public bool IsInfoOnly { get; set; }
 
     /// <summary>
+    /// Auswahl-/Felderfrage statt Zugaufgabe (1.176.0): geprüftes JSON aus der PGN-Kopfzeile <c>[RookHubQuiz]</c>
+    /// (<see cref="Services.Courses.BookQuizHeader"/>; Chessly SAN_/VANILLA_/SPOTTER_QUIZ über RepCheck). Das Frontend spielt das
+    /// Vorspiel bis <see cref="StartPly"/> vor und stellt dann die Frage; gelöst = erste Wahl richtig. LONGTEXT, null = keine.
+    /// </summary>
+    public string? Quiz { get; set; }
+
+    /// <summary>
     /// Chessable-Linien-Id (oid) der Quell-Linie, sofern aus Chessable importiert (piratechess gibt sie
     /// als PGN-Header <c>[ChessableOid]</c> mit). Erlaubt der RepCheck-Extension, den Import-Fortschritt
     /// eines Kurses linien-genau auf chessable.com zu overlayen (welche Linie ist schon auf RookHub).

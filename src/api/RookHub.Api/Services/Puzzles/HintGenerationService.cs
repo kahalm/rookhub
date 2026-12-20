@@ -85,7 +85,8 @@ public class HintGenerationService
         var owner = ownerUserId ?? book.OwnerUserId;
 
         var pending = _db.BookPuzzles
-            .Where(bp => bp.BookId == bookId && !bp.IsInfoOnly
+            // Auswahl-/Felderfragen (Quiz, 1.176.0) haben keinen Lösungszug, zu dem ein Tipp passen könnte.
+            .Where(bp => bp.BookId == bookId && !bp.IsInfoOnly && bp.Quiz == null
                 && (bp.HintsVersion < CurrentHintsVersion || bp.HintsJson == null || bp.HintsJson == ""))
             .OrderBy(bp => bp.Id)
             .Select(bp => bp.Id);

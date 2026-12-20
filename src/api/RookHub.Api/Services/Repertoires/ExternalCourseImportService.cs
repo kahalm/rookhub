@@ -186,6 +186,8 @@ public partial class ExternalCourseImportService
     /// (derselbe Weg wie Chessable-Kursbuch und PGN-Upload). Linien werden über ihre Rundennummer wiedererkannt (LineId
     /// <c>&lt;datei&gt;:&lt;round&gt;</c>): neue kommen dazu, vorhandene behalten Zeile und Fortschritt; Linien fehlen im neuen PGN → sie
     /// bleiben (RepCheck schickt immer den zusammengeführten Stand). Gleicher Hash wie zuletzt → <c>Unchanged</c>, nichts geschrieben.
+    /// Ein geänderter Stand aktualisiert vorhandene Linien IN-PLACE (<c>updateExisting</c>, 1.176.0): sonst bliebe z. B. die
+    /// alte Zugfolge eines Chessly-Drills oder ein Quiz ohne Auswahl für immer stehen, nur neue Linien kämen dazu.
     /// </summary>
     private async Task<ExternalCourseImportResultDto> ImportAsCourseAsync(int userId, string source, string courseId,
         ExternalCourseImportInputDto dto, string pgn, int games, CancellationToken ct)
@@ -225,7 +227,8 @@ public partial class ExternalCourseImportService
         }
 
         // Eigener Kurs: Linien aus der Grundstellung sind spielbarer Inhalt (wie beim PGN-Upload, CourseCreationService).
-        var res = await _pgnImport.ImportFileAsync(fileName, pgn, ct, playFromStartPosition: true, ownerUserId: userId);
+        var res = await _pgnImport.ImportFileAsync(fileName, pgn, ct, playFromStartPosition: true, ownerUserId: userId,
+            updateExisting: !created);
         var lines = await _db.BookPuzzles.CountAsync(bp => bp.BookId == book.Id && !bp.IsInfoOnly, ct);
         if (created && lines == 0)
         {

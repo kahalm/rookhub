@@ -2779,3 +2779,65 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
     expect(el.querySelector('[data-testid="back-to-line"]')).toBeNull();
   });
 });
+
+describe('BookPuzzleComponent Quiz (Chessly, 1.176.0)', () => {
+  const QFEN = 'r3k1r1/p2n4/1q2pp1p/2Nb4/3P4/4Q1B1/5PPP/R1R3K1 b q - 1 1';
+  const choice = JSON.stringify({ kind: 'choice', question: 'Which capture?', shapes: [{ o: 'c7', d: 'c6', b: 'red' }],
+    options: [{ text: 'Rxc5', correct: true, feedback: 'Good', move: 'c1c5' }, { text: 'dxc5', correct: false, feedback: 'No', move: 'd4c5' }] });
+
+  it('stellt die Frage NACH dem vorgespielten Gegnerzug, Brett aus Sicht des Lernenden, ohne Solver', () => {
+    const c = makeComponent();
+    const setup = spyOn(c as any, 'setupSolver');
+    const puzzle = { id: 70, fen: QFEN, moves: 'd7c5 c1c5', startPly: 0, bookFileName: 'b', quiz: choice };
+    c.puzzle = puzzle;
+    (c as any).setupPuzzle(puzzle);
+    expect(setup).not.toHaveBeenCalled();
+    expect(c.state).toBe('QUIZ');
+    expect(c.reviewMode).toBeTrue();
+    expect(c.orientation).toBe('white');
+    expect(c.lastMove).toEqual(['d7', 'c5']);
+    expect(c.quizCtl.order.length).toBe(2);
+    expect(c.reviewShapes).toEqual([{ orig: 'c7', dest: 'c6', brush: 'red' } as any]);
+  });
+
+  it('die erste Antwort wird gewertet, weitere nur angezeigt; SAN-Antwort zeigt den Zug', () => {
+    const c = makeComponent();
+    const puzzle = { id: 71, fen: QFEN, moves: 'd7c5 c1c5', startPly: 0, bookFileName: 'b', quiz: choice };
+    c.puzzle = puzzle;
+    (c as any).setupPuzzle(puzzle);
+    const rec = spyOn(c as any, 'recordAttempt');
+    c.onQuizOption(1);
+    expect(rec).toHaveBeenCalledOnceWith(false);
+    expect(c.lastMove).toEqual(['d4', 'c5']);
+    c.onQuizOption(0);
+    expect(rec).toHaveBeenCalledTimes(1);
+    expect(c.lastMove).toEqual(['c1', 'c5']);
+    expect(c.quizCtl.chosen).toBe(0);
+  });
+
+  it('Felderfrage: Felder anklicken, prüfen, gewertet', () => {
+    const c = makeComponent();
+    const quiz = JSON.stringify({ kind: 'squares', question: 'Safe?', squares: ['d4', 'd2'], feedbackCorrect: 'Yes' });
+    const puzzle = { id: 72, fen: FEN, moves: '', startPly: -1, bookFileName: 'b', quiz };
+    c.puzzle = puzzle;
+    (c as any).setupPuzzle(puzzle);
+    const rec = spyOn(c as any, 'recordAttempt');
+    c.onQuizSquare('d2');
+    c.onQuizSquare('d4');
+    c.onQuizCheck();
+    expect(rec).toHaveBeenCalledOnceWith(true);
+    expect(c.quizCtl.squaresOk).toBeTrue();
+    c.onQuizSquare('e4');   // nach der Wertung keine Änderung mehr
+    expect(c.quizCtl.picked).toEqual(['d2', 'd4']);
+  });
+
+  it('ein kaputtes Quiz-JSON lässt die Linie eine Zugaufgabe bleiben', () => {
+    const c = makeComponent();
+    const setup = spyOn(c as any, 'setupSolver');
+    const puzzle = { id: 73, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b', quiz: '{kaputt' };
+    c.puzzle = puzzle;
+    (c as any).setupPuzzle(puzzle);
+    expect(setup).toHaveBeenCalled();
+    expect(c.state).not.toBe('QUIZ');
+  });
+});

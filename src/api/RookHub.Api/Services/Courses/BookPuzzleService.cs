@@ -68,6 +68,7 @@ public class BookPuzzleService
         dto.MoveComments = null;
         dto.MoveShapes = null;
         dto.AltMoves = null;
+        dto.Quiz = null;
     }
 
     /// <summary>Ein Puzzle MIT Buch-Metadaten (für <see cref="MapToDto"/>) — ohne das Roh-PGN des Buchs
@@ -920,6 +921,7 @@ public class BookPuzzleService
         Hints = ParseHints(bp.HintsJson),
         HintsFlagged = bp.HintsFlagged,
         IsInfoOnly = bp.IsInfoOnly,
+        Quiz = bp.Quiz,
         SourceGame = ParseSourceGame(bp.SourceGame),
         Why = PersonalTacticsWhy.Parse(bp.Why),
     };

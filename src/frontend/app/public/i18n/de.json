@@ -2955,6 +2955,16 @@
       "title": "Erklärlinie",
       "subtitle": "Nur zur Erklärung — durchklicken, nichts zu lösen."
     },
+    "quiz": {
+      "title": "Quiz",
+      "squareLabel": "Feld {{square}}",
+      "pickSquares": "Tippe die Felder auf dem Brett an und prüfe dann.",
+      "selected": "Gewählt: {{squares}}",
+      "check": "Prüfen",
+      "correct": "Richtig!",
+      "wrong": "Leider nicht.",
+      "solution": "Lösung: {{squares}}"
+    },
     "variation": {
       "previewing": "Zeigt eine Variante aus dem Kommentar",
       "previewingThreat": "Zeigt die Drohung"

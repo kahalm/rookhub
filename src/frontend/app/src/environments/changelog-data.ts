@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.176.0', date: '2026-12-20', changes: [
+      {
+        en: 'Courses from chessly.com (via RepCheck 1.83.0): drills and quizzes now play the opponent’s move first, as on chessly — you solve with the other side instead of being asked one move too early. Studies are walk-through lines. Quizzes are asked as on chessly: choose an answer (with explanation, arrows and the answer move on the board) or tap the squares on the board; the first answer counts. Fetching the course again with RepCheck updates the existing lines in place, progress is kept.',
+        de: 'Kurse von chessly.com (über RepCheck 1.83.0): Drills und Quizze spielen den Gegnerzug jetzt zuerst, wie auf chessly — man löst mit der anderen Seite statt einen Zug zu früh gefragt zu werden. Studies sind Linien zum Durchklicken. Quizze werden wie auf chessly gestellt: Antwort wählen (mit Erklärung, Pfeilen und dem Antwortzug auf dem Brett) oder Felder auf dem Brett antippen; die erste Antwort zählt. Erneutes Holen des Kurses mit RepCheck aktualisiert die vorhandenen Linien, der Fortschritt bleibt.',
+      },
+    ],
+  },
+  {
     version: '1.175.0', date: '2026-12-20', changes: [
       {
         en: '„Download as tree“ (repertoire list, course list, course page) now asks first: the whole course or repertoire as one move tree, or one tree per chapter (one game per chapter). The API takes scope=course|chapter on the tree downloads (course-pgn for RepCheck too); default unchanged.',

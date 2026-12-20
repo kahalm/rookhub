@@ -54,7 +54,8 @@ public class PgnImportService
         Dictionary<int, string>? MoveComments = null, bool IsInfoOnly = false,
         Dictionary<int, List<PgnParser.MoveShape>>? MoveShapes = null,
         Dictionary<int, List<string>>? AltMoves = null,
-        string? ChessableOid = null);
+        string? ChessableOid = null,
+        string? Quiz = null);
 
     /// <summary>
     /// Ergebnis eines PGN-Parses: extrahierte Puzzles + Anzahl der Spiele, die wegen
@@ -133,6 +134,12 @@ public class PgnImportService
             // Solverfarbe der Chessable-Linie ([ChessableColor], piratechess ab v1.0.46). Sie trägt den
             // Trainingsstart in PGNs OHNE [%tqu] (Repertoire-Modus) — siehe StartPlyFromSolverColor.
             var solverColor = headers.GetValueOrDefault("ChessableColor", "").Trim();
+            // [SolverColor] (RepCheck ≥ 1.83.0, Chessly-Drills/-Quizze): wer die Aufgabe löst. Anders als [ChessableColor] gilt sie
+            // auch für Linien aus der Grundstellung — der erste Zug ist dann der vorgespielte Gegnerzug (1.176.0).
+            var explicitSolver = headers.GetValueOrDefault("SolverColor", "").Trim();
+            if (solverColor.Length == 0) solverColor = explicitSolver;
+            // Auswahl-/Felderfrage (1.176.0): [RookHubQuiz] — siehe BookQuizHeader. Ungültig → gewöhnliche Linie.
+            var quiz = BookQuizHeader.Parse(headers.GetValueOrDefault(BookQuizHeader.Header));
             // Skip-Regeln wie import_books.py
             if (string.IsNullOrEmpty(fen) || fen == "?") { invalid++; continue; }
             if (string.IsNullOrEmpty(round) || round == "?") { invalid++; continue; }
@@ -153,6 +160,35 @@ public class PgnImportService
             // Solche Linien werden nicht abgefragt, sondern nur durchgeklickt → IsInfoOnly markieren.
             var isInfoOnly = infoByHeader || moveText.Contains("[%info", StringComparison.OrdinalIgnoreCase);
             var uci = PgnParser.TryExtractUciMainline(fen, moveText);
+            if (quiz is not null)
+            {
+                // Quiz: nie Info-Linie, auch ohne Züge (Textfrage ohne Vorspiel). Gefragt wird nach dem Vorspiel: ist der erste Zug
+                // der des Gegners ([SolverColor] ≠ Seite am Zug), steht StartPly auf 0, sonst -1. Gelöst wird über die Auswahl.
+                var qMoves = uci ?? [];
+                var qStart = -1;
+                if (qMoves.Count > 0 && explicitSolver.Length > 0)
+                {
+                    var solverWhite = explicitSolver.Equals("white", StringComparison.OrdinalIgnoreCase);
+                    if (FenFields.WhiteToMove(fen) != solverWhite) qStart = 0;
+                }
+                var qw = headers.GetValueOrDefault("White", "").Trim();
+                var qb = headers.GetValueOrDefault("Black", "").Trim();
+                result.Add(new ParsedPuzzle(
+                    LineId: PgnParser.Truncate($"{fileName}:{round}", 300),
+                    Round: PgnParser.Truncate(round, 20),
+                    Fen: fen,
+                    Moves: string.Join(' ', qMoves),
+                    StartPly: qStart,
+                    Title: qw.Length == 0 ? null : PgnParser.Truncate(qw, 300),
+                    Chapter: qb.Length == 0 ? null : PgnParser.Truncate(qb, 200),
+                    Comment: comment,
+                    MoveComments: moveComments,
+                    IsInfoOnly: false,
+                    MoveShapes: moveShapes,
+                    ChessableOid: chessableOid,
+                    Quiz: quiz));
+                continue;
+            }
             if (uci == null || uci.Count == 0)
             {
                 // Zug-lose Linie mit Erklärtext (Chessable-Intro-/Info-Seite): nicht verwerfen, sondern
@@ -211,7 +247,7 @@ public class PgnImportService
                 // und beim EIGENEN Kurs ist genau das das Repertoire des Nutzers (siehe
                 // playFromStartPosition) — dort wird die Linie unten mit dem gemeinsamen
                 // Trainingsstart nachgetragen.
-                if (PgnParser.IsStartPosition(fen) && !isInfoOnly)
+                if (PgnParser.IsStartPosition(fen) && !isInfoOnly && !(explicitSolver.Length > 0 && uci.Count >= 2))
                 {
                     if (!playFromStartPosition) { invalid++; continue; }
                     var w0 = headers.GetValueOrDefault("White", "").Trim();
@@ -371,7 +407,7 @@ public class PgnImportService
     /// dem Import — die Tipp-Deckelung je Nutzer (<see cref="HintTaskQueue"/>) braucht ihn aber schon beim Einreihen.</param>
     public async Task<BookImportItemDto> ImportFileAsync(string fileName, string pgnText, CancellationToken ct,
         bool preserveExistingSourcePgn = false, bool playFromStartPosition = false, bool partial = false,
-        bool mergeSourcePgn = false, int? ownerUserId = null)
+        bool mergeSourcePgn = false, int? ownerUserId = null, bool updateExisting = false)
     {
         // Buch-/Kurs-Import: zug-lose Erklär-/Intro-Seiten als Info-Linien behalten (sequenziell durchklickbar).
         var parse = ParsePgn(fileName, pgnText, keepCommentOnlyAsInfo: true,
@@ -427,7 +463,7 @@ public class PgnImportService
                 _db.BookSources.Attach(new BookSource { Id = book.Id });
         }
 
-        return await ImportIntoBookAsync(book, fileName, source, parse, now, partial, ct, ownerUserId);
+        return await ImportIntoBookAsync(book, fileName, source, parse, now, partial, ct, ownerUserId, updateExisting);
     }
 
     /// <summary>
@@ -461,12 +497,14 @@ public class PgnImportService
     /// <param name="sourcePgn">Neues Roh-PGN des Buchs; <c>null</c> = das vorhandene bleibt.</param>
     /// <param name="ownerUserId">Besitzer laut Aufrufer (für die Tipp-Deckelung, falls das Buch noch keinen trägt).</param>
     private async Task<BookImportItemDto> ImportIntoBookAsync(Book book, string fileName, string? sourcePgn,
-        ParseResult parse, DateTime now, bool partial, CancellationToken ct, int? ownerUserId = null)
+        ParseResult parse, DateTime now, bool partial, CancellationToken ct, int? ownerUserId = null, bool updateExisting = false)
     {
         var (parsed, invalid) = parse;
 
-        // Veraltetes Buch ⇒ bestehende Linien aktualisieren statt überspringen (Neu-Aufbereitung).
-        var upgrade = book.ImportVersion < ImportPipeline.CurrentVersion;
+        // Veraltetes Buch ⇒ bestehende Linien aktualisieren statt überspringen (Neu-Aufbereitung). Ebenso, wenn der Aufrufer
+        // den GANZEN, geänderten Kurs schickt (updateExisting, RepCheck-Kursimport 1.176.0): gleiche LineId = dieselbe Linie
+        // mit neuem Inhalt — in-place, Id und Fortschritt bleiben.
+        var upgrade = updateExisting || book.ImportVersion < ImportPipeline.CurrentVersion;
 
         // Bestehende Linien laden: beim Upgrade ALLE als TRACKED Entities (zum In-place-Aktualisieren).
         var existing = upgrade
@@ -559,6 +597,7 @@ public class PgnImportService
                     sameLine.MoveShapes = p.MoveShapes == null ? null : JsonSerializer.Serialize(p.MoveShapes);
                     sameLine.AltMoves = p.AltMoves == null ? null : JsonSerializer.Serialize(p.AltMoves);
                     sameLine.IsInfoOnly = p.IsInfoOnly;
+                    sameLine.Quiz = p.Quiz;
                     sameLine.Source = null;   // ab jetzt vollwertig (getGame)
                     updated++;
                 }
@@ -611,6 +650,7 @@ public class PgnImportService
                     bp.MoveShapes = p.MoveShapes == null ? null : JsonSerializer.Serialize(p.MoveShapes);
                     bp.AltMoves = p.AltMoves == null ? null : JsonSerializer.Serialize(p.AltMoves);
                     bp.IsInfoOnly = p.IsInfoOnly;
+                    bp.Quiz = p.Quiz;
                     if (!string.IsNullOrEmpty(p.ChessableOid)) bp.ChessableOid = p.ChessableOid;
                     updated++;
                 }
@@ -667,6 +707,7 @@ public class PgnImportService
                 AltMoves = p.AltMoves == null ? null : JsonSerializer.Serialize(p.AltMoves),
                 IsInfoOnly = p.IsInfoOnly,
                 ChessableOid = p.ChessableOid,
+                Quiz = p.Quiz,
             });
         }
 

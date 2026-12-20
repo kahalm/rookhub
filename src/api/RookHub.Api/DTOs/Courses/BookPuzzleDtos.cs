@@ -210,6 +210,10 @@ public class BookPuzzleDto
     /// sequenziellen Kurs-Modus auf reines Durchspielen statt Lösen-Logik.</summary>
     public bool IsInfoOnly { get; set; }
 
+    /// <summary>Auswahl-/Felderfrage (1.176.0) als rohes JSON (siehe <c>BookPuzzle.Quiz</c>); <c>null</c> = gewöhnliche Linie.
+    /// Das Frontend stellt die Frage nach dem Vorspiel bis <see cref="StartPly"/>.</summary>
+    public string? Quiz { get; set; }
+
     /// <summary>Die Partie, aus der die Aufgabe geerntet wurde (siehe <c>BookPuzzle.SourceGame</c>); <c>null</c> = keine.</summary>
     public BookPuzzleSourceGameDto? SourceGame { get; set; }
 

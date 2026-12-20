@@ -24,6 +24,7 @@ import { whiteToMove } from '../../shared/chess/fen-side';
 import { drawableSize, keyAtPoint, vizDragThresholdPx } from './board-geometry.util';
 import { isLegalIn, isPromotionIn, pieceColorAt, premoveReaches } from './actual-position.util';
 import { BoardMarksComponent } from './board-marks.component';
+import { BoardSquarePickComponent } from './board-square-pick.component';
 
 /** Rückmeldung der Zug-Eingabe per Tastatur (i18n-Schlüssel + Parameter). */
 interface KeyboardFeedback { key: string; params?: Record<string, string>; }
@@ -32,7 +33,7 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-puzzle-board',
   standalone: true,
-  imports: [CommonModule, BoardFullscreenButtonComponent, BoardMarksComponent, BoardOverlayComponent, PromotionPickerComponent, TranslatePipe],
+  imports: [CommonModule, BoardFullscreenButtonComponent, BoardMarksComponent, BoardOverlayComponent, BoardSquarePickComponent, PromotionPickerComponent, TranslatePipe],
   template: `
     <div #fsHost class="board-fs-host">
      @if (allowFullscreen) {
@@ -46,6 +47,10 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
       <app-board-overlay>
         <app-board-marks [orientation]="orientation" [selected]="vizSelectedSquare" [current]="currentPieceMark"
                          [premove]="vizPremove" />
+        @if (squarePick) {
+          <app-board-square-pick [orientation]="orientation" [selected]="squarePickSelected" [disabled]="squarePickDisabled"
+                                 (picked)="squarePicked.emit($event)" />
+        }
         @if (pendingPromotion) {
           <app-promotion-picker
             [color]="promotionColor"
@@ -197,6 +202,11 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   @Input() taskKey: unknown;
 
   @Output() moveMade = new EventEmitter<{ orig: Key; dest: Key; promotion?: string }>();
+  /** Felder anklicken statt ziehen (Felderfrage eines Kurs-Quiz, 1.176.0) — Brett dazu `viewOnly`. */
+  @Input() squarePick = false;
+  @Input() squarePickSelected: readonly string[] = [];
+  @Input() squarePickDisabled = false;
+  @Output() squarePicked = new EventEmitter<string>();
 
   @ViewChild('boardEl') boardEl!: ElementRef<HTMLElement>;
 

@@ -101,6 +101,8 @@ export interface BookPuzzleDto {
   /** „Info-/Erklärlinie" (Chessable IsInfo): kein Quiz, nur Durchklicken — im Kurs sequenziell als
    *  schreibgeschützte Erklärlinie, nie in Random/Tagespuzzle, zählt nicht zum Kurs-Fortschritt. */
   isInfoOnly?: boolean;
+  /** Auswahl-/Felderfrage (1.176.0) als JSON (siehe book-quiz.ts); null/fehlt = gewöhnliche Zugaufgabe. */
+  quiz?: string | null;
   /** Geerntete Taktik: die Partie, aus der sie stammt (`club` → /club-games/id, `own` → /games/id), `ply` = Halbzug. */
   sourceGame?: { kind: 'club' | 'own'; id: number; ply: number } | null;
   /** „Warum diese Aufgabe“ (Kurs „Persönliche Taktiken“, 1.001.0): sprachneutraler Vermerk, Satz baut `lineWhyText`. */

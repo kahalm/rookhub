@@ -21,7 +21,7 @@ import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
  */
 /** Endzustände des Buch-/Kurs-Lösers: 'INFO' = Info-/Erklärlinie (kein Quiz, nur Durchklicken), 'COURSE_DONE' =
  *  nichts mehr zu tun (Kurs/Kapitel fertig, Woche leer). Die übrigen setzt der Lös-Automat. */
-export type BookEndState = 'SOLVED' | 'FAILED' | 'INFO' | 'COURSE_DONE';
+export type BookEndState = 'SOLVED' | 'FAILED' | 'INFO' | 'QUIZ' | 'COURSE_DONE';
 /** Alle Zustände des Buch-/Kurs-Lösers. */
 export type BookState = SolverCoreState | BookEndState;
 

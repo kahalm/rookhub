@@ -23,6 +23,7 @@ import { StockfishService } from './stockfish.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { parseShareViewParams } from './board-theme.util';
 import { DrawShape } from 'chessground/draw';
+import { Key } from 'chessground/types';
 import { parseAltMoves } from './alt-moves.util';
 import { solveMarkEnd } from './solve-mark.util';
 import { SolvePointRow, solvePointRow, SolveSplits } from './solve-point.util';
@@ -58,6 +59,8 @@ import { BookStandaloneMode } from './book-standalone-mode';
 import { BookSolveModeController } from './book-solve-mode';
 import { BookLanguageController } from './book-language';
 import { BookLastSolved, bookShareData } from './book-last-solved';
+import { BookQuizController, QuizAnswer, parseBookQuiz } from './book-quiz';
+import { BookQuizCardComponent } from './book-quiz-card.component';
 import { staysAfterSolve } from './book-after-solve.util';
 import { BookCommentView, VariationPreview } from './book-comment-view';
 import { BookSettingsController } from './book-settings';
@@ -81,7 +84,7 @@ import { BookCommentFit } from './book-comment-fit';
     PuzzleBoardComponent, BoardFsActionsComponent,
     TranslatePipe, PuzzleStatusCardComponent, ChallengeFriendsComponent, PuzzleActionBarComponent,
     BookContextCardComponent, BookCommentBlockComponent, BookBoardHintComponent, LoadErrorComponent,
-    WoodpeckerSolvePointComponent,
+    WoodpeckerSolvePointComponent, BookQuizCardComponent,
   ],
   templateUrl: './book-puzzle.component.html',
   styleUrls: ['./book-puzzle.component.scss'],
@@ -714,8 +717,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     // Dieselbe Aufgabe neu (Zurücksetzen, Stufe, „Ganze Partie“ zurück): aufgeschobenen Fehlzug noch für SIE melden.
     if (sameAttempt) this.flushWrongReport();
     this.markBoardTask(puzzle.fen, puzzle.moves, puzzle.startPly ?? 0);   // auch Info-Linien: alte Feld-Auswahl weg
-    // Info-/Erklärlinien werden nicht gelöst → keine Spielweise nötig (weder fragen noch anwenden).
-    if (!puzzle.isInfoOnly) {
+    const quiz = parseBookQuiz(puzzle.quiz);
+    // Info-/Erklärlinien und Quizze werden nicht per Zug gelöst → keine Spielweise nötig (weder fragen noch anwenden).
+    if (!puzzle.isInfoOnly && !quiz) {
       if (this.solveModes.askIfNeeded(puzzle)) return;
       this.solveModes.apply();
     }
@@ -743,6 +747,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.showEval = false;
     this.initialEval = '';
     this.currentEval = '';
+    this.quizCtl.reset();
+    // Auswahl-/Felderfrage (Chessly-Quiz): Vorspiel zeigen, dann fragen.
+    if (quiz && !puzzle.isInfoOnly) { this.enterQuiz(puzzle, quiz); return; }
     // Info-/Erklärlinie (Chessable IsInfo): nicht abfragen, nur durchklicken.
     if (puzzle.isInfoOnly) { this.enterInfoReview(puzzle); return; }
     // Lös-Automat (Setup, StartPly-Vorspiel, Zug-Handling, Stockfish, Viz) aus BasePuzzleSolver.
@@ -834,6 +841,50 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.orientation = (chess ? chess.turn() : fenSideToMove(puzzle.fen)) === 'w' ? 'white' : 'black';
     this.reviewGoTo(0);   // setzt boardFen/turnColor/Kommentar für die Ausgangsstellung
   }
+
+  // ===== Auswahl-/Felderfrage (1.176.0, Logik in book-quiz.ts) =====
+  readonly quizCtl = new BookQuizController();
+
+  /** Frage stellen: Brett nach dem Vorspiel (StartPly 0 = Gegnerzug vorgespielt), nur lesend, Uhr läuft bis zur Antwort. */
+  private enterQuiz(puzzle: BookPuzzleDto, quiz: NonNullable<ReturnType<typeof parseBookQuiz>>): void {
+    if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
+    this.clearSolutionPlay();
+    this.stopTimer();
+    this.gaveUp = false;
+    this.solutionReview = false;
+    this.reviewMode = true;
+    this.state = 'QUIZ';
+    const total = (puzzle.moves ?? '').trim() ? puzzle.moves.trim().split(/\s+/).length : 0;
+    const f = this.review.fullGameFrame(puzzle, Math.min(total, Math.max(0, (puzzle.startPly ?? -1) + 1)));
+    this.applyReviewFrame(f);
+    this.moveComment = null;
+    this.orientation = f.turnColor;
+    this.applyQuizBoard(this.quizCtl.start(quiz, f.fen, f.lastMove, f.isCheck));
+    this.elapsedSeconds = 0;
+    this.startTimer(0);
+  }
+
+  private applyQuizBoard(b: { fen: string; lastMove?: [Key, Key]; check: boolean; shapes: DrawShape[] }): void {
+    this.boardFen = b.fen;
+    this.lastMove = b.lastMove;
+    this.isCheck = b.check;
+    this.reviewShapes = b.shapes;
+  }
+
+  /** Erste Antwort = der gewertete Versuch (P-1); weitere Antworten zeigen nur ihre Erklärung. */
+  private onQuizAnswer(a: QuizAnswer | null): void {
+    if (!a) return;
+    this.applyQuizBoard(a.board);
+    if (!a.first) return;
+    this.stopTimer();
+    if (a.correct) this.rememberLastSolved(); else this.favoriteTracker.refresh();
+    this.solveSeconds = this.elapsedSeconds;
+    this.recordAttempt(a.correct);
+    this.book.recordTrack(a.correct);
+  }
+  onQuizOption(i: number): void { this.onQuizAnswer(this.quizCtl.choose(i)); }
+  onQuizSquare(square: string): void { this.quizCtl.toggle(square); }
+  onQuizCheck(): void { this.onQuizAnswer(this.quizCtl.check()); }
 
   /** Brettstand einer Durchsicht-Stelle übernehmen (Brett nur lesend, Kommentar + Pfeile dazu). */
   private applyReviewFrame(f: ReviewFrame): void {
@@ -966,6 +1017,11 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   onKeyDown(e: KeyboardEvent): void {
     const advance = isSpaceKey(e) || e.key === 'Enter';
     if (advance && this.advanceKey.isRepeat(e)) return;
+    // Quiz: keine Pfeiltasten (zeigten die Lösung), Leertaste = weiter erst nach der Antwort; Enter bleibt den Knöpfen.
+    if (this.state === 'QUIZ') {
+      if (this.quizCtl.answered && isSpaceKey(e) && isBoardHotkey(e)) this.advanceKey.press(e, () => this.advanceKeyAction());
+      return;
+    }
     // Rest nach dem „✔“ (gewertet): nur die Leertaste = „Nächstes Puzzle“; Enter bleibt Knöpfen und Zug-Eingabe.
     const rest = this.restPhase && this.restScored && isSpaceKey(e);
     if (!rest && this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return;

@@ -2429,6 +2429,16 @@
       "title": "Magyarázó változat",
       "subtitle": "Csak magyarázat — kattints végig, nincs mit megoldani."
     },
+    "quiz": {
+      "title": "Kvíz",
+      "squareLabel": "{{square}} mező",
+      "pickSquares": "Koppints a mezőkre a táblán, majd ellenőrizd.",
+      "selected": "Kiválasztva: {{squares}}",
+      "check": "Ellenőrzés",
+      "correct": "Helyes!",
+      "wrong": "Nem egészen.",
+      "solution": "Megoldás: {{squares}}"
+    },
     "variation": {
       "previewing": "Egy változatot mutat a kommentárból",
       "previewingThreat": "A fenyegetést mutatja"

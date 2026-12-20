@@ -857,6 +857,9 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<string>("Quiz")
+                        .HasColumnType("longtext");
+
                     b.Property<bool>("Retired")
                         .HasColumnType("tinyint(1)");
 

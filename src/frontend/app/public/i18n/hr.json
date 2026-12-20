@@ -2955,6 +2955,16 @@
       "title": "Linija s objašnjenjem",
       "subtitle": "Samo za pregled — kliktaj kroz poteze, nema zadatka."
     },
+    "quiz": {
+      "title": "Kviz",
+      "squareLabel": "Polje {{square}}",
+      "pickSquares": "Dodirni polja na ploči, zatim provjeri.",
+      "selected": "Odabrano: {{squares}}",
+      "check": "Provjeri",
+      "correct": "Točno!",
+      "wrong": "Nije točno.",
+      "solution": "Rješenje: {{squares}}"
+    },
     "variation": {
       "previewing": "Prikaz linije iz komentara",
       "previewingThreat": "Prikaz prijetnje"

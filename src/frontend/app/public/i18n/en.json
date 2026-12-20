@@ -2955,6 +2955,16 @@
       "title": "Explanatory line",
       "subtitle": "For reference only — click through, nothing to solve."
     },
+    "quiz": {
+      "title": "Quiz",
+      "squareLabel": "Square {{square}}",
+      "pickSquares": "Tap the squares on the board, then check.",
+      "selected": "Selected: {{squares}}",
+      "check": "Check",
+      "correct": "Correct!",
+      "wrong": "Not quite.",
+      "solution": "Solution: {{squares}}"
+    },
     "variation": {
       "previewing": "Showing a line from the comment",
       "previewingThreat": "Showing the threat"
