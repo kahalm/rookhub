@@ -1499,7 +1499,10 @@
       "downloadFailed": "Download fehlgeschlagen",
       "deleteConfirm": "Diese Datei löschen?",
       "uploadFailed": "Hochladen fehlgeschlagen",
-      "deleteFailed": "Datei konnte nicht gelöscht werden."
+      "deleteFailed": "Datei konnte nicht gelöscht werden.",
+      "splitLines": "Varianten in einzelne Linien aufteilen",
+      "splitLinesHint": "Jede Partie mit Varianten wird zu einer Partie je Linie (wie beim Kurs-Import). Doppelte Linien und Linien, die in einer längeren enthalten sind, fallen weg.",
+      "uploadSplit": "{{lines}} Linien ({{dropped}} doppelte weggelassen)"
     },
     "share": {
       "action": "Teilen",

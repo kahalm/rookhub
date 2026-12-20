@@ -1370,7 +1370,10 @@
       "uploadSuccessOne": "{{count}} plik przesłano",
       "uploadPartial": "{{ok}} przesłano, {{failed}} nie powiodło się",
       "downloadFailed": "Pobieranie nie powiodło się",
-      "deleteConfirm": "Usunąć ten plik?"
+      "deleteConfirm": "Usunąć ten plik?",
+      "splitLines": "Podziel warianty na osobne linie",
+      "splitLinesHint": "Każda partia z wariantami staje się jedną partią na linię (jak przy imporcie kursu). Zduplikowane linie i linie zawarte w dłuższej są pomijane.",
+      "uploadSplit": "{{lines}} linii (pominięto {{dropped}} duplikatów)"
     },
     "share": {
       "action": "Udostępnij",

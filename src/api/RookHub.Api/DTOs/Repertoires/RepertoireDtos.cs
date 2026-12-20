@@ -128,6 +128,11 @@ public class RepertoireFileDto
     public string FileName { get; set; } = string.Empty;
     public long FileSize { get; set; }
     public DateTime UploadedAt { get; set; }
+    /// <summary>Nur bei „Varianten in einzelne Linien aufteilen": zerlegte Partien, Partien im Ergebnis, weggelassene
+    /// Linien (doppelt/Präfix). Sonst null.</summary>
+    public int? SplitGames { get; set; }
+    public int? Lines { get; set; }
+    public int? DroppedLines { get; set; }
 }
 
 public class CreateRepertoireDto

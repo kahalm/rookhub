@@ -1124,7 +1124,10 @@
       "downloadFailed": "Letöltés sikertelen",
       "deleteConfirm": "Törli ezt a fájlt?",
       "uploadFailed": "A feltöltés nem sikerült",
-      "deleteFailed": "A fájlt nem sikerült törölni."
+      "deleteFailed": "A fájlt nem sikerült törölni.",
+      "splitLines": "Változatok szétbontása külön vonalakra",
+      "splitLinesHint": "Minden változatokat tartalmazó játszma vonalanként külön játszmává válik (mint a kurzusimportnál). Az ismétlődő vonalak és a hosszabbakban már benne lévők kimaradnak.",
+      "uploadSplit": "{{lines}} vonal ({{dropped}} ismétlődő kihagyva)"
     },
     "positionFilter": {
       "hint": "Lépj a táblán, hogy állás szerint szűrd a változatokat.",

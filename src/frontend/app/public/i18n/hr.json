@@ -1499,7 +1499,10 @@
       "downloadFailed": "Preuzimanje nije uspjelo",
       "deleteConfirm": "Izbrisati ovu datoteku?",
       "uploadFailed": "Učitavanje nije uspjelo",
-      "deleteFailed": "Datoteku nije moguće izbrisati."
+      "deleteFailed": "Datoteku nije moguće izbrisati.",
+      "splitLines": "Podijeli varijante u zasebne linije",
+      "splitLinesHint": "Svaka partija s varijantama postaje jedna partija po liniji (kao kod uvoza tečaja). Duplikati i linije sadržane u duljoj liniji izostavljaju se.",
+      "uploadSplit": "{{lines}} linija ({{dropped}} duplikata izostavljeno)"
     },
     "share": {
       "action": "Podijeli",

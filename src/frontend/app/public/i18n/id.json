@@ -1370,7 +1370,10 @@
       "uploadSuccessOne": "{{count}} berkas diunggah",
       "uploadPartial": "{{ok}} diunggah, {{failed}} gagal",
       "downloadFailed": "Unduhan gagal",
-      "deleteConfirm": "Hapus berkas ini?"
+      "deleteConfirm": "Hapus berkas ini?",
+      "splitLines": "Pisahkan variasi menjadi baris tersendiri",
+      "splitLinesHint": "Setiap partai dengan variasi menjadi satu partai per baris (seperti impor kursus). Baris ganda dan baris yang termuat dalam baris lebih panjang dihilangkan.",
+      "uploadSplit": "{{lines}} baris ({{dropped}} duplikat dihilangkan)"
     },
     "share": {
       "action": "Bagikan",

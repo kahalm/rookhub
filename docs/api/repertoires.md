@@ -9,7 +9,7 @@
 | GET | `/api/repertoires/{id}` | Repertoire mit Dateien |
 | PUT | `/api/repertoires/{id}` | Metadaten ändern |
 | DELETE | `/api/repertoires/{id}` | Löschen |
-| POST | `/api/repertoires/{id}/files` | PGN hochladen (multipart, max 10 MB) |
+| POST | `/api/repertoires/{id}/files` | PGN hochladen (multipart, max 10 MB); `?splitLines=true` (1.174.0) zerlegt jede Partie mit Varianten in eine Partie je Linie (`PgnTreeMerger.ToLines`, siehe „Linien aus Baum“ unten), Antwort dann mit `lines`/`splitGames`/`droppedLines` |
 | GET | `/api/repertoires/{id}/files/{fileId}` | PGN herunterladen |
 | DELETE | `/api/repertoires/{id}/files/{fileId}` | Datei löschen |
 | GET | `/api/repertoires/{id}/pgn` | Alle PGNs kombiniert; `?format=tree` (1.172.0) = ohne interne Marker zu einem Zugbaum je Startstellung zusammengeführt (`PgnTreeMerger`, „Als Baum herunterladen“), ungültiges Format 400 |
@@ -258,3 +258,6 @@ keinen Kommentartext); Baum = alle Linien durch die Stellung zusammengeführt, h
   bei 404/400 und offline ein Analysebrett-Link `/analysis?fen=&moves=&orientation=&title=&sub=`.
 - **PGN kopieren** → `treeToPgn` des Baums (`Event` = Repertoire · Linie).
 
+## Linien aus Baum beim Upload (1.174.0)
+
+Schalter „Varianten in einzelne Linien aufteilen“ unter der Ablage in „Dateien bearbeiten“ (Standard aus, gilt für die Uploads dieser Ansicht). Server: `PgnTreeMerger.ToLines` (`Services/Repertoires/PgnTreeMerger.Lines.cs`) liest jede Partie mit demselben Baum wie der Baum-Download (`ToTree`) ein und schreibt je Weg Wurzel → Blatt eine Partie: Kommentare, NAGs, `[%cal]`/`[%csl]` an ihren Zügen, Einleitung vor der ersten Linie, Kopfzeilen der Quelle inkl. `[SetUp]`/`[FEN]`; `[White]` = Linienname (Abzweigungen, z. B. „3. Qf3 4. d3“, Hauptlinie = Quell-`[White]` bzw. „Main line“), `[Black]` = Kapitel (Quell-`[Black]`, sonst `[White]`, `[Event]`, „Game n“), `[Round]` = „Partie.Linie“. Partien ohne Varianten und Musterpartien bleiben wörtlich. Doppelte Linien und reine Präfixe einer anderen Linie derselben Startstellung fallen dateiweit weg (wie beim Chessly-Kurs-Import). Wird die Datei dadurch größer als 10 MB, lehnt der Upload ab. Tests: `PgnTreeMergerLinesTests`, `RepertoireServiceTests.UploadFile_SplitLines_*`.

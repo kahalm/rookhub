@@ -1370,7 +1370,10 @@
       "uploadSuccessOne": "已上传 {{count}} 个文件",
       "uploadPartial": "{{ok}} 个上传成功，{{failed}} 个失败",
       "downloadFailed": "下载失败",
-      "deleteConfirm": "删除此文件？"
+      "deleteConfirm": "删除此文件？",
+      "splitLines": "将变着拆分为单独的线路",
+      "splitLinesHint": "每盘带变着的棋局按每条线路拆成一盘（与课程导入相同）。重复的线路以及包含在更长线路中的线路将被省略。",
+      "uploadSplit": "{{lines}} 条线路（省略 {{dropped}} 条重复）"
     },
     "share": {
       "action": "分享",

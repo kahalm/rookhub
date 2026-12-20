@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.174.0', date: '2026-12-20', changes: [
+      {
+        en: 'Repertoire upload: new switch „Split variations into separate lines“. Every game with variations is stored as one game per line, like the course imports from RepCheck — comments, move signs and arrows stay on their moves, the start position (FEN) is kept, duplicate lines and lines contained in a longer one are left out. Off by default; games without variations and model games stay as they are.',
+        de: 'Repertoire-Upload: neuer Schalter „Varianten in einzelne Linien aufteilen“. Jede Partie mit Varianten wird als eine Partie je Linie gespeichert, wie bei den Kurs-Importen aus RepCheck — Kommentare, Zugzeichen und Pfeile bleiben an ihren Zügen, die Startstellung (FEN) bleibt, doppelte Linien und Linien, die in einer längeren enthalten sind, fallen weg. Standard aus; Partien ohne Varianten und Musterpartien bleiben, wie sie sind.',
+      },
+    ],
+  },
+  {
     version: '1.173.0', date: '2026-12-19', changes: [
       {
         en: 'RepCheck can now fetch the non-opening courses from chessly.com (tactics, middlegame, endgame — e.g. “Tactics Masterclass”) straight into a private RookHub course instead of a repertoire: one task per line, chapters as on chessly. Fetching again updates the same course; unchanged content writes nothing.',

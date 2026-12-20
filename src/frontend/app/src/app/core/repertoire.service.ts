@@ -394,9 +394,10 @@ export class RepertoireService {
     );
   }
 
-  /** PGN-Datei hochladen (multipart). */
-  uploadFile(id: number, form: FormData): Observable<unknown> {
-    return this.http.post(`${this.apiUrl}/${id}/files`, form);
+  /** PGN-Datei hochladen (multipart). `splitLines` (1.174.0): Partien mit Varianten serverseitig in einzelne Linien
+   * zerlegen — die Antwort trägt dann `lines`/`splitGames`/`droppedLines`. */
+  uploadFile(id: number, form: FormData, splitLines = false): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/${id}/files`, form, splitLines ? { params: { splitLines: 'true' } } : {});
   }
 
   /** Einzelne PGN-Datei herunterladen (Blob). */

@@ -1370,7 +1370,10 @@
       "uploadSuccessOne": "{{count}} fișier încărcat",
       "uploadPartial": "{{ok}} încărcate, {{failed}} eșuate",
       "downloadFailed": "Descărcarea a eșuat",
-      "deleteConfirm": "Ștergi acest fișier?"
+      "deleteConfirm": "Ștergi acest fișier?",
+      "splitLines": "Împarte variantele în linii separate",
+      "splitLinesHint": "Fiecare partidă cu variante devine câte o partidă pe linie (ca la importul cursurilor). Liniile duplicate și cele cuprinse într-una mai lungă sunt omise.",
+      "uploadSplit": "{{lines}} linii ({{dropped}} duplicate omise)"
     },
     "share": {
       "action": "Partajează",

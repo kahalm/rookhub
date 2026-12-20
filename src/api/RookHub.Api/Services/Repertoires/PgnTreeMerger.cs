@@ -235,7 +235,12 @@ public static partial class PgnTreeMerger
                 case 'm':
                 {
                     var (san, suffixNag) = SplitSuffix(value);
-                    if (san.Length == 0) break;
+                    if (san.Length == 0)
+                    {
+                        // frei stehendes Zugzeichen („2. d3 ?!"): gehört zum vorigen Zug
+                        if (suffixNag is int lone && last is not null && !last.Nags.Contains(lone)) last.Nags.Add(lone);
+                        break;
+                    }
                     var node = parent.Child(san);
                     if (suffixNag is int sn && !node.Nags.Contains(sn)) node.Nags.Add(sn);
                     if (pending.Count > 0)

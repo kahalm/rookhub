@@ -33,6 +33,33 @@ describe('RepertoireEditComponent batch upload', () => {
     http.verify();
   });
 
+  it('sends splitLines=true only when „Varianten in einzelne Linien aufteilen" is on (default off)', () => {
+    TestBed.configureTestingModule({
+      imports: [RepertoireEditComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService()],
+    });
+    const fixture = TestBed.createComponent(RepertoireEditComponent);
+    const component = fixture.componentInstance;
+    component.repertoireId = 5;
+    fixture.detectChanges();
+    expect(component.splitLines).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[data-testid="split-lines"]')).toBeTruthy();
+    const http = TestBed.inject(HttpTestingController);
+    const upload = (component as unknown as { uploadFiles: (f: unknown) => void });
+
+    upload.uploadFiles([new File(['1. e4 (1. d4) *'], 'a.pgn')]);
+    const plain = http.expectOne(r => r.url === '/api/repertoires/5/files');
+    expect(plain.request.params.has('splitLines')).toBeFalse();
+    plain.flush({});
+
+    component.splitLines = true;
+    upload.uploadFiles([new File(['1. e4 (1. d4) *'], 'b.pgn')]);
+    const split = http.expectOne(r => r.url === '/api/repertoires/5/files');
+    expect(split.request.params.get('splitLines')).toBe('true');
+    split.flush({ lines: 2, droppedLines: 0 });
+    http.verify();
+  });
+
   it('skips non-.pgn files (client-side validation)', () => {
     TestBed.configureTestingModule({
       imports: [RepertoireEditComponent],

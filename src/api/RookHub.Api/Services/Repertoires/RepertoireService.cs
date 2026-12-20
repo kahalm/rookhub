@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
@@ -410,7 +411,9 @@ public class RepertoireService
         _positionLookup?.Invalidate(recipientId);
     }
 
-    public async Task<RepertoireFileDto> UploadFileAsync(int repertoireId, int userId, string fileName, Stream fileStream)
+    /// <param name="splitLines">„Varianten in einzelne Linien aufteilen" (1.174.0): jede Partie mit Varianten wird in ihre
+    /// Linien zerlegt (<see cref="PgnTreeMerger.ToLines"/>), Standard aus.</param>
+    public async Task<RepertoireFileDto> UploadFileAsync(int repertoireId, int userId, string fileName, Stream fileStream, bool splitLines = false)
     {
         var rep = await _db.Repertoires
             .Include(r => r.Files)
@@ -444,6 +447,15 @@ public class RepertoireService
         if (PgnMoveTree.VariationDepthOf(content) > PgnMoveTree.MaxVariationDepth)
             throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
 
+        PgnTreeMerger.LinesResult? split = null;
+        if (splitLines)
+        {
+            split = PgnTreeMerger.ToLines(content);
+            if (split.Pgn.Length > MaxFileSize)
+                throw new DomainValidationException($"Split into lines, the file exceeds the maximum of {MaxFileSize / 1024 / 1024} MB.");
+            content = split.Pgn;
+        }
+
         // Chessable-Kurs-ID aus [Site]-Tag (piratechess-Export) automatisch übernehmen,
         // wenn noch keine ID am Repertoire gesetzt ist.
         if (rep.ChessableCourseId == null)
@@ -458,7 +470,7 @@ public class RepertoireService
             RepertoireId = repertoireId,
             FileName = safeFileName,
             PgnContent = content,
-            FileSize = fileStream.CanSeek ? fileStream.Length : content.Length
+            FileSize = split is not null ? Encoding.UTF8.GetByteCount(content) : fileStream.CanSeek ? fileStream.Length : content.Length
         };
 
         _db.RepertoireFiles.Add(file);
@@ -473,7 +485,10 @@ public class RepertoireService
             Id = file.Id,
             FileName = file.FileName,
             FileSize = file.FileSize,
-            UploadedAt = file.UploadedAt
+            UploadedAt = file.UploadedAt,
+            SplitGames = split?.SplitGames,
+            Lines = split?.Lines,
+            DroppedLines = split?.Dropped,
         };
     }
 

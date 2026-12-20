@@ -350,7 +350,7 @@ public class RepertoireController : BaseApiController
 
     [HttpPost("{id}/files")]
     [RequestSizeLimit(11 * 1024 * 1024)]  // 10-MB-PGN-Limit + etwas Multipart-Overhead; lehnt zu grosse Bodies ab, bevor sie gepuffert werden
-    public async Task<ActionResult<RepertoireFileDto>> UploadFile(int id, IFormFile file)
+    public async Task<ActionResult<RepertoireFileDto>> UploadFile(int id, IFormFile file, [FromQuery] bool splitLines = false)
     {
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "No file provided." });
@@ -362,7 +362,7 @@ public class RepertoireController : BaseApiController
             return BadRequest(new { message = $"File size exceeds maximum of {RepertoireService.MaxFileSize / 1024 / 1024} MB." });
 
         using var stream = file.OpenReadStream();
-        return Ok(await _repertoireService.UploadFileAsync(id, GetUserId(), file.FileName, stream));
+        return Ok(await _repertoireService.UploadFileAsync(id, GetUserId(), file.FileName, stream, splitLines));
     }
 
     [HttpGet("{id}/files/{fileId}")]

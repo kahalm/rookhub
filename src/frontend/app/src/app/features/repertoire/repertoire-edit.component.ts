@@ -5,6 +5,7 @@ import { RepertoireService } from '../../core/repertoire.service';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { forkJoin, of, catchError, map } from 'rxjs';
@@ -17,9 +18,10 @@ import { downloadBlob } from '../../shared/download.util';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-edit',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, MatListModule, TranslatePipe, IconLabelDirective],
+  imports: [CommonModule, MatIconModule, MatButtonModule, MatListModule, MatSlideToggleModule, TranslatePipe, IconLabelDirective],
   template: `
     <div class="edit-container">
+      <div class="upload-col">
       <div class="upload-area" [class.dragover]="dragActive"
            (dragover)="onDragOver($event)"
            (dragleave)="dragActive = false"
@@ -28,6 +30,14 @@ import { downloadBlob } from '../../shared/download.util';
         <mat-icon>cloud_upload</mat-icon>
         <p>{{ 'repertoire.edit.uploadHint' | translate }}</p>
         <input #fileInput type="file" accept=".pgn" multiple (change)="onFileSelect($event)" hidden>
+      </div>
+      <!-- 1.174.0 „Linien aus Baum": Partien mit Varianten beim Hochladen in einzelne Linien zerlegen (Standard aus). -->
+      <div class="split-option">
+        <mat-slide-toggle [checked]="splitLines" (change)="splitLines = $event.checked" data-testid="split-lines">
+          {{ 'repertoire.edit.splitLines' | translate }}
+        </mat-slide-toggle>
+        <p class="split-hint">{{ 'repertoire.edit.splitLinesHint' | translate }}</p>
+      </div>
       </div>
 
       <section class="files">
@@ -68,6 +78,8 @@ import { downloadBlob } from '../../shared/download.util';
     .upload-area:hover, .upload-area.dragover { border-color: var(--mat-sys-primary); }
     .upload-area mat-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .files h3 { margin-top: 0; }
+    .split-option { margin: 0 0 1rem; }
+    .split-hint { margin: 4px 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     /* a1-rk-repertoire-edit-breite: ab 900 px Ablage links, Dateiliste rechts — beide in der Kopfbreite. */
     @media (min-width: 900px) {
       .edit-container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
@@ -84,6 +96,9 @@ export class RepertoireEditComponent {
   @Output() fileDeleted = new EventEmitter<void>();
 
   constructor(private repertoireService: RepertoireService, private snackbar: SnackbarService, private translate: TranslateService, private confirm: ConfirmService) {}
+
+  /** „Varianten in einzelne Linien aufteilen" — gilt für die nächsten Uploads dieser Ansicht, Standard aus. */
+  splitLines = false;
 
   /** Datei wird gerade über die Ablage gezogen (Rand in Primär). */
   dragActive = false;
@@ -130,18 +145,23 @@ export class RepertoireEditComponent {
     const uploads = valid.map(file => {
       const formData = new FormData();
       formData.append('file', file);
-      return this.repertoireService.uploadFile(this.repertoireId, formData).pipe(
-        map(() => ({ name: file.name, ok: true })),
-        catchError((err) => of({ name: file.name, ok: false, error: apiErrorText(err, this.translate, 'repertoire.edit.uploadFailed') }))
+      return this.repertoireService.uploadFile(this.repertoireId, formData, this.splitLines).pipe(
+        map((res) => ({ name: file.name, ok: true, lines: (res as { lines?: number } | null)?.lines ?? 0,
+          dropped: (res as { droppedLines?: number } | null)?.droppedLines ?? 0 })),
+        catchError((err) => of({ name: file.name, ok: false, lines: 0, dropped: 0, error: apiErrorText(err, this.translate, 'repertoire.edit.uploadFailed') }))
       );
     });
 
     forkJoin(uploads).subscribe(results => {
       const ok = results.filter(r => r.ok).length;
       const failed = results.length - ok;
-      const msg = failed === 0
+      const split = this.splitLines && ok > 0
+        ? ' · ' + this.translate.instant('repertoire.edit.uploadSplit', {
+            lines: results.reduce((s, r) => s + r.lines, 0), dropped: results.reduce((s, r) => s + r.dropped, 0) })
+        : '';
+      const msg = (failed === 0
         ? this.translate.instant(ok === 1 ? 'repertoire.edit.uploadSuccessOne' : 'repertoire.edit.uploadSuccess', { count: ok })
-        : this.translate.instant('repertoire.edit.uploadPartial', { ok, failed });
+        : this.translate.instant('repertoire.edit.uploadPartial', { ok, failed })) + split;
       this.snackbar.info(msg);
       this.fileUploaded.emit();
     });

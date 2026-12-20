@@ -1370,7 +1370,10 @@
       "uploadSuccessOne": "Đã tải lên {{count}} tệp",
       "uploadPartial": "Đã tải lên {{ok}}, {{failed}} thất bại",
       "downloadFailed": "Tải xuống thất bại",
-      "deleteConfirm": "Xóa tệp này?"
+      "deleteConfirm": "Xóa tệp này?",
+      "splitLines": "Tách biến thể thành các dòng riêng",
+      "splitLinesHint": "Mỗi ván có biến thể sẽ thành một ván cho mỗi dòng (giống nhập khóa học). Các dòng trùng và dòng nằm trong một dòng dài hơn bị bỏ qua.",
+      "uploadSplit": "{{lines}} dòng (bỏ qua {{dropped}} dòng trùng)"
     },
     "share": {
       "action": "Chia sẻ",

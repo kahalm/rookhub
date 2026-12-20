@@ -1370,7 +1370,10 @@
       "uploadSuccessOne": "{{count}} fichier téléversé",
       "uploadPartial": "{{ok}} téléversé(s), {{failed}} échoué(s)",
       "downloadFailed": "Téléchargement échoué",
-      "deleteConfirm": "Supprimer ce fichier ?"
+      "deleteConfirm": "Supprimer ce fichier ?",
+      "splitLines": "Séparer les variantes en lignes distinctes",
+      "splitLinesHint": "Chaque partie avec variantes devient une partie par ligne (comme pour l’import de cours). Les lignes en double et celles contenues dans une plus longue sont omises.",
+      "uploadSplit": "{{lines}} lignes ({{dropped}} doublons omis)"
     },
     "share": {
       "action": "Partager",

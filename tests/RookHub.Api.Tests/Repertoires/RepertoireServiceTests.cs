@@ -81,6 +81,29 @@ public class RepertoireServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task UploadFile_SplitLines_StoresOneGamePerLine_DefaultKeepsTree()
+    {
+        var userId = await CreateUserAsync();
+        var rep = await _repertoireService.CreateAsync(userId, new CreateRepertoireDto { Name = "Test" });
+        const string pgn = "[Event \"Caro\"]\n\n1. e4 c6 2. d4 (2. Nc3 d5) 2... d5 *";
+
+        using var a = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
+        var tree = await _repertoireService.UploadFileAsync(rep.Id, userId, "tree.pgn", a);
+        Assert.Null(tree.Lines);
+        Assert.Equal(pgn, (await _db.RepertoireFiles.SingleAsync(f => f.Id == tree.Id)).PgnContent);
+
+        using var b = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
+        var lines = await _repertoireService.UploadFileAsync(rep.Id, userId, "lines.pgn", b, splitLines: true);
+        Assert.Equal(2, lines.Lines);
+        Assert.Equal(1, lines.SplitGames);
+        Assert.Equal(0, lines.DroppedLines);
+        var stored = (await _db.RepertoireFiles.SingleAsync(f => f.Id == lines.Id)).PgnContent;
+        Assert.Equal(2, PgnTreeMerger.SplitGames(stored).Count);
+        Assert.DoesNotContain("(", stored);
+        Assert.Equal(System.Text.Encoding.UTF8.GetByteCount(stored), lines.FileSize);
+    }
+
+    [Fact]
     public async Task UploadFile_RejectsNonPgnContent()
     {
         var userId = await CreateUserAsync();

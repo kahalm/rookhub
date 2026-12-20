@@ -1370,7 +1370,10 @@
       "uploadSuccessOne": "{{count}} dosya yüklendi",
       "uploadPartial": "{{ok}} yüklendi, {{failed}} başarısız",
       "downloadFailed": "İndirme başarısız",
-      "deleteConfirm": "Bu dosya silinsin mi?"
+      "deleteConfirm": "Bu dosya silinsin mi?",
+      "splitLines": "Varyantları ayrı hatlara böl",
+      "splitLinesHint": "Varyant içeren her oyun, her hat için ayrı bir oyun olur (kurs içe aktarmadaki gibi). Yinelenen hatlar ve daha uzun bir hatta içerilen hatlar atlanır.",
+      "uploadSplit": "{{lines}} hat ({{dropped}} yinelenen atlandı)"
     },
     "share": {
       "action": "Paylaş",

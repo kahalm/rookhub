@@ -1499,7 +1499,10 @@
       "downloadFailed": "Download failed",
       "deleteConfirm": "Delete this file?",
       "uploadFailed": "Upload failed",
-      "deleteFailed": "The file could not be deleted."
+      "deleteFailed": "The file could not be deleted.",
+      "splitLines": "Split variations into separate lines",
+      "splitLinesHint": "Every game with variations becomes one game per line (like the course import). Duplicate lines and lines contained in a longer one are left out.",
+      "uploadSplit": "{{lines}} lines ({{dropped}} duplicates left out)"
     },
     "share": {
       "action": "Share",

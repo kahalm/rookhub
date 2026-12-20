@@ -1370,7 +1370,10 @@
       "uploadSuccessOne": "{{count}} 個のファイルをアップロードしました",
       "uploadPartial": "{{ok}} 件成功、{{failed}} 件失敗",
       "downloadFailed": "ダウンロードに失敗しました",
-      "deleteConfirm": "このファイルを削除しますか？"
+      "deleteConfirm": "このファイルを削除しますか？",
+      "splitLines": "変化を個別のラインに分割",
+      "splitLinesHint": "変化を含む各棋譜をライン1本ごとに1局へ分けます（コースのインポートと同じ）。重複するラインや、より長いラインに含まれるラインは省きます。",
+      "uploadSplit": "{{lines}} ライン（重複 {{dropped}} 件を省略）"
     },
     "share": {
       "action": "共有",
