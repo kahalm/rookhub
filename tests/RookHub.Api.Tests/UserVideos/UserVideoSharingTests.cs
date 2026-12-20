@@ -133,6 +133,31 @@ public sealed class UserVideoSharingTests : IDisposable
     }
 
     [Fact]
+    public async Task Claim_OwnVideo_RefreshesMetadata_AndUntimedMarkers()
+    {
+        var anna = await UserAsync("anna");
+        var id = await UploadAsync(anna, "A", tweak: m => m.Markers =
+        [
+            new UserVideoMarkerDto { Id = "1", Title = "Eins", StartSec = 0 },
+            new UserVideoMarkerDto { Id = "2", Title = "Zwei", StartSec = 0 },
+        ]);
+        // Alt gespeichert mit lauter 0 → beim Lesen „ohne Zeit“, nicht viermal 0:00.
+        var before = await Videos().GetAsync(anna.Id, id, default);
+        Assert.All(before.Markers, m => Assert.Null(m.StartSec));
+
+        var claim = Claim("A", null, 0);
+        claim.Title = "Neuer Titel";
+        claim.Markers = [new UserVideoMarkerDto { Id = "1", Title = "Eins" }, new UserVideoMarkerDto { Id = "2", Title = "Zwei" }, new UserVideoMarkerDto { Id = "3", Title = "Drei", StartSec = 65, EndSec = 90 }];
+        var r = await Sharing().ClaimAsync(anna.Id, claim, default);
+        Assert.True(r.AlreadyExists);
+
+        var after = await Videos().GetAsync(anna.Id, id, default);
+        Assert.Equal("Neuer Titel", after.Video.Title);
+        Assert.Equal(new[] { ("3", (double?)65, (double?)90), ("1", null, null), ("2", null, null) },
+            after.Markers.Select(m => (m.Id!, m.StartSec, m.EndSec)).ToArray());
+    }
+
+    [Fact]
     public async Task Claim_WrongOrMissingProof_403_WithoutHint()
     {
         var anna = await UserAsync("anna");

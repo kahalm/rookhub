@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.184.2', date: '2026-12-20', changes: [
+      {
+        en: 'My videos: sections without a known time (Chessable chapter videos often have none) are listed without a time instead of all at 0:00 — this also fixes videos saved earlier. Saving a video again from RepCheck (from 1.88.3) updates its title and sections.',
+        de: 'Meine Videos: Abschnitte ohne bekannte Zeit (bei Chessable-Kapitelvideos oft der Fall) stehen ohne Zeit in der Liste statt alle bei 0:00 — das gilt auch für schon gesicherte Videos. Ein erneutes Sichern aus RepCheck (ab 1.88.3) frischt Titel und Abschnitte des Videos auf.',
+      },
+    ],
+  },
+  {
     version: '1.184.1', date: '2026-12-20', changes: [
       {
         en: 'Tests only: three frontend test files no longer leave errors in the build log (missing translation service after a test login, a copy notice that opened after the test had ended, navigation to a login page the test did not know).',

@@ -27,7 +27,8 @@ public sealed class UserVideoMarkerDto
     [JsonConverter(typeof(StringOrNumberConverter))]
     public string? Id { get; set; }
     public string? Title { get; set; }
-    public double StartSec { get; set; }
+    /// <summary>Startzeit im Video; null = Abschnitt ohne bekannte Zeitmarke (Chessable liefert dann für alle Varianten 0).</summary>
+    public double? StartSec { get; set; }
     public double? EndSec { get; set; }
 }
 

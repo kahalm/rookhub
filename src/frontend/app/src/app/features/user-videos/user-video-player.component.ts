@@ -48,9 +48,9 @@ import { formatDuration, isNotConfigured, transcriptParagraphs } from './user-vi
                 <ol class="uv-marker-list">
                   @for (m of d.markers; track m.id) {
                     <li>
-                      <button type="button" class="uv-marker" [class.current]="currentMarker() === m.id" (click)="seek(m.startSec)"
+                      <button type="button" class="uv-marker" [class.current]="currentMarker() === m.id" (click)="m.startSec != null && seek(m.startSec)" [disabled]="m.startSec == null"
                               [attr.aria-current]="currentMarker() === m.id ? 'true' : null">
-                        <span class="uv-time">{{ clock(m.startSec) }}</span><span class="uv-marker-title">{{ m.title }}</span>
+                        <span class="uv-time">{{ m.startSec != null ? clock(m.startSec) : '–' }}</span><span class="uv-marker-title">{{ m.title }}</span>
                       </button>
                     </li>
                   }
@@ -139,7 +139,7 @@ export class UserVideoPlayerComponent {
     const ms = this.detail()?.markers ?? [];
     const t = this.currentTime();
     let cur: number | null = null;
-    for (const m of ms) if (m.startSec <= t + 0.25 && (m.endSec == null || t < m.endSec)) cur = m.id;
+    for (const m of ms) if (m.startSec != null && m.startSec <= t + 0.25 && (m.endSec == null || t < m.endSec)) cur = m.id;
     return cur;
   });
 

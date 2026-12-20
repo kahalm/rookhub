@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.UserVideos;
@@ -49,7 +50,13 @@ public sealed class UserVideoSharingService
     {
         var req = UserVideoUploadService.Validate(dto);
         var own = await OwnAsync(userId, req.Source!, req.VimeoId!, ct);
-        if (own != null) return Done(own.Value.Id, own.Value.Langs, alreadyExists: true);
+        if (own != null)
+        {
+            // Eigenes Video erneut gesichert (RepCheck ≥ 1.88.3 schickt dann nur die Metadaten): Titel, Kurs/Kapitel/Lektion und
+            // Abschnitte auffrischen — so lassen sich z. B. falsch gelieferte Abschnitte per Klick reparieren (1.182.2).
+            await RefreshOwnAsync(own.Value.Id, req, ct);
+            return Done(own.Value.Id, own.Value.Langs, alreadyExists: true);
+        }
 
         var hash = UserVideoFileStore.NormalizeSha256(dto.Proof?.FirstSegmentSha256);
         var bytes = dto.Proof?.FirstSegmentBytes ?? 0;
@@ -83,6 +90,25 @@ public sealed class UserVideoSharingService
         _logger.LogInformation("Video {VideoId}: Konto {UserId} mit vorhandener Datei {FileId} verknüpft ({Source} {VimeoId})",
             row.Id, userId, file.Id, req.Source, req.VimeoId);
         return Done(row.Id, file.SubtitleLangs, alreadyExists: false);
+    }
+
+    private async Task RefreshOwnAsync(int videoId, UserVideoUploadCreateDto req, CancellationToken ct)
+    {
+        var row = await _db.UserVideos.FirstOrDefaultAsync(x => x.Id == videoId, ct);
+        if (row == null) return;
+        if (req.Title != null && req.Title != "Vimeo " + req.VimeoId) row.Title = req.Title;
+        row.CourseId = req.CourseId ?? row.CourseId;
+        row.CourseTitle = req.CourseTitle ?? row.CourseTitle;
+        row.ChapterId = req.ChapterId ?? row.ChapterId;
+        row.ChapterTitle = req.ChapterTitle ?? row.ChapterTitle;
+        row.ChapterNo = req.ChapterNo ?? row.ChapterNo;
+        row.LessonId = req.LessonId ?? row.LessonId;
+        row.LessonTitle = req.LessonTitle ?? row.LessonTitle;
+        row.LessonNo = req.LessonNo ?? row.LessonNo;
+        if (req.Markers is { Count: > 0 })
+            row.MarkersJson = JsonSerializer.Serialize(req.Markers, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("Video {VideoId}: Metadaten aufgefrischt ({Source} {VimeoId})", videoId, req.Source, req.VimeoId);
     }
 
     private async Task<(int Id, string? Langs)?> OwnAsync(int userId, string source, string vimeoId, CancellationToken ct)

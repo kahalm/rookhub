@@ -106,7 +106,7 @@ public sealed class UserVideoService
         {
             try
             {
-                markers = JsonSerializer.Deserialize<List<UserVideoMarkerDto>>(v.MarkersJson, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? [];
+                markers = UserVideoMarkers.Untimed(JsonSerializer.Deserialize<List<UserVideoMarkerDto>>(v.MarkersJson, new JsonSerializerOptions(JsonSerializerDefaults.Web))) ?? [];
             }
             catch (JsonException) { /* kaputte Marken: ohne */ }
         }

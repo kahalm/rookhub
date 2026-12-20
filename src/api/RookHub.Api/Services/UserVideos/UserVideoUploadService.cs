@@ -338,16 +338,17 @@ public sealed partial class UserVideoUploadService
             throw new DomainValidationException("Zu viele Sprungmarken.");
         var title = Trim(dto.Title, 300) ?? Trim(dto.LessonTitle, 300) ?? Trim(dto.ChapterTitle, 300) ?? ("Vimeo " + vimeo);
         var markers = dto.Markers?
-            .Where(m => m.StartSec >= 0 && double.IsFinite(m.StartSec))
+            .Where(m => m.StartSec is null || (m.StartSec >= 0 && double.IsFinite(m.StartSec.Value)))
             .Select(m => new UserVideoMarkerDto
             {
                 Id = Trim(m.Id, 40),
                 Title = Trim(m.Title, 300),
-                StartSec = Math.Round(m.StartSec, 2),
-                EndSec = m.EndSec is { } e && double.IsFinite(e) && e > m.StartSec ? Math.Round(e, 2) : null,
+                StartSec = m.StartSec is { } s ? Math.Round(s, 2) : null,
+                EndSec = m.StartSec is { } s2 && m.EndSec is { } e && double.IsFinite(e) && e > s2 ? Math.Round(e, 2) : null,
             })
-            .OrderBy(m => m.StartSec)
+            .OrderBy(m => m.StartSec ?? double.MaxValue)   // stabil: Abschnitte ohne Zeit behalten ihre Reihenfolge
             .ToList();
+        markers = UserVideoMarkers.Untimed(markers);
         return new UserVideoUploadCreateDto
         {
             Source = source,

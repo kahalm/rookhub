@@ -66,6 +66,20 @@ describe('UserVideoPlayerComponent', () => {
     expect(el.querySelectorAll('.uv-transcript p').length).toBe(2);
   });
 
+  it('Abschnitte ohne Zeitmarke (1.182.2): ohne Zeit, nicht anklickbar', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos/5').flush({
+      video: uvItem({ id: 5 }), transcript: null,
+      markers: [{ id: 1, title: 'A', startSec: null, endSec: null }, { id: 2, title: 'B', startSec: null, endSec: null }],
+    });
+    flushToken();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const buttons = [...el.querySelectorAll<HTMLButtonElement>('button.uv-marker')];
+    expect(buttons.map(b => b.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['–A', '–B']);
+    expect(buttons.every(b => b.disabled)).toBeTrue();
+  });
+
   it('ohne Untertitel, Marken und Transkript: nur das Video', async () => {
     const fixture = await make();
     http.expectOne('/api/user-videos/5').flush({ video: uvItem({ id: 5 }), transcript: null, markers: [] });

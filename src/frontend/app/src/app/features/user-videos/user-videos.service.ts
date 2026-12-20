@@ -34,7 +34,8 @@ export interface UserVideoListItem {
 export interface UserVideoMarker {
   id: number;
   title: string;
-  startSec: number;
+  /** null = Abschnitt ohne bekannte Zeitmarke (1.182.2) — wird ohne Zeit gezeigt, Klick springt nicht. */
+  startSec: number | null;
   endSec: number | null;
 }
 
