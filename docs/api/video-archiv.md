@@ -107,3 +107,14 @@ damit gehören sie dem Konto des API-Tokens. Ohne `--apply` nur Probelauf. **Pro
 Seit 1.182.0: vorher `lookup`; liegt das Video schon da, holt das Werkzeug den ersten Teil der Vimeo-Spur (Config mit
 Referer wie die Sicherungsskripte, gleiche Spurwahl wie RepCheck: höchste ≤ 1080p) und `claim`t; beim Hochladen schickt
 es denselben Hash als festen Nachweis mit (`--no-proof` schaltet das Holen bei Vimeo ab → Datei nicht teilbar).
+
+## Unerwartete Anbieter-Antworten melden (1.186.0, RepCheck ≥ 1.88.6)
+
+`POST /api/extension/videos/unexpected-response` — RepCheck hat beim Video-Abruf (Vimeo-Config/Playlist/Segment, `endpoint: vimeo`)
+oder beim Einlesen der Kursdaten (chessly/chessable, `endpoint: course`) eine unerwartete Antwort bekommen und angehalten
+(Pausier-Schutz). Rumpf: `{ source (chessly|chessable), endpoint, vimeoId?, courseId?, host, url (ohne Query/Signatur), status,
+reason, contentType, blocked, snippet (≤ 2000, bereinigt), extensionVersion, browser }`. Warnung im Log
+(`VideoProviderUnexpectedResponse`, Tags `extension,video,<source>`); `blocked` zusätzlich Admin-Nachricht
+(`[RepCheck] Video-Abruf pausiert`), höchstens 1× je Nutzer in 24 h. Antwort `{ banned, adminNotified }`
+(`ChessableUnexpectedResponseResultDto`). Auch für Gastprofile; RepCheck drosselt selbst (je Video/Kurs und Fehlerart einmal)
+und schluckt Fehler (ältere RookHub: 404). Service: `ChessableResponseAlertService.ReportVideoAsync`.

@@ -140,3 +140,38 @@ public sealed record UserVideoAccessTokenDto(string Token, DateTime ExpiresAt);
 /// <summary>Abspiel-Links für die Erweiterung (auch Gastprofile, 1.182.0): relativ zur RookHub-Adresse, mit Ausweis <c>?t=</c>.</summary>
 public sealed record UserVideoPlayLinkDto(string VideoUrl, string? SubtitlesUrl, string DownloadUrl, string? SubtitlesDownloadUrl,
     string? TranscriptUrl, DateTime ExpiresAt);
+
+/// <summary>
+/// Meldung von RepCheck (≥ 1.88.6): unerwartete Antwort der Anbieter-Seite beim „Videos sichern“ (Pausier-Schutz), nur fürs Log
+/// bzw. bei &lt;c&gt;Blocked&lt;/c&gt; als Admin-Nachricht. Den Antwortanfang bereinigt RepCheck vorher (keine E-Mail-/IP-Adressen,
+/// Query-Strings, Signaturen, Cookies/Token).
+/// </summary>
+public class VideoUnexpectedResponseInputDto
+{
+    [System.ComponentModel.DataAnnotations.Required, System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public string Source { get; set; } = string.Empty;
+    /// <summary>&lt;c&gt;vimeo&lt;/c&gt; (Config/Playlist/Segment/Untertitel) oder &lt;c&gt;course&lt;/c&gt; (Kursdaten beim Einlesen).</summary>
+    [System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public string? Endpoint { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(40)]
+    public string? VimeoId { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(100)]
+    public string? CourseId { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(100)]
+    public string? Host { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(300)]
+    public string? Url { get; set; }
+    public int? Status { get; set; }
+    /// <summary>http, html, challenge, login, json, format, empty, content_type, shape …</summary>
+    [System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public string? Reason { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(100)]
+    public string? ContentType { get; set; }
+    public bool Blocked { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(2000)]
+    public string? Snippet { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public string? ExtensionVersion { get; set; }
+    [System.ComponentModel.DataAnnotations.MaxLength(20)]
+    public string? Browser { get; set; }
+}

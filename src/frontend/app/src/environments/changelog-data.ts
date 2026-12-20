@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.186.0', date: '2026-12-20', changes: [
+      {
+        en: 'Video archive: when a course or video site answers unexpectedly while RepCheck (from 1.88.6) is saving videos (blocked, throttled, a check page or a login page), RepCheck pauses and reports the answer here for the log; blocked or throttled answers also notify the admins, at most once a day per user.',
+        de: 'Video-Archiv: Antwortet eine Kurs- oder Video-Seite beim „Videos sichern“ unerwartet (Sperre, Drosselung, Prüf- oder Anmeldeseite), hält RepCheck (ab 1.88.6) an und meldet die Antwort hierher ins Protokoll; Sperren und Drosselungen erreichen zusätzlich die Admins, höchstens einmal am Tag je Nutzer.',
+      },
+    ],
+  },
+  {
     version: '1.185.0', date: '2026-12-20', changes: [
       {
         en: 'Video archive: RepCheck can ask which videos of a course you have already saved, so the course page can mark those chapters.',

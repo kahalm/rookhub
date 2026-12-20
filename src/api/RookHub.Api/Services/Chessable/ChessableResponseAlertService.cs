@@ -106,6 +106,54 @@ public class ChessableResponseAlertService
         return new ChessableUnexpectedResponseResultDto(true, true);
     }
 
+    /// <summary>Erste Zeile jeder automatischen Nachricht zu einem vom Pausier-Schutz angehaltenen Video-Abruf (RepCheck ≥ 1.88.6).</summary>
+    public const string VideoBlockedMessagePrefix = "[RepCheck] Video-Abruf pausiert";
+
+    /// <summary>
+    /// „Videos sichern“ (RepCheck ≥ 1.88.6): die Erweiterung hat beim Abruf von der Anbieter-Seite (Vimeo-Config/Playlist/Segment
+    /// bzw. Kursdaten von chessly/chessable) eine unerwartete Antwort bekommen und angehalten bzw. das Video aufgegeben. Jede
+    /// Meldung geht als Warnung ins Log (&lt;c&gt;VideoProviderUnexpectedResponse&lt;/c&gt;, Tags &lt;c&gt;extension,video,&lt;source&gt;&lt;/c&gt;); eine
+    /// harte (&lt;c&gt;blocked&lt;/c&gt;: 401/403/429, HTML, Prüfseite, Login) zusätzlich als Admin-Nachricht, höchstens einmal je Nutzer in
+    /// &lt;see cref="BanMessageCooldown"/&gt;. RepCheck drosselt selbst (eine Meldung je Video/Kurs und Fehlerart).
+    /// </summary>
+    public async Task<ChessableUnexpectedResponseResultDto> ReportVideoAsync(
+        int userId, DTOs.UserVideos.VideoUnexpectedResponseInputDto dto, CancellationToken ct = default)
+    {
+        using (LogContext.PushProperty("LogTags", "extension,video," + dto.Source))
+            _logger.LogWarning(
+                "VideoProviderUnexpectedResponse: user {UserId}, {Source} {Endpoint} vimeo {VimeoId} course {CourseId}, {Host} {Url}, " +
+                "HTTP {Status}, reason {Reason}, content-type {ContentType}, blocked {Blocked}, RepCheck {ExtensionVersion} ({Browser}) | {Snippet}",
+                userId, dto.Source, dto.Endpoint, dto.VimeoId, dto.CourseId, dto.Host, dto.Url, dto.Status, dto.Reason, dto.ContentType,
+                dto.Blocked, dto.ExtensionVersion, dto.Browser, dto.Snippet);
+
+        if (!dto.Blocked) return new ChessableUnexpectedResponseResultDto(false, false);
+        var since = DateTime.UtcNow - BanMessageCooldown;
+        var alreadySent = await _db.AdminMessages.AnyAsync(m => m.UserId == userId && !m.FromAdmin
+            && m.CreatedAt >= since && m.Body.StartsWith(VideoBlockedMessagePrefix), ct);
+        if (!alreadySent)
+            await _messages.SendFromUserAsync(userId, BuildVideoMessage(dto));
+        return new ChessableUnexpectedResponseResultDto(true, true);
+    }
+
+    internal static string BuildVideoMessage(DTOs.UserVideos.VideoUnexpectedResponseInputDto dto)
+    {
+        var lines = new List<string>
+        {
+            VideoBlockedMessagePrefix,
+            "RepCheck hat beim „Videos sichern“ eine Antwort der Anbieter-Seite bekommen, die nach Sperre, Drosselung oder Prüfseite "
+                + "aussieht, und die Warteschlange angehalten (Fortsetzen nur von Hand).",
+            "",
+            $"Quelle: {dto.Source}, Abruf {dto.Endpoint}" + (string.IsNullOrWhiteSpace(dto.VimeoId) ? "" : $", Vimeo {dto.VimeoId}")
+                + (string.IsNullOrWhiteSpace(dto.CourseId) ? "" : $", Kurs {dto.CourseId}"),
+            $"Host: {dto.Host ?? "?"}, HTTP {dto.Status?.ToString() ?? "?"}, Grund {dto.Reason ?? "?"}"
+                + (string.IsNullOrWhiteSpace(dto.ContentType) ? "" : $", {dto.ContentType}"),
+        };
+        if (!string.IsNullOrWhiteSpace(dto.Snippet))
+            lines.Add("Antwort (Ausschnitt): " + (dto.Snippet.Length > MessageSnippetChars ? dto.Snippet[..MessageSnippetChars] + " …" : dto.Snippet));
+        lines.Add($"RepCheck {dto.ExtensionVersion ?? "?"} ({dto.Browser ?? "?"}), {DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC");
+        return string.Join("\n", lines);
+    }
+
     /// <summary>Erste Zeile jeder automatischen Sperr-Nachricht zu einer anderen Lernseite (chess.com-Kurse).</summary>
     public const string ExternalBanMessagePrefix = "[RepCheck] Sperre bei Kurs-Seite gemeldet";
 

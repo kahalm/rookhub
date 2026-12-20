@@ -74,6 +74,26 @@ public class ExtensionVideosController : BaseApiController
     /// Vorhandenes Video mit Zugriffsnachweis übernehmen (<c>proof: { firstSegmentSha256, firstSegmentBytes, durationSec }</c>)
     /// → wie ein fertiger Upload (<c>state: "done", videoId</c>). Falscher Nachweis oder unbekannt → 403 <c>video_proof_mismatch</c>.
     /// </summary>
+    /// <summary>
+    /// Pausier-Schutz (RepCheck ≥ 1.88.6): unerwartete Antwort der Anbieter-Seite beim Video-Abruf melden — Log, bei
+    /// &lt;c&gt;blocked&lt;/c&gt; Admin-Nachricht (1× je Nutzer in 24 h). Auch für Gastprofile. Ältere RepCheck schicken nichts.
+    /// </summary>
+    [HttpPost("unexpected-response")]
+    public async Task<IActionResult> UnexpectedResponse([FromBody] VideoUnexpectedResponseInputDto dto,
+        [FromServices] Services.Chessable.ChessableResponseAlertService alerts, CancellationToken ct)
+    {
+        if (dto is null) return BadRequest(new { message = "Body required." });
+        dto.Source = (dto.Source ?? "").Trim().ToLowerInvariant();
+        if (!UnexpectedSources.Contains(dto.Source)) return BadRequest(new { message = "Unknown source." });
+        dto.Endpoint = string.IsNullOrWhiteSpace(dto.Endpoint) ? "vimeo" : dto.Endpoint.Trim().ToLowerInvariant();
+        if (!UnexpectedEndpoints.Contains(dto.Endpoint)) return BadRequest(new { message = "Unknown endpoint." });
+        if (!string.IsNullOrEmpty(dto.VimeoId) && !dto.VimeoId.All(char.IsAsciiDigit)) return BadRequest(new { message = "Invalid vimeo id." });
+        return Ok(await alerts.ReportVideoAsync(GetUserId(), dto, ct));
+    }
+
+    internal static readonly HashSet<string> UnexpectedSources = new(StringComparer.Ordinal) { "chessly", "chessable" };
+    internal static readonly HashSet<string> UnexpectedEndpoints = new(StringComparer.Ordinal) { "vimeo", "course" };
+
     [HttpPost("claim")]
     public async Task<ActionResult<UserVideoUploadStatusDto>> Claim([FromBody] UserVideoClaimDto dto, CancellationToken ct)
         => Ok(await _sharing.ClaimAsync(GetUserId(), dto, ct));
