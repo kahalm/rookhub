@@ -3038,7 +3038,8 @@
       "uploads": "Prijenosi",
       "jobs": "Pozadinski poslovi",
       "diagrams": "Prijave dijagrama",
-      "engines": "Engine"
+      "engines": "Engine",
+      "repcheck": "RepCheck lijevak"
     },
     "ci": {
       "title": "GitHub Actions",
@@ -3678,6 +3679,74 @@
       "scheduleOpen": "Raspored: mjesto {{slot}} od {{total}}, sada {{percent}} % — radi",
       "scheduleClosed": "Raspored: mjesto {{slot}} od {{total}}, sada {{percent}} % — isključen",
       "heartbeats": "{{count}} znakova života"
+    },
+    "repcheck": {
+      "filters": "Filteri",
+      "from": "Povezano od",
+      "to": "Povezano do",
+      "kindLabel": "Vrsta računa",
+      "kind": {
+        "all": "Svi",
+        "account": "Računi",
+        "guest": "Gosti"
+      },
+      "browserLabel": "Preglednik",
+      "browser": {
+        "all": "Svi preglednici",
+        "chrome": "Chrome",
+        "firefox": "Firefox",
+        "edge": "Edge",
+        "other": "Ostali"
+      },
+      "funnelTitle": "Lijevak",
+      "funnelHelp": "Svi koji su u odabranom razdoblju povezali RepCheck (ili su stvoreni kao gost). Svaka traka pokazuje koliko ih je doseglo korak; postotak se odnosi na „Povezano“.",
+      "cohort": "{{count}} korisnika · {{from}} – {{to}}",
+      "cohortOne": "1 korisnik · {{from}} – {{to}}",
+      "emptyCohort": "U ovom razdoblju nitko nije povezao RepCheck.",
+      "stages": {
+        "connected": "Povezano",
+        "marked": "Repertoar označen za provjeru",
+        "analyzeAttempt": "Prva provjera pokušana",
+        "analyze": "Prva provjera s repertoarom",
+        "courseImport": "Prvi uvoz tečaja",
+        "savedGame": "Prva spremljena partija",
+        "training": "Prvo vrijeme treninga na Chessableu",
+        "active1": "Ponovno aktivan nakon 1 dana",
+        "active7": "Ponovno aktivan nakon 7 dana",
+        "active30": "Ponovno aktivan nakon 30 dana",
+        "uninstalled": "Deinstalirano"
+      },
+      "stagesShort": {
+        "marked": "Označeno",
+        "analyzeAttempt": "Pokušana provjera",
+        "analyze": "Provjereno",
+        "courseImport": "Tečaj",
+        "savedGame": "Partija",
+        "training": "Trening",
+        "active1": "Dan 1",
+        "active7": "Dan 7",
+        "active30": "Dan 30",
+        "uninstalled": "Deinstalirano"
+      },
+      "usersTitle": "Korisnici",
+      "col": {
+        "user": "Korisnik",
+        "browser": "Preglednik",
+        "activeDays": "Aktivni dani",
+        "lastActive": "Zadnja aktivnost"
+      },
+      "guest": "Gost",
+      "mergedHint": "Gosta je preuzeo račun #{{id}}",
+      "reachedAt": "Dosegnuto {{when}}",
+      "notReached": "Nije dosegnuto",
+      "yes": "Da",
+      "no": "Ne",
+      "reasonsTitle": "Razlozi deinstalacije",
+      "noReason": "Bez odgovora",
+      "feedbackTitle": "Komentari",
+      "noFeedback": "Još nije prijavljena nijedna deinstalacija.",
+      "linkedYes": "Povezano s korisnikom",
+      "linkedNo": "Nije povezano"
     }
   },
   "favorites": {
@@ -8521,5 +8590,26 @@
       "repertoire": "Videozapisi za ovaj repertoar",
       "all": "Svi moji videozapisi"
     }
+  },
+  "repcheckBye": {
+    "title": "Hvala što ste isprobali RepCheck",
+    "lead": "RepCheck je uklonjen iz vašeg preglednika. Ako imate trenutak, recite nam zašto. To nam pomaže da ga poboljšamo.",
+    "question": "Zašto ste ga deinstalirali?",
+    "reasons": {
+      "too_complicated": "Prekomplicirano",
+      "no_repertoire": "Nemam repertoar / nisam znao s čime provjeravati",
+      "missing_feature": "Nedostaje funkcija",
+      "bug": "Greška / nije radilo",
+      "not_needed": "Više mi ne treba",
+      "other": "Nešto drugo"
+    },
+    "textLabel": "Želite li nam još nešto reći? (neobavezno)",
+    "empty": "Najprije odaberite razlog ili napišite nekoliko riječi.",
+    "submit": "Pošalji",
+    "sendFailed": "Slanje nije uspjelo. Pokušajte ponovno.",
+    "thanksTitle": "Hvala!",
+    "thanksText": "Vaša povratna informacija je stigla. RepCheck možete ponovno instalirati u bilo kojem trenutku.",
+    "anonymous": "Vaš odgovor je anoniman. Ne spremamo IP adresu.",
+    "home": "Na RookHub"
   }
 }

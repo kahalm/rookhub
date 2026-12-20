@@ -1452,6 +1452,20 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   kleinen Neon-Springer der Vorschaukarte. Es überdeckt samt Horn nie Titel, Name oder Adresse und wird nie angeschnitten. App-Symbol und Logo von RookHub bleiben davon getrennt.
   **Link-Vorschau** (1.163.0): eigene Karte 1200 × 630 im Stil der Folien statt Brett und Textzeilen, Trainingsstunden als rote Uhr, höchstens
   fünf Angaben, kleinste Schrift 40 px, 60 px Rand; was fehlt, entfällt ohne Lücke.
+- **RepCheck-Abschiedsseite** `/repcheck/bye` (1.181.0, öffentlich, nicht im Menü; Doku `docs/frontend/repcheck-trichter.md`):
+  EINE ruhige Karte ≤ 560 px mittig, `h1` „Danke …“, ein Satz, Gründe als `mat-radio-group` untereinander (je ≥ 44 px), Freitext
+  `outline` mit Zähler „n / 500“ rechts im `mat-hint`, „Absenden“ als einziger Primärknopf rechts; Absenden ohne Grund und Text
+  sperrt nicht, sondern sagt den Grund als leise Zeile (5.4). Senden gescheitert → rote Zeile über dem Knopf (`--rh-error`,
+  `role="alert"`), Eingabe bleibt. Danach Dank-Zustand mit Herz (40 px, Primärfarbe) an derselben Stelle; Datenschutz-Satz
+  mit Schloss klein darunter, Link „Zu RookHub“. Sprache aus `?l=` nur angezeigt, nicht gespeichert.
+- **Admin „RepCheck-Trichter“** (Reiter `?tab=repcheck`, 1.181.0): Filterleiste (Datum von/bis `app-iso-date-field`,
+  Konto/Gast als `mat-button-toggle-group`, Browser als `mat-select`) lädt bei jeder Änderung sofort, Daten bleiben
+  stehen, ein Balken zeigt das Nachladen. Trichter als Raster Beschriftung | Balken | Zahl | Prozent (Prozent von
+  „verbunden“, `formatPct`), Balken Primärfarbe, „deinstalliert“ in `--rh-warn`; unter 600 px Containerbreite (4.3)
+  Balken in eigener Zeile. Nutzertabelle im Scrollkasten (`rh-scroll-hint-x`, `min-width`, erste Spalte klebt, 4.4),
+  erreichte Stufe = `check_circle` in `--rh-success` mit Zeitpunkt im Tooltip, sonst „–“; Gäste als `.chip` in
+  `--rh-info`, Sortierung „Verbunden“ über einen Kopf-Knopf mit Pfeil und `aria-sort`. Gründe als umrandete Pillen mit
+  Zähler, Freitexte als Liste mit `.rh-dots`-Kopfzeile.
 - **Trainerstunden** `/training-videos` (0.986.0, privat, Menüpunkt Admin-Stufe; Doku `docs/frontend/trainerstunden.md`):
   Über der Liste ein Umschalter (`mat-button-toggle-group`, ≥ 44 px) „Private Partien (n)“ / „Allgemeine Partien (n)“
   mit einem Satz darunter, was die Gruppe enthält (0.988.0); leere Gruppe = eigener Leersatz, nie gesperrt.
@@ -2281,6 +2295,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-20 | 1.181.0 | RookHub: öffentliche RepCheck-Abschiedsseite `/repcheck/bye` (eine Karte ≤ 560 px, Gründe als Radio, Freitext mit Zähler, leeres Absenden mit Hinweis statt Sperre, Fehler als Zeile, Dank an derselben Stelle) und Admin-Reiter „RepCheck-Trichter“ (Filterleiste lädt sofort, Trichter als Balkenraster mit Prozent von „verbunden“, Nutzertabelle im Scrollkasten mit klebender erster Spalte, Gründe als Pillen) (8.1) | Nutzungstrichter der Erweiterung sichtbar machen; nach der Deinstallation kurz und anonym nach dem Grund fragen | Auftrag 20.12. (RepCheck-Trichter) |
 | 2026-12-20 | 1.180.0 | RookHub „Meine Videos“ (Video-Archiv): Player mit Seitenspalte ab 760 px (Marken + zugeklapptes Transkript), Liste Quelle → Kurs → Kapitel als `rh-tile`; Kurs-/Repertoire-Panel nur mit Videos und still bei Fehlern; Menüeintrag nur bei vorhandenen Videos (8.1) | Privates Archiv einzelner Nutzer — wer keine Videos hat, soll davon nichts sehen | Auftrag 20.12. (Video-Archiv) |
 | 2026-12-20 | 1.176.0 | RookHub Buch-/Kurs-Löser, Quiz-Linien (Chessly): statt der Status-Karte eine Quiz-Karte (umrandet wie die Info-Karte, Kopf mit `quiz`-Symbol), Frage mit Zeilenumbrüchen, Antworten als volle Breite `mat-stroked-button` untereinander (gemischt), nach der Antwort richtige mit Häkchen in `--rh-success`, gewählte falsche mit ✗ in `--rh-error`, Erklärung darunter, „Nächstes Puzzle“ als Primärknopf; Felderfrage: Felder direkt auf dem Brett antippen (Rahmen + Tönung `--rh-info`), „Prüfen“ + „Leeren“; Lösung grün, falsch gewählte rot eingekreist; Brett nur lesend, Kommentarblock ausgeblendet (Frage steht in der Karte) | Chessly fragt so; Auswahl ist schneller als ein Zug, und die Erklärung gehört zur gewählten Antwort | Auftrag 20.12. (Kurs 721) |
 | 2026-12-20 | 1.175.0 | RookHub, „Als Baum herunterladen“ (Repertoire-Liste, Kursliste, Kursdetail): vor dem Laden ein Auswahlfenster wie „Partie analysieren“ (zwei Options-Karten „Ganzer Kurs/Ganzes Repertoire als ein Baum“ · „Je Kapitel ein Baum“, Abbrechen lädt nichts), `shared/tree-scope-dialog`; Datei der Kapitel-Fassung `…_chapters_tree.pgn` | Beide Faltungen sind sinnvoll, die Wahl hängt am Zweck; ein dritter Menüeintrag hätte das Menü verlängert | User-Wunsch 20.12. |

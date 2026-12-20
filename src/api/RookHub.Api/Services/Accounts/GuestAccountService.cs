@@ -68,7 +68,7 @@ public partial class GuestAccountService
     };
 
     /// <summary>Legt ein Gastprofil (ohne Passwort-Login, ohne E-Mail) und ein Extension-Token dafür an.</summary>
-    public async Task<GuestCreatedDto> CreateAsync(string? client, CancellationToken ct = default)
+    public async Task<GuestCreatedDto> CreateAsync(string? client, CancellationToken ct = default, string? installId = null)
     {
         AppUser? user = null;
         for (var attempt = 0; attempt < 5 && user is null; attempt++)
@@ -89,6 +89,8 @@ public partial class GuestAccountService
         _db.AppUsers.Add(user);
         await _db.SaveChangesAsync(ct);
         var token = await _tokens.CreateAsync(user.Id, $"RepCheck-Gast ({ClientLabel(client)})", ApiTokenService.DefaultScope, null);
+        if (installId is not null)
+            await ExtensionUsage.RegisterInstallAsync(_db, user.Id, installId, null, client, DateTime.UtcNow, ct);
 
         using (Serilog.Context.LogContext.PushProperty("LogTags", "auth,extension"))
             _logger.LogInformation("GuestAccount: created guest {UserId} {UserName}", user.Id, user.Username);
@@ -137,6 +139,8 @@ public partial class GuestAccountService
         await MergeChessableBooksAsync(guest.Id, target.Id, result, ct);
         await MergeExternalCourseBooksAsync(guest.Id, target.Id, result, ct);
         result.RowsMoved = await MoveRowsAsync(guest.Id, target.Id, ct);
+        // Trichter-Meilensteine (1.181.0) zählen nicht als übernommene Daten.
+        await ExtensionUsage.MergeAsync(_db, guest.Id, target.Id, ct);
 
         var guestTokens = await _db.UserApiTokens.Where(t => t.UserId == guest.Id).ToListAsync(ct);
         _db.UserApiTokens.RemoveRange(guestTokens);

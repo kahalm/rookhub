@@ -239,6 +239,7 @@ public class EndpointAuthInventoryTests
         "POST /api/ci/build-report",                                 // CiBuildReportController.Report
         "POST /api/ci/gh-webhook",                                   // CiBuildReportController.GithubWebhook
         "POST /api/client-log",                                      // ClientLogController.Post
+        "POST /api/repcheck/uninstall",                              // RepCheckFarewellController (Abschiedsseite, anonymous-write, ohne IP)
         "POST /api/endless/sessions/anonymous",                      // EndlessController.RecordAnonymousSession
         "POST /api/guess-sessions/anonymous",                        // GuessSessionAnonymousController.Start
         "POST /api/guess-sessions/anonymous/{id:int}/guess",         // GuessSessionAnonymousController.Guess

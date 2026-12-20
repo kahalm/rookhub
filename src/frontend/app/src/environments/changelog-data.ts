@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.181.0', date: '2026-12-20', changes: [
+      {
+        en: 'Admin: new tab „RepCheck funnel“ — how far new RepCheck users and guests get (connected, repertoire marked, first check, course import, saved game, training time, active again after 1/7/30 days, uninstalled), with period, account/guest and browser filters and a list per user. Only first timestamps and dates are stored, no game content and no IP; older data is derived from what already exists.',
+        de: 'Admin: neuer Reiter „RepCheck-Trichter“ — wie weit neue RepCheck-Nutzer und Gäste kommen (verbunden, Repertoire markiert, erste Prüfung, Kurs-Import, gespeicherte Partie, Trainingszeit, wieder aktiv nach 1/7/30 Tagen, deinstalliert), mit Filtern für Zeitraum, Konto/Gast und Browser und einer Liste je Nutzer. Gespeichert werden nur erste Zeitpunkte und Tage, keine Partie-Inhalte und keine IP; ältere Daten werden aus dem Bestand abgeleitet.',
+      },
+      {
+        en: 'New farewell page after uninstalling RepCheck (RepCheck 1.86.0 and later): a thank-you and an optional, anonymous question about the reason, with free text. Stored without IP address, reasons and texts are shown on the funnel tab.',
+        de: 'Neue Abschiedsseite nach dem Deinstallieren von RepCheck (ab RepCheck 1.86.0): ein Dankeschön und eine freiwillige, anonyme Frage nach dem Grund, mit Freitext. Gespeichert ohne IP-Adresse; Gründe und Texte zeigt der Trichter-Reiter.',
+      },
+    ],
+  },
+  {
     version: '1.180.0', date: '2026-12-20', changes: [
       {
         en: 'New page „My videos“ (in the Training menu as soon as you have saved videos): watch the lesson videos you saved with RepCheck, with subtitles, jump marks and the transcript next to the video. Courses and repertoires imported from chessly or Chessable show their saved videos right on their page. Only you can see your videos.',

@@ -24,6 +24,7 @@ namespace RookHub.Api.Controllers.Chessable;
 [Route("api/extension")]
 [Authorize]
 [RequireTokenScope(ApiTokenService.DefaultScope)]
+[TypeFilter(typeof(RookHub.Api.Filters.ExtensionUsageFilter))]
 public partial class ExtensionGuestController : BaseApiController
 {
     private readonly GuestAccountService _guests;
@@ -43,7 +44,19 @@ public partial class ExtensionGuestController : BaseApiController
     [AllowAnonymous]
     [EnableRateLimiting("auth")]
     public async Task<ActionResult<GuestCreatedDto>> CreateGuest([FromBody] GuestCreateInputDto? dto, CancellationToken ct)
-        => Ok(await _guests.CreateAsync(dto?.Client, ct));
+        => Ok(await _guests.CreateAsync(dto?.Client, ct, dto?.InstallId));
+
+    /// <summary>
+    /// RepCheck ≥ 1.86.0 (RookHub 1.180.0): verknüpft die anonyme Installations-Kennung mit dem Token-Inhaber (Konto oder Gast),
+    /// damit eine spätere Deinstallation (Abschiedsseite) im RepCheck-Trichter einem Konto zugeordnet werden kann. Idempotent;
+    /// eine Kennung hängt am zuletzt verbundenen Konto. Ungültige Kennung → 400.
+    /// </summary>
+    [HttpPost("install")]
+    [EnableRateLimiting("extension-sink")]
+    public async Task<IActionResult> RegisterInstall([FromBody] RookHub.Api.DTOs.Chessable.ExtensionInstallInputDto? dto, CancellationToken ct)
+        => await ExtensionUsage.RegisterInstallAsync(_db, GetUserId(), dto?.InstallId, dto?.Version, dto?.Browser, DateTime.UtcNow, ct)
+            ? Ok(new { linked = true })
+            : BadRequest(new { message = "Invalid installId." });
 
     /// <summary>Wem gehört der Token? RepCheck zeigt damit den Gast-Zustand an.</summary>
     [HttpGet("whoami")]

@@ -52,6 +52,10 @@ internal static class TrainingDataEraser
         // Spielzeit auf Lichess/chess.com; der Abruf-Stand nennt das dortige Konto.
         db.OnlineGameTimes.RemoveRange(await db.OnlineGameTimes.Where(x => x.UserId == userId).ToListAsync());
         db.PlayTimeSyncs.RemoveRange(await db.PlayTimeSyncs.Where(x => x.UserId == userId).ToListAsync());
+        // RepCheck-Nutzungstrichter (1.181.0): Meilensteine + Tage gehen, die anonyme Installations-Kennung verliert das Konto.
+        db.ExtensionMilestones.RemoveRange(await db.ExtensionMilestones.Where(x => x.UserId == userId).ToListAsync());
+        db.ExtensionActivityDays.RemoveRange(await db.ExtensionActivityDays.Where(x => x.UserId == userId).ToListAsync());
+        foreach (var install in await db.ExtensionInstalls.Where(x => x.UserId == userId).ToListAsync()) install.UserId = null;
         // Eigene Aktivitäts-Vorlagen und laufende Timer: Freitext-Bezeichnungen = PII.
         db.ActivityPresets.RemoveRange(await db.ActivityPresets.Where(x => x.UserId == userId).ToListAsync());
         db.ActivityTimers.RemoveRange(await db.ActivityTimers.Where(x => x.UserId == userId).ToListAsync());

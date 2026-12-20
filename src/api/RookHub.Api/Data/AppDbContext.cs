@@ -241,6 +241,10 @@ public partial class AppDbContext : DbContext
     public DbSet<MarkedPosition> MarkedPositions => Set<MarkedPosition>();
     public DbSet<MarkedPositionNoteRevision> MarkedPositionNoteRevisions => Set<MarkedPositionNoteRevision>();
     public DbSet<SharedLine> SharedLines => Set<SharedLine>();
+    public DbSet<ExtensionMilestone> ExtensionMilestones => Set<ExtensionMilestone>();
+    public DbSet<ExtensionActivityDay> ExtensionActivityDays => Set<ExtensionActivityDay>();
+    public DbSet<ExtensionInstall> ExtensionInstalls => Set<ExtensionInstall>();
+    public DbSet<ExtensionUninstallFeedback> ExtensionUninstallFeedbacks => Set<ExtensionUninstallFeedback>();
     public DbSet<GameReconstruction> GameReconstructions => Set<GameReconstruction>();
     public DbSet<GameReconstructionPart> GameReconstructionParts => Set<GameReconstructionPart>();
 

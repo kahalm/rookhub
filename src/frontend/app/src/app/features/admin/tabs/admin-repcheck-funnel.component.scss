@@ -1,0 +1,63 @@
+/* Admin „RepCheck-Trichter" (DESIGN 8.1, Admin-Seiten 1400 px über die Admin-Seite) */
+/* Containerabfrage (DESIGN 4.3): der Reiter ist so schmal wie sein Platz, nicht wie das Fenster */
+.funnel-page { padding: 16px 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; container-type: inline-size; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.f-date { flex: 0 1 180px; }
+.f-browser { flex: 0 1 180px; }
+/* lange Übersetzungen: die Gruppe scrollt in sich, nie die Seite */
+.f-kind { flex: none; max-width: 100%; overflow-x: auto; }
+.reload-bar { margin-bottom: -12px; }
+.block { min-width: 0; }
+
+/* Trichter: Beschriftung | Balken | Zahl | Prozent — eine Zeile je Stufe, am Handy Balken in eigener Zeile */
+.funnel { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px;
+  grid-template-columns: minmax(10rem, max-content) minmax(80px, 1fr) auto 4.5rem; align-items: center; column-gap: 12px; }
+.stage { display: contents; }
+.stage-label { min-width: 0; overflow-wrap: anywhere; }
+.bar-track { height: 14px; border-radius: 7px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
+.bar { display: block; height: 100%; border-radius: 7px; background: var(--mat-sys-primary); min-width: 2px; }
+.bar.out { background: var(--rh-warn); }
+.stage-count, .stage-pct { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stage-pct { color: var(--mat-sys-on-surface-variant); }
+@container (max-width: 599.98px) {
+  .funnel { grid-template-columns: 1fr auto auto; row-gap: 2px; }
+  .bar-track { grid-column: 1 / -1; order: 1; margin-bottom: 8px; }
+}
+
+/* Tabelle bleibt Tabelle: min-width + eigener Scroll-Wrapper, erste Spalte klebt (DESIGN 4.4) */
+.table-scroll { overflow-x: auto; max-width: 100%; --rh-scroll-bg: var(--mat-sys-surface); }
+.f-table { border-collapse: collapse; min-width: 1100px; width: 100%; }
+.f-table th, .f-table td { padding: 6px 8px; text-align: left; white-space: nowrap;
+  border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.f-table th { font-weight: 500; }
+.f-table th:first-child, .f-table td:first-child { position: sticky; left: 0; z-index: 1;
+  background: var(--rh-scroll-bg, var(--mat-sys-surface)); }
+@container (max-width: 599.98px) {
+  .f-table th:first-child, .f-table td:first-child { max-width: min(176px, 45vw); white-space: normal; overflow-wrap: anywhere; }
+}
+.f-table .c { text-align: center; }
+.f-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+.f-table .date { font-variant-numeric: tabular-nums; }
+.user { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.yes { color: var(--rh-success); width: 20px; height: 20px; font-size: 20px; vertical-align: middle; }
+.no { color: var(--mat-sys-on-surface-variant); }
+.out { color: var(--rh-warn); }
+.sort-btn { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+.sort-btn mat-icon { width: 18px; height: 18px; font-size: 18px; }
+.chip { font-size: .72rem; padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in srgb, currentColor 10%, transparent); }
+.chip.guest { color: var(--rh-info); }
+
+/* Gründe und Freitexte */
+.reasons { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.reasons li { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--mat-sys-outline-variant); }
+.r-count { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sub-title { margin: 16px 0 4px; font-size: 1rem; font-weight: 500; }
+.feedback { list-style: none; margin: 0; padding: 0; }
+.feedback li { padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+.fb-meta { font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
+.fb-reason { font-weight: 500; color: var(--mat-sys-on-surface); }
+.fb-text { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.empty-state { text-align: center; padding: 2rem 1rem; }

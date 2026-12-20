@@ -1,0 +1,169 @@
+<div class="funnel-page">
+  <div class="filters" role="group" [attr.aria-label]="'admin.repcheck.filters' | translate">
+    <app-iso-date-field class="f-date" [label]="'admin.repcheck.from' | translate" [value]="from()"
+                        [max]="to() || null" (valueChange)="setFrom($event)" data-testid="f-from" />
+    <app-iso-date-field class="f-date" [label]="'admin.repcheck.to' | translate" [value]="to()"
+                        [min]="from() || null" (valueChange)="setTo($event)" data-testid="f-to" />
+    <mat-button-toggle-group class="f-kind" [value]="kind()" (change)="setKind($event.value)" hideSingleSelectionIndicator
+                             [attr.aria-label]="'admin.repcheck.kindLabel' | translate" data-testid="f-kind">
+      @for (k of kinds; track k) {
+        <mat-button-toggle [value]="k" [attr.data-kind]="k">{{ 'admin.repcheck.kind.' + k | translate }}</mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+    <mat-form-field appearance="outline" class="f-browser" subscriptSizing="dynamic">
+      <mat-label>{{ 'admin.repcheck.browserLabel' | translate }}</mat-label>
+      <mat-select [value]="browser()" (selectionChange)="setBrowser($event.value)" data-testid="f-browser">
+        @for (b of browsers; track b) {
+          <mat-option [value]="b">{{ 'admin.repcheck.browser.' + b | translate }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </div>
+
+  @if (error()) {
+    <app-load-error [error]="error()" (retry)="load()" />
+  } @else if (data(); as d) {
+    @if (loading()) { <mat-progress-bar mode="indeterminate" class="reload-bar" /> }
+
+    <mat-card appearance="outlined" class="block">
+      <mat-card-header>
+        <mat-card-title>{{ 'admin.repcheck.funnelTitle' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.repcheck.funnelHelp' | translate" /></span></mat-card-title>
+        <mat-card-subtitle data-testid="cohort">
+          {{ (d.total === 1 ? 'admin.repcheck.cohortOne' : 'admin.repcheck.cohort') | translate:{ count: d.total, from: (d.from | date:'mediumDate'), to: (d.to | date:'mediumDate') } }}
+        </mat-card-subtitle>
+      </mat-card-header>
+      <mat-card-content>
+        @if (!d.total) {
+          <p class="empty-state">{{ 'admin.repcheck.emptyCohort' | translate }}</p>
+        } @else {
+          <ol class="funnel" data-testid="funnel">
+            @for (s of funnel(); track s.key) {
+              <li class="stage" [attr.data-stage]="s.key">
+                <span class="stage-label">{{ 'admin.repcheck.stages.' + s.key | translate }}</span>
+                <span class="bar-track" aria-hidden="true"><span class="bar" [class.out]="s.key === 'uninstalled'" [style.width.%]="s.share"></span></span>
+                <span class="stage-count">{{ s.countText }}</span>
+                <span class="stage-pct" data-testid="stage-pct">{{ s.pctText }}</span>
+              </li>
+            }
+          </ol>
+        }
+      </mat-card-content>
+    </mat-card>
+
+    @if (d.users.length) {
+      <mat-card appearance="outlined" class="block">
+        <mat-card-header>
+          <mat-card-title>{{ 'admin.repcheck.usersTitle' | translate }}</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <div class="table-scroll rh-scroll-hint-x">
+            <table class="f-table" data-testid="users-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'admin.repcheck.col.user' | translate }}</th>
+                  <th scope="col">{{ 'admin.repcheck.col.browser' | translate }}</th>
+                  <th scope="col" [attr.aria-sort]="sortDesc() ? 'descending' : 'ascending'">
+                    <button type="button" class="sort-btn" (click)="toggleSort()" data-testid="sort-connected">
+                      {{ 'admin.repcheck.stages.connected' | translate }}
+                      <mat-icon aria-hidden="true">{{ sortDesc() ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
+                    </button>
+                  </th>
+                  @for (st of timedStages; track st.key) {
+                    <th scope="col" class="c">{{ 'admin.repcheck.stagesShort.' + st.key | translate }}</th>
+                  }
+                  @for (a of activeStages; track a) {
+                    <th scope="col" class="c">{{ 'admin.repcheck.stagesShort.' + a | translate }}</th>
+                  }
+                  <th scope="col" class="n">{{ 'admin.repcheck.col.activeDays' | translate }}</th>
+                  <th scope="col">{{ 'admin.repcheck.col.lastActive' | translate }}</th>
+                  <th scope="col">{{ 'admin.repcheck.stagesShort.uninstalled' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of sortedUsers(); track u.userId) {
+                  <tr data-testid="user-row">
+                    <td class="user">
+                      <span class="uname">{{ u.username || ('#' + u.userId) }}</span>
+                      @if (u.guest) { <span class="chip guest" data-testid="guest-chip">{{ 'admin.repcheck.guest' | translate }}</span> }
+                      @if (u.mergedIntoUserId) {
+                        <span class="chip" [matTooltip]="'admin.repcheck.mergedHint' | translate:{ id: u.mergedIntoUserId }">→ #{{ u.mergedIntoUserId }}</span>
+                      }
+                    </td>
+                    <td>{{ u.browser ? ('admin.repcheck.browser.' + u.browser | translate) : '–' }}</td>
+                    <td class="date">{{ u.connectedAt ? (u.connectedAt | date:'short') : '–' }}</td>
+                    @for (st of timedStages; track st.key) {
+                      <td class="c">
+                        @if (stamp(u, st.field); as at) {
+                          <mat-icon class="yes" [matTooltip]="(at | date:'short') ?? ''"
+                                    [attr.aria-label]="('admin.repcheck.reachedAt' | translate:{ when: (at | date:'short') })">check_circle</mat-icon>
+                        } @else {
+                          <span class="no" [attr.aria-label]="'admin.repcheck.notReached' | translate">–</span>
+                        }
+                      </td>
+                    }
+                    @for (a of activeStages; track a) {
+                      <td class="c">
+                        @if (u[a]) {
+                          <mat-icon class="yes" [attr.aria-label]="'admin.repcheck.yes' | translate">check_circle</mat-icon>
+                        } @else {
+                          <span class="no" [attr.aria-label]="'admin.repcheck.no' | translate">–</span>
+                        }
+                      </td>
+                    }
+                    <td class="n">{{ u.activeDays }}</td>
+                    <td class="date">{{ u.lastActiveDay ? (u.lastActiveDay | date:'mediumDate') : '–' }}</td>
+                    <td class="date">
+                      @if (u.uninstalledAt) {
+                        <span class="out">{{ u.uninstalledAt | date:'short' }}</span>
+                      } @else { – }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+
+    <mat-card appearance="outlined" class="block">
+      <mat-card-header>
+        <mat-card-title>{{ 'admin.repcheck.reasonsTitle' | translate }}</mat-card-title>
+      </mat-card-header>
+      <mat-card-content>
+        @if (!d.reasons.length && !d.feedback.length) {
+          <p class="empty-state">{{ 'admin.repcheck.noFeedback' | translate }}</p>
+        } @else {
+          <ul class="reasons" data-testid="reasons">
+            @for (r of d.reasons; track r.reason) {
+              <li [attr.data-reason]="r.reason ?? 'none'">
+                <span class="r-label">{{ reasonKey(r.reason) | translate }}</span>
+                <span class="r-count">{{ r.count }}</span>
+              </li>
+            }
+          </ul>
+          @if (d.feedback.length) {
+            <h3 class="sub-title">{{ 'admin.repcheck.feedbackTitle' | translate }}</h3>
+            <ul class="feedback" data-testid="feedback">
+              @for (f of d.feedback; track $index) {
+                <li>
+                  <div class="fb-meta rh-dots">
+                    <span>{{ f.createdAt | date:'short' }}</span>
+                    <span class="fb-reason">{{ reasonKey(f.reason) | translate }}</span>
+                    @if (f.version) { <span>v{{ f.version }}</span> }
+                    @if (f.browser) { <span>{{ 'admin.repcheck.browser.' + f.browser | translate }}</span> }
+                    @if (f.lang) { <span>{{ f.lang }}</span> }
+                    <span>{{ (f.linked ? 'admin.repcheck.linkedYes' : 'admin.repcheck.linkedNo') | translate }}</span>
+                  </div>
+                  @if (f.text) { <p class="fb-text">{{ f.text }}</p> }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </mat-card-content>
+    </mat-card>
+  } @else {
+    <app-loading-spinner />
+  }
+</div>

@@ -141,6 +141,13 @@ public class AnonymousDataRetentionService : PeriodicWorker
                 _logger.LogInformation("Besucher-Herkunft-Retention: {Count} Tageszeilen gelöscht", pruned);
             return pruned;
         }, ct);
+        removed += await TryAsync("RepCheck-Trichter-Retention fehlgeschlagen", async sp =>
+        {
+            var pruned = await Chessable.ExtensionUsage.PruneAsync(sp.GetRequiredService<AppDbContext>(), now, ct);
+            if (pruned > 0)
+                _logger.LogInformation("RepCheck-Trichter-Retention: {Count} Tageszeilen/Rückmeldungen/Installationen gelöscht", pruned);
+            return pruned;
+        }, ct);
         removed += await TryAsync("Live-Ansichten-Retention fehlgeschlagen", async sp =>
         {
             var pruned = await Tournaments.Live.SharedLiveViews.PruneAsync(sp.GetRequiredService<AppDbContext>(), now,

@@ -25,6 +25,8 @@ namespace RookHub.Api.Controllers.Chessable;
 // Eine Stelle statt 17: prüft je Anfrage, dass ein PAT den Scope „extension" trägt (JWT-Nutzer
 // haben keinen scope-Claim und dürfen immer). Vorher stand dieselbe Zeile in JEDER Action.
 [RequireTokenScope(ApiTokenService.DefaultScope)]
+// RepCheck-Nutzungstrichter (1.180.0): Aktivitätstag + Meilensteine je erfolgreichem Token-Aufruf.
+[TypeFilter(typeof(ExtensionUsageFilter))]
 public partial class ExtensionController : BaseApiController
 {
     private readonly RepertoireService _repertoireService;

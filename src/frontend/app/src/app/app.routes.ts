@@ -183,6 +183,8 @@ export const routes: Routes = [
   { path: 'install', loadComponent: () => import('./features/install/install.component').then(m => m.InstallComponent), canActivate: [menuGuard('install')] },
   { path: 'privacy', loadComponent: () => import('./features/legal/privacy.component').then(m => m.PrivacyComponent) },
   { path: 'impressum', loadComponent: () => import('./features/legal/impressum.component').then(m => m.ImpressumComponent) },
+  // Abschiedsseite der Browser-Erweiterung RepCheck (öffnet sie nach der Deinstallation): öffentlich, nicht im Menü.
+  { path: 'repcheck/bye', loadComponent: () => import('./features/repcheck/repcheck-bye.component').then(m => m.RepcheckByeComponent) },
   { path: 'account-deletion', loadComponent: () => import('./features/legal/account-deletion.component').then(m => m.AccountDeletionComponent) },
   // Turniere sind seit v0.409.0 eine eigene Seite. Diese drei Adressen bleiben hier als
   // AUFFANGSTELLE stehen (nicht ersatzlos gestrichen): alte Lesezeichen, geteilte /t/{id}-Links

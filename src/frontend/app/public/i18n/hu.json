@@ -2513,7 +2513,8 @@
       "uploads": "Feltöltések",
       "jobs": "Háttérfeladatok",
       "diagrams": "Diagram-bejelentések",
-      "engines": "Motorok"
+      "engines": "Motorok",
+      "repcheck": "RepCheck-tölcsér"
     },
     "users": {
       "searchLabel": "Felhasználók keresése",
@@ -3153,6 +3154,74 @@
       "scheduleOpen": "Ütemterv: {{slot}}. hely / {{total}}, most {{percent}}% — fut",
       "scheduleClosed": "Ütemterv: {{slot}}. hely / {{total}}, most {{percent}}% — ki",
       "heartbeats": "{{count}} életjel"
+    },
+    "repcheck": {
+      "filters": "Szűrők",
+      "from": "Csatlakozott ettől",
+      "to": "Csatlakozott eddig",
+      "kindLabel": "Fióktípus",
+      "kind": {
+        "all": "Mind",
+        "account": "Fiókok",
+        "guest": "Vendégek"
+      },
+      "browserLabel": "Böngésző",
+      "browser": {
+        "all": "Minden böngésző",
+        "chrome": "Chrome",
+        "firefox": "Firefox",
+        "edge": "Edge",
+        "other": "Egyéb"
+      },
+      "funnelTitle": "Tölcsér",
+      "funnelHelp": "Mindenki, aki a választott időszakban csatlakoztatta a RepChecket (vagy vendégként jött létre). Minden sáv azt mutatja, közülük hányan jutottak el a lépésig; a százalék a „Csatlakozott” lépésre vonatkozik.",
+      "cohort": "{{count}} felhasználó · {{from}} – {{to}}",
+      "cohortOne": "1 felhasználó · {{from}} – {{to}}",
+      "emptyCohort": "Ebben az időszakban senki sem csatlakoztatta a RepChecket.",
+      "stages": {
+        "connected": "Csatlakozott",
+        "marked": "Repertoár ellenőrzésre jelölve",
+        "analyzeAttempt": "Első ellenőrzés megkísérelve",
+        "analyze": "Első ellenőrzés repertoárral",
+        "courseImport": "Első kurzusimport",
+        "savedGame": "Első mentett játszma",
+        "training": "Első Chessable-edzésidő",
+        "active1": "1 nap után újra aktív",
+        "active7": "7 nap után újra aktív",
+        "active30": "30 nap után újra aktív",
+        "uninstalled": "Eltávolítva"
+      },
+      "stagesShort": {
+        "marked": "Jelölve",
+        "analyzeAttempt": "Ellenőrzés próba",
+        "analyze": "Ellenőrizve",
+        "courseImport": "Kurzus",
+        "savedGame": "Játszma",
+        "training": "Edzés",
+        "active1": "1. nap",
+        "active7": "7. nap",
+        "active30": "30. nap",
+        "uninstalled": "Eltávolítva"
+      },
+      "usersTitle": "Felhasználók",
+      "col": {
+        "user": "Felhasználó",
+        "browser": "Böngésző",
+        "activeDays": "Aktív napok",
+        "lastActive": "Utoljára aktív"
+      },
+      "guest": "Vendég",
+      "mergedHint": "A vendéget a(z) #{{id}} fiók vette át",
+      "reachedAt": "Elérve: {{when}}",
+      "notReached": "Nem érte el",
+      "yes": "Igen",
+      "no": "Nem",
+      "reasonsTitle": "Eltávolítás okai",
+      "noReason": "Nincs válasz",
+      "feedbackTitle": "Megjegyzések",
+      "noFeedback": "Még nem jelentettek eltávolítást.",
+      "linkedYes": "Felhasználóhoz rendelve",
+      "linkedNo": "Nincs hozzárendelve"
     }
   },
   "analysis": {
@@ -8521,5 +8590,26 @@
       "repertoire": "Videók ehhez a repertoárhoz",
       "all": "Összes videóm"
     }
+  },
+  "repcheckBye": {
+    "title": "Köszönjük, hogy kipróbáltad a RepChecket",
+    "lead": "A RepCheck eltávolításra került a böngésződből. Ha van egy perced, mondd el, miért. Ez segít jobbá tenni.",
+    "question": "Miért távolítottad el?",
+    "reasons": {
+      "too_complicated": "Túl bonyolult",
+      "no_repertoire": "Nincs repertoárom / nem tudtam, mivel ellenőrizzek",
+      "missing_feature": "Hiányzik egy funkció",
+      "bug": "Hiba / nem működött",
+      "not_needed": "Már nincs rá szükségem",
+      "other": "Egyéb"
+    },
+    "textLabel": "Szeretnél még valamit mondani? (nem kötelező)",
+    "empty": "Előbb válassz egy okot, vagy írj pár szót.",
+    "submit": "Küldés",
+    "sendFailed": "A küldés nem sikerült. Kérlek, próbáld újra.",
+    "thanksTitle": "Köszönjük!",
+    "thanksText": "A visszajelzésed megérkezett. A RepChecket bármikor újra telepítheted.",
+    "anonymous": "A válaszod névtelen. Nem tároljuk az IP-címedet.",
+    "home": "Tovább a RookHubra"
   }
 }

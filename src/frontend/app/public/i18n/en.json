@@ -3038,7 +3038,8 @@
       "uploads": "Uploads",
       "jobs": "Background jobs",
       "diagrams": "Diagram reports",
-      "engines": "Engines"
+      "engines": "Engines",
+      "repcheck": "RepCheck funnel"
     },
     "ci": {
       "title": "GitHub Actions",
@@ -3678,6 +3679,74 @@
       "scheduleOpen": "Schedule: slot {{slot}} of {{total}}, now {{percent}}% — running",
       "scheduleClosed": "Schedule: slot {{slot}} of {{total}}, now {{percent}}% — off",
       "heartbeats": "{{count}} heartbeats"
+    },
+    "repcheck": {
+      "filters": "Filters",
+      "from": "Connected from",
+      "to": "Connected until",
+      "kindLabel": "Account type",
+      "kind": {
+        "all": "All",
+        "account": "Accounts",
+        "guest": "Guests"
+      },
+      "browserLabel": "Browser",
+      "browser": {
+        "all": "All browsers",
+        "chrome": "Chrome",
+        "firefox": "Firefox",
+        "edge": "Edge",
+        "other": "Other"
+      },
+      "funnelTitle": "Funnel",
+      "funnelHelp": "Everyone who connected RepCheck (or was created as a guest) in the chosen period. Each bar shows how many of them reached the step; the percentage refers to “Connected”.",
+      "cohort": "{{count}} users · {{from}} – {{to}}",
+      "cohortOne": "1 user · {{from}} – {{to}}",
+      "emptyCohort": "Nobody connected RepCheck in this period.",
+      "stages": {
+        "connected": "Connected",
+        "marked": "Repertoire marked for checking",
+        "analyzeAttempt": "First check attempted",
+        "analyze": "First check with repertoire",
+        "courseImport": "First course import",
+        "savedGame": "First saved game",
+        "training": "First Chessable training time",
+        "active1": "Active again after 1 day",
+        "active7": "Active again after 7 days",
+        "active30": "Active again after 30 days",
+        "uninstalled": "Uninstalled"
+      },
+      "stagesShort": {
+        "marked": "Marked",
+        "analyzeAttempt": "Check tried",
+        "analyze": "Checked",
+        "courseImport": "Course",
+        "savedGame": "Game",
+        "training": "Training",
+        "active1": "Day 1",
+        "active7": "Day 7",
+        "active30": "Day 30",
+        "uninstalled": "Uninstalled"
+      },
+      "usersTitle": "Users",
+      "col": {
+        "user": "User",
+        "browser": "Browser",
+        "activeDays": "Active days",
+        "lastActive": "Last active"
+      },
+      "guest": "Guest",
+      "mergedHint": "Guest was taken over by account #{{id}}",
+      "reachedAt": "Reached {{when}}",
+      "notReached": "Not reached",
+      "yes": "Yes",
+      "no": "No",
+      "reasonsTitle": "Uninstall reasons",
+      "noReason": "No answer",
+      "feedbackTitle": "Comments",
+      "noFeedback": "No uninstalls reported yet.",
+      "linkedYes": "Matched to a user",
+      "linkedNo": "Not matched"
     }
   },
   "favorites": {
@@ -8521,5 +8590,26 @@
       "repertoire": "Videos for this repertoire",
       "all": "All my videos"
     }
+  },
+  "repcheckBye": {
+    "title": "Thanks for trying RepCheck",
+    "lead": "RepCheck has been removed from your browser. If you have a moment, tell us why. It helps us make it better.",
+    "question": "Why did you uninstall it?",
+    "reasons": {
+      "too_complicated": "Too complicated",
+      "no_repertoire": "No repertoire / didn’t know what to check against",
+      "missing_feature": "A feature is missing",
+      "bug": "Bug / it didn’t work",
+      "not_needed": "I don’t need it anymore",
+      "other": "Something else"
+    },
+    "textLabel": "Anything else you want to tell us? (optional)",
+    "empty": "Pick a reason or write a few words first.",
+    "submit": "Send",
+    "sendFailed": "Sending failed. Please try again.",
+    "thanksTitle": "Thank you!",
+    "thanksText": "Your feedback has arrived. You can reinstall RepCheck any time.",
+    "anonymous": "Your answer is anonymous. We don’t store your IP address.",
+    "home": "Go to RookHub"
   }
 }

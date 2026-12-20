@@ -94,6 +94,7 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 - Repertoires (auth) → `docs/api/repertoires.md`
 - Lochfinder + „Häufigste zuerst" (Lichess-Explorer, 0.502.0) → `docs/api/lochfinder-haeufigste-zuerst.md`
 - Extension API (auth, CORS für chess.com) → `docs/api/extension-api.md`
+- RepCheck-Nutzungstrichter + Abschiedsseite nach Deinstallation (Admin, 1.181.0) → `docs/api/repcheck-trichter.md`
 - Gespeicherte Partien (auth + öffentlicher Teilen-Link) → `docs/api/gespeicherte-partien.md`
 - Markierte Stellungen („+“, auch ohne Anmeldung, 0.847.0) → `docs/api/markierte-stellungen.md`
 - Link-Vorschau (Open Graph) — Vorschaubilder je geteilter Route aller Oberflächen, OG-Weiche im nginx → `docs/api/link-vorschau.md`

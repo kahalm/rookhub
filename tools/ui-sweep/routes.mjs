@@ -72,7 +72,7 @@ const ADMIN_TAB = comp => [`.admin-container app-${comp} > *`, `.admin-container
 const ADMIN_TABS = { books: 'admin-books-tab', daily: 'admin-daily-puzzle', puzzles: 'admin-puzzle-tags', groups: 'admin-groups-tab',
   menu: 'admin-menu-visibility', messages: 'admin-messages', courseDl: 'admin-chessable-download', ci: 'admin-github-actions',
   roles: 'admin-roles', uploads: 'admin-league-uploads', jobs: 'admin-background-jobs', engines: 'admin-engines',
-  diagrams: 'admin-diagram-reports' };
+  diagrams: 'admin-diagram-reports', repcheck: 'admin-repcheck-funnel' };
 // Reiter der Trainingsziele (`?tab=`, TABS in training-goals.component.ts): der Inhalt des AKTIVEN Reiters.
 const TG_TAB = ['.tg-tabs .mat-mdc-tab-body-active .tab-body > *', '.tg-container app-load-error', '.tg-container app-loading-spinner'];
 // Live-Bretter der Turnierseite: das Raster, sonst Hinweis (nicht verknüpft / Ansicht weg), Fehler, „keine Partien“.
@@ -301,6 +301,8 @@ export const ROUTES = [
   r('rookhub', '/privacy', 'any', { main: LEGAL }),
   r('rookhub', '/impressum', 'any', { main: LEGAL }),
   r('rookhub', '/account-deletion', 'any', { main: LEGAL }),
+  // Abschiedsseite nach der Deinstallation von RepCheck (öffentlich, nicht im Menü); meldet den Besuch per POST.
+  r('rookhub', '/repcheck/bye?v=1.80.0&b=chrome&l=de&i=00000000-0000-4000-8000-000000000000', 'any', { label: 'repcheck-bye', main: ['.bye-card .bye-title', '.bye-card'] }),
   r('rookhub', '/tournaments', 'any', { label: 'tournaments-moved', main: ['.moved > p', '.moved'] }),
   // Alte Turnier-Links (vor der eigenen Turnierseite) — dieselbe Umzugsseite, mit Weiterleitung auf turnier.*.
   r('rookhub', '/tournaments/{tournamentId}', 'any', { label: 'tournaments-moved-id', main: ['.moved > p', '.moved'] }),

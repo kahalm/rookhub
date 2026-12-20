@@ -8,6 +8,8 @@ public static partial class DomainServicesSetup
     private static void AddChessableServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<ChessableImportService>();
+        services.AddScoped<RepCheckFunnelService>();
+        services.AddScoped<RookHub.Api.Filters.ExtensionUsageFilter>();
         services.AddSingleton<ChessableIngestSessionStore>();
         services.AddScoped<ChessableImportQueueService>();
         services.AddScoped<ChessableBearerBreaker>();

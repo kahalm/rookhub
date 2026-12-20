@@ -26,6 +26,7 @@ je DELETE), ohne große Spalten zu laden.
 
 | Geteilte Live-Ansichten (`SharedLiveViews`, mit und ohne Konto: Turnier, Ansicht, Hash des Bearbeitungsschlüssels; mit Konto die Konto-Id) | 30 Tage ohne Aufruf; Gesamtdeckel 50 000 (die am längsten nicht gesehenen zuerst); mit Konto außerdem bei Kontolöschung | Aufräumlauf (`SharedLiveViews.PruneAsync`) | `Retention:LiveViewDays` (30), `Retention:LiveViewCap` (50 000) |
 | Analyseräume (`AnalysisRooms`, mit und ohne Konto: Ausgangsstellung, Zugbaum, Gastname des letzten Zugs, Hash des Bearbeitungsschlüssels; mit Konto die Konto-Id) | Gast-Räume (ohne Konto angelegt): 7 Tage ohne Aktivität, Gesamtdeckel 50 000. Räume mit Besitzer-Konto (samt Name und Mitgliedschaften `AnalysisRoomMembers`, 1.103.0): bis der Besitzer löscht oder bei Kontolöschung. Wer im Raum ist (Namen), steht nur im Speicher | Aufräumlauf (`AnalysisRoomService.PruneAsync`) | `Retention:AnalysisRoomDays` (7), `Retention:AnalysisRoomCap` (50 000) |
+| Abschiedsseite von RepCheck (`ExtensionUninstallFeedbacks`: anonyme Installations-Kennung, Grund, Freitext ≤ 500, Version, Browser, Sprache — ohne IP) und Installations-Kennungen ohne Konto (`ExtensionInstalls`) | 400 Tage ab letzter Änderung | Aufräumlauf (`ExtensionUsage.PruneAsync`) | fest (`ExtensionUsage.RetentionDays`) |
 | Besucher-Herkunft (`VisitorDays`: Tag, Pseudonym, Oberfläche, Land, Aufrufe — mit und ohne Konto, ohne IP) | 400 Tage | Aufräumlauf (`VisitorOriginRetention`) | `Retention:VisitorDays` (400) |
 
 ## Daten mit Konto
@@ -49,6 +50,8 @@ je DELETE), ohne große Spalten zu laden.
 | Chessable-Trainingszeit der Extension (`ChessableActivities`) | bis zur Kontolöschung (Tracker- und Kurs-Verlauf); Zuwachs je Tag gedeckelt: 24 h Zeit, 1 500 Häppchen | beim Schreiben (R4-019) | fest (`TrainingCaps`) |
 | Durchsatz je Engine (`EngineThroughputBuckets`, Zähler je 10 min, kein Personenbezug außer der Engine-Kennung) | 8 Tage | `EngineBrokerMaintenanceService` (stündlich, `EngineThroughputRecorder.FlushAsync`) | fest (`EngineThroughputBucket.RetentionDays`) |
 | Trainerstunden (`TrainingLessons` samt Partien, Segmenten mit Trainerkommentar und Rohtranskript, Fragen, Notizen) und der Übungsstand (`TrainingSegmentProgress`) | bis zur Kontolöschung (`TrainingDataEraser.TrainingLessonsAsync`); ein Re-Import desselben Datums ersetzt die Inhalte, der Übungsstand bleibt | — | — |
+| RepCheck-Nutzungstrichter: Meilensteine (`ExtensionMilestones`, erste Zeitpunkte je Stufe + Browser) und Installations-Kennungen mit Konto (`ExtensionInstalls`) | bis zur Kontolöschung (Fremdschlüssel: Meilensteine gelöscht, Kennung ohne Konto → dann 400 Tage) | — | — |
+| RepCheck-Aktivitätstage (`ExtensionActivityDays`: Konto, Datum) | 400 Tage, sonst bis zur Kontolöschung | Aufräumlauf (`ExtensionUsage.PruneAsync`) | fest (`ExtensionUsage.RetentionDays`) |
 | Konto selbst | bis zur Löschung durch den Nutzer (Kontolöschung räumt alles Zugehörige) | — | — |
 
 ## Außerhalb der Datenbank

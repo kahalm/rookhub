@@ -3038,7 +3038,8 @@
       "uploads": "Uploads",
       "jobs": "Hintergrundjobs",
       "diagrams": "Diagramm-Meldungen",
-      "engines": "Engines"
+      "engines": "Engines",
+      "repcheck": "RepCheck-Trichter"
     },
     "ci": {
       "title": "GitHub Actions",
@@ -3678,6 +3679,74 @@
       "scheduleOpen": "Zeitplan: Platz {{slot}} von {{total}}, jetzt {{percent}} % — läuft",
       "scheduleClosed": "Zeitplan: Platz {{slot}} von {{total}}, jetzt {{percent}} % — aus",
       "heartbeats": "{{count}} Lebenszeichen"
+    },
+    "repcheck": {
+      "filters": "Filter",
+      "from": "Verbunden ab",
+      "to": "Verbunden bis",
+      "kindLabel": "Kontoart",
+      "kind": {
+        "all": "Alle",
+        "account": "Konten",
+        "guest": "Gäste"
+      },
+      "browserLabel": "Browser",
+      "browser": {
+        "all": "Alle Browser",
+        "chrome": "Chrome",
+        "firefox": "Firefox",
+        "edge": "Edge",
+        "other": "Andere"
+      },
+      "funnelTitle": "Trichter",
+      "funnelHelp": "Alle, die RepCheck im gewählten Zeitraum verbunden haben (oder als Gast angelegt wurden). Jeder Balken zeigt, wie viele davon den Schritt erreicht haben; der Prozentwert bezieht sich auf „Verbunden“.",
+      "cohort": "{{count}} Nutzer · {{from}} – {{to}}",
+      "cohortOne": "1 Nutzer · {{from}} – {{to}}",
+      "emptyCohort": "In diesem Zeitraum hat niemand RepCheck verbunden.",
+      "stages": {
+        "connected": "Verbunden",
+        "marked": "Repertoire für die Prüfung markiert",
+        "analyzeAttempt": "Erste Prüfung versucht",
+        "analyze": "Erste Prüfung mit Repertoire",
+        "courseImport": "Erster Kurs-Import",
+        "savedGame": "Erste gespeicherte Partie",
+        "training": "Erste Chessable-Trainingszeit",
+        "active1": "Nach 1 Tag wieder aktiv",
+        "active7": "Nach 7 Tagen wieder aktiv",
+        "active30": "Nach 30 Tagen wieder aktiv",
+        "uninstalled": "Deinstalliert"
+      },
+      "stagesShort": {
+        "marked": "Markiert",
+        "analyzeAttempt": "Prüfung versucht",
+        "analyze": "Geprüft",
+        "courseImport": "Kurs",
+        "savedGame": "Partie",
+        "training": "Training",
+        "active1": "Tag 1",
+        "active7": "Tag 7",
+        "active30": "Tag 30",
+        "uninstalled": "Deinstalliert"
+      },
+      "usersTitle": "Nutzer",
+      "col": {
+        "user": "Nutzer",
+        "browser": "Browser",
+        "activeDays": "Aktive Tage",
+        "lastActive": "Zuletzt aktiv"
+      },
+      "guest": "Gast",
+      "mergedHint": "Gast wurde von Konto #{{id}} übernommen",
+      "reachedAt": "Erreicht {{when}}",
+      "notReached": "Nicht erreicht",
+      "yes": "Ja",
+      "no": "Nein",
+      "reasonsTitle": "Deinstallations-Gründe",
+      "noReason": "Ohne Angabe",
+      "feedbackTitle": "Freitexte",
+      "noFeedback": "Noch keine Deinstallation gemeldet.",
+      "linkedYes": "Nutzer zugeordnet",
+      "linkedNo": "Nicht zugeordnet"
     }
   },
   "favorites": {
@@ -8521,5 +8590,26 @@
       "repertoire": "Videos zu diesem Repertoire",
       "all": "Alle meine Videos"
     }
+  },
+  "repcheckBye": {
+    "title": "Danke, dass du RepCheck ausprobiert hast",
+    "lead": "RepCheck ist aus deinem Browser entfernt. Wenn du kurz Zeit hast, sag uns, warum. Das hilft uns, es besser zu machen.",
+    "question": "Warum hast du es deinstalliert?",
+    "reasons": {
+      "too_complicated": "Zu kompliziert",
+      "no_repertoire": "Kein Repertoire / wusste nicht, womit prüfen",
+      "missing_feature": "Eine Funktion fehlt",
+      "bug": "Fehler / hat nicht funktioniert",
+      "not_needed": "Brauche es nicht mehr",
+      "other": "Anderes"
+    },
+    "textLabel": "Möchtest du uns noch etwas sagen? (freiwillig)",
+    "empty": "Wähle zuerst einen Grund oder schreib ein paar Worte.",
+    "submit": "Absenden",
+    "sendFailed": "Senden fehlgeschlagen. Bitte versuch es noch einmal.",
+    "thanksTitle": "Danke!",
+    "thanksText": "Deine Rückmeldung ist angekommen. Du kannst RepCheck jederzeit wieder installieren.",
+    "anonymous": "Deine Angabe ist anonym. Wir speichern keine IP-Adresse.",
+    "home": "Zu RookHub"
   }
 }

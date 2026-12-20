@@ -63,6 +63,14 @@ describe('app.routes', () => {
     expect(await matchedPath('/year/abc')).toBe('year/:token');
   });
 
+  it('RepCheck-Abschiedsseite: eigene öffentliche Route ohne Guard, fällt nicht in die Kapitel-Kurz-URL', async () => {
+    expect(await matchedPath('/repcheck/bye')).toBe('repcheck/bye');
+    const bye = routes.find(r => r.path === 'repcheck/bye')!;
+    expect(bye.canActivate).toBeUndefined();
+    expect(bye.canMatch).toBeUndefined();
+    expect(typeof bye.loadComponent).toBe('function');
+  });
+
   it('faengt die umgezogenen Turnier-Adressen ab, statt sie in die Slug-Route laufen zu lassen', async () => {
     // Turniere sind eine eigene Seite (turnier.oberschmid.homes). Die Routen hier ERSATZLOS zu
     // streichen war ein Fehler: alte Lesezeichen, geteilte /t/{id}-Links und die Dashboard-Liste

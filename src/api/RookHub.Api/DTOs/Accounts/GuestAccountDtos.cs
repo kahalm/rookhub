@@ -5,6 +5,9 @@ public class GuestCreateInputDto
 {
     [System.ComponentModel.DataAnnotations.MaxLength(20)]
     public string? Client { get; set; }
+    /// <summary>Anonyme Installations-Kennung von RepCheck (≥ 1.86.0, UUID) — für den Nutzungstrichter (1.180.0).</summary>
+    [System.ComponentModel.DataAnnotations.MaxLength(64)]
+    public string? InstallId { get; set; }
 }
 
 /// <summary>Neu angelegtes Gastprofil samt Extension-Token (der Rohwert nur hier, einmalig).</summary>

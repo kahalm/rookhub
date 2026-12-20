@@ -22,6 +22,7 @@ import { AdminLeagueUploadsComponent } from './tabs/admin-league-uploads.compone
 import { AdminBackgroundJobsComponent } from './tabs/admin-background-jobs.component';
 import { AdminDiagramReportsComponent } from './tabs/admin-diagram-reports.component';
 import { AdminEnginesComponent } from './tabs/admin-engines.component';
+import { AdminRepcheckFunnelComponent } from './tabs/admin-repcheck-funnel.component';
 import { AdminUsersTabComponent } from './tabs/admin-users-tab.component';
 import { AdminBooksTabComponent } from './tabs/admin-books-tab.component';
 import { AdminGroupsTabComponent } from './tabs/admin-groups-tab.component';
@@ -48,6 +49,7 @@ import { adminTabIndex, AdminTabKey, visibleAdminTabs } from './admin-tabs';
     AdminBackgroundJobsComponent,
     AdminDiagramReportsComponent,
     AdminEnginesComponent,
+    AdminRepcheckFunnelComponent,
   ],
   providers: [AdminGroupsStore],
   templateUrl: './admin.component.html',
