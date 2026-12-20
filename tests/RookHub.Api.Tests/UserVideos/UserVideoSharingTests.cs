@@ -1,3 +1,4 @@
+using RookHub.Api.Controllers.UserVideos;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -254,4 +255,14 @@ public sealed class UserVideoSharingTests : IDisposable
         await Assert.ThrowsAsync<NotFoundException>(() => Videos().DownloadNameAsync(bert.Id, a, default));   // fremde Verknüpfung
         await Assert.ThrowsAsync<NotFoundException>(() => Videos().TranscriptAsync(bert.Id, a, default));
     }
+
+    [Theory]
+    [InlineData("1", true)]
+    [InlineData("true", true)]
+    [InlineData("True", true)]
+    [InlineData(null, false)]
+    [InlineData("0", false)]
+    [InlineData("", false)]
+    public void IsDownload_AcceptsOneAndTrue(string? flag, bool expected)
+        => Assert.Equal(expected, UserVideosController.IsDownload(flag));
 }

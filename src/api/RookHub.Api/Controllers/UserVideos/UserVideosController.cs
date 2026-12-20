@@ -82,14 +82,14 @@ public class UserVideosController : BaseApiController
     [HttpGet("{id:int}/video")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPartitions.EbookFilePolicy)]
-    public async Task<IActionResult> Video(int id, [FromQuery(Name = "t")] string? token, [FromQuery] bool download, CancellationToken ct)
+    public async Task<IActionResult> Video(int id, [FromQuery(Name = "t")] string? token, [FromQuery(Name = "download")] string? downloadFlag, CancellationToken ct)
     {
         var userId = await CallerAsync(token, ct);
         if (userId == null) return Unauthorized();
         var path = await _service.ResolveVideoAsync(userId.Value, id, ct);
         Response.Headers.CacheControl = "private, max-age=3600";
         Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
-        return download
+        return IsDownload(downloadFlag)
             ? PhysicalFile(path, "video/mp4", await _service.DownloadNameAsync(userId.Value, id, ct) + ".mp4", enableRangeProcessing: true)
             : PhysicalFile(path, "video/mp4", enableRangeProcessing: true);
     }
@@ -113,7 +113,7 @@ public class UserVideosController : BaseApiController
     [HttpGet("{id:int}/subtitles")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPartitions.EbookFilePolicy)]
-    public async Task<IActionResult> Subtitles(int id, [FromQuery] string? lang, [FromQuery(Name = "t")] string? token, [FromQuery] bool download,
+    public async Task<IActionResult> Subtitles(int id, [FromQuery] string? lang, [FromQuery(Name = "t")] string? token, [FromQuery(Name = "download")] string? downloadFlag,
         CancellationToken ct)
     {
         var userId = await CallerAsync(token, ct);
@@ -121,7 +121,7 @@ public class UserVideosController : BaseApiController
         var path = await _service.ResolveSubtitlesAsync(userId.Value, id, lang, ct);
         Response.Headers.CacheControl = "private, max-age=3600";
         Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
-        return download
+        return IsDownload(downloadFlag)
             ? PhysicalFile(path, "text/vtt; charset=utf-8", await _service.DownloadNameAsync(userId.Value, id, ct) + ".vtt")
             : PhysicalFile(path, "text/vtt; charset=utf-8");
     }
@@ -133,4 +133,8 @@ public class UserVideosController : BaseApiController
         var exists = await _db.AppUsers.AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct);
         return exists ? userId : null;
     }
+
+    /// <summary>`?download=1` bzw. `=true` (1.182.1): als bool gebunden lehnte ASP.NET „1“ mit 400 ab.</summary>
+    internal static bool IsDownload(string? flag)
+        => flag is not null && (flag == "1" || flag.Equals("true", StringComparison.OrdinalIgnoreCase));
 }

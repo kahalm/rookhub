@@ -11,6 +11,12 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.182.1', date: '2026-12-20', changes: [
+      { en: 'Video downloads: the .mp4 and subtitle downloads no longer fail with an error.',
+        de: 'Video-Downloads: .mp4 und Untertitel lassen sich jetzt ohne Fehler herunterladen.' },
+    ],
+  },
+  {
     version: '1.182.0', date: '2026-12-20', changes: [
       {
         en: 'Video archive: a lesson video is now stored only once. If someone else has already saved the same video, RepCheck gets it for you right away without downloading it again. It only has to show that you have access to the course yourself (a check on the first bytes of the video). Your own course and lesson details stay yours, and nobody can see who saved a video first. Deleting a video only removes it from your list; the file is deleted once nobody uses it any more. Guest profiles in RepCheck can save videos too, and when you connect your account, they move over with it. New: download your videos from RookHub — each video as .mp4 named after course, chapter and lesson, plus subtitles (.vtt) and transcript (.txt), or „Download all“ for a whole course (one file after another).',
