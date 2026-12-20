@@ -31,6 +31,7 @@ public static partial class DomainServicesSetup
         AddLibraryServices(services, configuration);
         AddScoresheetServices(services, configuration);
         AddTrainingVideoServices(services, configuration);
+        AddUserVideoServices(services, configuration);
         return services;
     }
 }

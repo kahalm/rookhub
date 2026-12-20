@@ -169,6 +169,8 @@ public static class RateLimitingSetup
         // Repertoire-Analyse der Erweiterung (analyze-game): je KONTO — ein Neuaufbau des Positions-Sets liest alle
         // markierten PGNs und spielt jeden Halbzug nach (RateLimitPartitions, Codereview N8-005).
         options.AddPolicy("extension-analyze", ctx => RookHub.Api.Services.RateLimitPartitions.ExtensionAnalyze(ctx, permitScale));
+        // Video-Archiv: Upload-Stücke von RepCheck je Konto (RateLimitPartitions.ExtensionVideo).
+        options.AddPolicy("extension-video", ctx => RookHub.Api.Services.RateLimitPartitions.ExtensionVideo(ctx, permitScale));
         // Baummodus und Ähnlichkeitssuche im Repertoire (position-tree, similar-positions): je KONTO ein Fenster plus
         // höchstens zwei gleichzeitige Scans — jede Anfrage spielt alle lesbaren Linien nach, bis zum Zeitbudget der
         // Dienste (RateLimitPartitions, WindowAndConcurrencyLimiter, Codereview N7-001).

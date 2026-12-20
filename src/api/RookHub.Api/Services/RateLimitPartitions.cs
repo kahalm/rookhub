@@ -32,6 +32,15 @@ public static class RateLimitPartitions
     /// (64-KB-Stücke), die Übersicht 24 Titelbilder je Seite — im globalen Topf (damals 100) sperrte ein einziges Buch die Adresse
     /// eine Minute lang für ALLES („Could not load“).</summary>
     public const string EbookFilePolicy = "ebook-file";
+
+    /// <summary>Video-Archiv (1.178.0): Upload-Stücke von RepCheck, je KONTO. 120 Stücke à 8 MiB je Minute ≈ 16 MB/s —
+    /// weit über dem, was die Erweiterung schickt, aber ein Deckel gegen eine Endlosschleife.</summary>
+    public const string ExtensionVideoPolicy = "extension-video";
+    public const int ExtensionVideoPermitPerMinute = 120;
+
+    public static RateLimitPartition<string> ExtensionVideo(HttpContext ctx, int scale) =>
+        FixedWindow("video:" + (ctx.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? ClientIp(ctx)),
+            ExtensionVideoPermitPerMinute * scale);
     public const int EbookFilePermitPerMinute = 1500;
 
     /// <summary>Globaler Deckel je Adresse (1.036.1: 100 → 300). Ein einzelner angemeldeter Nutzer, der zwischen RookHub

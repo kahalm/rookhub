@@ -1,0 +1,18 @@
+namespace RookHub.Api.Startup;
+
+public static partial class DomainServicesSetup
+{
+    /// <summary>Video-Archiv (privat je Konto, 1.178.0): Upload von RepCheck, Zusammenfügen per ffmpeg, Lesen.</summary>
+    private static void AddUserVideoServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<RookHub.Api.Services.UserVideos.UserVideoOptions>(
+            configuration.GetSection(RookHub.Api.Services.UserVideos.UserVideoOptions.Section));
+        services.AddSingleton<RookHub.Api.Services.UserVideos.UserVideoPaths>();
+        services.AddSingleton<RookHub.Api.Services.UserVideos.UserVideoAccessTokens>();
+        services.AddSingleton<RookHub.Api.Services.UserVideos.UserVideoProcessingQueue>();
+        services.AddSingleton<RookHub.Api.Services.UserVideos.IUserVideoMuxer, RookHub.Api.Services.UserVideos.FfmpegUserVideoMuxer>();
+        services.AddScoped<RookHub.Api.Services.UserVideos.UserVideoUploadService>();
+        services.AddScoped<RookHub.Api.Services.UserVideos.UserVideoFinalizer>();
+        services.AddScoped<RookHub.Api.Services.UserVideos.UserVideoService>();
+    }
+}

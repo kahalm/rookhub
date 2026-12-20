@@ -211,6 +211,9 @@ services:
       # eingehängt; gesetzt, sobald TRAINING_VIDEOS_HOST_PATH bzw. TRAINING_VIDEOS_DATA_HOST_PATH in der .env steht.
       TrainingVideos__VideoRoot: ${TRAINING_VIDEOS_HOST_PATH:+/app/trainingvideos}
       TrainingVideos__DataRoot: ${TRAINING_VIDEOS_DATA_HOST_PATH:+/app/trainingvideos-data}
+      # Video-Archiv (1.178.0, privat je Konto, Uploads von RepCheck): beschreibbarer Ordner; leer = <Ebooks__Root>/user-videos
+      # (liegt dann auf dem E-Book-Volume). Ein eigenes Volume braucht zusätzlich einen Mount unter volumes.
+      UserVideos__Root: ${USER_VIDEOS_ROOT:-}
       GitHub__Token: ${GITHUB_TOKEN:-}
       # Optional: VAPID-Schlüssel für Web-Push. Alle drei leer -> Push deaktiviert.
       WebPush__Subject: ${WEBPUSH_SUBJECT:-}

@@ -14,9 +14,11 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 # curl für den Docker-Healthcheck (GET /health); stockfish für den Tipp-Generator
 # (StockfishAnalyzer, nur Import-/Reprocess-Pfad); poppler-utils (pdftoppm, pdfinfo) und djvulibre-bin (ddjvu)
 # für die Titelbilder und Seitenzahlen der E-Book-Bibliothek (EbookCoverRenderer, 0.764.0).
+# ffmpeg (1.178.0) fügt im Video-Archiv die hochgeladenen Bild-/Tonspuren ohne Neukodierung zu mp4 zusammen
+# (UserVideoFinalizer, -c copy) und misst die Länge (ffprobe).
 # --no-install-recommends hält das Image schlank.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl stockfish poppler-utils djvulibre-bin \
+    && apt-get install -y --no-install-recommends curl stockfish poppler-utils djvulibre-bin ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
 # Ubuntu-24.04-Basis (.NET 10) hat kein adduser mehr — useradd nutzen

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.178.0', date: '2026-12-20', changes: [
+      {
+        en: 'Video archive (server side): the RepCheck browser extension can now save the videos of your purchased chessly and Chessable lessons to RookHub. The extension downloads them in your browser and sends them in resumable parts; RookHub joins picture and sound without re-encoding, checks the length and keeps the subtitles as a transcript. Videos are private — only the account that uploaded them can see or play them.',
+        de: 'Video-Archiv (Server-Seite): Die Browser-Erweiterung RepCheck kann jetzt die Videos deiner gekauften Lektionen auf chessly und Chessable in RookHub sichern. Die Erweiterung lädt sie in deinem Browser und schickt sie in fortsetzbaren Stücken; RookHub fügt Bild und Ton ohne Neukodierung zusammen, prüft die Länge und behält die Untertitel als Transkript. Die Videos sind privat — nur das Konto, das sie hochgeladen hat, kann sie sehen und abspielen.',
+      },
+    ],
+  },
+  {
     version: '1.177.0', date: '2026-12-20', changes: [
       {
         en: 'RepCheck course import (chessiverse, chess.com, chessly): large courses no longer fail with „invalid json“. RepCheck 1.84.0 sends courses above 3 MB in parts and skips the upload when the course on RookHub is unchanged; RookHub joins the parts and imports them as one course (now up to 32 MB). A course that is too large for one request now gets a clear message instead of an error page.',

@@ -1,0 +1,113 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Data;
+using RookHub.Api.DTOs.UserVideos;
+using RookHub.Api.Filters;
+using RookHub.Api.Services;
+using RookHub.Api.Services.UserVideos;
+
+namespace RookHub.Api.Controllers.UserVideos;
+
+/// <summary>
+/// „Meine Videos“ (Video-Archiv, 1.178.0): eigene Videos auflisten, ansehen (mp4 mit Bereichsanfragen), Untertitel,
+/// löschen. Nur das hochladende Konto — auch Admins sehen fremde Videos nicht (404). Video und Untertitel sind
+/// <c>[AllowAnonymous]</c> NUR, weil <c>&lt;video&gt;</c>/<c>&lt;track&gt;</c> keinen Header schicken: dann Ausweis <c>?t=</c>.
+/// </summary>
+[ApiController]
+[Route("api/user-videos")]
+[Authorize]
+[RequireUserVideoStorage]
+public class UserVideosController : BaseApiController
+{
+    private readonly UserVideoService _service;
+    private readonly UserVideoAccessTokens _tokens;
+    private readonly AppDbContext _db;
+
+    public UserVideosController(UserVideoService service, UserVideoAccessTokens tokens, AppDbContext db)
+    {
+        _service = service;
+        _tokens = tokens;
+        _db = db;
+    }
+
+    /// <summary>Eigene Videos, optional nur einer Quelle bzw. eines Kurses (<c>?source=chessly&amp;courseId=…</c>).</summary>
+    [HttpGet]
+    public async Task<ActionResult<List<UserVideoListItemDto>>> List([FromQuery] string? source, [FromQuery] string? courseId, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(await _service.ListAsync(GetUserId(), source, courseId, ct));
+    }
+
+    /// <summary>Eigene Videos zum Kurs (Buch) — leer, wenn der Kurs aus keiner bekannten Quelle stammt.</summary>
+    [HttpGet("for-course/{bookId:int}")]
+    public async Task<ActionResult<List<UserVideoListItemDto>>> ForCourse(int bookId, CancellationToken ct)
+        => Ok(await _service.ForBookAsync(GetUserId(), bookId, ct));
+
+    /// <summary>Eigene Videos zu einem eigenen Repertoire (Kursdateien aus RepCheck).</summary>
+    [HttpGet("for-repertoire/{repertoireId:int}")]
+    public async Task<ActionResult<List<UserVideoListItemDto>>> ForRepertoire(int repertoireId, CancellationToken ct)
+        => Ok(await _service.ForRepertoireAsync(GetUserId(), repertoireId, ct));
+
+    /// <summary>Anzahl + Gesamtgröße (Menüpunkt „Meine Videos“ nur, wenn es welche gibt).</summary>
+    [HttpGet("summary")]
+    public async Task<ActionResult<UserVideoSummaryDto>> Summary(CancellationToken ct)
+        => Ok(await _service.SummaryAsync(GetUserId(), ct));
+
+    /// <summary>Ausweis für Video und Untertitel (<c>?t=</c>), 12 h gültig.</summary>
+    [HttpGet("access-token")]
+    public ActionResult<UserVideoAccessTokenDto> AccessToken()
+    {
+        var (token, expires) = _tokens.Issue(GetUserId());
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new UserVideoAccessTokenDto(token, expires));
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<UserVideoDetailDto>> Get(int id, CancellationToken ct)
+        => Ok(await _service.GetAsync(GetUserId(), id, ct));
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        await _service.DeleteAsync(GetUserId(), id, ct);
+        return NoContent();
+    }
+
+    /// <summary>Das Video (mp4) mit Bereichsanfragen; Bearer ODER <c>?t=</c>, Besitz je Anfrage.</summary>
+    [HttpGet("{id:int}/video")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPartitions.EbookFilePolicy)]
+    public async Task<IActionResult> Video(int id, [FromQuery(Name = "t")] string? token, CancellationToken ct)
+    {
+        var userId = await CallerAsync(token, ct);
+        if (userId == null) return Unauthorized();
+        var path = await _service.ResolveVideoAsync(userId.Value, id, ct);
+        Response.Headers.CacheControl = "private, max-age=3600";
+        Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+        return PhysicalFile(path, "video/mp4", enableRangeProcessing: true);
+    }
+
+    /// <summary>Untertitel (WebVTT) für <c>&lt;track&gt;</c>; <c>?lang=</c> leer = Hauptspur.</summary>
+    [HttpGet("{id:int}/subtitles")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPartitions.EbookFilePolicy)]
+    public async Task<IActionResult> Subtitles(int id, [FromQuery] string? lang, [FromQuery(Name = "t")] string? token, CancellationToken ct)
+    {
+        var userId = await CallerAsync(token, ct);
+        if (userId == null) return Unauthorized();
+        var path = await _service.ResolveSubtitlesAsync(userId.Value, id, lang, ct);
+        Response.Headers.CacheControl = "private, max-age=3600";
+        Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+        return PhysicalFile(path, "text/vtt; charset=utf-8");
+    }
+
+    private async Task<int?> CallerAsync(string? token, CancellationToken ct)
+    {
+        if (User?.Identity?.IsAuthenticated == true) return GetUserId();
+        if (!_tokens.TryRead(token, out var userId)) return null;
+        var exists = await _db.AppUsers.AnyAsync(u => u.Id == userId && u.DeletedAt == null, ct);
+        return exists ? userId : null;
+    }
+}

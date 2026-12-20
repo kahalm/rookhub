@@ -58,6 +58,7 @@ namespace RookHub.Api.Startup;
 /// MoveComparisonPumpService           immer                                 „Züge vergleichen"
 /// MasterAnalysisScheduler             intern: MasterAnalysis:Enabled        Meisterpartien analysieren
 /// ScoresheetScanWorker                immer                                 Partieformulare einlesen
+/// UserVideoProcessingWorker           immer (wartet auf Uploads)            Video-Archiv: Spuren per ffmpeg zu mp4
 /// BackgroundTaskWorker                immer                                 allgemeine Warteschlange
 /// WebhookTaskWorker                   immer                                 schach-bot-Webhooks
 /// ResetMailWorker                     immer                                 Mails von „Passwort vergessen"
@@ -236,6 +237,8 @@ public static class BackgroundServicesSetup
         // Kurs-Abfragen nach dem Start einmal vorwärmen (1.088.1): EF übersetzt jede Form beim ersten Aufruf — der erste
         // Kursaufruf nach einem Deploy dauerte sonst Sekunden (/next 5,4 s auf Prod).
         services.AddHostedService<CourseQueryWarmup>();
+        // Video-Archiv (1.178.0): abgeschlossene Uploads per ffmpeg zu mp4 zusammenfügen, eins zur Zeit.
+        services.AddHostedService<RookHub.Api.Services.UserVideos.UserVideoProcessingWorker>();
         return services;
     }
 }

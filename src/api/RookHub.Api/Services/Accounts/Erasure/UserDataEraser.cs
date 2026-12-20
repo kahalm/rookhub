@@ -42,6 +42,7 @@ internal sealed class UserDataEraser
         KidsDataEraser.ProgressAsync,
         TrainingDataEraser.MarksAndWorksheetsAsync,
         TrainingDataEraser.TrainingLessonsAsync,
+        UserVideoDataEraser.VideosAsync,
         EbookDataEraser.ReadingAsync,
         AccountDataEraser.AccessAsync,
         ScoresheetDataEraser.ScansAsync,
