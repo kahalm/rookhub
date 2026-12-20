@@ -77,7 +77,7 @@ public sealed class ClientAbortedExceptionFilter : IExceptionFilter
             var status = bad.StatusCode is >= 400 and < 500 ? bad.StatusCode : StatusCodes.Status400BadRequest;
             _logger.LogDebug("Malformed request body ({Status}): {Method} {Path} — {Reason}",
                 status, http.Request.Method, http.Request.Path.Value, bad.Message);
-            context.Result = new ObjectResult(ApiErrorResponses.Body(ApiErrorResponses.BadRequestTitle(status), null))
+            context.Result = new ObjectResult(ApiErrorResponses.BadRequestBody(status, http.Request.Path))
             {
                 StatusCode = status,
             };

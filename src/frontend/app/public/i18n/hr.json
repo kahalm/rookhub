@@ -133,6 +133,8 @@
     "book_alias_taken": "Ovaj alias je već zauzet.",
     "course_pgn_is_repertoire": "Ova datoteka je repertoar otvaranja (partije od početnog položaja), a ne tečaj sa zadacima. Učitaj je pod „Repertoari“.",
     "course_no_lines": "Ovaj PGN ne sadrži nijednu igrivu liniju tečaja. Tečaj treba zadatke u Chessable stilu (pozicija + rješenje).",
+    "course_too_large": "Tečaj je prevelik. Ažuriraj RepCheck na 1.84.0 ili noviji — šalje velike tečajeve u dijelovima.",
+    "course_upload_busy": "Trenutno je previše prijenosa tečajeva — pokušaj ponovno za nekoliko minuta.",
     "woodpecker_active_exists": "Već imaš Woodpecker trening. Arhiviraj ga da bi započeo novi.",
     "woodpecker_archived": "Ovaj trening je arhiviran i može se samo pregledavati.",
     "ebooks_not_configured": "Knjižnica e-knjiga na ovom poslužitelju još nije postavljena.",

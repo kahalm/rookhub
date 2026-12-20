@@ -67,6 +67,10 @@ public static class ApiErrorCodes
     public const string CoursePgnIsRepertoire = "course_pgn_is_repertoire";
     /// <summary>Kurs-Upload, aus dem keine einzige spielbare Linie entstand (Linien da, aber alle unbrauchbar).</summary>
     public const string CourseNoLines = "course_no_lines";
+    /// <summary>Kurs-Import (RepCheck course-import) größer als erlaubt — als ganze Anfrage (413) oder zusammengesetzt (1.177.0).</summary>
+    public const string CourseTooLarge = "course_too_large";
+    /// <summary>Zu viele offene Teil-Uploads von course-import (je Konto bzw. insgesamt, 1.177.0) — später erneut versuchen.</summary>
+    public const string CourseUploadBusy = "course_upload_busy";
 
     /// <summary>Neues Woodpecker-Training, obwohl ein nicht archiviertes existiert (ohne <c>archiveCurrent</c>), bzw.
     /// Wiederherstellen neben einem aktiven (0.958.0).</summary>

@@ -133,6 +133,8 @@
     "book_alias_taken": "Dieser Alias ist bereits vergeben.",
     "course_pgn_is_repertoire": "Diese Datei ist ein Eröffnungsrepertoire (Partien ab der Grundstellung), kein Kurs mit Aufgaben. Lade sie unter „Repertoires“ hoch.",
     "course_no_lines": "In dieser PGN steckt keine spielbare Kurs-Linie. Ein Kurs braucht Aufgaben im Chessable-Stil (Stellung + Lösung).",
+    "course_too_large": "Der Kurs ist zu groß. Bitte RepCheck auf 1.84.0 oder neuer aktualisieren — es schickt große Kurse in Teilen.",
+    "course_upload_busy": "Gerade laufen zu viele Kurs-Uploads — bitte in ein paar Minuten erneut versuchen.",
     "woodpecker_active_exists": "Du hast schon ein Woodpecker-Training. Archiviere es, um ein neues zu beginnen.",
     "woodpecker_archived": "Dieses Training ist archiviert und kann nur noch angesehen werden.",
     "ebooks_not_configured": "Die E-Book-Bibliothek ist auf diesem Server noch nicht eingerichtet.",

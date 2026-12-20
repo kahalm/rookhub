@@ -20,6 +20,21 @@ public class ExternalCourseImportInputDto
     [System.ComponentModel.DataAnnotations.MaxLength(20)]
     public string? Target { get; set; }
     public string Pgn { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Teil-Upload (1.177.0, RepCheck ≥ 1.84.0): ein großer Kurs kommt in <see cref="Parts"/> Anfragen mit derselben
+    /// <see cref="UploadId"/>; der Text des Teils steht in <see cref="PgnPart"/>, <see cref="Pgn"/> bleibt leer — ein älterer
+    /// Server lehnt so einen Teil mit 400 ab, statt ein Bruchstück als ganzen Kurs zu speichern. Fehlen die Felder, ist die
+    /// Anfrage wie bisher der ganze Kurs.
+    /// </summary>
+    [System.ComponentModel.DataAnnotations.MaxLength(64)]
+    public string? UploadId { get; set; }
+    /// <summary>Nummer des Teils, ab 0.</summary>
+    public int? Part { get; set; }
+    /// <summary>Anzahl der Teile (2 … 64, ExternalCourseUploadStore.MaxParts).</summary>
+    public int? Parts { get; set; }
+    /// <summary>Text dieses Teils; die Teile in Nummernfolge aneinandergehängt ergeben das PGN.</summary>
+    public string? PgnPart { get; set; }
 }
 
 /// <summary>
@@ -45,6 +60,11 @@ public class ExternalCourseImportResultDto
     public int? Lines { get; set; }
     /// <summary>Ziel <c>course</c>: Partien, die der Import verworfen hat (keine spielbare Hauptlinie, kein [Round] …); sonst <c>null</c>.</summary>
     public int? Invalid { get; set; }
+    /// <summary>Teil-Upload (1.177.0): Teil angenommen, es fehlen noch welche — nichts importiert.</summary>
+    public bool Pending { get; set; }
+    /// <summary>Teil-Upload: so viele Teile liegen schon vor (von <see cref="Parts"/>); sonst <c>null</c>.</summary>
+    public int? Received { get; set; }
+    public int? Parts { get; set; }
 }
 
 /// <summary>Gespeicherter Stand eines Kurses (GET /api/extension/course-import): die Kursdatei, wie sie zuletzt kam.</summary>
@@ -61,6 +81,11 @@ public class ExternalCourseStoredDto
     public string? Pgn { get; set; }
     /// <summary>Partien (Varianten/Kapitel) in der Datei.</summary>
     public int Games { get; set; }
+    /// <summary>SHA-256 (hex, klein) des gespeicherten PGN als UTF-8 (1.177.0): RepCheck vergleicht vor einem großen Upload und
+    /// schickt nichts, wenn der Stand gleich ist. Mit <c>meta=true</c> kommt nur er, ohne <see cref="Pgn"/>.</summary>
+    public string? Hash { get; set; }
+    /// <summary>Länge des gespeicherten PGN in Zeichen (1.177.0).</summary>
+    public int? Length { get; set; }
 }
 
 /// <summary>

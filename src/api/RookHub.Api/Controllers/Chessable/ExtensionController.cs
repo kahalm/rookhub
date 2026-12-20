@@ -264,7 +264,10 @@ public partial class ExtensionController : BaseApiController
         return Ok(await import.ImportAsync(GetUserId(), dto, ct));
     }
 
-    /// <summary>Rumpf-Deckel von course-import: eine PGN-Datei darf 10 MB haben (<see cref="RepertoireService.MaxFileSize"/>), JSON-Hülle dazu.</summary>
+    /// <summary>Rumpf-Deckel EINER course-import-Anfrage (DoS-Schranke). Größere Kurse schickt RepCheck ≥ 1.84.0 in Teilen
+    /// (<see cref="ExternalCourseUploadStore"/>, 1.177.0); ältere bekommen 413 als JSON mit <c>code: course_too_large</c>
+    /// (<see cref="ApiErrorResponses.WriteUnhandledAsync"/>). Der Frontend-nginx lässt diesen Pfad bis 16 MB durch, damit die
+    /// API und nicht nginx (HTML-413 → „invalid json“ in der Erweiterung) antwortet.</summary>
     internal const long CourseImportRequestLimit = 12 * 1024 * 1024;
 
     /// <summary>
@@ -273,8 +276,9 @@ public partial class ExtensionController : BaseApiController
     /// </summary>
     [HttpGet("course-import")]
     public async Task<ActionResult<ExternalCourseStoredDto>> GetExternalCourse(
-        [FromQuery] string? source, [FromQuery] string? courseId, [FromServices] ExternalCourseImportService import)
-        => Ok(await import.GetAsync(GetUserId(), source, courseId));
+        [FromQuery] string? source, [FromQuery] string? courseId, [FromServices] ExternalCourseImportService import,
+        [FromQuery] bool meta = false)
+        => Ok(await import.GetAsync(GetUserId(), source, courseId, meta));
 
     /// <summary>Methoden einer Quellseite, zu denen RepCheck eine unerwartete Antwort melden darf (Literalliste, Test spiegelt sie).</summary>
     internal static readonly HashSet<string> ExternalUnexpectedEndpoints =

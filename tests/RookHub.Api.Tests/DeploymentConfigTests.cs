@@ -1218,6 +1218,21 @@ public class DeploymentConfigTests
         Assert.Contains("proxy_buffering off;", body);
     }
 
+    /// <summary>19.12.2026: ein Kurs über 15 MB bekam von nginx eine HTML-413 („invalid json“ in RepCheck). Die exakte Location
+    /// für course-import lässt mehr durch als die API, damit immer die API (JSON, code course_too_large) antwortet.</summary>
+    [Fact]
+    public void CourseImportLocation_LetsTheApiAnswer413()
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        var loc = Regex.Match(nginx, @"location = /api/extension/course-import \{(?<body>.*?)\n    \}", RegexOptions.Singleline);
+        Assert.True(loc.Success, "location = /api/extension/course-import fehlt in nginx.conf");
+        var size = Regex.Match(loc.Groups["body"].Value, @"client_max_body_size (?<n>\d+)M;");
+        Assert.True(size.Success, "client_max_body_size (in M) fehlt in der course-import-Location");
+        var nginxBytes = long.Parse(size.Groups["n"].Value) * 1024 * 1024;
+        Assert.True(nginxBytes > RookHub.Api.Controllers.Chessable.ExtensionController.CourseImportRequestLimit);
+        Assert.Contains("proxy_pass http://$rookhub_course_api$request_uri;", loc.Groups["body"].Value);
+    }
+
     [Fact]
     public void ExtensionChessableLocation_AllowsTheApiRequestSizeLimits()
     {

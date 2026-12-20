@@ -33,12 +33,25 @@ public partial class ExternalCourseImportService
     private readonly AppDbContext _db;
     private readonly RepertoireService _repertoires;
     private readonly PgnImportService _pgnImport;
+    private readonly ExternalCourseUploadStore _uploads;
 
-    public ExternalCourseImportService(AppDbContext db, RepertoireService repertoires, PgnImportService pgnImport)
+    /// <summary>
+    /// Größter Kurs (Zeichen), den course-import annimmt (1.177.0) — über dem allgemeinen PGN-Upload
+    /// (<see cref="RepertoireService.MaxFileSize"/>, 10 MB): kommentierte Kurse mit Musterpartien (chessiverse) wurden größer,
+    /// und seit dem Teil-Upload ist nicht mehr die Rumpf-Schranke EINER Anfrage die Grenze.
+    /// </summary>
+    public const int MaxCourseChars = 32 * 1024 * 1024;
+
+    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$")]
+    private static partial Regex UploadIdPattern();
+
+    public ExternalCourseImportService(AppDbContext db, RepertoireService repertoires, PgnImportService pgnImport,
+        ExternalCourseUploadStore? uploads = null)
     {
         _db = db;
         _repertoires = repertoires;
         _pgnImport = pgnImport;
+        _uploads = uploads ?? new ExternalCourseUploadStore();
     }
 
     /// <summary>Interner Dateiname des KURSES (Ziel <c>course</c>) — je Nutzer eindeutig, zugleich seine Identität beim erneuten Holen.</summary>
@@ -96,7 +109,19 @@ public partial class ExternalCourseImportService
     /// damit die Erweiterung schon importierte Varianten überspringt und neue an den alten Stand anhängt. Nichts da →
     /// <c>Found = false</c>.
     /// </summary>
-    public async Task<ExternalCourseStoredDto> GetAsync(int userId, string? sourceIn, string? courseIdIn)
+    public async Task<ExternalCourseStoredDto> GetAsync(int userId, string? sourceIn, string? courseIdIn, bool metaOnly = false)
+    {
+        var dto = await GetFullAsync(userId, sourceIn, courseIdIn);
+        if (dto.Found && dto.Pgn is not null)
+        {
+            dto.Hash = ContentHash(dto.Pgn);
+            dto.Length = dto.Pgn.Length;
+            if (metaOnly) dto.Pgn = null;
+        }
+        return dto;
+    }
+
+    private async Task<ExternalCourseStoredDto> GetFullAsync(int userId, string? sourceIn, string? courseIdIn)
     {
         var (source, courseId) = Validate(sourceIn, courseIdIn);
         var fileName = UploadFileName.Sanitize(FileNameFor(source, courseId));
@@ -142,15 +167,55 @@ public partial class ExternalCourseImportService
         _ => RepertoireKind.Opening,
     };
 
+    /// <summary>
+    /// Ganzer Kurs in einer Anfrage ODER ein Teil eines Teil-Uploads (<see cref="ExternalCourseImportInputDto.UploadId"/>,
+    /// 1.177.0): Teile sammelt <see cref="ExternalCourseUploadStore"/>; erst mit dem letzten läuft derselbe Import wie für eine
+    /// ganze Anfrage. Bis dahin <c>Pending</c>. Ein wiederholter Teil eines schon abgeschlossenen Uploads bekommt dessen Ergebnis.
+    /// </summary>
     public async Task<ExternalCourseImportResultDto> ImportAsync(int userId, ExternalCourseImportInputDto dto, CancellationToken ct = default)
     {
         var (source, courseId) = Validate(dto.Source, dto.CourseId);
         var target = NormalizeTarget(dto.Target);
-        var pgn = dto.Pgn ?? string.Empty;
+        if (dto.UploadId is null && dto.Part is null && dto.Parts is null && dto.PgnPart is null)
+            return await ImportWholeAsync(userId, source, courseId, target, dto, dto.Pgn ?? string.Empty, ct);
+
+        var uploadId = (dto.UploadId ?? string.Empty).Trim();
+        if (!UploadIdPattern().IsMatch(uploadId))
+            throw new DomainValidationException("Invalid upload id.");
+        if (dto.Part is not int part || dto.Parts is not int parts)
+            throw new DomainValidationException("part and parts are required for a partial upload.");
+        if (string.IsNullOrEmpty(dto.PgnPart))
+            throw new DomainValidationException("pgnPart is empty.");
+        var added = _uploads.Add(userId, source, courseId, uploadId, part, parts, dto.PgnPart);
+        if (added.Finished is not null) return added.Finished;
+        if (added.Pgn is null)
+            return new ExternalCourseImportResultDto
+            {
+                Target = target, Name = dto.CourseName ?? courseId, Pending = true, Received = added.Received, Parts = added.Parts,
+            };
+        try
+        {
+            var res = await ImportWholeAsync(userId, source, courseId, target, dto, added.Pgn, ct);
+            res.Parts = parts;
+            res.Received = parts;
+            _uploads.Complete(userId, source, courseId, uploadId, res);
+            return res;
+        }
+        catch
+        {
+            _uploads.Abort(userId, source, courseId, uploadId);
+            throw;
+        }
+    }
+
+    private async Task<ExternalCourseImportResultDto> ImportWholeAsync(int userId, string source, string courseId, string target,
+        ExternalCourseImportInputDto dto, string pgn, CancellationToken ct)
+    {
         if (string.IsNullOrWhiteSpace(pgn) || !RepertoireService.LooksLikePgn(pgn))
             throw new DomainValidationException("The content does not look like a valid PGN.");
-        if (pgn.Length > RepertoireService.MaxFileSize)
-            throw new DomainValidationException($"File content exceeds maximum of {RepertoireService.MaxFileSize / 1024 / 1024} MB.");
+        if (pgn.Length > MaxCourseChars)
+            throw new DomainValidationException($"The course exceeds the maximum of {MaxCourseChars / 1024 / 1024} MB.")
+                { Code = ApiErrorCodes.CourseTooLarge };
 
         var games = Math.Max(1, EventTag().Matches(pgn).Count);
         if (target == TargetCourse)
@@ -167,7 +232,7 @@ public partial class ExternalCourseImportService
         {
             var name = (dto.CourseName ?? string.Empty).Trim();
             if (name.Length == 0) name = courseId;
-            var created = await _repertoires.CreateFromPgnAsync(userId, name, fileName, pgn, KindFor(dto.Kind));
+            var created = await _repertoires.CreateFromPgnAsync(userId, name, fileName, pgn, KindFor(dto.Kind), MaxCourseChars);
             return new ExternalCourseImportResultDto { RepertoireId = created.Id, Name = created.Name, Created = true, Games = games };
         }
 
@@ -176,7 +241,7 @@ public partial class ExternalCourseImportService
 
         // Erst die neue Datei (prüft Inhalt, Größe, Verschachtelung), dann die alte weg — scheitert das Hochladen, bleibt der alte Stand.
         using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn)))
-            await _repertoires.UploadFileAsync(existing.RepertoireId, userId, fileName, stream);
+            await _repertoires.UploadFileAsync(existing.RepertoireId, userId, fileName, stream, maxSize: MaxCourseChars);
         await _repertoires.DeleteFileAsync(existing.RepertoireId, existing.Id, userId);
         return new ExternalCourseImportResultDto { RepertoireId = existing.RepertoireId, Name = existing.RepName, Games = games };
     }

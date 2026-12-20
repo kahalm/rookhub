@@ -133,6 +133,8 @@
     "book_alias_taken": "This alias is already taken.",
     "course_pgn_is_repertoire": "This file is an opening repertoire (games from the starting position), not a course with puzzles. Upload it under “Repertoires”.",
     "course_no_lines": "This PGN contains no playable course line. A course needs puzzles in Chessable style (position + solution).",
+    "course_too_large": "The course is too large. Update RepCheck to 1.84.0 or newer — it sends large courses in parts.",
+    "course_upload_busy": "Too many course uploads at once — please try again in a few minutes.",
     "woodpecker_active_exists": "You already have a Woodpecker training. Archive it to start a new one.",
     "woodpecker_archived": "This training is archived and can only be viewed.",
     "ebooks_not_configured": "The e-book library is not set up on this server yet.",

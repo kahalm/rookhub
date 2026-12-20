@@ -63,6 +63,20 @@ public static class ApiErrorResponses
 
         context.Response.StatusCode = status;
         context.Response.ContentType = "application/problem+json";
+        // Kurs-Import der Erweiterung zu groß (1.177.0): eine Meldung, die sagt, was zu tun ist — RepCheck zeigt message an.
+        if (status == StatusCodes.Status413PayloadTooLarge && IsCourseImport(context.Request.Path))
+        {
+            await context.Response.WriteAsJsonAsync(new
+            {
+                type = ProblemType(status),
+                title,
+                status,
+                message = CourseTooLargeMessage,
+                code = ApiErrorCodes.CourseTooLarge,
+                traceId = TraceId(context),
+            });
+            return;
+        }
         await context.Response.WriteAsJsonAsync(new
         {
             type = ProblemType(status),
@@ -72,6 +86,18 @@ public static class ApiErrorResponses
             traceId = TraceId(context),
         });
     }
+
+    internal const string CourseTooLargeMessage =
+        "The course is too large to send in one request. Update RepCheck to 1.84.0 or newer — it sends large courses in parts.";
+
+    /// <summary>Rumpf zu Kestrels 413/400 im Filter: wie bisher <c>{ message }</c>, beim Kurs-Import mit klarer Meldung + Code.</summary>
+    public static object BadRequestBody(int status, PathString path) =>
+        status == StatusCodes.Status413PayloadTooLarge && IsCourseImport(path)
+            ? Body(CourseTooLargeMessage, ApiErrorCodes.CourseTooLarge)
+            : Body(BadRequestTitle(status), null);
+
+    internal static bool IsCourseImport(PathString path) =>
+        path.StartsWithSegments("/api/extension/course-import", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Meldung zu Kestrels <see cref="BadHttpRequestException"/> (hier und im ClientAbortedExceptionFilter).</summary>
     public static string BadRequestTitle(int status) => status == StatusCodes.Status413PayloadTooLarge

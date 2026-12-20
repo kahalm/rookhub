@@ -250,7 +250,7 @@ public class RepertoireService
     /// <see cref="Repertoire.UseForExtension"/> standardmäßig aus (wie bei importierten Chessable-Kursen);
     /// im Bearbeiten-Dialog aktivierbar. Wirft <see cref="DomainValidationException"/> bei Nicht-PGN.</summary>
     public async Task<RepertoireDto> CreateFromPgnAsync(int userId, string name, string fileName, string pgn,
-        RepertoireKind kind = RepertoireKind.None)
+        RepertoireKind kind = RepertoireKind.None, long? maxSize = null)
     {
         if (string.IsNullOrWhiteSpace(pgn) || !LooksLikePgn(pgn))
             throw new DomainValidationException("The content does not look like a valid PGN.");
@@ -259,7 +259,7 @@ public class RepertoireService
 
         var dto = await CreateAsync(userId, new CreateRepertoireDto { Name = trimmed, Kind = kind, UseForExtension = false });
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
-        await UploadFileAsync(dto.Id, userId, fileName, stream);
+        await UploadFileAsync(dto.Id, userId, fileName, stream, maxSize: maxSize);
         dto.FileCount = 1;
         return dto;
     }
@@ -413,8 +413,12 @@ public class RepertoireService
 
     /// <param name="splitLines">„Varianten in einzelne Linien aufteilen" (1.174.0): jede Partie mit Varianten wird in ihre
     /// Linien zerlegt (<see cref="PgnTreeMerger.ToLines"/>), Standard aus.</param>
-    public async Task<RepertoireFileDto> UploadFileAsync(int repertoireId, int userId, string fileName, Stream fileStream, bool splitLines = false)
+    /// <param name="maxSize">Größte Datei; Standard <see cref="MaxFileSize"/>. Nur der Kurs-Import der Erweiterung nimmt mehr
+    /// (<see cref="ExternalCourseImportService.MaxCourseChars"/>, 1.177.0).</param>
+    public async Task<RepertoireFileDto> UploadFileAsync(int repertoireId, int userId, string fileName, Stream fileStream, bool splitLines = false,
+        long? maxSize = null)
     {
+        var limit = maxSize ?? MaxFileSize;
         var rep = await _db.Repertoires
             .Include(r => r.Files)
             .FirstOrDefaultAsync(r => r.Id == repertoireId && r.UserId == userId)
@@ -423,8 +427,9 @@ public class RepertoireService
         if (rep.Files.Count >= MaxFilesPerRepertoire)
             throw new DomainValidationException($"Maximum of {MaxFilesPerRepertoire} files per repertoire reached.");
 
-        if (fileStream.CanSeek && fileStream.Length > MaxFileSize)
-            throw new DomainValidationException($"File size exceeds maximum of {MaxFileSize / 1024 / 1024} MB.");
+        // Byte-Länge: UTF-8 kann bis zu 3 Byte je Zeichen brauchen — die Zeichen-Schranke prüft unten der Text selbst.
+        if (fileStream.CanSeek && fileStream.Length > (maxSize is null ? MaxFileSize : limit * 3))
+            throw new DomainValidationException($"File size exceeds maximum of {limit / 1024 / 1024} MB.");
 
         // S-14: Sanitize filename to prevent path traversal
         // d12: Umlaute/ß bleiben (UploadFileName), Pfadteile und Sonderzeichen nicht.
@@ -434,8 +439,8 @@ public class RepertoireService
         var content = await reader.ReadToEndAsync();
 
         // S-24: Content-length check after ReadToEnd (for non-seekable streams)
-        if (content.Length > MaxFileSize)
-            throw new DomainValidationException($"File content exceeds maximum of {MaxFileSize / 1024 / 1024} MB.");
+        if (content.Length > limit)
+            throw new DomainValidationException($"File content exceeds maximum of {limit / 1024 / 1024} MB.");
 
         // S-13: PGN content validation — verlangt ein echtes Tag-Pair ODER einen echten ersten Zug,
         // nicht nur die Teilstrings "[Event" / "1." irgendwo (die auch beliebigen Text durchlassen).

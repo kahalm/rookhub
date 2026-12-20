@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.177.0', date: '2026-12-20', changes: [
+      {
+        en: 'RepCheck course import (chessiverse, chess.com, chessly): large courses no longer fail with „invalid json“. RepCheck 1.84.0 sends courses above 3 MB in parts and skips the upload when the course on RookHub is unchanged; RookHub joins the parts and imports them as one course (now up to 32 MB). A course that is too large for one request now gets a clear message instead of an error page.',
+        de: 'RepCheck-Kursimport (chessiverse, chess.com, chessly): große Kurse scheitern nicht mehr mit „invalid json“. RepCheck 1.84.0 schickt Kurse über 3 MB in Teilen und lässt den Upload weg, wenn der Kurs auf RookHub unverändert ist; RookHub setzt die Teile zusammen und importiert sie als einen Kurs (jetzt bis 32 MB). Ein Kurs, der für eine Anfrage zu groß ist, bekommt eine klare Meldung statt einer Fehlerseite.',
+      },
+    ],
+  },
+  {
     version: '1.176.1', date: '2026-12-20', changes: [
       {
         en: 'Internal: the square picking of the course quiz uses signal inputs (fixes the red build of 1.176.0).',
