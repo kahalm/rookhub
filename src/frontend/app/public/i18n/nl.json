@@ -7046,6 +7046,16 @@
       "course": "Video’s bij deze cursus",
       "repertoire": "Video’s bij dit repertoire",
       "all": "Al mijn video’s"
+    },
+    "download": {
+      "menu": "Downloaden: {{title}}",
+      "video": "Video (.mp4)",
+      "subtitles": "Ondertitels (.vtt)",
+      "transcript": "Transcript (.txt)",
+      "all": "Alles downloaden",
+      "allConfirm": "Alle {{count}} video’s downloaden ({{size}})? Ze worden na elkaar opgeslagen; je browser kan vragen of deze pagina meerdere bestanden mag downloaden.",
+      "allStarted": "{{count}} downloads gestart.",
+      "failed": "De download kon niet worden gestart."
     }
   }
 }

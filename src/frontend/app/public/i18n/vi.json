@@ -7046,6 +7046,16 @@
       "course": "Video cho khóa học này",
       "repertoire": "Video cho bộ khai cuộc này",
       "all": "Tất cả video của tôi"
+    },
+    "download": {
+      "menu": "Tải xuống: {{title}}",
+      "video": "Video (.mp4)",
+      "subtitles": "Phụ đề (.vtt)",
+      "transcript": "Bản ghi (.txt)",
+      "all": "Tải xuống tất cả",
+      "allConfirm": "Tải xuống tất cả {{count}} video ({{size}})? Chúng được lưu lần lượt; trình duyệt có thể hỏi trang này có được phép tải nhiều tệp không.",
+      "allStarted": "Đã bắt đầu {{count}} lượt tải xuống.",
+      "failed": "Không thể bắt đầu tải xuống."
     }
   }
 }

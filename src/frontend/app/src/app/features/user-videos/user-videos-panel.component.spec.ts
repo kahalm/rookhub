@@ -69,4 +69,16 @@ describe('UserVideosPanelComponent', () => {
     expect(el.querySelector('app-user-video-player')).not.toBeNull();
     http.expectOne('/api/user-videos/1');
   });
+
+  it('Download je Video (Menü) und „Alle herunterladen“ im Kopf', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos/for-course/12').flush([
+      uvItem({ id: 1, lessonTitle: 'Eins', subtitleLangs: ['en'] }),
+      uvItem({ id: 2, lessonTitle: 'Zwei' }),
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('app-user-video-download-menu button.uv-download').length).toBe(2);
+    expect(el.querySelector('button.uv-download-all')).not.toBeNull();
+  });
 });

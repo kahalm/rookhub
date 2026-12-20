@@ -3,9 +3,10 @@ namespace RookHub.Api.Models;
 /// <summary>
 /// Ein privates Lernvideo eines Kontos (Video-Archiv, 1.178.0): RepCheck lädt das Video einer gekauften Kurs-Lektion
 /// (chessly.com, Chessable) im Browser des Nutzers und schickt die Spuren an RookHub; der Server muxt sie zu einer mp4.
-/// Sehen und abspielen darf es NUR das hochladende Konto — keine Teilen-Links, kein Admin-Zugriff, nicht öffentlich.
-/// <para>Identität je Konto: <see cref="Source"/> + <see cref="VimeoId"/> (eindeutiger Index). Die Datei liegt unter
-/// <c>UserVideos:Root</c> als <see cref="FileName"/> (relativ, <c>&lt;userId&gt;/&lt;guid&gt;.mp4</c>), Untertitel daneben.</para>
+/// Sehen und abspielen darf es NUR ein verknüpftes Konto — keine Teilen-Links, kein Admin-Zugriff, nicht öffentlich.
+/// <para>Seit 1.181.0 ist das die VERKNÜPFUNG eines Kontos mit der gemeinsamen Datei (<see cref="VideoFile"/>): Datei,
+/// Länge, Größe, Untertitel und Transkript stehen dort, die Kurs-/Lektionsangaben und Sprungmarken je Konto hier.
+/// Identität je Konto: <see cref="Source"/> + <see cref="VimeoId"/> (eindeutiger Index).</para>
 /// </summary>
 public class UserVideo
 {
@@ -32,19 +33,9 @@ public class UserVideo
     public string? LessonTitle { get; set; }
     public int? LessonNo { get; set; }
 
-    /// <summary>Gemessene Länge der fertigen Datei (ffprobe) in Sekunden.</summary>
-    public double DurationSec { get; set; }
-    public int? Height { get; set; }
-    public long SizeBytes { get; set; }
-
-    /// <summary>Relativ zu <c>UserVideos:Root</c>.</summary>
-    public string FileName { get; set; } = string.Empty;
-
-    /// <summary>Sprachen der mitgeschickten Untertitel, Komma-Liste; die erste ist die Hauptspur (Transkript).</summary>
-    public string? SubtitleLangs { get; set; }
-
-    /// <summary>Klartext der Hauptspur (aus dem VTT, ohne Zeitmarken) für die Anzeige neben dem Video.</summary>
-    public string? Transcript { get; set; }
+    /// <summary>Die gemeinsame Datei (Datei, Länge, Untertitel, Transkript).</summary>
+    public int VideoFileId { get; set; }
+    public VideoFile? File { get; set; }
 
     /// <summary>Optionale Sprungmarken als JSON <c>[{id,title,startSec,endSec}]</c> (Chessable: Varianten im Kapitelvideo).</summary>
     public string? MarkersJson { get; set; }

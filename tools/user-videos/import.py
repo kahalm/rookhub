@@ -4,16 +4,92 @@
 Liest die index.json der Server-Sicherung (chessly_videos.py / chessable_videos.py) und lädt jede fertige mp4 samt VTT über
 das Upload-Protokoll der Erweiterung hoch (/api/extension/videos/...). Das Video gehört danach dem Konto des API-Tokens.
 
+Seit RookHub 1.182.0 (eine Datei je Video): Zugriffsnachweis = SHA-256 des ersten Teils der Vimeo-Video-Spur (gleiche Wahl wie
+RepCheck: Config mit Referer, default_cdn avc_url, höchste Variante <= 1080p, #EXT-X-MAP bzw. erstes Segment). Liegt das Video
+schon in RookHub (lookup), wird es damit per claim übernommen; sonst geht der Hash als fester Nachweis mit dem Upload mit
+(zählt nur bei Admin-Token) — so können weitere Konten die importierte Datei sofort bekommen. --no-proof: nichts bei Vimeo holen.
+
 Aufruf:
   python3 -I import.py /srv/media/claude-sessions/chessly-videos --token-file ~/.config/rookhub/dev-extension-token [--dev] [--apply]
   --base URL      RookHub-Adresse (Vorgabe: Dev http://localhost:8087 mit --dev, sonst https://rookhub.oberschmid.homes)
   --limit N       höchstens N Videos (zum Ausprobieren)
   --apply         wirklich hochladen (ohne: nur Probelauf — zählt, prüft known)
+  --no-proof      keinen Nachweis bei Vimeo holen (Datei dann nicht teilbar, vorhandene nicht per claim übernehmbar)
 Prod nur auf ausdrücklichen Zuruf des Users.
 """
-import argparse, json, os, sys, time, urllib.request, urllib.error
+import argparse, hashlib, json, os, re, sys, time, urllib.parse, urllib.request, urllib.error
 
 CHUNK = 8 * 1024 * 1024
+UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+REFERER = {'chessly': 'https://chessly.com/', 'chessable': 'https://www.chessable.com/'}
+MAX_HEIGHT = 1080
+_last_vimeo = [0.0]
+
+
+def vimeo_get(url, referer, rng=None):
+    wait = _last_vimeo[0] + 1.5 - time.time()   # gedrosselt wie die Sicherungsskripte
+    if wait > 0:
+        time.sleep(wait)
+    _last_vimeo[0] = time.time()
+    r = urllib.request.Request(url, headers={'User-Agent': UA, 'Referer': referer})
+    if rng:
+        r.add_header('Range', 'bytes=%d-%d' % (rng[0], rng[0] + rng[1] - 1))
+    with urllib.request.urlopen(r, timeout=60) as resp:
+        return resp.read()
+
+
+def _attrs(s):
+    return dict((m.group(1), m.group(2).strip('"')) for m in re.finditer(r'([A-Z0-9-]+)=("[^"]*"|[^,]*)', s))
+
+
+def _byterange(s):
+    n, _, o = s.partition('@')
+    return int(n), (int(o) if o else None)
+
+
+def first_part_proof(source, vimeo_id):
+    """(sha256, bytes) des ersten Teils der Video-Spur — genau wie RepCheck (extension/lib/vimeo-hls.js) ihn wählt."""
+    ref = REFERER[source]
+    cfg = json.loads(vimeo_get('https://player.vimeo.com/video/%s/config' % vimeo_id, ref))
+    hls = cfg['request']['files']['hls']
+    cdn_name = hls.get('default_cdn') if hls.get('default_cdn') in hls['cdns'] else next(iter(hls['cdns']))
+    cdn = hls['cdns'][cdn_name]
+    master_url = cdn.get('avc_url') or cdn['url']
+    lines = vimeo_get(master_url, ref).decode().replace('\r', '').split('\n')
+    variants = []
+    for i, ln in enumerate(lines):
+        if ln.startswith('#EXT-X-STREAM-INF:'):
+            a = _attrs(ln[18:])
+            uri = lines[i + 1].strip() if i + 1 < len(lines) else ''
+            h = int(a.get('RESOLUTION', '0x0').split('x')[1] or 0)
+            if uri:
+                variants.append((h, int(a.get('BANDWIDTH', 0) or 0), urllib.parse.urljoin(master_url, uri)))
+    ok = [v for v in variants if v[0] and v[0] <= MAX_HEIGHT]
+    best = sorted(ok, key=lambda v: (-v[0], -v[1]))[0] if ok else sorted(variants, key=lambda v: (v[0], v[1]))[0]
+    media_url = best[2]
+    media = vimeo_get(media_url, ref).decode().replace('\r', '').split('\n')
+    rng = None
+    for ln in media:
+        ln = ln.strip()
+        if ln.startswith('#EXT-X-MAP:'):
+            a = _attrs(ln[11:])
+            url = urllib.parse.urljoin(media_url, a['URI'])
+            if a.get('BYTERANGE'):
+                n, o = _byterange(a['BYTERANGE'])
+                rng = (o or 0, n)
+            break
+        if ln.startswith('#EXT-X-BYTERANGE:'):
+            n, o = _byterange(ln[17:])
+            rng = (o or 0, n)
+        elif ln and not ln.startswith('#'):
+            url = urllib.parse.urljoin(media_url, ln)
+            break
+    else:
+        raise RuntimeError('leere Playlist')
+    data = vimeo_get(url, ref, rng)
+    if rng and len(data) > rng[1]:
+        data = data[:rng[1]]
+    return hashlib.sha256(data).hexdigest(), len(data)
 
 
 def req(base, token, method, path, body=None, ctype='application/json', expect=(200,)):
@@ -59,8 +135,26 @@ def meta(it):
     }
 
 
-def upload(base, token, folder, it):
-    st, s = req(base, token, 'POST', '/api/extension/videos/uploads', meta(it))
+def upload(base, token, folder, it, with_proof=True):
+    m = meta(it)
+    proof = None
+    if with_proof:
+        try:
+            proof = first_part_proof(m['source'], m['vimeoId'])
+        except Exception as e:  # noqa
+            print('  Nachweis nicht holbar (%s) - ohne' % str(e)[:120], flush=True)
+    _, lk = req(base, token, 'GET', '/api/extension/videos/lookup?source=%s&vimeoId=%s' % (m['source'], m['vimeoId']))
+    if lk.get('mine'):
+        return 'schon da'
+    if lk.get('available') and proof:
+        dur = m.get('durationSec') or lk.get('durationSec')
+        body = dict(m, proof={'firstSegmentSha256': proof[0], 'firstSegmentBytes': proof[1], 'durationSec': dur})
+        st, r = req(base, token, 'POST', '/api/extension/videos/claim', body, expect=(200, 403))
+        if st == 200:
+            return 'übernommen (claim)'
+    if proof:
+        m['firstSegmentSha256'], m['firstSegmentBytes'] = proof
+    st, s = req(base, token, 'POST', '/api/extension/videos/uploads', m)
     if s.get('alreadyExists'):
         return 'schon da'
     uid = s['uploadId']
@@ -100,6 +194,7 @@ def main():
     ap.add_argument('--base')
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--apply', action='store_true')
+    ap.add_argument('--no-proof', action='store_true')
     a = ap.parse_args()
     base = a.base or ('http://localhost:8087' if a.dev else 'https://rookhub.oberschmid.homes')
     token = open(os.path.expanduser(a.token_file), encoding='utf-8').read().strip()
@@ -130,7 +225,7 @@ def main():
     for k, it in enumerate(todo):
         t0 = time.time()
         try:
-            res = upload(base, token, a.folder, it)
+            res = upload(base, token, a.folder, it, not a.no_proof)
         except Exception as e:  # noqa
             res = 'FEHLER ' + str(e)[:300]
         print('%d/%d %s %s: %s (%.0fs)' % (k + 1, len(todo), source_of(it), it.get('relBase'), res, time.time() - t0), flush=True)

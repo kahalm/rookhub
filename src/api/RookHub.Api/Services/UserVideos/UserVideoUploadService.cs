@@ -323,7 +323,10 @@ public sealed partial class UserVideoUploadService
         return s.Length > max ? s[..max] : s;
     }
 
-    private static UserVideoUploadCreateDto Validate(UserVideoUploadCreateDto dto)
+    internal static bool IsVimeoId(string s) => VimeoIdRe().IsMatch(s);
+
+    /// <summary>Prüft und kürzt die Metadaten (Upload und <c>claim</c>).</summary>
+    internal static UserVideoUploadCreateDto Validate(UserVideoUploadCreateDto dto)
     {
         var source = UserVideoSources.Normalize(dto.Source) ?? throw new DomainValidationException("Unbekannte Quelle.") { Code = "video_bad_source" };
         var vimeo = dto.VimeoId?.Trim();
@@ -362,6 +365,9 @@ public sealed partial class UserVideoUploadService
             Height = dto.Height is > 0 and < 10_000 ? dto.Height : null,
             Tracks = tracks,
             Markers = markers is { Count: > 0 } ? markers : null,
+            FirstSegmentSha256 = dto.FirstSegmentBytes is > 0 and <= UserVideoFileStore.MaxHeadBytes
+                ? UserVideoFileStore.NormalizeSha256(dto.FirstSegmentSha256) : null,
+            FirstSegmentBytes = dto.FirstSegmentBytes is > 0 and <= UserVideoFileStore.MaxHeadBytes ? dto.FirstSegmentBytes : null,
         };
     }
 }

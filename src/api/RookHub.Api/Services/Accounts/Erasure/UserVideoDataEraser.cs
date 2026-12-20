@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore;
 namespace RookHub.Api.Services.Accounts.Erasure;
 
 /// <summary>
-/// Kontolöschung, Video-Archiv: die Zeilen gehen hier; die Dateien (<c>&lt;root&gt;/&lt;userId&gt;/</c> und offene Uploads) räumt
-/// <see cref="UserVideos.UserVideoProcessingWorker"/> beim Start und täglich ab, sobald zu einem Ordner keine Zeile mehr
-/// gehört (der Löschkern kennt den Speicherort nicht).
+/// Kontolöschung, Video-Archiv: die Verknüpfungen gehen hier; gemeinsame Dateien, an denen danach niemand mehr hängt,
+/// und offene Uploads räumt <see cref="UserVideos.UserVideoProcessingWorker"/> beim Start und täglich ab (der Löschkern
+/// kennt den Speicherort nicht). Dateien, die noch andere Konten verknüpft haben, bleiben.
 /// </summary>
 internal static class UserVideoDataEraser
 {

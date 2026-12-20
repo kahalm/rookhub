@@ -1,4 +1,4 @@
-# Video-Archiv (privat je Konto, 1.178.0)
+# Video-Archiv (privat je Konto, 1.178.0; geteilte Dateien 1.182.0)
 
 > Neue Doku zu diesem Bereich gehört HIERHER, nicht in die CLAUDE.md.
 
@@ -6,8 +6,21 @@ Wunsch 20.12.2026: Die Videos gekaufter Kurs-Lektionen (chessly.com, Chessable) 
 Browser des Nutzers laden und in RookHub ablegen. RookHub ruft Vimeo/chessly/Chessable **nie** selbst auf — es nimmt nur
 die Spuren entgegen, die die Erweiterung schickt, und fügt sie zusammen.
 
-**Privat:** Ein Video gehört genau dem hochladenden Konto (`UserVideos.UserId`). Es gibt keinen Admin-Pfad, keine
-Teilen-Links, keine Link-Vorschau; ein fremdes Video ist 404 (auch für Admins). Video und Untertitel tragen
+**Privat:** Ein Video sehen nur die damit VERKNÜPFTEN Konten (`UserVideos.UserId`). Es gibt keinen Admin-Pfad, keine
+Teilen-Links, keine Link-Vorschau; ein fremdes Video ist 404 (auch für Admins).
+
+**Gastprofile (1.182.0):** Alle `/api/extension/videos/*`-Endpunkte (known, lookup, claim, Upload, `play-link`) gelten auch
+für Gast-Tokens (kein `RequireRealAccount`), ohne eigene Grenzen und ohne Aufräumen (Vorgabe 20.12.2026). Beim Verbinden
+mit einem echten Konto (`GuestAccountService.MergeAsync`) ziehen die Verknüpfungen samt Kurs-/Lektionsangaben ins Konto
+(`VideosMoved`); hat das Konto dasselbe Video schon, bleibt die Gast-Verknüpfung liegen (keine Dublette). Offene Uploads des
+Gasts ziehen nicht mit (sein Token ist danach widerrufen).
+
+**Eine Datei je Video (1.182.0, Wunsch 20.12.2026 „wie bei den Repertoires“):** `VideoFiles` hält die physische Datei je
+Quelle + Vimeo-Kennung (+ Spur: eine weitere Datei nur, wenn der Spur-Anfang nicht passt) mit Länge, Größe, Untertiteln,
+Transkript; `UserVideos` ist die Verknüpfung je Konto mit EIGENEN Kurs-/Lektionsangaben und Sprungmarken
+(`VideoFileId`, FK Restrict). Ein zweites Konto bekommt ein vorhandenes Video sofort über `claim` (unten) — mit
+Zugriffsnachweis, ohne Download. Wer hochgeladen hat, steht nirgends. Löschen nimmt nur die eigene Verknüpfung; die
+Datei geht mit der letzten (`UserVideoFileStore.ReleaseAsync`, sonst der tägliche Aufräumlauf, z. B. nach Kontolöschung). Video und Untertitel tragen
 `X-Robots-Tag: noindex`. Kein eigenes Recht: jedes angemeldete Konto darf (Wunsch: „kann ruhig für alle sein“).
 
 ## Speicherort
@@ -17,7 +30,10 @@ schon beschreibbar auf der Medienplatte (`/srv/media/rookhub-ebooks/{dev,prod}`,
 Compose-Änderung. Ist beides leer, antworten alle Endpunkte 503 `{ code: "videos_not_configured" }`
 (`RequireUserVideoStorageAttribute`). Aufbau:
 
-- `<root>/<userId>/<guid>.mp4` + `<guid>.<lang>.vtt` — fertige Videos (`UserVideos.FileName` relativ zur Wurzel)
+- `<root>/files/<quelle>/<guid>.mp4` + `<guid>.<lang>.vtt` + `<guid>.head` — gemeinsame Dateien (`VideoFiles.FileName` relativ
+  zur Wurzel). `.head` = die ersten ≤ 16 MiB der hochgeladenen, noch nicht gemuxten Video-Spur (`VideoFiles.HeadBytes`), daraus
+  rechnet der Server Nachweise nach. Altbestand vor 1.182.0: `<root>/<userId>/<guid>.mp4` (eigene Datei je Zeile, ohne
+  `.head` → nicht teilbar).
 - `<root>/uploads/<userId>/<uploadId>/` — offener Upload: `meta.json` (Zustand, Metadaten), `video.part`, `audio.part`,
   `subs.<lang>.vtt`. Keine Tabelle: `UserVideoUploadMeta`. Verwaist nach `UploadTtlDays` (7) ohne neues Stück → beim
   nächsten Anlegen desselben Kontos gelöscht; erledigte nach einem Tag.
@@ -32,6 +48,9 @@ ffmpeg/ffprobe sind seit 1.178.0 im API-Image.
 |---|---|---|
 | POST | `known` | `{ source, vimeoIds[] }` (≤ 500) → `{ known[] }` — schon fertige Videos überspringen |
 | POST | `uploads` | `{ source, vimeoId, title, courseId?, courseTitle?, chapterId?, chapterTitle?, chapterNo?, lessonId?, lessonTitle?, lessonNo?, durationSec?, height?, tracks: ["video","audio"], markers?: [{id,title,startSec,endSec}] }` → Status. Gibt es das Video schon: `alreadyExists: true, videoId`; gibt es einen offenen Upload derselben Quelle + Vimeo-Kennung: derselbe `uploadId` mit `received` je Spur (Fortsetzen) |
+| GET | `lookup?source=&vimeoId=` | `{ available, mine, durationSec?, height?, needsProof, videoId? }` (1.182.0). `mine` → schon verknüpft (`videoId`). `available && needsProof` → es gibt eine teilbare Datei (`.head` oder fester Nachweis); `height` = deren Spur. Keine fremden Metadaten, nie der Hochlader |
+| POST | `claim` | Rumpf wie `uploads` (eigene Kurs-/Lektionsangaben, Marken) + `proof: { firstSegmentSha256, firstSegmentBytes, durationSec }` → wie ein fertiger Upload `{ state: "done", videoId, alreadyExists, subtitles }`. Nachweis = SHA-256 der ersten `firstSegmentBytes` Bytes der Video-Spur (= ihr erster Teil: mit `#EXT-X-MAP` das Init-Segment, sonst das erste Segment), nachgerechnet über `.head`; Länge ±max(3 s, 2 %). Falsch, fehlend oder Video unbekannt → immer dasselbe 403 `video_proof_mismatch` (RepCheck lädt dann normal hoch) |
+| GET | `{videoId}/play-link` | (1.182.0) Abspielen/Herunterladen aus der Erweiterung, v. a. für Gastprofile ohne Web-Anmeldung: `{ videoUrl, subtitlesUrl?, downloadUrl, subtitlesDownloadUrl?, transcriptUrl?, expiresAt }` — relative Pfade unter `/api/user-videos/…` mit Ausweis `?t=` (12 h); fremdes Video 404 |
 | GET | `uploads/{id}` | Status `{ uploadId, state: uploading\|processing\|done\|failed, received: {video, audio}, subtitles[], videoId?, alreadyExists, error? }` — ein nach einem Neustart in `processing` hängender Upload wird hier neu eingereiht |
 | PUT | `uploads/{id}/tracks/{video\|audio}?offset=N` | Rumpf roh (≤ 8 MiB). `offset` = bisher empfangene Bytes; kleiner und schon vorhanden → 200 ohne Schreiben (Überlappung wird abgeschnitten), größer → 409 `{ code: "offset_mismatch", received }`, Spur zu groß → 413 `video_too_large` |
 | PUT | `uploads/{id}/subtitles?lang=` | WebVTT; die erste Sprache ist die Hauptspur (Transkript) |
@@ -43,6 +62,13 @@ MPEG-TS = Segmente, oder eine fertige mp4 (Import-Werkzeug). `UserVideoFinalizer
 (Bild aus `video`, Ton aus `audio` bzw. aus `video`), dann ffprobe; Länge muss zu `durationSec` passen (±max(3 s, 2 %)),
 sonst `failed` mit Grund. Danach Datei + Untertitel in den Ordner des Kontos, Transkript (`UserVideoVtt.ToText`) in die
 Zeile, Upload-Spuren gelöscht. Doppelt (eindeutiger Index UserId+Source+VimeoId) → die vorhandene Zeile gilt.
+Gibt es für Quelle + Vimeo-Kennung schon eine Datei mit gleichem Spur-Anfang (bzw. passendem festen Nachweis) und passender
+Länge, wird NICHT gemuxt, sondern nur verknüpft. Fester Nachweis `firstSegmentSha256` + `firstSegmentBytes` im
+`uploads`-Rumpf zählt nur von Admin-Konten (Import-Werkzeug, Spur = fertige mp4), sonst ignoriert.
+
+**Stärke des Nachweises:** Bei Vimeo ist der erste Teil das Init-Segment (`#EXT-X-MAP`, ~800 B). Stichprobe 20.12.2026
+(4 chessly-Videos gleicher Kodierung): je Video ein anderer Hash — es trägt also Video-Eigenes. Sollte das je kippen:
+Init + erstes Mediensegment hashen; der Server rechnet jede Länge bis 16 MiB nach, ohne Änderung.
 
 ## Lesen (`/api/user-videos`, JWT, nur eigene)
 
@@ -54,15 +80,20 @@ Zeile, Upload-Spuren gelöscht. Doppelt (eindeutiger Index UserId+Source+VimeoId
 | GET | `for-repertoire/{id}` | Videos zu einem EIGENEN Repertoire: Dateien `<quelle>-<kurs>.pgn` (chessly-Eröffnungskurse) |
 | GET | `{id}` | `{ video, transcript, markers[] }` |
 | GET | `access-token` | Ausweis `?t=` (12 h, DataProtection-Zweck `RookHub.UserVideos.Access.v1`) |
-| GET | `{id}/video?t=` | mp4 mit Bereichsanfragen, `[AllowAnonymous]` nur wegen `<video src>`, Besitz je Anfrage, Drossel `ebook-file` |
-| GET | `{id}/subtitles?lang=&t=` | WebVTT für `<track>` |
-| DELETE | `{id}` | Zeile + Dateien |
+| GET | `{id}/video?t=` | mp4 mit Bereichsanfragen, `[AllowAnonymous]` nur wegen `<video src>`, Besitz je Anfrage, Drossel `ebook-file`; `&download=1` (1.182.0) → Anhang „Kurs – 01 Kapitel – 03 Lektion.mp4“ aus den Angaben DES KONTOS (`UserVideoService.DownloadName`, bereinigt, ≤ 150 Zeichen), Bereichsanfragen bleiben |
+| GET | `{id}/subtitles?lang=&t=` | WebVTT für `<track>`; `&download=1` → Anhang `….vtt` |
+| GET | `{id}/transcript?t=` | (1.182.0) Transkript als Anhang `….txt` (CRLF), `[AllowAnonymous]` mit Ausweis wie Video |
+| DELETE | `{id}` | eigene Verknüpfung; Datei + `.head` + VTT erst mit der letzten |
 
 ## Oberfläche (1.180.0, `features/user-videos/`)
 
 - `/my-videos` „Meine Videos“ (`authGuard`, `?v=<id>` öffnet ein Video, `/my-videos/:id` leitet dorthin um): Liste nach
   Quelle → Kurs → Kapitel, Player oben (`<video>` + `<track>` der Hauptspur, Ausweis `?t=`, Sprungmarken, Transkript),
   Löschen mit Rückfrage. Gestaltung: DESIGN 8.1.
+- Herunterladen (1.182.0): Download-Knopf je Video (Menü mp4 / Untertitel .vtt / Transkript .txt, die beiden letzten nur mit
+  Untertiteln) auf „Meine Videos“ und im Panel; „Alle herunterladen“ je Kurs bzw. im Panel → nach Rückfrage (Anzahl, Größe)
+  NACHEINANDER Einzel-Downloads im Abstand von 1,5 s (`UserVideoDownloadService`). Bewusst kein ZIP: ein Kurs hat schnell
+  viele GB, Einzeldateien lassen sich fortsetzen und kosten den Server nichts.
 - Menü: Trainings-Menü, nur wenn `summary.count > 0` (einmal je Anmeldung geladen).
 - Panel „Videos zu diesem Kurs“ in Kurs-Detailseite (`for-course`) und Repertoire-Detailseite (`for-repertoire`) — nur
   mit Videos, Ladefehler still.
@@ -72,3 +103,6 @@ Zeile, Upload-Spuren gelöscht. Doppelt (eindeutiger Index UserId+Source+VimeoId
 `tools/user-videos/import.py` liest die `index.json` der Server-Sicherungen (`/srv/media/claude-sessions/chessly-videos`,
 `…/chessable-videos`) und lädt jede fertige mp4 + VTT über genau dieses Upload-Protokoll hoch (Spur `video` = die mp4) —
 damit gehören sie dem Konto des API-Tokens. Ohne `--apply` nur Probelauf. **Prod nur auf ausdrücklichen Zuruf.**
+Seit 1.182.0: vorher `lookup`; liegt das Video schon da, holt das Werkzeug den ersten Teil der Vimeo-Spur (Config mit
+Referer wie die Sicherungsskripte, gleiche Spurwahl wie RepCheck: höchste ≤ 1080p) und `claim`t; beim Hochladen schickt
+es denselben Hash als festen Nachweis mit (`--no-proof` schaltet das Holen bei Vimeo ab → Datei nicht teilbar).

@@ -7046,6 +7046,16 @@
       "course": "Video untuk kursus ini",
       "repertoire": "Video untuk repertoar ini",
       "all": "Semua video saya"
+    },
+    "download": {
+      "menu": "Unduh: {{title}}",
+      "video": "Video (.mp4)",
+      "subtitles": "Subtitel (.vtt)",
+      "transcript": "Transkrip (.txt)",
+      "all": "Unduh semua",
+      "allConfirm": "Unduh semua {{count}} video ({{size}})? Video disimpan satu per satu; browser Anda mungkin bertanya apakah halaman ini boleh mengunduh beberapa file.",
+      "allStarted": "{{count}} unduhan dimulai.",
+      "failed": "Unduhan tidak dapat dimulai."
     }
   }
 }

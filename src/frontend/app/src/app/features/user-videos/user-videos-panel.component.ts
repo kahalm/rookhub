@@ -5,6 +5,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription } from 'rxjs';
+import { UserVideoDownloadMenuComponent } from './user-video-download-menu.component';
+import { UserVideoDownloadService } from './user-video-download.service';
 import { UserVideoPlayerComponent } from './user-video-player.component';
 import { UserVideoListItem, UserVideosService } from './user-videos.service';
 import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './user-videos.util';
@@ -18,7 +20,7 @@ import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './u
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-user-videos-panel',
   standalone: true,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, UserVideoPlayerComponent],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, UserVideoPlayerComponent, UserVideoDownloadMenuComponent],
   template: `
     @if (videos().length > 0) {
       <mat-card class="uv-panel">
@@ -28,7 +30,12 @@ import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './u
               {{ (kind() === 'course' ? 'userVideos.panel.course' : 'userVideos.panel.repertoire') | translate }}
               <span class="uv-count">{{ videos().length }}</span>
             </h2>
-            <a mat-button routerLink="/my-videos" class="uv-all">{{ 'userVideos.panel.all' | translate }}</a>
+            <span class="uv-head-actions">
+              <button mat-button type="button" class="uv-download-all" (click)="downloadAll()">
+                <mat-icon>download</mat-icon>{{ 'userVideos.download.all' | translate }}
+              </button>
+              <a mat-button routerLink="/my-videos" class="uv-all">{{ 'userVideos.panel.all' | translate }}</a>
+            </span>
           </div>
           @if (openId(); as id) {
             <div class="uv-panel-player">
@@ -47,13 +54,14 @@ import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './u
             }
             <ul class="uv-lessons">
               @for (v of ch.videos; track v.id) {
-                <li>
+                <li class="uv-lesson-row">
                   <button type="button" class="uv-lesson" (click)="toggle(v.id)"
                           [attr.aria-expanded]="openId() === v.id" [class.open]="openId() === v.id">
                     <mat-icon aria-hidden="true">{{ openId() === v.id ? 'play_circle' : 'smart_display' }}</mat-icon>
                     <span class="uv-lesson-name">{{ label(v) }}</span>
                     @if (duration(v.durationSec); as d) { <span class="uv-lesson-time">{{ d }}</span> }
                   </button>
+                  <app-user-video-download-menu [video]="v" [label]="label(v)" />
                 </li>
               }
             </ul>
@@ -76,8 +84,10 @@ import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './u
     .uv-panel-player-title { min-width: 0; overflow-wrap: anywhere; }
     .uv-chapter { margin: 10px 0 2px; font-size: .9rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
     .uv-lessons { list-style: none; margin: 0; padding: 0; }
+    .uv-head-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .uv-lesson-row { display: flex; align-items: center; gap: 4px; }
     .uv-lesson {
-      display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 8px; text-align: start;
+      display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 4px 8px; text-align: start;
       border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer;
     }
     .uv-lesson mat-icon { flex: none; color: var(--mat-sys-primary); }
@@ -91,6 +101,7 @@ import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './u
 export class UserVideosPanelComponent {
   private readonly svc = inject(UserVideosService);
   private readonly translate = inject(TranslateService);
+  private readonly downloads = inject(UserVideoDownloadService);
 
   /** Kurs (RookHub-Buch) oder Repertoire. */
   readonly kind = input.required<'course' | 'repertoire'>();
@@ -121,6 +132,11 @@ export class UserVideosPanelComponent {
       });
       onCleanup(() => this.sub?.unsubscribe());
     });
+  }
+
+  /** Alle Videos des Kurses/Repertoires nacheinander herunterladen (Reihenfolge wie angezeigt). */
+  downloadAll(): void {
+    this.downloads.downloadAll(this.chapters().flatMap(ch => ch.videos));
   }
 
   toggle(id: number): void {

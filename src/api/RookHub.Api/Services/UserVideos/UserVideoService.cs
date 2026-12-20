@@ -9,7 +9,9 @@ namespace RookHub.Api.Services.UserVideos;
 
 /// <summary>
 /// Lesen und Löschen der eigenen Videos. Es gibt bewusst KEINEN Admin-Pfad: jede Abfrage filtert auf das Konto des
-/// Aufrufers, ein fremdes Video ist 404 (Wunsch: privat, nur der hochladende Nutzer).
+/// Aufrufers, ein fremdes Video ist 404 (Wunsch: privat, nur verknüpfte Konten). Datei, Länge, Untertitel und Transkript
+/// kommen aus der gemeinsamen Datei (<see cref="VideoFile"/>); Löschen entfernt nur die eigene Verknüpfung, die Datei
+/// erst, wenn niemand mehr verknüpft ist.
 /// </summary>
 public sealed class UserVideoService
 {
@@ -35,7 +37,7 @@ public sealed class UserVideoService
         var rows = await q.Select(v => new
         {
             v.Id, v.Source, v.VimeoId, v.Title, v.CourseId, v.CourseTitle, v.ChapterId, v.ChapterTitle, v.ChapterNo,
-            v.LessonId, v.LessonTitle, v.LessonNo, v.DurationSec, v.Height, v.SizeBytes, v.SubtitleLangs, v.CreatedAt,
+            v.LessonId, v.LessonTitle, v.LessonNo, v.File!.DurationSec, v.File.Height, v.File.SizeBytes, v.File.SubtitleLangs, v.CreatedAt,
         }).ToListAsync(ct);
         return rows
             .OrderBy(r => r.CourseTitle == null)
@@ -92,12 +94,13 @@ public sealed class UserVideoService
     public async Task<UserVideoSummaryDto> SummaryAsync(int userId, CancellationToken ct)
     {
         var q = _db.UserVideos.Where(v => v.UserId == userId);
-        return new UserVideoSummaryDto(await q.CountAsync(ct), await q.SumAsync(v => (long?)v.SizeBytes, ct) ?? 0);
+        return new UserVideoSummaryDto(await q.CountAsync(ct), await q.SumAsync(v => (long?)v.File!.SizeBytes, ct) ?? 0);
     }
 
     public async Task<UserVideoDetailDto> GetAsync(int userId, int id, CancellationToken ct)
     {
-        var v = await Own(userId, id).AsNoTracking().FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Video nicht gefunden.");
+        var v = await Own(userId, id).Include(x => x.File).AsNoTracking().FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Video nicht gefunden.");
         List<UserVideoMarkerDto> markers = [];
         if (!string.IsNullOrEmpty(v.MarkersJson))
         {
@@ -107,13 +110,13 @@ public sealed class UserVideoService
             }
             catch (JsonException) { /* kaputte Marken: ohne */ }
         }
-        return new UserVideoDetailDto(ToItem(v), v.Transcript, markers);
+        return new UserVideoDetailDto(ToItem(v), v.File?.Transcript, markers);
     }
 
     /// <summary>Pfad der mp4 eines EIGENEN Videos.</summary>
     public async Task<string> ResolveVideoAsync(int userId, int id, CancellationToken ct)
     {
-        var file = await Own(userId, id).Select(v => v.FileName).FirstOrDefaultAsync(ct);
+        var file = await Own(userId, id).Select(v => v.File!.FileName).FirstOrDefaultAsync(ct);
         var path = _paths.Resolve(file);
         if (path == null || !File.Exists(path)) throw new NotFoundException("Video nicht gefunden.");
         return path;
@@ -122,7 +125,7 @@ public sealed class UserVideoService
     /// <summary>Pfad der VTT-Datei einer Sprache (leer = Hauptspur) eines EIGENEN Videos.</summary>
     public async Task<string> ResolveSubtitlesAsync(int userId, int id, string? lang, CancellationToken ct)
     {
-        var row = await Own(userId, id).Select(v => new { v.FileName, v.SubtitleLangs }).FirstOrDefaultAsync(ct)
+        var row = await Own(userId, id).Select(v => new { v.File!.FileName, v.File.SubtitleLangs }).FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("Video nicht gefunden.");
         var langs = Langs(row.SubtitleLangs);
         var pick = string.IsNullOrWhiteSpace(lang) ? langs.FirstOrDefault() : langs.FirstOrDefault(l => l == lang);
@@ -133,22 +136,61 @@ public sealed class UserVideoService
         return path;
     }
 
+    /// <summary>
+    /// Dateiname (ohne Endung) zum Herunterladen eines EIGENEN Videos: „Kurs – Kapitel – Lektion“ aus den Angaben des Kontos,
+    /// Lektions-/Kapitelnummer vorn (sortiert im Download-Ordner richtig), für alle Dateisysteme bereinigt.
+    /// </summary>
+    public async Task<string> DownloadNameAsync(int userId, int id, CancellationToken ct)
+    {
+        var v = await Own(userId, id).AsNoTracking().Select(x => new
+        {
+            x.VimeoId, x.Title, x.CourseTitle, x.ChapterTitle, x.ChapterNo, x.LessonTitle, x.LessonNo,
+        }).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Video nicht gefunden.");
+        return DownloadName(v.CourseTitle, v.ChapterNo, v.ChapterTitle, v.LessonNo, v.LessonTitle ?? v.Title, v.VimeoId);
+    }
+
+    internal static string DownloadName(string? course, int? chapterNo, string? chapter, int? lessonNo, string? lesson, string vimeoId)
+    {
+        static string? Part(int? no, string? text)
+        {
+            text = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+            var num = no is > 0 ? no.Value.ToString("00", System.Globalization.CultureInfo.InvariantCulture) : null;
+            return num != null && text != null ? num + " " + text : num ?? text;
+        }
+        var parts = new[] { string.IsNullOrWhiteSpace(course) ? null : course.Trim(), Part(chapterNo, chapter), Part(lessonNo, lesson) }
+            .Where(p => p != null).ToList();
+        var name = parts.Count > 0 ? string.Join(" – ", parts) : "Video " + vimeoId;
+        var clean = new System.Text.StringBuilder(name.Length);
+        foreach (var ch in name)
+            clean.Append(char.IsControl(ch) || ch is '/' or '\\' or ':' or '*' or '?' or '"' or '<' or '>' or '|' ? ' ' : ch);
+        var s = System.Text.RegularExpressions.Regex.Replace(clean.ToString(), @"\s+", " ").Trim().TrimEnd('.');
+        if (s.Length > 150) s = s[..150].TrimEnd();
+        return s.Length > 0 ? s : "Video " + vimeoId;
+    }
+
+    /// <summary>Transkript (Klartext) eines EIGENEN Videos; keins → 404.</summary>
+    public async Task<string> TranscriptAsync(int userId, int id, CancellationToken ct)
+    {
+        var row = await Own(userId, id).Select(v => new { v.File!.Transcript }).FirstOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Video nicht gefunden.");
+        return string.IsNullOrWhiteSpace(row.Transcript) ? throw new NotFoundException("Kein Transkript.") : row.Transcript;
+    }
+
     public async Task DeleteAsync(int userId, int id, CancellationToken ct)
     {
         var v = await Own(userId, id).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Video nicht gefunden.");
-        var path = _paths.Resolve(v.FileName);
+        var fileId = v.VideoFileId;
         _db.UserVideos.Remove(v);
         await _db.SaveChangesAsync(ct);
-        if (path != null)
-            UserVideoFinalizer.DeleteFiles(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path));
+        await UserVideoFileStore.ReleaseAsync(_db, _paths, fileId, ct);
     }
 
     private IQueryable<UserVideo> Own(int userId, int id) => _db.UserVideos.Where(v => v.Id == id && v.UserId == userId);
 
-    private static List<string> Langs(string? csv) =>
+    internal static List<string> Langs(string? csv) =>
         string.IsNullOrWhiteSpace(csv) ? [] : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
     private static UserVideoListItemDto ToItem(UserVideo v) => new(v.Id, v.Source, v.VimeoId, v.Title, v.CourseId, v.CourseTitle,
-        v.ChapterId, v.ChapterTitle, v.ChapterNo, v.LessonId, v.LessonTitle, v.LessonNo, v.DurationSec, v.Height, v.SizeBytes,
-        Langs(v.SubtitleLangs), v.CreatedAt);
+        v.ChapterId, v.ChapterTitle, v.ChapterNo, v.LessonId, v.LessonTitle, v.LessonNo, v.File?.DurationSec ?? 0, v.File?.Height,
+        v.File?.SizeBytes ?? 0, Langs(v.File?.SubtitleLangs), v.CreatedAt);
 }

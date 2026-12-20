@@ -139,6 +139,7 @@ public partial class GuestAccountService
         await MergeChessableBooksAsync(guest.Id, target.Id, result, ct);
         await MergeExternalCourseBooksAsync(guest.Id, target.Id, result, ct);
         result.RowsMoved = await MoveRowsAsync(guest.Id, target.Id, ct);
+        result.VideosMoved = await MoveVideoLinksAsync(guest.Id, target.Id, ct);
         // Trichter-Meilensteine (1.181.0) zählen nicht als übernommene Daten.
         await ExtensionUsage.MergeAsync(_db, guest.Id, target.Id, ct);
 
@@ -338,6 +339,21 @@ public partial class GuestAccountService
             .ToHashSet(StringComparer.Ordinal);
         foreach (var s in await _db.SharedLines.Where(s => s.OwnerUserId == guestId).ToListAsync(ct))
             if (ownLines.Add(s.LineHash)) { s.OwnerUserId = targetId; moved++; }
+        return moved;
+    }
+
+    /// <summary>
+    /// Video-Archiv (1.182.0): die Verknüpfungen des Gasts mit gemeinsamen Videodateien ziehen samt seinen Kurs-/Lektionsangaben
+    /// und Sprungmarken ins Konto. Hat das Konto dasselbe Video (Quelle + Vimeo-Kennung) schon, bleibt die Gast-Verknüpfung liegen
+    /// (keine Dublette; die Datei hängt dann an beiden, kein Aufräumen).
+    /// </summary>
+    private async Task<int> MoveVideoLinksAsync(int guestId, int targetId, CancellationToken ct)
+    {
+        var own = (await _db.UserVideos.Where(v => v.UserId == targetId).Select(v => new { v.Source, v.VimeoId }).ToListAsync(ct))
+            .Select(v => v.Source + "|" + v.VimeoId).ToHashSet(StringComparer.Ordinal);
+        var moved = 0;
+        foreach (var v in await _db.UserVideos.Where(v => v.UserId == guestId).OrderBy(v => v.Id).ToListAsync(ct))
+            if (own.Add(v.Source + "|" + v.VimeoId)) { v.UserId = targetId; moved++; }
         return moved;
     }
 

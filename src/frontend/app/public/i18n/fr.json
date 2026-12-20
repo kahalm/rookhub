@@ -7046,6 +7046,16 @@
       "course": "Vidéos de ce cours",
       "repertoire": "Vidéos de ce répertoire",
       "all": "Toutes mes vidéos"
+    },
+    "download": {
+      "menu": "Télécharger : {{title}}",
+      "video": "Vidéo (.mp4)",
+      "subtitles": "Sous-titres (.vtt)",
+      "transcript": "Transcription (.txt)",
+      "all": "Tout télécharger",
+      "allConfirm": "Télécharger les {{count}} vidéos ({{size}}) ? Elles sont enregistrées l’une après l’autre ; votre navigateur peut demander si cette page peut télécharger plusieurs fichiers.",
+      "allStarted": "{{count}} téléchargements lancés.",
+      "failed": "Le téléchargement n’a pas pu démarrer."
     }
   }
 }

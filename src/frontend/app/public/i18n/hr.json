@@ -8589,6 +8589,16 @@
       "course": "Videozapisi za ovaj tečaj",
       "repertoire": "Videozapisi za ovaj repertoar",
       "all": "Svi moji videozapisi"
+    },
+    "download": {
+      "menu": "Preuzmi: {{title}}",
+      "video": "Video (.mp4)",
+      "subtitles": "Titlovi (.vtt)",
+      "transcript": "Transkript (.txt)",
+      "all": "Preuzmi sve",
+      "allConfirm": "Preuzeti svih {{count}} videozapisa ({{size}})? Spremaju se jedan za drugim; preglednik može pitati smije li ova stranica preuzeti više datoteka.",
+      "allStarted": "Pokrenuto preuzimanja: {{count}}.",
+      "failed": "Preuzimanje nije moguće pokrenuti."
     }
   },
   "repcheckBye": {

@@ -7,6 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { UserVideosPageComponent } from './user-videos-page.component';
+import { UserVideoDownloadService } from './user-video-download.service';
 import { uvItem } from './user-videos.testing';
 import { expectWholeTileClickable } from '../../testing/tile-hit';
 
@@ -107,5 +108,20 @@ describe('UserVideosPageComponent', () => {
     fixture.componentInstance.remove(fixture.componentInstance.videos()[0]);
     http.expectNone('/api/user-videos/1');
     expect(fixture.componentInstance.videos().length).toBe(1);
+  });
+
+  it('Download-Menü je Video und „Alle herunterladen“ je Kurs (in Listen-Reihenfolge)', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos').flush([
+      uvItem({ id: 1, courseTitle: 'Najdorf', lessonNo: 1, lessonTitle: 'Eins' }),
+      uvItem({ id: 2, courseTitle: 'Najdorf', lessonNo: 2, lessonTitle: 'Zwei', subtitleLangs: ['en'] }),
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelectorAll('app-user-video-download-menu button.uv-download').length).toBe(2);
+    const dl = TestBed.inject(UserVideoDownloadService);
+    const spy = spyOn(dl, 'downloadAll');
+    el.querySelector<HTMLButtonElement>('button.course-download-all')!.click();
+    expect(spy.calls.mostRecent().args[0].map(v => v.id)).toEqual([1, 2]);
   });
 });

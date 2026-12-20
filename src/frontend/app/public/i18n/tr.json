@@ -7046,6 +7046,16 @@
       "course": "Bu kursun videoları",
       "repertoire": "Bu repertuvarın videoları",
       "all": "Tüm videolarım"
+    },
+    "download": {
+      "menu": "İndir: {{title}}",
+      "video": "Video (.mp4)",
+      "subtitles": "Altyazı (.vtt)",
+      "transcript": "Döküm (.txt)",
+      "all": "Tümünü indir",
+      "allConfirm": "{{count}} videonun tümü indirilsin mi ({{size}})? Sırayla kaydedilirler; tarayıcınız bu sayfanın birden fazla dosya indirmesine izin verilip verilmeyeceğini sorabilir.",
+      "allStarted": "{{count}} indirme başlatıldı.",
+      "failed": "İndirme başlatılamadı."
     }
   }
 }

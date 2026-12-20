@@ -7046,6 +7046,16 @@
       "course": "Videoclipuri pentru acest curs",
       "repertoire": "Videoclipuri pentru acest repertoriu",
       "all": "Toate videoclipurile mele"
+    },
+    "download": {
+      "menu": "Descarcă: {{title}}",
+      "video": "Video (.mp4)",
+      "subtitles": "Subtitrări (.vtt)",
+      "transcript": "Transcriere (.txt)",
+      "all": "Descarcă tot",
+      "allConfirm": "Descarci toate cele {{count}} videoclipuri ({{size}})? Se salvează unul după altul; browserul poate întreba dacă această pagină are voie să descarce mai multe fișiere.",
+      "allStarted": "{{count}} descărcări pornite.",
+      "failed": "Descărcarea nu a putut fi pornită."
     }
   }
 }

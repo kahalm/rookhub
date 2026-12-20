@@ -7046,6 +7046,16 @@
       "course": "Videor till den här kursen",
       "repertoire": "Videor till den här repertoaren",
       "all": "Alla mina videor"
+    },
+    "download": {
+      "menu": "Ladda ner: {{title}}",
+      "video": "Video (.mp4)",
+      "subtitles": "Undertexter (.vtt)",
+      "transcript": "Transkription (.txt)",
+      "all": "Ladda ner alla",
+      "allConfirm": "Ladda ner alla {{count}} videor ({{size}})? De sparas en i taget; webbläsaren kan fråga om den här sidan får ladda ner flera filer.",
+      "allStarted": "{{count}} nedladdningar startade.",
+      "failed": "Nedladdningen kunde inte startas."
     }
   }
 }

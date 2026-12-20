@@ -14,6 +14,8 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
+import { UserVideoDownloadMenuComponent } from './user-video-download-menu.component';
+import { UserVideoDownloadService } from './user-video-download.service';
 import { UserVideoPlayerComponent } from './user-video-player.component';
 import { UserVideoListItem, UserVideosService } from './user-videos.service';
 import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigured, lessonTitle } from './user-videos.util';
@@ -29,7 +31,7 @@ import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigur
   selector: 'app-user-videos-page',
   standalone: true,
   imports: [DatePipe, RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
-    LoadErrorComponent, LoadingSpinnerComponent, UserVideoPlayerComponent],
+    LoadErrorComponent, LoadingSpinnerComponent, UserVideoPlayerComponent, UserVideoDownloadMenuComponent],
   template: `
     <div class="page">
       <div class="header">
@@ -70,7 +72,12 @@ import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigur
             @for (c of s.courses; track c.key) {
               <mat-card class="course">
                 <mat-card-content>
-                  <h3 class="course-title">{{ c.courseTitle || ('userVideos.noCourse' | translate) }}</h3>
+                  <div class="course-head">
+                    <h3 class="course-title">{{ c.courseTitle || ('userVideos.noCourse' | translate) }}</h3>
+                    <button mat-button type="button" class="course-download-all" (click)="downloadAll(c)">
+                      <mat-icon>download</mat-icon>{{ 'userVideos.download.all' | translate }}
+                    </button>
+                  </div>
                   @for (ch of c.chapters; track ch.key) {
                     @if (c.chapters.length > 1 || ch.key !== '') {
                       <h4 class="chapter-title">{{ chapterHeading(ch) || ('userVideos.noChapter' | translate) }}</h4>
@@ -92,6 +99,7 @@ import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigur
                               </span>
                             </span>
                           </a>
+                          <app-user-video-download-menu [video]="v" [label]="label(v)" />
                           <button mat-icon-button type="button" class="lesson-delete" (click)="remove(v)" [disabled]="deleting() === v.id"
                                   [appIconLabel]="'userVideos.deleteLabel' | translate:{ title: label(v) }">
                             <mat-icon>delete</mat-icon>
@@ -124,7 +132,9 @@ import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigur
     .source { margin-bottom: 1.5rem; }
     .source-title { margin: 0 0 8px; }
     .course { margin-bottom: 12px; }
-    .course-title { margin: 0 0 4px; font-size: 1.05rem; overflow-wrap: anywhere; }
+    .course-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 0 4px; }
+    .course-title { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; min-width: 0; }
+    .course-download-all { flex: none; }
     .chapter-title { margin: 12px 0 2px; font-size: .9rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
     .lessons { list-style: none; margin: 0; padding: 0; }
     .lesson { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
@@ -147,6 +157,7 @@ export class UserVideosPageComponent {
   private readonly confirm = inject(ConfirmService);
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
+  private readonly downloads = inject(UserVideoDownloadService);
 
   readonly loading = signal(true);
   readonly error = signal<unknown>(null);
@@ -198,6 +209,11 @@ export class UserVideosPageComponent {
   }
 
   duration(sec: number | null): string { return formatDuration(sec); }
+
+  /** Alle Videos eines Kurses nacheinander herunterladen (in Listen-Reihenfolge). */
+  downloadAll(c: { chapters: readonly { videos: readonly UserVideoListItem[] }[] }): void {
+    this.downloads.downloadAll(c.chapters.flatMap(ch => ch.videos));
+  }
 
   bytes(n: number | null): string { return formatBytes(n, this.translate.getCurrentLang?.() || null); }
 

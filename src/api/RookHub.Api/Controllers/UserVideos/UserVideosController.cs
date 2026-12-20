@@ -75,32 +75,55 @@ public class UserVideosController : BaseApiController
         return NoContent();
     }
 
-    /// <summary>Das Video (mp4) mit Bereichsanfragen; Bearer ODER <c>?t=</c>, Besitz je Anfrage.</summary>
+    /// <summary>
+    /// Das Video (mp4) mit Bereichsanfragen; Bearer ODER <c>?t=</c>, Besitz je Anfrage. <c>?download=1</c> (1.182.0):
+    /// als Anhang „Kurs – Kapitel – Lektion.mp4“ (Bereichsanfragen bleiben, Downloads lassen sich fortsetzen).
+    /// </summary>
     [HttpGet("{id:int}/video")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPartitions.EbookFilePolicy)]
-    public async Task<IActionResult> Video(int id, [FromQuery(Name = "t")] string? token, CancellationToken ct)
+    public async Task<IActionResult> Video(int id, [FromQuery(Name = "t")] string? token, [FromQuery] bool download, CancellationToken ct)
     {
         var userId = await CallerAsync(token, ct);
         if (userId == null) return Unauthorized();
         var path = await _service.ResolveVideoAsync(userId.Value, id, ct);
         Response.Headers.CacheControl = "private, max-age=3600";
         Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
-        return PhysicalFile(path, "video/mp4", enableRangeProcessing: true);
+        return download
+            ? PhysicalFile(path, "video/mp4", await _service.DownloadNameAsync(userId.Value, id, ct) + ".mp4", enableRangeProcessing: true)
+            : PhysicalFile(path, "video/mp4", enableRangeProcessing: true);
+    }
+
+    /// <summary>Transkript als Textdatei (Anhang „….txt“, 1.182.0); Bearer ODER <c>?t=</c>.</summary>
+    [HttpGet("{id:int}/transcript")]
+    [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPartitions.EbookFilePolicy)]
+    public async Task<IActionResult> Transcript(int id, [FromQuery(Name = "t")] string? token, CancellationToken ct)
+    {
+        var userId = await CallerAsync(token, ct);
+        if (userId == null) return Unauthorized();
+        var text = await _service.TranscriptAsync(userId.Value, id, ct);
+        Response.Headers.CacheControl = "private, no-store";
+        Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
+        return File(System.Text.Encoding.UTF8.GetBytes(text.Replace("\n", "\r\n", StringComparison.Ordinal)), "text/plain; charset=utf-8",
+            await _service.DownloadNameAsync(userId.Value, id, ct) + ".txt");
     }
 
     /// <summary>Untertitel (WebVTT) für <c>&lt;track&gt;</c>; <c>?lang=</c> leer = Hauptspur.</summary>
     [HttpGet("{id:int}/subtitles")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPartitions.EbookFilePolicy)]
-    public async Task<IActionResult> Subtitles(int id, [FromQuery] string? lang, [FromQuery(Name = "t")] string? token, CancellationToken ct)
+    public async Task<IActionResult> Subtitles(int id, [FromQuery] string? lang, [FromQuery(Name = "t")] string? token, [FromQuery] bool download,
+        CancellationToken ct)
     {
         var userId = await CallerAsync(token, ct);
         if (userId == null) return Unauthorized();
         var path = await _service.ResolveSubtitlesAsync(userId.Value, id, lang, ct);
         Response.Headers.CacheControl = "private, max-age=3600";
         Response.Headers["X-Robots-Tag"] = "noindex, nofollow";
-        return PhysicalFile(path, "text/vtt; charset=utf-8");
+        return download
+            ? PhysicalFile(path, "text/vtt; charset=utf-8", await _service.DownloadNameAsync(userId.Value, id, ct) + ".vtt")
+            : PhysicalFile(path, "text/vtt; charset=utf-8");
     }
 
     private async Task<int?> CallerAsync(string? token, CancellationToken ct)

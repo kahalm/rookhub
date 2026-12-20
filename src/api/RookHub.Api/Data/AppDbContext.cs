@@ -271,6 +271,7 @@ public partial class AppDbContext : DbContext
     public DbSet<TrainingSegmentProgress> TrainingSegmentProgress => Set<TrainingSegmentProgress>();
     public DbSet<TrainingLessonShare> TrainingLessonShares => Set<TrainingLessonShare>();
     public DbSet<UserVideo> UserVideos => Set<UserVideo>();
+    public DbSet<VideoFile> VideoFiles => Set<VideoFile>();
 
     /// <summary>Jede Zeitspalte liest sich als UTC zurück (siehe <see cref="UtcDateTimeConverter"/>) — sonst ginge
     /// jeder gelesene Wert ohne „Z" über die Leitung und der Browser nähme ihn als Ortszeit.</summary>

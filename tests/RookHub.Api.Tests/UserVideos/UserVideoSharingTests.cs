@@ -1,0 +1,257 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using RookHub.Api.Data;
+using RookHub.Api.DTOs.UserVideos;
+using RookHub.Api.Exceptions;
+using RookHub.Api.Models;
+using RookHub.Api.Services.Ebooks;
+using RookHub.Api.Services.UserVideos;
+
+namespace RookHub.Api.Tests.UserVideos;
+
+/// <summary>
+/// Video-Archiv geteilt (1.181.0): eine Datei je Video, weitere Konten bekommen sie sofort mit Zugriffsnachweis (SHA-256 der
+/// ersten Bytes der Spur + Länge), Löschen nimmt nur die eigene Verknüpfung, die Datei geht mit der letzten.
+/// </summary>
+public sealed class UserVideoSharingTests : IDisposable
+{
+    private const string Init = "INITSEGMENT";          // erster Teil der Spur (#EXT-X-MAP)
+    private const string Track = Init + "-segment1-segment2";
+
+    private readonly AppDbContext _db;
+    private readonly string _root;
+    private readonly UserVideoPaths _paths;
+    private readonly UserVideoProcessingQueue _queue = new();
+    private int _muxCalls;
+
+    public UserVideoSharingTests()
+    {
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        _root = Path.Combine(Path.GetTempPath(), "rh-uvs-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_root);
+        _paths = new UserVideoPaths(Options.Create(new UserVideoOptions { Root = _root, MinFreeBytes = 0 }), Options.Create(new EbookOptions()));
+    }
+
+    public void Dispose()
+    {
+        _db.Dispose();
+        try { Directory.Delete(_root, true); } catch { /* egal */ }
+    }
+
+    private sealed class Muxer(UserVideoSharingTests t) : IUserVideoMuxer
+    {
+        public async Task<UserVideoMuxResult> MuxAsync(string videoPath, string? audioPath, string outPath, CancellationToken ct)
+        {
+            t._muxCalls++;
+            await File.WriteAllTextAsync(outPath, "mp4", ct);
+            return new UserVideoMuxResult(536.6, 1080);
+        }
+    }
+
+    private UserVideoUploadService Uploads() => new(_db, _paths, _queue, NullLogger<UserVideoUploadService>.Instance);
+    private UserVideoFinalizer Finalizer() => new(_db, _paths, new Muxer(this), NullLogger<UserVideoFinalizer>.Instance);
+    private UserVideoService Videos() => new(_db, _paths);
+    private UserVideoSharingService Sharing() => new(_db, _paths, NullLogger<UserVideoSharingService>.Instance);
+
+    private async Task<AppUser> UserAsync(string name, bool admin = false)
+    {
+        var u = new AppUser { Username = name, Email = name + "@example.org", PasswordHash = "x", IsAdmin = admin };
+        _db.AppUsers.Add(u);
+        await _db.SaveChangesAsync();
+        return u;
+    }
+
+    private static string Sha(string s) => Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(s)));
+    private static MemoryStream Bytes(string s) => new(Encoding.ASCII.GetBytes(s));
+
+    private static UserVideoUploadCreateDto Meta(string course) => new()
+    {
+        Source = "chessly", VimeoId = "1037656602", Title = "Study 1", CourseId = course, CourseTitle = "Kurs " + course,
+        LessonId = "L-" + course, DurationSec = 536, Tracks = ["video"],
+    };
+
+    private static UserVideoClaimDto Claim(string course, string? sha, long bytes, double duration = 536)
+    {
+        var m = Meta(course);
+        return new UserVideoClaimDto
+        {
+            Source = m.Source, VimeoId = m.VimeoId, Title = "Eigener Titel " + course, CourseId = m.CourseId, CourseTitle = m.CourseTitle,
+            LessonId = m.LessonId, Proof = new UserVideoProofDto { FirstSegmentSha256 = sha, FirstSegmentBytes = bytes, DurationSec = duration },
+        };
+    }
+
+    /// <summary>Konto lädt hoch, Upload wird fertig; liefert die Video-Id.</summary>
+    private async Task<int> UploadAsync(AppUser u, string course, string track = Track, Action<UserVideoUploadCreateDto>? tweak = null)
+    {
+        var req = Meta(course);
+        tweak?.Invoke(req);
+        var up = await Uploads().CreateAsync(u.Id, req, default);
+        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, Bytes(track), default);
+        await Uploads().PutSubtitlesAsync(u.Id, up.UploadId, "en", Bytes("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHallo.\n"), default);
+        await Uploads().CompleteAsync(u.Id, up.UploadId, default);
+        await Finalizer().RunAsync(u.Id, up.UploadId, default);
+        var st = await Uploads().StatusAsync(u.Id, up.UploadId);
+        Assert.Equal("done", st.State);
+        return st.VideoId!.Value;
+    }
+
+    [Fact]
+    public async Task SecondUser_WithProof_GetsVideoImmediately_WithOwnMetadata()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        var annaVideo = await UploadAsync(anna, "A");
+
+        var lookup = await Sharing().LookupAsync(bert.Id, "chessly", "1037656602", default);
+        Assert.Equal(new UserVideoLookupDto(true, false, 536.6, 1080, true, null), lookup);
+        Assert.Equal(new UserVideoLookupDto(false, false, null, null, false, null),
+            await Sharing().LookupAsync(bert.Id, "chessly", "999", default));
+
+        var r = await Sharing().ClaimAsync(bert.Id, Claim("B", Sha(Init), Init.Length), default);
+
+        Assert.Equal("done", r.State);
+        Assert.False(r.AlreadyExists);
+        Assert.Equal(["en"], r.Subtitles);
+        Assert.Equal(1, _muxCalls);   // kein zweites Zusammenfügen
+        var bertVideo = r.VideoId!.Value;
+        Assert.NotEqual(annaVideo, bertVideo);
+        var mine = (await Videos().ListAsync(bert.Id, null, null, default)).Single();
+        Assert.Equal(("Eigener Titel B", "Kurs B", "L-B"), (mine.Title, mine.CourseTitle, mine.LessonId));
+        Assert.Equal("Kurs A", (await Videos().ListAsync(anna.Id, null, null, default)).Single().CourseTitle);
+        Assert.Equal("Hallo.", (await Videos().GetAsync(bert.Id, bertVideo, default)).Transcript);
+        Assert.Equal(await Videos().ResolveVideoAsync(anna.Id, annaVideo, default), await Videos().ResolveVideoAsync(bert.Id, bertVideo, default));
+        Assert.Equal(1, await _db.VideoFiles.CountAsync());
+
+        // Danach: mine, kein Nachweis mehr nötig; nochmal claim = schon da.
+        var after = await Sharing().LookupAsync(bert.Id, "chessly", "1037656602", default);
+        Assert.Equal((true, true, false, bertVideo), (after.Available, after.Mine, after.NeedsProof, after.VideoId));
+        Assert.True((await Sharing().ClaimAsync(bert.Id, Claim("B", null, 0), default)).AlreadyExists);
+    }
+
+    [Fact]
+    public async Task Claim_WrongOrMissingProof_403_WithoutHint()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        await UploadAsync(anna, "A");
+
+        foreach (var claim in new[]
+        {
+            Claim("B", Sha("FALSCH"), Init.Length),
+            Claim("B", Sha(Init), Init.Length + 1),             // Länge passt nicht zum Hash
+            Claim("B", Sha(Init), Init.Length, duration: 300),  // falsche Dauer
+            Claim("B", null, Init.Length),
+            Claim("B", Sha(Init), 0),
+        })
+        {
+            var ex = await Assert.ThrowsAsync<ForbiddenException>(() => Sharing().ClaimAsync(bert.Id, claim, default));
+            Assert.Equal("video_proof_mismatch", ex.Code);
+        }
+        var unknown = Claim("B", Sha(Init), Init.Length);
+        unknown.VimeoId = "42";
+        var ex2 = await Assert.ThrowsAsync<ForbiddenException>(() => Sharing().ClaimAsync(bert.Id, unknown, default));
+        Assert.Equal("video_proof_mismatch", ex2.Code);   // „gibt es nicht“ sieht genauso aus
+        Assert.Empty(await Videos().ListAsync(bert.Id, null, null, default));
+    }
+
+    [Fact]
+    public async Task Delete_OneOfTwo_KeepsFile_LastDeletesFile()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        var a = await UploadAsync(anna, "A");
+        var b = (await Sharing().ClaimAsync(bert.Id, Claim("B", Sha(Init), Init.Length), default)).VideoId!.Value;
+        var path = await Videos().ResolveVideoAsync(anna.Id, a, default);
+
+        await Videos().DeleteAsync(anna.Id, a, default);
+        Assert.True(File.Exists(path));
+        Assert.Equal(path, await Videos().ResolveVideoAsync(bert.Id, b, default));
+        Assert.Equal(1, await _db.VideoFiles.CountAsync());
+
+        await Videos().DeleteAsync(bert.Id, b, default);
+        Assert.False(File.Exists(path));
+        Assert.Empty(Directory.EnumerateFiles(Path.GetDirectoryName(path)!));   // auch .head und .vtt
+        Assert.Empty(_db.VideoFiles);
+    }
+
+    [Fact]
+    public async Task SecondUpload_SameTrackStart_OnlyLinks_DifferentTrackStart_NewFile()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        var cleo = await UserAsync("cleo");
+        await UploadAsync(anna, "A");
+        await UploadAsync(bert, "B");                                   // dieselbe Spur → nur verknüpft
+        Assert.Equal(1, _muxCalls);
+        Assert.Equal(1, await _db.VideoFiles.CountAsync());
+
+        await UploadAsync(cleo, "C", track: "OTHERINIT-720p-segments");   // andere Qualität → eigene Datei
+        Assert.Equal(2, _muxCalls);
+        Assert.Equal(2, await _db.VideoFiles.CountAsync());
+    }
+
+    [Fact]
+    public async Task FixedProof_OnlyFromAdmin()
+    {
+        var admin = await UserAsync("admin", admin: true);
+        var eve = await UserAsync("eve");
+        var bert = await UserAsync("bert");
+        const string vimeoInit = "VIMEO-INIT";
+        // Import: Spur ist eine fertige mp4, den Anfang der Vimeo-Spur bringt das Werkzeug als Hash mit.
+        await UploadAsync(admin, "A", track: "MP4FILE", tweak: r => { r.FirstSegmentSha256 = Sha(vimeoInit); r.FirstSegmentBytes = vimeoInit.Length; });
+        var r = await Sharing().ClaimAsync(bert.Id, Claim("B", Sha(vimeoInit), vimeoInit.Length), default);
+        Assert.Equal("done", r.State);
+
+        // Nicht-Admin: fester Nachweis wird ignoriert.
+        var file = await _db.VideoFiles.SingleAsync();
+        _db.UserVideos.RemoveRange(_db.UserVideos);
+        _db.VideoFiles.Remove(file);
+        await _db.SaveChangesAsync();
+        await UploadAsync(eve, "E", track: "MP4FILE", tweak: x => { x.FirstSegmentSha256 = Sha(vimeoInit); x.FirstSegmentBytes = vimeoInit.Length; });
+        Assert.Null((await _db.VideoFiles.SingleAsync()).ProofSha256);
+        await Assert.ThrowsAsync<ForbiddenException>(() => Sharing().ClaimAsync(bert.Id, Claim("B", Sha(vimeoInit), vimeoInit.Length), default));
+    }
+
+    [Fact]
+    public async Task Sweep_RemovesFileWithoutLinks_AfterAccountErasure()
+    {
+        var anna = await UserAsync("anna");
+        await UploadAsync(anna, "A");
+        var file = await _db.VideoFiles.SingleAsync();
+        var path = _paths.Resolve(file.FileName)!;
+        _db.UserVideos.RemoveRange(_db.UserVideos);   // wie UserVideoDataEraser
+        await _db.SaveChangesAsync();
+
+        await UserVideoOrphanSweep.RunAsync(_db, _paths, DateTime.UtcNow, default);
+        Assert.Equal(1, await _db.VideoFiles.CountAsync());           // jünger als eine Stunde: bleibt
+        await UserVideoOrphanSweep.RunAsync(_db, _paths, DateTime.UtcNow.AddHours(2), default);
+
+        Assert.Empty(_db.VideoFiles);
+        Assert.False(File.Exists(path));
+    }
+
+    [Theory]
+    [InlineData("Italian Center Attack", 1, "Chapter 1: The c3/d4 Italian", 3, "Study 3: 7...Nxe4?", "Italian Center Attack – 01 Chapter 1 The c3 d4 Italian – 03 Study 3 7...Nxe4")]
+    [InlineData(null, null, null, null, null, "Video 123")]
+    [InlineData("  Kurs  ", null, null, 2, null, "Kurs – 02")]
+    public void DownloadName_CourseChapterLesson_Sanitized(string? course, int? chNo, string? ch, int? lNo, string? lesson, string expected)
+        => Assert.Equal(expected, UserVideoService.DownloadName(course, chNo, ch, lNo, lesson, "123"));
+
+    [Fact]
+    public async Task Download_NameFromOwnMetadata_TranscriptShared()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        var a = await UploadAsync(anna, "A");
+        var b = (await Sharing().ClaimAsync(bert.Id, Claim("B", Sha(Init), Init.Length), default)).VideoId!.Value;
+
+        Assert.Equal("Kurs A – Study 1", await Videos().DownloadNameAsync(anna.Id, a, default));
+        Assert.Equal("Kurs B – Eigener Titel B", await Videos().DownloadNameAsync(bert.Id, b, default));
+        Assert.Equal("Hallo.", await Videos().TranscriptAsync(bert.Id, b, default));
+        await Assert.ThrowsAsync<NotFoundException>(() => Videos().DownloadNameAsync(bert.Id, a, default));   // fremde Verknüpfung
+        await Assert.ThrowsAsync<NotFoundException>(() => Videos().TranscriptAsync(bert.Id, a, default));
+    }
+}

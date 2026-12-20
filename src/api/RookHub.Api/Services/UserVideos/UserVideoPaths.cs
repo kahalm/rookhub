@@ -5,7 +5,8 @@ using RookHub.Api.Services.Ebooks;
 namespace RookHub.Api.Services.UserVideos;
 
 /// <summary>
-/// Die Ordner des Video-Archivs an EINER Stelle: fertige Videos unter <c>&lt;root&gt;/&lt;userId&gt;/</c>, offene Uploads unter
+/// Die Ordner des Video-Archivs an EINER Stelle: gemeinsame Dateien unter <c>&lt;root&gt;/files/&lt;quelle&gt;/</c> (Altbestand
+/// <c>&lt;root&gt;/&lt;userId&gt;/</c>), offene Uploads unter
 /// <c>&lt;root&gt;/uploads/&lt;userId&gt;/&lt;uploadId&gt;/</c>. Ids kommen nur geprüft hierher (Ziffern bzw. 32 Hex-Zeichen),
 /// so kann kein Pfad aus dem Ordner herausführen.
 /// </summary>
@@ -42,6 +43,13 @@ public class UserVideoPaths
     public string UserUploadsDir(int userId) =>
         Path.Combine(RequireRoot(), "uploads", userId.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
+    /// <summary>Unterordner der gemeinsamen Dateien (1.181.0): <c>&lt;root&gt;/files/&lt;quelle&gt;/</c>.</summary>
+    public const string SharedFolder = "files";
+
+    public string SharedDir(string source) =>
+        Path.Combine(RequireRoot(), SharedFolder, UserVideoSources.Normalize(source) ?? throw new NotFoundException("Unbekannte Quelle."));
+
+    /// <summary>Altbestand (vor 1.181.0): <c>&lt;root&gt;/&lt;userId&gt;/</c>.</summary>
     public string UserVideoDir(int userId) =>
         Path.Combine(RequireRoot(), userId.ToString(System.Globalization.CultureInfo.InvariantCulture));
 

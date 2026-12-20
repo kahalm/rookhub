@@ -10640,17 +10640,6 @@ namespace RookHub.Api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
-                    b.Property<double>("DurationSec")
-                        .HasColumnType("double");
-
-                    b.Property<string>("FileName")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
-
-                    b.Property<int?>("Height")
-                        .HasColumnType("int");
-
                     b.Property<string>("LessonId")
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
@@ -10665,27 +10654,20 @@ namespace RookHub.Api.Migrations
                     b.Property<string>("MarkersJson")
                         .HasColumnType("mediumtext");
 
-                    b.Property<long>("SizeBytes")
-                        .HasColumnType("bigint");
-
                     b.Property<string>("Source")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("varchar(16)");
-
-                    b.Property<string>("SubtitleLangs")
-                        .HasMaxLength(200)
-                        .HasColumnType("varchar(200)");
 
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("varchar(300)");
 
-                    b.Property<string>("Transcript")
-                        .HasColumnType("mediumtext");
-
                     b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VideoFileId")
                         .HasColumnType("int");
 
                     b.Property<string>("VimeoId")
@@ -10694,6 +10676,8 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("varchar(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("VideoFileId");
 
                     b.HasIndex("UserId", "Source", "CourseId");
 
@@ -10733,6 +10717,65 @@ namespace RookHub.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("UserViewStates");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.VideoFile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<double>("DurationSec")
+                        .HasColumnType("double");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<long?>("HeadBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int?>("Height")
+                        .HasColumnType("int");
+
+                    b.Property<long?>("ProofBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ProofSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("SubtitleLangs")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<string>("Transcript")
+                        .HasColumnType("mediumtext");
+
+                    b.Property<string>("VimeoId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Source", "VimeoId");
+
+                    b.ToTable("VideoFiles");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.VisitorDay", b =>
@@ -13917,6 +13960,14 @@ namespace RookHub.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.VideoFile", "File")
+                        .WithMany()
+                        .HasForeignKey("VideoFileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("File");
 
                     b.Navigation("User");
                 });

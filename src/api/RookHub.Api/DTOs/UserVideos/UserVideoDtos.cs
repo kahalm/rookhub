@@ -31,8 +31,8 @@ public sealed class UserVideoMarkerDto
     public double? EndSec { get; set; }
 }
 
-/// <summary>Rumpf von <c>POST /api/extension/videos/uploads</c>.</summary>
-public sealed class UserVideoUploadCreateDto
+/// <summary>Rumpf von <c>POST /api/extension/videos/uploads</c> (und Grundlage von <c>claim</c>).</summary>
+public class UserVideoUploadCreateDto
 {
     public string? Source { get; set; }
     [JsonConverter(typeof(StringOrNumberConverter))]
@@ -53,7 +53,38 @@ public sealed class UserVideoUploadCreateDto
     public int? Height { get; set; }
     public List<string>? Tracks { get; set; }
     public List<UserVideoMarkerDto>? Markers { get; set; }
+
+    /// <summary>
+    /// Fertiger Nachweis (SHA-256 hex der ersten <see cref="FirstSegmentBytes"/> Bytes der Vimeo-Spur) — NUR für
+    /// Admin-Konten (Import-Werkzeug: dort ist die Spur eine fertige mp4, den Anfang hat es selbst bei Vimeo geholt); bei
+    /// anderen Konten ignoriert. Normale Uploads brauchen das nicht: der Server merkt sich den Spur-Anfang selbst.
+    /// </summary>
+    public string? FirstSegmentSha256 { get; set; }
+    public long? FirstSegmentBytes { get; set; }
 }
+
+/// <summary>
+/// Zugriffsnachweis für <c>claim</c>: SHA-256 der ersten <see cref="FirstSegmentBytes"/> Bytes der Video-Spur (= ihr erster
+/// Teil: mit <c>#EXT-X-MAP</c> das Init-Segment, sonst das erste Segment) + Länge des Videos.
+/// </summary>
+public sealed class UserVideoProofDto
+{
+    public string? FirstSegmentSha256 { get; set; }
+    public long? FirstSegmentBytes { get; set; }
+    public double? DurationSec { get; set; }
+}
+
+/// <summary>Rumpf von <c>POST /api/extension/videos/claim</c>: Metadaten wie beim Upload + Nachweis.</summary>
+public sealed class UserVideoClaimDto : UserVideoUploadCreateDto
+{
+    public UserVideoProofDto? Proof { get; set; }
+}
+
+/// <summary>
+/// Antwort von <c>GET /api/extension/videos/lookup</c>. Nie: wer hochgeladen hat, fremde Metadaten. <c>height</c> nennt
+/// die Spur, deren erstes Segment der Nachweis braucht.
+/// </summary>
+public sealed record UserVideoLookupDto(bool Available, bool Mine, double? DurationSec, int? Height, bool NeedsProof, int? VideoId);
 
 public sealed class UserVideoKnownRequestDto
 {
@@ -99,3 +130,7 @@ public sealed record UserVideoDetailDto(UserVideoListItemDto Video, string? Tran
 public sealed record UserVideoSummaryDto(int Count, long TotalBytes);
 
 public sealed record UserVideoAccessTokenDto(string Token, DateTime ExpiresAt);
+
+/// <summary>Abspiel-Links für die Erweiterung (auch Gastprofile, 1.182.0): relativ zur RookHub-Adresse, mit Ausweis <c>?t=</c>.</summary>
+public sealed record UserVideoPlayLinkDto(string VideoUrl, string? SubtitlesUrl, string DownloadUrl, string? SubtitlesDownloadUrl,
+    string? TranscriptUrl, DateTime ExpiresAt);

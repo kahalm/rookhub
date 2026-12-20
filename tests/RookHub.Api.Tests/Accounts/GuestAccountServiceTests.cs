@@ -94,6 +94,30 @@ public class GuestAccountServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Merge_MovesVideoLinksWithMetadata_NoDuplicateWhenAccountHasVideo()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync("Chrome");
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        var f1 = new VideoFile { Source = "chessly", VimeoId = "111", FileName = "files/chessly/a.mp4", DurationSec = 60 };
+        var f2 = new VideoFile { Source = "chessly", VimeoId = "222", FileName = "files/chessly/b.mp4", DurationSec = 60 };
+        _db.VideoFiles.AddRange(f1, f2);
+        await _db.SaveChangesAsync();
+        _db.UserVideos.AddRange(
+            new UserVideo { UserId = guestId, VideoFileId = f1.Id, Source = "chessly", VimeoId = "111", Title = "Gast 1", CourseTitle = "Kurs G" },
+            new UserVideo { UserId = guestId, VideoFileId = f2.Id, Source = "chessly", VimeoId = "222", Title = "Gast 2" },
+            new UserVideo { UserId = target.Id, VideoFileId = f2.Id, Source = "chessly", VimeoId = "222", Title = "Konto 2" });
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.Equal(1, result.VideosMoved);
+        var mine = await _db.UserVideos.Where(v => v.UserId == target.Id).OrderBy(v => v.VimeoId).ToListAsync();
+        Assert.Equal([("111", "Gast 1", "Kurs G"), ("222", "Konto 2", null)], mine.Select(v => (v.VimeoId, v.Title, v.CourseTitle)));
+        Assert.Equal("222", (await _db.UserVideos.SingleAsync(v => v.UserId == guestId)).VimeoId);   // bleibt am Gast, keine Dublette
+    }
+
+    [Fact]
     public async Task Merge_MovesRepertoiresAndRows_RevokesGuestTokens()
     {
         var target = await RealUserAsync();

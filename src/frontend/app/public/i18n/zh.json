@@ -7046,6 +7046,16 @@
       "course": "本课程的视频",
       "repertoire": "本开局库的视频",
       "all": "我的全部视频"
+    },
+    "download": {
+      "menu": "下载：{{title}}",
+      "video": "视频 (.mp4)",
+      "subtitles": "字幕 (.vtt)",
+      "transcript": "文字稿 (.txt)",
+      "all": "全部下载",
+      "allConfirm": "下载全部 {{count}} 个视频（{{size}}）？它们会依次保存；浏览器可能会询问是否允许此页面下载多个文件。",
+      "allStarted": "已开始 {{count}} 个下载。",
+      "failed": "无法开始下载。"
     }
   }
 }

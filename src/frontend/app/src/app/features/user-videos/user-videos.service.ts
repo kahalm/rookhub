@@ -140,6 +140,19 @@ export class UserVideosService {
     return `${this.base}/${id}/video?t=${encodeURIComponent(token)}`;
   }
 
+  /** Als Anhang „Kurs – Kapitel – Lektion.mp4“ (Content-Disposition attachment, Bereichsanfragen bleiben). */
+  downloadUrl(id: number, token: string): string {
+    return `${this.videoUrl(id, token)}&download=1`;
+  }
+
+  subtitlesDownloadUrl(id: number, token: string): string {
+    return `${this.subtitlesUrl(id, token)}&download=1`;
+  }
+
+  transcriptUrl(id: number, token: string): string {
+    return `${this.base}/${id}/transcript?t=${encodeURIComponent(token)}`;
+  }
+
   subtitlesUrl(id: number, token: string, lang?: string | null): string {
     const l = lang ? `&lang=${encodeURIComponent(lang)}` : '';
     return `${this.base}/${id}/subtitles?t=${encodeURIComponent(token)}${l}`;

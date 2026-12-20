@@ -7046,6 +7046,16 @@
       "course": "Filmy do tego kursu",
       "repertoire": "Filmy do tego repertuaru",
       "all": "Wszystkie moje filmy"
+    },
+    "download": {
+      "menu": "Pobierz: {{title}}",
+      "video": "Wideo (.mp4)",
+      "subtitles": "Napisy (.vtt)",
+      "transcript": "Transkrypcja (.txt)",
+      "all": "Pobierz wszystko",
+      "allConfirm": "Pobrać wszystkie filmy ({{count}}, {{size}})? Zapisują się jeden po drugim; przeglądarka może zapytać, czy ta strona może pobrać wiele plików.",
+      "allStarted": "Rozpoczęto pobieranie: {{count}}.",
+      "failed": "Nie udało się rozpocząć pobierania."
     }
   }
 }

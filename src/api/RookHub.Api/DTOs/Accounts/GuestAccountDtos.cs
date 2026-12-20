@@ -40,6 +40,8 @@ public class GuestMergeResultDto
     public int CoursesMerged { get; set; }
     /// <summary>Übrige umgezogene Zeilen (Import-Verlauf, Trainingszeit, gemerkte Stellungen, Linien-Rohdaten …).</summary>
     public int RowsMoved { get; set; }
+    /// <summary>Video-Archiv (1.182.0): Video-Verknüpfungen, die ins Konto umgezogen sind (gleiches Video im Konto → bleibt am Gast).</summary>
+    public int VideosMoved { get; set; }
 }
 
 /// <summary><c>GET /api/extension/whoami</c>.</summary>

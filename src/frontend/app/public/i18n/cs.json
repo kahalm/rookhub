@@ -7046,6 +7046,16 @@
       "course": "Videa k tomuto kurzu",
       "repertoire": "Videa k tomuto repertoáru",
       "all": "Všechna moje videa"
+    },
+    "download": {
+      "menu": "Stáhnout: {{title}}",
+      "video": "Video (.mp4)",
+      "subtitles": "Titulky (.vtt)",
+      "transcript": "Přepis (.txt)",
+      "all": "Stáhnout vše",
+      "allConfirm": "Stáhnout všech {{count}} videí ({{size}})? Ukládají se jedno po druhém; prohlížeč se může zeptat, zda tato stránka smí stáhnout více souborů.",
+      "allStarted": "Spuštěno stahování: {{count}}.",
+      "failed": "Stahování se nepodařilo spustit."
     }
   }
 }

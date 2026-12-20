@@ -4,7 +4,8 @@ using RookHub.Api.Models;
 
 namespace RookHub.Api.Data.Configurations;
 
-// Video-Archiv (privat je Konto, 1.178.0): je Konto ein Video je Quelle + Vimeo-Kennung.
+// Video-Archiv (privat je Konto, 1.178.0): je Konto ein Video je Quelle + Vimeo-Kennung; seit 1.181.0 eine Verknüpfung
+// mit der gemeinsamen Datei (VideoFiles, eine je Quelle + Vimeo-Kennung + Spur).
 
 internal sealed class UserVideoConfiguration : IEntityTypeConfiguration<UserVideo>
 {
@@ -20,11 +21,23 @@ internal sealed class UserVideoConfiguration : IEntityTypeConfiguration<UserVide
         e.Property(v => v.ChapterTitle).HasMaxLength(300);
         e.Property(v => v.LessonId).HasMaxLength(100);
         e.Property(v => v.LessonTitle).HasMaxLength(300);
-        e.Property(v => v.FileName).HasMaxLength(200);
-        e.Property(v => v.SubtitleLangs).HasMaxLength(200);
-        e.Property(v => v.Transcript).HasColumnType("mediumtext");
+        e.HasOne(v => v.File).WithMany().HasForeignKey(v => v.VideoFileId).OnDelete(DeleteBehavior.Restrict);
         e.Property(v => v.MarkersJson).HasColumnType("mediumtext");
         e.HasIndex(v => new { v.UserId, v.Source, v.VimeoId }).IsUnique();
         e.HasIndex(v => new { v.UserId, v.Source, v.CourseId });
+    }
+}
+
+internal sealed class VideoFileConfiguration : IEntityTypeConfiguration<VideoFile>
+{
+    public void Configure(EntityTypeBuilder<VideoFile> e)
+    {
+        e.Property(f => f.Source).HasMaxLength(16);
+        e.Property(f => f.VimeoId).HasMaxLength(20);
+        e.Property(f => f.FileName).HasMaxLength(200);
+        e.Property(f => f.SubtitleLangs).HasMaxLength(200);
+        e.Property(f => f.Transcript).HasColumnType("mediumtext");
+        e.Property(f => f.ProofSha256).HasMaxLength(64);
+        e.HasIndex(f => new { f.Source, f.VimeoId });
     }
 }

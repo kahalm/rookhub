@@ -24,8 +24,59 @@ namespace RookHub.Api.Controllers.UserVideos;
 public class ExtensionVideosController : BaseApiController
 {
     private readonly UserVideoUploadService _uploads;
+    private readonly UserVideoSharingService _sharing;
+    private readonly UserVideoService _videos;
+    private readonly UserVideoAccessTokens _access;
 
-    public ExtensionVideosController(UserVideoUploadService uploads) => _uploads = uploads;
+    public ExtensionVideosController(UserVideoUploadService uploads, UserVideoSharingService sharing, UserVideoService videos,
+        UserVideoAccessTokens access)
+    {
+        _uploads = uploads;
+        _sharing = sharing;
+        _videos = videos;
+        _access = access;
+    }
+
+    /// <summary>
+    /// Abspielen und Herunterladen aus der Erweiterung (1.182.0, v. a. für Gastprofile ohne RookHub-Anmeldung): Links auf mp4,
+    /// Hauptuntertitel und Transkript eines EIGENEN Videos mit Ausweis <c>?t=</c> (12 h), je auch als Download. Fremdes Video → 404.
+    /// </summary>
+    [HttpGet("{videoId:int}/play-link")]
+    public async Task<ActionResult<UserVideoPlayLinkDto>> PlayLink(int videoId, CancellationToken ct)
+    {
+        var userId = GetUserId();
+        var detail = await _videos.GetAsync(userId, videoId, ct);
+        var (token, expires) = _access.Issue(userId);
+        var t = Uri.EscapeDataString(token);
+        Response.Headers.CacheControl = "no-store";
+        var subs = detail.Video.SubtitleLangs.Count > 0;
+        return Ok(new UserVideoPlayLinkDto(
+            $"/api/user-videos/{videoId}/video?t={t}",
+            subs ? $"/api/user-videos/{videoId}/subtitles?t={t}" : null,
+            $"/api/user-videos/{videoId}/video?t={t}&download=1",
+            subs ? $"/api/user-videos/{videoId}/subtitles?t={t}&download=1" : null,
+            string.IsNullOrWhiteSpace(detail.Transcript) ? null : $"/api/user-videos/{videoId}/transcript?t={t}",
+            expires));
+    }
+
+    /// <summary>
+    /// Liegt das Video schon in RookHub (1.181.0)? <c>{ available, mine, durationSec?, height?, needsProof, videoId? }</c> —
+    /// nie, wer es hochgeladen hat. <c>available &amp;&amp; needsProof</c> → mit Nachweis <c>claim</c>en statt hochladen.
+    /// </summary>
+    [HttpGet("lookup")]
+    public async Task<ActionResult<UserVideoLookupDto>> Lookup([FromQuery] string? source, [FromQuery] string? vimeoId, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(await _sharing.LookupAsync(GetUserId(), source, vimeoId, ct));
+    }
+
+    /// <summary>
+    /// Vorhandenes Video mit Zugriffsnachweis übernehmen (<c>proof: { firstSegmentSha256, firstSegmentBytes, durationSec }</c>)
+    /// → wie ein fertiger Upload (<c>state: "done", videoId</c>). Falscher Nachweis oder unbekannt → 403 <c>video_proof_mismatch</c>.
+    /// </summary>
+    [HttpPost("claim")]
+    public async Task<ActionResult<UserVideoUploadStatusDto>> Claim([FromBody] UserVideoClaimDto dto, CancellationToken ct)
+        => Ok(await _sharing.ClaimAsync(GetUserId(), dto, ct));
 
     /// <summary>Welche Videos (Quelle + Vimeo-Kennungen) liegen schon fertig vor?</summary>
     [HttpPost("known")]

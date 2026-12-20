@@ -8589,6 +8589,16 @@
       "course": "Videos zu diesem Kurs",
       "repertoire": "Videos zu diesem Repertoire",
       "all": "Alle meine Videos"
+    },
+    "download": {
+      "menu": "Herunterladen: {{title}}",
+      "video": "Video (.mp4)",
+      "subtitles": "Untertitel (.vtt)",
+      "transcript": "Transkript (.txt)",
+      "all": "Alle herunterladen",
+      "allConfirm": "Alle {{count}} Videos herunterladen ({{size}})? Sie werden nacheinander gespeichert; dein Browser fragt eventuell, ob diese Seite mehrere Dateien herunterladen darf.",
+      "allStarted": "{{count}} Downloads gestartet.",
+      "failed": "Der Download konnte nicht gestartet werden."
     }
   },
   "repcheckBye": {

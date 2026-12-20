@@ -65,6 +65,7 @@ public class EndpointAuthInventoryTests
         "GET /api/ebooks/{id:int}/cover",                            // EbooksController.GetCover
         "GET /api/ebooks/{id:int}/file",                             // EbooksController.GetFile
         "GET /api/user-videos/{id:int}/subtitles",                   // UserVideosController.Subtitles (<track src> ohne Header: Ausweis ?t=, Besitz je Anfrage)
+        "GET /api/user-videos/{id:int}/transcript",                  // UserVideosController.Transcript (Download-Link ohne Header: Ausweis ?t=, Besitz je Anfrage)
         "GET /api/user-videos/{id:int}/video",                       // UserVideosController.Video (<video src> ohne Header: Ausweis ?t=, Besitz je Anfrage)
         "GET /api/training-videos/{id:int}/video",                   // TrainingVideosController.Video (<video src> ohne Header: Ausweis ?t=, Besitz je Anfrage)
         "GET /api/training-videos/shared/{token}",                   // TrainingVideosController.Shared (Teilen-Link eines Eintrags, nur lesend, ohne Notizen)

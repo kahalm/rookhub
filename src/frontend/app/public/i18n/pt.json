@@ -7046,6 +7046,16 @@
       "course": "Vídeos deste curso",
       "repertoire": "Vídeos deste repertório",
       "all": "Todos os meus vídeos"
+    },
+    "download": {
+      "menu": "Baixar: {{title}}",
+      "video": "Vídeo (.mp4)",
+      "subtitles": "Legendas (.vtt)",
+      "transcript": "Transcrição (.txt)",
+      "all": "Baixar tudo",
+      "allConfirm": "Baixar todos os {{count}} vídeos ({{size}})? Eles são salvos um após o outro; o navegador pode perguntar se esta página pode baixar vários arquivos.",
+      "allStarted": "{{count}} downloads iniciados.",
+      "failed": "Não foi possível iniciar o download."
     }
   }
 }

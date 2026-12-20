@@ -176,10 +176,12 @@ public sealed class UserVideoUploadTests : IDisposable
         Assert.Equal("done", status.State);
         Assert.NotNull(status.VideoId);
         Assert.Equal(("VID", "AUD"), _muxer.Calls.Single());
-        var row = await _db.UserVideos.SingleAsync();
-        Assert.Equal("Hello there.", row.Transcript);
-        Assert.Equal("en-x-autogen", row.SubtitleLangs);
-        Assert.True(File.Exists(_paths.Resolve(row.FileName)));
+        var row = await _db.UserVideos.Include(v => v.File).SingleAsync();
+        Assert.Equal("Hello there.", row.File!.Transcript);
+        Assert.Equal("en-x-autogen", row.File.SubtitleLangs);
+        Assert.True(File.Exists(_paths.Resolve(row.File.FileName)));
+        Assert.StartsWith("files/chessly/", row.File.FileName);
+        Assert.Equal(3, row.File.HeadBytes);   // Spur-Anfang für den Nachweis weiterer Konten
 
         var detail = await Videos().GetAsync(u.Id, row.Id, default);
         Assert.Equal("Line A", detail.Markers.Single().Title);
@@ -228,13 +230,15 @@ public sealed class UserVideoUploadTests : IDisposable
         await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, Bytes("V"), default);
         await Uploads().CompleteAsync(u.Id, up.UploadId, default);
         await Finalizer().RunAsync(u.Id, up.UploadId, default);
-        var row = await _db.UserVideos.SingleAsync();
-        var path = _paths.Resolve(row.FileName)!;
+        var row = await _db.UserVideos.Include(v => v.File).SingleAsync();
+        var path = _paths.Resolve(row.File!.FileName)!;
 
         await Videos().DeleteAsync(u.Id, row.Id, default);
 
         Assert.Empty(_db.UserVideos);
+        Assert.Empty(_db.VideoFiles);
         Assert.False(File.Exists(path));
+        Assert.False(File.Exists(Path.ChangeExtension(path, ".head")));
     }
 
     [Theory]
@@ -259,11 +263,15 @@ public sealed class UserVideoUploadTests : IDisposable
         await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, Bytes("V"), default);
         await Uploads().CompleteAsync(u.Id, up.UploadId, default);
         await Finalizer().RunAsync(u.Id, up.UploadId, default);
-        var kept = _paths.Resolve((await _db.UserVideos.SingleAsync()).FileName)!;
-        var orphan = Path.Combine(_paths.UserVideoDir(u.Id), "deadbeef.mp4");
+        var kept = _paths.Resolve((await _db.VideoFiles.SingleAsync()).FileName)!;
+        var orphan = Path.Combine(Path.GetDirectoryName(kept)!, "deadbeef.mp4");
         await File.WriteAllTextAsync(orphan, "x");
         File.SetLastWriteTimeUtc(orphan, DateTime.UtcNow.AddHours(-2));
-        var fresh = Path.Combine(_paths.UserVideoDir(u.Id), "cafebabe.mp4");
+        Directory.CreateDirectory(_paths.UserVideoDir(u.Id));
+        var legacyOrphan = Path.Combine(_paths.UserVideoDir(u.Id), "0badf00d.mp4");
+        await File.WriteAllTextAsync(legacyOrphan, "x");
+        File.SetLastWriteTimeUtc(legacyOrphan, DateTime.UtcNow.AddHours(-2));
+        var fresh = Path.Combine(Path.GetDirectoryName(kept)!, "cafebabe.mp4");
         await File.WriteAllTextAsync(fresh, "x");
         var goneUserUploads = Path.Combine(_root, "uploads", "424242");
         Directory.CreateDirectory(goneUserUploads);
@@ -274,6 +282,7 @@ public sealed class UserVideoUploadTests : IDisposable
         Assert.True(File.Exists(kept));
         Assert.True(File.Exists(fresh));
         Assert.False(File.Exists(orphan));
+        Assert.False(File.Exists(legacyOrphan));
         Assert.False(Directory.Exists(goneUserUploads));
     }
 

@@ -8589,6 +8589,16 @@
       "course": "Videók ehhez a kurzushoz",
       "repertoire": "Videók ehhez a repertoárhoz",
       "all": "Összes videóm"
+    },
+    "download": {
+      "menu": "Letöltés: {{title}}",
+      "video": "Videó (.mp4)",
+      "subtitles": "Felirat (.vtt)",
+      "transcript": "Átirat (.txt)",
+      "all": "Összes letöltése",
+      "allConfirm": "Mind a(z) {{count}} videó letöltése ({{size}})? Egymás után mentődnek; a böngésző megkérdezheti, hogy ez az oldal tölthet-e le több fájlt.",
+      "allStarted": "{{count}} letöltés elindítva.",
+      "failed": "A letöltést nem sikerült elindítani."
     }
   },
   "repcheckBye": {

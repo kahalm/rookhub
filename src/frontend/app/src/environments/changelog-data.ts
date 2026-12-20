@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.182.0', date: '2026-12-20', changes: [
+      {
+        en: 'Video archive: a lesson video is now stored only once. If someone else has already saved the same video, RepCheck gets it for you right away without downloading it again. It only has to show that you have access to the course yourself (a check on the first bytes of the video). Your own course and lesson details stay yours, and nobody can see who saved a video first. Deleting a video only removes it from your list; the file is deleted once nobody uses it any more. Guest profiles in RepCheck can save videos too, and when you connect your account, they move over with it. New: download your videos from RookHub — each video as .mp4 named after course, chapter and lesson, plus subtitles (.vtt) and transcript (.txt), or „Download all“ for a whole course (one file after another).',
+        de: 'Video-Archiv: Ein Lektionsvideo wird jetzt nur noch einmal gespeichert. Hat es schon jemand anderes gesichert, bekommt RepCheck es für dich sofort, ohne es neu herunterzuladen. Es muss nur zeigen, dass du selbst Zugang zum Kurs hast (Prüfung über die ersten Bytes des Videos). Deine Kurs- und Lektionsangaben bleiben deine eigenen, und wer ein Video zuerst gesichert hat, sieht niemand. Löschen nimmt das Video nur aus deiner Liste; die Datei verschwindet erst, wenn es niemand mehr nutzt. Auch Gastprofile in RepCheck können Videos sichern, und beim Verbinden mit deinem Konto ziehen sie mit um. Neu: Videos aus RookHub herunterladen — je Video als .mp4 mit Kurs, Kapitel und Lektion im Namen, dazu Untertitel (.vtt) und Transkript (.txt), oder „Alle herunterladen“ für einen ganzen Kurs (eine Datei nach der anderen).',
+      },
+    ],
+  },
+  {
     version: '1.181.1', date: '2026-12-20', changes: [
       {
         en: 'My videos: the hint text of the empty list is readable again in older browsers (Chrome 111, e.g. Boox e-readers).',
