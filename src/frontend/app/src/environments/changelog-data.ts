@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.176.1', date: '2026-12-20', changes: [
+      {
+        en: 'Internal: the square picking of the course quiz uses signal inputs (fixes the red build of 1.176.0).',
+        de: 'Intern: das Felder-Antippen im Kurs-Quiz nutzt Signal-Eingaben (behebt den roten Build von 1.176.0).',
+      },
+    ],
+  },
+  {
     version: '1.176.0', date: '2026-12-20', changes: [
       {
         en: 'Courses from chessly.com (via RepCheck 1.83.0): drills and quizzes now play the opponent’s move first, as on chessly — you solve with the other side instead of being asked one move too early. Studies are walk-through lines. Quizzes are asked as on chessly: choose an answer (with explanation, arrows and the answer move on the board) or tap the squares on the board; the first answer counts. Fetching the course again with RepCheck updates the existing lines in place, progress is kept.',

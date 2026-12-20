@@ -1,6 +1,6 @@
 import {
   Component, ElementRef, EventEmitter, HostListener, Input, OnChanges,
-  OnDestroy, AfterViewInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, inject, input } from '@angular/core';
+  OnDestroy, AfterViewInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, inject, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bounds';
@@ -47,8 +47,8 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
       <app-board-overlay>
         <app-board-marks [orientation]="orientation" [selected]="vizSelectedSquare" [current]="currentPieceMark"
                          [premove]="vizPremove" />
-        @if (squarePick) {
-          <app-board-square-pick [orientation]="orientation" [selected]="squarePickSelected" [disabled]="squarePickDisabled"
+        @if (squarePick()) {
+          <app-board-square-pick [orientation]="orientation" [selected]="squarePickSelected()" [disabled]="squarePickDisabled()"
                                  (picked)="squarePicked.emit($event)" />
         }
         @if (pendingPromotion) {
@@ -203,10 +203,10 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
 
   @Output() moveMade = new EventEmitter<{ orig: Key; dest: Key; promotion?: string }>();
   /** Felder anklicken statt ziehen (Felderfrage eines Kurs-Quiz, 1.176.0) — Brett dazu `viewOnly`. */
-  @Input() squarePick = false;
-  @Input() squarePickSelected: readonly string[] = [];
-  @Input() squarePickDisabled = false;
-  @Output() squarePicked = new EventEmitter<string>();
+  readonly squarePick = input(false);
+  readonly squarePickSelected = input<readonly string[]>([]);
+  readonly squarePickDisabled = input(false);
+  readonly squarePicked = output<string>();
 
   @ViewChild('boardEl') boardEl!: ElementRef<HTMLElement>;
 
