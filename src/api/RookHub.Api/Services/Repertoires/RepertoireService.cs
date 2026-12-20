@@ -545,9 +545,9 @@ public class RepertoireService
     /// Liste der Repertoires fuer einen Extension-Client. <paramref name="kind"/> filtert auf
     /// eine Kategorie (z. B. <see cref="RepertoireKind.Opening"/>); <c>null</c> = alle Kinds.
     /// </summary>
-    public async Task<List<ExtensionRepertoireDto>> GetExtensionListAsync(int userId, RepertoireKind? kind = null)
+    public async Task<List<ExtensionRepertoireDto>> GetExtensionListAsync(int userId, RepertoireKind? kind = null, bool all = false)
     {
-        var q = _db.Repertoires.Where(r => r.UserId == userId && r.UseForExtension);
+        var q = _db.Repertoires.Where(r => r.UserId == userId && (all || r.UseForExtension));
         if (kind.HasValue)
             q = q.Where(r => r.Kind == kind.Value);
         return await q
@@ -558,8 +558,34 @@ public class RepertoireService
                 FileCount = r.Files.Count,
                 Kind = r.Kind,
                 TotalSizeBytes = r.Files.Sum(f => f.FileSize),
-                ChessableCourseId = r.ChessableCourseId
+                ChessableCourseId = r.ChessableCourseId,
+                UseForExtension = r.UseForExtension,
             })
             .ToListAsync();
+    }
+
+    /// <summary>Ids der eigenen Repertoires, die auf dem Chessable-Kurs <paramref name="bid"/> beruhen (<c>ChessableCourseId</c>) —
+    /// vor und nach einem Browser-Import verglichen, um ein NEU angelegtes zu erkennen (1.179.0).</summary>
+    public async Task<HashSet<int>> ChessableRepertoireIdsAsync(int userId, string bid, CancellationToken ct = default)
+        => (await _db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && r.ChessableCourseId == bid)
+            .Select(r => r.Id).ToListAsync(ct)).ToHashSet();
+
+    /// <summary>
+    /// RepCheck „Neue Repertoires automatisch für die Prüfung verwenden" (1.179.0): markiert die eben NEU angelegten Repertoires
+    /// <paramref name="ids"/> für die Erweiterung — nur eigene, nur Eröffnungs-Repertoires, nur wenn noch aus — und verwirft das
+    /// Positions-Set. Liefert die Zahl der umgeschalteten.
+    /// </summary>
+    public async Task<int> MarkNewForExtensionAsync(int userId, IEnumerable<int> ids, CancellationToken ct = default)
+    {
+        var list = ids.Distinct().ToList();
+        if (list.Count == 0) return 0;
+        var reps = await _db.Repertoires
+            .Where(r => r.UserId == userId && list.Contains(r.Id) && r.Kind == RepertoireKind.Opening && !r.UseForExtension)
+            .ToListAsync(ct);
+        foreach (var r in reps) r.UseForExtension = true;
+        if (reps.Count == 0) return 0;
+        await _db.SaveChangesAsync(ct);
+        _analyzeCache.Invalidate(userId);
+        return reps.Count;
     }
 }

@@ -125,6 +125,46 @@ public class GuestAccountServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Merge_MovesSavedGamesAnalysesWatchersNotificationsAndSharedLines()
+    {
+        // Seit 1.179.0 dürfen Gäste Partien speichern/analysieren und Linien teilen — das muss bei der Übernahme mitkommen.
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync("Chrome");
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        var analysis = new GameAnalysis { UserId = guestId, Pgn = "1. e4 *", StartFen = "start" };
+        _db.GameAnalyses.Add(analysis);
+        await _db.SaveChangesAsync();
+        _db.SavedGames.AddRange(
+            new SavedGame { UserId = guestId, Source = "lichess", ExternalId = "neu12345", Pgn = "1. e4 *", ShareToken = "tok-neu", GameAnalysisId = analysis.Id },
+            new SavedGame { UserId = guestId, Source = "lichess", ExternalId = "beide123", Pgn = "1. d4 *", ShareToken = "tok-gast" },
+            new SavedGame { UserId = guestId, Source = "lichess", Pgn = "1. c4 *", ShareToken = "tok-ohne" },
+            new SavedGame { UserId = target.Id, Source = "lichess", ExternalId = "beide123", Pgn = "1. d4 *", ShareToken = "tok-konto" });
+        _db.GameAnalysisWatchers.Add(new GameAnalysisWatcher { UserId = guestId, GameAnalysisId = analysis.Id, Link = "/games/1" });
+        _db.Notifications.Add(new Notification { UserId = guestId, Type = NotificationType.GameAnalysisFinished });
+        _db.SharedLines.AddRange(
+            new SharedLine { OwnerUserId = guestId, LineHash = "a", ShareToken = "l-a", Pgn = "1. e4 *" },
+            new SharedLine { OwnerUserId = guestId, LineHash = "b", ShareToken = "l-b", Pgn = "1. d4 *" },
+            new SharedLine { OwnerUserId = target.Id, LineHash = "b", ShareToken = "l-b2", Pgn = "1. d4 *" });
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.True(result.Merged);
+        var games = await _db.SavedGames.AsNoTracking().ToListAsync();
+        Assert.Equal(target.Id, games.Single(g => g.ShareToken == "tok-neu").UserId);
+        Assert.Equal(analysis.Id, games.Single(g => g.ShareToken == "tok-neu").GameAnalysisId);   // Verknüpfung + Link bleiben
+        Assert.Equal(target.Id, games.Single(g => g.ShareToken == "tok-ohne").UserId);
+        Assert.Equal(guestId, games.Single(g => g.ShareToken == "tok-gast").UserId);           // Konto hat die Partie schon
+        Assert.Equal(target.Id, (await _db.GameAnalyses.AsNoTracking().SingleAsync()).UserId);
+        Assert.Equal(target.Id, (await _db.GameAnalysisWatchers.AsNoTracking().SingleAsync()).UserId);
+        Assert.Equal(target.Id, (await _db.Notifications.AsNoTracking().SingleAsync()).UserId);
+        var lines = await _db.SharedLines.AsNoTracking().ToListAsync();
+        Assert.Equal(target.Id, lines.Single(l => l.ShareToken == "l-a").OwnerUserId);
+        Assert.Equal(guestId, lines.Single(l => l.ShareToken == "l-b").OwnerUserId);             // gleiche Linie im Konto
+        Assert.Equal(6, result.RowsMoved);
+    }
+
+    [Fact]
     public async Task Merge_ExternalCourseAsCourse_ImportedIntoAccount()
     {
         // course-import mit Ziel „course" (1.173.0): der Kurs des Gasts kommt als Kurs ins Konto.

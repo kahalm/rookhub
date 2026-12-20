@@ -233,6 +233,8 @@ public partial class ExternalCourseImportService
             var name = (dto.CourseName ?? string.Empty).Trim();
             if (name.Length == 0) name = courseId;
             var created = await _repertoires.CreateFromPgnAsync(userId, name, fileName, pgn, KindFor(dto.Kind), MaxCourseChars);
+            // RepCheck-Einstellung (1.179.0): nur beim ANLEGEN, nur Eröffnung (MarkNewForExtensionAsync prüft die Art).
+            if (dto.UseForExtension == true) await _repertoires.MarkNewForExtensionAsync(userId, [created.Id], ct);
             return new ExternalCourseImportResultDto { RepertoireId = created.Id, Name = created.Name, Created = true, Games = games };
         }
 

@@ -113,7 +113,24 @@ public partial class ExtensionController
         var target = dto.Target == "book" ? "book" : "repertoire";
         // Kursname aus den Linien selbst (game.name) vor dem der Extension — siehe ChessableLineJson.
         var courseName = ChessableLineJson.ResolveCourseName(dto.CourseName, chapters.SelectMany(c => c.Lines ?? new List<string>()));
-        return await ParseAndImportAsync(userId, dto.Bid, target, courseName, chapters, ct);
+        var before = await NewRepertoireWatchAsync(userId, dto.Bid, target, dto.UseForExtension, ct);
+        var result = await ParseAndImportAsync(userId, dto.Bid, target, courseName, chapters, ct);
+        await MarkNewRepertoiresAsync(userId, dto.Bid, before, ct);
+        return result;
+    }
+
+    /// <summary>Vor einem Import (1.179.0): die schon vorhandenen Repertoires des Kurses — <c>null</c>, wenn nichts zu markieren ist
+    /// (Ziel Buch oder RepCheck will es nicht bzw. kennt das Feld nicht).</summary>
+    private async Task<HashSet<int>?> NewRepertoireWatchAsync(int userId, string bid, string? target, bool? useForExtension, CancellationToken ct)
+        => useForExtension == true && target != "book" ? await _repertoireService.ChessableRepertoireIdsAsync(userId, bid, ct) : null;
+
+    /// <summary>Nach dem Import: was jetzt neu dazukam, für die Erweiterung markieren (nur Eröffnung, nie beim Update).</summary>
+    private async Task MarkNewRepertoiresAsync(int userId, string bid, HashSet<int>? before, CancellationToken ct)
+    {
+        if (before is null) return;
+        var after = await _repertoireService.ChessableRepertoireIdsAsync(userId, bid, ct);
+        after.ExceptWith(before);
+        await _repertoireService.MarkNewForExtensionAsync(userId, after, ct);
     }
 
     /// <summary>
@@ -328,7 +345,9 @@ public partial class ExtensionController
             return BadRequest(new { message = "sessionId and valid bid required." });
 
         var userId = GetUserId();
+        var before = await NewRepertoireWatchAsync(userId, dto.Bid, dto.Target, dto.UseForExtension, ct);
         var outcome = await _chessableImport.HandleIngestChunkAsync(_ingestSessions, userId, dto, _logger, ct);
+        await MarkNewRepertoiresAsync(userId, dto.Bid, before, ct);
         return outcome.Kind switch
         {
             ChessableChunkOutcomeKind.Ack => Ok(outcome.Ack),
@@ -382,7 +401,9 @@ public partial class ExtensionController
 
         // Kursname aus den Linien selbst (game.name) vor dem der Extension — siehe ChessableLineJson.
         var name = ChessableLineJson.ResolveCourseName(dto.CourseName, chapters.SelectMany(c => c.Lines ?? new List<string>()), parsed.Name) ?? parsed.Name;
+        var before = await NewRepertoireWatchAsync(userId, dto.Bid, target, dto.UseForExtension, ct);
         var live = await _chessableImport.AppendLiveAsync(userId, dto.Bid, parsed.Pgn, name, target, ct);
+        await MarkNewRepertoiresAsync(userId, dto.Bid, before, ct);
         return Ok(new ChessableLiveIngestResultDto(live.Imported, live.ResultId, live.Target, parsed.LineCount, live.Linked));
     }
 }

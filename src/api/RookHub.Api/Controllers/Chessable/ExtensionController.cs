@@ -72,8 +72,10 @@ public partial class ExtensionController : BaseApiController
     /// String-Repraesentation von <see cref="RepertoireKind"/> (z. B. <c>opening</c>,
     /// case-insensitive). Ohne Filter werden alle Kinds zurueckgegeben.
     /// </summary>
+    /// <para>Mit <paramref name="all"/> (1.179.0, RepCheck-Leerzustand) ALLE eigenen Repertoires samt <c>useForExtension</c> je
+    /// Eintrag — RepCheck zeigt dann je Repertoire den Schalter „für Prüfung verwenden"; ohne nur die markierten wie bisher.</para>
     [HttpGet("repertoires")]
-    public async Task<ActionResult<List<ExtensionRepertoireDto>>> GetRepertoires([FromQuery] string? kind = null)
+    public async Task<ActionResult<List<ExtensionRepertoireDto>>> GetRepertoires([FromQuery] string? kind = null, [FromQuery] bool all = false)
     {
         RepertoireKind? kindFilter = null;
         if (!string.IsNullOrWhiteSpace(kind))
@@ -82,7 +84,27 @@ public partial class ExtensionController : BaseApiController
                 return BadRequest(new { message = "Invalid kind. Allowed: None, Opening, Middlegame, Endgame." });
             kindFilter = parsed;
         }
-        return Ok(await _repertoireService.GetExtensionListAsync(GetUserId(), kindFilter));
+        return Ok(await _repertoireService.GetExtensionListAsync(GetUserId(), kindFilter, all));
+    }
+
+    /// <summary>
+    /// „Für Prüfung verwenden" aus RepCheck (1.179.0, Leerzustand im Popup): setzt <c>UseForExtension</c> eines EIGENEN
+    /// Repertoires (Konto oder Gast) über denselben Weg wie der Bearbeiten-Dialog (<see cref="RepertoireService.UpdateAsync"/>,
+    /// verwirft das Positions-Set). Fremdes oder unbekanntes Repertoire → 404, fehlender Wert → 400.
+    /// </summary>
+    [HttpPut("repertoires/{id:int}/use-for-extension")]
+    public async Task<ActionResult<ExtensionUseForExtensionDto>> SetUseForExtension(int id, [FromBody] ExtensionUseForExtensionInputDto? dto)
+    {
+        if (dto?.UseForExtension is not bool value) return BadRequest(new { message = "useForExtension required." });
+        try
+        {
+            var rep = await _repertoireService.UpdateAsync(id, GetUserId(), new UpdateRepertoireDto { UseForExtension = value });
+            return Ok(new ExtensionUseForExtensionDto { Id = rep.Id, UseForExtension = rep.UseForExtension });
+        }
+        catch (RookHub.Api.Exceptions.NotFoundException)
+        {
+            return NotFound(new { message = "Repertoire not found." });
+        }
     }
 
     [HttpGet("repertoires/{id}/pgn")]
@@ -196,8 +218,9 @@ public partial class ExtensionController : BaseApiController
     /// Der Client schickt die SAN-Zugliste + Best-Effort-Metadaten; der Server baut das PGN und
     /// vergibt ein ShareToken. Dedup über (User, Source, ExternalId). Sichtbar im Bereich „Partien".
     /// </summary>
+    // Seit 1.179.0 auch für Gastprofile (Vorgabe des Users 20.12.2026: „Gäste dürfen vorerst alles"); guest/merge zieht die
+    // Partien samt Analyse und Teilen-Link ins Konto um.
     [HttpPost("games")]
-    [RequireRealAccount]   // Gastprofil: gespeicherte Partien bekommen einen Teilen-Link (1.171.0)
     public async Task<ActionResult<SavedGameDetailDto>> SaveGame([FromBody] SaveGameInputDto dto, CancellationToken ct = default)
     {
         if (dto == null) return BadRequest(new { message = "Body required." });
@@ -228,7 +251,6 @@ public partial class ExtensionController : BaseApiController
     /// illegalem oder zu langem Zug und zu großem PGN; der Rumpf ist auf 64 KB gedeckelt (600 Züge sind ~6 KB).
     /// </summary>
     [HttpPost("share-line")]
-    [RequireRealAccount]
     [RequestSizeLimit(ShareLineRequestLimit)]
     public async Task<ActionResult<ShareLineResultDto>> ShareLine([FromBody] ShareExtensionLineInputDto dto, CancellationToken ct)
     {
@@ -316,7 +338,6 @@ public partial class ExtensionController : BaseApiController
     /// dort dann ein Haekchen statt des Sende-Knopfs — und, wenn eine Analyse laeuft, deren Fortschritt.
     /// </summary>
     [HttpPost("games/known")]
-    [RequireRealAccount]
     public async Task<ActionResult<List<KnownGameDto>>> KnownGames([FromBody] KnownGamesInputDto dto, CancellationToken ct)
     {
         if (dto == null) return BadRequest(new { message = "Body required." });
@@ -332,7 +353,6 @@ public partial class ExtensionController : BaseApiController
     /// weil das API-Token der Erweiterung nur die Extension-Flaeche erreicht (<c>PatScopeFenceMiddleware</c>).
     /// </summary>
     [HttpPost("games/{id:int}/analyze")]
-    [RequireRealAccount]
     public async Task<ActionResult<GameAnalyzeResultDto>> AnalyzeSavedGame(int id, CancellationToken ct)
     {
         var result = await _savedGameService.AnalyzeAsync(GetUserId(), id, ct);

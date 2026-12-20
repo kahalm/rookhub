@@ -121,6 +121,8 @@ public class RepertoireAnalyzeService
         {
             RepertoireFileCount = set.FileCount,
             RepertoireTruncated = set.Truncated,
+            // Leerzustand (1.179.0): ohne markierte Datei dieser Art kann nichts geprüft werden — erkennbar statt stumm.
+            Code = set.FileCount == 0 ? AnalyzeGameResponseDto.CodeNoRepertoire : null,
         };
 
         if (dto.Moves.Count == 0) return response;

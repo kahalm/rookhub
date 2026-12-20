@@ -52,7 +52,10 @@ public record ChessableCourseDataDto(string Bid, string Name, string Mode, int C
 /// die getGame-Antworten (<see cref="ChessableIngestChapter.Lines"/>) in getList-Reihenfolge. RookHub reicht
 /// sie an den fetch-freien piratechess-Parser durch und importiert das PGN als Repertoire (<c>Target</c>
 /// "repertoire", Default) bzw. Buch/Kurs ("book"). Kein serverseitiger Chessable-Abruf/VPN.</summary>
-public record ChessableIngestRequest(string Bid, string? Target, string? CourseName, List<ChessableIngestChapter>? Chapters);
+/// <remarks><c>UseForExtension</c> (1.179.0): legt der Import das Repertoire NEU an und ist es <c>true</c>, wird es für die
+/// Erweiterung markiert (RepCheck-Einstellung „Neue Repertoires automatisch für die Prüfung verwenden"); fehlt es, bleibt es aus.</remarks>
+public record ChessableIngestRequest(string Bid, string? Target, string? CourseName, List<ChessableIngestChapter>? Chapters,
+    bool? UseForExtension = null);
 /// <remarks><c>LineOids</c> (seit RepCheck 1.57.0) trägt je Linie ihre Chessable-oid, parallel zu <c>Lines</c>:
 /// piratechess ordnet die Linien dann über die oid statt über ihre Position zu (vorher landete ein Teil der Linien
 /// eines Kapitels unter fremder oid). Eine Linie darf dann <c>null</c> sein — ihr Inhalt kommt aus dem geteilten
@@ -81,7 +84,7 @@ public record ChessableIngestResultDto(
 public record ChessableIngestChunkRequest(
     string SessionId, string Bid, string? Target, string? CourseName, ChessableIngestChapter? Chapter, bool Final,
     string? CourseJson = null, bool Complete = false, bool Aborted = false, string? ChapterKey = null,
-    bool Partial = false);
+    bool Partial = false, bool? UseForExtension = null);
 
 /// <summary>Welche Linien (Chessable-oids) liegen schon im geteilten piratechess-Rohdaten-Cache? Die Extension
 /// überspringt dafür den Chessable-Abruf. Antwort: die gecachte Teilmenge — nur die Existenz, nie der Inhalt.
@@ -106,7 +109,8 @@ public record ChessableProgressDto(bool Book, bool Repertoire, List<string> Oids
 /// (nicht am Ende) — sie werden direkt ans bestehende Repertoire angehängt (bzw. legen es bei der ersten
 /// Linie an), sodass es live mitwächst. <c>Chapters</c> enthält nur die NEUEN Linien (je Kapitel getList +
 /// getGame). Kein Import-Datensatz/keine Benachrichtigung je Aufruf; serverseitig zugtext-dedupliziert.</summary>
-public record ChessableLiveIngestRequest(string Bid, string? Target, string? CourseName, List<ChessableIngestChapter>? Chapters);
+public record ChessableLiveIngestRequest(string Bid, string? Target, string? CourseName, List<ChessableIngestChapter>? Chapters,
+    bool? UseForExtension = null);
 
 /// <summary>Ergebnis eines Live-Append: tatsächlich NEU hinzugefügte Linien + Ziel-Id; <c>Linked</c> = vorhandene
 /// Linien, die ihre Chessable-oid nachgetragen bekamen (RepCheck nennt sie in der Abschlussmeldung).</summary>

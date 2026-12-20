@@ -20,6 +20,11 @@ public class ExternalCourseImportInputDto
     [System.ComponentModel.DataAnnotations.MaxLength(20)]
     public string? Target { get; set; }
     public string Pgn { get; set; } = string.Empty;
+    /// <summary>
+    /// RepCheck-Einstellung „Neue Repertoires automatisch für die Prüfung verwenden" (1.179.0): <c>true</c> markiert ein dabei NEU
+    /// angelegtes Eröffnungs-Repertoire für die Erweiterung. Nie bei Updates; fehlt das Feld (ältere RepCheck), bleibt es aus.
+    /// </summary>
+    public bool? UseForExtension { get; set; }
 
     /// <summary>
     /// Teil-Upload (1.177.0, RepCheck ≥ 1.84.0): ein großer Kurs kommt in <see cref="Parts"/> Anfragen mit derselben

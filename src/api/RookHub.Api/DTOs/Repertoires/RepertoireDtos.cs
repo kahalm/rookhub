@@ -175,6 +175,21 @@ public class ExtensionRepertoireDto
     /// <summary>Summe aller File-Groessen — Hinweis fuer den Client (Soft-Limit-Warning).</summary>
     public long TotalSizeBytes { get; set; }
     public string? ChessableCourseId { get; set; }
+    /// <summary>Wird das Repertoire von der Erweiterung geprüft? Ohne <c>all</c> immer <c>true</c> (1.179.0).</summary>
+    public bool UseForExtension { get; set; }
+}
+
+/// <summary>Rumpf von <c>PUT /api/extension/repertoires/{id}/use-for-extension</c> (1.179.0).</summary>
+public class ExtensionUseForExtensionInputDto
+{
+    public bool? UseForExtension { get; set; }
+}
+
+/// <summary>Antwort von <c>PUT /api/extension/repertoires/{id}/use-for-extension</c>.</summary>
+public class ExtensionUseForExtensionDto
+{
+    public int Id { get; set; }
+    public bool UseForExtension { get; set; }
 }
 
 /// <summary>
@@ -209,6 +224,14 @@ public class AnalyzeGameResponseDto
     /// <summary>Das Positions-Set ist nur ein Teil des Repertoires — zu viel PGN oder zu viele Stellungen
     /// (Deckel in <see cref="Services.RepertoireAnalyzeService"/>). Eine Abweichung kann dann auch eine Lücke sein.</summary>
     public bool RepertoireTruncated { get; set; }
+    /// <summary>
+    /// <see cref="CodeNoRepertoire"/> (1.179.0), wenn das Konto (oder der Gast) KEIN für die Erweiterung markiertes Repertoire
+    /// dieser Art hat — RepCheck zeigt dann den Leerzustand statt eines stummen ✗. Sonst <c>null</c>.
+    /// </summary>
+    public string? Code { get; set; }
+
+    /// <summary>Wert von <see cref="Code"/> für „kein markiertes Repertoire" (Vertrag mit RepCheck).</summary>
+    public const string CodeNoRepertoire = "no_repertoire";
 }
 
 /// <summary>Eingabe fuer „Remember line": eine auf chessable.com gemerkte Stellung

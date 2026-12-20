@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.179.0', date: '2026-12-20', changes: [
+      {
+        en: 'RepCheck for new users and guests: courses fetched with RepCheck (Chessable, chess.com courses, chessiverse, Chessly) can now be used for the repertoire check right away — RepCheck sends its new setting „Use new repertoires for the check automatically“ (on by default) and RookHub switches a newly created opening repertoire on. When there is no repertoire to check against, RookHub now says so, and RepCheck can list your repertoires and switch each one on for the check. Guest profiles may now do everything a connected account can (save games, analyse them, share lines); connecting an account later takes these games, analyses and shared lines over as well.',
+        de: 'RepCheck für neue Nutzer und Gäste: Mit RepCheck geholte Kurse (Chessable, chess.com-Kurse, chessiverse, Chessly) lassen sich jetzt sofort für die Repertoire-Prüfung verwenden — RepCheck schickt seine neue Einstellung „Neue Repertoires automatisch für die Prüfung verwenden“ (standardmäßig an) mit, und RookHub schaltet ein neu angelegtes Eröffnungs-Repertoire dafür ein. Gibt es kein Repertoire zum Prüfen, sagt RookHub das jetzt ausdrücklich, und RepCheck kann deine Repertoires auflisten und jedes einzeln für die Prüfung einschalten. Gastprofile dürfen jetzt alles, was ein verbundenes Konto darf (Partien speichern, analysieren lassen, Linien teilen); verbindest du später ein Konto, werden auch diese Partien, Analysen und geteilten Linien übernommen.',
+      },
+    ],
+  },
+  {
     version: '1.178.0', date: '2026-12-20', changes: [
       {
         en: 'Video archive (server side): the RepCheck browser extension can now save the videos of your purchased chessly and Chessable lessons to RookHub. The extension downloads them in your browser and sends them in resumable parts; RookHub joins picture and sound without re-encoding, checks the length and keeps the subtitles as a transcript. Videos are private — only the account that uploaded them can see or play them.',

@@ -233,12 +233,13 @@ public class ExtensionGuestControllerTests : IDisposable
     }
 
     [Fact]
-    public void ShareAndGameEndpoints_CarryRequireRealAccount()
+    public void ShareAndGameEndpoints_OpenForGuests_Since1179()
     {
+        // Bis 1.178 trugen sie [RequireRealAccount]; seit 1.179.0 dürfen Gäste alles (Vorgabe des Users 20.12.2026).
         foreach (var name in new[] { "SaveGame", "ShareLine", "KnownGames", "AnalyzeSavedGame" })
         {
             var m = typeof(ExtensionController).GetMethod(name)!;
-            Assert.NotNull(m.GetCustomAttributes(typeof(RequireRealAccountAttribute), false).SingleOrDefault());
+            Assert.Empty(m.GetCustomAttributes(typeof(RequireRealAccountAttribute), false));
         }
     }
 }

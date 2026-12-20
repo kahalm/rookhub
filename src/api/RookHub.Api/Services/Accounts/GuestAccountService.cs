@@ -113,6 +113,8 @@ public partial class GuestAccountService
     /// <c>chessable-u{konto}-{bid}.pgn</c> (legt es an, wenn es fehlt; vorhandene Linien bleiben).</item>
     /// <item>Import-Verlauf, Trainingszeit, gemerkte Stellungen, Sitzungszüge ziehen um; getReview-Linien und schwierige Züge nur,
     /// wenn das Konto für dieselbe Linie noch nichts hat.</item>
+    /// <item>Seit 1.179.0 auch gespeicherte Partien, ihre Analysen, Glocken-Abos, Benachrichtigungen und geteilte Linien
+    /// (<see cref="MoveGameRowsAsync"/>).</item>
     /// </list>
     /// Danach werden alle Tokens des Gasts widerrufen und die Übernahme am Gast vermerkt. Was zusammengeführt statt umgezogen
     /// wurde, bleibt als Kopie am Gast liegen (kein Löschen, kein Aufräumen).
@@ -300,6 +302,41 @@ public partial class GuestAccountService
         }
     }
 
+    /// <summary>
+    /// Seit 1.179.0 dürfen Gäste auch Partien speichern/analysieren lassen und Linien teilen („Gäste dürfen vorerst alles",
+    /// 20.12.2026) — diese Zeilen ziehen mit: gespeicherte Partien samt Teilen-Link und Analyse-Verknüpfung (außer das Konto hat
+    /// dieselbe Plattform-Partie schon, dann bleibt die Gast-Kopie liegen), die Analysen des Gasts, seine Glocken-Abos und
+    /// Benachrichtigungen (nur ohne gleiche Zeile im Konto, eindeutige Schlüssel) und geteilte Linien (gleiche Linie im Konto
+    /// → der Link des Kontos gilt, die Gast-Zeile bleibt).
+    /// </summary>
+    private async Task<int> MoveGameRowsAsync(int guestId, int targetId, CancellationToken ct)
+    {
+        var moved = 0;
+        var ownGames = (await _db.SavedGames.Where(g => g.UserId == targetId && g.ExternalId != null)
+                .Select(g => new { g.Source, g.ExternalId }).ToListAsync(ct))
+            .Select(g => g.Source + "|" + g.ExternalId).ToHashSet(StringComparer.Ordinal);
+        foreach (var g in await _db.SavedGames.Where(g => g.UserId == guestId).ToListAsync(ct))
+            if (g.ExternalId is null || ownGames.Add(g.Source + "|" + g.ExternalId)) { g.UserId = targetId; moved++; }
+
+        foreach (var a in await _db.GameAnalyses.Where(a => a.UserId == guestId).ToListAsync(ct))
+        { a.UserId = targetId; moved++; }
+
+        var ownWatch = (await _db.GameAnalysisWatchers.Where(w => w.UserId == targetId)
+                .Select(w => new { w.GameAnalysisId, w.LeagueClubGameId }).ToListAsync(ct))
+            .Select(w => w.GameAnalysisId + ":" + w.LeagueClubGameId).ToHashSet(StringComparer.Ordinal);
+        foreach (var w in await _db.GameAnalysisWatchers.Where(w => w.UserId == guestId).ToListAsync(ct))
+            if (ownWatch.Add(w.GameAnalysisId + ":" + w.LeagueClubGameId)) { w.UserId = targetId; moved++; }
+
+        foreach (var n in await _db.Notifications.Where(n => n.UserId == guestId).ToListAsync(ct))
+        { n.UserId = targetId; moved++; }
+
+        var ownLines = (await _db.SharedLines.Where(s => s.OwnerUserId == targetId).Select(s => s.LineHash).ToListAsync(ct))
+            .ToHashSet(StringComparer.Ordinal);
+        foreach (var s in await _db.SharedLines.Where(s => s.OwnerUserId == guestId).ToListAsync(ct))
+            if (ownLines.Add(s.LineHash)) { s.OwnerUserId = targetId; moved++; }
+        return moved;
+    }
+
     private async Task<int> MoveRowsAsync(int guestId, int targetId, CancellationToken ct)
     {
         var moved = 0;
@@ -316,6 +353,8 @@ public partial class GuestAccountService
             .Select(r => r.Bid + ":" + r.Oid).ToHashSet(StringComparer.Ordinal);
         foreach (var r in await _db.ChessableReviewLines.Where(r => r.UserId == guestId).ToListAsync(ct))
             if (ownReview.Add(r.Bid + ":" + r.Oid)) { r.UserId = targetId; moved++; }
+
+        moved += await MoveGameRowsAsync(guestId, targetId, ct);
 
         var ownProblems = (await _db.ChessableProblemMoves.Where(r => r.UserId == targetId).Select(r => new { r.Bid, r.Oid }).ToListAsync(ct))
             .Select(r => r.Bid + ":" + r.Oid).ToHashSet(StringComparer.Ordinal);
