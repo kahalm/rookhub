@@ -42,6 +42,9 @@ public class GuestMergeResultDto
     public int RowsMoved { get; set; }
     /// <summary>Video-Archiv (1.182.0): Video-Verknüpfungen, die ins Konto umgezogen sind (gleiches Video im Konto → bleibt am Gast).</summary>
     public int VideosMoved { get; set; }
+    /// <summary>Lernstand in persönlichen Kursbüchern (1.183.0): gelöste Linien, Versuche, Kursstand … — auf die Aufgaben des
+    /// gleichnamigen Konto-Kurses umgehängt (Kopie; bei gleicher Linie gewinnt der neuere Stand).</summary>
+    public int CourseProgressMerged { get; set; }
 }
 
 /// <summary><c>GET /api/extension/whoami</c>.</summary>

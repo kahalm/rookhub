@@ -384,4 +384,87 @@ public class GuestAccountServiceTests : IDisposable
         var hits = await TestServices.Friends(_db).SearchUsersAsync("gast", 0);
         Assert.Equal(new[] { real.Id }, hits.Select(h => h.UserId));
     }
+
+    [Fact]
+    public async Task Merge_ChessableBookProgress_MovesToAccountLines_NewerWins_NoDuplicates()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync(null);
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        await _chessable.AppendLiveAsync(guestId, "4711", Line("100") + "\n\n" + Line("101", "002.002", "2.Nc3 Nf6"), "Kurs", "book");
+        await _chessable.AppendLiveAsync(target.Id, "4711", Line("100"), "Kurs", "book");
+        var gBook = await _db.Books.SingleAsync(b => b.FileName == $"chessable-u{guestId}-4711.pgn");
+        var tBook = await _db.Books.SingleAsync(b => b.FileName == $"chessable-u{target.Id}-4711.pgn");
+        var g100 = await _db.BookPuzzles.SingleAsync(p => p.BookId == gBook.Id && p.ChessableOid == "100");
+        var g101 = await _db.BookPuzzles.SingleAsync(p => p.BookId == gBook.Id && p.ChessableOid == "101");
+        var t100 = await _db.BookPuzzles.SingleAsync(p => p.BookId == tBook.Id && p.ChessableOid == "100");
+        var old = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        var neu = old.AddDays(5);
+        // Konto hat Linie 100 schon (älter) samt einem Versuch, der beim Gast genauso steht.
+        _db.CoursePuzzleResults.Add(new CoursePuzzleResult { UserId = target.Id, BookId = tBook.Id, BookPuzzleId = t100.Id, SolvedAt = old, TimeSeconds = 99 });
+        _db.CourseAttempts.Add(new CourseAttempt { UserId = target.Id, BookId = tBook.Id, BookPuzzleId = t100.Id, AttemptedAt = old, Solved = true });
+        _db.CoursePuzzleResults.AddRange(
+            new CoursePuzzleResult { UserId = guestId, BookId = gBook.Id, BookPuzzleId = g100.Id, SolvedAt = neu, TimeSeconds = 7 },
+            new CoursePuzzleResult { UserId = guestId, BookId = gBook.Id, BookPuzzleId = g101.Id, SolvedAt = neu, TimeSeconds = 0 });
+        _db.CourseAttempts.AddRange(
+            new CourseAttempt { UserId = guestId, BookId = gBook.Id, BookPuzzleId = g100.Id, AttemptedAt = old, Solved = true },
+            new CourseAttempt { UserId = guestId, BookId = gBook.Id, BookPuzzleId = g100.Id, AttemptedAt = neu, Solved = false });
+        _db.CourseProgresses.Add(new CourseProgress { UserId = guestId, BookId = gBook.Id, LastMode = "training", UpdatedAt = neu });
+        _db.CoursePins.Add(new CoursePin { UserId = guestId, BookId = gBook.Id });
+        _db.CourseFlashcardMarks.Add(new CourseFlashcardMark { UserId = guestId, BookId = gBook.Id, BookPuzzleId = g101.Id });
+        await _db.SaveChangesAsync();
+
+        var result = await _sut.MergeAsync(target.Id, guest.Token);
+
+        var t101 = await _db.BookPuzzles.SingleAsync(p => p.BookId == tBook.Id && p.ChessableOid == "101");
+        var mine = await _db.CoursePuzzleResults.AsNoTracking().Where(r => r.UserId == target.Id).ToListAsync();
+        Assert.Equal(2, mine.Count);
+        Assert.All(mine, r => Assert.Equal(tBook.Id, r.BookId));
+        Assert.Equal(neu, mine.Single(r => r.BookPuzzleId == t100.Id).SolvedAt);    // neuere Lösung des Gasts gewinnt
+        Assert.Equal(7, mine.Single(r => r.BookPuzzleId == t100.Id).TimeSeconds);
+        Assert.Contains(mine, r => r.BookPuzzleId == t101.Id);
+        Assert.Equal(2, await _db.CourseAttempts.CountAsync(a => a.UserId == target.Id && a.BookPuzzleId == t100.Id)); // gleicher Versuch nur einmal
+        Assert.Equal("training", (await _db.CourseProgresses.SingleAsync(p => p.UserId == target.Id && p.BookId == tBook.Id)).LastMode);
+        Assert.True(await _db.CoursePins.AnyAsync(p => p.UserId == target.Id && p.BookId == tBook.Id));
+        Assert.True(await _db.CourseFlashcardMarks.AnyAsync(m => m.UserId == target.Id && m.BookPuzzleId == t101.Id));
+        Assert.Equal(2, await _db.CoursePuzzleResults.CountAsync(r => r.UserId == guestId));   // Kopie bleibt am Gast
+        Assert.True(result.CourseProgressMerged >= 6);
+    }
+
+    [Fact]
+    public async Task Merge_ExternalCourseProgress_MapsByLine()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync("Chrome");
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        var pgn = RookHub.Api.Tests.Repertoires.ExternalCourseImportCourseTargetTests.Pgn3Games;
+        await _external.ImportAsync(guestId, RookHub.Api.Tests.Repertoires.ExternalCourseImportCourseTargetTests.Input(pgn, "endgame"));
+        var gBook = await _db.Books.SingleAsync(b => b.OwnerUserId == guestId);
+        var gLines = await _db.BookPuzzles.Where(p => p.BookId == gBook.Id).OrderBy(p => p.Id).ToListAsync();
+        _db.CoursePuzzleResults.Add(new CoursePuzzleResult { UserId = guestId, BookId = gBook.Id, BookPuzzleId = gLines[1].Id });
+        _db.BookPuzzleAttempts.Add(new BookPuzzleAttempt { UserId = guestId, BookPuzzleId = gLines[1].Id, Solved = true, AttemptedAt = DateTime.UtcNow });
+        await _db.SaveChangesAsync();
+
+        await _sut.MergeAsync(target.Id, guest.Token);
+
+        var tBook = await _db.Books.SingleAsync(b => b.OwnerUserId == target.Id);
+        var tLine = await _db.BookPuzzles.SingleAsync(p => p.BookId == tBook.Id && p.Round == gLines[1].Round);
+        var r = await _db.CoursePuzzleResults.SingleAsync(x => x.UserId == target.Id);
+        Assert.Equal(tBook.Id, r.BookId);
+        Assert.Equal(tLine.Id, r.BookPuzzleId);
+        Assert.Equal(tLine.Id, (await _db.BookPuzzleAttempts.SingleAsync(a => a.UserId == target.Id)).BookPuzzleId);
+    }
+
+    [Fact]
+    public void MapLines_OidThenContentThenRound()
+    {
+        GuestCourseProgressMerger.LineKey L(int id, string round, string moves, string? oid = null) => new(id, round, "fen", moves, 0, oid);
+        var map = GuestCourseProgressMerger.MapLines(
+            [L(1, "1", "e4", "A"), L(2, "9", "d4"), L(3, "3", "c4"), L(4, "4", "zz")],
+            [L(10, "7", "xx", "A"), L(20, "2", "d4"), L(30, "3", "Nf3"), L(40, "5", "yy")]);
+        Assert.Equal(10, map[1]);   // Oid
+        Assert.Equal(20, map[2]);   // gleicher Inhalt, andere Runde
+        Assert.Equal(30, map[3]);   // nur die Runde passt
+        Assert.False(map.ContainsKey(4));
+    }
 }

@@ -138,6 +138,8 @@ public partial class GuestAccountService
         await MergeRepertoiresAsync(guest.Id, target.Id, result, ct);
         await MergeChessableBooksAsync(guest.Id, target.Id, result, ct);
         await MergeExternalCourseBooksAsync(guest.Id, target.Id, result, ct);
+        // Lernstand der Kursbücher erst NACH deren Import: die Ziel-Aufgaben müssen schon existieren (1.183.0).
+        result.CourseProgressMerged = await GuestCourseProgressMerger.MergeAsync(_db, guest.Id, target.Id, ct);
         result.RowsMoved = await MoveRowsAsync(guest.Id, target.Id, ct);
         result.VideosMoved = await MoveVideoLinksAsync(guest.Id, target.Id, ct);
         // Trichter-Meilensteine (1.181.0) zählen nicht als übernommene Daten.

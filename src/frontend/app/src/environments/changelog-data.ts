@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.183.0', date: '2026-12-20', changes: [
+      {
+        en: 'RepCheck guest profile: when you take it over into your account, your progress in the courses fetched as a guest (Chessable course books and courses from other learning sites) now comes along — solved lines, attempts, flashcard marks and course state end up in the same course of your account. If you already trained a line there, the newer state wins.',
+        de: 'RepCheck-Gastprofil: Bei der Übernahme ins Konto wandert jetzt auch dein Lernstand in den als Gast geholten Kursen mit (Chessable-Kursbücher und Kurse anderer Lernseiten) — gelöste Linien, Versuche, Karteikarten-Merker und Kursstand landen im gleichen Kurs deines Kontos. Hast du eine Linie dort schon trainiert, gewinnt der neuere Stand.',
+      },
+    ],
+  },
+  {
     version: '1.182.1', date: '2026-12-20', changes: [
       { en: 'Video downloads: the .mp4 and subtitle downloads no longer fail with an error.',
         de: 'Video-Downloads: .mp4 und Untertitel lassen sich jetzt ohne Fehler herunterladen.' },
