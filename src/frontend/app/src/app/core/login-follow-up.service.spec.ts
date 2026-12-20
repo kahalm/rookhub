@@ -2,13 +2,18 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
 import { LoginFollowUpService } from './login-follow-up.service';
 import { ANON_PUZZLE_SESSION_KEY, getOrCreateAnonSessionId } from './anon-session';
 
 describe('LoginFollowUpService (Zerlegung Z34)', () => {
   beforeEach(() => {
     localStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    // TranslateService: der Nachlauf holt DiscordLinkService (→ ConfirmService) und EndlessStorageService
+    // (→ SnackbarService) wirklich aus dem Injektor — ohne ihn NG0201 im CI-Protokoll.
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' })],
+    });
   });
   afterEach(() => localStorage.clear());
 

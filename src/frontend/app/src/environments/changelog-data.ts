@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.184.1', date: '2026-12-20', changes: [
+      {
+        en: 'Tests only: three frontend test files no longer leave errors in the build log (missing translation service after a test login, a copy notice that opened after the test had ended, navigation to a login page the test did not know).',
+        de: 'Nur Tests: Drei Frontend-Testdateien hinterlassen keine Fehler mehr im Build-Protokoll (fehlender Übersetzungsdienst nach einer Test-Anmeldung, ein Kopier-Hinweis, der erst nach dem Testende aufging, Navigation zu einer Anmeldeseite, die der Test nicht kannte).',
+      },
+    ],
+  },
+  {
     version: '1.184.0', date: '2026-12-20', changes: [
       {
         en: 'Search engines: the start page now tells Google what RookHub is (website and web app, free account, its features), feature pages show a breadcrumb path in search results, and the sitemap carries the date of the last text change. All pages behind the login, and the test site, now also send a “do not index” header, so they no longer show up as “crawled – currently not indexed”.',

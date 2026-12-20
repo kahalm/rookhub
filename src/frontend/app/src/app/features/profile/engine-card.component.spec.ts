@@ -307,8 +307,14 @@ describe('EngineCardComponent', () => {
 
     expect(component.rookhubUrl).toBe(window.location.origin);
     expect(fixture.nativeElement.querySelector('.direct-url code').textContent).toContain(window.location.origin);
+    // Die Snackbar kommt erst nach dem asynchronen writeText — abwarten, sonst öffnet sie nach dem
+    // Testende auf einem abgebauten Injektor (NG0205 im CI-Protokoll).
+    const copied = spyOn(TestBed.inject(SnackbarService), 'copy');
     component.copyUrl();
     expect(write).toHaveBeenCalledWith(window.location.origin);
+    await fixture.whenStable();
+    await new Promise<void>(r => setTimeout(r));
+    expect(copied).toHaveBeenCalledTimes(1);
   });
 
   // UI-Sweep b1 (b1-rk-profil-tokens-engine-textwand): ein Satz sichtbar, die Einrichtung zugeklappt.

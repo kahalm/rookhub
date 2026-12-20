@@ -6,6 +6,24 @@ import { AuthService } from './auth.service';
 import { OfflineService } from './offline.service';
 import { PushService } from './push.service';
 import { ANON_PUZZLE_SESSION_KEY, getOrCreateAnonSessionId } from './anon-session';
+import { provideTranslateService } from '@ngx-translate/core';
+import { Component } from '@angular/core';
+
+@Component({ template: '' })
+class EmptyRouteComponent {}
+
+/**
+ * Grundausstattung jedes AuthService-Specs. TranslateService, weil der Nachlauf einer Anmeldung
+ * (LoginFollowUpService) DiscordLinkService/EndlessStorageService wirklich aus dem Injektor holt — ohne ihn
+ * stand NG0201 im CI-Protokoll. Die Route „login“, weil Abmelden/Ablauf dorthin navigiert — ohne sie NG04002.
+ */
+function authTestProviders() {
+  return [
+    provideHttpClient(), provideHttpClientTesting(),
+    provideRouter([{ path: 'login', component: EmptyRouteComponent }]),
+    provideTranslateService({ fallbackLang: 'en' }),
+  ];
+}
 
 // Minimaler JWT (nur der payload-Teil wird ausgewertet) mit relativem exp.
 function jwt(expSecondsFromNow: number): string {
@@ -20,7 +38,7 @@ describe('AuthService token expiry', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
     svc = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
@@ -68,7 +86,7 @@ describe('AuthService token expiry', () => {
     // Neue Instanz mit vorbelegtem localStorage
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
     const fresh = TestBed.inject(AuthService);
     expect(fresh.isLoggedIn).toBeFalse();
@@ -81,7 +99,7 @@ describe('AuthService stopImpersonation', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
     svc = TestBed.inject(AuthService);
   });
@@ -120,7 +138,7 @@ describe('AuthService: andere Tabs desselben Browsers (F1-005)', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
   });
   afterEach(() => localStorage.clear());
@@ -198,7 +216,7 @@ describe('AuthService RBAC permissions/has', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
   });
   afterEach(() => localStorage.clear());
@@ -238,7 +256,7 @@ describe('AuthService logout clears offline content', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
   });
   afterEach(() => localStorage.clear());
@@ -371,7 +389,7 @@ describe('AuthService: Sitzungsende ohne Abmelden (Ablauf, Kontowechsel)', () =>
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
   });
   afterEach(() => localStorage.clear());
@@ -529,7 +547,7 @@ describe('AuthService: voller Browser-Speicher', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
     svc = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
@@ -600,7 +618,7 @@ describe('AuthService Live-Rechte (0.589.0)', () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('rookhub_user', JSON.stringify({ token: tokenWith(['league.view']), username: 'fm', userId: 136, isAdmin: false }));
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [...authTestProviders()] });
     svc = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
   });
@@ -636,7 +654,7 @@ describe('AuthService forgotPassword (UX-031)', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
     svc = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
@@ -673,7 +691,7 @@ describe('AuthService: gesperrter Browser-Speicher (F1-013)', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
     svc = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
@@ -777,7 +795,7 @@ describe('AuthService: Fassade (Charakterisierung Z34)', () => {
   beforeEach(() => {
     localStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+      providers: [...authTestProviders()],
     });
     svc = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
@@ -916,7 +934,7 @@ describe('AuthService logout meldet das Push-Abo ab', () => {
     localStorage.setItem('rookhub_user', JSON.stringify(user));
     TestBed.configureTestingModule({
       providers: [
-        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        ...authTestProviders(),
         { provide: PushService, useValue: { removeSubscription } },
       ],
     });
@@ -987,7 +1005,7 @@ describe('AuthService logout meldet das Push-Abo ab', () => {
     localStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+      providers: [...authTestProviders(),
         { provide: PushService, useValue: { removeSubscription: remove } }],
     });
     const fresh = TestBed.inject(AuthService);
