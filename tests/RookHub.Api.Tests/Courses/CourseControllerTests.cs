@@ -1012,6 +1012,10 @@ public class CourseControllerTests : IDisposable
         Assert.Contains("1. e4 e6 (1... c6 2. d4) 2. d4 *", text.Replace("\n", " ").Replace("{Französisch} ", ""));
         Assert.DoesNotContain("[%alt", text);
         Assert.IsType<BadRequestObjectResult>(await _controller.DownloadPgn(book.Id, "zip"));
+        // scope=chapter (1.175.0): ein Kapitel „Kap“ → ein Baum mit dem Kapitelnamen; unbekannter scope → 400
+        var perChapter = Assert.IsType<FileContentResult>(await _controller.DownloadPgn(book.Id, "tree", "chapter"));
+        Assert.Contains("[White \"Kap\"]", System.Text.Encoding.UTF8.GetString(perChapter.FileContents));
+        Assert.IsType<BadRequestObjectResult>(await _controller.DownloadPgn(book.Id, "tree", "all"));
     }
 
     [Fact]

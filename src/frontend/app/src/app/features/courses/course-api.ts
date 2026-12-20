@@ -133,8 +133,9 @@ export class CourseApi {
   }
 
   /** Lädt das Buch als PGN: `lines` = ein Spiel je Linie, `tree` = alle Linien als ein Zugbaum (1.172.0). */
-  downloadPgn(bookId: number, format: 'lines' | 'tree' = 'lines'): Observable<Blob> {
-    const query = format === 'tree' ? '?format=tree' : '';
+  downloadPgn(bookId: number, format: 'lines' | 'tree' = 'lines', scope: 'course' | 'chapter' = 'course'): Observable<Blob> {
+    // scope=chapter (1.175.0): je Kapitel ein eigener Baum statt eines für den ganzen Kurs.
+    const query = format === 'tree' ? (scope === 'chapter' ? '?format=tree&scope=chapter' : '?format=tree') : '';
     return this.http.get(`/api/courses/${bookId}/pgn${query}`, { responseType: 'blob' });
   }
 

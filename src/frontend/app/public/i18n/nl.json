@@ -203,7 +203,15 @@
     "previous": "Vorige",
     "next": "Volgende",
     "day": "dag",
-    "days": "dagen"
+    "days": "dagen",
+    "treeScope": {
+      "title": "Downloaden als boom",
+      "wholeCourse": "Hele cursus als één boom",
+      "wholeRepertoire": "Heel repertoire als één boom",
+      "wholeDesc": "Alle lijnen samengevoegd tot één zettenboom (één per beginstelling).",
+      "perChapter": "Eén boom per hoofdstuk",
+      "perChapterDesc": "Eén partij per hoofdstuk, elk met een eigen zettenboom."
+    }
   },
   "notifications": {
     "title": "Meldingen",

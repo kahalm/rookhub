@@ -203,7 +203,15 @@
     "previous": "Sebelumnya",
     "next": "Berikutnya",
     "day": "hari",
-    "days": "hari"
+    "days": "hari",
+    "treeScope": {
+      "title": "Unduh sebagai pohon",
+      "wholeCourse": "Seluruh kursus sebagai satu pohon",
+      "wholeRepertoire": "Seluruh repertoar sebagai satu pohon",
+      "wholeDesc": "Semua baris digabung menjadi satu pohon langkah (satu per posisi awal).",
+      "perChapter": "Satu pohon per bab",
+      "perChapterDesc": "Satu partai per bab, masing-masing dengan pohon langkahnya sendiri."
+    }
   },
   "notifications": {
     "title": "Notifikasi",

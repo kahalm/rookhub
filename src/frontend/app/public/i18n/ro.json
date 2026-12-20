@@ -203,7 +203,15 @@
     "previous": "Anterior",
     "next": "Următorul",
     "day": "zi",
-    "days": "zile"
+    "days": "zile",
+    "treeScope": {
+      "title": "Descarcă ca arbore",
+      "wholeCourse": "Tot cursul ca un singur arbore",
+      "wholeRepertoire": "Tot repertoriul ca un singur arbore",
+      "wholeDesc": "Toate liniile unite într-un arbore de mutări (câte unul pe poziție de start).",
+      "perChapter": "Câte un arbore pe capitol",
+      "perChapterDesc": "O partidă pe capitol, fiecare cu propriul arbore de mutări."
+    }
   },
   "notifications": {
     "title": "Notificări",

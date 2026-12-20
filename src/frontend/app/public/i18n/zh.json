@@ -203,7 +203,15 @@
     "previous": "上一步",
     "next": "下一步",
     "day": "天",
-    "days": "天"
+    "days": "天",
+    "treeScope": {
+      "title": "以树形下载",
+      "wholeCourse": "整个课程合为一棵树",
+      "wholeRepertoire": "整个开局库合为一棵树",
+      "wholeDesc": "所有线路合并为一棵着法树（每个起始局面一棵）。",
+      "perChapter": "每章一棵树",
+      "perChapterDesc": "每章一盘棋，各自拥有自己的着法树。"
+    }
   },
   "notifications": {
     "title": "通知",

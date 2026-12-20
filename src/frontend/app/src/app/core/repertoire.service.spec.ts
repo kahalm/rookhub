@@ -77,6 +77,11 @@ describe('RepertoireService', () => {
     req.flush('1. e4 *');
   });
 
+  it('getPgnText asks for one tree per chapter with scope=chapter (1.175.0)', () => {
+    service.getPgnText(5, 'tree', 'chapter').subscribe();
+    httpMock.expectOne('/api/repertoires/5/pgn?format=tree&scope=chapter').flush('1. e4 *');
+  });
+
   it('getPgnText requests the pgn route as text', () => {
     service.getPgnText(5).subscribe();
     const req = httpMock.expectOne('/api/repertoires/5/pgn');

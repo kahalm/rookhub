@@ -371,16 +371,28 @@ describe('RepertoireListComponent PGN-Download', () => {
     const click = spyOn(HTMLAnchorElement.prototype, 'click');
     const asked: string[] = [];
     const repertoireService = {
-      getPgnText: (_id: number, format: string) => { asked.push(format); return of('[Event "R"]\n\n1. e4 e5 (1... c5) *\n'); },
+      getPgnText: (_id: number, format: string, scope: string) => { asked.push(format + ':' + scope); return of('[Event "R"]\n\n1. e4 e5 (1... c5) *\n'); },
     } as any;
-    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any,
+    // 1.175.0: vor dem Baum die Frage „ganzes Repertoire oder je Kapitel“ — hier „ganzes Repertoire“
+    let answer: unknown = 'course';
+    const dialog = { open: () => ({ afterClosed: () => of(answer) }) } as any;
+    const comp = new RepertoireListComponent(repertoireService, {} as any, dialog,
       { info: () => undefined } as any, { instant: (k: string) => k } as any, {} as any);
 
     comp.downloadPgn({ id: 3, name: 'Mein Rep' } as any, 'tree');
 
-    expect(asked).toEqual(['tree']);
+    expect(asked).toEqual(['tree:course']);
     expect((click.calls.mostRecent().object as HTMLAnchorElement).download).toBe('Mein_Rep_tree.pgn');
     expect(await saved!.text()).toContain('(1... c5)');
+
+    answer = 'chapter';
+    comp.downloadPgn({ id: 3, name: 'Mein Rep' } as any, 'tree');
+    expect(asked).toEqual(['tree:course', 'tree:chapter']);
+    expect((click.calls.mostRecent().object as HTMLAnchorElement).download).toBe('Mein_Rep_chapters_tree.pgn');
+
+    answer = undefined;   // abgebrochen → nichts geladen
+    comp.downloadPgn({ id: 3, name: 'Mein Rep' } as any, 'tree');
+    expect(asked.length).toBe(2);
   });
 
   it('meldet einen fehlgeschlagenen Download', () => {

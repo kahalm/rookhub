@@ -230,7 +230,15 @@
     "previous": "Zurück",
     "next": "Weiter",
     "day": "Tag",
-    "days": "Tage"
+    "days": "Tage",
+    "treeScope": {
+      "title": "Als Baum herunterladen",
+      "wholeCourse": "Ganzer Kurs als ein Baum",
+      "wholeRepertoire": "Ganzes Repertoire als ein Baum",
+      "wholeDesc": "Alle Linien zu einem Zugbaum zusammengeführt (einer je Startstellung).",
+      "perChapter": "Je Kapitel ein Baum",
+      "perChapterDesc": "Eine Partie je Kapitel, jede mit eigenem Zugbaum."
+    }
   },
   "notifications": {
     "title": "Benachrichtigungen",

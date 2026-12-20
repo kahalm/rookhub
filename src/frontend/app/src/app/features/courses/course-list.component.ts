@@ -28,6 +28,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { CourseImportHintComponent, isCourseImportHintOff, setCourseImportHintOff } from './course-import-hint.component';
+import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-scope-dialog.component';
 
 /** Ein Abschnitt der Kursliste („In Arbeit", „Mit mir geteilt", „Öffentlich", „Eigene"). */
 export interface CourseSection {
@@ -625,13 +626,22 @@ export class CourseListComponent implements OnInit {
     });
   }
 
+  /** „Als Linien/Als Baum herunterladen“; beim Baum zuerst die Frage: ganzer Kurs oder je Kapitel (1.175.0). */
   downloadPgn(course: CourseListItem, format: 'lines' | 'tree' = 'lines'): void {
+    if (format === 'tree') {
+      askTreeScope(this.dialog, 'course').subscribe(scope => { if (scope) this.fetchPgn(course, 'tree', scope); });
+      return;
+    }
+    this.fetchPgn(course, 'lines', 'course');
+  }
+
+  private fetchPgn(course: CourseListItem, format: 'lines' | 'tree', scope: TreeScope): void {
     this.downloadingPgn = course.bookId;
-    this.courseService.downloadPgn(course.bookId, format).subscribe({
+    this.courseService.downloadPgn(course.bookId, format, scope).subscribe({
       next: blob => {
         this.downloadingPgn = null;
         const safe = (course.displayName || 'course').replace(/[^A-Za-z0-9]+/g, '_');
-        downloadBlob(blob, format === 'tree' ? `${safe}_tree.pgn` : `${safe}.pgn`);
+        downloadBlob(blob, format === 'tree' ? (scope === 'chapter' ? `${safe}_chapters_tree.pgn` : `${safe}_tree.pgn`) : `${safe}.pgn`);
       },
       error: () => {
         this.downloadingPgn = null;

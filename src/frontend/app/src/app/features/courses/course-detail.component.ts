@@ -40,6 +40,7 @@ import { setThemeKeys } from './course-themes.util';
 import { ClampMoreDirective } from '../../shared/clamp-more/clamp-more.directive';
 import { ChapterRowComponent } from './chapter-row.component';
 import { copyText } from '../../shared/clipboard.util';
+import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-scope-dialog.component';
 
 /**
  * Kurs-Detailseite (`/courses/:bookId`): Metadaten, eigener Fortschritt und — neu — die
@@ -530,11 +531,22 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     }));
   }
 
+  /** „Als Linien/Als Baum herunterladen“; beim Baum zuerst die Frage: ganzer Kurs oder je Kapitel (1.175.0). */
   downloadPgn(format: 'lines' | 'tree' = 'lines'): void {
     if (!this.detail) return;
+    if (format === 'tree') {
+      this.subs.add(askTreeScope(this.dialog, 'course').subscribe(scope => { if (scope) this.fetchPgn('tree', scope); }));
+      return;
+    }
+    this.fetchPgn('lines', 'course');
+  }
+
+  private fetchPgn(format: 'lines' | 'tree', scope: TreeScope): void {
+    if (!this.detail) return;
     const file = this.detail.fileName || `course-${this.bookId}.pgn`;
-    const name = format === 'tree' ? file.replace(/\.pgn$/i, '') + '_tree.pgn' : file;
-    this.subs.add(this.courses.downloadPgn(this.bookId, format).subscribe({
+    const base = file.replace(/\.pgn$/i, '');
+    const name = format === 'tree' ? base + (scope === 'chapter' ? '_chapters_tree.pgn' : '_tree.pgn') : file;
+    this.subs.add(this.courses.downloadPgn(this.bookId, format, scope).subscribe({
       next: blob => downloadBlob(blob, name),
       error: () => this.fail('courses.downloadFailed'),
     }));

@@ -82,17 +82,18 @@ public partial class ExtensionGuestController : BaseApiController
     /// <summary>
     /// „PGN herunterladen" in RepCheck: das fertige PGN eines Kurses des Aufrufers (Gast oder Konto). <c>format=lines</c>
     /// (Standard) = wie gespeichert, eine Partie je Linie; <c>format=tree</c> = alle Linien als ein Zugbaum je Startstellung
-    /// (<see cref="PgnTreeMerger"/>). <c>chessable</c>:
+    /// (<see cref="PgnTreeMerger"/>), mit <c>scope=chapter</c> (1.175.0) je Kapitel ein Baum. <c>chessable</c>:
     /// das Repertoire des Kurses (ohne ausgeblendete Partien), sonst das Kursbuch (<c>chessable-u{id}-{bid}.pgn</c>, seine
     /// Quelle bzw. aus den Linien gebaut); andere Quellen: die Datei aus <c>course-import</c>. Nichts da → 404 <c>{ found: false }</c>.
     /// </summary>
     [HttpGet("course-pgn")]
     public async Task<IActionResult> CoursePgn([FromQuery] string? source, [FromQuery] string? courseId, CancellationToken ct,
-        [FromQuery] string? format = null)
+        [FromQuery] string? format = null, [FromQuery] string? scope = null)
     {
         var userId = GetUserId();
         var fmt = string.IsNullOrWhiteSpace(format) ? "lines" : format.Trim().ToLowerInvariant();
         if (fmt is not ("lines" or "tree")) return BadRequest(new { message = "Invalid format. Allowed: lines, tree." });
+        if (!PgnTreeMerger.TryParseScope(scope, out var perChapter)) return BadRequest(new { message = PgnTreeMerger.InvalidScopeMessage });
         var src = (source ?? string.Empty).Trim().ToLowerInvariant();
         string? pgn;
         string? name;
@@ -118,7 +119,8 @@ public partial class ExtensionGuestController : BaseApiController
         }
         if (string.IsNullOrWhiteSpace(pgn)) return NotFound(new { found = false, code = "not_imported", message = "Course not imported yet." });
         if (fmt == "tree")
-            return File(Encoding.UTF8.GetBytes(PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), name)), "application/x-chess-pgn", DownloadName(name + " tree"));
+            return File(Encoding.UTF8.GetBytes(PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), name, perChapter)), "application/x-chess-pgn",
+                DownloadName(name + (perChapter ? " chapters tree" : " tree")));
         return File(Encoding.UTF8.GetBytes(pgn), "application/x-chess-pgn", DownloadName(name));
     }
 

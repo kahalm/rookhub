@@ -431,6 +431,26 @@ public class RepertoireControllerTests : IDisposable
     }
 
     [Fact]
+    public async Task GetCombinedPgn_ScopeChapter_OneTreePerChapter_BadScope400()
+    {
+        var user = await CreateUserAsync();
+        var rep = await CreateRepertoireAsync(user.Id);
+        _db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn",
+            PgnContent = "[Event \"Rep\"]\n[Black \"Offen\"]\n\n1. e4 e5 2. Nf3 *\n\n[Event \"Rep\"]\n[Black \"Sizilianisch\"]\n\n1. e4 c5 *\n\n"
+                       + "[Event \"Rep\"]\n[Black \"Offen\"]\n\n1. e4 e5 2. Bc4 *\n", FileSize = 120 });
+        await _db.SaveChangesAsync();
+        SetUser(user.Id);
+
+        var tree = Assert.IsType<ContentResult>(await _controller.GetCombinedPgn(rep.Id, "tree", "chapter"));
+        Assert.Contains("[White \"Offen\"]", tree.Content);
+        Assert.Contains("[White \"Sizilianisch\"]", tree.Content);
+        Assert.Contains("1. e4 e5 2. Nf3 (2. Bc4) *", tree.Content);
+        Assert.Equal(2, PgnTreeMerger.SplitGames(tree.Content!).Count);
+        Assert.Single(PgnTreeMerger.SplitGames(Assert.IsType<ContentResult>(await _controller.GetCombinedPgn(rep.Id, "tree", "course")).Content!));
+        Assert.IsType<BadRequestObjectResult>(await _controller.GetCombinedPgn(rep.Id, "tree", "book"));
+    }
+
+    [Fact]
     public async Task GetCombinedPgn_ReturnsNotFound_WhenMissing()
     {
         var user = await CreateUserAsync();

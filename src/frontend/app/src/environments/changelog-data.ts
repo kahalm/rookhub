@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.175.0', date: '2026-12-20', changes: [
+      {
+        en: '„Download as tree“ (repertoire list, course list, course page) now asks first: the whole course or repertoire as one move tree, or one tree per chapter (one game per chapter). The API takes scope=course|chapter on the tree downloads (course-pgn for RepCheck too); default unchanged.',
+        de: '„Als Baum herunterladen“ (Repertoire-Liste, Kursliste, Kursseite) fragt jetzt zuerst: ganzer Kurs bzw. ganzes Repertoire als ein Zugbaum oder je Kapitel ein eigener Baum (eine Partie je Kapitel). Die API nimmt bei den Baum-Downloads scope=course|chapter (auch course-pgn für RepCheck); Standard unverändert.',
+      },
+    ],
+  },
+  {
     version: '1.174.0', date: '2026-12-20', changes: [
       {
         en: 'Repertoire upload: new switch „Split variations into separate lines“. Every game with variations is stored as one game per line, like the course imports from RepCheck — comments, move signs and arrows stay on their moves, the start position (FEN) is kept, duplicate lines and lines contained in a longer one are left out. Off by default; games without variations and model games stay as they are.',

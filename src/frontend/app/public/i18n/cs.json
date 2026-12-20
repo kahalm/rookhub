@@ -203,7 +203,15 @@
     "previous": "Předchozí",
     "next": "Další",
     "day": "den",
-    "days": "dní"
+    "days": "dní",
+    "treeScope": {
+      "title": "Stáhnout jako strom",
+      "wholeCourse": "Celý kurz jako jeden strom",
+      "wholeRepertoire": "Celý repertoár jako jeden strom",
+      "wholeDesc": "Všechny linie sloučené do jednoho stromu tahů (jeden na výchozí pozici).",
+      "perChapter": "Jeden strom na kapitolu",
+      "perChapterDesc": "Jedna partie na kapitolu, každá s vlastním stromem tahů."
+    }
   },
   "notifications": {
     "title": "Oznámení",

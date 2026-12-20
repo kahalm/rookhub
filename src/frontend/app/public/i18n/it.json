@@ -203,7 +203,15 @@
     "previous": "Precedente",
     "next": "Successivo",
     "day": "giorno",
-    "days": "giorni"
+    "days": "giorni",
+    "treeScope": {
+      "title": "Scarica come albero",
+      "wholeCourse": "Tutto il corso come un albero",
+      "wholeRepertoire": "Tutto il repertorio come un albero",
+      "wholeDesc": "Tutte le linee unite in un albero di mosse (uno per posizione iniziale).",
+      "perChapter": "Un albero per capitolo",
+      "perChapterDesc": "Una partita per capitolo, ognuna con il proprio albero di mosse."
+    }
   },
   "notifications": {
     "title": "Notifiche",

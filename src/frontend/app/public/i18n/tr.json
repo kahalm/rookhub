@@ -203,7 +203,15 @@
     "previous": "Önceki",
     "next": "İleri",
     "day": "gün",
-    "days": "gün"
+    "days": "gün",
+    "treeScope": {
+      "title": "Ağaç olarak indir",
+      "wholeCourse": "Tüm kurs tek ağaç",
+      "wholeRepertoire": "Tüm repertuvar tek ağaç",
+      "wholeDesc": "Tüm hatlar tek bir hamle ağacında birleştirilir (her başlangıç konumu için bir).",
+      "perChapter": "Her bölüm için bir ağaç",
+      "perChapterDesc": "Her bölüm için bir oyun, her biri kendi hamle ağacıyla."
+    }
   },
   "notifications": {
     "title": "Bildirimler",

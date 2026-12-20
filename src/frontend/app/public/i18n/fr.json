@@ -203,7 +203,15 @@
     "previous": "Précédent",
     "next": "Suivant",
     "day": "jour",
-    "days": "jours"
+    "days": "jours",
+    "treeScope": {
+      "title": "Télécharger en arbre",
+      "wholeCourse": "Tout le cours en un arbre",
+      "wholeRepertoire": "Tout le répertoire en un arbre",
+      "wholeDesc": "Toutes les lignes fusionnées en un arbre de coups (un par position de départ).",
+      "perChapter": "Un arbre par chapitre",
+      "perChapterDesc": "Une partie par chapitre, chacune avec son propre arbre de coups."
+    }
   },
   "notifications": {
     "title": "Notifications",

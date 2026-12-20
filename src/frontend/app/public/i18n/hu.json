@@ -118,7 +118,15 @@
     "previous": "Előző",
     "next": "Tovább",
     "day": "nap",
-    "days": "nap"
+    "days": "nap",
+    "treeScope": {
+      "title": "Letöltés faként",
+      "wholeCourse": "A teljes kurzus egy faként",
+      "wholeRepertoire": "A teljes repertoár egy faként",
+      "wholeDesc": "Minden vonal egy lépésfába összevonva (kiinduló állásonként egy).",
+      "perChapter": "Fejezetenként egy fa",
+      "perChapterDesc": "Fejezetenként egy játszma, mindegyik saját lépésfával."
+    }
   },
   "nav": {
     "discord": "Discord közösség",

@@ -203,7 +203,15 @@
     "previous": "前へ",
     "next": "次へ",
     "day": "日",
-    "days": "日"
+    "days": "日",
+    "treeScope": {
+      "title": "ツリーとしてダウンロード",
+      "wholeCourse": "コース全体を1つのツリーに",
+      "wholeRepertoire": "レパートリー全体を1つのツリーに",
+      "wholeDesc": "すべてのラインを1つの指し手ツリーに統合します（開始局面ごとに1つ）。",
+      "perChapter": "章ごとに1つのツリー",
+      "perChapterDesc": "章ごとに1局、それぞれ独自の指し手ツリー。"
+    }
   },
   "notifications": {
     "title": "通知",

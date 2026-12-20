@@ -230,7 +230,15 @@
     "previous": "Prethodno",
     "next": "Dalje",
     "day": "dan",
-    "days": "dana"
+    "days": "dana",
+    "treeScope": {
+      "title": "Preuzmi kao stablo",
+      "wholeCourse": "Cijeli tečaj kao jedno stablo",
+      "wholeRepertoire": "Cijeli repertoar kao jedno stablo",
+      "wholeDesc": "Sve linije spojene u jedno stablo poteza (jedno po početnoj poziciji).",
+      "perChapter": "Jedno stablo po poglavlju",
+      "perChapterDesc": "Jedna partija po poglavlju, svaka sa svojim stablom poteza."
+    }
   },
   "notifications": {
     "title": "Obavijesti",

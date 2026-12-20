@@ -203,7 +203,15 @@
     "previous": "Poprzedni",
     "next": "Dalej",
     "day": "dzień",
-    "days": "dni"
+    "days": "dni",
+    "treeScope": {
+      "title": "Pobierz jako drzewo",
+      "wholeCourse": "Cały kurs jako jedno drzewo",
+      "wholeRepertoire": "Cały repertuar jako jedno drzewo",
+      "wholeDesc": "Wszystkie linie scalone w jedno drzewo posunięć (jedno na pozycję startową).",
+      "perChapter": "Jedno drzewo na rozdział",
+      "perChapterDesc": "Jedna partia na rozdział, każda z własnym drzewem posunięć."
+    }
   },
   "notifications": {
     "title": "Powiadomienia",

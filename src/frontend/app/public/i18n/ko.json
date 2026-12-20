@@ -203,7 +203,15 @@
     "previous": "이전",
     "next": "다음",
     "day": "일",
-    "days": "일"
+    "days": "일",
+    "treeScope": {
+      "title": "트리로 다운로드",
+      "wholeCourse": "코스 전체를 하나의 트리로",
+      "wholeRepertoire": "레퍼토리 전체를 하나의 트리로",
+      "wholeDesc": "모든 라인을 하나의 수 트리로 합칩니다(시작 위치마다 하나).",
+      "perChapter": "장마다 하나의 트리",
+      "perChapterDesc": "장마다 게임 하나, 각각 자체 수 트리."
+    }
   },
   "notifications": {
     "title": "알림",

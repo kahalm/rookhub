@@ -365,9 +365,10 @@ export class RepertoireService {
   }
 
   /** Kombinierter PGN-Text (zum Anzeigen, nicht als Blob-Download). */
-  getPgnText(id: number, format: 'lines' | 'tree' = 'lines'): Observable<string> {
-    // format=tree (1.172.0): alle Linien als EIN Zugbaum je Startstellung, serverseitig zusammengeführt.
-    const query = format === 'tree' ? '?format=tree' : '';
+  getPgnText(id: number, format: 'lines' | 'tree' = 'lines', scope: 'course' | 'chapter' = 'course'): Observable<string> {
+    // format=tree (1.172.0): alle Linien als EIN Zugbaum je Startstellung, serverseitig zusammengeführt;
+    // scope=chapter (1.175.0): je Kapitel ein eigener Baum.
+    const query = format === 'tree' ? (scope === 'chapter' ? '?format=tree&scope=chapter' : '?format=tree') : '';
     return this.http.get(`${this.apiUrl}/${id}/pgn${query}`, { responseType: 'text' });
   }
 

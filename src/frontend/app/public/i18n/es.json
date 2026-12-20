@@ -203,7 +203,15 @@
     "previous": "Anterior",
     "next": "Siguiente",
     "day": "día",
-    "days": "días"
+    "days": "días",
+    "treeScope": {
+      "title": "Descargar como árbol",
+      "wholeCourse": "Todo el curso como un árbol",
+      "wholeRepertoire": "Todo el repertorio como un árbol",
+      "wholeDesc": "Todas las líneas fusionadas en un árbol de jugadas (uno por posición inicial).",
+      "perChapter": "Un árbol por capítulo",
+      "perChapterDesc": "Una partida por capítulo, cada una con su propio árbol de jugadas."
+    }
   },
   "notifications": {
     "title": "Notificaciones",

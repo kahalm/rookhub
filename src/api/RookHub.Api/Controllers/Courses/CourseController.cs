@@ -148,16 +148,18 @@ public class CourseController : BaseApiController
     }
 
     /// <summary>Lädt das Buch als PGN herunter: <c>format=lines</c> (Standard) ein Spiel je Linie, <c>format=tree</c>
-    /// (1.172.0) alle Linien als ein Zugbaum je Startstellung (<see cref="PgnTreeMerger"/>, Datei <c>…_tree.pgn</c>).</summary>
+    /// (1.172.0) alle Linien als ein Zugbaum je Startstellung (<see cref="PgnTreeMerger"/>, Datei <c>…_tree.pgn</c>);
+    /// <c>scope=chapter</c> (1.175.0) je Kapitel ein eigener Baum, <c>course</c> (Standard) einer für alles.</summary>
     [HttpGet("{bookId}/pgn")]
-    public async Task<IActionResult> DownloadPgn(int bookId, [FromQuery] string? format = null)
+    public async Task<IActionResult> DownloadPgn(int bookId, [FromQuery] string? format = null, [FromQuery] string? scope = null)
     {
         var fmt = string.IsNullOrWhiteSpace(format) ? "lines" : format.Trim().ToLowerInvariant();
         if (fmt is not ("lines" or "tree")) return BadRequest(new { message = "Invalid format. Allowed: lines, tree." });
+        if (!PgnTreeMerger.TryParseScope(scope, out var perChapter)) return BadRequest(new { message = PgnTreeMerger.InvalidScopeMessage });
         var (pgn, fileName) = await _pgnExport.GetBookPgnAsync(GetUserId(), bookId, IsAdmin);
         if (fmt == "lines") return PgnDownload(pgn, fileName);
         var baseName = Path.GetFileNameWithoutExtension(fileName);
-        var tree = PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null);
+        var tree = PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter);
         return File(System.Text.Encoding.UTF8.GetBytes(tree), "application/x-chess-pgn", baseName + "_tree.pgn");
     }
 

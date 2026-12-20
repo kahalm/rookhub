@@ -163,18 +163,40 @@ public static partial class PgnTreeMerger
         return key == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -" ? "" : key;
     }
 
-    /// <summary>Linien-PGN → Baum-PGN (siehe Klassenbeschreibung). <paramref name="courseName"/> wird [Event] der Bäume.</summary>
-    public static string ToTree(string pgn, string? courseName)
+    public const string InvalidScopeMessage = "Invalid scope. Allowed: course, chapter.";
+
+    /// <summary>Query-Parameter <c>scope</c> der Baum-Downloads: leer/<c>course</c> = ein Baum für alles, <c>chapter</c> = je
+    /// Kapitel einer. Anderes → false (400).</summary>
+    public static bool TryParseScope(string? scope, out bool perChapter)
+    {
+        var s = string.IsNullOrWhiteSpace(scope) ? "course" : scope.Trim().ToLowerInvariant();
+        perChapter = s == "chapter";
+        return s is "course" or "chapter";
+    }
+
+    /// <summary>Kapitel einer Linie: <c>[Black]</c> (so legen RookHub-Kurse, Chessable- und Kurs-Importe es ab), leer = ohne.</summary>
+    internal static string ChapterOf(Game g)
+    {
+        var b = g.Header("Black")?.Trim();
+        return string.IsNullOrEmpty(b) || b == "?" ? "" : b;
+    }
+
+    /// <summary>Linien-PGN → Baum-PGN (siehe Klassenbeschreibung). <paramref name="courseName"/> wird [Event] der Bäume.
+    /// <paramref name="perChapter"/> (1.175.0, <c>scope=chapter</c>): statt EINES Baums für den ganzen Kurs je Kapitel
+    /// (<see cref="ChapterOf"/>) ein eigener Baum, in der Reihenfolge des ersten Auftretens; <c>[White]</c> = Kapitelname.</summary>
+    public static string ToTree(string pgn, string? courseName, bool perChapter = false)
     {
         var games = SplitGames(pgn);
-        var trees = new List<(string Key, string? Fen, Node Root, int Lines)>();
+        var trees = new List<(string Key, string Chapter, string? Fen, Node Root, int Lines)>();
         var models = new List<Game>();
         foreach (var g in games)
         {
             if (IsModelGame(g)) { models.Add(g); continue; }
-            var key = StartKey(g);
+            var start = StartKey(g);
+            var chapter = perChapter ? ChapterOf(g) : "";
+            var key = chapter + "\n" + start;
             var idx = trees.FindIndex(t => t.Key == key);
-            if (idx < 0) { trees.Add((key, key.Length == 0 ? null : g.Header("FEN")!.Trim(), new Node(), 0)); idx = trees.Count - 1; }
+            if (idx < 0) { trees.Add((key, chapter, start.Length == 0 ? null : g.Header("FEN")!.Trim(), new Node(), 0)); idx = trees.Count - 1; }
             MergeInto(trees[idx].Root, g.MoveText);
             trees[idx] = trees[idx] with { Lines = trees[idx].Lines + 1 };
         }
@@ -182,13 +204,15 @@ public static partial class PgnTreeMerger
         var sb = new StringBuilder();
         var name = !string.IsNullOrWhiteSpace(courseName) ? courseName!.Trim()
             : games.Select(g => g.Header("Event")).FirstOrDefault(e => !string.IsNullOrWhiteSpace(e) && e != "?")?.Trim() ?? "Course";
-        var n = 0;
-        foreach (var (_, fen, root, lines) in trees)
+        var perTitle = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (_, chapter, fen, root, lines) in trees)
         {
-            n++;
+            var title = chapter.Length > 0 ? chapter : name;
+            var sameTitle = trees.Count(t => (t.Chapter.Length > 0 ? t.Chapter : name) == title);
+            var k = perTitle[title] = perTitle.GetValueOrDefault(title) + 1;
             sb.Append(PgnWriter.Tag("Event", name));
             sb.Append(PgnWriter.Tag("Site", "?"));
-            sb.Append(PgnWriter.Tag("White", trees.Count > 1 ? $"{name} ({n})" : name));
+            sb.Append(PgnWriter.Tag("White", sameTitle > 1 ? $"{title} ({k})" : title));
             sb.Append(PgnWriter.Tag("Black", $"{lines} lines"));
             sb.Append(PgnWriter.Tag("Result", "*"));
             if (fen is not null) { sb.Append(PgnWriter.Tag("SetUp", "1")); sb.Append(PgnWriter.Tag("FEN", fen)); }

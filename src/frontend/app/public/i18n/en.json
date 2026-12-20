@@ -230,7 +230,15 @@
     "previous": "Previous",
     "next": "Next",
     "day": "day",
-    "days": "days"
+    "days": "days",
+    "treeScope": {
+      "title": "Download as tree",
+      "wholeCourse": "Whole course as one tree",
+      "wholeRepertoire": "Whole repertoire as one tree",
+      "wholeDesc": "All lines merged into one move tree (one per start position).",
+      "perChapter": "One tree per chapter",
+      "perChapterDesc": "One game per chapter, each with its own move tree."
+    }
   },
   "notifications": {
     "title": "Notifications",

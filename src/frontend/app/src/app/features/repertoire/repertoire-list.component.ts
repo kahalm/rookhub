@@ -29,6 +29,7 @@ import { repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { openTrainOrderDialog } from './train-order-dialog.component';
+import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-scope-dialog.component';
 
 export const RECENT_DAYS = 7;
 export const RECENT_MAX = 8;
@@ -537,13 +538,22 @@ export class RepertoireListComponent implements OnInit {
     });
   }
 
+  /** „Als Linien/Als Baum herunterladen“; beim Baum fragt RookHub zuerst: ganzes Repertoire oder je Kapitel (1.175.0). */
   downloadPgn(rep: Repertoire, format: 'lines' | 'tree' = 'lines'): void {
+    if (format === 'tree') {
+      askTreeScope(this.dialog, 'repertoire').subscribe(scope => { if (scope) this.fetchPgn(rep, 'tree', scope); });
+      return;
+    }
+    this.fetchPgn(rep, 'lines', 'course');
+  }
+
+  private fetchPgn(rep: Repertoire, format: 'lines' | 'tree', scope: TreeScope): void {
     // Derselbe Endpunkt beliefert Viewer und Trainer (die brauchen [%alt]) — die internen Marker werden
     // deshalb erst hier, beim Speichern, entfernt. Der Baum kommt fertig zusammengeführt vom Server.
-    this.repertoireService.getPgnText(rep.id, format).subscribe({
+    this.repertoireService.getPgnText(rep.id, format, scope).subscribe({
       next: pgn => {
         const safe = (rep.name || 'repertoire').replace(/[^A-Za-z0-9]+/g, '_');
-        const name = format === 'tree' ? `${safe}_tree.pgn` : `${safe}.pgn`;
+        const name = format === 'tree' ? (scope === 'chapter' ? `${safe}_chapters_tree.pgn` : `${safe}_tree.pgn`) : `${safe}.pgn`;
         downloadBlob(new Blob([repertoireDownloadPgn(pgn)], { type: 'application/x-chess-pgn' }), name);
       },
       error: () => this.snackbar.info(this.translate.instant('common.downloadFailed'))

@@ -114,6 +114,27 @@ describe('CourseDetailComponent', () => {
     expect(calls.length).toBe(before);
   });
 
+  it('„Als Baum herunterladen“ fragt erst nach dem Umfang; Abbrechen lädt nichts (1.175.0)', () => {
+    const asked: unknown[][] = [];
+    const api = { downloadPgn: (...a: unknown[]) => { asked.push(a); return throwError(() => new Error('x')); } };
+    const perChapter = make(api, 'chapter');
+    (perChapter.component as unknown as { detail: CourseDetail }).detail = detail();
+    perChapter.component.downloadPgn('tree');
+    expect(perChapter.calls).toContain('dialog');
+    expect(asked.pop()!.slice(1)).toEqual(['tree', 'chapter']);
+
+    const cancelled = make(api, undefined);
+    (cancelled.component as unknown as { detail: CourseDetail }).detail = detail();
+    cancelled.component.downloadPgn('tree');
+    expect(asked.length).toBe(0);
+
+    const lines = make(api);
+    (lines.component as unknown as { detail: CourseDetail }).detail = detail();
+    lines.component.downloadPgn('lines');
+    expect(lines.calls).not.toContain('dialog');
+    expect(asked.pop()!.slice(1)).toEqual(['lines', 'course']);
+  });
+
   it('creates (template AOT-compiles + DI resolves)', async () => {
     await TestBed.configureTestingModule({
       imports: [CourseDetailComponent],

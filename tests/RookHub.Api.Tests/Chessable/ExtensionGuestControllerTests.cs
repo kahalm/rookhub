@@ -185,6 +185,12 @@ public class ExtensionGuestControllerTests : IDisposable
         Assert.Equal("Kurs_tree.pgn", tree.FileDownloadName);
         Assert.Contains("2. Nf3 (2. Nc3)", System.Text.Encoding.UTF8.GetString(tree.FileContents));
         Assert.IsType<BadRequestObjectResult>(await _controller.CoursePgn("chesscom", "kurs", default, "zip"));
+
+        // scope=chapter (1.175.0): je Kapitel ([Black]) ein Baum; eigener Dateiname; unbekannter scope → 400
+        var perChapter = Assert.IsType<FileContentResult>(await _controller.CoursePgn("chesscom", "kurs", default, "tree", "chapter"));
+        Assert.Equal("Kurs_chapters_tree.pgn", perChapter.FileDownloadName);
+        Assert.Contains("2. Nf3 (2. Nc3)", System.Text.Encoding.UTF8.GetString(perChapter.FileContents));
+        Assert.IsType<BadRequestObjectResult>(await _controller.CoursePgn("chesscom", "kurs", default, "tree", "x"));
     }
 
     [Fact]

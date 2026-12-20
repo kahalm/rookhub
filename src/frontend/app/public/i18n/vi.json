@@ -203,7 +203,15 @@
     "previous": "Trước",
     "next": "Tiếp",
     "day": "ngày",
-    "days": "ngày"
+    "days": "ngày",
+    "treeScope": {
+      "title": "Tải xuống dạng cây",
+      "wholeCourse": "Cả khóa học thành một cây",
+      "wholeRepertoire": "Cả repertoire thành một cây",
+      "wholeDesc": "Mọi dòng được gộp thành một cây nước đi (mỗi thế khởi đầu một cây).",
+      "perChapter": "Mỗi chương một cây",
+      "perChapterDesc": "Mỗi chương một ván, mỗi ván có cây nước đi riêng."
+    }
   },
   "notifications": {
     "title": "Thông báo",

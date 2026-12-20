@@ -203,7 +203,15 @@
     "previous": "Föregående",
     "next": "Nästa",
     "day": "dag",
-    "days": "dagar"
+    "days": "dagar",
+    "treeScope": {
+      "title": "Ladda ner som träd",
+      "wholeCourse": "Hela kursen som ett träd",
+      "wholeRepertoire": "Hela repertoaren som ett träd",
+      "wholeDesc": "Alla linjer sammanfogas till ett dragträd (ett per utgångsställning).",
+      "perChapter": "Ett träd per kapitel",
+      "perChapterDesc": "Ett parti per kapitel, vart och ett med eget dragträd."
+    }
   },
   "notifications": {
     "title": "Aviseringar",
