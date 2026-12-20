@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.181.1', date: '2026-12-20', changes: [
+      {
+        en: 'My videos: the hint text of the empty list is readable again in older browsers (Chrome 111, e.g. Boox e-readers).',
+        de: 'Meine Videos: Der Hinweistext der leeren Liste ist in älteren Browsern (Chrome 111, z. B. Boox-E-Reader) wieder lesbar.',
+      },
+    ],
+  },
+  {
     version: '1.181.0', date: '2026-12-20', changes: [
       {
         en: 'Admin: new tab „RepCheck funnel“ — how far new RepCheck users and guests get (connected, repertoire marked, first check, course import, saved game, training time, active again after 1/7/30 days, uninstalled), with period, account/guest and browser filters and a list per user. Only first timestamps and dates are stored, no game content and no IP; older data is derived from what already exists.',

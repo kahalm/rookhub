@@ -113,7 +113,7 @@ import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigur
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .header h1 { margin: 0; }
     .summary { margin: 4px 0 16px; color: var(--mat-sys-on-surface-variant); }
-    .empty-state { text-align: center; padding: 2rem 1rem; color: color-mix(in srgb, var(--rh-ink, currentcolor) 60%, transparent); }
+    .empty-state { text-align: center; padding: 2rem 1rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .empty-state p { margin: 0 0 .5rem; }
     .empty-hint { font-size: .9em; }
     .empty-icon { font-size: 40px; width: 40px; height: 40px; }
