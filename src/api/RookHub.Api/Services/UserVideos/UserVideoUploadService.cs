@@ -46,6 +46,19 @@ public sealed partial class UserVideoUploadService
     public static SemaphoreSlim LockFor(string uploadId) => Locks.GetOrAdd(uploadId, _ => new SemaphoreSlim(1, 1));
 
     /// <summary>Welche der Vimeo-Kennungen liegen für das Konto schon fertig vor?</summary>
+    /// <summary>Alle eigenen Videos eines Kurses (Quelle + Kurs-Kennung wie beim Upload) — RepCheck markiert damit die Kursseite.</summary>
+    public async Task<List<UserVideoCourseItemDto>> CourseAsync(int userId, string? source, string? courseId, CancellationToken ct)
+    {
+        var s = UserVideoSources.Normalize(source) ?? throw new DomainValidationException("Unbekannte Quelle.") { Code = "video_bad_source" };
+        var c = courseId?.Trim();
+        if (string.IsNullOrEmpty(c) || c.Length > 100) throw new DomainValidationException("Ungültige Kurs-Kennung.");
+        return await _db.UserVideos.Where(v => v.UserId == userId && v.Source == s && v.CourseId == c)
+            .OrderBy(v => v.Id)
+            .Select(v => new UserVideoCourseItemDto(v.VimeoId, v.ChapterId, v.LessonId))
+            .Take(5000)
+            .ToListAsync(ct);
+    }
+
     public async Task<List<string>> KnownAsync(int userId, UserVideoKnownRequestDto dto, CancellationToken ct)
     {
         var source = UserVideoSources.Normalize(dto.Source) ?? throw new DomainValidationException("Unbekannte Quelle.") { Code = "video_bad_source" };

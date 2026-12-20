@@ -78,6 +78,14 @@ public class ExtensionVideosController : BaseApiController
     public async Task<ActionResult<UserVideoUploadStatusDto>> Claim([FromBody] UserVideoClaimDto dto, CancellationToken ct)
         => Ok(await _sharing.ClaimAsync(GetUserId(), dto, ct));
 
+    /// <summary>Eigene Videos eines Kurses (<c>?source=&amp;courseId=</c>) → <c>{ items: [{ vimeoId, chapterId, lessonId }] }</c> (1.185.0).</summary>
+    [HttpGet("course")]
+    public async Task<ActionResult<UserVideoCourseDto>> Course([FromQuery] string? source, [FromQuery] string? courseId, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new UserVideoCourseDto(await _uploads.CourseAsync(GetUserId(), source, courseId, ct)));
+    }
+
     /// <summary>Welche Videos (Quelle + Vimeo-Kennungen) liegen schon fertig vor?</summary>
     [HttpPost("known")]
     public async Task<ActionResult<UserVideoKnownDto>> Known([FromBody] UserVideoKnownRequestDto dto, CancellationToken ct)

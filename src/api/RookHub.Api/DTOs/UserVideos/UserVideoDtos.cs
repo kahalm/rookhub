@@ -95,6 +95,11 @@ public sealed class UserVideoKnownRequestDto
 
 public sealed record UserVideoKnownDto(List<string> Known);
 
+/// <summary>Ein gesichertes Video eines Kurses (Kennungen wie beim Upload angegeben), für die Markierung der Kursseite (1.185.0).</summary>
+public sealed record UserVideoCourseItemDto(string VimeoId, string? ChapterId, string? LessonId);
+
+public sealed record UserVideoCourseDto(List<UserVideoCourseItemDto> Items);
+
 /// <summary>Stand eines Uploads (alle Upload-Endpunkte).</summary>
 public sealed record UserVideoUploadStatusDto(
     string UploadId,

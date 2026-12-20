@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.185.0', date: '2026-12-20', changes: [
+      {
+        en: 'Video archive: RepCheck can ask which videos of a course you have already saved, so the course page can mark those chapters.',
+        de: 'Video-Archiv: RepCheck kann fragen, welche Videos eines Kurses schon gesichert sind, und diese Kapitel auf der Kursseite markieren.',
+      },
+    ],
+  },
+  {
     version: '1.184.2', date: '2026-12-20', changes: [
       {
         en: 'My videos: sections without a known time (Chessable chapter videos often have none) are listed without a time instead of all at 0:00 — this also fixes videos saved earlier. Saving a video again from RepCheck (from 1.88.3) updates its title and sections.',

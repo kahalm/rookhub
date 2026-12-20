@@ -158,6 +158,19 @@ public sealed class UserVideoSharingTests : IDisposable
     }
 
     [Fact]
+    public async Task Course_ListsOwnVideosOfCourse_Only()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        await UploadAsync(anna, "A", tweak: m => m.ChapterId = "115");
+        await UploadAsync(bert, "A");
+        var items = await Uploads().CourseAsync(anna.Id, "chessly", "A", default);
+        Assert.Equal(new UserVideoCourseItemDto("1037656602", "115", "L-A"), Assert.Single(items));
+        Assert.Empty(await Uploads().CourseAsync(anna.Id, "chessly", "B", default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => Uploads().CourseAsync(anna.Id, "chessly", " ", default));
+    }
+
+    [Fact]
     public async Task Claim_WrongOrMissingProof_403_WithoutHint()
     {
         var anna = await UserAsync("anna");
