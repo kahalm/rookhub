@@ -18,6 +18,7 @@
 //
 // Aufruf (aus src/frontend/app):  node scripts/prerender-landing.mjs [distDir]
 // Die Bausteine sind exportiert und in scripts/prerender-landing.test.mjs per `node --test` geprüft.
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -26,6 +27,13 @@ const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const CONTENT = join(APP_DIR, 'src', 'app', 'features', 'landing', 'landing-content.ts');
 export const FEATURES = join(APP_DIR, 'src', 'app', 'features', 'landing', 'feature-pages.ts');
 export const DEFAULT_DIST = join(APP_DIR, 'dist', 'app', 'browser');
+/**
+ * Stand der öffentlichen Texte (SEO 1.184.0): `date` wird zu `<lastmod>` in der Sitemap. `hash` ist der Fingerabdruck der
+ * Texte (`contentHash`) — ändert jemand landing-content.ts oder feature-pages.ts, wird der node-Test rot und nennt den neuen
+ * Wert; dann `date` auf den Tag der Änderung und `hash` setzen. So stimmt lastmod (Google wertet ein ständig wechselndes
+ * oder falsches lastmod als wertlos — deshalb NICHT das Build-Datum).
+ */
+export const LASTMOD_FILE = join(APP_DIR, 'scripts', 'landing-lastmod.json');
 
 /** Ausgabedatei je Sprache. */
 export const LANDING_FILE = { en: 'landing.html', de: 'landing-de.html' };
@@ -65,7 +73,8 @@ export function jsonLdScript(data) {
 
 /**
  * Kopf einer öffentlichen Seite: Beschreibung, canonical, hreflang (je Sprache + x-default), Open Graph / Twitter Card,
- * optional JSON-LD und das Vorab-Skript. `page` = { lang, title, description, url, alternates: {en, de}, imageAlt, jsonLd? }.
+ * optional JSON-LD (Liste, je Eintrag ein Block) und das Vorab-Skript.
+ * `page` = { lang, title, description, url, alternates: {en, de}, imageAlt, jsonLd?: object[] }.
  */
 export function pageHead(c, page) {
   const image = c.LANDING_SITE_URL + '/og-image.png';
@@ -90,10 +99,62 @@ export function pageHead(c, page) {
     `  <meta name="twitter:title" content="${esc(page.title)}">`,
     `  <meta name="twitter:description" content="${esc(page.description)}">`,
     `  <meta name="twitter:image" content="${esc(image)}">`,
-    ...(page.jsonLd ? [jsonLdScript(page.jsonLd)] : []),
+    ...(page.jsonLd ?? []).map(jsonLdScript),
     '  <script src="landing-gate.js"></script>',
     '',
   ].join('\n');
+}
+
+/**
+ * Strukturierte Daten der Startseite (SEO 1.184.0): `WebSite` (Name der Seite in den Suchergebnissen) und
+ * `WebApplication` (was RookHub ist; Funktionen = die Kartentitel der Startseite, kostenloses Konto). Bewusst KEINE
+ * `Organization` mit Personen- oder Adressangaben — das Impressum nennt nur eine Kontaktadresse.
+ */
+export function landingJsonLd(c, lang) {
+  const t = c.LANDING[lang];
+  const home = c.landingUrl(c.LANDING_DEFAULT_LANG);
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': home + '#website',
+        name: 'RookHub',
+        url: home,
+        inLanguage: [...c.LANDING_LANGS],
+        description: c.LANDING[c.LANDING_DEFAULT_LANG].description,
+      },
+      {
+        '@type': 'WebApplication',
+        '@id': home + '#app',
+        name: 'RookHub',
+        url: c.landingUrl(lang),
+        inLanguage: lang,
+        description: t.description,
+        applicationCategory: 'EducationalApplication',
+        operatingSystem: 'Any (web browser)',
+        browserRequirements: 'Requires JavaScript',
+        image: c.LANDING_SITE_URL + '/og-image.png',
+        featureList: t.features.map(f => f.title),
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+        isPartOf: { '@id': home + '#website' },
+      },
+    ],
+  };
+}
+
+/** Brotkrumen einer Detailseite: Startseite der Sprache → Funktion (Google zeigt sie statt der nackten Adresse). */
+export function featureBreadcrumbJsonLd(c, lang, slug) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'RookHub', item: c.landingUrl(lang) },
+      { '@type': 'ListItem', position: 2, name: c.FEATURE_PAGES[lang][slug].name,
+        item: c.LANDING_SITE_URL + c.featurePath(lang, slug) },
+    ],
+  };
 }
 
 /** Seitenbeschreibung der Startseite einer Sprache. */
@@ -102,6 +163,7 @@ export function landingPage(c, lang) {
   return {
     lang, title: t.pageTitle, description: t.description, url: c.landingUrl(lang), imageAlt: t.imageAlt,
     alternates: Object.fromEntries(c.LANDING_LANGS.map(l => [l, c.landingUrl(l)])),
+    jsonLd: [landingJsonLd(c, lang)],
     body: c.renderLandingStatic(lang),
   };
 }
@@ -113,7 +175,7 @@ export function featurePage(c, lang, slug) {
   return {
     lang, title: t.pageTitle, description: t.description, url: url(lang), imageAlt: c.LANDING[lang].imageAlt,
     alternates: Object.fromEntries(c.LANDING_LANGS.map(l => [l, url(l)])),
-    jsonLd: c.featureFaqJsonLd(lang, slug),
+    jsonLd: [c.featureFaqJsonLd(lang, slug), featureBreadcrumbJsonLd(c, lang, slug)],
     body: c.renderStaticFrame(lang, c.renderFeatureBody(lang, slug)),
   };
 }
@@ -207,14 +269,25 @@ export function publicPages(c) {
   return pages.flatMap(alts => c.LANDING_LANGS.map(l => ({ loc: alts[l], alternates: alts })));
 }
 
-/** Sitemap mit den öffentlichen Adressen, je Sprache mit ihren Alternativen (hreflang). */
-export function sitemapXml(c) {
+/** Fingerabdruck der öffentlichen Texte und Bilder (Startseite + Detailseiten), siehe LASTMOD_FILE. */
+export function contentHash(c) {
+  const data = JSON.stringify([c.LANDING, c.FEATURE_SLUGS, c.FEATURE_PAGES, c.FEATURE_COMMON, c.FEATURE_IMAGES, c.FEATURE_CTA]);
+  return createHash('sha256').update(data).digest('hex').slice(0, 16);
+}
+
+/** Stand der Texte aus LASTMOD_FILE ({ date: 'YYYY-MM-DD', hash }). */
+export function readLastmod() {
+  return JSON.parse(readFileSync(LASTMOD_FILE, 'utf8'));
+}
+
+/** Sitemap mit den öffentlichen Adressen, je Sprache mit ihren Alternativen (hreflang) und dem Stand der Texte (lastmod). */
+export function sitemapXml(c, lastmod = readLastmod().date) {
   const urls = publicPages(c).map(p => {
     const alt = c.LANDING_LANGS
       .map(l => `    <xhtml:link rel="alternate" hreflang="${l}" href="${esc(p.alternates[l])}"/>`)
       .concat(`    <xhtml:link rel="alternate" hreflang="x-default" href="${esc(p.alternates[c.LANDING_DEFAULT_LANG])}"/>`)
       .join('\n');
-    return `  <url>\n    <loc>${esc(p.loc)}</loc>\n${alt}\n  </url>`;
+    return `  <url>\n    <loc>${esc(p.loc)}</loc>\n    <lastmod>${esc(lastmod)}</lastmod>\n${alt}\n  </url>`;
   }).join('\n');
   return '<?xml version="1.0" encoding="UTF-8"?>\n'
     + '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'

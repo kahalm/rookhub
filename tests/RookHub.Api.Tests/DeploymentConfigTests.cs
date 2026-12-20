@@ -867,6 +867,45 @@ public class DeploymentConfigTests
     }
 
     /// <summary>
+    /// Suchmaschinen (SEO 1.184.0): `X-Robots-Tag: noindex` auf RookHub für alles außer den vorgerenderten öffentlichen
+    /// Seiten (landing*.html, feature-*.html nach try_files), robots.txt, sitemap.xml und Darstellungsdateien; Testinstanzen
+    /// (*-dev) auf jeder Antwort „noindex, nofollow“; die Schwesterseiten ($rookhub_og_site nicht leer) bleiben ohne Kopf.
+    /// Server-weit gesetzt (eine location mit add_header verlöre CSP &amp; Co.). Gegen nginx:alpine nachgestellt am 20.12.2026.
+    /// </summary>
+    [Fact]
+    public void XRobotsTag_NoindexOutsidePublicPages_OnlyOnRookHub_AllOnDevHosts()
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        Assert.Matches(@"map \$host \$rookhub_dev_host \{\s*default 0;\s*~\*-dev\\\.\s+1;\s*\}", nginx);
+        var m = Regex.Match(nginx, @"map ""\$rookhub_og_site:\$rookhub_dev_host:\$uri"" \$rookhub_x_robots \{(?<body>.*?)\n\}",
+            RegexOptions.Singleline);
+        Assert.True(m.Success, "map $rookhub_x_robots fehlt");
+        var rules = Regex.Matches(m.Groups["body"].Value, @"^\s*""~(?<re>[^""]+)""\s+""(?<val>[^""]*)"";", RegexOptions.Multiline)
+            .Select(r => (Re: new Regex(r.Groups["re"].Value), Val: r.Groups["val"].Value)).ToList();
+        Assert.Contains("default \"\";", m.Groups["body"].Value);
+        // nginx: erster Regex-Treffer gewinnt, sonst default "".
+        string Header(string site, int dev, string uri)
+            => rules.FirstOrDefault(r => r.Re.IsMatch($"{site}:{dev}:{uri}")).Val ?? "";
+
+        foreach (var uri in new[] { "/landing.html", "/landing-de.html", "/feature-woodpecker.html", "/feature-de-live-boards.html",
+                     "/robots.txt", "/sitemap.xml", "/landing/woodpecker-1.webp", "/og-image.png", "/main-ABCDEFGH.js",
+                     "/fonts/x.woff2", "/icons/icon.svg", "/i18n/de.json", "/favicon.ico", "/manifest.webmanifest" })
+            Assert.Equal("", Header("", 0, uri));
+        foreach (var uri in new[] { "/index.html", "/puzzles/book/56834", "/dashboard", "/api/menu", "/en", "/g/abc" })
+            Assert.Equal("noindex", Header("", 0, uri));
+        foreach (var site in new[] { "", "turnier", "leaguehub", "none" })
+        {
+            Assert.Equal("noindex, nofollow", Header(site, 1, "/landing.html"));
+            Assert.Equal("noindex, nofollow", Header(site, 1, "/t/123"));
+        }
+        foreach (var site in new[] { "turnier", "leaguehub", "none" })
+            Assert.Equal("", Header(site, 0, "/index.html"));
+
+        var server = nginx[nginx.IndexOf("server {", StringComparison.Ordinal)..];
+        Assert.Contains("\n    add_header X-Robots-Tag $rookhub_x_robots always;", server);
+    }
+
+    /// <summary>
     /// Maia-Sparring im Analysebrett: das Modell (45 MB) liegt NICHT im Repo, der Docker-Build holt es per Pin.
     /// Drei Stellen muessen dabei zusammenpassen, und keine davon prueft ein Compiler:
     /// <list type="number">

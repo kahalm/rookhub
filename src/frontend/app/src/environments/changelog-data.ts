@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.184.0', date: '2026-12-20', changes: [
+      {
+        en: 'Search engines: the start page now tells Google what RookHub is (website and web app, free account, its features), feature pages show a breadcrumb path in search results, and the sitemap carries the date of the last text change. All pages behind the login, and the test site, now also send a “do not index” header, so they no longer show up as “crawled – currently not indexed”.',
+        de: 'Suchmaschinen: Die Startseite sagt Google jetzt, was RookHub ist (Website und Web-App, kostenloses Konto, ihre Funktionen), die Funktionsseiten zeigen in den Suchergebnissen einen Brotkrumen-Pfad, und die Sitemap nennt den Tag der letzten Textänderung. Alle Seiten hinter der Anmeldung und die Testseite schicken jetzt zusätzlich ein „nicht indexieren“ mit, damit sie nicht mehr als „gecrawlt – zurzeit nicht indexiert“ auftauchen.',
+      },
+    ],
+  },
+  {
     version: '1.183.0', date: '2026-12-20', changes: [
       {
         en: 'RepCheck guest profile: when you take it over into your account, your progress in the courses fetched as a guest (Chessable course books and courses from other learning sites) now comes along — solved lines, attempts, flashcard marks and course state end up in the same course of your account. If you already trained a line there, the newer state wins.',

@@ -5,8 +5,17 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  buildFeatureHtml, buildLandingHtml, featureFile, jsonLdScript, loadContent, robotsDevTxt, robotsTxt, sitemapXml,
+  buildFeatureHtml, buildLandingHtml, contentHash, featureFile, jsonLdScript, loadContent, readLastmod, robotsDevTxt,
+  robotsTxt, sitemapXml,
 } from './prerender-landing.mjs';
+
+/** Alle JSON-LD-Blöcke einer Seite, geparst. */
+function jsonLdBlocks(html) {
+  return [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].map(m => {
+    assert.doesNotMatch(m[1], /</);
+    return JSON.parse(m[1]);
+  });
+}
 
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Die Quell-index.html hat dieselben Anker wie die gebaute (der Build hängt nur Bundles an).
@@ -70,10 +79,43 @@ test('Detailseiten: Text, canonical, hreflang-Paar, FAQPage als JSON-LD (nicht a
       // Ein `<` im Datenblock könnte ihn beenden — es steht nur als \u003c drin.
       assert.doesNotMatch(ld[1], /</);
       assert.equal(html.match(/<script(?![^>]*src=)(?![^>]*application\/ld\+json)[^>]*>/g), null, 'kein Inline-Skript');
+      // Brotkrumen (SEO 1.184.0): Startseite der Sprache → diese Seite.
+      const crumbs = jsonLdBlocks(html).find(b => b['@type'] === 'BreadcrumbList');
+      assert.ok(crumbs, `${lang}/${slug} BreadcrumbList`);
+      assert.deepEqual(crumbs.itemListElement.map(i => i.item),
+        [`https://rookhub.oberschmid.homes${lang === 'de' ? '/de' : '/'}`, self]);
+      assert.equal(crumbs.itemListElement[1].name, t.name);
     }
   }
   assert.equal(featureFile('en', 'woodpecker'), 'feature-woodpecker.html');
   assert.equal(featureFile('de', 'woodpecker'), 'feature-de-woodpecker.html');
+});
+
+test('Startseite: WebSite + WebApplication als JSON-LD (SEO 1.184.0), keine Organisation mit Personendaten', () => {
+  for (const lang of c.LANDING_LANGS) {
+    const html = buildLandingHtml(INDEX, c, lang);
+    const blocks = jsonLdBlocks(html);
+    assert.equal(blocks.length, 1);
+    const graph = blocks[0]['@graph'];
+    const site = graph.find(n => n['@type'] === 'WebSite');
+    const app = graph.find(n => n['@type'] === 'WebApplication');
+    assert.equal(site.url, 'https://rookhub.oberschmid.homes/');
+    assert.equal(site.name, 'RookHub');
+    assert.equal(app.url, lang === 'de' ? 'https://rookhub.oberschmid.homes/de' : 'https://rookhub.oberschmid.homes/');
+    assert.equal(app.inLanguage, lang);
+    assert.deepEqual(app.featureList, c.LANDING[lang].features.map(f => f.title));
+    assert.equal(app.offers.price, '0');
+    assert.ok(!graph.some(n => n['@type'] === 'Organization' || n['@type'] === 'Person'));
+    assert.doesNotMatch(JSON.stringify(blocks), /E-Book|oberschm\.id/i);
+    assert.equal(html.match(/<script(?![^>]*src=)(?![^>]*application\/ld\+json)[^>]*>/g), null, 'kein Inline-Skript');
+  }
+});
+
+test('lastmod: Stand der Texte passt zum Fingerabdruck (sonst landing-lastmod.json nachziehen)', () => {
+  const { date, hash } = readLastmod();
+  assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(contentHash(c), hash,
+    `Öffentliche Texte geändert: in scripts/landing-lastmod.json "date" auf den Tag der Änderung und "hash" auf "${contentHash(c)}" setzen`);
 });
 
 test('JSON-LD maskiert <', () => {
@@ -107,6 +149,9 @@ test('sitemap.xml: Startseite + alle Detailseiten je Sprache, jede mit hreflang-
   for (const slug of c.FEATURE_SLUGS) expected.push(`${base}/features/${slug}`, `${base}/de/features/${slug}`);
   assert.deepEqual(locs, expected);
   assert.equal(xml.match(/hreflang="x-default"/g).length, expected.length);
+  // lastmod je Adresse = Stand der Texte (nicht das Build-Datum).
+  assert.equal(xml.match(new RegExp(`<lastmod>${readLastmod().date}</lastmod>`, 'g')).length, expected.length);
+  assert.match(sitemapXml(c, '2026-01-02'), /<loc>[^<]+<\/loc>\n    <lastmod>2026-01-02<\/lastmod>/);
   assert.ok(!locs.some(l => l.endsWith('/en')));
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>/);
 });

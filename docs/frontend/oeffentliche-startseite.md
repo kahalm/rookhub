@@ -56,6 +56,38 @@ folgt (Englisch ohne Präfix, Deutsch unter `/de`) und `/de/...` als dreiteilige
 - `sitemap.xml`: Startseite (`/`, `/de`) und alle Detailseiten in beiden Sprachen, jede Adresse mit `hreflang` en/de und
   `x-default` (= die englische Fassung).
 
+## Strukturierte Daten, lastmod, X-Robots-Tag (1.184.0)
+
+- **JSON-LD** (je Eintrag ein `<script type="application/ld+json">`-Block, `<` maskiert): Startseite `WebSite` +
+  `WebApplication` als `@graph` (`landingJsonLd` in `prerender-landing.mjs`; Funktionen = Kartentitel, kostenloses
+  Konto als `Offer` 0 EUR, bewusst KEINE `Organization`/`Person`). Detailseiten: `FAQPage` + `BreadcrumbList`
+  (Startseite der Sprache → Funktion).
+- **`<lastmod>`** in der Sitemap = Stand der Texte aus `scripts/landing-lastmod.json` (`date`, `hash`), NICHT das
+  Build-Datum. `contentHash` bildet den Fingerabdruck von `LANDING`, `FEATURE_PAGES`, `FEATURE_COMMON`,
+  `FEATURE_IMAGES`, `FEATURE_CTA`, `FEATURE_SLUGS`; ändert sich ein Text, wird `prerender-landing.test.mjs` rot und nennt
+  den neuen Hash → `date` auf den Tag der Änderung, `hash` übernehmen.
+- **`X-Robots-Tag`** (nginx, `map "$rookhub_og_site:$rookhub_dev_host:$uri" $rookhub_x_robots`, server-weites
+  `add_header`): auf RookHub `noindex` für alles außer `landing*.html`, `feature-*.html` (= `$uri` nach `try_files`),
+  `robots.txt`, `sitemap.xml` und Darstellungsdateien (Bilder unter `/landing/`, `og-image.png`, Bundles, Schriften …).
+  `*-dev`-Hosts: `noindex, nofollow` auf jeder Antwort, auch der Schwesterseiten. Turnierseite/KidHub/LeagueHub/ClubHub
+  sonst ohne Kopf. Test: `DeploymentConfigTests.XRobotsTag_…`. Hintergrund: Search Console meldete App-Adressen
+  (`/puzzles/book/…?single=1&track=1`, gecrawlt im August, VOR der robots.txt) als „Gecrawlt – zurzeit nicht indexiert“.
+  Solange robots.txt sie sperrt, liest Google den Kopf nicht neu — die Einträge altern einfach aus; der Kopf greift für
+  alles, was trotzdem abgerufen wird (andere Suchmaschinen, Vorschau-Abrufer, künftige Freigaben in robots.txt).
+
+### Vorschläge (nicht umgesetzt, Entscheidung des Betreibers)
+
+- Ohne Konto nutzbare Werkzeuge (`/puzzles`, `/puzzles/endless`, `/analysis`, `/guess`, `/master-games`,
+  Tablebase) bekämen eigene, vorgerenderte Einstiegsseiten mit Text — heute sperrt robots.txt sie, obwohl die
+  Startseite darauf verlinkt.
+- Nutzerinhalte indexierbar machen (öffentliche Kurse mit `PublicSlug`, geteilte Partien/Aufgabenblätter, Wochenpost):
+  nur mit ausdrücklicher Freigabe je Inhalt.
+- Weitere Sprachen der öffentlichen Seiten: `hr`/`hu` sind in der App vollständig gepflegt; Startseite + 6 Detailseiten
+  wären je Sprache ~4 000 Wörter, das Schema `/<lang>/features/<slug>` trägt das ohne Umbau. Die 21 Teilsprachen nicht.
+- Leistung: die vorgerenderten Seiten laden das ganze App-Bundle (~1,3 MB, ~43 Anfragen); auf einem gedrosselten Handy
+  (4× CPU, ~1,6 Mbit/s) FCP ≈ 1,5–2 s, LCP einmal 8 s (Angular ersetzt den vorgerenderten Inhalt), CLS ≤ 0,03.
+  Abhilfe wäre, Angular auf den öffentlichen Seiten erst bei Interaktion zu starten.
+
 ## Sprachhinweis statt Umleitung (1.097.0)
 
 Keine automatische Umleitung nach Browsersprache. `LangHintComponent` (über Start- und Detailseite, NUR in der App,
