@@ -176,7 +176,16 @@ public class LeagueGameSourcesTests : IDisposable
         db.LeaguePlayerProfiles.Add(new LeaguePlayerProfile { FideId = "444", Name = "Neu, Nora", Pgn = Game("Neu, Nora", "X, Y", "2021.01.01", "1") });
         await db.SaveChangesAsync();
         cache.Remove(LeagueGameSources.TotalsKey(TestClubs.HomeId));                   // 30 min vorbei
-        var stale = await Svc().GetAsync(TestClubs.HomeId, default);
+        // Die Hintergrund-Zählung wartet, bis der alte Stand gelesen ist: ohne Sperre war sie auf der CI (v1.176.1) bei
+        // 6 Partien manchmal schon fertig und hatte „zuletzt gezählt" auf 7 gesetzt, bevor die Anfrage es las.
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        System.Text.Json.Nodes.JsonObject stale;
+        try
+        {
+            stale = await new LeagueGameSources(db, cache, sp.GetRequiredService<IServiceScopeFactory>())
+                { Budget = TimeSpan.FromSeconds(5), BeforeComputeForTests = () => hold.Task }.GetAsync(TestClubs.HomeId, default);
+        }
+        finally { hold.TrySetResult(); }
         Assert.Equal(6, stale["boardTotal"]!.GetValue<int>());
         Assert.Null(stale["pending"]);
 
