@@ -24,12 +24,14 @@ public class UserVideosController : BaseApiController
     private readonly UserVideoService _service;
     private readonly UserVideoAccessTokens _tokens;
     private readonly AppDbContext _db;
+    private readonly UserVideoProgressService _progress;
 
-    public UserVideosController(UserVideoService service, UserVideoAccessTokens tokens, AppDbContext db)
+    public UserVideosController(UserVideoService service, UserVideoAccessTokens tokens, AppDbContext db, UserVideoProgressService progress)
     {
         _service = service;
         _tokens = tokens;
         _db = db;
+        _progress = progress;
     }
 
     /// <summary>Eigene Videos, optional nur einer Quelle bzw. eines Kurses (<c>?source=chessly&amp;courseId=…</c>).</summary>
@@ -92,6 +94,30 @@ public class UserVideosController : BaseApiController
         return IsDownload(downloadFlag)
             ? PhysicalFile(path, "video/mp4", await _service.DownloadNameAsync(userId.Value, id, ct) + ".mp4", enableRangeProcessing: true)
             : PhysicalFile(path, "video/mp4", enableRangeProcessing: true);
+    }
+
+    /// <summary>
+    /// Abspielstand melden (1.187.0): Stelle + Länge, <c>ended</c> beim Ende. Ab Ende bzw. 90 % gilt das Video als gesehen (bleibt).
+    /// Bearer ODER <c>?t=</c> — so kann der Player beim Verlassen der Seite noch per <c>fetch(…, { keepalive })</c> melden und
+    /// die Erweiterung mit ihrem Abspiel-Ausweis (auch Gastprofile). Nur eigene Videos (sonst 404).
+    /// </summary>
+    [HttpPost("{id:int}/progress")]
+    [AllowAnonymous]
+    public async Task<ActionResult<UserVideoProgressDto>> SaveProgress(int id, [FromBody] UserVideoProgressInputDto input,
+        [FromQuery(Name = "t")] string? token, CancellationToken ct)
+    {
+        var userId = await CallerAsync(token, ct);
+        if (userId == null) return Unauthorized();
+        Response.Headers.CacheControl = "no-store";
+        return Ok(await _progress.SaveAsync(userId.Value, id, input, ct));
+    }
+
+    /// <summary>Als ungesehen markieren: Abspielstand und Häkchen entfernen (1.187.0).</summary>
+    [HttpDelete("{id:int}/progress")]
+    public async Task<IActionResult> ClearProgress(int id, CancellationToken ct)
+    {
+        await _progress.ClearAsync(GetUserId(), id, ct);
+        return NoContent();
     }
 
     /// <summary>Transkript als Textdatei (Anhang „….txt“, 1.182.0); Bearer ODER <c>?t=</c>.</summary>

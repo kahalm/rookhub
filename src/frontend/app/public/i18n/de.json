@@ -8599,6 +8599,14 @@
       "allConfirm": "Alle {{count}} Videos herunterladen ({{size}})? Sie werden nacheinander gespeichert; dein Browser fragt eventuell, ob diese Seite mehrere Dateien herunterladen darf.",
       "allStarted": "{{count}} Downloads gestartet.",
       "failed": "Der Download konnte nicht gestartet werden."
+    },
+    "progress": {
+      "resumeAt": "Weiter ab {{time}}",
+      "fromStart": "Von vorne",
+      "watched": "Gesehen",
+      "markUnwatched": "Als ungesehen markieren",
+      "percent": "{{pct}} % angesehen",
+      "unmarkFailed": "Der Stand konnte nicht zurückgesetzt werden."
     }
   },
   "repcheckBye": {

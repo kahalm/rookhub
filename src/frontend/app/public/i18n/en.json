@@ -8599,6 +8599,14 @@
       "allConfirm": "Download all {{count}} videos ({{size}})? They are saved one after another; your browser may ask whether this page may download several files.",
       "allStarted": "{{count}} downloads started.",
       "failed": "The download could not be started."
+    },
+    "progress": {
+      "resumeAt": "Continue from {{time}}",
+      "fromStart": "Start over",
+      "watched": "Watched",
+      "markUnwatched": "Mark as unwatched",
+      "percent": "{{pct}}% watched",
+      "unmarkFailed": "The progress could not be reset."
     }
   },
   "repcheckBye": {

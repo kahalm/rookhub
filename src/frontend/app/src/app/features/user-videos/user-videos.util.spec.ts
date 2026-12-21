@@ -1,4 +1,5 @@
 import {
+  applyProgressChange, progressPercent, resumePosition,
   chapterHeading, formatBytes, formatDuration, groupByChapter, groupVideos, isNotConfigured, lessonTitle, sourceName, transcriptParagraphs,
 } from './user-videos.util';
 import { uvItem } from './user-videos.testing';
@@ -63,5 +64,29 @@ describe('user-videos.util', () => {
     expect(isNotConfigured({ status: 503, error: { code: 'videos_not_configured' } })).toBeTrue();
     expect(isNotConfigured({ status: 503, error: {} })).toBeFalse();
     expect(isNotConfigured(null)).toBeFalse();
+  });
+it('resumePosition: 3 s vor der Stelle; nichts/kaum angefangen/≥ 90 % → von vorne', () => {
+    expect(resumePosition(null)).toBeNull();
+    expect(resumePosition({ positionSec: 4, durationSec: 600, watched: false, watchedAt: null, updatedAt: 'x' })).toBeNull();
+    expect(resumePosition({ positionSec: 300, durationSec: 600, watched: false, watchedAt: null, updatedAt: 'x' })).toBe(297);
+    expect(resumePosition({ positionSec: 540, durationSec: 600, watched: true, watchedAt: null, updatedAt: 'x' })).toBeNull();
+    expect(resumePosition({ positionSec: 200, durationSec: 600, watched: true, watchedAt: null, updatedAt: 'x' })).toBe(197);         // gesehen, erneut bis zur Mitte
+    expect(resumePosition({ positionSec: 300, durationSec: 0, watched: false, watchedAt: null, updatedAt: 'x' }, 320)).toBeNull();           // Länge aus dem Player
+  });
+
+  it('progressPercent: Balken nur für angefangene, nicht gesehene', () => {
+    expect(progressPercent(null)).toBeNull();
+    expect(progressPercent({ positionSec: 540, durationSec: 600, watched: true, watchedAt: null, updatedAt: 'x' })).toBeNull();
+    expect(progressPercent({ positionSec: 0.2, durationSec: 600, watched: false, watchedAt: null, updatedAt: 'x' })).toBeNull();
+    expect(progressPercent({ positionSec: 150, durationSec: 600, watched: false, watchedAt: null, updatedAt: 'x' })).toBe(25);
+    expect(progressPercent({ positionSec: 3, durationSec: 0, watched: false, watchedAt: null, updatedAt: 'x' }, 1000)).toBe(1);
+  });
+
+  it('applyProgressChange: setzt nur das betroffene Video, sonst dieselbe Liste', () => {
+    const list = [uvItem({ id: 1 }), uvItem({ id: 2 })];
+    expect(applyProgressChange(list, { id: 9, progress: null })).toBe(list);
+    const next = applyProgressChange(list, { id: 2, progress: { positionSec: 10, durationSec: 100, watched: false, watchedAt: null, updatedAt: 'x' } });
+    expect(next[1].progress?.positionSec).toBe(10);
+    expect(next[0]).toBe(list[0]);
   });
 });

@@ -7,6 +7,7 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { UserVideosPanelComponent } from './user-videos-panel.component';
 import { uvItem } from './user-videos.testing';
+import { UserVideosService } from './user-videos.service';
 
 @Component({
   standalone: true,
@@ -80,5 +81,23 @@ describe('UserVideosPanelComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelectorAll('app-user-video-download-menu button.uv-download').length).toBe(2);
     expect(el.querySelector('button.uv-download-all')).not.toBeNull();
+  });
+it('Abspielstand (1.187.0): Häkchen für gesehene, Balken für angefangene, live nach „ungesehen“', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos/for-course/12').flush([
+      uvItem({ id: 1, lessonNo: 1, lessonTitle: 'Eins', durationSec: 600, progress: { positionSec: 600, durationSec: 600, watched: true, watchedAt: 'x', updatedAt: 'x' } }),
+      uvItem({ id: 2, lessonNo: 2, lessonTitle: 'Zwei', durationSec: 600, progress: { positionSec: 150, durationSec: 600, watched: false, watchedAt: null, updatedAt: 'x' } }),
+      uvItem({ id: 3, lessonNo: 3, lessonTitle: 'Drei', durationSec: 600 }),
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const rows = [...el.querySelectorAll('.uv-lesson-row')];
+    expect(rows.map(r => !!r.querySelector('.uv-watched-icon'))).toEqual([true, false, false]);
+    expect(rows.map(r => r.querySelector('.uv-bar')?.getAttribute('aria-valuenow') ?? null)).toEqual([null, '25', null]);
+
+    TestBed.inject(UserVideosService).clearProgress(1).subscribe();
+    http.expectOne(r => r.method === 'DELETE' && r.url === '/api/user-videos/1/progress').flush(null, { status: 204, statusText: 'No Content' });
+    await fixture.whenStable();
+    expect(el.querySelector('.uv-watched-icon')).toBeNull();
   });
 });

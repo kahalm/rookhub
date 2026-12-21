@@ -1834,6 +1834,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Kapitel, Zeilen als `rh-tile` mit eigenem Löschknopf (Rückfrage). Das Panel „Videos zu diesem Kurs“ auf Kurs- und
   Repertoire-Seite erscheint nur, wenn es Videos gibt, und bleibt bei einem Ladefehler still weg (Nebeninfo). Der
   Menüeintrag im Trainings-Menü erscheint nur, wenn das Konto Videos hat (kein MenuRegistry-Eintrag).
+  **Abspielstand (1.187.0):** unter dem Video eine leise Zeile (0,9 rem, Ton `on-surface-variant`) „⟲ Weiter ab 12:34“ +
+  Textknopf „Von vorne“, sobald an einer gemerkten Stelle weitergespielt wird; bei gesehenen Videos stattdessen „✓ Gesehen“
+  in `--rh-success` (fett, Symbol + Wort, nie nur Farbe) + Textknopf „Als ungesehen markieren“. In den Listen: gesehen =
+  `check_circle` in `--rh-success` (Seite: statt des Abspielsymbols + Wort „Gesehen“ in der Metazeile; Panel: Symbol mit
+  `aria-label` vor der Dauer); angefangen = 4-px-Balken unter dem Titel (≤ 240/280 px, Fläche + 1-px-Umriss für E-Ink,
+  `role="progressbar"`). Kein Balken bei gesehenen Videos.
 - **Partie → Trainingszeit** (1.159.0): bei eigenen Partien am Brett, nicht bei Online-Partien, als Textknopf in der Kopfzeile (Uhr-Symbol,
   gepunktet unterstrichen): Dauer und Herkunft („von der Uhr“, „pauschal“, „von dir gesetzt“) oder der Grund, warum sie nicht
   zählt. Klick öffnet einen Dialog (420 px): ein Satz Erklärung, Stunden und Minuten, „Nicht mitzählen“; fehlt Datum oder
@@ -2295,6 +2301,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-20 | 1.187.0 | RookHub „Meine Videos“ + Kurs-Panel: Abspielstand — Hinweiszeile „Weiter ab …“ mit „Von vorne“ unter dem Video, „✓ Gesehen“ + „Als ungesehen markieren“; in Listen Häkchen (`check_circle`, `--rh-success`) für gesehene und 4-px-Balken mit Umriss für angefangene Videos (8.1) | Videos dort weiterschauen, wo man aufgehört hat, und auf einen Blick sehen, was schon gesehen ist | User-Wunsch 20.12. |
 | 2026-12-20 | 1.181.0 | RookHub: öffentliche RepCheck-Abschiedsseite `/repcheck/bye` (eine Karte ≤ 560 px, Gründe als Radio, Freitext mit Zähler, leeres Absenden mit Hinweis statt Sperre, Fehler als Zeile, Dank an derselben Stelle) und Admin-Reiter „RepCheck-Trichter“ (Filterleiste lädt sofort, Trichter als Balkenraster mit Prozent von „verbunden“, Nutzertabelle im Scrollkasten mit klebender erster Spalte, Gründe als Pillen) (8.1) | Nutzungstrichter der Erweiterung sichtbar machen; nach der Deinstallation kurz und anonym nach dem Grund fragen | Auftrag 20.12. (RepCheck-Trichter) |
 | 2026-12-20 | 1.180.0 | RookHub „Meine Videos“ (Video-Archiv): Player mit Seitenspalte ab 760 px (Marken + zugeklapptes Transkript), Liste Quelle → Kurs → Kapitel als `rh-tile`; Kurs-/Repertoire-Panel nur mit Videos und still bei Fehlern; Menüeintrag nur bei vorhandenen Videos (8.1) | Privates Archiv einzelner Nutzer — wer keine Videos hat, soll davon nichts sehen | Auftrag 20.12. (Video-Archiv) |
 | 2026-12-20 | 1.176.0 | RookHub Buch-/Kurs-Löser, Quiz-Linien (Chessly): statt der Status-Karte eine Quiz-Karte (umrandet wie die Info-Karte, Kopf mit `quiz`-Symbol), Frage mit Zeilenumbrüchen, Antworten als volle Breite `mat-stroked-button` untereinander (gemischt), nach der Antwort richtige mit Häkchen in `--rh-success`, gewählte falsche mit ✗ in `--rh-error`, Erklärung darunter, „Nächstes Puzzle“ als Primärknopf; Felderfrage: Felder direkt auf dem Brett antippen (Rahmen + Tönung `--rh-info`), „Prüfen“ + „Leeren“; Lösung grün, falsch gewählte rot eingekreist; Brett nur lesend, Kommentarblock ausgeblendet (Frage steht in der Karte) | Chessly fragt so; Auswahl ist schneller als ein Zug, und die Erklärung gehört zur gewählten Antwort | Auftrag 20.12. (Kurs 721) |

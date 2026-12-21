@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.187.0', date: '2026-12-21', changes: [
+      {
+        en: 'My videos: RookHub remembers where you stopped watching a saved video and continues there next time (with “Start over”). Videos watched to the end or to at least 90 % get a tick in the lists and on the course page, started ones a progress bar; watched videos start from the beginning again, and you can mark them as unwatched. Also works for guest profiles.',
+        de: 'Meine Videos: RookHub merkt sich, wo du in einem gesicherten Video aufgehört hast, und spielt beim nächsten Mal dort weiter (mit „Von vorne“). Bis zum Ende oder zu mindestens 90 % angesehene Videos bekommen in den Listen und auf der Kursseite ein Häkchen, angefangene einen Fortschrittsbalken; gesehene Videos starten wieder von vorne und lassen sich als ungesehen markieren. Gilt auch für Gastprofile.',
+      },
+    ],
+  },
+  {
     version: '1.186.0', date: '2026-12-20', changes: [
       {
         en: 'Video archive: when a course or video site answers unexpectedly while RepCheck (from 1.88.6) is saving videos (blocked, throttled, a check page or a login page), RepCheck pauses and reports the answer here for the log; blocked or throttled answers also notify the admins, at most once a day per user.',

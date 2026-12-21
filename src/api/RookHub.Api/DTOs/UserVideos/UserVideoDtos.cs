@@ -129,7 +129,22 @@ public sealed record UserVideoListItemDto(
     int? Height,
     long SizeBytes,
     List<string> SubtitleLangs,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    UserVideoProgressDto? Progress = null);
+
+/// <summary>
+/// Abspielstand des Kontos (1.187.0). <c>Watched</c> = einmal zu Ende bzw. zu ≥ 90 % angesehen (bleibt beim erneuten Ansehen);
+/// <c>null</c> statt Objekt = nie angefangen bzw. als ungesehen markiert.
+/// </summary>
+public sealed record UserVideoProgressDto(double PositionSec, double DurationSec, bool Watched, DateTime? WatchedAt, DateTime UpdatedAt);
+
+/// <summary>Rumpf von <c>POST /api/user-videos/{id}/progress</c>: Stelle, Länge laut Player, <c>Ended</c> beim Ereignis „ended“.</summary>
+public sealed class UserVideoProgressInputDto
+{
+    public double PositionSec { get; set; }
+    public double? DurationSec { get; set; }
+    public bool Ended { get; set; }
+}
 
 public sealed record UserVideoDetailDto(UserVideoListItemDto Video, string? Transcript, List<UserVideoMarkerDto> Markers);
 

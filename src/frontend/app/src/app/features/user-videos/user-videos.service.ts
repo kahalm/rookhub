@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, Observable, distinctUntilChanged, map, of, shareReplay, skip, tap } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, distinctUntilChanged, map, of, shareReplay, skip, tap } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 
 /**
@@ -29,6 +29,29 @@ export interface UserVideoListItem {
   sizeBytes: number | null;
   subtitleLangs: string[];
   createdAt: string;
+  /** Abspielstand des Kontos (1.187.0); fehlt/null = nie angefangen bzw. als ungesehen markiert. */
+  progress?: UserVideoProgress | null;
+}
+
+/** Abspielstand (1.187.0): `watched` = einmal zu Ende bzw. zu ≥ 90 % angesehen, bleibt beim erneuten Ansehen. */
+export interface UserVideoProgress {
+  positionSec: number;
+  durationSec: number;
+  watched: boolean;
+  watchedAt: string | null;
+  updatedAt: string;
+}
+
+export interface UserVideoProgressInput {
+  positionSec: number;
+  durationSec?: number | null;
+  ended?: boolean;
+}
+
+/** Ein geänderter Abspielstand (null = als ungesehen markiert) — Listen ziehen Häkchen und Balken nach. */
+export interface UserVideoProgressChange {
+  id: number;
+  progress: UserVideoProgress | null;
 }
 
 export interface UserVideoMarker {
@@ -61,6 +84,10 @@ export class UserVideosService {
 
   private token: { value: string; expiresAt: number } | null = null;
   private tokenRequest: Observable<string> | null = null;
+
+  private readonly progressSubject = new Subject<UserVideoProgressChange>();
+  /** Gespeicherte bzw. zurückgesetzte Abspielstände dieser Sitzung. */
+  readonly progressChanged$ = this.progressSubject.asObservable();
 
   /** Anzahl eigener Videos (null = unbekannt) — steuert den Menüeintrag „Meine Videos“. */
   private readonly countSubject = new BehaviorSubject<number | null>(null);
@@ -103,6 +130,31 @@ export class UserVideosService {
 
   get(id: number): Observable<UserVideoDetail> {
     return this.http.get<UserVideoDetail>(`${this.base}/${id}`);
+  }
+
+  /** Abspielstand melden (Takt, Pause, Ende). */
+  saveProgress(id: number, body: UserVideoProgressInput): Observable<UserVideoProgress> {
+    return this.http.post<UserVideoProgress>(`${this.base}/${id}/progress`, body)
+      .pipe(tap(progress => this.progressSubject.next({ id, progress })));
+  }
+
+  /**
+   * Abspielstand beim Verlassen der Seite (pagehide, Tab im Hintergrund): `fetch` mit `keepalive` überlebt das Entladen,
+   * der Ausweis `?t=` ersetzt den Header (der HttpClient-Weg samt Interceptor läuft dann nicht mehr sicher zu Ende).
+   * Fehler still — der nächste Takt meldet erneut.
+   */
+  sendProgressOnLeave(id: number, token: string, body: UserVideoProgressInput): void {
+    try {
+      void fetch(`${this.base}/${id}/progress?t=${encodeURIComponent(token)}`, {
+        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      }).catch(() => { /* still, siehe oben */ });
+    } catch { /* fetch fehlt/wirft synchron: still */ }
+  }
+
+  /** Als ungesehen markieren (Stand und Häkchen weg). */
+  clearProgress(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/${id}/progress`)
+      .pipe(tap(() => this.progressSubject.next({ id, progress: null })));
   }
 
   delete(id: number): Observable<void> {

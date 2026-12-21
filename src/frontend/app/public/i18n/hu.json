@@ -8599,6 +8599,14 @@
       "allConfirm": "Mind a(z) {{count}} videó letöltése ({{size}})? Egymás után mentődnek; a böngésző megkérdezheti, hogy ez az oldal tölthet-e le több fájlt.",
       "allStarted": "{{count}} letöltés elindítva.",
       "failed": "A letöltést nem sikerült elindítani."
+    },
+    "progress": {
+      "resumeAt": "Folytatás innen: {{time}}",
+      "fromStart": "Elölről",
+      "watched": "Megnézve",
+      "markUnwatched": "Megjelölés nem megnézettként",
+      "percent": "{{pct}}% megnézve",
+      "unmarkFailed": "Az előrehaladást nem sikerült visszaállítani."
     }
   },
   "repcheckBye": {

@@ -118,6 +118,41 @@ public class GuestAccountServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Merge_VideoProgress_FollowsMovedLink_AndFillsAccountLinkWithoutOwnProgress()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync("Chrome");
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        var f1 = new VideoFile { Source = "chessly", VimeoId = "111", FileName = "files/chessly/a.mp4", DurationSec = 60 };
+        var f2 = new VideoFile { Source = "chessly", VimeoId = "222", FileName = "files/chessly/b.mp4", DurationSec = 60 };
+        var f3 = new VideoFile { Source = "chessly", VimeoId = "333", FileName = "files/chessly/c.mp4", DurationSec = 60 };
+        _db.VideoFiles.AddRange(f1, f2, f3);
+        await _db.SaveChangesAsync();
+        var g1 = new UserVideo { UserId = guestId, VideoFileId = f1.Id, Source = "chessly", VimeoId = "111", Title = "G1" };
+        var g2 = new UserVideo { UserId = guestId, VideoFileId = f2.Id, Source = "chessly", VimeoId = "222", Title = "G2" };
+        var g3 = new UserVideo { UserId = guestId, VideoFileId = f3.Id, Source = "chessly", VimeoId = "333", Title = "G3" };
+        var t2 = new UserVideo { UserId = target.Id, VideoFileId = f2.Id, Source = "chessly", VimeoId = "222", Title = "T2" };
+        var t3 = new UserVideo { UserId = target.Id, VideoFileId = f3.Id, Source = "chessly", VimeoId = "333", Title = "T3" };
+        _db.UserVideos.AddRange(g1, g2, g3, t2, t3);
+        await _db.SaveChangesAsync();
+        var watched = new DateTime(2026, 12, 20, 10, 0, 0, DateTimeKind.Utc);
+        _db.UserVideoProgress.AddRange(
+            new UserVideoProgress { UserVideoId = g1.Id, PositionSec = 10, DurationSec = 60, UpdatedAt = watched },
+            new UserVideoProgress { UserVideoId = g2.Id, PositionSec = 60, DurationSec = 60, WatchedAt = watched, UpdatedAt = watched },
+            new UserVideoProgress { UserVideoId = g3.Id, PositionSec = 50, DurationSec = 60, UpdatedAt = watched },
+            new UserVideoProgress { UserVideoId = t3.Id, PositionSec = 5, DurationSec = 60, UpdatedAt = watched });
+        await _db.SaveChangesAsync();
+
+        await _sut.MergeAsync(target.Id, guest.Token);
+
+        _db.ChangeTracker.Clear();
+        Assert.Equal(10, (await _db.UserVideoProgress.SingleAsync(p => p.UserVideoId == g1.Id)).PositionSec);   // zieht mit der Verknüpfung
+        Assert.Equal(target.Id, (await _db.UserVideos.SingleAsync(v => v.Id == g1.Id)).UserId);
+        Assert.Equal(watched, (await _db.UserVideoProgress.SingleAsync(p => p.UserVideoId == t2.Id)).WatchedAt);  // Konto hatte keinen
+        Assert.Equal(5, (await _db.UserVideoProgress.SingleAsync(p => p.UserVideoId == t3.Id)).PositionSec);      // eigener bleibt
+    }
+
+    [Fact]
     public async Task Merge_MovesRepertoiresAndRows_RevokesGuestTokens()
     {
         var target = await RealUserAsync();

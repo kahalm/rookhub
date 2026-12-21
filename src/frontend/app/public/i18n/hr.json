@@ -8599,6 +8599,14 @@
       "allConfirm": "Preuzeti svih {{count}} videozapisa ({{size}})? Spremaju se jedan za drugim; preglednik može pitati smije li ova stranica preuzeti više datoteka.",
       "allStarted": "Pokrenuto preuzimanja: {{count}}.",
       "failed": "Preuzimanje nije moguće pokrenuti."
+    },
+    "progress": {
+      "resumeAt": "Nastavi od {{time}}",
+      "fromStart": "Ispočetka",
+      "watched": "Pogledano",
+      "markUnwatched": "Označi kao nepogledano",
+      "percent": "Pogledano {{pct}} %",
+      "unmarkFailed": "Napredak nije moguće poništiti."
     }
   },
   "repcheckBye": {

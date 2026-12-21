@@ -10687,6 +10687,28 @@ namespace RookHub.Api.Migrations
                     b.ToTable("UserVideos");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.UserVideoProgress", b =>
+                {
+                    b.Property<int>("UserVideoId")
+                        .HasColumnType("int");
+
+                    b.Property<double>("DurationSec")
+                        .HasColumnType("double");
+
+                    b.Property<double>("PositionSec")
+                        .HasColumnType("double");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("WatchedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("UserVideoId");
+
+                    b.ToTable("UserVideoProgress");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.UserViewState", b =>
                 {
                     b.Property<int>("Id")
@@ -13970,6 +13992,17 @@ namespace RookHub.Api.Migrations
                     b.Navigation("File");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.UserVideoProgress", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.UserVideo", "UserVideo")
+                        .WithOne()
+                        .HasForeignKey("RookHub.Api.Models.UserVideoProgress", "UserVideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("UserVideo");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.UserViewState", b =>

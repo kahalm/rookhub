@@ -118,3 +118,25 @@ reason, contentType, blocked, snippet (≤ 2000, bereinigt), extensionVersion, b
 (`[RepCheck] Video-Abruf pausiert`), höchstens 1× je Nutzer in 24 h. Antwort `{ banned, adminNotified }`
 (`ChessableUnexpectedResponseResultDto`). Auch für Gastprofile; RepCheck drosselt selbst (je Video/Kurs und Fehlerart einmal)
 und schluckt Fehler (ältere RookHub: 404). Service: `ChessableResponseAlertService.ReportVideoAsync`.
+
+## Abspielstand (1.187.0)
+
+Wunsch 20.12.2026: „wenn ich ein video ansehe soll er sich den progress merken und an der stelle weiterspielen/anzeigen dass
+ich es gesehen habe.“ Tabelle `UserVideoProgress` — eine Zeile je Verknüpfung (Schlüssel `UserVideoId`, FK Cascade), Spalten
+`PositionSec`, `DurationSec`, `WatchedAt` (null = nicht gesehen), `UpdatedAt`. Kein `UserId`: der Besitz folgt der Verknüpfung
+(`UserVideos.UserId`) — auch beim Übernehmen eines Gastprofils; bleibt eine Gast-Verknüpfung liegen (Konto hat das Video
+schon), übernimmt das Konto deren Stand, wenn es selbst keinen hat. Service: `UserVideoProgressService`.
+
+| Methode | Endpoint | Zweck |
+|---|---|---|
+| POST | `/api/user-videos/{id}/progress` | `{ positionSec, durationSec?, ended? }` → `{ positionSec, durationSec, watched, watchedAt, updatedAt }`. Bearer ODER Ausweis `?t=` (`[AllowAnonymous]` wie Video: der Player meldet beim Verlassen der Seite per `fetch(…, { keepalive })`, die Erweiterung kann mit ihrem `play-link`-Ausweis melden, auch Gastprofile). Stelle wird auf die Länge begrenzt (Länge: aus dem Rumpf, sonst die der Datei); `ended` → Stelle = Länge. Gesehen ab `ended` oder ≥ 90 % (`WatchedFraction`); `WatchedAt` bleibt beim erneuten Ansehen. Negative/NaN/∞ → 400 `video_progress_invalid`; fremd → 404 |
+| DELETE | `/api/user-videos/{id}/progress` | als ungesehen markieren (Zeile weg, idempotent, 204) |
+
+Liste (`GET /api/user-videos`, `for-course`, `for-repertoire`) und Detail tragen je Video `progress` (oder `null`).
+
+**Oberfläche:** `UserVideoPlayerComponent` meldet alle 10 s während der Wiedergabe, bei Pause, Ende, Videowechsel und
+Zerstören (HttpClient) sowie bei `pagehide`/Tab im Hintergrund (`keepalive`-fetch mit `?t=`). Ein nur geöffnetes Video legt
+keinen Stand an. Beim Laden der Metadaten: `resumePosition` (`user-videos.util.ts`) — ab 5 s gemerkter Stelle und unter 90 %
+geht es 3 s davor weiter (Hinweis „Weiter ab 12:34“ + „Von vorne“), sonst von vorne; gesehene Videos also wieder von vorne,
+das Häkchen bleibt („Als ungesehen markieren“ im Player). Listen („Meine Videos“, Panel auf Kurs-/Repertoire-Seite): Häkchen
+für gesehene, Balken für angefangene; gespeicherte Stände kommen live über `UserVideosService.progressChanged$`.

@@ -39,6 +39,8 @@ public sealed class UserVideoService
             v.Id, v.Source, v.VimeoId, v.Title, v.CourseId, v.CourseTitle, v.ChapterId, v.ChapterTitle, v.ChapterNo,
             v.LessonId, v.LessonTitle, v.LessonNo, v.File!.DurationSec, v.File.Height, v.File.SizeBytes, v.File.SubtitleLangs, v.CreatedAt,
         }).ToListAsync(ct);
+        var progress = await _db.UserVideoProgress.AsNoTracking().Where(p => p.UserVideo!.UserId == userId)
+            .ToDictionaryAsync(p => p.UserVideoId, UserVideoProgressService.ToDto, ct);
         return rows
             .OrderBy(r => r.CourseTitle == null)
             .ThenBy(r => r.CourseTitle, StringComparer.OrdinalIgnoreCase)
@@ -47,7 +49,7 @@ public sealed class UserVideoService
             .ThenBy(r => r.Title, StringComparer.OrdinalIgnoreCase)
             .Select(r => new UserVideoListItemDto(r.Id, r.Source, r.VimeoId, r.Title, r.CourseId, r.CourseTitle, r.ChapterId,
                 r.ChapterTitle, r.ChapterNo, r.LessonId, r.LessonTitle, r.LessonNo, r.DurationSec, r.Height, r.SizeBytes,
-                Langs(r.SubtitleLangs), r.CreatedAt))
+                Langs(r.SubtitleLangs), r.CreatedAt, progress.GetValueOrDefault(r.Id)))
             .ToList();
     }
 
@@ -110,7 +112,9 @@ public sealed class UserVideoService
             }
             catch (JsonException) { /* kaputte Marken: ohne */ }
         }
-        return new UserVideoDetailDto(ToItem(v), v.File?.Transcript, markers);
+        var progress = await _db.UserVideoProgress.AsNoTracking().Where(p => p.UserVideoId == v.Id).FirstOrDefaultAsync(ct);
+        return new UserVideoDetailDto(ToItem(v) with { Progress = progress == null ? null : UserVideoProgressService.ToDto(progress) },
+            v.File?.Transcript, markers);
     }
 
     /// <summary>Pfad der mp4 eines EIGENEN Videos.</summary>
@@ -180,6 +184,7 @@ public sealed class UserVideoService
     {
         var v = await Own(userId, id).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Video nicht gefunden.");
         var fileId = v.VideoFileId;
+        _db.UserVideoProgress.RemoveRange(await _db.UserVideoProgress.Where(p => p.UserVideoId == v.Id).ToListAsync(ct));   // InMemory cascaded nicht
         _db.UserVideos.Remove(v);
         await _db.SaveChangesAsync(ct);
         await UserVideoFileStore.ReleaseAsync(_db, _paths, fileId, ct);

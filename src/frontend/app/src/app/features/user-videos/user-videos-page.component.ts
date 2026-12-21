@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -18,7 +18,9 @@ import { UserVideoDownloadMenuComponent } from './user-video-download-menu.compo
 import { UserVideoDownloadService } from './user-video-download.service';
 import { UserVideoPlayerComponent } from './user-video-player.component';
 import { UserVideoListItem, UserVideosService } from './user-videos.service';
-import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigured, lessonTitle } from './user-videos.util';
+import {
+  applyProgressChange, chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigured, lessonTitle, progressPercent,
+} from './user-videos.util';
 
 /**
  * `/my-videos` „Meine Videos“ (Video-Archiv): eigene, mit RepCheck gesicherte Kurs-Videos, gruppiert nach Quelle → Kurs →
@@ -87,7 +89,11 @@ import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigur
                         <li class="lesson rh-tile" [class.selected]="selectedId() === v.id">
                           <a class="lesson-link rh-tile-target" routerLink="/my-videos" [queryParams]="{ v: v.id }"
                              [attr.aria-current]="selectedId() === v.id ? 'true' : null">
-                            <mat-icon class="lesson-icon" aria-hidden="true">{{ selectedId() === v.id ? 'play_circle' : 'smart_display' }}</mat-icon>
+                            @if (v.progress?.watched) {
+                              <mat-icon class="lesson-icon watched" aria-hidden="true">check_circle</mat-icon>
+                            } @else {
+                              <mat-icon class="lesson-icon" aria-hidden="true">{{ selectedId() === v.id ? 'play_circle' : 'smart_display' }}</mat-icon>
+                            }
                             <span class="lesson-text">
                               <span class="lesson-name">{{ label(v) }}</span>
                               <span class="lesson-meta rh-dots">
@@ -96,7 +102,14 @@ import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigur
                                 @if (v.height) { <span>{{ v.height }}p</span> }
                                 @if (v.subtitleLangs.length) { <span>{{ 'userVideos.subtitles' | translate }}</span> }
                                 <span>{{ v.createdAt | date:'mediumDate' }}</span>
+                                @if (v.progress?.watched) { <span class="lesson-watched">{{ 'userVideos.progress.watched' | translate }}</span> }
                               </span>
+                              @if (percent(v); as pct) {
+                                <span class="lesson-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="pct"
+                                      [attr.aria-label]="'userVideos.progress.percent' | translate:{ pct: pct }">
+                                  <span class="lesson-bar-fill" [style.width.%]="pct"></span>
+                                </span>
+                              }
                             </span>
                           </a>
                           <app-user-video-download-menu [video]="v" [label]="label(v)" />
@@ -148,6 +161,13 @@ import { chapterHeading, formatBytes, formatDuration, groupVideos, isNotConfigur
     .lesson-name { overflow-wrap: anywhere; }
     .lesson-meta { font-size: .8rem; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
     .lesson-delete { flex: none; }
+    .lesson-icon.watched { color: var(--rh-success); }
+    .lesson-watched { color: var(--rh-success); font-weight: 600; }
+    .lesson-bar {
+      display: block; height: 4px; margin-top: 4px; max-width: 280px; border-radius: 2px; overflow: hidden;
+      background: color-mix(in srgb, currentcolor 14%, transparent); outline: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
+    }
+    .lesson-bar-fill { display: block; height: 100%; background: var(--mat-sys-primary); }
   `],
 })
 export class UserVideosPageComponent {
@@ -186,6 +206,9 @@ export class UserVideosPageComponent {
 
   constructor() {
     this.load();
+    // Stand aus dem Player live nachziehen: Häkchen und Balken in der Liste.
+    this.svc.progressChanged$.pipe(takeUntilDestroyed())
+      .subscribe(c => this.videos.update(list => applyProgressChange(list, c)));
     // Neu gewähltes Video ins Bild holen (der Player steht über der Liste).
     effect(() => {
       const el = this.playerCard()?.nativeElement as HTMLElement | undefined;
@@ -209,6 +232,8 @@ export class UserVideosPageComponent {
   }
 
   duration(sec: number | null): string { return formatDuration(sec); }
+
+  percent(v: UserVideoListItem): number | null { return progressPercent(v.progress, v.durationSec); }
 
   /** Alle Videos eines Kurses nacheinander herunterladen (in Listen-Reihenfolge). */
   downloadAll(c: { chapters: readonly { videos: readonly UserVideoListItem[] }[] }): void {

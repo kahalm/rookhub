@@ -1,6 +1,6 @@
 import { FORMAT_LOCALES } from '../../core/locale.service';
 import { formatSecondsClock } from '../../shared/clock-format.util';
-import { UserVideoListItem } from './user-videos.service';
+import { UserVideoListItem, UserVideoProgress, UserVideoProgressChange } from './user-videos.service';
 
 /** Anzeigename der Quelle (Eigenname, nicht übersetzt). */
 export const USER_VIDEO_SOURCE_NAMES: Readonly<Record<string, string>> = { chessly: 'Chessly', chessable: 'Chessable' };
@@ -133,4 +133,36 @@ export function transcriptParagraphs(text: string | null | undefined): string[] 
 export function isNotConfigured(err: unknown): boolean {
   const e = err as { status?: number; error?: { code?: unknown } } | null;
   return e?.status === 503 && e.error?.code === 'videos_not_configured';
+}
+
+/** Ab diesem Anteil gilt ein Video als gesehen (Server: `UserVideoProgressService.WatchedFraction`). */
+export const WATCHED_FRACTION = 0.9;
+/** So weit vor der gemerkten Stelle geht es weiter (Anschluss finden). */
+export const RESUME_BACK_SEC = 3;
+/** Darunter lohnt kein „Weiter ab“ — das Video beginnt von vorne. */
+export const RESUME_MIN_SEC = 5;
+
+/**
+ * Stelle, ab der ein Video weiterläuft, oder null (von vorne): nichts gemerkt, kaum angefangen, oder schon (fast) zu Ende
+ * gesehen — gesehene Videos starten von vorne, das Häkchen bleibt. Ein gesehenes Video, das man erneut bis zur Mitte
+ * angesehen hat, läuft dort weiter.
+ */
+export function resumePosition(p: UserVideoProgress | null | undefined, durationSec?: number | null): number | null {
+  if (!p || !Number.isFinite(p.positionSec) || p.positionSec < RESUME_MIN_SEC) return null;
+  const dur = durationSec != null && Number.isFinite(durationSec) && durationSec > 0 ? durationSec : p.durationSec;
+  if (dur > 0 && p.positionSec >= WATCHED_FRACTION * dur) return null;
+  return Math.max(0, p.positionSec - RESUME_BACK_SEC);
+}
+
+/** Angesehener Anteil (1–99 %) eines angefangenen, noch nicht gesehenen Videos — sonst null (kein Balken). */
+export function progressPercent(p: UserVideoProgress | null | undefined, fallbackDurationSec?: number | null): number | null {
+  if (!p || p.watched) return null;
+  const dur = p.durationSec > 0 ? p.durationSec : fallbackDurationSec ?? 0;
+  if (!(dur > 0) || !(p.positionSec >= 1)) return null;
+  return Math.min(99, Math.max(1, Math.round(p.positionSec / dur * 100)));
+}
+
+/** Neuen Stand in eine Liste übernehmen (nur wenn das Video darin ist; sonst dieselbe Liste, kein Neuzeichnen). */
+export function applyProgressChange(list: UserVideoListItem[], c: UserVideoProgressChange): UserVideoListItem[] {
+  return list.some(v => v.id === c.id) ? list.map(v => (v.id === c.id ? { ...v, progress: c.progress } : v)) : list;
 }

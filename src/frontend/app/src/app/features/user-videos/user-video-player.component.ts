@@ -3,18 +3,26 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription, forkJoin } from 'rxjs';
+import { apiErrorText } from '../../core/api-error';
+import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
-import { UserVideoDetail, UserVideosService } from './user-videos.service';
-import { formatDuration, isNotConfigured, transcriptParagraphs } from './user-videos.util';
+import { UserVideoDetail, UserVideoProgress, UserVideoProgressInput, UserVideosService } from './user-videos.service';
+import { formatDuration, isNotConfigured, resumePosition, transcriptParagraphs } from './user-videos.util';
+
+/** Abstand der Takt-Meldungen des Abspielstands während der Wiedergabe. */
+export const PROGRESS_SAVE_INTERVAL_MS = 10_000;
 
 /**
  * Ein gesichertes Kurs-Video abspielen (Video-Archiv): `<video>` mit der Untertitel-Hauptspur als `<track>`, daneben
  * (breit) bzw. darunter (schmal) die Sprungmarken und das aufklappbare Transkript. Wiederverwendet auf „Meine Videos“
  * und im Panel „Videos zu diesem Kurs/Repertoire“. Lädt das Video selbst (`videoId`), samt Ausweis für `src`.
  * Kein Autoplay: abgespielt wird erst auf Klick (E-Ink und Datenvolumen).
+ * Abspielstand (1.187.0): gemeldet alle 10 s während der Wiedergabe, bei Pause, Ende, Videowechsel und beim Verlassen der
+ * Seite (pagehide/Tab im Hintergrund per keepalive). Beim Öffnen geht es an der gemerkten Stelle weiter (3 s davor), mit
+ * Hinweis „Weiter ab 12:34“ und „Von vorne“; gesehene Videos starten von vorne, Häkchen + „Als ungesehen markieren“.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +44,24 @@ import { formatDuration, isNotConfigured, transcriptParagraphs } from './user-vi
                      [attr.label]="d.video.subtitleLangs[0]" default />
             }
           </video>
+          @if (resumeFrom() !== null || progress()?.watched) {
+            <div class="uv-progress-row">
+              @if (resumeFrom() !== null) {
+                <span class="uv-resume">
+                  <mat-icon aria-hidden="true">history</mat-icon>{{ 'userVideos.progress.resumeAt' | translate:{ time: clock(resumeFrom() ?? 0) } }}
+                </span>
+                <button mat-button type="button" class="uv-from-start" (click)="fromStart()">
+                  <mat-icon>replay</mat-icon>{{ 'userVideos.progress.fromStart' | translate }}
+                </button>
+              }
+              @if (progress()?.watched) {
+                <span class="uv-watched"><mat-icon aria-hidden="true">check_circle</mat-icon>{{ 'userVideos.progress.watched' | translate }}</span>
+                <button mat-button type="button" class="uv-unwatch" (click)="markUnwatched()" [disabled]="clearing()">
+                  {{ 'userVideos.progress.markUnwatched' | translate }}
+                </button>
+              }
+            </div>
+          }
           @if (videoFailed()) {
             <p class="uv-error" role="alert">{{ 'userVideos.player.failed' | translate }}</p>
           }
@@ -84,6 +110,11 @@ import { formatDuration, isNotConfigured, transcriptParagraphs } from './user-vi
     }
     .uv-video { display: block; width: 100%; max-height: 75vh; background: black; border-radius: 6px; }
     .uv-error { color: var(--rh-error); margin: 6px 0 0; }
+    .uv-progress-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: .9rem; }
+    .uv-resume, .uv-watched { display: inline-flex; align-items: center; gap: 4px; color: var(--mat-sys-on-surface-variant); }
+    .uv-watched { color: var(--rh-success); font-weight: 600; }
+    .uv-resume mat-icon, .uv-watched mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .uv-from-start, .uv-unwatch { min-height: 44px; }
     .uv-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
     .uv-side-title { margin: 0 0 4px; font-size: 1rem; }
     .uv-marker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -104,6 +135,8 @@ import { formatDuration, isNotConfigured, transcriptParagraphs } from './user-vi
 })
 export class UserVideoPlayerComponent {
   private readonly svc = inject(UserVideosService);
+  private readonly snackbar = inject(SnackbarService);
+  private readonly translate = inject(TranslateService);
   private static seq = 0;
 
   readonly videoId = input.required<number>();
@@ -118,6 +151,11 @@ export class UserVideoPlayerComponent {
   readonly videoFailed = signal(false);
   readonly transcriptOpen = signal(false);
   readonly currentTime = signal(0);
+  /** Gemerkter Stand des Kontos (null = nie angefangen bzw. als ungesehen markiert). */
+  readonly progress = signal<UserVideoProgress | null>(null);
+  /** Stelle, an der beim Öffnen weitergespielt wurde (Hinweis „Weiter ab …“), sonst null. */
+  readonly resumeFrom = signal<number | null>(null);
+  readonly clearing = signal(false);
   readonly transcriptId = `uv-transcript-${++UserVideoPlayerComponent.seq}`;
 
   readonly paragraphs = computed(() => transcriptParagraphs(this.detail()?.transcript));
@@ -145,6 +183,8 @@ export class UserVideoPlayerComponent {
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('v');
   private sub: Subscription | null = null;
+  /** Zuletzt gemeldete Stelle + Zeitpunkt (Takt und Doppel-Meldungen vermeiden). */
+  private lastSent: { id: number; pos: number; at: number } | null = null;
 
   constructor() {
     effect(() => {
@@ -154,15 +194,45 @@ export class UserVideoPlayerComponent {
     effect(onCleanup => {
       const el = this.video()?.nativeElement;
       if (!el) return;
-      const onTime = () => this.currentTime.set(el.currentTime);
+      const onTime = () => {
+        this.currentTime.set(el.currentTime);
+        if (!el.paused && Date.now() - (this.lastSent?.at ?? 0) >= PROGRESS_SAVE_INTERVAL_MS) this.saveProgress();
+      };
+      const onMeta = () => this.applyResume(el);
+      const onPause = () => { if (!el.ended) this.saveProgress(); };
+      const onEnded = () => { this.resumeFrom.set(null); this.saveProgress({ ended: true }); };
       el.addEventListener('timeupdate', onTime);
-      onCleanup(() => el.removeEventListener('timeupdate', onTime));
+      el.addEventListener('loadedmetadata', onMeta);
+      el.addEventListener('pause', onPause);
+      el.addEventListener('ended', onEnded);
+      if (el.readyState >= 1) onMeta();
+      onCleanup(() => {
+        el.removeEventListener('timeupdate', onTime);
+        el.removeEventListener('loadedmetadata', onMeta);
+        el.removeEventListener('pause', onPause);
+        el.removeEventListener('ended', onEnded);
+      });
     });
-    inject(DestroyRef).onDestroy(() => { this.sub?.unsubscribe(); this.video()?.nativeElement.pause(); });
+    // Seite verlassen bzw. Tab im Hintergrund: der HttpClient-Weg läuft dann nicht sicher zu Ende → keepalive.
+    const onHide = () => this.saveProgress({ leaving: true });
+    const onVisibility = () => { if (document.visibilityState === 'hidden') onHide(); };
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVisibility);
+    inject(DestroyRef).onDestroy(() => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onVisibility);
+      this.saveProgress();
+      this.sub?.unsubscribe();
+      this.video()?.nativeElement.pause();
+    });
   }
 
   load(): void {
+    this.saveProgress();   // Videowechsel: Stand des bisherigen sichern
     this.sub?.unsubscribe();
+    this.progress.set(null);
+    this.resumeFrom.set(null);
+    this.lastSent = null;
     this.loading.set(true);
     this.error.set(null);
     this.videoFailed.set(false);
@@ -171,6 +241,7 @@ export class UserVideoPlayerComponent {
     this.sub = forkJoin({ detail: this.svc.get(this.videoId()), token: this.svc.accessToken() }).subscribe({
       next: ({ detail, token }) => {
         this.detail.set(detail);
+        this.progress.set(detail.video.progress ?? null);
         this.token.set(token);
         this.loading.set(false);
       },
@@ -192,6 +263,72 @@ export class UserVideoPlayerComponent {
     el.currentTime = sec;
     this.currentTime.set(sec);
     void el.play()?.catch?.(() => { /* Browser blockt Abspielen: der Nutzer drückt dann selbst ▶ */ });
+  }
+
+  /** Beim Laden der Metadaten an der gemerkten Stelle weiter (einmal je Video). */
+  private applyResume(el: HTMLVideoElement): void {
+    const d = this.detail();
+    if (!d || this.lastSent?.id === d.video.id) return;
+    const at = resumePosition(this.progress(), Number.isFinite(el.duration) ? el.duration : d.video.durationSec);
+    // Ohne Abspielen nichts melden: die Ausgangsstelle gilt als schon gemeldet (sonst rutschte der Stand je Öffnen 3 s zurück).
+    this.lastSent = { id: d.video.id, pos: at ?? 0, at: 0 };
+    if (at == null) return;
+    el.currentTime = at;
+    this.currentTime.set(at);
+    this.resumeFrom.set(at);
+  }
+
+  /** „Von vorne“: an den Anfang, Hinweis weg. */
+  fromStart(): void {
+    const el = this.video()?.nativeElement;
+    if (el) el.currentTime = 0;
+    this.currentTime.set(0);
+    this.resumeFrom.set(null);
+  }
+
+  /** „Als ungesehen markieren“: Stand und Häkchen weg (Nutzeraktion → Fehler sichtbar). */
+  markUnwatched(): void {
+    const d = this.detail();
+    if (!d || this.clearing()) return;
+    this.clearing.set(true);
+    this.svc.clearProgress(d.video.id).subscribe({
+      next: () => {
+        this.clearing.set(false);
+        this.progress.set(null);
+        const el = this.video()?.nativeElement;
+        this.lastSent = { id: d.video.id, pos: el?.currentTime ?? 0, at: Date.now() };
+      },
+      error: err => {
+        this.clearing.set(false);
+        this.snackbar.warn(apiErrorText(err, this.translate, 'userVideos.progress.unmarkFailed'));
+      },
+    });
+  }
+
+  /**
+   * Stand melden — nur wenn sich etwas getan hat (≥ 1 s seit der letzten Meldung oder Ende). Ein bloß geöffnetes, nie
+   * gestartetes Video legt keinen Stand an. Hintergrund-Meldung: Fehler still, der nächste Takt meldet erneut.
+   */
+  saveProgress(opts: { ended?: boolean; leaving?: boolean } = {}): void {
+    const d = this.detail();
+    const el = this.video()?.nativeElement;
+    if (!d || !el || this.lastSent?.id !== d.video.id) return;   // Metadaten noch nicht da: nichts Neues zu melden
+    const pos = el.currentTime;
+    if (!Number.isFinite(pos)) return;
+    const ended = opts.ended === true;
+    if (!ended && Math.abs(pos - this.lastSent.pos) < 1) return;
+    if (!ended && pos < 1 && !this.progress()) return;
+    const body: UserVideoProgressInput = { positionSec: pos, durationSec: Number.isFinite(el.duration) ? el.duration : null, ended };
+    this.lastSent = { id: d.video.id, pos, at: Date.now() };
+    const token = this.token();
+    if (opts.leaving && token) {
+      this.svc.sendProgressOnLeave(d.video.id, token, body);
+      return;
+    }
+    this.svc.saveProgress(d.video.id, body).subscribe({
+      next: p => { if (this.detail()?.video.id === d.video.id) this.progress.set(p); },
+      error: () => { /* still: Hintergrund-Meldung, der nächste Takt versucht es erneut */ },
+    });
   }
 
   onVideoError(): void {

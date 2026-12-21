@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -9,7 +10,7 @@ import { UserVideoDownloadMenuComponent } from './user-video-download-menu.compo
 import { UserVideoDownloadService } from './user-video-download.service';
 import { UserVideoPlayerComponent } from './user-video-player.component';
 import { UserVideoListItem, UserVideosService } from './user-videos.service';
-import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './user-videos.util';
+import { applyProgressChange, chapterHeading, formatDuration, groupByChapter, lessonTitle, progressPercent } from './user-videos.util';
 
 /**
  * „Videos zu diesem Kurs/Repertoire“ (Video-Archiv): eigene gesicherte Videos, die zum RookHub-Kurs bzw. Repertoire
@@ -58,7 +59,19 @@ import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './u
                   <button type="button" class="uv-lesson" (click)="toggle(v.id)"
                           [attr.aria-expanded]="openId() === v.id" [class.open]="openId() === v.id">
                     <mat-icon aria-hidden="true">{{ openId() === v.id ? 'play_circle' : 'smart_display' }}</mat-icon>
-                    <span class="uv-lesson-name">{{ label(v) }}</span>
+                    <span class="uv-lesson-name">
+                      {{ label(v) }}
+                      @if (percent(v); as pct) {
+                        <span class="uv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="pct"
+                              [attr.aria-label]="'userVideos.progress.percent' | translate:{ pct: pct }">
+                          <span class="uv-bar-fill" [style.width.%]="pct"></span>
+                        </span>
+                      }
+                    </span>
+                    @if (v.progress?.watched) {
+                      <mat-icon class="uv-watched-icon" role="img" [attr.aria-label]="'userVideos.progress.watched' | translate"
+                                [attr.title]="'userVideos.progress.watched' | translate">check_circle</mat-icon>
+                    }
                     @if (duration(v.durationSec); as d) { <span class="uv-lesson-time">{{ d }}</span> }
                   </button>
                   <app-user-video-download-menu [video]="v" [label]="label(v)" />
@@ -95,6 +108,12 @@ import { chapterHeading, formatDuration, groupByChapter, lessonTitle } from './u
     .uv-lesson:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     .uv-lesson.open { font-weight: 600; background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); }
     .uv-lesson-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    .uv-lesson .uv-watched-icon { color: var(--rh-success); font-size: 20px; width: 20px; height: 20px; }
+    .uv-bar {
+      display: block; height: 4px; margin-top: 4px; max-width: 240px; border-radius: 2px; overflow: hidden;
+      background: color-mix(in srgb, currentcolor 14%, transparent); outline: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
+    }
+    .uv-bar-fill { display: block; height: 100%; background: var(--mat-sys-primary); }
     .uv-lesson-time { flex: none; font-size: .8rem; font-variant-numeric: tabular-nums; color: var(--mat-sys-on-surface-variant); }
   `],
 })
@@ -120,6 +139,9 @@ export class UserVideosPanelComponent {
   private sub: Subscription | null = null;
 
   constructor() {
+    // Stand aus dem Player (oder einer anderen Ansicht) live nachziehen: Häkchen und Balken.
+    this.svc.progressChanged$.pipe(takeUntilDestroyed())
+      .subscribe(c => this.videos.update(list => applyProgressChange(list, c)));
     effect(onCleanup => {
       const kind = this.kind(), id = this.refId();
       untracked(() => {
@@ -149,4 +171,6 @@ export class UserVideosPanelComponent {
   }
 
   duration(sec: number | null): string { return formatDuration(sec); }
+
+  percent(v: UserVideoListItem): number | null { return progressPercent(v.progress, v.durationSec); }
 }

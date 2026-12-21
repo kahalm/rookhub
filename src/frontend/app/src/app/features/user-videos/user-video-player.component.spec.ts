@@ -98,4 +98,68 @@ describe('UserVideoPlayerComponent', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('app-load-error')).not.toBeNull();
     expect(fixture.componentInstance.missing).toBe(1);
   });
+describe('Abspielstand (1.187.0)', () => {
+    async function open(progress: object | null) {
+      const fixture = await make();
+      http.expectOne('/api/user-videos/5').flush({
+        video: uvItem({ id: 5, durationSec: 1000, progress: progress as never }), transcript: null, markers: [],
+      });
+      flushToken();
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      const video = el.querySelector('video')!;
+      video.dispatchEvent(new Event('loadedmetadata'));
+      await fixture.whenStable();
+      return { fixture, el, video };
+    }
+
+    it('angefangen: weiter 3 s vor der gemerkten Stelle, Hinweis mit „Von vorne“', async () => {
+      const { fixture, el, video } = await open({ positionSec: 754, durationSec: 1000, watched: false, watchedAt: null, updatedAt: 'x' });
+      expect(video.currentTime).toBe(751);
+      expect(el.querySelector('.uv-resume')?.textContent).toContain('userVideos.progress.resumeAt');
+      expect(el.querySelector('.uv-watched')).toBeNull();
+      el.querySelector<HTMLButtonElement>('.uv-from-start')!.click();
+      await fixture.whenStable();
+      expect(video.currentTime).toBe(0);
+      expect(el.querySelector('.uv-resume')).toBeNull();
+    });
+
+    it('gesehen: startet von vorne, Häkchen + „Als ungesehen markieren“ (DELETE)', async () => {
+      const { fixture, el, video } = await open({ positionSec: 1000, durationSec: 1000, watched: true, watchedAt: 'x', updatedAt: 'x' });
+      expect(video.currentTime).toBe(0);
+      expect(el.querySelector('.uv-resume')).toBeNull();
+      expect(el.querySelector('.uv-watched')).not.toBeNull();
+      el.querySelector<HTMLButtonElement>('.uv-unwatch')!.click();
+      const req = http.expectOne(r => r.method === 'DELETE' && r.url === '/api/user-videos/5/progress');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+      expect(el.querySelector('.uv-watched')).toBeNull();
+    });
+
+    it('meldet bei Pause und Ende; ein bloß geöffnetes Video meldet nichts', async () => {
+      const { video } = await open(null);
+      video.dispatchEvent(new Event('pause'));
+      http.expectNone(r => r.url === '/api/user-videos/5/progress');
+      video.currentTime = 42;
+      video.dispatchEvent(new Event('pause'));
+      const pause = http.expectOne(r => r.method === 'POST' && r.url === '/api/user-videos/5/progress');
+      expect(pause.request.body).toEqual(jasmine.objectContaining({ positionSec: 42, ended: false }));
+      pause.flush({ positionSec: 42, durationSec: 1000, watched: false, watchedAt: null, updatedAt: 'x' });
+      video.dispatchEvent(new Event('ended'));
+      const end = http.expectOne(r => r.method === 'POST' && r.url === '/api/user-videos/5/progress');
+      expect(end.request.body).toEqual(jasmine.objectContaining({ ended: true }));
+    });
+
+    it('Seite verlassen: keepalive-fetch mit Ausweis', async () => {
+      const fetchSpy = spyOn(window, 'fetch').and.returnValue(Promise.resolve(new Response(null, { status: 200 })));
+      const { video } = await open(null);
+      video.currentTime = 50;
+      window.dispatchEvent(new Event('pagehide'));
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchSpy.calls.mostRecent().args as [string, RequestInit];
+      expect(url).toBe('/api/user-videos/5/progress?t=tok');
+      expect(init.keepalive).toBeTrue();
+      expect(JSON.parse(init.body as string)).toEqual(jasmine.objectContaining({ positionSec: 50 }));
+    });
+  });
 });

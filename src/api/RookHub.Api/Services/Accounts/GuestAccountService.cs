@@ -347,15 +347,39 @@ public partial class GuestAccountService
     /// <summary>
     /// Video-Archiv (1.182.0): die Verknüpfungen des Gasts mit gemeinsamen Videodateien ziehen samt seinen Kurs-/Lektionsangaben
     /// und Sprungmarken ins Konto. Hat das Konto dasselbe Video (Quelle + Vimeo-Kennung) schon, bleibt die Gast-Verknüpfung liegen
-    /// (keine Dublette; die Datei hängt dann an beiden, kein Aufräumen).
+    /// (keine Dublette; die Datei hängt dann an beiden, kein Aufräumen). Der Abspielstand (1.187.0) hängt an der Verknüpfung und
+    /// zieht mit; bei einer liegen bleibenden Gast-Verknüpfung übernimmt das Konto ihn, wenn es selbst noch keinen hat.
     /// </summary>
     private async Task<int> MoveVideoLinksAsync(int guestId, int targetId, CancellationToken ct)
     {
-        var own = (await _db.UserVideos.Where(v => v.UserId == targetId).Select(v => new { v.Source, v.VimeoId }).ToListAsync(ct))
-            .Select(v => v.Source + "|" + v.VimeoId).ToHashSet(StringComparer.Ordinal);
+        var ownLinks = (await _db.UserVideos.Where(v => v.UserId == targetId).Select(v => new { v.Id, v.Source, v.VimeoId }).ToListAsync(ct))
+            .ToDictionary(v => v.Source + "|" + v.VimeoId, v => v.Id, StringComparer.Ordinal);
         var moved = 0;
+        var kept = new Dictionary<int, int>();   // Gast-Verknüpfung → Verknüpfung des Kontos
         foreach (var v in await _db.UserVideos.Where(v => v.UserId == guestId).OrderBy(v => v.Id).ToListAsync(ct))
-            if (own.Add(v.Source + "|" + v.VimeoId)) { v.UserId = targetId; moved++; }
+        {
+            var key = v.Source + "|" + v.VimeoId;
+            if (ownLinks.TryGetValue(key, out var targetLink)) { kept[v.Id] = targetLink; continue; }
+            ownLinks[key] = v.Id;
+            v.UserId = targetId;
+            moved++;
+        }
+        if (kept.Count > 0)
+        {
+            var guestLinks = kept.Keys.ToList();
+            var targetLinks = kept.Values.ToList();
+            var targetHas = (await _db.UserVideoProgress.Where(p => targetLinks.Contains(p.UserVideoId)).Select(p => p.UserVideoId).ToListAsync(ct))
+                .ToHashSet();
+            foreach (var p in await _db.UserVideoProgress.Where(p => guestLinks.Contains(p.UserVideoId)).ToListAsync(ct))
+            {
+                var target = kept[p.UserVideoId];
+                if (!targetHas.Add(target)) continue;
+                _db.UserVideoProgress.Add(new UserVideoProgress
+                {
+                    UserVideoId = target, PositionSec = p.PositionSec, DurationSec = p.DurationSec, WatchedAt = p.WatchedAt, UpdatedAt = p.UpdatedAt,
+                });
+            }
+        }
         return moved;
     }
 

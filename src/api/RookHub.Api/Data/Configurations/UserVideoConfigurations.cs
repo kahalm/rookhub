@@ -28,6 +28,17 @@ internal sealed class UserVideoConfiguration : IEntityTypeConfiguration<UserVide
     }
 }
 
+// Abspielstand je Verknüpfung (1.187.0): Schlüssel = UserVideoId, geht mit der Verknüpfung.
+internal sealed class UserVideoProgressConfiguration : IEntityTypeConfiguration<UserVideoProgress>
+{
+    public void Configure(EntityTypeBuilder<UserVideoProgress> e)
+    {
+        e.HasKey(p => p.UserVideoId);
+        e.Property(p => p.UserVideoId).ValueGeneratedNever();
+        e.HasOne(p => p.UserVideo).WithOne().HasForeignKey<UserVideoProgress>(p => p.UserVideoId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
 internal sealed class VideoFileConfiguration : IEntityTypeConfiguration<VideoFile>
 {
     public void Configure(EntityTypeBuilder<VideoFile> e)
