@@ -100,6 +100,11 @@ public sealed record UserVideoCourseItemDto(string VimeoId, string? ChapterId, s
 
 public sealed record UserVideoCourseDto(List<UserVideoCourseItemDto> Items);
 
+/// <summary>Zahl der gesicherten Videos eines Kurses (Kurs-Kennung wie beim Upload angegeben, 1.188.0).</summary>
+public sealed record UserVideoCourseCountDto(string CourseId, int Count);
+
+public sealed record UserVideoCourseCountsDto(List<UserVideoCourseCountDto> Items);
+
 /// <summary>Stand eines Uploads (alle Upload-Endpunkte).</summary>
 public sealed record UserVideoUploadStatusDto(
     string UploadId,

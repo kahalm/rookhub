@@ -59,6 +59,18 @@ public sealed partial class UserVideoUploadService
             .ToListAsync(ct);
     }
 
+    /// <summary>Zahl der eigenen Videos je Kurs einer Quelle in EINER Abfrage — RepCheck beschriftet damit die Kacheln der Startseite.</summary>
+    public async Task<List<UserVideoCourseCountDto>> CourseCountsAsync(int userId, string? source, CancellationToken ct)
+    {
+        var s = UserVideoSources.Normalize(source) ?? throw new DomainValidationException("Unbekannte Quelle.") { Code = "video_bad_source" };
+        return await _db.UserVideos.Where(v => v.UserId == userId && v.Source == s && v.CourseId != null)
+            .GroupBy(v => v.CourseId!)
+            .OrderBy(g => g.Key)
+            .Select(g => new UserVideoCourseCountDto(g.Key, g.Count()))
+            .Take(5000)
+            .ToListAsync(ct);
+    }
+
     public async Task<List<string>> KnownAsync(int userId, UserVideoKnownRequestDto dto, CancellationToken ct)
     {
         var source = UserVideoSources.Normalize(dto.Source) ?? throw new DomainValidationException("Unbekannte Quelle.") { Code = "video_bad_source" };

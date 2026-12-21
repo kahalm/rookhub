@@ -171,6 +171,25 @@ public sealed class UserVideoSharingTests : IDisposable
     }
 
     [Fact]
+    public async Task CourseCounts_GroupsOwnVideosBySource_InOneCall()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        await UploadAsync(anna, "A");
+        await UploadAsync(anna, "A", tweak: m => m.VimeoId = "111111111");
+        await UploadAsync(anna, "B", tweak: m => m.VimeoId = "222222222");
+        await UploadAsync(anna, "B", tweak: m => { m.VimeoId = "333333333"; m.CourseId = null; });
+        await UploadAsync(anna, "A", tweak: m => { m.VimeoId = "444444444"; m.Source = "chessable"; });
+        await UploadAsync(bert, "A");
+
+        Assert.Equal(new[] { new UserVideoCourseCountDto("A", 2), new UserVideoCourseCountDto("B", 1) },
+            await Uploads().CourseCountsAsync(anna.Id, "chessly", default));
+        Assert.Equal(new UserVideoCourseCountDto("A", 1), Assert.Single(await Uploads().CourseCountsAsync(anna.Id, "chessable", default)));
+        Assert.Empty(await Uploads().CourseCountsAsync(bert.Id, "chessable", default));
+        await Assert.ThrowsAsync<DomainValidationException>(() => Uploads().CourseCountsAsync(anna.Id, "youtube", default));
+    }
+
+    [Fact]
     public async Task Claim_WrongOrMissingProof_403_WithoutHint()
     {
         var anna = await UserAsync("anna");

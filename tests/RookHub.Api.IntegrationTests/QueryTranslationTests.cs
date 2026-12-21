@@ -71,6 +71,19 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         return u.Id;
     }
 
+    /// <summary>Video-Archiv (1.188.0): Zahl der Videos je Kurs — GroupBy + Sortierung nach Schlüssel + Record-Projektion.</summary>
+    [MySqlFact]
+    public async Task UserVideos_KurszaehlerInEinerAbfrage()
+    {
+        var u = await SeedUserAsync("videozaehler");
+        UserVideo V(string id, string? course, string source = "chessable") => new()
+            { UserId = u, Source = source, VimeoId = id, CourseId = course, Title = "t", File = new VideoFile { Source = source, VimeoId = id, FileName = id + ".mp4" } };
+        Db.UserVideos.AddRange(V("1", "295333"), V("2", "295333"), V("3", "207313"), V("4", null), V("5", "295333", "chessly"));
+        await Db.SaveChangesAsync();
+        var r = await Get<RookHub.Api.Services.UserVideos.UserVideoUploadService>().CourseCountsAsync(u, "chessable", default);
+        Assert.Equal(new[] { ("207313", 1), ("295333", 2) }, r.Select(x => (x.CourseId, x.Count)).ToArray());
+    }
+
     /// <summary>
     /// Partieformular (0.529.0): die Partienliste holt die Einlesung je Partie als korrelierte Unterabfrage,
     /// die Einlesungs-Liste projiziert OHNE das Foto (LONGBLOB) in die Entität, und das Löschen der Partie

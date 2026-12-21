@@ -141,6 +141,35 @@ test('robots.txt: Startseite, Detailseiten, Bilder und Darstellungsdateien erlau
   assert.equal(robotsDevTxt().split('\n').filter(l => l.startsWith('Disallow')).join(), 'Disallow: /');
 });
 
+/** Darf der allgemeine Crawler (Gruppe „*“) den Pfad holen? Wie Google: die längste passende Regel, bei Gleichstand Allow. */
+function crawlAllowed(txt, path) {
+  const group = txt.slice(txt.indexOf('User-agent: *')).split('\n\n')[0];
+  const rules = [...group.matchAll(/^(Allow|Disallow): (\S+)$/gm)].map(([, kind, pattern]) => {
+    const end = pattern.endsWith('$');
+    const body = (end ? pattern.slice(0, -1) : pattern).split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*');
+    return { allow: kind === 'Allow', length: pattern.length, re: new RegExp('^' + body + (end ? '$' : '')) };
+  }).filter(r => r.re.test(path));
+  rules.sort((a, b) => b.length - a.length || Number(b.allow) - Number(a.allow));
+  return rules.length === 0 || rules[0].allow;
+}
+
+test('robots.txt erlaubt die Sitemap, jede Adresse darin und die Bilder der Seiten; Privates bleibt gesperrt', () => {
+  const txt = robotsTxt(c);
+  const sitemap = new URL(txt.match(/^Sitemap: (\S+)$/m)[1]).pathname;
+  const locs = [...sitemapXml(c).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => new URL(m[1]).pathname);
+  assert.ok(locs.length > 2);
+  const images = [...JSON.stringify(c.FEATURE_IMAGES).matchAll(/\/?landing\/[a-z0-9-]+\.(?:webp|png)/g)].map(m => '/' + m[0].replace(/^\//, ''));
+  assert.ok(images.length > 0, 'keine Bilder in FEATURE_IMAGES gefunden');
+  for (const path of [sitemap, ...locs, ...images, '/og-image.png', '/favicon.ico', '/icons/icon.svg', '/fonts/fonts.css',
+    '/i18n/en.json', '/main-B7XQXTAP.js', '/styles-ETOR4GN4.css', '/landing-gate.js', '/manifest.webmanifest']) {
+    assert.ok(crawlAllowed(txt, path), path + ' ist gesperrt');
+  }
+  for (const path of ['/admin', '/api/menu', '/login', '/profile', '/games', '/courses/252', '/my-videos', '/sitemap.xml.bak', '/de/games']) {
+    assert.ok(!crawlAllowed(txt, path), path + ' ist erlaubt');
+  }
+  assert.ok(!crawlAllowed(robotsDevTxt(), sitemap), 'Testinstanz bleibt gesperrt');
+});
+
 test('sitemap.xml: Startseite + alle Detailseiten je Sprache, jede mit hreflang-Paar und x-default', () => {
   const xml = sitemapXml(c);
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);

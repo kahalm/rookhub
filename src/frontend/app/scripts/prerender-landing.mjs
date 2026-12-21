@@ -214,7 +214,8 @@ export function buildFeatureHtml(indexHtml, c, lang, slug) {
 
 /**
  * robots.txt der öffentlichen Seite: nur die Startseite (beide Sprachen) und was der Browser zum Darstellen braucht
- * (Bundles, Schriften, Symbole, Sprachdateien) — alles andere, auch /api und /admin, ist gesperrt. Google wertet die
+ * (Bundles, Schriften, Symbole, Sprachdateien), dazu die Sitemap selbst (ohne Allow liest Google sie nicht: Search
+ * Console „Allgemeiner HTTP-Fehler“, 1.188.0) — alles andere, auch /api und /admin, ist gesperrt. Google wertet die
  * LÄNGSTE passende Regel, bei Gleichstand gewinnt Allow; `$` = Ende der Adresse.
  * Die Vorschau-Abrufer der Messenger bekommen eine eigene Gruppe ohne Sperre: geteilte Links (Partie, Puzzle …) zeigen
  * weiter ihre Vorschau, wie vor der robots.txt (die Seiten selbst tragen noindex).
@@ -236,6 +237,7 @@ export function robotsTxt(c) {
     'Allow: /favicon.ico',
     'Allow: /manifest.webmanifest',
     'Allow: /og-image.png',
+    'Allow: /sitemap.xml$',
     'Disallow: /api/',
     'Disallow: /admin',
     'Disallow: /',

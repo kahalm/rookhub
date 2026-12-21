@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.188.0', date: '2026-12-21', changes: [
+      {
+        en: 'Video archive: RepCheck (from 1.90.0) can ask in one request how many videos are saved for each course and shows it on the course tiles of the Chessable start page, for example “🎬 1/5”. Also works for guest profiles.',
+        de: 'Video-Archiv: RepCheck (ab 1.90.0) kann mit einer einzigen Anfrage abfragen, wie viele Videos je Kurs gesichert sind, und zeigt das an den Kurskacheln der Chessable-Startseite, zum Beispiel „🎬 1/5“. Gilt auch für Gastprofile.',
+      },
+      {
+        en: 'Search engines: robots.txt now allows the sitemap itself. Until now it was blocked, so Google Search Console reported “Sitemap could not be read”.',
+        de: 'Suchmaschinen: Die robots.txt erlaubt jetzt auch die Sitemap selbst. Bisher war sie gesperrt, und die Google Search Console meldete „Sitemap konnte nicht gelesen werden“.',
+      },
+    ],
+  },
+  {
     version: '1.187.0', date: '2026-12-21', changes: [
       {
         en: 'My videos: RookHub remembers where you stopped watching a saved video and continues there next time (with “Start over”). Videos watched to the end or to at least 90 % get a tick in the lists and on the course page, started ones a progress bar; watched videos start from the beginning again, and you can mark them as unwatched. Also works for guest profiles.',

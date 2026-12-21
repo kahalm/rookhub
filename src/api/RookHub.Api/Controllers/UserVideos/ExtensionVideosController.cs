@@ -106,6 +106,17 @@ public class ExtensionVideosController : BaseApiController
         return Ok(new UserVideoCourseDto(await _uploads.CourseAsync(GetUserId(), source, courseId, ct)));
     }
 
+    /// <summary>
+    /// Zahl der eigenen Videos je Kurs (<c>?source=</c>) → <c>{ items: [{ courseId, count }] }</c> (1.188.0) — eine Anfrage für alle
+    /// Kacheln der Chessable-Startseite. Videos ohne Kurs-Kennung fehlen; Kurse ohne Video ebenso.
+    /// </summary>
+    [HttpGet("courses")]
+    public async Task<ActionResult<UserVideoCourseCountsDto>> Courses([FromQuery] string? source, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new UserVideoCourseCountsDto(await _uploads.CourseCountsAsync(GetUserId(), source, ct)));
+    }
+
     /// <summary>Welche Videos (Quelle + Vimeo-Kennungen) liegen schon fertig vor?</summary>
     [HttpPost("known")]
     public async Task<ActionResult<UserVideoKnownDto>> Known([FromBody] UserVideoKnownRequestDto dto, CancellationToken ct)
