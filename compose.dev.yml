@@ -77,7 +77,9 @@ services:
     environment:
       ConnectionStrings__DefaultConnection: "Server=mariadb;Port=3306;Database=${CRAWLER_DB_NAME};User=${CRAWLER_DB_USER};Password=${CRAWLER_DB_PASSWORD};"
       API_KEY: ${CRAWLER_API_KEY}
-      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
+      # Fest Production: in Development bricht der Crawler beim Start ab (die Dienstprüfung findet für
+      # RotateOnConnectFailureHandler kein TimeSpan). Mit dem Fix dort wieder ${ASPNETCORE_ENVIRONMENT}.
+      ASPNETCORE_ENVIRONMENT: Production
       Elasticsearch__Url: http://elasticsearch:9200
     networks:
       - rookhub

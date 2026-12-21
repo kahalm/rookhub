@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.192.1', date: '2026-12-21', changes: [
+      {
+        en: 'For contributors: the full local setup (with tournament crawler, logs and sister sites) starts again. The crawler used to stop right after starting.',
+        de: 'Für Mitwirkende: Der volle lokale Aufbau (mit Turnier-Crawler, Protokollen und Nebenseiten) startet wieder. Bisher brach der Crawler gleich nach dem Start ab.',
+      },
+    ],
+  },
+  {
     version: '1.192.0', date: '2026-12-21', changes: [
       {
         en: 'Tournament site and KidHub: an unknown address now shows a “page not found” page instead of silently sending you to the start page.',
