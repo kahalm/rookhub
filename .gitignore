@@ -36,6 +36,9 @@ Thumbs.db
 .DS_Store
 __pycache__/
 
+# Prüfordner der Design-Durchsicht (Skill ui-design-check, UI_REVIEW_DIR): Funde und Bilder, nie Teil des Repos
+.ui-review/
+
 # Arbeitskopien anderer Claude-Sitzungen (git worktrees) — nie Teil des Repos.
 .claude/worktrees/
 # Platzhalter-Bind-Mount der E-Book-Bibliothek (compose ohne EBOOKS_LIBRARY_HOST_PATH)

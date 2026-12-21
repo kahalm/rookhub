@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.190.3', date: '2026-12-21', changes: [
+      {
+        en: 'Developer documentation: the guided design review of all pages (screenshots, checks against the design rules, confirmed findings) is now part of the repository. Nothing changes in the app itself.',
+        de: 'Entwickler-Doku: Die angeleitete Design-Durchsicht aller Seiten (Screenshots, Prüfung gegen die Gestaltungsregeln, bestätigte Funde) liegt jetzt im Repository. An der App selbst ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.190.2', date: '2026-12-21', changes: [
       {
         en: 'Background analysis: after a restart, the queue of league games is ready in about half a minute instead of roughly 20 minutes. Games that are already analysed are recognised without replaying them, and club games no longer have to wait for that.',

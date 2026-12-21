@@ -2259,11 +2259,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
    (820×1180), Laptop (1366×768), hell, Englisch, Rollen (`--auth`). Automatisch geprüft: Seite zu breit, ragt
    raus, Text abgeschnitten, Schlüssel statt Text, Ladekreis steht, Konsole/API-Fehler, Umleitung; dazu
    Pixel-Vergleich mit dem vorigen Lauf. Gestaltung selbst prüft ein Mensch bzw. Claude **gegen diese Datei**.
-   Der Skill **`/ui-design-check`** (`~/.claude/skills/ui-design-check/`) macht das in einem Zug: Sweep →
+   Der Skill **`/ui-design-check`** (`.claude/skills/ui-design-check/`) macht das in einem Zug: Sweep →
    geänderte Bilder gegen diese Datei sichten (Sonnet) → Kandidaten bestätigen + Mockup (Opus) → Prüfseite.
 2. **Fund + Mockup:** jeder Fund bekommt eine ID mit Bereichskürzel (`x-` alle, `t-` Turnier, `k-` KidHub,
    `l-` LeagueHub, `c-` ClubHub, `r…-` RookHub-Bereiche; `r2-` = zweite Runde) und ein Mockup auf der Prüfseite
-   (Seitenbauer `~/claude/.ui-sweep-review/build.mjs`); der Nutzer entscheidet je Fund „passt / anders / weglassen“.
+   (Prüfordner `UI_REVIEW_DIR`, eigener Seitenbauer, nicht im Repo); der Nutzer entscheidet je Fund „passt / anders / weglassen“.
 3. **Umsetzen:** nur bestätigte Funde. Kommentar `UI-Sweep <Datum> (<ID>): <Grund>` an der Stelle; wo messbar
    ein Spec (Breite bei 390 px, Kontrast, Tippziel). Tests je Projekt (`npx ng test app|turnier|kidhub|leaguehub|clubhub`),
    Build, Changelog zweisprachig, Version.
