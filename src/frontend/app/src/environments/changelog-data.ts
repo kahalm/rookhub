@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.190.2', date: '2026-12-21', changes: [
+      {
+        en: 'Background analysis: after a restart, the queue of league games is ready in about half a minute instead of roughly 20 minutes. Games that are already analysed are recognised without replaying them, and club games no longer have to wait for that.',
+        de: 'Hintergrund-Analyse: Nach einem Neustart steht die Warteschlange der Liga-Partien in etwa einer halben Minute statt in rund 20 Minuten. Schon analysierte Partien werden erkannt, ohne sie nachzuspielen, und Vereinspartien müssen darauf nicht mehr warten.',
+      },
+    ],
+  },
+  {
     version: '1.190.1', date: '2026-12-21', changes: [
       {
         en: 'Background analysis: the list of league games is now rebuilt in the background and only replays new or changed games. Previously the rebuild kept the server busy for 6 to 15 minutes every hour, and no new games were queued for analysis during that time.',

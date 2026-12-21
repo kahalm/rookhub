@@ -31,10 +31,11 @@ namespace RookHub.Api.Services.League;
 /// </list>
 /// Die Liste lebt im Speicher und wird alle <see cref="Refresh"/> neu gebaut (die nächste Runde rückt vor, neue Partien
 /// kommen in die Profile) — seit 2026-12-21 im HINTERGRUND (<see cref="RefreshIfDue"/>): bis die neue fertig ist, gilt die
-/// alte weiter. Der Aufbau hielt vorher stündlich den Takt des Stapels 6–15 Minuten an; gemessen kostet dabei fast alles das
-/// Nachspielen der Online-Partien (<see cref="SavedGamePgn.WithCheckMarks"/>: 16 ms und 26 MB Müll je Partie, bei 43 000
-/// Partien rund 12 Minuten auf knapp 5 Kernen, der Großteil davon Speicherbereinigung). Deshalb merkt sich
-/// <see cref="ParsedGames"/>, was schon zerlegt ist.
+/// alte weiter. <see cref="ParsedGames"/> merkt sich, was schon zerlegt ist.
+/// <para><b>Nachgespielt wird nur die Partie, die gerade drankommt</b> (2026-12-21): ein Nachspielen kostet rund 15 ms und
+/// 26 MB Müll. Die Schachzeichen aller 43 000 Online-Partien beim Aufbau hießen 12 Minuten auf knapp 5 Kernen, das Prüfen der
+/// 49 000 schon gerechneten nach jedem Neustart noch einmal so viel. Jetzt setzt <see cref="NextAsync"/> die Zeichen
+/// (<see cref="WithCheckMarks"/>), und der erste Aufbau lädt die gerechneten vorab (<see cref="AnalyzedKeysAsync"/>).</para>
 /// </summary>
 public sealed class LeagueAnalysisQueue
 {
@@ -56,7 +57,9 @@ public sealed class LeagueAnalysisQueue
     /// <summary>Ab dieser Dauer steht ein Durchlauf von <see cref="NextAsync"/> im Protokoll.</summary>
     private static readonly TimeSpan SlowWalk = TimeSpan.FromSeconds(5);
 
-    public sealed record Item(string Pgn, string Key, bool Opponent, DateOnly Date);
+    /// <param name="Key">Zug-Schlüssel OHNE Schachzeichen — nicht der <see cref="GameAnalysis.MovesHash"/>, der sie mitzählt.</param>
+    /// <param name="Bare">Online-Partie: im PGN fehlen die Schachzeichen noch.</param>
+    public sealed record Item(string Pgn, string Key, bool Opponent, DateOnly Date, bool Bare = false);
 
     private readonly IServiceScopeFactory _scopes;
     private readonly ILogger<LeagueAnalysisQueue> _logger;
@@ -97,10 +100,15 @@ public sealed class LeagueAnalysisQueue
         try
         {
             using var scope = _scopes.CreateScope();   // eigener DbContext: der des Takts ist längst wieder weg
-            var (items, parsed, fresh) = await BuildAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), now, _parsed, stopping);
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            bool first;
+            lock (_gate) first = _items is null;
+            // Nur einmal: was danach gerechnet wird, merkt sich NextAsync selbst.
+            var analyzed = first ? await AnalyzedKeysAsync(db, stopping) : [];
+            var (items, parsed, fresh) = await BuildAsync(db, now, _parsed, stopping);
             _parsed = parsed;
             // Leer kostet nichts und heißt meist „noch keine Liga eingespielt" — dann wie bisher beim nächsten Takt wieder nachsehen.
-            lock (_gate) { _items = items; _nextBuild = items.Count == 0 ? now : now + Refresh; }
+            lock (_gate) { _done.UnionWith(analyzed); _items = items; _nextBuild = items.Count == 0 ? now : now + Refresh; }
             _logger.Log(items.Count == 0 ? LogLevel.Debug : LogLevel.Information,
                 "Liga-Warteschlange aufgebaut in {ElapsedMs} ms: {Games} Partien, {Parsed} neu zerlegt, {Cached} aus dem Zwischenspeicher",
                 watch.ElapsedMilliseconds, items.Count, fresh, items.Count - fresh);
@@ -142,11 +150,38 @@ public sealed class LeagueAnalysisQueue
                     || await db.GameAnalyses.AnyAsync(a => a.Origin == GameAnalysisOrigin.Club && a.EngineId == null && a.Status != GameAnalysisStatus.Failed
                         && db.LeagueClubGames.Any(c => c.Id == a.LeagueClubGameId && c.MovesHash == hash), ct);
                 Skip(it.Key);   // so oder so erledigt: gleich eingereiht oder schon gerechnet
-                if (!analyzed) return (it, hash);
+                if (!analyzed) return (it.Bare ? it with { Pgn = WithCheckMarks(it.Pgn), Bare = false } : it, hash);
                 skipped++; looked++;
             }
             return null;
         }
+    }
+
+    /// <summary>
+    /// Die Zug-Schlüssel (<see cref="Item.Key"/>) aller schon gerechneten Partien — dieselben Bedingungen wie die Prüfung in
+    /// <see cref="NextAsync"/>, die vor dem Einreihen bestehen bleibt. Aus dem PGN gelesen, nicht nachgespielt:
+    /// <see cref="GameAnalysis.MovesHash"/> zählt die Schachzeichen mit und passt deshalb nicht zum Schlüssel der Liste. Was
+    /// hier durchrutscht (andere Schreibweise eines Zugs), findet die Einzelprüfung.
+    /// </summary>
+    internal static async Task<HashSet<string>> AnalyzedKeysAsync(AppDbContext db, CancellationToken ct)
+    {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        var own = db.GameAnalyses.AsNoTracking().Where(a => a.MovesHash != null && a.Status != GameAnalysisStatus.Failed).Select(a => a.Pgn);
+        var club = db.LeagueClubGames.AsNoTracking().Where(c => db.GameAnalyses.Any(a => a.LeagueClubGameId == c.Id
+            && a.Origin == GameAnalysisOrigin.Club && a.EngineId == null && a.Status != GameAnalysisStatus.Failed)).Select(c => c.Pgn);
+        foreach (var pgns in new[] { own, club })
+            await foreach (var pgn in pgns.AsAsyncEnumerable().WithCancellation(ct))
+                if (PgnParser.SplitGames(pgn).FirstOrDefault().MoveText is { } moveText)
+                    keys.Add(LeagueClubService.HashOf(PgnParser.ExtractMainlineSans(moveText)));
+        return keys;
+    }
+
+    /// <summary>Das PGN einer Online-Partie der Liste mit Schach- und Mattzeichen — dafür wird sie nachgespielt.</summary>
+    internal static string WithCheckMarks(string pgn)
+    {
+        var body = pgn.LastIndexOf("\n\n", StringComparison.Ordinal) + 2;
+        var sans = pgn[body..].Split((char[])[' ', '\n'], StringSplitOptions.RemoveEmptyEntries).Where(t => !t.EndsWith('.')).ToList();
+        return pgn[..body] + Numbered(SavedGamePgn.WithCheckMarks(sans)) + "\n";
     }
 
     /// <summary>
@@ -250,7 +285,7 @@ public sealed class LeagueAnalysisQueue
     /// Quellen steht einmal in der Liste. Die Zuege liegen als blankes SAN in einer Spalte, die Nummern
     /// kommen hier dazu — ohne sie liest kein PGN-Parser den Text als Partie.</para>
     /// </summary>
-    /// <returns>Wie viele davon neu zerlegt (nachgespielt) wurden.</returns>
+    /// <returns>Wie viele davon neu zerlegt wurden.</returns>
     private static async Task<int> AddOnlineGamesAsync(AppDbContext db, List<string> fides, HashSet<string> opponents,
         DateOnly cutoff, HashSet<string> seen, List<Item> items, ParsedGames known, ParsedGames parsed, CancellationToken ct)
     {
@@ -285,13 +320,13 @@ public sealed class LeagueAnalysisQueue
                     fresh++;
                 }
                 parsed.Online[id] = pgn;
-                items.Add(new Item(pgn, key, opponents.Contains(g.FideId), date));
+                items.Add(new Item(pgn, key, opponents.Contains(g.FideId), date, Bare: true));
             }
         }
         return fresh;
     }
 
-    /// <summary>Der teure Teil des Aufbaus: die Schachzeichen verlangen, die ganze Partie nachzuspielen.</summary>
+    /// <summary>Noch ohne Schachzeichen (<see cref="WithCheckMarks"/>).</summary>
     private static string OnlinePgn(OnlineGame g, List<string> sans) => PgnOf(new Dictionary<string, string>
     {
         ["Event"] = $"{g.Site} {g.Speed}",
@@ -300,7 +335,7 @@ public sealed class LeagueAnalysisQueue
         ["White"] = g.White,
         ["Black"] = g.Black,
         ["Result"] = g.Result,
-    }, Numbered(SavedGamePgn.WithCheckMarks(sans)));
+    }, Numbered(sans));
 
     /// <summary>„e4 e5 Nf3" → „1. e4 e5 2. Nf3".</summary>
     internal static string Numbered(IReadOnlyList<string> sans)

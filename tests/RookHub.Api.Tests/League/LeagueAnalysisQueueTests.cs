@@ -310,6 +310,83 @@ public class LeagueAnalysisQueueTests : IDisposable
         Assert.Equal(GameAnalysisOrigin.League, (await _db.GameAnalyses.SingleAsync(g => g.Id == id)).Origin);
     }
 
+    // ----- Nachgespielt wird nur, was drankommt (1.190.2) -----
+
+    /// <summary>Das eingereihte PGN und der Schlüssel sind wie vor dem Umbau: PGN mit Schachzeichen, Schlüssel der Liste ohne,
+    /// MovesHash mit — die fertigen Analysen auf Prod tragen genau diesen.</summary>
+    [Fact]
+    public async Task Next_OnlinePartie_traegtSchachzeichen_undDenselbenMovesHash()
+    {
+        Online("200", "rapid", new DateTime(2026, 10, 2, 9, 0, 0, DateTimeKind.Utc), "e4 f5 Qh5 g6 Qxg6 hxg6", white: false, opponent: "Weisser");
+        var queue = await _scopes.ReadyQueueAsync(Now);
+        var bare = Assert.Single(await LeagueAnalysisQueue.BuildAsync(_db, Now, default));
+
+        var next = (await queue.NextAsync(_db, default))!.Value;
+
+        Assert.Equal("[Event \"lichess rapid\"]\n[Site \"lichess\"]\n[Date \"2026.10.02\"]\n[White \"Weisser\"]\n[Black \"user200\"]\n[Result \"1-0\"]\n"
+            + "\n1. e4 f5 2. Qh5+ g6 3. Qxg6+ hxg6\n", next.Item.Pgn);
+        Assert.Equal(LeagueClubService.HashOf(["e4", "f5", "Qh5", "g6", "Qxg6", "hxg6"]), next.Item.Key);
+        Assert.Equal(bare.Key, next.Item.Key);
+        Assert.Equal(LeagueClubService.HashOf(["e4", "f5", "Qh5+", "g6", "Qxg6+", "hxg6"]), next.MovesHash);
+        Assert.NotEqual(next.Item.Key, next.MovesHash);
+    }
+
+    /// <summary>Unspielbar oder mit einem Zug, den das Brett nicht kennt: der Text bleibt, wie er war.</summary>
+    [Fact]
+    public void WithCheckMarks_unspielbar_bleibtUnveraendert()
+    {
+        const string pgn = "[Event \"x\"]\n\n1. e4 e5 2. Ke8 Nc6\n";
+        Assert.Equal(pgn, LeagueAnalysisQueue.WithCheckMarks(pgn));
+    }
+
+    private void Analysis(GameAnalysisOrigin origin, GameAnalysisStatus status, string moves, string? engine = null)
+    {
+        LeagueClubGame? club = null;
+        var hash = LeagueClubService.HashOf(moves.Split(' ').Where(t => !t.EndsWith('.')).ToList());
+        if (origin == GameAnalysisOrigin.Club)
+            _db.LeagueClubGames.Add(club = new LeagueClubGame { ClubId = 1, White = "W", Black = "B", Year = 2026, MovesHash = hash, Pgn = moves + " *" });
+        _db.SaveChanges();
+        _db.GameAnalyses.Add(new GameAnalysis { UserId = Owner, Pgn = moves + " *", Origin = origin, Status = status, EngineId = engine,
+            LeagueClubGameId = club?.Id, MovesHash = club is null ? hash : null });
+        _db.SaveChanges();
+    }
+
+    /// <summary>Gerechnete Partien (Liga oder Verein, auch mit Schachzeichen im Schlüssel) überspringt schon die Liste: der
+    /// Durchlauf spielt sie nicht nach und fragt die Datenbank nicht — ohne sie bleibt er stumm, wenn die Analysen weg sind.</summary>
+    [Fact]
+    public async Task Next_gerechnetePartien_ohneNachspielenUebersprungen_gescheiterteWiederAngeboten()
+    {
+        Profile("100", Game("2026.09.05", "1. e4 d5 2. Bb5 c6"), Game("2026.09.04", "1. d4 e6 2. c4 Bb4+"),
+            Game("2026.09.03", "1. c4 e5 2. Nc3 Nf6"), Game("2026.09.02", "1. f4 d5 2. Nf3 g6"));
+        Analysis(GameAnalysisOrigin.League, GameAnalysisStatus.Done, "1. e4 d5 2. Bb5+ c6");
+        Analysis(GameAnalysisOrigin.Club, GameAnalysisStatus.Pending, "1. d4 e6 2. c4 Bb4+");
+        Analysis(GameAnalysisOrigin.League, GameAnalysisStatus.Failed, "1. c4 e5 2. Nc3 Nf6");
+        Analysis(GameAnalysisOrigin.Club, GameAnalysisStatus.Done, "1. f4 d5 2. Nf3 g6", engine: "lc0");   // zweite Engine zählt nicht
+
+        Assert.Equal(new[] { LeagueClubService.HashOf(["e4", "d5", "Bb5", "c6"]), LeagueClubService.HashOf(["d4", "e6", "c4", "Bb4"]) }.Order(),
+            (await LeagueAnalysisQueue.AnalyzedKeysAsync(_db, default)).Order());
+
+        var queue = await _scopes.ReadyQueueAsync(Now);
+        // Beweis: sind die Zeilen weg, könnte die Einzelprüfung sie nicht mehr finden — übersprungen werden sie trotzdem.
+        _db.GameAnalyses.RemoveRange(_db.GameAnalyses.Where(a => a.Status != GameAnalysisStatus.Failed && a.EngineId == null));
+        _db.SaveChanges();
+
+        Assert.Equal(LeagueClubService.HashOf(["c4", "e5", "Nc3", "Nf6"]), (await queue.NextAsync(_db, default))!.Value.MovesHash);
+        Assert.Equal(LeagueClubService.HashOf(["f4", "d5", "Nf3", "g6"]), (await queue.NextAsync(_db, default))!.Value.MovesHash);
+        Assert.Null(await queue.NextAsync(_db, default));
+    }
+
+    /// <summary>Was erst NACH dem Vorabladen gerechnet wurde, hält die Prüfung vor dem Einreihen auf.</summary>
+    [Fact]
+    public async Task Next_nachDemVorabladenGerechnet_prueftDieDatenbank()
+    {
+        Profile("100", Game("2026.09.05", "1. e4 d5 2. Bb5 c6"));
+        var queue = await _scopes.ReadyQueueAsync(Now);
+        Analysis(GameAnalysisOrigin.Club, GameAnalysisStatus.Done, "1. e4 d5 2. Bb5+ c6");
+
+        Assert.Null(await queue.NextAsync(_db, default));
+    }
+
     // ----- Zwischenspeicher -----
 
     /// <summary>Unverändert, geändert, neu und entfernt, in Profilen wie online: der Aufbau mit Zwischenspeicher liefert
@@ -326,7 +403,6 @@ public class LeagueAnalysisQueueTests : IDisposable
 
         var (first, cache, fresh) = await LeagueAnalysisQueue.BuildAsync(_db, Now, new(), default);
         Assert.Equal((7, 7), (first.Count, fresh));
-        Assert.Contains(first, i => i.Pgn.Contains("2. Bb5+ c6"));
 
         // nichts geändert
         var (same, cache2, none) = await LeagueAnalysisQueue.BuildAsync(_db, Now.AddHours(1), cache, default);
