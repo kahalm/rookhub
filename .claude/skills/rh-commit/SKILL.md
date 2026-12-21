@@ -5,6 +5,11 @@ description: Commit und Push im RookHub-Repo nach Hausregel — Version + zweisp
 
 # RookHub: committen und pushen
 
+> **Weiche:** Dieser Ablauf gilt nur auf dem Rechner des Maintainers (Ordner über dem Repo heißt `rookhubstack*`, oder
+> Admin-Recht auf `kahalm/rookhub`; Erkennung in `CLAUDE.md`, „Welche Regeln gelten?“). Sonst hier aufhören: im Fork auf
+> einem Branch committen, Tests laufen lassen, Pull Request öffnen — ohne Version, Changelog, Lock, Tag und ohne Push auf
+> `master` (`CONTRIBUTING.md`).
+
 Gilt für jede Arbeitskopie (`~/claude/rookhubstack*/rookhub`). Reihenfolge einhalten; jeder Schritt verhindert einen
 Fehler, der schon einmal passiert ist.
 

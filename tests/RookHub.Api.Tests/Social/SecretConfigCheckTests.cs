@@ -44,6 +44,7 @@ public class SecretConfigCheckTests
     [InlineData("<min-32-char-secret-for-jwt-signing>")]          // Kommentar der Beispiel-Composes
     [InlineData("  change_me_shared_with_rookhub ")]
     [InlineData("changeme")]
+    [InlineData("bitte-aendern-nur-lokal-jwt-schluessel-mit-ueber-32-zeichen")]   // .env.dev.example
     public void IsPlaceholder_ErkenntDieBeispielwerte(string value)
     {
         Assert.True(SecretConfigCheck.IsPlaceholder(value));
@@ -269,5 +270,29 @@ public class SecretConfigCheckTests
             Assert.True(SecretConfigCheck.IsPlaceholder(value), $"{file}: {name}='{value}' ist kein erkennbarer Platzhalter");
         var shared = secrets.GroupBy(kv => kv.Value).Where(g => g.Count() > 1).Select(g => string.Join("+", g.Select(kv => kv.Key))).ToList();
         Assert.True(shared.Count == 0, $"{file}: gemeinsamer Platzhalter für {string.Join(", ", shared)}");
+    }
+
+    /// <summary><c>.env.dev.example</c> muss ohne Handarbeit starten: jede Pflichtvariable aus <c>compose.dev.yml</c>
+    /// steht drin (<c>${VAR}</c> darf leer sein, <c>${VAR:?…}</c> nicht). Die Geheimnisse sind trotzdem erkennbare
+    /// Platzhalter — sie stehen öffentlich im Repo, Production darf damit nicht starten.</summary>
+    [Fact]
+    public void BeispielEnvDev_decktComposeDevAb_undBleibtPlatzhalter()
+    {
+        const string file = ".env.dev.example";
+        var env = ReadEnv(file);
+        var compose = File.ReadAllText(Path.Combine(RepoRoot(), "compose.dev.yml"));
+
+        foreach (Match m in Regex.Matches(compose, @"\$\{([A-Z0-9_]+)(:\?[^}]*)?\}"))
+        {
+            var name = m.Groups[1].Value;
+            Assert.True(env.ContainsKey(name), $"{file}: {name} fehlt, compose.dev.yml verlangt es");
+            if (m.Groups[2].Success)
+                Assert.True(env[name].Length > 0, $"{file}: {name} ist leer, compose.dev.yml bricht damit ab");
+        }
+
+        var secrets = env.Where(kv => Regex.IsMatch(kv.Key, "_(KEY|SECRET|PASSWORD)$") && kv.Value.Length > 0).ToList();
+        Assert.All(secrets, kv => Assert.True(SecretConfigCheck.IsPlaceholder(kv.Value), $"{file}: {kv.Key} ist kein erkennbarer Platzhalter"));
+        Assert.Equal(secrets.Count, secrets.Select(kv => kv.Value).Distinct().Count());
+        Assert.True(env["JWT_KEY"].Length >= 32, $"{file}: JWT_KEY ist kürzer als 32 Zeichen, die API startet damit nicht");
     }
 }

@@ -42,6 +42,10 @@
   exakte Verneinung. Wächter in `CiWorkflowTests`: jedes Angular-Projekt wird in einem der Frontend-Jobs getestet
   und gebaut, und die zweite Unit-Hälfte ist die Verneinung der ersten (deren Bereiche müssen als Testordner
   existieren). Ein neuer langsamer Bereich → in die erste Hälfte aufnehmen, die zweite wird mitgeändert.
+  **Ein Pflicht-Check für Pull Requests**: `tests-ok` in `test.yml` wartet auf alle Test- und Build-Jobs und ist rot,
+  sobald einer rot oder abgebrochen ist; übersprungen (Pfadfilter, `already-green`) zählt als gut. Der Branch-Schutz
+  verlangt nur ihn. Neuer Job in `test.yml` → auch in dessen `needs` (`CiWorkflowTests.SummaryCheck_…`). In
+  `docker.yml` heißt derselbe Job `tests / tests-ok`.
   **GitHub-Release je Tag** (seit 0.804.0): `github-release` in `docker.yml` legt nach allen Image-Jobs einen
   Release an, Text = Changelog-Einträge seit dem vorigen Versions-Tag (`scripts/release-notes.mjs`, Test in
   `scripts/tests/test_release_notes.sh`). APK + AAB wandern vom bisherigen Latest-Release mit — `/install` lädt

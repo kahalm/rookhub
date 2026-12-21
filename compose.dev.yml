@@ -1,6 +1,7 @@
 ###############################################################################
 # RookHub full-stack local development (ohne Gluetun/VPN)
 #
+#   cp .env.dev.example .env.dev      (einmalig; nur Platzhalter für den eigenen Rechner)
 #   docker compose -f compose.dev.yml --env-file .env.dev up --build
 ###############################################################################
 

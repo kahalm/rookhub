@@ -1292,6 +1292,23 @@ public class CiWorkflowTests
         Assert.Contains("actions: read", job);
     }
 
+    /// <summary>
+    /// `tests-ok` ist der Pflicht-Check am Pull Request. Fehlt dort ein Job, liesse sich ein roter Lauf
+    /// uebernehmen; ohne `always()` waere der Check bei einem roten Job nur uebersprungen, und das zaehlt bei
+    /// GitHub als bestanden.
+    /// </summary>
+    [Fact]
+    public void SummaryCheck_WaitsForEveryOtherJobOfTheTestGate()
+    {
+        var jobs = JobsOf(Tests);
+        var summary = jobs["tests-ok"];
+        var needs = Regex.Match(summary, @"(?m)^    needs: \[(?<n>[^\]]+)\]").Groups["n"].Value.Split(", ");
+
+        Assert.Equal(jobs.Keys.Where(j => j != "tests-ok").Order(StringComparer.Ordinal), needs.Order(StringComparer.Ordinal));
+        Assert.Matches(@"(?m)^    if: always\(\)\s*$", summary);
+        Assert.Contains("all(.[]; .result == \"success\" or .result == \"skipped\")", summary);
+    }
+
     /// <summary>Hinter dem Gate wird nur umgehaengt (Sekunden) — ein Haenger darf die Schlange nicht aufhalten.</summary>
     [Theory]
     [InlineData("build-api")]

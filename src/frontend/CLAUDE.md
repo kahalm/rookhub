@@ -258,7 +258,7 @@ Frontend (dieses Projekt)  --/api/-->  RookHub API (.NET)  --proxy-->  Crawler A
 ```bash
 cd app
 npm install
-npx ng serve              # http://localhost:4200 (braucht API auf :5001)
+npm start -- app --proxy-config proxy.conf.json   # http://localhost:4200, /api geht an die API auf :5001
 npx ng build              # Production Build -> dist/app/browser/
 npx ng build --watch      # Watch-Mode
 npx ng test --watch=false # Unit-Tests (Karma/Jasmine), einmalig headless

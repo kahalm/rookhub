@@ -1,0 +1,27 @@
+name: Fehler / Bug
+description: Etwas funktioniert nicht / Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Deutsch oder Englisch. **Sicherheitslücken bitte nicht hier melden**, sondern an die Kontaktadresse im [Impressum](https://rookhub.org/impressum).
+        German or English. **Please do not report security issues here**; use the contact address in the [imprint](https://rookhub.org/impressum).
+  - type: textarea
+    id: what
+    attributes:
+      label: Was passiert, was hast du erwartet? / What happens, what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zum Nachstellen / Steps to reproduce
+      description: Gern mit Link zur Seite und Screenshot, ohne persönliche Daten. / Include the page link and a screenshot, no personal data.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Gerät, Browser, Version / Device, browser, version
+      description: Die Version steht in der Fußzeile der Desktop-Ansicht. / The version is shown in the desktop footer.

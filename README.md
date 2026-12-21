@@ -4,6 +4,8 @@ Zentrales Webportal fuer Schachspieler: PGN-Repertoire-Verwaltung, Live-Turnierd
 
 💬 **Community / Fragen?** Komm in unseren Discord: https://discord.gg/wczc4BJtMf
 
+🤝 **Mitmachen?** Fork, Branch, Pull Request: Einrichten, Tests und Regeln stehen in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Architektur
 
 ```
@@ -33,52 +35,63 @@ Zentrales Webportal fuer Schachspieler: PGN-Repertoire-Verwaltung, Live-Turnierd
 
 | Komponente | Beschreibung | Repository |
 |-----------|-------------|------------|
-| **RookHub Frontend** | Angular 19 SPA mit Angular Material | `src/frontend/` |
-| **RookHub API** | .NET 9 REST-API, JWT-Auth, Proxy zum Crawler | `src/api/` |
-| **ChessResults Crawler** | .NET 9 Crawler fuer chess-results.com | [`chessresults_crawler`](../chessresults_crawler) |
+| **RookHub Frontend** | Angular-22-SPA mit Angular Material (dazu Turnierseite, KidHub, LeagueHub, ClubHub) | `src/frontend/` |
+| **RookHub API** | .NET-10-REST-API, JWT-Auth, Proxy zum Crawler | `src/api/` |
+| **ChessResults Crawler** | .NET-10-Crawler fuer chess-results.com | [`chessresults_crawler`](https://github.com/kahalm/chessresults_crawler) |
 | **MariaDB** | Shared DB-Server mit zwei Datenbanken (`rookhub` + `chessresults`) | via Docker |
+
+Weitere Nachbar-Repos, zum Entwickeln nicht noetig: [`piratechess_docker`](https://github.com/kahalm/piratechess_docker) (Chessable-Import), [`schach-bot`](https://github.com/kahalm/schach-bot) (Discord-Bot), [`repcheck`](https://github.com/kahalm/repcheck) (Browser-Erweiterung).
 
 ## Tech Stack
 
 | Schicht | Technologie | Version |
 |---------|-------------|---------|
-| Frontend | Angular + Angular Material | 19.2 |
-| Backend | ASP.NET Core Web API | 9.0 |
-| ORM | EF Core + Pomelo (MySQL) | 9.0 |
+| Frontend | Angular + Angular Material | 22.1 |
+| Backend | ASP.NET Core Web API | 10.0 |
+| ORM | EF Core + Microting-Fork von Pomelo (MySQL/MariaDB) | 10.0 |
 | Auth | JWT Bearer + BCrypt | - |
-| Datenbank | MariaDB | 11 |
-| Crawler | AngleSharp (HTML-Parsing) | 1.4 |
+| Datenbank | MariaDB | 11.8 |
+| Crawler | AngleSharp (HTML-Parsing) | 1.7 |
 | VPN (optional) | Gluetun (WireGuard) | - |
-| API Docs | Swagger / Swashbuckle | 6.9 |
+| API Docs | Swagger / Swashbuckle | 10.2 |
 
 ## Voraussetzungen
 
 - [Docker](https://docs.docker.com/get-docker/) + Docker Compose
-- Das [chessresults_crawler](../chessresults_crawler)-Repository als Sibling-Verzeichnis:
+- Das Repository [chessresults_crawler](https://github.com/kahalm/chessresults_crawler) als Nachbar-Verzeichnis (`compose.dev.yml` baut den Crawler daraus):
   ```
   git/
     rookhub/              # dieses Repo
     chessresults_crawler/ # Crawler-Repo
   ```
+- Nur fuer die Entwicklung ohne Docker: .NET SDK 10 und Node.js 24
 
 ## Schnellstart
 
 ### 1. Repository klonen
 
 ```bash
-git clone <repo-url> rookhub
-git clone <repo-url> chessresults_crawler
+git clone https://github.com/kahalm/rookhub.git
+git clone https://github.com/kahalm/chessresults_crawler.git
 ```
 
 ### 2. Environment einrichten
 
+Entwicklung (ohne VPN):
+
 ```bash
 cd rookhub
+cp .env.dev.example .env.dev              # Platzhalter, nur fuer den eigenen Rechner
+docker network create chessable-bridge    # einmalig: externes Netz, das compose.dev.yml erwartet
+```
 
-# Fuer Development: .env.dev kann direkt verwendet werden (liegt im Repo)
-# Fuer Production/VPN: .env.vpn aus Template erstellen und anpassen
+Fuer einen Admin-Zugang vor dem ersten Start in `.env.dev` ein eigenes `ADMIN_PASSWORD` eintragen; mit dem Platzhalter legt die API keinen Admin an. Ein normales Konto laesst sich auch ohne Admin registrieren.
+
+Produktion (mit VPN):
+
+```bash
 cp .env.vpn.example .env.vpn
-# WICHTIG: In .env.vpn echte Passwoerter und VPN-Keys eintragen!
+# WICHTIG: In .env.vpn echte Passwoerter, JWT_KEY, ENCRYPTION_KEY und VPN-Schluessel eintragen!
 ```
 
 ### 3. Stack starten
@@ -123,11 +136,12 @@ Es gibt zwei eigenstaendige Compose-Dateien — kein Overlay, jeweils vollstaend
 
 | Datei | Git | Zweck |
 |-------|-----|-------|
-| `.env.dev` | Committed | Dev-Defaults, keine echten Secrets |
+| `.env.dev.example` | Committed | Vorlage fuer die Entwicklung, nur Platzhalter |
+| `.env.dev` | Gitignored | Eigene Dev-Werte (Kopie der Vorlage) |
 | `.env.vpn.example` | Committed | Template fuer Production |
 | `.env.vpn` | Gitignored | Echte Production-Secrets |
 
-Alle Werte (DB-Credentials, JWT-Keys, Ports, VPN-Config) werden ausschliesslich ueber die `.env`-Dateien gesteuert — die Compose-Files enthalten keine Defaults.
+Alle Werte (DB-Credentials, JWT-Keys, Ports, VPN-Config) werden ausschliesslich ueber die `.env`-Dateien gesteuert — Pflichtwerte haben in den Compose-Files keine Vorgabe, optionale Features sind ohne Wert aus.
 
 ## VPN-Betrieb (Gluetun)
 
@@ -209,15 +223,21 @@ Vollstaendige API-Dokumentation: http://localhost:5001/swagger
 
 ```bash
 cd src/frontend/app
-npm install
-npx ng serve    # http://localhost:4200 — braucht API auf :5001
+npm ci
+npm start -- app --proxy-config proxy.conf.json    # http://localhost:4200, /api geht an die API auf :5001 (z. B. aus dem Dev-Stack)
 ```
 
 ### .NET API (standalone, braucht MariaDB auf :3307)
 
 ```bash
+# im Repo-Root: nur die Datenbank aus dem Dev-Stack starten, dann die Werte aus .env.dev uebernehmen
+docker compose -f compose.dev.yml --env-file .env.dev up -d mariadb
+set -a; . ./.env.dev; set +a
+export ConnectionStrings__DefaultConnection="Server=127.0.0.1;Port=$DB_EXTERNAL_PORT;Database=$ROOKHUB_DB_NAME;User=$ROOKHUB_DB_USER;Password=$ROOKHUB_DB_PASSWORD;"
+export Jwt__Key="$JWT_KEY" Encryption__Key="$ENCRYPTION_KEY" Chessable__Enabled=false
+export TournamentDirectory__Enabled=false PlayerHistory__Enabled=false
 cd src/api/RookHub.Api
-Encryption__Key="$(openssl rand -base64 48)" dotnet run   # ENCRYPTION_KEY: Pflicht, solange Chessable:Enabled (Vorgabe)
+ASPNETCORE_URLS=http://localhost:5001 dotnet run --no-launch-profile
 ```
 
 ### Tests
@@ -226,6 +246,8 @@ Encryption__Key="$(openssl rand -base64 48)" dotnet run   # ENCRYPTION_KEY: Pfli
 cd tests/RookHub.Api.Tests
 dotnet test
 ```
+
+Frontend-Tests, gezielte Laeufe und Integrationstests: [CONTRIBUTING.md](CONTRIBUTING.md#tests).
 
 ### EF Core Migrations
 
@@ -243,7 +265,7 @@ Auto-Migration ist aktiv — beim Container-Start werden Migrations automatisch 
 rookhub/
   compose.dev.yml           Dev-Stack (MariaDB + Crawler + API + Frontend)
   compose.vpn.yml           Prod-Stack mit Gluetun VPN
-  .env.dev                  Dev-Environment (committed)
+  .env.dev.example          Dev-Environment-Template (nach .env.dev kopieren)
   .env.vpn.example          Prod-Environment-Template
   init-db.sh                Erstellt beide DBs + User beim ersten MariaDB-Start
   src/
@@ -255,7 +277,7 @@ rookhub/
       Program.cs            Startup: DB, JWT, CORS, Swagger, Auto-Migration
       Dockerfile
     frontend/
-      app/                  Angular 19 Projekt (standalone components, lazy loading)
+      app/                  Angular-22-Workspace mit fuenf Oberflaechen (standalone components, lazy loading)
       nginx.conf            Proxy /api/ -> api:8080, SPA-Fallback
       Dockerfile            Multi-stage Build (Node -> nginx)
   tests/

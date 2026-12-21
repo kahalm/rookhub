@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.190.4', date: '2026-12-21', changes: [
+      {
+        en: 'RookHub is open for contributions: the repository on GitHub now has a contribution guide, a working setup guide with an example configuration for local development, and templates for bug reports, suggestions and pull requests.',
+        de: 'Mitmachen bei RookHub: Das Repository auf GitHub hat jetzt eine Anleitung für Beiträge, eine funktionierende Startanleitung mit Beispiel-Konfiguration für die lokale Entwicklung und Vorlagen für Fehlermeldungen, Vorschläge und Pull Requests.',
+      },
+    ],
+  },
+  {
     version: '1.190.3', date: '2026-12-21', changes: [
       {
         en: 'Developer documentation: the guided design review of all pages (screenshots, checks against the design rules, confirmed findings) is now part of the repository. Nothing changes in the app itself.',

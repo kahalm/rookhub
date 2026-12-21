@@ -2,7 +2,22 @@
 
 Zentrales Webportal für schachrelevante Funktionen: PGN-Repertoire-Verwaltung, Turnierdaten, Benutzerprofile mit FIDE/ChessResults-Verlinkung, Freundeslisten, Puzzle-/Endless-/Kurs-Training, Wochenpost. Gehört zusammen mit dem **ChessResults Crawler** (`C:/git/chessresults_crawler`) und dem **Schach-Bot** (separates Repo) – bei Änderungen immer alle betroffenen Projekte berücksichtigen.
 
-## ⚠️ Parallel-Arbeit: Agenten-Koordination (ZUERST LESEN)
+## ⚠️ Welche Regeln gelten? (ZUERST LESEN)
+
+**Rechner des Maintainers** = der Ordner über dem Repo heißt `rookhubstack*` (Stack-Ordner mit Nachbar-Repos und
+`.agent-lock`-Mechanik; auch, wenn gerade kein Lock liegt) **oder** `gh api repos/kahalm/rookhub --jq .permissions.admin`
+liefert `true`. Dort gilt diese Datei ganz, einschließlich allem, was mit „nur Maintainer“ gekennzeichnet ist.
+
+Trifft beides nicht zu, gilt der nächste Abschnitt, und alles mit „nur Maintainer“ entfällt.
+
+## Für Beitragende (Fork)
+
+- Im eigenen Fork auf einem Branch arbeiten, Pull Request gegen `master` von `kahalm/rookhub`. **Kein Push auf `master`**, kein Tag.
+- **Keine Version, kein Changelog**: `changelog.ts` und `changelog-data.ts` nicht anfassen, das macht der Maintainer beim Übernehmen.
+- Keine Lock-Dateien, keine Absprache mit anderen Sitzungen, kein Skill `/rh-commit`.
+- Tests, Konventionen, Gestaltung und Doku-Wegweiser unten gelten auch hier. Einrichten und Ablauf: `CONTRIBUTING.md`.
+
+## ⚠️ Nur auf dem Rechner des Maintainers — Parallel-Arbeit: Agenten-Koordination
 
 Mehrere Sitzungen arbeiten gleichzeitig in eigenen Arbeitskopien (`~/claude/rookhubstack`, `-2`, `-fix`), alle pushen
 auf DASSELBE `master`. Der Start-Hook zeigt zu Sitzungsbeginn, welche Kopie gesperrt ist. Volltext mit Begründungen:
@@ -205,7 +220,7 @@ tests/
 
 ### Kompletter Stack via Docker
 ```bash
-# Development (ohne VPN):
+# Development (ohne VPN); .env.dev einmalig aus .env.dev.example anlegen, Netz: docker network create chessable-bridge
 docker compose -f compose.dev.yml --env-file .env.dev up --build
 
 # Production (mit Gluetun VPN):
@@ -225,20 +240,17 @@ docker compose -f compose.vpn.yml --env-file .env.vpn up --build
 ```bash
 cd src/frontend/app
 npm install
-npx ng serve    # http://localhost:4200, braucht API auf :5001
+npm start -- app --proxy-config proxy.conf.json    # http://localhost:4200, /api geht an die API auf :5001
 ```
 
-### API standalone (ohne Docker, braucht MariaDB auf :3306)
-```bash
-cd src/api/RookHub.Api
-dotnet run
-```
+### API standalone (ohne Docker, braucht MariaDB)
+Verbindung, `Jwt__Key` und `Encryption__Key` kommen aus der Umgebung — vollständiger Aufruf in `README.md`, Abschnitt „.NET API“.
 
 ### Tests
 
 **Pflicht**: Jedes neue Feature, jeder neue Endpoint und jeder Bugfix MUSS mit mindestens einem Test abgedeckt werden. Kein PR/Commit ohne passenden Test.
 
-> **`dotnet` ist installiert, aber NICHT im PATH** — liegt unter `/home/kahalm/.dotnet/dotnet`.
+> **`dotnet` ist installiert, aber NICHT im PATH** (nur Rechner des Maintainers) — liegt unter `/home/kahalm/.dotnet/dotnet`.
 > Vor `dotnet`-Befehlen daher: `export PATH="$HOME/.dotnet:$PATH"` (ggf. `DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1`).
 > **Achtung Test-Lücke:** Tests laufen gegen die EF **InMemory-DB** (LINQ-to-Objects) und stellen die
 > **MySQL/Pomelo-SQL-Übersetzung NICHT nach**. Übersetzungsfehler (z. B. `EF.Functions.Like` in
@@ -283,6 +295,8 @@ Auto-Migration ist aktiv (`Startup/DatabaseSetup.cs`, aus `Program.cs` aufgerufe
 
 ## UI-Sweep (Screenshots aller Seiten, `tools/ui-sweep`)
 
+(Nur Maintainer: braucht die Dev-Umgebung und deren Konten.)
+
 Rendert jede Seite aller fünf Oberflächen in Chromium, prüft sie automatisch (Seite zu breit, Elemente ragen raus, Text
 abgeschnitten, Übersetzungsschlüssel statt Text, Ladekreis steht, Konsolen-/API-Fehler) und vergleicht mit dem vorigen
 Lauf (Pixel-Diff). `cd tools/ui-sweep && ./sweep.sh` (Dev, Handy + breit, dunkel, ab- und angemeldet), `--area kurse,repertoire`
@@ -300,10 +314,10 @@ Nicht direkt angegangene Bugs, geparkte Features, Refactoring-Ideen und periodis
 
 ## Arbeitsweise
 
-- **PFLICHT: `git pull` vor jedem Edit** — sobald du anfängst, Dateien auf der Platte zu ändern, MUSS unmittelbar davor ein `git pull` (bzw. `git pull --rebase`) laufen. Beide Stack-Kopien + diese Windows-Workstation arbeiten parallel am selben Remote; ein Edit auf einem N Versionen alten Stand führt unweigerlich zu Merge-Konflikten und verlorener Arbeit (passiert vor v0.95.2 mit 10 verpassten Commits). Lesen/Recherchieren ohne Pull ist OK; sobald du `Edit`/`Write` greifst → vorher pullen.
+- **PFLICHT: `git pull` vor jedem Edit** (nur Maintainer) — sobald du anfängst, Dateien auf der Platte zu ändern, MUSS unmittelbar davor ein `git pull` (bzw. `git pull --rebase`) laufen. Beide Stack-Kopien + diese Windows-Workstation arbeiten parallel am selben Remote; ein Edit auf einem N Versionen alten Stand führt unweigerlich zu Merge-Konflikten und verlorener Arbeit (passiert vor v0.95.2 mit 10 verpassten Commits). Lesen/Recherchieren ohne Pull ist OK; sobald du `Edit`/`Write` greifst → vorher pullen.
 - **Commit early, commit often** – nach jedem abgeschlossenen Feature, Fix oder logischen Schritt committen. Kleine, atomare Commits sind besser als ein großer Sammel-Commit.
-- **Tags NUR auf Zuruf** – NIEMALS automatisch Git-Tags erstellen. Der User muss vorher testen und explizit nach einem Tag fragen.
-- **IMMER erst `git fetch`/`pull` vor jedem Tag** – ein Tag zeigt auf einen konkreten Commit; wegen der zwei Stack-Kopien am selben Remote ist der lokale HEAD oft veraltet. Vor dem Taggen `git fetch` und den AKTUELLEN `origin/master`-HEAD taggen (dessen `APP_VERSION` aus `changelog.ts` = Tag-Name), sonst zeigt der Tag auf einen alten Stand OHNE die zwischenzeitlich von der anderen Kopie gepushten Features → das `:latest`-Prod-Image ist dann unvollständig (passiert 2026-07-06: v0.266.0 getaggt, während master schon auf 0.270.0 mit dem Chapter-Feature stand).
+- **Tags NUR auf Zuruf** (nur Maintainer) – NIEMALS automatisch Git-Tags erstellen. Der User muss vorher testen und explizit nach einem Tag fragen.
+- **IMMER erst `git fetch`/`pull` vor jedem Tag** (nur Maintainer) – ein Tag zeigt auf einen konkreten Commit; wegen der zwei Stack-Kopien am selben Remote ist der lokale HEAD oft veraltet. Vor dem Taggen `git fetch` und den AKTUELLEN `origin/master`-HEAD taggen (dessen `APP_VERSION` aus `changelog.ts` = Tag-Name), sonst zeigt der Tag auf einen alten Stand OHNE die zwischenzeitlich von der anderen Kopie gepushten Features → das `:latest`-Prod-Image ist dann unvollständig (passiert 2026-07-06: v0.266.0 getaggt, während master schon auf 0.270.0 mit dem Chapter-Feature stand).
 - **CI/CD**: Docker-Images baut GitHub Actions nach jedem Push (kein manueller Build). Jobs sind **pfadgefiltert**
   (`.github/filters.yml`, neuer Job braucht einen Filter); nur `vX.Y.Z`-Tags auf einem master-Commit bauen `:latest`;
   `gh workflow run docker.yml` baut alles von Hand (schiebt `:dev`). Regeln dazu hängen an `CiWorkflowTests` —
@@ -323,10 +337,12 @@ Nicht direkt angegangene Bugs, geparkte Features, Refactoring-Ideen und periodis
   `PeriodicWorker`, Rate-Limiter, `Paging`, LLM-Clients …): der Eltern-Namespace ist aus jedem Bereich ohne `using`
   sichtbar. Abgesichert durch `ArchitectureGuardTests` (Ort, Namespace = Ordner,
   keine Dienst→Controller-/Model→Dienst-Abhängigkeit, DTO→Dienst nur per Erlaubt-Liste). Neue Dienste in den Ordner ihres Bereichs; ein neuer Bereich = eigener Commit, nur `git mv` + Namespace +
-  `using`s, vorher der anderen Sitzung ankündigen.
+  `using`s, vorher der anderen Sitzung ankündigen (nur Maintainer).
 - **NIEMALS automatisch deployen** — weder auf Dev noch auf Prod. Der User startet Deploys immer selbst explizit.
 
 ## Versionierung
+
+> **Nur Maintainer**, samt Checkliste. Beitragende lassen Version und Changelog weg; von der Checkliste gilt für sie nur Punkt 1.
 
 - **Aktuelle Version**: siehe `APP_VERSION` in `src/frontend/app/src/environments/changelog.ts` (Single Source; Footer zeigt sie). Vollständiger Verlauf ausschließlich dort — NICHT in CLAUDE.md duplizieren.
 - `environment.ts` (dev) UND `environment.prod.ts` (prod-Build via fileReplacements) importieren beide aus `changelog.ts` — Footer zeigt in jedem Build dieselbe Version. **Nur `changelog.ts` editieren**, nie die Environment-Dateien
@@ -345,7 +361,7 @@ Nicht direkt angegangene Bugs, geparkte Features, Refactoring-Ideen und periodis
 
 **NIEMALS committen ohne diese Checkliste abzuarbeiten.** Auch reine Test- oder Doku-Änderungen erhöhen die Patch-Version.
 
-## Screenshots
+## Screenshots (nur Maintainer)
 
 - Screenshots liegen in `C:/git/screenshot/` (z.B. `Screenshot.jpg`)
 - Diesen Pfad nutzen um visuelle Prüfungen durchzuführen

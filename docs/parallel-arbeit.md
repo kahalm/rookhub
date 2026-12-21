@@ -1,5 +1,7 @@
 # Parallel-Arbeit: Agenten-Koordination (Volltext)
 
+> Gilt nur auf dem Rechner des Maintainers. Beitragende: `CONTRIBUTING.md`.
+
 > Ausgelagert aus `CLAUDE.md` am 2026-10-11; dort steht die Kurzfassung. Abweichung seither: der Lock wird direkt
 > nach dem Push freigegeben, NICHT erst nach grüner CI (Nutzerwunsch, siehe Kurzfassung).
 

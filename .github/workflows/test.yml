@@ -438,3 +438,21 @@ jobs:
         working-directory: src/frontend/app
       - run: npx ng build clubhub --configuration=production
         working-directory: src/frontend/app
+
+  # EIN Check fuer den Branch-Schutz (Pflicht-Check `tests-ok` am Pull Request): die Namen der Matrix
+  # `test-rookhub` sind lang und lauten bei uebersprungener Matrix anders, ein Pflicht-Check darauf bliebe
+  # haengen. `skipped` ist gut (Pfadfilter bzw. `already-green` im Tag-Lauf), alles andere ausser `success`
+  # nicht. `changes` gehoert dazu: scheitert der Filter, sind alle uebrigen nur uebersprungen.
+  tests-ok:
+    needs: [changes, test-rookhub, test-rookhub-integration, test-crawler-contract, test-engine-provider, test-scripts, build-frontend, build-frontend-hubs]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Kein Test- oder Build-Job rot oder abgebrochen
+        env:
+          ERGEBNISSE: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$ERGEBNISSE"
+          jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<< "$ERGEBNISSE" > /dev/null

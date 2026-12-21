@@ -26,7 +26,7 @@ public static class SecretConfigCheck
 {
     /// <summary>Anfänge der Beispielwerte, ohne Rücksicht auf Groß-/Kleinschreibung („CHANGE_ME_…" im Crawler).
     /// Ein zufällig erzeugter Schlüssel beginnt nie so.</summary>
-    private static readonly string[] PlaceholderPrefixes = ["change_me", "changeme", "your_"];
+    private static readonly string[] PlaceholderPrefixes = ["change_me", "changeme", "your_", "bitte-aendern"];
 
     /// <summary>Signatur-/Verschlüsselungsschlüssel: Config-Schlüssel → Variable in der <c>.env</c>.</summary>
     public static readonly IReadOnlyDictionary<string, string> CryptoKeys = new Dictionary<string, string>
@@ -62,7 +62,7 @@ public static class SecretConfigCheck
     /// <summary>
     /// Ist <paramref name="value"/> ein Platzhalter aus den Beispielen? Leer ist KEIN Platzhalter (das
     /// entscheidet jede Stelle selbst, meist „Feature aus"). Erkannt werden die Präfixe
-    /// <c>change_me</c>/<c>changeme</c>/<c>your_</c> und die Spitzklammer-Form
+    /// <c>change_me</c>/<c>changeme</c>/<c>your_</c>/<c>bitte-aendern</c> (<c>.env.dev.example</c>) und die Spitzklammer-Form
     /// <c>&lt;min-32-char-secret-for-jwt-signing&gt;</c> aus den Kommentaren der Beispiel-Composes.
     /// </summary>
     public static bool IsPlaceholder(string? value)

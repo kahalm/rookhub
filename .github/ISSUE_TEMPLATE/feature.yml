@@ -1,0 +1,21 @@
+name: Vorschlag / Suggestion
+description: Idee für eine Verbesserung / Idea for an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was fehlt dir oder stört dich? / What is missing or bothering you?
+      description: Deutsch oder Englisch / German or English
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Wie könnte es aussehen? / What could it look like?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Mithilfe / Help
+      options:
+        - label: Ich würde das gern selbst umsetzen. / I would like to implement this myself.
