@@ -84,7 +84,7 @@ public class ClubSecondEngineSchedulerTests : IDisposable
         await _db.SaveChangesAsync();
         var master = new MasterAnalysisScheduler(null!, new QuietHours(""), new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Encryption:Key"] = "TestEncryptionKey32CharsLong!!!!" }).Build(),
-            NullLogger<MasterAnalysisScheduler>.Instance);
+            NullLogger<MasterAnalysisScheduler>.Instance, await new League.LeagueQueueScopes("ohne-liga").ReadyQueueAsync());
         var sfId = await master.TickOnceAsync(_db, Analyses(), default);
 
         var sf = await _db.GameAnalyses.SingleAsync(g => g.Id == sfId);

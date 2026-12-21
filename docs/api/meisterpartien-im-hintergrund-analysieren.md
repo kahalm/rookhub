@@ -90,7 +90,11 @@ wenn ein anderer Auftrag reinkommt, hat der Vorrang". Drei Bausteine:
   (`LeaguePlayerProfile.Pgn`) aller Spieler mit FIDE-ID auf einer Meldeliste der laufenden Saison, nur Partien der letzten
   `Years` (2) Jahre ab der Grundstellung; zuerst die Meldeliste des Gegners jeder Schwazer Mannschaft in ihrer kleinsten
   Runde ohne Ergebnis, dann alle übrigen, je neueste zuerst. Dieselbe Partie in zwei Profilen zählt einmal. Die Liste lebt
-  im Speicher und wird stündlich neu gebaut. Angelegt mit `GameAnalysisOrigin.League = 5` (`CreateLeagueBatchAsync`,
+  im Speicher und wird stündlich neu gebaut — im Hintergrund (eigener Scope, höchstens ein Aufbau zugleich, die alte Liste
+  gilt weiter; gescheitert = Fehler im Log, neuer Versuch nach 5 min). Nur bis zur ERSTEN Liste nach einem Neustart legt der
+  Takt weder Liga- noch Meisterpartien an, damit die Reihenfolge hält; Vereinspartien laufen weiter. Schon zerlegte Partien
+  bleiben im Zwischenspeicher (Profile nach `UpdatedAt`, Online-Partien nach Inhalt), verschwundene fallen beim nächsten
+  Aufbau heraus. Im Log: „Liga-Warteschlange aufgebaut in … ms“ und, ab 5 s, „Durchlauf dauerte … ms“. Angelegt mit `GameAnalysisOrigin.League = 5` (`CreateLeagueBatchAsync`,
   `IsBatch`, dieselben Ausschlüsse wie Library/Club — nicht für alle lesbar, in keiner Liste) und dem Zug-Schlüssel
   `GameAnalysis.MovesHash` (= `LeagueClubService.HashOf` der kanonischen SAN, Index). Übersprungen wird, was schon eine
   nicht gescheiterte Analyse mit diesem Schlüssel oder eine Club-Analyse derselben Züge hat; `ClubAnalysisForMovesAsync`

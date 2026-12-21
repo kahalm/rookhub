@@ -52,8 +52,10 @@ public class MasterAnalysisSchedulerTests : IDisposable
             new CommentSetService(_db, NullLogger<CommentSetService>.Instance),
             NullLogger<GameAnalysisService>.Instance, quiet: quiet);
 
+    /// <summary>Mit fertiger, leerer Liga-Liste: ohne Liga im Bestand sind sofort die Meisterpartien dran.</summary>
     private static MasterAnalysisScheduler Scheduler(QuietHours quiet) =>
-        new(null!, quiet, Config(), NullLogger<MasterAnalysisScheduler>.Instance);
+        new(null!, quiet, Config(), NullLogger<MasterAnalysisScheduler>.Instance,
+            new RookHub.Api.Tests.League.LeagueQueueScopes("ohne-liga").ReadyQueueAsync().GetAwaiter().GetResult());
 
     private static readonly QuietHours Never = new("");
 

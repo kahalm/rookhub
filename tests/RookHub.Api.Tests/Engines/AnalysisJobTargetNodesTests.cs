@@ -159,7 +159,8 @@ public class AnalysisJobTargetNodesTests : IDisposable
     [InlineData(false, 2)]
     public async Task MasterAnalysis_slotsIgnoreExplicitOnlyEngines(bool withExplicitOnly, int expectedGames)
     {
-        using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var database = Guid.NewGuid().ToString();
+        using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(database).Options);
         db.AppUsers.Add(new AppUser { Id = Owner, Username = "kahalm", PasswordHash = "x", IsAdmin = true });
         var cred = new LichessEngineCredential { UserId = Owner, EncryptedToken = "enc", ShareAsHouseEngine = true };
         var ids = Enumerable.Range(1, 16).Select(i => $"rhe_t{i}").ToList();
@@ -173,7 +174,8 @@ public class AnalysisJobTargetNodesTests : IDisposable
         db.SaveChanges();
 
         var config = withExplicitOnly ? Config(ids.Skip(2).ToArray()) : Config();
-        var scheduler = new MasterAnalysisScheduler(null!, new QuietHours(""), config, NullLogger<MasterAnalysisScheduler>.Instance);
+        var scheduler = new MasterAnalysisScheduler(null!, new QuietHours(""), config, NullLogger<MasterAnalysisScheduler>.Instance,
+            await new League.LeagueQueueScopes(database).ReadyQueueAsync());
         var svc = new GameAnalysisService(db, new AnalysisJobService(db),
             new CommentSetService(db, NullLogger<CommentSetService>.Instance), NullLogger<GameAnalysisService>.Instance);
         for (var i = 0; i < 4; i++) await scheduler.TickOnceAsync(db, svc, default);

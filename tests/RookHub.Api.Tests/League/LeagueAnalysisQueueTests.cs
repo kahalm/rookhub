@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
@@ -20,10 +21,13 @@ public class LeagueAnalysisQueueTests : IDisposable
     private const int Owner = 5;
     private static readonly DateTime Now = new(2026, 10, 5, 12, 0, 0, DateTimeKind.Utc);
     private readonly AppDbContext _db;
+    private readonly LeagueQueueScopes _scopes;
 
     public LeagueAnalysisQueueTests()
     {
-        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var database = Guid.NewGuid().ToString();
+        _scopes = new LeagueQueueScopes(database);
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(database).Options);
         _db.AppUsers.Add(new AppUser { Id = Owner, Username = "kahalm", PasswordHash = "x", IsAdmin = true });
         var cred = new LichessEngineCredential { UserId = Owner, EncryptedToken = "enc", ShareAsHouseEngine = true };
         cred.SetBackgroundEngines(Enumerable.Range(1, 16).Select(i => $"rhe_t{i}"));
@@ -111,12 +115,12 @@ public class LeagueAnalysisQueueTests : IDisposable
             MovesHash = LeagueClubService.HashOf(new[] { "e4", "e5", "Nf3", "Nc6" }),
         });
         _db.SaveChanges();
-        var queue = new LeagueAnalysisQueue();
+        var queue = await _scopes.ReadyQueueAsync(Now);
 
-        var next = await queue.NextAsync(_db, Now, default);
+        var next = await queue.NextAsync(_db, default);
 
         Assert.Equal(LeagueClubService.HashOf(new[] { "d4", "d5", "c4", "e6" }), next!.Value.MovesHash);
-        Assert.Null(await queue.NextAsync(_db, Now, default));   // nichts mehr offen
+        Assert.Null(await queue.NextAsync(_db, default));   // nichts mehr offen
     }
 
     [Fact]
@@ -147,7 +151,7 @@ public class LeagueAnalysisQueueTests : IDisposable
         _db.LibraryGames.Add(new LibraryGame { Id = 1, SourceFile = "t.pgn", Pgn = "1. e4 e5 *", CommentedPlies = 3, MovesHash = "h1" });
         _db.SaveChanges();
         var scheduler = new MasterAnalysisScheduler(null!, new QuietHours(""), Config(),
-            NullLogger<MasterAnalysisScheduler>.Instance, new LeagueAnalysisQueue());
+            NullLogger<MasterAnalysisScheduler>.Instance, await _scopes.ReadyQueueAsync());
 
         var id = await scheduler.TickOnceAsync(_db, Analyses(), default);
 
@@ -215,5 +219,146 @@ public class LeagueAnalysisQueueTests : IDisposable
         Assert.Contains("[Black \"user200\"]", pgn);
         Assert.Contains("1. e4 e5 2. Nf3 Nc6 3. Bb5", pgn);
         Assert.Equal("1. e4 e5 2. Nf3", LeagueAnalysisQueue.Numbered(["e4", "e5", "Nf3"]));
+    }
+
+    // ----- Aufbau im Hintergrund (2026-12-21) -----
+
+    private static readonly string[] E4 = ["e4", "e5", "Nf3", "Nc6"], D4 = ["d4", "d5", "c4", "e6"];
+
+    [Fact]
+    public async Task Refresh_waehrendDesAufbaus_giltDieAlteListe_undEsLaeuftNurEiner()
+    {
+        Profile("100", Game("2026.09.01", "1. e4 e5 2. Nf3 Nc6"), Game("2026.08.01", "1. d4 d5 2. c4 e6"));
+        var queue = await _scopes.ReadyQueueAsync(Now);
+        Assert.True(queue.RefreshIfDue(Now.AddMinutes(59), default));   // noch nicht fällig
+        Assert.Equal(1, _scopes.Created);
+
+        _scopes.Gate.Reset();
+        for (var i = 0; i < 5; i++) Assert.True(queue.RefreshIfDue(Now.AddHours(1).AddMinutes(i), default));
+        Assert.False(queue.Building.IsCompleted);
+        Assert.Equal(LeagueClubService.HashOf(E4), (await queue.NextAsync(_db, default))!.Value.MovesHash);   // aus der alten
+
+        _scopes.Gate.Set();
+        await queue.Building;
+        Assert.Equal(2, _scopes.Created);
+        // die neue Liste bietet nicht noch einmal an, was schon vergeben ist
+        Assert.Equal(LeagueClubService.HashOf(D4), (await queue.NextAsync(_db, default))!.Value.MovesHash);
+    }
+
+    [Fact]
+    public async Task Refresh_gescheitert_behaeltDieAlteListe_undVersuchtEsSpaeterWieder()
+    {
+        Profile("100", Game("2026.09.01", "1. e4 e5 2. Nf3 Nc6"));
+        var log = new CapturingLogger<LeagueAnalysisQueue>();
+        var queue = new LeagueAnalysisQueue(_scopes, log);
+        queue.RefreshIfDue(Now, default);
+        await queue.Building;
+        var info = Assert.Single(log.Events);
+        Assert.Equal((LogLevel.Information, 1, 1, 0), (info.Level, info.State["Games"], info.State["Parsed"], info.State["Cached"]));
+
+        _scopes.Fail = true;
+        var due = Now + LeagueAnalysisQueue.Refresh;
+        Assert.True(queue.RefreshIfDue(due, default));
+        await queue.Building;
+        Assert.Equal(LogLevel.Error, log.Events[^1].Level);
+        Assert.True(queue.RefreshIfDue(due.AddMinutes(1), default));   // Pause nach dem Fehler
+        Assert.Equal(2, _scopes.Created);
+        Assert.NotNull(await queue.NextAsync(_db, default));
+
+        _scopes.Fail = false;
+        queue.RefreshIfDue(due + LeagueAnalysisQueue.RetryAfter + TimeSpan.FromMinutes(1), default);
+        await queue.Building;
+        Assert.Equal((LogLevel.Information, 0, 1), (log.Events[^1].Level, log.Events[^1].State["Parsed"], log.Events[^1].State["Cached"]));
+    }
+
+    [Fact]
+    public async Task Refresh_beimHerunterfahren_brichtStillAb()
+    {
+        var log = new CapturingLogger<LeagueAnalysisQueue>();
+        var queue = new LeagueAnalysisQueue(_scopes, log);
+        using var stopping = new CancellationTokenSource();
+        _scopes.Gate.Reset();
+        Assert.False(queue.RefreshIfDue(Now, stopping.Token));
+        stopping.Cancel();
+        _scopes.Gate.Set();
+
+        await queue.Building;
+
+        Assert.Empty(log.Events);
+        Assert.False(queue.RefreshIfDue(Now, stopping.Token));
+        await queue.Building;
+    }
+
+    /// <summary>Nach einem Neustart: solange die ERSTE Liste entsteht, kommt keine Meisterpartie vor die Liga-Partien.</summary>
+    [Fact]
+    public async Task Tick_ersteListeNochNichtFertig_ziehtKeineMeisterpartieVor()
+    {
+        var recent = DateTime.UtcNow.AddMonths(-1).ToString("yyyy.MM.dd");
+        Profile("100", Game(recent, "1. e4 e5 2. Nf3 Nc6"));
+        _db.LibraryGames.Add(new LibraryGame { Id = 1, SourceFile = "t.pgn", Pgn = "1. e4 e5 *", CommentedPlies = 3, MovesHash = "h1" });
+        _db.SaveChanges();
+        var queue = new LeagueAnalysisQueue(_scopes, NullLogger<LeagueAnalysisQueue>.Instance);
+        var scheduler = new MasterAnalysisScheduler(null!, new QuietHours(""), Config(), NullLogger<MasterAnalysisScheduler>.Instance, queue);
+        _scopes.Gate.Reset();
+
+        Assert.Null(await scheduler.TickOnceAsync(_db, Analyses(), default));
+        Assert.Empty(_db.GameAnalyses);
+
+        _scopes.Gate.Set();
+        await queue.Building;
+        var id = await scheduler.TickOnceAsync(_db, Analyses(), default);
+        Assert.Equal(GameAnalysisOrigin.League, (await _db.GameAnalyses.SingleAsync(g => g.Id == id)).Origin);
+    }
+
+    // ----- Zwischenspeicher -----
+
+    /// <summary>Unverändert, geändert, neu und entfernt, in Profilen wie online: der Aufbau mit Zwischenspeicher liefert
+    /// dieselbe Liste wie ein voller, zerlegt aber nur das Nötige und vergisst, was es nicht mehr gibt.</summary>
+    [Fact]
+    public async Task Build_mitZwischenspeicher_liefertDasselbeWieEinVollerAufbau()
+    {
+        var shared = Game("2026.09.01", "1. e4 e5 2. Nf3 Nc6");
+        Profile("100", shared, Game("2026.08.01", "1. d4 d5 2. c4 e6"));
+        Profile("200", shared, Game("2026.07.01", "1. c4 e5 2. Nc3 Nf6"), Game("2021.10.20", "1. g3 d5 2. Bg2 Nf6"));
+        Online("100", "classical", Now.AddDays(-10), "e4 d5 Bb5 c6");   // 2. Bb5+ gibt Schach
+        Online("200", "rapid", Now.AddDays(-20), "f4 d5 Nf3 g6");
+        Online("200", "rapid", Now.AddDays(-30), "b3 e5 Bb2 Nc6");
+
+        var (first, cache, fresh) = await LeagueAnalysisQueue.BuildAsync(_db, Now, new(), default);
+        Assert.Equal((7, 7), (first.Count, fresh));
+        Assert.Contains(first, i => i.Pgn.Contains("2. Bb5+ c6"));
+
+        // nichts geändert
+        var (same, cache2, none) = await LeagueAnalysisQueue.BuildAsync(_db, Now.AddHours(1), cache, default);
+        Assert.Equal(first, same);
+        Assert.Equal(0, none);
+
+        // Profil 100: eine Partie weg (die gemeinsame, Profil 200 trägt sie weiter), eine korrigiert; Runde 2 gespielt → Gegner ist jetzt Hall (200)
+        var profile = await _db.LeaguePlayerProfiles.SingleAsync(p => p.FideId == "100");
+        profile.Pgn = Game("2026.08.01", "1. d4 d5 2. c4 c6");
+        profile.UpdatedAt = Now;
+        (await _db.LeagueMatches.SingleAsync(m => m.Round == 2)).HomePts = 3;
+        // online: eine weg, eine mit anderem Ergebnis
+        var online = await _db.LeagueOnlineGames.OrderBy(g => g.Id).ToListAsync();
+        online[1].Result = "0-1";
+        _db.LeagueOnlineGames.Remove(online[2]);
+        _db.SaveChanges();
+
+        var later = Now.AddDays(30);   // die Partie vom Oktober 2021 fällt dabei aus dem Fenster
+        var (items, cache3, parsed) = await LeagueAnalysisQueue.BuildAsync(_db, later, cache2, default);
+
+        Assert.Equal(await LeagueAnalysisQueue.BuildAsync(_db, later, default), items);
+        Assert.Equal(5, items.Count);
+        Assert.Equal(2, parsed);   // die korrigierte Profilpartie und die Online-Partie mit neuem Ergebnis
+        Assert.Contains(items, i => i.Pgn.Contains("[Result \"0-1\"]"));
+        Assert.True(items.Single(i => i.Key == LeagueClubService.HashOf(E4)).Opponent);
+        Assert.DoesNotContain(items, i => i.Key == LeagueClubService.HashOf(D4) || i.Pgn.Contains("b3 e5") || i.Pgn.Contains("g3 d5"));
+        Assert.Equal(2, cache3.Online.Count);
+
+        // Spieler nicht mehr gemeldet → auch sein Profil raus
+        _db.LeaguePlayers.Remove(await _db.LeaguePlayers.SingleAsync(p => p.FideId == "100"));
+        _db.SaveChanges();
+        var (_, cache4, _) = await LeagueAnalysisQueue.BuildAsync(_db, later, cache3, default);
+        Assert.Equal(new[] { "200" }, cache4.Profiles.Keys);
     }
 }

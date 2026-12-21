@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.190.1', date: '2026-12-21', changes: [
+      {
+        en: 'Background analysis: the list of league games is now rebuilt in the background and only replays new or changed games. Previously the rebuild kept the server busy for 6 to 15 minutes every hour, and no new games were queued for analysis during that time.',
+        de: 'Hintergrund-Analyse: Die Liste der Liga-Partien wird jetzt im Hintergrund neu aufgebaut und spielt nur noch neue oder geänderte Partien nach. Bisher war der Server damit jede Stunde 6 bis 15 Minuten ausgelastet, und in dieser Zeit kamen keine neuen Partien in die Analyse.',
+      },
+    ],
+  },
+  {
     version: '1.190.0', date: '2026-12-21', changes: [
       {
         en: 'Video archive: when RepCheck (from 1.92.0) fetches a course, RookHub also remembers which videos the course has. “Whole course” can then queue them right away, without going through the course at the provider again, and the total on the Chessable start page is correct immediately. The list belongs to your account or guest profile alone and is never shown to anyone else.',

@@ -51,6 +51,16 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
     private T Get<T>() where T : notnull => _scope.ServiceProvider.GetRequiredService<T>();
     private AppDbContext Db => Get<AppDbContext>();
 
+    /// <summary>Die Liga-Warteschlange mit fertiger erster Liste (sie entsteht im Hintergrund, eigener Scope).</summary>
+    private async Task<RookHub.Api.Services.League.LeagueAnalysisQueue> LeagueQueueAsync()
+    {
+        var queue = new RookHub.Api.Services.League.LeagueAnalysisQueue(fixture.Factory.Services.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<RookHub.Api.Services.League.LeagueAnalysisQueue>.Instance);
+        queue.RefreshIfDue(DateTime.UtcNow, default);
+        await queue.Building;
+        return queue;
+    }
+
     /// <summary>Ein Verein (Mandanten-Schritt 2026-10-07) — <c>ResetAsync</c> leert auch <c>LeagueClubs</c>, die Migration hat
     /// ihre beiden Vereine also nicht mehr; Vereinspartien brauchen ihren Fremdschlüssel.</summary>
     private async Task<LeagueClub> ClubAsync(int id = 1, string name = "SK Schwaz", string prefix = "Schwaz", string anon = "Schwaz",
@@ -945,7 +955,7 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         await Db.SaveChangesAsync();
 
         var config = new ConfigurationBuilder().Build();
-        var scheduler = new MasterAnalysisScheduler(null!, new QuietHours(""), config, NullLogger<MasterAnalysisScheduler>.Instance);
+        var scheduler = new MasterAnalysisScheduler(null!, new QuietHours(""), config, NullLogger<MasterAnalysisScheduler>.Instance, await LeagueQueueAsync());
         var id = await scheduler.TickOnceAsync(Db, Get<GameAnalysisService>(), default);
         Assert.NotNull(id);
         Assert.Null(await scheduler.TickOnceAsync(Db, Get<GameAnalysisService>(), default));   // 6 offen ≥ 2 Engines
@@ -998,7 +1008,7 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         await Db.SaveChangesAsync();
 
         var scheduler = new MasterAnalysisScheduler(null!, new QuietHours(""), new ConfigurationBuilder().Build(),
-            NullLogger<MasterAnalysisScheduler>.Instance, new RookHub.Api.Services.League.LeagueAnalysisQueue());
+            NullLogger<MasterAnalysisScheduler>.Instance, await LeagueQueueAsync());
         var id = await scheduler.TickOnceAsync(Db, Get<GameAnalysisService>(), default);
         var analysis = await Db.GameAnalyses.AsNoTracking().SingleAsync(g => g.Id == id);
         Assert.Equal(GameAnalysisOrigin.League, analysis.Origin);
@@ -1028,7 +1038,7 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         await Db.SaveChangesAsync();
 
         var scheduler = new MasterAnalysisScheduler(null!, new QuietHours(""), new ConfigurationBuilder().Build(),
-            NullLogger<MasterAnalysisScheduler>.Instance);
+            NullLogger<MasterAnalysisScheduler>.Instance, await LeagueQueueAsync());
         var id = await scheduler.TickOnceAsync(Db, Get<GameAnalysisService>(), default);
         var analysis = await Db.GameAnalyses.AsNoTracking().SingleAsync(g => g.Id == id);
         Assert.Equal((GameAnalysisOrigin.Club, (int?)club.Id), (analysis.Origin, analysis.LeagueClubGameId));

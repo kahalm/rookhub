@@ -67,9 +67,9 @@ public class MasterAnalysisScheduler : BackgroundService, IBackgroundJobInfo
     private readonly IReadOnlySet<string> _explicitOnly;
 
     public MasterAnalysisScheduler(IServiceScopeFactory scopes, QuietHours quiet, IConfiguration config,
-        ILogger<MasterAnalysisScheduler> logger, League.LeagueAnalysisQueue? league = null)
+        ILogger<MasterAnalysisScheduler> logger, League.LeagueAnalysisQueue league)
     {
-        _league = league ?? new League.LeagueAnalysisQueue();
+        _league = league;
         _scopes = scopes;
         _quiet = quiet;
         _logger = logger;
@@ -107,6 +107,7 @@ public class MasterAnalysisScheduler : BackgroundService, IBackgroundJobInfo
             try { await Task.Delay(_tick, stoppingToken); }
             catch (OperationCanceledException) { break; }
         }
+        await _league.Building;   // ein laufender Aufbau bricht mit stoppingToken ab; er soll nicht nach dem Container-Ende weiterlesen
     }
 
     /// <summary>Ein Takt: legt höchstens EINE Partie an — eine Vereinspartie, sonst eine Meisterpartie — und liefert ihre
@@ -153,7 +154,10 @@ public class MasterAnalysisScheduler : BackgroundService, IBackgroundJobInfo
         if (open >= slots) return null;
 
         // Liga-Partien aktueller Ligaspieler (0.665.0): nach den Vereinspartien, vor den Meisterpartien
-        if (await _league.NextAsync(db, DateTime.UtcNow, ct) is { } next)
+        // Die Liste entsteht im Hintergrund; bis zur ersten nach einem Neustart wartet der Takt, statt Meisterpartien vorzuziehen
+        // (Vereinspartien oben warten nicht mit).
+        if (!_league.RefreshIfDue(DateTime.UtcNow, ct)) return null;
+        if (await _league.NextAsync(db, ct) is { } next)
         {
             try
             {
