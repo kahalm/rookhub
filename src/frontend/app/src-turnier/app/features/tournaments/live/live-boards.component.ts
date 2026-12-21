@@ -25,6 +25,7 @@ import { ShareUnavailableComponent } from '@rh/shared/share-unavailable/share-un
 import { requireAccount } from '../../../core/require-account';
 import { LocalScorePipe } from '../tournament-table.util';
 import { LiveBoardCardComponent } from './live-board-card.component';
+import { ExtRoundLine, LiveExtLineComponent } from './live-ext-line.component';
 import { LiveBoardSlot, LiveGame, LiveMatchSlot, LiveRoundLayout, LiveState, LiveStatus, LiveStreamEvent, LiveViewState } from './live-boards.models';
 import { LiveBoardsService } from './live-boards.service';
 import { LiveMainBoard } from './live-main-board';
@@ -54,7 +55,7 @@ interface ShownBoard {
 /** Eine fremde Runde im Strom (1.025.0). */
 interface ExtRound { tourName: string; roundName: string; url: string; state: LiveState; games: Record<string, LiveGame>; error: string | null; }
 /** Fremde Runde, wie sie gezeichnet wird: Bretter, die schon da sind, und gewählte, die noch fehlen. */
-interface ShownExtRound { roundId: string; title: string | null; url: string | null; error: string | null; boards: ShownBoard[]; pending: string[]; }
+interface ShownExtRound extends ExtRoundLine { boards: ShownBoard[]; }
 /** Eine Begegnung mit Live-Stand. */
 interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards: ShownBoard[]; }
 
@@ -72,7 +73,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgTemplateOutlet, RouterLink, MatButtonModule, MatIconModule, MatSelectModule, MatFormFieldModule, MatInputModule, MatSlideToggleModule,
     MatTooltipModule, TranslatePipe, IconLabelDirective, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent,
-    ShareUnavailableComponent, LiveBoardCardComponent, LocalScorePipe],
+    ShareUnavailableComponent, LiveBoardCardComponent, LiveExtLineComponent, LocalScorePipe],
   template: `
     <div class="live-page">
       <div class="live-head">
@@ -273,15 +274,7 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
         }
         }
         @for (x of extRounds(); track x.roundId) {
-          <li class="ext-line">
-            <a class="ext-link" [href]="x.url || roundUrl(x.roundId)" target="_blank" rel="noopener noreferrer">{{ x.title ?? ('tournaments.live.extLoading' | translate) }} · {{ roundHost(x.roundId) }}<mat-icon class="inline-icon" aria-hidden="true">open_in_new</mat-icon></a>
-            @if (x.error) {
-              <span class="muted">{{ x.error }}</span>
-              <button mat-button type="button" (click)="removeExtRound(x.roundId)">{{ 'tournaments.live.removeBoard' | translate }}</button>
-            } @else if (x.pending.length > 0) {
-              <span class="muted">{{ 'tournaments.live.extPending' | translate:{ count: x.pending.length } }}</span>
-            }
-          </li>
+          <li app-live-ext-line class="ext-line" [round]="x" (removed)="removeExtRound(x.roundId)"></li>
         }
       </ul>
     </ng-template>
@@ -444,10 +437,6 @@ export class LiveBoardsComponent implements OnInit {
   readonly ownRoundUrl = computed(() => this.ownRoundId() ? broadcastRoundUrl(this.ownRoundId()!) : null);
   /** Quelle der eigenen Übertragung für die Liste „Übertragungen“ (lichess.org / chess.com, 1.040.0). */
   readonly sourceHost = computed(() => broadcastHost(this.status()?.url));
-  /** Link einer fremden Runde, solange der Strom noch keinen gemeldet hat. */
-  roundUrl(roundId: string): string { return broadcastRoundUrl(roundId); }
-  /** Herkunft einer fremden Runde (lichess.org / chess.com). */
-  roundHost(roundId: string): string { return broadcastHost(broadcastRoundUrl(roundId)); }
 
   /** Lichess-Runde der gewählten chess-results-Runde (für „Analysieren“). */
   readonly ownRoundId = computed(() => this.status()?.rounds.find(r => r.round === this.round())?.lichessRoundId ?? null);

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.191.1', date: '2026-12-21', changes: [
+      {
+        en: 'Tournament site, live boards: the line for an external round is now a component of its own. Nothing changes on screen.',
+        de: 'Turnierseite, Live-Bretter: Die Zeile einer fremden Übertragung ist jetzt ein eigener Baustein. Auf dem Bildschirm ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.191.0', date: '2026-12-21', changes: [
       {
         en: 'For contributors: one command now starts just the database, the API and the web app, without any other repository. Everything else (tournament crawler, logs, sister sites) can be added when needed. A second command fills the local copy with demo accounts, historic games, puzzles, a repertoire and a small course.',

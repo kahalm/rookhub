@@ -77,7 +77,6 @@ a.match-head[href]:hover .mh-team { text-decoration: underline; }
 .ms-flash-swing { box-shadow: inset 0 0 0 3px var(--rh-warn); }
 .muted { color: var(--mat-sys-on-surface-variant); }
 .mh-elo { margin-left: 0.4em; white-space: nowrap; font-size: 0.8rem; font-weight: 400; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
-.ext-link { display: inline-flex; align-items: center; gap: 2px; color: var(--rh-accent); overflow-wrap: anywhere; }
 .ext-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; }
 /* Vorlauf (DESIGN 4.6, höchstens 40 % der Höhe): am Handy und in niedrigen Fenstern Runde + Mannschaft in einer Zeile, darunter
    „+“ und Einstellungen als Symbol, „Großes Brett“ und der Zustand; Übertragungen zu, Hinweis hinter dem ? am Titel */

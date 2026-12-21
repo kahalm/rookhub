@@ -1,0 +1,38 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { ExtRoundLine, LiveExtLineComponent } from './live-ext-line.component';
+
+describe('LiveExtLineComponent', () => {
+  let f: ComponentFixture<LiveExtLineComponent>;
+  const line = (over: Partial<ExtRoundLine> = {}): ExtRoundLine =>
+    ({ roundId: 'fnmEB1kH', title: null, url: null, error: null, pending: [], ...over });
+  const el = () => f.nativeElement as HTMLElement;
+
+  function show(over: Partial<ExtRoundLine>): void {
+    f = TestBed.createComponent(LiveExtLineComponent);
+    f.componentRef.setInput('round', line(over));
+    f.detectChanges();
+  }
+
+  beforeEach(() => TestBed.configureTestingModule({
+    imports: [LiveExtLineComponent], providers: [provideTranslateService({ fallbackLang: 'en' })],
+  }));
+
+  it('verlinkt ohne gemeldete Adresse die Lichess-Runde, mit Adresse diese', () => {
+    show({});
+    expect(el().querySelector('a')!.href).toContain('lichess.org');
+    expect(el().querySelector('a')!.textContent).toContain('tournaments.live.extLoading · lichess.org');
+    show({ title: 'Open · Runde 2', url: 'https://example.org/r2' });
+    expect(el().querySelector('a')!.href).toBe('https://example.org/r2');
+    expect(el().querySelector('a')!.textContent).toContain('Open · Runde 2');
+  });
+
+  it('Fehler: Meldung und „Entfernen“ statt der Wartezeile', () => {
+    show({ error: 'weg', pending: ['a'] });
+    const removed = jasmine.createSpy('removed');
+    f.componentInstance.removed.subscribe(removed);
+    expect(el().querySelector('.muted')!.textContent).toBe('weg');
+    el().querySelector('button')!.click();
+    expect(removed).toHaveBeenCalledTimes(1);
+  });
+});
