@@ -1673,6 +1673,7 @@
       "resultOverlay": "Permainan selesai: {{result}}",
       "extLoading": "Memuat siaran …",
       "extPending": "Menunggu {{count}} partai …",
+      "extPendingOne": "Menunggu {{count}} partai …",
       "eloAvgTip": "Rata-rata dari {{count}} papan",
       "extError": {
         "limit": "Terlalu banyak siaran lain yang sedang ditonton — coba lagi nanti.",
@@ -3046,7 +3047,9 @@
       "readConfirmEach": "Bacakan {{count}} gambar dari batch #{{id}} secara terpisah? Setiap gambar menjadi pembacaan tertunda tersendiri di LeagueHub; halaman dari partai yang sama dapat digabungkan di sana setelahnya.",
       "readAgain": "Batch #{{id}} sudah dibacakan pada {{when}} ({{ids}}). Buat pembacaan lagi?",
       "readQueued": "{{count}} pembacaan dibuat: {{ids}} — dibaca otomatis.",
+      "readQueuedOne": "{{count}} pembacaan dibuat: {{ids}} — dibaca otomatis.",
       "readSkipped": "{{count}} file dilewati (bukan gambar JPEG/PNG/WebP).",
+      "readSkippedOne": "{{count}} file dilewati (bukan gambar JPEG/PNG/WebP).",
       "readMark": "dibacakan {{when}} →",
       "done": "Selesai",
       "reopen": "Buka lagi",

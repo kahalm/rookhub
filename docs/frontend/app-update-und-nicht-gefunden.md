@@ -10,7 +10,7 @@ Nicht-gefunden-Seite.
 
 Eine alte, im Service Worker gehaltene Fassung kennt neue Routen nicht (Beispiele `/games/:id/summary` aus 0.913.0,
 `/g/:token/summary` auf 0.932.1) und landet auf „Seite nicht gefunden“, obwohl es die Seite am Server gibt.
-`shared/not-found/not-found.component.ts` (RookHub `'**'`, Kurz-URL-Auflöser, LeagueHub `'**'`) zeigt den Ladekreis
+`shared/not-found/not-found.component.ts` (`'**'` aller fünf Oberflächen, dazu RookHubs Kurz-URL-Auflöser) zeigt den Ladekreis
 (`mat-spinner`, `aria-label` = `common.loading`) und startet zwei Prüfungen **nebeneinander**:
 
 - **Server** (`AppUpdateService.checkServer()`): `fetchServerVersion()` (`core/app-version-check.ts`) holt
@@ -52,8 +52,9 @@ Ohne Service Worker (LeagueHub): `SwUpdate` ist in beiden Diensten optional inji
 die Server-Version, „Aktualisieren“ ist ein einfacher Reload. Spec `src-leaguehub/app/not-found-ohne-service-worker.spec.ts`.
 
 `version.json` wird in die Projekte `app` und `leaguehub` kopiert (angular.json; `changelog.json` nur nach `app`), die Server-Prüfung
-greift also auch in LeagueHub. Grenzen: Turnierseite, KidHub und ClubHub haben
-keine Nicht-gefunden-Seite (`'**'` leitet auf die Startseite um).
+greift also auch in LeagueHub. Turnierseite und KidHub (Nicht-gefunden-Seite seit 1.192.0, KidHub mit `KID_NOT_FOUND_STYLES`) haben kein
+`version.json`, aber einen Service Worker: Dort greifen das einmalige Neuladen und der Hinweis ohne Versionsnummer. ClubHub hat beides
+nicht und zeigt nur die normale Seite.
 
 ## Alter Tab nach einem Deploy: fehlendes Lazy-Bündel (`core/chunk-reload.ts`)
 

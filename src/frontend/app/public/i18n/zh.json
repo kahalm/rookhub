@@ -1673,6 +1673,7 @@
       "resultOverlay": "对局结束：{{result}}",
       "extLoading": "正在加载直播 …",
       "extPending": "正在等待 {{count}} 局 …",
+      "extPendingOne": "正在等待 {{count}} 局 …",
       "eloAvgTip": "{{count}} 个棋盘的平均值",
       "extError": {
         "limit": "目前观看其他直播的人太多 — 请稍后再试。",
@@ -3046,7 +3047,9 @@
       "readConfirmEach": "分别读取批次 #{{id}} 的 {{count}} 张图片？每张图片都会成为 LeagueHub 中单独的待处理读取；同一对局的页面之后可在那里合并。",
       "readAgain": "批次 #{{id}} 已于 {{when}} 读取过（{{ids}}）。再次创建读取？",
       "readQueued": "已创建 {{count}} 个读取：{{ids}}——它们会被自动读取。",
+      "readQueuedOne": "已创建 {{count}} 个读取：{{ids}}——它们会被自动读取。",
       "readSkipped": "已跳过 {{count}} 个文件（不是 JPEG/PNG/WebP 图片）。",
+      "readSkippedOne": "已跳过 {{count}} 个文件（不是 JPEG/PNG/WebP 图片）。",
       "readMark": "已于 {{when}} 读取 →",
       "done": "完成",
       "reopen": "重新打开",

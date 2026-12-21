@@ -1673,6 +1673,7 @@
       "resultOverlay": "انتهت المباراة: {{result}}",
       "extLoading": "جارٍ تحميل البث …",
       "extPending": "بانتظار {{count}} مباراة …",
+      "extPendingOne": "بانتظار {{count}} مباراة …",
       "eloAvgTip": "المتوسط على {{count}} رقعة",
       "extError": {
         "limit": "تتم مشاهدة عدد كبير جدًا من البثوث الأخرى الآن — حاول لاحقًا.",
@@ -3046,7 +3047,9 @@
       "readConfirmEach": "قراءة صور الدفعة #{{id}} (العدد: {{count}}) كلٌّ على حدة؟ تصبح كل صورة قراءة معلّقة مستقلة في LeagueHub؛ ويمكن دمج صفحات المباراة الواحدة هناك لاحقًا.",
       "readAgain": "قُرئت الدفعة #{{id}} بالفعل في {{when}} ({{ids}}). إنشاء القراءات مرة أخرى؟",
       "readQueued": "تم إنشاء قراءات ({{count}}): {{ids}} — تُقرأ تلقائيًا.",
+      "readQueuedOne": "تم إنشاء قراءات ({{count}}): {{ids}} — تُقرأ تلقائيًا.",
       "readSkipped": "تم تخطّي ملفات ({{count}}) (ليست صور JPEG/PNG/WebP).",
+      "readSkippedOne": "تم تخطّي ملفات ({{count}}) (ليست صور JPEG/PNG/WebP).",
       "readMark": "قُرئت {{when}} ←",
       "done": "تم",
       "reopen": "إعادة فتح",

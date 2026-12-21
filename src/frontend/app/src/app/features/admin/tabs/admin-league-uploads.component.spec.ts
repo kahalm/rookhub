@@ -76,7 +76,7 @@ describe('AdminLeagueUploadsComponent', () => {
     await p;
     expect(asked).toEqual(['admin.uploads.readConfirmOne']);
     expect(c.rows()![0].readScanIds).toEqual([812]);
-    expect(snack.success).toHaveBeenCalled();
+    expect(snack.success.calls.mostRecent().args[0]).toBe('admin.uploads.readQueuedOne');
     fixture.detectChanges();
     const link = (fixture.nativeElement as HTMLElement).querySelector('.read-mark a') as HTMLAnchorElement;
     expect(link.textContent).toContain('#812');
@@ -97,6 +97,8 @@ describe('AdminLeagueUploadsComponent', () => {
     await p;
     expect(asked).toEqual(['admin.uploads.readConfirmEach', 'admin.uploads.readAgain']);
     expect(c.rows()![0].readScanIds).toEqual([813, 814]);
+    // Zwei Einlesungen in der Mehrzahl, eine übersprungene Datei in der Einzahl (DESIGN 5.13).
+    expect(snack.success.calls.mostRecent().args[0]).toBe('admin.uploads.readQueued admin.uploads.readSkippedOne');
 
     asked = [];
     p = c.read(c.rows()![0], 'each');

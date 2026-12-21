@@ -778,6 +778,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Fließtext (`margin: 0; padding: 8px 0 4px`) — sonst steht ein Satz zentriert in ≈ 90 px Leere oben und unten
   (Analysebrett „Letzte Analysen“, d8-rk-verlauf-leerzustand-luftig).
 - Ein Ladekreis, der nach dem Laden stehen bleibt, ist ein Fehler (UI-Sweep-Prüfung „lädt noch“).
+- **Unbekannte Adresse** (alle fünf Oberflächen, 1.192.0): `app-not-found` statt stiller Umleitung, ohne Anmeldung, die Adresse
+  bleibt stehen. KidHub kleidet sie in der Hülle ein (`KID_NOT_FOUND_STYLES`, 8.3).
 - **„Seite nicht gefunden“ auf alter Fassung** (1.167.1): Das Update-Angebot steht, sobald der Server eine neuere Version meldet.
   Nach „Aktualisieren“ bleibt die Seite stehen: Knopf gesperrt, Satz „Neue Version wird geladen …“ mit unbestimmtem Balken.
 - **Neustart-Warten nur einmal sagen** (1.063.0): zeigt die App-Hülle den Hinweis oben (RookHub,
@@ -796,6 +798,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 
 - **Hilfe:** `app-help-hint` (`shared/help-hint/`): 22-px-Knopf, Deckkraft .55 (Fokus/Hover 1), Touch-Trefferfläche
   34 px, Tooltip per Klick fest (`.hh-tooltip`: max. 320 px, `pre-line`, Absätze mit `\n\n`, max. 60vh scrollbar).
+  **Ab 280 Zeichen ein Dialog statt des Tooltips** (1.192.0, `HELP_DIALOG_MIN_CHARS`; einem Tooltip sieht man nicht an, dass er
+  scrollt): 440 px, Titel „Hilfe“, der Text mit Absätzen, „Schließen“; Weiterscroll-Schatten, Fokus auf dem Dialog, Inhalt per
+  Tab erreichbar, Esc schließt und der Fokus geht zurück auf das ?. Der Knopf heißt dann für Vorleser „Hilfe: <erster Satz>“
+  (`aria-haspopup="dialog"`), sonst trägt er den ganzen Text. Das entscheidet der Baustein, die Seite gibt nur `text`.
   Symbol immer das Standard-? (`help_outline`) — kein ⓘ (`info_outline`) neben ? in derselben Karte
   (Lochfinder, d8-rk-lochfinder-hilfe-symbole-uneinheitlich).
   Am Satzende steht davor **U+00A0** (`}}&nbsp;<app-help-hint …/>`, kein Zeilenumbruch im Markup) — sonst bricht das ?
@@ -1276,9 +1282,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 ### 5.13 Zahlen, Mehrzahl, Datum
 
 - **Einzahl/Mehrzahl** über ein Schlüsselpaar `…` / `…One`, gewählt im Template:
-  `{{ (n === 1 ? 'reconstruct.gapsOne' : 'reconstruct.gaps') | translate:{ count: n } }}` (14 Paare in
-  `public/i18n/de.json`). Ist: 16 Texte noch mit Klammerform („Linie(n)“, „Repertoire(s)“). **Regel ab jetzt:**
-  keine Klammerform; beim Anfassen auf das Schlüsselpaar umstellen.
+  `{{ (n === 1 ? 'reconstruct.gapsOne' : 'reconstruct.gaps') | translate:{ count: n } }}`. Keine Klammerform
+  („Linie(n)“, „partita/e“) in keiner Sprache (seit 1.192.0 keine mehr, Wache `i18n-plural-forms.spec`). Den
+  `…One`-Schlüssel in jede Sprachdatei, die den anderen hat — sonst käme die Einzahl dort auf Englisch.
 - **Zahlen über 999** mit Tausendertrenner in der App-Sprache (RookHub, d13): `formatCount` (`shared/format/count.ts`) —
   de „130.544“, en „130,544“; nie die rohe Zahl in den Text geben.
 - **Datum/Uhrzeit** in der App-Sprache (Locale-Daten für `en/de/hr/hu` registriert, `core/locale-data.ts`):
@@ -2073,6 +2079,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   ohne Schriftzug (1.155.0). Konto anlegen: genau ein Hinweis „Für Eltern“, der Zweck des Kontos steht hinter dem ?
   (keine zweite Einleitung aus `AUTH_INTRO.register`, d6-k-register-doppelter-hinweis).
   Tablet (600–899 px): Startkacheln 2 × 2, eine allein übrige nimmt die ganze Zeile. Kurs-Zähler ist die `.kid-counter`-Pille.
+- „Seite nicht gefunden“ (1.192.0): weiße Karte (≤ 480 px, Radius 28) mit 🦉, „Zur Startseite“ als grüner Hauptknopf (52 px); bei
+  neuerer Fassung ist „Aktualisieren“ grün und „Zur Startseite“ eine Pille (`shared/kids-not-found.ts`).
 - Sprachwahl als Pille mit 🌐 über einem nativen `select`; Anmeldemasken mit „← Start“ über der Karte;
   Datenschutz kindgerecht, kein Impressum.
 
@@ -2285,7 +2293,6 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Dialogbreiten | 360–760 px gemischt | 400–440 / 560 / ≤ 760 |
 | Blatt am Handy | nur Spielweise-Dialog | weitere Einstiegs-Dialoge nach diesem Muster (offen: welche) |
 | Leerzustand | kein geteilter Baustein, vier Klassennamen | `.empty-state`; geteilte Komponente offen |
-| Mehrzahl | 16 Klammerformen „(n)/(s)“ | Schlüsselpaar `…One` |
 | Symbolknöpfe | `matTooltip` 262× vs. `appIconLabel` 18× | `appIconLabel` |
 | Seitenkopf-Klassen | `.head` / `.header` | `.header` |
 | Feste Zustandsfarben in geteilten Bausteinen | `mark-position` #2e7d32, `reprocess-banner` #ffb300/#ef6c00, `.delete-item` #e53935 | Tokens (`--rh-success`, `--rh-warn`, `--rh-error`) |
@@ -2301,6 +2308,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-21 | 1.192.0 | „Seite nicht gefunden“ auch auf Turnierseite und KidHub (5.10, 8.3); Hilfetexte ab 280 Zeichen im Dialog statt im Tooltip (5.11); letzte Klammerformen durch Einzahl/Mehrzahl ersetzt (5.13) | Kaputte Links führten still auf die Startseite; langen Tooltips sah man das Scrollen nicht an | Auftrag User 21.12. (TODO U1) |
 | 2026-12-20 | 1.187.0 | RookHub „Meine Videos“ + Kurs-Panel: Abspielstand — Hinweiszeile „Weiter ab …“ mit „Von vorne“ unter dem Video, „✓ Gesehen“ + „Als ungesehen markieren“; in Listen Häkchen (`check_circle`, `--rh-success`) für gesehene und 4-px-Balken mit Umriss für angefangene Videos (8.1) | Videos dort weiterschauen, wo man aufgehört hat, und auf einen Blick sehen, was schon gesehen ist | User-Wunsch 20.12. |
 | 2026-12-20 | 1.181.0 | RookHub: öffentliche RepCheck-Abschiedsseite `/repcheck/bye` (eine Karte ≤ 560 px, Gründe als Radio, Freitext mit Zähler, leeres Absenden mit Hinweis statt Sperre, Fehler als Zeile, Dank an derselben Stelle) und Admin-Reiter „RepCheck-Trichter“ (Filterleiste lädt sofort, Trichter als Balkenraster mit Prozent von „verbunden“, Nutzertabelle im Scrollkasten mit klebender erster Spalte, Gründe als Pillen) (8.1) | Nutzungstrichter der Erweiterung sichtbar machen; nach der Deinstallation kurz und anonym nach dem Grund fragen | Auftrag 20.12. (RepCheck-Trichter) |
 | 2026-12-20 | 1.180.0 | RookHub „Meine Videos“ (Video-Archiv): Player mit Seitenspalte ab 760 px (Marken + zugeklapptes Transkript), Liste Quelle → Kurs → Kapitel als `rh-tile`; Kurs-/Repertoire-Panel nur mit Videos und still bei Fehlern; Menüeintrag nur bei vorhandenen Videos (8.1) | Privates Archiv einzelner Nutzer — wer keine Videos hat, soll davon nichts sehen | Auftrag 20.12. (Video-Archiv) |

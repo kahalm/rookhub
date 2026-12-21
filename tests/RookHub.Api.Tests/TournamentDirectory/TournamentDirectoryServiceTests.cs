@@ -451,24 +451,41 @@ public class TournamentDirectoryServiceTests : IDisposable
         Assert.True(results[2].Succeeded);
     }
 
+    /// <summary>Antwortet leer und schreibt jeden Abruf in dieselbe Liste wie der Test die Pausen.</summary>
+    private sealed class RecordingHandler(List<string> events) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            events.Add("Abruf");
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("[]", System.Text.Encoding.UTF8, "application/json"),
+            });
+        }
+    }
+
     [Fact]
     public async Task RunSweepAsync_PausesBetweenFederations_ButNotBeforeTheFirst()
     {
         // Die Pause haelt die Salve von chess-results fern; vor der ERSTEN Foederation waere sie
-        // nur verlorene Zeit.
-        var service = CreateService("[]");
-        service.DelayBetweenFederations = TimeSpan.FromMilliseconds(120);
+        // nur verlorene Zeit. Gemessen wird nicht die Uhr, sondern was der Dienst zu warten verlangt.
+        var events = new List<string>();
+        var service = CreateService(new RecordingHandler(events));
+        service.DelayBetweenFederations = TimeSpan.FromHours(1);
+        service.Pause = (delay, _) => { events.Add($"Pause {delay}"); return Task.CompletedTask; };
 
-        var start = DateTime.UtcNow;
         await service.RunSweepAsync(["AUT"]);
-        var single = DateTime.UtcNow - start;
+        Assert.NotEmpty(events);
+        Assert.DoesNotContain(events, e => e.StartsWith("Pause"));
 
-        start = DateTime.UtcNow;
+        events.Clear();
         await service.RunSweepAsync(["AUT", "GER", "SUI"]);
-        var triple = DateTime.UtcNow - start;
-
-        Assert.True(single < TimeSpan.FromMilliseconds(120), $"Erste Foederation wartete {single}");
-        Assert.True(triple >= TimeSpan.FromMilliseconds(240), $"Drei Foederationen brauchten nur {triple}");
+        Assert.Equal(["Pause 01:00:00", "Pause 01:00:00"], events.Where(e => e.StartsWith("Pause")));
+        // Vor der ersten und nach der letzten Foederation keine: am Rand stehen Abrufe.
+        Assert.Equal("Abruf", events[0]);
+        Assert.Equal("Abruf", events[^1]);
+        // Dazwischen je Pause mindestens ein Abruf, nie zwei Pausen hintereinander.
+        Assert.DoesNotContain(events.Zip(events.Skip(1)), p => p.First.StartsWith("Pause") && p.Second.StartsWith("Pause"));
     }
 
     [Fact]

@@ -1501,6 +1501,7 @@
       "resultOverlay": "A játszma véget ért: {{result}}",
       "extLoading": "A közvetítés betöltése …",
       "extPending": "Várakozás {{count}} játszmára …",
+      "extPendingOne": "Várakozás {{count}} játszmára …",
       "eloAvgTip": "Átlag {{count}} tábla alapján",
       "extError": {
         "limit": "Jelenleg túl sok más közvetítést néznek — próbáld újra később.",
@@ -2906,7 +2907,9 @@
       "readConfirmEach": "Külön-külön beolvasod a(z) #{{id}} csomag {{count}} képét? Minden kép külön várakozó beolvasás lesz a LeagueHubban; ugyanannak a játszmának az oldalai ott utólag összevonhatók.",
       "readAgain": "A(z) #{{id}} csomagot már beolvastad ekkor: {{when}} ({{ids}}). Újra létrehozod a beolvasásokat?",
       "readQueued": "{{count}} beolvasás létrehozva: {{ids}} — automatikusan beolvasódnak.",
+      "readQueuedOne": "{{count}} beolvasás létrehozva: {{ids}} — automatikusan beolvasódik.",
       "readSkipped": "{{count}} fájl kihagyva (nem JPEG-, PNG- vagy WebP-kép).",
+      "readSkippedOne": "{{count}} fájl kihagyva (nem JPEG-, PNG- vagy WebP-kép).",
       "readMark": "beolvasva: {{when}} →",
       "done": "Kész",
       "reopen": "Újranyitás",

@@ -20,6 +20,7 @@ import {
   KID_PRIVACY_STYLES, KidDeletionTexts, foldAccountDeletion, foldPrivacy, isAccountDeletionUrl, isLegalUrl, isPrivacyUrl,
   setAccountDeletionTexts,
 } from './shared/kids-privacy';
+import { KID_NOT_FOUND_STYLES } from './shared/kids-not-found';
 import { KID_AUTH_STYLES, foldForgotPassword, isAuthUrl, isForgotPasswordUrl, setForgotPasswordTexts } from './shared/kids-auth';
 
 /** Die vollstaendig uebersetzten Sprachen — nur die bietet die Kinderseite an. */
@@ -110,7 +111,7 @@ export function isHomeUrl(url: string): boolean {
       <a href="https://db-ip.com" target="_blank" rel="noopener">IP Geolocation by DB-IP</a>
     </footer>
   `,
-  styles: [KID_BACK, KID_PRIVACY_STYLES, KID_AUTH_STYLES, `
+  styles: [KID_BACK, KID_PRIVACY_STYLES, KID_AUTH_STYLES, KID_NOT_FOUND_STYLES, `
     :host {
       --kid-bg: #eaf6ff;
       --kid-card: #ffffff;

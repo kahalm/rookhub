@@ -27,6 +27,15 @@ describe('LiveExtLineComponent', () => {
     expect(el().querySelector('a')!.textContent).toContain('Open · Runde 2');
   });
 
+  it('fehlende Partien: Einzahl bei einer, sonst Mehrzahl; ohne fehlende keine Wartezeile', () => {
+    show({ pending: ['a'] });
+    expect(el().querySelector('.muted')!.textContent).toBe('tournaments.live.extPendingOne');
+    show({ pending: ['a', 'b'] });
+    expect(el().querySelector('.muted')!.textContent).toBe('tournaments.live.extPending');
+    show({});
+    expect(el().querySelector('.muted')).toBeNull();
+  });
+
   it('Fehler: Meldung und „Entfernen“ statt der Wartezeile', () => {
     show({ error: 'weg', pending: ['a'] });
     const removed = jasmine.createSpy('removed');

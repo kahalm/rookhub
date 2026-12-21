@@ -345,6 +345,7 @@ export const ROUTES = [
   r('turnier', '/privacy', 'any', { main: LEGAL }),
   r('turnier', '/impressum', 'any', { main: LEGAL }),
   r('turnier', '/account-deletion', 'any', { main: LEGAL }),
+  r('turnier', '/diese-seite-gibt-es-nicht', 'any', { label: 'not-found', main: ['section.not-found .nf-actions a', 'section.not-found'] }),
 
   // ---------------------------------------------------------------- KidHub
   r('kidhub', '/', 'any', { label: 'start', main: ['section.hero a.go', 'section.tiles a.tile', 'kid-error'] }),
@@ -364,6 +365,7 @@ export const ROUTES = [
   r('kidhub', '/reset-password?token=ui-sweep', 'anon', { main: AUTH_FORM }),
   r('kidhub', '/privacy', 'any', { main: LEGAL }),
   r('kidhub', '/account-deletion', 'any', { main: LEGAL }),
+  r('kidhub', '/diese-seite-gibt-es-nicht', 'any', { label: 'not-found', main: ['section.not-found .nf-actions a', 'section.not-found'] }),
 
   // ---------------------------------------------------------------- LeagueHub
   r('leaguehub', '/', 'user', { label: 'start', main: LH_FIXTURE }),

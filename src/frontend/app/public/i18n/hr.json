@@ -1870,6 +1870,7 @@
       "resultOverlay": "Partija završena: {{result}}",
       "extLoading": "Prijenos se učitava …",
       "extPending": "Čeka se {{count}} partija …",
+      "extPendingOne": "Čeka se {{count}} partija …",
       "eloAvgTip": "Prosjek preko {{count}} ploča",
       "extError": {
         "limit": "Trenutačno se gleda previše drugih prijenosa — pokušaj ponovno kasnije.",
@@ -3431,7 +3432,9 @@
       "readConfirmEach": "Očitati {{count}} slika skupa #{{id}} zasebno? Svaka slika postaje zasebno očitanje na čekanju u LeagueHubu; stranice iste partije tamo se poslije mogu spojiti.",
       "readAgain": "Skup #{{id}} već je očitan {{when}} ({{ids}}). Ponovno stvoriti očitanja?",
       "readQueued": "Stvoreno očitanja: {{count}} ({{ids}}) — automatski se očitavaju.",
+      "readQueuedOne": "Stvoreno očitanje: {{count}} ({{ids}}) — automatski se očitava.",
       "readSkipped": "Preskočeno datoteka: {{count}} (nije JPEG, PNG ili WebP slika).",
+      "readSkippedOne": "Preskočena datoteka: {{count}} (nije JPEG, PNG ili WebP slika).",
       "readMark": "očitano {{when}} →",
       "done": "Gotovo",
       "reopen": "Ponovno otvori",

@@ -1673,6 +1673,7 @@
       "resultOverlay": "Ván đấu kết thúc: {{result}}",
       "extLoading": "Đang tải buổi phát sóng …",
       "extPending": "Đang chờ {{count}} ván …",
+      "extPendingOne": "Đang chờ {{count}} ván …",
       "eloAvgTip": "Trung bình trên {{count}} bàn",
       "extError": {
         "limit": "Hiện có quá nhiều buổi phát sóng khác đang được xem — hãy thử lại sau.",
@@ -3046,7 +3047,9 @@
       "readConfirmEach": "Đọc riêng {{count}} ảnh của lô #{{id}}? Mỗi ảnh thành một lượt đọc chờ riêng trong LeagueHub; các trang của cùng một ván có thể gộp ở đó sau.",
       "readAgain": "Lô #{{id}} đã được đọc vào {{when}} ({{ids}}). Tạo lại các lượt đọc?",
       "readQueued": "Đã tạo {{count}} lượt đọc: {{ids}} — được đọc tự động.",
+      "readQueuedOne": "Đã tạo {{count}} lượt đọc: {{ids}} — được đọc tự động.",
       "readSkipped": "Đã bỏ qua {{count}} tệp (không phải ảnh JPEG/PNG/WebP).",
+      "readSkippedOne": "Đã bỏ qua {{count}} tệp (không phải ảnh JPEG/PNG/WebP).",
       "readMark": "đã đọc {{when}} →",
       "done": "Xong",
       "reopen": "Mở lại",

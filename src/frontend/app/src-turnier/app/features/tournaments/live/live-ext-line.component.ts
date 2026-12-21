@@ -23,7 +23,7 @@ export interface ExtRoundLine { roundId: string; title: string | null; url: stri
       <span class="muted">{{ x.error }}</span>
       <button mat-button type="button" (click)="removed.emit()">{{ 'tournaments.live.removeBoard' | translate }}</button>
     } @else if (x.pending.length > 0) {
-      <span class="muted">{{ 'tournaments.live.extPending' | translate:{ count: x.pending.length } }}</span>
+      <span class="muted">{{ (x.pending.length === 1 ? 'tournaments.live.extPendingOne' : 'tournaments.live.extPending') | translate:{ count: x.pending.length } }}</span>
     }
   `,
   styles: [`

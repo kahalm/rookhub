@@ -1,6 +1,12 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatTooltip, MatTooltipModule } from '@angular/material/tooltip';
+import { TranslatePipe } from '@ngx-translate/core';
+import { HelpHintDialogComponent, helpHintDialogConfig } from './help-hint-dialog.component';
+
+/** Ab dieser Länge öffnet das ? einen Dialog statt eines Tooltips (DESIGN 5.11). */
+export const HELP_DIALOG_MIN_CHARS = 280;
 
 /**
  * Kleines Hilfe-Icon (?) statt Fließtext-Absätzen: der Erklärtext liegt in einem Tooltip —
@@ -10,17 +16,22 @@ import { MatTooltipModule } from '@angular/material/tooltip';
  * UI-Welle 2 (TODO.md „Überladung"): pro Karte höchstens ein Satz sichtbarer Fließtext,
  * alles Erklärende wandert hinter dieses Icon. Mehrzeilige Texte per \n\n trennen
  * (white-space: pre-line in der globalen .hh-tooltip-Klasse).
+ *
+ * Ab `HELP_DIALOG_MIN_CHARS` Zeichen öffnet der Knopf einen Dialog (Klick, Enter, Leertaste): einem Tooltip sieht man
+ * nicht an, dass er scrollt. Der Knopf trägt dann nur „Hilfe: <erster Satz>“ als Namen statt des ganzen Texts und
+ * `aria-haspopup="dialog"`; den Text liest der Vorleser im Dialog.
  */
 @Component({
   selector: 'app-help-hint',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, MatTooltipModule],
+  imports: [MatIconModule, MatTooltipModule, TranslatePipe],
   template: `
     <button type="button" class="hh-btn" #tt="matTooltip"
-            [matTooltip]="text" matTooltipClass="hh-tooltip"
-            (click)="tt.toggle()"
-            [attr.aria-label]="text">
+            [matTooltip]="long ? '' : text" matTooltipClass="hh-tooltip"
+            (click)="open(tt)"
+            [attr.aria-haspopup]="long ? 'dialog' : null"
+            [attr.aria-label]="long ? ('nav.help' | translate) + ': ' + teaser : text">
       <mat-icon inline>{{ icon }}</mat-icon>
     </button>
   `,
@@ -56,4 +67,19 @@ export class HelpHintComponent {
   @Input() text = '';
   /** Material-Symbolname; Standard ist das Fragezeichen. */
   @Input() icon = 'help_outline';
+
+  private readonly dialog = inject(MatDialog);
+
+  get long(): boolean { return (this.text ?? '').length >= HELP_DIALOG_MIN_CHARS; }
+
+  /** Erster Satz (höchstens 120 Zeichen) — unterscheidet mehrere ? auf einer Seite, ohne alles vorzulesen. */
+  get teaser(): string {
+    const first = /^.*?[.!?:](?=\s|$)/.exec(this.text.trim())?.[0] ?? this.text.trim().split('\n')[0];
+    return first.length > 120 ? first.slice(0, 119).trimEnd() + '…' : first;
+  }
+
+  open(tooltip: MatTooltip): void {
+    if (this.long) this.dialog.open(HelpHintDialogComponent, helpHintDialogConfig(this.text));
+    else tooltip.toggle();
+  }
 }

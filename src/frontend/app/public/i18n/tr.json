@@ -1673,6 +1673,7 @@
       "resultOverlay": "Oyun bitti: {{result}}",
       "extLoading": "Yayın yükleniyor …",
       "extPending": "{{count}} oyun bekleniyor …",
+      "extPendingOne": "{{count}} oyun bekleniyor …",
       "eloAvgTip": "{{count}} tahta üzerinden ortalama",
       "extError": {
         "limit": "Şu anda çok fazla başka yayın izleniyor — lütfen daha sonra tekrar dene.",
@@ -3046,7 +3047,9 @@
       "readConfirmEach": "#{{id}} numaralı yığının {{count}} görüntüsü ayrı ayrı okunsun mu? Her görüntü LeagueHub'da kendi bekleyen okuması olur; aynı oyunun sayfaları orada sonradan birleştirilebilir.",
       "readAgain": "#{{id}} numaralı yığın {{when}} tarihinde zaten okutuldu ({{ids}}). Okumalar yeniden oluşturulsun mu?",
       "readQueued": "Oluşturulan okuma: {{count}} — {{ids}}; otomatik okunurlar.",
+      "readQueuedOne": "Oluşturulan okuma: {{count}} — {{ids}}; otomatik okunurlar.",
       "readSkipped": "Atlanan dosya: {{count}} (JPEG/PNG/WebP görüntüsü değil).",
+      "readSkippedOne": "Atlanan dosya: {{count}} (JPEG/PNG/WebP görüntüsü değil).",
       "readMark": "{{when}} okutuldu →",
       "done": "Tamam",
       "reopen": "Yeniden aç",

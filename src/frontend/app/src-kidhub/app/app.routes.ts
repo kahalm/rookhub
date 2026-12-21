@@ -32,9 +32,10 @@ export const routes: Routes = [
   { path: 'forgot-password', loadComponent: () => import('@rh/features/auth/forgot-password.component').then(m => m.ForgotPasswordComponent) },
   { path: 'reset-password', loadComponent: () => import('@rh/features/auth/reset-password.component').then(m => m.ResetPasswordComponent) },
   // Datenschutz: dieselbe Seite wie in RookHub, mit KidHubs Kontakt (LEGAL_SITE in kidhubConfig). Ein
-  // Impressum hat die Kinderseite bewusst nicht (Wunsch 2026-09-27) — /impressum faellt auf die Startseite.
+  // Impressum hat die Kinderseite bewusst nicht (Wunsch 2026-09-27) — /impressum zeigt „Seite nicht gefunden“.
   { path: 'privacy', loadComponent: () => import('@rh/features/legal/privacy.component').then(m => m.PrivacyComponent) },
   // Die Datenschutzerklaerung verlinkt sie; ohne die Route fuehrte der Link still auf die Startseite.
   { path: 'account-deletion', loadComponent: () => import('@rh/features/legal/account-deletion.component').then(m => m.AccountDeletionComponent) },
-  { path: '**', redirectTo: '' },
+  // Unbekannte Adressen (U1): die geteilte Hinweisseite, hell und mit grossen Knoepfen (`KID_NOT_FOUND_STYLES` in der Huelle).
+  { path: '**', loadComponent: () => import('@rh/shared/not-found/not-found.component').then(m => m.NotFoundComponent) },
 ];

@@ -1,59 +1,41 @@
-# App
+# Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.26.
+Angular-Workspace mit fünf Anwendungen, die sich `node_modules` und den Quellcode unter `src/app/` teilen (Alias `@rh/*`):
 
-## Development server
+| Projekt | Quelle | Oberfläche |
+|---|---|---|
+| `app` | `src/` | RookHub |
+| `turnier` | `src-turnier/` | Turnierseite |
+| `kidhub` | `src-kidhub/` | KidHub, die Kinderseite |
+| `leaguehub` | `src-leaguehub/` | LeagueHub, Ligen und Vereinspartien |
+| `clubhub` | `src-clubhub/` | ClubHub, Vereinskartei |
 
-To start a local development server, run:
+## Starten
 
-```bash
-ng serve
-```
-
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Braucht Node.js 24 und eine laufende API auf Port 5001, am einfachsten den Dev-Stack aus dem [README im Hauptordner](../../../README.md).
 
 ```bash
-ng generate component component-name
+npm ci
+npm start -- app --proxy-config proxy.conf.json    # http://localhost:4200, /api geht an die API
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Für eine andere Oberfläche `app` durch ihren Projektnamen ersetzen.
+
+## Tests, Linter und Build
+
+Den Projektnamen immer angeben, sonst läuft nur ein Teil der Tests:
 
 ```bash
-ng generate --help
+npx ng test app --watch=false                                                    # ein Projekt
+npx ng test app --watch=false --include='src/app/features/games/**/*.spec.ts'    # nur ein Bereich
+npm run lint:ratchet && npm run lint:css:ratchet                                 # keine neuen Linter-Meldungen
+npm run build -- app                                                             # Ergebnis in dist/app/browser/
 ```
 
-## Building
+Wer etwas unter `src/app/` ändert, testet auch die anderen Oberflächen, die es benutzen. Findet Karma keinen Browser, `CHROME_BIN` auf Chrome oder Chromium setzen.
 
-To build the project run:
+## Mehr dazu
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- Mitmachen, Ablauf und Texte in mehreren Sprachen: [CONTRIBUTING.md](../../../CONTRIBUTING.md)
+- Aufbau, Regeln und Fallen im Frontend: [src/frontend/CLAUDE.md](../CLAUDE.md)
+- Gestaltung (verbindlich): [docs/DESIGN.md](../../../docs/DESIGN.md)

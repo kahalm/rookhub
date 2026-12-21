@@ -1672,7 +1672,8 @@
       "removeBoard": "Elimină tabla",
       "resultOverlay": "Partidă încheiată: {{result}}",
       "extLoading": "Se încarcă transmisia …",
-      "extPending": "Se așteaptă {{count}} partidă(e) …",
+      "extPending": "Se așteaptă {{count}} partide …",
+      "extPendingOne": "Se așteaptă {{count}} partidă …",
       "eloAvgTip": "Medie pe {{count}} table",
       "extError": {
         "limit": "Acum sunt urmărite prea multe alte transmisii — încearcă mai târziu.",
@@ -2762,7 +2763,7 @@
       "importedCountOne": "{{count}} problemă importată",
       "duplicatesCount": "{{count}} duplicate",
       "duplicatesCountOne": "{{count}} duplicat",
-      "invalidCount": "{{count}} invalid(e)",
+      "invalidCount": "Invalide: {{count}}",
       "columns": {
         "book": "Carte",
         "puzzles": "Probleme",
@@ -3046,7 +3047,9 @@
       "readConfirmEach": "Citești separat cele {{count}} imagini ale lotului #{{id}}? Fiecare imagine devine propria citire în așteptare în LeagueHub; paginile aceleiași partide pot fi unite acolo ulterior.",
       "readAgain": "Lotul #{{id}} a fost deja citit pe {{when}} ({{ids}}). Creezi din nou citirile?",
       "readQueued": "{{count}} citiri create: {{ids}} — sunt citite automat.",
+      "readQueuedOne": "{{count}} citire creată: {{ids}} — este citită automat.",
       "readSkipped": "{{count}} fișiere omise (nu sunt imagini JPEG/PNG/WebP).",
+      "readSkippedOne": "{{count}} fișier omis (nu este imagine JPEG/PNG/WebP).",
       "readMark": "citit {{when}} →",
       "done": "Gata",
       "reopen": "Redeschide",

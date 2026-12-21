@@ -1673,6 +1673,7 @@
       "resultOverlay": "対局終了：{{result}}",
       "extLoading": "中継を読み込み中 …",
       "extPending": "{{count}} 局を待っています …",
+      "extPendingOne": "{{count}} 局を待っています …",
       "eloAvgTip": "{{count}} 盤の平均",
       "extError": {
         "limit": "現在ほかの中継が多く視聴されています。後でもう一度お試しください。",
@@ -3046,7 +3047,9 @@
       "readConfirmEach": "バッチ #{{id}} の {{count}} 枚の画像を個別に読み取りますか？各画像が LeagueHub で個別の保留中の読み取りになります。同じ対局のページは後でそこで統合できます。",
       "readAgain": "バッチ #{{id}} は {{when}} に既に読み取られています（{{ids}}）。もう一度読み取りを作成しますか？",
       "readQueued": "{{count}} 件の読み取りを作成しました: {{ids}}。自動的に読み取られます。",
+      "readQueuedOne": "{{count}} 件の読み取りを作成しました: {{ids}}。自動的に読み取られます。",
       "readSkipped": "{{count}} 件のファイルをスキップしました（JPEG/PNG/WebP 画像ではありません）。",
+      "readSkippedOne": "{{count}} 件のファイルをスキップしました（JPEG/PNG/WebP 画像ではありません）。",
       "readMark": "{{when}} に読み取り →",
       "done": "完了",
       "reopen": "再オープン",

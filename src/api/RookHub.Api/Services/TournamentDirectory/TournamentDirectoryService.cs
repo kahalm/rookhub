@@ -63,6 +63,10 @@ public class TournamentDirectoryService
     /// </summary>
     internal TimeSpan RetryPause { get; set; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>Wartet zwischen den Foederationen und vor dem zweiten Versuch. Tests setzen hier eine Fassung ein, die
+    /// die Pausen nur aufschreibt — an der Uhr gemessen war die Pruefung unter Last rot.</summary>
+    internal Func<TimeSpan, CancellationToken, Task> Pause { get; set; } = Task.Delay;
+
     /// <summary>
     /// Name des eigenen Crawler-Clients (laengeres Zeitlimit als der Live-Pfad, siehe Program.cs).
     /// </summary>
@@ -137,7 +141,7 @@ public class TournamentDirectoryService
         {
             ct.ThrowIfCancellationRequested();
             if (results.Count > 0 && DelayBetweenFederations > TimeSpan.Zero)
-                await Task.Delay(DelayBetweenFederations, ct);
+                await Pause(DelayBetweenFederations, ct);
 
             var (result, added, deferred) = await SweepCaughtAsync(federation, today, deferTransient: true, ct);
             if (deferred) retry.Add(results.Count);
@@ -154,7 +158,7 @@ public class TournamentDirectoryService
             {
                 ct.ThrowIfCancellationRequested();
                 var pause = n == 0 ? RetryPause : DelayBetweenFederations;
-                if (pause > TimeSpan.Zero) await Task.Delay(pause, ct);
+                if (pause > TimeSpan.Zero) await Pause(pause, ct);
                 var i = retry[n];
                 var (result, added, _) = await SweepCaughtAsync(results[i].Federation, today, deferTransient: false, ct);
                 results[i] = result;

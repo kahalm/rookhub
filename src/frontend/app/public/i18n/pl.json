@@ -1673,6 +1673,7 @@
       "resultOverlay": "Partia zakończona: {{result}}",
       "extLoading": "Wczytywanie transmisji …",
       "extPending": "Oczekiwanie na {{count}} partii …",
+      "extPendingOne": "Oczekiwanie na {{count}} partię …",
       "eloAvgTip": "Średnia z {{count}} szachownic",
       "extError": {
         "limit": "Obecnie oglądanych jest zbyt wiele innych transmisji — spróbuj później.",
@@ -3046,7 +3047,9 @@
       "readConfirmEach": "Odczytać osobno zdjęcia z przesyłki #{{id}} ({{count}})? Każde zdjęcie stanie się osobnym oczekującym odczytem w LeagueHub; strony tej samej partii można tam potem połączyć.",
       "readAgain": "Przesyłka #{{id}} została już odczytana {{when}} ({{ids}}). Utworzyć odczyty ponownie?",
       "readQueued": "Utworzone odczyty: {{count}}: {{ids}} — zostaną odczytane automatycznie.",
+      "readQueuedOne": "Utworzony odczyt: {{count}}: {{ids}} — zostanie odczytany automatycznie.",
       "readSkipped": "Pominięte pliki: {{count}} (nie są obrazem JPEG/PNG/WebP).",
+      "readSkippedOne": "Pominięty plik: {{count}} (nie jest obrazem JPEG/PNG/WebP).",
       "readMark": "odczytano {{when}} →",
       "done": "Gotowe",
       "reopen": "Otwórz ponownie",

@@ -12,6 +12,7 @@ import { checkSharedPageLinks } from '@rh/testing/shared-page-links';
 import { turnierConfig } from './app.config';
 import { LEGAL_SITE, LegalSite } from '@rh/core/legal-site';
 import { AUTH_INTRO, AuthIntro } from '@rh/features/auth/auth-intro';
+import { NotFoundComponent } from '@rh/shared/not-found/not-found.component';
 
 /**
  * Die Turnierseite benutzt RookHubs Anmeldemaske und Rechtsseiten (`@rh/*`). Deren Links muessen
@@ -54,6 +55,12 @@ describe('Turnier-Routen', () => {
       register: 'turnier.authIntro.register' });
   });
 
+  it('die Startadresse fuehrt weiter zum Kalender, nur Unbekanntes zur Hinweisseite (U1)', () => {
+    expect(routes.find(r => r.path === '')).toEqual(jasmine.objectContaining({ pathMatch: 'full', redirectTo: 'tournaments/calendar' }));
+    expect(routes.at(-1)!.path).toBe('**');
+    expect(routes.at(-1)!.redirectTo).toBeUndefined();
+  });
+
   it('laesst Passwort-Reset und Rechtsseiten ohne Anmeldung zu', () => {
     for (const p of ['forgot-password', 'reset-password', 'privacy', 'impressum', 'account-deletion']) {
       expect(routes.find(r => r.path === p)?.canActivate).withContext(p).toBeUndefined();
@@ -82,5 +89,14 @@ describe('Turnier-Routen', () => {
       await harness.navigateByUrl('/privacy', PrivacyComponent);
       expect(TestBed.inject(Router).url).toBe('/privacy');
     });
+
+    // U1: vorher leitete '**' still auf den Kalender um.
+    for (const url of ['/gibt-es-nicht', '/tournaments/7/quatsch', '/live']) {
+      it(`${url} zeigt „Seite nicht gefunden“, ohne Anmeldung und ohne Umleitung`, async () => {
+        const harness = await RouterTestingHarness.create();
+        await harness.navigateByUrl(url, NotFoundComponent);
+        expect(TestBed.inject(Router).url).toBe(url);
+      });
+    }
   });
 });

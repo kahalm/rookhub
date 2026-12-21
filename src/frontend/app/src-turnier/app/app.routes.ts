@@ -11,7 +11,7 @@ export const routes: Routes = [
   { path: 'login', loadComponent: () => import('@rh/features/auth/login.component').then(m => m.LoginComponent), canActivate: [guestGuard] },
   { path: 'register', loadComponent: () => import('@rh/features/auth/register.component').then(m => m.RegisterComponent), canActivate: [guestGuard] },
   // Was die geteilte Anmeldemaske und die Rechtsseiten verlinken. Ohne diese Wege fiel jeder Link
-  // auf '**' → Kalender → authGuard → zurueck auf /login: der Passwort-Reset war von hier aus
+  // auf '**' (damals: Kalender → authGuard → zurueck auf /login): der Passwort-Reset war von hier aus
   // unmoeglich, die Datenschutzerklaerung unerreichbar. Ohne authGuard — sie gelten auch abgemeldet.
   { path: 'forgot-password', loadComponent: () => import('@rh/features/auth/forgot-password.component').then(m => m.ForgotPasswordComponent) },
   { path: 'reset-password', loadComponent: () => import('@rh/features/auth/reset-password.component').then(m => m.ResetPasswordComponent) },
@@ -57,5 +57,7 @@ export const routes: Routes = [
   // Startziel ist der KALENDER, nicht die Liste der importierten Turniere: wer die Turnierseite
   // aufruft, will wissen, was ansteht — die Liste zeigt nur, was schon jemand geholt hat.
   { path: '', pathMatch: 'full', redirectTo: 'tournaments/calendar' },
-  { path: '**', redirectTo: 'tournaments/calendar' },
+  // Unbekannte Adressen (U1): dieselbe Hinweisseite ohne Guard wie in RookHub, LeagueHub und ClubHub. Vorher leitete '**'
+  // still auf den Kalender um — ein kaputter Link sah aus wie ein Kalender ohne das gesuchte Turnier.
+  { path: '**', loadComponent: () => import('@rh/shared/not-found/not-found.component').then(m => m.NotFoundComponent) },
 ];

@@ -201,8 +201,10 @@ export class AdminLeagueUploadsComponent implements OnInit {
       this.rows.update(r => (r ?? []).map(x => x.id !== b.id ? x
         : { ...x, readQueuedAt: res.queuedAt, readScanIds: [...(x.readScanIds ?? []), ...res.scanIds] }));
       const ids = res.scanIds.map(i => '#' + i).join(', ');
-      let msg = this.translate.instant('admin.uploads.readQueued', { count: res.scanIds.length, ids });
-      if (res.skipped) msg += ' ' + this.translate.instant('admin.uploads.readSkipped', { count: res.skipped });
+      let msg = this.translate.instant(
+        res.scanIds.length === 1 ? 'admin.uploads.readQueuedOne' : 'admin.uploads.readQueued', { count: res.scanIds.length, ids });
+      if (res.skipped) msg += ' ' + this.translate.instant(
+        res.skipped === 1 ? 'admin.uploads.readSkippedOne' : 'admin.uploads.readSkipped', { count: res.skipped });
       this.snack.success(msg, { duration: 8000 });
     } catch (e) {
       const reason = e instanceof HttpErrorResponse ? e.error?.reason : null;

@@ -252,8 +252,8 @@ hier steht, was bewusst offen blieb oder eine Entscheidung des Betreibers brauch
 - [ ] GA-06 (G1-001): `WhereNotIgnored` ist auf MariaDB eine abhängige Unterabfrage mit OR + EXISTS je Zeile — EXPLAIN auf Dev mit einem Nutzer mit vielen Ausblendungen; ggf. ohne OR umformen.
 - [ ] GA-07 (G1-006): „abgelaufener Teilen-Link wird ersetzt“ endet im Wettlauf weiter mit 500 (`DbUpdateConcurrencyException`) — fangen, gültigen Link neu lesen.
 - [ ] Z1-002/Z1-003: Kommentare/cref nach den Zerlegungen (Chessable-Refetch/Cache-Rebuild, `MoveComparisonBoard.ReplyTransfers`) nachziehen.
-- [ ] U1: Turnier- und KidHub-App haben keine Nicht-gefunden-Seite (leiten auf „“ um) → weder das einmalige Neuladen (0.940.0) noch der Versionshinweis greifen dort.
-- [ ] Zeit-Test `RunSweepAsync_PausesBetweenFederations_ButNotBeforeTheFirst` ist unter Last rot (kalter Pfad 0,87 s > 120 ms) — Grenze entkoppeln (Aufwärmlauf oder Fake-Delay).
+- [x] (1.192.0, zeigen jetzt `NotFoundComponent`) U1: Turnier- und KidHub-App haben keine Nicht-gefunden-Seite (leiten auf „“ um) → weder das einmalige Neuladen (0.940.0) noch der Versionshinweis greifen dort.
+- [x] (1.192.0, Pause einspeisbar, Test ohne Uhr) Zeit-Test `RunSweepAsync_PausesBetweenFederations_ButNotBeforeTheFirst` ist unter Last rot (kalter Pfad 0,87 s > 120 ms) — Grenze entkoppeln (Aufwärmlauf oder Fake-Delay).
 
 **Dateien > 400 Zeilen ohne eigenen Fund (nur auf Zuruf zerlegen):**
 - Backend: `EbookService` ~1000, `ClubService` ~1000, `MoveComparisonService` 960 (Z1b läuft), `TrainingLinesService` 812, `LeagueController` ~700,
@@ -1394,7 +1394,7 @@ am geratenen `IsLeague`**: ob etwas eine Liga IST, wird geschlossen, ob sein Zei
 fest. `RoundPlanCheckedAt` wird auch bei LEEREM Plan gesetzt (der haeufige Fall) und bei einem
 Netzfehler nicht; `TournamentDirectory:RoundPlanBatchSize` (200) deckelt die Abrufe je Nacht.
 
-## Lange Hilfetexte gehoeren nicht in einen Hover-Tooltip
+## [x] Lange Hilfetexte gehoeren nicht in einen Hover-Tooltip (erledigt 1.192.0: ab 280 Zeichen Dialog, DESIGN 5.11)
 
 Gemeldet 2026-09-07: der Publikums-Hilfetext des Turnierkalenders brach mitten im Satz ab. Ursache
 war die fehlende Hoehenbegrenzung der Tooltip-Flaeche — sie wuchs ueber den Bildschirm hinaus und

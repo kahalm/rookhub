@@ -11,6 +11,26 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.192.0', date: '2026-12-21', changes: [
+      {
+        en: 'Tournament site and KidHub: an unknown address now shows a “page not found” page instead of silently sending you to the start page.',
+        de: 'Turnierseite und KidHub: Eine unbekannte Adresse zeigt jetzt „Seite nicht gefunden“, statt still auf die Startseite zu führen.',
+      },
+      {
+        en: 'Long help texts behind the ? now open in a window of their own that you can read and scroll in peace. Short ones stay a tooltip.',
+        de: 'Lange Hilfetexte hinter dem ? öffnen sich jetzt in einem eigenen Fenster, in dem man in Ruhe lesen und scrollen kann. Kurze bleiben ein Tooltip.',
+      },
+      {
+        en: 'Texts such as “1 game” and “2 games” now use proper singular and plural instead of brackets, in all languages.',
+        de: 'Texte wie „1 Partie“ und „2 Partien“ stehen jetzt in echter Einzahl und Mehrzahl statt mit Klammern, in allen Sprachen.',
+      },
+      {
+        en: 'For contributors: the frontend README explains the five apps, how to start them and how to run the tests.',
+        de: 'Für Mitwirkende: Das README des Frontends erklärt die fünf Oberflächen, das Starten und die Tests.',
+      },
+    ],
+  },
+  {
     version: '1.191.2', date: '2026-12-21', changes: [
       {
         en: 'Internal: a test for expired lesson links failed at random and no longer does.',
