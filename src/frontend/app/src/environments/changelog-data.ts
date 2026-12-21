@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.191.0', date: '2026-12-21', changes: [
+      {
+        en: 'For contributors: one command now starts just the database, the API and the web app, without any other repository. Everything else (tournament crawler, logs, sister sites) can be added when needed. A second command fills the local copy with demo accounts, historic games, puzzles, a repertoire and a small course.',
+        de: 'Für Mitwirkende: Ein Befehl startet jetzt nur Datenbank, API und Oberfläche, ganz ohne weitere Repositories. Alles andere (Turnier-Crawler, Protokolle, Nebenseiten) lässt sich bei Bedarf dazuschalten. Ein zweiter Befehl füllt die lokale Kopie mit Demo-Konten, historischen Partien, Puzzles, einem Repertoire und einem kleinen Kurs.',
+      },
+      {
+        en: 'Developer documentation: the interactive API overview (Swagger) loads again. Two types with the same name had broken it.',
+        de: 'Entwickler-Doku: Die interaktive API-Übersicht (Swagger) lädt wieder. Zwei gleichnamige Typen hatten sie lahmgelegt.',
+      },
+    ],
+  },
+  {
     version: '1.190.4', date: '2026-12-21', changes: [
       {
         en: 'RookHub is open for contributions: the repository on GitHub now has a contribution guide, a working setup guide with an example configuration for local development, and templates for bug reports, suggestions and pull requests.',

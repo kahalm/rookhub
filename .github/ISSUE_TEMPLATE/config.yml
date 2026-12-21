@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Sicherheitslücke / Security issue
+    url: https://github.com/kahalm/rookhub/security/advisories/new
+    about: Bitte privat melden, nicht als Issue / Please report privately, not as an issue
   - name: Discord
     url: https://discord.gg/wczc4BJtMf
     about: Fragen und Austausch / Questions and chat

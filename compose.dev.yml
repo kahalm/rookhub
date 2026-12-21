@@ -1,8 +1,16 @@
 ###############################################################################
-# RookHub full-stack local development (ohne Gluetun/VPN)
+# RookHub: lokale Entwicklung (ohne Gluetun/VPN)
 #
 #   cp .env.dev.example .env.dev      (einmalig; nur Platzhalter für den eigenen Rechner)
-#   docker compose -f compose.dev.yml --env-file .env.dev up --build
+#   docker compose -f compose.dev.yml --env-file .env.dev up -d --build --wait      Datenbank, API, Frontend
+#   docker compose -f compose.dev.yml --env-file .env.dev run --rm seed             Testdaten
+#
+# Alles Weitere hängt an Profilen (`--profile <name>` direkt hinter --env-file, mehrere möglich, oder dauerhaft
+# COMPOSE_PROFILES=full in .env.dev):
+#   crawler   Turnierdaten; braucht das Repo chessresults_crawler als Nachbar-Ordner
+#   logs      Elasticsearch + Kibana
+#   apps      Turnierseite, KidHub, LeagueHub, ClubHub
+#   full      alles zusammen
 ###############################################################################
 
 services:
@@ -13,7 +21,7 @@ services:
     # jedes neue Image, ein Sprung auf 11.9/12 hebt das Datenverzeichnis ohne Weg zurueck an —
     # Upgrades bewusst fahren, vorher ein frischer Dump.
     image: mariadb:11.8
-    container_name: rookhub-mariadb
+    container_name: ${CONTAINER_PREFIX:-rookhub}-mariadb
     restart: unless-stopped
     environment:
       MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD must be set}
@@ -47,10 +55,11 @@ services:
 
   # ── ChessResults Crawler (ohne VPN) ────────────────────────────────────────
   crawler:
+    profiles: [crawler, full]
     build:
       context: ../chessresults_crawler/src/ChessResultsCrawler
       dockerfile: Dockerfile
-    container_name: rookhub-crawler
+    container_name: ${CONTAINER_PREFIX:-rookhub}-crawler
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8080/api/health || exit 1"]
@@ -64,6 +73,7 @@ services:
       elasticsearch:
         # NUR `service_started` — siehe api: der Log-Sink darf den Start nicht blockieren.
         condition: service_started
+        required: false
     environment:
       ConnectionStrings__DefaultConnection: "Server=mariadb;Port=3306;Database=${CRAWLER_DB_NAME};User=${CRAWLER_DB_USER};Password=${CRAWLER_DB_PASSWORD};"
       API_KEY: ${CRAWLER_API_KEY}
@@ -77,14 +87,16 @@ services:
     build:
       context: ./src/api/RookHub.Api
       dockerfile: Dockerfile
-    container_name: rookhub-api
+    container_name: ${CONTAINER_PREFIX:-rookhub}-api
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "curl -fs http://localhost:8080/health || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 40s
+      # Frische Datenbank: beim ersten Start laufen alle Migrationen, das dauert Minuten.
+      start_period: 600s
+      start_interval: 5s
     ports:
       # API_BIND (Vorgabe 127.0.0.1): die Oberflächen erreichen die API über das Compose-Netz.
       # Braucht etwas außerhalb den Port direkt (Schach-Bot, Reverse-Proxy), eine Host-Adresse
@@ -100,12 +112,15 @@ services:
     depends_on:
       mariadb:
         condition: service_healthy
+      # required: false = ohne das Profil (crawler, logs) startet die API trotzdem.
       crawler:
         condition: service_started
+        required: false
       elasticsearch:
         # NUR `service_started`: Elasticsearch ist reiner Log-Sink (Serilog) — auf `service_healthy`
         # startete die API nicht, wenn ES nicht hochkam (ein Log-Problem als Totalausfall).
         condition: service_started
+        required: false
     environment:
       ConnectionStrings__DefaultConnection: "Server=mariadb;Port=3306;Database=${ROOKHUB_DB_NAME};User=${ROOKHUB_DB_USER};Password=${ROOKHUB_DB_PASSWORD};"
       Jwt__Key: ${JWT_KEY:?JWT_KEY must be set}
@@ -244,7 +259,7 @@ services:
     build:
       context: ./src/frontend
       dockerfile: Dockerfile
-    container_name: rookhub-frontend
+    container_name: ${CONTAINER_PREFIX:-rookhub}-frontend
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
@@ -261,17 +276,36 @@ services:
     networks:
       - rookhub
 
+  # ── Testdaten (nur auf Zuruf: `… run --rm seed`) ───────────────────────────
+  # Teilt sich das Netz mit der API: dort ist sie localhost, und nur gegen localhost läuft das Skript.
+  seed:
+    profiles: [seed]
+    image: node:24-alpine
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      ROOKHUB_API: http://localhost:8080
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    volumes:
+      - ./tools/dev-seed:/repo/tools/dev-seed:ro
+      - ./src/frontend/app/e2e/fixtures:/repo/src/frontend/app/e2e/fixtures:ro
+    command: ["node", "/repo/tools/dev-seed/seed.mjs"]
+
   # ── Turnierseite (Angular + nginx) ─────────────────────────────────────────
   # Zweites Angular-Projekt desselben Workspaces (APP_PROJECT=turnier), eigenes Image, eigene
   # Domain — teilt sich API, Datenbank und Anmeldung mit RookHub. Muss im selben Netz liegen,
   # weil der nginx /api/ an den Servicenamen `api` weiterreicht.
   turnier:
+    profiles: [apps, full]
     build:
       context: ./src/frontend
       dockerfile: Dockerfile
       args:
         APP_PROJECT: turnier
-    container_name: rookhub-turnier
+    container_name: ${CONTAINER_PREFIX:-rookhub}-turnier
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
@@ -290,12 +324,13 @@ services:
   # Drittes Angular-Projekt (APP_PROJECT=kidhub), eigene Domain, ohne Anmeldung — Puzzles fuer
   # Kinder ueber /api/kids/*. Muss im selben Netz liegen wie die API (nginx → `api`).
   kidhub:
+    profiles: [apps, full]
     build:
       context: ./src/frontend
       dockerfile: Dockerfile
       args:
         APP_PROJECT: kidhub
-    container_name: rookhub-kidhub
+    container_name: ${CONTAINER_PREFIX:-rookhub}-kidhub
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
@@ -313,12 +348,13 @@ services:
   # ── LeagueHub (Aufstellungs-Prognosen Tiroler Ligen, Angular + nginx) ─────
   # Viertes Angular-Projekt (APP_PROJECT=leaguehub), eigene Domain, vorerst nur Admins — /api/league/*.
   leaguehub:
+    profiles: [apps, full]
     build:
       context: ./src/frontend
       dockerfile: Dockerfile
       args:
         APP_PROJECT: leaguehub
-    container_name: rookhub-leaguehub
+    container_name: ${CONTAINER_PREFIX:-rookhub}-leaguehub
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
@@ -336,12 +372,13 @@ services:
   # ── ClubHub (Kartei der Kinder und Jugendlichen, Angular + nginx) ─────────
   # Fünftes Angular-Projekt (APP_PROJECT=clubhub), eigene Domain, nur Trainer und Leitung — /api/club/*.
   clubhub:
+    profiles: [apps, full]
     build:
       context: ./src/frontend
       dockerfile: Dockerfile
       args:
         APP_PROJECT: clubhub
-    container_name: rookhub-clubhub
+    container_name: ${CONTAINER_PREFIX:-rookhub}-clubhub
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
@@ -358,8 +395,9 @@ services:
 
   # ── Elasticsearch ──────────────────────────────────────────────────────────
   elasticsearch:
+    profiles: [logs, full]
     image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
-    container_name: rookhub-elasticsearch
+    container_name: ${CONTAINER_PREFIX:-rookhub}-elasticsearch
     restart: unless-stopped
     environment:
       - discovery.type=single-node
@@ -390,8 +428,9 @@ services:
 
   # ── Kibana ────────────────────────────────────────────────────────────────
   kibana:
+    profiles: [logs, full]
     image: docker.elastic.co/kibana/kibana:8.17.0
-    container_name: rookhub-kibana
+    container_name: ${CONTAINER_PREFIX:-rookhub}-kibana
     restart: unless-stopped
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
@@ -419,10 +458,11 @@ services:
 
   # ── Kibana Data Views Init (idle sidecar — bleibt running fuer Arcane) ────
   kibana-init:
+    profiles: [logs, full]
     build:
       context: .
       dockerfile: kibana-init/Dockerfile
-    container_name: rookhub-kibana-init
+    container_name: ${CONTAINER_PREFIX:-rookhub}-kibana-init
     restart: unless-stopped
     depends_on:
       kibana:
@@ -438,9 +478,11 @@ networks:
   # rookhub-api den piratechess-api Container per DNS-Namen erreicht. Muss
   # existieren, bevor dieser Stack hochfaehrt (piratechess_docker zuerst
   # starten, oder manuell `docker network create chessable-bridge`).
+  # Ohne Chessable: CHESSABLE_BRIDGE_EXTERNAL=false und ein eigener Name (so in .env.dev.example), dann legt
+  # Compose ein eigenes Netz an.
   chessable-bridge:
-    external: true
-    name: chessable-bridge
+    external: ${CHESSABLE_BRIDGE_EXTERNAL:-true}
+    name: ${CHESSABLE_BRIDGE_NAME:-chessable-bridge}
 
 volumes:
   ebooks-data:

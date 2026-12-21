@@ -271,7 +271,7 @@ sobald eine Regel mehr Meldungen hat als in `app/eslint-baseline.json` — neue 
 nach Abbau `npm run lint:ratchet:update`, eine auf 0 gesunkene Regel auf `'error'` (Details: `docs/ci.md`, Abschnitt
 „ESLint-Ratsche“).
 
-Fuer den vollen Stack: `docker compose -f compose.dev.yml --env-file .env.dev up --build` im rookhub Root.
+Fuer den vollen Stack: `docker compose -f compose.dev.yml --env-file .env.dev --profile full up -d --build --wait` im rookhub Root (ohne `--profile`: nur Datenbank, API, Frontend).
 
 ### Unit-Tests / Headless-Browser (`karma.conf.js`)
 

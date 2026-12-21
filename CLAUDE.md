@@ -180,7 +180,8 @@ Diese Datei lädt in JEDE Sitzung — sie enthält nur Arbeitsregeln, Befehle un
 ## Projektstruktur
 
 ```
-compose.dev.yml             Dev-Stack ohne VPN (MariaDB + Crawler + API + Frontend)
+compose.dev.yml             Dev-Stack ohne VPN (MariaDB + API + Frontend; Rest über Profile crawler/logs/apps/full)
+tools/dev-seed/             Testdaten für den lokalen Stack (Compose-Dienst `seed`, nur gegen localhost)
 compose.vpn.yml             Prod-Stack mit Gluetun VPN (WireGuard)
 init-db.sh                  Erstellt beide DBs + User beim ersten MariaDB-Start
 .env.dev.example            Umgebungsvariablen-Template (Development)
@@ -220,8 +221,9 @@ tests/
 
 ### Kompletter Stack via Docker
 ```bash
-# Development (ohne VPN); .env.dev einmalig aus .env.dev.example anlegen, Netz: docker network create chessable-bridge
-docker compose -f compose.dev.yml --env-file .env.dev up --build
+# Development (ohne VPN); .env.dev einmalig aus .env.dev.example anlegen. Ohne --profile nur MariaDB + API + Frontend
+docker compose -f compose.dev.yml --env-file .env.dev --profile full up -d --build --wait
+docker compose -f compose.dev.yml --env-file .env.dev run --rm seed    # Testdaten
 
 # Production (mit Gluetun VPN):
 docker compose -f compose.vpn.yml --env-file .env.vpn up --build

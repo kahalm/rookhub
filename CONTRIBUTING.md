@@ -6,7 +6,7 @@ Fragen vorab? [Discord](https://discord.gg/wczc4BJtMf) oder ein Issue. Bei grö�
 
 ## Ablauf
 
-1. Repository auf GitHub forken und klonen, dazu `chessresults_crawler` als Nachbar-Ordner (siehe [README](README.md#schnellstart)).
+1. Repository auf GitHub forken und den Fork klonen.
 2. Im Fork einen Branch anlegen, nicht auf `master` arbeiten: `git switch -c fix/kurzer-name`.
 3. Ändern, Test dazuschreiben, Tests laufen lassen.
 4. Pull Request gegen `master` von `kahalm/rookhub` öffnen und die Vorlage ausfüllen.
@@ -19,7 +19,7 @@ Ein Pull Request braucht grüne Tests (Check `tests-ok`) und eine Freigabe des M
 
 ## Einrichten
 
-Docker mit Compose genügt, um alles zu starten: [README, Schnellstart](README.md#schnellstart). Für die Arbeit am Code zusätzlich das .NET SDK 10, Node.js 24 und Chrome oder Chromium (für die Frontend-Tests).
+Docker mit Compose genügt, um Datenbank, API und Frontend zu starten und mit Testdaten zu füllen: [README, Schnellstart](README.md#schnellstart). Weitere Repositories braucht es dafür nicht. Für die Arbeit am Code zusätzlich das .NET SDK 10, Node.js 24 und Chrome oder Chromium (für die Frontend-Tests).
 
 Am Frontend arbeitet es sich am schnellsten mit dem laufenden Dev-Stack und dem Entwicklungsserver daneben:
 
@@ -89,7 +89,7 @@ Das Repo enthält eine `CLAUDE.md` und Regeln unter `.claude/`. Für Beitragende
 
 ## Sicherheitslücken
 
-Bitte **nicht** als öffentliches Issue oder im Discord melden, sondern per E-Mail an die Kontaktadresse im [Impressum](https://rookhub.org/impressum) der App.
+Bitte **nicht** als öffentliches Issue oder im Discord melden, sondern privat über GitHub: Reiter „Security“ → [„Report a vulnerability“](https://github.com/kahalm/rookhub/security/advisories/new). Wer kein GitHub-Konto hat, schreibt an die Kontaktadresse im [Impressum](https://rookhub.org/impressum) der App.
 
 ## Lizenz
 

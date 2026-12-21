@@ -1481,6 +1481,30 @@ public class DeploymentConfigTests
             Assert.DoesNotContain("PermitScale", ReadRepoFile(file));
     }
 
+    /// <summary>
+    /// Der einfache Befehl aus der README startet nur Datenbank, API und Frontend, auch ohne das Nachbar-Repo des
+    /// Crawlers. Ein neuer Dienst ohne Profil oder ein Pflicht-<c>depends_on</c> auf einen Profil-Dienst bräche das.
+    /// </summary>
+    [Fact]
+    public void DevCompose_StartsOnlyTheSmallStackWithoutProfiles()
+    {
+        var compose = ReadRepoFile("compose.dev.yml");
+        var services = compose[compose.IndexOf("\nservices:\n", StringComparison.Ordinal)..compose.IndexOf("\nnetworks:\n", StringComparison.Ordinal)];
+        var names = Regex.Matches(services, @"(?m)^  ([a-z0-9-]+):$").Select(m => m.Groups[1].Value).ToList();
+        var optional = names.Where(n => ServiceBlock(compose, n).Contains("\n    profiles: [")).ToList();
+
+        Assert.Equal(["api", "frontend", "mariadb"], names.Except(optional).Order(StringComparer.Ordinal));
+        Assert.All(optional.Where(n => n != "seed"), n => Assert.Matches(@"profiles: \[\w+, full\]", ServiceBlock(compose, n)));
+
+        var api = ServiceBlock(compose, "api");
+        foreach (var dependency in new[] { "crawler", "elasticsearch" })
+            Assert.Matches($@"(?m)^      {dependency}:\n(        .*\n)*?        required: false$", api);
+
+        // Das Testdaten-Skript läuft nur gegen localhost — im Netz der API ist sie das.
+        Assert.Contains("network_mode: service:api", ServiceBlock(compose, "seed"));
+        Assert.Contains("ROOKHUB_API: http://localhost:8080", ServiceBlock(compose, "seed"));
+    }
+
     [Fact]
     public void E2eStack_UsesFixedSubnet()
     {

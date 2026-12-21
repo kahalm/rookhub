@@ -27,6 +27,10 @@ api:
   - 'tests/**'
   - 'scripts/**'
   - 'init-db.sh'
+  # Der lokale Entwicklungs-Stack (DeploymentConfigTests, SecretConfigCheckTests) und seine Testdaten (Job `test-scripts`)
+  - 'compose.dev.yml'
+  - '.env.dev.example'
+  - 'tools/dev-seed/**'
   - 'tools/LibraryImport/**'
   - 'tools/ScoresheetBench/**'
   - 'tools/DiagramCli/**'

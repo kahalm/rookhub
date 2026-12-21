@@ -58,7 +58,7 @@ Weitere Nachbar-Repos, zum Entwickeln nicht noetig: [`piratechess_docker`](https
 ## Voraussetzungen
 
 - [Docker](https://docs.docker.com/get-docker/) + Docker Compose
-- Das Repository [chessresults_crawler](https://github.com/kahalm/chessresults_crawler) als Nachbar-Verzeichnis (`compose.dev.yml` baut den Crawler daraus):
+- Nur fuer den vollen Stack mit Turnierdaten: das Repository [chessresults_crawler](https://github.com/kahalm/chessresults_crawler) als Nachbar-Verzeichnis:
   ```
   git/
     rookhub/              # dieses Repo
@@ -68,41 +68,33 @@ Weitere Nachbar-Repos, zum Entwickeln nicht noetig: [`piratechess_docker`](https
 
 ## Schnellstart
 
-### 1. Repository klonen
+Zum Entwickeln genuegen Datenbank, API und Frontend.
+
+### 1. Klonen und einrichten
 
 ```bash
 git clone https://github.com/kahalm/rookhub.git
-git clone https://github.com/kahalm/chessresults_crawler.git
-```
-
-### 2. Environment einrichten
-
-Entwicklung (ohne VPN):
-
-```bash
 cd rookhub
-cp .env.dev.example .env.dev              # Platzhalter, nur fuer den eigenen Rechner
-docker network create chessable-bridge    # einmalig: externes Netz, das compose.dev.yml erwartet
+cp .env.dev.example .env.dev    # Platzhalter, nur fuer den eigenen Rechner
 ```
 
-Fuer einen Admin-Zugang vor dem ersten Start in `.env.dev` ein eigenes `ADMIN_PASSWORD` eintragen; mit dem Platzhalter legt die API keinen Admin an. Ein normales Konto laesst sich auch ohne Admin registrieren.
+In `.env.dev` ein eigenes `ADMIN_PASSWORD` eintragen (mindestens 8 Zeichen). Mit dem Platzhalter legt die API keinen Admin an, und die Testdaten brauchen ihn. Sind die Ports 8085, 5001 oder 3307 schon belegt, dort auch `FRONTEND_PORT`, `API_PORT` oder `DB_EXTERNAL_PORT` aendern.
 
-Produktion (mit VPN):
+### 2. Starten
 
 ```bash
-cp .env.vpn.example .env.vpn
-# WICHTIG: In .env.vpn echte Passwoerter, JWT_KEY, ENCRYPTION_KEY und VPN-Schluessel eintragen!
+docker compose -f compose.dev.yml --env-file .env.dev up -d --build --wait
 ```
 
-### 3. Stack starten
+Der Befehl kehrt zurueck, sobald alles bereit ist. Beim ersten Mal dauert das einige Minuten: Er baut die Images und legt die Datenbank an.
+
+### 3. Testdaten (empfohlen)
 
 ```bash
-# Development (ohne VPN):
-docker compose -f compose.dev.yml --env-file .env.dev up --build
-
-# Production (mit Gluetun VPN):
-docker compose -f compose.vpn.yml --env-file .env.vpn up --build
+docker compose -f compose.dev.yml --env-file .env.dev run --rm seed
 ```
+
+Legt zwei Konten (`demo_anna`, `demo_bernd`; das Passwort steht am Ende der Ausgabe), drei historische Partien, ein Repertoire, Puzzles und einen kleinen Kurs an. Mehrfach ausfuehren schadet nicht. Das Skript laeuft nur gegen localhost.
 
 ### 4. Zugriff
 
@@ -110,9 +102,32 @@ docker compose -f compose.vpn.yml --env-file .env.vpn up --build
 |--------|-----|
 | Frontend | http://localhost:8085 |
 | RookHub API + Swagger | http://localhost:5001/swagger |
-| Kibana (Logs-Dashboard) | http://localhost:5601 |
-| Elasticsearch | http://localhost:9200 |
-| MariaDB | `localhost:3307` (User/Passwoerter siehe `.env`-Datei) |
+| MariaDB | `localhost:3307` (User/Passwoerter siehe `.env.dev`) |
+
+Anhalten: `docker compose -f compose.dev.yml --env-file .env.dev down`, mit `-v` samt Datenbank. Wer mit Profil gestartet hat, gibt es auch hier an.
+
+### Voller Stack
+
+Alles Weitere haengt an Profilen. `--profile` steht vor `up`, mehrere sind moeglich; dauerhaft geht es mit `COMPOSE_PROFILES=full` in `.env.dev`.
+
+```bash
+docker compose -f compose.dev.yml --env-file .env.dev --profile full up -d --build --wait
+```
+
+| Profil | Startet zusaetzlich | URL |
+|--------|---------------------|-----|
+| `crawler` | Crawler fuer Turnierdaten; vorher `git clone https://github.com/kahalm/chessresults_crawler.git` neben `rookhub/` | nur im Docker-Netz |
+| `logs` | Elasticsearch und Kibana | http://localhost:9200, http://localhost:5601 |
+| `apps` | Turnierseite, KidHub, LeagueHub, ClubHub | http://localhost:8093, :8096, :8100, :8102 |
+| `full` | alles zusammen | |
+
+### Produktion (mit VPN)
+
+```bash
+cp .env.vpn.example .env.vpn
+# WICHTIG: In .env.vpn echte Passwoerter, JWT_KEY, ENCRYPTION_KEY und VPN-Schluessel eintragen!
+docker compose -f compose.vpn.yml --env-file .env.vpn up --build
+```
 
 ## Compose-Konfiguration
 
@@ -130,6 +145,7 @@ Es gibt zwei eigenstaendige Compose-Dateien — kein Overlay, jeweils vollstaend
 | Crawler-Netzwerk | Direkt im Docker-Netzwerk | Via `network_mode: service:gluetun` |
 | Crawler-Adresse | `http://crawler:8080` | `http://gluetun:8080` |
 | `ASPNETCORE_ENVIRONMENT` | `Development` | `Production` |
+| Umfang | Datenbank, API, Frontend; Rest ueber Profile | alles |
 | Zusaetzliche Services | — | Gluetun (WireGuard VPN) |
 
 ### Environment-Dateien
@@ -193,7 +209,7 @@ curl -s 'http://localhost:5601/api/data_views' -H 'kbn-xsrf: true'
 **Kibana-Init (`init-kibana.sh`):** Ein One-Shot-Container (`kibana-init`) legt beim `up` die Data Views + das Dashboard an. Seit v0.23.3 mit `allowNoIndex:true` — die Data Views entstehen auch dann, wenn beim init-Lauf noch kein Log-Index existiert (frischer Stack). Falls Kibana doch leer ist, init manuell nachziehen:
 
 ```bash
-docker start -a rookhub-kibana-init
+docker start -a rookhub-kibana-init    # Name = CONTAINER_PREFIX aus .env.dev + -kibana-init
 # oder ohne Docker-Zugriff, direkt gegen den Host-Port:
 sed 's#http://kibana:5601#http://localhost:5601#g' init-kibana.sh | sh
 ```
@@ -263,7 +279,7 @@ Auto-Migration ist aktiv — beim Container-Start werden Migrations automatisch 
 
 ```
 rookhub/
-  compose.dev.yml           Dev-Stack (MariaDB + Crawler + API + Frontend)
+  compose.dev.yml           Dev-Stack (MariaDB + API + Frontend; Crawler, Logs, Nebenseiten ueber Profile)
   compose.vpn.yml           Prod-Stack mit Gluetun VPN
   .env.dev.example          Dev-Environment-Template (nach .env.dev kopieren)
   .env.vpn.example          Prod-Environment-Template

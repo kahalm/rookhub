@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.OpenApi;
 using RookHub.Api.Services;
 
@@ -29,6 +30,9 @@ public static class ControllersSetup
         services.AddSwaggerGen(c =>
         {
             c.SwaggerDoc("v1", new OpenApiInfo { Title = "RookHub API", Version = "v1" });
+            // Schema-Name = voller Typname statt nur „FailRequest": gleichnamige (auch verschachtelte) Typen ließen
+            // sonst das ganze Dokument mit 500 scheitern. OpenAPI erlaubt in Namen nur A-Z a-z 0-9 . _ -
+            c.CustomSchemaIds(t => Regex.Replace(t.ToString().Replace("RookHub.Api.", ""), "[^A-Za-z0-9._-]+", "_"));
             c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
             {
                 Description = "JWT Authorization header using the Bearer scheme",

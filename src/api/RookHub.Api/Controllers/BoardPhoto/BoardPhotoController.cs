@@ -23,7 +23,7 @@ public class BoardPhotoController(BoardPhotoService service) : BaseApiController
     [HttpPost]
     [RequestSizeLimit(BoardPhotoService.MaxUploadBytes + 64 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = BoardPhotoService.MaxUploadBytes + 64 * 1024)]
-    public async Task<ActionResult<BoardPhotoResultDto>> Read([FromForm] IFormFile? file, [FromForm] string? corners, CancellationToken ct)
+    public async Task<ActionResult<BoardPhotoResultDto>> Read(IFormFile? file, [FromForm] string? corners, CancellationToken ct)
     {
         if (file is not { Length: > 0 }) return Refuse(StatusCodes.Status400BadRequest, "noFile");
         if (file.Length > BoardPhotoService.MaxUploadBytes) return Refuse(StatusCodes.Status400BadRequest, "tooLarge");
