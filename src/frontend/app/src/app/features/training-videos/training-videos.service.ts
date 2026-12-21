@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, distinctUntilChanged, map, of, shareReplay, skip, tap } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { publicOrigin } from '../../core/partner-site';
 
 /**
  * Trainerstunden (Trainingsvideos, privat je Konto): Stundenliste, Stunde mit Segmenten, Suche nach Stellung/Text,
@@ -342,7 +343,7 @@ export class TrainingVideosService {
 
   /** Die Adresse zum Weitergeben. */
   shareUrl(token: string): string {
-    return `${window.location.origin}/tl/${token}`;
+    return `${publicOrigin()}/tl/${token}`;
   }
 }
 

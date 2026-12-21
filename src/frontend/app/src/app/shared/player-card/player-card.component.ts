@@ -16,6 +16,7 @@ import { OpeningTreeComponent } from './opening-tree.component';
 import { TreeFilterBarComponent } from './tree-filter-bar.component';
 import { TrainingLinesComponent } from './training-lines.component';
 import { copyText } from '../clipboard.util';
+import { familyHost } from '../../core/partner-site';
 
 type Show = 'w' | 's' | 'b';
 
@@ -615,7 +616,7 @@ export class PlayerCardComponent {
  */
 export function ligaFotosUrl(name: string | null | undefined, host: string): string | null {
   const n = (name ?? '').trim();
-  const parts = (host ?? '').toLowerCase().split('.');
+  const parts = familyHost((host ?? '').toLowerCase()).split('.');
   if (!n || parts.length < 3 || parts[0].endsWith('-dev') || /^\d+$/.test(parts[parts.length - 1])) return null;
   return `https://ligafotos.${parts.slice(1).join('.')}/#spieler=${encodeURIComponent(n)}`;
 }

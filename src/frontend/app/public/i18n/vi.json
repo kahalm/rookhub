@@ -419,7 +419,7 @@
       "offlineInfo": "Bài tập, khóa học và bài tập hàng ngày đã tải sẵn vẫn hoạt động khi ngoại tuyến. Lời giải của bạn được lưu trên thiết bị và tự đồng bộ khi bạn trực tuyến trở lại.",
       "hintsTitle": "Thiết bị của bạn đang trực tuyến nhưng không kết nối được máy chủ RookHub. Nguyên nhân có thể:",
       "hint1": "Kiểm tra kết nối internet của thiết bị (Wi-Fi / dữ liệu di động).",
-      "hint2": "VPN, trình chặn quảng cáo hoặc tính năng “Threat Protection” (vd. NordVPN, AdGuard) có thể đang chặn RookHub qua DNS — hãy thử tắt tạm thời hoặc thêm rookhub.oberschmid.homes làm ngoại lệ.",
+      "hint2": "VPN, trình chặn quảng cáo hoặc tính năng “Threat Protection” (vd. NordVPN, AdGuard) có thể đang chặn RookHub qua DNS — hãy thử tắt tạm thời hoặc thêm {{host}} làm ngoại lệ.",
       "hint3": "Trên Android, đặt “Private DNS” thành “Automatic” (Settings → Network & internet).",
       "hint4": "Nếu vẫn lỗi, máy chủ có thể đang tạm ngừng — vui lòng thử lại sau."
     }

@@ -15,7 +15,7 @@ namespace RookHub.Tools.LibraryImport.Commands;
 /// </summary>
 internal static class LeagueImportCommand
 {
-    private const string UserAgent = "RookHub-LeagueHub/1.0 (+https://rookhub.oberschmid.homes)";
+    private const string UserAgent = "RookHub-LeagueHub/1.0 (+https://rookhub.org)";
 
     private static ServiceProvider Http()
     {

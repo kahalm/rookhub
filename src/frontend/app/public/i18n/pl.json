@@ -419,7 +419,7 @@
       "offlineInfo": "Wcześniej pobrane zadania, kursy i zadanie dnia działają dalej offline. Twoje rozwiązania są zapisywane na urządzeniu i synchronizowane automatycznie, gdy znów będziesz online.",
       "hintsTitle": "Twoje urządzenie jest online, ale serwer RookHub jest nieosiągalny. Możliwe przyczyny:",
       "hint1": "Sprawdź połączenie internetowe urządzenia (Wi-Fi / dane komórkowe).",
-      "hint2": "VPN, bloker reklam lub funkcja „Threat Protection” (np. NordVPN, AdGuard) może blokować RookHub przez DNS — spróbuj ją na chwilę wyłączyć albo dodaj rookhub.oberschmid.homes jako wyjątek.",
+      "hint2": "VPN, bloker reklam lub funkcja „Threat Protection” (np. NordVPN, AdGuard) może blokować RookHub przez DNS — spróbuj ją na chwilę wyłączyć albo dodaj {{host}} jako wyjątek.",
       "hint3": "Na Androidzie ustaw „Prywatny DNS” na „Automatycznie” (Ustawienia → Sieć i internet).",
       "hint4": "Jeśli problem nie ustępuje, serwer może być chwilowo niedostępny — spróbuj ponownie później."
     }

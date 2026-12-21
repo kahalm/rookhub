@@ -18,6 +18,7 @@ import { AnalysisTitleHint } from './analysis-title.util';
 import type { DeepStored } from '../games/deep-analysis.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { copyText } from '../../shared/clipboard.util';
+import { publicOrigin } from '../../core/partner-site';
 
 /** Was an externen Engines da ist — entscheidet, ob „Im Hintergrund analysieren" angeboten wird. */
 export interface PositionMenuEngines {
@@ -149,7 +150,7 @@ export class PositionMenuComponent {
 
   /** Am Handy das Teilen-Blatt des Geräts, am PC (oder ohne Web-Share) der Link in die Zwischenablage. */
   share(): void {
-    const url = positionShareUrl(location.origin, this.fen(), this.orientation(), this.shareTitle());
+    const url = positionShareUrl(publicOrigin(), this.fen(), this.orientation(), this.shareTitle());
     const nav = navigator as Navigator & { share?: (data: ShareData) => Promise<void> };
     if (typeof nav.share === 'function' && this.coarsePointer()) {
       nav.share({ url, title: this.translate.instant('analysis.menu.shareTitle') }).catch((e: unknown) => {

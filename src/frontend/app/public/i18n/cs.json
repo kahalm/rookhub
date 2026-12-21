@@ -419,7 +419,7 @@
       "offlineInfo": "Předem načtené úlohy, kurzy a úloha dne fungují i offline. Vaše řešení se ukládají v zařízení a po opětovném připojení se automaticky synchronizují.",
       "hintsTitle": "Vaše zařízení je online, ale server RookHub je nedostupný. Možné příčiny:",
       "hint1": "Zkontrolujte internetové připojení zařízení (Wi-Fi / mobilní data).",
-      "hint2": "VPN, blokátor reklam nebo funkce „Threat Protection“ (např. NordVPN, AdGuard) může RookHub blokovat přes DNS — zkuste ji krátce vypnout nebo přidejte rookhub.oberschmid.homes jako výjimku.",
+      "hint2": "VPN, blokátor reklam nebo funkce „Threat Protection“ (např. NordVPN, AdGuard) může RookHub blokovat přes DNS — zkuste ji krátce vypnout nebo přidejte {{host}} jako výjimku.",
       "hint3": "V Androidu nastavte „Soukromé DNS“ na „Automaticky“ (Nastavení → Síť a internet).",
       "hint4": "Pokud problém přetrvává, server může být dočasně mimo provoz — zkuste to prosím později."
     }

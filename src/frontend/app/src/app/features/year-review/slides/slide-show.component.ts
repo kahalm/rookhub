@@ -10,6 +10,7 @@ import { canvasMeasure } from './slide-draw';
 import { loadSlideFonts } from './slide-fonts';
 import { SlideGalleryComponent } from './slide-gallery.component';
 import { buildSlides, slideIds } from './slides';
+import { publicOrigin } from '../../../core/partner-site';
 
 /** Folien eines Rückblicks: auf der eigenen Seite samt Bildern zum Teilen, beim öffentlichen Link (`only`) nur die Folien als Bühne. */
 @Component({
@@ -55,7 +56,7 @@ export class SlideShowComponent {
     const lang = this.translate.currentLang() || 'en';
     this.texts();
     return buildSlides({
-      review: this.review(), lang, measure: this.measure, host: location.host,
+      review: this.review(), lang, measure: this.measure, host: new URL(publicOrigin()).host,
       t: (key, params) => this.translate.instant(key, params),
     });
   });

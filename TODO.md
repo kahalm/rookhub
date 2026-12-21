@@ -1741,7 +1741,7 @@ Eskalationsstufen, wenn trotz Selbstheilung viele Clients einen kaputten SW-/Cac
   - [ ] CI-Secrets setzen: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`
   - [ ] AAB bauen: GH-Action „Build Android TWA" (manuell) oder `bubblewrap build`
   - [ ] Play-Listing: Beschreibung, Icon 512, Feature-Graphic 1024×500, ≥2 Screenshots
-  - [ ] Datenschutz-URL in Play Console: `https://rookhub.oberschmid.homes/privacy`
+  - [ ] Datenschutz-URL in Play Console: `https://rookhub.org/privacy`
   - [ ] Data-Safety-Formular ausfüllen (gemäß Datenschutzerklärung)
 
 - [~] **RBAC-Ausbau: echtes Rollen-/Berechtigungssystem** (Feature, mittel–groß; Skizze 2026-06-19) — **Phasen 1–4 ERLEDIGT (v0.292.0–0.292.3, 2026-07-12).** 1) Role/UserRole/RolePermission + Migration + Permissions-Konstanten + RoleSeeder (v0.292.0) · 2) HasPermission-Attribut + PermissionPolicyProvider/-Handler, alle `[Authorize(Roles=Admin)]`→Bereichs-Permissions (v0.292.1) · 3) JWT-perm-Claims + Frontend `has()`/`permissionGuard` (v0.292.2) · 4) Admin-Tab „Rollen" (Rollen-CRUD + Permission-Auswahl + Nutzer-Zuweisung), `RolesManage`/`RoleAdminService`/`RolesAdminController` (v0.292.3). **OFFEN (bewusste User-Entscheidung, zurückgestellt):** `AppUser.IsAdmin`-Spalte NICHT entfernt — bleibt Sync-Quelle der admin-Rollenmitgliedschaft (via toggle-admin + RoleSeeder). Ein späteres Ablösen wäre eine eigene Migration (admin-Zuweisung nur noch über die Rollen-UI). Skizze unten zur Referenz.

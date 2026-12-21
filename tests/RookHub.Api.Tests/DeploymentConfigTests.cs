@@ -576,7 +576,7 @@ public class DeploymentConfigTests
             Assert.Equal("leaguehub", Site(host));
         foreach (var host in new[] { "tournament.oberschmid.homes", "turnier.oberschmid.homes", "turnier-dev.oberschmid.homes" })
             Assert.Equal("turnier", Site(host));
-        foreach (var host in new[] { "rookhub.oberschmid.homes", "rookhub-dev.oberschmid.homes", "localhost", "172.18.0.5" })
+        foreach (var host in new[] { "rookhub.org", "rookhub.oberschmid.homes", "rookhub-dev.oberschmid.homes", "localhost", "172.18.0.5" })
             Assert.Equal("", Site(host));
 
         var og = Regex.Match(nginx, @"location ~ \^/\(g\|cg\|t\|puzzles[^)]*\)\(/\|\$\)[^{\n]* \{(?<body>.*?)\n    \}", RegexOptions.Singleline);
@@ -594,6 +594,20 @@ public class DeploymentConfigTests
         // Teilen-Links mit Vorschau (2026-11-09) stehen ebenfalls auf no-cache, must-revalidate
         Assert.Contains("|r|w|s|partie|tl|ga|explorer)(/|$)", cache.Groups["body"].Value);
         Assert.Contains("~^/(index\\.html|", cache.Groups["body"].Value);
+    }
+
+    /// <summary>
+    /// Zwei Adressen (rookhub.org + alte Adresse, 1.189.0): nur www wird weitergeleitet, und zwar auf ein FESTES Ziel. Die alte
+    /// Adresse darf es nicht — RepCheck, die installierte App und die Engine-Provider rufen dort die API auf.
+    /// </summary>
+    [Fact]
+    public void Nginx_RedirectsOnlyWww_NeverTheLegacyAddress()
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        Assert.Contains("if ($host = www.rookhub.org) { return 308 https://rookhub.org$request_uri; }", nginx);
+        var code = string.Join('\n', nginx.Split('\n').Where(l => !l.TrimStart().StartsWith('#')));
+        Assert.DoesNotContain("rookhub.oberschmid.homes", code);
+        Assert.DoesNotMatch(@"return 30\d \S*\$(host|http_host)", code);
     }
 
     /// <summary>
@@ -1416,7 +1430,7 @@ public class DeploymentConfigTests
             .Select(m => new Regex(m.Groups["re"].Value, RegexOptions.IgnoreCase)).ToList();
         Assert.NotEmpty(switches);
         bool Off(string host) => switches.Any(r => r.IsMatch(host));
-        foreach (var other in new[] { "rookhub.oberschmid.homes", "rookhub-dev.oberschmid.homes", "kidhub.oberschmid.homes",
+        foreach (var other in new[] { "rookhub.org", "rookhub.oberschmid.homes", "rookhub-dev.oberschmid.homes", "kidhub.oberschmid.homes",
                      "kidhub-dev.oberschmid.homes", "leaguehub.oberschmid.homes", "leaguehub-dev.oberschmid.homes" })
             Assert.True(Off(other), $"Kacheln auf {other} noch offen");
         foreach (var tournament in new[] { "tournament.oberschmid.homes", "turnier.oberschmid.homes", "turnier-dev.oberschmid.homes",

@@ -241,7 +241,7 @@
       "offlineInfo": "Az előre letöltött feladványok, tanfolyamok és a napi feladvány offline is működnek. A megoldásaid az eszközön tárolódnak, és automatikusan szinkronizálódnak, amint újra online vagy.",
       "hintsTitle": "Az eszközöd online, de a RookHub-szerver nem érhető el. Lehetséges okok:",
       "hint1": "Ellenőrizd az eszköz internetkapcsolatát (Wi-Fi / mobiladat).",
-      "hint2": "Egy VPN, reklámblokkoló vagy „Threat Protection”-funkció (pl. NordVPN, AdGuard) DNS-en keresztül blokkolhatja a RookHubot — kapcsold ki próbaképpen rövid időre, vagy vedd fel kivételként a rookhub.oberschmid.homes címet.",
+      "hint2": "Egy VPN, reklámblokkoló vagy „Threat Protection”-funkció (pl. NordVPN, AdGuard) DNS-en keresztül blokkolhatja a RookHubot — kapcsold ki próbaképpen rövid időre, vagy vedd fel kivételként a {{host}} címet.",
       "hint3": "Androidon állítsd a „Privát DNS”-t „Automatikus”-ra (Beállítások → Hálózat és internet).",
       "hint4": "Ha a probléma továbbra is fennáll, a szerver lehet, hogy átmenetileg nem elérhető — próbáld meg később újra."
     }

@@ -197,7 +197,7 @@ Ausgabezeile `{ "time": ms, "depth": n, "nodes": n, "pvs": [ { "moves": [uci…]
 
 ## 5. Provider-Seite (`engine-provider/`)
 
-- `.env`: neue Variable `ROOKHUB_URL=https://rookhub.oberschmid.homes`. Setzt der Entrypoint
+- `.env`: neue Variable `ROOKHUB_URL=https://rookhub.org`. Setzt der Entrypoint
   `LICHESS_URL` **und** `BROKER_URL` darauf (ausdrücklich gesetzte Werte gewinnen) und reicht sie als
   `--lichess`/`--broker` durch. `ROOKHUB_API_TOKEN=rkh_…` wird zu `LICHESS_API_TOKEN`, wenn dieses
   leer ist (der Provider kennt nur den Lichess-Namen). `preflight.py` prüft dann gegen

@@ -62,7 +62,7 @@ Frontend (dieses Projekt)  --/api/-->  RookHub API (.NET)  --proxy-->  Crawler A
 
 | Projekt | Quelle | Bundle | Image | Domain |
 |---------|--------|--------|-------|--------|
-| `app` | `src/` | `dist/app/browser` | `rookhub-frontend` | rookhub(-dev).oberschmid.homes |
+| `app` | `src/` | `dist/app/browser` | `rookhub-frontend` | rookhub.org (Hauptadresse, 1.189.0), rookhub(-dev).oberschmid.homes |
 | `turnier` | `src-turnier/` | `dist/turnier/browser` | `rookhub-turnier` | turnier(-dev).oberschmid.homes |
 | `kidhub` | `src-kidhub/` | `dist/kidhub/browser` | `rookhub-kidhub` | kidhub(-dev).oberschmid.homes (Kinderseite, spielbar ohne Konto) |
 | `leaguehub` | `src-leaguehub/` | `dist/leaguehub/browser` | `rookhub-leaguehub` | leaguehub(-dev).oberschmid.homes (Aufstellungs-Prognosen Tiroler Ligen + Vereins-Datenbank, Admins und die Vereinsgruppe; Teilen-Links `/s/:token` ohne Konto) |

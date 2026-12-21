@@ -419,7 +419,7 @@
       "offlineInfo": "Puzzle, kursus, dan puzzle harian yang sudah dimuat tetap berfungsi offline. Solusi Anda disimpan di perangkat dan disinkronkan otomatis saat Anda kembali online.",
       "hintsTitle": "Perangkat Anda online, tetapi server RookHub tidak dapat dijangkau. Kemungkinan penyebab:",
       "hint1": "Periksa koneksi internet perangkat (Wi-Fi / data seluler).",
-      "hint2": "VPN, pemblokir iklan, atau fitur “Threat Protection” (mis. NordVPN, AdGuard) mungkin memblokir RookHub melalui DNS — coba nonaktifkan sebentar atau tambahkan rookhub.oberschmid.homes sebagai pengecualian.",
+      "hint2": "VPN, pemblokir iklan, atau fitur “Threat Protection” (mis. NordVPN, AdGuard) mungkin memblokir RookHub melalui DNS — coba nonaktifkan sebentar atau tambahkan {{host}} sebagai pengecualian.",
       "hint3": "Di Android, atur “Private DNS” ke “Automatic” (Settings → Network & internet).",
       "hint4": "Jika masalah berlanjut, server mungkin sedang mati sementara — silakan coba lagi nanti."
     }

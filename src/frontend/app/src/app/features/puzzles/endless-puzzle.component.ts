@@ -50,6 +50,7 @@ import { configOverridesFromQuery } from './endless-profile';
 import { endlessShareUrl, isEndlessShareLink, shareEndlessLink } from './endless-share-link';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
+import { publicOrigin } from '../../core/partner-site';
 
 /** Auf Zeit: so lange bleibt ein gelöstes bzw. verfehltes Puzzle stehen, bevor das nächste kommt (die Uhr läuft weiter). */
 export const TIMED_SOLVED_PAUSE_MS = 450;
@@ -451,9 +452,9 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
 
   sharePuzzle(): void {
     if (!this.puzzle) return;
-    const url = `${window.location.origin}/puzzles/${this.puzzle.id}`;
+    const url = `${publicOrigin()}/puzzles/${this.puzzle.id}`;
     const previousUrl = this.previousPuzzleId
-      ? `${window.location.origin}/puzzles/${this.previousPuzzleId}`
+      ? `${publicOrigin()}/puzzles/${this.previousPuzzleId}`
       : undefined;
     this.dialog.open(SharePuzzleDialogComponent, {
       data: {
@@ -469,7 +470,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
 
   /** „Lauf teilen“ (1.087.0): Link mit den Einstellungen dieses Laufs (Start-Bildschirm bzw. Ergebnis). */
   shareRun(): void {
-    const url = endlessShareUrl(window.location.origin, this.config, this.visualizationMode);
+    const url = endlessShareUrl(publicOrigin(), this.config, this.visualizationMode);
     void shareEndlessLink(url, this.translate.instant('endless.share.title'), {
       copied: () => this.snackbar.copy(this.translate.instant('endless.share.copied')),
       failed: u => this.snackbar.warn(u),

@@ -10,6 +10,10 @@ Quelle der Wahrheit sind die Manifest-Dateien:
 - **`twa-manifest.dev.json`** — Dev-Variante (`rookhub-dev.oberschmid.homes`,
   separater `packageId` `…rookhub.dev`, parallel zur Prod-App installierbar).
 
+**Zwei Adressen (1.189.0):** `host` bleibt `rookhub.oberschmid.homes` — ein Wechsel auf `rookhub.org` wäre für installierte Apps
+ein neuer Ursprung (Anmeldung, Offline-Inhalte, Push-Erlaubnis weg). `rookhub.org` steht in `additionalTrustedOrigins` (ohne
+Leiste, wirkt erst mit einer neu gebauten APK).
+
 Das generierte Gradle-Projekt wird **nicht** committet (siehe `.gitignore`) —
 `bubblewrap update` erzeugt es aus dem jeweiligen Manifest. Beide Varianten signieren
 mit demselben Keystore; `src/frontend/app/public/.well-known/assetlinks.json` listet

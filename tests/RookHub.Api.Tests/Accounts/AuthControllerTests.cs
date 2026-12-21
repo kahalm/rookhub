@@ -654,6 +654,68 @@ public class AuthControllerTests : IDisposable
         Assert.False(IsDeletion(SetCookieHeader("rh_session", "/api/auth/rh-session")));
     }
 
+    // ---- Sprung ueber die Domaingrenze (rookhub.org ↔ *.oberschmid.homes, 1.189.0): Pruefwert statt Cookie ----
+
+    private const string Verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+
+    private async Task<string> BoundCodeAsync(string verifier)
+    {
+        var ok = Assert.IsType<OkObjectResult>(await _controller.Handoff(CancellationToken.None,
+            new HandoffRequestDto { Challenge = RctConnectCodeStore.ChallengeFor(verifier) }));
+        return (string)ok.Value!.GetType().GetProperty("code")!.GetValue(ok.Value)!;
+    }
+
+    [Fact]
+    public async Task HandoffExchange_BoundCode_NeedsNoCookie_ButTheVerifier_AndWorksOnce()
+    {
+        var user = await AddUserAsync("u");
+        SignIn(user.Id);
+        var code = await BoundCodeAsync(Verifier);
+        _http.User = new ClaimsPrincipal(new ClaimsIdentity());
+
+        var ok = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code, Verifier = Verifier }, CancellationToken.None);
+        var again = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code, Verifier = Verifier }, CancellationToken.None);
+
+        Assert.Equal(user.Id, Assert.IsType<AuthResponseDto>(Assert.IsType<OkObjectResult>(ok.Result).Value).UserId);
+        Assert.IsType<BadRequestObjectResult>(again.Result);
+    }
+
+    [Fact]
+    public async Task HandoffExchange_BoundCode_OfAnAttacker_DoesNotSignTheVictimIn()
+    {
+        // Login-CSRF (F1-008) auf diesem Weg: der Code haengt am Pruefwert des Angreifers, der Browser des Opfers hat
+        // keinen oder einen eigenen.
+        var attacker = await AddUserAsync("attacker");
+        SignIn(attacker.Id);
+        var code = await BoundCodeAsync(Verifier);
+        _http.Response.Headers.Remove("Set-Cookie");
+
+        foreach (var verifier in new[] { null, new string('x', 43) })
+        {
+            var result = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code, Verifier = verifier }, CancellationToken.None);
+            Assert.IsType<BadRequestObjectResult>(result.Result);
+        }
+        // Umgekehrt oeffnet ein Pruefwert keinen gewoehnlichen Code (der braucht das Cookie).
+        var plain = await IssueCodeAsync(attacker.Id);
+        Assert.IsType<BadRequestObjectResult>((await _controller.HandoffExchange(
+            new HandoffExchangeDto { Code = plain, Verifier = Verifier }, CancellationToken.None)).Result);
+    }
+
+    [Fact]
+    public async Task HandoffExchange_BoundImpersonationCode_StaysAnImpersonation_WithoutCookie()
+    {
+        var admin = await AddUserAsync("admin");
+        var target = await AddUserAsync("target");
+        SignIn(target.Id, impersonatedBy: admin.Id, expiresAt: DateTime.UtcNow.AddMinutes(30));
+        var code = await BoundCodeAsync(Verifier);
+        _http.User = new ClaimsPrincipal(new ClaimsIdentity());
+
+        var result = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code, Verifier = Verifier }, CancellationToken.None);
+
+        Assert.True(Assert.IsType<AuthResponseDto>(Assert.IsType<OkObjectResult>(result.Result).Value).Impersonating);
+        Assert.Null(SetCookieHeader("rh_session"));
+    }
+
     [Fact]
     public void HandoffExchange_IsServedUnderTheCookiePath()
     {

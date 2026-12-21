@@ -10,6 +10,7 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { leagueHubUrl } from '../../../core/partner-site';
 
 /** Ein LeagueHub-Stapel-Upload (`GET /api/admin/league-uploads`). */
 export interface LeagueUploadBatch {
@@ -31,9 +32,10 @@ export type LeagueUploadReadMode = 'one' | 'each';
 /** Höchstens so viele Seiten hat eine Einlesung (`ScoresheetScanService.MaxPages`). */
 export const READ_MAX_PAGES = 3;
 
-/** Adresse einer Einlesung in LeagueHub: rookhub(-dev).… → leaguehub(-dev).…, sonst (lokal) dieselbe Herkunft. */
+/** Adresse einer Einlesung in LeagueHub: rookhub.org und rookhub(-dev).… → leaguehub(-dev).…, sonst (lokal) dieselbe Herkunft. */
 export function leagueHubScanUrl(scanId: number, origin: string = window.location.origin): string {
-  return `${origin.replace('//rookhub', '//leaguehub')}/verein/formular/${scanId}`;
+  const { hostname, protocol } = new URL(origin);
+  return `${leagueHubUrl(hostname, protocol) ?? origin}/verein/formular/${scanId}`;
 }
 
 /**

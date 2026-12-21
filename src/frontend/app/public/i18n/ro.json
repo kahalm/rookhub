@@ -419,7 +419,7 @@
       "offlineInfo": "Problemele, cursurile și problema zilei descărcate în prealabil funcționează și offline. Soluțiile tale sunt salvate pe dispozitiv și sincronizate automat când revii online.",
       "hintsTitle": "Dispozitivul tău este online, dar serverul RookHub nu poate fi accesat. Cauze posibile:",
       "hint1": "Verifică conexiunea la internet a dispozitivului (Wi-Fi / date mobile).",
-      "hint2": "Un VPN, un blocant de reclame sau o funcție „Threat Protection” (de ex. NordVPN, AdGuard) poate bloca RookHub prin DNS — încearcă să o dezactivezi scurt sau adaugă rookhub.oberschmid.homes ca excepție.",
+      "hint2": "Un VPN, un blocant de reclame sau o funcție „Threat Protection” (de ex. NordVPN, AdGuard) poate bloca RookHub prin DNS — încearcă să o dezactivezi scurt sau adaugă {{host}} ca excepție.",
       "hint3": "Pe Android, setează „DNS privat” la „Automat” (Setări → Rețea și internet).",
       "hint4": "Dacă problema persistă, serverul poate fi temporar indisponibil — încearcă din nou mai târziu."
     }

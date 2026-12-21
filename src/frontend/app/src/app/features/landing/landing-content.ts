@@ -25,8 +25,12 @@ export type LandingLang = 'de' | 'en';
 /** Englisch zuerst: Hauptadresse `/` (Sitemap-Reihenfolge). */
 export const LANDING_LANGS: readonly LandingLang[] = ['en', 'de'];
 
-/** Öffentliche Adresse der Seite (canonical, hreflang, Sitemap). Dev wird über robots-dev.txt ausgesperrt. */
-export const LANDING_SITE_URL = 'https://rookhub.oberschmid.homes';
+/**
+ * Öffentliche Hauptadresse (canonical, hreflang, Sitemap, og:). Dieselbe Adresse trägt `PUBLIC_SITE_URL` in core/partner-site.ts
+ * (Teilen-Links, Sprünge; partner-site.spec.ts hält beide gleich); auf dem Server entspricht ihr `App:BaseUrl`. Gilt auch auf Seiten, die unter der alten Adresse
+ * (rookhub.oberschmid.homes) aufgerufen werden. Dev wird über robots-dev.txt ausgesperrt.
+ */
+export const LANDING_SITE_URL = 'https://rookhub.org';
 
 /** Pfad je Sprache; Englisch ist seit 1.097.0 die Hauptadresse (`x-default`), `/en` leitet mit 301 auf `/`. */
 export const LANDING_PATH: Readonly<Record<LandingLang, string>> = { en: '/', de: '/de' };

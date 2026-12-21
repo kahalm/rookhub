@@ -7,6 +7,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { QrCodeComponent } from '../../../shared/qr-code/qr-code.component';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { copyText } from '../../../shared/clipboard.util';
+import { publicOrigin } from '../../../core/partner-site';
 
 /** Daten des Dialogs: Raum-Kennung und — nur für Bearbeiter — der Schlüssel. */
 export interface RoomShareData {
@@ -83,7 +84,7 @@ export class RoomShareDialogComponent {
   private readonly translate = inject(TranslateService);
   readonly edit = signal(!!this.data.editKey);
 
-  url(): string { return roomLink(location.origin, this.data.token, this.edit() ? this.data.editKey : null); }
+  url(): string { return roomLink(publicOrigin(), this.data.token, this.edit() ? this.data.editKey : null); }
 
   /** Synchron im Klick, reiner Text, kein execCommand-Ersatz (`shared/clipboard.util.ts`). */
   copy(): void {

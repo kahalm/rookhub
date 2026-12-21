@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { publicOrigin } from '../../core/partner-site';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
@@ -253,6 +254,6 @@ export class ReconstructService {
 
   /** Die Adresse, die man weitergibt. */
   shareUrl(token: string): string {
-    return `${window.location.origin}/r/${token}`;
+    return `${publicOrigin()}/r/${token}`;
   }
 }

@@ -100,22 +100,32 @@ public class AuthController : BaseApiController
     /// geteilte Cookie des ADMINS (siehe <see cref="HandoffExchange"/>).</para>
     /// <para>Ein Token ohne lesbaren Ablauf bekommt waehrend einer Impersonation keinen Code (403) — lieber kein
     /// Sprung als einer, der die Impersonation verlaengert.</para>
+    /// <para><b>Ueber die Domaingrenze</b> (rookhub.org ↔ *.oberschmid.homes, 1.189.0) schickt der Aufrufer die Challenge der
+    /// Zielseite mit; der Code ist dann an deren Pruefwert gebunden statt an das Cookie (das dort niemand sieht).</para>
     /// </remarks>
     [Authorize]
     [EnableRateLimiting(RateLimitPartitions.AuthHandoffPolicy)]
     [HttpPost("handoff")]
-    public async Task<IActionResult> Handoff(CancellationToken ct)
+    public async Task<IActionResult> Handoff(CancellationToken ct,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] HandoffRequestDto? dto = null)
     {
+        var challenge = string.IsNullOrEmpty(dto?.Challenge) ? null : dto.Challenge;
         var userId = GetUserId();
         if (IsImpersonating())
         {
             if (!int.TryParse(User.FindFirst("imp")?.Value, out var adminId) || TokenExpiresAt() is not { } impEnd
                 || impEnd <= DateTime.UtcNow)
                 return StatusCode(StatusCodes.Status403Forbidden, new { message = DenyWhileImpersonatingAttribute.Message });
-            var impCode = await _handoff.IssueImpersonationAsync(userId, adminId, impEnd, ct);
+            var impCode = await _handoff.IssueImpersonationAsync(userId, adminId, impEnd, ct, challenge);
             var seconds = (int)Math.Max(1, Math.Min(AuthHandoffService.Lifetime.TotalSeconds, (impEnd - DateTime.UtcNow).TotalSeconds));
             return Ok(new { code = impCode, expiresInSeconds = seconds, impersonating = true });
         }
+        if (challenge is not null)
+            return Ok(new
+            {
+                code = await _handoff.IssueBoundAsync(userId, challenge, SessionLifetime.Read(User), ct),
+                expiresInSeconds = (int)AuthHandoffService.Lifetime.TotalSeconds,
+            });
         var code = await _handoff.IssueAsync(userId, ct);
         // Eingeloest wird der Code nur in einem Browser, der die geteilte Anmeldung DIESES Kontos traegt (siehe
         // HandoffExchange, Codereview F1-008). Der Sprung legt sie deshalb hier frisch an — auch wenn das Cookie
@@ -144,6 +154,9 @@ public class AuthController : BaseApiController
     /// verlangt der Tausch deshalb zusaetzlich das geteilte Cookie DESSELBEN Kontos — der Sprung legt es beim
     /// Holen des Codes an (<see cref="Handoff"/>), im Browser des Opfers fehlt es oder gehoert dem Opfer. Ohne
     /// Elterndomaene (localhost, IP) gibt es kein Cookie, dann bleibt es beim Code allein.</para>
+    /// <para><b>Ueber die Domaingrenze</b> (rookhub.org ↔ *.oberschmid.homes): statt des Cookies weist der Pruefwert den Browser
+    /// aus — der Code wurde an dessen Hash gebunden, den Wert selbst hat nur der Browser, der hier gefragt hat. Ein
+    /// untergeschobener Code des Angreifers passt nicht zum Pruefwert des Opfers.</para>
     /// <para>Neuer Pfad <c>rh-session/handoff</c>: nur dorthin schickt der Browser das Cookie mit (sein Pfad ist
     /// <c>/api/auth/rh-session</c>, N6-001). Der alte Pfad <c>handoff/exchange</c> ist entfernt.</para>
     /// </remarks>
@@ -154,7 +167,8 @@ public class AuthController : BaseApiController
     {
         // Konto → Anmeldezeitpunkt seines Cookies: das neue Token erbt ihn (P-14), ein zu altes Cookie zaehlt nicht.
         Dictionary<int, DateTime>? holders = null;
-        if (_sharedSession.IsEnabled)
+        var verifier = string.IsNullOrEmpty(dto?.Verifier) ? null : dto.Verifier;
+        if (_sharedSession.IsEnabled && verifier is null)
         {
             holders = new Dictionary<int, DateTime>();
             foreach (var cookie in SharedSessionCookieValues())
@@ -163,7 +177,7 @@ public class AuthController : BaseApiController
             if (holders.Count == 0) return BadRequest(new { message = "Handoff code is not valid." });
         }
         var res = await _handoff.RedeemAsync(dto?.Code, ct,
-            id => holders != null && holders.TryGetValue(id, out var at) ? at : null);
+            id => holders != null && holders.TryGetValue(id, out var at) ? at : null, verifier);
         if (res is null) return BadRequest(new { message = "Handoff code is not valid." });
         if (res.Impersonating)
         {

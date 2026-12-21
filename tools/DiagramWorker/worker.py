@@ -7,7 +7,7 @@ das Ausschneiden selbst ist wörtlich übernommen: boardcut/). Das Programm lieg
 Builds; nach einer Änderung an der Erkennung das Image neu bauen (CI: diagram-worker.yml).
 
 Umgebung:
-  ROOKHUB_URL         Vorgabe https://rookhub.oberschmid.homes
+  ROOKHUB_URL         Vorgabe https://rookhub.org
   ROOKHUB_TOKEN       API-Token mit Bereich „Diagramm-Worker“ (Profil → API-Tokens), oder
   ROOKHUB_TOKEN_FILE  Datei mit dem Token (Docker-Secret); der Token wird nie ausgegeben
   WORKER_NAME         Name im Server-Log (Vorgabe: Rechnername)
@@ -21,7 +21,7 @@ import io, json, zipfile
 import requests
 
 CLI = os.environ.get('ROOKHUB_DIAGRAMS', '/app/cli/rookhub-diagrams')
-URL = os.environ.get('ROOKHUB_URL', 'https://rookhub.oberschmid.homes').rstrip('/')
+URL = os.environ.get('ROOKHUB_URL', 'https://rookhub.org').rstrip('/')
 NAME = os.environ.get('WORKER_NAME') or socket.gethostname()
 THREADS = int(os.environ.get('THREADS') or max(1, (os.cpu_count() or 2) - 2))
 IDLE = int(os.environ.get('IDLE_SECONDS') or 30)

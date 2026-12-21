@@ -38,6 +38,7 @@ import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-p
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
+import { publicOrigin } from '../../core/partner-site';
 
 /** Eine Gruppe von Linien unter einem Kapitel (name=null → „ohne Kapitel"). Die Gruppierung selbst
  *  liegt in `shared/lines/chapter-groups.util` — sie teilt sich diese Ansicht mit der
@@ -783,7 +784,7 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   /** Teilen-Dialog für eine Linie (Deep-Link auf das einzelne Buch-Puzzle + „An Freund schicken"). */
   shareLine(line: BookPuzzleDto, ev: Event): void {
     ev.stopPropagation();
-    const url = `${window.location.origin}/puzzles/book/${line.id}?single=1`;
+    const url = `${publicOrigin()}/puzzles/book/${line.id}?single=1`;
     this.dialog.open(SharePuzzleDialogComponent, {
       data: {
         url,

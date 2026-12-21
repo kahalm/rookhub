@@ -18,7 +18,7 @@ public class LichessLiveSmokeTests(ITestOutputHelper output)
         public HttpClient CreateClient(string name)
         {
             var c = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
-            c.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.org)");
             return c;
         }
     }

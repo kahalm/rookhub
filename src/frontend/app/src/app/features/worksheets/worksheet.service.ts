@@ -5,6 +5,7 @@ import { map, Observable, of, tap } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ShareBatchResult, ShareRecipient } from '../../shared/share-with-friends/share-with-friends-dialog.base';
+import { publicOrigin } from '../../core/partner-site';
 
 /** Wählbare Dichten (Diagramme je A4-Seite) — Backend `WorksheetService.AllowedPerPage` muss passen. */
 export const WORKSHEET_PER_PAGE = [1, 2, 4, 6, 8, 9, 12, 16] as const;
@@ -239,7 +240,7 @@ export class WorksheetService {
 
   /** Die Adresse, die auf dem Ausdruck als QR-Code steht. */
   shareUrl(token: string): string {
-    return `${window.location.origin}/w/${token}`;
+    return `${publicOrigin()}/w/${token}`;
   }
 
   /** Reihenfolge setzen (Item-IDs in Wunsch-Abfolge). */

@@ -20,6 +20,7 @@ import { SlideShowComponent } from './slides/slide-show.component';
 import { YearReviewOwnDialogComponent } from './year-review-own-dialog.component';
 import { OwnYearReview, RatingSource } from './year-review.models';
 import { YearReviewService, defaultReviewYear } from './year-review.service';
+import { publicOrigin } from '../../core/partner-site';
 
 const POLL_MS = 4000, POLL_TRIES = 30;
 
@@ -185,7 +186,7 @@ export class YearReviewComponent {
     }).afterClosed().subscribe(saved => { if (saved) this.own.set(saved); });
   }
 
-  link(own: OwnYearReview): string { return `${location.origin}/year/${own.shareToken}`; }
+  link(own: OwnYearReview): string { return `${publicOrigin()}/year/${own.shareToken}`; }
 
   copy(own: OwnYearReview): void {
     const url = this.link(own);

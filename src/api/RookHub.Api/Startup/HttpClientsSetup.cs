@@ -14,6 +14,10 @@ namespace RookHub.Api.Startup;
 /// </summary>
 public static class HttpClientsSetup
 {
+    /// <summary>Kennung gegenüber fremden Diensten, mit der öffentlichen Hauptadresse als Kontakt.</summary>
+    public const string RookHubUserAgent = "RookHub/1.0 (+https://rookhub.org)";
+    public const string LeagueHubUserAgent = "RookHub-LeagueHub/1.0 (+https://rookhub.org)";
+
     public static IServiceCollection AddRookHubHttpClients(this IServiceCollection services, IConfiguration configuration)
     {
         AddLeagueSourceClients(services, configuration);
@@ -36,7 +40,7 @@ public static class HttpClientsSetup
         services.AddHttpClient(RookHub.Api.Services.League.LeagueOnlineSync.ClientName, client =>
         {
             client.Timeout = TimeSpan.FromMinutes(3);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub-LeagueHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(LeagueHubUserAgent);
         }).AddHttpMessageHandler(sp => new RookHub.Api.Services.League.LeagueRateGateHandler(
             sp.GetRequiredService<RookHub.Api.Services.League.LeagueRateGate>(), lichessHost));
         // Öffentliche Lichess-Studien für den Import in die Vereins-Datenbank (nur die feste API, siehe LichessStudySource).
@@ -44,7 +48,7 @@ public static class HttpClientsSetup
         {
             client.BaseAddress = new Uri(configuration["Lichess:SiteUrl"] ?? "https://lichess.org");
             client.Timeout = TimeSpan.FromSeconds(60);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub-LeagueHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(LeagueHubUserAgent);
         }).AddHttpMessageHandler(sp => new RookHub.Api.Services.League.LeagueRateGateHandler(
             sp.GetRequiredService<RookHub.Api.Services.League.LeagueRateGate>(), lichessHost));
         // Jahresrückblick: gewertete Rapid-Partien (chess.com, Lichess) und FIDE-Verlauf eines Kontos, nur auf Anforderung im
@@ -61,21 +65,21 @@ public static class HttpClientsSetup
         services.AddHttpClient(RookHub.Api.Services.Tournaments.Live.HttpLichessLiveSource.ClientName, client =>
         {
             client.Timeout = Timeout.InfiniteTimeSpan;
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(RookHubUserAgent);
         });
         // Kopfdaten einer Lichess-Partie für „Partie speichern“ (1.132.0): öffentlicher Export, ohne Anmeldung, ohne persönliche Daten.
         services.AddHttpClient(RookHub.Api.Services.Games.HttpLichessGameHeaders.ClientName, client =>
         {
             client.BaseAddress = new Uri((configuration["Lichess:SiteUrl"] ?? "https://lichess.org").TrimEnd('/') + "/");
             client.Timeout = TimeSpan.FromSeconds(15);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(RookHubUserAgent);
         });
         // chess.com-Übertragungen der Live-Bretter (1.040.0): die JSON-Endpunkte der Events-Seite; gzip, Zeitgrenze je Abruf
         // in HttpChessComEventsApi (15 s), derselbe User-Agent ohne persönliche Daten.
         services.AddHttpClient(RookHub.Api.Services.Tournaments.Live.HttpChessComEventsApi.ClientName, client =>
         {
             client.Timeout = TimeSpan.FromSeconds(30);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(RookHubUserAgent);
             client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
         {
@@ -86,14 +90,14 @@ public static class HttpClientsSetup
         {
             client.BaseAddress = new Uri(RookHub.Api.Services.League.LigamanagerSource.SiteUrl + "/");
             client.Timeout = TimeSpan.FromSeconds(60);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub-LeagueHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(LeagueHubUserAgent);
         });
         // Dritte Liga-Quelle: Schachkreis Zugspitze (Bayern, 2026-10-07) — ebenso direkt und höflich.
         services.AddHttpClient(RookHub.Api.Services.League.ZugspitzeSource.ClientName, client =>
         {
             client.BaseAddress = new Uri(RookHub.Api.Services.League.ZugspitzeSource.SiteUrl + "/");
             client.Timeout = TimeSpan.FromSeconds(60);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub-LeagueHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(LeagueHubUserAgent);
         });
     }
 
@@ -220,20 +224,20 @@ public static class HttpClientsSetup
         {
             client.BaseAddress = new Uri(configuration["Lichess:TablebaseUrl"] ?? TablebaseService.DefaultBaseUrl);
             client.Timeout = TimeSpan.FromSeconds(8);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(RookHubUserAgent);
         });
 
         services.AddHttpClient<LichessExplorerClient>(client =>
         {
             client.BaseAddress = new Uri(LichessExplorerClient.BaseUrl);
             client.Timeout = TimeSpan.FromSeconds(15);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(RookHubUserAgent);
         });
         // Partien von lichess.org für die Punktepartie (1.137.0): PGN-Export + Kontosuche, gedrosselt im Client.
         services.AddHttpClient<LichessGameClient>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(20);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(RookHubUserAgent);
         });
         // Lokaler Explorer (lila-openingexplorer im Stack): ohne Adresse bleibt BaseAddress leer, und die
         // Quelle „lokal" gibt es nicht (LocalExplorerClient.IsConfigured).

@@ -419,7 +419,7 @@
       "offlineInfo": "预先加载的战术题、课程和每日一题在离线时仍可使用。你的解答保存在设备上，恢复联网后自动同步。",
       "hintsTitle": "你的设备已联网，但无法连接 RookHub 服务器。可能的原因：",
       "hint1": "检查设备的网络连接（Wi-Fi / 移动数据）。",
-      "hint2": "VPN、广告拦截器或“威胁防护”功能（如 NordVPN、AdGuard）可能通过 DNS 阻止了 RookHub — 请暂时关闭它，或将 rookhub.oberschmid.homes 加入例外。",
+      "hint2": "VPN、广告拦截器或“威胁防护”功能（如 NordVPN、AdGuard）可能通过 DNS 阻止了 RookHub — 请暂时关闭它，或将 {{host}} 加入例外。",
       "hint3": "在 Android 上，将“私人 DNS”设为“自动”（设置 → 网络和互联网）。",
       "hint4": "如果问题仍然存在，服务器可能暂时不可用 — 请稍后再试。"
     }

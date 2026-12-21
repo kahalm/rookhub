@@ -17,7 +17,7 @@ public class ChessComLiveSmokeTests(ITestOutputHelper output)
         public HttpClient CreateClient(string name)
         {
             var c = new HttpClient(new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All }) { Timeout = TimeSpan.FromSeconds(30) };
-            c.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.oberschmid.homes)");
+            c.DefaultRequestHeaders.UserAgent.ParseAdd("RookHub/1.0 (+https://rookhub.org)");
             return c;
         }
     }

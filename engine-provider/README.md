@@ -56,7 +56,7 @@ docker compose up -d --build
 Die zwei Zeilen in der `.env`:
 
 ```bash
-ROOKHUB_URL=https://rookhub.oberschmid.homes
+ROOKHUB_URL=https://rookhub.org
 ROOKHUB_API_TOKEN=rkh_…
 ```
 
@@ -134,7 +134,7 @@ Alles über die `.env` (Details stehen als Kommentar an jeder Variable):
 
 | Variable | Wofür |
 |---|---|
-| `ROOKHUB_URL` | **Direkt mit RookHub:** Adresse von RookHub, z. B. `https://rookhub.oberschmid.homes`. Setzt Anmeldung (`--lichess`) und Arbeit (`--broker`) darauf; ausdrücklich gesetzte `LICHESS_URL`/`BROKER_URL` gewinnen. Leer = über Lichess |
+| `ROOKHUB_URL` | **Direkt mit RookHub:** Adresse von RookHub, z. B. `https://rookhub.org`. Setzt Anmeldung (`--lichess`) und Arbeit (`--broker`) darauf; ausdrücklich gesetzte `LICHESS_URL`/`BROKER_URL` gewinnen. Leer = über Lichess |
 | `ROOKHUB_API_TOKEN` | **Direkt mit RookHub: Pflicht.** API-Token (`rkh_…`) mit Bereich „Engine" aus dem RookHub-Profil. Mit `ROOKHUB_URL` hat er Vorrang vor einem daneben stehenden `LICHESS_API_TOKEN`; ohne `ROOKHUB_URL` ist er ein Fehler (bei Lichess gilt er nicht) |
 | `LICHESS_API_TOKEN` | **Über Lichess (`.env.lichess`): Pflicht.** Token mit `engine:read` + `engine:write` |
 | `COMPOSE_PROFILES` | In der `.env`: `lichess` startet den zweiten Container dauerhaft mit (statt `--profile lichess` bei jedem Aufruf) |
@@ -624,7 +624,7 @@ Namen kennt):
 
 ```powershell
 $env:LICHESS_API_TOKEN = "rkh_dein_token"
-python example-provider.py --engine "C:\stockfish\stockfish-windows-x86-64-bmi2.exe" --name "RookHub PC" --max-threads 6 --max-hash 2048 --keep-alive 86400 --lichess https://rookhub.oberschmid.homes --broker https://rookhub.oberschmid.homes
+python example-provider.py --engine "C:\stockfish\stockfish-windows-x86-64-bmi2.exe" --name "RookHub PC" --max-threads 6 --max-hash 2048 --keep-alive 86400 --lichess https://rookhub.org --broker https://rookhub.org
 ```
 
 Über Lichess statt direkt: dieselbe Zeile ohne `--lichess`/`--broker`, mit einem `lip_`-Token.

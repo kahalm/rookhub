@@ -65,7 +65,7 @@ import { APK_VERSION } from '../environments/changelog';
               <p>{{ 'app.connectivity.hintsTitle' | translate }}</p>
               <ul>
                 <li>{{ 'app.connectivity.hint1' | translate }}</li>
-                <li>{{ 'app.connectivity.hint2' | translate }}</li>
+                <li>{{ 'app.connectivity.hint2' | translate:{ host } }}</li>
                 <li>{{ 'app.connectivity.hint3' | translate }}</li>
                 <li>{{ 'app.connectivity.hint4' | translate }}</li>
               </ul>
@@ -202,6 +202,8 @@ import { APK_VERSION } from '../environments/changelog';
 })
 export class AppComponent implements OnInit {
   private handoff = inject(HandoffService);
+  /** Aufgerufene Adresse — für den Hinweis, welche Ausnahme im Werbeblocker einzutragen ist (zwei Prod-Adressen). */
+  readonly host = location.hostname;
 
   // Version, Changelog-Overlay und die Fusszeilen-Links liegen in AppFooterComponent —
   // dieselbe Fusszeile benutzt auch die Turnierseite.

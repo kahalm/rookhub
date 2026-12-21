@@ -7,6 +7,8 @@ Dieselbe Datei liefert auch die **Turnierseite** aus (`tournament.oberschmid.hom
 kopiert `public/` mit. Die App führt den Turnier-Host in `additionalTrustedOrigins`
 (`twa/twa-manifest.json`) — beides zusammen öffnet die Turnierseite in der App ohne Leiste.
 
+- Dieselbe Datei liegt auch unter `https://rookhub.org/.well-known/assetlinks.json` (dasselbe Image). Die App bleibt auf der
+  alten Adresse (`host`), sonst verlöre sie Anmeldung und Offline-Inhalte; rookhub.org steht in `additionalTrustedOrigins`.
 - Wird unter `https://rookhub.oberschmid.homes/.well-known/assetlinks.json` ausgeliefert
   (Angular kopiert `public/.well-known/**` ins Web-Root; nginx setzt `application/json`).
 - `package_name`: `homes.oberschmid.rookhub` (= Android `applicationId`, siehe TWA-Projekt).

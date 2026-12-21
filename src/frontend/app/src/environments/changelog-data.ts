@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.189.0', date: '2026-12-21', changes: [
+      {
+        en: 'RookHub now lives at rookhub.org. Shared links, link previews and search engines use the new address. The old address rookhub.oberschmid.homes keeps working without a redirect: the installed app, RepCheck, engine providers, your login and offline content there stay as they are. On rookhub.org you sign in once.',
+        de: 'RookHub ist jetzt unter rookhub.org zu Hause. Geteilte Links, Link-Vorschauen und Suchmaschinen verwenden die neue Adresse. Die alte Adresse rookhub.oberschmid.homes funktioniert ohne Weiterleitung weiter: installierte App, RepCheck, Engine-Provider, deine Anmeldung und Offline-Inhalte dort bleiben, wie sie sind. Auf rookhub.org meldest du dich einmal an.',
+      },
+      {
+        en: 'Jumping between rookhub.org and the tournament site, LeagueHub, KidHub or ClubHub takes your login along, even though these sites have a different domain.',
+        de: 'Der Sprung zwischen rookhub.org und Turnierseite, LeagueHub, KidHub oder ClubHub nimmt die Anmeldung mit, obwohl diese Seiten unter einer anderen Domain liegen.',
+      },
+    ],
+  },
+  {
     version: '1.188.0', date: '2026-12-21', changes: [
       {
         en: 'Video archive: RepCheck (from 1.90.0) can ask in one request how many videos are saved for each course and shows it on the course tiles of the Chessable start page, for example “🎬 1/5”. Also works for guest profiles.',

@@ -39,7 +39,7 @@ try { [CtrlCImmune]::Ignore() } catch {}
 # BEIDES (RookHub direkt UND lichess.org): ein Prozess = ein Ziel. Fuer das zweite Ziel eine Kopie
 # dieses Skripts anlegen ($rookhubUrl leer, eigener $logDir, eigene Namen) und den Lichess-Token
 # nur in dieser Kopie setzen, vor dem Start:  $env:LICHESS_API_TOKEN = "lip_..."
-$rookhubUrl = "https://rookhub.oberschmid.homes"
+$rookhubUrl = "https://rookhub.org"
 
 $pythonExe = "python.exe"                                       # ggf. Vollpfad, falls nicht auf PATH
 $script    = "C:\stockfish\example-provider.py"

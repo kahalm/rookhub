@@ -40,7 +40,7 @@
   },
   "appVersion": "1.2.1",
   "fingerprints": [],
-  "additionalTrustedOrigins": ["tournament.oberschmid.homes"],
+  "additionalTrustedOrigins": ["tournament.oberschmid.homes", "rookhub.org"],
   "retainedBundles": [],
   "features": {}
 }

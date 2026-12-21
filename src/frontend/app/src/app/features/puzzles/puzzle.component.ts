@@ -49,6 +49,7 @@ import { PctPipe } from '../../shared/format/pct';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 import { PracticeQueue, parsePracticeQueue, stashedPracticePuzzle } from './puzzle-practice-queue';
+import { publicOrigin } from '../../core/partner-site';
 import { of } from 'rxjs';
 
 
@@ -276,9 +277,9 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
 
   sharePuzzle(): void {
     if (!this.puzzle) return;
-    const url = `${window.location.origin}/puzzles/${this.puzzle.id}`;
+    const url = `${publicOrigin()}/puzzles/${this.puzzle.id}`;
     const previousUrl = this.previousPuzzleId
-      ? `${window.location.origin}/puzzles/${this.previousPuzzleId}`
+      ? `${publicOrigin()}/puzzles/${this.previousPuzzleId}`
       : undefined;
     this.dialog.open(SharePuzzleDialogComponent, {
       data: {

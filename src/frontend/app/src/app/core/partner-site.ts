@@ -3,7 +3,8 @@
  * Welche die jeweils andere ist, leitet sich aus dem HOST ab statt aus einer Build-Variablen —
  * so stimmt es auf Dev und Prod ohne zwei Konfigurationen:
  *
- *   rookhub.oberschmid.homes      ↔ tournament.oberschmid.homes
+ *   rookhub.org                   ↔ tournament.oberschmid.homes   (Hauptadresse seit 1.189.0)
+ *   rookhub.oberschmid.homes      ↔ tournament.oberschmid.homes   (alte Adresse, gilt weiter)
  *   rookhub-dev.oberschmid.homes  ↔ turnier-dev.oberschmid.homes
  *
  * <b>Warum die beiden Seiten verschieden heissen:</b> Prod hat die Turnierseite unter
@@ -17,6 +18,80 @@
  * wird dann gar nicht angeboten, statt auf eine geratene Adresse zu zeigen.
  */
 export type SiteKind = 'rookhub' | 'turnier';
+
+/** Oeffentliche Hauptadresse von RookHub (Prod). Gleich `LANDING_SITE_URL` (canonical, Sitemap): core/ importiert nichts aus
+ *  features/, und landing-content.ts muss ohne Importe bleiben — partner-site.spec.ts haelt beide gleich. */
+export const PUBLIC_SITE_URL = 'https://rookhub.org';
+/** Alte Adresse: bleibt voll benutzbar (installierte Apps, RepCheck, gespeicherte Links), wird nur nirgends mehr beworben. */
+export const LEGACY_SITE_URL = 'https://rookhub.oberschmid.homes';
+/** RookHub auf der eigenen Domain. Die Schwesterseiten liegen weiter unter der Familien-Domain. */
+const PUBLIC_HOSTS = new Set(['rookhub.org', 'www.rookhub.org']);
+const FAMILY_ROOKHUB_HOST = 'rookhub.oberschmid.homes';
+
+/** Host fuer die Tabellen unten: rookhub.org steht an der Stelle von rookhub.oberschmid.homes in der Familie. */
+export function familyHost(host: string): string {
+  return PUBLIC_HOSTS.has(host.toLowerCase()) ? FAMILY_ROOKHUB_HOST : host;
+}
+
+/**
+ * Herkunft fuer Links, die man weitergibt (Teilen, QR-Code): auf der alten Adresse schon die neue Hauptadresse, sonst
+ * (Dev, localhost, Schwesterseiten, fremde Instanzen) die eigene.
+ */
+export function publicOrigin(origin: string = location.origin): string {
+  return origin === LEGACY_SITE_URL || origin === 'https://www.rookhub.org' ? PUBLIC_SITE_URL : origin;
+}
+
+/** sessionStorage: kam dieser Tab von der alten Adresse? */
+const LEGACY_HOME_KEY = 'rookhub_home_legacy';
+
+/**
+ * Merkt sich beim Start, ob der Tab von der ALTEN Adresse kam. Der Rueckweg fuehrt dann dorthin statt nach rookhub.org:
+ * die installierte Android-App kennt nur die alte Adresse (sonst Adressleiste), und Offline-Inhalte und Einstellungen
+ * liegen im Speicher der Adresse, auf der man gerade war.
+ */
+export function rememberRookHubHome(referrer: string): void {
+  try {
+    if (referrer.startsWith(LEGACY_SITE_URL + '/')) sessionStorage.setItem(LEGACY_HOME_KEY, '1');
+    else if (referrer.startsWith(PUBLIC_SITE_URL + '/')) sessionStorage.removeItem(LEGACY_HOME_KEY);
+  } catch { /* Speicher gesperrt: dann gilt die Hauptadresse */ }
+}
+
+/** Basis-URL aus einer der Tabellen; das Prod-RookHub heisst nach aussen rookhub.org (Ausnahme siehe oben). */
+function outward(url: string): string {
+  if (url !== LEGACY_SITE_URL) return url;
+  try {
+    if (sessionStorage.getItem(LEGACY_HOME_KEY) === '1') return LEGACY_SITE_URL;
+  } catch { /* wie oben */ }
+  return PUBLIC_SITE_URL;
+}
+
+/**
+ * Feste Liste der Prod-Oberflaechen, zwischen denen ein Sprung die DOMAIN wechselt (rookhub.org ↔ *.oberschmid.homes).
+ * Dort gibt es kein gemeinsames Cookie, die Anmeldung reist ueber `HandoffService` mit Pruefwert. In der Adresse steht
+ * nur der SCHLUESSEL — das Ziel kommt immer aus dieser Liste, nie aus einer mitgegebenen Adresse oder dem Host-Kopf.
+ */
+const CROSS_SITES: Readonly<Record<string, string>> = {
+  org: PUBLIC_SITE_URL,
+  rookhub: LEGACY_SITE_URL,
+  tournament: 'https://tournament.oberschmid.homes',
+  turnier: 'https://turnier.oberschmid.homes',
+  leaguehub: 'https://leaguehub.oberschmid.homes',
+  kidhub: 'https://kidhub.oberschmid.homes',
+  clubhub: 'https://clubhub.oberschmid.homes',
+};
+
+/** Adresse zu einem Schluessel der Liste, sonst `null`. */
+export function crossSiteUrl(key: string | null): string | null {
+  return key && Object.hasOwn(CROSS_SITES, key) ? CROSS_SITES[key] : null;
+}
+
+/** Schluessel der Oberflaeche `from`, wenn der Weg nach `to` (Herkunft) die Domain wechselt — sonst `null`. */
+export function crossSiteKey(from: string, to: string): string | null {
+  const known = Object.entries(CROSS_SITES);
+  const source = known.find(([, url]) => url === from);
+  const target = known.find(([, url]) => url === to);
+  return source && target && (from === PUBLIC_SITE_URL) !== (to === PUBLIC_SITE_URL) ? source[0] : null;
+}
 
 /** Alle Label, unter denen die Turnierseite erreichbar ist. */
 const TOURNAMENT_LABELS = new Set(['turnier', 'tournament', 'turnier-dev', 'tournament-dev']);
@@ -44,7 +119,7 @@ const PARTNER: Record<string, string> = {
 
 /** Erste Label-Komponente des Hosts, sofern sie zu einer der beiden Seiten passt. */
 export function siteKindOf(host: string = location.hostname): SiteKind | null {
-  const first = host.split('.')[0];
+  const first = familyHost(host).split('.')[0];
   if (ROOKHUB_LABELS.has(first)) return 'rookhub';
   if (TOURNAMENT_LABELS.has(first)) return 'turnier';
   return null;
@@ -55,10 +130,10 @@ export function siteKindOf(host: string = location.hostname): SiteKind | null {
  * Host keiner der beiden Seiten entspricht.
  */
 export function partnerSiteUrl(host: string = location.hostname, protocol: string = location.protocol): string | null {
-  const parts = host.split('.');
+  const parts = familyHost(host).split('.');
   const other = PARTNER[parts[0]];
   if (!other || parts.length < 2) return null;
-  return `${protocol}//${[other, ...parts.slice(1)].join('.')}`;
+  return outward(`${protocol}//${[other, ...parts.slice(1)].join('.')}`);
 }
 
 /** Welches LeagueHub zu welchem RookHub gehört (Prod ↔ Prod, Dev ↔ Dev). */
@@ -70,7 +145,7 @@ const LEAGUEHUB_FOR: Record<string, string> = { 'rookhub': 'leaguehub', 'rookhub
  * Menüpunkt nicht, statt auf eine geratene Adresse zu zeigen.
  */
 export function leagueHubUrl(host: string = location.hostname, protocol: string = location.protocol): string | null {
-  const parts = host.split('.');
+  const parts = familyHost(host).split('.');
   const other = LEAGUEHUB_FOR[parts[0]];
   if (!other || parts.length < 2) return null;
   return `${protocol}//${[other, ...parts.slice(1)].join('.')}`;
@@ -81,7 +156,7 @@ export function rookHubUrlForLeagueHub(host: string = location.hostname, protoco
   const parts = host.split('.');
   const other = Object.entries(LEAGUEHUB_FOR).find(([, lh]) => lh === parts[0])?.[0];
   if (!other || parts.length < 2) return null;
-  return `${protocol}//${[other, ...parts.slice(1)].join('.')}`;
+  return outward(`${protocol}//${[other, ...parts.slice(1)].join('.')}`);
 }
 
 /** Welches RookHub zu welcher Oberflaeche gehoert (Prod ↔ Prod, Dev ↔ Dev) — dort liegt das Konto (Profil, Konto loeschen). */
@@ -101,7 +176,7 @@ export function accountHomeUrl(host: string = location.hostname, protocol: strin
   const parts = host.split('.');
   const other = ROOKHUB_FOR[parts[0]];
   if (!other || parts.length < 2) return null;
-  return `${protocol}//${[other, ...parts.slice(1)].join('.')}`;
+  return outward(`${protocol}//${[other, ...parts.slice(1)].join('.')}`);
 }
 
 /**
@@ -111,6 +186,8 @@ export function accountHomeUrl(host: string = location.hostname, protocol: strin
  * darauf zu setzen wuerde stillschweigend nichts tun.
  */
 export function sharedCookieDomain(host: string = location.hostname): string | null {
+  // rookhub.org: keine Schwesterseite unter derselben Domain (die Elterndomaene waere „.org“) — Einstellungen nur lokal.
+  if (PUBLIC_HOSTS.has(host.toLowerCase())) return null;
   const first = host.split('.')[0];
   if (!siteKindOf(host) && !KIDHUB_LABELS.has(first) && !LEAGUEHUB_LABELS.has(first) && !CLUBHUB_LABELS.has(first)) return null;
   const parts = host.split('.');

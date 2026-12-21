@@ -35,6 +35,18 @@ Turniere laufen seit v0.409.0 als **eigene Seite** unter `turnier.oberschmid.hom
      Elterndomäne; die alten Routen `session`/`session/end` sind seit 0.828.1 entfernt). **Leere Domäne = aus**
      (localhost/IP haben keine gemeinsame Domäne). Eine schon offene Seite der Gegenrichtung
      merkt eine Abmeldung erst beim nächsten Laden — sie hält ihr eigenes JWT.
+- **Zwei Adressen von RookHub** (1.189.0): Hauptadresse `https://rookhub.org` (canonical, Sitemap, og:, Teilen-Links, Mails —
+  Frontend `LANDING_SITE_URL`/`PUBLIC_SITE_URL`, Server `App:BaseUrl`), `www` leitet dorthin. Die alte Adresse
+  `rookhub.oberschmid.homes` bleibt OHNE Weiterleitung voll benutzbar: RepCheck, Android-App und Engine-Provider rufen dort
+  die API auf, und localStorage/IndexedDB/Push-Abo/PWA hängen an ihr. Teilen-Links tragen auch dort die neue Adresse
+  (`publicOrigin()`, nie `location.origin` direkt). Die Schwesterseiten bleiben unter `*.oberschmid.homes` und springen nach
+  rookhub.org — außer der Tab kam von der alten Adresse (`rememberRookHubHome`, installierte App).
+- **Sprung über die Domaingrenze** (rookhub.org ↔ `*.oberschmid.homes`, 1.189.0): kein gemeinsames Cookie, deshalb PKCE. Der
+  Sprung hängt nur `?hs=<Quelle>` an (Impersonation `hsi`); das Ziel legt einen Prüfwert in den sessionStorage und schickt den
+  Browser auf `<Quelle>/?hto=<Ziel>&hc=<S256>`; die Quelle holt `POST /api/auth/handoff { challenge }` und schickt mit `?h=<code>`
+  (ohne Anmeldung `?hx=1`) zurück; eingelöst wird mit `{ code, verifier }` ohne Cookie. Adressen nur aus `CROSS_SITES`
+  (`core/partner-site.ts`). **Grenze:** Sprache/Design und das Abmelden wandern nicht über diese Grenze, und beim direkten
+  Aufruf der anderen Seite gibt es keine geteilte Anmeldung (nur beim Sprung).
 - **Link-Vorschau**: `/t/{id}` lebt jetzt auf der Turnierseite. Der nginx sagt der API über
   `X-Og-Site` (aus `$host` abgeleitet), welche SPA-Shell sie anreichern soll und welche Domain in
   `og:url` gehört (`App:TurnierBaseUrl`) — sonst bekäme der Besucher die RookHub-Shell serviert

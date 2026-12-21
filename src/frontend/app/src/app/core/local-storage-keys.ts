@@ -154,6 +154,8 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   { key: 'rookhub_practice_puzzles', cls: 'session', why: 'Endless „Fehler nachspielen“: die Puzzles der Übungsrunde (offline spielbar)' },
   { key: 'rookhub_live_turned', cls: 'session', why: 'Live-Bretter: von Hand gedrehte Bretter (nur diese Sitzung, nicht im Link)' },
   { key: 'rookhub_stale_route_reload', cls: 'session', why: 'Adressen, die nach „nicht gefunden“ schon einmal neu geladen wurden (Schleifensperre)' },
+  { key: 'rookhub_handoff_pending', cls: 'session', why: 'Sprung zwischen rookhub.org und *.oberschmid.homes: Prüfwert und Zieladresse, solange die Rückfrage läuft (HandoffService)' },
+  { key: 'rookhub_home_legacy', cls: 'session', why: 'Tab kam von der alten Adresse — der Rückweg führt dorthin zurück (partner-site)' },
   { key: 'rookhub_tab_impersonation', cls: 'session', why: 'Impersonation aus einem Sprung (Anmelde-Übergabe): nur dieser Tab, überlagert rookhub_user — SessionStore' },
   { key: 'rookhub_chunk_reload', cls: 'session', why: 'fehlende Lazy-Bündel nach einem Deploy: Zeitpunkt des letzten Neuladens (Schleifensperre)' },
 

@@ -109,8 +109,8 @@ entfernt. Ändert sich eine Funktion, den Text hier mitziehen.
 
 ## Was der Betreiber selbst tun muss
 
-Google Search Console: Domain-Property `oberschmid.homes` (DNS-TXT-Eintrag) oder URL-Präfix
-`https://rookhub.oberschmid.homes/` bestätigen, dann `sitemap.xml` einreichen und `/` per URL-Prüfung indexieren lassen.
+Google Search Console: Domain-Property `rookhub.org` (DNS-TXT-Eintrag, Hauptadresse seit 1.189.0) bestätigen — die bisherige für
+`rookhub.oberschmid.homes` behalten; „Adressänderung“ dort erst melden, wenn es einmal eine 301-Weiterleitung gibt —, dann `sitemap.xml` einreichen und `/` per URL-Prüfung indexieren lassen.
 
 ## Schwesterseiten (nicht geändert)
 

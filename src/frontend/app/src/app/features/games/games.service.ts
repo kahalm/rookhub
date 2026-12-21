@@ -5,6 +5,7 @@ import { LibraryGame } from '../guess/library.service';
 import { GameAnalysis } from '../analysis/game-analysis.service';
 import { GameEvals } from './game-review.util';
 import type { ClubMistakeComparison } from './mistake-comparison.component';
+import { publicOrigin } from '../../core/partner-site';
 
 /** Listeneintrag einer gespeicherten Partie (ohne PGN). */
 export interface SavedGame {
@@ -354,7 +355,7 @@ export class GamesService {
   revokeClubGameShare(id: number): Observable<void> {
     return this.http.delete<void>(`/api/league/club/games/${id}/share`);
   }
-  clubGameShareUrl(token: string): string { return `${window.location.origin}/cg/${token}`; }
+  clubGameShareUrl(token: string): string { return `${publicOrigin()}/cg/${token}`; }
 
   /** Die Vereinspartie des Links `/cg/:token`: ohne Id und Rechte, darum `id: 0`. */
   linkedClubGame(token: string): Observable<SharedGame> {
@@ -443,7 +444,7 @@ export class GamesService {
 
   /** Absolute Teilen-URL einer Partie (für Copy-to-Clipboard). */
   shareUrl(shareToken: string): string {
-    return `${window.location.origin}/g/${shareToken}`;
+    return `${publicOrigin()}/g/${shareToken}`;
   }
 
   /**
@@ -465,5 +466,5 @@ export class GamesService {
   /** Dasselbe über den Link einer Vereinspartie (`/cg/:token`). */
   clubSummaryShareUrl(token: string): string { return `${this.clubGameShareUrl(token)}/summary`; }
   /** Anonymer Link der Zusammenfassung — eigener Weg `/ga/`, an dem keine Partieseite hängt. */
-  anonSummaryShareUrl(token: string): string { return `${window.location.origin}/ga/${token}/summary`; }
+  anonSummaryShareUrl(token: string): string { return `${publicOrigin()}/ga/${token}/summary`; }
 }

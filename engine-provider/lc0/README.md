@@ -10,7 +10,7 @@ meldet dort eine oder mehrere Engines an — es muss kein Port freigegeben werde
   ```bash
   docker run --rm --gpus all nvidia/cuda:13.0.1-base-ubuntu24.04 nvidia-smi
   ```
-- Ausgehend HTTPS zu `rookhub.oberschmid.homes`, beim Bauen zu GitHub, Docker Hub und `storage.lczero.org`.
+- Ausgehend HTTPS zu `rookhub.org`, beim Bauen zu GitHub, Docker Hub und `storage.lczero.org`.
 - Ein RookHub-Token mit Scope **Engine** (Profil → API-Tokens).
 - Rund 15 GB Platz für den Bau (CUDA-Entwicklungsabbild), das fertige Abbild ist etwa 3 GB groß.
 

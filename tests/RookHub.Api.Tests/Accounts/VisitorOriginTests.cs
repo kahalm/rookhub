@@ -182,6 +182,7 @@ public class VisitorOriginTests : IDisposable
 
     [Theory]
     [InlineData("rookhub.oberschmid.homes", "rookhub")]
+    [InlineData("rookhub.org", "rookhub")]
     [InlineData("rookhub-dev.oberschmid.homes", "rookhub")]
     [InlineData("LeagueHub.oberschmid.homes", "leaguehub")]
     [InlineData("kidhub-dev.oberschmid.homes", "kidhub")]

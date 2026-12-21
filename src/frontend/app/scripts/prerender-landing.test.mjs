@@ -27,9 +27,9 @@ test('englische Startseite unter / (Hauptadresse seit 1.097.0): Sprache, Titel, 
   assert.match(html, /<html lang="en">/);
   assert.match(html, /<title>RookHub – chess training/);
   assert.doesNotMatch(html, /noindex/);
-  assert.match(html, /<link rel="canonical" href="https:\/\/rookhub\.oberschmid\.homes\/">/);
-  assert.match(html, /hreflang="de" href="https:\/\/rookhub\.oberschmid\.homes\/de"/);
-  assert.match(html, /hreflang="x-default" href="https:\/\/rookhub\.oberschmid\.homes\/"/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/rookhub\.org\/">/);
+  assert.match(html, /hreflang="de" href="https:\/\/rookhub\.org\/de"/);
+  assert.match(html, /hreflang="x-default" href="https:\/\/rookhub\.org\/"/);
   assert.match(html, /<app-root><div class="rh-landing-static">/);
   assert.match(html, /<h1>RookHub – your chess training in one place<\/h1>/);
   assert.match(html, /href="\/register"/);
@@ -41,7 +41,7 @@ test('englische Startseite unter / (Hauptadresse seit 1.097.0): Sprache, Titel, 
   assert.equal(html.match(/name="description"/g).length, 1);
   assert.equal(html.match(/property="og:title"/g).length, 1);
   assert.equal(html.match(/property="og:image"/g).length, 1);
-  assert.match(html, /property="og:image" content="https:\/\/rookhub\.oberschmid\.homes\/og-image\.png"/);
+  assert.match(html, /property="og:image" content="https:\/\/rookhub\.org\/og-image\.png"/);
   // Der Sprachhinweis entsteht nur per JavaScript — nie im vorgerenderten HTML.
   assert.doesNotMatch(html, /rh-lang-hint/);
 });
@@ -49,8 +49,8 @@ test('englische Startseite unter / (Hauptadresse seit 1.097.0): Sprache, Titel, 
 test('deutsche Startseite unter /de', () => {
   const html = buildLandingHtml(INDEX, c, 'de');
   assert.match(html, /<html lang="de">/);
-  assert.match(html, /<link rel="canonical" href="https:\/\/rookhub\.oberschmid\.homes\/de">/);
-  assert.match(html, /hreflang="x-default" href="https:\/\/rookhub\.oberschmid\.homes\/"/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/rookhub\.org\/de">/);
+  assert.match(html, /hreflang="x-default" href="https:\/\/rookhub\.org\/"/);
   assert.match(html, /<h1>RookHub – dein Schachtraining an einem Ort<\/h1>/);
   assert.match(html, /href="\/de\/features\/worksheets"/);
   assert.match(html, /hreflang="en" lang="en">English version/);
@@ -62,12 +62,12 @@ test('Detailseiten: Text, canonical, hreflang-Paar, FAQPage als JSON-LD (nicht a
     for (const slug of c.FEATURE_SLUGS) {
       const html = buildFeatureHtml(INDEX, c, lang, slug);
       const t = c.FEATURE_PAGES[lang][slug];
-      const self = `https://rookhub.oberschmid.homes${lang === 'de' ? '/de' : ''}/features/${slug}`;
+      const self = `https://rookhub.org${lang === 'de' ? '/de' : ''}/features/${slug}`;
       assert.match(html, new RegExp(`<html lang="${lang}">`));
       assert.ok(html.includes(`<link rel="canonical" href="${self}">`), `${lang}/${slug} canonical`);
-      assert.ok(html.includes(`hreflang="en" href="https://rookhub.oberschmid.homes/features/${slug}"`));
-      assert.ok(html.includes(`hreflang="de" href="https://rookhub.oberschmid.homes/de/features/${slug}"`));
-      assert.ok(html.includes(`hreflang="x-default" href="https://rookhub.oberschmid.homes/features/${slug}"`));
+      assert.ok(html.includes(`hreflang="en" href="https://rookhub.org/features/${slug}"`));
+      assert.ok(html.includes(`hreflang="de" href="https://rookhub.org/de/features/${slug}"`));
+      assert.ok(html.includes(`hreflang="x-default" href="https://rookhub.org/features/${slug}"`));
       assert.doesNotMatch(html, /noindex/);
       assert.ok(html.includes('<app-root><div class="rh-landing-static">'));
       assert.ok(html.includes(`<h1>${t.heading}</h1>`), `${lang}/${slug} h1`);
@@ -83,7 +83,7 @@ test('Detailseiten: Text, canonical, hreflang-Paar, FAQPage als JSON-LD (nicht a
       const crumbs = jsonLdBlocks(html).find(b => b['@type'] === 'BreadcrumbList');
       assert.ok(crumbs, `${lang}/${slug} BreadcrumbList`);
       assert.deepEqual(crumbs.itemListElement.map(i => i.item),
-        [`https://rookhub.oberschmid.homes${lang === 'de' ? '/de' : '/'}`, self]);
+        [`https://rookhub.org${lang === 'de' ? '/de' : '/'}`, self]);
       assert.equal(crumbs.itemListElement[1].name, t.name);
     }
   }
@@ -99,9 +99,9 @@ test('Startseite: WebSite + WebApplication als JSON-LD (SEO 1.184.0), keine Orga
     const graph = blocks[0]['@graph'];
     const site = graph.find(n => n['@type'] === 'WebSite');
     const app = graph.find(n => n['@type'] === 'WebApplication');
-    assert.equal(site.url, 'https://rookhub.oberschmid.homes/');
+    assert.equal(site.url, 'https://rookhub.org/');
     assert.equal(site.name, 'RookHub');
-    assert.equal(app.url, lang === 'de' ? 'https://rookhub.oberschmid.homes/de' : 'https://rookhub.oberschmid.homes/');
+    assert.equal(app.url, lang === 'de' ? 'https://rookhub.org/de' : 'https://rookhub.org/');
     assert.equal(app.inLanguage, lang);
     assert.deepEqual(app.featureList, c.LANDING[lang].features.map(f => f.title));
     assert.equal(app.offers.price, '0');
@@ -135,7 +135,7 @@ test('robots.txt: Startseite, Detailseiten, Bilder und Darstellungsdateien erlau
     assert.ok(lines.includes(line), line);
   }
   assert.ok(!lines.includes('Allow: /en$'), '/en ist nur noch eine Umleitung');
-  assert.match(txt, /^Sitemap: https:\/\/rookhub\.oberschmid\.homes\/sitemap\.xml$/m);
+  assert.match(txt, /^Sitemap: https:\/\/rookhub\.org\/sitemap\.xml$/m);
   // Vorschau-Abrufer behalten ihre Vorschauen geteilter Links.
   assert.match(txt, /User-agent: Twitterbot[\s\S]*?\nAllow: \/\n/);
   assert.equal(robotsDevTxt().split('\n').filter(l => l.startsWith('Disallow')).join(), 'Disallow: /');
@@ -173,7 +173,7 @@ test('robots.txt erlaubt die Sitemap, jede Adresse darin und die Bilder der Seit
 test('sitemap.xml: Startseite + alle Detailseiten je Sprache, jede mit hreflang-Paar und x-default', () => {
   const xml = sitemapXml(c);
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  const base = 'https://rookhub.oberschmid.homes';
+  const base = 'https://rookhub.org';
   const expected = [base + '/', base + '/de'];
   for (const slug of c.FEATURE_SLUGS) expected.push(`${base}/features/${slug}`, `${base}/de/features/${slug}`);
   assert.deepEqual(locs, expected);

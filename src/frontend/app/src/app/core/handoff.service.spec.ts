@@ -557,6 +557,109 @@ describe('HandoffService', () => {
     });
   });
 
+  describe('Sprung über die Domaingrenze (rookhub.org ↔ *.oberschmid.homes, 1.189.0)', () => {
+    let hop: jasmine.Spy;
+    const challenge = 'c'.repeat(43);
+    const at = (origin: string) => spyOnProperty(svc as unknown as { origin: string }, 'origin', 'get').and.returnValue(origin);
+
+    beforeEach(() => { hop = spyOn(svc as unknown as { hop: (url: string) => void }, 'hop'); });
+    /** Bis zur Rückfrage (Hash rechnen) warten. */
+    const hopped = async () => { for (let i = 0; i < 50 && !hop.calls.count(); i++) await new Promise(r => setTimeout(r, 5)); };
+
+    it('nennt nur die Quelle — kein Code in der Adresse, keiner angefordert', async () => {
+      auth.adoptSession(session);
+      at('https://rookhub.org');
+      const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
+      spyOnProperty(svc, 'leagueHubUrl', 'get').and.returnValue('https://leaguehub.oberschmid.homes');
+
+      await svc.jumpToLeagueHub('verein?club=3');
+
+      expect(go).toHaveBeenCalledOnceWith('https://leaguehub.oberschmid.homes/verein?club=3&hs=org');
+      http.expectNone('/api/auth/handoff');
+      drainPreferences();
+    });
+
+    it('das Ziel fragt die Quelle mit einem Hash, merkt sich Prüfwert und Adresse', async () => {
+      at('https://leaguehub.oberschmid.homes');
+      history.replaceState({}, '', '/verein?club=3&hs=org');
+
+      void svc.consumeIncoming();
+      expect(location.search).toBe('?club=3');            // synchron weg, vor der ersten Navigation
+      await hopped();
+
+      const url = new URL(hop.calls.mostRecent().args[0]);
+      expect(url.origin + url.pathname).toBe('https://rookhub.org/');
+      expect(url.searchParams.get('hto')).toBe('leaguehub');
+      const pending = JSON.parse(sessionStorage.getItem('rookhub_handoff_pending')!);
+      expect(pending.path).toBe('/verein?club=3');
+      const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pending.verifier)));
+      expect(url.searchParams.get('hc')).toBe(btoa(String.fromCharCode(...hash)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+      expect(url.href).not.toContain(pending.verifier);
+      http.verify();
+    });
+
+    it('die Quelle antwortet mit einem gebundenen Code, nur an eine Adresse der Liste', async () => {
+      auth.adoptSession(session);
+      at('https://rookhub.org');
+      history.replaceState({}, '', `/?hto=leaguehub&hc=${challenge}`);
+      void svc.consumeIncoming();
+      const req = http.expectOne({ method: 'POST', url: '/api/auth/handoff' });
+      expect(req.request.body).toEqual({ challenge });
+      req.flush({ code: 'C1.170' });
+      await hopped();
+      expect(hop).toHaveBeenCalledOnceWith('https://leaguehub.oberschmid.homes/?h=C1.170');
+      drainPreferences();
+    });
+
+    it('unbekanntes Ziel oder kaputter Hash: keine Weiterleitung, kein Code', async () => {
+      auth.adoptSession(session);
+      at('https://rookhub.org');
+      for (const q of [`hto=https://evil.example&hc=${challenge}`, 'hto=leaguehub&hc=kurz', `hto=org&hc=${challenge}`]) {
+        history.replaceState({}, '', '/?' + q);
+        expect(await svc.consumeIncoming()).toBeFalse();
+      }
+      http.expectNone('/api/auth/handoff');
+      expect(hop).not.toHaveBeenCalled();
+      drainPreferences();
+    });
+
+    it('ohne Anmeldung an der Quelle geht es ohne Code zurück', async () => {
+      at('https://rookhub.org');
+      history.replaceState({}, '', `/?hto=leaguehub&hc=${challenge}`);
+      void svc.consumeIncoming();
+      await hopped();
+      expect(hop).toHaveBeenCalledOnceWith('https://leaguehub.oberschmid.homes/?hx=1');
+      http.expectNone('/api/auth/handoff');
+    });
+
+    it('zurück am Ziel: Adresse wiederhergestellt, Code mit Prüfwert eingelöst, Prüfwert verbraucht', async () => {
+      sessionStorage.setItem('rookhub_handoff_pending', JSON.stringify({ verifier: 'v'.repeat(43), path: '/verein?club=3#a', at: Date.now() }));
+      history.replaceState({}, '', '/?h=C1.170');
+
+      const done = svc.consumeIncoming();
+      expect(location.pathname + location.search + location.hash).toBe('/verein?club=3#a');
+      const req = http.expectOne(HandoffService.ExchangeUrl);
+      expect(req.request.body).toEqual({ code: 'C1.170', verifier: 'v'.repeat(43) });
+      req.flush(session);
+      await settle();
+      http.expectOne('/api/auth/rh-session').flush(null, noContent);
+
+      expect(await done).toBeTrue();
+      expect(auth.currentUser?.userId).toBe(7);
+      expect(sessionStorage.getItem('rookhub_handoff_pending')).toBeNull();
+      drainPreferences();
+    });
+
+    it('schon angemeldet: keine Rückfrage', async () => {
+      auth.adoptSession(session);
+      at('https://leaguehub.oberschmid.homes');
+      history.replaceState({}, '', '/verein?hs=org');
+      expect(await svc.consumeIncoming()).toBeFalse();
+      expect(hop).not.toHaveBeenCalled();
+      drainPreferences();
+    });
+  });
+
   describe('Sprung ins RookHub der Oberfläche (Konto löschen, UX-023)', () => {
     it('hängt angemeldet einen Übergabe-Code an Pfad und Abfrage an', async () => {
       spyOnProperty(svc, 'accountHomeUrl', 'get').and.returnValue('https://rookhub.example');

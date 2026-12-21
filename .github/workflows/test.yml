@@ -379,9 +379,9 @@ jobs:
           grep -q 'RookHub – dein Schachtraining an einem Ort' dist/app/browser/landing-de.html
           grep -q 'application/ld+json' dist/app/browser/feature-woodpecker.html
           grep -q 'application/ld+json' dist/app/browser/feature-de-live-boards.html
-          grep -q '<loc>https://rookhub.oberschmid.homes/de/features/woodpecker</loc>' dist/app/browser/sitemap.xml
+          grep -q '<loc>https://rookhub.org/de/features/woodpecker</loc>' dist/app/browser/sitemap.xml
           grep -q '^Disallow: /$' dist/app/browser/robots.txt
-          grep -q '<loc>https://rookhub.oberschmid.homes/</loc>' dist/app/browser/sitemap.xml
+          grep -q '<loc>https://rookhub.org/</loc>' dist/app/browser/sitemap.xml
       # Das Changelog liegt als Asset im Bundle und im Service Worker in einer lazy-Gruppe — nie wieder in `app` (prefetch).
       - name: Changelog-JSON im Bundle, lazy im Service Worker
         working-directory: src/frontend/app

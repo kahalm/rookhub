@@ -13,6 +13,7 @@ import { apiErrorText } from '../../core/api-error';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { ExternalEngineService, ExternalEngineInfo, engineSourceOf } from '../analysis/external-engine.service';
 import { copyText } from '../../shared/clipboard.util';
+import { publicOrigin } from '../../core/partner-site';
 
 /**
  * Karte „Externe Engine" — zwei Quellen, EINE Liste:
@@ -252,7 +253,7 @@ export class EngineCardComponent implements OnInit, OnDestroy {
   private statusSub?: Subscription;
 
   /** UI-Sweep 2026-10-11 (r2-rk-engine-jargon): Adresse für ROOKHUB_URL = die Seite, auf der man gerade ist. */
-  readonly rookhubUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  readonly rookhubUrl = typeof window !== 'undefined' ? publicOrigin() : '';
   /** Anleitung des Engine-Providers (dieselbe wie auf der Punktepartie-Seite). */
   readonly guideUrl = 'https://github.com/kahalm/rookhub/blob/master/engine-provider/README.md';
 

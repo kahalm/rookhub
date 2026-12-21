@@ -41,6 +41,7 @@ import { turnColorOf } from '../../shared/pgn-viewer/board-moves.util';
 import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
 import { RepertoireShareTarget, lineShareTarget, treeShareTarget } from './share/repertoire-share.util';
 import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.component';
+import { publicOrigin } from '../../core/partner-site';
 
 type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
@@ -762,7 +763,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     const pgn = parsedGameToPgn(game, { title });
     this.repertoireService.shareLine(this.id, { pgn, title }).subscribe({
       next: res => {
-        const url = `${location.origin}/l/${res.shareToken}`;
+        const url = `${publicOrigin()}/l/${res.shareToken}`;
         this.dialog.open(ShareLineDialogComponent, { data: { url, lineTitle: title, expiresAt: res.expiresAt } });
       },
       error: () => this.snackbar.info(this.translate.instant('repertoire.shareLine.error')),
@@ -782,7 +783,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     if (pgn.trim().length === 0) return;
     this.repertoireService.shareLine(this.id, { pgn, title: chapterTitle, chapter: true }).subscribe({
       next: res => {
-        const url = `${location.origin}/l/${res.shareToken}`;
+        const url = `${publicOrigin()}/l/${res.shareToken}`;
         this.dialog.open(ShareLineDialogComponent, { data: { url, lineTitle: chapterTitle, expiresAt: res.expiresAt, chapter: true } });
       },
       error: () => this.snackbar.info(this.translate.instant('repertoire.shareLine.error')),

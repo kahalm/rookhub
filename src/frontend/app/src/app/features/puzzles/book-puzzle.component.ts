@@ -74,6 +74,7 @@ import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dial
 import { bookAnalysisTitle, bookDisplayName } from './book-title.util';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { BookCommentFit } from './book-comment-fit';
+import { publicOrigin } from '../../core/partner-site';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -258,7 +259,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   sharePuzzle(): void {
     if (!this.puzzle) return;
     this.dialog.open(SharePuzzleDialogComponent, {
-      data: bookShareData(window.location.origin, this.puzzle.id, this.lastSolved.id, this.weekly.id,
+      data: bookShareData(publicOrigin(), this.puzzle.id, this.lastSolved.id, this.weekly.id,
         this.inWeekly, this.isLoggedIn),
       width: '400px',
       maxWidth: '95vw',

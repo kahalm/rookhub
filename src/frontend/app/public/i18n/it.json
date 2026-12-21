@@ -419,7 +419,7 @@
       "offlineInfo": "Puzzle precaricati, corsi e il puzzle del giorno continuano a funzionare offline. Le tue soluzioni vengono salvate sul dispositivo e sincronizzate automaticamente quando torni online.",
       "hintsTitle": "Il tuo dispositivo è online, ma il server RookHub non è raggiungibile. Possibili cause:",
       "hint1": "Controlla la connessione internet del dispositivo (Wi-Fi / dati mobili).",
-      "hint2": "Una VPN, un ad blocker o una funzione “Threat Protection” (ad es. NordVPN, AdGuard) potrebbe bloccare RookHub tramite DNS — prova a disattivarla brevemente o aggiungi rookhub.oberschmid.homes come eccezione.",
+      "hint2": "Una VPN, un ad blocker o una funzione “Threat Protection” (ad es. NordVPN, AdGuard) potrebbe bloccare RookHub tramite DNS — prova a disattivarla brevemente o aggiungi {{host}} come eccezione.",
       "hint3": "Su Android imposta “DNS privato” su “Automatico” (Impostazioni → Rete e Internet).",
       "hint4": "Se il problema persiste, il server potrebbe essere temporaneamente non disponibile — riprova più tardi."
     }

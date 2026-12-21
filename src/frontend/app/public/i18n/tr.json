@@ -419,7 +419,7 @@
       "offlineInfo": "Önceden yüklenmiş problemler, kurslar ve günün problemi çevrimdışı çalışmaya devam eder. Çözümleriniz cihazda saklanır ve tekrar çevrimiçi olduğunuzda otomatik olarak eşitlenir.",
       "hintsTitle": "Cihazınız çevrimiçi, ancak RookHub sunucusuna ulaşılamıyor. Olası nedenler:",
       "hint1": "Cihazın internet bağlantısını kontrol edin (Wi-Fi / mobil veri).",
-      "hint2": "Bir VPN, reklam engelleyici veya “Threat Protection” özelliği (örn. NordVPN, AdGuard) RookHub'ı DNS üzerinden engelliyor olabilir — kısa süreliğine devre dışı bırakmayı deneyin veya rookhub.oberschmid.homes adresini istisna olarak ekleyin.",
+      "hint2": "Bir VPN, reklam engelleyici veya “Threat Protection” özelliği (örn. NordVPN, AdGuard) RookHub'ı DNS üzerinden engelliyor olabilir — kısa süreliğine devre dışı bırakmayı deneyin veya {{host}} adresini istisna olarak ekleyin.",
       "hint3": "Android'de “Özel DNS” ayarını “Otomatik” yapın (Ayarlar → Ağ ve internet).",
       "hint4": "Sorun devam ederse sunucu geçici olarak kapalı olabilir — lütfen daha sonra tekrar deneyin."
     }

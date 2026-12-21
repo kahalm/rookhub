@@ -419,7 +419,7 @@
       "offlineInfo": "Les puzzles préchargés, les cours et le puzzle du jour fonctionnent hors ligne. Vos solutions sont enregistrées sur l'appareil et synchronisées automatiquement dès que vous êtes de nouveau en ligne.",
       "hintsTitle": "Votre appareil est en ligne, mais le serveur RookHub est injoignable. Causes possibles :",
       "hint1": "Vérifiez la connexion Internet de l'appareil (Wi-Fi / données mobiles).",
-      "hint2": "Un VPN, un bloqueur de publicités ou une fonction « Threat Protection » (p. ex. NordVPN, AdGuard) bloque peut-être RookHub via DNS — essayez de le désactiver brièvement ou ajoutez rookhub.oberschmid.homes comme exception.",
+      "hint2": "Un VPN, un bloqueur de publicités ou une fonction « Threat Protection » (p. ex. NordVPN, AdGuard) bloque peut-être RookHub via DNS — essayez de le désactiver brièvement ou ajoutez {{host}} comme exception.",
       "hint3": "Sur Android, réglez « DNS privé » sur « Automatique » (Paramètres → Réseau et Internet).",
       "hint4": "Si le problème persiste, le serveur est peut-être temporairement indisponible — veuillez réessayer plus tard."
     }

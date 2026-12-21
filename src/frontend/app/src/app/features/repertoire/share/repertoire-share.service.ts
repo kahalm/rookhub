@@ -9,6 +9,7 @@ import { joinTitleParts } from '../../analysis/analysis-title.util';
 import { RoomLauncherService } from '../../analysis/room/room-launcher.service';
 import { ShareLineDialogComponent } from '../share-line-dialog.component';
 import { RepertoireShareTarget, analysisShareUrl, shareMoveText, sharePgn, shareTitle } from './repertoire-share.util';
+import { publicOrigin } from '../../../core/partner-site';
 
 /**
  * Die drei Wege des Knopfs „Teilen“ in den Repertoire-Ansichten (Wunsch 05.12.2026):
@@ -41,7 +42,7 @@ export class RepertoireShareService {
 
   /** `offline`: kein Server — gleich der Analysebrett-Link (der braucht keinen). */
   shareLink(t: RepertoireShareTarget, offline = false): void {
-    const origin = typeof location !== 'undefined' ? location.origin : '';
+    const origin = typeof location !== 'undefined' ? publicOrigin() : '';
     if (t.canPublish === false || offline) {
       this.shareNow(analysisShareUrl(origin, t), shareTitle(t));
       return;

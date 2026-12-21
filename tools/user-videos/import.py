@@ -11,7 +11,7 @@ schon in RookHub (lookup), wird es damit per claim übernommen; sonst geht der H
 
 Aufruf:
   python3 -I import.py /srv/media/claude-sessions/chessly-videos --token-file ~/.config/rookhub/dev-extension-token [--dev] [--apply]
-  --base URL      RookHub-Adresse (Vorgabe: Dev http://localhost:8087 mit --dev, sonst https://rookhub.oberschmid.homes)
+  --base URL      RookHub-Adresse (Vorgabe: Dev http://localhost:8087 mit --dev, sonst https://rookhub.org)
   --limit N       höchstens N Videos (zum Ausprobieren)
   --apply         wirklich hochladen (ohne: nur Probelauf — zählt, prüft known)
   --no-proof      keinen Nachweis bei Vimeo holen (Datei dann nicht teilbar, vorhandene nicht per claim übernehmbar)
@@ -196,7 +196,7 @@ def main():
     ap.add_argument('--apply', action='store_true')
     ap.add_argument('--no-proof', action='store_true')
     a = ap.parse_args()
-    base = a.base or ('http://localhost:8087' if a.dev else 'https://rookhub.oberschmid.homes')
+    base = a.base or ('http://localhost:8087' if a.dev else 'https://rookhub.org')
     token = open(os.path.expanduser(a.token_file), encoding='utf-8').read().strip()
     idx = json.load(open(os.path.join(a.folder, 'index.json'), encoding='utf-8'))
     items = [it for it in idx['items'] if (it.get('video') or {}).get('status') == 'ok' and it.get('vimeoId')]

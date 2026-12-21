@@ -34,6 +34,7 @@ import {
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { Observable } from 'rxjs';
 import { copyText } from '../../shared/clipboard.util';
+import { publicOrigin } from '../../core/partner-site';
 
 /**
  * Der Arbeitsplatz für EINE zu rekonstruierende Partie: Bruchstücke aufzeichnen, ordnen, ergänzen.
@@ -74,7 +75,7 @@ export class ReconstructDetailComponent implements OnInit {
   /** Laden mit 404 beendet: nicht vorhanden oder nicht die eigene (Rekonstruktionen sind privat). */
   readonly notFound = signal(false);
   /** Wie ein Teilen-Link aussieht, für den 404-Hinweis — „rookhub…/r/…“ statt eines erfundenen Tokens. */
-  readonly shareLinkShape = `${window.location.host}/r/…`;
+  readonly shareLinkShape = `${new URL(publicOrigin()).host}/r/…`;
   readonly busy = signal(false);
   /** Id des Teils, das gerade bearbeitet wird; 0 = ein neues, noch nicht gespeichertes. */
   readonly editingId = signal<number | null>(null);

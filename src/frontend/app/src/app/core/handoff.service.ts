@@ -4,7 +4,7 @@ import { Router, UrlTree } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService, AuthResponse } from './auth.service';
 import { HandoffReady } from './handoff-ready';
-import { accountHomeUrl, leagueHubUrl, partnerSiteUrl, rookHubUrlForLeagueHub } from './partner-site';
+import { accountHomeUrl, crossSiteKey, crossSiteUrl, leagueHubUrl, partnerSiteUrl, rememberRookHubHome, rookHubUrlForLeagueHub } from './partner-site';
 import { sanitizeReturnUrl } from './return-url.util';
 
 /**
@@ -48,6 +48,13 @@ export function wantsNewTab(ev?: MouseEvent | null): boolean {
  * <c>consumeIncoming</c> tauscht es beim Start gegen eine eigene Anmeldung (siehe
  * <c>SharedSessionService</c> auf der Serverseite).</p>
  *
+ * <p><b>Ueber die Domaingrenze</b> (rookhub.org ↔ *.oberschmid.homes, seit 1.189.0) gibt es kein gemeinsames Cookie, das den
+ * Browser ausweist. Dort holt die ZIELSEITE die Anmeldung ab (PKCE): der Sprung nennt nur, woher er kommt
+ * ({@link SourceParam}); das Ziel merkt sich einen zufaelligen Pruefwert im sessionStorage und schickt den Browser mit
+ * dessen Hash zur Quelle ({@link TargetParam}, {@link ChallengeParam}); die stellt einen daran gebundenen Code aus und
+ * schickt zurueck. Einloesen kann ihn nur, wer den Pruefwert hat — ein untergeschobener fremder Code meldet niemanden an.
+ * Alle Adressen kommen aus der festen Liste in `partner-site.ts`.</p>
+ *
  * <p>Eine so UEBERNOMMENE Anmeldung endet mit der geteilten (siehe {@link verifyAdoptedSession}):
  * wer sich in RookHub abmeldet, loescht das Cookie — und KidHub, Turnierseite und LeagueHub, die
  * es beim Start gegen ein eigenes 30-Tage-Token getauscht haben, melden sich beim naechsten Abgleich
@@ -66,6 +73,21 @@ export class HandoffService {
 
   /** Parametername fuer einen Code aus einer Impersonation (1.074.0) — siehe Klassenkommentar. */
   static readonly ImpersonationParam = 'hi';
+
+  /** Sprung ueber die Domaingrenze: Schluessel der Quelle (`…Imp`: dort laeuft gerade eine Impersonation). */
+  static readonly SourceParam = 'hs';
+  static readonly SourceImpersonationParam = 'hsi';
+  /** Rueckfrage des Ziels bei der Quelle: Schluessel des Ziels und Hash des Pruefwerts. */
+  static readonly TargetParam = 'hto';
+  static readonly ChallengeParam = 'hc';
+  /** Antwort der Quelle ohne Code (dort niemand angemeldet). */
+  static readonly NoCodeParam = 'hx';
+  /** sessionStorage: Pruefwert und urspruengliche Adresse, solange die Rueckfrage laeuft. */
+  static readonly PendingKey = 'rookhub_handoff_pending';
+  /** Laenger als das (Code lebt 60 s) wird ein Pruefwert nicht mehr benutzt. */
+  static readonly PendingMs = 2 * 60_000;
+  /** So lange gilt die Uebernahme waehrend eines Seitenwechsels als laufend (die Guards zeigen keine Anmeldemaske). */
+  static readonly HopMs = 4_000;
 
   /** Tausch des geteilten Cookies — derselbe Pfad, den das Cookie traegt (`Path=/api/auth/rh-session`, N6-001). */
   static readonly SharedSessionUrl = '/api/auth/rh-session';
@@ -137,6 +159,14 @@ export class HandoffService {
   private async jumpWithCode(target: string, go: (url: string) => void): Promise<void> {
 
     if (!this.auth.isLoggedIn) { go(target); return; }
+    const source = crossSiteKey(this.origin, new URL(target, this.origin).origin);
+    if (source) {
+      const url = new URL(target);
+      url.searchParams.set(this.auth.currentUser?.impersonating
+        ? HandoffService.SourceImpersonationParam : HandoffService.SourceParam, source);
+      go(url.href);
+      return;
+    }
     // Waehrend einer Impersonation (Token-Merkmal, wie es auch der Server prueft — F1-005) traegt der Code sie mit:
     // drueben entsteht wieder eine Impersonation mit der Restzeit, keine gewoehnliche Anmeldung (A1-001, 1.074.0).
     const param = this.auth.currentUser?.impersonating ? HandoffService.ImpersonationParam : HandoffService.Param;
@@ -153,6 +183,12 @@ export class HandoffService {
 
   /** Die eigentliche Navigation — eine eigene Methode, damit die Specs den Seitenwechsel abfangen koennen. */
   private go(url: string): void { location.href = url; }
+
+  /** Zwischenschritt der Uebergabe — ersetzt den Verlaufseintrag, „Zurueck“ soll nicht in der Rueckfrage landen. */
+  private hop(url: string): void { location.replace(url); }
+
+  /** Eigene Herkunft (Specs). */
+  private get origin(): string { return location.origin; }
 
   /** Ein leerer neuer Tab (`null`, wenn der Browser ihn verweigert — dann geht der Sprung in diesem Tab). */
   private openTab(): Window | null {
@@ -186,6 +222,10 @@ export class HandoffService {
 
   private async runConsumeIncoming(): Promise<boolean> {
     this.watchAdoptedSession();
+    rememberRookHubHome(document.referrer);
+    const crossing = this.crossSite(new URL(location.href));
+    if (crossing) return crossing;
+    const verifier = this.takePending();
     const url = new URL(location.href);
     const code = url.searchParams.get(HandoffService.Param);
     const impCode = url.searchParams.get(HandoffService.ImpersonationParam);
@@ -198,7 +238,7 @@ export class HandoffService {
       history.replaceState({}, '', url.pathname + (url.search || '') + url.hash);
     }
 
-    if (impCode && await this.takeOverImpersonation(impCode)) {
+    if (impCode && await this.takeOverImpersonation(impCode, verifier)) {
       this.leaveLoginMask();
       if (startedAtRoot) this.leaveGuestStart();
       return true;
@@ -212,7 +252,7 @@ export class HandoffService {
     if (code) {
       try {
         const res = await firstValueFrom(
-          this.http.post<AuthResponse>(HandoffService.ExchangeUrl, { code }));
+          this.http.post<AuthResponse>(HandoffService.ExchangeUrl, verifier ? { code, verifier } : { code }));
         // Der Tausch legt — wo eingerichtet — auch das geteilte Cookie an. Nur wenn es danach
         // wirklich steht, haengt diese Anmeldung an ihm: ohne Elterndomaene (localhost, Dev ueber
         // HTTP) antwortet der Abgleich immer 204, und das hiesse sonst „abmelden".
@@ -230,6 +270,82 @@ export class HandoffService {
   }
 
   /**
+   * Die beiden Zwischenschritte eines Sprungs ueber die Domaingrenze (siehe Klassenkommentar). `null` = nichts davon
+   * (der gewoehnliche Start geht weiter) — SYNCHRON entschieden, damit die Parameter vor der ersten Navigation weg sind.
+   */
+  private crossSite(url: URL): Promise<boolean> | null {
+    const P = HandoffService;
+    const targetKey = url.searchParams.get(P.TargetParam);
+    const challenge = url.searchParams.get(P.ChallengeParam);
+    const impSource = url.searchParams.get(P.SourceImpersonationParam);
+    const sourceKey = impSource ?? url.searchParams.get(P.SourceParam);
+    if (targetKey === null && challenge === null && sourceKey === null) return null;
+
+    for (const p of [P.TargetParam, P.ChallengeParam, P.SourceParam, P.SourceImpersonationParam]) url.searchParams.delete(p);
+    history.replaceState({}, '', url.pathname + url.search + url.hash);
+
+    const target = crossSiteUrl(targetKey);
+    if (target && challenge && /^[A-Za-z0-9_-]{43}$/.test(challenge) && crossSiteKey(this.origin, target))
+      return this.answerCrossSite(target, challenge);
+    const source = crossSiteUrl(sourceKey);
+    // Schon angemeldet: nichts abholen — ausser eine Impersonation, die legt sich nur ueber diesen Tab.
+    if (source && (impSource || !this.auth.isLoggedIn) && globalThis.crypto?.subtle) {
+      const own = crossSiteKey(this.origin, source);
+      if (own) return this.askCrossSite(source, own, url.pathname + url.search + url.hash);
+    }
+    return null;
+  }
+
+  /** Ziel → Quelle: Pruefwert merken und mit dessen Hash nach einem Code fragen. */
+  private async askCrossSite(source: string, ownKey: string, path: string): Promise<boolean> {
+    const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const verifier = b64(crypto.getRandomValues(new Uint8Array(32)));
+    try {
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+      sessionStorage.setItem(HandoffService.PendingKey, JSON.stringify({ verifier, path, at: Date.now() }));
+      this.hop(`${source}/?${HandoffService.TargetParam}=${ownKey}&${HandoffService.ChallengeParam}=${b64(new Uint8Array(hash))}`);
+    } catch { return false; }                    // kein Speicher: ohne Anmeldung weiter
+    return this.hopping();
+  }
+
+  /** Quelle → Ziel: an den Hash gebundener Code — oder die Auskunft, dass hier niemand angemeldet ist. */
+  private async answerCrossSite(target: string, challenge: string): Promise<boolean> {
+    let query = `${HandoffService.NoCodeParam}=1`;
+    if (this.auth.isLoggedIn) {
+      const param = this.auth.currentUser?.impersonating ? HandoffService.ImpersonationParam : HandoffService.Param;
+      try {
+        const res = await firstValueFrom(this.http.post<{ code: string }>('/api/auth/handoff', { challenge }));
+        query = `${param}=${encodeURIComponent(res.code)}`;
+      } catch { /* kein Code: das Ziel zeigt seine oeffentliche Seite bzw. die Anmeldung */ }
+    }
+    this.hop(`${target}/?${query}`);
+    return this.hopping();
+  }
+
+  private hopping(): Promise<boolean> { return new Promise(r => setTimeout(() => r(false), HandoffService.HopMs)); }
+
+  /**
+   * Zurueck von der Quelle: Pruefwert holen (und wegwerfen) und die Adresse wiederherstellen, auf die der Sprung wollte —
+   * samt dem Code, den der Start gleich einloest. `null` = es lief keine Rueckfrage.
+   */
+  private takePending(): string | null {
+    const url = new URL(location.href);
+    const P = HandoffService;
+    const answered = [P.Param, P.ImpersonationParam, P.NoCodeParam].filter(p => url.searchParams.has(p));
+    if (!answered.length) return null;
+    let pending: { verifier: string; path: string; at: number } | null = null;
+    try {
+      pending = JSON.parse(sessionStorage.getItem(P.PendingKey) ?? 'null');
+      sessionStorage.removeItem(P.PendingKey);
+    } catch { /* unlesbar: wie keine Rueckfrage */ }
+    const back = new URL(url.origin + (pending?.path ?? url.pathname + url.search + url.hash));
+    for (const p of answered) if (p !== P.NoCodeParam) back.searchParams.set(p, url.searchParams.get(p)!);
+    back.searchParams.delete(P.NoCodeParam);
+    history.replaceState({}, '', back.href);
+    return pending && Date.now() - pending.at < P.PendingMs ? pending.verifier : null;
+  }
+
+  /**
    * Setzt eine Impersonation fort, die mit einem Sprung kam (1.074.0) — auch wenn hier schon jemand angemeldet ist:
    * sie gilt nur in diesem Tab und ueberlagert dessen Anmeldung, ohne sie zu ersetzen (siehe
    * {@link AuthService.adoptTabImpersonation}). `true`, wenn sie jetzt laeuft.
@@ -238,10 +354,11 @@ export class HandoffService {
    * noch steht), bleibt alles, wie es ist — samt Admin-Sicherung, kein zweiter Stand, kein Konten-Mix. Eine Antwort ohne
    * Impersonation wird nicht uebernommen: ein Impersonations-Sprung ergibt nie eine gewoehnliche Anmeldung.</p>
    */
-  private async takeOverImpersonation(code: string): Promise<boolean> {
+  private async takeOverImpersonation(code: string, verifier: string | null): Promise<boolean> {
     const current = this.auth.currentUser;
     try {
-      const res = await firstValueFrom(this.http.post<AuthResponse>(HandoffService.ExchangeUrl, { code }));
+      const res = await firstValueFrom(this.http.post<AuthResponse>(
+        HandoffService.ExchangeUrl, verifier ? { code, verifier } : { code }));
       if (!res?.impersonating) return false;
       // Hier laeuft dieselbe Impersonation schon (RookHub: localStorage samt Admin-Sicherung) — die gilt weiter, das
       // eben ausgestellte Token wird verworfen (es laeuft ohnehin nur die Restzeit).

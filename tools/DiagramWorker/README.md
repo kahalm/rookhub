@@ -26,7 +26,7 @@ bei Änderungen an Worker, DiagramCli oder der Erkennung auf master (nicht mehr 
 | Variable | Vorgabe | Bedeutung |
 |---|---|---|
 | `ROOKHUB_TOKEN` / `ROOKHUB_TOKEN_FILE` | — | Token bzw. Datei mit Token (wird nie ausgegeben) |
-| `ROOKHUB_URL` | `https://rookhub.oberschmid.homes` | Server |
+| `ROOKHUB_URL` | `https://rookhub.org` | Server |
 | `WORKER_NAME` | Rechnername (`spark` in compose) | Name im Server-Log |
 | `THREADS` | Kerne − 2 | Seitenstapel gleichzeitig |
 | `IDLE_SECONDS` | 30 | Pause ohne Arbeit |

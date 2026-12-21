@@ -419,7 +419,7 @@
       "offlineInfo": "Förladdade uppgifter, kurser och dagens uppgift fungerar offline. Dina lösningar sparas på enheten och synkas automatiskt när du är online igen.",
       "hintsTitle": "Din enhet är online, men RookHub-servern går inte att nå. Möjliga orsaker:",
       "hint1": "Kontrollera enhetens internetanslutning (wifi / mobildata).",
-      "hint2": "Ett VPN, en annonsblockerare eller en ”Threat Protection”-funktion (t.ex. NordVPN, AdGuard) kan blockera RookHub via DNS — prova att stänga av den en stund eller lägg till rookhub.oberschmid.homes som undantag.",
+      "hint2": "Ett VPN, en annonsblockerare eller en ”Threat Protection”-funktion (t.ex. NordVPN, AdGuard) kan blockera RookHub via DNS — prova att stänga av den en stund eller lägg till {{host}} som undantag.",
       "hint3": "På Android, ställ in ”Privat DNS” på ”Automatiskt” (Inställningar → Nätverk och internet).",
       "hint4": "Om problemet kvarstår kan servern vara tillfälligt nere — försök igen senare."
     }

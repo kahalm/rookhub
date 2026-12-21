@@ -419,7 +419,7 @@
       "offlineInfo": "Vooraf geladen puzzels, cursussen en de dagelijkse puzzel blijven offline werken. Je oplossingen worden op het apparaat opgeslagen en automatisch gesynchroniseerd zodra je weer online bent.",
       "hintsTitle": "Je apparaat is online, maar de RookHub-server is niet bereikbaar. Mogelijke oorzaken:",
       "hint1": "Controleer de internetverbinding van het apparaat (wifi / mobiele data).",
-      "hint2": "Een VPN, adblocker of \"Threat Protection\"-functie (bijv. NordVPN, AdGuard) blokkeert RookHub mogelijk via DNS — schakel die even uit of voeg rookhub.oberschmid.homes toe als uitzondering.",
+      "hint2": "Een VPN, adblocker of \"Threat Protection\"-functie (bijv. NordVPN, AdGuard) blokkeert RookHub mogelijk via DNS — schakel die even uit of voeg {{host}} toe als uitzondering.",
       "hint3": "Zet op Android \"Privé-DNS\" op \"Automatisch\" (Instellingen → Netwerk en internet).",
       "hint4": "Als het probleem aanhoudt, is de server mogelijk tijdelijk onbereikbaar — probeer het later opnieuw."
     }

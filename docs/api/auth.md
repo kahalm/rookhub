@@ -10,6 +10,8 @@
 | POST | `/api/auth/reset-password` | Neues Passwort setzen `{ token, newPassword }` — 204 bei Erfolg, 400 bei ungültigem/abgelaufenem/verbrauchtem Token. Token ist einmalig (`UsedAt`) |
 | POST | `/api/auth/rh-session` | Geteilte Anmeldung der Schwesterseite übernehmen — Nachweis ist das Cookie auf der gemeinsamen Elterndomäne (`SharedSessionService`, `Path=/api/auth/rh-session`). **204 = keine**, ohne Unterscheidung — bewusst kein 401: jeder anonyme App-Start fragt hier, und ein 401 zählte für die Überwachung als abgelehnter Anmeldeversuch (log-watcher `auth_bruteforce`, Fehlalarm 2026-09-15). Ein untaugliches Cookie wird dabei gelöscht |
 | POST | `/api/auth/rh-session/end` | Geteilte Anmeldung beenden (Abmelden) — löscht das Cookie, immer 204 |
+| POST | `/api/auth/handoff` | Übergabe-Code (JWT). Rumpf optional `{ challenge }` (PKCE S256, 1.189.0): Code für den Sprung zwischen rookhub.org und `*.oberschmid.homes`, trägt den Anmeldezeitpunkt |
+| POST | `/api/auth/rh-session/handoff` | Code einlösen `{ code, verifier? }` — mit geteiltem Cookie desselben Kontos ODER mit dem Prüfwert zur `challenge` (Ablauf: `docs/oberflaechen.md`) |
 
 **Rate-Limits** (`Startup/RateLimitingSetup.cs`, `Services/RateLimitPartitions.cs`; Stand 28.11.2026): `auth` 10/min je IP
 nur für Login, Registrierung, Passwort vergessen/zurücksetzen/ändern (Brute-Force); `auth-handoff` 180/min für die

@@ -46,6 +46,23 @@ public class AuthHandoffServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task BoundCode_InheritsTheAuthTimeOfTheSource_AndIsNotForgeable()
+    {
+        // P-14: der Sprung verlaengert die Sitzung nicht — ohne Cookie steht der Anmeldezeitpunkt im Code.
+        var user = await UserAsync();
+        const string verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+        var signedIn = DateTime.UtcNow.AddDays(-20);
+        var code = await _svc.IssueBoundAsync(user.Id, RctConnectCodeStore.ChallengeFor(verifier), signedIn);
+
+        var forged = code[..code.LastIndexOf('.')] + "." + DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        Assert.Null(await _svc.RedeemAsync(forged, verifier: verifier));
+        Assert.Null(await _svc.RedeemAsync(code));
+
+        var res = await _svc.RedeemAsync(code, verifier: verifier);
+        Assert.Equal(signedIn, res!.AuthTime!.Value, TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
     public async Task Redeem_GivesAFreshLoginForTheSameUser()
     {
         var user = await UserAsync("kahalm");

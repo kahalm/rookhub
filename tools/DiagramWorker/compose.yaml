@@ -6,7 +6,7 @@ services:
     image: ghcr.io/kahalm/rookhub-diagram-worker:latest
     restart: unless-stopped
     environment:
-      - ROOKHUB_URL=${ROOKHUB_URL:-https://rookhub.oberschmid.homes}
+      - ROOKHUB_URL=${ROOKHUB_URL:-https://rookhub.org}
       - ROOKHUB_TOKEN=${ROOKHUB_TOKEN:?ROOKHUB_TOKEN in .env setzen}
       - WORKER_NAME=${WORKER_NAME:-spark}
       - THREADS=${THREADS:-}

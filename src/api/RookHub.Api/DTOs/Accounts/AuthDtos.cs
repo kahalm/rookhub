@@ -124,9 +124,21 @@ public class ResetPasswordDto
     public string NewPassword { get; set; } = string.Empty;
 }
 
+/// <summary>Anforderung eines Anmelde-Uebergabe-Codes. Leer = Sprung innerhalb der gemeinsamen Elterndomaene.</summary>
+public class HandoffRequestDto
+{
+    /// <summary>Nur ueber die Domaingrenze (rookhub.org ↔ *.oberschmid.homes): PKCE-Challenge S256 der Zielseite.</summary>
+    [RegularExpression(@"\A[A-Za-z0-9_-]{43}\z")]
+    public string? Challenge { get; set; }
+}
+
 /// <summary>Einloesung eines Anmelde-Uebergabe-Codes (siehe <c>AuthHandoffService</c>).</summary>
 public class HandoffExchangeDto
 {
     [Required, MaxLength(200)]
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>Pruefwert zu einem gebundenen Code (Sprung ueber die Domaingrenze); ersetzt das geteilte Cookie als Nachweis.</summary>
+    [RegularExpression(@"\A[A-Za-z0-9_-]{43,128}\z")]
+    public string? Verifier { get; set; }
 }

@@ -419,7 +419,7 @@
       "offlineInfo": "Los ejercicios precargados, los cursos y el ejercicio diario siguen funcionando sin conexión. Tus soluciones se guardan en el dispositivo y se sincronizan automáticamente cuando vuelvas a estar en línea.",
       "hintsTitle": "Tu dispositivo está en línea, pero no se puede acceder al servidor de RookHub. Posibles causas:",
       "hint1": "Comprueba la conexión a internet del dispositivo (Wi-Fi / datos móviles).",
-      "hint2": "Una VPN, un bloqueador de anuncios o una función de “Threat Protection” (p. ej. NordVPN, AdGuard) puede estar bloqueando RookHub mediante DNS: prueba a desactivarla un momento o añade rookhub.oberschmid.homes como excepción.",
+      "hint2": "Una VPN, un bloqueador de anuncios o una función de “Threat Protection” (p. ej. NordVPN, AdGuard) puede estar bloqueando RookHub mediante DNS: prueba a desactivarla un momento o añade {{host}} como excepción.",
       "hint3": "En Android, pon “DNS privado” en “Automático” (Ajustes → Redes e internet).",
       "hint4": "Si el problema persiste, puede que el servidor esté caído temporalmente; inténtalo más tarde."
     }
