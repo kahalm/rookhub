@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.190.0', date: '2026-12-21', changes: [
+      {
+        en: 'Video archive: when RepCheck (from 1.92.0) fetches a course, RookHub also remembers which videos the course has. “Whole course” can then queue them right away, without going through the course at the provider again, and the total on the Chessable start page is correct immediately. The list belongs to your account or guest profile alone and is never shown to anyone else.',
+        de: 'Video-Archiv: Holt RepCheck (ab 1.92.0) einen Kurs, merkt sich RookHub auch, welche Videos der Kurs hat. „Ganzer Kurs“ kann sie danach sofort einreihen, ohne den Kurs beim Anbieter noch einmal zu durchlaufen, und die Gesamtzahl auf der Chessable-Startseite stimmt gleich. Die Liste gehört nur deinem Konto bzw. Gastprofil und wird niemandem sonst gezeigt.',
+      },
+    ],
+  },
+  {
     version: '1.189.0', date: '2026-12-21', changes: [
       {
         en: 'RookHub now lives at rookhub.org. Shared links, link previews and search engines use the new address. The old address rookhub.oberschmid.homes keeps working without a redirect: the installed app, RepCheck, engine providers, your login and offline content there stay as they are. On rookhub.org you sign in once.',

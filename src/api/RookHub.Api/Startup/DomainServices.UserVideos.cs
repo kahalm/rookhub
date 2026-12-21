@@ -16,5 +16,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<RookHub.Api.Services.UserVideos.UserVideoService>();
         services.AddScoped<RookHub.Api.Services.UserVideos.UserVideoSharingService>();
         services.AddScoped<RookHub.Api.Services.UserVideos.UserVideoProgressService>();
+        services.AddScoped<RookHub.Api.Services.UserVideos.UserCourseVideoListService>();
+        services.AddScoped<RookHub.Api.Services.UserVideos.UserCourseVideoCacheService>();
     }
 }

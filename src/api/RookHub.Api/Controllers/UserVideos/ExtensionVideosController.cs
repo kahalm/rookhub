@@ -107,15 +107,37 @@ public class ExtensionVideosController : BaseApiController
     }
 
     /// <summary>
-    /// Zahl der eigenen Videos je Kurs (<c>?source=</c>) → <c>{ items: [{ courseId, count }] }</c> (1.188.0) — eine Anfrage für alle
-    /// Kacheln der Chessable-Startseite. Videos ohne Kurs-Kennung fehlen; Kurse ohne Video ebenso.
+    /// Zahl der eigenen Videos je Kurs (<c>?source=</c>) → <c>{ items: [{ courseId, count, total? }] }</c> (1.188.0) — eine Anfrage für alle
+    /// Kacheln der Chessable-Startseite. Videos ohne Kurs-Kennung fehlen. <c>total</c> (1.190.0) = Zahl aus der vollständigen Video-Liste des Kurses.
     /// </summary>
     [HttpGet("courses")]
-    public async Task<ActionResult<UserVideoCourseCountsDto>> Courses([FromQuery] string? source, CancellationToken ct)
+    public async Task<ActionResult<UserVideoCourseCountsDto>> Courses([FromQuery] string? source,
+        [FromServices] UserCourseVideoListService lists, CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";
-        return Ok(new UserVideoCourseCountsDto(await _uploads.CourseCountsAsync(GetUserId(), source, ct)));
+        var userId = GetUserId();
+        return Ok(new UserVideoCourseCountsDto(await lists.WithTotalsAsync(userId, source, await _uploads.CourseCountsAsync(userId, source, ct), ct)));
     }
+
+    /// <summary>
+    /// Gespeicherte Video-Liste eines Kurses (1.190.0), nur die des eigenen Kontos; keine da → <c>found: false</c>. Mit
+    /// <c>fill=true</c> (nur Chessable) wird eine fehlende oder unvollständige Liste vorher aus dem Kurs-Cache ergänzt, sofern der
+    /// Kurs nachweislich mit dem eigenen Zugang geholt wurde — ohne Anfrage an Chessable.
+    /// </summary>
+    [HttpGet("course-list")]
+    public async Task<ActionResult<CourseVideoListDto>> CourseList([FromQuery] string? source, [FromQuery] string? courseId, [FromQuery] bool fill,
+        [FromServices] UserCourseVideoListService lists, [FromServices] UserCourseVideoCacheService cache, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return Ok(fill ? await cache.GetFilledAsync(GetUserId(), source, courseId, ct) : await lists.GetAsync(GetUserId(), source, courseId, ct));
+    }
+
+    /// <summary>Video-Liste eines Kurses speichern bzw. aktualisieren (1.190.0) → <c>{ complete, videoCount, updatedAt }</c>.</summary>
+    [HttpPut("course-list")]
+    [RequestSizeLimit(UserVideoLimits.ListRequestLimit)]
+    public async Task<ActionResult<CourseVideoListSavedDto>> SaveCourseList([FromBody] CourseVideoListInputDto dto,
+        [FromServices] UserCourseVideoListService lists, CancellationToken ct)
+        => dto is null ? BadRequest(new { message = "Body required." }) : Ok(await lists.SaveAsync(GetUserId(), dto, ct));
 
     /// <summary>Welche Videos (Quelle + Vimeo-Kennungen) liegen schon fertig vor?</summary>
     [HttpPost("known")]

@@ -10412,6 +10412,56 @@ namespace RookHub.Api.Migrations
                     b.ToTable("UserApiTokens");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.UserCourseVideoList", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ChaptersJson")
+                        .IsRequired()
+                        .HasColumnType("mediumtext");
+
+                    b.Property<bool>("Complete")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("CourseId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("CourseTitle")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)");
+
+                    b.Property<string>("ItemsJson")
+                        .IsRequired()
+                        .HasColumnType("mediumtext");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VideoCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Source", "CourseId")
+                        .IsUnique();
+
+                    b.ToTable("UserCourseVideoLists");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.UserGroup", b =>
                 {
                     b.Property<int>("UserId")
@@ -13894,6 +13944,17 @@ namespace RookHub.Api.Migrations
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.UserApiToken", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.UserCourseVideoList", b =>
                 {
                     b.HasOne("RookHub.Api.Models.AppUser", "User")
                         .WithMany()

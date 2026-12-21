@@ -43,6 +43,11 @@ public static class UserVideoLimits
     public const int MaxMarkers = 2000;
     public const int MaxKnownIds = 500;
 
+    /// <summary>Video-Liste eines Kurses (1.190.0): Kapitel, Videos und Größe der Anfrage.</summary>
+    public const int MaxListChapters = 1000;
+    public const int MaxListItems = 2000;
+    public const long ListRequestLimit = 4 * 1024 * 1024;
+
     /// <summary>Erlaubte Abweichung der gemessenen von der erwarteten Länge: max(3 s, 2 %).</summary>
     public static bool DurationMatches(double measured, double? expected)
     {

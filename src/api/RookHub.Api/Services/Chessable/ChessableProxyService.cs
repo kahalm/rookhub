@@ -213,6 +213,32 @@ public class ChessableProxyService : ICachedLineSource
         }
     }
 
+    /// <summary>
+    /// Video-Angaben eines gecachten Kurses (nur aus dem piratechess-Cache, nie ein Chessable-Abruf). Weich: unbekannt, zu alte
+    /// piratechess-Fassung (404), Fehler oder länger als 20 s → <c>null</c>. Der Cache ist geteilt — wer die Nummern sehen darf,
+    /// prüft <see cref="UserVideos.UserCourseVideoCacheService"/>. Nummern werden nicht geloggt.
+    /// </summary>
+    public async Task<ChessableCourseVideosDto?> GetCourseVideosAsync(string bid, CancellationToken ct = default)
+    {
+        if (!IsCourseBid(bid)) return null;
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromSeconds(20));
+        try
+        {
+            using var response = await _httpClient.GetAsync($"/api/chessable/direct/course/{Uri.EscapeDataString(bid)}/videos", limit.Token);
+            if (response.StatusCode == HttpStatusCode.NotFound) return null;
+            response.EnsureSuccessStatusCode();
+            var dto = await response.Content.ReadFromJsonAsync<ChessableCourseVideosDto>(JsonOpts, limit.Token);
+            return dto is { Found: true } ? dto : null;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Chessable-Proxy: Video-Angaben für bid {Bid} nicht lesbar.", bid);
+            return null;
+        }
+    }
+
     /// <summary>Welche der oids liegen im geteilten Linien-Cache von piratechess (nur Existenz), und zwar so, dass
     /// piratechess einen Import von <paramref name="bid"/> damit füllt (Linien dieses Kurses oder Altbestand ohne
     /// Kurs). Weich wie der Kurs-Cache-Check: Fehler/unerreichbar → leere Menge (dann holt die Extension alle Linien

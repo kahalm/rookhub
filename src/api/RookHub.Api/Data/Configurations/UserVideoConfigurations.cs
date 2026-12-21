@@ -39,6 +39,21 @@ internal sealed class UserVideoProgressConfiguration : IEntityTypeConfiguration<
     }
 }
 
+// Video-Liste je Konto und Kurs (1.190.0): Schlüssel wie bei UserVideos (Quelle + Kurs-Kennung).
+internal sealed class UserCourseVideoListConfiguration : IEntityTypeConfiguration<UserCourseVideoList>
+{
+    public void Configure(EntityTypeBuilder<UserCourseVideoList> e)
+    {
+        e.HasOne(l => l.User).WithMany().HasForeignKey(l => l.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.Property(l => l.Source).HasMaxLength(16);
+        e.Property(l => l.CourseId).HasMaxLength(100);
+        e.Property(l => l.CourseTitle).HasMaxLength(300);
+        e.Property(l => l.ChaptersJson).HasColumnType("mediumtext");
+        e.Property(l => l.ItemsJson).HasColumnType("mediumtext");
+        e.HasIndex(l => new { l.UserId, l.Source, l.CourseId }).IsUnique();
+    }
+}
+
 internal sealed class VideoFileConfiguration : IEntityTypeConfiguration<VideoFile>
 {
     public void Configure(EntityTypeBuilder<VideoFile> e)

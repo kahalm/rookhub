@@ -84,6 +84,25 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         Assert.Equal(new[] { ("207313", 1), ("295333", 2) }, r.Select(x => (x.CourseId, x.Count)).ToArray());
     }
 
+    /// <summary>Video-Liste je Kurs (1.190.0): Tabelle aus dem Migrations-SQL, Speichern/Ersetzen/Lesen, Gesamtzahlen, Fremdschlüssel.</summary>
+    [MySqlFact]
+    public async Task UserCourseVideoLists_SpeichernErsetzenGesamtzahl()
+    {
+        var u = await SeedUserAsync("videoliste");
+        var lists = Get<RookHub.Api.Services.UserVideos.UserCourseVideoListService>();
+        RookHub.Api.DTOs.UserVideos.CourseVideoListInputDto Dto(string vimeo) => new()
+        {
+            Source = "chessable", CourseId = "295333", CourseTitle = "Kurs",
+            Chapters = [new() { ChapterId = "1", Seen = true }], Items = [new() { ChapterId = "1", VimeoId = vimeo, Title = "ä 🎬" }],
+        };
+        await lists.SaveAsync(u, Dto("111111"), default);
+        await lists.SaveAsync(u, Dto("222222"), default);
+        Assert.Equal("222222", Assert.Single((await lists.GetAsync(u, "chessable", "295333", default)).Items).VimeoId);
+        var t = Assert.Single(await lists.WithTotalsAsync(u, "chessable", [], default));
+        Assert.Equal(("295333", 0, 1), (t.CourseId, t.Count, t.Total));
+        Assert.False((await Get<RookHub.Api.Services.UserVideos.UserCourseVideoCacheService>().GetFilledAsync(u, "chessable", "4711", default)).Found);
+    }
+
     /// <summary>
     /// Partieformular (0.529.0): die Partienliste holt die Einlesung je Partie als korrelierte Unterabfrage,
     /// die Einlesungs-Liste projiziert OHNE das Foto (LONGBLOB) in die Entität, und das Löschen der Partie

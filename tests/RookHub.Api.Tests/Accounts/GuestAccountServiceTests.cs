@@ -118,6 +118,20 @@ public class GuestAccountServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Merge_MovesCourseVideoLists()
+    {
+        var target = await RealUserAsync();
+        var guest = await _sut.CreateAsync("Chrome");
+        var guestId = (await _tokens.FindValidAsync(guest.Token))!.UserId;
+        _db.UserCourseVideoLists.Add(new UserCourseVideoList { UserId = guestId, Source = "chessable", CourseId = "295333", VideoCount = 5, Complete = true });
+        await _db.SaveChangesAsync();
+
+        await _sut.MergeAsync(target.Id, guest.Token);
+
+        Assert.Equal((target.Id, 5), await _db.UserCourseVideoLists.Select(l => ValueTuple.Create(l.UserId, l.VideoCount)).SingleAsync());
+    }
+
+    [Fact]
     public async Task Merge_VideoProgress_FollowsMovedLink_AndFillsAccountLinkWithoutOwnProgress()
     {
         var target = await RealUserAsync();

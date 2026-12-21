@@ -50,7 +50,9 @@ ffmpeg/ffprobe sind seit 1.178.0 im API-Image.
 | POST | `uploads` | `{ source, vimeoId, title, courseId?, courseTitle?, chapterId?, chapterTitle?, chapterNo?, lessonId?, lessonTitle?, lessonNo?, durationSec?, height?, tracks: ["video","audio"], markers?: [{id,title,startSec,endSec}] }` → Status. Gibt es das Video schon: `alreadyExists: true, videoId`; gibt es einen offenen Upload derselben Quelle + Vimeo-Kennung: derselbe `uploadId` mit `received` je Spur (Fortsetzen) |
 | GET | `lookup?source=&vimeoId=` | `{ available, mine, durationSec?, height?, needsProof, videoId? }` (1.182.0). `mine` → schon verknüpft (`videoId`). `available && needsProof` → es gibt eine teilbare Datei (`.head` oder fester Nachweis); `height` = deren Spur. Keine fremden Metadaten, nie der Hochlader |
 | GET | `course?source=&courseId=` | Eigene Videos eines Kurses → `{ items: [{ vimeoId, chapterId, lessonId }] }` (1.185.0) — RepCheck markiert damit auf der Kursseite die schon gesicherten Kapitelvideos |
-| GET | `courses?source=` | Zahl der eigenen Videos je Kurs, alle Kurse der Quelle in EINER Anfrage → `{ items: [{ courseId, count }] }` (1.188.0; Videos ohne Kurs-Kennung und Kurse ohne Video fehlen) — RepCheck (≥ 1.90.0) schreibt damit „🎬 1/5“ an die Kacheln der Chessable-Startseite; die Gesamtzahl kennt nur die Erweiterung |
+| GET | `courses?source=` | Zahl der eigenen Videos je Kurs, alle Kurse der Quelle in EINER Anfrage → `{ items: [{ courseId, count, total? }] }` (1.188.0; Videos ohne Kurs-Kennung und Kurse ohne Video fehlen) — RepCheck (≥ 1.90.0) schreibt damit „🎬 1/5“ an die Kacheln der Chessable-Startseite; die Gesamtzahl kennt nur die Erweiterung. `total` (1.190.0) aus der vollständigen Video-Liste des Kurses (unten), auch für Kurse ohne gesichertes Video |
+| GET | `course-list?source=&courseId=[&fill=true]` | Gespeicherte Video-Liste des Kurses (1.190.0, Abschnitt „Video-Liste je Kurs“) → `{ found, complete, videoCount, courseTitle, updatedAt, chapters[], items[] }` |
+| PUT | `course-list` | Liste speichern/aktualisieren (≤ 4 MiB, ≤ 1000 Kapitel, ≤ 2000 Videos) → `{ complete, videoCount, updatedAt }` |
 | POST | `claim` | Rumpf wie `uploads` (eigene Kurs-/Lektionsangaben, Marken) + `proof: { firstSegmentSha256, firstSegmentBytes, durationSec }` → wie ein fertiger Upload `{ state: "done", videoId, alreadyExists, subtitles }`. Nachweis = SHA-256 der ersten `firstSegmentBytes` Bytes der Video-Spur (= ihr erster Teil: mit `#EXT-X-MAP` das Init-Segment, sonst das erste Segment), nachgerechnet über `.head`; Länge ±max(3 s, 2 %). Falsch, fehlend oder Video unbekannt → immer dasselbe 403 `video_proof_mismatch` (RepCheck lädt dann normal hoch). Gehört das Video schon dem Konto, ist kein Nachweis nötig: Titel, Kurs-/Kapitel-/Lektionsangaben und Marken werden aufgefrischt (1.184.2, RepCheck ≥ 1.88.3 schickt das beim erneuten Sichern), Antwort `alreadyExists: true` |
 | GET | `{videoId}/play-link` | (1.182.0) Abspielen/Herunterladen aus der Erweiterung, v. a. für Gastprofile ohne Web-Anmeldung: `{ videoUrl, subtitlesUrl?, downloadUrl, subtitlesDownloadUrl?, transcriptUrl?, expiresAt }` — relative Pfade unter `/api/user-videos/…` mit Ausweis `?t=` (12 h); fremdes Video 404 |
 | GET | `uploads/{id}` | Status `{ uploadId, state: uploading\|processing\|done\|failed, received: {video, audio}, subtitles[], videoId?, alreadyExists, error? }` — ein nach einem Neustart in `processing` hängender Upload wird hier neu eingereiht |
@@ -141,3 +143,34 @@ keinen Stand an. Beim Laden der Metadaten: `resumePosition` (`user-videos.util.t
 geht es 3 s davor weiter (Hinweis „Weiter ab 12:34“ + „Von vorne“), sonst von vorne; gesehene Videos also wieder von vorne,
 das Häkchen bleibt („Als ungesehen markieren“ im Player). Listen („Meine Videos“, Panel auf Kurs-/Repertoire-Seite): Häkchen
 für gesehene, Balken für angefangene; gespeicherte Stände kommen live über `UserVideosService.progressChanged$`.
+
+## Video-Liste je Kurs (1.190.0)
+
+Wunsch 21.12.2026: „beim abrufen von kursen zukünftig auch immer die vimeo-id mitspeichern damit das abrufen der videos
+schneller geht.“ RepCheck (≥ 1.92.0) schickt beim „Kurs holen“ mit, welche Videos der Kurs hat; „Ganzer Kurs“ reiht sie später
+ohne erneutes Durchlaufen des Kurses ein. Tabelle `UserCourseVideoLists`, eine Zeile je Konto + Quelle + Kurs (Kapitel und Videos
+als JSON). Service: `UserCourseVideoListService`.
+
+**Zugriff:** Die Vimeo-Nummer erfährt man beim Anbieter nur mit eigenem Kurszugang. Die Liste wird strikt je Konto bzw. Gast
+gespeichert und nur diesem ausgegeben (`Cache-Control: no-store`), steht in keinem Teilen-Link, keiner Kursseite, keinem Export und
+keinem Log. `UserCourseVideoListTests.ListTable_IsOnlyUsedByItsOwnServices` hält fest, dass kein anderer Dienst die Tabelle liest.
+
+- **Rumpf (PUT):** `{ source, courseId, courseTitle?, chapters: [{ chapterId, chapterTitle?, chapterNo?, seen }], items: [{ vimeoId?,
+  title?, chapterId, chapterTitle?, chapterNo?, lessonId?, lessonTitle?, lessonNo?, durationSec?, markers? }] }` — Felder wie beim
+  Upload. `chapters` = immer ALLE Kapitel des Kurses, `seen` = seine Videos sind bekannt (auch: es hat keines).
+- **Zusammenführen:** nicht mehr gesendete Kapitel verschwinden samt Videos; `seen` ersetzt die Videos des Kapitels; übrige
+  Kapitel behalten ihren Stand. Lektion ohne `vimeoId` = hat ein Video, Nummer noch unbekannt (chessly.com 2.0); eine schon
+  bekannte Nummer bleibt. Gesicherte Videos (`UserVideos`) und Abspielstände bleiben immer unberührt.
+- **`complete`** = alle Kapitel gesehen und jede Nummer bekannt; nur dann nennt `courses` ein `total`.
+- **`durationSec` ist bei Chessable nur ungefähr** (`vTotal`, auf Minuten gerundet) — nie als Upload-`durationSec` verwenden (±2 %-Prüfung).
+- **Gast → Konto:** Listen ziehen mit; bei gleichem Kurs gewinnt die vollständige, sonst die neuere. Kontolöschung räumt sie ab.
+
+**Schon geholte Kurse (`fill=true`, nur Chessable):** fehlt die Liste oder ist sie unvollständig, ergänzt
+`UserCourseVideoCacheService` sie aus dem Kurs-Cache von piratechess (`GET /api/chessable/direct/course/{bid}/videos`, nur lesend, kein
+Chessable-Abruf), je Kurs bei Bedarf. Der Cache ist über alle Nutzer geteilt, deshalb nur mit Herkunfts-Nachweis: der Zeitpunkt des
+Eintrags liegt im Zeitfenster eines EIGENEN abgeschlossenen Imports mit EIGENEM Chessable-Zugang (`BearerUserId` leer oder selbst, nicht aus
+dem Cache bedient, Ende ≤ 5 min nach dem Eintrag), und kein anderer Import desselben Kurses kommt dafür in Frage. Ohne eigenen Import
+wird piratechess gar nicht erst gefragt. Ergebnis ist nur ein Teilbestand (`seen: false`, nie `complete`): die Nummern hängen am
+Video-Zugang des Kontos und am Zeitpunkt. Kurs 19145 lag im Juni 2026 mit kurzen Clips (3–7 min) im Cache, im Dezember hatten
+dieselben Kapitel andere, lange Videos. Ragen Abschnitte mehr als 90 s über die Länge hinaus (`LooksLikePreview`), wird der Eintrag
+verworfen. piratechess ohne den Endpunkt (404) oder nicht erreichbar → wie ohne `fill`.

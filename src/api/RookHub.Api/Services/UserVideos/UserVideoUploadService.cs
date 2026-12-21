@@ -66,7 +66,7 @@ public sealed partial class UserVideoUploadService
         return await _db.UserVideos.Where(v => v.UserId == userId && v.Source == s && v.CourseId != null)
             .GroupBy(v => v.CourseId!)
             .OrderBy(g => g.Key)
-            .Select(g => new UserVideoCourseCountDto(g.Key, g.Count()))
+            .Select(g => new UserVideoCourseCountDto(g.Key, g.Count(), null))
             .Take(5000)
             .ToListAsync(ct);
     }
@@ -341,7 +341,7 @@ public sealed partial class UserVideoUploadService
         return new UserVideoUploadStatusDto(meta.UploadId, meta.State, received, [.. meta.Subtitles], meta.VideoId, false, meta.Error);
     }
 
-    private static string? Trim(string? s, int max)
+    internal static string? Trim(string? s, int max)
     {
         s = s?.Trim();
         if (string.IsNullOrEmpty(s)) return null;
@@ -350,19 +350,12 @@ public sealed partial class UserVideoUploadService
 
     internal static bool IsVimeoId(string s) => VimeoIdRe().IsMatch(s);
 
-    /// <summary>Prüft und kürzt die Metadaten (Upload und <c>claim</c>).</summary>
-    internal static UserVideoUploadCreateDto Validate(UserVideoUploadCreateDto dto)
+    /// <summary>Sprungmarken prüfen, kürzen und ordnen; leer → <c>null</c>.</summary>
+    internal static List<UserVideoMarkerDto>? CleanMarkers(List<UserVideoMarkerDto>? input)
     {
-        var source = UserVideoSources.Normalize(dto.Source) ?? throw new DomainValidationException("Unbekannte Quelle.") { Code = "video_bad_source" };
-        var vimeo = dto.VimeoId?.Trim();
-        if (vimeo == null || !VimeoIdRe().IsMatch(vimeo)) throw new DomainValidationException("Ungültige Vimeo-Kennung.") { Code = "video_bad_id" };
-        var tracks = (dto.Tracks is { Count: > 0 } ? dto.Tracks : ["video"]).Select(t => t.Trim().ToLowerInvariant()).Distinct().ToList();
-        if (!tracks.Contains("video") || tracks.Any(t => !KnownTracks.Contains(t)))
-            throw new DomainValidationException("Spuren: video und optional audio.") { Code = "video_bad_track" };
-        if (dto.Markers is { Count: > UserVideoLimits.MaxMarkers })
+        if (input is { Count: > UserVideoLimits.MaxMarkers })
             throw new DomainValidationException("Zu viele Sprungmarken.");
-        var title = Trim(dto.Title, 300) ?? Trim(dto.LessonTitle, 300) ?? Trim(dto.ChapterTitle, 300) ?? ("Vimeo " + vimeo);
-        var markers = dto.Markers?
+        var markers = input?
             .Where(m => m.StartSec is null || (m.StartSec >= 0 && double.IsFinite(m.StartSec.Value)))
             .Select(m => new UserVideoMarkerDto
             {
@@ -374,6 +367,20 @@ public sealed partial class UserVideoUploadService
             .OrderBy(m => m.StartSec ?? double.MaxValue)   // stabil: Abschnitte ohne Zeit behalten ihre Reihenfolge
             .ToList();
         markers = UserVideoMarkers.Untimed(markers);
+        return markers is { Count: > 0 } ? markers : null;
+    }
+
+    /// <summary>Prüft und kürzt die Metadaten (Upload und <c>claim</c>).</summary>
+    internal static UserVideoUploadCreateDto Validate(UserVideoUploadCreateDto dto)
+    {
+        var source = UserVideoSources.Normalize(dto.Source) ?? throw new DomainValidationException("Unbekannte Quelle.") { Code = "video_bad_source" };
+        var vimeo = dto.VimeoId?.Trim();
+        if (vimeo == null || !VimeoIdRe().IsMatch(vimeo)) throw new DomainValidationException("Ungültige Vimeo-Kennung.") { Code = "video_bad_id" };
+        var tracks = (dto.Tracks is { Count: > 0 } ? dto.Tracks : ["video"]).Select(t => t.Trim().ToLowerInvariant()).Distinct().ToList();
+        if (!tracks.Contains("video") || tracks.Any(t => !KnownTracks.Contains(t)))
+            throw new DomainValidationException("Spuren: video und optional audio.") { Code = "video_bad_track" };
+        var title = Trim(dto.Title, 300) ?? Trim(dto.LessonTitle, 300) ?? Trim(dto.ChapterTitle, 300) ?? ("Vimeo " + vimeo);
+        var markers = CleanMarkers(dto.Markers);
         return new UserVideoUploadCreateDto
         {
             Source = source,
@@ -390,7 +397,7 @@ public sealed partial class UserVideoUploadService
             DurationSec = dto.DurationSec is > 0 and < 100_000 ? dto.DurationSec : null,
             Height = dto.Height is > 0 and < 10_000 ? dto.Height : null,
             Tracks = tracks,
-            Markers = markers is { Count: > 0 } ? markers : null,
+            Markers = markers,
             FirstSegmentSha256 = dto.FirstSegmentBytes is > 0 and <= UserVideoFileStore.MaxHeadBytes
                 ? UserVideoFileStore.NormalizeSha256(dto.FirstSegmentSha256) : null,
             FirstSegmentBytes = dto.FirstSegmentBytes is > 0 and <= UserVideoFileStore.MaxHeadBytes ? dto.FirstSegmentBytes : null,

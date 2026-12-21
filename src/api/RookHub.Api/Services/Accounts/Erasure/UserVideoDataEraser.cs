@@ -13,6 +13,7 @@ internal static class UserVideoDataEraser
     {
         var (db, userId) = (ctx.Db, ctx.UserId);
         db.UserVideoProgress.RemoveRange(await db.UserVideoProgress.Where(p => p.UserVideo!.UserId == userId).ToListAsync());
+        db.UserCourseVideoLists.RemoveRange(await db.UserCourseVideoLists.Where(l => l.UserId == userId).ToListAsync());
         db.UserVideos.RemoveRange(await db.UserVideos.Where(v => v.UserId == userId).ToListAsync());
     }
 }

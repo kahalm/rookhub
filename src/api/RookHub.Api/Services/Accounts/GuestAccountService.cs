@@ -8,6 +8,7 @@ using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Chessable;
 using RookHub.Api.Services.Repertoires;
+using RookHub.Api.Services.UserVideos;
 
 namespace RookHub.Api.Services.Accounts;
 
@@ -142,6 +143,8 @@ public partial class GuestAccountService
         result.CourseProgressMerged = await GuestCourseProgressMerger.MergeAsync(_db, guest.Id, target.Id, ct);
         result.RowsMoved = await MoveRowsAsync(guest.Id, target.Id, ct);
         result.VideosMoved = await MoveVideoLinksAsync(guest.Id, target.Id, ct);
+        // Video-Listen der Kurse (1.190.0) zählen nicht als übernommene Videos.
+        await UserCourseVideoListService.MoveGuestListsAsync(_db, guest.Id, target.Id, ct);
         // Trichter-Meilensteine (1.181.0) zählen nicht als übernommene Daten.
         await ExtensionUsage.MergeAsync(_db, guest.Id, target.Id, ct);
 
