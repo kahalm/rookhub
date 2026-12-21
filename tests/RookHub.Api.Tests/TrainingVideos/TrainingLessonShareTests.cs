@@ -214,7 +214,9 @@ public sealed class TrainingLessonShareTests : IDisposable
             Assert.Equal(StatusCodes.Status410Gone, Assert.IsType<ObjectResult>((await Controller(null).Shared(token, default)).Result).StatusCode);
             Assert.Equal(StatusCodes.Status410Gone, Assert.IsType<ObjectResult>(await Controller(null).SharedVideo(token, default)).StatusCode);
         }
-        Assert.IsType<NotFoundResult>((await Controller(null).Shared("x" + revoked.Token[1..], default)).Result);
+        // Anderes erstes Zeichen: ein fest vorangestelltes „x“ traf das Token selbst, wenn es zufällig damit begann.
+        var unknown = (revoked.Token[0] == 'x' ? "y" : "x") + revoked.Token[1..];
+        Assert.IsType<NotFoundResult>((await Controller(null).Shared(unknown, default)).Result);
         Assert.IsType<NotFoundResult>(await Controller(null).SharedVideo("nope-nope-nope-nope-nope", default));
     }
 

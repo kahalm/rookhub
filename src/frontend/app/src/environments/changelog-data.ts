@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.191.2', date: '2026-12-21', changes: [
+      {
+        en: 'Internal: a test for expired lesson links failed at random and no longer does.',
+        de: 'Intern: Ein Test für abgelaufene Trainerstunden-Links schlug zufällig fehl und tut das nicht mehr.',
+      },
+    ],
+  },
+  {
     version: '1.191.1', date: '2026-12-21', changes: [
       {
         en: 'Tournament site, live boards: the line for an external round is now a component of its own. Nothing changes on screen.',
