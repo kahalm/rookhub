@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { GuessBoardComponent } from './guess-board.component';
 import { GuessHistoryMove, GuessSession } from './guess.service';
 import { guessHistoryRows, skipReason } from './guess-history.util';
@@ -449,6 +449,14 @@ describe('GuessBoardComponent Zug stehen lassen', () => {
     const only = c.infoText(row({ bestSan: 'Bc4', bestEval: '+2.40' }));
     expect(only).not.toContain('guess.info.gameMove');
     expect(only).toContain('guess.info.bestMove');
+
+    // Figurenbuchstaben der Oberflächensprache (DESIGN 5.14)
+    const tr = TestBed.inject(TranslateService);
+    tr.setTranslation('de', { guess: { info: { gameMove: 'Partie {{move}}', bestMove: 'Bester {{move}}' } } });
+    tr.use('de');
+    const de = c.infoText(row({ bestSan: 'Bc4', playedSan: 'Nc3' }));
+    expect(de).toContain('Partie Dxf3');
+    expect(de).toContain('Bester Lc4');
   });
 
   it('der eigene Zug steht sofort, nicht erst mit der Antwort', () => {

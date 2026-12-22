@@ -227,9 +227,9 @@
                 @if (canReview) {
                   <!-- Nachbetrachtung (0.890.0): Zug anklicken = Stellung nach diesem Zug -->
                   <button type="button" class="mv mv-btn" [ngClass]="m.state" [class.active]="m.ply === reviewPly - 1"
-                          (click)="reviewTo(m.ply + 1); $event.stopPropagation()">{{ m.san }}</button>
+                          (click)="reviewTo(m.ply + 1); $event.stopPropagation()">{{ m.san | san }}</button>
                 } @else {
-                  <span class="mv" [ngClass]="m.state">{{ m.san }}</span>
+                  <span class="mv" [ngClass]="m.state">{{ m.san | san }}</span>
                 }
               }
             </div>
@@ -237,7 +237,7 @@
               <div class="ctx-comment" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
                 <div class="ctx-head">
                   <mat-icon>chat_bubble</mat-icon>
-                  <span>{{ currentMovePrettyLabel }}</span>
+                  <span>{{ currentMovePrettyLabel | san:'text' }}</span>
                 </div>
                 @for (p of currentCommentParagraphs; track $index) {
                   <p>{{ p }}</p>
@@ -251,7 +251,7 @@
             <div class="ctx-comment played-comment" role="status" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
               <div class="ctx-head">
                 <mat-icon>chat_bubble</mat-icon>
-                <span>{{ c.label }}</span>
+                <span>{{ c.label | san:'text' }}</span>
               </div>
               @for (p of c.paragraphs; track $index) {
                 <p>{{ p }}</p>
@@ -268,7 +268,7 @@
 
           @if (phase === 'LEARN_SHOW') {
             <div class="feedback learn">
-              <p><mat-icon>visibility</mat-icon> {{ 'repertoireTrainer.learnShow' | translate: { move: expectedDisplay } }}</p>
+              <p><mat-icon>visibility</mat-icon> {{ 'repertoireTrainer.learnShow' | translate: { move: (expectedDisplay | san) } }}</p>
             </div>
             <!-- UI-Sweep 2026-10-12 (v1-rk-trainer-learn-comment-doppelt): der Kommentar steht nur in der Kontextkarte
                  oben (ctx-comment); learnComment hält hier nur den Zug fest, bis weitergetippt wird. -->
@@ -299,7 +299,7 @@
               @if (currentMiss; as m) {
                 <p class="miss-info">
                   @if (m.chessable > 0) {
-                    {{ (m.last ? 'repertoireTrainer.missChessableLast' : 'repertoireTrainer.missChessable') | translate: { n: m.chessable, move: m.last } }}
+                    {{ (m.last ? 'repertoireTrainer.missChessableLast' : 'repertoireTrainer.missChessable') | translate: { n: m.chessable, move: (m.last | san:'text') } }}
                   }
                   @if (m.rookhub > 0) {
                     <span class="miss-rookhub">{{ 'repertoireTrainer.missRookhub' | translate: { n: m.rookhub } }}</span>
@@ -307,7 +307,7 @@
                 </p>
               }
               <p *ngIf="wrongRevealed"><mat-icon>cancel</mat-icon>
-                {{ 'repertoireTrainer.wrong' | translate: { move: expectedDisplay } }}</p>
+                {{ 'repertoireTrainer.wrong' | translate: { move: (expectedDisplay | san) } }}</p>
               <p class="eval-info" *ngIf="evalLoading"><mat-icon>hourglass_top</mat-icon> {{ 'repertoireTrainer.evalLoading' | translate }}</p>
               <p class="eval-info" *ngIf="!evalLoading && evalMateNote === 'missed'"><mat-icon>flash_on</mat-icon> {{ 'repertoireTrainer.evalMateMissed' | translate }}</p>
               <p class="eval-info" *ngIf="!evalLoading && evalMateNote === 'allowed'"><mat-icon>flash_on</mat-icon> {{ 'repertoireTrainer.evalMateAllowed' | translate }}</p>
@@ -406,7 +406,7 @@
                     <span class="eval-text">{{ reviewEvalText || '…' }}</span>
                     @if (reviewDepth) { <span class="eval-depth">{{ 'analysis.depth' | translate }} {{ reviewDepth }}</span> }
                   </div>
-                  @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine }}</p> }
+                  @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
                 }
                 @if (reviewComment) { <p class="review-comment">{{ reviewComment }}</p> }
                 <p class="tap-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>

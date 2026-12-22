@@ -12,6 +12,7 @@ import {
 } from '../../repertoire/repertoire-explorer.service';
 import { plyOfFen } from '../../explorer/explorer-game.util';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 export type GamesSource = 'library' | 'mine' | 'lichess' | 'masters';
 export const GAMES_SOURCES: readonly GamesSource[] = ['library', 'mine', 'lichess', 'masters'];
@@ -48,7 +49,7 @@ interface GameRow {
   selector: 'app-position-games',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe, SanPipe],
   template: `
     <div class="pg">
       <div class="pg-sources" role="radiogroup" [attr.aria-label]="'positionGames.source' | translate">
@@ -109,7 +110,7 @@ interface GameRow {
                 <a class="pg-ext" [href]="r.external" target="_blank" rel="noopener" [attr.aria-label]="'games.masterGame.onLichess' | translate"
                    [title]="'games.masterGame.onLichess' | translate"><mat-icon>open_in_new</mat-icon></a>
               }
-              <span class="pg-meta">{{ r.meta }}</span>
+              <span class="pg-meta">{{ r.meta | san:'text' }}</span>
             </li>
           }
         </ul>

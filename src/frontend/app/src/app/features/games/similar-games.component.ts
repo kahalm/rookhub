@@ -13,6 +13,8 @@ import { GuessService } from '../guess/guess.service';
 import { LibraryService } from '../guess/library.service';
 import { GamesService, SimilarGame, SimilarGames } from './games.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { SanPipe } from '../../shared/chess/san.pipe';
+import { localizeSanText } from '../../shared/chess/keyboard-move.util';
 
 /**
  * „Ähnliche Meisterpartien" (0.544.0) unter der Partie: kommentierte Partien des Rohbestands, die am längsten dieselben
@@ -30,7 +32,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
   selector: 'app-similar-games',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, TranslatePipe, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule],
+  imports: [IconLabelDirective, TranslatePipe, SanPipe, MatButtonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule],
   template: `
     <details class="similar" (toggle)="onToggle($event)">
       <summary><mat-icon>auto_stories</mat-icon> <span class="label">{{ 'games.similar.title' | translate }}</span>
@@ -43,7 +45,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
         @if (!d.items.length) {
           <p class="muted">{{ 'games.similar.none' | translate }}</p>
         } @else {
-          <p class="muted shared">{{ 'games.similar.sharedLine' | translate: { line: d.sharedLine } }}</p>
+          <p class="muted shared">{{ 'games.similar.sharedLine' | translate: { line: (d.sharedLine | san:'text') } }}</p>
           @for (s of d.items; track s.game.id) {
             <div class="row">
               <div class="who">
@@ -245,9 +247,11 @@ export class SimilarGamesComponent {
 
   /** „gleich bis 7.Bb3, dann 7...O-O statt 7...d6". */
   branch(s: SimilarGame): string {
+    const show = (move: string | null | undefined) => localizeSanText(move ?? '', this.translate.currentLang());
+    const last = show(s.lastSharedMove);
     return s.masterMove && s.gameMove
-      ? this.translate.instant('games.similar.branch', { last: s.lastSharedMove, master: s.masterMove, game: s.gameMove })
-      : this.translate.instant('games.similar.sameEnd', { last: s.lastSharedMove });
+      ? this.translate.instant('games.similar.branch', { last, master: show(s.masterMove), game: show(s.gameMove) })
+      : this.translate.instant('games.similar.sameEnd', { last });
   }
 
   play(s: SimilarGame): void {

@@ -20,6 +20,7 @@ import { GuessPlayback } from './guess-playback';
 import { GuessHistoryPanelComponent, GuessNote } from './guess-history-panel.component';
 import { GuessSettingsMenuComponent } from './guess-settings-menu.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { localizeSan } from '../../shared/chess/keyboard-move.util';
 
 /** Umwandlungsfigur aus dem SAN („e8=Q+" → „q"); leer, wenn der Zug keine Umwandlung ist. */
 function promotionOf(san: string | undefined): string {
@@ -545,10 +546,10 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
     const lines: string[] = [];
     if (r.playedSan && r.playedSan !== r.gameSan) {
       lines.push(this.translate.instant('guess.info.gameMove',
-        { move: r.gameSan, eval: r.gameEval || '?' }));
+        { move: localizeSan(r.gameSan, this.translate.currentLang()), eval: r.gameEval || '?' }));
     }
     lines.push(this.translate.instant('guess.info.bestMove',
-      { move: r.bestSan, eval: r.bestEval || '?' }));
+      { move: localizeSan(r.bestSan ?? '', this.translate.currentLang()), eval: r.bestEval || '?' }));
     return lines.join('\n\n');
   }
 
