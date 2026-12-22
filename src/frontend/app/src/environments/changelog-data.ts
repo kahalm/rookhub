@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.195.0', date: '2026-12-22', changes: [
+      {
+        en: 'RepCheck check: RookHub now also returns why a game leaves the repertoire. Either the repertoire ends there, you deviated yourself, or your opponent did. The extension can use this to show the end of the repertoire and deviations by the opponent as neutral instead of as a mistake.',
+        de: 'RepCheck-Prüfung: RookHub liefert jetzt den Grund mit, warum eine Partie das Repertoire verlässt. Entweder endet das Repertoire dort, du bist selbst abgewichen oder dein Gegner. Die Erweiterung kann das Ende des Repertoires und Abweichungen des Gegners damit neutral statt als Fehler anzeigen.',
+      },
+    ],
+  },
+  {
     version: '1.194.0', date: '2026-12-22', changes: [
       {
         en: 'Book moves of your own games: only the repertoire lines of the colour you played are compared now. A move from your Black repertoire used to hide a deviation from your White repertoire in a game with White.',
