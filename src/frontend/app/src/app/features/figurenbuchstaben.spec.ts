@@ -176,6 +176,18 @@ describe('Figurenbuchstaben der Oberflächensprache', () => {
       fixture.detectChanges();
       expect(text(el, '.pg-meta')).toBe('1-0 · 1990 · Turnier · 2. Sf3');
     }));
+
+    it('„In welchen Partien?“: „Rd1“ im Turniernamen ist eine Runde und bleibt stehen', fakeAsync(() => {
+      localStorage.removeItem('rookhub_position_games_source');
+      const { fixture, el, http } = make(PositionGamesComponent, 'hu', { fen: NACH_E5 });
+      tick(GAMES_DEBOUNCE_MS);
+      const game = { id: 5, white: 'A', black: 'B', whiteElo: null, blackElo: null, result: '1-0', year: 1990, event: 'Open Rd1', ply: 2, path: null };
+      http.expectOne(r => r.url.includes('position-search')).flush({ total: 3, totalCapped: false, hasMore: false, games: [
+        { ...game, nextSan: 'Bb5' }, { ...game, id: 6, nextSan: null },
+        { ...game, id: 7, result: null, year: null, event: null, nextSan: 'Rg1' }] });
+      fixture.detectChanges();
+      expect(texts(el, '.pg-meta')).toEqual(['1-0 · 1990 · Open Rd1 · 2. Fb5', '1-0 · 1990 · Open Rd1', '2. Bg1']);
+    }));
   });
 
   describe('Kalkulations-Modus', () => {
