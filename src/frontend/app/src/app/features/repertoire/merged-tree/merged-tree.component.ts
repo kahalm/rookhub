@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { timeout } from 'rxjs';
@@ -58,7 +59,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
   selector: 'app-merged-tree',
   standalone: true,
   imports: [
-    RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
+    RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService],

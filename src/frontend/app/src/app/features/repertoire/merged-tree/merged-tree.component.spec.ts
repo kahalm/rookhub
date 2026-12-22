@@ -254,6 +254,7 @@ describe('MergedTreeComponent', () => {
     open();
     const sans = () => items().map(i => i.querySelector('.child-san')!.textContent!.trim());
     const toggle = (i: number) => { el().querySelectorAll<HTMLButtonElement>('.sort mat-button-toggle button')[i].click(); settle(); };
+    expect(el().querySelector('.sort')!.getAttribute('aria-label')).withContext('ohne sichtbare Beschriftung').toBe('repertoire.mergedTree.sortBy');
     expect(sans()).withContext('Vorgabe: Reihenfolge des Servers').toEqual(['e4', 'd4']);
     toggle(1);
     expect(sans()).toEqual(['d4', 'e4']);
