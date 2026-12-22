@@ -1,0 +1,201 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using RookHub.Api.Data;
+using RookHub.Api.DTOs.Repertoires;
+using RookHub.Api.Models;
+using RookHub.Api.Services.Repertoires;
+
+namespace RookHub.Api.Tests.Repertoires;
+
+/// <summary>
+/// Die Repertoire-Prüfung vergleicht nur mit Linien der Farbe, die der Nutzer in der Partie hatte (Issue #2). Vorher lagen alle
+/// markierten Repertoires in EINEM Set: ein Zug aus dem Schwarz-Repertoire verdeckte in einer Weißpartie die Abweichung vom
+/// Weiß-Repertoire. Die Seite folgt aus den mitgeschickten Spielernamen; ohne Treffer gilt das alte Verhalten.
+/// </summary>
+public class RepertoireAnalyzeColorTests : IDisposable
+{
+    private readonly AppDbContext _db;
+    private readonly RepertoireAnalyzeService _analyze;
+
+    /// <summary>1.e4 e5 2.Sf3 — endet mit einem weißen Zug, also Weiß.</summary>
+    private const string White = "[Event \"w\"]\n[Black \"Offen\"]\n\n1. e4 e5 2. Nf3 *";
+    /// <summary>1.e4 e5 2.Sc3 Sf6 — endet mit einem schwarzen Zug, also Schwarz.</summary>
+    private const string Black = "[Event \"b\"]\n[Black \"Offen\"]\n\n1. e4 e5 2. Nc3 Nf6 *";
+
+    public RepertoireAnalyzeColorTests()
+    {
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        _analyze = new RepertoireAnalyzeService(_db, new MemoryCache(new MemoryCacheOptions()));
+    }
+
+    public void Dispose() => _db.Dispose();
+
+    private async Task<int> CreateUserAsync()
+    {
+        var user = new AppUser { Username = "u", Email = "u@x.y", PasswordHash = "h" };
+        _db.AppUsers.Add(user);
+        await _db.SaveChangesAsync();
+        _db.UserProfiles.Add(new UserProfile { UserId = user.Id, LichessUsername = "MeinName", ChessComUsername = "anderer-name" });
+        await _db.SaveChangesAsync();
+        return user.Id;
+    }
+
+    private async Task<int> AddRepertoireAsync(int userId, params (string Pgn, long Size)[] files)
+    {
+        var rep = new Repertoire { UserId = userId, Name = "r", Kind = RepertoireKind.Opening };
+        _db.Repertoires.Add(rep);
+        await _db.SaveChangesAsync();
+        foreach (var (pgn, size) in files)
+        {
+            _db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "f.pgn", PgnContent = pgn, FileSize = size });
+            await _db.SaveChangesAsync();
+        }
+        return rep.Id;
+    }
+
+    private Task<int> AddRepertoireAsync(int userId, params string[] pgns) =>
+        AddRepertoireAsync(userId, pgns.Select(p => (p, (long)p.Length)).ToArray());
+
+    private Task<AnalyzeGameResponseDto> GameAsync(int userId, string? white, string? black, string? source, params string[] moves) =>
+        _analyze.AnalyzeAsync(userId, new AnalyzeGameRequestDto { Moves = moves.ToList(), White = white, Black = black, Source = source });
+
+    // ── Das Beispiel aus dem Issue ───────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Analyze_WhiteGame_IgnoresTheBlackRepertoire()
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, White);
+        await AddRepertoireAsync(user, Black);
+
+        var asWhite = await GameAsync(user, " meinname ", "Gegner", "lichess", "e4", "e5", "Nc3");
+        var asBlack = await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nc3");
+
+        Assert.Equal(2, asWhite.Deviation);
+        Assert.NotNull(asWhite.FenBeforeDeviation);
+        Assert.Null(asWhite.Code);
+        Assert.Equal(-1, asBlack.Deviation);
+    }
+
+    [Theory]
+    [InlineData(null, null, null)]                    // alte Erweiterung
+    [InlineData("Jemand", "Anders", "lichess")]       // fremde Partie
+    [InlineData("MeinName", "Gegner", null)]          // Plattform unbekannt
+    [InlineData("MeinName", "Gegner", "otb")]
+    [InlineData("MeinName", "Gegner", "chess.com")]   // dort heißt der Nutzer anders
+    [InlineData("MeinName", "MeinName", "lichess")]   // nicht eindeutig
+    public async Task Analyze_SideUnknown_ComparesWithBothColors(string? white, string? black, string? source)
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, White);
+        await AddRepertoireAsync(user, Black);
+
+        var r = await GameAsync(user, white, black, source, "e4", "e5", "Nc3");
+
+        Assert.Equal(-1, r.Deviation);
+        Assert.Equal(new[] { 0, 1, 2 }, r.InRepertoire);
+        Assert.Null(r.Code);
+    }
+
+    [Fact]
+    public async Task Analyze_ChessComSourceSpellings_AreNormalized()
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, White);
+        await AddRepertoireAsync(user, Black);
+
+        Assert.Equal(2, (await GameAsync(user, "Anderer-Name", "Gegner", "www.chess.com", "e4", "e5", "Nc3")).Deviation);
+    }
+
+    // ── Kein Repertoire der gespielten Farbe ─────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Analyze_NoRepertoireOfTheColor_SaysSo_InsteadOfADeviationAtMoveOne()
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, White);
+
+        var asBlack = await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nf3");
+        var unknown = await GameAsync(user, null, null, null, "e4", "e5", "Nf3");
+
+        Assert.Equal("no_repertoire_for_color", asBlack.Code);
+        Assert.Equal(-1, asBlack.Deviation);
+        Assert.Null(asBlack.FenBeforeDeviation);
+        Assert.Empty(asBlack.InRepertoire);
+        Assert.Equal(1, asBlack.RepertoireFileCount);
+        Assert.Null(unknown.Code);
+        Assert.Equal(-1, unknown.Deviation);
+    }
+
+    [Fact]
+    public async Task Analyze_NoRepertoireAtAll_KeepsItsOwnCode()
+    {
+        var user = await CreateUserAsync();
+        Assert.Equal("no_repertoire", (await GameAsync(user, "MeinName", "Gegner", "lichess", "e4")).Code);
+    }
+
+    // ── Kapitelfarbe ─────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Die Farbe eines Kapitels entscheidet die Mehrheit über ALLE Dateien des Repertoires. Die erste allein ergäbe Weiß.
+    /// Einmal in einer Portion gelesen, einmal so groß, dass das Repertoire auf mehrere Portionen verteilt ist.</summary>
+    [Theory]
+    [InlineData(100)]
+    [InlineData(10L * 1024 * 1024)]
+    public async Task Analyze_ChapterAcrossFiles_IsColoredAsAWhole(long fileSize)
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user,
+            (White, fileSize),
+            (Black, fileSize),
+            ("[Event \"c\"]\n[Black \"Offen\"]\n\n1. e4 e5 2. Bc4 Nf6 *", fileSize));
+
+        Assert.Equal(-1, (await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nf3")).Deviation);
+        Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "MeinName", "Gegner", "lichess", "e4", "e5", "Nf3")).Code);
+    }
+
+    /// <summary>Zwei Info-Linien enden mit Schwarz, die einzige echte Linie mit Weiß: das Kapitel ist Weiß. (Gleich benannte Kapitel
+    /// verschiedener Repertoires, je mit eigener Farbe, prüft schon das Beispiel aus dem Issue.)</summary>
+    [Fact]
+    public async Task Analyze_InfoLines_DoNotDecideTheColor_ButStillCount()
+    {
+        var user = await CreateUserAsync();
+        const string info = "[Event \"i\"]\n[White \"Info | Einleitung\"]\n[Black \"Offen\"]\n\n1. d4 d5 *\n\n";
+        await AddRepertoireAsync(user, info + info + White);
+
+        var asWhite = await GameAsync(user, "MeinName", "Gegner", "lichess", "d4", "d5");
+
+        Assert.Null(asWhite.Code);
+        Assert.Equal(-1, asWhite.Deviation);
+        Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "Gegner", "MeinName", "lichess", "d4", "d5")).Code);
+    }
+
+    [Fact]
+    public async Task SetChapterColors_TakesEffectImmediately()
+    {
+        var user = await CreateUserAsync();
+        var rep = await AddRepertoireAsync(user, White);
+        Assert.Null((await GameAsync(user, "MeinName", "Gegner", "lichess", "e4")).Code);
+
+        var training = new RepertoireTrainingService(_db, _analyze);
+        Assert.True(await training.SetChapterColorsAsync(user, rep, new Dictionary<string, string> { ["Offen"] = "b" }));
+
+        Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "MeinName", "Gegner", "lichess", "e4")).Code);
+        Assert.Equal(-1, (await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nf3")).Deviation);
+    }
+
+    // ── Buchzüge ─────────────────────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task BookPlies_OnlyFromRepertoiresOfTheOwnSide()
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, White);
+        await AddRepertoireAsync(user, Black);
+        var board = new Chess.ChessBoard();
+        var fens = new[] { "e4", "e5", "Nc3" }.Select(san => { board.Move(san); return board.ToFen(); }).ToList();
+
+        Assert.Equal(new[] { 0, 1 }, await _analyze.BookPliesAsync(user, fens, "white"));
+        Assert.Equal(new[] { 0, 1, 2 }, await _analyze.BookPliesAsync(user, fens, "black"));
+        Assert.Equal(new[] { 0, 1, 2 }, await _analyze.BookPliesAsync(user, fens));
+    }
+}

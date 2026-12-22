@@ -87,10 +87,16 @@ internal sealed class SavedGameSharing
     {
         // Selbst festgelegt schlägt jede Vermutung (0.531.0).
         if (g.OwnerSide is "white" or "black") return g.OwnerSide;
-        var myName = g.Source == "lichess" ? profile?.LichessUsername : profile?.ChessComUsername;
+        return SideByName(g.Source, g.White, g.Black, profile?.LichessUsername, profile?.ChessComUsername);
+    }
+
+    /// <summary>Der Namensvergleich allein: <c>white</c>/<c>black</c>, oder <c>null</c> ohne Treffer.</summary>
+    internal static string? SideByName(string? source, string? white, string? black, string? lichessName, string? chessComName)
+    {
+        var myName = source == "lichess" ? lichessName : chessComName;
         if (string.IsNullOrWhiteSpace(myName)) return null;
-        if (string.Equals(g.Black?.Trim(), myName.Trim(), StringComparison.OrdinalIgnoreCase)) return "black";
-        if (string.Equals(g.White?.Trim(), myName.Trim(), StringComparison.OrdinalIgnoreCase)) return "white";
+        if (string.Equals(black?.Trim(), myName.Trim(), StringComparison.OrdinalIgnoreCase)) return "black";
+        if (string.Equals(white?.Trim(), myName.Trim(), StringComparison.OrdinalIgnoreCase)) return "white";
         return null;
     }
 

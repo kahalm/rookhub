@@ -19,7 +19,14 @@ namespace RookHub.Api.Services.Repertoires;
 public class RepertoireTrainingService
 {
     private readonly AppDbContext _db;
-    public RepertoireTrainingService(AppDbContext db) => _db = db;
+    private readonly RepertoireAnalyzeService? _analyzeCache;
+
+    /// <param name="analyzeCache">Sein Positions-Set trägt die Kapitelfarben — eine neue Festlegung verwirft es.</param>
+    public RepertoireTrainingService(AppDbContext db, RepertoireAnalyzeService? analyzeCache = null)
+    {
+        _db = db;
+        _analyzeCache = analyzeCache;
+    }
 
     /// <summary>Eingebaute Standard-Intervalle der 9 Stufen (Vorgabe des Nutzers).</summary>
     public static readonly List<SrLevelDto> DefaultLevels = new()
@@ -114,12 +121,17 @@ public class RepertoireTrainingService
             if (pref == null)
                 _db.RepertoireTrainingPrefs.Add(new RepertoireTrainingPref { UserId = userId, RepertoireId = repertoireId, ChapterColorsJson = json });
             else { pref.ChapterColorsJson = json; pref.UpdatedAt = DateTime.UtcNow; }
-            try { await _db.SaveChangesAsync(ct); return true; }
+            try
+            {
+                await _db.SaveChangesAsync(ct);
+                _analyzeCache?.Invalidate(userId);
+                return true;
+            }
             catch (DbUpdateException ex) when (pref == null && attempt == 0 && AuthService.IsUniqueViolation(ex)) { _db.ChangeTracker.Clear(); }
         }
     }
 
-    private static Dictionary<string, string>? ReadChapterColors(string? json)
+    internal static Dictionary<string, string>? ReadChapterColors(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
         try
