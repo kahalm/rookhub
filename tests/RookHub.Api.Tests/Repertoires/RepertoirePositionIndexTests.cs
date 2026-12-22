@@ -114,11 +114,52 @@ public class RepertoirePositionIndexTests : IDisposable
     {
         var built = RepertoirePositionIndexer.Build(1, new[]
         {
-            Line("K", "1. e4 e5 2. Nf3") + Line("K", "1. e4 c5", name: "Info | Plan") + Line("K", "1. e4 {[%info]} e6")
-            + Line("Nur Text", "1. d4 d5", name: "Info | Vorwort"),
+            Line("K", "1. e4 e5 2. Nf3") + Line("K", "1. e4 c5", name: "Info | Plan") + Line("K", "1. e4 {[%info]} e6"),
         });
 
-        Assert.Equal(new[] { "w", "w", "w", null }, built.Lines.Select(l => l.Color));
+        Assert.Equal(new[] { "w", "w", "w" }, built.Lines.Select(l => l.Color));
+    }
+
+    [Fact]
+    public void Build_InfoOnlyChapter_TakesTheColorOfASingleColoredRepertoire()
+    {
+        // Die Einleitung steht vor den übrigen Kapiteln und in einer anderen Datei; für sich allein wäre sie Weiß.
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("Einleitung", "1. e4 c5 2. Nf3", name: "Info | Vorwort"),
+            Line("A", "1. e4 c5") + Line("B", "1. d4 d5"),
+        });
+
+        Assert.Equal(new[] { "b", "b", "b" }, built.Lines.Select(l => l.Color));
+    }
+
+    /// <summary>Ein Abschnitt ohne Züge legt keine Farbe fest, auch nicht mit Kopf; <c>RepertoireAnalyzeService</c> und die
+    /// Trainingslinien lassen ihn ebenso weg.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("white")]
+    public void Build_SectionWithoutMoves_DoesNotDecideTheColor(string? header)
+    {
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("Einleitung", "", header) + Line("Einleitung", "1. d4 d5", name: "Info | Vorwort")
+            + Line("W", "1. e4 e5 2. Nf3") + Line("S", "1. e4 c5"),
+        });
+
+        Assert.Equal(new[] { null, null, "w", "b" }, built.Lines.Select(l => l.Color));
+    }
+
+    [Fact]
+    public void Build_InfoOnlyChapter_InAMixedOrTextOnlyRepertoire_HasNoColor()
+    {
+        var mixed = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("W", "1. e4 e5 2. Nf3") + Line("S", "1. e4 c5") + Line("Einleitung", "1. d4 d5", name: "Info | Vorwort"),
+        });
+        var textOnly = RepertoirePositionIndexer.Build(1, new[] { Line("Einleitung", "1. d4 d5", name: "Info | Vorwort") });
+
+        Assert.Equal(new[] { "w", "b", null }, mixed.Lines.Select(l => l.Color));
+        Assert.Null(Assert.Single(textOnly.Lines).Color);
     }
 
     [Fact]

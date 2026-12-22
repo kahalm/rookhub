@@ -27,8 +27,9 @@ public class RepertoireIndexLine
     public string Chapter { get; set; } = string.Empty;
     public string LineName { get; set; } = string.Empty;
     /// <summary>ERKANNTE Trainingsfarbe des Kapitels (<c>"w"</c>/<c>"b"</c>, Regel: <c>RepertoireChapterColors</c>), ohne die
-    /// eigenen Festlegungen: die gelten je Nutzer und kommen beim Lesen dazu. <c>null</c> = Kapitel nur aus Info-Linien, es
-    /// zählt für beide Farben.</summary>
+    /// eigenen Festlegungen: die gelten je Nutzer und kommen beim Lesen dazu. Ein Kapitel nur aus
+    /// Info-Linien trägt die Farbe der übrigen Kapitel; <c>null</c> = die sind uneins oder es gibt keine, dann zählt es für
+    /// beide Farben.</summary>
     public string? Color { get; set; }
 }
 

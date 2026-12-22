@@ -241,7 +241,8 @@ Linie vorkommt, egal über welche Zugfolge.
 
 - **Farbe**: `color` ist die trainierte Seite, nicht die Seite am Zug. Die erkannte Kapitelfarbe steht je Linie im Index
   (`RepertoireIndexLines.Color`, Regel `RepertoireChapterColors`); die eigene Festlegung des ANFRAGENDEN Nutzers geht vor. Kapitel
-  nur aus Info-Linien haben keine Farbe und zählen für beide.
+  nur aus Info-Linien (Einleitung, Modellpartien) übernehmen die Farbe der übrigen Kapitel, wenn alle dieselbe haben; in
+  gemischten Repertoires und ohne andere Kapitel zählen sie für beide.
 - **Auswahl**: Vorgabe sind die eigenen Repertoires; geteilte und Gegner-Vorbereitungen (`PrepHistoryService.IsPreparation`) sind
   abgewählt. `include`/`exclude` (je höchstens 2000 Ids) nennen nur die Abweichungen davon, neue Repertoires sind so von selbst
   dabei. Ids ohne Lesezugriff bleiben ohne Wirkung. `repertoires` nennt alle lesbaren, auch die abgewählten.

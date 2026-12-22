@@ -223,13 +223,25 @@ public class MergedTreeServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Tree_ChapterOfInfoLinesOnly_CountsForBothColors()
+    public async Task Tree_RepertoireOfInfoLinesOnly_CountsForBothColors()
     {
         var user = await UserAsync();
         await RepertoireAsync(user, "A", Line("1. e4 e5", name: "Info | Vorwort"));
 
         Assert.Equal(new[] { "e4" }, Sans(await TreeAsync(user, StartFen, "w")));
         Assert.Equal(new[] { "e4" }, Sans(await TreeAsync(user, StartFen, "b")));
+    }
+
+    [Fact]
+    public async Task Tree_IntroductionOfABlackRepertoire_ShowsOnlyForBlack()
+    {
+        var user = await UserAsync();
+        await RepertoireAsync(user, "A",
+            "[Event \"R\"]\n[White \"Info | Vorwort\"]\n[Black \"Einleitung\"]\n\n1. d4 d5 *\n\n"
+            + Line("1. e4 c5", chapter: "Sizilianisch", color: "black"));
+
+        Assert.Empty((await TreeAsync(user, StartFen, "w")).Moves);
+        Assert.Equal(new[] { "d4", "e4" }, Sans(await TreeAsync(user, StartFen, "b")).Order());
     }
 
     // ─── Auswahl ────────────────────────────────────────────────────────
