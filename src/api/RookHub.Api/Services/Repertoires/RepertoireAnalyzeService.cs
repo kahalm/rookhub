@@ -381,7 +381,7 @@ public class RepertoireAnalyzeService
             bytes += size;
             picked.Add(new PickedFile(s.Id, s.RepertoireId, size));
         }
-        var ownColors = await OwnChapterColorsAsync(userId);
+        var ownColors = await RepertoireChapterColors.OwnAsync(_db, userId);
 
         // Portionsweise lesen und nachspielen — ist der Stellungsdeckel erreicht, bleibt der Rest in der Datenbank. Die Farbe eines
         // Kapitels steht erst fest, wenn ALLE Dateien des Repertoires gelesen sind: Repertoires bleiben deshalb zusammen, und eines,
@@ -426,22 +426,6 @@ public class RepertoireAnalyzeService
     }
 
     private static readonly IReadOnlyDictionary<string, char> NoColors = new Dictionary<string, char>();
-
-    /// <summary>Die im Trainer selbst festgelegten Kapitelfarben des Nutzers, je Repertoire.</summary>
-    private async Task<Dictionary<int, Dictionary<string, char>>> OwnChapterColorsAsync(int userId)
-    {
-        var prefs = await _db.RepertoireTrainingPrefs.AsNoTracking()
-            .Where(p => p.UserId == userId && p.ChapterColorsJson != null)
-            .Select(p => new { p.RepertoireId, p.ChapterColorsJson }).ToListAsync();
-        var result = new Dictionary<int, Dictionary<string, char>>();
-        foreach (var p in prefs)
-        {
-            var colors = result[p.RepertoireId] = new Dictionary<string, char>(StringComparer.Ordinal);
-            foreach (var (chapter, color) in RepertoireTrainingService.ReadChapterColors(p.ChapterColorsJson) ?? new())
-                colors[chapter.Trim()] = color[0];
-        }
-        return result;
-    }
 
     private static async Task<List<FileLines>> ReadAsync(IQueryable<RepertoireFile> files, List<int> ids)
     {

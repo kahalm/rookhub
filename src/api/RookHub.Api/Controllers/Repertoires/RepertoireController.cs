@@ -65,6 +65,17 @@ public class RepertoireController : BaseApiController
         return Ok(await _positionLookup.LookupAsync(GetUserId(), dto.Fen, dto.RepertoireId, dto.Skip, dto.Take, ct));
     }
 
+    /// <summary>Gesamtbaum: alle Fortsetzungen einer Stellung über die gewählten Repertoires einer Farbe, mit Herkunft je Zug.
+    /// Kein eigenes Rate-Limit, wie <c>position-lookup</c>: gelesen wird nur der Stellungsindex, und die Seite fragt bei jedem
+    /// Zug neu. Literale Route MUSS vor `{id}` stehen.</summary>
+    [HttpPost("merged-tree")]
+    public async Task<ActionResult<MergedTreeResultDto>> MergedTree([FromBody] MergedTreeRequestDto dto,
+        [FromServices] MergedTreeService tree, CancellationToken ct)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Fen)) return FenRequired();
+        return Ok(await tree.GetAsync(GetUserId(), dto, ct));
+    }
+
     /// <summary>Baummodus derselben Suche: wie geht das Repertoire ab dieser Stellung weiter?
     /// Liefert je Repertoire einen über alle Linien UND Varianten zusammengeführten Zugbaum.
     /// Rechnet je Anfrage über alle Linien (Zeitbudget im Dienst) — daher Rate-Limit je Konto.

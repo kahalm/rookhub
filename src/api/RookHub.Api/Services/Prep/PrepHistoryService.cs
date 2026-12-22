@@ -58,6 +58,11 @@ public sealed class PrepHistoryService(AppDbContext db)
     private sealed record Entry(int RepertoireId, string RepertoireName, DateTime PreparedAt, string? Key, int? PrepId, string? Fide,
         string? Written, string? ShortName, string? Color, string[] NameKeys);
 
+    /// <summary>Ist das Repertoire eine Vorbereitung auf einen Gegner? Erkannt am gespeicherten Gegner ODER am Namen (ältere).
+    /// Ein kaputtes <c>OpponentJson</c> an einem anders benannten Repertoire zählt nicht.</summary>
+    public static bool IsPreparation(string? name, string? opponentJson) =>
+        RepertoireOpponentDto.Parse(opponentJson) is not null || TrainingLinesService.OpponentOfRepertoireName(name) is not null;
+
     public async Task<List<Item>> ListAsync(int userId, CancellationToken ct)
     {
         var like = PrepPlayerSearch.Escape(TrainingLinesService.RepertoirePrefix) + "%";
@@ -69,10 +74,10 @@ public sealed class PrepHistoryService(AppDbContext db)
         var entries = new List<Entry>(rows.Count);
         foreach (var r in rows)
         {
+            if (!IsPreparation(r.Name, r.OpponentJson)) continue;
             var opponent = RepertoireOpponentDto.Parse(r.OpponentJson);
             // LIKE vergleicht je nach Kollation ohne Groß/klein — hier zählt genau die Schreibweise, die das Anlegen vergibt.
             var written = TrainingLinesService.OpponentOfRepertoireName(r.Name);
-            if (opponent is null && written is null) continue;   // kaputtes OpponentJson an einem anders benannten Repertoire
             int? prepId = null;
             string? fide = null;
             if (opponent is not null)

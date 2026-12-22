@@ -1,0 +1,207 @@
+using Chess;
+using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Data;
+using RookHub.Api.DTOs.Repertoires;
+using RookHub.Api.Exceptions;
+using RookHub.Api.Services.Prep;
+
+namespace RookHub.Api.Services.Repertoires;
+
+/// <summary>
+/// Gesamtbaum: die Fortsetzungen einer Stellung über alle gewählten Repertoires einer Farbe, mit Herkunft je Zug.
+///
+/// <para>Aus der Stellung werden alle legalen Züge gebildet und ihre Folgestellungen im dauerhaften Stellungsindex
+/// (<see cref="RepertoirePositionIndexer"/>) nachgeschlagen. Kein PGN wird gelesen, und jede Zugumstellung zählt von selbst:
+/// ein Zug steht im Baum, sobald die Stellung danach in einer Linie vorkommt.</para>
+/// </summary>
+public class MergedTreeService
+{
+    private readonly AppDbContext _db;
+    private readonly RepertoireIndexReadiness _readiness;
+
+    public MergedTreeService(AppDbContext db, RepertoirePositionIndexer indexer)
+    {
+        _db = db;
+        _readiness = new RepertoireIndexReadiness(db, indexer);
+    }
+
+    /// <inheritdoc cref="RepertoireIndexReadiness.InlineBudget"/>
+    public TimeSpan InlineBudget
+    {
+        get => _readiness.InlineBudget;
+        set => _readiness.InlineBudget = value;
+    }
+
+    public async Task<MergedTreeResultDto> GetAsync(int userId, MergedTreeRequestDto request, CancellationToken ct)
+    {
+        var color = RepertoireColorFilter.Parse(request.Color);
+        var (key, successors) = Successors(request.Fen);
+        // Die Grundstellung steht nur bei Linien mit eigenem [FEN] im Index: „bekannt" und „Zugumstellung" lassen sich dort
+        // nicht ablesen. Jede normale Linie beginnt in ihr, also ist sie bekannt und jeder Zug aus ihr geschrieben.
+        var isStart = key == RepertoireReach.StandardStartKey;
+
+        var selection = new RepertoireSelection(request.Include, request.Exclude);
+        var readable = (await RepertoireAccess.ReadableBy(_db, userId).AsNoTracking()
+                .Select(r => new
+                {
+                    r.Id, r.Name, r.OpponentJson, r.UpdatedAt,
+                    Owned = r.UserId == userId,
+                    Bytes = r.Files.Sum(f => (long?)f.FileSize) ?? 0,
+                })
+                .ToListAsync(ct))
+            .Select(r =>
+            {
+                var prep = PrepHistoryService.IsPreparation(r.Name, r.OpponentJson);
+                return new { Row = r, Prep = prep, Selected = selection.Contains(r.Id, r.Owned, prep) };
+            })
+            .OrderBy(r => r.Row.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Row.Id)
+            .ToList();
+
+        var fresh = await _readiness.FreshAsync(readable.Where(r => r.Selected)
+            .Select(r => new RepertoireIndexReadiness.Source(r.Row.Id, r.Row.UpdatedAt, r.Row.Bytes)).ToList(), ct);
+        var result = new MergedTreeResultDto
+        {
+            Known = isStart,
+            Repertoires = readable.Select(r => new MergedTreeRepertoireDto
+            {
+                Id = r.Row.Id, Name = r.Row.Name, Shared = !r.Row.Owned, Prep = r.Prep,
+                Selected = r.Selected, Pending = r.Selected && !fresh.Contains(r.Row.Id),
+            }).ToList(),
+        };
+        if (fresh.Count == 0) return result;
+
+        var filter = await RepertoireColorFilter.LoadAsync(_db, userId, color, ct);
+        var from = RepertoirePositionIndexer.HashKey(key);
+        async Task<ILookup<long, Count>> HitsAsync(List<long> hashes, long? origin) =>
+            (await CountsAsync(hashes, origin, fresh.ToList(), filter.RepertoiresWithOwnColors, ct))
+            .Where(c => filter.Matches(c.RepertoireId, c.Chapter, c.Color))
+            .ToLookup(c => c.KeyHash);
+        var hits = await HitsAsync(successors.Select(s => s.Hash).ToList(), isStart ? null : from);
+
+        // Geht eine Linie durch beide Stellungen, ist die Ausgangsstellung bekannt. Nur sonst (Linienende, Zugumstellung,
+        // unbekannt) eigens nachsehen: am Anfang stehen Zehntausende Linien darin, die die erste Abfrage nicht mitzählen soll.
+        result.Known = isStart || hits.Any(h => h.Any(c => c.Joint > 0)) || (await HitsAsync([from], null)).Count > 0;
+        foreach (var s in successors)
+        {
+            var rows = hits[s.Hash].ToList();
+            if (rows.Count == 0) continue;
+            var sources = rows.GroupBy(r => r.RepertoireId)
+                .Select(g => new MergedTreeMoveSourceDto
+                {
+                    Id = g.Key,
+                    LineCount = g.Sum(r => r.Lines),
+                    Transposition = !isStart && g.All(r => r.Joint == 0),
+                })
+                .OrderByDescending(r => r.LineCount).ThenBy(r => r.Id).ToList();
+            result.Moves.Add(new MergedTreeMoveDto
+            {
+                San = s.San, Uci = s.Uci,
+                LineCount = sources.Sum(r => r.LineCount),
+                Transposition = sources.All(r => r.Transposition),
+                VariationOnly = rows.All(r => r.Mainline == 0),
+                Repertoires = sources,
+            });
+        }
+        result.Moves = result.Moves.OrderByDescending(m => m.LineCount).ThenBy(m => m.San, StringComparer.Ordinal).ToList();
+        return result;
+    }
+
+    // ─── Stellung ───────────────────────────────────────────────────────
+
+    private sealed record Successor(string San, string Uci, long Hash);
+
+    /// <summary>Schlüssel der Stellung und alle legalen Züge mit dem Hash der Stellung danach. Leer bei Matt und Patt; keine
+    /// lesbare Stellung → 400 <c>invalid_fen</c>.</summary>
+    private static (string Key, List<Successor> Moves) Successors(string fen)
+    {
+        try
+        {
+            var board = ChessBoard.LoadFromFen(fen.Trim());
+            var key = RepertoireReach.Key(board.ToFen());
+            var list = new List<Successor>();
+            foreach (var move in board.Moves(generateSan: true))
+            {
+                var uci = PgnParser.ToUci(move);
+                if (!board.Move(move)) continue;
+                list.Add(new Successor(move.San ?? uci, uci, RepertoirePositionIndexer.HashFen(board.ToFen())));
+                board.Cancel();
+            }
+            return (key, list);
+        }
+        catch (Exception ex)   // Gera.Chess wirft je nach Fehler Verschiedenes, bis zum Indexfehler
+        {
+            throw new DomainValidationException("Invalid FEN.", ex) { Code = "invalid_fen" };
+        }
+    }
+
+    // ─── Abfrage ────────────────────────────────────────────────────────
+
+    /// <summary>Linien mit einer Stellung, zusammengefasst je Repertoire und Farbe.</summary>
+    private sealed class Count
+    {
+        public long KeyHash { get; init; }
+        public int RepertoireId { get; init; }
+        /// <summary>Nur bei Repertoires mit eigenen Kapitelfarben, sonst leer.</summary>
+        public string Chapter { get; init; } = string.Empty;
+        public string? Color { get; init; }
+        public int Lines { get; init; }
+        /// <summary>Davon enthalten auch die Ausgangsstellung. Näherung: stehen beide auf verschiedenen Ästen derselben Linie,
+        /// gilt der Zug trotzdem als geschrieben. Das kostet nur den Hinweis auf die Zugumstellung.</summary>
+        public int Joint { get; init; }
+        /// <summary>Davon mit der Stellung in der Hauptlinie.</summary>
+        public int Mainline { get; init; }
+    }
+
+    private sealed class LineInfo
+    {
+        public int RepertoireId { get; init; }
+        public int GameIndex { get; init; }
+        public string Chapter { get; init; } = string.Empty;
+        public string? Color { get; init; }
+    }
+
+    /// <param name="from">Ausgangsstellung für <see cref="Count.Joint"/>; <c>null</c> = nicht nachsehen (Grundstellung).</param>
+    /// <param name="withChapter">Nur diese Repertoires nach Kapitel aufteilen.</param>
+    private Task<List<Count>> CountsAsync(List<long> hashes, long? from, List<int> repertoireIds, List<int> withChapter,
+        CancellationToken ct)
+    {
+        // Eigene Kapitelfarben unterscheiden Groß/klein und Akzente, die Vorgabe-Kollation der Spalte nicht: ohne die binäre
+        // fasste GROUP BY „Caro" und „caro" zusammen. InMemory kennt keine Kollationen und vergleicht ohnehin genau.
+        var lines = _db.Database.IsRelational()
+            ? _db.RepertoireIndexLines.AsNoTracking().Select(l => new LineInfo
+            {
+                RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color,
+                Chapter = withChapter.Contains(l.RepertoireId) ? EF.Functions.Collate(l.Chapter, "utf8mb4_bin") : "",
+            })
+            : _db.RepertoireIndexLines.AsNoTracking().Select(l => new LineInfo
+            {
+                RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color,
+                Chapter = withChapter.Contains(l.RepertoireId) ? l.Chapter : "",
+            });
+        var hits =
+            from p in _db.RepertoireIndexPositions.AsNoTracking()
+            where hashes.Contains(p.KeyHash) && repertoireIds.Contains(p.RepertoireId)
+            join l in lines on new { p.RepertoireId, p.GameIndex } equals new { l.RepertoireId, l.GameIndex }
+            select new { p.KeyHash, p.RepertoireId, p.GameIndex, p.Ply, l.Chapter, l.Color };
+
+        if (from is not { } origin)
+            return hits.GroupBy(h => new { h.KeyHash, h.RepertoireId, h.Chapter, h.Color })
+                .Select(g => new Count
+                {
+                    KeyHash = g.Key.KeyHash, RepertoireId = g.Key.RepertoireId, Chapter = g.Key.Chapter, Color = g.Key.Color,
+                    Lines = g.Count(), Joint = 0, Mainline = g.Sum(h => h.Ply >= 0 ? 1 : 0),
+                }).ToListAsync(ct);
+
+        var origins = _db.RepertoireIndexPositions.AsNoTracking().Where(o => o.KeyHash == origin);
+        return (from h in hits
+                join o in origins on new { h.RepertoireId, h.GameIndex } equals new { o.RepertoireId, o.GameIndex } into joint
+                from o in joint.DefaultIfEmpty()
+                select new { h.KeyHash, h.RepertoireId, h.Chapter, h.Color, h.Ply, Joint = o != null ? 1 : 0 })
+            .GroupBy(h => new { h.KeyHash, h.RepertoireId, h.Chapter, h.Color })
+            .Select(g => new Count
+            {
+                KeyHash = g.Key.KeyHash, RepertoireId = g.Key.RepertoireId, Chapter = g.Key.Chapter, Color = g.Key.Color,
+                Lines = g.Count(), Joint = g.Sum(h => h.Joint), Mainline = g.Sum(h => h.Ply >= 0 ? 1 : 0),
+            }).ToListAsync(ct);
+    }
+}
