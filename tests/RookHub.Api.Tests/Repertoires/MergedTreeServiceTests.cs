@@ -244,6 +244,24 @@ public class MergedTreeServiceTests : IDisposable
         Assert.Equal(new[] { "d4", "e4" }, Sans(await TreeAsync(user, StartFen, "b")).Order());
     }
 
+    /// <summary>Hat der Nutzer die übrigen Kapitel umgefärbt, folgt ihnen die Einleitung; ohne Einigkeit zählt sie für beide.</summary>
+    [Fact]
+    public async Task Tree_Introduction_FollowsTheOwnColorsOfTheOtherChapters()
+    {
+        const string intro = "[Event \"R\"]\n[White \"Info | Vorwort\"]\n[Black \"Einleitung\"]\n\n1. d4 d5 *\n\n";
+        var user = await UserAsync();
+        var all = await RepertoireAsync(user, "A", intro + Line("1. e4 c5", chapter: "K1") + Line("1. e4 e6", chapter: "K2"));
+        await OwnColorsAsync(user, all, new() { ["K1"] = "b", ["K2"] = "b" });
+        Assert.Empty((await TreeAsync(user, StartFen, "w")).Moves);
+        Assert.Equal(new[] { "d4", "e4" }, Sans(await TreeAsync(user, StartFen, "b")).Order());
+
+        var other = await UserAsync("other");
+        var part = await RepertoireAsync(other, "B", intro + Line("1. e4 c5", chapter: "K1") + Line("1. c4 e6", chapter: "K2"));
+        await OwnColorsAsync(other, part, new() { ["K1"] = "b" });
+        Assert.Equal(new[] { "c4", "d4" }, Sans(await TreeAsync(other, StartFen, "w")).Order());
+        Assert.Equal(new[] { "d4", "e4" }, Sans(await TreeAsync(other, StartFen, "b")).Order());
+    }
+
     // ─── Auswahl ────────────────────────────────────────────────────────
 
     [Fact]

@@ -130,7 +130,8 @@ public class RepertoirePositionIndexTests : IDisposable
             Line("A", "1. e4 c5") + Line("B", "1. d4 d5"),
         });
 
-        Assert.Equal(new[] { "b", "b", "b" }, built.Lines.Select(l => l.Color));
+        // Groß = geerbt.
+        Assert.Equal(new[] { "B", "b", "b" }, built.Lines.Select(l => l.Color));
     }
 
     /// <summary>Ein Abschnitt ohne Züge legt keine Farbe fest, auch nicht mit Kopf; <c>RepertoireAnalyzeService</c> und die
