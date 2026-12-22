@@ -218,7 +218,24 @@ und bleiben weg. Scheitert die Ablage, bleibt das Speichern der eigenen Liste da
 **Gleichzeitige Meldungen:** `Version` ist Concurrency-Token, Belege und Merker werden in einer Transaktion geschrieben; bei Konflikt
 wird auf dem neuen Stand wiederholt (bis 8×).
 
-**Bestandsdaten:** nicht übernommen. Möglich wäre ein einmaliger Lauf über `UserCourseVideoLists`, der jede Liste wie eine Meldung
-verarbeitet — ohne die Belege „in derselben Meldung“ (`pv`/`fu`), denn eine Liste kann über Monate und mit wechselndem Zugang
-entstanden sein. Von selbst füllt sich die Tabelle beim nächsten Öffnen bzw. Holen eines Kurses; den Kurs-Cache ganz durchzugehen
-bräuchte einen Lauf über alle bekannten Kursnummern.
+**Fülllauf für Bestandsdaten** (`CourseVideoBackfill` + `CourseVideoBackfillWorker`, nur Admins, nicht aus einer Impersonation): geht
+alle Kurse im Kurs-Cache von piratechess durch (`courses/cached` für die Nummern, je Kurs `course/{bid}/videos` — beides nur lesend, nie ein
+Chessable-Abruf), dazu alle gespeicherten `UserCourseVideoLists`. Cache-Einträge zählen wie jede Cache-Meldung, Listen ohne die Belege „in
+derselben Meldung“ (`pv`/`fu`), denn eine Liste kann über Monate und mit wechselndem Zugang entstanden sein.
+
+| Methode | Route | Beschreibung |
+|---|---|---|
+| GET | `/api/admin/course-video-backfill` | Stand |
+| POST | `/api/admin/course-video-backfill?dryRun=true&restart=false` | Starten → 202 mit dem Stand, läuft schon einer → 409. `dryRun` ist Vorgabe: gleiche Zahlen, schreibt nichts in die Ablage. Ein angehaltener Lauf derselben Art geht dort weiter, mit `restart=true` von vorn |
+| DELETE | `/api/admin/course-video-backfill` | Anhalten |
+
+Stand: `state` (`idle`/`running`/`stopped`/`done`), `total`, `checked`, `withVideos`, `unreadable` (im Cache nicht lesbar), `slots` mit `full` /
+`preview` / `unresolved` (dieselbe Kennung für alle zählt in `full` UND `preview`), `errors`, `failedCourses` (höchstens 20), `stopReason`. Nie
+Kennungen oder Konten, auch nicht im Log. Ein Kurs je Takt, danach 2 s Pause; der Stand liegt in `SystemSettings`
+(`CourseVideos.Backfill`), nach einem Neustart der API geht ein laufender Lauf von selbst weiter. Wiederholen zählt nichts doppelt. Fünf Kurse
+in Folge ohne Antwort → angehalten (`cache_unreachable`), der nächste Start beginnt beim ersten davon; piratechess ohne den Endpunkt `/videos` →
+sofort angehalten (`cache_outdated`).
+
+Grenze: der Cache kennt je Stelle nur EINE Kennung. Er belegt Vorschauen (Abschnitte ragen über die Dauer hinaus) und gemeinsame Videos, aber
+kein volles Video allein — passen Abschnitte und Dauer zusammen oder fehlen Abschnitte, bleibt die Kennung als Kandidat stehen
+(`unresolved`), bis eine Meldung mit der anderen Kennung sie einordnet.

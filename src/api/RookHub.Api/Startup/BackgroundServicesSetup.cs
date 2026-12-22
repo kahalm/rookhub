@@ -239,6 +239,8 @@ public static class BackgroundServicesSetup
         services.AddHostedService<CourseQueryWarmup>();
         // Video-Archiv (1.178.0): abgeschlossene Uploads per ffmpeg zu mp4 zusammenfügen, eins zur Zeit.
         services.AddHostedService<RookHub.Api.Services.UserVideos.UserVideoProcessingWorker>();
+        // Fülllauf der gemeinsamen Kursvideo-Ablage (1.196.0): ruht, bis ein Admin ihn startet; ein unterbrochener geht weiter.
+        services.AddHostedService<RookHub.Api.Services.UserVideos.CourseVideoBackfillWorker>();
         return services;
     }
 }

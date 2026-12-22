@@ -23,6 +23,9 @@ public sealed class CourseVideoNumberStore(AppDbContext db, ILogger<CourseVideoN
 
     private enum Origin { Account, Guest, Cache }
 
+    /// <summary>Stellen eines Kurses: mit voller Kennung, mit Vorschau (dieselbe Kennung für alle zählt in beiden), noch ungeklärt.</summary>
+    internal readonly record struct SlotCounts(int Slots, int Full, int Preview, int Open);
+
     /// <summary>
     /// Meldung eines Kontos (gerade gesendete Kapitel seiner Video-Liste). Je Konto zählt jeder Beleg einmal; Gastprofile liefern
     /// Belege, zählen aber nicht (sie sind beliebig oft anlegbar).
@@ -36,15 +39,52 @@ public sealed class CourseVideoNumberStore(AppDbContext db, ILogger<CourseVideoN
             Observe(current, complete: seen.Count == chapters.Count), ct);
     }
 
+    /// <summary>
+    /// Fülllauf: GESPEICHERTE Liste nachtragen. Sie kann über Monate und mit wechselndem Zugang entstanden sein, deshalb ohne die
+    /// Belege „in derselben Meldung“. Wirft bei Störung; <paramref name="save"/> = false ändert nur den Kontext (Probelauf).
+    /// </summary>
+    internal Task BackfillListAsync(int listId, bool guest, string source, string courseId, List<CourseVideoChapterDto> chapters,
+        List<Item> items, bool save, CancellationToken ct)
+    {
+        var seen = chapters.Where(c => c.Seen).Select(c => c.ChapterId!).ToHashSet(StringComparer.Ordinal);
+        var observations = Observe(items.Where(i => i.ChapterId != null && seen.Contains(i.ChapterId)).ToList(), complete: false);
+        foreach (var o in observations) o.Facts.Remove(AmongPreviews);
+        return RetryAsync(guest ? Origin.Guest : Origin.Account, listId, source, courseId, observations, save, ct);
+    }
+
+    /// <summary>Fülllauf: ein Kurs aus dem Kurs-Cache, wie <see cref="RecordCacheAsync"/>, aber mit Fehlern und wahlweise als Probe.</summary>
+    internal Task BackfillCacheAsync(string courseId, ChessableCourseVideosDto index, bool save, CancellationToken ct)
+        => RetryAsync(Origin.Cache, null, UserVideoSources.Chessable, courseId, ObserveCache(index), save, ct);
+
+    /// <summary>Stand eines Kurses einschließlich noch nicht gespeicherter Änderungen dieses Kontexts (Probelauf). Nur Zahlen.</summary>
+    internal async Task<SlotCounts> CountSlotsAsync(string source, string courseId, CancellationToken ct)
+    {
+        var rows = await LoadRowsAsync(source, courseId, ct);
+        return new SlotCounts(rows.Count, rows.Count(r => r.FullVimeoId != null), rows.Count(r => r.PreviewVimeoId != null),
+            rows.Count(r => r.FullVimeoId is null && r.PreviewVimeoId is null));
+    }
+
+    /// <summary>Zeilen des Kurses aus der Datenbank, dazu im Kontext angelegte, noch nicht gespeicherte.</summary>
+    private async Task<List<CourseVideoNumber>> LoadRowsAsync(string source, string courseId, CancellationToken ct)
+    {
+        var rows = await db.CourseVideoNumbers.Where(n => n.Source == source && n.CourseId == courseId).ToListAsync(ct);
+        rows.AddRange(db.ChangeTracker.Entries<CourseVideoNumber>().Where(e => e.State == EntityState.Added
+            && e.Entity.Source == source && e.Entity.CourseId == courseId).Select(e => e.Entity));
+        return rows;
+    }
+
     /// <summary>Stand des geteilten Kurs-Caches (ein Abruf eines Kontos, Herkunft unerheblich): liefert Belege, zählt nicht als Konto.</summary>
     internal Task RecordCacheAsync(string courseId, ChessableCourseVideosDto index, CancellationToken ct)
+        => RecordAsync(Origin.Cache, null, UserVideoSources.Chessable, courseId, ObserveCache(index), ct);
+
+    private static List<Observation> ObserveCache(ChessableCourseVideosDto index)
     {
         var items = index.Chapters.Take(UserVideoLimits.MaxListItems).Where(c => c.VimeoId is null || UserVideoUploadService.IsVimeoId(c.VimeoId))
             .Select(c => new Item(UserVideoUploadService.Trim(c.ChapterId, 100), null, c.VimeoId,
                 c.DurationSec is > 0 and < 100_000 ? c.DurationSec : null,
                 c.Markers.Count > 0 ? c.Markers.Max(m => m.EndSec ?? m.StartSec) : null)).ToList();
         // Kapitel ohne Video sind im Cache nicht von „nicht gelesen“ zu unterscheiden → nie als vollständig werten.
-        return RecordAsync(Origin.Cache, null, UserVideoSources.Chessable, courseId, Observe(items, complete: false), ct);
+        return Observe(items, complete: false);
     }
 
     internal static Item ToItem(CourseVideoItemDto i) => new(i.ChapterId, i.LessonId, i.VimeoId, i.DurationSec,
@@ -52,29 +92,32 @@ public sealed class CourseVideoNumberStore(AppDbContext db, ILogger<CourseVideoN
 
     private async Task RecordAsync(Origin origin, int? listId, string source, string courseId, List<Observation> observations, CancellationToken ct)
     {
-        if (observations.Count == 0) return;
-        try
-        {
-            for (var attempt = 1; ; attempt++)
-            {
-                try
-                {
-                    await ApplyAsync(origin, listId, source, courseId, observations, ct);
-                    return;
-                }
-                catch (DbUpdateException) when (attempt < MaxAttempts)
-                {
-                    // Gleichzeitige Meldung zum selben Kurs: alles verwerfen und auf dem neuen Stand wiederholen.
-                    Detach();
-                    await Task.Delay(Random.Shared.Next(5, 40 * attempt), ct);
-                }
-            }
-        }
+        try { await RetryAsync(origin, listId, source, courseId, observations, save: true, ct); }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
             logger.LogWarning("Gemeinsame Kursvideo-Ablage: Meldung nicht übernommen ({Error}).", ex.GetType().Name);
         }
         finally { Detach(); }
+    }
+
+    private async Task RetryAsync(Origin origin, int? listId, string source, string courseId, List<Observation> observations, bool save,
+        CancellationToken ct)
+    {
+        if (observations.Count == 0) return;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await ApplyAsync(origin, listId, source, courseId, observations, save, ct);
+                return;
+            }
+            catch (DbUpdateException) when (attempt < MaxAttempts)
+            {
+                // Gleichzeitige Meldung zum selben Kurs: alles verwerfen und auf dem neuen Stand wiederholen.
+                Detach();
+                await Task.Delay(Random.Shared.Next(5, 40 * attempt), ct);
+            }
+        }
     }
 
     private void Detach()
@@ -83,7 +126,8 @@ public sealed class CourseVideoNumberStore(AppDbContext db, ILogger<CourseVideoN
             e.State = EntityState.Detached;
     }
 
-    private async Task ApplyAsync(Origin origin, int? listId, string source, string courseId, List<Observation> observations, CancellationToken ct)
+    private async Task ApplyAsync(Origin origin, int? listId, string source, string courseId, List<Observation> observations, bool save,
+        CancellationToken ct)
     {
         UserCourseVideoReport? report = null;
         var marks = new Dictionary<string, Dictionary<string, List<string>>>(StringComparer.Ordinal);
@@ -95,8 +139,7 @@ public sealed class CourseVideoNumberStore(AppDbContext db, ILogger<CourseVideoN
             if (observations.Count == 0) return;   // Regelfall beim erneuten Speichern: nichts Neues
         }
 
-        var rows = (await db.CourseVideoNumbers.Where(n => n.Source == source && n.CourseId == courseId).ToListAsync(ct))
-            .ToDictionary(n => (n.ChapterId, n.LessonId));
+        var rows = (await LoadRowsAsync(source, courseId, ct)).ToDictionary(n => (n.ChapterId, n.LessonId));
         var (now, marked) = (DateTime.UtcNow, false);
         foreach (var o in observations)
         {
@@ -122,7 +165,7 @@ public sealed class CourseVideoNumberStore(AppDbContext db, ILogger<CourseVideoN
             report.MarksJson = JsonSerializer.Serialize(marks, Json);
             report.Version++;
         }
-        await db.SaveChangesAsync(ct);   // Belege und Merker in EINER Transaktion: kein Konto zählt doppelt
+        if (save) await db.SaveChangesAsync(ct);   // Belege und Merker in EINER Transaktion: kein Konto zählt doppelt
     }
 
     /// <summary>Belege einer Beobachtung eintragen; falsch = es hat sich nichts geändert.</summary>

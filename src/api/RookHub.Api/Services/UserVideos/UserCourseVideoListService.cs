@@ -76,6 +76,26 @@ public sealed class UserCourseVideoListService(AppDbContext db, CourseVideoNumbe
         await numbers.RecordListAsync(row.Id, guest, row.Source, row.CourseId, chapters, items, ct);
     }
 
+    /// <summary>Fülllauf der gemeinsamen Ablage: alle Kurse, zu denen es gespeicherte Listen gibt (ohne Kontobezug).</summary>
+    internal async Task<List<(string Source, string CourseId)>> StoredCoursesAsync(CancellationToken ct)
+        => (await db.UserCourseVideoLists.Select(l => new { l.Source, l.CourseId }).Distinct().ToListAsync(ct))
+            .Select(l => (l.Source, l.CourseId)).ToList();
+
+    /// <summary>Fülllauf: gespeicherte Listen EINES Kurses nachtragen, je Konto höchstens einmal gezählt. Nur hinein, nie heraus.</summary>
+    internal async Task ShareStoredAsync(string source, string courseId, bool save, CancellationToken ct)
+    {
+        var lists = await db.UserCourseVideoLists.Where(l => l.Source == source && l.CourseId == courseId)
+            .OrderBy(l => l.Id).Select(l => new { l.Id, l.UserId, l.User!.IsGuest }).ToListAsync(ct);
+        foreach (var l in lists)
+        {
+            if (await db.UserCourseVideoLists.CountAsync(x => x.UserId == l.UserId, ct) > CourseVideoNumberStore.MaxListsPerAccount) continue;
+            var json = await db.UserCourseVideoLists.Where(x => x.Id == l.Id).Select(x => new { x.ChaptersJson, x.ItemsJson }).FirstOrDefaultAsync(ct);
+            if (json is null) continue;
+            await numbers.BackfillListAsync(l.Id, l.IsGuest, source, courseId, Read<CourseVideoChapterDto>(json.ChaptersJson),
+                Read<CourseVideoItemDto>(json.ItemsJson).Select(CourseVideoNumberStore.ToItem).ToList(), save, ct);
+        }
+    }
+
     /// <summary>
     /// Teilbestand aus dem Kurs-Cache ergänzen: nur Kapitel, von denen noch nichts bekannt ist; kein Kapitel gilt danach als
     /// gesehen. Der Kapitelstand einer vorhandenen Liste geht vor. Falsch = es gab nichts zu ergänzen.

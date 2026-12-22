@@ -84,7 +84,7 @@ public class ChessableProxyService : ICachedLineSource
     /// <summary>Taugt <paramref name="bid"/> als Kurs-Id für den Linien-Cache (dieselbe Form, die piratechess
     /// verlangt)? Eine frei eingetragene Kurs-Id eines Repertoires (<c>ChessableCourseId</c>) kann alles sein — dafür
     /// kennt der Cache ohnehin keine Linie, also gar nicht erst fragen.</summary>
-    private static bool IsCourseBid(string? bid) => ChessableIds.IsValidBid(bid);
+    internal static bool IsCourseBid(string? bid) => ChessableIds.IsValidBid(bid);
 
     /// <summary>
     /// „Wahrheit" je oid für die Repertoire-Bereinigung: das PGN, das piratechess aus dem geteilten Linien-Cache für
@@ -284,6 +284,26 @@ public class ChessableProxyService : ICachedLineSource
             _logger.LogWarning(ex, "Chessable-Proxy: Batch-Cache-Abruf fehlgeschlagen — behandle alle Kurse als ungecacht.");
             return new HashSet<string>();
         }
+    }
+
+    /// <summary>Wie <see cref="GetCachedBidsAsync"/>, aber eine Störung wirft (Fülllauf: „nichts da“ und „nicht erreichbar“ trennen).</summary>
+    internal async Task<List<string>> ListCachedCoursesAsync(CancellationToken ct)
+    {
+        var dto = await _httpClient.GetFromJsonAsync<CachedBidsDto>("/api/chessable/direct/courses/cached", JsonOpts, ct);
+        return (dto?.Bids ?? []).Where(IsCourseBid).Distinct(StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>
+    /// Wie <see cref="GetCourseVideosAsync"/> (nur Cache, nie ein Chessable-Abruf), aber für den Fülllauf: bis 5 min je Kurs (die größten
+    /// Einträge haben über 100 MB), eine Störung wirft; <c>null</c> = nicht im Cache oder dort nicht lesbar.
+    /// </summary>
+    internal async Task<ChessableCourseVideosDto?> ReadCourseVideosAsync(string bid, CancellationToken ct)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(TimeSpan.FromMinutes(5));
+        var dto = await _httpClient.GetFromJsonAsync<ChessableCourseVideosDto>(
+            $"/api/chessable/direct/course/{Uri.EscapeDataString(bid)}/videos", JsonOpts, limit.Token);
+        return dto is { Found: true } ? dto : null;
     }
 
     private record CachedDto(bool Cached);

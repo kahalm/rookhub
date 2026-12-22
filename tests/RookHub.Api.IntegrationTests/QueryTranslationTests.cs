@@ -151,6 +151,38 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         Assert.Equal(2, await Db.CourseVideoNumbers.CountAsync());
     }
 
+    /// <summary>Fülllauf der gemeinsamen Ablage (1.196.0): Abfragen gegen echtes SQL, Probe schreibt nichts, Wiederholen zählt nichts doppelt.</summary>
+    [MySqlFact]
+    public async Task CourseVideoBackfill_ProbeSchreibtNichts_WiederholenAendertNichts()
+    {
+        var u = await SeedUserAsync("fuelllauf");
+        Db.UserCourseVideoLists.Add(new UserCourseVideoList { UserId = u, Source = "chessable", CourseId = "4712",
+            ChaptersJson = """[{"chapterId":"1","seen":true}]""", ItemsJson = """[{"chapterId":"1","vimeoId":"900001","durationSec":2400}]""" });
+        await Db.SaveChangesAsync();
+        var index = new RookHub.Api.DTOs.Chessable.ChessableCourseVideosDto { Found = true,
+            Chapters = [new() { ChapterId = "1", No = 1, VimeoId = "100001", DurationSec = 300, Markers = [new() { Title = "x", StartSec = 0, EndSec = 2380 }] }] };
+
+        async Task<(int, int, int)> Run(bool save)
+        {
+            await using var scope = fixture.Factory.Services.CreateAsyncScope();
+            var lists = scope.ServiceProvider.GetRequiredService<RookHub.Api.Services.UserVideos.UserCourseVideoListService>();
+            var store = scope.ServiceProvider.GetRequiredService<RookHub.Api.Services.UserVideos.CourseVideoNumberStore>();
+            Assert.Equal(("chessable", "4712"), Assert.Single(await lists.StoredCoursesAsync(default)));
+            await lists.ShareStoredAsync("chessable", "4712", save, default);
+            await store.BackfillCacheAsync("4712", index, save, default);
+            var n = await store.CountSlotsAsync("chessable", "4712", default);
+            return (n.Slots, n.Full, n.Preview);
+        }
+        Assert.Equal((1, 1, 1), await Run(save: false));
+        Assert.Equal(0, await Db.CourseVideoNumbers.CountAsync());
+        Assert.Equal((1, 1, 1), await Run(save: true));
+        var first = await Db.CourseVideoNumbers.AsNoTracking().SingleAsync();
+        Assert.Equal(("100001", "900001"), (first.PreviewVimeoId, first.FullVimeoId));
+        Assert.Equal((1, 1, 1), await Run(save: true));
+        var again = await Db.CourseVideoNumbers.AsNoTracking().SingleAsync();
+        Assert.Equal((first.Version, first.CandidatesJson), (again.Version, again.CandidatesJson));
+    }
+
     /// <summary>
     /// Partieformular (0.529.0): die Partienliste holt die Einlesung je Partie als korrelierte Unterabfrage,
     /// die Einlesungs-Liste projiziert OHNE das Foto (LONGBLOB) in die Entität, und das Löschen der Partie
