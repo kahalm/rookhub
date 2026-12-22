@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.196.0', date: '2026-12-22', changes: [
+      {
+        en: 'Course videos (internal): the server now keeps the short preview and the full video of a chapter apart. Nothing changes in what you see, and full videos are still only shown to accounts that have access to them.',
+        de: 'Kursvideos (intern): Der Server hält die kurze Vorschau und das volle Video eines Kapitels jetzt auseinander. An der Anzeige ändert sich nichts, und volle Videos bekommen weiterhin nur Konten mit eigenem Zugang.',
+      },
+    ],
+  },
+  {
     version: '1.195.0', date: '2026-12-22', changes: [
       {
         en: 'RepCheck check: RookHub now also returns why a game leaves the repertoire. Either the repertoire ends there, you deviated yourself, or your opponent did. The extension can use this to show the end of the repertoire and deviations by the opponent as neutral instead of as a mistake.',

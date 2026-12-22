@@ -114,6 +114,44 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
     }
 
     /// <summary>
+    /// Gemeinsame Vorschau-/volle Kennungen (1.196.0): gleichzeitige Meldungen vieler Konten verlieren nichts und legen je Stelle eine
+    /// Zeile an (eindeutiger Schlüssel auch ohne Lektion), Schlüssel binär verglichen, Merker gehen mit der Liste.
+    /// </summary>
+    [MySqlFact]
+    public async Task CourseVideoNumbers_GleichzeitigeMeldungen_EineZeileJeStelle_AlleGezaehlt()
+    {
+        var users = new List<int>();
+        for (var i = 0; i < 6; i++) users.Add(await SeedUserAsync("kursvideo" + i));
+        await Task.WhenAll(users.Select(async (u, i) =>
+        {
+            await using var scope = fixture.Factory.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<RookHub.Api.Services.UserVideos.UserCourseVideoListService>().SaveAsync(u, new()
+            {
+                Source = "chessable", CourseId = "4711", Chapters = [new() { ChapterId = "a", Seen = true }, new() { ChapterId = "A", Seen = true }],
+                Items = [
+                    i % 2 == 0 ? new() { ChapterId = "a", VimeoId = "100001", DurationSec = 300, Markers = [new() { Title = "x", StartSec = 0, EndSec = 2380 }] }
+                               : new() { ChapterId = "a", VimeoId = "900001", DurationSec = 2400 },
+                    new() { ChapterId = "A", VimeoId = "500005" }],
+            }, default);
+        }));
+
+        var rows = await Db.CourseVideoNumbers.AsNoTracking().ToListAsync();
+        Assert.Equal(2, rows.Count);
+        var a = rows.Single(r => r.ChapterId == "a");
+        Assert.Equal(("", "100001", "900001"), (a.LessonId, a.PreviewVimeoId, a.FullVimeoId));
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(a.CandidatesJson, "\"n\":3").Count);
+        Assert.Contains("\"n\":6", rows.Single(r => r.ChapterId == "A").CandidatesJson);
+
+        Db.CourseVideoNumbers.Add(new CourseVideoNumber { Source = "chessable", CourseId = "4711", ChapterId = "a" });
+        await Assert.ThrowsAsync<DbUpdateException>(() => Db.SaveChangesAsync());
+        Db.ChangeTracker.Clear();
+        Assert.Equal(6, await Db.UserCourseVideoReports.CountAsync());
+        await Db.UserCourseVideoLists.ExecuteDeleteAsync();
+        Assert.Equal(0, await Db.UserCourseVideoReports.CountAsync());
+        Assert.Equal(2, await Db.CourseVideoNumbers.CountAsync());
+    }
+
+    /// <summary>
     /// Partieformular (0.529.0): die Partienliste holt die Einlesung je Partie als korrelierte Unterabfrage,
     /// die Einlesungs-Liste projiziert OHNE das Foto (LONGBLOB) in die Entität, und das Löschen der Partie
     /// leert die Einlesung über einen Platzhalter (seit 0.568.1: Zeile bleibt fürs Kontingent) — alle drei nur

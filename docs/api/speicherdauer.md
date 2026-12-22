@@ -52,7 +52,8 @@ je DELETE), ohne große Spalten zu laden.
 | Trainerstunden (`TrainingLessons` samt Partien, Segmenten mit Trainerkommentar und Rohtranskript, Fragen, Notizen) und der Übungsstand (`TrainingSegmentProgress`) | bis zur Kontolöschung (`TrainingDataEraser.TrainingLessonsAsync`); ein Re-Import desselben Datums ersetzt die Inhalte, der Übungsstand bleibt | — | — |
 | RepCheck-Nutzungstrichter: Meilensteine (`ExtensionMilestones`, erste Zeitpunkte je Stufe + Browser) und Installations-Kennungen mit Konto (`ExtensionInstalls`) | bis zur Kontolöschung (Fremdschlüssel: Meilensteine gelöscht, Kennung ohne Konto → dann 400 Tage) | — | — |
 | RepCheck-Aktivitätstage (`ExtensionActivityDays`: Konto, Datum) | 400 Tage, sonst bis zur Kontolöschung | Aufräumlauf (`ExtensionUsage.PruneAsync`) | fest (`ExtensionUsage.RetentionDays`) |
-| Video-Listen der Kurse (`UserCourseVideoLists`: Vimeo-Kennungen, Titel, Kapitel; auch Gastprofile) | bis zur Kontolöschung (`UserVideoDataEraser`); Gastprofil: zieht bei der Übernahme ins Konto | — | — |
+| Video-Listen der Kurse (`UserCourseVideoLists`: Vimeo-Kennungen, Titel, Kapitel; auch Gastprofile) samt Merker, was davon in die gemeinsame Ablage ging (`UserCourseVideoReports`) | bis zur Kontolöschung (`UserVideoDataEraser`); Gastprofil: zieht bei der Übernahme ins Konto | — | — |
+| Gemeinsame Kursvideo-Kennungen (`CourseVideoNumbers`: Vimeo-Kennungen, Dauern, Zahl der Meldungen; ohne Kontobezug) | unbegrenzt, auch nach Löschung der meldenden Konten | — | — |
 | Konto selbst | bis zur Löschung durch den Nutzer (Kontolöschung räumt alles Zugehörige) | — | — |
 
 ## Außerhalb der Datenbank

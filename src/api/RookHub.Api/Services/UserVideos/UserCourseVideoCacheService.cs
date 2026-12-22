@@ -14,7 +14,8 @@ namespace RookHub.Api.Services.UserVideos;
 /// Kurszugang. Übernommen wird deshalb nur, wenn genau dieser Cache-Eintrag nachweislich beim eigenen Import mit eigenem
 /// Zugang entstand (<see cref="FetchedByUser"/>). Geteilte, abonnierte, mit fremdem Zugang geholte oder erratene Kurse → nichts.</para>
 /// </summary>
-public sealed class UserCourseVideoCacheService(AppDbContext db, ChessableProxyService proxy, UserCourseVideoListService lists)
+public sealed class UserCourseVideoCacheService(AppDbContext db, ChessableProxyService proxy, UserCourseVideoListService lists,
+    CourseVideoNumberStore numbers)
 {
     /// <summary>Der Cache wird am Ende des Abrufs geschrieben; danach dauert der Import höchstens noch so lange.</summary>
     private static readonly TimeSpan MaxImportTail = TimeSpan.FromMinutes(5);
@@ -34,6 +35,7 @@ public sealed class UserCourseVideoCacheService(AppDbContext db, ChessableProxyS
             .ToListAsync(ct);
         if (!imports.Any(i => IsOwnFetch(i, userId))) return list;
         var index = await proxy.GetCourseVideosAsync(bid, ct);
+        if (index is not null) await numbers.RecordCacheAsync(bid, index, ct);   // gemeinsame Ablage: auch Vorschau und fremde Abrufe, nie ausgegeben
         if (index?.CachedAt is not { } cachedAt || index.Owned == false
             || !FetchedByUser(imports, userId, cachedAt.ToUniversalTime()) || LooksLikePreview(index)) return list;
         return await lists.AddPartialAsync(userId, UserVideoSources.Chessable, bid, index.CourseName, ToChapters(index), ToItems(index), ct)
@@ -67,8 +69,10 @@ public sealed class UserCourseVideoCacheService(AppDbContext db, ChessableProxyS
 
     /// <summary>Abschnitte ragen deutlich über die Länge hinaus → beim Abruf lieferte Chessable nur kurze Vorschau-Videos.</summary>
     internal static bool LooksLikePreview(ChessableCourseVideosDto index)
-        => index.Chapters.Any(c => c.DurationSec is { } d && c.Markers.Count > 0
-                                   && c.Markers.Max(m => m.EndSec ?? m.StartSec) > d + PreviewToleranceSec);
+        => index.Chapters.Any(c => c.Markers.Count > 0 && Overhangs(c.DurationSec, c.Markers.Max(m => m.EndSec ?? m.StartSec)));
+
+    /// <summary>Endet der letzte Abschnitt deutlich nach der Länge des Videos? Unbekanntes zählt nicht.</summary>
+    internal static bool Overhangs(double? durationSec, double? lastMarkerSec) => lastMarkerSec > durationSec + PreviewToleranceSec;
 
     private static List<CourseVideoChapterDto> ToChapters(ChessableCourseVideosDto index)
         => index.Chapters.Select(c => new CourseVideoChapterDto { ChapterId = c.ChapterId, ChapterTitle = c.Title, ChapterNo = c.No }).ToList();

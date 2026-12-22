@@ -2650,6 +2650,74 @@ namespace RookHub.Api.Migrations
                     b.ToTable("CourseTranslationJobs");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.CourseVideoNumber", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CandidatesJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ChapterId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<string>("CourseId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<double?>("FullDurationSec")
+                        .HasColumnType("double");
+
+                    b.Property<string>("FullVimeoId")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("LessonId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<double?>("PreviewDurationSec")
+                        .HasColumnType("double");
+
+                    b.Property<string>("PreviewVimeoId")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Source", "CourseId", "ChapterId", "LessonId")
+                        .IsUnique();
+
+                    b.ToTable("CourseVideoNumbers");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.DailyPuzzle", b =>
                 {
                     b.Property<DateOnly>("Date")
@@ -10462,6 +10530,24 @@ namespace RookHub.Api.Migrations
                     b.ToTable("UserCourseVideoLists");
                 });
 
+            modelBuilder.Entity("RookHub.Api.Models.UserCourseVideoReport", b =>
+                {
+                    b.Property<int>("UserCourseVideoListId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MarksJson")
+                        .IsRequired()
+                        .HasColumnType("mediumtext");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("UserCourseVideoListId");
+
+                    b.ToTable("UserCourseVideoReports");
+                });
+
             modelBuilder.Entity("RookHub.Api.Models.UserGroup", b =>
                 {
                     b.Property<int>("UserId")
@@ -13963,6 +14049,17 @@ namespace RookHub.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.UserCourseVideoReport", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.UserCourseVideoList", "List")
+                        .WithOne()
+                        .HasForeignKey("RookHub.Api.Models.UserCourseVideoReport", "UserCourseVideoListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("List");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.UserGroup", b =>
