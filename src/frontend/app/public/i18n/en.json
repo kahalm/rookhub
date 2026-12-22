@@ -1496,7 +1496,12 @@
       "notInRepertoire": "{{san}} is not in the repertoire here.",
       "back": "Back one move",
       "filterLines": "Lines with this position",
-      "filterLinesTip": "Show only the lines that reach this position – transpositions included"
+      "filterLinesTip": "Show only the lines that reach this position – transpositions included",
+      "transposition": "Transposition",
+      "transpositionTip": "None of your lines plays this move here, but the position after it occurs through another move order.",
+      "continuesIn": "continues in {{name}}",
+      "variationOnly": "variation only",
+      "variationOnlyTip": "This move only appears in variations, not in any main line."
     },
     "edit": {
       "uploadHint": "Drag & drop PGN files here or click to upload",

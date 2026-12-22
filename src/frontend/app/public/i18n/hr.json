@@ -1496,7 +1496,12 @@
       "notInRepertoire": "{{san}} ovdje nije u repertoaru.",
       "back": "Jedan potez natrag",
       "filterLines": "Linije ove pozicije",
-      "filterLinesTip": "Prikaži samo linije koje sadrže ovu poziciju – uključujući transpozicije"
+      "filterLinesTip": "Prikaži samo linije koje sadrže ovu poziciju – uključujući transpozicije",
+      "transposition": "Transpozicija",
+      "transpositionTip": "Nijedna tvoja linija ovdje ne igra ovaj potez, ali se pozicija nakon njega pojavljuje drugim redoslijedom poteza.",
+      "continuesIn": "nastavlja se u: {{name}}",
+      "variationOnly": "samo varijanta",
+      "variationOnlyTip": "Potez se pojavljuje samo u varijantama, ni u jednoj glavnoj liniji."
     },
     "edit": {
       "uploadHint": "Povuci PGN datoteke ovdje ili klikni za prijenos",

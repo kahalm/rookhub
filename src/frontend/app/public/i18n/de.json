@@ -1496,7 +1496,12 @@
       "notInRepertoire": "{{san}} steht hier nicht im Repertoire.",
       "back": "Einen Zug zurück",
       "filterLines": "Linien dieser Stellung",
-      "filterLinesTip": "Linienliste auf die Linien einschränken, die diese Stellung enthalten – auch über Zugumstellung"
+      "filterLinesTip": "Linienliste auf die Linien einschränken, die diese Stellung enthalten – auch über Zugumstellung",
+      "transposition": "Zugumstellung",
+      "transpositionTip": "Keine deiner Linien spielt diesen Zug hier, aber die Stellung danach kommt über eine andere Zugfolge vor.",
+      "continuesIn": "weiter in {{name}}",
+      "variationOnly": "nur Variante",
+      "variationOnlyTip": "Der Zug steht nur in Varianten, in keiner Hauptlinie."
     },
     "edit": {
       "uploadHint": "PGN-Dateien hierher ziehen oder zum Hochladen klicken",

@@ -70,6 +70,67 @@ describe('RepertoireTreeComponent', () => {
   });
 });
 
+describe('RepertoireTreeComponent Herkunft (Gesamtbaum)', () => {
+  const src = (id: number, count: number, transposition = false) => ({ id, name: `Rep ${id}`, count, transposition });
+
+  async function render(children: object[], inputs: Record<string, unknown> = {}) {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireTreeComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireTreeComponent);
+    fixture.componentRef.setInput('children', children);
+    for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('ohne Angaben zur Herkunft bleibt die Liste, wie sie war', async () => {
+    const { el } = await render([{ san: 'Nf3', count: 2 }], { breadcrumbs: [{ san: 'd4', depth: 1 }] });
+    expect(el.querySelector('.child-origin')).toBeNull();
+    expect(el.querySelector('.has-origin')).toBeNull();
+    expect(el.querySelector('.child-san')!.textContent).toBe('Nf3');
+    expect(el.querySelector('.filter-lines-btn')).not.toBeNull();
+  });
+
+  it('ein Repertoire: der Name; Zugumstellung und reine Variante stehen als Text da', async () => {
+    const { el } = await render([
+      { san: 'e4', count: 1, sources: [src(1, 1)] },
+      { san: 'd4', count: 1, transposition: true, sources: [src(2, 1, true)] },
+      { san: 'c4', count: 1, variationOnly: true, sources: [src(3, 1)] },
+    ]);
+    const rows = Array.from(el.querySelectorAll('.child-origin')).map(r => r.textContent!);
+    expect(rows[0].trim()).toBe('Rep 1');
+    expect(rows[1]).toContain('repertoire.tree.transposition');
+    expect(rows[1]).toContain('repertoire.tree.continuesIn');
+    expect(rows[2]).toContain('repertoire.tree.variationOnly');
+    expect(el.querySelectorAll('.child-item.variation-only').length).toBe(1);
+  });
+
+  it('mehrere Repertoires: der Knopf klappt die Liste auf und wählt den Zug nicht', async () => {
+    const { fixture, el } = await render([{ san: 'e4', count: 3, sources: [src(1, 2), src(2, 1, true)] }]);
+    const selected = jasmine.createSpy('nodeSelected');
+    fixture.componentInstance.nodeSelected.subscribe(selected);
+    const toggle = el.querySelector('.origin-toggle') as HTMLButtonElement;
+    expect(toggle.closest('.child-item')).withContext('kein Knopf im Knopf').toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const items = Array.from(el.querySelectorAll('.origin-list li')).map(li => li.textContent!);
+    expect(items.length).toBe(2);
+    expect(items[0]).not.toContain('repertoire.tree.transposition');
+    expect(items[1]).toContain('repertoire.tree.transposition');
+    expect(selected).not.toHaveBeenCalled();
+  });
+
+  it('Seite kann Linienknopf und Leersatz selbst übernehmen', async () => {
+    const { el } = await render([], { breadcrumbs: [{ san: 'd4', depth: 1 }], linesButton: false, emptyKey: null });
+    expect(el.querySelector('.filter-lines-btn')).toBeNull();
+    expect(el.querySelector('.empty-state')).toBeNull();
+  });
+});
+
 describe('RepertoireTreeComponent Pfadzeile (d12-rk-baum-start-trennlinie-dunkel-weiss)', () => {
   it('Trennlinie unter „Start“ als currentColor-Mischung, keine feste helle Farbe', () => {
     const css = ((RepertoireTreeComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
