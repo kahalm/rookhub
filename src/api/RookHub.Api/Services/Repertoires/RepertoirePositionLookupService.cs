@@ -27,23 +27,24 @@ public class RepertoirePositionLookupService
 {
     private readonly RepertoireLineSource _lines;
     private readonly AppDbContext _db;
-    private readonly RepertoirePositionIndexer _indexer;
-    private readonly RepertoirePositionIndexQueue _queue;
+    private readonly RepertoireIndexReadiness _readiness;
 
     public RepertoirePositionLookupService(RepertoireLineSource lines, AppDbContext db, RepertoirePositionIndexer indexer)
     {
         _lines = lines;
         _db = db;
-        _indexer = indexer;
-        _queue = indexer.Queue;
+        _readiness = new RepertoireIndexReadiness(db, indexer);
     }
 
-    /// <summary>Repertoires bis zu dieser Dateigröße (Summe <c>FileSize</c>) baut die Suche selbst nach, wenn ihr Index
-    /// fehlt oder veraltet ist — gerade hochgeladen oder bearbeitet, soll es sofort gefunden werden.</summary>
-    public const long InlineMaxBytes = 512 * 1024;
+    /// <inheritdoc cref="RepertoireIndexReadiness.InlineMaxBytes"/>
+    public const long InlineMaxBytes = RepertoireIndexReadiness.InlineMaxBytes;
 
-    /// <summary>Zeitbudget der Anfrage für das Nachbauen kleiner Repertoires; danach bleiben sie „ausstehend".</summary>
-    public TimeSpan InlineBudget { get; set; } = TimeSpan.FromSeconds(1.5);
+    /// <inheritdoc cref="RepertoireIndexReadiness.InlineBudget"/>
+    public TimeSpan InlineBudget
+    {
+        get => _readiness.InlineBudget;
+        set => _readiness.InlineBudget = value;
+    }
 
     /// <summary>Knoten-Obergrenze je Repertoire im Baummodus (danach <c>Truncated</c>).</summary>
     private const int MaxTreeNodes = 1500;
@@ -114,37 +115,9 @@ public class RepertoirePositionLookupService
         var result = new PositionLookupResultDto { ReadableRepertoires = reps.Count };
         if (reps.Count == 0) return result;
 
-        var repIds = reps.Select(r => r.Id).ToList();
-        var states = await _db.RepertoireIndexStates.AsNoTracking()
-            .Where(s => repIds.Contains(s.RepertoireId))
-            .ToDictionaryAsync(s => s.RepertoireId, ct);
-        var fresh = new HashSet<int>();
-        var pending = new List<(int Id, long Bytes)>();
-        foreach (var r in reps)
-        {
-            if (RepertoirePositionIndexer.IsFresh(states.GetValueOrDefault(r.Id), r.UpdatedAt)) fresh.Add(r.Id);
-            else pending.Add((r.Id, r.Bytes));
-        }
-
-        // Kleine Repertoires ohne gültigen Index gleich hier nachbauen (gerade hochgeladen/bearbeitet).
-        if (pending.Count > 0)
-        {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            foreach (var (id, bytes) in pending.Where(p => p.Bytes <= InlineMaxBytes).OrderBy(p => p.Bytes).ToList())
-            {
-                if (clock.Elapsed >= InlineBudget) break;
-                var built = await _indexer.IndexAsync(id, ct);
-                if (built.Outcome != RepertoirePositionIndexer.IndexOutcome.Indexed) continue;
-                // Nur gültig, wenn sich das Repertoire nicht zwischen Lesen und Bauen geändert hat.
-                var state = await _db.RepertoireIndexStates.AsNoTracking().FirstOrDefaultAsync(s => s.RepertoireId == id, ct);
-                if (!RepertoirePositionIndexer.IsFresh(state, reps.First(r => r.Id == id).UpdatedAt)) continue;
-                fresh.Add(id);
-                pending.RemoveAll(p => p.Id == id);
-                _queue.Done(id);
-            }
-            if (pending.Count > 0) _queue.Prefer(pending.Select(p => p.Id));
-        }
-        result.PendingRepertoires = pending.Count;
+        var fresh = await _readiness.FreshAsync(
+            reps.Select(r => new RepertoireIndexReadiness.Source(r.Id, r.UpdatedAt, r.Bytes)).ToList(), ct);
+        result.PendingRepertoires = reps.Count - fresh.Count;
         if (fresh.Count == 0) return result;
 
         var hash = RepertoirePositionIndexer.HashKey(NormalizeKey(fen));
