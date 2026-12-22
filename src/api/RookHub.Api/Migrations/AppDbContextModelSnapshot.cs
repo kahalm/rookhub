@@ -8394,6 +8394,10 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("varchar(300)");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(1)
+                        .HasColumnType("varchar(1)");
+
                     b.Property<string>("LineName")
                         .IsRequired()
                         .HasMaxLength(300)

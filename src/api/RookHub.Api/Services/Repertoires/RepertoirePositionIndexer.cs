@@ -29,8 +29,8 @@ namespace RookHub.Api.Services.Repertoires;
 public class RepertoirePositionIndexer
 {
     /// <summary>Fassung der Indexregeln. Erhöhen, wenn sich Schlüssel, Hash, Walk oder gameIndex-Zählung ändern — dann
-    /// baut der Hintergrunddienst jeden Index neu auf.</summary>
-    public const int CurrentVersion = 1;
+    /// baut der Hintergrunddienst jeden Index neu auf. 2 = Farbe je Linie (<see cref="RepertoireIndexLine.Color"/>).</summary>
+    public const int CurrentVersion = 2;
 
     /// <summary>Höchstens so viele Stellungen je Linie (Kapitel-PGN samt Varianten) — wie zuvor im Speicher-Index.</summary>
     public const int MaxPositionsPerLine = 20_000;
@@ -73,10 +73,15 @@ public class RepertoirePositionIndexer
 
     /// <summary>Index eines Repertoires aus seinen Datei-Texten (Reihenfolge File.Id). Dieselben Regeln wie der frühere
     /// Speicher-Index: Startstellung nur bei eigener <c>[FEN]</c>, je Linie der früheste Hauptlinien-Ply, <c>-1</c> =
-    /// nur in einer Variante; eine unbrauchbare <c>[FEN]</c> überspringt die Linie.</summary>
+    /// nur in einer Variante; eine unbrauchbare <c>[FEN]</c> überspringt die Linie. Die Farbe gilt je Kapitel über alle
+    /// Dateien; Info-Linien bestimmen sie nicht mit, bekommen sie aber.</summary>
     public static BuiltIndex Build(int repertoireId, IEnumerable<string> pgns)
     {
         var games = ParseRepertoire(repertoireId, string.Empty, string.Empty, shared: false, pgns);
+        var tally = new RepertoireChapterColors.Tally();
+        foreach (var g in games)
+            if (!g.IsInfo) tally.Add(new ParsedSection(g.LineName, g.Chapter, g.StartFen, g.Moves, ChessableColor: g.ChessableColor));
+        var colors = tally.Resolve(new Dictionary<string, char>());
         var lines = new List<RepertoireIndexLine>(games.Count);
         var positions = new List<RepertoireIndexPosition>();
         var truncated = false;
@@ -88,6 +93,7 @@ public class RepertoirePositionIndexer
                 GameIndex = game.GameIndex,
                 Chapter = Clip(game.Chapter),
                 LineName = Clip(game.LineName),
+                Color = colors.TryGetValue(game.Chapter.Trim(), out var color) ? color.ToString() : null,
             });
             if (truncated) continue;   // Namen aller Linien bleiben vollständig, nur Stellungen fehlen
 
@@ -137,7 +143,8 @@ public class RepertoirePositionIndexer
         return perLine;
     }
 
-    private static string Clip(string? s)
+    /// <summary>Kürzt auf die Spaltenlänge. Wer mit <see cref="RepertoireIndexLine.Chapter"/> vergleicht, kürzt genauso.</summary>
+    internal static string Clip(string? s)
     {
         s ??= string.Empty;
         return s.Length <= MaxNameLength ? s : s[..MaxNameLength];

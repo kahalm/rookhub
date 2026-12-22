@@ -81,6 +81,46 @@ public class RepertoirePositionIndexTests : IDisposable
         Assert.DoesNotContain(built.Positions, p => p.KeyHash == RepertoirePositionIndexer.HashFen(new ChessBoard().ToFen()));
     }
 
+    private static string Line(string chapter, string moves, string? color = null, string name = "L") =>
+        $"[Event \"R\"]\n[White \"{name}\"]\n[Black \"{chapter}\"]\n" + (color == null ? "" : $"[ChessableColor \"{color}\"]\n") + $"\n{moves} *\n\n";
+
+    [Fact]
+    public void Build_ColorsEachLineByItsChapter()
+    {
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("Mit Kopf", "1. e4 e5 2. Nf3", "black")      // der Kopf schlägt den letzten Zug
+            + Line("Ohne Kopf", "1. e4 e5 2. Nf3") + Line("Ohne Kopf", "1. d4 d5 2. c4") + Line("Ohne Kopf", "1. c4 c5"),
+        });
+
+        Assert.Equal(new[] { "b", "w", "w", "w" }, built.Lines.Select(l => l.Color));
+    }
+
+    [Fact]
+    public void Build_ChapterAcrossTwoFiles_IsCountedAsOne()
+    {
+        // Für sich allein wäre die erste Datei Weiß; zusammen überwiegt Schwarz.
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("K", "1. e4 e5 2. Nf3"),
+            Line("K", "1. e4 c5") + Line("K", "1. e4 e6"),
+        });
+
+        Assert.Equal(new[] { "b", "b", "b" }, built.Lines.Select(l => l.Color));
+    }
+
+    [Fact]
+    public void Build_InfoLines_DoNotDecideTheColor()
+    {
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("K", "1. e4 e5 2. Nf3") + Line("K", "1. e4 c5", name: "Info | Plan") + Line("K", "1. e4 {[%info]} e6")
+            + Line("Nur Text", "1. d4 d5", name: "Info | Vorwort"),
+        });
+
+        Assert.Equal(new[] { "w", "w", "w", null }, built.Lines.Select(l => l.Color));
+    }
+
     [Fact]
     public void HashFen_IgnoresEnPassantAndMoveCounters()
     {

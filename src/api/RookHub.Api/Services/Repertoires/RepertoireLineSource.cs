@@ -81,10 +81,12 @@ public class RepertoireLineSource
     }
 
     /// <summary>Eine geparste Repertoire-Linie samt Herkunft — gemeinsame Basis von Stellungs-Index,
-    /// Baummodus und Ähnlichkeitssuche, damit alle dieselben Linien/gameIndex-Zuordnungen sehen.</summary>
+    /// Baummodus und Ähnlichkeitssuche, damit alle dieselben Linien/gameIndex-Zuordnungen sehen.
+    /// <c>ChessableColor</c>/<c>IsInfo</c> = Merkmale für die Kapitelfarbe (<see cref="RepertoireChapterColors"/>).</summary>
     public sealed record RepGame(
         int RepertoireId, string RepertoireName, string Kind, bool Shared,
-        string Chapter, string LineName, int GameIndex, string? StartFen, List<PgnMove> Moves);
+        string Chapter, string LineName, int GameIndex, string? StartFen, List<PgnMove> Moves,
+        char? ChessableColor = null, bool IsInfo = false);
 
     private static MemoryCacheEntryOptions CacheOptions() => new()
     {
@@ -148,7 +150,7 @@ public class RepertoireLineSource
             {
                 if (result.Count >= maxGames) return result;
                 result.Add(new RepGame(repertoireId, name, kind, shared,
-                    game.Chapter, game.LineName, gameIndex, game.StartFen, game.Moves));
+                    game.Chapter, game.LineName, gameIndex, game.StartFen, game.Moves, game.ChessableColor, game.IsInfo));
                 gameIndex++;
             }
         }
@@ -286,13 +288,19 @@ public class RepertoireLineSource
 
     /// <summary>Eine Partie in der Lesart dieses Dienstes: Kapitel = <c>[Black]</c>,
     /// Linienname = <c>[White]</c> (so schreibt piratechess die Chessable-Kurse).</summary>
-    private sealed record ParsedGame(string Chapter, string LineName, string? StartFen, List<PgnMove> Moves);
+    private sealed record ParsedGame(string Chapter, string LineName, string? StartFen, List<PgnMove> Moves,
+        char? ChessableColor, bool IsInfo);
 
     /// <summary>Alle Abschnitte des PGN — auch die ZUG-LOSEN (könnten Kapitel-Intros sein). Sie
     /// tragen keine Positionen bei und würden nie matchen; wir nehmen sie nur mit, damit der
     /// <c>gameIndex</c> mit dem Client-Parser übereinstimmt.</summary>
     private static List<ParsedGame> ParseGames(string text)
-        => PgnMoveTree.ParseSections(text)
-            .Select(s => new ParsedGame(s.Black ?? "", s.White ?? "", s.StartFen, s.Moves))
+        => PgnMoveTree.EventHeaderSplit.Split(text)
+            .SelectMany(raw =>
+            {
+                var info = RepertoireChapterColors.IsInfo(raw);
+                return PgnMoveTree.ParseSections(raw)
+                    .Select(s => new ParsedGame(s.Black ?? "", s.White ?? "", s.StartFen, s.Moves, s.ChessableColor, info));
+            })
             .ToList();
 }

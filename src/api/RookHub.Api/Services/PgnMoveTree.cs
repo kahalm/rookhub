@@ -43,7 +43,8 @@ public static class PgnMoveTree
     private static readonly Regex MoveNumberRegex = new(@"^\d+\.+$", RegexOptions.Compiled);
     /// <summary>Zugnummern samt Punkten IM Text (auch direkt am Zug: „1.e4", „12...Nf6").</summary>
     private static readonly Regex InlineMoveNumberRegex = new(@"\d+\.{1,3}", RegexOptions.Compiled);
-    private static readonly Regex EventHeaderSplit = new(@"(?=\[Event\s)", RegexOptions.Compiled);
+    /// <summary>Trennt ein PGN in seine Abschnitte (jeder beginnt mit <c>[Event</c>).</summary>
+    internal static readonly Regex EventHeaderSplit = new(@"(?=\[Event\s)", RegexOptions.Compiled);
     private static readonly Regex WhiteHeaderRegex = new(@"^\[White\s+""([^""]*)""\]", RegexOptions.Compiled | RegexOptions.Multiline);
     private static readonly Regex BlackHeaderRegex = new(@"^\[Black\s+""([^""]*)""\]", RegexOptions.Compiled | RegexOptions.Multiline);
     private static readonly Regex ChessableOidHeaderRegex = new(@"^\[ChessableOid\s+""[^""]*""\]", RegexOptions.Compiled | RegexOptions.Multiline);
