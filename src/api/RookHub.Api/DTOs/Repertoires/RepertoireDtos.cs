@@ -204,6 +204,16 @@ public class AnalyzeGameRequestDto
     public RepertoireKind Kind { get; set; } = RepertoireKind.Opening;
     /// <summary>Invalidate the cached position-set before analyzing (manual refresh button).</summary>
     public bool Refresh { get; set; }
+
+    /// <summary>Spielernamen der Partie auf der Plattform <see cref="Source"/>. Steht genau einer davon im Profil, vergleicht der
+    /// Server nur mit Linien der Farbe, die der Nutzer hatte; sonst (auch ohne Namen) mit allen.</summary>
+    [MaxLength(120)]
+    public string? White { get; set; }
+    [MaxLength(120)]
+    public string? Black { get; set; }
+    /// <summary>Herkunft der Partie, wie beim Speichern: <c>chess.com</c> oder <c>lichess</c>.</summary>
+    [MaxLength(20)]
+    public string? Source { get; set; }
 }
 
 public class AnalyzeGameResponseDto
@@ -226,12 +236,17 @@ public class AnalyzeGameResponseDto
     public bool RepertoireTruncated { get; set; }
     /// <summary>
     /// <see cref="CodeNoRepertoire"/> (1.179.0), wenn das Konto (oder der Gast) KEIN für die Erweiterung markiertes Repertoire
-    /// dieser Art hat — RepCheck zeigt dann den Leerzustand statt eines stummen ✗. Sonst <c>null</c>.
+    /// dieser Art hat — RepCheck zeigt dann den Leerzustand statt eines stummen ✗. <see cref="CodeNoRepertoireForColor"/>, wenn es
+    /// markierte gibt, aber keines der Farbe, die der Nutzer in der Partie hatte: verglichen wird dann nichts. Sonst <c>null</c>.
     /// </summary>
     public string? Code { get; set; }
 
     /// <summary>Wert von <see cref="Code"/> für „kein markiertes Repertoire" (Vertrag mit RepCheck).</summary>
     public const string CodeNoRepertoire = "no_repertoire";
+
+    /// <summary>Wert von <see cref="Code"/> für „kein markiertes Repertoire der gespielten Farbe". Kommt nur, wenn die Anfrage
+    /// Spielernamen trägt (Vertrag mit RepCheck).</summary>
+    public const string CodeNoRepertoireForColor = "no_repertoire_for_color";
 }
 
 /// <summary>Eingabe fuer „Remember line": eine auf chessable.com gemerkte Stellung

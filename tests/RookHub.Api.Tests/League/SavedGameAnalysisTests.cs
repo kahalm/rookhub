@@ -898,6 +898,33 @@ public class SavedGameAnalysisTests : IDisposable
         Assert.Equal(mine.Status, fast.Status);
     }
 
+    /// <summary>In der eigenen Partie zaehlen nur Repertoires der gespielten Farbe (Issue #2). Wer eine geteilte Partie ansieht,
+    /// hat sie nicht gespielt: fuer ihn zaehlen beide Farben.</summary>
+    [Fact]
+    public async Task Evals_Buchzuege_nurDieFarbeDesBesitzers_beimBetrachterBeide()
+    {
+        var owner = await UserAsync("owner");
+        var viewer = await UserAsync("viewer");
+        _db.UserProfiles.Add(new UserProfile { UserId = owner.Id, LichessUsername = "anna" });   // Weiss
+        var game = await SaveAsync(owner.Id);                       // 1.e4 c5 2.Nf3 d6
+        await _svc.AnalyzeAsync(owner.Id, game.Id);
+        foreach (var user in new[] { owner, viewer })
+            _db.Repertoires.Add(new Repertoire
+            {
+                UserId = user.Id, Name = "Sizilianisch", Kind = RepertoireKind.Opening, UseForExtension = true,
+                Files = { new RepertoireFile { FileName = "sic.pgn", PgnContent = "[Event \"x\"]\n\n1. e4 c5 2. Nf3 Nc6 *", FileSize = 40 } },   // Schwarz
+            });
+        await _db.SaveChangesAsync();
+
+        Assert.Empty((await _svc.GetEvalsAsync(owner.Id, game.Id))!.BookPlies);
+        Assert.Equal(new[] { 0, 1, 2 }, (await _svc.GetSharedEvalsAsync(game.ShareToken, viewer.Id))!.BookPlies);
+
+        // Selbst festgelegte Seite schlaegt den Namen.
+        (await _db.SavedGames.SingleAsync(g => g.Id == game.Id)).OwnerSide = "black";
+        await _db.SaveChangesAsync();
+        Assert.Equal(new[] { 0, 1, 2 }, (await _svc.GetEvalsAsync(owner.Id, game.Id))!.BookPlies);
+    }
+
     /// <summary>Anonym gibt es NUR die verknuepfte Analyse — ohne Verknuepfung nichts, auch wenn
     /// irgendwer dieselbe Partie gerechnet hat.</summary>
     [Fact]

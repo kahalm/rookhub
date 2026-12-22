@@ -388,8 +388,20 @@ internal sealed class SavedGameAnalysisLink
         // withBook=false (0.664.0): das Mengen-Set der Repertoires wird nach fünf Minuten Leerlauf neu aufgebaut (2–4 s bei
         // 13 MB PGN) und hielt die ganze Antwort auf — die Seite holt Kurve und Buchzüge jetzt getrennt.
         Func<List<string>, Task<List<int>>>? book = withBook && callerUserId is int viewer
-            ? fens => _repertoires.BookPliesAsync(viewer, fens)
+            ? fens => BookPliesAsync(viewer, savedGameId, fens, ct)
             : null;
         return await GameEvalsStore.ReadAsync(_db, analysis, book, ct);
+    }
+
+    /// <summary>In der EIGENEN Partie zählen nur Repertoires der Farbe, die der Nutzer hatte. In einer fremden (geteilten) hat er
+    /// keine — dort zählen beide Farben, ebenso, wenn die Seite unbekannt ist.</summary>
+    private async Task<List<int>> BookPliesAsync(int viewer, int savedGameId, List<string> fens, CancellationToken ct)
+    {
+        var game = await _db.SavedGames.AsNoTracking().Where(g => g.Id == savedGameId && g.UserId == viewer)
+            .Select(g => new SavedGame { Source = g.Source, White = g.White, Black = g.Black, OwnerSide = g.OwnerSide })
+            .FirstOrDefaultAsync(ct);
+        var side = game is null ? null : SavedGameSharing.DetermineOwnerSide(game,
+            await _db.UserProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == viewer, ct));
+        return await _repertoires.BookPliesAsync(viewer, fens, side);
     }
 }

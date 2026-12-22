@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using Chess;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -7,6 +9,7 @@ using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.Models;
 using RookHub.Api.DTOs.Repertoires;
+using RookHub.Api.Services.Games;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -18,6 +21,10 @@ namespace RookHub.Api.Services.Repertoires;
 /// Transpositions: das Set enthaelt alle in der Repertoire-PGN erreichbaren Stellungen (Varianten inklusive) als
 /// Stellungsschluessel <see cref="RepertoireReach.Key"/> (Brett + Seite + Rochaderechte, ohne en-passant, seit 1.050.0). Damit erkennen
 /// wir Zugumstellungen, die dieselbe Zielstellung ueber eine andere Reihenfolge erreichen.
+///
+/// <para><b>Farbe</b>: je Stellung steht dabei, aus Linien welcher Trainingsfarbe sie stammt (<see cref="LineColors"/>, Kapitelfarbe
+/// wie im Trainer samt eigener Festlegung). Ist bekannt, welche Seite der Nutzer in der Partie hatte, zählen nur Linien dieser
+/// Farbe: ein Zug aus dem Schwarz-Repertoire macht in einer Weißpartie keine Abweichung ungeschehen. Sonst zählen beide.</para>
 ///
 /// Cache: per User + RepertoireKind, 15 min absolute / 5 min sliding TTL. Invalidiert von
 /// <see cref="RepertoireService"/> bei Upload/Delete/Update-Operationen.
@@ -114,15 +121,17 @@ public class RepertoireAnalyzeService
 
     public async Task<AnalyzeGameResponseDto> AnalyzeAsync(int userId, AnalyzeGameRequestDto dto)
     {
+        var color = await OwnColorAsync(userId, dto);
         var set = await GetPositionSetAsync(userId, dto.Kind, dto.Refresh);
-        var positions = set.Positions;
 
         var response = new AnalyzeGameResponseDto
         {
             RepertoireFileCount = set.FileCount,
             RepertoireTruncated = set.Truncated,
             // Leerzustand (1.179.0): ohne markierte Datei dieser Art kann nichts geprüft werden — erkennbar statt stumm.
-            Code = set.FileCount == 0 ? AnalyzeGameResponseDto.CodeNoRepertoire : null,
+            Code = set.FileCount == 0 ? AnalyzeGameResponseDto.CodeNoRepertoire
+                // Ein gekapptes Set weiß nicht, ob die Farbe fehlt oder nur nicht mehr gelesen wurde.
+                : set.Truncated || set.HasLinesOf(color) ? null : AnalyzeGameResponseDto.CodeNoRepertoireForColor,
         };
 
         if (dto.Moves.Count == 0) return response;
@@ -141,8 +150,11 @@ public class RepertoireAnalyzeService
                 response.IllegalMoveAt = i;
                 break;
             }
-            inRep.Add(positions.Contains(PositionKey(board.ToFen())));
+            inRep.Add(set.Contains(PositionKey(board.ToFen()), color));
         }
+
+        // Kein Repertoire der gespielten Farbe: es gibt nichts zu vergleichen — sonst wäre schon Zug 1 eine Abweichung.
+        if (response.Code == AnalyzeGameResponseDto.CodeNoRepertoireForColor) return response;
 
         // Last in-repertoire ply (transposition-aware: gaps are temporary excursions).
         int lastIn = -1;
@@ -162,6 +174,26 @@ public class RepertoireAnalyzeService
         return response;
     }
 
+    /// <summary>Welche Farbe hatte der Nutzer in der Partie? Spielernamen gegen seinen Namen auf der Plattform, wie bei gespeicherten
+    /// Partien. Ohne Namen, ohne bekannte Plattform und ohne EINDEUTIGEN Treffer: beide.</summary>
+    private async Task<LineColors> OwnColorAsync(int userId, AnalyzeGameRequestDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.White) && string.IsNullOrWhiteSpace(dto.Black)) return LineColors.Both;
+        if (string.Equals(dto.White?.Trim(), dto.Black?.Trim(), StringComparison.OrdinalIgnoreCase)) return LineColors.Both;
+        var source = SavedGameService.NormalizeSource(dto.Source);
+        if (source is not ("chess.com" or "lichess")) return LineColors.Both;
+        var names = await _db.UserProfiles.AsNoTracking().Where(p => p.UserId == userId)
+            .Select(p => new { p.LichessUsername, p.ChessComUsername }).FirstOrDefaultAsync();
+        return ColorOf(SavedGameSharing.SideByName(source, dto.White, dto.Black, names?.LichessUsername, names?.ChessComUsername));
+    }
+
+    private static LineColors ColorOf(string? side) => side switch
+    {
+        "white" => LineColors.White,
+        "black" => LineColors.Black,
+        _ => LineColors.Both,
+    };
+
     /// <summary>
     /// „Buchzüge" einer Partie für den Partie-Rückblick (seit 0.522.0): die Halbzüge, deren Stellung DANACH in einem
     /// Repertoire des Nutzers steht, das er für die Erweiterung markiert hat (<c>UseForExtension</c>) — über ALLE
@@ -170,11 +202,14 @@ public class RepertoireAnalyzeService
     /// Repertoire kurz verlässt, ist selbst kein Buchzug.
     /// </summary>
     /// <param name="fensAfterPly">Je Halbzug die Stellung DANACH (Index = Halbzug, 0-basiert).</param>
-    public async Task<List<int>> BookPliesAsync(int userId, IReadOnlyList<string> fensAfterPly)
+    /// <param name="ownSide">Seite des Nutzers in der Partie (<c>white</c>/<c>black</c>): nur Linien dieser Farbe zählen;
+    /// <c>null</c> = unbekannt, beide zählen.</param>
+    public async Task<List<int>> BookPliesAsync(int userId, IReadOnlyList<string> fensAfterPly, string? ownSide = null)
     {
+        var color = ColorOf(ownSide);
         var result = new List<int>();
         if (fensAfterPly.Count == 0) return result;
-        var sets = new List<HashSet<string>>();
+        var sets = new List<CachedPositionSet>();
         foreach (var kind in Enum.GetValues<RepertoireKind>())
         {
             CachedPositionSet set;
@@ -182,11 +217,11 @@ public class RepertoireAnalyzeService
             // Alle Plätze für Neuaufbauten belegt: diesmal ohne Buchzüge — der Rückblick selbst soll daran nicht scheitern,
             // und eine halbe Auswahl der Arten setzte die Abweichung an die falsche Stelle.
             catch (PositionSetBusyException) { return result; }
-            if (set.FileCount > 0) sets.Add(set.Positions);
+            if (set.FileCount > 0 && set.HasLinesOf(color)) sets.Add(set);
         }
         if (sets.Count == 0) return result;
 
-        var inRep = fensAfterPly.Select(f => sets.Any(s => s.Contains(PositionKey(f)))).ToList();
+        var inRep = fensAfterPly.Select(PositionKey).Select(key => sets.Any(s => s.Contains(key, color))).ToList();
         var lastIn = inRep.LastIndexOf(true);
         for (var i = 0; i <= lastIn; i++)
             if (inRep[i]) result.Add(i);
@@ -305,25 +340,47 @@ public class RepertoireAnalyzeService
             .Where(f => f.Repertoire.UserId == userId && f.Repertoire.Kind == kind && f.Repertoire.UseForExtension);
 
         // Erst die Größen (die Texte bleiben in der Datenbank), dann nur die Dateien, die in den Deckel passen.
-        var sizes = await files.OrderBy(f => f.Id).Select(f => new { f.Id, f.FileSize }).ToListAsync();
-        var picked = new List<(int Id, long Bytes)>(sizes.Count);
+        var sizes = await files.OrderBy(f => f.Id).Select(f => new { f.Id, f.RepertoireId, f.FileSize }).ToListAsync();
+        var picked = new List<PickedFile>(sizes.Count);
         long bytes = 0;
         foreach (var s in sizes)
         {
             var size = Math.Max(0, s.FileSize);
             if (bytes + size > MaxPgnBytesPerSet) continue;
             bytes += size;
-            picked.Add((s.Id, size));
+            picked.Add(new PickedFile(s.Id, s.RepertoireId, size));
         }
+        var ownColors = await OwnChapterColorsAsync(userId);
 
-        // Portionsweise lesen und nachspielen — ist der Stellungsdeckel erreicht, bleibt der Rest in der Datenbank.
-        var positions = NewPositionSet();
+        // Portionsweise lesen und nachspielen — ist der Stellungsdeckel erreicht, bleibt der Rest in der Datenbank. Die Farbe eines
+        // Kapitels steht erst fest, wenn ALLE Dateien des Repertoires gelesen sind: Repertoires bleiben deshalb zusammen, und eines,
+        // das nicht in eine Portion passt, wird zweimal gelesen (Farben, dann Züge) statt ganz im Speicher gehalten.
+        var positions = new PositionSetBuilder(maxPositions);
         var capped = false;
-        foreach (var batch in Batches(picked))
+        foreach (var part in Parts(picked))
         {
-            var texts = await files.Where(f => batch.Contains(f.Id)).OrderBy(f => f.Id)
-                .Select(f => f.PgnContent).ToListAsync();
-            capped = AddPositions(positions, texts.Select(RepertoirePgnCleanup.WithoutHidden), maxPositions);   // ohne ausgeblendete Altlasten
+            var tallies = new Dictionary<int, RepertoireChapterColors.Tally>();
+            var texts = new List<FileLines>();
+            foreach (var batch in part)
+            {
+                texts = await ReadAsync(files, batch);
+                foreach (var file in texts)
+                {
+                    if (!tallies.TryGetValue(file.RepertoireId, out var tally)) tallies[file.RepertoireId] = tally = new();
+                    Count(tally, file.Lines);
+                }
+            }
+            var colors = tallies.ToDictionary(t => t.Key, t => t.Value.Resolve(ownColors.GetValueOrDefault(t.Key) ?? NoColors));
+            foreach (var batch in part)
+            {
+                if (part.Count > 1) texts = await ReadAsync(files, batch);
+                foreach (var file in texts)
+                {
+                    capped = positions.Add(file.Lines, colors[file.RepertoireId]);
+                    if (capped) break;
+                }
+                if (capped) break;
+            }
             if (capped) break;
         }
 
@@ -331,99 +388,179 @@ public class RepertoireAnalyzeService
         if (truncated)
             _logger?.LogWarning(
                 "Positions-Set gekappt: Konto {UserId}, Art {Kind}, {Used}/{Files} Dateien, {Positions} Stellungen",
-                userId, kind, picked.Count, sizes.Count, positions.Count);
+                userId, kind, picked.Count, sizes.Count, positions.Positions.Count);
         // FileCount = alle markierten Dateien der Art (wie vor dem Deckel): „verbunden, aber keine Eröffnungen" meldet
         // die Erweiterung nur, wenn es wirklich keine gibt — ein Teil-Set sagt RepertoireTruncated.
-        return new CachedPositionSet(positions, sizes.Count, truncated);
+        return new CachedPositionSet(positions.Positions, positions.Colors, sizes.Count, truncated);
+    }
+
+    private static readonly IReadOnlyDictionary<string, char> NoColors = new Dictionary<string, char>();
+
+    /// <summary>Die im Trainer selbst festgelegten Kapitelfarben des Nutzers, je Repertoire.</summary>
+    private async Task<Dictionary<int, Dictionary<string, char>>> OwnChapterColorsAsync(int userId)
+    {
+        var prefs = await _db.RepertoireTrainingPrefs.AsNoTracking()
+            .Where(p => p.UserId == userId && p.ChapterColorsJson != null)
+            .Select(p => new { p.RepertoireId, p.ChapterColorsJson }).ToListAsync();
+        var result = new Dictionary<int, Dictionary<string, char>>();
+        foreach (var p in prefs)
+        {
+            var colors = result[p.RepertoireId] = new Dictionary<string, char>(StringComparer.Ordinal);
+            foreach (var (chapter, color) in RepertoireTrainingService.ReadChapterColors(p.ChapterColorsJson) ?? new())
+                colors[chapter.Trim()] = color[0];
+        }
+        return result;
+    }
+
+    private static async Task<List<FileLines>> ReadAsync(IQueryable<RepertoireFile> files, List<int> ids)
+    {
+        var texts = await files.Where(f => ids.Contains(f.Id)).OrderBy(f => f.Id)
+            .Select(f => new { f.RepertoireId, f.PgnContent }).ToListAsync();
+        return texts.Select(t => new FileLines(t.RepertoireId, ParsePgn(RepertoirePgnCleanup.WithoutHidden(t.PgnContent))))   // ohne ausgeblendete Altlasten
+            .ToList();
+    }
+
+    private readonly record struct PickedFile(int Id, int RepertoireId, long Bytes);
+
+    /// <summary>Die Linien EINER Datei.</summary>
+    private sealed record FileLines(int RepertoireId, List<ParsedLine> Lines);
+
+    /// <summary>Teile aus GANZEN Repertoires: mehrere kleine teilen sich eine Portion, ein Repertoire über
+    /// <see cref="PgnBatchBytes"/> bildet einen eigenen Teil aus mehreren Portionen.</summary>
+    private static IEnumerable<List<List<int>>> Parts(List<PickedFile> files)
+    {
+        var shared = new List<PickedFile>();
+        foreach (var repertoire in files.GroupBy(f => f.RepertoireId).Select(g => g.ToList()))
+        {
+            if (shared.Count > 0 && Batches([.. shared, .. repertoire]).Count > 1)
+            {
+                yield return Batches(shared);
+                shared = [];
+            }
+            shared.AddRange(repertoire);
+        }
+        if (shared.Count > 0) yield return Batches(shared);
     }
 
     /// <summary>Ids in Portionen bis <see cref="PgnBatchBytes"/> (und höchstens 500 je IN-Liste).</summary>
-    private static IEnumerable<List<int>> Batches(List<(int Id, long Bytes)> files)
+    private static List<List<int>> Batches(List<PickedFile> files)
     {
-        var batch = new List<int>();
+        var batches = new List<List<int>>();
         long bytes = 0;
-        foreach (var (id, size) in files)
+        foreach (var f in files)
         {
-            if (batch.Count > 0 && (bytes + size > PgnBatchBytes || batch.Count >= 500))
+            if (batches.Count == 0 || bytes + f.Bytes > PgnBatchBytes || batches[^1].Count >= 500)
             {
-                yield return batch;
-                batch = new List<int>();
+                batches.Add([]);
                 bytes = 0;
             }
-            batch.Add(id);
-            bytes += size;
+            batches[^1].Add(f.Id);
+            bytes += f.Bytes;
         }
-        if (batch.Count > 0) yield return batch;
+        return batches;
     }
 
-    private sealed record CachedPositionSet(HashSet<string> Positions, int FileCount, bool Truncated);
+    /// <summary>Trainingsfarbe(n) der Linien, aus denen eine Stellung stammt.</summary>
+    [Flags]
+    private enum LineColors : byte { None = 0, White = 1, Black = 2, Both = White | Black }
+
+    /// <param name="Colors">Alle Farben, von denen es überhaupt Linien gibt. Kapitel ohne erkannte Farbe zählen nicht: eine
+    /// Einleitung macht aus einem Weiß-Repertoire keines für Schwarz.</param>
+    private sealed record CachedPositionSet(Dictionary<string, LineColors> Positions, LineColors Colors, int FileCount, bool Truncated)
+    {
+        public bool Contains(string key, LineColors color) => (Positions.GetValueOrDefault(key) & color) != 0;
+
+        /// <summary>Gibt es Linien der Farbe? Ohne bestimmte Farbe immer wahr.</summary>
+        public bool HasLinesOf(LineColors color) => color == LineColors.Both || (Colors & color) != 0;
+    }
 
     // ─── PGN → Position Set ────────────────────────────────────────────────
     // Port der JS-Implementierung in repcheck.user.js: tokenize → parse mit
     // Varianten → walk mit Cancel() statt Reparse.
 
+    /// <summary>Die Stellungen EINES Repertoires (<paramref name="pgnTexts"/> = seine Dateien) ohne Farben — für Tests.</summary>
     /// <param name="capped"><c>true</c> = bei <paramref name="maxPositions"/> Stellungen abgebrochen (Teil-Set).</param>
     internal static HashSet<string> BuildPositionSet(List<string> pgnTexts, out bool capped,
         int maxPositions = MaxPositionsPerAccount)
     {
-        var positions = NewPositionSet();
-        capped = AddPositions(positions, pgnTexts, maxPositions);
-        return positions;
+        var lines = pgnTexts.SelectMany(ParsePgn).ToList();
+        var tally = new RepertoireChapterColors.Tally();
+        Count(tally, lines);
+        var builder = new PositionSetBuilder(maxPositions);
+        capped = builder.Add(lines, tally.Resolve(NoColors));
+        return builder.Positions.Keys.ToHashSet(StringComparer.Ordinal);
     }
 
-    /// <summary>Ein leeres Set — nur die Ausgangsstellung, sonst landet Zug 1 (Weiss) sofort als Abweichung.</summary>
-    private static HashSet<string> NewPositionSet() =>
-        new(StringComparer.Ordinal) { PositionKey(new ChessBoard().ToFen()) };
-
-    /// <summary>Die Stellungen der PGNs in <paramref name="positions"/> aufnehmen.</summary>
-    /// <returns><c>true</c> = bei <paramref name="maxPositions"/> Stellungen abgebrochen, obwohl noch Züge kamen.</returns>
-    private static bool AddPositions(HashSet<string> positions, IEnumerable<string> pgnTexts, int maxPositions)
+    /// <summary>Info-Linien (Erklärungen) bestimmen die Farbe nicht mit, wie im Trainer; ihre Stellungen zählen trotzdem.</summary>
+    private static void Count(RepertoireChapterColors.Tally tally, List<ParsedLine> lines)
     {
-        foreach (var text in pgnTexts)
+        foreach (var line in lines)
+            if (!line.IsInfo) tally.Add(line.Section);
+    }
+
+    /// <summary>Sammelt Stellungen samt Farbe bis zum Deckel. Am Anfang steht nur die Ausgangsstellung, für beide Farben.</summary>
+    private sealed class PositionSetBuilder(int maxPositions)
+    {
+        public Dictionary<string, LineColors> Positions { get; } = new(StringComparer.Ordinal)
         {
-            try
+            [PositionKey(new ChessBoard().ToFen())] = LineColors.Both,
+        };
+        public LineColors Colors { get; private set; }
+
+        /// <summary>Die Stellungen der Linien aufnehmen, jede in der Farbe ihres Kapitels.</summary>
+        /// <returns><c>true</c> = beim Deckel abgebrochen, obwohl noch Züge kamen.</returns>
+        public bool Add(List<ParsedLine> lines, IReadOnlyDictionary<string, char> chapterColors)
+        {
+            foreach (var line in lines)
             {
-                foreach (var game in ParsePgn(text))
+                if (Positions.Count >= maxPositions) return true;
+                // Unbrauchbare [FEN] → Linie überspringen statt aus der Grundstellung zu spielen
+                // (das würde falsche Stellungen als „im Repertoire" markieren).
+                ChessBoard board;
+                if (line.Section.StartFen == null) board = new ChessBoard();
+                else { try { board = ChessBoard.LoadFromFen(line.Section.StartFen); } catch { continue; } }
+                // Ein Kapitel nur aus Info-Linien hat keine erkannte Farbe: seine Stellungen zählen für beide.
+                var known = chapterColors.TryGetValue(RepertoireChapterColors.Chapter(line.Section), out var c);
+                var color = !known ? LineColors.Both : c == 'w' ? LineColors.White : LineColors.Black;
+                if (known) Colors |= color;
+                try
                 {
-                    if (positions.Count >= maxPositions) return true;
-                    // Unbrauchbare [FEN] → Linie überspringen statt aus der Grundstellung zu spielen
-                    // (das würde falsche Stellungen als „im Repertoire" markieren).
-                    ChessBoard board;
-                    if (game.StartFen == null) board = new ChessBoard();
-                    else { try { board = ChessBoard.LoadFromFen(game.StartFen); } catch { continue; } }
-                    positions.Add(PositionKey(board.ToFen()));   // Startstellung der Linie zählt mit
-                    if (WalkMoves(board, game.Moves, positions, maxPositions)) return true;
+                    Mark(board, color);   // Startstellung der Linie zählt mit
+                    if (Walk(board, line.Section.Moves, color)) return true;
+                }
+                catch
+                {
+                    // Einzelne kaputte Linie nicht den ganzen Build kippen lassen.
                 }
             }
-            catch
-            {
-                // Einzelne kaputte PGN nicht den ganzen Build kippen lassen.
-            }
+            return false;
         }
-        return false;
-    }
 
-    /// <returns><c>true</c> = beim Deckel abgebrochen.</returns>
-    private static bool WalkMoves(ChessBoard board, List<PgnMove> moves, HashSet<string> positions, int maxPositions)
-    {
-        int movesMade = 0;
-        var full = false;
-        foreach (var move in moves)
+        private void Mark(ChessBoard board, LineColors color) =>
+            CollectionsMarshal.GetValueRefOrAddDefault(Positions, PositionKey(board.ToFen()), out _) |= color;
+
+        /// <returns><c>true</c> = beim Deckel abgebrochen.</returns>
+        private bool Walk(ChessBoard board, List<PgnMove> moves, LineColors color)
         {
-            // Varianten zweigen VOR diesem Zug ab.
-            foreach (var variation in move.Variations)
-                if (WalkMoves(board, variation, positions, maxPositions)) { full = true; break; }
+            int movesMade = 0;
+            var full = false;
+            foreach (var move in moves)
+            {
+                // Varianten zweigen VOR diesem Zug ab.
+                foreach (var variation in move.Variations)
+                    if (Walk(board, variation, color)) { full = true; break; }
 
-            if (full || positions.Count >= maxPositions) { full = true; break; }
-            bool ok;
-            try { ok = board.Move(move.San); }
-            catch { ok = false; }
-            if (!ok) break;
-            movesMade++;
-            positions.Add(PositionKey(board.ToFen()));
+                if (full || Positions.Count >= maxPositions) { full = true; break; }
+                bool ok;
+                try { ok = board.Move(move.San); }
+                catch { ok = false; }
+                if (!ok) break;
+                movesMade++;
+                Mark(board, color);
+            }
+            for (int i = 0; i < movesMade; i++) board.Cancel();
+            return full;
         }
-        for (int i = 0; i < movesMade; i++) board.Cancel();
-        return full;
     }
 
     /// <summary>Schlüssel des Stellungs-Sets: <see cref="RepertoireReach.Key"/> (Brett + Seite + Rochade). Bis 1.049.x stand hier
@@ -451,25 +588,37 @@ public class RepertoireAnalyzeService
 
     // ─── PGN → Linien ──────────────────────────────────────────────
 
-    /// <summary>Eine Linie: Startstellung (<c>null</c> = Grundstellung) + Zugbaum.</summary>
-    private sealed record ParsedLine(string? StartFen, List<PgnMove> Moves);
+    private static readonly Regex EventSplit = new(@"(?=\[Event\s)", RegexOptions.Compiled);
+
+    /// <summary>Eine Linie; <paramref name="IsInfo"/> = Erklärung, die der Trainer nicht abfragt.</summary>
+    private sealed record ParsedLine(ParsedSection Section, bool IsInfo);
 
     /// <summary>Die ZUG-TRAGENDEN Abschnitte eines PGN. Zug-lose interessieren hier nicht (sie
     /// tragen keine Stellung bei) — anders als bei <see cref="RepertoireLineSource"/>, wo ihre
     /// Position den <c>gameIndex</c> hält; deshalb filtert jeder Aufrufer selbst.</summary>
     private static List<ParsedLine> ParsePgn(string text)
     {
-        var games = PgnMoveTree.ParseSections(text)
-            .Where(s => s.Moves.Count > 0)
-            .Select(s => new ParsedLine(s.StartFen, s.Moves))
-            .ToList();
-        if (games.Count == 0 && !string.IsNullOrWhiteSpace(text))
+        var lines = new List<ParsedLine>();
+        if (string.IsNullOrWhiteSpace(text)) return lines;
+        try
         {
-            // Kein einziger Abschnitt mit Zügen: ein PGN ganz ohne Header (oder mit Header UND
-            // Movetext in derselben Zeile) — dann den GANZEN Text als Movetext lesen.
-            var (moves, _) = PgnMoveTree.ParseMoveTokens(PgnMoveTree.Tokenize(text), 0);
-            if (moves.Count > 0) games.Add(new ParsedLine(null, moves));
+            foreach (var raw in EventSplit.Split(text))
+            {
+                var info = RepertoireChapterColors.IsInfo(raw);
+                lines.AddRange(PgnMoveTree.ParseSections(raw).Where(s => s.Moves.Count > 0).Select(s => new ParsedLine(s, info)));
+            }
+            if (lines.Count == 0)
+            {
+                // Kein einziger Abschnitt mit Zügen: ein PGN ganz ohne Header (oder mit Header UND
+                // Movetext in derselben Zeile) — dann den GANZEN Text als Movetext lesen.
+                var (moves, _) = PgnMoveTree.ParseMoveTokens(PgnMoveTree.Tokenize(text), 0);
+                if (moves.Count > 0) lines.Add(new ParsedLine(new ParsedSection(null, null, null, moves), false));
+            }
         }
-        return games;
+        catch
+        {
+            // Einzelne kaputte PGN nicht den ganzen Build kippen lassen.
+        }
+        return lines;
     }
 }

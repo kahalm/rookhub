@@ -345,6 +345,8 @@ flachere), aber mit eigenem Ursprung
 * **Buchzüge** (0.522.0): `GameEvalsDto.BookPlies` = die Halbzüge, deren Stellung DANACH in einem für die Erweiterung
   markierten Repertoire (`UseForExtension`, alle Arten, Zugumstellungen) des AUFRUFERS steht, vor der Abweichung —
   `RepertoireAnalyzeService.BookPliesAsync` (dasselbe gecachte Positions-Set wie die Extension-Abweichungsanalyse).
+  In der EIGENEN Partie zählen nur Linien der gespielten Farbe (`DetermineOwnerSide`); ist die Seite unbekannt oder die
+  Partie fremd (geteilt), zählen beide.
   Anonym leer — ein Teilen-Link darf nicht verraten, was der Teilende vorbereitet hat. Der Client zeigt die Klasse
   „book" (schlägt jede andere, Grundklasse + Genauigkeit bleiben), der Fehler-Trainer überspringt Buchzüge.
 * **Meister-Buchzüge** (0.978.0, Wunsch 2026-11-15, Partie 234: 3.Ld3 in der Französischen als „Ungenauigkeit“):

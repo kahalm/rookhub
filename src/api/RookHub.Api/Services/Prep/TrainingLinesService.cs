@@ -205,7 +205,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
                 // Referenz-/Musterpartien (Chessable-Kapitel „Reference Games", „Model Games" …) sind keine Linien, die man gegen einen
                 // Gegner trainiert — weder in Trainingslinien/„Prep: …" noch in den Abweichungen (Wunsch 2026-11-07)
                 .Where(x => x.Parsed.Moves.Count > 0 && Loadable(x.Parsed) && !IsGamesOrExercisesChapter(Chapter(x.Parsed))).ToList();
-            var colors = ChapterColors(sections.Select(x => x.Parsed), q.ChapterColors.For(rep.Id, q.Repertoire == rep.Id));
+            var colors = RepertoireChapterColors.Of(sections.Select(x => x.Parsed), q.ChapterColors.For(rep.Id, q.Repertoire == rep.Id));
             byRep.Add((rep, sections.Select(x => (x, colors.GetValueOrDefault(Chapter(x.Parsed), 'w'))).ToList()));
         }
         var infos = byRep.Select(x => new RepertoireInfo(x.Rep,
@@ -385,7 +385,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         {
             var sections = RawSections(await repertoires.GetCombinedPgnAsync(rep.Id, userId))
                 .Where(x => x.Parsed.Moves.Count > 0 && Loadable(x.Parsed) && !IsGamesOrExercisesChapter(Chapter(x.Parsed))).Select(x => x.Parsed).ToList();
-            var colors = ChapterColors(sections, ChapterOverrides.None.Flat);
+            var colors = RepertoireChapterColors.Of(sections, ChapterOverrides.None.Flat);
             foreach (var section in sections) byColor[colors.GetValueOrDefault(Chapter(section), 'w')].Add(section);
         }
         var result = new Dictionary<string, RepertoireReach.Node>(StringComparer.Ordinal);
@@ -773,8 +773,6 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
     // ── Repertoire: Abschnitte und Farben wie im Trainer ─────────────────────────────────────────
 
     private static readonly Regex EventSplit = new(@"(?=\[Event\s)", RegexOptions.Compiled);
-    private static readonly Regex InfoMarker = new(@"\[%info\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex InfoWhite = new(@"^[ \t]*\[White[ \t]+""Info \| ", RegexOptions.Compiled | RegexOptions.Multiline);
 
     /// <summary>Die Abschnitte des Repertoires OHNE Info-Linien (Erklärungen) — der Trainer fragt sie nicht ab
     /// (<c>isInfoLineGame</c> in <c>repertoire-info-line.util.ts</c>, dieselben zwei Merkmale).</summary>
@@ -783,7 +781,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
     /// <summary>Wie <see cref="Sections"/>, je Abschnitt mit seinem unveränderten PGN-Text.</summary>
     internal static List<Section> RawSections(string pgn) =>
         EventSplit.Split(pgn ?? "")
-            .Where(s => !string.IsNullOrWhiteSpace(s) && !InfoMarker.IsMatch(s) && !InfoWhite.IsMatch(s))
+            .Where(s => !string.IsNullOrWhiteSpace(s) && !RepertoireChapterColors.IsInfo(s))
             .SelectMany(raw => PgnMoveTree.ParseSections(raw).Select(p => new Section(raw, p)))
             .ToList();
 
@@ -795,7 +793,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         catch { return false; }
     }
 
-    private static string Chapter(ParsedSection s) => (s.Black ?? "").Trim();
+    private static string Chapter(ParsedSection s) => RepertoireChapterColors.Chapter(s);
 
     private static readonly Regex GamesOrExercises = new(
         // Partiesammlungen
@@ -826,36 +824,6 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
     /// „Lesson 4: Sveshnikov - The Tactical 9.Bxf6", „Practical Endgames", „Practice Your Move Orders", „Testing Quickstarter".</summary>
     internal static bool IsGamesOrExercisesChapter(string? chapter) =>
         !string.IsNullOrWhiteSpace(chapter) && GamesOrExercises.IsMatch(chapter.Trim());
-
-    /// <summary>
-    /// Trainingsfarbe je Kapitel — der Spiegel von <c>chapterColorsOf</c> (<c>repertoire-color.util.ts</c>): die Mehrheit der
-    /// <c>[ChessableColor]</c>-Köpfe eines Kapitels; ohne Kopf oder bei Gleichstand die Seite, die in der Mehrheit seiner Linien den
-    /// letzten Halbzug zieht; auch dort Gleichstand → die Gegenseite der Wurzel. Eigene Festlegungen überschreiben das.
-    /// </summary>
-    internal static Dictionary<string, char> ChapterColors(IEnumerable<ParsedSection> sections, IReadOnlyDictionary<string, char> overrides)
-    {
-        var agg = new Dictionary<string, (int W, int B, int HeaderW, int HeaderB, char Root)>(StringComparer.Ordinal);
-        foreach (var s in sections)
-        {
-            var root = FenFields.WhiteToMove(s.StartFen ?? "") ? 'w' : 'b';
-            var ch = Chapter(s);
-            if (!agg.TryGetValue(ch, out var a)) a = (0, 0, 0, 0, root);
-            if (s.Moves.Count > 0)
-            {
-                var last = (s.Moves.Count - 1) % 2 == 0 ? root : root == 'w' ? 'b' : 'w';
-                if (last == 'w') a.W++; else a.B++;
-            }
-            if (s.ChessableColor == 'w') a.HeaderW++;
-            else if (s.ChessableColor == 'b') a.HeaderB++;
-            agg[ch] = a;
-        }
-        var res = agg.ToDictionary(x => x.Key, x => Majority(x.Value.HeaderW, x.Value.HeaderB) ?? Majority(x.Value.W, x.Value.B)
-            ?? (x.Value.Root == 'w' ? 'b' : 'w'), StringComparer.Ordinal);
-        foreach (var (k, v) in overrides) res[k] = v;
-        return res;
-
-        static char? Majority(int white, int black) => white > black ? 'w' : black > white ? 'b' : null;
-    }
 
     /// <summary>Eigene Festlegungen aus der Adresse bzw. dem Rumpf — flach (<c>{ "Kapitel": "w" }</c>) oder je Repertoire
     /// (<c>{ "7": { "Kapitel": "b" } }</c>), auch gemischt; Unlesbares zählt als „keine".</summary>
