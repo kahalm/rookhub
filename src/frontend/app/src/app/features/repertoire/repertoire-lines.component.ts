@@ -464,10 +464,10 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
 
   // ===== Trainingsfarbe je Kapitel =====
 
-  /** Automatisch erkannte Trainingsfarbe je Kapitel (Mehrheit der „Seite des letzten Zugs"). */
+  /** Automatisch erkannte Trainingsfarbe je Kapitel (Mehrheit der `[ChessableColor]`-Köpfe, sonst der „Seite des letzten Zugs"). */
   private readonly autoColors = computed<Map<string, TrainColor>>(() =>
     autoChapterColors(this.lines.map(l => ({
-      chapter: l.chapter, side: l.lastMoveSide, rootSide: rootSideOf(l.startFen),
+      chapter: l.chapter, side: l.lastMoveSide, rootSide: rootSideOf(l.startFen), header: l.headerColor,
     }))));
 
   /** Effektive Trainingsfarbe eines Kapitels: manueller Override, sonst Auto-Erkennung. */
