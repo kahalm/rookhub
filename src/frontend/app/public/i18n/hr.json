@@ -1695,7 +1695,12 @@
       "databaseMoves": "Potezi iz baze",
       "sortBy": "Poredaj po",
       "sortLines": "Linije",
-      "sortPopularity": "Popularnost"
+      "sortPopularity": "Popularnost",
+      "repeat": "Ponovi linije",
+      "repeatChoose": "Koji repertoar prvo?",
+      "repeatCount": "do {{count}} linija",
+      "repeatCountOne": "do {{count}} linije",
+      "repeatHint": "Zatim po želji možeš nastaviti s ostalima."
     }
   },
   "tournaments": {

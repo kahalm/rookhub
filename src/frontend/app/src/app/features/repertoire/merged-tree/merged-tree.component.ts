@@ -36,6 +36,7 @@ import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component'
 import { TreePopularityService } from '../tree-popularity.service';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
 import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.component';
+import { openTrainLinesDialog } from './train-lines-dialog.component';
 import {
   DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readTreeSort,
   replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort,
@@ -169,6 +170,10 @@ export class MergedTreeComponent implements OnInit {
     const scope = this.scope();
     return new Set(scope ? this.repertoires().filter(r => isSelected(r, scope)).map(r => r.id) : []);
   });
+
+  /** Gewählte Repertoires mit Hauptlinien durch die Stellung. Solange die neue lädt: keine. */
+  readonly trainTargets = computed((): readonly MergedTreeRepertoire[] =>
+    this.stale() ? [] : this.answer()!.result.repertoires.filter(r => r.selected && (r.mainlineCount ?? 0) > 0));
 
   /** Gewählte Repertoires, die der Server noch in den Stellungsindex einbaut. */
   readonly pendingCount = computed(() =>
@@ -313,6 +318,20 @@ export class MergedTreeComponent implements OnInit {
         const scope = this.scope();
         if (selected && scope) this.changeScope(scopeForSelection(all, selected, scope.color));
       });
+  }
+
+  /** „Linien wiederholen“: der Trainer mit den Linien durch diese Stellung; bei mehreren Repertoires wählt man das erste. */
+  repeatLines(): void {
+    const targets = this.trainTargets();
+    if (targets.length === 0 || this.target.length !== this.steps().length) return;
+    const position = this.fen(), color = this.scope()!.color, moves = movesParam(this.steps().map(s => s.san)) || null;
+    const start = (id: number) => {
+      const next = targets.filter(r => r.id !== id).map(r => r.id).join(',') || null;
+      this.router.navigate(['/repertoires', id, 'train'], { queryParams: { position, color, next, moves } });
+    };
+    if (targets.length === 1) { start(targets[0].id); return; }
+    openTrainLinesDialog(this.dialog, targets).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(id => { if (id !== null) start(id); });
   }
 
   private changeScope(scope: RepertoireScope): void {

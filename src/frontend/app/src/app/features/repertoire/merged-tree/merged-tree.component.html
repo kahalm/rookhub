@@ -121,6 +121,15 @@
         </app-repertoire-tree>
       </div>
 
+      @if (trainTargets().length > 0) {
+        <div class="train-actions">
+          <button mat-flat-button color="primary" type="button" class="repeat-lines" (click)="repeatLines()">
+            <mat-icon>replay</mat-icon>
+            {{ 'repertoire.mergedTree.repeat' | translate }}
+          </button>
+        </div>
+      }
+
       @if (canShowLines()) {
         <div class="lines-panel">
           <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />

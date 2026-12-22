@@ -274,6 +274,11 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   Gerät wie im Lochfinder, im Trainer und am Analysebrett (`rookhub_explorer_settings`).
 - **Antworten** merkt sich die Seite je Stellung, Farbe und Auswahl, unvollständige (`pending`) nicht: dafür fragt sie alle 5 s
   nach, höchstens 12-mal je Stellung.
+- **„Linien wiederholen“** (Knopf unter dem Baum) öffnet den Trainer mit
+  `/repertoires/:id/train?position=<FEN>&color=w|b&next=<Id,Id…>&moves=<Zugpfad>`; `moves` reicht der Trainer nur durch, damit
+  „Zurück zum Gesamtbaum“ wieder an derselben Stelle aufgeht. Angeboten werden die gewählten Repertoires mit `mainlineCount` > 0:
+  bei einem startet der Trainer direkt, bei mehreren fragt ein Fenster, mit welchem, die übrigen stehen in `next`. Die Zahl dort
+  heißt „bis zu N Linien“ (Obergrenze, siehe `mainlineCount`). Ohne Treffer und während eine neue Stellung lädt, fehlt der Knopf.
 - **„Linien dieser Stellung“** ist das Panel „In welchen Repertoires?“ mit `color`, `include` und `exclude`; an der Grundstellung
   fehlt es, weil der Index sie für normale Linien nicht kennt.
 

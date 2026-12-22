@@ -30,7 +30,7 @@ class FakeLinesComponent {
 }
 
 const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
-  ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, ...over });
+  ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
 const mv = (san: string, uci: string, over: Partial<MergedTreeMove> = {}): MergedTreeMove =>
   ({ san, uci, lineCount: 2, transposition: false, variationOnly: false, repertoires: [{ id: 1, lineCount: 2, transposition: false }], ...over });
 const res = (moves: MergedTreeMove[], over: Partial<MergedTreeResult> = {}): MergedTreeResult =>
@@ -332,6 +332,77 @@ describe('MergedTreeComponent', () => {
     page.chooseStatistics(); settle();
     expect(localStorage.getItem('rookhub_explorer_settings')).toBeNull();
     expect(calls).toHaveBeenCalledTimes(1);
+  }));
+
+  const repeatButton = () => el().querySelector<HTMLButtonElement>('.repeat-lines');
+  const withLines = (...counts: number[]) => () =>
+    of(res([mv('e4', 'e2e4')], { repertoires: counts.map((mainlineCount, i) => rep(i + 1, { mainlineCount })) }));
+  /** Navigationen erst ab hier mitschreiben: die Seite selbst navigiert auch. */
+  const spyNavigate = () => spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+
+  it('„Linien wiederholen“: ein Repertoire mit Linien startet den Trainer direkt, mit Stellung, Farbe und Zugpfad', fakeAsync(() => {
+    setup();
+    mergedTree.and.callFake(withLines(0, 4));
+    open('?moves=e4&color=b');
+    const navigate = spyNavigate();
+    repeatButton()!.click(); settle();
+    expect(dialogOpen).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledOnceWith(['/repertoires', 2, 'train'],
+      { queryParams: { position: page.fen(), color: 'b', next: null, moves: 'e4' } });
+  }));
+
+  it('„Linien wiederholen“: an der Grundstellung ohne Zugpfad', fakeAsync(() => {
+    setup();
+    mergedTree.and.callFake(withLines(3));
+    open();
+    const navigate = spyNavigate();
+    repeatButton()!.click();
+    expect(navigate.calls.mostRecent().args[1]!.queryParams!['moves']).toBeNull();
+  }));
+
+  it('„Linien wiederholen“: bei mehreren wählt man, das gewählte zuerst, die übrigen in „next“', fakeAsync(() => {
+    setup();
+    mergedTree.and.callFake(withLines(12, 3, 0, 1));
+    open('?moves=e4');
+    const navigate = spyNavigate();
+    dialogOpen.and.returnValue({ afterClosed: () => of(2) });
+    repeatButton()!.click(); settle();
+    expect(dialogOpen.calls.mostRecent().args[1].data.map((r: MergedTreeRepertoire) => r.id)).toEqual([1, 2, 4]);
+    expect(navigate.calls.mostRecent().args[0]).toEqual(['/repertoires', 2, 'train']);
+    expect(navigate.calls.mostRecent().args[1]!.queryParams!['next']).toBe('1,4');
+  }));
+
+  it('„Linien wiederholen“: Abbrechen in der Auswahl bleibt im Baum', fakeAsync(() => {
+    setup();
+    mergedTree.and.callFake(withLines(2, 2));
+    open();
+    const navigate = spyNavigate();
+    dialogOpen.and.returnValue({ afterClosed: () => of(undefined) });
+    repeatButton()!.click(); settle();
+    expect(navigate).not.toHaveBeenCalled();
+  }));
+
+  it('ohne Hauptlinie oder ohne gewähltes Repertoire gibt es den Knopf nicht', fakeAsync(() => {
+    setup();
+    mergedTree.and.returnValue(of(res([mv('e4', 'e2e4')], { repertoires: [rep(1), rep(2, { selected: false, mainlineCount: 5 })] })));
+    open();
+    expect(repeatButton()).toBeNull();
+  }));
+
+  it('während die neue Stellung lädt, gelten die alten Zahlen nicht', fakeAsync(() => {
+    setup();
+    mergedTree.and.callFake(withLines(4));
+    open();
+    expect(repeatButton()).not.toBeNull();
+    const slow = new Subject<MergedTreeResult>();
+    mergedTree.and.returnValue(slow);
+    page.play('e4'); settle();
+    const navigate = spyNavigate();
+    expect(repeatButton()).toBeNull();
+    page.repeatLines();
+    expect(navigate).not.toHaveBeenCalled();
+    slow.next(res([], { repertoires: [rep(1, { mainlineCount: 2 })] })); settle();
+    expect(repeatButton()).not.toBeNull();
   }));
 
   it('„Linien dieser Stellung“ erst nach dem ersten Zug', fakeAsync(() => {

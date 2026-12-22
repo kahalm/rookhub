@@ -29,6 +29,8 @@
 /* So hoch wie der Inhalt, höchstens wie das Brett: „Linien dieser Stellung“ bleibt darunter sichtbar. */
 .tree-panel { min-height: 220px; max-height: calc(var(--board-size) - 8px); overflow: hidden; }
 .tree-panel app-repertoire-tree { height: auto; max-height: inherit; }
+.train-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.repeat-lines { min-height: 44px; }
 .state { display: block; padding: 0 12px; }
 .empty-state { text-align: center; padding: 2rem 1rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .empty-state p { margin: 0 0 12px; }

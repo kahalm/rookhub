@@ -1695,7 +1695,12 @@
       "databaseMoves": "Datenbankzüge",
       "sortBy": "Sortieren nach",
       "sortLines": "Linien",
-      "sortPopularity": "Beliebtheit"
+      "sortPopularity": "Beliebtheit",
+      "repeat": "Linien wiederholen",
+      "repeatChoose": "Welches Repertoire zuerst?",
+      "repeatCount": "bis zu {{count}} Linien",
+      "repeatCountOne": "bis zu {{count}} Linie",
+      "repeatHint": "Danach geht es auf Wunsch mit den übrigen weiter."
     }
   },
   "tournaments": {

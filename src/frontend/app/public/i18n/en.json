@@ -1695,7 +1695,12 @@
       "databaseMoves": "Database moves",
       "sortBy": "Sort by",
       "sortLines": "Lines",
-      "sortPopularity": "Popularity"
+      "sortPopularity": "Popularity",
+      "repeat": "Repeat lines",
+      "repeatChoose": "Which repertoire first?",
+      "repeatCount": "up to {{count}} lines",
+      "repeatCountOne": "up to {{count}} line",
+      "repeatHint": "Afterwards you can continue with the others."
     }
   },
   "tournaments": {

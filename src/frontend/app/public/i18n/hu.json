@@ -1320,7 +1320,12 @@
       "databaseMoves": "Adatbázis-lépések",
       "sortBy": "Rendezés",
       "sortLines": "Vonalak",
-      "sortPopularity": "Népszerűség"
+      "sortPopularity": "Népszerűség",
+      "repeat": "Vonalak ismétlése",
+      "repeatChoose": "Melyik repertoárral kezded?",
+      "repeatCount": "legfeljebb {{count}} vonal",
+      "repeatCountOne": "legfeljebb {{count}} vonal",
+      "repeatHint": "Utána igény szerint folytathatod a többivel."
     }
   },
   "tournaments": {
