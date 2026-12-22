@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DoCheck, HostListener, OnInit, ChangeDetectionStrategy, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, HostListener, OnInit, ChangeDetectionStrategy, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RepertoireService } from '../../core/repertoire.service';
@@ -12,15 +12,14 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
-import { canonSan, sameArrows, treeArrows } from './repertoire-tree-arrows.util';
-import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
+import { canonSan, readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from './repertoire-tree-arrows.util';
 import { START_FEN } from '../../shared/pgn-viewer/pgn-parser';
 import { RepertoireLinesComponent } from './repertoire-lines.component';
 import { RepertoireTreeComponent } from './repertoire-tree.component';
 import { RepertoireEditComponent } from './repertoire-edit.component';
 import { HoleBoardView, RepertoireHolesComponent } from './repertoire-holes.component';
 import { isInfoLineGame } from './repertoire-info-line.util';
-import { ExplorerPosition, ExplorerSettings, RepertoireExplorerService } from './repertoire-explorer.service';
+import { TreePopularityService } from './tree-popularity.service';
 import { Subscription, map, switchMap } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainColor, chapterColorsOf, setChapterColorOverride } from '../../shared/repertoire/repertoire-color.util';
@@ -45,9 +44,6 @@ import { publicOrigin } from '../../core/partner-site';
 
 type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
-/** Gerät merkt sich „Pfeile im Baum“ (an/aus). */
-const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
-
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-detail',
@@ -60,7 +56,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
-  providers: [RepertoireViewerService, MoveTreeService],
+  providers: [RepertoireViewerService, MoveTreeService, TreePopularityService],
   template: `
     @if (loading) {
       <app-loading-spinner />
@@ -533,14 +529,11 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
       || (this.mode === 'holes' && !this.holesSearchActive);
   }
 
-  /** Baum: Zugstatistik der aktuellen Stellung (wie oft wird welcher Zug dort gespielt) — dieselbe Quelle
-   *  und Auswahl wie im Lochfinder und im Explorer des Analysebretts. Signale: HttpClient (fetch). */
-  readonly treePopularity = signal<ExplorerPosition | null>(null);
-  readonly treePopLoading = signal(false);
-  /** i18n-Key eines Hinweises (Token fehlt, Lichess bremst, Fehler); null = keiner. */
-  readonly treePopNote = signal<string | null>(null);
-  private readonly treePopCache = new Map<string, ExplorerPosition>();
-  private treePopSub: Subscription | null = null;
+  /** Baum: Zugstatistik der aktuellen Stellung. */
+  private readonly popularity = inject(TreePopularityService);
+  readonly treePopularity = this.popularity.position;
+  readonly treePopLoading = this.popularity.loading;
+  readonly treePopNote = this.popularity.note;
 
   /** Linien ohne Info-Linien — für die Farbe je Kapitel im Lochfinder (dieselbe Auswahl wie im Trainer). */
   trainableGames: ParsedGame[] = [];
@@ -556,13 +549,13 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
   }
 
   /** Baum: Pfeile an (gemerkt je Gerät); im Brett-Vollbild immer an. */
-  treeArrowsOn = readRaw(localStore(), TREE_ARROWS_KEY) === '1';
+  treeArrowsOn = readTreeArrowsOn();
   boardFullscreen = false;
   private arrowsCache: BoardArrow[] = [];
 
   toggleTreeArrows(): void {
     this.treeArrowsOn = !this.treeArrowsOn;
-    writeRaw(localStore(), TREE_ARROWS_KEY, this.treeArrowsOn ? '1' : '0');
+    writeTreeArrowsOn(this.treeArrowsOn);
   }
 
   /** Pfeile fürs Brett — dieselbe Liste, solange sich nichts ändert (das Brett zeichnet sonst bei jedem Prüflauf neu). */
@@ -706,7 +699,6 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     private dialog: MatDialog,
     private snackbar: SnackbarService,
     private translate: TranslateService,
-    private explorer: RepertoireExplorerService,
   ) {}
 
   /**
@@ -716,33 +708,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
    */
   loadTreePopularity(): void {
     if (this.mode !== 'tree') return;
-    this.treePopSub?.unsubscribe();
-    const fen = this.treeService.currentFen;
-    this.treePopSub = this.explorer.effectiveSettings().pipe(
-      switchMap(s => {
-        const key = `${normalizeFen(fen)}|${selectionKey(s)}`;
-        const hit = this.treePopCache.get(key);
-        if (hit) return [{ r: hit, key }];
-        this.treePopLoading.set(true);
-        return this.explorer.position(fen, s).pipe(switchMap(r => [{ r, key }]));
-      }),
-    ).subscribe({
-      next: ({ r, key }) => {
-        this.treePopLoading.set(false);
-        if (r.status === 'ok') this.treePopCache.set(key, r);
-        this.treePopNote.set(r.status === 'tokenMissing' ? 'repertoire.tree.popToken'
-          : r.status === 'tokenInvalid' ? 'repertoire.holes.tokenInvalid'
-          : r.status === 'rateLimited' ? 'repertoire.tree.popRateLimited'
-          : r.status === 'failed' ? 'repertoire.tree.popFailed'
-          : null);
-        this.treePopularity.set(r.status === 'ok' ? r : null);
-      },
-      error: () => {
-        this.treePopLoading.set(false);
-        this.treePopNote.set('repertoire.tree.popFailed');
-        this.treePopularity.set(null);
-      },
-    });
+    this.popularity.load(this.treeService.currentFen);
   }
 
   /** „Teilen“ (Wunsch 05.12.2026): gewählte Linie bis zum aktuellen Zug bzw. alle Linien durch die Baum-Stellung. */
@@ -990,11 +956,4 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     this.viewerService.selectLine(index);
     if (ply != null && ply > 0) this.viewerService.goToMove(ply - 1);
   }
-}
-
-/** Auswahl als Schlüssel — Meister haben keine Elo-/Tempo-Filter. */
-function selectionKey(s: ExplorerSettings): string {
-  return s.database === 'masters'
-    ? `${s.source}|masters`
-    : `${s.source}|lichess|${s.ratings.join(',')}|${s.speeds.join(',')}`;
 }
