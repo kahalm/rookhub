@@ -247,6 +247,24 @@ public class AnalyzeGameResponseDto
     /// <summary>Wert von <see cref="Code"/> für „kein markiertes Repertoire der gespielten Farbe". Kommt nur, wenn die Anfrage
     /// Spielernamen trägt (Vertrag mit RepCheck).</summary>
     public const string CodeNoRepertoireForColor = "no_repertoire_for_color";
+
+    /// <summary>
+    /// Warum die Partie bei <see cref="Deviation"/> das Repertoire verlässt: <see cref="ReasonRepertoireEnd"/>,
+    /// <see cref="ReasonOwnDeviation"/> oder <see cref="ReasonOpponentDeviation"/>. <c>null</c> ohne Abweichung und wenn es sich
+    /// nicht sagen lässt: kein Repertoire, Teil-Set (<see cref="RepertoireTruncated"/>), oder das Repertoire ginge weiter und die
+    /// Farbe des Nutzers ist unbekannt.
+    /// </summary>
+    public string? Reason { get; set; }
+
+    /// <summary>Wert von <see cref="Reason"/>: kein legaler Zug führt in eine Stellung des Repertoires — es ist hier zu Ende
+    /// (Vertrag mit RepCheck).</summary>
+    public const string ReasonRepertoireEnd = "repertoire_end";
+
+    /// <summary>Wert von <see cref="Reason"/>: das Repertoire ginge weiter, der Nutzer hat anders gezogen (Vertrag mit RepCheck).</summary>
+    public const string ReasonOwnDeviation = "own_deviation";
+
+    /// <summary>Wert von <see cref="Reason"/>: das Repertoire ginge weiter, der Gegner hat anders gezogen (Vertrag mit RepCheck).</summary>
+    public const string ReasonOpponentDeviation = "opponent_deviation";
 }
 
 /// <summary>Eingabe fuer „Remember line": eine auf chessable.com gemerkte Stellung

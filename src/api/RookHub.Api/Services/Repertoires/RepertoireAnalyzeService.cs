@@ -170,8 +170,39 @@ public class RepertoireAnalyzeService
         }
         response.Deviation = deviation;
 
-        if (deviation >= 0) response.FenBeforeDeviation = FenBeforeMove(dto.Moves, deviation);
+        if (deviation >= 0)
+        {
+            var before = BoardBeforeMove(dto.Moves, deviation);
+            response.FenBeforeDeviation = before.ToFen();
+            response.Reason = ReasonOf(set, before, color);
+        }
         return response;
+    }
+
+    /// <summary>Warum endet der Vergleich hier? <paramref name="before"/> ist die Stellung vor der Abweichung, also immer eine des
+    /// Repertoires. <c>null</c> = nicht zu sagen: gar kein Repertoire, nur ein Teil-Set (der Folgezug kann fehlen), oder es ginge
+    /// weiter und die Farbe des Nutzers ist unbekannt.</summary>
+    private static string? ReasonOf(CachedPositionSet set, ChessBoard before, LineColors color)
+    {
+        if (set.FileCount == 0 || set.Truncated) return null;
+        if (!Continues(set, before, color)) return AnalyzeGameResponseDto.ReasonRepertoireEnd;
+        if (color == LineColors.Both) return null;
+        var toMove = before.Turn == PieceColor.White ? LineColors.White : LineColors.Black;
+        return toMove == color ? AnalyzeGameResponseDto.ReasonOwnDeviation : AnalyzeGameResponseDto.ReasonOpponentDeviation;
+    }
+
+    /// <summary>Führt ein legaler Zug wieder in eine Stellung des Repertoires? Geprüft wird die Zielstellung, nicht der Zug: so zählt
+    /// auch eine Fortsetzung, die das Repertoire nur über eine andere Zugfolge kennt.</summary>
+    private static bool Continues(CachedPositionSet set, ChessBoard board, LineColors color)
+    {
+        foreach (var move in board.Moves(generateSan: false))
+        {
+            if (!board.Move(move)) continue;
+            var known = set.Contains(PositionKey(board.ToFen()), color);
+            board.Cancel();
+            if (known) return true;
+        }
+        return false;
     }
 
     /// <summary>Welche Farbe hatte der Nutzer in der Partie? Spielernamen gegen seinen Namen auf der Plattform, wie bei gespeicherten
@@ -575,7 +606,7 @@ public class RepertoireAnalyzeService
         return parts.Length >= 4 ? string.Join(' ', parts.Take(4)) : fen;
     }
 
-    private static string FenBeforeMove(List<string> moves, int idx)
+    private static ChessBoard BoardBeforeMove(List<string> moves, int idx)
     {
         var board = new ChessBoard();
         for (int i = 0; i < idx && i < moves.Count; i++)
@@ -583,7 +614,7 @@ public class RepertoireAnalyzeService
             try { if (!board.Move(moves[i])) break; }
             catch { break; }
         }
-        return board.ToFen();
+        return board;
     }
 
     // ─── PGN → Linien ──────────────────────────────────────────────
