@@ -233,4 +233,28 @@ describe('RepertoireService', () => {
     expect(m.moveMatch).toBeNull();
     expect(m.score).toBe(64);
   });
+
+  it('mergedTree() schickt Stellung, Farbe und beide Auswahllisten', () => {
+    const answer = { known: true, moves: [], repertoires: [] };
+    let got: unknown;
+    service.mergedTree('FEN', { color: 'b', include: [7], exclude: [] }).subscribe(r => (got = r));
+    const req = httpMock.expectOne('/api/repertoires/merged-tree');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ fen: 'FEN', color: 'b', include: [7], exclude: [] });
+    req.flush(answer);
+    expect(got).toEqual(answer);
+  });
+
+  it('lookupPosition() reicht die Auswahl auch leer durch und lässt sie ohne Angabe weg', () => {
+    service.lookupPosition('FEN', { color: 'w', include: [], exclude: [] }).subscribe();
+    const scoped = httpMock.expectOne('/api/repertoires/position-lookup');
+    // Fehlten beide Listen, suchte der Server in ALLEN lesbaren Repertoires, auch geteilten.
+    expect(scoped.request.body).toEqual({ fen: 'FEN', color: 'w', include: [], exclude: [] });
+    scoped.flush({ repertoires: [] });
+
+    service.lookupPosition('FEN').subscribe();
+    const all = httpMock.expectOne('/api/repertoires/position-lookup');
+    expect(all.request.body).toEqual({ fen: 'FEN' });
+    all.flush({ repertoires: [] });
+  });
 });
