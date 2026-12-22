@@ -1661,6 +1661,30 @@
       "pgnCopied": "PGN kopiran",
       "offline": "Potrebna je veza",
       "unreadable": "Ovdje još nema ničega za dijeljenje."
+    },
+    "mergedTree": {
+      "title": "Zajedničko stablo",
+      "help": "Svi odabrani repertoari jedne boje kao jedno stablo. Računa se pozicija, a ne redoslijed poteza: iste pozicije iz različitih repertoara spajaju se, a uz svaki potez piše odakle dolazi.",
+      "button": "Repertoari ({{selected}} od {{total}})",
+      "buttonShort": "{{selected}} od {{total}}",
+      "choose": "Odaberi repertoare",
+      "chooseHint": "Tvoji novi repertoari uključuju se sami. Podijeljene i pripreme dodaješ pojedinačno.",
+      "groupOwn": "Vlastiti",
+      "groupPrep": "Pripreme",
+      "prepBadge": "Prep",
+      "apply": "Primijeni {{selected}} od {{total}}",
+      "pending": "Broj repertoara koji još nedostaju: {{count}}. Upravo se učitavaju, stablo se samo dopunjuje.",
+      "pendingOne": "Nedostaje još {{count}} repertoar. Upravo se učitava, stablo se samo dopunjuje.",
+      "notSaved": "Boja i odabir trenutačno se ne mogu spremiti. Promjene vrijede samo dok ponovno ne učitaš stranicu.",
+      "loadFailed": "Zajedničko stablo nije moguće učitati.",
+      "noRepertoires": "Još nemaš repertoara.",
+      "noneSelected": "Nijedan repertoar nije odabran.",
+      "noLinesWhite": "U tvom odabiru nema linija za bijelog.",
+      "noLinesBlack": "U tvom odabiru nema linija za crnog.",
+      "unknown": "Ova se pozicija ne pojavljuje u tvom odabiru.",
+      "unknownWithMoves": "Ova se pozicija ne pojavljuje u tvom odabiru. Potezi vode u pozicije koje poznaješ.",
+      "end": "Ovdje završava tvoj repertoar.",
+      "notHere": "{{san}} ovdje nije u tvom odabiru."
     }
   },
   "tournaments": {

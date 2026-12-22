@@ -79,6 +79,13 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
           </mat-form-field>
         }
         <div class="header-actions">
+          @if (!loading && !offlineList && repertoires.length > 0) {
+            <!-- Am Handy nur das Symbol, damit Titel und beide Knöpfe in einer Zeile bleiben (DESIGN 5.4). -->
+            <a mat-stroked-button class="merged-tree-link" [routerLink]="['/repertoires/tree']"
+               [attr.aria-label]="'repertoire.mergedTree.title' | translate" [attr.title]="'repertoire.mergedTree.title' | translate">
+              <mat-icon>account_tree</mat-icon><span class="new-long">{{ 'repertoire.mergedTree.title' | translate }}</span>
+            </a>
+          }
           <button mat-flat-button color="primary" (click)="openCreateDialog()" [attr.aria-label]="'repertoire.list.new' | translate">
             <mat-icon>add</mat-icon>
             <span class="new-long">{{ 'repertoire.list.new' | translate }}</span>
@@ -287,6 +294,8 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     @media (max-width: 599.98px) {
       .new-long { display: none; }
       .new-short { display: inline; }
+      .merged-tree-link { min-width: 48px; padding: 0 12px; }
+      .merged-tree-link mat-icon { margin: 0; }
     }
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): oben 8 px wie bei den Kursen. */
     @media (max-width: 768px) and (max-height: 720px) {

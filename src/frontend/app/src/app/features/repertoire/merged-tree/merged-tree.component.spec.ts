@@ -1,0 +1,242 @@
+import { Component, input, output } from '@angular/core';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { Subject, of, throwError } from 'rxjs';
+import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { SnackbarService } from '../../../core/snackbar.service';
+import { ViewStateService } from '../../../core/view-state.service';
+import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
+import { PENDING_POLL_MAX, PENDING_POLL_MS } from '../position-repertoires.component';
+import { RepertoireExplorerService } from '../repertoire-explorer.service';
+import { MergedTreeComponent } from './merged-tree.component';
+
+let resyncs = 0;
+
+@Component({ selector: 'app-chess-board', standalone: true, template: '' })
+class FakeBoardComponent {
+  readonly fen = input(''); readonly lastMove = input<unknown>(); readonly flipped = input(false);
+  readonly playable = input(false); readonly arrows = input<unknown[]>([]);
+  readonly fullscreenChange = output<boolean>(); readonly userMove = output<UserBoardMove>();
+  resync(): void { resyncs++; }
+}
+
+const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
+  ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, ...over });
+const mv = (san: string, uci: string, over: Partial<MergedTreeMove> = {}): MergedTreeMove =>
+  ({ san, uci, lineCount: 2, transposition: false, variationOnly: false, repertoires: [{ id: 1, lineCount: 2, transposition: false }], ...over });
+const res = (moves: MergedTreeMove[], over: Partial<MergedTreeResult> = {}): MergedTreeResult =>
+  ({ known: true, moves, repertoires: [rep(1), rep(2)], ...over });
+
+describe('MergedTreeComponent', () => {
+  let mergedTree: jasmine.Spy, save: jasmine.Spy, quick: jasmine.Spy, dialogOpen: jasmine.Spy;
+  let fixture: ComponentFixture<unknown>, harness: RouterTestingHarness, page: MergedTreeComponent;
+
+  /** Weiß e4/d4, danach c5; alles Weitere ohne Fortsetzung. */
+  const answer = (fen: string): MergedTreeResult =>
+    fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
+
+  function setup(saved: unknown = null): void {
+    resyncs = 0;
+    mergedTree = jasmine.createSpy('mergedTree').and.callFake((fen: string) => of(answer(fen)));
+    save = jasmine.createSpy('save').and.returnValue(of(true));
+    quick = jasmine.createSpy('quick');
+    dialogOpen = jasmine.createSpy('open');
+    TestBed.configureTestingModule({
+      providers: [
+        provideNoopAnimations(), provideTranslateService(),
+        provideRouter([{ path: 'repertoires/tree', component: MergedTreeComponent }]),
+        { provide: RepertoireService, useValue: { mergedTree } },
+        { provide: ViewStateService, useValue: { get: () => of(saved), save } },
+        { provide: SnackbarService, useValue: { quick } },
+        { provide: RepertoireExplorerService, useValue: {
+          effectiveSettings: () => of({ source: 'local', database: 'masters', ratings: [], speeds: [] }),
+          position: () => of({ status: 'ok', total: 0, moves: [] }),
+        } },
+      ],
+    });
+    TestBed.overrideComponent(MergedTreeComponent, {
+      remove: { imports: [ChessBoardComponent] },
+      add: { imports: [FakeBoardComponent], providers: [{ provide: MatDialog, useValue: { open: dialogOpen } }] },
+    });
+  }
+
+  function open(query = ''): void {
+    RouterTestingHarness.create().then(h => (harness = h));
+    tick();
+    harness.navigateByUrl('/repertoires/tree' + query, MergedTreeComponent).then(c => (page = c));
+    settle();
+    fixture = harness.fixture;
+  }
+  function settle(): void { tick(); harness.detectChanges(); tick(); harness.detectChanges(); }
+  const el = () => fixture.nativeElement as HTMLElement;
+  const url = () => TestBed.inject(Router).url;
+  const items = () => [...el().querySelectorAll<HTMLElement>('.child-item')];
+  const lastCall = () => mergedTree.calls.mostRecent().args as [string, RepertoireScope];
+
+  afterEach(() => localStorage.removeItem('rh.repertoire.treeArrows'));
+
+  it('öffnet mit der Grundstellung, ein Klick spielt den Zug und schreibt ihn in die Adresse', fakeAsync(() => {
+    setup(); open();
+    expect(lastCall()[1]).toEqual({ color: 'w', include: [], exclude: [] });
+    expect(items().length).toBe(2);
+    items()[0].click(); settle();
+    expect(url()).toBe('/repertoires/tree?moves=e4&color=w');
+    expect(page.fen()).toContain('4P3');
+    expect(items().length).toBe(1);
+  }));
+
+  it('stellt den Pfad aus der Adresse her und kürzt ihn beim ersten ungültigen Zug', fakeAsync(() => {
+    setup(); open('?moves=e4,c5,Qh8,d4');
+    expect(page.crumbs().map(c => c.san)).toEqual(['e4', 'c5']);
+    expect(url()).toContain('moves=e4,c5');
+    expect(url()).not.toContain('Qh8');
+  }));
+
+  it('behält die Farbe der Adresse, auch wenn der Pfad gekürzt wird, bevor der gespeicherte Stand da ist', fakeAsync(() => {
+    setup();
+    const saved = new Subject<unknown>();
+    TestBed.overrideProvider(ViewStateService, { useValue: { get: () => saved, save } });
+    open('?moves=e4,Qh8&color=b');
+    expect(mergedTree).withContext('erst mit der Auswahl laden').not.toHaveBeenCalled();
+    expect(url()).toBe('/repertoires/tree?moves=e4&color=b');
+    saved.next({ color: 'w', include: [], exclude: [2] }); settle();
+    expect(mergedTree).toHaveBeenCalledTimes(1);
+    expect(lastCall()[1]).toEqual({ color: 'b', include: [], exclude: [2] });
+  }));
+
+  it('Zurück geht einen Zug zurück, auch zweimal schnell hintereinander und mit Pfeil links', fakeAsync(() => {
+    setup(); open('?moves=e4,c5,Nf3');
+    page.back(); page.back(); settle();
+    expect(page.steps().length).toBe(1);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true })); settle();
+    expect(page.steps().length).toBe(0);
+    expect(url()).toBe('/repertoires/tree?color=w');
+  }));
+
+  it('Farbwechsel behält die Stellung, speichert und lädt neu', fakeAsync(() => {
+    setup(); open('?moves=e4');
+    page.setColor('b'); settle();
+    expect(page.steps().length).toBe(1);
+    expect(url()).toBe('/repertoires/tree?moves=e4&color=b');
+    expect(lastCall()[1].color).toBe('b');
+    expect(save).toHaveBeenCalledOnceWith('repertoire.mergedTree', { color: 'b', include: [], exclude: [] });
+  }));
+
+  it('ein Verlaufseintrag mit anderer Farbe dreht die gewählte Farbe nicht zurück', fakeAsync(() => {
+    setup(); open('?moves=e4&color=w');
+    page.setColor('b'); settle();
+    TestBed.inject(Router).navigateByUrl('/repertoires/tree?color=w'); settle();
+    expect(page.steps().length).toBe(0);
+    expect(page.scope()!.color).toBe('b');
+    expect(url()).toBe('/repertoires/tree?color=b');
+  }));
+
+  it('Zug auf dem Brett: bekannt wird gespielt, unbekannt springt zurück und meldet sich', fakeAsync(() => {
+    setup(); open();
+    page.onBoardMove({ from: 'a2', to: 'a3', san: 'a3', fen: 'x' } as UserBoardMove); settle();
+    expect(resyncs).toBe(1);
+    expect(quick).toHaveBeenCalledTimes(1);
+    expect(page.steps().length).toBe(0);
+    page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'x' } as UserBoardMove); settle();
+    expect(page.crumbs()[0].san).toBe('d4');
+  }));
+
+  it('beim Laden bleibt der alte Baum stehen, nimmt aber keine Züge an', fakeAsync(() => {
+    setup(); open();
+    const slow = new Subject<MergedTreeResult>();
+    mergedTree.and.returnValue(slow);
+    page.play('e4'); settle();
+    expect(items().length).withContext('alte Liste').toBe(2);
+    expect(page.arrows()).toEqual([]);
+    page.play('d4'); settle();
+    expect(page.steps().length).toBe(1);
+    slow.next(res([mv('c5', 'c7c5')])); settle();
+    expect(items().length).toBe(1);
+  }));
+
+  it('fragt eine schon gesehene Stellung nicht noch einmal', fakeAsync(() => {
+    setup(); open();
+    page.play('e4'); settle();
+    page.back(); settle();
+    expect(mergedTree).toHaveBeenCalledTimes(2);
+    expect(items().length).toBe(2);
+  }));
+
+  it('fragt nach, solange Repertoires fehlen, und hört nach PENDING_POLL_MAX auf', fakeAsync(() => {
+    setup();
+    mergedTree.and.returnValue(of(res([], { repertoires: [rep(1), rep(2, { pending: true })] })));
+    open();
+    expect(page.pendingCount()).toBe(1);
+    expect(page.view()).withContext('nichts behaupten, solange etwas fehlt').toBeNull();
+    tick(PENDING_POLL_MS * (PENDING_POLL_MAX + 5));
+    expect(mergedTree).toHaveBeenCalledTimes(1 + PENDING_POLL_MAX);
+    flush();
+  }));
+
+  it('Nachfragen: die vollständige Antwort ersetzt die unvollständige', fakeAsync(() => {
+    setup();
+    mergedTree.and.returnValues(of(res([mv('e4', 'e2e4')], { repertoires: [rep(1, { pending: true })] })), of(res([mv('e4', 'e2e4'), mv('d4', 'd2d4')])));
+    open();
+    tick(PENDING_POLL_MS); settle();
+    expect(items().length).toBe(2);
+    expect(page.pendingCount()).toBe(0);
+  }));
+
+  it('verlassene Seite fragt nicht weiter nach', fakeAsync(() => {
+    setup();
+    mergedTree.and.returnValue(of(res([], { repertoires: [rep(1, { pending: true })] })));
+    open();
+    fixture.destroy();
+    tick(PENDING_POLL_MS * 3);
+    expect(mergedTree).toHaveBeenCalledTimes(1);
+  }));
+
+  it('Ladefehler steht im Baum, „Erneut versuchen“ lädt neu', fakeAsync(() => {
+    setup();
+    mergedTree.and.returnValues(throwError(() => ({ status: 500 })), of(res([mv('e4', 'e2e4')])));
+    open();
+    expect(page.view()).toBe('error');
+    expect(el().querySelector('app-load-error')).not.toBeNull();
+    page.retry(); settle();
+    expect(page.view()).toBe('moves');
+  }));
+
+  const views: [string, string, MergedTreeResult][] = [
+    ['noRepertoires', '', res([], { repertoires: [] })],
+    ['noneSelected', '', res([], { repertoires: [rep(1, { selected: false })] })],
+    ['noLines', '', res([])],
+    ['end', '?moves=e4', res([])],
+    ['unknown', '?moves=a3', res([], { known: false })],
+    ['unknownWithMoves', '?moves=a3', res([mv('e5', 'e7e5')], { known: false })],
+  ];
+  for (const [view, query, result] of views) {
+    it(`Zustand „${view}“`, fakeAsync(() => {
+      setup();
+      mergedTree.and.returnValue(of(result));
+      open(query);
+      expect(page.view()).toBe(view as never);
+      expect(el().querySelector('.tree-panel .empty-state, .tree-panel .note')).not.toBeNull();
+    }));
+  }
+
+  it('Auswahl übernehmen speichert nur Abweichungen, ohne gelöschte Repertoires', fakeAsync(() => {
+    setup({ color: 'w', include: [77], exclude: [88] });
+    open();
+    dialogOpen.and.returnValue({ afterClosed: () => of(new Set([1])) });
+    page.chooseRepertoires(); settle();
+    expect(save).toHaveBeenCalledOnceWith('repertoire.mergedTree', { color: 'w', include: [], exclude: [2] });
+    expect(lastCall()[1].exclude).toEqual([2]);
+  }));
+
+  it('Abbrechen im Auswahlfenster ändert nichts', fakeAsync(() => {
+    setup(); open();
+    dialogOpen.and.returnValue({ afterClosed: () => of(undefined) });
+    page.chooseRepertoires(); settle();
+    expect(save).not.toHaveBeenCalled();
+    expect(mergedTree).toHaveBeenCalledTimes(1);
+  }));
+});

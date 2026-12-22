@@ -122,6 +122,10 @@ describe('RepertoireTreeComponent Herkunft (Gesamtbaum)', () => {
     expect(items[0]).not.toContain('repertoire.tree.transposition');
     expect(items[1]).toContain('repertoire.tree.transposition');
     expect(selected).not.toHaveBeenCalled();
+
+    fixture.componentRef.setInput('breadcrumbs', [{ san: 'd4', depth: 1 }]);
+    fixture.detectChanges();
+    expect(el.querySelector('.origin-list')).withContext('andere Stellung, gleicher Zug').toBeNull();
   });
 
   it('Seite kann Linienknopf und Leersatz selbst übernehmen', async () => {

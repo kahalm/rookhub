@@ -18,6 +18,8 @@ export class TreePopularityService implements OnDestroy {
   private readonly request = new LatestRequest();
 
   readonly position = signal<ExplorerPosition | null>(null);
+  /** Stellung, zu der `position` und `note` gehören. */
+  readonly fen = signal<string | null>(null);
   readonly loading = signal(false);
   /** i18n-Key eines Hinweises (Token fehlt, Lichess bremst, Fehler); null = keiner. */
   readonly note = signal<string | null>(null);
@@ -34,6 +36,7 @@ export class TreePopularityService implements OnDestroy {
     ), {
       next: ({ r, key }) => {
         this.loading.set(false);
+        this.fen.set(fen);
         if (r.status === 'ok') this.cache.set(key, r);
         this.note.set(r.status === 'tokenMissing' ? 'repertoire.tree.popToken'
           : r.status === 'tokenInvalid' ? 'repertoire.holes.tokenInvalid'
@@ -44,6 +47,7 @@ export class TreePopularityService implements OnDestroy {
       },
       error: () => {
         this.loading.set(false);
+        this.fen.set(fen);
         this.note.set('repertoire.tree.popFailed');
         this.position.set(null);
       },

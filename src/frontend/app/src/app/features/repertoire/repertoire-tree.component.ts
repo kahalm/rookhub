@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input, output } from '@angular/core';
+import { Component, Input, OnChanges, Output, EventEmitter, SimpleChanges, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -131,7 +131,7 @@ export interface TreeCrumb { san: string; depth: number; }
   `,
   styles: [`
     :host { display: block; height: 100%; }
-    .tree-container { display: flex; flex-direction: column; height: 100%; }
+    .tree-container { display: flex; flex-direction: column; height: 100%; max-height: inherit; }
     .breadcrumbs {
       display: flex;
       align-items: center;
@@ -198,7 +198,7 @@ export interface TreeCrumb { san: string; depth: number; }
     .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
   `]
 })
-export class RepertoireTreeComponent {
+export class RepertoireTreeComponent implements OnChanges {
   @Input() children: readonly TreeMove[] = [];
   @Input() breadcrumbs: readonly TreeCrumb[] = [];
   /** Zugstatistik der aktuellen Stellung (Explorer); null = keine. */
@@ -223,6 +223,10 @@ export class RepertoireTreeComponent {
   @Output() goToDepth = new EventEmitter<number>();
   /** „Linien dieser Stellung“: Linienliste auf die aktuelle Baum-Stellung filtern. */
   readonly filterLines = output<void>();
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['breadcrumbs']) this.openOrigin = null;   // derselbe Zug an einer anderen Stellung hat andere Herkunft
+  }
 
   /** Wie oft dieser Zug in der aktuellen Stellung gespielt wird — „—", wenn der Explorer ihn nicht
    *  führt (kaum gespielt), null ohne Statistik. */

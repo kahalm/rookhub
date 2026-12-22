@@ -5,6 +5,7 @@ import { CourseBrowseComponent } from './courses/course-browse.component';
 import { RepertoireListComponent } from './repertoire/repertoire-list.component';
 import { RepertoireDetailComponent } from './repertoire/repertoire-detail.component';
 import { RepertoireTrainerComponent } from './repertoire/repertoire-trainer.component';
+import { MergedTreeComponent } from './repertoire/merged-tree/merged-tree.component';
 import { WorksheetListComponent } from './worksheets/worksheet-list.component';
 import { GuessListComponent } from './guess/guess-list.component';
 import { AdminComponent } from './admin/admin.component';
@@ -41,6 +42,7 @@ const PAGES: [string, Type<unknown>, string][] = [
   ['Repertoireliste', RepertoireListComponent, 'repertoire-container'],
   ['Repertoire-Detail', RepertoireDetailComponent, 'detail-container'],
   ['Repertoire-Trainer', RepertoireTrainerComponent, 'trainer'],
+  ['Gesamtbaum', MergedTreeComponent, 'merged-tree'],
   ['Aufgabenblätter', WorksheetListComponent, 'wl-page'],
   // a1-rk-games-ultrawide-schmal: vorher fest 1040 px.
   ['Gespeicherte Partien', GamesListComponent, 'games-page'],
@@ -104,6 +106,7 @@ const WIDE_PAGES: [string, Type<unknown>, string][] = [
   ['Spielervorbereitung', PrepPlayerComponent, 'prep'],
   // a1-rk-trainer-ultrawide-brett: Repertoire-Trainer ist eine Brettseite.
   ['Repertoire-Trainer', RepertoireTrainerComponent, 'trainer'],
+  ['Gesamtbaum', MergedTreeComponent, 'merged-tree'],
   // a1-rk-endless-verlauf-ultrawide (Tabellenseite) / a1-rk-ws-detail-bretter-klein (Aufgabenblatt bearbeiten).
   ['Endlos-Verlauf', EndlessHistoryComponent, 'history-container'],
   ['Aufgabenblatt bearbeiten', WorksheetDetailComponent, 'wd-page'],

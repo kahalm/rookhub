@@ -42,6 +42,8 @@ export const routes: Routes = [
   // Abweichungs-Trainer (0.892.0): gehört zu keinem einzelnen Repertoire — VOR 'repertoires/:id'; Rechte prüft die API
   // (prep.view bzw. league.view je Gegner-Quelle), daher nur Anmeldung + Menüpunkt wie die Repertoires.
   { path: 'repertoires/deviations', loadComponent: () => import('./features/repertoire/deviations/deviation-trainer.component').then(m => m.DeviationTrainerComponent), canActivate: [authGuard, menuGuard('repertoires')] },
+  // Gesamtbaum über alle Repertoires: VOR 'repertoires/:id'
+  { path: 'repertoires/tree', loadComponent: () => import('./features/repertoire/merged-tree/merged-tree.component').then(m => m.MergedTreeComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/train', loadComponent: () => import('./features/repertoire/repertoire-trainer.component').then(m => m.RepertoireTrainerComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/flashcards', loadComponent: () => import('./features/courses/flashcards/flashcards.component').then(m => m.FlashcardsComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id', loadComponent: () => import('./features/repertoire/repertoire-detail.component').then(m => m.RepertoireDetailComponent), canActivate: [authGuard, menuGuard('repertoires')] },

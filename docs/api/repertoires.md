@@ -254,6 +254,16 @@ Linie vorkommt, egal über welche Zugfolge.
 - Fehler: 400 `{ message, code }` mit `invalid_fen` bzw. `invalid_color`. Matt und Patt liefern eine leere Zugliste. Kein eigenes
   Rate-Limit, wie `position-lookup`.
 
+**Seite** `/repertoires/tree` (`features/repertoire/merged-tree/`), Knopf „Gesamtbaum“ in der Übersicht:
+
+- **Zugpfad** in der Adresse (`?moves=e4,c5`, SAN ohne Schachzeichen). Er wird Zug für Zug nachgespielt und beim ersten ungültigen
+  gekürzt. Jeder Zug ist ein Verlaufseintrag; ein Farbwechsel ersetzt den aktuellen und behält die Stellung.
+- **Farbe und Auswahl** je Nutzer unter `repertoire.mergedTree` (`{ color, include, exclude }`, siehe
+  `anzeige-zustand-einer-seite-je-nutzer.md`). `?color=` geht beim Öffnen vor. Ließ sich der Stand nicht lesen, wird in dieser
+  Sitzung nichts gespeichert und die Seite sagt es. Ids gelöschter Repertoires fallen beim nächsten Speichern heraus.
+- **Antworten** merkt sich die Seite je Stellung, Farbe und Auswahl, unvollständige (`pending`) nicht: dafür fragt sie alle 5 s
+  nach, höchstens 12-mal je Stellung.
+
 ## Stellungssuche: nur die Stellung zählt (1.050.0)
 
 Wunsch 29.11. („Überall, wo man Stellungen in seinem Repertoire suchen kann, soll nur die Stellung (FEN) zählen, nicht die

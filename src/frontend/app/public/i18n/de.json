@@ -1661,6 +1661,30 @@
       "pgnCopied": "PGN kopiert",
       "offline": "Braucht eine Verbindung",
       "unreadable": "Hier gibt es noch nichts zu teilen."
+    },
+    "mergedTree": {
+      "title": "Gesamtbaum",
+      "help": "Alle gewählten Repertoires einer Farbe als ein Baum. Es zählt die Stellung, nicht die Zugfolge: Gleiche Stellungen aus verschiedenen Repertoires fallen zusammen, und an jedem Zug steht, woher er kommt.",
+      "button": "Repertoires ({{selected}} von {{total}})",
+      "buttonShort": "{{selected}} von {{total}}",
+      "choose": "Repertoires wählen",
+      "chooseHint": "Neue eigene Repertoires sind von selbst dabei. Geteilte und Vorbereitungen wählst du einzeln dazu.",
+      "groupOwn": "Eigene",
+      "groupPrep": "Vorbereitungen",
+      "prepBadge": "Prep",
+      "apply": "{{selected}} von {{total}} übernehmen",
+      "pending": "{{count}} Repertoires fehlen noch, sie werden gerade eingelesen. Der Baum ergänzt sich von selbst.",
+      "pendingOne": "{{count}} Repertoire fehlt noch, es wird gerade eingelesen. Der Baum ergänzt sich von selbst.",
+      "notSaved": "Farbe und Auswahl lassen sich gerade nicht speichern. Deine Änderungen gelten nur, bis du die Seite neu lädst.",
+      "loadFailed": "Der Gesamtbaum konnte nicht geladen werden.",
+      "noRepertoires": "Du hast noch keine Repertoires.",
+      "noneSelected": "Es ist kein Repertoire ausgewählt.",
+      "noLinesWhite": "In deiner Auswahl gibt es keine Linien für Weiß.",
+      "noLinesBlack": "In deiner Auswahl gibt es keine Linien für Schwarz.",
+      "unknown": "Diese Stellung kommt in deiner Auswahl nicht vor.",
+      "unknownWithMoves": "Diese Stellung kommt in deiner Auswahl nicht vor. Die Züge führen in Stellungen, die du kennst.",
+      "end": "Hier endet dein Repertoire.",
+      "notHere": "{{san}} steht in deiner Auswahl hier nicht."
     }
   },
   "tournaments": {

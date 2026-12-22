@@ -1292,6 +1292,30 @@
       "pgnCopied": "PGN másolva",
       "offline": "Kapcsolat szükséges",
       "unreadable": "Itt még nincs mit megosztani."
+    },
+    "mergedTree": {
+      "title": "Közös fa",
+      "help": "Az egyik szín összes kiválasztott repertoárja egyetlen faként. Az állás számít, nem a lépéssorrend: a különböző repertoárok azonos állásai összeolvadnak, és minden lépésnél látszik, honnan származik.",
+      "button": "Repertoárok ({{selected}} / {{total}})",
+      "buttonShort": "{{selected}} / {{total}}",
+      "choose": "Repertoárok kiválasztása",
+      "chooseHint": "Az új saját repertoárjaid maguktól bekerülnek. A megosztottakat és a felkészüléseket egyenként adhatod hozzá.",
+      "groupOwn": "Saját",
+      "groupPrep": "Felkészülések",
+      "prepBadge": "Prep",
+      "apply": "{{selected}} / {{total}} alkalmazása",
+      "pending": "{{count}} repertoár még hiányzik, beolvasásuk folyamatban van. A fa magától kiegészül.",
+      "pendingOne": "{{count}} repertoár még hiányzik, beolvasása folyamatban van. A fa magától kiegészül.",
+      "notSaved": "A szín és a kiválasztás most nem menthető. A módosításaid csak az oldal újratöltéséig érvényesek.",
+      "loadFailed": "A közös fa nem tölthető be.",
+      "noRepertoires": "Még nincs repertoárod.",
+      "noneSelected": "Nincs kiválasztott repertoár.",
+      "noLinesWhite": "A kiválasztásodban nincsenek vonalak világosnak.",
+      "noLinesBlack": "A kiválasztásodban nincsenek vonalak sötétnek.",
+      "unknown": "Ez az állás nem fordul elő a kiválasztásodban.",
+      "unknownWithMoves": "Ez az állás nem fordul elő a kiválasztásodban. A lépések általad ismert állásokba vezetnek.",
+      "end": "Itt ér véget a repertoárod.",
+      "notHere": "{{san}} itt nem szerepel a kiválasztásodban."
     }
   },
   "tournaments": {
