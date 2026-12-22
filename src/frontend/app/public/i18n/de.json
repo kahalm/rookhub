@@ -1684,7 +1684,10 @@
       "unknown": "Diese Stellung kommt in deiner Auswahl nicht vor.",
       "unknownWithMoves": "Diese Stellung kommt in deiner Auswahl nicht vor. Die Züge führen in Stellungen, die du kennst.",
       "end": "Hier endet dein Repertoire.",
-      "notHere": "{{san}} steht in deiner Auswahl hier nicht."
+      "notHere": "{{san}} steht in deiner Auswahl hier nicht.",
+      "sortBy": "Sortieren nach",
+      "sortLines": "Linien",
+      "sortPopularity": "Beliebtheit"
     }
   },
   "tournaments": {

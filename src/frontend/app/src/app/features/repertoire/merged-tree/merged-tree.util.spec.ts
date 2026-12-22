@@ -1,5 +1,6 @@
+import type { ExplorerPosition } from '../repertoire-explorer.service';
 import {
-  DEFAULT_SCOPE, MAX_STEPS, isSelected, movesParam, parseScope, pruneScope, replayMoves, requestKey, scopeForSelection,
+  DEFAULT_SCOPE, MAX_STEPS, isSelected, movesParam, parseScope, pruneScope, replayMoves, requestKey, scopeForSelection, sortByPopularity,
 } from './merged-tree.util';
 
 describe('merged-tree.util', () => {
@@ -55,6 +56,13 @@ describe('merged-tree.util', () => {
 
   it('pruneScope wirft unbekannte Ids weg', () => {
     expect(pruneScope({ color: 'w', include: [2, 99], exclude: [1, 98] }, all)).toEqual({ color: 'w', include: [2], exclude: [1] });
+  });
+
+  it('sortByPopularity: meiste Partien zuerst, Schachzeichen egal, ohne Partien am Ende in alter Reihenfolge', () => {
+    const moves = ['a3', 'Bb5+', 'h3', 'e4'].map(san => ({ san }));
+    const pop = { moves: [{ san: 'e4', games: 5 }, { san: 'Bb5', games: 9 }] } as unknown as ExplorerPosition;
+    expect(sortByPopularity(moves, pop).map(m => m.san)).toEqual(['Bb5+', 'e4', 'a3', 'h3']);
+    expect(sortByPopularity(moves, null)).toBe(moves);
   });
 
   it('requestKey hängt an e.p.-Feld, Farbe und Auswahl, nicht an Zugzählern und Reihenfolge', () => {

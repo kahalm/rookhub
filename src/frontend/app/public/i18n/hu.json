@@ -1315,7 +1315,10 @@
       "unknown": "Ez az állás nem fordul elő a kiválasztásodban.",
       "unknownWithMoves": "Ez az állás nem fordul elő a kiválasztásodban. A lépések általad ismert állásokba vezetnek.",
       "end": "Itt ér véget a repertoárod.",
-      "notHere": "{{san}} itt nem szerepel a kiválasztásodban."
+      "notHere": "{{san}} itt nem szerepel a kiválasztásodban.",
+      "sortBy": "Rendezés",
+      "sortLines": "Vonalak",
+      "sortPopularity": "Népszerűség"
     }
   },
   "tournaments": {

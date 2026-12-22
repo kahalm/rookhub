@@ -34,7 +34,8 @@ import { TreePopularityService } from '../tree-popularity.service';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
 import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.component';
 import {
-  DEFAULT_SCOPE, TreeStep, isSelected, movesParam, parseColor, pruneScope, replayMoves, requestKey, scopeForSelection,
+  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, movesParam, parseColor, pruneScope, readTreeSort, replayMoves, requestKey,
+  scopeForSelection, sortByPopularity, writeTreeSort,
 } from './merged-tree.util';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
@@ -91,6 +92,7 @@ export class MergedTreeComponent implements OnInit {
   readonly loading = signal(false);
   readonly error = signal<unknown>(null);
   readonly arrowsOn = signal(readTreeArrowsOn());
+  readonly sort = signal<TreeSort>(readTreeSort());
   readonly boardFullscreen = signal(false);
 
   private readonly key = computed(() => { const s = this.scope(); return s && requestKey(this.fen(), s); });
@@ -123,6 +125,8 @@ export class MergedTreeComponent implements OnInit {
       return prev && prev.source.answer === now.answer ? prev.value : null;
     },
   });
+
+  readonly shownMoves = computed(() => this.sort() === 'popularity' ? sortByPopularity(this.moves(), this.shownPopularity()) : this.moves());
 
   readonly arrows = computed(() => {
     if (this.stale() || !(this.arrowsOn() || this.boardFullscreen())) return [];
@@ -238,6 +242,11 @@ export class MergedTreeComponent implements OnInit {
   toggleArrows(): void {
     this.arrowsOn.update(on => !on);
     writeTreeArrowsOn(this.arrowsOn());
+  }
+
+  setSort(sort: TreeSort): void {
+    this.sort.set(sort);
+    writeTreeSort(sort);
   }
 
   setColor(color: TrainColor): void {

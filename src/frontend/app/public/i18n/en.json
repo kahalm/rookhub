@@ -1684,7 +1684,10 @@
       "unknown": "This position does not occur in your selection.",
       "unknownWithMoves": "This position does not occur in your selection. The moves lead to positions you know.",
       "end": "Your repertoire ends here.",
-      "notHere": "{{san}} is not in your selection here."
+      "notHere": "{{san}} is not in your selection here.",
+      "sortBy": "Sort by",
+      "sortLines": "Lines",
+      "sortPopularity": "Popularity"
     }
   },
   "tournaments": {

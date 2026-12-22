@@ -44,7 +44,10 @@ describe('MergedTreeComponent', () => {
   const answer = (fen: string): MergedTreeResult =>
     fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
 
+  let position: () => unknown;
+
   function setup(saved: unknown = null): void {
+    position = () => of({ status: 'ok', total: 0, moves: [] });
     resyncs = 0;
     mergedTree = jasmine.createSpy('mergedTree').and.callFake((fen: string) => of(answer(fen)));
     save = jasmine.createSpy('save').and.returnValue(of(true));
@@ -59,7 +62,7 @@ describe('MergedTreeComponent', () => {
         { provide: SnackbarService, useValue: { quick } },
         { provide: RepertoireExplorerService, useValue: {
           effectiveSettings: () => of({ source: 'local', database: 'masters', ratings: [], speeds: [] }),
-          position: () => of({ status: 'ok', total: 0, moves: [] }),
+          position: () => position(),
         } },
       ],
     });
@@ -82,7 +85,7 @@ describe('MergedTreeComponent', () => {
   const items = () => [...el().querySelectorAll<HTMLElement>('.child-item')];
   const lastCall = () => mergedTree.calls.mostRecent().args as [string, RepertoireScope];
 
-  afterEach(() => localStorage.removeItem('rh.repertoire.treeArrows'));
+  afterEach(() => { localStorage.removeItem('rh.repertoire.treeArrows'); localStorage.removeItem('rh.repertoire.treeSort'); });
 
   it('öffnet mit der Grundstellung, ein Klick spielt den Zug und schreibt ihn in die Adresse', fakeAsync(() => {
     setup(); open();
@@ -243,6 +246,30 @@ describe('MergedTreeComponent', () => {
     page.chooseRepertoires(); settle();
     expect(save).not.toHaveBeenCalled();
     expect(mergedTree).toHaveBeenCalledTimes(1);
+  }));
+
+  it('Sortierung wechselt sofort zwischen Linien und Beliebtheit, ohne neu zu laden, und bleibt gemerkt', fakeAsync(() => {
+    setup();
+    position = () => of({ status: 'ok', total: 10, moves: [{ san: 'd4', games: 9 }, { san: 'e4', games: 1 }] });
+    open();
+    const sans = () => items().map(i => i.querySelector('.child-san')!.textContent!.trim());
+    const toggle = (i: number) => { el().querySelectorAll<HTMLButtonElement>('.sort mat-button-toggle button')[i].click(); settle(); };
+    expect(sans()).withContext('Vorgabe: Reihenfolge des Servers').toEqual(['e4', 'd4']);
+    toggle(1);
+    expect(sans()).toEqual(['d4', 'e4']);
+    expect(localStorage.getItem('rh.repertoire.treeSort')).toBe('popularity');
+    toggle(0);
+    expect(sans()).toEqual(['e4', 'd4']);
+    expect(mergedTree).toHaveBeenCalledTimes(1);
+  }));
+
+  it('gemerkte Sortierung nach Beliebtheit: ohne Statistik gilt die Reihenfolge nach Linien', fakeAsync(() => {
+    localStorage.setItem('rh.repertoire.treeSort', 'popularity');
+    setup();
+    position = () => of({ status: 'failed', total: 0, moves: [] });
+    open();
+    expect(page.sort()).toBe('popularity');
+    expect(page.shownMoves().map(m => m.san)).toEqual(['e4', 'd4']);
   }));
 
   it('„Linien dieser Stellung“ erst nach dem ersten Zug', fakeAsync(() => {

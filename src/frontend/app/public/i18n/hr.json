@@ -1684,7 +1684,10 @@
       "unknown": "Ova se pozicija ne pojavljuje u tvom odabiru.",
       "unknownWithMoves": "Ova se pozicija ne pojavljuje u tvom odabiru. Potezi vode u pozicije koje poznaješ.",
       "end": "Ovdje završava tvoj repertoar.",
-      "notHere": "{{san}} ovdje nije u tvom odabiru."
+      "notHere": "{{san}} ovdje nije u tvom odabiru.",
+      "sortBy": "Poredaj po",
+      "sortLines": "Linije",
+      "sortPopularity": "Popularnost"
     }
   },
   "tournaments": {

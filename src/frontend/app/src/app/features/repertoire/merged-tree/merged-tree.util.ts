@@ -1,6 +1,8 @@
 import { Chess } from 'chess.js';
 import type { MergedTreeRepertoire, RepertoireScope } from '../../../core/repertoire.service';
 import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
+import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
+import type { ExplorerPosition } from '../repertoire-explorer.service';
 import { canonSan } from '../repertoire-tree-arrows.util';
 
 /** Ein gespielter Zug des Zugpfads; `fen` = Stellung danach, `san` ohne Schach- und Mattzeichen (so steht er in der Adresse). */
@@ -62,6 +64,23 @@ export function scopeForSelection(all: readonly Selectable[], selected: Readonly
 export function pruneScope(scope: RepertoireScope, all: readonly Selectable[]): RepertoireScope {
   const known = new Set(all.map(r => r.id));
   return { ...scope, include: scope.include.filter(id => known.has(id)), exclude: scope.exclude.filter(id => known.has(id)) };
+}
+
+/** Reihenfolge der Zugliste: Linien der Auswahl oder gespielte Partien. */
+export type TreeSort = 'lines' | 'popularity';
+
+/** Gerät merkt sich die Reihenfolge, wie „Pfeile im Baum“. */
+const TREE_SORT_KEY = 'rh.repertoire.treeSort';
+export function readTreeSort(): TreeSort { return readRaw(localStore(), TREE_SORT_KEY) === 'popularity' ? 'popularity' : 'lines'; }
+export function writeTreeSort(sort: TreeSort): void { writeRaw(localStore(), TREE_SORT_KEY, sort); }
+
+/** Häufig gespielte Züge zuerst. Der Server liefert nach Linien sortiert: das gilt bei Gleichstand, für Züge ohne Partien
+ *  (am Ende) und ganz ohne Statistik. */
+export function sortByPopularity<T extends { san: string }>(moves: readonly T[], popularity: ExplorerPosition | null): readonly T[] {
+  if (!popularity) return moves;
+  const games = new Map(popularity.moves.map(m => [canonSan(m.san), m.games]));
+  const of = (m: T) => games.get(canonSan(m.san)) ?? 0;
+  return [...moves].sort((a, b) => of(b) - of(a));
 }
 
 /** Schlüssel einer Anfrage: Stellung (mit e.p.-Feld, daraus entstehen Züge) plus Farbe und Auswahl. */
