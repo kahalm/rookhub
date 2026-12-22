@@ -4,7 +4,7 @@ import { ParsedGame, ParsedGameWithSource, START_FEN, parseGameVariations, parse
 import { PgnVariationMap } from '../../shared/pgn-viewer/pgn-variations';
 import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { lineKeyFromSans } from './repertoire-line-key.util';
-import { sideOfLastMove, TrainColor } from '../../shared/repertoire/repertoire-color.util';
+import { parseChessableColor, sideOfLastMove, TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { startNumbering } from './repertoire-move-format.util';
 
@@ -26,6 +26,8 @@ export interface RepertoireLine {
   startFen: string;
   /** Seite des letzten Halbzugs — Signal für die automatische Trainingsfarbe je Kapitel. */
   lastMoveSide: TrainColor | null;
+  /** Trainingsfarbe aus dem Kopf `[ChessableColor]` (null/fehlend = kein verwertbarer Kopf) — geht {@link lastMoveSide} vor. */
+  headerColor?: TrainColor | null;
 }
 
 const EMPTY_VARIATIONS: PgnVariationMap = {};
@@ -178,6 +180,7 @@ export class RepertoireViewerService {
       isInfo,
       startFen: game.fens[0],
       lastMoveSide: sideOfLastMove(game.fens[0], moves.length),
+      headerColor: parseChessableColor(game.headers['ChessableColor']),
     };
   }
 }

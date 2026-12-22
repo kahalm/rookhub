@@ -828,29 +828,33 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         !string.IsNullOrWhiteSpace(chapter) && GamesOrExercises.IsMatch(chapter.Trim());
 
     /// <summary>
-    /// Trainingsfarbe je Kapitel — der Spiegel von <c>chapterColorsOf</c> (<c>repertoire-color.util.ts</c>): die Seite, die in der
-    /// Mehrheit der Linien eines Kapitels den letzten Halbzug zieht; Gleichstand → die Gegenseite der Wurzel. Eigene Festlegungen
-    /// überschreiben das.
+    /// Trainingsfarbe je Kapitel — der Spiegel von <c>chapterColorsOf</c> (<c>repertoire-color.util.ts</c>): die Mehrheit der
+    /// <c>[ChessableColor]</c>-Köpfe eines Kapitels; ohne Kopf oder bei Gleichstand die Seite, die in der Mehrheit seiner Linien den
+    /// letzten Halbzug zieht; auch dort Gleichstand → die Gegenseite der Wurzel. Eigene Festlegungen überschreiben das.
     /// </summary>
     internal static Dictionary<string, char> ChapterColors(IEnumerable<ParsedSection> sections, IReadOnlyDictionary<string, char> overrides)
     {
-        var agg = new Dictionary<string, (int W, int B, char Root)>(StringComparer.Ordinal);
+        var agg = new Dictionary<string, (int W, int B, int HeaderW, int HeaderB, char Root)>(StringComparer.Ordinal);
         foreach (var s in sections)
         {
             var root = FenFields.WhiteToMove(s.StartFen ?? "") ? 'w' : 'b';
             var ch = Chapter(s);
-            if (!agg.TryGetValue(ch, out var a)) a = (0, 0, root);
+            if (!agg.TryGetValue(ch, out var a)) a = (0, 0, 0, 0, root);
             if (s.Moves.Count > 0)
             {
                 var last = (s.Moves.Count - 1) % 2 == 0 ? root : root == 'w' ? 'b' : 'w';
-                a = last == 'w' ? (a.W + 1, a.B, a.Root) : (a.W, a.B + 1, a.Root);
+                if (last == 'w') a.W++; else a.B++;
             }
+            if (s.ChessableColor == 'w') a.HeaderW++;
+            else if (s.ChessableColor == 'b') a.HeaderB++;
             agg[ch] = a;
         }
-        var res = agg.ToDictionary(x => x.Key, x => x.Value.W > x.Value.B ? 'w' : x.Value.B > x.Value.W ? 'b' : x.Value.Root == 'w' ? 'b' : 'w',
-            StringComparer.Ordinal);
+        var res = agg.ToDictionary(x => x.Key, x => Majority(x.Value.HeaderW, x.Value.HeaderB) ?? Majority(x.Value.W, x.Value.B)
+            ?? (x.Value.Root == 'w' ? 'b' : 'w'), StringComparer.Ordinal);
         foreach (var (k, v) in overrides) res[k] = v;
         return res;
+
+        static char? Majority(int white, int black) => white > black ? 'w' : black > white ? 'b' : null;
     }
 
     /// <summary>Eigene Festlegungen aus der Adresse bzw. dem Rumpf — flach (<c>{ "Kapitel": "w" }</c>) oder je Repertoire

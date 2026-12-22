@@ -147,6 +147,22 @@ describe('RepertoireLinesComponent trained color per chapter', () => {
     expect(c.chapterColor(groups.find(g => g.chapter === 'B')!)).toBe('b');
   });
 
+  it('[ChessableColor] schlägt den letzten Halbzug, eigene Festlegung schlägt beides (wie im Trainer)', () => {
+    const viewer = new RepertoireViewerService();
+    // endet mit Schwarz → ohne Kopf Schwarz
+    viewer.loadPgn('[Event "x"]\n[White "?"]\n[Black "Kopf"]\n[ChessableColor "white"]\n\n1. e4 e5 *\n\n'
+      + '[Event "x"]\n[White "?"]\n[Black "Ohne"]\n\n1. e4 e5 *\n');
+    const c = makeComponent();
+    c.repertoireId = 7;
+    c.ngOnInit();
+    c.lines = viewer.lines;
+    const group = (chapter: string) => c.chapterGroups().find(g => g.chapter === chapter)!;
+    expect(c.chapterColor(group('Kopf'))).toBe('w');
+    expect(c.chapterColor(group('Ohne'))).toBe('b');
+    c.setChapterColor(group('Kopf'), 'b');
+    expect(c.chapterColor(group('Kopf'))).toBe('b');
+  });
+
   it('setChapterColor persists an override that wins over auto-detection', () => {
     const c = makeComponent();
     c.repertoireId = 7;

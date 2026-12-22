@@ -10,8 +10,11 @@ public sealed record PgnMove(string San, List<List<PgnMove>> Variations);
 /// cref="Black"/> sind <c>null</c>, wenn der Header fehlt.
 /// <para><see cref="IsChessableLine"/>: der Abschnitt trägt einen <c>[ChessableOid]</c>-Kopf — eine Chessable-Linie. Dort ist
 /// die HAUPTLINIE der trainierte Zugweg; Klammer-Varianten sind Erklärungen des Autors („der andere Hauptzug wäre 5…Db6“) und
-/// gehören nicht zum Repertoire (siehe <see cref="Repertoires.RepertoireReach.Build"/>).</para></summary>
-public sealed record ParsedSection(string? White, string? Black, string? StartFen, List<PgnMove> Moves, bool IsChessableLine = false);
+/// gehören nicht zum Repertoire (siehe <see cref="Repertoires.RepertoireReach.Build"/>).</para>
+/// <para><see cref="ChessableColor"/>: trainierte Seite aus dem Kopf <c>[ChessableColor]</c> (<c>'w'</c>/<c>'b'</c>);
+/// <c>null</c> = Kopf fehlt oder ist unlesbar.</para></summary>
+public sealed record ParsedSection(string? White, string? Black, string? StartFen, List<PgnMove> Moves, bool IsChessableLine = false,
+    char? ChessableColor = null);
 
 /// <summary>
 /// DER PGN-Baumparser des Servers: Abschnitte trennen, Movetext herausschneiden, tokenisieren,
@@ -44,6 +47,7 @@ public static class PgnMoveTree
     private static readonly Regex WhiteHeaderRegex = new(@"^\[White\s+""([^""]*)""\]", RegexOptions.Compiled | RegexOptions.Multiline);
     private static readonly Regex BlackHeaderRegex = new(@"^\[Black\s+""([^""]*)""\]", RegexOptions.Compiled | RegexOptions.Multiline);
     private static readonly Regex ChessableOidHeaderRegex = new(@"^\[ChessableOid\s+""[^""]*""\]", RegexOptions.Compiled | RegexOptions.Multiline);
+    private static readonly Regex ChessableColorHeaderRegex = new(@"^\[ChessableColor\s+""([^""]*)""\]", RegexOptions.Compiled | RegexOptions.Multiline);
     // Chessable-Importe (via piratechess) tragen je Linie die Startstellung der Variante im
     // [FEN]-Header. Ohne ihn beginnt der Walk in der Grundstellung: der erste Zug ist dort illegal
     // (Linie fehlt still im Positions-Set) oder zufällig legal — dann gelten FALSCHE Stellungen als
@@ -84,10 +88,20 @@ public static class PgnMoveTree
                 black.Success ? black.Groups[1].Value.Trim() : null,
                 StartFenOf(section),
                 moves,
-                ChessableOidHeaderRegex.IsMatch(section)));
+                ChessableOidHeaderRegex.IsMatch(section),
+                ChessableColorOf(section)));
         }
         return sections;
     }
+
+    /// <summary>Wert von <c>[ChessableColor]</c> — dieselben Schreibweisen wie <c>parseChessableColor</c> im Client.</summary>
+    private static char? ChessableColorOf(string section) =>
+        ChessableColorHeaderRegex.Match(section).Groups[1].Value.Trim().ToLowerInvariant() switch
+        {
+            "white" or "w" => 'w',
+            "black" or "b" => 'b',
+            _ => null,
+        };
 
     /// <summary>Der Movetext eines Abschnitts: Headers sind Zeilen, die mit '[' beginnen und mit ']'
     /// enden; danach kommt der Rest. „;"-Zeilenkommentare fallen hier schon zeilenweise weg
