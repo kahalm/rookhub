@@ -10,7 +10,7 @@ import { Subscription, TimeoutError, timeout } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import {
   RepertoireService, RepertoirePositionMatch, RepertoireLineMatch,
-  RepertoirePositionTree, PositionTreeNode,
+  RepertoirePositionTree, PositionTreeNode, RepertoireScope,
   SimilarPositionMatch,
 } from '../../core/repertoire.service';
 import { ChapterGroup, LineKeyResolver, chapterGroups, treeAsMatch, treeNodeAsLine } from './repertoire-line-link';
@@ -67,6 +67,9 @@ export function isTimeoutError(err: unknown): boolean {
  * Schlange veralteter Scans aufzubauen. Ein abgelaufenes Zeitbudget (`truncated`) und eine Absage
  * wegen zu vieler Anfragen (429) bekommen je einen eigenen Hinweis.
  *
+ * Mit `scope` (Gesamtbaum, „Linien dieser Stellung“) zählen nur Linien dieser Farbe und Auswahl; dann gibt es nur die Liste,
+ * weil Baum und Ähnlich beides nicht kennen.
+ *
  * Der Ziel-`lineKey` kommt aus dem CLIENT-Parse des Repertoire-PGN (`repertoire-line-link.ts`).
  * Eingebunden in Analyse, PGN-Viewer (Recap-Dialog) und die geteilte-Partie-Seite; blendet sich für
  * nicht eingeloggte Besucher komplett aus (Repertoires sind pro-Nutzer).
@@ -86,18 +89,19 @@ export function isTimeoutError(err: unknown): boolean {
           <!-- Als Zeile (Seitenspalte der Partieseite): gleich wie „Ähnliche Meisterpartien" darunter. -->
           <button type="button" class="pr-toggle pr-row" (click)="toggle()" [disabled]="!fen" [attr.aria-expanded]="open">
             <mat-icon>menu_book</mat-icon>
-            <span class="pr-row-label">{{ 'positionInReps.button' | translate }}</span>
+            <span class="pr-row-label">{{ labelKey() | translate }}</span>
             <mat-icon class="pr-chevron">{{ open ? 'expand_less' : 'expand_more' }}</mat-icon>
           </button>
         } @else {
           <button mat-stroked-button class="pr-toggle" (click)="toggle()" [disabled]="!fen">
             <mat-icon>menu_book</mat-icon>
-            {{ 'positionInReps.button' | translate }}
+            {{ labelKey() | translate }}
           </button>
         }
 
         @if (open) {
           <div class="pr-panel">
+            @if (!scope()) {
             <div class="pr-modes">
               <button class="pr-mode" type="button" [class.pr-mode-on]="mode === 'list'" (click)="setMode('list')"
                       [matTooltip]="'positionInReps.mode.list' | translate">
@@ -112,6 +116,7 @@ export function isTimeoutError(err: unknown): boolean {
                 <mat-icon>compare</mat-icon>
               </button>
             </div>
+            }
 
             @if (loading) {
               <div class="pr-muted"><mat-spinner diameter="16"></mat-spinner> {{ 'positionInReps.loading' | translate }}</div>
@@ -178,7 +183,7 @@ export function isTimeoutError(err: unknown): boolean {
                 <div class="pr-muted pr-note pr-pending">{{ 'positionInReps.pending' | translate:{ count: pendingRepertoires } }}</div>
               }
               @if (repertoires.length === 0) {
-              <div class="pr-muted">{{ 'positionInReps.none' | translate }}</div>
+              <div class="pr-muted">{{ (scope() ? 'repertoire.mergedTree.unknown' : 'positionInReps.none') | translate }}</div>
               } @else {
               @if (inAll) {
                 <div class="pr-count pr-all">{{ 'positionInReps.inAll' | translate:{ count: repertoires.length } }} · {{ (totalLines === 1 ? 'positionInReps.linesCountOne' : 'positionInReps.linesCount') | translate:{ count: totalLines } }}</div>
@@ -249,6 +254,10 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   @Output() playMoves = new EventEmitter<string[]>();
   /** Im Reiter „In welchen Repertoires?" des Analysebretts (1.139.0): ohne eigenen Knopf, gleich offen. */
   readonly embedded = input(false);
+  /** Nur Linien dieser Farbe und Auswahl (Gesamtbaum); `null` = alle lesbaren Repertoires. */
+  readonly scope = input<RepertoireScope | null>(null);
+  /** Beschriftung des Knopfs. */
+  readonly labelKey = input('positionInReps.button');
 
   readonly autoOpenMax = AUTO_OPEN_MAX;
   open = false;
@@ -304,6 +313,8 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   get blackToMove(): boolean { return !whiteToMove(this.fen); }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (this.scope()) this.mode = 'list';   // die gemerkte Sicht der übrigen Seiten bleibt unberührt
+    if (changes['scope'] && this.open && this.fen) { this.load(true); return; }
     if (this.embedded() && !this.open && this.fen) { this.open = true; this.load(); return; }
     if (!changes['fen']) return;
     // Der eingegebene Zug hängt an der ANKER-Stellung: „Nd5" ist nach dem Durchklicken ein
@@ -394,7 +405,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
       return;
     }
 
-    this.pending = this.repertoireService.lookupPosition(this.fen).pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
+    this.pending = this.repertoireService.lookupPosition(this.fen, this.scope() ?? undefined).pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
       next: (res) => {
         if (myReq !== this.reqId) return; // veraltete Antwort verwerfen
         this.repertoires = res.repertoires ?? [];
@@ -449,7 +460,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   /** Steht die Stellung in JEDEM lesbaren Repertoire (Grundstellung, sehr frühe Stellungen)? Dann sagt der Kopf
    * „in allen N Repertoires" statt einer Liste, die man ohnehin nicht liest. */
   get inAll(): boolean {
-    return this.repertoires.length > 1 && this.pendingRepertoires === 0 && this.repertoires.length >= this.readableRepertoires;
+    return !this.scope() && this.repertoires.length > 1 && this.pendingRepertoires === 0 && this.repertoires.length >= this.readableRepertoires;
   }
 
   isLoadingMore(id: number): boolean { return this.loadingMore.has(id); }
@@ -459,7 +470,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     if (this.loadingMore.has(rep.repertoireId) || rep.lines.length >= lineCountOf(rep)) return;
     const fen = this.loadedFen;
     this.loadingMore.add(rep.repertoireId);
-    this.repertoireService.lookupPosition(fen, { repertoireId: rep.repertoireId, skip: rep.lines.length, take: MORE_LINES_PAGE })
+    this.repertoireService.lookupPosition(fen, { repertoireId: rep.repertoireId, skip: rep.lines.length, take: MORE_LINES_PAGE, ...this.scope() })
       .pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
         next: (res) => {
           this.loadingMore.delete(rep.repertoireId);

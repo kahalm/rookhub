@@ -727,5 +727,41 @@ describe('findSection', () => {
     expect(findSection(sections, { chapter: 'X', lineName: 'y', gameIndex: 2 })).toBe(sections[2]);
     expect(findSection(sections, { chapter: 'X', lineName: 'y', gameIndex: 9 })).toBeNull();
   });
+
+  it('mit scope (Gesamtbaum): nur die Liste, Farbe und Auswahl gehen mit, ein Wechsel lädt neu', () => {
+    localStorage.setItem('rookhub_position_reps_mode', 'tree');
+    const lookupPosition = jasmine.createSpy('lookupPosition').and.returnValue(of({
+      repertoires: [{
+        repertoireId: 7, repertoireName: 'Rep 7', kind: 'Opening', shared: false, lineCount: 40,
+        lines: [0, 1, 2].map(gameIndex => ({ chapter: 'A', lineName: `L${gameIndex}`, gameIndex, ply: 3 })),
+      }], totalLines: 40, readableRepertoires: 1,
+    }));
+    const lookupPositionTree = jasmine.createSpy('lookupPositionTree');
+    TestBed.configureTestingModule({
+      imports: [PositionRepertoiresComponent],
+      providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: RepertoireService, useValue: { lookupPosition, lookupPositionTree } }],
+    });
+    const f = TestBed.createComponent(PositionRepertoiresComponent);
+    const fen = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+    const scope = { color: 'w' as const, include: [], exclude: [4] };
+    f.componentRef.setInput('fen', fen);
+    f.componentRef.setInput('scope', scope);
+    f.detectChanges();
+    f.nativeElement.querySelector('.pr-toggle').click();
+    f.detectChanges();
+    expect(lookupPosition).toHaveBeenCalledOnceWith(fen, scope);
+    expect(lookupPositionTree).not.toHaveBeenCalled();
+    expect(f.nativeElement.querySelector('.pr-modes')).toBeNull();
+
+    f.nativeElement.querySelector('.pr-more').click();
+    expect(lookupPosition.calls.mostRecent().args[1]).toEqual({ repertoireId: 7, skip: 3, take: MORE_LINES_PAGE, ...scope });
+
+    f.componentRef.setInput('scope', { ...scope, color: 'b' });
+    f.detectChanges();
+    expect(lookupPosition.calls.mostRecent().args).toEqual([fen, { ...scope, color: 'b' }]);
+    expect(localStorage.getItem('rookhub_position_reps_mode')).withContext('gemerkte Sicht unberührt').toBe('tree');
+  });
 });
 

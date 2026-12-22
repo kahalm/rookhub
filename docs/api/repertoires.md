@@ -263,6 +263,8 @@ Linie vorkommt, egal über welche Zugfolge.
   Sitzung nichts gespeichert und die Seite sagt es. Ids gelöschter Repertoires fallen beim nächsten Speichern heraus.
 - **Antworten** merkt sich die Seite je Stellung, Farbe und Auswahl, unvollständige (`pending`) nicht: dafür fragt sie alle 5 s
   nach, höchstens 12-mal je Stellung.
+- **„Linien dieser Stellung“** ist das Panel „In welchen Repertoires?“ mit `color`, `include` und `exclude`; an der Grundstellung
+  fehlt es, weil der Index sie für normale Linien nicht kennt.
 
 ## Stellungssuche: nur die Stellung zählt (1.050.0)
 

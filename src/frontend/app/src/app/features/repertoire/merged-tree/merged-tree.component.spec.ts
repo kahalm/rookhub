@@ -10,7 +10,7 @@ import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ViewStateService } from '../../../core/view-state.service';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
-import { PENDING_POLL_MAX, PENDING_POLL_MS } from '../position-repertoires.component';
+import { PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent } from '../position-repertoires.component';
 import { RepertoireExplorerService } from '../repertoire-explorer.service';
 import { MergedTreeComponent } from './merged-tree.component';
 
@@ -22,6 +22,11 @@ class FakeBoardComponent {
   readonly playable = input(false); readonly arrows = input<unknown[]>([]);
   readonly fullscreenChange = output<boolean>(); readonly userMove = output<UserBoardMove>();
   resync(): void { resyncs++; }
+}
+
+@Component({ selector: 'app-position-repertoires', standalone: true, template: '' })
+class FakeLinesComponent {
+  readonly appearance = input(''); readonly labelKey = input(''); readonly fen = input(''); readonly scope = input<unknown>(null);
 }
 
 const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
@@ -59,8 +64,8 @@ describe('MergedTreeComponent', () => {
       ],
     });
     TestBed.overrideComponent(MergedTreeComponent, {
-      remove: { imports: [ChessBoardComponent] },
-      add: { imports: [FakeBoardComponent], providers: [{ provide: MatDialog, useValue: { open: dialogOpen } }] },
+      remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent] },
+      add: { imports: [FakeBoardComponent, FakeLinesComponent], providers: [{ provide: MatDialog, useValue: { open: dialogOpen } }] },
     });
   }
 
@@ -238,5 +243,12 @@ describe('MergedTreeComponent', () => {
     page.chooseRepertoires(); settle();
     expect(save).not.toHaveBeenCalled();
     expect(mergedTree).toHaveBeenCalledTimes(1);
+  }));
+
+  it('„Linien dieser Stellung“ erst nach dem ersten Zug', fakeAsync(() => {
+    setup(); open();
+    expect(el().querySelector('app-position-repertoires')).toBeNull();
+    page.play('e4'); settle();
+    expect(el().querySelector('app-position-repertoires')).not.toBeNull();
   }));
 });

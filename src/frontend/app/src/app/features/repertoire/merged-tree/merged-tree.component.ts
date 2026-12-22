@@ -24,7 +24,9 @@ import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { whiteToMove } from '../../../shared/chess/fen-side';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
 import type { ExplorerPosition } from '../repertoire-explorer.service';
-import { LIST_TIMEOUT_MS, PENDING_POLL_MAX, PENDING_POLL_MS } from '../position-repertoires.component';
+import {
+  LIST_TIMEOUT_MS, PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent,
+} from '../position-repertoires.component';
 import { normalizeFen } from '../position-filter.util';
 import { readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from '../repertoire-tree-arrows.util';
 import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
@@ -56,7 +58,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
   standalone: true,
   imports: [
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
-    LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent,
+    LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService],
   templateUrl: './merged-tree.component.html',
@@ -148,6 +150,9 @@ export class MergedTreeComponent implements OnInit {
     if (this.pendingCount() > 0) return null;   // noch nicht alles durchsucht: nichts behaupten
     return isStart(a.fen) ? 'noLines' : r.known ? 'end' : 'unknown';
   });
+
+  /** Die Grundstellung steht für normale Linien nicht im Index — dort gäbe die Liste eine falsche Auskunft. */
+  readonly canShowLines = computed(() => this.scope() !== null && !isStart(this.fen()) && this.selectedIds().size > 0);
 
   // ─── Ablauf ───
 

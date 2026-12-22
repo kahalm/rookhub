@@ -107,6 +107,12 @@
           }
         </app-repertoire-tree>
       </div>
+
+      @if (canShowLines()) {
+        <div class="lines-panel">
+          <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />
+        </div>
+      }
     </div>
   </div>
 </div>
