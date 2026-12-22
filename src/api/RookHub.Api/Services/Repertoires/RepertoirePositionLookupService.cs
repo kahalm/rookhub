@@ -89,10 +89,22 @@ public class RepertoirePositionLookupService
     public Task<PositionLookupResultDto> LookupAsync(int userId, string fen, CancellationToken ct)
         => LookupAsync(userId, fen, null, 0, 0, ct);
 
+    public Task<PositionLookupResultDto> LookupAsync(int userId, string fen, int? repertoireId, int skip, int take, CancellationToken ct)
+        => LookupAsync(userId, fen, repertoireId, skip, take, null, null, ct);
+
+    /// <summary>Die Anfrage des Endpunkts, samt Auswahl und Farbe („Linien dieser Stellung" im Gesamtbaum).</summary>
+    public Task<PositionLookupResultDto> LookupAsync(int userId, PositionLookupRequestDto request, CancellationToken ct)
+        => LookupAsync(userId, request.Fen, request.RepertoireId, request.Skip, request.Take,
+            request.Include == null && request.Exclude == null ? null : new RepertoireSelection(request.Include, request.Exclude),
+            request.Color == null ? null : RepertoireColorFilter.Parse(request.Color), ct);
+
     /// <param name="repertoireId">Nur dieses Repertoire (muss lesbar sein), Linien seitenweise ab <paramref name="skip"/>.</param>
     /// <param name="take">Seitengröße bei <paramref name="repertoireId"/> (1…<see cref="MaxPage"/>; 0 = alle bis
     /// <see cref="MaxLinesSingle"/>). Ohne <paramref name="repertoireId"/> gilt <see cref="OverviewLinesPerRepertoire"/>.</param>
-    public async Task<PositionLookupResultDto> LookupAsync(int userId, string fen, int? repertoireId, int skip, int take, CancellationToken ct)
+    /// <param name="selection">Nur diese Auswahl durchsuchen; <c>null</c> = alle lesbaren.</param>
+    /// <param name="color">Nur Linien dieser Trainingsfarbe (<c>w</c>/<c>b</c>); <c>null</c> = alle.</param>
+    internal async Task<PositionLookupResultDto> LookupAsync(int userId, string fen, int? repertoireId, int skip, int take,
+        RepertoireSelection? selection, char? color, CancellationToken ct)
     {
         skip = Math.Max(0, skip);
         int perRep = repertoireId == null
@@ -107,11 +119,13 @@ public class RepertoirePositionLookupService
                 r.Id,
                 r.Name,
                 r.Kind,
+                r.OpponentJson,
                 Owned = r.UserId == userId,
                 r.UpdatedAt,
                 Bytes = r.Files.Sum(f => (long?)f.FileSize) ?? 0,
             })
             .ToListAsync(ct);
+        if (selection != null) reps = reps.Where(r => selection.Contains(r.Id, r.Owned, r.Name, r.OpponentJson)).ToList();
         var result = new PositionLookupResultDto { ReadableRepertoires = reps.Count };
         if (reps.Count == 0) return result;
 
@@ -126,6 +140,11 @@ public class RepertoirePositionLookupService
             .Where(p => p.KeyHash == hash && freshIds.Contains(p.RepertoireId))
             .Select(p => new { p.RepertoireId, p.GameIndex, p.Ply })
             .ToListAsync(ct);
+        if (color is { } wanted && hits.Count > 0)
+        {
+            var ofColor = await LinesOfColorAsync(userId, wanted, hash, freshIds, ct);
+            hits = hits.Where(h => ofColor.Contains((h.RepertoireId, h.GameIndex))).ToList();
+        }
         if (hits.Count == 0) return result;
 
         // Je Repertoire: Gesamtzahl + die gewünschte Scheibe (nach Linien-Index). Namen nur für diese Scheibe laden —
@@ -173,6 +192,23 @@ public class RepertoirePositionLookupService
             result.Repertoires.Add(rep);
         }
         return result;
+    }
+
+    /// <summary>Die Linien mit der Stellung <paramref name="hash"/>, deren Kapitel für den Nutzer die Farbe hat.</summary>
+    private async Task<HashSet<(int RepertoireId, int GameIndex)>> LinesOfColorAsync(int userId, char color, long hash,
+        List<int> repertoireIds, CancellationToken ct)
+    {
+        var filter = await RepertoireColorFilter.LoadAsync(_db, userId, color, ct);
+        var withChapter = filter.RepertoiresWithOwnColors;
+        var lines = await (
+            from p in _db.RepertoireIndexPositions.AsNoTracking()
+            where p.KeyHash == hash && repertoireIds.Contains(p.RepertoireId)
+            join l in _db.RepertoireIndexLines.AsNoTracking()
+                on new { p.RepertoireId, p.GameIndex } equals new { l.RepertoireId, l.GameIndex }
+            select new { l.RepertoireId, l.GameIndex, l.Color, Chapter = withChapter.Contains(l.RepertoireId) ? l.Chapter : "" })
+            .ToListAsync(ct);
+        return lines.Where(l => filter.Matches(l.RepertoireId, l.Chapter, l.Color))
+            .Select(l => (l.RepertoireId, l.GameIndex)).ToHashSet();
     }
 
     // ─── Baummodus ────────────────────────────────────────────────────────

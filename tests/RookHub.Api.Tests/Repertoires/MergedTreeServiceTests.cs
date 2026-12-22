@@ -119,9 +119,9 @@ public class MergedTreeServiceTests : IDisposable
     public async Task Tree_MoveKnownOnlyByTransposition_IsMarked()
     {
         var user = await UserAsync();
-        await RepertoireAsync(user, "A", Line("1. d4 d5 2. c4 e6"), Line("1. d4 e6 2. Nf3"));
+        await RepertoireAsync(user, "A", Line("1. d4 d5 2. c4 e6"));
 
-        // Nach 1.d4 e6 steht 2.c4 nirgends; 2...d5 danach schon. Direkt: 1.c4 d5 2.d4 führt in die Stellung nach 1.d4 d5 2.c4.
+        // 1.c4 d5 steht nirgends, 2.d4 führt aber in die Stellung nach 1.d4 d5 2.c4.
         var res = await TreeAsync(user, FenAfter("c4", "d5"));
 
         Assert.False(res.Known);

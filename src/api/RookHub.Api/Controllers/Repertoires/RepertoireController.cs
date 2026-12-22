@@ -57,12 +57,13 @@ public class RepertoireController : BaseApiController
 
     /// <summary>Findet alle eigenen Repertoire-Linien (Repertoire → Kapitel → Linie), in denen die
     /// gegebene Stellung vorkommt (Zugumstellungen inklusive). Ohne <c>repertoireId</c> je Repertoire nur die ersten
-    /// Linien + Gesamtzahl, mit <c>repertoireId</c> seitenweise (<c>skip</c>/<c>take</c>). Literale Route MUSS vor `{id}` stehen.</summary>
+    /// Linien + Gesamtzahl, mit <c>repertoireId</c> seitenweise (<c>skip</c>/<c>take</c>). Optional <c>color</c> und die
+    /// Auswahl des Gesamtbaums (<c>include</c>/<c>exclude</c>). Literale Route MUSS vor `{id}` stehen.</summary>
     [HttpPost("position-lookup")]
     public async Task<ActionResult<PositionLookupResultDto>> PositionLookup([FromBody] PositionLookupRequestDto dto, CancellationToken ct)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.Fen)) return FenRequired();
-        return Ok(await _positionLookup.LookupAsync(GetUserId(), dto.Fen, dto.RepertoireId, dto.Skip, dto.Take, ct));
+        return Ok(await _positionLookup.LookupAsync(GetUserId(), dto, ct));
     }
 
     /// <summary>Gesamtbaum: alle Fortsetzungen einer Stellung über die gewählten Repertoires einer Farbe, mit Herkunft je Zug.
