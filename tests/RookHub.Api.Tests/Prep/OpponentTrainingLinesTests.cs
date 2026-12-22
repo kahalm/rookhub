@@ -762,7 +762,7 @@ public class OpponentTrainingLinesTests
         // beide Linien enden mit einem schwarzen Zug
         var s = TrainingLinesService.Sections(WithColor("1. e4 c5", first) + WithColor("1. e4 c5 2. Nf3 d6", second));
 
-        Assert.Equal(expected, TrainingLinesService.ChapterColors(s, new Dictionary<string, char>())["A"]);
+        Assert.Equal(expected, RepertoireChapterColors.Of(s, new Dictionary<string, char>())["A"]);
 
         static string WithColor(string moves, string? color)
         {
@@ -776,15 +776,15 @@ public class OpponentTrainingLinesTests
     {
         var s = TrainingLinesService.Sections(Section("A", "1. e4 c5").Replace("[Black \"A\"]", "[Black \"A\"]\n[ChessableColor \"white\"]"));
 
-        Assert.Equal('b', TrainingLinesService.ChapterColors(s, TrainingLinesService.ParseOverrides("{\"A\":\"b\"}").Flat)["A"]);
+        Assert.Equal('b', RepertoireChapterColors.Of(s, TrainingLinesService.ParseOverrides("{\"A\":\"b\"}").Flat)["A"]);
     }
 
     [Fact]
     public void ChapterColors_TieFallsToTheOtherSideOfTheRoot()
     {
         var s = TrainingLinesService.Sections(Section("A", "1. e4 c5") + Section("A", "1. e4 c5 2. Nf3"));
-        Assert.Equal('b', TrainingLinesService.ChapterColors(s, new Dictionary<string, char>())["A"]);
-        Assert.Equal('w', TrainingLinesService.ChapterColors(s, TrainingLinesService.ParseOverrides("{\"A\":\"w\"}").Flat)["A"]);
+        Assert.Equal('b', RepertoireChapterColors.Of(s, new Dictionary<string, char>())["A"]);
+        Assert.Equal('w', RepertoireChapterColors.Of(s, TrainingLinesService.ParseOverrides("{\"A\":\"w\"}").Flat)["A"]);
         Assert.Empty(TrainingLinesService.ParseOverrides("kaputt").Flat);
         // je Repertoire: { "7": { "A": "b" } } — gilt nur für Repertoire 7; flach nur für ein einzeln gewähltes
         var both = TrainingLinesService.ParseOverrides("{\"A\":\"w\",\"7\":{\"A\":\"b\"}}");
