@@ -12,8 +12,7 @@
   color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 .note mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
 
-.sort { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 12px; font-size: 13px;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.sort { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 
 /* Maße wie die Baum-Ansicht der Repertoire-Seite (repertoire-detail), damit beide Bretter gleich groß sind. */
 .viewer { --board-size: clamp(400px, calc(100vh - 300px), 640px); display: flex; gap: 16px; align-items: flex-start; }
@@ -47,6 +46,7 @@
   .title-wrap h1 { font-size: 1.15rem; line-height: 1.3; }
   .long { display: none; }
   .short { display: inline; }
+  .sort { order: 1; }   /* Farbe und Auswahl teilen sich die erste Zeile */
   .viewer { flex-direction: column; align-items: stretch; }
   .board-section { align-self: center; width: 100%; max-width: min(100%, max(300px, calc(100vh - 480px))); }
   /* Einspaltig läuft die Liste mit der Seite, kein Kasten im Kasten. */

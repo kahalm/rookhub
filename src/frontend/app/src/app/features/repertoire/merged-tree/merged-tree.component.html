@@ -13,6 +13,14 @@
           <mat-button-toggle value="w">{{ 'repertoire.holes.white' | translate }}</mat-button-toggle>
           <mat-button-toggle value="b">{{ 'repertoire.holes.black' | translate }}</mat-button-toggle>
         </mat-button-toggle-group>
+        <div class="sort">
+          <span id="merged-tree-sort">{{ 'repertoire.mergedTree.sortBy' | translate }}</span>
+          <mat-button-toggle-group [value]="sort()" (change)="setSort($event.value)" hideSingleSelectionIndicator="true"
+                                   aria-labelledby="merged-tree-sort">
+            <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="popularity">{{ 'repertoire.mergedTree.sortPopularity' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
         @if (repertoires().length > 0) {
           @let counts = { selected: selectedIds().size, total: repertoires().length };
           <button mat-stroked-button type="button" class="choose" (click)="chooseRepertoires()"
@@ -77,16 +85,6 @@
               <mat-icon>hourglass_top</mat-icon>
               {{ (n === 1 ? 'repertoire.mergedTree.pendingOne' : 'repertoire.mergedTree.pending') | translate: { count: n } }}
             </p>
-          }
-          @if (moves().length > 0) {
-            <div class="sort">
-              <span id="merged-tree-sort">{{ 'repertoire.mergedTree.sortBy' | translate }}</span>
-              <mat-button-toggle-group [value]="sort()" (change)="setSort($event.value)" hideSingleSelectionIndicator="true"
-                                       aria-labelledby="merged-tree-sort">
-                <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
-                <mat-button-toggle value="popularity">{{ 'repertoire.mergedTree.sortPopularity' | translate }}</mat-button-toggle>
-              </mat-button-toggle-group>
-            </div>
           }
           @switch (view()) {
             @case ('loading') { <app-loading-spinner /> }
