@@ -1,9 +1,10 @@
-import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
+import { ParsedGame, START_FEN } from '../../shared/pgn-viewer/pgn-parser';
 import type { TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { linesInChapter, userMoveCount } from './repertoire-trainer.util';
 import { DEFAULT_LINE_ORDER, LineOrder } from './repertoire-line-order';
 import { shuffle } from './repertoire-sr.util';
+import { findPositionInGames, normalizeFen } from './position-filter.util';
 
 /**
  * Warteschlangen-Bausteine des Repertoire-Trainers (Zerlegung Z21): welche Linien übbar sind und in welcher
@@ -182,4 +183,34 @@ export function continueQueue(queue: ParsedGame[], qIndex: number, lines: Parsed
   const played = queue.slice(0, qIndex + 1);
   const seen = new Set(played);
   return [...played, ...lines.filter(l => !seen.has(l))];
+}
+
+/** Was {@link linesThroughPosition} zum Auswählen und Reihen braucht. */
+export interface PositionLineOptions {
+  /** Meine Farbe (nur diese Linien); null = alle. */
+  color: TrainColor | null;
+  isPaused: (lineKey: string) => boolean;
+  isDue: (line: ParsedGame) => boolean;
+  /** Nur fällige behalten. */
+  dueOnly?: boolean;
+  /** Die gewählte Reihenfolge ({@link orderLines}); bekommt die Linien in Repertoire-Reihenfolge. */
+  order: (lines: ParsedGame[]) => ParsedGame[];
+}
+
+/**
+ * Die Linien durch eine Stellung („Linien wiederholen"): übbare Linien des Kapitels, deren HAUPTLINIE die Stellung
+ * enthält (Zugumstellungen zählen, {@link findPositionInGames}) — auch nicht fällige und nie gelernte, pausierte nie.
+ * Fällige zuerst, darin und dahinter die gewählte Reihenfolge. In der Grundstellung alle Linien der Farbe, auch die
+ * ab einer eigenen FEN. Eine unlesbare FEN trifft nichts.
+ */
+export function linesThroughPosition(set: TrainerLineSet, fen: string, opts: PositionLineOptions): ParsedGame[] {
+  let lines = playableLines(set).filter(l => !opts.isPaused(lineKeyOf(l)));
+  if (opts.color) lines = lines.filter(l => set.colorOf(l) === opts.color);
+  if (normalizeFen(fen) !== normalizeFen(START_FEN)) {
+    const { gameIndices } = findPositionInGames(lines, fen);
+    lines = lines.filter((_, i) => gameIndices.has(i));
+  }
+  const ordered = opts.order(lines);
+  const due = ordered.filter(l => opts.isDue(l));
+  return opts.dueOnly ? due : [...due, ...ordered.filter(l => !due.includes(l))];
 }
