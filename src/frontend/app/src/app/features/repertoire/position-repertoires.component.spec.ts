@@ -1,4 +1,5 @@
-import { Observable, of, throwError } from 'rxjs';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { fakeAsync, tick } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -9,6 +10,10 @@ import { RepertoireService } from '../../core/repertoire.service';
 import { AuthService } from '../../core/auth.service';
 import { findSection } from './repertoire-line-link';
 import { PositionLookupResult, PositionTreeResult, SimilarPositionsResult } from '../../core/repertoire.service';
+
+@Component({ selector: 'app-h-reps', standalone: true, imports: [PositionRepertoiresComponent], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<app-position-repertoires fen="rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2" />' })
+class OnPushHost {}
 
 describe('PositionRepertoiresComponent', () => {
   // Die gewählte Sicht wird in localStorage gemerkt — Tests starten bewusst auf „Liste".
@@ -625,6 +630,81 @@ describe('PositionRepertoiresComponent', () => {
     c.setMode('list');
     expect(c.truncated).toBeFalse();                // die Listen-Sicht kennt kein Zeitbudget
   });
+
+  it('mit scope (Gesamtbaum): nur die Liste, Farbe und Auswahl gehen mit, ein Wechsel lädt neu', () => {
+    localStorage.setItem('rookhub_position_reps_mode', 'tree');
+    const lookupPosition = jasmine.createSpy('lookupPosition').and.returnValue(of({
+      repertoires: [{
+        repertoireId: 7, repertoireName: 'Rep 7', kind: 'Opening', shared: false, lineCount: 40,
+        lines: [0, 1, 2].map(gameIndex => ({ chapter: 'A', lineName: `L${gameIndex}`, gameIndex, ply: 3 })),
+      }], totalLines: 40, readableRepertoires: 1,
+    }));
+    const lookupPositionTree = jasmine.createSpy('lookupPositionTree');
+    TestBed.configureTestingModule({
+      imports: [PositionRepertoiresComponent],
+      providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: RepertoireService, useValue: { lookupPosition, lookupPositionTree } }],
+    });
+    const f = TestBed.createComponent(PositionRepertoiresComponent);
+    const fen = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+    const scope = { color: 'w' as const, include: [], exclude: [4] };
+    f.componentRef.setInput('fen', fen);
+    f.componentRef.setInput('scope', scope);
+    f.detectChanges();
+    f.nativeElement.querySelector('.pr-toggle').click();
+    f.detectChanges();
+    expect(lookupPosition).toHaveBeenCalledOnceWith(fen, scope);
+    expect(lookupPositionTree).not.toHaveBeenCalled();
+    expect(f.nativeElement.querySelector('.pr-modes')).toBeNull();
+
+    f.nativeElement.querySelector('.pr-more').click();
+    expect(lookupPosition.calls.mostRecent().args[1]).toEqual({ repertoireId: 7, skip: 3, take: MORE_LINES_PAGE, ...scope });
+
+    f.componentRef.setInput('scope', { ...scope, color: 'b' });
+    f.detectChanges();
+    expect(lookupPosition.calls.mostRecent().args).toEqual([fen, { ...scope, color: 'b' }]);
+    expect(localStorage.getItem('rookhub_position_reps_mode')).withContext('gemerkte Sicht unberührt').toBe('tree');
+
+    // Zugeklappt gewechselt: beim Aufklappen nicht die alten Linien zeigen.
+    f.nativeElement.querySelector('.pr-toggle').click();
+    f.componentRef.setInput('scope', scope);
+    f.detectChanges();
+    const before = lookupPosition.calls.count();
+    f.nativeElement.querySelector('.pr-toggle').click();
+    expect(lookupPosition.calls.count()).toBe(before + 1);
+
+    // „Weitere Linien“ der alten Farbe kommt erst nach der neuen Liste an.
+    const late = new Subject<unknown>();
+    lookupPosition.and.returnValue(late);
+    f.componentInstance.loadMore(f.componentInstance.repertoires[0]);
+    lookupPosition.and.returnValue(of({ repertoires: [{ repertoireId: 7, repertoireName: 'Rep 7', kind: 'Opening', shared: false, lineCount: 9,
+      lines: [{ chapter: 'S', lineName: 'neu', gameIndex: 50, ply: 3 }] }], totalLines: 9 }));
+    f.componentRef.setInput('scope', { ...scope, color: 'b' });
+    f.detectChanges();
+    late.next({ repertoires: [{ repertoireId: 7, lines: [{ chapter: 'A', lineName: 'alt', gameIndex: 4, ply: 3 }], lineCount: 40 }] });
+    const rep = f.componentInstance.repertoires[0];
+    expect(f.componentInstance.chaptersOf(rep).flatMap(c => c.lines.map(l => l.lineName))).toEqual(['neu']);
+  });
+
+  it('zeichnet die Antwort auch unter einer OnPush-Seite (Gesamtbaum)', async () => {
+    const answer = new Subject<unknown>();
+    TestBed.configureTestingModule({
+      imports: [OnPushHost],
+      providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: RepertoireService, useValue: { lookupPosition: () => answer } }],
+    });
+    const f = TestBed.createComponent(OnPushHost);
+    f.autoDetectChanges();
+    await f.whenStable();
+    f.nativeElement.querySelector('.pr-toggle').click();
+    await new Promise(r => setTimeout(r, 50));   // nicht whenStable: das Zeitlimit der offenen Anfrage hält die Zone wach
+    expect(!!f.nativeElement.querySelector('mat-spinner')).toBeTrue();
+    answer.next({ repertoires: [], totalLines: 0 });
+    await new Promise(r => setTimeout(r, 50));
+    expect(!!f.nativeElement.querySelector('mat-spinner')).toBeFalse();
+  });
 });
 
 // 1.138.3: Grundstellung bei einem Konto mit vielen großen Repertoires — der Tab hing 16 s (63 089 Linien, 827 000 Knoten).
@@ -726,42 +806,6 @@ describe('findSection', () => {
     expect(findSection(sections, { chapter: 'B', lineName: 'drei', gameIndex: 0 })).toBe(sections[2]);
     expect(findSection(sections, { chapter: 'X', lineName: 'y', gameIndex: 2 })).toBe(sections[2]);
     expect(findSection(sections, { chapter: 'X', lineName: 'y', gameIndex: 9 })).toBeNull();
-  });
-
-  it('mit scope (Gesamtbaum): nur die Liste, Farbe und Auswahl gehen mit, ein Wechsel lädt neu', () => {
-    localStorage.setItem('rookhub_position_reps_mode', 'tree');
-    const lookupPosition = jasmine.createSpy('lookupPosition').and.returnValue(of({
-      repertoires: [{
-        repertoireId: 7, repertoireName: 'Rep 7', kind: 'Opening', shared: false, lineCount: 40,
-        lines: [0, 1, 2].map(gameIndex => ({ chapter: 'A', lineName: `L${gameIndex}`, gameIndex, ply: 3 })),
-      }], totalLines: 40, readableRepertoires: 1,
-    }));
-    const lookupPositionTree = jasmine.createSpy('lookupPositionTree');
-    TestBed.configureTestingModule({
-      imports: [PositionRepertoiresComponent],
-      providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
-        { provide: AuthService, useValue: { isLoggedIn: true } },
-        { provide: RepertoireService, useValue: { lookupPosition, lookupPositionTree } }],
-    });
-    const f = TestBed.createComponent(PositionRepertoiresComponent);
-    const fen = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
-    const scope = { color: 'w' as const, include: [], exclude: [4] };
-    f.componentRef.setInput('fen', fen);
-    f.componentRef.setInput('scope', scope);
-    f.detectChanges();
-    f.nativeElement.querySelector('.pr-toggle').click();
-    f.detectChanges();
-    expect(lookupPosition).toHaveBeenCalledOnceWith(fen, scope);
-    expect(lookupPositionTree).not.toHaveBeenCalled();
-    expect(f.nativeElement.querySelector('.pr-modes')).toBeNull();
-
-    f.nativeElement.querySelector('.pr-more').click();
-    expect(lookupPosition.calls.mostRecent().args[1]).toEqual({ repertoireId: 7, skip: 3, take: MORE_LINES_PAGE, ...scope });
-
-    f.componentRef.setInput('scope', { ...scope, color: 'b' });
-    f.detectChanges();
-    expect(lookupPosition.calls.mostRecent().args).toEqual([fen, { ...scope, color: 'b' }]);
-    expect(localStorage.getItem('rookhub_position_reps_mode')).withContext('gemerkte Sicht unberührt').toBe('tree');
   });
 });
 

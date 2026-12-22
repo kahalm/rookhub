@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy, input } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy, inject, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -288,6 +288,8 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   private loadedFen = '';
   private loadedMode: PanelMode | null = null;
   private reqId = 0;
+  /** Unter einer OnPush-Seite (Gesamtbaum) zeichnet eine Antwort das Panel sonst nicht neu. */
+  private readonly cdr = inject(ChangeDetectorRef, { optional: true });
   /** Die laufende Anfrage — eine neue Stellung bestellt sie ab (siehe Klassen-Doku). */
   private pending: Subscription | null = null;
   /** lineKey einer gemeldeten Linie aus dem (gecachten) Repertoire-PGN. */
@@ -314,7 +316,10 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (this.scope()) this.mode = 'list';   // die gemerkte Sicht der übrigen Seiten bleibt unberührt
-    if (changes['scope'] && this.open && this.fen) { this.load(true); return; }
+    if (changes['scope']) {
+      this.loadedMode = null;   // auch zugeklappt: beim nächsten Aufklappen neu fragen
+      if (this.open && this.fen) { this.load(true); return; }
+    }
     if (this.embedded() && !this.open && this.fen) { this.open = true; this.load(); return; }
     if (!changes['fen']) return;
     // Der eingegebene Zug hängt an der ANKER-Stellung: „Nd5" ist nach dem Durchklicken ein
@@ -374,6 +379,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
       this.timedOut = isTimeoutError(err);
       this.loading = false;
       this.loadedMode = null;
+      this.cdr?.markForCheck();
     };
 
     if (this.mode === 'similar') {
@@ -384,6 +390,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
           this.sim.applyResult(res);        // null = nichts ausgewählt → nichts gefragt
           if (res) this.truncated = res.truncated === true;
           this.loading = false;
+          this.cdr?.markForCheck();
         },
         error: fail,
       });
@@ -399,6 +406,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
           this.totalOccurrences = this.trees.reduce((s, r) => s + r.occurrences, 0);
           this.openReps = autoOpen(this.trees.map(r => r.repertoireId));
           this.loading = false;
+          this.cdr?.markForCheck();
         },
         error: fail,
       });
@@ -416,6 +424,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
         this.openReps = autoOpen(this.repertoires.map(r => r.repertoireId));
         this.pendingRepertoires = res.pendingRepertoires ?? 0;
         this.loading = false;
+        this.cdr?.markForCheck();
         // Ein Teil der Repertoires steht noch im Index-Aufbau: dieselbe Stellung nach ein paar Sekunden noch einmal fragen.
         if (this.pendingRepertoires > 0 && this.pendingPolls < PENDING_POLL_MAX) {
           this.pendingPolls++;
@@ -473,8 +482,9 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     this.repertoireService.lookupPosition(fen, { repertoireId: rep.repertoireId, skip: rep.lines.length, take: MORE_LINES_PAGE, ...this.scope() })
       .pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
         next: (res) => {
+          if (!this.repertoires.includes(rep)) return;   // Liste inzwischen neu geladen (andere Stellung, Farbe, Auswahl)
           this.loadingMore.delete(rep.repertoireId);
-          if (fen !== this.loadedFen) return;   // inzwischen eine andere Stellung
+          this.cdr?.markForCheck();
           const page = res.repertoires?.find(r => r.repertoireId === rep.repertoireId);
           if (!page) return;
           const seen = new Set(rep.lines.map(l => l.gameIndex));
@@ -482,7 +492,10 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
           if (page.lineCount != null) rep.lineCount = page.lineCount;
           this.groups.set(rep.repertoireId, chapterGroups(rep));
         },
-        error: () => { this.loadingMore.delete(rep.repertoireId); },
+        error: () => {
+          if (this.repertoires.includes(rep)) this.loadingMore.delete(rep.repertoireId);
+          this.cdr?.markForCheck();
+        },
       });
   }
 
@@ -507,6 +520,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     this.lineKeys.resolve(rep.repertoireId, line).subscribe({
       next: (lineKey) => {
         this.busyLine = null;
+        this.cdr?.markForCheck();
         this.navigated.emit();
         if (target === 'train') {
           this.router.navigate(['/repertoires', rep.repertoireId, 'train'],
@@ -516,7 +530,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
             { queryParams: { line: lineKey, ply: line.ply >= 0 ? line.ply : null } });
         }
       },
-      error: () => { this.busyLine = null; },
+      error: () => { this.busyLine = null; this.cdr?.markForCheck(); },
     });
   }
 }
