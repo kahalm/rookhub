@@ -10,7 +10,7 @@
 | POST | `/api/book-puzzles/{id}/attempt` | Auth | Lösungsversuch erfassen `{ solved, timeSeconds, hintsUsed, mode, startToken? }` (Tagespuzzle). Am HEUTIGEN Tagespuzzle zählt die Serverzeit, nicht `timeSeconds` (siehe „Tageswertung mit Serverzeit“) |
 | POST | `/api/book-puzzles/{id}/flag-hints` | Auth | Tipps als „dumm/schlecht" markieren/aufheben `{ flagged }` — jeder eingeloggte User (Review-Flag `BookPuzzle.HintsFlagged`; 404 wenn Puzzle fehlt) |
 | POST | `/api/book-puzzles/{id}/attempt/anonymous` | Anon (`anonymous-write`) | Anonymer Versuch (Session-ID, je Session/Puzzle dedupliziert). Nur für Puzzles aus anonym lesbaren Büchern (`BookAccess`) oder je zugeordnete Tagespuzzles, sonst **404**. Der Bot-Webhook anonymer Solves ist entprellt (`AnonymousSolveNotifyThrottle`: höchstens einer je Puzzle und 30 s, der Rest als EINE Nachmeldung am Fensterende — sie liest die Löser frisch) — sonst trieb ein Skript mit frischen Session-Ids Zähler, Aggregationen und Discord-Edits hoch (A2-003) |
-| GET | `/api/book-puzzles/{id}/results?since=` | AllowAnonymous | Solver-Liste (je User; Discord-ID/-Name NUR für den signierten Bot und Eingeloggte, siehe „Discord-Verknüpfung in den Ergebnis-Endpunkten“) + Versuchs-/Lösungszähler + `anonymousSolvedCount`. Löser-Status: nur wer im **ersten** Versuch löste, gilt als Löser. Ohne Bot-Signatur nur für Puzzles aus lesbaren Büchern (`BookAccess`) oder je zugeordnete Tagespuzzles, sonst **404** (auch unbekannte Id) — sonst waren die Löser privater Buchlinien per Id-Aufzählung abrufbar (A2-002) |
+| GET | `/api/book-puzzles/{id}/results?since=&date=` | AllowAnonymous | Solver-Liste (je User; Discord-ID/-Name NUR für den signierten Bot und Eingeloggte, siehe „Discord-Verknüpfung in den Ergebnis-Endpunkten“) + Versuchs-/Lösungszähler + `anonymousSolvedCount`. Löser-Status: nur wer im **ersten** Versuch löste, gilt als Löser. Ohne Bot-Signatur nur für Puzzles aus lesbaren Büchern (`BookAccess`) oder je zugeordnete Tagespuzzles, sonst **404** (auch unbekannte Id) — sonst waren die Löser privater Buchlinien per Id-Aufzählung abrufbar (A2-002) |
 | POST | `/api/book-puzzles/{id}/track` | AllowAnonymous (`anonymous-write`) | „Track solves" eines per Link geteilten Puzzles: erfasst den **Erstversuch** des Besuchers (eingeloggt via Token, sonst `{ solved, sessionId }`) in `SharedPuzzleAttempts` (Unique `(BookPuzzleId, IdentityKey)` → nur 1. Versuch zählt; `solved=false` = Fehlzug/Aufgeben/Reset) und liefert `{ solved, failed }` |
 | GET | `/api/book-puzzles/{id}/track-counts` | AllowAnonymous | Aktuelle „Track solves"-Zähler `{ solved, failed }` |
 | GET | `/api/book-puzzles/daily/leaderboard?month=yyyy-MM` | AllowAnonymous (Discord-Felder nur Bot-signiert/eingeloggt) | Monats-Wertung des Tagespuzzles (für den Bot): je User Punkte (10 je Erstversuch-Lösung + Tages-Rang-Bonus 5/3/1), `solved`, `golds`; absteigend nach Punkten. Default = laufender UTC-Monat. Literal-Route **vor** `daily/{date}` |
@@ -53,6 +53,19 @@ Der Buch-Löser im Modus `BookDailyMode`: Datumsleiste (zurück/vor, keine Zukun
 Fehlversuch läuft KEIN Auto-Weiter-Countdown (auch nicht im Brett-Vollbild) — die Lösung bleibt stehen. Der Knopf
 „Nächstes Puzzle“ der Status-Karte führt auf Klick zu den Zufallspuzzles (`/puzzles`, wie „Puzzles lösen“ auf der
 Startseite; 1.013.1). Enter/Leertaste lösen beim Tagespuzzle bewusst nichts aus (kein versehentliches Verlassen).
+
+## Tagespuzzle in Runden, Löser je Termin (1.193.0)
+
+`Services/Courses/DailyPuzzleRotation.cs`, benutzt von Zuordnung und Neuziehen durch den Admin:
+
+- **Ziehung**: zufällig unter den Pool-Puzzles mit den WENIGSTEN bisherigen Terminen in `DailyPuzzles`. Solange es nie
+  gezogene gibt, kommen nur diese dran; danach beginnt eine neue Runde. Später dazugekommene Puzzles sind zuerst dran.
+- **Löser** (`{id}/results`, Bot-Webhook): war das Puzzle je Tagespuzzle, zählen nur Versuche ab dem jüngsten Termin
+  (0 Uhr UTC, Nachlöser an späteren Tagen eingeschlossen). `date=yyyyMMdd` wählt einen älteren Termin, der mit dem
+  nächsten desselben Puzzles endet (404, wenn es an dem Tag nicht dran war); `since` engt nur weiter ein. Nie als
+  Tagespuzzle gezogene Puzzles zeigen alle Löser.
+- **Anonyme**: je (Puzzle, Session) gibt es nur eine Zeile (Unique-Index). Löst dieselbe Session das Puzzle in einem
+  neuen Termin wieder, wandert die Zeile dorthin; der alte Termin verliert sie.
 
 ## Tipps gegen das Brett prüfen (1.007.7)
 

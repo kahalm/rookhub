@@ -127,6 +127,41 @@ public class RepertoireAnalyzeColorTests : IDisposable
         Assert.Equal(-1, unknown.Deviation);
     }
 
+    /// <summary>Eine Einleitung (Kapitel nur aus Info-Linien) macht aus einem Weiß-Repertoire keines für Schwarz.</summary>
+    [Fact]
+    public async Task Analyze_InfoOnlyChapter_DoesNotCountAsARepertoireOfTheOtherColor()
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, "[Event \"i\"]\n[White \"Info | Vorwort\"]\n[Black \"Einleitung\"]\n\n1. d4 d5 *\n\n" + White);
+
+        var asBlack = await GameAsync(user, "Gegner", "MeinName", "lichess", "c4", "e5");
+        var asWhite = await GameAsync(user, "MeinName", "Gegner", "lichess", "d4", "d5");
+
+        Assert.Equal("no_repertoire_for_color", asBlack.Code);
+        Assert.Equal(-1, asBlack.Deviation);
+        Assert.Null(asWhite.Code);
+        Assert.Equal(-1, asWhite.Deviation);   // die Stellungen der Einleitung zählen weiter
+    }
+
+    /// <summary>Der Deckel greift, bevor das Schwarz-Repertoire gelesen ist: dann ist nicht bekannt, dass es fehlt.</summary>
+    [Fact]
+    public async Task Analyze_TruncatedSet_DoesNotClaimTheColorIsMissing()
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, White);
+        await AddRepertoireAsync(user, Black);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var small = new RepertoireAnalyzeService(_db, cache) { PositionsPerAccount = 3 };
+
+        var asBlack = await small.AnalyzeAsync(user, new AnalyzeGameRequestDto
+        {
+            Moves = ["e4", "e5", "Nf3"], White = "Gegner", Black = "MeinName", Source = "lichess",
+        });
+
+        Assert.True(asBlack.RepertoireTruncated);
+        Assert.Null(asBlack.Code);
+    }
+
     [Fact]
     public async Task Analyze_NoRepertoireAtAll_KeepsItsOwnCode()
     {

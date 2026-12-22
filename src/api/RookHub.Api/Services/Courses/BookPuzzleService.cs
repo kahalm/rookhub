@@ -249,20 +249,23 @@ public class BookPuzzleService
 
         if (dto.Solved)
         {
-            var exists = await _db.BookPuzzleAttempts.AnyAsync(
+            var previous = await _db.BookPuzzleAttempts.FirstOrDefaultAsync(
                 a => a.BookPuzzleId == id && a.AnonymousSessionId == dto.SessionId && a.Solved);
-            if (!exists)
+            // Wieder Tagespuzzle: ein Solve aus einem früheren Termin darf den heutigen nicht verschlucken.
+            var term = previous == null ? null : await DailyPuzzleRotation.TermAsync(_db, id);
+            if (previous == null || previous.AttemptedAt < term?.Start)
             {
                 var core = AttemptRecording.From(true, dto.TimeSeconds, 0, dto.Mode);
-                _db.BookPuzzleAttempts.Add(new BookPuzzleAttempt
+                // Je (Puzzle, Session) erlaubt der Unique-Index nur EINE Zeile → die alte wandert in den neuen Termin.
+                var row = previous ?? _db.BookPuzzleAttempts.Add(new BookPuzzleAttempt
                 {
                     BookPuzzleId = id,
                     AnonymousSessionId = dto.SessionId,
-                    Solved = core.Solved,
-                    TimeSeconds = core.TimeSeconds,
-                    AttemptedAt = core.AttemptedAt,
-                    Mode = core.Mode,
-                });
+                }).Entity;
+                row.Solved = core.Solved;
+                row.TimeSeconds = core.TimeSeconds;
+                row.AttemptedAt = core.AttemptedAt;
+                row.Mode = core.Mode;
                 try
                 {
                     await _db.SaveChangesAsync();
@@ -361,16 +364,23 @@ public class BookPuzzleService
 
         if (anonAttempts.Count == 0) return 0;
 
-        var existingPuzzleIds = await _db.BookPuzzleAttempts
-            .Where(a => a.UserId == userId)
-            .Select(a => a.BookPuzzleId)
-            .ToHashSetAsync();
+        var anonPuzzleIds = anonAttempts.Select(a => a.BookPuzzleId).Distinct().ToList();
+        var ownLatest = await _db.BookPuzzleAttempts
+            .Where(a => a.UserId == userId && anonPuzzleIds.Contains(a.BookPuzzleId))
+            .GroupBy(a => a.BookPuzzleId)
+            .Select(g => new { Id = g.Key, At = g.Max(a => a.AttemptedAt) })
+            .ToDictionaryAsync(x => x.Id, x => x.At);
+        var termStarts = await DailyPuzzleRotation.LatestTermStartsAsync(_db, ownLatest.Keys);
+        // Eigene Versuche nur aus der Zeit VOR dem jüngsten Tagespuzzle-Termin ersetzen den anonymen Solve in diesem
+        // Termin nicht — sonst verschwände der heutige Löser beim Anmelden wieder.
+        bool AlreadyOwn(BookPuzzleAttempt a) => ownLatest.TryGetValue(a.BookPuzzleId, out var own)
+            && !(termStarts.TryGetValue(a.BookPuzzleId, out var start) && a.AttemptedAt >= start && own < start);
 
         int transferred = 0;
         int deleted = 0;
         foreach (var attempt in anonAttempts)
         {
-            if (existingPuzzleIds.Contains(attempt.BookPuzzleId))
+            if (AlreadyOwn(attempt))
             {
                 // User hat das Puzzle bereits eingeloggt gelöst → anonymen Eintrag löschen
                 _db.BookPuzzleAttempts.Remove(attempt);
@@ -458,12 +468,24 @@ public class BookPuzzleService
     /// Aggregierte Ergebnisse zu einem Buch-Puzzle (für die Tagespuzzle-Anzeige): wer hat gelöst
     /// (je User dedupliziert, mit Discord-Verknüpfung sofern vorhanden) + Versuchs-/Lösungszähler.
     /// <paramref name="since"/> (ISO-UTC) grenzt optional auf einen Zeitraum ein.
+    /// <para>War das Puzzle Tagespuzzle, zählt nur der jüngste Termin (ab 0 Uhr UTC, auch spätere Nachlöser) — sonst
+    /// stünden bei einer Wiederholung die Löser des früheren Termins bzw. aus dem Buch da. <paramref name="dailyDate"/>
+    /// wählt einen älteren Termin (bis zum nächsten desselben Puzzles); war das Puzzle an dem Tag nicht dran →
+    /// <see cref="KeyNotFoundException"/>. Nie Tagespuzzle → alle Versuche.</para>
     /// <para>OHNE Zugriffsprüfung (der Webhook-Worker braucht jedes Puzzle) — der HTTP-Weg prüft vorher
     /// <see cref="CanReadResultsAsync"/>.</para>
     /// </summary>
-    public async Task<BookPuzzleResultsDto> GetResultsAsync(int id, string? since)
+    public async Task<BookPuzzleResultsDto> GetResultsAsync(int id, string? since, DateOnly? dailyDate = null)
     {
         var q = _db.BookPuzzleAttempts.Where(a => a.BookPuzzleId == id);
+        var term = await DailyPuzzleRotation.TermAsync(_db, id, dailyDate);
+        if (term == null && dailyDate != null)
+            throw new KeyNotFoundException("Book puzzle was not the daily puzzle on this date.");
+        if (term is { } t)
+        {
+            q = q.Where(a => a.AttemptedAt >= t.Start);
+            if (t.End is { } end) q = q.Where(a => a.AttemptedAt < end);
+        }
         if (DateTime.TryParse(since, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var sinceUtc))
             q = q.Where(a => a.AttemptedAt >= sinceUtc);
 
@@ -551,7 +573,7 @@ public class BookPuzzleService
     /// FirstOrDefault statt First ist Teil des Kontrakts: schrumpft der Pool zwischen CountAsync
     /// und dem Skip (paralleler Import/Delete), zeigt Skip(index) sonst ins Leere und FirstAsync
     /// würfe einen unbehandelten 500 statt eines sauberen 404. Diese Race-Absicherung lag vorher
-    /// als Copy-Paste in drei Methoden (GetRandom/GetOrAssignDaily/RegenerateDaily).</summary>
+    /// als Copy-Paste in drei Methoden; das Tagespuzzle zieht über <see cref="DailyPuzzleRotation"/>.</summary>
     private static async Task<BookPuzzle> PickRandomAsync(IQueryable<BookPuzzle> pool, string poolName)
     {
         var count = await pool.CountAsync();
@@ -646,10 +668,8 @@ public class BookPuzzleService
         if (date < today.AddDays(-1))
             throw new KeyNotFoundException("No daily puzzle was assigned for this date.");
 
-        // 2) Zufaelliges Puzzle aus dem forDaily-Pool (ausgemusterte + Info-/Erklaerlinien ausgenommen).
-        var pool = _db.BookPuzzles.Include(bp => bp.Book)
-            .Where(bp => bp.Book != null && bp.Book.ForDaily && !bp.Retired && !bp.IsInfoOnly);
-        var picked = await PickRandomAsync(pool, "daily");
+        // 2) Zufaelliges Puzzle aus dem forDaily-Pool — Wiederholung erst, wenn alle einmal dran waren.
+        var picked = await DailyPuzzleRotation.PickAsync(_db);
 
         _db.DailyPuzzles.Add(new Models.DailyPuzzle
         {
@@ -706,12 +726,9 @@ public class BookPuzzleService
                 old.Retired = true;
         }
 
-        // Neues Puzzle aus dem forDaily-Pool ziehen (ausgemusterte – inkl. des gerade ausgemusterten –
-        // sowie Info-/Erklaerlinien ausgenommen).
-        var pool = _db.BookPuzzles.Include(bp => bp.Book)
-            .Where(bp => bp.Book != null && bp.Book.ForDaily && !bp.Retired && !bp.IsInfoOnly
-                         && (retiredId == null || bp.Id != retiredId.Value));
-        var picked = await PickRandomAsync(pool, "daily");
+        // Neues Puzzle nach derselben Rundenregel ziehen; das gerade ausgemusterte ist noch nicht gespeichert
+        // und wird deshalb ausdrücklich ausgenommen.
+        var picked = await DailyPuzzleRotation.PickAsync(_db, retiredId);
 
         var now = DateTime.UtcNow;
         if (existing != null)

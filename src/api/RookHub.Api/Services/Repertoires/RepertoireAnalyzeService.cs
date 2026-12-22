@@ -130,7 +130,8 @@ public class RepertoireAnalyzeService
             RepertoireTruncated = set.Truncated,
             // Leerzustand (1.179.0): ohne markierte Datei dieser Art kann nichts geprüft werden — erkennbar statt stumm.
             Code = set.FileCount == 0 ? AnalyzeGameResponseDto.CodeNoRepertoire
-                : set.HasLinesOf(color) ? null : AnalyzeGameResponseDto.CodeNoRepertoireForColor,
+                // Ein gekapptes Set weiß nicht, ob die Farbe fehlt oder nur nicht mehr gelesen wurde.
+                : set.Truncated || set.HasLinesOf(color) ? null : AnalyzeGameResponseDto.CodeNoRepertoireForColor,
         };
 
         if (dto.Moves.Count == 0) return response;
@@ -494,7 +495,8 @@ public class RepertoireAnalyzeService
     [Flags]
     private enum LineColors : byte { None = 0, White = 1, Black = 2, Both = White | Black }
 
-    /// <param name="Colors">Alle Farben, von denen es überhaupt Linien gibt.</param>
+    /// <param name="Colors">Alle Farben, von denen es überhaupt Linien gibt. Kapitel ohne erkannte Farbe zählen nicht: eine
+    /// Einleitung macht aus einem Weiß-Repertoire keines für Schwarz.</param>
     private sealed record CachedPositionSet(Dictionary<string, LineColors> Positions, LineColors Colors, int FileCount, bool Truncated)
     {
         public bool Contains(string key, LineColors color) => (Positions.GetValueOrDefault(key) & color) != 0;
@@ -548,10 +550,10 @@ public class RepertoireAnalyzeService
                 ChessBoard board;
                 if (line.Section.StartFen == null) board = new ChessBoard();
                 else { try { board = ChessBoard.LoadFromFen(line.Section.StartFen); } catch { continue; } }
-                // Ein Kapitel nur aus Info-Linien hat keine erkannte Farbe: es zählt für beide.
-                var color = !chapterColors.TryGetValue(RepertoireChapterColors.Chapter(line.Section), out var c) ? LineColors.Both
-                    : c == 'w' ? LineColors.White : LineColors.Black;
-                Colors |= color;
+                // Ein Kapitel nur aus Info-Linien hat keine erkannte Farbe: seine Stellungen zählen für beide.
+                var known = chapterColors.TryGetValue(RepertoireChapterColors.Chapter(line.Section), out var c);
+                var color = !known ? LineColors.Both : c == 'w' ? LineColors.White : LineColors.Black;
+                if (known) Colors |= color;
                 try
                 {
                     Mark(board, color);   // Startstellung der Linie zählt mit
