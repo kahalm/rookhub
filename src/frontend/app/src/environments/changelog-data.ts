@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.194.0', date: '2026-12-22', changes: [
+      {
+        en: 'Book moves of your own games: only the repertoire lines of the colour you played are compared now. A move from your Black repertoire used to hide a deviation from your White repertoire in a game with White.',
+        de: 'Buchzüge der eigenen Partien: Verglichen werden nur noch die Repertoire-Linien der Farbe, die du gespielt hast. Bisher konnte ein Zug aus dem Schwarz-Repertoire in einer Weißpartie die Abweichung vom Weiß-Repertoire verdecken.',
+      },
+      {
+        en: 'RepCheck check: RookHub can limit the check to the colour you played as soon as the extension sends the player names along. It finds your side through your lichess or chess.com name in the profile; without a matching name both colours count as before. If you have no repertoire for the colour you played, RookHub says so instead of reporting a deviation on move 1.',
+        de: 'RepCheck-Prüfung: RookHub kann die Prüfung auf die gespielte Farbe beschränken, sobald die Erweiterung die Spielernamen mitschickt. Deine Seite erkennt RookHub am lichess- oder chess.com-Namen im Profil; ohne passenden Namen zählen wie bisher beide Farben. Gibt es kein Repertoire der gespielten Farbe, meldet RookHub das, statt eine Abweichung ab Zug 1 anzuzeigen.',
+      },
+    ],
+  },
+  {
     version: '1.193.1', date: '2026-12-22', changes: [
       {
         en: 'Opponent preparation and the line list of a repertoire now take the chapter colour from the Chessable header, like the trainer. Chapters whose lines mostly end with a move of the other side used to be assigned to the wrong colour.',
