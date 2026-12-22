@@ -111,18 +111,30 @@ public class BookPuzzleController : BaseApiController
     /// <summary>Löser eines Buch-Puzzles (für den Bot). Discord-Verknüpfung nur für den signierten Bot bzw.
     /// Eingeloggte (<see cref="BotRequestSignature.ResolveDiscordAccess"/>); ungültige Bot-Signatur → 401.
     /// Ohne Bot-Signatur nur für lesbare Bücher bzw. Tagespuzzles (<see cref="BookPuzzleService.CanReadResultsAsync"/>),
-    /// sonst 404 wie bei <c>{id}/next</c>.</summary>
+    /// sonst 404 wie bei <c>{id}/next</c>. War das Puzzle Tagespuzzle, zählt nur sein jüngster Termin bzw. der per
+    /// <paramref name="date"/> (<c>yyyyMMdd</c>) gewählte.</summary>
     [AllowAnonymous]
     [HttpGet("{id:int}/results")]
-    public async Task<ActionResult<BookPuzzleResultsDto>> GetResults(int id, [FromQuery] string? since = null)
+    public async Task<ActionResult<BookPuzzleResultsDto>> GetResults(int id, [FromQuery] string? since = null, [FromQuery] string? date = null)
     {
         var access = DiscordAccess();
         if (access == DiscordFieldAccess.InvalidSignature) return Unauthorized();
         if (!IsSignedBot() && !await _service.CanReadResultsAsync(id, GetUserIdOrNull(), IsAdmin))
             return NotFound(new { message = "Book puzzle not found." });
-        var dto = await _service.GetResultsAsync(id, since);
-        if (access == DiscordFieldAccess.Redact) dto.RemoveDiscordLinks();
-        return Ok(dto);
+        DateOnly? dailyDate = null;
+        if (!string.IsNullOrWhiteSpace(date))
+        {
+            if (!DateOnly.TryParseExact(date, "yyyyMMdd", null, System.Globalization.DateTimeStyles.None, out var day))
+                return BadRequest(new { message = "date must be yyyyMMdd." });
+            dailyDate = day;
+        }
+        try
+        {
+            var dto = await _service.GetResultsAsync(id, since, dailyDate);
+            if (access == DiscordFieldAccess.Redact) dto.RemoveDiscordLinks();
+            return Ok(dto);
+        }
+        catch (KeyNotFoundException ex) { return NotFound(new { message = ex.Message }); }
     }
 
     private DiscordFieldAccess DiscordAccess()
