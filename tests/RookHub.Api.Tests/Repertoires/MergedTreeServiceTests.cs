@@ -89,6 +89,8 @@ public class MergedTreeServiceTests : IDisposable
 
     private static string[] Sans(MergedTreeResultDto r) => r.Moves.Select(m => m.San).ToArray();
 
+    private static int[] Mainlines(MergedTreeResultDto r) => r.Repertoires.Select(x => x.MainlineCount).ToArray();
+
     // ─── Stellung zählt, nicht Zugfolge ─────────────────────────────────
 
     [Fact]
@@ -362,6 +364,64 @@ public class MergedTreeServiceTests : IDisposable
         var ex = await Assert.ThrowsAsync<DomainValidationException>(() => TreeAsync(user, StartFen, color!));
 
         Assert.Equal("invalid_color", ex.Code);
+    }
+
+    // ─── Hauptlinien je Repertoire ──────────────────────────────────────
+
+    [Fact]
+    public async Task Tree_MainlineCount_CountsMainLinesThroughThePosition_NotVariations()
+    {
+        var user = await UserAsync();
+        await RepertoireAsync(user, "A", Line("1. e4 e5 2. Nf3 Nc6") + Line("1. e4 e5 2. Bc4") + Line("1. e4 c5 (1... e5 2. d4) 2. Nf3"));
+        await RepertoireAsync(user, "B", Line("1. Nf3 e5 2. e4 Nc6"));
+        await RepertoireAsync(user, "C", Line("1. d4 d5"));
+
+        // B erreicht die Stellung nach 1.e4 e5 2.Nf3 Nc6 über eine Zugumstellung; in A endet dort eine Linie (kein Zug mehr).
+        var res = await TreeAsync(user, FenAfter("e4", "e5", "Nf3", "Nc6"));
+        Assert.True(res.Known);
+        Assert.Equal(new[] { 1, 1, 0 }, Mainlines(res));
+
+        // In der dritten Linie von A steht 1...e5 nur in der Variante.
+        Assert.Equal(new[] { 2, 0, 0 }, Mainlines(await TreeAsync(user, FenAfter("e4", "e5"))));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(StartFen)]
+    public async Task Tree_MainlineCount_StartPosition_CountsEveryLineOfTheColor(string? lineFen)
+    {
+        var user = await UserAsync();
+        await RepertoireAsync(user, "A",
+            Line("1. e4 e5", "white", "W", lineFen) + Line("1. d4 d5", "white", "W", lineFen) + Line("1. c4 c5", "black", "S", lineFen));
+
+        Assert.Equal(new[] { 2 }, Mainlines(await TreeAsync(user, StartFen, "w")));
+        Assert.Equal(new[] { 1 }, Mainlines(await TreeAsync(user, StartFen, "b")));
+    }
+
+    [Fact]
+    public async Task Tree_MainlineCount_FollowsTheOwnChapterColors()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user, "A", Line("1. e4 e5", "white", "Caro") + Line("1. e4 c5", "white", "caro"));
+        await OwnColorsAsync(user, rep, new() { ["Caro"] = "b" });
+
+        foreach (var fen in new[] { StartFen, FenAfter("e4") })
+        {
+            Assert.Equal(new[] { 1 }, Mainlines(await TreeAsync(user, fen, "w")));
+            Assert.Equal(new[] { 1 }, Mainlines(await TreeAsync(user, fen, "b")));
+        }
+    }
+
+    [Fact]
+    public async Task Tree_MainlineCount_IsZeroWhenDeselectedOrPending()
+    {
+        var user = await UserAsync();
+        var off = await RepertoireAsync(user, "Aus", Line("1. e4 e5"));
+        await RepertoireAsync(user, "Gross", [Line("1. e4 c5")], RepertoireIndexReadiness.InlineMaxBytes + 1);
+        await RepertoireAsync(user, "Klein", Line("1. e4 e6"));
+
+        foreach (var fen in new[] { StartFen, FenAfter("e4") })
+            Assert.Equal(new[] { 0, 0, 1 }, Mainlines(await TreeAsync(user, fen, exclude: [off])));
     }
 
     // ─── Unfertiger Index ───────────────────────────────────────────────
