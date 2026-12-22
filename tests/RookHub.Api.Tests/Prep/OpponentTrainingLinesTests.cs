@@ -749,6 +749,36 @@ public class OpponentTrainingLinesTests
         Assert.Equal("e4", s[0].Moves[0].San);
     }
 
+    /// <summary>Gegenstück zu <c>autoChapterColors</c> in <c>repertoire-color.util.spec.ts</c>: der Kopf geht vor dem letzten Halbzug.</summary>
+    [Theory]
+    [InlineData("white", null, 'w')]
+    [InlineData(" W ", null, 'w')]
+    [InlineData("black", "black", 'b')]
+    [InlineData("white", "black", 'b')]     // Köpfe uneins → letzter Halbzug
+    [InlineData("rot", null, 'b')]          // unbekannter Wert → letzter Halbzug
+    [InlineData(null, null, 'b')]
+    public void ChapterColors_ChessableColorHeader_WinsOverLastMove(string? first, string? second, char expected)
+    {
+        // beide Linien enden mit einem schwarzen Zug
+        var s = TrainingLinesService.Sections(WithColor("1. e4 c5", first) + WithColor("1. e4 c5 2. Nf3 d6", second));
+
+        Assert.Equal(expected, TrainingLinesService.ChapterColors(s, new Dictionary<string, char>())["A"]);
+
+        static string WithColor(string moves, string? color)
+        {
+            var pgn = Section("A", moves);
+            return color is null ? pgn : pgn.Replace("[Black \"A\"]", $"[Black \"A\"]\n[ChessableColor \"{color}\"]");
+        }
+    }
+
+    [Fact]
+    public void ChapterColors_OwnChoice_WinsOverChessableColorHeader()
+    {
+        var s = TrainingLinesService.Sections(Section("A", "1. e4 c5").Replace("[Black \"A\"]", "[Black \"A\"]\n[ChessableColor \"white\"]"));
+
+        Assert.Equal('b', TrainingLinesService.ChapterColors(s, TrainingLinesService.ParseOverrides("{\"A\":\"b\"}").Flat)["A"]);
+    }
+
     [Fact]
     public void ChapterColors_TieFallsToTheOtherSideOfTheRoot()
     {

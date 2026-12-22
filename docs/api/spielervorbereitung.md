@@ -152,7 +152,7 @@ Nutzers, jüngste zuerst, je Gegner eine, höchstens 50 (`MaxItems`; angesehen w
   (gleiche Id; Dateien über `RepertoireService.DeleteFileAsync`, neue per `UploadFileAsync` — SR-Stand je lineKey bleibt).
 - Alle markierten statt Auswahl (0.709.0, Wunsch: „nicht ein repertoir auswählen sondern die markierten verwenden"): ohne
   `repertoire` sind die Quellen ALLE eigenen Repertoires mit `UseForExtension`, nach Name sortiert; je Repertoire die
-  Kapitel der gewählten Farbe (Kapitelfarbe wie im Trainer), alle Linien in EINER Reihung mit der Auffüllregel. Gleicher
+  Kapitel der gewählten Farbe (Kapitelfarbe wie im Trainer: `[ChessableColor]` vor letztem Halbzug), alle Linien in EINER Reihung mit der Auffüllregel. Gleicher
   Linien-Schlüssel in mehreren Repertoires: einmal, das nach Name erste gewinnt. Antwort: `repertoires[{ id, name,
   colors }]`, `repertoire` = `null` (alle) bzw. die Id (Filter), je Linie `repertoireId`/`repertoireName`.
   `chapterColors` flach (`{ Kapitel: "w" }`, nur für ein gewähltes Repertoire — so schickt es der Trainer) oder je
