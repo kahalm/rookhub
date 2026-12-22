@@ -254,7 +254,8 @@ Linie vorkommt, egal über welche Zugfolge.
 - Fehler: 400 `{ message, code }` mit `invalid_fen` bzw. `invalid_color`. Matt und Patt liefern eine leere Zugliste. Kein eigenes
   Rate-Limit, wie `position-lookup`.
 
-**Seite** `/repertoires/tree` (`features/repertoire/merged-tree/`), Knopf „Gesamtbaum“ in der Übersicht:
+**Seite** `/repertoires/tree` (`features/repertoire/merged-tree/`), Knopf „Gesamtbaum“ in der Übersicht und Eintrag
+im ☰-Menü unter Training (Menürecht `repertoires`):
 
 - **Zugpfad** in der Adresse (`?moves=e4,c5`, SAN ohne Schachzeichen). Er wird Zug für Zug nachgespielt und beim ersten ungültigen
   gekürzt. Jeder Zug ist ein Verlaufseintrag; ein Farbwechsel ersetzt den aktuellen und behält die Stellung.

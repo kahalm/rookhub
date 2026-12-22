@@ -340,6 +340,23 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     return () => { trigger.click(); fixture.detectChanges(); };
   };
 
+  it('Training: „Gesamtbaum“ steht gleich nach „Repertoires“ und hängt am selben Recht', () => {
+    const entries = (keys: string[]) => {
+      const fixture = render({ loggedIn: true, keys });
+      const close = openMenu(fixture);
+      const training = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .nav-main-menu button'))
+        .find(b => b.textContent?.includes('nav.groupTraining'))!;
+      training.click();
+      fixture.detectChanges();
+      const items = Array.from(document.querySelectorAll('.cdk-overlay-container .nav-submenu button')).map(b => b.textContent?.trim());
+      close();
+      return items;
+    };
+    expect(entries(['puzzles', 'repertoires', 'guess'])).toEqual(['nav.puzzles', 'nav.repertoires', 'repertoire.mergedTree.title', 'nav.guess']);
+    TestBed.resetTestingModule();
+    expect(entries(['puzzles', 'guess'])).toEqual(['nav.puzzles', 'nav.guess']);
+  });
+
   // d3-rk-theme-menu-label-zustand: der Eintrag nannte den IST-Zustand („Dunkles Design“) und schaltete beim Tippen weiter
   // (dunkel → System). Jetzt ein Untermenü „Design“ wie „Sprache“: drei Wahlen, die aktive mit Häkchen.
   it('ausgeloggt: ☰ → Design öffnet System/Hell/Dunkel, die aktive Wahl trägt das Häkchen', () => {
