@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.193.1', date: '2026-12-22', changes: [
+      {
+        en: 'Opponent preparation and the line list of a repertoire now take the chapter colour from the Chessable header, like the trainer. Chapters whose lines mostly end with a move of the other side used to be assigned to the wrong colour.',
+        de: 'Gegnervorbereitung und Linienliste eines Repertoires nehmen die Kapitelfarbe jetzt aus dem Chessable-Kopf, wie der Trainer. Kapitel, deren Linien überwiegend mit einem Zug der anderen Seite enden, landeten bisher bei der falschen Farbe.',
+      },
+    ],
+  },
+  {
     version: '1.193.0', date: '2026-12-22', changes: [
       {
         en: 'Daily puzzle: a puzzle only comes up again once every puzzle in the pool has had its turn.',
