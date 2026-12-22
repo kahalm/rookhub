@@ -11,6 +11,26 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.193.1', date: '2026-12-22', changes: [
+      {
+        en: 'Opponent preparation and the line list of a repertoire now take the chapter colour from the Chessable header, like the trainer. Chapters whose lines mostly end with a move of the other side used to be assigned to the wrong colour.',
+        de: 'Gegnervorbereitung und Linienliste eines Repertoires nehmen die Kapitelfarbe jetzt aus dem Chessable-Kopf, wie der Trainer. Kapitel, deren Linien überwiegend mit einem Zug der anderen Seite enden, landeten bisher bei der falschen Farbe.',
+      },
+    ],
+  },
+  {
+    version: '1.193.0', date: '2026-12-22', changes: [
+      {
+        en: 'Daily puzzle: a puzzle only comes up again once every puzzle in the pool has had its turn.',
+        de: 'Tagespuzzle: Ein Puzzle kommt erst wieder dran, wenn alle Puzzles des Vorrats einmal an der Reihe waren.',
+      },
+      {
+        en: 'Daily puzzle: if a puzzle does come up again, only those who solved it since the new date are listed, not the solvers from last time. Solving it without an account counts again as well.',
+        de: 'Tagespuzzle: Kommt ein Puzzle doch wieder, stehen nur die Löser seit dem neuen Termin da, nicht die vom letzten Mal. Auch das Lösen ohne Konto zählt dann neu.',
+      },
+    ],
+  },
+  {
     version: '1.192.1', date: '2026-12-21', changes: [
       {
         en: 'For contributors: the full local setup (with tournament crawler, logs and sister sites) starts again. The crawler used to stop right after starting.',
