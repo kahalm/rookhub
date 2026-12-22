@@ -59,6 +59,10 @@
           <mat-icon>{{ arrowsOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
           {{ 'repertoire.tree.arrows' | translate }}
         </button>
+        <button mat-stroked-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" (click)="toggleDatabaseMoves()">
+          <mat-icon>{{ databaseMovesOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
+          {{ 'repertoire.mergedTree.databaseMoves' | translate }}
+        </button>
         <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
       </div>
     </div>
@@ -71,6 +75,9 @@
           [popularity]="shownPopularity()"
           [popularityLoading]="loading() || popularity.loading()"
           [popularityNote]="popularity.note()"
+          [statsButton]="true"
+          [statsFilter]="statsFilter()"
+          (statsSettings)="chooseStatistics()"
           [localSan]="true"
           [linesButton]="false"
           [emptyKey]="null"

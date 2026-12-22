@@ -128,6 +128,24 @@ describe('RepertoireTreeComponent Herkunft (Gesamtbaum)', () => {
     expect(el.querySelector('.origin-list')).withContext('andere Stellung, gleicher Zug').toBeNull();
   });
 
+  it('⚙ an der Statistikzeile nur auf Wunsch, auch neben einem Hinweis', async () => {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireTreeComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireTreeComponent);
+    const clicked = jasmine.createSpy('statsSettings');
+    fixture.componentInstance.statsSettings.subscribe(clicked);
+    fixture.componentRef.setInput('popularityNote', 'repertoire.tree.popToken');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.pop-settings')).toBeNull();
+    fixture.componentRef.setInput('statsButton', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.pop-source.note').textContent).toContain('repertoire.tree.popToken');
+    fixture.nativeElement.querySelector('.pop-settings').click();
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+
   it('Seite kann Linienknopf und Leersatz selbst übernehmen', async () => {
     const { el } = await render([], { breadcrumbs: [{ san: 'd4', depth: 1 }], linesButton: false, emptyKey: null });
     expect(el.querySelector('.filter-lines-btn')).toBeNull();

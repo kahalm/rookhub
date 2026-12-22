@@ -1755,7 +1755,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Gruppe Eigene/Geteilte/Vorbereitungen mit „Alle“/„Keine“, wirkt erst mit „Übernehmen“). Je Zug darunter die Herkunft als
   leise Zeile, bei mehreren Repertoires aufklappbar; „Zugumstellung“ und „nur Variante“ als Pille mit Tooltip. Linienzahlen
   stehen ohne Prozent: sie zählen Linien, nicht Häufigkeit. Hinweise und Leerzustände stehen im Kasten unter dem Zugpfad,
-  damit „Zurück“ immer erreichbar bleibt; beim Laden bleibt der alte Baum stehen und nimmt keine Züge an.
+  damit „Zurück“ immer erreichbar bleibt; beim Laden bleibt der alte Baum stehen und nimmt keine Züge an. „Datenbankzüge“
+  (Umschaltknopf neben „Pfeile“) ergänzt häufige Züge außerhalb der Auswahl: Zug in normaler Stärke und leiser, rechts kursiv
+  „nicht in deiner Auswahl“ statt der Linienzahl. ⚙ am Ende der Statistikzeile wie im Lochfinder, Elo und Tempo als zweite Zeile.
   Lochfinder (1.061.0): oben eine Zeile mit Farbe (Umschalter, bei einfarbigen Repertoires der Seiten-Chip) und „Löcher
   suchen“, darunter die geltende Explorer-Auswahl als leise Zusammenfassung (12 px, Teile mit „ · “, ein Teil bricht nicht
   in sich um) mit ? und ⚙ (`mat-icon-button` `settings`, `appIconLabel`) am Ende. ⚙ öffnet den Einstellungs-Dialog
@@ -2314,6 +2316,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-22 | offen | Gesamtbaum: Umschaltknopf „Datenbankzüge“ und ⚙ für die Zugstatistik (8.1) | Lücken direkt im Baum sehen, Elo und Tempo ohne Umweg über den Lochfinder wählen | Nutzerwunsch 22.12. |
 | 2026-12-22 | offen | RookHub, neue Seite „Gesamtbaum“ `/repertoires/tree`: ein Zugbaum über alle gewählten Repertoires einer Farbe, Herkunft als leise Zeile unter dem Zug, Auswahl im Fenster statt in einer Seitenleiste; Knopf in der Repertoire-Übersicht links von „Neues Repertoire“, Eintrag im ☰-Menü unter „Repertoires“, zweiter Knopf der Startseiten-Kachel „Repertoires“; Umschalter „Linien / Beliebtheit“ (Reihenfolge der Züge) in der Kopfzeile neben Weiß/Schwarz und wie dieser ohne sichtbare Beschriftung, „Sortieren nach“ nur als Tooltip und `aria-label` (8.1) | Zugumstellungen zwischen Repertoires waren nirgends zu sehen; der Baum braucht den Platz neben dem Brett selbst | Issue #6 |
 | 2026-12-21 | 1.192.0 | „Seite nicht gefunden“ auch auf Turnierseite und KidHub (5.10, 8.3); Hilfetexte ab 280 Zeichen im Dialog statt im Tooltip (5.11); letzte Klammerformen durch Einzahl/Mehrzahl ersetzt (5.13) | Kaputte Links führten still auf die Startseite; langen Tooltips sah man das Scrollen nicht an | Auftrag User 21.12. (TODO U1) |
 | 2026-12-20 | 1.187.0 | RookHub „Meine Videos“ + Kurs-Panel: Abspielstand — Hinweiszeile „Weiter ab …“ mit „Von vorne“ unter dem Video, „✓ Gesehen“ + „Als ungesehen markieren“; in Listen Häkchen (`check_circle`, `--rh-success`) für gesehene und 4-px-Balken mit Umriss für angefangene Videos (8.1) | Videos dort weiterschauen, wo man aufgehört hat, und auf einen Blick sehen, was schon gesehen ist | User-Wunsch 20.12. |

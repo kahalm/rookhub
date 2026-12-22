@@ -1490,6 +1490,7 @@
       "popToken": "Za lichess.org potreban je Lichess token (profil) – ili u traženju rupa odaberi izvor „Lokalno“.",
       "popRateLimited": "Lichess nas trenutačno usporava – sljedeći klik nastavlja.",
       "popFailed": "Popularnost poteza trenutačno se nije mogla dohvatiti.",
+      "databaseOnly": "nije u tvom odabiru",
       "lichess": "Lichess",
       "arrows": "Strelice",
       "dragHint": "Povucite figure da pratite linije",
@@ -1685,6 +1686,7 @@
       "unknownWithMoves": "Ova se pozicija ne pojavljuje u tvom odabiru. Potezi vode u pozicije koje poznaješ.",
       "end": "Ovdje završava tvoj repertoar.",
       "notHere": "{{san}} ovdje nije u tvom odabiru.",
+      "databaseMoves": "Potezi iz baze",
       "sortBy": "Poredaj po",
       "sortLines": "Linije",
       "sortPopularity": "Popularnost"

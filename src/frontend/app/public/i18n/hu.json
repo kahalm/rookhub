@@ -1115,6 +1115,7 @@
       "popToken": "A lichess.org-hoz Lichess-token kell (profil) – vagy válaszd a lyukkeresőben a „Helyi” forrást.",
       "popRateLimited": "A Lichess éppen lassít – a következő kattintással folytatódik.",
       "popFailed": "A lépések népszerűségét most nem sikerült betölteni.",
+      "databaseOnly": "nincs a kiválasztásodban",
       "lichess": "Lichess",
       "arrows": "Nyilak",
       "dragHint": "Húzd a bábukat a változatok követéséhez",
@@ -1316,6 +1317,7 @@
       "unknownWithMoves": "Ez az állás nem fordul elő a kiválasztásodban. A lépések általad ismert állásokba vezetnek.",
       "end": "Itt ér véget a repertoárod.",
       "notHere": "{{san}} itt nem szerepel a kiválasztásodban.",
+      "databaseMoves": "Adatbázis-lépések",
       "sortBy": "Rendezés",
       "sortLines": "Vonalak",
       "sortPopularity": "Népszerűség"

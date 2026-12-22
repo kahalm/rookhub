@@ -45,9 +45,11 @@ describe('MergedTreeComponent', () => {
     fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
 
   let position: () => unknown;
+  let settings: () => object;
 
   function setup(saved: unknown = null): void {
     position = () => of({ status: 'ok', total: 0, moves: [] });
+    settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
     resyncs = 0;
     mergedTree = jasmine.createSpy('mergedTree').and.callFake((fen: string) => of(answer(fen)));
     save = jasmine.createSpy('save').and.returnValue(of(true));
@@ -61,7 +63,8 @@ describe('MergedTreeComponent', () => {
         { provide: ViewStateService, useValue: { get: () => of(saved), save } },
         { provide: SnackbarService, useValue: { quick } },
         { provide: RepertoireExplorerService, useValue: {
-          effectiveSettings: () => of({ source: 'local', database: 'masters', ratings: [], speeds: [] }),
+          sources: () => of({ online: true, local: false, localRatings: [], localSpeeds: [] }),
+          effectiveSettings: () => of(settings()),
           position: () => position(),
         } },
       ],
@@ -85,7 +88,8 @@ describe('MergedTreeComponent', () => {
   const items = () => [...el().querySelectorAll<HTMLElement>('.child-item')];
   const lastCall = () => mergedTree.calls.mostRecent().args as [string, RepertoireScope];
 
-  afterEach(() => { localStorage.removeItem('rh.repertoire.treeArrows'); localStorage.removeItem('rh.repertoire.treeSort'); });
+  afterEach(() => { localStorage.removeItem('rh.repertoire.treeArrows'); localStorage.removeItem('rh.repertoire.treeSort');
+    localStorage.removeItem('rh.repertoire.treeDatabaseMoves'); localStorage.removeItem('rookhub_explorer_settings'); });
 
   it('öffnet mit der Grundstellung, ein Klick spielt den Zug und schreibt ihn in die Adresse', fakeAsync(() => {
     setup(); open();
@@ -271,6 +275,63 @@ describe('MergedTreeComponent', () => {
     open();
     expect(page.sort()).toBe('popularity');
     expect(page.shownMoves().map(m => m.san)).toEqual(['e4', 'd4']);
+  }));
+
+  const STATS = { status: 'ok', total: 1000, moves: [{ san: 'd4', games: 500 }, { san: 'c4', games: 300 }, { san: 'e4', games: 100 }, { san: 'a3', games: 9 }] };
+  const sansShown = () => items().map(i => i.querySelector('.child-san')!.textContent!.trim());
+
+  it('Datenbankzüge: auf Knopfdruck ab dem Grenzwert, nach Linien am Ende, nach Beliebtheit einsortiert, gemerkt', fakeAsync(() => {
+    setup(); position = () => of(STATS); open();
+    expect(sansShown()).withContext('Vorgabe aus').toEqual(['e4', 'd4']);
+    el().querySelector<HTMLButtonElement>('.database-toggle')!.click(); settle();
+    expect(sansShown()).withContext('a3 unter 1 %').toEqual(['e4', 'd4', 'c4']);
+    expect(items()[2].classList).toContain('database-only');
+    expect(items()[2].textContent).toContain('repertoire.tree.databaseOnly');
+    page.setSort('popularity'); settle();
+    expect(sansShown()).toEqual(['d4', 'c4', 'e4']);
+    expect(localStorage.getItem('rh.repertoire.treeDatabaseMoves')).toBe('1');
+    expect(mergedTree).toHaveBeenCalledTimes(1);
+  }));
+
+  it('ein Datenbankzug lässt sich in der Liste und auf dem Brett spielen, aber nur eingeblendet', fakeAsync(() => {
+    setup(); position = () => of(STATS); open();
+    const c4 = { from: 'c2', to: 'c4', san: 'c4', fen: 'x' } as UserBoardMove;
+    page.onBoardMove(c4); settle();
+    expect(page.steps().length).toBe(0);
+    page.toggleDatabaseMoves(); settle();
+    page.onBoardMove(c4); settle();
+    expect(url()).toContain('moves=c4');
+    page.back(); settle();
+    items()[2].click(); settle();
+    expect(url()).toContain('moves=c4');
+  }));
+
+  it('ohne ausgewähltes Repertoire keine Datenbankzüge', fakeAsync(() => {
+    localStorage.setItem('rh.repertoire.treeDatabaseMoves', '1');
+    setup(); position = () => of(STATS);
+    mergedTree.and.returnValue(of(res([], { repertoires: [rep(1, { selected: false })] })));
+    open('');
+    page.scope.set({ color: 'w', include: [], exclude: [1] }); settle();
+    expect(items().length).toBe(0);
+  }));
+
+  it('⚙ speichert die neue Statistik-Auswahl und lädt nur die Statistik neu', fakeAsync(() => {
+    setup(); const calls = jasmine.createSpy('position').and.callFake(() => of(STATS)); position = calls; open();
+    const next = { source: 'online', database: 'lichess', ratings: [1800, 2000], speeds: ['blitz'], thresholdPercent: 5 };
+    dialogOpen.and.returnValue({ afterClosed: () => { settings = () => next; return of(next); } });
+    el().querySelector<HTMLButtonElement>('.pop-settings')!.click(); settle();
+    expect(JSON.parse(localStorage.getItem('rookhub_explorer_settings')!)).toEqual(next);
+    expect(calls).toHaveBeenCalledTimes(2);
+    expect(mergedTree).toHaveBeenCalledTimes(1);
+    expect(el().querySelector('.pop-filter')!.textContent).toBe('repertoire.holes.summary.elo · repertoire.holes.speed.blitz');
+  }));
+
+  it('⚙ abgebrochen ändert nichts', fakeAsync(() => {
+    setup(); const calls = jasmine.createSpy('position').and.callFake(() => of(STATS)); position = calls; open();
+    dialogOpen.and.returnValue({ afterClosed: () => of(undefined) });
+    page.chooseStatistics(); settle();
+    expect(localStorage.getItem('rookhub_explorer_settings')).toBeNull();
+    expect(calls).toHaveBeenCalledTimes(1);
   }));
 
   it('„Linien dieser Stellung“ erst nach dem ersten Zug', fakeAsync(() => {

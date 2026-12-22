@@ -264,6 +264,11 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   Sitzung nichts gespeichert und die Seite sagt es. Ids gelöschter Repertoires fallen beim nächsten Speichern heraus.
 - **Sortierung** der Züge: „Linien“ (Reihenfolge des Servers, Vorgabe) oder „Beliebtheit“ (Partien aus der Zugstatistik; Züge ohne
   Partien am Ende, ohne Statistik nach Linien). Umsortiert wird im Browser, die Wahl liegt je Gerät in `rh.repertoire.treeSort`.
+- **Datenbankzüge** (Knopf unter dem Brett, je Gerät in `rh.repertoire.treeDatabaseMoves`, Vorgabe aus): Züge aus der Zugstatistik, die
+  keine gewählte Repertoire-Linie kennt, ab dem Grenzwert der Explorer-Einstellungen. Nach „Linien“ stehen sie am Ende, nach
+  „Beliebtheit“ zwischen den eigenen. Sie lassen sich spielen, auch auf dem Brett.
+- **⚙ an der Statistikzeile** öffnet die Explorer-Einstellungen (Quelle, Datenbank, Elo, Tempo, Grenzwert). Es ist dieselbe Auswahl je
+  Gerät wie im Lochfinder, im Trainer und am Analysebrett (`rookhub_explorer_settings`).
 - **Antworten** merkt sich die Seite je Stellung, Farbe und Auswahl, unvollständige (`pending`) nicht: dafür fragt sie alle 5 s
   nach, höchstens 12-mal je Stellung.
 - **„Linien dieser Stellung“** ist das Panel „In welchen Repertoires?“ mit `color`, `include` und `exclude`; an der Grundstellung

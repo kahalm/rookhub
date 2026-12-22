@@ -1490,6 +1490,7 @@
       "popToken": "lichess.org needs a Lichess token (profile) – or choose the source “Local” in the hole finder.",
       "popRateLimited": "Lichess is slowing us down – the next click carries on.",
       "popFailed": "The popularity of the moves could not be fetched just now.",
+      "databaseOnly": "not in your selection",
       "lichess": "Lichess",
       "arrows": "Arrows",
       "dragHint": "Drag pieces to follow the lines",
@@ -1685,6 +1686,7 @@
       "unknownWithMoves": "This position does not occur in your selection. The moves lead to positions you know.",
       "end": "Your repertoire ends here.",
       "notHere": "{{san}} is not in your selection here.",
+      "databaseMoves": "Database moves",
       "sortBy": "Sort by",
       "sortLines": "Lines",
       "sortPopularity": "Popularity"

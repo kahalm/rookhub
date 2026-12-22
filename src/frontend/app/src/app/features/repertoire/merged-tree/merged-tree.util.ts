@@ -83,6 +83,21 @@ export function sortByPopularity<T extends { san: string }>(moves: readonly T[],
   return [...moves].sort((a, b) => of(b) - of(a));
 }
 
+/** Gerät merkt sich „Datenbankzüge“ (an/aus). */
+const DATABASE_MOVES_KEY = 'rh.repertoire.treeDatabaseMoves';
+export function readDatabaseMovesOn(): boolean { return readRaw(localStore(), DATABASE_MOVES_KEY) === '1'; }
+export function writeDatabaseMovesOn(on: boolean): void { writeRaw(localStore(), DATABASE_MOVES_KEY, on ? '1' : '0'); }
+
+/** Gespielte Züge, die `known` nicht enthält: ab `thresholdPercent` Anteil an der Stellung, die häufigsten zuerst. */
+export function missingDatabaseMoves(known: readonly { san: string }[], popularity: ExplorerPosition | null, thresholdPercent: number): string[] {
+  if (!popularity || popularity.total <= 0) return [];
+  const own = new Set(known.map(m => canonSan(m.san)));
+  return popularity.moves
+    .filter(m => !own.has(canonSan(m.san)) && m.games / popularity.total * 100 >= thresholdPercent)
+    .sort((a, b) => b.games - a.games)
+    .map(m => m.san);
+}
+
 /** Schlüssel einer Anfrage: Stellung (mit e.p.-Feld, daraus entstehen Züge) plus Farbe und Auswahl. */
 export function requestKey(fen: string, scope: RepertoireScope): string {
   const ids = (list: readonly number[]) => [...list].sort((a, b) => a - b).join(',');

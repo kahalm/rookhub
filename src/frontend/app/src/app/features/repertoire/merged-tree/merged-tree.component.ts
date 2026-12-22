@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, Injector, OnInit, afterNextRender, computed, inject,
   linkedSignal, signal, viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
@@ -10,7 +10,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { timeout } from 'rxjs';
+import { switchMap, timeout } from 'rxjs';
 import { MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
@@ -24,19 +24,21 @@ import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
 import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { whiteToMove } from '../../../shared/chess/fen-side';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
-import type { ExplorerPosition } from '../repertoire-explorer.service';
+import { ExplorerPosition, RepertoireExplorerService, readExplorerSettings, saveExplorerSettings } from '../repertoire-explorer.service';
+import { explorerSummary } from '../explorer-rating-range';
+import { openExplorerSettingsDialog } from '../explorer-settings-dialog.component';
 import {
   LIST_TIMEOUT_MS, PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent,
 } from '../position-repertoires.component';
 import { normalizeFen } from '../position-filter.util';
-import { readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from '../repertoire-tree-arrows.util';
+import { canonSan, readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from '../repertoire-tree-arrows.util';
 import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
 import { TreePopularityService } from '../tree-popularity.service';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
 import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.component';
 import {
-  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, movesParam, parseColor, pruneScope, readTreeSort, replayMoves, requestKey,
-  scopeForSelection, sortByPopularity, writeTreeSort,
+  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readTreeSort,
+  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort,
 } from './merged-tree.util';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
@@ -78,6 +80,8 @@ export class MergedTreeComponent implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly prefs = inject(MergedTreePrefsService);
   readonly popularity = inject(TreePopularityService);
+  private readonly explorer = inject(RepertoireExplorerService);
+  private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
   private readonly board = viewChild<ChessBoardComponent>('board');
 
   // ─── Zustand ───
@@ -93,6 +97,8 @@ export class MergedTreeComponent implements OnInit {
   readonly loading = signal(false);
   readonly error = signal<unknown>(null);
   readonly arrowsOn = signal(readTreeArrowsOn());
+  /** Auch Züge aus der Zugstatistik zeigen, die in keinem gewählten Repertoire stehen. */
+  readonly databaseMovesOn = signal(readDatabaseMovesOn());
   readonly sort = signal<TreeSort>(readTreeSort());
   readonly boardFullscreen = signal(false);
 
@@ -127,7 +133,31 @@ export class MergedTreeComponent implements OnInit {
     },
   });
 
-  readonly shownMoves = computed(() => this.sort() === 'popularity' ? sortByPopularity(this.moves(), this.shownPopularity()) : this.moves());
+  /** Die Liste: eigene Züge, auf Wunsch dazu die Datenbankzüge. Nach Linien stehen die am Ende, nach Beliebtheit dazwischen. */
+  readonly shownMoves = computed((): readonly TreeMove[] => {
+    const popularity = this.shownPopularity();
+    const all = [...this.moves(), ...this.databaseMoves()];
+    return this.sort() === 'popularity' ? sortByPopularity(all, popularity) : all;
+  });
+
+  private readonly databaseMoves = computed((): TreeMove[] => {
+    const settings = this.popularity.settings();
+    // Ohne Auswahl fehlte jeder Zug — dann sagt der Leersatz, was zu tun ist.
+    if (!this.databaseMovesOn() || !settings || this.error() !== null || this.selectedIds().size === 0) return [];
+    return missingDatabaseMoves(this.moves(), this.shownPopularity(), settings.thresholdPercent)
+      .map(san => ({ san, count: 0, databaseOnly: true }));
+  });
+
+  /** Elo und Tempo der Statistik; Meisterpartien kennen beides nicht. */
+  readonly statsFilter = computed((): string | null => {
+    const s = this.popularity.settings();
+    const lang = this.translate.currentLang();
+    if (!s || s.database === 'masters') return null;
+    const src = this.sources();
+    // Quelle und Datenbank stehen schon in der Zeile darüber, der Grenzwert (letzter Teil) nur im Dialog.
+    return explorerSummary(s, src, lang).slice(src?.local ? 2 : 1, -1)
+      .map(part => part.map(i => String(this.translate.instant(i.key, i.params)).replace(/ /g, '\u00a0')).join(', ')).join(' · ');
+  });
 
   readonly arrows = computed(() => {
     if (this.stale() || !(this.arrowsOn() || this.boardFullscreen())) return [];
@@ -220,7 +250,8 @@ export class MergedTreeComponent implements OnInit {
     if (this.stale()) { this.board()?.resync(); return; }
     const uci = move.from + move.to + (move.promotion ?? '');
     const known = this.answer()!.result.moves.find(m => m.uci === uci);
-    if (known) { this.play(known.san); return; }
+    const san = known?.san ?? this.databaseMoves().find(m => canonSan(m.san) === canonSan(move.san))?.san;
+    if (san) { this.play(san); return; }
     this.board()?.resync();
     this.snackbar.quick(this.translate.instant('repertoire.mergedTree.notHere', { san: localizeSan(move.san, this.translate.currentLang()) }));
   }
@@ -243,6 +274,23 @@ export class MergedTreeComponent implements OnInit {
   toggleArrows(): void {
     this.arrowsOn.update(on => !on);
     writeTreeArrowsOn(this.arrowsOn());
+  }
+
+  toggleDatabaseMoves(): void {
+    this.databaseMovesOn.update(on => !on);
+    writeDatabaseMovesOn(this.databaseMovesOn());
+  }
+
+  /** ⚙: dieselbe Auswahl wie Lochfinder, Trainer und Analysebrett (je Gerät). */
+  chooseStatistics(): void {
+    this.explorer.effectiveSettings().pipe(
+      switchMap(settings => openExplorerSettingsDialog(this.dialog, { settings, sources: this.sources() })),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(next => {
+      if (!next || JSON.stringify(next) === JSON.stringify(readExplorerSettings())) return;
+      saveExplorerSettings(next);
+      this.popularity.load(this.fen());
+    });
   }
 
   setSort(sort: TreeSort): void {

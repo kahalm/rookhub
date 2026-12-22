@@ -17,7 +17,7 @@
 .board-section { flex: none; width: var(--board-size); display: flex; flex-direction: column; gap: 8px; }
 .board-section app-chess-board { display: block; width: 100%; }
 .board-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.arrows-toggle[aria-pressed='true'] { border-color: currentColor; }
+.arrows-toggle[aria-pressed='true'], .database-toggle[aria-pressed='true'] { border-color: currentColor; }
 .board-hint { font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 /* Links oben im schwarzen Balken des Vollbilds, Gegenstück zum Vollbild-Knopf rechts; 44-px-Tippziel. */
 .fs-back { position: fixed; top: 8px; left: 8px; z-index: 90; width: 44px; height: 44px; background: rgba(0, 0, 0, 0.35); }

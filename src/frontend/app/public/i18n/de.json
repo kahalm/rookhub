@@ -1490,6 +1490,7 @@
       "popToken": "Für lichess.org fehlt ein Lichess-Token (Profil) – oder im Lochfinder die Quelle „Lokal“ wählen.",
       "popRateLimited": "Lichess bremst gerade – beim nächsten Klick geht es weiter.",
       "popFailed": "Die Beliebtheit der Züge konnte gerade nicht geholt werden.",
+      "databaseOnly": "nicht in deiner Auswahl",
       "lichess": "Lichess",
       "arrows": "Pfeile",
       "dragHint": "Figuren ziehen, um den Linien zu folgen",
@@ -1685,6 +1686,7 @@
       "unknownWithMoves": "Diese Stellung kommt in deiner Auswahl nicht vor. Die Züge führen in Stellungen, die du kennst.",
       "end": "Hier endet dein Repertoire.",
       "notHere": "{{san}} steht in deiner Auswahl hier nicht.",
+      "databaseMoves": "Datenbankzüge",
       "sortBy": "Sortieren nach",
       "sortLines": "Linien",
       "sortPopularity": "Beliebtheit"

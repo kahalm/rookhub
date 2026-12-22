@@ -1,6 +1,7 @@
 import type { ExplorerPosition } from '../repertoire-explorer.service';
 import {
   DEFAULT_SCOPE, MAX_STEPS, isSelected, movesParam, parseScope, pruneScope, replayMoves, requestKey, scopeForSelection, sortByPopularity,
+  missingDatabaseMoves,
 } from './merged-tree.util';
 
 describe('merged-tree.util', () => {
@@ -63,6 +64,13 @@ describe('merged-tree.util', () => {
     const pop = { moves: [{ san: 'e4', games: 5 }, { san: 'Bb5', games: 9 }] } as unknown as ExplorerPosition;
     expect(sortByPopularity(moves, pop).map(m => m.san)).toEqual(['Bb5+', 'e4', 'a3', 'h3']);
     expect(sortByPopularity(moves, null)).toBe(moves);
+  });
+
+  it('missingDatabaseMoves: ab dem Grenzwert, ohne bekannte Züge, häufigste zuerst', () => {
+    const pop = { total: 200, moves: [['Nf3', 2], ['Bb5', 90], ['h3', 1], ['O-O', 100]].map(([san, games]) => ({ san, games })) } as unknown as ExplorerPosition;
+    expect(missingDatabaseMoves([{ san: 'Bb5+' }], pop, 1)).toEqual(['O-O', 'Nf3']);
+    expect(missingDatabaseMoves([], { ...pop, total: 0 }, 1)).toEqual([]);
+    expect(missingDatabaseMoves([], null, 1)).toEqual([]);
   });
 
   it('requestKey hängt an e.p.-Feld, Farbe und Auswahl, nicht an Zugzählern und Reihenfolge', () => {
