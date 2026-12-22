@@ -1,7 +1,7 @@
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 import {
   LineOrderRule, TrainerLineSet, UNRANKED, byRank, continueQueue, countUserMoves, extendQueue, hasUserMove, lineKeyOf, opponentLines,
-  PositionLineOptions, linesThroughPosition, orderLines, playableLines, storedOpponentLines,
+  PositionLineOptions, linesThroughPosition, orderLines, playableLines, storedOpponentLines, parseNextIds,
 } from './repertoire-trainer-queue.util';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { LINE_ORDERS, LineOrder } from './repertoire-line-order';
@@ -416,5 +416,16 @@ describe('linesThroughPosition (Linien durch eine Stellung)', () => {
   it('unlesbare FEN: leere Liste, kein Wurf', () => {
     expect(run('kein FEN')).toEqual([]);
     expect(run('')).toEqual([]);
+  });
+});
+
+describe('parseNextIds (?next= ist fremde Eingabe)', () => {
+  it('nimmt nur positive Ganzzahlen', () => {
+    expect(parseNextIds('3,0,-1,2.5,1e3, 4,abc,,07,12')).toEqual([3, 12]);
+    expect(parseNextIds(null)).toEqual([]);
+  });
+
+  it('höchstens 50', () => {
+    expect(parseNextIds(Array.from({ length: 80 }, (_, i) => i + 1).join(',')).length).toBe(50);
   });
 });
