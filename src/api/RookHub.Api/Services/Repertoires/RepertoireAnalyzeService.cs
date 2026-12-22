@@ -153,8 +153,9 @@ public class RepertoireAnalyzeService
             inRep.Add(set.Contains(PositionKey(board.ToFen()), color));
         }
 
-        // Kein Repertoire der gespielten Farbe: es gibt nichts zu vergleichen — sonst wäre schon Zug 1 eine Abweichung.
-        if (response.Code == AnalyzeGameResponseDto.CodeNoRepertoireForColor) return response;
+        // Keine Linie der gespielten Farbe (auch, weil ein gekapptes Set sie nicht mehr gelesen hat): es gibt nichts zu
+        // vergleichen — sonst wäre schon Zug 1 eine Abweichung.
+        if (set.FileCount > 0 && !set.HasLinesOf(color)) return response;
 
         // Last in-repertoire ply (transposition-aware: gaps are temporary excursions).
         int lastIn = -1;
