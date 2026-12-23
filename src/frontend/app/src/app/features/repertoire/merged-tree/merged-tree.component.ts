@@ -173,7 +173,7 @@ export class MergedTreeComponent implements OnInit {
 
   /** Gewählte Repertoires mit Hauptlinien durch die Stellung. Solange die neue lädt: keine. */
   readonly trainTargets = computed((): readonly MergedTreeRepertoire[] =>
-    this.stale() ? [] : this.answer()!.result.repertoires.filter(r => r.selected && (r.mainlineCount ?? 0) > 0));
+    this.stale() ? [] : this.answer()!.result.repertoires.filter(r => r.selected && r.mainlineCount > 0));
 
   /** Gewählte Repertoires, die der Server noch in den Stellungsindex einbaut. */
   readonly pendingCount = computed(() =>

@@ -77,7 +77,7 @@ export interface MergedTreeRepertoire {
   /** Gewählt, aber noch nicht durchsucht: der Stellungsindex wird erst aufgebaut. */
   pending: boolean;
   /** Linien, deren HAUPTLINIE die angefragte Stellung enthält — eine Obergrenze: pausierte und Info-Linien zählen mit. */
-  mainlineCount?: number;
+  mainlineCount: number;
 }
 
 export interface MergedTreeMove {

@@ -7,7 +7,7 @@ import { MergedTreeSelectDialogComponent } from './merged-tree-select-dialog.com
 
 describe('MergedTreeSelectDialogComponent', () => {
   const rep = (id: number, shared: boolean, prep: boolean): MergedTreeRepertoire =>
-    ({ id, name: `Rep ${id}`, shared, prep, selected: false, pending: false });
+    ({ id, name: `Rep ${id}`, shared, prep, selected: false, pending: false, mainlineCount: 0 });
 
   function make(repertoires: MergedTreeRepertoire[], selected: number[]) {
     const close = jasmine.createSpy('close');
