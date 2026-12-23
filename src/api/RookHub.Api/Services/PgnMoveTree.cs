@@ -43,7 +43,8 @@ public static class PgnMoveTree
     private static readonly Regex MoveNumberRegex = new(@"^\d+\.+$", RegexOptions.Compiled);
     /// <summary>Zugnummern samt Punkten IM Text (auch direkt am Zug: „1.e4", „12...Nf6").</summary>
     private static readonly Regex InlineMoveNumberRegex = new(@"\d+\.{1,3}", RegexOptions.Compiled);
-    private static readonly Regex EventHeaderSplit = new(@"(?=\[Event\s)", RegexOptions.Compiled);
+    /// <summary>Trennt ein PGN in seine Abschnitte (jeder beginnt mit <c>[Event</c>).</summary>
+    internal static readonly Regex EventHeaderSplit = new(@"(?=\[Event\s)", RegexOptions.Compiled);
     // Der Wert reicht bis zum ersten <c>"]</c> der Zeile, dem kein weiteres Anführungszeichen folgt: so zählen maskierte
     // Anführungszeichen (<c>\"</c>, PgnWriter.Escape) mit, und ein einzelner Backslash am Ende beendet ihn trotzdem. Bewusst keine
     // Gruppe je Zeichen: die hielte bei einem nicht geschlossenen Kopf in einer großen Datei hunderte MB.

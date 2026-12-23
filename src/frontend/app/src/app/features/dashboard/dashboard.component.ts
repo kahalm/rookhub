@@ -474,7 +474,10 @@ export class DashboardComponent implements OnInit {
       id: 'repertoires', icon: 'library_books', titleKey: 'dashboard.repertoires.title',
       eligible: () => this.menuKeys.has('repertoires'),
       subtitle: () => ({ key: this.repertoireCount === 1 ? 'dashboard.repertoires.countOne' : 'dashboard.repertoires.count', params: { count: this.repertoireCount } }),
-      buttons: [{ labelKey: 'dashboard.repertoires.viewAll', link: '/repertoires' }],
+      buttons: [
+        { labelKey: 'dashboard.repertoires.viewAll', link: '/repertoires' },
+        { labelKey: 'repertoire.mergedTree.title', link: '/repertoires/tree' },
+      ],
     },
     games: {
       id: 'games', icon: 'sports_esports', titleKey: 'dashboard.games.title',

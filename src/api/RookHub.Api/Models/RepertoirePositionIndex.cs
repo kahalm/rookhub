@@ -18,13 +18,20 @@ public class RepertoireIndexPosition
     public int Ply { get; set; }
 }
 
-/// <summary>Kapitel und Name je Linie eines indizierten Repertoires — für die Trefferliste, ohne das PGN zu lesen.</summary>
+/// <summary>Kapitel, Name und Farbe je Linie eines indizierten Repertoires — für Trefferliste und Gesamtbaum, ohne das PGN zu
+/// lesen.</summary>
 public class RepertoireIndexLine
 {
     public int RepertoireId { get; set; }
     public int GameIndex { get; set; }
     public string Chapter { get; set; } = string.Empty;
     public string LineName { get; set; } = string.Empty;
+    /// <summary>ERKANNTE Trainingsfarbe des Kapitels (<c>"w"</c>/<c>"b"</c>, Regel: <c>RepertoireChapterColors</c>), ohne die
+    /// eigenen Festlegungen: die gelten je Nutzer und kommen beim Lesen dazu. Ein Kapitel nur aus
+    /// Info-Linien trägt die Farbe der übrigen Kapitel als GROSSBUCHSTABE (<c>"W"</c>/<c>"B"</c> = geerbt: legt der Nutzer die
+    /// übrigen anders fest, erbt es deren neue Farbe); <c>null</c> = die sind uneins oder es gibt keine, dann zählt es für
+    /// beide Farben. Gelesen wird das nur über <c>RepertoireColorFilter</c>.</summary>
+    public string? Color { get; set; }
 }
 
 /// <summary>

@@ -10,7 +10,7 @@ using RookHub.Api.DTOs.Repertoires;
 
 namespace RookHub.Api.Tests;
 
-/// <summary>N7-002: Das FEN-Feld von position-lookup / position-tree / similar-positions ist gedeckelt.
+/// <summary>N7-002: Das FEN-Feld von position-lookup / position-tree / similar-positions / merged-tree ist gedeckelt.
 /// Ohne Deckel lief <c>NormalizeKey</c> (<c>fen.Split(' ')</c>) bzw. <c>PositionSimilarity.Extract</c>
 /// über einen 15-MB-Rumpf. [ApiController] weist zu lange FENs jetzt per Modellvalidierung mit 400 ab,
 /// bevor der Dienst läuft; echte FENs (auch die längste denkbare) bleiben gültig.</summary>
@@ -40,6 +40,7 @@ public class PositionFenLengthCapTests
         new object[] { new PositionLookupRequestDto { Fen = fen } },
         new object[] { new PositionTreeRequestDto { Fen = fen } },
         new object[] { new SimilarPositionsRequestDto { Fen = fen } },
+        new object[] { new MergedTreeRequestDto { Fen = fen, Color = "w" } },
     };
 
     public static IEnumerable<object[]> HugeFen() => Dtos(new string(' ', 1_000_000));
@@ -62,5 +63,14 @@ public class PositionFenLengthCapTests
         Assert.True(LongLegalFen.Length <= PositionLookupRequestDto.MaxFenLength);
         Assert.True(DataAnnotationsValid(dto));
         Assert.True(MvcValid(dto));
+    }
+
+    [Fact]
+    public void MergedTree_OverlongIdLists_AreRejected()
+    {
+        var tooMany = Enumerable.Range(1, MergedTreeRequestDto.MaxRepertoireIds + 1).ToList();
+        Assert.False(MvcValid(new MergedTreeRequestDto { Fen = StartFen, Color = "w", Include = tooMany }));
+        Assert.False(MvcValid(new MergedTreeRequestDto { Fen = StartFen, Color = "w", Exclude = tooMany }));
+        Assert.True(MvcValid(new MergedTreeRequestDto { Fen = StartFen, Color = "w", Include = tooMany.Skip(1).ToList() }));
     }
 }

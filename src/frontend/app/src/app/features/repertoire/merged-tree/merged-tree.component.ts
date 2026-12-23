@@ -1,0 +1,390 @@
+import {
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, Injector, OnInit, afterNextRender, computed, inject,
+  linkedSignal, signal, viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDialog } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { switchMap, timeout } from 'rxjs';
+import { MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { SnackbarService } from '../../../core/snackbar.service';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
+import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
+import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { LatestRequest } from '../../../shared/latest-request.util';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
+import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
+import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
+import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
+import { whiteToMove } from '../../../shared/chess/fen-side';
+import { localizeSan } from '../../../shared/chess/keyboard-move.util';
+import { ExplorerPosition, RepertoireExplorerService, readExplorerSettings, saveExplorerSettings } from '../repertoire-explorer.service';
+import { explorerSummary } from '../explorer-rating-range';
+import { openExplorerSettingsDialog } from '../explorer-settings-dialog.component';
+import {
+  LIST_TIMEOUT_MS, PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent,
+} from '../position-repertoires.component';
+import { normalizeFen } from '../position-filter.util';
+import { canonSan, readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from '../repertoire-tree-arrows.util';
+import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component';
+import { TreePopularityService } from '../tree-popularity.service';
+import { MergedTreePrefsService } from './merged-tree-prefs.service';
+import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.component';
+import {
+  DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readTreeSort,
+  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort,
+} from './merged-tree.util';
+
+/** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
+const CACHE_MAX = 300;
+
+interface Answer { key: string; fen: string; result: MergedTreeResult; }
+
+type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' | 'unknown' | 'unknownWithMoves' | 'end' | 'moves';
+
+/**
+ * Gesamtbaum `/repertoires/tree`: ein Zugbaum über alle gewählten Repertoires einer Farbe. Es zählt die STELLUNG, nicht die
+ * Zugfolge — der Server schlägt jede Folgestellung im Stellungsindex nach und nennt je Zug die Herkunft.
+ *
+ * Der Zugpfad steht in der Adresse (`?moves=e4,c5`) und wird nur von dort gelesen; so geht Browser-Zurück einen Zug zurück.
+ * Die Farbe aus der Adresse gilt beim Öffnen, danach die der Seite: sonst drehte Browser-Zurück über einen Farbwechsel
+ * hinweg auch die Farbe zurück.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-merged-tree',
+  standalone: true,
+  imports: [
+    RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
+    LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
+  ],
+  providers: [TreePopularityService, MergedTreePrefsService],
+  templateUrl: './merged-tree.component.html',
+  styleUrls: ['./merged-tree.component.scss'],
+})
+export class MergedTreeComponent implements OnInit {
+  private readonly api = inject(RepertoireService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly snackbar = inject(SnackbarService);
+  private readonly translate = inject(TranslateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly prefs = inject(MergedTreePrefsService);
+  readonly popularity = inject(TreePopularityService);
+  private readonly explorer = inject(RepertoireExplorerService);
+  private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
+  private readonly board = viewChild<ChessBoardComponent>('board');
+
+  // ─── Zustand ───
+
+  /** Farbe und Auswahl; `null`, bis der gespeicherte Stand da ist. */
+  readonly scope = signal<RepertoireScope | null>(null);
+  readonly steps = signal<readonly TreeStep[]>([]);
+  readonly fen = computed(() => this.steps().at(-1)?.fen ?? START_FEN);
+  /** Die gezeigte Antwort. Beim Laden bleibt die vorige stehen, damit der Baum nicht leer blitzt. */
+  private readonly answer = signal<Answer | null>(null);
+  /** Alle lesbaren Repertoires aus der jüngsten Antwort (für die Auswahl). */
+  readonly repertoires = signal<readonly MergedTreeRepertoire[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal<unknown>(null);
+  readonly arrowsOn = signal(readTreeArrowsOn());
+  /** Auch Züge aus der Zugstatistik zeigen, die in keinem gewählten Repertoire stehen. */
+  readonly databaseMovesOn = signal(readDatabaseMovesOn());
+  readonly sort = signal<TreeSort>(readTreeSort());
+  readonly boardFullscreen = signal(false);
+
+  private readonly key = computed(() => { const s = this.scope(); return s && requestKey(this.fen(), s); });
+  /** Die Antwort gehört (noch) nicht zur Stellung auf dem Brett. */
+  readonly stale = computed(() => this.error() !== null || this.answer() === null || this.answer()!.key !== this.key());
+
+  // ─── Anzeige ───
+
+  readonly lastMove = computed((): [string, string] | undefined => {
+    const s = this.steps().at(-1);
+    return s && [s.from, s.to];
+  });
+  readonly crumbs = computed(() => this.steps().map((s, i) => ({ san: s.san, depth: i + 1 })));
+
+  readonly moves = computed((): TreeMove[] => {
+    const a = this.answer();
+    if (!a || this.error() !== null) return [];
+    const names = new Map(a.result.repertoires.map(r => [r.id, r.name]));
+    return a.result.moves.map(m => ({
+      san: m.san, count: m.lineCount, transposition: m.transposition, variationOnly: m.variationOnly,
+      sources: m.repertoires.map(s => ({ id: s.id, name: names.get(s.id) ?? '', count: s.lineCount, transposition: s.transposition })),
+    }));
+  });
+
+  /** Zugstatistik nur zur Stellung der gezeigten Liste: beide Antworten kommen unabhängig voneinander. */
+  readonly shownPopularity = linkedSignal<{ answer: Answer | null; fen: string | null; position: ExplorerPosition | null }, ExplorerPosition | null>({
+    source: () => ({ answer: this.answer(), fen: this.popularity.fen(), position: this.popularity.position() }),
+    computation: (now, prev) => {
+      if (now.answer && now.fen !== null && normalizeFen(now.fen) === normalizeFen(now.answer.fen)) return now.position;
+      return prev && prev.source.answer === now.answer ? prev.value : null;
+    },
+  });
+
+  /** Die Liste: eigene Züge, auf Wunsch dazu die Datenbankzüge. Nach Linien stehen die am Ende, nach Beliebtheit dazwischen. */
+  readonly shownMoves = computed((): readonly TreeMove[] => {
+    const popularity = this.shownPopularity();
+    const all = [...this.moves(), ...this.databaseMoves()];
+    return this.sort() === 'popularity' ? sortByPopularity(all, popularity) : all;
+  });
+
+  private readonly databaseMoves = computed((): TreeMove[] => {
+    const settings = this.popularity.settings();
+    // Ohne Auswahl fehlte jeder Zug — dann sagt der Leersatz, was zu tun ist.
+    if (!this.databaseMovesOn() || !settings || this.error() !== null || this.selectedIds().size === 0) return [];
+    return missingDatabaseMoves(this.moves(), this.shownPopularity(), settings.thresholdPercent)
+      .map(san => ({ san, count: 0, databaseOnly: true }));
+  });
+
+  /** Elo und Tempo der Statistik; Meisterpartien kennen beides nicht. */
+  readonly statsFilter = computed((): string | null => {
+    const s = this.popularity.settings();
+    const lang = this.translate.currentLang();
+    if (!s || s.database === 'masters') return null;
+    const src = this.sources();
+    // Quelle und Datenbank stehen schon in der Zeile darüber, der Grenzwert (letzter Teil) nur im Dialog.
+    return explorerSummary(s, src, lang).slice(src?.local ? 2 : 1, -1)
+      .map(part => part.map(i => String(this.translate.instant(i.key, i.params)).replace(/ /g, '\u00a0')).join(', ')).join(' · ');
+  });
+
+  readonly arrows = computed(() => {
+    if (this.stale() || !(this.arrowsOn() || this.boardFullscreen())) return [];
+    const moves = this.answer()!.result.moves.map(m => ({ san: m.san, from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), count: m.lineCount }));
+    return treeArrows(moves, this.shownPopularity(), whiteToMove(this.fen()) === (this.scope()!.color === 'w'));
+  }, { equal: sameArrows });
+
+  readonly selectedIds = computed((): ReadonlySet<number> => {
+    const scope = this.scope();
+    return new Set(scope ? this.repertoires().filter(r => isSelected(r, scope)).map(r => r.id) : []);
+  });
+
+  /** Gewählte Repertoires, die der Server noch in den Stellungsindex einbaut. */
+  readonly pendingCount = computed(() =>
+    this.error() !== null ? 0 : this.answer()?.result.repertoires.filter(r => r.selected && r.pending).length ?? 0);
+
+  readonly view = computed((): View | null => {
+    if (this.error() !== null) return 'error';
+    const a = this.answer();
+    if (!a) return 'loading';
+    const r = a.result;
+    if (r.repertoires.length === 0) return 'noRepertoires';
+    if (!r.repertoires.some(x => x.selected)) return 'noneSelected';
+    if (r.moves.length > 0) return r.known ? 'moves' : 'unknownWithMoves';
+    if (this.pendingCount() > 0) return null;   // noch nicht alles durchsucht: nichts behaupten
+    return isStart(a.fen) ? 'noLines' : r.known ? 'end' : 'unknown';
+  });
+
+  /** Die Grundstellung steht für normale Linien nicht im Index — dort gäbe die Liste eine falsche Auskunft. */
+  readonly canShowLines = computed(() => this.scope() !== null && !isStart(this.fen()) && this.selectedIds().size > 0);
+
+  // ─── Ablauf ───
+
+  private readonly cache = new Map<string, MergedTreeResult>();
+  private readonly request = new LatestRequest();
+  private polls = 0;
+  private pollTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Zugpfad der zuletzt angeforderten Adresse. Er läuft `steps` voraus, bis der Router sie gesetzt hat. */
+  private target: readonly string[] = [];
+  /** Der Zug kam aus der Liste: danach dorthin zurück, sonst steht der Tastaturfokus im Nichts. */
+  private refocusList = false;
+
+  ngOnInit(): void {
+    this.destroyRef.onDestroy(() => { this.request.cancel(); this.stopPolling(); });
+    const urlColor = parseColor(this.route.snapshot.queryParamMap.get('color'));
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => this.onParams(p));
+    this.prefs.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
+      const scope = saved ?? DEFAULT_SCOPE;
+      this.scope.set(urlColor ? { ...scope, color: urlColor } : scope);
+      this.refresh();
+    });
+  }
+
+  private onParams(p: ParamMap): void {
+    const raw = p.get('moves') ?? '';
+    const steps = replayMoves(raw);
+    const sans = steps.map(s => s.san);
+    const path = movesParam(sans);
+    this.target = sans;
+    if (path !== movesParam(this.steps().map(s => s.san))) {
+      this.steps.set(steps);
+      this.refresh();
+    }
+    // Ungültiges aus der Adresse nehmen, ebenso die Farbe eines älteren Verlaufseintrags.
+    const color = this.scope()?.color;
+    if (raw !== path || (color && p.has('color') && p.get('color') !== color)) this.navigate(sans, true);
+  }
+
+  private navigate(sans: readonly string[], replaceUrl = false): void {
+    this.target = sans;
+    const color = this.scope()?.color;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      // Vor dem gespeicherten Stand ist die Farbe noch offen: die aus der Adresse bleibt dann stehen.
+      queryParams: { moves: movesParam(sans) || null, ...(color && { color }) },
+      queryParamsHandling: 'merge',
+      replaceUrl,
+      scroll: 'manual',   // jeder Zug ist eine Navigation, die Seite soll dabei nicht nach oben springen
+    });
+  }
+
+  /** Ein Zug aus der Liste. */
+  play(san: string): void {
+    if (this.stale() || this.target.length !== this.steps().length) return;   // Liste gehört zur vorigen Stellung
+    this.refocusList = this.host.nativeElement.querySelector('.children-list')?.contains(document.activeElement) ?? false;
+    this.navigate([...this.target, san]);
+  }
+
+  onBoardMove(move: UserBoardMove): void {
+    if (this.stale()) { this.board()?.resync(); return; }
+    const uci = move.from + move.to + (move.promotion ?? '');
+    const known = this.answer()!.result.moves.find(m => m.uci === uci);
+    const san = known?.san ?? this.databaseMoves().find(m => canonSan(m.san) === canonSan(move.san))?.san;
+    if (san) { this.play(san); return; }
+    this.board()?.resync();
+    this.snackbar.quick(this.translate.instant('repertoire.mergedTree.notHere', { san: localizeSan(move.san, this.translate.currentLang()) }));
+  }
+
+  back(): void {
+    if (this.target.length > 0) this.navigate(this.target.slice(0, -1));
+  }
+
+  goTo(depth: number): void {
+    if (depth < this.target.length) this.navigate(this.target.slice(0, depth));
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onKeyDown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowLeft' || !isBoardHotkey(event) || this.target.length === 0) return;
+    event.preventDefault();
+    this.back();
+  }
+
+  toggleArrows(): void {
+    this.arrowsOn.update(on => !on);
+    writeTreeArrowsOn(this.arrowsOn());
+  }
+
+  toggleDatabaseMoves(): void {
+    this.databaseMovesOn.update(on => !on);
+    writeDatabaseMovesOn(this.databaseMovesOn());
+  }
+
+  /** ⚙: dieselbe Auswahl wie Lochfinder, Trainer und Analysebrett (je Gerät). */
+  chooseStatistics(): void {
+    this.explorer.effectiveSettings().pipe(
+      switchMap(settings => openExplorerSettingsDialog(this.dialog, { settings, sources: this.sources() })),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(next => {
+      if (!next || JSON.stringify(next) === JSON.stringify(readExplorerSettings())) return;
+      saveExplorerSettings(next);
+      this.popularity.load(this.fen());
+    });
+  }
+
+  setSort(sort: TreeSort): void {
+    this.sort.set(sort);
+    writeTreeSort(sort);
+  }
+
+  setColor(color: TrainColor): void {
+    const scope = this.scope();
+    if (!scope || scope.color === color) return;
+    this.changeScope({ ...scope, color });
+    this.navigate(this.target, true);
+  }
+
+  chooseRepertoires(): void {
+    const all = this.repertoires();
+    openMergedTreeSelectDialog(this.dialog, { repertoires: all, selected: this.selectedIds() })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(selected => {
+        const scope = this.scope();
+        if (selected && scope) this.changeScope(scopeForSelection(all, selected, scope.color));
+      });
+  }
+
+  private changeScope(scope: RepertoireScope): void {
+    // Ohne Liste (noch keine Antwort) ist nicht bekannt, welche Ids es gibt — dann nichts herausnehmen.
+    const next = this.repertoires().length > 0 ? pruneScope(scope, this.repertoires()) : scope;
+    this.scope.set(next);
+    this.prefs.save(next);
+    this.refresh();
+  }
+
+  retry(): void { this.refresh(); }
+
+  // ─── Laden ───
+
+  /** Stellung, Farbe oder Auswahl haben sich geändert. */
+  private refresh(): void {
+    if (!this.scope()) return;
+    this.stopPolling();
+    this.polls = 0;
+    this.popularity.load(this.fen());
+    this.fetch();
+  }
+
+  /** `quiet` = Nachfrage wegen Repertoires im Index-Aufbau: der Baum bleibt stehen, kein Ladebalken. */
+  private fetch(quiet = false): void {
+    const key = this.key()!, fen = this.fen();
+    this.request.cancel();
+    const hit = this.cache.get(key);
+    if (hit) { this.show({ key, fen, result: hit }); return; }
+    if (!quiet) { this.loading.set(true); this.error.set(null); }
+    this.request.run(this.api.mergedTree(fen, this.scope()!).pipe(timeout(LIST_TIMEOUT_MS)), {
+      next: result => this.show({ key, fen, result }),
+      error: err => {
+        if (quiet) { this.pollLater(); return; }
+        this.loading.set(false);
+        this.error.set(err ?? true);
+      },
+    });
+  }
+
+  private show(answer: Answer): void {
+    this.loading.set(false);
+    this.error.set(null);
+    this.answer.set(answer);
+    this.repertoires.set(answer.result.repertoires);
+    if (this.pendingCount() > 0) {
+      this.pollLater();
+    } else {
+      this.cache.set(answer.key, answer.result);
+      if (this.cache.size > CACHE_MAX) this.cache.delete(this.cache.keys().next().value!);
+    }
+    if (this.refocusList) this.focusList();
+  }
+
+  private pollLater(): void {
+    if (this.polls >= PENDING_POLL_MAX) return;
+    this.polls++;
+    this.pollTimer = setTimeout(() => { this.pollTimer = null; this.fetch(true); }, PENDING_POLL_MS);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) clearTimeout(this.pollTimer);
+    this.pollTimer = null;
+  }
+
+  private focusList(): void {
+    this.refocusList = false;
+    afterNextRender(() => {
+      if (document.activeElement !== document.body) return;   // steht noch auf einem Zug, oder jemand hat weitergeklickt
+      this.host.nativeElement.querySelector<HTMLElement>('.child-item, .tree-actions .back-btn')?.focus({ preventScroll: true });
+    }, { injector: this.injector });
+  }
+}
+
+function isStart(fen: string): boolean { return normalizeFen(fen) === normalizeFen(START_FEN); }

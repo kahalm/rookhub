@@ -885,6 +885,18 @@ describe('DashboardComponent: ganze Kachel klickbar', () => {
     expect(went()).toEqual(['/puzzles', '/puzzles/daily/today', '/puzzles/endless']);
   });
 
+  it('Repertoires: die Fläche führt zur Übersicht, „Gesamtbaum“ ist ein eigener Knopf', () => {
+    localStorage.clear();
+    const { fixture, component, tile } = render();
+    const t = component.tiles.find(x => x.id === 'repertoires')!;
+    if (!component.isEnabled(t)) component.toggle(t);   // Standard aus
+    fixture.detectChanges();
+    const links = Array.from(tile('dashboard.repertoires.title').querySelectorAll<HTMLElement>('mat-card-actions a'));
+    expect(links.map(a => a.getAttribute('href'))).toEqual(['/repertoires', '/repertoires/tree']);
+    expect(links[0].classList).toContain('rh-tile-target');
+    expect(links[1].classList).not.toContain('rh-tile-target');
+  });
+
   it('Anpassen-Modus: keine Kachel ist klickbar (weder Fläche noch Knöpfe), Griff/Auf/Ab/Auge bedienbar', () => {
     const { fixture, component, tile, went } = render({ courses: [{ bookId: 58, displayName: 'TestNoel', puzzleCount: 6, solvedCount: 1, progressPercent: 17, isPinned: true }] });
     component.toggleEdit();

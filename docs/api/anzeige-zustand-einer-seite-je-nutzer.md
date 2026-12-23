@@ -13,8 +13,8 @@ jeden Nutzen in SQL (dasselbe Vorgehen wie beim Analysebaum, `CalculationTree.Tr
 Spalte ist `text`, nicht `varchar(8192)`: letzteres zaehlt in utf8mb4 mit 32 KB gegen das
 64-KB-Zeilenlimit von MariaDB.
 
-**`ViewKey` ist eine ERLAUBTE Kennung** (`ViewStateService.AllowedKeys`, heute nur
-`turnier.directory`) — ohne diese Liste waere der Endpunkt ein Schluessel-Wert-Speicher je Nutzer
+**`ViewKey` ist eine ERLAUBTE Kennung** (`ViewStateService.AllowedKeys`:
+`turnier.directory`, `guess.list`, `analyze.choice`, `repertoire.mergedTree`) — ohne diese Liste waere der Endpunkt ein Schluessel-Wert-Speicher je Nutzer
 fuer beliebige Inhalte.
 
 Frontend (`core/view-state.service.ts` + `TournamentDirectoryComponent`, Ablauf seit der Zerlegung Z28 in

@@ -1,0 +1,130 @@
+<div class="merged-tree">
+  <div class="header">
+    <div class="title-wrap">
+      <a mat-icon-button class="back-link" [routerLink]="['/repertoires']" [appIconLabel]="'repertoire.detail.backToList' | translate">
+        <mat-icon>arrow_back</mat-icon>
+      </a>
+      <h1>{{ 'repertoire.mergedTree.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'repertoire.mergedTree.help' | translate" /></span></h1>
+    </div>
+    @if (scope(); as s) {
+      <div class="header-actions">
+        <mat-button-toggle-group class="color" [value]="s.color" (change)="setColor($event.value)" hideSingleSelectionIndicator="true"
+                                 [attr.aria-label]="'repertoire.holes.color' | translate">
+          <mat-button-toggle value="w">{{ 'repertoire.holes.white' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="b">{{ 'repertoire.holes.black' | translate }}</mat-button-toggle>
+        </mat-button-toggle-group>
+        <mat-button-toggle-group class="sort" [value]="sort()" (change)="setSort($event.value)" hideSingleSelectionIndicator="true"
+                                 [matTooltip]="'repertoire.mergedTree.sortBy' | translate"
+                                 [attr.aria-label]="'repertoire.mergedTree.sortBy' | translate">
+          <mat-button-toggle value="lines">{{ 'repertoire.mergedTree.sortLines' | translate }}</mat-button-toggle>
+          <mat-button-toggle value="popularity">{{ 'repertoire.mergedTree.sortPopularity' | translate }}</mat-button-toggle>
+        </mat-button-toggle-group>
+        @if (repertoires().length > 0) {
+          @let counts = { selected: selectedIds().size, total: repertoires().length };
+          <button mat-stroked-button type="button" class="choose" (click)="chooseRepertoires()"
+                  [attr.aria-label]="'repertoire.mergedTree.button' | translate: counts">
+            <mat-icon>checklist</mat-icon>
+            <span class="long">{{ 'repertoire.mergedTree.button' | translate: counts }}</span>
+            <span class="short">{{ 'repertoire.mergedTree.buttonShort' | translate: counts }}</span>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (prefs.notSaved()) {
+    <p class="note" role="status"><mat-icon>cloud_off</mat-icon>{{ 'repertoire.mergedTree.notSaved' | translate }}</p>
+  }
+
+  <div class="viewer">
+    <div class="board-section">
+      <app-chess-board #board
+        [fen]="fen()"
+        [lastMove]="lastMove()"
+        [flipped]="scope()?.color === 'b'"
+        [playable]="!stale()"
+        [arrows]="arrows()"
+        (fullscreenChange)="boardFullscreen.set($event)"
+        (userMove)="onBoardMove($event)">
+        @if (boardFullscreen()) {
+          <!-- Im Brett-Vollbild fehlen Zugpfad und Liste: „Zurück" einen Zug (auch Pfeil links). -->
+          <button boardFsOverlay mat-icon-button type="button" class="fs-back" [disabled]="steps().length === 0" (click)="back()"
+                  [appIconLabel]="'repertoire.tree.back' | translate">
+            <mat-icon>arrow_back</mat-icon>
+          </button>
+        }
+      </app-chess-board>
+      <div class="board-bar">
+        <button mat-stroked-button type="button" class="arrows-toggle" [attr.aria-pressed]="arrowsOn()" (click)="toggleArrows()">
+          <mat-icon>{{ arrowsOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
+          {{ 'repertoire.tree.arrows' | translate }}
+        </button>
+        <button mat-stroked-button type="button" class="database-toggle" [attr.aria-pressed]="databaseMovesOn()" (click)="toggleDatabaseMoves()">
+          <mat-icon>{{ databaseMovesOn() ? 'visibility' : 'visibility_off' }}</mat-icon>
+          {{ 'repertoire.mergedTree.databaseMoves' | translate }}
+        </button>
+        <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="tree-panel" [attr.aria-busy]="loading()">
+        <app-repertoire-tree
+          [children]="shownMoves()"
+          [breadcrumbs]="crumbs()"
+          [popularity]="shownPopularity()"
+          [popularityLoading]="loading() || popularity.loading()"
+          [popularityNote]="popularity.note()"
+          [statsButton]="true"
+          [statsFilter]="statsFilter()"
+          (statsSettings)="chooseStatistics()"
+          [linesButton]="false"
+          [emptyKey]="null"
+          (nodeSelected)="play($event)"
+          (goUp)="back()"
+          (goToRoot)="goTo(0)"
+          (goToDepth)="goTo($event)">
+          @if (pendingCount(); as n) {
+            <p class="note pending" role="status">
+              <mat-icon>hourglass_top</mat-icon>
+              {{ (n === 1 ? 'repertoire.mergedTree.pendingOne' : 'repertoire.mergedTree.pending') | translate: { count: n } }}
+            </p>
+          }
+          @switch (view()) {
+            @case ('loading') { <app-loading-spinner /> }
+            @case ('error') {
+              <app-load-error class="state" [error]="error()" messageKey="repertoire.mergedTree.loadFailed" (retry)="retry()" />
+            }
+            @case ('noRepertoires') {
+              <div class="empty-state">
+                <p>{{ 'repertoire.mergedTree.noRepertoires' | translate }}</p>
+                <a mat-stroked-button [routerLink]="['/repertoires']">{{ 'repertoire.detail.backToList' | translate }}</a>
+              </div>
+            }
+            @case ('noneSelected') {
+              <div class="empty-state">
+                <p>{{ 'repertoire.mergedTree.noneSelected' | translate }}</p>
+                <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
+              </div>
+            }
+            @case ('noLines') {
+              <div class="empty-state">
+                <p>{{ (scope()?.color === 'b' ? 'repertoire.mergedTree.noLinesBlack' : 'repertoire.mergedTree.noLinesWhite') | translate }}</p>
+                <button mat-stroked-button type="button" (click)="chooseRepertoires()">{{ 'repertoire.mergedTree.choose' | translate }}</button>
+              </div>
+            }
+            @case ('unknown') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.unknown' | translate }}</p></div> }
+            @case ('unknownWithMoves') { <p class="note">{{ 'repertoire.mergedTree.unknownWithMoves' | translate }}</p> }
+            @case ('end') { <div class="empty-state"><p>{{ 'repertoire.mergedTree.end' | translate }}</p></div> }
+          }
+        </app-repertoire-tree>
+      </div>
+
+      @if (canShowLines()) {
+        <div class="lines-panel">
+          <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />
+        </div>
+      }
+    </div>
+  </div>
+</div>

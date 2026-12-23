@@ -56,6 +56,46 @@ export interface PositionLookupResult {
   totalLines?: number;
 }
 
+/** Welche Linien zählen: Trainingsfarbe und Auswahl der Repertoires (Gesamtbaum, `POST /api/repertoires/merged-tree`). */
+export interface RepertoireScope {
+  /** Trainierte Seite der Linien, nicht die Seite am Zug. */
+  color: 'w' | 'b';
+  /** Zusätzlich gewählte geteilte und „Prep: …“-Repertoires (anfangs abgewählt). */
+  include: readonly number[];
+  /** Abgewählte eigene Repertoires. */
+  exclude: readonly number[];
+}
+
+/** Ein Repertoire der Auswahlliste — alle lesbaren, auch die abgewählten. */
+export interface MergedTreeRepertoire {
+  id: number;
+  name: string;
+  shared: boolean;
+  /** Vorbereitung auf einen Gegner („Prep: …“). */
+  prep: boolean;
+  selected: boolean;
+  /** Gewählt, aber noch nicht durchsucht: der Stellungsindex wird erst aufgebaut. */
+  pending: boolean;
+}
+
+export interface MergedTreeMove {
+  /** SAN mit Schach- und Mattzeichen. */
+  san: string;
+  uci: string;
+  /** Linien mit der Stellung NACH dem Zug, egal über welche Zugfolge — kann nach einem Zug größer sein als davor. */
+  lineCount: number;
+  transposition: boolean;
+  variationOnly: boolean;
+  repertoires: { id: number; lineCount: number; transposition: boolean }[];
+}
+
+export interface MergedTreeResult {
+  /** Kommt die Stellung selbst in der Auswahl vor? Für die Grundstellung immer `true`. */
+  known: boolean;
+  moves: MergedTreeMove[];
+  repertoires: MergedTreeRepertoire[];
+}
+
 /** Ein Zug im Baummodus; `children` sind die im Repertoire folgenden Antworten. */
 export interface PositionTreeNode {
   /** SAN ohne Schach-/Bewertungszeichen (der Server-PGN-Tokenizer strippt `+#!?`). */
@@ -373,10 +413,16 @@ export class RepertoireService {
   }
 
   /** „In welchen eigenen Repertoire-Linien kommt diese Stellung vor?" (Repertoire → Kapitel → Linie). */
-  lookupPosition(fen: string, page?: { repertoireId: number; skip?: number; take?: number }): Observable<PositionLookupResult> {
+  lookupPosition(fen: string, page?: { repertoireId?: number; skip?: number; take?: number } & Partial<RepertoireScope>): Observable<PositionLookupResult> {
     // Ohne `page`: Übersicht (je Repertoire die ersten Linien + Gesamtzahl). Mit `page`: nur dieses Repertoire,
-    // Linien ab `skip`, `take` = Seitengröße (0 = alle).
+    // Linien ab `skip`, `take` = Seitengröße (0 = alle). Mit `RepertoireScope`: nur Linien dieser Farbe und Auswahl — die Auswahl
+    // gilt am Server erst, sobald eine der beiden Listen gesetzt ist, deshalb immer beide mitschicken, auch leer.
     return this.http.post<PositionLookupResult>(`${this.apiUrl}/position-lookup`, { fen, ...(page ?? {}) });
+  }
+
+  /** Gesamtbaum: alle Fortsetzungen einer Stellung über die gewählten Repertoires einer Farbe, mit Herkunft je Zug. */
+  mergedTree(fen: string, scope: RepertoireScope): Observable<MergedTreeResult> {
+    return this.http.post<MergedTreeResult>(`${this.apiUrl}/merged-tree`, { fen, ...scope });
   }
 
   /** Baummodus derselben Suche: „wie geht mein Repertoire ab dieser Stellung weiter?"

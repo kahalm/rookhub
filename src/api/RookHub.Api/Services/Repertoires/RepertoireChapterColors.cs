@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using RookHub.Api.Data;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -25,6 +27,22 @@ internal static class RepertoireChapterColors
         var tally = new Tally();
         foreach (var s in sections) tally.Add(s);
         return tally.Resolve(overrides);
+    }
+
+    /// <summary>Die im Trainer selbst festgelegten Kapitelfarben des Nutzers, je Repertoire.</summary>
+    public static async Task<Dictionary<int, Dictionary<string, char>>> OwnAsync(AppDbContext db, int userId, CancellationToken ct = default)
+    {
+        var prefs = await db.RepertoireTrainingPrefs.AsNoTracking()
+            .Where(p => p.UserId == userId && p.ChapterColorsJson != null)
+            .Select(p => new { p.RepertoireId, p.ChapterColorsJson }).ToListAsync(ct);
+        var result = new Dictionary<int, Dictionary<string, char>>();
+        foreach (var p in prefs)
+        {
+            var colors = result[p.RepertoireId] = new Dictionary<string, char>(StringComparer.Ordinal);
+            foreach (var (chapter, color) in RepertoireTrainingService.ReadChapterColors(p.ChapterColorsJson) ?? new())
+                colors[chapter.Trim()] = color[0];
+        }
+        return result;
     }
 
     /// <summary>Zählt die Merkmale Abschnitt für Abschnitt — für Leser, die ein Repertoire nicht am Stück im Speicher halten.</summary>
