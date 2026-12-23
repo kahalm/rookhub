@@ -82,6 +82,26 @@ describe('TrainerSrSync', () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 
+  it('promoteLearned: eine Linie, die schon im Pool ist, bleibt unverändert (kein Aufruf, keine Queue)', () => {
+    const promote = jasmine.createSpy('promote');
+    const { sync, enqueue } = make({ promote });
+    const card = st({ level: 5, dueAt: '2026-12-01T00:00:00.000Z' });
+    sync.setStates([card]);
+    sync.promoteLearned(KEY);
+    expect(sync.stateOf(KEY)).toEqual(card);
+    expect(promote).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('promoteLearned: eine pausierte Linie im Pool läuft weiter und wird fällig', () => {
+    const promote = jasmine.createSpy('promote').and.returnValue(of({}));
+    const { sync } = make({ promote });
+    sync.setStates([st({ level: 5, paused: true, dueAt: '2026-12-01T00:00:00.000Z' })]);
+    sync.promoteLearned(KEY);
+    expect(sync.stateOf(KEY)).toEqual(jasmine.objectContaining({ level: 5, paused: false, dueAt: new Date(NOW).toISOString() }));
+    expect(promote).toHaveBeenCalledOnceWith(5, [KEY]);
+  });
+
   it('promoteLearned: Fehler oder offline → Offline-Queue', () => {
     const failing = make({ promote: () => throwError(() => new Error('500')) });
     failing.sync.promoteLearned(KEY);

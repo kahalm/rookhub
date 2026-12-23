@@ -27,6 +27,8 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
   let urls: string[];
   let bodies: Record<string, unknown>[];
   let pending: boolean;
+  /** Die Baum-Anfragen scheitern. */
+  let failing: boolean;
 
   /** Weiß: e4, Schwarz: e5, danach Ende. */
   const movesFor = (fen: string): MergedTreeMove[] =>
@@ -39,6 +41,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
         urls.push(r.request.url);
         if (r.request.url.includes('view-state')) { r.flush({ color: 'w', include: [7], exclude: [8] }); continue; }
         bodies.push(r.request.body);
+        if (failing) { r.flush('kaputt', { status: 500, statusText: 'Server Error' }); continue; }
         r.flush({ known: true, moves: movesFor(r.request.body.fen), repertoires: [rep({ pending })] });
       }
       tick();
@@ -64,7 +67,59 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     settle();
   }
 
-  beforeEach(() => { urls = []; bodies = []; pending = false; });
+  /** Leertaste/Enter dort, wo der Fokus steht; `false` im Ergebnis-Ereignis = die Seite hat die Taste nicht genommen. */
+  function press(init: KeyboardEventInit = {}, target: Element = document.body): KeyboardEvent {
+    const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, ...init });
+    target.dispatchEvent(event);
+    settle();
+    return event;
+  }
+
+  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; });
+
+  it('Leertaste/Enter nach einem Fehlzug: nochmal — nicht mit Zusatztaste und nicht durch Tastenwiederholung', fakeAsync(() => {
+    open('?color=w');
+    move('d2', 'd4');
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { repeat: true }, { key: 'x' }]) {
+      expect(press(init).defaultPrevented).withContext(JSON.stringify(init)).toBeFalse();
+      expect(page.session.phase).withContext(JSON.stringify(init)).toBe('WRONG');
+    }
+    expect(press({ key: 'Enter' }).defaultPrevented).toBeTrue();
+    expect(page.session.phase).toBe('ASK');
+  }));
+
+  it('am Wegende führt die Leertaste weiter; eine gehaltene Taste nur einmal', fakeAsync(() => {
+    open('?color=w');
+    move('e2', 'e4');
+    settle(ADVANCE_MS.correct);
+    settle(OPP_MOVE_DELAY_MS);
+    expect(page.session.phase).toBe('END');
+    expect(press().defaultPrevented).toBeTrue();
+    expect(page.session.phase).toBe('DONE');
+    expect(press({ repeat: true }).defaultPrevented).toBeTrue();
+  }));
+
+  it('mit Fokus auf einem Knopf oder Link gilt dessen Aktion, nicht „nochmal“', fakeAsync(() => {
+    open('?color=w');
+    move('d2', 'd4');
+    for (const selector of ['.show-solution', '.finish', '.back-link', '.finish mat-icon']) {
+      for (const key of [' ', 'Enter']) {
+        expect(press({ key }, el().querySelector(selector)!).defaultPrevented).withContext(selector).toBeFalse();
+        expect(page.session.phase).withContext(selector).toBe('WRONG');
+      }
+    }
+  }));
+
+  it('Netzfehler: Fehleranzeige, „Erneut versuchen“ setzt die Sitzung fort', fakeAsync(() => {
+    failing = true;
+    open('?color=w');
+    expect(page.session.phase).toBe('ERROR');
+    expect(el().querySelector('app-load-error')).not.toBeNull();
+    failing = false;
+    click('app-load-error button.retry');
+    expect(el().querySelector('app-load-error')).toBeNull();
+    expect(page.session.phase).toBe('ASK');
+  }));
 
   it('startet hinter dem Zugpfad mit der Auswahl des Nutzers; der Gegner zieht zuerst', fakeAsync(() => {
     open('?moves=e4,Qh8&color=w');

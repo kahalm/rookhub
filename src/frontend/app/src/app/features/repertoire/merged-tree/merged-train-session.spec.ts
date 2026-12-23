@@ -344,4 +344,39 @@ describe('MergedTrainSession (Stellungen üben)', () => {
     s.dispose();
     tick(OPP_MOVE_DELAY_MS);
   }));
+
+  it('am Deckel kommt derselbe Gegnerzug nicht wieder; ein früherer Zweig wird noch gespielt, dann ist Schluss', fakeAsync(() => {
+    // Ein langer Weg ohne Stellungswiederholung: je Halbzug der erste Zug (alphabetisch), der Neues bringt.
+    const chess = new Chess();
+    const line: string[] = [];
+    const seen = new Set([normalizeFen(chess.fen())]);
+    while (line.length <= MAX_PATH_PLIES) {
+      const san = chess.moves().sort().find(candidate => {
+        const probe = new Chess(chess.fen());
+        probe.move(candidate);
+        return !probe.isGameOver() && !seen.has(normalizeFen(probe.fen()));
+      })!;
+      chess.move(san);
+      seen.add(normalizeFen(chess.fen()));
+      line.push(san);
+    }
+    const table: Record<string, Spec[]> = {};
+    line.forEach((san, i) => (table[line.slice(0, i).join(' ')] = [{ san, lineCount: 2 }]));
+    // Der Nebenzweig führt zu einer Stellung, die der lange Weg nie erreicht (sonst gälte sie schon als gespielt).
+    const other = new Chess(fenAfter(line[0])).moves().sort().find(san => !seen.has(keyAfter(`${line[0]} ${san}`)))!;
+    table[line[0]].push({ san: other, lineCount: 1 });
+
+    const { s } = setup(table);
+    begin(s, 'w');
+    for (let i = 0; i < MAX_PATH_PLIES && s.phase === 'ASK'; i += 2) play(s, line[i]);
+    expect(s.phase).toBe('END');
+
+    s.next();
+    settle();
+    expect(at(s)).toBe(keyAfter(`${line[0]} ${other}`));
+    expect(s.phase).toBe('END');
+    s.next();
+    settle();
+    expect(s.phase).toBe('DONE');
+  }));
 });

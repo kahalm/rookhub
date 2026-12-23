@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { EMPTY, Observable, of, throwError } from 'rxjs';
 import { RepertoireTrainerComponent } from './repertoire-trainer.component';
 import { LineStateDto, RepertoireMeta, RepertoireTrainingService } from './repertoire-training.service';
@@ -45,6 +45,7 @@ describe('RepertoireTrainerComponent (gerendert, Stellungsfilter)', () => {
     localStorage.removeItem('rookhub_rep_train_chaptercolor_1');
     localStorage.removeItem(REPERTOIRE_OFFLINE_PREFIX + '1');
     localStorage.removeItem(REPERTOIRE_OFFLINE_PREFIX + '7');
+    localStorage.removeItem(REPERTOIRE_OFFLINE_PREFIX + '8');
   });
 
   function training(over: Record<string, unknown> = {}): Record<string, unknown> {
@@ -120,6 +121,28 @@ describe('RepertoireTrainerComponent (gerendert, Stellungsfilter)', () => {
     expect(reviewed).toEqual([KEYS[0]]);
   });
 
+  it('Lernen: eine schon gelernte Linie behält ihre Karte, nur die neue kommt in den Pool', async () => {
+    const promoted: string[] = [];
+    await render({ position: AFTER_NF3, mode: 'learn' }, training({
+      promote: (_id: number, keys: string[]) => { promoted.push(...keys); return of({}); },
+    }));
+    expect(queueKeys().sort()).toEqual([KEYS[0], KEYS[1], KEYS[2]].sort());
+    jasmine.clock().install();
+    try {
+      trainer().restart();
+      for (let n = 0; n < 200 && trainer().phase !== 'DONE'; n++) {
+        if (trainer().phase === 'LINE_DONE') trainer().session.continueLine();
+        else if (trainer().isPlayable) {
+          const move = trainer().queue[trainer().qIndex].moves[trainer().session.currentPly];
+          trainer().onMove({ orig: move.from as never, dest: move.to as never });
+        }
+        jasmine.clock().tick(10_000);
+      }
+    } finally { jasmine.clock().uninstall(); }
+    expect(trainer().phase).toBe('DONE');
+    expect(promoted).toEqual([KEYS[2]]);
+  });
+
   it('geht einem gespeicherten Gegner vor (keine Reihung geholt)', async () => {
     const meta = { name: 'Prep', opponent: { opponent: 'prep:5', color: 'w' } };
     await render({ position: AFTER_NF3 }, training({ getRepertoireMeta: () => of(meta) }));
@@ -164,6 +187,17 @@ describe('RepertoireTrainerComponent (gerendert, Stellungsfilter)', () => {
       await fixture!.whenStable();
       expect(navigate).toHaveBeenCalledWith(['/repertoires', 8, 'train'],
         { queryParams: { position: AFTER_NF3, color: 'w', next: '9', moves: 'm' }, replaceUrl: true });
+    });
+
+    it('„Weiter mit …": Server nicht erreichbar (504), aber heruntergeladen — Name aus der Kopie', async () => {
+      localStorage.setItem(REPERTOIRE_OFFLINE_PREFIX + '8', JSON.stringify({ meta: { id: 8, name: 'Kopie' }, pgn: '', states: [] }));
+      const el = await render({ position: AFTER_NF3, next: '8' }, training({
+        getRepertoireMeta: (id: number) => id === 8 ? throwError(() => ({ status: 504 })) : of({ name: 'Kurs', opponent: null }) }));
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('en', { repertoireTrainer: { positionNext: 'Weiter mit {{name}}' } });
+      translate.use('en');
+      skipAll();
+      expect(el.querySelector('.position-next')!.textContent).toContain('Weiter mit Kopie');
     });
 
     it('nach dem letzten: Link zurück zum Gesamtbaum mit Zügen und Farbe', async () => {

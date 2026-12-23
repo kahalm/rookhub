@@ -8,7 +8,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
-import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { AdvanceKey, isBoardHotkey } from '../../../shared/keyboard.util';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
@@ -51,6 +51,7 @@ export class MergedTrainComponent implements OnInit {
   readonly session = new MergedTrainSession(fen => this.load(fen), () => this.cdr.markForCheck());
   /** Zugpfad bis zur Startstellung, für den Weg zurück in den Baum. */
   private moves: string | null = null;
+  private readonly advanceKey = new AdvanceKey();
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => this.session.dispose());
@@ -97,10 +98,12 @@ export class MergedTrainComponent implements OnInit {
 
   onBoardMove(move: UserBoardMove): void { this.session.onMove(move.from, move.to, move.promotion); }
 
-  /** Leertaste/Enter = weiter bzw. nochmal. */
+  /** Leertaste/Enter = weiter bzw. nochmal, einmal je Tastendruck. Hat ein Knopf oder Link den Fokus, gilt dessen Aktion. */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey || (event.key !== ' ' && event.key !== 'Enter') || !isBoardHotkey(event)) return;
-    if (this.session.tap()) event.preventDefault();
+    if (event.ctrlKey || event.metaKey || event.altKey || (event.key !== ' ' && event.key !== 'Enter')) return;
+    if (this.advanceKey.isRepeat(event)) return;
+    if (!isBoardHotkey(event) || (event.target as Partial<Element> | null)?.closest?.('button, a')) return;
+    this.advanceKey.press(event, () => this.session.tap());
   }
 }

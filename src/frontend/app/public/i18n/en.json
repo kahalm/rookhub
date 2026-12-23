@@ -1707,7 +1707,7 @@
         "noProgress": "No learning progress is saved here.",
         "pending": "{{count}} repertoires are still being read in. You are practising against an incomplete tree.",
         "pendingOne": "{{count}} repertoire is still being read in. You are practising against an incomplete tree.",
-        "back": "Back to the combined tree",
+        "back": "Back to the merged tree",
         "opponent": "Your opponent is moving …",
         "yourTurn": "Your move.",
         "good": "Correct.",

@@ -265,7 +265,8 @@ export class MergedTrainSession {
     for (let i = this.path.length - 2; i >= 0; i--) {
       const node = this.path[i];
       const answer = this.results.get(cacheKey(node.fen));
-      if (this.userTurn(node.fen) || !answer || !this.opponentChoice(node.fen, answer)) continue;
+      // Am Deckel: der Folgeknoten würde nie betreten (also nie „durchgespielt“) und käme sonst endlos wieder.
+      if (i + 2 > MAX_PATH_PLIES || this.userTurn(node.fen) || !answer || !this.opponentChoice(node.fen, answer)) continue;
       this.path.length = i + 1;
       this.show(node);
       this.opponent(answer);

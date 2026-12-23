@@ -207,15 +207,21 @@ export interface PositionLineOptions {
  * ab einer eigenen FEN. Eine unlesbare FEN trifft nichts.
  */
 export function linesThroughPosition(set: TrainerLineSet, fen: string, opts: PositionLineOptions): ParsedGame[] {
+  const { due, rest } = splitThroughPosition(set, fen, opts);
+  return opts.dueOnly ? due : [...due, ...rest];
+}
+
+/** {@link linesThroughPosition}, in einem Durchgang in fällige und übrige Linien geteilt (je in der gewählten Reihenfolge). */
+function splitThroughPosition(set: TrainerLineSet, fen: string, opts: PositionLineOptions): { due: ParsedGame[]; rest: ParsedGame[] } {
   let lines = playableLines(set).filter(l => !opts.isPaused(lineKeyOf(l)));
   if (opts.color) lines = lines.filter(l => set.colorOf(l) === opts.color);
   if (normalizeFen(fen) !== normalizeFen(START_FEN)) {
     const { gameIndices } = findPositionInGames(lines, fen);
     lines = lines.filter((_, i) => gameIndices.has(i));
   }
-  const ordered = opts.order(lines);
-  const due = ordered.filter(l => opts.isDue(l));
-  return opts.dueOnly ? due : [...due, ...ordered.filter(l => !due.includes(l))];
+  const due: ParsedGame[] = [], rest: ParsedGame[] = [];
+  for (const line of opts.order(lines)) (opts.isDue(line) ? due : rest).push(line);
+  return { due, rest };
 }
 
 /** Höchstens so viele Ids liest der Trainer aus `?next=`. */
@@ -271,11 +277,10 @@ export class TrainerPositionFilter {
 
   /** Die Warteschlange ({@link linesThroughPosition}); ohne fällige Linien fällt „nur fällige" weg. */
   queue(set: TrainerLineSet, opts: Pick<PositionLineOptions, 'isPaused' | 'isDue' | 'order'>): ParsedGame[] {
-    const all = linesThroughPosition(set, this.fen, { ...opts, color: this.color });
-    const due = all.filter(l => opts.isDue(l));
+    const { due, rest } = splitThroughPosition(set, this.fen, { ...opts, color: this.color });
     this.dueCount = due.length;
     if (!due.length) this.dueOnly = false;
-    return this.dueOnly ? due : all;
+    return this.dueOnly ? due : [...due, ...rest];
   }
 
   /** Das erste Repertoire aus `next`, das es noch gibt und das zugänglich ist; offline zählt die Kopie. */
