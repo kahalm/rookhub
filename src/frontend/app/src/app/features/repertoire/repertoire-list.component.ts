@@ -545,7 +545,7 @@ export class RepertoireListComponent implements OnInit {
 
   /** Repertoire in einen persönlichen Kurs umwandeln (nur bei Puzzle-PGN im Chessable-Stil). Der Server
    *  verschiebt: das Repertoire wird danach samt Trainingsstand und Freigaben ALLER Nutzer gelöscht —
-   *  deshalb vorher die Rückfrage wie beim Löschen. */
+   *  deshalb vorher die Rückfrage wie beim Löschen. Nur mit eigenen Zügen aus dem Gesamtbaum bleibt es erhalten. */
   convertToCourse(rep: Repertoire): void {
     this.confirm.ask('repertoire.list.convertMoveConfirm', { name: rep.name }).subscribe(ok => {
       if (!ok) return;
@@ -553,6 +553,10 @@ export class RepertoireListComponent implements OnInit {
       this.repertoireService.convertToCourse(rep.id).subscribe({
         next: course => {
           this.converting = null;
+          if (course.repertoireKept) {
+            this.snackbar.info(this.translate.instant('repertoire.list.convertedToCourseKept', { name: course.displayName }), { action: 'common.ok', duration: 8000 });
+            return;
+          }
           // Verschieben: das Original-Repertoire wurde serverseitig entfernt → aus der Liste nehmen.
           this.repertoires = this.repertoires.filter(r => r.id !== rep.id);
           this.snackbar.info(this.translate.instant('repertoire.list.convertedToCourse', { name: course.displayName }), { action: 'common.ok', duration: 3000 });

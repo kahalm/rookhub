@@ -4,7 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { SnackbarService } from '../../../core/snackbar.service';
@@ -212,18 +212,40 @@ describe('MergedTreeComponent', () => {
     expect(page.steps().length).toBe(1);
   }));
 
-  it('Speichern schickt den ganzen Pfad an das Ziel und lädt neu; danach ist es kein Entwurf mehr', fakeAsync(() => {
-    setup(); withTarget(); open('?moves=e4');
+  /** e4 ist bekannt; `a6` steht erst nach dem Speichern im Baum, und auch das nur mit `shown`. */
+  const withSaving = (shown: boolean, target: () => Partial<MergedTreeRepertoire> = () => ({})) => mergedTree.and.callFake((fen: string) => {
+    const saved = shown && saveOwnLine.calls.any() && !target().pending;
+    const moves = fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4')] : fen.includes(' b ') && saved ? [mv('a6', 'a7a6', { own: true, ownFile: true })] : [];
+    return of(res(moves, { known: fen.includes(' b ') || fen.includes('PPPPPPPP') || saved, repertoires: [rep(1, { writeTarget: 'w', ...target() }), rep(2)] }));
+  });
+  const NOT_SHOWN = 'repertoire.mergedTree.savedNotShown';
+
+  it('Speichern schickt den ganzen Pfad an das Ziel und lädt neu; danach steht der Zug als eigener im Baum', fakeAsync(() => {
+    setup(); withSaving(true); open('?moves=e4');
     page.onBoardMove(board('a7', 'a6', 'a6')); settle();
-    const asked = (fen: string) => mergedTree.calls.allArgs().filter(a => a[0] === fen).length;
-    const here = page.fen(), calls = asked(here);
+    mergedTree.calls.reset();
     el().querySelector<HTMLButtonElement>('.draft-save')!.click(); settle();
     expect(saveOwnLine).toHaveBeenCalledOnceWith(1, { moves: ['e4', 'a6'], color: 'w' });
-    expect(asked(here)).toBe(calls + 1);
+    expect(mergedTree).withContext('gemerkte Antworten sind überholt').toHaveBeenCalled();
+    expect(bar()).toBeNull();
     expect(page.draft()).toBeNull();
-    mergedTree.calls.reset();
+    expect(page.canRemove()).toBeTrue();
     page.back(); settle();
-    expect(asked(page.fen())).withContext('gemerkte Antworten sind überholt').toBe(1);
+    expect(sanList()).toEqual(['a6']);
+    expect(warn).not.toHaveBeenCalled();
+    expect(page.saveBusy()).toBeFalse();
+  }));
+
+  it('fehlt der gespeicherte Zug auch im fertigen Baum, sagt es eine Meldung', fakeAsync(() => {
+    setup(); withSaving(false); open('?moves=e4');
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    page.saveDraft(); settle();
+    expect(warn).toHaveBeenCalledOnceWith(NOT_SHOWN);
+    expect(page.draft()).toBeNull();
+    expect(page.saveBusy()).toBeFalse();
+    page.back(); settle();
+    expect(items().length).toBe(0);
+    expect(warn).withContext('nur einmal').toHaveBeenCalledTimes(1);
   }));
 
   it('Speichern scheitert: der Entwurf bleibt, eine Meldung sagt es', fakeAsync(() => {
@@ -236,17 +258,95 @@ describe('MergedTreeComponent', () => {
     expect(page.saveBusy()).toBeFalse();
   }));
 
-  it('solange das Ziel neu eingelesen wird, bleibt der Entwurf stehen', fakeAsync(() => {
-    setup(); withTarget(); open();
-    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
-    withTarget({ pending: true });
+  const leave = () => { TestBed.inject(Router).navigateByUrl('/other'); settle(); };
+  const unloadAsks = () => {
+    const e = new Event('beforeunload', { cancelable: true });
+    page.onBeforeUnload(e as BeforeUnloadEvent);
+    return e.defaultPrevented;
+  };
+
+  it('gespeichert, Ziel wird noch eingelesen: eigener Text ohne „Verwerfen“, Verlassen fragt nicht', fakeAsync(() => {
+    setup(); let pending = false; withSaving(true, () => ({ pending })); open('?moves=e4');
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    pending = true;
     page.saveDraft(); settle();
-    expect(page.draft()).not.toBeNull();
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.savedWaiting');
+    expect(bar()!.querySelector('button')).toBeNull();
     expect(page.saveBusy()).toBeTrue();
-    withTarget();
+    expect(unloadAsks()).toBeFalse();
+    page.back(); settle();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    expect(page.draft()).withContext('noch einmal gespielt ist er immer noch gespeichert').toBeNull();
+    pending = false;
     tick(PENDING_POLL_MS); settle();
-    expect(page.draft()).toBeNull();
+    expect(bar()).toBeNull();
     expect(page.saveBusy()).toBeFalse();
+    expect(warn).not.toHaveBeenCalled();
+    leave();
+    expect(ask).not.toHaveBeenCalled();
+    expect(url()).toBe('/other');
+  }));
+
+  it('weitere Züge auf einem gespeicherten, noch nicht eingelesenen sind wieder ein Entwurf', fakeAsync(() => {
+    setup(); let pending = false; withSaving(true, () => ({ pending })); open('?moves=e4');
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    pending = true;
+    page.saveDraft(); settle();
+    page.onBoardMove(board('b2', 'b3', 'b3')); settle();
+    expect(page.draft()!.newMoves).toEqual(['b3']);
+    expect(unloadAsks()).toBeTrue();
+    page.discardDraft(); settle();
+    expect(page.steps().map(x => x.san)).toEqual(['e4', 'a6']);
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.savedWaiting');
+    pending = false; tick(PENDING_POLL_MS); settle();
+    expect(bar()).toBeNull();
+  }));
+
+  it('hört das Nachfragen auf oder scheitert das Laden, ist Speichern wieder frei', fakeAsync(() => {
+    setup(); let pending = false; withSaving(true, () => ({ pending })); open('?moves=e4');
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    pending = true;
+    page.saveDraft(); settle();
+    tick(PENDING_POLL_MS * (PENDING_POLL_MAX + 1)); settle();
+    expect(page.saveBusy()).withContext('aufgegeben').toBeFalse();
+    page.back(); settle();
+    expect(page.saveBusy()).withContext('fragt wieder nach').toBeTrue();
+    mergedTree.and.returnValue(throwError(() => ({ status: 500 })));
+    page.goTo(0); settle();
+    expect(page.saveBusy()).withContext('gescheitert').toBeFalse();
+  }));
+
+  /** Bis `ready` fehlt alles, was der Index noch einliest: e4 und danach c5. */
+  const withLateIndex = (ready: () => boolean) => mergedTree.and.callFake((fen: string) => {
+    const start = fen.includes('PPPPPPPP');
+    const moves = !ready() ? [] : start ? [mv('e4', 'e2e4')] : fen.includes('4P3') && fen.includes(' b ') ? [mv('c5', 'c7c5')] : [];
+    return of(res(moves, { known: start || (ready() && !fen.includes('/P7/')), repertoires: [rep(1, { pending: !ready(), writeTarget: 'w' })] }));
+  });
+
+  it('Züge, die nur der unfertige Index nicht kannte, sind danach kein Entwurf mehr', fakeAsync(() => {
+    setup(); let ready = false; withLateIndex(() => ready); open();
+    page.onBoardMove(board('e2', 'e4', 'e4')); settle();
+    page.onBoardMove(board('c7', 'c5', 'c5')); settle();
+    ready = true; tick(PENDING_POLL_MS); settle();
+    expect(page.steps().map(x => x.san)).toEqual(['e4', 'c5']);
+    expect(page.draft()).toBeNull();
+    expect(unloadAsks()).toBeFalse();
+  }));
+
+  it('wirklich neue Züge bleiben Entwurf, wenn der Index fertig ist', fakeAsync(() => {
+    setup(); let ready = false; withLateIndex(() => ready); open();
+    page.onBoardMove(board('e2', 'e4', 'e4')); settle();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    ready = true; tick(PENDING_POLL_MS); settle();
+    expect(page.draft()).toEqual({ knownUntil: 1, newMoves: ['a6'], replyMissing: true, moves: ['e4', 'a6'] });
+  }));
+
+  it('Stellung aus der Adresse, Index noch unfertig: der gespielte Zug geht nicht verloren', fakeAsync(() => {
+    setup(); let ready = false; withLateIndex(() => ready); open('?moves=e4');
+    page.onBoardMove(board('c7', 'c5', 'c5')); settle();
+    expect(page.steps().length).toBe(2);
+    ready = true; tick(PENDING_POLL_MS); settle();
+    expect(page.draft()).toBeNull();
   }));
 
   it('ohne Ziel zuerst die Auswahl, dann wird gespeichert', fakeAsync(() => {
@@ -749,5 +849,69 @@ describe('MergedTreeComponent', () => {
     TestBed.inject(Router).navigateByUrl('/other'); settle();
     expect(ask).not.toHaveBeenCalled();
     expect(url()).toBe('/other');
+  }));
+
+  it('Verlassen fragt auch, wenn der Entwurf zur anderen Farbe gehört', fakeAsync(() => {
+    setup(); withTarget(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.setColor('b'); settle();
+    expect(page.draft()).toBeNull();
+    expect(unloadAsks()).toBeTrue();
+    ask.and.returnValue(of(false));
+    leave();
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(url()).toContain('/repertoires/tree');
+  }));
+
+  it('„Auch spielen“: Verlassen bricht das Speichern nicht ab, Erfolg und Fehler melden sich', fakeAsync(() => {
+    setup(); withDisplaced(); open();
+    for (const fails of [false, true]) {
+      const slow = new Subject<unknown>();
+      saveOwnLine.and.returnValue(slow);
+      playAlso()[0].click();
+      leave();
+      expect(slow.observed).withContext('läuft weiter').toBeTrue();
+      mergedTree.calls.reset();
+      if (fails) slow.error({ status: 500 }); else { slow.next({ result: 'added', lineKey: 'k' }); slow.complete(); }
+      settle();
+      expect(mergedTree).withContext('die verlassene Seite lädt nichts').not.toHaveBeenCalled();
+      if (!fails) { harness.navigateByUrl('/repertoires/tree', MergedTreeComponent).then(c => (page = c)); settle(); }
+    }
+    expect(quick).toHaveBeenCalledOnceWith('repertoire.mergedTree.saved');
+    expect(warn).toHaveBeenCalledTimes(1);
+  }));
+
+  it('„Schreiben in“: Verlassen bricht das Setzen des Ziels nicht ab, ein Fehler meldet sich', fakeAsync(() => {
+    setup(); open();
+    const slow = new Subject<unknown>();
+    setWriteTarget.and.returnValue(slow);
+    dialogOpen.and.returnValue({ afterClosed: () => of(2) });
+    page.chooseTarget(); settle();
+    leave();
+    expect(slow.observed).toBeTrue();
+    slow.error({ status: 500 }); settle();
+    expect(warn).toHaveBeenCalledTimes(1);
+  }));
+
+  it('„Rückgängig“ nach Verlassen und Wiederkommen frischt die offene Seite auf', fakeAsync(() => {
+    setup(); withOwn(true); open('?moves=e4');
+    removeButton()!.click(); settle();
+    leave();
+    harness.navigateByUrl('/repertoires/tree', MergedTreeComponent).then(c => (page = c)); settle();
+    mergedTree.calls.reset();
+    undo.next(); settle();
+    expect(restoreOwnLines).toHaveBeenCalledTimes(1);
+    expect(mergedTree).toHaveBeenCalledTimes(1);
+  }));
+
+  it('„Entfernen“: die Rückfrage nennt den Zug in der Oberflächensprache, die Anfrage bleibt englisch', fakeAsync(() => {
+    setup();
+    mergedTree.and.callFake((fen: string) => of(res(fen.includes('PPPPPPPP') ? [mv('Nf3', 'g1f3', { own: true, ownFile: true })] : [],
+      { repertoires: [rep(1, { writeTarget: 'w' })] })));
+    TestBed.inject(TranslateService).use('de');
+    open('?moves=Nf3');
+    removeButton()!.click(); settle();
+    expect(ask.calls.mostRecent().args[1].san).toBe('Sf3');
+    expect(removeOwnLine.calls.mostRecent().args[1].moves).toEqual(['Nf3']);
   }));
 });
