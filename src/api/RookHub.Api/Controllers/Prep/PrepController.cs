@@ -371,6 +371,29 @@ public class PrepController : BaseApiController
         });
     }
 
+    /// <summary>
+    /// Vorhandene Dubletten des Bestands zusammenführen, eine Portion je Aufruf (Skript <c>scripts/prep-dedupe.py</c>).
+    /// Ohne <c>dryRun=false</c> wird nur gezählt. <c>after</c> = <c>next</c> der vorigen Antwort; <c>next: null</c> = fertig.
+    /// <c>next</c> ist ein Text: als Zahl verlöre es in JavaScript Stellen.
+    /// </summary>
+    [HttpPost("admin/dedupe")]
+    [HasPermission(Permissions.PrepManage)]
+    public async Task<IActionResult> Dedupe([FromQuery] long? after, [FromQuery] int? take, [FromQuery] bool? dryRun,
+        [FromServices] PrepDedupeService dedupe, CancellationToken ct)
+    {
+        if (take is < 1 or > PrepDedupeService.MaxTake) return BadRequest(new { reason = "invalidTake" });
+        try
+        {
+            var r = await dedupe.RunAsync(after, take ?? PrepDedupeService.DefaultTake, dryRun ?? true, ct);
+            return Ok(new { dryRun = r.DryRun, groups = r.Groups, removed = r.Removed, moved = r.Moved, players = r.Players,
+                examples = r.Examples, next = r.Next?.ToString(System.Globalization.CultureInfo.InvariantCulture), millis = r.Millis });
+        }
+        catch (DbUpdateConcurrencyException) when (!ct.IsCancellationRequested)
+        {
+            return Conflict(new { reason = "busy" });   // ein zweiter Lauf war schneller; nichts wurde geändert
+        }
+    }
+
     private static object Json(PrepImportService.ChunkResult r) => new
     {
         source = r.Source, chunk = r.Chunk, first = r.FirstGame, read = r.Read, added = r.Added, duplicates = r.Duplicates,

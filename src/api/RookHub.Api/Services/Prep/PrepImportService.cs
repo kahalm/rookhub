@@ -153,7 +153,7 @@ public sealed class PrepImportService
     /// <summary>Was mit einer Dublette geschieht: Quellen-Bit dazu, eine Seite ggf. zum Spieler mit FIDE-ID.</summary>
     private sealed record DupUpdate(Candidate Existing, PrepPgn.Side? NewWhite, PrepPgn.Side? NewBlack, PrepPgn.Game Game);
 
-    private static PrepPgn.Side? StoredSide(int? id, IReadOnlyDictionary<int, (string Name, string? Fide)> players) =>
+    internal static PrepPgn.Side? StoredSide(int? id, IReadOnlyDictionary<int, (string Name, string? Fide)> players) =>
         id is { } i && players.TryGetValue(i, out var p)
             ? new PrepPgn.Side(p.Name, PrepPgn.NameKey(p.Name), p.Fide, PrepPgn.Surname(p.Name)) : null;
 

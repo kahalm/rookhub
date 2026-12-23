@@ -175,7 +175,6 @@ public class PrepImportTests : IDisposable
     [Theory]
     [InlineData("Muster-Beispiel, Max", "Muster Beispiel, M", null, null)]    // Bindestrich
     [InlineData("Aaberg, Anton", "Aberg, Anton", null, "990011")]              // andere Schreibweise
-    [InlineData("Berger, Alexei", "Berger, Alexei", "990012", "990013")]       // zwei FIDE-IDs für denselben
     public async Task ImportChunk_LongGameSameDay_OtherSpellingOfOneSide_IsADuplicate(string first, string second, string? firstFide, string? secondFide)
     {
         var a = Game("Huber, Franz", first, moves: LongGame, whiteFide: "990001", blackFide: firstFide);
@@ -186,6 +185,26 @@ public class PrepImportTests : IDisposable
         var later = await Import(PrepSources.Lumbra, 0, b);            // gegen den Bestand
         Assert.Equal((0, 1), (later.Added, later.Duplicates));
         Assert.Equal(PrepSources.Mega | PrepSources.Lumbra, (await _db.PrepGames.SingleAsync()).Sources);
+    }
+
+    /// <summary>Zwei verschiedene FIDE-IDs der abweichenden Seite: eine Quelle nennt oft den falschen Spieler. Fiele die zweite
+    /// Fassung weg, fehlte dem richtigen die Partie.</summary>
+    [Theory]
+    [InlineData("Berger, Milan")]
+    [InlineData("Berger, Marek")]        // auch bei gleichem Namen
+    public async Task ImportChunk_LongGame_TwoFideIdsOfOneSide_BothStay(string second)
+    {
+        var a = Game("Huber, Franz", "Berger, Marek", moves: LongGame, whiteFide: "990001", blackFide: "990012");
+        var b = Game("Huber, Franz", second, moves: LongGame, whiteFide: "990001", blackFide: "990013");
+
+        var together = await Import(PrepSources.Lumbra, 0, a + b);     // im selben Paket
+        Assert.Equal((2, 0), (together.Added, together.Duplicates));
+        var later = await Import(PrepSources.Mega, 0, b);              // gegen den Bestand: nur die eigene Fassung
+        Assert.Equal((0, 1), (later.Added, later.Duplicates));
+        var fide = await _db.PrepPlayers.Where(p => p.FideId == "990012" || p.FideId == "990013").ToListAsync();
+        Assert.Equal(new[] { 1, 1 }, fide.Select(p => p.Games));
+        var secondId = fide.Single(p => p.FideId == "990013").Id;
+        Assert.Equal(PrepSources.Mega | PrepSources.Lumbra, (await _db.PrepGames.SingleAsync(g => g.BlackId == secondId)).Sources);
     }
 
     [Theory]

@@ -193,10 +193,14 @@ public static partial class PrepPgn
     public const int LongGamePlies = 40;
 
     /// <summary>Dieselbe Partie, obwohl EINE Seite anders heißt: Quellen schreiben denselben Spieler verschieden
-    /// („Vachier-Lagrave" / „Vachier Lagrave") oder geben ihm verschiedene FIDE-IDs. Gleiche lange Zugfolge (prüft der Aufrufer),
-    /// gleicher Tag, gleiches Ergebnis und die andere Seite gleich genügen.</summary>
+    /// („Vachier-Lagrave" / „Vachier Lagrave"). Gleiche lange Zugfolge (prüft der Aufrufer), gleicher Tag, gleiches Ergebnis und
+    /// die andere Seite gleich genügen — außer die abweichende Seite trägt zwei VERSCHIEDENE FIDE-IDs: dann nennt eine Quelle oft
+    /// den falschen Spieler, und dem richtigen fehlte die Partie. Zwei Zeilen sind das kleinere Übel.</summary>
     public static bool SameLongGame(short plies, (int? PlayedOn, byte Result, Side? White, Side? Black) a,
         (int? PlayedOn, byte Result, Side? White, Side? Black) b) =>
         plies >= LongGamePlies && a.PlayedOn is { } day && day % 100 != 0 && a.PlayedOn == b.PlayedOn && a.Result == b.Result
-        && ((a.White is not null && SameSide(a.White, b.White)) || (a.Black is not null && SameSide(a.Black, b.Black)));
+        && ((a.White is not null && SameSide(a.White, b.White) && !OtherFideId(a.Black, b.Black))
+            || (a.Black is not null && SameSide(a.Black, b.Black) && !OtherFideId(a.White, b.White)));
+
+    private static bool OtherFideId(Side? a, Side? b) => a?.FideId is { } x && b?.FideId is { } y && x != y;
 }
