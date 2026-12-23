@@ -20,7 +20,7 @@ import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import { SummaryEvalIndex, evalAt } from './summary-evals.util';
 
 /** Sprung, mit dem ein Brett startet (Blatt am Handy): Halbzug der Partie oder Zugfolge ab Partieanfang wie `showLine`. */
-export type SummaryJump = { ply: number; flipped?: boolean } | { line: LiveMove[]; at: number };
+export type SummaryJump = { ply: number; flipped?: boolean } | { line: LiveMove[]; at: number; flipped?: boolean };
 
 /** Erzeugt die Engine-Sitzung des Bretts — in Specs durch eine Attrappe ersetzbar. */
 export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession>('SUMMARY_ENGINE_SESSION', {
@@ -255,7 +255,7 @@ export class SummaryGameBoardComponent implements OnInit {
   ngOnInit(): void {
     const j = this.jump();
     if (j) {
-      if ('line' in j) this.showLine(j.line, j.at); else this.showPly(j.ply, j.flipped);
+      if ('line' in j) this.showLine(j.line, j.at, j.flipped); else this.showPly(j.ply, j.flipped);
     }
     if (this.engineAtStart()) this.toggleEngine();
   }
@@ -318,12 +318,19 @@ export class SummaryGameBoardComponent implements OnInit {
   /** Sprung von einem Diagramm. Steht das Brett unter dem Text, holt er es ins Bild. */
   showPly(ply: number, flipped?: boolean): void {
     this.goTo(ply);
-    if (flipped !== undefined) this.flipOverride.set(flipped);
+    this.view(flipped);
     this.reveal();
   }
 
+  /** Blickrichtung eines Sprungs: genau die gezeigte — eine frühere Drehung am Seitenbrett zählt dann nicht mehr. */
+  private view(flipped?: boolean): void {
+    if (flipped === undefined) return;
+    this.flipOverride.set(flipped);
+    this.turned.set(false);
+  }
+
   /** Sprung von einem Zug im Text: `line` läuft ab Partieanfang; solange sie der Partie folgt, ist es ein Partiezug, sonst Variante ab dem Abzweig. */
-  showLine(line: LiveMove[], at: number): void {
+  showLine(line: LiveMove[], at: number, flipped?: boolean): void {
     const { sans } = this.positions();
     let base = 0;
     while (base < line.length && base < sans.length && line[base].san === sans[base]) base++;
@@ -333,6 +340,7 @@ export class SummaryGameBoardComponent implements OnInit {
       this.ply.set(base);
       this.variation.set({ base, line: line.slice(base), at: at - base });
     }
+    this.view(flipped);
     this.reveal();
   }
 

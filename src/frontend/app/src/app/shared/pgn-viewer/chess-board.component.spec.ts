@@ -570,8 +570,22 @@ describe('ChessBoardComponent Brett-Einstellung', () => {
     expect(shown()).toEqual([true, true]);
   });
 
-  it('ohne Knopfzeile (fullscreenMode none, Mini-Bretter) auch kein Einstellungs-Knopf', async () => {
+  it('ohne Knopfzeile (fullscreenMode none, Mini-Bretter) auch kein Einstellungs-Knopf und kein „Brett drehen“', async () => {
     const fixture = await render({ fullscreenMode: 'none' });
     expect(fixture.nativeElement.querySelector('[data-testid="board-look-btn"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="board-flip"]')).toBeNull();
+  });
+
+  it('flip: Zeile nur mit „Brett drehen“, der Klick dreht; im Druck weg', async () => {
+    const fixture = await render({ fullscreenMode: 'flip' });
+    const host = fixture.nativeElement as HTMLElement;
+    const buttons = Array.from(host.querySelectorAll('button'));
+    expect(buttons.map(b => b.dataset['testid'])).toEqual(['board-flip']);
+    buttons[0].click();
+    await fixture.whenStable();
+    expect(host.querySelector('.cg-wrap')!.classList).toContain('orientation-black');
+    expect(host.querySelector('app-board-fullscreen-button')!.classList).toContain('cb-flip-row');
+    const css = (ChessBoardComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('').replace(/\s/g, '');
+    expect(css).toMatch(/@mediaprint\{\.cb-flip-row(\[[^\]]*\])?\{display:none/);
   });
 });

@@ -36,8 +36,9 @@ export interface BoardArrow {
   template: `
     <div #fsHost class="cb-fs-host">
       @if (fullscreenMode !== 'none') {
-        <app-board-fullscreen-button [target]="fsHost" [custom]="fullscreenMode === 'custom'" [look]="followsPrefs"
-                                     [fen]="fenTool() ? fen : null" [flippable]="flipTool()" (flip)="turn()"
+        <app-board-fullscreen-button [class.cb-flip-row]="fullscreenMode === 'flip'" [target]="fullscreenMode === 'flip' ? null : fsHost"
+                                     [custom]="fullscreenMode === 'custom'" [look]="followsPrefs && fullscreenMode !== 'flip'"
+                                     [fen]="fenTool() && fullscreenMode !== 'flip' ? fen : null" [flippable]="flipTool()" (flip)="turn()"
                                      (request)="fullscreenRequest.emit()" />
       }
       <!-- Bedienelemente des Aufrufers, die auch im Brett-Vollbild sichtbar sein müssen (dort ist nur dieser Teilbaum
@@ -81,6 +82,8 @@ export interface BoardArrow {
        Ohne aspect-ratio zieht Chessground die Squares horizontal, das Brett wirkt
        gequetscht (siehe Games-Dialog-Bug 0.244.x). */
     .cg-square { aspect-ratio: 1 / 1; }
+    /* Kleine Bretter in Texten und Berichten (flip): auf Papier dreht niemand. */
+    @media print { .cb-flip-row { display: none; } }
   `]
 })
 export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy {
@@ -128,9 +131,10 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   private badgeTimer: number | null = null;
   @Output() userMove = new EventEmitter<UserBoardMove>();
   /** Vollbild-Knopf über dem Brett: `board` = nur das Brett ins Vollbild (Vorgabe), `custom` = Knopf meldet
-   *  `fullscreenRequest` und der Aufrufer zeigt eine eigene Vollbild-Ansicht (Live-Bretter, 1.036.0), `none` = kein Knopf
-   *  (z. B. das Brett IN dieser eigenen Ansicht). */
-  @Input() fullscreenMode: 'board' | 'custom' | 'none' = 'board';
+   *  `fullscreenRequest` und der Aufrufer zeigt eine eigene Vollbild-Ansicht (Live-Bretter, 1.036.0), `flip` = Knopfzeile nur mit
+   *  „Brett drehen“, im Druck weg (kleine Bretter im Saisonbericht), `none` = keine Knopfzeile (z. B. das Brett IN dieser
+   *  eigenen Ansicht, Mini-Vorschauen). */
+  @Input() fullscreenMode: 'board' | 'custom' | 'flip' | 'none' = 'board';
   @Output() fullscreenRequest = new EventEmitter<void>();
   /** Brett-Vollbild an/aus (nur das eigene, nicht das App-Vollbild). */
   @Output() fullscreenChange = new EventEmitter<boolean>();

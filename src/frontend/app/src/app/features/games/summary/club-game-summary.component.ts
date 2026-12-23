@@ -224,8 +224,8 @@ interface ResolvedDiagram {
                       <figure class="diagram">
                         <div class="diagram-board">
                           <!-- Bewertung der Partiestellung (Wunsch 2026-11-30); eine Stellung, die in der Partie nicht vorkommt, bekommt keine. -->
-                          <app-summary-eval-frame [value]="evalOf(d.fen)" [flipped]="d.flipped">
-                            <app-chess-board [flipTool]="false" [fen]="d.fen" [lastMove]="d.lastMove" [arrows]="d.arrows" [flipped]="d.flipped" />
+                          <app-summary-eval-frame [value]="evalOf(d.fen)" [flipped]="d.flipped !== dBoard.turned()">
+                            <app-chess-board #dBoard [fen]="d.fen" [lastMove]="d.lastMove" [arrows]="d.arrows" [flipped]="d.flipped" />
                           </app-summary-eval-frame>
                         </div>
                         <figcaption>
@@ -234,7 +234,7 @@ interface ResolvedDiagram {
                           @if (b.spec.ply !== undefined) {
                             @if (anonToken === null) { <a [routerLink]="gameLink()" [queryParams]="{ ply: b.spec.ply }" class="to-ply">{{ 'games.summary.showInGame' | translate }}</a> }
                             @if (hasBoard()) {
-                              <button type="button" class="to-board" (click)="showOnBoard({ ply: b.spec.ply, flipped: d.flipped })">{{ 'games.summary.showOnBoard' | translate }}</button>
+                              <button type="button" class="to-board" (click)="showOnBoard({ ply: b.spec.ply, flipped: d.flipped !== dBoard.turned() })">{{ 'games.summary.showOnBoard' | translate }}</button>
                             }
                           }
                         </figcaption>
@@ -544,7 +544,8 @@ export class ClubGameSummaryComponent implements OnInit {
 
   /** Großes Brett (Blatt) an der Stellung eines Bretts im Text — als Partiezug, wenn die Folge bis dorthin die Partie ist. */
   openInline(j: InlineBoardJump): void {
-    this.showOnBoard(followsGame(j.line, j.at, this.gameLine()) ? { ply: j.at } : { line: [...j.line], at: j.at });
+    const view = j.flipped === undefined ? {} : { flipped: j.flipped };
+    this.showOnBoard(followsGame(j.line, j.at, this.gameLine()) ? { ply: j.at, ...view } : { line: [...j.line], at: j.at, ...view });
   }
 
   /** Zug im Text: hat der Absatz ein Brett (hinter ihm oder, geteilt, hinter seiner ersten Hälfte), zeigt das ihn; sonst Seitenbrett bzw. Blatt. */
@@ -798,7 +799,7 @@ export class ClubGameSummaryComponent implements OnInit {
     }
     const board = this.sideBoard();
     if (!board) return;
-    if ('line' in jump) board.showLine(jump.line, jump.at); else board.showPly(jump.ply, jump.flipped);
+    if ('line' in jump) board.showLine(jump.line, jump.at, jump.flipped); else board.showPly(jump.ply, jump.flipped);
   }
 
   /** Diagramm-Block → Brett; `null`, wenn der Halbzug außerhalb der Partie liegt (dann lieber keins als ein falsches). */

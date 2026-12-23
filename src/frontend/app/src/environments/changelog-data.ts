@@ -11,6 +11,46 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.200.1', date: '2026-12-23', changes: [
+      {
+        en: 'Internal: automatic browser tests now also cover courses, repertoires, games, share links and access rights.',
+        de: 'Intern: Die automatischen Browser-Tests decken jetzt auch Kurse, Repertoires, Partien, Teilen-Links und Zugriffsrechte ab.',
+      },
+    ],
+  },
+  {
+    version: '1.200.0', date: '2026-12-23', changes: [
+      {
+        en: '“Flip board” is now also available on flashcards, on the diagrams and the small phone board of the game summary, and in the LeagueHub season report. The evaluation bar turns with the board, and the next flashcard starts the normal way round again.',
+        de: '„Brett drehen“ gibt es jetzt auch bei den Karteikarten, bei den Diagrammen und dem kleinen Handybrett der Partie-Zusammenfassung sowie im LeagueHub-Saisonbericht. Die Bewertungsleiste dreht mit, und die nächste Karteikarte steht wieder normal herum.',
+      },
+    ],
+  },
+  {
+    version: '1.199.1', date: '2026-12-23', changes: [
+      {
+        en: 'Game page: the flip board button now has a label for screen readers and a tooltip.',
+        de: 'Partieseite: Der Knopf zum Drehen des Bretts hat jetzt eine Beschriftung für Vorleseprogramme und einen Hinweis beim Darüberfahren.',
+      },
+    ],
+  },
+  {
+    version: '1.199.0', date: '2026-12-23', changes: [
+      {
+        en: 'Combined tree: “Train from here” starts from the position shown. “Repeat lines” opens the trainer with the lines through this position, “Practise positions” asks positions across all chosen repertoires and repeats only the wrong ones. Lines you have already learned keep their review date when you learn them again.',
+        de: 'Gesamtbaum: „Ab hier trainieren“ startet ab der gezeigten Stellung. „Linien wiederholen“ öffnet den Trainer mit den Linien durch diese Stellung, „Stellungen üben“ fragt Stellungen quer durch alle gewählten Repertoires ab und wiederholt auf Wunsch nur die falschen. Schon gelernte Linien behalten ihren Termin, wenn man sie noch einmal lernt.',
+      },
+    ],
+  },
+  {
+    version: '1.198.0', date: '2026-12-23', changes: [
+      {
+        en: 'New page “Combined tree” (Repertoires, ☰ menu and dashboard): one move tree across all chosen repertoires of a colour. Each move shows which repertoires it comes from, transpositions between repertoires are found, and database moves can be shown to spot gaps. The position index is rebuilt once after the update; until then some repertoires are marked as still loading.',
+        de: 'Neue Seite „Gesamtbaum“ (Repertoires, ☰-Menü und Startseite): ein Zugbaum über alle gewählten Repertoires einer Farbe. Bei jedem Zug steht, aus welchen Repertoires er kommt, Zugumstellungen zwischen Repertoires werden gefunden, und mit den Datenbankzügen sieht man Lücken. Der Stellungsindex wird nach dem Update einmal neu aufgebaut; bis dahin sind einzelne Repertoires als „wird noch eingelesen“ gekennzeichnet.',
+      },
+    ],
+  },
+  {
     version: '1.197.0', date: '2026-12-23', changes: [
       {
         en: 'Two new buttons above every large board: flip the board and copy the FEN of the position shown. Flipping only changes the view, in a puzzle the same side still moves.',

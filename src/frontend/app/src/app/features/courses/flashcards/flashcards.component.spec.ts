@@ -465,3 +465,94 @@ describe('FlashcardsComponent 3D-Flip (WebKit)', () => {
     expect(heads.every(h => h === 'Line 3')).toBeTrue();
   });
 });
+
+describe('FlashcardsComponent: Brett drehen', () => {
+  function study(n = 2) {
+    const fixture = make(Array.from({ length: n }, (_, i) => puzzle(i + 1)), {});
+    const el = fixture.nativeElement as HTMLElement;
+    return {
+      fixture, el, c: fixture.componentInstance,
+      flip: () => el.querySelector<HTMLButtonElement>('.fc-study [data-testid="board-flip"]'),
+      /** Erste Figur der FEN (Turm a8): x-Feld auf dem Brett. */
+      rookX: (scope: string) => el.querySelector(`${scope} app-flashcard-board image`)!.getAttribute('x'),
+      hint: () => el.querySelector('.fc-study .fc-turnhint')!.textContent!,
+    };
+  }
+
+  it('Knopf in der Zeile über der Karte dreht Brett und Hinweis, nicht die Karte; Druckblatt bleibt', () => {
+    const { fixture, el, c, flip, rookX, hint } = study();
+    const own = c.current!.orientation;
+    const key = (o: string) => o === 'white' ? 'courses.flashcards.fromWhite' : 'courses.flashcards.fromBlack';
+    const before = rookX('.fc-study'), sheets = el.querySelector('.fc-sheets')!.innerHTML;
+    expect(flip()!.closest('.fc-study-card')).toBeNull();
+    expect(flip()!.getAttribute('aria-label')).toBe('ebooks.reader.flip');
+    expect(el.querySelector('.fc-study-card')!.getAttribute('aria-label')).toBe('courses.flashcards.flip');
+    expect(hint()).toContain(key(own));
+
+    flip()!.click();
+    fixture.detectChanges();
+    expect(rookX('.fc-study')).not.toBe(before);
+    expect(hint()).toContain(key(own === 'white' ? 'black' : 'white'));
+    expect(c.flipped).toBeFalse();
+    expect(el.querySelector('.fc-sheets')!.innerHTML).toBe(sheets);
+
+    flip()!.click();
+    fixture.detectChanges();
+    expect(rookX('.fc-study')).toBe(before);
+  });
+
+  it('nächste, vorige und gemischte Karte beginnen in ihrer eigenen Ausrichtung', () => {
+    const { fixture, c, flip, rookX } = study(3);
+    const before = rookX('.fc-study');
+    for (const go of [() => c.next(), () => c.prev(), () => c.toggleShuffle()]) {
+      flip()!.click();
+      fixture.detectChanges();
+      expect(rookX('.fc-study')).not.toBe(before);
+      go();
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      expect(rookX('.fc-study')).toBe(before);
+    }
+  });
+
+  it('Karte hin und zurück behält die Drehung; auf der Textseite kein Dreh-Knopf', () => {
+    const { fixture, el, c, flip } = study();
+    flip()!.click();
+    for (const back of [true, false]) {
+      el.querySelector<HTMLElement>('.fc-study-card')!.click();
+      fixture.detectChanges();
+      expect(c.flipped).toBe(back);
+      expect(flip() === null).toBe(back);
+    }
+    expect(c.boardTurned).toBeTrue();
+  });
+
+  it('Leertaste auf dem Dreh-Knopf dreht nicht die Karte um', () => {
+    const { c, flip } = study();
+    const e = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    flip()!.dispatchEvent(e);
+    expect(c.flipped).toBeFalse();
+    expect(e.defaultPrevented).toBeFalse();   // der Browser löst damit den Klick des Knopfs aus
+  });
+
+  it('Mausklick auf den Dreh-Knopf nimmt keinen Fokus: die Leertaste danach deckt die Karte auf', () => {
+    const { fixture, c, flip } = study();
+    document.body.appendChild(fixture.nativeElement);
+    try {
+      (document.activeElement as HTMLElement | null)?.blur();
+      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      flip()!.dispatchEvent(down);
+      expect(down.defaultPrevented).toBeTrue();   // ohne Standardaktion setzt der Browser keinen Fokus
+      flip()!.click();
+      fixture.detectChanges();
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+      expect(c.flipped).toBeTrue();
+      expect(c.boardTurned).toBeTrue();
+    } finally { fixture.nativeElement.remove(); }
+  });
+
+  it('CSS: grober Zeiger hält Abstand zwischen Werkzeugleiste und Knopfzeile (Trefferflächen)', () => {
+    const css = (FlashcardsComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('').replace(/\s/g, '');
+    expect(css).toMatch(/@media\(pointer:coarse\)\{\.fc-study(\[[^\]]*\])?\{margin-top:16px/);
+  });
+});

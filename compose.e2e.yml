@@ -90,7 +90,8 @@ networks:
   e2e:
     # Festes Subnetz: auf dem Entwicklungsrechner sind Dockers Vorgabe-Adressbereiche voll („all predefined address pools
     # have been fully subnetted“) — ohne diese Zeile startete der Stack dort gar nicht (offen seit Analyseräume Phase 1).
-    # 172.16.118.0/24 ist dort frei; auf einem CI-Runner stört die feste Angabe nicht.
+    # Auf einem CI-Runner stört die feste Angabe nicht. Belegt (2026-12-23 nahm rct-mail die Vorgabe)? Wie die Ports von außen
+    # setzen: E2E_SUBNET=172.16.119.0/24 bash scripts/e2e.sh
     ipam:
       config:
-        - subnet: 172.16.118.0/24
+        - subnet: ${E2E_SUBNET:-172.16.118.0/24}

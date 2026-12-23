@@ -371,6 +371,7 @@ describe('SharedGameComponent', () => {
     btn('nav-start').click(); fixture.detectChanges();
     expect(l.variation().length).toBe(0);
     expect(l.canRedo()).toBeTrue();                  // die Züge bleiben gemerkt
+    expect(btn('nav-flip').getAttribute('aria-label')).withContext('Drehknopf ohne Beschriftung').toBeTruthy();
     btn('nav-end').click(); fixture.detectChanges();
     expect(l.fen(START)).toBe(AFTER_E4_E5);
     expect(page.service.currentMoveIndex).toBe(-1);  // die Partie blieb, wo sie war
