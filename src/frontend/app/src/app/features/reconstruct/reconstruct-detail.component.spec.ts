@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -76,6 +76,20 @@ describe('ReconstructDetailComponent', () => {
   });
 
   afterEach(() => { delete (navigator as unknown as Record<string, unknown>)['clipboard']; });
+
+  it('unspielbarer Zug: Hinweis und Zugfolge in denselben Figurenbuchstaben, das Teil bleibt englisch', () => {
+    const tr = TestBed.inject(TranslateService);
+    tr.setTranslation('de', { reconstruct: { badMove: '{{move}} geht nicht' } });
+    tr.use('de');
+    const fixture = TestBed.createComponent(ReconstructDetailComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/reconstructions/5').flush(data([part({ moves: 'e4 e5 Nd5', firstBadMove: 'Nd5', valid: false })]));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect([...el.querySelectorAll('.chip.bad')].map(c => c.textContent!.trim())).toContain('Sd5 geht nicht');
+    expect([...el.querySelectorAll('code')].map(c => c.textContent!.trim())).toContain('e4 e5 Sd5');
+    expect(fixture.componentInstance.data()!.parts[0].firstBadMove).toBe('Nd5');
+  });
 
   it('zeigt bei 404 (fremd oder nicht vorhanden) einen Hinweis im Inhalt statt einer Snackbar', () => {
     const warn = spyOn(TestBed.inject(SnackbarService), 'warn');

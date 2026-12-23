@@ -50,7 +50,7 @@
             {{ item.hasTree ? '✓ ' : '' }}{{ labels.positionLabel(item) }}
             <span class="calc-opt-meta">
               @if (item.chosenSan) {
-                <span class="calc-opt-choice">★ {{ item.chosenSan }}</span>
+                <span class="calc-opt-choice">★ {{ item.chosenSan | san }}</span>
               }
               @if (item.secondsSpent) {
                 <span class="calc-opt-time">{{ labels.timeDisplay(item.secondsSpent) }}</span>

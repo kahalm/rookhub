@@ -91,7 +91,7 @@
                   {{ 'reconstruct.state.' + state(part) | translate }}
                 </span>
                 @if (part.firstBadMove) {
-                  <span class="chip bad">{{ 'reconstruct.badMove' | translate:{ move: part.firstBadMove } }}</span>
+                  <span class="chip bad">{{ 'reconstruct.badMove' | translate:{ move: (part.firstBadMove | san:'text') } }}</span>
                 }
                 @if (!part.certain) {
                   <span class="chip warn" [matTooltip]="'reconstruct.unsureHint' | translate">

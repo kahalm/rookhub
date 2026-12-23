@@ -111,7 +111,7 @@
                     <div class="eval-strip"><div class="eval-white" [style.width.%]="reviewWhiteHeight"></div></div>
                     <span class="eval-text">{{ reviewEvalText || '…' }}</span>
                   </div>
-                  @if (reviewBestLine) { <p class="small">{{ reviewBestLine }}</p> }
+                  @if (reviewBestLine) { <p class="small">{{ reviewBestLine | san:'text' }}</p> }
                 }
                 <button mat-flat-button color="primary" (click)="next()">{{ 'deviations.next' | translate }}</button>
                 <p class="tap-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>

@@ -32,5 +32,7 @@ Fehler, der schon einmal passiert ist.
 9. **Melden.** Dem User die Version nennen. Läuft eine andere Sitzung (`ListAgents`), ihr per `SendMessage`
    Commit + Version + nächste freie Version sagen.
 10. **Lock freigeben** (`rm ../.agent-lock`), wenn die Arbeit in dieser Kopie fertig ist — direkt nach dem Push,
-    NICHT auf die CI warten (Nutzerwunsch; er meldet sich, wenn sie rot wird). **Nicht** taggen, **nicht** deployen,
-    außer der User sagt es ausdrücklich.
+    NICHT auf die CI warten. **Nicht** taggen, **nicht** von Hand deployen, außer der User sagt es ausdrücklich.
+11. **Start von Dev prüfen, im Hintergrund.** Dev rollt nach grünem Build selbst aus (`deploy.yml`). CI-Lauf und
+    Deploy-Lauf abwarten, dann: API-Container healthy, keine Migration-Exception im Log, Version stimmt. Bei Rot oder
+    Fehler sofort dem User melden.

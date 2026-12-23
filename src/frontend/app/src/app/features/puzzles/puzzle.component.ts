@@ -51,6 +51,7 @@ import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 import { PracticeQueue, parsePracticeQueue, stashedPracticePuzzle } from './puzzle-practice-queue';
 import { publicOrigin } from '../../core/partner-site';
 import { of } from 'rxjs';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 
 /** Endzustände dieses Lösers (die übrigen setzt {@link BasePuzzleSolver}). */
@@ -62,7 +63,7 @@ export type PuzzleEndState = 'SOLVED' | 'FAILED' | 'ERROR';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule,
-    MatProgressSpinnerModule, MatMenuModule, MatDialogModule, TranslatePipe, PuzzleBoardComponent, BoardFsActionsComponent,
+    MatProgressSpinnerModule, MatMenuModule, MatDialogModule, TranslatePipe, SanPipe, PuzzleBoardComponent, BoardFsActionsComponent,
     PuzzleActionBarComponent, PuzzleStatusCardComponent, ChallengeFriendsComponent, PctPipe, IconLabelDirective
   ],
   templateUrl: './puzzle.component.html',
@@ -513,7 +514,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
    * welche Figur zieht, Stufe 3 = der Zug (SAN).
    */
   override get availableHints(): string[] {
-    return buildStagedHints(this.currentMoveHint, (k, p) => this.translate.instant(k, p) as string);
+    return buildStagedHints(this.currentMoveHint, (k, p) => this.translate.instant(k, p) as string, this.translate.currentLang());
   }
 
   flagSaving = false;

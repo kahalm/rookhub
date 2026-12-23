@@ -15,6 +15,8 @@ import { ClubMistakeComparison, MistakeComparisonComponent } from './mistake-com
 import { LiveMove } from './live-engine-session';
 import { MistakeLiveEvalComponent } from './mistake-live-eval.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { SanPipe } from '../../shared/chess/san.pipe';
+import { localizeSan } from '../../shared/chess/keyboard-move.util';
 
 /**
  * „Eigene Fehler nachspielen" — die Leiste am Brett der Partie-Seite (seit 0.969.0 am breiten Bildschirm RECHTS
@@ -26,7 +28,7 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
   selector: 'app-mistakes-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [IconLabelDirective, MatButtonModule, MatIconModule, MatTooltipModule, RouterLink, TranslatePipe, MarkPositionButtonComponent, MistakeComparisonComponent, MistakeLiveEvalComponent],
+  imports: [IconLabelDirective, MatButtonModule, MatIconModule, MatTooltipModule, RouterLink, TranslatePipe, SanPipe, MarkPositionButtonComponent, MistakeComparisonComponent, MistakeLiveEvalComponent],
   template: `
     <div class="top">
       <span class="title">{{ (title || 'games.mistakes.title') | translate: titleParams }}</span>
@@ -69,14 +71,14 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 
       <p class="prompt" [class.right]="session.phase() === 'right'" [class.wrong]="session.phase() === 'wrong'">
         @switch (session.phase()) {
-          @case ('ask') { {{ 'games.mistakes.prompt' | translate: { san: m.playedSan } }} }
-          @case ('checking') { {{ 'games.mistakes.checking' | translate: { san: session.tried() } }} }
-          @case ('wrong') { {{ 'games.mistakes.wrong' | translate: { san: session.tried() } }} }
+          @case ('ask') { {{ 'games.mistakes.prompt' | translate: { san: (m.playedSan | san) } }} }
+          @case ('checking') { {{ 'games.mistakes.checking' | translate: { san: (session.tried() | san) } }} }
+          @case ('wrong') { {{ 'games.mistakes.wrong' | translate: { san: (session.tried() | san) } }} }
           @case ('right') {
-            @if (session.foundBest()) { {{ 'games.mistakes.right' | translate: { san: m.bestSan } }} }
-            @else { {{ 'games.mistakes.rightEquivalent' | translate: { san: session.foundSan(), best: m.bestSan } }} }
+            @if (session.foundBest()) { {{ 'games.mistakes.right' | translate: { san: (m.bestSan | san) } }} }
+            @else { {{ 'games.mistakes.rightEquivalent' | translate: { san: (session.foundSan() | san), best: (m.bestSan | san) } }} }
           }
-          @case ('shown') { {{ 'games.mistakes.shown' | translate: { san: m.bestSan } }} }
+          @case ('shown') { {{ 'games.mistakes.shown' | translate: { san: (m.bestSan | san) } }} }
         }
       </p>
       @if (session.phase() === 'right' && session.foundByEngine()) {
@@ -108,7 +110,7 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
         @if (others(m); as rest) {
           <p class="cost">{{ 'games.mistakes.alsoGood' | translate: { moves: rest } }}</p>
         }
-        <p class="cost">{{ 'games.mistakes.cost' | translate: { san: m.playedSan, percent: lost(m) } }}</p>
+        <p class="cost">{{ 'games.mistakes.cost' | translate: { san: (m.playedSan | san), percent: lost(m) } }}</p>
         <!-- Vereinspartie (0.908.0): erst NACH dem Urteil der Vergleich Partiezug ↔ bester Zug (vorher verriete er die Lösung). -->
         @if (comparisons) {
           <app-mistake-comparison [entry]="comparisons.get(m.ply) ?? null" [clubGameId]="clubGameId" [ownGameId]="ownGameId()" (showLine)="showLine.emit($event)" />
@@ -252,7 +254,7 @@ export class MistakesTrainerComponent {
    * Weiß-Sicht wie überall auf der Partieseite (Kopfzeile, Kurve); die Vorlage hängt den Lese-Hinweis an.
    */
   triedLine(r: TriedRating): { key: string; params: Record<string, unknown> } {
-    const san = this.session.tried();
+    const san = localizeSan(this.session.tried(), this.translate.currentLang());
     const best = formatEval(r.best);
     switch (r.kind) {
       case 'listed': return { key: 'games.mistakes.triedEval', params: { san, eval: formatEval(r.tried), best } };
@@ -274,7 +276,7 @@ export class MistakesTrainerComponent {
     const key = `${m.gameId ?? ''}:${m.ply}:${this.translate.currentLang() ?? ''}`;
     let h = this.hintCache.get(key);
     if (!h) {
-      h = buildStagedHints(classifyMoveFromFen(m.fenBefore, m.bestUci), (k, p) => this.translate.instant(k, p));
+      h = buildStagedHints(classifyMoveFromFen(m.fenBefore, m.bestUci), (k, p) => this.translate.instant(k, p), this.translate.currentLang());
       this.hintCache.set(key, h);
     }
     return h;
@@ -284,6 +286,6 @@ export class MistakesTrainerComponent {
   /** Die übrigen gleichwertigen Züge, außer dem gefundenen und dem schon genannten Bestzug. */
   others(m: Mistake): string {
     const skip = new Set([m.bestSan, this.session.foundSan()]);
-    return (m.acceptSan ?? []).filter(s => !skip.has(s)).join(', ');
+    return (m.acceptSan ?? []).filter(s => !skip.has(s)).map(s => localizeSan(s, this.translate.currentLang())).join(', ');
   }
 }

@@ -11,6 +11,7 @@ import { MoveTime, moveTimeTitle, spentText } from '../../shared/pgn-viewer/move
 import { GameClockTimes, clockTimesByNode } from './analysis-clock-times';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { AnalysisNode, MoveRow, MoveTableItem, VariationBlock, buildMoveTable, isMainline } from './analysis-tree';
+import { localizeSan } from '../../shared/chess/keyboard-move.util';
 
 export type MoveTreeAction = 'star' | 'promote' | 'mainline' | 'delete';
 
@@ -206,7 +207,7 @@ const LONG_PRESS_SLOP_PX = 10;
 export class AnalysisMoveTreeComponent implements OnChanges, AfterViewChecked, OnDestroy {
   /** Tooltip am Urteil: der bessere Zug („→ Nf3"). */
   verdictTitle(v: { better: string | null }): string {
-    return v.better ? '→ ' + v.better : '';
+    return v.better ? '→ ' + localizeSan(v.better, this.translate?.currentLang()) : '';
   }
 
   private readonly cdr = inject(ChangeDetectorRef);

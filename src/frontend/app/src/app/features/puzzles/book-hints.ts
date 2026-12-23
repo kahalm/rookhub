@@ -53,7 +53,7 @@ export class BookHints {
       return hints[lang] ?? hints['en'] ?? hints['de'] ?? [];
     }
     // Die 3 gestuften Tipp-Strings (Typ → Figur → SAN) aus einer Zug-Klassifikation.
-    return buildStagedHints(currentMoveHint, (k, p) => t.instant(k, p) as string);
+    return buildStagedHints(currentMoveHint, (k, p) => t.instant(k, p) as string, t.currentLang());
   }
 
   /** Tipps dieses Puzzles als „dumm/schlecht" markieren bzw. die Markierung aufheben (jeder eingeloggte User). */

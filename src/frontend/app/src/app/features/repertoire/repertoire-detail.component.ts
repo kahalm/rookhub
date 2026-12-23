@@ -42,6 +42,8 @@ import { RepertoireShareButtonComponent } from './share/repertoire-share-button.
 import { RepertoireShareTarget, lineShareTarget, treeShareTarget } from './share/repertoire-share.util';
 import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.component';
 import { publicOrigin } from '../../core/partner-site';
+import { SanPipe } from '../../shared/chess/san.pipe';
+import { localizeSan } from '../../shared/chess/keyboard-move.util';
 
 type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
@@ -54,7 +56,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
   standalone: true,
   imports: [IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule,
-    TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
+    TranslatePipe, SanPipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
     RepertoireLinesComponent, RepertoireTreeComponent, RepertoireEditComponent, RepertoireHolesComponent,
     RepertoireShareButtonComponent, UserVideosPanelComponent,
   ],
@@ -185,7 +187,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
                      die die erreichte Stellung enthalten (Transpositionen zählen). -->
                 <div class="filter-bar">
                   @if (filterStack.length > 0) {
-                    <span class="filter-moves" [attr.title]="filterMovesText">{{ filterMovesText }}</span>
+                    <span class="filter-moves" [attr.title]="filterMovesText | san:'text'">{{ filterMovesText | san:'text' }}</span>
                     <button mat-icon-button (click)="undoFilterMove()"
                             [appIconLabel]="'repertoire.positionFilter.undo' | translate">
                       <mat-icon>undo</mat-icon>
@@ -598,7 +600,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     const child = this.treeService.children.find(c => canonSan(c.san) === san);
     if (!child) {
       this.board()?.resync();
-      this.snackbar.quick(this.translate.instant('repertoire.tree.notInRepertoire', { san: move.san }));
+      this.snackbar.quick(this.translate.instant('repertoire.tree.notInRepertoire', { san: localizeSan(move.san, this.translate.currentLang()) }));
       return;
     }
     this.treeService.selectChild(child.san);
