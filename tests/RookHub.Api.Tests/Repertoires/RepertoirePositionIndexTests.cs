@@ -84,6 +84,34 @@ public class RepertoirePositionIndexTests : IDisposable
     private static string Line(string chapter, string moves, string? color = null, string name = "L") =>
         $"[Event \"R\"]\n[White \"{name}\"]\n[Black \"{chapter}\"]\n" + (color == null ? "" : $"[ChessableColor \"{color}\"]\n") + $"\n{moves} *\n\n";
 
+    private static int[] GamesWithPositions(RepertoirePositionIndexer.BuiltIndex built) =>
+        [.. built.Positions.Select(p => p.GameIndex).Distinct().Order()];
+
+    [Fact]
+    public void Build_CappedLine_DoesNotEndTheIndexForLaterLines()
+    {
+        var built = RepertoirePositionIndexer.Build(7, [Line("K", "1. e4 e5 2. Nf3 Nc6") + Line("K", "1. d4 d5")], maxPerLine: 3);
+
+        Assert.True(built.Truncated);
+        Assert.Equal(new[] { 0, 0, 0, 1, 1 }, built.Positions.Select(p => p.GameIndex));
+    }
+
+    /// <summary>Der Deckel des Repertoires trifft zuerst die hochgeladenen Linien, auch wenn die eigene Datei dahinter steht.</summary>
+    [Fact]
+    public void Build_RepertoireCap_NeverCostsTheOwnFile_AndKeepsTheGameIndex()
+    {
+        string[] pgns = [Line("K", "1. e4 e5 2. Nf3 Nc6"), Line("K", "1. d4 d5"), Line("K", "1. c4 e5")];
+
+        var built = RepertoirePositionIndexer.Build(7, pgns, ownFile: 1, maxTotal: 3);
+
+        Assert.True(built.Truncated);
+        Assert.Equal(3, built.Positions.Count);
+        Assert.Equal(new[] { 0, 1, 2 }, built.Lines.Select(l => l.GameIndex));
+        Assert.True(built.Lines[1].IsOwn);
+        Assert.Equal(new[] { 0, 1 }, GamesWithPositions(built));
+        Assert.Equal(2, built.Positions.Count(p => p.GameIndex == 1));
+    }
+
     [Fact]
     public void Build_ColorsEachLineByItsChapter()
     {

@@ -26,8 +26,8 @@ public static class OwnLinesMerger
 
     /// <param name="Moves">SAN in der Schreibweise des Bretts (<see cref="ChessableTrainedLineService.BoardCanonicalSans"/>),
     /// ab der Grundstellung, mindestens ein Halbzug.</param>
-    /// <param name="Course">Das Repertoire ist ein Kurs (<see cref="RepertoireCourse"/>): beim Zusammenführen zählen für
-    /// <see cref="Unchanged"/> nur eigene Linien. <see cref="Remove"/> liest es nicht.</param>
+    /// <param name="Course">Das Repertoire ist ein Kurs (<see cref="RepertoireCourse"/>): nur eigene Linien zählen für
+    /// <see cref="Unchanged"/>, und nur sie decken beim Entfernen den Rest.</param>
     public sealed record Request(string RepertoireName, char Color, IReadOnlyList<string> Moves, string? Chapter,
         bool Course = false);
 
@@ -53,7 +53,8 @@ public static class OwnLinesMerger
         var Common = CommonPrefixWith(moves);
 
         var colors = ColorsOf(lines, chapterColors);
-        bool OfColor(Line l) => (colors.TryGetValue(l.Chapter, out var c) && c == color) || (l.Own && l.Section.ChessableColor == color);
+        // Nur die Farbe des Kapitels, wie im Gesamtbaum: sonst hieße es „schon enthalten“, ohne dass der Zug dort erschiene.
+        bool OfColor(Line l) => colors.TryGetValue(l.Chapter, out var c) && c == color;
         var containing = lines
             .Where(l => (l.Own || !request.Course) && !l.Info && l.FromStart && l.Sans.Count >= moves.Count && OfColor(l) && Common(l.Sans) == moves.Count)
             .OrderBy(l => l.Sans.Count)
@@ -77,7 +78,8 @@ public static class OwnLinesMerger
             .ToList();
 
         var chapter = Clean(request.Chapter) ?? Clean(replaced.FirstOrDefault()?.Chapter) ?? DefaultChapter;
-        if (ColorsOf(remaining, chapterColors).TryGetValue(chapter, out var taken) && taken != color)
+        var taken = ColorsOf(remaining, chapterColors);
+        while (taken.TryGetValue(chapter, out var other) && other != color)
             chapter += color == 'w' ? " (Weiß)" : " (Schwarz)";
 
         var game = Game(request, chapter);
@@ -94,8 +96,9 @@ public static class OwnLinesMerger
 
     /// <summary>
     /// Entfernt den letzten Zug von <see cref="Request.Moves"/> und alles dahinter aus allen eigenen Linien der Farbe, die
-    /// so beginnen. Ihr gemeinsamer Rest (die Züge davor) bleibt als EINE Linie am Platz der ersten — außer er ist leer
-    /// oder Anfang einer anderen Linie des Repertoires. Alle übrigen Partien bleiben wörtlich.
+    /// so beginnen. Ihr gemeinsamer Rest (die Züge davor) bleibt als EINE Linie im Kapitel der ersten (zuerst: in einem der Farbe) — außer er ist leer
+    /// oder Anfang einer anderen Linie des Repertoires, bei einem Kurs: einer anderen eigenen.
+    /// Alle übrigen Partien bleiben wörtlich.
     /// </summary>
     public static Removal Remove(Request request, IEnumerable<string> coursePgns, string? ownPgn,
         IReadOnlyDictionary<string, char> chapterColors)
@@ -105,24 +108,42 @@ public static class OwnLinesMerger
         var lines = AllLines(coursePgns, ownPgn);
         var common = CommonPrefixWith(moves);
         var colors = ColorsOf(lines, chapterColors);
-        bool Counts(Line l) => !l.Info && l.FromStart
-            && ((colors.TryGetValue(l.Chapter, out var c) && c == color) || (l.Own && l.Section.ChessableColor == color));
+        bool OfColor(Line l) => colors.TryGetValue(l.Chapter, out var c) && c == color;
 
-        var hit = lines.Where(l => l.Own && Counts(l) && l.Sans.Count >= moves.Count && common(l.Sans) == moves.Count).ToList();
+        // Wegnehmen auch nach dem Kopf der Linie: der Nutzer kann ihr Kapitel umgefärbt haben.
+        var hit = lines.Where(l => l.Own && !l.Info && l.FromStart && (OfColor(l) || l.Section.ChessableColor == color)
+                                    && l.Sans.Count >= moves.Count && common(l.Sans) == moves.Count).ToList();
         if (hit.Count == 0) return new Removal(0, ownPgn ?? string.Empty);
 
         var rest = moves.Count - 1;
+        // Decken kann nur, was im Gesamtbaum denselben Status gibt: Linien der Kapitelfarbe, bei einem Kurs nur eigene.
         var covered = rest == 0
-            || lines.Any(l => !hit.Contains(l, ReferenceEqualityComparer.Instance) && Counts(l) && common(l.Sans) >= rest);
+            || lines.Any(l => (l.Own || !request.Course) && !l.Info && l.FromStart && OfColor(l)
+                              && !hit.Contains(l, ReferenceEqualityComparer.Instance) && common(l.Sans) >= rest);
+        // Der Rest gehört in ein Kapitel der Farbe, wenn eine der Linien in einem steht.
+        var keep = hit.FirstOrDefault(OfColor) ?? hit[0];
         var games = new List<string>();
         foreach (var line in lines.Where(l => l.Own))
         {
             if (!hit.Contains(line, ReferenceEqualityComparer.Instance)) games.Add(line.Raw);
-            else if (!covered && ReferenceEquals(line, hit[0]))
+            else if (!covered && ReferenceEquals(line, keep))
                 games.Add(Game(request with { Moves = [.. moves.Take(rest)] }, Clean(line.Chapter) ?? DefaultChapter));
         }
         return new Removal(hit.Count, games.Count == 0 ? string.Empty : string.Join("\n\n", games) + "\n");
     }
+
+    /// <summary>
+    /// Nur bloße Zugfolgen, wie <see cref="Merge"/> sie schreibt? Kommentare, Varianten und Zeichen stehen in der eigenen Datei
+    /// nie (kein anderer Schreiber fasst sie an); Ersetzen und Entfernen verlören sie. Kopfzeilen sind frei, damit ein Undo auch
+    /// nach einer Änderung ihrer Form gilt.
+    /// </summary>
+    public static bool IsPlain(string pgn) =>
+        pgn.Split('\n')
+            .Select(line => line.Trim())
+            .Where(line => !(line.StartsWith('[') && line.EndsWith(']')))
+            .SelectMany(line => MoveNumber.Replace(line, " ").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .All(token => PgnMoveTree.IsResultToken(token)
+                          || (PgnMoveTree.IsMoveToken(token) && token.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '=' or '+' or '#')));
 
     private static List<Line> AllLines(IEnumerable<string> coursePgns, string? ownPgn) =>
         coursePgns.SelectMany(p => LinesOf(p, own: false)).Concat(LinesOf(ownPgn, own: true)).ToList();

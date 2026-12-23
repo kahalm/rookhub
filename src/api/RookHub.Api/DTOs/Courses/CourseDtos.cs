@@ -31,6 +31,10 @@ public class CourseListItemDto
     /// </summary>
     public bool NeedsReimport { get; set; }
 
+    /// <summary>Nur bei „Repertoire → Kurs“: das Repertoire blieb bestehen, weil es eigene Linien enthält. Sonst fehlt das Feld.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RepertoireKept { get; set; }
+
     /// <summary>
     /// Zeitpunkt der letzten Verwendung dieses Kurses durch den User (= <see cref="Models.CourseProgress.UpdatedAt"/>,
     /// upserted bei jedem Versuch/Reset). <c>null</c> = noch nie angefangen. Die Übersicht sortiert angefangene

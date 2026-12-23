@@ -44,8 +44,7 @@ public class MergedTreeService
         // nicht ablesen. Jede normale Linie beginnt in ihr, also ist sie bekannt und jeder Zug aus ihr geschrieben.
         var isStart = key == RepertoireReach.StandardStartKey;
 
-        var selection = new RepertoireSelection(request.Include, request.Exclude);
-        var targetColor = color == 'w' ? RepertoireWriteTarget.White : RepertoireWriteTarget.Black;
+        var selection = new RepertoireSelection(request.Include, request.Exclude, color);
         var courses = _db.Repertoires.Where(RepertoireCourse.Rule);
         var readable = (await RepertoireAccess.ReadableBy(_db, userId).AsNoTracking()
                 .Select(r => new
@@ -61,8 +60,11 @@ public class MergedTreeService
             .Select(r =>
             {
                 var prep = PrepHistoryService.IsPreparation(r.Name, r.OpponentJson);
-                var target = (r.WriteTarget & targetColor) != 0;
-                return new { Row = r, Prep = prep, Target = target, Selected = target || selection.Contains(r.Id, r.Owned, prep) };
+                return new
+                {
+                    Row = r, Prep = prep, Target = selection.IsTarget(r.Owned, r.WriteTarget),
+                    Selected = selection.Contains(r.Id, r.Owned, prep, r.WriteTarget),
+                };
             })
             .OrderBy(r => r.Row.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Row.Id)
             .ToList();
@@ -111,11 +113,10 @@ public class MergedTreeService
                 })
                 .OrderByDescending(r => r.LineCount).ThenBy(r => r.Id).ToList();
             var targetRows = rows.Where(r => r.RepertoireId == target?.Id).ToList();
-            var ownFile = targetRows.Any(r => r.Own > 0);
             result.Moves.Add(new MergedTreeMoveDto
             {
-                Own = target is { Course: false } ? targetRows.Count > 0 : ownFile,
-                OwnFile = ownFile,
+                Own = target is { Course: false } ? targetRows.Count > 0 : targetRows.Any(r => r.Own > 0),
+                OwnFile = targetRows.Any(r => r.OwnJoint > 0),
                 San = s.San, Uci = s.Uci,
                 LineCount = sources.Sum(r => r.LineCount),
                 Transposition = sources.All(r => r.Transposition),
@@ -173,6 +174,8 @@ public class MergedTreeService
         public int Mainline { get; init; }
         /// <summary>Davon aus der eigenen Datei.</summary>
         public int Own { get; init; }
+        /// <summary>Davon enthalten auch die Ausgangsstellung (Näherung wie bei <see cref="Joint"/>); in der Grundstellung alle.</summary>
+        public int OwnJoint { get; init; }
     }
 
     private sealed class LineInfo
@@ -230,7 +233,8 @@ public class MergedTreeService
                 .Select(g => new Count
                 {
                     KeyHash = g.Key.KeyHash, RepertoireId = g.Key.RepertoireId, Chapter = g.Key.Chapter, Color = g.Key.Color,
-                    Lines = g.Count(), Joint = 0, Mainline = g.Sum(h => h.Ply >= 0 ? 1 : 0), Own = g.Sum(h => h.IsOwn ? 1 : 0),
+                    Lines = g.Count(), Joint = 0, Mainline = g.Sum(h => h.Ply >= 0 ? 1 : 0),
+                    Own = g.Sum(h => h.IsOwn ? 1 : 0), OwnJoint = g.Sum(h => h.IsOwn ? 1 : 0),
                 }).ToListAsync(ct);
 
         var origins = _db.RepertoireIndexPositions.AsNoTracking().Where(o => o.KeyHash == origin);
@@ -243,7 +247,7 @@ public class MergedTreeService
             {
                 KeyHash = g.Key.KeyHash, RepertoireId = g.Key.RepertoireId, Chapter = g.Key.Chapter, Color = g.Key.Color,
                 Lines = g.Count(), Joint = g.Sum(h => h.Joint), Mainline = g.Sum(h => h.Ply >= 0 ? 1 : 0),
-                Own = g.Sum(h => h.IsOwn ? 1 : 0),
+                Own = g.Sum(h => h.IsOwn ? 1 : 0), OwnJoint = g.Sum(h => h.IsOwn ? h.Joint : 0),
             }).ToListAsync(ct);
     }
 }

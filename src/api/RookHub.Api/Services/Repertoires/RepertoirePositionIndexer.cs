@@ -79,7 +79,8 @@ public class RepertoirePositionIndexer
     /// Dateien; Info-Linien und Abschnitte ohne Züge bestimmen sie nicht mit, bekommen sie aber. Ein Kapitel nur aus Info-Linien (Einleitung,
     /// Modellpartien) übernimmt die Farbe der übrigen Kapitel, wenn die sich einig sind, sonst bleibt es ohne Farbe.</summary>
     /// <param name="ownFile">Stelle der eigenen Datei in <paramref name="pgns"/>; <c>-1</c> = keine.</param>
-    public static BuiltIndex Build(int repertoireId, IEnumerable<string> pgns, int ownFile = -1)
+    public static BuiltIndex Build(int repertoireId, IEnumerable<string> pgns, int ownFile = -1,
+        int maxPerLine = MaxPositionsPerLine, int maxTotal = MaxPositionsPerRepertoire)
     {
         var games = ParseRepertoire(repertoireId, string.Empty, string.Empty, shared: false, pgns);
         var tally = new RepertoireChapterColors.Tally();
@@ -101,13 +102,19 @@ public class RepertoirePositionIndexer
                 Color = colors.TryGetValue(game.Chapter.Trim(), out var color) ? color.ToString() : common?.ToString().ToUpperInvariant(),
                 IsOwn = game.FileIndex == ownFile,
             });
-            if (truncated) continue;   // Namen aller Linien bleiben vollständig, nur Stellungen fehlen
+        }
 
-            var perLine = PositionsOfLine(game, out var lineTruncated);
+        // Die eigene Datei zuerst: den Deckel des Repertoires bekommen so nur hochgeladene Linien zu spüren (sie selbst ist auf
+        // eine Dateigröße begrenzt). Der gameIndex steht schon fest. Eine gekappte Linie beendet nur sich selbst, und die Namen
+        // aller Linien bleiben vollständig.
+        foreach (var game in games.OrderBy(g => g.FileIndex == ownFile ? 0 : 1))
+        {
+            if (positions.Count >= maxTotal) { truncated = true; break; }
+            var perLine = PositionsOfLine(game, out var lineTruncated, maxPerLine);
             truncated |= lineTruncated;
             foreach (var (hash, ply) in perLine)
             {
-                if (positions.Count >= MaxPositionsPerRepertoire) { truncated = true; break; }
+                if (positions.Count >= maxTotal) { truncated = true; break; }
                 positions.Add(new RepertoireIndexPosition
                 {
                     KeyHash = hash, RepertoireId = repertoireId, GameIndex = game.GameIndex, Ply = ply,
@@ -118,7 +125,8 @@ public class RepertoirePositionIndexer
     }
 
     /// <summary>Je Stellung der Linie (samt Varianten) der beste Ply: früheste Hauptlinien-Stelle, sonst <c>-1</c>.</summary>
-    internal static Dictionary<long, int> PositionsOfLine(RepGame game, out bool truncated)
+    internal static Dictionary<long, int> PositionsOfLine(RepGame game, out bool truncated,
+        int maxPerLine = MaxPositionsPerLine)
     {
         truncated = false;
         var perLine = new Dictionary<long, int>();
@@ -139,7 +147,7 @@ public class RepertoirePositionIndexer
                     perLine[hash] = ply;                     // echten Hauptlinien-Ply gegenüber -1 bevorzugen
                 else if (existing >= 0 && ply >= 0 && ply < existing)
                     perLine[hash] = ply;                     // frühesten Ply bevorzugen
-                if (perLine.Count < MaxPositionsPerLine) return true;
+                if (perLine.Count < maxPerLine) return true;
                 hitCap = true;
                 return false;
             });
