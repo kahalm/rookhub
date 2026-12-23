@@ -44,6 +44,8 @@ export const routes: Routes = [
   { path: 'repertoires/deviations', loadComponent: () => import('./features/repertoire/deviations/deviation-trainer.component').then(m => m.DeviationTrainerComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   // Gesamtbaum über alle Repertoires: VOR 'repertoires/:id'
   { path: 'repertoires/tree', loadComponent: () => import('./features/repertoire/merged-tree/merged-tree.component').then(m => m.MergedTreeComponent), canActivate: [authGuard, menuGuard('repertoires')] },
+  // „Stellungen üben“ im Gesamtbaum: VOR 'repertoires/:id/train', sonst wäre „tree“ eine Id.
+  { path: 'repertoires/tree/train', loadComponent: () => import('./features/repertoire/merged-tree/merged-train.component').then(m => m.MergedTrainComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/train', loadComponent: () => import('./features/repertoire/repertoire-trainer.component').then(m => m.RepertoireTrainerComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/flashcards', loadComponent: () => import('./features/courses/flashcards/flashcards.component').then(m => m.FlashcardsComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id', loadComponent: () => import('./features/repertoire/repertoire-detail.component').then(m => m.RepertoireDetailComponent), canActivate: [authGuard, menuGuard('repertoires')] },

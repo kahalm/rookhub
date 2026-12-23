@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener, Optional } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -36,7 +36,7 @@ import { EvalCompare } from './repertoire-trainer-eval-compare';
 import { ExplorerAnalysisResult, RepertoireExplorerService, formatPercent } from './repertoire-explorer.service';
 import { TrainerFrequencyLoader } from './repertoire-trainer-frequency-loader';
 import {
-  TrainerLineSet, UNRANKED, continueQueue, extendQueue, lineKeyOf, opponentLines, orderLines, playableLines, storedOpponentLines,
+  TrainerLineSet, TrainerPositionFilter, UNRANKED, continueQueue, extendQueue, lineKeyOf, opponentLines, orderLines, playableLines, reopenTrainer, storedOpponentLines,
 } from './repertoire-trainer-queue.util';
 import { BoardMove, PlayedComment, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSession } from './repertoire-trainer-session';
 import { LineMoveToken, lineChapterTitle, lineLabel } from './repertoire-trainer-line-view.util';
@@ -294,6 +294,10 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
    *  selbst. */
   private analysisEngine: AnalysisEngineService | null = injectOptional(AnalysisEngineService);
 
+  /** „Linien wiederholen" (`?position=`): geht einem gespeicherten Gegner und `?line=` vor. `null` = ohne Filter. */
+  positionFilter: TrainerPositionFilter | null = null;
+  private router = injectOptional(Router);
+
   // ===== Nachbetrachtung (0.890.0): fertige Linie durchklicken, Engine zuschalten =====
 
   /** Schalter „Engine" der Nachbetrachtung (gemerkt je Gerät, Vorgabe aus). */
@@ -369,6 +373,9 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
         if (v) this.opponentParams[k] = v;
       }
     }
+    this.positionFilter = TrainerPositionFilter.from(this.route.snapshot.queryParamMap);
+    if (this.positionFilter) this.opponent = this.singleLineKey = null;
+    this.positionFilter?.resolveNext(id => this.training.getRepertoireMeta(id), () => this.cdr.markForCheck());
     this.stockfish.init().catch(() => {});
     this.loadRepertoire();
   }
@@ -464,7 +471,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   /** Ohne `?opponent=` in der Adresse gilt der Gegner, den ein „Prep: …"-Repertoire beim Anlegen behalten hat (0.894.0) —
    *  egal ob der Trainer von der Detailseite, der Liste oder dem Dashboard kommt. Die Adresse geht immer vor. */
   private useStoredOpponent(o: RepertoireOpponent | null): void {
-    if (this.opponent || !o || !trainingLinesUrl(o.opponent)) return;
+    if (this.positionFilter || this.opponent || !o || !trainingLinesUrl(o.opponent)) return;
     this.opponent = o.opponent;
     this.opponentStored = true;
     this.opponentName ??= o.name || null;
@@ -515,7 +522,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroyed = true;
     this.loadSub?.unsubscribe();
-    this.s.clearTimers(); this.freq.dispose(); this.opponentSub?.unsubscribe();
+    this.s.clearTimers(); this.freq.dispose(); this.opponentSub?.unsubscribe(); this.positionFilter?.dispose();
     this.reviewEngine.dispose();
   }
 
@@ -773,6 +780,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     // Eine ausdrücklich gewählte (`?line=`) PAUSIERTE Linie wird trotzdem gezeigt — mit Hinweis „pausiert" (0.889.0).
     const explicitPaused = !!this.singleLineKey && usable.length === 1 && this.isPausedKey(this.singleLineKey);
     const queue = explicitPaused ? usable
+      : this.positionFilter ? this.positionFilter.queue(this.lineSet, {
+        isPaused: k => this.isPausedKey(k), isDue: l => this.isDue(l, now), order: ls => this.ordered(ls) })
       : stored ? this.storedOpponentQueue(now)
       : againstOpponent
       ? this.opponentLines()                                       // der Reihe nach, unabhängig von Fälligkeit und Modus
@@ -808,6 +817,11 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     if (this.storedOpponentSession) this.practiceAll = true;
     this.buildQueue();
   }
+
+  /** Stellungsfilter: „nur fällige", ✕ (derselbe Trainer ohne ihn) und „Weiter mit …". */
+  toggleDueOnly(): void { this.positionFilter!.dueOnly = !this.positionFilter!.dueOnly; this.buildQueue(); }
+  clearPosition(): void { void reopenTrainer(this.router!, this.repertoireId, { chapter: this.chapterFilter, mode: this.mode === 'learn' ? 'learn' : null }); }
+  openNext(): void { this.positionFilter!.openNext(this.router!); }
 
   /** Zurück zur Spielerkarte, von der die Gegner-Sitzung kam (Spielervorbereitung oder LeagueHub). */
   backToCard(): void {

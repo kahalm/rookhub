@@ -61,13 +61,19 @@ public class MergedTreeSqlTests(MergedTreeSqlFixture fixture) : IAsyncLifetime, 
         Assert.True(before.Known);
         Assert.Equal(new[] { ("Nf6", 2), ("c6", 1) }, before.Moves.Select(m => (m.San, m.LineCount)));
         Assert.False(before.Moves[0].Transposition);
+        Assert.Equal(new[] { 2, 0 }, before.Repertoires.Select(r => r.MainlineCount));
         Assert.Equal(new[] { (a, false), (b, true) }, before.Moves[0].Repertoires.Select(r => (r.Id, r.Transposition)));
 
-        var c5 = Assert.Single((await TreeAsync(FenAfter("d4", "d5", "c4", "e6", "Nc3"))).Moves);
+        var variation = await TreeAsync(FenAfter("d4", "d5", "c4", "e6", "Nc3"));
+        Assert.Equal(new[] { 0, 0 }, variation.Repertoires.Select(r => r.MainlineCount));
+        var c5 = Assert.Single(variation.Moves);
         Assert.Equal(("c5", true), (c5.San, c5.VariationOnly));
 
         Assert.Equal(new[] { ("d4", 3) }, (await TreeAsync(StartFen)).Moves.Select(m => (m.San, m.LineCount)));
         Assert.Equal(new[] { "e4" }, (await TreeAsync(StartFen, "b")).Moves.Select(m => m.San));
+        // Grundstellung: gruppiert über die Linientabelle, mit binärer Kollation der Kapitel.
+        Assert.Equal(new[] { 2, 1 }, (await TreeAsync(StartFen)).Repertoires.Select(r => r.MainlineCount));
+        Assert.Equal(new[] { 0, 1 }, (await TreeAsync(StartFen, "b")).Repertoires.Select(r => r.MainlineCount));
 
         // Linienende: kein Zug mehr, aber bekannt. Matt: gar kein legaler Zug, also eine leere IN-Liste.
         var end = await TreeAsync(FenAfter("e4", "e5"), "b");

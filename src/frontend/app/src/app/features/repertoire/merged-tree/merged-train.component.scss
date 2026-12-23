@@ -1,0 +1,34 @@
+/* Aufbau wie der Abweichungs-Trainer: Brett links, Spalte rechts, am Handy darunter. */
+:host { display: block; }
+.merged-train { padding: 16px; max-width: min(var(--page-max-width), 96vw); margin: 0 auto; }
+.header { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
+.header h1 { margin: 0; }
+.back-link { flex: none; margin-left: -8px; }
+.note { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; font-size: 0.85rem;
+  color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+.note mat-icon, .status mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
+.play { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.board { flex: 0 1 clamp(400px, calc(100vh - 260px), 640px); min-width: 0; }
+.side { flex: 1 1 300px; min-width: 0; }
+.status { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 8px; font-weight: 600; }
+.ask { color: var(--rh-info); }
+.good { color: var(--rh-success); }
+.wrong { color: var(--rh-error); }
+.hint { color: var(--rh-warn); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.actions button, .actions a { min-height: 44px; }
+.counts { display: flex; flex-wrap: wrap; gap: 16px; }
+.mistakes { list-style: none; margin: 0 0 8px; padding: 0; max-width: 520px; }
+.mistakes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.mistakes a { flex: none; }
+
+@media (max-width: 899.98px) {
+  .play { flex-direction: column; align-items: stretch; }
+  .board { flex: none; align-self: center; width: 100%; max-width: min(100%, max(300px, calc(100vh - 360px))); }
+  .side { flex: none; }
+}
+@media (max-width: 599.98px) {
+  .merged-train { padding: 12px; }
+  .header h1 { font-size: 1.15rem; line-height: 1.3; }
+}

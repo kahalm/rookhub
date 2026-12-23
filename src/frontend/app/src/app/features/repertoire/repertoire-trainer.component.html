@@ -57,6 +57,21 @@
     }
   </div>
 
+  @if (positionFilter && sessionLoaded && phase !== 'LOADING') {
+    <!-- „Linien wiederholen": Filterzeile mit ✕ und — nur mit fälligen Linien — „nur fällige". -->
+    <div class="position-bar">
+      <span class="position-title">{{ 'repertoireTrainer.positionLines' | translate: { n: queue.length } }}</span>
+      <button mat-icon-button class="position-clear" (click)="clearPosition()" [appIconLabel]="'repertoireTrainer.positionClear' | translate">
+        <mat-icon>close</mat-icon>
+      </button>
+      @if (positionFilter.dueCount > 0) {
+        <button mat-stroked-button class="due-only" [class.comments-on]="positionFilter.dueOnly" [attr.aria-pressed]="positionFilter.dueOnly"
+                (click)="toggleDueOnly()">
+          <mat-icon>{{ positionFilter.dueOnly ? 'check' : 'schedule' }}</mat-icon>{{ 'repertoireTrainer.positionDueOnly' | translate }}
+        </button>
+      }
+    </div>
+  }
   @if (opponentNotice) {
     <!-- Gegen einen Gegner: „Reihenfolge nach Gegner" (Spielerkarte → „Alle in dieser Reihenfolge trainieren" bzw. die
          gewählte Reihenfolge „Nach dem Gegner"); gegen den gespeicherten Gegner sonst, was von ihm gilt (0.999.3). -->
@@ -92,6 +107,10 @@
         } @else {
           <app-load-error messageKey="repertoireTrainer.loadFailed" [error]="loadError" (retry)="retryLoad()" />
         }
+      } @else if (positionFilter) {
+        <mat-icon>search_off</mat-icon>
+        <p>{{ 'repertoireTrainer.positionNone' | translate }}</p>
+        <ng-container *ngTemplateOutlet="positionNext" />
       } @else if (practiceAllCount > 0) {
         <!-- Gegen den gespeicherten Gegner (0.999.3): nichts fällig und nichts neu. EINE Aktion (DESIGN 5.10): trotzdem
              alle Linien üben — ohne die Fälligkeiten am Server anzufassen (anders als „Alle jetzt fällig machen"). -->
@@ -146,7 +165,11 @@
 
     <mat-card *ngSwitchCase="'DONE'" class="msg">
       <mat-icon>celebration</mat-icon>
-      @if (opponent && opponentTotal) {
+      @if (positionFilter) {
+        <p>{{ (mode === 'learn' ? 'repertoireTrainer.learnDone' : 'repertoireTrainer.done') | translate: { correct: correct, total: sessionUserMoves } }}</p>
+        <ng-container *ngTemplateOutlet="positionNext" />
+        <button mat-stroked-button class="position-again" (click)="restart()">{{ 'repertoireTrainer.again' | translate }}</button>
+      } @else if (opponent && opponentTotal) {
         <!-- Gegner-Sitzung (2026-10-08): der Reihe nach durch, dann diese Meldung. Gegen den gespeicherten Gegner war das
              Abfragen aufs Fällige und Neue beschränkt (0.999.3): das sagen, und der Knopf bringt ausdrücklich ALLE. -->
         @if (opponentDueOnly) {
@@ -424,4 +447,17 @@
       </div>
     </div>
   </ng-container>
+
+  <!-- Nach der Stellungs-Sitzung: nächstes Repertoire, nach dem letzten zurück zum Gesamtbaum. -->
+  <ng-template #positionNext>
+    @if (positionFilter?.next; as next) {
+      <button mat-flat-button color="primary" class="position-next" (click)="openNext()">
+        <mat-icon>arrow_forward</mat-icon> {{ 'repertoireTrainer.positionNext' | translate: { name: next.name } }}
+      </button>
+    } @else if (positionFilter?.next === null) {
+      <a mat-flat-button color="primary" class="position-tree" routerLink="/repertoires/tree" [queryParams]="positionFilter!.treeQuery">
+        <mat-icon>account_tree</mat-icon> {{ 'repertoireTrainer.positionBackToTree' | translate }}
+      </a>
+    }
+  </ng-template>
 </div>

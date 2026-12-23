@@ -68,4 +68,8 @@ public class MergedTreeRepertoireDto
     public bool Selected { get; set; }
     /// <summary>Gewählt, aber noch nicht durchsucht: der Stellungsindex wird erst aufgebaut.</summary>
     public bool Pending { get; set; }
+    /// <summary>Linien der angefragten Farbe, in deren HAUPTLINIE die angefragte Stellung vorkommt (Grundstellung: alle Linien
+    /// der Farbe). 0 bei abgewählten und bei <see cref="Pending"/>. Obergrenze für den Trainer: pausierte und Info-Linien kennt
+    /// der Index nicht.</summary>
+    public int MainlineCount { get; set; }
 }

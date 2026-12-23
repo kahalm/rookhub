@@ -1,7 +1,7 @@
 import { parsePgnText } from '../../shared/pgn-viewer/pgn-parser';
 import {
   LineOrderRule, TrainerLineSet, UNRANKED, byRank, continueQueue, countUserMoves, extendQueue, hasUserMove, lineKeyOf, opponentLines,
-  orderLines, playableLines, storedOpponentLines,
+  PositionLineOptions, linesThroughPosition, orderLines, playableLines, storedOpponentLines, parseNextIds,
 } from './repertoire-trainer-queue.util';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { LINE_ORDERS, LineOrder } from './repertoire-line-order';
@@ -359,5 +359,73 @@ describe('continueQueue (Warteschlange einer laufenden Sitzung fortschreiben)', 
 
   it('leere Warteschlange: einfach die neue Liste', () => {
     expect(continueQueue([], 0, [a, c])).toEqual([a, c]);
+  });
+});
+
+describe('linesThroughPosition (Linien durch eine Stellung)', () => {
+  // A und B erreichen dieselbe Stellung über verschiedene Zugfolgen; C ist eine andere Eröffnung,
+  // D hat sie nur in einer Variante, E gehört zu Schwarz.
+  const games = parsePgnText([
+    '[Event "R"]', '[White "A"]', '[Black "W"]', '', '1. d4 d5 2. c4 e6 3. Nc3 *', '',
+    '[Event "R"]', '[White "B"]', '[Black "W"]', '', '1. c4 e6 2. d4 d5 3. Nf3 *', '',
+    '[Event "R"]', '[White "C"]', '[Black "W"]', '', '1. e4 e5 2. Nf3 *', '',
+    '[Event "R"]', '[White "D"]', '[Black "W"]', '', '1. d4 Nf6 (1... d5 2. c4 e6) 2. Bf4 *', '',
+    '[Event "R"]', '[White "E"]', '[Black "S"]', '', '1. d4 d5 2. c4 e6 *', '',
+  ].join('\n'));
+  const lineSet = (chapter: string | null = null): TrainerLineSet => ({
+    lines: games, chapter, colorOf: l => (l.headers['Black'] === 'S' ? 'b' : 'w'),
+  });
+  const QGD = games[0].fens[4];
+  const opts = (extra: Partial<PositionLineOptions> = {}): PositionLineOptions => ({
+    color: 'w', isPaused: () => false, isDue: () => false, order: ls => ls, ...extra,
+  });
+  const run = (fen: string, extra: Partial<PositionLineOptions> = {}) => names(linesThroughPosition(lineSet(), fen, opts(extra)));
+  const is = (...who: string[]) => (l: { headers: Record<string, string> }) => who.includes(l.headers['White']);
+
+  it('nur Linien mit der Stellung in der Hauptlinie, Zugumstellungen zählen, Variante nicht', () => {
+    expect(run(QGD)).toEqual(['A', 'B']);
+  });
+
+  it('Farbe und Kapitel-Filter gelten; ohne Farbe alle', () => {
+    expect(run(QGD, { color: 'b' })).toEqual(['E']);
+    expect(run(QGD, { color: null })).toEqual(['A', 'B', 'E']);
+    expect(names(linesThroughPosition(lineSet('S'), QGD, opts({ color: null })))).toEqual(['E']);
+  });
+
+  it('nicht fällige und nie gelernte sind dabei, pausierte nie', () => {
+    const paused = lineKeyOf(games[0]);
+    expect(run(QGD, { isPaused: k => k === paused })).toEqual(['B']);
+    expect(run(QGD, { isPaused: k => k === paused, isDue: is('A') })).toEqual(['B']);
+  });
+
+  it('fällige zuerst, sonst die gewählte Reihenfolge', () => {
+    const reverse: PositionLineOptions['order'] = ls => [...ls].reverse();
+    expect(run(games[0].fens[0], { order: reverse })).toEqual(['D', 'C', 'B', 'A']);
+    expect(run(games[0].fens[0], { order: reverse, isDue: is('A', 'C') })).toEqual(['C', 'A', 'D', 'B']);
+  });
+
+  it('dueOnly behält nur fällige', () => {
+    expect(run(QGD, { dueOnly: true, isDue: is('B', 'C') })).toEqual(['B']);
+    expect(run(QGD, { dueOnly: true })).toEqual([]);
+  });
+
+  it('Grundstellung: alle Linien der Farbe, auch mit anderer Zugzahl geschrieben', () => {
+    expect(run('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 3 7')).toEqual(['A', 'B', 'C', 'D']);
+  });
+
+  it('unlesbare FEN: leere Liste, kein Wurf', () => {
+    expect(run('kein FEN')).toEqual([]);
+    expect(run('')).toEqual([]);
+  });
+});
+
+describe('parseNextIds (?next= ist fremde Eingabe)', () => {
+  it('nimmt nur positive Ganzzahlen', () => {
+    expect(parseNextIds('3,0,-1,2.5,1e3, 4,abc,,07,12')).toEqual([3, 12]);
+    expect(parseNextIds(null)).toEqual([]);
+  });
+
+  it('höchstens 50', () => {
+    expect(parseNextIds(Array.from({ length: 80 }, (_, i) => i + 1).join(',')).length).toBe(50);
   });
 });
