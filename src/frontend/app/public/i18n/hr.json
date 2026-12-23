@@ -118,6 +118,7 @@
     }
   },
   "apiErrors": {
+    "own_edits_locked": "Vlastite izmjene ovog repertoara su zaključane.",
     "rate_limited": "Previše zahtjeva. Pričekaj trenutak i pokušaj ponovno.",
     "login_invalid": "Pogrešno korisničko ime ili lozinka.",
     "login_throttled": "Previše pokušaja prijave za ovaj račun. Pričekaj nekoliko sekundi i pokušaj ponovno.",
@@ -1365,6 +1366,14 @@
     }
   },
   "repertoire": {
+    "lock": {
+      "toggle": "Zaključaj vlastite izmjene",
+      "badge": "Vlastite izmjene su zaključane",
+      "chessableHint": "Ažuriranja iz Chessablea i dalje stižu.",
+      "dialogHint": "Nema prijenosa ni brisanja pojedinih datoteka, ne može se odabrati kao cilj zapisivanja.",
+      "filesLocked": "Vlastite izmjene su zaključane: datoteke se ne mogu prenijeti ni izbrisati. Otključavanje u izborniku ⋮ na kartici u pregledu repertoara.",
+      "lostTarget": "„{{name}}” je zaključan i zato više nije tvoj cilj zapisivanja."
+    },
     "positionFilter": {
       "hint": "Odigraj poteze na ploči za filtriranje linija po poziciji.",
       "matches": "{{count}} linija sadrži ovu poziciju",

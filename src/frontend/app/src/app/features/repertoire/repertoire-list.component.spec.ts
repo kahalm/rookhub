@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MatDialog } from '@angular/material/dialog';
@@ -275,10 +275,11 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     fixture.detectChanges();
 
     const labels = menuItemLabels();
-    expect(labels.length).toBe(7);
+    expect(labels.length).toBe(8);
     // Einstellung vor Export (DESIGN 5.5): „Reihenfolge im Training“ zuerst, Löschen zuletzt
     expect(labels[0]).toContain('repertoire.trainOrder.title');
-    expect(labels[6]).toContain('common.delete');
+    expect(labels[6]).toContain('repertoire.lock.toggle');
+    expect(labels[7]).toContain('common.delete');
     expect(labels.join(' ')).toContain('common.downloadLines');
     expect(labels.join(' ')).toContain('common.downloadTree');
     expect(labels.join(' ')).toContain('repertoire.list.convertToCourse');
@@ -571,7 +572,7 @@ describe('RepertoireListComponent: ganze Karte klickbar', () => {
     const { fixture, card, went, training } = await render(() => of([rep(1)]));
     clickCenter(card.querySelector('[aria-haspopup="menu"]')!);
     fixture.detectChanges();
-    expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('Menü offen').toBe(7);
+    expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('Menü offen').toBe(8);
     // Auch der Menüpunkt „Reihenfolge im Training“ (0.996.0) ist ein Nebenelement: er liegt (im Overlay) über der Karte und
     // öffnet seinen Dialog, nicht das Repertoire.
     const openTrainOrder = spyOn(fixture.componentInstance, 'openTrainOrder');
@@ -626,5 +627,103 @@ describe('RepertoireListComponent Stale-while-revalidate', () => {
     const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, {} as any, {} as any, {} as any);
     comp.ngOnInit();
     expect(comp.loading).toBeTrue();
+  });
+});
+
+/** C-012: „Eigene Änderungen sperren“ — ⋮-Menü, Schloss an der Karte, Verlust der Schreibziel-Rolle. */
+describe('RepertoireListComponent Sperre eigener Änderungen', () => {
+  const rep = (extra: object = {}): any =>
+    ({ id: 1, name: 'Italienisch', description: null, kind: 0, fileCount: 1, isPublic: false, useForExtension: false,
+       isShared: false, chessableCourseId: null, createdAt: '', updatedAt: '', ownEditsLocked: false, writeTarget: 'none', ...extra });
+
+  async function render(first: unknown) {
+    const info = jasmine.createSpy('info');
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [RepertoireListComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: RepertoireTrainingService, useValue: {} },
+        { provide: SnackbarService, useValue: { info } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireListComponent);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne(r => r.method === 'GET' && r.url === '/api/repertoires').flush([first]);
+    fixture.detectChanges();
+    return { fixture, http, info, comp: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
+  }
+
+  function openMenu(fixture: { debugElement: any; detectChanges(): void }): HTMLElement | null {
+    (fixture.debugElement.query(By.directive(MatMenuTrigger)).nativeElement as HTMLElement).click();
+    fixture.detectChanges();
+    return document.querySelector<HTMLElement>('.mat-mdc-menu-item.lock-item');
+  }
+
+  function lockVia(r: Awaited<ReturnType<typeof render>>, after: unknown): void {
+    openMenu(r.fixture)!.click();
+    const put = r.http.expectOne(q => q.method === 'PUT' && q.url === '/api/repertoires/1');
+    expect(put.request.body).toEqual({ ownEditsLocked: true });
+    put.flush({});
+    r.http.expectOne(q => q.method === 'GET' && q.url === '/api/repertoires').flush([after]);
+    r.fixture.detectChanges();
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('⋮-Menü sperrt per PUT, danach Schloss an der Karte', async () => {
+    const r = await render(rep());
+    expect(r.el.querySelector('.lock-badge')).toBeNull();
+    lockVia(r, rep({ ownEditsLocked: true }));
+    const badge = r.el.querySelector('.lock-badge')!;
+    expect(badge.textContent!.trim()).toBe('lock');
+    expect(badge.getAttribute('aria-label')).toBe('repertoire.lock.badge');
+    expect(badge.getAttribute('aria-hidden')).toBe('false');
+    expect(r.info).not.toHaveBeenCalled();
+    r.http.match('/api/repertoires/reprocess/status'); // Banner, hier ohne Belang
+    r.http.verify();
+  });
+
+  it('Menüpunkt zeigt den Zustand und entsperrt wieder', async () => {
+    const r = await render(rep({ ownEditsLocked: true }));
+    const item = openMenu(r.fixture)!;
+    expect(item.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(item.getAttribute('aria-checked')).toBe('true');
+    item.click();
+    const put = r.http.expectOne(q => q.method === 'PUT');
+    expect(put.request.body).toEqual({ ownEditsLocked: false });
+    put.flush({});
+    r.http.expectOne('/api/repertoires').flush([rep()]);
+  });
+
+  it('war es Schreibziel, sagt die Oberfläche den Verlust', async () => {
+    const r = await render(rep({ writeTarget: 'w' }));
+    lockVia(r, rep({ ownEditsLocked: true }));
+    expect(r.info).toHaveBeenCalledTimes(1);
+    expect(r.info.calls.mostRecent().args[0]).toBe('repertoire.lock.lostTarget');
+  });
+
+  it('Chessable-Repertoire: Hinweis auf weiter ankommende Aktualisierungen', async () => {
+    const r = await render(rep({ chessableCourseId: '123' }));
+    lockVia(r, rep({ chessableCourseId: '123', ownEditsLocked: true }));
+    expect(r.info.calls.mostRecent().args[0]).toBe('repertoire.lock.chessableHint');
+  });
+
+  it('geteiltes Repertoire: weder Menüpunkt noch Schloss', async () => {
+    const r = await render(rep({ isShared: true, ownEditsLocked: true }));
+    expect(r.el.querySelector('.lock-badge')).toBeNull();
+    expect(openMenu(r.fixture)).toBeNull();
+  });
+
+  it('Bearbeiten-Dialog: Sperre über den Dialog meldet den Verlust ebenso', async () => {
+    const r = await render(rep({ writeTarget: 'both' }));
+    // Die Komponente bringt über MatDialogModule ihren eigenen MatDialog mit.
+    spyOn((r.comp as any).dialog, 'open').and.returnValue({ afterClosed: () => of({ ownEditsLocked: true }) });
+    r.comp.openEditDialog(r.comp.repertoires[0]);
+    r.http.expectOne(q => q.method === 'PUT').flush({});
+    r.http.expectOne('/api/repertoires').flush([rep({ ownEditsLocked: true })]);
+    expect(r.info.calls.mostRecent().args[0]).toBe('repertoire.lock.lostTarget');
   });
 });

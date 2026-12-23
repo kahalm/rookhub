@@ -1,5 +1,6 @@
 {
   "apiErrors": {
+    "own_edits_locked": "Ennek a repertoárnak a saját módosításai zárolva vannak.",
     "rate_limited": "Túl sok kérés. Várj egy kicsit, és próbáld újra.",
     "login_invalid": "Hibás felhasználónév vagy jelszó.",
     "login_throttled": "Túl sok bejelentkezési kísérlet ennél a fióknál. Várj néhány másodpercet, és próbáld újra.",
@@ -990,6 +991,14 @@
     }
   },
   "repertoire": {
+    "lock": {
+      "toggle": "Saját módosítások zárolása",
+      "badge": "A saját módosítások zárolva",
+      "chessableHint": "A Chessable-frissítések továbbra is megérkeznek.",
+      "dialogHint": "Egyes fájlok nem tölthetők fel és nem törölhetők, írási célnak nem választható.",
+      "filesLocked": "A saját módosítások zárolva vannak: fájlokat nem lehet feltölteni vagy törölni. A feloldás a repertoáráttekintésben a kártya ⋮ menüjében van.",
+      "lostTarget": "A(z) „{{name}}” zárolva van, ezért már nem az írási célod."
+    },
     "list": {
       "title": "Repertoárjaim",
       "new": "Új repertoár",

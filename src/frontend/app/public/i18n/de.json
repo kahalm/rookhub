@@ -118,6 +118,7 @@
     }
   },
   "apiErrors": {
+    "own_edits_locked": "Eigene Änderungen an diesem Repertoire sind gesperrt.",
     "rate_limited": "Zu viele Anfragen. Bitte kurz warten und erneut versuchen.",
     "login_invalid": "Benutzername oder Passwort ist falsch.",
     "login_throttled": "Zu viele Anmeldeversuche für dieses Konto. Bitte ein paar Sekunden warten und erneut versuchen.",
@@ -1365,6 +1366,14 @@
     }
   },
   "repertoire": {
+    "lock": {
+      "toggle": "Eigene Änderungen sperren",
+      "badge": "Eigene Änderungen gesperrt",
+      "chessableHint": "Chessable-Aktualisierungen kommen weiter an.",
+      "dialogHint": "Kein Hochladen oder Löschen einzelner Dateien, nicht als Schreibziel wählbar.",
+      "filesLocked": "Eigene Änderungen sind gesperrt: Dateien lassen sich weder hochladen noch löschen. Aufheben im ⋮-Menü der Karte in der Repertoire-Übersicht.",
+      "lostTarget": "„{{name}}“ ist gesperrt und deshalb nicht mehr dein Schreibziel."
+    },
     "positionFilter": {
       "hint": "Züge auf dem Brett ausführen, um die Linien nach Stellung zu filtern.",
       "matches": "{{count}} Linien enthalten diese Stellung",

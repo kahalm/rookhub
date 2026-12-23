@@ -953,3 +953,26 @@ describe('RepertoireDetailComponent Ladefehler (F1-005)', () => {
     expect(el.querySelector('app-load-error.pgn-error')).toBeNull();
   });
 });
+
+// C-012: die Dateiverwaltung erfährt Sperre und Chessable-Herkunft.
+describe('RepertoireDetailComponent Sperre', () => {
+  it('reicht ownEditsLocked und Chessable an die Dateiverwaltung weiter', async () => {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireDetailComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireDetailComponent);
+    const comp = fixture.componentInstance;
+    spyOn(comp as any, 'loadRepertoire');
+    comp.repertoire = { id: 13, name: 'Französisch', files: [], isOwner: true, ownEditsLocked: true, chessableCourseId: '9' } as any;
+    comp.loading = false;
+    comp.mode = 'edit';
+    fixture.detectChanges();
+    const note = (fixture.nativeElement as HTMLElement).querySelector('app-repertoire-edit .lock-note');
+    expect(note?.textContent).toContain('repertoire.lock.filesLocked');
+    expect(note?.textContent).toContain('repertoire.lock.chessableHint');
+  });
+});
