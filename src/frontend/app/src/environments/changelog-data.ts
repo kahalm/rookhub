@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.197.0', date: '2026-12-23', changes: [
+      {
+        en: 'Two new buttons above every large board: flip the board and copy the FEN of the position shown. Flipping only changes the view, in a puzzle the same side still moves.',
+        de: 'Zwei neue Knöpfe über jedem großen Brett: Brett drehen und die FEN der gezeigten Stellung kopieren. Drehen ändert nur die Ansicht, im Puzzle zieht weiter dieselbe Seite.',
+      },
+    ],
+  },
+  {
+    version: '1.196.8', date: '2026-12-23', changes: [
+      {
+        en: 'Opponent preparation: games without a FIDE ID are now also offered when another player with the same name has only very few games. The player you are looking for must have at least 20 times as many games.',
+        de: 'Spielervorbereitung: Partien ohne FIDE-ID werden jetzt auch dann zum Dazunehmen angeboten, wenn ein anderer Spieler gleichen Namens nur ganz wenige Partien hat. Der gesuchte Spieler muss mindestens 20-mal so viele Partien haben.',
+      },
+    ],
+  },
+  {
+    version: '1.196.7', date: '2026-12-23', changes: [
+      {
+        en: 'Opponent preparation: the period selection on the player card stays visible even if the player has no game in the last 10 years. That way you can still get to the older games.',
+        de: 'Spielervorbereitung: Die Auswahl des Zeitraums auf der Spielerkarte bleibt sichtbar, auch wenn der Spieler in den letzten 10 Jahren keine Partie hat. So kommt man weiterhin an die älteren Partien.',
+      },
+    ],
+  },
+  {
     version: '1.196.6', date: '2026-12-23', changes: [
       {
         en: 'RepCheck check by colour: chapters from older Chessable imports now use their stored colour, and chapters with quotation marks in the name keep their own name and colour. In very large repertoires, move 1 is no longer reported as a deviation by mistake.',

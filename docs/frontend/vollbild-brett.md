@@ -28,6 +28,16 @@ nach einer Änderung sofort neu. `app-chess-board`/`app-puzzle-board`: ohne `boa
 Einstellung und zeigen den Knopf; mit gesetzter Optik (Puzzle-Löser mit „Optik je Puzzle“, KidHub, Aufgabenblatt)
 weder noch. Ausnahmen und Begründung: `docs/DESIGN.md` 5.12.
 
+## Knöpfe „FEN kopieren“ und „Brett drehen“ in derselben Zeile
+
+`app-board-fullscreen-button` rendert mit `[fen]` und `[flippable]` ganz links `app-board-tools` (`shared/board-tools/`).
+`app-chess-board` und `app-puzzle-board` drehen selbst: ihr Zustand kommt zur Vorgabe der Seite dazu (`viewColor`),
+`flipped`/`orientation` bleiben unverändert. Am Puzzle-Brett bestimmt `orientation` weiter, wer zieht. Muss neben dem Brett etwas
+mitdrehen (Bewertungsleiste), bindet die Seite `[(turned)]` von `app-chess-board`. Seiten mit eigenem Knopf setzen
+`[flipTool]="false"` bzw. `[fenTool]="false"`. Das Analysebrett (`app-analysis-board`) meldet mit
+`[flippable]` nur `(flip)`, die Seite dreht `orientation`; „FEN kopieren“ hat es im ⋮-Menü. Im App-Vollbild ist die Zeile
+weg, dort zeigt die Zugreihe den Drehknopf (`.flip-fs`). Analyseraum und Stellungseditor behalten ihren eigenen Knopf.
+
 ## App-Vollbild der Kurs-Seiten: quer daneben, hochkant darunter (1.150.4)
 
 Gilt für Kurs-/Buch-Löser, Durchblättern (`course-browse`) und Kalkulation, ab 900 px Breite (darunter sind sie ohnehin

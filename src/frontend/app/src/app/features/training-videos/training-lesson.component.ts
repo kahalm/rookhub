@@ -139,7 +139,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
               <p class="no-video">{{ 'trainingVideos.lesson.noVideo' | translate }}</p>
             }
             <div class="board-wrap">
-              <app-chess-board [fen]="boardFen()" [flipped]="flipped()" />
+              <app-chess-board [flipTool]="false" [fen]="boardFen()" [flipped]="flipped()" />
               <div class="board-bar">
                 <span class="board-hint">{{ (whiteMoves() ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</span>
                 <button mat-icon-button type="button" (click)="flipped.set(!flipped())" [appIconLabel]="'trainingVideos.flip' | translate">

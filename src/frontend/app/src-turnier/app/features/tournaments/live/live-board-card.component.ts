@@ -122,7 +122,7 @@ import { analysisLinkTarget, evalText, lastMovePair, liveBestMove, liveMoveNumbe
           </div>
         }
         <div class="lb-cg" #cg>
-          <app-chess-board [fen]="boardFen()" [lastMove]="boardLastMove()" [flipped]="flipped()" [arrows]="bestArrows()"
+          <app-chess-board [flipTool]="false" [fen]="boardFen()" [lastMove]="boardLastMove()" [flipped]="flipped()" [arrows]="bestArrows()"
                            [playable]="!!study()?.ownMoves()" (userMove)="study()?.play($event)"
                            [fullscreenMode]="fs() || compact() ? 'none' : 'custom'" (fullscreenRequest)="openFs()" />
           @if (game().finished && !study()) {
