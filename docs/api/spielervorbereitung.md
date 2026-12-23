@@ -14,7 +14,8 @@ Code: `Controllers/Prep/PrepController.cs`, `Services/Prep/*`, Oberfläche `feat
 `POST /api/prep/admin/games?source=Mega|Lumbra&chunk=N&first=M` (`prep.manage`, gzip, ≤ 15 MB, entpackt ≤ 64 MB,
 ≤ 20 000 Partien) → `{ read, added, duplicates, discarded, reasons, millis, already }`; ein schon eingespieltes Paket
 liefert seine Zähler mit `already: true`, 409 `chunkMismatch` bei anderer erster Partie. `GET /api/prep/admin/imports?source=`
-→ Pakete + Summen. Dubletten: gleicher Zug-Hash + Halbzüge + je Seite FIDE-ID bzw. Nachname; die Dublette mit FIDE-ID
+→ Pakete + Summen. Dubletten: gleicher Zug-Hash + Halbzüge + je Seite FIDE-ID bzw. Nachname; ab 40 Halbzügen
+genügt eine gleiche Seite, wenn Tag und Ergebnis übereinstimmen (andere Schreibweise oder FIDE-ID der Gegenseite). Die Dublette mit FIDE-ID
 holt die Partie zum FIDE-Spieler. Skript `scripts/prep-import.py` (7z über Docker-Named-Pipe, `--every/--offset`
 Stichprobe, Fortsetzen über den Server, `--rate`, `--timeout`, `--chunk-size`; Kommentare raus, `{` verschachtelt
 nicht). Messung 01.10.: 554 B/Partie, voller Bestand ≈ 15,2 Mio. Zeilen ≈ 8,4 GB (+ ≤ 1,4 GB Spieler/Turniere); bei

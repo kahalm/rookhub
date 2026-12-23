@@ -182,7 +182,21 @@ public static partial class PrepPgn
         return a.Surname.Length > 0 && a.Surname == b.Surname;
     }
 
-    /// <summary>Dieselbe Partie: gleiche Zugfolge UND dieselben zwei Spieler — kurze Remisen gibt es zwischen vielen Paaren.</summary>
+    /// <summary>Dieselbe Partie: gleiche Zugfolge UND dieselben zwei Spieler — kurze Remisen gibt es zwischen vielen Paaren.
+    /// Ab <see cref="LongGamePlies"/> Halbzügen siehe <see cref="SameLongGame"/>.</summary>
     public static bool SameGame(Game a, Game b) =>
-        a.MovesHash == b.MovesHash && a.Plies == b.Plies && SameSide(a.White, b.White) && SameSide(a.Black, b.Black);
+        a.MovesHash == b.MovesHash && a.Plies == b.Plies
+        && ((SameSide(a.White, b.White) && SameSide(a.Black, b.Black))
+            || SameLongGame(a.Plies, (a.PlayedOn, a.Result, a.White, a.Black), (b.PlayedOn, b.Result, b.White, b.Black)));
+
+    /// <summary>Ab dieser Länge wiederholt sich eine Partie nicht mehr am selben Tag (kurze Theorie-Remisen schon).</summary>
+    public const int LongGamePlies = 40;
+
+    /// <summary>Dieselbe Partie, obwohl EINE Seite anders heißt: Quellen schreiben denselben Spieler verschieden
+    /// („Vachier-Lagrave" / „Vachier Lagrave") oder geben ihm verschiedene FIDE-IDs. Gleiche lange Zugfolge (prüft der Aufrufer),
+    /// gleicher Tag, gleiches Ergebnis und die andere Seite gleich genügen.</summary>
+    public static bool SameLongGame(short plies, (int? PlayedOn, byte Result, Side? White, Side? Black) a,
+        (int? PlayedOn, byte Result, Side? White, Side? Black) b) =>
+        plies >= LongGamePlies && a.PlayedOn is { } day && day % 100 != 0 && a.PlayedOn == b.PlayedOn && a.Result == b.Result
+        && ((a.White is not null && SameSide(a.White, b.White)) || (a.Black is not null && SameSide(a.Black, b.Black)));
 }

@@ -135,13 +135,15 @@ public sealed class PrepImportService
 
     /// <summary>Eine gespeicherte Partie mit gleichem Zug-Hash, samt ihren Spielern. Die Seiten sind veränderlich: wandert
     /// eine zum Spieler mit FIDE-ID, vergleicht die nächste Partie desselben Pakets schon gegen den neuen Stand.</summary>
-    private sealed class Candidate(long id, long movesHash, short plies, byte sources, int? whiteId, int? blackId,
+    private sealed class Candidate(long id, long movesHash, short plies, byte sources, int? playedOn, byte result, int? whiteId, int? blackId,
         PrepPgn.Side? white, PrepPgn.Side? black)
     {
         public long Id { get; } = id;
         public long MovesHash { get; } = movesHash;
         public short Plies { get; } = plies;
         public byte Sources { get; } = sources;
+        public int? PlayedOn { get; } = playedOn;
+        public byte Result { get; } = result;
         public int? WhiteId { get; } = whiteId;
         public int? BlackId { get; } = blackId;
         public PrepPgn.Side? White { get; set; } = white;
@@ -165,6 +167,8 @@ public sealed class PrepImportService
         {
             var hit = byHash.TryGetValue(g.MovesHash, out var list)
                 ? list.FirstOrDefault(c => c.Plies == g.Plies && PrepPgn.SameSide(c.White, g.White) && PrepPgn.SameSide(c.Black, g.Black))
+                  ?? list.FirstOrDefault(c => c.Plies == g.Plies && PrepPgn.SameLongGame(g.Plies,
+                      (c.PlayedOn, c.Result, c.White, c.Black), (g.PlayedOn, g.Result, g.White, g.Black)))
                 : null;
             if (hit is null) { fresh.Add(g); continue; }
             // Die Seite wandert nur, wenn die neue Fassung eine FIDE-ID kennt und die gespeicherte nicht — und höchstens
@@ -240,7 +244,7 @@ public sealed class PrepImportService
         var ids = stored.SelectMany(g => new[] { g.WhiteId, g.BlackId }).OfType<int>().Distinct().ToList();
         var players = await _db.PrepPlayers.Where(p => ids.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => (p.Name, p.FideId), ct);
-        var candidates = stored.Select(g => new Candidate(g.Id, g.MovesHash, g.Plies, g.Sources, g.WhiteId, g.BlackId,
+        var candidates = stored.Select(g => new Candidate(g.Id, g.MovesHash, g.Plies, g.Sources, g.PlayedOn, g.Result, g.WhiteId, g.BlackId,
             StoredSide(g.WhiteId, players), StoredSide(g.BlackId, players))).ToList();
         var (fresh, dups) = Split(source, games, candidates);
 
@@ -347,15 +351,16 @@ public sealed class PrepImportService
 
         private async Task<List<Candidate>> CandidatesAsync(List<long> hashes, CancellationToken ct)
         {
-            var rows = new List<(long Id, long Hash, short Plies, byte Sources, int? W, int? B)>();
+            var rows = new List<(long Id, long Hash, short Plies, byte Sources, int? W, int? B, int? Day, byte Result)>();
             foreach (var part in hashes.Chunk(2000))
             {
-                await using var cmd = Command("SELECT Id, MovesHash, Plies, Sources, WhiteId, BlackId FROM PrepGames WHERE MovesHash IN ("
+                await using var cmd = Command("SELECT Id, MovesHash, Plies, Sources, WhiteId, BlackId, PlayedOn, Result FROM PrepGames WHERE MovesHash IN ("
                     + string.Join(',', part.Select(x => N(x))) + ")");
                 await using var r = await cmd.ExecuteReaderAsync(ct);
                 while (await r.ReadAsync(ct))
                     rows.Add((r.GetInt64(0), r.GetInt64(1), r.GetInt16(2), r.GetByte(3),
-                        r.IsDBNull(4) ? null : r.GetInt32(4), r.IsDBNull(5) ? null : r.GetInt32(5)));
+                        r.IsDBNull(4) ? null : r.GetInt32(4), r.IsDBNull(5) ? null : r.GetInt32(5),
+                        r.IsDBNull(6) ? null : r.GetInt32(6), r.GetByte(7)));
             }
             if (rows.Count == 0) return new();
             var ids = rows.SelectMany(x => new[] { x.W, x.B }).OfType<int>().Distinct().ToList();
@@ -368,7 +373,7 @@ public sealed class PrepImportService
                 while (await r.ReadAsync(ct))
                     players[r.GetInt32(0)] = (r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2));
             }
-            return rows.Select(x => new Candidate(x.Id, x.Hash, x.Plies, x.Sources, x.W, x.B,
+            return rows.Select(x => new Candidate(x.Id, x.Hash, x.Plies, x.Sources, x.Day, x.Result, x.W, x.B,
                 StoredSide(x.W, players), StoredSide(x.B, players))).ToList();
         }
 

@@ -70,6 +70,16 @@ public class PrepImportSqlTests(PrepImportSqlFixture fixture) : IAsyncLifetime, 
     /// <summary>Mehr als eine INSERT-Portion (1000 Zeilen) und mehr als eine <c>IN</c>-Liste (2000 Hashes) — beim zweiten Mal
     /// sind alle Partien Dubletten der anderen Quelle.</summary>
     [MySqlFact]
+    public async Task ImportChunk_LongGameOtherSpelling_MatchesStoredRowByDayAndResult()
+    {
+        var moves = string.Join(" ", Enumerable.Range(1, 20).Select(i => i % 2 == 1 ? $"{i}. Nf3 Nf6" : $"{i}. Ng1 Ng8"));
+        await Import(PrepSources.Mega, 0, Game("Huber, Franz", "Aaberg, Anton", moves: moves, date: "2024.05.17"));
+        var r = await Import(PrepSources.Lumbra, 0, Game("Huber, Franz", "Aberg, Anton", moves: moves, date: "2024.05.17")
+            + Game("Huber, Franz", "Wagner, Paul", moves: moves, date: "2024.05.18"));   // anderer Tag: neu
+        Assert.Equal((1, 1), (r.Added, r.Duplicates));
+    }
+
+    [MySqlFact]
     public async Task ImportChunk_ManyGames_BatchedAndDeduplicated()
     {
         var files = "abcdefgh";
