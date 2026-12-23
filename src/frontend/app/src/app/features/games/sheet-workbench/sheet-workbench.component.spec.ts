@@ -196,7 +196,7 @@ describe('SheetWorkbenchComponent', () => {
     h.s.go(2);
     f.detectChanges();
     el.querySelector<HTMLButtonElement>('.truncate')!.click();
-    expect(ask).toHaveBeenCalledWith('sheetEdit.truncateConfirmOne', { ply: '2.', san: 'Nf3', count: 1 },
+    expect(ask).toHaveBeenCalledWith('sheetEdit.truncateConfirmOne', { ply: '2.', san: 'Sf3', count: 1 },
       { confirm: 'sheetEdit.truncateConfirmBtnOne' });
     answer.next(false);
     f.detectChanges();

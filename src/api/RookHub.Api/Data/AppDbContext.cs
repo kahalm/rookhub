@@ -274,6 +274,8 @@ public partial class AppDbContext : DbContext
     public DbSet<VideoFile> VideoFiles => Set<VideoFile>();
     public DbSet<UserVideoProgress> UserVideoProgress => Set<UserVideoProgress>();
     public DbSet<UserCourseVideoList> UserCourseVideoLists => Set<UserCourseVideoList>();
+    public DbSet<UserCourseVideoReport> UserCourseVideoReports => Set<UserCourseVideoReport>();
+    public DbSet<CourseVideoNumber> CourseVideoNumbers => Set<CourseVideoNumber>();
 
     /// <summary>Jede Zeitspalte liest sich als UTC zurück (siehe <see cref="UtcDateTimeConverter"/>) — sonst ginge
     /// jeder gelesene Wert ohne „Z" über die Leitung und der Browser nähme ihn als Ortszeit.</summary>

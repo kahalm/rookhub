@@ -33,7 +33,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 
         <button class="pt-move" type="button" (click)="onMoveClick(node, ply, path)"
                 [matTooltip]="(canPlay ? 'positionInReps.tree.playHint' : 'positionInReps.tree.expandHint') | translate">
-          <span class="pt-no">{{ movePrefix(ply) }}</span>{{ node.san }}
+          <span class="pt-no">{{ movePrefix(ply) }}</span>{{ node.san | san }}
         </button>
 
         @if (node.count > 1) {

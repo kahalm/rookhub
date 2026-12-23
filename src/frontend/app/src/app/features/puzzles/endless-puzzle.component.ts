@@ -51,6 +51,7 @@ import { endlessShareUrl, isEndlessShareLink, shareEndlessLink } from './endless
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 import { publicOrigin } from '../../core/partner-site';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /** Auf Zeit: so lange bleibt ein gelöstes bzw. verfehltes Puzzle stehen, bevor das nächste kommt (die Uhr läuft weiter). */
 export const TIMED_SOLVED_PAUSE_MS = 450;
@@ -65,7 +66,7 @@ export type EndlessEndState = 'CONFIG' | 'SOLVED' | 'FAILED' | 'GAME_OVER' | 'WO
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
-    IconLabelDirective, TranslatePipe, PuzzleBoardComponent, BoardFsActionsComponent,
+    IconLabelDirective, TranslatePipe, SanPipe, PuzzleBoardComponent, BoardFsActionsComponent,
     PuzzleActionBarComponent, PuzzleStatusCardComponent, ChallengeFriendsComponent, PuzzleThemePipe,
     EndlessConfigComponent, EndlessResultComponent,
   ],
@@ -641,7 +642,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
    * Zugtyp, Stufe 2 = welche Figur zieht, Stufe 3 = der Zug (SAN).
    */
   override get availableHints(): string[] {
-    return buildStagedHints(this.currentMoveHint, (k, p) => this.translate.instant(k, p) as string);
+    return buildStagedHints(this.currentMoveHint, (k, p) => this.translate.instant(k, p) as string, this.translate.currentLang());
   }
 
   flagSaving = false;

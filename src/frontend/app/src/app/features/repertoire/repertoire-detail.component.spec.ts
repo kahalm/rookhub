@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { RepertoireDetailComponent } from './repertoire-detail.component';
 import { RepertoireExplorerService } from './repertoire-explorer.service';
 import { Subject, of } from 'rxjs';
@@ -974,5 +974,52 @@ describe('RepertoireDetailComponent Sperre', () => {
     const note = (fixture.nativeElement as HTMLElement).querySelector('app-repertoire-edit .lock-note');
     expect(note?.textContent).toContain('repertoire.lock.filesLocked');
     expect(note?.textContent).toContain('repertoire.lock.chessableHint');
+  });
+});
+
+/** DESIGN 5.14: angezeigte Züge in den Figurenbuchstaben der Oberflächensprache. */
+describe('RepertoireDetailComponent Figurenbuchstaben', () => {
+  const PGN = '[Event "Rep"]\n[Result "*"]\n\n1. Nf3 Nf6 2. g3 *\n';
+
+  async function make() {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireDetailComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const tr = TestBed.inject(TranslateService);
+    tr.setTranslation('de', { repertoire: { tree: { notInRepertoire: '{{san}} steht nicht im Repertoire' } } });
+    tr.use('de');
+    const fixture = TestBed.createComponent(RepertoireDetailComponent);
+    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+    comp.viewerService.loadPgn(PGN);
+    comp.treeService.buildTreeFromGames(comp.viewerService.games);
+    comp.repertoire = { id: 7, name: 'R', description: null, isOwner: true, files: [] } as any;
+    comp.loading = false;
+    spyOn(comp, 'loadTreePopularity');
+    return { fixture, comp };
+  }
+
+  it('Stellungsfilter: Zugfolge und Tooltip deutsch, der Filter selbst englisch', async () => {
+    const { fixture, comp } = await make();
+    comp.mode = 'tree';
+    spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    for (const san of ['Nf3', 'Nf6']) comp.treeService.selectChild(san);
+    comp.showTreePositionLines();
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const moves = (fixture.nativeElement as HTMLElement).querySelector('.filter-moves')!;
+    expect(moves.textContent).toBe('1. Sf3 Sf6');
+    expect(moves.getAttribute('title')).toBe('1. Sf3 Sf6');
+    expect(comp.filterStack.map(f => f.san)).toEqual(['Nf3', 'Nf6']);
+  });
+
+  it('Zug außerhalb des Repertoires: die Meldung nennt Sc3', async () => {
+    const { comp } = await make();
+    comp.mode = 'tree';
+    const quick = spyOn((comp as any).snackbar, 'quick');
+    comp.onTreeBoardMove({ from: 'b1', to: 'c3', san: 'Nc3' } as any);
+    expect(quick).toHaveBeenCalledOnceWith('Sc3 steht nicht im Repertoire');
   });
 });

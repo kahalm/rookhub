@@ -6,7 +6,7 @@
     <span class="board-hint-countdown">{{ 'solver.viz.countdown' | translate:{ seconds: countdownSeconds() } }}</span>
   }
   @if (moveHtml()) {
-    <span [innerHTML]="moveHtml()"></span>
+    <span [innerHTML]="moveHtml() | san:'text'"></span>
   } @else {
     <span class="board-hint-tomove">
       <span class="tomove-dot" [class.black]="turnColor() === 'black'"></span>

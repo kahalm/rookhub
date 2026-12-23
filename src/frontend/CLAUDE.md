@@ -4,7 +4,7 @@
 > allgemeinen und Bereichsregeln; jede neue Gestaltungsentscheidung wird dort im passenden Abschnitt und im
 > Änderungsprotokoll eingetragen (gleicher Commit). Nicht Geregeltes: den User fragen, dann eintragen.
 
-Angular 19 Frontend fuer das RookHub-Portal. Teil des RookHub-Projekts (`C:/git/rookhub`), haengt vom **ChessResults Crawler** (`C:/git/chessresults_crawler`) ab – Turnierdaten werden ueber die RookHub API vom Crawler bezogen. Bei Aenderungen immer alle drei Schichten bedenken.
+Angular-Frontend (Version: Tabelle „Tech Stack“) fuer das RookHub-Portal. Teil des RookHub-Projekts, haengt vom **ChessResults Crawler** (Schwester-Repo `chessresults_crawler` im Stack-Ordner) ab – Turnierdaten werden ueber die RookHub API vom Crawler bezogen. Bei Aenderungen immer alle drei Schichten bedenken.
 
 ## Doku-Wegweiser (Feature-Doku liegt in `../../docs/frontend/`, NICHT hier)
 
@@ -86,17 +86,17 @@ Frontend (dieses Projekt)  --/api/-->  RookHub API (.NET)  --proxy-->  Crawler A
   (`rh.turnier.directoryView.<userId>`), `'rh.turnier.'` ist in `core/local-storage-keys.ts` als `user` eingeordnet (wird beim Abmelden geräumt), und
   beim Einstieg als ein Nutzer (Impersonation) geht kein View-State zum Server.
 - KidHub genauso: `src-kidhub/`, `public-kidhub/`, `tsconfig.kidhub.json`, `ngsw-config.kidhub.json`;
-  `npx ng build kidhub` / `npx ng test kidhub` (Details im Haupt-CLAUDE.md „Dritte Oberfläche: KidHub").
+  `npx ng build kidhub` / `npx ng test kidhub` (Details: `docs/oberflaechen.md`, „Dritte Oberfläche: KidHub“).
 - LeagueHub genauso: `src-leaguehub/`, `public-leaguehub/`, `tsconfig.leaguehub.json`, `src-leaguehub/leaguehub.scss`
-  (eigene Gestaltung, nach `src/styles.scss`); `npx ng build leaguehub` / `npx ng test leaguehub` (Details im
-  Haupt-CLAUDE.md, Abschnitt „LeagueHub“ → Oberfläche).
+  (eigene Gestaltung, nach `src/styles.scss`); `npx ng build leaguehub` / `npx ng test leaguehub` (Details:
+  `docs/api/leaguehub-tiroler-ligen-aufstellungs-prognosen.md`, Punkt „Oberfläche“).
   Die Spielerkarte liegt seit 0.636.0 NICHT mehr dort, sondern geteilt in `src/app/shared/player-card/` (Specs in
   `ng test app`); LeagueHubs Kern (`league-api.service`, `league.models`, `league-format`, `my-games.service`) bleibt in
   `src-leaguehub` und ist von `src/` aus über den Alias **`@lh/*` → `src-leaguehub/app/*`** erreichbar — siehe
   „Spielerkarte geteilt + Spielervorbereitung“.
 - ClubHub genauso: `src-clubhub/`, `public-clubhub/` (Symbol + Schriften Zilla Slab/Atkinson Hyperlegible),
-  `tsconfig.clubhub.json`, `src-clubhub/clubhub.scss`; `npx ng build clubhub` / `npx ng test clubhub` (Details im
-  Haupt-CLAUDE.md, Abschnitt „ClubHub“). Kein Service Worker — die Kartei (Daten von Kindern) soll nie aus einem
+  `tsconfig.clubhub.json`, `src-clubhub/clubhub.scss`; `npx ng build clubhub` / `npx ng test clubhub` (Details:
+  `docs/api/clubhub.md`). Kein Service Worker — die Kartei (Daten von Kindern) soll nie aus einem
   Zwischenspeicher kommen. Formulare ohne FormsModule: native Felder, Zustand in Signalen (wie LeagueHub).
 - Testen: **alle Projekte namentlich** — `npx ng test app`, `npx ng test turnier`, `npx ng test kidhub`, `npx ng test leaguehub` UND `npx ng test clubhub`. Der
   Karma-Builder sammelt Specs je PROJEKT ein; ohne eigenes Test-Target liefen die 17
@@ -168,7 +168,7 @@ Frontend (dieses Projekt)  --/api/-->  RookHub API (.NET)  --proxy-->  Crawler A
 - **Rechtsseiten** (`features/legal/`, Betreiber-Entscheidung 2026-09-30, UX-001) – `environments/operator.ts`
   (`OPERATOR`) enthaelt NUR die Kontaktadresse (`rookhub@oberschm.id`); das Impressum zeigt nur den Kontakt, kein
   Diensteanbieter-Block mit Name/Anschrift. Je Oberflaeche steuert `LEGAL_SITE` (`core/legal-site.ts`) Impressum ja/nein,
-  Kontaktadresse, `kind`, Ruecklink und `accountHome` (Details im Haupt-CLAUDE.md, KidHub „Kein Impressum"). Daneben
+  Kontaktadresse, `kind`, Ruecklink und `accountHome` (Details: `docs/oberflaechen.md`, KidHub „Kein Impressum“). Daneben
   `AUTH_INTRO` (`features/auth/auth-intro.ts`) als app-eigene Zeile der Anmelde-/Registriermaske (Turnierseite setzt es
   in `turnierConfig`, ClubHub `AUTH_INTRO.login` in `clubhubConfig` — Freischaltung durch den Verein statt
   Kostenlos-Satz; UX-027). Aufbau der Rechtsseiten: Titel als `<h1 mat-card-title>`, Abschnitte `h2`, Datenschutz mit
@@ -204,7 +204,7 @@ Frontend (dieses Projekt)  --/api/-->  RookHub API (.NET)  --proxy-->  Crawler A
 
 ## Offline / PWA (Service Worker)
 
-- **Service Worker**: `@angular/service-worker` (ngsw), Konfig in `ngsw-config.json`, registriert in `app.config.ts` via `provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode() })` — **nur im Prod-Build aktiv** (`serviceWorker: "ngsw-config.json"` steht in der `production`-Configuration der `angular.json`). Cacht App-Shell, **alle Lazy-Chunks** (assetGroup `app`, prefetch → Routen wie `/puzzles`, `/endless` öffnen offline) + i18n (prefetch) + Google-Fonts (dataGroup, performance). `/api/*` wird **nicht** vom SW gecacht (immer Netz → App fällt offline auf lokale Caches/Queue zurück). **Stockfish (`/assets/stockfish/**`, ~7 MB `.wasm`) ist als eigene assetGroup `engine` (installMode `prefetch`) im SW** → Engine/Analyse/Eval funktionieren offline. Das `.wasm` wird vom dedizierten Worker per Subresource-Fetch geladen (geht über den SW-Cache); falls `WebAssembly.instantiateStreaming` an einem cache-servierten Response scheitert, fällt das Glue auf `WebAssembly.instantiate(arrayBuffer)` zurück (kein Hänger). Hinweis: Der frühere „Berechne…"-Hänger lag NICHT am SW, sondern am UCI-Sequencing in `AnalysisEngineService.analyze` (stop→isready→readyok→position+go; seit 0.64.2 behoben). Hash ist auf 16 MB begrenzt (OOM-Schutz). nginx: SW-Steuerdateien `no-cache`, CSP `connect-src` enthält die Font-Origins (SW-Caching).
+- **Service Worker**: `@angular/service-worker` (ngsw), Konfig in `ngsw-config.json`, registriert in `app.config.ts` via `provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode() })` — **nur im Prod-Build aktiv** (`serviceWorker: "ngsw-config.json"` steht in der `production`-Configuration der `angular.json`). Cacht App-Shell, **alle Lazy-Chunks** (assetGroup `app`, prefetch → Routen wie `/puzzles`, `/endless` öffnen offline) + i18n (lazy: nur schon benutzte Sprachen sind offline da, siehe „Service Worker: was bei einer neuen Version wirklich geladen wird“) + Google-Fonts (dataGroup, performance). `/api/*` wird **nicht** vom SW gecacht (immer Netz → App fällt offline auf lokale Caches/Queue zurück). **Stockfish (`/assets/stockfish/**`, ~7 MB `.wasm`) ist als eigene assetGroup `engine` (installMode `prefetch`) im SW** → Engine/Analyse/Eval funktionieren offline. Das `.wasm` wird vom dedizierten Worker per Subresource-Fetch geladen (geht über den SW-Cache); falls `WebAssembly.instantiateStreaming` an einem cache-servierten Response scheitert, fällt das Glue auf `WebAssembly.instantiate(arrayBuffer)` zurück (kein Hänger). Hinweis: Der frühere „Berechne…"-Hänger lag NICHT am SW, sondern am UCI-Sequencing in `AnalysisEngineService.analyze` (stop→isready→readyok→position+go; seit 0.64.2 behoben). Hash ist auf 16 MB begrenzt (OOM-Schutz). nginx: SW-Steuerdateien `no-cache`, CSP `connect-src` enthält die Font-Origins (SW-Caching).
 - **`core/local-json-store.ts`** (seit 0.499.1): der Rumpf ALLER geräte-lokalen Speicher — `readJson`/`writeJson` (kaputtes JSON → `null`, Quota/gesperrt → `false`), `readRaw`/`writeRaw`/`hasKey`/`removeKey`/`keysWithPrefix`, dazu `BoundedMapStore` für „höchstens N Einträge, älteste raus" (Verdrängungs-Reihenfolge als Parameter: Datums-Schlüssel lexikografisch, Lösezeiten nach Schreibzeitpunkt). Den Speicher selbst holt man über `localStore()`/`sessionStore()` — schon der ZUGRIFF auf `localStorage` kann werfen (Chrome mit blockierten Cookies). Darauf setzen `book-offline.util.ts`, `repertoire-offline.util.ts`, `calc/calc-local.util.ts`, `solve-elapsed.util.ts`, `daily-elapsed.util.ts` und `last-solved-store.ts` (sessionStorage) auf; in ihnen bleibt nur das Fachliche. **Ein fehlgeschlagener Schreibversuch wird GEMELDET** (Rückgabewert auswerten) — „gespeichert" anzuzeigen, während nichts liegt, ist der Fehler, den die Kalkulations-Regel weiter unten meint. `features/puzzles/endless-storage.service.ts` steht bewusst daneben (eigene Semantik).
 - **Jeder Browser-Speicher-Schlüssel ist eingeordnet** (Codereview F1-010): `core/local-storage-keys.ts` (`user` = beim Abmelden räumen, `device` = Gerätevorliebe bleibt, `auth`/`queue`/`session`/`none`); `OfflineService.clearOnLogout` räumt danach. `local-storage-keys.spec.ts` durchsucht die Quelltexte aller Oberflächen nach Literalen mit `rookhub_`, `rh.`, `rh-kids-`, `lh-`, `leaguehub`, `public_fav_` — ein neuer Schlüssel ohne Zeile dort macht sie rot.
 - **Offline-Daten-Caches** (`core/offline.service.ts`, localStorage, pro Gerät, im Profil einstellbar): Standard-Puzzle-Pool (`PUZZLE_POOL_KEY`), Endless-Run-Pool (`ENDLESS_POOL_KEY`), ganze Bücher (`BOOK_OFFLINE_PREFIX`, `features/puzzles/book-offline.util.ts`), Kurslisten-Snapshot (`COURSES_CACHE_KEY`; /courses zeigt offline die heruntergeladenen Kurse) und **heruntergeladene Repertoires** (`REPERTOIRE_OFFLINE_PREFIX`, `features/repertoire/repertoire-offline.util.ts`: PGN + SR-Linien-Zustände + effektive Intervalle + gewählte Reihenfolge der Linien; Download-Toggle auf der Repertoire-Karte). Pools werden **online beim Modus-Eintritt** vorab geladen, damit ein Offline-Start Daten hat. Der **Repertoire-Trainer** fällt bei nicht erreichbarem Server auf die Offline-Kopie zurück: SR-Bewertungen werden lokal berechnet (`applySrReview`/`applyPromote` in `repertoire-sr.util.ts` — Spiegel der Backend-`ScheduleLevel`-Logik, Intervall-Defaults MÜSSEN synchron bleiben), in die Kopie gespiegelt und via Offline-Queue nachgereicht.

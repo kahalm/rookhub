@@ -54,6 +54,37 @@ internal sealed class UserCourseVideoListConfiguration : IEntityTypeConfiguratio
     }
 }
 
+// Was ein Konto schon zur gemeinsamen Ablage beigetragen hat (1.196.0): 1:1 an seiner Video-Liste, geht mit ihr.
+internal sealed class UserCourseVideoReportConfiguration : IEntityTypeConfiguration<UserCourseVideoReport>
+{
+    public void Configure(EntityTypeBuilder<UserCourseVideoReport> e)
+    {
+        e.HasKey(r => r.UserCourseVideoListId);
+        e.Property(r => r.UserCourseVideoListId).ValueGeneratedNever();
+        e.Property(r => r.MarksJson).HasColumnType("mediumtext");
+        e.Property(r => r.Version).IsConcurrencyToken();
+        e.HasOne(r => r.List).WithOne().HasForeignKey<UserCourseVideoReport>(r => r.UserCourseVideoListId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+// Gemeinsame Vimeo-Kennungen je Kurs-Stelle (1.196.0). Schlüsselspalten binär verglichen: die Kennungen kommen von Clients, und
+// der Vergleich im Dienst (ordinal) muss zum eindeutigen Index passen. LessonId ist '' statt NULL, sonst griffe er nicht.
+internal sealed class CourseVideoNumberConfiguration : IEntityTypeConfiguration<CourseVideoNumber>
+{
+    public void Configure(EntityTypeBuilder<CourseVideoNumber> e)
+    {
+        e.Property(n => n.Source).HasMaxLength(16).UseCollation("utf8mb4_bin");
+        e.Property(n => n.CourseId).HasMaxLength(100).UseCollation("utf8mb4_bin");
+        e.Property(n => n.ChapterId).HasMaxLength(100).UseCollation("utf8mb4_bin");
+        e.Property(n => n.LessonId).HasMaxLength(100).UseCollation("utf8mb4_bin");
+        e.Property(n => n.PreviewVimeoId).HasMaxLength(20);
+        e.Property(n => n.FullVimeoId).HasMaxLength(20);
+        e.Property(n => n.CandidatesJson).HasColumnType("text");
+        e.Property(n => n.Version).IsConcurrencyToken();
+        e.HasIndex(n => new { n.Source, n.CourseId, n.ChapterId, n.LessonId }).IsUnique();
+    }
+}
+
 internal sealed class VideoFileConfiguration : IEntityTypeConfiguration<VideoFile>
 {
     public void Configure(EntityTypeBuilder<VideoFile> e)

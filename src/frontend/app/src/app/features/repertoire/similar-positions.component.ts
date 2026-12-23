@@ -63,7 +63,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
                [attr.aria-invalid]="moveInvalid ? 'true' : null"
                [placeholder]="'positionInReps.similar.movePlaceholder' | translate"
                [matTooltip]="'positionInReps.similar.moveHint' | translate" />
-        @if (moveSan) { <span class="sp-move-ok">{{ moveSan }}</span> }
+        @if (moveSan) { <span class="sp-move-ok">{{ moveSan | san }}</span> }
       </div>
       @if (moveInvalid) {
         <div class="sp-move-error">{{ 'positionInReps.similar.moveIllegal' | translate }}</div>
@@ -87,7 +87,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
           <button type="button" class="sp-chip" [class.sp-chip-on]="onlyWithMove"
                   (click)="onlyWithMoveChange.emit(!onlyWithMove)"
                   [matTooltip]="'positionInReps.similar.onlyWithMoveHint' | translate">
-            <mat-icon>filter_alt</mat-icon>{{ 'positionInReps.similar.onlyWithMove' | translate:{ move: moveSan } }}
+            <mat-icon>filter_alt</mat-icon>{{ 'positionInReps.similar.onlyWithMove' | translate:{ move: (moveSan | san) } }}
           </button>
         }
       </div>
@@ -113,7 +113,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
       <div class="sp-muted">{{ 'positionInReps.similar.noneSelected' | translate }}</div>
     } @else if (matches.length === 0) {
       @if (moveSan && onlyWithMove) {
-        <div class="sp-muted">{{ 'positionInReps.similar.noneWithMove' | translate:{ move: moveSan } }}</div>
+        <div class="sp-muted">{{ 'positionInReps.similar.noneWithMove' | translate:{ move: (moveSan | san) } }}</div>
       } @else {
         <div class="sp-muted">{{ 'positionInReps.similar.none' | translate }}</div>
       }
@@ -154,7 +154,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
               <span class="sp-movehit" [class.sp-movehit-weak]="m.moveMatch === 'sameTarget'">
                 {{ (m.moveMatch === 'exact'
                       ? 'positionInReps.similar.moveHitExact'
-                      : 'positionInReps.similar.moveHitSameTarget') | translate:{ move: hitLabel(m) } }}
+                      : 'positionInReps.similar.moveHitSameTarget') | translate:{ move: (hitLabel(m) | san) } }}
               </span>
             }
             <span class="sp-parts">

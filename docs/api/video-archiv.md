@@ -174,3 +174,68 @@ wird piratechess gar nicht erst gefragt. Ergebnis ist nur ein Teilbestand (`seen
 Video-Zugang des Kontos und am Zeitpunkt. Kurs 19145 lag im Juni 2026 mit kurzen Clips (3–7 min) im Cache, im Dezember hatten
 dieselben Kapitel andere, lange Videos. Ragen Abschnitte mehr als 90 s über die Länge hinaus (`LooksLikePreview`), wird der Eintrag
 verworfen. piratechess ohne den Endpunkt (404) oder nicht erreichbar → wie ohne `fill`.
+
+## Gemeinsame Ablage: Vorschau- und volle Kennung (1.196.0)
+
+Entscheidung 22.12.2026: „zwei Spalten, eine für die Vorschau, eine für die volle Nummer“. Chessable gibt Konten ohne Videozugang
+je Kapitel die Vimeo-Kennung einer kurzen Vorschau, Konten mit Zugang eine andere; das Einleitungsvideo hat oft für alle dieselbe.
+Tabelle `CourseVideoNumbers`, eine Zeile je Quelle + Kurs + Kapitel + Lektion (`LessonId` ist `''` statt NULL, sonst griffe der
+eindeutige Schlüssel in MariaDB nicht): `PreviewVimeoId`/`FullVimeoId` samt Dauer, `CandidatesJson` = alle gemeldeten Kennungen mit
+gezählten Belegen. Was in keiner der beiden Spalten steht, ist ungeklärt. Kein Kontobezug.
+
+**Nur interne Ablage, kein Endpunkt.** Eine volle Kennung darf nie an ein Konto gehen, das sie nicht selbst vom Anbieter bekommen hat —
+nicht in Antworten, Teilen-Links, Exporten oder Logs. `CourseVideoNumberStore` hat deshalb keine lesende Methode;
+`CourseVideoNumberTests` hält fest, dass kein anderer Dienst die Tabelle benutzt. Die bestehenden Antworten sind unverändert.
+**Auch `PreviewVimeoId` nicht ungeprüft ausgeben:** nennt jemand eine erfundene, noch längere Kennung, bevor die Vorschau bekannt ist,
+kann eine volle Kennung in der Vorschau-Spalte landen. Ein späterer Endpunkt bräuchte eine zusätzliche Hürde (z. B. mehrere Konten).
+
+**Befüllt** beim `PUT course-list` (nur die gerade gesendeten `seen`-Kapitel) und wenn `fill=true` den Kurs-Cache liest (auch wenn der
+Eintrag fürs Konto nicht verwendet wird, etwa weil er Vorschauen enthält). Kapitel mit mehreren verschiedenen Kennungen ohne Lektion sind mehrdeutig
+und bleiben weg. Scheitert die Ablage, bleibt das Speichern der eigenen Liste davon unberührt; der nächste PUT holt es nach.
+
+**Einordnung** (`CourseVideoNumberRules`), immer neu aus allen Belegen gerechnet, nicht aus der Reihenfolge:
+
+- **Vorschau**, wenn Abschnitte mehr als 90 s über die Dauer hinausragen (`Overhangs`, dieselbe Regel wie `LooksLikePreview`) oder zur
+  selben Stelle eine deutlich längere Kennung bekannt ist: mehr als 90 s UND mindestens das 1,5-Fache (Chessables Dauern sind auf ganze
+  Minuten aufgerundet, ein Neuschnitt soll nicht zählen). Die längere ist dann das **volle Video**.
+- **Beide Spalten**, wenn dieselbe Kennung von einem Konto ohne Zugang kommt (in derselben Meldung ragen bei anderen Videos Abschnitte
+  hinaus) und die volle Länge belegt ist: der letzte Abschnitt endet am Videoende, oder sie stand in einer vollständigen Meldung ohne
+  Vorschau, in der mindestens zwei andere Videos bis ans Ende reichen.
+- Sonst **ungeklärt**.
+
+**Missbrauch:** Die Angaben kommen von Clients und sind nicht nachprüfbar (RookHub fragt Vimeo nie).
+
+- Je Konto zählt jede Kennung und jeder Beleg einmal, egal wie oft gemeldet. Was ein Konto beigetragen hat, steht privat an seiner Liste
+  (`UserCourseVideoReports`), nicht in der gemeinsamen Tabelle. Gastprofile und der Kurs-Cache liefern Belege, zählen aber nicht als Konto.
+- Eine belegte Spalte wird nie geleert und nur ersetzt, wenn mindestens zwei Konten und mehr als bisher etwas anderes belegen (allein
+  von Gästen Belegtes weicht einem Konto). Eine als Vorschau eingestufte Kennung kann die volle nie ersetzen.
+- Bei Gleichstand der Dauer gilt die kürzere, bei Gleichstand zweier Kennungen für eine leere Spalte bleibt sie leer.
+- Grenzen: 12 Kennungen je Stelle, 4 je Konto und Stelle, 3000 Stellen je Kurs; Konten mit mehr als 500 Listen tragen nichts mehr bei.
+- **Restrisiko:** Mehrere Konten in einer Hand können eine Spalte kippen, und wer als Erster Erfundenes meldet, belegt die Spalte, bis genug
+  andere widersprechen. Nur bei solchen widersprüchlichen Meldungen gleicher Stärke zählt, was zuerst da war; bei stimmigen Meldungen
+  (eine Vorschau, ein volles Video) ist das Ergebnis von der Reihenfolge unabhängig.
+
+**Gleichzeitige Meldungen:** `Version` ist Concurrency-Token, Belege und Merker werden in einer Transaktion geschrieben; bei Konflikt
+wird auf dem neuen Stand wiederholt (bis 8×).
+
+**Fülllauf für Bestandsdaten** (`CourseVideoBackfill` + `CourseVideoBackfillWorker`, nur Admins, nicht aus einer Impersonation): geht
+alle Kurse im Kurs-Cache von piratechess durch (`courses/cached` für die Nummern, je Kurs `course/{bid}/videos` — beides nur lesend, nie ein
+Chessable-Abruf), dazu alle gespeicherten `UserCourseVideoLists`. Cache-Einträge zählen wie jede Cache-Meldung, Listen ohne die Belege „in
+derselben Meldung“ (`pv`/`fu`), denn eine Liste kann über Monate und mit wechselndem Zugang entstanden sein.
+
+| Methode | Route | Beschreibung |
+|---|---|---|
+| GET | `/api/admin/course-video-backfill` | Stand |
+| POST | `/api/admin/course-video-backfill?dryRun=true&restart=false` | Starten → 202 mit dem Stand, läuft schon einer → 409. `dryRun` ist Vorgabe: gleiche Zahlen, schreibt nichts in die Ablage. Ein angehaltener Lauf derselben Art geht dort weiter, mit `restart=true` von vorn |
+| DELETE | `/api/admin/course-video-backfill` | Anhalten |
+
+Stand: `state` (`idle`/`running`/`stopped`/`done`), `total`, `checked`, `withVideos`, `unreadable` (im Cache nicht lesbar), `slots` mit `full` /
+`preview` / `unresolved` (dieselbe Kennung für alle zählt in `full` UND `preview`), `errors`, `failedCourses` (höchstens 20), `stopReason`. Nie
+Kennungen oder Konten, auch nicht im Log. Ein Kurs je Takt, danach 2 s Pause; der Stand liegt in `SystemSettings`
+(`CourseVideos.Backfill`), nach einem Neustart der API geht ein laufender Lauf von selbst weiter. Wiederholen zählt nichts doppelt. Fünf Kurse
+in Folge ohne Antwort → angehalten (`cache_unreachable`), der nächste Start beginnt beim ersten davon; piratechess ohne den Endpunkt `/videos` →
+sofort angehalten (`cache_outdated`).
+
+Grenze: der Cache kennt je Stelle nur EINE Kennung. Er belegt Vorschauen (Abschnitte ragen über die Dauer hinaus) und gemeinsame Videos, aber
+kein volles Video allein — passen Abschnitte und Dauer zusammen oder fehlen Abschnitte, bleibt die Kennung als Kandidat stehen
+(`unresolved`), bis eine Meldung mit der anderen Kennung sie einordnet.

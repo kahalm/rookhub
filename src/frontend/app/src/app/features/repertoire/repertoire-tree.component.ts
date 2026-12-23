@@ -49,7 +49,7 @@ export interface TreeCrumb {
         @for (crumb of breadcrumbs; track crumb.depth) {
           <mat-icon class="crumb-sep">chevron_right</mat-icon>
           <span class="crumb" role="button" tabindex="0" [class.draft]="crumb.draft" (click)="goToDepth.emit(crumb.depth)"
-                (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ localSan() ? (crumb.san | san) : crumb.san }}</span>
+                (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san | san }}</span>
         }
       </div>
 
@@ -102,7 +102,7 @@ export interface TreeCrumb {
                [class.displaced]="child.displaced"
                [class.has-origin]="child.sources?.length" (click)="nodeSelected.emit(child.san)"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
-            <span class="child-san">{{ localSan() ? (child.san | san) : child.san }}</span>
+            <span class="child-san">{{ child.san | san }}</span>
             @if (shareOf(child); as share) {
               <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}</span>
             }
@@ -244,8 +244,6 @@ export class RepertoireTreeComponent implements OnChanges {
   /** i18n-Key eines Hinweises (Token fehlt, Lichess bremst, Fehler). */
   @Input() popularityNote: string | null = null;
 
-  /** Züge in den Figurenbuchstaben der Oberflächensprache (DESIGN 5.14). */
-  readonly localSan = input(false);
   /** Knopf „Linien dieser Stellung“ neben „Zurück“. */
   readonly linesButton = input(true);
   /** Satz ohne Fortsetzung; `null` = keiner (die Seite sagt es selbst). */

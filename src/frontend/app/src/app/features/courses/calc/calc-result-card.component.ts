@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClockResetButtonComponent } from '../../../shared/clock-reset/clock-reset-button.component';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 /**
  * Ergebnisfeld des Kalkulations-Modus (Zerlegung Z20): Festlegung, Rechenzeit an der Stellung und der Knopf
@@ -14,7 +15,7 @@ import { ClockResetButtonComponent } from '../../../shared/clock-reset/clock-res
 @Component({
   selector: 'app-calc-result-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCardModule, MatIconModule, MatTooltipModule, TranslatePipe, ClockResetButtonComponent],
+  imports: [MatButtonModule, MatCardModule, MatIconModule, MatTooltipModule, TranslatePipe, SanPipe, ClockResetButtonComponent],
   templateUrl: './calc-result-card.component.html',
   styleUrls: ['./calc-result-card.component.scss'],
 })

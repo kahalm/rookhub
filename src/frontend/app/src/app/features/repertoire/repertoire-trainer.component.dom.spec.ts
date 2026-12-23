@@ -4,7 +4,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { EMPTY, of, throwError } from 'rxjs';
 import { RepertoireTrainerComponent } from './repertoire-trainer.component';
 import { RepertoireTrainingService } from './repertoire-training.service';
@@ -57,6 +57,17 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     const prompt = el.querySelector('.prompt')!.textContent!;
     expect(prompt).toContain('repertoireTrainer.whiteToMoveLearn');
     expect(prompt).not.toMatch(/repertoireTrainer\.whiteToMove(?!Learn)/);
+  });
+
+  it('Figurenbuchstaben der Oberflächensprache: Zugliste, Kommentar-Überschrift und vorgezeigter Zug', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.Nf3"]\n[Black "Chapter A"]\n\n1. Nf3 {Springer zuerst.} Nf6 2. g3 *');
+    const tr = TestBed.inject(TranslateService);
+    tr.setTranslation('de', { repertoireTrainer: { learnShow: 'Merke: {{move}}' } });
+    tr.use('de');
+    lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+    expect(el.querySelector('.line-moves .mv')!.textContent!.trim()).toBe('Sf3');
+    expect(el.querySelector('.feedback.learn')!.textContent).toContain('Merke: Sf3');
+    expect(el.querySelector('.ctx-comment')!.parentElement!.textContent).toContain('1. Sf3');
   });
 
   it('richtiger Zug: kein Rückmeldungs-Kasten (nur der Zähler); geduldeter Zug behält seinen', async () => {

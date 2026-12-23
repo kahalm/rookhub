@@ -57,6 +57,10 @@ public class ImpersonationGuardTests
         { typeof(RookHub.Api.Controllers.Games.AdminGameAnalysisRepairController), nameof(RookHub.Api.Controllers.Games.AdminGameAnalysisRepairController.Apply) },
         // Lichess-Partien aus dem Export ergänzen (1.132.0): besitzerübergreifend, nur der Admin selbst.
         { typeof(RookHub.Api.Controllers.Games.AdminSavedGameLichessRepairController), nameof(RookHub.Api.Controllers.Games.AdminSavedGameLichessRepairController.Apply) },
+        // Fülllauf der gemeinsamen Kursvideo-Ablage (1.196.0): kontoübergreifend, nur der Admin selbst.
+        { typeof(RookHub.Api.Controllers.UserVideos.AdminCourseVideoBackfillController), nameof(RookHub.Api.Controllers.UserVideos.AdminCourseVideoBackfillController.Status) },
+        { typeof(RookHub.Api.Controllers.UserVideos.AdminCourseVideoBackfillController), nameof(RookHub.Api.Controllers.UserVideos.AdminCourseVideoBackfillController.Start) },
+        { typeof(RookHub.Api.Controllers.UserVideos.AdminCourseVideoBackfillController), nameof(RookHub.Api.Controllers.UserVideos.AdminCourseVideoBackfillController.Stop) },
     };
 
     [Theory]

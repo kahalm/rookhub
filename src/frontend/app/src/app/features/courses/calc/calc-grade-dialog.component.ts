@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CALC_GRADE_OPTIONS, CalcGrade } from './calc-review.util';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 /** Was der Dialog über die Stellung weiß, für die bewertet wird. */
 export interface CalcGradeDialogData {
@@ -34,7 +35,7 @@ export type CalcGradeDialogResult = CalcGrade | null;
   selector: 'app-calc-grade-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe, SanPipe],
   template: `
     <h2 mat-dialog-title>{{ 'calc.review.dialog.title' | translate }}</h2>
     <mat-dialog-content>
@@ -44,7 +45,7 @@ export type CalcGradeDialogResult = CalcGrade | null;
       @if (data.chosenSan) {
         <p class="cg-choice">
           <mat-icon>star</mat-icon>
-          <span>{{ 'calc.review.dialog.choice' | translate: { move: data.chosenSan } }}</span>
+          <span>{{ 'calc.review.dialog.choice' | translate: { move: (data.chosenSan | san) } }}</span>
         </p>
       } @else {
         <p class="cg-choice cg-choice--none">

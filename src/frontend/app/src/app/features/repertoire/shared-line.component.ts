@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
@@ -18,6 +18,7 @@ import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
+import { localizeSan } from '../../shared/chess/keyboard-move.util';
 
 /**
  * Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein
@@ -171,6 +172,7 @@ export class SharedLineComponent implements OnInit {
   loadFailed = false;
   flipped = false;
   private readonly auth = inject(AuthService);
+  private readonly translate = inject(TranslateService);
   get loggedIn(): boolean { return this.auth.isLoggedIn; }
 
   constructor(
@@ -225,7 +227,8 @@ export class SharedLineComponent implements OnInit {
       const parts = fen.split(' ');
       const fullmove = Number(parts[5]) || 0;
       // fens[i] = Stellung VOR Halbzug i → Zugnummer + wer zieht; Schwarz ⇒ „N…Sf6“.
-      lastText = parts[1] === 'b' ? `${fullmove}…${last.san}` : `${fullmove}. ${last.san}`;
+      const san = localizeSan(last.san, this.translate.currentLang());
+      lastText = parts[1] === 'b' ? `${fullmove}…${san}` : `${fullmove}. ${san}`;
     }
     return [`${index + 1}.`, title, lastText ? `— ${lastText}` : ''].filter(Boolean).join(' ');
   }
