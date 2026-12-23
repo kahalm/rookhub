@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.197.0', date: '2026-12-23', changes: [
+      {
+        en: 'Two new buttons above every large board: flip the board and copy the FEN of the position shown. Flipping only changes the view, in a puzzle the same side still moves.',
+        de: 'Zwei neue Knöpfe über jedem großen Brett: Brett drehen und die FEN der gezeigten Stellung kopieren. Drehen ändert nur die Ansicht, im Puzzle zieht weiter dieselbe Seite.',
+      },
+    ],
+  },
+  {
     version: '1.196.8', date: '2026-12-23', changes: [
       {
         en: 'Opponent preparation: games without a FIDE ID are now also offered when another player with the same name has only very few games. The player you are looking for must have at least 20 times as many games.',
