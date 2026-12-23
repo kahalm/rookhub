@@ -465,26 +465,29 @@ public class PuzzleService
 
             if (batch.Count >= 1000)
             {
-                _db.Puzzles.AddRange(batch);
-                await _db.SaveChangesAsync(ct);
-                await _tagging.SyncPuzzleTagsAsync(batch, tagCache, ct);   // Tag/PuzzleTag mitpflegen
+                await SaveBatchAsync();
                 _db.ChangeTracker.Clear();
                 batch.Clear();
             }
         }
 
-        if (batch.Count > 0)
-        {
-            _db.Puzzles.AddRange(batch);
-            await _db.SaveChangesAsync(ct);
-            await _tagging.SyncPuzzleTagsAsync(batch, tagCache, ct);
-        }
+        if (batch.Count > 0) await SaveBatchAsync();
 
         if (result.RejectedInvalidMoves > 0)
             _logger.LogWarning("Puzzle-Import: {Rejected} Zeilen mit ungueltiger Zugfolge verworfen (erste: {Lines})",
                 result.RejectedInvalidMoves, string.Join(", ", result.RejectedLineNumbers));
         result.Imported = imported;
         return result;
+
+        // Je Stapel, nicht erst am Ende: auch ein abgebrochener Import hat gespeicherte Puzzles hinterlassen.
+        async Task SaveBatchAsync()
+        {
+            _db.Puzzles.AddRange(batch);
+            await _db.SaveChangesAsync(ct);
+            await _tagging.SyncPuzzleTagsAsync(batch, tagCache, ct);   // Tag/PuzzleTag mitpflegen
+            PuzzleRandomPicker.ForgetStock(_cache);
+            _cache.Remove(PuzzleStatsService.AllThemesCacheKey);
+        }
     }
 
     private static string SanitizeLikeInput(string input)
