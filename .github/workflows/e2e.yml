@@ -1,6 +1,7 @@
 name: E2E (Playwright)
 
-# Die komplette E2E-Suite (`e2e/puzzles`, `puzzle-moves`, `dashboard`, `viz-mobile`, `offline`)
+# Die komplette E2E-Suite (`e2e/puzzles`, `puzzle-moves`, `dashboard`, `viz-mobile`, `offline`,
+# `analysis-room`, `board-flip` = „Brett drehen“ je Brett-Seite, `auth`)
 # lief in KEINEM Workflow — sie deckt genau den Bereich ab, der laut CLAUDE.md am fragilsten ist
 # (Service Worker + Offline-Pools + Engine-Prefetch), und wurde nur von Hand gestartet.
 #

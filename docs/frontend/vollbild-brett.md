@@ -30,6 +30,10 @@ weder noch. Ausnahmen und Begründung: `docs/DESIGN.md` 5.12.
 
 ## Knöpfe „FEN kopieren“ und „Brett drehen“ in derselben Zeile
 
+Tests: `src/app/board-flip-everywhere.spec.ts` (Karma) durchsucht alle fünf Oberflächen — ein neues Brett ohne Drehknopf oder
+begründeten Eintrag macht sie rot; `e2e/board-flip.spec.ts` (Playwright, echter Stack) dreht das Brett auf jeder Brett-Seite, die
+der E2E-Stack hergibt. Neue Brett-Seite → dort eine Zeile in `PAGES`, Testdaten in `e2e/fixtures/board-data.ts`.
+
 `app-board-fullscreen-button` rendert mit `[fen]` und `[flippable]` ganz links `app-board-tools` (`shared/board-tools/`).
 `app-chess-board` und `app-puzzle-board` drehen selbst: ihr Zustand kommt zur Vorgabe der Seite dazu (`viewColor`),
 `flipped`/`orientation` bleiben unverändert. Am Puzzle-Brett bestimmt `orientation` weiter, wer zieht. Muss neben dem Brett etwas

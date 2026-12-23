@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.199.1', date: '2026-12-23', changes: [
+      {
+        en: 'Game page: the flip board button now has a label for screen readers and a tooltip.',
+        de: 'Partieseite: Der Knopf zum Drehen des Bretts hat jetzt eine Beschriftung für Vorleseprogramme und einen Hinweis beim Darüberfahren.',
+      },
+    ],
+  },
+  {
     version: '1.199.0', date: '2026-12-23', changes: [
       {
         en: 'Combined tree: “Train from here” starts from the position shown. “Repeat lines” opens the trainer with the lines through this position, “Practise positions” asks positions across all chosen repertoires and repeats only the wrong ones. Lines you have already learned keep their review date when you learn them again.',

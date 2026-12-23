@@ -353,7 +353,8 @@
                     [attr.aria-label]="'pgnViewer.nav.next' | translate"><mat-icon>navigate_next</mat-icon></button>
             <button mat-icon-button class="nav-end" (click)="navEnd()" [disabled]="!canNavForward()"
                     [attr.aria-label]="'pgnViewer.nav.last' | translate"><mat-icon>skip_next</mat-icon></button>
-            <button mat-icon-button class="nav-flip" (click)="flipped = !flipped"><mat-icon>swap_vert</mat-icon></button>
+            <button mat-icon-button class="nav-flip" (click)="flipped = !flipped"
+                    [appIconLabel]="'ebooks.reader.flip' | translate"><mat-icon>swap_vert</mat-icon></button>
             <button mat-icon-button class="live-toggle" [class.on]="liveOn()" (click)="toggleLive()"
                     [attr.aria-pressed]="liveOn()"
                     [appIconLabel]="'games.live.toggle' | translate">

@@ -308,4 +308,5 @@ unter `features/analysis/room/` (auch `room-notes-card`), `analysis-move-tree`/`
 und `eval-peek.component.spec.ts`, Playwright `e2e/analysis-room.spec.ts` (zwei Browser: Zug, Pfeil, Kommentar, Marke; Phase 3: A sperrt → B ohne Engine,
 A teilt → B sieht „Engine of Anna“; `/analysis/room/new` mit Teilen-Dialog). Neu im Frontend: `room-engine-card`,
 `room-start-page`, Specs dazu; Turnierseite `live-board-card.component.spec.ts`, ClubHub `attendance-page.component.spec.ts`.
-Der isolierte E2E-Stack (`compose.e2e.yml`) braucht auf dem Entwicklungsrechner ein festes Subnetz (172.16.118.0/24).
+Der isolierte E2E-Stack (`compose.e2e.yml`) braucht auf dem Entwicklungsrechner ein festes Subnetz (Vorgabe
+172.16.118.0/24; ist es belegt, `E2E_SUBNET=172.16.119.0/24 bash scripts/e2e.sh`).
