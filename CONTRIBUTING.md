@@ -40,10 +40,10 @@ dotnet test tests/RookHub.Api.Tests
 dotnet test tests/RookHub.Api.Tests --filter "FullyQualifiedName~RookHub.Api.Tests.Courses"    # nur ein Bereich
 ```
 
-Diese Tests laufen gegen eine InMemory-Datenbank und sehen Fehler in der SQL-Übersetzung nicht. Für Abfragen und Migrationen gibt es Integrationstests gegen eine Wegwerf-MariaDB; ohne die Variable werden sie übersprungen:
+Diese Tests laufen gegen eine InMemory-Datenbank und sehen Fehler in der SQL-Übersetzung nicht. Für Abfragen und Migrationen gibt es Integrationstests gegen eine Wegwerf-MariaDB; ohne die Variable werden sie übersprungen. `--tmpfs` legt die Datenbank in den Arbeitsspeicher, auf der Platte kann die ganze Suite ein Vielfaches dauern:
 
 ```bash
-docker run -d --rm --name rookhub-test-db -e MARIADB_ROOT_PASSWORD=test -p 127.0.0.1:3399:3306 mariadb:11.8
+docker run -d --rm --name rookhub-test-db --tmpfs /var/lib/mysql -e MARIADB_ROOT_PASSWORD=test -p 127.0.0.1:3399:3306 mariadb:11.8
 ROOKHUB_TEST_MYSQL="server=127.0.0.1;port=3399;user=root;password=test" dotnet test tests/RookHub.Api.IntegrationTests
 docker stop rookhub-test-db
 ```
@@ -64,6 +64,14 @@ npm run build -- app                                                            
 ```
 
 Die anderen Oberflächen heißen `turnier`, `kidhub`, `leaguehub` und `clubhub`. Sie teilen Code mit `src/app/`; die CI prüft alle fünf. Findet Karma keinen Browser, `CHROME_BIN` auf Chrome oder Chromium setzen.
+
+Ohne installiertes .NET SDK laufen die Backend-Tests auch in einem Container (unter Git Bash `MSYS_NO_PATHCONV=1` davorsetzen):
+
+```bash
+docker run --rm -v "$PWD:/repo" -v rookhub-nuget:/root/.nuget -w /repo mcr.microsoft.com/dotnet/sdk:10.0 dotnet test tests/RookHub.Api.Tests
+```
+
+**Windows:** Die Dateien im Arbeitsordner brauchen Zeilenenden mit LF, sonst scheitern Tests, die Compose-Dateien und Workflows lesen. `.gitattributes` sorgt bei einem neuen Klon dafür. Einen älteren Klon ohne offene Änderungen stellt `git rm -r -q --cached . && git reset --hard` um.
 
 ## Stil und Gestaltung
 
