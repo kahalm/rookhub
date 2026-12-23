@@ -45,7 +45,7 @@ nicht). Messung 01.10.: 554 B/Partie, voller Bestand ≈ 15,2 Mio. Zeilen ≈ 8,
   `LeagueService.CardAsync(…, prep: true)` ohne `reveal` (Minderjährige auch für Admins verborgen).
 - Nur `prep.view` (0.634.0): Konten nur gesichert und ohne Kommentar, wie über einen Teilen-Link; `unsure=true` wirkt
   nur mit `prep.manage`.
-- Namens-Zwilling: gleicher NameKey ohne FIDE-ID, nur wenn genau ein FIDE-Spieler so heißt; `twin=true`, Vorgabe aus.
+- Namens-Zwilling: gleicher NameKey ohne FIDE-ID, nur wenn kein anderer FIDE-Spieler so heißt oder dieser mindestens 20-mal so viele Partien hat wie alle Namensvettern mit FIDE-ID zusammen; `twin=true`, Vorgabe aus.
 
 **Oberfläche (0.636.0).** `/prep` (Suche, `?q=`; Treffer ohne FIDE-ID tragen „ohne FIDE-ID") und `/prep/:id` (die
 Spielerkarte von LeagueHub inline, darüber der Umfang mit „Alle laden — höchstens N" und der Namens-Zwilling als
