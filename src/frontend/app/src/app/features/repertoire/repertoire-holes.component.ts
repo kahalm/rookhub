@@ -20,6 +20,7 @@ import {
 } from './repertoire-explorer.service';
 import { explorerSummary } from './explorer-rating-range';
 import { openExplorerSettingsDialog } from './explorer-settings-dialog.component';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /** Was das Brett zeigen soll, wenn ein Loch angewählt ist: die Stellung NACH dem fehlenden Zug. */
 export interface HoleBoardView {
@@ -42,7 +43,7 @@ export interface HoleBoardView {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule,
-    MatProgressBarModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
+    MatProgressBarModule, MatTooltipModule, TranslatePipe, SanPipe, HelpHintComponent, IconLabelDirective,
   ],
   template: `
     <div class="holes">
@@ -122,13 +123,13 @@ export interface HoleBoardView {
           @for (h of r.holes; track keyOf(h)) {
             <button type="button" class="hole" [class.sel]="selectedKey() === keyOf(h)" (click)="select(h)">
               <div class="hole-main">
-                <span class="move">{{ label(h) }}</span>
+                <span class="move">{{ label(h) | san:'text' }}</span>
                 <span class="share" [matTooltip]="'repertoire.holes.shareTip' | translate">{{ pct(h.share) }}</span>
                 <span class="freq" [matTooltip]="'repertoire.holes.frequencyTip' | translate">
                   {{ 'repertoire.holes.frequency' | translate: { value: pct(h.frequency) } }}
                 </span>
               </div>
-              <div class="hole-path">{{ path(h) || ('repertoire.holes.startPosition' | translate) }}</div>
+              <div class="hole-path">{{ (path(h) | san:'text') || ('repertoire.holes.startPosition' | translate) }}</div>
               <div class="hole-meta">
                 @if (h.opening) { <span>{{ h.eco }} {{ h.opening }}</span> · }
                 <span>{{ 'repertoire.holes.games' | translate: { count: h.games.toLocaleString() } }}</span>

@@ -8,12 +8,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { TreeChild, Breadcrumb } from './move-tree.service';
 import { ExplorerPosition, formatPercent } from './repertoire-explorer.service';
 import { canonSan } from './repertoire-tree-arrows.util';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-tree',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, MatProgressBarModule, TranslatePipe],
+  imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, MatProgressBarModule, TranslatePipe, SanPipe],
   template: `
     <div class="tree-container">
       <div class="breadcrumbs">
@@ -22,7 +23,7 @@ import { canonSan } from './repertoire-tree-arrows.util';
         @for (crumb of breadcrumbs; track crumb.depth) {
           <mat-icon class="crumb-sep">chevron_right</mat-icon>
           <span class="crumb" role="button" tabindex="0" (click)="goToDepth.emit(crumb.depth)"
-                (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san }}</span>
+                (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san | san }}</span>
         }
       </div>
 
@@ -57,7 +58,7 @@ import { canonSan } from './repertoire-tree-arrows.util';
         @for (child of children; track child.san) {
           <div class="child-item" role="button" tabindex="0" (click)="nodeSelected.emit(child.san)"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
-            <span class="child-san">{{ child.san }}</span>
+            <span class="child-san">{{ child.san | san }}</span>
             @if (shareOf(child); as share) {
               <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}</span>
             }

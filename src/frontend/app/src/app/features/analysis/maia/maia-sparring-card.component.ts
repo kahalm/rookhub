@@ -15,6 +15,7 @@ import { IconLabelDirective } from '../../../shared/icon-label/icon-label.direct
 import { MaiaEngineService } from './maia-engine.service';
 import { MAIA_ELO_OPTIONS } from './maia-model';
 import { SparringWarning } from './sparring-check';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 /** Was die Karte zeigt, solange kein Sparring läuft. */
 type CardPhase = 'rest' | 'confirm' | 'loading' | 'error';
@@ -46,7 +47,7 @@ type CardPhase = 'rest' | 'confirm' | 'loading' | 'error';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatProgressBarModule,
-    MatProgressSpinnerModule, MatSelectModule, MatSlideToggleModule, MatTooltipModule, NgTemplateOutlet, TranslatePipe,
+    MatProgressSpinnerModule, MatSelectModule, MatSlideToggleModule, MatTooltipModule, NgTemplateOutlet, TranslatePipe, SanPipe,
     HelpHintComponent, IconLabelDirective,
   ],
   template: `
@@ -88,7 +89,7 @@ type CardPhase = 'rest' | 'confirm' | 'loading' | 'error';
           @if (warning) {
             <div class="maia-warning" role="status">
               <mat-icon class="maia-warning-icon">warning</mat-icon>
-              <span class="maia-warning-text">{{ 'analysis.maia.badMove' | translate:{ move: warning.san, before: warning.beforeText, after: warning.afterText } }}</span>
+              <span class="maia-warning-text">{{ 'analysis.maia.badMove' | translate:{ move: (warning.san | san:'text'), before: warning.beforeText, after: warning.afterText } }}</span>
               <button mat-stroked-button class="maia-analyze-move" (click)="analyzeWarning.emit()">{{ 'analysis.maia.analyzeMove' | translate }}</button>
             </div>
           }

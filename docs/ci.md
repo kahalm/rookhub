@@ -12,7 +12,7 @@
   **Nur Release-Tags** (Codereview W2, I1-004): `docker.yml` startet nur bei `vX.Y.Z` (vorher `v*`), und der
   `changes`-Job bricht jeden Tag-Lauf ab, dessen Commit nicht auf `origin/master` liegt (`git merge-base
   --is-ancestor`). `:latest` hängt allein an dessen Output `release` — ein Sicherungs-Tag wie `vorher-umbau`
-  auf einem Branch baut also nichts mehr und landet nie per Watchtower auf Prod. Also: erst master pushen,
+  auf einem Branch baut also nichts mehr und landet nie auf Prod. Also: erst master pushen,
   dann taggen.
   **Handstart** (seit 0.453.3): `gh workflow run docker.yml` baut ALLE Images und lässt vorher ALLE
   Tests laufen — bei `workflow_dispatch` bleibt der Filter-Schritt aus (dorny hielte master gegen master
@@ -29,7 +29,7 @@
   `type=gha,mode=max` kostete mehr als der Build (Vorlauf 4:00 fuer einen 1:44-Build), der Cache war
   1:12 nach dem Start von `build-api` fertig, und der Lauf blieb bei 4:43 statt 5:04.
   Vier Regeln haengen an `CiWorkflowTests`: der Vorbau pusht NUR `ci-*` (niemals `:dev`/`:latest`/Semver —
-  sonst zeigten die Tags, die Watchtower und der Deploy lesen, auf ungetesteten Code), er wartet NICHT auf
+  sonst zeigten die Tags, die der Deploy liest, auf ungetesteten Code), er wartet NICHT auf
   `tests`, er laeuft bei Tag UND Handstart mit (sonst faellt der Build-Job mangels `needs` aus → kein
   `:latest`, kein Release, obwohl alles gruen ist), und hinter dem Gate steht `imagetools create` statt
   `build-push-action`. Ein uebriggebliebener `ci-*`-Tag ist ein Lauf mit roten Tests; Wegraeumen ist
@@ -61,7 +61,7 @@
   Hänger die Concurrency-Gruppe nicht 6 h hält.
   **Ein Lauf je bewegliches Tag** (Codereview I1-012): `docker.yml` hat `concurrency: { group: docker-${{ github.ref_type }},
   cancel-in-progress: false }`. `:dev` hängt nur ein master-Lauf um, `:latest` nur ein Tag-Lauf; ohne Gruppe gewann der
-  zuletzt fertige Lauf, ein älterer Stand konnte einen neueren überschreiben (Watchtower rollt um 02:00 aus). Gruppe am
+  zuletzt fertige Lauf, ein älterer Stand konnte einen neueren überschreiben. Gruppe am
   `ref_type`, weil zwei Tags kurz nacheinander verschiedene Refs haben, aber beide `:latest` schreiben. Laufende Läufe
   werden nie abgebrochen; GitHub hält je Gruppe höchstens einen wartenden Lauf und ersetzt ihn durch einen neueren —
   wird so ein master-Lauf ersetzt, baut der neuere nur die Pfade seines Pushes, dann hilft der Handstart.
@@ -71,7 +71,7 @@
   Tag `vX.Y.Z` → Prod sofort, ohne Freigabe: **ein Tag geht nach dem Build live**, nicht erst nachts.
   Eigener Workflow, damit ein hängender Webhook weder die Gruppe `docker-tag` aufhält noch den Build rot färbt.
   Von außen erreichbar ist nur `POST https://deploy.oberschmid.homes/api/webhooks/trigger/<token>` (NPM, alles andere 404).
-  Watchtower rollt `:latest`/`:dev` unabhängig davon weiter um 02:00 aus (Sicherheitsnetz).
+  Watchtower läuft nicht mehr; ohne Webhook-Lauf rollt nichts aus.
   **Form aller Workflows** (Codereview I1-018, `CiWorkflowTests` hält sie fest): oben `permissions: {}`, Rechte nur je
   Job; jede Action per Commit-SHA mit Versionskommentar, eine Action = ein SHA in allen Dateien (beim Anheben alle
   gemeinsam); `node-version` = Major aus `src/frontend/Dockerfile`.

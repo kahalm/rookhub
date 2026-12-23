@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PositionTreeNode } from '../../core/repertoire.service';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /**
  * Rendert den Repertoire-Zugbaum EINES Repertoires ab der gesuchten Stellung (Baummodus des
@@ -18,7 +19,7 @@ import { PositionTreeNode } from '../../core/repertoire.service';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-position-tree',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatTooltipModule, TranslatePipe],
+  imports: [CommonModule, MatIconModule, MatTooltipModule, TranslatePipe, SanPipe],
   template: `
     <ng-template #nodeTpl let-node let-ply="ply" let-path="path">
       <div class="pt-row">
@@ -32,7 +33,7 @@ import { PositionTreeNode } from '../../core/repertoire.service';
 
         <button class="pt-move" type="button" (click)="onMoveClick(node, ply, path)"
                 [matTooltip]="(canPlay ? 'positionInReps.tree.playHint' : 'positionInReps.tree.expandHint') | translate">
-          <span class="pt-no">{{ movePrefix(ply) }}</span>{{ node.san }}
+          <span class="pt-no">{{ movePrefix(ply) }}</span>{{ node.san | san }}
         </button>
 
         @if (node.count > 1) {

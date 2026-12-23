@@ -1,9 +1,9 @@
 ---
 name: ui-design-check
-description: Design-Durchsicht aller RookHub-Oberflächen — UI-Sweep laufen lassen, Befunde sortieren (Serverfehler zuerst, Werkzeug-Pflege getrennt), geänderte Screenshots mit Sonnet gegen docs/DESIGN.md sichten (inkl. Beschriftung ↔ Funktion), Funde mit Opus bestätigen und mit Mockup auf die Prüfseite stellen. Aufruf „/ui-design-check" (Standard), „/ui-design-check schnell" (--fast, nur Dev-Standardrollen) oder „/ui-design-check voll" (alle Rollen, hell, Tablet, Englisch, Boox/E-Ink/200 %, Chromium 111).
+description: Design-Durchsicht aller RookHub-Oberflächen — UI-Sweep laufen lassen, Befunde sortieren (Serverfehler zuerst, Werkzeug-Pflege getrennt), geänderte Screenshots mit Sonnet gegen docs/DESIGN.md sichten (inkl. Beschriftung ↔ Funktion), Funde mit Opus bestätigen, selbst entscheiden, umsetzen und nachprüfen. Aufruf „/ui-design-check" (Standard), „/ui-design-check schnell" (--fast, nur Dev-Standardrollen) oder „/ui-design-check voll" (alle Rollen, hell, Tablet, Englisch, Boox/E-Ink/200 %, Chromium 111).
 ---
 
-# Design-Durchsicht (UI-Sweep → Sonnet → Opus → Prüfseite)
+# Design-Durchsicht (UI-Sweep → Sonnet → Opus → Umsetzen)
 
 Drei Stufen, jede mit dem passenden Werkzeug:
 
@@ -11,11 +11,12 @@ Drei Stufen, jede mit dem passenden Werkzeug:
 |---|---|---|
 | 1 Messen | `tools/ui-sweep` (kein Modell) | Overflow, abgeschnittener Text, Übersetzungsschlüssel, Ladekreis, Konsolen-/API-Fehler, Pixel-Diff zur Basis |
 | 1b Sortieren | `triage.py` (kein Modell) | 5xx + API-Exceptions zuerst; Werkzeug-Befunde und knappe Falz-Befunde aussortieren |
-| 2 Sichten | Agenten mit `model: 'sonnet'` | jedes NEUE/GEÄNDERTE Bild gegen `docs/DESIGN.md` — Stilbrüche, Abstände, Ausrichtung, Mehrzahl, Notation, Leer-/Fehlerzustände |
-| 3 Bestätigen | Agenten mit `model: 'opus'` | jeden Kandidaten gegenprüfen (Artefakt? Absicht? schon bekannt?), Ursache im Code, Mockup bauen |
+| 3 Sichten | Agenten mit `model: 'sonnet'` | jedes NEUE/GEÄNDERTE Bild gegen `docs/DESIGN.md` — Stilbrüche, Abstände, Ausrichtung, Mehrzahl, Notation, Leer-/Fehlerzustände |
+| 4 Bestätigen | Agenten mit `model: 'opus'` | jeden Kandidaten gegenprüfen (Artefakt? Absicht? schon bekannt?), Ursache im Code, Behebung beschreiben |
+| 5 Entscheiden + Umsetzen | die Sitzung selbst | je Fund „umsetzen“ oder „nicht beheben“ mit Begründung, dann umsetzen und nachprüfen (5b) |
 
-Danach entscheidet der User auf der Prüfseite. Umgesetzt wird erst auf „setze bestätigte Funde um" — dieser Skill setzt
-NICHTS im App-Code um.
+Der User prüft die Funde nicht einzeln, er bekommt nur das Ergebnis. Ausnahme: Geschmacks- und Produktentscheidungen
+(neue Designregel, geänderte Funktion) gehen als Frage an ihn.
 
 ## Was man dafür braucht
 
@@ -25,14 +26,13 @@ NICHTS im App-Code um.
 - Einen **Prüfordner** außerhalb der Versionsverwaltung, Umgebungsvariable `UI_REVIEW_DIR` (Vorgabe: `.ui-review/` im
   Repo, steht in `.gitignore`). Darin liegen Basis, Gesichtet-Liste und Funde. Wer mit mehreren Arbeitskopien arbeitet,
   setzt einen gemeinsamen Ordner.
-- Freiwillig, NICHT im Repo: ein Seitenbauer für die Prüfseite (Stufe 5) und ein altes Chromium 111 (Stufe 1, „voll“).
-  Ohne sie entfallen nur diese Schritte.
+- Freiwillig, NICHT im Repo: ein altes Chromium 111 (Stufe 1, „voll“). Ohne es entfällt nur dieser Schritt.
 
 Pfade:
 - Repo: eine FREIE Arbeitskopie (Lock-Protokoll aus `CLAUDE.md`: freie Kopie sperren, fremden Lock honorieren). Unten
   steht `$REPO` für den absoluten Pfad dieser Kopie. Werkzeug `tools/ui-sweep`, Designregeln `docs/DESIGN.md`.
 - Prüfordner `$UI_REVIEW_DIR`: `findings.json` (alle bisherigen Funde), `screened.json` (schon gesichtete Aufnahmen),
-  `baseline-run`; mit eigenem Seitenbauer auch `meta.json`, `template.html`, `build.mjs`, `img/`
+  `baseline-run`
 - Basis-Lauf (zuletzt abgenommener Stand): `$UI_REVIEW_DIR/baseline-run` (ein Ordnername unter `tools/ui-sweep/runs/`)
 - Helfer dieses Skills: `$SKILL/triage.py`, `select.py`, `merge.py`, `rebuild-report.mjs`
 - Chromium 111 (= WebView älterer E-Ink-Tablets, z. B. Boox): eigener Ordner `$CHROMIUM111_DIR` mit einem kleinen
@@ -55,7 +55,7 @@ mkdir -p "$UI_REVIEW_DIR"
   ≈ 2 500 Aufnahmen ≈ 25–40 min; voll (5 Rollen × 4 Breiten × 2 Designs) ≈ 5 700 Aufnahmen ≈ 1–3,5 h. Dem User vorher
   sagen.
 - Arbeitskopie wählen und sperren (siehe Pfade), `git pull`.
-- `docs/DESIGN.md` LESEN (ganz). Ohne Dokument keine Stufe 2.
+- `docs/DESIGN.md` LESEN (ganz). Ohne Dokument keine Stufe 3.
 - **Vorab-Checks** (jeder Punkt hat schon einmal einen Lauf gekostet):
   - `cd $REPO/tools/ui-sweep && node --test *.test.mjs` — u. a. `routes-coverage.test.mjs`: jede Angular-Route aller
     fünf Apps hat eine Katalogzeile. Rot = neue Seite fehlt im Katalog → erst in `routes.mjs` nachtragen.
@@ -90,7 +90,7 @@ beendet, die Vergleichsphase selbst hält alle Bilder eines 7 000er-Laufs im Spe
 und `report.json` aus den Dateien nach (speicherschonend in Teilstücken, fortsetzbar). Als alte Läufe alle Nachprüf-Läufe
 der Basis angeben, die zusammen die Matrix abdecken (z. B. `nachpruef-dunkel nachpruef-hell nachpruef-leer-trainer`). Der Bericht trägt
 `reconstructed: true`: automatische Befunde (Overflow, Schlüssel, Konsole, 4xx je Seite, Falz) FEHLEN — Block 1 kommt
-aus dem API-Log, Blöcke 2–4 gibt es nur mit einem neuen Lauf (dem User so sagen); Stufe 2/3 laufen normal weiter. Geprüft 10.11.2026 (7 352 Bilder, 17 Kindprozesse à 250, ≈ 25 min). Zustandsbilder (`--zustand` im
+aus dem API-Log, Blöcke 2–4 gibt es nur mit einem neuen Lauf (dem User so sagen); Stufe 2–4 laufen normal weiter. Geprüft 10.11.2026 (7 352 Bilder, 17 Kindprozesse à 250, ≈ 25 min). Zustandsbilder (`--zustand` im
 Namen) werden der Basisroute zugeordnet (`state`, `routeId`). Fortschrittsdatei `<lauf>/review/vergleich.jsonl`, Schlüssel
 = Dateiname; bleibt die Zahl in „Teil fertig (n/N)“ stehen, sofort stoppen (10.11.: falscher Schlüssel, 7 h dieselben
 150 Bilder). Der Pixelvergleich schlägt überwiegend auf DATEN an (anderes Puzzle, Buchliste, Engine-Linien, Buchtitel)
@@ -196,15 +196,16 @@ Kandidaten in Gruppen zu ~10 (je Oberfläche) an Agenten mit `model: 'opus'` geb
 > nachsehen, was die Aktion wirklich auslöst (Handler, Service, Endpunkt), und nur bestätigen, wenn Text und Wirkung
 > auseinanderfallen. Verwirf Artefakte, beabsichtigtes
 > Verhalten und alles, was in `$UI_REVIEW_DIR/findings.json` schon steht (gleiches Problem, gleiche Stelle).
-> Für bestätigte Funde: `fix` (konkret, mit Dateien) und `mockup` (kleines HTML im Stil der Prüfseiten-Mockups:
-> Klassen `card`, `row`, `btn`, `btn primary`, `chip`, `muted`, `hl` für die geänderte Stelle; dunkler App-Look; bei
-> KidHub hell). Schreibe `<lauf>/review/verified-<gruppe>.json` = Liste der bestätigten Funde im Format von
-> findings.json: `{ id, app, route, file, alsoIn, crop, severity, title, problem, fix, mockup }`.
+> Für bestätigte Funde: `fix` (konkret, mit Dateien). Braucht die Behebung eine neue Designregel oder ändert sie eine
+> Funktion, `ask: true` setzen. Schreibe `<lauf>/review/verified-<gruppe>.json` = Liste der bestätigten Funde im Format
+> von findings.json: `{ id, app, route, file, alsoIn, crop, severity, title, problem, fix, ask }`.
 
 Ids: Präfix je Durchgang, z. B. `d1-<app-kürzel>-<key>` (d1 = erste Design-Durchsicht; vorhandene Präfixe in
 findings.json ansehen und hochzählen). Kürzel: rk/rg/rp (RookHub), t, k, l, c.
 
-## 5. Prüfseite
+## 5. Entscheiden und umsetzen
+
+Bestätigte Funde in die Liste übernehmen:
 
 ```bash
 cd "$UI_REVIEW_DIR"
@@ -221,28 +222,23 @@ for p in sorted(glob.glob(run + '/review/verified-*.json')):
         F.append(f)
 json.dump(F, open('findings.json', 'w'), ensure_ascii=False, indent=1)
 PY
-# meta.json „status" auf den neuen Stand setzen (eine Zeile: Lauf, Anzahl neue Funde, was zu tun ist)
-node build.mjs      # eigener Seitenbauer, nicht im Repo
 ```
 
-Ohne Seitenbauer dem User die Funde als Liste geben (Titel, Problem, Behebung, Bildpfad) und die Entscheidungen dort
-einholen. Mit Seitenbauer die Prüfseite als PRIVATES Artifact veröffentlichen (vorher: Blöcke 1–4 aus Stufe 1b stehen NICHT als Design-Funde darauf, sondern
-in der Meldung an den User): zuerst `Artifact action:"read"` auf die Adresse der eigenen Prüfseite (Pflicht in neuer
-Sitzung), dann `Artifact` publish mit der gebauten HTML-Datei als `file_path`, dem Prüfordner als `root` und den neuen
-`img/<id>.png` als `files`. **Publish-Falle (10.11.2026):** Das Artifact-Werkzeug verlangt vor dem Publish das Lesen der kompletten veröffentlichten
-Seite (3 MB ≈ 800 000 Token) — nicht machbar. Stattdessen die alte Fassung maschinell vergleichen (Karten-Ids ⊂ findings.json,
-Skriptteil gleich) und den User um Freigabe für `force: true` bitten; Entscheidungen liegen in der DB und bleiben erhalten.
-Stufe 2 mit vielen Paketen als Workflow (Worker-Pool 5, `model: 'sonnet'`, StructuredOutput opened/total/missing), Stufe 3 als
+Dann je Fund entscheiden und in `findings.json` eintragen: `status` = `umsetzen`, `nicht beheben` oder `frage`, dazu
+`reason` (ein Satz). `frage` nur bei Geschmacks- und Produktentscheidungen; sie halten die übrigen Funde nicht auf.
+Danach umsetzen, thematisch gebündelt, und nach 5b nachprüfen. Getaggt wird nur auf Zuruf.
+
+Stufe 3 mit vielen Paketen als Workflow (Worker-Pool 5, `model: 'sonnet'`, StructuredOutput opened/total/missing), Stufe 4 als
 Workflow mit thematischen Gruppen (Duplikate zusammen, `model: 'opus'`).
 
 Dem User melden, in dieser Reihenfolge: Serverfehler/Exceptions (falls welche), Lauf, Dauer, wie viele Bilder
-gesichtet, Kandidaten → bestätigt, die wichtigsten 3–5 Funde in einem Satz je Fund, Link zur Prüfseite; danach
+gesichtet, Kandidaten → bestätigt, was umgesetzt wurde (Version), was verworfen wurde und warum, offene Fragen; danach
 Pflegeliste Werkzeug und der gebündelte „Falz knapp“-Punkt.
 
 ## 5b. Nach dem Umsetzen nachprüfen (vor dem Commit)
 
-Wenn der User „setze bestätigte Funde um“ sagt und die Umsetzung fertig ist: lokal bauen und NUR die betroffenen
-Routen gegen die Dev-API prüfen, bevor committet wird — nicht erst nach dem Deploy:
+Ist die Umsetzung fertig: lokal bauen und NUR die betroffenen Routen gegen die Dev-API prüfen, bevor committet wird —
+nicht erst nach dem Deploy:
 
 ```bash
 cd $REPO/src/frontend/app && for p in app turnier kidhub leaguehub clubhub; do npx ng build $p; done   # nur betroffene
@@ -255,7 +251,7 @@ Umbau (neue Selektoren) im selben Commit in `tools/ui-sweep/states.mjs` nachzieh
 
 ## 6. Basis fortschreiben
 
-Erst wenn der User die Funde dieses Laufs entschieden hat (alle „Passt"/„Nicht beheben", keine offenen), den Lauf als
+Erst wenn alle Funde dieses Laufs entschieden sind (umgesetzt oder „nicht beheben“, keine offene Frage), den Lauf als
 neue Basis eintragen: `echo <lauf-ordnername> > "$UI_REVIEW_DIR/baseline-run"`. Nach einer Umsetzung gilt der
 NACHPRÜF-Lauf (nach dem Deploy) als Basis, nicht der Lauf, der die Funde gefunden hat.
 
@@ -264,9 +260,9 @@ NACHPRÜF-Lauf (nach dem Deploy) als Basis, nicht der Lauf, der die Funde gefund
 - Kein Fund ohne Bild und ohne DESIGN.md-Bezug oder klaren Fehler. Geschmack ist kein Fund.
 - Neue Designregel nötig (DESIGN.md sagt nichts)? NICHT erfinden — als Frage an den User formulieren; nach der
   Entscheidung in `docs/DESIGN.md` (Änderungsprotokoll) eintragen.
-- Kosten im Blick: Stufe 2 nur auf ausgewählte Bilder; Opus nur für Kandidaten. Bei > 300 Bildern in Stufe 2 vorher
+- Kosten im Blick: Stufe 3 nur auf ausgewählte Bilder; Opus nur für Kandidaten. Bei > 300 Bildern in Stufe 3 vorher
   dem User die Zahl nennen.
 - Nie `timeout` um einen Sweep; nie zwei Sweeps gleichzeitig; bei Speichermangel nicht neu starten, sondern melden.
-- Werkzeug-Pflege (Prüfschritte, Testdaten) ist kein Design-Fund und kommt nicht auf die Prüfseite.
-- Nie echte Personen- oder Vereinsnamen in Funde/Mockups übernehmen; Bilder zeigen nur Dev-Daten. Prüfordner, Läufe und
+- Werkzeug-Pflege (Prüfschritte, Testdaten) ist kein Design-Fund und kommt nicht in `findings.json`.
+- Nie echte Personen- oder Vereinsnamen in Funde übernehmen; Bilder zeigen nur Dev-Daten. Prüfordner, Läufe und
   Bilder nicht committen (das Repo ist öffentlich).

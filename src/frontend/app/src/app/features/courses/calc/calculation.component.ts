@@ -58,6 +58,7 @@ import {
 } from './calc-chapters.util';
 import { joinTitleParts, titleHintQuery } from '../../analysis/analysis-title.util';
 import { copyText } from '../../../shared/clipboard.util';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 // Kapitelmodell (Schlüssel, Gruppen, Einstiegskapitel, Summen) als reine Funktionen: calc-chapters.util.ts.
 export type { CalcPositionGroup } from './calc-chapters.util';
@@ -84,7 +85,7 @@ export type { CalcPositionGroup } from './calc-chapters.util';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule,
-    MatSelectModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule, IconLabelDirective, TranslatePipe,
+    MatSelectModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule, IconLabelDirective, TranslatePipe, SanPipe,
     RouterLink,
     PuzzleBoardComponent, CalcLinesComponent, BoardFullscreenButtonComponent,
     CourseLangPickerComponent, MachineNoteComponent,

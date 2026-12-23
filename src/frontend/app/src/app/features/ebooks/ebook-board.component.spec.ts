@@ -757,6 +757,11 @@ describe('EbookBoardComponent', () => {
     c.showNextHint();
     c.showNextHint();
     expect(c.shownHints).toEqual(['puzzles.hints.t1Check', 'puzzles.hints.t2Piece', 'puzzles.hints.t3Move']);
+    const tr = TestBed.inject(TranslateService);
+    tr.setTranslation('de', { puzzles: { hints: { t3Move: 'Spiele {{move}}' } } });
+    tr.use('de');
+    expect(c.shownHints[2]).toBe('Spiele Txh2+');                    // Figurenbuchstaben der Oberflächensprache
+    tr.use('en');
     fixture.detectChanges();
     expect(hintBtn()).toBeNull();                                    // nichts mehr aufzudecken
     c.onFrozenMove({ orig: 'h8' as never, dest: 'h2' as never });
@@ -1077,6 +1082,10 @@ describe('EbookBoardComponent', () => {
       fixture.detectChanges();
       expect(el.querySelector('.eb-solution .eb-solution-line')!.textContent).toBe('17… Rxh2+ 18. Kxh2 Rh8+');
       expect(el.querySelector('.eb-solution .eb-solution-text')!.textContent).toContain('17...Rxh2+!');
+      TestBed.inject(TranslateService).use('de');
+      fixture.detectChanges();
+      expect(el.querySelector('.eb-solution .eb-solution-line')!.textContent).toBe('17… Txh2+ 18. Kxh2 Th8+');
+      TestBed.inject(TranslateService).use('en');
       expect(c.analysisParams()['fen']).toBe(D.fen);                                  // Analysebrett bleibt
 
       // Blättern: ein lösbares Diagramm steht wieder im Lösen-Modus (die Wahl „Lösen“ blieb), ohne Hinweis.

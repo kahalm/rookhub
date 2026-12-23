@@ -85,9 +85,9 @@ export class WorksheetTask {
   }
 
   /** Die drei Tipp-Stufen zum erwarteten Zug (dieselben Texte wie in Puzzle, Endlos und Buch-Puzzle). */
-  hintTexts(t: (key: string, params?: object) => string): string[] {
+  hintTexts(t: (key: string, params?: object) => string, lang: string | null = null): string[] {
     const uci = this.expectedUci;
-    return uci ? buildStagedHints(classifyMoveFromFen(this.fen, uci), t) : [];
+    return uci ? buildStagedHints(classifyMoveFromFen(this.fen, uci), t, lang) : [];
   }
 
   /**
@@ -192,7 +192,7 @@ export class WorksheetSolveComponent implements OnInit {
   }
 
   /** Tipps zur aktuellen Aufgabe (leer bei Rechenbrett, fertig oder ohne auflösbaren Zug). */
-  get hintTexts(): string[] { return this.task?.hintTexts(this.tr) ?? []; }
+  get hintTexts(): string[] { return this.task?.hintTexts(this.tr, this.translate.currentLang()) ?? []; }
   get shownHints(): string[] { return this.task ? this.task.hints.shown(this.hintTexts) : []; }
   get canShowMoreHints(): boolean { return !!this.task && this.task.hints.canReveal(this.hintTexts.length); }
   /** Alle drei Tipps zu einem Zug geholt → wie im Puzzle „Geschafft (mehr oder weniger)“, zählt nicht auf Anhieb. */

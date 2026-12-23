@@ -2,35 +2,30 @@
 
 > Gilt nur auf dem Rechner des Maintainers. Beitragende: `CONTRIBUTING.md`.
 
-> Ausgelagert aus `CLAUDE.md` am 2026-10-11; dort steht die Kurzfassung. Abweichung seither: der Lock wird direkt
-> nach dem Push freigegeben, NICHT erst nach grüner CI (Nutzerwunsch, siehe Kurzfassung).
+> Ausgelagert aus `CLAUDE.md` am 2026-10-11; dort steht die Kurzfassung.
 
 
-Es gibt **zwei gleichwertige, funktionierende Arbeitskopien** des gesamten Stacks:
+Es gibt **mehrere gleichwertige Arbeitskopien** des gesamten Stacks, `~/claude/rookhubstack*`. Welche frei sind, zeigt der
+Start-Hook zu Sitzungsbeginn.
 
-| Kopie | Pfad |
-|-------|------|
-| 1 (primär) | `/home/kahalm/claude/rookhubstack` |
-| 2 | `/home/kahalm/claude/rookhubstack-2` |
-
-**Damit sich zwei gleichzeitig laufende Agenten nicht ins Gehege kommen, gilt ein Lock-Protokoll. Jede Instanz führt das BEVOR sie zu arbeiten beginnt aus:**
+**Damit sich gleichzeitig laufende Agenten nicht ins Gehege kommen, gilt ein Lock-Protokoll. Jede Instanz führt das BEVOR sie zu arbeiten beginnt aus:**
 
 1. **Lock prüfen/claimen** — Lock-Datei ist `<stack-root>/.agent-lock` (liegt im Stack-Root, **außerhalb** aller Git-Repos → wird nie committet).
-   - Existiert `rookhubstack/.agent-lock` **nicht** → diese Kopie ist frei: Lock anlegen (Inhalt: Zeitstempel + kurze Aufgabenbeschreibung) und **hier** in `rookhubstack` arbeiten.
-   - Existiert `rookhubstack/.agent-lock` schon → Kopie 1 ist belegt: **direkt nach `rookhubstack-2` wechseln**, dort dasselbe prüfen und `rookhubstack-2/.agent-lock` anlegen, und dort arbeiten.
-   - Sind **beide** gelockt → nicht parallel weiterarbeiten; nachfragen (vermutlich Stale-Lock).
-2. **Stale-Locks**: Ein Lock älter als ~24 h darf als verwaist betrachtet und überschrieben werden (Zeitstempel im Lock prüfen).
-3. **Lock über den GANZEN Zyklus halten — NICHT direkt nach dem Push freigeben.** Der Lock gilt bis **Commit → Push → CI-Build GRÜN**. Erst wenn der eigene Push in GitHub Actions grün durchgelaufen ist (`gh run list`), den **eigenen** Lock entfernen (`rm <stack-root>/.agent-lock`). Grund: gibst du sofort nach dem Push frei, claimt ein anderer Agent dieselbe Kopie und pusht obendrauf, während dein Build noch läuft — scheitert dein Build, kannst du ihn nicht mehr sauber fixen, ohne fremde Arbeit zu treffen.
+   - Kein Lock → Kopie ist frei: Lock mit `set -o noclobber` anlegen (Inhalt: Zeitstempel + kurze Aufgabenbeschreibung) und hier arbeiten. Prüfen und Anlegen nicht im selben Befehl.
+   - Lock vorhanden → **auf die nächste freie Kopie ausweichen**, nicht fragen.
+   - Sind **alle** gelockt → nachfragen.
+2. **Verwaiste Locks**: Ein fremder Lock gilt nur als verwaist, wenn er älter als 24 h ist UND der letzte Commit der Kopie auch (`git log -1 --format=%cr`). Eine tote PID oder ein sauberer Arbeitsbaum genügt nicht.
+3. **Lock direkt nach dem Push freigeben**, wenn man die Kopie verlässt (`rm <stack-root>/.agent-lock`, nur den eigenen) — nicht auf die CI warten. Wer in derselben Kopie weiterarbeitet, sperrt vor dem nächsten Edit neu. Wird der eigene Build danach rot, für den Fix eine freie Kopie sperren.
 
-**⚠️ Der Lock schützt NUR innerhalb einer Kopie — beide Kopien pushen auf DASSELBE Remote (`master`).** Ein Lock in Kopie 1 hindert Kopie 2 NICHT am Pushen. Daraus folgen Pflichten bei JEDEM Push:
+**⚠️ Der Lock schützt NUR innerhalb einer Kopie — alle Kopien pushen auf DASSELBE Remote (`master`).** Ein Lock in einer Kopie hindert die anderen NICHT am Pushen. Daraus folgen Pflichten bei JEDEM Push:
 - **Unmittelbar vor dem Push**: `git fetch` + `git pull --rebase`. Kamen fremde Commits rein → **danach neu bauen UND Tests laufen lassen** (der fremde Stand kann deinen Code brechen — z. B. ein Feature, das über mehrere Dateien geht und nur halb gemergt ankam). Niemals blind auf „Already up to date" von vor den Edits vertrauen.
 - **Nie auf einen roten `master` pushen und `master` nie rot hinterlassen.** Vor dem Push prüfen, ob origin/master baut (bei Zweifel: `gh run list` des letzten master-Runs ansehen). Ist master fremdverschuldet rot, erst mit dem anderen Agenten/Stand klären — nicht einfach obendrauf pushen (dein Build erbt die Rotfärbung).
 - **Mehrdatei-Änderungen atomar committen** (alle zusammengehörigen Dateien in EINEM Commit) — nie einen Commit pushen, der auf noch nicht committete Symbole (DTO-Property, neue Methode) verweist. Genau so entsteht ein „Service nutzt X, DTO kennt X nicht"-Compile-Fehler auf master.
-- **Nach dem eigenen Push den CI-Run beobachten** (`gh run list --workflow "Build & Push Docker Images"`). Rot → sofort fixen (Lock noch halten!), nicht liegen lassen.
+- **Nach dem eigenen Push im Hintergrund CI und Start von Dev prüfen** (`/rh-commit`, letzter Schritt). Rot → sofort fixen und melden, nicht liegen lassen.
 
-Die beiden Kopien werden NICHT automatisch synchronisiert — jede committet/pusht für sich. Nach Merges ggf. per `git pull` abgleichen.
+Die Kopien werden NICHT automatisch synchronisiert — jede committet/pusht für sich. Nach Merges ggf. per `git pull` abgleichen.
 
-### Die beiden Agenten KÖNNEN und SOLLEN miteinander reden
+### Die Agenten KÖNNEN und SOLLEN miteinander reden
 
 `ListAgents` listet die andere laufende Sitzung (Name + ob sie gerade beschäftigt ist),
 `SendMessage` schickt ihr eine Nachricht — Adresse ist der Name aus der Liste. Beide Richtungen

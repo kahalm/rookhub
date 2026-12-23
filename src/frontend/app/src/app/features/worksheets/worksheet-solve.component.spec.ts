@@ -185,7 +185,7 @@ describe('WorksheetSolveComponent', () => {
       providers: [
         { provide: WorksheetService, useValue: { getShared: () => of(loaded) } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'tok' } } } },
-        { provide: TranslateService, useValue: { instant: (k: string) => k } },
+        { provide: TranslateService, useValue: { instant: (k: string) => k, currentLang: () => 'en' } },
         { provide: PreferencesService, useValue: { boardTheme: 'blue', pieceSet: 'merida' } },
         { provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } },
       ],

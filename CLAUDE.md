@@ -1,6 +1,6 @@
 # RookHub
 
-Zentrales Webportal für schachrelevante Funktionen: PGN-Repertoire-Verwaltung, Turnierdaten, Benutzerprofile mit FIDE/ChessResults-Verlinkung, Freundeslisten, Puzzle-/Endless-/Kurs-Training, Wochenpost. Gehört zusammen mit dem **ChessResults Crawler** (`C:/git/chessresults_crawler`) und dem **Schach-Bot** (separates Repo) – bei Änderungen immer alle betroffenen Projekte berücksichtigen.
+Zentrales Webportal für schachrelevante Funktionen: PGN-Repertoire-Verwaltung, Turnierdaten, Benutzerprofile mit FIDE/ChessResults-Verlinkung, Freundeslisten, Puzzle-/Endless-/Kurs-Training, Wochenpost. Gehört zusammen mit dem **ChessResults Crawler** (`../chessresults_crawler`) und dem **Schach-Bot** (separates Repo) – bei Änderungen immer alle betroffenen Projekte berücksichtigen.
 
 ## ⚠️ Welche Regeln gelten? (ZUERST LESEN)
 
@@ -19,7 +19,7 @@ Trifft beides nicht zu, gilt der nächste Abschnitt, und alles mit „nur Mainta
 
 ## ⚠️ Nur auf dem Rechner des Maintainers — Parallel-Arbeit: Agenten-Koordination
 
-Mehrere Sitzungen arbeiten gleichzeitig in eigenen Arbeitskopien (`~/claude/rookhubstack`, `-2`, `-fix`), alle pushen
+Mehrere Sitzungen arbeiten gleichzeitig in eigenen Arbeitskopien (`~/claude/rookhubstack*`), alle pushen
 auf DASSELBE `master`. Der Start-Hook zeigt zu Sitzungsbeginn, welche Kopie gesperrt ist. Volltext mit Begründungen:
 `docs/parallel-arbeit.md`.
 
@@ -27,7 +27,8 @@ auf DASSELBE `master`. Der Start-Hook zeigt zu Sitzungsbeginn, welche Kopie gesp
    nie blind überschreiben (`set -o noclobber`). Belegt → auf die nächste freie Kopie ausweichen, NICHT fragen und nicht
    „trotzdem kurz". Fremder Lock ist nur verwaist, wenn er > 24 h alt ist UND der letzte Commit der Kopie auch.
 2. **Lock gilt pro Arbeit**: wer nach dem Push in derselben Kopie weitermacht, sperrt neu. Freigeben (`rm`) direkt nach
-   dem Push, wenn man die Kopie verlässt — **nicht** auf die CI warten (Nutzerwunsch).
+   dem Push, wenn man die Kopie verlässt — **nicht** auf die CI warten. Danach im Hintergrund prüfen, dass Dev gesund
+   hochkommt (`/rh-commit`, letzter Schritt).
 3. **Commit/Push nach Skill `/rh-commit`**: Version erst nach frischem `fetch` vergeben, nur eigene Pfade stagen (nie
    `git add -A`), vor dem Push `pull --rebase` + neu bauen, nie auf roten master pushen, Mehrdatei-Änderungen atomar.
 4. **Miteinander reden**: `ListAgents` + `SendMessage` — vor einem Push, wenn die andere Sitzung beschäftigt ist; bevor
@@ -316,10 +317,10 @@ Nicht direkt angegangene Bugs, geparkte Features, Refactoring-Ideen und periodis
 
 ## Arbeitsweise
 
-- **PFLICHT: `git pull` vor jedem Edit** (nur Maintainer) — sobald du anfängst, Dateien auf der Platte zu ändern, MUSS unmittelbar davor ein `git pull` (bzw. `git pull --rebase`) laufen. Beide Stack-Kopien + diese Windows-Workstation arbeiten parallel am selben Remote; ein Edit auf einem N Versionen alten Stand führt unweigerlich zu Merge-Konflikten und verlorener Arbeit (passiert vor v0.95.2 mit 10 verpassten Commits). Lesen/Recherchieren ohne Pull ist OK; sobald du `Edit`/`Write` greifst → vorher pullen.
+- **PFLICHT: `git pull` vor jedem Edit** (nur Maintainer) — sobald du anfängst, Dateien auf der Platte zu ändern, MUSS unmittelbar davor ein `git pull` (bzw. `git pull --rebase`) laufen. Mehrere Arbeitskopien pushen parallel auf dasselbe Remote; ein Edit auf einem alten Stand führt zu Merge-Konflikten und verlorener Arbeit. Lesen/Recherchieren ohne Pull ist OK; sobald du `Edit`/`Write` greifst → vorher pullen.
 - **Commit early, commit often** – nach jedem abgeschlossenen Feature, Fix oder logischen Schritt committen. Kleine, atomare Commits sind besser als ein großer Sammel-Commit.
 - **Tags NUR auf Zuruf** (nur Maintainer) – NIEMALS automatisch Git-Tags erstellen. Der User muss vorher testen und explizit nach einem Tag fragen.
-- **IMMER erst `git fetch`/`pull` vor jedem Tag** (nur Maintainer) – ein Tag zeigt auf einen konkreten Commit; wegen der zwei Stack-Kopien am selben Remote ist der lokale HEAD oft veraltet. Vor dem Taggen `git fetch` und den AKTUELLEN `origin/master`-HEAD taggen (dessen `APP_VERSION` aus `changelog.ts` = Tag-Name), sonst zeigt der Tag auf einen alten Stand OHNE die zwischenzeitlich von der anderen Kopie gepushten Features → das `:latest`-Prod-Image ist dann unvollständig (passiert 2026-07-06: v0.266.0 getaggt, während master schon auf 0.270.0 mit dem Chapter-Feature stand).
+- **IMMER erst `git fetch`/`pull` vor jedem Tag** (nur Maintainer) – ein Tag zeigt auf einen konkreten Commit; wegen der parallelen Arbeitskopien am selben Remote ist der lokale HEAD oft veraltet. Vor dem Taggen `git fetch` und den AKTUELLEN `origin/master`-HEAD taggen (dessen `APP_VERSION` aus `changelog.ts` = Tag-Name), sonst zeigt der Tag auf einen alten Stand OHNE die zwischenzeitlich von der anderen Kopie gepushten Features → das `:latest`-Prod-Image ist dann unvollständig.
 - **CI/CD**: Docker-Images baut GitHub Actions nach jedem Push (kein manueller Build). Jobs sind **pfadgefiltert**
   (`.github/filters.yml`, neuer Job braucht einen Filter); nur `vX.Y.Z`-Tags auf einem master-Commit bauen `:latest`;
   `gh workflow run docker.yml` baut alles von Hand (schiebt `:dev`). Regeln dazu hängen an `CiWorkflowTests` —
@@ -340,7 +341,8 @@ Nicht direkt angegangene Bugs, geparkte Features, Refactoring-Ideen und periodis
   sichtbar. Abgesichert durch `ArchitectureGuardTests` (Ort, Namespace = Ordner,
   keine Dienst→Controller-/Model→Dienst-Abhängigkeit, DTO→Dienst nur per Erlaubt-Liste). Neue Dienste in den Ordner ihres Bereichs; ein neuer Bereich = eigener Commit, nur `git mv` + Namespace +
   `using`s, vorher der anderen Sitzung ankündigen (nur Maintainer).
-- **NIEMALS automatisch deployen** — weder auf Dev noch auf Prod. Der User startet Deploys immer selbst explizit.
+- **Nie von Hand deployen, außer der User sagt es ausdrücklich.** Ausgerollt wird per Webhook (`deploy.yml`): ein Push auf
+  `master` geht nach dem Build auf Dev, ein Tag sofort auf Prod. Deshalb nie ohne Zustimmung taggen (nur Maintainer).
 
 ## Versionierung
 
@@ -352,8 +354,8 @@ Nicht direkt angegangene Bugs, geparkte Features, Refactoring-Ideen und periodis
 - **Jeder Fix/jedes Feature MUSS die Version erhöhen**: Patch für Fixes (0.0.x), Minor für Features (0.x.0)
 - **Nach 0.999.x folgt 1.000.0** (nicht 1.0.0): die Minor-Stelle bleibt dreistellig, danach 1.001.0, 1.002.0 … (Nutzerentscheidung 2026-11-09)
 - **Changelog pflegen**: Jeden Eintrag im `CHANGELOG`-Array in `changelog-data.ts` vermerken (`changelog.ts` trägt nur `APP_VERSION` und reicht das Array durch) (Version, Datum, Liste der Änderungen). **Jeder Änderungstext gehört ZWEISPRACHIG hin** — pro Eintrag `changes: { en, de }[]` (Englisch = Default/Fallback, Deutsch). Der Footer zeigt die Variante der aktiven UI-Sprache (`changeText()` in `app.component`; `hr` fällt auf `en` zurück). Neue Einträge also IMMER mit `en` UND `de` anlegen, nicht nur eine Sprache
-- **Gilt auch für Änderungen im Crawler-Repo** (`C:/git/chessresults_crawler`): Features/Fixes dort müssen ebenfalls hier Version + Changelog erhöhen und committet werden
-- **Parallel-Arbeit**: Wegen der zwei Stack-Kopien (siehe Lock-Block oben) können Versionssprünge nicht-monoton wirken — beim Commit immer den **aktuellen** `APP_VERSION`-Wert aus `changelog.ts` als Basis nehmen, nicht den Commit-Subject-Wert
+- **Gilt auch für Änderungen im Crawler-Repo** (`../chessresults_crawler`): Features/Fixes dort müssen ebenfalls hier Version + Changelog erhöhen und committet werden
+- **Parallel-Arbeit**: Wegen der parallelen Arbeitskopien (siehe „Parallel-Arbeit“ oben) können Versionssprünge nicht-monoton wirken — beim Commit immer den **aktuellen** `APP_VERSION`-Wert aus `changelog.ts` als Basis nehmen, nicht den Commit-Subject-Wert
 
 ### Checkliste vor JEDEM Commit (beide Projekte)
 1. [ ] Tests vorhanden für die Änderung?
@@ -362,11 +364,6 @@ Nicht direkt angegangene Bugs, geparkte Features, Refactoring-Ideen und periodis
 4. [ ] **Nach jedem Commit dem User die aktuelle Version mitteilen** (z.B. "Version: 0.95.2")
 
 **NIEMALS committen ohne diese Checkliste abzuarbeiten.** Auch reine Test- oder Doku-Änderungen erhöhen die Patch-Version.
-
-## Screenshots (nur Maintainer)
-
-- Screenshots liegen in `C:/git/screenshot/` (z.B. `Screenshot.jpg`)
-- Diesen Pfad nutzen um visuelle Prüfungen durchzuführen
 
 ## Wichtige Konventionen (Kurzfassung — Volltext mit Begründung: `docs/konventionen.md`)
 

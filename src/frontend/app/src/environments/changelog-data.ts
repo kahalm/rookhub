@@ -11,6 +11,46 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.196.5', date: '2026-12-23', changes: [
+      {
+        en: 'Internal: an automatic test no longer contacts Lichess and chess.com, so the checks for contributions stop failing at random. Nothing changes in the app.',
+        de: 'Intern: Ein automatischer Test fragt nicht mehr bei Lichess und chess.com an. Die Prüfung von Beiträgen schlägt dadurch nicht mehr zufällig fehl. An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
+    version: '1.196.4', date: '2026-12-23', changes: [
+      {
+        en: 'For contributors: the quick start from the README now works on Windows too, and there are notes for computers with little memory. Nothing changes in the app.',
+        de: 'Für Mitwirkende: Der Schnellstart aus der README klappt jetzt auch unter Windows, dazu gibt es Hinweise für Rechner mit wenig Arbeitsspeicher. An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
+    version: '1.196.3', date: '2026-12-23', changes: [
+      {
+        en: 'For contributors: the API tests can now be built on computers with little memory (switch SlimMigrations, see CONTRIBUTING.md). Nothing changes in the app.',
+        de: 'Für Mitwirkende: Die API-Tests lassen sich jetzt auch auf Rechnern mit wenig Arbeitsspeicher bauen (Schalter SlimMigrations, siehe CONTRIBUTING.md). An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
+    version: '1.196.2', date: '2026-12-23', changes: [
+      {
+        en: 'Moves now use the piece letters of the interface language in the places that were still English: repertoire tree, trainer and hole finder, analysis board, endgame database, calculation mode, mistake trainer, guess-the-move, flashcards, e-book board, game reconstruction and puzzle hints. This affects German, Croatian and Hungarian; input and PGN stay English.',
+        de: 'Züge stehen jetzt auch dort in den Figurenbuchstaben der Oberflächensprache („Sf3“ statt „Nf3“), wo sie bisher englisch waren: Repertoire-Baum, -Trainer und Lochfinder, Analysebrett, Endspiel-Datenbank, Kalkulations-Modus, Fehlertrainer, Punktepartie, Karteikarten, E-Book-Brett, Partie-Rekonstruktion und Puzzle-Tipps. Das betrifft Deutsch, Kroatisch und Ungarisch; Eingabe und PGN bleiben englisch.',
+      },
+    ],
+  },
+  {
+    version: '1.196.1', date: '2026-12-23', changes: [
+      {
+        en: 'Documentation only: the working rules for contributors and tools were brought up to date (deployment, parallel working copies, design review). Nothing changes in the app.',
+        de: 'Nur Dokumentation: Die Arbeitsregeln für Mitwirkende und Werkzeuge sind wieder auf dem aktuellen Stand (Ausrollen, parallele Arbeitskopien, Design-Durchsicht). An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.196.0', date: '2026-12-22', changes: [
       {
         en: 'Course videos (internal): the server now keeps the short preview and the full video of a chapter apart. Nothing changes in what you see, and full videos are still only shown to accounts that have access to them.',
