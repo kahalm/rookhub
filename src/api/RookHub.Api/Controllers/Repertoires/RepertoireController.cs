@@ -104,6 +104,16 @@ public class RepertoireController : BaseApiController
         return Ok(await _similarity.FindAsync(GetUserId(), dto, ct));
     }
 
+    /// <summary>„Schreiben in“: macht das eigene Repertoire zum Schreibziel der Farbe(n) bzw. mit <c>none</c> zu keinem.
+    /// Fremd oder nur geteilt 404, Gegner-Vorbereitung 400 <c>write_target_prep</c>, gesperrt 409 <c>own_edits_locked</c>.</summary>
+    [HttpPut("{id:int}/write-target")]
+    public async Task<IActionResult> SetWriteTarget(int id, [FromBody] SetWriteTargetDto dto,
+        [FromServices] RepertoireWriteTargetService targets, CancellationToken ct)
+    {
+        await targets.SetAsync(GetUserId(), id, dto.Color!.Value, ct);
+        return NoContent();
+    }
+
     // ===== Einzelne Linie öffentlich teilen (Nur-Ansehen-Link /l/{token}) =====
 
     /// <summary>Öffentliche Sicht einer geteilten Linie über das Token — kein Login nötig.

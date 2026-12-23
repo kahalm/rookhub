@@ -8,6 +8,7 @@
 | POST | `/api/repertoires` | Neues Repertoire (`kind`: none/opening/middlegame/endgame) |
 | GET | `/api/repertoires/{id}` | Repertoire mit Dateien |
 | PUT | `/api/repertoires/{id}` | Metadaten ändern; `ownEditsLocked` = „Eigene Änderungen sperren“: Dateien von Hand hochladen (`POST …/files`) oder löschen (`DELETE …/files/{fileId}`) antwortet dann 409 `own_edits_locked`, Kurs-Aktualisierungen laufen weiter; allein geschickt ändert es `updatedAt` nicht |
+| PUT | `/api/repertoires/{id}/write-target` | „Schreiben in“: `{ color: "none" \| "w" \| "b" \| "both" }` (`writeTarget` in Liste und Detail, nur bei eigenen). Je Nutzer und Farbe höchstens ein Ziel, das bisherige verliert nur diese Farbe; `updatedAt` bleibt. Fremd/geteilt 404, „Prep: …“ 400 `write_target_prep`, gesperrt 409 `own_edits_locked`; Sperren nimmt das Ziel weg. 204 |
 | DELETE | `/api/repertoires/{id}` | Löschen |
 | POST | `/api/repertoires/{id}/files` | PGN hochladen (multipart, max 10 MB); `?splitLines=true` (1.174.0) zerlegt jede Partie mit Varianten in eine Partie je Linie (`PgnTreeMerger.ToLines`, siehe „Linien aus Baum“ unten), Antwort dann mit `lines`/`splitGames`/`droppedLines` |
 | GET | `/api/repertoires/{id}/files/{fileId}` | PGN herunterladen |

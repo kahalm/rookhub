@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace RookHub.Api.Models;
 
@@ -32,6 +33,12 @@ public class Repertoire
     /// <c>own_edits_locked</c>); Kurs-Aktualisierungen laufen weiter. Umschalten ändert <see cref="UpdatedAt"/> nicht.
     /// </summary>
     public bool OwnEditsLocked { get; set; }
+
+    /// <summary>
+    /// Für welche Trainingsfarben eigene Züge in dieses Repertoire geschrieben werden. Je Nutzer und Farbe höchstens eines
+    /// (<see cref="Services.Repertoires.RepertoireWriteTargetService"/>); Umschalten ändert <see cref="UpdatedAt"/> nicht.
+    /// </summary>
+    public RepertoireWriteTarget WriteTarget { get; set; }
 
     /// <summary>
     /// Version der Import-Pipeline (<see cref="Services.ImportPipeline"/>), mit der der Inhalt
@@ -82,4 +89,14 @@ public class Repertoire
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 
     public ICollection<RepertoireFile> Files { get; set; } = new List<RepertoireFile>();
+}
+
+/// <summary>Schreibziel als Bitmaske der Farben (<see cref="Repertoire.WriteTarget"/>). Die JSON-Werte spiegelt das Frontend.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<RepertoireWriteTarget>))]
+public enum RepertoireWriteTarget
+{
+    [JsonStringEnumMemberName("none")] None = 0,
+    [JsonStringEnumMemberName("w")] White = 1,
+    [JsonStringEnumMemberName("b")] Black = 2,
+    [JsonStringEnumMemberName("both")] Both = White | Black,
 }

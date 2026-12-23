@@ -98,7 +98,8 @@ public class RepertoireService
                 FileCount = r.Files.Count,
                 UseForExtension = r.UseForExtension,
                 ChessableCourseId = r.ChessableCourseId,
-                OwnEditsLocked = r.OwnEditsLocked
+                OwnEditsLocked = r.OwnEditsLocked,
+                WriteTarget = r.WriteTarget
             })
             .ToListAsync();
 
@@ -153,6 +154,7 @@ public class RepertoireService
         var ids = items.Select(i => i.Id).ToList();
         var stale = await _db.Repertoires
             .Where(r => ids.Contains(r.Id) && r.ImportVersion < ImportPipeline.CurrentVersion)
+            .Where(StaleContentRule.RepertoireCanBeStale)
             .Select(r => new
             {
                 r.Id,
@@ -209,6 +211,7 @@ public class RepertoireService
             ChessableCourseId = rep.ChessableCourseId,
             IsOwner = rep.UserId == userId,
             OwnEditsLocked = rep.UserId == userId && rep.OwnEditsLocked,
+            WriteTarget = rep.UserId == userId ? rep.WriteTarget : RepertoireWriteTarget.None,
             Opponent = RepertoireOpponentDto.Parse(rep.OpponentJson),
         };
     }
@@ -284,9 +287,16 @@ public class RepertoireService
         if (dto.UpdateChessableCourseId)
             rep.ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId;
         if (dto.OwnEditsLocked.HasValue) rep.OwnEditsLocked = dto.OwnEditsLocked.Value;
-        // Nur die Sperre umzuschalten ändert den Inhalt nicht: an UpdatedAt hängt der Stellungsindex.
-        if (dto.OwnEditsLocked is null
-            || _db.Entry(rep).Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(Repertoire.OwnEditsLocked)))
+        if (dto.OwnEditsLocked == true)
+        {
+            // Gesperrt ist kein Schreibziel. Immer mitschreiben, auch unverändert: eine gleichzeitige Wahl des Ziels
+            // (RepertoireWriteTargetService) hätte sonst nach dem Laden hier Bestand.
+            rep.WriteTarget = RepertoireWriteTarget.None;
+            _db.Entry(rep).Property(r => r.WriteTarget).IsModified = true;
+        }
+        // Sperre und Schreibziel ändern den Inhalt nicht: an UpdatedAt hängt der Stellungsindex.
+        if (dto.OwnEditsLocked is null || _db.Entry(rep).Properties.Any(p => p.IsModified
+                && p.Metadata.Name is not (nameof(Repertoire.OwnEditsLocked) or nameof(Repertoire.WriteTarget))))
             rep.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
@@ -313,7 +323,8 @@ public class RepertoireService
             FileCount = fileCount,
             UseForExtension = rep.UseForExtension,
             ChessableCourseId = rep.ChessableCourseId,
-            OwnEditsLocked = rep.OwnEditsLocked
+            OwnEditsLocked = rep.OwnEditsLocked,
+            WriteTarget = rep.WriteTarget
         };
     }
 

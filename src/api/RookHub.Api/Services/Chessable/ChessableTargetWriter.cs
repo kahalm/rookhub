@@ -69,8 +69,8 @@ internal sealed class ChessableTargetWriter
             await _db.SaveChangesAsync(ct); // Checkpoint: Repertoire-Anlage
         }
 
-        // Datei nur hochladen, wenn noch keine da ist (idempotent bei Resume).
-        if (!await _db.RepertoireFiles.AnyAsync(f => f.RepertoireId == repId, ct))
+        // Datei nur hochladen, wenn noch keine da ist (idempotent bei Resume). Die eigenen Züge sind keine Kursdatei.
+        if (!await _db.RepertoireFiles.AnyAsync(f => f.RepertoireId == repId && !f.IsOwnLines, ct))
         {
             using var ms = new MemoryStream(Encoding.UTF8.GetBytes(pgn));
             await _repertoires.UploadFileAsync(repId, import.UserId, ChessableImportTargets.RepertoireFileName(import.Bid), ms);
@@ -87,7 +87,8 @@ internal sealed class ChessableTargetWriter
     /// Geschwister-Pfad (eine Änderung an Ordnung/Fehlerbehandlung hätte nur einen Pfad erreicht).</summary>
     private async Task ReplaceRepertoireFileAsync(int repId, int userId, string fileName, string pgn, CancellationToken ct)
     {
-        var oldIds = await _db.RepertoireFiles.Where(f => f.RepertoireId == repId).Select(f => f.Id).ToListAsync(ct);
+        var oldIds = await _db.RepertoireFiles.Where(f => f.RepertoireId == repId && !f.IsOwnLines)
+            .Select(f => f.Id).ToListAsync(ct);
         using (var ms = new MemoryStream(Encoding.UTF8.GetBytes(pgn)))
             await _repertoires.UploadFileAsync(repId, userId, fileName, ms); // hebt ImportVersion + ChessableCourseId
         if (oldIds.Count > 0)

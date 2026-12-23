@@ -55,7 +55,7 @@ internal sealed class RepertoireCacheRebuild(AppDbContext db, ICachedLineSource?
         // Die Texte Datei für Datei, und nur Dateien, die überhaupt oids tragen (gespeicherte Markierung HasChessableOid).
         // Sie bleiben bis zum Schreiben getrackt — die EINES Repertoires; der Aufrufer leert den Tracker danach.
         var fileIds = await db.RepertoireFiles
-            .Where(f => f.RepertoireId == repertoireId && f.HasChessableOid)
+            .Where(f => f.RepertoireId == repertoireId && f.HasChessableOid && !f.IsOwnLines)
             .OrderBy(f => f.Id)
             .Select(f => f.Id)
             .ToListAsync(CancellationToken.None);

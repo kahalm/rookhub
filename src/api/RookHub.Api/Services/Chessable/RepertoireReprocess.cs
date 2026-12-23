@@ -48,6 +48,7 @@ internal sealed class RepertoireReprocess(AppDbContext db, ICourseReimporter che
     {
         var rows = await repertoires
             .Where(r => r.ImportVersion < ImportPipeline.CurrentVersion)
+            .Where(StaleContentRule.RepertoireCanBeStale)
             .Select(r => new
             {
                 r.Id, r.UserId, r.Name, r.ChessableCourseId,

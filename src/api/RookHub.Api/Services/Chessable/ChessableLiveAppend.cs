@@ -92,7 +92,8 @@ internal sealed class ChessableLiveAppend
             return new(ChessablePgnBlocks.Count(pgn), created.Id, target, 0);
         }
 
-        var file = rep.Files.FirstOrDefault(f => f.FileName == repFile) ?? rep.Files.FirstOrDefault();
+        var courseFiles = rep.Files.Where(f => !f.IsOwnLines).ToList();
+        var file = courseFiles.FirstOrDefault(f => f.FileName == repFile) ?? courseFiles.FirstOrDefault();
         if (file is null)
         {
             using var ms = new MemoryStream(Encoding.UTF8.GetBytes(pgn));
