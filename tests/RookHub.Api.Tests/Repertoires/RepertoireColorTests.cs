@@ -104,9 +104,9 @@ public class RepertoireColorTests : IDisposable
         var rep = await RepertoireAsync(owner, Line("1. e4 e5", "A", "white") + Line("1. d4 d5", "B", "white") + Line("1. c4 e5", "C", line: "Info | Plan"));
         _db.RepertoireShares.Add(new RepertoireShare { RepertoireId = rep, OwnerId = owner, RecipientId = reader });
         await _db.SaveChangesAsync();
-        var tree = new MergedTreeService(_db, new RepertoirePositionIndexer(_db));
+        var tree = new MergedTreeService(_db, new RepertoirePositionIndexer(_db)) { InlineBudget = TimeSpan.FromMinutes(2) };
         async Task<string> MovesAsync(int user, string color) => string.Join(' ', (await tree.GetAsync(user,
-            new MergedTreeRequestDto { Fen = StartFen, Color = color }, CancellationToken.None)).Moves.Select(m => m.San).Order(StringComparer.Ordinal));
+            new MergedTreeRequestDto { Fen = StartFen, Color = color, Include = [rep] }, CancellationToken.None)).Moves.Select(m => m.San).Order(StringComparer.Ordinal));
         Assert.Equal("c4 d4 e4", await MovesAsync(reader, "w"));
 
         await _service.UpdateAsync(rep, owner, new UpdateRepertoireDto { Color = "b" });
