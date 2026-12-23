@@ -12,6 +12,7 @@ import {
 } from '../../repertoire/repertoire-explorer.service';
 import { plyOfFen } from '../../explorer/explorer-game.util';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 export type GamesSource = 'library' | 'mine' | 'lichess' | 'masters';
 export const GAMES_SOURCES: readonly GamesSource[] = ['library', 'mine', 'lichess', 'masters'];
@@ -30,7 +31,10 @@ interface FetchResult { rows: GameRow[]; total: number | null; capped: boolean; 
 interface GameRow {
   key: string;
   players: string;
+  /** Ergebnis, Jahr, Turnier — bleibt, wie es ist („Rd1“ im Turniernamen ist eine Runde, kein Turmzug). */
   meta: string;
+  /** Der nächste Zug mit Nummer, englisch; erst die Anzeige setzt die Figurenbuchstaben. */
+  next: string;
   /** Interner Link (RookHub-Seite); `null` = keine Seite. */
   link: string | null;
   queryParams: Record<string, number> | null;
@@ -48,7 +52,7 @@ interface GameRow {
   selector: 'app-position-games',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe, SanPipe],
   template: `
     <div class="pg">
       <div class="pg-sources" role="radiogroup" [attr.aria-label]="'positionGames.source' | translate">
@@ -109,7 +113,7 @@ interface GameRow {
                 <a class="pg-ext" [href]="r.external" target="_blank" rel="noopener" [attr.aria-label]="'games.masterGame.onLichess' | translate"
                    [title]="'games.masterGame.onLichess' | translate"><mat-icon>open_in_new</mat-icon></a>
               }
-              <span class="pg-meta">{{ r.meta }}</span>
+              <span class="pg-meta">{{ r.meta }}@if (r.next) {{{ r.meta ? ' · ' : '' }}{{ r.next | san:'text' }}}</span>
             </li>
           }
         </ul>
@@ -278,15 +282,16 @@ function name(n: string | null, elo: number | null): string {
   return elo ? `${who} (${elo})` : who;
 }
 
-/** RookHub-Partie → Zeile. Halbzug der Stellung → „nach 12. … Sf6" steht als Zug-Hinweis in der Meta-Zeile. */
+/** RookHub-Partie → Zeile. Halbzug der Stellung → „nach 12. … Sf6" steht als Zug-Hinweis hinter der Meta-Zeile. */
 export function libraryRow(g: PositionGame, src: 'library' | 'mine'): GameRow {
   const moveNo = Math.floor(g.ply / 2) + 1;
   const next = g.nextSan ? `${moveNo}${g.ply % 2 === 0 ? '.' : '…'} ${g.nextSan}` : '';
-  const meta = [g.result, g.year, g.event, next].filter(x => x != null && x !== '').join(' · ');
+  const meta = [g.result, g.year, g.event].filter(x => x != null && x !== '').join(' · ');
   return {
     key: `${src}:${g.id}`,
     players: `${name(g.white, g.whiteElo)} – ${name(g.black, g.blackElo)}`,
     meta,
+    next,
     link: g.path,
     queryParams: g.path ? { ply: g.ply } : null,
     external: null,
@@ -300,6 +305,7 @@ export function explorerRow(g: ExplorerGame, ply: number): GameRow {
     key: `x:${g.id}`,
     players: `${name(g.white, g.whiteRating)} – ${name(g.black, g.blackRating)}`,
     meta: [res, g.date].filter(Boolean).join(' · '),
+    next: '',
     link: g.url ? `/explorer/game/lichess/${g.id}` : g.path ?? null,
     queryParams: g.url || g.path ? { ply } : null,
     external: g.url,

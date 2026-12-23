@@ -9,6 +9,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   CalcEval, CalcGlyph, CalcLine, CalcNode, CalcTree, evalNameKey, glyphNameKey, lines, plyPrefix,
 } from './calc-tree.util';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 /**
  * Die „Visualisierung" des Kalkulations-Modus: die eingeklickten Linien als Notation.
@@ -23,7 +24,7 @@ import {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-calc-lines',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective, TranslatePipe],
+  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective, TranslatePipe, SanPipe],
   template: `
     <div class="calc-lines">
       <div class="cl-head">
@@ -63,7 +64,7 @@ import {
                           [class.cl-move--shared]="$index < line.sharedPrefix"
                           [class.cl-move--cursor]="move.id === cursorId"
                           (click)="selectNode.emit(move.id)">
-                    <span class="cl-num" *ngIf="prefixFor($index)">{{ prefixFor($index) }}</span>{{ move.san
+                    <span class="cl-num" *ngIf="prefixFor($index)">{{ prefixFor($index) }}</span>{{ move.san | san
                     }}<span class="cl-glyph" *ngIf="move.glyph"
                             [attr.title]="glyphName(move.glyph!)">{{ move.glyph }}</span
                     ><span class="cl-eval" *ngIf="move.evaluation"

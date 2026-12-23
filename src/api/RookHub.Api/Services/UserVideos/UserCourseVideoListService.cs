@@ -12,7 +12,7 @@ namespace RookHub.Api.Services.UserVideos;
 /// Video-Listen der Kurse (<see cref="UserCourseVideoList"/>, 1.190.0). Jeder Zugriff ist an das aufrufende Konto gebunden; Inhalte
 /// (Vimeo-Kennungen) werden nie geloggt und nirgends sonst ausgegeben. Gesicherte Videos und Abspielstände bleiben unberührt.
 /// </summary>
-public sealed class UserCourseVideoListService(AppDbContext db)
+public sealed class UserCourseVideoListService(AppDbContext db, CourseVideoNumberStore numbers)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -41,6 +41,7 @@ public sealed class UserCourseVideoListService(AppDbContext db)
         var (s, c) = Key(dto.Source, dto.CourseId);
         var chapters = CleanChapters(dto.Chapters);
         var items = CleanItems(dto.Items);
+        var reported = items.Select(CourseVideoNumberStore.ToItem).ToList();   // vor Apply: das ergänzt ältere Kennungen des Kontos
         for (var attempt = 0; ; attempt++)
         {
             var row = await db.UserCourseVideoLists.FirstOrDefaultAsync(l => l.UserId == userId && l.Source == s && l.CourseId == c, ct);
@@ -52,12 +53,46 @@ public sealed class UserCourseVideoListService(AppDbContext db)
             try
             {
                 await db.SaveChangesAsync(ct);
-                return new CourseVideoListSavedDto(row.Complete, row.VideoCount, row.UpdatedAt);
             }
             catch (DbUpdateException) when (attempt == 0 && db.Entry(row).State == EntityState.Added)
             {
                 db.Entry(row).State = EntityState.Detached;   // zwei Tabs zugleich: die andere Anfrage hat die Zeile angelegt
+                continue;
             }
+            await ShareAsync(userId, row, chapters, reported, ct);
+            return new CourseVideoListSavedDto(row.Complete, row.VideoCount, row.UpdatedAt);
+        }
+    }
+
+    /// <summary>
+    /// Gemeldete Kennungen in die gemeinsame Ablage (1.196.0, <see cref="CourseVideoNumberStore"/>) — nur hinein, nie heraus. Konten mit
+    /// ungewöhnlich vielen Listen tragen nichts mehr bei (Schutz vor Auffüllen mit erfundenen Kursen).
+    /// </summary>
+    private async Task ShareAsync(int userId, UserCourseVideoList row, List<CourseVideoChapterDto> chapters, List<CourseVideoNumberRules.Item> items,
+        CancellationToken ct)
+    {
+        if (await db.UserCourseVideoLists.CountAsync(l => l.UserId == userId, ct) > CourseVideoNumberStore.MaxListsPerAccount) return;
+        var guest = await db.AppUsers.Where(u => u.Id == userId).Select(u => u.IsGuest).FirstOrDefaultAsync(ct);
+        await numbers.RecordListAsync(row.Id, guest, row.Source, row.CourseId, chapters, items, ct);
+    }
+
+    /// <summary>Fülllauf der gemeinsamen Ablage: alle Kurse, zu denen es gespeicherte Listen gibt (ohne Kontobezug).</summary>
+    internal async Task<List<(string Source, string CourseId)>> StoredCoursesAsync(CancellationToken ct)
+        => (await db.UserCourseVideoLists.Select(l => new { l.Source, l.CourseId }).Distinct().ToListAsync(ct))
+            .Select(l => (l.Source, l.CourseId)).ToList();
+
+    /// <summary>Fülllauf: gespeicherte Listen EINES Kurses nachtragen, je Konto höchstens einmal gezählt. Nur hinein, nie heraus.</summary>
+    internal async Task ShareStoredAsync(string source, string courseId, bool save, CancellationToken ct)
+    {
+        var lists = await db.UserCourseVideoLists.Where(l => l.Source == source && l.CourseId == courseId)
+            .OrderBy(l => l.Id).Select(l => new { l.Id, l.UserId, l.User!.IsGuest }).ToListAsync(ct);
+        foreach (var l in lists)
+        {
+            if (await db.UserCourseVideoLists.CountAsync(x => x.UserId == l.UserId, ct) > CourseVideoNumberStore.MaxListsPerAccount) continue;
+            var json = await db.UserCourseVideoLists.Where(x => x.Id == l.Id).Select(x => new { x.ChaptersJson, x.ItemsJson }).FirstOrDefaultAsync(ct);
+            if (json is null) continue;
+            await numbers.BackfillListAsync(l.Id, l.IsGuest, source, courseId, Read<CourseVideoChapterDto>(json.ChaptersJson),
+                Read<CourseVideoItemDto>(json.ItemsJson).Select(CourseVideoNumberStore.ToItem).ToList(), save, ct);
         }
     }
 

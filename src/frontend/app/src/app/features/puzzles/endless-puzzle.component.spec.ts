@@ -123,7 +123,7 @@ function makeComponent(params: Record<string, string> = {}, solveMode: any = mak
   const router: any = { navigate: jasmine.createSpy('navigate') };
   const route: any = { snapshot: { queryParamMap: { get: (k: string) => params[k] ?? null } } };
   const dialog: any = {};
-  const translate: any = { instant: (k: string) => k };
+  const translate: any = { instant: (k: string) => k, currentLang: () => 'en' };
   const snackBar: any = { info: jasmine.createSpy('info') };
   const offlineQueue: any = { enqueue: jasmine.createSpy('enqueue'), sendBefore: (_u: string, load: () => void) => load(), has: () => false };
   const longSolve: any = { resolve: (s: number) => sub(s), leave: () => {} };

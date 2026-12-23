@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { applyUci } from './puzzle-move.util';
+import { localizeSan } from '../../shared/chess/keyboard-move.util';
 
 /** Klassifikation des ersten Löserzugs für die on-the-fly-Tipps der Standard-Puzzles. */
 export interface FirstMoveHint {
@@ -76,11 +77,13 @@ export function classifyStandardFirstMove(fen: string, movesStr: string): FirstM
  * Baut die 3 gestuften Tipp-Strings (Stufe 1 Zugtyp Schach/Schlag/ruhig → Stufe 2 ziehende Figur →
  * Stufe 3 SAN) aus einer Zug-Klassifikation. Identisch von Standard-/Endless-/Buch-Solver genutzt.
  * `t` ist die Übersetzungsfunktion der Komponente (`(key, params?) => translate.instant(key, params)`),
- * damit die Util frei von Angular-Abhängigkeiten bleibt. Leere Liste bei fehlender Klassifikation.
+ * damit die Util frei von Angular-Abhängigkeiten bleibt. `lang` = Oberflächensprache für die Figurenbuchstaben
+ * in Stufe 3 (DESIGN 5.14). Leere Liste bei fehlender Klassifikation.
  */
 export function buildStagedHints(
   hint: FirstMoveHint | null,
   t: (key: string, params?: object) => string,
+  lang: string | null | undefined,
 ): string[] {
   if (!hint) return [];
   const tier1 = hint.type === 'check' ? t('puzzles.hints.t1Check')
@@ -88,5 +91,5 @@ export function buildStagedHints(
     : t('puzzles.hints.t1Quiet');
   const PIECE: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const piece = t('puzzles.hints.pieces.' + (PIECE[hint.pieceType] ?? 'piece'));
-  return [tier1, t('puzzles.hints.t2Piece', { piece }), t('puzzles.hints.t3Move', { move: hint.san })];
+  return [tier1, t('puzzles.hints.t2Piece', { piece }), t('puzzles.hints.t3Move', { move: localizeSan(hint.san, lang) })];
 }

@@ -6,6 +6,7 @@ import {
   TABLEBASE_MAX_PIECES, TablebaseCategory, TablebaseMove, TablebaseResult, TablebaseService, tablebasePieceCount,
 } from './tablebase.service';
 import { whiteToMove as fenWhiteToMove } from '../../shared/chess/fen-side';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /** Was die Tablebase für die Bewertungsleiste sagt — Weiß-Sicht; `fen` = für welche Stellung. */
 export interface TablebaseVerdict { fen: string; whiteHeight: number; text: string; }
@@ -26,7 +27,7 @@ const LOSING: ReadonlySet<TablebaseCategory> = new Set(['loss']);
   selector: 'app-tablebase-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, TranslatePipe],
+  imports: [MatIconModule, TranslatePipe, SanPipe],
   template: `
     @if (applies()) {
       <section class="tb">
@@ -48,7 +49,7 @@ const LOSING: ReadonlySet<TablebaseCategory> = new Set(['loss']);
           <div class="moves">
             @for (m of result()!.moves; track m.uci) {
               <button type="button" class="move" [class]="'move ' + tone(m.category)" (click)="playSan.emit(m.san)">
-                <span class="san">{{ m.san }}</span>
+                <span class="san">{{ m.san | san }}</span>
                 <span class="res">{{ ('analysis.tablebase.cat.' + m.category) | translate }}</span>
                 @if (moveDistance(m); as d) { <span class="d">{{ d.key | translate: { n: d.n } }}</span> }
               </button>

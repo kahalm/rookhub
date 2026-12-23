@@ -45,7 +45,7 @@ function makeComponent(params: Record<string, string> = {}, solveMode: any = mak
   const snackbar: any = { success: () => {}, info: () => {} };
   const challengeService: any = { send: () => ({ subscribe: () => {} }), resolve: () => ({ subscribe: () => {} }) };
   const revengeService: any = { recordResult: () => ({ subscribe: () => {} }) };
-  const translate: any = { instant: (k: string) => k };
+  const translate: any = { instant: (k: string) => k, currentLang: () => 'en' };
   const http: any = { get: () => ({ subscribe: () => {} }) };
   const longSolve: any = { resolve: (s: number) => of(s), leave: () => {} };
   const favorites: any = { contains: () => of(false), add: () => of(true), remove: () => of(false), count: () => of(0), list: () => of([]) };

@@ -18,6 +18,7 @@ import { BoardFullscreenButtonComponent } from '../../../shared/fullscreen/board
 import { CourseLanguageService } from '../course-language.service';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
 import { pgnHeaderText } from '../../../shared/pgn-viewer/pgn-header.util';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 /**
  * Druckansicht „Flashcards": je Kurs-Linie eine Karteikarte — VORN die Endstellung mit den
@@ -40,7 +41,7 @@ import { pgnHeaderText } from '../../../shared/pgn-viewer/pgn-header.util';
   standalone: true,
   imports: [
     CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
-    IconLabelDirective, TranslatePipe, FlashcardBoardComponent, BoardFullscreenButtonComponent,
+    IconLabelDirective, TranslatePipe, SanPipe, FlashcardBoardComponent, BoardFullscreenButtonComponent,
   ],
   templateUrl: './flashcards.component.html',
   styleUrls: ['./flashcards.component.scss'],

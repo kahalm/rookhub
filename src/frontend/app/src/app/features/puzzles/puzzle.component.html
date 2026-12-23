@@ -108,7 +108,7 @@
                 <span class="board-hint-countdown">{{ 'solver.viz.countdown' | translate:{ seconds: vizCountdownSeconds } }}</span>
               }
               @if (vizMoveHtml) {
-                <span [innerHTML]="vizMoveHtml"></span>
+                <span [innerHTML]="vizMoveHtml | san:'text'"></span>
               } @else {
                 <span class="board-hint-tomove">
                   <span class="tomove-dot" [class.black]="turnColor === 'black'"></span>
