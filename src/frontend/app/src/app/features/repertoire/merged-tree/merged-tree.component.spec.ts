@@ -89,7 +89,8 @@ describe('MergedTreeComponent', () => {
   const lastCall = () => mergedTree.calls.mostRecent().args as [string, RepertoireScope];
 
   afterEach(() => { localStorage.removeItem('rh.repertoire.treeArrows'); localStorage.removeItem('rh.repertoire.treeSort');
-    localStorage.removeItem('rh.repertoire.treeDatabaseMoves'); localStorage.removeItem('rookhub_explorer_settings'); });
+    localStorage.removeItem('rh.repertoire.treeDatabaseMoves'); localStorage.removeItem('rh.repertoire.treeTrainMode');
+    localStorage.removeItem('rookhub_explorer_settings'); });
 
   it('öffnet mit der Grundstellung, ein Klick spielt den Zug und schreibt ihn in die Adresse', fakeAsync(() => {
     setup(); open();
@@ -334,7 +335,18 @@ describe('MergedTreeComponent', () => {
     expect(calls).toHaveBeenCalledTimes(1);
   }));
 
-  const repeatButton = () => el().querySelector<HTMLButtonElement>('.repeat-lines');
+  /** Öffnet „Ab hier trainieren“ (falls nötig) und liefert den Eintrag dieser Art. */
+  function modeItem(mode: 'lines' | 'positions'): HTMLButtonElement | null {
+    if (!document.querySelector('.mat-mdc-menu-panel')) {
+      const trigger = el().querySelector<HTMLButtonElement>('.train-here');
+      if (!trigger) return null;
+      trigger.click(); settle();
+    }
+    return document.querySelector<HTMLButtonElement>(`.mat-mdc-menu-panel .train-${mode}`);
+  }
+  const repeatButton = () => modeItem('lines');
+  const menuModes = () => { modeItem('positions');
+    return [...document.querySelectorAll('.mat-mdc-menu-panel button')].map(b => b.classList.contains('train-lines') ? 'lines' : 'positions'); };
   const withLines = (...counts: number[]) => () =>
     of(res([mv('e4', 'e2e4')], { repertoires: counts.map((mainlineCount, i) => rep(i + 1, { mainlineCount })) }));
   /** Navigationen erst ab hier mitschreiben: die Seite selbst navigiert auch. */
@@ -403,6 +415,39 @@ describe('MergedTreeComponent', () => {
     expect(navigate).not.toHaveBeenCalled();
     slow.next(res([], { repertoires: [rep(1, { mainlineCount: 2 })] })); settle();
     expect(repeatButton()).not.toBeNull();
+  }));
+
+  it('„Ab hier trainieren“ bietet beide Arten, die zuletzt benutzte vorn', fakeAsync(() => {
+    setup();
+    mergedTree.and.callFake(withLines(4));
+    open('?moves=e4&color=b');
+    expect(menuModes()).toEqual(['positions', 'lines']);
+    spyNavigate();
+    modeItem('lines')!.click(); settle();
+    expect(localStorage.getItem('rh.repertoire.treeTrainMode')).toBe('lines');
+    expect(menuModes()).toEqual(['lines', 'positions']);
+  }));
+
+  it('„Stellungen üben“ öffnet die Übungsseite mit Zugpfad und Farbe', fakeAsync(() => {
+    setup(); open('?moves=e4&color=b');
+    expect(menuModes()).withContext('keine Hauptlinie: nur diese Art').toEqual(['positions']);
+    const navigate = spyNavigate();
+    modeItem('positions')!.click(); settle();
+    expect(navigate).toHaveBeenCalledOnceWith(['/repertoires/tree/train'], { queryParams: { moves: 'e4', color: 'b' } });
+  }));
+
+  it('ohne übbaren Zug bleibt nur „Linien wiederholen“, ohne beides fehlt der Knopf', fakeAsync(() => {
+    setup();
+    mergedTree.and.returnValue(of(res([mv('e4', 'e2e4', { variationOnly: true })], { repertoires: [rep(1, { mainlineCount: 2 })] })));
+    open();
+    expect(menuModes()).toEqual(['lines']);
+  }));
+
+  it('am Ende des Baums ohne Hauptlinie gibt es „Ab hier trainieren“ nicht', fakeAsync(() => {
+    setup();
+    mergedTree.and.returnValue(of(res([])));
+    open('?moves=e4');
+    expect(el().querySelector('.train-here')).toBeNull();
   }));
 
   it('„Linien dieser Stellung“ erst nach dem ersten Zug', fakeAsync(() => {

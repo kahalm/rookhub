@@ -137,6 +137,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rh.repertoire.treeArrows', 'Baum-Pfeile'),
   d('rh.repertoire.treeSort', 'Gesamtbaum: Reihenfolge der Züge'),
   d('rh.repertoire.treeDatabaseMoves', 'Gesamtbaum: Datenbankzüge zeigen'),
+  d('rh.repertoire.treeTrainMode', 'Gesamtbaum: zuletzt benutzte Trainingsart'),
   d('rh.adminEngines.machines', 'Admin „Engines“: auf-/zugeklappte Maschinen je Betrachter'),
   d('rh-kids-stars-free', 'KidHub: Figur und Zahl im freien Spiel'),
   d('lh-auto-my-games', 'LeagueHub: eigene Partien automatisch'),

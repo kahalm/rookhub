@@ -1703,10 +1703,16 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   fertig“ hinter „Im Analysebrett öffnen“ (nicht während der Abfrage). Offline: Raum gesperrt mit Grund als zweite Zeile,
   Link wird Analysebrett-Link. Ein Link, den erst der Server liefert, geht am Handy ins Teilen-Blatt, am PC in den
   Link-Dialog mit QR-Code (Besitzer) bzw. als Snackbar mit „Kopieren“ (5.7, kein ungefragtes Schreiben).
-- Gesamtbaum, **Linien wiederholen**: Primärknopf (`replay`, ≥ 44 px) in einer eigenen Zeile zwischen Zugbaum und „Linien
-  dieser Stellung“; die Zeile nimmt später weitere Trainingsarten auf. Ohne passende Linie und während eine Stellung lädt, fehlt
-  er. Bei mehreren Repertoires ein Auswahlfenster (560 px): je Repertoire ein Rahmenknopf über die volle Breite (≥ 44 px) mit
-  Name links und „bis zu N Linien“ leise rechts; ein Klick startet.
+- Gesamtbaum, **Ab hier trainieren**: Primärknopf (`fitness_center`, ≥ 44 px) in einer eigenen Zeile zwischen Zugbaum und „Linien
+  dieser Stellung“; er öffnet ein `mat-menu` mit „Stellungen üben“ (`quiz`) und „Linien wiederholen“ (`replay`), die zuletzt
+  benutzte Art zuerst. Was an der Stellung nicht geht, steht nicht im Menü; ohne beides und während eine Stellung lädt, fehlt
+  der Knopf. „Linien wiederholen“ fragt bei mehreren Repertoires in einem Auswahlfenster (560 px): je Repertoire ein
+  Rahmenknopf über die volle Breite (≥ 44 px) mit Name links und „bis zu N Linien“ leise rechts; ein Klick startet.
+- **Stellungen üben** (`/repertoires/tree/train`): Kopf mit Zurück-Pfeil zum Gesamtbaum (gleiche Züge und Farbe), darunter leise
+  „Hier wird kein Lernstand gespeichert.“, bei noch eingelesenen Repertoires eine zweite Hinweiszeile. Brett links, rechts eine
+  Zustandszeile (richtig grün, falsch rot, nur-Variante in Warnfarbe, stets mit Text) und darunter die Knöpfe (≥ 44 px);
+  unter 900 px untereinander. Am Ende Zahl der Fragen und Fehler, je falscher Stellung eine Zeile mit den richtigen Zügen und
+  „Ansehen“ (Analysebrett im neuen Tab), „Nochmal üben“ als Primärknopf.
 - Repertoire-Trainer, **Linien wiederholen** (`?position=`): unter der Kopfleiste eine Filterzeile „Linien mit dieser
   Stellung · N“ mit ✕ (Symbolknopf) und rechts, nur wenn Linien fällig sind, der Schalter „nur fällige“ (Rahmenknopf mit
   `aria-pressed` wie „Kommentare zeigen“). Ende und Leerzustand: ein Primärknopf „Weiter mit „<Repertoire>““, nach dem
@@ -2324,6 +2330,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-23 | offen | RookHub, Gesamtbaum: statt „Linien wiederholen“ der Primärknopf „Ab hier trainieren“ mit Menü beider Arten (zuletzt benutzte zuerst); neue Seite „Stellungen üben“ (8.1) | Ab einer Stellung auch quer durch alle gewählten Repertoires üben, ohne Lernstand | Issue #6 |
 | 2026-12-23 | offen | Gesamtbaum: Primärknopf „Linien wiederholen“ unter dem Zugbaum, bei mehreren Repertoires Auswahlfenster mit „bis zu N Linien“ (8.1) | Aus dem Baum direkt die Linien dieser Stellung trainieren; die Zahl ist nur eine Obergrenze | Issue #6 |
 | 2026-12-23 | offen | RookHub, Repertoire-Trainer „Linien wiederholen“: Filterzeile mit ✕ und „nur fällige“, am Ende „Weiter mit …“ bzw. „Zurück zum Gesamtbaum“ (8.1) | Ab einer Stellung des Gesamtbaums gezielt trainieren | Issue #6 |
 | 2026-12-22 | offen | Gesamtbaum: Umschaltknopf „Datenbankzüge“ und ⚙ für die Zugstatistik (8.1) | Lücken direkt im Baum sehen, Elo und Tempo ohne Umweg über den Lochfinder wählen | Nutzerwunsch 22.12. |

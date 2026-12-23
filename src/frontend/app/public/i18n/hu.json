@@ -1325,7 +1325,33 @@
       "repeatChoose": "Melyik repertoárral kezded?",
       "repeatCount": "legfeljebb {{count}} vonal",
       "repeatCountOne": "legfeljebb {{count}} vonal",
-      "repeatHint": "Utána igény szerint folytathatod a többivel."
+      "repeatHint": "Utána igény szerint folytathatod a többivel.",
+      "trainHere": "Gyakorlás innen",
+      "practise": "Állások gyakorlása",
+      "train": {
+        "noProgress": "Itt nem mentődik tanulási eredmény.",
+        "pending": "{{count}} repertoár beolvasása még tart. Hiányos fán gyakorolsz.",
+        "pendingOne": "{{count}} repertoár beolvasása még tart. Hiányos fán gyakorolsz.",
+        "back": "Vissza az összevont fához",
+        "opponent": "Az ellenfél lép …",
+        "yourTurn": "Te lépsz.",
+        "good": "Helyes.",
+        "transposition": "Helyes. A lépés ismert állásba vezet.",
+        "wrong": "Ez a lépés nincs benne a kiválasztásodban.",
+        "variationOnly": "Ez a lépés csak egy változatban szerepel. Lépj mást.",
+        "solution": "A helyes lépés: {{moves}}",
+        "retry": "Újra",
+        "showSolution": "Megoldás mutatása",
+        "next": "Tovább",
+        "finish": "Befejezés",
+        "pathEnd": "Itt véget ér az út.",
+        "done": "A gyakorlás véget ért",
+        "questions": "Kérdések: {{count}}",
+        "mistakes": "Hibák: {{count}}",
+        "wrongPositions": "Elhibázott állások",
+        "view": "Megnézem",
+        "again": "Újragyakorlás"
+      }
     }
   },
   "tournaments": {

@@ -1700,7 +1700,33 @@
       "repeatChoose": "Which repertoire first?",
       "repeatCount": "up to {{count}} lines",
       "repeatCountOne": "up to {{count}} line",
-      "repeatHint": "Afterwards you can continue with the others."
+      "repeatHint": "Afterwards you can continue with the others.",
+      "trainHere": "Train from here",
+      "practise": "Practise positions",
+      "train": {
+        "noProgress": "No learning progress is saved here.",
+        "pending": "{{count}} repertoires are still being read in. You are practising against an incomplete tree.",
+        "pendingOne": "{{count}} repertoire is still being read in. You are practising against an incomplete tree.",
+        "back": "Back to the combined tree",
+        "opponent": "Your opponent is moving …",
+        "yourTurn": "Your move.",
+        "good": "Correct.",
+        "transposition": "Correct. The move reaches a known position.",
+        "wrong": "This move is not in your selection.",
+        "variationOnly": "This move only appears in a sideline. Play a different one.",
+        "solution": "Correct: {{moves}}",
+        "retry": "Try again",
+        "showSolution": "Show solution",
+        "next": "Continue",
+        "finish": "Finish",
+        "pathEnd": "This path ends here.",
+        "done": "Session finished",
+        "questions": "Questions: {{count}}",
+        "mistakes": "Mistakes: {{count}}",
+        "wrongPositions": "Missed positions",
+        "view": "View",
+        "again": "Practise these again"
+      }
     }
   },
   "tournaments": {

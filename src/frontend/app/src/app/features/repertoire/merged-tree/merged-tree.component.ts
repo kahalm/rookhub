@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -39,7 +40,7 @@ import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.componen
 import { openTrainLinesDialog } from './train-lines-dialog.component';
 import {
   DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readTreeSort,
-  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort,
+  replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort, TrainMode, readTrainMode, writeTrainMode,
 } from './merged-tree.util';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
@@ -62,7 +63,7 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
   selector: 'app-merged-tree',
   standalone: true,
   imports: [
-    RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
+    RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService],
@@ -174,6 +175,18 @@ export class MergedTreeComponent implements OnInit {
   /** Gewählte Repertoires mit Hauptlinien durch die Stellung. Solange die neue lädt: keine. */
   readonly trainTargets = computed((): readonly MergedTreeRepertoire[] =>
     this.stale() ? [] : this.answer()!.result.repertoires.filter(r => r.selected && r.mainlineCount > 0));
+
+  /** „Stellungen üben“ braucht einen Zug, der nicht nur in einer Variante steht. */
+  private readonly canPractise = computed(() =>
+    !this.stale() && this.selectedIds().size > 0 && this.answer()!.result.moves.some(m => !m.variationOnly));
+
+  private readonly lastTrainMode = signal(readTrainMode());
+
+  /** Was „Ab hier trainieren“ hier anbietet, die zuletzt benutzte Art zuerst. */
+  readonly trainModes = computed((): readonly TrainMode[] => {
+    const order: TrainMode[] = this.lastTrainMode() === 'lines' ? ['lines', 'positions'] : ['positions', 'lines'];
+    return order.filter(mode => mode === 'lines' ? this.trainTargets().length > 0 : this.canPractise());
+  });
 
   /** Gewählte Repertoires, die der Server noch in den Stellungsindex einbaut. */
   readonly pendingCount = computed(() =>
@@ -318,6 +331,19 @@ export class MergedTreeComponent implements OnInit {
         const scope = this.scope();
         if (selected && scope) this.changeScope(scopeForSelection(all, selected, scope.color));
       });
+  }
+
+  train(mode: TrainMode): void {
+    this.lastTrainMode.set(mode);
+    writeTrainMode(mode);
+    if (mode === 'lines') this.repeatLines(); else this.practisePositions();
+  }
+
+  /** „Stellungen üben“: ab dieser Stellung quer durch die Auswahl. */
+  private practisePositions(): void {
+    if (this.target.length !== this.steps().length) return;
+    const moves = movesParam(this.steps().map(s => s.san)) || null;
+    this.router.navigate(['/repertoires/tree/train'], { queryParams: { moves, color: this.scope()!.color } });
   }
 
   /** „Linien wiederholen“: der Trainer mit den Linien durch diese Stellung; bei mehreren Repertoires wählt man das erste. */

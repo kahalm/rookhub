@@ -1700,7 +1700,33 @@
       "repeatChoose": "Koji repertoar prvo?",
       "repeatCount": "do {{count}} linija",
       "repeatCountOne": "do {{count}} linije",
-      "repeatHint": "Zatim po želji možeš nastaviti s ostalima."
+      "repeatHint": "Zatim po želji možeš nastaviti s ostalima.",
+      "trainHere": "Treniraj odavde",
+      "practise": "Vježbaj pozicije",
+      "train": {
+        "noProgress": "Ovdje se napredak učenja ne sprema.",
+        "pending": "Repertoari koji se još učitavaju: {{count}}. Vježbaš na nepotpunom stablu.",
+        "pendingOne": "{{count}} repertoar se još učitava. Vježbaš na nepotpunom stablu.",
+        "back": "Natrag na zajedničko stablo",
+        "opponent": "Protivnik vuče potez …",
+        "yourTurn": "Ti si na potezu.",
+        "good": "Točno.",
+        "transposition": "Točno. Potez vodi u poznatu poziciju.",
+        "wrong": "Ovaj potez nije u tvom odabiru.",
+        "variationOnly": "Ovaj potez postoji samo u varijanti. Odigraj drugi.",
+        "solution": "Točno je: {{moves}}",
+        "retry": "Ponovno",
+        "showSolution": "Prikaži rješenje",
+        "next": "Dalje",
+        "finish": "Završi",
+        "pathEnd": "Ovdje put završava.",
+        "done": "Vježba je završena",
+        "questions": "Pitanja: {{count}}",
+        "mistakes": "Pogreške: {{count}}",
+        "wrongPositions": "Promašene pozicije",
+        "view": "Pogledaj",
+        "again": "Ponovi vježbu"
+      }
     }
   },
   "tournaments": {

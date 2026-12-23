@@ -88,6 +88,14 @@ const DATABASE_MOVES_KEY = 'rh.repertoire.treeDatabaseMoves';
 export function readDatabaseMovesOn(): boolean { return readRaw(localStore(), DATABASE_MOVES_KEY) === '1'; }
 export function writeDatabaseMovesOn(on: boolean): void { writeRaw(localStore(), DATABASE_MOVES_KEY, on ? '1' : '0'); }
 
+/** Die Arten „Ab hier trainieren“: Stellungen quer durch den Baum oder die Linien eines Repertoires. */
+export type TrainMode = 'positions' | 'lines';
+
+/** Gerät merkt sich die zuletzt benutzte Art; sie steht im Menü vorn. */
+const TRAIN_MODE_KEY = 'rh.repertoire.treeTrainMode';
+export function readTrainMode(): TrainMode { return readRaw(localStore(), TRAIN_MODE_KEY) === 'lines' ? 'lines' : 'positions'; }
+export function writeTrainMode(mode: TrainMode): void { writeRaw(localStore(), TRAIN_MODE_KEY, mode); }
+
 /** Gespielte Züge, die `known` nicht enthält: ab `thresholdPercent` Anteil an der Stellung, die häufigsten zuerst. */
 export function missingDatabaseMoves(known: readonly { san: string }[], popularity: ExplorerPosition | null, thresholdPercent: number): string[] {
   if (!popularity || popularity.total <= 0) return [];

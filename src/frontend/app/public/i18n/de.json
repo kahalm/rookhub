@@ -1700,7 +1700,33 @@
       "repeatChoose": "Welches Repertoire zuerst?",
       "repeatCount": "bis zu {{count}} Linien",
       "repeatCountOne": "bis zu {{count}} Linie",
-      "repeatHint": "Danach geht es auf Wunsch mit den übrigen weiter."
+      "repeatHint": "Danach geht es auf Wunsch mit den übrigen weiter.",
+      "trainHere": "Ab hier trainieren",
+      "practise": "Stellungen üben",
+      "train": {
+        "noProgress": "Hier wird kein Lernstand gespeichert.",
+        "pending": "{{count}} Repertoires werden noch eingelesen. Geübt wird gegen den unvollständigen Baum.",
+        "pendingOne": "{{count}} Repertoire wird noch eingelesen. Geübt wird gegen den unvollständigen Baum.",
+        "back": "Zurück zum Gesamtbaum",
+        "opponent": "Der Gegner zieht …",
+        "yourTurn": "Du bist am Zug.",
+        "good": "Richtig.",
+        "transposition": "Richtig. Der Zug führt in eine bekannte Stellung.",
+        "wrong": "Dieser Zug steht nicht in deiner Auswahl.",
+        "variationOnly": "Dieser Zug steht nur in einer Variante. Spiele einen anderen.",
+        "solution": "Richtig ist: {{moves}}",
+        "retry": "Nochmal",
+        "showSolution": "Lösung zeigen",
+        "next": "Weiter",
+        "finish": "Beenden",
+        "pathEnd": "Hier endet der Weg.",
+        "done": "Sitzung beendet",
+        "questions": "Fragen: {{count}}",
+        "mistakes": "Fehler: {{count}}",
+        "wrongPositions": "Falsche Stellungen",
+        "view": "Ansehen",
+        "again": "Nochmal üben"
+      }
     }
   },
   "tournaments": {

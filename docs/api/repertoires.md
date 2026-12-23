@@ -274,11 +274,19 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   Gerät wie im Lochfinder, im Trainer und am Analysebrett (`rookhub_explorer_settings`).
 - **Antworten** merkt sich die Seite je Stellung, Farbe und Auswahl, unvollständige (`pending`) nicht: dafür fragt sie alle 5 s
   nach, höchstens 12-mal je Stellung.
-- **„Linien wiederholen“** (Knopf unter dem Baum) öffnet den Trainer mit
+- **„Ab hier trainieren“** (Knopf unter dem Baum) bietet im Menü „Stellungen üben“ und „Linien wiederholen“, die zuletzt benutzte
+  Art zuerst (je Gerät in `rh.repertoire.treeTrainMode`). „Stellungen üben“ braucht an der Stellung einen Zug, der nicht nur in
+  einer Variante steht, „Linien wiederholen“ eine Hauptlinie; was fehlt, steht nicht im Menü, ohne beides fehlt der Knopf, ebenso
+  während eine neue Stellung lädt.
+- **„Stellungen üben“** ist die Seite `/repertoires/tree/train?moves=…&color=…` mit derselben Farbe und Auswahl. Sie fragt nur
+  `merged-tree` ab (nie `training/*`), schreibt also keinen Lernstand und sagt das. Richtig ist jeder Zug der Auswahl außer
+  nur-Varianten; der Gegner zieht zuerst die noch nicht gespielten Folgen. Am Ende: Fragen, Fehler, die falschen Stellungen und
+  „Nochmal üben“. Ist ein gewähltes Repertoire noch `pending`, steht ein Hinweis auf den unvollständigen Baum auf der Seite.
+- **„Linien wiederholen“** öffnet den Trainer mit
   `/repertoires/:id/train?position=<FEN>&color=w|b&next=<Id,Id…>&moves=<Zugpfad>`; `moves` reicht der Trainer nur durch, damit
   „Zurück zum Gesamtbaum“ wieder an derselben Stelle aufgeht. Angeboten werden die gewählten Repertoires mit `mainlineCount` > 0:
   bei einem startet der Trainer direkt, bei mehreren fragt ein Fenster, mit welchem, die übrigen stehen in `next`. Die Zahl dort
-  heißt „bis zu N Linien“ (Obergrenze, siehe `mainlineCount`). Ohne Treffer und während eine neue Stellung lädt, fehlt der Knopf.
+  heißt „bis zu N Linien“ (Obergrenze, siehe `mainlineCount`). 
 - **„Linien dieser Stellung“** ist das Panel „In welchen Repertoires?“ mit `color`, `include` und `exclude`; an der Grundstellung
   fehlt es, weil der Index sie für normale Linien nicht kennt.
 

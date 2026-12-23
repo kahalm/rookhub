@@ -1,0 +1,105 @@
+<div class="merged-train">
+  <div class="header">
+    <a mat-icon-button class="back-link" [routerLink]="['/repertoires/tree']" [queryParams]="treeQuery"
+       [appIconLabel]="'repertoire.mergedTree.train.back' | translate">
+      <mat-icon>arrow_back</mat-icon>
+    </a>
+    <h1>{{ 'repertoire.mergedTree.practise' | translate }}</h1>
+  </div>
+  <p class="note">{{ 'repertoire.mergedTree.train.noProgress' | translate }}</p>
+  @if (pending(); as n) {
+    <p class="note pending" role="status">
+      <mat-icon>hourglass_top</mat-icon>
+      {{ (n === 1 ? 'repertoire.mergedTree.train.pendingOne' : 'repertoire.mergedTree.train.pending') | translate: { count: n } }}
+    </p>
+  }
+
+  @if (!scope()) {
+    <app-loading-spinner />
+  } @else if (session.phase === 'DONE') {
+    <section class="summary">
+      <h2>{{ 'repertoire.mergedTree.train.done' | translate }}</h2>
+      <p class="counts">
+        <span class="questions">{{ 'repertoire.mergedTree.train.questions' | translate: { count: session.questions } }}</span>
+        <span class="mistake-count">{{ 'repertoire.mergedTree.train.mistakes' | translate: { count: session.mistakes.length } }}</span>
+      </p>
+      @if (session.mistakes.length) {
+        <h3>{{ 'repertoire.mergedTree.train.wrongPositions' | translate }}</h3>
+        <ul class="mistakes">
+          @for (m of session.mistakes; track m.fen) {
+            <li>
+              <span>{{ moveLabel(m) }} {{ san(m.solutions) }}</span>
+              <a mat-button [routerLink]="['/analysis']" [queryParams]="analysisQuery(m)" target="_blank">
+                <mat-icon>open_in_new</mat-icon>{{ 'repertoire.mergedTree.train.view' | translate }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
+      <div class="actions">
+        @if (session.canPractise) {
+          <button mat-flat-button color="primary" type="button" class="practise-again" (click)="session.practise()">
+            <mat-icon>replay</mat-icon>{{ 'repertoire.mergedTree.train.again' | translate }}
+          </button>
+        }
+        <a mat-stroked-button [routerLink]="['/repertoires/tree']" [queryParams]="treeQuery">
+          {{ 'repertoire.mergedTree.train.back' | translate }}
+        </a>
+      </div>
+    </section>
+  } @else {
+    <div class="play">
+      <div class="board">
+        <app-chess-board [fen]="session.fen" [lastMove]="session.lastMove" [flipped]="session.color === 'b'"
+                         [playable]="session.playable" (userMove)="onBoardMove($event)" />
+      </div>
+      <div class="side">
+        @switch (session.phase) {
+          @case ('LOADING') { <app-loading-spinner /> }
+          @case ('OPP') { <p class="status">{{ 'repertoire.mergedTree.train.opponent' | translate }}</p> }
+          @case ('ASK') { <p class="status ask" role="status">{{ 'repertoire.mergedTree.train.yourTurn' | translate }}</p> }
+          @case ('GOOD') {
+            <p class="status good" role="status">
+              <mat-icon>check_circle</mat-icon>
+              {{ (session.transposition ? 'repertoire.mergedTree.train.transposition' : 'repertoire.mergedTree.train.good') | translate }}
+            </p>
+          }
+          @case ('HINT') { <p class="status hint" role="status">{{ 'repertoire.mergedTree.train.variationOnly' | translate }}</p> }
+          @case ('WRONG') {
+            @if (session.solutions.length) {
+              <p class="status solution" role="status">
+                {{ 'repertoire.mergedTree.train.solution' | translate: { moves: san(session.solutions) } }}
+              </p>
+            } @else {
+              <p class="status wrong" role="status"><mat-icon>cancel</mat-icon>{{ 'repertoire.mergedTree.train.wrong' | translate }}</p>
+            }
+          }
+          @case ('END') { <p class="status" role="status"><mat-icon>flag</mat-icon>{{ 'repertoire.mergedTree.train.pathEnd' | translate }}</p> }
+          @case ('ERROR') {
+            <app-load-error [error]="failure" messageKey="repertoire.mergedTree.loadFailed" (retry)="session.retry()" />
+          }
+        }
+        <div class="actions">
+          @if (session.phase === 'WRONG' && !session.solutions.length) {
+            <button mat-flat-button color="primary" type="button" class="retry-move" (click)="session.retry()">
+              <mat-icon>undo</mat-icon>{{ 'repertoire.mergedTree.train.retry' | translate }}
+            </button>
+          }
+          @if (session.playable || (session.phase === 'WRONG' && !session.solutions.length)) {
+            <button mat-stroked-button type="button" class="show-solution" (click)="session.showSolution()">
+              <mat-icon>visibility</mat-icon>{{ 'repertoire.mergedTree.train.showSolution' | translate }}
+            </button>
+          }
+          @if (session.phase === 'END' || (session.phase === 'WRONG' && session.solutions.length)) {
+            <button mat-flat-button color="primary" type="button" class="next" (click)="session.next()">
+              {{ 'repertoire.mergedTree.train.next' | translate }}
+            </button>
+          }
+          <button mat-stroked-button type="button" class="finish" (click)="session.finish()">
+            <mat-icon>stop</mat-icon>{{ 'repertoire.mergedTree.train.finish' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
