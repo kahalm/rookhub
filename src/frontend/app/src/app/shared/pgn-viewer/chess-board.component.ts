@@ -93,6 +93,8 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   /** Vom Nutzer über den Knopf in der Brettzeile gedreht — zusätzlich zu `flipped`. Nur bindbar machen, wo die Seite
    *  neben dem Brett etwas mitdrehen muss (Bewertungsleiste). */
   readonly turned = model(false);
+  /** Kennung der gezeigten Aufgabe (wie am Puzzle-Brett): wechselt sie, steht das Brett wieder in der Vorgabe der Seite. */
+  readonly taskKey = input<unknown>();
   /** „Brett drehen“ in der Brettzeile. Aus, wo die Seite selbst einen Drehknopf hat. */
   readonly flipTool = input(true);
   /** „FEN kopieren“ in der Brettzeile. Aus, wo die Seite es selbst anbietet. */
@@ -331,6 +333,8 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    const turnedBack = this.turned() && !!changes['taskKey'] && !changes['taskKey'].firstChange;
+    if (turnedBack) this.turned.set(false);
     // Neue Stellung oder gesperrt, während die Umwandlungs-Auswahl offen ist: sie gehört zur alten.
     if (changes['fen'] || changes['playable']) this.pendingPromotion.set(null);
     if (!this.ground) return;
@@ -340,7 +344,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     if (switched || turned) {
       flashEinkRefresh(this.boardEl?.nativeElement);
     }
-    if (changes['fen'] || changes['lastMove'] || changes['flipped'] || changes['turned'] || changes['playable'] || changes['clickToMove']) {
+    if (turnedBack || changes['fen'] || changes['lastMove'] || changes['flipped'] || changes['turned'] || changes['playable'] || changes['clickToMove']) {
       this.ground.set({
         fen: this.fen,
         // MUSS mitgegeben werden: Chessground dreht `turnColor` nach jedem Nutzerzug selbst um und

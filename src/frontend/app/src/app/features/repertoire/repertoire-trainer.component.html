@@ -193,7 +193,7 @@
 
     <div *ngSwitchDefault class="play" (click)="onPlayClick()">
       <app-puzzle-board
-        [fen]="fen" [orientation]="userColorName"
+        [taskKey]="currentLine" [fen]="fen" [orientation]="userColorName"
         [turnColor]="boardTurn"
         [dests]="dests" [lastMove]="lastMove" [viewOnly]="!isPlayable && !premovable"
         [premovable]="premovable" [reviewShapes]="boardShapes"
