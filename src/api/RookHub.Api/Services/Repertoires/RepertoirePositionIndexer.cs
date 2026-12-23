@@ -31,8 +31,9 @@ public class RepertoirePositionIndexer
     /// <summary>Fassung der Indexregeln. Erhöhen, wenn sich Schlüssel, Hash, Walk oder gameIndex-Zählung ändern — dann
     /// baut der Hintergrunddienst jeden Index neu auf. 2 = Farbe je Linie (<see cref="RepertoireIndexLine.Color"/>),
     /// 3 = Kapitel nur aus Info-Linien übernehmen die Farbe eines einfarbigen Repertoires,
-    /// 4 = diese geerbte Farbe ist als solche erkennbar.</summary>
-    public const int CurrentVersion = 4;
+    /// 4 = diese geerbte Farbe ist als solche erkennbar,
+    /// 5 = Linien der eigenen Datei (<see cref="RepertoireIndexLine.IsOwn"/>); eine gekappte Linie beendet nur sich selbst.</summary>
+    public const int CurrentVersion = 5;
 
     /// <summary>Höchstens so viele Stellungen je Linie (Kapitel-PGN samt Varianten) — wie zuvor im Speicher-Index.</summary>
     public const int MaxPositionsPerLine = 20_000;
