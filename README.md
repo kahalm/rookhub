@@ -88,6 +88,14 @@ docker compose -f compose.dev.yml --env-file .env.dev up -d --build --wait
 
 Der Befehl kehrt zurueck, sobald alles bereit ist. Beim ersten Mal dauert das einige Minuten: Er baut die Images und legt die Datenbank an.
 
+**Wenig Arbeitsspeicher:** Der Bau der API braucht mehrere GB. Hat Docker nur etwa 8 GB (haeufig bei Docker Desktop oder Rancher Desktop auf einem 16-GB-Rechner), kann die Docker-VM haengen bleiben, wenn API und Frontend gleichzeitig bauen. Dann die Images nacheinander bauen und erst danach starten:
+
+```bash
+docker compose -f compose.dev.yml --env-file .env.dev build api
+docker compose -f compose.dev.yml --env-file .env.dev build frontend
+docker compose -f compose.dev.yml --env-file .env.dev up -d --wait
+```
+
 ### 3. Testdaten (empfohlen)
 
 ```bash

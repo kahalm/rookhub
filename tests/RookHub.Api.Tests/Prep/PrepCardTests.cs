@@ -363,6 +363,22 @@ public class PrepCardTests : IDisposable
         Assert.Null((await cards.LoadAsync((await Player("990009")).Id, false, true, default))!.Twin);
     }
 
+    [Theory]
+    [InlineData(20, true)]     // genau das Zwanzigfache
+    [InlineData(19, false)]
+    public async Task Twin_OtherFidePlayerWithFewGames_OfferedOnlyToTheDominantOne(int games, bool offered)
+    {
+        await SeedHuberAsync();
+        await new PrepImportService(_db).ImportChunkAsync(PrepSources.Lumbra, 0, 0,
+            Game("Huber, Franz", "Mair, Josef", Caro, "0-1", "1999.01.01", "990009"), default);
+        var main = await Player("990001");
+        main.Games = games;
+        await _db.SaveChangesAsync();
+        var cards = Cards();
+        Assert.Equal(offered, (await cards.LoadAsync(main.Id, false, false, default))!.Twin is not null);
+        Assert.Null((await cards.LoadAsync((await Player("990009")).Id, false, false, default))!.Twin);   // der Kleine nie
+    }
+
     [Fact]
     public async Task Twin_NotForPlayerWithoutFide()
     {

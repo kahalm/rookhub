@@ -239,7 +239,8 @@ public class AnalyzeGameRequestDto
 
 public class AnalyzeGameResponseDto
 {
-    /// <summary>Index des ersten dauerhaften Ausreissers (-1 = Partie komplett im Repertoire).</summary>
+    /// <summary>Index des ersten dauerhaften Ausreissers (-1 = Partie komplett im Repertoire oder nichts verglichen: <see cref="Code"/>
+    /// gesetzt, bei <see cref="RepertoireTruncated"/> auch, wenn keine Linie der gespielten Farbe gelesen wurde).</summary>
     public int Deviation { get; set; } = -1;
     /// <summary>Ply-Indices von Zugumstellungen (temporaer ausserhalb, Partie kehrt zurueck).</summary>
     public List<int> Gaps { get; set; } = new();

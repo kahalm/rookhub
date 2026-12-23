@@ -87,7 +87,7 @@
     <!-- Training (0.825.0): Buchstellung bleibt stehen, Züge nur im Kopf — dasselbe Viz-Brett wie Kurs-Training/Kalkulieren.
          Seit 1.011.0 mit Vollbild und der Aktionsleiste des Puzzle-Lösers. Das Auge zeigt auf DEMSELBEN Brett die aktuelle
          Stellung, gezogen wird genauso weiter (wie Stufe 1 im Puzzle-Löser); beim Lösen mit Vorziehen und Weiterklicken. -->
-    <app-puzzle-board class="eb-frozen" [taskKey]="diagram.id" [fen]="peek() ? boardFen() : frozenFen()" [actualFen]="boardFen()" [visualization]="1"
+    <app-puzzle-board [flipTool]="false" [fenTool]="false" class="eb-frozen" [taskKey]="diagram.id" [fen]="peek() ? boardFen() : frozenFen()" [actualFen]="boardFen()" [visualization]="1"
                       [orientation]="boardOrientation" [moveColor]="solverColor" [turnColor]="peek() ? boardTurn : boardOrientation" [dests]="noDests"
                       [lastMove]="peek() ? lastMoveKeys() : undefined" [check]="peek() && boardCheck" [reviewShapes]="peek() ? engineShapes() : noShapes"
                       [viewOnly]="mode() === 'solve' && solveState() !== 'running'" [premovable]="premovable()" [premoveChain]="mode() === 'solve'"
@@ -97,14 +97,14 @@
   } @else if ((mode() === 'solve' || mode() === 'maia') && legal()) {
     <!-- Lösen „Einfach“ (1.011.0): das Brett des Puzzle-Lösers — letzter Zug, Vorziehen, Thema/Figuren aus den
          Einstellungen, Vollbild mit Aktionsleiste. Gegen Maia dasselbe Brett (Vorziehen, Weiterklicken). Gezogen wird mit der Farbe des Lösers, auch wenn das Brett gedreht ist. -->
-    <app-puzzle-board class="eb-solve-board" [taskKey]="diagram.id" [fen]="boardFen()" [orientation]="boardOrientation" [moveColor]="solverColor"
+    <app-puzzle-board [flipTool]="false" [fenTool]="false" class="eb-solve-board" [taskKey]="diagram.id" [fen]="boardFen()" [orientation]="boardOrientation" [moveColor]="solverColor"
                       [turnColor]="boardTurn" [dests]="solveDests()" [lastMove]="lastMoveKeys()" [check]="boardCheck"
                       [viewOnly]="mode() === 'solve' ? solveState() !== 'running' : maia.status() !== 'ready'" [premovable]="premovable()" [premoveChain]="true" [reviewShapes]="engineShapes()"
                       (moveMade)="onFrozenMove($event)">
       @if (mode() === 'solve') { <ng-container [ngTemplateOutlet]="fsActions" /> }
     </app-puzzle-board>
   } @else {
-    <app-chess-board [fen]="boardFen()" [flipped]="flipped()" [playable]="playable()" [arrows]="engine()?.arrows() ?? []"
+    <app-chess-board [flipTool]="false" [fenTool]="false" [fen]="boardFen()" [flipped]="flipped()" [playable]="playable()" [arrows]="engine()?.arrows() ?? []"
                      [lastMove]="lastMoveKeys()"
                      (userMove)="onBoardMove($event)" />
   }
