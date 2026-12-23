@@ -8,6 +8,8 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { SnackbarService } from '../../../core/snackbar.service';
+import { unsavedChangesGuard } from '../../../core/unsaved-changes.guard';
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { ViewStateService } from '../../../core/view-state.service';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent } from '../position-repertoires.component';
@@ -15,6 +17,7 @@ import { RepertoireExplorerService } from '../repertoire-explorer.service';
 import { MergedTreeComponent } from './merged-tree.component';
 
 let resyncs = 0;
+const UNDO = { pgn: '1. e4 e5 *', updatedAt: '2026-12-23T10:00:00Z' };
 
 @Component({ selector: 'app-chess-board', standalone: true, template: '' })
 class FakeBoardComponent {
@@ -32,12 +35,14 @@ class FakeLinesComponent {
 const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
   ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
 const mv = (san: string, uci: string, over: Partial<MergedTreeMove> = {}): MergedTreeMove =>
-  ({ san, uci, lineCount: 2, transposition: false, variationOnly: false, repertoires: [{ id: 1, lineCount: 2, transposition: false }], ...over });
+  ({ san, uci, lineCount: 2, transposition: false, variationOnly: false, own: false, ownFile: false, repertoires: [{ id: 1, lineCount: 2, transposition: false }], ...over });
 const res = (moves: MergedTreeMove[], over: Partial<MergedTreeResult> = {}): MergedTreeResult =>
   ({ known: true, moves, repertoires: [rep(1), rep(2)], ...over });
 
 describe('MergedTreeComponent', () => {
-  let mergedTree: jasmine.Spy, save: jasmine.Spy, quick: jasmine.Spy, dialogOpen: jasmine.Spy;
+  let mergedTree: jasmine.Spy, save: jasmine.Spy, quick: jasmine.Spy, warn: jasmine.Spy, dialogOpen: jasmine.Spy;
+  let saveOwnLine: jasmine.Spy, setWriteTarget: jasmine.Spy;
+  let removeOwnLine: jasmine.Spy, restoreOwnLines: jasmine.Spy, ask: jasmine.Spy, show: jasmine.Spy, undo: Subject<void>;
   let fixture: ComponentFixture<unknown>, harness: RouterTestingHarness, page: MergedTreeComponent;
 
   /** Weiß e4/d4, danach c5; alles Weitere ohne Fortsetzung. */
@@ -54,14 +59,27 @@ describe('MergedTreeComponent', () => {
     mergedTree = jasmine.createSpy('mergedTree').and.callFake((fen: string) => of(answer(fen)));
     save = jasmine.createSpy('save').and.returnValue(of(true));
     quick = jasmine.createSpy('quick');
+    warn = jasmine.createSpy('warn');
+    saveOwnLine = jasmine.createSpy('saveOwnLine').and.returnValue(of({ result: 'added', lineKey: 'k' }));
+    setWriteTarget = jasmine.createSpy('setWriteTarget').and.returnValue(of(null));
     dialogOpen = jasmine.createSpy('open');
+    removeOwnLine = jasmine.createSpy('removeOwnLine').and.callFake((_id: number, _body: unknown, dryRun?: boolean) =>
+      of(dryRun ? { removedLines: 3 } : { removedLines: 3, undo: UNDO }));
+    restoreOwnLines = jasmine.createSpy('restoreOwnLines').and.returnValue(of(null));
+    ask = jasmine.createSpy('ask').and.returnValue(of(true));
+    undo = new Subject<void>();
+    show = jasmine.createSpy('show').and.returnValue({ onAction: () => undo });
     TestBed.configureTestingModule({
       providers: [
         provideNoopAnimations(), provideTranslateService(),
-        provideRouter([{ path: 'repertoires/tree', component: MergedTreeComponent }]),
-        { provide: RepertoireService, useValue: { mergedTree } },
+        provideRouter([
+          { path: 'repertoires/tree', component: MergedTreeComponent, canDeactivate: [unsavedChangesGuard] },
+          { path: 'other', component: FakeLinesComponent },
+        ]),
+        { provide: ConfirmService, useValue: { ask } },
+        { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, removeOwnLine, restoreOwnLines, list: () => of([]) } },
         { provide: ViewStateService, useValue: { get: () => of(saved), save } },
-        { provide: SnackbarService, useValue: { quick } },
+        { provide: SnackbarService, useValue: { quick, warn, show } },
         { provide: RepertoireExplorerService, useValue: {
           sources: () => of({ online: true, local: false, localRatings: [], localSpeeds: [] }),
           effectiveSettings: () => of(settings()),
@@ -148,14 +166,107 @@ describe('MergedTreeComponent', () => {
     expect(url()).toBe('/repertoires/tree?color=b');
   }));
 
-  it('Zug auf dem Brett: bekannt wird gespielt, unbekannt springt zurück und meldet sich', fakeAsync(() => {
-    setup(); open();
-    page.onBoardMove({ from: 'a2', to: 'a3', san: 'a3', fen: 'x' } as UserBoardMove); settle();
+  const board = (from: string, to: string, san: string) => ({ from, to, san, fen: 'x' }) as UserBoardMove;
+  /** Antworten mit Schreibziel Rep 1; unbekannte Stellungen wie `a3` kennt der Baum nicht. */
+  const withTarget = (over: Partial<MergedTreeRepertoire> = {}) => mergedTree.and.callFake((fen: string) => {
+    const known = !fen.includes('/P7/');
+    const moves = fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4')] : [];
+    return of(res(moves, { known, repertoires: [rep(1, { writeTarget: 'w', ...over }), rep(2)] }));
+  });
+  const bar = () => el().querySelector<HTMLElement>('.draft-bar');
+
+  it('Zug auf dem Brett: bekannt wird gespielt, unbekannt wird Entwurf, heller im Pfad und ohne Trainingsangebote', fakeAsync(() => {
+    setup(); withTarget(); open();
+    page.onBoardMove(board('e2', 'e4', 'e4')); settle();
+    expect(page.draft()).toBeNull();
+    expect(bar()).toBeNull();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    expect(url()).toContain('moves=e4,a6');
+    expect(page.draft()).toEqual({ knownUntil: 1, newMoves: ['a6'], replyMissing: true, moves: ['e4', 'a6'] });
+    expect([...el().querySelectorAll('.crumb')].map(c => c.classList.contains('draft'))).toEqual([false, false, true]);
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.draftOne');
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.replyMissing');
+    expect(el().querySelector('app-position-repertoires')).toBeNull();
+    expect(el().querySelector('.train-here')).toBeNull();
+    page.back(); settle();
+    expect(page.draft()).toBeNull();
+    expect(el().querySelector('app-position-repertoires')).not.toBeNull();
+  }));
+
+  it('mehrere neue Züge sind ein Entwurf; „Verwerfen“ geht zur letzten bekannten Stellung', fakeAsync(() => {
+    setup(); withTarget(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    expect(page.draft()!.newMoves).toEqual(['a3', 'a6']);
+    el().querySelector<HTMLButtonElement>('.draft-discard')!.click(); settle();
+    expect(page.steps().length).toBe(0);
+    expect(page.draft()).toBeNull();
+  }));
+
+  it('unbekannte Stellung aus der Adresse: kein Entwurf, ein unbekannter Zug meldet sich wie bisher', fakeAsync(() => {
+    setup(); withTarget(); open('?moves=a3');
+    expect(page.draft()).toBeNull();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
     expect(resyncs).toBe(1);
     expect(quick).toHaveBeenCalledTimes(1);
-    expect(page.steps().length).toBe(0);
-    page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'x' } as UserBoardMove); settle();
-    expect(page.crumbs()[0].san).toBe('d4');
+    expect(page.steps().length).toBe(1);
+  }));
+
+  it('Speichern schickt den ganzen Pfad an das Ziel und lädt neu; danach ist es kein Entwurf mehr', fakeAsync(() => {
+    setup(); withTarget(); open('?moves=e4');
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    const asked = (fen: string) => mergedTree.calls.allArgs().filter(a => a[0] === fen).length;
+    const here = page.fen(), calls = asked(here);
+    el().querySelector<HTMLButtonElement>('.draft-save')!.click(); settle();
+    expect(saveOwnLine).toHaveBeenCalledOnceWith(1, { moves: ['e4', 'a6'], color: 'w' });
+    expect(asked(here)).toBe(calls + 1);
+    expect(page.draft()).toBeNull();
+    mergedTree.calls.reset();
+    page.back(); settle();
+    expect(asked(page.fen())).withContext('gemerkte Antworten sind überholt').toBe(1);
+  }));
+
+  it('Speichern scheitert: der Entwurf bleibt, eine Meldung sagt es', fakeAsync(() => {
+    setup(); withTarget(); open();
+    saveOwnLine.and.returnValue(throwError(() => ({ status: 409, error: { code: 'not_write_target' } })));
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.saveDraft(); settle();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(page.draft()).not.toBeNull();
+    expect(page.saveBusy()).toBeFalse();
+  }));
+
+  it('solange das Ziel neu eingelesen wird, bleibt der Entwurf stehen', fakeAsync(() => {
+    setup(); withTarget(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    withTarget({ pending: true });
+    page.saveDraft(); settle();
+    expect(page.draft()).not.toBeNull();
+    expect(page.saveBusy()).toBeTrue();
+    withTarget();
+    tick(PENDING_POLL_MS); settle();
+    expect(page.draft()).toBeNull();
+    expect(page.saveBusy()).toBeFalse();
+  }));
+
+  it('ohne Ziel zuerst die Auswahl, dann wird gespeichert', fakeAsync(() => {
+    setup(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.saveChoose');
+    dialogOpen.and.returnValue({ afterClosed: () => of(2) });
+    page.saveDraft(); settle();
+    expect(setWriteTarget).toHaveBeenCalledOnceWith(2, 'w');
+    expect(saveOwnLine).toHaveBeenCalledOnceWith(2, { moves: ['a3'], color: 'w' });
+  }));
+
+  it('das Schreibziel steht in der Filterzeile und zählt immer zur Auswahl', fakeAsync(() => {
+    setup({ color: 'w', include: [], exclude: [1] }); withTarget(); open();
+    expect(el().querySelector('.write-target')!.textContent).toContain('repertoire.mergedTree.writeIn');
+    expect(page.writeTarget()!.id).toBe(1);
+    expect([...page.selectedIds()]).toEqual([1, 2]);
+    page.setColor('b'); settle();
+    expect(page.writeTarget()).toBeNull();
+    expect(el().querySelector('.write-target')!.textContent).toContain('repertoire.mergedTree.writeNone');
   }));
 
   it('beim Laden bleibt der alte Baum stehen, nimmt aber keine Züge an', fakeAsync(() => {
@@ -294,17 +405,16 @@ describe('MergedTreeComponent', () => {
     expect(mergedTree).toHaveBeenCalledTimes(1);
   }));
 
-  it('ein Datenbankzug lässt sich in der Liste und auf dem Brett spielen, aber nur eingeblendet', fakeAsync(() => {
+  it('ein Datenbankzug in der Liste oder auf dem Brett wird Entwurf', fakeAsync(() => {
     setup(); position = () => of(STATS); open();
     const c4 = { from: 'c2', to: 'c4', san: 'c4', fen: 'x' } as UserBoardMove;
-    page.onBoardMove(c4); settle();
-    expect(page.steps().length).toBe(0);
     page.toggleDatabaseMoves(); settle();
     page.onBoardMove(c4); settle();
     expect(url()).toContain('moves=c4');
     page.back(); settle();
     items()[2].click(); settle();
     expect(url()).toContain('moves=c4');
+    expect(page.draft()!.newMoves).toEqual(['c4']);
   }));
 
   it('ohne ausgewähltes Repertoire keine Datenbankzüge', fakeAsync(() => {
@@ -455,5 +565,189 @@ describe('MergedTreeComponent', () => {
     expect(el().querySelector('app-position-repertoires')).toBeNull();
     page.play('e4'); settle();
     expect(el().querySelector('app-position-repertoires')).not.toBeNull();
+  }));
+
+  it('Speichern: ein Doppelklick speichert einmal; wechselt inzwischen die Farbe, bleibt nichts hängen', fakeAsync(() => {
+    setup(); withTarget(); open();
+    const slow = new Subject<unknown>();
+    saveOwnLine.and.returnValue(slow);
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.saveDraft(); page.saveDraft();
+    expect(saveOwnLine).toHaveBeenCalledTimes(1);
+    page.setColor('b'); settle();
+    slow.next({ result: 'added', lineKey: 'k' }); slow.complete(); settle();
+    expect(page.saveBusy()).toBeFalse();
+    expect(page.scope()!.color).toBe('b');
+  }));
+
+  it('ohne Ziel: ändert sich die Farbe während der Wahl, wird nicht gespeichert', fakeAsync(() => {
+    setup(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    const chosen = new Subject<number>();
+    dialogOpen.and.returnValue({ afterClosed: () => chosen });
+    page.saveDraft(); settle();
+    page.setColor('b'); settle();
+    chosen.next(2); chosen.complete(); settle();
+    expect(saveOwnLine).not.toHaveBeenCalled();
+  }));
+
+  /** Rep 1 ist Schreibziel; `own`/`ownFile` stehen an den Zügen der Grundstellung. */
+  const withOwn = (ownFile: boolean, own = ownFile) => mergedTree.and.callFake((fen: string) => of(res(
+    fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4', { own, ownFile })] : [], { repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] })));
+  const removeButton = () => el().querySelector<HTMLButtonElement>('.remove-own');
+
+  it('„Entfernen“: auch beim Öffnen aus der Adresse, mit Probelauf, Rückfrage, Schritt zurück und „Rückgängig“', fakeAsync(() => {
+    setup(); withOwn(true); open('?moves=e4');
+    mergedTree.calls.reset();
+    removeButton()!.click(); settle();
+    const body = { moves: ['e4'], color: 'w' };
+    expect(removeOwnLine.calls.allArgs()).toEqual([[1, body, true], [1, body]]);
+    expect(ask.calls.mostRecent().args[0]).toBe('repertoire.mergedTree.removeAsk');
+    expect(ask.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ count: 3 }));
+    expect(url()).toBe('/repertoires/tree?color=w');
+    expect(mergedTree).withContext('gemerkte Antworten sind überholt').toHaveBeenCalled();
+    expect(show.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ action: 'common.undo' }));
+    mergedTree.calls.reset();
+    undo.next(); settle();
+    expect(restoreOwnLines).toHaveBeenCalledOnceWith(1, UNDO);
+    expect(mergedTree).toHaveBeenCalled();
+  }));
+
+  it('„Entfernen“: Nein in der Rückfrage löscht nichts', fakeAsync(() => {
+    setup(); withOwn(true); open('?moves=e4');
+    ask.and.returnValue(of(false));
+    removeButton()!.click(); settle();
+    expect(removeOwnLine).toHaveBeenCalledTimes(1);
+    expect(page.removal.busy()).toBeFalse();
+    expect(url()).toContain('moves=e4');
+  }));
+
+  it('„Entfernen“: ein später Probelauf nach dem Weitergehen fragt nicht mehr', fakeAsync(() => {
+    setup(); withOwn(true); open('?moves=e4');
+    const slow = new Subject<unknown>();
+    removeOwnLine.and.returnValue(slow);
+    removeButton()!.click(); removeButton()!.click();
+    expect(removeOwnLine).toHaveBeenCalledTimes(1);
+    page.back(); settle();
+    slow.next({ removedLines: 1 }); slow.complete(); settle();
+    expect(ask).not.toHaveBeenCalled();
+    expect(page.removal.busy()).toBeFalse();
+  }));
+
+  it('„Entfernen“: not_own_line und „Rückgängig“ mit changed_since melden sich', fakeAsync(() => {
+    setup(); withOwn(true); open('?moves=e4');
+    restoreOwnLines.and.returnValue(throwError(() => ({ status: 409, error: { code: 'changed_since' } })));
+    removeButton()!.click(); settle();
+    undo.next(); settle();
+    expect(warn).toHaveBeenCalledTimes(1);
+    page.play('e4'); settle();
+    removeOwnLine.and.returnValue(throwError(() => ({ status: 409, error: { code: 'not_own_line' } })));
+    removeButton()!.click(); settle();
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(url()).toContain('moves=e4');
+  }));
+
+  it('Zug nur aus einer hochgeladenen Datei des Ziels: kein Knopf, ein Hinweis erklärt es', fakeAsync(() => {
+    setup(); withOwn(false); open('?moves=e4');
+    expect(removeButton()).toBeNull();
+    expect(el().querySelector('.uploaded-only')!.textContent).toContain('repertoire.mergedTree.uploadedOnly');
+    page.back(); settle();
+    expect(el().querySelector('.uploaded-only')).withContext('Grundstellung').toBeNull();
+  }));
+
+  it('hochgeladener Zug eines normalen Ziels (own ohne ownFile): kein Knopf, der Hinweis', fakeAsync(() => {
+    setup(); withOwn(false, true); open('?moves=e4');
+    expect(removeButton()).toBeNull();
+    expect(el().querySelector('.uploaded-only')).not.toBeNull();
+  }));
+
+  /** Rep 1 ist Schreibziel mit eigenem d4; e4 (Rep 2) und c4 sind Kurszüge. */
+  const withDisplaced = () => mergedTree.and.callFake((fen: string) => of(res(
+    fen.includes('PPPPPPPP') ? [
+      mv('e4', 'e2e4', { lineCount: 9, repertoires: [{ id: 2, lineCount: 9, transposition: false }] }),
+      mv('d4', 'd2d4', { own: true, ownFile: true }),
+      mv('c4', 'c2c4', { lineCount: 1 }),
+    ] : [], { repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] })));
+  const sanList = () => items().map(i => i.querySelector('.child-san')!.textContent!.trim());
+  const playAlso = () => [...el().querySelectorAll<HTMLButtonElement>('.play-also')];
+
+  it('verdrängte Kurszüge stehen leiser unter dem eigenen, mit Herkunft und „Auch spielen“; Pfeile nur für eigene', fakeAsync(() => {
+    setup(); withDisplaced(); open();
+    expect(sanList()).toEqual(['d4', 'e4', 'c4']);
+    expect(items().map(i => i.classList.contains('displaced'))).toEqual([false, true, true]);
+    expect(playAlso().length).toBe(2);
+    expect(playAlso()[0].closest('.child-item')).withContext('kein Knopf im Knopf').toBeNull();
+    expect(playAlso()[0].closest('.child-origin')!.textContent).toContain('Rep 2');
+    expect(playAlso()[0].getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    page.toggleArrows(); settle();
+    expect(page.arrows().map(a => a.to)).toEqual(['d4']);
+    page.toggleArrows();
+  }));
+
+  it('Sortierung: verdrängte Züge auch nach Beliebtheit hinter den eigenen, untereinander sortiert', fakeAsync(() => {
+    setup(); withDisplaced();
+    position = () => of({ status: 'ok', total: 1000, moves: [{ san: 'c4', games: 500 }, { san: 'e4', games: 300 }, { san: 'd4', games: 100 }, { san: 'a3', games: 90 }] });
+    open();
+    page.toggleDatabaseMoves(); settle();
+    expect(sanList()).withContext('nach Linien: Datenbankzug am Ende').toEqual(['d4', 'e4', 'c4', 'a3']);
+    page.setSort('popularity'); settle();
+    expect(sanList()).toEqual(['d4', 'a3', 'c4', 'e4']);
+    page.toggleDatabaseMoves(); page.setSort('lines');
+  }));
+
+  it('„Auch spielen“ speichert den Pfad samt Zug ins Schreibziel, einmal je Klickfolge, und lädt neu', fakeAsync(() => {
+    setup(); withDisplaced(); open();
+    const slow = new Subject<unknown>();
+    saveOwnLine.and.returnValue(slow);
+    playAlso()[0].click(); playAlso()[0].click(); playAlso()[1].click(); settle();
+    expect(saveOwnLine).toHaveBeenCalledOnceWith(1, { moves: ['e4'], color: 'w' });
+    expect(playAlso().every(b => b.disabled)).toBeTrue();
+    expect(url()).withContext('der Knopf spielt den Zug nicht').not.toContain('moves=');
+    mergedTree.calls.reset();
+    slow.next({ result: 'added', lineKey: 'k' }); slow.complete(); settle();
+    expect(mergedTree).toHaveBeenCalled();
+    expect(quick.calls.mostRecent().args[0]).toBe('repertoire.mergedTree.saved');
+    expect(playAlso()[0].disabled).toBeFalse();
+  }));
+
+  it('„Auch spielen“ scheitert: der Zug bleibt Alternative, eine Meldung erscheint', fakeAsync(() => {
+    setup(); withDisplaced(); open();
+    saveOwnLine.and.returnValue(throwError(() => ({ status: 500 })));
+    playAlso()[0].click(); settle();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(sanList()).toEqual(['d4', 'e4', 'c4']);
+    expect(playAlso()[0].disabled).toBeFalse();
+  }));
+
+  it('Gegnerzüge und ein Ziel ohne eigenen Zug: nichts wird verdrängt', fakeAsync(() => {
+    setup(); withDisplaced(); open('?color=b');
+    expect(sanList()).withContext('Gegnerstellung').toEqual(['e4', 'd4', 'c4']);
+    expect(playAlso()).toEqual([]);
+  }));
+
+  it('leeres Ziel: die Kurszüge bleiben gleichrangig', fakeAsync(() => {
+    setup(); withTarget(); open();
+    expect(el().querySelector('.child-item.displaced')).toBeNull();
+    expect(playAlso()).toEqual([]);
+  }));
+
+  it('Verlassen mit Entwurf fragt; Züge auf der Seite und Verlassen ohne Entwurf nicht', fakeAsync(() => {
+    setup(); withTarget(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    page.back(); settle();
+    expect(ask).not.toHaveBeenCalled();
+    const unload = new Event('beforeunload', { cancelable: true });
+    page.onBeforeUnload(unload as BeforeUnloadEvent);
+    expect(unload.defaultPrevented).toBeTrue();
+    ask.and.returnValue(of(false));
+    TestBed.inject(Router).navigateByUrl('/other'); settle();
+    expect(ask.calls.mostRecent().args[0]).toBe('repertoire.mergedTree.leaveAsk');
+    expect(url()).toContain('/repertoires/tree');
+    page.discardDraft(); settle();
+    ask.calls.reset();
+    TestBed.inject(Router).navigateByUrl('/other'); settle();
+    expect(ask).not.toHaveBeenCalled();
+    expect(url()).toBe('/other');
   }));
 });

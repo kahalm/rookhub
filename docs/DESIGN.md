@@ -1772,6 +1772,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   damit „Zurück“ immer erreichbar bleibt; beim Laden bleibt der alte Baum stehen und nimmt keine Züge an. „Datenbankzüge“
   (Umschaltknopf neben „Pfeile“) ergänzt häufige Züge außerhalb der Auswahl: Zug in normaler Stärke und leiser, rechts kursiv
   „nicht in deiner Auswahl“ statt der Linienzahl. ⚙ am Ende der Statistikzeile wie im Lochfinder, Elo und Tempo als zweite Zeile.
+  **Schreiben in**: Rahmenknopf (`edit_note`, „Schreiben in: <Name>“, langer Name mit Auslassung, Tooltip) hinter der
+  Repertoire-Auswahl → Auswahlfenster (560 px): je Repertoire ein Rahmenknopf (≥ 44 px), das geltende mit Haken, unten
+  „Neues anlegen“; geteilte, Vorbereitungen und gesperrte fehlen. **Entwurf** (unbekannte Züge): im Zugpfad kursiv und
+  leiser; unter dem Brett ein umrandeter Kasten „N neue Züge“ (ggf. zweite Zeile „Deine Antwort fehlt noch“), Primärknopf
+  „In „<Name>“ speichern“ (ohne Ziel „Ziel wählen und speichern“) und Textknopf „Verwerfen“ (≥ 44 px). Ohne Trainings- und
+  Linienangebote, solange die Stellung im Entwurf liegt.
   Lochfinder (1.061.0): oben eine Zeile mit Farbe (Umschalter, bei einfarbigen Repertoires der Seiten-Chip) und „Löcher
   suchen“, darunter die geltende Explorer-Auswahl als leise Zusammenfassung (12 px, Teile mit „ · “, ein Teil bricht nicht
   in sich um) mit ? und ⚙ (`mat-icon-button` `settings`, `appIconLabel`) am Ende. ⚙ öffnet den Einstellungs-Dialog
@@ -1873,6 +1879,20 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   zählt. Klick öffnet einen Dialog (420 px): ein Satz Erklärung, Stunden und Minuten, „Nicht mitzählen“; fehlt Datum oder
   Seite, steht dort der Link zum Korrigieren statt der Felder. Trainingsziele → Verlauf nennt Partien ohne Datum als kurze
   Liste mit Links, nur wenn es welche gibt.
+- **Repertoire gesperrt** („Eigene Änderungen sperren“): an der Karte das Symbol `lock` (18 px, leise) neben dem Titel, Erklärung im
+  Tooltip; umgeschaltet im ⋮-Menü als Ankreuzpunkt (`menuitemcheckbox`) und im Bearbeiten-Dialog als Schalter mit Hinweiszeile. In der
+  Dateiverwaltung steht oben ein Hinweiskasten mit `lock`; Ablage, Zerlegen-Schalter und Löschen sind gesperrt, Herunterladen bleibt.
+  „Chessable-Aktualisierungen kommen weiter an.“ nur bei Chessable-Repertoires. Verliert das Repertoire dabei die Rolle als
+  Schreibziel, sagt es eine Snackbar.
+- **Gesamtbaum: eigene Züge entfernen und Entwurf sichern**: führt der letzte Zug der Stellung in die eigene Datei des Schreibziels, steht unter
+  dem Brett der Rahmenknopf „Aus meinem Repertoire entfernen“ (≥ 44 px, linksbündig); liegt er nur in einer hochgeladenen Datei oder im Kurs,
+  steht stattdessen eine leise Hinweiszeile. Vor dem Löschen eine Rückfrage mit der Zahl der Linien (Knopf „Entfernen“), danach eine
+  Snackbar mit „Rückgängig“ (10 s); das Brett geht eine Stellung zurück. Verlassen mit offenem Entwurf fragt nach (Knopf „Verwerfen“).
+- **Gesamtbaum: eigener Zug verdrängt Kurszüge**: steht an einer eigenen Stellung ein Zug des Schreibziels, stehen die übrigen Züge darunter
+  (in beiden Sortierungen, sonst bleibt die gewählte Reihenfolge), mit normaler Stärke statt fett und leiser, die Herkunft wie gewohnt und
+  dahinter rechts der Textknopf „Auch spielen“ (`add`, ≥ 44 px, in der Herkunftszeile, nie im Zug-Knopf; gesperrt, solange gespeichert
+  wird; scheitert das, Snackbar und der Zug bleibt). Brettpfeile zeigen verdrängte Züge **nicht**: sie zeigen, was man selbst spielt. In
+  „Stellungen üben“ ist so ein Zug kein Fehler: eigener Hinweis mit den eigenen Zügen, der Zug geht zurück.
 
 ### 8.2 Turnierseite (`src-turnier/`)
 
@@ -2330,6 +2350,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-23 | offen | RookHub, Gesamtbaum: Kurszüge neben einem eigenen Zug stehen leiser darunter mit „Auch spielen“, ohne Brettpfeil; eigener Hinweis in „Stellungen üben“ (8.1) | Der eigene Zug gilt, die Alternative bleibt sichtbar und lässt sich übernehmen | Issue #6 |
+| 2026-12-23 | offen | RookHub, Gesamtbaum: Rahmenknopf „Aus meinem Repertoire entfernen“ unter dem Brett mit Rückfrage und „Rückgängig“; Nachfrage beim Verlassen mit Entwurf (8.1) | Eigene Züge wieder loswerden, ohne sie oder einen Entwurf versehentlich zu verlieren | Issue #6 |
+| 2026-12-23 | offen | RookHub, Repertoires: „Eigene Änderungen sperren“ als Ankreuzpunkt im ⋮-Menü und Schalter im Bearbeiten-Dialog, Schloss an der Karte, gesperrte Dateiverwaltung mit Erklärung (8.1) | Der Zustand soll an der Karte sichtbar und jede gesperrte Bedienung begründet sein | Issue #6 |
+| 2026-12-23 | offen | RookHub, Gesamtbaum: Knopf „Schreiben in“ mit Auswahlfenster; unbekannte Züge als Entwurf mit Kasten unter dem Brett (8.1) | Eigene Züge direkt im Baum ins gewählte Repertoire schreiben | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: statt „Linien wiederholen“ der Primärknopf „Ab hier trainieren“ mit Menü beider Arten (zuletzt benutzte zuerst); neue Seite „Stellungen üben“ (8.1) | Ab einer Stellung auch quer durch alle gewählten Repertoires üben, ohne Lernstand | Issue #6 |
 | 2026-12-23 | offen | Gesamtbaum: Primärknopf „Linien wiederholen“ unter dem Zugbaum, bei mehreren Repertoires Auswahlfenster mit „bis zu N Linien“ (8.1) | Aus dem Baum direkt die Linien dieser Stellung trainieren; die Zahl ist nur eine Obergrenze | Issue #6 |
 | 2026-12-23 | offen | RookHub, Repertoire-Trainer „Linien wiederholen“: Filterzeile mit ✕ und „nur fällige“, am Ende „Weiter mit …“ bzw. „Zurück zum Gesamtbaum“ (8.1) | Ab einer Stellung des Gesamtbaums gezielt trainieren | Issue #6 |

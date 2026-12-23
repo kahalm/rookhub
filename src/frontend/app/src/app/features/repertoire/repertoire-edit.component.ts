@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input } from '@angular/core';
 import { apiErrorText } from '../../core/api-error';
 import { CommonModule } from '@angular/common';
 import { RepertoireService } from '../../core/repertoire.service';
@@ -21,19 +21,27 @@ import { downloadBlob } from '../../shared/download.util';
   imports: [CommonModule, MatIconModule, MatButtonModule, MatListModule, MatSlideToggleModule, TranslatePipe, IconLabelDirective],
   template: `
     <div class="edit-container">
+      @if (ownEditsLocked()) {
+        <p class="lock-note">
+          <mat-icon>lock</mat-icon>
+          <span>{{ 'repertoire.lock.filesLocked' | translate }}
+            @if (chessable()) { {{ 'repertoire.lock.chessableHint' | translate }} }</span>
+        </p>
+      }
       <div class="upload-col">
-      <div class="upload-area" [class.dragover]="dragActive"
+      <div class="upload-area" [class.dragover]="dragActive" [class.disabled]="ownEditsLocked()"
+           [attr.aria-disabled]="ownEditsLocked()"
            (dragover)="onDragOver($event)"
            (dragleave)="dragActive = false"
            (drop)="onDrop($event)"
-           (click)="fileInput.click()">
+           (click)="ownEditsLocked() || fileInput.click()">
         <mat-icon>cloud_upload</mat-icon>
         <p>{{ 'repertoire.edit.uploadHint' | translate }}</p>
         <input #fileInput type="file" accept=".pgn" multiple (change)="onFileSelect($event)" hidden>
       </div>
       <!-- 1.174.0 „Linien aus Baum": Partien mit Varianten beim Hochladen in einzelne Linien zerlegen (Standard aus). -->
       <div class="split-option">
-        <mat-slide-toggle [checked]="splitLines" (change)="splitLines = $event.checked" data-testid="split-lines">
+        <mat-slide-toggle [disabled]="ownEditsLocked()" [checked]="splitLines" (change)="splitLines = $event.checked" data-testid="split-lines">
           {{ 'repertoire.edit.splitLines' | translate }}
         </mat-slide-toggle>
         <p class="split-hint">{{ 'repertoire.edit.splitLinesHint' | translate }}</p>
@@ -53,7 +61,7 @@ import { downloadBlob } from '../../shared/download.util';
                       [appIconLabel]="'common.downloadPgn' | translate">
                 <mat-icon>download</mat-icon>
               </button>
-              <button mat-icon-button color="warn" (click)="deleteFile(file.id)"
+              <button mat-icon-button color="warn" class="delete-file" [disabled]="ownEditsLocked()" (click)="deleteFile(file.id)"
                       [appIconLabel]="'common.delete' | translate">
                 <mat-icon>delete</mat-icon>
               </button>
@@ -76,6 +84,10 @@ import { downloadBlob } from '../../shared/download.util';
       transition: border-color 0.2s;
     }
     .upload-area:hover, .upload-area.dragover { border-color: var(--mat-sys-primary); }
+    .upload-area.disabled { cursor: default; opacity: 0.5; border-color: color-mix(in srgb, currentColor 50%, transparent); }
+    .lock-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 1rem; padding: 10px 12px; border-radius: 8px;
+      font-size: 0.9rem; background: color-mix(in srgb, currentColor 7%, transparent); grid-column: 1 / -1; }
+    .lock-note mat-icon { flex: 0 0 auto; }
     .upload-area mat-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .files h3 { margin-top: 0; }
     .split-option { margin: 0 0 1rem; }
@@ -91,6 +103,10 @@ import { downloadBlob } from '../../shared/download.util';
 export class RepertoireEditComponent {
   @Input() repertoireId!: number;
   @Input() files: RepertoireFile[] = [];
+  /** „Eigene Änderungen sperren“: kein Hochladen und Löschen von Hand (der Server antwortet 409 own_edits_locked). */
+  readonly ownEditsLocked = input(false);
+  /** Chessable-Repertoire: dessen Aktualisierungen kommen trotz Sperre an. */
+  readonly chessable = input(false);
 
   @Output() fileUploaded = new EventEmitter<void>();
   @Output() fileDeleted = new EventEmitter<void>();
@@ -105,7 +121,7 @@ export class RepertoireEditComponent {
 
   onDragOver(event: DragEvent): void {
     event.preventDefault();
-    this.dragActive = true;
+    this.dragActive = !this.ownEditsLocked();
   }
 
   onDrop(event: DragEvent): void {
@@ -127,7 +143,8 @@ export class RepertoireEditComponent {
 
   private uploadFiles(files: FileList): void {
     const list = Array.from(files);
-    if (list.length === 0) return;
+    // Gesperrt: auch Ablegen lädt nichts (der Klick ist schon im Template abgefangen).
+    if (list.length === 0 || this.ownEditsLocked()) return;
 
     // Client-seitige Validierung: der versteckte Input filtert nur per accept=".pgn",
     // Drag&Drop umgeht das. Nur .pgn-Dateien bis 10 MB hochladen.
@@ -148,7 +165,8 @@ export class RepertoireEditComponent {
       return this.repertoireService.uploadFile(this.repertoireId, formData, this.splitLines).pipe(
         map((res) => ({ name: file.name, ok: true, lines: (res as { lines?: number } | null)?.lines ?? 0,
           dropped: (res as { droppedLines?: number } | null)?.droppedLines ?? 0 })),
-        catchError((err) => of({ name: file.name, ok: false, lines: 0, dropped: 0, error: apiErrorText(err, this.translate, 'repertoire.edit.uploadFailed') }))
+        catchError((err) => of({ name: file.name, ok: false, lines: 0, dropped: 0,
+          locked: err?.error?.code === 'own_edits_locked' ? apiErrorText(err, this.translate, 'repertoire.edit.uploadFailed') : null }))
       );
     });
 
@@ -162,7 +180,9 @@ export class RepertoireEditComponent {
       const msg = (failed === 0
         ? this.translate.instant(ok === 1 ? 'repertoire.edit.uploadSuccessOne' : 'repertoire.edit.uploadSuccess', { count: ok })
         : this.translate.instant('repertoire.edit.uploadPartial', { ok, failed })) + split;
-      this.snackbar.info(msg);
+      // Inzwischen gesperrt (anderer Tab/Gerät): den Grund nennen statt nur „fehlgeschlagen“.
+      const locked = results.map(r => 'locked' in r ? r.locked : null).find(Boolean);
+      this.snackbar.info(locked || msg);
       this.fileUploaded.emit();
     });
   }

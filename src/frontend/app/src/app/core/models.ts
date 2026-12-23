@@ -166,7 +166,13 @@ export interface Repertoire {
   sharedByUsername?: string | null;
   /** Letztes Training des Nutzers in diesem Repertoire (ISO), null = nie — Bereich „Letzte Woche". */
   lastTrainedAt?: string | null;
+  /** „Eigene Änderungen sperren“: keine Dateien von Hand hochladen/löschen, nicht als Schreibziel wählbar. */
+  ownEditsLocked?: boolean;
+  /** Für welche Farbe(n) das Repertoire Schreibziel im Gesamtbaum ist. */
+  writeTarget?: RepertoireWriteTarget;
 }
+
+export type RepertoireWriteTarget = 'none' | 'w' | 'b' | 'both';
 
 export interface RepertoireDetail {
   id: number;
@@ -181,6 +187,7 @@ export interface RepertoireDetail {
   chessableCourseId: string | null;
   /** true = Aufrufer ist Besitzer (darf bearbeiten); false = nur geteilt (nur ansehen/trainieren). */
   isOwner?: boolean;
+  ownEditsLocked?: boolean;
 }
 
 export interface RepertoireFile {
