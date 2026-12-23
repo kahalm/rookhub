@@ -4,6 +4,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { PuzzleBoardComponent } from './puzzle-board.component';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
+import { AnalysisBoardComponent } from '../analysis/analysis-board.component';
 import { BoardToolsComponent } from '../../shared/board-tools/board-tools.component';
 
 const FEN = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
@@ -64,6 +65,22 @@ describe('Brettzeile: drehen und FEN kopieren', () => {
     fixture.componentRef.setInput('fenTool', false);
     fixture.detectChanges();
     expect(button(fixture, 'board-flip')).toBeNull();
+    expect(button(fixture, 'board-copy-fen')).toBeNull();
+  });
+
+  it('Analysebrett: Drehknopf nur auf Wunsch, meldet und überlässt das Drehen der Seite; kein „FEN kopieren“', () => {
+    const fixture = TestBed.createComponent(AnalysisBoardComponent);
+    fixture.componentRef.setInput('fen', FEN);
+    fixture.detectChanges();
+    expect(button(fixture, 'board-flip')).toBeNull();
+
+    fixture.componentRef.setInput('flippable', true);
+    fixture.detectChanges();
+    let flips = 0;
+    fixture.componentInstance.flip.subscribe(() => flips++);
+    button(fixture, 'board-flip')!.click();
+    expect(flips).toBe(1);
+    expect(fixture.componentInstance.orientation).toBe('white');
     expect(button(fixture, 'board-copy-fen')).toBeNull();
   });
 

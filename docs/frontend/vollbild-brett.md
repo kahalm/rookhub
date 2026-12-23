@@ -34,7 +34,9 @@ weder noch. Ausnahmen und Begründung: `docs/DESIGN.md` 5.12.
 `app-chess-board` und `app-puzzle-board` drehen selbst: ihr Zustand kommt zur Vorgabe der Seite dazu (`viewColor`),
 `flipped`/`orientation` bleiben unverändert. Am Puzzle-Brett bestimmt `orientation` weiter, wer zieht. Muss neben dem Brett etwas
 mitdrehen (Bewertungsleiste), bindet die Seite `[(turned)]` von `app-chess-board`. Seiten mit eigenem Knopf setzen
-`[flipTool]="false"` bzw. `[fenTool]="false"`. Das Analysebrett hat beides in seiner Werkzeugleiste.
+`[flipTool]="false"` bzw. `[fenTool]="false"`. Das Analysebrett (`app-analysis-board`) meldet mit
+`[flippable]` nur `(flip)`, die Seite dreht `orientation`; „FEN kopieren“ hat es im ⋮-Menü. Im App-Vollbild ist die Zeile
+weg, dort zeigt die Zugreihe den Drehknopf (`.flip-fs`). Analyseraum und Stellungseditor behalten ihren eigenen Knopf.
 
 ## App-Vollbild der Kurs-Seiten: quer daneben, hochkant darunter (1.150.4)
 

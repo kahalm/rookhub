@@ -25,7 +25,7 @@ import { copyText } from '../clipboard.util';
     @if (flippable()) {
       <button type="button" class="board-tool-btn" data-testid="board-flip" (click)="turn($event)"
               [attr.title]="'ebooks.reader.flip' | translate" [attr.aria-label]="'ebooks.reader.flip' | translate">
-        <mat-icon>swap_vert</mat-icon>
+        <mat-icon>cached</mat-icon>
       </button>
     }
   `,
