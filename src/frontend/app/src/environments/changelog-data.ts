@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.200.0', date: '2026-12-23', changes: [
+      {
+        en: '“Flip board” is now also available on flashcards, on the diagrams and the small phone board of the game summary, and in the LeagueHub season report. The evaluation bar turns with the board, and the next flashcard starts the normal way round again.',
+        de: '„Brett drehen“ gibt es jetzt auch bei den Karteikarten, bei den Diagrammen und dem kleinen Handybrett der Partie-Zusammenfassung sowie im LeagueHub-Saisonbericht. Die Bewertungsleiste dreht mit, und die nächste Karteikarte steht wieder normal herum.',
+      },
+    ],
+  },
+  {
     version: '1.199.1', date: '2026-12-23', changes: [
       {
         en: 'Game page: the flip board button now has a label for screen readers and a tooltip.',

@@ -42,6 +42,8 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: '[fen]="service.currentFen"', why: 'Knopf in der Zugleiste', ownButton: 'class="nav-flip"' }],
   'src/app/features/games/sheet-workbench/sheet-workbench.component.html': [
     { match: 'cursorFen', why: 'Knopf ⇅ unter dem Brett', ownButton: '(click)="flipped.set(!flipped())"' }],
+  'src/app/features/games/summary/summary-inline-board.component.ts': [
+    { match: 'fen()', why: 'Knopf in der Leiste unter dem kleinen Brett', ownButton: '(click)="turned.set(!turned())"' }],
   'src/app/features/reconstruct/shared-reconstruction.component.ts': [
     { match: 'boardFen()', why: 'Knopf in der Zugleiste', ownButton: '(click)="flipped = !flipped"' }],
   'src/app/features/repertoire/shared-line.component.ts': [
@@ -59,10 +61,6 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'r.fen', why: 'Mini-Vorschau in der Tabelle' }],
   'src/app/features/analysis/room/my-rooms-page.component.ts': [
     { match: 'fen(r)', why: 'Mini-Vorschau in der Raumliste' }],
-  'src/app/features/games/summary/club-game-summary.component.ts': [
-    { match: 'd.fen', why: 'Diagramm im Text der Zusammenfassung, Ausrichtung gehört zum Text' }],
-  'src/app/features/games/summary/summary-inline-board.component.ts': [
-    { match: 'fen()', why: 'Mini-Brett im Fließtext der Zusammenfassung' }],
   'src/app/features/games/trainer-comments.component.ts': [
     { match: 'c.fen', why: 'Mini-Vorschau (120 px) am Trainerkommentar', mini: true }],
   'src/app/features/training-videos/training-notebook.component.ts': [
@@ -73,10 +71,6 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'kidBoardSize', why: 'Kinderseite ohne Brettzeile (allowFullscreen aus), Kind sitzt immer unten' }],
   'src-kidhub/app/shared/kids-puzzle.component.ts': [
     { match: 'kidBoardSize', why: 'Kinderseite ohne Brettzeile (allowFullscreen aus), Kind sitzt immer unten' }],
-  'src-leaguehub/app/features/report/report-task.component.ts': [
-    { match: 't.fen', why: 'Aufgabe im Saisonbericht, Seite am Zug unten' }],
-  'src-leaguehub/app/features/report/season-report-page.component.ts': [
-    { match: 'mo.fen', why: 'Diagramm im Saisonbericht, eigene Seite unten' }],
 };
 
 interface BoardTag { kind: 'chess' | 'puzzle' | 'analysis'; tag: string }
@@ -99,7 +93,7 @@ export function hasFlipTool({ kind, tag }: BoardTag): boolean {
   if (![undefined, 'true'].includes(attr(tag, 'flipTool'))) return false;
   return kind === 'puzzle'
     ? [undefined, 'true'].includes(attr(tag, 'allowFullscreen'))
-    : [undefined, 'board', 'custom'].includes(attr(tag, 'fullscreenMode'));
+    : [undefined, 'board', 'custom', 'flip'].includes(attr(tag, 'fullscreenMode'));
 }
 
 /** Abgleich einer Datei mit ihren Ausnahmen: fehlende Knöpfe und veraltete/unklare Einträge als lesbare Zeilen. */
@@ -124,6 +118,7 @@ describe('Jedes Brett lässt sich drehen (oder steht begründet in der Ausnahmel
     expect(boardTags('<app-chess-board-x /> <app-chess-board>').length).toBe(1);
     const cases: [string, boolean][] = [
       ['<app-chess-board fullscreenMode="none" />', false], ['<app-chess-board fullscreenMode="custom" />', true],
+      ['<app-chess-board fullscreenMode="flip" />', true],
       ['<app-chess-board [fullscreenMode]="x ? \'none\' : \'custom\'" />', false],
       ['<app-puzzle-board [allowFullscreen]="false">', false], ['<app-puzzle-board [flipTool]="on()">', false],
       ['<app-puzzle-board>', true], ['<app-analysis-board />', false], ['<app-analysis-board [flippable]="true" />', true],
@@ -158,5 +153,5 @@ describe('Jedes Brett lässt sich drehen (oder steht begründet in der Ausnahmel
     const problems = [...sources].flatMap(([file, source]) => checkFile(file, source, EXCEPTIONS[file] ?? []));
     problems.push(...Object.keys(EXCEPTIONS).filter(f => !sources.has(f)).map(f => f + ': Datei gibt es nicht mehr'));
     expect(problems).withContext('Knopf anschalten oder mit Begründung in EXCEPTIONS eintragen').toEqual([]);
-  });
+  }, 60_000);   // lädt alle Quelltexte; unter Last reichen die üblichen 5 s nicht
 });

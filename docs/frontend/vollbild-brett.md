@@ -13,6 +13,7 @@
 - `board-fs-actions.component.ts` (features/puzzles; im Rest nach dem „✔“ nur „Rest überspringen“ neben dem Tipp) — kleine Icon-Leiste im schwarzen Balken (Tipp/Zurücksetzen/Mausrutscher/Aufgeben) für alle drei Solver, per `<ng-content>` in die Vollbild-Hülle projiziert und über `data-fs-only` nur dort sichtbar.
 - Nicht enthalten: der Stellungs-Editor (`analysis/position-setup.component.ts`) — dort baut die Palette neben dem Brett den Nutzen zunichte.
 - **Eigene Vollbild-Ansicht des Aufrufers** (1.036.0): `app-chess-board [fullscreenMode]` — `board` (Vorgabe, nur das Brett),
+  `flip` (Zeile nur mit „Brett drehen“, im Druck weg: kleine Bretter im Saisonbericht),
   `custom` (der Knopf meldet `fullscreenRequest`, schaltet NICHT selbst und erscheint auch ohne Element-Vollbild, z. B. iOS) und
   `none` (kein Knopf, für das Brett IN einer solchen Ansicht). Am `BoardFullscreenButtonComponent` heißt das `custom` + `(request)`.
   Erster Nutzer: Live-Bretter der Turnierseite (ganze Karte mit Zugliste + Engine ins Vollbild, `docs/api/live-bretter.md`).
@@ -37,7 +38,9 @@ der E2E-Stack hergibt. Neue Brett-Seite → dort eine Zeile in `PAGES`, Testdate
 `app-board-fullscreen-button` rendert mit `[fen]` und `[flippable]` ganz links `app-board-tools` (`shared/board-tools/`).
 `app-chess-board` und `app-puzzle-board` drehen selbst: ihr Zustand kommt zur Vorgabe der Seite dazu (`viewColor`),
 `flipped`/`orientation` bleiben unverändert. Am Puzzle-Brett bestimmt `orientation` weiter, wer zieht. Muss neben dem Brett etwas
-mitdrehen (Bewertungsleiste), bindet die Seite `[(turned)]` von `app-chess-board`. Seiten mit eigenem Knopf setzen
+mitdrehen (Bewertungsleiste), bindet die Seite `[(turned)]` von `app-chess-board` —
+auch, wenn das Brett neu gebaut wird und gedreht bleiben soll (Bericht-Aufgabe). Die Karteikarten (`app-flashcard-board`, SVG)
+drehen über `FlashcardsComponent.boardTurned`. Seiten mit eigenem Knopf setzen
 `[flipTool]="false"` bzw. `[fenTool]="false"`. Das Analysebrett (`app-analysis-board`) meldet mit
 `[flippable]` nur `(flip)`, die Seite dreht `orientation`; „FEN kopieren“ hat es im ⋮-Menü. Im App-Vollbild ist die Zeile
 weg, dort zeigt die Zugreihe den Drehknopf (`.flip-fs`). Analyseraum und Stellungseditor behalten ihren eigenen Knopf.

@@ -64,7 +64,9 @@
          Teilbaum — Karte + Flip/Blätter-Leiste + der Knopf zum Verlassen, sonst nichts. -->
     <div class="fc-study" #studyHost>
       @if (current; as card) {
-        <app-board-fullscreen-button class="fc-fs-btn" [target]="studyHost" [look]="false" />
+        <app-board-fullscreen-button class="fc-fs-btn" [target]="studyHost" [look]="false"
+                                     [flippable]="!flipped" (flip)="turnBoard()"
+                                     (mousedown)="keepFocus($event)" />
         <!-- 3D-Flip: BEIDE Seiten sind gerendert; Klick dreht die Karte animiert um die Y-Achse. -->
         <div class="fc-study-card" (click)="flip()" role="button" tabindex="0"
              [attr.aria-label]="'courses.flashcards.flip' | translate">
@@ -75,10 +77,10 @@
                 @if (card.chapter) { <span class="fc-chapter">{{ card.chapter }}</span> }
               </div>
               <app-flashcard-board class="fc-study-board"
-                [fen]="card.frontFen" [orientation]="card.orientation"
+                [fen]="card.frontFen" [orientation]="boardOrientation(card)"
                 [shapes]="card.shapes" [pieceSet]="pieceSet" />
               <div class="fc-turnhint">
-                {{ (card.orientation === 'white' ? 'courses.flashcards.fromWhite' : 'courses.flashcards.fromBlack') | translate }}
+                {{ (boardOrientation(card) === 'white' ? 'courses.flashcards.fromWhite' : 'courses.flashcards.fromBlack') | translate }}
                 · {{ 'courses.flashcards.flip' | translate }}
               </div>
             </div>

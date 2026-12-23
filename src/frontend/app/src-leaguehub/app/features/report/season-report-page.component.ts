@@ -206,7 +206,7 @@ const KIND_PUBLIC: Record<string, string> = {
             <div class="sr-moments">
               @for (mo of moments(); track mo.key) {
                 <article class="sr-moment">
-                  <div class="sr-mboard"><app-chess-board [fen]="mo.fen" [flipped]="!mo.ownWhite" fullscreenMode="none" /></div>
+                  <div class="sr-mboard"><app-chess-board [fen]="mo.fen" [flipped]="!mo.ownWhite" fullscreenMode="flip" /></div>
                   <div>
                     <h3>{{ momentTitle(mo) }}</h3>
                     <p class="muted small">Runde {{ mo.round }}, Brett {{ mo.board }}: {{ mo.player }} – {{ mo.oppPlayer ?? '?' }} ({{ ownResultText(mo.ownScore) }})</p>

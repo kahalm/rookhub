@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -9,8 +9,9 @@ import type { LiveMove } from '../live-engine-session';
 import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import { SummaryEvalIndex, evalAt } from './summary-evals.util';
 
-/** Stand eines Bretts im Text: Zugfolge ab Partieanfang und wie weit sie gezeigt wird (0 = Anfangsstellung). */
-export interface InlineBoardJump { line: readonly LiveMove[]; at: number; }
+/** Stand eines Bretts im Text: Zugfolge ab Partieanfang und wie weit sie gezeigt wird (0 = Anfangsstellung).
+ *  `flipped` = Blickrichtung fürs große Brett, nur gesetzt, wenn der Leser das kleine gedreht hat. */
+export interface InlineBoardJump { line: readonly LiveMove[]; at: number; flipped?: boolean; }
 
 /**
  * Brett im Fließtext der Zusammenfassung (Wunsch 2026-11-28: „wenn die summary so schmal ist dass das brett nicht da ist …
@@ -29,8 +30,8 @@ export interface InlineBoardJump { line: readonly LiveMove[]; at: number; }
     <figure class="inline-board">
       <div class="ib-board">
         <!-- Schmale Leiste rechts, Zahl darunter (Wunsch 2026-11-30); das Brett gibt die Leistenbreite ab, nie die Seite. -->
-        <app-summary-eval-frame [value]="evalNow()" [flipped]="flipped()" [reserve]="evals().size > 0" [fsRow]="false" [compact]="true">
-          <app-chess-board [fen]="fen()" [lastMove]="lastMove()" [flipped]="flipped()" fullscreenMode="none" />
+        <app-summary-eval-frame [value]="evalNow()" [flipped]="viewFlipped()" [reserve]="evals().size > 0" [fsRow]="false" [compact]="true">
+          <app-chess-board [(turned)]="turned" [fen]="fen()" [lastMove]="lastMove()" [flipped]="flipped()" fullscreenMode="none" />
         </app-summary-eval-frame>
       </div>
       <figcaption class="ib-nav" role="group" [attr.aria-label]="'playerCard.movesGroup' | translate">
@@ -38,11 +39,14 @@ export interface InlineBoardJump { line: readonly LiveMove[]; at: number; }
                 [attr.aria-label]="'playerCard.stepBack' | translate"><mat-icon>chevron_left</mat-icon></button>
         <span class="ib-move" aria-live="polite">
           @if (variation()) { <span class="ib-var">{{ 'games.summary.variation' | translate }}</span> }
-          @if (at() > 0) { {{ number() }}{{ san() | san }} } @else { {{ 'gameAnalysis.startPosition' | translate }} }
+          @if (at() > 0) { {{ number() }}{{ san() | san }} } @else { <span class="ib-start">{{ 'gameAnalysis.startPosition' | translate }}</span> }
         </span>
         <button mat-icon-button type="button" class="ib-forward" [disabled]="at() >= jump().line.length" (click)="step(1)"
                 [attr.aria-label]="'playerCard.stepForward' | translate"><mat-icon>chevron_right</mat-icon></button>
-        <button mat-icon-button type="button" class="ib-open" (click)="open.emit({ line: jump().line, at: at() })"
+        <button mat-icon-button type="button" class="ib-side ib-flip" data-testid="board-flip" (click)="turned.set(!turned())"
+                [attr.aria-label]="'ebooks.reader.flip' | translate" [attr.title]="'ebooks.reader.flip' | translate">
+          <mat-icon>cached</mat-icon></button>
+        <button mat-icon-button type="button" class="ib-side ib-open" (click)="openLarge()"
                 [attr.aria-label]="'games.summary.showOnBoard' | translate" [attr.title]="'games.summary.showOnBoard' | translate">
           <mat-icon>open_in_full</mat-icon></button>
       </figcaption>
@@ -54,9 +58,15 @@ export interface InlineBoardJump { line: readonly LiveMove[]; at: number; }
     .ib-board { width: 100%; }
     .ib-nav { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 2px; }
     .ib-move { flex: 1 1 auto; min-width: 0; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+    /* „Variante“ über dem Zug: nebeneinander bliebe dem Zug zwischen vier Knöpfen zu wenig. Beide Zeilen sind zusammen niedriger als
+       die Knöpfe, die Leiste springt also nicht. */
+    .ib-var { display: block; font-size: 0.75rem; font-weight: 400; font-style: italic; color: var(--mat-sys-on-surface-variant);
       overflow: hidden; text-overflow: ellipsis; }
-    .ib-var { font-weight: 400; font-style: italic; color: var(--mat-sys-on-surface-variant); margin-right: 4px; }
-    .ib-open { margin-left: -4px; }
+    .ib-start { display: block; font-size: 0.75rem; white-space: normal; }
+    /* Nebenknöpfe 36 px wie in der Leiste des Seitenbretts (DESIGN 8.1), ◀ ▶ behalten 48 px Trefferfläche — sonst fehlt dem Zug der Platz. */
+    .ib-nav .ib-side { flex: 0 0 auto; width: 36px; height: 36px; padding: 6px; --mat-icon-button-state-layer-size: 36px; }
+    .ib-nav .ib-side ::ng-deep .mat-mdc-button-touch-target { width: 36px; height: 36px; }
   `],
 })
 export class SummaryInlineBoardComponent {
@@ -65,6 +75,9 @@ export class SummaryInlineBoardComponent {
   readonly rootFen = input.required<string>();
   readonly jump = input.required<InlineBoardJump>();
   readonly flipped = input(false);
+  /** Vom Leser gedreht; bleibt beim Blättern, die Bewertungsleiste dreht mit. */
+  readonly turned = signal(false);
+  readonly viewFlipped = computed(() => this.flipped() !== this.turned());
   /** Zugfolge der Partie — daran erkennt das Brett, ob es gerade eine Variante zeigt. */
   readonly game = input<readonly LiveMove[]>([]);
   /** Bewertungen der tiefen Analyse je Stellung; leer = keine Leiste, keine Zahl. */
@@ -95,6 +108,10 @@ export class SummaryInlineBoardComponent {
     for (let i = 0; i < this.at(); i++) if (game[i]?.uci !== line[i].uci) return true;
     return false;
   });
+
+  openLarge(): void {
+    this.open.emit({ line: this.jump().line, at: this.at(), ...(this.turned() ? { flipped: this.viewFlipped() } : {}) });
+  }
 
   step(delta: number): void {
     this.at.update(a => Math.max(0, Math.min(a + delta, this.jump().line.length)));
