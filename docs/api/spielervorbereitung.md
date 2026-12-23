@@ -30,7 +30,7 @@ nicht). Messung 01.10.: 554 B/Partie, voller Bestand ≈ 15,2 Mio. Zeilen ≈ 8,
   lädt ALLE Bestandspartien ab dem Jahr „heute − n" (bis `Prep:CardMax`, ältere und datumslose gar nicht; `period` = n);
   Profil, Baum und Trainingslinien laden mit dem `years` ihres Filters. Die Karte (LeagueHub wie Vorbereitung) öffnet immer mit
   10 Jahren (`DEFAULT_TREE_YEARS`, Quelle/Tempo bleiben gemerkt); „Alle Jahre" schickt die Oberfläche stets mit `all=true`. Liegt die ganze Spanne der Karte im Zeitraum,
-  rechnet die Karte ohne eigenen Profil-Abruf.
+  rechnet die Karte ohne eigenen Profil-Abruf. Hat der Spieler im Zeitraum keine Partie, bleibt die Auswahl des Zeitraums trotzdem stehen.
 - Vorgabe seit 1.050.0 ALLE Partien bis zur Obergrenze 3 000 (`Prep:CardLimit` = `Prep:CardMax`, Wunsch 29.11.: „Alle laden soll die
   Vorgabe sein“ — Shengelia hat 1 533 Partien, die Vorgabe 500 lud nur die ab 2016); `all=true` wirkt nur noch, wenn `Prep:CardLimit`
   kleiner eingestellt ist. Kalt gemessen 29.11. per SQL auf Prod (4 GB Puffer, dieselbe Abfrageform): ~1 500 Partien 1,1–1,9 s,
