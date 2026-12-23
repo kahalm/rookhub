@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.196.4', date: '2026-12-23', changes: [
+      {
+        en: 'For contributors: the quick start from the README now works on Windows too, and there are notes for computers with little memory. Nothing changes in the app.',
+        de: 'Für Mitwirkende: Der Schnellstart aus der README klappt jetzt auch unter Windows, dazu gibt es Hinweise für Rechner mit wenig Arbeitsspeicher. An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.196.3', date: '2026-12-23', changes: [
       {
         en: 'For contributors: the API tests can now be built on computers with little memory (switch SlimMigrations, see CONTRIBUTING.md). Nothing changes in the app.',
