@@ -45,10 +45,16 @@ public static class PgnMoveTree
     private static readonly Regex InlineMoveNumberRegex = new(@"\d+\.{1,3}", RegexOptions.Compiled);
     /// <summary>Trennt ein PGN in seine Abschnitte (jeder beginnt mit <c>[Event</c>).</summary>
     internal static readonly Regex EventHeaderSplit = new(@"(?=\[Event\s)", RegexOptions.Compiled);
-    private static readonly Regex WhiteHeaderRegex = new(@"^\[White\s+""([^""]*)""\]", RegexOptions.Compiled | RegexOptions.Multiline);
-    private static readonly Regex BlackHeaderRegex = new(@"^\[Black\s+""([^""]*)""\]", RegexOptions.Compiled | RegexOptions.Multiline);
+    // Der Wert reicht bis zum ersten <c>"]</c> der Zeile, dem kein weiteres Anführungszeichen folgt: so zählen maskierte
+    // Anführungszeichen (<c>\"</c>, PgnWriter.Escape) mit, und ein einzelner Backslash am Ende beendet ihn trotzdem. Bewusst keine
+    // Gruppe je Zeichen: die hielte bei einem nicht geschlossenen Kopf in einer großen Datei hunderte MB.
+    private static readonly Regex WhiteHeaderRegex = new(@"^\[White\s+""([^\r\n]*?)""\](?!"")", RegexOptions.Compiled | RegexOptions.Multiline);
+    private static readonly Regex BlackHeaderRegex = new(@"^\[Black\s+""([^\r\n]*?)""\](?!"")", RegexOptions.Compiled | RegexOptions.Multiline);
     private static readonly Regex ChessableOidHeaderRegex = new(@"^\[ChessableOid\s+""[^""]*""\]", RegexOptions.Compiled | RegexOptions.Multiline);
-    private static readonly Regex ChessableColorHeaderRegex = new(@"^\[ChessableColor\s+""([^""]*)""\]", RegexOptions.Compiled | RegexOptions.Multiline);
+    private static readonly Regex EscapedCharRegex = new(@"\\([""\\])", RegexOptions.Compiled);
+    // Einrückung erlaubt: ältere piratechess-Fassungen schrieben genau diese Zeile mit 24 Leerzeichen davor, gespeicherte PGNs
+    // behalten sie. Der Client liest sie (0.953.2) — ohne sie riete der Server die Farbe aus dem letzten Zug.
+    private static readonly Regex ChessableColorHeaderRegex = new(@"^[ \t]*\[ChessableColor\s+""([^""]*)""\]", RegexOptions.Compiled | RegexOptions.Multiline);
     // Chessable-Importe (via piratechess) tragen je Linie die Startstellung der Variante im
     // [FEN]-Header. Ohne ihn beginnt der Walk in der Grundstellung: der erste Zug ist dort illegal
     // (Linie fehlt still im Positions-Set) oder zufällig legal — dann gelten FALSCHE Stellungen als
@@ -85,8 +91,8 @@ public static class PgnMoveTree
             var white = WhiteHeaderRegex.Match(section);
             var black = BlackHeaderRegex.Match(section);
             sections.Add(new ParsedSection(
-                white.Success ? white.Groups[1].Value.Trim() : null,
-                black.Success ? black.Groups[1].Value.Trim() : null,
+                HeaderValue(white),
+                HeaderValue(black),
                 StartFenOf(section),
                 moves,
                 ChessableOidHeaderRegex.IsMatch(section),
@@ -94,6 +100,11 @@ public static class PgnMoveTree
         }
         return sections;
     }
+
+    /// <summary>Header-Wert mit entmaskierten Anführungszeichen; <c>null</c>, wenn der Header fehlt. Doppelte Backslashes bleiben
+    /// stehen: der Client liest sie so (chess.js), und eigene Farbfestlegungen hängen am Kapitelnamen in SEINER Lesart.</summary>
+    private static string? HeaderValue(Match m) =>
+        m.Success ? EscapedCharRegex.Replace(m.Groups[1].Value, e => e.Value == "\\\"" ? "\"" : e.Value).Trim() : null;
 
     /// <summary>Wert von <c>[ChessableColor]</c> — dieselben Schreibweisen wie <c>parseChessableColor</c> im Client.</summary>
     private static char? ChessableColorOf(string section) =>

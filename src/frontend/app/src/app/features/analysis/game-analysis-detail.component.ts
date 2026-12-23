@@ -66,7 +66,7 @@ import { PctPipe } from '../../shared/format/pct';
 
         <div class="body">
           <div class="board-col">
-            <app-chess-board [fen]="currentFen" [lastMove]="lastMove" [flipped]="flipped" />
+            <app-chess-board [flipTool]="false" [fen]="currentFen" [lastMove]="lastMove" [flipped]="flipped" />
             <div class="nav">
               <button mat-icon-button (click)="go(-1)" [disabled]="index < 0"
                       [appIconLabel]="'gameAnalysis.prev' | translate">

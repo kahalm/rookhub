@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Models;
+using RookHub.Api.Services;
 using RookHub.Api.Services.Repertoires;
 
 namespace RookHub.Api.Tests.Repertoires;
@@ -160,6 +161,8 @@ public class RepertoireAnalyzeColorTests : IDisposable
 
         Assert.True(asBlack.RepertoireTruncated);
         Assert.Null(asBlack.Code);
+        Assert.Equal(-1, asBlack.Deviation);   // nichts von Schwarz gelesen: Zug 1 ist keine Abweichung
+        Assert.Null(asBlack.FenBeforeDeviation);
     }
 
     [Fact]
@@ -186,6 +189,51 @@ public class RepertoireAnalyzeColorTests : IDisposable
 
         Assert.Equal(-1, (await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nf3")).Deviation);
         Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "MeinName", "Gegner", "lichess", "e4", "e5", "Nf3")).Code);
+    }
+
+    /// <summary>Alte Chessable-Importe tragen den Farbkopf eingerückt. Er gilt trotzdem: Weiß, obwohl Schwarz den letzten Zug macht.</summary>
+    [Fact]
+    public async Task Analyze_IndentedChessableColor_DecidesTheColor()
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, "[Event \"w\"]\n[Black \"Offen\"]\n[ChessableOid \"1\"]\n" + new string(' ', 24)
+            + "[ChessableColor \"white\"]\n" + new string(' ', 24) + "\n1. e4 e5 2. Nf3 Nc6 *");
+
+        var asWhite = await GameAsync(user, "MeinName", "Gegner", "lichess", "e4", "e5", "Nf3", "Nc6");
+
+        Assert.Null(asWhite.Code);
+        Assert.Equal(-1, asWhite.Deviation);
+        Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "Gegner", "MeinName", "lichess", "e4")).Code);
+    }
+
+    /// <summary>Zwei Kapitel mit Anführungszeichen im Namen bleiben zwei Kapitel, jedes mit seiner Farbe.</summary>
+    [Fact]
+    public async Task Analyze_QuotedChapterNames_KeepTheirOwnColor()
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user,
+            White.Replace("[Black \"Offen\"]", PgnWriter.Tag("Black", "Die \"Weiße\"").Trim()) + "\n\n"
+            + White.Replace("[Black \"Offen\"]", PgnWriter.Tag("Black", "Die \"Weiße\"").Trim()) + "\n\n"
+            + Black.Replace("[Black \"Offen\"]", PgnWriter.Tag("Black", "Die \"Schwarze\"").Trim()));
+
+        var asBlack = await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nc3", "Nf6");
+
+        Assert.Null(asBlack.Code);
+        Assert.Equal(-1, asBlack.Deviation);
+        Assert.Equal(2, (await GameAsync(user, "MeinName", "Gegner", "lichess", "e4", "e5", "Nc3", "Nf6")).Deviation);
+    }
+
+    /// <summary>Die eigene Festlegung trägt den Kapitelnamen, wie der Client ihn liest: doppelte Backslashes bleiben doppelt.</summary>
+    [Fact]
+    public async Task Analyze_ChapterNameWithBackslash_KeepsTheUsersOwnColor()
+    {
+        var user = await CreateUserAsync();
+        var rep = await AddRepertoireAsync(user, White.Replace("[Black \"Offen\"]", PgnWriter.Tag("Black", @"a\b").Trim()));
+        Assert.True(await new RepertoireTrainingService(_db, _analyze)
+            .SetChapterColorsAsync(user, rep, new Dictionary<string, string> { [@"a\\b"] = "b" }));
+
+        Assert.Null((await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nf3")).Code);
+        Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "MeinName", "Gegner", "lichess", "e4")).Code);
     }
 
     /// <summary>Zwei Info-Linien enden mit Schwarz, die einzige echte Linie mit Weiß: das Kapitel ist Weiß. (Gleich benannte Kapitel

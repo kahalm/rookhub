@@ -366,6 +366,32 @@ describe('PlayerCardComponent', () => {
     expect(api.profile).toHaveBeenCalledTimes(1);
   });
 
+  it('Spielervorbereitung ohne Partien im Zeitraum: der Zeitraum bleibt wählbar, sonst wäre die Karte eine Sackgasse', async () => {
+    api.card.and.resolveTo({ ...CARD, n: 0, online: 0, years: null, recent: [] });
+    fixture.componentRef.setInput('inline', true);
+    await fixture.componentInstance.open('1606921', null, null, null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const select = el().querySelector('.tree-filter select') as HTMLSelectElement;
+    expect(select).withContext('Zeitraum-Auswahl').not.toBeNull();
+    expect(select.closest('.controls')).withContext('am Handy nicht hinter „Filter ▾“').toBeNull();
+    select.value = '';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.filter().years).toBeNull();
+    expect(el().querySelector('.tree-filter')).withContext('alle Jahre: nichts mehr zu wählen').toBeNull();
+  });
+
+  it('LeagueHub-Karte ganz ohne Partien: keine Zeitraum-Auswahl', async () => {
+    api.card.and.resolveTo({ ...CARD, n: 0, online: 0, years: null, recent: [] });
+    await fixture.componentInstance.open('1606921', null, null, null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el().querySelector('.tree-filter')).toBeNull();
+  });
+
   it('über eine andere Schnittstelle (Spielervorbereitung): Aufrufe über key, ohne FIDE-ID kein FIDE-Link, inline, eigene Notiz', async () => {
     TestBed.resetTestingModule();
     const other = {

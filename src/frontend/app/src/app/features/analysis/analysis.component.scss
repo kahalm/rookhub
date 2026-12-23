@@ -82,6 +82,9 @@
   border: 1px solid rgba(249, 168, 37, .6); background: transparent; color: inherit; cursor: pointer; }
 .star-jumps .jump.active { background: rgba(249, 168, 37, .25); }
 .controls .spacer { flex: 1; }
+/* Drehen steht in der Zeile über dem Brett. Im App-Vollbild fällt die weg, nur dann dreht dieser Knopf. */
+.controls .flip-fs { display: none; }
+:host-context(.app-fullscreen) .controls .flip-fs { display: inline-block; }
 /* UI-Sweep 2026-10-11: neun Symbolknöpfe (seit dem „+" in 0.749.0) brauchen 432 px — am Handy ragte das ⋮ aus dem Fenster.
    Unter 480 px rücken sie auf 36 px zusammen, auch die in app-mark-position-button und app-position-menu. */
 @media (max-width: 480px) {

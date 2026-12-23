@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslateService } from '@ngx-translate/core';
 import { fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen } from './fullscreen.util';
 import { BoardLookButtonComponent } from '../board-look/board-look-button.component';
+import { BoardToolsComponent } from '../board-tools/board-tools.component';
 
 /**
  * Vollbild-Knopf für ein Schachbrett: schickt das übergebene Element ins echte Vollbild (über
@@ -39,8 +40,12 @@ import { BoardLookButtonComponent } from '../board-look/board-look-button.compon
   selector: 'app-board-fullscreen-button',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, BoardLookButtonComponent],
+  imports: [MatIconModule, BoardLookButtonComponent, BoardToolsComponent],
   template: `
+    <!-- „FEN kopieren“ und „Brett drehen“: ganz links in derselben Zeile, sichtbar wie „Brett & Figuren“. -->
+    @if ((fen() || flippable()) && !active) {
+      <app-board-tools class="board-tools" [fen]="fen()" [flippable]="flippable()" (flip)="flip.emit()" />
+    }
     <!-- „Brett & Figuren“ (1.090.0): links neben dem Vollbild-Knopf, in derselben Zeile über dem Brett. Nicht im
          Brett-Vollbild (dort zählt nur der Ausgang). -->
     @if (look() && !active) {
@@ -64,7 +69,9 @@ import { BoardLookButtonComponent } from '../board-look/board-look-button.compon
     }
     /* App-Vollbild: der Vollbild-Knopf verlässt die Zeile (siehe unten) — der Brett-Knopf auch, sonst bliebe die Zeile
        stehen; dort ist er verzichtbar (die Oberfläche ist bewusst aufs Brett reduziert). */
-    :host-context(.app-fullscreen) .board-look { display: none; }
+    :host-context(.app-fullscreen) .board-look, :host-context(.app-fullscreen) .board-tools { display: none; }
+    /* Mini-Brett (unter 200 px, setzt app-chess-board): vier Knöpfe wären breiter als das Brett. */
+    :host-context(.cb-mini) .board-tools { display: none; }
     /* Grober Zeiger: die Trefferflächen beider Knöpfe wachsen 22 px nach links — Abstand, damit sie sich nicht
        überlappen. */
     @media (pointer: coarse) { :host { gap: 24px; } }
@@ -158,7 +165,12 @@ export class BoardFullscreenButtonComponent implements OnInit, OnDestroy {
   /** Knopf „Brett & Figuren“ daneben zeigen (Vorgabe). Aus, wo die Seite das Aussehen selbst einstellt (Puzzle-Löser mit
    *  eigenem Einstellungs-Dialog, Kalkulation) oder das Brett eine feste Optik hat. */
   readonly look = input(true);
+  /** Angezeigte Stellung für „FEN kopieren“; leer = kein Knopf. */
+  readonly fen = input<string | null>(null);
+  /** „Brett drehen“ zeigen; der Klick meldet `flip`. */
+  readonly flippable = input(false);
   readonly request = output<void>();
+  readonly flip = output<void>();
 
   readonly supported = fullscreenSupported();
   active = false;

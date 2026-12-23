@@ -77,7 +77,7 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
           <div class="body">
             <div class="board-section">
               <div class="board-wrap">
-                <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped" />
+                <app-chess-board [flipTool]="false" [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped" />
                 <div class="board-tap board-tap-prev" (click)="service.goBack()"></div>
                 <div class="board-tap board-tap-next" (click)="service.goForward()"></div>
               </div>

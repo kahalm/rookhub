@@ -9,6 +9,14 @@ set -e
 : "${ROOKHUB_DB_USER:?ROOKHUB_DB_USER is not set}"
 : "${ROOKHUB_DB_PASSWORD:?ROOKHUB_DB_PASSWORD is not set}"
 
+# MariaDB liest das Skript ein, solange es nicht ausführbar ist. Aus einem Windows-Ordner gemountet gilt JEDE Datei als
+# ausführbar; dann läuft es als eigener Prozess, und docker_process_sql fehlt. Die Funktionen in dem Fall selbst laden
+# (docker-entrypoint.sh startet nichts, wenn es eingelesen wird).
+if ! declare -F docker_process_sql >/dev/null && [ -f /usr/local/bin/docker-entrypoint.sh ]; then
+  . /usr/local/bin/docker-entrypoint.sh
+  docker_setup_env mariadbd
+fi
+
 # FALLE: Diese Werte gehen in SQL-LITERALE. Ein einfaches Anführungszeichen im Passwort (bei
 # generierten Passwörtern durchaus üblich) beendete das Literal — der Rest der Zeile wurde als SQL
 # gelesen. Weil das Skript im `docker-entrypoint-initdb.d` läuft, blieb die Datenbank dann HALB

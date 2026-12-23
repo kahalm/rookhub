@@ -123,14 +123,19 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
         return loaded;
     }
 
+    /// <summary>So viel Mal mehr Partien als alle Namensvettern mit FIDE-ID zusammen: dann ist klar, wer gemeint ist.</summary>
+    private const int TwinDominance = 20;
+
     /// <summary>Der Namens-Zwilling eines FIDE-Spielers: derselbe Namensschlüssel ohne FIDE-ID — nur, wenn kein ZWEITER
-    /// FIDE-Spieler so heißt (sonst wüsste niemand, wessen Partien das sind).</summary>
+    /// FIDE-Spieler von Gewicht so heißt (sonst wüsste niemand, wessen Partien das sind). Ein Eintrag mit einer Handvoll Partien,
+    /// oft eine falsche FIDE-ID einer Quelle, sperrt ihn nicht (<see cref="TwinDominance"/>).</summary>
     public async Task<Twin?> TwinAsync(PrepPlayer p, CancellationToken ct)
     {
         if (p.FideId is null || p.NameKey.Length == 0) return null;
         var same = await db.PrepPlayers.AsNoTracking().Where(x => x.NameKey == p.NameKey)
-            .Select(x => new { x.Id, x.Name, x.FideId, x.Games }).Take(20).ToListAsync(ct);
-        if (same.Count(x => x.FideId != null) != 1) return null;
+            .Select(x => new { x.Id, x.Name, x.FideId, x.Games }).ToListAsync(ct);
+        var others = same.Where(x => x.FideId != null && x.Id != p.Id).ToList();
+        if (others.Count > 0 && others.Sum(x => (long)x.Games) * TwinDominance > p.Games) return null;
         var t = same.FirstOrDefault(x => x.FideId == null && x.Games > 0);
         return t is null ? null : new Twin(t.Id, t.Name, t.Games);
     }
