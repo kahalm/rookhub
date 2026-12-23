@@ -8,7 +8,9 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
+import { PrepApiService } from '../../prep/prep-api.service';
 import { unsavedChangesGuard } from '../../../core/unsaved-changes.guard';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { ViewStateService } from '../../../core/view-state.service';
@@ -60,10 +62,14 @@ describe('MergedTreeComponent', () => {
 
   let position: () => unknown;
   let settings: () => object;
+  let mayPrep: boolean, playerTree: jasmine.Spy;
 
   function setup(saved: unknown = null): void {
     position = () => of({ status: 'ok', total: 0, moves: [] });
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
+    mayPrep = false;
+    playerTree = jasmine.createSpy('tree$').and.callFake((_id: number, _o: unknown, color: string) =>
+      of({ color, total: 4, moves: [{ san: 'e4', n: 4, w: 1, d: 1, l: 2 }] }));
     resyncs = turns = fullscreens = 0;
     narrow.set(false);
     mergedTree = jasmine.createSpy('mergedTree').and.callFake((fen: string) => of(answer(fen)));
@@ -88,6 +94,8 @@ describe('MergedTreeComponent', () => {
           { path: 'other', component: FakeLinesComponent },
         ]),
         { provide: ConfirmService, useValue: { ask } },
+        { provide: AuthService, useValue: { has: (p: string) => mayPrep && p === 'prep.view' } },
+        { provide: PrepApiService, useValue: { tree$: playerTree } },
         { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, removeOwnLine, restoreOwnLines, list: () => of([]) } },
         { provide: ViewStateService, useValue: { get: () => of(saved), save } },
         { provide: SnackbarService, useValue: { quick, warn, show } },
@@ -120,6 +128,67 @@ describe('MergedTreeComponent', () => {
   afterEach(() => { localStorage.removeItem('rh.repertoire.treeArrows'); localStorage.removeItem('rh.repertoire.treeSort');
     localStorage.removeItem('rh.repertoire.treeDatabaseMoves'); localStorage.removeItem('rh.repertoire.treeTrainMode');
     localStorage.removeItem('rookhub_explorer_settings'); });
+
+  describe('Statistik eines Spielers', () => {
+    const player = { id: 7, name: 'Muster, Kim', allYears: false };
+    const saved = { color: 'w', include: [], exclude: [], player };
+
+    it('ohne Recht fehlt die Auswahl, ein gemerkter Spieler gilt nicht', fakeAsync(() => {
+      setup(saved); open();
+      expect(el().querySelector('.choose-player')).toBeNull();
+      expect(el().querySelector('.player-row')).toBeNull();
+      expect(playerTree).not.toHaveBeenCalled();
+    }));
+
+    it('wählen, Zeitraum umschalten und wieder abwählen', fakeAsync(() => {
+      setup(); mayPrep = true; open();
+      expect(playerTree).not.toHaveBeenCalled();
+      dialogOpen.and.returnValue({ afterClosed: () => of({ id: 7, name: 'Muster, Kim' }) });
+      el().querySelector<HTMLElement>('.choose-player')!.click(); settle();
+      expect(save.calls.mostRecent().args[1]).toEqual(saved);
+      expect(el().querySelector('.player-name')!.textContent).toContain('Muster, Kim');
+      expect(el().querySelector('.pop-settings')).withContext('Elo gilt hier nicht').toBeNull();
+      expect(page.playerText()).toBe('repertoire.mergedTree.player.against');
+      expect(items()[0].querySelector('.child-pop')!.textContent).toContain('100');
+      expect(items()[0].querySelector('.child-results .w')!.textContent!.trim()).withContext('er spielt Schwarz und gewann eine von vier').toBe('50');
+
+      items()[0].click(); settle();
+      expect(playerTree.calls.mostRecent().args[3]).toEqual(['e4']);
+      expect(page.playerText()).toBe('repertoire.mergedTree.player.by');
+      expect(url()).not.toContain('Muster');
+
+      el().querySelector<HTMLElement>('.all-years')!.click(); settle();
+      expect(playerTree.calls.mostRecent().args[4].years).toBeNull();
+      page.setColor('b'); settle();
+      expect(playerTree.calls.mostRecent().args[2]).toBe('w');
+
+      el().querySelector<HTMLElement>('.clear-player')!.click(); settle();
+      expect(save.calls.mostRecent().args[1]).toEqual({ color: 'b', include: [], exclude: [] });
+      expect(el().querySelector('.player-row')).toBeNull();
+      expect(el().querySelector('.pop-settings')).not.toBeNull();
+    }));
+
+    it('am Handy steht die Auswahl im Reiter Optionen, Elo und Bedenkzeit sind dann gesperrt', fakeAsync(() => {
+      setup(saved); mayPrep = true; narrow.set(true); open();
+      expect(el().querySelector('.player-row')).not.toBeNull();
+      expect(el().querySelector('.header .choose-player')).toBeNull();
+      page.tab.set('options'); settle();
+      expect(el().querySelector('.opt-player')!.textContent).toContain('Muster, Kim');
+      expect(el().querySelector<HTMLButtonElement>('.opt-stats')!.disabled).toBeTrue();
+      dialogOpen.and.returnValue({ afterClosed: () => of('everyone') });
+      el().querySelector<HTMLElement>('.opt-player')!.click(); settle();
+      expect(el().querySelector<HTMLButtonElement>('.opt-stats')!.disabled).toBeFalse();
+    }));
+
+    it('ohne Partien sagt es die Zeile', fakeAsync(() => {
+      setup(saved); mayPrep = true;
+      playerTree.and.returnValue(of({ color: 's', total: 0, moves: [] })); open();
+      expect(el().querySelector('.pop-text')!.textContent).toContain('player.none');
+      playerTree.and.returnValue(of({ color: 's', total: 0, moves: [], tooDeep: true }));
+      items()[0].click(); settle();
+      expect(el().querySelector('.pop-text')!.textContent).toContain('player.tooDeep');
+    }));
+  });
 
   it('öffnet mit der Grundstellung, ein Klick spielt den Zug und schreibt ihn in die Adresse', fakeAsync(() => {
     setup(); open();

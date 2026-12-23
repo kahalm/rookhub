@@ -15,6 +15,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, finalize, switchMap, timeout } from 'rxjs';
 import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { apiErrorText } from '../../../core/api-error';
+import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import type { LeaveConfirm } from '../../../core/unsaved-changes.guard';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
@@ -55,6 +56,8 @@ import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import { TreeMoveRowComponent } from './tree-move-row.component';
 import { TreeOptionsComponent } from './tree-options.component';
+import { openTreePlayerDialog } from './tree-player-dialog.component';
+import { PLAYER_YEARS, TreePlayer } from './tree-player.util';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
 const CACHE_MAX = 300;
@@ -104,6 +107,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly prefs = inject(MergedTreePrefsService);
   readonly popularity = inject(TreePopularityService);
   private readonly explorer = inject(RepertoireExplorerService);
+  private readonly auth = inject(AuthService);
   private readonly sources = toSignal(this.explorer.sources(), { initialValue: null });
   private readonly board = viewChild<ChessBoardComponent>('board');
 
@@ -220,11 +224,52 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       .map(san => ({ san, count: 0, databaseOnly: true }));
   });
 
-  /** Elo und Tempo der Statistik; Meisterpartien kennen beides nicht. */
+  // ─── Statistik eines Spielers ───
+
+  /** Seine Partien stehen in der Spielervorbereitung; ohne deren Recht fehlt die Auswahl, ein gemerkter Spieler gilt nicht. */
+  readonly canFilterPlayer = computed(() => this.auth.has('prep.view'));
+  readonly player = computed(() => (this.canFilterPlayer() ? this.prefs.player() : null));
+  readonly playerYears = PLAYER_YEARS;
+  /** Bin ich am Zug, sind es die Züge seiner Gegner. */
+  readonly playerText = computed((): string | null => {
+    const player = this.player(), a = this.answer(), position = this.shownPopularity();
+    if (!player || !a || !position) return null;
+    this.translate.currentLang();
+    if (this.popularity.tooDeep()) return this.translate.instant('repertoire.mergedTree.player.tooDeep');
+    const key = position.total === 0 ? 'none' : whiteToMove(a.fen) === (a.color === 'w') ? 'against' : 'by';
+    return this.translate.instant(`repertoire.mergedTree.player.${key}`, { name: player.name, count: position.total });
+  });
+
+  choosePlayer(): void {
+    openTreePlayerDialog(this.dialog, this.player()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(choice => {
+      if (choice === 'everyone') this.setPlayer(null);
+      else if (choice) this.setPlayer({ id: choice.id, name: choice.name, allYears: false });
+    });
+  }
+
+  toggleAllYears(): void {
+    const player = this.player();
+    if (player) this.setPlayer({ ...player, allYears: !player.allYears });
+  }
+
+  setPlayer(player: TreePlayer | null): void {
+    const scope = this.scope();
+    if (!scope) return;
+    this.prefs.player.set(player);
+    this.prefs.save(scope);
+    this.loadPopularity();
+  }
+
+  private loadPopularity(): void {
+    const player = this.player();
+    this.popularity.load(this.fen(), player && { player, mine: this.scope()!.color, sans: this.steps().map(s => s.san) });
+  }
+
+  /** Elo und Tempo der Statistik; Meisterpartien und die Partien eines Spielers kennen beides nicht. */
   readonly statsFilter = computed((): string | null => {
     const s = this.popularity.settings();
     const lang = this.translate.currentLang();
-    if (!s || s.database === 'masters') return null;
+    if (!s || s.database === 'masters' || this.player()) return null;
     const src = this.sources();
     // Quelle und Datenbank stehen schon in der Zeile darüber, der Grenzwert (letzter Teil) nur im Dialog.
     return explorerSummary(s, src, lang).slice(src?.local ? 2 : 1, -1)
@@ -537,7 +582,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     ).subscribe(next => {
       if (!next || JSON.stringify(next) === JSON.stringify(readExplorerSettings())) return;
       saveExplorerSettings(next);
-      this.popularity.load(this.fen());
+      this.loadPopularity();
     });
   }
 
@@ -701,7 +746,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.stopPolling();
     this.polls = 0;
     this.pollEnded.set(false);
-    this.popularity.load(this.fen());
+    this.loadPopularity();
     this.fetch();
   }
 

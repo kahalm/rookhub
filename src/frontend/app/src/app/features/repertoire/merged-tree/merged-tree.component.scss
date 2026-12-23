@@ -21,8 +21,8 @@
 .view-toggles [aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .board-hint { font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 /* Lange Repertoire-Namen kürzen, voller Name im Tooltip bzw. Auswahlfenster. */
-.write-target, .draft-save { max-width: min(100%, 22rem); }
-.write-target ::ng-deep .mdc-button__label, .draft-save ::ng-deep .mdc-button__label {
+.write-target, .choose-player, .draft-save { max-width: min(100%, 22rem); }
+.write-target ::ng-deep .mdc-button__label, .choose-player ::ng-deep .mdc-button__label, .draft-save ::ng-deep .mdc-button__label {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .draft-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 4px;
   border: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
@@ -40,6 +40,15 @@
 /* So hoch wie der Inhalt, höchstens wie das Brett: „Linien dieser Stellung“ bleibt darunter sichtbar. */
 .tree-panel { min-height: 220px; max-height: calc(var(--board-size) - 8px); overflow: hidden; }
 .tree-panel app-repertoire-tree { height: auto; max-height: inherit; }
+.tree-panel.filtered { display: flex; flex-direction: column; }
+.tree-panel.filtered app-repertoire-tree { flex: 1 1 auto; min-height: 0; }
+/* Aktiver Spielerfilter: Zeile über der Zugliste, bleibt beim Scrollen der Liste stehen. */
+.player-row { flex: none; display: flex; align-items: center; gap: 4px 8px; padding-left: 12px;
+  background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); }
+.player-row mat-icon { flex: none; }
+.player-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.player-row button { flex: none; min-height: 44px; }
+.player-row .clear-player { --mat-icon-button-state-layer-size: 44px; }
 .train-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .train-here { min-height: 44px; }
 .state { display: block; padding: 0 12px; }

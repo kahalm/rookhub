@@ -410,12 +410,25 @@ public sealed class PrepCardService(AppDbContext db, IMemoryCache cache, LeagueS
     }
 
     /// <summary>Eröffnungsbaum an der Stellung nach <paramref name="line"/> — Form wie <see cref="LeagueProfileStore.TreeAsync"/>,
-    /// gezählt je Stellung über <see cref="OpeningTreeCounter"/> (Zugumstellungen inklusive, 1.050.0).</summary>
+    /// gezählt je Stellung über <see cref="OpeningTreeCounter"/> (Zugumstellungen inklusive, 1.050.0).
+    /// Geht <paramref name="line"/> über <see cref="LeagueProfileStore.TreeMaxPlies"/> hinaus: leer mit <c>tooDeep: true</c>, statt der
+    /// Zahlen zu einer früheren Stellung.</summary>
     public async Task<JsonObject> TreeAsync(Loaded l, string color, string? line, LeagueProfileStore.TreeFilter filter, CancellationToken ct)
     {
         color = color is "s" or "b" ? "s" : "w";
+        var prefix = (line ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        if (prefix.Count > LeagueProfileStore.TreeMaxPlies)
+        {
+            var deep = new JsonObject();
+            Head(deep, l);
+            deep["color"] = color;
+            deep["line"] = string.Join(' ', prefix);
+            LeagueProfileStore.WriteTree(deep, new(0, 0, 0, 0, [], true));
+            deep["tooDeep"] = true;
+            Scope(deep, l);
+            return deep;
+        }
         var cutoff = Cutoff(filter);
-        var prefix = (line ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(LeagueProfileStore.TreeMaxPlies).ToList();
         var pre = string.Join(' ', prefix);
         var games = new List<OpeningTreeCounter.Game>();
         foreach (var g in Board(l, filter, cutoff))

@@ -292,6 +292,10 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   Sitzung nichts gespeichert und die Seite sagt es. Ids gelöschter Repertoires fallen beim nächsten Speichern heraus.
 - **Sortierung** der Züge: „Linien“ (Reihenfolge des Servers, Vorgabe) oder „Beliebtheit“ (Partien aus der Zugstatistik; Züge ohne
   Partien am Ende, ohne Statistik nach Linien). Umsortiert wird im Browser, die Wahl liegt je Gerät in `rh.repertoire.treeSort`.
+- **Statistik von einem Spieler** (nur mit Recht `prep.view`): Prozent, Balken und Datenbankzüge kommen aus den Partien eines Spielers des
+  Partiebestands (`GET /api/prep/player/{id}/tree`), mit der Farbe, die der eigenen gegenübersteht; Brett- und Online-Partien zusammen,
+  online nur gesicherte Konten. Vorgabe letzte 10 Jahre, umschaltbar auf alle. Gezählt wird bis Halbzug 30, danach sagt es ein Satz.
+  Der Spieler steht im Anzeige-Zustand `repertoire.mergedTree` (`player`: `id`, `name`, `allYears`), nie in der Adresse.
 - **Datenbankzüge** (Knopf unter dem Brett, je Gerät in `rh.repertoire.treeDatabaseMoves`, Vorgabe aus): Züge aus der Zugstatistik, die
   keine gewählte Repertoire-Linie kennt, ab dem Grenzwert der Explorer-Einstellungen. Nach „Linien“ stehen sie am Ende, nach
   „Beliebtheit“ zwischen den eigenen. Sie lassen sich spielen, auch auf dem Brett.

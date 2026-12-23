@@ -1453,6 +1453,7 @@
       "repertoiresRow": "Repertoárok",
       "writeRow": "Írás ide",
       "writeNothing": "még semmi",
+      "player": {"row": "Statisztika", "everyone": "mindenki", "button": "Statisztika: {{name}}", "title": "Egy játékos statisztikája", "hint": "A százalékok, a sávok és az adatbázislépések ekkor ennek a játékosnak a játszmáiból jönnek, a tiéddel ellentétes színnel.", "useEveryone": "Mindenki statisztikája", "lastYears": "Utolsó {{years}} év", "allYears": "Minden év", "by": "{{name}} lépései ({{count}} játszma)", "against": "Lépések {{name}} ellen ({{count}} játszma)", "none": "{{name}} egyetlen játszmája sem éri el ezt az állást.", "tooDeep": "Egy játékos játszmáit csak a 15. lépésig értékeljük ki.", "gone": "Ez a játékos már nincs a játszmagyűjteményben."},
       "statsRow": "Élő-pont és időkontroll",
       "noLinesHere": "A vonalak az első lépés után és legalább egy kiválasztott repertoárral jelennek meg.",
       "noTraining": "Ebben az állásban nincs mit gyakorolni.",

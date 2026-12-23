@@ -36,6 +36,12 @@
               }
             </button>
           }
+          @if (canFilterPlayer()) {
+            <button mat-stroked-button type="button" class="choose-player" (click)="choosePlayer()">
+              <mat-icon>person_search</mat-icon>
+              {{ 'repertoire.mergedTree.player.button' | translate: { name: player()?.name ?? ('repertoire.mergedTree.player.everyone' | translate) } }}
+            </button>
+          }
         }
       </div>
     }
@@ -133,7 +139,20 @@
             <ng-container [ngTemplateOutlet]="notSavedNote" />
             <ng-container [ngTemplateOutlet]="removeBlock" />
           }
-        <div class="tree-panel" [attr.aria-busy]="loading()">
+        <div class="tree-panel" [class.filtered]="player()" [attr.aria-busy]="loading()">
+          @if (player(); as p) {
+            <div class="player-row">
+              <mat-icon>person</mat-icon>
+              <span class="player-name">{{ p.name }}</span>
+              <button mat-button type="button" class="all-years" [attr.aria-pressed]="p.allYears" (click)="toggleAllYears()">
+                {{ (p.allYears ? 'repertoire.mergedTree.player.allYears' : 'repertoire.mergedTree.player.lastYears') | translate: { years: playerYears } }}
+              </button>
+              <button mat-icon-button type="button" class="clear-player" (click)="setPlayer(null)"
+                      [appIconLabel]="'repertoire.mergedTree.player.useEveryone' | translate">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+          }
           <app-repertoire-tree
             [children]="shownMoves()"
             [breadcrumbs]="crumbs()"
@@ -142,7 +161,8 @@
             [popularityLoading]="loading() || popularity.loading()"
             [popularityNote]="popularity.note()"
             [resultBars]="resultsOn()"
-            [statsButton]="true"
+            [popularityText]="playerText()"
+            [statsButton]="!player()"
             [statsFilter]="statsFilter()"
             (statsSettings)="chooseStatistics()"
             [linesButton]="false"
@@ -219,6 +239,8 @@
             [writeName]="writeTarget()?.name ?? null"
             [sort]="sort()"
             [statsText]="statsFilter() || ((popularity.settings()?.database === 'masters' ? 'repertoire.holes.masters' : 'repertoire.holes.settings.title') | translate)"
+            [playerFilter]="canFilterPlayer()"
+            [playerName]="player()?.name ?? null"
             [databaseOn]="databaseMovesOn()"
             [resultsOn]="resultsOn()"
             [arrowsOn]="arrowsOn()"
@@ -228,6 +250,7 @@
             (chooseTarget)="chooseTarget()"
             (sortChange)="setSort($event)"
             (statistics)="chooseStatistics()"
+            (choosePlayer)="choosePlayer()"
             (toggleDatabase)="toggleDatabaseMoves()"
             (toggleResults)="toggleResults()"
             (toggleArrows)="toggleArrows()" />

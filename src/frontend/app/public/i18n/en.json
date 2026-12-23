@@ -1831,6 +1831,7 @@
       "repertoiresRow": "Repertoires",
       "writeRow": "Write to",
       "writeNothing": "nothing yet",
+      "player": {"row": "Statistics of", "everyone": "everyone", "button": "Statistics of: {{name}}", "title": "Statistics of one player", "hint": "Percentages, bars and database moves then come from this player's games with the colour opposite to yours.", "useEveryone": "Statistics of everyone", "lastYears": "Last {{years}} years", "allYears": "All years", "by": "Moves by {{name}} · games: {{count}}", "against": "Moves against {{name}} · games: {{count}}", "none": "No game of {{name}} reaches this position.", "tooDeep": "Games of a single player are only evaluated up to move 15.", "gone": "This player is no longer in the game collection."},
       "statsRow": "Rating and time control",
       "noLinesHere": "Lines appear after the first move and with at least one repertoire selected.",
       "noTraining": "There is nothing to train in this position.",

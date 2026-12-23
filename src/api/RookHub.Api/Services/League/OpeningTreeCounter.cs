@@ -29,7 +29,13 @@ public static class OpeningTreeCounter
     /// ohne Ergebnis), Jahr (leer = unbekannt), <paramref name="Online"/> = aus einem Online-Konto.</summary>
     public sealed record Game(IReadOnlyList<string> Sans, double? Points, string Year, bool Online);
 
-    public sealed record MoveStat(string San, int N, double Pts, int Scored, string Last);
+    /// <summary><see cref="Wins"/>/<see cref="Draws"/> aus SEINER Sicht; Niederlagen sind der Rest von <see cref="Scored"/>.</summary>
+    public sealed record MoveStat(string San, int N, double Pts, int Scored, string Last)
+    {
+        public int Wins { get; init; }
+        public int Draws { get; init; }
+        public int Losses => Scored - Wins - Draws;
+    }
 
     /// <summary><see cref="Board"/>/<see cref="OnlineGames"/> = so viele Partien erreichen die Stellung; <see cref="Ended"/> =
     /// davon ohne Fortsetzung (Partie endet dort oder die Tiefe ist erreicht).</summary>
@@ -64,7 +70,7 @@ public static class OpeningTreeCounter
     private sealed class Node
     {
         public Dictionary<string, Node>? Children;
-        public int Count, Online, Scored;
+        public int Count, Online, Scored, Wins, Draws;
         public double Pts;
         public string Last = "";
 
@@ -72,7 +78,13 @@ public static class OpeningTreeCounter
         {
             Count++;
             if (g.Online) Online++;
-            if (g.Points is { } p) { Pts += p; Scored++; }
+            if (g.Points is { } p)
+            {
+                Pts += p;
+                Scored++;
+                if (p == 1) Wins++;
+                else if (p == 0.5) Draws++;
+            }
             if (string.CompareOrdinal(g.Year, Last) > 0) Last = g.Year;
         }
     }
@@ -94,7 +106,7 @@ public static class OpeningTreeCounter
         }
 
         var goal = Shape.Of(target);
-        var next = new Dictionary<string, (string San, int N, double Pts, int Scored, string Last)>(StringComparer.Ordinal);
+        var next = new Dictionary<string, MoveStat>(StringComparer.Ordinal);
         var order = new List<string>();
         int total = 0, ended = 0, online = 0, played = 0;
         if (root.Count == 0) return new(0, 0, 0, 0, [], true);
@@ -102,7 +114,7 @@ public static class OpeningTreeCounter
         var board = new ChessBoard();
         Walk(root, RepertoireReach.Key(board.ToFen()));
         var moves = order.Select(k => next[k]).Select((m, i) => (m, i)).OrderByDescending(x => x.m.N).ThenBy(x => x.i)
-            .Select(x => new MoveStat(x.m.San, x.m.N, x.m.Pts, x.m.Scored, x.m.Last)).ToList();
+            .Select(x => x.m).ToList();
         return new(total, ended, total - online, online, moves, true) { BoardMoves = played };
 
         void Walk(Node node, string key)
@@ -124,9 +136,10 @@ public static class OpeningTreeCounter
                         var to = RepertoireReach.Key(board.ToFen());
                         board.Cancel();
                         continued += child.Count;
-                        if (!next.TryGetValue(to, out var st)) { order.Add(to); st = (san, 0, 0, 0, ""); }
-                        next[to] = (st.San, st.N + child.Count, st.Pts + child.Pts, st.Scored + child.Scored,
-                            string.CompareOrdinal(child.Last, st.Last) > 0 ? child.Last : st.Last);
+                        if (!next.TryGetValue(to, out var st)) { order.Add(to); st = new(san, 0, 0, 0, ""); }
+                        next[to] = new(st.San, st.N + child.Count, st.Pts + child.Pts, st.Scored + child.Scored,
+                            string.CompareOrdinal(child.Last, st.Last) > 0 ? child.Last : st.Last)
+                            { Wins = st.Wins + child.Wins, Draws = st.Draws + child.Draws };
                     }
                 ended += node.Count - continued;
                 return;
@@ -208,7 +221,7 @@ public static class OpeningTreeCounter
     /// <summary>Der frühere Textvergleich — nur noch, wenn die Zugfolge der Anfrage kein Brett ergibt.</summary>
     private static Result CountByPrefix(List<string> prefix, IEnumerable<Game> games, int maxPlies)
     {
-        var stats = new Dictionary<string, (int N, double Pts, int Scored, string Last)>(StringComparer.Ordinal);
+        var stats = new Dictionary<string, Node>(StringComparer.Ordinal);
         var order = new List<string>();
         int total = 0, ended = 0, online = 0;
         foreach (var g in games)
@@ -222,12 +235,12 @@ public static class OpeningTreeCounter
             if (g.Online) online++;
             if (sans.Count == prefix.Count || prefix.Count >= maxPlies) { ended++; continue; }
             var m = sans[prefix.Count];
-            if (!stats.TryGetValue(m, out var st)) { order.Add(m); st = (0, 0, 0, ""); }
-            stats[m] = (st.N + 1, st.Pts + (g.Points ?? 0), st.Scored + (g.Points is null ? 0 : 1),
-                string.CompareOrdinal(g.Year, st.Last) > 0 ? g.Year : st.Last);
+            if (!stats.TryGetValue(m, out var st)) { order.Add(m); stats[m] = st = new Node(); }
+            st.Touch(g);
         }
-        var moves = order.Select((m, i) => (m, i)).OrderByDescending(x => stats[x.m].N).ThenBy(x => x.i)
-            .Select(x => new MoveStat(x.m, stats[x.m].N, stats[x.m].Pts, stats[x.m].Scored, stats[x.m].Last)).ToList();
+        var moves = order.Select((m, i) => (m, i)).OrderByDescending(x => stats[x.m].Count).ThenBy(x => x.i)
+            .Select(x => (x.m, s: stats[x.m]))
+            .Select(x => new MoveStat(x.m, x.s.Count, x.s.Pts, x.s.Scored, x.s.Last) { Wins = x.s.Wins, Draws = x.s.Draws }).ToList();
         return new(total, ended, total - online, online, moves, false);
     }
 }

@@ -64,7 +64,9 @@ export interface TreeCrumb {
             @if (popularityNote) {
               {{ popularityNote | translate }}
             } @else if (popularity) {
-              @if (popularity.total > 0) {
+              @if (popularityText(); as text) {
+                {{ text }}
+              } @else if (popularity.total > 0) {
                 {{ 'repertoire.tree.popFrom' | translate: { source: sourceLabel | translate, db: databaseLabel | translate, count: compact(popularity.total) } }}
               } @else {
                 {{ 'repertoire.tree.popNone' | translate }}
@@ -271,6 +273,9 @@ export class RepertoireTreeComponent implements OnChanges {
   readonly linesButton = input(true);
   /** Satz ohne Fortsetzung; `null` = keiner (die Seite sagt es selbst). */
   readonly emptyKey = input<string | null>('repertoire.tree.empty');
+
+  /** Fertiger Satz statt Quelle und Datenbank (Gesamtbaum: Partien eines Spielers). */
+  readonly popularityText = input<string | null>(null);
 
   /** ⚙ an der Statistikzeile (Quelle, Elo, Tempo …). */
   readonly statsButton = input(false);
