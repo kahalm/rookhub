@@ -736,6 +736,20 @@ describe('RepertoireDetailComponent Neues Repertoire aus Auswahl', () => {
     expect(text).not.toContain('d4');
   });
 
+  it('übernimmt nur selbst gesetzte Kapitelfarben und die Farbe der Quelle, keine erkannten', async () => {
+    const keys = ['rookhub_rep_train_chaptercolor_13', 'rookhub_rep_train_chaptercolor_77'];
+    keys.forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(keys[0], JSON.stringify({ 'Kapitel A': 'b' }));
+    const { comp, create } = await make({ name: 'Alles', gameIndices: [0, 1, 2] });
+    comp.repertoire = { ...comp.repertoire, color: 'w' } as any;
+
+    comp.onCreateSubset([]);
+
+    expect(create.calls.mostRecent().args[0].color).toBe('w');
+    expect(JSON.parse(localStorage.getItem(keys[1])!)).toEqual({ 'Kapitel A': 'b' });
+    keys.forEach(k => localStorage.removeItem(k));
+  });
+
   it('abgebrochen: nichts angelegt', async () => {
     const { comp, create } = await make(undefined);
     comp.onCreateSubset([]);

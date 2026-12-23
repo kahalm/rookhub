@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
-import { Repertoire, RepertoireWriteTarget } from './models';
+import { DetectedColors, Repertoire, RepertoireWriteTarget } from './models';
 import { SessionStore } from './session-store';
 import { UserListSnapshot } from './user-list-snapshot';
 
@@ -441,6 +441,11 @@ export class RepertoireService {
   /** Gesamtbaum: alle Fortsetzungen einer Stellung über die gewählten Repertoires einer Farbe, mit Herkunft je Zug. */
   mergedTree(fen: string, scope: RepertoireScope): Observable<MergedTreeResult> {
     return this.http.post<MergedTreeResult>(`${this.apiUrl}/merged-tree`, { fen, ...scope });
+  }
+
+  /** Kapitel je erkannter Farbe, für den Hinweis beim Festlegen der Farbe des Repertoires. */
+  detectedColors(id: number): Observable<DetectedColors> {
+    return this.http.get<DetectedColors>(`${this.apiUrl}/${id}/detected-colors`);
   }
 
   /** Schreibziel im Gesamtbaum: die Farbe(n), für die neue Züge hierhin gehen. */

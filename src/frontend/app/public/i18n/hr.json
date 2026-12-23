@@ -119,6 +119,7 @@
   },
   "apiErrors": {
     "write_target_prep": "Pripreme za protivnike ne mogu biti cilj upisa.",
+    "repertoire_color": "Ovaj repertoar postavljen je na drugu boju i ovdje ne može biti odredište.",
     "not_write_target": "Ovaj repertoar (više) nije cilj upisa za ovu boju. Ponovno odaberi cilj.",
     "invalid_moves": "Ovaj niz poteza nije moguće spremiti (neispravan ili dulji od 200 polupoteza).",
     "not_own_line": "Ovaj potez nije moguće ukloniti: nijedna linija u tvojoj vlastitoj datoteci ne počinje tim slijedom poteza. Dolazi iz učitane datoteke ili je spremljen drugim redoslijedom.",
@@ -1445,6 +1446,10 @@
       "create": "Stvori",
       "editTitle": "Uredi repertoar",
       "useForExtension": "Koristi za ekstenziju i pripremu",
+      "color": "Boja",
+      "colorAuto": "Automatski (prepoznato po poglavlju)",
+      "colorOtherBlack": "Poglavlja prepoznata kao crna: {{count}}. Tada će vrijediti kao bijela.",
+      "colorOtherWhite": "Poglavlja prepoznata kao bijela: {{count}}. Tada će vrijediti kao crna.",
       "useForExtensionHint": "Kada je uključeno, ekstenzija preglednika koristi ovaj repertoar za otkrivanje odstupanja, a priprema za igrača nudi njegove linije kao linije za trening protiv protivnika.",
       "chessableCourseId": "ID Chessable tečaja",
       "chessableCourseIdHint": "Numerički ID tečaja iz Chessable URL-a (npr. 12345). Povezuje ovaj repertoar s Chessable tečajem.",
@@ -1468,6 +1473,7 @@
       "showMoreOne": "Prikaži još jednu liniju",
       "color": {
         "title": "Boja treniranja",
+        "auto": "Automatski",
         "white": "Bijeli",
         "black": "Crni",
         "tooltip": "Kojom stranom treniraš ovo poglavlje (automatski prepoznato — ovdje ispravi ako je pogrešno)"

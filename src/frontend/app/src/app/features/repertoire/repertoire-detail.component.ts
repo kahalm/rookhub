@@ -22,7 +22,7 @@ import { isInfoLineGame } from './repertoire-info-line.util';
 import { TreePopularityService } from './tree-popularity.service';
 import { Subscription, map, switchMap } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
-import { TrainColor, chapterColorsOf, setChapterColorOverride } from '../../shared/repertoire/repertoire-color.util';
+import { TrainColor, chapterColorsOf, readChapterColorOverrides, setChapterColorOverride, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
 import { RepertoireViewerService, RepertoireLine } from './repertoire-viewer.service';
 import { parsedGameToPgn } from './repertoire-line-pgn.util';
 import { ShareLineDialogComponent } from './share-line-dialog.component';
@@ -775,7 +775,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
   /**
    * „Neues Repertoire aus Auswahl" (Wunsch 2026-10-19): Kapitel und/oder Linien wählen (markierte vorgewählt) → eigenes
    * Repertoire mit den ORIGINALabschnitten (Varianten, Kommentare, [FEN] bleiben), Art und Extension-Häkchen wie die
-   * Quelle, privat. Die Kapitelfarben der Quelle (auch automatisch erkannte) gelten im neuen Repertoire weiter.
+   * Quelle, privat. Selbst gesetzte Kapitelfarben und die Farbe der Quelle gelten weiter; erkannte nicht: als eigene Wahl
+   * überstimmten sie später die Farbe des Repertoires.
    */
   onCreateSubset(markedKeys: string[]): void {
     if (!this.repertoire || this.parseProgress) return;
@@ -788,12 +789,12 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
       if (!result) return;
       const { pgn, count } = subsetPgn(this.viewerService.rawGames, result.gameIndices);
       if (!count) return;
-      const colors = new Map(this.chapterColors);
+      const colors = readChapterColorOverrides(source.id);
       const chapters = chaptersOf(lines, new Set(result.gameIndices));
       const description = this.translate.instant('repertoire.subset.description', { source: source.name, n: count });
       this.repertoireService.create({
         name: result.name, description: description.slice(0, 1000), isPublic: false,
-        kind: source.kind, useForExtension: source.useForExtension,
+        kind: source.kind, useForExtension: source.useForExtension, color: source.color ?? 'auto',
       }).pipe(
         switchMap(created => {
           const newId = (created as { id: number }).id;
@@ -804,7 +805,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
       ).subscribe({
         next: newId => {
           for (const ch of chapters) {
-            const c = colors.get(ch);
+            const c = colors[ch];
             if (c) setChapterColorOverride(newId, ch, c);
           }
           this.snackbar.show(this.translate.instant('repertoire.subset.created', { name: result.name, n: count }),
@@ -887,6 +888,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     this.repertoireService.getDetail<RepertoireDetail>(this.id).subscribe({
       next: (r) => {
         this.repertoire = r;
+        if (storeRepertoireColor(this.id, r.color)) this.refreshChapterColors();
         // Geteiltes (nicht eigenes) Repertoire: Bearbeiten-Modus ist nicht erlaubt → auf Linien zurück.
         if (r.isOwner === false && this.mode === 'edit') this.mode = 'lines';
         this.loading = false;

@@ -16,7 +16,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { CreateRepertoireDialogComponent } from './create-repertoire-dialog.component';
 import { ShareRepertoireDialogComponent, ShareRepertoireDialogData } from './share-repertoire-dialog.component';
-import { forkJoin, of, catchError } from 'rxjs';
+import { forkJoin, of, catchError, takeUntil } from 'rxjs';
 import { Repertoire } from '../../core/models';
 import { RepertoireService } from '../../core/repertoire.service';
 import { RepertoireKind, REPERTOIRE_KIND_LABELS, toRepertoireKind } from '../../core/repertoire.types';
@@ -507,6 +507,10 @@ export class RepertoireListComponent implements OnInit {
 
   openEditDialog(rep: Repertoire): void {
     const dialogRef = this.dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw', data: rep });
+    // Nur für den Hinweis zur Farbe; ohne Antwort fehlt er.
+    // `?.`: Test-Doubles ohne die Methode.
+    this.repertoireService.detectedColors?.(rep.id).pipe(takeUntil(dialogRef.afterClosed()))
+      .subscribe({ next: d => dialogRef.componentInstance.detected.set(d), error: () => {} });
     dialogRef.afterClosed().subscribe(result => {
       if (result) this.saveRepertoire(rep, result);
     });

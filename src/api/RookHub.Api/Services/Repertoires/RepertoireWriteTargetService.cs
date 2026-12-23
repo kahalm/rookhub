@@ -47,6 +47,9 @@ public class RepertoireWriteTargetService(AppDbContext db)
             throw new DomainValidationException("A preparation repertoire cannot be a write target.")
                 { Code = ApiErrorCodes.WriteTargetPrep };
 
+        if (RepertoireChapterColors.Parse(target.Color) is { } only && (color & ~RepertoireSelection.TargetOf(only)) != 0)
+            throw new ConflictException("The repertoire is set to the other color.") { Code = ApiErrorCodes.RepertoireColor };
+
         foreach (var other in mine)
             if (other != target) other.WriteTarget &= ~color;
         target.WriteTarget = color;

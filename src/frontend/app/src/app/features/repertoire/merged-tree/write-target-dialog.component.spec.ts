@@ -14,12 +14,13 @@ describe('chooseWriteTarget', () => {
   let setWriteTarget: jasmine.Spy, create: jasmine.Spy, open: jasmine.Spy;
 
   /** `choice` = Ergebnis des Auswahlfensters, `form` = Ergebnis des Anlegen-Dialogs. */
-  function run(repertoires: MergedTreeRepertoire[], choice: unknown, form?: unknown, locked: number[] = [], stillThere = true) {
+  function run(repertoires: MergedTreeRepertoire[], choice: unknown, form?: unknown, locked: number[] = [], stillThere = true,
+    colors: Record<number, string> = {}) {
     setWriteTarget = jasmine.createSpy('setWriteTarget').and.returnValue(of(null));
     create = jasmine.createSpy('create').and.returnValue(of({ id: 9, name: 'Neu' }));
     open = jasmine.createSpy('open').and.callFake((component: unknown) =>
       ({ afterClosed: () => of(component === CreateRepertoireDialogComponent ? form : choice) }));
-    const api = { setWriteTarget, create, list: () => of(repertoires.map(r => ({ id: r.id, ownEditsLocked: locked.includes(r.id) }))) };
+    const api = { setWriteTarget, create, list: () => of(repertoires.map(r => ({ id: r.id, ownEditsLocked: locked.includes(r.id), color: colors[r.id] ?? null }))) };
     const out: (WriteTargetRef | null)[] = [];
     chooseWriteTarget(api as unknown as RepertoireService, { open } as unknown as MatDialog, repertoires, 'w', () => stillThere).subscribe(t => out.push(t));
     return out;
@@ -29,6 +30,11 @@ describe('chooseWriteTarget', () => {
   it('bietet weder geteilte noch Vorbereitungen noch gesperrte an', () => {
     run([rep(1), rep(2, { shared: true }), rep(3, { prep: true }), rep(4), rep(5)], null, undefined, [4]);
     expect(offered()).toEqual([1, 5]);
+  });
+
+  it('bietet ein auf die andere Farbe festgelegtes nicht an', () => {
+    run([rep(1), rep(2), rep(3)], null, undefined, [], true, { 1: 'w', 2: 'b' });
+    expect(offered()).toEqual([1, 3]);
   });
 
   it('nimmt die Farbe dazu: schon Ziel für Schwarz wird „both“', () => {

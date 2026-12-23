@@ -90,6 +90,8 @@ public static class ApiErrorCodes
     public const string OwnEditsLocked = "own_edits_locked";
     /// <summary>Eine Gegner-Vorbereitung („Prep: …“) kann nicht Schreibziel sein.</summary>
     public const string WriteTargetPrep = "write_target_prep";
+    /// <summary>Schreibziel für eine Farbe, während das Repertoire auf die andere festgelegt ist.</summary>
+    public const string RepertoireColor = "repertoire_color";
     /// <summary>Eigene Linie speichern oder entfernen in ein Repertoire, das nicht Schreibziel der Farbe ist.</summary>
     public const string NotWriteTarget = "not_write_target";
     /// <summary>Zugfolge einer eigenen Linie leer, zu lang oder nicht legal.</summary>

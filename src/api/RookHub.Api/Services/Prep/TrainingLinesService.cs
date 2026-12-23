@@ -196,6 +196,8 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         }
 
         // Alle markierten laden — die Karte braucht die Farben jedes Repertoires für die Auswahl.
+        var ids = list.Select(r => r.Id).ToList();
+        var fixedColors = await RepertoireChapterColors.FixedAsync(db.Repertoires.Where(r => ids.Contains(r.Id)), ct);
         var byRep = new List<(RepertoireRef Rep, List<(Section Section, char Color)> Sections)>();
         foreach (var rep in list)
         {
@@ -205,7 +207,8 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
                 // Referenz-/Musterpartien (Chessable-Kapitel „Reference Games", „Model Games" …) sind keine Linien, die man gegen einen
                 // Gegner trainiert — weder in Trainingslinien/„Prep: …" noch in den Abweichungen (Wunsch 2026-11-07)
                 .Where(x => x.Parsed.Moves.Count > 0 && Loadable(x.Parsed) && !IsGamesOrExercisesChapter(Chapter(x.Parsed))).ToList();
-            var colors = RepertoireChapterColors.Of(sections.Select(x => x.Parsed), q.ChapterColors.For(rep.Id, q.Repertoire == rep.Id));
+            var colors = RepertoireChapterColors.Of(sections.Select(x => x.Parsed), q.ChapterColors.For(rep.Id, q.Repertoire == rep.Id),
+                fixedColors.TryGetValue(rep.Id, out var all) ? all : null);
             byRep.Add((rep, sections.Select(x => (x, colors.GetValueOrDefault(Chapter(x.Parsed), 'w'))).ToList()));
         }
         var infos = byRep.Select(x => new RepertoireInfo(x.Rep,
@@ -381,11 +384,12 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
     internal async Task<List<RepertoireReach.Node>> PrewarmPositionsAsync(int userId, CancellationToken ct)
     {
         var byColor = new Dictionary<char, List<ParsedSection>> { ['w'] = [], ['b'] = [] };
+        var fixedColors = await RepertoireChapterColors.FixedAsync(db.Repertoires.Where(r => r.UserId == userId), ct);
         foreach (var rep in await RepertoiresAsync(userId, ct))
         {
             var sections = RawSections(await repertoires.GetCombinedPgnAsync(rep.Id, userId))
                 .Where(x => x.Parsed.Moves.Count > 0 && Loadable(x.Parsed) && !IsGamesOrExercisesChapter(Chapter(x.Parsed))).Select(x => x.Parsed).ToList();
-            var colors = RepertoireChapterColors.Of(sections, ChapterOverrides.None.Flat);
+            var colors = RepertoireChapterColors.Of(sections, ChapterOverrides.None.Flat, fixedColors.TryGetValue(rep.Id, out var all) ? all : null);
             foreach (var section in sections) byColor[colors.GetValueOrDefault(Chapter(section), 'w')].Add(section);
         }
         var result = new Dictionary<string, RepertoireReach.Node>(StringComparer.Ordinal);

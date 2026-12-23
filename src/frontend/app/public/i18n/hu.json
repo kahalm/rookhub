@@ -1,6 +1,7 @@
 {
   "apiErrors": {
     "write_target_prep": "Ellenfélre való felkészülés nem lehet írási cél.",
+    "repertoire_color": "Ez a repertoár a másik színre van beállítva, ezért itt nem lehet cél.",
     "not_write_target": "Ez a repertoár (már) nem írási cél ennél a színnél. Válaszd ki újra a célt.",
     "invalid_moves": "Ez a lépéssor nem menthető (érvénytelen vagy 200 féllépésnél hosszabb).",
     "not_own_line": "Ez a lépés nem távolítható el: a saját fájlodban egyetlen változat sem kezdődik ezzel a lépéssorral. Feltöltött fájlból származik, vagy más lépéssorrendben mentetted.",
@@ -1064,6 +1065,10 @@
       "create": "Létrehozás",
       "editTitle": "Repertoár szerkesztése",
       "useForExtension": "Használat a bővítményhez és a felkészüléshez",
+      "color": "Szín",
+      "colorAuto": "Automatikus (fejezetenként felismerve)",
+      "colorOtherBlack": "Sötétként felismert fejezetek: {{count}}. Ezután világosként számítanak.",
+      "colorOtherWhite": "Világosként felismert fejezetek: {{count}}. Ezután sötétként számítanak.",
       "useForExtensionHint": "Ha be van kapcsolva, a böngészőbővítmény ezt a repertoárt használja az eltérések felismerésére, a játékos-felkészülés pedig a vonalait edzésvonalként kínálja egy ellenfél ellen.",
       "chessableCourseId": "Chessable-tanfolyam azonosítója",
       "chessableCourseIdHint": "A tanfolyam számazonosítója a Chessable-URL-ből (pl. 12345). Ez köti össze a repertoárt egy Chessable-tanfolyammal.",
@@ -1087,6 +1092,7 @@
       "showMoreOne": "További 1 vonal megjelenítése",
       "color": {
         "title": "Edzésszín",
+        "auto": "Automatikus",
         "white": "Világos",
         "black": "Sötét",
         "tooltip": "Melyik színnel edzed ezt a fejezetet (automatikusan felismerve — itt javíthatod, ha téves)"

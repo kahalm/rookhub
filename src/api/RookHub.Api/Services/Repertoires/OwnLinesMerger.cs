@@ -28,8 +28,9 @@ public static class OwnLinesMerger
     /// ab der Grundstellung, mindestens ein Halbzug.</param>
     /// <param name="Course">Das Repertoire ist ein Kurs (<see cref="RepertoireCourse"/>): nur eigene Linien zählen für
     /// <see cref="Unchanged"/>, und nur sie decken beim Entfernen den Rest.</param>
+    /// <param name="RepertoireColor">Farbe des Repertoires; <c>null</c> = automatisch.</param>
     public sealed record Request(string RepertoireName, char Color, IReadOnlyList<string> Moves, string? Chapter,
-        bool Course = false);
+        bool Course = false, char? RepertoireColor = null);
 
     /// <param name="OwnPgn">Neuer Text der eigenen Datei; <c>null</c> bei <see cref="Unchanged"/>.</param>
     /// <param name="RetiredKeys">Schlüssel ersetzter Linien, die keine andere Linie mehr trägt — längste zuerst. Ihr
@@ -52,7 +53,7 @@ public static class OwnLinesMerger
         var lines = AllLines(coursePgns, ownPgn);
         var Common = CommonPrefixWith(moves);
 
-        var colors = ColorsOf(lines, chapterColors);
+        var colors = ColorsOf(lines, chapterColors, request.RepertoireColor);
         // Nur die Farbe des Kapitels, wie im Gesamtbaum: sonst hieße es „schon enthalten“, ohne dass der Zug dort erschiene.
         bool OfColor(Line l) => colors.TryGetValue(l.Chapter, out var c) && c == color;
         var containing = lines
@@ -78,7 +79,7 @@ public static class OwnLinesMerger
             .ToList();
 
         var chapter = Clean(request.Chapter) ?? Clean(replaced.FirstOrDefault()?.Chapter) ?? DefaultChapter;
-        var taken = ColorsOf(remaining, chapterColors);
+        var taken = ColorsOf(remaining, chapterColors, request.RepertoireColor);
         while (taken.TryGetValue(chapter, out var other) && other != color)
             chapter += color == 'w' ? " (Weiß)" : " (Schwarz)";
 
@@ -107,7 +108,7 @@ public static class OwnLinesMerger
         var color = request.Color;
         var lines = AllLines(coursePgns, ownPgn);
         var common = CommonPrefixWith(moves);
-        var colors = ColorsOf(lines, chapterColors);
+        var colors = ColorsOf(lines, chapterColors, request.RepertoireColor);
         bool OfColor(Line l) => colors.TryGetValue(l.Chapter, out var c) && c == color;
 
         // Wegnehmen auch nach dem Kopf der Linie: der Nutzer kann ihr Kapitel umgefärbt haben.
@@ -181,8 +182,9 @@ public static class OwnLinesMerger
         }
     }
 
-    private static Dictionary<string, char> ColorsOf(IEnumerable<Line> lines, IReadOnlyDictionary<string, char> overrides) =>
-        RepertoireChapterColors.Of(lines.Where(l => !l.Info && l.Section.Moves.Count > 0).Select(l => l.Section), overrides);
+    private static Dictionary<string, char> ColorsOf(IEnumerable<Line> lines, IReadOnlyDictionary<string, char> overrides,
+        char? repertoire) =>
+        RepertoireChapterColors.Of(lines.Where(l => !l.Info && l.Section.Moves.Count > 0).Select(l => l.Section), overrides, repertoire);
 
     private static string KeyOf(List<string> sans, string? startFen) =>
         ChessableTrainedLineService.LineKeyFromSans(ChessableTrainedLineService.BoardCanonicalSans(sans, startFen) ?? sans);

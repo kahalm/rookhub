@@ -13,7 +13,8 @@
  * die Seite, die in der MEHRHEIT der Kapitel-Linien den LETZTEN Halbzug zieht — Chessable beendet
  * eine gelernte Linie meist mit dem Zug der trainierten Seite. Gleichstand / kein Signal →
  * Wurzel-Fallback (zieht Weiß an der Wurzel zuerst, trainieren wir mangels Besserem Schwarz —
- * klassisches „Antwort-Repertoire"). Der User kann die Erkennung pro Kapitel dauerhaft überschreiben
+ * klassisches „Antwort-Repertoire"). Darüber steht die Farbe, die der Besitzer für das ganze Repertoire festlegt, und
+ * über beidem die eigene Wahl je Kapitel (Spiegel von `RepertoireChapterColors`). Der User kann pro Kapitel dauerhaft überschreiben
  * (localStorage, pro Gerät — analog zum bisherigen Farb-Toggle).
  */
 
@@ -21,6 +22,9 @@ import { localStore, readJson, writeJson } from '../../core/local-json-store';
 import { sideToMove } from '../chess/fen-side';
 
 export type TrainColor = 'w' | 'b';
+
+/** Wahl je Kapitel: eine Farbe oder zurück auf „Automatisch“. */
+export type ChapterColorChoice = TrainColor | 'auto';
 
 /** Seite am Zug in dieser (Start-)FEN. */
 export function rootSideOf(fen: string): TrainColor {
@@ -82,49 +86,76 @@ const OVR_KEY = (id: number) => `rookhub_rep_train_chaptercolor_${id}`;
  * Wohin eine neue Festlegung außerdem geht (1.020.2): ins Konto (`PUT …/training/chapter-colors`). Der
  * `RepertoireTrainingService` meldet sich an — dieses Modul bleibt ohne Angular und ohne HTTP.
  */
-let colorSink: ((repId: number, colors: Record<string, TrainColor>) => void) | null = null;
+let colorSink: ((repId: number, colors: Record<string, ChapterColorChoice>) => void) | null = null;
 export function setChapterColorSink(sink: typeof colorSink): void { colorSink = sink; }
 
+const REP_KEY = (id: number) => `rookhub_rep_color_${id}`;
+
+/** Farbe des Repertoires, zuletzt vom Server gehört; `null` = automatisch. Liegt am Gerät, damit sie auch offline gilt. */
+export function readRepertoireColor(repId: number): TrainColor | null {
+  const v = readJson<unknown>(localStore(), REP_KEY(repId));
+  return v === 'w' || v === 'b' ? v : null;
+}
+
+/** Farbe des Repertoires aus einer Antwort des Servers übernehmen (`undefined` = nicht dabei) → ob sie sich geändert hat. */
+export function storeRepertoireColor(repId: number, color: string | null | undefined): boolean {
+  if (color === undefined) return false;
+  const next = color === 'w' || color === 'b' ? color : null;
+  if (next === readRepertoireColor(repId)) return false;
+  writeJson(localStore(), REP_KEY(repId), next);
+  return true;
+}
+
 /**
- * Festlegungen aus dem Konto einarbeiten (1.020.2): je Kapitel gewinnt das Konto; was nur das Gerät kennt (vor 1.020.2
- * gesetzt), geht hoch. → ob sich am Gerät etwas geändert hat.
+ * Festlegungen aus dem Konto einarbeiten (1.020.2): je Kapitel gewinnt das Konto (auch sein `auto`); was nur das Gerät kennt
+ * (vor 1.020.2 gesetzt), geht hoch. → ob sich am Gerät etwas geändert hat.
  */
 export function mergeChapterColorsFromServer(repId: number, server: Record<string, string> | null | undefined): boolean {
-  const local = readChapterColorOverrides(repId);
-  const next: Record<string, TrainColor> = { ...local };
+  const local = readChoices(repId);
+  const next: Record<string, ChapterColorChoice> = { ...local };
   let changed = false;
   for (const [k, v] of Object.entries(server ?? {})) {
-    if ((v === 'w' || v === 'b') && next[k] !== v) { next[k] = v; changed = true; }
+    if (!isChoice(v) || next[k] === v) continue;
+    changed ||= v !== 'auto' || k in next;   // „auto“ ohne alte Wahl am Gerät ändert nichts
+    next[k] = v;
   }
   const upload: Record<string, TrainColor> = {};
-  for (const [k, v] of Object.entries(local)) if (!server || !(k in server)) upload[k] = v;
+  for (const [k, v] of Object.entries(local)) if (v !== 'auto' && (!server || !(k in server))) upload[k] = v;
   if (changed) writeJson(localStore(), OVR_KEY(repId), next);
   if (Object.keys(upload).length) colorSink?.(repId, upload);
   return changed;
 }
 
-/** Manuelle Farb-Overrides je Kapitel aus dem localStorage (Zwischenspeicher; seit 1.020.2 auch im Konto). */
-export function readChapterColorOverrides(repId: number): Record<string, TrainColor> {
+function isChoice(v: unknown): v is ChapterColorChoice { return v === 'w' || v === 'b' || v === 'auto'; }
+
+function readChoices(repId: number): Record<string, ChapterColorChoice> {
   const obj = readJson<Record<string, unknown>>(localStore(), OVR_KEY(repId));
-  const out: Record<string, TrainColor> = {};
+  const out: Record<string, ChapterColorChoice> = {};
   if (!obj || typeof obj !== 'object') return out;
-  for (const k of Object.keys(obj)) {
-    if (obj[k] === 'w' || obj[k] === 'b') out[k] = obj[k];
-  }
+  for (const [k, v] of Object.entries(obj)) if (isChoice(v)) out[k] = v;
   return out;
 }
 
-/** Override für ein Kapitel setzen (überschreibt die Auto-Erkennung dauerhaft). */
-export function setChapterColorOverride(repId: number, chapter: string, color: TrainColor): void {
-  const cur = readChapterColorOverrides(repId);
+/** Manuelle Farb-Overrides je Kapitel aus dem localStorage (Zwischenspeicher; seit 1.020.2 auch im Konto). */
+export function readChapterColorOverrides(repId: number): Record<string, TrainColor> {
+  const out: Record<string, TrainColor> = {};
+  for (const [k, v] of Object.entries(readChoices(repId))) if (v !== 'auto') out[k] = v;
+  return out;
+}
+
+/** Override für ein Kapitel setzen (überschreibt Repertoire und Auto-Erkennung dauerhaft); `auto` nimmt ihn zurück und bleibt
+ *  als Eintrag stehen, damit kein anderes Gerät die alte Wahl wieder hochlädt. */
+export function setChapterColorOverride(repId: number, chapter: string, color: ChapterColorChoice): void {
+  const cur = readChoices(repId);
   cur[chapter] = color;
   writeJson(localStore(), OVR_KEY(repId), cur);   // Storage voll/blockiert → gilt nur für diese Sitzung
   colorSink?.(repId, { [chapter]: color });
 }
 
-/** Effektive Farb-Map je Kapitel = Auto-Erkennung, von den manuellen Overrides überschrieben. */
+/** Effektive Farb-Map je Kapitel = Auto-Erkennung, darüber die Farbe des Repertoires, darüber die manuellen Overrides. */
 export function resolveChapterColors(repId: number, auto: Map<string, TrainColor>): Map<string, TrainColor> {
-  const out = new Map(auto);
+  const fixed = readRepertoireColor(repId);
+  const out = fixed ? new Map([...auto.keys()].map(k => [k, fixed] as const)) : new Map(auto);
   const ovr = readChapterColorOverrides(repId);
   for (const k of Object.keys(ovr)) out.set(k, ovr[k]);
   return out;

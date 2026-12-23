@@ -102,9 +102,12 @@ public record SrConfigDto(
     /// die Auswahl der Reihenfolge den Wert <c>opponent</c> („Nach dem Gegner“) an (0.999.3).</summary>
     public bool HasOpponent { get; init; }
 
-    /// <summary>Eigene Trainingsfarbe je Kapitel (Kapitelname → <c>w</c>/<c>b</c>), die DIESER Nutzer gesetzt hat
+    /// <summary>Eigene Trainingsfarbe je Kapitel (Kapitelname → <c>w</c>/<c>b</c>, <c>auto</c> = ausdrücklich zurückgesetzt), die DIESER Nutzer gesetzt hat
     /// (1.020.2) — schlägt die Auto-Erkennung. Vorher nur im localStorage des Geräts.</summary>
     public Dictionary<string, string>? ChapterColors { get; init; }
+
+    /// <summary>Festgelegte Farbe des Repertoires (<c>w</c>/<c>b</c>), <c>null</c> = automatisch.</summary>
+    public string? RepertoireColor { get; init; }
 }
 
 /// <summary>Eigene Trainingsfarben je Kapitel setzen (zusammengeführt mit den gespeicherten: übergebene Kapitel

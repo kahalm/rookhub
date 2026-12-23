@@ -134,7 +134,21 @@ describe('RepertoireLinesComponent chapterGroups reactivity', () => {
 });
 
 describe('RepertoireLinesComponent trained color per chapter', () => {
-  afterEach(() => localStorage.removeItem('rookhub_rep_train_chaptercolor_7'));
+  afterEach(() => ['rookhub_rep_train_chaptercolor_7', 'rookhub_rep_color_7'].forEach(k => localStorage.removeItem(k)));
+
+  it('Farbe des Repertoires gilt für jedes Kapitel ohne eigene Wahl, „Automatisch“ führt dorthin zurück', () => {
+    localStorage.setItem('rookhub_rep_color_7', '"b"');
+    const c = makeComponent();
+    c.repertoireId = 7;
+    c.ngOnInit();
+    c.lines = [line('W', 0, 'w')];
+    const group = c.chapterGroups()[0];
+    expect([c.chapterChoice(group), c.chapterColor(group)]).toEqual(['auto', 'b']);
+    c.setChapterColor(group, 'w');
+    expect([c.chapterChoice(group), c.chapterColor(group)]).toEqual(['w', 'w']);
+    c.setChapterColor(group, 'auto');
+    expect([c.chapterChoice(group), c.chapterColor(group)]).toEqual(['auto', 'b']);
+  });
 
   it('auto-detects color from the chapter majority of last-move sides', () => {
     const c = makeComponent();

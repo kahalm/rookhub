@@ -119,6 +119,7 @@
   },
   "apiErrors": {
     "write_target_prep": "Vorbereitungen auf Gegner können kein Schreibziel sein.",
+    "repertoire_color": "Dieses Repertoire ist auf die andere Farbe festgelegt und kann hier nicht Schreibziel sein.",
     "not_write_target": "Dieses Repertoire ist nicht (mehr) das Schreibziel für diese Farbe. Bitte das Ziel neu wählen.",
     "invalid_moves": "Diese Zugfolge lässt sich nicht speichern (ungültig oder länger als 200 Halbzüge).",
     "not_own_line": "Dieser Zug lässt sich nicht entfernen: In deiner eigenen Datei beginnt keine Linie mit dieser Zugfolge. Er stammt aus einer hochgeladenen Datei oder wurde über eine andere Zugfolge gespeichert.",
@@ -1445,6 +1446,10 @@
       "create": "Erstellen",
       "editTitle": "Repertoire bearbeiten",
       "useForExtension": "Für Extension und Vorbereitung verwenden",
+      "color": "Farbe",
+      "colorAuto": "Automatisch (je Kapitel erkannt)",
+      "colorOtherBlack": "Als Schwarz erkannte Kapitel: {{count}}. Sie gelten dann als Weiß.",
+      "colorOtherWhite": "Als Weiß erkannte Kapitel: {{count}}. Sie gelten dann als Schwarz.",
       "useForExtensionHint": "Wenn aktiviert, nutzt die Browser-Erweiterung dieses Repertoire zur Abweichungserkennung, und die Spielervorbereitung bietet seine Linien als Trainingslinien gegen einen Gegner an.",
       "chessableCourseId": "Chessable-Kurs-ID",
       "chessableCourseIdHint": "Numerische Kurs-ID aus der Chessable-URL (z. B. 12345). Verknüpft dieses Repertoire mit einem Chessable-Kurs.",
@@ -1468,6 +1473,7 @@
       "showMoreOne": "Eine weitere Linie anzeigen",
       "color": {
         "title": "Trainingsfarbe",
+        "auto": "Automatisch",
         "white": "Weiß",
         "black": "Schwarz",
         "tooltip": "Mit welcher Farbe du dieses Kapitel trainierst (automatisch erkannt — hier korrigieren, falls falsch)"

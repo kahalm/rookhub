@@ -119,6 +119,7 @@
   },
   "apiErrors": {
     "write_target_prep": "Opponent preparations cannot be a write target.",
+    "repertoire_color": "This repertoire is set to the other color and cannot be the target here.",
     "not_write_target": "This repertoire is not (or no longer) the write target for this colour. Please choose the target again.",
     "invalid_moves": "This move sequence cannot be saved (invalid or longer than 200 half-moves).",
     "not_own_line": "This move cannot be removed: no line in your own file starts with these moves. It comes from an uploaded file or was saved via a different move order.",
@@ -1445,6 +1446,10 @@
       "create": "Create",
       "editTitle": "Edit Repertoire",
       "useForExtension": "Use for extension and preparation",
+      "color": "Color",
+      "colorAuto": "Automatic (detected per chapter)",
+      "colorOtherBlack": "Chapters detected as Black: {{count}}. They will count as White.",
+      "colorOtherWhite": "Chapters detected as White: {{count}}. They will count as Black.",
       "useForExtensionHint": "When enabled, the browser extension uses this repertoire for deviation detection, and player preparation offers its lines as training lines against an opponent.",
       "chessableCourseId": "Chessable Course ID",
       "chessableCourseIdHint": "Numeric course ID from the Chessable URL (e.g. 12345). Links this repertoire to a Chessable course.",
@@ -1468,6 +1473,7 @@
       "showMoreOne": "Show 1 more line",
       "color": {
         "title": "Trained side",
+        "auto": "Automatic",
         "white": "White",
         "black": "Black",
         "tooltip": "Which side you train this chapter as (auto-detected — change it here if wrong)"

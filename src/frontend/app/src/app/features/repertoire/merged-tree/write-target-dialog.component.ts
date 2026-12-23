@@ -42,7 +42,8 @@ export function chooseWriteTarget(
     filter(stillThere),
     switchMap(list => {
       // Die Sperre nennt nur die Repertoire-Übersicht, nicht der Baum.
-      const locked = new Set(list.filter(r => r.ownEditsLocked).map(r => r.id));
+      // Auf die andere Farbe festgelegte ebenso.
+      const locked = new Set(list.filter(r => r.ownEditsLocked || (r.color && r.color !== color)).map(r => r.id));
       const candidates = repertoires.filter(r => !r.shared && !r.prep && !locked.has(r.id)).map(r => ({ id: r.id, name: r.name }));
       return openWriteTargetDialog(dialog, { candidates, current: current?.id ?? null });
     }),

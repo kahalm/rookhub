@@ -45,7 +45,8 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             var moves = Canonical(dto.Moves);
             var (files, chapterColors) = await ContentAsync(rep, ct);
             var own = files.FirstOrDefault(f => f.IsOwnLines);
-            var removal = OwnLinesMerger.Remove(new OwnLinesMerger.Request(rep.Name, color, moves, null, await IsCourseAsync(rep.Id, ct)),
+            var removal = OwnLinesMerger.Remove(new OwnLinesMerger.Request(rep.Name, color, moves, null, await IsCourseAsync(rep.Id, ct),
+                RepertoireChapterColors.Parse(rep.Color)),
                 Courses(files), own?.PgnContent, chapterColors);
             if (own == null || removal.RemovedLines == 0)
                 throw new ConflictException("This move is not part of your own lines.") { Code = ApiErrorCodes.NotOwnLine };
@@ -186,7 +187,8 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
 
         var (files, chapterColors) = await ContentAsync(rep, ct);
         var own = files.FirstOrDefault(f => f.IsOwnLines);
-        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter, await IsCourseAsync(rep.Id, ct)),
+        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter, await IsCourseAsync(rep.Id, ct),
+                RepertoireChapterColors.Parse(rep.Color)),
             Courses(files), own?.PgnContent, chapterColors);
         if (merged.OwnPgn is not { } pgn) return new OwnLineResultDto(merged.Outcome, merged.LineKey);
 

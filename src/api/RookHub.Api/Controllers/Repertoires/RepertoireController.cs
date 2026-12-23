@@ -114,6 +114,11 @@ public class RepertoireController : BaseApiController
         return NoContent();
     }
 
+    /// <summary>Kapitel je erkannter Farbe <c>{ white, black }</c>, für den Hinweis beim Festlegen der Farbe.</summary>
+    [HttpGet("{id:int}/detected-colors")]
+    public async Task<ActionResult<DetectedColorsDto>> DetectedColors(int id, CancellationToken ct) =>
+        await _repertoireService.DetectedColorsAsync(id, GetUserId(), ct) is { } colors ? Ok(colors) : RepertoireNotFound();
+
     // ===== Einzelne Linie öffentlich teilen (Nur-Ansehen-Link /l/{token}) =====
 
     /// <summary>Öffentliche Sicht einer geteilten Linie über das Token — kein Login nötig.
@@ -269,7 +274,7 @@ public class RepertoireController : BaseApiController
         return res is null ? RepertoireNotFound() : res.Value ? NoContent() : BadRequest(new { message = "Line order is not available for this repertoire." });
     }
 
-    /// <summary>Eigene Trainingsfarben je Kapitel (1.020.2) <c>{ colors: { Kapitel: "w"|"b" } }</c> — je Nutzer und Repertoire
+    /// <summary>Eigene Trainingsfarben je Kapitel (1.020.2) <c>{ colors: { Kapitel: "w"|"b"|"auto" } }</c> — je Nutzer und Repertoire
     /// (Besitzer ODER Freigabe-Empfänger), zusammengeführt; gelesen mit <c>GET …/training/config</c> (<c>chapterColors</c>).
     /// 404 ohne Lesezugriff, 400 ungültig.</summary>
     [HttpPut("{id:int}/training/chapter-colors")]
