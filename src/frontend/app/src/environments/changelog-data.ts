@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.196.8', date: '2026-12-23', changes: [
+      {
+        en: 'Opponent preparation: games without a FIDE ID are now also offered when another player with the same name has only very few games. The player you are looking for must have at least 20 times as many games.',
+        de: 'Spielervorbereitung: Partien ohne FIDE-ID werden jetzt auch dann zum Dazunehmen angeboten, wenn ein anderer Spieler gleichen Namens nur ganz wenige Partien hat. Der gesuchte Spieler muss mindestens 20-mal so viele Partien haben.',
+      },
+    ],
+  },
+  {
     version: '1.196.7', date: '2026-12-23', changes: [
       {
         en: 'Opponent preparation: the period selection on the player card stays visible even if the player has no game in the last 10 years. That way you can still get to the older games.',
