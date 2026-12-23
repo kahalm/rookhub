@@ -1779,8 +1779,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   unterstrichen, Hover Akzentfläche 16 %, angeklickter Zug Akzentfläche) → Vorschau auf dem Brett samt `[%cal]`-Pfeilen;
   Kommentare kursiv in on-surface-variant an ihrer Stelle, `[%…]`-Marker nie als Text; umbricht, nie waagrecht scrollen.
   **Farbe:** im Dialog „Neues/Bearbeiten“ Auswahl Automatisch/Weiß/Schwarz; widerspricht sie erkannten Kapiteln, steht ein
-  ruhiger Hinweis darunter (kein Fehler, Speichern bleibt möglich). Die Farbe am Kapitel ist ein Menü mit Automatisch, Weiß,
-  Schwarz; eine eigene Wahl am Kapitel geht der Farbe des Repertoires vor.
+  ruhiger Hinweis darunter (kein Fehler, Speichern bleibt möglich). Je Kapitel stehen Automatisch, Weiß und Schwarz
+  im ⋮-Menü, die Marke zeigt die geltende Farbe; eine eigene Wahl am Kapitel geht der Farbe des Repertoires vor.
   **Gesamtbaum** (`/repertoires/tree`): Maße und Aufteilung wie die Baum-Ansicht der Repertoire-Seite; im Kopf Farbe als
   Umschalter und „Repertoires (n von m)“ (`checklist`, am Handy nur „n von m“) → Auswahlfenster (560 px, Kontrollkästchen je
   Gruppe Eigene/Geteilte/Vorbereitungen mit „Alle“/„Keine“, wirkt erst mit „Übernehmen“). Je Zug darunter die Herkunft als
