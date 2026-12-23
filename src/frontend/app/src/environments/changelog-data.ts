@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.196.5', date: '2026-12-23', changes: [
+      {
+        en: 'Internal: an automatic test no longer contacts Lichess and chess.com, so the checks for contributions stop failing at random. Nothing changes in the app.',
+        de: 'Intern: Ein automatischer Test fragt nicht mehr bei Lichess und chess.com an. Die Prüfung von Beiträgen schlägt dadurch nicht mehr zufällig fehl. An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.196.4', date: '2026-12-23', changes: [
       {
         en: 'For contributors: the quick start from the README now works on Windows too, and there are notes for computers with little memory. Nothing changes in the app.',

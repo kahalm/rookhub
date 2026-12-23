@@ -1174,7 +1174,7 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
 
         await Db.LeagueOnlineAccounts.ExecuteUpdateAsync(u => u.SetProperty(a => a.SyncedAt, DateTime.UtcNow));
         Db.ChangeTracker.Clear();
-        var sync = new RookHub.Api.Services.League.LeagueOnlineSync(Db, new HttpClient(), NullLogger<RookHub.Api.Services.League.LeagueOnlineSync>.Instance);
+        var sync = new RookHub.Api.Services.League.LeagueOnlineSync(Db, new HttpClient(new NoNetwork()), NullLogger<RookHub.Api.Services.League.LeagueOnlineSync>.Instance);
         Assert.False(await sync.RunOnceAsync(TimeSpan.FromHours(12), TimeSpan.FromMinutes(1), default));   // nichts fällig, kein Abruf
     }
 
@@ -1195,7 +1195,8 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         Db.LeagueAccountSuggestions.AddRange(
             new LeagueAccountSuggestion { FideId = "222", Site = "lichess", UserName = "MaxMuster", Url = "u", Score = 5, Evidence = "e", CreatedAt = DateTime.UtcNow },
             new LeagueAccountSuggestion { FideId = "222", Site = "chess.com", UserName = "Max_Muster", Url = "u", Score = 2, Evidence = "e", CreatedAt = DateTime.UtcNow });
-        Db.LeagueAccountScans.Add(new LeagueAccountScan { FideId = "222", BirthYear = 1987, ScannedAt = DateTime.UtcNow });
+        Db.LeagueAccountScans.Add(new LeagueAccountScan { FideId = "222", BirthYear = 1987, ScannedAt = DateTime.UtcNow,
+            Version = RookHub.Api.Services.League.LeagueAccountFinder.CurrentVersion });
         await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
 
@@ -1214,7 +1215,7 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
             (await Db.LeagueAccountSuggestions.AsNoTracking().SingleAsync(x => x.UserName == "MaxMuster")).Status);
 
         // Fällig ist niemand: 222 ist eben abgesucht, 444 spielt nicht in der laufenden Saison.
-        var finder = new RookHub.Api.Services.League.LeagueAccountFinder(Db, new HttpClient(),
+        var finder = new RookHub.Api.Services.League.LeagueAccountFinder(Db, new HttpClient(new NoNetwork()),
             NullLogger<RookHub.Api.Services.League.LeagueAccountFinder>.Instance) { PlayerPause = TimeSpan.Zero, ChessComPause = TimeSpan.Zero };
         Assert.False(await finder.RunOnceAsync(TimeSpan.FromMinutes(1), default));
         Assert.Equal(("Muster, Max", (int?)1900), ((await finder.PlayerAsync("222", default))!.Name, (await finder.PlayerAsync("222", default))!.Elo));
@@ -1236,7 +1237,7 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
                 ImportedAt = DateTime.UtcNow.AddHours(-1) });
         await Db.SaveChangesAsync();
         Db.ChangeTracker.Clear();
-        var imp = new RookHub.Api.Services.League.LeagueBroadcastImport(Db, new HttpClient(),
+        var imp = new RookHub.Api.Services.League.LeagueBroadcastImport(Db, new HttpClient(new NoNetwork()),
             NullLogger<RookHub.Api.Services.League.LeagueBroadcastImport>.Instance) { Pause = TimeSpan.Zero };
         Assert.False(await imp.RunOnceAsync(TimeSpan.FromMinutes(1), discover: false, default));
         Assert.Equal(3, (await imp.ListAsync(default)).Count);
@@ -1621,5 +1622,13 @@ public class QueryTranslationTests(QueryTranslationFixture fixture)
         var today = new RookHub.Api.Services.League.LeaguePairingFinder(Db) { Today = () => new DateOnly(2026, 10, 10) };
         var open = await today.ForAsync(new("Fischer, Florian", "901", "Frolik, Michael", "777", null, 2026), home, default);
         Assert.Contains(open, o => o.Id == empty.Id && o.Open && o.Exact);
+    }
+
+    /// <summary>Für Tests, in denen nichts fällig ist: ein Abruf macht sie rot, statt still bei Lichess oder chess.com anzufragen
+    /// (die Konto-Suche tat das bis 1.196.4 und fiel aus, sobald dort gedrosselt wurde).</summary>
+    private sealed class NoNetwork : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Kein Abruf erwartet: " + request.RequestUri);
     }
 }
