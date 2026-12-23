@@ -27,7 +27,12 @@ export interface TreeMove {
 
 export interface TreeMoveSource { id: number; name: string; count: number; transposition: boolean; }
 
-export interface TreeCrumb { san: string; depth: number; }
+export interface TreeCrumb {
+  san: string;
+  depth: number;
+  /** Noch nicht gespeicherter Zug (Gesamtbaum): heller. */
+  draft?: boolean;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -41,7 +46,7 @@ export interface TreeCrumb { san: string; depth: number; }
               (keydown.enter)="goToRoot.emit()" (keydown.space)="$event.preventDefault(); goToRoot.emit()">{{ 'repertoire.tree.start' | translate }}</span>
         @for (crumb of breadcrumbs; track crumb.depth) {
           <mat-icon class="crumb-sep">chevron_right</mat-icon>
-          <span class="crumb" role="button" tabindex="0" (click)="goToDepth.emit(crumb.depth)"
+          <span class="crumb" role="button" tabindex="0" [class.draft]="crumb.draft" (click)="goToDepth.emit(crumb.depth)"
                 (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ localSan() ? (crumb.san | san) : crumb.san }}</span>
         }
       </div>
@@ -163,6 +168,7 @@ export interface TreeCrumb { san: string; depth: number; }
       border-radius: 4px;
       font-weight: 500;
     }
+    .crumb.draft { font-weight: 400; font-style: italic; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .crumb:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
     .crumb-sep { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .tree-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px; }

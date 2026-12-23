@@ -257,4 +257,18 @@ describe('RepertoireService', () => {
     expect(all.request.body).toEqual({ fen: 'FEN' });
     all.flush({ repertoires: [] });
   });
+
+  it('setWriteTarget PUTs die Farbe, saveOwnLine POSTs Züge und Farbe', () => {
+    service.setWriteTarget(7, 'both').subscribe();
+    const put = httpMock.expectOne('/api/repertoires/7/write-target');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ color: 'both' });
+    put.flush({});
+
+    service.saveOwnLine(7, { moves: ['e4', 'e5'], color: 'w' }).subscribe();
+    const post = httpMock.expectOne('/api/repertoires/7/own-lines');
+    expect(post.request.method).toBe('POST');
+    expect(post.request.body).toEqual({ moves: ['e4', 'e5'], color: 'w' });
+    post.flush({ result: 'added', lineKey: 'k' });
+  });
 });

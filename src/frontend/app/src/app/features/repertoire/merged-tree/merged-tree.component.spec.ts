@@ -37,7 +37,8 @@ const res = (moves: MergedTreeMove[], over: Partial<MergedTreeResult> = {}): Mer
   ({ known: true, moves, repertoires: [rep(1), rep(2)], ...over });
 
 describe('MergedTreeComponent', () => {
-  let mergedTree: jasmine.Spy, save: jasmine.Spy, quick: jasmine.Spy, dialogOpen: jasmine.Spy;
+  let mergedTree: jasmine.Spy, save: jasmine.Spy, quick: jasmine.Spy, warn: jasmine.Spy, dialogOpen: jasmine.Spy;
+  let saveOwnLine: jasmine.Spy, setWriteTarget: jasmine.Spy;
   let fixture: ComponentFixture<unknown>, harness: RouterTestingHarness, page: MergedTreeComponent;
 
   /** Weiß e4/d4, danach c5; alles Weitere ohne Fortsetzung. */
@@ -54,14 +55,17 @@ describe('MergedTreeComponent', () => {
     mergedTree = jasmine.createSpy('mergedTree').and.callFake((fen: string) => of(answer(fen)));
     save = jasmine.createSpy('save').and.returnValue(of(true));
     quick = jasmine.createSpy('quick');
+    warn = jasmine.createSpy('warn');
+    saveOwnLine = jasmine.createSpy('saveOwnLine').and.returnValue(of({ result: 'added', lineKey: 'k' }));
+    setWriteTarget = jasmine.createSpy('setWriteTarget').and.returnValue(of(null));
     dialogOpen = jasmine.createSpy('open');
     TestBed.configureTestingModule({
       providers: [
         provideNoopAnimations(), provideTranslateService(),
         provideRouter([{ path: 'repertoires/tree', component: MergedTreeComponent }]),
-        { provide: RepertoireService, useValue: { mergedTree } },
+        { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, list: () => of([]) } },
         { provide: ViewStateService, useValue: { get: () => of(saved), save } },
-        { provide: SnackbarService, useValue: { quick } },
+        { provide: SnackbarService, useValue: { quick, warn } },
         { provide: RepertoireExplorerService, useValue: {
           sources: () => of({ online: true, local: false, localRatings: [], localSpeeds: [] }),
           effectiveSettings: () => of(settings()),
@@ -148,14 +152,105 @@ describe('MergedTreeComponent', () => {
     expect(url()).toBe('/repertoires/tree?color=b');
   }));
 
-  it('Zug auf dem Brett: bekannt wird gespielt, unbekannt springt zurück und meldet sich', fakeAsync(() => {
-    setup(); open();
-    page.onBoardMove({ from: 'a2', to: 'a3', san: 'a3', fen: 'x' } as UserBoardMove); settle();
+  const board = (from: string, to: string, san: string) => ({ from, to, san, fen: 'x' }) as UserBoardMove;
+  /** Antworten mit Schreibziel Rep 1; unbekannte Stellungen wie `a3` kennt der Baum nicht. */
+  const withTarget = (over: Partial<MergedTreeRepertoire> = {}) => mergedTree.and.callFake((fen: string) => {
+    const known = !fen.includes('/P7/');
+    const moves = fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4')] : [];
+    return of(res(moves, { known, repertoires: [rep(1, { writeTarget: 'w', ...over }), rep(2)] }));
+  });
+  const bar = () => el().querySelector<HTMLElement>('.draft-bar');
+
+  it('Zug auf dem Brett: bekannt wird gespielt, unbekannt wird Entwurf, heller im Pfad und ohne Trainingsangebote', fakeAsync(() => {
+    setup(); withTarget(); open();
+    page.onBoardMove(board('e2', 'e4', 'e4')); settle();
+    expect(page.draft()).toBeNull();
+    expect(bar()).toBeNull();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    expect(url()).toContain('moves=e4,a6');
+    expect(page.draft()).toEqual({ knownUntil: 1, newMoves: ['a6'], replyMissing: true, moves: ['e4', 'a6'] });
+    expect([...el().querySelectorAll('.crumb')].map(c => c.classList.contains('draft'))).toEqual([false, false, true]);
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.draftOne');
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.replyMissing');
+    expect(el().querySelector('app-position-repertoires')).toBeNull();
+    expect(el().querySelector('.train-here')).toBeNull();
+    page.back(); settle();
+    expect(page.draft()).toBeNull();
+    expect(el().querySelector('app-position-repertoires')).not.toBeNull();
+  }));
+
+  it('mehrere neue Züge sind ein Entwurf; „Verwerfen“ geht zur letzten bekannten Stellung', fakeAsync(() => {
+    setup(); withTarget(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    expect(page.draft()!.newMoves).toEqual(['a3', 'a6']);
+    el().querySelector<HTMLButtonElement>('.draft-discard')!.click(); settle();
+    expect(page.steps().length).toBe(0);
+    expect(page.draft()).toBeNull();
+  }));
+
+  it('unbekannte Stellung aus der Adresse: kein Entwurf, ein unbekannter Zug meldet sich wie bisher', fakeAsync(() => {
+    setup(); withTarget(); open('?moves=a3');
+    expect(page.draft()).toBeNull();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
     expect(resyncs).toBe(1);
     expect(quick).toHaveBeenCalledTimes(1);
-    expect(page.steps().length).toBe(0);
-    page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'x' } as UserBoardMove); settle();
-    expect(page.crumbs()[0].san).toBe('d4');
+    expect(page.steps().length).toBe(1);
+  }));
+
+  it('Speichern schickt den ganzen Pfad an das Ziel und lädt neu; danach ist es kein Entwurf mehr', fakeAsync(() => {
+    setup(); withTarget(); open('?moves=e4');
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    const calls = mergedTree.calls.count();
+    el().querySelector<HTMLButtonElement>('.draft-save')!.click(); settle();
+    expect(saveOwnLine).toHaveBeenCalledOnceWith(1, { moves: ['e4', 'a6'], color: 'w' });
+    expect(mergedTree.calls.count()).toBe(calls + 1);
+    expect(page.draft()).toBeNull();
+    page.back(); settle();
+    expect(mergedTree.calls.count()).withContext('gemerkte Antworten sind überholt').toBe(calls + 2);
+  }));
+
+  it('Speichern scheitert: der Entwurf bleibt, eine Meldung sagt es', fakeAsync(() => {
+    setup(); withTarget(); open();
+    saveOwnLine.and.returnValue(throwError(() => ({ status: 409, error: { code: 'not_write_target' } })));
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.saveDraft(); settle();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(page.draft()).not.toBeNull();
+    expect(page.saveBusy()).toBeFalse();
+  }));
+
+  it('solange das Ziel neu eingelesen wird, bleibt der Entwurf stehen', fakeAsync(() => {
+    setup(); withTarget(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    withTarget({ pending: true });
+    page.saveDraft(); settle();
+    expect(page.draft()).not.toBeNull();
+    expect(page.saveBusy()).toBeTrue();
+    withTarget();
+    tick(PENDING_POLL_MS); settle();
+    expect(page.draft()).toBeNull();
+    expect(page.saveBusy()).toBeFalse();
+  }));
+
+  it('ohne Ziel zuerst die Auswahl, dann wird gespeichert', fakeAsync(() => {
+    setup(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.saveChoose');
+    dialogOpen.and.returnValue({ afterClosed: () => of(2) });
+    page.saveDraft(); settle();
+    expect(setWriteTarget).toHaveBeenCalledOnceWith(2, 'w');
+    expect(saveOwnLine).toHaveBeenCalledOnceWith(2, { moves: ['a3'], color: 'w' });
+  }));
+
+  it('das Schreibziel steht in der Filterzeile und zählt immer zur Auswahl', fakeAsync(() => {
+    setup({ color: 'w', include: [], exclude: [1] }); withTarget(); open();
+    expect(el().querySelector('.write-target')!.textContent).toContain('repertoire.mergedTree.writeIn');
+    expect(page.writeTarget()!.id).toBe(1);
+    expect([...page.selectedIds()]).toEqual([1, 2]);
+    page.setColor('b'); settle();
+    expect(page.writeTarget()).toBeNull();
+    expect(el().querySelector('.write-target')!.textContent).toContain('repertoire.mergedTree.writeNone');
   }));
 
   it('beim Laden bleibt der alte Baum stehen, nimmt aber keine Züge an', fakeAsync(() => {
@@ -294,17 +389,16 @@ describe('MergedTreeComponent', () => {
     expect(mergedTree).toHaveBeenCalledTimes(1);
   }));
 
-  it('ein Datenbankzug lässt sich in der Liste und auf dem Brett spielen, aber nur eingeblendet', fakeAsync(() => {
+  it('ein Datenbankzug in der Liste oder auf dem Brett wird Entwurf', fakeAsync(() => {
     setup(); position = () => of(STATS); open();
     const c4 = { from: 'c2', to: 'c4', san: 'c4', fen: 'x' } as UserBoardMove;
-    page.onBoardMove(c4); settle();
-    expect(page.steps().length).toBe(0);
     page.toggleDatabaseMoves(); settle();
     page.onBoardMove(c4); settle();
     expect(url()).toContain('moves=c4');
     page.back(); settle();
     items()[2].click(); settle();
     expect(url()).toContain('moves=c4');
+    expect(page.draft()!.newMoves).toEqual(['c4']);
   }));
 
   it('ohne ausgewähltes Repertoire keine Datenbankzüge', fakeAsync(() => {

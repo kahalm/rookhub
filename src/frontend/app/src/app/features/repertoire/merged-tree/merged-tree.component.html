@@ -27,6 +27,14 @@
             <span class="long">{{ 'repertoire.mergedTree.button' | translate: counts }}</span>
             <span class="short">{{ 'repertoire.mergedTree.buttonShort' | translate: counts }}</span>
           </button>
+          <button mat-stroked-button type="button" class="write-target" (click)="chooseTarget()" [matTooltip]="writeTarget()?.name ?? ''">
+            <mat-icon>edit_note</mat-icon>
+            @if (writeTarget(); as t) {
+              {{ 'repertoire.mergedTree.writeIn' | translate: { name: t.name } }}
+            } @else {
+              {{ 'repertoire.mergedTree.writeNone' | translate }}
+            }
+          </button>
         }
       </div>
     }
@@ -65,6 +73,22 @@
         </button>
         <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
       </div>
+      @if (draft(); as d) {
+        <div class="draft-bar">
+          <p class="draft-text" role="status">
+            {{ (d.newMoves.length === 1 ? 'repertoire.mergedTree.draftOne' : 'repertoire.mergedTree.draftMany') | translate: { count: d.newMoves.length } }}
+            @if (d.replyMissing) { <span class="reply-missing">{{ 'repertoire.mergedTree.replyMissing' | translate }}</span> }
+          </p>
+          <button mat-flat-button color="primary" type="button" class="draft-save" [disabled]="saveBusy() || loading()" (click)="saveDraft()">
+            @if (writeTarget(); as t) {
+              {{ 'repertoire.mergedTree.saveTo' | translate: { name: t.name } }}
+            } @else {
+              {{ 'repertoire.mergedTree.saveChoose' | translate }}
+            }
+          </button>
+          <button mat-button type="button" class="draft-discard" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
+        </div>
+      }
     </div>
 
     <div class="side">

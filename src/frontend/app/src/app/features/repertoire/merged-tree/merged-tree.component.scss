@@ -19,6 +19,15 @@
 .board-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .arrows-toggle[aria-pressed='true'], .database-toggle[aria-pressed='true'] { border-color: currentColor; }
 .board-hint { font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+/* Lange Repertoire-Namen kürzen, voller Name im Tooltip bzw. Auswahlfenster. */
+.write-target, .draft-save { max-width: min(100%, 22rem); }
+.write-target ::ng-deep .mdc-button__label, .draft-save ::ng-deep .mdc-button__label {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.draft-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 4px;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+.draft-bar button { min-height: 44px; }
+.draft-text { flex: 1 1 10rem; margin: 0; font-size: 0.9rem; }
+.reply-missing { display: block; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 /* Links oben im schwarzen Balken des Vollbilds, Gegenstück zum Vollbild-Knopf rechts; 44-px-Tippziel. */
 .fs-back { position: fixed; top: 8px; left: 8px; z-index: 90; width: 44px; height: 44px; background: rgba(0, 0, 0, 0.35); }
 .fs-back, .fs-back:disabled { color: #fff; }
@@ -46,7 +55,7 @@
   .title-wrap h1 { font-size: 1.15rem; line-height: 1.3; }
   .long { display: none; }
   .short { display: inline; }
-  .sort { order: 1; }   /* Farbe und Auswahl teilen sich die erste Zeile */
+  .sort, .write-target { order: 1; }   /* Farbe und Auswahl teilen sich die erste Zeile */
   .viewer { flex-direction: column; align-items: stretch; }
   .board-section { align-self: center; width: 100%; max-width: min(100%, max(300px, calc(100vh - 480px))); }
   /* Einspaltig läuft die Liste mit der Seite, kein Kasten im Kasten. */

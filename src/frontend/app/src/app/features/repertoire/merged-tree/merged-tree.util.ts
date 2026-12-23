@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import type { MergedTreeRepertoire, RepertoireScope } from '../../../core/repertoire.service';
+import type { RepertoireWriteTarget } from '../../../core/models';
 import { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import type { ExplorerPosition } from '../repertoire-explorer.service';
@@ -110,4 +111,20 @@ export function missingDatabaseMoves(known: readonly { san: string }[], populari
 export function requestKey(fen: string, scope: RepertoireScope): string {
   const ids = (list: readonly number[]) => [...list].sort((a, b) => a - b).join(',');
   return `${fen.split(' ').slice(0, 4).join(' ')}|${scope.color}|${ids(scope.include)}|${ids(scope.exclude)}`;
+}
+
+/** Ist das Repertoire mit diesem Wert Schreibziel der Farbe? */
+export function writesColor(target: RepertoireWriteTarget | undefined, color: TrainColor): boolean {
+  return target === color || target === 'both';
+}
+
+/** Neuer Wert, wenn das Repertoire zusätzlich Schreibziel dieser Farbe wird. */
+export function addWriteColor(current: RepertoireWriteTarget | undefined, color: TrainColor): RepertoireWriteTarget {
+  return writesColor(current, color === 'w' ? 'b' : 'w') ? 'both' : color;
+}
+
+/** Neuer Wert, wenn das Repertoire diese Farbe abgibt: die andere bleibt. */
+export function removeWriteColor(current: RepertoireWriteTarget | undefined, color: TrainColor): RepertoireWriteTarget {
+  const other = color === 'w' ? 'b' : 'w';
+  return writesColor(current, other) ? other : 'none';
 }

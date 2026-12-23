@@ -9,6 +9,8 @@ import type { MergedTreeRepertoire } from '../../../core/repertoire.service';
 export interface MergedTreeSelectDialogData {
   repertoires: readonly MergedTreeRepertoire[];
   selected: ReadonlySet<number>;
+  /** Schreibziel der Farbe: immer ausgewählt, das Kästchen ist fest. */
+  writeTarget?: number;
 }
 
 /** Ergebnis: die angehakten Ids, `null` nach Abbrechen. */
@@ -35,9 +37,10 @@ export function openMergedTreeSelectDialog(dialog: MatDialog, data: MergedTreeSe
             <button mat-button type="button" class="none" (click)="setAll(g.items, false)">{{ 'repertoire.subset.none' | translate }}</button>
           </div>
           @for (r of g.items; track r.id) {
-            <mat-checkbox class="rep" [checked]="selected().has(r.id)" (change)="toggle(r.id, $event.checked)">
+            <mat-checkbox class="rep" [checked]="selected().has(r.id)" [disabled]="r.id === data.writeTarget" (change)="toggle(r.id, $event.checked)">
               <span class="name">{{ r.name }}</span>
               @if (r.shared) { <span class="badge">{{ 'positionInReps.sharedBadge' | translate }}</span> }
+              @if (r.id === data.writeTarget) { <span class="badge">{{ 'repertoire.mergedTree.writeBadge' | translate }}</span> }
               @if (r.prep) { <span class="badge">{{ 'repertoire.mergedTree.prepBadge' | translate }}</span> }
             </mat-checkbox>
           }
@@ -81,7 +84,7 @@ export class MergedTreeSelectDialogComponent {
   }
 
   setAll(items: readonly MergedTreeRepertoire[], on: boolean): void {
-    this.selected.update(s => { const next = new Set(s); for (const r of items) if (on) next.add(r.id); else next.delete(r.id); return next; });
+    this.selected.update(s => { const next = new Set(s); for (const r of items) if (on) next.add(r.id); else if (r.id !== this.data.writeTarget) next.delete(r.id); return next; });
   }
 
   apply(): void { this.ref.close(this.selected()); }

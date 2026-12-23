@@ -1,7 +1,7 @@
 import type { ExplorerPosition } from '../repertoire-explorer.service';
 import {
   DEFAULT_SCOPE, MAX_STEPS, isSelected, movesParam, parseScope, pruneScope, replayMoves, requestKey, scopeForSelection, sortByPopularity,
-  missingDatabaseMoves,
+  missingDatabaseMoves, addWriteColor, removeWriteColor, writesColor
 } from './merged-tree.util';
 
 describe('merged-tree.util', () => {
@@ -80,5 +80,19 @@ describe('merged-tree.util', () => {
     expect(requestKey(fen.replace('d6', '-'), { color: 'w', include: [1, 2], exclude: [] })).not.toBe(key);
     expect(requestKey(fen, { color: 'b', include: [1, 2], exclude: [] })).not.toBe(key);
     expect(requestKey(fen, { color: 'w', include: [], exclude: [1, 2] })).not.toBe(key);
+  });
+});
+
+describe('Schreibziel je Farbe', () => {
+  it('dazunehmen behält die andere Farbe, abgeben lässt sie stehen', () => {
+    expect(addWriteColor(undefined, 'w')).toBe('w');
+    expect(addWriteColor('b', 'w')).toBe('both');
+    expect(addWriteColor('w', 'w')).toBe('w');
+    expect(addWriteColor('both', 'b')).toBe('both');
+    expect(removeWriteColor('both', 'w')).toBe('b');
+    expect(removeWriteColor('w', 'w')).toBe('none');
+    expect(writesColor('both', 'b')).toBeTrue();
+    expect(writesColor('w', 'b')).toBeFalse();
+    expect(writesColor('none', 'w')).toBeFalse();
   });
 });
