@@ -1,7 +1,7 @@
 import { DrawShape } from 'chessground/draw';
 import {
   Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output,
-  AfterViewInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, signal } from '@angular/core';
+  AfterViewInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, input, model, signal } from '@angular/core';
 import { injectBoardLook } from '../board-look/inject-board-look';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../chess/chessground-bounds';
@@ -37,6 +37,7 @@ export interface BoardArrow {
     <div #fsHost class="cb-fs-host">
       @if (fullscreenMode !== 'none') {
         <app-board-fullscreen-button [target]="fsHost" [custom]="fullscreenMode === 'custom'" [look]="followsPrefs"
+                                     [fen]="fenTool() ? fen : null" [flippable]="flipTool()" (flip)="turn()"
                                      (request)="fullscreenRequest.emit()" />
       }
       <!-- Bedienelemente des Aufrufers, die auch im Brett-Vollbild sichtbar sein müssen (dort ist nur dieser Teilbaum
@@ -46,7 +47,7 @@ export interface BoardArrow {
         <div #boardEl [class]="'cg-square board-theme-' + effectiveBoardTheme + ' piece-set-' + effectivePieceSet"></div>
         @if (pendingPromotion(); as p) {
           <app-board-overlay>
-            <app-promotion-picker [color]="p.color" [dest]="p.dest" [orientation]="flipped ? 'black' : 'white'"
+            <app-promotion-picker [color]="p.color" [dest]="p.dest" [orientation]="viewColor"
                                   [pieceSet]="effectivePieceSet" (choose)="selectPromotion($event)" (dismiss)="cancelPromotion()" />
           </app-board-overlay>
         }
@@ -86,6 +87,13 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   @Input() fen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   @Input() lastMove?: [string, string];
   @Input() flipped = false;
+  /** Vom Nutzer über den Knopf in der Brettzeile gedreht — zusätzlich zu `flipped`. Nur bindbar machen, wo die Seite
+   *  neben dem Brett etwas mitdrehen muss (Bewertungsleiste). */
+  readonly turned = model(false);
+  /** „Brett drehen“ in der Brettzeile. Aus, wo die Seite selbst einen Drehknopf hat. */
+  readonly flipTool = input(true);
+  /** „FEN kopieren“ in der Brettzeile. Aus, wo die Seite es selbst anbietet. */
+  readonly fenTool = input(true);
   /** Festes Brett-Design (styles.scss `.board-theme-*`). Leer = die Einstellung des Nutzers (`PreferencesService.boardLook`,
    *  folgt einer Änderung sofort) — seit 1.090.0 der Normalfall; nur Seiten mit eigener Optik (KidHub) setzen es. */
   @Input() boardTheme?: string | null;
@@ -185,6 +193,17 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     this.applyArrows();
   }
 
+  /** Seite, die unten steht. */
+  get viewColor(): 'white' | 'black' { return this.flipped !== this.turned() ? 'black' : 'white'; }
+
+  /** Nur die Ansicht drehen — Stellung, Zugrecht und Pfeile bleiben. */
+  turn(): void {
+    this.turned.update(t => !t);
+    if (!this.ground) return;
+    flashEinkRefresh(this.boardEl?.nativeElement);
+    this.ground.set({ orientation: this.viewColor });
+  }
+
   private initBoard(): void {
     // Während der Breite-0-Retries zerstört? Dann kein Chessground/ResizeObserver mehr
     // auf einem abgekoppelten Element aufbauen (würde sonst nie disconnected).
@@ -215,7 +234,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
       fen: this.fen,
       viewOnly: false,
       turnColor: turnColorOf(this.fen),
-      orientation: this.flipped ? 'black' : 'white',
+      orientation: this.viewColor,
       lastMove: this.lastMove as Key[] | undefined,
       animation: boardAnimation(ChessBoardComponent.AnimationMs),  // E-Ink-Modus: aus (docs/DESIGN.md 3.6)
       highlight: { lastMove: true, check: true },
@@ -289,6 +308,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
    *  unter bzw. über den Figuren (d13-rk-minibrett-koordinaten). Im Brett-Vollbild wird neu gemessen, dort sind sie da. */
   private markMini(el: HTMLElement, width: number): void {
     el.classList.toggle('cg-mini', width < 200);
+    el.closest?.('.cb-fs-host')?.classList.toggle('cb-mini', width < 200);
   }
 
   /** Zurückgehaltene Pfeile setzen, sobald das Brett eine Breite hat (vorher frisch messen lassen). */
@@ -312,11 +332,11 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     if (!this.ground) return;
     // E-Ink: bei einer ganz anderen Stellung erst schwarz/weiß über das Brett, gegen Nachbilder (core/eink.ts).
     const switched = changes['fen'] && !changes['fen'].firstChange && isBoardSwitch(changes['fen'].previousValue, this.fen);
-    const turned = changes['flipped'] && !changes['flipped'].firstChange;
+    const turned = this.ground.state.orientation !== this.viewColor;
     if (switched || turned) {
       flashEinkRefresh(this.boardEl?.nativeElement);
     }
-    if (changes['fen'] || changes['lastMove'] || changes['flipped'] || changes['playable'] || changes['clickToMove']) {
+    if (changes['fen'] || changes['lastMove'] || changes['flipped'] || changes['turned'] || changes['playable'] || changes['clickToMove']) {
       this.ground.set({
         fen: this.fen,
         // MUSS mitgegeben werden: Chessground dreht `turnColor` nach jedem Nutzerzug selbst um und
@@ -324,7 +344,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
         // steht er nach dem ersten geratenen Zug auf der Gegenseite, und `isMovable` weist jeden
         // weiteren Zug ab — das Brett markiert dann noch die Felder, fuehrt den Zug aber nicht aus.
         turnColor: turnColorOf(this.fen),
-        orientation: this.flipped ? 'black' : 'white',
+        orientation: this.viewColor,
         lastMove: this.lastMove as Key[] | undefined,
         ...this.interactionConfig(),
       });

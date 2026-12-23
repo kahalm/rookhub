@@ -304,7 +304,7 @@
             } @else if (live(); as l) {
               <!-- Live-Engine: das Brett ist spielbar (eigene Nebenvariante), die Tippzonen fallen weg — sie lägen
                    über dem Brett und schluckten jeden Zug. Der blaue Pfeil ist der beste Zug der Live-Engine. -->
-              <app-chess-board class="board-tapnav" [fen]="l.fen(service.currentFen)" [lastMove]="l.lastMove() ?? service.lastMove"
+              <app-chess-board [flipTool]="false" [fenTool]="false" class="board-tapnav" [fen]="l.fen(service.currentFen)" [lastMove]="l.lastMove() ?? service.lastMove"
                                [flipped]="flipped" [playable]="true" [clickToMove]="!coarsePointer"
                                (userMove)="onLiveMove($event)"
                                (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"
@@ -316,7 +316,7 @@
                    ist das Brett spielbar; ein kurzer Tipp ohne Bewegung auf das linke/rechte Fünftel-Paar blättert
                    (onBoardTap), ein gezogener Zug startet die eigene Variante mit der Live-Engine (onBoardMove). Am
                    Handy nur Ziehen — sonst wäre ein Tipp auf eine Figur „auswählen" statt „blättern". -->
-              <app-chess-board class="board-tapnav" [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped"
+              <app-chess-board [flipTool]="false" [fenTool]="false" class="board-tapnav" [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped"
                                [arrows]="bestArrows()" [badge]="moveBadge()" [playable]="true" [clickToMove]="!coarsePointer"
                                (userMove)="onBoardMove($event)"
                                (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"

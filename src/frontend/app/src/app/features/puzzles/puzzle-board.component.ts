@@ -1,6 +1,6 @@
 import {
   Component, ElementRef, EventEmitter, HostListener, Input, OnChanges,
-  OnDestroy, AfterViewInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, inject, input, output } from '@angular/core';
+  OnDestroy, AfterViewInit, Output, SimpleChanges, ViewChild, ChangeDetectionStrategy, ChangeDetectorRef, inject, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bounds';
@@ -38,24 +38,25 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
     <div #fsHost class="board-fs-host">
      @if (allowFullscreen) {
        <!-- Als Zeile ÜBER dem Brett (nicht als Overlay in der Ecke — das verdeckte das Eckfeld). -->
-       <app-board-fullscreen-button [target]="fsHost" [look]="followsPrefs && lookButton()" />
+       <app-board-fullscreen-button [target]="fsHost" [look]="followsPrefs && lookButton()"
+                                    [fen]="fenTool() ? fen : null" [flippable]="flipTool()" (flip)="turn()" />
      }
      <div class="board-wrapper" [class]="'board-theme-' + effectiveBoardTheme + ' piece-set-' + effectivePieceSet">
       <div #boardEl class="cg-wrap" role="img"
            [attr.aria-label]="('puzzles.keyboardMove.board' | translate) + ', '
              + ((turnColor === 'white' ? 'common.whiteToMove' : 'common.blackToMove') | translate)"></div>
       <app-board-overlay>
-        <app-board-marks [orientation]="orientation" [selected]="vizSelectedSquare" [current]="currentPieceMark"
+        <app-board-marks [orientation]="viewColor" [selected]="vizSelectedSquare" [current]="currentPieceMark"
                          [premove]="vizPremove" />
         @if (squarePick()) {
-          <app-board-square-pick [orientation]="orientation" [selected]="squarePickSelected()" [disabled]="squarePickDisabled()"
+          <app-board-square-pick [orientation]="viewColor" [selected]="squarePickSelected()" [disabled]="squarePickDisabled()"
                                  (picked)="squarePicked.emit($event)" />
         }
         @if (pendingPromotion) {
           <app-promotion-picker
             [color]="promotionColor"
             [dest]="pendingPromotion.dest"
-            [orientation]="orientation"
+            [orientation]="viewColor"
             [pieceSet]="effectivePieceSet"
             (choose)="selectPromotion($event)"
             (dismiss)="cancelPromotion()" />
@@ -165,6 +166,25 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
   private readonly userLook = injectBoardLook();
   /** „Brett & Figuren“ trotz Nutzer-Optik weglassen — die Kalkulation hat die Auswahl in ihren eigenen Einstellungen. */
   readonly lookButton = input(true);
+  /** „Brett drehen“ in der Brettzeile. Aus, wo die Seite selbst einen Drehknopf hat. */
+  readonly flipTool = input(true);
+  /** „FEN kopieren“ in der Brettzeile (die ANGEZEIGTE Stellung). Aus, wo die Seite es selbst anbietet. */
+  readonly fenTool = input(true);
+  /** Vom Nutzer gedreht: ändert nur die Ansicht. `orientation` sagt weiter, wer zieht (`mover`). */
+  private readonly turned = signal(false);
+  /** Seite, die unten steht. */
+  get viewColor(): Color {
+    if (!this.turned()) return this.orientation;
+    return this.orientation === 'white' ? 'black' : 'white';
+  }
+
+  turn(): void {
+    this.turned.update(t => !t);
+    if (!this.ground) return;
+    flashEinkRefresh(this.boardEl?.nativeElement);
+    this.ground.set({ orientation: this.viewColor });
+    this.repaintCrazyPieces();
+  }
   get followsPrefs(): boolean { return !this.boardTheme && !this.pieceSet; }
   get effectiveBoardTheme(): string {
     return this.boardTheme || this.userLook().boardTheme;
@@ -425,7 +445,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // Gegen das gezeichnete Brett messen (wie chessground), nicht gegen die bis zu 7 px größere Hülle.
     const el = this.boardEl.nativeElement;
     const drawn = el.querySelector?.('cg-board') ?? el;
-    return keyAtPoint(drawn.getBoundingClientRect(), ev.clientX, ev.clientY, this.orientation, clampToBoard);
+    return keyAtPoint(drawn.getBoundingClientRect(), ev.clientX, ev.clientY, this.viewColor, clampToBoard);
   }
 
   /** Drag-Schwelle in px, skaliert an der aktuellen Feldgröße (mobil-tauglich). */
@@ -840,7 +860,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     this.ground = Chessground(el, {
       addDimensionsCssVarsTo: boardDimsTarget(el),   // Maße für app-board-overlay
       fen: this.fen,
-      orientation: this.orientation,
+      orientation: this.viewColor,
       turnColor: this.turnColor,
       viewOnly: false,
       check: this.check,
@@ -946,16 +966,19 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     requestAnimationFrame(() => {
       if (this.destroyed) return;
       if (this.effectivePieceSet !== '_crazy') { clearCrazyPieces(root); return; }
-      paintCrazyPieces(root, this.crazyPieceMode, this.orientation);
+      paintCrazyPieces(root, this.crazyPieceMode, this.viewColor);
       // Square-Modus: nach der chessground-Zug-Animation (~200ms) erneut malen, damit die Figur den
       // Stil ihres ZIEL-Feldes annimmt (während des Gleitens steht sie noch auf dem Startfeld-Stil).
       if (this.crazyPieceMode === 'square') {
-        setTimeout(() => { if (!this.destroyed) paintCrazyPieces(root, 'square', this.orientation); }, 230);
+        setTimeout(() => { if (!this.destroyed) paintCrazyPieces(root, 'square', this.viewColor); }, 230);
       }
     });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    // Neue Aufgabe oder andere Seite: wieder die Vorgabe, sonst stünde man bei der nächsten Aufgabe auf der Gegenseite.
+    const turnedBack = this.turned() && !!(changes['orientation'] || changes['taskKey']);
+    if (turnedBack) this.turned.set(false);
     // Trainingsmodus: vorgemerkten Zug spielen bzw. verwerfen (im nächsten Takt, siehe settleVizPremove).
     this.settleVizPremove();
     if (!this.ground) return;
@@ -983,10 +1006,10 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // (`reviewShapes` …), würde `set({ fen })` die noch ALTE Bindung zurückschreiben: zwischen dem Loslassen einer Figur
     // und der Zug-Meldung (chessground ruft sie 1 ms später) prüft Angular einmal — lieferte der Aufrufer dabei ein neues
     // Markierungs-Array, sprang die gezogene Figur aufs Ausgangsfeld zurück und glitt dann wieder hin (Trainer 0.886.0).
-    if (PuzzleBoardComponent.PositionInputs.some(k => k in changes)) {
+    if (PuzzleBoardComponent.PositionInputs.some(k => k in changes) || turnedBack) {
       this.ground.set({
         fen: this.fen,
-        orientation: this.orientation,
+        orientation: this.viewColor,
         turnColor: this.turnColor,
         check: this.check,
         lastMove: this.lastMove as Key[] | undefined,

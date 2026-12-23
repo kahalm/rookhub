@@ -142,7 +142,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
           <div class="body">
             <div class="board-section">
               <div class="board-wrap">
-                <app-chess-board [fen]="boardFen()" [flipped]="flipped" />
+                <app-chess-board [flipTool]="false" [fen]="boardFen()" [flipped]="flipped" />
               </div>
               <div class="nav">
                 <button mat-icon-button [disabled]="stepIndex <= 0" (click)="go('start')"
