@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.198.0', date: '2026-12-23', changes: [
+      {
+        en: 'New page “Combined tree” (Repertoires, ☰ menu and dashboard): one move tree across all chosen repertoires of a colour. Each move shows which repertoires it comes from, transpositions between repertoires are found, and database moves can be shown to spot gaps. The position index is rebuilt once after the update; until then some repertoires are marked as still loading.',
+        de: 'Neue Seite „Gesamtbaum“ (Repertoires, ☰-Menü und Startseite): ein Zugbaum über alle gewählten Repertoires einer Farbe. Bei jedem Zug steht, aus welchen Repertoires er kommt, Zugumstellungen zwischen Repertoires werden gefunden, und mit den Datenbankzügen sieht man Lücken. Der Stellungsindex wird nach dem Update einmal neu aufgebaut; bis dahin sind einzelne Repertoires als „wird noch eingelesen“ gekennzeichnet.',
+      },
+    ],
+  },
+  {
     version: '1.197.0', date: '2026-12-23', changes: [
       {
         en: 'Two new buttons above every large board: flip the board and copy the FEN of the position shown. Flipping only changes the view, in a puzzle the same side still moves.',
