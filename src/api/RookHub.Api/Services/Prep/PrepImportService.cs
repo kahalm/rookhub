@@ -18,7 +18,8 @@ namespace RookHub.Api.Services.Prep;
 ///
 /// <para><b>Dubletten</b>: dieselbe Partie aus Megabase UND Lumbra ist EINE Zeile mit zwei Quellen-Bits. Gleich ist sie bei
 /// gleicher Zugfolge und denselben zwei Spielern (<see cref="PrepPgn.SameGame"/>) — gesucht über <see cref="PrepGame.MovesHash"/>.
-/// Nennt die neue Fassung eine FIDE-ID, die gespeicherte aber nicht, wandert die Partie zum Spieler MIT FIDE-ID.</para>
+/// Kennt die neue Fassung den Spieler oder seine FIDE-ID, die gespeicherte aber nicht, wandert die Partie zu ihm. Fehlende Elo,
+/// Turnier, Runde und ECO trägt die Dublette nach.</para>
 ///
 /// <para><b>Tempo</b>: Zeile für Zeile über EF wären es einige hundert Partien je Sekunde; relational schreibt der Dienst
 /// deshalb Sammel-INSERTs (Spieler und Turniere als <c>INSERT … ON DUPLICATE KEY UPDATE</c>). Unter InMemory (Unit-Tests)
@@ -67,10 +68,11 @@ public sealed class PrepImportService
         foreach (var g in parsed.Games)
         {
             if (!byHash.TryGetValue(g.MovesHash, out var same)) byHash[g.MovesHash] = same = new();
-            if (same.Any(x => PrepPgn.SameGame(x, g))) { duplicates++; continue; }
-            same.Add(g);
-            unique.Add(g);
+            var i = same.FindIndex(x => PrepPgn.SameGame(x, g));
+            if (i < 0) same.Add(g);
+            else { same[i] = same[i].FilledFrom(g); duplicates++; }
         }
+        unique.AddRange(byHash.Values.SelectMany(x => x));   // in der Reihenfolge des Pakets, gleiche Zugfolgen beisammen
 
         var row = new PrepImport
         {
@@ -136,7 +138,7 @@ public sealed class PrepImportService
     /// <summary>Eine gespeicherte Partie mit gleichem Zug-Hash, samt ihren Spielern. Die Seiten sind veränderlich: wandert
     /// eine zum Spieler mit FIDE-ID, vergleicht die nächste Partie desselben Pakets schon gegen den neuen Stand.</summary>
     private sealed class Candidate(long id, long movesHash, short plies, byte sources, int? playedOn, byte result, int? whiteId, int? blackId,
-        PrepPgn.Side? white, PrepPgn.Side? black)
+        PrepPgn.Side? white, PrepPgn.Side? black, short? whiteElo, short? blackElo, bool hasEvent, bool hasRound, bool hasEco)
     {
         public long Id { get; } = id;
         public long MovesHash { get; } = movesHash;
@@ -148,10 +150,27 @@ public sealed class PrepImportService
         public int? BlackId { get; } = blackId;
         public PrepPgn.Side? White { get; set; } = white;
         public PrepPgn.Side? Black { get; set; } = black;
+        public bool WhiteMoved { get; set; }
+        public bool BlackMoved { get; set; }
+        public short? WhiteElo { get; set; } = whiteElo;
+        public short? BlackElo { get; set; } = blackElo;
+        public bool HasEvent { get; set; } = hasEvent;
+        public bool HasRound { get; set; } = hasRound;
+        public bool HasEco { get; set; } = hasEco;
     }
 
-    /// <summary>Was mit einer Dublette geschieht: Quellen-Bit dazu, eine Seite ggf. zum Spieler mit FIDE-ID.</summary>
-    private sealed record DupUpdate(Candidate Existing, PrepPgn.Side? NewWhite, PrepPgn.Side? NewBlack, PrepPgn.Game Game);
+    /// <summary>Felder, die der gespeicherten Partie fehlen und die die Dublette kennt; <c>null</c>/<c>false</c> = nichts zu tun.</summary>
+    private sealed record Fill(short? WhiteElo, short? BlackElo, bool Event, string? Round, string? Eco)
+    {
+        public bool Any => WhiteElo is not null || BlackElo is not null || Event || Round is not null || Eco is not null;
+    }
+
+    /// <summary>Was mit einer Dublette geschieht: Quellen-Bit dazu, eine Seite ggf. zum besser bekannten Spieler, leere Felder
+    /// füllen.</summary>
+    private sealed record DupUpdate(Candidate Existing, PrepPgn.Side? NewWhite, PrepPgn.Side? NewBlack, Fill Fill, PrepPgn.Game Game)
+    {
+        public bool SourceOnly => NewWhite is null && NewBlack is null && !Fill.Any;
+    }
 
     internal static PrepPgn.Side? StoredSide(int? id, IReadOnlyDictionary<int, (string Name, string? Fide)> players) =>
         id is { } i && players.TryGetValue(i, out var p)
@@ -171,13 +190,20 @@ public sealed class PrepImportService
                       (c.PlayedOn, c.Result, c.White, c.Black), (g.PlayedOn, g.Result, g.White, g.Black)))
                 : null;
             if (hit is null) { fresh.Add(g); continue; }
-            // Die Seite wandert nur, wenn die neue Fassung eine FIDE-ID kennt und die gespeicherte nicht — und höchstens
-            // einmal: zwei Partien desselben Pakets mit verschiedenen FIDE-IDs fänden sonst beide dieselbe Zeile.
-            var w = g.White?.FideId is not null && hit.White is { FideId: null } && hit.WhiteId is not null ? g.White : null;
-            var b = g.Black?.FideId is not null && hit.Black is { FideId: null } && hit.BlackId is not null ? g.Black : null;
-            if (w is not null) hit.White = w;
-            if (b is not null) hit.Black = b;
-            dups.Add(new DupUpdate(hit, w, b, g));
+            // Die Seite wandert nur, wenn die gespeicherte Fassung den Spieler oder seine FIDE-ID nicht kennt, die neue schon — und
+            // höchstens einmal: zwei Partien desselben Pakets mit verschiedenen FIDE-IDs fänden sonst beide dieselbe Zeile.
+            var w = !hit.WhiteMoved && PrepPgn.Better(g.White, hit.White) ? g.White : null;
+            var b = !hit.BlackMoved && PrepPgn.Better(g.Black, hit.Black) ? g.Black : null;
+            if (w is not null) (hit.White, hit.WhiteMoved) = (w, true);
+            if (b is not null) (hit.Black, hit.BlackMoved) = (b, true);
+            var fill = new Fill(hit.WhiteElo is null ? g.WhiteElo : null, hit.BlackElo is null ? g.BlackElo : null,
+                !hit.HasEvent && g.HasEvent, hit.HasRound ? null : g.Round, hit.HasEco ? null : g.Eco);
+            hit.WhiteElo ??= g.WhiteElo;
+            hit.BlackElo ??= g.BlackElo;
+            hit.HasEvent |= g.HasEvent;
+            hit.HasRound |= g.Round is not null;
+            hit.HasEco |= g.Eco is not null;
+            dups.Add(new DupUpdate(hit, w, b, fill, g));
         }
         return (fresh, dups);
     }
@@ -235,6 +261,26 @@ public sealed class PrepImportService
         return lost;
     }
 
+    /// <summary>Höchste nachgetragene Elo je Spieler, dessen Seite bleibt (eine wandernde zählt schon <see cref="Aggregate"/>).</summary>
+    private static Dictionary<int, short> FilledElos(List<DupUpdate> dups)
+    {
+        var elos = new Dictionary<int, short>();
+        void Add(int? id, bool moved, short? elo)
+        {
+            if (id is { } i && !moved && elo is { } e) elos[i] = Math.Max(e, elos.GetValueOrDefault(i));
+        }
+        foreach (var d in dups)
+        {
+            Add(d.Existing.WhiteId, d.Existing.WhiteMoved, d.Fill.WhiteElo);
+            Add(d.Existing.BlackId, d.Existing.BlackMoved, d.Fill.BlackElo);
+        }
+        return elos;
+    }
+
+    /// <summary>Partien, deren Turnier gebraucht wird: neue und solche, die ein fehlendes nachtragen.</summary>
+    private static IEnumerable<PrepPgn.Game> WithEvent(List<PrepPgn.Game> fresh, List<DupUpdate> dups) =>
+        fresh.Where(g => g.HasEvent).Concat(dups.Where(d => d.Fill.Event).Select(d => d.Game));
+
     // ── InMemory (Unit-Tests): dieselbe Logik über den Tracker ─────────────────────────────────────────────────────
 
     private async Task<(int Added, int Duplicates)> WriteTrackedAsync(byte source, List<PrepPgn.Game> games, CancellationToken ct)
@@ -245,7 +291,8 @@ public sealed class PrepImportService
         var players = await _db.PrepPlayers.Where(p => ids.Contains(p.Id))
             .ToDictionaryAsync(p => p.Id, p => (p.Name, p.FideId), ct);
         var candidates = stored.Select(g => new Candidate(g.Id, g.MovesHash, g.Plies, g.Sources, g.PlayedOn, g.Result, g.WhiteId, g.BlackId,
-            StoredSide(g.WhiteId, players), StoredSide(g.BlackId, players))).ToList();
+            StoredSide(g.WhiteId, players), StoredSide(g.BlackId, players), g.WhiteElo, g.BlackElo, g.EventId is not null,
+            g.Round is not null, g.Eco is not null)).ToList();
         var (fresh, dups) = Split(source, games, candidates);
 
         var aggs = Aggregate(fresh, dups);
@@ -271,10 +318,15 @@ public sealed class PrepImportService
             var p = await _db.PrepPlayers.FindAsync(new object[] { id }, ct);
             if (p is not null) p.Games = Math.Max(0, p.Games - n);
         }
+        foreach (var (id, elo) in FilledElos(dups))
+        {
+            var p = await _db.PrepPlayers.FindAsync(new object[] { id }, ct);
+            if (p is not null) p.MaxElo = Max(p.MaxElo, elo);
+        }
 
-        var eventHashes = fresh.Where(g => g.HasEvent).Select(g => g.EventHash).Distinct().ToList();
+        var eventHashes = WithEvent(fresh, dups).Select(g => g.EventHash).Distinct().ToList();
         var events = await _db.PrepEvents.Where(e => eventHashes.Contains(e.KeyHash)).ToDictionaryAsync(e => e.KeyHash, ct);
-        foreach (var g in fresh.Where(g => g.HasEvent))
+        foreach (var g in WithEvent(fresh, dups))
             if (!events.ContainsKey(g.EventHash))
             {
                 var e = new PrepEvent { Name = g.Event ?? "", Site = g.Site, KeyHash = g.EventHash };
@@ -292,6 +344,11 @@ public sealed class PrepImportService
             row.Sources |= source;
             if (d.NewWhite is not null) row.WhiteId = existing[d.NewWhite.KeyHash].Id;
             if (d.NewBlack is not null) row.BlackId = existing[d.NewBlack.KeyHash].Id;
+            row.WhiteElo ??= d.Fill.WhiteElo;
+            row.BlackElo ??= d.Fill.BlackElo;
+            if (d.Fill.Event) row.EventId = events[d.Game.EventHash].Id;
+            row.Round ??= d.Fill.Round;
+            row.Eco ??= d.Fill.Eco;
         }
         await _db.SaveChangesAsync(ct);
         return (fresh.Count, dups.Count);
@@ -342,25 +399,28 @@ public sealed class PrepImportService
             var aggs = Aggregate(fresh, dups);
             var players = await UpsertPlayersAsync(aggs, ct);
             await ReleaseAsync(Moved(dups), ct);
-            var events = await UpsertEventsAsync(fresh.Where(g => g.HasEvent)
+            await RaiseMaxEloAsync(FilledElos(dups), ct);
+            var events = await UpsertEventsAsync(WithEvent(fresh, dups)
                 .GroupBy(g => g.EventHash).Select(g => g.First()).ToList(), ct);
             await InsertGamesAsync(source, fresh, players, events, ct);
-            await UpdateDuplicatesAsync(source, dups, players, ct);
+            await UpdateDuplicatesAsync(source, dups, players, events, ct);
             return (fresh.Count, dups.Count);
         }
 
         private async Task<List<Candidate>> CandidatesAsync(List<long> hashes, CancellationToken ct)
         {
-            var rows = new List<(long Id, long Hash, short Plies, byte Sources, int? W, int? B, int? Day, byte Result)>();
+            var rows = new List<(long Id, long Hash, short Plies, byte Sources, int? W, int? B, int? Day, byte Result,
+                short? WhiteElo, short? BlackElo, bool Event, bool Round, bool Eco)>();
             foreach (var part in hashes.Chunk(2000))
             {
-                await using var cmd = Command("SELECT Id, MovesHash, Plies, Sources, WhiteId, BlackId, PlayedOn, Result FROM PrepGames WHERE MovesHash IN ("
+                await using var cmd = Command("SELECT Id, MovesHash, Plies, Sources, WhiteId, BlackId, PlayedOn, Result, WhiteElo, BlackElo, EventId, Round, Eco FROM PrepGames WHERE MovesHash IN ("
                     + string.Join(',', part.Select(x => N(x))) + ")");
                 await using var r = await cmd.ExecuteReaderAsync(ct);
                 while (await r.ReadAsync(ct))
                     rows.Add((r.GetInt64(0), r.GetInt64(1), r.GetInt16(2), r.GetByte(3),
                         r.IsDBNull(4) ? null : r.GetInt32(4), r.IsDBNull(5) ? null : r.GetInt32(5),
-                        r.IsDBNull(6) ? null : r.GetInt32(6), r.GetByte(7)));
+                        r.IsDBNull(6) ? null : r.GetInt32(6), r.GetByte(7),
+                        r.IsDBNull(8) ? null : r.GetInt16(8), r.IsDBNull(9) ? null : r.GetInt16(9), !r.IsDBNull(10), !r.IsDBNull(11), !r.IsDBNull(12)));
             }
             if (rows.Count == 0) return new();
             var ids = rows.SelectMany(x => new[] { x.W, x.B }).OfType<int>().Distinct().ToList();
@@ -374,7 +434,7 @@ public sealed class PrepImportService
                     players[r.GetInt32(0)] = (r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2));
             }
             return rows.Select(x => new Candidate(x.Id, x.Hash, x.Plies, x.Sources, x.Day, x.Result, x.W, x.B,
-                StoredSide(x.W, players), StoredSide(x.B, players))).ToList();
+                StoredSide(x.W, players), StoredSide(x.B, players), x.WhiteElo, x.BlackElo, x.Event, x.Round, x.Eco)).ToList();
         }
 
         /// <summary>Spieler anlegen bzw. ihre Zähler fortschreiben, in EINER Anweisung je Portion → KeyHash → Id.</summary>
@@ -410,6 +470,16 @@ public sealed class PrepImportService
             {
                 await using var cmd = Command(string.Concat(part.Select(x =>
                     $"UPDATE PrepPlayers SET Games = GREATEST(Games - {N(x.Value)}, 0) WHERE Id = {N(x.Key)};")));
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+        }
+
+        private async Task RaiseMaxEloAsync(Dictionary<int, short> elos, CancellationToken ct)
+        {
+            foreach (var part in elos.Chunk(InsertBatch))
+            {
+                await using var cmd = Command(string.Concat(part.Select(x =>
+                    $"UPDATE PrepPlayers SET MaxElo = GREATEST(COALESCE(MaxElo, {N(x.Value)}), {N(x.Value)}) WHERE Id = {N(x.Key)};")));
                 await cmd.ExecuteNonQueryAsync(ct);
             }
         }
@@ -470,10 +540,12 @@ public sealed class PrepImportService
             }
         }
 
-        private async Task UpdateDuplicatesAsync(byte source, List<DupUpdate> dups, Dictionary<long, int> players, CancellationToken ct)
+        private async Task UpdateDuplicatesAsync(byte source, List<DupUpdate> dups, Dictionary<long, int> players,
+            Dictionary<long, int> events, CancellationToken ct)
         {
-            // Nur das Quellen-Bit: eine Anweisung je Portion. Mit wandernder Seite: je Partie eine.
-            var plain = dups.Where(d => d.NewWhite is null && d.NewBlack is null && (d.Existing.Sources & source) == 0)
+            // Nur das Quellen-Bit: eine Anweisung je Portion. Mit wandernder Seite oder nachgetragenen
+            // Feldern: je Partie eine.
+            var plain = dups.Where(d => d.SourceOnly && (d.Existing.Sources & source) == 0)
                 .Select(d => d.Existing.Id).Distinct().ToList();
             foreach (var part in plain.Chunk(2000))
             {
@@ -481,16 +553,22 @@ public sealed class PrepImportService
                     + string.Join(',', part.Select(x => N(x))) + ")");
                 await cmd.ExecuteNonQueryAsync(ct);
             }
-            var moved = dups.Where(d => d.NewWhite is not null || d.NewBlack is not null).ToList();
+            var moved = dups.Where(d => !d.SourceOnly).ToList();
             foreach (var part in moved.Chunk(500))
             {
-                await using var cmd = Command(string.Concat(part.Select(d =>
+                await using var cmd = Command("");
+                cmd.CommandText = string.Concat(part.Select((d, i) =>
                 {
                     var set = new StringBuilder($"UPDATE PrepGames SET Sources = Sources | {N(source)}");
                     if (d.NewWhite is not null) set.Append(", WhiteId = ").Append(N(players[d.NewWhite.KeyHash]));
                     if (d.NewBlack is not null) set.Append(", BlackId = ").Append(N(players[d.NewBlack.KeyHash]));
+                    if (d.Fill.WhiteElo is { } we) set.Append(", WhiteElo = ").Append(N(we));
+                    if (d.Fill.BlackElo is { } be) set.Append(", BlackElo = ").Append(N(be));
+                    if (d.Fill.Event) set.Append(", EventId = ").Append(N(events[d.Game.EventHash]));
+                    if (d.Fill.Round is { } round) set.Append(", Round = ").Append(Param(cmd, "@r" + i, round));
+                    if (d.Fill.Eco is { } eco) set.Append(", Eco = ").Append(Param(cmd, "@c" + i, eco));
                     return set.Append(" WHERE Id = ").Append(N(d.Existing.Id)).Append(';').ToString();
-                })));
+                }));
                 await cmd.ExecuteNonQueryAsync(ct);
             }
         }

@@ -15,19 +15,24 @@ Code: `Controllers/Prep/PrepController.cs`, `Services/Prep/*`, Oberfläche `feat
 ≤ 20 000 Partien) → `{ read, added, duplicates, discarded, reasons, millis, already }`; ein schon eingespieltes Paket
 liefert seine Zähler mit `already: true`, 409 `chunkMismatch` bei anderer erster Partie. `GET /api/prep/admin/imports?source=`
 → Pakete + Summen. Dubletten: gleicher Zug-Hash + Halbzüge + je Seite FIDE-ID bzw. Nachname; ab 40 Halbzügen
-genügt eine gleiche Seite, wenn Tag und Ergebnis übereinstimmen (andere Schreibweise der Gegenseite). Trägt die Gegenseite zwei
-verschiedene FIDE-IDs, bleiben beide Partien: eine Quelle nennt dann oft den falschen Spieler. Die Dublette mit FIDE-ID
-holt die Partie zum FIDE-Spieler. Skript `scripts/prep-import.py` (7z über Docker-Named-Pipe, `--every/--offset`
+genügt eine gleiche Seite, wenn Tag und Ergebnis übereinstimmen und die Gegenseite unbekannt oder ihr Nachname ähnlich ist
+(`PrepPgn.SimilarSurname`: Umschrift, Tippfehler, Bindestrich, Teil eines Doppelnamens, vertauschte Namensteile). Trägt die
+Gegenseite zwei verschiedene FIDE-IDs oder ganz verschiedene Nachnamen, bleiben beide Partien: eine Quelle nennt dann oft den
+falschen Spieler (Namenswechsel bleiben deshalb doppelt). Kennt nur die Dublette den Spieler oder seine FIDE-ID, holt sie die
+Partie zu ihm; fehlende Elo, Turnier, Runde und ECO trägt sie nach. Skript `scripts/prep-import.py` (7z über Docker-Named-Pipe, `--every/--offset`
 Stichprobe, Fortsetzen über den Server, `--rate`, `--timeout`, `--chunk-size`; Kommentare raus, `{` verschachtelt
 nicht). Messung 01.10.: 554 B/Partie, voller Bestand ≈ 15,2 Mio. Zeilen ≈ 8,4 GB (+ ≤ 1,4 GB Spieler/Turniere); bei
 128 MB Buffer-Pool nur ~20 Partien/s — vor dem vollen Import Pool/Redo vergrößern.
 
-**Vorhandene Dubletten zusammenführen.** `POST /api/prep/admin/dedupe?dryRun=true&after=&take=2000` (`prep.manage`) → `{ dryRun,
-groups, removed, moved, players, examples, next, millis }`: eine Portion Zug-Hashes je Aufruf, `next` ist die Marke für den nächsten
+**Vorhandene Dubletten zusammenführen.** `POST /api/prep/admin/dedupe?dryRun=true&after=&to=&take=2000&pairs=` (`prep.manage`) → `{ dryRun,
+groups, removed, moved, players, examples, pairs, next, millis }`: eine Portion Zug-Hashes je Aufruf, `next` ist die Marke für den nächsten
 (`null` = fertig). Ohne `dryRun=false` wird nur gezählt. Gilt für Partien ab 40 Halbzügen nach derselben Regel wie beim Einlesen
-(`PrepPgn.SameLongGame`). Es bleibt die Fassung mit FIDE-ID, sonst die ältere; Quellen-Bits werden vereinigt, Partien und Jahre der
-beteiligten Spieler neu gezählt (`MaxElo` bleibt). Jede Portion ist eine Transaktion, ein zweiter Lauf findet nichts mehr. Skript
-`scripts/prep-dedupe.py`: Probelauf mit Beispielen, mit `--apply` wird geschrieben, `--after` setzt fort. Nicht neben
+(`PrepPgn.SameLongGame`). Es bleibt die Fassung mit FIDE-ID, sonst die ältere; Quellen-Bits werden vereinigt, leere Felder aus
+der anderen Fassung gefüllt, Partien und Jahre der beteiligten Spieler neu gezählt (`MaxElo` steigt höchstens). `pairs=true` liefert
+alle Paare statt 20 Beispielen, `to` begrenzt den echten Lauf auf den Bereich eines Probelaufs. Jede Portion ist eine Transaktion, ein zweiter Lauf findet nichts mehr. Skript
+`scripts/prep-dedupe.py`: Probelauf mit Beispielen, mit `--apply` wird geschrieben, `--after` setzt fort. Jedes Paar steht
+VOR dem Zusammenführen in einer CSV-Datei (`--log`, sonst `prep-dedupe-<Zeit>.csv`; beide Fassungen mit allen Ids und Feldern), damit
+sich Fehler zurückholen lassen. Nicht neben
 `prep-import.py` laufen lassen.
 
 **Lesen (0.633.0, 0.634.0)**, alles hinter `prep.view`:

@@ -40,15 +40,22 @@ public class PrepDedupeSqlTests(PrepDedupeSqlFixture fixture) : IAsyncLifetime, 
                 WhiteId = huber, BlackId = black, Sources = source, MovesHash = hash, Plies = plies, Moves = "e4 e5", Result = PrepResult.Draw,
                 PlayedOn = 20000101 + (int)(Math.Abs(hash) % 20) * 10000,
             };
+            var e = new PrepEvent { Name = "Open Schwaz", KeyHash = 5 };
+            db.PrepEvents.Add(e);
+            await db.SaveChangesAsync();
             for (var i = 0; i < pairs; i++)
-                db.PrepGames.AddRange(G(i - 700, aaberg, PrepSources.Lumbra), G(i - 700, aberg, PrepSources.Mega));
+            {
+                var removed = G(i - 700, aaberg, PrepSources.Lumbra);
+                (removed.BlackElo, removed.EventId, removed.Round) = (2500, e.Id, "7");
+                db.PrepGames.AddRange(removed, G(i - 700, aberg, PrepSources.Mega));
+            }
             db.PrepGames.AddRange(G(9001, aberg, PrepSources.Mega), G(9001, p[3].Id, PrepSources.Lumbra),
                 G(9002, aberg, PrepSources.Mega, plies: 20), G(9002, aaberg, PrepSources.Lumbra, plies: 20));
             await db.SaveChangesAsync();
         }
 
         var dry = await Run(null, 5000, dryRun: true);
-        Assert.Equal((pairs + 2, pairs, PrepDedupeService.MaxExamples, (long?)null), (dry.Groups, dry.Removed, dry.Examples.Count, dry.Next));
+        Assert.Equal((pairs + 2, pairs, PrepDedupeService.MaxExamples, pairs, (long?)null), (dry.Groups, dry.Removed, dry.Examples.Count(), dry.Pairs.Count, dry.Next));
         await using (var db = fixture.Schema.NewContext()) Assert.Equal(2 * pairs + 4, await db.PrepGames.CountAsync());
 
         var first = await Run(null, 1200, dryRun: false);
@@ -61,9 +68,11 @@ public class PrepDedupeSqlTests(PrepDedupeSqlFixture fixture) : IAsyncLifetime, 
         await using var check = fixture.Schema.NewContext();
         Assert.Equal(pairs + 4, await check.PrepGames.CountAsync());
         Assert.Equal(pairs, await check.PrepGames.CountAsync(g => g.BlackId == aberg && g.Moves == "e4 e5" && g.Sources == (PrepSources.Mega | PrepSources.Lumbra)));
+        Assert.Equal(pairs, await check.PrepGames.CountAsync(g => g.BlackElo == 2500 && g.EventId != null && g.Round == "7"));
         var players = await check.PrepPlayers.ToDictionaryAsync(p => p.Id);
         Assert.Equal((pairs + 4, (short?)2000, (short?)2019, (short?)2400),
             (players[huber].Games, players[huber].FirstYear, players[huber].LastYear, players[huber].MaxElo));
+        Assert.Equal((short?)2500, players[aberg].MaxElo);
         Assert.Equal((pairs + 2, 1), (players[aberg].Games, players[aaberg].Games));
         Assert.Equal((short?)2002, players[aaberg].FirstYear);                      // nur noch die kurze (Hash 9002)
     }

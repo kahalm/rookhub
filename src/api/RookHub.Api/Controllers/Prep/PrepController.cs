@@ -374,19 +374,20 @@ public class PrepController : BaseApiController
     /// <summary>
     /// Vorhandene Dubletten des Bestands zusammenführen, eine Portion je Aufruf (Skript <c>scripts/prep-dedupe.py</c>).
     /// Ohne <c>dryRun=false</c> wird nur gezählt. <c>after</c> = <c>next</c> der vorigen Antwort; <c>next: null</c> = fertig.
-    /// <c>next</c> ist ein Text: als Zahl verlöre es in JavaScript Stellen.
+    /// <c>next</c> ist ein Text: als Zahl verlöre es in JavaScript Stellen. <c>pairs=true</c> liefert alle Paare der Portion statt nur
+    /// Beispiele, <c>to</c> begrenzt den echten Lauf auf die Hashes eines Probelaufs (dessen <c>next</c>).
     /// </summary>
     [HttpPost("admin/dedupe")]
     [HasPermission(Permissions.PrepManage)]
     public async Task<IActionResult> Dedupe([FromQuery] long? after, [FromQuery] int? take, [FromQuery] bool? dryRun,
-        [FromServices] PrepDedupeService dedupe, CancellationToken ct)
+        [FromServices] PrepDedupeService dedupe, CancellationToken ct, [FromQuery] long? to = null, [FromQuery] bool pairs = false)
     {
         if (take is < 1 or > PrepDedupeService.MaxTake) return BadRequest(new { reason = "invalidTake" });
         try
         {
-            var r = await dedupe.RunAsync(after, take ?? PrepDedupeService.DefaultTake, dryRun ?? true, ct);
+            var r = await dedupe.RunAsync(after, take ?? PrepDedupeService.DefaultTake, dryRun ?? true, ct, to);
             return Ok(new { dryRun = r.DryRun, groups = r.Groups, removed = r.Removed, moved = r.Moved, players = r.Players,
-                examples = r.Examples, next = r.Next?.ToString(System.Globalization.CultureInfo.InvariantCulture), millis = r.Millis });
+                examples = r.Examples, pairs = pairs ? r.Pairs : null, next = r.Next?.ToString(System.Globalization.CultureInfo.InvariantCulture), millis = r.Millis });
         }
         catch (DbUpdateConcurrencyException) when (!ct.IsCancellationRequested)
         {

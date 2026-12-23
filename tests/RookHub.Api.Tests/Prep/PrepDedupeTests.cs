@@ -141,6 +141,67 @@ public class PrepDedupeTests : IDisposable
         Assert.Equal(99, (await Load(huber)).Games);
     }
 
+    /// <summary>Nur EINE Fassung hat eine FIDE-ID, der Name ist ein ganz anderer: die ID gehört oft einem Fremden.</summary>
+    [Fact]
+    public async Task Run_OtherSurnameWithOneFideId_BothStay_UnknownSideMerges()
+    {
+        var huber = await Player("Huber, Franz", "990001");
+        var (right, wrong) = (await Player("Blackmoor, Anton"), await Player("Bane, Anton", "990014"));
+        await Game(huber, right);
+        await Game(huber, wrong, PrepSources.Lumbra);
+        Assert.Equal(0, (await Service().RunAsync(null, 100, dryRun: false, default)).Removed);
+
+        await Game(huber, null, hash: 2);
+        await Game(huber, right, hash: 2);
+        Assert.Equal(1, (await Service().RunAsync(null, 100, dryRun: false, default)).Removed);
+        Assert.Equal(right, (await _db.PrepGames.AsNoTracking().SingleAsync(g => g.MovesHash == 2)).BlackId);
+    }
+
+    /// <summary>Was nur die gelöschte Fassung kennt, bleibt erhalten; Vorhandenes überschreibt sie nicht.</summary>
+    [Fact]
+    public async Task Run_FillsEmptyFieldsFromTheRemovedVersion()
+    {
+        var huber = await Player("Huber, Franz", "990001");
+        var (aberg, aaberg) = (await Player("Aberg, Anton", "990011"), await Player("Aaberg, Anton"));
+        var e = new PrepEvent { Name = "Open Schwaz", Site = "Schwaz", KeyHash = 5 };
+        _db.PrepEvents.Add(e);
+        await _db.SaveChangesAsync();
+        var kept = (await _db.PrepGames.FindAsync(await Game(huber, aberg, PrepSources.Lumbra)))!;
+        kept.WhiteElo = 2300;
+        var removed = (await _db.PrepGames.FindAsync(await Game(huber, aaberg)))!;
+        (removed.WhiteElo, removed.BlackElo, removed.EventId, removed.Round, removed.Eco) = (2100, 2250, e.Id, "7", "B90");
+        await _db.SaveChangesAsync();
+
+        var r = await Service().RunAsync(null, 100, dryRun: false, default);
+
+        var pair = Assert.Single(r.Pairs);
+        Assert.Equal((removed.Id, (short?)2250, "Open Schwaz", "Schwaz", "7", "B90", (int?)aaberg, (int?)e.Id),
+            (pair.Removed.Id, pair.Removed.BlackElo, pair.Removed.Event, pair.Removed.Site, pair.Removed.Round, pair.Removed.Eco, pair.Removed.BlackId, pair.Removed.EventId));
+        Assert.Null(pair.Kept.BlackElo);                                            // Stand vor dem Zusammenführen
+        var row = await _db.PrepGames.AsNoTracking().SingleAsync();
+        Assert.Equal((kept.Id, (short?)2300, (short?)2250, (int?)e.Id, "7", "B90"), (row.Id, row.WhiteElo, row.BlackElo, row.EventId, row.Round, row.Eco));
+        Assert.Equal((short?)2250, (await Load(aberg)).MaxElo);
+        Assert.Null((await Load(huber)).MaxElo);
+    }
+
+    /// <summary><c>to</c> hält den echten Lauf im Bereich des Probelaufs, auch beim zweiten Aufruf.</summary>
+    [Fact]
+    public async Task Run_WithTo_NeverGoesBeyondTheDryRun()
+    {
+        var huber = await Player("Huber, Franz", "990001");
+        var (a, b) = (await Player("Aaberg, Anton"), await Player("Aberg, Anton"));
+        foreach (var hash in new long[] { 1, 2, 3 })
+        {
+            await Game(huber, a, hash: hash);
+            await Game(huber, b, hash: hash);
+        }
+        var dry = await Service().RunAsync(null, 2, dryRun: true, default);
+        Assert.Equal((2, (long?)2), (dry.Removed, dry.Next));
+        Assert.Equal(2, (await Service().RunAsync(null, 2, dryRun: false, default, dry.Next)).Removed);
+        Assert.Equal(0, (await Service().RunAsync(null, 2, dryRun: false, default, dry.Next)).Removed);
+        Assert.Equal(2, await _db.PrepGames.CountAsync(g => g.MovesHash == 3));
+    }
+
     [Fact]
     public async Task Run_InPortions_CoversEverythingOnceAndIsRepeatable()
     {
@@ -172,6 +233,9 @@ public class PrepDedupeTests : IDisposable
         var body = System.Text.Json.JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(await c.Dedupe(null, 1, null, Service(), default)).Value);
         Assert.True(body.GetProperty("dryRun").GetBoolean());
         Assert.Equal("9223372036854775807", body.GetProperty("next").GetString());  // Text, sonst verlöre JavaScript Stellen
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, body.GetProperty("pairs").ValueKind);
+        var all = System.Text.Json.JsonSerializer.SerializeToElement(Assert.IsType<OkObjectResult>(await c.Dedupe(null, 1, null, Service(), default, pairs: true)).Value);
+        Assert.Equal(1, all.GetProperty("pairs").GetArrayLength());
         Assert.Equal(2, await _db.PrepGames.CountAsync());
         Assert.IsType<BadRequestObjectResult>(await c.Dedupe(null, 0, null, Service(), default));
         Assert.IsType<BadRequestObjectResult>(await c.Dedupe(null, PrepDedupeService.MaxTake + 1, null, Service(), default));
