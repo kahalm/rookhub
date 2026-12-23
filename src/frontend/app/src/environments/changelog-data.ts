@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.196.3', date: '2026-12-23', changes: [
+      {
+        en: 'For contributors: the API tests can now be built on computers with little memory (switch SlimMigrations, see CONTRIBUTING.md). Nothing changes in the app.',
+        de: 'Für Mitwirkende: Die API-Tests lassen sich jetzt auch auf Rechnern mit wenig Arbeitsspeicher bauen (Schalter SlimMigrations, siehe CONTRIBUTING.md). An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.196.2', date: '2026-12-23', changes: [
       {
         en: 'Moves now use the piece letters of the interface language in the places that were still English: repertoire tree, trainer and hole finder, analysis board, endgame database, calculation mode, mistake trainer, guess-the-move, flashcards, e-book board, game reconstruction and puzzle hints. This affects German, Croatian and Hungarian; input and PGN stay English.',
