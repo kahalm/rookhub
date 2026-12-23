@@ -912,7 +912,7 @@ public class SavedGameAnalysisTests : IDisposable
             _db.Repertoires.Add(new Repertoire
             {
                 UserId = user.Id, Name = "Sizilianisch", Kind = RepertoireKind.Opening, UseForExtension = true,
-                Files = { new RepertoireFile { FileName = "sic.pgn", PgnContent = "[Event \"x\"]\n\n1. e4 c5 2. Nf3 Nc6 *", FileSize = 40 } },   // Schwarz
+                Files = { new RepertoireFile { FileName = "sic.pgn", PgnContent = "[Event \"x\"]\n[ChessableColor \"black\"]\n\n1. e4 c5 2. Nf3 Nc6 *", FileSize = 40 } },
             });
         await _db.SaveChangesAsync();
 
