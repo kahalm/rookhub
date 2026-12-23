@@ -11,10 +11,12 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { finalize, switchMap, timeout } from 'rxjs';
+import { Observable, finalize, switchMap, timeout } from 'rxjs';
 import { MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { apiErrorText } from '../../../core/api-error';
 import { SnackbarService } from '../../../core/snackbar.service';
+import type { LeaveConfirm } from '../../../core/unsaved-changes.guard';
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
@@ -38,6 +40,7 @@ import { RepertoireTreeComponent, TreeMove } from '../repertoire-tree.component'
 import { TreePopularityService } from '../tree-popularity.service';
 import { draftKey, draftOf, knownLength } from './draft.util';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
+import { OwnLineRemovalService } from './own-line-removal.service';
 import { openMergedTreeSelectDialog } from './merged-tree-select-dialog.component';
 import { openTrainLinesDialog } from './train-lines-dialog.component';
 import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.component';
@@ -70,15 +73,17 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
 })
-export class MergedTreeComponent implements OnInit {
+export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private readonly api = inject(RepertoireService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
+  private readonly confirm = inject(ConfirmService);
+  readonly removal = inject(OwnLineRemovalService);
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
@@ -125,6 +130,20 @@ export class MergedTreeComponent implements OnInit {
   private readonly awaitingIndex = signal<{ id: number; color: TrainColor; sans: readonly string[] } | null>(null);
   readonly saveBusy = computed(() => this.saving() || this.awaitingIndex() !== null);
   private choosingTarget = false;
+
+  /** Der Zug, der zur gezeigten Stellung führte, wie ihn die Antwort zur Stellung davor kennt. */
+  private readonly lastMoveInTree = computed(() => {
+    const scope = this.scope(), last = this.steps().at(-1);
+    if (!scope || !last || !this.writeTarget() || this.stale() || this.draft()) return null;
+    return this.removal.parentMove(requestKey(this.parentFen(), scope), last.san);
+  });
+  readonly canRemove = computed(() => this.lastMoveInTree()?.own === true);
+  /** Im Schreibziel, aber nicht in dessen eigener Datei: hochgeladen oder aus dem Kurs, hier nicht zu entfernen. */
+  readonly uploadedOnly = computed(() => {
+    const move = this.lastMoveInTree(), target = this.writeTarget()?.id;
+    return !!move && !move.own && move.repertoires.some(r => r.id === target);
+  });
+  private parentFen(): string { return this.steps().at(-2)?.fen ?? START_FEN; }
 
   private readonly key = computed(() => { const s = this.scope(); return s && requestKey(this.fen(), s); });
   /** Die Antwort gehört (noch) nicht zur Stellung auf dem Brett. */
@@ -243,9 +262,10 @@ export class MergedTreeComponent implements OnInit {
   private target: readonly string[] = [];
   /** Der Zug kam aus der Liste: danach dorthin zurück, sonst steht der Tastaturfokus im Nichts. */
   private refocusList = false;
+  private destroyed = false;
 
   ngOnInit(): void {
-    this.destroyRef.onDestroy(() => { this.request.cancel(); this.stopPolling(); });
+    this.destroyRef.onDestroy(() => { this.destroyed = true; this.request.cancel(); this.removal.clear(); this.stopPolling(); });
     const urlColor = parseColor(this.route.snapshot.queryParamMap.get('color'));
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => this.onParams(p));
     this.prefs.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
@@ -337,7 +357,10 @@ export class MergedTreeComponent implements OnInit {
   saveDraft(target: WriteTargetRef | null = this.writeTarget()): void {
     const draft = this.draft(), color = this.scope()?.color;
     if (!draft || !color || this.saveBusy()) return;
-    if (!target) { this.chooseTarget(chosen => this.saveDraft(chosen)); return; }
+    if (!target) {
+      this.chooseTarget(chosen => { if (this.scope()?.color === color) this.saveDraft(chosen); });
+      return;
+    }
     this.saving.set(true);
     this.api.saveOwnLine(target.id, { moves: draft.moves, color })
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
@@ -348,8 +371,40 @@ export class MergedTreeComponent implements OnInit {
           this.awaitingIndex.set({ id: target.id, color, sans: draft.moves });
           this.reload();
         },
-        error: err => this.snackbar.warn(apiErrorText(err, this.translate, 'repertoire.mergedTree.saveFailed')),
+        error: err => {
+          this.snackbar.warn(apiErrorText(err, this.translate, 'repertoire.mergedTree.saveFailed'));
+          if ((err as { status?: number }).status === 409) this.reload();   // Ziel oder Sperre sind inzwischen andere
+        },
       });
+  }
+
+  /** „Aus meinem Repertoire entfernen“: den letzten Zug und alles dahinter; danach steht das Brett eine Stellung davor. */
+  removeLastMove(): void {
+    const target = this.writeTarget(), color = this.scope()?.color, moves = this.target;
+    if (!target || !color || !this.canRemove() || moves.length !== this.steps().length) return;
+    const path = movesParam(moves);
+    const stillThere = () => !this.destroyed && this.scope()?.color === color && this.writeTarget()?.id === target.id
+      && movesParam(this.target) === path;
+    this.removal.remove({ targetId: target.id, name: target.name, color, moves }, stillThere, what => {
+      if (this.destroyed) return;   // „Rückgängig“ geht auch noch, wenn die Seite schon verlassen ist
+      const back = what === 'removed' && stillThere();
+      this.reload();
+      if (back) this.navigate(moves.slice(0, -1));
+    });
+  }
+
+  /** Vor dem Verlassen fragen, solange ein Entwurf offen ist (`unsavedChangesGuard`). */
+  canLeave(): boolean | Observable<boolean> {
+    return !this.draft() || this.confirm.ask('repertoire.mergedTree.leaveAsk', undefined,
+      { confirm: this.translate.instant('repertoire.mergedTree.discard') });
+  }
+
+  /** Neu laden oder Tab schließen: der Browser fragt mit seinem eigenen Text. */
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(e: BeforeUnloadEvent): void {
+    if (!this.draft()) return;
+    e.preventDefault();
+    e.returnValue = true;   // ältere Browser fragen nur so
   }
 
   back(): void {
@@ -453,7 +508,17 @@ export class MergedTreeComponent implements OnInit {
   /** Schreibziel oder eigene Linien haben sich geändert: alle gemerkten Antworten sind überholt. */
   private reload(): void {
     this.cache.clear();
+    this.removal.clear();
+    this.scope.update(s => s && { ...s });   // „Linien dieser Stellung“ sucht bei neuem Objekt neu
     this.refresh();
+  }
+
+  /** Nur mit Schreibziel und hinter einem bekannten Zug: sonst gibt es nichts zu entfernen. */
+  private loadParent(): void {
+    const scope = this.scope(), fen = this.parentFen();
+    if (!scope || this.steps().length === 0 || !this.writeTarget() || this.draft()) return;
+    const key = requestKey(fen, scope);
+    this.removal.loadParent(key, this.cache.get(key), () => this.api.mergedTree(fen, scope).pipe(timeout(LIST_TIMEOUT_MS)));
   }
 
   /** Was der Baum jetzt kennt, ist kein Entwurf mehr. */
@@ -500,6 +565,7 @@ export class MergedTreeComponent implements OnInit {
     this.answer.set(answer);
     this.repertoires.set(answer.result.repertoires);
     this.settleDraft(answer.result);
+    if (!this.stale()) this.loadParent();
     if (this.pendingCount() > 0) {
       this.pollLater();
     } else {

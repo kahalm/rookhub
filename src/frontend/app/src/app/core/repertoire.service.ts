@@ -85,6 +85,9 @@ export interface MergedTreeRepertoire {
 /** Antwort auf `POST /api/repertoires/{id}/own-lines`. */
 export interface OwnLineResult { result: 'added' | 'extended' | 'unchanged'; lineKey: string; }
 
+/** So stellt `POST …/own-lines/restore` die eigene Datei wieder her; geht unverändert an den Server zurück. */
+export interface OwnLinesUndo { pgn: string; updatedAt: string; }
+
 export interface MergedTreeMove {
   /** SAN mit Schach- und Mattzeichen. */
   san: string;
@@ -442,6 +445,16 @@ export class RepertoireService {
   /** Speichert eine eigene Linie ab der Grundstellung im Schreibziel der Farbe. */
   saveOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; chapter?: string }): Observable<OwnLineResult> {
     return this.http.post<OwnLineResult>(`${this.apiUrl}/${id}/own-lines`, body);
+  }
+
+  /** Entfernt den letzten Zug von `moves` und alles dahinter aus der eigenen Datei. `dryRun` zählt nur die Linien. */
+  removeOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b' }, dryRun = false): Observable<{ removedLines: number; undo: OwnLinesUndo }> {
+    return this.http.delete<{ removedLines: number; undo: OwnLinesUndo }>(`${this.apiUrl}/${id}/own-lines`,
+      { body, ...(dryRun && { params: { dryRun: true } }) });
+  }
+
+  restoreOwnLines(id: number, undo: OwnLinesUndo): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/${id}/own-lines/restore`, undo);
   }
 
   /** Baummodus derselben Suche: „wie geht mein Repertoire ab dieser Stellung weiter?"

@@ -89,6 +89,14 @@
           <button mat-button type="button" class="draft-discard" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
         </div>
       }
+      @if (canRemove()) {
+        <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" (click)="removeLastMove()">
+          <mat-icon>delete_outline</mat-icon>
+          {{ 'repertoire.mergedTree.remove' | translate }}
+        </button>
+      } @else if (uploadedOnly()) {
+        <p class="note uploaded-only"><mat-icon>info</mat-icon>{{ 'repertoire.mergedTree.uploadedOnly' | translate }}</p>
+      }
     </div>
 
     <div class="side">

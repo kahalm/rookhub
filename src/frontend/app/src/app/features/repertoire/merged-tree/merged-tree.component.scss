@@ -26,6 +26,7 @@
 .draft-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-radius: 4px;
   border: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
 .draft-bar button { min-height: 44px; }
+.remove-own { align-self: flex-start; min-height: 44px; }
 .draft-text { flex: 1 1 10rem; margin: 0; font-size: 0.9rem; }
 .reply-missing { display: block; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
 /* Links oben im schwarzen Balken des Vollbilds, Gegenstück zum Vollbild-Knopf rechts; 44-px-Tippziel. */

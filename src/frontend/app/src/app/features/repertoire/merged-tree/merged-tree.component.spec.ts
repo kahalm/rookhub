@@ -8,6 +8,8 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { SnackbarService } from '../../../core/snackbar.service';
+import { unsavedChangesGuard } from '../../../core/unsaved-changes.guard';
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { ViewStateService } from '../../../core/view-state.service';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent } from '../position-repertoires.component';
@@ -15,6 +17,7 @@ import { RepertoireExplorerService } from '../repertoire-explorer.service';
 import { MergedTreeComponent } from './merged-tree.component';
 
 let resyncs = 0;
+const UNDO = { pgn: '1. e4 e5 *', updatedAt: '2026-12-23T10:00:00Z' };
 
 @Component({ selector: 'app-chess-board', standalone: true, template: '' })
 class FakeBoardComponent {
@@ -39,6 +42,7 @@ const res = (moves: MergedTreeMove[], over: Partial<MergedTreeResult> = {}): Mer
 describe('MergedTreeComponent', () => {
   let mergedTree: jasmine.Spy, save: jasmine.Spy, quick: jasmine.Spy, warn: jasmine.Spy, dialogOpen: jasmine.Spy;
   let saveOwnLine: jasmine.Spy, setWriteTarget: jasmine.Spy;
+  let removeOwnLine: jasmine.Spy, restoreOwnLines: jasmine.Spy, ask: jasmine.Spy, show: jasmine.Spy, undo: Subject<void>;
   let fixture: ComponentFixture<unknown>, harness: RouterTestingHarness, page: MergedTreeComponent;
 
   /** Weiß e4/d4, danach c5; alles Weitere ohne Fortsetzung. */
@@ -59,13 +63,23 @@ describe('MergedTreeComponent', () => {
     saveOwnLine = jasmine.createSpy('saveOwnLine').and.returnValue(of({ result: 'added', lineKey: 'k' }));
     setWriteTarget = jasmine.createSpy('setWriteTarget').and.returnValue(of(null));
     dialogOpen = jasmine.createSpy('open');
+    removeOwnLine = jasmine.createSpy('removeOwnLine').and.callFake((_id: number, _body: unknown, dryRun?: boolean) =>
+      of(dryRun ? { removedLines: 3 } : { removedLines: 3, undo: UNDO }));
+    restoreOwnLines = jasmine.createSpy('restoreOwnLines').and.returnValue(of(null));
+    ask = jasmine.createSpy('ask').and.returnValue(of(true));
+    undo = new Subject<void>();
+    show = jasmine.createSpy('show').and.returnValue({ onAction: () => undo });
     TestBed.configureTestingModule({
       providers: [
         provideNoopAnimations(), provideTranslateService(),
-        provideRouter([{ path: 'repertoires/tree', component: MergedTreeComponent }]),
-        { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, list: () => of([]) } },
+        provideRouter([
+          { path: 'repertoires/tree', component: MergedTreeComponent, canDeactivate: [unsavedChangesGuard] },
+          { path: 'other', component: FakeLinesComponent },
+        ]),
+        { provide: ConfirmService, useValue: { ask } },
+        { provide: RepertoireService, useValue: { mergedTree, saveOwnLine, setWriteTarget, removeOwnLine, restoreOwnLines, list: () => of([]) } },
         { provide: ViewStateService, useValue: { get: () => of(saved), save } },
-        { provide: SnackbarService, useValue: { quick, warn } },
+        { provide: SnackbarService, useValue: { quick, warn, show } },
         { provide: RepertoireExplorerService, useValue: {
           sources: () => of({ online: true, local: false, localRatings: [], localSpeeds: [] }),
           effectiveSettings: () => of(settings()),
@@ -201,13 +215,15 @@ describe('MergedTreeComponent', () => {
   it('Speichern schickt den ganzen Pfad an das Ziel und lädt neu; danach ist es kein Entwurf mehr', fakeAsync(() => {
     setup(); withTarget(); open('?moves=e4');
     page.onBoardMove(board('a7', 'a6', 'a6')); settle();
-    const calls = mergedTree.calls.count();
+    const asked = (fen: string) => mergedTree.calls.allArgs().filter(a => a[0] === fen).length;
+    const here = page.fen(), calls = asked(here);
     el().querySelector<HTMLButtonElement>('.draft-save')!.click(); settle();
     expect(saveOwnLine).toHaveBeenCalledOnceWith(1, { moves: ['e4', 'a6'], color: 'w' });
-    expect(mergedTree.calls.count()).toBe(calls + 1);
+    expect(asked(here)).toBe(calls + 1);
     expect(page.draft()).toBeNull();
+    mergedTree.calls.reset();
     page.back(); settle();
-    expect(mergedTree.calls.count()).withContext('gemerkte Antworten sind überholt').toBe(calls + 2);
+    expect(asked(page.fen())).withContext('gemerkte Antworten sind überholt').toBe(1);
   }));
 
   it('Speichern scheitert: der Entwurf bleibt, eine Meldung sagt es', fakeAsync(() => {
@@ -549,5 +565,113 @@ describe('MergedTreeComponent', () => {
     expect(el().querySelector('app-position-repertoires')).toBeNull();
     page.play('e4'); settle();
     expect(el().querySelector('app-position-repertoires')).not.toBeNull();
+  }));
+
+  it('Speichern: ein Doppelklick speichert einmal; wechselt inzwischen die Farbe, bleibt nichts hängen', fakeAsync(() => {
+    setup(); withTarget(); open();
+    const slow = new Subject<unknown>();
+    saveOwnLine.and.returnValue(slow);
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.saveDraft(); page.saveDraft();
+    expect(saveOwnLine).toHaveBeenCalledTimes(1);
+    page.setColor('b'); settle();
+    slow.next({ result: 'added', lineKey: 'k' }); slow.complete(); settle();
+    expect(page.saveBusy()).toBeFalse();
+    expect(page.scope()!.color).toBe('b');
+  }));
+
+  it('ohne Ziel: ändert sich die Farbe während der Wahl, wird nicht gespeichert', fakeAsync(() => {
+    setup(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    const chosen = new Subject<number>();
+    dialogOpen.and.returnValue({ afterClosed: () => chosen });
+    page.saveDraft(); settle();
+    page.setColor('b'); settle();
+    chosen.next(2); chosen.complete(); settle();
+    expect(saveOwnLine).not.toHaveBeenCalled();
+  }));
+
+  /** Rep 1 ist Schreibziel; `own` steht an den Zügen der Grundstellung. */
+  const withOwn = (own: boolean) => mergedTree.and.callFake((fen: string) => of(res(
+    fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4', { own })] : [], { repertoires: [rep(1, { writeTarget: 'w' }), rep(2)] })));
+  const removeButton = () => el().querySelector<HTMLButtonElement>('.remove-own');
+
+  it('„Entfernen“: auch beim Öffnen aus der Adresse, mit Probelauf, Rückfrage, Schritt zurück und „Rückgängig“', fakeAsync(() => {
+    setup(); withOwn(true); open('?moves=e4');
+    mergedTree.calls.reset();
+    removeButton()!.click(); settle();
+    const body = { moves: ['e4'], color: 'w' };
+    expect(removeOwnLine.calls.allArgs()).toEqual([[1, body, true], [1, body]]);
+    expect(ask.calls.mostRecent().args[0]).toBe('repertoire.mergedTree.removeAsk');
+    expect(ask.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ count: 3 }));
+    expect(url()).toBe('/repertoires/tree?color=w');
+    expect(mergedTree).withContext('gemerkte Antworten sind überholt').toHaveBeenCalled();
+    expect(show.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ action: 'common.undo' }));
+    mergedTree.calls.reset();
+    undo.next(); settle();
+    expect(restoreOwnLines).toHaveBeenCalledOnceWith(1, UNDO);
+    expect(mergedTree).toHaveBeenCalled();
+  }));
+
+  it('„Entfernen“: Nein in der Rückfrage löscht nichts', fakeAsync(() => {
+    setup(); withOwn(true); open('?moves=e4');
+    ask.and.returnValue(of(false));
+    removeButton()!.click(); settle();
+    expect(removeOwnLine).toHaveBeenCalledTimes(1);
+    expect(page.removal.busy()).toBeFalse();
+    expect(url()).toContain('moves=e4');
+  }));
+
+  it('„Entfernen“: ein später Probelauf nach dem Weitergehen fragt nicht mehr', fakeAsync(() => {
+    setup(); withOwn(true); open('?moves=e4');
+    const slow = new Subject<unknown>();
+    removeOwnLine.and.returnValue(slow);
+    removeButton()!.click(); removeButton()!.click();
+    expect(removeOwnLine).toHaveBeenCalledTimes(1);
+    page.back(); settle();
+    slow.next({ removedLines: 1 }); slow.complete(); settle();
+    expect(ask).not.toHaveBeenCalled();
+    expect(page.removal.busy()).toBeFalse();
+  }));
+
+  it('„Entfernen“: not_own_line und „Rückgängig“ mit changed_since melden sich', fakeAsync(() => {
+    setup(); withOwn(true); open('?moves=e4');
+    restoreOwnLines.and.returnValue(throwError(() => ({ status: 409, error: { code: 'changed_since' } })));
+    removeButton()!.click(); settle();
+    undo.next(); settle();
+    expect(warn).toHaveBeenCalledTimes(1);
+    page.play('e4'); settle();
+    removeOwnLine.and.returnValue(throwError(() => ({ status: 409, error: { code: 'not_own_line' } })));
+    removeButton()!.click(); settle();
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(url()).toContain('moves=e4');
+  }));
+
+  it('Zug nur aus einer hochgeladenen Datei des Ziels: kein Knopf, ein Hinweis erklärt es', fakeAsync(() => {
+    setup(); withOwn(false); open('?moves=e4');
+    expect(removeButton()).toBeNull();
+    expect(el().querySelector('.uploaded-only')!.textContent).toContain('repertoire.mergedTree.uploadedOnly');
+    page.back(); settle();
+    expect(el().querySelector('.uploaded-only')).withContext('Grundstellung').toBeNull();
+  }));
+
+  it('Verlassen mit Entwurf fragt; Züge auf der Seite und Verlassen ohne Entwurf nicht', fakeAsync(() => {
+    setup(); withTarget(); open();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    page.back(); settle();
+    expect(ask).not.toHaveBeenCalled();
+    const unload = new Event('beforeunload', { cancelable: true });
+    page.onBeforeUnload(unload as BeforeUnloadEvent);
+    expect(unload.defaultPrevented).toBeTrue();
+    ask.and.returnValue(of(false));
+    TestBed.inject(Router).navigateByUrl('/other'); settle();
+    expect(ask.calls.mostRecent().args[0]).toBe('repertoire.mergedTree.leaveAsk');
+    expect(url()).toContain('/repertoires/tree');
+    page.discardDraft(); settle();
+    ask.calls.reset();
+    TestBed.inject(Router).navigateByUrl('/other'); settle();
+    expect(ask).not.toHaveBeenCalled();
+    expect(url()).toBe('/other');
   }));
 });
