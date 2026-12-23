@@ -1,7 +1,7 @@
 import type { ExplorerPosition } from '../repertoire-explorer.service';
 import {
   DEFAULT_SCOPE, MAX_STEPS, isSelected, movesParam, parseScope, pruneScope, replayMoves, requestKey, scopeForSelection, sortByPopularity,
-  missingDatabaseMoves, addWriteColor, removeWriteColor, writesColor
+  missingDatabaseMoves, addWriteColor, removeWriteColor, writesColor, displacedMoves,
 } from './merged-tree.util';
 
 describe('merged-tree.util', () => {
@@ -94,5 +94,17 @@ describe('Schreibziel je Farbe', () => {
     expect(writesColor('both', 'b')).toBeTrue();
     expect(writesColor('w', 'b')).toBeFalse();
     expect(writesColor('none', 'w')).toBeFalse();
+  });
+
+  it('displacedMoves: nur an der eigenen Stellung und nur neben einem eigenen Zug sind die anderen Alternativen', () => {
+    const white = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    const black = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+    const moves = [{ san: 'e4', own: false }, { san: 'd4', own: true }, { san: 'c4', own: false }];
+    expect(displacedMoves(moves, 'w', white).map(m => m.san)).toEqual(['e4', 'c4']);
+    expect(displacedMoves(moves, 'b', black).map(m => m.san)).toEqual(['e4', 'c4']);
+    expect(displacedMoves(moves, 'b', white)).withContext('Gegnerzüge nie').toEqual([]);
+    expect(displacedMoves(moves, 'w', black)).withContext('Gegnerzüge nie').toEqual([]);
+    expect(displacedMoves(moves.map(m => ({ ...m, own: false })), 'w', white)).withContext('ohne eigenen Zug').toEqual([]);
+    expect(displacedMoves([], 'w', white)).toEqual([]);
   });
 });

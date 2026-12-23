@@ -96,8 +96,10 @@ export interface MergedTreeMove {
   lineCount: number;
   transposition: boolean;
   variationOnly: boolean;
-  /** Der Zug steht im Schreibziel der Farbe (bei einem Kurs: in dessen eigener Datei). */
-  own?: boolean;
+  /** Der Zug steht im Schreibziel der Farbe (bei einem Kurs: in dessen eigener Datei). Verdrängt die anderen Züge. */
+  own: boolean;
+  /** Der Zug steht in der eigenen Datei des Schreibziels: nur dann lässt er sich entfernen. */
+  ownFile: boolean;
   repertoires: { id: number; lineCount: number; transposition: boolean }[];
 }
 

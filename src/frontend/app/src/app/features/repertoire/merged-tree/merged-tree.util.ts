@@ -118,6 +118,13 @@ export function writesColor(target: RepertoireWriteTarget | undefined, color: Tr
   return target === color || target === 'both';
 }
 
+/** Die Alternativen der Stellung: ist die eigene Farbe am Zug und gibt es einen Zug mit `own`, sind das alle ohne `own`.
+ *  Gegnerzüge nie. Baum und „Stellungen üben“ nutzen beide diese Regel. */
+export function displacedMoves<T extends { own: boolean }>(moves: readonly T[], color: TrainColor, fen: string): readonly T[] {
+  if (fen.split(' ')[1] !== color || !moves.some(m => m.own)) return [];
+  return moves.filter(m => !m.own);
+}
+
 /** Neuer Wert, wenn das Repertoire zusätzlich Schreibziel dieser Farbe wird. */
 export function addWriteColor(current: RepertoireWriteTarget | undefined, color: TrainColor): RepertoireWriteTarget {
   return writesColor(current, color === 'w' ? 'b' : 'w') ? 'both' : color;

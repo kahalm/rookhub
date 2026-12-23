@@ -1888,6 +1888,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   dem Brett der Rahmenknopf „Aus meinem Repertoire entfernen“ (≥ 44 px, linksbündig); liegt er nur in einer hochgeladenen Datei oder im Kurs,
   steht stattdessen eine leise Hinweiszeile. Vor dem Löschen eine Rückfrage mit der Zahl der Linien (Knopf „Entfernen“), danach eine
   Snackbar mit „Rückgängig“ (10 s); das Brett geht eine Stellung zurück. Verlassen mit offenem Entwurf fragt nach (Knopf „Verwerfen“).
+- **Gesamtbaum: eigener Zug verdrängt Kurszüge**: steht an einer eigenen Stellung ein Zug des Schreibziels, stehen die übrigen Züge darunter
+  (in beiden Sortierungen, sonst bleibt die gewählte Reihenfolge), mit normaler Stärke statt fett und leiser, die Herkunft wie gewohnt und
+  dahinter rechts der Textknopf „Auch spielen“ (`add`, ≥ 44 px, in der Herkunftszeile, nie im Zug-Knopf; gesperrt, solange gespeichert
+  wird; scheitert das, Snackbar und der Zug bleibt). Brettpfeile zeigen verdrängte Züge **nicht**: sie zeigen, was man selbst spielt. In
+  „Stellungen üben“ ist so ein Zug kein Fehler: eigener Hinweis mit den eigenen Zügen, der Zug geht zurück.
 
 ### 8.2 Turnierseite (`src-turnier/`)
 
@@ -2345,6 +2350,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-23 | offen | RookHub, Gesamtbaum: Kurszüge neben einem eigenen Zug stehen leiser darunter mit „Auch spielen“, ohne Brettpfeil; eigener Hinweis in „Stellungen üben“ (8.1) | Der eigene Zug gilt, die Alternative bleibt sichtbar und lässt sich übernehmen | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: Rahmenknopf „Aus meinem Repertoire entfernen“ unter dem Brett mit Rückfrage und „Rückgängig“; Nachfrage beim Verlassen mit Entwurf (8.1) | Eigene Züge wieder loswerden, ohne sie oder einen Entwurf versehentlich zu verlieren | Issue #6 |
 | 2026-12-23 | offen | RookHub, Repertoires: „Eigene Änderungen sperren“ als Ankreuzpunkt im ⋮-Menü und Schalter im Bearbeiten-Dialog, Schloss an der Karte, gesperrte Dateiverwaltung mit Erklärung (8.1) | Der Zustand soll an der Karte sichtbar und jede gesperrte Bedienung begründet sein | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: Knopf „Schreiben in“ mit Auswahlfenster; unbekannte Züge als Entwurf mit Kasten unter dem Brett (8.1) | Eigene Züge direkt im Baum ins gewählte Repertoire schreiben | Issue #6 |

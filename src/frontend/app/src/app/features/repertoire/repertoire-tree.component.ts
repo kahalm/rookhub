@@ -21,6 +21,8 @@ export interface TreeMove {
   variationOnly?: boolean;
   /** Nur aus der Zugstatistik: kein gewähltes Repertoire kennt den Zug. */
   databaseOnly?: boolean;
+  /** Gesamtbaum: ein eigener Zug steht daneben, dieser ist nur Alternative — leiser, mit „Auch spielen“. */
+  displaced?: boolean;
   /** Herkunft, die meisten Linien zuerst. */
   sources?: TreeMoveSource[];
 }
@@ -97,6 +99,7 @@ export interface TreeCrumb {
       <div class="children-list">
         @for (child of children; track child.san) {
           <div class="child-item" role="button" tabindex="0" [class.variation-only]="child.variationOnly" [class.database-only]="child.databaseOnly"
+               [class.displaced]="child.displaced"
                [class.has-origin]="child.sources?.length" (click)="nodeSelected.emit(child.san)"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
             <span class="child-san">{{ localSan() ? (child.san | san) : child.san }}</span>
@@ -139,6 +142,12 @@ export interface TreeCrumb {
                     </li>
                   }
                 </ul>
+              }
+              @if (child.displaced) {
+                <button mat-button type="button" class="play-also" [disabled]="playAlsoBusy()" (click)="playAlso.emit(child.san)"
+                        [matTooltip]="'repertoire.mergedTree.playAlsoTip' | translate">
+                  <mat-icon>add</mat-icon>{{ 'repertoire.mergedTree.playAlso' | translate }}
+                </button>
               }
             </div>
           }
@@ -205,6 +214,8 @@ export interface TreeCrumb {
     /* Datenbankzug: leiser als die eigenen, der Text rechts sagt warum. */
     .child-item.database-only .child-san { font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .child-item.database-only .child-count { font-style: italic; }
+    .child-item.displaced .child-san { font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .play-also { min-height: 44px; margin-left: auto; }
     .child-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 16px 8px; font-size: 13px;
       color: color-mix(in srgb, var(--rh-ink) 65%, transparent);
       border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
@@ -245,6 +256,9 @@ export class RepertoireTreeComponent implements OnChanges {
   /** Geltende Elo-/Tempo-Auswahl als Text, eigene Zeile unter der Quelle. */
   readonly statsFilter = input<string | null>(null);
 
+  /** Solange gespeichert wird, ist „Auch spielen“ gesperrt. */
+  readonly playAlsoBusy = input(false);
+
   /** Zug, dessen Herkunft aufgeklappt ist. */
   openOrigin: string | null = null;
 
@@ -255,6 +269,8 @@ export class RepertoireTreeComponent implements OnChanges {
   /** „Linien dieser Stellung“: Linienliste auf die aktuelle Baum-Stellung filtern. */
   readonly filterLines = output<void>();
   readonly statsSettings = output<void>();
+  /** „Auch spielen“ an einem verdrängten Zug. */
+  readonly playAlso = output<string>();
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['breadcrumbs']) this.openOrigin = null;   // derselbe Zug an einer anderen Stellung hat andere Herkunft

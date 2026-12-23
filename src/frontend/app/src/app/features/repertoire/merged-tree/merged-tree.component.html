@@ -112,6 +112,8 @@
           (statsSettings)="chooseStatistics()"
           [localSan]="true"
           [linesButton]="false"
+          [playAlsoBusy]="saveBusy() || loading()"
+          (playAlso)="playAlso($event)"
           [emptyKey]="null"
           (nodeSelected)="play($event)"
           (goUp)="back()"

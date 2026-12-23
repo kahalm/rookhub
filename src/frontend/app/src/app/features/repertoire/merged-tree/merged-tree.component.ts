@@ -47,13 +47,13 @@ import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.compone
 import {
   DEFAULT_SCOPE, TreeSort, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope, readDatabaseMovesOn, readTreeSort,
   replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort, TrainMode, readTrainMode, writeTrainMode,
-  writesColor,
+  writesColor, displacedMoves,
 } from './merged-tree.util';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
 const CACHE_MAX = 300;
 
-interface Answer { key: string; fen: string; result: MergedTreeResult; }
+interface Answer { key: string; fen: string; color: TrainColor; result: MergedTreeResult; }
 
 type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' | 'unknown' | 'unknownWithMoves' | 'end' | 'moves';
 
@@ -137,11 +137,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     if (!scope || !last || !this.writeTarget() || this.stale() || this.draft()) return null;
     return this.removal.parentMove(requestKey(this.parentFen(), scope), last.san);
   });
-  readonly canRemove = computed(() => this.lastMoveInTree()?.own === true);
+  readonly canRemove = computed(() => this.lastMoveInTree()?.ownFile === true);
   /** Im Schreibziel, aber nicht in dessen eigener Datei: hochgeladen oder aus dem Kurs, hier nicht zu entfernen. */
   readonly uploadedOnly = computed(() => {
     const move = this.lastMoveInTree(), target = this.writeTarget()?.id;
-    return !!move && !move.own && move.repertoires.some(r => r.id === target);
+    return !!move && !move.ownFile && move.repertoires.some(r => r.id === target);
   });
   private parentFen(): string { return this.steps().at(-2)?.fen ?? START_FEN; }
 
@@ -164,7 +164,9 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const a = this.answer();
     if (!a || this.error() !== null) return [];
     const names = new Map(a.result.repertoires.map(r => [r.id, r.name]));
+    const displaced = new Set(displacedMoves(a.result.moves, a.color, a.fen));
     return a.result.moves.map(m => ({
+      displaced: displaced.has(m),
       san: m.san, count: m.lineCount, transposition: m.transposition, variationOnly: m.variationOnly,
       sources: m.repertoires.map(s => ({ id: s.id, name: names.get(s.id) ?? '', count: s.lineCount, transposition: s.transposition })),
     }));
@@ -179,11 +181,12 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     },
   });
 
-  /** Die Liste: eigene Züge, auf Wunsch dazu die Datenbankzüge. Nach Linien stehen die am Ende, nach Beliebtheit dazwischen. */
+  /** Die Liste: die Züge der Auswahl, auf Wunsch dazu die Datenbankzüge. Nach Linien stehen die am Ende, nach Beliebtheit
+   *  dazwischen. Verdrängte Züge stehen in beiden Reihenfolgen hinter den eigenen. */
   readonly shownMoves = computed((): readonly TreeMove[] => {
     const popularity = this.shownPopularity();
-    const all = [...this.moves(), ...this.databaseMoves()];
-    return this.sort() === 'popularity' ? sortByPopularity(all, popularity) : all;
+    const all = [...displacedLast(this.moves()), ...this.databaseMoves()];
+    return this.sort() === 'popularity' ? displacedLast(sortByPopularity(all, popularity)) : all;
   });
 
   private readonly databaseMoves = computed((): TreeMove[] => {
@@ -207,7 +210,10 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   readonly arrows = computed(() => {
     if (this.stale() || !(this.arrowsOn() || this.boardFullscreen())) return [];
-    const moves = this.answer()!.result.moves.map(m => ({ san: m.san, from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), count: m.lineCount }));
+    const { result, color, fen } = this.answer()!;
+    const displaced = new Set(displacedMoves(result.moves, color, fen));   // Pfeile zeigen nur, was man selbst spielt
+    const moves = result.moves.filter(m => !displaced.has(m))
+      .map(m => ({ san: m.san, from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), count: m.lineCount }));
     return treeArrows(moves, this.shownPopularity(), whiteToMove(this.fen()) === (this.scope()!.color === 'w'));
   }, { equal: sameArrows });
 
@@ -361,14 +367,25 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       this.chooseTarget(chosen => { if (this.scope()?.color === color) this.saveDraft(chosen); });
       return;
     }
+    this.save(target, color, draft.moves);
+  }
+
+  /** „Auch spielen“: den Pfad samt dem verdrängten Zug ins Schreibziel übernehmen. */
+  playAlso(san: string): void {
+    const target = this.writeTarget(), color = this.scope()?.color;
+    if (!target || !color || this.saveBusy() || this.stale() || this.target.length !== this.steps().length) return;
+    this.save(target, color, [...this.target, canonSan(san)]);
+  }
+
+  private save(target: WriteTargetRef, color: TrainColor, moves: readonly string[]): void {
     this.saving.set(true);
-    this.api.saveOwnLine(target.id, { moves: draft.moves, color })
+    this.api.saveOwnLine(target.id, { moves, color })
       .pipe(finalize(() => this.saving.set(false)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ result }) => {
           const key = result === 'unchanged' ? 'repertoire.mergedTree.alreadyThere' : 'repertoire.mergedTree.saved';
           this.snackbar.quick(this.translate.instant(key, { name: target.name }));
-          this.awaitingIndex.set({ id: target.id, color, sans: draft.moves });
+          this.awaitingIndex.set({ id: target.id, color, sans: moves });
           this.reload();
         },
         error: err => {
@@ -544,13 +561,13 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   /** `quiet` = Nachfrage wegen Repertoires im Index-Aufbau: der Baum bleibt stehen, kein Ladebalken. */
   private fetch(quiet = false): void {
-    const key = this.key()!, fen = this.fen();
+    const key = this.key()!, fen = this.fen(), color = this.scope()!.color;
     this.request.cancel();
     const hit = this.cache.get(key);
-    if (hit) { this.show({ key, fen, result: hit }); return; }
+    if (hit) { this.show({ key, fen, color, result: hit }); return; }
     if (!quiet) { this.loading.set(true); this.error.set(null); }
     this.request.run(this.api.mergedTree(fen, this.scope()!).pipe(timeout(LIST_TIMEOUT_MS)), {
-      next: result => this.show({ key, fen, result }),
+      next: result => this.show({ key, fen, color, result }),
       error: err => {
         if (quiet) { this.pollLater(); return; }
         this.loading.set(false);
@@ -593,6 +610,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       this.host.nativeElement.querySelector<HTMLElement>('.child-item, .tree-actions .back-btn')?.focus({ preventScroll: true });
     }, { injector: this.injector });
   }
+}
+
+/** Verdrängte Züge ans Ende, die Reihenfolge innerhalb beider Gruppen bleibt. */
+function displacedLast(moves: readonly TreeMove[]): readonly TreeMove[] {
+  return [...moves.filter(m => !m.displaced), ...moves.filter(m => m.displaced)];
 }
 
 function isStart(fen: string): boolean { return normalizeFen(fen) === normalizeFen(START_FEN); }

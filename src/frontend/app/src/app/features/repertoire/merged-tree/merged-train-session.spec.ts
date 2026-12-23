@@ -9,7 +9,7 @@ const sansOf = (path: string) => path.split(' ').filter(Boolean);
 const fenAfter = (path: string) => { const c = new Chess(); sansOf(path).forEach(s => c.move(s)); return c.fen(); };
 const keyAfter = (path: string) => normalizeFen(fenAfter(path));
 
-type Spec = string | { san: string; lineCount?: number; variationOnly?: boolean; transposition?: boolean };
+type Spec = string | { san: string; lineCount?: number; variationOnly?: boolean; transposition?: boolean; own?: boolean };
 
 /** Antworten des Servers je Stellung; der Schlüssel der Tabelle ist EINE Zugfolge dorthin. */
 function setup(table: Record<string, Spec[]>) {
@@ -20,7 +20,8 @@ function setup(table: Record<string, Spec[]>) {
       const m = new Chess(fenAfter(path)).move(s.san);
       return {
         san: m.san, uci: m.from + m.to + (m.promotion ?? ''), lineCount: s.lineCount ?? 1,
-        transposition: s.transposition ?? false, variationOnly: s.variationOnly ?? false, repertoires: [],
+        transposition: s.transposition ?? false, variationOnly: s.variationOnly ?? false, own: s.own ?? false, ownFile: false,
+        repertoires: [],
       };
     });
     answers.set(keyAfter(path), { known: true, moves, repertoires: [] });
@@ -133,6 +134,50 @@ describe('MergedTrainSession (Stellungen üben)', () => {
     expect(s.questions).toBe(1);
   }));
 
+  it('verdrängter Kurszug: Hinweis ohne Fehler, der Zug geht zurück, richtig ist nur der eigene', fakeAsync(() => {
+    const { s, calls } = setup({ '': [{ san: 'e4', lineCount: 9 }, { san: 'd4', own: true }] });
+    begin(s, 'w');
+    expect(calls).withContext('nicht vorausgeladen').toContain(keyAfter('d4'));
+    expect(calls).not.toContain(keyAfter('e4'));
+    s.onMove('e2', 'e4');
+    expect(s.phase).toBe('HINT');
+    expect(s.hint).toBe('displaced');
+    expect(s.ownMoves).toEqual(['d4']);
+    tick(HINT_PLAYED_MS);
+    expect(at(s)).toBe(keyAfter(''));
+    expect(s.playable).toBeTrue();
+    expect(s.mistakes).toEqual([]);
+    s.showSolution();
+    expect(s.solutions).toEqual(['d4']);
+  }));
+
+  it('Zug in einer Variante behält seinen eigenen Hinweis', fakeAsync(() => {
+    const { s } = setup({ '': ['e4', { san: 'd4', variationOnly: true }] });
+    begin(s, 'w');
+    s.onMove('d2', 'd4');
+    expect(s.hint).toBe('variationOnly');
+    tick(HINT_PLAYED_MS);
+  }));
+
+  it('der eigene Zug steht nur in einer Variante: die Stellung wird trotzdem gestellt', fakeAsync(() => {
+    const { s } = setup({ '': ['e4', { san: 'd4', own: true, variationOnly: true }] });
+    begin(s, 'w');
+    expect(s.phase).toBe('ASK');
+    s.onMove('e2', 'e4');
+    expect(s.hint).toBe('displaced');
+    tick(HINT_PLAYED_MS);
+    play(s, 'd4');
+    expect(s.phase).toBe('END');
+    expect(s.mistakes).toEqual([]);
+  }));
+
+  it('Gegnerzüge verdrängt ein eigener Zug nie', fakeAsync(() => {
+    const { s } = setup({ '': ['e4'], 'e4': [{ san: 'c5', lineCount: 5 }, { san: 'e5', own: true }] });
+    begin(s, 'w');
+    play(s, 'e4');
+    expect(at(s)).toBe(keyAfter('e4 c5'));
+  }));
+
   it('nur Züge in Varianten an der eigenen Stellung: der Weg endet', fakeAsync(() => {
     const { s } = setup({ '': [{ san: 'd4', variationOnly: true }] });
     begin(s, 'w');
@@ -232,7 +277,7 @@ describe('MergedTrainSession (Stellungen üben)', () => {
       seen.add(normalizeFen(position));
       const m = c.moves({ verbose: true }).find(v => !seen.has(normalizeFen(v.after)))!;
       return Promise.resolve({ known: true, repertoires: [], moves: [
-        { san: m.san, uci: m.from + m.to + (m.promotion ?? ''), lineCount: 1, transposition: false, variationOnly: false, repertoires: [] },
+        { san: m.san, uci: m.from + m.to + (m.promotion ?? ''), lineCount: 1, transposition: false, variationOnly: false, own: false, ownFile: false, repertoires: [] },
       ] });
     }, () => {});
     s.start(new Chess().fen(), 'w');
