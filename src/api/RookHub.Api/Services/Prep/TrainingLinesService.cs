@@ -157,9 +157,9 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         string? exclude = null, Func<Task<int?>>? elo = null, string? scope = null)
     {
         if (scope is null || cache is null) return await ComputeCoreAsync(userId, q, games, ct, exclude, elo, null);
-        // Schlüssel mit Stand (UpdatedAt) jedes markierten Repertoires: ändert sich eines oder die Markierung, rechnet es neu
+        // Schlüssel mit Stand (UpdatedAt, dazu die Farbe: sie ändert UpdatedAt nicht) jedes markierten Repertoires: ändert sich eines oder die Markierung, rechnet es neu
         var stamps = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && (r.UseForExtension || r.Id == q.Repertoire))
-            .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt }).ToListAsync(ct);
+            .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt, r.Color }).ToListAsync(ct);
         var overrides = JsonSerializer.Serialize(new
         {
             flat = q.ChapterColors.Flat.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + "=" + x.Value),
@@ -167,7 +167,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
                 x.Value.OrderBy(y => y.Key, StringComparer.Ordinal).Select(y => y.Key + "=" + y.Value))),
         });
         var key = $"training-lines:{userId}:{scope}:{q.Repertoire}:{q.Color}:{exclude}:{OverridesKey(overrides)}:"
-                  + string.Join(",", stamps.Select(x => $"{x.Id}@{x.UpdatedAt.Ticks}"));
+                  + string.Join(",", stamps.Select(x => $"{x.Id}@{x.UpdatedAt.Ticks}{x.Color}"));
         if (cache.TryGetValue(key, out Computed? hit) && hit is not null) return hit;
         var computed = await ComputeCoreAsync(userId, q, games, ct, exclude, elo, key);
         // Unvollständig NICHT halten: die nächste Anfrage kommt mit den inzwischen gespeicherten Stellungen weiter.
@@ -530,7 +530,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         if (scope is not null && cache is not null)
         {
             var stamps = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && (r.UseForExtension || r.Id == q.Repertoire))
-                .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt }).ToListAsync(ct);
+                .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt, r.Color }).ToListAsync(ct);
             var overrides = string.Join(";", q.ChapterColors.Flat.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + "=" + x.Value))
                 + "|" + string.Join(";", q.ChapterColors.PerRepertoire.OrderBy(x => x.Key).Select(x => x.Key + ":" + string.Join(",",
                     x.Value.OrderBy(y => y.Key, StringComparer.Ordinal).Select(y => y.Key + "=" + y.Value))));
@@ -538,7 +538,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
             // 200 000 Zeichen lange Angabe einen eigenen, beliebig langen Schlüssel.
             var take = Math.Clamp(q.Take ?? OpponentDeviations.MaxDeviations, 1, OpponentDeviations.MaxDeviations);
             key = $"deviations:{userId}:{scope}:{q.Repertoire}:{q.Color}:{take}:{OverridesKey(overrides)}:"
-                  + string.Join(",", stamps.Select(x => $"{x.Id}@{x.UpdatedAt.Ticks}"));
+                  + string.Join(",", stamps.Select(x => $"{x.Id}@{x.UpdatedAt.Ticks}{x.Color}"));
             if (cache.TryGetValue(key, out JsonObject? hit) && hit is not null) return (JsonObject)hit.DeepClone();
         }
         if (await LoadSourcesAsync(userId, q, null, ct) is not { } loaded) return null;

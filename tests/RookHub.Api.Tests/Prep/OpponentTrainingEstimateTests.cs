@@ -351,10 +351,16 @@ public class OpponentTrainingEstimateTests
         await svc.LinesAsync(1, q, Games, default, scope: "prep:42");
         Assert.Equal(3, loads);
 
+        // Farbe des Repertoires: ändert UpdatedAt nicht, rechnet trotzdem neu
+        r.Color = "w";
+        await db.SaveChangesAsync();
+        await svc.LinesAsync(1, q, Games, default, scope: "prep:42");
+        Assert.Equal(4, loads);
+
         // ohne scope (z. B. Tests) wird nichts gehalten
         await svc.LinesAsync(1, q, Games, default);
         await svc.LinesAsync(1, q, Games, default);
-        Assert.Equal(5, loads);
+        Assert.Equal(6, loads);
     }
 
     // ── Hotfix 2026-10-08: Frist, Deckel, Reihenfolge, kein Halten unvollständiger Ergebnisse ─────────────────────────

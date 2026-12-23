@@ -22,7 +22,7 @@ import { isInfoLineGame } from './repertoire-info-line.util';
 import { TreePopularityService } from './tree-popularity.service';
 import { Subscription, map, switchMap } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
-import { TrainColor, chapterColorsOf, readChapterColorOverrides, setChapterColorOverride, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
+import { TrainColor, chapterColorsOf, readChapterColorOverrides, readRepertoireColor, setChapterColorOverride, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
 import { RepertoireViewerService, RepertoireLine } from './repertoire-viewer.service';
 import { parsedGameToPgn } from './repertoire-line-pgn.util';
 import { ShareLineDialogComponent } from './share-line-dialog.component';
@@ -511,7 +511,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
    */
   get boardFlipped(): boolean {
     const game = this.mode === 'lines' ? this.viewerService.selectedGame : null;
-    if (game) return this.chapterColors.get((game.headers['Black'] || '').trim()) === 'b';
+    // Reine Info-Kapitel haben keine eigene Farbe, sie folgen der des Repertoires.
+    if (game) return (this.chapterColors.get((game.headers['Black'] || '').trim()) ?? readRepertoireColor(this.id)) === 'b';
     const colors = [...this.chapterColors.values()];
     return colors.length > 0 && colors.every(c => c === 'b');
   }

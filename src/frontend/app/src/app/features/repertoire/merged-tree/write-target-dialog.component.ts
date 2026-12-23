@@ -53,7 +53,9 @@ export function chooseWriteTarget(
         return current ? api.setWriteTarget(current.id, removeWriteColor(current.writeTarget, color)).pipe(map(() => null)) : EMPTY;
       }
       if (choice === 'new') {
-        return dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw' }).afterClosed().pipe(
+        const ref = dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw' });
+        ref.componentInstance?.onlyColor.set(color);   // `?.`: Test-Doubles
+        return ref.afterClosed().pipe(
           filter(Boolean),
           switchMap(dto => api.create(dto) as Observable<Repertoire>),
           switchMap(created => use({ id: created.id, name: created.name }, 'none')),

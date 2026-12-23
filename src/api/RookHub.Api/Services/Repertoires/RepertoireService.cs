@@ -327,10 +327,10 @@ public class RepertoireService
         }
         var colorChanged = dto.Color != null && FixedColor(dto.Color) != rep.Color;
         if (colorChanged) rep.Color = FixedColor(dto.Color);
-        if (dto.Color is "w" or "b" && dto.OwnEditsLocked != true)
+        if (colorChanged && rep.Color != null && dto.OwnEditsLocked != true)
         {
             // Wer auf eine Farbe festgelegt ist, kann nicht Schreibziel der anderen sein (mitschreiben wie bei der Sperre).
-            rep.WriteTarget &= RepertoireSelection.TargetOf(dto.Color[0]);
+            rep.WriteTarget &= RepertoireSelection.TargetOf(rep.Color[0]);
             _db.Entry(rep).Property(r => r.WriteTarget).IsModified = true;
         }
         // Sperre, Schreibziel und Farbe ändern den Inhalt nicht: an UpdatedAt hängt der Stellungsindex.

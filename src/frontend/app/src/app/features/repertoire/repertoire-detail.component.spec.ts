@@ -682,6 +682,17 @@ describe('RepertoireDetailComponent Brett-Ausrichtung (d3)', () => {
     expect(comp.boardFlipped).toBeFalse();
   });
 
+  it('Kapitel ohne eigene Farbe (nur Info-Linien) folgen der Farbe des Repertoires', async () => {
+    const comp = await make(BLACK);
+    comp.viewerService.selectLine(0);
+    comp.trainableGames = [];
+    comp.refreshChapterColors();
+    expect(comp.boardFlipped).toBeFalse();
+    localStorage.setItem('rookhub_rep_color_78', '"b"');
+    expect(comp.boardFlipped).toBeTrue();
+    localStorage.removeItem('rookhub_rep_color_78');
+  });
+
   it('eine eigene Farb-Festlegung im Linien-Panel dreht das Brett mit', async () => {
     const comp = await make(BLACK);
     localStorage.setItem('rookhub_rep_train_chaptercolor_78', JSON.stringify({ Najdorf: 'w' }));

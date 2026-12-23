@@ -11,6 +11,7 @@ const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRe
   ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
 
 describe('chooseWriteTarget', () => {
+  let onlyColor: jasmine.Spy;
   let setWriteTarget: jasmine.Spy, create: jasmine.Spy, open: jasmine.Spy;
 
   /** `choice` = Ergebnis des Auswahlfensters, `form` = Ergebnis des Anlegen-Dialogs. */
@@ -18,8 +19,9 @@ describe('chooseWriteTarget', () => {
     colors: Record<number, string> = {}) {
     setWriteTarget = jasmine.createSpy('setWriteTarget').and.returnValue(of(null));
     create = jasmine.createSpy('create').and.returnValue(of({ id: 9, name: 'Neu' }));
+    onlyColor = jasmine.createSpy('onlyColor');
     open = jasmine.createSpy('open').and.callFake((component: unknown) =>
-      ({ afterClosed: () => of(component === CreateRepertoireDialogComponent ? form : choice) }));
+      ({ componentInstance: component === CreateRepertoireDialogComponent ? { onlyColor: { set: onlyColor } } : {}, afterClosed: () => of(component === CreateRepertoireDialogComponent ? form : choice) }));
     const api = { setWriteTarget, create, list: () => of(repertoires.map(r => ({ id: r.id, ownEditsLocked: locked.includes(r.id), color: colors[r.id] ?? null }))) };
     const out: (WriteTargetRef | null)[] = [];
     chooseWriteTarget(api as unknown as RepertoireService, { open } as unknown as MatDialog, repertoires, 'w', () => stillThere).subscribe(t => out.push(t));
@@ -63,6 +65,7 @@ describe('chooseWriteTarget', () => {
     expect(run([], 'new', { name: 'Neu' })).toEqual([{ id: 9, name: 'Neu' }]);
     expect(create).toHaveBeenCalledOnceWith({ name: 'Neu' });
     expect(setWriteTarget).toHaveBeenCalledOnceWith(9, 'w');
+    expect(onlyColor).withContext('die andere Farbe steht nicht zur Wahl').toHaveBeenCalledOnceWith('w');
     expect(run([], 'new', undefined)).toEqual([]);
     expect(create).not.toHaveBeenCalled();
   });

@@ -163,6 +163,19 @@ public class RepertoireColorTests : IDisposable
         Assert.Null((await _service.CreateAsync(user, new CreateRepertoireDto { Name = "c" })).Color);
     }
 
+    [Theory]
+    [InlineData("w", true)]
+    [InlineData("auto", true)]
+    [InlineData(null, true)]
+    [InlineData("", false)]
+    [InlineData("white", false)]
+    public void Color_OnlyKnownValues(string? color, bool valid)
+    {
+        foreach (object dto in new object[] { new UpdateRepertoireDto { Color = color }, new CreateRepertoireDto { Name = "r", Color = color } })
+            Assert.Equal(valid, System.ComponentModel.DataAnnotations.Validator.TryValidateObject(dto,
+                new System.ComponentModel.DataAnnotations.ValidationContext(dto), null, validateAllProperties: true));
+    }
+
     [Fact]
     public async Task WriteTarget_OfTheOtherColor_IsRefused()
     {

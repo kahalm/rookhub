@@ -16,6 +16,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { CreateRepertoireDialogComponent } from './create-repertoire-dialog.component';
 import { ShareRepertoireDialogComponent, ShareRepertoireDialogData } from './share-repertoire-dialog.component';
+import { mergeChapterColorsFromServer, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
 import { EMPTY, forkJoin, of, catchError, takeUntil } from 'rxjs';
 import { Repertoire } from '../../core/models';
 import { RepertoireService } from '../../core/repertoire.service';
@@ -431,7 +432,9 @@ export class RepertoireListComponent implements OnInit {
   loadRepertoires(loaded?: (list: Repertoire[]) => void): void {
     this.loading = this.repertoires.length === 0;
     this.repertoireService.list().subscribe({
-      next: (r) => { this.repertoires = r; this.offlineList = false; this.loading = false; loaded?.(r); },
+      next: (r) => {
+        for (const x of r) storeRepertoireColor(x.id, x.color);   // gilt auch offline im Trainer
+        this.repertoires = r; this.offlineList = false; this.loading = false; loaded?.(r); },
       error: () => {
         // Offline/Server weg → heruntergeladene Repertoires aus dem Offline-Cache zeigen
         // (nur Trainieren möglich). Ohne Cache bleibt es beim bisherigen Fehlerhinweis.
@@ -468,6 +471,7 @@ export class RepertoireListComponent implements OnInit {
     }).subscribe({
       next: ({ pgn, states, config }) => {
         this.savingOffline = null;
+        if (config) { storeRepertoireColor(rep.id, config.repertoireColor); mergeChapterColorsFromServer(rep.id, config.chapterColors); }
         const ok = saveRepertoireOffline({ meta: rep, pgn, states, config: config?.effective ?? null, lineOrder: config?.lineOrder ?? null, savedAt: new Date().toISOString() });
         const key = ok ? 'repertoire.list.offlineSaved' : 'repertoire.list.offlineFailed';
         this.snackbar.info(this.translate.instant(key, { name: rep.name }), { action: 'common.ok', duration: 2500 });

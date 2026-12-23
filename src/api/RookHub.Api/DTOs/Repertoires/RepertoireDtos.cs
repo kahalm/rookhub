@@ -174,7 +174,7 @@ public class CreateRepertoireDto
     [MaxLength(32)]
     public string? ChessableCourseId { get; set; }
     /// <summary>Trainingsfarbe: <c>w</c>, <c>b</c> oder <c>auto</c> (Vorgabe, auch wenn das Feld fehlt).</summary>
-    [RegularExpression("^(w|b|auto)$")]
+    [AllowedValues("w", "b", "auto", null)]
     public string? Color { get; set; }
 }
 
@@ -195,7 +195,7 @@ public class UpdateRepertoireDto
     public bool? OwnEditsLocked { get; set; }
     /// <summary>Trainingsfarbe: <c>w</c>, <c>b</c> oder <c>auto</c>, fehlend = unverändert. Allein geschickt ändert sie
     /// <c>UpdatedAt</c> nicht.</summary>
-    [RegularExpression("^(w|b|auto)$")]
+    [AllowedValues("w", "b", "auto", null)]
     public string? Color { get; set; }
     /// <summary>Setzt die Chessable-Kurs-ID. Leerer String wird als null gespeichert (Verknüpfung löschen).</summary>
     [MaxLength(32)]

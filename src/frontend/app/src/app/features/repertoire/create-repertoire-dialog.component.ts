@@ -11,7 +11,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RepertoireKind, toRepertoireKind } from '../../core/repertoire.types';
 import { DetectedColors, Repertoire } from '../../core/models';
-import { ChapterColorChoice } from '../../shared/repertoire/repertoire-color.util';
+import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoire-color.util';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -43,8 +43,8 @@ import { ChapterColorChoice } from '../../shared/repertoire/repertoire-color.uti
           <mat-label>{{ 'repertoire.dialog.color' | translate }}</mat-label>
           <mat-select [(ngModel)]="color" name="color">
             <mat-option value="auto">{{ 'repertoire.dialog.colorAuto' | translate }}</mat-option>
-            <mat-option value="w">{{ 'repertoire.holes.white' | translate }}</mat-option>
-            <mat-option value="b">{{ 'repertoire.holes.black' | translate }}</mat-option>
+            @if (onlyColor() !== 'b') { <mat-option value="w">{{ 'repertoire.holes.white' | translate }}</mat-option> }
+            @if (onlyColor() !== 'w') { <mat-option value="b">{{ 'repertoire.holes.black' | translate }}</mat-option> }
           </mat-select>
           @if (otherChapters(); as n) {
             <mat-hint class="color-other">{{ (color === 'w' ? 'repertoire.dialog.colorOtherBlack' : 'repertoire.dialog.colorOtherWhite') | translate: { count: n } }}</mat-hint>
@@ -110,6 +110,8 @@ export class CreateRepertoireDialogComponent {
   color: ChapterColorChoice = 'auto';
   /** Kapitel je erkannter Farbe, reicht der Öffner beim Bearbeiten nach (`null` = unbekannt, dann kein Hinweis). */
   readonly detected = signal<DetectedColors | null>(null);
+  /** Neues Schreibziel für diese Farbe: die andere steht nicht zur Wahl. */
+  readonly onlyColor = signal<TrainColor | null>(null);
   editMode = false;
   ownEditsLocked = false;
   /** Chessable-Repertoire (Stand beim Öffnen): deren Aktualisierungen kommen trotz Sperre an. */
