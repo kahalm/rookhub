@@ -185,6 +185,103 @@ public class RepertoireOwnLinesSqlTests(RepertoireOwnLinesSqlFixture fixture) : 
         }
     }
 
+    private async Task<MergedTreeResultDto> TreeAsync(int userId, List<int>? exclude, params string[] moves)
+    {
+        await using var db = fixture.Schema.NewContext();
+        var board = new Chess.ChessBoard();
+        foreach (var san in moves) board.Move(san);
+        var tree = new MergedTreeService(db, new RepertoirePositionIndexer(db)) { InlineBudget = TimeSpan.FromMinutes(2) };
+        return await tree.GetAsync(userId, new MergedTreeRequestDto { Fen = board.ToFen(), Color = "w", Exclude = exclude },
+            CancellationToken.None);
+    }
+
+    private static (string, bool, bool)[] Own(MergedTreeResultDto r) =>
+        r.Moves.Select(m => (m.San, m.Own, m.OwnFile)).OrderBy(m => m.San, StringComparer.Ordinal).ToArray();
+
+    private static RepertoireFile Upload(int repertoireId, string pgn) =>
+        new() { RepertoireId = repertoireId, FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length };
+
+    /// <summary>Speichern → im Baum eigen → entfernt → weg → zurück → wieder da.</summary>
+    [MySqlFact]
+    public async Task OwnLines_SaveRemoveRestore_ShowInMergedTree_OnMariaDb()
+    {
+        int userId, repertoireId;
+        await using (var db = fixture.Schema.NewContext()) (userId, repertoireId) = await WriteTargetAsync(db);
+        await using (var db = fixture.Schema.NewContext()) await SaveAsync(db, userId, repertoireId, "e4", "e5", "Nf3");
+
+        Assert.Equal(new[] { ("Nf3", true, true) }, Own(await TreeAsync(userId, null, "e4", "e5")));
+
+        OwnLinesUndoDto undo;
+        await using (var db = fixture.Schema.NewContext())
+            undo = (await OwnLines(db).RemoveAsync(userId, repertoireId,
+                new OwnLineDto { Moves = ["e4", "e5", "Nf3"], Color = "w" }, dryRun: false)).Undo!;
+        Assert.Empty((await TreeAsync(userId, null, "e4", "e5")).Moves);
+
+        await using (var db = fixture.Schema.NewContext()) await OwnLines(db).RestoreAsync(userId, repertoireId, undo);
+        Assert.Equal(new[] { ("Nf3", true, true) }, Own(await TreeAsync(userId, null, "e4", "e5")));
+    }
+
+    /// <summary>Im normalen Ziel ist auch ein hochgeladener Zug eigen, im Kurs nicht; das Ziel zählt trotz Abwahl.</summary>
+    [MySqlFact]
+    public async Task MergedTree_OwnAndOwnFile_ByKindOfTarget_OnMariaDb()
+    {
+        int userId, repertoireId;
+        await using (var db = fixture.Schema.NewContext())
+        {
+            (userId, repertoireId) = await WriteTargetAsync(db);
+            db.RepertoireFiles.Add(Upload(repertoireId, "[Event \"R\"]\n[ChessableColor \"white\"]\n\n1. e4 e5 *\n"));
+            await db.SaveChangesAsync();
+        }
+        await using (var db = fixture.Schema.NewContext()) await SaveAsync(db, userId, repertoireId, "d4", "d5");
+
+        var normal = await TreeAsync(userId, [repertoireId]);
+        Assert.Equal(new[] { ("d4", true, true), ("e4", true, false) }, Own(normal));
+        var listed = Assert.Single(normal.Repertoires);
+        Assert.Equal((true, RepertoireWriteTarget.White), (listed.Selected, listed.WriteTarget));
+
+        // Kurs über die Kennung …
+        await using (var db = fixture.Schema.NewContext())
+            await db.Repertoires.ExecuteUpdateAsync(s => s.SetProperty(r => r.ChessableCourseId, "123"));
+        Assert.Equal(new[] { ("d4", true, true), ("e4", false, false) }, Own(await TreeAsync(userId, null)));
+
+        // … und über eine Datei mit oids.
+        await using (var db = fixture.Schema.NewContext())
+        {
+            await db.Repertoires.ExecuteUpdateAsync(s => s.SetProperty(r => r.ChessableCourseId, (string?)null));
+            db.RepertoireFiles.Add(Upload(repertoireId, "[Event \"R\"]\n[ChessableOid \"1\"]\n\n1. e4 c5 *\n"));
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(new[] { ("d4", true, true), ("e4", false, false) }, Own(await TreeAsync(userId, null)));
+    }
+
+    /// <summary>„Auch spielen“ im Kurs: der Zug steht schon in der Kursdatei und wird trotzdem in die eigene geschrieben.</summary>
+    [MySqlFact]
+    public Task OwnLines_CourseByOid_SavesAMoveOfItsOwnCourse_OnMariaDb() => SavesAMoveOfTheCourseAsync(byOid: true);
+
+    [MySqlFact]
+    public Task OwnLines_CourseById_SavesAMoveOfItsOwnCourse_OnMariaDb() => SavesAMoveOfTheCourseAsync(byOid: false);
+
+    private async Task SavesAMoveOfTheCourseAsync(bool byOid)
+    {
+        int userId, repertoireId;
+        await using (var db = fixture.Schema.NewContext())
+        {
+            (userId, repertoireId) = await WriteTargetAsync(db);
+            var oid = byOid ? "[ChessableOid \"1\"]\n" : "";
+            db.RepertoireFiles.Add(Upload(repertoireId, $"[Event \"R\"]\n[ChessableColor \"white\"]\n{oid}\n1. e4 e5 *\n"));
+            await db.SaveChangesAsync();
+            if (!byOid) await db.Repertoires.ExecuteUpdateAsync(s => s.SetProperty(r => r.ChessableCourseId, "123"));
+        }
+        Assert.Equal(new[] { ("e4", false, false) }, Own(await TreeAsync(userId, null)));
+
+        await using (var db = fixture.Schema.NewContext())
+            Assert.Equal("added", (await SaveAsync(db, userId, repertoireId, "e4")).Result);
+
+        Assert.Equal(new[] { ("e4", true, true) }, Own(await TreeAsync(userId, null)));
+        await using (var db = fixture.Schema.NewContext())
+            Assert.Equal("unchanged", (await SaveAsync(db, userId, repertoireId, "e4")).Result);
+    }
+
     /// <summary>Die eigene Datei zählt weder für „veraltet" noch für die Bereinigung.</summary>
     [MySqlFact]
     public async Task OwnLinesFile_IsNotStale_OnMariaDb()

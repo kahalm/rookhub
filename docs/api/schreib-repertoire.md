@@ -38,7 +38,9 @@ veraltet gelten.
 `moves` sind 1 bis 200 legale Halbzüge ab der Grundstellung (400 `invalid_moves`), das Repertoire muss Schreibziel der
 Farbe sein (409 `not_write_target`). Prüfreihenfolge: Besitz, Sperre, Schreibziel, Züge.
 
-- Schon Hauptlinienanfang einer Linie der Farbe (auch aus einem Kurs) → `unchanged`.
+- Schon Hauptlinienanfang einer Linie der Farbe → `unchanged`. Ist das Repertoire ein Kurs (dieselbe Regel wie für `own`,
+  „Im Gesamtbaum“), zählen dafür nur Linien der eigenen Datei — sonst bliebe „Auch spielen“ für einen verdrängten Zug
+  desselben Kurses ohne Wirkung. Entfernen rechnet weiter mit allen Linien.
 - Verlängert die Linie eine eigene → diese wird ersetzt (`extended`).
 - Kapitel: das gewünschte, sonst das der ersetzten Linie, sonst „Eigene Züge“; gehört es zur anderen Farbe, mit Zusatz
   „(Weiß)“ oder „(Schwarz)“.
@@ -70,3 +72,17 @@ Schreibt `undo.pgn` bytegleich in die eigene Datei. Prüfreihenfolge: Besitz, Sp
 
 Speichern, Entfernen und Zurückholen laufen in der Execution-Strategy in einer Transaktion mit Zeilensperre auf das
 Repertoire und setzen `updatedAt` (daran hängt der Stellungsindex).
+
+## Im Gesamtbaum
+
+`POST /api/repertoires/merged-tree` sagt je Repertoire `writeTarget` (geteilte immer `none`) und je Zug:
+
+- `own` — mindestens eine Linie des Schreibziels der angefragten Farbe hat den Zug. Ist das Ziel ein Kurs
+  (`chessableCourseId` oder eine Datei mit `[ChessableOid]`), zählen nur Linien der eigenen Datei.
+- `ownFile` — mindestens eine Linie der eigenen Datei des Schreibziels hat den Zug. Nur dann gibt es „Aus meinem Repertoire
+  entfernen“; `own` allein meint im normalen Ziel auch hochgeladene Züge.
+
+Ohne Ziel (auch solange dessen Index noch `pending` ist) sind beide `false`. Das Schreibziel der Farbe ist immer ausgewählt,
+egal was `include`/`exclude` sagen. Es gilt derselbe Farbfilter und dieselbe Stellungsregel wie im übrigen Baum: auch ein nur
+über eine Zugumstellung erreichter Zug zählt; liegt er in der eigenen Datei auf einem anderen Weg, antwortet das Entfernen mit
+409 `not_own_line`.

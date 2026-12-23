@@ -182,7 +182,8 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
 
         var (files, chapterColors) = await ContentAsync(rep, ct);
         var own = files.FirstOrDefault(f => f.IsOwnLines);
-        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter),
+        var course = await db.Repertoires.Where(RepertoireCourse.Rule).AnyAsync(r => r.Id == rep.Id, ct);
+        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter, course),
             Courses(files), own?.PgnContent, chapterColors);
         if (merged.OwnPgn is not { } pgn) return new OwnLineResultDto(merged.Outcome, merged.LineKey);
 

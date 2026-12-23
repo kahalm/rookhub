@@ -23,6 +23,19 @@ public class OwnLinesMergerTests
 
     private static string[] MovesOf(ParsedSection s) => [.. s.Moves.Select(m => m.San)];
 
+    [Fact]
+    public void Merge_CourseTarget_OnlyOwnLinesMakeItUnchanged()
+    {
+        var request = new OwnLinesMerger.Request("Kurs", 'w', ["e4", "e5"], null, Course: true);
+        string[] course = [Course("1. e4 e5 2. Nf3")];
+
+        var added = OwnLinesMerger.Merge(request, course, null, NoColors);
+
+        Assert.Equal("added", added.Outcome);
+        Assert.Equal("unchanged", OwnLinesMerger.Merge(request, course, added.OwnPgn, NoColors).Outcome);
+        Assert.Equal("unchanged", OwnLinesMerger.Merge(request with { Course = false }, course, null, NoColors).Outcome);
+    }
+
     [Theory]
     [InlineData("e4", "lbve4kkccho")]
     [InlineData("e4 e5 Nf3 Nc6 Bb5", "l2eac1aan9n2")]

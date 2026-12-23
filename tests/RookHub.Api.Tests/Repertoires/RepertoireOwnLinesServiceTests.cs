@@ -60,6 +60,20 @@ public class RepertoireOwnLinesServiceTests : IDisposable
 
     private static string Key(string moves) => ChessableTrainedLineService.LineKeyFromSans(moves.Split(' '));
 
+    [Theory]
+    [InlineData("12345", "added")]
+    [InlineData(null, "unchanged")]
+    public async Task Save_MoveFromTheUploadedFile_IsUnchangedOnlyOutsideACourse(string? courseId, string expected)
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        (await _db.Repertoires.SingleAsync(r => r.Id == rep)).ChessableCourseId = courseId;
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(expected, (await SaveAsync(user, rep, "e4 e5")).Result);
+        Assert.Equal("unchanged", (await SaveAsync(user, rep, "e4 e5")).Result);
+    }
+
     [Fact]
     public async Task Save_WritesOnlyTheOneOwnFile()
     {

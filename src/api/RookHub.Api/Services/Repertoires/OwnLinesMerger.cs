@@ -6,7 +6,7 @@ namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
 /// Fügt eine eigene Linie in die eigene Datei eines Repertoires ein oder entfernt Züge daraus — rein, ohne Datenbank. Schon Hauptlinienanfang einer
-/// Linie dieser Farbe → <see cref="Unchanged"/>; verlängert sie eigene Linien → diese werden ersetzt (<see cref="Extended"/>);
+/// Linie dieser Farbe (bei einem Kurs: nur der eigenen Datei) → <see cref="Unchanged"/>; verlängert sie eigene Linien → diese werden ersetzt (<see cref="Extended"/>);
 /// sonst kommt sie dazu (<see cref="Added"/>). Verglichen werden Zugfolgen, nicht Stellungen: eine Zugumstellung ist eine
 /// eigene Linie. Die Texte aller anderen Partien der eigenen Datei bleiben, hochgeladene Dateien werden nur gelesen.
 /// </summary>
@@ -26,7 +26,10 @@ public static class OwnLinesMerger
 
     /// <param name="Moves">SAN in der Schreibweise des Bretts (<see cref="ChessableTrainedLineService.BoardCanonicalSans"/>),
     /// ab der Grundstellung, mindestens ein Halbzug.</param>
-    public sealed record Request(string RepertoireName, char Color, IReadOnlyList<string> Moves, string? Chapter);
+    /// <param name="Course">Das Repertoire ist ein Kurs (<see cref="RepertoireCourse"/>): beim Zusammenführen zählen für
+    /// <see cref="Unchanged"/> nur eigene Linien. <see cref="Remove"/> liest es nicht.</param>
+    public sealed record Request(string RepertoireName, char Color, IReadOnlyList<string> Moves, string? Chapter,
+        bool Course = false);
 
     /// <param name="OwnPgn">Neuer Text der eigenen Datei; <c>null</c> bei <see cref="Unchanged"/>.</param>
     /// <param name="RetiredKeys">Schlüssel ersetzter Linien, die keine andere Linie mehr trägt — längste zuerst. Ihr
@@ -52,7 +55,7 @@ public static class OwnLinesMerger
         var colors = ColorsOf(lines, chapterColors);
         bool OfColor(Line l) => (colors.TryGetValue(l.Chapter, out var c) && c == color) || (l.Own && l.Section.ChessableColor == color);
         var containing = lines
-            .Where(l => !l.Info && l.FromStart && l.Sans.Count >= moves.Count && OfColor(l) && Common(l.Sans) == moves.Count)
+            .Where(l => (l.Own || !request.Course) && !l.Info && l.FromStart && l.Sans.Count >= moves.Count && OfColor(l) && Common(l.Sans) == moves.Count)
             .OrderBy(l => l.Sans.Count)
             .FirstOrDefault();
         if (containing != null)
