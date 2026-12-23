@@ -106,6 +106,13 @@
   **Frontend-Linter** (Codereview F8-004): `npm run lint` in `src/frontend/app` (`eslint.config.mjs`; Regeln mit
   Bestand `'warn'`, Regeln ohne Bestand `'error'`; die CI hält die Zahl je Regel mit der Ratsche unten). Worktrees mit `node_modules`-Symlink auf eine andere
   Kopie brauchen dafür erst `npm ci`.
+  **E2E-Abdeckung** (`e2e.yml`, nachts + von Hand, `bash scripts/e2e.sh`; Spec-Dateien in `src/frontend/app/e2e/`):
+  Puzzles und Züge am Brett (`puzzles`, `puzzle-moves`, `viz-mobile`), Dashboard, Offline, Analyseraum, „Brett drehen“
+  (`board-flip`), Kurse samt Woodpecker und Kalkulations-Modus (`courses`), Repertoire mit Wiederholung und Gesamtbaum
+  (`repertoire`), Partien hochladen/korrigieren/löschen/Fehler nachspielen (`games`), Teilen-Links ohne Anmeldung
+  (`share-links`), Rechte, fremde Daten und Admin-Bereich (`permissions`), Anmeldung (`auth`). Eine neue Spec-Datei läuft
+  erst mit, wenn sie in `playwright.e2e.config.ts` UND `playwright.config.ts` unter `testMatch` steht. Bekannte
+  Produktfehler liegen als `test.fixme` in den Dateien.
 
 ## ESLint-Ratsche (Frontend, Codereview F8-004 Phase 2 + 3)
 

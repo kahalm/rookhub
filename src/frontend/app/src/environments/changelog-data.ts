@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.200.1', date: '2026-12-23', changes: [
+      {
+        en: 'Internal: automatic browser tests now also cover courses, repertoires, games, share links and access rights.',
+        de: 'Intern: Die automatischen Browser-Tests decken jetzt auch Kurse, Repertoires, Partien, Teilen-Links und Zugriffsrechte ab.',
+      },
+    ],
+  },
+  {
     version: '1.200.0', date: '2026-12-23', changes: [
       {
         en: '“Flip board” is now also available on flashcards, on the diagrams and the small phone board of the game summary, and in the LeagueHub season report. The evaluation bar turns with the board, and the next flashcard starts the normal way round again.',
