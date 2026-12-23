@@ -1,16 +1,21 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { EMPTY, Observable, filter, finalize, switchMap } from 'rxjs';
+import { EMPTY, Observable, Subject, filter, finalize, switchMap } from 'rxjs';
 import { apiErrorText } from '../../../core/api-error';
 import { MergedTreeMove, MergedTreeResult, OwnLinesUndo, RepertoireService } from '../../../core/repertoire.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { LatestRequest } from '../../../shared/latest-request.util';
+import { localizeSan } from '../../../shared/chess/keyboard-move.util';
 import type { TrainColor } from '../../../shared/repertoire/repertoire-color.util';
 import { canonSan } from '../repertoire-tree-arrows.util';
 
 /** So lange steht „Rückgängig“ nach dem Entfernen. */
 export const UNDO_SNACKBAR_MS = 10000;
+
+/** Eine schon verlassene Seite hat eigene Linien oder das Schreibziel geändert: eine offene lädt neu. */
+@Injectable({ providedIn: 'root' })
+export class OwnLinesChangedService { readonly changed = new Subject<void>(); }
 
 export interface OwnLineRemoval {
   targetId: number;
@@ -68,7 +73,7 @@ export class OwnLineRemovalService {
       filter(stillThere),
       switchMap(({ removedLines }) => this.confirm.ask(
         removedLines === 1 ? 'repertoire.mergedTree.removeAskOne' : 'repertoire.mergedTree.removeAsk',
-        { count: removedLines, name: req.name, san: req.moves.at(-1) },
+        { count: removedLines, name: req.name, san: localizeSan(req.moves.at(-1)!, this.translate.currentLang()) },
         { confirm: this.translate.instant('common.remove') },
       )),
       switchMap(ok => (ok && stillThere() ? this.api.removeOwnLine(req.targetId, body) : EMPTY)),

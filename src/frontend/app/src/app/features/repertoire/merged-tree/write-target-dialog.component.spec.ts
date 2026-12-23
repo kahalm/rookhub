@@ -14,14 +14,14 @@ describe('chooseWriteTarget', () => {
   let setWriteTarget: jasmine.Spy, create: jasmine.Spy, open: jasmine.Spy;
 
   /** `choice` = Ergebnis des Auswahlfensters, `form` = Ergebnis des Anlegen-Dialogs. */
-  function run(repertoires: MergedTreeRepertoire[], choice: unknown, form?: unknown, locked: number[] = []) {
+  function run(repertoires: MergedTreeRepertoire[], choice: unknown, form?: unknown, locked: number[] = [], stillThere = true) {
     setWriteTarget = jasmine.createSpy('setWriteTarget').and.returnValue(of(null));
     create = jasmine.createSpy('create').and.returnValue(of({ id: 9, name: 'Neu' }));
     open = jasmine.createSpy('open').and.callFake((component: unknown) =>
       ({ afterClosed: () => of(component === CreateRepertoireDialogComponent ? form : choice) }));
     const api = { setWriteTarget, create, list: () => of(repertoires.map(r => ({ id: r.id, ownEditsLocked: locked.includes(r.id) }))) };
     const out: (WriteTargetRef | null)[] = [];
-    chooseWriteTarget(api as unknown as RepertoireService, { open } as unknown as MatDialog, repertoires, 'w').subscribe(t => out.push(t));
+    chooseWriteTarget(api as unknown as RepertoireService, { open } as unknown as MatDialog, repertoires, 'w', () => stillThere).subscribe(t => out.push(t));
     return out;
   }
   const offered = () => open.calls.first().args[1].data.candidates.map((c: WriteTargetRef) => c.id);
@@ -46,6 +46,11 @@ describe('chooseWriteTarget', () => {
     expect(setWriteTarget).not.toHaveBeenCalled();
     expect(run([rep(1, { writeTarget: 'w' })], 1)).toEqual([]);
     expect(setWriteTarget).not.toHaveBeenCalled();
+  });
+
+  it('ist die Seite schon verlassen, geht kein Fenster mehr auf', () => {
+    expect(run([rep(1)], 1, undefined, [], false)).toEqual([]);
+    expect(open).not.toHaveBeenCalled();
   });
 
   it('„Neues anlegen“ legt an und macht es zum Ziel; abgebrochen passiert nichts', () => {

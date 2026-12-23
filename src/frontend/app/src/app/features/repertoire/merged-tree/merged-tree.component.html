@@ -88,6 +88,8 @@
           </button>
           <button mat-button type="button" class="draft-discard" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
         </div>
+      } @else if (savedWaiting()) {
+        <div class="draft-bar"><p class="draft-text" role="status">{{ 'repertoire.mergedTree.savedWaiting' | translate }}</p></div>
       }
       @if (canRemove()) {
         <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" (click)="removeLastMove()">

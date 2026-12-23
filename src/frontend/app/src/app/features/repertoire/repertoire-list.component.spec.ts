@@ -140,6 +140,15 @@ describe('RepertoireListComponent convertToCourse Rückfrage', () => {
     expect(comp.repertoires.length).toBe(0);
     expect(shown).toEqual(['repertoire.list.convertedToCourse']);
   });
+
+  it('Repertoire mit eigenen Zügen (repertoireKept) bleibt in der Liste, eine Meldung sagt warum', () => {
+    const { comp, repertoireService, shown } = make(true);
+    repertoireService.convertToCourse.and.returnValue(of({ bookId: 11, displayName: 'Nimzo', repertoireKept: true }));
+    comp.convertToCourse(comp.repertoires[0]);
+    expect(comp.repertoires.map(r => r.id)).toEqual([7]);
+    expect(comp.converting).toBeNull();
+    expect(shown).toEqual(['repertoire.list.convertedToCourseKept']);
+  });
 });
 
 describe('RepertoireListComponent offline', () => {

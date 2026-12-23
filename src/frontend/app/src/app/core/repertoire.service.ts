@@ -82,6 +82,10 @@ export interface MergedTreeRepertoire {
   writeTarget?: RepertoireWriteTarget;
 }
 
+/** Antwort auf `POST /api/repertoires/{id}/convert-to-course`. `repertoireKept`: das Repertoire hat eigene Züge und wurde
+ *  deshalb nicht gelöscht; diese stehen nicht im Kurs. */
+export interface ConvertedCourse { bookId: number; displayName: string; repertoireKept?: boolean; }
+
 /** Antwort auf `POST /api/repertoires/{id}/own-lines`. */
 export interface OwnLineResult { result: 'added' | 'extended' | 'unchanged'; lineKey: string; }
 
@@ -409,8 +413,8 @@ export class RepertoireService {
   }
 
   /** Wandelt ein Repertoire in einen persönlichen Kurs um (nur Puzzle-PGN im Chessable-Stil). */
-  convertToCourse(id: number): Observable<{ bookId: number; displayName: string }> {
-    return this.http.post<{ bookId: number; displayName: string }>(`${this.apiUrl}/${id}/convert-to-course`, {});
+  convertToCourse(id: number): Observable<ConvertedCourse> {
+    return this.http.post<ConvertedCourse>(`${this.apiUrl}/${id}/convert-to-course`, {});
   }
 
   /** Repertoire-Detail (inkl. Dateien); Form feature-lokal → generisch. */
