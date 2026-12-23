@@ -141,7 +141,7 @@ public class RepertoireWriteTargetTests : IDisposable
 
     [Theory]
     [InlineData("Prep: Huber 2026", null)]
-    [InlineData("Gegner", "{\"key\":\"prep:42\",\"name\":\"Huber\"}")]
+    [InlineData("Gegner", "{\"opponent\":\"prep:42\",\"name\":\"Huber\",\"color\":\"w\",\"params\":{}}")]
     public async Task Put_Preparation_Is400WithCode_ButCanStillBeCleared(string name, string? opponentJson)
     {
         var user = await UserAsync("owner");
