@@ -65,13 +65,13 @@ public class CourseRepertoireConversionService
     /// <summary>„Repertoire → Kurs umwandeln" (Verschieben): legt aus dem kombinierten Repertoire-PGN
     /// einen persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire. Die eigene Datei
     /// (<see cref="Models.RepertoireFile.IsOwnLines"/>) kommt nicht in den Kurs; enthält sie Linien, bleibt das ganze
-    /// Repertoire bestehen (<see cref="CourseListItemDto.RepertoireKept"/>). Funktioniert nur mit
+    /// Repertoire bestehen (<see cref="ConvertedCourseDto.RepertoireKept"/>). Funktioniert nur mit
     /// Puzzle-PGN im Chessable-Stil (FEN + Round + Trainingsmarker je Zug); ein reines Eröffnungs-
     /// Repertoire ohne Puzzle-Marker wirft <see cref="DomainValidationException"/> (→ 400) — dann bleibt
     /// das Repertoire erhalten. Ein noch LEERES Repertoire (nie eine PGN importiert) wirft eine
     /// <see cref="CourseConversionException"/> mit <c>Code = "repertoire_empty"</c>.</summary>
     /// <exception cref="NotFoundException">Das Repertoire gehört dem Nutzer nicht (→ 404).</exception>
-    public async Task<CourseListItemDto> ConvertRepertoireToCourseAsync(int userId, int repertoireId)
+    public async Task<ConvertedCourseDto> ConvertRepertoireToCourseAsync(int userId, int repertoireId)
     {
         // Umwandeln VERSCHIEBT (löscht das Original) → nur der Besitzer, nicht ein Freigabe-Empfänger.
         if (!await _repertoires.IsOwnerAsync(repertoireId, userId))
@@ -95,9 +95,13 @@ public class CourseRepertoireConversionService
         var course = await _courses.UploadPersonalCourseAsync(userId, detail.Name + ".pgn", pgn, detail.Name, chessableBid: bid);
         // Verschieben statt Kopieren: das Original-Repertoire nach erfolgreicher Umwandlung entfernen — außer es trägt
         // eigene Linien, die stehen nicht im Kurs und gingen sonst verloren.
-        if (await HasOwnLinesAsync(repertoireId)) course.RepertoireKept = true;
-        else await _repertoires.DeleteAsync(repertoireId, userId);
-        return course;
+        var kept = await HasOwnLinesAsync(repertoireId);
+        if (!kept) await _repertoires.DeleteAsync(repertoireId, userId);
+        return new ConvertedCourseDto
+        {
+            BookId = course.BookId, DisplayName = course.DisplayName, IsOwned = course.IsOwned, PuzzleCount = course.PuzzleCount,
+            RepertoireKept = kept,
+        };
     }
 
     private Task<bool> HasOwnLinesAsync(int repertoireId) =>

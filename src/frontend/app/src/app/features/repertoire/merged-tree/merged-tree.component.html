@@ -86,18 +86,23 @@
               {{ 'repertoire.mergedTree.saveChoose' | translate }}
             }
           </button>
-          <button mat-button type="button" class="draft-discard" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
+          <button mat-button type="button" class="draft-discard" [disabled]="saving() !== null" (click)="discardDraft()">{{ 'repertoire.mergedTree.discard' | translate }}</button>
         </div>
       } @else if (savedWaiting()) {
-        <div class="draft-bar"><p class="draft-text" role="status">{{ 'repertoire.mergedTree.savedWaiting' | translate }}</p></div>
+        <div class="draft-bar">
+          <p class="draft-text" role="status">{{ (pollEnded() ? 'repertoire.mergedTree.savedStale' : 'repertoire.mergedTree.savedWaiting') | translate }}</p>
+          @if (pollEnded()) {
+            <button mat-button type="button" class="tree-reload" (click)="reload()">{{ 'app.reload' | translate }}</button>
+          }
+        </div>
       }
       @if (canRemove()) {
         <button mat-stroked-button type="button" class="remove-own" [disabled]="removal.busy()" (click)="removeLastMove()">
           <mat-icon>delete_outline</mat-icon>
           {{ 'repertoire.mergedTree.remove' | translate }}
         </button>
-      } @else if (uploadedOnly()) {
-        <p class="note uploaded-only"><mat-icon>info</mat-icon>{{ 'repertoire.mergedTree.uploadedOnly' | translate }}</p>
+      } @else if (notRemovable(); as reason) {
+        <p class="note uploaded-only"><mat-icon>info</mat-icon>{{ (reason === 'uploadedOnly' ? 'repertoire.mergedTree.uploadedOnly' : 'repertoire.mergedTree.otherOrderOnly') | translate }}</p>
       }
     </div>
 

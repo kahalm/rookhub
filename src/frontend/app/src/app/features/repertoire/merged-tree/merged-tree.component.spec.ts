@@ -914,4 +914,88 @@ describe('MergedTreeComponent', () => {
     expect(ask.calls.mostRecent().args[1].san).toBe('Sf3');
     expect(removeOwnLine.calls.mostRecent().args[1].moves).toEqual(['Nf3']);
   }));
+
+  it('Zug des Ziels nur über eine andere Zugfolge: kein Knopf, der Hinweis nennt die Zugfolge statt einer hochgeladenen Datei', fakeAsync(() => {
+    setup();
+    mergedTree.and.callFake((fen: string) => of(res(
+      fen.includes(' b ') ? [mv('c5', 'c7c5', { own: true, transposition: true, repertoires: [{ id: 1, lineCount: 1, transposition: true }] })] : [],
+      { repertoires: [rep(1, { writeTarget: 'w' })] })));
+    open('?moves=e4,c5');
+    expect(removeButton()).toBeNull();
+    expect(el().querySelector('.uploaded-only')!.textContent).toContain('repertoire.mergedTree.otherOrderOnly');
+  }));
+
+  /** Nach dem Speichern scheitert die Frage nach der Stellung vor dem gespeicherten Zug, solange `fails` gilt. */
+  function saveWithFailingLookup(fails: () => boolean): void {
+    withSaving(true);
+    const normal = mergedTree;
+    TestBed.inject(RepertoireService).mergedTree = ((fen: string) =>
+      saveOwnLine.calls.any() && fen.includes(' b ') && fails() ? throwError(() => ({ status: 503 })) : normal(fen)) as RepertoireService['mergedTree'];
+    open('?moves=e4');
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    page.saveDraft(); settle();
+  }
+
+  it('scheitert das Nachsehen nach dem Speichern, wird es wiederholt', fakeAsync(() => {
+    setup(); let fails = true; saveWithFailingLookup(() => fails);
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.savedWaiting');
+    fails = false;
+    tick(PENDING_POLL_MS); settle();
+    expect(bar()).toBeNull();
+    expect(page.saveBusy()).toBeFalse();
+  }));
+
+  it('hört das Nachsehen auf, behauptet die Leiste keine Aktualisierung mehr; „Neu laden“ versucht es wieder', fakeAsync(() => {
+    setup(); let fails = true; saveWithFailingLookup(() => fails);
+    expect(page.canShowLines()).toBeFalse();
+    tick(PENDING_POLL_MS * (PENDING_POLL_MAX + 1)); settle();
+    expect(bar()!.textContent).toContain('repertoire.mergedTree.savedStale');
+    expect(bar()!.textContent).not.toContain('repertoire.mergedTree.savedWaiting');
+    expect(page.canShowLines()).toBeTrue();
+    fails = false;
+    bar()!.querySelector('button')!.click(); settle();
+    expect(bar()).toBeNull();
+  }));
+
+  it('während gespeichert wird: „Verwerfen“ gesperrt, Verlassen in der App fragt nicht, Neuladen schon', fakeAsync(() => {
+    setup(); withTarget(); open();
+    const slow = new Subject<unknown>();
+    saveOwnLine.and.returnValue(slow);
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    page.saveDraft(); settle();
+    expect(el().querySelector<HTMLButtonElement>('.draft-discard')!.disabled).toBeTrue();
+    expect(unloadAsks()).toBeTrue();
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    ask.and.returnValue(of(false));
+    leave();
+    expect(ask).withContext('a6 wird nicht mitgespeichert').toHaveBeenCalledTimes(1);
+    page.back(); settle();
+    leave();
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(url()).toBe('/other');
+    slow.error({ status: 500 }); settle();
+    expect(warn).toHaveBeenCalledTimes(1);
+  }));
+
+  it('Entwurf auf unbekannter Stellung aus der Adresse: ist der Index fertig, zählt er ab dem ersten unbekannten Zug', fakeAsync(() => {
+    setup(); let ready = false; withLateIndex(() => ready); open('?moves=a3');
+    page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+    ready = true; tick(PENDING_POLL_MS); settle();
+    expect(page.draft()!.knownUntil).toBe(0);
+    expect(page.draft()!.newMoves).toEqual(['a3', 'a6']);
+  }));
+
+  it('vorläufige Marken der anderen Farbe verschwinden, wenn der Index fertig ist; wirklich neue Züge zählen weiter', fakeAsync(() => {
+    setup(); let ready = false; withLateIndex(() => ready); open();
+    page.onBoardMove(board('e2', 'e4', 'e4')); settle();
+    page.setColor('b'); settle();
+    ready = true; tick(PENDING_POLL_MS); settle();
+    expect(unloadAsks()).toBeFalse();
+    ready = false; page.setColor('w'); settle(); page.goTo(0); settle();
+    page.onBoardMove(board('a2', 'a3', 'a3')); settle();
+    expect(page.draft()!.newMoves).toEqual(['a3']);
+    page.setColor('b'); settle();
+    ready = true; tick(PENDING_POLL_MS); settle();
+    expect(unloadAsks()).toBeTrue();
+  }));
 });

@@ -129,14 +129,15 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const color = this.scope()?.color;
     return (color && this.repertoires().find(r => !r.shared && writesColor(r.writeTarget, color))) || null;
   });
-  private readonly saving = signal(false);
+  /** Die Linie, die gerade geschrieben wird. */
+  readonly saving = signal<SavedLine | null>(null);
   /** Gespeichert, aber der Baum kennt die Züge noch nicht. Sie sind kein Entwurf mehr. */
   private readonly awaitingIndex = signal<readonly SavedLine[]>([]);
   /** Der Baum fragt nicht mehr nach (aufgegeben oder gescheitert): darauf wartet dann auch das Speichern nicht. */
-  private readonly pollEnded = signal(false);
+  readonly pollEnded = signal(false);
   readonly saveBusy = computed(() =>
-    this.saving() || (!this.pollEnded() && this.awaitingIndex().some(s => s.color === this.scope()?.color)));
-  /** Der Zugpfad ist ganz gespeichert, der Baum wird aber noch aktualisiert. */
+    this.saving() !== null || (!this.pollEnded() && this.awaitingIndex().some(s => s.color === this.scope()?.color)));
+  /** Der Zugpfad ist ganz gespeichert, der Baum zeigt ihn aber noch nicht. */
   readonly savedWaiting = computed(() => {
     const sans = this.steps().map(s => s.san);
     return !this.draft() && this.awaitingIndex().some(s => sans.length > s.known && this.covers(s, sans));
@@ -150,10 +151,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     return this.removal.parentMove(requestKey(this.parentFen(), scope), last.san);
   });
   readonly canRemove = computed(() => this.lastMoveInTree()?.ownFile === true);
-  /** Im Schreibziel, aber nicht in dessen eigener Datei: hochgeladen oder aus dem Kurs, hier nicht zu entfernen. */
-  readonly uploadedOnly = computed(() => {
+  /** Im Schreibziel, aber hier nicht zu entfernen, und warum: keine Linie des Ziels geht diesen Weg, oder nur hochgeladene. */
+  readonly notRemovable = computed((): 'otherOrderOnly' | 'uploadedOnly' | null => {
     const move = this.lastMoveInTree(), target = this.writeTarget()?.id;
-    return !!move && !move.ownFile && move.repertoires.some(r => r.id === target);
+    const source = move?.ownFile ? undefined : move?.repertoires.find(r => r.id === target);
+    return source ? (source.transposition ? 'otherOrderOnly' : 'uploadedOnly') : null;
   });
   private parentFen(): string { return this.steps().at(-2)?.fen ?? START_FEN; }
 
@@ -268,7 +270,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   });
 
   /** Die Grundstellung steht für normale Linien nicht im Index — dort gäbe die Liste eine falsche Auskunft. */
-  readonly canShowLines = computed(() => this.scope() !== null && !this.draft() && !this.savedWaiting() && !isStart(this.fen()) && this.selectedIds().size > 0);
+  readonly canShowLines = computed(() => this.scope() !== null && !this.draft() && (!this.savedWaiting() || this.pollEnded()) && !isStart(this.fen()) && this.selectedIds().size > 0);
 
   // ─── Ablauf ───
 
@@ -334,8 +336,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const path = [...this.target, san];
     const saved = this.awaitingIndex().some(s => this.covers(s, path));
     if (this.canDraft() && !saved && !findMove(this.answer()!.result, san)) {
-      const key = draftKey(this.scope()!.color, path);
-      this.unknown.update(set => new Set(set).add(key));
+      this.mark(draftKey(this.scope()!.color, path));
     }
     this.navigate(path);
   }
@@ -358,14 +359,14 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   }
 
   /** Gehört der ganze Pfad zu dieser gespeicherten Linie? */
-  private covers(saved: SavedLine, path: readonly string[]): boolean {
-    return saved.color === this.scope()?.color && path.length <= saved.sans.length
+  private covers(saved: SavedLine, path: readonly string[], color = this.scope()?.color): boolean {
+    return saved.color === color && path.length <= saved.sans.length
       && movesParam(path) === movesParam(saved.sans.slice(0, path.length));
   }
 
   discardDraft(): void {
     const draft = this.draft(), scope = this.scope();
-    if (!draft || !scope) return;
+    if (!draft || !scope || this.saving()) return;
     const first = draftKey(scope.color, draft.moves.slice(0, draft.knownUntil + 1));
     this.unknown.update(set => new Set([...set].filter(k => k !== first && !k.startsWith(first + ','))));
     this.navigate(draft.moves.slice(0, draft.knownUntil));
@@ -408,14 +409,15 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   /** Ohne `takeUntilDestroyed`: ein Abbruch beim Verlassen der Seite nähme das Speichern auf dem Server zurück. */
   private save(target: WriteTargetRef, color: TrainColor, moves: readonly string[], known: number): void {
-    this.saving.set(true);
+    const line: SavedLine = { id: target.id, name: target.name, color, sans: moves, known };
+    this.saving.set(line);
     this.api.saveOwnLine(target.id, { moves, color })
-      .pipe(finalize(() => this.saving.set(false)))
+      .pipe(finalize(() => this.saving.set(null)))
       .subscribe({
         next: ({ result }) => {
           const key = result === 'unchanged' ? 'repertoire.mergedTree.alreadyThere' : 'repertoire.mergedTree.saved';
           this.snackbar.quick(this.translate.instant(key, { name: target.name }));
-          this.awaitingIndex.update(list => [...list, { id: target.id, name: target.name, color, sans: moves, known }]);
+          this.awaitingIndex.update(list => [...list, line]);
           this.forget(moves.map((_, i) => draftKey(color, moves.slice(0, i + 1))));
           this.changed();
         },
@@ -440,22 +442,24 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     });
   }
 
-  /** Ungespeicherte Züge auf dem Zugpfad, auch die der anderen Farbe. */
-  private hasDraft(): boolean {
+  /** Farben mit ungespeicherten Zügen auf dem Zugpfad. */
+  private draftColors(): TrainColor[] {
     const sans = this.steps().map(s => s.san);
-    return (['w', 'b'] as const).some(color => knownLength(sans, this.unknown(), color) < sans.length);
+    return (['w', 'b'] as const).filter(color => knownLength(sans, this.unknown(), color) < sans.length);
   }
 
-  /** Vor dem Verlassen fragen, solange ein Entwurf offen ist (`unsavedChangesGuard`). */
+  /** Vor dem Verlassen fragen, solange ein Entwurf offen ist (`unsavedChangesGuard`). Was gerade geschrieben wird, übersteht
+   *  das Verlassen; einen Fehler meldet die Snackbar. */
   canLeave(): boolean | Observable<boolean> {
-    return !this.hasDraft() || this.confirm.ask('repertoire.mergedTree.leaveAsk', undefined,
+    const saving = this.saving(), sans = this.steps().map(s => s.san);
+    return this.draftColors().every(color => saving && this.covers(saving, sans, color)) || this.confirm.ask('repertoire.mergedTree.leaveAsk', undefined,
       { confirm: this.translate.instant('repertoire.mergedTree.discard') });
   }
 
-  /** Neu laden oder Tab schließen: der Browser fragt mit seinem eigenen Text. */
+  /** Neu laden oder Tab schließen: der Browser fragt mit seinem eigenen Text. Das bräche auch ein laufendes Speichern ab. */
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(e: BeforeUnloadEvent): void {
-    if (!this.hasDraft()) return;
+    if (this.draftColors().length === 0) return;
     e.preventDefault();
     e.returnValue = true;   // ältere Browser fragen nur so
   }
@@ -564,7 +568,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   }
 
   /** Schreibziel oder eigene Linien haben sich geändert: alle gemerkten Antworten sind überholt. */
-  private reload(): void {
+  reload(): void {
     this.cache.clear();
     this.removal.clear();
     this.scope.update(s => s && { ...s });   // „Linien dieser Stellung“ sucht bei neuem Objekt neu
@@ -579,13 +583,15 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.removal.loadParent(key, this.cache.get(key), () => this.api.mergedTree(fen, scope).pipe(timeout(LIST_TIMEOUT_MS)));
   }
 
+  private mark(key: string): void { this.unknown.update(set => new Set(set).add(key)); }
+
   /** Diese Züge sind kein Entwurf mehr. */
   private forget(keys: readonly string[]): void {
     if (keys.some(k => this.unknown().has(k))) this.unknown.update(set => new Set([...set].filter(k => !keys.includes(k))));
   }
 
   /**
-   * Gespeicherte Linien und Entwurf mit dem Baum abgleichen, je Durchgang eine Stellung. Die gezeigte Antwort nennt nur
+   * Gespeicherte Linien und Entwürfe beider Farben mit dem Baum abgleichen, je Durchgang eine Stellung. Die gezeigte Antwort nennt nur
    * Züge, die von ihr WEGführen; ob ein Zug des Pfads bekannt ist, sagt erst die Antwort zur Stellung davor.
    */
   private settle(): void {
@@ -593,7 +599,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const { result, color } = this.answer()!;
     const saved = this.awaitingIndex().find(s => s.color === color && !isPending(result, s.id));
     if (saved) {
-      this.lookup(replayMoves(movesParam(saved.sans)).at(-2)?.fen ?? START_FEN, before => {
+      this.lookup(color, replayMoves(movesParam(saved.sans)).at(-2)?.fen ?? START_FEN, before => {
         if (isPending(before, saved.id)) { this.pollLater(); return; }
         this.awaitingIndex.update(list => list.filter(s => s !== saved));
         const move = findMove(before, saved.sans.at(-1)!);
@@ -605,26 +611,40 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
       });
       return;
     }
-    const draft = this.draft();
-    if (!draft) { this.loadParent(); return; }
-    if (this.pendingCount() > 0) return;
-    this.lookup(this.steps()[draft.knownUntil - 1]?.fen ?? START_FEN, before => {
-      if (!findMove(before, draft.newMoves[0])) {
-        if (before.repertoires.some(r => r.selected && r.pending)) this.pollLater();   // inzwischen wieder unvollständig
-        return;
-      }
-      this.forget([draftKey(color, draft.moves.slice(0, draft.knownUntil + 1))]);
-      this.settle();
+    if (!this.draft()) this.loadParent();
+    if (this.pendingCount() === 0) this.settleDraft(color, () => this.settleDraft(color === 'w' ? 'b' : 'w'));
+  }
+
+  /** Den Beginn des Entwurfs auf den ersten Zug legen, den der Baum nicht kennt. `done` = er stimmt schon. */
+  private settleDraft(color: TrainColor, done?: () => void): void {
+    const sans = this.steps().map(s => s.san), start = knownLength(sans, this.unknown(), color);
+    if (start === sans.length) { done?.(); return; }
+    const key = (length: number) => draftKey(color, sans.slice(0, length));
+    /** Fragt die Stellung vor dem Zug `i`; `use` erfährt, ob der Baum ihn dort kennt. */
+    const ask = (i: number, use: (known: boolean, before: MergedTreeResult) => void) =>
+      this.lookup(color, this.steps()[i - 1]?.fen ?? START_FEN, before => {
+        const known = !!findMove(before, sans[i]);
+        if (!known && before.repertoires.some(r => r.selected && r.pending)) this.pollLater(); else use(known, before);
+      });
+    ask(start, (known, before) => {
+      if (known) { this.forget([key(start + 1)]); this.settle(); return; }
+      if (start === 0 || before.known) { done?.(); return; }
+      // Der Entwurf begann auf einer Stellung aus der Adresse, die selbst unbekannt ist.
+      ask(start - 1, knownBefore => {
+        if (knownBefore) { done?.(); return; }
+        this.mark(key(start));
+        this.settle();
+      });
     });
   }
 
-  /** Antwort zu einer anderen Stellung mit der jetzigen Auswahl. Scheitert das, versucht es die nächste Antwort wieder. */
-  private lookup(fen: string, use: (result: MergedTreeResult) => void): void {
-    const scope = this.scope()!, key = requestKey(fen, scope), hit = this.cache.get(key);
+  /** Antwort zu einer anderen Stellung mit der jetzigen Auswahl. Scheitert das, wird wie bei fehlendem Index nachgefragt. */
+  private lookup(color: TrainColor, fen: string, use: (result: MergedTreeResult) => void): void {
+    const scope = { ...this.scope()!, color }, key = requestKey(fen, scope), hit = this.cache.get(key);
     if (hit) { use(hit); return; }
     this.lookupRequest.run(this.api.mergedTree(fen, scope).pipe(timeout(LIST_TIMEOUT_MS)), {
       next: result => { this.remember(key, result); use(result); },
-      error: () => this.pollEnded.set(true),
+      error: () => this.pollLater(),
     });
   }
 
