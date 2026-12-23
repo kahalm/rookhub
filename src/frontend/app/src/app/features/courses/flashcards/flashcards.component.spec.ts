@@ -82,6 +82,23 @@ describe('FlashcardsComponent', () => {
     expect(c.sheets[0].fronts.map(f => f?.lineNo)).toEqual([1, 3, 5, undefined as never]);
   });
 
+  it('Zugfolge auf der Rückseite mit deutschen Figurenbuchstaben, digital und im Druck; die Karte bleibt englisch', () => {
+    const fixture = make([puzzle(1, { moves: 'g1f3 g8f6' })], {});
+    const c = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+    TestBed.inject(TranslateService).use('de');
+    for (const view of ['digital', 'print'] as const) {
+      c.view = view;
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      const shown = el.querySelector('.fc-notation')!.textContent!;
+      expect(shown).withContext(view).toContain('Sf3');
+      expect(shown).withContext(view).toContain('Sf6');
+      expect(shown).withContext(view).not.toContain('N');
+    }
+    expect(c.cards[0].notation).toContain('Nf3');
+  });
+
   it('Rückseiten-Blatt ist je Zeile spaltenvertauscht (Duplex an der langen Kante)', () => {
     const fixture = make([puzzle(1), puzzle(2), puzzle(3), puzzle(4)], {});
     const s = fixture.componentInstance.sheets[0];

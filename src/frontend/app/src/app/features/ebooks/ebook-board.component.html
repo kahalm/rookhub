@@ -361,7 +361,7 @@
 <!-- Die Lösung zum Lesen: Linie, bei der gespeicherten zusätzlich Buchabsatz und Sprung zur Lösungsseite. -->
 <ng-template #solutionBody let-line="line" let-stored="stored">
   <div class="eb-solution">
-    <p class="eb-solution-line">{{ line }}</p>
+    <p class="eb-solution-line">{{ line | san:'text' }}</p>
     @if (drawish) { <p class="eb-note">{{ 'ebooks.board.drawNote' | translate }}</p> }
     @if (stored && diagram.solutionText) { <p class="eb-solution-text">{{ diagram.solutionText }}</p> }
     @if (stored && diagram.solutionPage && diagram.solutionPage !== diagram.page && !diagram.imageRef) {

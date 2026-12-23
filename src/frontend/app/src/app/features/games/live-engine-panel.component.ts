@@ -8,6 +8,7 @@ import { LiveEngineSession } from './live-engine-session';
 import { TablebasePanelComponent } from '../analysis/tablebase-panel.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { EngineLineComponent, EngineLinePick } from './engine-line.component';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /**
  * Leiste der Live-Engine unter dem Brett der Partieseite: welche Engine rechnet und wie tief, die eigene
@@ -18,7 +19,7 @@ import { EngineLineComponent, EngineLinePick } from './engine-line.component';
   selector: 'app-live-engine-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, EngineLineComponent, DecimalPipe, MatButtonModule, MatIconModule, TranslatePipe, TablebasePanelComponent],
+  imports: [IconLabelDirective, EngineLineComponent, DecimalPipe, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, TablebasePanelComponent],
   template: `
     @let s = session();
     <section class="live">
@@ -46,7 +47,7 @@ import { EngineLineComponent, EngineLinePick } from './engine-line.component';
         <!-- Nebenvariante zeigt der Aufrufer selbst (Live-Bretter im Vollbild, 1.036.0) -->
       } @else if (s.variation().length || s.canRedo()) {
         <div class="variation">
-          <span class="variation-san">{{ s.variationSan() }}</span>
+          <span class="variation-san">{{ s.variationSan() | san:'text' }}</span>
           @if (steps()) {
             <button mat-stroked-button type="button" class="undo" (click)="s.undo(gameFen())">
               <mat-icon>undo</mat-icon> {{ 'games.live.undo' | translate }}

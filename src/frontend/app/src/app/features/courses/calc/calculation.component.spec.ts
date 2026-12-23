@@ -1,10 +1,11 @@
 import { CourseLanguageService } from '../course-language.service';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { CalculationComponent, CalcPositionGroup } from './calculation.component';
 import {
@@ -1223,6 +1224,16 @@ describe('CalculationComponent App-Vollbild-Layout', () => {
     // Drei Timer-Anzeigen im DOM: Befehlszeile, Seiten-Kopie (App-Vollbild) und das
     // data-fs-only-Overlay fürs BRETT-Vollbild — CSS zeigt je Modus genau eine.
     expect(el.querySelectorAll('.calc-timer-time').length).toBe(3);
+
+    // Sprungliste: der gewählte Zug in den Figurenbuchstaben der Oberflächensprache (DESIGN 5.14)
+    load(c, position({ chosenSan: 'Nd5', chosenUci: 'c3d5' }));
+    TestBed.inject(TranslateService).use('de');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.calc-bar-nav .calc-bar-pick')!.click();
+    fixture.detectChanges();
+    expect(document.querySelector('.calc-opt-choice')?.textContent?.trim()).toBe('★ Sd5');
+    TestBed.inject(OverlayContainer).ngOnDestroy();   // offenes Menü nicht über den nächsten Tests liegen lassen
   });
 });
 

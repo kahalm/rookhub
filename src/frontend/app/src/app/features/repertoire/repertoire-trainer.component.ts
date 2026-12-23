@@ -57,6 +57,7 @@ import { ChessableMisses, MissInfo, chessableOid, chessableUrl, missAt } from '.
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 const NO_COMMENTS: PlayedComment[] = [];
 
@@ -90,7 +91,7 @@ function saveShowComments(on: boolean): void {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
-    MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, PuzzleBoardComponent,
+    MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
     LoadErrorComponent, RepertoireShareButtonComponent,
   ],
   templateUrl: './repertoire-trainer.component.html',

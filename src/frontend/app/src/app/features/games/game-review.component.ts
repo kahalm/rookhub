@@ -40,6 +40,7 @@ import { PctPipe } from '../../shared/format/pct';
 import { EngineLineComponent, EngineLinePick } from './engine-line.component';
 import { ActiveLine, lineKey } from './engine-line.util';
 import { ExplanationPart, explanationParts } from './explanation-lines';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /** Zeichen je Klasse — die Tabelle steht in `move-badge.util.ts`, das Brett-Symbol benutzt dieselbe. */
 const SYMBOLS = MOVE_CLASS_SYMBOLS;
@@ -80,7 +81,7 @@ const MATE_GAP_PAWNS = 100;
   selector: 'app-game-review',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, RouterLink, EngineLineComponent, EvalGraphComponent, TranslatePipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, PctPipe],
+  imports: [IconLabelDirective, RouterLink, EngineLineComponent, EvalGraphComponent, TranslatePipe, SanPipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, PctPipe],
   template: `
     @if (status() !== 'none') {
       <section class="review">
@@ -241,7 +242,7 @@ const MATE_GAP_PAWNS = 100;
             <div class="dis-list">
               @for (d of disagreements(); track d.ply) {
                 <button type="button" class="dis-chip" [class.on]="d.ply === currentIndex()" (click)="moveClicked.emit(d.ply)">
-                  <span class="dis-move">{{ disagreeLabel(d.ply) }}</span>
+                  <span class="dis-move">{{ disagreeLabel(d.ply) | san:'text' }}</span>
                   <span class="sym" [style.background]="color(d.primary)">{{ symbol(d.primary) }}</span>
                   <span class="dis-vs">vs</span>
                   <span class="sym" [style.background]="color(d.alt)">{{ symbol(d.alt) }}</span>

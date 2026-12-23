@@ -160,7 +160,8 @@ describe('PositionGamesComponent', () => {
   it('Zeilen: Spieler mit Elo, Ergebnis · Jahr · Turnier · Zug an der Stellung', () => {
     const r = libraryRow({ id: 1, white: 'A', black: 'B', whiteElo: 2500, blackElo: null, result: '½-½', event: 'Open', year: 2001, ply: 3, nextSan: 'Nf6', path: '/guess/9' }, 'library');
     expect(r.players).toBe('A (2500) – B');
-    expect(r.meta).toBe('½-½ · 2001 · Open · 2… Nf6');
+    expect(r.meta).toBe('½-½ · 2001 · Open');
+    expect(r.next).toBe('2… Nf6');
     expect(r.queryParams).toEqual({ ply: 3 });
     const x = explorerRow({ id: 'm1', white: 'C', whiteRating: null, black: 'D', blackRating: null, winner: null, date: null, speed: null, url: null, path: '/explorer/game/masters/m1' }, 5);
     expect(x.link).toBe('/explorer/game/masters/m1');

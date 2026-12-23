@@ -855,7 +855,7 @@ export class EbookBoardComponent implements OnChanges {
     if (at != null) return offPathHintTexts(this.tr, Math.floor((at - this.lead.length) / 2) + 1);
     if (this.deviated() || !this.isUserTurn()) return [];
     const u = this.solutionLine[this.played().length];
-    return u ? buildStagedHints(classifyMoveFromFen(this.boardFen(), u), this.tr) : [];
+    return u ? buildStagedHints(classifyMoveFromFen(this.boardFen(), u), this.tr, this.translate.currentLang()) : [];
   }
   get shownHints(): string[] { return this.hintLadder.shown(this.hintTexts); }
   get canShowMoreHints(): boolean { return this.hintLadder.canReveal(this.hintTexts.length); }

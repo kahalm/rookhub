@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { CALC_EVALS, CALC_GLYPHS, CalcEval, CalcGlyph, evalNameKey, glyphNameKey } from './calc-tree.util';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 /**
  * Editor-Leiste des Kalkulations-Modus (Zerlegung Z20): Zug-Symbole, Stellungseinschätzung und Kommentar zum
@@ -15,7 +16,7 @@ import { CALC_EVALS, CALC_GLYPHS, CalcEval, CalcGlyph, evalNameKey, glyphNameKey
 @Component({
   selector: 'app-calc-annotate-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, MatButtonModule, MatCardModule, MatIconModule, MatTooltipModule, TranslatePipe],
+  imports: [FormsModule, MatButtonModule, MatCardModule, MatIconModule, MatTooltipModule, TranslatePipe, SanPipe],
   templateUrl: './calc-annotate-card.component.html',
   styleUrls: ['./calc-annotate-card.component.scss'],
 })

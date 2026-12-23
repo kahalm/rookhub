@@ -2,7 +2,7 @@
   <mat-card-content>
     <div class="calc-annotate-head">
       <span>{{ 'calc.annotate' | translate }}</span>
-      <span class="calc-annotate-target">{{ san() }}</span>
+      <span class="calc-annotate-target">{{ san() | san:'text' }}</span>
     </div>
     <div class="calc-symbols">
       @for (g of glyphs; track g) {

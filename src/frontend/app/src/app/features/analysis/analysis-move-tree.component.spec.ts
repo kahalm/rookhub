@@ -91,6 +91,10 @@ describe('AnalysisMoveTreeComponent', () => {
     const vd = el.querySelector('.vars .vd') as HTMLElement;
     expect(vd.textContent).toBe('??');
     expect(vd.getAttribute('title')).toBe('→ Nf6');
+    TestBed.inject(TranslateService).use('de');
+    fixture.componentRef.setInput('version', 2);
+    fixture.detectChanges();
+    expect(vd.getAttribute('title')).toBe('→ Sf6');
     expect(el.querySelector('.vars .vev')!.textContent!.trim()).toBe('-1.50');
     fixture.componentRef.setInput('hideEngine', true);
     fixture.detectChanges();
