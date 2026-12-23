@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.196.6', date: '2026-12-23', changes: [
+      {
+        en: 'RepCheck check by colour: chapters from older Chessable imports now use their stored colour, and chapters with quotation marks in the name keep their own name and colour. In very large repertoires, move 1 is no longer reported as a deviation by mistake.',
+        de: 'RepCheck-Prüfung nach Farbe: Kapitel aus älteren Chessable-Importen nutzen jetzt ihre gespeicherte Farbe, und Kapitel mit Anführungszeichen im Namen behalten Namen und Farbe. Bei sehr großen Repertoires gilt nicht mehr fälschlich schon Zug 1 als Abweichung.',
+      },
+    ],
+  },
+  {
     version: '1.196.5', date: '2026-12-23', changes: [
       {
         en: 'Internal: an automatic test no longer contacts Lichess and chess.com, so the checks for contributions stop failing at random. Nothing changes in the app.',
