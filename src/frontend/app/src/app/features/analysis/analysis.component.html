@@ -45,7 +45,7 @@
           <app-analysis-board
             [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor"
             [dests]="dests" [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes"
-            (moveMade)="onMove($event)" />
+            [flippable]="true" (flip)="flip()" (moveMade)="onMove($event)" />
           @if (nextChoice; as c) {
             <!-- Zugwahl beim Blättern (0.857.0): ↑/↓ wählen, →/Enter/Leertaste nehmen, ←/Esc schließen. -->
             <div class="next-choice" role="listbox" [attr.aria-label]="'analysis.nextChoice' | translate">
@@ -155,7 +155,8 @@
                  dauerhaft als blasser Mehrzeiler unter der Zugliste (DESIGN 2 Grundsatz 2, 5.11). -->
             <app-help-hint class="tree-help" [text]="'analysis.tree.hint' | translate" />
             <span class="spacer"></span>
-            <button mat-icon-button (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
+            <!-- Drehen steht in der Zeile über dem Brett; im App-Vollbild gibt es die nicht, nur dort hier. -->
+            <button mat-icon-button class="flip-fs" (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
             @if (!study) {
               <button mat-icon-button (click)="reset()" [appIconLabel]="'analysis.reset' | translate"><mat-icon>restart_alt</mat-icon></button>
             }

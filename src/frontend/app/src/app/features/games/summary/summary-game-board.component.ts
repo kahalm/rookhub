@@ -57,8 +57,8 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
       <div class="board-box">
         <!-- Bewertung der tiefen Analyse (Wunsch 2026-11-30): Leiste rechts, Zahl darunter; in einer Variante nur, wenn sie in
              eine Partiestellung zurückführt. Platz bleibt frei, damit das Brett beim Blättern nicht springt. -->
-        <app-summary-eval-frame [value]="currentEval()" [flipped]="isFlipped()" [reserve]="evals().size > 0">
-          <app-chess-board [fen]="currentFen()" [lastMove]="currentLastMove()" [flipped]="isFlipped()" [arrows]="arrows()"
+        <app-summary-eval-frame [value]="currentEval()" [flipped]="isFlipped() !== turned()" [reserve]="evals().size > 0">
+          <app-chess-board [(turned)]="turned" [fen]="currentFen()" [lastMove]="currentLastMove()" [flipped]="isFlipped()" [arrows]="arrows()"
                            [playable]="true" (userMove)="onUserMove($event)" />
         </app-summary-eval-frame>
       </div>
@@ -191,6 +191,8 @@ export class SummaryGameBoardComponent implements OnInit {
   /** Halbzüge auf dem Brett, 0 = Anfangsstellung (wie `ply` der Diagramme). */
   readonly ply = signal(0);
   private readonly flipOverride = signal<boolean | null>(null);
+  /** Über den Knopf in der Brettzeile gedreht — die Bewertungsleiste dreht mit. */
+  readonly turned = signal(false);
   readonly isFlipped = computed(() => this.flipOverride() ?? this.flipped());
 
   /** Für die Zugliste: sie braucht nur Zug, Farbe und die Stellung davor (Zugnummer). */

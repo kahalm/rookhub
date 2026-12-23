@@ -1689,6 +1689,21 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
     expect(debugButtons.map(d => d.injector.get(MatTooltip).message)).toEqual(buttons.map(b => b.getAttribute('aria-label')!));
   });
 
+  it('Brett drehen: Knopf in der Zeile über dem Brett, der in der Zugreihe nur im App-Vollbild', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const inRow = el.querySelector('.moves-card .flip-fs') as HTMLElement;
+    expect(getComputedStyle(inRow).display).toBe('none');
+    el.classList.add('app-fullscreen');
+    expect(getComputedStyle(inRow).display).not.toBe('none');
+    el.classList.remove('app-fullscreen');
+
+    // Das Brett ist hier eine Attrappe; seinen Knopf prüft board-tools.spec.ts.
+    const board = el.querySelector('app-analysis-board') as HTMLElement & { flippable?: boolean };
+    expect(board.flippable).toBeTrue();
+    board.dispatchEvent(new Event('flip'));
+    expect(fixture.componentInstance.orientation).toBe('black');
+  });
+
   // UI-Sweep 2026-11-10 (d10-rk-zugbaum-hinweis-lang-tastatur): der Bedienhinweis zum Zugbaum steht hinter dem ? der
   // Zugreihe, nicht mehr als dauerhafter Absatz unter der Zugliste.
   it('Zugbaum-Hinweis: ? in der Zugreihe, kein Hinweistext unter dem Baum', () => {
