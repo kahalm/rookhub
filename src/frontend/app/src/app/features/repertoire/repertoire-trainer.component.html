@@ -274,7 +274,7 @@
             <div class="ctx-comment played-comment" role="status" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
               <div class="ctx-head">
                 <mat-icon>chat_bubble</mat-icon>
-                <span>{{ c.label | san:'text' }}</span>
+                <span>{{ c.label | san:'spokenText' }}</span>
               </div>
               @for (p of c.paragraphs; track $index) {
                 <p>{{ p }}</p>

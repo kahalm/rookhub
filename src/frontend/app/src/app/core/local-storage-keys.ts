@@ -94,6 +94,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_app_theme', 'Farbschema'),
   d('rookhub_board_theme', 'Brett'),
   d('rookhub_piece_set', 'Figurensatz'),
+  d('rookhub_move_notation', 'Zugschreibweise'),
   d('rookhub_ui_scale', 'Größe der Oberfläche'),
   d('rookhub_eink', 'E-Ink-Modus'),
   d('rookhub_worksheet_solve_look', 'Geteiltes Aufgabenblatt /w/: Brett farbig oder wie gedruckt (1.135.0)'),

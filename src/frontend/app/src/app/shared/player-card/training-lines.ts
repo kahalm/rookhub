@@ -1,6 +1,7 @@
 import { HttpParams } from '@angular/common/http';
 import { TreeFilter } from '@lh/core/league.models';
 import { cardFormatLocale, cardSan } from './card-lang';
+import { MoveNotation } from '../chess/san-notation';
 import { formatPct } from '@rh/shared/format/pct';
 import { whiteToMove } from '../chess/fen-side';
 import type { OpponentPositions } from './opponent-positions';
@@ -262,26 +263,26 @@ export function percent(p: number, lang = 'de'): string {
 }
 
 /** Züge mit Zugnummern in der Notation von `lang` (Vorgabe deutsch: „1.e4 c5 2.Sf3"), ab einer eigenen Startstellung mit deren Zugnummer. */
-export function lineText(moves: string[], start: string | null, lang = 'de'): string {
+export function lineText(moves: string[], start: string | null, lang = 'de', notation?: MoveNotation): string {
   const parts = (start ?? '').split(' ');
   let black = !whiteToMove(start);
   let no = Number(parts[5]) > 0 ? Number(parts[5]) : 1;
   const out: string[] = [];
   moves.forEach((m, i) => {
-    if (!black) out.push(`${no}.${cardSan(m, lang)}`);
-    else { out.push(i === 0 ? `${no}…${cardSan(m, lang)}` : cardSan(m, lang)); no++; }
+    if (!black) out.push(`${no}.${cardSan(m, lang, notation)}`);
+    else { out.push(i === 0 ? `${no}…${cardSan(m, lang, notation)}` : cardSan(m, lang, notation)); no++; }
     black = !black;
   });
   return out.join(' ');
 }
 
 /** Ein Halbzug als Zugangabe („1…c6", „2.d4"), in der Notation von `lang` (Vorgabe deutsch) — für „ab 1…c6 geschätzt". */
-export function plyLabel(moves: string[], start: string | null, index: number, lang = 'de'): string {
+export function plyLabel(moves: string[], start: string | null, index: number, lang = 'de', notation?: MoveNotation): string {
   const parts = (start ?? '').split(' ');
   let black = !whiteToMove(start);
   let no = Number(parts[5]) > 0 ? Number(parts[5]) : 1;
   for (let i = 0; i < moves.length; i++) {
-    if (i === index) return black ? `${no}…${cardSan(moves[i], lang)}` : `${no}.${cardSan(moves[i], lang)}`;
+    if (i === index) return black ? `${no}…${cardSan(moves[i], lang, notation)}` : `${no}.${cardSan(moves[i], lang, notation)}`;
     if (black) no++;
     black = !black;
   }

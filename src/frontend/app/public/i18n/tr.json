@@ -7040,6 +7040,12 @@
       "prev": "Konuşmanın başına dön"
     }
   },
+  "moveNotation": {
+    "title": "Hamle yazımı",
+    "language": "Dile göre ({{example}})",
+    "figurine": "Taş sembolleri ({{example}})",
+    "english": "İngilizce ({{example}})"
+  },
   "boardLook": {
     "title": "Tahta ve taşlar",
     "open": "Tahta ve taşları seç",

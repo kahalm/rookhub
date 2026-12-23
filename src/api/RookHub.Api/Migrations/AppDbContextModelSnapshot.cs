@@ -10631,6 +10631,10 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<string>("MoveNotation")
+                        .HasMaxLength(12)
+                        .HasColumnType("varchar(12)");
+
                     b.Property<string>("PieceSet")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");

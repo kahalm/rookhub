@@ -7040,6 +7040,12 @@
       "prev": "Tillbaka till början av inlägget"
     }
   },
+  "moveNotation": {
+    "title": "Dragnotation",
+    "language": "Enligt språket ({{example}})",
+    "figurine": "Pjässymboler ({{example}})",
+    "english": "Engelska ({{example}})"
+  },
   "boardLook": {
     "title": "Bräde och pjäser",
     "open": "Välj bräde och pjäser",

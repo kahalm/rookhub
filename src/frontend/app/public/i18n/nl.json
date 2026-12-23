@@ -7040,6 +7040,12 @@
       "prev": "Terug naar het begin van de beurt"
     }
   },
+  "moveNotation": {
+    "title": "Zettennotatie",
+    "language": "Volgens de taal ({{example}})",
+    "figurine": "Stuksymbolen ({{example}})",
+    "english": "Engels ({{example}})"
+  },
   "boardLook": {
     "title": "Bord en stukken",
     "open": "Bord en stukken kiezen",

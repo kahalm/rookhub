@@ -108,7 +108,7 @@
         }
         @if (s().current(); as p) {
           <p class="where">
-            <b>{{ s().plyLabel(s().cursor()) }}</b> <span class="san" [class.bad]="p.illegal">{{ p.san | san }}</span>
+            <b>{{ s().plyLabel(s().cursor()) }}</b> <span class="san" [class.bad]="p.illegal">{{ p.san | san:'spoken' }}</span>
             @if (p.written) { <span class="muted small">{{ 'sheetEdit.written' | translate: { text: p.written } }}</span> }
             @if (p.match === 'inserted') { <span class="chip warn">{{ 'sheetEdit.notOnSheet' | translate }}</span> }
             @if (p.uncertain && !p.confirmed) { <span class="chip warn">{{ 'sheetEdit.uncertain' | translate }}</span> }
@@ -154,8 +154,8 @@
               <span class="muted small">{{ 'sheetEdit.options' | translate }}</span>
               @for (o of p.options; track o.uci) {
                 <button type="button" class="option" [class.chosen]="o.uci === p.uci" [disabled]="s().busy()" (click)="s().choose(o)">
-                  <b>{{ o.san | san }}</b> <span class="small">{{ 'sheetEdit.reach' | translate: { count: o.reach } }}</span>
-                  @if (o.preview.length) { <span class="small muted">→ {{ o.preview.join(' ') | san:'text' }}</span> }
+                  <b>{{ o.san | san:'spoken' }}</b> <span class="small">{{ 'sheetEdit.reach' | translate: { count: o.reach } }}</span>
+                  @if (o.preview.length) { <span class="small muted">→ {{ o.preview.join(' ') | san:'spokenText' }}</span> }
                 </button>
               }
             </div>

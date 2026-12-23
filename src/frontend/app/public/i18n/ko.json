@@ -7040,6 +7040,12 @@
       "prev": "이 발언의 처음으로"
     }
   },
+  "moveNotation": {
+    "title": "수 표기법",
+    "language": "언어에 따름 ({{example}})",
+    "figurine": "기물 기호 ({{example}})",
+    "english": "영어 ({{example}})"
+  },
   "boardLook": {
     "title": "보드와 기물",
     "open": "보드와 기물 선택",

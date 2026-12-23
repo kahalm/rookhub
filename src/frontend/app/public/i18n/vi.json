@@ -7040,6 +7040,12 @@
       "prev": "Về đầu lượt nói"
     }
   },
+  "moveNotation": {
+    "title": "Cách ghi nước đi",
+    "language": "Theo ngôn ngữ ({{example}})",
+    "figurine": "Ký hiệu quân cờ ({{example}})",
+    "english": "Tiếng Anh ({{example}})"
+  },
   "boardLook": {
     "title": "Bàn cờ & quân cờ",
     "open": "Chọn bàn cờ và quân cờ",

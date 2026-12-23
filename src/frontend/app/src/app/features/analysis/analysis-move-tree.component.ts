@@ -11,7 +11,8 @@ import { MoveTime, moveTimeTitle, spentText } from '../../shared/pgn-viewer/move
 import { GameClockTimes, clockTimesByNode } from './analysis-clock-times';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { AnalysisNode, MoveRow, MoveTableItem, VariationBlock, buildMoveTable, isMainline } from './analysis-tree';
-import { localizeSan } from '../../shared/chess/keyboard-move.util';
+import { localizeSan, localizeSanText } from '../../shared/chess/keyboard-move.util';
+import { figurineNotation, spokenNotation } from '../../shared/chess/san-notation';
 
 export type MoveTreeAction = 'star' | 'promote' | 'mainline' | 'delete';
 
@@ -71,6 +72,7 @@ const LONG_PRESS_SLOP_PX = 10;
                   @if (t.kind === 'move') {
                     <span class="vmove" [class.active]="t.node === current" [class.starred]="t.node.starred"
                           role="button" [attr.tabindex]="t.node === focusNode() ? 0 : -1" [attr.aria-current]="t.node === current ? 'step' : null"
+                          [attr.aria-label]="figurine() ? spokenVariationMove(t.node, t.label) : null"
                           (keydown)="onKey($event, t.node)"
                           (click)="pick(t.node)" (contextmenu)="onContextMenu($event, t.node)"
                           (pointerdown)="onPointerDown($event, t.node)" (pointermove)="onPointerMove($event)"
@@ -94,6 +96,7 @@ const LONG_PRESS_SLOP_PX = 10;
       } @else if (c) {
         <span class="cell move" [class.active]="c === current" [class.starred]="c.starred"
               role="button" [attr.tabindex]="c === focusNode() ? 0 : -1" [attr.aria-current]="c === current ? 'step' : null"
+              [attr.aria-label]="figurine() ? spokenCell(c) : null"
               (keydown)="onKey($event, c)"
               (click)="pick(c)" (contextmenu)="onContextMenu($event, c)"
               (pointerdown)="onPointerDown($event, c)" (pointermove)="onPointerMove($event)"
@@ -211,6 +214,29 @@ export class AnalysisMoveTreeComponent implements OnChanges, AfterViewChecked, O
   }
 
   private readonly cdr = inject(ChangeDetectorRef);
+
+  readonly figurine = figurineNotation;
+
+  /** `aria-label` eines Zugs der Hauptlinie bei Figurensymbolen — ersetzt den Inhalt, nennt also alles Sichtbare. */
+  spokenCell(node: AnalysisNode): string {
+    const time = this.times.get(node);
+    return this.spokenLabel(node, localizeSan(node.san, this.translate?.currentLang(), spokenNotation()),
+      time ? this.clockLabel(time) : null, this.inlineComments() ? '' : this.shown(node.comment));
+  }
+
+  /** Dasselbe für einen Variantenzug (`label` trägt die Zugnummer). */
+  spokenVariationMove(node: AnalysisNode, label: string): string {
+    return this.spokenLabel(node, localizeSanText(label, this.translate?.currentLang(), spokenNotation()),
+      null, this.shown(node.comment));
+  }
+
+  private spokenLabel(node: AnalysisNode, move: string, clock: string | null, comment: string): string {
+    const engine = !this.hideEngine();
+    return [
+      move + (node.glyph ?? '') + (engine ? node.verdict?.symbol ?? '' : ''),
+      node.evaluation, node.starred ? '★' : '', engine ? node.evalText : '', clock, comment,
+    ].filter(Boolean).join(' ');
+  }
 
   @Input({ required: true }) root!: AnalysisNode;
   /** Der Knoten, dessen Stellung auf dem Brett steht (die Wurzel = Ausgangsstellung). */

@@ -1,5 +1,6 @@
 import { Key } from 'chessground/types';
 import { LegalMove, legalMove, legalMoves, legalSans } from './legal-moves';
+import { MoveNotation, sanNotation } from './san-notation';
 
 /**
  * Zug-Eingabe per Tastatur (Codereview F2-004): ein getippter Zug — SAN („Nf3", „Sf3", „exd5", „e8=D", „O-O")
@@ -34,28 +35,37 @@ export function pieceLettersFor(lang: string | null | undefined): Readonly<Recor
   return LETTERS[(lang ?? '').split('-')[0].toLowerCase()] ?? EN;
 }
 
-/**
- * Die Gegenrichtung zur Anzeige: englisches SAN → Figurenbuchstaben der Oberflächensprache („Nf3" → „Sf3",
- * „e8=Q" → „e8=D"; ungarisch „Hf3"). Abgeleitet aus {@link LETTERS}, damit Eingabe und Anzeige dieselben
- * Buchstaben kennen; Sprachen ohne eigene Buchstaben bleiben englisch.
- */
-export function localizeSan(san: string, lang: string | null | undefined): string {
-  const letters = pieceLettersFor(lang);
+const FIGURINES: Readonly<Record<string, string>> = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
+
+/** Englischer Figurenbuchstabe → angezeigtes Zeichen; leer = bleibt englisch. */
+function shownLetters(lang: string | null | undefined, notation: MoveNotation): Readonly<Record<string, string>> {
+  if (notation === 'figurine') return FIGURINES;
   const toLocal: Record<string, string> = {};
-  for (const [local, en] of Object.entries(letters)) if (local !== en) toLocal[en] = local;
+  if (notation === 'english') return toLocal;
+  for (const [local, en] of Object.entries(pieceLettersFor(lang))) if (local !== en) toLocal[en] = local;
+  return toLocal;
+}
+
+/**
+ * Die Gegenrichtung zur Eingabe: englisches SAN → Anzeige in der gewählten Zugschreibweise (Vorgabe: das Signal
+ * `sanNotation`). „Wie die Sprache" nimmt die Buchstaben aus {@link LETTERS} („Nf3" → „Sf3", „e8=Q" → „e8=D";
+ * ungarisch „Hf3"), Figurensymbole sind in jeder Sprache gleich („♘f3"), englisch bleibt, wie es ist.
+ */
+export function localizeSan(san: string, lang: string | null | undefined, notation: MoveNotation = sanNotation()): string {
+  const toLocal = shownLetters(lang, notation);
   if (!Object.keys(toLocal).length) return san;
   return san
-    .replace(/^[QRBN](?=[a-h1-8x])/, p => toLocal[p] ?? p)
-    .replace(/=([QRBN])/, (_m, p: string) => '=' + (toLocal[p] ?? p));
+    .replace(/^[KQRBN](?=[a-h1-8x])/, p => toLocal[p] ?? p)
+    .replace(/=([KQRBN])/, (_m, p: string) => '=' + (toLocal[p] ?? p));
 }
 
 /** Figurenzug mit Zielfeld, nicht mitten in einem Wort (Spiegel von `PieceLetters.MoveRegex`). */
-const SAN_PIECE_MOVE = /(?<![\p{L}\p{N}])([QRBN])([a-h]?[1-8]?x?[a-h][1-8])(?![\p{L}\p{N}])/gu;
+const SAN_PIECE_MOVE = /(?<![\p{L}\p{N}])([KQRBN])([a-h]?[1-8]?x?[a-h][1-8])(?![\p{L}\p{N}])/gu;
 /** Umwandlungsfigur hinter „e8=" (Spiegel von `PieceLetters.PromotionRegex`). */
-const SAN_PROMOTION = /(?<=[a-h][1-8]=)[QRBN](?![\p{L}\p{N}])/gu;
+const SAN_PROMOTION = /(?<=[a-h][1-8]=)[KQRBN](?![\p{L}\p{N}])/gu;
 
 /**
- * Text mit Zügen in die Figurenbuchstaben der Sprache: reine Zugfolgen („1. e4 e5 2. Nf3", „12.Nf3 a6", „5…Nc6") ebenso
+ * Text mit Zügen in die gewählte Zugschreibweise (wie {@link localizeSan}): reine Zugfolgen („1. e4 e5 2. Nf3", „12.Nf3 a6", „5…Nc6") ebenso
  * wie Prosa („Nach 12.Nf3 Bxd5 13.Rxd5 …", „(23.Nxg6)"). Umgestellt wird nur ein VOLLSTÄNDIGES Zugmuster mit Zielfeld
  * („Nf3", „Nbd7", „R1e2", „Bxe4", „Qh4+") und die Umwandlung („e8=Q"), jeweils ohne Buchstabe/Ziffer davor oder dahinter —
  * „Bauer", „Remis", „Nach", „Bennet", „Restbedenkzeit" und „R4" (Runde 4) bleiben stehen. Dieselbe Regel wie
@@ -63,11 +73,9 @@ const SAN_PROMOTION = /(?<=[a-h][1-8]=)[QRBN](?![\p{L}\p{N}])/gu;
  * stellte die Funktion JEDES Wort um, das mit Q/R/B/N und a–h/1–8/x begann (Saisonbericht 2026-11-29: „Bauer" → „Lauer").
  * Ein U+2060 (Wortverbinder) vor einem Wort ist weder Buchstabe noch Ziffer und stört nichts.
  */
-export function localizeSanText(text: string, lang: string | null | undefined): string {
+export function localizeSanText(text: string, lang: string | null | undefined, notation: MoveNotation = sanNotation()): string {
   if (!text) return text;
-  const letters = pieceLettersFor(lang);
-  const toLocal: Record<string, string> = {};
-  for (const [local, en] of Object.entries(letters)) if (local !== en) toLocal[en] = local;
+  const toLocal = shownLetters(lang, notation);
   if (!Object.keys(toLocal).length) return text;
   return text
     .replace(SAN_PIECE_MOVE, (_m, p: string, rest: string) => (toLocal[p] ?? p) + rest)

@@ -39,7 +39,7 @@ export interface InlineBoardJump { line: readonly LiveMove[]; at: number; flippe
                 [attr.aria-label]="'playerCard.stepBack' | translate"><mat-icon>chevron_left</mat-icon></button>
         <span class="ib-move" aria-live="polite">
           @if (variation()) { <span class="ib-var">{{ 'games.summary.variation' | translate }}</span> }
-          @if (at() > 0) { {{ number() }}{{ san() | san }} } @else { <span class="ib-start">{{ 'gameAnalysis.startPosition' | translate }}</span> }
+          @if (at() > 0) { {{ number() }}{{ san() | san:'spoken' }} } @else { <span class="ib-start">{{ 'gameAnalysis.startPosition' | translate }}</span> }
         </span>
         <button mat-icon-button type="button" class="ib-forward" [disabled]="at() >= jump().line.length" (click)="step(1)"
                 [attr.aria-label]="'playerCard.stepForward' | translate"><mat-icon>chevron_right</mat-icon></button>

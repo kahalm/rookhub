@@ -7040,6 +7040,12 @@
       "prev": "Voltar ao início da intervenção"
     }
   },
+  "moveNotation": {
+    "title": "Notação dos lances",
+    "language": "Conforme o idioma ({{example}})",
+    "figurine": "Símbolos das peças ({{example}})",
+    "english": "Inglês ({{example}})"
+  },
   "boardLook": {
     "title": "Tabuleiro e peças",
     "open": "Escolher tabuleiro e peças",

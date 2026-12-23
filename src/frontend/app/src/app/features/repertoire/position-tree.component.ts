@@ -5,6 +5,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PositionTreeNode } from '../../core/repertoire.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { figurineNotation } from '../../shared/chess/san-notation';
 
 /**
  * Rendert den Repertoire-Zugbaum EINES Repertoires ab der gesuchten Stellung (Baummodus des
@@ -32,6 +33,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
         </button>
 
         <button class="pt-move" type="button" (click)="onMoveClick(node, ply, path)"
+                [attr.aria-label]="figurine() ? movePrefix(ply) + ' ' + (node.san | san:'spoken') : null"
                 [matTooltip]="(canPlay ? 'positionInReps.tree.playHint' : 'positionInReps.tree.expandHint') | translate">
           <span class="pt-no">{{ movePrefix(ply) }}</span>{{ node.san | san }}
         </button>
@@ -89,6 +91,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
   `]
 })
 export class PositionTreeComponent {
+  readonly figurine = figurineNotation;
   @Input() nodes: PositionTreeNode[] = [];
   /** Zugnummer der Stellung (FEN-Feld 6) — für die Nummerierung im Baum. */
   @Input() startMoveNumber = 1;

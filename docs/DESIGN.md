@@ -1347,8 +1347,14 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 ### 5.14 Notation
 
 - Angezeigte Züge laufen durch **`SanPipe`** (`shared/chess/san.pipe.ts`): `{{ san | san }}` für einen Zug,
-  `{{ line | san:'text' }}` für eine Zugfolge — Figurenbuchstaben der Oberflächensprache (deutsch/kroatisch
-  „Sf3“, ungarisch „Hf3“).
+  `{{ line | san:'text' }}` für eine Zugfolge.
+- **Zugschreibweise** (Einstellung in „Brett & Figuren“ und im Profil, `app-move-notation-select` mit Beispiel je Wert):
+  „Wie die Sprache“ (Vorgabe: Figurenbuchstaben der Oberflächensprache, deutsch/kroatisch „Sf3“, ungarisch „Hf3“),
+  Figurensymbole („♘f3“, für Weiß und Schwarz dieselben Zeichen) oder Englisch („Nf3“). Zustand ist das Signal
+  `sanNotation` (`shared/chess/san-notation.ts`); Pipe, `localizeSan` und `localizeSanText` folgen ihm von selbst.
+- **Vorleser** hören bei Figurensymbolen Buchstaben: `aria-label` und Live-Bereiche nehmen `san:'spoken'` /
+  `san:'spokenText'` bzw. `spokenNotation()` (ein sichtbarer Live-Bereich zeigt dann auch Buchstaben). Zugknöpfe der
+  Zuglisten und -bäume bekommen nur in diesem Modus ein `aria-label` mit allem, was der Knopf zeigt; sonst keines.
 - **Nie** für Eingabe, Speicherung, PGN-Export oder Schlüssel — dort bleibt Englisch.
 - Gilt für Zuglisten, Explorer, Repertoires, Punktepartie, Engine-Linien, Zugbaum, Analyse-Aufträge, Korrektur
   (0.750.0/0.750.1).
@@ -2344,6 +2350,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
 | 2026-12-23 | 1.200.0 | „Brett drehen“ auch an Karteikarten (Lernansicht), Diagrammen und kleinen Brettern der Partie-Zusammenfassung sowie im LeagueHub-Saisonbericht (Schlüsselmomente, Aufgaben) (5.12, 8.1) | Der Knopf fehlte an einigen Brettern | Nutzerwunsch 23.12. |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: statt „Linien wiederholen“ der Primärknopf „Ab hier trainieren“ mit Menü beider Arten (zuletzt benutzte zuerst); neue Seite „Stellungen üben“ (8.1) | Ab einer Stellung auch quer durch alle gewählten Repertoires üben, ohne Lernstand | Issue #6 |
 | 2026-12-23 | offen | Gesamtbaum: Primärknopf „Linien wiederholen“ unter dem Zugbaum, bei mehreren Repertoires Auswahlfenster mit „bis zu N Linien“ (8.1) | Aus dem Baum direkt die Linien dieser Stellung trainieren; die Zahl ist nur eine Obergrenze | Issue #6 |

@@ -7040,6 +7040,12 @@
       "prev": "回到本段发言开头"
     }
   },
+  "moveNotation": {
+    "title": "着法记谱",
+    "language": "随界面语言 ({{example}})",
+    "figurine": "棋子符号 ({{example}})",
+    "english": "英文 ({{example}})"
+  },
   "boardLook": {
     "title": "棋盘和棋子",
     "open": "选择棋盘和棋子",

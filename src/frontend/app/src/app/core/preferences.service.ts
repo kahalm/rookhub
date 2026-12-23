@@ -7,10 +7,13 @@ import { ThemeMode } from './theme-mode';
 import {
   UiPrefEntry, collectUiPrefChanges, commitUiPrefChanges, mergeUiPrefsFromProfile,
 } from './ui-prefs-sync';
+import { localStore, readRaw, writeRaw } from './local-json-store';
 import { registerLogoutFlush } from './logout-flush';
+import { MoveNotation, isMoveNotation, sanNotation, setSanNotation } from '../shared/chess/san-notation';
 
 const BOARD_THEME_KEY = 'rookhub_board_theme';
 const PIECE_SET_KEY = 'rookhub_piece_set';
+const MOVE_NOTATION_KEY = 'rookhub_move_notation';
 const PUZZLE_CONFIG_KEY = 'rookhub_puzzle_config';
 const BOOK_PUZZLE_CONFIG_KEY = 'rookhub_book_puzzle_config';
 const THEME_MODE_KEY = 'rookhub_theme_mode';
@@ -37,6 +40,8 @@ export interface ProfilePreferences {
   uiPrefs?: Record<string, UiPrefEntry> | null;
   /** Sprache der Partie-Zusammenfassungen (1.150.0, `SummaryLanguageService`): `null` = wie die Oberfläche; beim PUT `''` = zurücksetzen. */
   summaryLanguage?: string | null;
+  /** Zugschreibweise: `figurine`, `english`; `null` = wie die Sprache (beim PUT `language` = zurücksetzen). */
+  moveNotation?: string | null;
 }
 
 /** Aussehen des Bretts (Brett-Design + Figurensatz), gilt für jedes Brett der Oberfläche. */
@@ -56,6 +61,8 @@ export class PreferencesService {
   set boardTheme(v: string) { this.lookState.update(l => ({ ...l, boardTheme: v })); }
   get pieceSet(): string { return this.lookState().pieceSet; }
   set pieceSet(v: string) { this.lookState.update(l => ({ ...l, pieceSet: v })); }
+  /** Zugschreibweise: der Zustand ist das Modul-Signal `sanNotation`; geschrieben wird es nur hier. */
+  get moveNotation(): MoveNotation { return sanNotation(); }
   stockfishDepth = 16;
   puzzleDifficulty = 'normal';
   bookStockfishDepth = 16;
@@ -118,6 +125,8 @@ export class PreferencesService {
   private loadFromLocalStorage(): void {
     try { this.boardTheme = localStorage.getItem(BOARD_THEME_KEY) || 'brown'; } catch {}
     try { this.pieceSet = localStorage.getItem(PIECE_SET_KEY) || 'cburnett'; } catch {}
+    const n = readRaw(localStore(), MOVE_NOTATION_KEY);
+    setSanNotation(isMoveNotation(n) ? n : 'language');
     try {
       const tm = localStorage.getItem(THEME_MODE_KEY);
       if (tm === 'fixed' || tm === 'random' || tm === 'crazy') this.themeMode = tm;
@@ -223,6 +232,10 @@ export class PreferencesService {
         this.pieceSet = profile.pieceSet;
         try { localStorage.setItem(PIECE_SET_KEY, profile.pieceSet); } catch {}
       }
+      // `null` heißt „wie die Sprache" und überschreibt deshalb auch einen alten Gerätewert.
+      if (profile.moveNotation !== undefined) {
+        this.storeMoveNotation(isMoveNotation(profile.moveNotation) ? profile.moveNotation : 'language');
+      }
       if (profile.stockfishDepth != null) {
         this.stockfishDepth = this.clampDepth(profile.stockfishDepth);
         this.savePuzzleConfigLocal();
@@ -248,6 +261,16 @@ export class PreferencesService {
     this.pieceSet = set;
     try { localStorage.setItem(PIECE_SET_KEY, set); } catch {}
     this.saveToServer({ pieceSet: set });
+  }
+
+  setMoveNotation(notation: MoveNotation): void {
+    this.storeMoveNotation(notation);
+    this.saveToServer({ moveNotation: notation });
+  }
+
+  private storeMoveNotation(notation: MoveNotation): void {
+    setSanNotation(notation);
+    writeRaw(localStore(), MOVE_NOTATION_KEY, notation);
   }
 
   setThemeMode(mode: ThemeMode): void {

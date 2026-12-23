@@ -8503,6 +8503,12 @@
       "deleteFailed": "Das hat nicht geklappt."
     }
   },
+  "moveNotation": {
+    "title": "Zugschreibweise",
+    "language": "Wie die Sprache ({{example}})",
+    "figurine": "Figurensymbole ({{example}})",
+    "english": "Englisch ({{example}})"
+  },
   "boardLook": {
     "title": "Brett & Figuren",
     "open": "Brett und Figuren einstellen",

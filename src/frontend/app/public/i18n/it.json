@@ -7040,6 +7040,12 @@
       "prev": "Torna all’inizio dell’intervento"
     }
   },
+  "moveNotation": {
+    "title": "Notazione delle mosse",
+    "language": "Secondo la lingua ({{example}})",
+    "figurine": "Simboli dei pezzi ({{example}})",
+    "english": "Inglese ({{example}})"
+  },
   "boardLook": {
     "title": "Scacchiera e pezzi",
     "open": "Scegli scacchiera e pezzi",

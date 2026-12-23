@@ -149,10 +149,10 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
             </div>
             @if (current(); as s) {
               <div class="current" aria-live="polite">
-                @if (s.move) { <strong class="cur-move">{{ s.move | san }}</strong> }
+                @if (s.move) { <strong class="cur-move">{{ s.move | san:'spoken' }}</strong> }
                 @if (s.comment) { <p>{{ s.comment }}</p> }
                 @if (s.quote) { <p class="quote">{{ 'trainingVideos.quote' | translate: { text: s.quote } }}</p> }
-                @if (s.variations) { <p class="variations"><span class="lbl">{{ 'trainingVideos.drill.variations' | translate }}:</span> {{ s.variations | san: 'text' }}</p> }
+                @if (s.variations) { <p class="variations"><span class="lbl">{{ 'trainingVideos.drill.variations' | translate }}:</span> {{ s.variations | san: 'spokenText' }}</p> }
               </div>
             }
           </div>

@@ -17,6 +17,7 @@ import { MistakeLiveEvalComponent } from './mistake-live-eval.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
+import { sanNotation } from '../../shared/chess/san-notation';
 
 /**
  * „Eigene Fehler nachspielen" — die Leiste am Brett der Partie-Seite (seit 0.969.0 am breiten Bildschirm RECHTS
@@ -273,7 +274,7 @@ export class MistakesTrainerComponent {
 
   /** Tipps zur Aufgabe, dieselben wie beim Puzzle: zum Bestzug der Analyse aus der Stellung VOR dem Fehler. */
   hints(m: Mistake): string[] {
-    const key = `${m.gameId ?? ''}:${m.ply}:${this.translate.currentLang() ?? ''}`;
+    const key = `${m.gameId ?? ''}:${m.ply}:${this.translate.currentLang() ?? ''}:${sanNotation()}`;
     let h = this.hintCache.get(key);
     if (!h) {
       h = buildStagedHints(classifyMoveFromFen(m.fenBefore, m.bestUci), (k, p) => this.translate.instant(k, p), this.translate.currentLang());

@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { PreferencesService } from './preferences.service';
 import { AuthService } from './auth.service';
+import { sanNotation, setSanNotation } from '../shared/chess/san-notation';
 
 describe('PreferencesService', () => {
   let httpMock: HttpTestingController;
@@ -26,7 +27,43 @@ describe('PreferencesService', () => {
     auth.isLoggedIn = false;
   });
 
-  afterEach(() => { httpMock?.verify(); localStorage.clear(); });
+  afterEach(() => { httpMock?.verify(); localStorage.clear(); setSanNotation('language'); });
+
+  it('Zugschreibweise: Gerätewert beim Start, ungültiger = wie die Sprache', () => {
+    localStorage.setItem('rookhub_move_notation', 'figurine');
+    expect(make().moveNotation).toBe('figurine');
+    TestBed.resetTestingModule();
+    localStorage.setItem('rookhub_move_notation', 'quatsch');
+    expect(make().moveNotation).toBe('language');
+    expect(sanNotation()).toBe('language');
+  });
+
+  it('setMoveNotation schreibt Signal und Gerät, angemeldet auch das Profil', () => {
+    const svc = make();
+    svc.setMoveNotation('english');
+    expect(sanNotation()).toBe('english');
+    expect(localStorage.getItem('rookhub_move_notation')).toBe('english');
+    httpMock.expectNone('/api/profile');
+    auth.isLoggedIn = true;
+    svc.setMoveNotation('figurine');
+    const req = httpMock.expectOne('/api/profile');
+    expect(req.request.body).toEqual({ moveNotation: 'figurine' });
+    req.flush(null, { status: 500, statusText: 'x' });
+    expect(svc.moveNotation).toBe('figurine');
+  });
+
+  it('loadFromServer übernimmt die Zugschreibweise; null im Profil überschreibt den Gerätewert', () => {
+    auth.isLoggedIn = true;
+    localStorage.setItem('rookhub_move_notation', 'english');
+    const svc = make();
+    svc.loadFromServer();
+    httpMock.expectOne('/api/profile').flush({ moveNotation: 'figurine' });
+    expect(svc.moveNotation).toBe('figurine');
+    svc.loadFromServer();
+    httpMock.expectOne('/api/profile').flush({ moveNotation: null });
+    expect(svc.moveNotation).toBe('language');
+    expect(localStorage.getItem('rookhub_move_notation')).toBe('language');
+  });
 
   it('uses defaults when localStorage is empty', () => {
     const svc = make();

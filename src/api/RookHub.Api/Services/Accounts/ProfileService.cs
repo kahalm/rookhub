@@ -132,6 +132,14 @@ public class ProfileService
         if (dto.SummaryLanguage != null)
             profile.SummaryLanguage = dto.SummaryLanguage.Trim().Length == 0 ? null
                 : SummaryLanguages.Normalize(dto.SummaryLanguage) ?? throw new ArgumentException("Unsupported summary language.");
+        if (dto.MoveNotation != null)
+            profile.MoveNotation = dto.MoveNotation.Trim().ToLowerInvariant() switch
+            {
+                "" or "language" => null,
+                "figurine" => "figurine",
+                "english" => "english",
+                _ => throw new ArgumentException("Unsupported move notation."),
+            };
         // Spielweise / Kurs-Sprache: je Schlüssel zusammenführen statt ersetzen (wirft ArgumentException → 400).
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         if (dto.SolveModes != null)
@@ -405,6 +413,7 @@ public class ProfileService
         PuzzleDifficulty = user.Profile?.PuzzleDifficulty,
         BookStockfishDepth = user.Profile?.BookStockfishDepth,
         SummaryLanguage = user.Profile?.SummaryLanguage,
+        MoveNotation = user.Profile?.MoveNotation,
         SolveModes = ProfileChoiceMaps.Read<SolveModeEntryDto>(user.Profile?.SolveModesJson),
         CourseLanguages = ProfileChoiceMaps.Read<CourseLanguageEntryDto>(user.Profile?.CourseLanguagesJson),
         UiPrefs = ProfileChoiceMaps.Read<UiPrefEntryDto>(user.Profile?.UiPrefsJson)
