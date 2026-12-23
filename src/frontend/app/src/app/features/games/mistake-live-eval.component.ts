@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AnalysisEngineService } from '../analysis/analysis-engine.service';
 import { uciLineToSan } from '../analysis/engine-lines.util';
 import { formatEval } from './game-review.util';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /** Kann dieser Browser Stockfish (WASM im Worker) überhaupt rechnen? Sonst bleibt der Hinweis ohne Live-Wert. */
 export function browserEngineAvailable(): boolean {
@@ -36,11 +37,11 @@ interface LiveEvalView { evalText: string; depth: number; reply: string; }
   selector: 'app-mistake-live-eval',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, SanPipe],
   template: `
     @if (!failed()) {
       @if (view(); as v) {
-        <span class="live-eval">{{ 'games.mistakes.liveEval' | translate: { eval: v.evalText, depth: v.depth } }}@if (v.reply) {<span class="reply"> · {{ 'games.mistakes.liveEvalReply' | translate: { move: v.reply } }}</span>}</span>
+        <span class="live-eval">{{ 'games.mistakes.liveEval' | translate: { eval: v.evalText, depth: v.depth } }}@if (v.reply) {<span class="reply"> · {{ 'games.mistakes.liveEvalReply' | translate: { move: (v.reply | san:'text') } }}</span>}</span>
       } @else {
         <span class="live-eval pending">{{ 'games.mistakes.liveEvalPending' | translate }}</span>
       }

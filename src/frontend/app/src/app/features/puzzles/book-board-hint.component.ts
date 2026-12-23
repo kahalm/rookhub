@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /**
  * Hinweiszeile unter dem Brett des Buch-Lösers (Zerlegung Z18): Visualisierungs-Countdown, Zugrecht bzw. die
@@ -10,7 +11,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
  */
 @Component({
   selector: 'app-book-board-hint',
-  imports: [MatIconModule, TranslatePipe, IconLabelDirective],
+  imports: [MatIconModule, TranslatePipe, SanPipe, IconLabelDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './book-board-hint.component.html',
   styleUrl: './book-board-hint.component.scss',

@@ -27,9 +27,10 @@ public sealed class UserCourseVideoListTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 
-    private UserCourseVideoListService Lists() => new(_db);
+    private UserCourseVideoListService Lists() => new(_db, Numbers());
+    private CourseVideoNumberStore Numbers() => new(_db, Microsoft.Extensions.Logging.Abstractions.NullLogger<CourseVideoNumberStore>.Instance);
     private UserCourseVideoCacheService Cache() => new(_db,
-        new ChessableProxyService(new HttpClient(_piratechess) { BaseAddress = new Uri("http://pc:8080") }), Lists());
+        new ChessableProxyService(new HttpClient(_piratechess) { BaseAddress = new Uri("http://pc:8080") }), Lists(), Numbers());
 
     private sealed class CacheStub : HttpMessageHandler
     {

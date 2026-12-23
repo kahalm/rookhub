@@ -72,6 +72,7 @@ import { apiErrorText } from '../../core/api-error';
 import { EvalPeekComponent } from './eval-peek.component';
 import { StartRoomButtonComponent } from './room/start-room-button.component';
 import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -81,7 +82,7 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatTooltipModule, TranslatePipe, AnalysisBoardComponent, AnalysisEngineCardComponent, PositionSetupComponent,
+    MatTooltipModule, TranslatePipe, SanPipe, AnalysisBoardComponent, AnalysisEngineCardComponent, PositionSetupComponent,
     PositionLookupTabsComponent, OpeningExplorerComponent, PositionMenuComponent, MarkPositionButtonComponent, AnalysisMoveTreeComponent,
     IconLabelDirective, MaiaSparringCardComponent, TablebasePanelComponent, LineStudyCardComponent,
     CalcAnnotateCardComponent, AnalysisGameActionsComponent, LoadErrorComponent, HelpHintComponent, EvalPeekComponent,

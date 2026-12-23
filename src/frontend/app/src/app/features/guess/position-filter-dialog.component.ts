@@ -20,6 +20,7 @@ import { OpeningMove, OpeningTreeService } from './opening-tree.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { normalizeFen } from '../repertoire/position-filter.util';
 import { completeFen } from './fen-input.util';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /** Was der Aufrufer mitgeben kann (1.136.0): eine Ausgangsstellung — vom Analysebrett über `/guess?fen=` — und die
  *  Quelle, mit der der Dialog startet. */
@@ -46,7 +47,7 @@ export interface PositionFilterDialogData {
   selector: 'app-position-filter-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatButtonToggleModule,
-    MatIconModule, MatProgressBarModule, MatFormFieldModule, MatInputModule, RouterLink, TranslatePipe,
+    MatIconModule, MatProgressBarModule, MatFormFieldModule, MatInputModule, RouterLink, TranslatePipe, SanPipe,
     ChessBoardComponent, IconLabelDirective],
   template: `
     <h2 mat-dialog-title>{{ 'guess.tree.title' | translate }}</h2>
@@ -98,7 +99,7 @@ export interface PositionFilterDialogData {
               <button mat-icon-button type="button" (click)="clearFen()"
                       [appIconLabel]="'guess.tree.toInitial' | translate"><mat-icon>restart_alt</mat-icon></button>
             }
-            <span class="line">{{ lineText || ((fenMode ? 'guess.tree.fenPosition' : 'guess.tree.startPosition') | translate) }}</span>
+            <span class="line">{{ (lineText | san:'text') || ((fenMode ? 'guess.tree.fenPosition' : 'guess.tree.startPosition') | translate) }}</span>
           </div>
         </div>
 
@@ -118,7 +119,7 @@ export interface PositionFilterDialogData {
             <div class="mlist">
               @for (m of moves; track m.san) {
                 <button type="button" class="mv" (click)="play(m)" [disabled]="loadingTree">
-                  <span class="san">{{ m.san }}</span>
+                  <span class="san">{{ m.san | san }}</span>
                   <span class="cnt">{{ m.games | number }}</span>
                   <span class="bar"><i [style.width.%]="share(m)"></i></span>
                 </button>

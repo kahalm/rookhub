@@ -875,6 +875,10 @@ describe('GameReviewComponent', () => {
       expect(cmp.disagreements().map(d => d.ply)).toEqual([0]);
       expect(el.querySelector('.dis-title')?.textContent).toContain('games.review.disagree');
       expect(el.querySelector('.dis-move')?.textContent?.trim()).toBe('1. e4');
+      spyOn(cmp, 'disagreeLabel').and.returnValue('12. Bxf7+');
+      TestBed.inject(TranslateService).use('de');
+      fixture.detectChanges();
+      expect(el.querySelector('.dis-move')?.textContent?.trim()).toBe('12. Lxf7+');
       expect(cmp.marks().find(m => m.ply === 0)?.kind).toBe('disagree');
 
       const jumped: number[] = [];

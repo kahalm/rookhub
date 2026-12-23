@@ -2446,6 +2446,30 @@ async function renderAnalysis(params: Record<string, string> = {}, lang?: string
   return fixture;
 }
 
+// DESIGN 5.14: Zugwahl und Sprungknöpfe der Sterne in den Figurenbuchstaben der Oberflächensprache.
+describe('AnalysisComponent Figurenbuchstaben', () => {
+  it('Zugwahl beim Blättern und Sterne zeigen Sf3/Lc4, die Beschriftung im Code bleibt englisch', async () => {
+    const fixture = await renderAnalysis({ pgn: '1. e4 e5 2. Nf3 (2. Bc4) *' }, 'de');
+    const c: any = fixture.componentInstance;
+    const el = fixture.nativeElement as HTMLElement;
+    const e5 = c.root.children[0].children[0];
+    c.goToNode(e5.children[0]);
+    c.toggleStar();
+    c.goToNode(e5);
+    c.nextChoice = { options: e5.children, index: 0 };
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const texts = (sel: string) => [...el.querySelectorAll(sel)].map(b => b.textContent!.trim());
+    expect(texts('.star-jumps .jump')).toEqual([jasmine.stringMatching(/Sf3$/)] as never);
+    const options = texts('.next-choice-opt');
+    expect(options.length).toBe(2);
+    expect(options[0]).toContain('Sf3');
+    expect(options[1]).toContain('Lc4');
+    expect(c.starLabel(e5.children[0])).toContain('Nf3');
+    fixture.destroy();
+  });
+});
+
 // Wunsch 2026-11-28: „wenn der Titel der Partie bekannt ist, oben statt nur ‚Analyse'".
 describe('AnalysisComponent Partie-Titel im Kopf', () => {
   const PGN = '[Event "Tata Steel"]\n[Round "3"]\n[Date "2024.01.20"]\n[White "Gukesh D"]\n[Black "Carlsen, Magnus"]\n'

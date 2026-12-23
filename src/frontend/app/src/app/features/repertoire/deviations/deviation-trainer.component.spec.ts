@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -199,6 +200,18 @@ describe('DeviationTrainerComponent (Abweichungen trainieren, 0.892.0)', () => {
     c.ngOnDestroy();
     tick(5000);
   }));
+
+  it('Nachbetrachtung: die Engine-Linie in den Figurenbuchstaben der Oberflächensprache (DESIGN 5.14)', () => {
+    const c = setup({ deviations: 'prep:42', color: 'w' });
+    http.expectOne(() => true).flush(ANSWER);
+    c.session.phase = 'END';
+    spyOnProperty(c, 'reviewEngineRunning').and.returnValue(true);
+    spyOnProperty(c, 'reviewBestLine').and.returnValue('2. Nf3 Nc6 3. Bb5');
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    german();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.review-eval + p')!.textContent).toBe('2. Sf3 Sc6 3. Lb5');
+    c.ngOnDestroy();
+  });
 
   it('d10-rk-abweichungen-von-des-gegners: mit Namen bleibt der Name in allen Sätzen', () => {
     const c = setup({ deviations: 'prep:42', color: 'w', name: 'Musterfrau' });

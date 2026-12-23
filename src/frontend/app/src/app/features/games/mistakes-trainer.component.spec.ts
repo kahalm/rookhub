@@ -65,6 +65,28 @@ describe('MistakesTrainerComponent', () => {
     expect(hint()).toBeNull();
   });
 
+  it('Oberfläche Deutsch: alle Sätze nennen die Züge mit deutschen Figurenbuchstaben (DESIGN 5.14)', () => {
+    const { fixture, session, el } = setup({ ...task, acceptUci: ['g1f3', 'b1c3', 'f1c4'], acceptSan: ['Nf3', 'Nc3', 'Bc4'] });
+    const tr = TestBed.inject(TranslateService);
+    tr.setTranslation('de', {
+      puzzles: { hints: { t3Move: 'Spiele {{move}}.' } },
+      games: { mistakes: { prompt: 'Gespielt: {{san}}', wrong: 'Nicht {{san}}', right: 'Richtig: {{san}}', shown: 'Besser: {{san}}', alsoGood: 'Auch gut: {{moves}}',
+        rightEquivalent: '{{san}} geht auch, am besten {{best}}', cost: '{{san}} kostet {{percent}}', triedEval: 'Nach {{san}}: {{eval}}' } } });
+    tr.use('de');
+    const line = () => { fixture.detectChanges(); return el.textContent!.replace(/\s+/g, ' '); };
+    expect(line()).toContain('Gespielt: Dh5');
+    for (let i = 0; i < 3; i++) { el.querySelector<HTMLButtonElement>('button.hint')!.click(); fixture.detectChanges(); }
+    expect(line()).toContain('Spiele Sf3.');
+    session.onMove({ from: 'd1', to: 'h5', san: 'Qh5', fen: 'nach Qh5' });
+    expect(line()).toContain('Nicht Dh5');
+    session.showSolution();
+    expect(line()).toContain('Besser: Sf3');
+    expect(line()).toContain('Auch gut: Sc3, Lc4');
+    expect(line()).toContain('Dh5 kostet');
+    expect(line()).not.toMatch(/\b[NQB][a-h]\d/);
+    expect(session.tried()).toBe('Qh5');   // die Sitzung selbst rechnet weiter englisch
+  });
+
   it('daneben: Bewertung des Fehlversuchs und der Knopf „Analysieren"', () => {
     const { fixture, session, el } = setup();
     let analyzed = 0;

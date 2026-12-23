@@ -53,7 +53,7 @@
               @for (o of c.options; track o; let i = $index) {
                 <button type="button" role="option" class="next-choice-opt" [class.sel]="i === c.index"
                         [attr.aria-selected]="i === c.index" (click)="pickNext(o)">
-                  {{ moveLabel(o) }}@if (i === 0) {<span class="next-choice-main">{{ 'analysis.nextChoiceMain' | translate }}</span>}
+                  {{ moveLabel(o) | san:'text' }}@if (i === 0) {<span class="next-choice-main">{{ 'analysis.nextChoiceMain' | translate }}</span>}
                 </button>
               }
             </div>
@@ -177,7 +177,7 @@
             <div class="star-jumps" [attr.aria-label]="'analysis.star.jumps' | translate">
               <mat-icon class="star-icon">star</mat-icon>
               @for (n of starredList; track n) {
-                <button type="button" class="jump" [class.active]="n === currentNode" (click)="goToNode(n)">{{ starLabel(n) }}</button>
+                <button type="button" class="jump" [class.active]="n === currentNode" (click)="goToNode(n)">{{ starLabel(n) | san:'text' }}</button>
               }
             </div>
           }

@@ -88,7 +88,7 @@
                 @if (card.chapter) { <span class="fc-chapter">{{ card.chapter }}</span> }
               </div>
               <div class="fc-study-back">
-                @if (card.notation) { <p class="fc-notation">{{ card.notation }}</p> }
+                @if (card.notation) { <p class="fc-notation">{{ card.notation | san:'text' }}</p> }
                 @if (card.closing) { <p class="fc-closing">{{ card.closing }}</p> }
                 @else if (!card.notation) { <p class="fc-closing fc-closing--empty">{{ 'courses.flashcards.noText' | translate }}</p> }
               </div>
@@ -142,7 +142,7 @@
                 @if (card.chapter) { <span class="fc-chapter">{{ card.chapter }}</span> }
               </div>
               @if (card.notation) {
-                <p class="fc-notation">{{ card.notation }}</p>
+                <p class="fc-notation">{{ card.notation | san:'text' }}</p>
               }
               @if (card.closing) {
                 <p class="fc-closing">{{ card.closing }}</p>

@@ -29,6 +29,7 @@ import { TrainerReviewEngine, readReviewEngineOn, saveReviewEngineOn } from '../
 import { DEFAULT_THRESHOLD_CP, DeviationJudge, THRESHOLD_OPTIONS } from './deviation-judge';
 import { DeviationSession, linesOf } from './deviation-session';
 import { titleHintQuery } from '../../analysis/analysis-title.util';
+import { SanPipe } from '../../../shared/chess/san.pipe';
 
 /** Schwelle „gut" in Zentibauern — je Gerät (Vorgabe 30). */
 export const DEVIATION_THRESHOLD_KEY = 'rookhub_deviation_threshold';
@@ -49,7 +50,7 @@ function readThreshold(): number {
   selector: 'app-deviation-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, PuzzleBoardComponent,
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
     IconLabelDirective, LoadErrorComponent],
   templateUrl: './deviation-trainer.component.html',
   styleUrls: ['./deviation-trainer.component.scss'],
