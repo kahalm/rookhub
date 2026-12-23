@@ -81,6 +81,7 @@ public static partial class DomainServicesSetup
     {
         services.AddScoped<RepertoireService>();
         services.AddScoped<RepertoireWriteTargetService>();
+        services.AddScoped<RepertoireOwnLinesService>();
         // Kurs einer anderen Lernseite (chessiverse.com) als Repertoire, von RepCheck geschickt (POST /api/extension/course-import).
         services.AddScoped<ExternalCourseImportService>();
         // Teil-Uploads von course-import (1.177.0): Teile bis zum letzten im Speicher, über Anfragen hinweg.

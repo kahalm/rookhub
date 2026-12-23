@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
+using RookHub.Api.Services.Chessable;
 using RookHub.Api.Models;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Repertoires;
@@ -74,6 +75,78 @@ public class RepertoireOwnLinesSqlTests(RepertoireOwnLinesSqlFixture fixture) : 
 
         await using var fresh = fixture.Schema.NewContext();
         Assert.All(await fresh.Repertoires.ToListAsync(), r => Assert.Equal(new DateTime(2020, 1, 1), r.UpdatedAt));
+    }
+
+    private static async Task<(int UserId, int RepertoireId)> WriteTargetAsync(RookHub.Api.Data.AppDbContext db)
+    {
+        var user = new AppUser { Username = "own", PasswordHash = "x" };
+        var rep = new Repertoire { User = user, Name = "Italienisch", WriteTarget = RepertoireWriteTarget.White };
+        db.Repertoires.Add(rep);
+        await db.SaveChangesAsync();
+        return (user.Id, rep.Id);
+    }
+
+    private static async Task<OwnLineResultDto> SaveAsync(RookHub.Api.Data.AppDbContext db, int userId, int repertoireId,
+        params string[] moves)
+    {
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var notifications = new NotificationService(db);
+        var repertoires = new RepertoireService(db, new RepertoireAnalyzeService(db, cache), new FriendService(db, notifications), notifications);
+        return await new RepertoireOwnLinesService(db, repertoires)
+            .SaveAsync(userId, repertoireId, new SaveOwnLineDto { Moves = [.. moves], Color = "w" });
+    }
+
+    /// <summary>Zwei Geräte speichern gleichzeitig: die Zeilensperre reiht sie, beide Linien stehen in der EINEN Datei.</summary>
+    [MySqlFact]
+    public async Task OwnLines_TwoSavesAtOnce_KeepBothLines_OnMariaDb()
+    {
+        int userId, repertoireId;
+        await using (var db = fixture.Schema.NewContext()) (userId, repertoireId) = await WriteTargetAsync(db);
+        string[][] lines = [["e4", "e5"], ["d4", "d5"], ["c4", "e5"], ["Nf3", "d5"]];
+
+        await Task.WhenAll(lines.Select(async moves =>
+        {
+            await using var db = fixture.Schema.NewContext();
+            Assert.Equal("added", (await SaveAsync(db, userId, repertoireId, moves)).Result);
+        }));
+
+        await using var check = fixture.Schema.NewContext();
+        var file = Assert.Single(await check.RepertoireFiles.Where(f => f.RepertoireId == repertoireId).ToListAsync());
+        Assert.True(file.IsOwnLines);
+        Assert.All(new[] { "1. e4 e5 *", "1. d4 d5 *", "1. c4 e5 *", "1. Nf3 d5 *" }, m => Assert.Contains(m, file.PgnContent));
+    }
+
+    /// <summary>Verlängern zieht Lernstand und Markierung um; der eindeutige Index auf (Nutzer, Repertoire, Schlüssel) hält,
+    /// auch wenn es den neuen Schlüssel schon gibt.</summary>
+    [MySqlFact]
+    public async Task OwnLines_Extending_MovesLineState_OnMariaDb()
+    {
+        var oldKey = ChessableTrainedLineService.LineKeyFromSans(["e4", "e5"]);
+        var newKey = ChessableTrainedLineService.LineKeyFromSans(["e4", "e5", "Nf3"]);
+        int userId, repertoireId, otherId;
+        await using (var db = fixture.Schema.NewContext())
+        {
+            (userId, repertoireId) = await WriteTargetAsync(db);
+            await SaveAsync(db, userId, repertoireId, "e4", "e5");
+            var other = new AppUser { Username = "friend", PasswordHash = "x" };
+            db.AppUsers.Add(other);
+            await db.SaveChangesAsync();
+            otherId = other.Id;
+            db.RepertoireCardStates.AddRange(
+                new RepertoireCardState { UserId = userId, RepertoireId = repertoireId, CardKey = oldKey, Level = 4, InPool = true },
+                new RepertoireCardState { UserId = otherId, RepertoireId = repertoireId, CardKey = oldKey, Level = 2, InPool = true },
+                new RepertoireCardState { UserId = otherId, RepertoireId = repertoireId, CardKey = newKey, Level = 7, InPool = true });
+            db.RepertoireFlashcardMarks.Add(new RepertoireFlashcardMark { UserId = userId, RepertoireId = repertoireId, LineKey = oldKey });
+            await db.SaveChangesAsync();
+        }
+
+        await using (var db = fixture.Schema.NewContext())
+            Assert.Equal(new OwnLineResultDto("extended", newKey), await SaveAsync(db, userId, repertoireId, "e4", "e5", "Nf3"));
+
+        await using var check = fixture.Schema.NewContext();
+        var cards = await check.RepertoireCardStates.OrderBy(c => c.UserId).ToListAsync();
+        Assert.Equal(new[] { (userId, newKey, 4), (otherId, newKey, 7) }, cards.Select(c => (c.UserId, c.CardKey, c.Level)));
+        Assert.Equal(newKey, Assert.Single(await check.RepertoireFlashcardMarks.ToListAsync()).LineKey);
     }
 
     /// <summary>Die eigene Datei zählt weder für „veraltet" noch für die Bereinigung.</summary>

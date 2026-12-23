@@ -66,6 +66,13 @@ public class RepertoireService
         foreach (var rid in ids) _positionLookup.Invalidate(rid);
     }
 
+    /// <summary>Nach einer Änderung am Inhalt eines Repertoires von außerhalb: dieselben Caches wie nach einem Hochladen.</summary>
+    public async Task InvalidateContentCachesAsync(int userId, int repertoireId)
+    {
+        InvalidateCaches(userId);
+        await InvalidateRecipientPositionCachesAsync(repertoireId);
+    }
+
     /// <summary>Gehört das Repertoire dem User? (Schreib-/Verwaltungs-Rechte — nur der Besitzer.)</summary>
     public Task<bool> IsOwnerAsync(int repertoireId, int userId)
         => _db.Repertoires.AnyAsync(r => r.Id == repertoireId && r.UserId == userId);
