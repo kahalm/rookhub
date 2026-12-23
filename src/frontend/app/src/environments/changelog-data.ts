@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.196.2', date: '2026-12-23', changes: [
+      {
+        en: 'Moves now use the piece letters of the interface language in the places that were still English: repertoire tree, trainer and hole finder, analysis board, endgame database, calculation mode, mistake trainer, guess-the-move, flashcards, e-book board, game reconstruction and puzzle hints. This affects German, Croatian and Hungarian; input and PGN stay English.',
+        de: 'Züge stehen jetzt auch dort in den Figurenbuchstaben der Oberflächensprache („Sf3“ statt „Nf3“), wo sie bisher englisch waren: Repertoire-Baum, -Trainer und Lochfinder, Analysebrett, Endspiel-Datenbank, Kalkulations-Modus, Fehlertrainer, Punktepartie, Karteikarten, E-Book-Brett, Partie-Rekonstruktion und Puzzle-Tipps. Das betrifft Deutsch, Kroatisch und Ungarisch; Eingabe und PGN bleiben englisch.',
+      },
+    ],
+  },
+  {
     version: '1.196.1', date: '2026-12-23', changes: [
       {
         en: 'Documentation only: the working rules for contributors and tools were brought up to date (deployment, parallel working copies, design review). Nothing changes in the app.',
