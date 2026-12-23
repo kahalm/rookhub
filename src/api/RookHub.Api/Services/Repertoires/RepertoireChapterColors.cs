@@ -73,6 +73,16 @@ internal static class RepertoireChapterColors
             return res;
         }
 
+        /// <summary>Nur was FESTSTEHT: eigene Festlegung oder die Mehrheit der <c>[ChessableColor]</c>-Köpfe. <c>null</c> = das
+        /// Kapitel gibt es, seine Farbe wäre aber aus dem letzten Halbzug geraten. Der Trainer braucht eine Seite und rät weiter
+        /// (<see cref="Resolve"/>); wer Linien nach Farbe WEGLÄSST, nimmt diese Fassung (Issue #2).</summary>
+        public Dictionary<string, char?> Settled(IReadOnlyDictionary<string, char> overrides)
+        {
+            var res = _agg.ToDictionary(x => x.Key, x => Majority(x.Value.HeaderW, x.Value.HeaderB), StringComparer.Ordinal);
+            foreach (var (k, v) in overrides) res[k] = v;
+            return res;
+        }
+
         private static char? Majority(int white, int black) => white > black ? 'w' : black > white ? 'b' : null;
     }
 }
