@@ -48,6 +48,12 @@ ROOKHUB_TEST_MYSQL="server=127.0.0.1;port=3399;user=root;password=test" dotnet t
 docker stop rookhub-test-db
 ```
 
+**Wenig Arbeitsspeicher:** Beim Übersetzen der API braucht der Compiler wegen der vielen Migrationen mehrere GB. In einer kleinen Docker-VM kann der Bau deshalb abbrechen oder sehr lange dauern. Für Tests hilft dann `-p:SlimMigrations=true`: Der Compiler bekommt die alten Migrationen ohne ihr gespeichertes Datenmodell, die Dateien im Repo bleiben unverändert. Nicht für Images und nicht zusammen mit `dotnet ef` verwenden.
+
+```bash
+dotnet test tests/RookHub.Api.Tests -p:SlimMigrations=true
+```
+
 Frontend (in `src/frontend/app`):
 
 ```bash

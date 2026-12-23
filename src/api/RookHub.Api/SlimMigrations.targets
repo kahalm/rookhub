@@ -1,0 +1,60 @@
+<Project>
+  <!-- Sparsamer Bau für kleine Rechner: `dotnet test … -p:SlimMigrations=true` (CONTRIBUTING.md, „Wenig Arbeitsspeicher“).
+       Jede Migration trägt in ihrer *.Designer.cs das ganze Datenmodell mit; zusammen über 400 Dateien und 110 MB Quelltext, die
+       der Compiler auf einmal im Speicher hält. Hier übersetzt er stattdessen Kopien aus obj/ mit leerem BuildTargetModel; die
+       neuesten SlimMigrationsKeep Dateien und der Schnappschuss bleiben vollständig, die Dateien im Repo unverändert.
+       Nur für Tests: nicht für Images und nicht zusammen mit `dotnet ef` (`migrations remove` liest das Modell der Vorgängerin). -->
+  <PropertyGroup>
+    <SlimMigrationsKeep Condition="'$(SlimMigrationsKeep)' == ''">6</SlimMigrationsKeep>
+  </PropertyGroup>
+
+  <UsingTask TaskName="SlimMigrationDesigners" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputDirectory ParameterType="System.String" Required="true" />
+      <Keep ParameterType="System.Int32" Required="true" />
+      <Replaced ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+      <Slim ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        // Rumpf von BuildTargetModel: von der öffnenden bis zur schließenden Klammer auf derselben Einrückung.
+        var body = new Regex(@"(void BuildTargetModel\([^)]*\)\s*?\r?\n([ \t]*)\{)[\s\S]*?(\r?\n\2\})");
+        Directory.CreateDirectory(OutputDirectory);
+        var old = Files.OrderBy(f => Path.GetFileName(f.ItemSpec), StringComparer.Ordinal).Take(Math.Max(0, Files.Length - Keep)).ToArray();
+        var slim = new List<ITaskItem>();
+        foreach (var file in old)
+        {
+            var text = File.ReadAllText(file.ItemSpec);
+            if (!body.IsMatch(text)) { Log.LogError("BuildTargetModel nicht gefunden: " + file.ItemSpec); continue; }
+            text = body.Replace(text, "$1$3", 1);
+            var target = Path.Combine(OutputDirectory, Path.GetFileName(file.ItemSpec));
+            // Nur bei anderem Inhalt schreiben, sonst baut jeder Lauf neu.
+            if (!File.Exists(target) || File.ReadAllText(target) != text) File.WriteAllText(target, text);
+            slim.Add(new TaskItem(target));
+        }
+        Replaced = old;
+        Slim = slim.ToArray();
+        Success = !Log.HasLoggedErrors;
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="UseSlimMigrations" BeforeTargets="BeforeCompile">
+    <ItemGroup>
+      <_MigrationDesigner Include="@(Compile)" Condition="$([System.String]::Copy('%(Identity)').EndsWith('.Designer.cs')) And $([System.String]::Copy('%(Identity)').Contains('Migrations'))" />
+    </ItemGroup>
+    <SlimMigrationDesigners Files="@(_MigrationDesigner)" OutputDirectory="$(IntermediateOutputPath)slim-migrations" Keep="$(SlimMigrationsKeep)">
+      <Output TaskParameter="Replaced" ItemName="_ReplacedDesigner" />
+      <Output TaskParameter="Slim" ItemName="_SlimDesigner" />
+    </SlimMigrationDesigners>
+    <ItemGroup>
+      <Compile Remove="@(_ReplacedDesigner)" />
+      <Compile Include="@(_SlimDesigner)" />
+    </ItemGroup>
+    <Message Importance="high" Text="Sparsamer Bau: @(_SlimDesigner->Count()) Migrations-Designer ohne Zielmodell übersetzt." />
+  </Target>
+</Project>
