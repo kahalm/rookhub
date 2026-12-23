@@ -358,6 +358,9 @@ nur bei Seiten über 2 Bildschirmen, Regeln 9–13).
 
 **Ausnahmen:** Vollbild-Brett, Dialoge, Druckansicht des Aufgabenblatts.
 
+**Fester Rahmen statt Seiten-Scroll** (Gesamtbaum und „Stellungen üben“ unter 600 px, 8.1): die Seite ist fensterhoch, das
+Brett ein fester Bereich, nur der Inhalt darunter scrollt. Eine Ausnahme nur für diese beiden Seiten.
+
 *Muster zum Straffen* (Falz-Runde 16.10., 0.806.x):
 - **Gleichartige Hinweise zusammenfassen:** trainieren heute mehrere Gruppen, steht EIN Streifen mit einem Knopf je
   Ziel (ClubHub-Kartei), nie ein Streifen je Gruppe.
@@ -1914,6 +1917,19 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   dahinter rechts der Textknopf „Auch spielen“ (`add`, ≥ 44 px, in der Herkunftszeile, nie im Zug-Knopf; gesperrt, solange gespeichert
   wird; scheitert das, Snackbar und der Zug bleibt). Brettpfeile zeigen verdrängte Züge **nicht**: sie zeigen, was man selbst spielt. In
   „Stellungen üben“ ist so ein Zug kein Fehler: eigener Hinweis mit den eigenen Zügen, der Zug geht zurück.
+- **Gesamtbaum am Handy** (unter 600 px): fester Rahmen (4.6), Fußzeile aus. Von oben: Kopf (Zurück, Titel, Weiß/Schwarz),
+  Brett (so breit wie möglich, höchstens `100dvh − 375px`, nie unter 240 px), Zugzeile („Einen Zug zurück“, Start und Züge
+  einzeilig, waagrecht wischbar, das Ende sichtbar, Entwurfszüge kursiv), Inhaltsbereich (nie unter 96 px, scrollt allein),
+  Leiste mit sicherem Rand unten. **Vier Reiter** mit Symbol und Beschriftung, `aria-pressed`: Züge (`account_tree`), Linien
+  (`filter_list`), Trainieren (`fitness_center`), Optionen (`tune`). Der Inhalt ersetzt die Zugliste, kein Fenster über dem
+  Brett; ein Zug, „Zurück“ und die Zugzeile führen zu „Züge“. Linien ohne Auskunft und Trainieren ohne Angebot sagen es in
+  einem Satz; je Trainingsart ein großer Knopf mit Erklärung. **Optionen** sammelt Brettwerkzeuge (44 px; die Knopfzeile
+  über dem Brett entfällt, im Brett-Vollbild bleibt der Ausgang; Vollbild fehlt, wo der Browser keins kann), Repertoires,
+  Schreiben in, Reihenfolge, Elo und Bedenkzeit, Datenbankzüge, Pfeile. **Entwurfsleiste:** bei offenem Entwurf stehen
+  statt der Reiter „Zurück“, „Verwerfen“, „Speichern“; der Inhalt zeigt die Züge samt Zahl der neuen und Ziel.
+  „Gespeichert …“ bzw. „Neu laden“ steht oben im Inhalt, die Reiter sind dann wieder da.
+  **Stellungen üben** im selben Rahmen: Zustand und Hinweise im Inhaltsbereich, Beenden/Nochmal/Lösung zeigen/Weiter in der
+  Leiste unten (≥ 44 px), die Zusammenfassung scrollt im Inhaltsbereich. Ab 600 px gilt die breite Ansicht.
 
 ### 8.2 Turnierseite (`src-turnier/`)
 
@@ -2373,6 +2389,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |
+| 2026-12-23 | offen | RookHub, Gesamtbaum und „Stellungen üben“ unter 600 px: fester Rahmen mit Brett als festem Bereich, vier Reiter unten, bei offenem Entwurf „Zurück/Verwerfen/Speichern“, beim Üben die Aktionen in der Leiste (4.6 Ausnahme, 8.1) | Brett und Aktionen bleiben am Handy stehen, nur die Liste bewegt sich | Nutzerwunsch 23.12. |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: gespeichert, aber das Nachfragen ist zu Ende → eigener Text mit „Neu laden“; „Verwerfen“ beim Speichern gesperrt; eigener Hinweis für Züge über eine andere Zugfolge (8.1) | Keine Aktualisierung behaupten, die nicht läuft; den richtigen Grund nennen | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: nach dem Speichern zeigt der Entwurfskasten bis zum neuen Baum „Gespeichert, der Baum wird aktualisiert …“ ohne Knöpfe; die Nachfrage beim Verlassen gilt für beide Farben (8.1) | Gespeichertes sah wie ungespeichert aus | Issue #6 |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: Kurszüge neben einem eigenen Zug stehen leiser darunter mit „Auch spielen“, ohne Brettpfeil; eigener Hinweis in „Stellungen üben“ (8.1) | Der eigene Zug gilt, die Alternative bleibt sichtbar und lässt sich übernehmen | Issue #6 |

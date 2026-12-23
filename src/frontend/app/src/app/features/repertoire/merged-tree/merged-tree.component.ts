@@ -1,7 +1,8 @@
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, Injector, OnInit, afterNextRender, computed, inject,
-  linkedSignal, signal, viewChild,
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, HostListener, Injector, OnInit, afterNextRender, afterRenderEffect,
+  computed, inject, linkedSignal, signal, viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -49,6 +50,10 @@ import {
   replayMoves, requestKey, scopeForSelection, sortByPopularity, writeDatabaseMovesOn, writeTreeSort, TrainMode, readTrainMode, writeTrainMode,
   writesColor, displacedMoves,
 } from './merged-tree.util';
+import { TreeBottomBarComponent, TreeTab } from './tree-bottom-bar.component';
+import { TREE_NARROW, useTreeFrame } from './tree-frame';
+import { TreeMoveRowComponent } from './tree-move-row.component';
+import { TreeOptionsComponent } from './tree-options.component';
 
 /** So viele Antworten merkt sich die Seite (je Stellung, Farbe und Auswahl). */
 const CACHE_MAX = 300;
@@ -75,10 +80,12 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
   imports: [
     RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent,
+    NgTemplateOutlet, TreeBottomBarComponent, TreeMoveRowComponent, TreeOptionsComponent,
   ],
   providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
+  host: { '[class.frame]': 'mobile()' },
 })
 export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private readonly api = inject(RepertoireService);
@@ -272,6 +279,26 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   /** Die Grundstellung steht für normale Linien nicht im Index — dort gäbe die Liste eine falsche Auskunft. */
   readonly canShowLines = computed(() => this.scope() !== null && !this.draft() && (!this.savedWaiting() || this.pollEnded()) && !isStart(this.fen()) && this.selectedIds().size > 0);
 
+  // ─── Handy ───
+
+  /** Unter 600 px: fester Rahmen mit Reitern. */
+  readonly mobile = inject(TREE_NARROW);
+  readonly tab = signal<TreeTab>('moves');
+  /** Breit gibt es keine Reiter, und ein Entwurf zeigt immer die Züge. */
+  readonly shownTab = computed((): TreeTab => !this.mobile() || this.draft() ? 'moves' : this.tab());
+  private readonly side = viewChild<ElementRef<HTMLElement>>('side');
+
+  constructor() {
+    useTreeFrame(this.mobile);
+    // Anderer Reiter oder andere Stellung: der Inhaltsbereich beginnt wieder oben.
+    afterRenderEffect(() => {
+      this.shownTab();
+      this.fen();
+      const el = this.side()?.nativeElement;
+      if (el) el.scrollTop = 0;
+    });
+  }
+
   // ─── Ablauf ───
 
   private readonly cache = new Map<string, MergedTreeResult>();
@@ -331,6 +358,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   /** Ein Zug aus der Liste oder vom Brett. Kennt ihn der Baum nicht, wird er zum Entwurf. */
   play(san: string): void {
+    this.tab.set('moves');
     if (this.stale() || this.target.length !== this.steps().length) return;   // Liste gehört zur vorigen Stellung
     this.refocusList = this.host.nativeElement.querySelector('.children-list')?.contains(document.activeElement) ?? false;
     const path = [...this.target, san];
@@ -465,10 +493,12 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   }
 
   back(): void {
+    this.tab.set('moves');
     if (this.target.length > 0) this.navigate(this.target.slice(0, -1));
   }
 
   goTo(depth: number): void {
+    this.tab.set('moves');
     if (depth < this.target.length) this.navigate(this.target.slice(0, depth));
   }
 

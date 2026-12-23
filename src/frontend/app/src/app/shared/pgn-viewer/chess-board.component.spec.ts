@@ -576,6 +576,17 @@ describe('ChessBoardComponent Brett-Einstellung', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="board-flip"]')).toBeNull();
   });
 
+  it('external: keine Knopfzeile im Fluss, nur der Ausgang fürs Brett-Vollbild; enterFullscreen schaltet es ein', async () => {
+    const fixture = await render({ fullscreenMode: 'external' });
+    const host = fixture.nativeElement as HTMLElement;
+    const row = host.querySelector<HTMLElement>('app-board-fullscreen-button')!;
+    expect(getComputedStyle(row).display).toBe('none');
+    expect(host.querySelector('[data-testid="board-flip"], [data-testid="board-look-btn"], [data-testid="board-copy-fen"]')).toBeNull();
+    const request = spyOn(host.querySelector<HTMLElement>('.cb-fs-host')!, 'requestFullscreen').and.resolveTo();
+    fixture.componentInstance.enterFullscreen();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
   it('flip: Zeile nur mit „Brett drehen“, der Klick dreht; im Druck weg', async () => {
     const fixture = await render({ fullscreenMode: 'flip' });
     const host = fixture.nativeElement as HTMLElement;

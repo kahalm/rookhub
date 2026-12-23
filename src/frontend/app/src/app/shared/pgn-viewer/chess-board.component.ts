@@ -1,7 +1,7 @@
 import { DrawShape } from 'chessground/draw';
 import {
   Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output,
-  AfterViewInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, input, model, signal } from '@angular/core';
+  AfterViewInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, input, model, signal, viewChild } from '@angular/core';
 import { injectBoardLook } from '../board-look/inject-board-look';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../chess/chessground-bounds';
@@ -14,7 +14,7 @@ import { PromotionPickerComponent, PromotionPiece } from '../promotion-picker/pr
 import { BoardBadge } from './board-badge';
 import { applyUserMove, isPromotionMove, legalDests, turnColorOf } from './board-moves.util';
 import { boardAnimation, flashEinkRefresh, isBoardSwitch } from '../../core/eink';
-import { isFullscreen, onFullscreenChange } from '../fullscreen/fullscreen.util';
+import { isFullscreen, onFullscreenChange, requestFullscreen } from '../fullscreen/fullscreen.util';
 
 /** Vom Nutzer auf einem `playable`-Brett ausgeführter Zug (FEN = Stellung DANACH). `promotion` = gewählte
  *  Umwandlungsfigur, nur bei einer Umwandlung gesetzt (SAN und FEN tragen sie schon). */
@@ -36,9 +36,10 @@ export interface BoardArrow {
   template: `
     <div #fsHost class="cb-fs-host">
       @if (fullscreenMode !== 'none') {
-        <app-board-fullscreen-button [class.cb-flip-row]="fullscreenMode === 'flip'" [target]="fullscreenMode === 'flip' ? null : fsHost"
-                                     [custom]="fullscreenMode === 'custom'" [look]="followsPrefs && fullscreenMode !== 'flip'"
-                                     [fen]="fenTool() && fullscreenMode !== 'flip' ? fen : null" [flippable]="flipTool()" (flip)="turn()"
+        <app-board-fullscreen-button [class.cb-flip-row]="fullscreenMode === 'flip'" [class.cb-external]="fullscreenMode === 'external'" [target]="fullscreenMode === 'flip' ? null : fsHost"
+                                     [custom]="fullscreenMode === 'custom'" [look]="followsPrefs && fullscreenMode !== 'flip' && fullscreenMode !== 'external'"
+                                     [fen]="fenTool() && fullscreenMode !== 'flip' && fullscreenMode !== 'external' ? fen : null"
+                                     [flippable]="flipTool() && fullscreenMode !== 'external'" (flip)="turn()"
                                      (request)="fullscreenRequest.emit()" />
       }
       <!-- Bedienelemente des Aufrufers, die auch im Brett-Vollbild sichtbar sein müssen (dort ist nur dieser Teilbaum
@@ -84,6 +85,9 @@ export interface BoardArrow {
     .cg-square { aspect-ratio: 1 / 1; }
     /* Kleine Bretter in Texten und Berichten (flip): auf Papier dreht niemand. */
     @media print { .cb-flip-row { display: none; } }
+    /* external: keine Knopfzeile im Fluss, nur der Ausgang im Brett-Vollbild. */
+    .cb-external { display: none; }
+    .cb-fs-host:fullscreen .cb-external { display: flex; }
   `]
 })
 export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy {
@@ -133,8 +137,9 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   /** Vollbild-Knopf über dem Brett: `board` = nur das Brett ins Vollbild (Vorgabe), `custom` = Knopf meldet
    *  `fullscreenRequest` und der Aufrufer zeigt eine eigene Vollbild-Ansicht (Live-Bretter, 1.036.0), `flip` = Knopfzeile nur mit
    *  „Brett drehen“, im Druck weg (kleine Bretter im Saisonbericht), `none` = keine Knopfzeile (z. B. das Brett IN dieser
-   *  eigenen Ansicht, Mini-Vorschauen). */
-  @Input() fullscreenMode: 'board' | 'custom' | 'flip' | 'none' = 'board';
+   *  eigenen Ansicht, Mini-Vorschauen), `external` = ohne Knopfzeile, die Seite bietet die Werkzeuge selbst an und schaltet
+   *  das Vollbild über `enterFullscreen()` ein (Gesamtbaum am Handy); im Vollbild bleibt der Ausgang. */
+  @Input() fullscreenMode: 'board' | 'custom' | 'flip' | 'external' | 'none' = 'board';
   @Output() fullscreenRequest = new EventEmitter<void>();
   /** Brett-Vollbild an/aus (nur das eigene, nicht das App-Vollbild). */
   @Output() fullscreenChange = new EventEmitter<boolean>();
@@ -146,6 +151,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   readonly pendingPromotion = signal<{ orig: Key; dest: Key; color: 'w' | 'b' } | null>(null);
 
   @ViewChild('boardEl') boardEl!: ElementRef<HTMLElement>;
+  private readonly fsHost = viewChild.required<ElementRef<HTMLElement>>('fsHost');
 
   /** Brett + Figuren der Nutzer-Einstellung (Signal, siehe `injectBoardLook`). */
   private readonly userLook = injectBoardLook();
@@ -199,6 +205,11 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   /** Seite, die unten steht. */
   get viewColor(): 'white' | 'black' { return this.flipped !== this.turned() ? 'black' : 'white'; }
+
+  /** Brett-Vollbild von außen einschalten (`fullscreenMode="external"`); braucht eine Nutzeraktion. */
+  enterFullscreen(): void {
+    void requestFullscreen(this.fsHost().nativeElement);
+  }
 
   /** Nur die Ansicht drehen — Stellung, Zugrecht und Pfeile bleiben. */
   turn(): void {

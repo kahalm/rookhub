@@ -1,4 +1,4 @@
-<div class="merged-train">
+<div class="merged-train" [class.mobile]="mobile()">
   <div class="header">
     <a mat-icon-button class="back-link" [routerLink]="['/repertoires/tree']" [queryParams]="treeQuery"
        [appIconLabel]="'repertoire.mergedTree.train.back' | translate">
@@ -6,13 +6,7 @@
     </a>
     <h1>{{ 'repertoire.mergedTree.practise' | translate }}</h1>
   </div>
-  <p class="note">{{ 'repertoire.mergedTree.train.noProgress' | translate }}</p>
-  @if (pending(); as n) {
-    <p class="note pending" role="status">
-      <mat-icon>hourglass_top</mat-icon>
-      {{ (n === 1 ? 'repertoire.mergedTree.train.pendingOne' : 'repertoire.mergedTree.train.pending') | translate: { count: n } }}
-    </p>
-  }
+  @if (!mobile()) { <ng-container [ngTemplateOutlet]="notes" /> }
 
   @if (!scope()) {
     <app-loading-spinner />
@@ -46,6 +40,7 @@
           {{ 'repertoire.mergedTree.train.back' | translate }}
         </a>
       </div>
+      @if (mobile()) { <ng-container [ngTemplateOutlet]="notes" /> }
     </section>
   } @else {
     <div class="play">
@@ -87,27 +82,48 @@
             <app-load-error [error]="failure" messageKey="repertoire.mergedTree.loadFailed" (retry)="session.retry()" />
           }
         }
-        <div class="actions">
-          @if (session.phase === 'WRONG' && !session.solutions.length) {
-            <button mat-flat-button color="primary" type="button" class="retry-move" (click)="session.retry()">
-              <mat-icon>undo</mat-icon>{{ 'repertoire.mergedTree.train.retry' | translate }}
-            </button>
-          }
-          @if (session.playable || (session.phase === 'WRONG' && !session.solutions.length)) {
-            <button mat-stroked-button type="button" class="show-solution" (click)="session.showSolution()">
-              <mat-icon>visibility</mat-icon>{{ 'repertoire.mergedTree.train.showSolution' | translate }}
-            </button>
-          }
-          @if (session.phase === 'END' || (session.phase === 'WRONG' && session.solutions.length)) {
-            <button mat-flat-button color="primary" type="button" class="next" (click)="session.next()">
-              {{ 'repertoire.mergedTree.train.next' | translate }}
-            </button>
-          }
-          <button mat-stroked-button type="button" class="finish" (click)="session.finish()">
-            <mat-icon>stop</mat-icon>{{ 'repertoire.mergedTree.train.finish' | translate }}
-          </button>
-        </div>
+        @if (mobile()) {
+          <ng-container [ngTemplateOutlet]="notes" />
+        } @else {
+          <ng-container [ngTemplateOutlet]="actions" />
+        }
       </div>
     </div>
+    @if (mobile()) {
+      <div class="bar"><ng-container [ngTemplateOutlet]="actions" /></div>
+    }
   }
 </div>
+
+<ng-template #notes>
+  <p class="note">{{ 'repertoire.mergedTree.train.noProgress' | translate }}</p>
+  @if (pending(); as n) {
+    <p class="note pending" role="status">
+      <mat-icon>hourglass_top</mat-icon>
+      {{ (n === 1 ? 'repertoire.mergedTree.train.pendingOne' : 'repertoire.mergedTree.train.pending') | translate: { count: n } }}
+    </p>
+  }
+</ng-template>
+
+<ng-template #actions>
+  <div class="actions">
+    @if (session.phase === 'WRONG' && !session.solutions.length) {
+      <button mat-flat-button color="primary" type="button" class="retry-move" (click)="session.retry()">
+        <mat-icon>undo</mat-icon>{{ 'repertoire.mergedTree.train.retry' | translate }}
+      </button>
+    }
+    @if (session.playable || (session.phase === 'WRONG' && !session.solutions.length)) {
+      <button mat-stroked-button type="button" class="show-solution" (click)="session.showSolution()">
+        <mat-icon>visibility</mat-icon>{{ 'repertoire.mergedTree.train.showSolution' | translate }}
+      </button>
+    }
+    @if (session.phase === 'END' || (session.phase === 'WRONG' && session.solutions.length)) {
+      <button mat-flat-button color="primary" type="button" class="next" (click)="session.next()">
+        {{ 'repertoire.mergedTree.train.next' | translate }}
+      </button>
+    }
+    <button mat-stroked-button type="button" class="finish" (click)="session.finish()">
+      <mat-icon>stop</mat-icon>{{ 'repertoire.mergedTree.train.finish' | translate }}
+    </button>
+  </div>
+</ng-template>

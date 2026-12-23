@@ -28,7 +28,19 @@
   .board { flex: none; align-self: center; width: 100%; max-width: min(100%, max(300px, calc(100vh - 360px))); }
   .side { flex: none; }
 }
-@media (max-width: 599.98px) {
-  .merged-train { padding: 12px; }
-  .header h1 { font-size: 1.15rem; line-height: 1.3; }
-}
+/* Handy (unter 600 px): fester Rahmen wie im Gesamtbaum. Kopf, Brett und Leiste stehen, nur der Zustand bzw. die
+   Zusammenfassung scrollt. Reicht die Höhe nicht, läuft der Inhalt unten über und die Seite scrollt ausnahmsweise. */
+:host(.frame) { display: flex; flex-direction: column; min-height: 0; }
+.merged-train.mobile { flex: 1 1 0; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; }
+.mobile .header { flex: none; min-height: 48px; margin: 0; padding: 2px 12px; }
+.mobile .header h1 { margin: 0; font-size: 1.15rem; line-height: 1.3; }
+.mobile .back-link { margin-left: -8px; }
+.mobile .play { display: contents; }
+/* Dasselbe Brettmaß wie im Gesamtbaum. */
+.mobile .board { flex: none; align-self: center; width: min(calc(100% - 24px), max(240px, calc(100dvh - 375px))); max-width: none; }
+.mobile .side, .mobile .summary { flex: 1 1 0; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; }
+.mobile .bar { flex: none; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  background: var(--mat-sys-surface-container); border-top: 1px solid var(--mat-sys-outline-variant); }
+.mobile .bar .actions { align-items: center; margin: 0; }
+.mobile .bar .actions button { flex: 1 1 auto; }

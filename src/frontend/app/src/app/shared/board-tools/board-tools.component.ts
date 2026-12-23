@@ -77,11 +77,13 @@ export class BoardToolsComponent {
     event.stopPropagation();
     const fen = this.fen();
     if (!fen) return;
-    const snackbar = this.injector.get(SnackbarService);
-    const translate = this.injector.get(TranslateService);
-    // Ohne Zwischenablage die FEN zum Abschreiben zeigen.
-    void copyText(fen).then(ok => ok
-      ? snackbar.copy(translate.instant('ebooks.reader.fenCopied'))
-      : snackbar.warn(fen, { duration: 0 }));
+    copyFen(fen, this.injector.get(SnackbarService), this.injector.get(TranslateService));
   }
+}
+
+/** FEN in die Zwischenablage; ohne Zwischenablage steht sie zum Abschreiben da. */
+export function copyFen(fen: string, snackbar: SnackbarService, translate: TranslateService): void {
+  void copyText(fen).then(ok => ok
+    ? snackbar.copy(translate.instant('ebooks.reader.fenCopied'))
+    : snackbar.warn(fen, { duration: 0 }));
 }
