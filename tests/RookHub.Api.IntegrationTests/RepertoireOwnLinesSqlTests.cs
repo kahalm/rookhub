@@ -88,12 +88,14 @@ public class RepertoireOwnLinesSqlTests(RepertoireOwnLinesSqlFixture fixture) : 
 
     private static async Task<OwnLineResultDto> SaveAsync(RookHub.Api.Data.AppDbContext db, int userId, int repertoireId,
         params string[] moves)
+        => await OwnLines(db).SaveAsync(userId, repertoireId, new SaveOwnLineDto { Moves = [.. moves], Color = "w" });
+
+    private static RepertoireOwnLinesService OwnLines(RookHub.Api.Data.AppDbContext db)
     {
         var cache = new MemoryCache(new MemoryCacheOptions());
         var notifications = new NotificationService(db);
         var repertoires = new RepertoireService(db, new RepertoireAnalyzeService(db, cache), new FriendService(db, notifications), notifications);
-        return await new RepertoireOwnLinesService(db, repertoires)
-            .SaveAsync(userId, repertoireId, new SaveOwnLineDto { Moves = [.. moves], Color = "w" });
+        return new RepertoireOwnLinesService(db, repertoires);
     }
 
     /// <summary>Zwei Geräte speichern gleichzeitig: die Zeilensperre reiht sie, beide Linien stehen in der EINEN Datei.</summary>
@@ -147,6 +149,40 @@ public class RepertoireOwnLinesSqlTests(RepertoireOwnLinesSqlFixture fixture) : 
         var cards = await check.RepertoireCardStates.OrderBy(c => c.UserId).ToListAsync();
         Assert.Equal(new[] { (userId, newKey, 4), (otherId, newKey, 7) }, cards.Select(c => (c.UserId, c.CardKey, c.Level)));
         Assert.Equal(newKey, Assert.Single(await check.RepertoireFlashcardMarks.ToListAsync()).LineKey);
+    }
+
+    /// <summary>Entfernen → Zurück: der Zeitstempel übersteht JSON und die Spalte datetime(6), die Datei ist bytegleich.</summary>
+    [MySqlFact]
+    public async Task OwnLines_RemoveThenRestore_RoundTripsUpdatedAt_OnMariaDb()
+    {
+        int userId, repertoireId;
+        await using (var db = fixture.Schema.NewContext()) (userId, repertoireId) = await WriteTargetAsync(db);
+        string before;
+        await using (var db = fixture.Schema.NewContext())
+        {
+            await SaveAsync(db, userId, repertoireId, "e4", "e5", "Nf3");
+            before = (await db.RepertoireFiles.AsNoTracking().SingleAsync(f => f.RepertoireId == repertoireId)).PgnContent;
+        }
+
+        // Mehrmals: ein verlorener Rest unterhalb der Mikrosekunde fiele nicht bei jedem Zeitpunkt auf.
+        for (var round = 0; round < 5; round++)
+        {
+            var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+            OwnLinesUndoDto undo;
+            await using (var db = fixture.Schema.NewContext())
+            {
+                var removed = await OwnLines(db).RemoveAsync(userId, repertoireId,
+                    new OwnLineDto { Moves = ["e4", "e5", "Nf3"], Color = "w" }, dryRun: false);
+                undo = System.Text.Json.JsonSerializer.Deserialize<OwnLinesUndoDto>(
+                    System.Text.Json.JsonSerializer.Serialize(removed.Undo, web), web)!;
+            }
+
+            await using (var db = fixture.Schema.NewContext())
+                await OwnLines(db).RestoreAsync(userId, repertoireId, undo);
+
+            await using var check = fixture.Schema.NewContext();
+            Assert.Equal(before, (await check.RepertoireFiles.SingleAsync(f => f.RepertoireId == repertoireId)).PgnContent);
+        }
     }
 
     /// <summary>Die eigene Datei zählt weder für „veraltet" noch für die Bereinigung.</summary>

@@ -5,7 +5,7 @@ using RookHub.Api.Services.Chessable;
 namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>
-/// Fügt eine eigene Linie in die eigene Datei eines Repertoires ein — rein, ohne Datenbank. Schon Hauptlinienanfang einer
+/// Fügt eine eigene Linie in die eigene Datei eines Repertoires ein oder entfernt Züge daraus — rein, ohne Datenbank. Schon Hauptlinienanfang einer
 /// Linie dieser Farbe → <see cref="Unchanged"/>; verlängert sie eigene Linien → diese werden ersetzt (<see cref="Extended"/>);
 /// sonst kommt sie dazu (<see cref="Added"/>). Verglichen werden Zugfolgen, nicht Stellungen: eine Zugumstellung ist eine
 /// eigene Linie. Die Texte aller anderen Partien der eigenen Datei bleiben, hochgeladene Dateien werden nur gelesen.
@@ -46,27 +46,11 @@ public static class OwnLinesMerger
     {
         var moves = request.Moves;
         var color = request.Color;
-        var lines = coursePgns.SelectMany(p => LinesOf(p, own: false)).Concat(LinesOf(ownPgn, own: true)).ToList();
-
-        var resolved = new Dictionary<(int Ply, string Token), string?>();
-        // Länge des gemeinsamen Anfangs; nur an abweichenden Schreibweisen wird nachgespielt, je (Halbzug, Token) einmal.
-        int Common(List<string> sans)
-        {
-            var n = Math.Min(sans.Count, moves.Count);
-            for (var i = 0; i < n; i++)
-            {
-                if (ChessableTrainedLineService.CanonicalSan(sans[i]) == moves[i]) continue;
-                if (!resolved.TryGetValue((i, sans[i]), out var san))
-                    resolved[(i, sans[i])] = san =
-                        ChessableTrainedLineService.BoardCanonicalSans(moves.Take(i).Append(sans[i]).ToList())?[^1];
-                if (san != moves[i]) return i;
-            }
-            return n;
-        }
+        var lines = AllLines(coursePgns, ownPgn);
+        var Common = CommonPrefixWith(moves);
 
         var colors = ColorsOf(lines, chapterColors);
         bool OfColor(Line l) => (colors.TryGetValue(l.Chapter, out var c) && c == color) || (l.Own && l.Section.ChessableColor == color);
-
         var containing = lines
             .Where(l => !l.Info && l.FromStart && l.Sans.Count >= moves.Count && OfColor(l) && Common(l.Sans) == moves.Count)
             .OrderBy(l => l.Sans.Count)
@@ -99,6 +83,65 @@ public static class OwnLinesMerger
             KeyOf(ChessableTrainedLineService.MainlineSans(game), null),
             string.Join("\n\n", games) + "\n",
             retired);
+    }
+
+    /// <param name="RemovedLines">Eigene Linien, die den Zug enthalten; 0 = keine, dann ist <paramref name="OwnPgn"/> unverändert.</param>
+    /// <param name="OwnPgn">Neuer Text der eigenen Datei, leer = keine Linie mehr.</param>
+    public sealed record Removal(int RemovedLines, string OwnPgn);
+
+    /// <summary>
+    /// Entfernt den letzten Zug von <see cref="Request.Moves"/> und alles dahinter aus allen eigenen Linien der Farbe, die
+    /// so beginnen. Ihr gemeinsamer Rest (die Züge davor) bleibt als EINE Linie am Platz der ersten — außer er ist leer
+    /// oder Anfang einer anderen Linie des Repertoires. Alle übrigen Partien bleiben wörtlich.
+    /// </summary>
+    public static Removal Remove(Request request, IEnumerable<string> coursePgns, string? ownPgn,
+        IReadOnlyDictionary<string, char> chapterColors)
+    {
+        var moves = request.Moves;
+        var color = request.Color;
+        var lines = AllLines(coursePgns, ownPgn);
+        var common = CommonPrefixWith(moves);
+        var colors = ColorsOf(lines, chapterColors);
+        bool Counts(Line l) => !l.Info && l.FromStart
+            && ((colors.TryGetValue(l.Chapter, out var c) && c == color) || (l.Own && l.Section.ChessableColor == color));
+
+        var hit = lines.Where(l => l.Own && Counts(l) && l.Sans.Count >= moves.Count && common(l.Sans) == moves.Count).ToList();
+        if (hit.Count == 0) return new Removal(0, ownPgn ?? string.Empty);
+
+        var rest = moves.Count - 1;
+        var covered = rest == 0
+            || lines.Any(l => !hit.Contains(l, ReferenceEqualityComparer.Instance) && Counts(l) && common(l.Sans) >= rest);
+        var games = new List<string>();
+        foreach (var line in lines.Where(l => l.Own))
+        {
+            if (!hit.Contains(line, ReferenceEqualityComparer.Instance)) games.Add(line.Raw);
+            else if (!covered && ReferenceEquals(line, hit[0]))
+                games.Add(Game(request with { Moves = [.. moves.Take(rest)] }, Clean(line.Chapter) ?? DefaultChapter));
+        }
+        return new Removal(hit.Count, games.Count == 0 ? string.Empty : string.Join("\n\n", games) + "\n");
+    }
+
+    private static List<Line> AllLines(IEnumerable<string> coursePgns, string? ownPgn) =>
+        coursePgns.SelectMany(p => LinesOf(p, own: false)).Concat(LinesOf(ownPgn, own: true)).ToList();
+
+    /// <summary>Länge des gemeinsamen Anfangs einer Linie mit <paramref name="moves"/>; nur an abweichenden Schreibweisen
+    /// wird nachgespielt, je (Halbzug, Token) einmal.</summary>
+    private static Func<List<string>, int> CommonPrefixWith(IReadOnlyList<string> moves)
+    {
+        var resolved = new Dictionary<(int Ply, string Token), string?>();
+        return sans =>
+        {
+            var n = Math.Min(sans.Count, moves.Count);
+            for (var i = 0; i < n; i++)
+            {
+                if (ChessableTrainedLineService.CanonicalSan(sans[i]) == moves[i]) continue;
+                if (!resolved.TryGetValue((i, sans[i]), out var san))
+                    resolved[(i, sans[i])] = san =
+                        ChessableTrainedLineService.BoardCanonicalSans(moves.Take(i).Append(sans[i]).ToList())?[^1];
+                if (san != moves[i]) return i;
+            }
+            return n;
+        };
     }
 
     private static IEnumerable<Line> LinesOf(string? pgn, bool own)

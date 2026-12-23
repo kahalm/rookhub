@@ -21,26 +21,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
     public async Task<OwnLineResultDto> SaveAsync(int userId, int repertoireId, SaveOwnLineDto dto, CancellationToken ct = default)
     {
         var color = RepertoireColorFilter.Parse(dto.Color);
-        OwnLineResultDto result;
-        if (!db.Database.IsRelational())
-        {
-            var rep = await db.Repertoires.FirstOrDefaultAsync(r => r.Id == repertoireId && r.UserId == userId, ct);
-            result = await ApplyAsync(rep, color, dto, ct);
-        }
-        else
-        {
-            result = await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
-            {
-                db.ChangeTracker.Clear();
-                await using var tx = await db.Database.BeginTransactionAsync(ct);
-                var rows = await db.Repertoires
-                    .FromSqlInterpolated($"SELECT * FROM Repertoires WHERE Id = {repertoireId} AND UserId = {userId} FOR UPDATE")
-                    .ToListAsync(ct);
-                var saved = await ApplyAsync(rows.FirstOrDefault(), color, dto, ct);
-                await tx.CommitAsync(ct);
-                return saved;
-            });
-        }
+        var result = await UnderLockAsync(userId, repertoireId, rep => ApplyAsync(rep, color, dto, ct), ct);
 
         // Erst nach dem Commit: sonst könnte eine Suche den alten Stand gleich wieder in den Cache legen. Der
         // Stellungsindex erkennt die Änderung an UpdatedAt und baut wie nach einem Hochladen neu.
@@ -49,47 +30,165 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
         return result;
     }
 
-    private async Task<OwnLineResultDto> ApplyAsync(Repertoire? rep, char color, SaveOwnLineDto dto, CancellationToken ct)
+    /// <summary>
+    /// Entfernt den letzten Zug von <c>moves</c> und alles dahinter aus der eigenen Datei
+    /// (<see cref="OwnLinesMerger.Remove"/>); <paramref name="dryRun"/> zählt nur. Lernstand und Flashcard-Markierungen
+    /// bleiben stehen, auch die der entfernten Linien: <see cref="RestoreAsync"/> bringt sie so wieder.
+    /// </summary>
+    public async Task<OwnLineRemovalDto> RemoveAsync(int userId, int repertoireId, OwnLineDto dto, bool dryRun,
+        CancellationToken ct = default)
+    {
+        var color = RepertoireColorFilter.Parse(dto.Color);
+        var result = await UnderLockAsync(userId, repertoireId, async found =>
+        {
+            var rep = Writable(found, TargetOf(color));
+            var moves = Canonical(dto.Moves);
+            var (files, chapterColors) = await ContentAsync(rep, ct);
+            var own = files.FirstOrDefault(f => f.IsOwnLines);
+            var removal = OwnLinesMerger.Remove(new OwnLinesMerger.Request(rep.Name, color, moves, null),
+                Courses(files), own?.PgnContent, chapterColors);
+            if (own == null || removal.RemovedLines == 0)
+                throw new ConflictException("This move is not part of your own lines.") { Code = ApiErrorCodes.NotOwnLine };
+            if (dryRun) return new OwnLineRemovalDto(removal.RemovedLines, null);
+
+            var before = own.PgnContent;
+            // Die Datei bleibt auch ohne Linie bestehen: ein Repertoire ohne jede Datei gälte sonst als veraltet.
+            Write(rep, own, removal.OwnPgn);
+            await db.SaveChangesAsync(ct);
+            return new OwnLineRemovalDto(removal.RemovedLines, new OwnLinesUndoDto(before, rep.UpdatedAt));
+        }, ct);
+
+        if (!dryRun) await repertoires.InvalidateContentCachesAsync(userId, repertoireId);
+        return result;
+    }
+
+    /// <summary>
+    /// Stellt die eigene Datei wie vor dem Entfernen wieder her. Die Eingabe kommt vom Client: geschrieben wird nur die
+    /// eigene Datei, nach denselben Prüfungen wie beim Hochladen, und nur in ein Schreibziel.
+    /// </summary>
+    public async Task RestoreAsync(int userId, int repertoireId, OwnLinesUndoDto undo, CancellationToken ct = default)
+    {
+        await UnderLockAsync(userId, repertoireId, async found =>
+        {
+            var rep = Writable(found, RepertoireWriteTarget.Both);
+            if (Microseconds(undo.UpdatedAt) != Microseconds(rep.UpdatedAt))
+                throw new ConflictException("The repertoire has changed since.") { Code = ApiErrorCodes.ChangedSince };
+            var pgn = undo.Pgn ?? string.Empty;
+            CheckSize(pgn);
+            if (pgn.Contains('\0') || !RepertoireService.LooksLikePgn(pgn))
+                throw new DomainValidationException("File does not appear to be valid PGN content.");
+            if (PgnMoveTree.VariationDepthOf(pgn) > PgnMoveTree.MaxVariationDepth)
+                throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
+
+            var files = await FilesAsync(rep.Id, ct);
+            Write(rep, files.FirstOrDefault(f => f.IsOwnLines) ?? NewOwnFile(rep.Id, files.Count), pgn);
+            await db.SaveChangesAsync(ct);
+            return true;
+        }, ct);
+
+        await repertoires.InvalidateContentCachesAsync(userId, repertoireId);
+    }
+
+    /// <summary>Führt <paramref name="action"/> unter der Zeilensperre auf das eigene Repertoire aus (<c>null</c> = keines);
+    /// wirft sie, wird nichts übernommen.</summary>
+    private async Task<T> UnderLockAsync<T>(int userId, int repertoireId, Func<Repertoire?, Task<T>> action, CancellationToken ct)
+    {
+        if (!db.Database.IsRelational())
+            return await action(await db.Repertoires.FirstOrDefaultAsync(r => r.Id == repertoireId && r.UserId == userId, ct));
+
+        return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            db.ChangeTracker.Clear();
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            var rows = await db.Repertoires
+                .FromSqlInterpolated($"SELECT * FROM Repertoires WHERE Id = {repertoireId} AND UserId = {userId} FOR UPDATE")
+                .ToListAsync(ct);
+            var result = await action(rows.FirstOrDefault());
+            await tx.CommitAsync(ct);
+            return result;
+        });
+    }
+
+    /// <summary>Besitz (404), Sperre, Schreibziel — in dieser Reihenfolge. <paramref name="wanted"/> = eine dieser Farben
+    /// muss Schreibziel sein.</summary>
+    private static Repertoire Writable(Repertoire? rep, RepertoireWriteTarget wanted)
     {
         if (rep == null) throw new NotFoundException("Repertoire not found.");
         if (rep.OwnEditsLocked)
             throw new ConflictException("Your own changes are locked for this repertoire.") { Code = ApiErrorCodes.OwnEditsLocked };
-        var wanted = color == 'w' ? RepertoireWriteTarget.White : RepertoireWriteTarget.Black;
         if ((rep.WriteTarget & wanted) == 0)
             throw new ConflictException("This repertoire is not the write target for this colour.") { Code = ApiErrorCodes.NotWriteTarget };
-        var moves = (dto.Moves is { Count: > 0 and <= MaxPlies } ? ChessableTrainedLineService.BoardCanonicalSans(dto.Moves) : null)
-            ?? throw new DomainValidationException($"Moves must be 1 to {MaxPlies} legal moves from the initial position.")
-                { Code = ApiErrorCodes.InvalidMoves };
+        return rep;
+    }
 
-        var files = await db.RepertoireFiles.Where(f => f.RepertoireId == rep.Id).OrderBy(f => f.Id).ToListAsync(ct);
-        var own = files.FirstOrDefault(f => f.IsOwnLines);
-        var chapterColors = (await RepertoireChapterColors.OwnAsync(db, rep.UserId, ct)).GetValueOrDefault(rep.Id)
-            ?? new Dictionary<string, char>();
-        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter),
-            files.Where(f => !f.IsOwnLines).Select(f => RepertoirePgnCleanup.WithoutHidden(f.PgnContent)),
-            own?.PgnContent, chapterColors);
-        if (merged.OwnPgn is not { } pgn) return new OwnLineResultDto(merged.Outcome, merged.LineKey);
+    private static RepertoireWriteTarget TargetOf(char color) =>
+        color == 'w' ? RepertoireWriteTarget.White : RepertoireWriteTarget.Black;
 
+    private static List<string> Canonical(List<string>? moves) =>
+        (moves is { Count: > 0 and <= MaxPlies } ? ChessableTrainedLineService.BoardCanonicalSans(moves) : null)
+        ?? throw new DomainValidationException($"Moves must be 1 to {MaxPlies} legal moves from the initial position.")
+            { Code = ApiErrorCodes.InvalidMoves };
+
+    private Task<List<RepertoireFile>> FilesAsync(int repertoireId, CancellationToken ct) =>
+        db.RepertoireFiles.Where(f => f.RepertoireId == repertoireId).OrderBy(f => f.Id).ToListAsync(ct);
+
+    private async Task<(List<RepertoireFile> Files, IReadOnlyDictionary<string, char> ChapterColors)> ContentAsync(
+        Repertoire rep, CancellationToken ct)
+    {
+        var files = await FilesAsync(rep.Id, ct);
+        var colors = (await RepertoireChapterColors.OwnAsync(db, rep.UserId, ct)).GetValueOrDefault(rep.Id);
+        return (files, colors ?? new Dictionary<string, char>());
+    }
+
+    private static IEnumerable<string> Courses(List<RepertoireFile> files) =>
+        files.Where(f => !f.IsOwnLines).Select(f => RepertoirePgnCleanup.WithoutHidden(f.PgnContent));
+
+    private static int CheckSize(string pgn)
+    {
         var bytes = Encoding.UTF8.GetByteCount(pgn);
-        if (bytes > RepertoireService.MaxFileSize)
-            throw new DomainValidationException($"File size exceeds maximum of {RepertoireService.MaxFileSize / 1024 / 1024} MB.");
-        if (own == null)
-        {
-            if (files.Count >= RepertoireService.MaxFilesPerRepertoire)
-                throw new DomainValidationException($"Maximum of {RepertoireService.MaxFilesPerRepertoire} files per repertoire reached.");
-            own = new RepertoireFile { RepertoireId = rep.Id, FileName = FileName, IsOwnLines = true };
-            db.RepertoireFiles.Add(own);
-        }
-        own.PgnContent = pgn;
-        own.FileSize = bytes;
+        return bytes <= RepertoireService.MaxFileSize ? bytes
+            : throw new DomainValidationException($"File size exceeds maximum of {RepertoireService.MaxFileSize / 1024 / 1024} MB.");
+    }
 
-        var now = DateTime.UtcNow;
+    private RepertoireFile NewOwnFile(int repertoireId, int fileCount)
+    {
+        if (fileCount >= RepertoireService.MaxFilesPerRepertoire)
+            throw new DomainValidationException($"Maximum of {RepertoireService.MaxFilesPerRepertoire} files per repertoire reached.");
+        var own = new RepertoireFile { RepertoireId = repertoireId, FileName = FileName, IsOwnLines = true };
+        db.RepertoireFiles.Add(own);
+        return own;
+    }
+
+    /// <summary>Setzt den Text der eigenen Datei und den Stand des Repertoires (ohne zu speichern).</summary>
+    private static void Write(Repertoire rep, RepertoireFile own, string pgn)
+    {
+        own.FileSize = CheckSize(pgn);
+        own.PgnContent = pgn;
+
+        // Auf Mikrosekunden wie die Spalte datetime(6): der Wert geht als „undo.updatedAt“ hinaus und wird verglichen.
+        var now = new DateTime(Microseconds(DateTime.UtcNow) * TimeSpan.TicksPerMicrosecond, DateTimeKind.Utc);
         // Eine gültige Markierung „nichts im Cache“ sagt etwas über die Kursdateien — die ändern sich hier nicht.
         if (rep.CacheMissAt >= rep.UpdatedAt) rep.CacheMissAt = now;
         rep.UpdatedAt = now;   // ImportVersion bleibt: die Kursdateien sind nicht neu aufbereitet
+    }
 
+    private static long Microseconds(DateTime value) =>
+        (value.Kind == DateTimeKind.Local ? value.ToUniversalTime() : value).Ticks / TimeSpan.TicksPerMicrosecond;
+
+    private async Task<OwnLineResultDto> ApplyAsync(Repertoire? found, char color, SaveOwnLineDto dto, CancellationToken ct)
+    {
+        var rep = Writable(found, TargetOf(color));
+        var moves = Canonical(dto.Moves);
+
+        var (files, chapterColors) = await ContentAsync(rep, ct);
+        var own = files.FirstOrDefault(f => f.IsOwnLines);
+        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter),
+            Courses(files), own?.PgnContent, chapterColors);
+        if (merged.OwnPgn is not { } pgn) return new OwnLineResultDto(merged.Outcome, merged.LineKey);
+
+        Write(rep, own ?? NewOwnFile(rep.Id, files.Count), pgn);
         if (merged.RetiredKeys.Count > 0)
-            await MoveLineStateAsync(rep.Id, merged.RetiredKeys, merged.LineKey, now, ct);
+            await MoveLineStateAsync(rep.Id, merged.RetiredKeys, merged.LineKey, rep.UpdatedAt, ct);
         await db.SaveChangesAsync(ct);
         return new OwnLineResultDto(merged.Outcome, merged.LineKey);
     }

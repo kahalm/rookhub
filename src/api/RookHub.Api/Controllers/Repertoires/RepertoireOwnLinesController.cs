@@ -17,4 +17,22 @@ public class RepertoireOwnLinesController(RepertoireOwnLinesService ownLines) : 
     [RequestSizeLimit(64 * 1024)]
     public async Task<ActionResult<OwnLineResultDto>> Save(int id, [FromBody] SaveOwnLineDto dto, CancellationToken ct)
         => Ok(await ownLines.SaveAsync(GetUserId(), id, dto, ct));
+
+    /// <summary>Entfernt den letzten Zug von <c>moves</c> und alles dahinter aus den eigenen Linien (409
+    /// <c>not_own_line</c>, sonst Prüfungen wie beim Speichern); <c>dryRun</c> zählt nur.</summary>
+    [HttpDelete]
+    [RequestSizeLimit(64 * 1024)]
+    public async Task<ActionResult<OwnLineRemovalDto>> Remove(int id, [FromBody] OwnLineDto dto,
+        [FromQuery] bool dryRun = false, CancellationToken ct = default)
+        => Ok(await ownLines.RemoveAsync(GetUserId(), id, dto, dryRun, ct));
+
+    /// <summary>„Rückgängig“ nach dem Entfernen: <c>undo</c> der Antwort. 409 <c>changed_since</c>, wenn das Repertoire
+    /// seither geändert wurde.</summary>
+    [HttpPost("restore")]
+    [RequestSizeLimit(15 * 1024 * 1024)]
+    public async Task<IActionResult> Restore(int id, [FromBody] OwnLinesUndoDto undo, CancellationToken ct)
+    {
+        await ownLines.RestoreAsync(GetUserId(), id, undo, ct);
+        return NoContent();
+    }
 }
