@@ -180,7 +180,10 @@ public partial class GuestAccountService
         var guestReps = await _db.Repertoires.Include(r => r.Files).Where(r => r.UserId == guestId).OrderBy(r => r.Id).ToListAsync(ct);
         foreach (var rep in guestReps)
         {
-            if (await TryMergeExternalCourseAsync(rep, targetId, ct) || await TryMergeChessableRepertoireAsync(rep, targetId, ct))
+            // Mit eigenen Zügen zieht das Repertoire als Ganzes um: das Zusammenführen in einen Kurs ließe sie zurück
+            // bzw. mischte sie in die Kursdatei.
+            if (!rep.Files.Any(f => f.IsOwnLines)
+                && (await TryMergeExternalCourseAsync(rep, targetId, ct) || await TryMergeChessableRepertoireAsync(rep, targetId, ct)))
             {
                 result.RepertoiresMerged++;
                 continue;
@@ -188,6 +191,7 @@ public partial class GuestAccountService
             var names = await _db.Repertoires.Where(r => r.UserId == targetId).Select(r => r.Name).ToListAsync(ct);
             rep.Name = FreeName(rep.Name, names);
             rep.UserId = targetId;
+            rep.WriteTarget = RepertoireWriteTarget.None;   // das Konto hat je Farbe schon sein eigenes Ziel
             rep.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
             result.RepertoiresMoved++;

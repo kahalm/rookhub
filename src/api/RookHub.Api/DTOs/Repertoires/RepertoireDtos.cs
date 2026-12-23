@@ -15,6 +15,12 @@ public class RepertoireDto
     public int FileCount { get; set; }
     public bool UseForExtension { get; set; }
 
+    /// <summary>„Eigene Änderungen sperren“ (<see cref="Repertoire.OwnEditsLocked"/>); bei geteilten immer <c>false</c>.</summary>
+    public bool OwnEditsLocked { get; set; }
+
+    /// <summary>Schreibziel (<see cref="Repertoire.WriteTarget"/>); bei geteilten immer <c>none</c>.</summary>
+    public RepertoireWriteTarget WriteTarget { get; set; }
+
     /// <summary>SHOWSTOPPER wie bei <see cref="CourseListItemDto.NeedsReimport"/>: veraltet und hier nicht
     /// aufbereitbar (Chessable-Repertoire ohne moderne Marker, während der eigene Chessable-Weg aus ist).
     /// Die Liste zeigt ein (!) — ein neuer Abruf über die RepCheck-Erweiterung bringt es auf Stand.</summary>
@@ -31,6 +37,13 @@ public class RepertoireDto
     /// <summary>Wann der aufrufende Nutzer zuletzt eine Linie dieses Repertoires trainiert hat (jüngstes
     /// <c>RepertoireCardState.LastReviewedAt</c>), <c>null</c> = nie. Für den Bereich „Letzte Woche" der Liste.</summary>
     public DateTime? LastTrainedAt { get; set; }
+}
+
+/// <summary>Eingabe von <c>PUT /api/repertoires/{id}/write-target</c>.</summary>
+public class SetWriteTargetDto
+{
+    [Required]
+    public RepertoireWriteTarget? Color { get; set; }
 }
 
 /// <summary>Eingabe: mit welchen Nutzern ein Repertoire geteilt werden soll (Batch, analog Kurs).</summary>
@@ -75,6 +88,12 @@ public class RepertoireDetailDto
     public List<RepertoireFileDto> Files { get; set; } = new();
     public bool UseForExtension { get; set; }
     public string? ChessableCourseId { get; set; }
+
+    /// <summary>Wie <see cref="RepertoireDto.OwnEditsLocked"/>.</summary>
+    public bool OwnEditsLocked { get; set; }
+
+    /// <summary>Wie <see cref="RepertoireDto.WriteTarget"/>.</summary>
+    public RepertoireWriteTarget WriteTarget { get; set; }
 
     /// <summary><c>true</c> = der Aufrufer ist der Besitzer (darf bearbeiten/Dateien verwalten).
     /// <c>false</c> = das Repertoire ist ihm nur geteilt (nur ansehen/herunterladen/trainieren).</summary>
@@ -160,6 +179,8 @@ public class UpdateRepertoireDto
     public bool? IsPublic { get; set; }
     public RepertoireKind? Kind { get; set; }
     public bool? UseForExtension { get; set; }
+    /// <summary>„Eigene Änderungen sperren“ setzen; allein geschickt ändert es <c>UpdatedAt</c> nicht.</summary>
+    public bool? OwnEditsLocked { get; set; }
     /// <summary>Setzt die Chessable-Kurs-ID. Leerer String wird als null gespeichert (Verknüpfung löschen).</summary>
     [MaxLength(32)]
     public string? ChessableCourseId { get; set; }

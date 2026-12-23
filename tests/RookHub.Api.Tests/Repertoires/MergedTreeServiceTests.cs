@@ -91,6 +91,117 @@ public class MergedTreeServiceTests : IDisposable
 
     private static int[] Mainlines(MergedTreeResultDto r) => r.Repertoires.Select(x => x.MainlineCount).ToArray();
 
+    // ─── Schreibziel: own / ownFile (C-011) ─────────────────────────────
+
+    private async Task TargetAsync(int repertoireId, RepertoireWriteTarget target, string? courseId = null)
+    {
+        var rep = await _db.Repertoires.SingleAsync(r => r.Id == repertoireId);
+        rep.WriteTarget = target;
+        rep.ChessableCourseId = courseId;
+        await _db.SaveChangesAsync();
+    }
+
+    private async Task OwnFileAsync(int repertoireId, string pgn)
+    {
+        _db.RepertoireFiles.Add(new RepertoireFile
+        {
+            RepertoireId = repertoireId, FileName = "eigene-zuege.pgn", PgnContent = pgn, FileSize = pgn.Length, IsOwnLines = true,
+        });
+        await _db.SaveChangesAsync();
+    }
+
+    private static (string, bool, bool)[] Own(MergedTreeResultDto r) =>
+        r.Moves.Select(m => (m.San, m.Own, m.OwnFile)).OrderBy(m => m.San, StringComparer.Ordinal).ToArray();
+
+    [Fact]
+    public async Task Tree_WithoutWriteTarget_NothingIsOwn()
+    {
+        var user = await UserAsync();
+        var a = await RepertoireAsync(user, "A", Line("1. e4 e5"));
+        await OwnFileAsync(a, Line("1. d4 d5"));
+
+        var res = await TreeAsync(user, StartFen);
+
+        Assert.Equal(new[] { ("d4", false, false), ("e4", false, false) }, Own(res));
+        Assert.Equal(RepertoireWriteTarget.None, Assert.Single(res.Repertoires).WriteTarget);
+    }
+
+    [Fact]
+    public async Task Tree_NormalTarget_EveryMoveOfItIsOwn_OnlyOwnFileMovesAreOwnFile()
+    {
+        var user = await UserAsync();
+        var target = await RepertoireAsync(user, "A", Line("1. e4 e5"));
+        await OwnFileAsync(target, Line("1. d4 d5"));
+        await RepertoireAsync(user, "B", Line("1. c4 e5"));
+        await TargetAsync(target, RepertoireWriteTarget.White);
+
+        var res = await TreeAsync(user, StartFen);
+
+        Assert.Equal(new[] { ("c4", false, false), ("d4", true, true), ("e4", true, false) }, Own(res));
+        Assert.Equal(new[] { RepertoireWriteTarget.White, RepertoireWriteTarget.None }, res.Repertoires.Select(r => r.WriteTarget));
+        Assert.Equal(new[] { ("d5", true, true) }, Own(await TreeAsync(user, FenAfter("d4"))));
+    }
+
+    [Theory]
+    [InlineData("12345", false)]
+    [InlineData(null, true)]
+    public async Task Tree_CourseTarget_OnlyOwnFileMovesAreOwn(string? courseId, bool oid)
+    {
+        var user = await UserAsync();
+        var course = Line("1. e4 e5");
+        if (oid) course = course.Replace("[White", "[ChessableOid \"1\"]\n[White");
+        var target = await RepertoireAsync(user, "Kurs", course);
+        await OwnFileAsync(target, Line("1. d4 d5"));
+        await TargetAsync(target, RepertoireWriteTarget.White, courseId);
+
+        Assert.Equal(new[] { ("d4", true, true), ("e4", false, false) }, Own(await TreeAsync(user, StartFen)));
+    }
+
+    [Fact]
+    public async Task Tree_TargetOfOtherColor_DoesNotCount_AndOwnFollowsTheColorFilter()
+    {
+        var user = await UserAsync();
+        var target = await RepertoireAsync(user, "A", Line("1. e4 e5") + Line("1. d4 d5", "black", "S"));
+        await OwnFileAsync(target, Line("1. c4 e5", "black", "S"));
+        await TargetAsync(target, RepertoireWriteTarget.Black);
+
+        Assert.Equal(new[] { ("e4", false, false) }, Own(await TreeAsync(user, StartFen)));
+        Assert.Equal(new[] { ("c4", true, true), ("d4", true, false) }, Own(await TreeAsync(user, StartFen, "b")));
+    }
+
+    [Fact]
+    public async Task Tree_WriteTarget_IsSelected_EvenWhenExcludedOrPrep()
+    {
+        var user = await UserAsync();
+        var excluded = await RepertoireAsync(user, "A", Line("1. e4 e5"));
+        var prep = await RepertoireAsync(user, "Prep: X", Line("1. d4 d5"));
+        await TargetAsync(excluded, RepertoireWriteTarget.White);
+        await TargetAsync(prep, RepertoireWriteTarget.Black);
+
+        var white = await TreeAsync(user, StartFen, exclude: [excluded]);
+        var black = await TreeAsync(user, StartFen, "b", exclude: [excluded]);
+
+        Assert.Equal(new[] { ("e4", true, false) }, Own(white));
+        Assert.Equal(new[] { true, false }, white.Repertoires.Select(r => r.Selected));
+        // Für Schwarz ist „A“ kein Ziel und bleibt abgewählt; die Vorbereitung ist als Ziel dabei.
+        Assert.Equal(new[] { false, true }, black.Repertoires.Select(r => r.Selected));
+    }
+
+    [Fact]
+    public async Task Tree_SharedRepertoire_NeverIsATarget()
+    {
+        var owner = await UserAsync("owner");
+        var other = await UserAsync("other");
+        var shared = await RepertoireAsync(owner, "A", Line("1. e4 e5"));
+        await ShareAsync(shared, owner, other);
+        await TargetAsync(shared, RepertoireWriteTarget.Both);
+
+        var res = await TreeAsync(other, StartFen, include: [shared]);
+
+        Assert.Equal(new[] { ("e4", false, false) }, Own(res));
+        Assert.Equal(RepertoireWriteTarget.None, Assert.Single(res.Repertoires).WriteTarget);
+    }
+
     // ─── Stellung zählt, nicht Zugfolge ─────────────────────────────────
 
     [Fact]

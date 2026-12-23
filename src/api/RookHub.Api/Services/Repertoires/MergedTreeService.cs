@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
+using RookHub.Api.Models;
 using RookHub.Api.Services.Prep;
 
 namespace RookHub.Api.Services.Repertoires;
@@ -13,6 +14,9 @@ namespace RookHub.Api.Services.Repertoires;
 /// <para>Aus der Stellung werden alle legalen Züge gebildet und ihre Folgestellungen im dauerhaften Stellungsindex
 /// (<see cref="RepertoirePositionIndexer"/>) nachgeschlagen. Kein PGN wird gelesen, und jede Zugumstellung zählt von selbst:
 /// ein Zug steht im Baum, sobald die Stellung danach in einer Linie vorkommt.</para>
+///
+/// <para>Eigene Züge (<see cref="MergedTreeMoveDto.Own"/>) sind die des Schreibziels der Farbe; bei einem Kurs nur die der
+/// eigenen Datei, sonst verdrängte er alles andere.</para>
 /// </summary>
 public class MergedTreeService
 {
@@ -41,18 +45,24 @@ public class MergedTreeService
         var isStart = key == RepertoireReach.StandardStartKey;
 
         var selection = new RepertoireSelection(request.Include, request.Exclude);
+        var targetColor = color == 'w' ? RepertoireWriteTarget.White : RepertoireWriteTarget.Black;
+        var courses = _db.Repertoires.Where(RepertoireCourse.Rule);
         var readable = (await RepertoireAccess.ReadableBy(_db, userId).AsNoTracking()
                 .Select(r => new
                 {
                     r.Id, r.Name, r.OpponentJson, r.UpdatedAt,
                     Owned = r.UserId == userId,
                     Bytes = r.Files.Sum(f => (long?)f.FileSize) ?? 0,
+                    WriteTarget = r.UserId == userId ? r.WriteTarget : RepertoireWriteTarget.None,
+                    // Nur beim Ziel gefragt.
+                    Course = r.WriteTarget != RepertoireWriteTarget.None && courses.Any(c => c.Id == r.Id),
                 })
                 .ToListAsync(ct))
             .Select(r =>
             {
                 var prep = PrepHistoryService.IsPreparation(r.Name, r.OpponentJson);
-                return new { Row = r, Prep = prep, Selected = selection.Contains(r.Id, r.Owned, prep) };
+                var target = (r.WriteTarget & targetColor) != 0;
+                return new { Row = r, Prep = prep, Target = target, Selected = target || selection.Contains(r.Id, r.Owned, prep) };
             })
             .OrderBy(r => r.Row.Name, StringComparer.OrdinalIgnoreCase).ThenBy(r => r.Row.Id)
             .ToList();
@@ -65,7 +75,7 @@ public class MergedTreeService
             Repertoires = readable.Select(r => new MergedTreeRepertoireDto
             {
                 Id = r.Row.Id, Name = r.Row.Name, Shared = !r.Row.Owned, Prep = r.Prep,
-                Selected = r.Selected, Pending = r.Selected && !fresh.Contains(r.Row.Id),
+                WriteTarget = r.Row.WriteTarget, Selected = r.Selected, Pending = r.Selected && !fresh.Contains(r.Row.Id),
             }).ToList(),
         };
         if (fresh.Count == 0) return result;
@@ -87,6 +97,7 @@ public class MergedTreeService
         result.Known = isStart || here.Count > 0;
         var mainlines = here.GroupBy(c => c.RepertoireId).ToDictionary(g => g.Key, g => g.Sum(c => c.Mainline));
         foreach (var r in result.Repertoires) r.MainlineCount = mainlines.GetValueOrDefault(r.Id);
+        var target = readable.FirstOrDefault(r => r.Target)?.Row;
         foreach (var s in successors)
         {
             var rows = hits[s.Hash].ToList();
@@ -99,8 +110,12 @@ public class MergedTreeService
                     Transposition = !isStart && g.All(r => r.Joint == 0),
                 })
                 .OrderByDescending(r => r.LineCount).ThenBy(r => r.Id).ToList();
+            var targetRows = rows.Where(r => r.RepertoireId == target?.Id).ToList();
+            var ownFile = targetRows.Any(r => r.Own > 0);
             result.Moves.Add(new MergedTreeMoveDto
             {
+                Own = target is { Course: false } ? targetRows.Count > 0 : ownFile,
+                OwnFile = ownFile,
                 San = s.San, Uci = s.Uci,
                 LineCount = sources.Sum(r => r.LineCount),
                 Transposition = sources.All(r => r.Transposition),
@@ -156,6 +171,8 @@ public class MergedTreeService
         public int Joint { get; init; }
         /// <summary>Davon mit der Stellung in der Hauptlinie.</summary>
         public int Mainline { get; init; }
+        /// <summary>Davon aus der eigenen Datei.</summary>
+        public int Own { get; init; }
     }
 
     private sealed class LineInfo
@@ -164,6 +181,7 @@ public class MergedTreeService
         public int GameIndex { get; init; }
         public string Chapter { get; init; } = string.Empty;
         public string? Color { get; init; }
+        public bool IsOwn { get; init; }
     }
 
     /// <summary>Die Linien des Index mit dem, was der Farbfilter braucht.</summary>
@@ -175,12 +193,12 @@ public class MergedTreeService
         return _db.Database.IsRelational()
             ? _db.RepertoireIndexLines.AsNoTracking().Select(l => new LineInfo
             {
-                RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color,
+                RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color, IsOwn = l.IsOwn,
                 Chapter = withChapter.Contains(l.RepertoireId) ? EF.Functions.Collate(l.Chapter, "utf8mb4_bin") : "",
             })
             : _db.RepertoireIndexLines.AsNoTracking().Select(l => new LineInfo
             {
-                RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color,
+                RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color, IsOwn = l.IsOwn,
                 Chapter = withChapter.Contains(l.RepertoireId) ? l.Chapter : "",
             });
     }
@@ -205,26 +223,27 @@ public class MergedTreeService
             from p in _db.RepertoireIndexPositions.AsNoTracking()
             where hashes.Contains(p.KeyHash) && repertoireIds.Contains(p.RepertoireId)
             join l in lines on new { p.RepertoireId, p.GameIndex } equals new { l.RepertoireId, l.GameIndex }
-            select new { p.KeyHash, p.RepertoireId, p.GameIndex, p.Ply, l.Chapter, l.Color };
+            select new { p.KeyHash, p.RepertoireId, p.GameIndex, p.Ply, l.Chapter, l.Color, l.IsOwn };
 
         if (from is not { } origin)
             return hits.GroupBy(h => new { h.KeyHash, h.RepertoireId, h.Chapter, h.Color })
                 .Select(g => new Count
                 {
                     KeyHash = g.Key.KeyHash, RepertoireId = g.Key.RepertoireId, Chapter = g.Key.Chapter, Color = g.Key.Color,
-                    Lines = g.Count(), Joint = 0, Mainline = g.Sum(h => h.Ply >= 0 ? 1 : 0),
+                    Lines = g.Count(), Joint = 0, Mainline = g.Sum(h => h.Ply >= 0 ? 1 : 0), Own = g.Sum(h => h.IsOwn ? 1 : 0),
                 }).ToListAsync(ct);
 
         var origins = _db.RepertoireIndexPositions.AsNoTracking().Where(o => o.KeyHash == origin);
         return (from h in hits
                 join o in origins on new { h.RepertoireId, h.GameIndex } equals new { o.RepertoireId, o.GameIndex } into joint
                 from o in joint.DefaultIfEmpty()
-                select new { h.KeyHash, h.RepertoireId, h.Chapter, h.Color, h.Ply, Joint = o != null ? 1 : 0 })
+                select new { h.KeyHash, h.RepertoireId, h.Chapter, h.Color, h.Ply, h.IsOwn, Joint = o != null ? 1 : 0 })
             .GroupBy(h => new { h.KeyHash, h.RepertoireId, h.Chapter, h.Color })
             .Select(g => new Count
             {
                 KeyHash = g.Key.KeyHash, RepertoireId = g.Key.RepertoireId, Chapter = g.Key.Chapter, Color = g.Key.Color,
                 Lines = g.Count(), Joint = g.Sum(h => h.Joint), Mainline = g.Sum(h => h.Ply >= 0 ? 1 : 0),
+                Own = g.Sum(h => h.IsOwn ? 1 : 0),
             }).ToListAsync(ct);
     }
 }

@@ -78,7 +78,8 @@ public class RepertoirePositionIndexer
     /// nur in einer Variante; eine unbrauchbare <c>[FEN]</c> überspringt die Linie. Die Farbe gilt je Kapitel über alle
     /// Dateien; Info-Linien und Abschnitte ohne Züge bestimmen sie nicht mit, bekommen sie aber. Ein Kapitel nur aus Info-Linien (Einleitung,
     /// Modellpartien) übernimmt die Farbe der übrigen Kapitel, wenn die sich einig sind, sonst bleibt es ohne Farbe.</summary>
-    public static BuiltIndex Build(int repertoireId, IEnumerable<string> pgns)
+    /// <param name="ownFile">Stelle der eigenen Datei in <paramref name="pgns"/>; <c>-1</c> = keine.</param>
+    public static BuiltIndex Build(int repertoireId, IEnumerable<string> pgns, int ownFile = -1)
     {
         var games = ParseRepertoire(repertoireId, string.Empty, string.Empty, shared: false, pgns);
         var tally = new RepertoireChapterColors.Tally();
@@ -98,6 +99,7 @@ public class RepertoirePositionIndexer
                 Chapter = Clip(game.Chapter),
                 LineName = Clip(game.LineName),
                 Color = colors.TryGetValue(game.Chapter.Trim(), out var color) ? color.ToString() : common?.ToString().ToUpperInvariant(),
+                IsOwn = game.FileIndex == ownFile,
             });
             if (truncated) continue;   // Namen aller Linien bleiben vollständig, nur Stellungen fehlen
 
@@ -180,7 +182,7 @@ public class RepertoirePositionIndexer
             var clock = Stopwatch.StartNew();
             var rep = await _db.Repertoires.AsNoTracking()
                 .Where(r => r.Id == repertoireId)
-                .Select(r => new { r.UpdatedAt, Pgns = r.Files.OrderBy(f => f.Id).Select(f => f.PgnContent).ToList() })
+                .Select(r => new { r.UpdatedAt, Files = r.Files.OrderBy(f => f.Id).Select(f => new { f.PgnContent, f.IsOwnLines }).ToList() })
                 .FirstOrDefaultAsync(ct);
             if (rep == null)
             {
@@ -188,7 +190,7 @@ public class RepertoirePositionIndexer
                 return new IndexResult(IndexOutcome.Removed, 0, 0, false, clock.ElapsedMilliseconds);
             }
 
-            var built = Build(repertoireId, rep.Pgns);
+            var built = Build(repertoireId, rep.Files.Select(f => f.PgnContent), rep.Files.FindIndex(f => f.IsOwnLines));
             ct.ThrowIfCancellationRequested();
 
             var state = await _db.RepertoireIndexStates.FirstOrDefaultAsync(s => s.RepertoireId == repertoireId, ct);

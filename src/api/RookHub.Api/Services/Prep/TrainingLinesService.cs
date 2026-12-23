@@ -698,7 +698,8 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         if (existing is { } old)
         {
             id = old;
-            foreach (var fileId in await db.RepertoireFiles.AsNoTracking().Where(f => f.RepertoireId == id).Select(f => f.Id).ToListAsync(ct))
+            foreach (var fileId in await db.RepertoireFiles.AsNoTracking().Where(f => f.RepertoireId == id && !f.IsOwnLines)
+                         .Select(f => f.Id).ToListAsync(ct))
                 await repertoires.DeleteFileAsync(id, fileId, userId);
             await repertoires.UpdateAsync(id, userId, new UpdateRepertoireDto { Description = description, Kind = kind });
         }

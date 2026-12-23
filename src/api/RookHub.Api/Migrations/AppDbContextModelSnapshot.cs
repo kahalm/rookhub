@@ -8219,6 +8219,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<bool>("OwnEditsLocked")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("SrIntervalsJson")
                         .HasColumnType("longtext");
 
@@ -8229,6 +8232,9 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("tinyint(1)");
 
                     b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WriteTarget")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -8332,6 +8338,9 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("HasChessableOid")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("IsOwnLines")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("PgnContent")
                         .IsRequired()
                         .HasColumnType("LONGTEXT");
@@ -8397,6 +8406,9 @@ namespace RookHub.Api.Migrations
                     b.Property<string>("Color")
                         .HasMaxLength(1)
                         .HasColumnType("varchar(1)");
+
+                    b.Property<bool>("IsOwn")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("LineName")
                         .IsRequired()

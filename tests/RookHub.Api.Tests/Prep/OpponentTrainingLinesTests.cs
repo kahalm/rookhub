@@ -452,6 +452,24 @@ public class OpponentTrainingLinesTests
     }
 
     [Fact]
+    public async Task CreateRepertoire_Replace_KeepsTheOwnLinesFile()
+    {
+        using var db = new Db();
+        var source = await db.RepertoireAsync(1, "Weiß-Repertoire", Section("Offen", "1. e4 e5 2. Nf3 Nc6 3. Bb5"));
+        var svc = db.Service();
+        var created = (await svc.CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default))!;
+        const string own = "[Event \"Eigene\"]\n\n1. d4 d5 *\n";
+        var file = new RepertoireFile { RepertoireId = created.Id, FileName = "eigene-zuege.pgn", PgnContent = own, IsOwnLines = true };
+        db.Ctx.RepertoireFiles.Add(file);
+        await db.Ctx.SaveChangesAsync();
+
+        await svc.CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default, replace: true);
+
+        Assert.Equal(own, db.Ctx.RepertoireFiles.AsNoTracking().Single(f => f.Id == file.Id).PgnContent);
+        Assert.Equal(2, db.Ctx.RepertoireFiles.Count(f => f.RepertoireId == created.Id));
+    }
+
+    [Fact]
     public async Task CreateRepertoire_RemembersTheOpponent_ReplaceUpdatesIt_DetailReturnsIt()
     {
         using var db = new Db();

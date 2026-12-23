@@ -75,7 +75,8 @@ public class RepertoireCleanupService
     public async Task<Report> CleanupAllAsync(bool apply, CancellationToken ct = default)
     {
         var ids = await _db.RepertoireFiles
-            .Where(f => (f.FileName.StartsWith("chessable-") || f.Repertoire.ChessableCourseId != null)
+            .Where(f => !f.IsOwnLines
+                        && (f.FileName.StartsWith("chessable-") || f.Repertoire.ChessableCourseId != null)
                         && (!apply || f.CleanupVersion < RepertoirePgnCleanup.CurrentVersion))
             .OrderBy(f => f.Id)
             .Select(f => f.Id)
