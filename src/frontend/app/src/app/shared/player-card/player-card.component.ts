@@ -138,6 +138,10 @@ const OPENINGS_VS_D4: Record<string, string> = {
               <lh-training-lines [key]="key(c)" [name]="c.name ?? ''" [filter]="active()" [opponentColor]="board() !== null ? color() : null" />
             }
             </div>
+          } @else if (inline() && filter().years) {
+            <!-- Spielervorbereitung: die Karte lädt nur den Zeitraum. Ohne Partien darin bleibt er wählbar, auch am Handy (nicht hinter
+                 „Filter ▾"), sonst käme man an die älteren nicht heran. In LeagueHub enthält die Karte immer alle Jahre. -->
+            <lh-tree-filter-bar [filter]="filter()" [active]="active()" [token]="token" (changed)="setFilter($event)" />
           }
           @if (sections(); as sec) {
             @if (sec.n) {

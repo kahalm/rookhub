@@ -855,6 +855,13 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Auflagen decken das gezeichnete Brett** (1.122.1): Rahmen, Umwandlungs-Auswahl und Schleier liegen auf ≤ 1 px genau auf
   Brett bzw. Feld, Bewertungsleisten daneben haben dessen Ober- und Unterkante — bei jeder Breite und UI-Größe. Auflagen
   gehören in `app-board-overlay`; der UI-Sweep meldet Abweichungen als „Auflage neben dem Brett/Feld“.
+- **Drehen und „FEN kopieren“ an jedem großen Brett:** links neben „Brett & Figuren“ stehen `content_copy` und `cached`
+  (gleiche Größe/Blässe, `shared/board-tools/`). Drehen ändert nur die Ansicht, nie die Seite am Zug oder die Lösung; am
+  Puzzle-Brett beginnt die nächste Aufgabe wieder ungedreht. Kopiert wird die Stellung, die das Brett zeigt. Hat die Seite
+  schon einen eigenen Knopf dafür, entfällt der in der Zeile (`[flipTool]`/`[fenTool]="false"`). Nicht unter 200 px
+  Brettbreite, nicht im Brett- und App-Vollbild, nicht auf KidHub, nicht an den
+  Karteikarten. Das Analysebrett dreht ebenfalls hier und behält „FEN kopieren“ im ⋮-Menü; im App-Vollbild steht sein
+  Drehknopf bei den Blätter-Pfeilen.
 - **Brett & Figuren an jedem Brett** (1.090.0): Brett-Design und Figurensatz sind EINE Nutzer-Einstellung
   (`PreferencesService.boardLook`, Gerät + Konto) für alle Bretter aller Oberflächen. Jedes Brett mit Knopfzeile über dem
   Brett trägt links neben dem Vollbild-Knopf den Knopf „Brett & Figuren“ (`palette`, gleiche Größe/Blässe, Abstand 4 px,

@@ -1521,9 +1521,14 @@ public class DeploymentConfigTests
         var script = ReadRepoFile("init-db.sh");
         Assert.Contains("docker_process_sql", script);   // der Grund, warum es eingelesen werden muss
 
+        // Aus einem Windows-Ordner gemountet ist es immer ausfuehrbar; dann laedt es die Funktionen selbst.
+        Assert.Contains("declare -F docker_process_sql", script);
+
         if (OperatingSystem.IsWindows()) return;
-        var mode = File.GetUnixFileMode(Path.Combine(RepoRoot(), "init-db.sh"));
         const UnixFileMode execute = UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+        // Ist auch die Lizenzdatei ausfuehrbar, kennt der Ordner keine Dateirechte (Windows-Mount im Container).
+        if ((File.GetUnixFileMode(Path.Combine(RepoRoot(), "LICENSE")) & execute) != 0) return;
+        var mode = File.GetUnixFileMode(Path.Combine(RepoRoot(), "init-db.sh"));
         Assert.True((mode & execute) == 0,
             $"init-db.sh ist ausfuehrbar ({mode}) — MariaDB fuehrt es dann aus statt es einzulesen, und docker_process_sql fehlt.");
     }

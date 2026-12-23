@@ -26,7 +26,7 @@ import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bound
   imports: [BoardOverlayComponent, PromotionPickerComponent, BoardFullscreenButtonComponent],
   template: `
     <div #fsHost class="ab-fs-host">
-     <app-board-fullscreen-button [target]="fsHost" />
+     <app-board-fullscreen-button [target]="fsHost" [flippable]="flippable()" (flip)="flip.emit()" />
      <div [class]="'ab-wrap board-theme-' + look().boardTheme + ' piece-set-' + look().pieceSet">
       <div #board class="ab-board"></div>
       @if (promo) {
@@ -69,6 +69,9 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
   readonly look = injectBoardLook();
   @Input() fen = '';
   @Input() orientation: Color = 'white';
+  /** „Brett drehen“ in der Brettzeile; meldet nur `flip`, die Seite dreht `orientation`. Aus, wo sie einen eigenen Knopf hat. */
+  readonly flippable = input(false);
+  readonly flip = output<void>();
   @Input() turnColor: Color = 'white';
   @Input() dests: Map<Key, Key[]> = new Map();
   @Input() lastMove?: [Key, Key];

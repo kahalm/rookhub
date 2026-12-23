@@ -11,6 +11,70 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.197.0', date: '2026-12-23', changes: [
+      {
+        en: 'Two new buttons above every large board: flip the board and copy the FEN of the position shown. Flipping only changes the view, in a puzzle the same side still moves.',
+        de: 'Zwei neue Knöpfe über jedem großen Brett: Brett drehen und die FEN der gezeigten Stellung kopieren. Drehen ändert nur die Ansicht, im Puzzle zieht weiter dieselbe Seite.',
+      },
+    ],
+  },
+  {
+    version: '1.196.8', date: '2026-12-23', changes: [
+      {
+        en: 'Opponent preparation: games without a FIDE ID are now also offered when another player with the same name has only very few games. The player you are looking for must have at least 20 times as many games.',
+        de: 'Spielervorbereitung: Partien ohne FIDE-ID werden jetzt auch dann zum Dazunehmen angeboten, wenn ein anderer Spieler gleichen Namens nur ganz wenige Partien hat. Der gesuchte Spieler muss mindestens 20-mal so viele Partien haben.',
+      },
+    ],
+  },
+  {
+    version: '1.196.7', date: '2026-12-23', changes: [
+      {
+        en: 'Opponent preparation: the period selection on the player card stays visible even if the player has no game in the last 10 years. That way you can still get to the older games.',
+        de: 'Spielervorbereitung: Die Auswahl des Zeitraums auf der Spielerkarte bleibt sichtbar, auch wenn der Spieler in den letzten 10 Jahren keine Partie hat. So kommt man weiterhin an die älteren Partien.',
+      },
+    ],
+  },
+  {
+    version: '1.196.6', date: '2026-12-23', changes: [
+      {
+        en: 'RepCheck check by colour: chapters from older Chessable imports now use their stored colour, and chapters with quotation marks in the name keep their own name and colour. In very large repertoires, move 1 is no longer reported as a deviation by mistake.',
+        de: 'RepCheck-Prüfung nach Farbe: Kapitel aus älteren Chessable-Importen nutzen jetzt ihre gespeicherte Farbe, und Kapitel mit Anführungszeichen im Namen behalten Namen und Farbe. Bei sehr großen Repertoires gilt nicht mehr fälschlich schon Zug 1 als Abweichung.',
+      },
+    ],
+  },
+  {
+    version: '1.196.5', date: '2026-12-23', changes: [
+      {
+        en: 'Internal: an automatic test no longer contacts Lichess and chess.com, so the checks for contributions stop failing at random. Nothing changes in the app.',
+        de: 'Intern: Ein automatischer Test fragt nicht mehr bei Lichess und chess.com an. Die Prüfung von Beiträgen schlägt dadurch nicht mehr zufällig fehl. An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
+    version: '1.196.4', date: '2026-12-23', changes: [
+      {
+        en: 'For contributors: the quick start from the README now works on Windows too, and there are notes for computers with little memory. Nothing changes in the app.',
+        de: 'Für Mitwirkende: Der Schnellstart aus der README klappt jetzt auch unter Windows, dazu gibt es Hinweise für Rechner mit wenig Arbeitsspeicher. An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
+    version: '1.196.3', date: '2026-12-23', changes: [
+      {
+        en: 'For contributors: the API tests can now be built on computers with little memory (switch SlimMigrations, see CONTRIBUTING.md). Nothing changes in the app.',
+        de: 'Für Mitwirkende: Die API-Tests lassen sich jetzt auch auf Rechnern mit wenig Arbeitsspeicher bauen (Schalter SlimMigrations, siehe CONTRIBUTING.md). An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
+    version: '1.196.2', date: '2026-12-23', changes: [
+      {
+        en: 'Moves now use the piece letters of the interface language in the places that were still English: repertoire tree, trainer and hole finder, analysis board, endgame database, calculation mode, mistake trainer, guess-the-move, flashcards, e-book board, game reconstruction and puzzle hints. This affects German, Croatian and Hungarian; input and PGN stay English.',
+        de: 'Züge stehen jetzt auch dort in den Figurenbuchstaben der Oberflächensprache („Sf3“ statt „Nf3“), wo sie bisher englisch waren: Repertoire-Baum, -Trainer und Lochfinder, Analysebrett, Endspiel-Datenbank, Kalkulations-Modus, Fehlertrainer, Punktepartie, Karteikarten, E-Book-Brett, Partie-Rekonstruktion und Puzzle-Tipps. Das betrifft Deutsch, Kroatisch und Ungarisch; Eingabe und PGN bleiben englisch.',
+      },
+    ],
+  },
+  {
     version: '1.196.1', date: '2026-12-23', changes: [
       {
         en: 'Documentation only: the working rules for contributors and tools were brought up to date (deployment, parallel working copies, design review). Nothing changes in the app.',

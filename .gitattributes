@@ -1,1 +1,2 @@
-*.sh text eol=lf
+# Überall LF, auch unter Windows: Tests lesen Compose-Dateien, Workflows und Skripte zeilenweise und scheitern an CRLF.
+* text=auto eol=lf
