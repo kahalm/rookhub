@@ -5,6 +5,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SimilarityPreset, SimilarPositionMatch } from '../../core/repertoire.service';
 import { longMoveLabel } from './similar-move.util';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 /** Ein auswählbares Repertoire im Filter (nur, was die Auswahl braucht). */
 export interface SimilarRepertoireOption { id: number; name: string; }
@@ -38,7 +39,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-similar-positions',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatTooltipModule, TranslatePipe],
+  imports: [CommonModule, MatIconModule, MatTooltipModule, TranslatePipe, SanPipe],
   template: `
     <div class="sp-filters">
       <div class="sp-row">
@@ -141,7 +142,7 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
             </span>
             <span class="sp-where sp-sub">
               @if (m.chapter) { <span class="sp-chapter">{{ m.chapter }}</span><span class="sp-dot">·</span> }
-              <span class="sp-line">{{ m.lineName || ('positionInReps.unnamedLine' | translate) }}</span>
+              <span class="sp-line">{{ (m.lineName | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
               <span class="sp-dot">·</span>
               @if (m.ply > 0) {
                 <span class="sp-move">{{ 'positionInReps.similar.atMove' | translate:{ move: moveLabel(m) } }}</span>

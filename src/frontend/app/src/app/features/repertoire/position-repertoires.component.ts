@@ -20,6 +20,7 @@ import { SimilarPositionsSearch } from './similar-positions-search';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { whiteToMove } from '../../shared/chess/fen-side';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 type PanelMode = 'list' | 'tree' | 'similar';
 const MODE_KEY = 'rookhub_position_reps_mode';
@@ -78,7 +79,7 @@ export function isTimeoutError(err: unknown): boolean {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-position-repertoires',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule, TranslatePipe,
+  imports: [IconLabelDirective, CommonModule, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule, TranslatePipe, SanPipe,
             PositionTreeComponent, SimilarPositionsPanelComponent],
   template: `
     @if (auth.isLoggedIn) {
@@ -209,7 +210,7 @@ export function isTimeoutError(err: unknown): boolean {
                         @if (ch.name) { <div class="pr-chapter-name">{{ ch.name }}</div> }
                         @for (line of ch.lines; track line.gameIndex) {
                           <div class="pr-line">
-                            <span class="pr-line-name">{{ line.lineName || ('positionInReps.unnamedLine' | translate) }}</span>
+                            <span class="pr-line-name">{{ (line.lineName | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
                             <span class="pr-line-actions">
                               <button mat-icon-button (click)="train(rep, line)" [disabled]="busyLine === line.gameIndex + ':' + rep.repertoireId"
                                       [appIconLabel]="'positionInReps.train' | translate">

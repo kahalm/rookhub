@@ -11,6 +11,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { RepertoireLine } from './repertoire-viewer.service';
 import { groupByChapter, SubsetChapter } from './repertoire-subset.util';
 import { pgnHeaderText } from '../../shared/pgn-viewer/pgn-header.util';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 export interface CreateSubsetDialogData {
   /** Name des Quell-Repertoires (Vorschlag für den neuen Namen). */
@@ -35,7 +36,7 @@ export interface CreateSubsetDialogResult {
   selector: 'app-create-subset-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatCheckboxModule, MatFormFieldModule, MatInputModule,
-    MatDialogModule, TranslatePipe],
+    MatDialogModule, TranslatePipe, SanPipe],
   template: `
     <h2 mat-dialog-title>{{ 'repertoire.subset.title' | translate }}</h2>
     <mat-dialog-content>
@@ -68,7 +69,7 @@ export interface CreateSubsetDialogResult {
               <div class="lines">
                 @for (l of c.lines; track l.gameIndex; let i = $index) {
                   <mat-checkbox class="line" [checked]="picked.has(l.gameIndex)" (change)="setLine(l, $event.checked)">
-                    <span class="line-title">{{ title(l) || ('repertoire.lines.lineN' | translate:{ n: i + 1 }) }}</span>
+                    <span class="line-title">{{ (title(l) | san:'text') || ('repertoire.lines.lineN' | translate:{ n: i + 1 }) }}</span>
                     <span class="line-summary">{{ l.summary }}</span>
                   </mat-checkbox>
                 }
