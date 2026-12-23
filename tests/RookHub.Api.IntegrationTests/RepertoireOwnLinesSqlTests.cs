@@ -136,8 +136,8 @@ public class RepertoireOwnLinesSqlTests(RepertoireOwnLinesSqlFixture fixture) : 
             otherId = other.Id;
             db.RepertoireCardStates.AddRange(
                 new RepertoireCardState { UserId = userId, RepertoireId = repertoireId, CardKey = oldKey, Level = 4, InPool = true },
-                new RepertoireCardState { UserId = otherId, RepertoireId = repertoireId, CardKey = oldKey, Level = 2, InPool = true },
-                new RepertoireCardState { UserId = otherId, RepertoireId = repertoireId, CardKey = newKey, Level = 7, InPool = true });
+                new RepertoireCardState { UserId = otherId, RepertoireId = repertoireId, CardKey = oldKey, Level = 7, InPool = true },
+                new RepertoireCardState { UserId = otherId, RepertoireId = repertoireId, CardKey = newKey, Level = 1, InPool = true });
             db.RepertoireFlashcardMarks.Add(new RepertoireFlashcardMark { UserId = userId, RepertoireId = repertoireId, LineKey = oldKey });
             await db.SaveChangesAsync();
         }
@@ -145,10 +145,20 @@ public class RepertoireOwnLinesSqlTests(RepertoireOwnLinesSqlFixture fixture) : 
         await using (var db = fixture.Schema.NewContext())
             Assert.Equal(new OwnLineResultDto("extended", newKey), await SaveAsync(db, userId, repertoireId, "e4", "e5", "Nf3"));
 
-        await using var check = fixture.Schema.NewContext();
-        var cards = await check.RepertoireCardStates.OrderBy(c => c.UserId).ToListAsync();
-        Assert.Equal(new[] { (userId, newKey, 4), (otherId, newKey, 7) }, cards.Select(c => (c.UserId, c.CardKey, c.Level)));
-        Assert.Equal(newKey, Assert.Single(await check.RepertoireFlashcardMarks.ToListAsync()).LineKey);
+        await using (var check = fixture.Schema.NewContext())
+        {
+            var cards = await check.RepertoireCardStates.OrderBy(c => c.UserId).ToListAsync();
+            Assert.Equal(new[] { (userId, newKey, 4), (otherId, newKey, 7) }, cards.Select(c => (c.UserId, c.CardKey, c.Level)));
+            Assert.Equal(newKey, Assert.Single(await check.RepertoireFlashcardMarks.ToListAsync()).LineKey);
+        }
+
+        // Zurück auf die kurze Linie: der Stand kommt als Kopie mit.
+        await using (var db = fixture.Schema.NewContext())
+            await OwnLines(db).RemoveAsync(userId, repertoireId, new OwnLineDto { Moves = ["e4", "e5", "Nf3"], Color = "w" }, dryRun: false);
+        await using var after = fixture.Schema.NewContext();
+        Assert.Equal(new[] { (userId, 4), (otherId, 7) }, (await after.RepertoireCardStates.Where(c => c.CardKey == oldKey).OrderBy(c => c.UserId).ToListAsync())
+            .Select(c => (c.UserId, c.Level)));
+        Assert.Equal(2, await after.RepertoireFlashcardMarks.CountAsync());
     }
 
     /// <summary>Entfernen → Zurück: der Zeitstempel übersteht JSON und die Spalte datetime(6), die Datei ist bytegleich.</summary>
@@ -252,6 +262,18 @@ public class RepertoireOwnLinesSqlTests(RepertoireOwnLinesSqlFixture fixture) : 
             await db.SaveChangesAsync();
         }
         Assert.Equal(new[] { ("d4", true, true), ("e4", false, false) }, Own(await TreeAsync(userId, null)));
+
+        // … und über den Dateinamen einer anderen Lernseite.
+        await using (var db = fixture.Schema.NewContext())
+        {
+            await db.RepertoireFiles.Where(f => f.HasChessableOid).ExecuteDeleteAsync();
+            Assert.False(await db.Repertoires.AnyAsync(RepertoireCourse.Rule));
+            foreach (var source in ExternalCourseImportService.Sources)
+            {
+                await db.RepertoireFiles.Where(f => !f.IsOwnLines).ExecuteUpdateAsync(s => s.SetProperty(f => f.FileName, source + "-abc.pgn"));
+                Assert.True(await db.Repertoires.AnyAsync(RepertoireCourse.Rule), source);
+            }
+        }
     }
 
     /// <summary>„Auch spielen“ im Kurs: der Zug steht schon in der Kursdatei und wird trotzdem in die eigene geschrieben.</summary>

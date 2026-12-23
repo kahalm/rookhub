@@ -52,7 +52,8 @@ Farbe sein (409 `not_write_target`). Prüfreihenfolge: Besitz, Sperre, Schreibzi
 - Kapitel: das gewünschte, sonst das der ersetzten Linie, sonst „Eigene Züge“; gehört es zur anderen Farbe, mit Zusatz
   „(Weiß)“ oder „(Schwarz)“.
 - Lernstand und Flashcard-Markierungen ALLER Nutzer des Repertoires ziehen auf den neuen Schlüssel um: Stufe bleibt,
-  sofort fällig; eine vorhandene Zeile unter dem neuen Schlüssel gewinnt.
+  sofort fällig. Steht unter dem neuen Schlüssel schon eine Zeile, gewinnt sie nur, wenn eine andere Linie des Repertoires
+  genau diese Züge hat (andere Farbe oder Kursdatei); sonst ist sie von früher und wird ersetzt.
 
 ## Entfernen
 
@@ -64,9 +65,9 @@ nirgends) → 409 `not_own_line`. Steht er in beiden, fällt er nur aus der eige
   Linie des Repertoires in dieser Farbe. Ist das Repertoire ein Kurs, zählt dafür nur eine andere EIGENE Linie: die Kurslinie
   ließe die Züge davor nicht mehr als eigene gelten.
 - Die eigene Datei bleibt auch ohne jede Linie bestehen (leerer Text).
-- Lernstand und Markierungen werden weder gelöscht noch umgehängt: die der entfernten Linien liegen ungenutzt da und
-  gelten nach „Rückgängig“ wieder. Eine verkürzte Linie hat einen eigenen Schlüssel und beginnt ohne Lernstand (außer es
-  gibt unter ihm schon einen).
+- Lernstand und Markierungen der entfernten Linien bleiben ungenutzt liegen und gelten nach „Rückgängig“ wieder. Die
+  verkürzte Linie bekommt eine Kopie davon (alle Nutzer; bei mehreren entfernten Linien die höchste Stufe, Fälligkeit bleibt).
+  Hat eine andere Linie des Repertoires genau diese Züge, bleibt deren Lernstand unberührt.
 
 ## Zurückholen
 
@@ -88,7 +89,8 @@ Repertoire und setzen `updatedAt` (daran hängt der Stellungsindex).
 `POST /api/repertoires/merged-tree` sagt je Repertoire `writeTarget` (geteilte immer `none`) und je Zug:
 
 - `own` — mindestens eine Linie des Schreibziels der angefragten Farbe hat den Zug. Ist das Ziel ein Kurs
-  (`chessableCourseId` oder eine Datei mit `[ChessableOid]`), zählen nur Linien der eigenen Datei.
+  (`chessableCourseId`, eine Datei mit `[ChessableOid]` oder eine Kursdatei von Chessly, Chessiverse oder chess.com,
+  `<quelle>-<kurs-id>.pgn`), zählen nur Linien der eigenen Datei.
 - `ownFile` — mindestens eine Linie der eigenen Datei des Schreibziels enthält die Stellung UND die nach dem Zug (Grundstellung:
   die nach dem Zug genügt). Nur dann gibt es „Aus meinem Repertoire
   entfernen“; `own` allein meint im normalen Ziel auch hochgeladene Züge.

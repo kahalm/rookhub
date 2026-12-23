@@ -5,7 +5,8 @@
 .title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .title-wrap h1 { margin: 0; }
 .back-link { flex: none; margin-left: -8px; }
-.header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+/* min-width: ein langer Name in „Schreiben in: …“ machte die Seite sonst breiter als den Bildschirm. */
+.header-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .short { display: none; }
 
 .note { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 12px; font-size: 0.85rem;
