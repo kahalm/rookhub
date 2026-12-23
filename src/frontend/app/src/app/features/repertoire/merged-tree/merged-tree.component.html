@@ -121,6 +121,23 @@
         </app-repertoire-tree>
       </div>
 
+      @if (trainModes().length > 0) {
+        <div class="train-actions">
+          <button mat-flat-button color="primary" type="button" class="train-here" [matMenuTriggerFor]="trainMenu">
+            <mat-icon>fitness_center</mat-icon>
+            {{ 'repertoire.mergedTree.trainHere' | translate }}
+          </button>
+        </div>
+      }
+      <mat-menu #trainMenu="matMenu">
+        @for (mode of trainModes(); track mode) {
+          <button mat-menu-item type="button" [class]="'train-' + mode" (click)="train(mode)">
+            <mat-icon>{{ mode === 'lines' ? 'replay' : 'quiz' }}</mat-icon>
+            <span>{{ (mode === 'lines' ? 'repertoire.mergedTree.repeat' : 'repertoire.mergedTree.practise') | translate }}</span>
+          </button>
+        }
+      </mat-menu>
+
       @if (canShowLines()) {
         <div class="lines-panel">
           <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />

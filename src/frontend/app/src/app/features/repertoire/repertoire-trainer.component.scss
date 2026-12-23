@@ -41,6 +41,9 @@
     .chapter-chip mat-icon { font-size: 14px; width: 14px; height: 14px; }
     .offline-chip { background: color-mix(in srgb, var(--rh-warn) 22%, transparent); }
     .comments-on { color: var(--mat-sys-primary); background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
+    .position-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: -4px 0 8px; }
+    .position-title { font-weight: 500; }
+    .position-bar .due-only { margin-left: auto; }
     .freq-notice { margin: -4px 0 8px; font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .freq-progress { font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .counts .freq { display: inline-flex; align-items: center; gap: 2px; }

@@ -78,9 +78,15 @@ public class MergedTreeService
             .ToLookup(c => c.KeyHash);
         var hits = await HitsAsync(successors.Select(s => s.Hash).ToList(), isStart ? null : from);
 
-        // Geht eine Linie durch beide Stellungen, ist die Ausgangsstellung bekannt. Nur sonst (Linienende, Zugumstellung,
-        // unbekannt) eigens nachsehen: am Anfang stehen Zehntausende Linien darin, die die erste Abfrage nicht mitzählen soll.
-        result.Known = isStart || hits.Any(h => h.Any(c => c.Joint > 0)) || (await HitsAsync([from], null)).Count > 0;
+        // Linien durch die Ausgangsstellung selbst. Die Grundstellung steht nicht im Stellungsindex (siehe oben): dort zählt
+        // jede Linie der Farbe.
+        var here = isStart
+            ? (await LineCountsAsync(fresh.ToList(), filter.RepertoiresWithOwnColors, ct))
+                .Where(c => filter.Matches(c.RepertoireId, c.Chapter, c.Color)).ToList()
+            : (await HitsAsync([from], null))[from].ToList();
+        result.Known = isStart || here.Count > 0;
+        var mainlines = here.GroupBy(c => c.RepertoireId).ToDictionary(g => g.Key, g => g.Sum(c => c.Mainline));
+        foreach (var r in result.Repertoires) r.MainlineCount = mainlines.GetValueOrDefault(r.Id);
         foreach (var s in successors)
         {
             var rows = hits[s.Hash].ToList();
@@ -160,14 +166,13 @@ public class MergedTreeService
         public string? Color { get; init; }
     }
 
-    /// <param name="from">Ausgangsstellung für <see cref="Count.Joint"/>; <c>null</c> = nicht nachsehen (Grundstellung).</param>
+    /// <summary>Die Linien des Index mit dem, was der Farbfilter braucht.</summary>
     /// <param name="withChapter">Nur diese Repertoires nach Kapitel aufteilen.</param>
-    private Task<List<Count>> CountsAsync(List<long> hashes, long? from, List<int> repertoireIds, List<int> withChapter,
-        CancellationToken ct)
+    private IQueryable<LineInfo> Lines(List<int> withChapter)
     {
         // Eigene Kapitelfarben unterscheiden Groß/klein und Akzente, die Vorgabe-Kollation der Spalte nicht: ohne die binäre
         // fasste GROUP BY „Caro" und „caro" zusammen. InMemory kennt keine Kollationen und vergleicht ohnehin genau.
-        var lines = _db.Database.IsRelational()
+        return _db.Database.IsRelational()
             ? _db.RepertoireIndexLines.AsNoTracking().Select(l => new LineInfo
             {
                 RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color,
@@ -178,6 +183,24 @@ public class MergedTreeService
                 RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color,
                 Chapter = withChapter.Contains(l.RepertoireId) ? l.Chapter : "",
             });
+    }
+
+    /// <summary>Alle Linien je Repertoire und Farbe, für die Grundstellung: jede zählt als Hauptlinie durch sie.</summary>
+    private Task<List<Count>> LineCountsAsync(List<int> repertoireIds, List<int> withChapter, CancellationToken ct) =>
+        Lines(withChapter).Where(l => repertoireIds.Contains(l.RepertoireId))
+            .GroupBy(l => new { l.RepertoireId, l.Chapter, l.Color })
+            .Select(g => new Count
+            {
+                RepertoireId = g.Key.RepertoireId, Chapter = g.Key.Chapter, Color = g.Key.Color,
+                Lines = g.Count(), Mainline = g.Count(),
+            }).ToListAsync(ct);
+
+    /// <param name="from">Ausgangsstellung für <see cref="Count.Joint"/>; <c>null</c> = nicht nachsehen (Grundstellung).</param>
+    /// <param name="withChapter">Nur diese Repertoires nach Kapitel aufteilen.</param>
+    private Task<List<Count>> CountsAsync(List<long> hashes, long? from, List<int> repertoireIds, List<int> withChapter,
+        CancellationToken ct)
+    {
+        var lines = Lines(withChapter);
         var hits =
             from p in _db.RepertoireIndexPositions.AsNoTracking()
             where hashes.Contains(p.KeyHash) && repertoireIds.Contains(p.RepertoireId)

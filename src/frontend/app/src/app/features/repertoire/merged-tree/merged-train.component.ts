@@ -1,0 +1,106 @@
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { firstValueFrom, timeout } from 'rxjs';
+import { MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { localizeSan } from '../../../shared/chess/keyboard-move.util';
+import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
+import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
+import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
+import { START_FEN } from '../../../shared/pgn-viewer/pgn-parser';
+import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
+import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
+import { MergedTreePrefsService } from './merged-tree-prefs.service';
+import { DEFAULT_SCOPE, movesParam, parseColor, replayMoves } from './merged-tree.util';
+
+/**
+ * „Stellungen üben“ `/repertoires/tree/train?moves=…&color=…` (C-005): ab der Stellung des Gesamtbaums quer durch alle
+ * gewählten Repertoires. Farbe und Auswahl sind dieselben wie dort. Die Seite schreibt keinen Lernstand — sie fragt nur
+ * den Baum ab; den Ablauf führt {@link MergedTrainSession}.
+ */
+@Component({
+  selector: 'app-merged-train',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    RouterLink, MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent,
+    ChessBoardComponent,
+  ],
+  providers: [MergedTreePrefsService],
+  templateUrl: './merged-train.component.html',
+  styleUrls: ['./merged-train.component.scss'],
+})
+export class MergedTrainComponent implements OnInit {
+  private readonly api = inject(RepertoireService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly translate = inject(TranslateService);
+  private readonly prefs = inject(MergedTreePrefsService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly scope = signal<RepertoireScope | null>(null);
+  /** Gewählte Repertoires, die noch nicht im Stellungsindex stehen. Bleibt stehen: gemerkte Antworten sind ohne sie. */
+  readonly pending = signal(0);
+  /** Letzter Ladefehler, für die Ursache in `app-load-error`. */
+  failure: unknown = null;
+  readonly session = new MergedTrainSession(fen => this.load(fen), () => this.cdr.markForCheck());
+  /** Zugpfad bis zur Startstellung, für den Weg zurück in den Baum. */
+  private moves: string | null = null;
+
+  ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.session.dispose());
+    const query = this.route.snapshot.queryParamMap;
+    const steps = replayMoves(query.get('moves'));
+    this.moves = movesParam(steps.map(s => s.san)) || null;
+    const urlColor = parseColor(query.get('color'));
+    this.prefs.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
+      const base = saved ?? DEFAULT_SCOPE;
+      const scope = urlColor ? { ...base, color: urlColor } : base;
+      this.scope.set(scope);
+      const last = steps.at(-1);
+      this.session.start(last?.fen ?? START_FEN, scope.color, last && [last.from as 'a1', last.to as 'a1']);
+    });
+  }
+
+  private load(fen: string): Promise<MergedTreeResult> {
+    return firstValueFrom(this.api.mergedTree(fen, this.scope()!).pipe(timeout(LIST_TIMEOUT_MS))).then(
+      result => {
+        const pending = result.repertoires.filter(r => r.selected && r.pending).length;
+        if (pending > this.pending()) this.pending.set(pending);
+        return result;
+      },
+      error => { this.failure = error; throw error; },
+    );
+  }
+
+  get treeQuery(): { moves: string | null; color: string | null } {
+    return { moves: this.moves, color: this.scope()?.color ?? null };
+  }
+
+  san(moves: readonly string[]): string {
+    return moves.map(m => localizeSan(m, this.translate.currentLang())).join(', ');
+  }
+
+  moveLabel(mistake: MergedTrainMistake): string {
+    const parts = mistake.fen.split(' ');
+    return parts[5] + (parts[1] === 'w' ? '.' : '…');
+  }
+
+  analysisQuery(mistake: MergedTrainMistake): { fen: string; orientation: 'white' | 'black' } {
+    return { fen: mistake.fen, orientation: this.session.color === 'w' ? 'white' : 'black' };
+  }
+
+  onBoardMove(move: UserBoardMove): void { this.session.onMove(move.from, move.to, move.promotion); }
+
+  /** Leertaste/Enter = weiter bzw. nochmal. */
+  @HostListener('window:keydown', ['$event'])
+  onKeyDown(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.metaKey || event.altKey || (event.key !== ' ' && event.key !== 'Enter') || !isBoardHotkey(event)) return;
+    if (this.session.tap()) event.preventDefault();
+  }
+}
