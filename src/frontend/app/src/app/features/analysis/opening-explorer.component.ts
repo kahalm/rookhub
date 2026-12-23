@@ -251,9 +251,9 @@ function readOpen(): boolean {
     .wdl { display: flex; height: 16px; border-radius: 3px; overflow: hidden; font-size: 10px; line-height: 16px;
       border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
     .wdl span { text-align: center; overflow: hidden; white-space: nowrap; }
-    .wdl .w { background: #f2f2f2; color: #222; }
-    .wdl .d { background: #9e9e9e; color: #111; }
-    .wdl .b { background: #303030; color: #eee; }
+    .wdl .w { background: var(--rh-result-white); color: var(--rh-on-result-white); }
+    .wdl .d { background: var(--rh-result-draw); color: var(--rh-on-result-draw); }
+    .wdl .b { background: var(--rh-result-black); color: var(--rh-on-result-black); }
     .info-head, .info { width: 1%; padding: 0; }
     .info-btn { width: 28px; height: 28px; padding: 2px; --mdc-icon-button-state-layer-size: 28px; }
     .info-btn mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }

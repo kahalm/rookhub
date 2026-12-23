@@ -525,6 +525,17 @@ describe('MergedTreeComponent', () => {
     expect(mergedTree).toHaveBeenCalledTimes(1);
   }));
 
+  it('Siege und Remis: Vorgabe an, abschaltbar und gemerkt', fakeAsync(() => {
+    localStorage.removeItem('rh.repertoire.treeResults');
+    setup(); position = () => of({ ...STATS, moves: [{ san: 'd4', games: 500, white: 200, draws: 200, black: 100 }] }); open();
+    const bars = () => el().querySelectorAll('.child-results').length;
+    expect(bars()).toBe(1);
+    el().querySelector<HTMLButtonElement>('.results-toggle')!.click(); settle();
+    expect(bars()).toBe(0);
+    expect(localStorage.getItem('rh.repertoire.treeResults')).toBe('0');
+    localStorage.removeItem('rh.repertoire.treeResults');
+  }));
+
   it('ein Datenbankzug in der Liste oder auf dem Brett wird Entwurf', fakeAsync(() => {
     setup(); position = () => of(STATS); open();
     const c4 = { from: 'c2', to: 'c4', san: 'c4', fen: 'x' } as UserBoardMove;
@@ -1283,6 +1294,10 @@ describe('MergedTreeComponent', () => {
       }
       click('.database-toggle');
       expect(page.databaseMovesOn()).toBeTrue();
+      const results = page.resultsOn();
+      click('.results-toggle');
+      expect(page.resultsOn()).toBe(!results);
+      click('.results-toggle');
       const arrows = page.arrowsOn();
       click('.arrows-toggle');
       expect(page.arrowsOn()).toBe(!arrows);
