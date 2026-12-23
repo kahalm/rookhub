@@ -8219,6 +8219,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<bool>("OwnEditsLocked")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("SrIntervalsJson")
                         .HasColumnType("longtext");
 

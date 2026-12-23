@@ -7,7 +7,7 @@
 | GET | `/api/repertoires` | Alle eigenen Repertoires |
 | POST | `/api/repertoires` | Neues Repertoire (`kind`: none/opening/middlegame/endgame) |
 | GET | `/api/repertoires/{id}` | Repertoire mit Dateien |
-| PUT | `/api/repertoires/{id}` | Metadaten ändern |
+| PUT | `/api/repertoires/{id}` | Metadaten ändern; `ownEditsLocked` = „Eigene Änderungen sperren“: Dateien von Hand hochladen (`POST …/files`) oder löschen (`DELETE …/files/{fileId}`) antwortet dann 409 `own_edits_locked`, Kurs-Aktualisierungen laufen weiter; allein geschickt ändert es `updatedAt` nicht |
 | DELETE | `/api/repertoires/{id}` | Löschen |
 | POST | `/api/repertoires/{id}/files` | PGN hochladen (multipart, max 10 MB); `?splitLines=true` (1.174.0) zerlegt jede Partie mit Varianten in eine Partie je Linie (`PgnTreeMerger.ToLines`, siehe „Linien aus Baum“ unten), Antwort dann mit `lines`/`splitGames`/`droppedLines` |
 | GET | `/api/repertoires/{id}/files/{fileId}` | PGN herunterladen |

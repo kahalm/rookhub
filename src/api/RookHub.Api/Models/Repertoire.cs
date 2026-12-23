@@ -28,6 +28,12 @@ public class Repertoire
     public bool UseForExtension { get; set; } = true;
 
     /// <summary>
+    /// „Eigene Änderungen sperren“: der Nutzer kann keine Dateien von Hand hochladen oder löschen (409
+    /// <c>own_edits_locked</c>); Kurs-Aktualisierungen laufen weiter. Umschalten ändert <see cref="UpdatedAt"/> nicht.
+    /// </summary>
+    public bool OwnEditsLocked { get; set; }
+
+    /// <summary>
     /// Version der Import-Pipeline (<see cref="Services.ImportPipeline"/>), mit der der Inhalt
     /// dieses Repertoires zuletzt aufbereitet wurde. <c>&lt; CurrentVersion</c> ⇒ „veraltet".
     /// Default 0 = Altbestand. (Repertoires speichern ihr Roh-PGN selbst in

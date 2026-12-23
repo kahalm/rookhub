@@ -85,4 +85,7 @@ public static class ApiErrorCodes
 
     /// <summary>Aufgabenblatt: ein Mitbearbeiter hat dazwischen geändert (Stand passt nicht, 1.144.0).</summary>
     public const string WorksheetConflict = "worksheet_conflict";
+
+    /// <summary>Repertoire mit „Eigene Änderungen sperren“: Datei von Hand hochladen, löschen oder ändern.</summary>
+    public const string OwnEditsLocked = "own_edits_locked";
 }

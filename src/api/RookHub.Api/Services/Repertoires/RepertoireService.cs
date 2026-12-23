@@ -97,7 +97,8 @@ public class RepertoireService
                 UpdatedAt = r.UpdatedAt,
                 FileCount = r.Files.Count,
                 UseForExtension = r.UseForExtension,
-                ChessableCourseId = r.ChessableCourseId
+                ChessableCourseId = r.ChessableCourseId,
+                OwnEditsLocked = r.OwnEditsLocked
             })
             .ToListAsync();
 
@@ -207,6 +208,7 @@ public class RepertoireService
             UseForExtension = rep.UseForExtension,
             ChessableCourseId = rep.ChessableCourseId,
             IsOwner = rep.UserId == userId,
+            OwnEditsLocked = rep.UserId == userId && rep.OwnEditsLocked,
             Opponent = RepertoireOpponentDto.Parse(rep.OpponentJson),
         };
     }
@@ -281,7 +283,11 @@ public class RepertoireService
         if (dto.UseForExtension.HasValue) rep.UseForExtension = dto.UseForExtension.Value;
         if (dto.UpdateChessableCourseId)
             rep.ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId;
-        rep.UpdatedAt = DateTime.UtcNow;
+        if (dto.OwnEditsLocked.HasValue) rep.OwnEditsLocked = dto.OwnEditsLocked.Value;
+        // Nur die Sperre umzuschalten ändert den Inhalt nicht: an UpdatedAt hängt der Stellungsindex.
+        if (dto.OwnEditsLocked is null
+            || _db.Entry(rep).Properties.Any(p => p.IsModified && p.Metadata.Name != nameof(Repertoire.OwnEditsLocked)))
+            rep.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync();
         if (kindChanged || extChanged) _analyzeCache.Invalidate(userId);
@@ -306,8 +312,20 @@ public class RepertoireService
             UpdatedAt = rep.UpdatedAt,
             FileCount = fileCount,
             UseForExtension = rep.UseForExtension,
-            ChessableCourseId = rep.ChessableCourseId
+            ChessableCourseId = rep.ChessableCourseId,
+            OwnEditsLocked = rep.OwnEditsLocked
         };
+    }
+
+    /// <summary>
+    /// „Eigene Änderungen sperren“: wirft 409 <c>own_edits_locked</c>, wenn das EIGENE Repertoire gesperrt ist. Nur an den
+    /// Wegen des NUTZERS aufrufen — <see cref="UploadFileAsync"/>/<see cref="DeleteFileAsync"/> bedienen auch Kurs-Import und
+    /// Prep und prüfen deshalb nicht. Fremde oder unbekannte Ids gehen durch; ihr 404 kommt vom Aufgerufenen.
+    /// </summary>
+    public async Task EnsureOwnEditsAllowedAsync(int repertoireId, int userId)
+    {
+        if (await _db.Repertoires.AnyAsync(r => r.Id == repertoireId && r.UserId == userId && r.OwnEditsLocked))
+            throw new ConflictException("Your own changes are locked for this repertoire.") { Code = ApiErrorCodes.OwnEditsLocked };
     }
 
     public async Task DeleteAsync(int id, int userId)

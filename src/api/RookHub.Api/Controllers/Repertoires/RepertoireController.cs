@@ -373,6 +373,7 @@ public class RepertoireController : BaseApiController
         if (file.Length > RepertoireService.MaxFileSize)
             return BadRequest(new { message = $"File size exceeds maximum of {RepertoireService.MaxFileSize / 1024 / 1024} MB." });
 
+        await _repertoireService.EnsureOwnEditsAllowedAsync(id, GetUserId());
         using var stream = file.OpenReadStream();
         return Ok(await _repertoireService.UploadFileAsync(id, GetUserId(), file.FileName, stream, splitLines));
     }
@@ -387,6 +388,7 @@ public class RepertoireController : BaseApiController
     [HttpDelete("{id}/files/{fileId}")]
     public async Task<IActionResult> DeleteFile(int id, int fileId)
     {
+        await _repertoireService.EnsureOwnEditsAllowedAsync(id, GetUserId());
         await _repertoireService.DeleteFileAsync(id, fileId, GetUserId());
         return NoContent();
     }
