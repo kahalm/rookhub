@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.199.0', date: '2026-12-23', changes: [
+      {
+        en: 'Combined tree: “Train from here” starts from the position shown. “Repeat lines” opens the trainer with the lines through this position, “Practise positions” asks positions across all chosen repertoires and repeats only the wrong ones. Lines you have already learned keep their review date when you learn them again.',
+        de: 'Gesamtbaum: „Ab hier trainieren“ startet ab der gezeigten Stellung. „Linien wiederholen“ öffnet den Trainer mit den Linien durch diese Stellung, „Stellungen üben“ fragt Stellungen quer durch alle gewählten Repertoires ab und wiederholt auf Wunsch nur die falschen. Schon gelernte Linien behalten ihren Termin, wenn man sie noch einmal lernt.',
+      },
+    ],
+  },
+  {
     version: '1.198.0', date: '2026-12-23', changes: [
       {
         en: 'New page “Combined tree” (Repertoires, ☰ menu and dashboard): one move tree across all chosen repertoires of a colour. Each move shows which repertoires it comes from, transpositions between repertoires are found, and database moves can be shown to spot gaps. The position index is rebuilt once after the update; until then some repertoires are marked as still loading.',
