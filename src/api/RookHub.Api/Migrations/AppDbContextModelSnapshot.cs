@@ -8234,6 +8234,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
+                    b.Property<int>("WriteTarget")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
@@ -8333,6 +8336,9 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<bool>("HasChessableOid")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsOwnLines")
                         .HasColumnType("tinyint(1)");
 
                     b.Property<string>("PgnContent")
