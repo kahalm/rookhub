@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.196.1', date: '2026-12-23', changes: [
+      {
+        en: 'Documentation only: the working rules for contributors and tools were brought up to date (deployment, parallel working copies, design review). Nothing changes in the app.',
+        de: 'Nur Dokumentation: Die Arbeitsregeln für Mitwirkende und Werkzeuge sind wieder auf dem aktuellen Stand (Ausrollen, parallele Arbeitskopien, Design-Durchsicht). An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
     version: '1.196.0', date: '2026-12-22', changes: [
       {
         en: 'Course videos (internal): the server now keeps the short preview and the full video of a chapter apart. Nothing changes in what you see, and full videos are still only shown to accounts that have access to them.',
