@@ -419,7 +419,8 @@ public class RepertoireController : BaseApiController
     }
 
     /// <summary>„Repertoire → Kurs umwandeln" (Verschieben): legt aus dem Repertoire-PGN einen
-    /// persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire. Funktioniert nur mit
+    /// persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire, außer es enthält eigene Linien
+    /// (<c>repertoireKept: true</c>). Funktioniert nur mit
     /// Puzzle-PGN im Chessable-Stil (FEN + Round + Trainingsmarker je Zug); ein reines Eröffnungs-
     /// Repertoire ohne Puzzle-Marker liefert 400 (kein quiz-barer Inhalt) — dann bleibt das Repertoire
     /// erhalten (Löschung passiert erst NACH erfolgreicher Kurs-Erstellung). Ein noch leeres Repertoire

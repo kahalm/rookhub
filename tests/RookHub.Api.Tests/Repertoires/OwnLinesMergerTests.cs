@@ -168,4 +168,71 @@ public class OwnLinesMergerTests
 
         Assert.Equal("'A' (Event (%info) (x)", game.Black);
     }
+
+    /// <summary>Wie im Gesamtbaum gilt die Farbe des Kapitels. Sonst hieße es „schon enthalten“, ohne dass der Zug je erschiene.</summary>
+    [Fact]
+    public void Merge_OwnLineInAChapterRecolouredByTheUser_DoesNotContain()
+    {
+        var own = Merge("e4 e5").OwnPgn;
+        var colors = new Dictionary<string, char> { ["Eigene Züge"] = 'b', ["Eigene Züge (Weiß)"] = 'b' };
+
+        var result = Merge("e4 e5", own, colors: colors);
+
+        Assert.Equal("added", result.Outcome);
+        Assert.Equal("Eigene Züge (Weiß) (Weiß)", Games(result)[1].Black);
+        Assert.Equal("unchanged", Merge("e4 e5", result.OwnPgn, colors: colors).Outcome);
+    }
+
+    private static OwnLinesMerger.Removal Remove(string moves, string? own, string? course = null, bool isCourse = false,
+        Dictionary<string, char>? colors = null) =>
+        OwnLinesMerger.Remove(new OwnLinesMerger.Request("Mein Repertoire", 'w', moves.Split(' '), null, isCourse),
+            course == null ? [] : [course], own, colors ?? NoColors);
+
+    /// <summary>Im Kurs zählen nur eigene Linien als eigene: deckte die Kurslinie den Rest, verlören die Züge davor ihren Status.</summary>
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void Remove_RestCoveredByAnUploadedLine_StaysOnlyInACourse(bool isCourse, int kept)
+    {
+        var own = OwnLinesMerger.Merge(new OwnLinesMerger.Request("Kurs", 'w', ["e4", "e5", "Nf3"], null, Course: true),
+            [], null, NoColors).OwnPgn;
+
+        var removal = Remove("e4 e5 Nf3", own, Course("1. e4 e5 2. Bc4"), isCourse);
+
+        Assert.Equal(1, removal.RemovedLines);
+        var games = PgnMoveTree.ParseSections(removal.OwnPgn);
+        Assert.Equal(kept, games.Count);
+        if (kept > 0) Assert.Equal(new[] { "e4", "e5" }, MovesOf(games[0]));
+    }
+
+    [Fact]
+    public void Remove_InACourse_RestCoveredByAnotherOwnLine_Goes()
+    {
+        var own = Merge("e4 e5 Bc4", Merge("e4 e5 Nf3").OwnPgn).OwnPgn;
+
+        var games = PgnMoveTree.ParseSections(Remove("e4 e5 Nf3", own, isCourse: true).OwnPgn);
+
+        Assert.Equal(new[] { "e4", "e5", "Bc4" }, MovesOf(Assert.Single(games)));
+    }
+
+    /// <summary>Eine Linie in einem umgefärbten Kapitel steht nicht im Baum der Farbe, sie deckt den Rest also nicht.</summary>
+    [Fact]
+    public void Remove_RestCoveredOnlyInARecolouredChapter_Stays()
+    {
+        var own = Merge("e4 e5 Nf3", Merge("e4 e5 Bc4", chapter: "Umgefärbt").OwnPgn).OwnPgn;
+
+        var games = PgnMoveTree.ParseSections(Remove("e4 e5 Nf3", own, colors: new() { ["Umgefärbt"] = 'b' }).OwnPgn);
+
+        Assert.Equal(new[] { 3, 2 }, games.Select(g => g.Moves.Count));
+    }
+
+    [Fact]
+    public void Remove_Rest_GoesIntoAChapterOfTheColour()
+    {
+        var own = Merge("e4 e5 Nf3 Nf6", Merge("e4 e5 Nf3 Nc6", chapter: "Umgefärbt").OwnPgn).OwnPgn;
+
+        var games = PgnMoveTree.ParseSections(Remove("e4 e5 Nf3", own, colors: new() { ["Umgefärbt"] = 'b' }).OwnPgn);
+
+        Assert.Equal("Eigene Züge", Assert.Single(games).Black);
+    }
 }

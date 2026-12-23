@@ -475,6 +475,25 @@ public class RepertoirePositionLookupServiceTests : IDisposable
         Assert.Equal(new[] { prep, shared }, Ids(await RequestAsync(me, include: [prep, shared], exclude: [own])));
     }
 
+    /// <summary>Dieselbe Regel wie im Gesamtbaum: das Schreibziel der Farbe ist immer dabei, für die andere Farbe nicht.</summary>
+    [Fact]
+    public async Task Lookup_Selection_WriteTargetOfTheColor_IsAlwaysIncluded_ButOnlyTheOwn()
+    {
+        var me = await AddUserAsync("ziel");
+        var owner = await AddUserAsync("zielowner");
+        var own = await AddRepertoireAsync(me, "Eigen", SicilianPgn);
+        var shared = await AddRepertoireAsync(owner, "Geteilt", SicilianPgn);
+        await ShareAsync(shared, owner, me);
+        foreach (var rep in _db.Repertoires) rep.WriteTarget = RepertoireWriteTarget.White;
+        await _db.SaveChangesAsync();
+
+        var white = await RequestAsync(me, "w", exclude: [own]);
+        Assert.Equal(1, white.ReadableRepertoires);
+        Assert.Equal(1, (await RequestAsync(me, "w", exclude: [own], repertoireId: own)).ReadableRepertoires);
+        Assert.Equal(0, (await RequestAsync(me, "b", exclude: [own])).ReadableRepertoires);
+        Assert.Equal(0, (await RequestAsync(me, exclude: [own])).ReadableRepertoires);
+    }
+
     [Fact]
     public async Task Lookup_InvalidColor_IsADomainErrorWithCode()
     {

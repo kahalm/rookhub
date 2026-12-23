@@ -157,6 +157,22 @@ public class MergedTreeServiceTests : IDisposable
         Assert.Equal(new[] { ("d4", true, true), ("e4", false, false) }, Own(await TreeAsync(user, StartFen)));
     }
 
+    /// <summary>Steht der Zug in der eigenen Datei nur auf einem anderen Weg, gibt es hier nichts zu entfernen.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("12345")]
+    public async Task Tree_OwnFile_NeedsAnOwnLineWithBothPositions(string? courseId)
+    {
+        var user = await UserAsync();
+        // Die hochgeladene Linie enthält beide Stellungen, die eigene nur die nach dem Zug.
+        var target = await RepertoireAsync(user, "A", Line("1. d4 d5 2. c4 e6 3. Nf3 Nf6"));
+        await OwnFileAsync(target, Line("1. d4 Nf6 2. c4 e6 3. Nf3 d5"));
+        await TargetAsync(target, RepertoireWriteTarget.White, courseId);
+
+        Assert.Equal(new[] { ("Nf6", true, false) }, Own(await TreeAsync(user, FenAfter("d4", "d5", "c4", "e6", "Nf3"))));
+        Assert.Equal(new[] { ("d5", true, true) }, Own(await TreeAsync(user, FenAfter("d4", "Nf6", "c4", "e6", "Nf3"))));
+    }
+
     [Fact]
     public async Task Tree_TargetOfOtherColor_DoesNotCount_AndOwnFollowsTheColorFilter()
     {

@@ -559,7 +559,8 @@ public class RepertoireService
         await InvalidateRecipientPositionCachesAsync(repertoireId);
     }
 
-    public async Task<string> GetCombinedPgnAsync(int repertoireId, int userId)
+    /// <param name="withoutOwnLines">Ohne die eigene Datei (<see cref="RepertoireFile.IsOwnLines"/>).</param>
+    public async Task<string> GetCombinedPgnAsync(int repertoireId, int userId, bool withoutOwnLines = false)
     {
         // Lesend: Besitzer ODER Empfänger einer Freigabe (Recipient braucht das PGN zum Trainieren).
         // ZUERST prüfen, dann laden: sonst las jede Anfrage auf eine FREMDE Id den ganzen Dateibestand samt
@@ -567,7 +568,7 @@ public class RepertoireService
         if (!await CanAccessAsync(repertoireId, userId))
             throw new NotFoundException("Repertoire not found.");
         var pgns = await _db.RepertoireFiles.AsNoTracking()
-            .Where(f => f.RepertoireId == repertoireId)
+            .Where(f => f.RepertoireId == repertoireId && !(withoutOwnLines && f.IsOwnLines))
             .OrderBy(f => f.Id)
             .Select(f => f.PgnContent)
             .ToListAsync();

@@ -33,6 +33,10 @@ Je Nutzer und Farbe höchstens eines; das bisherige verliert nur die neu vergebe
 Kein Kursweg ersetzt, ergänzt, bereinigt oder löscht die eigene Datei, und sie allein lässt ein Repertoire nicht als
 veraltet gelten.
 
+„Repertoire → Kurs umwandeln“ lässt die eigene Datei weg. Enthält sie Linien, bleibt das ganze Repertoire bestehen und die Antwort
+trägt `repertoireKept: true` (sonst fehlt das Feld); ein zweites Umwandeln legt nur einen weiteren Kurs an. Stehen im Repertoire
+nur eigene Linien → 400 `course_no_lines`.
+
 ## Speichern
 
 `moves` sind 1 bis 200 legale Halbzüge ab der Grundstellung (400 `invalid_moves`), das Repertoire muss Schreibziel der
@@ -40,7 +44,10 @@ Farbe sein (409 `not_write_target`). Prüfreihenfolge: Besitz, Sperre, Schreibzi
 
 - Schon Hauptlinienanfang einer Linie der Farbe → `unchanged`. Ist das Repertoire ein Kurs (dieselbe Regel wie für `own`,
   „Im Gesamtbaum“), zählen dafür nur Linien der eigenen Datei — sonst bliebe „Auch spielen“ für einen verdrängten Zug
-  desselben Kurses ohne Wirkung. Entfernen rechnet weiter mit allen Linien.
+  desselben Kurses ohne Wirkung. Beim Entfernen deckt aus demselben Grund
+  nur eine eigene Linie den Rest.
+- Die Farbe einer Linie ist dabei die ihres Kapitels samt eigener Festlegung, wie im Gesamtbaum. Ersetzt und entfernt wird
+  zusätzlich nach dem Kopf `[ChessableColor]` der eigenen Linie.
 - Verlängert die Linie eine eigene → diese wird ersetzt (`extended`).
 - Kapitel: das gewünschte, sonst das der ersetzten Linie, sonst „Eigene Züge“; gehört es zur anderen Farbe, mit Zusatz
   „(Weiß)“ oder „(Schwarz)“.
@@ -53,8 +60,9 @@ Entfernt den letzten Zug von `moves` und alles dahinter aus allen EIGENEN Linien
 (`removedLines` = deren Zahl). Enthält keine eigene Linie den Zug (er steht nur in einer hochgeladenen Datei oder
 nirgends) → 409 `not_own_line`. Steht er in beiden, fällt er nur aus der eigenen Datei.
 
-- Der Rest davor bleibt als eine Linie (Kapitel der ersten betroffenen), außer er ist leer oder Anfang einer anderen
-  Linie des Repertoires in dieser Farbe.
+- Der Rest davor bleibt als eine Linie (Kapitel der ersten betroffenen, bevorzugt eines der Farbe), außer er ist leer oder Anfang einer anderen
+  Linie des Repertoires in dieser Farbe. Ist das Repertoire ein Kurs, zählt dafür nur eine andere EIGENE Linie: die Kurslinie
+  ließe die Züge davor nicht mehr als eigene gelten.
 - Die eigene Datei bleibt auch ohne jede Linie bestehen (leerer Text).
 - Lernstand und Markierungen werden weder gelöscht noch umgehängt: die der entfernten Linien liegen ungenutzt da und
   gelten nach „Rückgängig“ wieder. Eine verkürzte Linie hat einen eigenen Schlüssel und beginnt ohne Lernstand (außer es
@@ -69,6 +77,8 @@ Schreibt `undo.pgn` bytegleich in die eigene Datei. Prüfreihenfolge: Besitz, Sp
   `datetime(6)`), sonst 409 `changed_since` — auch beim zweiten Zurückholen.
 - `undo.pgn` kommt vom Client und wird wie ein Hochladen geprüft (400): höchstens 10 MB, sieht nach PGN aus, keine
   NUL-Zeichen, Variantentiefe begrenzt. Geschrieben wird ausschließlich die eigene Datei.
+- Außer Kopfzeilen sind nur bloße Zugfolgen erlaubt, keine Kommentare, Varianten oder Zeichen (400). Der Server schreibt sie dort
+  nie, ein echtes `undo` enthält sie also nicht; das nächste Speichern oder Entfernen verlöre sie still.
 
 Speichern, Entfernen und Zurückholen laufen in der Execution-Strategy in einer Transaktion mit Zeilensperre auf das
 Repertoire und setzen `updatedAt` (daran hängt der Stellungsindex).
@@ -79,10 +89,13 @@ Repertoire und setzen `updatedAt` (daran hängt der Stellungsindex).
 
 - `own` — mindestens eine Linie des Schreibziels der angefragten Farbe hat den Zug. Ist das Ziel ein Kurs
   (`chessableCourseId` oder eine Datei mit `[ChessableOid]`), zählen nur Linien der eigenen Datei.
-- `ownFile` — mindestens eine Linie der eigenen Datei des Schreibziels hat den Zug. Nur dann gibt es „Aus meinem Repertoire
+- `ownFile` — mindestens eine Linie der eigenen Datei des Schreibziels enthält die Stellung UND die nach dem Zug (Grundstellung:
+  die nach dem Zug genügt). Nur dann gibt es „Aus meinem Repertoire
   entfernen“; `own` allein meint im normalen Ziel auch hochgeladene Züge.
 
 Ohne Ziel (auch solange dessen Index noch `pending` ist) sind beide `false`. Das Schreibziel der Farbe ist immer ausgewählt,
-egal was `include`/`exclude` sagen. Es gilt derselbe Farbfilter und dieselbe Stellungsregel wie im übrigen Baum: auch ein nur
-über eine Zugumstellung erreichter Zug zählt; liegt er in der eigenen Datei auf einem anderen Weg, antwortet das Entfernen mit
-409 `not_own_line`.
+egal was `include`/`exclude` sagen; dieselbe Regel gilt bei `position-lookup` mit `color`. Es gilt derselbe Farbfilter und dieselbe Stellungsregel wie im übrigen Baum: auch ein nur
+über eine Zugumstellung erreichter Zug zählt für `own`, für `ownFile` nicht. Bleibt ein seltener Fall: erreicht die eigene Linie
+beide Stellungen über eine andere Zugfolge als das Brett, ist `ownFile` gesetzt, und das Entfernen antwortet mit 409 `not_own_line`.
+
+Die eigene Datei steht immer vollständig im Stellungsindex; der Deckel je Repertoire (3 Mio. Zeilen) trifft nur hochgeladene Linien.

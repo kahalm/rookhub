@@ -263,6 +263,20 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         Assert.Equal(0, own.FileSize);
     }
 
+    [Fact]
+    public async Task Remove_InACourse_KeepsTheRestTheCourseLineCovers()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        (await _db.Repertoires.SingleAsync(r => r.Id == rep)).ChessableCourseId = "12345";
+        await _db.SaveChangesAsync();
+        await SaveAsync(user, rep, "e4 e5 Nf3 Nc6 Bc4");
+
+        await RemoveAsync(user, rep, "e4 e5 Nf3 Nc6 Bc4");
+
+        Assert.Equal(new[] { "1. e4 e5 2. Nf3 Nc6" }, MovesOf(await OwnAsync(rep)));
+    }
+
     [Theory]
     [InlineData("e4 e5 Nf3", "w")]   // nur in der hochgeladenen Datei
     [InlineData("g3", "w")]          // nirgends
@@ -352,6 +366,13 @@ public class RepertoireOwnLinesServiceTests : IDisposable
     [InlineData("nur Text")]
     [InlineData("1. e4 e5 *\0")]
     [InlineData("zu gross")]
+    // Kommentare, Varianten und Zeichen schreibt der Server hier nie; das nächste Speichern oder Entfernen verlöre sie still.
+    [InlineData("[Event \"A\"]\n\n1. d4 {Kommentar} d5 *\n")]
+    [InlineData("[Event \"A\"]\n\n1. d4 d5 ; Kommentar\n*\n")]
+    [InlineData("[Event \"A\"]\n\n1. d4 (1. e4 e5) d5 *\n")]
+    [InlineData("[Event \"A\"]\n\n1. d4 $1 d5 *\n")]
+    [InlineData("[Event \"A\"]\n\n1. d4 d5! *\n")]
+    [InlineData("Vorspann\n[Event \"A\"]\n\n1. d4 d5 *\n")]
     public async Task Restore_ChecksThePgnLikeAnUpload(string pgn)
     {
         if (pgn == "zu gross") pgn = "1. e4 {" + new string('ä', (int)(RepertoireService.MaxFileSize / 2)) + "} *";
@@ -375,6 +396,27 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         var files = await FilesAsync(rep);
         Assert.Equal(CoursePgn, files[0].PgnContent);
         Assert.Equal(("eigene-zuege.pgn", true, "1. d4 d5 *\n"), (files[1].FileName, files[1].IsOwnLines, files[1].PgnContent));
+    }
+
+    /// <summary>Alles, was der Server selbst schreibt, lässt sich auch zurückholen — samt Sonderzeichen in den Köpfen.</summary>
+    [Fact]
+    public async Task Restore_AcceptsEverythingTheServerWrites()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        (await _db.Repertoires.SingleAsync(r => r.Id == rep)).Name = "[Mein] {Rep} (1; $2) \"x\\y\"";
+        await _db.SaveChangesAsync();
+        string[] castling = ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "O-O", "Nf6"];
+        string[] promotion = ["b4", "a5", "bxa5", "b6", "axb6", "c6", "b7", "c5", "bxa8=Q", "c4"];
+        foreach (var moves in new[] { castling, promotion, ["e4", "f6", "d4", "g5", "Qh5#"] })
+            await _service.SaveAsync(user, rep, new SaveOwnLineDto { Moves = [.. moves], Color = "w", Chapter = "K {1} (2); $3 ü" });
+        await SaveAsync(user, rep, "d4 d5", "b");
+        await SaveAsync(user, rep, "d4 d5 c4");
+        var before = await OwnAsync(rep);
+
+        await _service.RestoreAsync(user, rep, (await RemoveAsync(user, rep, "d4 d5 c4")).Undo!);
+
+        Assert.Equal(before, await OwnAsync(rep));
     }
 
     [Fact]

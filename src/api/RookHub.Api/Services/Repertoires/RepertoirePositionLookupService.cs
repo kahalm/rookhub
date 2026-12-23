@@ -95,8 +95,12 @@ public class RepertoirePositionLookupService
     /// <summary>Die Anfrage des Endpunkts, samt Auswahl und Farbe („Linien dieser Stellung" im Gesamtbaum).</summary>
     public Task<PositionLookupResultDto> LookupAsync(int userId, PositionLookupRequestDto request, CancellationToken ct)
         => LookupAsync(userId, request.Fen, request.RepertoireId, request.Skip, request.Take,
-            request.Include == null && request.Exclude == null ? null : new RepertoireSelection(request.Include, request.Exclude),
-            request.Color == null ? null : RepertoireColorFilter.Parse(request.Color), ct);
+            request.Include == null && request.Exclude == null
+                ? null : new RepertoireSelection(request.Include, request.Exclude, ColorOf(request)),
+            ColorOf(request), ct);
+
+    private static char? ColorOf(PositionLookupRequestDto request) =>
+        request.Color == null ? null : RepertoireColorFilter.Parse(request.Color);
 
     /// <param name="repertoireId">Nur dieses Repertoire (muss lesbar sein), Linien seitenweise ab <paramref name="skip"/>.</param>
     /// <param name="take">Seitengröße bei <paramref name="repertoireId"/> (1…<see cref="MaxPage"/>; 0 = alle bis
@@ -120,12 +124,13 @@ public class RepertoirePositionLookupService
                 r.Name,
                 r.Kind,
                 r.OpponentJson,
+                r.WriteTarget,
                 Owned = r.UserId == userId,
                 r.UpdatedAt,
                 Bytes = r.Files.Sum(f => (long?)f.FileSize) ?? 0,
             })
             .ToListAsync(ct);
-        if (selection != null) reps = reps.Where(r => selection.Contains(r.Id, r.Owned, r.Name, r.OpponentJson)).ToList();
+        if (selection != null) reps = reps.Where(r => selection.Contains(r.Id, r.Owned, r.Name, r.OpponentJson, r.WriteTarget)).ToList();
         var result = new PositionLookupResultDto { ReadableRepertoires = reps.Count };
         if (reps.Count == 0) return result;
 
