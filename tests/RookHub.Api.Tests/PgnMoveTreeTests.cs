@@ -245,4 +245,55 @@ public class PgnMoveTreeTests
     public void ParseSections_StripsSanSuffixes()
         => Assert.Equal(new[] { "e4", "Nf6", "Qxf7", "Bb5" },
             Sans(Assert.Single(PgnMoveTree.ParseSections("[Event \"x\"]\n\n1. e4!? Nf6?! 2. Qxf7# Bb5+ *")).Moves));
+
+    [Theory]
+    [InlineData("Offen")]
+    [InlineData("Die \"Alte\" Linie")]
+    [InlineData("\"Ganz\"")]
+    [InlineData("Klammer [\"x\"]")]
+    public void ParseSections_HeaderValues_RoundTripThroughPgnWriter(string name)
+    {
+        var section = Assert.Single(PgnMoveTree.ParseSections(
+            "[Event \"x\"]\n" + PgnWriter.Tag("White", name) + PgnWriter.Tag("Black", name) + "\n1. e4 e5 *"));
+
+        Assert.Equal(name, section.White);
+        Assert.Equal(name, section.Black);
+        Assert.Equal(2, section.Moves.Count);
+    }
+
+    /// <summary>Backslashes liest der Server wie der Client (chess.js entmaskiert sie nicht): eigene Kapitelfarben hängen am Namen.</summary>
+    [Theory]
+    [InlineData(@"a\\b")]
+    [InlineData(@"a\b")]
+    [InlineData(@"endet auf \")]
+    [InlineData(@"endet auf \\")]
+    public void ParseSections_HeaderBackslashes_StayAsTheClientReadsThem(string raw)
+    {
+        var section = Assert.Single(PgnMoveTree.ParseSections(
+            "[Event \"x\"]\n[White \"" + raw + "\"]\n[Black \"" + raw + "\"]\n[Result \"*\"]\n\n1. e4 e5 *"));
+
+        Assert.Equal(raw, section.White);
+        Assert.Equal(raw, section.Black);
+    }
+
+    [Fact]
+    public void ParseSections_UnclosedHeader_IsIgnored_AndDoesNotSwallowTheNext()
+    {
+        var section = Assert.Single(PgnMoveTree.ParseSections("[Event \"x\"]\n[White \"offen\n[Black \"Kapitel\"]\n\n1. e4 e5 *"));
+
+        Assert.Null(section.White);
+        Assert.Equal("Kapitel", section.Black);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("                        ")]
+    [InlineData("\t")]
+    public void ParseSections_ChessableColor_ReadWithAnyIndent(string indent)
+    {
+        var section = Assert.Single(PgnMoveTree.ParseSections(
+            "[Event \"x\"]\n" + indent + "[ChessableColor \"black\"]\n\n1. e4 e5 *"));
+
+        Assert.Equal('b', section.ChessableColor);
+    }
 }
